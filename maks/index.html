@@ -66,6 +66,7 @@ h1,h2,h3{font-family:"Playfair Display",serif;font-weight:600;line-height:1;marg
 .hlab{display:flex;gap:2px;font-size:9.5px;color:var(--mute);text-align:center}.hlab span{flex:1}
 .testmode{position:fixed;left:50%;top:calc(4px + env(safe-area-inset-top));transform:translateX(-50%);z-index:150;background:var(--blood);color:#ffffff;font-size:12.5px;padding:3px 10px;border-radius:999px;pointer-events:none}
 .senses{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.senses.two{grid-template-columns:repeat(2,1fr)}
 .sense{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:4px 6px;display:flex;align-items:center;gap:6px;transition:transform .12s cubic-bezier(.3,1.6,.5,1)}
 .sense b{font:700 21px/1 "Playfair Display",serif;color:var(--gold2)}
 .sense span{font-size:11.5px;line-height:1.1;color:var(--mute);text-align:left}
@@ -1484,6 +1485,7 @@ img[src^="art/ab-"],img[src^="art/t-"]:not([src$="t-raven.webp"]){filter:sepia(.
   </div>
 
   <div class="senses" id="senses"></div>
+  <div class="senses two" id="sdcrow"></div>
   <div class="race" id="race"></div>
 
   <div class="mode" id="mode">
@@ -2373,7 +2375,7 @@ function renderCoins(){}
 function pas(k){const a={perception:'wis',insight:'wis',investigation:'int'}[k];return 10+mod(S.ab[a])+(S.skills[k]?prof():0)+(k!=='insight'&&hasFeat('observant')?5:0)}
 const hasFeat=k=>(S.feats||[]).some(f=>f.k===k);
 const initB=()=>mod(abv('dex'))+(hasFeat('alert')?5:0),initBon=()=>{const b=[{l:wfB()?'Ловкость '+wfB().n.toLowerCase():'Ловкость',v:mod(abv('dex'))}];if(hasFeat('alert'))b.push({l:'Бдительный',v:5});return b};
-function renderSenses(){$('senses').innerHTML=[['perception','Пассивное восприятие'],['insight','Пассивная проницательность'],['investigation','Пассивный анализ']].map(([k,n])=>`<button class="sense" data-info="senses"><b>${pas(k)}</b><span>${n}</span></button>`).join('')}
+function renderSenses(){$('senses').innerHTML=[['perception','Пассивное восприятие'],['insight','Пассивная проницательность'],['investigation','Пассивный анализ']].map(([k,n])=>`<button class="sense" data-info="senses"><b>${pas(k)}</b><span>${n}</span></button>`).join('');$('sdcrow').innerHTML=`<button class="sense" data-info="spelldc"><b>${spellDC()}</b><span>Сложность заклинаний</span></button><button class="sense" data-info="spelldc"><b>${sg(spellAtk())}</b><span>Атака заклинанием</span></button>`}
 function renderLog(){if(S.log.length>7){S.log=S.log.slice(0,7);save()}$('log').innerHTML=S.log.length?S.log.map(l=>`<div><span>${esc(l.l)}</span><b>${l.t}</b></div>`).join(''):'<div><span>Пока ни одного броска</span></div>'}
 function skAb(id){for(const k in SK)if(SK[k].some(x=>x[0]===id))return k}
 function skMod(id){const k=skAb(id),v=mod(abv(k))+(S.skills[id]?prof():0),b=wfB();return b&&b.sk&&b.sk[id]!=null?Math.max(v,b.sk[id]):v}
@@ -8166,6 +8168,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media (min-height:721px){#spare .cnds{flex-wrap:wrap;overflow:visible;gap:4px;padding-right:0;-webkit-mask:none;mask:none;align-content:flex-start}}
 @media (max-height:720px){#spare .cnds{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:4px}#spare .cnds::-webkit-scrollbar{display:none}#spare .cnd.more{display:block}}
 #spare .cnd{flex:none;padding:4px 8px;font-size:12px;line-height:1.15;border-radius:9px}
+/* строка «сложность заклинаний» на «Персонаже»: на низких экранах ужимаем промежутки */
+@media (max-height:760px){#p-char .screen{gap:5px}#spare .cnd{padding:3px 8px}#p-char .sense{min-height:28px;padding-top:2px;padding-bottom:2px}}
 #spare .cnd.on::before{width:5px;height:5px;margin-right:4px}
 #spare .cnd.more{display:none}
 #spare{gap:4px}
@@ -8767,7 +8771,7 @@ body.urWind::before{content:'';position:fixed;inset:0;z-index:9998;pointer-event
 `;document.head.appendChild(st)})();
 undoInit();
 
-const BUILD='maks-2026-11-29-13';
+const BUILD='maks-2026-11-29-14';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
