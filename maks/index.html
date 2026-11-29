@@ -1501,7 +1501,7 @@ img[src^="art/ab-"],img[src^="art/t-"]:not([src$="t-raven.webp"]){filter:sepia(.
 </section>
 
 <section class="page" id="p-social"><div class="screen">
-  <div class="shead"><img src="art/t-talk.webp" alt=""><div><h1>Общение</h1><div class="cls">Харизма <span id="chaMod"></span> · Мудрость <span id="wisMod"></span> · мастерство <span id="profS"></span></div></div></div>
+  <div class="shead"><img src="art/t-talk.webp" alt=""><div><h1>Общение</h1><div class="cls">Харизма <span id="chaMod"></span> · Мудрость <span id="wisMod"></span> · мастерство <span id="profS"></span></div></div><button class="jrbtn" id="jrOpen" aria-label="Журнал"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h5v1h2V2h5v11H9v1H7v-1H2zM3 3v9h4V4H3zm6 1v8h4V3H9z"/><path d="M4 5h2v1H4zm0 2h2v1H4zm0 2h2v1H4zm6-3h2v1h-2zm0 2h2v1h-2z" opacity=".6"/></svg></button></div>
   <div class="mode" id="mode2">
     <button data-m="norm" class="on">Обычный</button>
     <button data-m="adv">Преимущество</button>
@@ -1518,16 +1518,16 @@ img[src^="art/ab-"],img[src^="art/t-"]:not([src$="t-raven.webp"]){filter:sepia(.
   <div class="langs" id="langs"></div>
  </div></section>
 <section class="page" id="p-fight"><div class="screen">
-  <div class="shead"><img id="fIco" src="art/t-fight.webp" alt=""><div><h1 id="fTtl">Бой</h1><div class="cls" id="fSub"></div></div><button class="turnq" data-info="turn">как устроен ход ›</button></div>
+  <div class="shead"><img id="fIco" src="art/t-fight.webp" alt=""><div><h1 id="fTtl">Бой</h1><div class="cls" id="fSub"></div></div><button class="bang hq" data-info="help" aria-label="Справка">?</button></div>
   <div class="fvit" id="fVit"></div>
   <div class="mode" id="mode3">
     <button data-m="norm" class="on">Обычный</button>
     <button data-m="adv">Преимущество</button>
     <button data-m="dis">Помеха</button>
   </div>
-  <div class="smh">Действие<i></i><button class="pick" id="fPick" data-info="myspells">все заклинания ›</button></div>
+  <div class="smh">Действие<button class="tgem" type="button" data-act="tg:a" aria-label="Действие"></button><i></i><button class="pick" id="fPick" data-info="myspells">все заклинания ›</button></div>
   <div class="fgrid" id="fAct"></div>
-  <div class="smh">Бонусное действие и реакция<i></i></div>
+  <div class="smh">Бонусное действие<button class="tgem b" type="button" data-act="tg:b" aria-label="Бонусное действие"></button> и реакция<button class="tgem r" type="button" data-act="tg:r" aria-label="Реакция"></button><i></i><button class="pick" data-info="turn">как устроен ход ›</button></div>
   <div class="fgrid c3" id="fRe"></div>
   <div class="smh" id="fFormH"></div>
   <div class="fform" id="fForm"></div>
@@ -1558,6 +1558,8 @@ img[src^="art/ab-"],img[src^="art/t-"]:not([src$="t-raven.webp"]){filter:sepia(.
   <button data-p="p-equip" aria-label="Экипировка"><img class="ti" src="art/t-equip.webp" alt=""></button>
 </nav>
 
+<div class="jrdim" id="jrDim"></div>
+<div class="jr" id="jr" role="dialog" aria-label="Журнал"><div class="jh"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h5v1h2V2h5v11H9v1H7v-1H2zM3 3v9h4V4H3zm6 1v8h4V3H9z"/><path d="M4 5h2v1H4zm0 2h2v1H4zm0 2h2v1H4zm6-3h2v1h-2zm0 2h2v1h-2z" opacity=".6"/></svg><h2>Журнал</h2></div><div class="jb" id="jrBody"></div><button class="jgrab" id="jrGrab" aria-label="Закрыть"></button></div>
 <div class="dim" id="dim"></div>
 <div class="drawer" id="drawer"><div class="grab"></div><div id="dbody"></div></div>
 <div class="lvl" id="lvl"><div class="lvc" id="lvc"></div></div>
@@ -2071,7 +2073,7 @@ function surgeTable(two){dice({label:'Волна дикой магии: к100'+(
  save();setTimeout(renderAll,50);
  return `<div class="br">строка ${String(lo).padStart(2,'0')}–${hi===100?'00':String(hi).padStart(2,'0')}</div><div class="surge">${SURGE[i]}</div>${x}${S.level>=14&&!two?`<div class="br" style="color:var(--gold2)">Контролируемый хаос: бросай к100 ещё раз и выбери любой из двух эффектов</div><div class="acts"><button data-surge2>Второй бросок к100</button></div>`:two?'<div class="br" style="color:var(--gold2)">Выбери этот эффект или прошлый</div>':''}`}})}
 function deathCommit(die){const D=S.death;let msg='';
- if(die===20){S.hp.cur=Math.max(1,S.hp.cur);S.death={s:0,f:0};msg='Двадцатка! Макс приходит в себя с 1 хитом';}
+ if(die===20){S.hp.cur=Math.max(1,S.hp.cur);S.death={s:0,f:0};hpUp();msg='Двадцатка! Макс приходит в себя с 1 хитом';}
  else{if(die===1)D.f+=2;else if(die>=10)D.s++;else D.f++;
   if(D.s>=3){S.death={s:0,f:0};msg='Три успеха: Макс стабильна. Без сознания, но не умирает'}
   else if(D.f>=3){D.f=3;msg='Три провала. Мастер скажет, что дальше'}}
@@ -2176,7 +2178,7 @@ function useItem(k){const o=S.items[k],c=icat(k),u=c.use;if(!u)return;
  if(c.ch?chLeft(k)<=0:o.q<=0)return;
  spend();save();renderAll();closeDrawer();
  if(u.k==='atk'){const dx=IMP();return d20({label:u.l,bonus:[{l:'Ловкость',v:dx}],kind:'atk',ab:'dex',dmg:u.dmg,after:u.hit?()=>`<div class="br">${u.hit}</div>`:null})}
- if(u.k==='heal')return dice({label:u.l,n:u.n,s:u.s,k:u.b,min:0,after:v=>{const b=S.hp.cur;if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+v);save();renderAll();flash('#hpTok','#86c79c');return `<div class="br">хиты ${b} → <b>${S.hp.cur}</b></div>`}});
+ if(u.k==='heal')return dice({label:u.l,n:u.n,s:u.s,k:u.b,min:0,after:v=>{const b=S.hp.cur;if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+v);if(S.hp.cur>0)hpUp();save();renderAll();flash('#hpTok','#86c79c');return `<div class="br">хиты ${b} → <b>${S.hp.cur}</b></div>`}});
  if(u.k==='dice')return dice({label:u.l,n:u.n,s:u.s,k:u.b,min:0,after:()=>`<div class="br">${u.t||''}</div>`});
  vib([15,30,15]);toast(`${u.l}: заряд потрачен, осталось ${chLeft(k)}`)}
 /* долгий отдых = рассвет: заряды предметов возвращаются (палочка и медальон по своему броску) */
@@ -2225,7 +2227,7 @@ function invAct(a){const [w,k]=a.split(':');
  if(w==='iadd')return itemForm(null),true;
  if(w==='iedit')return itemForm(k),true;
  if(w==='idel'){if(delArm!==k){delArm=k;openInfo('it_'+k,true);vib([20,30,20]);return true}
-  delArm=null;delete S.items[k];syncItems();save();renderAll();closeDrawer();vib([30,20,10]);toast('Предмет убран');return true}
+  delArm=null;closeDrawer();delete S.items[k];syncItems();save();renderAll();vib([30,20,10]);toast('Предмет убран');return true}
  if(w==='iatt'){const o=S.items[k];if(!o.on&&attN()>=ATT_MAX){toast(`Настроиться можно не больше чем на ${ATT_MAX} предмета. Сначала сними настройку с другого.`);vib([20,40,20]);return true}
   o.on=o.on?0:1;save();renderAll();openInfo('it_'+k,true);vib(o.on?[15,40,60]:10);toast(o.on?'Предмет откликнулся: настройка есть':'Настройка снята');return true}
  if(w==='ichg'){const o=S.items[k];o.used=Math.max(0,(o.used||0)-1);save();renderAll();openInfo('it_'+k,true);vib(10);return true}
@@ -2341,6 +2343,7 @@ const d20i='<svg class="d20" viewBox="0 0 24 24" fill="none" stroke="currentColo
 
 /* ---------- отрисовка ---------- */
 function renderHead(){
+ document.body.classList.toggle('down',S.hp.cur<=0);document.body.classList.toggle('dead',S.hp.cur<=0&&S.death.f>=3);
  $('nm').innerHTML=esc(S.name)+` <span class="lv2">${S.level} уровень</span>`+(TEST?' <span class="tbadge" id="tExit" role="button">тест · выйти</span>':'');document.body.classList.toggle('test',TEST);
  $('cl').innerHTML=`${esc(S.race)} · ${esc(S.cls)} ${S.sub==='Круг Звёзд'?'Круга Звёзд':esc(S.sub)}`;
  const em=effMax(),B=wfB();$('hpTok').querySelector('.k').textContent=B?'Хиты зверя':'Хиты';$('hpTok').classList.toggle('bst',!!B);if(B){$('hpCur').textContent=S.wf.hp;$('hpMax').textContent=B.hp;$('hpMax').classList.remove('warn');$('hpTemp').textContent=S.hp.temp?'+'+S.hp.temp:'';$('hpBar').style.width=Math.max(0,Math.min(100,S.wf.hp/B.hp*100))+'%'}else{$('hpCur').textContent=Math.min(S.hp.cur,em);$('hpMax').textContent=em;$('hpMax').classList.toggle('warn',em<S.hp.max);$('hpTemp').textContent=S.hp.temp?'+'+S.hp.temp:'';
@@ -3391,7 +3394,7 @@ document.addEventListener('click',e=>{
  if(t.classList.contains('fq')){act(t.dataset.act);if(openInfoKey==='flex'){openInfoKey=null}setTimeout(()=>{flash('#fRes .flexp','#a57cff')},20);return}
  if(t.dataset.act)return act(t.dataset.act);
  if(t.id==='initTok')return d20({label:'Инициатива',bonus:initBon(),kind:'check',ab:'dex'});
- if(t.id==='hpTok'||t.dataset.hp)return hpSheet();
+ if(t.id==='hpTok'||t.dataset.hp)return hpSheet('dmg');
  if(t.dataset.finit)return d20({label:'Инициатива',bonus:initBon(),kind:'check',ab:'dex'});
  if(t.dataset.orb){S.orbT=t.dataset.orb;save();renderFight();openInfo('sp_chromatic_orb',true);orbHit(S.orbT);vib(12);return}
  if(t.id==='editBtn')return editSheet();
@@ -3422,7 +3425,7 @@ const INFO={
  surge:()=>({t:'Волна дикой магии',sub:'дикая магия чародея',body:`<p>Магия плохо слушается. <b>Сразу после заклинания 1 круга и выше</b> мастер может сказать бросить к20. На <b>1</b> случается волна: бросаешь к100 по таблице, и происходит что-то странное. От огненного шара вокруг себя до бороды из перьев.</p><p>Если <b>Поток хаоса</b> уже потрачен, мастер может сразу сказать бросить по таблице, без к20. После этого Поток хаоса возвращается.</p><div class="how">В таблице 50 строк, лист прочтёт нужную. Вернуть ячейку или единицы лист сделает сам.</div>`,
   acts:`<button data-act="surgeD20">Мастер попросил: бросить к20</button><button class="ghost" data-act="surgeD100">Сразу к100 по таблице</button>`}),
  conc:()=>{const c=mod(abv('con'))+(S.saves.con?prof():0);return{t:'Концентрация',sub:S.conc?`держишь: ${SPELLS[S.conc].n}`:'сейчас ничего',body:`<p>Некоторые заклинания действуют, пока ты <b>держишь их вниманием</b>. Держать можно только одно: новое такое заклинание обрывает старое.</p><p>Когда тебя <b>ранят</b>, делаешь спасбросок Телосложения <b>${sg(c)}</b>. Сложность <b>10</b> или половина урона, если она больше. Провал: заклинание обрывается.</p><p>Также обрывается, если ты без сознания или погиб.</p>`,
-  acts:`<button data-act="concSave">Меня ранили: спасбросок ${sg(c)}</button>${S.conc?`<button class="ghost" data-act="concEnd">Закончить ${SPELLS[S.conc].n}</button>`:''}`}},
+  acts:`<button data-act="concHurt">Меня ранили: ввести урон</button><button class="ghost" data-act="concSave">Только спасбросок ${sg(c)}</button>${S.conc?`<button class="ghost" data-act="concEnd">Закончить ${SPELLS[S.conc].n}</button>`:''}`}},
  death:()=>({t:'Спасброски от смерти',sub:`успехи ${S.death.s} из 3 · провалы ${S.death.f} из 3`,body:`<p>Когда хиты падают до <b>0</b>, Макс без сознания. В начале каждого своего хода бросаешь <b>к20 без бонусов</b>:</p><p>• <b>10 и больше</b>: успех. Три успеха: ты стабилен, больше не бросаешь.<br>• <b>9 и меньше</b>: провал. Три провала: смерть.<br>• <b>1</b>: два провала сразу.<br>• <b>20</b>: ты приходишь в себя с 1 хитом.</p><p>Урон при 0 хитах: один провал, от крита два. Любое лечение сразу поднимает на ноги.</p>`,
   acts:`<button data-act="deathRoll">Бросить спасбросок от смерти</button><button class="ghost" data-act="deathHit">Меня ударили на 0 хитах: +1 провал</button><button class="ghost" data-act="deathReset" ${S.death.s||S.death.f?'':'disabled'}>Сбросить: стабилен или вылечен</button>`}),
  luck:()=>({t:'Везунчик',sub:'черта · 3 очка удачи',body:`<p>У тебя <b>3 очка удачи</b>. Осталось: <b>${S.luck.max-S.luck.used}</b>.</p>
@@ -4203,7 +4206,7 @@ function itemPick(kind){const all=itemList(kind),show=kind==='soc'?S.sItemShow:S
   body:(all.length?all.map(k=>{const sh=show.includes(k);return `<button class="crow ck ${sh?'on':''}" data-ishow="${kind}:${k}"><span><i class="box">${sh?'✓':''}</i>${ITEMS[k].n}</span><small>${ITEMS[k].short||''}</small></button>`}).join(''):`<p>Пока пусто.</p>`)+`<div class="how" style="margin-top:10px">Здесь появятся вещи из инвентаря, которые ${kind==='soc'?'помогают в разговоре: подарок, письмо, знак, монеты для взятки':'пригодятся в бою: зелье, масло, факел, свиток'}. Отметь до ${ITMAX}, чтобы держать их под рукой.</div>`,acts:`<button data-act="closeD">Готово</button>`}}
 function openInfo(k,re){if(!INFO[k]&&k.startsWith('it_')){const it=ITEMS[k.slice(3)];if(!it)return;INFO[k]=()=>({t:it.n,sub:it.meta||'предмет',body:it.d?it.d():`<p>${it.short||''}</p>`,acts:it.acts?it.acts():''})}const d=INFO[k]();const keepTop=(re&&openInfoKey===k)?(()=>{const o=document.querySelector('#dbody .drows');return o?o.scrollTop:0})():0;openAb=null;openInfoKey=k;
  const fk=/^(sp|bk|spb)_/.test(k)&&SPFULL[k.replace(/^(sp|bk|spb)_/,'')]?k.replace(/^(sp|bk|spb)_/,''):null;const qk=!fk&&QMAP[k]?k:null;
- $('dbody').innerHTML=`<div class="dh ${String(d.sub).length>34?'col':''}"><h2>${d.t}${fk||qk||d.bang?`<button class="bang" data-info="${d.bang||(fk?'full_'+fk:'qt_'+qk)}" aria-label="Точная цитата правил">!</button>`:''}</h2><div class="sc">${d.sub}</div></div><div class="drows" style="border:0;background:none"><div class="info">${d.body}</div></div><div class="dacts">${d.acts}</div>`;
+ $('dbody').innerHTML=`<div class="dh ${String(d.sub).length>34?'col':''}"><h2>${d.t}${fk||qk||d.bang?`<button class="bang" data-info="${d.bang||(fk?'full_'+fk:'qt_'+qk)}" aria-label="Точная цитата правил">!</button>`:''}</h2><div class="sc">${d.sub}</div></div><div class="drows" style="border:0;background:none"><div class="info">${d.body}</div></div><div class="dacts">${d.acts||''}</div>`;
  if(keepTop){const o=document.querySelector('#dbody .drows');if(o)o.scrollTop=keepTop}
  if(!re){$('drawer').style.transform='';$('drawer').classList.add('on');$('dim').classList.add('on');vib(10)}}
 let tapPt={x:innerWidth/2,y:innerHeight*.7};document.addEventListener('pointerdown',e=>{tapPt={x:e.clientX,y:e.clientY}},true);
@@ -4277,19 +4280,7 @@ function act(a){
   dice({label:'Кость хитов',n:1,s:S.hd.die,k:c,kl:'Телосложение',min:hasFeat('durable')?Math.max(1,2*c):1,after:v=>{const before=S.hp.cur;S.hp.cur=Math.min(S.hp.max,S.hp.cur+v);save();renderAll();return `<div class="br">хиты ${before} → <b>${S.hp.cur}</b></div>`}})}
  if(a==='longRest'){if(S.exh)S.exh--;S.slots.used=0;S.slots.extra=0;hiC().forEach(c=>{S.hi[c].used=0;S.hi[c].extra=0});const dw=dawnItems();setTimeout(()=>{if(dw.length)toast('Рассвет: '+dw.join(', '))},2600);S.spt.used=0;S.shieldOn=0;S.mArm=0;S.death={s:0,f:0};S.conc=null;S.hp.cur=S.hp.max;S.hp.temp=0;S.luck.used=0;S.chaos.used=0;S.wild.used=0;S.wf=null;S.star=null;S.raven.used=0;S.hd.used=Math.max(0,S.hd.used-Math.max(1,Math.floor(S.level/2)));save();closeDrawer();renderAll();flash('#hpTok','#86c79c');toast('Утро. Силы вернулись');vib([10,60,10])}
 }
-function hpSheet(){
- const f=$('form');f.innerHTML=`<h2>${wfB()?`Хиты облика «${esc(wfB().n)}»: ${S.wf.hp} из ${wfB().hp}`:`Хиты: ${S.hp.cur} из ${S.hp.max}`}</h2><input class="big" name="n" type="number" inputmode="numeric" placeholder="сколько?" required>
- <div class="two"><button class="go red" type="submit" value="dmg">− Урон</button><button class="go grn" type="submit" value="heal">+ Лечение</button></div>
- <button class="go" type="submit" value="temp" style="border:1px solid var(--violet);color:var(--violet)">Временные хиты</button>`;
- $('sheet').classList.add('on');setTimeout(()=>f.n.focus(),250);
- f.onsubmit=e=>{e.preventDefault();const n=Math.abs(parseInt(f.n.value));const how=e.submitter&&e.submitter.value;$('sheet').classList.remove('on');if(isNaN(n))return;
-  if(how==='dmg'){let d=n;const t=Math.min(S.hp.temp,d);S.hp.temp-=t;d-=t;if(wfB()){const b0=S.wf.hp;S.wf.hp-=d;if(S.wf.hp>0)d=0;else{d=-S.wf.hp;wfDrop={n:wfB().n,over:d,b0};S.wf=null}}S.hp.cur=Math.max(0,S.hp.cur-d);flash('#hpTok','#e0485e');vib([40,30,20]);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake')}
-  else if(how==='heal'&&wfB()){S.wf.hp=Math.min(wfB().hp,S.wf.hp+n);flash('#hpTok','#86c79c')}
-  else if(how==='heal'){if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+n);flash('#hpTok','#86c79c');vib(15)}
-  else{S.hp.temp=Math.max(S.hp.temp,n);flash('#hpTok','#7fa6cc')}
-  save();renderAll();if(wfDrop){const w=wfDrop;wfDrop=null;setTimeout(()=>{lastDrop=w;openInfo('wfdrop')},60)}
- };
-}
+/* hpSheet: новый, в блоке «ИЗ ЛИСТА ФИЛИППА (2026-11-29)» в конце скрипта */
 function editSheet(){
  const f=$('form');
  f.innerHTML=`<h2>Правка листа</h2>
@@ -4830,14 +4821,13 @@ renderFight=function(){
  const em=effMax(),hp=B?S.wf.hp:Math.min(S.hp.cur,em),hm=B?B.hp:em,sp=effSpeed();
  $('fVit').innerHTML=`<button class="tok hp ${B?'bst':''}" data-hp="1"><div class="k">${B?'Хиты зверя':'Хиты'}</div><div class="v">${hp} <small>/ ${hm}</small>${S.hp.temp?` <span class="temp">+${S.hp.temp}</span>`:''}</div><div class="hpbar"><i style="width:${Math.max(0,Math.min(100,hp/hm*100))}%"></i></div></button>
  <button class="tok" data-info="ac"><div class="k">Класс доспеха</div><div class="v">${effAC()}</div></button>
- <button class="tok" data-finit="1"><div class="k">Инициатива</div><div class="v">${sg(initB())}</div></button>
- <button class="tok" data-info="move"><div class="k">Скорость</div><div class="v ${sp!==(B?B.spd:S.speed)?'warn':''}">${String(sp).replace('.',',')}<small> футов</small></div></button>`;
+ <button class="tok" data-info="move"><div class="k">Скорость</div><div class="v ${sp!==(B?B.spd:S.speed)?'warn':''}">${String(sp).replace('.',',')}<small> футов</small></div></button>
+ <button class="tok" data-finit="1"><div class="k">Инициатива</div><div class="v">${sg(initB())}</div></button>`;
  const na=!!noAct(),cmp=true;
  const card=(info,title,d,dm,small,cls='')=>`<button class="atk @C ${cls}" data-info="${info}"><b>${title}</b>${d!=null||dm?`<div class="hit">${d!=null?`<span class="d">${d}</span>`:''}${dm?`<span class="dm">${dm}</span>`:''}</div>`:''}${small?`<small>${small}</small>`:''}</button>`;
  $('fPick').style.display=B?'none':'';
  if(B){
   const acts=B.at.map((a,i)=>card('wa_'+i,a.n,sg(a.b),'урон '+atkTxt(a),a.t,`steel ${na?'off':''}`));
-  acts.push(card('actions','Другие действия',null,null,'Рывок, Отход, Уклонение, Помощь, Засада, Поиск','plain'));
   $('fAct').className='fgrid';$('fAct').innerHTML=acts.join('').replace(/@C/g,'');
   $('fRe').className='fgrid c3';$('fRe').innerHTML=(card('wfnow','Вернуться в свой облик',null,'бонусное действие',null,'plain')+card('raven','Магия фей',null,'в облике зверя колдовать нельзя','заклинание','off')+card('opp','Удар вслед',sg(B.at[0].b),B.at[0].n.toLowerCase(),'реакция',`steel ${na?'off':''}`)).replace(/@C/g,'');
   $('fFormH').innerHTML=`Особенности<i></i><button class="pick" data-info="wild">правила облика ›</button>`;
@@ -4850,7 +4840,7 @@ renderFight=function(){
    return `<button class="atk @C ${off?'off':''}" data-info="sp_${k}"><b${!p.n.includes(' ')&&p.n.length>12?' class="lw"':''}>${rn(p)}${p.n}</b>${p.atk?`<div class="hit"><span class="d">${sg(spellAtk())}</span><span class="dm">${p.hit()}</span></div>`:p.heal?`<div class="hit"><span class="dm">лечит ${p.heal.n}к${p.heal.s}${sg(mod(S.ab.wis))}</span></div>`:`<div class="hit"><span class="dm">${p.short}</span></div>`}<small>${p.lv?(p.where||'')+' · тратит ячейку':'заговор · '+(p.where||'')}${costTag(p)}</small></button>`};
   const acts=fs.filter(k=>!isB(k)).map(scard);
   /* Скимитар и Другие действия делят одну плитку (просьба Алексея: место под 8 заклинаний) */
-  acts.push(`<div class="atk @C pair"><button class="steel ${na?'off':''}" data-info="w_scim"><b>Скимитар</b><div class="hit"><span class="d">${sg(scimHit())}</span><span class="dm">1к6${sg(scimAb()[1])}</span></div></button><button class="plain" data-info="actions"><b>Другие действия</b></button></div>`);
+  acts.push(`<button class="atk @C steel ${na?'off':''}" data-info="w_scim"><b>Скимитар</b><div class="hit"><span class="d">${sg(scimHit())}</span><span class="dm">урон 1к6${sg(scimAb()[1])}</span></div><small>рукопашная, 5 футов</small></button>`);
   $('fAct').className='fgrid'+(acts.length>4?' c3x':'');$('fAct').innerHTML=acts.join('').replace(/@C/g,acts.length>4?'cmp':'');
   const re=fs.filter(isB).map(scard);
   if(starOn('archer'))re.unshift(card('st_archer','Лучник',sg(spellAtk()),starDie()+'к8'+sg(mod(S.ab.wis)),'бонусное действие, 60 футов','on'));
@@ -8180,7 +8170,476 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 
 actDecorSafe();
 /* ===== /ДЕЙСТВУЮЩИЕ ЗАКЛИНАНИЯ */
-const BUILD='maks-2026-11-28-8';
+/* ===== ИЗ ЛИСТА ФИЛИППА (2026-11-29): «Меня ранили», режим боя с кнопкой хода, «?» Справка, значки, журнал =====
+   Перенесено по аналогии с листом Филиппа (PR #148–#163), под друида Круга Звёзд:
+   урон сначала снимается с облика зверя; Звёздный облик, Лучник, возврат из облика, Королева воронов = бонусное действие;
+   превращение в зверя = действие; Космическое знамение и Удар вслед = реакция. Волна дикой магии и Усиленное заклинание не переносятся (только чародей). */
+
+/* ---------- «Меня ранили» / «Меня вылечили» ---------- */
+/* ---------- Кровь при уроне «Меня ранили» (2026-11-29) ----------
+   Брызги летят из плитки хитов с весом, шлёпаются на «стекло» экрана,
+   крупные капли стекают вниз и замедляются, потом всё тает. Сила = доля потерянных хитов.
+   Только красные тона (никаких тёмных пятен), холст сам удаляется. */
+function bloodFx(d,max,from){
+ if(!(d>0))return;
+ const fr=Math.min(1,d/Math.max(1,max||1)),pw=.3+fr*1.4,W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1);
+ const cv=document.createElement('canvas');cv.className='bloodfx';cv.width=W*dpr;cv.height=H*dpr;
+ cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999';
+ document.body.appendChild(cv);const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const st=document.createElement('canvas');st.width=W*dpr;st.height=H*dpr;const s=st.getContext('2d');s.scale(dpr,dpr);
+ let el=null;for(const q of(from?[from]:['.page.on #fVit','#hpTok','#fVit'])){const e=document.querySelector(q);if(e&&e.offsetParent){el=e;break}}
+ let ox=W/2,oy=H*.4,hw=40;if(el){const r=el.getBoundingClientRect();ox=r.left+r.width/2;oy=r.top+r.height/2;hw=r.width/2}
+ const R=(a,b)=>a+Math.random()*(b-a),C=['#c4142f','#b8102a','#d21f3a','#a90f27'],col=()=>C[Math.random()*C.length|0];
+ const drops=[],runs=[],N=Math.round(22+fr*66);
+ for(let i=0;i<N;i++){const a=Math.random()<.45?R(-Math.PI*.95,-Math.PI*.05):R(-.5,Math.PI+.5),v=R(3,11)*(.7+pw*.45);
+  drops.push({x:ox+R(-14,14),y:oy+R(-8,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:R(1.2,3.2)*(.75+pw*.4)*(Math.random()<.15?1.8:1),t:0,land:R(10,34)|0,c:col()})}
+ /* пара крупных шлепков прямо по плитке: удар пришёлся сюда */
+ const big=fr>.15?1+(fr*3|0):0;for(let i=0;i<big;i++){const sd=Math.random()<.5?-1:1;drops.push({x:ox+sd*(hw+R(2,26)),y:oy+R(-6,16),vx:sd*R(0,1.5),vy:R(-1,0),r:R(4,7)*(.8+pw*.3),t:0,land:R(2,6)|0,c:col()})}
+ function splat(p){const sp=Math.hypot(p.vx,p.vy),ang=Math.atan2(p.vy,p.vx),r=p.r*(1+Math.min(1.2,sp*.06));
+  s.fillStyle=p.c;s.globalAlpha=.92;
+  s.save();s.translate(p.x,p.y);s.rotate(ang);s.beginPath();s.ellipse(0,0,r*(1+sp*.03),r,0,0,7);s.fill();
+  const k=2+(r*.8|0);for(let j=0;j<k;j++){const dd=r*R(1.1,2.6),aa=R(-.7,.7);s.beginPath();s.arc(Math.cos(aa)*dd,Math.sin(aa)*dd,r*R(.12,.38),0,7);s.fill()}
+  s.restore();s.globalAlpha=.55;s.fillStyle='#ff8d99';s.beginPath();s.arc(p.x-r*.3,p.y-r*.35,Math.max(.6,r*.22),0,7);s.fill();s.globalAlpha=1;
+  if(r>2.6&&Math.random()<.35+fr*.5)runs.push({x:p.x+R(-r*.3,r*.3),y:p.y+r*.5,w:Math.min(r*.75,5.5),v:R(.8,2)*(.8+fr*.6),L:R(18,70)*(.6+pw*.6),l:0,c:p.c})}
+ const T0=performance.now(),hold=900+fr*1100,fade=900;let raf;
+ function frame(now){const el2=now-T0;g.clearRect(0,0,W,H);
+  /* короткий красный «удар» по экрану: ровная заливка, без кругов */
+  if(el2<240){g.fillStyle=`rgba(200,20,45,${(.16+fr*.14)*(1-el2/240)})`;g.fillRect(0,0,W,H)}
+  for(let i=drops.length-1;i>=0;i--){const p=drops[i];p.t++;p.vy+=.42;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;
+   if(p.t>=p.land||p.y>H+10||p.x<-10||p.x>W+10){if(p.y<H&&p.x>0&&p.x<W)splat(p);drops.splice(i,1);continue}
+   const sp=Math.hypot(p.vx,p.vy);g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(p.vy,p.vx));g.fillStyle=p.c;
+   g.beginPath();g.ellipse(-Math.min(10,sp*.5),0,p.r+Math.min(10,sp*.6),p.r*.85,0,0,7);g.fill();g.restore()}
+  for(const u of runs){if(u.v<.12||u.l>=u.L)continue;const y0=u.y;u.v*=.986;u.y+=u.v;u.l+=u.v;u.w=Math.max(.8,u.w*.997);u.x+=R(-.12,.12);
+   s.strokeStyle=u.c;s.lineCap='round';s.lineWidth=u.w;s.globalAlpha=.88;s.beginPath();s.moveTo(u.x,y0);s.lineTo(u.x,u.y);s.stroke();s.globalAlpha=1;
+   if(u.v<.12||u.l>=u.L){s.fillStyle=u.c;s.beginPath();s.arc(u.x,u.y,u.w*.9,0,7);s.fill()}}
+  g.drawImage(st,0,0,W,H);
+  for(const u of runs)if(u.v>=.12&&u.l<u.L){g.fillStyle=u.c;g.beginPath();g.ellipse(u.x,u.y+u.w*.2,u.w*.9,u.w*1.15,0,0,7);g.fill()}
+  if(el2>hold)cv.style.opacity=Math.max(0,1-(el2-hold)/fade);
+  if(el2<hold+fade)raf=requestAnimationFrame(frame);else cv.remove()}
+ raf=requestAnimationFrame(frame);
+ if(el&&el.animate)el.animate([{transform:'translateY(0)'},{transform:`translateY(${2+fr*5}px) scale(${1-fr*.03})`},{transform:'translateY(0)'}],{duration:260,easing:'cubic-bezier(.2,.8,.3,1)'});
+ if(fr>=.5)setTimeout(()=>vib([70,40,40]),120)
+}
+function hpUp(){if(S.downBy){if(S.cond)delete S.cond.unconscious;S.downBy=0}}
+function hpFall(){/* хиты только что упали до 0 */
+ if(S.conc&&SPELLS[S.conc])actEnd(S.conc);
+ S.cond=S.cond||{};S.cond.unconscious=1;S.cond.prone=1;S.downBy=1;S.wf=null;S.star=null;save();renderAll();
+ vib([60,40,120]);const t=document.querySelector('#hpTok');if(t&&t.animate)t.animate([{filter:'none'},{filter:'grayscale(1) brightness(.5)',transform:'translateY(3px)'},{filter:'none'}],{duration:1100,easing:'ease-out'})}
+function deathPips(){const D=S.death,p=(n,c)=>Array.from({length:3},(_,i)=>`<span class="charge ${i<n?c:'used'}"></span>`).join('');return `<span class="ch tw"><span>${p(D.s,'g')}</span><span>${p(D.f,'r')}</span></span>`}
+function deathHitFx(n){setTimeout(()=>bloodFx(n,3),30);const D=S.death;D.f=Math.min(3,D.f+n);S.death=D;save();renderAll();vib(n>1?[50,30,50,30,90]:[40,30,60]);
+ document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');flash('#hpTok','#b3233a')}
+function concCheck(dmg){const k=S.conc;if(!k||!SPELLS[k])return;const dc=Math.max(10,Math.floor(dmg/2)),nm=SPELLS[k].n;
+ const b=[{l:wfB()?'Телосложение зверя':'Телосложение',v:mod(abv('con'))}];if(S.saves.con)b.push({l:'мастерство',v:prof()});
+ const t=document.querySelector('.page.on .tok.hp')||document.querySelector('#hpTok');if(t&&t.offsetParent){const r=t.getBoundingClientRect();lastPt={x:r.left+r.width/2,y:r.top+r.height/2}}
+ d20({label:`Концентрация на «${nm}»: сложность ${dc}`,bonus:b,kind:'save',ab:'con',conc:1,
+  after:d=>{const ok=d+cur.bonus>=dc;return `<div class="br cc-${ok?'ok':'no'}" style="color:${ok?'var(--gold2)':'var(--red2)'}">${ok?'держишь':'сорвалось'}</div>`},
+  commit:d=>{if(S.conc!==k)return;if(d+cur.bonus>=dc){vib(15);setTimeout(()=>{const c=document.querySelector('.page.on .actc,.page.on .fc.armed[data-info="conc"]');if(c)flash('.page.on .actc,.page.on .fc.armed[data-info="conc"]','#f6d58e')},60)}else{vib([30,40,30]);actEnd(k)}}})}
+const DMGT=[['дробящий','steel'],['колющий','steel'],['рубящий','steel'],['огонь','fire'],['холод','cold'],['электричество','elec'],['кислота','acid'],['яд','poi'],['звук','snd'],['некротический','necro'],['излучение','rad'],['силовой','force'],['психический','psy']];
+const DMGC={steel:'#d9dde3',fire:'#ff9a3a',cold:'#aee2ff',elec:'#b9a6ff',acid:'#a6e85a',poi:'#7fd07a',snd:'#f0c9ff',necro:'#9fb08a',rad:'#f6d58e',force:'#c9a2ff',psy:'#ff9ad5'};
+/* сопротивления, которые лист знает сам: раса, включённые заклинания, Королева воронов с 3 уровня (до начала следующего хода) */
+function rvResOn(){return !!S.rvRes&&Date.now()-S.rvRes<120000}
+function hpRes(){const A=(typeof actNorm==='function'?actNorm():S.act)||{},R={},add=(ts,src)=>ts.forEach(t=>{(R[t]=R[t]||[]).push(src)}),bps=['дробящий','колющий','рубящий'];
+ if(typeof RACE!=='undefined'&&RACE.some(r=>r[0]==='r_necro'))add(['некротический'],'раса');
+ if(A.stoneskin)add(bps,'Каменная кожа');
+ if(rvResOn())add(DMGT.map(x=>x[0]),'Королева воронов');
+ return R}
+function hpSeg(m){const B=wfB();return `<div class="hpseg"><button type="button" data-m="dmg" class="sd ${m==='dmg'?'on':''}">Меня ранили</button><button type="button" data-m="heal" class="sh ${m==='heal'?'on':''}">Меня вылечили</button></div><div class="hpnow ${!B&&S.hp.cur<=0?'hpdown':''}">${B?`хиты зверя <b>${S.wf.hp}</b> из ${B.hp} · твои ${S.hp.cur}`:`хиты <b>${S.hp.cur}</b> из ${S.hp.max}`}${S.hp.temp?' · временные '+S.hp.temp:''}</div>`}
+function hpSheet(mode){
+ const f=$('form'),B=wfB(),dz=!B&&S.hp.cur<=0,dead=S.death.f>=3;mode=mode==='heal'?'heal':'dmg';
+ if(mode==='heal'){f.innerHTML=`${hpSeg('heal')}<input class="big" name="n" type="number" inputmode="numeric" placeholder="сколько?" required>
+  <div class="two"><button class="go grn" type="submit" value="heal">+ Лечение</button><button class="go" type="submit" value="temp" style="border:1px solid var(--violet);color:var(--violet)">Временные хиты</button></div>`}
+ else{const R=hpRes();
+  f.innerHTML=`${hpSeg('dmg')}
+  ${dz?`<button class="go dsrow" type="button" id="hsDeath" ${dead?'disabled':''}>${deathPips()}<span>Спасбросок от смерти</span></button>`:''}
+  <div class="dmrow"><input class="big" name="n" type="number" inputmode="numeric" placeholder="сколько?"><span class="dmout" id="dmOut"></span></div>
+  <div class="dtypes">${DMGT.map(([n,c])=>`<button type="button" class="dt ${R[n]?'rz':''}" data-t="${n}" style="--dc:${DMGC[c]}">${n}${R[n]?'<i>½</i>':''}</button>`).join('')}</div>
+  <div class="two"><button class="go dres" type="button" id="hsRes"><i>½</i> сопротивление</button><button class="go red" type="submit" value="dmg">− Урон</button></div>
+  ${dz?`<button class="go red ghostr" type="button" id="hsCrit">Крит по мне: два провала</button>`:''}`;
+  let ty=null,man=false;const upd=()=>{const n=Math.abs(parseInt(f.n.value)),half=man||(ty&&R[ty]);$('hsRes').classList.toggle('on',!!half);
+   const o=$('dmOut');if(isNaN(n)||!half){o.textContent='';o.classList.remove('on')}else{o.textContent='→ '+Math.floor(n/2);o.classList.add('on')}};
+  f.querySelectorAll('.dt').forEach(b=>b.onclick=()=>{ty=ty===b.dataset.t?null:b.dataset.t;f.querySelectorAll('.dt').forEach(x=>x.classList.toggle('on',x.dataset.t===ty));vib(8);upd()});
+  $('hsRes').onclick=()=>{man=!man;vib(8);upd()};f.n.oninput=upd;
+  f._half=()=>man||(ty&&R[ty]);
+  if(dz){$('hsDeath').onclick=e=>{$('sheet').classList.remove('on');lastPt={x:e.clientX,y:e.clientY};act('deathRoll')};
+   $('hsCrit').onclick=()=>{$('sheet').classList.remove('on');deathHitFx(2)}}}
+ f.querySelectorAll('.hpseg button').forEach(b=>b.onclick=()=>{if(b.dataset.m!==mode){vib(8);hpSheet(b.dataset.m)}});
+ $('sheet').classList.add('on');if(!dz||mode==='heal')setTimeout(()=>f.n.focus(),250);
+ f.onsubmit=e=>{e.preventDefault();let n=Math.abs(parseInt(f.n.value));const how=e.submitter&&e.submitter.value;$('sheet').classList.remove('on');
+  if(isNaN(n)){if(how==='dmg'&&dz)deathHitFx(1);return}
+  if(how==='dmg'){const half=f._half&&f._half();if(half)n=Math.floor(n/2);let d=n;const t=Math.min(S.hp.temp,d);S.hp.temp-=t;d-=t;
+   if(half)setTimeout(()=>flash('#hpTok','#a57cff'),260);
+   if(dz){if(d>=S.hp.max)deathHitFx(3);else if(n>0)deathHitFx(1);return}
+   /* облик зверя принимает урон первым; лишний переходит на хиты героини */
+   let drop=null;const B0=wfB();if(B0&&d>0){const b0=S.wf.hp;S.wf.hp-=d;if(S.wf.hp>0)d=0;else{d=-S.wf.hp;drop={n:B0.n,over:d,b0};S.wf=null}}
+   const before=S.hp.cur;S.hp.cur=Math.max(0,S.hp.cur-d);flash('#hpTok','#e0485e');setTimeout(()=>bloodFx(n,S.hp.max),30);vib([40,30,20]);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');
+   save();renderAll();
+   if(drop&&!(S.hp.cur===0&&d>0))setTimeout(()=>{lastDrop=drop;openInfo('wfdrop')},60);
+   if(S.hp.cur===0&&d>0){if(d-before>=S.hp.max)S.death.f=3;setTimeout(hpFall,380)}
+   else if(n>0&&S.conc)setTimeout(()=>{closeDrawer();concCheck(n)},drop?1400:420);
+   return}
+  else if(how==='heal'&&wfB()){S.wf.hp=Math.min(wfB().hp,S.wf.hp+n);flash('#hpTok','#86c79c');vib(15)}
+  else if(how==='heal'){if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+n);if(S.hp.cur>0)hpUp();flash('#hpTok','#86c79c');vib(15)}
+  else{S.hp.temp=Math.max(S.hp.temp,n);flash('#hpTok','#7fa6cc')}
+  save();renderAll();
+ };
+}
+{const _hA=act;act=function(a){
+ if(a==='concHurt'){closeDrawer();return setTimeout(()=>hpSheet('dmg'),200)}
+ if(a==='deathHit'){deathHitFx(1);openInfo('death',true);return}
+ const r=_hA.apply(this,arguments);
+ if(a==='ravenUse'&&S.level>=3&&typeof RACE!=='undefined'&&RACE.some(x=>x[0]==='r_necro')){S.rvRes=Date.now();save()}
+ if(a==='longRest'){hpUp();if(S.cond)delete S.cond.prone;delete S.rvRes;save();renderAll()}
+ return r}}
+
+/* ---------- «?» Справка в Бою: ход, другие действия, редкие случаи (цифры героини; в облике зверя цифры зверя) ---------- */
+QUOTE.jump={"h": "Перемещение: Прыжки", "s": "Player's Handbook", "u": "https://dnd.su/articles/mechanics/158-movement-and-position/", "t": "<p>Ваша Сила определяет, как далеко вы можете прыгать.</p><p><b>Прыжок в длину.</b> Если вы совершаете прыжок в длину, вы покрываете количество футов, равное значению Силы, если непосредственно перед прыжком переместились минимум на 10 футов. Если вы совершаете прыжок в длину без разбега, прыгнуть можно только на половину этой дистанции. В любом случае, каждый фут, на который вы перенеслись прыжком, учитывается при подсчёте перемещения.</p><p>Это правило предполагает, что высота прыжка не имеет значения, как в случае перепрыгивания ручья или пропасти. Если Мастер решит, вы должны преуспеть в проверке Силы (Атлетика) Сл 10, чтобы перепрыгнуть через препятствие (не выше четверти расстояния прыжка), такое как изгородь или невысокая стена. В противном случае вы ударяетесь об него.</p><p>Если вы приземляетесь в труднопроходимую местность, вы должны успешно пройти проверку Ловкости (Акробатика) Сл 10, чтобы приземлиться на ноги. В противном случае вы падаете ничком.</p><p><b>Прыжок в высоту.</b> Если вы совершаете прыжок в высоту, вы поднимаетесь в воздух на количество футов, равное 3 + модификатор Силы, если непосредственно перед прыжком переместились минимум на 10 футов. Если вы совершаете прыжок в высоту без разбега, прыгнуть можно только на половину этой дистанции. В любом случае, каждый фут, на который вы перенеслись прыжком, учитывается при подсчёте перемещения. В некоторых случаях Мастер может позволить совершить проверку Силы (Атлетика), чтобы прыгнуть выше, чем обычно.</p><p>Руки можно вытянуть вверх на половину своего роста. Таким образом, вы дотягиваетесь до расстояния, равного высоте прыжка + полтора ваших роста.</p>"};
+QUOTE.fall={"h": "Окружающая среда: Падение", "s": "Player's Handbook", "u": "https://dnd.su/articles/mechanics/156-environment-and-covers/", "t": "<p>Падение с большой высоты — одна из самых распространённых опасностей, поджидающих искателей приключений. В конце падения существо получает дробящий урон 1к6 за каждые 10 футов падения, с максимумом 20к6. Существо падает ничком, если только каким-то образом не избежит урона от падения.</p>"};
+QUOTE.cover={"h": "Окружающая среда: Укрытие", "s": "Player's Handbook", "u": "https://dnd.su/articles/mechanics/156-environment-and-covers/", "t": "<p>Стены, деревья, существа и прочие препятствия могут предоставлять укрытие в бою, осложняя причинение цели урона. Цель получает преимущества за счёт укрытия только от атак и эффектов, исходящих с противоположной стороны укрытия.</p><p>Есть несколько степеней укрытия. Если у цели есть несколько источников укрытия, применяется эффект только самого большого; степени не складываются между собой. Например, если цель находится позади существа, дающего укрытие на половину, и ствола дерева, дающего укрытие на три четверти, у неё будет укрытие на три четверти.</p><p>Цель с укрытием на половину получает бонус +2 к КД и спасброскам Ловкости. Цель получает укрытие на половину, если препятствие закрывает как минимум половину её тела. Это может быть низкая стена, большая мебель, узкий ствол дерева или существо, как враждебное, так и дружественное.</p><p>Цель с укрытием на три четверти получает бонус +5 к КД и спасброскам Ловкости. Цель получает укрытие на три четверти, если препятствие закрывает как минимум три четверти её тела. Это может быть опускная решётка, бойница в стене или широкий ствол дерева.</p><p>Цель с полным укрытием. На неё нельзя непосредственно нацеливать атаки и заклинания, хотя некоторые заклинания могут захватить цель областью воздействия. Цель обладает полным укрытием если полностью скрыта за препятствием.</p>"};
+QUOTE.breath={"h": "Окружающая среда: Удушение", "s": "Player's Handbook", "u": "https://dnd.su/articles/mechanics/156-environment-and-covers/", "t": "<p>Существо может задержать дыхание на количество минут, равное 1 + модификатор Телосложения (минимум 30 секунд). Если существо не может дышать, оно может жить в течение количества раундов, равного модификатору Телосложения (минимум 1 раунд). Вначале своего следующего хода его хиты опускаются до 0, и оно начинает умирать. Если у вас кончился воздух или вас душат, вы не можете восстанавливать хиты и становиться стабилизированным, пока снова не сможете дышать.</p><p>Например, существо с Телосложением 14 может задержать дыхание на 3 минуты. Если оно начнёт задыхаться, у него будет 2 раунда, после чего его хиты опускаются до 0.</p>"};
+(function(){
+ const pl=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c;
+ const back='<button class="ghost" data-info="help">← Справка</button>';
+ const row=(k,n,sm)=>`<button class="hrow" data-info="${k}"><b>${n}</b><span>${sm}</span></button>`;
+ const hd=t=>`<div class="hhd">${t}</div>`;
+ const ft=v=>String(v).replace('.',',');
+ const brM=()=>{const c=Math.max(0,mod(abv('con')));return Math.max(0.5,1+c)};
+ const brTxt=()=>{const m=brM();return m<1?'30 секунд':m+' '+pl(m,'минуту','минуты','минут')};
+ const rnds=()=>Math.max(1,mod(abv('con')));
+ const who=()=>wfB()?' (цифры зверя)':'';
+ Object.assign(INFO,{
+  help:()=>({t:'Справка',sub:'нажми на строку, чтобы открыть'+who(),acts:'',body:hd('ХОД')+row('turn','Как устроен ход','действие, бонусное, реакция')+hd('ДРУГИЕ ДЕЙСТВИЯ')+row('h_dash','Рывок','ещё '+ft(effSpeed())+' футов')+row('h_dis','Отход','уйти без удара вслед')+row('h_dodge','Уклонение','по тебе бьют с помехой')+row('actions','Помощь, Засада, Поиск','и другие')+hd('РЕДКИЕ СЛУЧАИ')+row('h_jump','Прыжок',Math.max(1,abv('str'))+' '+pl(abv('str'),'фут','фута','футов')+' в длину')+row('h_fall','Падение','1к6 за каждые 10 футов')+row('h_cover','Укрытие','+2 или +5 к классу доспеха')+row('h_breath','Задержать дыхание',brTxt())}),
+  h_dash:()=>({t:'Рывок',sub:'действие',bang:'qt_h_dash',acts:back,body:`<p>Тратишь <b>действие</b> и получаешь ещё столько же движения, сколько у тебя скорость: <b>${ft(effSpeed())} футов</b> сверху. Всего за ход выходит <b>${ft(effSpeed()*2)} футов</b>.</p><p class="mu">Это вместо заклинания или атаки. Если нужно просто пройти ${ft(effSpeed())} футов, действие не тратится.</p>`}),
+  h_dis:()=>({t:'Отход',sub:'действие',bang:'qt_h_dis',acts:back,body:`<p>Тратишь <b>действие</b>, и до конца хода твой уход от врагов <b>не провоцирует удар вслед</b>. Можно спокойно отойти от того, кто бьёт мечом или клыками.</p><p class="mu">Без Отхода враг, от которого ты уходишь, может реакцией ударить тебя.</p>`}),
+  h_dodge:()=>({t:'Уклонение',sub:'действие',bang:'qt_h_dodge',acts:back,body:`<p>Тратишь <b>действие</b>. До начала твоего следующего хода атаки по тебе идут <b>с помехой</b> (если ты видишь того, кто бьёт), а спасброски Ловкости ты делаешь <b>с преимуществом</b>.</p><p class="mu">Теряется, если ты недееспособна или твоя скорость стала 0.</p>`}),
+  h_jump:()=>{const st=abv('str'),hi=Math.max(0,3+mod(st));return{t:'Прыжок',sub:`в длину ${st} ${pl(st,'фут','фута','футов')} · в высоту ${hi} ${pl(hi,'фут','фута','футов')}${who()}`,bang:'qt_h_jump',acts:back,body:`<p><b>В длину</b>: ${st} ${pl(st,'фут','фута','футов')}, если перед прыжком пробежала минимум 10 футов. Без разбега вдвое меньше: <b>${Math.floor(st/2)}</b>.</p><p><b>В высоту</b>: 3 + модификатор Силы = <b>${hi}</b> ${pl(hi,'фут','фута','футов')} с разбега, без разбега <b>${Math.floor(hi/2)}</b>.</p><p>Каждый фут прыжка считается в твоё движение за ход.</p><p>Препятствие (изгородь, низкая стена, не выше четверти длины прыжка): проверка Силы (Атлетика), сложность 10, иначе врежешься. Приземление в труднопроходимую местность: проверка Ловкости (Акробатика), сложность 10, иначе упадёшь ничком.</p>`}},
+  h_fall:()=>({t:'Падение',sub:'1к6 дробящего урона за каждые 10 футов',bang:'qt_h_fall',acts:[10,20,30,50,100].map((h,i)=>`<button data-act="fall:${h}" ${i?'class="ghost"':''}>Упала с ${h} футов: ${h/10}к6</button>`).join('')+back,body:`<p>В конце падения получаешь <b>1к6 дробящего урона за каждые 10 футов</b> (не больше 20к6) и <b>падаешь ничком</b>.</p><p>Если падаешь в воду, можно реакцией сделать проверку Силы (Атлетика) или Ловкости (Акробатика) сложностью 15: при успехе урон вдвое меньше.</p><p class="mu">Нажми на высоту: бросятся кубики, потом можно сразу ввести урон в хиты.</p>`}),
+  h_cover:()=>({t:'Укрытие',sub:'за стеной, деревом или существом',bang:'qt_h_cover',acts:back,body:`<p><b>На половину</b> (низкая стена, мебель, узкий ствол, существо): <b>+2</b> к классу доспеха и к спасброскам Ловкости.</p><p>Твой класс доспеха станет <b>${effAC()+2}</b>.</p><p><b>На три четверти</b> (бойница, опускная решётка, широкий ствол): <b>+5</b>. Класс доспеха станет <b>${effAC()+5}</b>.</p><p><b>Полное</b>: целиться в тебя нельзя, но заклинания с областью достанут.</p><p class="mu">Степени не складываются: считается только самое большое.</p>`}),
+  h_breath:()=>({t:'Задержать дыхание',sub:`у тебя ${brTxt()}${who()}`,bang:'qt_h_breath',acts:back,body:`<p>Можно не дышать <b>1 + модификатор Телосложения</b> минут (не меньше 30 секунд). У тебя это <b>${brTxt()}</b>.</p><p>Потом начинается удушье: ты живёшь ещё <b>${rnds()} ${pl(rnds(),'раунд','раунда','раундов')}</b> (модификатор Телосложения, минимум 1), а в начале следующего хода хиты падают до 0 и начинаются спасброски от смерти.</p><p class="mu">Пока нечем дышать, хиты не восстанавливаются.</p>`})
+ });
+ ['h_dash:a_dash','h_dis:a_dis','h_dodge:a_dodge','h_jump:jump','h_fall:fall','h_cover:cover','h_breath:breath'].forEach(p=>{const[k,q]=p.split(':');addQ(k,[q],back)});
+ /* «Другие действия» и «Как устроен ход» открываются из Справки: назад ведёт в Справку */
+ ['actions','turn'].forEach(k=>{const f=INFO[k];if(!f)return;INFO[k]=()=>{const d=f();return Object.assign({},d,{acts:(d.acts||'')+back})}});
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-fallhit]');if(!b)return;e.stopPropagation();const n=b.dataset.fallhit;$('res').classList.remove('on');$('roll').classList.remove('on');critClear();hpSheet('dmg');const f=$('form');f.n.value=n;setTimeout(()=>f.requestSubmit(f.querySelector('[value=dmg]')),120)},true);
+ const A0=act;act=function(a,...r){if(typeof a==='string'&&a.startsWith('fall:')){const h=+a.slice(5),n=Math.min(20,Math.round(h/10));closeDrawer();return dice({label:`Падение с ${h} футов`,n,s:6,k:0,min:0,after:v=>`<div class="br">дробящий урон, ты упала ничком</div><div class="acts"><button class="vio" data-fallhit="${v}">Ввести урон ${v} в хиты</button></div>`})}return A0.call(this,a,...r)};
+})();
+
+/* ===== КНОПКА ХОДА И РЕЖИМ БОЯ (как у Филиппа, под друида)
+   Бой включается и выключается повторным нажатием на иконку «Бой» внизу, когда вкладка уже открыта. Вход кубик не бросает, кнопка хода сразу «Ожидание».
+   S.turn: {n раунд, me мой ход, a/b/r потрачено действие/бонусное/реакция, bs было заклинание бонусным, ls было заклинание с кругом не бонусным, ct:{k: раунд сотворения}, sn раунд призыва, dg Уклонение}.
+   Цена: золотой ромб = действие (в заголовке), оранжевый треугольник = бонусное, голубая молния = реакция, без знака = бесплатно.
+   Друид: превращение в зверя = действие; Звёздный облик, выстрел Лучника, возврат из облика зверя, Королева воронов = бонусное; Удар вслед и Космическое знамение = реакция. */
+const T_RAVEN='a';/* у Макс «Магия фей» = заклинание действием */
+const tOn=()=>!!(S.turn&&typeof S.turn==='object');
+function tNew(){S.turn={n:0,me:0,a:0,b:0,r:0,bs:0,ls:0,ct:{},dg:0}}
+function tCast(k){const p=SPELLS[k];return p?String(p.meta||'').split(' · ')[1]||'':''}
+function tLong(k){return /минут|час/.test(tCast(k))}
+function tKind(k){const p=SPELLS[k];if(!p)return 'a';if(p.react)return 'r';const s=tCast(k);return /бонусн/.test(s)?'b':/реакц/.test(s)?'r':'a'}
+function tKindE(k){return tKind(k)}
+function tIdle(fn,n){n=n||0;const r=document.getElementById('roll');if((!busy&&!(r&&r.classList.contains('on')))||n>1000)return fn();setTimeout(()=>tIdle(fn,n+1),300)}
+function tOff(){return false}
+/* цена карточки: {x:'a'|'b'|'r'|'x' (дольше хода), k: заклинание}; null = бесплатно */
+function cardCost(el){const i=el.dataset.info||'';
+ if(i.startsWith('sp_')&&SPELLS[i.slice(3)]){const k=i.slice(3);return{x:tLong(k)?'x':tKindE(k),k}}
+ if(i==='w_scim'||i==='w_dagger'||/^wa_\d/.test(i)||i==='wfpick')return{x:'a'};
+ if(i==='opp'||i==='omen')return{x:'r'};
+ if(i==='wfnow'||i==='st_archer')return{x:'b'};
+ if(i==='raven')return{x:T_RAVEN};
+ if(/^st_/.test(i)&&!(S.star&&'st_'+S.star.c===i))return{x:'b'};
+ return null}
+function actCost(a,oi){if(typeof a!=='string')return null;
+ if(a.startsWith('cast:')||a.startsWith('castl:')){const k=a.split(':')[1];if(!SPELLS[k])return null;return{x:tLong(k)?'x':tKindE(k),k}}
+ if(a==='atk:archer')return{x:'b'};
+ if(a.startsWith('atk:')){if(oi==='opp')return{x:'r'};return{x:'a'}}
+ if(a.startsWith('wfGo:'))return{x:'a'};
+ if(a==='wfEnd'||a.startsWith('starGo:'))return{x:'b'};
+ if(a==='ravenUse')return{x:'b'};
+ if(a==='omenUse')return{x:'r'};
+ if(a.startsWith('iuse:')||a.startsWith('tA:'))return{x:'a'};
+ if(a.startsWith('iatt:'))return{x:'x'};
+ return null}
+function tCan(c){if(!tOn()||!c)return true;const T=S.turn,x=c.x;
+ if(x==='x')return false;
+ if(x==='r')return !T.r&&!(T.me&&T.bs&&c.k&&SPELLS[c.k]&&(SPELLS[c.k].lv||0)>0);
+ if(!T.me||T[x])return false;
+ if(c.k&&SPELLS[c.k]){const lv=SPELLS[c.k].lv||0;if(T.bs&&!(lv===0&&x==='a'))return false;if(T.ls&&x==='b')return false}
+ return true}
+/* есть ли ещё что сделать бонусным действием (возврат из облика зверя не считается) */
+function tBonusLeft(){const T=S.turn;if(!T||T.b)return false;
+ try{for(const k of known()){if(!SPELLS[k]||tLong(k)||tKind(k)!=='b')continue;const lv=SPELLS[k].lv||0;if(lv&&!firstC(lv))continue;if(wfB()&&typeof beastNoCast==='function'&&beastNoCast(k))continue;if(tCan({x:'b',k}))return true}}catch(e){}
+ try{if(!wfB()&&S.level>=2){if(starOn('archer'))return true;if(!S.star&&S.wild.used<S.wild.max&&!noAct())return true}}catch(e){}
+ if(T_RAVEN==='b'&&S.raven&&S.raven.used<S.raven.max)return true;
+ return false}
+function tUse(x,k){if(!tOn())return;const T=S.turn;if(!T.ct)T.ct={};
+ const was=T[x];T[x]=1;
+ if(k&&SPELLS[k]){const lv=SPELLS[k].lv||0;if(T.me&&x==='b')T.bs=1;if(T.me&&lv&&x!=='b')T.ls=1;T.ct[k]=T.n}
+ save();try{tDecor()}catch(e){}
+ if(!was)setTimeout(()=>tGemFx(x,0),60);
+ tAuto()}
+/* ход заканчивается сам, когда тратить нечего (реакция остаётся на чужой ход) */
+let tAutoT=null;
+function tAuto(){clearTimeout(tAutoT);tAutoT=setTimeout(()=>tIdle(()=>{if(!tOn())return;const T=S.turn;if(T.me&&T.a&&!tBonusLeft()){tEnd()}}),700)}
+function tStart(auto){const T=S.turn,prevN=T.n||0;if(!T.ct)T.ct={};
+ T.n=Math.min(9999,prevN+1);T.me=1;T.a=T.b=T.r=T.bs=T.ls=T.dg=0;
+ delete S.rvRes;
+ const A=actNorm(),gone=[];
+ if(A.absorb_elements)gone.push('absorb_elements');
+ if(prevN>=1)for(const k of Object.keys(A)){if(ACT_ROUND[k])continue;A[k].m=Math.round((A[k].m||0)*10+1)/10;if(actLeft(k)<=0)gone.push(k)}
+ gone.forEach(k=>{try{actFade(k)}catch(e){}});gone.forEach(k=>actStop(k));
+ const sumGo=S.sum&&(T.sn==null?prevN>=1:T.sn<T.n);
+ save();renderAll();
+ setTimeout(()=>{tFxStart()},auto?650:0);
+ if(sumGo)tIdle(()=>{if(S.sum&&typeof sumRound==='function')sumRound()});
+ if(S.hp.cur<=0&&S.death&&S.death.f<3&&S.death.s<3)setTimeout(()=>tIdle(()=>{if(S.hp.cur<=0)hpSheet('dmg')}),sumGo?1600:900)}
+function tEnd(){const T=S.turn;if(!T.ct)T.ct={};clearTimeout(tAutoT);T.me=0;T.bs=T.ls=0;
+ const A=actNorm(),gone=[],was=(k)=>(T.ct[k]==null?-1:T.ct[k])<T.n;
+ if(A.blade_ward&&was('blade_ward'))gone.push('blade_ward');
+ gone.forEach(k=>{try{actFade(k)}catch(e){}});gone.forEach(k=>actStop(k));
+ if(S.conc&&SPELLS[S.conc]&&/до 1 раунда|· 1 раунд/.test(SPELLS[S.conc].meta||'')&&was(S.conc))S.conc=null;
+ save();renderAll();tFxEnd()}
+function tTap(){if(!tOn())return tEnter();if(S.turn.me)tEnd();else tStart(0)}
+function tEnter(){if(tOn())return;tNew();save();renderAll();tFxEnter()}
+function tStop(){if(!tOn())return;clearTimeout(tAutoT);S.turn=null;save();renderAll();closeDrawer();tFxStop()}
+function tGem(x){if(!tOn()||!'abr'.includes(x))return;const T=S.turn;T[x]=T[x]?0:1;
+ if(!T[x]){if(x==='b')T.bs=0;if(x==='a')T.ls=0}
+ save();renderAll();tGemFx(x,!T[x])}
+/* нажали на то, что сейчас не по карману: без окна и без текста */
+function tNo(c,el){const T=S.turn||{},tok=document.querySelector('.page.on #fVit .ttok')||document.querySelector('#fVit .ttok');
+ if(el&&tVis(el)&&!RM)el.animate([{transform:'none'},{transform:'translateX(-5px)'},{transform:'translateX(4px)'},{transform:'translateX(-2px)'},{transform:'none'}],{duration:320,easing:'ease-out'});
+ if((c.x==='a'||c.x==='b')&&!T.me){tShake(tok,1);vib([25,40,25]);return}
+ if(c.x==='x'){vib([40,30,40]);return}
+ let x=c.x;if(c.k&&SPELLS[c.k]&&!T[x]&&(T.bs||T.ls))x=T.bs?'b':'a';
+ tGemNo(x);tShake(tok,0);vib([30,30,30])}
+function tShake(tok,call){if(!tVis(tok)||RM)return;
+ tok.animate([{transform:'none'},{transform:'translateX(-6px) rotate(-2deg)'},{transform:'translateX(5px) rotate(1.5deg)'},{transform:'translateX(-3px)'},{transform:'translateX(2px)'},{transform:'none'}],{duration:420,easing:'ease-out'});
+ if(call)tok.animate([{boxShadow:'0 0 0 2px #f6d58e,0 0 26px rgba(246,213,142,.9)'},{boxShadow:'0 0 0 1px #f6d58e,0 0 12px rgba(246,213,142,.5)',offset:.6},{boxShadow:'0 0 0 0 transparent'}],{duration:900,easing:'ease-out'})}
+function tGemNo(x){if(RM)return;document.querySelectorAll(`.page.on .tgem[data-act="tg:${x}"],.page.on #fVit .ttok .gm i.${x}`).forEach(g=>{if(!tVis(g))return;
+ g.animate([{transform:g.matches('i')&&x==='a'?'rotate(45deg)':'none',filter:'none'},{transform:(g.matches('i')&&x==='a'?'rotate(45deg) ':'')+'scale(1.9)',filter:'brightness(3) drop-shadow(0 0 6px #ff6a4a)',offset:.3},{transform:g.matches('i')&&x==='a'?'rotate(45deg)':'none',filter:'none'}],{duration:560,easing:'ease-out'})})}
+/* знак цены: только у бонусного и реакции, перед названием; тусклое = сейчас не по карману */
+function tMark(el,c,ok){const show=c&&(c.x==='b'||c.x==='r');
+ const host=el.querySelector(':scope>b')||el.querySelector(':scope>.t')||el;let g=el.querySelector('.cg');
+ if(!show){if(g)g.remove()}
+ else{const inl=host!==el,cls='cg '+c.x+(inl?' cgn':'');if(!g||g.parentNode!==host){if(g)g.remove();host.insertAdjacentHTML(inl?'afterbegin':'beforeend',`<i class="${cls}" aria-hidden="true"></i>`)}else g.className=cls}
+ el.classList.toggle('tw',!!c&&!ok&&!el.classList.contains('on'))}
+function tDecor(){const on=tOn(),T=S.turn||{};document.body.classList.toggle('tcb',on);
+ const tb=document.querySelector('#tabs [data-p="p-fight"]');if(tb)tb.classList.toggle('war',on);
+ const it=document.querySelector('#fVit [data-finit],#fVit .ttok');
+ if(it&&on){it.removeAttribute('data-finit');it.className='tok ttok '+(T.me?'me':'they');it.setAttribute('aria-label',T.me?'Мой ход, раунд '+T.n:'Ожидание');
+  const gm=x=>`<i class="${x} ${T[x]?'sp':''}"></i>`;
+  it.innerHTML=T.me?`<div class="k">Ход · раунд ${T.n}</div><div class="v"><span class="gm">${gm('a')}${gm('b')}${gm('r')}</span></div>`
+   :`<div class="k">Ожидание</div><div class="v"><span class="gm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/></svg>${gm('r')}</span></div>`}
+ document.querySelectorAll('.tgem').forEach(g=>{const x=g.dataset.act.slice(3);g.classList.toggle('sp',on&&!!T[x]);g.classList.toggle('zz',on&&!T.me&&x!=='r'&&!T[x])});
+ const ac=document.querySelector('#fVit .tok[data-info="ac"]');if(ac)ac.classList.toggle('dodge',on&&!!T.dg);
+ document.querySelectorAll('#fAct .atk,#fRe .atk,#fRe .fc,#fForm .cst,#smag .sp').forEach(b=>{const c=on?cardCost(b):null;tMark(b,c,tCan(c))});
+ tDrawerDecor()}
+/* кнопки в шторке: та же цена и та же тусклость */
+function tDrawerDecor(){const on=tOn();document.querySelectorAll('#dbody [data-act]').forEach(b=>{const c=on?actCost(b.dataset.act,openInfoKey):null,sh=c&&(c.x==='b'||c.x==='r');
+ let g=b.querySelector('.cgi');if(sh&&!g){b.insertAdjacentHTML('afterbegin',`<i class="cgi ${c.x}" aria-hidden="true"></i>`)}else if(!sh&&g)g.remove();else if(sh&&g)g.className='cgi '+(c.x==='x'?'a xx':c.x);
+ b.classList.toggle('tw',!!c&&!tCan(c))})}
+{const _tRA=renderAll;renderAll=function(){const r=_tRA.apply(this,arguments);try{tDecor()}catch(e){}return r}}
+{const _tRF=renderFight;renderFight=function(){const r=_tRF.apply(this,arguments);try{tDecor()}catch(e){}return r}}
+{const _tRS=renderSmag;renderSmag=function(){const r=_tRS.apply(this,arguments);try{tDecor()}catch(e){}return r}}
+{const _tO=openInfo;openInfo=function(){const r=_tO.apply(this,arguments);try{tDrawerDecor()}catch(e){}return r}}
+/* эффекты: без текста */
+const tVis=el=>!!(el&&el.offsetParent);
+function tSweep(col){const pg=document.getElementById('p-fight');if(!pg||!pg.classList.contains('on')||RM)return;const r=pg.getBoundingClientRect();
+ const d=document.createElement('div');d.className='tsweep';d.style.cssText=`left:${r.left}px;width:${r.width}px;top:${r.top}px;height:${r.height}px;--c:${col}`;document.body.appendChild(d);
+ d.animate([{backgroundPosition:'0 -40%'},{backgroundPosition:'0 140%'}],{duration:760,easing:'cubic-bezier(.4,0,.3,1)'}).onfinish=()=>d.remove()}
+function tFxStart(){tFlip();tSweep('rgba(246,213,142,.30)');vib([14,40,24]);
+ const top=(document.getElementById('p-fight')||document.body).getBoundingClientRect().top,H=innerHeight;
+ if(!RM)document.querySelectorAll('#fAct .atk:not(.tw),#fRe .fc:not(.tw)').forEach(b=>{if(!tVis(b))return;const dl=Math.max(0,(b.getBoundingClientRect().top-top)/H*700);
+  b.animate([{opacity:.35,filter:'saturate(.3)'},{opacity:1,filter:'saturate(1.25) brightness(1.15)',offset:.6},{opacity:1,filter:'none'}],{duration:520,delay:dl,fill:'backwards',easing:'ease-out'})});
+ ['a','b','r'].forEach((x,i)=>setTimeout(()=>tGemFx(x,1),120+i*110))}
+function tFxEnd(){tFlip();tSweep('rgba(120,90,190,.32)');vib(10);
+ if(!RM)document.querySelectorAll('#fAct .atk.tw,#fRe .fc.tw').forEach(b=>{if(!tVis(b))return;b.animate([{opacity:1,filter:'none'},{opacity:.36,filter:'saturate(.35)'}],{duration:620,easing:'ease-in-out'})})}
+/* вход в бой: иконка «Бой» вспыхивает красным, по экрану проходит алая волна, камни падают в кнопку хода */
+function tFxEnter(){vib([20,40,20,40,60]);const tb=document.querySelector('#tabs [data-p="p-fight"]');
+ if(RM)return;
+ if(tb){const im=tb.querySelector('img');if(im)im.animate([{transform:'scale(1)'},{transform:'scale(1.28) rotate(-8deg)',filter:'drop-shadow(0 0 14px #e0503f)',offset:.35},{transform:'scale(.94) rotate(3deg)',offset:.7},{transform:'none'}],{duration:620,easing:'cubic-bezier(.3,1.5,.5,1)'});
+  tb.animate([{boxShadow:'0 0 0 2px #e0503f,0 0 30px rgba(224,80,63,.8)'},{boxShadow:'0 0 0 0 transparent'}],{duration:800,easing:'ease-out'})}
+ tSweep('rgba(214,70,55,.34)');
+ setTimeout(()=>{tFlip();document.querySelectorAll('.page.on #fVit .ttok .gm i,.page.on #fVit .ttok .gm svg').forEach((g,i)=>g.animate([{transform:(g.matches('i.a')?'rotate(45deg) ':'')+'translateY(-26px) scale(.4)',opacity:0},{transform:(g.matches('i.a')?'rotate(45deg) ':'')+'translateY(3px) scale(1.2)',opacity:1,offset:.7},{transform:g.matches('i.a')?'rotate(45deg)':'none',opacity:1}],{duration:460,delay:i*90,fill:'backwards',easing:'cubic-bezier(.3,1.4,.5,1)'}))},80)}
+/* выход из боя: рамка гаснет, всё снова свободно */
+function tFxStop(){const tb=document.querySelector('#tabs [data-p="p-fight"]');vib([10,30,10]);if(RM)return;
+ if(tb)tb.animate([{boxShadow:'0 0 0 2px #e0503f,0 0 18px rgba(224,80,63,.6)'},{boxShadow:'0 0 0 0 transparent'}],{duration:700,easing:'ease-out'});
+ const c=document.querySelector('.page.on #fVit [data-finit]');if(tVis(c))c.animate([{transform:'scale(1.06)',filter:'brightness(1.4)'},{transform:'none',filter:'none'}],{duration:500,easing:'ease-out'});
+ document.querySelectorAll('.page.on .atk,.page.on #fRe .fc').forEach(b=>{if(tVis(b))b.animate([{filter:'brightness(1.35)'},{filter:'none'}],{duration:520,easing:'ease-out'})})}
+function tGemFx(x,back){const gs=[...document.querySelectorAll(`.page.on .tgem[data-act="tg:${x}"],.page.on #fVit .ttok .gm i.${x}`)].filter(tVis);if(!gs.length||RM)return;
+ const col=x==='r'?'#a8dcff':x==='b'?'#ffb070':'#f6d58e';
+ gs.forEach(g=>{const rot=g.matches('i')&&x==='a'?'rotate(45deg) ':'';
+  if(back){g.animate([{transform:rot+'scale(.4)',filter:'brightness(3)'},{transform:rot+'scale(1.35)',filter:'brightness(1.8)',offset:.5},{transform:rot||'none',filter:'none'}],{duration:440,easing:'cubic-bezier(.3,1.6,.5,1)'});try{actSpark(g,6,col)}catch(e){}}
+  else{g.animate([{transform:rot+'scale(1.5)',filter:'brightness(2.4)'},{transform:rot+'scale(.8)',filter:'brightness(.6)',offset:.4},{transform:rot||'none',filter:'none'}],{duration:420,easing:'ease-out'});try{actSpark(g,4,col)}catch(e){}}})}
+/* кнопка хода: тап переключает, долгое нажатие открывает шторку хода */
+function tFlip(){const e=document.querySelector('.page.on #fVit .ttok')||document.querySelector('#fVit .ttok');if(!tVis(e)||RM)return;e.animate([{transform:'translateY(3px) rotateX(80deg)'},{transform:'translateY(-3px) rotateX(-8deg)',offset:.6},{transform:'none'}],{duration:440,easing:'cubic-bezier(.3,1.4,.5,1)'})}
+{let tm=null,lp=false;
+ document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('#fVit .ttok');clearTimeout(tm);if(!t)return;lp=false;tm=setTimeout(()=>{lp=true;vib(12);openInfo('turn')},480)},true);
+ ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(tm),true));
+ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#fVit .ttok'))e.preventDefault()},true);
+ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#fVit .ttok');if(!t)return;clearTimeout(tm);e.stopImmediatePropagation();e.preventDefault();if(lp){lp=false;return}tTap()},true)}
+/* второе нажатие на иконку «Бой», когда вкладка уже открыта: войти в бой или выйти из него */
+document.getElementById('tabs').addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.target.closest('[data-p="p-fight"]');if(!b)return;const pg=document.getElementById('p-fight');
+ if(!pg||!pg.classList.contains('on'))return;e.stopImmediatePropagation();closeDrawer();if(tOn())tStop();else tEnter()},true);
+/* в бою: то, что не по карману, не нажимается */
+document.addEventListener('click',e=>{if(!tOn())return;const t=e.target.closest&&e.target.closest('button');if(!t||t.closest('#tabs')||t.closest('#roll')||t.closest('form')||t.closest('#fVit'))return;
+ let c=null;
+ if(t.dataset.act)c=actCost(t.dataset.act,openInfoKey);
+ else if(t.dataset.info&&t.closest('.page'))c=cardCost(t);
+ if(!c||t.classList.contains('on')||tCan(c))return;
+ e.stopImmediatePropagation();e.preventDefault();tNo(c,t)},true);
+/* шторка «Как устроен ход»: состояние и управление боем */
+if(INFO.turn){const _tI=INFO.turn;INFO.turn=()=>{const d=_tI(),on=tOn(),T=S.turn||{};
+ const lg=`<div class="tlg"><span><i class="cg a"></i>действие</span><span><i class="cg b"></i>бонусное</span><span><i class="cg r"></i>реакция</span><span>без знака: бесплатно</span></div>`;
+ return Object.assign({},d,{sub:on?(T.me?`раунд ${T.n} · твой ход`:T.n?`раунд ${T.n} · ожидание`:'бой начался · ожидание'):d.sub,
+  body:`<div class="how">Бой начинается и заканчивается вторым нажатием на иконку «Бой» внизу (отдых тоже заканчивает бой). Кнопка хода стоит на месте «Инициативы»: в свой ход она золотая, в чужой «Ожидание». Нажми «Ожидание», когда приходит твой ход.</div>`+lg+d.body,
+  acts:(on?`<button data-act="tTap">${T.me?'Мой ход закончился':'Мой ход начался'}</button>`:`<button data-act="tEnter">Начать бой</button>`)+(d.acts||'')})}}
+/* другие действия из «?» Справки: в бою тратят действие */
+const TACT={dash:'Рывок',dis:'Отход',dodge:'Уклонение',help:'Помощь',hide:'Засада',search:'Поиск',ready:'Подготовка',use:'Использовать предмет'};
+['dash','dis','dodge'].forEach(w=>{const k='h_'+w,f=INFO[k];if(!f)return;INFO[k]=()=>{const d=f();if(!tOn())return d;return Object.assign({},d,{acts:`<button data-act="tA:${w}">${TACT[w]}</button>`+(d.acts||'')})}});
+if(INFO.actions){const _ta=INFO.actions;INFO.actions=()=>{const d=_ta();if(!tOn())return d;return Object.assign({},d,{acts:['help','hide','search','ready','use'].map(w=>`<button data-act="tA:${w}">${TACT[w]}</button>`).join('')+(d.acts||'')})}}
+function tAct(w){if(!tOn()||!TACT[w])return;closeDrawer();const T=S.turn;tUse('a');if(w==='dodge'){T.dg=1;save();renderAll();setTimeout(tDodgeFx,80)}else{save();renderAll()}
+ if(w==='hide'||w==='search'){const sk=w==='hide'?'stealth':'perception',ab=w==='hide'?'dex':'wis',nm=w==='hide'?'Скрытность':'Восприятие';
+  setTimeout(()=>d20({label:`${TACT[w]}: ${nm}`,bonus:skBon(sk),kind:'check',ab}),200);return}
+ vib([15,30,15])}
+/* Уклонение: золотой пунктир на КД держится до начала твоего хода */
+function tDodgeFx(){const t=document.querySelector('.page.on #fVit .tok[data-info="ac"]');if(!tVis(t)||RM)return;t.animate([{transform:'translateX(0)'},{transform:'translateX(-7px) skewX(-6deg)',offset:.3},{transform:'translateX(4px)',offset:.65},{transform:'none'}],{duration:480,easing:'cubic-bezier(.3,1.4,.5,1)'})}
+{const _tCF=condFx;condFx=function(spec){const o=_tCF(spec);try{if(tOn()&&S.turn.dg&&spec.kind==='save'&&spec.ab==='dex')o.adv.push('уклонение')}catch(e){}return o}}
+/* в бою короткие сроки в раундах */
+{const _tF=actFmt;actFmt=function(min){if(tOn()&&min>0&&min<1)return Math.max(1,Math.round(min*10))+' '+actPl(Math.max(1,Math.round(min*10)),['раунд','раунда','раундов']);return _tF.apply(this,arguments)}}
+/* сотворение, призыв и превращение тратят действие (или бонусное) */
+{const _tUB=useBump;useBump=function(g,k){try{if(tOn()){
+  if(g==='cast'&&SPELLS[k])tUse(tKindE(k),k);
+  else if(g==='summon'){const sk=String(k).split(':')[0];tUse('a',SPELLS[sk]?sk:null);S.turn.sn=S.turn.n}}}catch(e){}
+ return _tUB.apply(this,arguments)}}
+{const _tA=act;act=function(a){
+ if(typeof a==='string'){
+  if(a==='tTap'){closeDrawer();tTap();return}
+  if(a==='tEnter'){closeDrawer();tEnter();return}
+  if(a==='tStop'){tStop();return}
+  if(a.startsWith('tA:')){const c=actCost(a);if(!tCan(c))return tNo(c);tAct(a.slice(3));return}
+  if(a.startsWith('tg:')){tGem(a.slice(3));return}
+  if((a==='longRest'||a==='shortRest')&&tOn()){clearTimeout(tAutoT);S.turn=null}}
+ const oi=openInfoKey,b0=busy,w0=S.wild.used,wf0=!!S.wf,st0=S.star?S.star.c:null,r0=S.raven?S.raven.used:0,om0=S.omen?S.omen.used:0;
+ const r=_tA.apply(this,arguments);
+ try{if(tOn()&&typeof a==='string'){
+  if(!b0&&busy&&a.startsWith('atk:')){if(oi==='opp')tUse('r');else if(a==='atk:archer')tUse('b');else tUse('a')}
+  else if(a==='wfEnd'&&wf0&&!S.wf)tUse('b');
+  else if(a.startsWith('starGo:')&&S.star&&(S.wild.used>w0||st0!==S.star.c))tUse('b');
+  else if(a==='ravenUse'&&S.raven&&S.raven.used>r0)tUse('b');
+  else if(a==='omenUse'&&S.omen&&S.omen.used>om0)tUse('r');
+  else if(a.startsWith('iuse:')&&!b0&&busy)tUse('a')}}catch(e){}
+ return r}}
+/* превращение в зверя: счётчик частых зверей ('wild') = действие */
+{const _tUB2=useBump;useBump=function(g,k){try{if(tOn()&&g==='wild')tUse('a')}catch(e){}return _tUB2.apply(this,arguments)}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tok.ttok{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;perspective:300px}
+.tok.ttok .v{display:flex;align-items:center;justify-content:center;height:1.15em}
+.tok.ttok .gm{display:flex;gap:8px;justify-content:center;align-items:center;height:100%}
+.tok.ttok .gm svg{height:88%;fill:none;stroke:#d9c8ff;stroke-width:1.8;stroke-linecap:round}
+.tok.ttok .gm i,.cg,.cgi{display:block;width:10px;height:10px;flex:none;transform:rotate(45deg);border-radius:2px;background:linear-gradient(135deg,#fff3d0,#e9bd6c 55%,#a8761e);box-shadow:0 0 7px rgba(233,189,108,.8)}
+.tok.ttok .gm i.b,.cg.b,.cgi.b{width:12px;height:11px;transform:none;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);background:linear-gradient(180deg,#ffe0b0,#f08a3c 60%,#a4481a);box-shadow:none;filter:drop-shadow(0 0 4px rgba(240,138,60,.9))}
+.tok.ttok .gm i.r,.cg.r,.cgi.r{width:11px;height:15px;transform:none;border-radius:0;clip-path:polygon(62% 0,6% 58%,44% 58%,30% 100%,94% 38%,56% 38%,80% 0);background:linear-gradient(180deg,#f2fbff,#8fd3ff 50%,#2f78c0);box-shadow:none;filter:drop-shadow(0 0 4px rgba(120,200,255,.9))}
+.tok.ttok .gm i.sp{background:rgba(160,150,170,.22);box-shadow:none;filter:none}
+.tok.ttok.me{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 16px rgba(233,189,108,.55);background:linear-gradient(160deg,rgba(96,68,28,.96),rgba(38,25,12,.96));transform:translateY(-1px)}
+.tok.ttok.me .k{color:var(--gold2)}
+.tok.ttok.they{border-color:rgba(165,124,255,.55);background:linear-gradient(160deg,rgba(44,30,66,.95),rgba(20,14,30,.95))}
+.tok.ttok.they .k{color:#d9c8ff}
+.tok.ttok:active{transform:translateY(2px)}
+.tok.dodge{border-color:var(--gold2);box-shadow:0 0 0 1px var(--gold2),inset 0 0 0 2px rgba(246,213,142,.18);border-style:dashed}
+.cg{position:absolute;right:7px;top:7px;z-index:3;pointer-events:none}
+.cg.b{right:6px;top:6px}
+.cg.cgn{position:static;display:inline-block;vertical-align:-1px;margin:0 6px 0 0}.cg.r.cgn{vertical-align:-2px}
+.cg.xx{background:rgba(160,150,170,.3);box-shadow:none}
+.fc>.cg{position:static;margin-left:2px}
+.atk.cmp>.cg{right:4px;top:4px;transform:rotate(45deg) scale(.8)}.atk.cmp>.cg.b{transform:scale(.8)}
+.cst{position:relative}
+#smag .sp{position:relative}#smag .sp>.cg{right:5px;top:5px}
+.cgi{display:inline-block;vertical-align:middle;margin:-2px 9px 0 2px}
+.tlg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 2px;font-size:13px;color:var(--mute)}.tlg span{display:flex;align-items:center;gap:7px}.tlg .cg{position:static}
+.tgem{display:none;position:relative;width:22px;height:22px;margin:-6px -4px -6px -2px;padding:0;background:none;border:0;flex:none}
+body.tcb .tgem{display:inline-block}
+.tgem::before{content:"";position:absolute;left:6px;top:6px;width:10px;height:10px;transform:rotate(45deg);border-radius:2px;background:linear-gradient(135deg,#fff3d0,#e9bd6c 55%,#a8761e);box-shadow:0 0 8px rgba(233,189,108,.8);transition:all .3s}
+.tgem.r::before{transform:none;border-radius:0;width:11px;height:15px;left:5px;top:3px;clip-path:polygon(62% 0,6% 58%,44% 58%,30% 100%,94% 38%,56% 38%,80% 0);background:linear-gradient(180deg,#f2fbff,#8fd3ff 50%,#2f78c0);box-shadow:none}
+.tgem.b::before{transform:none;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);width:12px;height:11px;left:5px;top:5px;background:linear-gradient(180deg,#ffe0b0,#f08a3c 60%,#a4481a);box-shadow:none}
+.tgem.sp::before{background:transparent;border:1px solid rgba(233,189,108,.45);box-shadow:none;width:8px;height:8px}
+.tgem.r.sp::before{border:0;background:rgba(143,211,255,.25);width:11px;height:15px}
+.tgem.b.sp::before{border:0;background:rgba(240,138,60,.28);width:12px;height:11px}
+.tgem.zz::before{background:rgba(160,150,170,.25);box-shadow:none}
+body.tcb .tw{opacity:.36;filter:saturate(.35)}
+body.tcb .tw .cg,body.tcb .tw .cgi{opacity:.55;filter:grayscale(1)}
+@media (max-width:427px){body.tcb .smh .pick[data-info="turn"]{display:none}}
+#p-fight.nofx *{transition:none!important}
+#tabs button.war{position:relative}
+#tabs button.war::before{content:"";position:absolute;inset:3px 16%;width:auto;height:auto;margin:0;background:none;border-radius:14px;border:1.5px solid #c8443c;box-shadow:0 0 12px rgba(200,68,60,.55),inset 0 0 10px rgba(200,68,60,.3);pointer-events:none}
+body.tcb #p-fight::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;box-shadow:inset 0 0 70px rgba(150,30,30,.34)}
+.tsweep{position:fixed;z-index:40;pointer-events:none;background:linear-gradient(180deg,transparent 0,var(--c) 10%,transparent 20%) 0 0/100% 220% no-repeat;mix-blend-mode:screen}
+/* «?» Справка */
+.hhd{font:700 12px var(--text);letter-spacing:.14em;color:var(--mute);margin:14px 0 2px}.hhd:first-child{margin-top:2px}
+.hrow{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 2px;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;color:inherit;cursor:pointer}
+.hrow b{font:600 18px var(--serif);color:var(--ink)}.hrow span{font:italic 14px var(--text);color:var(--gold);text-align:right}
+.bang.hq{margin-left:auto;align-self:center;width:34px;height:34px;font-size:20px;vertical-align:baseline;flex:none}
+@media (max-width:380px){#p-fight .smh .pick[data-info="turn"]{display:none}}
+/* «Меня ранили» */
+body.down .bgart img{filter:grayscale(.85) brightness(.55) sepia(.25) hue-rotate(-20deg)!important;transition:filter 1.4s ease}body.dead .bgart img{filter:grayscale(1) brightness(.3)!important}
+#form .dsrow{display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid var(--blood);color:var(--gold2)}#form .dsrow .ch.tw{display:flex;gap:8px}#form .dsrow .ch.tw>span{display:flex;gap:3px}#form .ghostr{background:transparent;border:1px solid var(--blood);color:#e88}
+#form .hpseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);flex:none}#form .hpseg button{padding:10px 4px;border-radius:10px;font:600 19px/1.1 var(--serif);color:var(--mute);background:transparent;border:1px solid transparent;transition:.2s}#form .hpseg .sd.on{color:#ffd6dc;border-color:rgba(224,72,94,.7);background:rgba(179,35,58,.28);box-shadow:0 0 14px rgba(224,72,94,.25)}#form .hpseg .sh.on{color:#dcffe6;border-color:rgba(134,199,156,.7);background:rgba(44,106,66,.3);box-shadow:0 0 14px rgba(134,199,156,.22)}#form .hpnow{text-align:center;color:var(--mute);font-size:15px;margin-top:-4px;flex:none}#form .hpnow b{color:var(--ink);font-size:18px}#form .hpnow.hpdown,#form .hpnow.hpdown b{color:#e88}
+#form .dmrow{position:relative;flex:none}#form .dmout{position:absolute;right:16px;top:50%;transform:translateY(-50%) scale(.6);opacity:0;font:700 30px/1 var(--serif);color:#c9a2ff;transition:.25s cubic-bezier(.3,1.6,.5,1);pointer-events:none}#form .dmout.on{opacity:1;transform:translateY(-50%) scale(1)}
+#form .dtypes{display:flex;flex-wrap:wrap;gap:5px;margin:0;flex:none}#form .dt{flex:1 0 auto;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dc);font-size:14px;transition:.15s}#form .dt.on{border-color:var(--dc);box-shadow:0 0 0 1px var(--dc),0 0 12px var(--dc);background:rgba(255,255,255,.08)}#form .dt.rz{border-style:dashed;border-color:rgba(165,124,255,.7)}#form .dt i{font-style:normal;margin-left:4px;color:#c9a2ff;font-weight:700}
+#form .dres{border:1px solid rgba(165,124,255,.45);color:rgba(201,162,255,.7);background:transparent}#form .dres.on{color:#e6d6ff;border-color:#a57cff;box-shadow:0 0 0 1px #a57cff,0 0 16px rgba(165,124,255,.5);background:rgba(165,124,255,.14)}#form .dres i{font-style:normal;font-weight:700}
+/* значки запасов: у каждого ресурса свой (как у Филиппа). Ромбы = только ячейки; золотой ромб = только действие */
+.ich .charge,.lvpts .charge,.ch.tw .charge{transform:none;border-radius:50%}
+.ich .charge.used,.lvpts .charge.used,.ch.tw .charge.used{transform:scale(.75)}
+[data-info="hd"] .dia{transform:none;border:0;border-radius:0;box-shadow:none;width:13px;height:12px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 18.5 2.3 10.8A4.6 4.6 0 0 1 10 4.6a4.6 4.6 0 0 1 7.7 6.2Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 18.5 2.3 10.8A4.6 4.6 0 0 1 10 4.6a4.6 4.6 0 0 1 7.7 6.2Z'/%3E%3C/svg%3E") center/contain no-repeat;background:radial-gradient(circle at 40% 35%,#ffc2cb,#d0656f 55%,#6e1222)}
+[data-info="hd"] .dia.off{background:rgba(208,101,111,.25)}
+[data-info="insp"] .dia{transform:none;border:0;border-radius:0;box-shadow:none;width:12px;height:14px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 .8C13 5.5 17 8.6 17 12.6a7 7 0 0 1-14 0c0-2.6 1.6-4.3 3-5.6.2 2 1 3.2 2.3 3.6C8 7.6 8.6 4.2 10 .8Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 .8C13 5.5 17 8.6 17 12.6a7 7 0 0 1-14 0c0-2.6 1.6-4.3 3-5.6.2 2 1 3.2 2.3 3.6C8 7.6 8.6 4.2 10 .8Z'/%3E%3C/svg%3E") center/contain no-repeat;background:linear-gradient(180deg,#fff3c4,#f6c15a 50%,#c9661e)}
+[data-info="insp"] .dia.off{background:rgba(240,196,122,.22)}
+/* Дикий облик: лапка зверя */
+[data-info="wild"] .star,.wst .star{clip-path:none;width:13px;height:13px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cellipse cx='10' cy='13.6' rx='4.6' ry='4'/%3E%3Cellipse cx='4' cy='8.4' rx='2' ry='2.6'/%3E%3Cellipse cx='16' cy='8.4' rx='2' ry='2.6'/%3E%3Cellipse cx='7.4' cy='4.2' rx='2' ry='2.6'/%3E%3Cellipse cx='12.6' cy='4.2' rx='2' ry='2.6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cellipse cx='10' cy='13.6' rx='4.6' ry='4'/%3E%3Cellipse cx='4' cy='8.4' rx='2' ry='2.6'/%3E%3Cellipse cx='16' cy='8.4' rx='2' ry='2.6'/%3E%3Cellipse cx='7.4' cy='4.2' rx='2' ry='2.6'/%3E%3Cellipse cx='12.6' cy='4.2' rx='2' ry='2.6'/%3E%3C/svg%3E") center/contain no-repeat;background:radial-gradient(circle at 50% 40%,#f3ead8,#c9a77a 60%,#7a5a36);filter:drop-shadow(0 0 3px rgba(201,167,122,.6))}
+[data-info="wild"] .star.off,.wst .star.off{background:rgba(201,167,122,.22);filter:none}
+/* Королева воронов: перо */
+[data-info="raven"] .star{clip-path:none;width:15px;height:14px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 9C7 2 1 1 1.5 6S7 11 10 10ZM10 9C13 2 19 1 18.5 6S13 11 10 10ZM10 11C7.5 12 3 15 4.5 18S9 15 10 11ZM10 11C12.5 12 17 15 15.5 18S11 15 10 11Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 9C7 2 1 1 1.5 6S7 11 10 10ZM10 9C13 2 19 1 18.5 6S13 11 10 10ZM10 11C7.5 12 3 15 4.5 18S9 15 10 11ZM10 11C12.5 12 17 15 15.5 18S11 15 10 11Z'/%3E%3C/svg%3E") center/contain no-repeat;background:linear-gradient(170deg,#e9e3f5,#8a7fa8 55%,#2e2840);filter:drop-shadow(0 0 3px rgba(190,180,230,.6))}
+[data-info="raven"] .star.off{background:rgba(190,180,230,.22);filter:none}
+/* Звёздная карта: пятилучевая звезда */
+.charge.st{transform:none;border:0;border-radius:0;box-shadow:none;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);background:radial-gradient(circle at 50% 45%,#ffffff,#bfe3ff 45%,#5f8fc0 90%);filter:drop-shadow(0 0 3px rgba(170,215,255,.7))}
+.charge.st.used{background:rgba(160,190,220,.22);transform:scale(.85);filter:none}
+/* Журнал (вкладка «Общение»): шторка сверху, нижние вкладки не закрывает */
+.jrbtn{margin-left:auto;align-self:flex-start;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--bg2);border:1px solid var(--line);color:var(--gold);transition:transform .15s;flex:none}
+.jrbtn:active{transform:scale(.92)}.jrbtn svg{width:26px;height:26px;shape-rendering:crispEdges}
+.jrdim{position:fixed;inset:0 0 var(--tabh) 0;z-index:78;background:rgba(6,4,8,0);pointer-events:none;transition:background .25s}
+.jrdim.on{background:rgba(6,4,8,.62);pointer-events:auto}
+.jr{position:fixed;top:0;left:0;right:0;z-index:79;max-width:560px;margin:0 auto;max-height:calc(100svh - var(--tabh) - 46px);display:flex;flex-direction:column;background:var(--bg);border-bottom:1px solid var(--line);border-radius:0 0 22px 22px;padding:calc(14px + env(safe-area-inset-top)) 14px 6px;transform:translateY(-105%);transition:transform .34s cubic-bezier(.2,1.15,.35,1);box-shadow:0 14px 40px rgba(0,0,0,.6);visibility:hidden}
+.jr.on{transform:translateY(0);visibility:visible}
+.jr .jh{display:flex;align-items:center;gap:10px;padding:0 2px 8px}.jr .jh svg{width:30px;height:30px;color:var(--gold);shape-rendering:crispEdges}.jr .jh h2{font-size:28px;flex:1}
+.jr .jb{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding-bottom:6px}
+.jr .jsec{font:italic 500 16px var(--serif);color:var(--gold);display:flex;align-items:center;gap:8px}.jr .jsec i{flex:1;height:1px;background:var(--line)}
+.jr .jhero{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.jr .jhero b{font:600 19px var(--serif);color:var(--ink)}.jr .jhero small{display:block;color:var(--gold);font:italic 500 14px var(--serif)}.jr .jhero p{margin-top:4px;font-size:14.5px;color:var(--ink)}
+.jr .jcnt{font:italic 500 15px var(--serif);color:var(--mute)}
+.jr .jempty{border:1px dashed var(--line);border-radius:12px;min-height:92px;display:flex;align-items:center;justify-content:center;color:var(--mute);opacity:.6}.jr .jempty svg{width:34px;height:34px}
+.jr .jgrab{width:44px;height:5px;border-radius:3px;background:rgba(236,228,216,.3);margin:6px auto 4px;flex:none;cursor:pointer;padding:0;border:0}
+@media (min-width:740px){.jrdim{inset:0;top:var(--toph)}.jr{left:var(--x1);right:auto;width:var(--cw);max-width:none;top:var(--toph);padding-top:10px;max-height:calc(100svh - var(--toph) - 40px)}}
+</style>`);
+try{tDecor()}catch(e){}
+/* ===== Журнал: шторка сверху. ПУСТОЙ: данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}), число сопартийцев в JOURNAL.count ===== */
+const JOURNAL={count:0,party:[]};
+function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
+ $('jrBody').innerHTML=`<div class="jsec">Герои отряда<i></i></div>${JOURNAL.count?`<div class="jcnt">В отряде ${JOURNAL.count} сопартийцев</div>`:''}${h}`}
+function openJr(){closeDrawer();renderJr();$('jr').classList.add('on');$('jrDim').classList.add('on');vib(8)}
+function closeJr(){$('jr').classList.remove('on');$('jrDim').classList.remove('on')}
+$('jrOpen').addEventListener('click',openJr);$('jrDim').addEventListener('click',closeJr);$('jrGrab').addEventListener('click',closeJr);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeJr()});
+{const _cD=closeDrawer;closeDrawer=function(){const r=_cD.apply(this,arguments);try{closeJr()}catch(e){}return r}}
+/* длинные названия на узком экране (проверка 2026-11-29): шрифт чуть меньше, чтобы слово не обрезалось краем карточки */
+function fitNames(){document.querySelectorAll('#fAct .atk.cmp>b,#fRe .fc>.t').forEach(b=>{b.style.removeProperty('font-size');if(!b.clientWidth)return;
+ for(let i=0;i<3&&b.scrollWidth>b.clientWidth+.5;i++){const f=parseFloat(getComputedStyle(b).fontSize);b.style.setProperty('font-size',Math.max(10.5,Math.floor(f*b.clientWidth/b.scrollWidth*2)/2)+'px','important')}})}
+{const _fR=renderFight;renderFight=function(){const r=_fR.apply(this,arguments);try{fitNames()}catch(e){}return r}}
+addEventListener('resize',()=>{try{fitNames()}catch(e){}});
+document.getElementById('tabs').addEventListener('click',()=>setTimeout(()=>{try{fitNames()}catch(e){}},0));
+try{document.fonts.ready.then(()=>fitNames());document.fonts.addEventListener('loadingdone',()=>fitNames())}catch(e){}
+setTimeout(()=>{try{fitNames()}catch(e){}},400);
+/* подгонка высоты «Боя» мерила экран посреди плавного изменения высоты переключателя и ошибалась на несколько точек: на время замера плавность выключена */
+{const _ff=fitFight;fitFight=function(){const pg=document.getElementById('p-fight');if(pg){pg.classList.add('nofx');void pg.offsetHeight}try{return _ff.apply(this,arguments)}finally{if(pg){void pg.offsetHeight;pg.classList.remove('nofx')}}}}
+/* ===== /ИЗ ЛИСТА ФИЛИППА (2026-11-29) */
+
+const BUILD='maks-2026-11-29-11';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
