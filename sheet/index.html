@@ -213,6 +213,21 @@ h1,h2,h3{font-family:"Cormorant Garamond",serif;font-weight:600;line-height:1;ma
 /* заглушки */
 /* бой */
 #p-fight .shead{position:relative}
+/* ===== Журнал (вкладка «Общение»): шторка сверху, нижние вкладки не закрывает ===== */
+.jrbtn{margin-left:auto;align-self:flex-start;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:linear-gradient(170deg,#2a2029,#1a1319);border:1px solid rgba(233,189,108,.35);color:var(--gold);transition:transform .15s}
+.jrbtn:active{transform:scale(.92)}.jrbtn svg{width:26px;height:26px;shape-rendering:crispEdges}
+.jrdim{position:fixed;inset:0 0 var(--tabh) 0;z-index:78;background:rgba(6,4,8,0);pointer-events:none;transition:background .25s}
+.jrdim.on{background:rgba(6,4,8,.62);pointer-events:auto}
+.jr{position:fixed;top:0;left:0;right:0;z-index:79;max-width:560px;margin:0 auto;max-height:calc(100svh - var(--tabh) - 46px);display:flex;flex-direction:column;background:linear-gradient(185deg,#1d1520,#120d14);border-bottom:1px solid rgba(233,189,108,.35);border-radius:0 0 22px 22px;padding:calc(14px + env(safe-area-inset-top)) 14px 6px;transform:translateY(-105%);transition:transform .34s cubic-bezier(.2,1.15,.35,1);box-shadow:0 14px 40px rgba(0,0,0,.6);visibility:hidden}
+.jr.on{transform:translateY(0);visibility:visible}
+.jr .jh{display:flex;align-items:center;gap:10px;padding:0 2px 8px}.jr .jh svg{width:30px;height:30px;color:var(--gold);shape-rendering:crispEdges}.jr .jh h2{font-size:28px;flex:1}
+.jr .jb{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding-bottom:6px}
+.jr .jsec{font:italic 500 17px "Cormorant Garamond",serif;color:var(--gold);display:flex;align-items:center;gap:8px}.jr .jsec i{flex:1;height:1px;background:var(--line)}
+.jr .jhero{background:linear-gradient(170deg,#2a2029,#1a1319);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.jr .jhero b{font:600 20px "Cormorant Garamond",serif;color:var(--ink)}.jr .jhero small{display:block;color:var(--gold);font:italic 500 14px "Cormorant Garamond",serif}.jr .jhero p{margin-top:4px;font-size:14.5px;color:var(--ink)}
+.jr .jempty{border:1px dashed rgba(233,189,108,.35);border-radius:12px;min-height:92px;display:flex;align-items:center;justify-content:center;color:rgba(233,189,108,.4)}.jr .jempty svg{width:34px;height:34px}
+.jr .jgrab{width:44px;height:5px;border-radius:3px;background:rgba(236,228,216,.3);margin:6px auto 4px;flex:none;cursor:pointer;padding:0}
+@media (min-width:740px){.jrdim{inset:0}.jr{left:var(--x1);right:auto;width:var(--cw);max-width:none;top:var(--toph);padding-top:10px;border-radius:0 0 22px 22px;max-height:calc(100svh - var(--toph) - 40px)}.jrdim{top:var(--toph)}}
 .turnq{margin-left:auto;align-self:flex-start;font:italic 500 14px "Cormorant Garamond",serif;color:var(--gold);padding:4px 0}
 .fvit{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:6px}
 .fvit .tok .k{font-size:9px;letter-spacing:.04em;line-height:1.1;min-height:20px;display:flex;align-items:center;justify-content:center}
@@ -1156,7 +1171,7 @@ span.need{display:inline-flex;width:auto;margin:3px 0 0;padding:3px 9px;font-siz
 </section>
 
 <section class="page" id="p-social"><div class="screen">
-  <div class="shead"><img class="px" src="art/ab-cha.webp" alt=""><div><h1>Общение</h1><div class="cls">Харизма <span id="chaMod"></span> · мастерство <span id="profS"></span></div></div></div>
+  <div class="shead"><img class="px" src="art/ab-cha.webp" alt=""><div><h1>Общение</h1><div class="cls">Харизма <span id="chaMod"></span> · мастерство <span id="profS"></span></div></div><button class="jrbtn" id="jrOpen" aria-label="Журнал"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h5v1h2V2h5v11H9v1H7v-1H2zM3 3v9h4V4H3zm6 1v8h4V3H9z"/><path d="M4 5h2v1H4zm0 2h2v1H4zm0 2h2v1H4zm6-3h2v1h-2zm0 2h2v1h-2z" opacity=".6"/></svg></button></div>
   <div class="mode" id="mode2">
     <button data-m="norm" class="on">Обычный</button>
     <button data-m="adv">Преимущество</button>
@@ -1210,6 +1225,8 @@ span.need{display:inline-flex;width:auto;margin:3px 0 0;padding:3px 9px;font-siz
   <button data-p="p-equip" aria-label="Экипировка"><img class="ti px" src="art/ab-eq.webp" alt=""></button>
 </nav>
 
+<div class="jrdim" id="jrDim"></div>
+<div class="jr" id="jr" role="dialog" aria-label="Журнал"><div class="jh"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h5v1h2V2h5v11H9v1H7v-1H2zM3 3v9h4V4H3zm6 1v8h4V3H9z"/><path d="M4 5h2v1H4zm0 2h2v1H4zm0 2h2v1H4zm6-3h2v1h-2zm0 2h2v1h-2z" opacity=".6"/></svg><h2>Журнал</h2></div><div class="jb" id="jrBody"></div><button class="jgrab" id="jrGrab" aria-label="Закрыть"></button></div>
 <div class="dim" id="dim"></div>
 <div class="drawer" id="drawer"><div class="grab"></div><div id="dbody"></div></div>
 <div class="lvl" id="lvl"><div class="lvc" id="lvc"></div></div>
@@ -2105,7 +2122,7 @@ function renderDrawer(){
  $('dbody').innerHTML=h;
 }
 function openDrawer(k){openAb=k;openInfoKey=null;renderDrawer();$('drawer').style.transform='';$('drawer').classList.add('on');$('dim').classList.add('on');vib(10)}
-function closeDrawer(){delArm=null;openAb=null;openInfoKey=null;$('drawer').style.transform='';$('drawer').classList.remove('on');$('dim').classList.remove('on')}
+function closeDrawer(){delArm=null;openAb=null;openInfoKey=null;$('drawer').style.transform='';$('drawer').classList.remove('on');$('dim').classList.remove('on');closeJr()}
 $('dim').addEventListener('click',closeDrawer);
 // шторку можно стянуть пальцем вниз
 (function(){const d=$('drawer');let sy=0,dy=0,drag=false;
@@ -6451,7 +6468,15 @@ body.tcb .tgem{display:inline-block}
 </style>`);
 try{tDecor()}catch(e){}
 /* ===== /КНОПКА ХОДА */
-const BUILD='2026-11-29-95';
+const BUILD='2026-11-29-96';
+/* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
+const JOURNAL={party:[{n:'Арадия',r:'друид, Круг Звёзд'},{n:'Макс',r:'фэйри, друид, Круг Звёзд'}]};
+function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
+ $('jrBody').innerHTML=`<div class="jsec">Герои отряда<i></i></div>${h}`}
+function openJr(){closeDrawer();renderJr();$('jr').classList.add('on');$('jrDim').classList.add('on');vib(8)}
+function closeJr(){$('jr').classList.remove('on');$('jrDim').classList.remove('on')}
+$('jrOpen').addEventListener('click',openJr);$('jrDim').addEventListener('click',closeJr);$('jrGrab').addEventListener('click',closeJr);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeJr()});
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
