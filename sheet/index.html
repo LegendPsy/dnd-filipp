@@ -6394,7 +6394,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 
 /* ===== КНОПКА ХОДА И РЕЖИМ БОЯ (2026-11-29)
    Два режима вкладки «Бой»: осмотр (S.turn=null, всё свободно) и настоящий бой (S.turn — объект).
-   Бой включается и выключается повторным нажатием на иконку «Бой» внизу, когда вкладка уже открыта. Вход кубик не бросает, кнопка хода сразу «Ожидание».
+   Бой включается и выключается повторным нажатием на иконку «Бой» внизу, когда вкладка уже открыта. Вход кубик не бросает и сразу начинает ход героя (раунд 1, все камни горят).
    S.turn: {n: раунд, me: 1 мой ход / 0 ожидание, a/b/r: потрачено действие / бонусное / реакция,
    bs: в этот ход было заклинание бонусным действием, ls: было заклинание с кругом не бонусным, ct:{k: раунд сотворения}, sn: раунд призыва,
    lw: в этот ход была атака кинжалом действием (можно второй рукой бонусным), dg: Уклонение до начала моего хода}.
@@ -6470,7 +6470,7 @@ function tEnd(){const T=S.turn;if(!T.ct)T.ct={};clearTimeout(tAutoT);T.me=0;T.bs
  save();renderAll();tFxEnd()}
 function tTap(){if(!tOn())return tEnter();if(S.turn.me)tEnd();else tStart(0)}
 /* вход в бой: камни ложатся в кнопку хода; кубик инициативы не бросается (просьба Алексея) */
-function tEnter(){if(tOn())return;metaArm=null;tNew();save();renderAll();tFxEnter()}
+function tEnter(){if(tOn())return;metaArm=null;tNew();S.turn.n=1;S.turn.me=1;save();renderAll();tFxEnter()}
 function tStop(){if(!tOn())return;clearTimeout(tAutoT);S.turn=null;save();renderAll();closeDrawer();tFxStop()}
 function tGem(x){if(!tOn()||!'abr'.includes(x))return;const T=S.turn;T[x]=T[x]?0:1;
  if(!T[x]){if(x==='b')T.bs=0;if(x==='a'){T.ls=0;T.lw=0}}
@@ -6804,7 +6804,7 @@ body.urWind::before{content:'';position:fixed;inset:0;z-index:9998;pointer-event
 `;document.head.appendChild(st)})();
 undoInit();
 
-const BUILD='2026-11-29-109';
+const BUILD='2026-11-29-110';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;

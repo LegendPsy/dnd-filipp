@@ -8327,7 +8327,7 @@ QUOTE.breath={"h": "Окружающая среда: Удушение", "s": "Pl
 })();
 
 /* ===== КНОПКА ХОДА И РЕЖИМ БОЯ (как у Филиппа, под друида)
-   Бой включается и выключается повторным нажатием на иконку «Бой» внизу, когда вкладка уже открыта. Вход кубик не бросает, кнопка хода сразу «Ожидание».
+   Бой включается и выключается повторным нажатием на иконку «Бой» внизу, когда вкладка уже открыта. Вход кубик не бросает и сразу начинает ход героя (раунд 1, все камни горят).
    S.turn: {n раунд, me мой ход, a/b/r потрачено действие/бонусное/реакция, bs было заклинание бонусным, ls было заклинание с кругом не бонусным, ct:{k: раунд сотворения}, sn раунд призыва, dg Уклонение}.
    Цена: золотой ромб = действие (в заголовке), оранжевый треугольник = бонусное, голубая молния = реакция, без знака = бесплатно.
    Друид: превращение в зверя = действие; Звёздный облик, выстрел Лучника, возврат из облика зверя, Королева воронов = бонусное; Удар вслед и Космическое знамение = реакция. */
@@ -8400,7 +8400,7 @@ function tEnd(){const T=S.turn;if(!T.ct)T.ct={};clearTimeout(tAutoT);T.me=0;T.bs
  if(S.conc&&SPELLS[S.conc]&&/до 1 раунда|· 1 раунд/.test(SPELLS[S.conc].meta||'')&&was(S.conc))S.conc=null;
  save();renderAll();tFxEnd()}
 function tTap(){if(!tOn())return tEnter();if(S.turn.me)tEnd();else tStart(0)}
-function tEnter(){if(tOn())return;tNew();save();renderAll();tFxEnter()}
+function tEnter(){if(tOn())return;tNew();S.turn.n=1;S.turn.me=1;save();renderAll();tFxEnter()}
 function tStop(){if(!tOn())return;clearTimeout(tAutoT);S.turn=null;save();renderAll();closeDrawer();tFxStop()}
 function tGem(x){if(!tOn()||!'abr'.includes(x))return;const T=S.turn;T[x]=T[x]?0:1;
  if(!T[x]){if(x==='b')T.bs=0;if(x==='a')T.ls=0}
@@ -8767,7 +8767,7 @@ body.urWind::before{content:'';position:fixed;inset:0;z-index:9998;pointer-event
 `;document.head.appendChild(st)})();
 undoInit();
 
-const BUILD='maks-2026-11-29-13';
+const BUILD='maks-2026-11-29-14';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
