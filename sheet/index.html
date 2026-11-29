@@ -377,6 +377,13 @@ h1,h2,h3{font-family:"Cormorant Garamond",serif;font-weight:600;line-height:1;ma
 .shdM{position:absolute;height:12px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.8),transparent 70%)}
 .res .chips{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin-top:6px}
 .res .chips span{min-width:30px;padding:2px 7px;border:1px solid rgba(233,189,108,.45);border-radius:8px;font:700 18px/1.2 "Cormorant Garamond",serif;color:#fff;background:rgba(90,42,74,.5)}
+.res .chips span.sel{border-color:#f6d58e;box-shadow:0 0 10px rgba(246,213,142,.7);background:rgba(233,189,108,.22)}.res .chips span.rr{border-color:#c7a4ff}.res s{opacity:.5;font-size:.7em;margin-right:4px;text-decoration-color:#e9bd6c}
+.res .emp{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap}.res .emp .cpips{display:inline-flex;gap:5px}.res .emp .charge{display:inline-block;width:12px;height:12px;border-radius:2px}
+.res .emp button{border:1px solid rgba(233,189,108,.65);color:var(--gold2);border-radius:999px;padding:7px 14px;font-size:14.5px;background:rgba(233,189,108,.12);display:inline-flex;align-items:center;gap:8px}.res .emp button.idle{border-style:dashed;opacity:.85;background:none}.res .emp .empd{color:var(--gold2);font:italic 500 15px "Cormorant Garamond",serif}
+.dieM.esel::before{content:'';position:absolute;inset:-5px;border-radius:50%;background:none;border:1.5px solid rgba(246,213,142,.9);box-shadow:0 0 12px rgba(246,213,142,.55);pointer-events:none}.dieM.esel svg{filter:drop-shadow(0 0 9px rgba(246,213,142,.8)) brightness(1.15)}
+.dieM.emped svg{filter:drop-shadow(0 0 10px rgba(246,213,142,.75))}
+.empfly{position:absolute;z-index:5;width:14px;height:14px;display:block;box-shadow:0 0 16px #f6d58e,0 0 30px rgba(165,124,255,.7)}
+.empghost{position:absolute;z-index:4;font:700 30px "Cormorant Garamond",serif;color:#f6d58e;text-shadow:0 0 10px rgba(246,213,142,.8);pointer-events:none}
 .res .chips span.mx{border-color:var(--gold2);color:var(--gold2)}.res .chips span.mn{opacity:.6}
 .die2{position:absolute;width:68px;height:68px;margin:-34px 0 0 -34px;opacity:.5}
 .die2 svg{width:100%;height:100%}
@@ -1664,7 +1671,7 @@ function renderFight(){
  $('fRes').innerHTML=`<div class="flexp">
   <button class="fr" data-info="slots"><span class="t">Ячейки</span><span class="sgs">${circ.map(c=>{const t=cTot(c),l=cLeft(c);return `<span class="sg ${l?'':'z'}" data-c="${c}"><span class="ch">${Array.from({length:t},(_,i)=>`<span class="charge v ${i>=l?'used':''}"></span>`).join('')}</span><i>${c} круг</i></span>`}).join('')}</span></button>
   <button class="fr frp" data-info="flex"><span class="t">Единицы чародейства <small>${L} из ${S.spt.max}</small></span><span class="ch">${pips(S.spt.max,S.spt.used,'')}</span></button>
-  ${mm.length?`<div class="fxr"><button class="lb mlb" data-info="meta">метамагия ›</button>${mm.filter(m=>m!=='twinned'&&META[m]).map(m=>{const n=META[m].cost;return `<button class="fq mq ${metaArm===m?'armed':''}" data-act="arm:${m}" ${L>=n||metaArm===m?'':'disabled'}>${META[m].n.split(' ')[0]} <span class="cpips">${'<i class="charge"></i>'.repeat(n)}</span></button>`}).join('')}${mm.includes('twinned')?`<button class="fq mq x2 ${metaArm==='twinned'?'armed':''}" data-act="arm:twinned" ${L>=1||metaArm==='twinned'?'':'disabled'}><b style="font:700 19px/1 &quot;Cormorant Garamond&quot;,serif">×2</b></button>`:''}</div>`:''}
+  ${mm.length?`<div class="fxr"><button class="lb mlb" data-info="meta">метамагия ›</button>${mm.filter(m=>m!=='twinned'&&m!=='empowered'&&META[m]).map(m=>{const n=META[m].cost;return `<button class="fq mq ${metaArm===m?'armed':''}" data-act="arm:${m}" ${L>=n||metaArm===m?'':'disabled'}>${META[m].n.split(' ')[0]} <span class="cpips">${'<i class="charge"></i>'.repeat(n)}</span></button>`}).join('')}${mm.includes('twinned')?`<button class="fq mq x2 ${metaArm==='twinned'?'armed':''}" data-act="arm:twinned" ${L>=1||metaArm==='twinned'?'':'disabled'}><b style="font:700 19px/1 &quot;Cormorant Garamond&quot;,serif">×2</b></button>`:''}</div>`:''}
  </div>
  <div class="fres4">
  <button class="fc ${chaosArmed?'armed':''}" data-info="chaos"><span class="t">Поток хаоса</span><span class="ch">${pips(S.chaos.max,S.chaos.used,'v')}</span></button>
@@ -2137,16 +2144,82 @@ function dice(spec){
  let rolls,faces;
  if(spec.s===100){const v=r(100);rolls=[v];faces=[{s:10,v:String(Math.floor((v%100)/10)*10).padStart(2,'0')},{s:10,v:String(v%10)}]}
  else{rolls=Array.from({length:spec.n},()=>spec.forceMax?spec.s:r(spec.s));faces=rolls.map(v=>({s:spec.s,v:String(v)}))}
- const sum=rolls.reduce((a,b)=>a+b,0),total=Math.max(spec.min??-99,sum+(spec.k||0));
  cur={dice:true};
- throwMany(faces,()=>{
-  const mx=Math.max(...rolls),mn=Math.min(...rolls);
-  const br=spec.s===100?`к100: десятки <b>${faces[0].v}</b> и единицы <b>${faces[1].v}</b>`:`${spec.n}к${spec.s}${spec.n>1?`<div class="chips">${rolls.map(v=>`<span class="${v===spec.s?'mx':v===1?'mn':''}">${v}</span>`).join('')}</div>`:`: <b>${rolls[0]}</b>`}${spec.k?`<div>${spec.n>1?'сумма '+sum:''} ${spec.k>0?'+':'−'} ${Math.abs(spec.k)} ${spec.kl||''}</div>`:''}`;
-  const bomb=S.level>=18&&spec.s<100&&/урон/.test(spec.label)&&rolls.includes(spec.s)?`<div class="br" style="color:var(--gold2)">Бомбардировка заклинаниями: кубик выпал на ${spec.s}. Раз в ход можно бросить ещё 1к${spec.s} и прибавить</div><div class="acts"><button data-bomb="${spec.s}">Бросить ещё 1к${spec.s}</button></div>`:'';
-  const res=$('res');res.innerHTML=`<div class="lbl">${esc(spec.label)}</div><div class="tot">${total}</div><div class="br">${br}</div>${spec.after?spec.after(total):''}${bomb}<div class="hint">нажми, чтобы закрыть</div>`;
-  res.classList.add('on');pushLog(spec.label,total);
- },spec.fx);
+ throwMany(faces,()=>{cur={dice:true,ds:{spec,rolls,faces,old:{},sel:[],used:0}};diceRes(1)},spec.fx);
 }
+function diceRes(first){
+ const D=cur.ds,spec=D.spec,rolls=D.rolls,faces=D.faces;
+ const sum=rolls.reduce((a,b)=>a+b,0),total=Math.max(spec.min??-99,sum+(spec.k||0));
+ const ol=i=>D.old[i]!=null?`<s>${D.old[i]}</s>`:'';
+ const br=spec.s===100?`к100: десятки <b>${faces[0].v}</b> и единицы <b>${faces[1].v}</b>`:`${spec.n}к${spec.s}${spec.n>1?`<div class="chips">${rolls.map((v,i)=>`<span data-i="${i}" class="${v===spec.s?'mx':v===1?'mn':''} ${D.old[i]!=null?'rr':''} ${D.sel.includes(i)?'sel':''}">${ol(i)}${v}</span>`).join('')}</div>`:`: ${ol(0)}<b>${rolls[0]}</b>`}${spec.k?`<div>${spec.n>1?'сумма '+sum:''} ${spec.k>0?'+':'−'} ${Math.abs(spec.k)} ${spec.kl||''}</div>`:''}`;
+ const bomb=S.level>=18&&spec.s<100&&/урон/.test(spec.label)&&rolls.includes(spec.s)?`<div class="br" style="color:var(--gold2)">Бомбардировка заклинаниями: кубик выпал на ${spec.s}. Раз в ход можно бросить ещё 1к${spec.s} и прибавить</div><div class="acts"><button data-bomb="${spec.s}">Бросить ещё 1к${spec.s}</button></div>`:'';
+ const res=$('res');res.innerHTML=`<div class="lbl">${esc(spec.label)}${D.used?' · Усиленное':''}</div><div class="tot">${total}</div><div class="br">${br}</div>${empHtml(D)}${spec.after?spec.after(total):''}${bomb}<div class="hint">нажми, чтобы закрыть</div>`;
+ if(first){res.classList.add('on');pushLog(spec.label,total)}else{S.log[0]={l:spec.label+' · Усиленное',t:total};save();renderLog()}
+}
+/* ---------- Усиленное заклинание: после броска урона касаешься слабых кубиков, они перебрасываются за 1 единицу ---------- */
+const empN=()=>Math.max(1,mod(S.ab.cha));
+function empOk(spec){return !!spec&&(S.meta||[]).includes('empowered')&&!!spec.sk&&!!SPELLS[String(spec.sk).split('#')[0]]&&!spec.pool&&spec.s!==100&&spec.n>=1}
+function empBtn(D){const k=D.sel.length,N=Math.min(empN(),D.rolls.length);
+ return k?`<button data-emp>Перебросить ${k} из ${N} <i class="charge"></i></button>`:`<button data-emp class="idle">Усиленное: коснись слабых кубиков · до ${N}</button>`}
+function empHtml(D){if(!empOk(D.spec))return '';const L=S.spt.max-S.spt.used;
+ const pp=`<span class="cpips empp">${Array.from({length:S.spt.max},(_,i)=>`<i class="charge ${i<L?'':'used'}"></i>`).join('')}</span>`;
+ if(D.used)return `<div class="emp">${pp}<span class="empd">переброшено усиленным</span></div>`;
+ if(L<1)return `<div class="emp">${pp}<span class="empd">единицы чародейства вернёт долгий отдых</span></div>`;
+ return `<div class="emp">${pp}${empBtn(D)}</div>`}
+function empLive(){const D=cur&&cur.ds;return !!D&&!D.used&&empOk(D.spec)&&S.spt.max-S.spt.used>=1}
+function empSel(i){const D=cur.ds,ov=$('roll'),ds=[...ov.querySelectorAll('.dieM')],d=ds[i];if(i<0||i>=D.rolls.length)return;
+ const j=D.sel.indexOf(i);
+ if(j<0&&D.sel.length>=Math.min(empN(),D.rolls.length)){vib([10,25,10]);const sv=d&&d.querySelector('svg');if(sv)sv.animate([{transform:'none'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:220});return}
+ if(j<0)D.sel.push(i);else D.sel.splice(j,1);
+ const on=j<0;vib(on?12:6);
+ if(d){d.classList.toggle('esel',on);const sv=d.querySelector('svg');if(sv&&!RM)sv.animate(on?[{transform:'none'},{transform:'translateY(-9px) scale(1.06)',offset:.4},{transform:'translateY(-4px)'}]:[{transform:'translateY(-4px)'},{transform:'none'}],{duration:on?260:160,easing:'cubic-bezier(.3,1.5,.5,1)',fill:'forwards'})}
+ const ch=$('res').querySelector(`.chips span[data-i="${i}"]`);if(ch)ch.classList.toggle('sel',on);
+ const b=$('res').querySelector('[data-emp]');if(b)b.outerHTML=empBtn(D)}
+function empGo(){const D=cur.ds;if(!D.sel.length){const ds=[...$('roll').querySelectorAll('.dieM')];ds.forEach((d,i)=>{const sv=d.querySelector('svg');if(sv&&!RM)sv.animate([{transform:'none'},{transform:'translateY(-6px)'},{transform:'none'}],{duration:260,delay:i*40})});vib(8);return}
+ const sel=D.sel.slice().sort((a,b)=>a-b);D.used=1;S.spt.used=Math.min(S.spt.max,S.spt.used+1);save();renderAll();
+ const nv={};sel.forEach(i=>{D.old[i]=D.rolls[i];nv[i]=r(D.spec.s)});
+ const fin=()=>{sel.forEach(i=>{D.rolls[i]=nv[i];D.faces[i]={s:D.spec.s,v:String(nv[i])}});D.sel=[];diceRes(0);
+  const t=$('res').querySelector('.tot');if(t&&!RM)t.animate([{transform:'scale(1.4)',color:'#f6d58e',textShadow:'0 0 22px rgba(246,213,142,.9)'},{transform:'none'}],{duration:480,easing:'cubic-bezier(.3,1.5,.5,1)'});
+  vib([12,20,30]);setTimeout(()=>busy=false,120)};
+ const ov=$('roll'),ds=[...ov.querySelectorAll('.dieM')];
+ if(RM){fin();return}
+ busy=true;
+ /* 1. ромбик единицы срывается с ряда и летит к кубикам */
+ const pips=[...$('res').querySelectorAll('.empp .charge:not(.used)')],pip=pips[pips.length-1];
+ const tg=sel.map(i=>ds[i]).filter(Boolean),cx=tg.reduce((a,d)=>a+d._x,0)/tg.length,cy=Math.min(...tg.map(d=>d._y))-tg[0]._sz*.9;
+ const pr=pip?pip.getBoundingClientRect():{left:innerWidth/2-6,top:innerHeight*.7,width:12,height:12},px=pr.left+pr.width/2,py=pr.top+pr.height/2;
+ if(pip)pip.classList.add('used');
+ const fl=document.createElement('i');fl.className='charge empfly';fl.style.left=(px-7)+'px';fl.style.top=(py-7)+'px';ov.appendChild(fl);
+ const mx=(px+cx)/2+(px<cx?-40:40),my=Math.min(py,cy)-60;
+ fl.animate([{transform:'rotate(45deg) scale(1)'},{transform:`translate(${mx-px}px,${my-py}px) rotate(225deg) scale(1.7)`,offset:.55},{transform:`translate(${cx-px}px,${cy-py}px) rotate(405deg) scale(1.1)`}],{duration:420,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}).onfinish=()=>{
+  fl.remove();
+  /* 2. вспышка: ромб раскалывается на золотые нити, каждая цепляет свой кубик */
+  spawn({k:'flash',x:cx,y:cy,s:30,gr:.7,m:.24,c:'rgba(246,213,142,.95)',add:1});
+  for(let i=0;i<14;i++){const a=RN(0,6.283),v=RN(120,300);spawn({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,dr:4,m:RN(.35,.6),s:RN(2,3),c:['#fff3cf','#f6d58e','#c7a4ff'],add:1})}
+  vib([25,15,20]);
+  tg.forEach((d,n)=>{spawn({k:'zap',pts:zapPts(cx,cy,d._x,d._y-d._sz*.3,5,5),m:.22,c:'#fff3cf',sc:'#a57cff',w:1.6,fp:1});
+   setTimeout(()=>empJump(d,nv[sel[n]],n===tg.length-1?()=>setTimeout(fin,140):null),70+n*80)})};
+}
+/* 3. кубик подбрасывает вверх, он крутится в золотом следе и падает новой гранью */
+function empJump(d,v,done){const s=d._s,x=d._x,y=d._y,sz=d._sz,sv0=d.querySelector('svg');if(sv0)sv0.getAnimations().forEach(a=>a.cancel());
+ d.classList.remove('esel','land');[...d.classList].filter(c=>c.startsWith('t-')).forEach(c=>d.classList.remove(c));
+ const old=d.querySelector('.num')?d.querySelector('.num').textContent:'';
+ const gh=document.createElement('div');gh.className='empghost';gh.textContent=old;gh.style.left=x+'px';gh.style.top=(y-sz*.2)+'px';$('roll').appendChild(gh);
+ gh.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:.95},{transform:`translate(-50%,-50%) translateY(-${sz*.9}px) scale(.7)`,opacity:0}],{duration:700,easing:'ease-out',fill:'forwards'}).onfinish=()=>gh.remove();
+ const H=Math.min(120,innerHeight*.14)+sz*.4,dur=640,spin=(Math.random()<.5?-1:1)*720,t0=performance.now();let edge=-1,land=0;
+ const sh=[...$('roll').querySelectorAll('.shdM')].find(e=>Math.abs(parseFloat(e.style.left)-x)<2);
+ vib(18);
+ function f(t){const k=Math.min(1,(t-t0)/dur),up=k<.82?Math.sin(Math.PI*k/.82):0,bo=k>=.82?Math.sin(Math.PI*(k-.82)/.18)*6:0;
+  const rot=spin*(1-Math.pow(1-k,2.2)),sc=1+.14*up;
+  d.style.transform=`translate(${x}px,${y-H*up-bo}px) rotate(${rot}deg) scale(${sc})`;
+  if(sh){sh.style.opacity=1-up*.7;sh.style.transform=`scale(${1-up*.5})`}
+  if(k<.8){for(let j=0;j<2;j++)spawn({x:x+RN(-sz*.3,sz*.3),y:y-H*up+RN(-sz*.3,sz*.3),vx:RN(-25,25),vy:RN(10,60),dr:2,m:RN(.35,.65),s:RN(1.8,3),c:['#fff3cf','#f6d58e','#c7a4ff'],add:1})}
+  const e=Math.floor(Math.abs(rot)/70);if(e!==edge){edge=e;d.innerHTML=dieSvgS(s,Math.abs(spin)-Math.abs(rot)<70?v:r(s))}
+  if(!land&&k>=.82){land=1;vib([35,15,20]);
+   under(()=>{spawn({k:'ring',x,y:y+sz*.44,r0:sz*.2,r1:sz*.95,fy:.32,m:.55,c:'#f6d58e',w:2.6,fp:1});spawn({k:'ring',x,y:y+sz*.44,r0:sz*.1,r1:sz*.6,fy:.32,m:.45,c:'#e3d4ff',w:1.6,fp:1})});
+   for(let i=0;i<10;i++){const a=RN(-Math.PI*.95,-Math.PI*.05),sp=RN(90,220);spawn({x,y:y+sz*.4,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,g:900,m:RN(.4,.8),s:RN(1.6,2.6),c:['#fff3cf','#f6d58e'],add:1,fl:y+sz*.46,bo:.35})}}
+  if(k<1)requestAnimationFrame(f);else{d.style.transform=`translate(${x}px,${y}px)`;d.innerHTML=dieSvgS(s,v);d.classList.add('land','emped');if(done)done()}}
+ requestAnimationFrame(f)}
 
 /* ---------- несколько кубиков: у каждого своя форма, каждый летит и падает сам ---------- */
 const SHAPE={
@@ -2329,6 +2402,7 @@ function useLuck(){
 function pushLog(l,t){S.log.unshift({l,t});S.log=S.log.slice(0,7);save();renderLog()}
 $('roll').addEventListener('click',e=>{
  if(busy)return;
+ if(empLive()){const dm=e.target.closest('.dieM'),ch=e.target.closest('.chips span[data-i]');if(dm||ch){empSel(dm?[...$('roll').querySelectorAll('.dieM')].indexOf(dm):+ch.dataset.i);return}if(e.target.closest('[data-emp]')){empGo();return}}
  if(e.target.closest('[data-luck]')){useLuck();return}
  const p=e.target.closest('[data-pick]');if(p){const v=+p.dataset.pick+cur.bonus;cur.final=+p.dataset.pick;S.log[0]={l:cur.spec.label+' (Везунчик)',t:v};save();$('res').innerHTML=`<div class="lbl">${esc(cur.spec.label)}</div><div class="tot">${v}</div><div class="br">оставлен кубик <b>${p.dataset.pick}</b></div>${resExtra(cur.final)}<div class="hint">нажми, чтобы закрыть</div>`;vib(15);return}
  const dm=e.target.closest('[data-dmg]');if(dm){const g=cur.spec.dmg,n=+dm.dataset.dmg;lastPt={x:e.clientX,y:e.clientY};vib([20,30,40]);dice({label:`${g.n}: урон`,n,s:g.ds,k:g.k,kl:g.kl,min:0,fx:g.fx,sk:g.sk,sc:g.sc,after:()=>`<div class="br">${g.t}${n>g.dn?' · критическое попадание, кубиков вдвое':''}</div>${twinPend?`<div class="acts">${twBtn()}</div>`:''}`});return}
@@ -3299,7 +3373,7 @@ function act(a){
   if(k==='false_life'){closeDrawer();const up=Math.max(0,c-1)*5;return dice({label:`${p.n}${c>1?' ('+c+' круг)':''}: временные хиты`,n:1,s:4,k:4+up,kl:'',min:1,after:v=>{const was=S.hp.temp||0;S.hp.temp=Math.max(was,v);save();renderAll();return `<div class="br">временные хиты ${was} → <b>${S.hp.temp}</b>${was>v?' (старые больше, остаются они)':''}</div>${pl}${ml}`}})}
   if(p.roll){closeDrawer();const R=p.roll,n=(typeof R.n==='function'?R.n():R.n)+Math.max(0,c-p.lv)*(R.up||0);
    const tx=R.ns?R.t:R.pool?`${R.t}: начиная с самого слабого, пока хватает этих хитов`:R.per?`${n} стрел по 1к4 + 1, ${R.t}`:`${R.t}, сложность ${spellDC()}: ${R.half?'при успехе половина':'при успехе урона нет'}`;
-   return dice({label:`${p.n}${c>p.lv?' ('+c+' круг)':''}: ${R.pool?'запас хитов':'урон'}`,n,s:R.s,k:R.per?n:0,kl:R.per?'по +1 каждой стреле':'',min:0,fx:k==='fireball'?'fireball':p.fx||null,sk:k,sc:c,after:()=>`<div class="br">${tx}</div>${pl}${ml}`})}
+   return dice({label:`${p.n}${c>p.lv?' ('+c+' круг)':''}: ${R.pool?'запас хитов':'урон'}`,n,s:R.s,pool:R.pool,k:R.per?n:0,kl:R.per?'по +1 каждой стреле':'',min:0,fx:k==='fireball'?'fireball':p.fx||null,sk:k,sc:c,after:()=>`<div class="br">${tx}</div>${pl}${ml}`})}
   closeDrawer();vib([15,30,15]);castWave(k);if(mtw)setTimeout(()=>castWave(k),420);if(mt)metaShow(p.n,mt);toast(p.lv?`${p.n}: ячейка ${c} круга потрачена. Мастер может попросить к20 на волну`:p.conc?`${p.n} действует`:`${p.n} сотворено`);return}
  if(a.startsWith('buyc:')||a.startsWith('havec:')){const [w,k]=a.split(':'),p=SPELLS[k],c=p.cost;if(canPay(p))return;
   if(w==='buyc'){if(!payCp(costCp(p)))return;coinDrop(tapPt.x,tapPt.y,Math.min(9,3+Math.round(c.gp/20)));vib([10,25,10,25,30])}else vib([12,30,18]);
@@ -3451,14 +3525,14 @@ fixGap();addEventListener('resize',()=>{fixGap();fit();wideFix();fitFight()});ad
 const META={
  careful:{n:'Осторожное заклинание',c:'1 единица',cost:1,d:()=>`Если у заклинания есть спасбросок, выбери до <b>${Math.max(1,mod(S.ab.cha))}</b> существ (столько, сколько твой модификатор Харизмы, минимум 1). Они <b>автоматически проходят</b> этот спасбросок. Огненный шар посреди своих без вреда для них.`},
  distant:{n:'Дальнее заклинание',c:'1 единица',cost:1,d:'Заклинание с дистанцией от 5 футов бьёт <b>вдвое дальше</b>. Заклинание «касанием» достаёт на <b>30 футов</b>.'},
- empowered:{n:'Усиленное заклинание',c:'1 единица',cost:1,d:()=>`Когда бросаешь урон заклинания, можешь <b>перебросить до ${Math.max(1,mod(S.ab.cha))}</b> кубиков урона (модификатор Харизмы, минимум 1) и взять новые значения. Единственная метамагия, которую можно добавить поверх другой.`},
+ empowered:{n:'Усиленное заклинание',c:'1 единица',cost:1,d:()=>`Когда бросаешь урон заклинания, можешь <b>перебросить до ${Math.max(1,mod(S.ab.cha))}</b> кубиков урона (модификатор Харизмы, минимум 1) и взять новые значения. Единственная метамагия, которую можно добавить поверх другой.<br><i>Заряжать не нужно: после броска урона заклинания коснись слабых кубиков прямо на экране кубиков и нажми «Перебросить».</i>`},
  extended:{n:'Продлённое заклинание',c:'1 единица',cost:1,d:'Заклинание, которое длится <b>1 минуту и дольше</b>, длится <b>вдвое дольше</b>, но не больше 24 часов.'},
  heightened:{n:'Повышенное заклинание',c:'3 единицы',cost:3,d:'Одна цель заклинания делает <b>первый спасбросок против него с помехой</b>. Для Удержания личности или Внушения, когда нельзя промахнуться.'},
  subtle:{n:'Неприметное заклинание',c:'1 единица',cost:1,d:'Заклинание творится <b>без вербальных и соматических компонентов</b>: ни слов, ни жестов. Никто не поймёт, что ты колдуешь. Лучший друг Внушения и Очарования посреди разговора.'},
  quickened:{n:'Ускоренное заклинание',c:'2 единицы',cost:2,d:'Заклинание, которое творится за <b>1 действие</b>, ты творишь <b>бонусным действием</b>. Помни правило: тогда другим заклинанием в этот ход может быть только заговор.'},
  twinned:{n:'Удвоенное заклинание',c:'единиц столько, какой круг (заговор: 1)',d:'Заклинание, которое целится только в <b>одно существо</b> и не «на себя», получает <b>вторую цель</b> в пределах дистанции.'}};
 INFO.meta=()=>{const L=S.spt.max-S.spt.used;return{t:'Метамагия',sub:`единицы чародейства: ${L} из ${S.spt.max}`,body:`<p>Пока творишь заклинание, можешь потратить единицы чародейства и изменить его. На одно заклинание одна метамагия.</p>`+S.meta.map(m=>`<p><b>${META[m].n}</b> · ${META[m].c}<br>${typeof META[m].d==='function'?META[m].d():META[m].d}</p>`).join('')+`<div class="how">Нажми метамагию, она загорится. Следующее заклинание получит её, а единицы спишутся в момент сотворения. Нажми ещё раз, чтобы снять.</div>`,
- acts:S.meta.map(m=>`<button data-act="arm:${m}" class="${metaArm===m?'':'ghost'}">${metaArm===m?'Снять: '+META[m].n:'Зарядить: '+META[m].n+' · '+META[m].c}</button>`).join('')}};
+ acts:S.meta.filter(m=>m!=='empowered').map(m=>`<button data-act="arm:${m}" class="${metaArm===m?'':'ghost'}">${metaArm===m?'Снять: '+META[m].n:'Зарядить: '+META[m].n+' · '+META[m].c}</button>`).join('')}};
 INFO.bend=()=>({t:'Подчинение удачи',sub:`дикая магия, 6 уровень · единиц ${S.spt.max-S.spt.used}`,body:`<p>Когда другое существо, которое ты видишь, делает бросок атаки, проверку или спасбросок, ты можешь <b>реакцией</b> потратить <b>2 единицы чародейства</b> и бросить <b>1к4</b>.</p><p>Результат ты <b>прибавляешь или вычитаешь</b> из его броска, на выбор. Решать нужно после того, как существо бросило, но до того, как мастер сказал, что вышло.</p>`,
  acts:`<button data-act="bend" ${S.spt.max-S.spt.used>=2?'':'disabled'}>Потратить 2 единицы и бросить 1к4</button>`});
 const _slotsInfo=INFO.slots;
@@ -6201,7 +6275,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 /* ===== /ВОЛНА ДИКОЙ МАГИИ ===== */
 
-const BUILD='2026-11-29-92';
+const BUILD='2026-11-29-93';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
