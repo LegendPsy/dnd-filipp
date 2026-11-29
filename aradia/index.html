@@ -8674,6 +8674,203 @@ try{document.fonts.ready.then(()=>fitNames());document.fonts.addEventListener('l
 setTimeout(()=>{try{fitNames()}catch(e){}},400);
 /* подгонка высоты «Боя» мерила экран посреди плавного изменения высоты переключателя и ошибалась на несколько точек: на время замера плавность выключена */
 {const _ff=fitFight;fitFight=function(){const pg=document.getElementById('p-fight');if(pg){pg.classList.add('nofx');void pg.offsetHeight}try{return _ff.apply(this,arguments)}finally{if(pg){void pg.offsetHeight;pg.classList.remove('nofx')}}}}
+/* ===== ДЕЙСТВИЯ У ПРИЗВАННЫХ И ОБЛИКОВ (2026-11-29, просьба Алексея) =====
+   Правила dnd.su (2014), только в режиме боя (в осмотре всё свободно, как раньше).
+   ОБЛИК ЗВЕРЯ: атаки зверя тратят действие героя; если у зверя «Мультиатака», за одно действие каждая его атака по разу
+   (T.mb = номера атак, сделанных этим действием); Удар вслед зверя = реакция героя, одна атака. Колдовать нельзя (как было).
+   ПРИЗВАННЫЕ: у каждого существа свои действие / бонусное / реакция: e.ta, e.tb, e.tr. s.on = сейчас их ход.
+    • духи («Котёл Таши», дух дракона): ход сразу после твоего — начинается сам, когда твой ход закончился;
+    • гигантские насекомые: ходят в твой ход — их ход идёт вместе с твоим;
+    • «Призыв животных / лесных обитателей / малых элементалей / элементаля», оживлённые предметы: своя инициатива группой —
+      их ход начинаешь кнопкой хода на вкладке «Призванные»; твой ход его заканчивает.
+    • Оживлённые предметы: приказ = твоё бонусное действие (s.ord), он действует на их следующий ход (s.go). Без приказа только Уклонение.
+    • Приказы голосом у остальных бесплатны. Действие: атака / мультиатака / особое / Уклонение, Рывок… Реакция: Удар вслед.
+    • Дух дракона: мультиатака = раздирания + Оружие дыхания одним действием (e.ma, e.mr, e.bw).
+   Начало их хода: реакции и действия вернулись, перезарядка к6 (sumRound). Знаки цены и тусклость как у героя. */
+const SMK=()=>{const s=S.sum;return s&&typeof SUMSP!=='undefined'&&SUMSP[s.k]?SUMSP[s.k].t:null};
+const smOwn=()=>{const t=SMK();return t==='grp'||t==='one'||t==='obj'};
+function smList(who){const s=S.sum;if(!s)return[];return who==='all'||who==null?s.list:s.list.filter(e=>e.id===+who)}
+function smHasBa(e){try{return !!((sM(e).ba||[]).length)}catch(x){return false}}
+function smMelee(e){try{return sM(e).at.findIndex(a=>!a.rng)}catch(x){return -1}}
+function smReady(e,c){if(c.x==='r')return !e.tr&&(c.opp?smMelee(e)>=0:true);
+ if(c.x==='b')return !e.tb;
+ if(c.ma)return !e.ta||(e.ma&&!e.mr);
+ if(c.bw)return !e.ta||(e.ma&&!e.bw);
+ return !e.ta}
+function sCan(c){if(!tOn())return true;const s=S.sum;if(!s||s.hos)return true;
+ if(c.x!=='r'&&!s.on)return false;
+ if(SMK()==='obj'&&c.x!=='r'&&c.cmd!=='dodge'&&!s.go&&!s.ord)return false;
+ return smList(c.sm).some(e=>smReady(e,c))}
+function smSpIsMa(si){try{const x=(sM(S.sum.list[0]).sp||[])[si];return !!(x&&x.types)}catch(e){return false}}
+/* мультиатака зверя Дикого облика */
+function bMA(){try{const B=typeof wfB==='function'?wfB():null;return !!(B&&B.at.length>1&&(B.tr||[]).some(t=>/Мультиатака/.test(t[0])))}catch(e){return false}}
+function bMALeft(){const T=S.turn;if(!T||!T.me||!T.a||!T.mb||!bMA())return false;return T.mb.length<wfB().at.length}
+
+{const _cc=cardCost;cardCost=function(el){const i=el.dataset.info||'';
+ if(el.closest&&el.closest('#p-sum')){
+  if(i==='smma')return{x:'a',sm:'all',ma:1};
+  if(/^sma_\d/.test(i))return{x:'a',sm:'all'};
+  if(/^sms_\d/.test(i)){const si=+i.slice(4);return{x:'a',sm:'all',bw:smSpIsMa(si)}}
+  if(/^smb_\d/.test(i))return{x:'b',sm:'all'};
+  if(/^smc_/.test(i))return{x:'a',sm:'all',cmd:i.slice(4)};
+  if(i==='smo')return{x:'r',sm:'all',opp:1};
+  if(i==='smord')return{x:'b'};
+  return null}
+ const m=/^wa_(\d)$/.exec(i);if(m){const c=_cc.apply(this,arguments)||{x:'a'};return Object.assign({},c,{bm:+m[1]})}
+ return _cc.apply(this,arguments)}}
+{const _ac=actCost;actCost=function(a,oi){if(typeof a!=='string')return _ac.apply(this,arguments);
+ if(a.startsWith('sma:')){const [,ai,who]=a.split(':');return ai==='m'?{x:'a',sm:who,ma:1}:{x:'a',sm:who}}
+ if(a.startsWith('sms:')){const [,si,id]=a.split(':');return{x:'a',sm:id,bw:smSpIsMa(+si)}}
+ if(a.startsWith('smbu:')){const [,,who]=a.split(':');return{x:'b',sm:who}}
+ if(a.startsWith('smcu:')){const [,k,who]=a.split(':');return{x:'a',sm:who,cmd:k}}
+ if(a.startsWith('smchk:')){const [,id,k]=a.split(':');return{x:'a',sm:id,cmd:k}}
+ if(a.startsWith('smou:')){const [,,id]=a.split(':');return{x:'r',sm:id,opp:1}}
+ if(a==='smOrd')return{x:'b'};
+ const m=/^atk:b(\d)$/.exec(a);if(m&&oi!=='opp'){const c=_ac.apply(this,arguments)||{x:'a'};return Object.assign({},c,{bm:+m[1]})}
+ return _ac.apply(this,arguments)}}
+{const _tc=tCan;tCan=function(c){if(c&&c.sm!=null)return sCan(c);
+ if(c&&c.bm!=null&&tOn()){const T=S.turn;if(T.me&&T.a&&T.mb&&bMA()&&!T.mb.includes(c.bm))return true}
+ return _tc.apply(this,arguments)}}
+/* нажали на то, чего у них сейчас нет: камень на кнопке их хода вспыхивает, сама кнопка вздрагивает */
+{const _tn=tNo;tNo=function(c,el){if(!c||c.sm==null)return _tn.apply(this,arguments);const s=S.sum;
+ if(el&&tVis(el)&&!RM)el.animate([{transform:'none'},{transform:'translateX(-5px)'},{transform:'translateX(4px)'},{transform:'translateX(-2px)'},{transform:'none'}],{duration:320,easing:'ease-out'});
+ const tok=document.querySelector('#smVit .smt');
+ if(s&&SMK()==='obj'&&c.x!=='r'&&c.cmd!=='dodge'&&!s.go&&!s.ord&&s.on){const o=document.querySelector('#smCmd [data-info="smord"]');if(tVis(o)&&!RM)o.animate([{boxShadow:'0 0 0 2px #ffb070,0 0 22px rgba(240,138,60,.85)'},{boxShadow:'0 0 0 0 transparent'}],{duration:900,easing:'ease-out'});vib([30,30,30]);return}
+ if(s&&c.x!=='r'&&!s.on){tShake(tok,1);vib([25,40,25]);return}
+ if(tVis(tok)&&!RM){tShake(tok,0);tok.querySelectorAll('.gm i.'+c.x).forEach(g=>g.animate([{transform:(c.x==='a'?'rotate(45deg) ':'')+'none',filter:'none'},{transform:(c.x==='a'?'rotate(45deg) ':'')+'scale(1.9)',filter:'brightness(3) drop-shadow(0 0 6px #ff6a4a)',offset:.3},{transform:c.x==='a'?'rotate(45deg)':'none',filter:'none'}],{duration:560,easing:'ease-out'}))}
+ vib([30,30,30])}}
+
+/* ход призванных */
+function smFresh(s){s.list.forEach(e=>{e.ta=e.tb=e.tr=e.ma=e.mr=e.bw=e.dg=0})}
+function smStart(){const s=S.sum;if(!s||s.hos)return;tIdle(()=>{const s=S.sum;if(!s||s.hos)return;
+ const first=!s.t0;s.t0=1;smFresh(s);s.on=1;if(SMK()==='obj'){s.go=s.ord?1:0;s.ord=0}
+ save();if(first||!tOn())renderSum();else sumRound();
+ setTimeout(()=>smFx(1),first?60:400)})}
+function smStop(){const s=S.sum;if(!s||!s.on)return;s.on=0;if(SMK()==='obj')s.go=0;save();renderSum();smFx(0)}
+function smFx(on){const tok=document.querySelector('#smVit .smt'),pg=$('p-sum');if(!tVis(tok)||RM)return;
+ tok.animate([{transform:'translateY(3px) rotateX(80deg)'},{transform:'translateY(-3px) rotateX(-8deg)',offset:.6},{transform:'none'}],{duration:440,easing:'cubic-bezier(.3,1.4,.5,1)'});
+ if(pg&&pg.classList.contains('on')){const r=pg.getBoundingClientRect(),d=document.createElement('div');d.className='tsweep';d.style.cssText=`left:${r.left}px;width:${r.width}px;top:${r.top}px;height:${r.height}px;--c:${on?'rgba(246,213,142,.26)':'rgba(120,90,190,.28)'}`;document.body.appendChild(d);
+  d.animate([{backgroundPosition:'0 -40%'},{backgroundPosition:'0 140%'}],{duration:720,easing:'cubic-bezier(.4,0,.3,1)'}).onfinish=()=>d.remove()}
+ if(on)tok.querySelectorAll('.gm i').forEach((g,i)=>{const rot=g.matches('.a')?'rotate(45deg) ':'';g.animate([{transform:rot+'scale(.4)',filter:'brightness(3)'},{transform:rot+'scale(1.35)',filter:'brightness(1.8)',offset:.5},{transform:rot||'none',filter:'none'}],{duration:440,delay:120+i*110,easing:'cubic-bezier(.3,1.6,.5,1)'})});
+ vib(on?[14,40,24]:10)}
+function smTurnTap(){const s=S.sum;if(!s||!tOn()||s.hos)return;const t=SMK();
+ if(t==='ins'){if(S.turn.me)tEnd();else tStart(0);return}
+ if(s.on){smStop();return}
+ if(S.turn.me)tEnd();
+ if(S.sum&&!S.sum.on)smStart()}
+{const _ts=tStart;tStart=function(){const T=S.turn;if(T){T.mb=null;if(S.sum)T.sn=(T.n||0)+1}
+ const r=_ts.apply(this,arguments);
+ try{if(S.sum&&!S.sum.hos){if(SMK()==='ins')smStart();else if(S.sum.on)smStop()}}catch(e){console.error(e)}
+ return r}}
+{const _te=tEnd;tEnd=function(){const r=_te.apply(this,arguments);
+ try{if(S.sum&&!S.sum.hos){const t=SMK();if(t==='sp')smStart();else if(t==='ins')smStop()}}catch(e){console.error(e)}
+ return r}}
+{const _tE=tEnter;tEnter=function(){const r=_tE.apply(this,arguments);
+ try{const s=S.sum;if(s){smFresh(s);s.on=SMK()==='ins'?1:0;s.t0=1;s.ord=s.go=0;save();renderSum()}}catch(e){console.error(e)}
+ return r}}
+/* ход сам не кончается, пока зверь не доделал мультиатаку или насекомые (ходят в твой ход) ещё не действовали */
+{const _tb=tBonusLeft;tBonusLeft=function(){if(bMALeft())return true;
+ try{const s=S.sum;if(s&&!s.hos&&s.on&&SMK()==='ins'&&s.list.some(e=>!e.ta))return true}catch(e){}
+ return _tb.apply(this,arguments)}}
+
+/* траты */
+let smRx=null;
+{const _sa=sumAtk;sumAtk=function(ai,who,alt){const s=S.sum;if(!tOn()||!s||s.hos||busy)return _sa.apply(this,arguments);
+ const c={x:smRx||'a',sm:who,ma:isNaN(ai)?1:0,opp:smRx?1:0};if(!sCan(c))return tNo(c);
+ const L=s.list,rd=smList(who).filter(e=>smReady(e,c));if(!rd.length)return tNo(c);
+ rd.forEach(e=>{e._d=e.dn;e.dn=0});
+ if(who==='all')s.list=rd;
+ try{_sa.apply(this,arguments)}finally{s.list=L}
+ rd.forEach(e=>{const did=e.dn;e.dn=did||e._d;delete e._d;if(!did)return;
+  if(smRx)e.tr=1;else{e.ta=1;if(isNaN(ai)){e.ma=1;e.mr=1}}});
+ save();renderSum()}}
+{const _ss=sumSpecial;sumSpecial=function(si,id){const s=S.sum;if(!tOn()||!s||s.hos||busy)return _ss.apply(this,arguments);
+ const bw=smSpIsMa(si),c={x:'a',sm:id,bw};if(!sCan(c))return tNo(c);const e=s.list.find(x=>x.id===+id);
+ const r=_ss.apply(this,arguments);
+ if(e){if(bw){if(!e.ta){e.ta=1;e.ma=1}e.bw=1}else e.ta=1;save();renderSum()}
+ return r}}
+{const _sk=sumSkill;sumSkill=function(id,k){const s=S.sum;if(tOn()&&s&&!s.hos){const c={x:'a',sm:id,cmd:k};if(!sCan(c))return tNo(c);const e=s.list.find(x=>x.id===+id);if(e){e.ta=1;save();renderSum()}}
+ return _sk.apply(this,arguments)}}
+function smMark(x,who,cmd){const s=S.sum;if(!s)return;const c={x,sm:who,cmd};if(tOn()&&!sCan(c))return tNo(c);closeDrawer();
+ const rd=tOn()?smList(who).filter(e=>smReady(e,c)):smList(who);
+ rd.forEach(e=>{if(x==='b')e.tb=1;else{e.ta=1;e.dn=1;if(cmd==='dodge')e.dg=1}});save();renderSum();
+ if(RM)return;rd.forEach(e=>{const el=document.querySelector(`#smList [data-info="smm_${e.id}"]`);if(tVis(el)){el.animate([{transform:'scale(1)'},{transform:'scale(.95)',offset:.35},{transform:'none'}],{duration:340,easing:'cubic-bezier(.3,1.5,.5,1)'});try{actSpark(el,5,x==='b'?'#ffb070':'#f6d58e')}catch(e2){}}});vib(12)}
+{const _a=act;act=function(a){
+ if(typeof a==='string'){
+  if(a==='smTurn'){closeDrawer();return smTurnTap()}
+  if(a.startsWith('smbu:')){const [,,who]=a.split(':');return smMark('b',who)}
+  if(a.startsWith('smcu:')){const [,k,who]=a.split(':');return smMark('a',who,k)}
+  if(a.startsWith('smou:')){const [,ai,id]=a.split(':');smRx='r';try{return sumAtk(+ai,id)}finally{smRx=null}}
+  if(a==='smOrd'){const s=S.sum;if(!s)return;closeDrawer();if(tOn()){const c={x:'b'};if(!tCan(c))return tNo(c);tUse('b')}s.ord=1;save();renderSum();
+   const o=document.querySelector('#smCmd [data-info="smord"]');if(tVis(o)&&!RM){o.animate([{transform:'scale(1)'},{transform:'scale(.94)',offset:.3},{transform:'none'}],{duration:360,easing:'cubic-bezier(.3,1.5,.5,1)'});try{actSpark(o,8,'#ffb070')}catch(e){}}vib([12,30,12]);return}}
+ const bm=typeof a==='string'?/^atk:b(\d)$/.exec(a):null,oi=openInfoKey,T=S.turn,a0=T&&T.a,b0=busy;
+ const r=_a.apply(this,arguments);
+ try{if(bm&&tOn()&&oi!=='opp'&&!b0&&busy&&bMA()){const T=S.turn;T.mb=a0&&T.mb?T.mb:[];if(!T.mb.includes(+bm[1]))T.mb.push(+bm[1]);save();tDecor()}}catch(e){}
+ return r}}
+
+/* окна: кнопки трат у бонусных умений, приказов и Удара вслед */
+function smWho(c,lbl,act1){const s=S.sum;if(!s)return '';const n=s.list.length,rd=s.list.filter(e=>!tOn()||smReady(e,c));
+ if(!rd.length)return `<button disabled>${c.x==='r'?'Реакции потрачены: вернутся в начале их хода':'Уже потрачено в этот ход'}</button>`;
+ return (n>1&&rd.length>1?`<button data-act="${act1('all')}">${rd.length===n?'Все '+n:rd.length+' готовых'}: ${lbl}</button>`:'')+rd.slice(0,n>1?4:1).map(e=>`<button class="${n>1&&rd.length>1?'ghost':''}" data-act="${act1(e.id)}">${n>1?'Только '+esc(sNm(e)):lbl}</button>`).join('')}
+Object.keys(INFO).filter(k=>/^smb_\d$/.test(k)).forEach(k=>{const f=INFO[k],i=+k.slice(4);INFO[k]=()=>{const d=f();if(!tOn()||!S.sum||S.sum.hos)return d;
+ return Object.assign({},d,{acts:smWho({x:'b'},'использовать бонусным действием',w=>`smbu:${i}:${w}`)+(d.acts||'')})}});
+Object.keys(INFO).filter(k=>/^smc_/.test(k)).forEach(k=>{const f=INFO[k],w=k.slice(4);INFO[k]=()=>{const d=f();if(!tOn()||!S.sum||S.sum.hos)return d;
+ const nm=(SCD[w]||[w])[0];let acts=d.acts||'';
+ if(w!=='hide'&&w!=='search')acts=smWho({x:'a',cmd:w},nm.toLowerCase()+': тратит его действие',x=>`smcu:${w}:${x}`)+acts;
+ return Object.assign({},d,{body:d.body.replace(/<p class="mu">Приказ голосом, тебе он действия не стоит\.<\/p>/,`<p class="mu">${SMK()==='obj'?'Делают, только если ты отдал приказ (кроме Уклонения).':'Приказ голосом, тебе он действия не стоит.'} Существу это стоит <b>его действия</b>.</p>`),acts})}});
+Object.keys(INFO).filter(k=>k==='smma'||/^sma_\d$/.test(k)).forEach(k=>{const f=INFO[k];INFO[k]=()=>{const d=f();const s=S.sum;if(!tOn()||!s||s.hos)return d;
+ const c=k==='smma'?{x:'a',ma:1}:{x:'a'},n=rdN=>`${rdN} готовых`,rd=s.list.filter(e=>smReady(e,c)).length;
+ return Object.assign({},d,{acts:String(d.acts||'').replace(/(Все \d+ атакуют|Атакуют \d+ готовых)(: )\d+ (бросков|броска|бросок)/,(m0,a,b)=>rd===s.list.length?m0:`Атакуют ${n(rd)}${b}${rd} ${rd%10===1&&rd%100!==11?'бросок':rd%10>=2&&rd%10<=4&&(rd%100<10||rd%100>=20)?'броска':'бросков'}`)})}});
+INFO.smo=()=>{const s=S.sum;if(!s)return INFO.smturn();const n=s.list.length,e0=s.list.find(e=>smMelee(e)>=0)||s.list[0],ai=smMelee(e0),a=ai>=0?sM(e0).at[ai]:null;
+ const rd=s.list.filter(e=>smMelee(e)>=0&&(!tOn()||!e.tr));
+ return{t:'Удар вслед',sub:`${n>1?'каждый призванный':'призванный'} · провоцированная атака · реакция`,
+  body:`<p>Когда враг, которого ${n>1?'призванный':'он'} видит, <b>уходит</b> из ${n>1?'его':'его'} досягаемости, он может <b>реакцией</b> один раз ударить врага в рукопашную.</p>${a?`<p><b>${esc(a.n)}</b>: к20 ${sg(a.b)}, ${a.d.length?dTx(a.d):a.flat?a.flat+' '+esc(a.ft):'без урона'}.</p>`:''}<p class="mu">Мультиатаку в Удар вслед не берут: это всегда одна рукопашная атака. Реакция у каждого своя и возвращается в начале его хода.</p>`,
+  acts:!a?'<button disabled>Рукопашной атаки нет</button>':!rd.length?'<button disabled>Реакции потрачены: вернутся в начале их хода</button>':rd.slice(0,6).map(e=>`<button class="${rd.length>1?'ghost':''}" data-act="smou:${smMelee(e)}:${e.id}">${n>1?esc(sNm(e))+': ':''}${esc(sM(e).at[smMelee(e)].n)}, к20 ${sg(sM(e).at[smMelee(e)].b)}</button>`).join(''),bang:'qt_smo'}};
+addQ('smo',['opp','sm_multi']);
+INFO.smord=()=>{const s=S.sum;return{t:'Приказ предметам',sub:'оживление вещей · твоё бонусное действие · 500 футов',
+ body:`<p>Бонусным действием мысленно отдаёшь приказ любому числу своих предметов в пределах <b>500 футов</b>, один и тот же всем: какое действие сделать и куда переместиться в <b>их следующий ход</b>. Или общий приказ, например охранять комнату.</p><p>Без приказа предмет <b>только защищается</b> (Уклонение).</p>${s&&tOn()?`<p class="mu">${s.go?'Приказ на этот их ход уже отдан.':s.ord?'Приказ отдан: сработает в их следующий ход.':'Приказа пока нет.'}</p>`:''}`,
+ acts:`<button data-act="smOrd">Отдать приказ${tOn()?': бонусное действие':''}</button><button class="ghost" data-info="full_animate_objects">Текст заклинания дословно ›</button>`,bang:'full_animate_objects'}};
+{const _st=INFO.smturn;INFO.smturn=()=>{const d=_st();const s=S.sum;if(!s||s.hos||!tOn())return d;const t=SMK();
+ const how=t==='sp'?'Их ход начинается сам, как только закончился твой: нажми «Ожидание» на своей кнопке хода.':t==='ins'?'Они ходят в твой ход: их действия горят вместе с твоими, и ход сам не закончится, пока они не сходили.':'Когда по инициативе приходит их ход, нажми кнопку хода на этой вкладке. Твой ход его заканчивает.';
+ return Object.assign({},d,{body:`<div class="how">${how} У каждого существа своё <b>действие</b>, <b>бонусное</b> и <b>реакция</b>. Реакции возвращаются в начале их хода.</div>`+d.body,
+  acts:(t!=='sp'&&t!=='ins'?`<button data-act="smTurn">${s.on?'Их ход закончился':'Их ход начался'}</button>`:'')+(smOwn()&&s.init==null?`<button class="ghost" data-act="sumInit">Бросить их инициативу</button>`:'')+(d.acts||'')})}}
+
+/* вкладка «Призванные» в бою: кнопка их хода, камни у каждого, знаки цены, тусклость */
+function sumDecor(){const s=S.sum,pg=$('p-sum');if(!s||!pg)return;const on=tOn()&&!s.hos;
+ pg.classList.toggle('smwar',on);
+ const tk=document.querySelector('#smVit .tok:nth-child(3)');
+ if(tk&&on){const all=x=>s.list.every(e=>x==='b'?(e.tb||!smHasBa(e)):x==='a'?e.ta:e.tr),gm=x=>`<i class="${x} ${(x==='r'||s.on)&&all(x)?'sp':''}"></i>`,nm=s.list.length>1?'Их ход':'Его ход';
+  const init=smOwn()&&s.init!=null?' · '+s.init:'';
+  tk.outerHTML=s.on?`<button class="tok ttok smt me" data-act="smTurn" aria-label="${nm}"><div class="k">${nm}</div><div class="v"><span class="gm">${gm('a')}${s.list.some(smHasBa)?gm('b'):''}${gm('r')}</span></div></button>`
+   :`<button class="tok ttok smt they" data-act="smTurn" aria-label="Ожидание"><div class="k">Ожидание${init}</div><div class="v"><span class="gm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/></svg>${gm('r')}</span></div></button>`}
+ /* Удар вслед и приказ предметам: свои карточки */
+ const C=$('smCmd');
+ if(C&&!s.hos){if(!C.querySelector('[data-info="smo"]')&&s.list.some(e=>smMelee(e)>=0))C.insertAdjacentHTML('beforeend',`<button data-info="smo">Удар вслед<small>реакция · у каждого своя</small></button>`);
+  if(SMK()==='obj'&&!C.querySelector('[data-info="smord"]'))C.insertAdjacentHTML('afterbegin',`<button class="sp" data-info="smord">Приказ<small>${tOn()&&s.ord?'отдан, на их ход':tOn()&&s.go?'действует в этот ход':'твоё бонусное действие'}</small></button>`)}
+ document.querySelectorAll('#smAct .atk,#smCmd button').forEach(b=>{const c=on?cardCost(b):null;tMark(b,c,tCan(c));const g=b.parentNode&&b.parentNode.id==='smCmd'?b.querySelector(':scope>.cg'):null;if(g){g.classList.add('cgn');if(b.firstChild!==g)b.insertBefore(g,b.firstChild)}});
+ const bot=$('smBot');if(bot&&on){const b=bot.querySelector('[data-act="sumRound"]');if(b){b.dataset.info='smturn';b.removeAttribute('data-act');b.innerHTML='Как они ходят<small>'+(SMK()==='sp'?'сразу после тебя':SMK()==='ins'?'в твой ход':'своя инициатива')+'</small>'}}
+ document.querySelectorAll('#smList .smc').forEach(el=>{const id=+String(el.dataset.info||'').slice(4),e=s.list.find(x=>x.id===id);let g=el.querySelector('.smg');
+  if(!on||!e){if(g)g.remove();el.classList.remove('tw');return}
+  const ba=smHasBa(e),h=`<i class="cg a cgn ${e.ta?'xx':''}"></i>${ba?`<i class="cg b cgn ${e.tb?'xx':''}"></i>`:''}<i class="cg r cgn ${e.tr?'xx':''}"></i>`;
+  if(!g){el.insertAdjacentHTML('beforeend',`<span class="smg" aria-hidden="true">${h}</span>`)}else g.innerHTML=h;
+  const ok=el.querySelector('.ok');if(ok)ok.textContent=e.dg?'уклоняется':'сходил';if(ok&&!e.ta)ok.remove();
+  if(e.ta&&!ok&&e.id)el.insertAdjacentHTML('beforeend',`<span class="ok">${e.dg?'уклоняется':'сходил'}</span>`);
+  el.classList.toggle('tw',!s.on||(!!e.ta&&(!ba||!!e.tb)))})}
+{const _rs=renderSum;renderSum=function(){const r=_rs.apply(this,arguments);try{const s=S.sum;if(s&&s.on==null&&tOn()){s.on=SMK()==='ins'&&S.turn.me?1:0;s.t0=SMK()==='ins'?1:0;save()}sumDecor()}catch(e){console.error(e)}return r}}
+{const _td=tDecor;tDecor=function(){const r=_td.apply(this,arguments);try{sumDecor()}catch(e){}return r}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+#smCmd button{position:relative}
+#smCmd button>.cg{right:6px;top:6px}
+#smAct .atk>.cg{right:7px;top:7px}
+.smc{position:relative}
+.smc .smg{position:absolute;right:6px;bottom:6px;display:flex;gap:5px;align-items:center;pointer-events:none;z-index:2}
+.smc .smg .cg{margin:0}
+.smgrid.n4 .smc .smg,.smgrid.n5 .smc .smg,.smgrid.n6 .smc .smg{top:5px;bottom:auto;right:5px;flex-direction:column;gap:4px;transform:scale(.8);transform-origin:top right}
+.cg.xx{background:rgba(160,150,170,.3)!important;box-shadow:none!important;filter:none!important}
+#smVit .tok.ttok .gm svg{height:88%}
+</style>`);
+try{renderSum()}catch(e){}
+/* ===== /ДЕЙСТВИЯ У ПРИЗВАННЫХ И ОБЛИКОВ */
 /* ===== /ИЗ ЛИСТА ФИЛИППА (2026-11-29) */
 
 /* =====================================================================
@@ -9281,7 +9478,7 @@ INFO.qt_insp_house=()=>({t:'Правило мастера',sub:'домашнее
 const _ispAct=act;act=function(a){if(a==='inspUse'||a==='inspOff'){inspArmed=false;closeDrawer();renderAll();return}if(a==='inspGet'||a==='inspGive')inspArmed=false;return _ispAct.apply(this,arguments)};
 })();
 
-const BUILD='aradia-2026-11-29-56';
+const BUILD='aradia-2026-11-29-57';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
