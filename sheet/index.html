@@ -1111,6 +1111,12 @@ span.need{display:inline-flex;width:auto;margin:3px 0 0;padding:3px 9px;font-siz
 .sheetbg form .sgrab{position:sticky;top:0;z-index:3;flex:none;display:flex;align-items:center;justify-content:center;margin:-16px -16px 0;padding:9px 16px 7px;background:#171118;cursor:pointer;touch-action:none}
 .sheetbg form .sgrab i{width:44px;height:5px;border-radius:3px;background:rgba(236,228,216,.3)}
 .sheetbg form .sgrab .sfold{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mute);font:600 13px Alegreya,serif;padding:8px 6px;cursor:pointer}
+
+.hhd{font:700 12px Alegreya,serif;letter-spacing:.14em;color:#9c8f80;margin:14px 0 2px}.hhd:first-child{margin-top:2px}
+.hrow{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 2px;background:none;border:0;border-bottom:1px solid rgba(233,189,108,.16);text-align:left;color:inherit;cursor:pointer}
+.hrow b{font:600 19px "Cormorant Garamond",serif;color:#f3e6cf}.hrow span{font:italic 14px Alegreya,serif;color:var(--gold);text-align:right}
+.hq{margin-left:auto;align-self:center;width:34px;height:34px;font-size:20px;vertical-align:baseline}
+.hq.hq2{margin-left:10px;flex:none}
 </style>
 </head>
 <body>
@@ -1165,7 +1171,7 @@ span.need{display:inline-flex;width:auto;margin:3px 0 0;padding:3px 9px;font-siz
   <div class="langs" id="langs"></div>
  </div></section>
 <section class="page" id="p-fight"><div class="screen">
-  <div class="shead"><img class="px" src="art/ab-dex.webp" alt=""><div><h1>Бой</h1><div class="cls" id="fSub"></div></div><button class="tclk" id="tClk" type="button" aria-label="Ход"><span class="th me"><img src="art/face.webp" alt=""></span><span class="tn"></span><span class="th they"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5 15.5 15.5M13 17.5l4.5-4.5M16.3 16.3l3.2 3.2M19.5 4.5 8.5 15.5M11 17.5 6.5 13M7.7 16.3l-3.2 3.2"/></svg></span></button></div>
+  <div class="shead"><img class="px" src="art/ab-dex.webp" alt=""><div><h1>Бой</h1><div class="cls" id="fSub"></div></div><button class="tclk" id="tClk" type="button" aria-label="Ход"><span class="th me"><img src="art/face.webp" alt=""></span><span class="tn"></span><span class="th they"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5 15.5 15.5M13 17.5l4.5-4.5M16.3 16.3l3.2 3.2M19.5 4.5 8.5 15.5M11 17.5 6.5 13M7.7 16.3l-3.2 3.2"/></svg></span></button><button class="bang hq hq2" data-info="help" aria-label="Справка">?</button></div>
   <div class="fvit" id="fVit"></div>
   <div class="mode" id="mode3">
     <button data-m="norm" class="on">Обычный</button>
@@ -1658,8 +1664,7 @@ function renderFight(){
  const acts=fs.filter(k=>!SPELLS[k].react).map(scard);cmp=cmpA;
  if(xbowOn())acts.push(`<button class="atk steel ${cmp?'cmp':''} ${noAct()||!bolts()?'off':''}" data-info="w_crossbow"><b>Арбалет</b><div class="hit"><span class="d">${sg(daggerHit())}</span><span class="dm">урон 1к8${sg(mod(S.ab.dex))}</span></div><small>80 футов · болтов ${bolts()}</small></button>`);
  const dgB=`<button class="atk steel ${cmp?'cmp':''} ${noAct()?'off':''}" data-info="w_dagger"><b>Кинжал</b><div class="hit"><span class="d">${sg(daggerHit())}</span><span class="dm">урон 1к4${sg(mod(S.ab.dex))}</span></div><small>5 футов или бросок 20 футов</small></button>`;
- const otB=`<button class="atk plain ${cmp?'cmp':''}" data-info="actions"><b>Другие действия</b></button>`;
- acts.push(`<div class="atkpair${acts.length<=4&&acts.length%2===0?' wide':''}">${dgB}${otB}</div>`);
+ acts.push(dgB);
  $('fAct').className='fgrid'+(acts.length>4?' c3x':'');$('fAct').innerHTML=acts.join('');
  $('fRe').innerHTML=fs.filter(k=>SPELLS[k].react).map(scard).join('')+`<button class="atk steel ${cmp?'cmp':''} ${noAct()?'off':''}" data-info="opp"><b>Удар вслед</b><div class="hit"><span class="d">${sg(daggerHit())}</span><span class="dm">кинжалом</span></div><small>реакция, враг уходит</small></button>`;
  renderItems('fight');
@@ -3924,8 +3929,38 @@ var QMAP={conc:['conc'],hd:['s_hp'],cf_cast:['s_cast','comp'],spelldc:['s_dc'],s
 function qHtml(q){const Q=QUOTE[q];if(!Q)return '';return `<div class="qbox"><div class="qh">${Q.h}</div>${Q.t}<div class="qsrc">Источник: ${Q.s}, перевод dnd.su. <a class="dsu" href="${Q.u}" target="_blank" rel="noopener">Открыть на dnd.su ↗</a></div></div>`}
 function addQ(k,list,back){INFO['qt_'+k]=()=>({t:'Правила дословно',sub:'точная цитата с dnd.su, можно показать мастеру',body:list.map(qHtml).join(''),acts:back||`<button class="ghost" data-info="${k}">← Назад</button>`})}
 Object.keys(QMAP).forEach(k=>addQ(k,QMAP[k]));
+
+/* Справка «?» (Бой): цитаты dnd.su для редких случаев */
+QUOTE.jump={"h": "Перемещение: Прыжки", "s": "Player's Handbook", "u": "https://dnd.su/articles/mechanics/158-movement-and-position/", "t": "<p>Ваша Сила определяет, как далеко вы можете прыгать.</p><p><b>Прыжок в длину.</b> Если вы совершаете прыжок в длину, вы покрываете количество футов, равное значению Силы, если непосредственно перед прыжком переместились минимум на 10 футов. Если вы совершаете прыжок в длину без разбега, прыгнуть можно только на половину этой дистанции. В любом случае, каждый фут, на который вы перенеслись прыжком, учитывается при подсчёте перемещения.</p><p>Это правило предполагает, что высота прыжка не имеет значения, как в случае перепрыгивания ручья или пропасти. Если Мастер решит, вы должны преуспеть в проверке Силы (Атлетика) Сл 10, чтобы перепрыгнуть через препятствие (не выше четверти расстояния прыжка), такое как изгородь или невысокая стена. В противном случае вы ударяетесь об него.</p><p>Если вы приземляетесь в труднопроходимую местность, вы должны успешно пройти проверку Ловкости (Акробатика) Сл 10, чтобы приземлиться на ноги. В противном случае вы падаете ничком.</p><p><b>Прыжок в высоту.</b> Если вы совершаете прыжок в высоту, вы поднимаетесь в воздух на количество футов, равное 3 + модификатор Силы, если непосредственно перед прыжком переместились минимум на 10 футов. Если вы совершаете прыжок в высоту без разбега, прыгнуть можно только на половину этой дистанции. В любом случае, каждый фут, на который вы перенеслись прыжком, учитывается при подсчёте перемещения. В некоторых случаях Мастер может позволить совершить проверку Силы (Атлетика), чтобы прыгнуть выше, чем обычно.</p><p>Руки можно вытянуть вверх на половину своего роста. Таким образом, вы дотягиваетесь до расстояния, равного высоте прыжка + полтора ваших роста.</p>"};
+QUOTE.fall={"h": "Окружающая среда: Падение", "s": "Player's Handbook", "u": "https://dnd.su/articles/mechanics/156-environment-and-covers/", "t": "<p>Падение с большой высоты — одна из самых распространённых опасностей, поджидающих искателей приключений. В конце падения существо получает дробящий урон 1к6 за каждые 10 футов падения, с максимумом 20к6. Существо падает ничком, если только каким-то образом не избежит урона от падения.</p>"};
+QUOTE.cover={"h": "Окружающая среда: Укрытие", "s": "Player's Handbook", "u": "https://dnd.su/articles/mechanics/156-environment-and-covers/", "t": "<p>Стены, деревья, существа и прочие препятствия могут предоставлять укрытие в бою, осложняя причинение цели урона. Цель получает преимущества за счёт укрытия только от атак и эффектов, исходящих с противоположной стороны укрытия.</p><p>Есть несколько степеней укрытия. Если у цели есть несколько источников укрытия, применяется эффект только самого большого; степени не складываются между собой. Например, если цель находится позади существа, дающего укрытие на половину, и ствола дерева, дающего укрытие на три четверти, у неё будет укрытие на три четверти.</p><p>Цель с укрытием на половину получает бонус +2 к КД и спасброскам Ловкости. Цель получает укрытие на половину, если препятствие закрывает как минимум половину её тела. Это может быть низкая стена, большая мебель, узкий ствол дерева или существо, как враждебное, так и дружественное.</p><p>Цель с укрытием на три четверти получает бонус +5 к КД и спасброскам Ловкости. Цель получает укрытие на три четверти, если препятствие закрывает как минимум три четверти её тела. Это может быть опускная решётка, бойница в стене или широкий ствол дерева.</p><p>Цель с полным укрытием. На неё нельзя непосредственно нацеливать атаки и заклинания, хотя некоторые заклинания могут захватить цель областью воздействия. Цель обладает полным укрытием если полностью скрыта за препятствием.</p>"};
+QUOTE.breath={"h": "Окружающая среда: Удушение", "s": "Player's Handbook", "u": "https://dnd.su/articles/mechanics/156-environment-and-covers/", "t": "<p>Существо может задержать дыхание на количество минут, равное 1 + модификатор Телосложения (минимум 30 секунд). Если существо не может дышать, оно может жить в течение количества раундов, равного модификатору Телосложения (минимум 1 раунд). Вначале своего следующего хода его хиты опускаются до 0, и оно начинает умирать. Если у вас кончился воздух или вас душат, вы не можете восстанавливать хиты и становиться стабилизированным, пока снова не сможете дышать.</p><p>Например, существо с Телосложением 14 может задержать дыхание на 3 минуты. Если оно начнёт задыхаться, у него будет 2 раунда, после чего его хиты опускаются до 0.</p>"};
 AB.forEach(([k])=>addQ('ab_'+k,['ab_'+k,'saves'],`<button class="ghost" data-ab="${k}">← Назад</button>`));
 Object.keys(FEATS).forEach(k=>{if(QUOTE['ft_'+k])addQ('ftq_'+k,['ft_'+k],`<button class="ghost" data-info="feats">← Назад</button>`)});
+
+/* ---------- «?» Справка в Бою: ход, другие действия, редкие случаи ---------- */
+(function(){
+ const pl=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c;
+ const back='<button class="ghost" data-info="help">← Справка</button>';
+ const row=(k,n,sm)=>`<button class="hrow" data-info="${k}"><b>${n}</b><span>${sm}</span></button>`;
+ const hd=t=>`<div class="hhd">${t}</div>`;
+ const brM=()=>{const c=Math.max(0,mod(S.ab.con));return Math.max(0.5,1+c)};
+ const brTxt=()=>{const m=brM();return m<1?'30 секунд':m+' '+pl(m,'минуту','минуты','минут')};
+ const rnds=()=>Math.max(1,mod(S.ab.con));
+ Object.assign(INFO,{
+  help:()=>({t:'Справка',sub:'нажми на строку, чтобы открыть',acts:'',body:hd('ХОД')+row('turn','Как устроен ход','действие, бонусное, реакция')+hd('ДРУГИЕ ДЕЙСТВИЯ')+row('h_dash','Рывок','ещё '+String(effSpeed()).replace('.',',')+' футов')+row('h_dis','Отход','уйти без удара вслед')+row('h_dodge','Уклонение','по тебе бьют с помехой')+row('actions','Помощь, Засада, Поиск','и другие')+hd('РЕДКИЕ СЛУЧАИ')+row('h_jump','Прыжок',Math.max(1,S.ab.str)+' '+pl(S.ab.str,'фут','фута','футов')+' в длину')+row('h_fall','Падение','1к6 за каждые 10 футов')+row('h_cover','Укрытие','+2 или +5 к классу доспеха')+row('h_breath','Задержать дыхание',brTxt())}),
+  h_dash:()=>({t:'Рывок',sub:'действие',bang:'qt_h_dash',acts:back,body:`<p>Тратишь <b>действие</b> и получаешь ещё столько же движения, сколько у тебя скорость: <b>${String(effSpeed()).replace('.',',')} футов</b> сверху. Всего за ход выходит <b>${String(effSpeed()*2).replace('.',',')} футов</b>.</p><p class="mu">Это вместо заклинания или атаки. Если нужно просто пройти ${String(effSpeed()).replace('.',',')} футов, действие не тратится.</p>`}),
+  h_dis:()=>({t:'Отход',sub:'действие',bang:'qt_h_dis',acts:back,body:`<p>Тратишь <b>действие</b>, и до конца хода твой уход от врагов <b>не провоцирует удар вслед</b>. Можно спокойно отойти от того, кто бьёт кинжалом или клыками.</p><p class="mu">Без Отхода враг, от которого ты уходишь, может реакцией ударить тебя.</p>`}),
+  h_dodge:()=>({t:'Уклонение',sub:'действие',bang:'qt_h_dodge',acts:back,body:`<p>Тратишь <b>действие</b>. До начала твоего следующего хода атаки по тебе идут <b>с помехой</b> (если ты видишь того, кто бьёт), а спасброски Ловкости ты делаешь <b>с преимуществом</b>.</p><p class="mu">Теряется, если ты недееспособен или твоя скорость стала 0.</p>`}),
+  h_jump:()=>{const st=S.ab.str,hi=Math.max(0,3+mod(st));return{t:'Прыжок',sub:`в длину ${st} футов · в высоту ${hi} фута`,bang:'qt_h_jump',acts:back,body:`<p><b>В длину</b>: ${st} футов, если перед прыжком пробежал минимум 10 футов. Без разбега вдвое меньше: <b>${Math.floor(st/2)}</b>.</p><p><b>В высоту</b>: 3 + модификатор Силы = <b>${hi}</b> фута с разбега, без разбега <b>${Math.floor(hi/2)}</b>.</p><p>Каждый фут прыжка считается в твоё движение за ход.</p><p>Препятствие (изгородь, низкая стена, не выше четверти длины прыжка): проверка Силы (Атлетика), сложность 10, иначе врежешься. Приземление в труднопроходимую местность: проверка Ловкости (Акробатика), сложность 10, иначе упадёшь ничком.</p>`}},
+  h_fall:()=>({t:'Падение',sub:'1к6 дробящего урона за каждые 10 футов',bang:'qt_h_fall',acts:[10,20,30,50,100].map((h,i)=>`<button data-act="fall:${h}" ${i?'class="ghost"':''}>Упал с ${h} футов: ${h/10}к6</button>`).join('')+back,body:`<p>В конце падения получаешь <b>1к6 дробящего урона за каждые 10 футов</b> (не больше 20к6) и <b>падаешь ничком</b>.</p><p>Если падаешь в воду, можно реакцией сделать проверку Силы (Атлетика) или Ловкости (Акробатика) сложностью 15: при успехе урон вдвое меньше.</p><p class="mu">Нажми на высоту: бросятся кубики, потом можно сразу ввести урон в хиты.</p>`}),
+  h_cover:()=>({t:'Укрытие',sub:'за стеной, деревом или существом',bang:'qt_h_cover',acts:back,body:`<p><b>На половину</b> (низкая стена, мебель, узкий ствол, существо): <b>+2</b> к классу доспеха и к спасброскам Ловкости.</p><p>Класс доспеха Филиппа станет <b>${effAC()+2}</b>.</p><p><b>На три четверти</b> (бойница, опускная решётка, широкий ствол): <b>+5</b>. Класс доспеха станет <b>${effAC()+5}</b>.</p><p><b>Полное</b>: целиться в тебя нельзя, но заклинания с областью достанут.</p><p class="mu">Степени не складываются: считается только самое большое.</p>`}),
+  h_breath:()=>({t:'Задержать дыхание',sub:`у Филиппа ${brTxt()}`,bang:'qt_h_breath',acts:back,body:`<p>Можно не дышать <b>1 + модификатор Телосложения</b> минут (не меньше 30 секунд). У Филиппа это <b>${brTxt()}</b>.</p><p>Потом начинается удушье: ты живёшь ещё <b>${rnds()} ${pl(rnds(),'раунд','раунда','раундов')}</b> (модификатор Телосложения, минимум 1), а в начале следующего хода хиты падают до 0 и начинаются спасброски от смерти.</p><p class="mu">Пока нечем дышать, хиты не восстанавливаются.</p>`})
+ });
+ ['h_dash:a_dash','h_dis:a_dis','h_dodge:a_dodge','h_jump:jump','h_fall:fall','h_cover:cover','h_breath:breath'].forEach(p=>{const[k,q]=p.split(':');addQ(k,[q],back)});
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-fallhit]');if(!b)return;e.stopPropagation();const n=b.dataset.fallhit;$('res').classList.remove('on');$('roll').classList.remove('on');critClear();hpSheet();const f=$('form');f.n.value=n;setTimeout(()=>f.requestSubmit(f.querySelector('[value=dmg]')),120)},true);
+ const A0=act;act=function(a,...r){if(typeof a==='string'&&a.startsWith('fall:')){const h=+a.slice(5),n=Math.min(20,Math.round(h/10));closeDrawer();return dice({label:`Падение с ${h} футов`,n,s:6,k:0,min:0,after:v=>`<div class="br">дробящий урон, ты упал ничком</div><div class="acts"><button class="vio" data-fallhit="${v}">Ввести урон ${v} в хиты</button></div>`})}return A0.call(this,a,...r)};
+})();
 for(let i=0;i<40;i++){const f0=INFO['ft_'+i];if(f0)INFO['ft_'+i]=()=>{const d=f0(),f=S.feats[i];if(f&&QUOTE['ft_'+f.k])d.bang='qt_ftq_'+f.k;return d}}
 
 
@@ -6416,7 +6451,7 @@ body.tcb .tgem{display:inline-block}
 </style>`);
 try{tDecor()}catch(e){}
 /* ===== /КНОПКА ХОДА */
-const BUILD='2026-11-29-94';
+const BUILD='2026-11-29-95';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
