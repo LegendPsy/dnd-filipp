@@ -2086,10 +2086,10 @@ function renderFate(){
  const pips=(o,cls)=>Array.from({length:o.max},(_,i)=>`<span class="charge ${cls} ${i<o.used?'used':''}"></span>`).join('');
  const hdLeft=S.level-S.hd.used;
  $('fate').innerHTML=`
- <button class="fc" data-info="luck"><div class="t">Везунчик<small>перебросы</small></div><div class="ch">${pips(S.luck,'')}</div></button>
+ <button class="fc" data-info="luck"><div class="t">Везунчик<small>перебросы</small></div><div class="ch">${pips(S.luck,'lk')}</div></button>
  <button class="fc ${chaosArmed?'armed':''}" data-info="chaos"><div class="t">Поток хаоса<small>${chaosArmed?'готов!':'преимущество'}</small></div><div class="ch">${pips(S.chaos,'v')}</div></button>
  <button class="fc" data-info="hd"><div class="t">Кости хитов<small>к${S.hd.die}, лечат</small></div><div class="ch">${Array.from({length:S.level},(_,i)=>`<span class="charge r ${i>=hdLeft?'used':''}"></span>`).join('')}</div></button>
- <button class="fc ${inspArmed?'armed':''}" data-info="insp"><div class="t">Вдохновение<small>${inspArmed?'готово!':'от мастера'}</small></div><div class="ch"><span class="charge ${S.insp?'':'used'}"></span></div></button>
+ <button class="fc ${inspArmed?'armed':''}" data-info="insp"><div class="t">Вдохновение<small>${inspArmed?'готово!':'от мастера'}</small></div><div class="ch"><span class="charge in ${S.insp?'':'used'}"></span></div></button>
  <button class="fc rest" data-info="short"><div class="t">☾ Короткий отдых</div></button><button class="fc rest" data-info="long"><div class="t">☀ Долгий отдых</div></button>`;
 }
 const COINS=[['pp','платина',['#c9c6d4','#7c7988']],['gp','золото',['#f3cf7a','#a8761e']],['sp','серебро',['#d9d0c2','#837a6c']],['cp','медь',['#d38b55','#6e3f22']]];
@@ -2187,7 +2187,7 @@ function diceRes(first){
 const empN=()=>Math.max(1,mod(S.ab.cha));
 function empOk(spec){return !!spec&&(S.meta||[]).includes('empowered')&&!!spec.sk&&!!SPELLS[String(spec.sk).split('#')[0]]&&!spec.pool&&spec.s!==100&&spec.n>=1}
 function empBtn(D){const k=D.sel.length,N=Math.min(empN(),D.rolls.length);
- return k?`<button data-emp>Перебросить ${k} из ${N} <i class="charge"></i></button>`:`<button data-emp class="idle">Усиленное: коснись слабых кубиков · до ${N}</button>`}
+ return k?`<button data-emp>Перебросить ${k} из ${N} <i class="charge pt"></i></button>`:`<button data-emp class="idle">Усиленное: коснись слабых кубиков · до ${N}</button>`}
 function empHtml(D){if(!empOk(D.spec))return '';const L=S.spt.max-S.spt.used;
  const pp=`<span class="cpips empp">${Array.from({length:S.spt.max},(_,i)=>`<i class="charge ${i<L?'':'used'}"></i>`).join('')}</span>`;
  if(D.used)return `<div class="emp">${pp}<span class="empd">переброшено усиленным</span></div>`;
@@ -2216,7 +2216,7 @@ function empGo(){const D=cur.ds;if(!D.sel.length){const ds=[...$('roll').querySe
  const tg=sel.map(i=>ds[i]).filter(Boolean),cx=tg.reduce((a,d)=>a+d._x,0)/tg.length,cy=Math.min(...tg.map(d=>d._y))-tg[0]._sz*.9;
  const pr=pip?pip.getBoundingClientRect():{left:innerWidth/2-6,top:innerHeight*.7,width:12,height:12},px=pr.left+pr.width/2,py=pr.top+pr.height/2;
  if(pip)pip.classList.add('used');
- const fl=document.createElement('i');fl.className='charge empfly';fl.style.left=(px-7)+'px';fl.style.top=(py-7)+'px';ov.appendChild(fl);
+ const fl=document.createElement('i');fl.className='charge empfly pt';fl.style.left=(px-7)+'px';fl.style.top=(py-7)+'px';ov.appendChild(fl);
  const mx=(px+cx)/2+(px<cx?-40:40),my=Math.min(py,cy)-60;
  fl.animate([{transform:'rotate(45deg) scale(1)'},{transform:`translate(${mx-px}px,${my-py}px) rotate(225deg) scale(1.7)`,offset:.55},{transform:`translate(${cx-px}px,${cy-py}px) rotate(405deg) scale(1.1)`}],{duration:420,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}).onfinish=()=>{
   fl.remove();
@@ -6355,7 +6355,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
    bs: в этот ход было заклинание бонусным действием, ls: было заклинание с кругом не бонусным, ct:{k: раунд сотворения}, sn: раунд призыва,
    lw: в этот ход была атака кинжалом действием (можно второй рукой бонусным), dg: Уклонение до начала моего хода}.
    Кнопка хода на месте «Инициативы»: «Ход · раунд N» с тремя камнями / «Ожидание». Ожидание включается само, когда тратить нечего.
-   Цена: золотой ромб = действие, оранжевый треугольник = бонусное, фиолетовый ромб = реакция, без знака = бесплатно (правила 2014, dnd.su).
+   Цена: золотой ромб = действие (на карточках не ставится, он в заголовке), оранжевый треугольник = бонусное, голубая молния = реакция, без знака = бесплатно. Золотой ромб больше нигде: единицы чародейства = золотые звёзды, Везунчик = клевер, Вдохновение, заряды предметов и очки повышения = золотые кружки (правила 2014, dnd.su).
    Нажатие на то, что сейчас не по карману: ничего не тратит; вспыхивает нужный камень, кнопка хода вздрагивает, вибрация. Без текста. */
 const tOn=()=>!!(S.turn&&typeof S.turn==='object');
 function tNew(){S.turn={n:0,me:0,a:0,b:0,r:0,bs:0,ls:0,ct:{},lw:0,dg:0}}
@@ -6612,10 +6612,29 @@ body.tcb .tw .cg,body.tcb .tw .cgi{opacity:.55;filter:grayscale(1)}
 #tabs button.war::before{content:"";position:absolute;inset:3px 16%;border-radius:14px;border:1.5px solid #c8443c;box-shadow:0 0 12px rgba(200,68,60,.55),inset 0 0 10px rgba(200,68,60,.3);pointer-events:none}
 body.tcb #p-fight::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;box-shadow:inset 0 0 70px rgba(150,30,30,.34)}
 .tsweep{position:fixed;z-index:40;pointer-events:none;background:linear-gradient(180deg,transparent 0,var(--c) 10%,transparent 20%) 0 0/100% 220% no-repeat;mix-blend-mode:screen}
+
+/* золотой ромб = только действие; у остальных запасов свой вид (просьба Алексея 2026-11-29) */
+.charge.pt{transform:none;border:0;border-radius:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);background:radial-gradient(circle,#fffbe6 0,#f6d58e 40%,#c88a2a 80%);box-shadow:none}
+.charge.pt.used{background:#4a3d36;transform:scale(.8)}
+.empfly.pt{width:16px;height:16px}
+.charge.lk{transform:none;border:0;border-radius:0;box-shadow:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='5.3' r='4.6'/%3E%3Ccircle cx='10' cy='14.7' r='4.6'/%3E%3Ccircle cx='5.3' cy='10' r='4.6'/%3E%3Ccircle cx='14.7' cy='10' r='4.6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='5.3' r='4.6'/%3E%3Ccircle cx='10' cy='14.7' r='4.6'/%3E%3Ccircle cx='5.3' cy='10' r='4.6'/%3E%3Ccircle cx='14.7' cy='10' r='4.6'/%3E%3C/svg%3E") center/contain no-repeat;background:radial-gradient(circle at 40% 35%,#f4ffd8,#a8dc7a 45%,#3f7f3c 85%)}
+.charge.lk.used{background:#4a3d36;transform:scale(.85)}
+.ich .charge,.lvpts .charge,.ch.tw .charge{transform:none;border-radius:50%}
+.ich .charge.used,.lvpts .charge.used,.ch.tw .charge.used{transform:scale(.75)}
+/* Поток хаоса: свой знак, восьмилучевая звезда хаоса (не ячейка) */
+[data-info="chaos"] .charge{transform:none;border:0;border-radius:0;clip-path:polygon(50% 0%,59% 28%,85% 15%,72% 41%,100% 50%,72% 59%,85% 85%,59% 72%,50% 100%,41% 72%,15% 85%,28% 59%,0% 50%,28% 41%,15% 15%,41% 28%);background:radial-gradient(circle,#ffe6ff 0,#e07cff 45%,#8a2fb0 85%);box-shadow:none}
+[data-info="chaos"] .charge.used{background:#4a3d36;transform:scale(.8)}
+/* Кости хитов: красные сердца (лечат); спасброски от смерти: кружки */
+[data-info="hd"] .charge{transform:none;border:0;border-radius:0;box-shadow:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 18.5 2.3 10.8A4.6 4.6 0 0 1 10 4.6a4.6 4.6 0 0 1 7.7 6.2Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 18.5 2.3 10.8A4.6 4.6 0 0 1 10 4.6a4.6 4.6 0 0 1 7.7 6.2Z'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-info="hd"] .charge.used{background:#4a3d36;transform:scale(.85)}
+/* Вдохновение: золотой огонёк */
+.charge.in,[data-info="insp"] .charge{transform:none;border:0;border-radius:0;box-shadow:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 .8C13 5.5 17 8.6 17 12.6a7 7 0 0 1-14 0c0-2.6 1.6-4.3 3-5.6.2 2 1 3.2 2.3 3.6C8 7.6 8.6 4.2 10 .8Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 .8C13 5.5 17 8.6 17 12.6a7 7 0 0 1-14 0c0-2.6 1.6-4.3 3-5.6.2 2 1 3.2 2.3 3.6C8 7.6 8.6 4.2 10 .8Z'/%3E%3C/svg%3E") center/contain no-repeat;background:linear-gradient(180deg,#fff3c4,#f6c15a 50%,#c9661e)}
+.charge.in.used,[data-info="insp"] .charge.used{background:#4a3d36;transform:scale(.85)}
+.lvtok{border-radius:50%!important}
 </style>`);
 try{tDecor()}catch(e){}
 /* ===== /КНОПКА ХОДА */
-const BUILD='2026-11-29-105';
+const BUILD='2026-11-29-106';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
