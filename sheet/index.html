@@ -6442,13 +6442,15 @@ function tShake(tok,call){if(!tVis(tok)||RM)return;
  tok.animate([{transform:'none'},{transform:'translateX(-6px) rotate(-2deg)'},{transform:'translateX(5px) rotate(1.5deg)'},{transform:'translateX(-3px)'},{transform:'translateX(2px)'},{transform:'none'}],{duration:420,easing:'ease-out'});
  if(call)tok.animate([{boxShadow:'0 0 0 2px #f6d58e,0 0 26px rgba(246,213,142,.9)'},{boxShadow:'0 0 0 1px #f6d58e,0 0 12px rgba(246,213,142,.5)',offset:.6},{boxShadow:'0 0 0 0 transparent'}],{duration:900,easing:'ease-out'})}
 function tGemNo(x){if(RM)return;document.querySelectorAll(`.page.on .tgem[data-act="tg:${x}"],.page.on #fVit .ttok .gm i.${x}`).forEach(g=>{if(!tVis(g))return;
- g.animate([{transform:g.matches('i')&&x!=='b'?'rotate(45deg)':'none',filter:'none'},{transform:(g.matches('i')&&x!=='b'?'rotate(45deg) ':'')+'scale(1.9)',filter:'brightness(3) drop-shadow(0 0 6px #ff6a4a)',offset:.3},{transform:g.matches('i')&&x!=='b'?'rotate(45deg)':'none',filter:'none'}],{duration:560,easing:'ease-out'})})}
+ g.animate([{transform:g.matches('i')&&x==='a'?'rotate(45deg)':'none',filter:'none'},{transform:(g.matches('i')&&x==='a'?'rotate(45deg) ':'')+'scale(1.9)',filter:'brightness(3) drop-shadow(0 0 6px #ff6a4a)',offset:.3},{transform:g.matches('i')&&x==='a'?'rotate(45deg)':'none',filter:'none'}],{duration:560,easing:'ease-out'})})}
 /* что приглушить: то, что сейчас не по карману. Знак цены на каждой карточке */
 const tCG=x=>`<i class="cg ${x==='x'?'a xx':x}" aria-hidden="true"></i>`;
-function tMark(el,c,ok){let g=el.querySelector(':scope>.cg');
- if(!c){if(g)g.remove();el.classList.remove('tw');return}
- const cls='cg '+(c.x==='x'?'a xx':c.x);if(!g){el.insertAdjacentHTML('beforeend',tCG(c.x));g=el.querySelector(':scope>.cg')}else g.className=cls;
- el.classList.toggle('tw',!ok&&!el.classList.contains('on'))}
+function tMark(el,c,ok){const show=c&&(c.x==='b'||c.x==='r');
+ /* значок цены: только у бонусного и реакции (у действия он в заголовке раздела); на карточке заклинания стоит перед рангом и названием */
+ const host=el.querySelector(':scope>b')||el;let g=el.querySelector('.cg');
+ if(!show){if(g)g.remove()}
+ else{const inl=host!==el,cls='cg '+c.x+(inl?' cgn':'');if(!g||g.parentNode!==host){if(g)g.remove();host.insertAdjacentHTML(inl?'afterbegin':'beforeend',`<i class="${cls}" aria-hidden="true"></i>`)}else g.className=cls}
+ el.classList.toggle('tw',!!c&&!ok&&!el.classList.contains('on'))}
 function tDecor(){const on=tOn(),T=S.turn||{};document.body.classList.toggle('tcb',on);
  const tb=document.querySelector('#tabs [data-p="p-fight"]');if(tb)tb.classList.toggle('war',on);
  const it=document.querySelector('#fVit [data-finit],#fVit .ttok');
@@ -6462,8 +6464,8 @@ function tDecor(){const on=tOn(),T=S.turn||{};document.body.classList.toggle('tc
  document.querySelectorAll('#fRes .fq.mq[data-act="arm:quickened"]').forEach(b=>{const c=on?actCost('arm:quickened'):null;b.classList.toggle('tw',!!c&&!tCan(c)&&metaArm!=='quickened')});
  tDrawerDecor()}
 /* кнопки в шторке: та же цена и та же тусклость */
-function tDrawerDecor(){const on=tOn();document.querySelectorAll('#dbody [data-act]').forEach(b=>{const c=on?actCost(b.dataset.act,openInfoKey):null;
- let g=b.querySelector('.cgi');if(c&&!g){b.insertAdjacentHTML('afterbegin',`<i class="cgi ${c.x==='x'?'a xx':c.x}" aria-hidden="true"></i>`)}else if(!c&&g)g.remove();else if(c&&g)g.className='cgi '+(c.x==='x'?'a xx':c.x);
+function tDrawerDecor(){const on=tOn();document.querySelectorAll('#dbody [data-act]').forEach(b=>{const c=on?actCost(b.dataset.act,openInfoKey):null,sh=c&&(c.x==='b'||c.x==='r');
+ let g=b.querySelector('.cgi');if(sh&&!g){b.insertAdjacentHTML('afterbegin',`<i class="cgi ${c.x}" aria-hidden="true"></i>`)}else if(!sh&&g)g.remove();else if(sh&&g)g.className='cgi '+(c.x==='x'?'a xx':c.x);
  b.classList.toggle('tw',!!c&&!tCan(c))})}
 ['renderAll','renderFight','renderSmag'].forEach(n=>{try{const f=eval(n);if(typeof f!=='function')return;const w=function(){const r=f.apply(this,arguments);try{tDecor()}catch(e){}return r};eval(n+'=w')}catch(e){}});
 {const _tO=openInfo;openInfo=function(){const r=_tO.apply(this,arguments);try{tDrawerDecor()}catch(e){}return r}}
@@ -6486,15 +6488,15 @@ function tFxEnter(){vib([20,40,20,40,60]);const tb=document.querySelector('#tabs
  if(tb){const im=tb.querySelector('img');if(im)im.animate([{transform:'scale(1)'},{transform:'scale(1.28) rotate(-8deg)',filter:'drop-shadow(0 0 14px #e0503f)',offset:.35},{transform:'scale(.94) rotate(3deg)',offset:.7},{transform:'none'}],{duration:620,easing:'cubic-bezier(.3,1.5,.5,1)'});
   tb.animate([{boxShadow:'0 0 0 2px #e0503f,0 0 30px rgba(224,80,63,.8)'},{boxShadow:'0 0 0 0 transparent'}],{duration:800,easing:'ease-out'})}
  tSweep('rgba(214,70,55,.34)');
- setTimeout(()=>{tFlip();document.querySelectorAll('.page.on #fVit .ttok .gm i,.page.on #fVit .ttok .gm svg').forEach((g,i)=>g.animate([{transform:(g.matches('i.a,i.r')?'rotate(45deg) ':'')+'translateY(-26px) scale(.4)',opacity:0},{transform:(g.matches('i.a,i.r')?'rotate(45deg) ':'')+'translateY(3px) scale(1.2)',opacity:1,offset:.7},{transform:g.matches('i.a,i.r')?'rotate(45deg)':'none',opacity:1}],{duration:460,delay:i*90,fill:'backwards',easing:'cubic-bezier(.3,1.4,.5,1)'}))},80)}
+ setTimeout(()=>{tFlip();document.querySelectorAll('.page.on #fVit .ttok .gm i,.page.on #fVit .ttok .gm svg').forEach((g,i)=>g.animate([{transform:(g.matches('i.a')?'rotate(45deg) ':'')+'translateY(-26px) scale(.4)',opacity:0},{transform:(g.matches('i.a')?'rotate(45deg) ':'')+'translateY(3px) scale(1.2)',opacity:1,offset:.7},{transform:g.matches('i.a')?'rotate(45deg)':'none',opacity:1}],{duration:460,delay:i*90,fill:'backwards',easing:'cubic-bezier(.3,1.4,.5,1)'}))},80)}
 /* выход из боя: рамка гаснет, всё снова свободно */
 function tFxStop(){const tb=document.querySelector('#tabs [data-p="p-fight"]');vib([10,30,10]);if(RM)return;
  if(tb)tb.animate([{boxShadow:'0 0 0 2px #e0503f,0 0 18px rgba(224,80,63,.6)'},{boxShadow:'0 0 0 0 transparent'}],{duration:700,easing:'ease-out'});
  const c=document.querySelector('.page.on #fVit [data-finit]');if(tVis(c))c.animate([{transform:'scale(1.06)',filter:'brightness(1.4)'},{transform:'none',filter:'none'}],{duration:500,easing:'ease-out'});
  document.querySelectorAll('.page.on .atk,.page.on .fr').forEach(b=>{if(tVis(b))b.animate([{filter:'brightness(1.35)'},{filter:'none'}],{duration:520,easing:'ease-out'})})}
 function tGemFx(x,back){const gs=[...document.querySelectorAll(`.page.on .tgem[data-act="tg:${x}"],.page.on #fVit .ttok .gm i.${x}`)].filter(tVis);if(!gs.length||RM)return;
- const col=x==='r'?'#d9c8ff':x==='b'?'#ffb070':'#f6d58e';
- gs.forEach(g=>{const rot=g.matches('i')&&x!=='b'?'rotate(45deg) ':'';
+ const col=x==='r'?'#a8dcff':x==='b'?'#ffb070':'#f6d58e';
+ gs.forEach(g=>{const rot=g.matches('i')&&x==='a'?'rotate(45deg) ':'';
   if(back){g.animate([{transform:rot+'scale(.4)',filter:'brightness(3)'},{transform:rot+'scale(1.35)',filter:'brightness(1.8)',offset:.5},{transform:rot||'none',filter:'none'}],{duration:440,easing:'cubic-bezier(.3,1.6,.5,1)'});try{actSpark(g,6,col)}catch(e){}}
   else{g.animate([{transform:rot+'scale(1.5)',filter:'brightness(2.4)'},{transform:rot+'scale(.8)',filter:'brightness(.6)',offset:.4},{transform:rot||'none',filter:'none'}],{duration:420,easing:'ease-out'});try{actSpark(g,4,col)}catch(e){}}})}
 /* Щит спадает в начале хода: фиолетовые соты осыпаются с КД */
@@ -6574,7 +6576,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tok.ttok .gm svg{height:88%;fill:none;stroke:#d9c8ff;stroke-width:1.8;stroke-linecap:round}
 .tok.ttok .gm i,.cg,.cgi{display:block;width:10px;height:10px;flex:none;transform:rotate(45deg);border-radius:2px;background:linear-gradient(135deg,#fff3d0,#e9bd6c 55%,#a8761e);box-shadow:0 0 7px rgba(233,189,108,.8)}
 .tok.ttok .gm i.b,.cg.b,.cgi.b{width:12px;height:11px;transform:none;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);background:linear-gradient(180deg,#ffe0b0,#f08a3c 60%,#a4481a);box-shadow:none;filter:drop-shadow(0 0 4px rgba(240,138,60,.9))}
-.tok.ttok .gm i.r,.cg.r,.cgi.r{background:linear-gradient(135deg,#f1e9ff,#a57cff 55%,#5b3fa0);box-shadow:0 0 7px rgba(165,124,255,.85)}
+.tok.ttok .gm i.r,.cg.r,.cgi.r{width:11px;height:15px;transform:none;border-radius:0;clip-path:polygon(62% 0,6% 58%,44% 58%,30% 100%,94% 38%,56% 38%,80% 0);background:linear-gradient(180deg,#f2fbff,#8fd3ff 50%,#2f78c0);box-shadow:none;filter:drop-shadow(0 0 4px rgba(120,200,255,.9))}
 .tok.ttok .gm i.sp{background:rgba(160,150,170,.22);box-shadow:none;filter:none}
 .tok.ttok.me{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 16px rgba(233,189,108,.55);background:linear-gradient(160deg,rgba(96,68,28,.96),rgba(38,25,12,.96));transform:translateY(-1px)}
 .tok.ttok.me .k{color:var(--gold2)}
@@ -6584,6 +6586,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tok.dodge{border-color:var(--gold2);box-shadow:0 0 0 1px var(--gold2),inset 0 0 0 2px rgba(246,213,142,.18);border-style:dashed}
 .cg{position:absolute;right:7px;top:7px;z-index:3;pointer-events:none}
 .cg.b{right:6px;top:6px}
+.cg.cgn{position:static;display:inline-block;vertical-align:-1px;margin:0 6px 0 0}.cg.r.cgn{vertical-align:-2px}
+.frp .charge,.xg .charge,.cpips .charge,.empp .charge{transform:none;border:0;border-radius:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);background:radial-gradient(circle,#fffbe6 0,#f6d58e 40%,#c88a2a 80%);box-shadow:none}
+.fr.frp .charge{width:14px;height:14px}
+.frp .charge.used,.xg .charge.used,.cpips .charge.used,.empp .charge.used{background:#4a3d36;transform:scale(.8)}
 .cg.xx{background:rgba(160,150,170,.3);box-shadow:none}
 .fr{position:relative}.fr>.cg{display:none}.fr[data-info="slots"]>.cg{display:block;right:10px;top:10px}
 .fc>.cg{position:static;margin-left:2px}
@@ -6594,10 +6600,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tgem{display:none;position:relative;width:22px;height:22px;margin:-6px -4px -6px -2px;padding:0;background:none;border:0;flex:none}
 body.tcb .tgem{display:inline-block}
 .tgem::before{content:"";position:absolute;left:6px;top:6px;width:10px;height:10px;transform:rotate(45deg);border-radius:2px;background:linear-gradient(135deg,#fff3d0,#e9bd6c 55%,#a8761e);box-shadow:0 0 8px rgba(233,189,108,.8);transition:all .3s}
-.tgem.r::before{background:linear-gradient(135deg,#f1e9ff,#a57cff 55%,#5b3fa0);box-shadow:0 0 8px rgba(165,124,255,.85)}
+.tgem.r::before{transform:none;border-radius:0;width:11px;height:15px;left:5px;top:3px;clip-path:polygon(62% 0,6% 58%,44% 58%,30% 100%,94% 38%,56% 38%,80% 0);background:linear-gradient(180deg,#f2fbff,#8fd3ff 50%,#2f78c0);box-shadow:none}
 .tgem.b::before{transform:none;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);width:12px;height:11px;left:5px;top:5px;background:linear-gradient(180deg,#ffe0b0,#f08a3c 60%,#a4481a);box-shadow:none}
 .tgem.sp::before{background:transparent;border:1px solid rgba(233,189,108,.45);box-shadow:none;width:8px;height:8px}
-.tgem.r.sp::before{border-color:rgba(165,124,255,.5)}
+.tgem.r.sp::before{border:0;background:rgba(143,211,255,.25);width:11px;height:15px}
 .tgem.b.sp::before{border:0;background:rgba(240,138,60,.28);width:12px;height:11px}
 .tgem.zz::before{background:rgba(160,150,170,.25);box-shadow:none}
 body.tcb .tw{opacity:.36;filter:saturate(.35)}
@@ -6609,7 +6615,7 @@ body.tcb #p-fight::after{content:"";position:fixed;inset:0;pointer-events:none;z
 </style>`);
 try{tDecor()}catch(e){}
 /* ===== /КНОПКА ХОДА */
-const BUILD='2026-11-29-104';
+const BUILD='2026-11-29-105';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
