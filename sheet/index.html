@@ -295,6 +295,12 @@ h1,h2,h3{font-family:"Cormorant Garamond",serif;font-weight:600;line-height:1;ma
 .fc.surge .ic{font-size:20px;color:var(--violet);text-shadow:0 0 10px rgba(165,124,255,.8)}
 .bgart img{transition:filter 1.4s ease}body.down .bgart img{filter:grayscale(.85) brightness(.55) sepia(.25) hue-rotate(-20deg)}body.dead .bgart img{filter:grayscale(1) brightness(.3)}
 #form .dsrow{display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid var(--blood);color:var(--gold2)}#form .dsrow .ch.tw{display:flex;gap:8px}#form .dsrow .ch.tw>span{display:flex;gap:3px}#form .ghostr{background:transparent;border:1px solid var(--blood);color:#e88}#form h2.hpdown{color:#e88}
+.tok.hp{position:relative}.tok.hp .hpb{position:absolute;top:5px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 18px/1 "Cormorant Garamond",serif;border:1.5px solid;background:rgba(11,8,12,.7)}
+.tok.hp .hpb.m{right:33px;color:#ef6a7e;border-color:rgba(224,72,94,.75);box-shadow:0 0 8px rgba(224,72,94,.35)}.tok.hp .hpb.p{right:6px;color:#9fe0b2;border-color:rgba(134,199,156,.75);box-shadow:0 0 8px rgba(134,199,156,.3)}
+@media (max-width:389px){.tok.hp .hpb{top:3px;width:19px;height:19px;font-size:15px;border-width:1.2px}.tok.hp .hpb.m{right:25px}.tok.hp .hpb.p{right:3px}}
+#form .dmrow{position:relative}#form .dmout{position:absolute;right:16px;top:50%;transform:translateY(-50%) scale(.6);opacity:0;font:700 30px/1 "Cormorant Garamond",serif;color:#c9a2ff;transition:.25s cubic-bezier(.3,1.6,.5,1);pointer-events:none}#form .dmout.on{opacity:1;transform:translateY(-50%) scale(1)}
+#form .dtypes{display:flex;flex-wrap:wrap;gap:5px;margin:0;flex:none}#form .dmrow{flex:none}#form .dt{flex:1 0 auto;padding:6px 8px;border-radius:10px;border:1px solid rgba(233,189,108,.22);background:rgba(255,255,255,.03);color:var(--dc);font-size:14px;transition:.15s}#form .dt.on{border-color:var(--dc);box-shadow:0 0 0 1px var(--dc),0 0 12px var(--dc);background:rgba(255,255,255,.08)}#form .dt.rz{border-style:dashed;border-color:rgba(165,124,255,.7)}#form .dt i{font-style:normal;margin-left:4px;color:#c9a2ff;font-weight:700}
+#form .dres{border:1px solid rgba(165,124,255,.45);color:rgba(201,162,255,.7);background:transparent}#form .dres.on{color:#e6d6ff;border-color:#a57cff;box-shadow:0 0 0 1px #a57cff,0 0 16px rgba(165,124,255,.5);background:rgba(165,124,255,.14)}#form .dres i{font-style:normal;font-weight:700}
 .fc.dead{border-color:var(--blood);box-shadow:0 0 0 1px var(--blood),0 0 18px rgba(179,35,58,.4)}
 .orbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}
 .orbs button{border:1px solid var(--line);border-radius:10px;padding:8px 2px;font-size:14px;background:#1d151e;color:var(--ink)}
@@ -1149,7 +1155,7 @@ span.need{display:inline-flex;width:auto;margin:3px 0 0;padding:3px 9px;font-siz
   </div>
 
   <div class="vit">
-    <button class="tok hp" id="hpTok"><div class="k">Хиты</div><div class="v"><span id="hpCur"></span> <small>/ <span id="hpMax"></span></small> <span class="temp" id="hpTemp"></span></div><div class="hpbar"><i id="hpBar"></i></div></button>
+    <button class="tok hp" id="hpTok"><div class="k">Хиты</div><div class="v"><span id="hpCur"></span> <small>/ <span id="hpMax"></span></small> <span class="temp" id="hpTemp"></span></div><div class="hpbar"><i id="hpBar"></i></div><span class="hpb m" data-m="dmg">−</span><span class="hpb p" data-m="heal">+</span></button>
     <div class="tok"><div class="k">КД</div><div class="v" id="acV"></div></div>
     <div class="tok"><div class="k">Шаг</div><div class="v" id="spV"></div></div>
     <button class="tok" id="initTok"><div class="k">Иниц.</div><div class="v" id="initV"></div></button>
@@ -1669,7 +1675,7 @@ function renderFight(){
  if(!$('fVit'))return;
  $('fSub').textContent=`атака заклинанием ${sg(spellAtk())} · сложность ${spellDC()}`;
  const em=effMax(),hp=Math.min(S.hp.cur,em),sp=effSpeed();
- $('fVit').innerHTML=`<button class="tok hp" data-hp="1"><div class="k">Хиты</div><div class="v">${hp} <small>/ ${em}</small>${S.hp.temp?` <span class="temp">+${S.hp.temp}</span>`:''}</div><div class="hpbar"><i style="width:${Math.max(0,Math.min(100,hp/em*100))}%"></i></div></button>
+ $('fVit').innerHTML=`<button class="tok hp" data-hp="1"><div class="k">Хиты</div><div class="v">${hp} <small>/ ${em}</small>${S.hp.temp?` <span class="temp">+${S.hp.temp}</span>`:''}</div><div class="hpbar"><i style="width:${Math.max(0,Math.min(100,hp/em*100))}%"></i></div><span class="hpb m" data-m="dmg">−</span><span class="hpb p" data-m="heal">+</span></button>
  <button class="tok ${S.shieldOn?'shield':''}" data-info="ac"><div class="k">Класс доспеха</div><div class="v">${effAC()}</div></button>
  <button class="tok" data-finit="1"><div class="k">Инициатива</div><div class="v">${sg(initB())}</div></button>
  <button class="tok" data-info="move"><div class="k">Скорость</div><div class="v ${sp!==S.speed?'warn':''}">${String(sp).replace('.',',')}<small style="margin-left:4px">футов</small></div></button>`;
@@ -3171,7 +3177,7 @@ document.addEventListener('click',e=>{
  if(t.classList.contains('fq')){act(t.dataset.act);if(openInfoKey==='flex'){openInfoKey=null}setTimeout(()=>{flash('#fRes .flexp','#a57cff')},20);return}
  if(t.dataset.act)return act(t.dataset.act);
  if(t.id==='initTok')return d20({label:'Инициатива',bonus:initBon(),kind:'check',ab:'dex'});
- if(t.id==='hpTok'||t.dataset.hp)return hpSheet();
+ if(t.id==='hpTok'||t.dataset.hp){const hb=e.target.closest('.hpb');return hpSheet(hb?hb.dataset.m:'dmg')}
  if(t.dataset.finit)return d20({label:'Инициатива',bonus:initBon(),kind:'check',ab:'dex'});
  if(t.dataset.orb){S.orbT=t.dataset.orb;save();renderFight();openInfo('sp_chromatic_orb',true);orbHit(S.orbT);vib(12);return}
  if(t.id==='editBtn')return editSheet();
@@ -3451,22 +3457,36 @@ function concCheck(dmg){const k=S.conc;if(!k||!SPELLS[k])return;const dc=Math.ma
  d20({label:`Концентрация на «${nm}»: сложность ${dc}`,bonus:b,kind:'save',ab:'con',conc:1,
   after:d=>{const ok=d+cur.bonus>=dc;return `<div class="br cc-${ok?'ok':'no'}" style="color:${ok?'var(--gold2)':'var(--red2)'}">${ok?'держишь':'сорвалось'}</div>`},
   commit:d=>{if(S.conc!==k)return;if(d+cur.bonus>=dc){vib(15);setTimeout(()=>{const c=document.querySelector('.page.on .actc,.page.on .fc.armed[data-info="conc"]');if(c)flash('.page.on .actc,.page.on .fc.armed[data-info="conc"]','#f6d58e')},60)}else{vib([30,40,30]);actEnd(k)}}})}
-function hpSheet(){
- const f=$('form'),dz=S.hp.cur<=0,dead=S.death.f>=3;
- f.innerHTML=dz?`<h2 class="hpdown">Хиты: 0 из ${S.hp.max}</h2>
- <button class="go dsrow" type="button" id="hsDeath" ${dead?'disabled':''}>${deathPips()}<span>Спасбросок от смерти</span></button>
- <input class="big" name="n" type="number" inputmode="numeric" placeholder="сколько?">
- <div class="two"><button class="go red" type="submit" value="dmg">− Урон</button><button class="go grn" type="submit" value="heal">+ Лечение</button></div>
- <button class="go red ghostr" type="button" id="hsCrit">Крит по мне: два провала</button>`
- :`<h2>Хиты: ${S.hp.cur} из ${S.hp.max}</h2><input class="big" name="n" type="number" inputmode="numeric" placeholder="сколько?" required>
- <div class="two"><button class="go red" type="submit" value="dmg">− Урон</button><button class="go grn" type="submit" value="heal">+ Лечение</button></div>
- <button class="go" type="submit" value="temp" style="border:1px solid var(--violet);color:var(--violet)">Временные хиты</button>`;
- $('sheet').classList.add('on');if(!dz)setTimeout(()=>f.n.focus(),250);
- if(dz){$('hsDeath').onclick=e=>{$('sheet').classList.remove('on');lastPt={x:e.clientX,y:e.clientY};act('deathRoll')};
-  $('hsCrit').onclick=()=>{$('sheet').classList.remove('on');deathHitFx(2)}}
- f.onsubmit=e=>{e.preventDefault();const n=Math.abs(parseInt(f.n.value));const how=e.submitter&&e.submitter.value;$('sheet').classList.remove('on');
+const DMGT=[['дробящий','steel'],['колющий','steel'],['рубящий','steel'],['огонь','fire'],['холод','cold'],['электричество','elec'],['кислота','acid'],['яд','poi'],['звук','snd'],['некротический','necro'],['излучение','rad'],['силовой','force'],['психический','psy']];
+const DMGC={steel:'#d9dde3',fire:'#ff9a3a',cold:'#aee2ff',elec:'#b9a6ff',acid:'#a6e85a',poi:'#7fd07a',snd:'#f0c9ff',necro:'#9fb08a',rad:'#f6d58e',force:'#c9a2ff',psy:'#ff9ad5'};
+/* сопротивления, которые лист знает сам: от включённых заклинаний */
+function hpRes(){const A=(typeof actNorm==='function'?actNorm():S.act)||{},R={},add=(ts,src)=>ts.forEach(t=>{(R[t]=R[t]||[]).push(src)}),bps=['дробящий','колющий','рубящий'];
+ if(A.blade_ward)add(bps,'Защита от оружия');if(A.stoneskin)add(bps,'Каменная кожа');if(A.intellect_fortress)add(['психический'],'Крепость интеллекта');
+ if(S.sum&&S.sum.res){const t=String(S.sum.res).toLowerCase();DMGT.forEach(([n])=>{if(t.includes(n.slice(0,5)))add([n],'дух дракона')})}
+ return R}
+function hpSheet(mode){
+ const f=$('form'),dz=S.hp.cur<=0,dead=S.death.f>=3;mode=mode==='heal'?'heal':'dmg';
+ if(mode==='heal'){f.innerHTML=`<h2 style="color:#86c79c">Меня вылечили <small style="opacity:.6">${S.hp.cur} из ${S.hp.max}</small></h2><input class="big" name="n" type="number" inputmode="numeric" placeholder="сколько?" required>
+  <div class="two"><button class="go grn" type="submit" value="heal">+ Лечение</button><button class="go" type="submit" value="temp" style="border:1px solid var(--violet);color:var(--violet)">Временные хиты</button></div>`}
+ else{const R=hpRes();
+  f.innerHTML=`<h2 class="${dz?'hpdown':''}" style="${dz?'':'color:#ef8a98'}">Меня ранили <small style="opacity:.6">${S.hp.cur} из ${S.hp.max}</small></h2>
+  ${dz?`<button class="go dsrow" type="button" id="hsDeath" ${dead?'disabled':''}>${deathPips()}<span>Спасбросок от смерти</span></button>`:''}
+  <div class="dmrow"><input class="big" name="n" type="number" inputmode="numeric" placeholder="сколько?"><span class="dmout" id="dmOut"></span></div>
+  <div class="dtypes">${DMGT.map(([n,c])=>`<button type="button" class="dt ${R[n]?'rz':''}" data-t="${n}" style="--dc:${DMGC[c]}">${n}${R[n]?'<i>½</i>':''}</button>`).join('')}</div>
+  <div class="two"><button class="go dres" type="button" id="hsRes"><i>½</i> сопротивление</button><button class="go red" type="submit" value="dmg">− Урон</button></div>
+  ${dz?`<button class="go red ghostr" type="button" id="hsCrit">Крит по мне: два провала</button>`:''}`;
+  let ty=null,man=false;const upd=()=>{const n=Math.abs(parseInt(f.n.value)),half=man||(ty&&R[ty]);$('hsRes').classList.toggle('on',!!half);
+   const o=$('dmOut');if(isNaN(n)||!half){o.textContent='';o.classList.remove('on')}else{o.textContent='→ '+Math.floor(n/2);o.classList.add('on')}};
+  f.querySelectorAll('.dt').forEach(b=>b.onclick=()=>{ty=ty===b.dataset.t?null:b.dataset.t;f.querySelectorAll('.dt').forEach(x=>x.classList.toggle('on',x.dataset.t===ty));vib(8);upd()});
+  $('hsRes').onclick=()=>{man=!man;vib(8);upd()};f.n.oninput=upd;
+  f._half=()=>man||(ty&&R[ty]);
+  if(dz){$('hsDeath').onclick=e=>{$('sheet').classList.remove('on');lastPt={x:e.clientX,y:e.clientY};act('deathRoll')};
+   $('hsCrit').onclick=()=>{$('sheet').classList.remove('on');deathHitFx(2)}}}
+ $('sheet').classList.add('on');if(!dz||mode==='heal')setTimeout(()=>f.n.focus(),250);
+ f.onsubmit=e=>{e.preventDefault();let n=Math.abs(parseInt(f.n.value));const how=e.submitter&&e.submitter.value;$('sheet').classList.remove('on');
   if(isNaN(n)){if(how==='dmg'&&dz)deathHitFx(1);return}
-  if(how==='dmg'){let d=n;const t=Math.min(S.hp.temp,d);S.hp.temp-=t;d-=t;
+  if(how==='dmg'){const half=f._half&&f._half();if(half)n=Math.floor(n/2);let d=n;const t=Math.min(S.hp.temp,d);S.hp.temp-=t;d-=t;
+   if(half)setTimeout(()=>flash('#hpTok','#a57cff'),260);
    if(dz){if(d>=S.hp.max)deathHitFx(3);else if(n>0)deathHitFx(1);return}
    const before=S.hp.cur;S.hp.cur=Math.max(0,S.hp.cur-d);flash('#hpTok','#e0485e');vib([40,30,20]);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');
    save();renderAll();
