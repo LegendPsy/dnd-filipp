@@ -63,6 +63,7 @@ h1,h2,h3{font-family:"Cormorant Garamond",serif;font-weight:600;line-height:1;ma
 .hlab{display:flex;gap:2px;font-size:9.5px;color:var(--mute);text-align:center}.hlab span{flex:1}
 .testmode{position:fixed;left:50%;top:calc(4px + env(safe-area-inset-top));transform:translateX(-50%);z-index:150;background:var(--blood);color:#fff;font-size:12.5px;padding:3px 10px;border-radius:999px;pointer-events:none}
 .senses{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.senses.two{grid-template-columns:repeat(2,1fr)}
 .sense{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:4px 6px;display:flex;align-items:center;gap:6px;transition:transform .12s cubic-bezier(.3,1.6,.5,1)}
 .sense b{font:700 21px/1 "Cormorant Garamond",serif;color:var(--gold2)}
 .sense span{font-size:11.5px;line-height:1.1;color:var(--mute);text-align:left}
@@ -1160,6 +1161,7 @@ span.need{display:inline-flex;width:auto;margin:3px 0 0;padding:3px 9px;font-siz
   </div>
 
   <div class="senses" id="senses"></div>
+  <div class="senses two" id="sdcrow"></div>
 
   <div class="mode" id="mode">
     <button data-m="norm" class="on">Обычный</button>
@@ -2097,7 +2099,7 @@ function renderCoins(){}
 function pas(k){const a={perception:'wis',insight:'wis',investigation:'int'}[k];return 10+mod(S.ab[a])+(S.skills[k]?prof():0)+(k!=='insight'&&hasFeat('observant')?5:0)}
 const hasFeat=k=>(S.feats||[]).some(f=>f.k===k);
 const initB=()=>mod(S.ab.dex)+(hasFeat('alert')?5:0),initBon=()=>{const b=[{l:'Ловкость',v:mod(S.ab.dex)}];if(hasFeat('alert'))b.push({l:'Бдительный',v:5});return b};
-function renderSenses(){$('senses').innerHTML=[['perception','Пассивное восприятие'],['insight','Пассивная проницат.'],['investigation','Пассивный анализ']].map(([k,n])=>`<button class="sense" data-info="senses"><b>${pas(k)}</b><span>${n}</span></button>`).join('')}
+function renderSenses(){$('senses').innerHTML=[['perception','Пассивное восприятие'],['insight','Пассивная проницат.'],['investigation','Пассивный анализ']].map(([k,n])=>`<button class="sense" data-info="senses"><b>${pas(k)}</b><span>${n}</span></button>`).join('');$('sdcrow').innerHTML=`<button class="sense" data-info="spelldc"><b>${spellDC()}</b><span>Сложность заклинаний</span></button><button class="sense" data-info="spelldc"><b>${sg(spellAtk())}</b><span>Атака заклинанием</span></button>`}
 function renderLog(){if(S.log.length>7){S.log=S.log.slice(0,7);save()}$('log').innerHTML=S.log.length?S.log.map(l=>`<div><span>${esc(l.l)}</span><b>${l.t}</b></div>`).join(''):'<div><span>Пока ни одного броска</span></div>'}
 function skAb(id){for(const k in SK)if(SK[k].some(x=>x[0]===id))return k}
 function skMod(id){const k=skAb(id);return mod(S.ab[k])+(S.skills[id]?prof():0)}
@@ -6804,7 +6806,7 @@ body.urWind::before{content:'';position:fixed;inset:0;z-index:9998;pointer-event
 `;document.head.appendChild(st)})();
 undoInit();
 
-const BUILD='2026-11-29-109';
+const BUILD='2026-11-29-110';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
