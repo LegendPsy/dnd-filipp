@@ -2219,7 +2219,7 @@ function invAct(a){const [w,k]=a.split(':');
  if(w==='iadd')return itemForm(null),true;
  if(w==='iedit')return itemForm(k),true;
  if(w==='idel'){if(delArm!==k){delArm=k;openInfo('it_'+k,true);vib([20,30,20]);return true}
-  delArm=null;delete S.items[k];syncItems();save();renderAll();closeDrawer();vib([30,20,10]);toast('Предмет убран');return true}
+  delArm=null;closeDrawer();delete S.items[k];syncItems();save();renderAll();vib([30,20,10]);toast('Предмет убран');return true}
  if(w==='iatt'){const o=S.items[k];if(!o.on&&attN()>=ATT_MAX){toast(`Настроиться можно не больше чем на ${ATT_MAX} предмета. Сначала сними настройку с другого.`);vib([20,40,20]);return true}
   o.on=o.on?0:1;save();renderAll();openInfo('it_'+k,true);vib(o.on?[15,40,60]:10);toast(o.on?'Предмет откликнулся: настройка есть':'Настройка снята');return true}
  if(w==='ichg'){const o=S.items[k];o.used=Math.max(0,(o.used||0)-1);save();renderAll();openInfo('it_'+k,true);vib(10);return true}
@@ -4195,7 +4195,7 @@ function itemPick(kind){const all=itemList(kind),show=kind==='soc'?S.sItemShow:S
   body:(all.length?all.map(k=>{const sh=show.includes(k);return `<button class="crow ck ${sh?'on':''}" data-ishow="${kind}:${k}"><span><i class="box">${sh?'✓':''}</i>${ITEMS[k].n}</span><small>${ITEMS[k].short||''}</small></button>`}).join(''):`<p>Пока пусто.</p>`)+`<div class="how" style="margin-top:10px">Здесь появятся вещи из инвентаря, которые ${kind==='soc'?'помогают в разговоре: подарок, письмо, знак, монеты для взятки':'пригодятся в бою: зелье, масло, факел, свиток'}. Отметь до ${ITMAX}, чтобы держать их под рукой.</div>`,acts:`<button data-act="closeD">Готово</button>`}}
 function openInfo(k,re){if(!INFO[k]&&k.startsWith('it_')){const it=ITEMS[k.slice(3)];if(!it)return;INFO[k]=()=>({t:it.n,sub:it.meta||'предмет',body:it.d?it.d():`<p>${it.short||''}</p>`,acts:it.acts?it.acts():''})}const d=INFO[k]();const keepTop=(re&&openInfoKey===k)?(()=>{const o=document.querySelector('#dbody .drows');return o?o.scrollTop:0})():0;openAb=null;openInfoKey=k;
  const fk=/^(sp|bk|spb)_/.test(k)&&SPFULL[k.replace(/^(sp|bk|spb)_/,'')]?k.replace(/^(sp|bk|spb)_/,''):null;const qk=!fk&&QMAP[k]?k:null;
- $('dbody').innerHTML=`<div class="dh ${String(d.sub).length>34?'col':''}"><h2>${d.t}${fk||qk||d.bang?`<button class="bang" data-info="${d.bang||(fk?'full_'+fk:'qt_'+qk)}" aria-label="Точная цитата правил">!</button>`:''}</h2><div class="sc">${d.sub}</div></div><div class="drows" style="border:0;background:none"><div class="info">${d.body}</div></div><div class="dacts">${d.acts}</div>`;
+ $('dbody').innerHTML=`<div class="dh ${String(d.sub).length>34?'col':''}"><h2>${d.t}${fk||qk||d.bang?`<button class="bang" data-info="${d.bang||(fk?'full_'+fk:'qt_'+qk)}" aria-label="Точная цитата правил">!</button>`:''}</h2><div class="sc">${d.sub}</div></div><div class="drows" style="border:0;background:none"><div class="info">${d.body}</div></div><div class="dacts">${d.acts||''}</div>`;
  if(keepTop){const o=document.querySelector('#dbody .drows');if(o)o.scrollTop=keepTop}
  if(!re){$('drawer').style.transform='';$('drawer').classList.add('on');$('dim').classList.add('on');vib(10)}}
 let tapPt={x:innerWidth/2,y:innerHeight*.7};document.addEventListener('pointerdown',e=>{tapPt={x:e.clientX,y:e.clientY}},true);
@@ -8229,7 +8229,7 @@ function hpSheet(mode){
  if(a==='deathHit'){deathHitFx(1);openInfo('death',true);return}
  const r=_hA.apply(this,arguments);
  if(a==='ravenUse'&&S.level>=3&&typeof RACE!=='undefined'&&RACE.some(x=>x[0]==='r_necro')){S.rvRes=Date.now();save()}
- if(a==='longRest'){hpUp();delete S.rvRes;save()}
+ if(a==='longRest'){hpUp();if(S.cond)delete S.cond.prone;delete S.rvRes;save();renderAll()}
  return r}}
 
 /* ---------- «?» Справка в Бою: ход, другие действия, редкие случаи (цифры героини; в облике зверя цифры зверя) ---------- */
@@ -8284,7 +8284,7 @@ function cardCost(el){const i=el.dataset.info||'';
  if(i==='w_scim'||i==='w_dagger'||/^wa_\d/.test(i)||i==='wfpick')return{x:'a'};
  if(i==='opp'||i==='omen')return{x:'r'};
  if(i==='wfnow'||i==='st_archer')return{x:'b'};
- if(i==='raven')return T_RAVEN==='b'?{x:'b'}:null;
+ if(i==='raven')return{x:T_RAVEN};
  if(/^st_/.test(i)&&!(S.star&&'st_'+S.star.c===i))return{x:'b'};
  return null}
 function actCost(a,oi){if(typeof a!=='string')return null;
@@ -8506,8 +8506,10 @@ body.tcb .tgem{display:inline-block}
 .tgem.zz::before{background:rgba(160,150,170,.25);box-shadow:none}
 body.tcb .tw{opacity:.36;filter:saturate(.35)}
 body.tcb .tw .cg,body.tcb .tw .cgi{opacity:.55;filter:grayscale(1)}
+@media (max-width:427px){body.tcb .smh .pick[data-info="turn"]{display:none}}
+#p-fight.nofx *{transition:none!important}
 #tabs button.war{position:relative}
-#tabs button.war::before{content:"";position:absolute;inset:3px 16%;border-radius:14px;border:1.5px solid #c8443c;box-shadow:0 0 12px rgba(200,68,60,.55),inset 0 0 10px rgba(200,68,60,.3);pointer-events:none}
+#tabs button.war::before{content:"";position:absolute;inset:3px 16%;width:auto;height:auto;margin:0;background:none;border-radius:14px;border:1.5px solid #c8443c;box-shadow:0 0 12px rgba(200,68,60,.55),inset 0 0 10px rgba(200,68,60,.3);pointer-events:none}
 body.tcb #p-fight::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;box-shadow:inset 0 0 70px rgba(150,30,30,.34)}
 .tsweep{position:fixed;z-index:40;pointer-events:none;background:linear-gradient(180deg,transparent 0,var(--c) 10%,transparent 20%) 0 0/100% 220% no-repeat;mix-blend-mode:screen}
 /* «?» Справка */
@@ -8566,9 +8568,19 @@ function closeJr(){$('jr').classList.remove('on');$('jrDim').classList.remove('o
 $('jrOpen').addEventListener('click',openJr);$('jrDim').addEventListener('click',closeJr);$('jrGrab').addEventListener('click',closeJr);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeJr()});
 {const _cD=closeDrawer;closeDrawer=function(){const r=_cD.apply(this,arguments);try{closeJr()}catch(e){}return r}}
+/* длинные названия на узком экране (проверка 2026-11-29): шрифт чуть меньше, чтобы слово не обрезалось краем карточки */
+function fitNames(){document.querySelectorAll('#fAct .atk.cmp>b,#fRe .fc>.t').forEach(b=>{b.style.removeProperty('font-size');if(!b.clientWidth)return;
+ for(let i=0;i<3&&b.scrollWidth>b.clientWidth+.5;i++){const f=parseFloat(getComputedStyle(b).fontSize);b.style.setProperty('font-size',Math.max(10.5,Math.floor(f*b.clientWidth/b.scrollWidth*2)/2)+'px','important')}})}
+{const _fR=renderFight;renderFight=function(){const r=_fR.apply(this,arguments);try{fitNames()}catch(e){}return r}}
+addEventListener('resize',()=>{try{fitNames()}catch(e){}});
+document.getElementById('tabs').addEventListener('click',()=>setTimeout(()=>{try{fitNames()}catch(e){}},0));
+try{document.fonts.ready.then(()=>fitNames());document.fonts.addEventListener('loadingdone',()=>fitNames())}catch(e){}
+setTimeout(()=>{try{fitNames()}catch(e){}},400);
+/* подгонка высоты «Боя» мерила экран посреди плавного изменения высоты переключателя и ошибалась на несколько точек: на время замера плавность выключена */
+{const _ff=fitFight;fitFight=function(){const pg=document.getElementById('p-fight');if(pg){pg.classList.add('nofx');void pg.offsetHeight}try{return _ff.apply(this,arguments)}finally{if(pg){void pg.offsetHeight;pg.classList.remove('nofx')}}}}
 /* ===== /ИЗ ЛИСТА ФИЛИППА (2026-11-29) */
 
-const BUILD='aradia-2026-11-29-49';
+const BUILD='aradia-2026-11-29-50';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;

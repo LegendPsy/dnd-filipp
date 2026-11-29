@@ -1950,7 +1950,7 @@ function invAct(a){const [w,k]=a.split(':');
  if(w==='iadd')return itemForm(null),true;
  if(w==='iedit')return itemForm(k),true;
  if(w==='idel'){if(delArm!==k){delArm=k;openInfo('it_'+k,true);vib([20,30,20]);return true}
-  delArm=null;delete S.items[k];syncItems();save();renderAll();closeDrawer();vib([30,20,10]);toast('Предмет убран');return true}
+  delArm=null;closeDrawer();delete S.items[k];syncItems();save();renderAll();vib([30,20,10]);toast('Предмет убран');return true}
  if(w==='iatt'){const o=S.items[k];if(!o.on&&attN()>=ATT_MAX){toast(`Настроиться можно не больше чем на ${ATT_MAX} предмета. Сначала сними настройку с другого.`);vib([20,40,20]);return true}
   o.on=o.on?0:1;save();renderAll();openInfo('it_'+k,true);vib(o.on?[15,40,60]:10);toast(o.on?'Предмет откликнулся: настройка есть':'Настройка снята');return true}
  if(w==='ichg'){const o=S.items[k];o.used=Math.max(0,(o.used||0)-1);save();renderAll();openInfo('it_'+k,true);vib(10);return true}
@@ -3378,7 +3378,7 @@ function itemPick(kind){const all=itemList(kind),show=kind==='soc'?S.sItemShow:S
   body:(all.length?all.map(k=>{const sh=show.includes(k);return `<button class="crow ck ${sh?'on':''}" data-ishow="${kind}:${k}"><span><i class="box">${sh?'✓':''}</i>${ITEMS[k].n}</span><small>${ITEMS[k].short||''}</small></button>`}).join(''):`<p>Пока пусто.</p>`)+`<div class="how" style="margin-top:10px">Здесь появятся вещи из инвентаря, которые ${kind==='soc'?'помогают в разговоре: подарок, письмо, знак, монеты для взятки':'пригодятся в бою: зелье, масло, факел, свиток'}. Отметь до ${ITMAX}, чтобы держать их под рукой.</div>`,acts:`<button data-act="closeD">Готово</button>`}}
 function openInfo(k,re){if(!INFO[k]&&k.startsWith('it_')){const it=ITEMS[k.slice(3)];if(!it)return;INFO[k]=()=>({t:it.n,sub:it.meta||'предмет',body:it.d?it.d():`<p>${it.short||''}</p>`,acts:it.acts?it.acts():''})}const d=INFO[k]();const keepTop=(re&&openInfoKey===k)?(()=>{const o=document.querySelector('#dbody .drows');return o?o.scrollTop:0})():0;openAb=null;openInfoKey=k;
  const fk=/^(sp|bk)_/.test(k)&&SPFULL[k.replace(/^(sp|bk)_/,'')]?k.replace(/^(sp|bk)_/,''):null;const qk=!fk&&typeof QMAP!=='undefined'&&QMAP[k]?k:null;
- $('dbody').innerHTML=`<div class="dh ${String(d.sub).length>34?'col':''}"><h2>${d.t}${fk||qk||d.bang?`<button class="bang" data-info="${d.bang||(fk?'full_'+fk:'qt_'+qk)}" aria-label="Точная цитата правил">!</button>`:''}</h2><div class="sc">${d.sub}</div></div><div class="drows" style="border:0;background:none"><div class="info">${d.body}</div></div><div class="dacts">${d.acts}</div>`;
+ $('dbody').innerHTML=`<div class="dh ${String(d.sub).length>34?'col':''}"><h2>${d.t}${fk||qk||d.bang?`<button class="bang" data-info="${d.bang||(fk?'full_'+fk:'qt_'+qk)}" aria-label="Точная цитата правил">!</button>`:''}</h2><div class="sc">${d.sub}</div></div><div class="drows" style="border:0;background:none"><div class="info">${d.body}</div></div><div class="dacts">${d.acts||''}</div>`;
  if(keepTop){const o=document.querySelector('#dbody .drows');if(o)o.scrollTop=keepTop}
  if(!re){$('drawer').style.transform='';$('drawer').classList.add('on');$('dim').classList.add('on');vib(10)}}
 let tapPt={x:innerWidth/2,y:innerHeight*.7};document.addEventListener('pointerdown',e=>{tapPt={x:e.clientX,y:e.clientY}},true);
@@ -3438,7 +3438,7 @@ function act(a){
  if(a==='toHd')openInfo('hd',true);
  if(a==='hdRoll'){if(S.hd.used>=S.level)return;S.hd.used++;save();const c=mod(S.ab.con);
   dice({label:'Кость хитов',n:1,s:S.hd.die,k:c,kl:'ТЕЛ',min:hasFeat('durable')?Math.max(1,2*c):1,after:v=>{const before=S.hp.cur;S.hp.cur=Math.min(S.hp.max,S.hp.cur+v);save();renderAll();return `<div class="br">хиты ${before} → <b>${S.hp.cur}</b></div>`}})}
- if(a==='longRest'){if(S.exh)S.exh--;S.slots.used=0;S.slots.extra=0;hiC().forEach(c=>{S.hi[c].used=0;S.hi[c].extra=0});const dw=dawnItems();setTimeout(()=>{if(dw.length)toast('Рассвет: '+dw.join(', '))},2600);S.spt.used=0;S.shieldOn=0;S.mArm=0;S.death={s:0,f:0};S.conc=null;S.hp.cur=S.hp.max;hpUp();S.hp.temp=0;S.luck.used=0;S.chaos.used=0;S.hd.used=Math.max(0,S.hd.used-Math.max(1,Math.floor(S.level/2)));save();closeDrawer();renderAll();flash('#hpTok','#86c79c');toast('Утро. Силы вернулись');vib([10,60,10])}
+ if(a==='longRest'){if(S.exh)S.exh--;S.slots.used=0;S.slots.extra=0;hiC().forEach(c=>{S.hi[c].used=0;S.hi[c].extra=0});const dw=dawnItems();setTimeout(()=>{if(dw.length)toast('Рассвет: '+dw.join(', '))},2600);S.spt.used=0;S.shieldOn=0;S.mArm=0;S.death={s:0,f:0};S.conc=null;S.hp.cur=S.hp.max;hpUp();delete S.cond.prone;S.hp.temp=0;S.luck.used=0;S.chaos.used=0;S.hd.used=Math.max(0,S.hd.used-Math.max(1,Math.floor(S.level/2)));save();closeDrawer();renderAll();flash('#hpTok','#86c79c');toast('Утро. Силы вернулись');vib([10,60,10])}
 }
 /* ---------- «Меня ранили»: урон сам ведёт концентрацию и спасброски от смерти ---------- */
 function hpUp(){if(S.downBy){delete S.cond.unconscious;S.downBy=0}}
@@ -6608,6 +6608,7 @@ body.tcb .tgem{display:inline-block}
 .tgem.zz::before{background:rgba(160,150,170,.25);box-shadow:none}
 body.tcb .tw{opacity:.36;filter:saturate(.35)}
 body.tcb .tw .cg,body.tcb .tw .cgi{opacity:.55;filter:grayscale(1)}
+@media (max-width:427px){body.tcb .smh .pick[data-info="turn"]{display:none}}
 #tabs button.war{position:relative}
 #tabs button.war::before{content:"";position:absolute;inset:3px 16%;border-radius:14px;border:1.5px solid #c8443c;box-shadow:0 0 12px rgba(200,68,60,.55),inset 0 0 10px rgba(200,68,60,.3);pointer-events:none}
 body.tcb #p-fight::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;box-shadow:inset 0 0 70px rgba(150,30,30,.34)}
@@ -6634,7 +6635,7 @@ body.tcb #p-fight::after{content:"";position:fixed;inset:0;pointer-events:none;z
 </style>`);
 try{tDecor()}catch(e){}
 /* ===== /КНОПКА ХОДА */
-const BUILD='2026-11-29-106';
+const BUILD='2026-11-29-107';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
