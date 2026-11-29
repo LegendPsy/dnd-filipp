@@ -3487,6 +3487,50 @@ function bloodFx(d,max,from){
  if(el&&el.animate)el.animate([{transform:'translateY(0)'},{transform:`translateY(${2+fr*5}px) scale(${1-fr*.03})`},{transform:'translateY(0)'}],{duration:260,easing:'cubic-bezier(.2,.8,.3,1)'});
  if(fr>=.5)setTimeout(()=>vib([70,40,40]),120)
 }
+/* ---------- Свет при лечении «Меня вылечили» (2026-11-29) ----------
+   Тёплые капли света поднимаются со всего экрана и с ускорением втягиваются в плитку хитов;
+   каждая толкает плитку, плитка наливается светом снизу вверх и распрямляется.
+   Сила = доля вылеченных хитов. Временные хиты — фиолетовым. Только светлые тона, холст сам удаляется. */
+function healFx(n,max,kind,from){
+ if(!(n>0))return;
+ const fr=Math.min(1,n/Math.max(1,max||1)),W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1);
+ const P=kind==='temp'?['#d9c2ff','#b99aff','#efe4ff']:['#bff0a8','#f6e08e','#e6ffd0'];
+ const cv=document.createElement('canvas');cv.className='healfx';cv.width=W*dpr;cv.height=H*dpr;
+ cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999';
+ document.body.appendChild(cv);const g=cv.getContext('2d');g.scale(dpr,dpr);
+ let el=null;for(const q of(from?[from]:['.page.on #fVit','#hpTok','#fVit'])){const e=document.querySelector(q);if(e&&e.offsetParent){el=e;break}}
+ let rc={left:W/2-50,top:H*.35,width:100,height:60};if(el)rc=el.getBoundingClientRect();
+ const tx=rc.left+rc.width/2,ty=rc.top+rc.height/2,R=(a,b)=>a+Math.random()*(b-a);
+ const N=Math.round(16+fr*64),motes=[],sparks=[];
+ for(let i=0;i<N;i++){/* стартуют снизу и с боков, ниже плитки */
+  const side=Math.random();let x,y;if(side<.6){x=R(0,W);y=H+R(0,40)}else{x=side<.8?R(-20,0):W+R(0,20);y=R(ty+60,H)}
+  motes.push({x,y,vx:R(-2,2),vy:R(-7,-3),r:R(1.6,3.4)*(.8+fr*.5),d:R(0,10+fr*16)|0,c:P[Math.random()*P.length|0],trail:[]})}
+ let hits=0,fill=0,bump=0;const T0=performance.now();let last=0;
+ function glow(x,y,r,c,a){const gr=g.createRadialGradient(x,y,0,x,y,r*3.2);gr.addColorStop(0,'#fffef0');gr.addColorStop(.25,c);gr.addColorStop(1,'rgba(255,255,255,0)');g.globalAlpha=a;g.fillStyle=gr;g.fillRect(x-r*3.2,y-r*3.2,r*6.4,r*6.4)}
+ function frame(now){const t=now-T0;g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';
+  if(t<300){g.globalAlpha=(.07+fr*.08)*(1-t/300);g.fillStyle=P[0];g.fillRect(0,0,W,H)}
+  let alive=0;
+  for(const m of motes){if(m.done)continue;if(m.d>0){m.d--;alive++;continue}alive++;
+   const dx=tx-m.x,dy=ty-m.y,dist=Math.hypot(dx,dy)||1,acc=.9+Math.min(2,1400/(dist*dist+500)*6);
+   m.vx=(m.vx+dx/dist*acc)*.93;m.vy=(m.vy+dy/dist*acc)*.93;m.x+=m.vx;m.y+=m.vy;
+   m.trail.push([m.x,m.y]);if(m.trail.length>7)m.trail.shift();
+   g.globalAlpha=.5;g.strokeStyle=m.c;g.lineWidth=m.r*.9;g.lineCap='round';g.beginPath();m.trail.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+   glow(m.x,m.y,m.r,m.c,.95);
+   if(Math.abs(m.x-tx)<rc.width*.42&&Math.abs(m.y-ty)<rc.height*.42||dist<8){m.done=1;hits++;bump=Math.min(1,bump+.25);
+    for(let k=0;k<3;k++)sparks.push({x:m.x,y:m.y,vx:R(-1.5,1.5),vy:R(-2.6,-.6),l:1,c:m.c})}}
+  /* плитка наливается светом снизу вверх: прямоугольник по плитке, без кругов */
+  const target=hits/N;fill+=(target-fill)*.12;
+  if(fill>.01&&t<2600){const hh=rc.height*fill,gr=g.createLinearGradient(0,rc.top+rc.height,0,rc.top+rc.height-hh);
+   gr.addColorStop(0,P[0]);gr.addColorStop(1,'rgba(255,255,255,0)');g.globalAlpha=Math.min(.6,.35+fr*.3)*(t>1900?Math.max(0,1-(t-1900)/700):1);
+   g.fillStyle=gr;g.fillRect(rc.left+3,rc.top+rc.height-hh,rc.width-6,hh)}
+  for(const s of sparks){if(s.l<=0)continue;s.x+=s.vx;s.y+=s.vy;s.vy+=.03;s.vx*=.97;s.l-=.022;glow(s.x,s.y,1.3,s.c,Math.max(0,s.l))}
+  if(el&&bump>0&&now-last>60){last=now;el.style.transform=`scale(${1+bump*.06*(.6+fr*.6)})`;el.style.transition='transform .12s cubic-bezier(.3,1.6,.5,1)';bump*=.55;if(bump<.03){bump=0;el.style.transform=''}}
+  g.globalCompositeOperation='source-over';g.globalAlpha=1;
+  if(t<3200&&(alive||sparks.some(s=>s.l>0)||t<2600))requestAnimationFrame(frame);
+  else{cv.remove();if(el){el.style.transform='';setTimeout(()=>{el.style.transition=''},150)}}}
+ requestAnimationFrame(frame);
+ vib(fr>=.5?[10,40,10,40,25]:[10,40,15])
+}
 function hpUp(){if(S.downBy){delete S.cond.unconscious;S.downBy=0}}
 function hpFall(){/* хиты только что упали до 0 */
  if(S.conc&&SPELLS[S.conc])actEnd(S.conc);
@@ -3539,8 +3583,8 @@ function hpSheet(mode){
    if(S.hp.cur===0&&d>0){if(d-before>=S.hp.max)S.death.f=3;setTimeout(hpFall,380)}
    else if(n>0&&S.conc)setTimeout(()=>concCheck(n),420);
    return}
-  else if(how==='heal'){if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+n);if(S.hp.cur>0)hpUp();flash('#hpTok','#86c79c');vib(15)}
-  else{S.hp.temp=Math.max(S.hp.temp,n);flash('#hpTok','#a57cff')}
+  else if(how==='heal'){const b0=Math.max(0,S.hp.cur);if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+n);if(S.hp.cur>0)hpUp();flash('#hpTok','#86c79c');setTimeout(()=>healFx(Math.max(1,S.hp.cur-b0),S.hp.max),40)}
+  else{const t0=S.hp.temp;S.hp.temp=Math.max(S.hp.temp,n);flash('#hpTok','#a57cff');if(S.hp.temp>t0)setTimeout(()=>healFx(S.hp.temp-t0,S.hp.max,'temp'),40)}
   save();renderAll();
  };
 }
@@ -6264,7 +6308,7 @@ const wOn=i=>!!(S.act&&S.act['srg_'+i]);
 const wSlotsAll=()=>{let n=0;try{n=slotsLeft();hiC().forEach(c=>n+=cLeft(c))}catch(e){}return n};
 function wPendOn(){const t=S.wPend;if(!t)return false;if(Date.now()-t>600000){delete S.wPend;return false}return true}
 function wFlash(sel,c){const e=document.querySelector(sel);if(e&&e.animate)e.animate([{boxShadow:`0 0 0 2px ${c},0 0 28px ${c}`},{boxShadow:'0 0 0 0 transparent'}],{duration:800,easing:'ease-out'})}
-function wHeal(n){if(n<=0)return 0;const b=S.hp.cur;if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+n);if(S.hp.cur>0&&typeof hpUp==='function')hpUp();save();renderAll();wFlash('#hpTok','#86c79c');vib([15,30,15]);return S.hp.cur-b}
+function wHeal(n){if(n<=0)return 0;const b=S.hp.cur;if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+n);if(S.hp.cur>0&&typeof hpUp==='function')hpUp();save();renderAll();wFlash('#hpTok','#86c79c');if(S.hp.cur>b)setTimeout(()=>healFx(S.hp.cur-b,S.hp.max),40);return S.hp.cur-b}
 function wHurt(n){if(wOn(35))n=Math.floor(n/2);const t=Math.min(S.hp.temp||0,n);S.hp.temp=(S.hp.temp||0)-t;const d=n-t;S.hp.cur=Math.max(0,S.hp.cur-d);save();renderAll();
  wFlash('#hpTok','#e0485e');vib([40,30,20]);if(n>0)setTimeout(()=>bloodFx(n,S.hp.max),30);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');
  if(S.hp.cur===0&&d>0&&typeof hpFall==='function')setTimeout(hpFall,380);else if(d>0&&S.conc&&typeof concCheck==='function')setTimeout(()=>concCheck(n),450);return n}
