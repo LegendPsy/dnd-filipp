@@ -1518,7 +1518,7 @@ img[src^="art/ab-"],img[src^="art/t-"]:not([src$="t-raven.webp"]){filter:sepia(.
   <div class="langs" id="langs"></div>
  </div></section>
 <section class="page" id="p-fight"><div class="screen">
-  <div class="shead"><img id="fIco" src="art/t-fight.webp" alt=""><div><h1 id="fTtl">Бой</h1><div class="cls" id="fSub"></div></div><button class="bang hq" data-info="help" aria-label="Справка">?</button></div>
+  <div class="shead"><img id="fIco" src="art/t-fight.webp" alt=""><div><h1 id="fTtl">Бой</h1><div class="cls" id="fSub"></div></div><button class="bang hq uback off" id="uBack" aria-label="Отменить последнее действие"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="bang hq" data-info="help" aria-label="Справка">?</button></div>
   <div class="fvit" id="fVit"></div>
   <div class="mode" id="mode3">
     <button data-m="norm" class="on">Обычный</button>
@@ -2326,7 +2326,7 @@ function cApply(id,r){const d=r.data;if(!d||!d.s||d.s.v!==2)return false;
   const s=JSON.stringify(d.s),u=d.use?JSON.stringify(d.use):null;localStorage.setItem(SKEY,s);if(u)localStorage.setItem(CLOUD.use,u);
   const m=cMeta();m.id=id;m.rev=+r.rev||0;m.h=cHash(s+'|'+u);m.at=Date.now();cSetMeta(m)}catch(e){return false}
  location.reload();return true}
-const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}cloudMark()};
+const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}cloudMark();typeof undoNote==='function'&&undoNote()};
 const $=id=>document.getElementById(id);
 const mod=s=>Math.floor((s-10)/2);
 const sg=n=>(n>=0?'+':'−')+Math.abs(n);
@@ -8642,7 +8642,132 @@ setTimeout(()=>{try{fitNames()}catch(e){}},400);
 {const _ff=fitFight;fitFight=function(){const pg=document.getElementById('p-fight');if(pg){pg.classList.add('nofx');void pg.offsetHeight}try{return _ff.apply(this,arguments)}finally{if(pg){void pg.offsetHeight;pg.classList.remove('nofx')}}}}
 /* ===== /ИЗ ЛИСТА ФИЛИППА (2026-11-29) */
 
-const BUILD='maks-2026-11-29-12';
+/* =====================================================================
+   ОТМЕНА ПОСЛЕДНЕГО ДЕЙСТВИЯ (2026-11-29, просьба Алексея)
+   Кнопка с изогнутой стрелкой в шапке «Боя» слева от «?».
+   Каждое нажатие пользователя, после которого лист сохранился, — один шаг.
+   Перед шагом запоминается снимок S (без журнала бросков). Отмена возвращает снимок.
+   Шагов до 40, лежат в sessionStorage (переживают перезагрузку вкладки, но не
+   переносятся на другой день; если лист поменялся в обход, история стирается).
+   Эффект «возврат в прошлое»: стрелка крутится назад, по экрану снизу вверх
+   проходят светлые полосы перемотки, изменившиеся числа отщёлкиваются назад,
+   к изменившимся местам слетаются золотые искры (взрыв наоборот). Без звука,
+   без постоянной анимации, без тёмных пятен.
+   Здесь только function и var: save() зовётся при загрузке раньше (TDZ).
+   ===================================================================== */
+var UNDO=null;
+function undoKey(){return SKEY+'-undo'}
+function undoSnap(){const o=Object.assign({},S);delete o.log;delete o.d20s;return JSON.stringify(o)}
+function undoStore(){try{sessionStorage.setItem(undoKey(),JSON.stringify({base:UNDO.base,st:UNDO.st}))}catch(e){}}
+function undoInit(){if(UNDO)return;UNDO={st:[],base:undoSnap(),open:false,armed:false,busy:false};
+ try{const u=JSON.parse(sessionStorage.getItem(undoKey()));if(u&&u.base===UNDO.base&&Array.isArray(u.st))UNDO.st=u.st.slice(-40)}catch(e){}
+ document.addEventListener('pointerdown',e=>{if(!UNDO)return;UNDO.armed=true;if(!(e.target.closest&&e.target.closest('#uBack')))UNDO.open=false},true);
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#uBack');if(!b)return;e.preventDefault();e.stopImmediatePropagation();undoDo(b)},true);
+ undoBtn()}
+function undoNote(){if(!UNDO||UNDO.busy)return;let s;try{s=undoSnap()}catch(e){return}if(s===UNDO.base)return;
+ if(UNDO.armed&&!UNDO.open){UNDO.st.push(UNDO.base);if(UNDO.st.length>40)UNDO.st.shift();UNDO.open=true}
+ UNDO.base=s;undoStore();undoBtn()}
+function undoBtn(){const b=document.getElementById('uBack');if(b)b.classList.toggle('off',!(UNDO&&UNDO.st.length))}
+function undoVis(){return[...document.querySelectorAll('.page')].filter(p=>p.getClientRects().length)}
+/* снимок видимого: путь элемента → текст, класс */
+function undoGrab(){const m=new Map(),H=innerHeight,W=innerWidth;
+ undoVis().forEach(p=>{const walk=(el,path)=>{const ch=el.children;
+   if(el.id==='uBack')return;if(el!==p){const r=el.getBoundingClientRect();if(r.width&&r.height&&r.bottom>0&&r.top<H&&r.right>0&&r.left<W){
+     const tn=[...el.childNodes].filter(n=>n.nodeType===3&&n.nodeValue.trim());m.set(path,{el,t:tn.length===1?tn[0].nodeValue.trim():null,c:el.className&&el.className.baseVal==null?String(el.className).replace(/\b(fl|cool|tw|urBack|urTick|urNum)\b/g,'').trim():'',st:el.getAttribute('style')||''})}}
+   for(let i=0;i<ch.length&&i<400;i++)walk(ch[i],path+'/'+i)};walk(p,p.id)});return m}
+function undoDo(b){if(!UNDO)return;
+ if(!UNDO.st.length){b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');vib(12);return}
+ if(UNDO.busy)return;
+ const prev=JSON.parse(UNDO.st.pop()),before=undoGrab();
+ prev.log=S.log;if(S.d20s!==undefined)prev.d20s=S.d20s;
+ UNDO.busy=true;
+ try{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,prev);save();renderAll()}catch(e){console.error(e)}
+ UNDO.busy=false;UNDO.base=undoSnap();UNDO.open=false;undoStore();undoBtn();
+ try{undoFx(b,before)}catch(e){console.error(e)}}
+/* ---------- эффект «возврат в прошлое» ---------- */
+function undoFx(b,before){vib([8,40,8,40,8,40,18]);
+ b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');
+ if(typeof RM!=='undefined'&&RM)return;
+ const after=undoGrab(),hits=[];
+ after.forEach((a,k)=>{const o=before.get(k);if(!o)return;
+   if(a.t!=null&&o.t!=null&&a.t!==o.t)hits.push({el:a.el,o:o.t,n:a.t,num:true});
+   else if(a.c!==o.c||a.st!==o.st)hits.push({el:a.el});});
+ /* самые мелкие элементы важнее: не подсвечивать целиком контейнер, если внутри уже есть отмеченное */
+ const els=hits.map(h=>h.el),pick=hits.filter(h=>!els.some(e=>e!==h.el&&h.el.contains(e))).slice(0,16);
+ document.body.classList.remove('urWind');void document.body.offsetWidth;document.body.classList.add('urWind');
+ setTimeout(()=>document.body.classList.remove('urWind'),620);
+ pick.forEach((h,i)=>{if(h.num)undoTick(h.el,h.o,h.n,i*40);else{h.el.classList.remove('urBack');void h.el.offsetWidth;h.el.classList.add('urBack');setTimeout(()=>h.el.classList.remove('urBack'),900)}});
+ undoCanvas(b,pick.map(h=>h.el))}
+/* числа отщёлкиваются назад, как на счётчике, который мотают обратно */
+function undoTick(el,o,n,delay){const tnode=[...el.childNodes].find(x=>x.nodeType===3&&x.nodeValue.trim());if(!tnode)return;const put=v=>{tnode.nodeValue=v};const ro=o.match(/-?\d+/g),rn=n.match(/-?\d+/g);
+ const same=ro&&rn&&ro.length===rn.length&&o.replace(/-?\d+/g,'#')===n.replace(/-?\d+/g,'#');
+ const disp=getComputedStyle(el).display==='inline';if(disp)el.style.display='inline-block';
+ const fin=()=>{put(n);if(disp)setTimeout(()=>el.style.display='',720);el.classList.remove('urTick');void el.offsetWidth;el.classList.add('urNum');setTimeout(()=>el.classList.remove('urNum'),700)};
+ if(!same){put(o);setTimeout(()=>{el.classList.add('urBack');fin();setTimeout(()=>el.classList.remove('urBack'),900)},delay+120);return}
+ const steps=Math.min(8,Math.max(2,...ro.map((v,i)=>Math.abs(+v-(+rn[i]))+1)));let s=0;
+ const shape=o.replace(/-?\d+/g,'\u0000').split('\u0000');
+ const frame=()=>{s++;if(s>=steps){fin();return}
+   const f=s/steps,txt=shape.map((p,i)=>i<ro.length?p+Math.round(+ro[i]+(+rn[i]-ro[i])*f):p).join('');
+   put(txt);el.classList.remove('urTick');void el.offsetWidth;el.classList.add('urTick');setTimeout(frame,Math.max(45,260/steps))};
+ put(o);setTimeout(frame,delay+90)}
+/* искры: слетаются со всех сторон в изменившееся место, а у кнопки — циферблат, крутящийся назад */
+function undoCanvas(b,targets){const c=document.createElement('canvas'),dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;
+ c.className='undofx';c.width=W*dpr;c.height=H*dpr;document.body.appendChild(c);const g=c.getContext('2d');g.scale(dpr,dpr);
+ const br=b.getBoundingClientRect(),bx=br.left+br.width/2,by=br.top+br.height/2;
+ const P=[],tg=targets.map(e=>{const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height}});
+ if(!tg.length)tg.push({x:W/2,y:H*0.42,w:W*0.6,h:80});
+ tg.forEach((t,ti)=>{const n=Math.max(18,Math.min(40,Math.round((t.w+t.h)/6)));
+   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,d=70+Math.random()*130;
+     P.push({tx:t.x+(Math.random()-.5)*t.w*.6,ty:t.y+(Math.random()-.5)*t.h*.6,a,d,sw:(Math.random()<.5?-1:1)*(0.9+Math.random()*0.9),
+       t0:ti*40+Math.random()*200,life:560+Math.random()*320,s:1.4+Math.random()*2.2,hue:Math.random()<.25?'255,246,214':'246,206,128'})}});
+ const T0=performance.now(),DUR=1400;
+ const ease=t=>1-Math.pow(1-t,3);
+ const fr=now=>{const t=now-T0;g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';
+   /* циферблат у кнопки: кольцо с делениями, стрелки бегут назад, кольцо сжимается в кнопку */
+   if(t<760){const k=t/760,R=34-14*ease(k),al=(1-k)*0.9;g.save();g.translate(bx,by);
+     g.strokeStyle=`rgba(246,206,128,${al})`;g.lineWidth=1.4;g.beginPath();g.arc(0,0,R,0,Math.PI*2);g.stroke();
+     g.rotate(-k*Math.PI*2.4);for(let i=0;i<12;i++){g.rotate(Math.PI/6);g.beginPath();g.moveTo(R-4,0);g.lineTo(R+(i%3?0:3),0);g.stroke()}
+     g.lineWidth=2;g.strokeStyle=`rgba(255,240,200,${al})`;g.beginPath();g.moveTo(0,0);g.lineTo(0,-R*0.72);g.stroke();
+     g.rotate(-k*Math.PI*6);g.lineWidth=1.3;g.beginPath();g.moveTo(0,0);g.lineTo(0,-R*0.9);g.stroke();g.restore()}
+   let alive=false;
+   P.forEach(p=>{const lt=(t-p.t0)/p.life;if(lt<0){alive=true;return}if(lt>1)return;alive=true;
+     /* летят по дуге внутрь: радиус уменьшается, угол закручивается назад */
+     const k=ease(lt),r=p.d*(1-k),an=p.a+p.sw*(1-k)*0.9,x=p.tx+Math.cos(an)*r,y=p.ty+Math.sin(an)*r;
+     const k2=ease(Math.max(0,lt-0.06)),r2=p.d*(1-k2),an2=p.a+p.sw*(1-k2)*0.9,x2=p.tx+Math.cos(an2)*r2,y2=p.ty+Math.sin(an2)*r2;
+     const al=Math.min(1,lt*4)*(lt>0.9?(1-lt)*10:1);
+     g.strokeStyle=`rgba(${p.hue},${al*0.7})`;g.lineWidth=p.s*0.9;g.beginPath();g.moveTo(x2,y2);g.lineTo(x,y);g.stroke();
+     g.fillStyle=`rgba(${p.hue},${al})`;g.beginPath();g.arc(x,y,p.s,0,Math.PI*2);g.fill();
+     if(lt>0.88){g.fillStyle=`rgba(255,244,214,${(1-lt)*3})`;g.beginPath();g.arc(p.tx,p.ty,p.s*2.6,0,Math.PI*2);g.fill()}});
+   if(t<DUR||alive)requestAnimationFrame(fr);else c.remove()};
+ requestAnimationFrame(fr);setTimeout(()=>c.remove(),2600)}
+(function(){const st=document.createElement('style');st.textContent=`
+.shead .uback{margin-left:auto;flex:none;color:var(--gold2,#f6ce80);transition:opacity .2s,box-shadow .2s,transform .12s cubic-bezier(.3,1.6,.5,1)}
+.shead .uback+.hq{margin-left:2px}
+.uback svg{width:19px;height:19px;display:block}
+.uback.off{opacity:.3;box-shadow:none}
+.uback:active:not(.off){transform:scale(.9)}
+.uback.spin svg{animation:urSpin .72s cubic-bezier(.15,.75,.25,1)}
+@keyframes urSpin{from{transform:rotate(0)}to{transform:rotate(-360deg)}}
+.uback.nope{animation:urNope .32s}
+@keyframes urNope{20%{transform:translateX(-3px)}45%{transform:translateX(3px)}70%{transform:translateX(-2px)}}
+body.urWind .page .screen{animation:urWind .6s ease-out}
+@keyframes urWind{0%{filter:none;transform:none}16%{filter:sepia(.6) saturate(.75) brightness(1.14);transform:translateY(-4px)}34%{transform:translateY(2px)}52%{transform:translateY(-1px);filter:sepia(.3) brightness(1.06)}100%{filter:none;transform:none}}
+body.urWind::before{content:'';position:fixed;inset:0;z-index:9998;pointer-events:none;mix-blend-mode:screen;
+ background:linear-gradient(to top,rgba(255,226,160,0) 0,rgba(255,226,160,.34) 6%,rgba(255,226,160,0) 12%) 0 0/100% 260% no-repeat,repeating-linear-gradient(to bottom,rgba(255,236,190,0) 0 26px,rgba(255,236,190,.15) 26px 28px);
+ animation:urBands .6s cubic-bezier(.3,.1,.4,1) forwards}
+@keyframes urBands{0%{background-position:0 0,0 0;opacity:1}75%{opacity:.8}100%{background-position:0 100%,0 -180px;opacity:0}}
+.urBack{animation:urBack .85s cubic-bezier(.2,.7,.3,1)}
+@keyframes urBack{0%{filter:brightness(1.7) drop-shadow(0 0 8px rgba(246,206,128,.95));transform:translateX(5px)}25%{transform:translateX(-3px)}50%{transform:translateX(1px);filter:brightness(1.25) drop-shadow(0 0 5px rgba(246,206,128,.6))}100%{filter:none;transform:none}}
+.urTick{animation:urTick .1s ease-out}
+@keyframes urTick{from{transform:translateY(-45%);opacity:.35;filter:blur(1px)}to{transform:none;opacity:1;filter:none}}
+.urNum{animation:urNum .7s ease-out}
+@keyframes urNum{0%{text-shadow:0 0 14px rgba(255,226,160,1),0 0 4px rgba(255,244,214,1);transform:scale(1.18)}100%{text-shadow:none;transform:none}}
+.undofx{position:fixed;inset:0;width:100vw;height:100vh;z-index:9999;pointer-events:none}
+@media (prefers-reduced-motion:reduce){body.urWind .page .screen,body.urWind::before{animation:none}}
+`;document.head.appendChild(st)})();
+undoInit();
+
+const BUILD='maks-2026-11-29-13';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
