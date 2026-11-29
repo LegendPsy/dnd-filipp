@@ -2054,7 +2054,7 @@ function cApply(id,r){const d=r.data;if(!d||!d.s||d.s.v!==2)return false;
   const s=JSON.stringify(d.s),u=d.use?JSON.stringify(d.use):null;localStorage.setItem(SKEY,s);if(u)localStorage.setItem(CLOUD.use,u);
   const m=cMeta();m.id=id;m.rev=+r.rev||0;m.h=cHash(s+'|'+u);m.at=Date.now();cSetMeta(m)}catch(e){return false}
  location.reload();return true}
-const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}cloudMark();typeof undoNote==="function"&&undoNote()};
+const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}cloudMark();typeof undoNote==='function'&&undoNote()};
 const $=id=>document.getElementById(id);
 const mod=s=>Math.floor((s-10)/2);
 const sg=n=>(n>=0?'+':'−')+Math.abs(n);
