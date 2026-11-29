@@ -277,6 +277,8 @@ h1,h2,h3{font-family:"Cormorant Garamond",serif;font-weight:600;line-height:1;ma
 .charge.g{border-color:var(--green);background:radial-gradient(circle at 35% 35%,#dcffe6,var(--green) 55%,#2c6a42);box-shadow:0 0 8px rgba(134,199,156,.5)}
 .fc .ch.tw{flex-direction:column;gap:4px}.fc .ch.tw span{display:flex;gap:4px}.fc .ch.tw .charge{width:10px;height:10px}
 .fc.surge .ic{font-size:20px;color:var(--violet);text-shadow:0 0 10px rgba(165,124,255,.8)}
+.bgart img{transition:filter 1.4s ease}body.down .bgart img{filter:grayscale(.85) brightness(.55) sepia(.25) hue-rotate(-20deg)}body.dead .bgart img{filter:grayscale(1) brightness(.3)}
+#form .dsrow{display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid var(--blood);color:var(--gold2)}#form .dsrow .ch.tw{display:flex;gap:8px}#form .dsrow .ch.tw>span{display:flex;gap:3px}#form .ghostr{background:transparent;border:1px solid var(--blood);color:#e88}#form h2.hpdown{color:#e88}
 .fc.dead{border-color:var(--blood);box-shadow:0 0 0 1px var(--blood),0 0 18px rgba(179,35,58,.4)}
 .orbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}
 .orbs button{border:1px solid var(--line);border-radius:10px;padding:8px 2px;font-size:14px;background:#1d151e;color:var(--ink)}
@@ -1732,7 +1734,7 @@ function surgeTable(two){dice({label:'Волна дикой магии: к100'+(
  save();setTimeout(renderAll,50);
  return `<div class="br">строка ${String(lo).padStart(2,'0')}–${hi===100?'00':String(hi).padStart(2,'0')}</div><div class="surge">${SURGE[i]}</div>${x}${S.level>=14&&!two?`<div class="br" style="color:var(--gold2)">Контролируемый хаос: бросай к100 ещё раз и выбери любой из двух эффектов</div><div class="acts"><button data-surge2>Второй бросок к100</button></div>`:two?'<div class="br" style="color:var(--gold2)">Выбери этот эффект или прошлый</div>':''}`}})}
 function deathCommit(die){const D=S.death;let msg='';
- if(die===20){S.hp.cur=Math.max(1,S.hp.cur);S.death={s:0,f:0};msg='Двадцатка! Филипп приходит в себя с 1 хитом';}
+ if(die===20){S.hp.cur=Math.max(1,S.hp.cur);S.death={s:0,f:0};hpUp();msg='Двадцатка! Филипп приходит в себя с 1 хитом';}
  else{if(die===1)D.f+=2;else if(die>=10)D.s++;else D.f++;
   if(D.s>=3){S.death={s:0,f:0};msg='Три успеха: Филипп стабилен. Без сознания, но не умирает'}
   else if(D.f>=3){D.f=3;msg='Три провала. Мастер скажет, что дальше'}}
@@ -1858,7 +1860,7 @@ function useItem(k){const o=S.items[k],c=icat(k),u=c.use;if(!u)return;
  if(c.ch?chLeft(k)<=0:o.q<=0)return;
  spend();save();renderAll();closeDrawer();
  if(u.k==='atk'){const dx=IMP();return d20({label:u.l,bonus:[{l:'Ловкость',v:dx}],kind:'atk',ab:'dex',dmg:u.dmg,after:u.hit?()=>`<div class="br">${u.hit}</div>`:null})}
- if(u.k==='heal')return dice({label:u.l,n:u.n,s:u.s,k:u.b,min:0,after:v=>{const b=S.hp.cur;if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+v);save();renderAll();flash('#hpTok','#86c79c');return `<div class="br">хиты ${b} → <b>${S.hp.cur}</b></div>`}});
+ if(u.k==='heal')return dice({label:u.l,n:u.n,s:u.s,k:u.b,min:0,after:v=>{const b=S.hp.cur;if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+v);if(S.hp.cur>0)hpUp();save();renderAll();flash('#hpTok','#86c79c');return `<div class="br">хиты ${b} → <b>${S.hp.cur}</b></div>`}});
  if(u.k==='dice')return dice({label:u.l,n:u.n,s:u.s,k:u.b,min:0,after:()=>`<div class="br">${u.t||''}</div>`});
  vib([15,30,15]);toast(`${u.l}: заряд потрачен, осталось ${chLeft(k)}`)}
 /* долгий отдых = рассвет: заряды предметов возвращаются (палочка и медальон по своему броску) */
@@ -2025,7 +2027,7 @@ function renderHead(){
  $('nm').innerHTML=esc(S.name)+(TEST?' <span class="tbadge">тест</span>':'');
  document.body.classList.toggle('test',TEST);$('cl').innerHTML=`<b>${S.cls}</b> · ${S.sub} · ${S.level} ур. · мастерство ${sg(prof())}`;
  const em=effMax();$('hpCur').textContent=Math.min(S.hp.cur,em);$('hpMax').textContent=em;$('hpMax').classList.toggle('warn',em<S.hp.max);$('hpTemp').textContent=S.hp.temp?'+'+S.hp.temp:'';
- $('hpBar').style.width=Math.max(0,Math.min(100,Math.min(S.hp.cur,em)/em*100))+'%';
+ document.body.classList.toggle('down',S.hp.cur<=0);document.body.classList.toggle('dead',S.hp.cur<=0&&S.death.f>=3);$('hpBar').style.width=Math.max(0,Math.min(100,Math.min(S.hp.cur,em)/em*100))+'%';
  $('acV').textContent=effAC();$('acV').parentNode.classList.toggle('shield',!!S.shieldOn);{const sp=effSpeed();$('spV').innerHTML=`${String(sp).replace('.',',')}<small style="margin-left:4px">футов</small>`;$('spV').classList.toggle('warn',sp!==S.speed)}$('initV').textContent=sg(initB());
 }
 function renderAbil(){
@@ -3092,7 +3094,7 @@ const INFO={
  surge:()=>({t:'Волна дикой магии',sub:'дикая магия чародея',body:`<p>Магия Филиппа плохо слушается. <b>Сразу после заклинания 1 круга и выше</b> мастер может сказать бросить к20. На <b>1</b> случается волна: бросаешь к100 по таблице, и происходит что-то странное. От огненного шара вокруг себя до бороды из перьев.</p><p>Если <b>Поток хаоса</b> уже потрачен, мастер может сразу сказать бросить по таблице, без к20. После этого Поток хаоса возвращается.</p><div class="how">В таблице 50 строк, лист прочтёт нужную. Вернуть ячейку или единицы лист сделает сам.</div>`,
   acts:`<button data-act="surgeD20">Мастер попросил: бросить к20</button><button class="ghost" data-act="surgeD100">Сразу к100 по таблице</button>`}),
  conc:()=>{const c=mod(S.ab.con)+(S.saves.con?prof():0);return{t:'Концентрация',sub:S.conc?`держишь: ${SPELLS[S.conc].n}`:'сейчас ничего',body:`<p>Некоторые заклинания действуют, пока ты <b>держишь их вниманием</b>. Держать можно только одно: новое такое заклинание обрывает старое.</p><p>Когда тебя <b>ранят</b>, делаешь спасбросок Телосложения <b>${sg(c)}</b>. Сложность <b>10</b> или половина урона, если она больше. Провал: заклинание обрывается.</p><p>Также обрывается, если ты без сознания или погиб.</p>`,
-  acts:`<button data-act="concSave">Меня ранили: спасбросок ${sg(c)}</button>${S.conc?`<button class="ghost" data-act="concEnd">Закончить ${SPELLS[S.conc].n}</button>`:''}`}},
+  acts:`<button data-act="concHurt">Меня ранили: ввести урон</button><button class="ghost" data-act="concSave">Только спасбросок ${sg(c)}</button>${S.conc?`<button class="ghost" data-act="concEnd">Закончить ${SPELLS[S.conc].n}</button>`:''}`}},
  death:()=>({t:'Спасброски от смерти',sub:`успехи ${S.death.s} из 3 · провалы ${S.death.f} из 3`,body:`<p>Когда хиты падают до <b>0</b>, Филипп без сознания. В начале каждого своего хода бросаешь <b>к20 без бонусов</b>:</p><p>• <b>10 и больше</b>: успех. Три успеха: ты стабилен, больше не бросаешь.<br>• <b>9 и меньше</b>: провал. Три провала: смерть.<br>• <b>1</b>: два провала сразу.<br>• <b>20</b>: ты приходишь в себя с 1 хитом.</p><p>Урон при 0 хитах: один провал, от крита два. Любое лечение сразу поднимает на ноги.</p>`,
   acts:`<button data-act="deathRoll">Бросить спасбросок от смерти</button><button class="ghost" data-act="deathHit">Меня ударили на 0 хитах: +1 провал</button><button class="ghost" data-act="deathReset" ${S.death.s||S.death.f?'':'disabled'}>Сбросить: стабилен или вылечен</button>`}),
  luck:()=>({t:'Везунчик',sub:'черта · 3 очка удачи',body:`<p>У тебя <b>3 очка удачи</b>. Осталось: <b>${S.luck.max-S.luck.used}</b>.</p>
@@ -3303,9 +3305,10 @@ function act(a){
  if(a==='slot2pt'){if(!S.spt.used||!useSlot())return;S.spt.used--;re();openInfo('flex',true);vib([15,30,40]);toast('Ячейка рассыпалась в единицу чародейства');return}
  if(a==='surgeD20'){closeDrawer();return d20({label:'Проверка дикой магии',bonus:[],noLuck:1,mode:'norm',after:d=>d===1?`<div class="crit" style="color:var(--violet)">Волна дикой магии!</div><div class="acts"><button class="vio" data-surge>Бросить к100 по таблице</button></div>`:'<div class="br">Магия спокойна. Ничего не случилось</div>'})}
  if(a==='surgeD100'){closeDrawer();return surgeTable()}
+ if(a==='concHurt'){closeDrawer();return setTimeout(hpSheet,200)}
  if(a==='concSave'){closeDrawer();const b=[{l:'Телосложение',v:mod(S.ab.con)}];if(S.saves.con)b.push({l:'мастерство',v:prof()});return d20({label:'Концентрация: спасбросок Телосложения',bonus:b,kind:'save',ab:'con',conc:1,after:()=>'<div class="br">сложность 10 или половина урона, если больше</div>'})}
  if(a==='deathRoll'){closeDrawer();return d20({label:'Спасбросок от смерти',bonus:[],kind:'save',after:d=>`<div class="br">${d===20?'Двадцатка: приходишь в себя с 1 хитом':d===1?'Единица: два провала':d>=10?'Успех':'Провал'}</div>`,commit:deathCommit})}
- if(a==='deathHit'){S.death.f=Math.min(3,S.death.f+1);re();openInfo('death',true);vib([40,30,20]);return}
+ if(a==='deathHit'){deathHitFx(1);openInfo('death',true);return}
  if(a==='deathReset'){S.death={s:0,f:0};re();openInfo('death',true);vib(10);return}
  if(a==='exhUp'){S.exh=Math.min(6,S.exh+1);re();vib([20,40,30]);return}
  if(a==='exhDown'){S.exh=Math.max(0,S.exh-1);re();vib(10);return}
@@ -3321,18 +3324,48 @@ function act(a){
  if(a==='toHd')openInfo('hd',true);
  if(a==='hdRoll'){if(S.hd.used>=S.level)return;S.hd.used++;save();const c=mod(S.ab.con);
   dice({label:'Кость хитов',n:1,s:S.hd.die,k:c,kl:'ТЕЛ',min:hasFeat('durable')?Math.max(1,2*c):1,after:v=>{const before=S.hp.cur;S.hp.cur=Math.min(S.hp.max,S.hp.cur+v);save();renderAll();return `<div class="br">хиты ${before} → <b>${S.hp.cur}</b></div>`}})}
- if(a==='longRest'){if(S.exh)S.exh--;S.slots.used=0;S.slots.extra=0;hiC().forEach(c=>{S.hi[c].used=0;S.hi[c].extra=0});const dw=dawnItems();setTimeout(()=>{if(dw.length)toast('Рассвет: '+dw.join(', '))},2600);S.spt.used=0;S.shieldOn=0;S.mArm=0;S.death={s:0,f:0};S.conc=null;S.hp.cur=S.hp.max;S.hp.temp=0;S.luck.used=0;S.chaos.used=0;S.hd.used=Math.max(0,S.hd.used-Math.max(1,Math.floor(S.level/2)));save();closeDrawer();renderAll();flash('#hpTok','#86c79c');toast('Утро. Силы вернулись');vib([10,60,10])}
+ if(a==='longRest'){if(S.exh)S.exh--;S.slots.used=0;S.slots.extra=0;hiC().forEach(c=>{S.hi[c].used=0;S.hi[c].extra=0});const dw=dawnItems();setTimeout(()=>{if(dw.length)toast('Рассвет: '+dw.join(', '))},2600);S.spt.used=0;S.shieldOn=0;S.mArm=0;S.death={s:0,f:0};S.conc=null;S.hp.cur=S.hp.max;hpUp();S.hp.temp=0;S.luck.used=0;S.chaos.used=0;S.hd.used=Math.max(0,S.hd.used-Math.max(1,Math.floor(S.level/2)));save();closeDrawer();renderAll();flash('#hpTok','#86c79c');toast('Утро. Силы вернулись');vib([10,60,10])}
 }
+/* ---------- «Меня ранили»: урон сам ведёт концентрацию и спасброски от смерти ---------- */
+function hpUp(){if(S.downBy){delete S.cond.unconscious;S.downBy=0}}
+function hpFall(){/* хиты только что упали до 0 */
+ if(S.conc&&SPELLS[S.conc])actEnd(S.conc);
+ S.cond.unconscious=1;S.cond.prone=1;S.downBy=1;save();renderAll();
+ vib([60,40,120]);const t=document.querySelector('#hpTok');if(t)t.animate([{filter:'none'},{filter:'grayscale(1) brightness(.5)',transform:'translateY(3px)'},{filter:'none'}],{duration:1100,easing:'ease-out'})}
+function deathPips(){const D=S.death,p=(n,c)=>Array.from({length:3},(_,i)=>`<span class="charge ${i<n?c:'used'}"></span>`).join('');return `<span class="ch tw"><span>${p(D.s,'g')}</span><span>${p(D.f,'r')}</span></span>`}
+function deathHitFx(n){const D=S.death;D.f=Math.min(3,D.f+n);S.death=D;save();renderAll();vib(n>1?[50,30,50,30,90]:[40,30,60]);
+ document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');flash('#hpTok','#b3233a')}
+function concCheck(dmg){const k=S.conc;if(!k||!SPELLS[k])return;const dc=Math.max(10,Math.floor(dmg/2)),nm=SPELLS[k].n;
+ const b=[{l:'Телосложение',v:mod(S.ab.con)}];if(S.saves.con)b.push({l:'мастерство',v:prof()});
+ const t=document.querySelector('#hpTok');if(t&&t.offsetParent){const r=t.getBoundingClientRect();lastPt={x:r.left+r.width/2,y:r.top+r.height/2}}
+ d20({label:`Концентрация на «${nm}»: сложность ${dc}`,bonus:b,kind:'save',ab:'con',conc:1,
+  after:d=>{const ok=d+cur.bonus>=dc;return `<div class="br cc-${ok?'ok':'no'}" style="color:${ok?'var(--gold2)':'var(--red2)'}">${ok?'держишь':'сорвалось'}</div>`},
+  commit:d=>{if(S.conc!==k)return;if(d+cur.bonus>=dc){vib(15);setTimeout(()=>{const c=document.querySelector('.page.on .actc,.page.on .fc.armed[data-info="conc"]');if(c)flash('.page.on .actc,.page.on .fc.armed[data-info="conc"]','#f6d58e')},60)}else{vib([30,40,30]);actEnd(k)}}})}
 function hpSheet(){
- const f=$('form');f.innerHTML=`<h2>Хиты: ${S.hp.cur} из ${S.hp.max}</h2><input class="big" name="n" type="number" inputmode="numeric" placeholder="сколько?" required>
+ const f=$('form'),dz=S.hp.cur<=0,dead=S.death.f>=3;
+ f.innerHTML=dz?`<h2 class="hpdown">Хиты: 0 из ${S.hp.max}</h2>
+ <button class="go dsrow" type="button" id="hsDeath" ${dead?'disabled':''}>${deathPips()}<span>Спасбросок от смерти</span></button>
+ <input class="big" name="n" type="number" inputmode="numeric" placeholder="сколько?">
+ <div class="two"><button class="go red" type="submit" value="dmg">− Урон</button><button class="go grn" type="submit" value="heal">+ Лечение</button></div>
+ <button class="go red ghostr" type="button" id="hsCrit">Крит по мне: два провала</button>`
+ :`<h2>Хиты: ${S.hp.cur} из ${S.hp.max}</h2><input class="big" name="n" type="number" inputmode="numeric" placeholder="сколько?" required>
  <div class="two"><button class="go red" type="submit" value="dmg">− Урон</button><button class="go grn" type="submit" value="heal">+ Лечение</button></div>
  <button class="go" type="submit" value="temp" style="border:1px solid var(--violet);color:var(--violet)">Временные хиты</button>`;
- $('sheet').classList.add('on');setTimeout(()=>f.n.focus(),250);
- f.onsubmit=e=>{e.preventDefault();const n=Math.abs(parseInt(f.n.value));const how=e.submitter&&e.submitter.value;$('sheet').classList.remove('on');if(isNaN(n))return;
-  if(how==='dmg'){let d=n;const t=Math.min(S.hp.temp,d);S.hp.temp-=t;d-=t;S.hp.cur=Math.max(0,S.hp.cur-d);flash('#hpTok','#e0485e');vib([40,30,20]);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake')}
-  else if(how==='heal'){if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+n);flash('#hpTok','#86c79c');vib(15)}
+ $('sheet').classList.add('on');if(!dz)setTimeout(()=>f.n.focus(),250);
+ if(dz){$('hsDeath').onclick=e=>{$('sheet').classList.remove('on');lastPt={x:e.clientX,y:e.clientY};act('deathRoll')};
+  $('hsCrit').onclick=()=>{$('sheet').classList.remove('on');deathHitFx(2)}}
+ f.onsubmit=e=>{e.preventDefault();const n=Math.abs(parseInt(f.n.value));const how=e.submitter&&e.submitter.value;$('sheet').classList.remove('on');
+  if(isNaN(n)){if(how==='dmg'&&dz)deathHitFx(1);return}
+  if(how==='dmg'){let d=n;const t=Math.min(S.hp.temp,d);S.hp.temp-=t;d-=t;
+   if(dz){if(d>=S.hp.max)deathHitFx(3);else if(n>0)deathHitFx(1);return}
+   const before=S.hp.cur;S.hp.cur=Math.max(0,S.hp.cur-d);flash('#hpTok','#e0485e');vib([40,30,20]);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');
+   save();renderAll();
+   if(S.hp.cur===0&&d>0){if(d-before>=S.hp.max)S.death.f=3;setTimeout(hpFall,380)}
+   else if(n>0&&S.conc)setTimeout(()=>concCheck(n),420);
+   return}
+  else if(how==='heal'){if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+n);if(S.hp.cur>0)hpUp();flash('#hpTok','#86c79c');vib(15)}
   else{S.hp.temp=Math.max(S.hp.temp,n);flash('#hpTok','#a57cff')}
-  save();renderAll();if(S.hp.cur===0)toast('0 хитов: Филипп без сознания. Спасброски от смерти');
+  save();renderAll();
  };
 }
 function editSheet(){
@@ -6008,7 +6041,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 
 actDecorSafe();
 /* ===== /ДЕЙСТВУЮЩИЕ ЗАКЛИНАНИЯ */
-const BUILD='2026-11-28-90';
+const BUILD='2026-11-29-91';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
