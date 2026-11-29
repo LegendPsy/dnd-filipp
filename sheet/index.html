@@ -3207,7 +3207,7 @@ const INFO={
   acts:`<button data-info="flex">Гибкое колдовство ›</button><button class="ghost" data-act="slotBack" ${S.slots.used?'':'disabled'}>Вернуть одну ячейку (ошибся)</button>`}),
  flex:()=>({t:'Гибкое колдовство',sub:`единицы чародейства: ${S.spt.max-S.spt.used} из ${S.spt.max}`,body:`<p>Чародей носит в себе запас сырой магии: <b>единицы чародейства</b>. Их ${S.spt.max}, возвращаются после долгого отдыха.</p><p><b>Бонусным действием</b> в свой ход можно:</p><p>• потратить <b>2 единицы</b> и создать <b>ячейку 1 круга</b>. Созданная ячейка исчезает после долгого отдыха;<br>• погасить <b>ячейку 1 круга</b> и получить <b>1 единицу</b>.</p><p class="mu">С 3 уровня единицы ещё понадобятся для метамагии: менять заклинания на лету.</p>`,
   acts:`<button data-act="pt2slot" ${S.spt.max-S.spt.used>=2?'':'disabled'}>2 единицы → ячейка 1 круга</button><button class="ghost" data-act="slot2pt" ${slotsLeft()&&S.spt.used?'':'disabled'}>Ячейка → 1 единица</button>`}),
- surge:()=>({t:'Волна дикой магии',sub:'дикая магия чародея',body:`<p>Магия Филиппа плохо слушается. <b>Сразу после заклинания 1 круга и выше</b> мастер может сказать бросить к20. На <b>1</b> случается волна: бросаешь к100 по таблице, и происходит что-то странное. От огненного шара вокруг себя до бороды из перьев.</p><p>Если <b>Поток хаоса</b> уже потрачен, мастер может сразу сказать бросить по таблице, без к20. После этого Поток хаоса возвращается.</p><div class="how">После заклинания с ячейкой эта карточка сама становится кубиком к20: нажми, когда мастер попросит. По таблице лист всё доиграет сам: бросит кубики строки, вылечит или ранит, вернёт ячейку, а то, что длится, положит в действующие.</div>`,
+ surge:()=>({t:'Волна дикой магии',sub:'дикая магия чародея',body:`<p>Магия Филиппа плохо слушается. <b>Сразу после заклинания 1 круга и выше</b> мастер может сказать бросить к20. На <b>1</b> случается волна: бросаешь к100 по таблице, и происходит что-то странное. От огненного шара вокруг себя до бороды из перьев.</p><p>Если <b>Поток хаоса</b> уже потрачен, мастер может сразу сказать бросить по таблице, без к20. После этого Поток хаоса возвращается.</p><div class="how">Когда мастер скажет, нажми «Мастер попросил: бросить к20». По таблице лист всё доиграет сам: бросит кубики строки, вылечит или ранит, вернёт ячейку, а то, что длится, положит в действующие.</div>`,
   acts:`<button data-act="surgeD20">Мастер попросил: бросить к20</button><button class="ghost" data-act="surgeD100">Сразу к100 по таблице</button>`}),
  conc:()=>{const c=mod(S.ab.con)+(S.saves.con?prof():0);return{t:'Концентрация',sub:S.conc?`держишь: ${SPELLS[S.conc].n}`:'сейчас ничего',body:`<p>Некоторые заклинания действуют, пока ты <b>держишь их вниманием</b>. Держать можно только одно: новое такое заклинание обрывает старое.</p><p>Когда тебя <b>ранят</b>, делаешь спасбросок Телосложения <b>${sg(c)}</b>. Сложность <b>10</b> или половина урона, если она больше. Провал: заклинание обрывается.</p><p>Также обрывается, если ты без сознания или погиб.</p>`,
   acts:`<button data-act="concHurt">Меня ранили: ввести урон</button><button class="ghost" data-act="concSave">Только спасбросок ${sg(c)}</button>${S.conc?`<button class="ghost" data-act="concEnd">Закончить ${SPELLS[S.conc].n}</button>`:''}`}},
@@ -6303,7 +6303,7 @@ act=function(a){
    if(wOn(10)&&(p.roll&&!p.roll.ns||/спасброс/.test((p.short||'')+(p.meta||'')+(()=>{try{return typeof p.d==='function'?p.d():''}catch(e){return ''}})())))sv=1}}
  if(sv){S.act&&delete S.act.srg_10;wTag='цели спасаются с помехой (волна)'}
  const r=_wA.apply(this,arguments);
- if(b0!==null&&wSlotsAll()<b0){S.wPend=Date.now();save();wDecor();setTimeout(()=>{document.querySelectorAll('.page.on .wpend').forEach(e=>{e.classList.remove('acign');void e.offsetWidth;e.classList.add('acign')})},500)}
+ /* кубик волны сам не загорается: бросок только когда мастер скажет (Алексей, 2026-11-29) */
  if(sv){if(wTag&&!$('roll').classList.contains('on'))metaShow(SPELLS[k].n,'Волна: цели делают спасбросок с помехой');wTag=null;save();renderAll()}
  if(a==='longRest'||a==='shortRest'){delete S.wPend;save();wDecor()}
  return r};
@@ -6337,7 +6337,7 @@ function wDecor(){const on=wPendOn();
 /* кнопка «к20 на волну» и в панели броска, пока кубик ждёт */
 new MutationObserver(()=>{const r=$('res');if(!r.classList.contains('on')||!wPendOn()||r.querySelector('[data-wck]')||/дикой магии|Волна/.test(r.querySelector('.lbl')?.textContent||''))return;
  r.insertAdjacentHTML('beforeend',`<div class="acts wck"><button class="vio" data-wck="20">${W_D20} Мастер просит: к20 на волну</button>${S.chaos.used>=S.chaos.max?'<button class="ghost" data-wck="100">Сразу к100</button>':''}</div>`)}).observe($('res'),{childList:true});
-setTimeout(()=>{if(S.wPend&&!wPendOn())save();wDecor()},0);
+setTimeout(()=>{if(S.wPend){delete S.wPend;save()}wDecor()},0);
 document.head.insertAdjacentHTML('beforeend',`<style>
 .fc.wpend{border-color:#d58cff;box-shadow:0 0 0 1px #d58cff,0 0 18px rgba(213,140,255,.45);background:linear-gradient(160deg,rgba(90,52,130,.55),rgba(36,22,56,.7))}
 .fc.wpend .t{color:#f4ecff}.fc.wpend .wd{display:inline-flex;margin-left:auto}
@@ -6485,7 +6485,7 @@ body.tcb .tgem{display:inline-block}
 </style>`);
 try{tDecor()}catch(e){}
 /* ===== /КНОПКА ХОДА */
-const BUILD='2026-11-29-100';
+const BUILD='2026-11-29-101';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
