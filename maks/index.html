@@ -4846,7 +4846,10 @@ renderFight=function(){
   if(starOn('archer'))re.unshift(card('st_archer','Лучник',sg(spellAtk()),starDie()+'к8'+sg(mod(S.ab.wis)),'бонусное действие, 60 футов','on'));
   /* Королева воронов и Удар вслед узкими строками, как на «Персонаже» */
   const rl=S.raven.max-S.raven.used;
-  const nar=`<div class="fnar"><button class="fc ${rl?'':'off'}" data-info="raven"><img class="rsimg" src="art/t-raven.webp" alt=""><div class="t">Магия фей<small>${rl?'Огонь фей без ячейки':'потрачено до отдыха'}</small></div><div class="ch">${Array.from({length:S.raven.max},(_,i)=>`<span class="star ${i<rl?'':'off'}"></span>`).join('')}</div></button><button class="fc ${na?'off':''}" data-info="opp"><span class="d">${sg(scimHit())}</span><div class="t">Удар вслед<small>скимитаром, реакция</small></div></button></div>`;
+  let rvA=false;try{rvA=T_RAVEN==='a'}catch(e){}
+  const rvB=`<button class="fc ${rl?'':'off'}" data-info="raven"><img class="rsimg" src="art/t-raven.webp" alt=""><div class="t">Магия фей<small>${rl?'Огонь фей без ячейки':'потрачено до отдыха'}</small></div><div class="ch">${Array.from({length:S.raven.max},(_,i)=>`<span class="star ${i<rl?'':'off'}"></span>`).join('')}</div></button>`,nar=`<div class="fnar">${rvA?'':rvB}<button class="fc ${na?'off':''}" data-info="opp"><span class="d">${sg(scimHit())}</span><div class="t">Удар вслед<small>скимитаром, реакция</small></div></button></div>`;
+  /* если умение расы стоит действие (T_RAVEN='a'), его строка живёт в разделе «Действие» */
+  if(rvA)$('fAct').insertAdjacentHTML('beforeend',`<div class="fnar">${rvB}</div>`);
   $('fRe').className='fgrid c3';$('fRe').innerHTML=re.join('').replace(/@C/g,re.length>3?'cmp':'')+nar;
   const wl=S.wild.max-S.wild.used;
   $('fFormH').innerHTML=`Облики<i></i><button class="pick" data-info="wild">Дикий облик <span class="wst">${Array.from({length:S.wild.max},(_,i)=>`<span class="star ${i<wl?'':'off'}"></span>`).join('')}</span></button>`;
@@ -8429,7 +8432,7 @@ function tDecor(){const on=tOn(),T=S.turn||{};document.body.classList.toggle('tc
    :`<div class="k">Ожидание</div><div class="v"><span class="gm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/></svg>${gm('r')}</span></div>`}
  document.querySelectorAll('.tgem').forEach(g=>{const x=g.dataset.act.slice(3);g.classList.toggle('sp',on&&!!T[x]);g.classList.toggle('zz',on&&!T.me&&x!=='r'&&!T[x])});
  const ac=document.querySelector('#fVit .tok[data-info="ac"]');if(ac)ac.classList.toggle('dodge',on&&!!T.dg);
- document.querySelectorAll('#fAct .atk,#fRe .atk,#fRe .fc,#fForm .cst,#smag .sp').forEach(b=>{const c=on?cardCost(b):null;tMark(b,c,tCan(c))});
+ document.querySelectorAll('#fAct .atk,#fRe .atk,#fAct .fc,#fRe .fc,#fForm .cst,#smag .sp').forEach(b=>{const c=on?cardCost(b):null;tMark(b,c,tCan(c))});
  tDrawerDecor()}
 /* кнопки в шторке: та же цена и та же тусклость */
 function tDrawerDecor(){const on=tOn();document.querySelectorAll('#dbody [data-act]').forEach(b=>{const c=on?actCost(b.dataset.act,openInfoKey):null,sh=c&&(c.x==='b'||c.x==='r');
@@ -8446,11 +8449,11 @@ function tSweep(col){const pg=document.getElementById('p-fight');if(!pg||!pg.cla
  d.animate([{backgroundPosition:'0 -40%'},{backgroundPosition:'0 140%'}],{duration:760,easing:'cubic-bezier(.4,0,.3,1)'}).onfinish=()=>d.remove()}
 function tFxStart(){tFlip();tSweep('rgba(246,213,142,.30)');vib([14,40,24]);
  const top=(document.getElementById('p-fight')||document.body).getBoundingClientRect().top,H=innerHeight;
- if(!RM)document.querySelectorAll('#fAct .atk:not(.tw),#fRe .fc:not(.tw)').forEach(b=>{if(!tVis(b))return;const dl=Math.max(0,(b.getBoundingClientRect().top-top)/H*700);
+ if(!RM)document.querySelectorAll('#fAct .atk:not(.tw),#fAct .fc:not(.tw),#fRe .fc:not(.tw)').forEach(b=>{if(!tVis(b))return;const dl=Math.max(0,(b.getBoundingClientRect().top-top)/H*700);
   b.animate([{opacity:.35,filter:'saturate(.3)'},{opacity:1,filter:'saturate(1.25) brightness(1.15)',offset:.6},{opacity:1,filter:'none'}],{duration:520,delay:dl,fill:'backwards',easing:'ease-out'})});
  ['a','b','r'].forEach((x,i)=>setTimeout(()=>tGemFx(x,1),120+i*110))}
 function tFxEnd(){tFlip();tSweep('rgba(120,90,190,.32)');vib(10);
- if(!RM)document.querySelectorAll('#fAct .atk.tw,#fRe .fc.tw').forEach(b=>{if(!tVis(b))return;b.animate([{opacity:1,filter:'none'},{opacity:.36,filter:'saturate(.35)'}],{duration:620,easing:'ease-in-out'})})}
+ if(!RM)document.querySelectorAll('#fAct .atk.tw,#fAct .fc.tw,#fRe .fc.tw').forEach(b=>{if(!tVis(b))return;b.animate([{opacity:1,filter:'none'},{opacity:.36,filter:'saturate(.35)'}],{duration:620,easing:'ease-in-out'})})}
 /* вход в бой: иконка «Бой» вспыхивает красным, по экрану проходит алая волна, камни падают в кнопку хода */
 function tFxEnter(){vib([20,40,20,40,60]);const tb=document.querySelector('#tabs [data-p="p-fight"]');
  if(RM)return;
@@ -8462,7 +8465,7 @@ function tFxEnter(){vib([20,40,20,40,60]);const tb=document.querySelector('#tabs
 function tFxStop(){const tb=document.querySelector('#tabs [data-p="p-fight"]');vib([10,30,10]);if(RM)return;
  if(tb)tb.animate([{boxShadow:'0 0 0 2px #e0503f,0 0 18px rgba(224,80,63,.6)'},{boxShadow:'0 0 0 0 transparent'}],{duration:700,easing:'ease-out'});
  const c=document.querySelector('.page.on #fVit [data-finit]');if(tVis(c))c.animate([{transform:'scale(1.06)',filter:'brightness(1.4)'},{transform:'none',filter:'none'}],{duration:500,easing:'ease-out'});
- document.querySelectorAll('.page.on .atk,.page.on #fRe .fc').forEach(b=>{if(tVis(b))b.animate([{filter:'brightness(1.35)'},{filter:'none'}],{duration:520,easing:'ease-out'})})}
+ document.querySelectorAll('.page.on .atk,.page.on #fAct .fc,.page.on #fRe .fc').forEach(b=>{if(tVis(b))b.animate([{filter:'brightness(1.35)'},{filter:'none'}],{duration:520,easing:'ease-out'})})}
 function tGemFx(x,back){const gs=[...document.querySelectorAll(`.page.on .tgem[data-act="tg:${x}"],.page.on #fVit .ttok .gm i.${x}`)].filter(tVis);if(!gs.length||RM)return;
  const col=x==='r'?'#a8dcff':x==='b'?'#ffb070':'#f6d58e';
  gs.forEach(g=>{const rot=g.matches('i')&&x==='a'?'rotate(45deg) ':'';
@@ -8628,7 +8631,7 @@ $('jrOpen').addEventListener('click',openJr);$('jrDim').addEventListener('click'
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeJr()});
 {const _cD=closeDrawer;closeDrawer=function(){const r=_cD.apply(this,arguments);try{closeJr()}catch(e){}return r}}
 /* длинные названия на узком экране (проверка 2026-11-29): шрифт чуть меньше, чтобы слово не обрезалось краем карточки */
-function fitNames(){document.querySelectorAll('#fAct .atk.cmp>b,#fRe .fc>.t').forEach(b=>{b.style.removeProperty('font-size');if(!b.clientWidth)return;
+function fitNames(){document.querySelectorAll('#fAct .atk.cmp>b,#fAct .fc>.t,#fRe .fc>.t').forEach(b=>{b.style.removeProperty('font-size');if(!b.clientWidth)return;
  for(let i=0;i<3&&b.scrollWidth>b.clientWidth+.5;i++){const f=parseFloat(getComputedStyle(b).fontSize);b.style.setProperty('font-size',Math.max(10.5,Math.floor(f*b.clientWidth/b.scrollWidth*2)/2)+'px','important')}})}
 {const _fR=renderFight;renderFight=function(){const r=_fR.apply(this,arguments);try{fitNames()}catch(e){}return r}}
 addEventListener('resize',()=>{try{fitNames()}catch(e){}});
@@ -8639,7 +8642,7 @@ setTimeout(()=>{try{fitNames()}catch(e){}},400);
 {const _ff=fitFight;fitFight=function(){const pg=document.getElementById('p-fight');if(pg){pg.classList.add('nofx');void pg.offsetHeight}try{return _ff.apply(this,arguments)}finally{if(pg){void pg.offsetHeight;pg.classList.remove('nofx')}}}}
 /* ===== /ИЗ ЛИСТА ФИЛИППА (2026-11-29) */
 
-const BUILD='maks-2026-11-29-11';
+const BUILD='maks-2026-11-29-12';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
