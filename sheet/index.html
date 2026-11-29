@@ -1677,8 +1677,8 @@ function renderFight(){
  const em=effMax(),hp=Math.min(S.hp.cur,em),sp=effSpeed();
  $('fVit').innerHTML=`<button class="tok hp" data-hp="1"><div class="k">Хиты</div><div class="v">${hp} <small>/ ${em}</small>${S.hp.temp?` <span class="temp">+${S.hp.temp}</span>`:''}</div><div class="hpbar"><i style="width:${Math.max(0,Math.min(100,hp/em*100))}%"></i></div><span class="hpb m" data-m="dmg">−</span><span class="hpb p" data-m="heal">+</span></button>
  <button class="tok ${S.shieldOn?'shield':''}" data-info="ac"><div class="k">Класс доспеха</div><div class="v">${effAC()}</div></button>
- <button class="tok" data-finit="1"><div class="k">Инициатива</div><div class="v">${sg(initB())}</div></button>
- <button class="tok" data-info="move"><div class="k">Скорость</div><div class="v ${sp!==S.speed?'warn':''}">${String(sp).replace('.',',')}<small style="margin-left:4px">футов</small></div></button>`;
+ <button class="tok" data-info="move"><div class="k">Скорость</div><div class="v ${sp!==S.speed?'warn':''}">${String(sp).replace('.',',')}<small style="margin-left:4px">футов</small></div></button>
+ <button class="tok" data-finit="1"><div class="k">Инициатива</div><div class="v">${sg(initB())}</div></button>`;
  const left=slotsLeft();
  const fs=spAuto('fight',9);
  const nAct=fs.filter(k=>!SPELLS[k].react).length+1+(xbowOn()?1:0),cmpA=nAct>4;let cmp=cmpA;
@@ -6485,7 +6485,7 @@ body.tcb .tgem{display:inline-block}
 </style>`);
 try{tDecor()}catch(e){}
 /* ===== /КНОПКА ХОДА */
-const BUILD='2026-11-29-99';
+const BUILD='2026-11-29-100';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
