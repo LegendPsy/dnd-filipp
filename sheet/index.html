@@ -1202,7 +1202,7 @@ span.need{display:inline-flex;width:auto;margin:3px 0 0;padding:3px 9px;font-siz
   </div>
   <div class="smh">Действие<button class="tgem" type="button" data-act="tg:a" aria-label="Действие"></button><i></i><button class="pick" data-info="myspells">все заклинания ›</button></div>
   <div class="fgrid" id="fAct"></div>
-  <div class="smh">Реакция<button class="tgem r" type="button" data-act="tg:r" aria-label="Реакция"></button> и бонусное действие<button class="tgem" type="button" data-act="tg:b" aria-label="Бонусное действие"></button><i></i><button class="pick" data-info="turn">как устроен ход ›</button></div>
+  <div class="smh">Реакция<button class="tgem r" type="button" data-act="tg:r" aria-label="Реакция"></button> и бонусное действие<button class="tgem b" type="button" data-act="tg:b" aria-label="Бонусное действие"></button><i></i><button class="pick" data-info="turn">как устроен ход ›</button></div>
   <div class="fgrid c3" id="fRe"></div>
   <div class="smh">Запасы<i></i></div>
   <div class="fres" id="fRes"></div>
@@ -6348,23 +6348,65 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 /* ===== /ВОЛНА ДИКОЙ МАГИИ ===== */
 
-/* ===== КНОПКА ХОДА: шахматные часы (2026-11-29)
-   S.turn: null вне боя; {n: раунд, me: 1 мой ход / 0 ходят другие, a/b/r: потрачено действие / бонусное / реакция,
-   bs: в этот ход было заклинание бонусным действием, ls: было заклинание с кругом не бонусным, ct:{k: раунд сотворения}, sn: раунд призыва}.
-   Кнопка хода = токен «Инициатива» в ряду хитов, пока идёт бой. Нажал: начался мой ход (Щит спадает, проходит раунд, действия возвращаются). Нажал ещё: ходят другие.
-   Долгое нажатие или «как устроен ход ›»: шторка с правилами и «Бой закончился». Бросок инициативы начинает бой. Отдых заканчивает. */
+/* ===== КНОПКА ХОДА И РЕЖИМ БОЯ (2026-11-29)
+   Два режима вкладки «Бой»: осмотр (S.turn=null, всё свободно) и настоящий бой (S.turn — объект).
+   Бой включается и выключается повторным нажатием на иконку «Бой» внизу, когда вкладка уже открыта. Вход сразу бросает инициативу.
+   S.turn: {n: раунд, me: 1 мой ход / 0 ожидание, a/b/r: потрачено действие / бонусное / реакция,
+   bs: в этот ход было заклинание бонусным действием, ls: было заклинание с кругом не бонусным, ct:{k: раунд сотворения}, sn: раунд призыва,
+   lw: в этот ход была атака кинжалом действием (можно второй рукой бонусным), dg: Уклонение до начала моего хода}.
+   Кнопка хода на месте «Инициативы»: «Ход · раунд N» с тремя камнями / «Ожидание». Ожидание включается само, когда тратить нечего.
+   Цена: золотой ромб = действие, оранжевый треугольник = бонусное, фиолетовый ромб = реакция, без знака = бесплатно (правила 2014, dnd.su).
+   Нажатие на то, что сейчас не по карману: ничего не тратит; вспыхивает нужный камень, кнопка хода вздрагивает, вибрация. Без текста. */
 const tOn=()=>!!(S.turn&&typeof S.turn==='object');
-function tNew(){S.turn={n:0,me:0,a:0,b:0,r:0,bs:0,ls:0,ct:{}}}
-function tKind(k){const p=SPELLS[k];if(!p)return 'a';if(p.react)return 'r';const s=String(p.meta||'').split(' · ')[1]||'';return /бонусн/.test(s)?'b':/реакц/.test(s)?'r':'a'}
+function tNew(){S.turn={n:0,me:0,a:0,b:0,r:0,bs:0,ls:0,ct:{},lw:0,dg:0}}
+function tCast(k){const p=SPELLS[k];return p?String(p.meta||'').split(' · ')[1]||'':''}
+function tLong(k){return /минут|час/.test(tCast(k))}
+function tKind(k){const p=SPELLS[k];if(!p)return 'a';if(p.react)return 'r';const s=tCast(k);return /бонусн/.test(s)?'b':/реакц/.test(s)?'r':'a'}
 function tKindE(k){let x=tKind(k);try{if(x==='a'&&metaArm==='quickened'&&metaOk('quickened',k))x='b'}catch(e){}return x}
-function tIdle(fn,n){n=n||0;if(!busy||n>200)return fn();setTimeout(()=>tIdle(fn,n+1),300)}
+function tIdle(fn,n){n=n||0;const r=document.getElementById('roll');if((!busy&&!(r&&r.classList.contains('on')))||n>1000)return fn();setTimeout(()=>tIdle(fn,n+1),300)}
+/* второй кинжал бонусным действием (сражение двумя оружиями): после атаки кинжалом действием, если кинжалов два */
+function tOff(){if(!tOn())return false;const T=S.turn;return !!(T.me&&T.a&&T.lw&&!T.b&&S.items.dagger&&S.items.dagger.q>=2)}
+/* цена: {x:'a'|'b'|'r'|'x' (в бою нельзя: дольше хода), k: заклинание}; null = бесплатно */
+function cardCost(el){const i=el.dataset.info||'';
+ if(i.startsWith('sp_')&&SPELLS[i.slice(3)]){const k=i.slice(3);return{x:tLong(k)?'x':tKindE(k),k}}
+ if(i==='w_dagger')return{x:tOff()?'b':'a'};
+ if(i==='w_crossbow')return{x:'a'};
+ if(i==='opp'||i==='bend')return{x:'r'};
+ if(el.closest('#fRes .flexp')&&el.classList.contains('fr'))return{x:'b',my:1};
+ return null}
+function actCost(a,oi){if(typeof a!=='string')return null;
+ if(a.startsWith('cast:')){const k=a.split(':')[1];if(!SPELLS[k])return null;return{x:tLong(k)?'x':tKindE(k),k}}
+ if(a.startsWith('atk:')){if(oi==='opp')return{x:'r'};if(a==='atk:dagger'&&tOff())return{x:'b'};return{x:'a'}}
+ if(a==='wbolt'||a.startsWith('iuse:')||a.startsWith('tA:'))return{x:'a'};
+ if(/^(pt2slot|slot2pt)/.test(a))return{x:'b',my:1};
+ if(a==='arm:quickened')return metaArm==='quickened'?null:{x:'b',q:1};
+ if(a==='bend')return{x:'r'};
+ if(a.startsWith('iatt:'))return{x:'x'};
+ return null}
+function tCan(c){if(!tOn()||!c)return true;const T=S.turn,x=c.x;
+ if(x==='x')return false;
+ if(x==='r')return !T.r&&!(T.me&&T.bs&&c.k&&SPELLS[c.k]);
+ if(!T.me||T[x])return false;
+ if(c.q&&T.ls)return false;
+ if(c.k&&SPELLS[c.k]){const lv=SPELLS[c.k].lv||0;if(T.bs&&!(lv===0&&x==='a'))return false;if(T.ls&&x==='b')return false}
+ return true}
+/* есть ли ещё что сделать бонусным действием */
+function tBonusLeft(){const T=S.turn;if(!T||T.b)return false;if(tOff())return true;
+ try{for(const k of known()){if(!SPELLS[k]||tLong(k)||tKind(k)!=='b')continue;const lv=SPELLS[k].lv||0;if(lv&&!slotsLeft())continue;if(tCan({x:'b',k}))return true}}catch(e){}
+ try{const L=S.spt.max-S.spt.used;if(L>=2)return true;if(S.spt.used>=1&&slotsLeft())return true}catch(e){}
+ if(S.sum&&S.sum.k==='animate_objects')return true;
+ return false}
 function tUse(x,k){if(!tOn())return;const T=S.turn;if(!T.ct)T.ct={};
- if((x==='a'||x==='b')&&!T.me)tStart(1);
  const was=T[x];T[x]=1;
  if(k&&SPELLS[k]){const lv=SPELLS[k].lv||0;if(T.me&&x==='b')T.bs=1;if(T.me&&lv&&x!=='b')T.ls=1;T.ct[k]=T.n}
- if(!was)setTimeout(()=>tGemFx(x,0),60)}
+ save();try{tDecor()}catch(e){}
+ if(!was)setTimeout(()=>tGemFx(x,0),60);
+ tAuto()}
+/* ход заканчивается сам, когда тратить нечего (реакция остаётся на чужой ход) */
+let tAutoT=null;
+function tAuto(){clearTimeout(tAutoT);tAutoT=setTimeout(()=>tIdle(()=>{if(!tOn())return;const T=S.turn;if(T.me&&T.a&&!tBonusLeft()){tEnd()}}),700)}
 function tStart(auto){const T=S.turn,prevN=T.n||0;if(!T.ct)T.ct={};
- T.n=Math.min(9999,prevN+1);T.me=1;T.a=T.b=T.r=T.bs=T.ls=0;
+ T.n=Math.min(9999,prevN+1);T.me=1;T.a=T.b=T.r=T.bs=T.ls=T.lw=T.dg=0;
  const sh=!!S.shieldOn;S.shieldOn=0;
  const A=actNorm(),gone=[];
  if(A.absorb_elements)gone.push('absorb_elements');
@@ -6376,35 +6418,58 @@ function tStart(auto){const T=S.turn,prevN=T.n||0;if(!T.ct)T.ct={};
  setTimeout(()=>{tFxStart(sh);if(arm)armFx(false)},auto?650:0);
  if(sumGo)tIdle(()=>{if(S.sum&&typeof sumRound==='function')sumRound()});
  if(S.hp.cur<=0&&S.death&&S.death.f<3&&S.death.s<3)setTimeout(()=>tIdle(()=>{if(S.hp.cur<=0&&typeof hpSheet==='function')hpSheet()}),sumGo?1600:900)}
-function tEnd(){const T=S.turn;if(!T.ct)T.ct={};T.me=0;T.bs=T.ls=0;
+function tEnd(){const T=S.turn;if(!T.ct)T.ct={};clearTimeout(tAutoT);T.me=0;T.bs=T.ls=T.lw=0;
  const A=actNorm(),gone=[],was=(k)=>(T.ct[k]==null?-1:T.ct[k])<T.n;
  if(A.blade_ward&&was('blade_ward'))gone.push('blade_ward');
  gone.forEach(k=>{try{actFade(k)}catch(e){}});gone.forEach(k=>actStop(k));
  if(S.conc&&SPELLS[S.conc]&&/до 1 раунда|· 1 раунд/.test(SPELLS[S.conc].meta||'')&&was(S.conc))S.conc=null;
  save();renderAll();tFxEnd()}
-function tTap(){if(!tOn()){tNew();tStart(0);return}if(S.turn.me)tEnd();else tStart(0)}
-function tStop(){if(!tOn())return;S.turn=null;save();renderAll();closeDrawer();tFxStop()}
+function tTap(){if(!tOn())return tEnter();if(S.turn.me)tEnd();else tStart(0)}
+/* вход в бой: камни ложатся в кнопку хода, сразу бросок инициативы */
+function tEnter(){if(tOn())return;metaArm=null;tNew();save();renderAll();tFxEnter();
+ setTimeout(()=>{if(!tOn())return;tIdle(()=>d20({label:'Инициатива',bonus:initBon(),kind:'check',ab:'dex'}))},520)}
+function tStop(){if(!tOn())return;clearTimeout(tAutoT);S.turn=null;save();renderAll();closeDrawer();tFxStop()}
 function tGem(x){if(!tOn()||!'abr'.includes(x))return;const T=S.turn;T[x]=T[x]?0:1;
- if(!T[x]){if(x==='b')T.bs=0;if(x==='a')T.ls=0}
+ if(!T[x]){if(x==='b')T.bs=0;if(x==='a'){T.ls=0;T.lw=0}}
  save();renderAll();tGemFx(x,!T[x])}
-/* что приглушить: то, что сейчас не сделать */
+/* нажали на то, что сейчас не по карману: без окна и без текста */
+function tNo(c,el){const T=S.turn||{},tok=document.querySelector('.page.on #fVit .ttok')||document.querySelector('#fVit .ttok');
+ if(el&&tVis(el)&&!RM)el.animate([{transform:'none'},{transform:'translateX(-5px)'},{transform:'translateX(4px)'},{transform:'translateX(-2px)'},{transform:'none'}],{duration:320,easing:'ease-out'});
+ if((c.x==='a'||c.x==='b')&&!T.me){tShake(tok,1);vib([25,40,25]);return}
+ if(c.x==='x'){vib([40,30,40]);return}
+ let x=c.x;if(c.k&&SPELLS[c.k]&&!T[x]&&(T.bs||T.ls))x=T.bs?'b':'a';
+ tGemNo(x);tShake(tok,0);vib([30,30,30])}
+function tShake(tok,call){if(!tVis(tok)||RM)return;
+ tok.animate([{transform:'none'},{transform:'translateX(-6px) rotate(-2deg)'},{transform:'translateX(5px) rotate(1.5deg)'},{transform:'translateX(-3px)'},{transform:'translateX(2px)'},{transform:'none'}],{duration:420,easing:'ease-out'});
+ if(call)tok.animate([{boxShadow:'0 0 0 2px #f6d58e,0 0 26px rgba(246,213,142,.9)'},{boxShadow:'0 0 0 1px #f6d58e,0 0 12px rgba(246,213,142,.5)',offset:.6},{boxShadow:'0 0 0 0 transparent'}],{duration:900,easing:'ease-out'})}
+function tGemNo(x){if(RM)return;document.querySelectorAll(`.page.on .tgem[data-act="tg:${x}"],.page.on #fVit .ttok .gm i.${x}`).forEach(g=>{if(!tVis(g))return;
+ g.animate([{transform:g.matches('i')&&x!=='b'?'rotate(45deg)':'none',filter:'none'},{transform:(g.matches('i')&&x!=='b'?'rotate(45deg) ':'')+'scale(1.9)',filter:'brightness(3) drop-shadow(0 0 6px #ff6a4a)',offset:.3},{transform:g.matches('i')&&x!=='b'?'rotate(45deg)':'none',filter:'none'}],{duration:560,easing:'ease-out'})})}
+/* что приглушить: то, что сейчас не по карману. Знак цены на каждой карточке */
+const tCG=x=>`<i class="cg ${x==='x'?'a xx':x}" aria-hidden="true"></i>`;
+function tMark(el,c,ok){let g=el.querySelector(':scope>.cg');
+ if(!c){if(g)g.remove();el.classList.remove('tw');return}
+ const cls='cg '+(c.x==='x'?'a xx':c.x);if(!g){el.insertAdjacentHTML('beforeend',tCG(c.x));g=el.querySelector(':scope>.cg')}else g.className=cls;
+ el.classList.toggle('tw',!ok&&!el.classList.contains('on'))}
 function tDecor(){const on=tOn(),T=S.turn||{};document.body.classList.toggle('tcb',on);
+ const tb=document.querySelector('#tabs [data-p="p-fight"]');if(tb)tb.classList.toggle('war',on);
  const it=document.querySelector('#fVit [data-finit],#fVit .ttok');
- if(it&&on){it.removeAttribute('data-finit');it.className='tok ttok '+(T.me?'me':'they');it.setAttribute('aria-label',T.me?'Мой ход, раунд '+T.n:'Ходят другие');
-  it.innerHTML=`<div class="k">${T.n?'Раунд '+T.n:'Бой'}</div><div class="v">${T.me?'<img src="art/face.webp" alt="">':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5 15.5 15.5M13 17.5l4.5-4.5M16.3 16.3l3.2 3.2M19.5 4.5 8.5 15.5M11 17.5 6.5 13M7.7 16.3l-3.2 3.2"/></svg>'}</div>`}
+ if(it&&on){it.removeAttribute('data-finit');it.className='tok ttok '+(T.me?'me':'they');it.setAttribute('aria-label',T.me?'Мой ход, раунд '+T.n:'Ожидание');
+  const gm=x=>`<i class="${x} ${T[x]?'sp':''}"></i>`;
+  it.innerHTML=T.me?`<div class="k">Ход · раунд ${T.n}</div><div class="v"><span class="gm">${gm('a')}${gm('b')}${gm('r')}</span></div>`
+   :`<div class="k">Ожидание</div><div class="v"><span class="gm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/></svg>${gm('r')}</span></div>`}
  document.querySelectorAll('.tgem').forEach(g=>{const x=g.dataset.act.slice(3);g.classList.toggle('sp',on&&!!T[x]);g.classList.toggle('zz',on&&!T.me&&x!=='r'&&!T[x])});
- document.querySelectorAll('#fAct .atk,#fRe .atk').forEach(b=>{let dim=false;
-  if(on){const i=b.dataset.info||'';let x='a',k=null,lv=0;
-   if(i.startsWith('sp_')){k=i.slice(3);x=tKindE(k);lv=(SPELLS[k]||{}).lv||0}else if(i==='opp')x='r';
-   if(x!=='r'&&!T.me)dim=true;
-   else if(T[x]&&!(k==='shield'&&S.shieldOn))dim=true;
-   else if(T.me&&k&&T.bs&&!(lv===0&&x==='a'))dim=true;
-   else if(T.me&&k&&T.ls&&x==='b')dim=true}
-  b.classList.toggle('tw',dim)})}
-['renderAll','renderFight'].forEach(n=>{try{const f=eval(n);if(typeof f!=='function')return;const w=function(){const r=f.apply(this,arguments);try{tDecor()}catch(e){}return r};eval(n+'=w')}catch(e){}});
+ const ac=document.querySelector('#fVit .tok[data-info="ac"]');if(ac)ac.classList.toggle('dodge',on&&!!T.dg);
+ document.querySelectorAll('#fAct .atk,#fRe .atk,#smag .sp,#fRes .flexp .fr,#fRes .fc[data-info="bend"]').forEach(b=>{const c=on?cardCost(b):null;tMark(b,c,tCan(c))});
+ document.querySelectorAll('#fRes .fq.mq[data-act="arm:quickened"]').forEach(b=>{const c=on?actCost('arm:quickened'):null;b.classList.toggle('tw',!!c&&!tCan(c)&&metaArm!=='quickened')});
+ tDrawerDecor()}
+/* кнопки в шторке: та же цена и та же тусклость */
+function tDrawerDecor(){const on=tOn();document.querySelectorAll('#dbody [data-act]').forEach(b=>{const c=on?actCost(b.dataset.act,openInfoKey):null;
+ let g=b.querySelector('.cgi');if(c&&!g){b.insertAdjacentHTML('afterbegin',`<i class="cgi ${c.x==='x'?'a xx':c.x}" aria-hidden="true"></i>`)}else if(!c&&g)g.remove();else if(c&&g)g.className='cgi '+(c.x==='x'?'a xx':c.x);
+ b.classList.toggle('tw',!!c&&!tCan(c))})}
+['renderAll','renderFight','renderSmag'].forEach(n=>{try{const f=eval(n);if(typeof f!=='function')return;const w=function(){const r=f.apply(this,arguments);try{tDecor()}catch(e){}return r};eval(n+'=w')}catch(e){}});
+{const _tO=openInfo;openInfo=function(){const r=_tO.apply(this,arguments);try{tDrawerDecor()}catch(e){}return r}}
 /* эффекты: без текста */
 const tVis=el=>!!(el&&el.offsetParent);
-function tPop(sel){const e=document.querySelector(sel);if(!tVis(e)||RM)return;e.animate([{transform:'translateY(3px) scale(.92)'},{transform:'translateY(-4px) scale(1.08)',offset:.45},{transform:'translateY(-2px)'}],{duration:420,easing:'cubic-bezier(.3,1.5,.5,1)'})}
 function tSweep(col){const pg=document.getElementById('p-fight');if(!pg||!pg.classList.contains('on')||RM)return;const r=pg.getBoundingClientRect();
  const d=document.createElement('div');d.className='tsweep';d.style.cssText=`left:${r.left}px;width:${r.width}px;top:${r.top}px;height:${r.height}px;--c:${col}`;document.body.appendChild(d);
  d.animate([{backgroundPosition:'0 -40%'},{backgroundPosition:'0 140%'}],{duration:760,easing:'cubic-bezier(.4,0,.3,1)'}).onfinish=()=>d.remove()}
@@ -6412,15 +6477,27 @@ function tFxStart(sh){tFlip();tSweep('rgba(246,213,142,.30)');vib([14,40,24]);
  const top=(document.getElementById('p-fight')||document.body).getBoundingClientRect().top,H=innerHeight;
  if(!RM)document.querySelectorAll('#fAct .atk:not(.tw),#fRe .atk:not(.tw)').forEach(b=>{if(!tVis(b))return;const dl=Math.max(0,(b.getBoundingClientRect().top-top)/H*700);
   b.animate([{opacity:.35,filter:'saturate(.3)'},{opacity:1,filter:'saturate(1.25) brightness(1.15)',offset:.6},{opacity:1,filter:'none'}],{duration:520,delay:dl,fill:'backwards',easing:'ease-out'})});
- document.querySelectorAll('.tgem').forEach(g=>{if(!tVis(g))return;const dl=Math.max(0,(g.getBoundingClientRect().top-top)/H*700);setTimeout(()=>tGemFx(g.dataset.act.slice(3),1),dl)});
+ ['a','b','r'].forEach((x,i)=>setTimeout(()=>tGemFx(x,1),120+i*110));
  if(sh)tShieldFx()}
 function tFxEnd(){tFlip();tSweep('rgba(120,90,190,.32)');vib(10);
- if(!RM)document.querySelectorAll('#fAct .atk.tw').forEach(b=>{if(!tVis(b))return;b.animate([{opacity:1,filter:'none'},{opacity:.36,filter:'saturate(.35)'}],{duration:620,easing:'ease-in-out'})})}
-function tFxStop(){const c=document.querySelector('#fVit [data-finit]');if(tVis(c)&&!RM)c.animate([{transform:'scale(1.06)',filter:'brightness(1.4)'},{transform:'none',filter:'none'}],{duration:500,easing:'ease-out'});vib([10,30,10])}
-function tGemFx(x,back){const g=document.querySelector(`.page.on .tgem[data-act="tg:${x}"]`);if(!tVis(g)||RM)return;
- const col=x==='r'?'#d9c8ff':'#f6d58e';
- if(back){g.animate([{transform:'scale(.4)',filter:'brightness(3)'},{transform:'scale(1.35)',filter:'brightness(1.8)',offset:.5},{transform:'none',filter:'none'}],{duration:440,easing:'cubic-bezier(.3,1.6,.5,1)'});try{actSpark(g,6,col)}catch(e){}}
- else{g.animate([{transform:'scale(1.5)',filter:'brightness(2.4)'},{transform:'scale(.8)',filter:'brightness(.6)',offset:.4},{transform:'none',filter:'none'}],{duration:420,easing:'ease-out'});try{actSpark(g,4,col)}catch(e){}}}
+ if(!RM)document.querySelectorAll('#fAct .atk.tw,#fRe .atk.tw').forEach(b=>{if(!tVis(b))return;b.animate([{opacity:1,filter:'none'},{opacity:.36,filter:'saturate(.35)'}],{duration:620,easing:'ease-in-out'})})}
+/* вход в бой: иконка «Бой» вспыхивает красным, по экрану проходит алая волна, камни падают в кнопку хода */
+function tFxEnter(){vib([20,40,20,40,60]);const tb=document.querySelector('#tabs [data-p="p-fight"]');
+ if(RM)return;
+ if(tb){const im=tb.querySelector('img');if(im)im.animate([{transform:'scale(1)'},{transform:'scale(1.28) rotate(-8deg)',filter:'drop-shadow(0 0 14px #e0503f)',offset:.35},{transform:'scale(.94) rotate(3deg)',offset:.7},{transform:'none'}],{duration:620,easing:'cubic-bezier(.3,1.5,.5,1)'});
+  tb.animate([{boxShadow:'0 0 0 2px #e0503f,0 0 30px rgba(224,80,63,.8)'},{boxShadow:'0 0 0 0 transparent'}],{duration:800,easing:'ease-out'})}
+ tSweep('rgba(214,70,55,.34)');
+ setTimeout(()=>{tFlip();document.querySelectorAll('.page.on #fVit .ttok .gm i,.page.on #fVit .ttok .gm svg').forEach((g,i)=>g.animate([{transform:(g.matches('i.a,i.r')?'rotate(45deg) ':'')+'translateY(-26px) scale(.4)',opacity:0},{transform:(g.matches('i.a,i.r')?'rotate(45deg) ':'')+'translateY(3px) scale(1.2)',opacity:1,offset:.7},{transform:g.matches('i.a,i.r')?'rotate(45deg)':'none',opacity:1}],{duration:460,delay:i*90,fill:'backwards',easing:'cubic-bezier(.3,1.4,.5,1)'}))},80)}
+/* выход из боя: рамка гаснет, всё снова свободно */
+function tFxStop(){const tb=document.querySelector('#tabs [data-p="p-fight"]');vib([10,30,10]);if(RM)return;
+ if(tb)tb.animate([{boxShadow:'0 0 0 2px #e0503f,0 0 18px rgba(224,80,63,.6)'},{boxShadow:'0 0 0 0 transparent'}],{duration:700,easing:'ease-out'});
+ const c=document.querySelector('.page.on #fVit [data-finit]');if(tVis(c))c.animate([{transform:'scale(1.06)',filter:'brightness(1.4)'},{transform:'none',filter:'none'}],{duration:500,easing:'ease-out'});
+ document.querySelectorAll('.page.on .atk,.page.on .fr').forEach(b=>{if(tVis(b))b.animate([{filter:'brightness(1.35)'},{filter:'none'}],{duration:520,easing:'ease-out'})})}
+function tGemFx(x,back){const gs=[...document.querySelectorAll(`.page.on .tgem[data-act="tg:${x}"],.page.on #fVit .ttok .gm i.${x}`)].filter(tVis);if(!gs.length||RM)return;
+ const col=x==='r'?'#d9c8ff':x==='b'?'#ffb070':'#f6d58e';
+ gs.forEach(g=>{const rot=g.matches('i')&&x!=='b'?'rotate(45deg) ':'';
+  if(back){g.animate([{transform:rot+'scale(.4)',filter:'brightness(3)'},{transform:rot+'scale(1.35)',filter:'brightness(1.8)',offset:.5},{transform:rot||'none',filter:'none'}],{duration:440,easing:'cubic-bezier(.3,1.6,.5,1)'});try{actSpark(g,6,col)}catch(e){}}
+  else{g.animate([{transform:rot+'scale(1.5)',filter:'brightness(2.4)'},{transform:rot+'scale(.8)',filter:'brightness(.6)',offset:.4},{transform:rot||'none',filter:'none'}],{duration:420,easing:'ease-out'});try{actSpark(g,4,col)}catch(e){}}})}
 /* Щит спадает в начале хода: фиолетовые соты осыпаются с КД */
 function tShieldFx(){if(RM)return;document.querySelectorAll('.page.on .tok[data-info="ac"],.page.on .atk[data-info="sp_shield"]').forEach(t=>{if(!tVis(t))return;
  const r=t.getBoundingClientRect(),o=document.createElement('div');o.className='achex';const W=r.width+20,H=r.height+20,s=10;let p='';
@@ -6429,21 +6506,40 @@ function tShieldFx(){if(RM)return;document.querySelectorAll('.page.on .tok[data-
  o.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path d="${p}" fill="rgba(165,124,255,.14)" stroke="#c9b2ff" stroke-width="1.2"/></svg>`;document.body.appendChild(o);
  o.animate([{opacity:.95,transform:'none'},{opacity:.7,transform:'translateY(5px) scale(1.03)',offset:.35},{opacity:0,transform:'translateY(26px) scale(1.12)'}],{duration:760,easing:'ease-in'}).onfinish=()=>o.remove();
  t.animate([{boxShadow:'0 0 0 2px #a57cff,0 0 24px #a57cff'},{boxShadow:'0 0 0 0 transparent'}],{duration:700,easing:'ease-out'})})}
-/* часы: тап переключает, долгое нажатие открывает шторку хода */
-function tFlip(){const e=document.querySelector('#fVit .ttok');if(!tVis(e)||RM)return;e.animate([{transform:'translateY(3px) rotateX(80deg)'},{transform:'translateY(-3px) rotateX(-8deg)',offset:.6},{transform:'none'}],{duration:440,easing:'cubic-bezier(.3,1.4,.5,1)'})}
+/* кнопка хода: тап переключает, долгое нажатие открывает шторку хода */
+function tFlip(){const e=document.querySelector('.page.on #fVit .ttok')||document.querySelector('#fVit .ttok');if(!tVis(e)||RM)return;e.animate([{transform:'translateY(3px) rotateX(80deg)'},{transform:'translateY(-3px) rotateX(-8deg)',offset:.6},{transform:'none'}],{duration:440,easing:'cubic-bezier(.3,1.4,.5,1)'})}
 {let tm=null,lp=false;
- document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('#fVit .ttok,#fVit [data-finit]');clearTimeout(tm);if(!t)return;lp=false;tm=setTimeout(()=>{lp=true;vib(12);openInfo('turn')},480)},true);
+ document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('#fVit .ttok');clearTimeout(tm);if(!t)return;lp=false;tm=setTimeout(()=>{lp=true;vib(12);openInfo('turn')},480)},true);
  ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(tm),true));
  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#fVit .ttok'))e.preventDefault()},true);
- document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#fVit .ttok,#fVit [data-finit]');if(!t)return;clearTimeout(tm);if(lp){lp=false;e.stopImmediatePropagation();e.preventDefault();return}if(t.classList.contains('ttok')){e.stopImmediatePropagation();e.preventDefault();tTap()}},true)}
-/* бросок инициативы начинает бой: часы просыпаются, ходят другие */
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-finit],#initTok');if(!t||tOn())return;
- tNew();save();setTimeout(()=>{tDecor();tFlip()},60)},true);
+ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#fVit .ttok');if(!t)return;clearTimeout(tm);e.stopImmediatePropagation();e.preventDefault();if(lp){lp=false;return}tTap()},true)}
+/* второе нажатие на иконку «Бой», когда вкладка уже открыта: войти в бой или выйти из него */
+document.getElementById('tabs').addEventListener('click',e=>{if(!e.isTrusted)return;const b=e.target.closest('[data-p="p-fight"]');if(!b)return;const pg=document.getElementById('p-fight');
+ if(!pg||!pg.classList.contains('on'))return;e.stopImmediatePropagation();closeDrawer();if(tOn())tStop();else tEnter()},true);
+/* в бою: то, что не по карману, не нажимается */
+document.addEventListener('click',e=>{if(!tOn())return;const t=e.target.closest&&e.target.closest('button');if(!t||t.closest('#tabs')||t.closest('#roll')||t.closest('form')||t.closest('#fVit'))return;
+ let c=null;
+ if(t.dataset.act)c=actCost(t.dataset.act,openInfoKey);
+ else if(t.dataset.info&&t.closest('.page'))c=cardCost(t);
+ if(!c||t.classList.contains('on')||tCan(c))return;
+ e.stopImmediatePropagation();e.preventDefault();tNo(c,t)},true);
 /* шторка «Как устроен ход»: состояние и управление боем */
 if(INFO.turn){const _tI=INFO.turn;INFO.turn=()=>{const d=_tI(),on=tOn(),T=S.turn||{};
- return Object.assign({},d,{sub:on?(T.me?`раунд ${T.n} · твой ход`:T.n?`раунд ${T.n} · ходят другие`:'бой начался · ходят другие'):d.sub,
-  body:`<div class="how">Кнопка хода стоит на месте «Инициативы»: нажми в начале своего хода и в конце. Пустой камень у «Действия», «Реакции» или «Бонусного действия» значит «уже потрачено»; нажми камень, чтобы поправить.</div>`+d.body,
-  acts:on?`<button data-act="tTap">${T.me?'Мой ход закончился':'Мой ход начался'}</button><button class="ghost" data-act="tStop">Бой закончился</button>`:`<button data-act="tTap">Бой начался: мой ход</button>`})}}
+ const lg=`<div class="tlg"><span><i class="cg a"></i>действие</span><span><i class="cg b"></i>бонусное</span><span><i class="cg r"></i>реакция</span><span>без знака: бесплатно</span></div>`;
+ return Object.assign({},d,{sub:on?(T.me?`раунд ${T.n} · твой ход`:T.n?`раунд ${T.n} · ожидание`:'бой начался · ожидание'):d.sub,
+  body:`<div class="how">Бой начинается и заканчивается вторым нажатием на иконку «Бой» внизу (отдых тоже заканчивает бой). Кнопка хода стоит на месте «Инициативы»: в свой ход она золотая, в чужой «Ожидание». Нажми «Ожидание», когда приходит твой ход.</div>`+lg+d.body,
+  acts:on?`<button data-act="tTap">${T.me?'Мой ход закончился':'Мой ход начался'}</button>`:`<button data-act="tEnter">Начать бой</button>`})}}
+/* другие действия из «?» Справки: в бою тратят действие */
+const TACT={dash:'Рывок',dis:'Отход',dodge:'Уклонение',help:'Помощь',hide:'Засада',search:'Поиск',ready:'Подготовка',use:'Использовать предмет'};
+['dash','dis','dodge'].forEach(w=>{const k='h_'+w,f=INFO[k];if(!f)return;INFO[k]=()=>{const d=f();if(!tOn())return d;return Object.assign({},d,{acts:`<button data-act="tA:${w}">${TACT[w]}</button>`+(d.acts||'')})}});
+if(INFO.actions){const _ta=INFO.actions;INFO.actions=()=>{const d=_ta();if(!tOn())return d;return Object.assign({},d,{acts:['help','hide','search','ready','use'].map(w=>`<button data-act="tA:${w}">${TACT[w]}</button>`).join('')+(d.acts||'')})}}
+function tAct(w){if(!tOn()||!TACT[w])return;closeDrawer();const T=S.turn;tUse('a');if(w==='dodge'){T.dg=1;save();renderAll();setTimeout(tDodgeFx,80)}else{save();renderAll()}
+ if(w==='hide'||w==='search'){const ab=w==='hide'?'dex':'wis',sk=w==='hide'?'stealth':'perception',nm=w==='hide'?'Скрытность':'Восприятие',b=[{l:ABN[ab][2],v:mod(S.ab[ab])}];if(S.skills[sk])b.push({l:'мастерство',v:prof()});
+  setTimeout(()=>d20({label:`${TACT[w]}: ${nm}`,bonus:b,kind:'check',ab}),200);return}
+ vib([15,30,15])}
+/* Уклонение: золотой контур на КД держится до начала твоего хода */
+function tDodgeFx(){const t=document.querySelector('.page.on #fVit .tok[data-info="ac"]');if(!tVis(t)||RM)return;t.animate([{transform:'translateX(0)'},{transform:'translateX(-7px) skewX(-6deg)',offset:.3},{transform:'translateX(4px)',offset:.65},{transform:'none'}],{duration:480,easing:'cubic-bezier(.3,1.4,.5,1)'})}
+{const _tCF=condFx;condFx=function(spec){const o=_tCF(spec);try{if(tOn()&&S.turn.dg&&spec.kind==='save'&&spec.ab==='dex')o.adv.push('уклонение')}catch(e){}return o}}
 /* в бою короткие сроки в раундах */
 {const _tF=actFmt;actFmt=function(min){if(tOn()&&min>0&&min<1)return Math.max(1,Math.round(min*10))+' '+actPl(Math.max(1,Math.round(min*10)),['раунд','раунда','раундов']);return _tF.apply(this,arguments)}}
 /* сотворение и призыв тратят действие; реакцию тратят Щит и Удар вслед */
@@ -6454,38 +6550,67 @@ if(INFO.turn){const _tI=INFO.turn;INFO.turn=()=>{const d=_tI(),on=tOn(),T=S.turn
 {const _tA=act;act=function(a){
  if(typeof a==='string'){
   if(a==='tTap'){closeDrawer();tTap();return}
+  if(a==='tEnter'){closeDrawer();tEnter();return}
   if(a==='tStop'){tStop();return}
+  if(a.startsWith('tA:')){const c=actCost(a);if(!tCan(c))return tNo(c);tAct(a.slice(3));return}
   if(a.startsWith('tg:')){tGem(a.slice(3));return}
-  if((a==='longRest'||a==='shortRest')&&tOn())S.turn=null}
+  if(tOn()&&/^(pt2slot|slot2pt)/.test(a)){const c=actCost(a);if(!tCan(c))return tNo(c)}
+  if((a==='longRest'||a==='shortRest')&&tOn()){clearTimeout(tAutoT);S.turn=null}
+  /* второй кинжал бонусным действием: без модификатора к урону */
+  if(a==='atk:dagger'&&tOff()&&openInfoKey!=='opp'&&!noAct()){closeDrawer();const sp=atkSpec('dagger');sp.label='Второй кинжал: атака';sp.dmg=Object.assign({},sp.dmg,{k:Math.min(0,sp.dmg.k)});tUse('b');return d20(sp)}}
  const oi=openInfoKey,b0=busy;
  const r=_tA.apply(this,arguments);
  try{if(tOn()&&typeof a==='string'&&!b0&&busy){
-  if(a.startsWith('atk:'))tUse(oi==='opp'?'r':'a');
-  else if(a.startsWith('sma:')&&S.sum&&S.sum.k==='animate_objects')tUse('b')}}catch(e){}
+  if(a.startsWith('atk:')){if(oi==='opp')tUse('r');else{if(a==='atk:dagger'&&S.turn.me)S.turn.lw=1;tUse('a')}}
+  else if(a==='wbolt'||a.startsWith('iuse:'))tUse('a');
+  else if(a.startsWith('sma:')&&S.sum&&S.sum.k==='animate_objects')tUse('b')}
+  if(tOn()&&typeof a==='string'){
+  if(/^(pt2slot|slot2pt)/.test(a))tUse('b');
+  else if(a==='bend')tUse('r')}}catch(e){}
  return r}}
 document.head.insertAdjacentHTML('beforeend',`<style>
-.tok.ttok{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.tok.ttok{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;perspective:300px}
 .tok.ttok .v{display:flex;align-items:center;justify-content:center;height:1.15em}
-.tok.ttok .v img{height:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;pointer-events:none;box-shadow:0 0 0 1px var(--gold),0 0 10px rgba(233,189,108,.7)}
-.tok.ttok .v svg{height:92%;fill:none;stroke:#d9c8ff;stroke-width:1.8;stroke-linecap:round}
+.tok.ttok .gm{display:flex;gap:8px;justify-content:center;align-items:center;height:100%}
+.tok.ttok .gm svg{height:88%;fill:none;stroke:#d9c8ff;stroke-width:1.8;stroke-linecap:round}
+.tok.ttok .gm i,.cg,.cgi{display:block;width:10px;height:10px;flex:none;transform:rotate(45deg);border-radius:2px;background:linear-gradient(135deg,#fff3d0,#e9bd6c 55%,#a8761e);box-shadow:0 0 7px rgba(233,189,108,.8)}
+.tok.ttok .gm i.b,.cg.b,.cgi.b{width:12px;height:11px;transform:none;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);background:linear-gradient(180deg,#ffe0b0,#f08a3c 60%,#a4481a);box-shadow:none;filter:drop-shadow(0 0 4px rgba(240,138,60,.9))}
+.tok.ttok .gm i.r,.cg.r,.cgi.r{background:linear-gradient(135deg,#f1e9ff,#a57cff 55%,#5b3fa0);box-shadow:0 0 7px rgba(165,124,255,.85)}
+.tok.ttok .gm i.sp{background:rgba(160,150,170,.22);box-shadow:none;filter:none}
 .tok.ttok.me{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 16px rgba(233,189,108,.55);background:linear-gradient(160deg,rgba(96,68,28,.96),rgba(38,25,12,.96));transform:translateY(-1px)}
 .tok.ttok.me .k{color:var(--gold2)}
 .tok.ttok.they{border-color:rgba(165,124,255,.55);background:linear-gradient(160deg,rgba(44,30,66,.95),rgba(20,14,30,.95))}
 .tok.ttok.they .k{color:#d9c8ff}
 .tok.ttok:active{transform:translateY(2px)}
+.tok.dodge{border-color:var(--gold2);box-shadow:0 0 0 1px var(--gold2),inset 0 0 0 2px rgba(246,213,142,.18);border-style:dashed}
+.cg{position:absolute;right:7px;top:7px;z-index:3;pointer-events:none}
+.cg.b{right:6px;top:6px}
+.cg.xx{background:rgba(160,150,170,.3);box-shadow:none}
+.fr{position:relative}.fr>.cg{display:none}.fr[data-info="slots"]>.cg{display:block;right:10px;top:10px}
+.fc>.cg{position:static;margin-left:2px}
+.atk.cmp>.cg{right:4px;top:4px;transform:rotate(45deg) scale(.8)}.atk.cmp>.cg.b{transform:scale(.8)}
+#smag .sp{position:relative}#smag .sp>.cg{right:5px;top:5px}
+.cgi{display:inline-block;vertical-align:middle;margin:-2px 9px 0 2px}
+.tlg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 2px;font-size:13px;color:var(--mute)}.tlg span{display:flex;align-items:center;gap:7px}.tlg .cg{position:static}
 .tgem{display:none;position:relative;width:22px;height:22px;margin:-6px -4px -6px -2px;padding:0;background:none;border:0;flex:none}
 body.tcb .tgem{display:inline-block}
 .tgem::before{content:"";position:absolute;left:6px;top:6px;width:10px;height:10px;transform:rotate(45deg);border-radius:2px;background:linear-gradient(135deg,#fff3d0,#e9bd6c 55%,#a8761e);box-shadow:0 0 8px rgba(233,189,108,.8);transition:all .3s}
 .tgem.r::before{background:linear-gradient(135deg,#f1e9ff,#a57cff 55%,#5b3fa0);box-shadow:0 0 8px rgba(165,124,255,.85)}
+.tgem.b::before{transform:none;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);width:12px;height:11px;left:5px;top:5px;background:linear-gradient(180deg,#ffe0b0,#f08a3c 60%,#a4481a);box-shadow:none}
 .tgem.sp::before{background:transparent;border:1px solid rgba(233,189,108,.45);box-shadow:none;width:8px;height:8px}
 .tgem.r.sp::before{border-color:rgba(165,124,255,.5)}
+.tgem.b.sp::before{border:0;background:rgba(240,138,60,.28);width:12px;height:11px}
 .tgem.zz::before{background:rgba(160,150,170,.25);box-shadow:none}
-.atk.tw{opacity:.36;filter:saturate(.35)}
+body.tcb .tw{opacity:.36;filter:saturate(.35)}
+body.tcb .tw .cg,body.tcb .tw .cgi{opacity:.55;filter:grayscale(1)}
+#tabs button.war{position:relative}
+#tabs button.war::before{content:"";position:absolute;inset:3px 16%;border-radius:14px;border:1.5px solid #c8443c;box-shadow:0 0 12px rgba(200,68,60,.55),inset 0 0 10px rgba(200,68,60,.3);pointer-events:none}
+body.tcb #p-fight::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;box-shadow:inset 0 0 70px rgba(150,30,30,.34)}
 .tsweep{position:fixed;z-index:40;pointer-events:none;background:linear-gradient(180deg,transparent 0,var(--c) 10%,transparent 20%) 0 0/100% 220% no-repeat;mix-blend-mode:screen}
 </style>`);
 try{tDecor()}catch(e){}
 /* ===== /КНОПКА ХОДА */
-const BUILD='2026-11-29-101';
+const BUILD='2026-11-29-103';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
