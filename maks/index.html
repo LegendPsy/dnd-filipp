@@ -8176,13 +8176,57 @@ actDecorSafe();
    превращение в зверя = действие; Космическое знамение и Удар вслед = реакция. Волна дикой магии и Усиленное заклинание не переносятся (только чародей). */
 
 /* ---------- «Меня ранили» / «Меня вылечили» ---------- */
+/* ---------- Кровь при уроне «Меня ранили» (2026-11-29) ----------
+   Брызги летят из плитки хитов с весом, шлёпаются на «стекло» экрана,
+   крупные капли стекают вниз и замедляются, потом всё тает. Сила = доля потерянных хитов.
+   Только красные тона (никаких тёмных пятен), холст сам удаляется. */
+function bloodFx(d,max,from){
+ if(!(d>0))return;
+ const fr=Math.min(1,d/Math.max(1,max||1)),pw=.3+fr*1.4,W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1);
+ const cv=document.createElement('canvas');cv.className='bloodfx';cv.width=W*dpr;cv.height=H*dpr;
+ cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999';
+ document.body.appendChild(cv);const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const st=document.createElement('canvas');st.width=W*dpr;st.height=H*dpr;const s=st.getContext('2d');s.scale(dpr,dpr);
+ let el=null;for(const q of(from?[from]:['.page.on #fVit','#hpTok','#fVit'])){const e=document.querySelector(q);if(e&&e.offsetParent){el=e;break}}
+ let ox=W/2,oy=H*.4,hw=40;if(el){const r=el.getBoundingClientRect();ox=r.left+r.width/2;oy=r.top+r.height/2;hw=r.width/2}
+ const R=(a,b)=>a+Math.random()*(b-a),C=['#c4142f','#b8102a','#d21f3a','#a90f27'],col=()=>C[Math.random()*C.length|0];
+ const drops=[],runs=[],N=Math.round(22+fr*66);
+ for(let i=0;i<N;i++){const a=Math.random()<.45?R(-Math.PI*.95,-Math.PI*.05):R(-.5,Math.PI+.5),v=R(3,11)*(.7+pw*.45);
+  drops.push({x:ox+R(-14,14),y:oy+R(-8,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:R(1.2,3.2)*(.75+pw*.4)*(Math.random()<.15?1.8:1),t:0,land:R(10,34)|0,c:col()})}
+ /* пара крупных шлепков прямо по плитке: удар пришёлся сюда */
+ const big=fr>.15?1+(fr*3|0):0;for(let i=0;i<big;i++){const sd=Math.random()<.5?-1:1;drops.push({x:ox+sd*(hw+R(2,26)),y:oy+R(-6,16),vx:sd*R(0,1.5),vy:R(-1,0),r:R(4,7)*(.8+pw*.3),t:0,land:R(2,6)|0,c:col()})}
+ function splat(p){const sp=Math.hypot(p.vx,p.vy),ang=Math.atan2(p.vy,p.vx),r=p.r*(1+Math.min(1.2,sp*.06));
+  s.fillStyle=p.c;s.globalAlpha=.92;
+  s.save();s.translate(p.x,p.y);s.rotate(ang);s.beginPath();s.ellipse(0,0,r*(1+sp*.03),r,0,0,7);s.fill();
+  const k=2+(r*.8|0);for(let j=0;j<k;j++){const dd=r*R(1.1,2.6),aa=R(-.7,.7);s.beginPath();s.arc(Math.cos(aa)*dd,Math.sin(aa)*dd,r*R(.12,.38),0,7);s.fill()}
+  s.restore();s.globalAlpha=.55;s.fillStyle='#ff8d99';s.beginPath();s.arc(p.x-r*.3,p.y-r*.35,Math.max(.6,r*.22),0,7);s.fill();s.globalAlpha=1;
+  if(r>2.6&&Math.random()<.35+fr*.5)runs.push({x:p.x+R(-r*.3,r*.3),y:p.y+r*.5,w:Math.min(r*.75,5.5),v:R(.8,2)*(.8+fr*.6),L:R(18,70)*(.6+pw*.6),l:0,c:p.c})}
+ const T0=performance.now(),hold=900+fr*1100,fade=900;let raf;
+ function frame(now){const el2=now-T0;g.clearRect(0,0,W,H);
+  /* короткий красный «удар» по экрану: ровная заливка, без кругов */
+  if(el2<240){g.fillStyle=`rgba(200,20,45,${(.16+fr*.14)*(1-el2/240)})`;g.fillRect(0,0,W,H)}
+  for(let i=drops.length-1;i>=0;i--){const p=drops[i];p.t++;p.vy+=.42;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;
+   if(p.t>=p.land||p.y>H+10||p.x<-10||p.x>W+10){if(p.y<H&&p.x>0&&p.x<W)splat(p);drops.splice(i,1);continue}
+   const sp=Math.hypot(p.vx,p.vy);g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(p.vy,p.vx));g.fillStyle=p.c;
+   g.beginPath();g.ellipse(-Math.min(10,sp*.5),0,p.r+Math.min(10,sp*.6),p.r*.85,0,0,7);g.fill();g.restore()}
+  for(const u of runs){if(u.v<.12||u.l>=u.L)continue;const y0=u.y;u.v*=.986;u.y+=u.v;u.l+=u.v;u.w=Math.max(.8,u.w*.997);u.x+=R(-.12,.12);
+   s.strokeStyle=u.c;s.lineCap='round';s.lineWidth=u.w;s.globalAlpha=.88;s.beginPath();s.moveTo(u.x,y0);s.lineTo(u.x,u.y);s.stroke();s.globalAlpha=1;
+   if(u.v<.12||u.l>=u.L){s.fillStyle=u.c;s.beginPath();s.arc(u.x,u.y,u.w*.9,0,7);s.fill()}}
+  g.drawImage(st,0,0,W,H);
+  for(const u of runs)if(u.v>=.12&&u.l<u.L){g.fillStyle=u.c;g.beginPath();g.ellipse(u.x,u.y+u.w*.2,u.w*.9,u.w*1.15,0,0,7);g.fill()}
+  if(el2>hold)cv.style.opacity=Math.max(0,1-(el2-hold)/fade);
+  if(el2<hold+fade)raf=requestAnimationFrame(frame);else cv.remove()}
+ raf=requestAnimationFrame(frame);
+ if(el&&el.animate)el.animate([{transform:'translateY(0)'},{transform:`translateY(${2+fr*5}px) scale(${1-fr*.03})`},{transform:'translateY(0)'}],{duration:260,easing:'cubic-bezier(.2,.8,.3,1)'});
+ if(fr>=.5)setTimeout(()=>vib([70,40,40]),120)
+}
 function hpUp(){if(S.downBy){if(S.cond)delete S.cond.unconscious;S.downBy=0}}
 function hpFall(){/* хиты только что упали до 0 */
  if(S.conc&&SPELLS[S.conc])actEnd(S.conc);
  S.cond=S.cond||{};S.cond.unconscious=1;S.cond.prone=1;S.downBy=1;S.wf=null;S.star=null;save();renderAll();
  vib([60,40,120]);const t=document.querySelector('#hpTok');if(t&&t.animate)t.animate([{filter:'none'},{filter:'grayscale(1) brightness(.5)',transform:'translateY(3px)'},{filter:'none'}],{duration:1100,easing:'ease-out'})}
 function deathPips(){const D=S.death,p=(n,c)=>Array.from({length:3},(_,i)=>`<span class="charge ${i<n?c:'used'}"></span>`).join('');return `<span class="ch tw"><span>${p(D.s,'g')}</span><span>${p(D.f,'r')}</span></span>`}
-function deathHitFx(n){const D=S.death;D.f=Math.min(3,D.f+n);S.death=D;save();renderAll();vib(n>1?[50,30,50,30,90]:[40,30,60]);
+function deathHitFx(n){setTimeout(()=>bloodFx(n,3),30);const D=S.death;D.f=Math.min(3,D.f+n);S.death=D;save();renderAll();vib(n>1?[50,30,50,30,90]:[40,30,60]);
  document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');flash('#hpTok','#b3233a')}
 function concCheck(dmg){const k=S.conc;if(!k||!SPELLS[k])return;const dc=Math.max(10,Math.floor(dmg/2)),nm=SPELLS[k].n;
  const b=[{l:wfB()?'Телосложение зверя':'Телосложение',v:mod(abv('con'))}];if(S.saves.con)b.push({l:'мастерство',v:prof()});
@@ -8227,7 +8271,7 @@ function hpSheet(mode){
    if(dz){if(d>=S.hp.max)deathHitFx(3);else if(n>0)deathHitFx(1);return}
    /* облик зверя принимает урон первым; лишний переходит на хиты героини */
    let drop=null;const B0=wfB();if(B0&&d>0){const b0=S.wf.hp;S.wf.hp-=d;if(S.wf.hp>0)d=0;else{d=-S.wf.hp;drop={n:B0.n,over:d,b0};S.wf=null}}
-   const before=S.hp.cur;S.hp.cur=Math.max(0,S.hp.cur-d);flash('#hpTok','#e0485e');vib([40,30,20]);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');
+   const before=S.hp.cur;S.hp.cur=Math.max(0,S.hp.cur-d);flash('#hpTok','#e0485e');setTimeout(()=>bloodFx(n,S.hp.max),30);vib([40,30,20]);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');
    save();renderAll();
    if(drop&&!(S.hp.cur===0&&d>0))setTimeout(()=>{lastDrop=drop;openInfo('wfdrop')},60);
    if(S.hp.cur===0&&d>0){if(d-before>=S.hp.max)S.death.f=3;setTimeout(hpFall,380)}
@@ -8595,7 +8639,7 @@ setTimeout(()=>{try{fitNames()}catch(e){}},400);
 {const _ff=fitFight;fitFight=function(){const pg=document.getElementById('p-fight');if(pg){pg.classList.add('nofx');void pg.offsetHeight}try{return _ff.apply(this,arguments)}finally{if(pg){void pg.offsetHeight;pg.classList.remove('nofx')}}}}
 /* ===== /ИЗ ЛИСТА ФИЛИППА (2026-11-29) */
 
-const BUILD='maks-2026-11-29-10';
+const BUILD='maks-2026-11-29-11';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
