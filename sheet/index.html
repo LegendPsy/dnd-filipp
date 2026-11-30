@@ -1295,7 +1295,7 @@ function toggleCnd(k){if(k==='exh')S.exh=S.exh>=6?0:S.exh+1;else if(S.cond[k])de
  const c=document.querySelector(`.cnd[data-cnd="${k}"]`);if(c&&on){c.classList.remove('stamp');void c.offsetWidth;c.classList.add('stamp')}}
 
 /* ---------- заклинания (dnd.su, PHB 2014). Сл = 8 + мастерство + ХАР ---------- */
-const spellDC=()=>8+prof()+mod(S.ab.cha),spellAtk=()=>prof()+mod(S.ab.cha)+(typeof gearSp==='function'?gearSp():0);
+const spellDC=()=>8+prof()+mod(S.ab.cha)+(typeof gearDc==='function'?gearDc():0),spellAtk=()=>prof()+mod(S.ab.cha)+(typeof gearSp==='function'?gearSp():0);
 const slotsTot=()=>S.slots.max+(S.slots.extra||0),slotsLeft=()=>slotsTot()-S.slots.used;
 function useSlot(){if(slotsLeft()<=0)return false;if(S.slots.extra>0)S.slots.extra--;else S.slots.used++;return true}
 /* ячейки 2 круга и выше (есть только у тестового 10 уровня): S.hi[круг]={max,used,extra} */
@@ -2098,7 +2098,7 @@ const COINS=[['pp','платина',['#c9c6d4','#7c7988']],['gp','золото',
 function renderCoins(){}
 function pas(k){const a={perception:'wis',insight:'wis',investigation:'int'}[k];return 10+mod(S.ab[a])+(S.skills[k]?prof():0)+(k!=='insight'&&hasFeat('observant')?5:0)}
 const hasFeat=k=>(S.feats||[]).some(f=>f.k===k);
-const initB=()=>mod(S.ab.dex)+(hasFeat('alert')?5:0),initBon=()=>{const b=[{l:'Ловкость',v:mod(S.ab.dex)}];if(hasFeat('alert'))b.push({l:'Бдительный',v:5});return b};
+const initB=()=>mod(S.ab.dex)+(hasFeat('alert')?5:0)+(typeof gearInit==='function'?gearInit():0),initBon=()=>{const b=[{l:'Ловкость',v:mod(S.ab.dex)}];if(hasFeat('alert'))b.push({l:'Бдительный',v:5});return b};
 function renderSenses(){$('senses').innerHTML=[['perception','Пассивное восприятие'],['insight','Пассивная проницат.'],['investigation','Пассивный анализ']].map(([k,n])=>`<button class="sense" data-info="senses"><b>${pas(k)}</b><span>${n}</span></button>`).join('');$('sdcrow').innerHTML=`<button class="sense" data-info="spelldc"><b>${spellDC()}</b><span>Сложность заклинаний</span></button><button class="sense" data-info="spelldc"><b>${sg(spellAtk())}</b><span>Атака заклинанием</span></button>`}
 function renderLog(){if(S.log.length>7){S.log=S.log.slice(0,7);save()}$('log').innerHTML=S.log.length?S.log.map(l=>`<div><span>${esc(l.l)}</span><b>${l.t}</b></div>`).join(''):'<div><span>Пока ни одного броска</span></div>'}
 function skAb(id){for(const k in SK)if(SK[k].some(x=>x[0]===id))return k}
@@ -7046,316 +7046,6 @@ body.urWind::before{content:'';position:fixed;inset:0;z-index:9998;pointer-event
 `;document.head.appendChild(st)})();
 undoInit();
 
-/* ===== БАЗА ПРЕДМЕТОВ DND.SU (2026-11-29) =====
-   Кнопка «+ Предмет» открывает поиск по базе: 220 обычных вещей и 916 волшебных предметов с dnd.su (редакция 2014).
-   Данные лежат отдельно и подгружаются при первом открытии: ../items/index.js (список) и ../items/text.js (дословные тексты).
-   Предмет из базы хранится в S.items['d_<id>…'] = {q, db, bs, c:{запись как в ICAT}, slot, prof…}: вся механика (урон, КД, заряды)
-   копируется в сохранение, поэтому лист работает и без файлов базы; из базы берётся только текст «!».
-   Блок одинаковый во всех листах, вставляется скриптом /mnt/project-files/база-предметов/inject.py. */
-(function(){
-var DBVER='2026-11-29-1',DBURL='../items/';
-var DB=null,BY={},LIST=[];
-var st={q:'',kind:'all',cat:'all',rar:'',price:'',att:'',lim:60};
-var sel=null,busyLoad={i:0,t:0},wait={i:[],t:[]},failed=false;
-var norm=function(s){return String(s||'').toLowerCase().replace(/ё/g,'е')};
-var RARN=['без редкости','обычный','необычный','редкий','очень редкий','легендарный','артефакт','редкость разная'];
-var TYPEN={w:'оружие',a:'доспех',r:'кольцо',s:'посох',d:'волшебная палочка',o:'жезл',p:'зелье',c:'свиток',x:'чудесный предмет'};
-var CATS=[['all','Все'],['weapon','Оружие'],['armor','Доспехи'],['gear','Снаряжение'],['tool','Инструменты'],['pack','Наборы'],['potion','Зелья'],['scroll','Свитки'],['ring','Кольца'],['wand','Палочки'],['staff','Посохи'],['rod','Жезлы'],['wond','Чудесные']];
-var GC={w:'weapon',a:'armor',g:'gear',t:'tool',p:'pack'},MC={w:'weapon',a:'armor',r:'ring',s:'staff',d:'wand',o:'rod',p:'potion',c:'scroll',x:'wond'};
-var CORE={DMG14:1,XGE:1,TCE:1};
-/* владения по классу (PHB 2014): простым оружием из списка и доспехами */
-var WPROF={'Чародей':['Кинжал','Дротик','Праща','Боевой посох','Арбалет, лёгкий'],'Друид':['Дубинка','Кинжал','Дротик','Метательное копьё','Булава','Боевой посох','Скимитар','Серп','Праща','Копьё']};
-var APROF={'Чародей':[],'Друид':['light','medium','shield']};
-var AMMO={'Короткий лук':'Стрелы','Длинный лук':'Стрелы','Большой длинный лук':'Стрелы','Арбалет, лёгкий':'Арбалетные болты','Арбалет, ручной':'Арбалетные болты','Арбалет, тяжёлый':'Арбалетные болты','Лёгкий многозарядный арбалет':'Арбалетные болты','Праща':'Снаряды для пращи','Духовая трубка':'Иглы для трубки'};
-var ARMN={light:'лёгкий доспех',medium:'средний доспех',heavy:'тяжёлый доспех',shield:'щит'};
-var ABN={str:'Сила',dex:'Ловкость',con:'Телосложение',int:'Интеллект',wis:'Мудрость',cha:'Харизма'};
-var cls=function(){return S.cls||''};
-/* вещь действует: есть в сумке, настроена (если нужно) и надета (если её носят) */
-function live(k){var o=S.items[k],c=ICAT[k]||{};if(!o||!o.c||!(o.q>0))return false;if(c.att&&!o.on)return false;
- return !o.slot||Object.keys(S.eq||{}).some(function(s){return S.eq[s]===k})}
-function sumFx(f){var n=0;Object.keys(S.items||{}).forEach(function(k){var c=S.items[k].c;if(c&&c[f]&&live(k))n+=c[f]});return n}
-window.gearSp=function(){return sumFx('sab')};
-/* характеристика от вещи: меняем S.ab сами и помним прежнее значение в S.abx, чтобы вернуть */
-function abSync(){var X=S.abx||{},ch=0,lv=S.level||1;
- Object.keys(X).forEach(function(k){var e=X[k];if(live(k))return;if(S.ab[e.a]===e.v){S.ab[e.a]=e.p;if(e.h&&S.hp){S.hp.max=Math.max(1,S.hp.max-e.h);S.hp.cur=Math.max(S.hp.cur>0?1:0,Math.min(S.hp.max,S.hp.cur-e.h))}}delete X[k];ch=1});
- Object.keys(S.items||{}).forEach(function(k){var c=S.items[k].c;if(!c||!c.abs||X[k]||!live(k))return;var a=c.abs[0],v=c.abs[1];if(!(S.ab[a]<v))return;
-  if(Object.keys(X).some(function(j){return X[j].a===a}))return;
-  var e={a:a,p:S.ab[a],v:v};if(a==='con'&&S.hp){e.h=(mod(v)-mod(S.ab[a]))*lv;S.hp.max+=e.h;S.hp.cur+=e.h}S.ab[a]=v;X[k]=e;ch=1});
- if(ch){if(Object.keys(X).length)S.abx=X;else delete S.abx;try{save()}catch(e){}}}
-var wProf=function(bn,cat){var l=WPROF[cls()];return l?l.indexOf(bn)>=0:cat==='s'};
-var aProf=function(t){var l=APROF[cls()];return l?l.indexOf(t)>=0:true};
-
-/* ---------- загрузка файлов базы ---------- */
-function load(w,cb){if(w==='i'?window.ITEMDB:window.ITEMTXT){if(w==='i')prep();return cb&&cb(1)}
- if(cb)wait[w].push(cb);if(busyLoad[w])return;busyLoad[w]=1;
- var s=document.createElement('script');s.src=DBURL+(w==='i'?'index':'text')+'.js?v='+DBVER;
- var fin=function(ok){busyLoad[w]=0;if(ok&&w==='i')prep();var l=wait[w].splice(0);l.forEach(function(f){f(ok)})};
- s.onload=function(){fin(w==='i'?!!window.ITEMDB:!!window.ITEMTXT)};s.onerror=function(){s.remove();fin(0)};document.head.appendChild(s)}
-function prep(){if(DB||!window.ITEMDB)return;DB=window.ITEMDB;
- DB.G.forEach(function(r){r.k='g';r.cat=GC[r.c];r.s=norm(r.n+' '+(r.sub||''));BY[r.id]=r;LIST.push(r)});
- DB.M.forEach(function(r){r.k='m';r.cat=MC[r.t];r.s=norm((r.fn||r.n)+' '+(r.en||''));BY[r.id]=r;LIST.push(r)});
- LIST.sort(function(a,b){return norm(a.fn||a.n)<norm(b.fn||b.n)?-1:1})}
-var both=function(cb){load('i',function(a){if(!a)return cb(0);load('t',cb)})};
-
-/* ---------- цифры оружия и доспехов для этого героя ---------- */
-function wAb(w){var s=mod(S.ab.str),d=mod(S.ab.dex);
- if(w.fin)return d>=s?['Ловкость',d,'dex']:['Сила',s,'str'];
- if(w.rg)return['Ловкость',d,'dex'];return['Сила',s,'str']}
-function wHit(k){var o=S.items[k],w=(ICAT[k]||{}).w;if(!w)return 0;return wAb(w)[1]+(o.prof?prof():0)+(w.b||0)}
-function wSpec(k,two){var o=S.items[k],c=ICAT[k]||{},w=c.w,ab=wAb(w),nm=o.n||c.n;
- var bonus=[{l:ab[0],v:ab[1]}];if(o.prof)bonus.push({l:'мастерство',v:prof()});if(w.b)bonus.push({l:'оружие',v:w.b});
- var sp={label:nm+': атака',bonus:bonus,kind:'atk',ab:ab[2]};
- if(w.d){var d=two&&w.ver&&w.ver.length?w.ver:w.d,kk=ab[1]+(w.b||0);
-  sp.dmg=d[1]?{n:nm,dn:d[0],ds:d[1],k:kk,kl:ab[0]+(w.b?' и оружие':''),t:w.t+(two?' · двумя руками':''),fx:'steel'}:{n:nm,flat:1,k:Math.max(0,d[0]+kk),t:w.t,dn:1,ds:1}}
- return sp}
-function dmgTx(w,k){if(!w.d)return'';var kk=wAb(w)[1]+(w.b||0);return w.d[1]?w.d[0]+'к'+w.d[1]+(kk?' '+sg(kk):''):String(Math.max(0,w.d[0]+kk))}
-function wProps(w){var p=[];if(w.lt)p.push('лёгкое');if(w.fin)p.push('фехтовальное');if(w.thr)p.push('метательное');if(w.amm)p.push('боеприпас');if(w.two)p.push('двуручное');
- if(w.rch)p.push('досягаемость');if(w.hv)p.push('тяжёлое');if(w.ld)p.push('перезарядка');if(w.ver)p.push('универсальное');if(w.sp)p.push('особое');return p}
-function ammoKey(w){var n=AMMO[w.bn];if(!n)return'';var f=norm(n);
- return Object.keys(S.items).find(function(k){var o=S.items[k];return o.q>0&&norm(o.n||(ICAT[k]||{}).n).indexOf(f)===0})||''}
-function facts(o,c,r){var h='';
- if(c.w){var w=c.w,ab=wAb(w),hit=ab[1]+(o.prof?prof():0)+(w.b||0),rg=w.rng?w.rng.split('/'):null;
-  h+='<p><b>'+(w.rg?'Дальнобойная':'Рукопашная')+' атака: к20 '+sg(hit)+'</b> ('+ab[0]+' '+sg(ab[1])+(o.prof?' + мастерство '+prof():'')+(w.b?' + оружие '+w.b:'')+').'
-   +(w.d?' Урон <b>'+dmgTx(w)+'</b> '+esc(w.t)+(w.ver&&w.ver.length?', двумя руками '+w.ver[0]+'к'+w.ver[1]+((ab[1]+(w.b||0))?' '+sg(ab[1]+(w.b||0)):''):'')+'.':'')
-   +(rg?' '+(w.rg&&!w.thr?'Дальность':'Можно метнуть:')+' '+rg[0]+' футов, с помехой до '+rg[1]+'.':'')+'</p>';
-  var pr=wProps(w);if(pr.length)h+='<p class="mu">'+esc(w.bn)+' · '+pr.join(', ')+'</p>';
-  if(!o.prof)h+='<div class="how">Владения этим оружием у класса «'+esc(cls())+'» нет, поэтому бонус мастерства к атаке не добавлен. Если владение есть (раса, черта), поставь галочку «Владею» ниже.</div>';
-  if(w.amm&&AMMO[w.bn])h+='<p class="mu">Каждый выстрел тратит один боеприпас: «'+AMMO[w.bn]+'» из сумки.</p>'}
- if(c.arm){var A=c.arm,dx=mod(S.ab.dex),v=A.b+(A.dx==='full'?dx:A.dx==='max2'?Math.min(2,dx):0);
-  h+='<p>Пока надет: <b>класс доспеха '+v+'</b> (основа '+A.b+(A.dx==='full'?' + Ловкость '+sg(dx):A.dx==='max2'?' + Ловкость, но не больше +2':', Ловкость не добавляется')+').</p>';
-  var nt=[];if(A.str)nt.push('нужна Сила '+A.str+', иначе скорость меньше на 10 футов'+(S.ab.str<A.str?' (у тебя '+S.ab.str+')':''));if(A.st)nt.push('помеха на проверки Скрытности');
-  if(nt.length)h+='<p class="mu">'+nt.join(' · ')+'</p>';
-  if(!aProf(o.armt))h+='<div class="how bad">Владения таким доспехом у класса «'+esc(cls())+'» нет: в нём помеха на проверки, спасброски и атаки Силы и Ловкости, и <b>колдовать нельзя</b>.</div>'}
- else if(c.shield){h+='<p>Пока надет: <b>+'+c.acb+' к классу доспеха</b>. Занимает одну руку.</p>';
-  if(!aProf('shield'))h+='<div class="how bad">Владения щитами у класса «'+esc(cls())+'» нет: с ним помеха на проверки, спасброски и атаки Силы и Ловкости, и <b>колдовать нельзя</b>.</div>'}
- else if(c.acb)h+='<p>Пока '+(c.att?'надето и настроено':'надето')+': <b>+'+c.acb+' к классу доспеха</b>'+(c.acna?', если на тебе нет доспеха и щита':'')+'.</p>';
- var wh='Пока '+(o.slot?'надето':'при тебе')+(c.att?' и настроено':'');
- if(c.abs)h+='<p>'+wh+': <b>'+ABN[c.abs[0]]+' становится '+c.abs[1]+'</b>. Лист меняет её сам и вернёт прежнюю, когда снимешь'+(c.abs[0]==='con'?'; хиты тоже пересчитает':'')+'. Если она и так '+c.abs[1]+' или выше, ничего не меняется.</p>';
- if(c.sv)h+='<p>'+wh+': <b>+'+c.sv+' ко всем спасброскам</b>'+(c.ck?' и <b>+'+c.ck+' ко всем проверкам характеристик</b>':'')+'. Лист прибавляет сам при броске.</p>';
- if(c.sab)h+='<p>'+wh+': <b>+'+c.sab+' к броскам атаки заклинаниями</b>. Лист прибавляет сам.</p>';
- if(c.use&&c.use.k==='heal')h+='<p><b>Действием</b> выпей или влей союзнику рядом: <b>'+c.use.n+'к'+c.use.s+' + '+c.use.b+' хитов</b>. Если пьёшь ты, лист сам прибавит хиты.</p>';
- if(c.ch)h+='<p>Зарядов: <b>'+c.ch+'</b>.'+(c.rg&&c.rg.n?' На рассвете возвращается '+c.rg.n+'к'+c.rg.s+(c.rg.b?' + '+c.rg.b:'')+'.':' Вернувшиеся заряды отмечай сам кнопкой «Вернуть заряд».')+'</p>';
- if(r&&r.k==='g'&&(r.ct||r.wt))h+='<p class="mu">'+[r.ct?'цена '+esc(r.ct):'',r.wt?'вес '+esc(r.wt):''].filter(Boolean).join(' · ')+'</p>';
- if(r&&r.k==='m'&&r.ct)h+='<p class="mu">рекомендованная цена '+esc(r.ct)+'</p>';
- return h}
-function excerpt(id){if(!window.ITEMTXT)return'';var h=String(ITEMTXT[id]||''),r=BY[id];
- if(r&&r.k==='g'&&(r.c==='w'||r.c==='a'))return'';
- if(r&&r.k==='g'&&r.c!=='p'&&!r.src){var i=h.indexOf('</p>');h=i>0?h.slice(i+4):''}
- var t=h.replace(/<table[\s\S]*?<\/table>/g,' ').replace(/<\/(p|td|li|h4|tr)>/g,' ').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
- if(!t)return'';if(t.length>330)t=t.slice(0,t.lastIndexOf(' ',320))+'…';
- return '<p class="dbex">'+esc(t)+'</p><p class="mu">Полный точный текст: значок «!» вверху.</p>'}
-
-/* ---------- сборка записи для сумки ---------- */
-function wFill(c,o,g,bon){var w=g.w;c.use='w';c.w=Object.assign({bn:g.n},w);if(bon)c.w.b=bon;
- c.short=(w.d?(w.d[1]?w.d[0]+'к'+w.d[1]:w.d[0])+' '+w.t:'особое')+(bon?' · +'+bon:'');o.fight=1;o.slot='hand';o.prof=wProf(g.n,w.cat)?1:0}
-function aFill(c,o,g,bon){var a=g.a;o.fight=1;o.armt=a.t;if(a.metal)o.metal=1;
- if(a.t==='shield'){c.acb=a.b+(bon||0);c.shield=1;o.shield=1;o.slot='hand';c.short='+'+c.acb+' к классу доспеха'}
- else{c.arm={b:a.b+(bon||0),dx:a.t==='light'?'full':a.t==='medium'?'max2':'none'};if(a.str)c.arm.str=a.str;if(a.st)c.arm.st=1;o.slot='body';
-  c.short='КД '+c.arm.b+(a.t==='light'?' + Ловкость':a.t==='medium'?' + Ловкость (до +2)':'')}}
-function bases(r){if(r.k!=='m')return null;var l=r.t==='w'?r.bw:r.t==='a'?r.ba:null;if(!l)return null;
- if(l[0]==='*')l=DB.G.filter(function(g){return g.c==='w'}).map(function(g){return g.id});return l}
-function build(r,s){var c={n:r.n,short:'',meta:''},o={q:1,db:r.id,soc:0,fight:0,c:c},key='d_'+r.id;
- if(r.k==='g'){c.meta=(r.c==='a'?ARMN[r.a.t]+(r.a.metal?' · из металла':''):(r.sub||'снаряжение').toLowerCase())+(r.src?' · '+r.src:'');
-  if(r.c==='w')wFill(c,o,r,0);else if(r.c==='a')aFill(c,o,r,0);else c.short=r.ct?'цена '+r.ct:(r.sub||'').toLowerCase();
-  if(r.hl){c.use={k:'heal',l:r.n,n:r.hl[0],s:r.hl[1],b:r.hl[2]};c.short=r.hl[0]+'к'+r.hl[1]+' + '+r.hl[2]+' хитов';o.fight=1}
-  if(r.use){c.use=r.use;o.fight=1}if(r.cons)c.cons=1;if(r.mag)c.mag=1;if(r.slot&&!c.cons&&!o.slot)o.slot=r.slot;if(r.pk)o.q=r.pk;return{key:key,o:o}}
- var v=null;if(r.vr){if(s.vr==null)return null;v=r.vr[s.vr];key+='_'+s.vr;c.n=v.n||(r.n+' '+v.s)}
- var rar=v?v.r:r.r,bon=v&&v.b?v.b:0,bl=bases(r),bid=null;
- c.mag=1;if(r.att)c.att=1;if(r.cons)c.cons=1;c.meta=TYPEN[r.t]+(rar?' · '+RARN[rar]:'')+(r.att?' · нужна настройка':'');c.short=rar?RARN[rar]:'волшебный предмет';
- if(bl){bid=bl.length===1?bl[0]:s.base;if(!bid||!BY[bid])return null;var g=BY[bid];if(bl.length>1)key+='_'+bid;o.bs=bid;
-  if(r.t==='w'){wFill(c,o,g,bon||(r.wb?r.wb[0]:0));if(v&&v.b)c.n=g.n+' '+v.s;else if(bl.length>1)c.short=g.n.toLowerCase()+' · '+c.short}
-  else{aFill(c,o,g,bon||(r.ab?r.ab[0]:0));if(v&&v.b)c.n=g.n+' '+v.s;else if(bl.length>1)c.short=g.n.toLowerCase()+' · '+c.short}}
- if(r.acb&&!c.acb){c.acb=r.acb;if(r.acna)c.acna=1}
- var ax=(v&&v.abs)||r.abs;if(ax)c.abs=ax;if(r.sv)c.sv=r.sv;if(r.ck)c.ck=r.ck;if(r.sab&&bon)c.sab=bon;
- if(r.ch){c.ch=r.ch;c.rg=r.rg?{n:r.rg[0],s:r.rg[1],b:r.rg[2]}:{n:0,s:1,b:0};if(!c.use)c.use={k:'charge',l:c.n}}
- if(v&&v.h){c.use={k:'heal',l:c.n,n:v.h[0],s:v.h[1],b:v.h[2]};c.short=v.h[0]+'к'+v.h[1]+' + '+v.h[2]+' хитов';o.fight=1}
- if(r.slot&&!c.cons&&!o.slot)o.slot=r.slot;
- return{key:key,o:o}}
-
-/* ---------- предметы базы в сумке: запись ICAT из сохранения, шторка, «!» ---------- */
-function reg(k){var o=S.items[k];if(!o||!o.c)return;
- ICAT[k]=Object.assign({},o.c,{dbk:1,d:function(){return dbBody(k)}});
- INFO['it_'+k]=function(){var it=ITEMS[k];if(!it||!S.items[k])return{t:'Предмет',sub:'',body:'<p>Этого предмета уже нет в сумке.</p>',acts:''};
-  return{t:esc(it.n),sub:it.meta||'предмет',body:it.d(),acts:it.acts(),bang:'dbq_i_'+k}}}
-function regAll(){Object.keys(S.items||{}).forEach(function(k){if(S.items[k]&&S.items[k].c&&!(ICAT[k]&&ICAT[k].dbk))reg(k)});
- Object.keys(ICAT).forEach(function(k){if(ICAT[k].dbk&&!S.items[k]){delete ICAT[k];delete INFO['it_'+k]}})}
-function dbBody(k){var o=S.items[k],c=ICAT[k]||{},r=BY[o.db]||null,h=facts(o,c,r);
- if(window.ITEMTXT&&DB)h+=excerpt(o.db);else both(function(ok){if(ok&&openInfoKey==='it_'+k)openInfo('it_'+k,true)});
- if(c.w)h+='<div class="itags"><button class="crow ck '+(o.prof?'on':'')+'" data-itag="'+k+':prof"><span><i class="box">'+(o.prof?'✓':'')+'</i>Владею этим оружием</span></button></div>';
- if(!c.cons&&!c.w&&!c.arm&&!c.shield)h+='<label class="dbsl"><span>Куда надевается</span><select data-dbslot="'+k+'"><option value="">не надевается</option>'
-  +Object.keys(EQTN).map(function(v){return '<option value="'+v+'" '+(o.slot===v?'selected':'')+'>'+EQTN[v]+'</option>'}).join('')+'</select></label>';
- return h}
-function qbox(r,title){var src=r.k==='g'?(r.src||"Player's Handbook"):r.src,u=r.k==='g'?DB.ug:'https://dnd.su/items/'+r.u+'/';
- return '<div class="qbox"><div class="qh">'+esc(title||((r.fn||r.n)+(r.en?' ['+r.en+']':'')))+'</div>'
-  +(r.k==='m'?'<p><i>'+esc(r.ln)+'</i></p>'+(r.ct?'<p><b>Рекомендованная стоимость:</b> '+esc(r.ct)+'</p>':''):'')
-  +(ITEMTXT[r.id]||'')+'<div class="qsrc">Источник: '+esc(src||'dnd.su')+', перевод dnd.su. <a class="dsu" href="'+u+'" target="_blank" rel="noopener">Открыть на dnd.su ↗</a></div></div>'}
-function quote(key){var inv=key.indexOf('i_')===0,id=key.slice(2),bs=null,back;
- if(inv){var o=S.items[id];back='<button class="ghost" data-info="it_'+id+'">← Назад</button>';if(o){bs=o.bs;id=o.db}else id=null}
- else{back='<button class="ghost" data-info="dbi_'+id+'">← Назад</button>';if(sel&&sel.id===id)bs=sel.base}
- var head={t:'Правила дословно',sub:'точная цитата с dnd.su, можно показать мастеру',acts:back};
- if(!DB||!window.ITEMTXT){var me='dbq_'+key;both(function(ok){if(openInfoKey===me&&ok)openInfo(me,true);else if(openInfoKey===me){failed=true;openInfo(me,true)}});
-  head.body=failed?'<p>Текст не открылся: нужен интернет.</p><button class="need" data-info="dbq_'+key+'"><span>Попробовать ещё раз</span><i>›</i></button>':'<p class="mu">Открываю точный текст…</p>';failed=false;return head}
- var r=BY[id];if(!r){head.body='<p>Этого предмета нет в базе.</p>';return head}
- head.body=qbox(r)+(bs&&BY[bs]&&bs!==id?qbox(BY[bs],'Основа: '+BY[bs].n):'');return head}
-
-/* ---------- карточка предмета в поиске ---------- */
-function haveN(id){var n=0;Object.keys(S.items).forEach(function(k){if(S.items[k].db===id)n+=S.items[k].q});return n}
-function metaOf(r){if(r.k==='g')return (r.sub||'').toLowerCase()+(r.ct?' · '+r.ct:'');
- return TYPEN[r.t]+' · '+RARN[r.r]+(r.att?' · настройка':'')}
-function chips(title,list,cur,attr){return '<div class="dbch"><small>'+title+'</small><div>'+list.map(function(x){return '<button type="button" class="'+(String(cur)===String(x[0])?'on':'')+'" '+attr+'="'+x[0]+'">'+esc(x[1])+'</button>'}).join('')+'</div></div>'}
-function card(id){var r=BY[id];if(!r)return{t:'Предмет',sub:'',body:'<p>База ещё открывается.</p>',acts:''};
- var bl=bases(r),need=[],h='';
- if(r.vr){h+=chips('Какой именно',r.vr.map(function(v,i){return[i,(v.n||v.s)+' · '+RARN[v.r]]}),sel.vr,'data-dbv');if(sel.vr==null)need.push('какой именно')}
- if(bl&&bl.length>1){var bt=r.t==='w'?'Какое это оружие':'Какой это доспех';
-  if(bl.length>10)h+='<label class="dbsl dbsb"><span>'+bt+'</span><select data-dbbs><option value="">выбери</option>'+bl.map(function(b){return '<option value="'+b+'" '+(sel.base===b?'selected':'')+'>'+esc(BY[b].n)+'</option>'}).join('')+'</select></label>';
-  else h+=chips(bt,bl.map(function(b){return[b,BY[b].n]}),sel.base,'data-dbb');if(!sel.base)need.push(r.t==='w'?'вид оружия':'вид доспеха')}
- var b=build(r,sel);if(b)h+=facts(b.o,b.o.c,r);else if(r.k==='m'&&r.ct)h+='<p class="mu">рекомендованная цена '+esc(r.ct)+'</p>';
- if(window.ITEMTXT)h+=excerpt(id);else load('t',function(ok){if(ok&&openInfoKey==='dbi_'+id)openInfo('dbi_'+id,true)});
- var have=haveN(id),acts='';
- if(need.length)acts='<button disabled>Сначала выбери выше: '+need.join(' и ')+'</button>';
- else{acts='<button data-act="dbAdd">Положить в сумку'+(b&&b.o.q>1?' ('+b.o.q+' шт.)':'')+'</button>';
-  if(r.k==='g'&&r.cp)acts+=purse()>=r.cp?'<button class="ghost" data-act="dbBuy">Купить: заплатить '+esc(r.ct)+'</button>':'<button class="ghost" disabled>Купить за '+esc(r.ct)+': монет не хватает</button>'}
- return{t:esc(b?b.o.c.n:(r.fn||r.n)),sub:(b?b.o.c.meta:r.k==='g'?(r.sub||'').toLowerCase():metaOf(r))+(have?' · в сумке '+have:''),body:h,acts:acts,bang:'dbq_c_'+id}}
-function pay(v){if(purse()<v)return false;var m=S.money,rem=v,ord=['pp','gp','sp','cp'];
- ord.forEach(function(k){var n=Math.min(m[k]||0,Math.floor(rem/MV[k]));m[k]=(m[k]||0)-n;rem-=n*MV[k]});
- if(rem>0){var k=['cp','sp','gp','pp'].find(function(k){return(m[k]||0)>0&&MV[k]>rem});m[k]--;var ch=MV[k]-rem;ord.forEach(function(j){if(MV[j]<MV[k]){var n=Math.floor(ch/MV[j]);m[j]=(m[j]||0)+n;ch-=n*MV[j]}})}
- return true}
-function addSel(buy){if(!sel||!DB)return;var r=BY[sel.id],b=build(r,sel);if(!b)return;
- if(buy&&(!r.cp||!pay(r.cp)))return;
- if(S.items[b.key])S.items[b.key].q=(S.items[b.key].q||0)+b.o.q;else S.items[b.key]=b.o;
- reg(b.key);syncItems();save();renderAll();vib([10,40,15]);closeDrawer();renderList(sel.id)}
-
-/* ---------- окно поиска ---------- */
-function el(){var e=$('dbp');if(e)return e;e=document.createElement('div');e.id='dbp';e.className='dbp';
- e.innerHTML='<div class="dbin"><div class="dbh"><h2>Добавить предмет</h2><button type="button" class="dbx" data-dbclose aria-label="Закрыть">✕</button></div>'
- +'<input id="dbq" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Название: меч, зелье, верёвка…">'
- +'<div class="dbc" id="dbc"></div>'
- +'<div class="dbf"><select id="dbk"><option value="all">Все предметы</option><option value="g">Обычные вещи</option><option value="m">Волшебные</option><option value="core">Волшебные: основные книги</option></select>'
- +'<select id="dbr"><option value="">Редкость</option>'+[1,2,3,4,5,6].map(function(i){return '<option value="'+i+'">'+RARN[i][0].toUpperCase()+RARN[i].slice(1)+'</option>'}).join('')+'</select>'
- +'<select id="dbpr"><option value="">Цена</option><option value="100">до 1 зм</option><option value="1000">до 10 зм</option><option value="5000">до 50 зм</option><option value="10000">до 100 зм</option><option value="50000">до 500 зм</option><option value="500000">до 5 000 зм</option><option value="hi">дороже 5 000 зм</option></select>'
- +'<select id="dba"><option value="">Настройка</option><option value="1">Нужна</option><option value="0">Не нужна</option></select></div>'
- +'<div class="dbn" id="dbn"></div><div class="dbl" id="dbl"></div>'
- +'<button type="button" class="dbown" data-act="iaddOwn">Нет в базе? Вписать свой предмет вручную</button></div>';
- document.body.appendChild(e);
- $('dbq').addEventListener('input',function(){st.q=this.value;st.lim=60;renderList()});
- $('dbq').addEventListener('keydown',function(ev){if(ev.key==='Enter')this.blur()});
- [['dbk','kind'],['dbr','rar'],['dbpr','price'],['dba','att']].forEach(function(p){$(p[0]).addEventListener('change',function(){st[p[1]]=this.value;st.lim=60;renderList();this.classList.toggle('on',!!this.value&&this.value!=='all')})});
- $('dbl').addEventListener('scroll',function(){if(this.scrollTop+this.clientHeight>this.scrollHeight-240&&st.lim<st.total){st.lim+=80;renderList(null,true)}});
- e.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;
-  if(t.hasAttribute('data-dbclose')){close();return}
-  if(t.dataset.dbcat){st.cat=t.dataset.dbcat;st.lim=60;renderCats();renderList();vib(6);return}
-  if(t.hasAttribute('data-dbretry')){openP();return}
-  if(t.hasAttribute('data-dbreset')){st.q='';st.kind='all';st.cat='all';st.rar='';st.price='';st.att='';$('dbq').value='';['dbk','dbr','dbpr','dba'].forEach(function(i){$(i).value=i==='dbk'?'all':'';$(i).classList.remove('on')});renderCats();renderList();return}});
- return e}
-function renderCats(){$('dbc').innerHTML=CATS.map(function(c){return '<button type="button" class="'+(st.cat===c[0]?'on':'')+'" data-dbcat="'+c[0]+'">'+c[1]+'</button>'}).join('')}
-function filt(){var tk=norm(st.q).split(/\s+/).filter(Boolean),q0=tk.join(' ');
- var out=LIST.filter(function(r){
-  if(st.cat!=='all'&&r.cat!==st.cat)return false;
-  if(st.kind==='g'&&r.k!=='g')return false;if((st.kind==='m'||st.kind==='core')&&r.k!=='m')return false;if(st.kind==='core'&&!CORE[r.sa])return false;
-  if(st.rar){var x=+st.rar;if(r.k!=='m')return false;if(!(r.r===x||(r.vr&&r.vr.some(function(v){return v.r===x}))))return false}
-  if(st.att){if(r.k!=='m'||(!!r.att)!==(st.att==='1'))return false}
-  if(st.price){if(r.cp==null)return false;if(st.price==='hi'){if(r.cp<=500000)return false}else if(r.cp>+st.price)return false}
-  for(var i=0;i<tk.length;i++)if(r.s.indexOf(tk[i])<0)return false;return true});
- if(q0)out.sort(function(a,b){var x=a.s.indexOf(q0)===0?0:1,y=b.s.indexOf(q0)===0?0:1;return x-y});
- return out}
-function rowHtml(r){var hv=haveN(r.id);return '<button type="button" class="dbr'+(r.k==='m'?' m r'+r.r:'')+'" data-info="dbi_'+r.id+'" data-row="'+r.id+'"><span class="n"><b>'+esc(r.fn||r.n)+'</b>'+(hv?'<i class="hv">в сумке '+hv+'</i>':'')+'</span><small>'+esc(metaOf(r))+'</small></button>'}
-function renderList(bump,keep){var L=$('dbl');if(!L)return;
- if(!DB){L.innerHTML=failed?'<div class="dbmsg"><p>База предметов не открылась: нужен интернет.</p><button type="button" class="need" data-dbretry><span>Попробовать ещё раз</span><i>›</i></button></div>':'<div class="dbmsg"><p>Открываю базу предметов…</p></div>';$('dbn').textContent='';return}
- var a=filt(),top=keep||bump?L.scrollTop:0;st.total=a.length;
- $('dbn').textContent=a.length?'найдено '+a.length+' · нажми на предмет, чтобы посмотреть и взять':'';
- L.innerHTML=a.length?a.slice(0,st.lim).map(rowHtml).join(''):'<div class="dbmsg"><p>Ничего не нашлось.</p><button type="button" class="need" data-dbreset><span>Сбросить поиск и фильтры</span><i>›</i></button></div>';
- L.scrollTop=top;
- if(bump){var b=L.querySelector('[data-row="'+bump+'"]');if(b&&b.animate)b.animate([{transform:'scale(1)'},{transform:'scale(.96)'},{transform:'scale(1.02)'},{transform:'scale(1)'}],{duration:320,easing:'cubic-bezier(.3,1.6,.5,1)'})}}
-function openP(q){var e=el();closeDrawer();failed=false;if(q!=null){st.q=q;st.cat='all';st.lim=60;$('dbq').value=q}
- e.classList.add('on');renderCats();renderList();
- load('i',function(ok){failed=!ok;renderList();if(ok)load('t')})}
-function close(){var e=$('dbp');if(e)e.classList.remove('on');closeDrawer()}
-
-/* ---------- обёртки над кодом листа ---------- */
-var _inv=invAct;
-invAct=function(a){
- if(a==='iadd'){openP();return true}
- if(a==='iaddOwn'){close();return _inv('iadd')}
- if(a==='dbAdd'||a==='dbBuy'){addSel(a==='dbBuy');return true}
- if(a.indexOf('dbFind:')===0){openP(a.slice(7));return true}
- if(a.indexOf('atk:w:')===0){var p=a.split(':'),k=p[2],o=S.items[k],c=ICAT[k]||{};if(!o||!c.w)return true;
-  if(typeof noAct==='function'&&noAct())return true;if(typeof busy!=='undefined'&&busy)return true;
-  if(c.w.amm&&AMMO[c.w.bn]){var ak=ammoKey(c.w);if(!ak)return true;S.items[ak].q--;save();renderAll()}
-  closeDrawer();d20(wSpec(k,p[3]==='2'));return true}
- return _inv(a)};
-var _acts=itemActs;
-itemActs=function(k){var o=S.items[k],c=ICAT[k]||{},a='';
- if(o&&o.c&&c.w){var hit=wHit(k);
-  if(typeof wfB==='function'&&wfB())a='<button disabled>В облике зверя оружие не взять в лапы</button>';
-  else if(c.w.amm&&AMMO[c.w.bn]&&!ammoKey(c.w))a='<button class="need" data-act="dbFind:'+AMMO[c.w.bn]+'"><span>Нет боеприпасов: добавь «'+AMMO[c.w.bn]+'»</span><i>›</i></button>';
-  else{a='<button data-act="atk:w:'+k+'">'+(c.w.rg&&!c.w.thr?'Выстрелить':'Атаковать')+': к20 '+sg(hit)+(c.w.amm&&AMMO[c.w.bn]?' (боеприпасов '+S.items[ammoKey(c.w)].q+')':'')+'</button>';
-   if(c.w.ver&&c.w.ver.length)a+='<button class="ghost" data-act="atk:w:'+k+':2">Двумя руками: урон '+c.w.ver[0]+'к'+c.w.ver[1]+'</button>'}}
- return a+_acts(k)};
-var _sync=syncItems;syncItems=function(){regAll();abSync();return _sync()};
-var _d20=d20;d20=function(spec){if(spec&&spec.bonus&&(spec.kind==='save'||spec.kind==='check')){var n=sumFx(spec.kind==='save'?'sv':'ck');if(n)spec.bonus=spec.bonus.concat([{l:'предметы',v:n}])}return _d20(spec)};
-var _open=openInfo;
-openInfo=function(k,re){
- if(typeof k==='string'){
-  if(k.indexOf('dbi_')===0){var id=k.slice(4);if(!sel||sel.id!==id)sel={id:id,vr:null,base:null};INFO[k]=function(){return card(id)}}
-  else if(k.indexOf('dbq_')===0){var q=k.slice(4);INFO[k]=function(){return quote(q)}}}
- return _open(k,re)};
-/* класс доспеха: вещь «только без доспеха и щита» (наручи защиты) не считается, когда они надеты */
-if(typeof acParts==='function'){var _ap=acParts;acParts=function(){var P=_ap();if(P.other&&(P.A||P.shk)){var o2=P.other.filter(function(x){return!(ICAT[x[0]]||{}).acna});
-  if(o2.length!==P.other.length){P.other=o2;P.oth=o2.reduce(function(a,x){return a+x[1]},0);P.total=P.base+P.dxv+P.sh+P.oth}}return P}}
-else{
- /* лист без расчёта от надетого (Филипп): считаем здесь. null = ничего защитного не надето, остаётся число из листа (S.ac) */
- window.gearAC=function(){var dx=mod(S.ab.dex),bk=S.eq&&S.eq.body,A=bk&&S.items[bk]&&(ICAT[bk]||{}).arm||null,sh=0,shk=null,oth=[],seen={};
-  Object.keys(S.eq||{}).forEach(function(sl){var k=S.eq[sl],o=S.items[k];if(!o||seen[k])return;seen[k]=1;var c=ICAT[k]||{},b=c.acb||0;if(!b||(c.att&&!o.on))return;
-   if(c.shield){if(shk)return;shk=k;sh=b}else oth.push([k,b,c.acna])});
-  oth=oth.filter(function(x){return!(x[2]&&(A||shk))});if(!A&&!shk&&!oth.length)return null;
-  var dxv=A?(A.dx==='full'?dx:A.dx==='max2'?Math.min(2,dx):0):0,base=A?A.b+dxv:S.ac,o=oth.reduce(function(a,x){return a+x[1]},0);
-  return{A:A,bk:A?bk:null,base:base,sh:sh,shk:shk,oth:oth,o:o,total:base+sh+o}};
- if(INFO.ac){var _ac=INFO.ac;INFO.ac=function(){var d=_ac(),g=gearAC();if(!g)return d;var nm=function(k){return esc(ITEMS[k]?ITEMS[k].n:'')},rows=[];
-  rows.push(g.A?'<p><b>'+g.base+'</b> · '+nm(g.bk)+' (основа '+g.A.b+(g.A.dx==='none'?'':' + Ловкость'+(g.A.dx==='max2'?', не больше +2':''))+')</p>':'<p><b>'+g.base+'</b> · без доспеха (10 + Ловкость)</p>');
-  if(g.shk)rows.push('<p><b>+'+g.sh+'</b> · '+nm(g.shk)+'</p>');g.oth.forEach(function(x){rows.push('<p><b>+'+x[1]+'</b> · '+nm(x[0])+'</p>')});
-  var w='';if(g.A&&!aProf(S.items[g.bk].armt))w+='<div class="how bad">На тебе доспех, а владения им у класса «'+esc(cls())+'» нет: помеха на проверки, спасброски и атаки Силы и Ловкости, и <b>колдовать нельзя</b>.</div>';
-  if(g.shk&&!aProf('shield'))w+='<div class="how bad">В руке щит, а владения щитами у класса «'+esc(cls())+'» нет: помеха на проверки, спасброски и атаки Силы и Ловкости, и <b>колдовать нельзя</b>.</div>';
-  d.sub='от надетого: '+g.total+(effAC()!==g.total?' · сейчас '+effAC():'');d.body='<div class="dbac">'+rows.join('')+'</div>'+w+d.body;return d}}}
-document.addEventListener('click',function(e){var t=e.target.closest('[data-dbv],[data-dbb]');if(!t||!sel)return;e.stopImmediatePropagation();
- if(t.dataset.dbv!=null)sel.vr=+t.dataset.dbv;else sel.base=t.dataset.dbb;vib(6);openInfo('dbi_'+sel.id,true)},true);
-document.addEventListener('change',function(e){var t=e.target;if(!t||!t.dataset)return;
- if(t.hasAttribute('data-dbbs')){if(sel){sel.base=t.value||null;openInfo('dbi_'+sel.id,true)}return}
- if(!t.dataset.dbslot)return;var k=t.dataset.dbslot,o=S.items[k];if(!o)return;
- if(t.value)o.slot=t.value;else delete o.slot;eqClean();save();renderAll();openInfo('it_'+k,true)});
-
-var css=document.createElement('style');css.textContent=
-'.dbp{position:fixed;inset:0 0 calc(-1*var(--gap)) 0;z-index:79;display:none;background:var(--bg,#0e0b10)}.dbp.on{display:block}'
-+'.dbin{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:7px;padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + var(--sb) + var(--gap))}'
-+'.dbh{display:flex;align-items:center;justify-content:space-between;flex:none}.dbh h2{margin:0;font-size:21px;line-height:1.1;color:var(--ink)}'
-+'.dbx{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);color:var(--ink);font-size:17px;flex:none}'
-+'#dbq{flex:none;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ink);font:inherit;font-size:16px;text-align:left;-webkit-appearance:none;appearance:none}'
-+'#dbq:focus{outline:none;border-color:var(--gold)}'
-+'.dbc{flex:none;display:flex;flex-wrap:wrap;gap:5px}.dbc button,.dbch button{padding:5px 9px;border-radius:9px;border:1px solid var(--line);color:var(--mute);font-size:13px;line-height:1.15;background:rgba(0,0,0,.18)}'
-+'.dbc button.on,.dbch button.on{color:var(--ink);border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}'
-+'.dbf{flex:none;display:grid;grid-template-columns:1.3fr 1fr .78fr 1.1fr;gap:4px}.dbf select{min-width:0;width:100%;padding:7px 2px 7px 5px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--mute);font:inherit;font-size:12.5px;text-overflow:ellipsis}'
-+'.dbf select.on{color:var(--ink);border-color:var(--gold)}.dbf option,.dbsl option{color:#111;background:#fff}'
-+'.dbn{flex:none;font-size:12px;color:var(--mute);min-height:14px;padding:0 2px}'
-+'.dbl{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.2)}'
-+'.dbr{display:block;width:100%;text-align:left;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);position:relative}.dbr:last-child{border-bottom:0}'
-+'.dbr .n{display:flex;align-items:baseline;gap:8px}.dbr b{font-weight:600;font-size:15.5px;color:var(--ink);line-height:1.2}.dbr small{display:block;font-size:12.5px;color:var(--mute);margin-top:1px}'
-+'.dbr .hv{margin-left:auto;flex:none;font-style:normal;font-size:11.5px;color:var(--gold2,var(--gold));border:1px solid var(--gold);border-radius:7px;padding:1px 6px}'
-+'.dbr.m::before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:3px;border-radius:2px;background:#8a8f98}'
-+'.dbr.r2::before{background:#5fbf7a}.dbr.r3::before{background:#5aa2e6}.dbr.r4::before{background:#a67be8}.dbr.r5::before{background:#e8a04a}.dbr.r6::before{background:#e0625c}.dbr.r7::before{background:linear-gradient(#5fbf7a,#5aa2e6,#a67be8)}.dbr.r0::before{background:#5c6068}'
-+'.dbmsg{padding:18px 14px;color:var(--mute);font-size:15px}.dbmsg p{margin:0 0 10px}'
-+'.dbown{flex:none;padding:10px;border-radius:12px;border:1px dashed var(--line);color:var(--mute);font-size:14px}'
-+'.dbch{margin:2px 0 10px}.dbch small{display:block;font-size:12.5px;color:var(--mute);margin-bottom:5px}.dbch div{display:flex;flex-wrap:wrap;gap:5px}.dbch button{font-size:14px;padding:7px 10px;color:var(--ink)}'
-+'.info p.dbex{font-size:14.5px;color:var(--mute);border-left:2px solid var(--line);padding-left:9px}'
-+'.dbsl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:14.5px}.dbsl select{flex:1;min-width:0;max-width:62%;padding:7px 6px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ink);font:inherit;font-size:14px}'
-+'.info .how.bad{border-left-color:var(--red2,#c0566a);background:rgba(208,101,111,.09)}'
-+'.dbsb{margin:0 0 10px}.dbsb select{max-width:56%}'
-+'.dbac p{margin:0 0 4px}.dbac{margin-bottom:8px}'
-+'.qbox h4{margin:8px 0 4px;font-size:14.5px}.qbox table{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}.qbox td{border-top:1px solid var(--line);padding:4px 6px;vertical-align:top}.qbox tr.th td{font-weight:600}.qbox ul,.qbox ol{margin:0 0 7px;padding-left:18px}'
-+'@media (max-height:640px){.dbin{gap:5px}.dbh h2{font-size:18px}.dbx{width:32px;height:32px}#dbq{padding:7px 10px}.dbc button{padding:4px 7px;font-size:12px}.dbf select{padding:5px 3px}.dbown{padding:7px}}';
-document.head.appendChild(css);
-regAll();
-if(Object.keys(S.items||{}).some(function(k){return S.items[k]&&S.items[k].c}))setTimeout(function(){try{renderAll()}catch(e){}},0);
-})();
-/* ===== КОНЕЦ БАЗЫ ПРЕДМЕТОВ ===== */
 /* =====================================================================
    ВДОХНОВЕНИЕ = ПЕРЕБРОС ОДНОГО КУБИКА (правило мастера, 2026-11-29)
    После любого броска (к20 атаки, проверки, спасброска, кости урона,
@@ -7633,7 +7323,656 @@ const _sA=act;act=function(a){const had=S.insp;const r=_sA.apply(this,arguments)
  if(a==='inspGet'&&!had&&S.insp){try{closeDrawer()}catch(e){}setTimeout(()=>window.inspCelebrate(),260)}return r};
 })();
 
-const BUILD='2026-11-30-116';
+/* ===== БАЗА ПРЕДМЕТОВ DND.SU (2026-11-29) =====
+   Кнопка «+ Предмет» открывает поиск по базе: 220 обычных вещей и 916 волшебных предметов с dnd.su (редакция 2014).
+   Данные лежат отдельно и подгружаются при первом открытии: ../items/index.js (список) и ../items/text.js (дословные тексты).
+   Предмет из базы хранится в S.items['d_<id>…'] = {q, db, bs, c:{запись как в ICAT}, slot, prof…}: вся механика (урон, КД, заряды)
+   копируется в сохранение, поэтому лист работает и без файлов базы; из базы берётся только текст «!».
+   Блок одинаковый во всех листах, вставляется скриптом /mnt/project-files/база-предметов/inject.py.
+   ЖИВЫЕ ПРЕДМЕТЫ (2026-11-30): у каждого предмета базы есть свойства c.fx (разметка по тексту dnd.su, см. /mnt/project-files/живые-предметы/).
+   Пока вещь действует (надета или в руке, настроена, если нужно), её свойства сами появляются на «Персонаже» (цифры и строка «Вещи»),
+   в «Общении» и в «Бою» (действие, бонусное действие, реакция). Свойство: {n,t,x:p|a|b|r|f|m,w:'csf',c заряды,u [раз,когда],cons,sv,dc,atk,roll,dur,m:[изменения цифр],if}. */
+(function(){
+var DBVER='2026-11-30',DBURL='../items/',FXV=2;
+var DB=null,BY={},LIST=[];
+var st={q:'',kind:'all',cat:'all',rar:'',price:'',att:'',lim:60};
+var sel=null,busyLoad={i:0,t:0},wait={i:[],t:[]},failed=false;
+var norm=function(s){return String(s||'').toLowerCase().replace(/ё/g,'е')};
+var RARN=['без редкости','обычный','необычный','редкий','очень редкий','легендарный','артефакт','редкость разная'];
+var TYPEN={w:'оружие',a:'доспех',r:'кольцо',s:'посох',d:'волшебная палочка',o:'жезл',p:'зелье',c:'свиток',x:'чудесный предмет'};
+var CATS=[['all','Все'],['weapon','Оружие'],['armor','Доспехи'],['gear','Снаряжение'],['tool','Инструменты'],['pack','Наборы'],['potion','Зелья'],['scroll','Свитки'],['ring','Кольца'],['wand','Палочки'],['staff','Посохи'],['rod','Жезлы'],['wond','Чудесные']];
+var GC={w:'weapon',a:'armor',g:'gear',t:'tool',p:'pack'},MC={w:'weapon',a:'armor',r:'ring',s:'staff',d:'wand',o:'rod',p:'potion',c:'scroll',x:'wond'};
+var CORE={DMG14:1,XGE:1,TCE:1};
+/* владения по классу (PHB 2014): простым оружием из списка и доспехами */
+var WPROF={'Чародей':['Кинжал','Дротик','Праща','Боевой посох','Арбалет, лёгкий'],'Друид':['Дубинка','Кинжал','Дротик','Метательное копьё','Булава','Боевой посох','Скимитар','Серп','Праща','Копьё']};
+var APROF={'Чародей':[],'Друид':['light','medium','shield']};
+var AMMO={'Короткий лук':'Стрелы','Длинный лук':'Стрелы','Большой длинный лук':'Стрелы','Арбалет, лёгкий':'Арбалетные болты','Арбалет, ручной':'Арбалетные болты','Арбалет, тяжёлый':'Арбалетные болты','Лёгкий многозарядный арбалет':'Арбалетные болты','Праща':'Снаряды для пращи','Духовая трубка':'Иглы для трубки'};
+var ARMN={light:'лёгкий доспех',medium:'средний доспех',heavy:'тяжёлый доспех',shield:'щит'};
+var ABN={str:'Сила',dex:'Ловкость',con:'Телосложение',int:'Интеллект',wis:'Мудрость',cha:'Харизма'};
+var cls=function(){return S.cls||''};
+/* вещь действует: есть в сумке, настроена (если нужно) и надета (если её носят) */
+var worn=function(k){return Object.keys(S.eq||{}).some(function(s){return S.eq[s]===k})};
+/* облик зверя: вещи работают, только если при превращении выбрано «надето на зверя» (S.wf.g, правило мастера) */
+function gearWorn(){var g=(S.wf&&S.wf.g)||S.wfGear;return g==='worn'}
+function live(k){var o=S.items[k],c=ICAT[k]||{};if(!o||!o.c||!(o.q>0))return false;if(c.att&&!o.on)return false;
+ if(typeof wfB==='function'&&wfB()&&!gearWorn())return false;
+ if(c.um==='carry'||c.um==='cons')return true;
+ return !o.slot||worn(k)}
+function sumFx(f){var n=0;Object.keys(S.items||{}).forEach(function(k){var c=S.items[k].c;if(c&&c[f]&&live(k))n+=c[f]});return n}
+window.gearSp=function(){return sumFx('sab')+msum('sab')};window.gearDc=function(){return msum('sdc')};window.gearInit=function(){return msum('init')};
+/* характеристика от вещи: меняем S.ab сами и помним прежнее значение в S.abx, чтобы вернуть */
+function abSync(){var X=S.abx||{},ch=0,lv=S.level||1,want={};
+ Object.keys(X).forEach(function(id){if(id.indexOf('|')<0){X[id+'|'+X[id].a]=X[id];delete X[id];ch=1}});
+ Object.keys(S.items||{}).forEach(function(k){var c=S.items[k].c;if(c&&c.abs&&!c.fx&&live(k))want[k+'|'+c.abs[0]]={a:c.abs[0],v:c.abs[1]}});
+ mods().forEach(function(x){var m=x.m;if((m.k!=='abs'&&m.k!=='abp')||x.cond||!ABN[m.ab])return;var id=x.id+'|'+m.ab;if(m.k==='abs')want[id]={a:m.ab,v:+m.v};else want[id]={a:m.ab,p:+m.v,mx:+m.max||30}});
+ Object.keys(X).forEach(function(id){var e=X[id];if(want[id])return;if(S.ab[e.a]===e.v){S.ab[e.a]=e.p;if(e.h&&S.hp){S.hp.max=Math.max(1,S.hp.max-e.h);S.hp.cur=Math.max(S.hp.cur>0?1:0,Math.min(S.hp.max,S.hp.cur-e.h))}}delete X[id];ch=1});
+ Object.keys(want).forEach(function(id){if(X[id])return;var w=want[id],a=w.a,cur=S.ab[a],v=w.p!=null?Math.max(cur,Math.min(w.mx,cur+w.p)):w.v;if(!(cur<v))return;
+  if(Object.keys(X).some(function(j){return X[j].a===a}))return;
+  var e={a:a,p:cur,v:v};if(a==='con'&&S.hp){e.h=(mod(v)-mod(cur))*lv;S.hp.max+=e.h;S.hp.cur+=e.h}S.ab[a]=v;X[id]=e;ch=1});
+ if(ch){if(Object.keys(X).length)S.abx=X;else delete S.abx;try{save()}catch(e){}}}
+var wProf=function(bn,cat){var l=WPROF[cls()];return l?l.indexOf(bn)>=0:cat==='s'};
+var aProf=function(t){var l=APROF[cls()];return l?l.indexOf(t)>=0:true};
+
+/* ---------- загрузка файлов базы ---------- */
+function load(w,cb){if(w==='i'?window.ITEMDB:window.ITEMTXT){if(w==='i')prep();return cb&&cb(1)}
+ if(cb)wait[w].push(cb);if(busyLoad[w])return;busyLoad[w]=1;
+ var s=document.createElement('script');s.src=DBURL+(w==='i'?'index':'text')+'.js?v='+DBVER;
+ var fin=function(ok){busyLoad[w]=0;if(ok&&w==='i')prep();var l=wait[w].splice(0);l.forEach(function(f){f(ok)})};
+ s.onload=function(){fin(w==='i'?!!window.ITEMDB:!!window.ITEMTXT)};s.onerror=function(){s.remove();fin(0)};document.head.appendChild(s)}
+function prep(){if(DB||!window.ITEMDB)return;DB=window.ITEMDB;
+ DB.G.forEach(function(r){r.k='g';r.cat=GC[r.c];r.s=norm(r.n+' '+(r.sub||''));BY[r.id]=r;LIST.push(r)});
+ DB.M.forEach(function(r){r.k='m';r.cat=MC[r.t];r.s=norm((r.fn||r.n)+' '+(r.en||''));BY[r.id]=r;LIST.push(r)});
+ LIST.sort(function(a,b){return norm(a.fn||a.n)<norm(b.fn||b.n)?-1:1})}
+var both=function(cb){load('i',function(a){if(!a)return cb(0);load('t',cb)})};
+
+/* ---------- цифры оружия и доспехов для этого героя ---------- */
+function wAb(w){var s=mod(S.ab.str),d=mod(S.ab.dex);
+ if(w.fin)return d>=s?['Ловкость',d,'dex']:['Сила',s,'str'];
+ if(w.rg)return['Ловкость',d,'dex'];return['Сила',s,'str']}
+/* прибавки оружия: своя (w.b) и от включённых свойств этой же вещи: wa к атаке, wd к урону, wb к обоим, xd добавочные кубики */
+function wBon(k){var w=(ICAT[k]||{}).w||{},R={a:w.b||0,d:w.b||0,xd:[]};
+ mods().forEach(function(x){if(x.k!==k||x.cond)return;var m=x.m;if(m.k==='wa')R.a+=+m.v||0;else if(m.k==='wd')R.d+=+m.v||0;else if(m.k==='wb'&&x.fx){R.a+=+m.v||0;R.d+=+m.v||0}else if(m.k==='xd')R.xd.push([m.n,m.s,m.t])});return R}
+function wHit(k){var o=S.items[k],w=(ICAT[k]||{}).w;if(!w)return 0;return wAb(w)[1]+(o.prof?prof():0)+wBon(k).a}
+function wSpec(k,two,off){var o=S.items[k],c=ICAT[k]||{},w=c.w,ab=wAb(w),nm=o.n||c.n,B=wBon(k);
+ var bonus=[{l:ab[0],v:ab[1]}];if(o.prof)bonus.push({l:'мастерство',v:prof()});if(B.a)bonus.push({l:'оружие',v:B.a});
+ var sp={label:nm+(off?': вторая рука':': атака'),bonus:bonus,kind:'atk',ab:ab[2]},xt=B.xd.map(function(x){return x[0]+'к'+x[1]+' '+x[2]}).join(' и ');
+ if(w.d){var d=two&&w.ver&&w.ver.length?w.ver:w.d,am=off?Math.min(0,ab[1]):ab[1],kk=am+B.d;
+  sp.dmg=d[1]?{n:nm,dn:d[0],ds:d[1],k:kk,kl:ab[0]+(B.d?' и оружие':''),t:w.t+(two?' · двумя руками':'')+(off?' · без прибавки характеристики':'')+(xt?' · ещё '+xt+': кнопка ниже':''),fx:'steel'}:{n:nm,flat:1,k:Math.max(0,d[0]+kk),t:w.t,dn:1,ds:1}}
+ if(B.xd.length||hints('atk',ab[2],null,k).length)sp.after=function(){return xdBtns(B.xd,nm)+hintHtml(hints('atk',ab[2],null,k))};
+ return sp}
+function dmgTx(w,k){if(!w.d)return'';var kk=wAb(w)[1]+(k?wBon(k).d:(w.b||0));return w.d[1]?w.d[0]+'к'+w.d[1]+(kk?' '+sg(kk):''):String(Math.max(0,w.d[0]+kk))}
+function wProps(w){var p=[];if(w.lt)p.push('лёгкое');if(w.fin)p.push('фехтовальное');if(w.thr)p.push('метательное');if(w.amm)p.push('боеприпас');if(w.two)p.push('двуручное');
+ if(w.rch)p.push('досягаемость');if(w.hv)p.push('тяжёлое');if(w.ld)p.push('перезарядка');if(w.ver)p.push('универсальное');if(w.sp)p.push('особое');return p}
+function ammoKey(w){var n=AMMO[w.bn];if(!n)return'';var f=norm(n);
+ return Object.keys(S.items).find(function(k){var o=S.items[k];return o.q>0&&norm(o.n||(ICAT[k]||{}).n).indexOf(f)===0})||''}
+function facts(o,c,r,fk){var h='';
+ if(c.w){var w=c.w,ab=wAb(w),wk=fk&&S.items[fk]===o?fk:null,WB=wk?wBon(wk):{a:w.b||0,d:w.b||0,xd:[]},hit=ab[1]+(o.prof?prof():0)+WB.a,rg=w.rng?w.rng.split('/'):null;
+  h+='<p><b>'+(w.rg?'Дальнобойная':'Рукопашная')+' атака: к20 '+sg(hit)+'</b> ('+ab[0]+' '+sg(ab[1])+(o.prof?' + мастерство '+prof():'')+(WB.a?' + оружие '+WB.a:'')+').'
+   +(w.d?' Урон <b>'+dmgTx(w,wk)+'</b> '+esc(w.t)+(w.ver&&w.ver.length?', двумя руками '+w.ver[0]+'к'+w.ver[1]+((ab[1]+WB.d)?' '+sg(ab[1]+WB.d):''):'')+'.':'')
+   +(rg?' '+(w.rg&&!w.thr?'Дальность':'Можно метнуть:')+' '+rg[0]+' футов, с помехой до '+rg[1]+'.':'')+'</p>';
+  var pr=wProps(w);if(pr.length)h+='<p class="mu">'+esc(w.bn)+' · '+pr.join(', ')+'</p>';
+  if(!o.prof)h+='<div class="how">Владения этим оружием у класса «'+esc(cls())+'» нет, поэтому бонус мастерства к атаке не добавлен. Если владение есть (раса, черта), поставь галочку «Владею» ниже.</div>';
+  if(w.amm&&AMMO[w.bn])h+='<p class="mu">Каждый выстрел тратит один боеприпас: «'+AMMO[w.bn]+'» из сумки.</p>'}
+ if(c.arm){var A=c.arm,dx=mod(S.ab.dex),v=A.b+(A.dx==='full'?dx:A.dx==='max2'?Math.min(2,dx):0);
+  h+='<p>Пока надет: <b>класс доспеха '+v+'</b> (основа '+A.b+(A.dx==='full'?' + Ловкость '+sg(dx):A.dx==='max2'?' + Ловкость, но не больше +2':', Ловкость не добавляется')+').</p>';
+  var nt=[];if(A.str)nt.push('нужна Сила '+A.str+', иначе скорость меньше на 10 футов'+(S.ab.str<A.str?' (у тебя '+S.ab.str+')':''));if(A.st)nt.push('помеха на проверки Скрытности');
+  if(nt.length)h+='<p class="mu">'+nt.join(' · ')+'</p>';
+  if(!aProf(o.armt))h+='<div class="how bad">Владения таким доспехом у класса «'+esc(cls())+'» нет: в нём помеха на проверки, спасброски и атаки Силы и Ловкости, и <b>колдовать нельзя</b>.</div>'}
+ else if(c.shield){h+='<p>Пока надет: <b>+'+c.acb+' к классу доспеха</b>. Занимает одну руку.</p>';
+  if(!aProf('shield'))h+='<div class="how bad">Владения щитами у класса «'+esc(cls())+'» нет: с ним помеха на проверки, спасброски и атаки Силы и Ловкости, и <b>колдовать нельзя</b>.</div>'}
+ else if(c.acb)h+='<p>Пока '+(c.att?'надето и настроено':'надето')+': <b>+'+c.acb+' к классу доспеха</b>'+(c.acna?', если на тебе нет доспеха и щита':'')+'.</p>';
+ var wh='Пока '+(o.slot?'надето':'при тебе')+(c.att?' и настроено':'');
+ if(c.abs)h+='<p>'+wh+': <b>'+ABN[c.abs[0]]+' становится '+c.abs[1]+'</b>. Лист меняет её сам и вернёт прежнюю, когда снимешь'+(c.abs[0]==='con'?'; хиты тоже пересчитает':'')+'. Если она и так '+c.abs[1]+' или выше, ничего не меняется.</p>';
+ if(c.sv)h+='<p>'+wh+': <b>+'+c.sv+' ко всем спасброскам</b>'+(c.ck?' и <b>+'+c.ck+' ко всем проверкам характеристик</b>':'')+'. Лист прибавляет сам при броске.</p>';
+ if(c.sab)h+='<p>'+wh+': <b>+'+c.sab+' к броскам атаки заклинаниями</b>. Лист прибавляет сам.</p>';
+ if(c.use&&c.use.k==='heal')h+='<p><b>Действием</b> выпей или влей союзнику рядом: <b>'+c.use.n+'к'+c.use.s+' + '+c.use.b+' хитов</b>. Если пьёшь ты, лист сам прибавит хиты.</p>';
+ if(c.fx)h+=fxList(c,o,fk);
+ if(c.ch)h+='<p>Зарядов: <b>'+c.ch+'</b>. '+rgTx(c)+'</p>';
+ if(r&&r.k==='g'&&(r.ct||r.wt))h+='<p class="mu">'+[r.ct?'цена '+esc(r.ct):'',r.wt?'вес '+esc(r.wt):''].filter(Boolean).join(' · ')+'</p>';
+ if(r&&r.k==='m'&&r.ct)h+='<p class="mu">рекомендованная цена '+esc(r.ct)+'</p>';
+ return h}
+function excerpt(id){if(!window.ITEMTXT)return'';var h=String(ITEMTXT[id]||''),r=BY[id];
+ if(r&&r.k==='g'&&(r.c==='w'||r.c==='a'))return'';
+ if(r&&r.k==='g'&&r.c!=='p'&&!r.src){var i=h.indexOf('</p>');h=i>0?h.slice(i+4):''}
+ var t=h.replace(/<table[\s\S]*?<\/table>/g,' ').replace(/<\/(p|td|li|h4|tr)>/g,' ').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+ if(!t)return'';if(t.length>330)t=t.slice(0,t.lastIndexOf(' ',320))+'…';
+ return '<p class="dbex">'+esc(t)+'</p><p class="mu">Полный точный текст: значок «!» вверху.</p>'}
+
+/* ---------- сборка записи для сумки ---------- */
+function wFill(c,o,g,bon){var w=g.w;c.use='w';c.w=Object.assign({bn:g.n},w);if(bon)c.w.b=bon;
+ c.short=(w.d?(w.d[1]?w.d[0]+'к'+w.d[1]:w.d[0])+' '+w.t:'особое')+(bon?' · +'+bon:'');o.fight=1;o.slot='hand';o.prof=wProf(g.n,w.cat)?1:0}
+function aFill(c,o,g,bon){var a=g.a;o.fight=1;o.armt=a.t;if(a.metal)o.metal=1;
+ if(a.t==='shield'){c.acb=a.b+(bon||0);c.shield=1;o.shield=1;o.slot='hand';c.short='+'+c.acb+' к классу доспеха'}
+ else{c.arm={b:a.b+(bon||0),dx:a.t==='light'?'full':a.t==='medium'?'max2':'none'};if(a.str)c.arm.str=a.str;if(a.st)c.arm.st=1;o.slot='body';
+  c.short='КД '+c.arm.b+(a.t==='light'?' + Ловкость':a.t==='medium'?' + Ловкость (до +2)':'')}}
+function bases(r){if(r.k!=='m')return null;var l=r.t==='w'||r.t==='s'?r.bw:r.t==='a'?r.ba:null;if(!l)return null;
+ if(l[0]==='*')l=DB.G.filter(function(g){return g.c==='w'}).map(function(g){return g.id});return l}
+function build(r,s){var c={n:r.n,short:'',meta:''},o={q:1,db:r.id,soc:0,fight:0,c:c},key='d_'+r.id;
+ if(r.k==='g'){c.meta=(r.c==='a'?ARMN[r.a.t]+(r.a.metal?' · из металла':''):(r.sub||'снаряжение').toLowerCase())+(r.src?' · '+r.src:'');
+  if(r.c==='w')wFill(c,o,r,0);else if(r.c==='a')aFill(c,o,r,0);else c.short=r.ct?'цена '+r.ct:(r.sub||'').toLowerCase();
+  if(r.hl){c.use={k:'heal',l:r.n,n:r.hl[0],s:r.hl[1],b:r.hl[2]};c.short=r.hl[0]+'к'+r.hl[1]+' + '+r.hl[2]+' хитов';o.fight=1}
+  if(r.use){c.use=r.use;o.fight=1}if(r.cons)c.cons=1;if(r.mag)c.mag=1;if(r.slot&&!c.cons&&!o.slot)o.slot=r.slot;if(r.pk)o.q=r.pk;
+  var gf=fxOf(r,null,0);if(gf){c.fx=gf;if(r.ch){c.ch=r.ch;c.rg={n:0,s:1,b:0};if(r.rgw)c.rgw=r.rgw}fxFlags(c,o)}c.um=r.um||(c.cons?'cons':o.slot?'wear':'carry');o.fv=FXV;return{key:key,o:o}}
+ var v=null;if(r.vr){if(s.vr==null)return null;v=r.vr[s.vr];key+='_'+s.vr;c.n=v.n||(r.n+' '+v.s)}
+ var rar=v?v.r:r.r,bon=v&&v.b?v.b:0,bl=bases(r),bid=null;
+ c.mag=1;if(r.att)c.att=1;if(r.cons)c.cons=1;c.meta=TYPEN[r.t]+(rar?' · '+RARN[rar]:'')+(r.att?' · нужна настройка':'');c.short=rar?RARN[rar]:'волшебный предмет';
+ if(bl){bid=bl.length===1?bl[0]:s.base;if(!bid||!BY[bid])return null;var g=BY[bid];if(bl.length>1)key+='_'+bid;o.bs=bid;
+  var fx0=fxOf(r,v,bon),pm=function(kk){var n=0;(fx0||[]).forEach(function(f){if(f.x==='p'&&!f['if'])(f.m||[]).forEach(function(m){if(m.k===kk&&!m.vs&&+m.v>n)n=+m.v})});return n};
+  if(r.t==='s'){var sh0=c.short;wFill(c,o,g,bon||pm('wb'));c.short=sh0}
+  else if(r.t==='w'){wFill(c,o,g,bon||pm('wb')||(r.wb?r.wb[0]:0));if(v&&v.b)c.n=g.n+' '+v.s;else if(bl.length>1)c.short=g.n.toLowerCase()+' · '+c.short}
+  else{aFill(c,o,g,bon||pm('arm')||(r.ab?r.ab[0]:0));if(v&&v.b)c.n=g.n+' '+v.s;else if(bl.length>1)c.short=g.n.toLowerCase()+' · '+c.short}}
+ if(r.acb&&!c.acb){c.acb=r.acb;if(r.acna)c.acna=1}
+ var ax=(v&&v.abs)||r.abs;if(ax)c.abs=ax;if(r.sv)c.sv=r.sv;if(r.ck)c.ck=r.ck;if(r.sab&&bon)c.sab=bon;
+ var fx=fxOf(r,v,bon),ch=(v&&v.ch)||r.ch,rg=(v&&v.rg)||r.rg,rgw=(v&&v.rgw)||r.rgw;if(fx)c.fx=fx;if(r.cur)c.cur=1;
+ if(ch){c.ch=ch;if(rg!=='all')c.rg=rg?{n:rg[0],s:rg[1],b:rg[2]}:{n:0,s:1,b:0};if(rgw)c.rgw=rgw;if(!c.use&&!(fx||[]).some(function(f){return f.c}))c.use={k:'charge',l:c.n}}
+ if(v&&v.sh)c.short=v.sh;
+ var sl=(v&&v.slot)||r.slot;if(sl&&!c.cons&&!o.slot)o.slot=sl;
+ c.um=r.um||(c.cons?'cons':o.slot?'wear':'carry');if(fx)fxFlags(c,o);o.fv=FXV;
+ return{key:key,o:o}}
+
+/* ---------- предметы базы в сумке: запись ICAT из сохранения, шторка, «!» ---------- */
+function reg(k){var o=S.items[k];if(!o||!o.c)return;
+ ICAT[k]=Object.assign({},o.c,{dbk:1,_c:o.c,d:function(){return dbBody(k)}});
+ INFO['it_'+k]=function(){var it=ITEMS[k];if(!it||!S.items[k])return{t:'Предмет',sub:'',body:'<p>Этого предмета уже нет в сумке.</p>',acts:''};
+  return{t:esc(it.n),sub:it.meta||'предмет',body:it.d(),acts:it.acts(),bang:'dbq_i_'+k}}}
+function regAll(){Object.keys(S.items||{}).forEach(function(k){if(S.items[k]&&S.items[k].c&&!(ICAT[k]&&ICAT[k].dbk&&ICAT[k]._c===S.items[k].c))reg(k)});
+ Object.keys(ICAT).forEach(function(k){if(ICAT[k].dbk&&!S.items[k]){delete ICAT[k];delete INFO['it_'+k]}})}
+function dbBody(k){var o=S.items[k],c=ICAT[k]||{},r=BY[o.db]||null,h=facts(o,c,r,k);
+ if(window.ITEMTXT&&DB)h+=excerpt(o.db);else both(function(ok){if(ok&&openInfoKey==='it_'+k)openInfo('it_'+k,true)});
+ if(c.w)h+='<div class="itags"><button class="crow ck '+(o.prof?'on':'')+'" data-itag="'+k+':prof"><span><i class="box">'+(o.prof?'✓':'')+'</i>Владею этим оружием</span></button></div>';
+ if(!c.cons&&!c.w&&!c.arm&&!c.shield)h+='<label class="dbsl"><span>Куда надевается</span><select data-dbslot="'+k+'"><option value="">не надевается</option>'
+  +Object.keys(EQTN).map(function(v){return '<option value="'+v+'" '+(o.slot===v?'selected':'')+'>'+EQTN[v]+'</option>'}).join('')+'</select></label>';
+ return h}
+function qbox(r,title){var src=r.k==='g'?(r.src||"Player's Handbook"):r.src,u=r.k==='g'?DB.ug:'https://dnd.su/items/'+r.u+'/';
+ return '<div class="qbox"><div class="qh">'+esc(title||((r.fn||r.n)+(r.en?' ['+r.en+']':'')))+'</div>'
+  +(r.k==='m'?'<p><i>'+esc(r.ln)+'</i></p>'+(r.ct?'<p><b>Рекомендованная стоимость:</b> '+esc(r.ct)+'</p>':''):'')
+  +(ITEMTXT[r.id]||'')+'<div class="qsrc">Источник: '+esc(src||'dnd.su')+', перевод dnd.su. <a class="dsu" href="'+u+'" target="_blank" rel="noopener">Открыть на dnd.su ↗</a></div></div>'}
+function quote(key){var inv=key.indexOf('i_')===0,id=key.slice(2),bs=null,back;
+ if(inv){var o=S.items[id];back='<button class="ghost" data-info="it_'+id+'">← Назад</button>';if(o){bs=o.bs;id=o.db}else id=null}
+ else{back='<button class="ghost" data-info="dbi_'+id+'">← Назад</button>';if(sel&&sel.id===id)bs=sel.base}
+ var head={t:'Правила дословно',sub:'точная цитата с dnd.su, можно показать мастеру',acts:back};
+ if(!DB||!window.ITEMTXT){var me='dbq_'+key;both(function(ok){if(openInfoKey===me&&ok)openInfo(me,true);else if(openInfoKey===me){failed=true;openInfo(me,true)}});
+  head.body=failed?'<p>Текст не открылся: нужен интернет.</p><button class="need" data-info="dbq_'+key+'"><span>Попробовать ещё раз</span><i>›</i></button>':'<p class="mu">Открываю точный текст…</p>';failed=false;return head}
+ var r=BY[id];if(!r){head.body='<p>Этого предмета нет в базе.</p>';return head}
+ head.body=qbox(r)+(bs&&BY[bs]&&bs!==id?qbox(BY[bs],'Основа: '+BY[bs].n):'');return head}
+
+/* ---------- карточка предмета в поиске ---------- */
+function haveN(id){var n=0;Object.keys(S.items).forEach(function(k){if(S.items[k].db===id)n+=S.items[k].q});return n}
+function metaOf(r){if(r.k==='g')return (r.sub||'').toLowerCase()+(r.ct?' · '+r.ct:'');
+ return TYPEN[r.t]+' · '+RARN[r.r]+(r.att?' · настройка':'')}
+function chips(title,list,cur,attr){return '<div class="dbch"><small>'+title+'</small><div>'+list.map(function(x){return '<button type="button" class="'+(String(cur)===String(x[0])?'on':'')+'" '+attr+'="'+x[0]+'">'+esc(x[1])+'</button>'}).join('')+'</div></div>'}
+function card(id){var r=BY[id];if(!r)return{t:'Предмет',sub:'',body:'<p>База ещё открывается.</p>',acts:''};
+ var bl=bases(r),need=[],h='';
+ if(r.vr){h+=chips('Какой именно',r.vr.map(function(v,i){return[i,(v.n||v.s)+' · '+RARN[v.r]]}),sel.vr,'data-dbv');if(sel.vr==null)need.push('какой именно')}
+ if(bl&&bl.length>1){var bt=r.t==='w'?'Какое это оружие':'Какой это доспех';
+  if(bl.length>10)h+='<label class="dbsl dbsb"><span>'+bt+'</span><select data-dbbs><option value="">выбери</option>'+bl.map(function(b){return '<option value="'+b+'" '+(sel.base===b?'selected':'')+'>'+esc(BY[b].n)+'</option>'}).join('')+'</select></label>';
+  else h+=chips(bt,bl.map(function(b){return[b,BY[b].n]}),sel.base,'data-dbb');if(!sel.base)need.push(r.t==='w'?'вид оружия':'вид доспеха')}
+ var b=build(r,sel);if(b)h+=facts(b.o,b.o.c,r);else if(r.k==='m'&&r.ct)h+='<p class="mu">рекомендованная цена '+esc(r.ct)+'</p>';
+ if(window.ITEMTXT)h+=excerpt(id);else load('t',function(ok){if(ok&&openInfoKey==='dbi_'+id)openInfo('dbi_'+id,true)});
+ var have=haveN(id),acts='';
+ if(need.length)acts='<button disabled>Сначала выбери выше: '+need.join(' и ')+'</button>';
+ else{acts='<button data-act="dbAdd">Положить в сумку'+(b&&b.o.q>1?' ('+b.o.q+' шт.)':'')+'</button>';
+  if(r.k==='g'&&r.cp)acts+=purse()>=r.cp?'<button class="ghost" data-act="dbBuy">Купить: заплатить '+esc(r.ct)+'</button>':'<button class="ghost" disabled>Купить за '+esc(r.ct)+': монет не хватает</button>'}
+ return{t:esc(b?b.o.c.n:(r.fn||r.n)),sub:(b?b.o.c.meta:r.k==='g'?(r.sub||'').toLowerCase():metaOf(r))+(have?' · в сумке '+have:''),body:h,acts:acts,bang:'dbq_c_'+id}}
+function pay(v){if(purse()<v)return false;var m=S.money,rem=v,ord=['pp','gp','sp','cp'];
+ ord.forEach(function(k){var n=Math.min(m[k]||0,Math.floor(rem/MV[k]));m[k]=(m[k]||0)-n;rem-=n*MV[k]});
+ if(rem>0){var k=['cp','sp','gp','pp'].find(function(k){return(m[k]||0)>0&&MV[k]>rem});m[k]--;var ch=MV[k]-rem;ord.forEach(function(j){if(MV[j]<MV[k]){var n=Math.floor(ch/MV[j]);m[j]=(m[j]||0)+n;ch-=n*MV[j]}})}
+ return true}
+function addSel(buy){if(!sel||!DB)return;var r=BY[sel.id],b=build(r,sel);if(!b)return;
+ if(buy&&(!r.cp||!pay(r.cp)))return;
+ if(S.items[b.key])S.items[b.key].q=(S.items[b.key].q||0)+b.o.q;else S.items[b.key]=b.o;
+ reg(b.key);syncItems();save();renderAll();vib([10,40,15]);closeDrawer();renderList(sel.id)}
+
+/* ---------- окно поиска ---------- */
+function el(){var e=$('dbp');if(e)return e;e=document.createElement('div');e.id='dbp';e.className='dbp';
+ e.innerHTML='<div class="dbin"><div class="dbh"><h2>Добавить предмет</h2><button type="button" class="dbx" data-dbclose aria-label="Закрыть">✕</button></div>'
+ +'<input id="dbq" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Название: меч, зелье, верёвка…">'
+ +'<div class="dbc" id="dbc"></div>'
+ +'<div class="dbf"><select id="dbk"><option value="all">Все предметы</option><option value="g">Обычные вещи</option><option value="m">Волшебные</option><option value="core">Волшебные: основные книги</option></select>'
+ +'<select id="dbr"><option value="">Редкость</option>'+[1,2,3,4,5,6].map(function(i){return '<option value="'+i+'">'+RARN[i][0].toUpperCase()+RARN[i].slice(1)+'</option>'}).join('')+'</select>'
+ +'<select id="dbpr"><option value="">Цена</option><option value="100">до 1 зм</option><option value="1000">до 10 зм</option><option value="5000">до 50 зм</option><option value="10000">до 100 зм</option><option value="50000">до 500 зм</option><option value="500000">до 5 000 зм</option><option value="hi">дороже 5 000 зм</option></select>'
+ +'<select id="dba"><option value="">Настройка</option><option value="1">Нужна</option><option value="0">Не нужна</option></select></div>'
+ +'<div class="dbn" id="dbn"></div><div class="dbl" id="dbl"></div>'
+ +'<button type="button" class="dbown" data-act="iaddOwn">Нет в базе? Вписать свой предмет вручную</button></div>';
+ document.body.appendChild(e);
+ $('dbq').addEventListener('input',function(){st.q=this.value;st.lim=60;renderList()});
+ $('dbq').addEventListener('keydown',function(ev){if(ev.key==='Enter')this.blur()});
+ [['dbk','kind'],['dbr','rar'],['dbpr','price'],['dba','att']].forEach(function(p){$(p[0]).addEventListener('change',function(){st[p[1]]=this.value;st.lim=60;renderList();this.classList.toggle('on',!!this.value&&this.value!=='all')})});
+ $('dbl').addEventListener('scroll',function(){if(this.scrollTop+this.clientHeight>this.scrollHeight-240&&st.lim<st.total){st.lim+=80;renderList(null,true)}});
+ e.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;
+  if(t.hasAttribute('data-dbclose')){close();return}
+  if(t.dataset.dbcat){st.cat=t.dataset.dbcat;st.lim=60;renderCats();renderList();vib(6);return}
+  if(t.hasAttribute('data-dbretry')){openP();return}
+  if(t.hasAttribute('data-dbreset')){st.q='';st.kind='all';st.cat='all';st.rar='';st.price='';st.att='';$('dbq').value='';['dbk','dbr','dbpr','dba'].forEach(function(i){$(i).value=i==='dbk'?'all':'';$(i).classList.remove('on')});renderCats();renderList();return}});
+ return e}
+function renderCats(){$('dbc').innerHTML=CATS.map(function(c){return '<button type="button" class="'+(st.cat===c[0]?'on':'')+'" data-dbcat="'+c[0]+'">'+c[1]+'</button>'}).join('')}
+function filt(){var tk=norm(st.q).split(/\s+/).filter(Boolean),q0=tk.join(' ');
+ var out=LIST.filter(function(r){
+  if(st.cat!=='all'&&r.cat!==st.cat)return false;
+  if(st.kind==='g'&&r.k!=='g')return false;if((st.kind==='m'||st.kind==='core')&&r.k!=='m')return false;if(st.kind==='core'&&!CORE[r.sa])return false;
+  if(st.rar){var x=+st.rar;if(r.k!=='m')return false;if(!(r.r===x||(r.vr&&r.vr.some(function(v){return v.r===x}))))return false}
+  if(st.att){if(r.k!=='m'||(!!r.att)!==(st.att==='1'))return false}
+  if(st.price){if(r.cp==null)return false;if(st.price==='hi'){if(r.cp<=500000)return false}else if(r.cp>+st.price)return false}
+  for(var i=0;i<tk.length;i++)if(r.s.indexOf(tk[i])<0)return false;return true});
+ if(q0)out.sort(function(a,b){var x=a.s.indexOf(q0)===0?0:1,y=b.s.indexOf(q0)===0?0:1;return x-y});
+ return out}
+function rowHtml(r){var hv=haveN(r.id);return '<button type="button" class="dbr'+(r.k==='m'?' m r'+r.r:'')+'" data-info="dbi_'+r.id+'" data-row="'+r.id+'"><span class="n"><b>'+esc(r.fn||r.n)+'</b>'+(hv?'<i class="hv">в сумке '+hv+'</i>':'')+'</span><small>'+esc(metaOf(r))+'</small></button>'}
+function renderList(bump,keep){var L=$('dbl');if(!L)return;
+ if(!DB){L.innerHTML=failed?'<div class="dbmsg"><p>База предметов не открылась: нужен интернет.</p><button type="button" class="need" data-dbretry><span>Попробовать ещё раз</span><i>›</i></button></div>':'<div class="dbmsg"><p>Открываю базу предметов…</p></div>';$('dbn').textContent='';return}
+ var a=filt(),top=keep||bump?L.scrollTop:0;st.total=a.length;
+ $('dbn').textContent=a.length?'найдено '+a.length+' · нажми на предмет, чтобы посмотреть и взять':'';
+ L.innerHTML=a.length?a.slice(0,st.lim).map(rowHtml).join(''):'<div class="dbmsg"><p>Ничего не нашлось.</p><button type="button" class="need" data-dbreset><span>Сбросить поиск и фильтры</span><i>›</i></button></div>';
+ L.scrollTop=top;
+ if(bump){var b=L.querySelector('[data-row="'+bump+'"]');if(b&&b.animate)b.animate([{transform:'scale(1)'},{transform:'scale(.96)'},{transform:'scale(1.02)'},{transform:'scale(1)'}],{duration:320,easing:'cubic-bezier(.3,1.6,.5,1)'})}}
+function openP(q){var e=el();closeDrawer();failed=false;if(q!=null){st.q=q;st.cat='all';st.lim=60;$('dbq').value=q}
+ e.classList.add('on');renderCats();renderList();
+ load('i',function(ok){failed=!ok;renderList();if(ok)load('t')})}
+function close(){var e=$('dbp');if(e)e.classList.remove('on');closeDrawer()}
+
+/* ---------- обёртки над кодом листа ---------- */
+var _inv=invAct;
+invAct=function(a){
+ if(a==='iadd'){openP();return true}
+ if(a==='iaddOwn'){close();return _inv('iadd')}
+ if(a==='dbAdd'||a==='dbBuy'){addSel(a==='dbBuy');return true}
+ if(a.indexOf('dbFind:')===0){openP(a.slice(7));return true}
+ if(a.indexOf('gxUse:')===0){var u=a.split(':');gxUse(u[1],+u[2],u[3]?+u[3]:0);return true}
+ if(a.indexOf('gxOff:')===0){var id=a.slice(6);if(S.ifx&&S.ifx[id]){delete S.ifx[id];if(!Object.keys(S.ifx).length)delete S.ifx;syncItems();save();renderAll();vib(10);if(openInfoKey==='gxe_'+id)closeDrawer()}return true}
+ if(a.indexOf('gxBack:')===0){var q=a.split(':'),qo=S.items[q[1]];if(qo&&qo.fu){delete qo.fu[q[2]];save();renderAll();vib(10)}return true}
+ if(a.indexOf('gxAtt:')===0){var ak0=a.slice(6),ao=S.items[ak0];if(ao&&!ao.on&&attN()<ATT_MAX){ao.on=1;save();renderAll();vib([15,40,60])}return true}
+ if(a.indexOf('gxEq:')===0){var ek=a.slice(5),back=openInfoKey,es=freeSlot(ek);if(es){equip(es,ek);if(back&&openInfoKey&&back!==openInfoKey)openInfo(back,true)}return true}
+ if(a.indexOf('atk:w:')===0){var p=a.split(':'),k=p[2],o=S.items[k],c=ICAT[k]||{};if(!o||!c.w)return true;
+  if(typeof noAct==='function'&&noAct())return true;if(typeof busy!=='undefined'&&busy)return true;
+  if(c.w.amm&&AMMO[c.w.bn]){var ak=ammoKey(c.w);if(!ak)return true;S.items[ak].q--;save();renderAll()}
+  closeDrawer();d20(wSpec(k,p[3]==='2'));return true}
+ return _inv(a)};
+var _acts=itemActs;
+itemActs=function(k){var o=S.items[k],c=ICAT[k]||{},a='';
+ if(o&&o.c&&c.w){var hit=wHit(k),hd=heldIn(k);
+  if(typeof wfB==='function'&&wfB())a='<button disabled>В облике зверя оружие не взять в лапы</button>';
+  else if(!hd.length)a='<button class="need" data-act="eqon:'+k+'"><span>Возьми в руку: оружие появится в «Бою»</span><i>›</i></button>';
+  else if(c.w.amm&&AMMO[c.w.bn]&&!ammoKey(c.w))a='<button class="need" data-act="dbFind:'+AMMO[c.w.bn]+'"><span>Нет боеприпасов: добавь «'+AMMO[c.w.bn]+'»</span><i>›</i></button>';
+  else{a='<button data-act="atk:w:'+k+'">'+(offOk(k)?'Второй рукой':c.w.rg&&!c.w.thr?'Выстрелить':'Атаковать')+': к20 '+sg(hit)+(c.w.amm&&AMMO[c.w.bn]?' (боеприпасов '+S.items[ammoKey(c.w)].q+')':'')+'</button>';
+   if(c.w.ver&&c.w.ver.length){var ot=hd[0]==='main'?'off':'main';a+=S.eq[ot]&&S.eq[ot]!==k?'<button class="ghost" disabled>Двумя руками: освободи вторую руку</button>':'<button class="ghost" data-act="atk:w:'+k+':2">Двумя руками: урон '+c.w.ver[0]+'к'+c.w.ver[1]+'</button>'}}}
+ var rest=_acts(k);
+ if(o&&c.att&&!o.on&&attN()>=ATT_MAX)rest=rest.replace(/<button class="" data-act="iatt:[^"]*">Настроиться<\/button>/,'<button class="need" data-info="attune"><span>Настроено уже '+ATT_MAX+' из '+ATT_MAX+': сними настройку с другой вещи</span><i>›</i></button>');
+ if(o&&o.c&&c.fx&&c.use&&c.use.k==='charge')rest=rest.replace(/<button data-act="iuse:[^"]*"[^>]*>Потратить заряд<\/button>/,'');
+ return a+rest};
+var liveRaw=function(k){var o=S.items[k],c=ICAT[k]||{};return !!(o&&o.c&&o.q>0&&(!c.att||o.on)&&(c.um==='carry'||c.um==='cons'||!o.slot||worn(k)))};
+var _sync=syncItems;syncItems=function(){regAll();
+ try{var E=S.ifx;if(E){Object.keys(E).forEach(function(id){var e=E[id];if(!S.items[e.k]||(!e.cs&&!liveRaw(e.k)))delete E[id]});if(!Object.keys(E).length)delete S.ifx}}catch(e){}
+ abSync();try{upCheck()}catch(e){}return _sync()};
+var _d20=d20;d20=function(spec){if(spec&&spec.bonus&&!spec.gx&&(spec.kind==='save'||spec.kind==='check')){spec.gx=1;try{var n=sumFx(spec.kind==='save'?'sv':'ck');if(n)spec.bonus=spec.bonus.concat([{l:'предметы',v:n}]);
+  var b=rollB(spec);if(b.length)spec.bonus=spec.bonus.concat(b);
+  var hl=hints(spec.kind,spec.ab,spec.kind==='check'?skOf(spec):null);if(hl.length){var af=spec.after;spec.after=function(d){return (af?af(d):'')+hintHtml(hl)}}}catch(e){}}
+ return _d20(spec)};
+var _open=openInfo;
+openInfo=function(k,re){
+ if(typeof k==='string'){
+  if(k.indexOf('dbi_')===0){var id=k.slice(4);if(!sel||sel.id!==id)sel={id:id,vr:null,base:null};INFO[k]=function(){return card(id)}}
+  else if(k.indexOf('dbq_')===0){var q=k.slice(4);INFO[k]=function(){return quote(q)}}
+  else if(k.indexOf('gx')===0&&!INFO[k]){var gi=gxInfo(k);if(gi)INFO[k]=gi}}
+ return _open(k,re)};
+/* класс доспеха: вещь «только без доспеха и щита» (наручи защиты) не считается, когда они надеты */
+if(typeof acParts==='function'){var _ap=acParts;acParts=function(){var P=_ap();if(P.other&&(P.A||P.shk)){var o2=P.other.filter(function(x){return!(ICAT[x[0]]||{}).acna});
+  if(o2.length!==P.other.length){P.other=o2;P.oth=o2.reduce(function(a,x){return a+x[1]},0);P.total=P.base+P.dxv+P.sh+P.oth}}
+  try{var ex=acMods(!!P.A,!!P.shk),nb=P.A?null:acBase();if(nb&&nb[1]>P.base+P.dxv)ex.push([nb[0],nb[1]-(P.base+P.dxv)]);
+   if(ex.length){P.other=(P.other||[]).concat(ex);P.oth=P.other.reduce(function(a,x){return a+x[1]},0);P.total=P.base+P.dxv+P.sh+P.oth}}catch(e){}return P}}
+else{
+ /* лист без расчёта от надетого (Филипп): считаем здесь. null = ничего защитного не надето, остаётся число из листа (S.ac) */
+ window.gearAC=function(){var dx=mod(S.ab.dex),bk=S.eq&&S.eq.body,A=bk&&S.items[bk]&&(ICAT[bk]||{}).arm||null,sh=0,shk=null,oth=[],seen={};
+  Object.keys(S.eq||{}).forEach(function(sl){var k=S.eq[sl],o=S.items[k];if(!o||seen[k])return;seen[k]=1;var c=ICAT[k]||{},b=c.acb||0;if(!b||(c.att&&!o.on))return;
+   if(c.shield){if(shk)return;shk=k;sh=b}else oth.push([k,b,c.acna])});
+  oth=oth.filter(function(x){return!(x[2]&&(A||shk))});acMods(!!A,!!shk).forEach(function(x){oth.push([x[0],x[1],0])});
+  var nb=A?null:acBase();if(nb&&nb[1]>S.ac)oth.push([nb[0],nb[1]-S.ac,0]);
+  if(!A&&!shk&&!oth.length)return null;
+  var dxv=A?(A.dx==='full'?dx:A.dx==='max2'?Math.min(2,dx):0):0,base=A?A.b+dxv:S.ac,o=oth.reduce(function(a,x){return a+x[1]},0);
+  return{A:A,bk:A?bk:null,base:base,sh:sh,shk:shk,oth:oth,o:o,total:base+sh+o}};
+ if(INFO.ac){var _ac=INFO.ac;INFO.ac=function(){var d=_ac(),g=gearAC();if(!g)return d;var nm=function(k){return esc(ITEMS[k]?ITEMS[k].n:'')},rows=[];
+  rows.push(g.A?'<p><b>'+g.base+'</b> · '+nm(g.bk)+' (основа '+g.A.b+(g.A.dx==='none'?'':' + Ловкость'+(g.A.dx==='max2'?', не больше +2':''))+')</p>':'<p><b>'+g.base+'</b> · без доспеха (10 + Ловкость)</p>');
+  if(g.shk)rows.push('<p><b>+'+g.sh+'</b> · '+nm(g.shk)+'</p>');g.oth.forEach(function(x){rows.push('<p><b>+'+x[1]+'</b> · '+nm(x[0])+'</p>')});
+  var w='';if(g.A&&!aProf(S.items[g.bk].armt))w+='<div class="how bad">На тебе доспех, а владения им у класса «'+esc(cls())+'» нет: помеха на проверки, спасброски и атаки Силы и Ловкости, и <b>колдовать нельзя</b>.</div>';
+  if(g.shk&&!aProf('shield'))w+='<div class="how bad">В руке щит, а владения щитами у класса «'+esc(cls())+'» нет: помеха на проверки, спасброски и атаки Силы и Ловкости, и <b>колдовать нельзя</b>.</div>';
+  d.sub='от надетого: '+g.total+(effAC()!==g.total?' · сейчас '+effAC():'');d.body='<div class="dbac">'+rows.join('')+'</div>'+w+d.body;return d}}}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-dbv],[data-dbb]');if(!t||!sel)return;e.stopImmediatePropagation();
+ if(t.dataset.dbv!=null)sel.vr=+t.dataset.dbv;else sel.base=t.dataset.dbb;vib(6);openInfo('dbi_'+sel.id,true)},true);
+document.addEventListener('change',function(e){var t=e.target;if(!t||!t.dataset)return;
+ if(t.hasAttribute('data-dbbs')){if(sel){sel.base=t.value||null;openInfo('dbi_'+sel.id,true)}return}
+ if(!t.dataset.dbslot)return;var k=t.dataset.dbslot,o=S.items[k];if(!o)return;
+ if(t.value)o.slot=t.value;else delete o.slot;eqClean();save();renderAll();openInfo('it_'+k,true)});
+
+
+/* ================= ЖИВЫЕ ПРЕДМЕТЫ ================= */
+var XN={p:'постоянно',a:'действие',b:'бонусное действие',r:'реакция',f:'без действия',m:'дольше хода'};
+var UW={dawn:'до рассвета',dusk:'до заката',long:'до долгого отдыха',short:'до короткого отдыха',week:'в неделю',month:'в месяц',never:'всего',turn:'за ход'};
+var UB={dawn:'на рассвете',dusk:'на закате',long:'после долгого отдыха',short:'после короткого отдыха',week:'через неделю',month:'через месяц',never:'само не вернётся',turn:'в следующий ход'};
+var SVN={str:'Силы',dex:'Ловкости',con:'Телосложения',int:'Интеллекта',wis:'Мудрости',cha:'Харизмы'};
+var AUTO={ac:1,acb:1,sv:1,svadv:1,ck:1,ckadv:1,sk:1,abs:1,abp:1,spd:1,spdx:1,res:1,init:1,sab:1,sdc:1,pp:1,wb:1,wa:1,wd:1,arm:1};
+var pl=function(n,f){n=Math.abs(n)%100;var a=n%10;return n>10&&n<20?f[2]:a===1?f[0]:a>1&&a<5?f[1]:f[2]};
+var has=function(s,ch){return String(s||'').indexOf(ch)>=0};
+var beast=function(){return typeof wfB==='function'&&!!wfB()};
+var fightOn=function(){return typeof tOn==='function'&&tOn()};
+function fxOf(r,v,bon){var l=(r.fx||[]).concat((v&&v.f)||[]);if(!l.length)return null;return JSON.parse(JSON.stringify(l).replace(/"B"/g,String(bon||0)))}
+function fxFlags(c,o){c.fx.forEach(function(x){if(has(x.w,'s'))o.soc=1;if(has(x.w,'f'))o.fight=1})}
+var F=function(k){return (ICAT[k]||{}).fx||[]};
+var nmOf=function(k){var o=S.items[k]||{};return o.n||(ICAT[k]||{}).n||'Предмет'};
+var fxOn=function(k,i){return !!(S.ifx&&S.ifx[k+'#'+i])};
+/* все изменения цифр, которые сейчас действуют: постоянные свойства действующих вещей и включённые эффекты (S.ifx).
+   cond = условие («против заклинаний», «если ты не дварф»): такое лист сам не прибавляет, а подсказывает */
+function mods(){var out=[];
+ Object.keys(S.items||{}).forEach(function(k){var fx=F(k);if(!fx.length||!live(k))return;
+  fx.forEach(function(f,i){if(!f.m||f.x!=='p')return;f.m.forEach(function(m){out.push({m:m,k:k,i:i,id:k,src:nmOf(k),cond:m.vs||f['if']||null})})})});
+ var E=S.ifx||{};Object.keys(E).forEach(function(id){var e=E[id];(e.m||[]).forEach(function(m){out.push({m:m,k:e.k,i:e.i,id:'e:'+id,src:e.src,fx:1,cond:m.vs||null})})});
+ return out}
+function msum(kind,pred){var n=0;mods().forEach(function(x){if(x.m.k===kind&&!x.cond&&typeof x.m.v==='number'&&(!pred||pred(x.m)))n+=x.m.v});return n}
+function mlist(kind){return mods().filter(function(x){return x.m.k===kind})}
+var arr=function(a){return a==null?[]:typeof a==='string'?[a]:a};
+var abHit=function(m,ab){var a=arr(m.ab);return !a.length||a.indexOf(ab)>=0};
+window.gearInit=function(){return msum('init')+msum('ck',function(m){return abHit(m,'dex')})+sumFx('ck')};
+
+/* ---------- броски: прибавки, преимущество, подсказки ---------- */
+var curSk=null;
+function skOf(spec){if(curSk)return curSk;var l=String(spec.label||'');for(var a in SK)for(var i=0;i<SK[a].length;i++){var n=SK[a][i][1];if(l===n||l.slice(-n.length-2)===': '+n)return SK[a][i][0]}return null}
+var isIni=function(spec){return spec.label==='Инициатива'};
+function rollB(spec){var out=[],kind=spec.kind,ab=spec.ab,sk=kind==='check'?skOf(spec):null,ini=isIni(spec);
+ mods().forEach(function(x){var m=x.m;if(x.cond||typeof m.v!=='number'||!m.v)return;
+  if((kind==='save'&&m.k==='sv'&&abHit(m,ab))||(kind==='check'&&m.k==='ck'&&abHit(m,ab))||(kind==='check'&&sk&&m.k==='sk'&&m.id===sk)||(ini&&m.k==='init'))out.push({l:x.src,v:m.v})});
+ return out}
+function rollAdv(spec){var adv=[],dis=[],kind=spec.kind,ab=spec.ab,sk=kind==='check'?skOf(spec):null,ini=isIni(spec);
+ mods().forEach(function(x){var m=x.m;if(x.cond)return;
+  if((kind==='save'&&m.k==='svadv'&&abHit(m,ab))||(kind==='check'&&m.k==='ckadv'&&abHit(m,ab))||(kind==='check'&&sk&&m.k==='sk'&&m.adv&&m.id===sk)||(ini&&m.k==='init'&&m.adv))adv.push(x.src)});
+ if(sk==='stealth'&&!beast()){var bk=S.eq&&S.eq.body,A=bk&&S.items[bk]&&(ICAT[bk]||{}).arm;if(A&&A.st)dis.push('доспех мешает красться')}
+ return{adv:adv,dis:dis}}
+function hints(kind,ab,sk,wk){var out=[];mods().forEach(function(x){var m=x.m;if(!x.cond)return;var t=null,vv=typeof m.v==='number'&&m.v?sg(m.v)+' ':'';
+  if(kind==='save'&&m.k==='sv'&&abHit(m,ab))t=vv;
+  else if(kind==='save'&&m.k==='svadv'&&abHit(m,ab))t='преимущество ';
+  else if(kind==='check'&&m.k==='ck'&&abHit(m,ab))t=vv;
+  else if(kind==='check'&&m.k==='ckadv'&&abHit(m,ab))t='преимущество ';
+  else if(kind==='check'&&sk&&m.k==='sk'&&m.id===sk)t=m.adv?'преимущество ':vv;
+  else if(kind==='atk'&&wk&&x.k===wk&&(m.k==='wb'||m.k==='wa'))t=vv+'к атаке ';
+  else if(kind==='atk'&&wk&&x.k===wk&&m.k==='wd')t=vv+'к урону ';
+  else if(kind==='atk'&&wk&&x.k===wk&&m.k==='xd')t='ещё '+m.n+'к'+m.s+' '+m.t+' ';
+  if(t!=null)out.push(t+String(x.cond)+' ('+x.src+')')});return out}
+function hintHtml(l){return l.length?'<div class="br gxhint">Учти сам: '+l.map(esc).join(' · ')+'</div>':''}
+function xdBtns(xd,nm){return xd.length?'<div class="acts">'+xd.map(function(x){return '<button data-gxx="'+x[0]+','+x[1]+','+esc(x[2])+','+esc(nm)+'">Ещё урон: '+x[0]+'к'+x[1]+' '+esc(x[2])+'</button>'}).join('')+'</div>':''}
+
+/* ---------- класс доспеха ---------- */
+function acMods(hasA,hasS){var out=[];mods().forEach(function(x){var m=x.m;if(m.k!=='ac'||x.cond||typeof m.v!=='number')return;if((m.na&&hasA)||(m.ns&&hasS))return;out.push([x.k,m.v])});return out}
+function acBase(){var dx=mod(S.ab.dex),best=null;mlist('acb').forEach(function(x){if(x.cond)return;var m=x.m,v=+m.v+(m.dx==='full'?dx:m.dx==='max2'?Math.min(2,dx):0);if(!best||v>best[1])best=[x.k,v]});return best}
+
+/* ---------- текст свойства ---------- */
+function rgTx(c){if(c.rgw==='none')return 'Заряды не возвращаются.';var w=c.rgw==='dusk'?'На закате':c.rgw==='long'?'После долгого отдыха':c.rgw==='short'?'После короткого отдыха':'На рассвете';
+ if(!c.rg)return w+' возвращаются все.';if(c.rg.n)return w+' возвращается '+c.rg.n+'к'+c.rg.s+(c.rg.b>0?' + '+c.rg.b:c.rg.b<0?' − '+(-c.rg.b):'')+'.';if(c.rg.b)return w+' возвращается '+c.rg.b+'.';return 'Вернувшиеся заряды отмечай сам кнопкой «Вернуть заряд».'}
+function rollTx(r){var d=r[0]?r[0]+'к'+r[1]:'',b=r[2]||0;return (d+(b?(d?(b>0?' + ':' − ')+Math.abs(b):String(b)):''))+(r[3]?' '+r[3]:'')}
+function atkBon(f,k){if(f.atk==='sp')return{b:[{l:'атака заклинанием',v:spellAtk()}]};if(f.atk==='imp')return{b:[{l:'Ловкость',v:mod(S.ab.dex)}],ab:'dex'};return{b:[{l:'атака',v:+f.atk||0}]}}
+function costTx(f){var s=XN[f.x]||'';if(f.c)s+=' · '+(Array.isArray(f.c)?f.c[0]+'–'+f.c[1]+' заряда':f.c+' '+pl(f.c,['заряд','заряда','зарядов']));if(f.cons)s+=' · расходуется';return s}
+function detTx(f,k){var d=[];
+ if(f.sv||f.dc){var dc=f.dc==='sp'?spellDC():f.dc;d.push((f.sv?'спасбросок '+SVN[f.sv]:'сложность')+(dc?' '+dc:''))}
+ if(f.atk!=null&&f.atk!=='w')d.push('атака к20 '+sg(atkBon(f,k).b[0].v));
+ (f.roll||[]).forEach(function(r){d.push(rollTx(r))});
+ if(f.dur)d.push('действует: '+f.dur);
+ if(f.u)d.push(f.u[0]+' '+pl(f.u[0],['раз','раза','раз'])+' '+(UW[f.u[1]]||''));
+ return d.join(' · ')}
+/* что со свойством сейчас: p постоянное, ok можно применить, on включено, need = что сделать (кнопка), no = почему нельзя и когда вернётся */
+function fState(k,i){var o=S.items[k],c=ICAT[k]||{},f=(c.fx||[])[i];if(!o||!f)return{};
+ if(beast()&&!gearWorn())return{no:'В облике зверя вещи не с тобой: слились с телом или лежат на земле. Вернись в свой облик, и они заработают.'};
+ if(!(o.q>0))return{no:'Эта вещь закончилась.'};
+ if(c.att&&!o.on)return attN()>=ATT_MAX?{need:['Настроено уже '+ATT_MAX+' из '+ATT_MAX+': сними настройку с другой вещи','info','attune']}:{need:['Настройся на вещь: тогда заработает','act','gxAtt:'+k]};
+ if(c.um!=='carry'&&c.um!=='cons'&&o.slot&&!worn(k))return{need:[(o.slot==='hand'?'Возьми в руку':'Надень')+': тогда заработает','act','gxEq:'+k]};
+ if(f.x==='p')return{p:1};
+ if(fxOn(k,i))return{on:1};
+ if(f.c){var nd=Array.isArray(f.c)?f.c[0]:f.c;if(chLeft(k)<nd)return{no:'Зарядов не хватает: осталось '+chLeft(k)+'. '+rgTx(c),chg:o.used?1:0}}
+ if(f.u&&((o.fu||{})[i]||0)>=f.u[0]&&!(f.u[1]==='turn'&&!fightOn()))return{no:'Уже использовано. Вернётся '+(UB[f.u[1]]||'позже')+'.',back:1};
+ return{ok:1}}
+function useBtns(k,i,f,c){var verb=(f.sp||f.spe||/^Наклад/.test(f.t||''))?'Наложить':f.cons&&/^зелье/.test(c.meta||'')?'Выпить':f.cons&&/^свиток/.test(c.meta||'')?'Прочитать':f.cons?'Применить':f.atk!=null?'Атаковать':(f.m||f.dur)&&!f.roll?'Включить':'Использовать';
+ var tail=f.x==='a'||f.x==='b'||f.x==='r'?': '+XN[f.x]:'';
+ if(Array.isArray(f.c)){var h='<div class="gxn"><span>'+verb+', зарядов:</span>';for(var n=f.c[0];n<=Math.min(f.c[1],chLeft(k));n++)h+='<button data-act="gxUse:'+k+':'+i+':'+n+'">'+n+'</button>';return h+'</div>'}
+ return '<button class="gxb" data-act="gxUse:'+k+':'+i+'">'+verb+tail+'</button>'}
+function featHtml(k,c,o,i,hot){var f=c.fx[i],st=k?fState(k,i):{},h='<div class="gxf'+(hot?' hot':'')+(st.on?' on':'')+'"><div class="gxh"><b>'+esc(f.n)+'</b><span class="gxc x'+f.x+'">'+costTx(f)+'</span></div><p>'+esc(f.t)+'</p>';
+ var d=detTx(f,k);if(d)h+='<p class="mu">'+esc(d)+'</p>';
+ if(f['if'])h+='<p class="mu">Условие: '+esc(f['if'])+'</p>';
+ if(f.m&&k){var au=0,cn=[];f.m.forEach(function(m){if(m.vs)cn.push(m.vs);else if(AUTO[m.k]&&!f['if'])au=1});
+  if(au&&(st.p||st.on))h+='<p class="gxa">Действует. Цифры лист считает сам.</p>';
+  if(cn.length||f['if'])h+='<p class="mu">Это лист не прибавляет сам: при броске он напомнит.</p>'}
+ if(st.need)h+='<button class="need" data-'+st.need[1]+'="'+st.need[2]+'"><span>'+esc(st.need[0])+'</span><i>›</i></button>';
+ else if(st.no)h+='<p class="gxno">'+esc(st.no)+'</p>'+(st.back?'<button class="gxg" data-act="gxBack:'+k+':'+i+'">Вернуть использование</button>':st.chg?'<button class="gxg" data-act="ichg:'+k+'">Вернуть заряд</button>':'');
+ else if(st.on)h+='<button class="gxb off" data-act="gxOff:'+k+'#'+i+'">Выключить</button>';
+ else if(st.ok)h+=useBtns(k,i,f,c);
+ return h+'</div>'}
+function fxList(c,o,k,sec){var ix=c.fx.map(function(f,i){return i}),hot=function(i){return sec&&secHit(c.fx[i],sec)};
+ if(sec)ix.sort(function(a,b){return (hot(b)?1:0)-(hot(a)?1:0)||a-b});
+ return '<div class="gxl">'+ix.map(function(i){return featHtml(k,c,o,i,hot(i))}).join('')+'</div>'+(c.cur?'<div class="how bad">Вещь с проклятием: точный текст по значку «!» вверху.</div>':'')}
+/* в какой раздел идёт свойство: a действие (и то, что без действия или дольше хода), b бонусное, r реакция, c «Персонаж», s «Общение» */
+function secHit(f,sec){if(sec==='a')return has(f.w,'f')&&(f.x==='a'||f.x==='f'||f.x==='m');if(sec==='b')return has(f.w,'f')&&f.x==='b';if(sec==='r')return has(f.w,'f')&&f.x==='r';
+ if(sec==='br')return has(f.w,'f')&&(f.x==='b'||f.x==='r');if(sec==='s')return has(f.w,'s');return f.x==='p'||has(f.w,'c')}
+var hasSec=function(k,sec){return F(k).some(function(f){return secHit(f,sec)})};
+
+/* ---------- применить свойство ---------- */
+function durMin(s){if(!s)return null;s=String(s);var m=/(\d+)\s*(раунд|минут|час|дн|сут)/.exec(s);if(!m)return /до конца.{0,24}хода|до начала.{0,24}хода/.test(s)?0.1:null;var n=+m[1];return m[2]==='раунд'?n/10:m[2]==='минут'?n:m[2]==='час'?n*60:n*1440}
+function tick(min){var E=S.ifx;if(!E)return 0;var n=0;Object.keys(E).forEach(function(id){var e=E[id];if(e.d==null)return;e.p=Math.round(((e.p||0)+min)*10)/10;if(e.p>=e.d){delete E[id];n++}});if(!Object.keys(E).length)delete S.ifx;return n}
+function leftTx(e){if(e.d==null)return 'пока не выключишь';var l=Math.max(0,e.d-(e.p||0));if(l<1)return 'ещё '+Math.max(1,Math.round(l*10))+' '+pl(Math.max(1,Math.round(l*10)),['раунд','раунда','раундов']);
+ if(l<90){var mm=Math.round(l);return 'ещё '+mm+' '+pl(mm,['минута','минуты','минут'])}var hh=Math.round(l/60);return 'ещё '+hh+' '+pl(hh,['час','часа','часов'])}
+var fxKey=function(t){var d=typeof DMGT!=='undefined'&&DMGT.find(function(q){return q[0]===t});return d?d[1]:null};
+function burst(col){try{if(typeof RM!=='undefined'&&RM)return;var p=(typeof tapPt!=='undefined'&&tapPt)||{x:innerWidth/2,y:innerHeight/2},d=document.createElement('div');d.className='gxburst';d.style.left=p.x+'px';d.style.top=p.y+'px';d.style.setProperty('--c',col||'#f6d58e');document.body.appendChild(d);
+ d.animate([{transform:'translate(-50%,-50%) scale(.15)',opacity:1},{transform:'translate(-50%,-50%) scale(.75)',opacity:.7,offset:.5},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],{duration:560,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=function(){d.remove()}}catch(e){}}
+function panel(title,big,lines){var res=$('res');cur={dice:true};$('roll').classList.add('on');res.innerHTML='<div class="lbl">'+esc(title)+'</div><div class="tot gxtot">'+esc(big)+'</div>'+lines+'<div class="hint">нажми, чтобы закрыть</div>';res.classList.add('on')}
+function saveLine(f){if(!f.sv&&!f.dc)return'';var dc=f.dc==='sp'?spellDC():f.dc;return '<div class="br">'+(f.sv?'Цель делает спасбросок '+SVN[f.sv]:'Сложность')+(dc?': <b>'+dc+'</b>':'')+'</div>'}
+function afterHtml(f,k,i,ri,v){var r=f.roll[ri],h='<div class="br">'+esc(r[3]||'')+'</div>';
+ if(ri===0)h+=saveLine(f);
+ var b='';if(r[3]==='лечение')b+='<button data-gxh="heal:'+v+'">Это мне: +'+v+' хитов</button>';if(r[3]==='временные хиты')b+='<button data-gxh="temp:'+v+'">Это мне: '+v+' временных хитов</button>';
+ if(ri===0)f.roll.forEach(function(q,j){if(j&&q[0])b+='<button data-gxr="'+k+':'+i+':'+j+'">Ещё бросок: '+esc(rollTx(q))+'</button>'});
+ return h+(b?'<div class="acts">'+b+'</div>':'')}
+function rollFeat(k,i,ri){var f=F(k)[i];if(!f||!f.roll||!f.roll[ri])return;var r=f.roll[ri];
+ dice({label:nmOf(k)+': '+f.n,n:r[0],s:r[1],k:r[2]||0,min:0,fx:fxKey(r[3])||undefined,after:function(v){return afterHtml(f,k,i,ri,v)}})}
+function gxUse(k,i,n){var o=S.items[k],c=ICAT[k]||{},f=(c.fx||[])[i];if(!o||!f||!fState(k,i).ok)return;
+ if(typeof busy!=='undefined'&&busy)return;
+ if('abr'.indexOf(f.x)>=0&&typeof noAct==='function'&&noAct())return;
+ var nm=nmOf(k),need=f.c?(+n||(Array.isArray(f.c)?f.c[0]:f.c)):0;
+ if(need){if(chLeft(k)<need)return;o.used=(o.used||0)+need}
+ if(f.u){o.fu=o.fu||{};o.fu[i]=(o.fu[i]||0)+1}
+ var gone=!!(f.cons||(c.um==='cons'&&c.cons));if(gone)o.q=Math.max(0,o.q-1);
+ if(f.m||f.dur){S.ifx=S.ifx||{};S.ifx[k+'#'+i]={k:k,i:i,n:f.n,src:nm,t:f.t,m:f.m||[],d:durMin(f.dur),p:0,cs:gone?1:0}}
+ if(fightOn()&&'abr'.indexOf(f.x)>=0){try{tUse(f.x)}catch(e){}}
+ syncItems();save();renderAll();closeDrawer();vib([12,40,18]);
+ var r0=f.roll&&f.roll[0];if((f.m||[]).some(function(m){return m.k==='xd'}))r0=null;var fk=r0&&fxKey(r0[3]);burst(fk&&typeof DMGC!=='undefined'?DMGC[fk]:r0&&r0[3]==='лечение'?'#9fe0b0':c.mag?'#c9b3ff':'#f6d58e');
+ var left=(need?'<div class="br">зарядов осталось '+chLeft(k)+' из '+c.ch+'</div>':'')+(gone?'<div class="br">'+(o.q>0?'осталось '+o.q+' шт.':'это была последняя')+'</div>':'');
+ if(f.atk==='w'&&c.w){var ws=wSpec(k);ws.label=nm+': '+f.n;return d20(ws)}
+ if(f.atk!=null){var ab=atkBon(f,k),sp={label:nm+': '+f.n,bonus:ab.b,kind:'atk',ab:ab.ab,after:function(){return saveLine(f)+left}};
+  if(r0&&r0[0])sp.dmg={n:f.n,dn:r0[0],ds:r0[1],k:r0[2]||0,t:r0[3]||'',fx:fk||'steel'};return d20(sp)}
+ if(r0&&r0[0]&&r0[1]>1)return dice({label:nm+': '+f.n,n:r0[0],s:r0[1],k:r0[2]||0,min:0,fx:fk||undefined,after:function(v){return afterHtml(f,k,i,0,v)+left}});
+ panel(nm,f.n,(f.sp?'<div class="br">заклинание: '+esc(f.sp)+'</div>':'')+saveLine(f)+(f.dur?'<div class="br">действует: '+esc(f.dur)+'</div>':'')+left)}
+function selfHeal(kind,v){if(kind==='temp'){var t0=S.hp.temp||0;S.hp.temp=Math.max(t0,v);try{flash('#hpTok','#a57cff')}catch(e){}if(S.hp.temp>t0&&typeof healFx==='function')setTimeout(function(){healFx(S.hp.temp-t0,S.hp.max,'temp')},40)}
+ else{var b0=Math.max(0,S.hp.cur);if(S.hp.cur<=0)S.death={s:0,f:0};S.hp.cur=Math.min(S.hp.max,S.hp.cur+v);if(S.hp.cur>0&&typeof hpUp==='function')hpUp();try{flash('#hpTok','#86c79c')}catch(e){}if(typeof healFx==='function')setTimeout(function(){healFx(Math.max(1,S.hp.cur-b0),S.hp.max)},40)}
+ save();renderAll()}
+$('roll').addEventListener('click',function(e){var b=e.target.closest('[data-gxr],[data-gxh],[data-gxx]');if(!b)return;e.stopPropagation();if(typeof busy!=='undefined'&&busy)return;try{lastPt={x:e.clientX,y:e.clientY}}catch(x){}vib([15,30,30]);
+ if(b.dataset.gxh){var p=b.dataset.gxh.split(':');b.disabled=true;b.textContent=p[0]==='temp'?'Временные хиты записаны':'Хиты прибавлены';selfHeal(p[0],+p[1]);return}
+ if(b.dataset.gxx){var q=b.dataset.gxx.split(',');dice({label:q[3]+': ещё урон',n:+q[0],s:+q[1],min:0,fx:fxKey(q[2])||undefined,after:function(){return '<div class="br">'+esc(q[2])+'</div>'}});return}
+ var a=b.dataset.gxr.split(':');rollFeat(a[0],+a[1],+a[2])});
+
+/* ---------- руки: двуручное оружие, второе оружие бонусным действием ---------- */
+var twoH=function(k){var w=k&&(ICAT[k]||{}).w;return !!(w&&w.two)};
+var heldIn=function(k){return ['main','off'].filter(function(s){return S.eq&&S.eq[s]===k})};
+function offOk(k){if(!fightOn())return false;var T=S.turn,g=T.gw;if(!T.me||!T.a||T.b||!g||!S.items[g])return false;
+ var m=S.eq.main,f=S.eq.off;if(!m||!f||!((m===g&&f===k)||(f===g&&m===k)))return false;
+ var wg=(ICAT[g]||{}).w,wk=(ICAT[k]||{}).w;return !!(wg&&wk&&wg.lt&&wk.lt&&!wg.rg&&!wk.rg)}
+if(typeof equip==='function'){var _equ=equip;equip=function(s,k){try{if(stype(s)==='hand'){var ot=s==='main'?'off':'main',ok=S.eq[ot];
+  if(twoH(k)){if(ok)delete S.eq[ot]}else if(ok&&ok!==k&&twoH(ok))delete S.eq[ot]}}catch(e){}return _equ.apply(this,arguments)}}
+if(typeof renderEquip==='function'){var _req=renderEquip;renderEquip=function(){var r=_req.apply(this,arguments);try{['main','off'].forEach(function(s){var k=S.eq[s],ot=s==='main'?'off':'main',b=document.querySelector('[data-es="'+ot+'"]');
+  if(twoH(k)&&b&&!S.eq[ot]){b.classList.add('two');var n=b.querySelector('.nm');if(n)n.textContent='держит двуручное'}})}catch(e){}return r}}
+['main','off'].forEach(function(s){var key='eqs_'+s,f0=INFO[key];if(!f0)return;INFO[key]=function(){var d=f0(),ot=s==='main'?'off':'main',k=S.eq[ot];
+ if(twoH(k))d.body='<div class="how">В другой руке двуручное оружие: «'+esc(nmOf(k))+'». Оно занимает обе руки. Возьмёшь сюда что-то ещё, и оно вернётся в сумку.</div>'+d.body;return d}});
+
+/* ---------- где показывать: «Бой», «Персонаж», «Общение» ---------- */
+function fCard(info,title,d,dm,small,cls){return '<button class="atk gxcard '+(cls||'')+'" data-info="'+info+'"><b'+(title.indexOf(' ')<0&&title.length>12?' class="lw"':'')+'>'+esc(title)+'</b>'+(d!=null||dm?'<div class="hit">'+(d!=null?'<span class="d">'+d+'</span>':'')+(dm?'<span class="dm">'+esc(dm)+'</span>':'')+'</div>':'')+(small?'<small>'+esc(small)+'</small>':'')+'</button>'}
+function itemCard(k,sec){var c=ICAT[k]||{},o=S.items[k],hot=c.fx.filter(function(f){return secHit(f,sec)}),f=hot[0],one=hot.length===1;
+ var dm=one?(f.roll&&f.roll[0]?rollTx(f.roll[0]):f.sp?f.sp:f.sv?'спасбросок '+SVN[f.sv]:''):hot.length>2?hot.length+' '+pl(hot.length,['свойство','свойства','свойств']):hot.map(function(x){return x.n.toLowerCase()}).join(', ');
+ var sm=c.ch?'зарядов '+chLeft(k)+' из '+c.ch:one&&f.u?((o.fu||{})[c.fx.indexOf(f)]>=f.u[0]?'использовано':f.u[0]+' '+pl(f.u[0],['раз','раза','раз'])+' '+(UW[f.u[1]]||'')):one?XN[f.x]:'';
+ var off=!hot.some(function(x){var st=fState(k,c.fx.indexOf(x));return st.ok||st.on});
+ return fCard('gx_'+sec+'_'+k,one&&f.n.length<=24?f.n:nmOf(k),null,dm,one&&f.n.length<=24?nmOf(k)+(sm&&c.ch?' · '+sm:''):sm,(c.mag?'':'steel ')+(off?'off ':'')+(hot.some(function(x){return fxOn(k,c.fx.indexOf(x))})?'on':''))}
+function wCard(k){var c=ICAT[k]||{},w=c.w,na=typeof noAct==='function'&&noAct(),am=w.amm&&AMMO[w.bn],ak=am?ammoKey(w):'',rg=w.rng?w.rng.split('/'):null;
+ var sm=am?(ak?rg[0]+' футов · '+AMMO[w.bn].toLowerCase()+' '+S.items[ak].q:'нет боеприпасов'):w.thr&&rg?'5 футов или бросок '+rg[0]+' футов':w.rch?'рукопашная, 10 футов':'рукопашная, 5 футов';
+ return fCard('gxw_'+k,nmOf(k),sg(wHit(k)),w.d?'урон '+dmgTx(w,k):'особое',sm,'steel '+(na||(am&&!ak)?'off':''))}
+function fightCards(){var A=$('fAct'),R=$('fRe');if(!A||!R)return;
+ document.querySelectorAll('#p-fight .gxcard,#p-fight .gxpick').forEach(function(e){e.remove()});
+ var bst=beast();if(bst&&!gearWorn())return;
+ var keys=Object.keys(S.items||{}).filter(function(k){return S.items[k].c&&F(k).length&&live(k)}),wk=[],la=[],lb=[],bag=[];
+ if(!bst)['main','off'].forEach(function(s){var k=S.eq&&S.eq[s];if(k&&S.items[k]&&S.items[k].c&&(ICAT[k]||{}).w&&wk.indexOf(k)<0)wk.push(k)});
+ keys.forEach(function(k){var c=ICAT[k];if(c.um==='cons'){if(hasSec(k,'a')||hasSec(k,'br'))bag.push(k);return}if(hasSec(k,'a'))la.push(k);if(hasSec(k,'br'))lb.push(k)});
+ var ha=wk.map(wCard).join('');
+ if(la.length>2)ha+=fCard('gx_grp_a','Вещи',null,la.length+' '+pl(la.length,['вещь','вещи','вещей'])+' с действиями','надетое и то, что в руках','');else ha+=la.map(function(k){return itemCard(k,'a')}).join('');
+ if(bag.length)ha+=fCard('gx_bag','Из сумки',null,bag.length>2?'зелья, свитки, склянки':bag.map(nmOf).join(', '),'всего штук: '+bag.reduce(function(a,k){return a+S.items[k].q},0),'steel');
+ var hb=lb.length>2?fCard('gx_grp_br','Вещи',null,lb.length+' '+pl(lb.length,['вещь','вещи','вещей']),'бонусное действие и реакция',''):lb.map(function(k){return itemCard(k,hasSec(k,'b')&&hasSec(k,'r')?'br':hasSec(k,'b')?'b':'r')}).join('');
+ var put=function(G,h,lim){if(!h)return;var nar=G.querySelector('.fnar');if(nar)nar.insertAdjacentHTML('beforebegin',h);else G.insertAdjacentHTML('beforeend',h);
+  var n=G.querySelectorAll('.atk').length;if(n>lim){if(G===A)G.classList.add('c3x');G.querySelectorAll('.atk').forEach(function(b){b.classList.add('cmp')})}};
+ put(A,ha,4);put(R,hb,3);
+ var all=Object.keys(S.items||{}).filter(function(k){return S.items[k].c&&F(k).length&&live(k)&&(ICAT[k].um!=='cons')}),hd=document.querySelector('#p-fight .smh');
+ if(all.length&&hd){var pk=hd.querySelector('.pick');if(pk)pk.insertAdjacentHTML('beforebegin','<button class="pick gxpick" data-info="gx_all">вещи '+all.length+' ›</button>')}
+ try{if(typeof tDecor==='function')tDecor()}catch(e){}
+ if(ha||hb)try{requestAnimationFrame(fitFight)}catch(e){}}
+function chipList(){var h='';Object.keys(S.items||{}).forEach(function(k){var c=ICAT[k]||{};if(!S.items[k].c||!F(k).length||c.um==='cons'||!live(k))return;
+  h+='<button class="cnd rc gxchip'+(c.mag?' mag':'')+'" data-info="gx_c_'+k+'">'+esc(nmOf(k))+'</button>'});
+ var E=S.ifx||{};Object.keys(E).forEach(function(id){h+='<button class="cnd rc gxchip on" data-info="gxe_'+id+'">'+esc(E[id].n)+'</button>'});return h}
+function charRow(){var h=chipList(),race=$('race');
+ if(race){var cs=race.querySelector('.cnds');if(cs){cs.querySelectorAll('.gxchip').forEach(function(e){e.remove()});cs.insertAdjacentHTML('afterbegin',h)}return}
+ var sd=$('sdcrow');if(!sd)return;var old=sd.querySelector('.gxsense');if(old)old.remove();
+ var n=Object.keys(S.items||{}).filter(function(k){var c=ICAT[k]||{};return S.items[k].c&&F(k).length&&c.um!=='cons'&&live(k)}).length,e=Object.keys(S.ifx||{}).length;
+ sd.classList.toggle('two',!(n||e));if(!(n||e))return;
+ sd.insertAdjacentHTML('beforeend','<button class="sense gxsense'+(e?' on':'')+'" data-info="gx_all"><b>'+(n+e)+'</b><span>'+(e?'Вещи и эффекты':'Вещи в деле')+'</span></button>')}
+function socRow(){var ks=Object.keys(S.items||{}).filter(function(k){return S.items[k].c&&hasSec(k,'s')&&live(k)}),sf=$('sFeat'),si=$('sItems');
+ document.querySelectorAll('#p-social .gxsoc').forEach(function(e){e.remove()});
+ if(ks.length){var hd=sf&&sf.previousElementSibling;if(sf&&hd&&hd.classList.contains('smh'))hd.insertAdjacentHTML('beforeend','<button class="pick gxsoc" data-info="'+(ks.length===1?'gx_s_'+ks[0]:'gx_soc')+'">'+(ks.length===1?esc(nmOf(ks[0])):'вещи для разговора: '+ks.length)+' ›</button>');
+  else if(si)si.insertAdjacentHTML('afterbegin',ks.map(function(k){var f=F(k).filter(function(x){return secHit(x,'s')});return '<button class="it gxsoc'+((ICAT[k]||{}).mag?' mag':'')+'" data-info="gx_s_'+k+'"><b>'+esc(nmOf(k))+'</b><small>'+esc(f.map(function(x){return x.n.toLowerCase()}).join(', '))+'</small></button>'}).join(''))}
+ var lg=$('langs');if(lg){var seen={};mlist('lang').forEach(function(x){if(x.cond||seen[x.m.n])return;seen[x.m.n]=1;lg.insertAdjacentHTML('beforeend','<button class="lang ex gxsoc" data-info="gx_c_'+x.k+'">'+esc(x.m.n)+'</button>')})}}
+function post(){try{charRow()}catch(e){}try{socRow()}catch(e){}
+ try{var up=msum('spd')>0||mlist('spdx').some(function(x){return !x.cond});if(up)document.querySelectorAll('#spV,#fVit .tok[data-info="move"] .v').forEach(function(v){v.classList.remove('warn')})}catch(e){}}
+
+/* ---------- шторки ---------- */
+function chHead(k){var c=ICAT[k]||{},o=S.items[k];if(!c.ch)return'';var u=o.used||0,p='';for(var i=0;i<Math.min(c.ch,30);i++)p+='<span class="charge v '+(i<u?'used':'')+'"></span>';
+ return '<div class="gxch"><span class="ich">'+p+'</span><span>зарядов '+chLeft(k)+' из '+c.ch+'</span></div><p class="mu">'+rgTx(c)+'</p>'}
+function gxItem(k,sec){var o=S.items[k],c=ICAT[k]||{};if(!o||!o.c||!c.fx)return{t:'Вещь',sub:'',body:'<p>Этой вещи уже нет в сумке.</p>',acts:''};
+ var st=[];if(c.att)st.push(o.on?'настроен':'не настроен');if(o.slot)st.push(worn(k)?(o.slot==='hand'?'в руке':'надето'):(o.slot==='hand'?'не в руке':'не надето'));if(c.cons||o.q>1)st.push(o.q+' шт.');
+ return{t:esc(nmOf(k)),sub:esc((c.meta||'').split(' · ').slice(0,2).join(' · '))+(st.length?' · '+st.join(' · '):''),body:chHead(k)+fxList(c,o,k,sec),acts:'<button class="ghost" data-info="it_'+k+'">Открыть в сумке</button>',bang:'dbq_i_'+k}}
+function gxListInfo(title,sub,ks,sec,empty){return{t:title,sub:sub,body:ks.length?ks.map(function(k){var c=ICAT[k]||{},fs=c.fx.filter(function(f){return secHit(f,sec)});if(!fs.length)fs=c.fx;
+   return '<button class="crow" data-info="gx_'+sec+'_'+k+'"><span>'+esc(nmOf(k))+(c.cons&&S.items[k].q>1?' ×'+S.items[k].q:'')+'</span><small>'+esc(fs.map(function(f){return f.n.toLowerCase()}).join(', '))+'</small></button>'}).join(''):'<p>'+empty+'</p>',acts:''}}
+function gxInfo(key){var liveK=function(p){return Object.keys(S.items||{}).filter(function(k){return S.items[k].c&&F(k).length&&live(k)&&p(k)})},nc=function(k){return ICAT[k].um!=='cons'};
+ if(key==='gx_all')return function(){var d=gxListInfo('Вещи в деле','всё, что сейчас действует',liveK(nc),'c','Сейчас ни одна вещь не действует. Надень что-нибудь в «Экипировке».'),E=S.ifx||{},eh=Object.keys(E).map(function(id){return '<button class="crow" data-info="gxe_'+id+'"><span>'+esc(E[id].n)+'</span><small>'+esc(E[id].src)+' · '+esc(leftTx(E[id]))+'</small></button>'}).join('');if(eh)d.body=eh+(liveK(nc).length?d.body:'');return d};
+ if(key==='gx_soc')return function(){return gxListInfo('Вещи для разговора','надетое, что помогает в общении',liveK(function(k){return hasSec(k,'s')}),'s','Пока нет.')};
+ if(key==='gx_bag')return function(){return gxListInfo('Из сумки','зелья, свитки и то, что можно бросить',liveK(function(k){return !nc(k)&&(hasSec(k,'a')||hasSec(k,'br'))}),'a','В сумке нет расходных вещей для боя.')};
+ if(key==='gx_grp_a')return function(){return gxListInfo('Вещи: действие','надетое, что можно применить',liveK(function(k){return nc(k)&&hasSec(k,'a')}),'a','Пока нет.')};
+ if(key==='gx_grp_br')return function(){return gxListInfo('Вещи: бонусное действие и реакция','надетое, что можно применить',liveK(function(k){return nc(k)&&hasSec(k,'br')}),'br','Пока нет.')};
+ if(key.indexOf('gxe_')===0){var id=key.slice(4);return function(){var e=(S.ifx||{})[id];if(!e)return{t:'Эффект закончился',sub:'',body:'<p>Этот эффект уже не действует.</p>',acts:''};
+  return{t:esc(e.n),sub:esc(e.src)+' · '+leftTx(e),body:'<p>'+esc(e.t||'')+'</p>'+((e.m||[]).some(function(m){return AUTO[m.k]&&!m.vs})?'<p class="gxa">Действует. Цифры лист считает сам.</p>':''),acts:'<button class="ghost" data-act="gxOff:'+id+'">Закончить эффект</button>'+(S.items[e.k]?'<button class="ghost" data-info="gx_c_'+e.k+'">'+esc(e.src)+'</button>':'')}}}
+ if(key.indexOf('gxw_')===0){var wk=key.slice(4);return function(){return INFO['it_'+wk]?INFO['it_'+wk]():{t:'Оружие',sub:'',body:'<p>Этого оружия уже нет.</p>',acts:''}}}
+ var m=/^gx_(a|b|r|br|c|s)_(.+)$/.exec(key);if(m)return function(){return gxItem(m[2],m[1])};
+ return null}
+if(INFO.move){var _mv=INFO.move;INFO.move=function(){var d=_mv();try{var MT={fly:'Полёт',swim:'Плавание',climb:'Лазание',burrow:'Копание'},l=mlist('mv').map(function(x){return '<p><b>'+(MT[x.m.t]||'Движение')+': '+(+x.m.v?x.m.v:effSpeed())+' футов</b> · '+esc(x.src)+(x.cond?' · '+esc(x.cond):'')+'</p>'});
+  var sp=mods().filter(function(x){return (x.m.k==='spd'||x.m.k==='spdx')&&!x.cond}).map(function(x){return '<p><b>'+(x.m.k==='spd'?sg(x.m.v)+' футов':'скорость ×'+x.m.v)+'</b> · '+esc(x.src)+'</p>'});
+  if(l.length||sp.length)d=Object.assign({},d,{body:'<div class="dbac">'+sp.join('')+l.join('')+'</div>'+d.body})}catch(e){}return d}}
+
+/* ---------- отдых, время, ход ---------- */
+function restFx(kind){Object.keys(S.items||{}).forEach(function(k){var o=S.items[k],c=ICAT[k]||{},fx=c.fx||[];
+  if(o.fu)Object.keys(o.fu).forEach(function(i){var u=fx[i]&&fx[i].u,w=u&&u[1];if(!u||w==='turn'||w==='short'||(kind==='long'&&(w==='dawn'||w==='dusk'||w==='long')))delete o.fu[i]});
+  if(o.fu&&!Object.keys(o.fu).length)delete o.fu;
+  if(kind==='short'&&c.ch&&c.rgw==='short'&&o.used){var g=c.rg?(function(){var s=c.rg.b||0;for(var j=0;j<c.rg.n;j++)s+=1+Math.floor(Math.random()*c.rg.s);return s})():c.ch;o.used=Math.max(0,o.used-g)}});
+ if(kind==='long')delete S.ifx}
+if(typeof dawnItems==='function'){var _dawn=dawnItems;dawnItems=function(){var keep={};Object.keys(S.items||{}).forEach(function(k){var c=ICAT[k]||{};if(c.dbk&&c.ch&&c.rgw==='none')keep[k]=S.items[k].used});
+ var r=_dawn.apply(this,arguments);Object.keys(keep).forEach(function(k){if(keep[k])S.items[k].used=keep[k]});return r}}
+if(typeof actPassRaw==='function'){var _apr=actPassRaw;actPassRaw=function(min){try{tick(+min||0)}catch(e){}return _apr.apply(this,arguments)}}
+if(typeof tStart==='function'){var _tst=tStart;tStart=function(){try{var T=S.turn;if(T){delete T.gw;if((T.n||0)>=1)tick(0.1)}Object.keys(S.items||{}).forEach(function(k){var o=S.items[k],fx=F(k);if(o.fu)Object.keys(o.fu).forEach(function(i){if(fx[i]&&fx[i].u&&fx[i].u[1]==='turn')delete o.fu[i]})})}catch(e){}return _tst.apply(this,arguments)}}
+if(typeof cardCost==='function'){var _cc=cardCost;cardCost=function(el){var i=el.dataset.info||'';
+ if(i.indexOf('gxw_')===0)return{x:offOk(i.slice(4))?'b':'a'};
+ var m=/^gx_(a|b|r)_(.+)$/.exec(i);if(m){if(m[1]==='a'&&!F(m[2]).some(function(f){return has(f.w,'f')&&f.x==='a'}))return null;return{x:m[1]}}
+ return _cc(el)}}
+if(typeof actCost==='function'){var _aco=actCost;actCost=function(a,oi){if(typeof a==='string'){
+  if(a.indexOf('gxUse:')===0){var p=a.split(':'),f=F(p[1])[+p[2]];if(!f)return null;return f.x==='a'||f.x==='b'||f.x==='r'?{x:f.x}:f.x==='m'?{x:'x'}:null}
+  if(a.indexOf('atk:w:')===0&&oi!=='opp'&&offOk(a.split(':')[2]))return{x:'b'};
+  if(a.indexOf('gxAtt:')===0)return{x:'x'}}
+ return _aco(a,oi)}}
+var _actG=act;act=function(a){var s=typeof a==='string',oi=openInfoKey,b0=typeof busy!=='undefined'&&busy;
+ if(s&&a.indexOf('atk:w:')===0&&oi!=='opp'){var k=a.split(':')[2],c=ICAT[k]||{};
+  if(offOk(k)&&c.w&&!(typeof noAct==='function'&&noAct())&&!b0){closeDrawer();try{tUse('b')}catch(e){}return d20(wSpec(k,false,true))}}
+ var r=_actG.apply(this,arguments);
+ try{if(s&&a.indexOf('atk:w:')===0&&oi!=='opp'&&fightOn()&&S.turn.me&&!b0&&busy){S.turn.gw=a.split(':')[2];save();try{tDecor()}catch(e){}}
+  if(a==='longRest'||a==='shortRest'){restFx(a==='longRest'?'long':'short');syncItems();save();renderAll()}}catch(e){}
+ return r};
+/* ---------- обёртки: цифры листа ---------- */
+var _cfG=condFx;condFx=function(spec){var o=_cfG.apply(this,arguments);try{var r=rollAdv(spec);o.adv=o.adv.concat(r.adv);o.dis=o.dis.concat(r.dis)}catch(e){}return o};
+if(typeof rollSkill==='function'){var _rsk=rollSkill;rollSkill=function(id){curSk=id;try{return _rsk.apply(this,arguments)}finally{curSk=null}}}
+var skX=function(id,ab){return msum('sk',function(m){return m.id===id})+msum('ck',function(m){return abHit(m,ab)})+sumFx('ck')};
+if(typeof skMod==='function'){var _skm=skMod;skMod=function(id){var v=_skm.apply(this,arguments);try{v+=skX(id,skAb(id))}catch(e){}return v}}
+if(typeof pas==='function'){var _pas=pas;pas=function(k){var v=_pas.apply(this,arguments);try{v+=skX(k,k==='investigation'?'int':'wis')+(k==='perception'?msum('pp'):0);
+  if(mods().some(function(x){return !x.cond&&x.m.k==='sk'&&x.m.adv&&x.m.id===k}))v+=5}catch(e){}return v}}
+if(typeof effSpeed==='function'){var _esp=effSpeed;effSpeed=function(){var v=_esp.apply(this,arguments);try{if(v>0&&!beast()){v+=msum('spd');var x=1;mlist('spdx').forEach(function(q){if(!q.cond&&+q.m.v>x)x=+q.m.v});v*=x}}catch(e){}return Math.max(0,v)}}
+if(typeof hpRes==='function'){var _hpr=hpRes;hpRes=function(){var R=_hpr.apply(this,arguments);try{mlist('res').forEach(function(x){if(x.cond)return;arr(x.m.t).forEach(function(n){var d=DMGT.find(function(q){return q[0]===n||String(n).slice(0,5)===q[0].slice(0,5)});if(d)(R[d[0]]=R[d[0]]||[]).push(x.src)})})}catch(e){}return R}}
+/* шторка характеристики: в строках спасброска, проверки и навыков сразу видно число с вещами */
+if(typeof renderDrawer==='function'){var _rdr=renderDrawer;renderDrawer=function(){var r=_rdr.apply(this,arguments);try{var ab=openAb;if(ab)document.querySelectorAll('#dbody .row[data-roll]').forEach(function(b){var w=b.dataset.roll,x=w==='save'?msum('sv',function(m){return abHit(m,ab)})+sumFx('sv'):w==='check'?msum('ck',function(m){return abHit(m,ab)})+sumFx('ck'):skX(w,ab),md=b.querySelector('.md');
+   if(x&&md){var n=parseInt(String(md.textContent).replace('−','-'),10);if(!isNaN(n)){md.textContent=sg(n+x);md.classList.add('gxup')}}})}catch(e){}return r}}
+var _rfG=renderFight;renderFight=function(){var r=_rfG.apply(this,arguments);try{fightCards()}catch(e){}return r};
+if(typeof renderSocial==='function'){var _rsoc=renderSocial;renderSocial=function(){var r=_rsoc.apply(this,arguments);try{socRow()}catch(e){}return r}}
+var _raG=renderAll;renderAll=function(){var r=_raG.apply(this,arguments);post();return r};
+/* старые сохранения: предметы базы, положенные до «живых предметов», получают свойства при первой загрузке (нужен интернет один раз) */
+var upBusy=0;
+function upCheck(){if(upBusy)return;var need=Object.keys(S.items||{}).filter(function(k){var o=S.items[k];return o&&o.db&&o.c&&o.fv!==FXV});if(!need.length)return;upBusy=1;
+ load('i',function(ok){if(!ok){upBusy=2;return}upBusy=0;var ch=0;
+  need.forEach(function(k){var o=S.items[k];if(!o||!o.c||o.fv===FXV)return;var r=BY[o.db];o.fv=FXV;ch=1;if(!r)return;
+   var p=k.slice(2+String(o.db).length).split('_').filter(Boolean),s={vr:null,base:o.bs||null};
+   if(r.vr){if(!p.length||!/^\d+$/.test(p[0]))return;s.vr=+p.shift()}if(p.length)s.base=p[0];
+   var b=null;try{b=build(r,s)}catch(e){}if(!b||b.key!==k)return;
+   var n=b.o,w=worn(k);o.c=n.c;if(!(w&&o.slot)){if(n.slot)o.slot=n.slot;else if(!w)delete o.slot}
+   ['armt','metal','shield','bs'].forEach(function(f){if(n[f]!=null)o[f]=n[f]});if(o.prof==null&&n.prof!=null)o.prof=n.prof;if(n.soc)o.soc=1;if(n.fight)o.fight=1});
+  if(ch){try{regAll();syncItems();save();renderAll()}catch(e){}}})}
+
+var css=document.createElement('style');css.textContent=
+'.dbp{position:fixed;inset:0 0 calc(-1*var(--gap)) 0;z-index:79;display:none;background:var(--bg,#0e0b10)}.dbp.on{display:block}'
++'.dbin{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:7px;padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + var(--sb) + var(--gap))}'
++'.dbh{display:flex;align-items:center;justify-content:space-between;flex:none}.dbh h2{margin:0;font-size:21px;line-height:1.1;color:var(--ink)}'
++'.dbx{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);color:var(--ink);font-size:17px;flex:none}'
++'#dbq{flex:none;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ink);font:inherit;font-size:16px;text-align:left;-webkit-appearance:none;appearance:none}'
++'#dbq:focus{outline:none;border-color:var(--gold)}'
++'.dbc{flex:none;display:flex;flex-wrap:wrap;gap:5px}.dbc button,.dbch button{padding:5px 9px;border-radius:9px;border:1px solid var(--line);color:var(--mute);font-size:13px;line-height:1.15;background:rgba(0,0,0,.18)}'
++'.dbc button.on,.dbch button.on{color:var(--ink);border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}'
++'.dbf{flex:none;display:grid;grid-template-columns:1.3fr 1fr .78fr 1.1fr;gap:4px}.dbf select{min-width:0;width:100%;padding:7px 2px 7px 5px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--mute);font:inherit;font-size:12.5px;text-overflow:ellipsis}'
++'.dbf select.on{color:var(--ink);border-color:var(--gold)}.dbf option,.dbsl option{color:#111;background:#fff}'
++'.dbn{flex:none;font-size:12px;color:var(--mute);min-height:14px;padding:0 2px}'
++'.dbl{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.2)}'
++'.dbr{display:block;width:100%;text-align:left;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);position:relative}.dbr:last-child{border-bottom:0}'
++'.dbr .n{display:flex;align-items:baseline;gap:8px}.dbr b{font-weight:600;font-size:15.5px;color:var(--ink);line-height:1.2}.dbr small{display:block;font-size:12.5px;color:var(--mute);margin-top:1px}'
++'.dbr .hv{margin-left:auto;flex:none;font-style:normal;font-size:11.5px;color:var(--gold2,var(--gold));border:1px solid var(--gold);border-radius:7px;padding:1px 6px}'
++'.dbr.m::before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:3px;border-radius:2px;background:#8a8f98}'
++'.dbr.r2::before{background:#5fbf7a}.dbr.r3::before{background:#5aa2e6}.dbr.r4::before{background:#a67be8}.dbr.r5::before{background:#e8a04a}.dbr.r6::before{background:#e0625c}.dbr.r7::before{background:linear-gradient(#5fbf7a,#5aa2e6,#a67be8)}.dbr.r0::before{background:#5c6068}'
++'.dbmsg{padding:18px 14px;color:var(--mute);font-size:15px}.dbmsg p{margin:0 0 10px}'
++'.dbown{flex:none;padding:10px;border-radius:12px;border:1px dashed var(--line);color:var(--mute);font-size:14px}'
++'.dbch{margin:2px 0 10px}.dbch small{display:block;font-size:12.5px;color:var(--mute);margin-bottom:5px}.dbch div{display:flex;flex-wrap:wrap;gap:5px}.dbch button{font-size:14px;padding:7px 10px;color:var(--ink)}'
++'.info p.dbex{font-size:14.5px;color:var(--mute);border-left:2px solid var(--line);padding-left:9px}'
++'.dbsl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:14.5px}.dbsl select{flex:1;min-width:0;max-width:62%;padding:7px 6px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ink);font:inherit;font-size:14px}'
++'.info .how.bad{border-left-color:var(--red2,#c0566a);background:rgba(208,101,111,.09)}'
++'.dbsb{margin:0 0 10px}.dbsb select{max-width:56%}'
++'.dbac p{margin:0 0 4px}.dbac{margin-bottom:8px}'
++'.qbox h4{margin:8px 0 4px;font-size:14.5px}.qbox table{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}.qbox td{border-top:1px solid var(--line);padding:4px 6px;vertical-align:top}.qbox tr.th td{font-weight:600}.qbox ul,.qbox ol{margin:0 0 7px;padding-left:18px}'
++'.gxl{display:grid;gap:8px;margin:2px 0 10px}.gxf{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:rgba(0,0,0,.16)}.gxf.hot{border-color:rgba(233,189,108,.55)}.gxf.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}'
++'.gxh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:3px}.gxh b{font-size:16px;line-height:1.15;color:var(--ink)}.gxc{flex:none;max-width:54%;text-align:right;font-size:11.5px;line-height:1.2;color:var(--mute)}.gxc.xa,.gxc.xb,.gxc.xr{color:var(--gold2,var(--gold))}'
++'.info .gxf p{margin:0 0 5px;font-size:14.5px;line-height:1.35}.info .gxf p.mu{font-size:12.5px}.info .gxf p.gxa{font-size:12.5px;color:#9fd9b0}.info .gxf p.gxno{font-size:13px;color:var(--mute);border-left:2px solid var(--line);padding-left:8px}'
++'.gxb{display:block;width:100%;margin-top:6px;padding:10px;border-radius:11px;font-weight:700;font-size:15px;background:var(--gold);color:#1b1208;transition:transform .12s cubic-bezier(.3,1.6,.5,1)}.gxb:active{transform:scale(.96) translateY(2px)}.gxb.off{background:none;border:1px solid var(--gold);color:var(--gold2,var(--gold))}'
++'.gxg{margin-top:4px;padding:6px 10px;border-radius:9px;border:1px dashed var(--line);color:var(--mute);font-size:12.5px}'
++'.gxn{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:13.5px}.gxn button{min-width:38px;padding:8px 0;border-radius:10px;background:var(--gold);color:#1b1208;font-weight:700}'
++'.gxch{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:2px}'
++'.gxrow{flex:none;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.gxrow::-webkit-scrollbar{display:none}'
++'.gxchip{flex:none;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-color:rgba(233,189,108,.45)!important;color:var(--ink)!important}.gxchip.mag{border-color:rgba(165,140,255,.6)!important}.gxchip.on{border-color:var(--gold)!important;box-shadow:0 0 0 1px var(--gold) inset}'
++'.gxrow .gxchip{background:var(--bg2);border:1px solid;border-radius:10px;padding:5px 9px;font-size:13.5px;line-height:1.15}'
++'.it.gxsoc{border-color:rgba(233,189,108,.6)}.it.gxsoc.mag,.atk.gxcard:not(.steel){border-color:rgba(165,140,255,.5)}.lang.gxsoc{border-style:dashed}'
++'#sdcrow:not(.two) .sense{padding-top:3px;padding-bottom:3px}#sdcrow:not(.two) .sense span{font-size:10.5px;line-height:1}'
++'.gxsense{border-color:rgba(165,140,255,.55)!important}.gxsense.on{border-color:var(--gold)!important;box-shadow:0 0 0 1px var(--gold) inset}.smh .pick.gxsoc{max-width:62%;overflow:hidden;text-overflow:ellipsis}'
++'.gxpick{margin-right:8px}.eslot.two .bx{opacity:.45;border-style:dashed}.md.gxup{color:var(--gold2,var(--gold))}'
++'.gxburst{position:fixed;width:240px;height:240px;border-radius:50%;pointer-events:none;z-index:95;background:radial-gradient(closest-side,transparent 52%,var(--c) 66%,transparent 76%);mix-blend-mode:screen}'
++'.res .gxtot{font-size:30px!important;line-height:1.15!important;color:var(--gold2,var(--gold))}.res .gxhint{font-size:12.5px;opacity:.9;border-top:1px solid rgba(255,255,255,.12);margin-top:6px;padding-top:6px}'
++'@media (max-height:640px){.dbin{gap:5px}.dbh h2{font-size:18px}.dbx{width:32px;height:32px}#dbq{padding:7px 10px}.dbc button{padding:4px 7px;font-size:12px}.dbf select{padding:5px 3px}.dbown{padding:7px}}';
+document.head.appendChild(css);
+regAll();
+if(Object.keys(S.items||{}).some(function(k){return S.items[k]&&S.items[k].c}))setTimeout(function(){try{renderAll()}catch(e){}},0);
+try{upCheck()}catch(e){}
+})();
+/* ===== КОНЕЦ БАЗЫ ПРЕДМЕТОВ ===== */
+const BUILD='2026-11-30-117';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
