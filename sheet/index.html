@@ -1138,6 +1138,27 @@ span.need{display:inline-flex;width:auto;margin:3px 0 0;padding:3px 9px;font-siz
 .hrow b{font:600 19px "Cormorant Garamond",serif;color:#f3e6cf}.hrow span{font:italic 14px Alegreya,serif;color:var(--gold);text-align:right}
 .hq{margin-left:auto;align-self:center;width:34px;height:34px;font-size:20px;vertical-align:baseline}
 .hq.hq2{margin-left:auto;flex:none}
+
+/* навыки на карточках характеристик */
+.abil{flex:1 1 auto;min-height:0;grid-template-rows:1fr 1fr}
+.ab .sheet{justify-content:flex-start;padding-top:7px}
+.ab .ic{width:var(--ic,48px)!important;height:var(--ic,48px)!important}
+.ab .skl{min-width:0;display:flex;flex-direction:column;gap:1px;align-self:stretch;margin:4px 3px 0;padding:4px 3px 0;border-top:1px dashed rgba(60,40,25,.32);text-align:left}
+.ab .sk{min-width:0;display:flex;align-items:baseline;gap:4px;font:500 11.5px/1.15 Alegreya,Georgia,serif;color:var(--paperInk)}
+.ab .sk .sn{flex:1;min-width:0;letter-spacing:-.015em;overflow:hidden}
+.ab .sk b{margin-left:2px}
+.abil.uneq{grid-template-rows:auto 1fr}
+.abil.grow{flex:none}.abil.grow .ab,.abil.grow .ab .sheet{min-height:auto}#p-char.abgrow .screen{height:auto!important;min-height:calc(100svh + var(--gap) - var(--tabh))}
+.ab .sk b{flex:none;font-weight:700;font-size:12px}
+.ab .sk .kd{flex:none;width:6px;height:6px;border-radius:50%;border:1.2px solid var(--paperMute);transform:translateY(-1px)}
+.ab .sk .kd.on{background:var(--blood);border-color:var(--blood)}
+.ab .sk.no{color:var(--paperMute);font-style:italic}
+.abil.tight .sk{font-size:10.5px;line-height:1.08}.abil.tight .sk b{font-size:11px}
+.abil.tight .ab .sheet{flex-direction:row!important;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:0 3px}.abil.tight .ab .nm{margin-top:0;align-self:center}.abil.tight .ab .n{font-size:12.5px}.abil.tight .ab .m{font-size:21px}.abil.tight .ab .skl{flex-basis:100%;margin-top:2px;padding-top:2px}.abil.tight .ab .sheet{padding-top:4px;padding-bottom:4px}
+#p-char .below .spare{flex:none;overflow:visible;margin:2px 0 14px}
+#p-char .below #spare .cnds{flex-wrap:wrap!important;overflow:visible!important;-webkit-mask:none!important;mask:none!important}
+#p-char .below #spare .cnd.more{display:none!important}
+@media (max-height:600px){.ab .sheet{flex-direction:column!important}.ab .n{width:auto!important}}
 </style>
 </head>
 <body>
@@ -1170,11 +1191,10 @@ span.need{display:inline-flex;width:auto;margin:3px 0 0;padding:3px 9px;font-siz
   </div>
 
   <div class="abil" id="abil"></div>
-  <div class="spare" id="spare"></div>
 
   <div class="fate" id="fate"></div>
  </div>
- <div class="below"><h2>Последние броски</h2><div class="log" id="log"></div><button class="fairbtn" data-info="fair">🎲 Честность кубика ›</button></div>
+ <div class="below"><div class="spare" id="spare"></div><h2>Последние броски</h2><div class="log" id="log"></div><button class="fairbtn" data-info="fair">🎲 Честность кубика ›</button></div>
 </section>
 
 <section class="page" id="p-social"><div class="screen">
@@ -2082,7 +2102,8 @@ function renderHead(){
 function renderAbil(){
  const p=prof();
  $('abil').innerHTML=AB.map(([k,n])=>{const m=mod(S.ab[k]),on=S.saves[k];
-  return `<button class="ab" data-ab="${k}"><div class="sheet"><img class="ic px" src="art/ab-${k}.webp" alt=""><div class="nm"><span class="n">${n==='Телосложение'?'Телосл.':n}</span><span class="m">${sg(m)}</span></div></div></button>`}).join('');
+  return `<button class="ab" data-ab="${k}"><div class="sheet"><img class="ic px" src="art/ab-${k}.webp" alt=""><div class="nm"><span class="n">${n==='Телосложение'?'Телосл.':n}</span><span class="m">${sg(m)}</span></div>${abSkl(k,m)}</div></button>`}).join('');
+ if(typeof fitAb==='function')fitAb();
 }
 function renderFate(){
  const pips=(o,cls)=>Array.from({length:o.max},(_,i)=>`<span class="charge ${cls} ${i<o.used?'used':''}"></span>`).join('');
@@ -3644,7 +3665,7 @@ function toast(s){}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeDrawer();$('tabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));if(b.dataset.p==='p-inv')renderInv();if(b.dataset.p==='p-fight')fitFight();vib(6)});
 /* широкий экран (от 740px): Персонаж всегда слева, поэтому справа по умолчанию Бой */
 function wideFix(){if(!matchMedia('(min-width:740px)').matches)return;const on=document.querySelector('.page.on');if(!on||on.id==='p-char')$('tabs').querySelector('[data-p="p-fight"]').click()}
-function fit(){const ic=innerHeight<=600?46:innerHeight<=700?54:62;document.documentElement.style.setProperty('--ic',ic+'px')}
+function fit(){const ic=innerHeight<=600?46:innerHeight<=700?54:62;document.documentElement.style.setProperty('--ic',ic+'px');if(typeof fitAb==='function')fitAb()}
 /* iPhone-ярлык на экране «Домой»: иногда система рисует страницу не до самого низа экрана,
    нижняя полоса остаётся пустой и туда ничего не нарисовать. Тогда полоска «Домой» лежит
    в этой пустоте, и лишний отступ под вкладками не нужен: прижимаем вкладки к краю рисунка. */
@@ -8010,7 +8031,30 @@ if(Object.keys(S.items||{}).some(function(k){return S.items[k]&&S.items[k].c}))s
 try{upCheck()}catch(e){}
 })();
 /* ===== КОНЕЦ БАЗЫ ПРЕДМЕТОВ ===== */
-const BUILD='2026-11-30-120';
+
+/* ===== НАВЫКИ НА КАРТОЧКАХ ХАРАКТЕРИСТИК (2026-11-30) =====
+   На каждой карточке мелко и целиком: навыки этой характеристики с бонусом, точка = владение.
+   У Телосложения навыков нет: там спасбросок. Тап по карточке, как раньше, открывает шторку. */
+function abSkl(k,m){const p=prof();
+ if(!SK[k].length)return `<span class="skl"><span class="sk sv"><i class="kd red ${S.saves[k]?'on':''}"></i><span class="sn">Спасбросок</span><b>${sg(m+(S.saves[k]?p:0))}</b></span><span class="sk no">навыков нет</span></span>`;
+ return `<span class="skl">${SK[k].map(([id,nm])=>`<span class="sk"><i class="kd ${S.skills[id]?'on':''}"></i><span class="sn">${nm}</span><b>${sg(skMod(id))}</b></span>`).join('')}</span>`}
+/* если список не влезает в карточку: сначала карточки первого ряда (там меньше навыков) становятся ниже,
+   потом картинка уменьшается (не ниже 34px), и только в самом конце мельче шрифт списка */
+function fitAb(){const a=document.getElementById('abil');if(!a||!a.offsetParent)return;const st=document.documentElement.style;
+ const base=innerHeight<=600?46:innerHeight<=700?54:62;let ic=base;const set=v=>{ic=v;st.setProperty('--ic',v+'px')};
+ const over=()=>[...a.querySelectorAll('.ab .sheet')].some(x=>x.scrollHeight>x.clientHeight+1||false);
+ const pg=a.closest('.page');a.classList.remove('tight','uneq','grow');pg&&pg.classList.remove('abgrow');a.querySelectorAll('.ab .sn').forEach(x=>x.style.fontSize='');set(base);
+ while(over()&&ic>base-8)set(ic-2);if(!over())return fitSn(a);
+ a.classList.add('uneq');set(base);while(over()&&ic>base-12)set(ic-2);if(!over())return fitSn(a);
+ a.classList.add('tight');set(base);while(over()&&ic>34)set(ic-2);fitSn(a);if(!over())return;
+ /* совсем маленький экран: лучше чуть прокрутить вкладку, чем обрезать навыки */
+ a.classList.remove('tight');a.classList.add('grow');pg&&pg.classList.add('abgrow');set(base-8);fitSn(a)}
+/* длинное слово (Проницательность) не налезает на бонус: чуть уменьшаем шрифт только этой строки */
+function fitSn(a){a.querySelectorAll('.ab .sn').forEach(x=>{x.style.fontSize='';let f=parseFloat(getComputedStyle(x).fontSize);while(x.scrollWidth>x.clientWidth+.5&&f>8){f-=.5;x.style.fontSize=f+'px'}})}
+addEventListener('resize',()=>requestAnimationFrame(fitAb));
+fitAb();setTimeout(fitAb,400);try{document.fonts.ready.then(fitAb)}catch(e){}
+
+const BUILD='2026-11-30-121';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
