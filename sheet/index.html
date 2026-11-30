@@ -7967,12 +7967,50 @@ var css=document.createElement('style');css.textContent=
 +'.res .gxtot{font-size:30px!important;line-height:1.15!important;color:var(--gold2,var(--gold))}.res .gxhint{font-size:12.5px;opacity:.9;border-top:1px solid rgba(255,255,255,.12);margin-top:6px;padding-top:6px}'
 +'@media (max-height:640px){.dbin{gap:5px}.dbh h2{font-size:18px}.dbx{width:32px;height:32px}#dbq{padding:7px 10px}.dbc button{padding:4px 7px;font-size:12px}.dbf select{padding:5px 3px}.dbown{padding:7px}}';
 document.head.appendChild(css);
+/* ---------- значки предметов (game-icons.net, лицензия CC BY 3.0) ---------- */
+var ICO=null,icoBusy=0,ICOVER='i1',icoNorm=function(s){return String(s||'').toLowerCase().replace(/ё/g,'е').trim()};
+function icoLoad(){if(ICO||icoBusy)return;icoBusy=1;var s=document.createElement('script');s.src=DBURL+'icons.js?v='+ICOVER;
+ s.onload=function(){icoBusy=0;ICO=window.ITEMICO||null;if(ICO)try{renderAll()}catch(e){}};s.onerror=function(){icoBusy=0;s.remove()};document.head.appendChild(s)}
+function icoSvg(n){var b=ICO.b[n];return b?'<svg viewBox="0 0 512 512" aria-hidden="true">'+b+'</svg>':''}
+/* запись значка: по id базы, иначе по названию, иначе общий мешочек */
+function icoEntry(id,name){var e=id&&ICO.m[id];if(!e&&name){var j=ICO.n[icoNorm(name)];if(j)e=ICO.m[j]}
+ return e?{i:e[0],r:e[1],g:e[2],b:e[3]}:{i:'swap-bag',r:'c'}}
+function icoTile(e,flat){return '<span class="ico'+(flat?' flat':'')+' r'+e.r+'">'+icoSvg(e.i)+(e.g&&ICO.b[e.g]?'<span class="sl">'+icoSvg(e.g)+'</span>':'')+(e.b?'<span class="bd">'+esc(e.b)+'</span>':'')+'</span>'}
+function icoOf(k,flat){var o=S.items[k]||{},c=ICAT[k]||{};return icoTile(icoEntry(o.db,o.n||c.n||(ITEMS[k]&&ITEMS[k].n)),flat)}
+function icoInv(){var g=$('igrid');if(!g)return;if(!ICO){icoLoad();return}
+ Array.prototype.forEach.call(g.querySelectorAll('.itm[data-info^="it_"]'),function(b){if(b.classList.contains('hasic'))return;var k=b.getAttribute('data-info').slice(3);if(!S.items[k])return;
+  b.classList.add('hasic');b.insertAdjacentHTML('afterbegin',icoOf(k))})}
+function icoEq(){if(!ICO){icoLoad();return}
+ Object.keys(S.eq||{}).forEach(function(s){var k=S.eq[s],bx=$('eb_'+s);if(!k||!S.items[k]||!bx||bx.querySelector('.ico'))return;var sv=bx.querySelector('svg');
+  if(sv)sv.insertAdjacentHTML('beforebegin',icoOf(k,1)),sv.remove();else bx.insertAdjacentHTML('afterbegin',icoOf(k,1))})}
+var ICOCR='Значки: game-icons.net (Lorc, Delapouite и др.) · CC BY 3.0';
+var _rInv=renderInv;renderInv=function(){_rInv.apply(this,arguments);try{icoInv();requestAnimationFrame(function(){var g=$('igrid');if(g&&!g.querySelector('.icocr'))g.insertAdjacentHTML('beforeend','<div class="icocr" data-info="icocr">'+ICOCR+'</div>')})}catch(e){}};
+var _rEq=renderEquip;renderEquip=function(){_rEq.apply(this,arguments);try{icoEq()}catch(e){}};
+var _rList=renderList;renderList=function(){_rList.apply(this,arguments);var d=$('dbl');if(d&&!$('dbcr'))d.insertAdjacentHTML('afterend','<div id="dbcr" class="icocr">'+ICOCR+'</div>')};
+var _rRow=rowHtml;rowHtml=function(r){var h=_rRow(r);if(!ICO){icoLoad();return h}
+ var e=ICO.m[r.id];return h.replace('class="dbr','class="dbr hasic').replace('<span class="n">',icoTile(e?{i:e[0],r:e[1],g:e[2],b:e[3]}:{i:'swap-bag',r:'c'})+'<span class="n">')};
+INFO.icocr=function(){return{t:'Значки предметов',sub:'game-icons.net',body:'<p>Значки предметов взяты с сайта <b>game-icons.net</b> (авторы Lorc, Delapouite и другие участники), лицензия <b>CC BY 3.0</b>. Значки собраны под этот лист: цвет рамки показывает редкость, кружок слева внизу знак (огонь, холод, яд и т.п.), метка справа внизу бонус.</p>',acts:''}};
+var css2=document.createElement('style');css2.textContent=
+'.ico{position:relative;flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;color:#efe3c8;--rc:rgba(217,210,192,.55);box-shadow:inset 0 0 0 1.5px var(--rc);background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.1),transparent 70%)}'
++'.ico.rc{--rc:rgba(217,210,192,.6)}.ico.ru{--rc:#86d68a}.ico.rr{--rc:#72b4ff}.ico.rv{--rc:#c196ff}.ico.rl{--rc:#ffb04a}.ico.ra{--rc:#ff7a7a}'
++'.ico>svg{width:80%;height:80%;fill:currentColor;filter:drop-shadow(0 0 2px var(--rc))}'
++'.ico .sl{position:absolute;left:-3px;bottom:-3px;width:40%;height:40%;border-radius:50%;background:#f4ead2;color:#2a2118;display:grid;place-items:center}.ico .sl svg{width:72%;height:72%;fill:currentColor}'
++'.ico .bd{position:absolute;right:-3px;bottom:-3px;min-width:13px;height:13px;padding:0 3px;border-radius:7px;background:#f4ead2;color:#2a2118;font:700 9px/13px Georgia,serif;text-align:center}'
++'.icolight .itm.eq .ico{color:#3a2c1c;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.55),transparent 75%)}.icolight .itm.eq .ico>svg{filter:none}.icolight .itm.eq .ico.rc{--rc:rgba(70,52,30,.55)}.icolight .itm.eq .ico .sl{background:#3a2c1c;color:#f4ead2}.icolight .itm.eq .ico .bd{background:#3a2c1c;color:#f4ead2}'
++'.itm.hasic{padding-left:42px}.itm.hasic>.ico{position:absolute;left:7px;top:50%;margin-top:-14px}'
++'.igrid.tiny .itm.hasic{padding-left:29px}.igrid.tiny .itm.hasic>.ico{left:4px;width:20px;height:20px;margin-top:-10px;border-radius:6px}.igrid.tiny .itm.hasic>.ico .sl,.igrid.tiny .itm.hasic>.ico .bd{display:none}'
++'.eslot .bx .ico.flat{width:84%;height:84%;box-shadow:none;background:none}.eslot .bx .ico svg{width:80%;height:80%;fill:currentColor;stroke:none;opacity:1}.eslot .bx .ico.flat>svg{width:100%;height:100%;filter:drop-shadow(0 0 3px var(--rc))}.eslot .bx .ico .sl svg{width:72%;height:72%;filter:none}'
++'.dbr.hasic{padding-left:50px}.dbr.hasic>.ico{position:absolute;left:11px;top:50%;margin-top:-14px}.dbr.m.hasic::before{left:4px}'
++'.igrid .icocr{grid-column:1/-1}.icocr{flex:none;text-align:center;font-size:9.5px;color:var(--mute);opacity:.7;padding:2px 0 0;cursor:pointer}'
++'.icolight .eslot.full .bx .ico{color:#3a2c1c;--rc:rgba(70,52,30,.6)}.icolight .eslot.full .bx .ico.flat>svg{filter:drop-shadow(0 0 1px rgba(255,255,255,.7))}.icolight .eslot.full .bx .ico .sl,.icolight .eslot.full .bx .ico .bd{background:#3a2c1c;color:#f4ead2}';
+if(/\/(aradia|maks)\//.test(location.pathname))document.documentElement.classList.add('icolight');
+document.head.appendChild(css2);
 regAll();
 if(Object.keys(S.items||{}).some(function(k){return S.items[k]&&S.items[k].c}))setTimeout(function(){try{renderAll()}catch(e){}},0);
 try{upCheck()}catch(e){}
 })();
 /* ===== КОНЕЦ БАЗЫ ПРЕДМЕТОВ ===== */
-const BUILD='2026-11-30-117';
+const BUILD='2026-11-30-118';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
