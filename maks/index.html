@@ -1462,6 +1462,36 @@ body.beast .lvup{display:none}
 /* ===== МАКС: ночное море, фиолетовый и сиреневый (иконки листа-образца подкрашены) ===== */
 img[src^="art/ab-"],img[src^="art/t-"]:not([src$="t-raven.webp"]){filter:sepia(.25) hue-rotate(225deg) saturate(1.5)}
 .langs{display:flex;gap:5px}.langs .lang{flex:1 1 auto;padding-left:5px;padding-right:5px;white-space:nowrap}
+
+/* навыки на карточках характеристик: лента внизу карточки выросла и держит список */
+.abil{flex:1 1 auto;min-height:0;grid-template-rows:1fr 1fr}
+.ab .sheet,.ab:nth-child(2n) .sheet,.ab:nth-child(3n) .sheet{height:auto!important;display:flex;flex-direction:column;padding-top:calc(var(--ic,62px)*.95)}
+.ab .band{position:relative!important;align-self:stretch;min-width:0;margin-top:auto;height:auto!important;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:5px 6px 7px;white-space:normal;z-index:1}
+.ab .band .bn{text-align:center;white-space:nowrap}
+.ab .skl{min-width:0;display:flex;flex-direction:column;gap:1px;margin-top:3px;padding-top:3px;border-top:1px dashed rgba(60,50,40,.3);text-align:left}
+.ab .band::after{display:none}
+.ab .sk{min-width:0;display:flex;align-items:baseline;gap:4px;font:500 11.5px/1.15 var(--text);letter-spacing:0;color:var(--woolink)}
+.ab .sk .sn{flex:1;min-width:0;letter-spacing:-.015em;overflow:hidden}
+.ab .sk b{margin-left:2px}
+.abil.uneq{grid-template-rows:auto 1fr}
+.abil.grow{flex:none}.abil.grow .ab,.abil.grow .ab .sheet{min-height:auto}#p-char.abgrow .screen{height:auto!important;min-height:calc(100svh + var(--gap) - var(--tabh))}
+.ab .sk b{flex:none;font-weight:700;font-size:12px}
+.ab .sk .kd{flex:none;width:6px;height:6px;border-radius:50%;border:1.2px solid rgba(60,50,40,.55);transform:translateY(-1px)}
+.ab .sk .kd.on{background:#3d5f86;border-color:#3d5f86}
+.ab .sk .kd.red.on{background:#8a3b32;border-color:#8a3b32}
+.ab .sk.no{opacity:.6;font-style:italic}
+.ab .m{z-index:2}
+.abil.tight .sk{font-size:10.5px;line-height:1.08}.abil.tight .sk b{font-size:11px}.abil.tight .ab .band{padding-top:4px;padding-bottom:5px}.abil.tight .ab .sheet{padding-top:calc(var(--ic,62px)*.8)!important}
+#p-char .below .spare{flex:none;overflow:visible;margin:2px 0 14px}
+#p-char .below #spare .cnds{flex-wrap:wrap!important;overflow:visible!important;-webkit-mask:none!important;mask:none!important}
+#p-char .below #spare .cnd.more{display:none!important}
+/* друиды: верх «Персонажа» плотнее, чтобы картинкам на карточках осталось место */
+#p-char .head{min-height:44px}#p-char .head .face{width:42px;height:42px}
+#p-char .vit .tok{min-height:50px;padding:5px 6px 5px}
+#p-char .sense{min-height:30px;padding:3px 8px}
+#p-char .race .cnh{display:none}#p-char .race .cnd{padding:3px 9px;font-size:12.5px}
+#p-char .fate .fc{min-height:42px;padding-top:5px;padding-bottom:5px}
+#p-char .mode button{padding-top:5px;padding-bottom:5px}
 </style>
 </head>
 <body>
@@ -1497,9 +1527,8 @@ img[src^="art/ab-"],img[src^="art/t-"]:not([src$="t-raven.webp"]){filter:sepia(.
   <div class="abil" id="abil"></div>
 
   <div class="fate" id="fate"></div>
-  <div class="spare" id="spare"></div>
  </div>
- <div class="below"><h2>Последние броски</h2><div class="log" id="log"></div><button class="fairbtn" data-info="fair">🎲 Честность кубика ›</button></div>
+ <div class="below"><div class="spare" id="spare"></div><h2>Последние броски</h2><div class="log" id="log"></div><button class="fairbtn" data-info="fair">🎲 Честность кубика ›</button></div>
 </section>
 
 <section class="page" id="p-social"><div class="screen">
@@ -2354,7 +2383,8 @@ function renderHead(){
 }
 function renderAbil(){
  $('abil').innerHTML=AB.map(([k,n])=>{const m=mod(abv(k));
-  return `<button class="ab ${k==='wis'?'main':''} ${wfB()&&BAB.includes(k)?'bst':''}" data-ab="${k}"><div class="sheet"><img class="ic" src="art/ab-${k}.webp" alt=""><span class="m">${sg(m)}</span><span class="band">${n}</span></div></button>`}).join('');
+  return `<button class="ab ${k==='wis'?'main':''} ${wfB()&&BAB.includes(k)?'bst':''}" data-ab="${k}"><div class="sheet"><img class="ic" src="art/ab-${k}.webp" alt=""><span class="m">${sg(m)}</span><span class="band"><span class="bn">${n}</span>${abSkl(k,m)}</span></div></button>`}).join('');
+ if(typeof fitAb==='function')fitAb();
 }
 /* ресурсы на первом экране: звёздочки = заряды умений, ромбы = кости хитов и вдохновение */
 const star=(on)=>`<i class="star ${on?'':'off'}"></i>`,dia=(on)=>`<i class="dia ${on?'':'off'}"></i>`;
@@ -4346,7 +4376,7 @@ function wideFix(){if(!matchMedia('(min-width:740px)').matches)return;const on=d
 function fit(){let ic=innerHeight<=600?46:innerHeight<=700?54:62;const st=document.documentElement.style;st.setProperty('--ic',ic+'px');
  /* состояния стоят под отдыхом одной строкой: если весь «Персонаж» не влезает, чуть уменьшаем окна характеристик */
  const sc=document.querySelector('#p-char .screen');if(!sc||!sc.offsetParent||innerWidth>=740)return;
- while(sc.scrollHeight>sc.clientHeight&&ic>36){ic-=2;st.setProperty('--ic',ic+'px')}}
+ if(typeof fitAb==='function')fitAb()}
 /* iPhone-ярлык на экране «Домой»: иногда система рисует страницу не до самого низа экрана,
    нижняя полоса остаётся пустой и туда ничего не нарисовать. Тогда полоска «Домой» лежит
    в этой пустоте, и лишний отступ под вкладками не нужен: прижимаем вкладки к краю рисунка. */
@@ -10113,7 +10143,30 @@ if(Object.keys(S.items||{}).some(function(k){return S.items[k]&&S.items[k].c}))s
 try{upCheck()}catch(e){}
 })();
 /* ===== КОНЕЦ БАЗЫ ПРЕДМЕТОВ ===== */
-const BUILD='maks-2026-11-30-24';
+
+/* ===== НАВЫКИ НА КАРТОЧКАХ ХАРАКТЕРИСТИК (2026-11-30) =====
+   На каждой карточке мелко и целиком: навыки этой характеристики с бонусом, точка = владение.
+   У Телосложения навыков нет: там спасбросок. Тап по карточке, как раньше, открывает шторку. */
+function abSkl(k,m){const p=prof();
+ if(!SK[k].length)return `<span class="skl"><span class="sk sv"><i class="kd red ${S.saves[k]?'on':''}"></i><span class="sn">Спасбросок</span><b>${sg(m+(S.saves[k]?p:0))}</b></span><span class="sk no">навыков нет</span></span>`;
+ return `<span class="skl">${SK[k].map(([id,nm])=>`<span class="sk"><i class="kd ${S.skills[id]?'on':''}"></i><span class="sn">${nm}</span><b>${sg(skMod(id))}</b></span>`).join('')}</span>`}
+/* если список не влезает в карточку: сначала карточки первого ряда (там меньше навыков) становятся ниже,
+   потом картинка уменьшается (не ниже 34px), и только в самом конце мельче шрифт списка */
+function fitAb(){const a=document.getElementById('abil');if(!a||!a.offsetParent)return;const st=document.documentElement.style;
+ const base=innerHeight<=600?46:innerHeight<=700?54:62;let ic=base;const set=v=>{ic=v;st.setProperty('--ic',v+'px')};
+ const over=()=>[...a.querySelectorAll('.ab .sheet')].some(x=>x.scrollHeight>x.clientHeight+1||false);
+ const pg=a.closest('.page');a.classList.remove('tight','uneq','grow');pg&&pg.classList.remove('abgrow');a.querySelectorAll('.ab .sn').forEach(x=>x.style.fontSize='');set(base);
+ while(over()&&ic>base-8)set(ic-2);if(!over())return fitSn(a);
+ a.classList.add('uneq');set(base);while(over()&&ic>base-12)set(ic-2);if(!over())return fitSn(a);
+ a.classList.add('tight');set(base);while(over()&&ic>34)set(ic-2);fitSn(a);if(!over())return;
+ /* совсем маленький экран: лучше чуть прокрутить вкладку, чем обрезать навыки */
+ a.classList.remove('tight');a.classList.add('grow');pg&&pg.classList.add('abgrow');set(base-8);fitSn(a)}
+/* длинное слово (Проницательность) не налезает на бонус: чуть уменьшаем шрифт только этой строки */
+function fitSn(a){a.querySelectorAll('.ab .sn').forEach(x=>{x.style.fontSize='';let f=parseFloat(getComputedStyle(x).fontSize);while(x.scrollWidth>x.clientWidth+.5&&f>8){f-=.5;x.style.fontSize=f+'px'}})}
+addEventListener('resize',()=>requestAnimationFrame(fitAb));
+fitAb();setTimeout(fitAb,400);try{document.fonts.ready.then(fitAb)}catch(e){}
+
+const BUILD='maks-2026-11-30-26';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
