@@ -1481,6 +1481,13 @@ body.beast .lvup{display:none}
 #p-char .below .spare{flex:none;overflow:visible;margin:2px 0 14px}
 #p-char .below #spare .cnds{flex-wrap:wrap!important;overflow:visible!important;-webkit-mask:none!important;mask:none!important}
 #p-char .below #spare .cnd.more{display:none!important}
+/* друиды: верх «Персонажа» плотнее, чтобы картинкам на карточках осталось место */
+#p-char .head{min-height:44px}#p-char .head .face{width:42px;height:42px}
+#p-char .vit .tok{min-height:50px;padding:5px 6px 5px}
+#p-char .sense{min-height:30px;padding:3px 8px}
+#p-char .race .cnh{display:none}#p-char .race .cnd{padding:3px 9px;font-size:12.5px}
+#p-char .fate .fc{min-height:42px;padding-top:5px;padding-bottom:5px}
+#p-char .mode button{padding-top:5px;padding-bottom:5px}
 </style>
 </head>
 <body>
@@ -10144,7 +10151,7 @@ function fitSn(a){a.querySelectorAll('.ab .sn').forEach(x=>{x.style.fontSize='';
 addEventListener('resize',()=>requestAnimationFrame(fitAb));
 fitAb();setTimeout(fitAb,400);try{document.fonts.ready.then(fitAb)}catch(e){}
 
-const BUILD='aradia-2026-11-30-65';
+const BUILD='aradia-2026-11-30-66';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
