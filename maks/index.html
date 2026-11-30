@@ -10113,7 +10113,7 @@ if(Object.keys(S.items||{}).some(function(k){return S.items[k]&&S.items[k].c}))s
 try{upCheck()}catch(e){}
 })();
 /* ===== КОНЕЦ БАЗЫ ПРЕДМЕТОВ ===== */
-const BUILD='maks-2026-11-30-23';
+const BUILD='maks-2026-11-30-24';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
@@ -10269,6 +10269,78 @@ const st=document.createElement('style');st.textContent=`
 #dbody .mkendq{color:#cfeee7}#dbody .mkendq>svg{width:.82em;height:.82em;vertical-align:-.08em;margin-right:.22em;fill:none;stroke:#a8e0d4;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 `;document.head.appendChild(st);
 if(typeof openInfo==='function'){const _mo=openInfo;openInfo=function(){const r=_mo.apply(this,arguments);try{markInfo()}catch(e){}return r}}
+})();
+/* ==== ТРЕТЬЯ СТРОКА КАРТОЧЕК БОЯ (тред «Сделать третью строку карточек боя полезной», 2026-11-30)
+   Решение Алексея: в нижней строке карточки только то, что решают прямо в бою.
+   Реакция: когда её можно взять. Заклинание: спасбросок цели и концентрация.
+   Расходники: болты, расходуемый компонент с остатком. Дальность, «реакция», «тратит ячейку»,
+   «заговор», «бонусное действие» убраны (это видно по разделу, рангу и в описании по нажатию).
+   Нечего писать: строки нет, карточка ниже. Один и тот же блок во всех трёх листах. */
+(function(){
+ var AB=['Силы','Ловкости','Телосложения','Интеллекта','Мудрости','Харизмы'];
+ /* когда можно взять реакцию */
+ var TRIG={shield:'по тебе попали',counterspell:'враг колдует',feather_fall:'кто-то падает',
+  absorb_elements:'урон стихией',hellish_rebuke:'тебя ранили',silvery_barbs:'враг преуспел',
+  opp:'враг уходит',omen:'чей-то бросок к20'};
+ /* спасбросок, который в описании не цели (или не первым): правка вручную */
+ var SAVE_FIX={};
+ var SV={};
+ function strip(h){return String(h||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ')}
+ function saveOf(k){if(k in SV)return SV[k];var v='';
+  try{if(k in SAVE_FIX)v=SAVE_FIX[k];else{var p=SPELLS[k],t=strip(typeof p.d==='function'?p.d():'');
+   var m=t.match(/спасброс(?:ок|ка|ке)\s+(Силы|Ловкости|Телосложения|Интеллекта|Мудрости|Харизмы)/i);
+   if(m)v='спасбросок '+m[1]}}catch(e){}
+  return SV[k]=v}
+ /* куски старой строки, которые больше не нужны */
+ var DROP=/^(заговор|тратит ячейку|реакция|бонусное действие|действие|одно действие|рукопашная|дальнобойная|на себя|касание|сам|себя|досягаемость.*|(?:рукопашная |дальнобойная )?\d+(?:[,.]\d+)? фут(?:ов|а)?(?: или бросок \d+ фут(?:ов|а)?)?(?:\/\d+ фут(?:ов|а)?)?|\d+\/\d+ фут(?:ов|а)?)$/i;
+ function keep(txt){return String(txt||'').split(/\s*(?:·|,)\s*/).map(function(s){return s.trim()}).filter(function(s){return s&&!DROP.test(s)})}
+ function compLeft(p){try{var ck=compKey(p);return ck&&S.items[ck]?S.items[ck].q:0}catch(e){return 0}}
+ function line3(el){var sm=el.querySelector('small');var info=el.getAttribute('data-info')||'';
+  var hitTx=(el.querySelector('.hit')||{}).textContent||'';
+  var chips='',txt=sm?sm.textContent:'';
+  if(sm){var g=sm.querySelectorAll('.gpc');for(var i=0;i<g.length;i++){txt=txt.replace(g[i].textContent,'');if(!g[i].classList.contains('ok'))chips+=g[i].outerHTML}}
+  var out=[];
+  if(info.indexOf('sp_')===0){var k=info.slice(3),p=(typeof SPELLS!=='undefined')&&SPELLS[k];
+   if(p){
+    out=keep(txt).filter(function(s){return !/^тратит |^подготовлено/.test(s)});
+    var live=/^действует/.test(txt.trim());if(live)out=[txt.trim()];
+    if(live){}
+    else if(p.react&&TRIG[k])out.unshift(TRIG[k]);
+    else if(p.react){var mt=String(p.meta||'').match(/реакция,\s*(?:когда\s+)?([^·]+)/);if(mt)out.unshift(mt[1].trim())}
+    var sv=saveOf(k);if(sv&&hitTx.indexOf(sv)<0&&out.indexOf(sv)<0)out.push(sv);
+    if(p.conc&&!(typeof S!=='undefined'&&S.conc===k))out.push('концентрация');
+    if(p.cost&&p.cost.cons&&!chips)out.push('компонент тратится, есть '+compLeft(p));
+   }else out=keep(txt);
+  }else if(info==='w_crossbow'){var b=0;try{b=bolts()}catch(e){}out=['болтов '+b]}
+  else if(TRIG[info]){out=keep(txt).filter(function(x){return /\d/.test(x)&&!/фут/.test(x)});out.unshift(TRIG[info])}
+  else out=keep(txt);
+  var html=out.slice(0,2).map(function(s){return '<span class="l3i'+(out.length===1?' w':'')+'">'+s.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>'}).join('')+chips;
+  if(!html){if(sm)sm.remove();return}
+  if(!sm){sm=document.createElement('small');el.appendChild(sm)}
+  sm.className=(sm.className?sm.className+' ':'')+'l3';sm.innerHTML=html}
+ /* узкая строка «Удар вслед» (.fc) у друидов: подпись без слова «реакция» */
+ function narrow(el){var sm=el.querySelector('.t small');if(!sm)return;var info=el.getAttribute('data-info');
+  var o=keep(sm.textContent).filter(function(x){return x!=='враг уходит'});if(TRIG[info])o.push(TRIG[info]);sm.textContent=o.join(', ')}
+ function nrow(el){var sm=el.querySelector('.t small');var info=el.getAttribute('data-info')||'';
+  var segs=(sm?sm.textContent:'').split(' · ').map(function(x){return x.replace(/^(реакция|бонусное действие)\s*[:,]\s*/i,'').trim()}).filter(function(x){return x&&!DROP.test(x)&&!/^тратит ячейку/.test(x)});
+  var add=[];if(info.indexOf('sp_')===0){var k=info.slice(3),p=(typeof SPELLS!=='undefined')&&SPELLS[k];
+   if(p){var all=segs.join(' ');if(p.react&&TRIG[k])add.push(TRIG[k]);var sv=saveOf(k);if(sv&&all.indexOf(sv)<0)add.push(sv);
+    if(p.conc&&!(typeof S!=='undefined'&&S.conc===k))add.push('концентрация')}}
+  else if(TRIG[info]){segs=segs.filter(function(x){return x!==TRIG[info]});add.push(TRIG[info])}
+  var t=add.concat(segs).join(' · ');
+  if(!sm){if(!t)return;sm=document.createElement('small');var tt=el.querySelector('.t');if(!tt)return;tt.appendChild(sm)}
+  if(t)sm.textContent=t;else sm.remove()}
+ function scan(root){var a=root.querySelectorAll('.atk:not([data-l3])');for(var i=0;i<a.length;i++){a[i].setAttribute('data-l3','1');try{line3(a[i])}catch(e){}}
+  var r=root.querySelectorAll('.fc.nr:not([data-l3])');for(var q=0;q<r.length;q++){r[q].setAttribute('data-l3','1');try{nrow(r[q])}catch(e){}}
+  var f=root.querySelectorAll('.fc[data-info="opp"]:not([data-l3])');for(var j=0;j<f.length;j++){f[j].setAttribute('data-l3','1');try{narrow(f[j])}catch(e){}}}
+ function hook(){['p-fight','p-sum'].forEach(function(id){var pg=document.getElementById(id);if(!pg||pg._l3)return;pg._l3=1;scan(pg);
+  new MutationObserver(function(){scan(pg)}).observe(pg,{childList:true,subtree:true})})}
+ var st=document.createElement('style');
+ st.textContent='.atk small.l3 .l3i{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.atk small.l3 .l3i.w{white-space:normal;max-height:2.35em}';
+ document.head.appendChild(st);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hook);else hook();
+ setTimeout(hook,1500);
+ window.__line3={saveOf:saveOf,keep:keep,TRIG:TRIG,line3:line3};
 })();
 </script>
 </body>
