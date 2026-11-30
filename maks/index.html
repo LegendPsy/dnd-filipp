@@ -9629,7 +9629,7 @@ INFO.qt_insp_house=()=>({t:'Правило мастера',sub:'домашнее
 const _ispAct=act;act=function(a){if(a==='inspUse'||a==='inspOff'){inspArmed=false;closeDrawer();renderAll();return}if(a==='inspGet'||a==='inspGive')inspArmed=false;return _ispAct.apply(this,arguments)};
 })();
 
-const BUILD='maks-2026-11-30-18';
+const BUILD='maks-2026-11-30-19';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
@@ -9637,6 +9637,155 @@ function checkUpdate(){if(location.protocol==='file:')return;
   if(tried===m[1])return;try{sessionStorage.setItem('maks-upd',m[1])}catch(e){}
   {const q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q)}}).catch(()=>{})}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+/* ==== РАЗМЕТКА ВАЖНОГО В ОПИСАНИЯХ (2026-11-30) ====
+   Сама находит в тексте шторки урон, лечение, броски, время, длительность, дальность, область,
+   преимущество/помеху, состояния, цену и «когда кончается» и помечает цветом и значком.
+   Тексты описаний не трогаем: работает поверх готового HTML в #dbody. Одинаковый блок во всех трёх листах. */
+(function(){
+const L='а-яёА-ЯЁ';const B=`(?<![${L}\\w])`,E=`(?![${L}])`;
+const sv=(p)=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const IC={
+ fire:sv('<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-3 1-7 1-10z"/>'),
+ cold:sv('<path d="M12 2v20M3.5 7l17 10M3.5 17l17-10M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/>'),
+ elec:sv('<path d="M13 2 5 14h6l-2 8 9-12h-6z"/>'),
+ acid:sv('<path d="M12 3c3 5 6 8 6 12a6 6 0 0 1-12 0c0-4 3-7 6-12z"/><path d="M9.5 15.5a2.5 2.5 0 0 0 2.5 2.5"/>'),
+ poi:sv('<path d="M9 3h6M10 3v5l-5 9a3 3 0 0 0 3 4h8a3 3 0 0 0 3-4l-5-9V3"/><path d="M7.5 15h9"/>'),
+ snd:sv('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9c1.5 1.5 1.5 4.5 0 6M19 6.5c3 3 3 8 0 11"/>'),
+ necro:sv('<path d="M12 3a7 7 0 0 0-7 7c0 3 2 4 2 6v2h10v-2c0-2 2-3 2-6a7 7 0 0 0-7-7z"/><circle cx="9.3" cy="11" r="1.4"/><circle cx="14.7" cy="11" r="1.4"/><path d="M10 18v3M14 18v3"/>'),
+ rad:sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'),
+ force:sv('<path d="M12 2l2.5 7.5H22l-6 4.5 2.3 7.5L12 17l-6.3 4.5L8 14 2 9.5h7.5z"/>'),
+ psy:sv('<path d="M12 12c0-1 1-2 2-1.5s1 2.5-.5 3.5-4 0-4.5-2 1.5-5 4.5-5 5.5 2.5 5 6-4 6.5-7 6.5S4 17 4 12s4-8 8-8"/>'),
+ blu:sv('<path d="M5 20 13 12"/><path d="M10.5 6.5 17.5 13.5 20.5 10.5 13.5 3.5z"/>'),
+ pie:sv('<path d="M3 21 14 10"/><path d="M14 10 21 3 19 12 16 10.5z"/>'),
+ sla:sv('<path d="M4 20C10 16 16 10 20 4"/><path d="M4 20l3.5-.8M4 20l.8-3.5"/>'),
+ dmg:sv('<path d="M12 3 21 12 12 21 3 12z"/><path d="M12 8v5M12 16v.5"/>'),
+ heal:sv('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'),
+ dur:sv('<path d="M7 3h10M7 21h10M8 3c0 6 8 6 8 9s-8 3-8 9M16 3c0 6-8 6-8 9"/>'),
+ dist:sv('<path d="M3 12h16M14 7l5 5-5 5"/>'),
+ sphere:sv('<circle cx="12" cy="12" r="8"/><path d="M4 12c3 3 13 3 16 0"/>'),
+ cube:sv('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>'),
+ cone:sv('<path d="M3 12 20 4v16z"/>'),
+ line:sv('<path d="M3 12h18M3 9v6M21 9v6"/>'),
+ cyl:sv('<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3 2.5 7 2.5s7-1.1 7-2.5V6"/>'),
+ coin:sv('<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10h5M9.5 14h5"/>')
+};
+/* виды урона: класс, существительное после «урона»/кубиков, прилагательное перед «урон» */
+const DT=[
+ ['fire','огн(?:[её]м|я|ю)|огонь','огненн[а-яё]*'],
+ ['cold','холод(?:ом|у|а)?','холодн[а-яё]*'],
+ ['elec','электричеств(?:ом|а|у|о)','электрическ[а-яё]*'],
+ ['acid','кислот(?:ой|ы|е|а|у)','кислотн[а-яё]*'],
+ ['poi','яд(?:ом|а|у)?','ядовит[а-яё]*'],
+ ['snd','звук(?:ом|а|у)?','звуков[а-яё]*'],
+ ['necro','некротическ[а-яё]*(?:\\s+энерги[а-яё]*)?','некротическ[а-яё]*'],
+ ['rad','излучени(?:ем|я|ю|е)|светом','лучист[а-яё]*'],
+ ['force','силов[а-яё]*(?:\\s+пол(?:ем|я|ю|е))?','силов[а-яё]*'],
+ ['psy','психическ[а-яё]*(?:\\s+энерги[а-яё]*)?','психическ[а-яё]*'],
+ ['blu','дробящ[а-яё]*','дробящ[а-яё]*'],
+ ['pie','колющ[а-яё]*','колющ[а-яё]*'],
+ ['sla','рубящ[а-яё]*','рубящ[а-яё]*']];
+const D='(?:\\d*\\s?к\\s?\\d+(?:\\s?[+−-]\\s?\\d+)?|\\d+)';
+const AB='(?:Силы|Ловкости|Телосложения|Интеллекта|Мудрости|Харизмы)';
+const CN={frightened:'испуган[а-яё]*',poisoned:'отравлен[а-яё]*',charmed:'очарован[а-яё]*',prone:'сбит[а-яё]*\\s+с\\s+ног',grappled:'схвачен[а-яё]*',restrained:'опутан[а-яё]*',blinded:'ослепл[её]н[а-яё]*',deafened:'оглох[а-яё]*|оглуш[её]н[а-яё]*',incapacitated:'недееспособн[а-яё]*',invisible:'невидим(?:ы[мйх]?|ая|ое|ой|ую|ого|ость[а-яё]*)?',paralyzed:'парализован[а-яё]*',stunned:'ошеломл[её]н[а-яё]*',unconscious:'без\\s+сознания|бессознательн[а-яё]*',petrified:'окамен[её]?[а-яё]*'};
+/* правила по порядку важности: [тип, шаблон] */
+const R=[];
+DT.forEach(([c,n,a])=>R.push(['d:'+c,`${D}\\s+(?:урона\\s+)?(?:${n}|${a})(?:\\s+урон[а-яё]*)?`]));
+DT.forEach(([c,n,a])=>R.push(['r:'+c,`(?:сопротивлени[а-яё]*|уязвимост[а-яё]*|иммунитет[а-яё]*|невосприимчив[а-яё]*)\\s+(?:к\\s+)?(?:урону\\s+)?(?:${n}|${a})`]));
+DT.forEach(([c,n,a])=>R.push(['d:'+c,`урон[а-яё]*\\s+(?:${n})`]));
+DT.forEach(([c,n,a])=>R.push(['d:'+c,`(?:${a})\\s+урон[а-яё]*`]));
+R.push(['d:dmg',`${D}\\s+урона`]);
+R.push(['heal',`(?:\\d*\\s?к\\s?\\d+(?:\\s?[+−-]\\s?\\d+)?\\s+(?:временн[а-яё]*\\s+)?|\\d+\\s+временн[а-яё]*\\s+)хит(?:ов|а|ы)?`]);
+R.push(['atk',`(?:(?:рукопашн|дальнобойн)[а-яё]*\\s+)?атак[а-яё]*\\s+(?:заклинанием|оружием)(?::?\\s*к20\\s?[+−-]\\s?\\d+)?`]);
+R.push(['atk','бросок\\s+атаки|к20\\s?[+−-]\\s?\\d+']);
+R.push(['save',`спасбросо?к[а-яё]*\\s+${AB}(?:\\s*(?:,|·|против)?\\s*(?:сложност[а-яё]*|Сл)\\s?\\d+)?`]);
+R.push(['save','Сл\\s?\\d+']);
+R.push(['t:b','(?:\\d\\s+)?бонусн[а-яё]*\\s+действи[а-яё]*']);
+R.push(['t:r','реакци(?:ей|я|ю|и|й|ями)']);
+R.push(['t:a','(?:\\d\\s+)?действи(?:ем|е)']);
+R.push(['conc','концентраци[а-яё]*(?:,?\\s+(?:вплоть\\s+)?до\\s+\\d+\\s+(?:раунд|минут|час|дн|ден|сут)[а-яё]*)?']);
+R.push(['dur','(?:в\\s+течение\\s+|вплоть\\s+до\\s+|до\\s+|на\\s+)?\\d+\\s+(?:раунд|минут|час|дн|ден|сут)[а-яё]*']);
+R.push(['dur','мгновенн[а-яё]*|до\\s+конца\\s+(?:тво|сво|ег|е[её]|их)[а-яё]*\\s+(?:следующего\\s+)?хода|до\\s+(?:следующего\\s+)?(?:долгого|короткого)\\s+отдыха']);
+R.push(['area','(?:сфер|куб|конус|лини|цилиндр|квадрат|полусфер|стен|круг)[а-яё]*\\s+(?:(?:с\\s+)?(?:радиусом|длиной|ребром|шириной|высотой|стороной|диаметром)\\s+)?\\d+\\s+фут[а-яё]*']);
+R.push(['area','радиус(?:ом|е)?\\s+\\d+\\s+фут[а-яё]*']);
+R.push(['dist','(?:в\\s+пределах\\s+|до\\s+)?\\d+(?:\\s?\\/\\s?\\d+)?\\s+фут[а-яё]*|касани(?:е|ем|я)']);
+R.push(['adv','(?:с\\s+)?преимуществ[а-яё]*']);
+R.push(['dis','(?:с\\s+)?помех[а-яё]*']);
+Object.keys(CN).forEach(k=>R.push(['c:'+k,CN[k]]));
+R.push(['cost','\\d{1,3}(?:[\\s\\u00a0]\\d{3})*\\s+(?:зм|см|мм|пм|эм)(?:\\s*,?\\s*(?:(?:он|она|оно)\\s+)?(?:не\\s+)?(?:тратится|расходуется))?']);
+R.push(['cost','(?:\\d+\\s+)?единиц[а-яё]*\\s+чародейства|ячейк[а-яё]*(?:\\s+\\d+\\s+круга(?:\\s+(?:или\\s+)?выше)?)?|(?:не\\s+)?(?:тратится|расходуется)']);
+/* перечень видов урона («звук, кислота, огонь…»): каждый своим цветом */
+const DN=[['snd','звук'],['acid','кислот[а-яё]*'],['fire','огонь'],['cold','холод'],['elec','электричество'],['poi','яд'],['necro','некротическ[а-яё]*'],['rad','излучение'],['force','силов[а-яё]*(?:\\s+поле)?'],['psy','психическ[а-яё]*'],['blu','дробящ[а-яё]*'],['pie','колющ[а-яё]*'],['sla','рубящ[а-яё]*']];
+const DNA=DN.map(x=>x[1]).join('|');
+R.unshift(['dlist',`(?:${DNA})(?:(?:\\s*,\\s*|\\s+или\\s+|\\s+и\\s+)(?:${DNA})){2,}`]);
+const DNX=new RegExp(DN.map(([,p])=>`${B}(${p})${E}`).join('|'),'gi');
+const RX=new RegExp(R.map(([,p])=>`${B}(${p})${E}`).join('|'),'gi');
+const GL={a:'<i class="mkg a"></i>',b:'<i class="mkg b"></i>',r:'<i class="mkg r"></i>'};
+const AREA=w=>/^(куб|квадрат|стен)/i.test(w)?IC.cube:/^конус/i.test(w)?IC.cone:/^лини/i.test(w)?IC.line:/^цилиндр/i.test(w)?IC.cyl:IC.sphere;
+function wrap(t,txt){const [k,v]=t.split(':');
+ if(k==='dlist')return txt.replace(DNX,(m,...g)=>{const i=g.findIndex(x=>x!==undefined);return `<span class="mk mk-${DN[i][0]}">${m}</span>`});
+ if(k==='d')return `<span class="mk mk-d mk-${v}">${IC[v]}${txt}</span>`;
+ if(k==='r')return `<span class="mk mk-${v}">${IC[v]}${txt}</span>`;
+ if(k==='t')return `<span class="mk mk-t${v}">${GL[v]}${txt}</span>`;
+ if(k==='c')return (typeof openInfoKey!=='undefined'&&openInfoKey==='c_'+v)||!INFO['c_'+v]?`<span class="mk mk-cnd0">${txt}</span>`:`<span class="mk mk-cnd" data-info="c_${v}">${txt}</span>`;
+ if(k==='heal')return `<span class="mk mk-heal">${IC.heal}${txt}</span>`;
+ if(k==='atk')return `<span class="mk mk-atk">${txt}</span>`;
+ if(k==='save')return `<span class="mk mk-save">${txt}</span>`;
+ if(k==='dur'&&/^мгновен/i.test(txt)&&!HEAD)return txt;
+ if(k==='dur')return `<span class="mk mk-dur">${IC.dur}${txt}</span>`;
+ if(k==='conc')return `<span class="mk mk-conc">${IC.dur}${txt}</span>`;
+ if(k==='area')return `<span class="mk mk-area">${AREA(txt)}${txt}</span>`;
+ if(k==='dist')return `<span class="mk mk-dist">${IC.dist}${txt}</span>`;
+ if(k==='adv')return `<span class="mk mk-adv">▲ ${txt}</span>`;
+ if(k==='dis')return `<span class="mk mk-dis">▼ ${txt}</span>`;
+ if(k==='cost')return `<span class="mk mk-cost">${txt}</span>`;
+ return txt}
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function markText(s){let out='',last=0,m;RX.lastIndex=0;
+ while((m=RX.exec(s))){if(!m[0]){RX.lastIndex++;continue}let gi=1;while(gi<m.length&&m[gi]===undefined)gi++;
+  out+=esc(s.slice(last,m.index))+wrap(R[gi-1][0],esc(m[0]));last=m.index+m[0].length}
+ return last?out+esc(s.slice(last)):null}
+let HEAD=false;
+const SKIP='button,a,h1,h2,h3,svg,script,style,input,textarea,select,.mk,.mkend>b,.qsrc,.fmeta span,.bang,.dacts';
+function markEl(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>!n.nodeValue.trim()||(n.parentElement&&n.parentElement.closest(SKIP))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+ const ns=[];while(w.nextNode())ns.push(w.currentNode);
+ ns.forEach(n=>{HEAD=!!(n.parentElement&&n.parentElement.closest('.sc,.fmeta'));const h=markText(n.nodeValue);if(h==null)return;const t=document.createElement('template');t.innerHTML=h;n.parentNode.replaceChild(t.content,n)})}
+/* «когда кончается»: в своих описаниях выносим в плашку под абзацем, в точных цитатах только подсвечиваем на месте */
+const ENDV=/(?:конча|заканчива|оканчива|прекраща)ется|(?:закончится|кончится|окончится|прекратится)/i;
+function endBlocks(info){info.querySelectorAll('p').forEach(p=>{if(p.closest('.mkend,button'))return;const inQ=!!p.closest('.qbox');
+ const parts=p.innerHTML.split(/(?<=[.!?…])\s+(?=[А-ЯЁ«<])/);if(!parts.some(x=>ENDV.test(x.replace(/<[^>]+>/g,''))))return;
+ if(inQ){p.innerHTML=parts.map(x=>ENDV.test(x.replace(/<[^>]+>/g,''))&&x.length<400?`<span class="mkendq">${IC.dur}${x}</span>`:x).join(' ');return}
+ const keep=[],end=[];parts.forEach(x=>(ENDV.test(x.replace(/<[^>]+>/g,''))&&x.length<400?end:keep).push(x));
+ const d=document.createElement('div');d.className='mkend';d.innerHTML='<b>Когда кончается</b>'+end.join(' ');
+ if(keep.join('').replace(/<[^>]+>/g,'').trim()){p.innerHTML=keep.join(' ');p.after(d)}else p.replaceWith(d)})}
+function markInfo(){const b=document.getElementById('dbody');if(!b)return;const info=b.querySelector('.info');
+ if(info&&!info.dataset.mk){info.dataset.mk=1;info.querySelectorAll('span:not([class]):not([data-info]):not([style])').forEach(x=>x.replaceWith(...x.childNodes));info.normalize();try{endBlocks(info)}catch(e){}markEl(info)}
+ const sc=b.querySelector('.dh .sc');if(sc&&!sc.dataset.mk){sc.dataset.mk=1;markEl(sc)}}
+window.markInfo=markInfo;
+const st=document.createElement('style');st.textContent=`
+#dbody .info b{color:inherit;font-weight:600}
+#dbody .mk{width:auto;flex:none;white-space:nowrap;font-weight:500}
+#dbody .mk svg{width:.82em;height:.82em;vertical-align:-.08em;margin-right:.22em;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#dbody .mk-fire{color:#ffa65a}#dbody .mk-cold{color:#aee2ff}#dbody .mk-elec{color:#c6b4ff}#dbody .mk-acid{color:#b4ea6a}#dbody .mk-poi{color:#8fdc86}#dbody .mk-snd{color:#f0c9ff}#dbody .mk-necro{color:#b5c79a}#dbody .mk-rad{color:#f6d58e}#dbody .mk-force{color:#d2b0ff}#dbody .mk-psy{color:#ff9ad5}
+#dbody .mk-blu{color:#d9b98f}#dbody .mk-pie{color:#bcd6e6}#dbody .mk-sla{color:#f0a7a0}#dbody .mk-dmg{color:#f2c6a0}
+#dbody .mk-heal{color:#9fe3a8}
+#dbody .mk-atk{color:#f3d79b;text-decoration:underline double;text-underline-offset:.22em;text-decoration-thickness:1px}
+#dbody .mk-save{color:#e8d0ff;text-decoration:underline double;text-underline-offset:.22em;text-decoration-thickness:1px}
+#dbody .mk-ta{color:#f3d79b}#dbody .mk-tb{color:#ffb37a}#dbody .mk-tr{color:#9fd7ff}
+#dbody .mkg{display:inline-block;margin-right:.3em}
+#dbody .mkg.a{width:.5em;height:.5em;transform:rotate(45deg);border-radius:2px;background:linear-gradient(135deg,#fff3d0,#e9bd6c 55%,#a8761e);vertical-align:.08em}
+#dbody .mkg.b{width:.66em;height:.6em;clip-path:polygon(50% 0,100% 100%,0 100%);background:linear-gradient(180deg,#ffe0b0,#f08a3c 60%,#a4481a)}
+#dbody .mkg.r{width:.55em;height:.8em;clip-path:polygon(62% 0,6% 58%,44% 58%,30% 100%,94% 38%,56% 38%,80% 0);background:linear-gradient(180deg,#f2fbff,#8fd3ff 50%,#2f78c0);vertical-align:-.1em}
+#dbody .mk-dur,#dbody .mk-conc{color:#a8e0d4}
+#dbody .mk-dist,#dbody .mk-area{color:#e6d6b0}
+#dbody .mk-adv{color:#9fe39a}#dbody .mk-dis{color:#ff9a8e}
+#dbody .mk-cnd{color:#d6c2ff;border-bottom:1px dotted currentColor;cursor:pointer}#dbody .mk-cnd0{color:#d6c2ff}
+#dbody .mk-cost{color:#f3d79b}
+#dbody .mkend{margin:2px 0 12px;padding:7px 10px;border-left:2px solid #a8e0d4;background:rgba(168,224,212,.06);border-radius:0 10px 10px 0;color:var(--ink,#ece4d8);font-size:15px;line-height:1.45}
+#dbody .mkend>b{display:block;font-weight:600;font-size:12px;line-height:1;letter-spacing:.08em;text-transform:uppercase;color:#a8e0d4!important;margin-bottom:4px}
+#dbody .mkendq{color:#cfeee7}#dbody .mkendq>svg{width:.82em;height:.82em;vertical-align:-.08em;margin-right:.22em;fill:none;stroke:#a8e0d4;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+`;document.head.appendChild(st);
+if(typeof openInfo==='function'){const _mo=openInfo;openInfo=function(){const r=_mo.apply(this,arguments);try{markInfo()}catch(e){}return r}}
+})();
 </script>
 </body>
 </html>
