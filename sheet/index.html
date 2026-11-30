@@ -7062,7 +7062,7 @@ undoInit();
 (function(){
 const ISP={re:0};
 const ISP_CSS=`.res .ispa button{display:inline-flex;align-items:center;gap:8px;border-color:rgba(255,214,150,.75);color:#ffe2a8;background:rgba(255,190,110,.12)}
-.ispf{display:inline-block;width:15px;height:15px;color:#ffc46b;flex:none}.ispf svg{width:100%;height:100%;display:block}
+.ispf{display:inline-block;width:16px;height:16px;color:#ffe3a3;flex:none}.ispf svg{width:100%;height:100%;display:block}
 .res .ispw{margin-top:6px}.res .ispw .ispf{margin-right:6px;vertical-align:-2px}.res .ispw s{opacity:.6;font-size:1em;font-weight:700;margin:0 2px;text-decoration-thickness:2px}.res .chips s{opacity:.55;font-size:.8em;margin-right:3px}
 .res .ispq{width:100%;color:var(--paper);font-size:14.5px}
 .res .ispick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%}
@@ -7101,7 +7101,7 @@ function ispDice(){if(!cur)return [];const ov=$('roll');
   if(D.spec.s===100)return [{v:D.rolls[0],el:ds[0],s:100}];
   return D.rolls.map((v,i)=>({v,el:ds[i],s:D.spec.s}))}
  return []}
-const FLAME='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 .8C13 5.5 17 8.6 17 12.6a7 7 0 0 1-14 0c0-2.6 1.6-4.3 3-5.6.2 2 1 3.2 2.3 3.6C8 7.6 8 4.4 10 .8Z" fill="currentColor"/></svg>';
+const FLAME='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.60 0.80 L14.19 5.22 L18.88 5.36 L15.17 8.23 L16.48 12.74 L12.60 10.10 L8.72 12.74 L10.03 8.23 L6.32 5.36 L11.01 5.22Z M9.3 9.2 L11.2 11.1 L1.2 19.4 L.6 18.8Z M7.6 6.9 L8.6 8 L2.6 12.6 L2.3 12.3Z M13.3 12.9 L14.4 13.9 L9.3 18.9 L9 18.6Z" fill="currentColor"/></svg>';
 function ispUi(){const res=$('res');if(!res)return;res.querySelectorAll('.ispa,.ispw').forEach(e=>e.remove());
  const I=cur&&cur.isp;if(!I)return;
  if(I.was){const w=document.createElement('div');w.className='br ispw';w.innerHTML=`<i class="ispf">${FLAME}</i>Вдохновение: перебросил кубик, было <s>${I.was[0]}</s> стало <b>${I.was[1]}</b>`;const t=res.querySelector('.br');(t||res.firstChild).after(w)}
@@ -7132,7 +7132,8 @@ function ispGo(i){const L=ispDice(),d=L[i],I=cur.isp;if(!d||I.done||!S.insp)retu
  if(RM||!d.el){fin();return}
  busy=true;$('res').classList.remove('on');
  const els=d.s===100?[...$('roll').querySelectorAll('.dieM')]:[d.el];
- ispFly(br,d.el,()=>{let left=els.length;els.forEach((el,n)=>ispJump(el,d,n,nv,()=>{if(--left===0)setTimeout(fin,120)}))})}
+ const er=d.el.getBoundingClientRect(),go=()=>{let left=els.length;els.forEach((el,n)=>ispJump(el,d,n,nv,()=>{if(--left===0)setTimeout(fin,120)}))};
+ if(window.istarStrike)window.istarStrike(er.left+er.width/2,er.top+er.height*.42,go);else ispFly(br,d.el,go)}
 /* огонёк вдохновения слетает с кнопки на кубик */
 function ispFly(br,el,done){const ov=$('roll'),er=el.getBoundingClientRect(),tx=er.left+er.width/2,ty=er.top+er.height/2;
  const sx=br?br.left+Math.min(28,br.width/2):innerWidth/2,sy=br?br.top+br.height/2:innerHeight*.7;
@@ -7148,20 +7149,20 @@ function ispRand(d,n){if(d.s===100)return n===0?r(10)*10:r(10);return r(d.s)}
 function ispJump(el,d,n,nv,done){const r0=el.getBoundingClientRect(),sz=r0.width,x=r0.left+sz/2,y=r0.top+r0.height/2;
  const sh=el.id==='die'?$('shd'):[...$('roll').querySelectorAll('.shdM')].find(e=>Math.abs(parseFloat(e.style.left)-x)<sz*.3);
  el.style.filter='';el.classList.remove('land');const op0=el.classList.contains('die2')?.5:1;
- const H=Math.min(130,innerHeight*.15)+sz*.3,grab=170,toss=620,spin=(Math.random()<.5?-1:1)*720,t0=performance.now()+n*60;let edge=-1,land=0;
+ const H=Math.min(150,innerHeight*.17)+sz*.3,grab=110,toss=620,spin=(Math.random()<.5?-1:1)*720,t0=performance.now()+n*60;let edge=-1,land=0;
  const put=(tr)=>{const s=el.firstElementChild;if(s)s.style.transform=tr};
  if(el.classList.contains('die2'))el.style.opacity=1;
  function f(t){const e=t-t0;if(e<0){requestAnimationFrame(f);return}
-  if(e<grab){/* 1. пальцы подхватывают: кубик чуть сжимается и приподнимается */const q=e/grab,lift=Math.sin(q*Math.PI/2);
-   put(`translateY(${-10*lift}px) rotate(${(spin>0?-8:8)*lift}deg) scale(${1-.06*Math.sin(q*Math.PI)+.06*lift},${1-.1*Math.sin(q*Math.PI)+.06*lift})`);
-   if(sh)sh.style.opacity=String(1-.4*lift);requestAnimationFrame(f);return}
+  if(e<grab){/* 1. звезда бьёт сверху: кубик вминается в стол и сплющивается */const q=e/grab,s=Math.sin(q*Math.PI);
+   put(`translateY(${6*s}px) rotate(${(spin>0?-8:8)*q}deg) scale(${1+.14*s},${1-.24*s})`);
+   if(sh)sh.style.opacity=String(1+.2*s);requestAnimationFrame(f);return}
   const k=Math.min(1,(e-grab)/toss),up=k<.78?Math.sin(Math.PI*k/.78):0,bo=k>=.78?Math.sin(Math.PI*(k-.78)/.22)*7:0;
   const rot=(spin>0?-8:8)+spin*(1-Math.pow(1-k,2.3)),sc=1.06+.16*up-(k>=.78?.06*(k-.78)/.22:0);
   let sq=1;if(k>.77&&k<.82)sq=.86;
-  put(`translateY(${-10-H*up+bo*(-1)}px) rotate(${rot}deg) scale(${sc/sq*.98+.02},${sc*sq})`);
+  put(`translateY(${-H*up-bo}px) rotate(${rot}deg) scale(${sc/sq*.98+.02},${sc*sq})`);
   if(sh){sh.style.opacity=String(Math.max(.15,.6-up*.45));sh.style.transform=`scale(${1-up*.5})`}
-  if(k<.7&&Math.random()<.5)ispSparks(x+(Math.random()-.5)*sz*.4,y-10-H*up,1);
-  const ed=Math.floor(Math.abs(rot)/70);if(ed!==edge){edge=ed;el.innerHTML=ispFace(el,d,n,Math.abs(spin)-Math.abs(rot)<80?nv:ispRand(d,n));put(`translateY(${-10-H*up}px) rotate(${rot}deg) scale(${sc})`)}
+  if(k<.7&&Math.random()<.5)ispSparks(x+(Math.random()-.5)*sz*.4,y-H*up,1);
+  const ed=Math.floor(Math.abs(rot)/70);if(ed!==edge){edge=ed;el.innerHTML=ispFace(el,d,n,Math.abs(spin)-Math.abs(rot)<80?nv:ispRand(d,n));put(`translateY(${-H*up}px) rotate(${rot}deg) scale(${sc})`)}
   if(!land&&k>=.78){land=1;vib([34,16,22]);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');
    if(typeof dust==='function')dust(x,y+sz*.42,false);ispRing(x,y+sz*.44,sz);ispSparks(x,y+sz*.4,8,1)}
   if(k<1){requestAnimationFrame(f);return}
@@ -7214,6 +7215,112 @@ INFO.qt_insp_house=()=>({t:'Правило мастера',sub:'домашнее
  acts:`<button class="ghost" data-info="insp">← Назад</button>`});
 /* старый способ «следующий бросок с преимуществом» больше не используется */
 const _ispAct=act;act=function(a){if(a==='inspUse'||a==='inspOff'){inspArmed=false;closeDrawer();renderAll();return}if(a==='inspGet'||a==='inspGive')inspArmed=false;return _ispAct.apply(this,arguments)};
+})();
+
+/* =====================================================================
+   ВДОХНОВЕНИЕ ОТ МАСТЕРА: ПРАЗДНИК (2026-11-30)
+   Значок вдохновения теперь падающая звезда (вместо огонька).
+   «Мастер дал вдохновение»: экран светлеет, звезда падает с неба по дуге
+   и с весом врезается в ячейку вдохновения: карточка проседает, искры и
+   звёздная пыль, золотая волна по краю, слово «Вдохновение» проступает и тает.
+   Всё играет один раз, постоянных анимаций нет, ничего тёмного.
+   ===================================================================== */
+(function(){
+const SP='M12.60 0.80 L14.19 5.22 L18.88 5.36 L15.17 8.23 L16.48 12.74 L12.60 10.10 L8.72 12.74 L10.03 8.23 L6.32 5.36 L11.01 5.22Z M9.3 9.2 L11.2 11.1 L1.2 19.4 L.6 18.8Z M7.6 6.9 L8.6 8 L2.6 12.6 L2.3 12.3Z M13.3 12.9 L14.4 13.9 L9.3 18.9 L9 18.6Z';
+const MASK=`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='${SP}'/%3E%3C/svg%3E") center/contain no-repeat`;
+const st=document.createElement('style');st.textContent=`.charge.in,[data-info="insp"] .charge,[data-info="insp"] .dia{-webkit-mask:${MASK}!important;mask:${MASK}!important}
+[data-info="insp"] .dia{width:14px!important;height:14px!important}
+.istar-cv{position:fixed;inset:0;width:100%;height:100%;z-index:400;pointer-events:none}
+.istar-word{position:fixed;z-index:401;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%);font-weight:700;font-size:40px;letter-spacing:.03em;color:#fff6dc;text-shadow:0 2px 3px rgba(6,4,8,.95),0 0 10px rgba(6,4,8,.9),0 0 6px #fff,0 0 16px #f6d58e,0 0 34px rgba(246,213,142,.8),0 0 60px rgba(199,164,255,.7)}`;
+document.head.appendChild(st);
+window.ISTAR_SVG=`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${SP}" fill="currentColor"/></svg>`;
+const RMq=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function starPath(g,x,y,R,rot){g.beginPath();for(let i=0;i<10;i++){const a=rot-Math.PI/2+i*Math.PI/5,rr=i%2?R*.42:R;g.lineTo(x+rr*Math.cos(a),y+rr*Math.sin(a))}g.closePath()}
+function target(){const L=[...document.querySelectorAll('[data-info="insp"]')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&r.height&&r.bottom>0&&r.top<innerHeight});
+ const b=L[0];if(!b)return null;const ic=b.querySelector('.charge,.dia')||b,r=ic.getBoundingClientRect();return{b,ic,x:r.left+r.width/2,y:r.top+r.height/2}}
+window.inspCelebrate=function(){const T=target();vib&&vib([10]);
+ if(RMq){if(T)T.b.animate([{filter:'brightness(1.6)'},{filter:'none'}],{duration:600});return}
+ const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1),cv=document.createElement('canvas');cv.className='istar-cv';cv.width=W*dpr;cv.height=H*dpr;document.body.appendChild(cv);
+ const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const tx=T?T.x:W/2,ty=T?T.y:H*.45;
+ /* старт: высоко за краем экрана, с той стороны, где больше места */
+ const fromLeft=tx>W/2,sx=fromLeft?-40:W+40,sy=-60,cx1=fromLeft?W*.15:W*.85,cy1=Math.min(ty*.25,H*.12);
+ const P=[],trail=[],GOLD=['#ffffff','#fff3cf','#f6d58e','#ffe6a8'],VIO=['#e3d4ff','#c7a4ff'],pick=a=>a[Math.random()*a.length|0],RNd=(a,b)=>a+Math.random()*(b-a);
+ const t0=performance.now(),FALL=950,HIT=FALL,END=FALL+2300;let hit=0,word=null,last=t0;
+ /* 1. небо вспыхивает */
+ const fl=document.createElement('div');fl.style.cssText=`position:fixed;inset:0;z-index:399;pointer-events:none;background:radial-gradient(ellipse at ${fromLeft?'20%':'80%'} 0%,rgba(255,246,220,.55),rgba(246,213,142,.18) 45%,rgba(255,255,255,0) 75%)`;document.body.appendChild(fl);
+ fl.animate([{opacity:0},{opacity:1,offset:.25},{opacity:0}],{duration:900,easing:'ease-out',fill:'forwards'}).onfinish=()=>fl.remove();
+ const bez=(k)=>{const u=1-k;return{x:u*u*sx+2*u*k*cx1+k*k*tx,y:u*u*sy+2*u*k*cy1+k*k*ty}};
+ function impact(){hit=1;vib&&vib([45,25,90]);
+  if(T){/* карточка проседает от удара и пружинит обратно */
+   T.b.animate([{transform:'none'},{transform:'translateY(5px) scale(.955)',offset:.18},{transform:'translateY(-2px) scale(1.015)',offset:.5},{transform:'none'}],{duration:620,easing:'cubic-bezier(.2,.7,.3,1)'});
+   T.b.animate([{boxShadow:'0 0 0 0 rgba(246,213,142,0)'},{boxShadow:'0 0 0 2px rgba(255,236,190,.95),0 0 24px 4px rgba(246,213,142,.7)',offset:.25},{boxShadow:'0 0 0 1px rgba(246,213,142,0),0 0 30px 10px rgba(246,213,142,0)'}],{duration:1300,easing:'ease-out'});
+   T.ic.animate([{transform:'scale(2.4) rotate(-25deg)',filter:'brightness(2.4) drop-shadow(0 0 8px #fff)'},{transform:'scale(.85)',offset:.45},{transform:'none',filter:'none'}],{duration:700,easing:'cubic-bezier(.3,1.6,.5,1)'})}
+  document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');
+  /* искры и звёздная пыль */
+  for(let i=0;i<46;i++){const a=RNd(0,6.283),v=RNd(90,360);P.push({x:tx,y:ty,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,g:520,dr:2.2,l:0,m:RNd(.5,1.1),s:RNd(1.4,3),c:pick(Math.random()<.75?GOLD:VIO)})}
+  for(let i=0;i<10;i++){const a=RNd(0,6.283),v=RNd(40,120);P.push({x:tx,y:ty,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,g:60,dr:1.2,l:0,m:RNd(1.2,1.9),s:RNd(3,5),c:pick(GOLD),star:1,rot:RNd(0,6.28),vr:RNd(-4,4)})}
+  for(let i=0;i<26;i++)P.push({x:tx+RNd(-60,60),y:ty+RNd(-50,10),vx:RNd(-10,10),vy:RNd(8,30),g:0,dr:0,l:-RNd(0,.4),m:RNd(1.3,2),s:RNd(.8,1.6),c:pick(GOLD),tw:RNd(0,6)});
+  P.push({ring:1,x:tx,y:ty,l:0,m:.6,r0:6,r1:70,c:'rgba(255,240,205,',w:2.6});P.push({ring:1,x:tx,y:ty,l:-.08,m:.7,r0:4,r1:120,c:'rgba(227,212,255,',w:1.4});
+  /* слово проступает над карточкой и тает */
+  word=document.createElement('div');word.className='istar-word';word.textContent='Вдохновение';
+  const hf=document.querySelector('h1,h2,.res .tot');word.style.fontFamily=hf?getComputedStyle(hf).fontFamily:'serif';
+  const wy=Math.max(48,ty-(T?T.b.getBoundingClientRect().height/2:0)-46);word.style.left=(W/2)+'px';word.style.top=wy+'px';
+  if(W<400)word.style.fontSize='34px';document.body.appendChild(word);
+  word.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.7)',letterSpacing:'.3em'},{opacity:1,transform:'translate(-50%,-50%) scale(1.04)',letterSpacing:'.03em',offset:.2},{opacity:1,transform:'translate(-50%,-55%) scale(1)',offset:.65},{opacity:0,transform:'translate(-50%,-75%) scale(1)'}],{duration:2000,easing:'ease-out',fill:'forwards'}).onfinish=()=>word.remove()}
+ function frame(now){const e=Math.max(0,now-t0),dt=Math.max(0,Math.min(.05,(now-last)/1000));last=Math.max(last,now);g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';
+  /* 2. звезда падает: разгоняется, крутится, тянет светящийся хвост */
+  if(e<FALL){const k=Math.pow(e/FALL,1.7),p=bez(k);trail.push({x:p.x,y:p.y});if(trail.length>26)trail.shift();
+   for(let i=1;i<trail.length;i++){const a=i/trail.length;g.strokeStyle=`rgba(255,240,200,${a*.85})`;g.lineWidth=1+a*7;g.lineCap='round';g.beginPath();g.moveTo(trail[i-1].x,trail[i-1].y);g.lineTo(trail[i].x,trail[i].y);g.stroke()}
+   if(Math.random()<.9)for(let j=0;j<2;j++)P.push({x:p.x+RNd(-4,4),y:p.y+RNd(-4,4),vx:RNd(-30,30),vy:RNd(10,60),g:140,dr:1.5,l:0,m:RNd(.4,.9),s:RNd(1,2.4),c:pick(Math.random()<.8?GOLD:VIO)});
+   const R=9+5*k,glow=g.createRadialGradient(p.x,p.y,0,p.x,p.y,R*3.2);glow.addColorStop(0,'rgba(255,250,235,.95)');glow.addColorStop(.35,'rgba(246,213,142,.45)');glow.addColorStop(1,'rgba(246,213,142,0)');
+   g.fillStyle=glow;g.beginPath();g.arc(p.x,p.y,R*3.2,0,6.283);g.fill();
+   g.fillStyle='#fff6dc';starPath(g,p.x,p.y,R,e/120);g.fill()}
+  else{if(!hit)impact();
+   if(trail.length){trail.shift();for(let i=1;i<trail.length;i++){const a=i/trail.length*.6;g.strokeStyle=`rgba(255,240,200,${a})`;g.lineWidth=1+a*6;g.beginPath();g.moveTo(trail[i-1].x,trail[i-1].y);g.lineTo(trail[i].x,trail[i].y);g.stroke()}}
+   const k=(e-HIT)/260;if(k<1){const gl=g.createRadialGradient(tx,ty,0,tx,ty,80*(1-k*.4));gl.addColorStop(0,`rgba(255,250,235,${.9*(1-k)})`);gl.addColorStop(1,'rgba(246,213,142,0)');g.fillStyle=gl;g.beginPath();g.arc(tx,ty,80,0,6.283);g.fill()}}
+  /* частицы */
+  for(let i=P.length-1;i>=0;i--){const q=P[i];q.l+=dt;if(q.l<0)continue;if(q.l>q.m){P.splice(i,1);continue}const al=1-q.l/q.m;
+   if(q.ring){const k=q.l/q.m,rr=q.r0+(q.r1-q.r0)*(1-Math.pow(1-k,3));g.strokeStyle=q.c+(al*.9)+')';g.lineWidth=q.w;g.beginPath();g.ellipse(q.x,q.y,rr,rr*.55,0,0,6.283);g.stroke();continue}
+   q.vy+=q.g*dt;q.vx*=1-q.dr*dt;q.vy*=1-q.dr*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;
+   g.globalAlpha=Math.max(0,q.tw!=null?al*Math.min(1,q.l*4)*(.5+.5*Math.sin(q.l*12+q.tw)):al);g.fillStyle=q.c;
+   if(q.star){q.rot+=q.vr*dt;starPath(g,q.x,q.y,q.s,q.rot);g.fill()}else{g.beginPath();g.arc(q.x,q.y,q.s,0,6.283);g.fill()}
+   g.globalAlpha=1}
+  if(e<END)requestAnimationFrame(frame);else cv.remove()}
+ requestAnimationFrame(frame)};
+/* переброс вдохновением: падающая звезда врезается в кубик, и от удара он подлетает и перебрасывается */
+window.istarStrike=function(x,y,onHit){if(RMq){onHit();return}
+ const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1),cv=document.createElement('canvas');cv.className='istar-cv';cv.width=W*dpr;cv.height=H*dpr;document.body.appendChild(cv);
+ const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const fromLeft=Math.random()<.5,sx=fromLeft?-40:W+40,sy=-50,cx1=fromLeft?W*.12:W*.88,cy1=Math.max(10,y*.2);
+ const P=[],trail=[],GOLD=['#ffffff','#fff3cf','#f6d58e','#ffe6a8'],VIO=['#e3d4ff','#c7a4ff'],pick=a=>a[Math.random()*a.length|0],RNd=(a,b)=>a+Math.random()*(b-a);
+ const t0=performance.now(),FALL=620,END=FALL+1100;let hit=0,last=t0;
+ const fl=document.createElement('div');fl.style.cssText=`position:fixed;inset:0;z-index:399;pointer-events:none;background:radial-gradient(ellipse at ${fromLeft?'15%':'85%'} 0%,rgba(255,246,220,.4),rgba(246,213,142,.12) 40%,rgba(255,255,255,0) 70%)`;document.body.appendChild(fl);
+ fl.animate([{opacity:0},{opacity:1,offset:.3},{opacity:0}],{duration:700,easing:'ease-out',fill:'forwards'}).onfinish=()=>fl.remove();
+ vib&&vib(8);
+ const bez=k=>{const u=1-k;return{x:u*u*sx+2*u*k*cx1+k*k*x,y:u*u*sy+2*u*k*cy1+k*k*y}};
+ function frame(now){const e=Math.max(0,now-t0),dt=Math.max(0,Math.min(.05,(now-last)/1000));last=Math.max(last,now);g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';
+  if(e<FALL){const k=Math.pow(e/FALL,1.8),p=bez(k);trail.push({x:p.x,y:p.y});if(trail.length>22)trail.shift();
+   for(let i=1;i<trail.length;i++){const a=i/trail.length;g.strokeStyle=`rgba(255,240,200,${a*.85})`;g.lineWidth=1+a*6;g.lineCap='round';g.beginPath();g.moveTo(trail[i-1].x,trail[i-1].y);g.lineTo(trail[i].x,trail[i].y);g.stroke()}
+   for(let j=0;j<2;j++)P.push({x:p.x+RNd(-4,4),y:p.y+RNd(-4,4),vx:RNd(-30,30),vy:RNd(10,60),g:140,dr:1.5,l:0,m:RNd(.35,.8),s:RNd(1,2.2),c:pick(Math.random()<.8?GOLD:VIO)});
+   const R=8+6*k,gl=g.createRadialGradient(p.x,p.y,0,p.x,p.y,R*3.2);gl.addColorStop(0,'rgba(255,250,235,.95)');gl.addColorStop(.35,'rgba(246,213,142,.45)');gl.addColorStop(1,'rgba(246,213,142,0)');
+   g.fillStyle=gl;g.beginPath();g.arc(p.x,p.y,R*3.2,0,6.283);g.fill();g.fillStyle='#fff6dc';starPath(g,p.x,p.y,R,e/110);g.fill()}
+  else{if(!hit){hit=1;vib&&vib([40,20,60]);
+    for(let i=0;i<38;i++){const a=RNd(0,6.283),v=RNd(100,340);P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,g:520,dr:2.2,l:0,m:RNd(.45,.95),s:RNd(1.3,2.8),c:pick(Math.random()<.75?GOLD:VIO)})}
+    for(let i=0;i<7;i++){const a=RNd(0,6.283),v=RNd(50,130);P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,g:80,dr:1.2,l:0,m:RNd(.8,1.1),s:RNd(3,4.5),c:pick(GOLD),star:1,rot:RNd(0,6.28),vr:RNd(-5,5)})}
+    P.push({ring:1,x,y,l:0,m:.45,r0:10,r1:90,c:'rgba(255,240,205,',w:2.6});
+    try{onHit()}catch(err){console.error(err)}}
+   if(trail.length){trail.shift();for(let i=1;i<trail.length;i++){const a=i/trail.length*.6;g.strokeStyle=`rgba(255,240,200,${a})`;g.lineWidth=1+a*5;g.beginPath();g.moveTo(trail[i-1].x,trail[i-1].y);g.lineTo(trail[i].x,trail[i].y);g.stroke()}}
+   const k=(e-FALL)/220;if(k<1){const gl=g.createRadialGradient(x,y,0,x,y,90);gl.addColorStop(0,`rgba(255,250,235,${.95*(1-k)})`);gl.addColorStop(1,'rgba(246,213,142,0)');g.fillStyle=gl;g.beginPath();g.arc(x,y,90,0,6.283);g.fill()}}
+  for(let i=P.length-1;i>=0;i--){const q=P[i];q.l+=dt;if(q.l>q.m){P.splice(i,1);continue}const al=1-q.l/q.m;
+   if(q.ring){const k=q.l/q.m,rr=q.r0+(q.r1-q.r0)*(1-Math.pow(1-k,3));g.strokeStyle=q.c+(al*.9)+')';g.lineWidth=q.w;g.beginPath();g.ellipse(q.x,q.y,rr,rr*.6,0,0,6.283);g.stroke();continue}
+   q.vy+=q.g*dt;q.vx*=1-q.dr*dt;q.vy*=1-q.dr*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;g.globalAlpha=Math.max(0,al);g.fillStyle=q.c;
+   if(q.star){q.rot+=q.vr*dt;starPath(g,q.x,q.y,q.s,q.rot);g.fill()}else{g.beginPath();g.arc(q.x,q.y,q.s,0,6.283);g.fill()}g.globalAlpha=1}
+  if(e<END)requestAnimationFrame(frame);else cv.remove()}
+ requestAnimationFrame(frame)};
+/* нажатие «Мастер дал вдохновение» */
+const _sA=act;act=function(a){const had=S.insp;const r=_sA.apply(this,arguments);
+ if(a==='inspGet'&&!had&&S.insp){try{closeDrawer()}catch(e){}setTimeout(()=>window.inspCelebrate(),260)}return r};
 })();
 
 /* ===== БАЗА ПРЕДМЕТОВ DND.SU (2026-11-29) =====
@@ -7865,7 +7972,7 @@ if(Object.keys(S.items||{}).some(function(k){return S.items[k]&&S.items[k].c}))s
 try{upCheck()}catch(e){}
 })();
 /* ===== КОНЕЦ БАЗЫ ПРЕДМЕТОВ ===== */
-const BUILD='2026-11-30-115';
+const BUILD='2026-11-30-117';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
