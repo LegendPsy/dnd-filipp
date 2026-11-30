@@ -4254,7 +4254,7 @@ function act(a){
  if(a==='wildBack'){S.wild.used=Math.max(0,S.wild.used-1);re();openInfo('wild',true);return}
  if(a==='ravenUse'){if(S.raven.used<S.raven.max)S.raven.used++;re();closeDrawer();vib(15);return}
  if(a==='ravenBack'){S.raven.used=0;re();openInfo('raven',true);return}
- if(a==='shortRest'){S.wild.used=0;S.wf=null;S.star=null;re();closeDrawer();flash('#fate .fc','#a9c9ea');return}
+ if(a==='shortRest'){S.wild.used=0;re();closeDrawer();flash('#fate .fc','#a9c9ea');return}
  if(a==='editLangs'||a==='editChar'){closeDrawer();return editSheet()}
  if(a==='acAuto'){delete S.acManual;save();renderAll();openInfo('ac',true);return}
  if(a==='luckSpend'){S.luck.used++;re();vib(15)}
@@ -8998,6 +8998,142 @@ body.urWind::before{content:'';position:fixed;inset:0;z-index:9998;pointer-event
 `;document.head.appendChild(st)})();
 undoInit();
 
+/* ===== ОБЛИКИ ПО ПРАВИЛАМ МАСТЕРА (2026-11-30) =====
+   Мастер прислал правила Дикого и Звёздного облика (dnd.su). Этот блок делает их явными и доводит то, чего не хватало:
+   - ВРЕМЯ. S.wf.m и S.star.m = сколько минут прошло в облике. Время идёт вместе с кнопками «Прошло 10 минут / Прошёл час»
+     (actPass) и отдыхом (короткий = 60 минут). Зверь держится wfHours() часов (половина уровня, вниз), звёздный 10 минут.
+     Кончилось время: облик спадает, открывается шторка wftime/sttime. Остаться зверем дольше = ещё одно использование (wfMore).
+   - СНАРЯЖЕНИЕ. При превращении выбираешь: drop упадёт на землю, merge сольётся с обликом, worn надето на зверя.
+     Выбор по умолчанию S.wfGear, у текущего облика S.wf.g. Упало или слилось: бонусы вещей к броскам («предметы») не идут.
+     Сам инвентарь и экипировку блок НЕ трогает.
+   - ПРАВИЛА НА ВИДУ. В шторке облика список «как действует облик»; в бою значок времени и снаряжения;
+     на «Персонаже» особые чувства и тело расы, которых у зверя нет, помечены пунктиром.
+   - Макс: «Магия фей» в облике зверя не предлагает колдовать (зверем колдовать нельзя).
+   Вставляется перед блоком «БАЗА ПРЕДМЕТОВ DND.SU», чтобы обёртка d20 из базы предметов была снаружи. */
+(function(){
+const FG={drop:['Упадёт на землю','Упало на землю','вещи лежат там, где ты превратилась. Вернёшься, подбери их'],
+ merge:['Сольётся с обликом','Слилось с обликом','вещи не работают, пока не вернёшься в свой облик'],
+ worn:['Будет надето','Надето на зверя','вещи работают как обычно, но мастер решает, налезет ли вещь на этого зверя']};
+const FGS={drop:'вещи на земле',merge:'вещи слились',worn:'вещи надеты'};
+const gPref=()=>FG[S.wfGear]?S.wfGear:'merge';
+const gNow=()=>S.wf&&FG[S.wf.g]?S.wf.g:gPref();
+const wfMin=()=>wfHours()*60;
+window.wfLeft=()=>S.wf?Math.max(0,wfMin()-(S.wf.m||0)):0;
+window.starLeft=()=>S.star?Math.max(0,10-(S.star.m||0)):0;
+const hasRace=k=>typeof RACE!=='undefined'&&RACE.some(r=>r[0]===k);
+const fmt=m=>actFmt(m);
+let fEnd=null;
+
+const css=document.createElement('style');css.textContent=`
+.wfr{margin:8px 0 10px;border-top:1px solid rgba(255,255,255,.09)}
+.wfr>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.09);font-size:14px;line-height:1.35}
+.wfr>div>b{flex:0 0 8.2em;color:var(--gold2);font-weight:700}
+.wfr>div>span{flex:1 1 11em;min-width:0}
+.wfr>div.no>b,.wfr>div.no>span{color:var(--mute)}
+.wfr .wch{display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-top:5px}
+.wfr .wch button{flex:1 1 auto;min-height:34px;padding:5px 9px;border-radius:9px;border:1px solid rgba(240,196,122,.45);background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer;line-height:1.2}
+.wfr .wch button.on{background:rgba(240,196,122,.18);border-color:var(--gold);color:var(--gold2)}
+.wfr .wh{font-size:12.5px;color:var(--mute);width:100%;margin-top:3px}`;
+document.head.appendChild(css);
+
+/* строки списка правил */
+const row=(t,v,no)=>`<div class="${no?'no':''}"><b>${t}</b><span>${v}</span></div>`;
+function gearRow(cur,before){return `<div><b>Снаряжение</b><span>${before?'выбери до превращения':FG[cur][1].toLowerCase()}</span><div class="wch">${Object.keys(FG).map(g=>`<button type="button" class="${g===cur?'on':''}" data-act="wfGear:${g}">${FG[g][before?0:1]}</button>`).join('')}</div><div class="wh">${FG[cur][2]}</div></div>`}
+function timeChips(left,star){const b=[];if(star){b.push([1,'Прошла минута'],[10,'Прошло 10 минут'])}else{b.push([10,'Прошло 10 минут'],[60,'Прошёл час'])}
+ return `<div class="wch">${b.map(([m,t])=>`<button type="button" data-act="actPass:${m}">${t}${left<=m?': облик спадёт':''}</button>`).join('')}</div>`}
+function senseRows(B){let h='';
+ if(hasRace('r_dark')&&!/тёмное зрение/i.test(B.sense||''))h+=row('Тёмное зрение','нет: у этого зверя его нет. Особые чувства берутся только у зверя',1);
+ if(hasRace('r_fly')&&!B.fly)h+=row('Полёт','нет: летаешь, только если умеет сам зверь',1);
+ return h}
+function wfRules(B){const left=wfLeft(),cast=S.level>=18;
+ return `<div class="wfr">`
+ +`<div><b>Время</b><span>ещё <b>${fmt(left)}</b> из ${wfHours()} ${actPl(wfHours(),['часа','часов','часов'])} (половина уровня)</span>${timeChips(left)}</div>`
+ +row('Выйти раньше','бонусным действием')
+ +row('Хиты','хиты и кость хитов зверя ('+esc(B.hd||'')+'). Твои <b>'+S.hp.cur+' из '+S.hp.max+'</b> ждут и вернутся такими же. Урон сверх хитов зверя перейдёт на тебя')
+ +row('Облик спадёт сам','при 0 хитах зверя, без сознания или при смерти')
+ +row('Остаётся твоё','Интеллект, Мудрость, Харизма, владения навыками и спасбросками. Если у зверя бонус выше, берётся его')
+ +(cast?row('Колдовать','можно (Заклинания зверя), кроме заклинаний с дорогим компонентом'):row('Колдовать','нельзя',1))
+ +row('Концентрация',S.conc&&SPELLS[S.conc]?`держится: «${esc(SPELLS[S.conc].n)}»`:'не прерывается превращением')
+ +gearRow(gNow(),false)+senseRows(B)
+ +`</div>`}
+
+/* шторка облика: правила списком, время, продление */
+const _wn=INFO.wfnow;INFO.wfnow=()=>{const d=_wn(),B=wfB();if(!B)return d;const l=S.wild.max-S.wild.used,more=l>0||S.level>=20;
+ d.sub=`ты в облике · ещё ${fmt(wfLeft())}`;
+ d.body=wfRules(B)+beastBody(B,true);
+ d.acts=`<button data-act="wfEnd">Вернуться в свой облик (бонусное действие)</button>`
+  +(wfLeft()<=60&&more&&!noAct()?`<button class="ghost" data-act="wfMore">Остаться зверем ещё ${wfHours()} ч: тратит одно использование</button>`:'')
+  +`<button class="ghost" data-info="qt_wild">Правила Дикого облика дословно ›</button>`
+  +`<button class="ghost" data-act="wfUndo">Превратилась по ошибке: отменить</button>`;
+ return d};
+/* шторка зверя до превращения: выбор снаряжения */
+for(let i=0;i<30;i++){const _b=INFO['bst_'+i];if(!_b)continue;INFO['bst_'+i]=()=>{const d=_b(),B=S.beasts[i];
+ if(B&&beastOk(B)&&!(S.wf&&S.wf.i===i))d.body+=`<div class="wfr">${gearRow(gPref(),true)}${row('На сколько',wfHours()+' '+actPl(wfHours(),['час','часа','часов'])+', выйти раньше можно бонусным действием')}</div>`;
+ return d}}
+/* время вышло */
+INFO.wftime=()=>{const w=fEnd&&fEnd.k==='wf'?fEnd:{n:'зверь'},B=w.i!=null?S.beasts[w.i]:null,l=S.wild.max-S.wild.used,ok=B&&beastOk(B)&&(l>0||S.level>=20);
+ return{t:'Время облика вышло',sub:'Дикий облик · '+wfHours()+' '+actPl(wfHours(),['час','часа','часов']),
+  body:`<p>${esc(w.n)}: прошло ${wfHours()} ${actPl(wfHours(),['час','часа','часов'])}, и ты вернулась в свой облик. Твои хиты такие же, как до превращения: <b>${S.hp.cur} из ${S.hp.max}</b>.</p><p class="mu">По правилам облик можно продлить, только потратив ещё одно использование Дикого облика.</p>`,
+  acts:(ok?`<button data-act="wfGo:${w.i}">Снова стать: ${esc(B.n)} (действие, тратит 1 из ${S.wild.max})</button>`:'')+`<button class="ghost" data-act="closeD">Понятно</button>`,bang:'qt_wild'}};
+INFO.sttime=()=>({t:'Звёздный облик закончился',sub:'прошло 10 минут',body:`<p>Созвездие погасло: 10 минут прошли. Чтобы снова засиять, нужен ещё один Дикий облик (бонусным действием).</p>`,acts:`<button class="ghost" data-act="closeD">Понятно</button>`,bang:'qt_star'});
+
+/* шторки созвездий: сколько осталось и кнопки времени */
+Object.keys(CST).forEach(c=>{const _s=INFO['st_'+c];if(!_s)return;INFO['st_'+c]=()=>{const d=_s();if(!starOn(c))return d;const left=starLeft();
+ d.sub=`действует · ещё ${fmt(left)}`;
+ d.body+=`<div class="wfr"><div><b>Время</b><span>ещё <b>${fmt(left)}</b>, всего облик длится 10 минут</span>${timeChips(left,1)}</div>${row('Свет','яркий на 10 футов и тусклый ещё на 10')}${row('Спадёт раньше','если станешь недееспособной, умрёшь или снова потратишь Дикий облик')}</div>`;
+ return d}});
+
+/* общие правила Дикого облика: дописать то, чего не было */
+const _wi=INFO.wild;INFO.wild=()=>{const d=_wi();
+ d.body=d.body.replace('<div class="how">В листе:',`<p>• Берёшь и <b>кость хитов</b> зверя. Твои хиты ждут под обликом и вернутся такими же.</p><p>• Время вышло: облик спадает, если не потратишь <b>ещё одно использование</b>.</p><p>• <b>Снаряжение</b> выбираешь при превращении: упадёт на землю, сольётся с обликом (тогда не работает) или будет надето (работает, если налезет: решает мастер).</p><div class="how">В листе:`);
+ return d};
+
+/* Макс: Магия фей в облике зверя */
+if(INFO.raven){const _r=INFO.raven;INFO.raven=()=>{const d=_r();if(wfB()&&/Магия фей/.test(d.t||'')){d.body=d.body.replace(/<p class="mu">В облике зверя телепорт[^<]*<\/p>/,'');
+ if(typeof beastNoCast==='function'&&beastNoCast('faerie_fire'))d.acts=d.acts.replace(/<button data-act="cast:faerie_fire:f"[^>]*>[^<]*<\/button>/,needB('Вернись в свой облик (бонусным действием): зверем колдовать нельзя','info:wfnow'))}return d}}
+
+/* ход времени: облики стареют вместе с заклинаниями */
+const _apr=actPassRaw;actPassRaw=function(min){const r=_apr(min);try{
+ if(S.star){S.star.m=(S.star.m||0)+min;if(S.star.m>=10){S.star=null;fEnd={k:'star'};r.gone.push('_star')}}
+ const B=wfB();if(B){S.wf.m=(S.wf.m||0)+min;if(S.wf.m>=wfMin()){fEnd={k:'wf',n:B.n,i:S.wf.i};S.wf=null;r.gone.push('_wf')}}
+ }catch(e){}return r};
+const _ap=actPass;actPass=function(min){fEnd=null;const o=openInfoKey;_ap(min);
+ if(fEnd){const k=fEnd.k==='wf'?'wftime':'sttime';setTimeout(()=>openInfo(k),RM?0:520)}
+ else if(o&&(o==='wfnow'||/^st_/.test(o)))openInfo(o,true)};
+
+/* действия */
+const _a=act;act=function(a){
+ if(typeof a==='string'){
+  if(a.startsWith('wfGear:')){const g=a.slice(7);if(!FG[g])return;S.wfGear=g;if(S.wf)S.wf.g=g;save();renderAll();if(openInfoKey)openInfo(openInfoKey,true);vib(8);return}
+  if(a==='wfMore'){const B=wfB();if(!B||noAct()||(S.wild.used>=S.wild.max&&S.level<20))return;if(S.level<20)S.wild.used++;S.wf.m=0;S.wf.hp=B.hp;save();renderAll();openInfo('wfnow',true);vib(15);
+   setTimeout(()=>{if(document.querySelector('#fVit .tok.hp'))flash('#fVit .tok.hp','#a9c9ea')},30);return}
+ }
+ const w0=S.wf;const r=_a.apply(this,arguments);
+ try{if(typeof a==='string'&&a.startsWith('wfGo:')&&S.wf&&S.wf!==w0){S.wf.g=gPref();S.wf.m=0;save()}}catch(e){}
+ return r};
+/* цена в режиме боя: продлить облик = снова Дикий облик (действие) */
+const _ac=actCost;actCost=function(a,oi){if(a==='wfMore')return{x:'a'};if(typeof a==='string'&&a.startsWith('wfGear:'))return null;return _ac(a,oi)};
+
+/* бонусы вещей: в облике зверя работают, только если снаряжение надето */
+const _d=d20;d20=function(spec){try{if(spec&&spec.bonus&&wfB()&&gNow()!=='worn')spec.bonus=spec.bonus.filter(b=>b.l!=='предметы')}catch(e){}return _d.apply(this,arguments)};
+
+/* на экране: время и снаряжение в бою, пометки расы на «Персонаже» */
+const _rf=renderFight;renderFight=function(){const r=_rf.apply(this,arguments);try{
+ const B=wfB(),ff=$('fForm');
+ if(B&&ff&&!ff.querySelector('.wftm'))ff.insertAdjacentHTML('afterbegin',`<button class="cnd rc wftm" data-info="wfnow">ещё ${fmt(wfLeft())}</button><button class="cnd rc wftm" data-info="wfnow">${FGS[gNow()]}</button>`);
+ if(S.star&&ff){const s=ff.querySelector('.cst.on small');if(s)s.textContent='светишься · ещё '+fmt(starLeft())}
+ }catch(e){}return r};
+const _rr=renderRace;renderRace=function(){const r=_rr.apply(this,arguments);try{
+ const B=wfB(),rc=$('race');if(B&&rc){const no=k=>{const b=rc.querySelector(`.cnd.rc[data-info="${k}"]`);if(b)b.classList.add('no')};
+  if(hasRace('r_dark')&&!/тёмное зрение/i.test(B.sense||''))no('r_dark');
+  if(hasRace('r_fly')&&!B.fly)no('r_fly')}
+ }catch(e){}return r};
+/* описания расы в облике зверя */
+['r_dark','r_fly'].forEach(k=>{const _f=INFO[k];if(!_f)return;INFO[k]=()=>{const d=_f(),B=wfB();
+ if(B&&((k==='r_dark'&&!/тёмное зрение/i.test(B.sense||''))||(k==='r_fly'&&!B.fly)))d.body=`<div class="how">Сейчас ты в облике: ${esc(B.n.toLowerCase())}. ${k==='r_dark'?'Тёмного зрения у зверя нет, поэтому и у тебя его сейчас нет.':'Твои крылья спрятаны в облике зверя: летать можно, только если умеет сам зверь.'}</div>`+d.body;
+ return d}});
+})();
+/* ===== /ОБЛИКИ ПО ПРАВИЛАМ МАСТЕРА */
 /* ===== БАЗА ПРЕДМЕТОВ DND.SU (2026-11-29) =====
    Кнопка «+ Предмет» открывает поиск по базе: 220 обычных вещей и 916 волшебных предметов с dnd.su (редакция 2014).
    Данные лежат отдельно и подгружаются при первом открытии: ../items/index.js (список) и ../items/text.js (дословные тексты).
@@ -9478,7 +9614,7 @@ INFO.qt_insp_house=()=>({t:'Правило мастера',sub:'домашнее
 const _ispAct=act;act=function(a){if(a==='inspUse'||a==='inspOff'){inspArmed=false;closeDrawer();renderAll();return}if(a==='inspGet'||a==='inspGive')inspArmed=false;return _ispAct.apply(this,arguments)};
 })();
 
-const BUILD='aradia-2026-11-29-57';
+const BUILD='aradia-2026-11-30-58';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
