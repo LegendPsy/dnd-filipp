@@ -1,18 +1,24 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'b6345238cd89';
+const VERSION = 'a9fb4d70a819';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
- "engine/body/forces.js": "c20bf0aafde4e4e9",
+ "engine/body/dice/draw.js": "8bf795181174e831",
+ "engine/body/dice/index.js": "ea8251c55a9f8d33",
+ "engine/body/dice/shapes.js": "0a28f4569893c878",
+ "engine/body/dice/sim.js": "5243bb2b456140f6",
+ "engine/body/dice/tray.js": "ce6af6867a401cc9",
+ "engine/body/forces.js": "a2e02fec3c011fb2",
  "engine/body/index.js": "a3c17cdefe6b4d49",
  "engine/body/kinds.js": "c5ccff347d48b8ec",
  "engine/body/rand.js": "baffc2e0ece6dde3",
  "engine/body/scene.js": "7b3fc6deeb18df59",
- "engine/body/world.js": "6d7dc88777ccf817",
+ "engine/body/world.js": "bbbfeb24154ac132",
+ "engine/core/dice.js": "dc51e1b022fb2a73",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "25284fbb25f37160",
+ "engine/shell/version.js": "71527d1275cb588a",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -22,9 +28,9 @@ const FILES = {
  "manifest.webmanifest": "329816e664b7ff2e",
  "skins/base/emblem.svg": "6eb69eeb093beeec",
  "skins/base/skin.css": "c18f27965e49487b",
- "stand/index.html": "99b144b3e9ad4fe9",
- "stand/stand.css": "c3a369fa19efa17f",
- "stand/stand.js": "f6dc37c131287717"
+ "stand/index.html": "c01a2f444aea67bc",
+ "stand/stand.css": "67f2379d5a9c2cf8",
+ "stand/stand.js": "aec9e0a9bf91d2a3"
 };
 
 // Сервис-воркер приложения: хранит всё приложение на телефоне и даёт открывать его без интернета.

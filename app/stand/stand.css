@@ -197,9 +197,27 @@
   background: rgba(243, 217, 164, 0.13);
   color: var(--c-light);
 }
+.die-btn {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border-radius: 11px;
+  border: 1px solid rgba(243, 217, 164, 0.26);
+  background: #241f2e;
+  color: var(--c-light);
+  font: 600 15px/1 var(--f-title);
+  cursor: pointer;
+}
+.dice-row { gap: 5px; }
+#adv { flex: 1.3; }
+#adv, #dis, #reroll { font-size: 14px; }
 .status {
   margin: 0;
   min-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: center;
   font-size: 12px;
   color: var(--c-ink-soft);
@@ -210,7 +228,8 @@
 @media (max-height: 700px) {
   .stand { gap: 6px; }
   .deck { gap: 6px; }
-  .seg, .btn { height: 38px; }
+  .seg, .btn { height: 36px; }
+  .die-btn { height: 36px; }
   .card .mod { font-size: 26px; }
   .tab { height: 46px; }
   .bar { min-height: 46px; }

@@ -5,10 +5,17 @@
 //   провести     — толчок по направлению пальца (сила от скорости)
 //   держать      — притяжение к пальцу; отпустил — всё пружинит назад
 //
+//   кнопки к4…к100, 8к6 — бросок новых кубиков (значения даёт честное ядро)
+//   Преимущество, Помеха — два к20, лишний угасает
+//   Переброс     — самый слабый кубик на столе поднимается и бросается снова
+//   кубик пальцем — взять, потянуть и бросить с размаху
+//
 // Для проверок: ?clock=virtual — время двигает проверка (window.__stand.clock.advance),
 // ?seed=7 — одинаковое «случайное» движение, ?still=1 — как при выключенной анимации.
 
 import { createScene, realClock, virtualClock } from '../engine/body/index.js';
+import { createDice, splitD100 } from '../engine/body/dice/index.js';
+import { rollDie } from '../engine/core/dice.js';
 
 const q = new URLSearchParams(location.search);
 const clock = q.get('clock') === 'virtual' ? virtualClock() : realClock();
@@ -18,6 +25,8 @@ const still = q.has('still') ? q.get('still') === '1' : undefined;
 const root = /** @type {HTMLElement} */ (document.getElementById('scene'));
 const scene = createScene(root, { clock, seed, still });
 const world = scene.world;
+const board = /** @type {HTMLElement} */ (document.querySelector('.board'));
+const dice = createDice(scene, { table: board, seed: seed === undefined ? undefined : seed + 101 });
 
 // ── пульт ──
 let power = 3;
@@ -51,6 +60,112 @@ btnVibro.addEventListener('click', () => {
   if (scene.vibrate) navigator.vibrate?.(15);
 });
 
+// ── кубики ──
+/** @typedef {import('../engine/body/dice/tray.js').Die} Die */
+/**
+ * Последний бросок: что за он и какие кубики. Значения от ядра — в values,
+ * по одному на кубик (для проверки «грань = значению ядра»); у к100 это
+ * цифры его половин: десятки и единицы, каждая 1…10.
+ * @type {{label: string, mode: 'one'|'many'|'adv'|'dis', dice: Die[], values: number[]} | null}
+ */
+let last = null;
+/** Что написать в строке состояния, когда мир уснёт. */
+let resultText = '';
+
+/**
+ * Откуда летят кубики: из-под кнопки, снизу стола вверх.
+ * @param {HTMLElement} btn
+ */
+function fromButton(btn) {
+  const r = btn.getBoundingClientRect();
+  return scene.toLocal(r.left + r.width / 2, r.top);
+}
+
+/**
+ * @param {number[]} sides
+ * @param {HTMLElement} btn
+ * @param {'one'|'many'|'adv'|'dis'} mode
+ * @param {string} label
+ */
+function throwSet(sides, btn, mode, label) {
+  dice.clear();
+  const core = sides.map((n) => rollDie(n));
+  const roll = dice.throw({ dice: sides.map((n, i) => ({ sides: n, value: core[i] })), from: fromButton(btn), dir: { x: 0, y: -1 } });
+  const values = sides.flatMap((n, i) => (n === 100 ? splitD100(core[i]) : [core[i]]));
+  const me = { label, mode, dice: roll.dice, values };
+  last = me;
+  resultText = '';
+  roll.done.then(() => {
+    if (last !== me) return;
+    if (mode === 'adv' || mode === 'dis') {
+      const [a, b] = roll.dice;
+      const keepA = mode === 'adv' ? dice.read(a) >= dice.read(b) : dice.read(a) <= dice.read(b);
+      const keep = keepA ? a : b;
+      dice.dim(keepA ? b : a);
+      dice.hop(keep, 1.2);
+    }
+    resultText = describe(me);
+    if (!world.awake) showResult();
+  });
+}
+
+/** @param {{label: string, mode: string, dice: Die[]}} r */
+function describe(r) {
+  const shown = r.dice.filter((d) => !(d.pair && d.shape.id === 'd10u'));
+  const vals = shown.map((d) => dice.read(d));
+  if (r.mode === 'adv' || r.mode === 'dis') {
+    const keep = r.mode === 'adv' ? Math.max(...vals) : Math.min(...vals);
+    return `${r.label}: ${vals[0]} и ${vals[1]} → ${keep}`;
+  }
+  if (vals.length === 1) return `${r.label}: ${vals[0]}`;
+  const sum = vals.reduce((a, b) => a + b, 0);
+  return `${r.label}: ${sum} (${vals.join(' ')})`;
+}
+
+function showResult() {
+  status.textContent = resultText ? `${resultText} · кубик можно взять пальцем и бросить` : status.textContent;
+}
+
+for (const btn of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.die-btn'))) {
+  btn.addEventListener('click', () => {
+    const v = String(btn.dataset.roll);
+    if (v === '6x8') throwSet([6, 6, 6, 6, 6, 6, 6, 6], btn, 'many', '8к6');
+    else throwSet([Number(v)], btn, 'one', `к${v}`);
+  });
+}
+const btnAdv = /** @type {HTMLButtonElement} */ (document.getElementById('adv'));
+const btnDis = /** @type {HTMLButtonElement} */ (document.getElementById('dis'));
+const btnReroll = /** @type {HTMLButtonElement} */ (document.getElementById('reroll'));
+btnAdv.addEventListener('click', () => throwSet([20, 20], btnAdv, 'adv', 'Преимущество'));
+btnDis.addEventListener('click', () => throwSet([20, 20], btnDis, 'dis', 'Помеха'));
+
+// Переброс по правилам (как вдохновение мастера: один любой кубик) — самый слабый на столе.
+btnReroll.addEventListener('click', () => {
+  const r = last;
+  const live = r ? r.dice.filter((d) => d.state === 'rest' && !d.dim && !(d.pair && d.shape.id === 'd10u')) : [];
+  if (!r || !live.length) {
+    // перебрасывать нечего: бросаем к20, чтобы было что перебросить
+    throwSet([20], btnReroll, 'one', 'к20');
+    return;
+  }
+  let d = live[0];
+  for (const x of live) if (dice.read(x) < dice.read(d)) d = x;
+  const before = dice.read(d);
+  // к100 перебрасывается целиком: обе половины
+  const value = rollDie(d.pair ? 100 : d.shape.sides);
+  if (d.pair) {
+    const [t, u] = splitD100(value);
+    r.values[r.dice.indexOf(d)] = t;
+    r.values[r.dice.indexOf(d.pair)] = u;
+  } else r.values[r.dice.indexOf(d)] = value;
+  resultText = '';
+  dice.reroll(d, value).done.then(() => {
+    if (last !== r) return;
+    resultText = `Переброс: ${before} → ${dice.read(d)} · ${describe(r)}`;
+    if (!world.awake) showResult();
+  });
+});
+
 // Строка состояния меняется только при пробуждении и засыпании мира:
 // пока никто не трогает, на экране не меняется ни один пиксель.
 world.on('wake', () => {
@@ -58,14 +173,16 @@ world.on('wake', () => {
 });
 world.on('sleep', (/** @type {import('../engine/body/world.js').FrameStats} */ s) => {
   const sec = (s.ms / 1000).toFixed(2).replace('.', ',');
-  status.textContent = `Встало на место за ${sec} с · кадров ${s.frames}, долгих ${s.slow}`;
+  status.textContent = resultText
+    ? `${resultText} · встало за ${sec} с`
+    : `Встало на место за ${sec} с · кадров ${s.frames}, долгих ${s.slow}`;
 });
 
 // ── палец ──
 const HOLD_MS = 320; // столько держать, чтобы началось притяжение
 const MOVE_PX = 12; // сдвиг больше этого — уже свайп, а не нажатие
 
-/** @type {null | {id: number, x: number, y: number, t: number, lx: number, ly: number, lt: number, px: number, py: number, pt: number, moved: boolean, timer: number, field: null | {move: (x: number, y: number) => void, end: () => void}}} */
+/** @type {null | {id: number, x: number, y: number, t: number, lx: number, ly: number, lt: number, px: number, py: number, pt: number, moved: boolean, timer: number, field: null | {move: (x: number, y: number) => void, end: () => void}, grab: null | {die: Die, hand: ReturnType<typeof dice.grab>}}} */
 let touch = null;
 
 root.addEventListener('pointerdown', (e) => {
@@ -73,7 +190,13 @@ root.addEventListener('pointerdown', (e) => {
   root.setPointerCapture(e.pointerId);
   const p = scene.toLocal(e.clientX, e.clientY);
   const t = performance.now();
-  touch = { id: e.pointerId, x: p.x, y: p.y, t, lx: p.x, ly: p.y, lt: t, px: p.x, py: p.y, pt: t, moved: false, timer: 0, field: null };
+  touch = { id: e.pointerId, x: p.x, y: p.y, t, lx: p.x, ly: p.y, lt: t, px: p.x, py: p.y, pt: t, moved: false, timer: 0, field: null, grab: null };
+  // палец на кубике: взять его
+  const die = dice.pick(p.x, p.y);
+  if (die) {
+    touch.grab = { die, hand: dice.grab(die, p.x, p.y) };
+    return;
+  }
   const my = touch;
   touch.timer = window.setTimeout(() => {
     if (touch !== my || my.moved) return;
@@ -92,7 +215,8 @@ root.addEventListener('pointermove', (e) => {
   touch.lx = p.x;
   touch.ly = p.y;
   touch.lt = t;
-  if (touch.field) touch.field.move(p.x, p.y);
+  if (touch.grab) touch.grab.hand.move(p.x, p.y);
+  else if (touch.field) touch.field.move(p.x, p.y);
   else if (Math.hypot(p.x - touch.x, p.y - touch.y) > MOVE_PX) touch.moved = true;
 });
 
@@ -102,6 +226,25 @@ function finish(e) {
   const t = touch;
   touch = null;
   clearTimeout(t.timer);
+  if (t.grab) {
+    const { die, hand } = t.grab;
+    if (e.type === 'pointercancel') {
+      hand.cancel();
+      return;
+    }
+    // бросок с размаху: новое значение даёт ядро в миг броска
+    // (у к100 в пальцах одна половина: её цифра 1…10)
+    const value = rollDie(die.pair ? 10 : die.shape.sides);
+    const r = last && last.dice.includes(die) ? last : null;
+    if (r) r.values[r.dice.indexOf(die)] = value;
+    resultText = '';
+    hand.release(value).done.then(() => {
+      if (!r || last !== r) return;
+      resultText = describe(r);
+      if (!world.awake) showResult();
+    });
+    return;
+  }
   if (t.field) {
     t.field.end();
     return;
@@ -125,5 +268,16 @@ root.addEventListener('pointercancel', finish);
 root.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // для проверок и разглядывания в консоли
-Object.assign(window, { __stand: { scene, world, clock } });
+Object.assign(window, {
+  __stand: {
+    scene,
+    world,
+    clock,
+    dice,
+    /** последний бросок: кубики и значения ядра */
+    get last() {
+      return last;
+    },
+  },
+});
 document.documentElement.dataset.ready = '1';
