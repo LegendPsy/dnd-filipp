@@ -1,0 +1,186 @@
+// Заклинания чародея как данные (тред D2): rules/2014/spells/. Цифры ниже переписаны руками из книги и сверены с dnd.su,
+// а не вычислены из самих данных. Для заговоров переменная tier — ступень по уровню героя (1, 2, 3, 4).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { checkRules, makeRules } from '../../engine/format/check.js';
+import { toDice, showDice, evaluate } from '../../engine/format/formula.js';
+import { BOOKS } from '../../engine/format/dict.js';
+import { rules2014 } from '../../rules/2014/index.js';
+import { spells } from '../../rules/2014/spells/index.js';
+
+const rules = makeRules(rules2014());
+const byId = (/** @type {string} */ id) => rules.spells.get(id);
+
+/** Сколько заклинаний внесено на каждом круге: список чародея dnd.su + нужные происхождениям. */
+const COUNTS = { 0: 30, 1: 37, 2: 49 };
+/** Не из списка чародея, но нужны его происхождениям (Божественная душа берёт список жреца, Аберрантный разум — «псионические»). */
+const FOR_ORIGINS = ['sacred-flame', 'cure-wounds', 'inflict-wounds', 'bless', 'bane', 'protection-from-evil-and-good', 'arms-of-hadar',
+  'dissonant-whispers', 'alarm', 'calm-emotions', 'aid', 'lesser-restoration'];
+
+test('заклинания: ни одной ошибки формата, id не повторяются, книги и круги на месте', () => {
+  const errs = checkRules(rules2014()).filter((e) => e.startsWith('spell '));
+  assert.deepEqual(errs, []);
+  assert.equal(new Set(spells.map((s) => s.id)).size, spells.length);
+  for (const s of spells) assert.ok(BOOKS[s.book], `${s.id}: книга «${s.book}»`);
+  for (const [lvl, n] of Object.entries(COUNTS)) assert.equal(spells.filter((s) => s.lvl === Number(lvl)).length, n, `круг ${lvl}`);
+});
+
+test('каждое заклинание в списке чародея (основном или из «Котла Таши») или нужно происхождению', () => {
+  for (const s of spells) {
+    const own = s.lists.includes('sorcerer') || (s.listsOpt || []).includes('sorcerer');
+    assert.ok(own || FOR_ORIGINS.includes(s.id), `${s.id}: ни в списке чародея, ни у происхождения`);
+  }
+  // необязательный список «Котла Таши» у чародея: десять заклинаний, без чародея в основном списке
+  const opt = spells.filter((s) => !s.lists.includes('sorcerer') && (s.listsOpt || []).includes('sorcerer')).map((s) => s.id).sort();
+  assert.deepEqual(opt, ['flame-blade', 'flaming-sphere', 'grease', 'magic-weapon'].sort());
+});
+
+/** показать кости: заговор — по ступени, остальное — по ячейке. */
+const dice = (/** @type {string} */ f, /** @type {Record<string, number>} */ v) => showDice(toDice(f, v));
+
+/** Заговоры: id → [кость урона, вид] и ступени 1–4 (бросок растёт на 5, 11 и 17 уровнях). */
+const CANTRIP_DMG = {
+  'fire-bolt': ['d10', 'fire'], 'ray-of-frost': ['d8', 'cold'], 'chill-touch': ['d8', 'necro'], 'shocking-grasp': ['d8', 'elec'],
+  'acid-splash': ['d6', 'acid'], 'poison-spray': ['d12', 'poi'], frostbite: ['d6', 'cold'], thunderclap: ['d6', 'snd'],
+  'create-bonfire': ['d8', 'fire'], infestation: ['d6', 'poi'], 'lightning-lure': ['d8', 'elec'], 'sword-burst': ['d6', 'force'],
+  'mind-sliver': ['d6', 'psy'], 'sacred-flame': ['d8', 'rad'],
+};
+
+test('заговоры: урон 1, 2, 3, 4 кости на ступенях, вид урона по книге', () => {
+  for (const [id, [die, type]] of Object.entries(CANTRIP_DMG)) {
+    const r = byId(id);
+    assert.equal(r.lvl, 0, id);
+    assert.equal(r.dmg.length, 1, id);
+    assert.equal(r.dmg[0].t, type, `${id}: вид урона`);
+    for (const tier of [1, 2, 3, 4]) assert.equal(dice(r.dmg[0].d, { tier }), `${tier}к${die.slice(1)}`, `${id}, ступень ${tier}`);
+  }
+  assert.equal(byId('fire-bolt').atk, 'ranged-spell');
+  assert.equal(byId('ray-of-frost').atk, 'ranged-spell');
+  assert.equal(byId('chill-touch').atk, 'ranged-spell');
+  assert.equal(byId('shocking-grasp').atk, 'melee-spell');
+});
+
+/** Заклинания с уроном: id → [бросок на ячейке своего круга, на ячейке на круг выше, на ячейке на два круга выше]. */
+const SLOT_DMG = {
+  'burning-hands': [1, '3к6', '4к6', '5к6'], thunderwave: [1, '2к8', '3к8', '4к8'], 'witch-bolt': [1, '1к12', '2к12', '3к12'],
+  'chromatic-orb': [1, '3к8', '4к8', '5к8'], 'ray-of-sickness': [1, '2к8', '3к8', '4к8'], catapult: [1, '3к8', '4к8', '5к8'],
+  'earth-tremor': [1, '1к6', '2к6', '3к6'], 'tashas-caustic-brew': [1, '2к4', '4к4', '6к4'], 'inflict-wounds': [1, '3к10', '4к10', '5к10'],
+  'arms-of-hadar': [1, '2к6', '3к6', '4к6'], 'dissonant-whispers': [1, '3к6', '4к6', '5к6'], 'chaos-bolt': [1, '2к8 + 1к6', '2к8 + 2к6', '2к8 + 3к6'],
+  shatter: [2, '3к8', '4к8', '5к8'], 'cloud-of-daggers': [2, '4к4', '6к4', '8к4'], 'flaming-sphere': [2, '2к6', '3к6', '4к6'],
+  'aganazzars-scorcher': [2, '3к8', '4к8', '5к8'], 'dust-devil': [2, '1к8', '2к8', '3к8'], 'snillocs-snowball-swarm': [2, '3к6', '4к6', '5к6'],
+  'dragons-breath': [2, '3к6', '4к6', '5к6'], 'mind-spike': [2, '3к8', '4к8', '5к8'], 'tashas-mind-whip': [2, '3к6', '3к6', '3к6'],
+  'rimes-binding-ice': [2, '3к8', '4к8', '5к8'], 'wither-and-bloom': [2, '2к6', '3к6', '4к6'], 'spray-of-cards': [2, '2к10', '3к10', '4к10'],
+  'maximilians-earthen-grasp': [2, '2к6', '2к6', '2к6'], 'scorching-ray': [2, '2к6', '2к6', '2к6'],
+};
+
+test('заклинания с ячейками: кости урона на своём круге и выше', () => {
+  for (const [id, [first, ...want]] of Object.entries(SLOT_DMG)) {
+    const base = /** @type {number} */ (first);
+    const r = byId(id);
+    assert.equal(r.lvl, base, `${id}: круг`);
+    const d = r.dmg.at(-1).d;
+    want.forEach((w, i) => assert.equal(dice(d, { slot: base + i }), w, `${id}, ячейка ${base + i}`));
+  }
+  // у «Ледяного кинжала» два вида урона: 1к10 колющим при попадании и холод взрывом
+  const knife = byId('ice-knife');
+  assert.deepEqual(knife.dmg.map((x) => x.t), ['pierce', 'cold']);
+  assert.deepEqual([1, 2, 3].map((slot) => dice(knife.dmg[1].d, { slot })), ['2к6', '3к6', '4к6']);
+  assert.equal(dice(knife.dmg[0].d, { slot: 3 }), '1к10');
+  // «Огненный шар» и «Палящий луч»: лучи считаются отдельно
+  assert.deepEqual([2, 3, 4].map((slot) => evaluate(byId('scorching-ray').rep, { slot })), [3, 4, 5]);
+  assert.deepEqual([1, 2, 3].map((slot) => evaluate(byId('magic-missile').rep, { slot })), [3, 4, 5]);
+  assert.equal(dice(byId('magic-missile').dmg[0].d, {}), '1к4 + 1');
+});
+
+test('«Клинок пламени», «Теневой клинок», «Магическое оружие»: ступени от ячейки', () => {
+  const blade = byId('flame-blade').dmg[0].d;
+  assert.deepEqual([2, 3, 4, 5, 6, 7, 8, 9].map((slot) => dice(blade, { slot })), ['3к6', '3к6', '4к6', '4к6', '5к6', '5к6', '6к6', '6к6']);
+  const shadow = byId('shadow-blade').dmg[0].d;
+  assert.deepEqual([2, 3, 4, 5, 6, 7, 8].map((slot) => dice(shadow, { slot })), ['2к8', '3к8', '3к8', '4к8', '4к8', '5к8', '5к8']);
+  const bonus = byId('magic-weapon').eff.mods.find((/** @type {any} */ m) => m.k === 'atk.weapon').v;
+  assert.deepEqual([2, 3, 4, 5, 6, 7].map((slot) => evaluate(bonus, { slot })), [1, 1, 2, 2, 3, 3]);
+});
+
+test('кости «на сколько хитов», временные хиты и число целей растут с ячейкой по книге', () => {
+  const sleep = byId('sleep').roll, spray = byId('color-spray').roll;
+  assert.deepEqual([1, 2, 3].map((slot) => dice(sleep, { slot })), ['5к8', '7к8', '9к8']);
+  assert.deepEqual([1, 2, 3].map((slot) => dice(spray, { slot })), ['6к10', '8к10', '10к10']);
+  const thp = byId('false-life').thp;
+  assert.deepEqual([1, 2, 3].map((slot) => dice(thp, { slot })), ['1к4 + 4', '1к4 + 9', '1к4 + 14']);
+  assert.deepEqual([1, 2, 3].map((slot) => dice(byId('cure-wounds').heal, { slot, 'spell.mod': 3 })), ['1к8 + 3', '2к8 + 3', '3к8 + 3']);
+  assert.deepEqual([2, 3, 4].map((slot) => evaluate(byId('hold-person').tgt.n, { slot })), [1, 2, 3]);
+  assert.deepEqual([1, 2, 3].map((slot) => evaluate(byId('charm-person').tgt.n, { slot })), [1, 2, 3]);
+  assert.deepEqual([1, 2, 3].map((slot) => evaluate(byId('bless').tgt.n, { slot })), [3, 4, 5]);
+  assert.deepEqual([2, 3, 4].map((slot) => evaluate(byId('air-bubble').tgt.n, { slot })), [1, 3, 5]);
+  const aid = byId('aid').eff.mods[0].v;
+  assert.deepEqual([2, 3, 4].map((slot) => evaluate(aid, { slot })), [5, 10, 15]);
+});
+
+/** Время, дальность, компоненты, длительность — по книге, переписано руками. [время, дальность, компоненты, длительность, концентрация] */
+const CAST = {
+  'fire-bolt': ['action', 120, 'VS', 'inst', false], 'mage-hand': ['action', 30, 'VS', '1 min', false],
+  mending: ['1 min', 'touch', 'VSM', 'inst', false], light: ['action', 'touch', 'VM', '1 h', false],
+  prestidigitation: ['action', 10, 'VS', 'upto 1 h', false], 'true-strike': ['action', 30, 'S', '1 round', true],
+  'blade-ward': ['action', 'self', 'VS', '1 round', false], thunderclap: ['action', 5, 'S', 'inst', false],
+  'booming-blade': ['action', 'self', 'SM', '1 round', false], 'green-flame-blade': ['action', 'self', 'SM', 'inst', false],
+  'magic-missile': ['action', 120, 'VS', 'inst', false], shield: ['reaction', 'self', 'VS', '1 round', false],
+  'mage-armor': ['action', 'touch', 'VSM', '8 h', false], 'chromatic-orb': ['action', 90, 'VSM', 'inst', false],
+  sleep: ['action', 90, 'VSM', '1 min', false], 'feather-fall': ['reaction', 60, 'VM', '1 min', false],
+  'burning-hands': ['action', 'self', 'VS', 'inst', false], 'false-life': ['action', 'self', 'VSM', '1 h', false],
+  'detect-magic': ['action', 'self', 'VS', '10 min', true], 'comprehend-languages': ['action', 'self', 'VSM', '1 h', false],
+  'absorb-elements': ['reaction', 'self', 'S', '1 round', false], 'distort-value': ['1 min', 'touch', 'V', '8 h', false],
+  'silvery-barbs': ['reaction', 60, 'V', 'inst', false], alarm: ['1 min', 30, 'VSM', '8 h', false],
+  invisibility: ['action', 'touch', 'VSM', '1 h', true], 'misty-step': ['bonus', 'self', 'V', 'inst', false],
+  'hold-person': ['action', 60, 'VSM', '1 min', true], suggestion: ['action', 30, 'VM', '8 h', true],
+  'magic-weapon': ['bonus', 'touch', 'VS', '1 h', true], 'flame-blade': ['bonus', 'self', 'VSM', '10 min', true],
+  'mirror-image': ['action', 'self', 'VS', '1 min', false], darkness: ['action', 60, 'VM', '10 min', true],
+  'air-bubble': ['action', 60, 'S', '24 h', false], 'shadow-blade': ['bonus', 'self', 'VS', '1 min', true],
+  'dragons-breath': ['bonus', 'touch', 'VSM', '1 min', true], 'aganazzars-scorcher': ['action', 30, 'VSM', 'inst', false],
+  'darkvision': ['action', 'touch', 'VSM', '8 h', false], 'warp-sense': ['action', 'self', 'VSM', '1 min', true],
+  'mind-spike': ['action', 60, 'S', '1 h', true], 'kinetic-jaunt': ['bonus', 'self', 'S', '1 min', true],
+};
+
+test('время, дальность, компоненты и длительность по книге', () => {
+  for (const [id, [time, range, comp, dur, conc]] of Object.entries(CAST)) {
+    const r = byId(id);
+    assert.deepEqual([r.time, r.range, r.comp, r.dur, !!r.conc], [time, range, comp, dur, conc], id);
+  }
+  assert.deepEqual(byId('shield').when, ['hit', 'magic-missile']);
+  assert.equal(byId('absorb-elements').when, 'damage-elemental');
+  assert.equal(byId('feather-fall').when, 'fall');
+  for (const id of ['alarm', 'detect-magic', 'comprehend-languages', 'find-familiar'].filter((x) => byId(x))) assert.equal(!!byId(id).ritual, true, id);
+  for (const id of ['detect-thoughts', 'disguise-self', 'sleep', 'fire-bolt']) assert.equal(!!byId(id).ritual, false, id);
+});
+
+test('платные и особые материальные компоненты', () => {
+  assert.deepEqual(byId('chromatic-orb').mat, { gp: 50 });
+  assert.deepEqual(byId('booming-blade').mat, { gp: 0.1 });
+  assert.deepEqual(byId('green-flame-blade').mat, { gp: 0.1 });
+  // остальные заклинания 0–2 круга без цены в книге
+  const priced = spells.filter((s) => s.mat).map((s) => s.id).sort();
+  assert.deepEqual(priced, ['booming-blade', 'chromatic-orb', 'green-flame-blade']);
+});
+
+test('книги: откуда заклинание', () => {
+  /** @type {Record<string, string>} */
+  const book = {
+    'fire-bolt': 'phb', 'chaos-bolt': 'xge', 'absorb-elements': 'xge', 'catapult': 'xge', 'ice-knife': 'xge', 'mind-sliver': 'tce',
+    'booming-blade': 'tce', 'tashas-caustic-brew': 'tce', 'silvery-barbs': 'scc', 'kinetic-jaunt': 'scc', 'nathairs-mischief': 'ftd',
+    'spray-of-cards': 'bmt', 'air-bubble': 'sais', 'warp-sense': 'paitm', 'distort-value': 'ai', 'dragons-breath': 'xge',
+  };
+  for (const [id, b] of Object.entries(book)) assert.equal(byId(id).book, b, id);
+});
+
+test('спасброски и атаки: какая характеристика и какая половина', () => {
+  /** @type {Record<string, [string, boolean]>} */
+  const save = {
+    'acid-splash': ['dex', false], 'poison-spray': ['con', false], thunderwave: ['con', true], 'burning-hands': ['dex', true],
+    shatter: ['con', true], 'hold-person': ['wis', false], 'dust-devil': ['str', true], 'mind-spike': ['wis', true],
+    'dragons-breath': ['dex', true], web: ['dex', false], suggestion: ['wis', false], bane: ['cha', false],
+  };
+  for (const [id, [ab, half]] of Object.entries(save)) assert.deepEqual([byId(id).save.ab, !!byId(id).save.half], [ab, half], id);
+  assert.equal(byId('witch-bolt').atk, 'ranged-spell');
+  assert.equal(byId('flame-blade').atk, 'melee-spell');
+  assert.equal(byId('inflict-wounds').atk, 'melee-spell');
+  assert.equal(byId('chromatic-orb').dmg[0].t.length, 6);
+});

@@ -40,6 +40,14 @@ export function surgeSpells() {
   ];
 }
 
+/** Склеить заклинания: настоящие (rules/2014) главнее, остальные добавляются, только если такого id ещё нет. @param {any[][]} lists */
+function mergeSpells(...lists) {
+  /** @type {Map<string, any>} */
+  const out = new Map();
+  for (const list of lists) for (const s of list) if (!out.has(s.id)) out.set(s.id, s);
+  return [...out.values()];
+}
+
 /** Настоящий чародей + бумажные заклинания, вещи, существа, расы, предыстории + заглушки. @returns {any} */
 export function standInBundle() {
   const real = rules2014();
@@ -48,7 +56,7 @@ export function standInBundle() {
     ...real,
     races: paper.races, backgrounds: paper.backgrounds, feats: paper.feats, conditions: paper.conditions,
     items: paper.items, creatures: paper.creatures,
-    spells: [...paper.spells, ...surgeSpells(), ...fixtureSpells()],
+    spells: mergeSpells(real.spells, paper.spells, surgeSpells(), fixtureSpells()),
   };
 }
 
