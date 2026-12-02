@@ -161,7 +161,8 @@ export function derive(hero, rulesIn, opt = {}) {
       if (sp?.eff?.id) actIds.add(sp.eff.id);
       if (sp?.eff && onSelf(sp, a)) selfEff.push({ a, rec: sp, eff: sp.eff, owner: { kind: 'spell', id: sp.id, n: sp.n, slot: a.slot ?? sp.lvl, cls: a.opts?.cls } });
     } else {
-      const found = myActs.get(a.id) || (a.src === 'item' ? (() => {
+      const basic = a.src === 'basic' ? D.BASIC_ACTS.find((x) => x.id === a.id) : undefined;
+      const found = basic ? { a: basic, owner: /** @type {Owner} */ ({ kind: 'act', id: basic.id, n: basic.n }) } : myActs.get(a.id) || (a.src === 'item' ? (() => {
         const g = rules.acts.get(a.id);
         return g ? { a: g.a, owner: /** @type {Owner} */ ({ kind: 'item', id: g.owner.id }) } : undefined;
       })() : undefined);
@@ -194,7 +195,8 @@ export function derive(hero, rulesIn, opt = {}) {
     cond: conds,
     act: actIds,
     modes: st.modes || {},
-    turn: opt.turn,
+    // чей ход: экран может сказать явно; иначе — из боя героя (state.turn.me)
+    turn: opt.turn ?? (st.turn ? (st.turn.me ? 'own' : 'other') : undefined),
   };
 
   // ——— сбор изменений ———
@@ -230,6 +232,11 @@ export function derive(hero, rulesIn, opt = {}) {
     }
   }
   for (const e of selfEff) addMods(e.eff.mods, e.owner);
+  // сопротивление, выбранное при наложении (Поглощение стихий: к тому виду урона, что пришёл) — opts.res в state.act
+  for (const a of st.act || []) {
+    if (!Array.isArray(a.opts?.res)) continue;
+    addMods(a.opts.res.map((/** @type {string} */ t) => ({ k: `res.${t}` })), { kind: a.src === 'spell' ? 'spell' : 'act', id: a.id, n: rules.spells.get(a.id)?.n, slot: a.slot });
+  }
   if (Array.isArray(hero.over)) addMods(hero.over.map((/** @type {any} */ { note, ...m }) => m), { kind: 'over', id: 'over', n: 'Правка листа' });
 
   // ——— переменные формул ———

@@ -1,0 +1,213 @@
+// @ts-check
+// Время: бой и ходы, отсчёт длительностей, отдыхи, возврат ресурсов (PHB 2014, глава 8 «Приключения»: «Отдых»;
+// глава 9 «Бой»: «Порядок боя», «Ваш ход», «Реакции»; глава 10: «Длительность»).
+//
+// В бою время идёт ходами: в начале своего хода проходит раунд (6 секунд). Вне боя — отдыхами и командой
+// «прошло время». Эффект с отсчётом кончается, когда время вышло; состояние с длительностью — тоже.
+
+import { durSecs, durText } from './ctx.js';
+import { breakConc, endAct, endOn, healBy } from './life.js';
+
+/** @typedef {import('./ctx.js').Ctx} Ctx */
+
+/**
+ * Прошло s секунд: отсчёт у действующих эффектов, состояний и облика.
+ * @param {Ctx} c @param {number} s
+ */
+export function tick(c, s) {
+  const st = c.st;
+  for (const a of [...(st.act || [])]) {
+    const left = durSecs(a.left);
+    if (left === null) continue;
+    if (left - s > 0) a.left = durText(left - s);
+    else if (a.conc) breakConc(c, 'time');
+    else endAct(c, a);
+  }
+  for (const x of [...(st.cond || [])]) {
+    const left = durSecs(x.left);
+    if (left === null) continue;
+    if (left - s > 0) x.left = durText(left - s);
+    else {
+      st.cond = st.cond.filter((/** @type {any} */ y) => y !== x);
+      c.emit('cond.off', { id: x.id });
+    }
+  }
+  if (st.form && durSecs(st.form.left) !== null) {
+    const left = /** @type {number} */ (durSecs(st.form.left));
+    if (left - s > 0) st.form.left = durText(left - s);
+    else {
+      st.form = null;
+      c.emit('form.out', { over: 0 });
+    }
+  }
+  c.emit('time', { s });
+  c.dirty();
+}
+
+/**
+ * Вернуть ресурсы, у которых «когда» совпало (отдых, рассвет, начало хода, событие вроде 'surge').
+ * Частичный возврат — back.<ресурс>.<когда> («Чародейское восстановление»: 4 единицы на коротком отдыхе).
+ * @param {Ctx} c @param {string[]} when
+ */
+export function recharge(c, when) {
+  const sh = c.sheet();
+  const st = c.st;
+  st.res = st.res || {};
+  for (const r of Object.values(sh.res)) {
+    const on = Array.isArray(r.on) ? r.on : [r.on];
+    const used = st.res[r.id] || 0;
+    if (!used) continue;
+    let back = 0;
+    if (on.some((/** @type {string} */ w) => when.includes(w))) back = used;
+    else for (const w of when) back = Math.max(back, Math.min(used, r.back?.[w] ?? 0));
+    if (back <= 0) continue;
+    const left = used - back;
+    if (left) st.res[r.id] = left;
+    else delete st.res[r.id];
+    c.emit('res.gain', { res: r.id, n: back });
+  }
+  c.dirty();
+}
+
+// ——— бой и ходы ———
+
+/** fight.start: начался бой; свой ход ещё не пришёл. Кубик не бросается. @param {Ctx} c */
+export function fightStart(c) {
+  if (c.st.turn) c.no('already', 'Бой уже идёт');
+  c.st.turn = { round: 0, me: false, used: {} };
+  c.emit('turn', { phase: 'fight', round: 0 });
+}
+
+/** fight.end: бой окончен; короткие эффекты хода (Уклонение, Рывок) уходят. @param {Ctx} c */
+export function fightEnd(c) {
+  if (!c.st.turn) c.no('none', 'Боя сейчас нет');
+  c.st.turn = null;
+  endOn(c, 'turn-end');
+  endOn(c, 'turn-start');
+  c.emit('turn', { phase: 'over' });
+  c.dirty();
+}
+
+/**
+ * turn.start: мой ход. Новый раунд (6 секунд): отсчёт длительностей, реакция возвращается,
+ * эффекты «до начала вашего следующего хода» (Щит) кончаются, ресурсы «каждый ход» возвращаются.
+ * Без боя — бой начинается сам.
+ * @param {Ctx} c
+ */
+export function turnStart(c) {
+  const st = c.st;
+  if (!st.turn) fightStart(c);
+  if (st.turn.me) c.no('already', 'Твой ход уже идёт. Закончи его кнопкой хода', { go: 'turn.end' });
+  st.turn = { ...st.turn, round: st.turn.round + 1, me: true, used: {} };
+  c.emit('turn', { phase: 'start', round: st.turn.round });
+  if (st.turn.round > 1) tick(c, 6);
+  endOn(c, 'turn-start');
+  recharge(c, ['turn', 'each-turn', 'round']);
+}
+
+/** turn.end: ход окончен, ожидание. Реакция не возвращается до своего хода. @param {Ctx} c */
+export function turnEnd(c) {
+  const st = c.st;
+  if (!st.turn) c.no('none', 'Боя сейчас нет');
+  if (!st.turn.me) c.no('not-my-turn', 'Сейчас не твой ход');
+  st.turn = { ...st.turn, me: false, used: st.turn.used?.reaction ? { reaction: 1 } : {} };
+  endOn(c, 'turn-end');
+  c.emit('turn', { phase: 'end', round: st.turn.round });
+}
+
+/** time.pass {min}: прошло время вне боя. @param {Ctx} c @param {any} cmd */
+export function timePass(c, cmd) {
+  if (c.st.turn) c.no('fight', 'В бою время идёт ходами. Закончи бой, потом отмечай время', { go: 'fight.end' });
+  if (!(cmd.min > 0)) c.no('bad', 'Сколько минут прошло: число больше 0');
+  tick(c, cmd.min * 60);
+}
+
+// ——— отдыхи ———
+
+/** Нельзя отдыхать в бою и без сознания. @param {Ctx} c */
+function canRest(c) {
+  if (c.st.turn) c.no('fight', 'В бою не отдохнуть. Сначала закончи бой', { go: 'fight.end' });
+  if (c.st.death?.dead) c.no('dead', 'Герой мёртв');
+  if ((c.st.hp.cur ?? 1) <= 0) c.no('zero', 'Отдых даёт силы, только если хитов хотя бы 1. Сначала вылечи героя', { go: 'hp.heal' });
+}
+
+/**
+ * rest.short {hd?}: короткий отдых (1 час). Кости хитов: каждая — бросок + модификатор Телосложения
+ * (не меньше 0); тратятся сначала большие кости. Возвращаются ресурсы «короткий отдых».
+ * @param {Ctx} c @param {any} cmd
+ */
+export function restShort(c, cmd) {
+  canRest(c);
+  const want = cmd.hd ?? 0;
+  const sh = c.sheet();
+  const left = Object.entries(sh.hd).map(([d, v]) => ({ d: Number(d), left: /** @type {any} */ (v).max - /** @type {any} */ (v).used })).sort((a, b) => b.d - a.d);
+  const have = left.reduce((s, x) => s + x.left, 0);
+  if (want < 0 || want > have) c.no('no-hd', have ? `Костей хитов осталось ${have}: потрать не больше` : 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
+  tick(c, 3600);
+  let healed = 0;
+  let need = want;
+  const st = c.st;
+  for (const x of left) {
+    while (need > 0 && x.left > 0) {
+      const e = c.dice(`1d${x.d} + mod.con`, { kind: 'hd', of: 'rest-short' });
+      const gain = Math.max(0, e.total);
+      healed += gain;
+      st.hd = { ...(st.hd || {}), [x.d]: (st.hd?.[x.d] || 0) + 1 };
+      x.left--;
+      need--;
+    }
+  }
+  if (want) healBy(c, healed);
+  recharge(c, ['short', 'rest-short']);
+  c.emit('rest', { kind: 'short' });
+}
+
+/**
+ * rest.long {prep?, modes?}: продолжительный отдых (8 часов). Хиты до максимума, временные уходят,
+ * половина костей хитов (не меньше одной), все ячейки, ресурсы, истощение −1, рассвет (заряды вещей).
+ * Ячейки, созданные «Источником магии», исчезают. Можно заново подготовить заклинания и выбрать режимы.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function restLong(c, cmd) {
+  canRest(c);
+  const st = c.st;
+  tick(c, 8 * 3600);
+  if (st.exh) {
+    st.exh--;
+    c.emit('exh', { n: st.exh });
+    c.dirty();
+  }
+  const sh = c.sheet();
+  const hpBefore = st.hp.cur;
+  st.hp = { cur: sh.hp.max, temp: 0 };
+  if (sh.hp.max > hpBefore) c.emit('hp.heal', { n: sh.hp.max - hpBefore });
+  // кости хитов: вернуть половину от всех (не меньше 1), сначала большие
+  const total = Object.values(sh.hd).reduce((/** @type {number} */ s, /** @type {any} */ v) => s + v.max, 0);
+  let back = Math.max(1, Math.floor(total / 2));
+  for (const d of Object.keys(st.hd || {}).sort((a, b) => Number(b) - Number(a))) {
+    const n = Math.min(back, st.hd[d]);
+    st.hd[d] -= n;
+    back -= n;
+    if (!st.hd[d]) delete st.hd[d];
+  }
+  // ячейки
+  for (const [l, used] of Object.entries(st.slots?.used || {})) if (used) c.emit('slot.gain', { lvl: Number(l) });
+  st.slots = {};
+  // ресурсы: всё, что возвращается отдыхом, рассветом, закатом или ходом
+  recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
+  // заряды вещей: на рассвете по формуле вещи
+  for (const it of c.h.bag?.items || []) {
+    const ch = c.rules.items.get(it.id)?.magic?.charges;
+    if (!ch || !it.ch) continue;
+    const got = ch.back ? c.dice(String(ch.back), { kind: 'charges', of: it.uid }).total : it.ch;
+    const n = Math.min(it.ch, got);
+    it.ch -= n;
+    if (!it.ch) delete it.ch;
+    c.emit('charge.gain', { uid: it.uid, n });
+  }
+  st.death = { ok: 0, fail: 0 };
+  if (cmd.prep) st.prep = { ...(st.prep || {}), ...cmd.prep };
+  if (cmd.modes) st.modes = { ...(st.modes || {}), ...cmd.modes };
+  c.emit('rest', { kind: 'long' });
+  c.dirty();
+}

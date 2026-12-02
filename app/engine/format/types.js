@@ -391,12 +391,14 @@ export {};
  * @property {Array<{id:string, src?:string, left?:string}>} [cond]
  * @property {number} [exh]
  * @property {{id:Id, slot?:number}|null} [conc]
- * @property {Array<{id:Id, src:'spell'|'act'|'item', slot?:number, left?:string, conc?:boolean, opts?:Record<string,any>}>} [act]
+ * @property {Array<{id:Id, src:'spell'|'act'|'item'|'basic', slot?:number, left?:string, conc?:boolean, opts?:Record<string,any>}>} [act]
+ *   left — сколько ещё: '7 round', '9 min', '8 h'; 'disp' — пока не развеют; 'roll' — до следующего броска к20
  * @property {{ok:number, fail:number, stable?:boolean, dead?:boolean}} [death]
  * @property {number} [insp]
  * @property {{id:Id, via:Id, hp:{cur:number, temp:number}, left?:string}|null} [form]
  * @property {Array<{uid:string, id:Id, via:Id, hp:{cur:number, temp:number}, opts?:Record<string,any>}>} [sum]
- * @property {{round:number, init?:number, used?:Record<string, number|boolean>}|null} [turn]
+ * @property {{round:number, init?:number, me?:boolean, used?:Record<string, any>}|null} [turn]
+ *   бой: round — сколько своих ходов начато (0 — свой ход ещё не пришёл), me — сейчас свой ход, used — что потрачено в ходу
  * @property {Record<string, Id[]>} [prep]          подготовленные заклинания по классам
  * @property {Record<string, Id>} [modes]
  */
