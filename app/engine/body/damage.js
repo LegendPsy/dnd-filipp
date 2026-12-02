@@ -37,6 +37,7 @@ import { hit, cut, nudge } from './forces.js';
  * @property {{a: Vec, b: Vec}|null} line  линия разреза (рубящий)
  * @property {Vec} at
  * @property {Vec|null} dir
+ * @property {number} t0         время мира в миг удара, мс (общий отсчёт для рисунков на разных телах)
  */
 
 /** @type {WeakMap<World, Map<number, StrikeInfo>>} */
@@ -72,7 +73,7 @@ export function strikeMotion(world, o) {
   const id = ++seq;
   const target = world.bodyAt(o.x, o.y);
   /** @type {StrikeInfo} */
-  const s = { id, K, power, target, line: null, at: { x: o.x, y: o.y }, dir: o.dir ?? null };
+  const s = { id, K, power, target, line: null, at: { x: o.x, y: o.y }, dir: o.dir ?? null, t0: world.time };
   strikesOf(world).set(id, s);
 
   if (K.move.act === 'cut') {

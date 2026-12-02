@@ -90,32 +90,58 @@ const dexPoint = (page) =>
     return { x: b.rect.x + b.rect.w * 0.55, y: b.rect.y + b.rect.h * 0.4 };
   });
 
-test('проба «руки» (?necro=hands): некротическая энергия руками, только светлое, потом всё на месте', async () => {
+test('некротика: настоящий раскол — плитки несут снимок карточки, всё добавленное светлое, потом всё на месте до пикселя', async () => {
   const context = await browser.newContext(iphone().options);
   const page = await context.newPage();
   const errors = watchErrors(page);
-  await page.goto(standUrl + '?clock=virtual&seed=5&necro=hands');
+  await page.goto(standUrl + '?clock=virtual&seed=5');
   await waitReady(page);
   await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dmg'));
   await advance(page, 50);
   const rest = await sceneShot(page);
   const at = await dexPoint(page);
   await page.evaluate((at) => /** @type {any} */ (window).__stand.strikeAt({ kind: 'necro', ...at, power: 3 }), at);
+  await advance(page, 60);
+  // раскол бежит и по карточке под ударом, и по щелям панели; у карточки свой снимок
+  const parts = await page.evaluate(() => {
+    const o = /** @type {any} */ (window).__stand.strikes.overlay;
+    /** @type {Record<string, {pieces: number, snap: boolean, w: number, h: number, bw: number, bh: number}>} */
+    const by = {};
+    for (const it of o.items) {
+      if (it.paint !== 'rift') continue;
+      const D = it.data.rift;
+      by[it.body.name] = { pieces: D.pieces.length, snap: !!D.snap, w: D.snap?.canvas.width ?? 0, h: D.snap?.canvas.height ?? 0, bw: it.body.rect.w, bh: it.body.rect.h };
+    }
+    return { by, fog: o.items.filter((/** @type {any} */ i) => i.paint === 'riftFog').length };
+  });
+  assert.equal(parts.fog, 1, 'нет могильного тумана');
+  assert.ok(parts.by.dex && parts.by.dex.pieces > 40, `на карточке под ударом мало плиток: ${JSON.stringify(parts.by.dex)}`);
+  assert.ok(parts.by.panel && parts.by.panel.pieces > 20, `в щелях панели нет раскола: ${JSON.stringify(parts.by.panel)}`);
+  assert.ok(parts.by.dex.snap && Math.abs(parts.by.dex.w / parts.by.dex.bw - 3) < 0.05, `снимок карточки не в чёткости экрана: ${JSON.stringify(parts.by.dex)}`);
   let drawn = 0;
-  let prev = 0;
-  for (const t of [100, 300, 600, 900, 1300]) {
+  let real = 0;
+  let prev = 60;
+  for (const t of [150, 350, 700, 1200, 1700]) {
     await advance(page, t - prev);
     prev = t;
     const ink = await overlayInk(page);
     drawn = Math.max(drawn, ink.drawn);
-    assert.equal(ink.dark, 0, `руки, ${t} мс: на холсте ${ink.dark} тёмных точек (самая тёмная ${ink.worst})`);
+    assert.equal(ink.dark, 0, `раскол, ${t} мс: эффект нарисовал ${ink.dark} тёмных точек (самая тёмная ${ink.worst})`);
+    // со всеми кусками: настоящие плитки карточки своими (тёмными) цветами
+    const all = await page.evaluate(() => {
+      const px = /** @type {any} */ (window).__stand.strikes.overlay.pixels({ real: true }).data;
+      let dark = 0;
+      for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200 && Math.max(px[i], px[i + 1], px[i + 2]) < 110) dark++;
+      return dark;
+    });
+    real = Math.max(real, all);
   }
-  assert.ok(drawn > 400, `руки: почти ничего не нарисовано (${drawn} точек)`);
-  const coat = await page.evaluate(() => /** @type {any} */ (window).__stand.DAMAGE.necro.look.coat);
-  assert.equal(coat, 'hands', 'стенд не включил пробу «руки»');
+  assert.ok(drawn > 2000, `раскол: почти ничего не нарисовано (${drawn} точек)`);
+  assert.ok(real > 2000, `плитки не несут карточку: тёмных точек карточки на холсте ${real}`);
   const ms = await settle(page);
-  assert.ok(ms <= 4000, `руки: успокаивалось ${ms} мс`);
-  assert.ok(rest.equals(await sceneShot(page)), 'руки: сцена не совпала с исходной');
+  assert.ok(ms <= 4000, `раскол: успокаивался ${ms} мс`);
+  assert.ok(await canvasesHidden(page), 'раскол: холст не спрятан');
+  assert.ok(rest.equals(await sceneShot(page)), 'раскол: сцена не совпала с исходной');
   assert.deepEqual(errors, []);
   await context.close();
 });

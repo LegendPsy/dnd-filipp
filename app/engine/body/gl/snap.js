@@ -1,0 +1,304 @@
+// @ts-check
+// Снимок тела в картинку — чтобы осколки были настоящими кусками интерфейса
+// (просьба Алексея 2026-12-02: «сама плитка интерфейса разломана на мелкие
+// плитки»). Общая основа для всех видов, где ломается сама карточка
+// (раскол некротики, дробящий). Черновик — тред W2, доведено здесь.
+//
+// Рисуем сами, по вычисленным стилям: фон (цвет и градиенты), рамку,
+// скругление, светлую кромку (inset-тень), надписи. Не html2canvas и не
+// SVG foreignObject: после foreignObject Safari не даёт залить картинку в
+// WebGL. Чего не умеем (картинки url(), тени снаружи), пропускаем: кусок
+// сдвинут и подсвечен, мелочи не видны.
+//
+//   const s = snapBody(body, 3, (el) => el.hasAttribute('data-body'));
+//   // { canvas, x, y, w, h } — где тело в сцене без сдвигов
+//
+// skip — каких потомков не снимать (обычно — другие тела: у каждого тела
+// свой снимок и свои осколки, панель не несёт на себе карточки).
+// Снимок без сдвигов тела и родителей (мир мог их сдвинуть прошлым ударом):
+// на время снимка transform снимается и сразу возвращается, кадр не рисуется.
+//
+// Обычно снимок берут через overlay (env.snap(b)): там кэш на тело.
+
+/** @typedef {import('../world.js').Body} Body */
+
+/**
+ * @typedef {object} Snap
+ * @property {HTMLCanvasElement} canvas  картинка тела (чёткость scale)
+ * @property {number} x  левый край тела в координатах сцены (как body.rect)
+ * @property {number} y
+ * @property {number} w
+ * @property {number} h
+ */
+
+/**
+ * Снять тело в картинку.
+ * @param {Body} b @param {number} [scale] точек картинки на точку экрана
+ * @param {(el: Element) => boolean} [skip] потомки, которых не снимать (со всем, что внутри)
+ * @returns {Snap|null}
+ */
+export function snapBody(b, scale = Math.min(3, globalThis.devicePixelRatio || 1), skip) {
+  const el = /** @type {HTMLElement|null} */ (b.el);
+  if (!el) return null;
+  /** @type {[HTMLElement, string][]} */
+  const saved = [];
+  for (let e = /** @type {HTMLElement|null} */ (el); e && e !== document.body; e = e.parentElement) {
+    if (e.style.transform) {
+      saved.push([e, e.style.transform]);
+      e.style.transform = '';
+    }
+  }
+  try {
+    const R = el.getBoundingClientRect();
+    if (R.width < 2 || R.height < 2) return null;
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(R.width * scale);
+    cv.height = Math.ceil(R.height * scale);
+    const ctx = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
+    ctx.scale(scale, scale);
+    ctx.translate(-R.left, -R.top);
+    paintEl(ctx, el, 1, skip ?? null, true);
+    return { canvas: cv, x: b.rect.x, y: b.rect.y, w: b.rect.w, h: b.rect.h };
+  } finally {
+    for (const [e, t] of saved) e.style.transform = t;
+  }
+}
+
+/**
+ * Элемент и всё внутри: коробка, потом надписи и дети по порядку.
+ * @param {CanvasRenderingContext2D} ctx @param {HTMLElement} el @param {number} alpha
+ * @param {((el: Element) => boolean)|null} skip @param {boolean} [top] само тело (его skip не касается)
+ */
+function paintEl(ctx, el, alpha, skip, top = false) {
+  if (!top && skip && skip(el)) return;
+  const cs = getComputedStyle(el);
+  if (cs.display === 'none') return;
+  const a = alpha * (parseFloat(cs.opacity) || 0);
+  if (a <= 0.003) return;
+  const hidden = cs.visibility === 'hidden';
+  const r = el.getBoundingClientRect();
+  if (!hidden) paintBox(ctx, cs, r, a);
+  for (const n of el.childNodes) {
+    if (n.nodeType === Node.TEXT_NODE) {
+      if (!hidden) paintText(ctx, /** @type {Text} */ (n), cs, a);
+    } else if (n instanceof HTMLElement) paintEl(ctx, n, a, skip);
+  }
+}
+
+/**
+ * Фон, светлая кромка, рамка.
+ * @param {CanvasRenderingContext2D} ctx @param {CSSStyleDeclaration} cs @param {DOMRect} r @param {number} a
+ */
+function paintBox(ctx, cs, r, a) {
+  const rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
+  const bg = cs.backgroundColor;
+  const layers = splitTop(cs.backgroundImage).filter((l) => l !== 'none' && /gradient\(/.test(l));
+  const bw = parseFloat(cs.borderTopWidth) || 0;
+  const bc = cs.borderTopColor;
+  const shadow = cs.boxShadow;
+  if (!visible(bg) && !layers.length && !(bw && visible(bc)) && !/inset/.test(shadow)) return;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.beginPath();
+  rr(ctx, r.left, r.top, r.width, r.height, rad);
+  ctx.save();
+  ctx.clip();
+  if (visible(bg)) {
+    ctx.fillStyle = bg;
+    ctx.fillRect(r.left, r.top, r.width, r.height);
+  }
+  // слои фона: первый в CSS — верхний
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const g = gradient(ctx, layers[i], r);
+    if (!g) continue;
+    ctx.fillStyle = g;
+    ctx.fillRect(r.left, r.top, r.width, r.height);
+  }
+  // светлая кромка внутри (inset 0 1px 0 цвет): полоска сверху
+  for (const sh of splitTop(shadow)) {
+    if (!/inset/.test(sh)) continue;
+    const col = sh.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/i)?.[0];
+    const nums = sh.replace(/rgba?\([^)]*\)/g, '').match(/-?[\d.]+px/g)?.map(parseFloat) ?? [];
+    const dy = nums[1] ?? 0;
+    if (!col || dy <= 0) continue;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    rr(ctx, r.left, r.top, r.width, r.height, rad);
+    rr(ctx, r.left, r.top + dy, r.width, r.height, rad);
+    ctx.fill('evenodd');
+  }
+  ctx.restore();
+  if (bw && visible(bc)) {
+    ctx.lineWidth = bw;
+    ctx.strokeStyle = bc;
+    // новый путь: иначе обводятся и прежние (рамка тела, кромка) — рамка выходит толще
+    ctx.beginPath();
+    rr(ctx, r.left + bw / 2, r.top + bw / 2, r.width - bw, r.height - bw, Math.max(0, rad - bw / 2));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * Надпись: по строкам, как её разложил браузер (Range даёт место каждой строки).
+ * @param {CanvasRenderingContext2D} ctx @param {Text} node @param {CSSStyleDeclaration} cs @param {number} a
+ */
+function paintText(ctx, node, cs, a) {
+  const raw = node.data;
+  if (!raw.trim()) return;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  ctx.fillStyle = cs.color;
+  ctx.textBaseline = 'alphabetic';
+  const ls = parseFloat(cs.letterSpacing);
+  if ('letterSpacing' in ctx && ls) /** @type {any} */ (ctx).letterSpacing = `${ls}px`;
+  const tt = cs.textTransform;
+  const fix = (/** @type {string} */ t) => (tt === 'uppercase' ? t.toUpperCase() : tt === 'lowercase' ? t.toLowerCase() : t);
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  const rects = range.getClientRects();
+  // одна строка — целиком; несколько — по словам (у каждого своё место)
+  /** @type {[string, DOMRect][]} */
+  const parts = [];
+  if (rects.length <= 1) {
+    if (rects.length) parts.push([raw.trim(), rects[0]]);
+  } else {
+    const re = /\S+/g;
+    let m;
+    while ((m = re.exec(raw))) {
+      range.setStart(node, m.index);
+      range.setEnd(node, m.index + m[0].length);
+      const rr0 = range.getBoundingClientRect();
+      if (rr0.width) parts.push([m[0], rr0]);
+    }
+  }
+  for (const [t, r] of parts) {
+    const s = fix(t.replace(/\s+/g, ' '));
+    const mt = ctx.measureText(s);
+    const asc = mt.fontBoundingBoxAscent ?? mt.actualBoundingBoxAscent;
+    const desc = mt.fontBoundingBoxDescent ?? mt.actualBoundingBoxDescent;
+    const y = r.top + (r.height - (asc + desc)) / 2 + asc;
+    ctx.fillText(s, r.left, y);
+  }
+  ctx.restore();
+}
+
+/**
+ * Градиент CSS в градиент холста (linear и radial; остальное — null).
+ * @param {CanvasRenderingContext2D} ctx @param {string} css @param {DOMRect} r
+ * @returns {CanvasGradient|null}
+ */
+function gradient(ctx, css, r) {
+  const m = css.match(/^(repeating-)?(linear|radial)-gradient\((.*)\)$/s);
+  if (!m || m[1]) return null;
+  const args = splitTop(m[3]);
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  /** @type {CanvasGradient} */
+  let g;
+  if (m[2] === 'linear') {
+    let ang = Math.PI; // по умолчанию сверху вниз (180deg)
+    const first = args[0];
+    if (/^-?[\d.]+(deg|turn|rad)$/.test(first)) {
+      const v = parseFloat(first);
+      ang = first.endsWith('turn') ? v * 2 * Math.PI : first.endsWith('rad') ? v : (v * Math.PI) / 180;
+      args.shift();
+    } else if (/^to /.test(first)) {
+      const s = first.slice(3);
+      const dx = (s.includes('right') ? 1 : 0) - (s.includes('left') ? 1 : 0);
+      const dy = (s.includes('bottom') ? 1 : 0) - (s.includes('top') ? 1 : 0);
+      ang = Math.atan2(dx * r.height, -dy * r.width);
+      args.shift();
+    }
+    const sx = Math.sin(ang);
+    const sy = -Math.cos(ang);
+    const L = Math.abs(r.width * sx) + Math.abs(r.height * sy);
+    g = ctx.createLinearGradient(cx - (sx * L) / 2, cy - (sy * L) / 2, cx + (sx * L) / 2, cy + (sy * L) / 2);
+  } else {
+    let px = cx;
+    let py = cy;
+    const first = args[0];
+    if (!isColor(first)) {
+      const at = first.match(/at\s+(-?[\d.]+)(%|px)\s+(-?[\d.]+)(%|px)/);
+      if (at) {
+        px = r.left + (at[2] === '%' ? (parseFloat(at[1]) / 100) * r.width : parseFloat(at[1]));
+        py = r.top + (at[4] === '%' ? (parseFloat(at[3]) / 100) * r.height : parseFloat(at[3]));
+      }
+      args.shift();
+    }
+    // до дальнего угла
+    const R = Math.max(Math.hypot(px - r.left, py - r.top), Math.hypot(px - r.right, py - r.top), Math.hypot(px - r.left, py - r.bottom), Math.hypot(px - r.right, py - r.bottom));
+    g = ctx.createRadialGradient(px, py, 0, px, py, R);
+  }
+  const stops = args.map((s) => {
+    const c = s.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}|[a-z]+/i)?.[0] ?? 'transparent';
+    const p = s.replace(c, '').match(/-?[\d.]+%/);
+    return { c, p: p ? parseFloat(p[0]) / 100 : NaN };
+  });
+  if (!stops.length) return null;
+  // места без числа — поровну между соседями
+  if (isNaN(stops[0].p)) stops[0].p = 0;
+  if (isNaN(stops[stops.length - 1].p)) stops[stops.length - 1].p = 1;
+  for (let i = 1; i < stops.length - 1; i++) {
+    if (!isNaN(stops[i].p)) continue;
+    let j = i;
+    while (isNaN(stops[j].p)) j++;
+    const p0 = stops[i - 1].p;
+    for (let k = i; k < j; k++) stops[k].p = p0 + ((stops[j].p - p0) * (k - i + 1)) / (j - i + 1);
+  }
+  let last = 0;
+  for (const s of stops) {
+    last = Math.max(last, Math.min(1, Math.max(0, s.p)));
+    try {
+      g.addColorStop(last, s.c);
+    } catch {
+      return null;
+    }
+  }
+  return g;
+}
+
+/** Разделить по запятым верхнего уровня (не внутри скобок). @param {string} s */
+function splitTop(s) {
+  /** @type {string[]} */
+  const out = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of s) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) {
+      out.push(cur.trim());
+      cur = '';
+    } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+/** @param {string} s */
+function isColor(s) {
+  return /^(rgba?\(|#|transparent\b|[a-z]+\s*(\d|$))/i.test(s) && !/^(circle|ellipse|at|closest|farthest)/.test(s);
+}
+
+/** Цвет не прозрачный. @param {string} c */
+function visible(c) {
+  if (!c || c === 'transparent') return false;
+  const m = c.match(/rgba\([^)]*,\s*([\d.]+)\)/);
+  return !m || parseFloat(m[1]) > 0.003;
+}
+
+/**
+ * Скруглённый прямоугольник (путь).
+ * @param {CanvasRenderingContext2D} ctx @param {number} x @param {number} y @param {number} w @param {number} h @param {number} r
+ */
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}

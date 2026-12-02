@@ -74,8 +74,9 @@ export function createStrikes(scene, opts = {}) {
     const L = K.look;
     if (!L.coat) return;
     // родитель тела под ударом покрытия не получает: удар ушёл в карточку,
-    // а не в панель под ней (разрез — линия, он виден и в щелях панели)
-    if (s.target && isAncestor(b, s.target) && L.coat !== 'scratch') return;
+    // а не в панель под ней (разрез — линия, он виден и в щелях панели;
+    // раскол некротики бежит полосами через щели панели)
+    if (s.target && isAncestor(b, s.target) && L.coat !== 'scratch' && L.coat !== 'rift') return;
     const f = info.direct ? 1 : info.fall;
     if (f < L.min - 1e-6) return;
     const P = s.power;
@@ -92,6 +93,10 @@ export function createStrikes(scene, opts = {}) {
       lock,
       // общее зерно рисунка на весь удар: раскол дробящего продолжается через щели между телами
       crackSeed: (s.id * 7.13) % 40,
+      // удар целиком (раскол некротики: одни полосы на все тела, общий отсчёт времени)
+      strike: s.id,
+      t0: s.t0,
+      target: s.target,
       seed: seq++,
     };
     const it = over.coat(b, L.coat, o, { life: L.life });
@@ -168,7 +173,7 @@ export function createStrikes(scene, opts = {}) {
       if (attach && !s.target) continue;
       over.sprite(
         name,
-        { K, P: s.power, f: 1, x: o.x, y: o.y, dir: s.dir, line: s.line, ctrl: s.line ? ctrlOf(s.line) : null, target: s.target, world, seed: seq++ },
+        { K, P: s.power, f: 1, x: o.x, y: o.y, dir: s.dir, line: s.line, ctrl: s.line ? ctrlOf(s.line) : null, target: s.target, world, strike: s.id, t0: s.t0, seed: seq++ },
         attach ? { body: s.target } : {},
       );
     }
