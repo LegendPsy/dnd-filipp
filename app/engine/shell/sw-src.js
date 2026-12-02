@@ -56,7 +56,11 @@ async function precache() {
   const BATCH = 8;
   try {
     for (let i = 0; i < paths.length; i += BATCH) {
-      await Promise.all(paths.slice(i, i + BATCH).map((p) => fetchOne(cache, p)));
+      // Дожидаемся всех файлов пачки, даже если один уже не удался: иначе запоздалый
+      // файл ляжет в хранилище после того, как мы его удалили.
+      const results = await Promise.allSettled(paths.slice(i, i + BATCH).map((p) => fetchOne(cache, p)));
+      const failed = results.find((r) => r.status === 'rejected');
+      if (failed) throw failed.reason;
     }
   } catch (err) {
     await caches.delete(CACHE);

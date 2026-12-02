@@ -1,11 +1,11 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'b8a36363239b';
+const VERSION = '9cd0e30a9518';
 const FILES = {
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "953435f97e1d51e3",
+ "engine/shell/version.js": "b4aae48e2c9140e2",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -75,7 +75,11 @@ async function precache() {
   const BATCH = 8;
   try {
     for (let i = 0; i < paths.length; i += BATCH) {
-      await Promise.all(paths.slice(i, i + BATCH).map((p) => fetchOne(cache, p)));
+      // Дожидаемся всех файлов пачки, даже если один уже не удался: иначе запоздалый
+      // файл ляжет в хранилище после того, как мы его удалили.
+      const results = await Promise.allSettled(paths.slice(i, i + BATCH).map((p) => fetchOne(cache, p)));
+      const failed = results.find((r) => r.status === 'rejected');
+      if (failed) throw failed.reason;
     }
   } catch (err) {
     await caches.delete(CACHE);

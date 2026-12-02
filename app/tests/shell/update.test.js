@@ -100,7 +100,15 @@ test('новая версия приходит целиком, битая не �
   await waitReady(page);
   assert.equal(await shownVersion(page), v2, 'после битой выкладки должна остаться v2');
 
-  // 3. Свои старые хранилища удалены, чужие на месте.
+  // 3. Свои старые хранилища удалены, чужие на месте. Ждём до 10 с: браузер сам повторяет
+  //    попытку поставить битую версию при каждом открытии, и её недокачанное хранилище
+  //    живёт, пока попытка не провалится.
+  await page.evaluate(async (v) => {
+    for (let i = 0; i < 50; i++) {
+      if ((await caches.keys()).filter((n) => n.startsWith('app-')).join() === 'app-' + v) return;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  }, v2);
   const state = await page.evaluate(async () => ({ caches: await caches.keys(), ls: localStorage.getItem('foreign-key') }));
   assert.deepEqual(state.caches.filter((n) => n.startsWith('app-')), ['app-' + v2]);
   assert.ok(state.caches.includes('foreign-cache'), 'удалено чужое хранилище');
