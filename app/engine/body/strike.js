@@ -131,25 +131,42 @@ export function createStrikes(scene, opts = {}) {
   }
 
   /**
+   * Тени текста на телах: исходная тень и все удары, которые сейчас двоят цифры.
+   * Удары по одному телу могут идти внахлёст (жмут много раз подряд): исходную тень
+   * запоминаем один раз и возвращаем, только когда закончился последний.
+   * @type {Map<HTMLElement, { orig: string, live: import('./overlay.js').Item[] }>}
+   */
+  const shadows = new Map();
+
+  /**
    * Тень текста: цифры тела двоятся в такт двойникам (и снимается в конце).
    * @param {Body} b @param {import('./overlay.js').Item} it
    */
   function psyText(b, it) {
     const el = /** @type {HTMLElement|null} */ (b.el);
     if (!el) return;
-    const before = el.style.textShadow;
+    let sh = shadows.get(el);
+    if (!sh) shadows.set(el, (sh = { orig: el.style.textShadow, live: [] }));
+    const rec = sh;
+    rec.live.push(it);
     const K = DAMAGE.psy;
     it.after = (x) => {
+      // двоит самый свежий удар, остальные молчат
+      if (rec.live[rec.live.length - 1] !== x) return;
       const d = /** @type {number} */ (x.data.d ?? 0);
       const k = x.t / x.life;
       const a = (0.75 * (1 - k * k)).toFixed(3);
       el.style.textShadow =
         Math.abs(d) < 0.05
-          ? before
+          ? rec.orig
           : `${d.toFixed(2)}px ${(-d * 0.25).toFixed(2)}px 0 rgba(${K.glow.join(',')},${a}), ${(-d).toFixed(2)}px ${(d * 0.25).toFixed(2)}px 0 rgba(${K.core.join(',')},${a})`;
     };
-    it.end = () => {
-      el.style.textShadow = before;
+    it.end = (x) => {
+      const i = rec.live.indexOf(x);
+      if (i >= 0) rec.live.splice(i, 1);
+      if (rec.live.length) return;
+      el.style.textShadow = rec.orig;
+      shadows.delete(el);
     };
   }
 
