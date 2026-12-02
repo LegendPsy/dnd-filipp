@@ -483,8 +483,41 @@ export function createOverlay(scene, opts = {}) {
     glx?.canvas.remove();
   }
 
+  /**
+   * Дождаться, пока соберутся все материалы WebGL (для экрана загрузки: первый удар
+   * не должен ждать сборки). Нет WebGL — сразу. Дольше limit мс — не ждём дальше.
+   * @param {(done: number, total: number) => void} [onProgress]
+   * @param {number} [limit]
+   * @returns {Promise<void>}
+   */
+  function warmup(onProgress, limit = 20000) {
+    if (!glx) return Promise.resolve();
+    const g = glx;
+    const names = ['ink', 'tex', 'piece', ...Object.keys(GL_MATS)];
+    const t0 = performance.now();
+    return new Promise((resolve) => {
+      const tick = () => {
+        let done = 0;
+        let forced = false;
+        for (const n of names) {
+          // где сборка не параллельная, собираем по одному материалу за шаг: полоса успевает двигаться
+          if (g.settled(n)) done++;
+          else if (!forced) {
+            forced = true;
+            if (g.settled(n, true)) done++;
+          }
+        }
+        onProgress?.(done, names.length);
+        if (done >= names.length || performance.now() - t0 > limit) resolve();
+        else setTimeout(tick, 16);
+      };
+      tick();
+    });
+  }
+
   return {
     canvas: cv,
+    warmup,
     /** Холст WebGL (или null, если рисует только 2D). */
     glCanvas: glx ? glx.canvas : null,
     /** Рисует ли WebGL сейчас. */

@@ -788,6 +788,23 @@ export function createGLLayer(root) {
             if (!lost)
                 start(name);
         },
+        settled(name, force = false) {
+            if (lost || G.isContextLost())
+                return true;
+            const got = start(name);
+            if (got.u)
+                return true;
+            if (PCS && !G.getProgramParameter(got.p, PCS.COMPLETION_STATUS_KHR))
+                return false;
+            if (!PCS && !force)
+                return false;
+            try {
+                program(name);
+            }
+            catch (_a) {
+            }
+            return true;
+        },
         get hideReal() {
             return hideReal;
         },

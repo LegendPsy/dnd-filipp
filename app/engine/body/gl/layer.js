@@ -1001,6 +1001,25 @@ export function createGLLayer(root) {
     warm(name) {
       if (!lost) start(name);
     },
+    /**
+     * Собран ли материал (для экрана загрузки). Где сборка не параллельная, force
+     * собирает его сейчас (держит страницу на время сборки одного материала).
+     * Не собрался или контекст потерян — тоже «готов»: рисовать будет 2D.
+     * @param {string} name @param {boolean} [force]
+     */
+    settled(name, force = false) {
+      if (lost || G.isContextLost()) return true;
+      const got = start(name);
+      if (got.u) return true;
+      if (PCS && !G.getProgramParameter(got.p, PCS.COMPLETION_STATUS_KHR)) return false;
+      if (!PCS && !force) return false;
+      try {
+        program(name);
+      } catch {
+        /* ошибку сборки покажет первый рисунок этим материалом */
+      }
+      return true;
+    },
     /** Для проверок: рисовать без настоящих кусков интерфейса (только то, что эффект добавил сам). */
     get hideReal() {
       return hideReal;

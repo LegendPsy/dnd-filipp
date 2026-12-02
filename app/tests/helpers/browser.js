@@ -27,12 +27,15 @@ export function watchErrors(page) {
 }
 
 /**
- * Ждёт, пока приложение покажет экран (boot.js ставит data-ready="1").
+ * * Ждёт, пока приложение покажет экран (boot.js ставит data-ready="1") и уберёт экран загрузки.
  * @param {import('playwright').Page} page
  */
 export async function waitReady(page) {
   await page.waitForFunction(() => document.documentElement.dataset.ready, null, { timeout: 15000 });
-  return page.evaluate(() => document.documentElement.dataset.ready);
+  const ready = await page.evaluate(() => document.documentElement.dataset.ready);
+  // экран загрузки (engine/shell/loader.js) уходит, когда всё готово: до этого нажатия не проходят
+  if (ready === '1') await page.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 30000 });
+  return ready;
 }
 
 /**
