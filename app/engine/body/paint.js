@@ -752,9 +752,11 @@ export const PAINT = {
     },
   },
 
-  // Некротическая энергия: жизнь уходит из тела. От точки по телу ползут
-  // сухие светлые прожилки, как у увядающего листа, тело бледнеет (светлая
-  // вуаль, без темноты), потом цвет возвращается.
+  // Некротическая энергия: жизнь уходит из тела. В точке удара свет
+  // прорывается короткими трещинами, и оттуда призрачные мятные струи
+  // стекают вниз, ветвятся, как жилы, у нижнего края растекаются; от струй
+  // поднимаются искры. Тело под ними бледнеет (светло-серая пелена, без
+  // темноты), потом всё гаснет.
   wither: {
     clip: true,
     init(it, env) {
@@ -762,74 +764,171 @@ export const PAINT = {
       const r = /** @type {Rect} */ (it.body?.rect);
       const rnd = it.rand;
       const ff = Math.min(1, f);
-      const c = insideR(r, at) ? at : nearestR(r, at);
-      const maxL = Math.hypot(r.w, r.h) * (0.26 + 0.2 * ff) * (0.85 + 0.05 * P);
-      /** @type {{x1: number, y1: number, x2: number, y2: number, b: number, w: number}[]} */
+      const c0 = insideR(r, at) ? at : nearestR(r, at);
+      const c = { x: Math.min(r.x + r.w - 4, Math.max(r.x + 4, c0.x)), y: Math.min(r.y + r.h - 6, Math.max(r.y + 4, c0.y)) };
+      /** @type {{x1: number, y1: number, x2: number, y2: number, s: number, w: number}[]} */
       const segs = [];
-      const step = env.low ? 7 : 5;
+      /** @type {{s: number, end: number, pts: number[]}[]} головки струй: путь, по которому бежит капля */
+      const heads = [];
+      const bottom = r.y + r.h - 1.5;
+      const step = env.low ? 5 : 3.5;
       /**
-       * Прожилка: блуждает с плавным изгибом, иногда ветвится.
-       * @param {number} x @param {number} y @param {number} h @param {number} L0 @param {number} L @param {number} w @param {number} depth
+       * Струя: течёт вниз (тяга к низу), петляет, ветвится, у нижнего края
+       * растекается в обе стороны.
+       * @param {number} x @param {number} y @param {number} h @param {number} s0 @param {number} L @param {number} w0 @param {number} depth
        */
-      const vein = (x, y, h, L0, L, w, depth) => {
-        let turn = (rnd() - 0.5) * 0.12;
-        for (let d = 0; d < L; d += step) {
-          turn += (rnd() - 0.5) * 0.09;
-          turn = Math.max(-0.16, Math.min(0.16, turn));
-          h += turn;
-          const nx = x + Math.cos(h) * step;
+      const stream = (x, y, h, s0, L, w0, depth) => {
+        const ph = rnd() * TAU;
+        const pts = [x, y];
+        let d = 0;
+        for (; d < L; d += step) {
+          h += (Math.PI / 2 - h) * 0.07 + (rnd() - 0.5) * 0.6;
+          const nx = Math.min(r.x + r.w - 1, Math.max(r.x + 1, x + Math.cos(h) * step));
           const ny = y + Math.sin(h) * step;
-          const b = (L0 + d + step) / maxL;
-          segs.push({ x1: x, y1: y, x2: nx, y2: ny, b, w: w * (1 - 0.6 * (d / L)) });
+          // жидкость: толщина гуляет, к концу струя худеет
+          const w = w0 * (0.72 + 0.34 * Math.sin(d * 0.16 + ph)) * (1 - 0.45 * (d / L));
+          segs.push({ x1: x, y1: y, x2: nx, y2: Math.min(ny, bottom), s: s0 + d, w });
           x = nx;
           y = ny;
-          if (depth < 2 && rnd() < 0.16) {
+          pts.push(x, Math.min(y, bottom));
+          if (y >= bottom) {
+            // дошла до низа: лужица растекается по краю в обе стороны
+            for (const sg of [-1, 1]) {
+              let px = x;
+              const len = 6 + 14 * rnd() * ff;
+              for (let e = 0; e < len; e += step) {
+                const qx = Math.min(r.x + r.w - 2, Math.max(r.x + 2, px + sg * step));
+                segs.push({ x1: px, y1: bottom, x2: qx, y2: bottom, s: s0 + d + e, w: w * (1 - e / len) * 0.9 });
+                px = qx;
+              }
+            }
+            break;
+          }
+          if (depth < 2 && rnd() < 0.07) {
             const sg = rnd() < 0.5 ? -1 : 1;
-            vein(x, y, h + sg * (0.55 + 0.4 * rnd()), L0 + d, (L - d) * (0.35 + 0.3 * rnd()), w * 0.65, depth + 1);
+            stream(x, y, h + sg * (0.5 + 0.5 * rnd()), s0 + d, (L - d) * (0.35 + 0.4 * rnd()), w0 * 0.55, depth + 1);
           }
         }
+        heads.push({ s: s0, end: s0 + d, pts });
       };
-      const n = 3 + Math.round(rnd() * 2);
-      for (let i = 0; i < n; i++) {
-        vein(c.x, c.y, (i / n) * TAU + (rnd() - 0.5) * 0.7, 0, maxL * (0.55 + 0.45 * rnd()), 1.3, 0);
+      // прорыв: короткие светлые трещины во все стороны от точки
+      const nb = 5 + Math.round(rnd() * 2);
+      for (let i = 0; i < nb; i++) {
+        let h = (i / nb) * TAU + (rnd() - 0.5) * 0.7;
+        let x = c.x;
+        let y = c.y;
+        const L = (8 + 10 * rnd()) * (0.5 + 0.5 * ff);
+        for (let d = 0; d < L; d += 3) {
+          h += (rnd() - 0.5) * 0.9;
+          const nx = x + Math.cos(h) * 3;
+          const ny = y + Math.sin(h) * 3;
+          segs.push({ x1: x, y1: y, x2: nx, y2: ny, s: d * 0.5, w: 1.7 * (1 - d / L) + 0.4 });
+          x = nx;
+          y = ny;
+        }
       }
-      it.data = { c, R: Math.hypot(r.w, r.h) * 1.05, segs };
+      // под прямым ударом струи стекают до низа и растекаются; у соседей
+      // свет только просачивается от ближнего края короткими жилами
+      const room = bottom - c.y;
+      const direct = ff > 0.999;
+      const n = direct ? 4 + Math.round(rnd()) : 1 + Math.round(rnd() * ff);
+      for (let i = 0; i < n; i++) {
+        const h = Math.PI / 2 + ((i + 0.5) / n - 0.5) * (direct ? 2 : 2.8) + (rnd() - 0.5) * 0.5;
+        const L = direct ? Math.max(20, room * (1.1 + 0.5 * rnd()) + 30) : (18 + 26 * rnd()) * ff;
+        stream(c.x, c.y, h, 4, L, (1.5 + 0.35 * P) * (0.7 + 0.3 * ff) * (0.75 + 0.5 * rnd()), 0);
+      }
+      // искры: поднимаются от струй, когда по месту прошёл свет
+      const motes = [];
+      const m = Math.round((5 + 2 * P) * ff * (env.low ? 0.5 : 1));
+      for (let i = 0; i < m && segs.length; i++) {
+        const sg = segs[Math.floor(rnd() * segs.length)];
+        motes.push({ x: sg.x2, y: sg.y2, s: sg.s, up: 12 + 22 * rnd(), dx: (rnd() - 0.5) * 10, life: 600 + 500 * rnd(), sz: 0.7 + 0.9 * rnd() });
+      }
+      it.data = { c, R: Math.hypot(r.w, r.h) * 1.05, segs, heads, motes, step };
     },
     draw(ctx, it, env) {
       const { K, f } = it.o;
-      const { c, R, segs } = it.data;
+      const { c, R, segs, heads, motes, step } = it.data;
       const { r } = bodyRect(it, env);
-      const k = it.t / it.life;
-      const g = env.still ? 1 : ease(it.t / Math.max(1, it.o.grow));
-      let a = k < 0.45 ? 1 : Math.pow(1 - (k - 0.45) / 0.55, 1.1);
+      const t = it.t;
+      const k = t / it.life;
+      let a = k < 0.5 ? 1 : Math.pow(1 - (k - 0.5) / 0.5, 1.1);
       a *= Math.min(1, f * 1.1);
-      // вуаль: цвет уходит пятном от точки
+      const g = env.still ? 1 : ease(t / Math.max(1, it.o.grow));
+      // пелена: цвет уходит пятном от точки, светло-серая
       const gr = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, Math.max(2, R * g));
-      gr.addColorStop(0, col([234, 238, 234], 0.42 * a));
-      gr.addColorStop(0.7, col(K.glow, 0.3 * a));
-      gr.addColorStop(1, col(K.glow, 0));
+      gr.addColorStop(0, col([238, 242, 240], 0.4 * a));
+      gr.addColorStop(0.7, col([214, 224, 220], 0.26 * a));
+      gr.addColorStop(1, col([214, 224, 220], 0));
       ctx.fillStyle = gr;
       ctx.fillRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4);
-      // сухие прожилки растут от точки
+      // сколько пути прошёл свет: рывок прорыва, потом стекает с разгоном
+      const ts = t / 1000;
+      const D = env.still ? 1e9 : 150 * ts + 140 * ts * ts;
+      /** когда свет дошёл до пути s, мс (обратное к D) @param {number} sv */
+      const sTime = (sv) => ((-150 + Math.sqrt(150 * 150 + 4 * 140 * sv)) / (2 * 140)) * 1000;
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
-      const gv = env.still ? 1 : ease(it.t / Math.max(1, it.o.grow * 1.2));
-      for (const pass of env.low ? [1] : [0, 1]) {
+      ctx.lineJoin = 'round';
+      // вспышка прорыва в точке
+      if (!env.still && t < 260) {
+        const fl = 1 - t / 260;
+        glowDisc(ctx, c, 10 + 14 * (1 - fl), [
+          [0, K.core, 0.85 * fl * a],
+          [0.5, K.glow, 0.35 * fl * a],
+          [1, K.glow, 0],
+        ]);
+      }
+      // три толщины, у каждой свои проходы: мягкий ореол, тело струи, светлая сердцевина
+      const BW = [0.8, 1.6, 2.6];
+      const paths = BW.map(() => new Path2D());
+      for (const sg of segs) {
+        if (sg.s > D) continue;
+        const u = clamp01((D - sg.s) / 3.5);
+        const bi = sg.w < 1.15 ? 0 : sg.w < 2.05 ? 1 : 2;
+        paths[bi].moveTo(sg.x1, sg.y1);
+        paths[bi].lineTo(sg.x1 + (sg.x2 - sg.x1) * u, sg.y1 + (sg.y2 - sg.y1) * u);
+      }
+      for (let bi = 0; bi < 3; bi++) {
+        const bw = BW[bi];
+        if (!env.low) {
+          ctx.lineWidth = bw * 2.6 + 1.5;
+          ctx.strokeStyle = col(K.glow, 0.11 * a);
+          ctx.stroke(paths[bi]);
+        }
+        ctx.lineWidth = bw;
+        ctx.strokeStyle = col(K.glow, 0.85 * a);
+        ctx.stroke(paths[bi]);
+        if (bi > 0) {
+          ctx.lineWidth = bw * 0.38;
+          ctx.strokeStyle = col(K.core, 0.95 * a);
+          ctx.stroke(paths[bi]);
+        }
+      }
+      if (env.still) return;
+      // капля света на конце бегущей струи
+      for (const h of heads) {
+        const run = D - h.s;
+        const len = h.end - h.s;
+        if (run <= 0 || run >= len) continue;
+        const j = Math.min(h.pts.length / 2 - 1, Math.floor(run / step));
+        const x = h.pts[j * 2];
+        const y = h.pts[j * 2 + 1];
+        ctx.fillStyle = col(K.core, 0.9 * a);
         ctx.beginPath();
-        for (const sg of segs) {
-          if (sg.b > gv) continue;
-          const u = clamp01((gv - sg.b) / 0.06);
-          ctx.moveTo(sg.x1, sg.y1);
-          ctx.lineTo(sg.x1 + (sg.x2 - sg.x1) * u, sg.y1 + (sg.y2 - sg.y1) * u);
-        }
-        if (pass === 0) {
-          ctx.lineWidth = 2.6;
-          ctx.strokeStyle = col(K.glow, 0.2 * a);
-        } else {
-          ctx.lineWidth = env.low ? 1.1 : 0.8;
-          ctx.strokeStyle = col(mix(K.core, K.glow, 0.45), (env.low ? 0.7 : 0.6) * a);
-        }
-        ctx.stroke();
+        ctx.arc(x, y, 1.5, 0, TAU);
+        ctx.fill();
+      }
+      // искры поднимаются и гаснут
+      for (const mo of motes) {
+        if (mo.s > D) continue;
+        const age = t - sTime(mo.s);
+        if (age < 0 || age > mo.life) continue;
+        const u = age / mo.life;
+        ctx.fillStyle = col(K.core, 0.85 * a * (1 - u));
+        ctx.beginPath();
+        ctx.arc(mo.x + mo.dx * u, mo.y - mo.up * ease(u), mo.sz, 0, TAU);
+        ctx.fill();
       }
     },
   },
@@ -1364,9 +1463,9 @@ export const PAINT = {
         for (let j = 5; j >= 0; j -= env.low ? 2 : 1) {
           const p = pos(w, Math.max(0, u - j * 0.028));
           const fade = 1 - j / 6;
-          ctx.fillStyle = col(K.glow, 0.16 * al * fade);
+          ctx.fillStyle = col(K.glow, 0.13 * al * fade);
           ctx.beginPath();
-          ctx.arc(p.x, p.y, w.sz * (1.2 + 1.6 * fade), 0, TAU);
+          ctx.arc(p.x, p.y, w.sz * (0.9 + 1.1 * fade), 0, TAU);
           ctx.fill();
         }
         const p = pos(w, u);
