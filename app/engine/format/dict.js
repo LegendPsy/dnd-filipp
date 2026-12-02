@@ -482,12 +482,15 @@ export const FUNCS = ['max', 'min', 'floor', 'ceil', 'abs', 'step'];
  * @type {Record<string,{n:string, f:Record<string,string>}>}
  */
 export const COMMANDS = {
-  'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tags: 'list?', adv: 'int?' } },
-  'roll.save': { n: 'спасбросок', f: { ab: 'ab', tags: 'list?', adv: 'int?', dc: 'int?' } },
+  'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tags: 'list?', adv: 'int?', insp: 'bool?' } },
+  'roll.save': { n: 'спасбросок', f: { ab: 'ab', tags: 'list?', adv: 'int?', dc: 'int?', insp: 'bool?' } },
   'roll.init': { n: 'инициатива', f: { adv: 'int?' } },
   'roll.death': { n: 'спасбросок от смерти', f: {} },
   'roll.free': { n: 'просто бросок костей', f: { dice: 'str' } },
-  attack: { n: 'атака оружием или существом', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?' } },
+  // mode: 'hit' (по умолчанию) — бросок атаки; 'dmg' — урон после попадания; 'crit' — урон критического попадания.
+  // slot и type — для урона заклинания с атакой: каким кругом наложено, какой вид урона выбран.
+  attack: { n: 'атака оружием, заклинанием или существом', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?' } },
+  reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
   cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', opts: 'obj?' } },
   use: { n: 'использовать умение (Act)', f: { act: 'id', opts: 'obj?' } },
   'res.set': { n: 'поправить ресурс вручную', f: { res: 'id', used: 'int' } },
@@ -495,6 +498,7 @@ export const COMMANDS = {
   'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?' } },
   'hp.heal': { n: 'меня вылечили', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
+  'death.stable': { n: 'стабилизировали (Медицина, «Уход за умирающим»)', f: {} },
   'conc.drop': { n: 'прекратить концентрацию', f: {} },
   'act.end': { n: 'закончить действующий эффект', f: { id: 'id' } },
   'cond.on': { n: 'состояние наложено', f: { id: 'cond', src: 'str?', dur: 'str?' } },
@@ -506,6 +510,7 @@ export const COMMANDS = {
   'fight.end': { n: 'конец боя', f: {} },
   'turn.start': { n: 'мой ход', f: {} },
   'turn.end': { n: 'ход окончен', f: {} },
+  'time.pass': { n: 'прошло время вне боя', f: { min: 'int' } },
   'item.add': { n: 'взять вещь', f: { id: 'id?', n: 'int?', name: 'str?' } },
   'item.drop': { n: 'выбросить вещь', f: { uid: 'str', n: 'int?' } },
   'item.wear': { n: 'надеть или взять в руки', f: { uid: 'str', slot: 'str' } },
@@ -528,7 +533,9 @@ export const COMMANDS = {
  * @type {Record<string,{n:string, f:Record<string,string>}>}
  */
 export const EVENTS = {
-  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?' } },
+  // dice: [{d: грани, v: выпало, off?: не в счёт (меньший при преимуществе)}]; id — номер в журнале бросков (для переброса);
+  // of — чей бросок (заклинание, оружие, навык); re — это переброс броска id; fail — провал сам по правилам; ok — успех против Сл.
+  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?' } },
   'hp.hit': { n: 'получен урон', f: { n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?' } },
   'hp.heal': { n: 'хиты восстановлены', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
@@ -559,5 +566,33 @@ export const EVENTS = {
   'summon.out': { n: 'призванный ушёл', f: { uid: 'str' } },
   turn: { n: 'ход', f: { phase: 'str', round: 'int?' } },
   surge: { n: 'волна дикой магии', f: { roll: 'int' } },
+  use: { n: 'использовано умение', f: { act: 'id' } },
+  mode: { n: 'выбран режим', f: { mode: 'id', opt: 'id' } },
+  'item.add': { n: 'вещь взята', f: { uid: 'str' } },
+  'item.drop': { n: 'вещь выброшена', f: { uid: 'str', n: 'int' } },
+  'item.spend': { n: 'вещь израсходована (компонент, зелье)', f: { uid: 'str', n: 'int' } },
+  'item.attune': { n: 'настройка на вещь', f: { uid: 'str', on: 'bool' } },
+  'charge.spend': { n: 'потрачены заряды вещи', f: { uid: 'str', n: 'int' } },
+  'charge.gain': { n: 'заряды вещи вернулись', f: { uid: 'str', n: 'int' } },
+  money: { n: 'деньги изменились', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
+  cost: { n: 'потрачено время хода', f: { what: 'str' } },
+  insp: { n: 'вдохновение', f: { n: 'int' } },
+  time: { n: 'прошло время', f: { s: 'int' } },
   undo: { n: 'действие отменено', f: {} },
 };
+
+/**
+ * Общие действия в бою (PHB, глава 9 «Бой», «Действия в бою»): есть у любого героя, в правилах классов не пишутся.
+ * Запись — как Act; эффект кладётся в state.act с src: 'basic'.
+ * @type {Array<{id:string, n:string, cost:string, eff?:any, note?:string}>}
+ */
+export const BASIC_ACTS = [
+  { id: 'dodge', n: 'Уклонение', cost: 'action', eff: { dur: '1 round', end: 'turn-start', mods: [{ k: 'dis.attacked' }, { k: 'adv.save-dex' }] }, note: 'если видите атакующего; пропадает, если недееспособны или скорость 0' },
+  { id: 'dash', n: 'Рывок', cost: 'action', eff: { dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.mul', v: 2 }] }, note: 'ещё столько же перемещения в этот ход' },
+  { id: 'disengage', n: 'Отход', cost: 'action', eff: { dur: '1 round', end: 'turn-end' }, note: 'ваше перемещение не провоцирует атак до конца хода' },
+  { id: 'help', n: 'Помощь', cost: 'action', note: 'союзник с преимуществом на проверку или первую атаку' },
+  { id: 'hide', n: 'Засада', cost: 'action', note: 'проверка Ловкости (Скрытность)' },
+  { id: 'ready', n: 'Подготовка', cost: 'action', note: 'действие реакцией по условию; заклинание держит концентрацию' },
+  { id: 'search', n: 'Поиск', cost: 'action', note: 'проверка Мудрости (Восприятие) или Интеллекта (Анализ)' },
+  { id: 'use-object', n: 'Использование предмета', cost: 'action' },
+];

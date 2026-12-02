@@ -815,7 +815,8 @@ function state(r, hero, rules, w) {
     if (a.src === 'spell' && !rules.spells.has(a.id)) r.add(p, `заклинания «${a.id}» нет`);
     else if (a.src === 'act' && !acts.has(a.id)) r.add(p, `умения «${a.id}» у героя нет`);
     else if (a.src === 'item' && !rules.acts.has(a.id)) r.add(p, `действия вещи «${a.id}» нет`);
-    else if (!['spell', 'act', 'item'].includes(a.src)) r.add(p, "src: 'spell', 'act' или 'item'");
+    else if (a.src === 'basic' && !D.BASIC_ACTS.some((x) => x.id === a.id)) r.add(p, `общего действия «${a.id}» нет (dict.BASIC_ACTS)`);
+    else if (!['spell', 'act', 'item', 'basic'].includes(a.src)) r.add(p, "src: 'spell', 'act', 'item' или 'basic'");
     if (a.conc) {
       concActs++;
       if (s.conc?.id !== a.id) r.add(p, 'эффект с концентрацией, а state.conc о другом');
@@ -843,7 +844,8 @@ function state(r, hero, rules, w) {
     if (!acts.has(x.via) && !rules.spells.has(x.via)) r.add(p + '.via', `«${x.via}» — у героя нет такого умения или заклинания`);
     hpOk(p + '.hp', x.hp);
   }
-  if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used']) && !(isInt(s.turn.round) && s.turn.round >= 1)) r.add('state.turn.round', 'раунд с 1');
+  // бой: round — сколько своих ходов начато (0 — бой начался, свой ход ещё не пришёл), me — сейчас свой ход, used — что потрачено в ходу
+  if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me']) && !(isInt(s.turn.round) && s.turn.round >= 0)) r.add('state.turn.round', 'раунд с 0');
   // подготовленные заклинания
   for (const [cid, list] of Object.entries(s.prep || {})) {
     const p = `state.prep.${cid}`;

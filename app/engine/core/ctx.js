@@ -1,0 +1,353 @@
+// @ts-check
+// Общее для всех действий ядра (apply): копия героя, лист, события, отказ, броски и журнал бросков, время.
+//
+// Ядро чистое: герой на входе не меняется, случайность приходит снаружи (env.src — источник честного кубика),
+// часы тоже (время в бою идёт ходами, вне боя — командами отдыха и «прошло время»).
+
+import * as D from '../format/dict.js';
+import { toDice, evaluate } from '../format/formula.js';
+import { walkHero } from '../format/hero.js';
+import { Report } from '../format/check.js';
+import { derive, tierOf } from './derive.js';
+import { rollInfo } from './rolls.js';
+import { rollD20, rollDie, cryptoSource } from './dice.js';
+import { makeSubst } from './mods.js';
+
+/** Сколько бросков держит журнал героя (hero.log). Экран показывает последние 7, переброс ищет здесь. */
+export const LOG_MAX = 30;
+
+/**
+ * Отказ: команду нельзя выполнить. n — что сделать (завет 9: не «почему нельзя», а «что сделать»);
+ * go — куда ведёт нажатие (команда или место экрана); need — чего не хватает в команде (экран спросит).
+ */
+export class Refuse extends Error {
+  /**
+   * @param {string} code
+   * @param {string} n
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[]}}} [more]
+   */
+  constructor(code, n, more = {}) {
+    super(n);
+    this.code = code;
+    this.n = n;
+    this.go = more.go;
+    this.need = more.need;
+  }
+}
+
+// ——— время ———
+
+const UNIT_S = { round: 6, min: 60, h: 3600, d: 86400 };
+const DUR = /^(?:upto )?(\d+) (round|min|h|d)$/;
+
+/** Длительность в секундах; null — без отсчёта ('disp', 'special', 'inst', 'roll'). @param {string|undefined} dur */
+export function durSecs(dur) {
+  const m = typeof dur === 'string' ? DUR.exec(dur) : null;
+  return m ? Number(m[1]) * UNIT_S[/** @type {'round'} */ (m[2])] : null;
+}
+
+/** Секунды обратно строкой: целые часы, минуты, иначе раунды. @param {number} s */
+export function durText(s) {
+  if (s % 3600 === 0) return `${s / 3600} h`;
+  if (s % 60 === 0) return `${s / 60} min`;
+  return `${Math.ceil(s / 6)} round`;
+}
+
+/** Где лежит запись действующего эффекта: заклинание, умение, вещь, общее действие. @param {any} rules @param {any} a */
+export function actRec(rules, a) {
+  if (a.src === 'spell') return rules.spells.get(a.id);
+  if (a.src === 'basic') return D.BASIC_ACTS.find((x) => x.id === a.id);
+  return rules.acts.get(a.id)?.a;
+}
+
+// ——— контекст одной команды ———
+
+export class Ctx {
+  /**
+   * @param {any} hero @param {any} rules собранные правила (makeRules)
+   * @param {{src?: import('./dice.js').Source32}} env
+   */
+  constructor(hero, rules, env) {
+    this.rules = rules;
+    /** @type {any} копия героя, её и меняют действия */
+    this.h = structuredClone(hero);
+    const st = this.h.state;
+    st.hp = st.hp || { cur: 0, temp: 0 };
+    /** @type {any[]} */
+    this.events = [];
+    /** @type {Record<string, any>} что экрану знать о результате (броски, выборы) */
+    this.out = {};
+    this.src = env.src || cryptoSource;
+    /** @type {any} */
+    this._sheet = null;
+    /** @type {any} */
+    this._subst = null;
+    /** Наложение изнутри умения (палочка, «Дикий спутник»): цена уже заплачена. @type {any} */
+    this.viaAct = null;
+  }
+
+  get st() {
+    return this.h.state;
+  }
+
+  /** Лист героя прямо сейчас (пересчитывается после изменений). */
+  sheet() {
+    if (!this._sheet) this._sheet = derive(this.h, this.rules);
+    return this._sheet;
+  }
+
+  /** Герой изменился: лист посчитать заново. */
+  dirty() {
+    this._sheet = null;
+  }
+
+  /** Подстановки «$выбор.поле» по ответам героя. @returns {(v:any) => any} */
+  subst() {
+    if (!this._subst) this._subst = makeSubst(this.rules, walkHero(this.h, this.rules, new Report()).picked).sub;
+    return this._subst;
+  }
+
+  /** Событие для живой панели; пустые поля не пишутся. @param {string} t @param {Record<string, any>} [f] */
+  emit(t, f = {}) {
+    /** @type {Record<string, any>} */
+    const ev = { t };
+    for (const [k, v] of Object.entries(f)) if (v !== undefined) ev[k] = v;
+    this.events.push(ev);
+  }
+
+  /**
+   * Отказ. @param {string} code @param {string} n что сделать
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[]}}} [more]
+   * @returns {never}
+   */
+  no(code, n, more) {
+    throw new Refuse(code, n, more);
+  }
+
+  /**
+   * Переменные формул для хозяина (умение класса — его уровень, заклинание — круг ячейки).
+   * @param {{cls?: string, ab?: string}} [owner] @param {Record<string, number>} [more]
+   */
+  vars(owner = {}, more = {}) {
+    const sh = this.sheet();
+    const clvl = owner.cls ? sh.levels[owner.cls] ?? 0 : sh.lvl;
+    const cast = (owner.cls && sh.spellcasting.find((/** @type {any} */ c) => c.cls === owner.cls)) || sh.spellcasting[0];
+    return (/** @type {string} */ name) => {
+      if (name in more) return more[name];
+      switch (name) {
+        case 'lvl': return sh.lvl;
+        case 'clvl': return clvl;
+        case 'pb': return sh.pb;
+        case 'tier': return tierOf(sh.lvl);
+        case 'hp.max': return sh.hp.max;
+        case 'spell.mod': return owner.ab ? sh.mod[owner.ab] : cast?.mod;
+        case 'spell.dc': return owner.ab ? 8 + sh.pb + sh.mod[owner.ab] : cast?.dc;
+        case 'spell.atk': return owner.ab ? sh.pb + sh.mod[owner.ab] : cast?.atk;
+      }
+      const m = /^(mod|score|lvl|col|speed|x)\.(.+)$/.exec(name);
+      if (!m) return undefined;
+      switch (m[1]) {
+        case 'mod': return sh.mod[m[2]];
+        case 'score': return sh.scores[m[2]];
+        case 'lvl': return sh.levels[m[2]] ?? 0;
+        case 'col': return owner.cls ? this.rules.classes.get(owner.cls)?.cols?.[m[2]]?.[clvl - 1] : undefined;
+        case 'speed': return sh.speed[m[2]] ?? 0;
+        case 'x': return sh.x[m[2]] ?? 0;
+      }
+      return undefined;
+    };
+  }
+
+  /** Число по формуле (без костей). @param {any} f @param {any} [owner] @param {Record<string, number>} [more] */
+  num(f, owner, more) {
+    if (typeof f === 'number') return f;
+    return evaluate(this.subst()(f), this.vars(owner, more));
+  }
+
+  // ——— журнал бросков ———
+
+  /** Следующий номер броска. */
+  nextRollId() {
+    const log = this.h.log || [];
+    const last = log.length ? Number(String(log[log.length - 1].id).replace(/^r/, '')) || 0 : 0;
+    return `r${last + 1}`;
+  }
+
+  /** Записать бросок в журнал героя и выдать событие roll. @param {any} e */
+  logRoll(e) {
+    e.id = this.nextRollId();
+    this.h.log = [...(this.h.log || []), e].slice(-LOG_MAX);
+    this.emitRoll(e);
+    return e;
+  }
+
+  /** @param {any} e @param {boolean} [re] */
+  emitRoll(e, re) {
+    this.emit('roll', {
+      kind: e.kind, dice: e.dice.map((/** @type {any} */ x) => ({ ...x })), mod: e.mod, total: e.total, adv: e.adv || undefined,
+      crit: e.crit || undefined, fumble: e.fumble || undefined, tags: e.tags, id: e.id, of: e.of, re: re || undefined,
+      fail: e.fail || undefined, ok: e.ok, dc: e.dc,
+    });
+  }
+
+  /**
+   * Бросок к20 по правилам: бонус, преимущество и помеха (rollInfo), «не ниже», переброс единицы.
+   * Эффекты «до следующего броска» (Поток хаоса) гаснут сразу после броска.
+   * @param {import('./rolls.js').RollQuery} q
+   * @param {{adv?: number|number[], of?: string, dc?: number, tags?: string[], mod?: number, kind?: string}} [o]
+   *   adv — ещё источники от экрана (цель сбита с ног…, вдохновение): 1 или −1, можно списком; mod — свой бонус вместо листа (облик зверя)
+   */
+  d20(q, o = {}) {
+    const sh = this.sheet();
+    const info = rollInfo(sh, q);
+    const extra = /** @type {number[]} */ ([]).concat(o.adv ?? []);
+    const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || extra.some((x) => x > 0);
+    const disAny = info.why.dis.length > 0 || extra.some((x) => x < 0);
+    const adv = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
+    const mod = o.mod ?? info.mod;
+    const kind = o.kind ?? q.kind;
+    /** @type {any} */
+    let e;
+    if (info.fail) {
+      e = { kind, dice: [], mod, total: 0, fail: true, of: o.of, tags: o.tags };
+      if (o.dc !== undefined) {
+        e.dc = o.dc;
+        e.ok = false;
+      }
+    } else {
+      const r = rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
+      e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod, adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+      d20Total(e);
+    }
+    this.endOnRoll();
+    return this.logRoll(e);
+  }
+
+  /** Эффекты «до следующего броска к20» сделали своё. */
+  endOnRoll() {
+    const st = this.st;
+    const gone = (st.act || []).filter((/** @type {any} */ a) => a.left === 'roll');
+    if (!gone.length) return;
+    st.act = st.act.filter((/** @type {any} */ a) => a.left !== 'roll');
+    for (const a of gone) this.emit('act.off', { id: a.id });
+    this.dirty();
+  }
+
+  /**
+   * Бросок костей урона, лечения и прочего по формуле.
+   * @param {string} f формула с костями: '2d6 + 4', '(slot+5)d6'
+   * @param {{kind: string, of?: string, tags?: string[], owner?: any, more?: Record<string, number>, crit?: boolean,
+   *   critDice?: number, min?: number, reroll?: number, plus?: number}} o
+   *   crit — кости удваиваются; critDice — ещё столько костей оружия; min — кость ниже числа считается им (Стихийный адепт);
+   *   reroll — кости не выше числа перебрасываются один раз (Сражение большим оружием); plus — прибавка к итогу
+   */
+  dice(f, o) {
+    const plan = toDice(this.subst()(f), this.vars(o.owner, o.more));
+    let dice = plan.dice.filter((q) => q.n);
+    if (o.crit) {
+      dice = dice.map((q) => ({ n: q.n * 2, d: q.d }));
+      if (o.critDice && dice.length) dice.push({ n: o.critDice, d: dice[0].d });
+    }
+    /** @type {Array<{d:number, v:number, was?:number}>} */
+    const out = [];
+    let total = plan.k + (o.plus || 0);
+    for (const { n, d } of dice) {
+      const sign = n < 0 ? -1 : 1;
+      for (let i = 0; i < Math.abs(n); i++) {
+        let v = rollDie(d, this.src);
+        /** @type {{d:number, v:number, was?:number}} */
+        const x = { d, v };
+        if (o.reroll && v <= o.reroll) {
+          x.was = v;
+          v = rollDie(d, this.src);
+          x.v = v;
+        }
+        out.push(x);
+        total += sign * (o.min && v < o.min ? o.min : v);
+      }
+    }
+    const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max(0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
+    return this.logRoll(e);
+  }
+
+  // ——— время хода ———
+
+  /** Идёт ли бой. */
+  get fight() {
+    return !!this.st.turn;
+  }
+
+  /**
+   * Потратить время хода. Вне боя ничего не считается.
+   * @param {string} time action | bonus | reaction | free | auto | '1 min' …
+   * @param {{spell?: {lvl:number, time:string}, what?: string}} [o]
+   */
+  spend(time, o = {}) {
+    if (!this.fight) return;
+    const t = this.st.turn;
+    /** @type {any} */
+    const u = (t.used = t.used || {});
+    const sh = this.sheet();
+    if (time === 'free' || time === 'auto') return;
+    if (time === 'action' || time === 'bonus') {
+      if (sh.no.action) this.no('incapacitated', `Сейчас нельзя действовать: ${condWhy(sh)}. Сними состояние, когда оно закончится`, { go: 'cond' });
+      if (!t.me) this.no('not-my-turn', 'Сейчас ход другого. Нажми «Мой ход», когда очередь дойдёт до тебя', { go: 'turn.start' });
+    } else if (time === 'reaction') {
+      if (sh.no.reaction) this.no('incapacitated', `Сейчас нельзя реагировать: ${condWhy(sh)}`, { go: 'cond' });
+    } else {
+      this.no('long', `Это занимает ${timeText(time)}: в бою не успеть. Закончи бой, потом используй`, { go: 'fight.end' });
+    }
+    if (o.spell && t.me) {
+      const was = u.spells || [];
+      const cantripAction = o.spell.time === 'action' && o.spell.lvl === 0;
+      if (o.spell.time === 'bonus' && was.some((/** @type {any} */ p) => !(p.time === 'action' && p.lvl === 0))) {
+        this.no('bonus-spell', 'В этот ход уже наложено заклинание: бонусным действием теперь нельзя. Его можно в следующий ход', { go: 'turn.end' });
+      }
+      if (was.some((/** @type {any} */ p) => p.time === 'bonus') && !cantripAction) {
+        this.no('bonus-spell', 'Бонусным действием уже наложено заклинание: в этот ход можно ещё только заговор действием', { go: 'turn.end' });
+      }
+    }
+    if (time === 'action') {
+      if ((u.action || 0) >= 1 + (u.extra || 0)) this.no('no-action', 'Действие в этом ходу уже потрачено. Закончи ход', { go: 'turn.end' });
+      u.action = (u.action || 0) + 1;
+    } else if (time === 'bonus') {
+      if (u.bonus) this.no('no-bonus', 'Бонусное действие в этом ходу уже потрачено. Закончи ход', { go: 'turn.end' });
+      u.bonus = 1;
+    } else if (time === 'reaction') {
+      if (u.reaction) this.no('no-reaction', 'Реакция уже потрачена. Она вернётся в начале твоего хода', { go: 'turn.start' });
+      u.reaction = 1;
+    }
+    if (o.spell && t.me) u.spells = [...(u.spells || []), { time: o.spell.time, lvl: o.spell.lvl }];
+    this.emit('cost', { what: time });
+  }
+}
+
+/** Пересчитать итог броска к20 после броска или переброса. @param {any} e */
+export function d20Total(e) {
+  const vals = e.dice.map((/** @type {any} */ x) => x.v);
+  const pick = e.adv > 0 ? Math.max(...vals) : e.adv < 0 ? Math.min(...vals) : vals[0];
+  const at = vals.indexOf(pick);
+  e.dice.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
+    if (i === at) delete x.off;
+    else x.off = true;
+  });
+  e.nat = pick;
+  const kept = e.min && pick < e.min ? e.min : pick;
+  e.total = kept + e.mod;
+  e.crit = e.crit20 !== undefined && pick >= e.crit20 ? true : undefined;
+  e.fumble = pick === 1 ? true : undefined;
+  if (e.dc !== undefined) e.ok = e.total >= e.dc;
+}
+
+/** Какие состояния мешают (для подсказки). @param {any} sh */
+function condWhy(sh) {
+  const names = sh.cond.filter((/** @type {string} */ c) => c !== 'incapacitated').map((/** @type {string} */ c) => D.CONDITIONS[c]?.toLowerCase());
+  return names.length ? names.join(', ') : D.CONDITIONS.incapacitated.toLowerCase();
+}
+
+/** '1 min' → «1 минуту». @param {string} t */
+function timeText(t) {
+  const m = /^(\d+) (min|h)$/.exec(t);
+  if (!m) return t;
+  return m[2] === 'h' ? `${m[1]} ч` : `${m[1]} мин`;
+}
