@@ -771,13 +771,17 @@ export function createGLLayer(root) {
     /**
      * Прямоугольник, каждую точку которого считает материал name (свой шейдер).
      * uv в шейдере — координаты точки в рисунке (как x, y здесь).
+     * tex — картинка в uTex (снимок тела: материал настоящих кусков, define(…, true));
+     * заливается в текстуру один раз, как у texPoly.
      * @param {string} name @param {number} x @param {number} y @param {number} w @param {number} h @param {Uniforms} u
+     * @param {TexImageSource|null} [tex]
      */
-    mat(name, x, y, w, h, u) {
+    mat(name, x, y, w, h, u, tex = null) {
       if (w <= 0 || h <= 0) return;
       for (const k of [u.k1, u.k2, u.k3]) if (k) light(k);
       if (!ready(name)) return;
-      run(name, u);
+      if (tex) fixed.add(tex);
+      run(name, u, tex);
       quad4([x, y, x + w, y, x + w, y + h, x, y + h], [x, y, x + w, y, x + w, y + h, x, y + h], WHITE, 1, 0, 0, 0, 0);
       cur = null;
     },

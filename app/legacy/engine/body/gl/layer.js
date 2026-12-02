@@ -580,7 +580,7 @@ export function createGLLayer(root) {
             quad4(P, P, WHITE, 1, 0, 0, 0, 0);
             cur = null;
         },
-        mat(name, x, y, w, h, u) {
+        mat(name, x, y, w, h, u, tex = null) {
             if (w <= 0 || h <= 0)
                 return;
             for (const k of [u.k1, u.k2, u.k3])
@@ -588,7 +588,9 @@ export function createGLLayer(root) {
                     light(k);
             if (!ready(name))
                 return;
-            run(name, u);
+            if (tex)
+                fixed.add(tex);
+            run(name, u, tex);
             quad4([x, y, x + w, y, x + w, y + h, x, y + h], [x, y, x + w, y, x + w, y + h, x, y + h], WHITE, 1, 0, 0, 0, 0);
             cur = null;
         },

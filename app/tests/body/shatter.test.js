@@ -5,8 +5,9 @@
 //  — ограда режет соседей, но своих осколков не даёт;
 //  — uv — доли тела (0…1);
 //  — зёрна у точки и вдоль пути;
-//  — план раскола: один на удар, с тем же номером — тот же, полосы не
-//    выходят за панель, плитки колются по мере бега полос.
+//  — план следа метеора: один на удар, с тем же номером — тот же; ломается
+//    только плитка под ударом; воронка со смятыми пластинками и сердцем,
+//    жилы и кольцевые разломы, крошка с края воронки; потом всё вспять.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cells, cut, clipRect, centroid, seedsAround, seedsAlong } from '../../engine/body/gl/shatter.js';
@@ -97,28 +98,36 @@ test('зёрна вдоль пути: доля пути у каждого зер
   assert.ok(p && Math.abs(centroid(p).area - 25) < 1e-9, 'обрезка по телу');
 });
 
-test('план раскола: один на удар, полосы внутри панели, плитки колются по мере бега', () => {
+test('план следа метеора: один на удар, только плитка под ударом, воронка, жилы, крошка, потом вспять', () => {
   const panel = { x: 9, y: 67, w: 356, h: 290 };
   const target = { rect: { x: 135, y: 78, w: 105, h: 106 }, parent: { rect: panel, parent: { rect: { x: 0, y: 0, w: 0, h: 0 }, parent: null } } };
   const o = { strike: 4242, t0: 100, at: { x: 193, y: 120 }, P: 3, target };
   const A = riftPlan(o);
   assert.equal(riftPlan({ ...o }), A, 'второе тело того же удара получило другой план');
-  assert.ok(A.bands.length >= 4, `полос ${A.bands.length}`);
-  for (const b of A.bands) {
-    for (let i = 0; i < b.pts.length; i += 2) {
-      assert.ok(b.pts[i] >= panel.x && b.pts[i] <= panel.x + panel.w && b.pts[i + 1] >= panel.y && b.pts[i + 1] <= panel.y + panel.h, 'полоса вышла за панель');
+  // разломы только на плитке под ударом (до края и на зазубрину за него)
+  const r = target.rect;
+  for (const c of A.cracks) {
+    for (let i = 0; i < c.pts.length; i += 2) {
+      assert.ok(c.pts[i] >= r.x - 3 && c.pts[i] <= r.x + r.w + 3 && c.pts[i + 1] >= r.y - 3 && c.pts[i + 1] <= r.y + r.h + 3, 'разлом вышел за плитку');
     }
   }
-  assert.ok(A.shards.length > 150, `плиток ${A.shards.length}`);
-  const gone = A.shards.filter((s) => s.gone).length / A.shards.length;
-  assert.ok(gone > 0.05 && gone < 0.3, `выбитых плиток ${(gone * 100).toFixed(0)}%`);
-  for (const s of A.shards) assert.ok(s.tb >= 0 && s.tb <= RIFT_T.run / 0.9 + 30, `плитка колется в ${s.tb} мс`);
-  // ближние к удару колются раньше дальних
-  const near = A.shards.filter((s) => Math.hypot(s.cx - 193, s.cy - 120) < 15);
-  const far = A.shards.filter((s) => Math.hypot(s.cx - 193, s.cy - 120) > 80);
-  const avg = (/** @type {{tb: number}[]} */ a) => a.reduce((x, s) => x + s.tb, 0) / Math.max(1, a.length);
-  assert.ok(near.length && far.length && avg(near) < avg(far) - 150, 'раскол не бежит от точки удара');
-  assert.ok(A.hairs.length >= A.bands.length * 3, 'нет трещинок');
+  assert.ok(A.cracks.length >= 8, `разломов ${A.cracks.length}`);
+  // жилы идут от воронки: путь от удара растёт вдоль каждого разлома
+  for (const c of A.cracks) for (let i = 1; i < c.L.length; i++) assert.ok(c.L[i] >= c.L[i - 1] - 6, 'путь разлома идёт назад');
+  // воронка: в середине пластинки нет (там тлеет сердце), вокруг смятые пластинки
+  assert.equal(A.chips.filter((c) => c.core).length, 1, 'нет сердца удара');
+  assert.ok(A.chips.length >= 7, `пластинок ${A.chips.length}`);
+  const core = A.chips.find((c) => c.core);
+  assert.ok(core && Math.hypot(core.cx - 193, core.cy - 120) < A.rc * 0.4, 'сердце удара не в середине');
+  // крошки много, все с края воронки, ложатся недалеко
+  assert.ok(A.crumbs.length >= 18, `крошек ${A.crumbs.length}`);
+  for (const c of A.crumbs) {
+    assert.ok(Math.hypot(c.x - 193, c.y - 120) <= A.rc + 1, 'крошка не из воронки');
+    assert.ok(Math.hypot(c.tx, c.ty) <= A.rc * 1.7 + 4, 'крошка улетела далеко');
+  }
+  // время: вперёд до пика, держится, потом вспять (за то же время с запасом) и растворяется
+  assert.ok(A.peak > 200 && A.peak < A.hold && A.hold >= RIFT_T.hold, `пик ${A.peak}, вспять с ${A.hold}`);
+  assert.ok(Math.abs(A.end - A.hold - A.peak / RIFT_T.rewind) < 1e-6 && A.end < 2600, `конец ${A.end}`);
   const B = riftPlan({ ...o, strike: 4243 });
-  assert.notDeepEqual(B.bands.map((b) => b.len), A.bands.map((b) => b.len), 'два удара раскололи одинаково');
+  assert.notDeepEqual(B.cracks.map((c) => c.pts[2]), A.cracks.map((c) => c.pts[2]), 'два удара раскололи одинаково');
 });

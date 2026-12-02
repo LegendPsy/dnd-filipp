@@ -1,17 +1,18 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/body/gl/necro.js
-import { TAU, LIGHT_MIN, MAX_SPOTS, clamp01, ease, smooth } from './kit.js';
+import { TAU, LIGHT_MIN, MAX_SPOTS, clamp01, ease, smooth, noise1 } from './kit.js';
 import { cells, clipRect, centroid, uvOf } from './shatter.js';
 import { seeded } from '../rand.js';
 export const RIFT_T = {
-    run: 650,
-    settle: 1500,
-    settleMs: 600,
-    fade: 450,
-    melt: 1900,
-    meltMs: 1100,
+    run: 0.28,
+    open: 140,
+    hold: 1350,
+    rewind: 0.9,
     still: 700,
 };
+const CRUMB_FLY = 230;
+const CRUMB_BOUNCE = 130;
+const STRETCH = 6;
 const LX = -0.6;
 const LY = -0.8;
 const RIM_LIGHT = [246, 252, 248];
@@ -19,57 +20,165 @@ const RIM_MINT = [150, 246, 206];
 const FACE = [236, 248, 240];
 const FOG = [214, 230, 220];
 const FOG_LIT = [163, 242, 204];
-const CHIP = [237, 245, 237];
-export const NECRO_MATS = {
-    riftLava: `
-// uA = (прозрачность, время с, только швы (без движения), слабый); vK.z — до кромки плитки, px; vK.y — 1 у выбитой плитки
-vec4 shade(){
-  bool low = uA.w > 0.5;
-  float n = low ? 0.55 : fbm3(vUV * 0.18 + vec2(uA.y * 0.8, -uA.y * 0.5));
-  float hot = smoothstep(0.35, 0.8, n);
-  // у кромки плитки (шов) энергия ярче — светится сама трещина
-  float seam = exp(-vK.z / 1.4);
-  vec3 c = mix(uK1, uK2, clamp(hot * 0.85 + seam * 0.35, 0.0, 1.0));
-  float only = uA.z * (1.0 - vK.y);
-  float A = mix(1.0, smoothstep(1.3, 0.2, vK.z), only);
-  return vec4(c, A * vCol.a * uA.x);
-}`,
-    riftFog: `
-// uA = (прозрачность, время с, слабый, зерно); uB = (бегущий конец x, y, радиус клуба, сила);
-// uC = (точка удара x, y, сила облака у удара, 0); uS[i] = отрезки полосы (x1, y1, x2, y2)
-float segd(vec2 p, vec2 a, vec2 b){ vec2 ba = b - a; float t = clamp(dot(p - a, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0); return length(p - a - ba * t); }
-vec4 shade(){
-  vec2 p = vUV;
-  float bd = 1e3;
-  for (int i = 0; i < ${MAX_SPOTS}; i++) { if (i >= uSN) break; bd = min(bd, segd(p, uS[i].xy, uS[i].zw)); }
-  // каждый клуб сходит на нет внутри своего прямоугольника (поля 36 px): края не видно
-  float fogM = exp(-pow(bd / 10.0, 2.0)) * smoothstep(30.0, 18.0, bd);
-  vec2 dh = p - uC.xy;
-  fogM = max(fogM, exp(-dot(dh, dh) / 440.0) * uC.z * smoothstep(42.0, 30.0, length(dh)));
-  vec2 df = p - uB.xy - vec2(0.0, -3.0);
-  fogM = max(fogM, exp(-dot(df, df) / (2.0 * uB.z * uB.z + 1e-3)) * uB.w * smoothstep(34.0, 22.0, length(df)));
-  bool low = uA.z > 0.5;
-  // крошка у бегущего конца: светлые ячейки, не все
-  float chip = 0.0;
-  if (!low && uB.w > 0.01) {
-    float r = length(p - uB.xy);
-    if (r < 18.0) {
-      vec3 cc = cells(p * 0.55 + uA.w, 0.0);
-      chip = step(hash12(vec2(cc.z * 91.7, 5.5)), 0.22 * (1.0 - r / 18.0)) * smoothstep(0.0, 0.12, cc.y - cc.x) * (0.5 + 0.5 * hash12(vec2(cc.z, 1.7))) * uB.w;
+export const NECRO_REAL = ['tear'];
+const TEAR = `
+struct Tear { float g; float o; float dl; float hair; vec2 disp; float cr; };
+// g — до края щели (меньше 0 — в щели), o — раскрытие у ближайшей щели,
+// dl — до линии трещины, hair — свечение волоска там, disp — куда сдвинут материал
+void tearAdd(inout Tear T, float bd, vec2 bv, float bo, float bh, float W, float jag){
+  // край скола неровный: щель местами шире, местами уже (одинаково во всех проходах)
+  float g = bd - bo * jag;
+  if (g < T.g) { T.g = g; T.o = bo; }
+  if (bd < T.dl) { T.dl = bd; T.hair = bh; }
+  T.disp += bv * bo * clamp(1.0 - max(bd - bo, 0.0) / W, 0.0, 1.0);
+}
+// растворение (uB.x = 0…1) пятнами шума: x — что осталось, y — тлеющая кромка растворения
+vec2 melt(vec2 p){
+  if (uB.x <= 0.0) return vec2(1.0, 0.0);
+  float n = vnoise(p * 0.16) * 0.6 + vnoise(p * 0.5 + 5.0) * 0.4;
+  float q = uB.x * 1.25 - 0.12;
+  float m = smoothstep(q, q + 0.1, n);
+  return vec2(m, m * (1.0 - m) * 4.0);
+}
+Tear tearAt(vec2 p, float W){
+  Tear T; T.g = 1e3; T.o = 0.0; T.dl = 1e3; T.hair = 0.0; T.disp = vec2(0.0); T.cr = 0.0;
+  float id = -1.0; float bd = 1e3; vec2 bv = vec2(0.0); float bo = 0.0; float bh = 0.0;
+  float jag = 0.6 + 0.55 * vnoise(p * 0.9) + 0.25 * vnoise(p * 2.3 + 7.0);
+  for (int i = 0; i < ${MAX_SPOTS}; i++) {
+    if (i >= uSN) break;
+    vec2 a = uS[i].xy; vec2 ba = uS[i].zw - a;
+    float t = clamp(dot(p - a, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
+    vec2 dv = p - a - ba * t;
+    float d = length(dv);
+    if (uS2[i].z != id) {
+      if (id >= 0.0) tearAdd(T, bd, bv, bo, bh, W, jag);
+      id = uS2[i].z; bd = 1e3;
     }
+    if (d < bd) { bd = d; bv = dv / max(d, 1e-4); bo = mix(uS2[i].x, uS2[i].y, t); bh = uS2[i].w; }
   }
-  if (fogM < 0.01 && chip < 0.01) return vec4(0.0);
-  float fn = low ? 0.6 : fbm3(p * 0.06 + vec2(uA.y * 0.3 + uA.w, -uA.y * 0.15));
-  float fn2 = low ? 0.6 : fbm3(p * 0.15 + vec2(-uA.y * 0.25, uA.y * 0.1) + 31.0 + uA.w);
-  float fog = fogM * smoothstep(0.25, 0.8, fn * 0.75 + fn2 * 0.45);
-  float lit = exp(-pow(bd / 6.0, 2.0));
-  vec3 fc = mix(uK1, uK2, lit * 0.45);
-  float A = fog * 0.55;
-  float ca = chip * 0.85;
-  float outA = ca + A * (1.0 - ca);
-  if (outA < 0.002) return vec4(0.0);
-  vec3 rgb = (uK3 * ca + fc * A * (1.0 - ca)) / outA;
-  return vec4(rgb, outA * uA.x);
+  if (id >= 0.0) tearAdd(T, bd, bv, bo, bh, W, jag);
+  // воронка удара (uC = x, y, радиус): материал тут смят и выбит, край зубчатый, без растяжки
+  if (uC.z > 0.01) {
+    float dc = length(p - uC.xy);
+    float gc = dc - uC.z * (0.78 + 0.22 * jag);
+    if (gc < T.g) { T.g = gc; T.o = uC.z; T.dl = dc; T.hair = 0.0; T.cr = 1.0; }
+  }
+  return T;
+}`;
+export const NECRO_MATS = {
+    tearLava: `${TEAR}
+// uA = (ширина растяжки, время с, слабый, проход: 0 — угли в щели, 1 — свет поверх);
+// uK3 — остывшая корка, uK1 — жар, uK2 — самое горячее
+vec4 shade(){
+  Tear T = tearAt(vUV, uA.x);
+  float px = uFrame.w;
+  bool low = uA.z > 0.5;
+  float t = uA.y;
+  if (uA.w < 0.5) {
+    // угли в щели: комья остывшей корки, между ними тлеет жар; в глубине щели горячее
+    float inG = smoothstep(0.5 * px, -0.5 * px, T.g) * smoothstep(0.0, 0.1, T.o);
+    if (inG < 0.003) return vec4(0.0);
+    float mid = clamp(1.0 - T.dl / max(T.o, 0.3), 0.0, 1.0);
+    // комья крупные (во всю ширину щели и длиннее), чтобы читались издалека
+    vec3 ce = low ? vec3(0.3, 0.6, 0.5) : cells(vUV * mix(0.15, 0.12, T.cr) + vec2(t * 0.04, -t * 0.06), t * 0.4);
+    float ed = ce.y - ce.x;
+    float seam = 1.0 - smoothstep(0.0, 0.09, ed);
+    float rimL = exp(-ed / 0.1);
+    float fl = low ? 0.5 : fbm3(vUV * 0.3 + vec2(t * 0.25, -t * 0.45));
+    // угли дышат: жар то разгорается, то притухает (медленно, пятнами)
+    float br = low ? 1.0 : 0.74 + 0.4 * vnoise(vUV * 0.2 + vec2(t * 1.1, -t * 0.6));
+    // комья корки почти не светятся (сквозь них дно), жар — в швах между ними;
+    // отдельные комья раскалены изнутри, по глубине щели идёт горячая жилка
+    // часть комьев раскалена изнутри, остальные — тёмная корка; швы между ними горят
+    float lump = step(0.7, ce.z) * (1.0 - smoothstep(0.0, 0.5, ce.x));
+    float heat = 0.95 * seam + 0.3 * rimL + 0.75 * lump + 0.2 * pow(mid, 3.0) + 0.1 * (fl - 0.5);
+    heat += T.cr * 0.5 * pow(mid, 2.0);
+    vec2 me = melt(vUV);
+    // растворяясь, угли вспыхивают по кромке и гаснут
+    heat = clamp(heat * br + 0.45 * me.y, 0.0, 1.0);
+    vec3 c = heat < 0.5 ? mix(uK3, uK1, heat / 0.5) : mix(uK1, uK2, (heat - 0.5) / 0.5);
+    return vec4(c, inG * me.x * clamp(0.02 + 1.15 * heat, 0.0, 1.0));
+  }
+  // поверх: еле заметный волосок там, где щель узкая, и тёплый отсвет у кромки (без неона)
+  float hw = max(0.4, 0.75 * px);
+  float hair = T.hair * exp(-pow(T.dl / hw, 2.0)) * (1.0 - smoothstep(0.3, 1.0, T.o)) * 0.35;
+  float bloom = clamp(T.o / 2.5, 0.0, 1.0) * exp(-max(T.g, 0.0) / 1.1) * 0.08;
+  float A = max(hair, bloom) * melt(vUV).x;
+  if (A < 0.003) return vec4(0.0);
+  return vec4(mix(uK1, uK2, clamp(hair, 0.0, 1.0)), A);
+}`,
+    tear: `${TEAR}
+// Материал самой карточки (снимок тела в uTex), разошедшийся у трещин.
+// uA.x — ширина растяжки; uD — тело (x, y, w, h) для снимка; uK1 — свет углей на кромке.
+// В щели — дно: тот же материал карточки, размытый (без надписей); на нём тлеют угли.
+vec4 shade(){
+  Tear T = tearAt(vUV, uA.x);
+  float px = uFrame.w;
+  float A = smoothstep(-0.5 * px, 0.5 * px, T.g) * (1.0 - smoothstep(uA.x - 1.5, uA.x, T.g));
+  // пока трещина не раскрылась (и когда зашилась), здесь настоящая карточка
+  A *= smoothstep(0.01, 0.12, max(max(T.o, length(T.disp)), T.cr));
+  float B = (1.0 - smoothstep(-0.5 * px, 0.5 * px, T.g)) * smoothstep(0.0, 0.1, T.o);
+  // растворяется пятнами: под ним целая карточка
+  float me = melt(vUV).x;
+  A *= me;
+  B *= me;
+  if (A + B < 0.003) return vec4(0.0);
+  vec4 c = vec4(0.0);
+  if (A > 0.003) {
+    c = texture(uTex, (vUV - T.disp - uD.xy) / uD.zw);
+    if (c.a > 0.004) {
+      vec3 rgb = c.rgb / c.a;
+      // кромка у щели чуть подсвечена углями снизу (только светлее)
+      float lip = clamp(T.o / 1.6, 0.0, 1.0) * exp(-max(T.g, 0.0) / 0.8) * 0.42;
+      c = vec4((rgb + lip * max(uK1 - rgb, 0.0)) * c.a * A, c.a * A);
+    } else c = vec4(0.0);
+  }
+  if (B > 0.003) {
+    vec4 m = vec4(0.0);
+    for (int k = 0; k < 8; k++) {
+      float an = float(k) * 0.785 + 0.4;
+      m += texture(uTex, (vUV + vec2(cos(an), sin(an)) * 9.0 - uD.xy) / uD.zw);
+    }
+    m /= 8.0;
+    c += m * B * (1.0 - A);
+  }
+  if (c.a < 0.003) return vec4(0.0);
+  return vec4(c.rgb / c.a, c.a);
+}`,
+    tearFog: `
+// Туман из щелей. uA = (прозрачность, время с, слабый, зерно); uB = (ямка x, y, радиус, сила);
+// uC.x — насколько туман уже поднялся после зашивания, px; uD — рамка рисунка (x0, y0, x1, y1);
+// uS[i] — отрезок щели, uS2[i].xy — сила тумана у его концов
+float segd(vec2 p, vec2 a, vec2 b, out float t){ vec2 ba = b - a; t = clamp(dot(p - a, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0); return length(p - a - ba * t); }
+vec4 shade(){
+  vec2 p = vUV + vec2(0.0, uC.x);
+  bool low = uA.z > 0.5;
+  float t = uA.y;
+  float m = 0.0;
+  // клубы поднимаются: смотрим, что выходит из щелей ниже точки
+  for (int k = 0; k < 4; k++) {
+    float up = float(k) * 7.0;
+    vec2 q = p + vec2(0.0, up);
+    float sg = 5.0 + up * 0.9;
+    float best = 0.0;
+    for (int i = 0; i < ${MAX_SPOTS}; i++) {
+      if (i >= uSN) break;
+      float h;
+      float d = segd(q, uS[i].xy, uS[i].zw, h);
+      best = max(best, mix(uS2[i].x, uS2[i].y, h) * exp(-d * d / (sg * sg)));
+    }
+    vec2 dh = q - uB.xy;
+    best = max(best, uB.w * exp(-dot(dh, dh) / ((uB.z + up * 0.6) * (uB.z + up * 0.6))));
+    m = max(m, best * (1.0 - float(k) * 0.18));
+  }
+  float edge = min(min(vUV.x - uD.x, uD.z - vUV.x), min(vUV.y - uD.y, uD.w - vUV.y));
+  m *= smoothstep(0.0, 14.0, edge);
+  if (m < 0.01) return vec4(0.0);
+  float fn = low ? 0.6 : fbm3(vec2(p.x * 0.08 + sin(p.y * 0.05 + uA.w) * 0.4, (p.y + t * 34.0) * 0.08) + uA.w);
+  float fn2 = low ? 0.6 : fbm3(vec2(p.x * 0.17, (p.y + t * 50.0) * 0.17) + 31.0 + uA.w);
+  float fog = m * smoothstep(0.1, 0.9, fn * 0.75 + fn2 * 0.45);
+  vec3 c = mix(uK1, uK2, clamp(m * 0.6, 0.0, 1.0));
+  return vec4(c, fog * 0.55 * uA.x);
 }`,
 };
 const plans = new Map();
@@ -88,11 +197,7 @@ export function riftPlan(o) {
     return plan;
 }
 function boxOf(target, at) {
-    let c = target !== null && target !== void 0 ? target : null;
-    while (c && c.parent && c.parent.rect.w > 0 && c.parent.rect.h > 0)
-        c = c.parent;
-    const r = c && c.rect.w > 0 ? c.rect : { x: at.x - 170, y: at.y - 170, w: 340, h: 340 };
-    return { x: r.x + 3, y: r.y + 3, w: r.w - 6, h: r.h - 6 };
+    return target && target.rect.w > 0 ? target.rect : { x: at.x - 60, y: at.y - 60, w: 120, h: 120 };
 }
 function makePlan(o) {
     var _a, _b, _c, _d;
@@ -100,134 +205,125 @@ function makePlan(o) {
     const at = (_b = o.at) !== null && _b !== void 0 ? _b : { x: o.x, y: o.y };
     const P = Math.max(0.5, Math.min(5, (_c = o.P) !== null && _c !== void 0 ? _c : 3));
     const box = boxOf(o.target, at);
-    const R0 = 10 + 1.4 * P;
-    const seeds = [];
-    const fence = [];
-    const meta = [];
-    const rows = [];
-    const bands = [];
-    const hairs = [];
-    const N = 4 + (P >= 3 ? 1 : 0) + (P >= 5 ? 1 : 0);
-    const base = rnd() * TAU;
-    const short = Math.floor(rnd() * N);
-    const w0 = 8 + 0.8 * P;
-    const w1 = 3 + 0.2 * P;
-    for (let bi = 0; bi < N; bi++) {
-        const ang = base + (bi / N) * TAU + (rnd() - 0.5) * 0.6 * (TAU / N);
-        let want = (55 + 22 * P) * (0.65 + 0.6 * rnd());
-        if (bi === short)
-            want *= 0.45;
-        const ph0 = rnd() * TAU;
-        const ph1 = rnd() * TAU;
-        const amp = 7 + rnd() * 6;
-        const pts = [at.x, at.y];
-        const Ls = [0];
-        let x = at.x;
-        let y = at.y;
-        for (let L = 2; L <= want; L += 2) {
-            const a = ang + (amp / 30) * Math.sin(L * 0.045 + ph0) + 0.25 * Math.sin(L * 0.11 + ph1);
-            const nx = x + Math.cos(a) * 2;
-            const ny = y + Math.sin(a) * 2;
-            if (nx < box.x || ny < box.y || nx > box.x + box.w || ny > box.y + box.h)
+    const rc = 9 + 2.4 * P;
+    const cracks = [];
+    const exits = [];
+    const grow = (x, y, ang, max, L0, o0, depth) => {
+        const pts = [x, y];
+        const L = [L0];
+        const base = ang;
+        let d = 0;
+        let edge = false;
+        while (d < max) {
+            ang += (rnd() - 0.5) * 0.3 + (rnd() < 0.2 ? (rnd() - 0.5) * 1.1 : 0);
+            ang += (base - ang) * 0.15;
+            const l = 4 + 7 * rnd();
+            const nx = x + Math.cos(ang) * l;
+            const ny = y + Math.sin(ang) * l;
+            if (nx < box.x || ny < box.y || nx > box.x + box.w || ny > box.y + box.h) {
+                const dx = nx - x;
+                const dy = ny - y;
+                let t = 1;
+                if (nx < box.x)
+                    t = Math.min(t, (box.x - x) / dx);
+                if (nx > box.x + box.w)
+                    t = Math.min(t, (box.x + box.w - x) / dx);
+                if (ny < box.y)
+                    t = Math.min(t, (box.y - y) / dy);
+                if (ny > box.y + box.h)
+                    t = Math.min(t, (box.y + box.h - y) / dy);
+                const ex = 2.5 / l;
+                x += dx * (t + ex);
+                y += dy * (t + ex);
+                d += l * (t + ex);
+                pts.push(x, y);
+                L.push(L0 + d);
+                edge = true;
                 break;
+            }
             x = nx;
             y = ny;
+            d += l;
             pts.push(x, y);
-            Ls.push(L);
+            L.push(L0 + d);
         }
-        const len = Ls[Ls.length - 1];
-        const speed = 0.9 + 0.3 * rnd();
-        if (len < 12)
-            continue;
-        const tAt = (L) => (RIFT_T.run / speed) * (1 - Math.cbrt(1 - clamp01(L / len)));
-        const n = Ls.length;
-        for (let j = 0; j < n - 1; j += 2) {
-            const px = pts[j * 2];
-            const py = pts[j * 2 + 1];
-            const L = Ls[j];
-            const a = Math.atan2(pts[j * 2 + 3] - py, pts[j * 2 + 2] - px);
-            const nx = -Math.sin(a);
-            const ny = Math.cos(a);
-            let hw = (w0 + (w1 - w0) * (L / len)) * (0.8 + 0.4 * rnd());
-            hw *= Math.min(1, (len - L) / 9 + 0.15);
-            rows.push({ x: px, y: py, hw });
-            const tb = tAt(L);
-            for (let q = -hw; q <= hw; q += 4.2 + rnd() * 1.6) {
-                if (rnd() < 0.55) {
-                    seeds.push(px + nx * (q + (rnd() - 0.5) * 2) + (rnd() - 0.5) * 2, py + ny * (q + (rnd() - 0.5) * 2) + (rnd() - 0.5) * 2);
-                    meta.push({ tb: tb + rnd() * 25, lift: 0.55 + 0.45 * rnd() });
-                }
-            }
-            for (const sd of [-1, 1])
-                if (rnd() < 0.7)
-                    fence.push(px + nx * sd * (hw + 2.5 + rnd() * 3), py + ny * sd * (hw + 2.5 + rnd() * 3));
-        }
-        for (let q = 0; q < 10; q++) {
-            const a = (q / 10) * TAU;
-            fence.push(x + Math.cos(a) * 4.5, y + Math.sin(a) * 4.5);
-        }
-        const nh = 3 + Math.floor(rnd() * 3);
-        for (let h = 0; h < nh; h++) {
-            const j = Math.floor((0.2 + 0.7 * rnd()) * (n - 2));
-            const px = pts[j * 2];
-            const py = pts[j * 2 + 1];
-            const a0 = Math.atan2(pts[j * 2 + 3] - py, pts[j * 2 + 2] - px);
+        if (pts.length < 4)
+            return;
+        const len = d;
+        const op = L.map((v, i) => (i ? o0 * (0.65 + 0.6 * rnd()) : o0) * Math.pow(Math.max(0, (edge ? 0.45 : 0) + (edge ? 0.55 : 1) * (1 - (v - L0) / len)), 0.9));
+        const ci = cracks.length;
+        cracks.push({ pts, L, o: op });
+        if (edge)
+            exits.push({ x, y, o: op[op.length - 1], L: L[L.length - 1] });
+        if (depth >= 2)
+            return;
+        const nb = depth === 0 ? (len > 28 ? 1 : 0) + (rnd() < 0.55 ? 1 : 0) : rnd() < 0.35 ? 1 : 0;
+        for (let k = 0; k < nb; k++) {
+            const n = pts.length >> 1;
+            const j = Math.max(1, Math.min(n - 2, Math.floor((0.25 + 0.45 * rnd()) * (n - 1))));
+            const a0 = Math.atan2(pts[j * 2 + 3] - pts[j * 2 + 1], pts[j * 2 + 2] - pts[j * 2]);
             const sd = rnd() < 0.5 ? -1 : 1;
-            const L = Ls[j];
-            const hw = (w0 + (w1 - w0) * (L / len)) * Math.min(1, (len - L) / 9 + 0.15);
-            const tb = tAt(L) + 30;
-            const sx = px - Math.sin(a0) * sd * hw;
-            const sy = py + Math.cos(a0) * sd * hw;
-            const hl = 6 + 14 * rnd();
-            const hp = hairPath(rnd, sx, sy, a0 + sd * (0.7 + 0.6 * rnd()), hl);
-            hairs.push({ pts: hp, tb, w: 0.75 + 0.25 * rnd() });
-            if (hl > 12 && rnd() < 0.6) {
-                const m = (hp.length >> 2) * 2;
-                const b = hairPath(rnd, hp[m], hp[m + 1], a0 + sd * (0.2 + 0.5 * rnd()) - sd * 0.9, hl * 0.45);
-                hairs.push({ pts: b, tb: tb + 60, w: 0.6 });
-            }
+            grow(pts[j * 2], pts[j * 2 + 1], a0 + sd * (0.4 + 0.5 * rnd()), (len - (L[j] - L0)) * (0.4 + 0.4 * rnd()), L[j], cracks[ci].o[j] * 0.65, depth + 1);
         }
-        const stepN = Math.max(5, Math.ceil(len / 2 / 15));
-        const fog = [];
-        for (let j = 0; j < n; j += stepN)
-            fog.push(pts[j * 2], pts[j * 2 + 1], Ls[j]);
-        if ((n - 1) % stepN)
-            fog.push(pts[(n - 1) * 2], pts[(n - 1) * 2 + 1], Ls[n - 1]);
-        bands.push({ pts, Ls, len, speed, fog, quad: quadAround(pts, 38), puff: 11 + 3 * rnd() });
+    };
+    const NP = 5 + Math.round(0.6 * P);
+    const off = rnd() * TAU;
+    const o0 = 1.05 + 0.38 * P;
+    for (let i = 0; i < NP; i++) {
+        const th = off + (i / NP) * TAU + (rnd() - 0.5) * (TAU / NP) * 0.7;
+        const len = (25 + 14 * P) * (0.5 + 0.65 * rnd());
+        grow(at.x + Math.cos(th) * rc * 0.85, at.y + Math.sin(th) * rc * 0.85, th, len, rc * 0.85, o0, 0);
     }
-    const nd = Math.round(22 + 2 * P);
-    for (let i = 0; i < nd; i++) {
-        const r = R0 * Math.sqrt(rnd());
-        const a = rnd() * TAU;
-        seeds.push(at.x + Math.cos(a) * r, at.y + Math.sin(a) * r);
-        meta.push({ tb: 40 * (r / R0), lift: 0.4 });
-    }
-    const keep = [];
-    for (let i = 0; i < fence.length; i += 2) {
-        const fx = fence[i];
-        const fy = fence[i + 1];
-        if (Math.hypot(fx - at.x, fy - at.y) < R0 + 2)
-            continue;
-        let inside = false;
-        for (const rw of rows) {
-            const dx = fx - rw.x;
-            const dy = fy - rw.y;
-            if (dx * dx + dy * dy < rw.hw * rw.hw * 0.8) {
-                inside = true;
+    const NA = 2 + (P >= 3 ? 1 : 0);
+    for (let i = 0; i < NA; i++) {
+        const R = rc * (1.55 + 0.5 * rnd());
+        const mid = off + ((i + 0.5) / NA) * TAU + (rnd() - 0.5) * 0.8;
+        const span = 0.45 + 0.4 * rnd();
+        const n = Math.max(3, Math.round((R * span * 2) / 4.5));
+        const pts = [];
+        const L = [];
+        for (let k = 0; k <= n; k++) {
+            const a = mid - span + (2 * span * k) / n;
+            const rr = R + (rnd() - 0.5) * 1.6;
+            const x = at.x + Math.cos(a) * rr;
+            const y = at.y + Math.sin(a) * rr;
+            if (x < box.x + 1 || y < box.y + 1 || x > box.x + box.w - 1 || y > box.y + box.h - 1)
                 break;
-            }
+            pts.push(x, y);
+            L.push(rr + 6 * Math.abs(k / n - 0.5));
         }
-        if (!inside)
-            keep.push(fx, fy);
+        if (pts.length < 6)
+            continue;
+        const m = pts.length >> 1;
+        cracks.push({ pts, L, o: L.map((_, k) => o0 * 0.5 * Math.pow(Math.sin((Math.PI * k) / (m - 1)), 0.7)) });
     }
-    for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * TAU;
-        keep.push(at.x + Math.cos(a) * (R0 + 5), at.y + Math.sin(a) * (R0 + 5));
+    const segs = [];
+    let Lmax = rc;
+    for (let c = 0; c < cracks.length; c++) {
+        const k = cracks[c];
+        for (let i = 0; i + 3 < k.pts.length; i += 2) {
+            const j = i >> 1;
+            segs.push({ c, ax: k.pts[i], ay: k.pts[i + 1], bx: k.pts[i + 2], by: k.pts[i + 3], La: k.L[j], Lb: k.L[j + 1], oa: k.o[j], ob: k.o[j + 1] });
+            Lmax = Math.max(Lmax, k.L[j + 1]);
+        }
     }
-    const polys = cells(seeds, keep, 9);
-    const shards = [];
-    for (let i = 0; i < polys.length; i++) {
-        const poly = polys[i];
+    const seeds = [at.x + (rnd() - 0.5) * 1.5, at.y + (rnd() - 0.5) * 1.5];
+    const fence = [];
+    const nc = Math.round(7 + 0.7 * P);
+    for (let i = 1; i < nc; i++) {
+        const r = rc * 0.82 * Math.pow(i / (nc - 1), 0.6);
+        const a = i * 2.39996 + off;
+        seeds.push(at.x + Math.cos(a) * r + (rnd() - 0.5) * 1.5, at.y + Math.sin(a) * r + (rnd() - 0.5) * 1.5);
+    }
+    for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * TAU;
+        const rr = rc + 2.5 + (rnd() - 0.5) * 2.5;
+        fence.push(at.x + Math.cos(a) * rr, at.y + Math.sin(a) * rr);
+    }
+    const polys = cells(seeds, fence, rc + 4);
+    const chips = [];
+    for (let ci = 0; ci < polys.length; ci++) {
+        const poly = polys[ci];
         if (!poly)
             continue;
         const c = centroid(poly);
@@ -241,8 +337,10 @@ function makePlan(o) {
             y0 = Math.min(y0, poly[k + 1]);
             y1 = Math.max(y1, poly[k + 1]);
         }
-        const m = meta[i];
-        shards.push({
+        const dx = c.cx - at.x;
+        const dy = c.cy - at.y;
+        const dl = Math.hypot(dx, dy) || 1;
+        chips.push({
             poly,
             cx: c.cx,
             cy: c.cy,
@@ -250,61 +348,177 @@ function makePlan(o) {
             y0,
             x1,
             y1,
-            tb: m.tb,
-            lift: m.lift,
+            tb: 4 + 22 * (dl / rc) + rnd() * 12,
+            lift: 0.3 + 0.7 * rnd(),
             tilt: rnd(),
             rot: (rnd() - 0.5) * 2,
-            ox: rnd() - 0.5,
-            oy: rnd() - 0.5,
-            gone: rnd() < 0.08 + 0.1 * m.lift,
+            ox: dx / dl,
+            oy: dy / dl,
+            i: chips.length,
+            core: ci === 0,
         });
     }
-    return { t0: (_d = o.t0) !== null && _d !== void 0 ? _d : 0, at, bands, shards, hairs };
-}
-function hairPath(rnd, x, y, a, len) {
-    const pts = [x, y];
-    for (let L = 2; L <= len; L += 2) {
-        a += (rnd() - 0.5) * 0.5;
-        x += Math.cos(a) * 2;
-        y += Math.sin(a) * 2;
-        pts.push(x, y);
+    const crumbs = [];
+    const NCr = 16 + Math.round(2.5 * P);
+    for (let i = 0; i < NCr; i++) {
+        const a = off + (i / NCr) * TAU + (rnd() - 0.5) * 0.9;
+        const r0 = rc * (0.55 + 0.4 * rnd());
+        const x = at.x + Math.cos(a) * r0;
+        const y = at.y + Math.sin(a) * r0;
+        const sz = 1.8 + (rnd() < 0.35 ? 3 : 1.6) * rnd();
+        const tri = [];
+        const b0 = rnd() * TAU;
+        const nv = rnd() < 0.5 ? 3 : 4;
+        for (let k = 0; k < nv; k++) {
+            const bk = b0 + (k / nv) * TAU + (rnd() - 0.5) * (2.4 / nv);
+            const rk = sz * (0.65 + 0.5 * rnd());
+            tri.push(x + Math.cos(bk) * rk, y + Math.sin(bk) * rk);
+        }
+        const fly = rc * (0.3 + 1.3 * Math.pow(rnd(), 0.8)) + 3;
+        const aa = a + (rnd() - 0.5) * 0.5;
+        crumbs.push({ tri, x, y, tx: Math.cos(aa) * fly, ty: Math.sin(aa) * fly, t0: 8 + rnd() * 50, h: 3 + 6 * rnd(), spin: (rnd() - 0.5) * 8 });
     }
-    return pts;
-}
-function quadAround(pts, m) {
-    const n = pts.length >> 1;
-    let dx = pts[n * 2 - 2] - pts[0];
-    let dy = pts[n * 2 - 1] - pts[1];
-    const dl = Math.hypot(dx, dy) || 1;
-    dx /= dl;
-    dy /= dl;
-    let a0 = Infinity;
-    let a1 = -Infinity;
-    let b0 = Infinity;
-    let b1 = -Infinity;
-    for (let i = 0; i < n; i++) {
-        const x = pts[i * 2] - pts[0];
-        const y = pts[i * 2 + 1] - pts[1];
-        const a = x * dx + y * dy;
-        const b = -x * dy + y * dx;
-        a0 = Math.min(a0, a);
-        a1 = Math.max(a1, a);
-        b0 = Math.min(b0, b);
-        b1 = Math.max(b1, b);
+    const fogIdx = segs
+        .map((s, i) => ({ i, o: s.oa + s.ob }))
+        .sort((a, b) => b.o - a.o)
+        .slice(0, MAX_SPOTS)
+        .map((v) => v.i);
+    let fx0 = at.x - rc;
+    let fy0 = at.y - rc;
+    let fx1 = at.x + rc;
+    let fy1 = at.y + rc;
+    for (const i of fogIdx) {
+        const s = segs[i];
+        fx0 = Math.min(fx0, s.ax, s.bx);
+        fx1 = Math.max(fx1, s.ax, s.bx);
+        fy0 = Math.min(fy0, s.ay, s.by);
+        fy1 = Math.max(fy1, s.ay, s.by);
     }
-    a0 -= m;
-    a1 += m;
-    b0 -= m;
-    b1 += m;
-    const P = (a, b) => [pts[0] + a * dx - b * dy, pts[1] + a * dy + b * dx];
-    return [...P(a0, b0), ...P(a1, b0), ...P(a1, b1), ...P(a0, b1)];
+    let peak = 20 + Lmax / RIFT_T.run + RIFT_T.open + 20;
+    for (const c of crumbs)
+        peak = Math.max(peak, c.t0 + CRUMB_FLY + CRUMB_BOUNCE + 10);
+    return {
+        t0: (_d = o.t0) !== null && _d !== void 0 ? _d : 0,
+        at,
+        rc,
+        cracks,
+        exits,
+        segs,
+        chips,
+        crumbs,
+        Lmax,
+        peak,
+        hold: Math.max(RIFT_T.hold, peak + 300),
+        end: Math.max(RIFT_T.hold, peak + 300) + peak / RIFT_T.rewind,
+        fogIdx,
+        fogBox: [fx0 - 26, fy0 - 70, fx1 + 26, fy1 + 16],
+        open: new Float32Array(segs.length * 2),
+        hair: new Float32Array(segs.length),
+        openT: NaN,
+    };
+}
+function openAt(plan, L, omax, tau) {
+    const tf = 20 + L / RIFT_T.run;
+    const gr = ease((tau - tf) / RIFT_T.open);
+    if (gr <= 0)
+        return { o: 0, h: 0 };
+    return { o: omax * gr, h: Math.min(1, gr * 1.4) * 0.8 };
+}
+function fogAt(L, omax, tau) {
+    const tf = 20 + L / RIFT_T.run;
+    const gr = ease((tau - tf) / (RIFT_T.open * 2));
+    if (gr <= 0)
+        return 0;
+    return Math.min(1, (omax / 1.6) * 1.4) * gr;
+}
+function clockOf(plan, env) {
+    if (env.still)
+        return { tau: RIFT_T.still, flow: 0, d: 0 };
+    const T = env.world.time - plan.t0;
+    if (T < plan.hold)
+        return { tau: Math.min(T, plan.peak), flow: T, d: 0 };
+    const r = (T - plan.hold) * RIFT_T.rewind;
+    return { tau: Math.max(0, plan.peak - r), flow: plan.hold - (T - plan.hold), d: smooth((r / plan.peak - 0.12) / 0.88) };
+}
+function openAll(plan, T) {
+    if (plan.openT === T)
+        return;
+    plan.openT = T;
+    for (let i = 0; i < plan.segs.length; i++) {
+        const s = plan.segs[i];
+        const a = openAt(plan, s.La, s.oa, T);
+        const b = openAt(plan, s.Lb, s.ob, T);
+        plan.open[i * 2] = a.o;
+        plan.open[i * 2 + 1] = b.o;
+        plan.hair[i] = Math.max(a.h, b.h);
+    }
+}
+function segDist(s, x, y) {
+    const ex = s.bx - s.ax;
+    const ey = s.by - s.ay;
+    const t = clamp01(((x - s.ax) * ex + (y - s.ay) * ey) / Math.max(1e-6, ex * ex + ey * ey));
+    return Math.hypot(x - s.ax - ex * t, y - s.ay - ey * t);
+}
+function tilesOn(plan, r, kids) {
+    let om = 0;
+    for (const s of plan.segs)
+        om = Math.max(om, s.oa, s.ob);
+    const M = STRETCH + om + 1.5;
+    const near = (s, x, y, w, h) => {
+        if (Math.max(s.ax, s.bx) < x - M || Math.min(s.ax, s.bx) > x + w + M)
+            return false;
+        if (Math.max(s.ay, s.by) < y - M || Math.min(s.ay, s.by) > y + h + M)
+            return false;
+        return segDist(s, x + w / 2, y + h / 2) < Math.hypot(w, h) / 2 + M;
+    };
+    const inKid = (x, y, w, h) => kids.some((k) => x >= k.x && y >= k.y && x + w <= k.x + k.w && y + h <= k.y + k.h);
+    const out = [];
+    const tile = (x, y, w, h, from) => {
+        var _a;
+        if (inKid(x, y, w, h))
+            return;
+        let segs = from.filter((i) => near(plan.segs[i], x, y, w, h));
+        if (!segs.length)
+            return;
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        const diag = Math.hypot(w, h);
+        const best = new Map();
+        const dist = new Map(segs.map((i) => [i, segDist(plan.segs[i], cx, cy)]));
+        for (const i of segs) {
+            const c = plan.segs[i].c;
+            best.set(c, Math.min((_a = best.get(c)) !== null && _a !== void 0 ? _a : Infinity, (dist.get(i))));
+        }
+        segs = segs.filter((i) => (dist.get(i)) <= (best.get(plan.segs[i].c)) + diag + 0.5);
+        if (segs.length > MAX_SPOTS && w <= 7) {
+            segs.sort((a, b) => (dist.get(a)) - (dist.get(b)));
+            segs = segs.slice(0, MAX_SPOTS);
+        }
+        if (segs.length > MAX_SPOTS && w > 7) {
+            const hw = w / 2;
+            const hh = h / 2;
+            for (const [dx, dy] of [[0, 0], [hw, 0], [0, hh], [hw, hh]])
+                tile(x + dx, y + dy, hw, hh, segs);
+            return;
+        }
+        segs.sort((a, b) => a - b);
+        out.push({ x, y, w, h, segs, u: {}, u2: {} });
+    };
+    const all = plan.segs.map((_, i) => i);
+    const S = 26;
+    for (let y = r.y; y < r.y + r.h; y += S)
+        for (let x = r.x; x < r.x + r.w; x += S)
+            tile(x, y, Math.min(S, r.x + r.w - x), Math.min(S, r.y + r.h - y), all);
+    return out;
 }
 function piecesOn(plan, r) {
     const out = [];
     const X1 = r.x + r.w;
     const Y1 = r.y + r.h;
     const on = (v, e) => Math.abs(v - e) < 0.01;
-    for (const s of plan.shards) {
+    for (const s of plan.chips) {
+        if (s.core)
+            continue;
         if (s.x1 < r.x || s.x0 > X1 || s.y1 < r.y || s.y0 > Y1)
             continue;
         const xy = clipRect(s.poly, r);
@@ -332,161 +546,158 @@ function piecesOn(plan, r) {
                 nx = -nx;
                 ny = -ny;
             }
+            const mx = (ax + bx) / 2;
+            const my = (ay + by) / 2;
+            const dl = Math.hypot(plan.at.x - mx, plan.at.y - my) || 1;
+            const toC = (nx * (plan.at.x - mx) + ny * (plan.at.y - my)) / dl;
             const toL = Math.max(0, nx * LX + ny * LY);
             if (border) {
                 edges.push(0);
                 tints.push(RIM_LIGHT);
             }
-            else if (toL > 0.35) {
-                edges.push(0.3 * toL);
-                tints.push(RIM_LIGHT);
+            else if (toC > 0.2) {
+                edges.push(0.5 + 0.5 * toC);
+                tints.push(RIM_MINT);
             }
             else {
-                edges.push(0.42);
-                tints.push(RIM_MINT);
+                edges.push(0.15 + 0.35 * toL);
+                tints.push(RIM_LIGHT);
             }
         }
         out.push({ s, xy, uv: uvOf(xy, r), edges, tints });
     }
     return out;
 }
-function timeOf(plan, env) {
-    return env.still ? RIFT_T.still : env.world.time - plan.t0;
+function crumbsOn(plan, r) {
+    return plan.crumbs.filter((c) => c.x > r.x && c.x < r.x + r.w && c.y > r.y && c.y < r.y + r.h).map((c) => ({ c, uv: uvOf(c.tri, r) }));
 }
-const settleOf = (T) => smooth((T - RIFT_T.settle) / RIFT_T.settleMs);
-const fadeOf = (T) => 1 - smooth((T - RIFT_T.settle - RIFT_T.settleMs) / RIFT_T.fade);
 const stillFade = (it) => {
     const k = it.t / it.life;
     return k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
 };
-function poseOf(p, tau, S) {
+function craterAt(plan, tau) {
+    return plan.rc * 0.86 * ease((tau - 4) / 110);
+}
+function poseOf(p, tau, back) {
     const s = p.s;
-    const open = clamp01(tau / 40) * (1 - S);
-    const pop = tau < 90 ? ease(tau / 90) : 0.3 + 0.7 * Math.exp(-(tau - 90) / 220);
-    const lift = s.lift * pop * (1 - S);
-    let sc = 1 - (0.13 - 0.05 * s.tilt) * open + 0.07 * lift;
-    if (s.gone)
-        sc += 0.18 * clamp01(tau / 150) * (1 - S);
-    const rot = s.rot * (0.05 + 0.2 * lift) * open;
-    const ox = s.ox * (0.5 + 2.5 * lift) * open;
-    const oy = s.oy * (0.5 + 2.5 * lift) * open - 1.2 * lift;
-    const lit = 0.16 * clamp01(0.25 + s.tilt * 0.8 + lift * 0.3) * open;
-    return { sc, rot, ox, oy, lit, open };
+    const k = ease(tau / 90) * (1 - back);
+    return {
+        sc: 1 - (0.05 + 0.06 * s.lift) * k,
+        sr: 1 - 0.14 * k,
+        rot: s.rot * 0.1 * k,
+        ox: s.ox * (0.5 + 0.5 * s.lift) * k,
+        oy: s.oy * (0.5 + 0.5 * s.lift) * k + 0.6 * k,
+        lit: 0.06 * s.tilt * k,
+        open: k,
+    };
 }
 const SCRATCH = [];
-function moved(xy, s, q) {
+function moved(xy, s, q, at) {
+    let ux = s.cx - at.x;
+    let uy = s.cy - at.y;
+    const ul = Math.hypot(ux, uy);
+    if (ul < 1e-3) {
+        ux = 1;
+        uy = 0;
+    }
+    else {
+        ux /= ul;
+        uy /= ul;
+    }
     const c = Math.cos(q.rot) * q.sc;
     const n = Math.sin(q.rot) * q.sc;
     const out = SCRATCH;
     out.length = xy.length;
     for (let i = 0; i < xy.length; i += 2) {
-        const dx = xy[i] - s.cx;
-        const dy = xy[i + 1] - s.cy;
+        let dx = xy[i] - s.cx;
+        let dy = xy[i + 1] - s.cy;
+        const dr = (dx * ux + dy * uy) * (q.sr - 1);
+        dx += ux * dr;
+        dy += uy * dr;
         out[i] = s.cx + dx * c - dy * n + q.ox;
         out[i + 1] = s.cy + dx * n + dy * c + q.oy;
     }
     return out;
 }
-function partOf(pts, u) {
-    const n = pts.length >> 1;
-    const f = clamp01(u) * (n - 1);
-    const k = Math.floor(f);
-    const out = pts.slice(0, (k + 1) * 2);
-    if (k < n - 1) {
-        const t = f - k;
-        out.push(pts[k * 2] + (pts[k * 2 + 2] - pts[k * 2]) * t, pts[k * 2 + 1] + (pts[k * 2 + 3] - pts[k * 2 + 1]) * t);
-    }
-    return out;
+function crumbAt(c, tau) {
+    const t = tau - c.t0;
+    if (t < 0)
+        return null;
+    const f = clamp01(t / CRUMB_FLY);
+    const g = 1 - (1 - f) * (1 - f);
+    let z = c.h * 4 * f * (1 - f);
+    const f2 = clamp01((t - CRUMB_FLY) / CRUMB_BOUNCE);
+    z += c.h * 0.22 * 4 * f2 * (1 - f2);
+    return { x: c.tx * g, y: c.ty * g - z, rot: c.spin * g, sc: 1 + 0.04 * z };
 }
 function rgba(c, a) {
     if (Math.max(c[0], c[1], c[2]) < LIGHT_MIN)
         throw new Error(`Тёмный цвет в эффекте: ${c.join(',')}`);
     return `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${clamp01(a).toFixed(3)})`;
 }
-function initRift(it) {
+function initRift(it, env) {
     const b = (it.body);
     const plan = riftPlan(it.o);
+    const mine = !it.o.target || it.o.target === b;
     const r = b.rect;
-    const pieces = piecesOn(plan, r);
-    const hairs = plan.hairs.filter((h) => {
-        for (let i = 0; i < h.pts.length; i += 2) {
-            const x = h.pts[i];
-            const y = h.pts[i + 1];
-            if (x >= r.x - 1 && x <= r.x + r.w + 1 && y >= r.y - 1 && y <= r.y + r.h + 1)
-                return true;
-        }
-        return false;
-    });
-    it.data.rift = { plan, pieces, hairs, snap: null };
+    const kids = env.world.bodies.filter((c) => c.parent === b).map((c) => c.rect);
+    const tiles = mine ? tilesOn(plan, r, kids) : [];
+    const pieces = mine ? piecesOn(plan, r) : [];
+    const crumbs = mine ? crumbsOn(plan, r) : [];
+    it.data.rift = { plan, tiles, pieces, crumbs, snap: null };
 }
 export const NECRO_2D = {
     rift: {
         clip: true,
-        init(it) {
-            initRift(it);
+        init(it, env) {
+            initRift(it, env);
         },
         draw(ctx, it, env) {
             const D = it.data.rift;
-            if (!D || (!D.pieces.length && !D.hairs.length))
+            if (!D || !D.tiles.length)
                 return;
             const K = it.o.K;
-            const T = timeOf(D.plan, env);
-            const S = env.still ? 0 : settleOf(T);
-            const F = env.still ? stillFade(it) : fadeOf(T);
+            const plan = (D.plan);
+            const C = clockOf(plan, env);
+            const T = C.tau;
+            const F = (env.still ? stillFade(it) : 1) * (1 - C.d);
             if (F <= 0.001)
                 return;
-            ctx.lineJoin = 'round';
-            const seams = new Path2D();
-            const holes = new Path2D();
-            let open = 0;
-            for (const p of D.pieces) {
-                const tau = T - p.s.tb;
-                if (tau < 0)
-                    continue;
-                open = Math.max(open, clamp01(tau / 40));
-                const path = p.s.gone ? holes : seams;
-                path.moveTo(p.xy[0], p.xy[1]);
-                for (let i = 2; i < p.xy.length; i += 2)
-                    path.lineTo(p.xy[i], p.xy[i + 1]);
-                path.closePath();
-            }
-            const a = open * (1 - S) * F;
-            if (a > 0.001) {
-                ctx.fillStyle = rgba(K.glow, 0.85 * a);
-                ctx.fill(holes);
-                ctx.globalCompositeOperation = 'lighter';
-                ctx.lineWidth = 1;
-                ctx.strokeStyle = rgba(K.glow, 0.75 * a);
-                ctx.stroke(seams);
-                ctx.lineWidth = 0.5;
-                ctx.strokeStyle = rgba(K.core, 0.6 * a);
-                ctx.stroke(seams);
-            }
+            openAll(plan, T);
             ctx.globalCompositeOperation = 'lighter';
             ctx.lineCap = 'round';
-            for (const h of D.hairs) {
-                const tau = T - h.tb;
-                if (tau < 0)
-                    continue;
-                const pts = env.still ? h.pts : partOf(h.pts, ease(tau / 120));
-                if (pts.length < 4)
+            for (let i = 0; i < plan.segs.length; i++) {
+                const s = plan.segs[i];
+                const o = (plan.open[i * 2] + plan.open[i * 2 + 1]) / 2;
+                const h = plan.hair[i];
+                if (o < 0.02 && h < 0.02)
                     continue;
                 ctx.beginPath();
-                ctx.moveTo(pts[0], pts[1]);
-                for (let i = 2; i < pts.length; i += 2)
-                    ctx.lineTo(pts[i], pts[i + 1]);
-                ctx.lineWidth = h.w;
-                ctx.strokeStyle = rgba(K.glow, 0.7 * (1 - S) * F);
+                ctx.moveTo(s.ax, s.ay);
+                ctx.lineTo(s.bx, s.by);
+                ctx.lineWidth = Math.max(0.7, o * 1.6);
+                ctx.strokeStyle = rgba(K.glow, Math.max(h * 0.3, Math.min(0.7, o * 0.5)) * F);
                 ctx.stroke();
             }
+            const R = craterAt(plan, T);
+            if (R > 0.5) {
+                const g = ctx.createRadialGradient(plan.at.x, plan.at.y, 0, plan.at.x, plan.at.y, R);
+                g.addColorStop(0, rgba(K.core, 0.55 * F));
+                g.addColorStop(0.45, rgba(K.glow, 0.3 * F));
+                g.addColorStop(1, rgba(K.glow, 0));
+                ctx.fillStyle = g;
+                ctx.fillRect(plan.at.x - R, plan.at.y - R, R * 2, R * 2);
+            }
+            ctx.globalCompositeOperation = 'source-over';
         },
     },
     riftFog: {
-        life: RIFT_T.melt + RIFT_T.meltMs + 100,
+        life: 3200,
         draw(ctx, it, env) {
             const plan = riftPlan(it.o);
-            const T = timeOf(plan, env);
-            const aF = env.still ? stillFade(it) : smooth(T / 150) * (1 - smooth((T - RIFT_T.melt) / RIFT_T.meltMs));
+            const C = clockOf(plan, env);
+            const T = C.tau;
+            const aF = env.still ? stillFade(it) : smooth(T / 200) * (1 - C.d);
             if (aF <= 0.001)
                 return;
             const blob = (x, y, R, a) => {
@@ -496,104 +707,135 @@ export const NECRO_2D = {
                 ctx.fillStyle = g;
                 ctx.fillRect(x - R, y - R, R * 2, R * 2);
             };
-            blob(plan.at.x, plan.at.y, 28, 0.28 * aF);
-            for (const b of plan.bands) {
-                const Lf = env.still ? b.len : b.len * ease((T * b.speed) / RIFT_T.run);
-                for (let i = 0; i < b.fog.length; i += 3) {
-                    if (b.fog[i + 2] > Lf)
-                        break;
-                    blob(b.fog[i], b.fog[i + 1], 13, 0.14 * aF);
-                }
+            const up = env.still ? 10 : Math.min(40, T * 0.02);
+            blob(plan.at.x, plan.at.y - up * 0.5, plan.rc * 2.6, 0.15 * aF);
+            for (const i of plan.fogIdx.slice(0, 6)) {
+                const s = plan.segs[i];
+                blob((s.ax + s.bx) / 2, (s.ay + s.by) / 2 - up, 12, 0.08 * aF);
             }
         },
     },
 };
+const EMBER_DEEP = [40, 156, 118];
+const EMBER_GLOW = [60, 252, 170];
+const EMBER_CORE = [214, 255, 234];
+function drawCrater(g, D, plan, C, env, F, src) {
+    if (!src)
+        return;
+    const T = C.tau;
+    const a = F * (1 - C.d);
+    if (a <= 0.001)
+        return;
+    const pieces = D.pieces;
+    for (const p of pieces) {
+        const tau = T - p.s.tb;
+        if (tau < 0)
+            continue;
+        const q = poseOf(p, tau, 0);
+        g.texPoly(src, moved(p.xy, p.s, q, plan.at), p.uv, a, q.lit, q.open, { tint: FACE, rimTint: p.tints, edges: p.edges });
+    }
+    if (env.still)
+        return;
+    const crumbs = D.crumbs;
+    for (const k of crumbs) {
+        const q = crumbAt(k.c, T);
+        if (!q)
+            continue;
+        const c = Math.cos(q.rot) * q.sc;
+        const n = Math.sin(q.rot) * q.sc;
+        const xy = SCRATCH;
+        xy.length = k.c.tri.length;
+        for (let i = 0; i < xy.length; i += 2) {
+            const dx = k.c.tri[i] - k.c.x;
+            const dy = k.c.tri[i + 1] - k.c.y;
+            xy[i] = k.c.x + dx * c - dy * n + q.x;
+            xy[i + 1] = k.c.y + dx * n + dy * c + q.y;
+        }
+        g.texPoly(src, xy, k.uv, a, 0.12, 1, { tint: FACE, rimTint: RIM_MINT, rimW: 0.8 });
+    }
+}
 export const NECRO = {
     rift: {
         init(it, env) {
             const D = it.data.rift;
-            if (D && D.pieces.length && !env.still)
+            if (D && D.tiles.length && !env.still)
                 D.snap = env.snap((it.body));
         },
         draw(g, it, env) {
             var _a;
             const D = it.data.rift;
-            if (!D || (!D.pieces.length && !D.hairs.length))
+            if (!D || !D.tiles.length)
                 return;
-            const K = it.o.K;
-            const T = timeOf(D.plan, env);
-            const S = env.still ? 0 : settleOf(T);
-            const F = env.still ? stillFade(it) : fadeOf(T);
-            if (F <= 0.001)
+            const plan = (D.plan);
+            const C = clockOf(plan, env);
+            if (C.d >= 0.999)
                 return;
+            const T = C.tau;
+            openAll(plan, T);
+            const r = (it.body).rect;
+            const ts = C.flow / 1000;
+            const low = env.low ? 1 : 0;
+            const F = env.still ? stillFade(it) : 1;
+            const CR = craterAt(plan, T);
+            for (const t of D.tiles) {
+                const s = t.segs.map((i) => {
+                    const q = plan.segs[i];
+                    return [q.ax, q.ay, q.bx, q.by];
+                });
+                const s2 = t.segs.map((i) => [plan.open[i * 2], plan.open[i * 2 + 1], plan.segs[i].c, plan.hair[i] * F]);
+                t.u = { a: [STRETCH, ts, low, 0], b: [C.d, F, 0, 0], c: [plan.at.x, plan.at.y, CR, 0], d: [r.x, r.y, r.w, r.h], s, s2, k1: EMBER_GLOW, k2: EMBER_CORE, k3: EMBER_DEEP };
+                t.u2 = { ...t.u, a: [STRETCH, ts, low, 1] };
+            }
+            const src = env.still ? null : (_a = D.snap) === null || _a === void 0 ? void 0 : _a.canvas;
             g.over();
-            const U = { a: [1, env.still ? 0 : T / 1000, env.still ? 1 : 0, env.low ? 1 : 0], k1: K.glow, k2: K.core };
-            for (const p of D.pieces) {
-                const tau = T - p.s.tb;
-                if (tau < 0)
-                    continue;
-                g.matPoly('riftLava', p.xy, U, 0.92 * clamp01(tau / 50) * (1 - S) * F, p.s.gone ? 1 : 0);
-            }
-            const src = (_a = D.snap) === null || _a === void 0 ? void 0 : _a.canvas;
-            if (src && !env.still) {
-                for (const p of D.pieces) {
-                    const tau = T - p.s.tb;
-                    if (tau < 0)
-                        continue;
-                    const q = poseOf(p, tau, S);
-                    let a = F;
-                    if (p.s.gone)
-                        a *= Math.max(1 - clamp01(tau / 150), S);
-                    if (a <= 0.001)
-                        continue;
-                    g.texPoly(src, moved(p.xy, p.s, q), p.uv, a, q.lit, q.open, { tint: FACE, rimTint: p.tints, edges: p.edges });
-                }
-            }
+            if (src)
+                for (const t of D.tiles)
+                    g.mat('tear', t.x, t.y, t.w, t.h, t.u, src);
+            for (const t of D.tiles)
+                g.mat('tearLava', t.x, t.y, t.w, t.h, t.u);
+            drawCrater(g, D, plan, C, env, F, src);
             g.add();
-            for (const h of D.hairs) {
-                const tau = T - h.tb;
-                if (tau < 0)
-                    continue;
-                const pts = env.still ? h.pts : partOf(h.pts, ease(tau / 120));
-                if (pts.length < 4)
-                    continue;
-                const a = (1 - S) * F;
-                g.line(pts, h.w, K.glow, 0.7 * a, 0.5);
-                g.line(pts, h.w * 0.45, K.core, 0.55 * a, 0);
-            }
+            for (const t of D.tiles)
+                g.mat('tearLava', t.x, t.y, t.w, t.h, t.u2);
         },
     },
     riftFog: {
         draw(g, it, env) {
             const plan = riftPlan(it.o);
-            const T = timeOf(plan, env);
-            const aF = env.still ? stillFade(it) : smooth(T / 150) * (1 - smooth((T - RIFT_T.melt) / RIFT_T.meltMs));
+            const C = clockOf(plan, env);
+            const T = C.tau;
+            const aF = (env.still ? stillFade(it) : smooth(T / 200)) * (1 - C.d) * 0.5;
             if (aF <= 0.001)
                 return;
-            const ts = env.still ? 0 : T / 1000;
-            const low = env.low ? 1 : 0;
-            const seed = ((plan.at.x * 0.37 + plan.at.y * 0.11) % 40) + 3;
-            g.over();
-            const { x, y } = plan.at;
-            g.mat('riftFog', x - 44, y - 44, 88, 88, { a: [aF, ts, low, seed], b: [0, 0, 1, 0], c: [x, y, 1.1, 0], s: [], k1: FOG, k2: FOG_LIT, k3: CHIP });
-            for (const b of plan.bands) {
-                const tEnd = RIFT_T.run / b.speed;
-                const Lf = env.still ? b.len : b.len * ease(T / tEnd);
-                const s = [];
-                for (let i = 3; i < b.fog.length; i += 3) {
-                    const L0 = b.fog[i - 1];
-                    const L1 = b.fog[i + 2];
-                    if (L0 >= Lf)
-                        break;
-                    const u = L1 > Lf ? (Lf - L0) / Math.max(1e-3, L1 - L0) : 1;
-                    s.push([b.fog[i - 3], b.fog[i - 2], b.fog[i - 3] + (b.fog[i] - b.fog[i - 3]) * u, b.fog[i - 2] + (b.fog[i + 1] - b.fog[i - 2]) * u]);
-                }
-                if (!s.length)
-                    continue;
-                const end = s[s.length - 1];
-                const fa = env.still ? 0 : 0.95 * (T < tEnd ? 1 : 1 - smooth((T - tEnd) / 300));
-                g.matQuad('riftFog', b.quad, { a: [aF, ts, low, seed + b.puff], b: [end[2], end[3], b.puff, fa], c: [0, 0, 0, 0], s, k1: FOG, k2: FOG_LIT, k3: CHIP });
+            openAll(plan, T);
+            const s = [];
+            const s2 = [];
+            for (const i of plan.fogIdx) {
+                const q = plan.segs[i];
+                s.push([q.ax, q.ay, q.bx, q.by]);
+                s2.push([fogAt(q.La, q.oa, T), fogAt(q.Lb, q.ob, T), 0, 0]);
             }
+            const rise = 0;
+            const fb = plan.fogBox;
+            if (!env.still) {
+                g.add();
+                for (const e of plan.exits) {
+                    const k = e.o > 0 ? openAt(plan, e.L, e.o, T).o / e.o : 0;
+                    if (k > 0.01)
+                        g.disc(e.x, e.y, 4 + e.o * 2.5, EMBER_GLOW, 0.16 * k * (1 - C.d), 0);
+                }
+            }
+            g.over();
+            g.mat('tearFog', fb[0], fb[1] - rise, fb[2] - fb[0], fb[3] - fb[1] + rise, {
+                a: [aF, C.flow / 1000, env.low ? 1 : 0, ((plan.at.x * 0.37 + plan.at.y * 0.11) % 40) + 3],
+                b: [plan.at.x, plan.at.y, plan.rc * 1.1, 0.6 * clamp01(craterAt(plan, T) / (plan.rc * 0.86))],
+                c: [rise, 0, 0, 0],
+                d: [fb[0], fb[1] - rise, fb[2], fb[3]],
+                s,
+                s2,
+                k1: FOG,
+                k2: FOG_LIT,
+            });
         },
     },
 };

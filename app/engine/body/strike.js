@@ -74,9 +74,8 @@ export function createStrikes(scene, opts = {}) {
     const L = K.look;
     if (!L.coat) return;
     // родитель тела под ударом покрытия не получает: удар ушёл в карточку,
-    // а не в панель под ней (разрез — линия, он виден и в щелях панели;
-    // раскол некротики бежит полосами через щели панели)
-    if (s.target && isAncestor(b, s.target) && L.coat !== 'scratch' && L.coat !== 'rift') return;
+    // а не в панель под ней (разрез — линия, он виден и в щелях панели)
+    if (s.target && isAncestor(b, s.target) && L.coat !== 'scratch') return;
     const f = info.direct ? 1 : info.fall;
     if (f < L.min - 1e-6) return;
     const P = s.power;

@@ -44,7 +44,7 @@ export function createStrikes(scene, opts = {}) {
         const L = K.look;
         if (!L.coat)
             return;
-        if (s.target && isAncestor(b, s.target) && L.coat !== 'scratch' && L.coat !== 'rift')
+        if (s.target && isAncestor(b, s.target) && L.coat !== 'scratch')
             return;
         const f = info.direct ? 1 : info.fall;
         if (f < L.min - 1e-6)

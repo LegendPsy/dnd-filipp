@@ -5,7 +5,7 @@ import { seeded } from './rand.js';
 import { TILT } from './dice/draw.js';
 import { ACID, ACID_MATS } from './gl/acid.js';
 import { RADIANCE, RAD_MATS } from './gl/radiance.js';
-import { NECRO, NECRO_MATS, NECRO_2D } from './gl/necro.js';
+import { NECRO, NECRO_MATS, NECRO_2D, NECRO_REAL } from './gl/necro.js';
 import { BLUNT, BLUNT_MATS, flight } from './gl/blunt.js';
 import { PIERCE } from './gl/pierce.js';
 import { SLASH } from './gl/slash.js';
@@ -1488,6 +1488,7 @@ export function roundRect(g, x, y, w, h, r) {
     g.closePath();
 }
 export const GL_MATS = { ...ACID_MATS, ...RAD_MATS, ...NECRO_MATS, ...BLUNT_MATS, ...FIRE_MATS, ...COLD_MATS, ...POISON_MATS, ...FORCE_MATS };
+export const GL_REAL = new Set([...NECRO_REAL]);
 const GL_PAINT = { ...ACID, ...RADIANCE, ...NECRO, ...BLUNT, ...PIERCE, ...SLASH, ...FIRE, ...COLD, ...ELEC, ...SOUND, ...POISON, ...PSY, ...FORCE };
 for (const [name, P] of Object.entries(GL_PAINT)) {
     const at = PAINT[name];
