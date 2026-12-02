@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitAny": false,
+    "target": "ES2022",
+    "module": "ESNext",
+    "lib": ["ES2023", "WebWorker"],
+    "types": [],
+    "skipLibCheck": true
+  },
+  "files": ["engine/shell/sw-globals.d.ts", "engine/shell/sw-src.js"]
+}

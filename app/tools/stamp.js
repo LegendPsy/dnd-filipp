@@ -1,0 +1,84 @@
+// Штамп версии: собирает app/engine/shell/version.js и app/sw.js.
+//
+//   npm run stamp          собрать (запускать перед каждым push)
+//   npm run check:stamp    только проверить, что собранное не устарело (так делает CI)
+//
+// Версия это отпечаток всех файлов приложения. Сервис-воркер (sw.js) получает
+// список файлов с отпечатками и скачивает их на телефон целиком; файл с чужим
+// отпечатком (например, сервер ещё не обновился) он не примет и попробует позже.
+import { writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { APP_DIR, GENERATED, SAFE_NAME, listAppFiles, fileHash, versionOf, readAppFile } from './files.js';
+
+const SW_SRC = 'engine/shell/sw-src.js';
+const NOTE = '// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.\n';
+
+/**
+ * Собирает штамп в памяти, ничего не пишет.
+ * @param {string} [dir] папка приложения
+ */
+export function build(dir = APP_DIR) {
+  const paths = listAppFiles(dir).filter((p) => !GENERATED.includes(p));
+  const bad = paths.filter((p) => !p.split('/').every((part) => SAFE_NAME.test(part)));
+  if (bad.length) {
+    throw new Error(
+      'Имена файлов приложения пишутся латиницей, без пробелов (иначе ломаются адреса на телефоне):\n  ' + bad.join('\n  ')
+    );
+  }
+  /** @type {Record<string,string>} */
+  const files = {};
+  let totalBytes = 0;
+  for (const p of paths) {
+    const bytes = readAppFile(p, dir);
+    files[p] = fileHash(bytes);
+    totalBytes += bytes.length;
+  }
+  const version = versionOf(files);
+  const versionJs = `${NOTE}/** Версия приложения: отпечаток всех его файлов. */\nexport const VERSION = '${version}';\n`;
+  files['engine/shell/version.js'] = fileHash(versionJs);
+  totalBytes += Buffer.byteLength(versionJs);
+
+  const src = readFileSync(join(dir, SW_SRC), 'utf8');
+  const sorted = Object.fromEntries(Object.keys(files).sort().map((k) => [k, files[k]]));
+  const swJs =
+    NOTE +
+    `// Исходник: ${SW_SRC}\n` +
+    `const VERSION = '${version}';\n` +
+    `const FILES = ${JSON.stringify(sorted, null, 1)};\n\n` +
+    src;
+  return {
+    version,
+    files: sorted,
+    totalBytes,
+    outputs: { 'engine/shell/version.js': versionJs, 'sw.js': swJs },
+  };
+}
+
+/** @param {number} n */
+const kb = (n) => (n / 1024).toFixed(1) + ' КБ';
+
+const isMain = process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href;
+if (isMain) {
+  const check = process.argv.includes('--check');
+  const res = build();
+  const stale = Object.entries(res.outputs).filter(
+    ([p, text]) => !existsSync(join(APP_DIR, p)) || readFileSync(join(APP_DIR, p), 'utf8') !== text
+  );
+  if (check) {
+    if (stale.length) {
+      console.error(
+        `Штамп устарел: ${stale.map(([p]) => 'app/' + p).join(', ')}.\n` +
+          'Выполни `cd app && npm run stamp` и закоммить результат.\n' +
+          'Если это после вливания main с конфликтом в app/sw.js: возьми любую сторону конфликта и снова запусти `npm run stamp`.'
+      );
+      process.exit(1);
+    }
+    console.log(`Штамп в порядке: версия ${res.version}, файлов ${Object.keys(res.files).length}, вес ${kb(res.totalBytes)}.`);
+  } else {
+    for (const [p, text] of stale) writeFileSync(join(APP_DIR, p), text);
+    console.log(
+      `Версия ${res.version}: файлов ${Object.keys(res.files).length}, скачивается ${kb(res.totalBytes)}.` +
+        (stale.length ? ` Обновлено: ${stale.map(([p]) => p).join(', ')}.` : ' Ничего не изменилось.')
+    );
+  }
+}

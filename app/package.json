@@ -1,0 +1,20 @@
+{
+  "name": "dnd-app",
+  "private": true,
+  "type": "module",
+  "description": "Приложение D&D: движок, живая панель, правила 2014. Проверки и инструменты для разработки; само приложение работает без них.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "stamp": "node tools/stamp.js",
+    "check:stamp": "node tools/stamp.js --check",
+    "types": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "serve": "node tools/serve.js",
+    "check": "npm run check:stamp && npm run types && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "playwright": "1.63.0",
+    "typescript": "5.9.3"
+  }
+}

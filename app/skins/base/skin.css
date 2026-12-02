@@ -1,0 +1,104 @@
+/* Общий облик приложения «base»: один на всех героев и классы (решение Алексея 2026-12-02).
+   Облик задаётся переменными: экраны берут цвета, шрифты, рамки только отсюда.
+   Это заготовка каркаса; настоящий облик выбирает Алексей в треде C1. */
+
+:root {
+  color-scheme: dark;
+
+  /* цвета */
+  --c-bg: #15131b;          /* фон за панелью */
+  --c-panel: #1e1b26;       /* панель */
+  --c-panel-2: #262230;     /* светлее: карточки */
+  --c-ink: #efe7d8;         /* основной текст */
+  --c-ink-soft: #a79fb3;    /* второстепенный текст */
+  --c-line: rgba(239, 231, 216, 0.14); /* тонкие линии, рамки */
+  --c-light: #f3d9a4;       /* тёплый свет: акцент, эмблема */
+  --c-light-2: #fff4dc;
+
+  /* шрифты: системные, чтобы всё работало без интернета */
+  --f-text: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --f-title: Georgia, 'Times New Roman', 'Noto Serif', serif;
+  --fs-small: 12px;
+  --fs-text: 15px;
+
+  /* форма */
+  --r-panel: 22px;
+  --r-card: 14px;
+  --gap: 12px;
+  --frame: 1px solid var(--c-line);
+
+  /* безопасные поля телефона (вырез, полоска жестов) */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;              /* экран без прокрутки (завет 7) */
+  overscroll-behavior: none;
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font: var(--fs-text)/1.35 var(--f-text);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  padding: calc(var(--safe-t) + 10px) calc(var(--safe-r) + 10px) calc(var(--safe-b) + 10px) calc(var(--safe-l) + 10px);
+  display: flex;
+}
+
+/* Панель: главное тело экрана, на неё потом действует живая панель. */
+.panel {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--r-panel);
+  border: var(--frame);
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(243, 217, 164, 0.07), transparent 60%),
+    linear-gradient(180deg, var(--c-panel-2), var(--c-panel) 55%);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 220, 0.06);
+  display: grid;
+  place-items: center;
+}
+
+/* Эмблема: кость д20 светом. Стоит спокойно, отзывается только на нажатие. */
+.emblem {
+  width: min(42vw, 30vh, 190px);
+  aspect-ratio: 1;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, var(--c-light-2), var(--c-light) 70%);
+  -webkit-mask: url(emblem.svg) center / contain no-repeat;
+  mask: url(emblem.svg) center / contain no-repeat;
+  filter: drop-shadow(0 0 18px rgba(243, 217, 164, 0.25));
+  transition: transform 420ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.emblem:active {
+  transform: scale(0.93) rotate(-4deg);
+  transition-duration: 90ms;
+}
+
+.version {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--c-ink-soft);
+  opacity: 0.55;
+  letter-spacing: 0.04em;
+}
