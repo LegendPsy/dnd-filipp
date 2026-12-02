@@ -115,7 +115,7 @@ export const COAT = {
   ice: { lo: [150, 192, 232], hi: [236, 248, 255], k: 0.62, edge: [244, 252, 255] },
   acid: { lo: [168, 214, 92], hi: [234, 255, 170], k: 0.36, edge: [232, 255, 170] },
   poi: { lo: [118, 196, 118], hi: [204, 255, 196], k: 0.45, edge: [196, 255, 186] },
-  necro: { lo: [176, 172, 186], hi: [232, 228, 238], k: 0.72, edge: [238, 234, 242] },
+  necro: { lo: [178, 190, 184], hi: [232, 244, 236], k: 0.72, edge: [232, 250, 240] },
   rad: { lo: [255, 232, 186], hi: [255, 253, 240], k: 0.7, edge: [255, 250, 228] },
   elec: { lo: [150, 186, 255], hi: [232, 244, 255], k: 0.28, edge: [226, 240, 255] },
 };
@@ -248,7 +248,7 @@ function coatFace(c, b, coat) {
 }
 
 /**
- * Рёбра и узоры покрытий поверх граней, внутри силуэта кубика: иней, потёки, заряд.
+ * Рёбра и узоры покрытий поверх граней, внутри силуэта кубика: иней, разъедание, заряд.
  * @param {CanvasRenderingContext2D} ctx @param {Shape} s
  * @param {Float64Array} sx @param {Float64Array} sy @param {number[]} vis
  * @param {number} cx @param {number} cy @param {number} k
@@ -313,19 +313,21 @@ function coatOver(ctx, s, sx, sy, vis, cx, cy, k, coat, seed) {
     }
     ctx.stroke();
   }
-  // кислота: светлые потёки сверху вниз
+  // кислота: грани разъедены светлыми оспинками с яркой кромкой
   const acid = coat.acid ?? 0;
   if (acid > 0) {
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 4; i++) {
-      const x = cx + (rnd() - 0.5) * 1.3 * k;
-      const y0 = cy - k * (0.75 + 0.15 * rnd());
-      const len = k * (0.6 + 0.8 * rnd()) * Math.min(1, acid * 1.3);
-      ctx.lineWidth = Math.max(0.9, k * (0.07 + 0.05 * rnd()));
-      ctx.strokeStyle = `rgba(228,255,156,${(0.75 * acid).toFixed(3)})`;
+    ctx.lineWidth = Math.max(0.6, k * 0.025);
+    for (let i = 0; i < 7; i++) {
+      const an = rnd() * Math.PI * 2;
+      const rr = Math.sqrt(rnd()) * 0.72 * k;
+      const x = cx + Math.cos(an) * rr;
+      const y = cy + Math.sin(an) * rr;
+      const R = k * (0.05 + 0.08 * rnd()) * Math.min(1, 0.4 + acid);
+      ctx.fillStyle = `rgba(224,255,150,${(0.28 * acid).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(244,255,214,${(0.85 * acid).toFixed(3)})`;
       ctx.beginPath();
-      ctx.moveTo(x, y0);
-      ctx.lineTo(x, y0 + len);
+      ctx.ellipse(x, y, R, R * (0.7 + 0.3 * rnd()), rnd() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
     }
   }
