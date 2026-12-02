@@ -102,11 +102,12 @@ export function createStrikes(scene, opts = {}) {
     const it = over.coat(b, L.coat, o, { life: L.life });
     // психическая энергия: цифры на теле двоятся вместе с двойниками
     if (L.coat === 'ghost') psyText(b, it);
-    // лёд лопается: осколки от точки, где он начался
+    // лёд лопается: осколки от первой трещины (не из точки удара — там лёд только начал расти)
     if (lock && !world.still) {
       world.after(lock.crack, () => {
         const M = over.mat(b);
-        const q = nearestIn(b, s.at);
+        const first = /** @type {import('./ice.js').IceCrack[]|undefined} */ (it.data.cracks)?.find((c) => c.o)?.o;
+        const q = first ?? nearestIn(b, s.at);
         over.sprite('shards', { K, P, x: M[0] * q.x + M[2] * q.y + M[4], y: M[1] * q.x + M[3] * q.y + M[5], seed: seq++ });
       });
     }

@@ -20,6 +20,7 @@ import { PIERCE } from './gl/pierce.js';
 import { SLASH } from './gl/slash.js';
 import { FIRE, FIRE_MATS } from './gl/fire.js';
 import { COLD, COLD_MATS } from './gl/cold.js';
+import { iceCracks, crackShown } from './ice.js';
 import { ELEC } from './gl/elec.js';
 import { SOUND } from './gl/sound.js';
 import { POISON, POISON_MATS } from './gl/poison.js';
@@ -415,34 +416,25 @@ export const PAINT = {
         }
       }
       // снежинки в точке удара нет (Алексей 2026-12-02: лишняя) — иней только по краям
-      // трещины хруста: зигзаги от точки
-      const o = inside ? at : { x: q0.x + q0.nx * 3, y: q0.y + q0.ny * 3 };
-      /** @type {Vec[][]} */
-      const cracks = [];
-      const nc = 3 + Math.round(rnd() * 2);
-      for (let j = 0; j < nc; j++) {
-        let ang = rnd() * TAU;
-        /** @type {Vec[]} */
-        const pts = [o];
-        let p = o;
-        const steps = 3 + Math.round(rnd() * 2);
-        for (let s = 0; s < steps; s++) {
-          ang += (rnd() - 0.5) * 1.1;
-          const l = 6 + 7 * rnd();
-          p = { x: p.x + Math.cos(ang) * l, y: p.y + Math.sin(ang) * l };
-          pts.push(p);
-        }
-        cracks.push(pts);
-      }
+      // хруст: тонкий лёд на влажной поверхности трескается не из точки удара, а сам —
+      // несколько трещин одна за другой (тик-тик-тик), каждая бежит в обе стороны от
+      // своего начала почти прямо, с изломами и развилками, и почти мгновенно.
+      // В точке удара ничего нет: там лёд только начал расти (Алексей 2026-12-02).
+      const qq = inside ? at : q0;
+      const RR = Math.max(r.w, r.h) * (0.5 + 0.5 * ff);
       const grow = it.o.grow ?? 400;
-      it.data = { segs, q: inside ? at : q0, R: Math.max(r.w, r.h) * (0.5 + 0.5 * ff), cracks, crackT: lock ? lock.crack : grow + 180, locked: !!lock };
+      const crackT = lock ? lock.crack : grow + 180;
+      // у соседей, куда холод только дотянулся, трещин меньше
+      const cracks = iceCracks(r, qq, RR, rnd, Math.max(1, Math.round((env.low ? 2 : 2 + rnd()) * (0.4 + 0.6 * ff))));
+      const crackEnd = crackT + Math.max(0, ...cracks.map((c) => c.t0 + c.dur));
+      it.data = { segs, q: qq, R: RR, cracks, crackT, crackEnd, locked: !!lock };
     },
     draw(ctx, it, env) {
       const { K, f } = it.o;
-      const { segs, q, R, cracks, crackT } = it.data;
+      const { segs, q, R, cracks, crackT, crackEnd } = it.data;
       const t = it.t;
       const g = env.still ? 1 : clamp01(t / Math.max(1, it.o.grow));
-      const hold = crackT + 160;
+      const hold = crackEnd + 120;
       let a = t < hold ? 1 : Math.pow(clamp01(1 - (t - hold) / Math.max(1, it.life - hold)), 1.3);
       a *= Math.min(1, f * 1.2);
       // плёнка инея (светлая)
@@ -468,12 +460,19 @@ export const PAINT = {
       ctx.stroke();
       if (t >= crackT) {
         ctx.beginPath();
-        for (const c of cracks) poly(ctx, c);
-        ctx.lineWidth = 3.4;
-        ctx.strokeStyle = col(K.glow, 0.3 * a);
+        for (const c of cracks) {
+          const pts = crackShown(c, env.still ? Infinity : t - crackT);
+          if (pts.length < 4) continue;
+          ctx.moveTo(pts[0], pts[1]);
+          for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+        }
+        ctx.lineCap = 'butt';
+        ctx.lineJoin = 'miter';
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = col(K.glow, 0.14 * a);
         ctx.stroke();
-        ctx.lineWidth = 1.2;
-        ctx.strokeStyle = col([255, 255, 255], 0.95 * a);
+        ctx.lineWidth = 0.7;
+        ctx.strokeStyle = col([255, 255, 255], 0.75 * a);
         ctx.stroke();
       }
     },
