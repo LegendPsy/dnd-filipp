@@ -1,0 +1,732 @@
+// @ts-check
+// Мир живой панели: тела, пружины, столкновения, сон.
+//
+// Законы (план 4.4):
+//  1. Всё возвращается ровно на место. Вёрстка — истина, физика — только
+//     отклонение от неё. Когда тело успокоилось, его сдвиг обнуляется
+//     и transform снимается совсем.
+//  2. Мир спит. Кадры идут, только пока что-то движется.
+//  3. Эффект не меняет результат игры: мир ничего не знает о правилах.
+//
+// Мир не знает про DOM. Он считает числа, а «переходник» (adapter)
+// пишет их в элементы. Поэтому мир проверяется в node без браузера.
+
+import { KINDS, CH, NCH } from './kinds.js';
+import { seeded } from './rand.js';
+
+/** Шаг расчёта, мс. Мелкий шаг = устойчивые пружины на любом кадре. */
+export const SUBSTEP = 1000 / 240;
+/** Самый длинный кадр, который мир проживает (после сворачивания вкладки). */
+const MAX_FRAME = 64;
+/** Медленный кадр: дольше этого — заметный рывок (план 4.8). */
+export const SLOW_FRAME = 20;
+
+// Порог покоя по каналам: x, y (px), поворот, наклоны (градусы), проминание (доля).
+const EPS_P = [0.05, 0.05, 0.02, 0.03, 0.03, 0.0004];
+const EPS_V = [0.003, 0.003, 0.002, 0.003, 0.003, 0.00003];
+/** Отскок от упора хода и от соседа (0 — вязко, 1 — как мячик). */
+const BOUNCE = 0.35;
+/** Отскок от рамы экрана: рама жёсткая, отдаёт больше. */
+const WALL_BOUNCE = 0.5;
+
+/** @typedef {{x: number, y: number, w: number, h: number}} Rect */
+/** @typedef {{x: number, y: number}} Vec */
+
+/**
+ * @typedef {object} Body
+ * @property {number} id
+ * @property {string} kind
+ * @property {string} name
+ * @property {import('./kinds.js').Kind} k
+ * @property {any} el            что угодно для переходника (в браузере — элемент)
+ * @property {Body|null} parent  ближайшее тело-предок
+ * @property {number} depth
+ * @property {Rect} rect         место из вёрстки в координатах сцены (истина)
+ * @property {Float64Array} p    сдвиг по каналам CH
+ * @property {Float64Array} v    скорость по каналам, в единицах за мс
+ * @property {boolean} moving
+ * @property {boolean} collide
+ * @property {boolean} wall
+ * @property {number} w          угловая частота пружины, рад/мс
+ * @property {number} c          2·затухание·w
+ * @property {number} lever      половина диагонали, px (плечо для поворота)
+ * @property {boolean} [_dirtyWrite]  только что встало на место: снять transform
+ * @property {number} [persp]    глубина перспективы для наклона, px (ставит переходник)
+ * @property {string} [_t]       последний записанный transform (переходник)
+ */
+
+/**
+ * Толчок, который придёт к телу в момент at (волна идёт от точки удара).
+ * @typedef {object} Impulse
+ * @property {number} at
+ * @property {Body} body
+ * @property {number[]} dv       прибавка скорости по каналам
+ * @property {ReachInfo} info
+ */
+
+/**
+ * Что сообщается, когда волна дошла до тела (для следующих тредов:
+ * покрытия, следы, общий ответ на вид урона).
+ * @typedef {object} ReachInfo
+ * @property {string} type       hit | push | quake | pull
+ * @property {Vec} at            точка воздействия
+ * @property {number} power      1…5
+ * @property {string|null} kind  вид урона или null
+ * @property {Vec|null} dir      направление, если есть
+ * @property {boolean} direct    тело под самой точкой удара
+ * @property {number} fall       доля силы, дошедшая до тела (0…1)
+ */
+
+/**
+ * Поле: сила, которая действует, пока её держат (палец притягивает).
+ * @typedef {object} Field
+ * @property {number} x
+ * @property {number} y
+ * @property {number} power
+ */
+
+/**
+ * Участник цикла мира (кубик, частицы в следующих тредах).
+ * step(dt) возвращает true, пока ему нужны кадры.
+ * @typedef {{step: (dt: number) => boolean}} Actor
+ */
+
+/**
+ * @typedef {object} Adapter
+ * @property {(b: Body) => void} write     записать сдвиг тела (или снять, если покой)
+ * @property {() => void} [measure]        обновить rect у всех тел и раму
+ */
+
+/**
+ * @typedef {object} FrameStats
+ * @property {number} frames
+ * @property {number} slow       кадров дольше SLOW_FRAME
+ * @property {number} maxGap     самый долгий промежуток между кадрами, мс
+ * @property {number} maxWork    самая долгая работа мира за кадр, мс
+ * @property {number} ms         сколько мир не спал, мс
+ */
+
+export class World {
+  /**
+   * @param {object} opts
+   * @param {import('./clock.js').Clock} opts.clock
+   * @param {Adapter} [opts.adapter]
+   * @param {number} [opts.seed]
+   * @param {boolean} [opts.still]   без движения (prefers-reduced-motion)
+   */
+  constructor(opts) {
+    this.clock = opts.clock;
+    /** @type {Adapter} */
+    this.adapter = opts.adapter ?? { write() {} };
+    this.rand = seeded(opts.seed ?? 1);
+    /** Без движения: волны считаются и сообщаются, но тела стоят. */
+    this.still = !!opts.still;
+    /** Замедление для разглядывания: 0.25 = вчетверо медленнее. */
+    this.timeScale = 1;
+    /** Время мира, мс (идёт только пока мир не спит). */
+    this.time = 0;
+    /** @type {Body[]} */
+    this.bodies = [];
+    /** @type {Rect} рама: край экрана в координатах сцены */
+    this.frame = { x: 0, y: 0, w: 0, h: 0 };
+    /** @type {Impulse[]} */
+    this.pending = [];
+    /** @type {Set<Field>} */
+    this.fields = new Set();
+    /** @type {Set<Actor>} */
+    this.actors = new Set();
+    this.awake = false;
+    /** Нужно заново измерить вёрстку (размер экрана поменялся). */
+    this.dirty = true;
+    /** Качество: 'low', если кадры долгие (следующие треды упрощают частицы). */
+    this.quality = 'high';
+    /** @type {FrameStats} */
+    this.stats = newStats();
+    /** @type {Map<string, Set<Function>>} */
+    this._on = new Map();
+    /** @type {[Body, Body][]} */
+    this._pairs = [];
+    this._pairsDirty = true;
+    this._nextId = 1;
+    this._raf = 0;
+    this._last = 0;
+    this._wokeAt = 0;
+    this._prevTick = -1;
+    this._ema = 16;
+    this._tick = this._tick.bind(this);
+  }
+
+  // ───────────── тела ─────────────
+
+  /**
+   * Добавить тело.
+   * @param {string} kind  вид из KINDS
+   * @param {object} [o]
+   * @param {Rect} [o.rect]
+   * @param {any} [o.el]
+   * @param {Body|null} [o.parent]
+   * @param {string} [o.name]
+   * @param {boolean} [o.collide]
+   * @param {boolean} [o.wall]
+   * @returns {Body}
+   */
+  add(kind, o = {}) {
+    const k = KINDS[kind];
+    if (!k) throw new Error(`Нет такого вида тела: ${kind}`);
+    const w = (2 * Math.PI * k.f) / 1000;
+    /** @type {Body} */
+    const b = {
+      id: this._nextId++,
+      kind,
+      name: o.name ?? `${kind}${this._nextId - 1}`,
+      k,
+      el: o.el ?? null,
+      parent: o.parent ?? null,
+      depth: o.parent ? o.parent.depth + 1 : 0,
+      rect: o.rect ?? { x: 0, y: 0, w: 0, h: 0 },
+      p: new Float64Array(NCH),
+      v: new Float64Array(NCH),
+      moving: false,
+      collide: o.collide ?? k.collide,
+      wall: o.wall ?? k.wall,
+      w,
+      c: 2 * k.z * w,
+      lever: 1,
+    };
+    b.lever = Math.max(1, Math.hypot(b.rect.w, b.rect.h) / 2);
+    this.bodies.push(b);
+    this._pairsDirty = true;
+    return b;
+  }
+
+  /** @param {Body} b */
+  remove(b) {
+    const i = this.bodies.indexOf(b);
+    if (i < 0) return;
+    this.bodies.splice(i, 1);
+    this.pending = this.pending.filter((q) => q.body !== b);
+    this._pairsDirty = true;
+  }
+
+  /**
+   * Новое место тела из вёрстки.
+   * @param {Body} b
+   * @param {Rect} r
+   */
+  setRect(b, r) {
+    b.rect = r;
+    b.lever = Math.max(1, Math.hypot(r.w, r.h) / 2);
+    this._pairsDirty = true;
+  }
+
+  /** Перед расчётом удара: место тел должно быть свежим. */
+  prepare() {
+    if (this.dirty && this.adapter.measure) {
+      this.adapter.measure();
+      this._pairsDirty = true;
+    }
+    this.dirty = false;
+  }
+
+  /**
+   * Самое глубокое тело под точкой (или null).
+   * @param {number} x
+   * @param {number} y
+   */
+  bodyAt(x, y) {
+    /** @type {Body|null} */
+    let best = null;
+    for (const b of this.bodies) {
+      if (b.k.fixed || !inside(b.rect, x, y)) continue;
+      if (!best || b.depth > best.depth) best = b;
+    }
+    return best;
+  }
+
+  /**
+   * Полный сдвиг тела на экране: свой плюс всех предков.
+   * @param {Body} b
+   * @returns {Vec}
+   */
+  offset(b) {
+    let x = 0;
+    let y = 0;
+    /** @type {Body|null} */
+    let q = b;
+    while (q) {
+      x += q.p[CH.X];
+      y += q.p[CH.Y];
+      q = q.parent;
+    }
+    return { x, y };
+  }
+
+  // ───────────── воздействия ─────────────
+
+  /**
+   * Запланировать толчок телу.
+   * @param {Body} body
+   * @param {number} delay   через сколько мс (время мира) он придёт
+   * @param {number[]} dv    прибавка скорости по каналам CH
+   * @param {ReachInfo} info
+   */
+  schedule(body, delay, dv, info) {
+    if (body.k.fixed) return;
+    const q = { at: this.time + Math.max(0, delay), body, dv: this.still ? [0, 0, 0, 0, 0, 0] : dv, info };
+    // держим очередь по времени прихода
+    let i = this.pending.length;
+    while (i > 0 && this.pending[i - 1].at > q.at) i--;
+    this.pending.splice(i, 0, q);
+    this.wake();
+  }
+
+  /** @param {Field} f */
+  addField(f) {
+    this.fields.add(f);
+    this.wake();
+  }
+
+  /** @param {Field} f */
+  removeField(f) {
+    this.fields.delete(f);
+    for (const b of this.bodies) if (!b.k.fixed) b.moving = true;
+    this.wake();
+  }
+
+  /** @param {Actor} a */
+  addActor(a) {
+    this.actors.add(a);
+    this.wake();
+  }
+
+  /** @param {Actor} a */
+  removeActor(a) {
+    this.actors.delete(a);
+  }
+
+  // ───────────── события ─────────────
+
+  /**
+   * Подписка: 'wake', 'sleep' (stats), 'reach' (body, info), 'frame' (dt).
+   * @param {string} name
+   * @param {Function} fn
+   * @returns {() => void} отписка
+   */
+  on(name, fn) {
+    let s = this._on.get(name);
+    if (!s) this._on.set(name, (s = new Set()));
+    s.add(fn);
+    return () => s?.delete(fn);
+  }
+
+  /**
+   * @param {string} name
+   * @param {...any} args
+   */
+  emit(name, ...args) {
+    const s = this._on.get(name);
+    if (s) for (const fn of s) fn(...args);
+  }
+
+  // ───────────── цикл ─────────────
+
+  /** Разбудить мир: попросить кадр. */
+  wake() {
+    if (this.awake) return;
+    this.awake = true;
+    this._last = this.clock.now();
+    this._wokeAt = this._last;
+    this._prevTick = -1;
+    this.stats = newStats();
+    this._raf = this.clock.frame(this._tick);
+    this.emit('wake');
+  }
+
+  /** @param {number} t */
+  _tick(t) {
+    const t0 = this.clock.virtual ? 0 : performance.now();
+    const raw = t - this._last;
+    const dt = Math.min(MAX_FRAME, Math.max(0, raw));
+    this._last = t;
+
+    this.step(dt * this.timeScale);
+    let actorsBusy = false;
+    for (const a of this.actors) {
+      if (a.step(dt * this.timeScale)) actorsBusy = true;
+      else this.actors.delete(a);
+    }
+    this.emit('frame', dt);
+    this._write();
+
+    // учёт кадров: промежуток между кадрами и своя работа
+    const s = this.stats;
+    s.frames++;
+    if (this._prevTick >= 0) {
+      const gap = t - this._prevTick;
+      if (gap > SLOW_FRAME) s.slow++;
+      if (gap > s.maxGap) s.maxGap = gap;
+      this._ema = this._ema * 0.85 + gap * 0.15;
+      this.quality = this._ema > SLOW_FRAME ? 'low' : 'high';
+    }
+    this._prevTick = t;
+    if (!this.clock.virtual) s.maxWork = Math.max(s.maxWork, performance.now() - t0);
+
+    const busy = actorsBusy || this.pending.length > 0 || this.fields.size > 0 || this.bodies.some((b) => b.moving);
+    if (busy) {
+      this._raf = this.clock.frame(this._tick);
+    } else {
+      this.awake = false;
+      this._raf = 0;
+      s.ms = t - this._wokeAt;
+      this.emit('sleep', s);
+    }
+  }
+
+  /** Записать сдвиги в элементы (только тех, кто двигался). */
+  _write() {
+    for (const b of this.bodies) {
+      if (b.moving || b._dirtyWrite) {
+        this.adapter.write(b);
+        b._dirtyWrite = false;
+      }
+    }
+  }
+
+  /**
+   * Прожить dt мс времени мира (без рисования).
+   * @param {number} dt
+   */
+  step(dt) {
+    const end = this.time + dt;
+    while (this.time < end - 1e-9) {
+      const h = Math.min(SUBSTEP, end - this.time);
+      this._applyDue(this.time + h);
+      this._integrate(h);
+      this._contacts();
+      this._walls();
+      this._limits();
+      this.time += h;
+    }
+    this._settle();
+  }
+
+  /** @param {number} until */
+  _applyDue(until) {
+    let n = 0;
+    while (n < this.pending.length && this.pending[n].at <= until) n++;
+    if (!n) return;
+    const due = this.pending.splice(0, n);
+    for (const q of due) {
+      const b = q.body;
+      for (let i = 0; i < NCH; i++) b.v[i] += q.dv[i];
+      b.moving = true;
+      this.emit('reach', b, q.info);
+    }
+  }
+
+  /** @param {number} h */
+  _integrate(h) {
+    const fields = this.fields.size ? [...this.fields] : null;
+    for (const b of this.bodies) {
+      if (!b.moving && !fields) continue;
+      if (b.k.fixed) continue;
+      const { p, v, w, c } = b;
+      const w2 = w * w;
+      let ax = 0;
+      let ay = 0;
+      let atx = 0;
+      let aty = 0;
+      if (fields && !this.still) {
+        for (const f of fields) {
+          const a = fieldPull(b, f);
+          ax += a.x;
+          ay += a.y;
+          atx += a.tx;
+          aty += a.ty;
+        }
+        if (ax || ay || atx || aty) b.moving = true;
+      }
+      if (!b.moving) continue;
+      // пружина с затуханием, полунеявный Эйлер (устойчив на мелком шаге)
+      for (let i = 0; i < NCH; i++) {
+        let a = -w2 * p[i] - c * v[i];
+        if (i === CH.X) a += ax;
+        else if (i === CH.Y) a += ay;
+        else if (i === CH.TX) a += atx;
+        else if (i === CH.TY) a += aty;
+        v[i] += a * h;
+        p[i] += v[i] * h;
+      }
+    }
+  }
+
+  /** Соседи по родителю не проходят друг сквозь друга: удар передаётся. */
+  _contacts() {
+    if (this._pairsDirty) this._buildPairs();
+    for (const [a, b] of this._pairs) {
+      if (!a.moving && !b.moving) continue;
+      const ax = a.rect.x + a.p[CH.X];
+      const ay = a.rect.y + a.p[CH.Y];
+      const bx = b.rect.x + b.p[CH.X];
+      const by = b.rect.y + b.p[CH.Y];
+      const ox = Math.min(ax + a.rect.w, bx + b.rect.w) - Math.max(ax, bx);
+      const oy = Math.min(ay + a.rect.h, by + b.rect.h) - Math.max(ay, by);
+      if (ox <= 0 || oy <= 0) continue;
+      const ia = 1 / a.k.m;
+      const ib = 1 / b.k.m;
+      const sum = ia + ib;
+      // выталкиваем по оси, где перекрытие меньше
+      let nx = 0;
+      let ny = 0;
+      let depth;
+      if (ox < oy) {
+        nx = ax + a.rect.w / 2 < bx + b.rect.w / 2 ? 1 : -1;
+        depth = ox;
+      } else {
+        ny = ay + a.rect.h / 2 < by + b.rect.h / 2 ? 1 : -1;
+        depth = oy;
+      }
+      a.p[CH.X] -= nx * depth * (ia / sum);
+      a.p[CH.Y] -= ny * depth * (ia / sum);
+      b.p[CH.X] += nx * depth * (ib / sum);
+      b.p[CH.Y] += ny * depth * (ib / sum);
+      const rel = (b.v[CH.X] - a.v[CH.X]) * nx + (b.v[CH.Y] - a.v[CH.Y]) * ny;
+      if (rel < 0) {
+        const j = (-(1 + BOUNCE) * rel) / sum;
+        a.v[CH.X] -= j * ia * nx;
+        a.v[CH.Y] -= j * ia * ny;
+        b.v[CH.X] += j * ib * nx;
+        b.v[CH.Y] += j * ib * ny;
+        // удар сбоку чуть разворачивает тело
+        const spin = j * 0.6 * (nx ? 1 : -1);
+        a.v[CH.R] -= spin * ia * 0.08;
+        b.v[CH.R] += spin * ib * 0.08;
+      }
+      a.moving = true;
+      b.moving = true;
+    }
+  }
+
+  _buildPairs() {
+    this._pairs = [];
+    const bs = this.bodies.filter((b) => b.collide && !b.k.fixed);
+    for (let i = 0; i < bs.length; i++) {
+      for (let j = i + 1; j < bs.length; j++) {
+        const a = bs[i];
+        const b = bs[j];
+        if (a.parent !== b.parent) continue;
+        const gap = rectGap(a.rect, b.rect);
+        // в покое не должны перекрываться; и не слишком далеко друг от друга
+        if (gap < 0.5 || gap > a.k.move + b.k.move) continue;
+        this._pairs.push([a, b]);
+      }
+    }
+    this._pairsDirty = false;
+  }
+
+  /** Рама — стена: тело не выходит за край экрана, а отскакивает. */
+  _walls() {
+    const F = this.frame;
+    if (!F.w || !F.h) return;
+    for (const b of this.bodies) {
+      if (!b.moving || !b.wall) continue;
+      const o = this.offset(b);
+      const r = b.rect;
+      // стенки, внутри которых тело стоит в покое
+      if (r.x >= F.x && r.x + o.x < F.x) bounceWall(b, CH.X, F.x - (r.x + o.x), 1);
+      const right = F.x + F.w;
+      if (r.x + r.w <= right && r.x + r.w + o.x > right) bounceWall(b, CH.X, right - (r.x + r.w + o.x), -1);
+      if (r.y >= F.y && r.y + o.y < F.y) bounceWall(b, CH.Y, F.y - (r.y + o.y), 1);
+      const bottom = F.y + F.h;
+      if (r.y + r.h <= bottom && r.y + r.h + o.y > bottom) bounceWall(b, CH.Y, bottom - (r.y + r.h + o.y), -1);
+    }
+  }
+
+  /** Упоры хода: дальше тело не идёт, бьётся и отскакивает. */
+  _limits() {
+    for (const b of this.bodies) {
+      if (!b.moving) continue;
+      const { p, v, k } = b;
+      const r = Math.hypot(p[CH.X], p[CH.Y]);
+      if (r > k.move) {
+        const nx = p[CH.X] / r;
+        const ny = p[CH.Y] / r;
+        p[CH.X] = nx * k.move;
+        p[CH.Y] = ny * k.move;
+        const vn = v[CH.X] * nx + v[CH.Y] * ny;
+        if (vn > 0) {
+          v[CH.X] -= (1 + BOUNCE) * vn * nx;
+          v[CH.Y] -= (1 + BOUNCE) * vn * ny;
+        }
+      }
+      clampCh(p, v, CH.R, k.rot, k.rot);
+      clampCh(p, v, CH.TX, k.tilt, k.tilt);
+      clampCh(p, v, CH.TY, k.tilt, k.tilt);
+      clampCh(p, v, CH.S, k.press, k.press * 0.5);
+    }
+  }
+
+  /** Кто успокоился — встаёт ровно на место (сдвиг ноль, transform снят). */
+  _settle() {
+    if (this.fields.size) return;
+    for (const b of this.bodies) {
+      if (!b.moving) continue;
+      let calm = true;
+      for (let i = 0; i < NCH && calm; i++) {
+        if (Math.abs(b.p[i]) > EPS_P[i] || Math.abs(b.v[i]) > EPS_V[i]) calm = false;
+      }
+      if (calm && !this.pending.some((q) => q.body === b)) {
+        b.p.fill(0);
+        b.v.fill(0);
+        b.moving = false;
+        b._dirtyWrite = true;
+      }
+    }
+  }
+
+  // ───────────── для проверок ─────────────
+
+  /** Снимок сдвигов всех тел (для проверок и стенда). */
+  snapshot() {
+    return this.bodies
+      .filter((b) => !b.k.fixed)
+      .map((b) => ({
+        name: b.name,
+        kind: b.kind,
+        moving: b.moving,
+        x: b.p[CH.X],
+        y: b.p[CH.Y],
+        r: b.p[CH.R],
+        tx: b.p[CH.TX],
+        ty: b.p[CH.TY],
+        s: b.p[CH.S],
+        shift: Math.hypot(b.p[CH.X], b.p[CH.Y]),
+      }));
+  }
+}
+
+// ───────────── помощники ─────────────
+
+/** @returns {FrameStats} */
+function newStats() {
+  return { frames: 0, slow: 0, maxGap: 0, maxWork: 0, ms: 0 };
+}
+
+/**
+ * @param {Body} b
+ * @param {number} ch
+ * @param {number} push  на сколько вернуть внутрь
+ * @param {number} sign  направление «внутрь»
+ */
+function bounceWall(b, ch, push, sign) {
+  b.p[ch] += push;
+  if (b.v[ch] * sign < 0) b.v[ch] = -b.v[ch] * WALL_BOUNCE;
+  // от удара о раму тело чуть проворачивается и проминается
+  b.v[CH.R] += (ch === CH.X ? 1 : -1) * sign * Math.abs(push) * 0.02;
+}
+
+/**
+ * @param {Float64Array} p
+ * @param {Float64Array} v
+ * @param {number} i
+ * @param {number} lo   предел в минус (модуль)
+ * @param {number} hi   предел в плюс
+ */
+function clampCh(p, v, i, lo, hi) {
+  if (p[i] > hi) {
+    p[i] = hi;
+    if (v[i] > 0) v[i] = -v[i] * BOUNCE;
+  } else if (p[i] < -lo) {
+    p[i] = -lo;
+    if (v[i] < 0) v[i] = -v[i] * BOUNCE;
+  }
+}
+
+/**
+ * @param {Rect} r
+ * @param {number} x
+ * @param {number} y
+ */
+export function inside(r, x, y) {
+  return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+}
+
+/**
+ * Ближайшая к точке точка прямоугольника.
+ * @param {Rect} r
+ * @param {number} x
+ * @param {number} y
+ * @returns {Vec}
+ */
+export function nearest(r, x, y) {
+  return { x: Math.min(r.x + r.w, Math.max(r.x, x)), y: Math.min(r.y + r.h, Math.max(r.y, y)) };
+}
+
+/**
+ * Расстояние от точки до прямоугольника (0, если внутри).
+ * @param {Rect} r
+ * @param {number} x
+ * @param {number} y
+ */
+export function distTo(r, x, y) {
+  const q = nearest(r, x, y);
+  return Math.hypot(x - q.x, y - q.y);
+}
+
+/**
+ * Зазор между прямоугольниками (меньше нуля — перекрываются).
+ * @param {Rect} a
+ * @param {Rect} b
+ */
+export function rectGap(a, b) {
+  const gx = Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w));
+  const gy = Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h));
+  if (gx < 0 && gy < 0) return Math.max(gx, gy);
+  return Math.hypot(Math.max(0, gx), Math.max(0, gy));
+}
+
+/** @param {Rect} r */
+export function center(r) {
+  return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+}
+
+/** Сила поля «палец тянет»: ускорение по x, y и наклон к пальцу. */
+const FIELD_A = 0.0009;
+const FIELD_TILT = 0.006;
+
+/**
+ * @param {Body} b
+ * @param {Field} f
+ */
+function fieldPull(b, f) {
+  const r = b.rect;
+  const d = distTo(r, f.x, f.y);
+  const R = 70 + 22 * f.power;
+  const fall = 1 / (1 + (d / R) * (d / R));
+  const c = center(r);
+  // тело тянется туда, где палец, но центр не «перепрыгивает» точку
+  const dx = f.x - c.x - b.p[CH.X];
+  const dy = f.y - c.y - b.p[CH.Y];
+  const len = Math.hypot(dx, dy) || 1;
+  const near = Math.min(1, len / 40);
+  const a = (FIELD_A * f.power * fall * near) / (b.k.m / 2);
+  let tx = 0;
+  let ty = 0;
+  if (d === 0) {
+    // палец на самом теле: этот край уходит вниз, тело наклоняется к пальцу
+    const u = clamp((f.x - c.x) / (r.w / 2), -1, 1);
+    const v = clamp((f.y - c.y) / (r.h / 2), -1, 1);
+    ty = (FIELD_TILT * f.power * u) / (b.k.m / 2);
+    tx = (-FIELD_TILT * f.power * v) / (b.k.m / 2);
+  }
+  return { x: (a * dx) / len, y: (a * dy) / len, tx, ty };
+}
+
+/**
+ * @param {number} v
+ * @param {number} lo
+ * @param {number} hi
+ */
+export function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
