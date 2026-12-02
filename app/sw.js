@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '29c0bd31ed12';
+const VERSION = '8afe13145950';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "7d819211275ae166",
@@ -40,7 +40,7 @@ const FILES = {
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "fd6d68ba62b4f0e4",
+ "engine/shell/version.js": "ece005cae7f89286",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -73,7 +73,20 @@ const FILES = {
  "skins/base/skin.css": "c18f27965e49487b",
  "stand/index.html": "c431245b25127b2b",
  "stand/stand.css": "b538a3d3e1571006",
- "stand/stand.js": "d54c2fdd6570de5b"
+ "stand/stand.js": "d54c2fdd6570de5b",
+ "texts/markup.js": "4110bda264d3a0fd",
+ "texts/ru/spells/cantrips.js": "905589fae684e5dc",
+ "texts/ru/spells/index.js": "65a77afcf802d963",
+ "texts/ru/spells/level1.js": "c9e2dc64be368947",
+ "texts/ru/spells/level2.js": "244a9f7d4c80f0cf",
+ "texts/ru/spells/level3.js": "acb4b5d3e7e5867f",
+ "texts/ru/spells/level4.js": "14e736d33768f046",
+ "texts/ru/spells/level5.js": "2f158660227b7cf9",
+ "texts/ru/spells/level6.js": "775ebbe04797f017",
+ "texts/ru/spells/level7.js": "c4478193ec78af5e",
+ "texts/ru/spells/level8.js": "59d83039b072b63d",
+ "texts/ru/spells/level9.js": "5d5930745e0db92e",
+ "texts/types.js": "af5d3474c491356d"
 };
 
 // Сервис-воркер приложения: хранит всё приложение на телефоне и даёт открывать его без интернета.
