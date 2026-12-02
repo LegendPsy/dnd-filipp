@@ -8,7 +8,7 @@ import { spellTexts } from '../../texts/ru/spells/index.js';
 import { parseMarkup, plain, DAMAGE_TYPES } from '../../texts/markup.js';
 
 /** Заклинания, текстов которых ещё нет (тред D3 идёт по кругам); вносишь текст — вычёркиваешь. */
-const PENDING_LEVELS = [3, 4, 5, 6, 7, 8, 9];
+const PENDING_LEVELS = [];
 
 const DICE = /\d+к\d+/g;
 /** Кости формулы при заданных переменных, например «2к8 + 1к6» → ['2к8', '1к6'].
