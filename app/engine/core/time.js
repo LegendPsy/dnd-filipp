@@ -5,8 +5,9 @@
 // В бою время идёт ходами: в начале своего хода проходит раунд (6 секунд). Вне боя — отдыхами и командой
 // «прошло время». Эффект с отсчётом кончается, когда время вышло; состояние с длительностью — тоже.
 
-import { durSecs, durText } from './ctx.js';
+import { actRec, durSecs, durText } from './ctx.js';
 import { breakConc, endAct, endOn, healBy } from './life.js';
+import { surgeTurn } from './surge.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -17,6 +18,11 @@ import { breakConc, endAct, endOn, healBy } from './life.js';
 export function tick(c, s) {
   const st = c.st;
   for (const a of [...(st.act || [])]) {
+    // «до конца вашего следующего хода» вне боя: прошло время — кончилось
+    if (a.left === 'next-turn-end' && !c.fight && s > 0) {
+      endAct(c, a);
+      continue;
+    }
     const left = durSecs(a.left);
     if (left === null) continue;
     if (left - s > 0) a.left = durText(left - s);
@@ -84,6 +90,7 @@ export function fightEnd(c) {
   c.st.turn = null;
   endOn(c, 'turn-end');
   endOn(c, 'turn-start');
+  for (const a of [...(c.st.act || [])]) if (a.left === 'next-turn-end') endAct(c, a);
   c.emit('turn', { phase: 'over' });
   c.dirty();
 }
@@ -103,6 +110,16 @@ export function turnStart(c) {
   if (st.turn.round > 1) tick(c, 6);
   endOn(c, 'turn-start');
   recharge(c, ['turn', 'each-turn', 'round']);
+  // что случается в начале хода, пока эффект идёт: лечение, снова волна дикой магии
+  for (const a of [...(st.act || [])]) {
+    const t = actRec(c.rules, a)?.eff?.turn;
+    if (!t || !(st.act || []).includes(a)) continue;
+    if (t.heal !== undefined) {
+      const e = c.dice(String(t.heal), { kind: 'heal', of: a.id });
+      healBy(c, e.total);
+    }
+    if (t.hook === 'wild-surge') surgeTurn(c);
+  }
 }
 
 /** turn.end: ход окончен, ожидание. Реакция не возвращается до своего хода. @param {Ctx} c */
@@ -110,8 +127,11 @@ export function turnEnd(c) {
   const st = c.st;
   if (!st.turn) c.no('none', 'Боя сейчас нет');
   if (!st.turn.me) c.no('not-my-turn', 'Сейчас не твой ход');
+  const round = st.turn.round;
   st.turn = { ...st.turn, me: false, used: st.turn.used?.reaction ? { reaction: 1 } : {} };
   endOn(c, 'turn-end');
+  // «до конца вашего следующего хода»: кончается в конце хода, начатого после эффекта
+  for (const a of [...(st.act || [])]) if (a.left === 'next-turn-end' && round > (a.opts?.r ?? -1)) endAct(c, a);
   c.emit('turn', { phase: 'end', round: st.turn.round });
 }
 

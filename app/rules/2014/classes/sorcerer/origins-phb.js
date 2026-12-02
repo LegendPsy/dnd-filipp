@@ -1,6 +1,8 @@
 // Происхождения чародея из «Книги игрока» 2014: Наследие драконьей крови, Дикая магия.
 // Внесено заново из правил (тред D1), сверено с dnd.su (класс 101-sorcerer).
 
+import { wildSurgeTable } from './wild-surge.js';
+
 const SORC = 'sorcerer';
 
 /** Драконий предок: вид дракона → вид урона (таблица «Драконий предок»). */
@@ -76,7 +78,7 @@ export const wildMagic = {
     {
       // Раз в ход, сразу после заклинания чародея 1 круга и выше, мастер может попросить к20; на «1» — таблица к100.
       // Заклинание из волны без метамагии и без концентрации, на полную длительность.
-      id: 'wild-magic-surge', n: 'Волна дикой магии', en: 'Wild Magic Surge', hook: 'wild-surge',
+      id: 'wild-magic-surge', n: 'Волна дикой магии', en: 'Wild Magic Surge', hook: 'wild-surge', table: wildSurgeTable,
     },
     {
       // Преимущество на одну атаку, проверку или спасбросок; возвращается после продолжительного отдыха
@@ -87,14 +89,14 @@ export const wildMagic = {
     {
       // Видимое существо бросает атаку, проверку или спасбросок: реакцией 2 единицы, 1к4 — прибавить или вычесть.
       id: 'bend-luck', n: 'Подчинение удачи', en: 'Bend Luck',
-      acts: [{ id: 'bend-luck', cost: 'reaction', when: 'other-roll', pay: [{ res: 'sorcery-points', n: 2 }], roll: '1d4', note: 'прибавить или вычесть; после броска, до исхода' }],
+      acts: [{ id: 'bend-luck', cost: 'reaction', when: 'other-roll', pay: [{ res: 'sorcery-points', n: 2 }], roll: '1d4', hook: 'add-to-roll', note: 'прибавить или вычесть; после броска, до исхода' }],
     },
-    // По таблице волн бросают дважды и берут любой из двух.
+    // По таблице волн бросают дважды и берут любой из двух (ядро: engine/core/surge.js).
     { id: 'controlled-chaos', n: 'Контролируемый хаос', en: 'Controlled Chaos', hook: 'controlled-chaos' },
     {
       // Бросок урона заклинания, на кости максимум — одну такую кость бросить ещё раз и прибавить; раз в ход.
       id: 'spell-bombardment', n: 'Разрушительные заклинания', en: 'Spell Bombardment',
-      acts: [{ id: 'spell-bombardment', cost: 'free', when: 'dmg-roll', use: { n: 1, on: 'each-turn' }, note: 'только если на кости урона выпал максимум: эту кость бросают ещё раз и прибавляют' }],
+      acts: [{ id: 'spell-bombardment', cost: 'free', when: 'dmg-roll', use: { n: 1, on: 'each-turn' }, hook: 'spell-bombardment', note: 'только если на кости урона выпал максимум: эту кость бросают ещё раз и прибавляют' }],
     },
   ],
 };

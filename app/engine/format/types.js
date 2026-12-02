@@ -75,6 +75,14 @@ export {};
  * @property {Act[]} [acts]      что можно делать, пока эффект идёт
  * @property {string[]} [cond]   состояния на себе, пока идёт (невидимость)
  * @property {string[]} [tags]
+ * @property {Alter[]} [alter]   как меняются заклинания героя, пока идёт (с end 'cast-dmg'/'cast-save' — только следующее подходящее)
+ * @property {{heal?:Num, hook?:string}} [turn]  что случается в начале каждого вашего хода, пока идёт
+ */
+
+/**
+ * Таблица на кости (Волна дикой магии). Строка — умение «само» (cost 'auto') с диапазоном выпавшего lo–hi;
+ * строки идут подряд от 1 до die без дыр. Эффект строки с dur 'special' и roll длится выпавшее на roll число дней.
+ * @typedef {{id:Id, n:string, die:number, rows:Array<Act & {lo:number, hi:number}>}} Table
  */
 
 /**
@@ -236,7 +244,8 @@ export {};
  * @typedef {Base & {
  *   lvl?: number, grp?: string, pre?: Prereq,
  *   mods?: Mod[], res?: Resource[], acts?: Act[], spells?: Grant[], choose?: Choice[], modes?: Mode[],
- *   asi?: {from:string[], n:number}, steps?: Mod[][], implies?: string[], hook?: string, again?: boolean
+ *   asi?: {from:string[], n:number}, steps?: Mod[][], implies?: string[], hook?: string, again?: boolean,
+ *   table?: Table
  * }} Feature
  */
 

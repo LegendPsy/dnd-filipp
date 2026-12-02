@@ -147,7 +147,10 @@ export function derive(hero, rulesIn, opt = {}) {
   const ownerOf = (o) => ({ kind: o.kind, id: o.f.id, cls: o.cls, n: o.f.n });
   /** Уровень хозяина: уровень класса для умений класса, уровень персонажа для остального. @param {Owner} ow */
   const ownerLvl = (ow) => (ow.cls ? w.levels[ow.cls] ?? 0 : lvl);
-  for (const o of owned) scanActs(o.f.acts, ownerOf(o));
+  for (const o of owned) {
+    scanActs(o.f.acts, ownerOf(o));
+    scanActs(o.f.table?.rows, ownerOf(o)); // строки таблицы на кости (волна): их эффекты на герое ищутся здесь
+  }
   for (const x of items) if (itemOn(x)) scanActs(x.rec?.acts, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n });
 
   /** @type {Array<{a:any, rec:any, eff:any, owner:Owner}>} эффекты на самом герое */
@@ -630,7 +633,11 @@ export function derive(hero, rulesIn, opt = {}) {
       if (g.at && ownerLvl(ow) < g.at) continue;
       if (g.if && !splitIf(g.if, sctx, subst)) continue;
       const id = w.gswap.get(o.f.id)?.get(g.id) ?? g.id;
-      addSpell(id, { cls: g.cls ?? (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab, slot: g.slot, res: g.use ? g.id : undefined });
+      /** @type {any} */
+      const info = { cls: g.cls ?? (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab, slot: g.slot, res: g.use ? g.id : undefined };
+      // другая оплата (за единицы чародейства) и как она меняет заклинание: «Глаза тьмы», «Псионическое чародейство»
+      if (g.payAlt) Object.assign(info, { payAlt: g.payAlt, alter: g.alter });
+      addSpell(id, info);
     }
   }
   for (const [cid, list] of Object.entries(st.prep || {})) for (const id of /** @type {string[]} */ (list)) addSpell(id, { cls: cid, how: 'prepared' });
@@ -788,7 +795,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (a.pay) out.pay = a.pay.map((/** @type {any} */ p) => ({ ...p, n: p.n === undefined ? 1 : typeof p.n === 'number' || p.n === 'n' ? p.n : p.n }));
     if (a.if) {
       const ok = splitIf(a.if, sctx, subst);
-      out.ok = ok !== null;
+      // условие по хитам («Неземное восстановление»: хитов не больше половины) решается сейчас же
+      out.ok = ok !== null && hpOk(/** @type {any} */ (ok));
     }
     if (a.save) {
       const c = ow.cls ? casting[ow.cls] : undefined;
@@ -833,6 +841,13 @@ export function derive(hero, rulesIn, opt = {}) {
     if (!itemOn(x)) continue;
     for (const a of x.rec.acts || []) acts.push({ ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }), item: x.it.uid });
   }
+  // пока эффект идёт, его действия доступны (щит «Бастиона закона», телепорт волны)
+  for (const e of selfEff) {
+    for (const a of e.eff.acts || []) if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id });
+  }
+  /** Особые механики умений героя: hook → id умения (волна дикой магии, Контролируемый хаос). @type {Record<string, string>} */
+  const hooks = {};
+  for (const o of owned) if (o.f.hook && !(o.f.hook in hooks)) hooks[o.f.hook] = o.f.id;
 
   // ——— защита ———
   const DMG = Object.keys(D.DAMAGE);
@@ -892,6 +907,7 @@ export function derive(hero, rulesIn, opt = {}) {
     attacksPerAction,
     crit: critRange,
     acts,
+    hooks,
     flags: {
       castSomaticFull: flag('cast.somatic.full'),
       castOpportunity: flag('cast.opportunity'),

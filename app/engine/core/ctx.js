@@ -82,7 +82,7 @@ export class Ctx {
     this._sheet = null;
     /** @type {any} */
     this._subst = null;
-    /** Наложение изнутри умения (палочка, «Дикий спутник»): цена уже заплачена. @type {any} */
+    /** Наложение изнутри умения (палочка, «Дикий спутник») или волны дикой магии (surge): цена уже заплачена. @type {any} */
     this.viaAct = null;
   }
 
@@ -237,9 +237,10 @@ export class Ctx {
    * Бросок костей урона, лечения и прочего по формуле.
    * @param {string} f формула с костями: '2d6 + 4', '(slot+5)d6'
    * @param {{kind: string, of?: string, tags?: string[], owner?: any, more?: Record<string, number>, crit?: boolean,
-   *   critDice?: number, min?: number, reroll?: number, plus?: number}} o
+   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean}} o
    *   crit — кости удваиваются; critDice — ещё столько костей оружия; min — кость ниже числа считается им (Стихийный адепт);
-   *   reroll — кости не выше числа перебрасываются один раз (Сражение большим оружием); plus — прибавка к итогу
+   *   reroll — кости не выше числа перебрасываются один раз (Сражение большим оружием); plus — прибавка к итогу;
+   *   max — урон по максимуму: кубик не бросается, каждая кость — наибольшая (волна дикой магии)
    */
   dice(f, o) {
     const plan = toDice(this.subst()(f), this.vars(o.owner, o.more));
@@ -254,10 +255,10 @@ export class Ctx {
     for (const { n, d } of dice) {
       const sign = n < 0 ? -1 : 1;
       for (let i = 0; i < Math.abs(n); i++) {
-        let v = rollDie(d, this.src);
+        let v = o.max ? d : rollDie(d, this.src);
         /** @type {{d:number, v:number, was?:number}} */
         const x = { d, v };
-        if (o.reroll && v <= o.reroll) {
+        if (o.reroll && v <= o.reroll && !o.max) {
           x.was = v;
           v = rollDie(d, this.src);
           x.v = v;

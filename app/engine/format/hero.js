@@ -725,7 +725,7 @@ function abilities(r, b) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'turn', 'prep', 'modes'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'turn', 'prep', 'modes', 'surge'])) return;
   /** @param {string} p @param {any} hp */
   const hpOk = (p, hp) => {
     if (shape(r, p, hp, ['cur', 'temp'], []) && !(isInt(hp.cur) && hp.cur >= 0 && isInt(hp.temp) && hp.temp >= 0)) r.add(p, 'хиты: целые не меньше 0');
@@ -779,6 +779,7 @@ function state(r, hero, rules, w) {
     for (const g of o.f.spells || []) if (g.use) res.add(g.id); // врождённое заклинание с ограничением: ресурс по id заклинания
     for (const m of o.f.modes || []) modes.set(m.id, m);
     scan(o.f.acts);
+    scan(o.f.table?.rows);
   }
   for (const it of hero.bag?.items || []) scan(rules.items.get(it.id)?.acts);
   for (const [id, v] of Object.entries(s.res || {})) {
@@ -828,6 +829,14 @@ function state(r, hero, rules, w) {
     if (!(isInt(s.death.ok) && s.death.ok >= 0 && s.death.ok <= 3 && isInt(s.death.fail) && s.death.fail >= 0 && s.death.fail <= 3)) r.add('state.death', 'успехи и провалы 0–3');
   }
   if (s.insp !== undefined) count('state.insp', s.insp);
+  // волна дикой магии ждёт выбора: выпавшее на к100 (одно или два при «Контролируемом хаосе»)
+  if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again'])) {
+    const t = rules.tables.get(s.surge.table)?.t;
+    if (!t) r.add('state.surge.table', `таблицы «${s.surge.table}» нет`);
+    if (!Array.isArray(s.surge.rolls) || !s.surge.rolls.length || s.surge.rolls.length > 2 || !s.surge.rolls.every((/** @type {any} */ v) => isInt(v) && v >= 1 && v <= (t?.die ?? 100))) {
+      r.add('state.surge.rolls', 'одно или два выпавших на кости таблицы');
+    }
+  }
   if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left'])) {
     if (!rules.creatures.has(s.form.id)) r.add('state.form', `существа «${s.form.id}» нет`);
     if (!acts.has(s.form.via) && !rules.spells.has(s.form.via)) r.add('state.form.via', `«${s.form.via}» — у героя нет такого умения или заклинания`);
