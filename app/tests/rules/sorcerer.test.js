@@ -28,6 +28,8 @@ const PENDING = {
     'greater-restoration', 'wall-of-force',
     'shield', 'death-ward', 'ray-of-sickness', 'blindness-deafness', 'vampiric-touch', 'confusion', 'hold-monster',
     'color-spray', 'alter-self', 'phantom-steed', 'hallucinatory-terrain', 'mislead', 'sacred-flame',
+    // таблица волн дикой магии
+    'fireball', 'magic-missile', 'grease', 'levitate', 'fog-cloud', 'polymorph', 'mirror-image', 'fly',
   ],
   items: ['quarterstaff', 'dart', 'dagger', 'light-crossbow', 'sling', 'bolt', 'component-pouch', 'dungeoneers-pack', 'explorers-pack'],
   creatures: ['dire-wolf'],

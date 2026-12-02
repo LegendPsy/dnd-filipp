@@ -33,7 +33,7 @@ export const divineSoul = {
     {
       // Провалил спасбросок или промахнулся атакой: +2к4 к результату. Раз до короткого или продолжительного отдыха.
       id: 'favored-by-the-gods', n: 'Любимчик богов', en: 'Favored by the Gods',
-      acts: [{ id: 'favored-by-the-gods', cost: 'free', when: ['fail-save', 'miss'], use: { n: 1, on: 'short' }, roll: '2d4', note: 'прибавить к проваленному спасброску или промаху' }],
+      acts: [{ id: 'favored-by-the-gods', cost: 'free', when: ['fail-save', 'miss'], use: { n: 1, on: 'short' }, roll: '2d4', hook: 'add-to-roll', note: 'прибавить к проваленному спасброску или промаху' }],
     },
     {
       // Вы или союзник в 5 футах бросаете кости лечения заклинанием: 1 единица — перебросить сколько угодно костей один раз.

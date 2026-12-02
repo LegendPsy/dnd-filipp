@@ -100,6 +100,8 @@ export function makeRules(b) {
   const xvars = new Set();
   /** @type {Map<string, string[]>} */
   const groups = new Map();
+  /** Таблицы на кости (Волна дикой магии). @type {Map<string, {t:any, owner:any}>} */
+  const tables = new Map();
   /** @param {any[]|undefined} list @param {any} owner */
   const scanActs = (list, owner) => {
     for (const a of list || []) {
@@ -122,8 +124,10 @@ export function makeRules(b) {
     for (const g of f.spells || []) if (g?.use && !resources.has(g.id)) resources.set(g.id, { r: { id: g.id, max: g.use.n, on: g.use.on }, owner });
     for (const m of f.modes || []) if (m && !modes.has(m.id)) modes.set(m.id, { m, owner });
     scanActs(f.acts, owner);
+    scanActs(f.table?.rows, owner);
+    if (f.table && !tables.has(f.table.id)) tables.set(f.table.id, { t: f.table, owner });
     scanMods(f.mods);
-    for (const a of f.acts || []) scanMods(a.eff?.mods);
+    for (const a of [...(f.acts || []), ...(f.table?.rows || [])]) scanMods(a.eff?.mods);
     for (const s of f.steps || []) scanMods(s);
   });
   for (const o of b.options || []) {
@@ -158,6 +162,7 @@ export function makeRules(b) {
     modes,
     xvars,
     groups,
+    tables,
   };
 }
 
@@ -233,7 +238,7 @@ function oneOf(r, path, v, list, what) {
 
 /** @param {Report} r @param {string} path @param {any} v */
 function dur(r, path, v) {
-  if (v === 'inst' || v === 'disp' || v === 'special') return;
+  if (v === 'inst' || v === 'disp' || v === 'special' || v === 'next-turn-end') return;
   if (typeof v !== 'string' || !DUR.test(v)) r.add(path, `длительность «${v}» не по форме ('1 min', '8 h', 'inst', 'disp')`);
 }
 
@@ -415,7 +420,7 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn'])) return;
   if (e.id !== undefined && !ID.test(e.id)) r.add(path + '.id', `id «${e.id}» не по форме`);
   if (e.dur !== undefined) dur(r, path + '.dur', e.dur);
   if (e.conc !== undefined && typeof e.conc !== 'boolean') r.add(path + '.conc', 'да/нет');
@@ -424,6 +429,38 @@ function effect(r, path, e, ctx) {
   if (e.acts !== undefined) actList(r, path + '.acts', e.acts, ctx);
   for (const c of e.cond || []) oneOf(r, path + '.cond', c, D.CONDITIONS, 'состояние');
   tags(r, path, e.tags);
+  // как меняются заклинания героя, пока эффект идёт (с end 'cast-dmg' / 'cast-save' — только следующее подходящее)
+  if (e.alter !== undefined) alters(r, path + '.alter', e.alter, ctx);
+  // что случается в начале каждого вашего хода, пока эффект идёт
+  if (e.turn !== undefined && shape(r, path + '.turn', e.turn, [], ['heal', 'hook'])) {
+    if (e.turn.heal !== undefined) num(r, path + '.turn.heal', e.turn.heal, ctx);
+    if (e.turn.hook !== undefined) oneOf(r, path + '.turn.hook', e.turn.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
+  }
+}
+
+/**
+ * Таблица на кости (Волна дикой магии): строки — умения «само» с диапазоном lo–hi, без дыр и наложений от 1 до die.
+ * @param {Report} r @param {string} path @param {any} t @param {Ctx} ctx
+ */
+function table(r, path, t, ctx) {
+  if (!shape(r, path, t, ['id', 'n', 'die', 'rows'], [])) return;
+  if (!ID.test(t.id)) r.add(path + '.id', `id «${t.id}» не по форме`);
+  if (!(isInt(t.die) && t.die > 1)) r.add(path + '.die', 'грани кости: целое больше 1');
+  if (!Array.isArray(t.rows) || !t.rows.length) return r.add(path + '.rows', 'ждал непустой список строк');
+  let next = 1;
+  t.rows.forEach((/** @type {any} */ row, /** @type {number} */ i) => {
+    const p = `${path}.rows[${i}]`;
+    if (!isObj(row)) return r.add(p, 'ждал запись');
+    const { lo, hi, ...a } = row;
+    if (!(isInt(lo) && isInt(hi) && lo <= hi)) r.add(p, 'строке нужен диапазон lo ≤ hi');
+    else {
+      if (lo !== next) r.add(p, `строка начинается с ${lo}, а ждал ${next} (дыра или наложение)`);
+      next = hi + 1;
+    }
+    if (a.cost !== 'auto') r.add(p + '.cost', "строка таблицы случается сама: cost 'auto'");
+    act(r, p, a, ctx);
+  });
+  if (isInt(t.die) && next !== t.die + 1) r.add(path + '.rows', `строки кончаются на ${next - 1}, а кость до ${t.die}`);
 }
 
 /** @param {Report} r @param {string} path @param {any} t */
@@ -650,7 +687,7 @@ function base(r, path, o, want = {}) {
   if (o.fx !== undefined && !ID.test(o.fx)) r.add(path + '.fx', 'id эффекта');
 }
 
-const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'implies', 'hook', 'again'];
+const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'implies', 'hook', 'again', 'table'];
 
 /**
  * Умение, черта, вариант, состояние.
@@ -674,6 +711,7 @@ function feature(r, path, f, ctx, want = {}) {
     });
   }
   if (f.acts !== undefined) actList(r, path + '.acts', f.acts, ctx);
+  if (f.table !== undefined) table(r, path + '.table', f.table, ctx);
   if (f.spells !== undefined) f.spells.forEach((/** @type {any} */ g, /** @type {number} */ i) => grant(r, `${path}.spells[${i}]`, g, ctx));
   if (f.choose !== undefined) f.choose.forEach((/** @type {any} */ c, /** @type {number} */ i) => choice(r, `${path}.choose[${i}]`, c, ctx));
   if (f.modes !== undefined) {

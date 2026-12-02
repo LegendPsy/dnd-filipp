@@ -213,6 +213,7 @@ function zero(c) {
   c.emit('cond.on', { id: 'unconscious' });
   c.dirty();
   breakConc(c, 'zero');
+  endOn(c, 'zero'); // эффекты «пока хиты не упадут до 0» (горшок с цветами волны)
 }
 
 /** Смерть. @param {Ctx} c @param {string} why */

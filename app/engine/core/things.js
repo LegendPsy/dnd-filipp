@@ -178,10 +178,30 @@ export function inspSet(c, cmd) {
 /** mode.set {mode, opt}: выбрать режим (фаза луны). Смена в бою стоит, как сказано в режиме. @param {Ctx} c @param {any} cmd */
 export function modeSet(c, cmd) {
   const w = walkHero(c.h, c.rules, new Report());
-  const m = w.owned.flatMap((o) => o.f.modes || []).find((/** @type {any} */ x) => x.id === cmd.mode);
-  if (!m) c.no('none', 'Такого режима у героя нет');
-  if (!m.opts.some((/** @type {any} */ o) => o.id === cmd.opt)) c.no('bad', 'Такого варианта у режима нет');
-  if (m.change) c.spend(m.change.cost);
+  const o = w.owned.find((x) => (x.f.modes || []).some((/** @type {any} */ y) => y.id === cmd.mode));
+  const m = o?.f.modes.find((/** @type {any} */ x) => x.id === cmd.mode);
+  if (!o || !m) return c.no('none', 'Такого режима у героя нет');
+  if (!m.opts.some((/** @type {any} */ x) => x.id === cmd.opt)) c.no('bad', 'Такого варианта у режима нет');
+  const now = c.st.modes?.[cmd.mode];
+  if (now === cmd.opt) c.no('same', 'Этот вариант уже выбран');
+  // первый выбор бесплатный; потом — тем способом, что в change (с его уровня и за его цену), иначе после отдыха
+  if (now !== undefined && m.change) {
+    const lvl = o.cls ? w.levels[o.cls] ?? 0 : Object.values(w.levels).reduce((s, k) => s + /** @type {number} */ (k), 0);
+    if (m.change.at && lvl < m.change.at) c.no('later', `Сменить можно после продолжительного отдыха (так — с ${m.change.at} уровня)`, { go: 'rest.long' });
+    c.spend(m.change.cost);
+    const sh = c.sheet();
+    for (const p of m.change.pay || []) {
+      if (!p.res) continue;
+      const n = typeof p.n === 'number' ? p.n : 1;
+      const r = sh.res[p.res];
+      if (!r || r.left < n) c.no('no-res', `Не хватает: «${r?.n ?? p.res}» осталось ${r?.left ?? 0}, нужно ${n}`, { go: 'rest.long' });
+      c.st.res = { ...(c.st.res || {}), [p.res]: (c.st.res?.[p.res] || 0) + n };
+      c.emit('res.spend', { res: p.res, n });
+    }
+    c.emit('use', { act: m.change.id });
+    // то же бонусное действие годится на действие нового режима («Лунный феномен» при «Убывании и росте»)
+    if (m.change.cost === 'bonus' && c.fight && c.st.turn.me) c.st.turn.used.mode = `${cmd.mode}=${cmd.opt}`;
+  } else if (now !== undefined) c.no('rest', 'Сменить можно после продолжительного отдыха', { go: 'rest.long' });
   c.st.modes = { ...(c.st.modes || {}), [cmd.mode]: cmd.opt };
   c.emit('mode', { mode: cmd.mode, opt: cmd.opt });
   c.dirty();
