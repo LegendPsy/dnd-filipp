@@ -752,11 +752,12 @@ export const PAINT = {
     },
   },
 
-  // Некротическая энергия: жизнь уходит из тела. В точке удара свет
-  // прорывается короткими трещинами, и оттуда призрачные мятные струи
-  // стекают вниз, ветвятся, как жилы, у нижнего края растекаются; от струй
-  // поднимаются искры. Тело под ними бледнеет (светло-серая пелена, без
-  // темноты), потом всё гаснет.
+  // Некротическая энергия: жизнь уходит из тела. В точке удара прорываются
+  // короткие трещины, и оттуда призрачные мятные струи стекают вниз,
+  // ветвятся, как жилы, у нижнего края растекаются. Светятся только сами
+  // струи: ни ореола, ни вспышки, ни искр (Алексей: «трещина светится сама
+  // по себе, а не создаёт целое освещение»). Тело под ними бледнеет
+  // (светло-серая пелена, без темноты), потом всё гаснет.
   wither: {
     clip: true,
     init(it, env) {
@@ -837,18 +838,11 @@ export const PAINT = {
         const L = direct ? Math.max(20, room * (1.1 + 0.5 * rnd()) + 30) : (18 + 26 * rnd()) * ff;
         stream(c.x, c.y, h, 4, L, (1.5 + 0.35 * P) * (0.7 + 0.3 * ff) * (0.75 + 0.5 * rnd()), 0);
       }
-      // искры: поднимаются от струй, когда по месту прошёл свет
-      const motes = [];
-      const m = Math.round((5 + 2 * P) * ff * (env.low ? 0.5 : 1));
-      for (let i = 0; i < m && segs.length; i++) {
-        const sg = segs[Math.floor(rnd() * segs.length)];
-        motes.push({ x: sg.x2, y: sg.y2, s: sg.s, up: 12 + 22 * rnd(), dx: (rnd() - 0.5) * 10, life: 600 + 500 * rnd(), sz: 0.7 + 0.9 * rnd() });
-      }
-      it.data = { c, R: Math.hypot(r.w, r.h) * 1.05, segs, heads, motes, step };
+      it.data = { c, R: Math.hypot(r.w, r.h) * 1.05, segs, heads, step };
     },
     draw(ctx, it, env) {
       const { K, f } = it.o;
-      const { c, R, segs, heads, motes, step } = it.data;
+      const { c, R, segs, heads, step } = it.data;
       const { r } = bodyRect(it, env);
       const t = it.t;
       const k = t / it.life;
@@ -857,29 +851,19 @@ export const PAINT = {
       const g = env.still ? 1 : ease(t / Math.max(1, it.o.grow));
       // пелена: цвет уходит пятном от точки, светло-серая
       const gr = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, Math.max(2, R * g));
-      gr.addColorStop(0, col([238, 242, 240], 0.4 * a));
-      gr.addColorStop(0.7, col([214, 224, 220], 0.26 * a));
+      gr.addColorStop(0, col([234, 238, 236], 0.32 * a));
+      gr.addColorStop(0.7, col([214, 224, 220], 0.2 * a));
       gr.addColorStop(1, col([214, 224, 220], 0));
       ctx.fillStyle = gr;
       ctx.fillRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4);
       // сколько пути прошёл свет: рывок прорыва, потом стекает с разгоном
       const ts = t / 1000;
       const D = env.still ? 1e9 : 150 * ts + 140 * ts * ts;
-      /** когда свет дошёл до пути s, мс (обратное к D) @param {number} sv */
-      const sTime = (sv) => ((-150 + Math.sqrt(150 * 150 + 4 * 140 * sv)) / (2 * 140)) * 1000;
-      ctx.globalCompositeOperation = 'lighter';
+      // струи рисуются обычным наложением, без сложения света: светятся
+      // сами, вокруг не светлеет
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      // вспышка прорыва в точке
-      if (!env.still && t < 260) {
-        const fl = 1 - t / 260;
-        glowDisc(ctx, c, 10 + 14 * (1 - fl), [
-          [0, K.core, 0.85 * fl * a],
-          [0.5, K.glow, 0.35 * fl * a],
-          [1, K.glow, 0],
-        ]);
-      }
-      // три толщины, у каждой свои проходы: мягкий ореол, тело струи, светлая сердцевина
+      // три толщины, у каждой свои проходы: тело струи и светлая сердцевина
       const BW = [0.8, 1.6, 2.6];
       const paths = BW.map(() => new Path2D());
       for (const sg of segs) {
@@ -891,11 +875,6 @@ export const PAINT = {
       }
       for (let bi = 0; bi < 3; bi++) {
         const bw = BW[bi];
-        if (!env.low) {
-          ctx.lineWidth = bw * 2.6 + 1.5;
-          ctx.strokeStyle = col(K.glow, 0.11 * a);
-          ctx.stroke(paths[bi]);
-        }
         ctx.lineWidth = bw;
         ctx.strokeStyle = col(K.glow, 0.85 * a);
         ctx.stroke(paths[bi]);
@@ -916,18 +895,7 @@ export const PAINT = {
         const y = h.pts[j * 2 + 1];
         ctx.fillStyle = col(K.core, 0.9 * a);
         ctx.beginPath();
-        ctx.arc(x, y, 1.5, 0, TAU);
-        ctx.fill();
-      }
-      // искры поднимаются и гаснут
-      for (const mo of motes) {
-        if (mo.s > D) continue;
-        const age = t - sTime(mo.s);
-        if (age < 0 || age > mo.life) continue;
-        const u = age / mo.life;
-        ctx.fillStyle = col(K.core, 0.85 * a * (1 - u));
-        ctx.beginPath();
-        ctx.arc(mo.x + mo.dx * u, mo.y - mo.up * ease(u), mo.sz, 0, TAU);
+        ctx.arc(x, y, 1.1, 0, TAU);
         ctx.fill();
       }
     },
@@ -1408,83 +1376,6 @@ export const PAINT = {
     },
   },
 
-  // Некротическая энергия: жизнь высасывается — бледные огоньки со всех
-  // сторон стягиваются по спирали в точку удара и гаснут в ней. У кубика
-  // огоньки уходят из него вверх.
-  drain: {
-    life: 1300,
-    init(it, env) {
-      const { P, x, y, die } = it.o;
-      const rnd = it.rand;
-      const n = Math.round((die ? 7 + P : 14 + 2 * P) * (env.low ? 0.6 : 1));
-      const ws = [];
-      for (let i = 0; i < n; i++) {
-        ws.push({
-          th: rnd() * TAU,
-          R0: die ? die.r * 0.5 * rnd() : 46 + 64 * rnd() + 6 * P,
-          spin: (rnd() < 0.5 ? -1 : 1) * (0.5 + 0.6 * rnd()),
-          born: rnd() * 280,
-          life: 620 + 380 * rnd(),
-          sz: 1.4 + 1.4 * rnd(),
-          up: 26 + 26 * rnd(),
-          ph: rnd() * TAU,
-        });
-      }
-      it.data = { ws, at: die ? null : { x, y } };
-    },
-    draw(ctx, it, env) {
-      if (env.still) return;
-      const { K, die } = it.o;
-      const at = die ? dieAt(die) : it.data.at;
-      const k = it.t / it.life;
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.lineCap = 'round';
-      let arrived = 0;
-      /** где огонёк в долю жизни u @param {any} w @param {number} u */
-      const pos = (w, u) => {
-        if (die) {
-          const e = ease(u);
-          return { x: at.x + Math.cos(w.th) * w.R0 + Math.sin(u * 5 + w.ph) * 3 * e, y: at.y + Math.sin(w.th) * w.R0 * 0.5 - w.up * e };
-        }
-        const rr = w.R0 * (1 - Math.pow(u, 1.7));
-        const an = w.th + w.spin * u;
-        return { x: at.x + Math.cos(an) * rr, y: at.y + Math.sin(an) * rr };
-      };
-      for (const w of it.data.ws) {
-        const age = it.t - w.born;
-        if (age < 0) continue;
-        if (age > w.life) {
-          arrived++;
-          continue;
-        }
-        const u = age / w.life;
-        const al = (u < 0.15 ? u / 0.15 : 1) * (u > 0.8 ? (1 - u) / 0.2 : 1);
-        // мягкий огонёк с тающим хвостом из капель света (без твёрдой головки)
-        for (let j = 5; j >= 0; j -= env.low ? 2 : 1) {
-          const p = pos(w, Math.max(0, u - j * 0.028));
-          const fade = 1 - j / 6;
-          ctx.fillStyle = col(K.glow, 0.13 * al * fade);
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, w.sz * (0.9 + 1.1 * fade), 0, TAU);
-          ctx.fill();
-        }
-        const p = pos(w, u);
-        ctx.fillStyle = col(K.core, 0.7 * al);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, w.sz * 0.6, 0, TAU);
-        ctx.fill();
-      }
-      // в точке удара огоньки собираются в бледный свет и гаснут вместе с ним
-      if (!die && arrived > 0) {
-        const share = arrived / it.data.ws.length;
-        glowDisc(ctx, at, 10 + 8 * share, [
-          [0, K.core, 0.4 * share * (1 - k)],
-          [1, K.glow, 0],
-        ]);
-      }
-    },
-  },
-
   // Силовое поле: мгновенный блик невидимой стены по телу, следа не остаётся.
   pane: {
     life: 340,
@@ -1574,51 +1465,6 @@ export const PAINT = {
         ctx.fill();
         ctx.strokeStyle = col(K.glow, 0.5 * a);
         ctx.stroke();
-        ctx.restore();
-      }
-    },
-  },
-
-  // Некротическая энергия: светлый пепел осыпается с нижнего края и тихо падает.
-  ash: {
-    life: 2300,
-    init(it, env) {
-      const { P, die, from } = it.o;
-      const rnd = it.rand;
-      /** @type {{x: number, y: number, w: number}} */
-      const src = die ? { x: dieAt(die).x - die.r * 0.7, y: dieAt(die).y + die.r * 0.5, w: die.r * 1.4 } : from;
-      const n = Math.round((die ? 6 + P : 8 + 2 * P) * (env.low ? 0.5 : 1));
-      const ps = [];
-      for (let i = 0; i < n; i++) {
-        ps.push({
-          x: src.x + rnd() * src.w,
-          y: src.y - rnd() * 3,
-          vx: (rnd() - 0.5) * 0.02,
-          vy: 0.015 + 0.04 * rnd(),
-          ph: rnd() * TAU,
-          born: rnd() * 420,
-          life: 1100 + 700 * rnd(),
-          s: 0.8 + 1.4 * rnd(),
-          rot: rnd() * TAU,
-        });
-      }
-      it.data = { ps };
-    },
-    draw(ctx, it, env) {
-      if (env.still) return;
-      const { K } = it.o;
-      for (const p of it.data.ps) {
-        const age = it.t - p.born;
-        if (age < 0 || age > p.life) continue;
-        const u = age / p.life;
-        const px = p.x + p.vx * age + Math.sin(age / 170 + p.ph) * 2.2;
-        const py = p.y + p.vy * age + 0.5 * 0.00003 * age * age;
-        const a = 0.78 * (u < 0.1 ? u / 0.1 : (1 - u) / 0.9);
-        ctx.fillStyle = col(p.s > 1.6 ? K.core : K.glow, a);
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate(p.rot + age / 400);
-        ctx.fillRect(-p.s, -p.s * 0.6, p.s * 2, p.s * 1.2);
         ctx.restore();
       }
     },

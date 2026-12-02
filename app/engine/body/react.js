@@ -215,17 +215,17 @@ export const DAMAGE = {
   necro: {
     id: 'necro',
     name: 'Некротическая энергия',
-    say: 'жизнь уходит: в точке удара свет прорывается трещинами, призрачные мятные струи стекают вниз и ветвятся, как жилы, тело бледнеет и никнет, огоньки стягиваются в точку',
+    say: 'жизнь уходит: в точке удара прорываются трещины, по ним вниз стекают призрачные мятные струи и ветвятся, как жилы; светятся только сами струи, тело бледнеет и никнет',
     glow: [104, 240, 184],
     core: [226, 255, 240],
     move: {
       act: 'hit',
       feel: { imp: 0.5, reach: 0.9, neigh: 0.7, wave: 0.6, spin: 0.25, tilt: 0.7, press: 1.4, sink: 0.7 },
       tune: { f: 0.48, z: 1.6, ms: 1600, min: 0.35 },
-      settle: { delay: 120, s: 0.8, y: 0.12, tx: 0.45, min: 0.35 },
+      settle: { delay: 0, s: 0.8, y: 0.12, tx: 0.45, min: 0.35 },
     },
-    look: { coat: 'wither', min: 0.5, life: 2700, grow: 600, burst: ['drain'] },
-    die: { move: { up: 0.15, slide: 0.1, spin: 0.15, sway: 0.4 }, coat: { ch: 'necro', amount: 1, life: 2800 }, around: ['drain'] },
+    look: { coat: 'wither', min: 0.5, life: 2700, grow: 600, burst: [] },
+    die: { move: { up: 0.15, slide: 0.1, spin: 0.15, sway: 0.4 }, coat: { ch: 'necro', amount: 1, life: 2800 }, around: [] },
   },
   rad: {
     id: 'rad',

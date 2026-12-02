@@ -352,7 +352,6 @@ function coatOver(ctx, s, sx, sy, vis, cx, cy, k, coat, seed) {
       }
     }
     for (const [lw, c, al] of /** @type {[number, string, number][]} */ ([
-      [k * 0.13, '104,240,184', 0.22],
       [k * 0.05, '150,255,206', 0.9],
       [k * 0.02, '236,255,246', 1],
     ])) {
