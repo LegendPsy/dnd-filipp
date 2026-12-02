@@ -112,6 +112,8 @@ export const BOOKS = {
   idrotf: { n: 'Долина Ледяного Ветра: Иней Девы', en: 'Icewind Dale: Rime of the Frostmaiden' },
   pota: { n: 'Принцы Апокалипсиса', en: 'Princes of the Apocalypse' },
   llk: { n: 'Потерянная лаборатория Квалиша', en: 'Lost Laboratory of Kwalish' },
+  paitm: { n: 'Плейнскейп: Приключения в Мультивселенной', en: 'Planescape: Adventures in the Multiverse' },
+  sais: { n: 'Spelljammer: Приключения в космосе', en: 'Spelljammer: Adventures in Space' },
 };
 // Русские имена книг для экрана сверяет тред текстов (D3); числа правил от них не зависят.
 
@@ -415,6 +417,8 @@ export const TAGS = {
   teleport: 'перемещение', light: 'свет', darkness: 'тьма', summon: 'призыв', heal: 'лечение',
   sound: 'звуковое', concentration: 'концентрация', grapple: 'захват', alcohol: 'алкоголь',
   'magic-missile': 'заклинание «Волшебная стрела»',
+  'weapon-attack': 'атаки оружием',
+  chosen: 'существо, выбранное заклинанием',
 };
 
 /**

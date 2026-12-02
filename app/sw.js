@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '9618c8af8e3a';
+const VERSION = 'eaf76f9fe2f7';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "7d819211275ae166",
@@ -32,7 +32,7 @@ const FILES = {
  "engine/core/things.js": "b2c33ca1fde9422a",
  "engine/core/time.js": "a3df88634eba0ab5",
  "engine/format/check.js": "461f5936c6bb1311",
- "engine/format/dict.js": "9c37299f95ed4e89",
+ "engine/format/dict.js": "12bf56a292487012",
  "engine/format/formula.js": "3e764c759863262d",
  "engine/format/hero.js": "5cf3405afe22c167",
  "engine/format/messages.js": "887f6ea72b376721",
@@ -40,7 +40,7 @@ const FILES = {
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "8f084f1e867cc840",
+ "engine/shell/version.js": "8bf057981a4ef584",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -52,12 +52,16 @@ const FILES = {
  "rules/2014/classes/sorcerer/index.js": "2a25ef530f99e014",
  "rules/2014/classes/sorcerer/origins-dsotdq.js": "d58660f78a2badba",
  "rules/2014/classes/sorcerer/origins-phb.js": "16bc62219dd744f4",
- "rules/2014/classes/sorcerer/origins-tce.js": "45cb8bc8b8de494c",
+ "rules/2014/classes/sorcerer/origins-tce.js": "1bd5cab3b2197624",
  "rules/2014/classes/sorcerer/origins-xge.js": "ee90a6f400de84cb",
  "rules/2014/classes/sorcerer/wild-surge.js": "6da3b4b079497b68",
  "rules/2014/common.js": "d89bf10f2d63a803",
- "rules/2014/index.js": "7535d7f243e399b2",
+ "rules/2014/index.js": "cdaa75f93bd7f669",
  "rules/2014/options/metamagic.js": "0df0ed7f8c4f1a6f",
+ "rules/2014/spells/cantrips.js": "250b67351e01d400",
+ "rules/2014/spells/index.js": "a2ab7f7172d18ae3",
+ "rules/2014/spells/level1.js": "763520cb1549f91d",
+ "rules/2014/spells/level2.js": "fc1f70df54a28bbc",
  "skins/base/emblem.svg": "6eb69eeb093beeec",
  "skins/base/skin.css": "c18f27965e49487b",
  "stand/index.html": "c431245b25127b2b",
