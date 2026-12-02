@@ -2,7 +2,7 @@
 // Исходник: engine/body/overlay.js
 import { CH } from './kinds.js';
 import { seeded } from './rand.js';
-import { PAINT, GL_MATS, roundRect } from './paint.js';
+import { PAINT, GL_MATS, GL_REAL, roundRect } from './paint.js';
 import { createGLLayer } from './gl/layer.js';
 import { snapBody } from './gl/snap.js';
 export function createOverlay(scene, opts = {}) {
@@ -24,7 +24,7 @@ export function createOverlay(scene, opts = {}) {
     const glx = opts.gl === false ? null : createGLLayer(root);
     if (glx) {
         for (const [name, body] of Object.entries(GL_MATS))
-            glx.define(name, body);
+            glx.define(name, body, GL_REAL.has(name));
         glx.warm('ink');
         glx.warm('tex');
         glx.warm('piece');
