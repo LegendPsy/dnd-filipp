@@ -20,14 +20,16 @@
 //     НАСТОЯЩИЕ куски карточки (снимок тела, общая основа snap.js и
 //     shatter.js): свой фон, рамка, надписи. Кусок взлетает, кувыркается
 //     (то лицом, то светлой изнанкой-сколом), падает на стол, подскакивает и
-//     ложится; на месте ушедших кусков светлое свежее нутро со светящейся
-//     кромкой; к концу куски тают, место затягивается;
+//     ложится; на месте ушедших кусков открывается основание — разбитый
+//     светлый материал, на котором держалась карточка (непрозрачный, с
+//     рельефом и крошкой), по краю воронки светлый скол; потом карточка
+//     срастается обратно от края к середине, по шву бежит светлая кромка;
 //   осколки (rubble) — светлые пластинки вылетают из точки, кувыркаются
 //     (грань то ловит свет, то гаснет), падают на стол, подскакивают и
 //     ложатся плашмя; мелкая крошка; на месте падения — пыльный хлопок.
 // Пыль — обычное наложение (не свет), вспышка, трещины и осколки — сложение.
 
-import { TAU, MAX_SPOTS, clamp01, ease, noise1, mix } from './kit.js';
+import { TAU, MAX_SPOTS, clamp01, ease, smooth, noise1, mix } from './kit.js';
 import { circlePts } from './shape.js';
 import { cut, seedsAround } from './shatter.js';
 
@@ -109,6 +111,50 @@ vec4 shade(){
   float A = vis * (crack + halo + tilt + lip) + (dent + rim) * heal;
   float hot = clamp(crack * 1.2 + rim + lip, 0.0, 1.0);
   return vec4(mix(uK1, uK2, hot), A * uA.x);
+}`,
+  chipBed: `
+// Основание под выломанными кусками (просьба Алексея: под плиткой не та же
+// плитка, а разбитый материал, на котором она держалась). Непрозрачное,
+// светлое: шершавая известь, рельеф из шума с освещением сверху слева,
+// раздробленные зёрна, светлая крошка. Потом карточка срастается обратно:
+// с края воронки к середине, по шву бежит светлая кромка.
+// uA = (прозрачность, время с, зерно, слабый); uB = (точка удара x, y, фронт срастания px, радиус воронки px)
+vec4 shade(){
+  vec2 p = vUV;
+  vec2 d = p - uB.xy;
+  float r = length(d);
+  bool low = uA.w > 0.5;
+  float z = uA.z;
+  // фронт срастания: неровный, бежит от края к середине
+  float wob = (vnoise(vec2(atan(d.y, d.x) * 2.2 + z, z)) - 0.5) * 6.0;
+  float front = uB.z - (r + wob);
+  if (front < -1.2) return vec4(0.0);
+  // раздробленные глыбки: у каждой своя наклонённая грань (свет сверху слева
+  // ложится на них по-разному), между ними щели с бликом на верхнем крае
+  vec3 L = normalize(vec3(-0.6, -0.7, 0.8));
+  vec3 c3 = cells(p / 6.0 + z, 0.0);
+  vec2 tiltv = (hash22(vec2(c3.z * 97.0, z)) - 0.5) * 1.1;
+  // мягкие бугры внутри глыбки
+  float h = fbm3(p * 0.11 + z);
+  vec2 g = low ? vec2(0.0) : vec2(dFdx(h), dFdy(h)) * 4.0;
+  vec3 nrm = normalize(vec3(tiltv - g, 1.0));
+  float sh = clamp(0.5 + 0.62 * dot(nrm, L), 0.55, 1.15);
+  float gap = c3.y - c3.x;
+  float seam = 1.0 - smoothstep(0.0, 0.1, gap);
+  sh *= 1.0 - 0.22 * seam;
+  // чем ближе к середине удара, тем глубже вмято (чуть темнее, но светлое)
+  float deep = exp(-pow(r / max(uB.w * 0.5, 1.0), 2.0));
+  sh *= 1.0 - 0.1 * deep;
+  vec3 base = mix(uK1, uK2, 0.2 + 0.45 * h);
+  // светлая крошка лежит сверху: редкие мелкие зёрна
+  float crumb = 0.0;
+  if (!low) { vec3 c4 = cells(p / 1.8 + z * 2.3, 0.0); crumb = step(0.9, c4.z) * smoothstep(0.3, 0.1, c4.x); }
+  vec3 col = base * sh + crumb * 0.15;
+  // шов срастания: светлая кромка по фронту
+  float lip = exp(-pow(front / 1.3, 2.0)) * step(uB.z, uB.w * 1.05);
+  col = mix(col, uK2, clamp(lip * 0.9, 0.0, 1.0));
+  float A = smoothstep(-1.2, 0.4, front);
+  return vec4(col, A * uA.x);
 }`,
   dustPuffs: `
 // uS[i] = (x, y, радиус, прозрачность), uS2[i].x = зерно; uA.x = время с
@@ -370,9 +416,49 @@ export const BLUNT = {
           bounce: 0.28 + 0.12 * rnd(),
           life: 1350 + 300 * rnd(),
           d: 0,
+          /** @type {number[][]} */
+          rims: [],
         };
       });
-      it.data.gl = { snap, pieces, rect: { ...r } };
+      // кромка воронки: стороны кусков, за которыми осталась целая карточка
+      // (сосед — зерно ограды или край карточки); между ушедшими кусками кромки нет
+      const all = seeds.concat(fence);
+      const nSeeds = seeds.length >> 1;
+      let Rmax = 0;
+      for (const p of pieces) {
+        /** @type {number[][]} */
+        const rims = [];
+        const n = p.xy.length >> 1;
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n;
+          const ax = p.xy[i * 2];
+          const ay = p.xy[i * 2 + 1];
+          const bx = p.xy[j * 2];
+          const by = p.xy[j * 2 + 1];
+          Rmax = Math.max(Rmax, Math.hypot(ax - x, ay - y));
+          const mx = (ax + bx) / 2;
+          const my = (ay + by) / 2;
+          const ml = Math.hypot(mx - p.x, my - p.y) || 1;
+          const qx = mx + ((mx - p.x) / ml) * 2;
+          const qy = my + ((my - p.y) / ml) * 2;
+          let outer = qx < r.x || qy < r.y || qx > r.x + r.w || qy > r.y + r.h;
+          if (!outer) {
+            let best = Infinity;
+            let bi = -1;
+            for (let k = 0; k < all.length; k += 2) {
+              const dd = (all[k] - qx) ** 2 + (all[k + 1] - qy) ** 2;
+              if (dd < best) {
+                best = dd;
+                bi = k >> 1;
+              }
+            }
+            outer = bi >= nSeeds;
+          }
+          if (outer) rims.push([ax, ay, bx, by]);
+        }
+        p.rims = rims;
+      }
+      it.data.gl = { snap, pieces, rect: { ...r }, Rmax, seed: rnd() * 40 };
     },
     /** @param {Pen} g @param {Item} it @param {Env} env */
     draw(g, it, env) {
@@ -389,22 +475,30 @@ export const BLUNT = {
         for (let i = 0; i < xy.length; i += 2) o.push(M[0] * xy[i] + M[2] * xy[i + 1] + M[4], M[1] * xy[i] + M[3] * xy[i + 1] + M[5]);
         return o;
       };
-      // 1) светлое нутро на месте выломанных кусков, кромка светится
-      const heal = 1 - clamp01((k - 0.62) / 0.38);
-      const ha = clamp01(t / 40) * heal;
+      // 1) основание под ушедшими кусками: разбитый светлый материал (непрозрачный —
+      //    карточки под ним больше нет); потом карточка срастается от края к середине
+      const at = { x: M[0] * it.o.x + M[2] * it.o.y + M[4], y: M[1] * it.o.x + M[3] * it.o.y + M[5] };
+      const grow = clamp01((t - 950) / 900);
+      const Rf = (G.Rmax + 6) * (1 - smooth(grow));
+      const ba = clamp01(t / 30);
       g.over();
-      for (const p of G.pieces) {
-        const pts = tr(p.xy);
-        const cx = M[0] * p.x + M[2] * p.y + M[4];
-        const cy = M[1] * p.x + M[3] * p.y + M[5];
-        g.fan(cx, cy, pts, (u) => (u < 0.5 ? [K.glow, 0.26 * ha] : u < 1 ? [K.glow, 0.32 * ha] : [K.core, 0.5 * ha]), [0.82, 1]);
-      }
+      const U = {
+        a: [ba, t / 1000, G.seed, env.low ? 1 : 0],
+        b: [at.x, at.y, Rf, G.Rmax],
+        k1: K.glow,
+        k2: K.core,
+      };
+      for (const p of G.pieces) g.matPoly('chipBed', tr(p.xy), U, 1);
+      // кромка воронки: светлый скол по краю целой карточки, гаснет по мере срастания
       g.add();
-      for (const p of G.pieces) {
-        const pts = tr(p.xy);
-        pts.push(pts[0], pts[1]);
-        g.line(pts, 0.9, K.core, 0.45 * ha, 0.4, false);
-      }
+      const ra = ba * (1 - smooth(grow * 1.4));
+      if (ra > 0.01)
+        for (const p of G.pieces)
+          for (const e of p.rims) {
+            const pts = tr(e);
+            g.line(pts, 1.6, K.glow, 0.35 * ra, 0.8);
+            g.line(pts, 0.7, K.core, 0.8 * ra, 0.3);
+          }
       // 2) сами куски карточки: летят, кувыркаются, падают
       g.over();
       for (const p of G.pieces) {
