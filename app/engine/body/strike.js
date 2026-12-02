@@ -103,16 +103,6 @@ export function createStrikes(scene, opts = {}) {
         over.sprite('shards', { K, P, x: M[0] * q.x + M[2] * q.y + M[4], y: M[1] * q.x + M[3] * q.y + M[5], seed: seq++ });
       });
     }
-    // некротическая энергия: с нижнего края осыпается светлый пепел
-    if (L.coat === 'wither' && !world.still) {
-      world.after(L.grow * 0.6, () => {
-        const M = over.mat(b);
-        const r = b.rect;
-        const x0 = M[0] * r.x + M[2] * (r.y + r.h) + M[4];
-        const y0 = M[1] * r.x + M[3] * (r.y + r.h) + M[5];
-        over.sprite('ash', { K, P: P * f, from: { x: x0, y: y0, w: r.w * (1 + b.p[5]) }, seed: seq++ });
-      });
-    }
   }
 
   /**

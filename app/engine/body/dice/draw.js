@@ -115,7 +115,7 @@ export const COAT = {
   ice: { lo: [150, 192, 232], hi: [236, 248, 255], k: 0.62, edge: [244, 252, 255] },
   acid: { lo: [168, 214, 92], hi: [234, 255, 170], k: 0.36, edge: [232, 255, 170] },
   poi: { lo: [118, 196, 118], hi: [204, 255, 196], k: 0.45, edge: [196, 255, 186] },
-  necro: { lo: [178, 190, 184], hi: [232, 244, 236], k: 0.72, edge: [232, 250, 240] },
+  necro: { lo: [176, 188, 184], hi: [228, 240, 236], k: 0.72, edge: [150, 255, 206] },
   rad: { lo: [255, 232, 186], hi: [255, 253, 240], k: 0.7, edge: [255, 250, 228] },
   elec: { lo: [150, 186, 255], hi: [232, 244, 255], k: 0.28, edge: [226, 240, 255] },
 };
@@ -329,6 +329,35 @@ function coatOver(ctx, s, sx, sy, vis, cx, cy, k, coat, seed) {
       ctx.ellipse(x, y, R, R * (0.7 + 0.3 * rnd()), rnd() * Math.PI, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+    }
+  }
+  // некротическая энергия: призрачные мятные струи стекают по граням и ветвятся
+  const necro = coat.necro ?? 0;
+  if (necro > 0) {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const st = k * 0.12;
+    const path = new Path2D();
+    for (let i = 0; i < 4; i++) {
+      let x = cx + (rnd() - 0.5) * 1.1 * k;
+      let y = cy - k * (0.5 + 0.35 * rnd());
+      let h = Math.PI / 2 + (rnd() - 0.5) * 0.8;
+      const L = k * (0.7 + 0.8 * rnd()) * Math.min(1, necro * 1.3);
+      path.moveTo(x, y);
+      for (let d = 0; d < L; d += st) {
+        h += (Math.PI / 2 - h) * 0.2 + (rnd() - 0.5) * 0.6;
+        x += Math.cos(h) * st;
+        y += Math.sin(h) * st;
+        path.lineTo(x, y);
+      }
+    }
+    for (const [lw, c, al] of /** @type {[number, string, number][]} */ ([
+      [k * 0.05, '150,255,206', 0.9],
+      [k * 0.02, '236,255,246', 1],
+    ])) {
+      ctx.lineWidth = Math.max(0.5, lw);
+      ctx.strokeStyle = `rgba(${c},${(al * necro).toFixed(3)})`;
+      ctx.stroke(path);
     }
   }
   ctx.restore();
