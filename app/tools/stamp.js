@@ -6,9 +6,10 @@
 // Версия это отпечаток всех файлов приложения. Сервис-воркер (sw.js) получает
 // список файлов с отпечатками и скачивает их на телефон целиком; файл с чужим
 // отпечатком (например, сервер ещё не обновился) он не примет и попробует позже.
-import { writeFileSync, readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { writeFileSync, readFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { APP_DIR, GENERATED, SAFE_NAME, listAppFiles, fileHash, versionOf, readAppFile } from './files.js';
+import { buildLegacy, legacyOnDisk } from './legacy.js';
 
 const SW_SRC = 'engine/shell/sw-src.js';
 const NOTE = '// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.\n';
@@ -48,11 +49,13 @@ export function build(dir = APP_DIR) {
     `const VERSION = '${version}';\n` +
     `const FILES = ${JSON.stringify(sorted, null, 1)};\n\n` +
     src;
+  const outputs = { 'engine/shell/version.js': versionJs, 'sw.js': swJs };
   return {
     version,
     files: sorted,
     totalBytes,
-    outputs: { 'engine/shell/version.js': versionJs, 'sw.js': swJs },
+    // + запасная копия кода для старых телефонов (tools/legacy.js)
+    outputs: { ...outputs, ...buildLegacy(outputs, dir) },
   };
 }
 
@@ -66,10 +69,13 @@ if (isMain) {
   const stale = Object.entries(res.outputs).filter(
     ([p, text]) => !existsSync(join(APP_DIR, p)) || readFileSync(join(APP_DIR, p), 'utf8') !== text
   );
+  // Лишние файлы запасной копии (их исходник удалён или переименован).
+  const extra = legacyOnDisk().filter((p) => !(p in res.outputs));
   if (check) {
-    if (stale.length) {
+    if (stale.length || extra.length) {
+      const names = [...stale.map(([p]) => p), ...extra];
       console.error(
-        `Штамп устарел: ${stale.map(([p]) => 'app/' + p).join(', ')}.\n` +
+        `Штамп устарел: ${names.slice(0, 8).map((p) => 'app/' + p).join(', ')}${names.length > 8 ? ` и ещё ${names.length - 8}` : ''}.\n` +
           'Выполни `cd app && npm run stamp` и закоммить результат.\n' +
           'Если это после вливания main с конфликтом в app/sw.js: возьми любую сторону конфликта и снова запусти `npm run stamp`.'
       );
@@ -77,10 +83,15 @@ if (isMain) {
     }
     console.log(`Штамп в порядке: версия ${res.version}, файлов ${Object.keys(res.files).length}, вес ${kb(res.totalBytes)}.`);
   } else {
-    for (const [p, text] of stale) writeFileSync(join(APP_DIR, p), text);
+    for (const [p, text] of stale) {
+      mkdirSync(dirname(join(APP_DIR, p)), { recursive: true });
+      writeFileSync(join(APP_DIR, p), text);
+    }
+    for (const p of extra) rmSync(join(APP_DIR, p));
+    const changed = [...stale.map(([p]) => p), ...extra.map((p) => p + ' (удалён)')];
     console.log(
       `Версия ${res.version}: файлов ${Object.keys(res.files).length}, скачивается ${kb(res.totalBytes)}.` +
-        (stale.length ? ` Обновлено: ${stale.map(([p]) => p).join(', ')}.` : ' Ничего не изменилось.')
+        (changed.length ? ` Обновлено: ${changed.slice(0, 6).join(', ')}${changed.length > 6 ? ` и ещё ${changed.length - 6}` : ''}.` : ' Ничего не изменилось.')
     );
   }
 }

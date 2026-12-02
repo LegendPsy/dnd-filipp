@@ -11,9 +11,10 @@ export const APP_DIR = fileURLToPath(new URL('..', import.meta.url)).replace(/[\
 /** Файлы, которые собираются автоматически и не входят в общий отпечаток. */
 export const GENERATED = ['sw.js', 'engine/shell/version.js'];
 
-/** Что НЕ скачивается на телефон: инструменты разработки, проверки, описания, исходник sw.js. */
-const SKIP_DIRS = new Set(['node_modules', 'tests', 'tools', '.git']);
-const SKIP_FILES = [/^sw-src\.js$/, /\.md$/i, /^package(-lock)?\.json$/, /^tsconfig.*\.json$/, /\.d\.ts$/, /^\.git(ignore|keep)$/, /^\.DS_Store$/];
+/** Что НЕ скачивается на телефон: инструменты разработки, проверки, описания, исходник sw.js,
+ *  запасная копия кода для старых телефонов (legacy/, её грузят только они и только из сети). */
+const SKIP_DIRS = new Set(['node_modules', 'tests', 'tools', '.git', 'legacy']);
+const SKIP_FILES = [/^sw-src\.js$/, /\.md$/i, /^package(-lock)?\.json$/, /^tsconfig.*\.json$/, /\.d\.ts$/, /^\.git(ignore|keep|attributes)$/, /^\.DS_Store$/];
 
 /** Имя файла: только латиница, цифры, точка, дефис, подчёркивание (иначе на телефоне ломаются адреса). */
 export const SAFE_NAME = /^[a-z0-9._-]+$/i;

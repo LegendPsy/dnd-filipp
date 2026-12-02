@@ -1,0 +1,234 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/core/apply.js
+import { checkCommand } from '../format/messages.js';
+import { checkHero } from '../format/hero.js';
+import { makeRules } from '../format/check.js';
+import { rollDie } from './dice.js';
+import { Ctx, Refuse, d20Total } from './ctx.js';
+import * as life from './life.js';
+import * as time from './time.js';
+import * as act from './actions.js';
+import * as things from './things.js';
+import * as surge from './surge.js';
+const formOf = (c) => {
+    const sh = c.sheet();
+    return c.st.form && sh.form && !sh.form.missing ? sh.form : null;
+};
+function rollCheck(c, cmd) {
+    var _a;
+    const f = formOf(c);
+    const sh = c.sheet();
+    const adv = [(_a = cmd.adv) !== null && _a !== void 0 ? _a : 0];
+    if (cmd.insp)
+        adv.push(act.inspAdv(c));
+    if (cmd.skill) {
+        const ab = sh.skills[cmd.skill].ab;
+        if (ab !== cmd.ab)
+            c.no('bad', 'Навык и характеристика не совпадают');
+        const e = c.d20({ kind: 'skill', skill: cmd.skill }, { adv, of: cmd.skill, tags: cmd.tags, mod: f ? f.skills[cmd.skill].v : undefined, kind: 'skill' });
+        c.out.roll = e.id;
+        return;
+    }
+    const e = c.d20({ kind: 'check', ab: cmd.ab }, { adv, of: cmd.ab, tags: cmd.tags, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined });
+    c.out.roll = e.id;
+}
+function rollSave(c, cmd) {
+    var _a;
+    const f = formOf(c);
+    const adv = [(_a = cmd.adv) !== null && _a !== void 0 ? _a : 0];
+    if (cmd.insp)
+        adv.push(act.inspAdv(c));
+    const e = c.d20({ kind: 'save', ab: cmd.ab }, { adv, of: cmd.ab, tags: cmd.tags, dc: cmd.dc, mod: f ? f.saves[cmd.ab].v : undefined });
+    c.out.roll = e.id;
+}
+function rollInit(c, cmd) {
+    var _a;
+    const f = formOf(c);
+    const sh = c.sheet();
+    const e = c.d20({ kind: 'init' }, { adv: (_a = cmd.adv) !== null && _a !== void 0 ? _a : 0, of: 'init', mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
+    if (c.st.turn)
+        c.st.turn = { ...c.st.turn, init: e.total };
+    time.recharge(c, ['init']);
+    c.out.roll = e.id;
+}
+function rollFree(c, cmd) {
+    let e;
+    try {
+        e = c.dice(cmd.dice, { kind: 'free' });
+    }
+    catch (_a) {
+        c.no('bad', 'Не понял кости. Пример: 2d6 + 3');
+    }
+    c.out.roll = e.id;
+}
+function reroll(c, cmd) {
+    var _a, _b, _c, _d;
+    const log = c.h.log || [];
+    const e = log.find((x) => x.id === cmd.roll);
+    if (!e)
+        c.no('none', 'Этого броска уже нет в журнале');
+    if (!e.dice.length)
+        c.no('auto', 'Этот бросок провален сам, кубика нет');
+    if (e.then && log[log.length - 1] !== e)
+        c.no('late', 'Этот бросок перебросить можно было только сразу после него');
+    const isD20 = e.nat !== undefined;
+    let i = cmd.die;
+    if (i === undefined) {
+        if (isD20)
+            i = e.dice.findIndex((x) => !x.off);
+        else if (e.dice.length === 1)
+            i = 0;
+        else
+            c.no('need', 'Какой кубик перебросить?', { need: { field: 'die', n: 'Кубик', from: e.dice.map((_x, k) => k) } });
+    }
+    if (!(Number.isInteger(i) && i >= 0 && i < e.dice.length))
+        c.no('bad', 'Такого кубика в броске нет');
+    if (e.kind === 'hd')
+        c.no('hd', 'Кости хитов отдыха не перебрасываются');
+    if (cmd.via === 'insp') {
+        const st = c.st;
+        if (!((_b = (_a = c.h.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any))
+            c.no('book', 'По книге вдохновение даёт преимущество: включи его перед броском');
+        if (!(st.insp > 0))
+            c.no('no-insp', 'Вдохновения нет. Его даёт мастер');
+        st.insp--;
+        c.emit('insp', { n: st.insp });
+    }
+    else {
+        if (!isD20)
+            c.no('bad', 'Умения перебрасывают только к20');
+        act.use(c, { t: 'use', act: cmd.via });
+    }
+    const old = e.dice[i];
+    e.dice[i] = { d: old.d, v: rollDie(old.d, c.src), was: old.v };
+    e.re = (e.re || 0) + 1;
+    if (isD20)
+        d20Total(e);
+    else {
+        const sum = e.dice.reduce((s, x) => s + (e.min && x.v < e.min ? e.min : x.v), 0);
+        e.total = Math.max(0, sum + e.mod);
+    }
+    c.emitRoll(e, true);
+    c.out.roll = e.id;
+    if (((_c = e.then) === null || _c === void 0 ? void 0 : _c.k) === 'conc') {
+        const st = c.st;
+        if (!e.then.lost && !e.ok)
+            e.then.lost = life.breakConc(c, 'damage');
+        else if (e.then.lost && e.ok) {
+            const { conc, acts } = e.then.lost;
+            if (st.conc)
+                life.breakConc(c, 'new');
+            st.conc = conc;
+            st.act = [...(st.act || []), ...acts];
+            c.emit('conc.start', { id: conc.id });
+            for (const a of acts)
+                c.emit('act.on', { id: a.id });
+            e.then.lost = null;
+            c.dirty();
+        }
+        c.emit('conc.check', { dc: e.dc, ok: !!e.ok });
+    }
+    else if (((_d = e.then) === null || _d === void 0 ? void 0 : _d.k) === 'death') {
+        const st = c.st;
+        const b = e.then.before;
+        const unc = (st.cond || []).some((x) => x.id === 'unconscious');
+        if (st.hp.cur > 0) {
+            st.hp.cur = 0;
+            if (!unc)
+                st.cond = [...(st.cond || []), { id: 'unconscious', src: 'zero' }];
+        }
+        st.death = { ...b.death };
+        c.dirty();
+        life.deathOutcome(c, e.nat, e.total, !!e.fail);
+    }
+    c.h.log = [...log];
+}
+const RUN = {
+    'roll.check': rollCheck,
+    'roll.save': rollSave,
+    'roll.init': rollInit,
+    'roll.death': (c) => life.deathSave(c),
+    'roll.free': rollFree,
+    attack: act.attack,
+    cast: act.cast,
+    use: act.use,
+    reroll,
+    'res.set': things.resSet,
+    'slot.set': things.slotSet,
+    'hp.damage': life.damage,
+    'hp.heal': life.heal,
+    'hp.temp': life.temp,
+    'death.stable': (c) => life.stabilize(c),
+    'conc.drop': (c) => life.concDrop(c),
+    'act.end': life.actEnd,
+    'cond.on': life.condOn,
+    'cond.off': life.condOff,
+    'exh.set': life.exhSet,
+    'rest.short': time.restShort,
+    'rest.long': time.restLong,
+    'fight.start': (c) => time.fightStart(c),
+    'fight.end': (c) => time.fightEnd(c),
+    'turn.start': (c) => time.turnStart(c),
+    'turn.end': (c) => time.turnEnd(c),
+    'time.pass': time.timePass,
+    'item.add': things.itemAdd,
+    'item.drop': things.itemDrop,
+    'item.wear': things.itemWear,
+    'item.off': things.itemOff,
+    'item.attune': things.itemAttune,
+    'money.add': things.moneyAdd,
+    'form.enter': act.formEnter,
+    'form.leave': (c) => act.formLeave(c),
+    'summon.add': things.summonAdd,
+    'summon.end': things.summonEnd,
+    'level.up': things.levelUp,
+    'level.down': (c) => things.levelDown(c),
+    'insp.set': things.inspSet,
+    'mode.set': things.modeSet,
+    surge: surge.surge,
+    'surge.pick': surge.pick,
+};
+const built = new WeakMap();
+function rulesOf(rules) {
+    if ((rules === null || rules === void 0 ? void 0 : rules.classes) instanceof Map)
+        return rules;
+    let r = built.get(rules);
+    if (!r) {
+        r = makeRules(rules);
+        built.set(rules, r);
+    }
+    return r;
+}
+export function apply(hero, cmd, rulesIn, env = {}) {
+    const rules = rulesOf(rulesIn);
+    const bad = checkCommand(cmd);
+    if (bad.length)
+        return { hero, events: [], out: {}, no: { code: 'bad', n: bad[0] } };
+    if (cmd.t === 'undo')
+        return { hero, events: [], out: {}, no: { code: 'journal', n: 'Отмена идёт через журнал шагов (journal.js)' } };
+    const run = RUN[cmd.t];
+    if (!run)
+        return { hero, events: [], out: {}, no: { code: 'later', n: `Команду «${cmd.t}» ядро ещё не умеет` } };
+    const c = new Ctx(hero, rules, env);
+    try {
+        run(c, cmd);
+    }
+    catch (err) {
+        if (err instanceof Refuse)
+            return { hero, events: [], out: {}, no: refusal(err) };
+        throw err;
+    }
+    const before = new Set(checkHero(hero, rules));
+    const after = checkHero(c.h, rules).filter((e) => !before.has(e));
+    if (after.length)
+        return { hero, events: [], out: {}, no: { code: 'invalid', n: `Так нельзя: ${after[0]}` } };
+    return { hero: c.h, events: c.events, out: c.out };
+}
+function refusal(err) {
+    const no = { code: err.code, n: err.n };
+    if (err.go)
+        no.go = err.go;
+    if (err.need)
+        no.need = err.need;
+    return no;
+}
