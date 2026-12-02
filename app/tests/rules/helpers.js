@@ -1,0 +1,132 @@
+// Помощники проверок данных правил (тред D1).
+// Пока заклинаний, вещей, рас и существ в rules/2014 нет (их вносят следующие треды), проверка ссылок идёт
+// на «подставном» наборе: настоящий чародей из rules/2014 + бумажные записи формата (tests/format/paper/)
+// + учебные заклинания-заглушки, чтобы чародею было из чего выбирать на всех кругах 1–9.
+
+import { rules2014 } from '../../rules/2014/index.js';
+import { paperRules } from '../format/paper/rules.js';
+import { makeRules } from '../../engine/format/check.js';
+import { heroPlan } from '../../engine/format/hero.js';
+import { derive } from '../../engine/core/derive.js';
+
+/** Сколько учебных заклинаний чародея на каждом круге (хватает на 15 известных и замены). */
+const FIX_PER_LVL = 8;
+
+/** Учебные заклинания-заглушки: tst-<круг>-<n>, список чародея, без механики. */
+export function fixtureSpells() {
+  /** @type {any[]} */
+  const out = [];
+  for (let lvl = 0; lvl <= 9; lvl++) {
+    for (let i = 1; i <= FIX_PER_LVL; i++) {
+      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer'] });
+    }
+  }
+  return out;
+}
+
+/** Настоящий чародей + бумажные заклинания, вещи, существа, расы, предыстории + заглушки. @returns {any} */
+export function standInBundle() {
+  const real = rules2014();
+  const paper = paperRules();
+  return {
+    ...real,
+    races: paper.races, backgrounds: paper.backgrounds, feats: paper.feats, conditions: paper.conditions,
+    items: paper.items, creatures: paper.creatures,
+    spells: [...paper.spells, ...fixtureSpells()],
+  };
+}
+
+/** Таблица «Ячейки полного заклинателя» из книги (уровень → ячейки кругов 1–9), сверено с таблицей чародея на dnd.su. */
+export const SLOTS_BOOK = [
+  [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
+  [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1],
+];
+
+/**
+ * Таблица «Чародей» из книги по уровням 1–20 (переписана глазами с dnd.su, класс 101-sorcerer):
+ * бонус мастерства, единицы чародейства, известные заговоры, известные заклинания.
+ */
+export const SORC_BOOK = [
+  // ур, бм, ед, загов, закл
+  [1, 2, 0, 4, 2], [2, 2, 2, 4, 3], [3, 2, 3, 4, 4], [4, 2, 4, 5, 5], [5, 3, 5, 5, 6],
+  [6, 3, 6, 5, 7], [7, 3, 7, 5, 8], [8, 3, 8, 5, 9], [9, 4, 9, 5, 10], [10, 4, 10, 6, 11],
+  [11, 4, 11, 6, 12], [12, 4, 12, 6, 12], [13, 5, 13, 6, 13], [14, 5, 14, 6, 13], [15, 5, 15, 6, 14],
+  [16, 5, 16, 6, 14], [17, 6, 17, 6, 15], [18, 6, 18, 6, 15], [19, 6, 19, 6, 15], [20, 6, 20, 6, 15],
+];
+
+/**
+ * Пустой чародей 1 уровня: тифлинг-шарлатан (бумажные раса и предыстория без выборов), характеристики покупкой.
+ * @param {string} sub происхождение
+ */
+export function blankSorcerer(sub) {
+  /** @type {any} */
+  const hero = {
+    fmt: 1, id: `walk-${sub}`, edition: '2014', books: 'all',
+    who: { name: `Проверка ${sub}` },
+    house: { opt: { tce: true, feats: true } },
+    build: {
+      gen: 'buy', base: { str: 8, dex: 14, con: 14, int: 10, wis: 10, cha: 15 },
+      race: 'tiefling', bg: 'charlatan', picks: {},
+      lv: [],
+    },
+    state: { hp: { cur: 1, temp: 0 }, res: {} },
+    bag: { items: [], money: { gp: 0 } },
+  };
+  return hero;
+}
+
+/**
+ * Ответить на выборы уровня, как ответил бы аккуратный игрок: первые подходящие варианты.
+ * Заклинания — только учебные заглушки, чтобы не пересечься с заклинаниями подкласса.
+ * @param {any} hero @param {any} rules makeRules(...) @param {any[]} due что выбрать (heroPlan) @param {number} maxLvl старший доступный круг
+ */
+export function autoPick(hero, rules, due, maxLvl) {
+  /** @type {Record<string, any>} */
+  const picks = {};
+  const taken = new Set(hero.build.lv.flatMap((/** @type {any} */ e) => Object.values(e.picks || {}).flat()));
+  for (const d of due) {
+    const f = d.from;
+    if (f.skills) {
+      const list = f.skills === 'any' ? Object.keys(rules.skills || {}) : f.skills;
+      picks[d.id] = list.filter((/** @type {string} */ s) => !['deception', 'sleight-of-hand'].includes(s)).slice(0, d.n);
+    } else if (f.spells) {
+      const lv = f.spells.lvl;
+      const want = (/** @type {any} */ s) => /^tst-/.test(s.id) && (Array.isArray(lv) ? lv.includes(s.lvl) : s.lvl >= 1 && s.lvl <= maxLvl);
+      const pool = [...rules.spells.values()].filter(want).sort((/** @type {any} */ a, /** @type {any} */ b) => b.lvl - a.lvl || a.id.localeCompare(b.id));
+      picks[d.id] = pool.filter((s) => !taken.has(s.id)).slice(0, d.n).map((s) => s.id);
+    } else if (f.grp) {
+      const pool = rules.groups.get(f.grp).map((/** @type {any} */ o) => (typeof o === 'string' ? o : o.id));
+      picks[d.id] = pool.filter((/** @type {string} */ id) => !taken.has(id)).slice(0, d.n);
+    } else if (f.asi) {
+      picks[d.id] = { ab: { dex: 1, con: 1 } };
+    } else if (f.opts) {
+      picks[d.id] = d.n > 1 ? f.opts.slice(0, d.n).map((/** @type {any} */ o) => o.id) : f.opts[0].id;
+    } else {
+      throw new Error(`не умею отвечать на выбор «${d.id}»`);
+    }
+    for (const v of [picks[d.id]].flat()) if (typeof v === 'string') taken.add(v);
+  }
+  return picks;
+}
+
+/**
+ * Поднять чародея с 1 по 20 уровень, отвечая на выборы. После каждого уровня — колбэк с героем и листом.
+ * Хиты: на 1 уровне максимум, дальше средние.
+ * @param {string} sub @param {any} bundle @param {(lvl:number, hero:any, sheet:any) => void} each
+ */
+export function walk(sub, bundle, each) {
+  const rules = makeRules(bundle);
+  const hero = blankSorcerer(sub);
+  for (let lvl = 1; lvl <= 20; lvl++) {
+    const entry = /** @type {any} */ ({ cls: 'sorcerer', hp: lvl === 1 ? 'max' : 'avg', picks: {} });
+    if (lvl === 1) entry.sub = sub;
+    hero.build.lv.push(entry);
+    const due = heroPlan(hero, rules)[lvl];
+    entry.picks = autoPick(hero, rules, due, SLOTS_BOOK[lvl - 1].length);
+    const sheet = derive(hero, rules);
+    hero.state.hp.cur = sheet.hp.max;
+    each(lvl, hero, derive(hero, rules));
+  }
+  return hero;
+}
