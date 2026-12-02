@@ -269,3 +269,14 @@ function mulberry(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+test('экономия батареи (30 кадров в секунду) — не слабый телефон: качество остаётся высоким', () => {
+  const w = standWorld({ frameMs: 1000 / 30 });
+  hit(w.world, { x: 185, y: 200, power: 4 });
+  for (let i = 0; i < 40; i++) {
+    w.clock.advance(w.clock.frameMs);
+    assert.equal(w.world.quality, 'high', `кадр ${i}: ровные 33 мс сочтены слабым телефоном`);
+  }
+  assert.ok(Math.abs(w.world.frameStep - 1000 / 30) < 0.01, `шаг экрана ${w.world.frameStep}`);
+  assert.ok(w.world.slowLimit > 45, `предел долгого кадра ${w.world.slowLimit} — должен быть от шага экрана`);
+});

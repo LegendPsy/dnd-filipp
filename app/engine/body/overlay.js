@@ -80,14 +80,34 @@ export function createOverlay(scene, opts = {}) {
 
   const actor = { step: (/** @type {number} */ ms) => step(ms) };
 
-  /** Телефон не успевает: холст в обычной чёткости до конца жизни страницы (не прыгает туда-сюда). */
+  /**
+   * Телефон не успевает: до конца жизни страницы рисунки проще и чёткость
+   * ниже, по ступеням LADDER (вниз, назад не прыгает). На последней ступени
+   * холст ещё и обновляется раз в SKIP кадров. Решается не по одному долгому
+   * кадру (первый удар, создание холста, экономия батареи 30 кадров в
+   * секунду), а когда долгих кадров много подряд, пока на холсте что-то есть.
+   */
+  let rung = 0;
   let slowPhone = false;
+  /** Последние кадры, пока холст рисует: был ли кадр долгим (1) или нет (0). */
+  const recent = /** @type {number[]} */ ([]);
+  /** Сколько кадров холст рисует с последнего показа (первые не считаем: прогрев). */
+  let since = 0;
+  const WARM = 1;
+  const WINDOW = 10;
+  const SLOW_OF = 3;
+  /**
+   * Ступени чёткости на слабом телефоне (точек на точку экрана). Одна: три
+   * четверти. Промежуточная ступень 1,5 стоила лишних долгих кадров, пока её
+   * распознаешь, а этот холст — запасной для телефонов без WebGL.
+   */
+  const LADDER = [0.75];
 
   function size() {
     const w = root.offsetWidth;
     const h = root.offsetHeight;
-    if (world.quality === 'low') slowPhone = true;
-    const d = slowPhone ? 0.6 : Math.min(opts.maxDpr ?? 2, globalThis.devicePixelRatio || 1);
+    const full = Math.min(opts.maxDpr ?? 3, globalThis.devicePixelRatio || 1);
+    const d = rung ? Math.min(full, LADDER[rung - 1]) : full;
     if (w !== W || h !== H || d !== dpr) {
       W = w;
       H = h;
@@ -184,6 +204,17 @@ export function createOverlay(scene, opts = {}) {
 
   /** @param {number} ms */
   function step(ms) {
+    if (rung < LADDER.length && shown && ++since > WARM) {
+      recent.push(ms > world.slowLimit ? 1 : 0);
+      if (recent.length > WINDOW) recent.shift();
+      if (recent.reduce((a, b) => a + b, 0) >= SLOW_OF) {
+        rung++;
+        slowPhone = true;
+        recent.length = 0;
+        since = 0;
+        size();
+      }
+    }
     env.dt = ms + skipped;
     env.still = world.still;
     env.low = slowPhone || world.quality === 'low';
@@ -197,7 +228,7 @@ export function createOverlay(scene, opts = {}) {
     }
     // слабый телефон: холст обновляется раз в три кадра (тела движутся каждый
     // кадр); прорисовка светящихся покрытий — самое дорогое в кадре
-    if (slowPhone && items.length && shown && ++skipN < SKIP) skipped += ms;
+    if (rung === LADDER.length && items.length && shown && ++skipN < SKIP) skipped += ms;
     else {
       skipped = 0;
       skipN = 0;
@@ -217,6 +248,7 @@ export function createOverlay(scene, opts = {}) {
         ctx.clearRect(0, 0, cv.width, cv.height);
         cv.style.visibility = 'hidden';
         shown = false;
+        since = 0;
       }
       return;
     }
@@ -282,6 +314,13 @@ export function createOverlay(scene, opts = {}) {
   return {
     canvas: cv,
     items,
+    /** Чёткость холста сейчас (точек на точку экрана) и признан ли телефон слабым — для проверок. */
+    get dpr() {
+      return dpr;
+    },
+    get slow() {
+      return slowPhone;
+    },
     /**
      * Покрытие на теле: рисуется по телу и едет с ним.
      * @param {Body} body @param {string} paint @param {Record<string, any>} o @param {Partial<Item>} [more]

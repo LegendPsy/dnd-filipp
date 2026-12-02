@@ -5,10 +5,10 @@ import { World } from '../../engine/body/world.js';
 import { virtualClock } from '../../engine/body/clock.js';
 
 /**
- * @param {{seed?: number, still?: boolean}} [o]
+ * @param {{seed?: number, still?: boolean, frameMs?: number}} [o]
  */
 export function standWorld(o = {}) {
-  const clock = virtualClock();
+  const clock = virtualClock({ frameMs: o.frameMs });
   /** @type {Map<string, any>} */
   const writes = new Map();
   const world = new World({
