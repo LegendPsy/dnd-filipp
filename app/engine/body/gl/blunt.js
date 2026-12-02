@@ -14,20 +14,22 @@
 //   раскол (crackPlate на теле) — по пожеланию Алексея (видео «crash
 //     simulation»): от точки удара поверхность колется на клинья, трещины
 //     бегут лучами и кольцами, куски ловят свет по-разному, середина светло
-//     вдавлена; потом трещины затягиваются от края к середине. Только
+//     вдавлена; потом трещины растворяются на месте, кусочками. Только
 //     светлое: ни ямы, ни тёмных щелей — трещина светится;
 //   куски карточки (chips) — просьба Алексея: из места удара выламываются
 //     НАСТОЯЩИЕ куски карточки (снимок тела, общая основа snap.js и
 //     shatter.js): свой фон, рамка, надписи. Кусок взлетает, кувыркается
 //     (то лицом, то светлой изнанкой-сколом), падает на стол, подскакивает и
-//     ложится; на месте ушедших кусков светлое свежее нутро со светящейся
-//     кромкой; к концу куски тают, место затягивается;
+//     ложится; на месте ушедших кусков открывается основание — разбитый
+//     светлый материал, на котором держалась карточка (непрозрачный, с
+//     рельефом и крошкой), по краю воронки светлый скол; потом карточка
+//     срастается обратно от края к середине, по шву бежит светлая кромка;
 //   осколки (rubble) — светлые пластинки вылетают из точки, кувыркаются
 //     (грань то ловит свет, то гаснет), падают на стол, подскакивают и
 //     ложатся плашмя; мелкая крошка; на месте падения — пыльный хлопок.
 // Пыль — обычное наложение (не свет), вспышка, трещины и осколки — сложение.
 
-import { TAU, MAX_SPOTS, clamp01, ease, noise1, mix } from './kit.js';
+import { TAU, MAX_SPOTS, clamp01, ease, smooth, noise1, mix } from './kit.js';
 import { circlePts } from './shape.js';
 import { cut, seedsAround } from './shatter.js';
 
@@ -37,6 +39,11 @@ import { cut, seedsAround } from './shatter.js';
 /** @typedef {[number, number, number]} RGB */
 
 /** Свет, к которому светлеет грань куска, повёрнутая к свету. @type {[number, number, number]} */
+/** Когда дыра начинает зарастать и сколько зарастает, мс от удара. */
+const BED_GROW_AT = 600;
+const BED_GROW_MS = 1300;
+
+/** @type {[number, number, number]} */
 const WHITE_SOFT = [255, 250, 240];
 
 export const BLUNT_MATS = {
@@ -57,7 +64,7 @@ vec4 shade(){
   return vec4(mix(uK1, uK2, clamp(n * m * 1.2, 0.0, 1.0)), A * uA.x);
 }`,
   crackPlate: `
-// uA = (прозрачность, фронт трещин px, зерно, слабый); uB = (точка удара x, y, затягивание 0..1, вдавленность 0..1)
+// uA = (прозрачность, фронт трещин px, зерно, слабый); uB = (точка удара x, y, растворение 0..1, вдавленность 0..1)
 // Клинья: ячейки в полярных координатах вокруг точки удара (по кругу N
 // кусков, по радиусу — логарифм: у точки куски мелкие, дальше крупнее).
 // Центр общий для всех тел, поэтому раскол продолжается через щели.
@@ -93,9 +100,11 @@ vec4 shade(){
   float radial = abs(nrm.x);
   float reach = front * mix(0.55, 0.75 + 0.5 * hash12(vec2(floor(ang + 0.5), z)), radial);
   float grow = smoothstep(reach + 3.0, reach - 4.0, r);
-  // затягивание: от края к середине
-  float hr = front * (1.0 - uB.z);
-  float heal = smoothstep(hr + 2.0, hr - 8.0, r);
+  // трещины растворяются на месте (Алексей: не сужающимся кругом): каждый
+  // кусочек трещины гаснет в своё время, неровно, по всей сетке сразу
+  float dn = 0.6 * vnoise(vUV * 0.12 + z) + 0.4 * vnoise(vUV * 0.45 + z * 2.0);
+  float th = uB.z * 1.25 - 0.15;
+  float heal = smoothstep(th, th + 0.22, dn) * (1.0 - 0.35 * uB.z);
   float vis = grow * heal;
   float crack = (1.0 - smoothstep(0.3, 1.25, px)) * mix(0.45, 0.9, radial);
   float halo = low ? 0.0 : exp(-px * 0.5) * 0.16 * radial;
@@ -109,6 +118,74 @@ vec4 shade(){
   float A = vis * (crack + halo + tilt + lip) + (dent + rim) * heal;
   float hot = clamp(crack * 1.2 + rim + lip, 0.0, 1.0);
   return vec4(mix(uK1, uK2, hot), A * uA.x);
+}`,
+  chipBed: `
+// Основание под выломанными кусками (просьба Алексея: под плиткой не та же
+// плитка, а разбитый материал, на котором она держалась). Непрозрачное,
+// светлое: шершавая известь, рельеф из шума с освещением сверху слева,
+// раздробленные зёрна, светлая крошка. Потом дыра зарастает: от края к
+// середине её затягивают маленькие пластинки, каждая сначала светлая
+// свежая корка со светящимися швами, потом становится карточкой — к концу
+// карточка точно как до удара.
+// uA = (прозрачность, время с, зерно, слабый); uB = (точка удара x, y, зарастание 0…1.1, радиус воронки px)
+vec4 shade(){
+  vec2 p = vUV;
+  vec2 d = p - uB.xy;
+  float r = length(d);
+  bool low = uA.w > 0.5;
+  float z = uA.z;
+  // зарастание: пластинка (ячейка) со своим временем — от края воронки к середине, с разбросом
+  vec2 gp = p / 4.2 + z * 1.3;
+  vec2 gi = floor(gp);
+  vec2 gf = fract(gp);
+  float b1 = 8.0; float b2 = 8.0; vec2 bc = vec2(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 o = vec2(float(x), float(y));
+    vec2 pt = o + 0.5 + 0.76 * (hash22(gi + o) - 0.5);
+    float e = dot(pt - gf, pt - gf);
+    if (e < b1) { b2 = b1; b1 = e; bc = gi + pt; } else if (e < b2) { b2 = e; }
+  }
+  vec2 cc = (bc - z * 1.3) * 4.2;
+  float rc = length(cc - uB.xy);
+  float tc = clamp(1.0 - rc / max(uB.w, 1.0), 0.0, 1.0) * 0.74 + hash12(bc * 1.7 + z) * 0.2;
+  float gs = (uB.z - tc) / 0.17;
+  if (gs >= 1.0) return vec4(0.0);
+  // раздробленные глыбки: у каждой своя наклонённая грань (свет сверху слева
+  // ложится на них по-разному), между ними щели с бликом на верхнем крае
+  vec3 L = normalize(vec3(-0.6, -0.7, 0.8));
+  vec3 c3 = cells(p / 6.0 + z, 0.0);
+  vec2 tiltv = (hash22(vec2(c3.z * 97.0, z)) - 0.5) * 1.1;
+  // мягкие бугры внутри глыбки
+  float h = fbm3(p * 0.11 + z);
+  vec2 g = low ? vec2(0.0) : vec2(dFdx(h), dFdy(h)) * 4.0;
+  vec3 nrm = normalize(vec3(tiltv - g, 1.0));
+  float sh = clamp(0.5 + 0.62 * dot(nrm, L), 0.55, 1.15);
+  float gap = c3.y - c3.x;
+  float seam = 1.0 - smoothstep(0.0, 0.1, gap);
+  sh *= 1.0 - 0.22 * seam;
+  // чем ближе к середине удара, тем глубже вмято (чуть темнее, но светлое)
+  float deep = exp(-pow(r / max(uB.w * 0.5, 1.0), 2.0));
+  sh *= 1.0 - 0.1 * deep;
+  vec3 base = mix(uK1, uK2, 0.2 + 0.45 * h);
+  // светлая крошка лежит сверху: редкие мелкие зёрна
+  float crumb = 0.0;
+  if (!low) { vec3 c4 = cells(p / 1.8 + z * 2.3, 0.0); crumb = step(0.9, c4.z) * smoothstep(0.3, 0.1, c4.x); }
+  vec3 col = base * sh + crumb * 0.15;
+  float A = 1.0;
+  if (gs > 0.0) {
+    // пластинка нарастает: светлая свежая корка, швы между пластинками светятся, потом она — карточка
+    float fresh = smoothstep(0.0, 0.35, gs);
+    float sw = 1.0 - smoothstep(0.0, 0.06, sqrt(b2) - sqrt(b1));
+    // кромка, по которой нарастает карточка, светится
+    float rest0 = 0.8 * (1.0 - smoothstep(0.15, 1.0, gs));
+    sw = max(sw, exp(-pow((sqrt(b1) - rest0) / 0.07, 2.0)) * step(0.15, gs));
+    col = mix(col, uK2, fresh * 0.8);
+    col = mix(col, vec3(1.0), sw * fresh * 0.5);
+    // карточка нарастает в пластинку от её краёв к середине: светлый остаток сжимается в точку
+    float rest = 0.8 * (1.0 - smoothstep(0.15, 1.0, gs));
+    A = smoothstep(rest + 0.06, rest - 0.06, sqrt(b1));
+  }
+  return vec4(col, A * uA.x);
 }`,
   dustPuffs: `
 // uS[i] = (x, y, радиус, прозрачность), uS2[i].x = зерно; uA.x = время с
@@ -368,11 +445,51 @@ export const BLUNT = {
           flip: 0,
           axis: rnd() * Math.PI,
           bounce: 0.28 + 0.12 * rnd(),
-          life: 1350 + 300 * rnd(),
+          life: 880 + 240 * rnd(),
           d: 0,
+          /** @type {number[][]} */
+          rims: [],
         };
       });
-      it.data.gl = { snap, pieces, rect: { ...r } };
+      // кромка воронки: стороны кусков, за которыми осталась целая карточка
+      // (сосед — зерно ограды или край карточки); между ушедшими кусками кромки нет
+      const all = seeds.concat(fence);
+      const nSeeds = seeds.length >> 1;
+      let Rmax = 0;
+      for (const p of pieces) {
+        /** @type {number[][]} */
+        const rims = [];
+        const n = p.xy.length >> 1;
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n;
+          const ax = p.xy[i * 2];
+          const ay = p.xy[i * 2 + 1];
+          const bx = p.xy[j * 2];
+          const by = p.xy[j * 2 + 1];
+          Rmax = Math.max(Rmax, Math.hypot(ax - x, ay - y));
+          const mx = (ax + bx) / 2;
+          const my = (ay + by) / 2;
+          const ml = Math.hypot(mx - p.x, my - p.y) || 1;
+          const qx = mx + ((mx - p.x) / ml) * 2;
+          const qy = my + ((my - p.y) / ml) * 2;
+          let outer = qx < r.x || qy < r.y || qx > r.x + r.w || qy > r.y + r.h;
+          if (!outer) {
+            let best = Infinity;
+            let bi = -1;
+            for (let k = 0; k < all.length; k += 2) {
+              const dd = (all[k] - qx) ** 2 + (all[k + 1] - qy) ** 2;
+              if (dd < best) {
+                best = dd;
+                bi = k >> 1;
+              }
+            }
+            outer = bi >= nSeeds;
+          }
+          if (outer) rims.push([ax, ay, bx, by]);
+        }
+        p.rims = rims;
+      }
+      it.data.gl = { snap, pieces, rect: { ...r }, Rmax, seed: rnd() * 40 };
     },
     /** @param {Pen} g @param {Item} it @param {Env} env */
     draw(g, it, env) {
@@ -389,22 +506,30 @@ export const BLUNT = {
         for (let i = 0; i < xy.length; i += 2) o.push(M[0] * xy[i] + M[2] * xy[i + 1] + M[4], M[1] * xy[i] + M[3] * xy[i + 1] + M[5]);
         return o;
       };
-      // 1) светлое нутро на месте выломанных кусков, кромка светится
-      const heal = 1 - clamp01((k - 0.62) / 0.38);
-      const ha = clamp01(t / 40) * heal;
+      // 1) основание под ушедшими кусками: разбитый светлый материал (непрозрачный —
+      //    карточки под ним больше нет); потом карточка срастается от края к середине
+      const at = { x: M[0] * it.o.x + M[2] * it.o.y + M[4], y: M[1] * it.o.x + M[3] * it.o.y + M[5] };
+      // куски растворяются там, где упали, и дыра зарастает
+      const grow = clamp01((t - BED_GROW_AT) / BED_GROW_MS) * 1.12;
+      const ba = clamp01(t / 30);
       g.over();
-      for (const p of G.pieces) {
-        const pts = tr(p.xy);
-        const cx = M[0] * p.x + M[2] * p.y + M[4];
-        const cy = M[1] * p.x + M[3] * p.y + M[5];
-        g.fan(cx, cy, pts, (u) => (u < 0.5 ? [K.glow, 0.26 * ha] : u < 1 ? [K.glow, 0.32 * ha] : [K.core, 0.5 * ha]), [0.82, 1]);
-      }
+      const U = {
+        a: [ba, t / 1000, G.seed, env.low ? 1 : 0],
+        b: [at.x, at.y, grow, G.Rmax + 4],
+        k1: K.glow,
+        k2: K.core,
+      };
+      for (const p of G.pieces) g.matPoly('chipBed', tr(p.xy), U, 1);
+      // кромка воронки: светлый скол по краю целой карточки, гаснет по мере срастания
       g.add();
-      for (const p of G.pieces) {
-        const pts = tr(p.xy);
-        pts.push(pts[0], pts[1]);
-        g.line(pts, 0.9, K.core, 0.45 * ha, 0.4, false);
-      }
+      const ra = ba * (1 - smooth(grow * 2.2));
+      if (ra > 0.01)
+        for (const p of G.pieces)
+          for (const e of p.rims) {
+            const pts = tr(e);
+            g.line(pts, 1.6, K.glow, 0.35 * ra, 0.8);
+            g.line(pts, 0.7, K.core, 0.8 * ra, 0.3);
+          }
       // 2) сами куски карточки: летят, кувыркаются, падают
       g.over();
       for (const p of G.pieces) {
@@ -415,7 +540,10 @@ export const BLUNT = {
         const sa = Math.sin(p.axis);
         const cr = Math.cos(s.rot);
         const sr = Math.sin(s.rot);
-        const sc = 1 + s.z * 0.014;
+        // растворяется на месте: чуть съёживается, рассыпается светлой крошкой
+        const kk = (t - p.d) / p.life;
+        const melt = clamp01((kk - 0.7) / 0.3);
+        const sc = (1 + s.z * 0.014) * (1 - 0.3 * melt);
         // кувырок: кусок сжимается вдоль своей оси (через ребро — зеркально, видна изнанка)
         const sx = Math.abs(c) < 0.12 ? 0.12 * Math.sign(c || 1) : c;
         /** @type {number[]} */
@@ -443,6 +571,15 @@ export const BLUNT = {
         if (c >= 0) g.texPoly(G.snap.canvas, pts, p.uv, s.a, 0.04 + 0.3 * glint, 0.25 + 0.6 * Math.max(glint, lift * 0.3), { tint: WHITE_SOFT, rimTint: K.core });
         // изнанка: светлый свежий скол
         else g.texPoly(G.snap.canvas, pts, p.uv, s.a, 0.5, 0.7, { tint: K.glow, rimTint: K.core });
+        if (melt > 0 && melt < 1) {
+          g.add();
+          for (let i = 0; i < 5; i++) {
+            const an = p.axis * 3 + i * 1.9;
+            const rr = (2 + 3 * melt) * (0.6 + 0.4 * Math.sin(i * 2.3));
+            g.disc(s.x + Math.cos(an) * rr, s.y + Math.sin(an) * rr * 0.7 - 4 * melt, 0.8, K.core, 0.7 * Math.sin(Math.PI * melt), 0.5);
+          }
+          g.over();
+        }
       }
     },
   },
