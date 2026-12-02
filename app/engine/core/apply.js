@@ -19,6 +19,7 @@ import * as life from './life.js';
 import * as time from './time.js';
 import * as act from './actions.js';
 import * as things from './things.js';
+import * as surge from './surge.js';
 
 /** @typedef {import('./ctx.js').Ctx} C */
 
@@ -204,6 +205,8 @@ const RUN = {
   'level.down': (c) => things.levelDown(c),
   'insp.set': things.inspSet,
   'mode.set': things.modeSet,
+  surge: surge.surge,
+  'surge.pick': surge.pick,
 };
 
 /** Правила один раз собираются в индексы (makeRules); собранные отдаются как есть. @type {WeakMap<object, any>} */

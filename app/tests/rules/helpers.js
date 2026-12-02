@@ -24,6 +24,22 @@ export function fixtureSpells() {
   return out;
 }
 
+/**
+ * Заклинания из таблицы волн дикой магии, которых нет среди бумажных: вписаны руками по «Книге игрока» 2014
+ * (круг, школа, время, дальность, длительность, концентрация, цель) — только для проверок, пока их не внесёт D2.
+ */
+export function surgeSpells() {
+  const b = { book: 'phb', srd: true, time: 'action' };
+  return [
+    { ...b, id: 'grease', n: 'Скольжение', lvl: 1, school: 'conjuration', range: 60, comp: 'VSM', dur: '1 min', lists: ['wizard'], area: { shape: 'square', size: 10 }, save: { ab: 'dex' }, cond: [{ id: 'prone' }] },
+    { ...b, id: 'fog-cloud', n: 'Туманное облако', lvl: 1, school: 'conjuration', range: 120, comp: 'VS', dur: '1 h', conc: true, lists: ['druid', 'ranger', 'sorcerer', 'wizard'], area: { shape: 'sphere', size: 20 } },
+    { ...b, id: 'levitate', n: 'Левитация', lvl: 2, school: 'transmutation', range: 60, comp: 'VSM', dur: '10 min', conc: true, lists: ['sorcerer', 'wizard'], tgt: { n: 1 }, save: { ab: 'con' } },
+    { ...b, id: 'mirror-image', n: 'Отражения', lvl: 2, school: 'illusion', range: 'self', comp: 'VS', dur: '1 min', lists: ['sorcerer', 'warlock', 'wizard'] },
+    { ...b, id: 'fly', n: 'Полёт', lvl: 3, school: 'transmutation', range: 'touch', comp: 'VSM', dur: '10 min', conc: true, lists: ['sorcerer', 'warlock', 'wizard'], tgt: { n: 'slot - 2' }, eff: { dur: '10 min', conc: true, mods: [{ k: 'speed.fly', v: 60 }] } },
+    { ...b, id: 'polymorph', n: 'Превращение', lvl: 4, school: 'transmutation', range: 60, comp: 'VSM', dur: '1 h', conc: true, lists: ['bard', 'druid', 'sorcerer', 'wizard'], tgt: { n: 1 }, save: { ab: 'wis' } },
+  ];
+}
+
 /** Настоящий чародей + бумажные заклинания, вещи, существа, расы, предыстории + заглушки. @returns {any} */
 export function standInBundle() {
   const real = rules2014();
@@ -32,7 +48,7 @@ export function standInBundle() {
     ...real,
     races: paper.races, backgrounds: paper.backgrounds, feats: paper.feats, conditions: paper.conditions,
     items: paper.items, creatures: paper.creatures,
-    spells: [...paper.spells, ...fixtureSpells()],
+    spells: [...paper.spells, ...surgeSpells(), ...fixtureSpells()],
   };
 }
 
