@@ -36,9 +36,42 @@ export async function waitReady(page) {
 }
 
 /**
- * Ждёт, пока страницей управляет сервис-воркер (значит, приложение уже лежит на телефоне).
+ * Состояние сервис-воркера страницы: для ожидания и для сообщений об ошибке.
+ * @param {import('playwright').Page} page
+ */
+export function workerState(page) {
+  return page.evaluate(async () => {
+    const r = await navigator.serviceWorker.getRegistration();
+    return {
+      controlled: !!navigator.serviceWorker.controller,
+      installing: r?.installing?.state ?? null,
+      waiting: r?.waiting?.state ?? null,
+      active: r?.active?.state ?? null,
+    };
+  });
+}
+
+/**
+ * Ждёт, пока приложение целиком легло на телефон и страницей управляет сервис-воркер.
+ *
+ * Почему иногда нужна перезагрузка: если страница начала открываться до того, как
+ * сервис-воркер включился, а её документ появился уже после его clients.claim(),
+ * она остаётся без хозяина до следующего открытия. В жизни это незаметно (со
+ * следующего открытия всё работает), а проверка должна это учитывать.
  * @param {import('playwright').Page} page
  */
 export async function waitWorker(page) {
-  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 });
+  const ready = await page.evaluate(
+    () =>
+      Promise.race([
+        navigator.serviceWorker.ready.then(() => true),
+        new Promise((resolve) => setTimeout(() => resolve(false), 20000)),
+      ]),
+  );
+  if (!ready) throw new Error('Сервис-воркер не включился за 20 с: ' + JSON.stringify(await workerState(page)));
+  if ((await workerState(page)).controlled) return;
+  await page.reload();
+  await waitReady(page);
+  const st = await workerState(page);
+  if (!st.controlled) throw new Error('После перезагрузки страницей не управляет сервис-воркер: ' + JSON.stringify(st));
 }
