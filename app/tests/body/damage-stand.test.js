@@ -120,7 +120,7 @@ test('проба «руки» (?necro=hands): некротическая эне�
   await context.close();
 });
 
-test('WebGL: кислота, излучение и некротика на холсте WebGL в полной чёткости экрана; ?gl=0 — запасной 2D', async () => {
+test('WebGL: все 13 видов на холсте WebGL в полной чёткости экрана, 2D-холст спрятан; ?gl=0 — запасной 2D', async () => {
   for (const gl of [true, false]) {
     const context = await browser.newContext(iphone().options);
     const page = await context.newPage();
@@ -130,7 +130,7 @@ test('WebGL: кислота, излучение и некротика на хо�
     await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dmg'));
     await advance(page, 50);
     const at = await dexPoint(page);
-    for (const kind of ['acid', 'rad', 'necro']) {
+    for (const kind of ORDER) {
       await page.evaluate(({ kind, at }) => /** @type {any} */ (window).__stand.strikeAt({ kind, ...at, power: 3 }), { kind, at });
       await advance(page, 160);
       const st = await page.evaluate(() => {
@@ -140,6 +140,7 @@ test('WebGL: кислота, излучение и некротика на хо�
           onGL: o.items.filter((/** @type {any} */ i) => i.gl).length,
           on2D: o.items.filter((/** @type {any} */ i) => !i.gl).length,
           glShown: o.glCanvas ? o.glCanvas.style.visibility !== 'hidden' : false,
+          twoShown: o.canvas.style.visibility !== 'hidden',
           glW: o.glCanvas ? o.glCanvas.width : 0,
           cssW: o.canvas.getBoundingClientRect().width,
           dpr: o.dpr,
@@ -150,6 +151,7 @@ test('WebGL: кислота, излучение и некротика на хо�
         assert.equal(st.webgl, true, 'WebGL2 не поднялся');
         assert.ok(st.onGL > 0 && st.glShown, `${kind}: не рисуется в WebGL (${JSON.stringify(st)})`);
         assert.equal(st.on2D, 0, `${kind}: часть рисунков осталась на 2D`);
+        assert.equal(st.twoShown, false, `${kind}: 2D-холст виден, хотя всё рисует WebGL`);
         assert.equal(st.dpr, Math.min(3, st.dev), `${kind}: чёткость ${st.dpr} при экране ${st.dev}`);
         assert.ok(Math.abs(st.glW - st.cssW * st.dpr) <= 2, `${kind}: холст WebGL ${st.glW} точек на ${st.cssW} css`);
       } else {

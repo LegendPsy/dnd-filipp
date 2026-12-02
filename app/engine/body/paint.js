@@ -15,6 +15,16 @@ import { TILT } from './dice/draw.js';
 import { ACID, ACID_MATS } from './gl/acid.js';
 import { RADIANCE, RAD_MATS } from './gl/radiance.js';
 import { NECRO, NECRO_MATS } from './gl/necro.js';
+import { BLUNT, BLUNT_MATS } from './gl/blunt.js';
+import { PIERCE } from './gl/pierce.js';
+import { SLASH } from './gl/slash.js';
+import { FIRE, FIRE_MATS } from './gl/fire.js';
+import { COLD, COLD_MATS } from './gl/cold.js';
+import { ELEC } from './gl/elec.js';
+import { SOUND } from './gl/sound.js';
+import { POISON, POISON_MATS } from './gl/poison.js';
+import { PSY } from './gl/psy.js';
+import { FORCE, FORCE_MATS } from './gl/force.js';
 
 /** @typedef {[number, number, number]} RGB */
 /** @typedef {import('./overlay.js').Item} Item */
@@ -1828,12 +1838,16 @@ export function roundRect(g, x, y, w, h, r) {
 
 // ═══════════════ WEBGL (этап W) ═══════════════
 // Рисунки, перерисованные для WebGL (gl/*.js), и их материалы-шейдеры.
-// У рисунка без gl рисует 2D-холст, пока его не перенесли (W2).
+// С W2 у каждого рисунка, кроме пробы «руки», есть gl; 2D-рисунки выше —
+// запасные (нет WebGL2, потерян контекст, ?gl=0 на стенде).
 
 /** @type {Record<string, string>} */
-export const GL_MATS = { ...ACID_MATS, ...RAD_MATS, ...NECRO_MATS };
+export const GL_MATS = { ...ACID_MATS, ...RAD_MATS, ...NECRO_MATS, ...BLUNT_MATS, ...FIRE_MATS, ...COLD_MATS, ...POISON_MATS, ...FORCE_MATS };
 
-for (const [name, P] of Object.entries({ ...ACID, ...RADIANCE, ...NECRO })) {
+/** Все рисунки WebGL по имени. */
+const GL_PAINT = { ...ACID, ...RADIANCE, ...NECRO, ...BLUNT, ...PIERCE, ...SLASH, ...FIRE, ...COLD, ...ELEC, ...SOUND, ...POISON, ...PSY, ...FORCE };
+
+for (const [name, P] of Object.entries(GL_PAINT)) {
   const at = PAINT[name];
   if (!at) throw new Error(`Нет рисунка ${name} для WebGL`);
   at.gl = P.draw;

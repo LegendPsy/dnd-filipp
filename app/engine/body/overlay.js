@@ -15,8 +15,8 @@
 // Рисуем в WebGL (этап W, решение Алексея 2026-12-02): рисунок, у которого
 // есть gl (paint.js), рисуется на холсте WebGL (gl/layer.js) в полной
 // чёткости; остальные и все рисунки на телефоне без WebGL2 — на 2D-холсте
-// (запасной, упрощённый). Пока переносятся виды, живут оба холста, у каждого
-// свой слой «над»; холст без рисунков спрятан.
+// (запасной, упрощённый). С W2 все 13 видов рисуются в WebGL, 2D-холст
+// спрятан (кроме пробы «руки» некротики); холст без рисунков спрятан.
 
 import { CH } from './kinds.js';
 import { seeded } from './rand.js';
@@ -80,6 +80,7 @@ export function createOverlay(scene, opts = {}) {
     for (const [name, body] of Object.entries(GL_MATS)) glx.define(name, body);
     // шейдеры начинают собираться сразу и параллельно, первый удар не ждёт
     glx.warm('ink');
+    glx.warm('tex');
     for (const name of Object.keys(GL_MATS)) glx.warm(name);
   }
   let shownGL = false;

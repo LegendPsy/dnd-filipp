@@ -52,6 +52,7 @@ uniform float uT;
 uniform vec4 uA; uniform vec4 uB; uniform vec4 uC; uniform vec4 uD;
 uniform vec3 uK1; uniform vec3 uK2; uniform vec3 uK3;
 uniform vec4 uS[${MAX_SPOTS}]; uniform vec4 uS2[${MAX_SPOTS}]; uniform int uSN;
+uniform sampler2D uTex;
 out vec4 o;
 const float TAU = 6.28318530718;
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -101,6 +102,19 @@ vec4 shade(){
 }`;
 
 /**
+ * Картинка (кубик для двойников): цвет картинки, подкрашенный цветом пера на долю vK.y.
+ * Тёмные места картинки поднимаются до светлого в общем конце шейдера.
+ */
+const TEX = `
+vec4 shade(){
+  vec4 c = texture(uTex, vUV);
+  if (c.a < 0.004) return vec4(0.0);
+  vec3 rgb = c.rgb / c.a;
+  float l = max(rgb.r, max(rgb.g, rgb.b));
+  return vec4(mix(rgb, vCol.rgb * (0.6 + 0.4 * l), vK.y), c.a * vCol.a);
+}`;
+
+/**
  * @typedef {object} Uniforms  свои числа материала
  * @property {number} [t]  время, мс
  * @property {number[]} [a] @property {number[]} [b] @property {number[]} [c] @property {number[]} [d]  до четырёх чисел
@@ -125,6 +139,7 @@ vec4 shade(){
  * @property {Uniforms|null} u
  * @property {number} first
  * @property {number} count
+ * @property {TexImageSource|null} tex  картинка (только у рисунков картинкой)
  */
 
 /**
@@ -172,7 +187,7 @@ export function createGLLayer(root) {
   });
 
   /** @type {Record<string, string>} тела шейдеров по имени (перо и материалы) */
-  const sources = { ink: INK };
+  const sources = { ink: INK, tex: TEX };
   /** @type {Map<string, {p: WebGLProgram, u: Record<string, WebGLUniformLocation|null>|null, fs: WebGLShader}>} */
   const progs = new Map();
   // сборка шейдеров идёт параллельно, не держит страницу (где умеет)
@@ -187,7 +202,7 @@ export function createGLLayer(root) {
   }
 
   const vs = shader(G.VERTEX_SHADER, VERT);
-  const UNIFORMS = ['uM', 'uRes', 'uClip', 'uBody', 'uBodyR', 'uKidN', 'uKidA', 'uKidB', 'uKidR', 'uFrame', 'uT', 'uA', 'uB', 'uC', 'uD', 'uK1', 'uK2', 'uK3', 'uS', 'uS2', 'uSN'];
+  const UNIFORMS = ['uM', 'uRes', 'uClip', 'uBody', 'uBodyR', 'uKidN', 'uKidA', 'uKidB', 'uKidR', 'uFrame', 'uT', 'uA', 'uB', 'uC', 'uD', 'uK1', 'uK2', 'uK3', 'uS', 'uS2', 'uSN', 'uTex'];
 
   /** Начать сборку материала (не ждёт). @param {string} name */
   function start(name) {
@@ -266,10 +281,10 @@ export function createGLLayer(root) {
     buf = next;
   }
 
-  /** @param {string} prog @param {Uniforms|null} u */
-  function run(prog, u) {
-    if (cur && !u && !cur.u && cur.prog === prog && cur.add === addMode && cur.M === itemM && cur.clip === itemClip) return cur;
-    cur = { prog, add: addMode, M: itemM, clip: itemClip, u, first: nv, count: 0 };
+  /** @param {string} prog @param {Uniforms|null} u @param {TexImageSource|null} [tex] */
+  function run(prog, u, tex = null) {
+    if (cur && !u && !cur.u && cur.prog === prog && cur.add === addMode && cur.M === itemM && cur.clip === itemClip && cur.tex === tex) return cur;
+    cur = { prog, add: addMode, M: itemM, clip: itemClip, u, first: nv, count: 0, tex };
     runs.push(cur);
     return cur;
   }
@@ -531,6 +546,19 @@ export function createGLLayer(root) {
     },
 
     /**
+     * Картинка (холст кубика): x, y, w, h — где, a — прозрачность, tint — цвет
+     * подкраски, amount — доля подкраски (0 своя картинка, 1 вся в цвет).
+     * @param {TexImageSource} src @param {number} x @param {number} y @param {number} w @param {number} h
+     * @param {number} a @param {RGB} tint @param {number} [amount]
+     */
+    image(src, x, y, w, h, a, tint, amount = 0.6) {
+      if (w <= 0 || h <= 0 || a <= 0.001) return;
+      light(tint);
+      run('tex', null, src);
+      quad4([x, y, x + w, y, x + w, y + h, x, y + h], [0, 0, 1, 0, 1, 1, 0, 1], tint, a, 0, amount, 0, 0);
+    },
+
+    /**
      * Прямоугольник, каждую точку которого считает материал name (свой шейдер).
      * uv в шейдере — координаты точки в рисунке (как x, y здесь).
      * @param {string} name @param {number} x @param {number} y @param {number} w @param {number} h @param {Uniforms} u
@@ -567,8 +595,11 @@ export function createGLLayer(root) {
       cv.width = cw;
       cv.height = ch;
     }
-    cv.style.width = `${w}px`;
-    cv.style.height = `${h}px`;
+    // размер на странице — только когда поменялся (запись стиля каждый кадр стоит пересчёта)
+    if (w !== W || h !== H) {
+      cv.style.width = `${w}px`;
+      cv.style.height = `${h}px`;
+    }
     W = w;
     H = h;
     dpr = d;
@@ -591,6 +622,34 @@ export function createGLLayer(root) {
     cur = null;
   }
 
+  /** Текстуры картинок: одна на холст-источник, обновляется раз за кадр. */
+  /** @type {WeakMap<object, {t: WebGLTexture, frame: number}>} */
+  const texs = new WeakMap();
+  let frameNo = 0;
+
+  /** Текстура картинки (залить свежую, если в этом кадре ещё не заливали). @param {TexImageSource} src */
+  function texOf(src) {
+    let got = texs.get(src);
+    if (!got) {
+      const t = /** @type {WebGLTexture} */ (G.createTexture());
+      G.bindTexture(G.TEXTURE_2D, t);
+      G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.LINEAR);
+      G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MAG_FILTER, G.LINEAR);
+      G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE);
+      G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE);
+      got = { t, frame: -1 };
+      texs.set(src, got);
+    }
+    G.activeTexture(G.TEXTURE0);
+    G.bindTexture(G.TEXTURE_2D, got.t);
+    if (got.frame !== frameNo) {
+      G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, src);
+      G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      got.frame = frameNo;
+    }
+  }
+
   const KA = new Float32Array(MAX_KIDS * 4);
   const KB = new Float32Array(MAX_KIDS * 4);
   const KR = new Float32Array(MAX_KIDS * 4);
@@ -604,6 +663,7 @@ export function createGLLayer(root) {
     G.clearColor(0, 0, 0, 0);
     G.clear(G.COLOR_BUFFER_BIT);
     if (!nv) return;
+    frameNo++;
     G.bindVertexArray(vao);
     G.bindBuffer(G.ARRAY_BUFFER, vbo);
     G.bufferData(G.ARRAY_BUFFER, buf.subarray(0, nv * FV), G.STREAM_DRAW);
@@ -666,6 +726,10 @@ export function createGLLayer(root) {
         G.uniform1i(U.uSN, n);
         G.uniform4fv(U.uS, SA);
         G.uniform4fv(U.uS2, SB);
+      }
+      if (r.tex) {
+        texOf(r.tex);
+        G.uniform1i(U.uTex, 0);
       }
       G.drawArrays(G.TRIANGLES, r.first, r.count);
     }
