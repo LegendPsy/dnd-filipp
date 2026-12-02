@@ -25,7 +25,7 @@
 
 import { CH } from './kinds.js';
 import { seeded } from './rand.js';
-import { PAINT, GL_MATS, roundRect } from './paint.js';
+import { PAINT, GL_MATS, GL_REAL, roundRect } from './paint.js';
 import { createGLLayer } from './gl/layer.js';
 import { snapBody } from './gl/snap.js';
 
@@ -84,7 +84,7 @@ export function createOverlay(scene, opts = {}) {
   /** Холст WebGL; нет WebGL2 (или выключен) — null, всё рисует 2D. */
   const glx = opts.gl === false ? null : createGLLayer(root);
   if (glx) {
-    for (const [name, body] of Object.entries(GL_MATS)) glx.define(name, body);
+    for (const [name, body] of Object.entries(GL_MATS)) glx.define(name, body, GL_REAL.has(name));
     // шейдеры начинают собираться сразу и параллельно, первый удар не ждёт
     glx.warm('ink');
     glx.warm('tex');

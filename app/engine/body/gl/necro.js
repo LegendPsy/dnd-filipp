@@ -1,161 +1,266 @@
 // @ts-check
-// Некротическая энергия: раскол интерфейса (выбор Алексея 2026-12-02 после
-// четырёх набросков; референс — видео «Line Crack», «только в разные стороны,
-// с нашим цветом и всё это в могильном тумане»).
+// Некротическая энергия: удар рвёт саму карточку (Алексей 2026-12-02: «сама
+// плитка, об которую ударяешься, трескается, её кусочки немножко отваливаются,
+// под ними проступает некротическая магма; трещина потом зашивается обратно,
+// как рвалась, и туман перестаёт идти»; «как будто элемент интерфейса правда
+// получил настоящее физическое повреждение»). Референс — след взрыва на полу
+// (`/mnt/project-files/движок/референсы-Алексея/некротика-след-взрыва.png`).
 //
-// От точки удара в разные стороны бегут извилистые полосы раскола. Вдоль
-// полос САМА карточка (её фон, рамка, надписи — снимок тела, snap.js)
-// колется на мелкие плитки (shatter.js): плитки чуть приподнимаются,
-// поворачиваются и расходятся, из швов между ними сочится мятная энергия,
-// как лава; часть плиток выбита — там энергия видна целиком. От полос
-// отходят тонкие трещинки. На бегущем конце полосы — клуб могильного тумана
-// и светлая крошка, туман ложится вдоль полос (рисунок riftFog над всем).
-// Потом плитки встают на место точно, ячейка снова целая, туман тает.
+// От точки удара бегут трещины: почти прямые, с резкими изломами и развилками,
+// как настоящий скол. По трещине САМ материал карточки (её снимок, snap.js)
+// расходится в стороны: у удара щель шире, к концу трещина — волосок. Край
+// материала у щели тянется, как ткань (ровно сходит на нет в нескольких
+// точках от щели), надписи рвутся вместе с карточкой. В щели мятная магма,
+// края подсвечены ею снизу. У самой точки удара карточка колется на кусочки
+// (shatter.js): часть отваливается и улетает, под ними лужица магмы. Из щелей
+// и из ямки поднимается могильный туман.
+// Потом трещины зашиваются: от концов к точке удара щель сходится, магма
+// гаснет, остаётся светлый шов и тает; кусочки возвращаются на место; туман
+// перестаёт идти и рассеивается. Сцена после этого совпадает с исходной.
 //
-// Полосы общие на весь удар (план по номеру удара): одни и те же на
-// карточке, в щелях панели и на соседях, поэтому раскол идёт через щели.
-// Каждое тело режет свою часть плана и рисует плитки своим снимком.
-// Плитки — настоящие куски интерфейса своими цветами (только светлеют);
-// энергия, трещинки, туман, крошка — только светлое (завет 5).
-// Без движения (prefers-reduced-motion): плитки не двигаются и не
-// рисуются, видны только светящиеся швы раскола и выбитые места.
-// Запасной 2D (нет WebGL2): швы, выбитые места, трещинки, туман пятнами.
+// План общий на весь удар (по номеру удара): одни трещины на карточке, в
+// щелях панели и на соседях. Каждое тело рисует свою часть: прямоугольники
+// вокруг трещин (до 16 отрезков на каждый), материал считает ближайшие трещины.
+// Материал карточки — настоящие куски интерфейса (только светлеют); магма,
+// волоски, отсвет, туман, крошка — только светлое (завет 5).
+// Без движения (prefers-reduced-motion): карточка не рвётся, видны светлые
+// трещины и магма в них, как в миг наибольшего раскрытия.
+// Запасной 2D (нет WebGL2): светлые трещины, ямка, туман пятнами.
 
 import { TAU, LIGHT_MIN, MAX_SPOTS, clamp01, ease, smooth } from './kit.js';
 import { cells, clipRect, centroid, uvOf } from './shatter.js';
 import { seeded } from '../rand.js';
 
 /** @typedef {import('./layer.js').Pen} Pen */
+/** @typedef {import('./layer.js').Uniforms} Uniforms */
 /** @typedef {import('../overlay.js').Item} Item */
 /** @typedef {import('../overlay.js').Env} Env */
 /** @typedef {import('../world.js').Body} Body */
 /** @typedef {import('../world.js').Rect} Rect */
 /** @typedef {[number, number, number]} RGB */
 
-/** Время раскола, мс от удара. */
+/** Время разрыва, мс от удара. */
 export const RIFT_T = {
-  /** полосы добегают до конца */
-  run: 650,
-  /** плитки начинают вставать на место */
-  settle: 1500,
-  /** за сколько встают */
-  settleMs: 600,
-  /** потом плитки растворяются в настоящей карточке */
-  fade: 450,
-  /** туман тает с этого мига */
-  melt: 1900,
-  meltMs: 1100,
+  /** трещины бегут от удара, px/мс */
+  run: 0.28,
+  /** щель раскрывается за … после того, как дошла трещина */
+  open: 140,
+  /** с этого мига трещины зашиваются: от концов к точке удара */
+  close: 1450,
+  /** скорость зашивания, px/мс */
+  closeV: 0.26,
+  /** щель в одном месте сходится за … */
+  closeMs: 170,
+  /** светлый шов после зашивания тает за … */
+  seamMs: 320,
+  /** кусочки возвращаются за … */
+  backMs: 220,
+  /** туман тает за … после того, как всё зашилось */
+  fogMs: 700,
   /** без движения: картинка как в этот миг */
   still: 700,
 };
 
-/** Свет падает сверху слева: кромки плиток к нему ловят блик. */
+/** Ширина, на которой материал карточки тянется у щели, px. */
+const STRETCH = 6;
+/** Свет падает сверху слева: кромки кусочков к нему ловят блик. */
 const LX = -0.6;
 const LY = -0.8;
-/** Блик кромки к свету — почти белый; остальные кромки — отсвет энергии снизу. @type {RGB} */
+/** @type {RGB} */
 const RIM_LIGHT = [246, 252, 248];
 /** @type {RGB} */
 const RIM_MINT = [150, 246, 206];
-/** Грань, повёрнутая к свету, светлеет к этому цвету. @type {RGB} */
+/** @type {RGB} */
 const FACE = [236, 248, 240];
-/** Туман: светло-серый, у полос с мятным отсветом; крошка — светлая. @type {RGB} */
+/** Туман: светло-серый, у щелей с мятным отсветом. @type {RGB} */
 const FOG = [214, 230, 220];
 /** @type {RGB} */
 const FOG_LIT = [163, 242, 204];
-/** @type {RGB} */
-const CHIP = [237, 245, 237];
+
+/** Материалы настоящих кусков интерфейса (снимок тела). */
+export const NECRO_REAL = ['tear'];
+
+/**
+ * Общее начало материалов разрыва: ближайшая трещина в точке p.
+ * uS[i] — отрезок трещины (ax, ay, bx, by); uS2[i] — (раскрытие у a, у b, номер трещины, свечение волоска).
+ * Отрезки одной трещины идут подряд: у каждой трещины берётся ближайший отрезок.
+ */
+const TEAR = `
+struct Tear { float g; float o; float dl; float hair; vec2 disp; };
+// g — до края щели (меньше 0 — в щели), o — раскрытие у ближайшей щели,
+// dl — до линии трещины, hair — свечение волоска там, disp — куда сдвинут материал
+void tearAdd(inout Tear T, float bd, vec2 bv, float bo, float bh, float W, float jag){
+  // край скола неровный: щель местами шире, местами уже (одинаково во всех проходах)
+  float g = bd - bo * jag;
+  if (g < T.g) { T.g = g; T.o = bo; }
+  if (bd < T.dl) { T.dl = bd; T.hair = bh; }
+  T.disp += bv * bo * clamp(1.0 - max(bd - bo, 0.0) / W, 0.0, 1.0);
+}
+Tear tearAt(vec2 p, float W){
+  Tear T; T.g = 1e3; T.o = 0.0; T.dl = 1e3; T.hair = 0.0; T.disp = vec2(0.0);
+  float id = -1.0; float bd = 1e3; vec2 bv = vec2(0.0); float bo = 0.0; float bh = 0.0;
+  float jag = 0.6 + 0.55 * vnoise(p * 0.9) + 0.25 * vnoise(p * 2.3 + 7.0);
+  for (int i = 0; i < ${MAX_SPOTS}; i++) {
+    if (i >= uSN) break;
+    vec2 a = uS[i].xy; vec2 ba = uS[i].zw - a;
+    float t = clamp(dot(p - a, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
+    vec2 dv = p - a - ba * t;
+    float d = length(dv);
+    if (uS2[i].z != id) {
+      if (id >= 0.0) tearAdd(T, bd, bv, bo, bh, W, jag);
+      id = uS2[i].z; bd = 1e3;
+    }
+    if (d < bd) { bd = d; bv = dv / max(d, 1e-4); bo = mix(uS2[i].x, uS2[i].y, t); bh = uS2[i].w; }
+  }
+  if (id >= 0.0) tearAdd(T, bd, bv, bo, bh, W, jag);
+  return T;
+}`;
 
 export const NECRO_MATS = {
-  riftLava: `
-// uA = (прозрачность, время с, только швы (без движения), слабый); vK.z — до кромки плитки, px; vK.y — 1 у выбитой плитки
+  tearLava: `${TEAR}
+// uA = (ширина растяжки, время с, слабый, проход: 0 — магма в щели, 1 — свет поверх)
+vec4 shade(){
+  Tear T = tearAt(vUV, uA.x);
+  float px = uFrame.w;
+  bool low = uA.z > 0.5;
+  if (uA.w < 0.5) {
+    // магма в щели: к середине щели ярче, течёт
+    float inG = smoothstep(0.5 * px, -0.5 * px, T.g) * smoothstep(0.0, 0.1, T.o);
+    if (inG < 0.003) return vec4(0.0);
+    float n = low ? 0.5 : fbm3(vUV * 0.7 + vec2(uA.y * 1.4, -uA.y * 0.9));
+    float n2 = low ? 0.5 : vnoise(vUV * 2.1 - vec2(uA.y * 2.0, uA.y * 1.3));
+    float mid = clamp(1.0 - T.dl / max(T.o, 0.3), 0.0, 1.0);
+    // в глубине щели раскалённая жила, у краёв гуще; течёт и мерцает
+    vec3 c = mix(uK1, uK2, clamp(0.05 + 0.8 * pow(mid, 3.0) + 0.55 * (n - 0.5) + 0.3 * (n2 - 0.5), 0.0, 1.0));
+    return vec4(c, inG);
+  }
+  // свет поверх: волосок трещины (и шов, пока тает) и мягкий отсвет у щели
+  float hw = max(0.4, 0.75 * px);
+  // волосок виден там, где щель узкая (к концу трещины и шов после зашивания)
+  float hair = T.hair * exp(-pow(T.dl / hw, 2.0)) * (1.0 - smoothstep(0.3, 1.0, T.o));
+  float bloom = clamp(T.o / 2.2, 0.0, 1.0) * exp(-max(T.g, 0.0) / 1.4) * 0.14;
+  float A = max(hair * 0.8, bloom);
+  if (A < 0.003) return vec4(0.0);
+  vec3 c = mix(uK1, uK2, clamp(hair * 0.8, 0.0, 1.0));
+  return vec4(c, A);
+}`,
+  tear: `${TEAR}
+// Материал самой карточки (снимок тела в uTex), разошедшийся у трещин.
+// uA.x — ширина растяжки; uD — тело (x, y, w, h) для снимка; uK1 — свет магмы на краях
+vec4 shade(){
+  Tear T = tearAt(vUV, uA.x);
+  float px = uFrame.w;
+  // в щели карточки нет; дальше растяжки — настоящая карточка (тут не рисуем)
+  float A = smoothstep(-0.5 * px, 0.5 * px, T.g) * (1.0 - smoothstep(uA.x - 1.5, uA.x, T.g));
+  // пока трещина не раскрылась (и когда зашилась), здесь настоящая карточка
+  A *= smoothstep(0.01, 0.12, max(T.o, length(T.disp)));
+  if (A < 0.003) return vec4(0.0);
+  vec4 c = texture(uTex, (vUV - T.disp - uD.xy) / uD.zw);
+  if (c.a < 0.004) return vec4(0.0);
+  vec3 rgb = c.rgb / c.a;
+  // край у щели подсвечен магмой снизу (только светлее)
+  float lip = clamp(T.o / 1.4, 0.0, 1.0) * exp(-max(T.g, 0.0) / 0.9) * 0.6;
+  rgb += lip * max(uK1 - rgb, 0.0);
+  return vec4(rgb, c.a * A);
+}`,
+  tearPool: `
+// Ямка под кусочками у точки удара. uA = (прозрачность, время с, 0, слабый);
+// vK.z — до кромки кусочка, px; vK.y — 1 у отвалившегося
 vec4 shade(){
   bool low = uA.w > 0.5;
-  float n = low ? 0.55 : fbm3(vUV * 0.18 + vec2(uA.y * 0.8, -uA.y * 0.5));
-  float hot = smoothstep(0.35, 0.8, n);
-  // у кромки плитки (шов) энергия ярче — светится сама трещина
-  float seam = exp(-vK.z / 1.4);
-  vec3 c = mix(uK1, uK2, clamp(hot * 0.85 + seam * 0.35, 0.0, 1.0));
-  float only = uA.z * (1.0 - vK.y);
-  float A = mix(1.0, smoothstep(1.3, 0.2, vK.z), only);
-  return vec4(c, A * vCol.a * uA.x);
+  float gone = step(0.5, vK.y);
+  float n = low ? 0.55 : fbm3(vUV * 0.5 + vec2(uA.y * 0.9, -uA.y * 0.6));
+  float seam = exp(-vK.z / 1.2);
+  float pool = gone * smoothstep(0.5, 3.0, vK.z);
+  vec3 c = mix(uK1, uK2, clamp(0.25 + 0.5 * pool + 0.4 * (n - 0.5) + 0.35 * seam, 0.0, 1.0));
+  return vec4(c, vCol.a * uA.x);
 }`,
-  riftFog: `
-// uA = (прозрачность, время с, слабый, зерно); uB = (бегущий конец x, y, радиус клуба, сила);
-// uC = (точка удара x, y, сила облака у удара, 0); uS[i] = отрезки полосы (x1, y1, x2, y2)
-float segd(vec2 p, vec2 a, vec2 b){ vec2 ba = b - a; float t = clamp(dot(p - a, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0); return length(p - a - ba * t); }
+  tearFog: `
+// Туман из щелей. uA = (прозрачность, время с, слабый, зерно); uB = (ямка x, y, радиус, сила);
+// uC.x — насколько туман уже поднялся после зашивания, px; uD — рамка рисунка (x0, y0, x1, y1);
+// uS[i] — отрезок щели, uS2[i].xy — сила тумана у его концов
+float segd(vec2 p, vec2 a, vec2 b, out float t){ vec2 ba = b - a; t = clamp(dot(p - a, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0); return length(p - a - ba * t); }
 vec4 shade(){
-  vec2 p = vUV;
-  float bd = 1e3;
-  for (int i = 0; i < ${MAX_SPOTS}; i++) { if (i >= uSN) break; bd = min(bd, segd(p, uS[i].xy, uS[i].zw)); }
-  // каждый клуб сходит на нет внутри своего прямоугольника (поля 36 px): края не видно
-  float fogM = exp(-pow(bd / 10.0, 2.0)) * smoothstep(30.0, 18.0, bd);
-  vec2 dh = p - uC.xy;
-  fogM = max(fogM, exp(-dot(dh, dh) / 440.0) * uC.z * smoothstep(42.0, 30.0, length(dh)));
-  vec2 df = p - uB.xy - vec2(0.0, -3.0);
-  fogM = max(fogM, exp(-dot(df, df) / (2.0 * uB.z * uB.z + 1e-3)) * uB.w * smoothstep(34.0, 22.0, length(df)));
+  vec2 p = vUV + vec2(0.0, uC.x);
   bool low = uA.z > 0.5;
-  // крошка у бегущего конца: светлые ячейки, не все
-  float chip = 0.0;
-  if (!low && uB.w > 0.01) {
-    float r = length(p - uB.xy);
-    if (r < 18.0) {
-      vec3 cc = cells(p * 0.55 + uA.w, 0.0);
-      chip = step(hash12(vec2(cc.z * 91.7, 5.5)), 0.22 * (1.0 - r / 18.0)) * smoothstep(0.0, 0.12, cc.y - cc.x) * (0.5 + 0.5 * hash12(vec2(cc.z, 1.7))) * uB.w;
+  float t = uA.y;
+  float m = 0.0;
+  // клубы поднимаются: смотрим, что выходит из щелей ниже точки
+  for (int k = 0; k < 4; k++) {
+    float up = float(k) * 7.0;
+    vec2 q = p + vec2(0.0, up);
+    float sg = 5.0 + up * 0.9;
+    float best = 0.0;
+    for (int i = 0; i < ${MAX_SPOTS}; i++) {
+      if (i >= uSN) break;
+      float h;
+      float d = segd(q, uS[i].xy, uS[i].zw, h);
+      best = max(best, mix(uS2[i].x, uS2[i].y, h) * exp(-d * d / (sg * sg)));
     }
+    vec2 dh = q - uB.xy;
+    best = max(best, uB.w * exp(-dot(dh, dh) / ((uB.z + up * 0.6) * (uB.z + up * 0.6))));
+    m = max(m, best * (1.0 - float(k) * 0.18));
   }
-  if (fogM < 0.01 && chip < 0.01) return vec4(0.0);
-  float fn = low ? 0.6 : fbm3(p * 0.06 + vec2(uA.y * 0.3 + uA.w, -uA.y * 0.15));
-  float fn2 = low ? 0.6 : fbm3(p * 0.15 + vec2(-uA.y * 0.25, uA.y * 0.1) + 31.0 + uA.w);
-  float fog = fogM * smoothstep(0.25, 0.8, fn * 0.75 + fn2 * 0.45);
-  float lit = exp(-pow(bd / 6.0, 2.0));
-  vec3 fc = mix(uK1, uK2, lit * 0.45);
-  float A = fog * 0.55;
-  float ca = chip * 0.85;
-  float outA = ca + A * (1.0 - ca);
-  if (outA < 0.002) return vec4(0.0);
-  vec3 rgb = (uK3 * ca + fc * A * (1.0 - ca)) / outA;
-  return vec4(rgb, outA * uA.x);
+  float edge = min(min(vUV.x - uD.x, uD.z - vUV.x), min(vUV.y - uD.y, uD.w - vUV.y));
+  m *= smoothstep(0.0, 14.0, edge);
+  if (m < 0.01) return vec4(0.0);
+  float fn = low ? 0.6 : fbm3(vec2(p.x * 0.08 + sin(p.y * 0.05 + uA.w) * 0.4, (p.y + t * 34.0) * 0.08) + uA.w);
+  float fn2 = low ? 0.6 : fbm3(vec2(p.x * 0.17, (p.y + t * 50.0) * 0.17) + 31.0 + uA.w);
+  float fog = m * smoothstep(0.1, 0.9, fn * 0.75 + fn2 * 0.45);
+  vec3 c = mix(uK1, uK2, clamp(m * 0.6, 0.0, 1.0));
+  return vec4(c, fog * 0.55 * uA.x);
 }`,
 };
 
 /**
- * @typedef {object} Band  полоса раскола
- * @property {number[]} pts   путь [x0,y0, …] через 2 px
- * @property {number[]} Ls    путь до каждой точки, px
- * @property {number} len
- * @property {number} speed   доля скорости (полосы бегут чуть по-разному)
- * @property {number[]} fog   точки для тумана [x, y, L, …] через ~10 px
- * @property {number[]} quad  повёрнутый прямоугольник вокруг полосы (для тумана)
- * @property {number} puff    радиус клуба на бегущем конце
+ * @typedef {object} Crack  трещина
+ * @property {number[]} pts   точки [x0,y0, …] (изломы)
+ * @property {number[]} L     путь от точки удара до каждой точки, px
+ * @property {number[]} o     наибольшее раскрытие (полщели) в каждой точке, px
  */
 
 /**
- * @typedef {object} PlanShard  плитка раскола (общая на удар)
+ * @typedef {object} Seg  отрезок трещины
+ * @property {number} c   номер трещины
+ * @property {number} ax @property {number} ay @property {number} bx @property {number} by
+ * @property {number} La @property {number} Lb  путь от удара
+ * @property {number} oa @property {number} ob  наибольшее раскрытие
+ */
+
+/**
+ * @typedef {object} Chip  кусочек у точки удара
  * @property {number[]} poly
  * @property {number} cx @property {number} cy
- * @property {number} x0 @property {number} y0 @property {number} x1 @property {number} y1  рамка
- * @property {number} tb      когда откололась, мс от удара
- * @property {number} lift    насколько подскочит (0…1)
- * @property {number} tilt    насколько ловит свет (0…1)
- * @property {number} rot     куда повернётся (−1…1)
- * @property {number} ox @property {number} oy  куда сдвинется
- * @property {boolean} gone   выбита: там видна энергия целиком
+ * @property {number} x0 @property {number} y0 @property {number} x1 @property {number} y1
+ * @property {number} tb      когда откололся, мс
+ * @property {number} lift @property {number} tilt @property {number} rot
+ * @property {number} ox @property {number} oy  куда улетит, px
+ * @property {boolean} gone   отвалился
  */
 
 /**
  * @typedef {object} Plan
  * @property {number} t0
  * @property {{x: number, y: number}} at
- * @property {Band[]} bands
- * @property {PlanShard[]} shards
- * @property {{pts: number[], tb: number, w: number}[]} hairs
+ * @property {number} rc      радиус ямки (кусочки)
+ * @property {Crack[]} cracks
+ * @property {Seg[]} segs
+ * @property {Chip[]} chips
+ * @property {number} Lmax
+ * @property {number} back    когда кусочки возвращаются, мс
+ * @property {number} end     когда всё зашилось, мс
+ * @property {number[]} fogIdx  отрезки, из которых идёт туман (самые широкие)
+ * @property {number[]} fogBox  рамка тумана
+ * @property {Float32Array} open  раскрытие концов отрезков сейчас (a, b по очереди)
+ * @property {Float32Array} hair  свечение волоска на отрезке сейчас
+ * @property {number} openT   миг, для которого посчитаны open/hair
  */
 
-/** Планы по номеру удара (одни полосы на все тела). @type {Map<number, Plan>} */
+/** Планы по номеру удара (одни трещины на все тела). @type {Map<number, Plan>} */
 const plans = new Map();
 
 /**
- * План раскола для удара: полосы, плитки, трещинки. Один на удар.
+ * План разрыва для удара: трещины, кусочки. Один на удар.
  * @param {Record<string, any>} o  что передали рисунку (strike, t0, at или x/y, P, target)
  * @returns {Plan}
  */
@@ -172,7 +277,7 @@ export function riftPlan(o) {
 }
 
 /**
- * Где живёт раскол: самое верхнее тело над целью (панель), чуть внутрь.
+ * Где живёт разрыв: самое верхнее тело над целью (панель), чуть внутрь.
  * @param {Body|null|undefined} target @param {{x: number, y: number}} at
  * @returns {Rect}
  */
@@ -189,137 +294,84 @@ function makePlan(o) {
   const at = o.at ?? { x: o.x, y: o.y };
   const P = Math.max(0.5, Math.min(5, o.P ?? 3));
   const box = boxOf(o.target, at);
-  const R0 = 10 + 1.4 * P;
-  /** @type {number[]} */ const seeds = [];
-  /** @type {number[]} */ const fence = [];
-  /** @type {{tb: number, lift: number}[]} */ const meta = [];
-  /** @type {{x: number, y: number, hw: number}[]} */ const rows = [];
-  /** @type {Band[]} */ const bands = [];
-  /** @type {{pts: number[], tb: number, w: number}[]} */ const hairs = [];
-
-  const N = 4 + (P >= 3 ? 1 : 0) + (P >= 5 ? 1 : 0);
-  const base = rnd() * TAU;
-  const short = Math.floor(rnd() * N);
-  const w0 = 8 + 0.8 * P;
-  const w1 = 3 + 0.2 * P;
-  for (let bi = 0; bi < N; bi++) {
-    const ang = base + (bi / N) * TAU + (rnd() - 0.5) * 0.6 * (TAU / N);
-    let want = (55 + 22 * P) * (0.65 + 0.6 * rnd());
-    if (bi === short) want *= 0.45;
-    // путь: петляет, как трещина; у края панели останавливается
-    const ph0 = rnd() * TAU;
-    const ph1 = rnd() * TAU;
-    const amp = 7 + rnd() * 6;
-    const pts = [at.x, at.y];
-    const Ls = [0];
-    let x = at.x;
-    let y = at.y;
-    for (let L = 2; L <= want; L += 2) {
-      const a = ang + (amp / 30) * Math.sin(L * 0.045 + ph0) + 0.25 * Math.sin(L * 0.11 + ph1);
-      const nx = x + Math.cos(a) * 2;
-      const ny = y + Math.sin(a) * 2;
+  const rc = 5 + 1.2 * P;
+  /** @type {Crack[]} */
+  const cracks = [];
+  /**
+   * Трещина от точки: почти прямо, изредка резкий излом; у края панели кончается.
+   * @param {number} x @param {number} y @param {number} ang @param {number} max @param {number} L0 @param {number} o0
+   * @param {number} depth
+   */
+  const grow = (x, y, ang, max, L0, o0, depth) => {
+    const pts = [x, y];
+    const L = [L0];
+    const base = ang;
+    let d = 0;
+    while (d < max) {
+      ang += (rnd() - 0.5) * 0.3 + (rnd() < 0.2 ? (rnd() - 0.5) * 1.1 : 0);
+      ang += (base - ang) * 0.15;
+      const l = 4 + 7 * rnd();
+      const nx = x + Math.cos(ang) * l;
+      const ny = y + Math.sin(ang) * l;
       if (nx < box.x || ny < box.y || nx > box.x + box.w || ny > box.y + box.h) break;
       x = nx;
       y = ny;
+      d += l;
       pts.push(x, y);
-      Ls.push(L);
+      L.push(L0 + d);
     }
-    const len = Ls[Ls.length - 1];
-    const speed = 0.9 + 0.3 * rnd();
-    if (len < 12) continue;
-    /** когда фронт полосы дошёл до пути L (фронт бежит с замедлением: ease) */
-    const tAt = (/** @type {number} */ L) => (RIFT_T.run / speed) * (1 - Math.cbrt(1 - clamp01(L / len)));
-    const n = Ls.length;
-    for (let j = 0; j < n - 1; j += 2) {
-      const px = pts[j * 2];
-      const py = pts[j * 2 + 1];
-      const L = Ls[j];
-      const a = Math.atan2(pts[j * 2 + 3] - py, pts[j * 2 + 2] - px);
-      const nx = -Math.sin(a);
-      const ny = Math.cos(a);
-      let hw = (w0 + (w1 - w0) * (L / len)) * (0.8 + 0.4 * rnd());
-      hw *= Math.min(1, (len - L) / 9 + 0.15);
-      rows.push({ x: px, y: py, hw });
-      const tb = tAt(L);
-      for (let q = -hw; q <= hw; q += 4.2 + rnd() * 1.6) {
-        if (rnd() < 0.55) {
-          seeds.push(px + nx * (q + (rnd() - 0.5) * 2) + (rnd() - 0.5) * 2, py + ny * (q + (rnd() - 0.5) * 2) + (rnd() - 0.5) * 2);
-          meta.push({ tb: tb + rnd() * 25, lift: 0.55 + 0.45 * rnd() });
-        }
-      }
-      for (const sd of [-1, 1]) if (rnd() < 0.7) fence.push(px + nx * sd * (hw + 2.5 + rnd() * 3), py + ny * sd * (hw + 2.5 + rnd() * 3));
-    }
-    // колечко ограды у конца: на кончике плитки мелкие
-    for (let q = 0; q < 10; q++) {
-      const a = (q / 10) * TAU;
-      fence.push(x + Math.cos(a) * 4.5, y + Math.sin(a) * 4.5);
-    }
-    // тонкие трещинки отходят от краёв полосы в целую карточку
-    const nh = 3 + Math.floor(rnd() * 3);
-    for (let h = 0; h < nh; h++) {
-      const j = Math.floor((0.2 + 0.7 * rnd()) * (n - 2));
-      const px = pts[j * 2];
-      const py = pts[j * 2 + 1];
-      const a0 = Math.atan2(pts[j * 2 + 3] - py, pts[j * 2 + 2] - px);
+    if (pts.length < 4) return;
+    const len = d;
+    // щель неровная по длине: где шире, где уже; к концу сходит в волосок
+    const op = L.map((v, i) => (i ? o0 * (0.65 + 0.6 * rnd()) : o0) * Math.pow(Math.max(0, 1 - (v - L0) / len), 0.9));
+    const ci = cracks.length;
+    cracks.push({ pts, L, o: op });
+    if (depth >= 2) return;
+    // развилки
+    const nb = depth === 0 ? (len > 28 ? 1 : 0) + (rnd() < 0.55 ? 1 : 0) : rnd() < 0.35 ? 1 : 0;
+    for (let k = 0; k < nb; k++) {
+      const n = pts.length >> 1;
+      const j = Math.max(1, Math.min(n - 2, Math.floor((0.25 + 0.45 * rnd()) * (n - 1))));
+      const a0 = Math.atan2(pts[j * 2 + 3] - pts[j * 2 + 1], pts[j * 2 + 2] - pts[j * 2]);
       const sd = rnd() < 0.5 ? -1 : 1;
-      const L = Ls[j];
-      const hw = (w0 + (w1 - w0) * (L / len)) * Math.min(1, (len - L) / 9 + 0.15);
-      const tb = tAt(L) + 30;
-      const sx = px - Math.sin(a0) * sd * hw;
-      const sy = py + Math.cos(a0) * sd * hw;
-      const hl = 6 + 14 * rnd();
-      const hp = hairPath(rnd, sx, sy, a0 + sd * (0.7 + 0.6 * rnd()), hl);
-      hairs.push({ pts: hp, tb, w: 0.75 + 0.25 * rnd() });
-      // веточка от середины
-      if (hl > 12 && rnd() < 0.6) {
-        const m = (hp.length >> 2) * 2;
-        const b = hairPath(rnd, hp[m], hp[m + 1], a0 + sd * (0.2 + 0.5 * rnd()) - sd * 0.9, hl * 0.45);
-        hairs.push({ pts: b, tb: tb + 60, w: 0.6 });
-      }
+      grow(pts[j * 2], pts[j * 2 + 1], a0 + sd * (0.4 + 0.5 * rnd()), (len - (L[j] - L0)) * (0.4 + 0.4 * rnd()), L[j], cracks[ci].o[j] * 0.65, depth + 1);
     }
-    // туман вдоль полосы: точки через ~10 px (не больше 16 отрезков на полосу)
-    const stepN = Math.max(5, Math.ceil(len / 2 / 15));
-    /** @type {number[]} */
-    const fog = [];
-    for (let j = 0; j < n; j += stepN) fog.push(pts[j * 2], pts[j * 2 + 1], Ls[j]);
-    if ((n - 1) % stepN) fog.push(pts[(n - 1) * 2], pts[(n - 1) * 2 + 1], Ls[n - 1]);
-    bands.push({ pts, Ls, len, speed, fog, quad: quadAround(pts, 38), puff: 11 + 3 * rnd() });
+  };
+  const NP = 4 + Math.round(0.6 * P);
+  const off = rnd() * TAU;
+  for (let i = 0; i < NP; i++) {
+    const th = off + (i / NP) * TAU + (rnd() - 0.5) * (TAU / NP) * 0.7;
+    const len = (25 + 14 * P) * (0.5 + 0.65 * rnd());
+    grow(at.x + Math.cos(th) * rc * 0.85, at.y + Math.sin(th) * rc * 0.85, th, len, rc * 0.85, 0.8 + 0.3 * P, 0);
   }
-  // разбитое пятно у точки удара: плитки мельче, колются первыми
-  const nd = Math.round(22 + 2 * P);
-  for (let i = 0; i < nd; i++) {
-    const r = R0 * Math.sqrt(rnd());
-    const a = rnd() * TAU;
-    seeds.push(at.x + Math.cos(a) * r, at.y + Math.sin(a) * r);
-    meta.push({ tb: 40 * (r / R0), lift: 0.4 });
-  }
-  // ограда, попавшая внутрь чужой полосы или пятна, не нужна (там тоже раскол)
-  /** @type {number[]} */
-  const keep = [];
-  for (let i = 0; i < fence.length; i += 2) {
-    const fx = fence[i];
-    const fy = fence[i + 1];
-    if (Math.hypot(fx - at.x, fy - at.y) < R0 + 2) continue;
-    let inside = false;
-    for (const rw of rows) {
-      const dx = fx - rw.x;
-      const dy = fy - rw.y;
-      if (dx * dx + dy * dy < rw.hw * rw.hw * 0.8) {
-        inside = true;
-        break;
-      }
+  /** @type {Seg[]} */
+  const segs = [];
+  let Lmax = rc;
+  for (let c = 0; c < cracks.length; c++) {
+    const k = cracks[c];
+    for (let i = 0; i + 3 < k.pts.length; i += 2) {
+      const j = i >> 1;
+      segs.push({ c, ax: k.pts[i], ay: k.pts[i + 1], bx: k.pts[i + 2], by: k.pts[i + 3], La: k.L[j], Lb: k.L[j + 1], oa: k.o[j], ob: k.o[j + 1] });
+      Lmax = Math.max(Lmax, k.L[j + 1]);
     }
-    if (!inside) keep.push(fx, fy);
   }
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * TAU;
-    keep.push(at.x + Math.cos(a) * (R0 + 5), at.y + Math.sin(a) * (R0 + 5));
+  // кусочки у точки удара: ячейки в кружке, за кружком ограда
+  /** @type {number[]} */ const seeds = [];
+  /** @type {number[]} */ const fence = [];
+  const nc = Math.round(5 + P);
+  for (let i = 0; i < nc; i++) {
+    const r = rc * 0.85 * Math.sqrt((i + 0.5) / nc);
+    const a = i * 2.39996 + off;
+    seeds.push(at.x + Math.cos(a) * r + (rnd() - 0.5) * 1.5, at.y + Math.sin(a) * r + (rnd() - 0.5) * 1.5);
   }
-  const polys = cells(seeds, keep, 9);
-  /** @type {PlanShard[]} */
-  const shards = [];
-  for (let i = 0; i < polys.length; i++) {
-    const poly = polys[i];
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * TAU;
+    fence.push(at.x + Math.cos(a) * (rc + 3), at.y + Math.sin(a) * (rc + 3));
+  }
+  const polys = cells(seeds, fence, rc + 4);
+  /** @type {Chip[]} */
+  const chips = [];
+  for (const poly of polys) {
     if (!poly) continue;
     const c = centroid(poly);
     let x0 = Infinity;
@@ -332,8 +384,11 @@ function makePlan(o) {
       y0 = Math.min(y0, poly[k + 1]);
       y1 = Math.max(y1, poly[k + 1]);
     }
-    const m = meta[i];
-    shards.push({
+    const dx = c.cx - at.x;
+    const dy = c.cy - at.y;
+    const dl = Math.hypot(dx, dy) || 1;
+    const fly = 4 + 6 * rnd();
+    chips.push({
       poly,
       cx: c.cx,
       cy: c.cy,
@@ -341,69 +396,171 @@ function makePlan(o) {
       y0,
       x1,
       y1,
-      tb: m.tb,
-      lift: m.lift,
+      tb: 5 + 25 * (dl / rc) + rnd() * 15,
+      lift: 0.25 + 0.45 * rnd(),
       tilt: rnd(),
       rot: (rnd() - 0.5) * 2,
-      ox: rnd() - 0.5,
-      oy: rnd() - 0.5,
-      gone: rnd() < 0.08 + 0.1 * m.lift,
+      ox: (dx / dl) * fly + (rnd() - 0.5) * 3,
+      oy: (dy / dl) * fly + (rnd() - 0.5) * 3 - 3,
+      gone: rnd() < 0.5,
     });
   }
-  return { t0: o.t0 ?? 0, at, bands, shards, hairs };
-}
-
-/**
- * Трещинка: короткая, чуть петляет.
- * @param {() => number} rnd @param {number} x @param {number} y @param {number} a @param {number} len
- */
-function hairPath(rnd, x, y, a, len) {
-  const pts = [x, y];
-  for (let L = 2; L <= len; L += 2) {
-    a += (rnd() - 0.5) * 0.5;
-    x += Math.cos(a) * 2;
-    y += Math.sin(a) * 2;
-    pts.push(x, y);
+  // туман идёт из самых широких мест (не больше 16 отрезков на рисунок)
+  const fogIdx = segs
+    .map((s, i) => ({ i, o: s.oa + s.ob }))
+    .sort((a, b) => b.o - a.o)
+    .slice(0, MAX_SPOTS)
+    .map((v) => v.i);
+  let fx0 = at.x - rc;
+  let fy0 = at.y - rc;
+  let fx1 = at.x + rc;
+  let fy1 = at.y + rc;
+  for (const i of fogIdx) {
+    const s = segs[i];
+    fx0 = Math.min(fx0, s.ax, s.bx);
+    fx1 = Math.max(fx1, s.ax, s.bx);
+    fy0 = Math.min(fy0, s.ay, s.by);
+    fy1 = Math.max(fy1, s.ay, s.by);
   }
-  return pts;
+  const end = RIFT_T.close + (Lmax - rc * 0.85) / RIFT_T.closeV + RIFT_T.closeMs;
+  return {
+    t0: o.t0 ?? 0,
+    at,
+    rc,
+    cracks,
+    segs,
+    chips,
+    Lmax,
+    back: end,
+    end: end + RIFT_T.backMs,
+    fogIdx,
+    fogBox: [fx0 - 26, fy0 - 70, fx1 + 26, fy1 + 16],
+    open: new Float32Array(segs.length * 2),
+    hair: new Float32Array(segs.length),
+    openT: NaN,
+  };
 }
 
 /**
- * Повёрнутый прямоугольник вокруг пути (вдоль его направления) с полями m.
- * @param {number[]} pts @param {number} m
+ * Раскрытие трещины в точке на пути L к мигу T (полщели, px) и свечение волоска.
+ * @param {Plan} plan @param {number} L @param {number} omax @param {number} T
  */
-function quadAround(pts, m) {
-  const n = pts.length >> 1;
-  let dx = pts[n * 2 - 2] - pts[0];
-  let dy = pts[n * 2 - 1] - pts[1];
-  const dl = Math.hypot(dx, dy) || 1;
-  dx /= dl;
-  dy /= dl;
-  let a0 = Infinity;
-  let a1 = -Infinity;
-  let b0 = Infinity;
-  let b1 = -Infinity;
-  for (let i = 0; i < n; i++) {
-    const x = pts[i * 2] - pts[0];
-    const y = pts[i * 2 + 1] - pts[1];
-    const a = x * dx + y * dy;
-    const b = -x * dy + y * dx;
-    a0 = Math.min(a0, a);
-    a1 = Math.max(a1, a);
-    b0 = Math.min(b0, b);
-    b1 = Math.max(b1, b);
-  }
-  a0 -= m;
-  a1 += m;
-  b0 -= m;
-  b1 += m;
-  const P = (/** @type {number} */ a, /** @type {number} */ b) => [pts[0] + a * dx - b * dy, pts[1] + a * dy + b * dx];
-  return [...P(a0, b0), ...P(a1, b0), ...P(a1, b1), ...P(a0, b1)];
+function openAt(plan, L, omax, T) {
+  const tf = 20 + L / RIFT_T.run;
+  const gr = ease((T - tf) / RIFT_T.open);
+  if (gr <= 0) return { o: 0, h: 0 };
+  const tc = RIFT_T.close + (plan.Lmax - L) / RIFT_T.closeV;
+  const cl = 1 - smooth((T - tc) / RIFT_T.closeMs);
+  const seam = cl > 0.999 ? 1 : cl + (1 - cl) * Math.exp(-Math.max(0, T - tc - RIFT_T.closeMs) / RIFT_T.seamMs);
+  // волосок: пока бежит — ярче на бегущем конце, потом ровный; после зашивания тает
+  return { o: omax * gr * cl, h: Math.min(1, gr * 1.4) * (0.55 + 0.25 * cl) * seam };
 }
 
 /**
- * @typedef {object} Piece  часть плитки на этом теле
- * @property {PlanShard} s
+ * Сколько тумана идёт из щели в точке пути L к мигу T: пока щель открыта, потом
+ * ещё немного после зашивания (туман не обрывается разом).
+ * @param {Plan} plan @param {number} L @param {number} omax @param {number} T
+ */
+function fogAt(plan, L, omax, T) {
+  const tf = 20 + L / RIFT_T.run;
+  const gr = ease((T - tf) / (RIFT_T.open * 2));
+  if (gr <= 0) return 0;
+  const tc = RIFT_T.close + (plan.Lmax - L) / RIFT_T.closeV;
+  const live = T < tc ? 1 : Math.exp(-(T - tc) / 450);
+  return Math.min(1, (omax / 1.6) * 1.4) * gr * live;
+}
+
+/** Посчитать раскрытие всех отрезков к мигу T (один раз за кадр на все тела). @param {Plan} plan @param {number} T */
+function openAll(plan, T) {
+  if (plan.openT === T) return;
+  plan.openT = T;
+  for (let i = 0; i < plan.segs.length; i++) {
+    const s = plan.segs[i];
+    const a = openAt(plan, s.La, s.oa, T);
+    const b = openAt(plan, s.Lb, s.ob, T);
+    plan.open[i * 2] = a.o;
+    plan.open[i * 2 + 1] = b.o;
+    plan.hair[i] = Math.max(a.h, b.h);
+  }
+}
+
+/** Расстояние от точки до отрезка трещины. @param {Seg} s @param {number} x @param {number} y */
+function segDist(s, x, y) {
+  const ex = s.bx - s.ax;
+  const ey = s.by - s.ay;
+  const t = clamp01(((x - s.ax) * ex + (y - s.ay) * ey) / Math.max(1e-6, ex * ex + ey * ey));
+  return Math.hypot(x - s.ax - ex * t, y - s.ay - ey * t);
+}
+
+/**
+ * @typedef {object} Tile  прямоугольник тела вокруг трещин
+ * @property {number} x @property {number} y @property {number} w @property {number} h
+ * @property {number[]} segs  номера отрезков рядом
+ * @property {Uniforms} u     числа материала (магма, карточка)
+ * @property {Uniforms} u2    то же для света поверх
+ */
+
+/**
+ * Прямоугольники тела вокруг трещин, в каждом не больше MAX_SPOTS отрезков.
+ * @param {Plan} plan @param {Rect} r @param {Rect[]} kids  дети тела (там рисуют они)
+ * @returns {Tile[]}
+ */
+function tilesOn(plan, r, kids) {
+  let om = 0;
+  for (const s of plan.segs) om = Math.max(om, s.oa, s.ob);
+  const M = STRETCH + om + 1.5;
+  /** @param {Seg} s @param {number} x @param {number} y @param {number} w @param {number} h */
+  const near = (s, x, y, w, h) => {
+    // расстояние от отрезка до прямоугольника (приближённо: по рамке отрезка с полями)
+    if (Math.max(s.ax, s.bx) < x - M || Math.min(s.ax, s.bx) > x + w + M) return false;
+    if (Math.max(s.ay, s.by) < y - M || Math.min(s.ay, s.by) > y + h + M) return false;
+    return segDist(s, x + w / 2, y + h / 2) < Math.hypot(w, h) / 2 + M;
+  };
+  const inKid = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) =>
+    kids.some((k) => x >= k.x && y >= k.y && x + w <= k.x + k.w && y + h <= k.y + k.h);
+  /** @type {Tile[]} */
+  const out = [];
+  /** @param {number} x @param {number} y @param {number} w @param {number} h @param {number[]} from */
+  const tile = (x, y, w, h, from) => {
+    if (inKid(x, y, w, h)) return;
+    let segs = from.filter((i) => near(plan.segs[i], x, y, w, h));
+    if (!segs.length) return;
+    // у каждой трещины нужны только отрезки, что могут оказаться ближайшими в этом прямоугольнике
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    const diag = Math.hypot(w, h);
+    /** @type {Map<number, number>} */
+    const best = new Map();
+    const dist = new Map(segs.map((i) => [i, segDist(plan.segs[i], cx, cy)]));
+    for (const i of segs) {
+      const c = plan.segs[i].c;
+      best.set(c, Math.min(best.get(c) ?? Infinity, /** @type {number} */ (dist.get(i))));
+    }
+    segs = segs.filter((i) => /** @type {number} */ (dist.get(i)) <= /** @type {number} */ (best.get(plan.segs[i].c)) + diag + 0.5);
+    if (segs.length > MAX_SPOTS && w <= 7) {
+      // совсем тесно (у самой точки удара): ближайшие
+      segs.sort((a, b) => /** @type {number} */ (dist.get(a)) - /** @type {number} */ (dist.get(b)));
+      segs = segs.slice(0, MAX_SPOTS);
+    }
+    if (segs.length > MAX_SPOTS && w > 7) {
+      const hw = w / 2;
+      const hh = h / 2;
+      for (const [dx, dy] of [[0, 0], [hw, 0], [0, hh], [hw, hh]]) tile(x + dx, y + dy, hw, hh, segs);
+      return;
+    }
+    // отрезки одной трещины подряд (материал берёт у трещины ближайший)
+    segs.sort((a, b) => a - b);
+    out.push({ x, y, w, h, segs, u: {}, u2: {} });
+  };
+  const all = plan.segs.map((_, i) => i);
+  const S = 26;
+  for (let y = r.y; y < r.y + r.h; y += S) for (let x = r.x; x < r.x + r.w; x += S) tile(x, y, Math.min(S, r.x + r.w - x), Math.min(S, r.y + r.h - y), all);
+  return out;
+}
+
+/**
+ * @typedef {object} Piece  кусочек на этом теле
+ * @property {Chip} s
  * @property {number[]} xy
  * @property {number[]} uv
  * @property {number[]} edges  сила блика по кромкам (0 — кромка по краю тела)
@@ -411,7 +568,7 @@ function quadAround(pts, m) {
  */
 
 /**
- * Часть плана на этом теле: плитки, обрезанные по телу, и их кромки.
+ * Кусочки плана на этом теле: обрезанные по телу, с кромками.
  * @param {Plan} plan @param {Rect} r
  * @returns {Piece[]}
  */
@@ -421,7 +578,7 @@ function piecesOn(plan, r) {
   const X1 = r.x + r.w;
   const Y1 = r.y + r.h;
   const on = (/** @type {number} */ v, /** @type {number} */ e) => Math.abs(v - e) < 0.01;
-  for (const s of plan.shards) {
+  for (const s of plan.chips) {
     if (s.x1 < r.x || s.x0 > X1 || s.y1 < r.y || s.y0 > Y1) continue;
     const xy = clipRect(s.poly, r);
     if (!xy) continue;
@@ -436,14 +593,12 @@ function piecesOn(plan, r) {
       const ay = xy[i * 2 + 1];
       const bx = xy[j * 2];
       const by = xy[j * 2 + 1];
-      // кромка по краю тела — это край карточки, не скол: без блика
       const border = (on(ax, r.x) && on(bx, r.x)) || (on(ax, X1) && on(bx, X1)) || (on(ay, r.y) && on(by, r.y)) || (on(ay, Y1) && on(by, Y1));
       let nx = by - ay;
       let ny = -(bx - ax);
       const nl = Math.hypot(nx, ny) || 1;
       nx /= nl;
       ny /= nl;
-      // нормаль наружу (от середины плитки)
       if (nx * ((ax + bx) / 2 - c.cx) + ny * ((ay + by) / 2 - c.cy) < 0) {
         nx = -nx;
         ny = -ny;
@@ -453,10 +608,10 @@ function piecesOn(plan, r) {
         edges.push(0);
         tints.push(RIM_LIGHT);
       } else if (toL > 0.35) {
-        edges.push(0.3 * toL);
+        edges.push(0.35 * toL);
         tints.push(RIM_LIGHT);
       } else {
-        edges.push(0.42);
+        edges.push(0.4);
         tints.push(RIM_MINT);
       }
     }
@@ -473,10 +628,6 @@ function timeOf(plan, env) {
   return env.still ? RIFT_T.still : env.world.time - plan.t0;
 }
 
-/** Плитки встают на место: 0 → 1. @param {number} T */
-const settleOf = (T) => smooth((T - RIFT_T.settle) / RIFT_T.settleMs);
-/** Плитки растворяются в карточке: 1 → 0. @param {number} T */
-const fadeOf = (T) => 1 - smooth((T - RIFT_T.settle - RIFT_T.settleMs) / RIFT_T.fade);
 /** Без движения: держится, потом гаснет к концу жизни. @param {Item} it */
 const stillFade = (it) => {
   const k = it.t / it.life;
@@ -484,28 +635,29 @@ const stillFade = (it) => {
 };
 
 /**
- * Где плитка сейчас (сдвиг, поворот, подскок) и как ловит свет.
- * @param {Piece} p @param {number} tau мс с откола @param {number} S
+ * Где кусочек сейчас. Откол: рывок вверх; отвалившийся улетает наружу и тает,
+ * в конце возвращается тем же путём на место.
+ * @param {Piece} p @param {number} tau мс с откола @param {number} back 0…1 — насколько вернулся
  */
-function poseOf(p, tau, S) {
+function poseOf(p, tau, back) {
   const s = p.s;
-  const open = clamp01(tau / 40) * (1 - S);
-  // откол: рывок вверх, потом чуть оседает и держится
-  const pop = tau < 90 ? ease(tau / 90) : 0.3 + 0.7 * Math.exp(-(tau - 90) / 220);
-  const lift = s.lift * pop * (1 - S);
-  let sc = 1 - (0.13 - 0.05 * s.tilt) * open + 0.07 * lift;
-  if (s.gone) sc += 0.18 * clamp01(tau / 150) * (1 - S);
-  const rot = s.rot * (0.05 + 0.2 * lift) * open;
-  const ox = s.ox * (0.5 + 2.5 * lift) * open;
-  const oy = s.oy * (0.5 + 2.5 * lift) * open - 1.2 * lift;
-  const lit = 0.16 * clamp01(0.25 + s.tilt * 0.8 + lift * 0.3) * open;
-  return { sc, rot, ox, oy, lit, open };
+  const k = 1 - back;
+  const open = clamp01(tau / 40) * k;
+  const jump = tau < 70 ? ease(tau / 70) : 0.35 + 0.65 * Math.exp(-(tau - 70) / 160);
+  const lift = s.lift * jump * k;
+  const fly = s.gone ? ease(tau / 220) * k : 0;
+  const sc = 1 - 0.06 * open + 0.06 * lift + 0.25 * fly;
+  const rot = s.rot * (0.05 + 0.15 * lift + 0.6 * fly);
+  const ox = s.ox * (0.12 * open + fly);
+  const oy = s.oy * (0.12 * open + fly) - 1.2 * lift;
+  const lit = 0.14 * clamp01(0.25 + s.tilt * 0.8 + lift * 0.3) * open;
+  return { sc, rot, ox, oy, lit, open, a: s.gone ? 1 - 0.85 * fly : 1 };
 }
 
-/** Черновик для сдвинутой плитки (перо копирует вершины сразу, массив общий). @type {number[]} */
+/** Черновик для сдвинутого кусочка (перо копирует вершины сразу, массив общий). @type {number[]} */
 const SCRATCH = [];
 
-/** @param {number[]} xy @param {PlanShard} s @param {{sc: number, rot: number, ox: number, oy: number}} q */
+/** @param {number[]} xy @param {Chip} s @param {{sc: number, rot: number, ox: number, oy: number}} q */
 function moved(xy, s, q) {
   const c = Math.cos(q.rot) * q.sc;
   const n = Math.sin(q.rot) * q.sc;
@@ -520,107 +672,77 @@ function moved(xy, s, q) {
   return out;
 }
 
-/** Видимая часть пути (трещинка растёт): первые k точек и доля следующего. @param {number[]} pts @param {number} u */
-function partOf(pts, u) {
-  const n = pts.length >> 1;
-  const f = clamp01(u) * (n - 1);
-  const k = Math.floor(f);
-  const out = pts.slice(0, (k + 1) * 2);
-  if (k < n - 1) {
-    const t = f - k;
-    out.push(pts[k * 2] + (pts[k * 2 + 2] - pts[k * 2]) * t, pts[k * 2 + 1] + (pts[k * 2 + 3] - pts[k * 2 + 1]) * t);
-  }
-  return out;
-}
-
 /** Цвет для 2D-холста: тёмный — ошибка (завет 5). @param {RGB} c @param {number} a */
 function rgba(c, a) {
   if (Math.max(c[0], c[1], c[2]) < LIGHT_MIN) throw new Error(`Тёмный цвет в эффекте: ${c.join(',')}`);
   return `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${clamp01(a).toFixed(3)})`;
 }
 
-/** Начало раскола на теле (общее для 2D и WebGL): своя часть плана. @param {Item} it */
-function initRift(it) {
+/** Начало разрыва на теле (общее для 2D и WebGL): своя часть плана. @param {Item} it @param {Env} env */
+function initRift(it, env) {
   const b = /** @type {Body} */ (it.body);
   const plan = riftPlan(it.o);
   const r = b.rect;
+  const kids = env.world.bodies.filter((c) => c.parent === b).map((c) => c.rect);
+  const tiles = tilesOn(plan, r, kids);
   const pieces = piecesOn(plan, r);
-  const hairs = plan.hairs.filter((h) => {
-    for (let i = 0; i < h.pts.length; i += 2) {
-      const x = h.pts[i];
-      const y = h.pts[i + 1];
-      if (x >= r.x - 1 && x <= r.x + r.w + 1 && y >= r.y - 1 && y <= r.y + r.h + 1) return true;
-    }
-    return false;
-  });
-  it.data.rift = { plan, pieces, hairs, snap: null };
+  it.data.rift = { plan, tiles, pieces, snap: null };
 }
 
-/** 2D-холст (запасной): рисунки раскола проще — швы, выбитые места, трещинки, туман пятнами. */
+/** Кусочки возвращаются: 0 → 1. @param {Plan} plan @param {number} T */
+const backOf = (plan, T) => smooth((T - plan.back) / RIFT_T.backMs);
+
+/** 2D-холст (запасной): светлые трещины по ширине щели, ямка, туман пятнами. */
 export const NECRO_2D = {
   rift: {
     clip: true,
-    /** @param {Item} it */
-    init(it) {
-      initRift(it);
+    /** @param {Item} it @param {Env} env */
+    init(it, env) {
+      initRift(it, env);
     },
     /** @param {CanvasRenderingContext2D} ctx @param {Item} it @param {Env} env */
     draw(ctx, it, env) {
       const D = it.data.rift;
-      if (!D || (!D.pieces.length && !D.hairs.length)) return;
+      if (!D || !D.tiles.length) return;
       const K = it.o.K;
-      const T = timeOf(D.plan, env);
-      const S = env.still ? 0 : settleOf(T);
-      const F = env.still ? stillFade(it) : fadeOf(T);
-      if (F <= 0.001) return;
-      ctx.lineJoin = 'round';
-      const seams = new Path2D();
-      const holes = new Path2D();
-      let open = 0;
-      for (const p of D.pieces) {
-        const tau = T - p.s.tb;
-        if (tau < 0) continue;
-        open = Math.max(open, clamp01(tau / 40));
-        const path = p.s.gone ? holes : seams;
-        path.moveTo(p.xy[0], p.xy[1]);
-        for (let i = 2; i < p.xy.length; i += 2) path.lineTo(p.xy[i], p.xy[i + 1]);
-        path.closePath();
-      }
-      const a = open * (1 - S) * F;
-      if (a > 0.001) {
-        ctx.fillStyle = rgba(K.glow, 0.85 * a);
-        ctx.fill(holes);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = rgba(K.glow, 0.75 * a);
-        ctx.stroke(seams);
-        ctx.lineWidth = 0.5;
-        ctx.strokeStyle = rgba(K.core, 0.6 * a);
-        ctx.stroke(seams);
-      }
+      const plan = /** @type {Plan} */ (D.plan);
+      const T = timeOf(plan, env);
+      const F = env.still ? stillFade(it) : 1;
+      openAll(plan, T);
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
-      for (const h of D.hairs) {
-        const tau = T - h.tb;
-        if (tau < 0) continue;
-        const pts = env.still ? h.pts : partOf(h.pts, ease(tau / 120));
-        if (pts.length < 4) continue;
+      for (let i = 0; i < plan.segs.length; i++) {
+        const s = plan.segs[i];
+        const o = (plan.open[i * 2] + plan.open[i * 2 + 1]) / 2;
+        const h = plan.hair[i];
+        if (o < 0.02 && h < 0.02) continue;
         ctx.beginPath();
-        ctx.moveTo(pts[0], pts[1]);
-        for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
-        ctx.lineWidth = h.w;
-        ctx.strokeStyle = rgba(K.glow, 0.7 * (1 - S) * F);
+        ctx.moveTo(s.ax, s.ay);
+        ctx.lineTo(s.bx, s.by);
+        ctx.lineWidth = Math.max(0.7, o * 2);
+        ctx.strokeStyle = rgba(K.glow, Math.max(h * 0.7, Math.min(1, o)) * F);
         ctx.stroke();
       }
+      const holes = new Path2D();
+      const back = env.still ? 0 : backOf(plan, T);
+      for (const p of D.pieces) {
+        if (!p.s.gone || T < p.s.tb) continue;
+        holes.moveTo(p.xy[0], p.xy[1]);
+        for (let i = 2; i < p.xy.length; i += 2) holes.lineTo(p.xy[i], p.xy[i + 1]);
+        holes.closePath();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = rgba(K.glow, 0.85 * (1 - back) * F);
+      ctx.fill(holes);
     },
   },
   riftFog: {
-    life: RIFT_T.melt + RIFT_T.meltMs + 100,
+    life: 3200,
     /** @param {CanvasRenderingContext2D} ctx @param {Item} it @param {Env} env */
     draw(ctx, it, env) {
       const plan = riftPlan(it.o);
       const T = timeOf(plan, env);
-      const aF = env.still ? stillFade(it) : smooth(T / 150) * (1 - smooth((T - RIFT_T.melt) / RIFT_T.meltMs));
+      const aF = env.still ? stillFade(it) : smooth(T / 200) * (1 - smooth((T - plan.end) / RIFT_T.fogMs));
       if (aF <= 0.001) return;
       const blob = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ R, /** @type {number} */ a) => {
         const g = ctx.createRadialGradient(x, y, 0, x, y, R);
@@ -629,13 +751,11 @@ export const NECRO_2D = {
         ctx.fillStyle = g;
         ctx.fillRect(x - R, y - R, R * 2, R * 2);
       };
-      blob(plan.at.x, plan.at.y, 28, 0.28 * aF);
-      for (const b of plan.bands) {
-        const Lf = env.still ? b.len : b.len * ease((T * b.speed) / RIFT_T.run);
-        for (let i = 0; i < b.fog.length; i += 3) {
-          if (b.fog[i + 2] > Lf) break;
-          blob(b.fog[i], b.fog[i + 1], 13, 0.14 * aF);
-        }
+      const up = env.still ? 10 : Math.min(40, T * 0.02);
+      blob(plan.at.x, plan.at.y - up * 0.5, plan.rc * 2.6, 0.22 * aF);
+      for (const i of plan.fogIdx.slice(0, 6)) {
+        const s = plan.segs[i];
+        blob((s.ax + s.bx) / 2, (s.ay + s.by) / 2 - up, 12, 0.12 * aF);
       }
     },
   },
@@ -647,51 +767,60 @@ export const NECRO = {
     /** @param {Item} it @param {Env} env */
     init(it, env) {
       const D = it.data.rift;
-      // снимок тела: плитки несут его настоящие куски (без движения не нужен)
-      if (D && D.pieces.length && !env.still) D.snap = env.snap(/** @type {Body} */ (it.body));
+      // снимок тела: из него сам материал карточки (без движения не нужен)
+      if (D && D.tiles.length && !env.still) D.snap = env.snap(/** @type {Body} */ (it.body));
     },
     /** @param {Pen} g @param {Item} it @param {Env} env */
     draw(g, it, env) {
       const D = it.data.rift;
-      if (!D || (!D.pieces.length && !D.hairs.length)) return;
+      if (!D || !D.tiles.length) return;
       const K = it.o.K;
-      const T = timeOf(D.plan, env);
-      const S = env.still ? 0 : settleOf(T);
-      const F = env.still ? stillFade(it) : fadeOf(T);
-      if (F <= 0.001) return;
-      g.over();
-      // 1) энергия под плитками, на их исходных местах (видна в швах и выбитых местах)
-      const U = { a: [1, env.still ? 0 : T / 1000, env.still ? 1 : 0, env.low ? 1 : 0], k1: K.glow, k2: K.core };
-      for (const p of D.pieces) {
-        const tau = T - p.s.tb;
-        if (tau < 0) continue;
-        g.matPoly('riftLava', p.xy, U, 0.92 * clamp01(tau / 50) * (1 - S) * F, p.s.gone ? 1 : 0);
+      const plan = /** @type {Plan} */ (D.plan);
+      const T = timeOf(plan, env);
+      if (!env.still && T > plan.end + RIFT_T.seamMs) return;
+      openAll(plan, T);
+      const r = /** @type {Body} */ (it.body).rect;
+      const ts = env.still ? 0 : T / 1000;
+      const low = env.low ? 1 : 0;
+      const F = env.still ? stillFade(it) : 1;
+      // числа каждого прямоугольника: отрезки и их раскрытие сейчас
+      for (const t of D.tiles) {
+        const s = t.segs.map((i) => {
+          const q = plan.segs[i];
+          return [q.ax, q.ay, q.bx, q.by];
+        });
+        const s2 = t.segs.map((i) => [plan.open[i * 2], plan.open[i * 2 + 1], plan.segs[i].c, plan.hair[i] * F]);
+        t.u = { a: [STRETCH, ts, low, 0], d: [r.x, r.y, r.w, r.h], s, s2, k1: K.glow, k2: K.core };
+        t.u2 = { ...t.u, a: [STRETCH, ts, low, 1] };
       }
-      // 2) плитки: настоящие куски карточки
-      const src = D.snap?.canvas;
-      if (src && !env.still) {
+      const src = env.still ? null : D.snap?.canvas;
+      g.over();
+      // 1) магма в щелях (под карточкой)
+      for (const t of D.tiles) g.mat('tearLava', t.x, t.y, t.w, t.h, t.u);
+      // 2) сама карточка, разошедшаяся у трещин
+      if (src) for (const t of D.tiles) g.mat('tear', t.x, t.y, t.w, t.h, t.u, src);
+      // 3) ямка и кусочки у точки удара
+      if (D.pieces.length) {
+        const back = env.still ? 0 : backOf(plan, T);
+        const U = { a: [1, ts, 0, low], k1: K.glow, k2: K.core };
         for (const p of D.pieces) {
           const tau = T - p.s.tb;
           if (tau < 0) continue;
-          const q = poseOf(p, tau, S);
-          let a = F;
-          // выбитая: вылетает к глазу и тает, к концу возвращается
-          if (p.s.gone) a *= Math.max(1 - clamp01(tau / 150), S);
-          if (a <= 0.001) continue;
-          g.texPoly(src, moved(p.xy, p.s, q), p.uv, a, q.lit, q.open, { tint: FACE, rimTint: p.tints, edges: p.edges });
+          g.matPoly('tearPool', p.xy, U, 0.95 * clamp01(tau / 40) * (1 - back) * F, p.s.gone ? 1 : 0);
+        }
+        if (src) {
+          for (const p of D.pieces) {
+            const tau = T - p.s.tb;
+            if (tau < 0) continue;
+            const q = poseOf(p, tau, back);
+            if (q.a <= 0.001) continue;
+            g.texPoly(src, moved(p.xy, p.s, q), p.uv, q.a, q.lit, q.open, { tint: FACE, rimTint: p.tints, edges: p.edges });
+          }
         }
       }
-      // 3) тонкие трещинки в целую карточку (светятся сами)
+      // 4) свет поверх: волоски трещин, светлый шов, отсвет у щелей
       g.add();
-      for (const h of D.hairs) {
-        const tau = T - h.tb;
-        if (tau < 0) continue;
-        const pts = env.still ? h.pts : partOf(h.pts, ease(tau / 120));
-        if (pts.length < 4) continue;
-        const a = (1 - S) * F;
-        g.line(pts, h.w, K.glow, 0.7 * a, 0.5);
-        g.line(pts, h.w * 0.45, K.core, 0.55 * a, 0);
-      }
+      for (const t of D.tiles) g.mat('tearLava', t.x, t.y, t.w, t.h, t.u2);
     },
   },
   riftFog: {
@@ -699,34 +828,33 @@ export const NECRO = {
     draw(g, it, env) {
       const plan = riftPlan(it.o);
       const T = timeOf(plan, env);
-      const aF = env.still ? stillFade(it) : smooth(T / 150) * (1 - smooth((T - RIFT_T.melt) / RIFT_T.meltMs));
+      const aF = env.still ? stillFade(it) : smooth(T / 200) * (1 - smooth((T - plan.end) / RIFT_T.fogMs));
       if (aF <= 0.001) return;
-      const ts = env.still ? 0 : T / 1000;
-      const low = env.low ? 1 : 0;
-      const seed = ((plan.at.x * 0.37 + plan.at.y * 0.11) % 40) + 3;
-      g.over();
-      // облако у точки удара
-      const { x, y } = plan.at;
-      g.mat('riftFog', x - 44, y - 44, 88, 88, { a: [aF, ts, low, seed], b: [0, 0, 1, 0], c: [x, y, 1.1, 0], s: [], k1: FOG, k2: FOG_LIT, k3: CHIP });
-      for (const b of plan.bands) {
-        const tEnd = RIFT_T.run / b.speed;
-        const Lf = env.still ? b.len : b.len * ease(T / tEnd);
-        // туман лежит вдоль пройденной части полосы
-        /** @type {number[][]} */
-        const s = [];
-        for (let i = 3; i < b.fog.length; i += 3) {
-          const L0 = b.fog[i - 1];
-          const L1 = b.fog[i + 2];
-          if (L0 >= Lf) break;
-          const u = L1 > Lf ? (Lf - L0) / Math.max(1e-3, L1 - L0) : 1;
-          s.push([b.fog[i - 3], b.fog[i - 2], b.fog[i - 3] + (b.fog[i] - b.fog[i - 3]) * u, b.fog[i - 2] + (b.fog[i + 1] - b.fog[i - 2]) * u]);
-        }
-        if (!s.length) continue;
-        // клуб и крошка на бегущем конце
-        const end = s[s.length - 1];
-        const fa = env.still ? 0 : 0.95 * (T < tEnd ? 1 : 1 - smooth((T - tEnd) / 300));
-        g.matQuad('riftFog', b.quad, { a: [aF, ts, low, seed + b.puff], b: [end[2], end[3], b.puff, fa], c: [0, 0, 0, 0], s, k1: FOG, k2: FOG_LIT, k3: CHIP });
+      openAll(plan, T);
+      /** @type {number[][]} */
+      const s = [];
+      /** @type {number[][]} */
+      const s2 = [];
+      for (const i of plan.fogIdx) {
+        const q = plan.segs[i];
+        s.push([q.ax, q.ay, q.bx, q.by]);
+        s2.push([fogAt(plan, q.La, q.oa, T), fogAt(plan, q.Lb, q.ob, T), 0, 0]);
       }
+      const back = env.still ? 0 : backOf(plan, T);
+      // после зашивания оставшийся туман уходит вверх
+      const rise = env.still ? 0 : Math.max(0, T - plan.back) * 0.03;
+      const fb = plan.fogBox;
+      g.over();
+      g.mat('tearFog', fb[0], fb[1] - rise, fb[2] - fb[0], fb[3] - fb[1] + rise, {
+        a: [aF, env.still ? 0 : T / 1000, env.low ? 1 : 0, ((plan.at.x * 0.37 + plan.at.y * 0.11) % 40) + 3],
+        b: [plan.at.x, plan.at.y, plan.rc * 1.1, 0.9 * (1 - back)],
+        c: [rise, 0, 0, 0],
+        d: [fb[0], fb[1] - rise, fb[2], fb[3]],
+        s,
+        s2,
+        k1: FOG,
+        k2: FOG_LIT,
+      });
     },
   },
 };
