@@ -39,6 +39,10 @@ import { cut, seedsAround } from './shatter.js';
 /** @typedef {[number, number, number]} RGB */
 
 /** Свет, к которому светлеет грань куска, повёрнутая к свету. @type {[number, number, number]} */
+/** Когда дыра начинает зарастать и сколько зарастает, мс от удара. */
+const BED_GROW_AT = 600;
+const BED_GROW_MS = 1300;
+
 const WHITE_SOFT = [255, 250, 240];
 
 export const BLUNT_MATS = {
@@ -504,8 +508,8 @@ export const BLUNT = {
       // 1) основание под ушедшими кусками: разбитый светлый материал (непрозрачный —
       //    карточки под ним больше нет); потом карточка срастается от края к середине
       const at = { x: M[0] * it.o.x + M[2] * it.o.y + M[4], y: M[1] * it.o.x + M[3] * it.o.y + M[5] };
-      // куски растворяются там, где упали; потом дыра зарастает (отдельно, заметно)
-      const grow = clamp01((t - 1050) / 1250) * 1.12;
+      // куски растворяются там, где упали, и дыра зарастает
+      const grow = clamp01((t - BED_GROW_AT) / BED_GROW_MS) * 1.12;
       const ba = clamp01(t / 30);
       g.over();
       const U = {
