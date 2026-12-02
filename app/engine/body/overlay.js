@@ -11,10 +11,17 @@
 //  — Только светлое (завет 5): все цвета проходят проверку в paint.js.
 //
 // Холст лежит под кубиками (кубики на столе поверх инея и углей).
+//
+// Рисуем в WebGL (этап W, решение Алексея 2026-12-02): рисунок, у которого
+// есть gl (paint.js), рисуется на холсте WebGL (gl/layer.js) в полной
+// чёткости; остальные и все рисунки на телефоне без WebGL2 — на 2D-холсте
+// (запасной, упрощённый). Пока переносятся виды, живут оба холста, у каждого
+// свой слой «над»; холст без рисунков спрятан.
 
 import { CH } from './kinds.js';
 import { seeded } from './rand.js';
-import { PAINT, roundRect } from './paint.js';
+import { PAINT, GL_MATS, roundRect } from './paint.js';
+import { createGLLayer } from './gl/layer.js';
 
 /** @typedef {import('./world.js').Body} Body */
 /** @typedef {import('./world.js').Rect} Rect */
@@ -33,6 +40,7 @@ import { PAINT, roundRect } from './paint.js';
  * @property {() => number} rand   случайность этого рисунка (с зерном)
  * @property {(it: Item) => void} [after]  после рисования кадра (strike.js: тень текста)
  * @property {(it: Item) => void} [end]    когда угас
+ * @property {boolean} gl          рисуется на холсте WebGL
  */
 
 /**
@@ -43,11 +51,12 @@ import { PAINT, roundRect } from './paint.js';
  * @property {import('./world.js').World} world
  * @property {(b: Body) => Mat} mat       положение тела сейчас
  * @property {(b: Body) => number} radius скругление углов тела, px
+ * @property {boolean} gl       рисует WebGL (на 2D-холсте рисунки проще)
  */
 
 /**
  * @param {import('./scene.js').Scene} scene
- * @param {{maxDpr?: number}} [opts]
+ * @param {{maxDpr?: number, gl?: boolean}} [opts]  gl: false — только 2D (сравнение, проверки)
  */
 export function createOverlay(scene, opts = {}) {
   const world = scene.world;
@@ -65,6 +74,15 @@ export function createOverlay(scene, opts = {}) {
   });
   root.append(cv);
   const ctx = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
+  /** Холст WebGL; нет WebGL2 (или выключен) — null, всё рисует 2D. */
+  const glx = opts.gl === false ? null : createGLLayer(root);
+  if (glx) {
+    for (const [name, body] of Object.entries(GL_MATS)) glx.define(name, body);
+    // шейдеры начинают собираться сразу и параллельно, первый удар не ждёт
+    glx.warm('ink');
+    for (const name of Object.keys(GL_MATS)) glx.warm(name);
+  }
+  let shownGL = false;
   let W = 0;
   let H = 0;
   let dpr = 1;
@@ -163,7 +181,7 @@ export function createOverlay(scene, opts = {}) {
   }
 
   /** @type {Env} */
-  const env = { dt: 0, still: world.still, low: false, world, mat, radius };
+  const env = { dt: 0, still: world.still, low: false, world, mat, radius, gl: false };
 
   /**
    * @param {Partial<Item> & {paint: string, o?: Record<string, any>}} it
@@ -185,10 +203,13 @@ export function createOverlay(scene, opts = {}) {
       rand: seeded((it.o?.seed ?? 0) * 7919 + nextId * 104729 + 17),
       after: it.after,
       end: it.end,
+      gl: !!(glx && !glx.lost && P.gl),
     };
     env.still = world.still;
     env.low = slowPhone || world.quality === 'low';
+    env.gl = item.gl;
     if (P.init) P.init(item, env);
+    if (item.gl && P.glInit) P.glInit(item, env);
     items.push(item);
     if (!active) {
       active = true;
@@ -250,10 +271,24 @@ export function createOverlay(scene, opts = {}) {
         shown = false;
         since = 0;
       }
+      hideGL();
       return;
     }
     size();
-    if (!shown) {
+    // потерян контекст WebGL: всё, что было там, дальше рисует 2D
+    if (glx && glx.lost) for (const it of items) it.gl = false;
+    drawGL();
+    const any2d = items.some((it) => !it.gl);
+    if (!any2d) {
+      if (cv.style.visibility !== 'hidden') {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        cv.style.visibility = 'hidden';
+      }
+      shown = true;
+      return;
+    }
+    if (!shown || cv.style.visibility === 'hidden') {
       cv.style.visibility = '';
       shown = true;
     }
@@ -268,8 +303,9 @@ export function createOverlay(scene, opts = {}) {
     // сначала покрытия, потом свободные рисунки (искры над инеем)
     for (const pass of [true, false]) {
       for (const it of items) {
-        if (it.t < 0 || it.clip !== pass) continue;
+        if (it.t < 0 || it.clip !== pass || it.gl) continue;
         const P = PAINT[it.paint];
+        env.gl = false;
         ctx.save();
         if (it.body) {
           if (it.clip) clipBody(it.body);
@@ -284,6 +320,82 @@ export function createOverlay(scene, opts = {}) {
       }
     }
     ctx.restore();
+  }
+
+  function hideGL() {
+    if (glx && shownGL) {
+      glx.clear();
+      glx.canvas.style.visibility = 'hidden';
+      shownGL = false;
+    }
+  }
+
+  /** Рисунки WebGL: покрытия по телам, потом свободные. */
+  function drawGL() {
+    if (!glx || !items.some((it) => it.gl)) {
+      hideGL();
+      return;
+    }
+    if (!shownGL) {
+      glx.canvas.style.visibility = '';
+      shownGL = true;
+    }
+    glx.begin(W, H, dpr, frameR);
+    env.gl = true;
+    for (const pass of [true, false]) {
+      for (const it of items) {
+        if (it.t < 0 || it.clip !== pass || !it.gl) continue;
+        const P = PAINT[it.paint];
+        if (it.body) {
+          const M = mat(it.body);
+          glx.item(M, it.clip ? clipOf(it.body) : null);
+        } else glx.item([1, 0, 0, 1, 0, 0], null);
+        /** @type {NonNullable<typeof P.gl>} */ (P.gl)(glx.pen, it, env);
+        it.after?.(it);
+      }
+    }
+    glx.end();
+  }
+
+  /**
+   * Обрезка покрытия WebGL: тело в своих координатах и его дети (обратное положение).
+   * @param {Body} b
+   * @returns {import('./gl/layer.js').Clip}
+   */
+  function clipOf(b) {
+    const kids = [];
+    for (const c of world.bodies) {
+      if (c.parent !== b) continue;
+      kids.push({ inv: inv(mat(c)), rect: c.rect, r: radius(c) });
+    }
+    return { rect: b.rect, r: radius(b), kids };
+  }
+
+  /**
+   * Что сейчас на холстах «над» (для проверок): точки RGBA без премультипликации,
+   * WebGL поверх 2D. Перерисовывает кадр, чтобы прочитать WebGL в той же задаче.
+   */
+  function pixels() {
+    if (!items.length) return { w: cv.width, h: cv.height, data: new Uint8ClampedArray(cv.width * cv.height * 4) };
+    draw();
+    const w = cv.width;
+    const h = cv.height;
+    const two = cv.style.visibility === 'hidden' ? null : ctx.getImageData(0, 0, w, h).data;
+    const g = glx && shownGL ? glx.read() : null;
+    const out = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < out.length; i += 4) {
+      const ag = g && g.w === w && g.h === h ? g.data[i + 3] / 255 : 0;
+      const a2 = two ? two[i + 3] / 255 : 0;
+      const a = ag + a2 * (1 - ag);
+      if (a <= 0) continue;
+      for (let k = 0; k < 3; k++) {
+        const cg = ag ? /** @type {any} */ (g).data[i + k] : 0;
+        const c2 = a2 ? /** @type {Uint8ClampedArray} */ (two)[i + k] : 0;
+        out[i + k] = (cg * ag + c2 * a2 * (1 - ag)) / a;
+      }
+      out[i + 3] = a * 255;
+    }
+    return { w, h, data: out };
   }
 
   /**
@@ -309,10 +421,18 @@ export function createOverlay(scene, opts = {}) {
   function destroy() {
     clear();
     cv.remove();
+    glx?.canvas.remove();
   }
 
   return {
     canvas: cv,
+    /** Холст WebGL (или null, если рисует только 2D). */
+    glCanvas: glx ? glx.canvas : null,
+    /** Рисует ли WebGL сейчас. */
+    get webgl() {
+      return !!(glx && !glx.lost);
+    },
+    pixels,
     items,
     /** Чёткость холста сейчас (точек на точку экрана) и признан ли телефон слабым — для проверок. */
     get dpr() {
@@ -356,6 +476,13 @@ function mul(A, B) {
     A[0] * B[4] + A[2] * B[5] + A[4],
     A[1] * B[4] + A[3] * B[5] + A[5],
   ];
+}
+
+/** Обратное положение. @param {Mat} M @returns {Mat} */
+function inv(M) {
+  const [a, b, c, d, e, f] = M;
+  const det = a * d - b * c || 1e-9;
+  return [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det];
 }
 
 /** @param {Mat} M */

@@ -57,17 +57,15 @@ async function settle(page, max = 6000) {
 }
 
 /**
- * Что сейчас на холсте «над»: сколько точек нарисовано и сколько из них тёмные.
- * getImageData отдаёт цвет без премультипликации: светлость считаем по самому
- * яркому каналу, только у заметных точек (прозрачность больше 25%).
+ * Что сейчас на холстах «над» (2D и WebGL): сколько точек нарисовано и
+ * сколько из них тёмные. overlay.pixels() отдаёт цвет без премультипликации
+ * (WebGL поверх 2D): светлость считаем по самому яркому каналу, только у
+ * заметных точек (прозрачность больше 25%).
  * @param {import('playwright').Page} page
  */
 const overlayInk = (page) =>
   page.evaluate(() => {
-    const cv = /** @type {HTMLCanvasElement} */ (document.querySelector('.fx-over'));
-    if (!cv || cv.style.visibility === 'hidden') return { drawn: 0, dark: 0, worst: 255 };
-    const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
-    const px = g.getImageData(0, 0, cv.width, cv.height).data;
+    const px = /** @type {any} */ (window).__stand.strikes.overlay.pixels().data;
     let drawn = 0;
     let dark = 0;
     let worst = 255;
@@ -80,6 +78,10 @@ const overlayInk = (page) =>
     }
     return { drawn, dark, worst };
   });
+
+/** Оба холста «над» спрятаны. @param {import('playwright').Page} page */
+const canvasesHidden = (page) =>
+  page.evaluate(() => [...document.querySelectorAll('.fx-over, .fx-over-gl')].every((c) => /** @type {HTMLElement} */ (c).style.visibility === 'hidden'));
 
 /** Где карточка «Ловкость» в мире (точка удара). @param {import('playwright').Page} page */
 const dexPoint = (page) =>
@@ -118,6 +120,49 @@ test('проба «руки» (?necro=hands): некротическая эне�
   await context.close();
 });
 
+test('WebGL: кислота, излучение и некротика на холсте WebGL в полной чёткости экрана; ?gl=0 — запасной 2D', async () => {
+  for (const gl of [true, false]) {
+    const context = await browser.newContext(iphone().options);
+    const page = await context.newPage();
+    const errors = watchErrors(page);
+    await page.goto(standUrl + '?clock=virtual&seed=5' + (gl ? '' : '&gl=0'));
+    await waitReady(page);
+    await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dmg'));
+    await advance(page, 50);
+    const at = await dexPoint(page);
+    for (const kind of ['acid', 'rad', 'necro']) {
+      await page.evaluate(({ kind, at }) => /** @type {any} */ (window).__stand.strikeAt({ kind, ...at, power: 3 }), { kind, at });
+      await advance(page, 160);
+      const st = await page.evaluate(() => {
+        const o = /** @type {any} */ (window).__stand.strikes.overlay;
+        return {
+          webgl: o.webgl,
+          onGL: o.items.filter((/** @type {any} */ i) => i.gl).length,
+          on2D: o.items.filter((/** @type {any} */ i) => !i.gl).length,
+          glShown: o.glCanvas ? o.glCanvas.style.visibility !== 'hidden' : false,
+          glW: o.glCanvas ? o.glCanvas.width : 0,
+          cssW: o.canvas.getBoundingClientRect().width,
+          dpr: o.dpr,
+          dev: devicePixelRatio,
+        };
+      });
+      if (gl) {
+        assert.equal(st.webgl, true, 'WebGL2 не поднялся');
+        assert.ok(st.onGL > 0 && st.glShown, `${kind}: не рисуется в WebGL (${JSON.stringify(st)})`);
+        assert.equal(st.on2D, 0, `${kind}: часть рисунков осталась на 2D`);
+        assert.equal(st.dpr, Math.min(3, st.dev), `${kind}: чёткость ${st.dpr} при экране ${st.dev}`);
+        assert.ok(Math.abs(st.glW - st.cssW * st.dpr) <= 2, `${kind}: холст WebGL ${st.glW} точек на ${st.cssW} css`);
+      } else {
+        assert.equal(st.onGL, 0, `${kind}: ?gl=0, а рисует WebGL`);
+        assert.ok(st.on2D > 0, `${kind}: ?gl=0 — 2D не рисует`);
+      }
+      await settle(page);
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
 test('каждый вид: свой рисунок, только светлые точки, потом всё на месте до пикселя', async () => {
   const context = await browser.newContext(iphone().options);
   const page = await context.newPage();
@@ -143,12 +188,11 @@ test('каждый вид: свой рисунок, только светлые 
     if (kind === 'cold' || kind === 'fire') await page.locator('#scene').screenshot({ path: join(OUT_DIR, `damage-${kind}.png`) });
     const ms = await settle(page);
     const left = await page.evaluate(() => ({
-      canvas: /** @type {HTMLElement} */ (document.querySelector('.fx-over')).style.visibility,
       moved: [...document.querySelectorAll('[data-body]')].filter((e) => /** @type {HTMLElement} */ (e).style.transform).length,
       shadow: [...document.querySelectorAll('[data-body]')].filter((e) => /** @type {HTMLElement} */ (e).style.textShadow).length,
       items: /** @type {any} */ (window).__stand.strikes.overlay.items.length,
     }));
-    assert.equal(left.canvas, 'hidden', `${kind}: холст не спрятан после ${ms} мс`);
+    assert.ok(await canvasesHidden(page), `${kind}: холст не спрятан после ${ms} мс`);
     assert.equal(left.items, 0, `${kind}: на холсте остались рисунки`);
     assert.equal(left.moved, 0, `${kind}: тела не вернулись`);
     assert.equal(left.shadow, 0, `${kind}: тень текста не снята`);
