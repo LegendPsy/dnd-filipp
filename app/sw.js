@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '29c0bd31ed12';
+const VERSION = 'ab7fe24e4e48';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "7d819211275ae166",
@@ -10,15 +10,20 @@ const FILES = {
  "engine/body/dice/sim.js": "5243bb2b456140f6",
  "engine/body/dice/tray.js": "847d19797570cd53",
  "engine/body/forces.js": "21a74dc81c4ea114",
+ "engine/body/gl/acid.js": "260cbd56545ddc0e",
+ "engine/body/gl/kit.js": "4711029d8ef36bec",
+ "engine/body/gl/layer.js": "839a458f1fe0649a",
+ "engine/body/gl/necro.js": "5676bfe29c62806b",
+ "engine/body/gl/radiance.js": "bec1533f73380a58",
  "engine/body/index.js": "869ab6b621a7e953",
  "engine/body/kinds.js": "c5ccff347d48b8ec",
- "engine/body/overlay.js": "89ec93be05dfe7ed",
- "engine/body/paint.js": "52439d7259f677f8",
+ "engine/body/overlay.js": "049359dbec74aeb6",
+ "engine/body/paint.js": "61bea173670e7ee1",
  "engine/body/rand.js": "baffc2e0ece6dde3",
  "engine/body/react.js": "dec7404ca5f96f66",
  "engine/body/scene.js": "7b3fc6deeb18df59",
- "engine/body/strike.js": "15c1fd3aad109da5",
- "engine/body/world.js": "ec45b4ccd4251d44",
+ "engine/body/strike.js": "a4fd6ce791e80ce2",
+ "engine/body/world.js": "243ada8800ee4577",
  "engine/core/actions.js": "96a080062721d079",
  "engine/core/apply.js": "0b73032ae3688916",
  "engine/core/ctx.js": "6fdd56f7a5ef9288",
@@ -40,7 +45,7 @@ const FILES = {
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "fd6d68ba62b4f0e4",
+ "engine/shell/version.js": "6048b0add8fecf5f",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -73,7 +78,28 @@ const FILES = {
  "skins/base/skin.css": "c18f27965e49487b",
  "stand/index.html": "c431245b25127b2b",
  "stand/stand.css": "b538a3d3e1571006",
- "stand/stand.js": "d54c2fdd6570de5b"
+ "stand/stand.js": "cca9a181e1c6a11a",
+ "texts/markup.js": "4110bda264d3a0fd",
+ "texts/ru/features/class.js": "991136a09fb4dd2e",
+ "texts/ru/features/index.js": "53d2d87fc0428b67",
+ "texts/ru/features/metamagic.js": "c21871abdfc82160",
+ "texts/ru/features/origins-dsotdq.js": "88ce18c4f3248ead",
+ "texts/ru/features/origins-phb.js": "990ab7848e8af6c9",
+ "texts/ru/features/origins-tce.js": "cfe83a70d483a137",
+ "texts/ru/features/origins-xge.js": "3171bf977c22ebb7",
+ "texts/ru/features/surge.js": "b88e14c185bf1ef4",
+ "texts/ru/spells/cantrips.js": "905589fae684e5dc",
+ "texts/ru/spells/index.js": "65a77afcf802d963",
+ "texts/ru/spells/level1.js": "c9e2dc64be368947",
+ "texts/ru/spells/level2.js": "244a9f7d4c80f0cf",
+ "texts/ru/spells/level3.js": "acb4b5d3e7e5867f",
+ "texts/ru/spells/level4.js": "14e736d33768f046",
+ "texts/ru/spells/level5.js": "2f158660227b7cf9",
+ "texts/ru/spells/level6.js": "775ebbe04797f017",
+ "texts/ru/spells/level7.js": "c4478193ec78af5e",
+ "texts/ru/spells/level8.js": "59d83039b072b63d",
+ "texts/ru/spells/level9.js": "5d5930745e0db92e",
+ "texts/types.js": "06e9f6b0e05b27ae"
 };
 
 // Сервис-воркер приложения: хранит всё приложение на телефоне и даёт открывать его без интернета.
