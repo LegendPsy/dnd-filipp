@@ -1,0 +1,1013 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/core/derive.js
+import * as D from '../format/dict.js';
+import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
+import { makeRules, Report } from '../format/check.js';
+import { walkHero, spellSlots, castOf } from '../format/hero.js';
+import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken } from './mods.js';
+export const abMod = (score) => Math.floor((score - 10) / 2);
+export const tierOf = (lvl) => D.CANTRIP_TIERS.filter((t) => lvl >= t).length;
+export const hdAvg = (hd) => hd / 2 + 1;
+const WEAPON_LOCAL = /^(atk|dmg|crit|weapon)\./;
+export function diceText(r) {
+    const parts = [];
+    for (const q of r.dice) {
+        if (!q.n)
+            continue;
+        const s = `${Math.abs(q.n)}d${q.d}`;
+        parts.push(parts.length ? (q.n < 0 ? `- ${s}` : `+ ${s}`) : q.n < 0 ? `-${s}` : s);
+    }
+    if (r.k || !parts.length)
+        parts.push(parts.length ? (r.k < 0 ? `- ${-r.k}` : `+ ${r.k}`) : String(r.k));
+    return parts.join(' ');
+}
+export function derive(hero, rulesIn, opt = {}) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, _56;
+    const rules = (rulesIn === null || rulesIn === void 0 ? void 0 : rulesIn.classes) instanceof Map ? rulesIn : makeRules(rulesIn);
+    const report = new Report();
+    const w = walkHero(hero, rules, report);
+    const problems = [...report.errs];
+    const st = hero.state || {};
+    const b = hero.build || {};
+    const lvl = Math.max(1, w.lvl);
+    const pb = D.PROF_BONUS[Math.min(20, lvl) - 1];
+    const books = hero.books;
+    const firstCls = (_b = (_a = b.lv) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.cls;
+    const race = rules.races.get(b.race);
+    const sub = (_c = race === null || race === void 0 ? void 0 : race.subs) === null || _c === void 0 ? void 0 : _c.find((s) => s.id === b.sub);
+    const bg = rules.backgrounds.get(b.bg);
+    const { ref, sub: subst } = makeSubst(rules, w.picked);
+    const allowed = (rec) => {
+        var _a, _b;
+        if (!rec)
+            return false;
+        if (rec.opt && ((_b = (_a = hero.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b[rec.opt]) !== true)
+            return false;
+        if (Array.isArray(books) && rec.book && !books.includes(rec.book))
+            return false;
+        return true;
+    };
+    const itemRec = (it) => {
+        var _a, _b, _c;
+        const rec = it.id !== undefined ? rules.items.get(it.id) : undefined;
+        const base = it.base !== undefined ? rules.items.get(it.base) : undefined;
+        return { rec, base, armor: (_a = rec === null || rec === void 0 ? void 0 : rec.armor) !== null && _a !== void 0 ? _a : base === null || base === void 0 ? void 0 : base.armor, weapon: (_b = rec === null || rec === void 0 ? void 0 : rec.weapon) !== null && _b !== void 0 ? _b : base === null || base === void 0 ? void 0 : base.weapon, cat: (_c = rec === null || rec === void 0 ? void 0 : rec.cat) !== null && _c !== void 0 ? _c : base === null || base === void 0 ? void 0 : base.cat };
+    };
+    const items = (((_d = hero.bag) === null || _d === void 0 ? void 0 : _d.items) || []).map((it) => ({ it, ...itemRec(it) }));
+    const armorIt = items.find((x) => x.it.eq === 'armor' && x.armor && x.armor.cat !== 'shield');
+    const shieldIt = items.find((x) => { var _a; return x.it.eq === 'shield' && ((_a = x.armor) === null || _a === void 0 ? void 0 : _a.cat) === 'shield'; });
+    const heldWeapons = items.filter((x) => x.weapon && ['main', 'off', 'both'].includes(x.it.eq));
+    const wield = new Set();
+    if (!heldWeapons.length)
+        wield.add('none');
+    for (const x of heldWeapons)
+        wield.add(x.weapon.range);
+    if (heldWeapons.some((x) => x.it.eq === 'both'))
+        wield.add('two');
+    else if (heldWeapons.length === 1)
+        wield.add('one');
+    const itemOn = (x) => {
+        var _a;
+        const r = x.rec;
+        if (!r || !allowed(r))
+            return false;
+        const eq = x.it.eq !== undefined;
+        const held = ['main', 'off', 'both'].includes(x.it.eq);
+        if (((_a = r.magic) === null || _a === void 0 ? void 0 : _a.attune) && !x.it.att)
+            return false;
+        switch (r.when) {
+            case 'carried': return true;
+            case 'held': return held;
+            case 'attuned': return !!x.it.att && eq;
+            default: return eq;
+        }
+    };
+    const onSelf = (rec, a) => {
+        var _a, _b, _c;
+        if (((_a = a === null || a === void 0 ? void 0 : a.opts) === null || _a === void 0 ? void 0 : _a.self) === true)
+            return true;
+        if (((_b = a === null || a === void 0 ? void 0 : a.opts) === null || _b === void 0 ? void 0 : _b.self) === false)
+            return false;
+        if (!rec)
+            return false;
+        if (rec.range === 'self' || ((_c = rec.tgt) === null || _c === void 0 ? void 0 : _c.self) === 'only')
+            return true;
+        return !(rec.tgt || rec.area || rec.save || rec.atk);
+    };
+    const myActs = new Map();
+    const scanActs = (list, owner) => {
+        var _a;
+        for (const a of list || []) {
+            if (!(a === null || a === void 0 ? void 0 : a.id))
+                continue;
+            if (!myActs.has(a.id))
+                myActs.set(a.id, { a, owner });
+            scanActs((_a = a.eff) === null || _a === void 0 ? void 0 : _a.acts, owner);
+        }
+    };
+    const owned = w.owned.filter((o) => allowed(o.f));
+    const ownerOf = (o) => ({ kind: o.kind, id: o.f.id, cls: o.cls, n: o.f.n });
+    const ownerLvl = (ow) => { var _a; return (ow.cls ? (_a = w.levels[ow.cls]) !== null && _a !== void 0 ? _a : 0 : lvl); };
+    for (const o of owned) {
+        scanActs(o.f.acts, ownerOf(o));
+        scanActs((_e = o.f.table) === null || _e === void 0 ? void 0 : _e.rows, ownerOf(o));
+    }
+    for (const x of items)
+        if (itemOn(x))
+            scanActs((_f = x.rec) === null || _f === void 0 ? void 0 : _f.acts, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n });
+    const selfEff = [];
+    const actIds = new Set();
+    for (const a of st.act || []) {
+        actIds.add(a.id);
+        if (a.src === 'spell') {
+            const sp = rules.spells.get(a.id);
+            if ((_g = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _g === void 0 ? void 0 : _g.id)
+                actIds.add(sp.eff.id);
+            if ((sp === null || sp === void 0 ? void 0 : sp.eff) && onSelf(sp, a))
+                selfEff.push({ a, rec: sp, eff: sp.eff, owner: { kind: 'spell', id: sp.id, n: sp.n, slot: (_h = a.slot) !== null && _h !== void 0 ? _h : sp.lvl, cls: (_j = a.opts) === null || _j === void 0 ? void 0 : _j.cls } });
+        }
+        else {
+            const basic = a.src === 'basic' ? D.BASIC_ACTS.find((x) => x.id === a.id) : undefined;
+            const found = basic ? { a: basic, owner: ({ kind: 'act', id: basic.id, n: basic.n }) } : myActs.get(a.id) || (a.src === 'item' ? (() => {
+                const g = rules.acts.get(a.id);
+                return g ? { a: g.a, owner: ({ kind: 'item', id: g.owner.id }) } : undefined;
+            })() : undefined);
+            if (!found)
+                continue;
+            if ((_k = found.a.eff) === null || _k === void 0 ? void 0 : _k.id)
+                actIds.add(found.a.eff.id);
+            if (found.a.eff && onSelf(found.a, a))
+                selfEff.push({ a, rec: found.a, eff: found.a.eff, owner: { ...found.owner, kind: found.owner.kind === 'item' ? 'item' : 'act', slot: a.slot } });
+        }
+    }
+    const conds = new Set();
+    const addCond = (id) => {
+        var _a;
+        if (conds.has(id))
+            return;
+        conds.add(id);
+        for (const x of ((_a = rules.conditions.get(id)) === null || _a === void 0 ? void 0 : _a.implies) || [])
+            addCond(x);
+    };
+    for (const c of st.cond || [])
+        addCond(c.id);
+    for (const e of selfEff)
+        for (const c of e.eff.cond || [])
+            addCond(c);
+    const exh = Math.max(0, Math.min(6, st.exh || 0));
+    const sctx = {
+        armor: armorIt ? armorIt.armor.cat : 'none',
+        shield: !!shieldIt,
+        wield,
+        form: !!st.form,
+        conc: !!st.conc,
+        cond: conds,
+        act: actIds,
+        modes: st.modes || {},
+        turn: (_l = opt.turn) !== null && _l !== void 0 ? _l : (st.turn ? (st.turn.me ? 'own' : 'other') : undefined),
+    };
+    const bag = new ModBag();
+    const local = new Map();
+    const addMods = (list, src, lv) => {
+        for (const m of list || []) {
+            if (m.at && (lv !== null && lv !== void 0 ? lv : lvl) < m.at)
+                continue;
+            const e = toEntry(m, src, sctx, subst);
+            if (e)
+                bag.push(e);
+        }
+    };
+    for (const o of owned) {
+        const ow = ownerOf(o);
+        addMods(o.f.mods, ow, ownerLvl(ow));
+    }
+    for (const id of conds)
+        addMods((_m = rules.conditions.get(id)) === null || _m === void 0 ? void 0 : _m.mods, { kind: 'cond', id, n: D.CONDITIONS[id] });
+    const exhRec = rules.conditions.get('exhaustion');
+    for (let i = 0; i < exh; i++)
+        addMods((_o = exhRec === null || exhRec === void 0 ? void 0 : exhRec.steps) === null || _o === void 0 ? void 0 : _o[i], { kind: 'cond', id: 'exhaustion', n: `${D.CONDITIONS.exhaustion} ${exh}` });
+    for (const x of items) {
+        if (!itemOn(x))
+            continue;
+        const src = { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n };
+        for (const m of x.rec.mods || []) {
+            const e = toEntry(m, src, sctx, subst);
+            if (!e)
+                continue;
+            if (x.weapon && WEAPON_LOCAL.test(e.k)) {
+                const l = local.get(x.it.uid) || [];
+                l.push(e);
+                local.set(x.it.uid, l);
+            }
+            else
+                bag.push(e);
+        }
+    }
+    for (const e of selfEff)
+        addMods(e.eff.mods, e.owner);
+    for (const a of st.act || []) {
+        if (!Array.isArray((_p = a.opts) === null || _p === void 0 ? void 0 : _p.res))
+            continue;
+        addMods(a.opts.res.map((t) => ({ k: `res.${t}` })), { kind: a.src === 'spell' ? 'spell' : 'act', id: a.id, n: (_q = rules.spells.get(a.id)) === null || _q === void 0 ? void 0 : _q.n, slot: a.slot });
+    }
+    if (Array.isArray(hero.over))
+        addMods(hero.over.map(({ note, ...m }) => m), { kind: 'over', id: 'over', n: 'Правка листа' });
+    const scores = {};
+    const mod = {};
+    const xv = {};
+    const speedNow = {};
+    let hpMaxNow = 0;
+    const casting = {};
+    const varsFor = (ow, more = {}) => (name) => {
+        var _a, _b, _c, _d, _e, _f;
+        if (name in more)
+            return more[name];
+        if (name === 'lvl')
+            return lvl;
+        if (name === 'clvl')
+            return ownerLvl(ow);
+        if (name === 'pb')
+            return pb;
+        if (name === 'tier')
+            return tierOf(lvl);
+        if (name === 'slot')
+            return ow.slot;
+        if (name === 'hp.max')
+            return hpMaxNow;
+        const m = /^(mod|score|col|lvl|speed|x|spell)\.(.+)$/.exec(name);
+        if (!m)
+            return undefined;
+        switch (m[1]) {
+            case 'mod': return mod[m[2]];
+            case 'score': return scores[m[2]];
+            case 'lvl': return (_a = w.levels[m[2]]) !== null && _a !== void 0 ? _a : 0;
+            case 'col': return ow.cls ? (_d = (_c = (_b = rules.classes.get(ow.cls)) === null || _b === void 0 ? void 0 : _b.cols) === null || _c === void 0 ? void 0 : _c[m[2]]) === null || _d === void 0 ? void 0 : _d[ownerLvl(ow) - 1] : undefined;
+            case 'speed': return (_e = speedNow[m[2]]) !== null && _e !== void 0 ? _e : 0;
+            case 'x': return (_f = xv[m[2]]) !== null && _f !== void 0 ? _f : 0;
+            case 'spell': {
+                const c = (ow.cls && casting[ow.cls]) || Object.values(casting)[0];
+                if (!c)
+                    return undefined;
+                return m[2] === 'dc' ? c.dc : m[2] === 'atk' ? c.atk : m[2] === 'mod' ? c.mod : undefined;
+            }
+        }
+        return undefined;
+    };
+    const val = (e) => {
+        try {
+            return valueOf(e, varsFor(e.src));
+        }
+        catch (err) {
+            problems.push(`${e.src.kind} ${e.src.id}: «${e.k}» = «${e.v}»: ${err instanceof FormulaError ? err.message : String(err)}`);
+            return 0;
+        }
+    };
+    const calc = (f, ow, more) => {
+        if (f === undefined || f === null)
+            return null;
+        if (typeof f === 'number')
+            return f;
+        try {
+            return evaluate(subst(f), varsFor(ow, more));
+        }
+        catch (err) {
+            problems.push(`${ow.kind} ${ow.id}: «${f}»: ${err instanceof Error ? err.message : String(err)}`);
+            return null;
+        }
+    };
+    const dice = (f, ow, more, plus = 0) => {
+        try {
+            const r = toDice(subst(f), varsFor(ow, more));
+            r.k += plus;
+            return diceText(r);
+        }
+        catch (err) {
+            problems.push(`${ow.kind} ${ow.id}: «${f}»: ${err instanceof Error ? err.message : String(err)}`);
+            return null;
+        }
+    };
+    const hpNow = st.form ? null : st.hp;
+    const hpOk = (e) => e.hp.every((raw) => {
+        const t = parseToken(raw);
+        if (!hpNow)
+            return t.neg;
+        const ok = t.vals.some((v) => (v === 'zero' ? hpNow.cur === 0 : v === 'half' ? hpNow.cur <= Math.floor(hpMaxNow / 2) : false));
+        return t.neg ? !ok : ok;
+    });
+    const sum = (k, c) => bag.get(k, c, hpOk).reduce((s, e) => s + val(e), 0);
+    const flag = (k, c) => bag.get(k, c, hpOk).length > 0;
+    const most = (k, c) => {
+        const l = bag.get(k, c, hpOk);
+        return l.length ? Math.max(...l.map(val)) : undefined;
+    };
+    const least = (k, c) => {
+        const l = bag.get(k, c, hpOk);
+        return l.length ? Math.min(...l.map(val)) : undefined;
+    };
+    const mul = (k) => bag.get(k, undefined, hpOk).reduce((s, e) => s * val(e), 1);
+    const why = (k, c) => bag.get(k, c, hpOk).map((e) => ({ src: e.src, v: val(e) }));
+    for (const a of D.ABILITIES) {
+        const base = w.scores[a];
+        const add = sum(`ab.${a}`);
+        const cap = most(`ab.${a}.cap`);
+        let s = base + add;
+        if (add > 0)
+            s = Math.min(s, Math.max(base, cap !== null && cap !== void 0 ? cap : 20));
+        const min = most(`ab.${a}.min`);
+        if (min !== undefined)
+            s = Math.max(s, min);
+        scores[a] = Math.max(1, Math.min(30, s));
+        mod[a] = abMod(scores[a]);
+    }
+    for (const name of rules.xvars) {
+        const base = most(`x.${name}`);
+        const add = sum(`x.${name}.add`);
+        if (base !== undefined || add)
+            xv[name] = (base !== null && base !== void 0 ? base : 0) + add;
+    }
+    const first = rules.classes.get(firstCls);
+    const profArmor = new Set(((_r = first === null || first === void 0 ? void 0 : first.prof) === null || _r === void 0 ? void 0 : _r.armor) || []);
+    const profWeapon = new Set(((_s = first === null || first === void 0 ? void 0 : first.prof) === null || _s === void 0 ? void 0 : _s.weapons) || []);
+    const tools = new Set([...(((_t = first === null || first === void 0 ? void 0 : first.prof) === null || _t === void 0 ? void 0 : _t.tools) || []), ...((bg === null || bg === void 0 ? void 0 : bg.tools) || [])]);
+    for (const id of Object.keys(w.levels)) {
+        if (id === firstCls)
+            continue;
+        const m = (_v = (_u = rules.classes.get(id)) === null || _u === void 0 ? void 0 : _u.multi) === null || _v === void 0 ? void 0 : _v.prof;
+        for (const x of (m === null || m === void 0 ? void 0 : m.armor) || [])
+            profArmor.add(x);
+        for (const x of (m === null || m === void 0 ? void 0 : m.weapons) || [])
+            profWeapon.add(x);
+        for (const x of (m === null || m === void 0 ? void 0 : m.tools) || [])
+            tools.add(x);
+    }
+    for (const k of bag.keys('prof.')) {
+        if (!flag(k))
+            continue;
+        const [, kind, what] = k.split('.');
+        (kind === 'armor' ? profArmor : kind === 'weapon' ? profWeapon : tools).add(what);
+    }
+    const langs = new Set([...((race === null || race === void 0 ? void 0 : race.langs) || []), ...((sub === null || sub === void 0 ? void 0 : sub.langs) || [])]);
+    const skillProf = new Set((bg === null || bg === void 0 ? void 0 : bg.skills) || []);
+    for (const [cid, list] of w.picked) {
+        const from = (_x = (_w = rules.choices.get(cid)) === null || _w === void 0 ? void 0 : _w.c) === null || _x === void 0 ? void 0 : _x.from;
+        const isClassSkills = !from && /-skills$/.test(cid) && rules.classes.has(cid.replace(/-skills$/, ''));
+        if ((from === null || from === void 0 ? void 0 : from.skills) || isClassSkills)
+            for (const x of list)
+                skillProf.add(x);
+        if (from === null || from === void 0 ? void 0 : from.langs)
+            for (const x of list)
+                langs.add(x);
+        if (from === null || from === void 0 ? void 0 : from.tools)
+            for (const x of list)
+                tools.add(x);
+    }
+    for (const x of Array.isArray((_y = b.picks) === null || _y === void 0 ? void 0 : _y['dup-skill']) ? b.picks['dup-skill'] : [])
+        skillProf.add(x);
+    for (const g of b.gain || []) {
+        if (g.kind === 'skill')
+            skillProf.add(g.id);
+        if (g.kind === 'lang')
+            langs.add(g.id);
+        if (g.kind === 'tool')
+            tools.add(g.id);
+    }
+    for (const k of bag.keys('skill.prof.'))
+        if (flag(k))
+            skillProf.add(k.slice('skill.prof.'.length));
+    for (const k of bag.keys('lang.'))
+        if (flag(k))
+            langs.add(k.slice('lang.'.length));
+    const saveProf = new Set((first === null || first === void 0 ? void 0 : first.saves) || []);
+    for (const k of bag.keys('save.prof.'))
+        if (flag(k))
+            saveProf.add(k.slice('save.prof.'.length));
+    const weaponProf = (x) => {
+        var _a;
+        const id = (_a = x.it.base) !== null && _a !== void 0 ? _a : x.it.id;
+        return profWeapon.has(x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id);
+    };
+    const warn = [];
+    let walkPenalty = 0;
+    const synth = (k, src, cond) => {
+        const e = toEntry({ k, if: cond }, src, sctx, subst);
+        if (e)
+            bag.push(e);
+    };
+    for (const x of [armorIt, shieldIt]) {
+        if (!x)
+            continue;
+        const src = { kind: 'armor', id: (_0 = (_z = x.it.id) !== null && _z !== void 0 ? _z : x.it.base) !== null && _0 !== void 0 ? _0 : x.it.uid, uid: x.it.uid, n: (_2 = (_1 = x.rec) === null || _1 === void 0 ? void 0 : _1.n) !== null && _2 !== void 0 ? _2 : x.it.name };
+        if (!profArmor.has(x.armor.cat)) {
+            warn.push(`no-prof-armor:${x.it.uid}`);
+            for (const k of ['dis.check-str', 'dis.check-dex', 'dis.save-str', 'dis.save-dex'])
+                synth(k, src);
+            synth('dis.attack', src, 'ab:str|dex');
+            synth('no.cast', src);
+        }
+        if (x.armor.str && scores.str < x.armor.str) {
+            walkPenalty = 10;
+            warn.push(`heavy-armor-str:${x.it.uid}`);
+        }
+        if (x.armor.stealth === 'dis')
+            synth('dis.skill-stealth', src);
+    }
+    const half = flag('check.half');
+    const checkBase = (a) => {
+        let extra = 0;
+        if (flag(`check.half.up.${a}`))
+            extra = Math.ceil(pb / 2);
+        else if (half)
+            extra = Math.floor(pb / 2);
+        return mod[a] + extra + sum(`check.${a}`) + sum('check.all');
+    };
+    const skills = {};
+    for (const [s, { ab }] of Object.entries(D.SKILLS)) {
+        const has = skillProf.has(s);
+        const exp = has && (flag(`skill.exp.${s}`) || flag(`check.exp.${ab}`));
+        const profLvl = exp ? 2 : has ? 1 : 0;
+        const v = has ? mod[ab] + pb * profLvl + sum(`check.${ab}`) + sum('check.all') : checkBase(ab);
+        skills[s] = { v: v + sum(`skill.${s}`), prof: profLvl || (half || flag(`check.half.up.${ab}`) ? 0.5 : 0), ab };
+    }
+    const checks = {};
+    for (const a of D.ABILITIES)
+        checks[a] = checkBase(a);
+    const saves = {};
+    for (const a of D.ABILITIES) {
+        const prof = saveProf.has(a);
+        saves[a] = { v: mod[a] + (prof ? pb : 0) + sum(`save.${a}`) + sum('save.all'), prof, fail: flag(`save.fail.${a}`) };
+    }
+    const init = checks.dex + sum('init');
+    const hd = {};
+    let hpBase = 0;
+    (b.lv || []).forEach((e, i) => {
+        var _a, _b;
+        const die = (_b = (_a = rules.classes.get(e.cls)) === null || _a === void 0 ? void 0 : _a.hd) !== null && _b !== void 0 ? _b : 0;
+        const gain = i === 0 ? die : e.hp === 'avg' ? hdAvg(die) : Number(e.hp) || 0;
+        hpBase += Math.max(1, gain + mod.con);
+        const key = String(die);
+        hd[key] = hd[key] || { max: 0, used: 0 };
+        hd[key].max++;
+    });
+    for (const [k, v] of Object.entries(st.hd || {}))
+        if (hd[k])
+            hd[k].used = v;
+    hpMaxNow = hpBase;
+    const hpAdd = bag.get('hp.max').filter((e) => !e.hp.length).reduce((s, e) => s + val(e), 0);
+    hpMaxNow = Math.max(1, Math.floor((hpBase + hpAdd) * bag.get('hp.max.mul').filter((e) => !e.hp.length).reduce((s, e) => s * val(e), 1)));
+    const hp = { max: hpMaxNow, cur: (_4 = (_3 = st.hp) === null || _3 === void 0 ? void 0 : _3.cur) !== null && _4 !== void 0 ? _4 : hpMaxNow, temp: (_6 = (_5 = st.hp) === null || _5 === void 0 ? void 0 : _5.temp) !== null && _6 !== void 0 ? _6 : 0 };
+    const speedBase = { ...((race === null || race === void 0 ? void 0 : race.speed) || {}), ...((sub === null || sub === void 0 ? void 0 : sub.speed) || {}) };
+    for (const [m, v] of Object.entries(speedBase))
+        speedNow[m] = v;
+    const walkMax = most('speed.walk');
+    if (walkMax !== undefined)
+        speedNow.walk = Math.max((_7 = speedNow.walk) !== null && _7 !== void 0 ? _7 : 0, walkMax);
+    for (const k of bag.keys('speed.')) {
+        const m = /^speed\.([a-z]+)$/.exec(k);
+        if (!m || m[1] === 'walk' || m[1] === 'mul')
+            continue;
+        const v = most(k);
+        if (v !== undefined)
+            speedNow[m[1]] = Math.max((_8 = speedNow[m[1]]) !== null && _8 !== void 0 ? _8 : 0, v);
+    }
+    for (const k of bag.keys('speed.')) {
+        const m = /^speed\.([a-z]+)\.add$/.exec(k);
+        if (m)
+            speedNow[m[1]] = ((_9 = speedNow[m[1]]) !== null && _9 !== void 0 ? _9 : 0) + sum(k);
+    }
+    if (walkPenalty)
+        speedNow.walk = Math.max(0, ((_10 = speedNow.walk) !== null && _10 !== void 0 ? _10 : 0) - walkPenalty);
+    const speedMul = mul('speed.mul');
+    const speed = {};
+    for (const [m, v] of Object.entries(speedNow))
+        speed[m] = Math.floor(v * speedMul);
+    const senses = {};
+    for (const k of bag.keys('sense.')) {
+        const m = /^sense\.([a-z]+)$/.exec(k);
+        if (m) {
+            const v = most(k);
+            if (v !== undefined)
+                senses[m[1]] = v;
+        }
+    }
+    for (const k of bag.keys('sense.')) {
+        const m = /^sense\.([a-z]+)\.add$/.exec(k);
+        if (m && senses[m[1]] !== undefined)
+            senses[m[1]] += sum(k);
+    }
+    const ac = (() => {
+        const parts = [];
+        let base;
+        if (armorIt) {
+            const a = armorIt.armor;
+            const dex = a.dex === true ? mod.dex : typeof a.dex === 'number' ? Math.min(mod.dex, a.dex) : 0;
+            base = a.ac + dex;
+            parts.push({ what: 'armor', v: a.ac, src: { uid: armorIt.it.uid, id: armorIt.it.id } });
+            if (dex)
+                parts.push({ what: 'dex', v: dex });
+        }
+        else {
+            base = 10 + mod.dex;
+            let best = null;
+            for (const e of bag.get('ac.calc', undefined, hpOk)) {
+                const v = val(e);
+                if (v > base) {
+                    base = v;
+                    best = e;
+                }
+            }
+            parts.push(best ? { what: 'calc', v: base, src: best.src } : { what: 'unarmored', v: base });
+        }
+        let v = base;
+        if (shieldIt) {
+            v += shieldIt.armor.ac;
+            parts.push({ what: 'shield', v: shieldIt.armor.ac, src: { uid: shieldIt.it.uid, id: shieldIt.it.id } });
+        }
+        for (const x of why('ac')) {
+            v += x.v;
+            parts.push({ what: 'mod', v: x.v, src: x.src });
+        }
+        const min = most('ac.min');
+        if (min !== undefined && min > v) {
+            v = min;
+            parts.push({ what: 'min', v: min });
+        }
+        return { v, parts };
+    })();
+    const spellcasting = [];
+    for (const [cid, k] of Object.entries(w.levels)) {
+        const cast = castOf(rules, cid, w.subs[cid]);
+        if (!cast || k < (cast.from || 1))
+            continue;
+        const c = { spell: true, cls: cid };
+        const m = mod[cast.ab];
+        const one = { cls: cid, ab: cast.ab, kind: cast.kind, mod: m, dc: 8 + pb + m + sum('spell.dc', c), atk: pb + m + sum('spell.atk', c) };
+        casting[cid] = one;
+        spellcasting.push(one);
+    }
+    for (const sc of spellcasting) {
+        const ow = ({ kind: 'class', id: sc.cls, cls: sc.cls });
+        for (const o of owned) {
+            if (o.cls !== sc.cls || (o.kind !== 'class' && o.kind !== 'subclass'))
+                continue;
+            for (const ch of o.f.choose || []) {
+                if (!((_11 = ch.from) === null || _11 === void 0 ? void 0 : _11.spells) || ch.total === undefined)
+                    continue;
+                const max = calc(ch.total, ow);
+                const have = (_13 = (_12 = w.picked.get(ch.id)) === null || _12 === void 0 ? void 0 : _12.length) !== null && _13 !== void 0 ? _13 : 0;
+                if (((_14 = ch.from.spells.lvl) === null || _14 === void 0 ? void 0 : _14[0]) === 0 && ch.from.spells.lvl.length === 1)
+                    sc.cantrips = { max, have, choice: ch.id };
+                else
+                    sc.known = { max, have, choice: ch.id };
+            }
+        }
+        const cast = castOf(rules, sc.cls, w.subs[sc.cls]);
+        if (cast === null || cast === void 0 ? void 0 : cast.prep) {
+            const always = new Set(owned.flatMap((o) => (o.cls === sc.cls ? (o.f.spells || []).filter((g) => g.how === 'prepared').map((g) => g.id) : [])));
+            const list = ((_15 = st.prep) === null || _15 === void 0 ? void 0 : _15[sc.cls]) || [];
+            sc.prep = { max: Math.max(1, (_16 = calc(cast.prep, ow)) !== null && _16 !== void 0 ? _16 : 1), have: list.filter((id) => !always.has(id)).length };
+        }
+    }
+    const slotMax = spellSlots(rules, w.levels, w.subs);
+    const slots = slotMax.map((max, i) => {
+        var _a, _b, _c, _d, _e, _f;
+        const l = String(i + 1);
+        const extra = (_c = (_b = (_a = st.slots) === null || _a === void 0 ? void 0 : _a.extra) === null || _b === void 0 ? void 0 : _b[l]) !== null && _c !== void 0 ? _c : 0;
+        const used = (_f = (_e = (_d = st.slots) === null || _d === void 0 ? void 0 : _d.used) === null || _e === void 0 ? void 0 : _e[l]) !== null && _f !== void 0 ? _f : 0;
+        return { lvl: i + 1, max, extra, used, left: Math.max(0, max + extra - used) };
+    });
+    for (const [l, extra] of Object.entries(((_17 = st.slots) === null || _17 === void 0 ? void 0 : _17.extra) || {})) {
+        const i = Number(l) - 1;
+        if (!slots[i] && extra)
+            slots[i] = { lvl: i + 1, max: 0, extra, used: (_20 = (_19 = (_18 = st.slots) === null || _18 === void 0 ? void 0 : _18.used) === null || _19 === void 0 ? void 0 : _19[l]) !== null && _20 !== void 0 ? _20 : 0, left: Math.max(0, extra - ((_23 = (_22 = (_21 = st.slots) === null || _21 === void 0 ? void 0 : _21.used) === null || _22 === void 0 ? void 0 : _22[l]) !== null && _23 !== void 0 ? _23 : 0)) };
+    }
+    let pact = null;
+    for (const [cid, k] of Object.entries(w.levels)) {
+        const cast = castOf(rules, cid, w.subs[cid]);
+        if ((cast === null || cast === void 0 ? void 0 : cast.slots) !== 'pact')
+            continue;
+        const c = rules.classes.get(cid);
+        pact = { cls: cid, n: (_26 = (_25 = (_24 = c === null || c === void 0 ? void 0 : c.cols) === null || _24 === void 0 ? void 0 : _24.slots) === null || _25 === void 0 ? void 0 : _25[k - 1]) !== null && _26 !== void 0 ? _26 : 0, lvl: (_29 = (_28 = (_27 = c === null || c === void 0 ? void 0 : c.cols) === null || _27 === void 0 ? void 0 : _27.slot_lvl) === null || _28 === void 0 ? void 0 : _28[k - 1]) !== null && _29 !== void 0 ? _29 : 0 };
+    }
+    const spells = new Map();
+    const addSpell = (id, info) => {
+        var _a;
+        const rec = rules.spells.get(id);
+        if (!rec || !allowed(rec))
+            return;
+        const key = `${id}|${(_a = info.cls) !== null && _a !== void 0 ? _a : ''}|${info.how}`;
+        if (spells.has(key))
+            return;
+        spells.set(key, { id, lvl: rec.lvl, school: rec.school, ...info });
+    };
+    for (const o of owned) {
+        for (const ch of o.f.choose || []) {
+            if (!((_30 = ch.from) === null || _30 === void 0 ? void 0 : _30.spells))
+                continue;
+            for (const id of w.picked.get(ch.id) || [])
+                addSpell(id, { cls: o.cls, how: ((_31 = rules.spells.get(id)) === null || _31 === void 0 ? void 0 : _31.lvl) === 0 ? 'cantrip' : 'known', by: ch.id });
+        }
+        const ow = ownerOf(o);
+        for (const g of o.f.spells || []) {
+            if (g.at && ownerLvl(ow) < g.at)
+                continue;
+            if (g.if && !splitIf(g.if, sctx, subst))
+                continue;
+            const id = (_33 = (_32 = w.gswap.get(o.f.id)) === null || _32 === void 0 ? void 0 : _32.get(g.id)) !== null && _33 !== void 0 ? _33 : g.id;
+            const info = { cls: (_34 = g.cls) !== null && _34 !== void 0 ? _34 : (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab, slot: g.slot, res: g.use ? g.id : undefined };
+            if (g.payAlt)
+                Object.assign(info, { payAlt: g.payAlt, alter: g.alter });
+            addSpell(id, info);
+        }
+    }
+    for (const [cid, list] of Object.entries(st.prep || {}))
+        for (const id of (list))
+            addSpell(id, { cls: cid, how: 'prepared' });
+    for (const g of b.gain || [])
+        if (g.kind === 'spell')
+            addSpell(g.id, { cls: g.cls, how: 'known', by: 'gain' });
+    const spellList = [...spells.values()].filter((s) => s.how !== 'list').map((s) => {
+        var _a;
+        const c = s.cls && casting[s.cls];
+        const ab = (_a = s.ab) !== null && _a !== void 0 ? _a : c === null || c === void 0 ? void 0 : c.ab;
+        if (!ab)
+            return s;
+        const ctx = { spell: true, spellId: s.id, cls: s.cls, lvl: s.lvl, school: s.school };
+        const m = mod[ab];
+        return { ...s, ab, dc: 8 + pb + m + sum('spell.dc', ctx), atk: pb + m + sum('spell.atk', ctx) };
+    });
+    const res = {};
+    const addRes = (id, max, on, ow, die, n) => {
+        var _a, _b, _c;
+        if (res[id])
+            return;
+        const m = (_a = calc(max, ow)) !== null && _a !== void 0 ? _a : 0;
+        const used = (_c = (_b = st.res) === null || _b === void 0 ? void 0 : _b[id]) !== null && _c !== void 0 ? _c : 0;
+        res[id] = { id, n, max: m, used, left: Math.max(0, m - used), on, src: ow };
+        if (die !== undefined)
+            res[id].die = calc(die, ow);
+    };
+    for (const o of owned) {
+        const ow = ownerOf(o);
+        for (const r of o.f.res || [])
+            addRes(r.id, r.max, r.on, ow, r.die, r.n);
+        for (const g of o.f.spells || [])
+            if (g.use && !(g.at && ownerLvl(ow) < g.at))
+                addRes(g.id, g.use.n, g.use.on, ow, undefined, (_35 = rules.spells.get(g.id)) === null || _35 === void 0 ? void 0 : _35.n);
+        const actsRes = (list) => {
+            var _a;
+            for (const a of list || []) {
+                if (a.use && !(a.at && ownerLvl(ow) < a.at))
+                    addRes(a.id, a.use.n, a.use.on, ow, undefined, a.n);
+                actsRes((_a = a.eff) === null || _a === void 0 ? void 0 : _a.acts);
+            }
+        };
+        actsRes(o.f.acts);
+    }
+    for (const k of bag.keys('back.')) {
+        const m = /^back\.(.+)\.([a-z]+)$/.exec(k);
+        if (m && res[m[1]])
+            res[m[1]].back = { ...(res[m[1]].back || {}), [m[2]]: sum(k) };
+    }
+    const charges = {};
+    for (const x of items) {
+        const ch = (_37 = (_36 = x.rec) === null || _36 === void 0 ? void 0 : _36.magic) === null || _37 === void 0 ? void 0 : _37.charges;
+        if (!ch)
+            continue;
+        const max = (_38 = calc(ch.max, { kind: 'item', id: x.rec.id })) !== null && _38 !== void 0 ? _38 : 0;
+        charges[x.it.uid] = { uid: x.it.uid, id: x.rec.id, max, used: (_39 = x.it.ch) !== null && _39 !== void 0 ? _39 : 0, left: Math.max(0, max - ((_40 = x.it.ch) !== null && _40 !== void 0 ? _40 : 0)), back: ch.back, on: ch.on };
+    }
+    const critRange = (_41 = least('crit.range')) !== null && _41 !== void 0 ? _41 : 20;
+    const attacks = [];
+    for (const x of items) {
+        if (!x.weapon || !allowed((_42 = x.rec) !== null && _42 !== void 0 ? _42 : x.base))
+            continue;
+        const wp = x.weapon;
+        const props = new Set(wp.props || []);
+        const range = wp.range;
+        const hand = x.it.eq === 'off' ? 'off' : x.it.eq === 'both' ? 'both' : x.it.eq === 'main' ? 'main' : undefined;
+        const opts = [range === 'ranged' ? 'dex' : 'str'];
+        if (props.has('finesse'))
+            opts.push(range === 'ranged' ? 'str' : 'dex');
+        let ab = opts.reduce((best, a) => (mod[a] > mod[best] ? a : best), opts[0]);
+        let abv = mod[ab];
+        if (range === 'melee') {
+            for (const e of bag.get('weapon.ab', undefined, hpOk)) {
+                if (e.src.kind === 'spell' && !(st.act || []).some((a) => { var _a; return a.id === e.src.id && (!((_a = a.opts) === null || _a === void 0 ? void 0 : _a.uid) || a.opts.uid === x.it.uid); }))
+                    continue;
+                const v = val(e);
+                if (v > abv) {
+                    abv = v;
+                    ab = 'spell';
+                }
+            }
+        }
+        const prof = weaponProf(x);
+        const atkSet = new Set(['weapon', range]);
+        const ctx = { atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, type: [wp.t] };
+        const loc = local.get(x.it.uid) || [];
+        const plus = (k) => [k, ...['all', 'weapon', range, `${range}-weapon`].map((t) => `${k}.${t}`)];
+        const locSum = (k) => loc.filter((e) => plus(k).includes(e.k)).reduce((s, e) => s + val(e), 0);
+        const atkBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`atk.${t}`, ctx), 0) + locSum('atk');
+        const dmgBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) + locSum('dmg');
+        let die = toDice(hand === 'both' && wp.vers ? wp.vers : wp.d, {});
+        const minDie = range === 'melee' ? most('weapon.die') : undefined;
+        if (minDie && die.dice.length === 1 && die.dice[0].d < minDie)
+            die = { dice: [{ n: die.dice[0].n, d: minDie }], k: die.k };
+        const offNoMod = hand === 'off' && !flag('dmg.offhand.mod');
+        const abDmg = offNoMod ? Math.min(0, abv) : abv;
+        attacks.push({
+            with: (_44 = (_43 = x.it.id) !== null && _43 !== void 0 ? _43 : x.it.base) !== null && _44 !== void 0 ? _44 : x.it.uid, uid: x.it.uid, n: (_46 = (_45 = x.rec) === null || _45 === void 0 ? void 0 : _45.n) !== null && _46 !== void 0 ? _46 : x.it.name, kind: 'weapon', range,
+            hit: abv + (prof ? pb : 0) + atkBonus,
+            dmg: diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
+            t: wp.t, ab, prof, eq: x.it.eq, hand, props: [...props],
+            reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
+            crit: critRange, critDice: sum('crit.dice', ctx),
+            magic: !!((_47 = x.rec) === null || _47 === void 0 ? void 0 : _47.magic) || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
+        });
+    }
+    {
+        const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: 'str', prof: true, type: ['blunt'] };
+        const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
+        attacks.push({
+            with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5, ab: 'str', prof: true,
+            hit: mod.str + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
+            dmg: diceText({ dice: [], k: Math.max(0, 1 + mod.str + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
+            t: 'blunt', crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
+        });
+    }
+    for (const s of spellList) {
+        const rec = rules.spells.get(s.id);
+        if (!rec || !(rec.atk || rec.dmg))
+            continue;
+        const ow = ({ kind: 'spell', id: s.id, cls: s.cls, slot: rec.lvl || undefined });
+        const more = { slot: rec.lvl, tier: tierOf(lvl) };
+        const range = rec.atk ? (rec.atk.startsWith('melee') ? 'melee' : 'ranged') : undefined;
+        const has = new Set([rec.save && 'save', rec.atk && 'atk', rec.dmg && 'dmg', rec.heal && 'heal', rec.conc && 'conc', rec.range === 'touch' && 'touch'].filter(Boolean));
+        const rep = rec.rep !== undefined ? calc(rec.rep, ow, more) : null;
+        const dmg = (rec.dmg || []).map((d) => {
+            const t = Array.isArray(d.t) ? d.t : subst(d.t);
+            const ctx = { spell: true, spellId: s.id, cls: s.cls, lvl: rec.lvl, school: rec.school, type: Array.isArray(t) ? t : [t], has, atk: range ? new Set(['spell', range]) : undefined };
+            const keys = ['all', 'spell', ...(range ? [range, `${range}-spell`] : [])];
+            const plus = keys.flatMap((k) => bag.get(`dmg.${k}`, ctx, hpOk)).filter((e) => !(e.once === 'cast' && rep && rep > 1)).reduce((acc, e) => acc + val(e), 0);
+            return { d: dice(d.d, ow, more, plus), t };
+        });
+        attacks.push({
+            with: s.id, kind: 'spell', cls: s.cls, lvl: rec.lvl, range,
+            hit: rec.atk ? s.atk : undefined,
+            dc: rec.save ? s.dc : undefined, save: (_48 = rec.save) === null || _48 === void 0 ? void 0 : _48.ab, half: (_49 = rec.save) === null || _49 === void 0 ? void 0 : _49.half,
+            dmg: dmg.map((d) => d.d).join(' + ') || undefined,
+            t: dmg.length === 1 ? dmg[0].t : dmg.map((d) => d.t),
+            rep: rep !== null && rep !== void 0 ? rep : undefined,
+            crit: rec.atk ? critRange : undefined,
+        });
+    }
+    const attacksPerAction = Math.max(1, (_50 = most('attacks')) !== null && _50 !== void 0 ? _50 : 1);
+    const acts = [];
+    const actView = (a, ow) => {
+        var _a, _b, _c;
+        const out = ({ id: a.id, n: a.n, cost: a.cost, when: a.when, src: ow, hook: a.hook });
+        const paySlot = (a.pay || []).find((p) => p.slot !== undefined);
+        if (paySlot) {
+            ow = { ...ow, slot: typeof paySlot.slot === 'number' ? paySlot.slot : 1 };
+            out.bySlot = true;
+        }
+        if (a.use)
+            out.res = a.id;
+        if (a.pay)
+            out.pay = a.pay.map((p) => ({ ...p, n: p.n === undefined ? 1 : typeof p.n === 'number' || p.n === 'n' ? p.n : p.n }));
+        if (a.if) {
+            const ok = splitIf(a.if, sctx, subst);
+            out.ok = ok !== null && hpOk((ok));
+        }
+        if (a.save) {
+            const c = ow.cls ? casting[ow.cls] : undefined;
+            const later = typeof a.save.dc === 'string' && /\b(dmg|n)\b/.test(a.save.dc);
+            out.save = {
+                ab: subst(a.save.ab),
+                dc: later ? null : a.save.dc === undefined || a.save.dc === 'spell' ? (_a = c === null || c === void 0 ? void 0 : c.dc) !== null && _a !== void 0 ? _a : (_b = Object.values(casting)[0]) === null || _b === void 0 ? void 0 : _b.dc : calc(a.save.dc, ow),
+                half: a.save.half, ...(later ? { dcF: a.save.dc } : {}),
+            };
+        }
+        if (a.dmg)
+            out.dmg = a.dmg.map((d) => ({ d: dice(d.d, ow), t: Array.isArray(d.t) ? d.t : subst(d.t) }));
+        if (a.heal)
+            out.heal = dice(a.heal, ow);
+        if (a.thp)
+            out.thp = dice(a.thp, ow);
+        if (a.roll) {
+            try {
+                out.roll = diceText(toDice(subst(a.roll), varsFor(ow)));
+            }
+            catch (_d) {
+                out.roll = null;
+            }
+        }
+        if (a.area)
+            out.area = subst(a.area);
+        if (a.range !== undefined)
+            out.range = a.range;
+        if (a.form) {
+            const f = a.form;
+            out.form = { kind: f.kind, type: (_c = f.from) === null || _c === void 0 ? void 0 : _c.type, cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
+        }
+        if (a.spell)
+            out.spell = a.spell;
+        if (a.summon)
+            out.summon = { ...a.summon, ...(a.summon.thp !== undefined ? { thp: dice(a.summon.thp, ow) } : {}) };
+        if (a.cond)
+            out.cond = a.cond;
+        return out;
+    };
+    for (const o of owned) {
+        const ow = ownerOf(o);
+        for (const a of o.f.acts || []) {
+            if (a.at && ownerLvl(ow) < a.at)
+                continue;
+            acts.push(actView(a, ow));
+        }
+    }
+    for (const x of items) {
+        if (!itemOn(x))
+            continue;
+        for (const a of x.rec.acts || [])
+            acts.push({ ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }), item: x.it.uid });
+    }
+    for (const e of selfEff) {
+        for (const a of e.eff.acts || [])
+            if (!acts.some((x) => x.id === a.id))
+                acts.push({ ...actView(a, e.owner), from: e.a.id });
+    }
+    const hooks = {};
+    for (const o of owned)
+        if (o.f.hook && !(o.f.hook in hooks))
+            hooks[o.f.hook] = o.f.id;
+    const DMG = Object.keys(D.DAMAGE);
+    const dmgFlags = (pre) => (flag(`${pre}.all`) ? [...DMG] : DMG.filter((t) => flag(`${pre}.${t}`)));
+    const defense = {
+        res: dmgFlags('res'),
+        imm: DMG.filter((t) => flag(`imm.${t}`)),
+        vuln: dmgFlags('vuln'),
+        cimm: Object.keys(D.CONDITIONS).filter((c) => flag(`cimm.${c}`)),
+        immune: Object.keys(D.TAGS).filter((t) => flag(`immune.${t}`)),
+        ignoreRes: DMG.filter((t) => flag(`ignore.res.${t}`)),
+    };
+    const no = {};
+    for (const a of D.MOD_SLOTS.act || [])
+        if (flag(`no.${a}`))
+            no[a] = true;
+    const sheet = {
+        id: hero.id,
+        name: (_51 = hero.who) === null || _51 === void 0 ? void 0 : _51.name,
+        lvl,
+        pb,
+        levels: { ...w.levels },
+        subs: { ...w.subs },
+        scores,
+        mod,
+        saves,
+        checks,
+        skills,
+        passive: ({}),
+        init,
+        ac: ac.v,
+        acParts: ac.parts,
+        hp,
+        hd,
+        speed,
+        hover: flag('hover'),
+        senses,
+        langs: [...langs],
+        prof: { armor: [...profArmor], weapons: [...profWeapon], tools: [...tools], skills: [...skillProf], saves: [...saveProf] },
+        defense,
+        cond: [...conds],
+        exh,
+        no,
+        conc: (_52 = st.conc) !== null && _52 !== void 0 ? _52 : null,
+        insp: (_53 = st.insp) !== null && _53 !== void 0 ? _53 : 0,
+        death: (_54 = st.death) !== null && _54 !== void 0 ? _54 : { ok: 0, fail: 0 },
+        spellcasting,
+        slots,
+        pact,
+        spells: spellList,
+        res,
+        charges,
+        x: { ...xv },
+        attacks,
+        attacksPerAction,
+        crit: critRange,
+        acts,
+        hooks,
+        flags: {
+            castSomaticFull: flag('cast.somatic.full'),
+            castOpportunity: flag('cast.opportunity'),
+            castForm: flag('cast.form'),
+            breatheWater: flag('breathe.water'),
+            critTakenNear: flag('crit.taken.near'),
+            atkMagic: flag('atk.magic'),
+            reroll1: flag('d20.reroll1'),
+        },
+        carry: Math.floor(scores.str * 15 * mul('carry.mul')),
+        warn,
+        hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, src: e.src })),
+        house: (_56 = (_55 = hero.house) === null || _55 === void 0 ? void 0 : _55.rules) !== null && _56 !== void 0 ? _56 : {},
+        form: (null),
+        problems,
+        changes: bag,
+        valueOf: val,
+        hpOk,
+    };
+    for (const s of ['perception', 'investigation', 'insight'])
+        sheet.passive[s] = passiveOf(sheet, s, sum(`passive.${s}`));
+    if (st.form)
+        sheet.form = formSheet(sheet, st.form, rules, { calc, dice, sum, flag, most, mul, varsFor, sctx, subst, bag });
+    return sheet;
+}
+function passiveOf(sheet, skill, plus) {
+    const mode = modeOf(sheet, ['d20', 'check', `check-${D.SKILLS[skill].ab}`, 'skill', `skill-${skill}`]);
+    return 10 + sheet.skills[skill].v + plus + 5 * mode;
+}
+function modeOf(sheet, keys) {
+    const bag = sheet.changes;
+    const adv = keys.some((k) => bag.get(`adv.${k}`, undefined, sheet.hpOk).length);
+    const dis = keys.some((k) => bag.get(`dis.${k}`, undefined, sheet.hpOk).length);
+    const noadv = keys.some((k) => bag.get(`noadv.${k}`, undefined, sheet.hpOk).length);
+    return (adv && !noadv ? 1 : 0) - (dis ? 1 : 0);
+}
+function formSheet(sheet, f, rules, k) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
+    const c = rules.creatures.get(f.id);
+    if (!c)
+        return { id: f.id, missing: true };
+    const scores = { ...sheet.scores };
+    for (const a of ['str', 'dex', 'con'])
+        if (((_a = c.ab) === null || _a === void 0 ? void 0 : _a[a]) !== undefined)
+            scores[a] = c.ab[a];
+    const mod = {};
+    for (const a of D.ABILITIES)
+        mod[a] = abMod(scores[a]);
+    const ow = { kind: 'creature', id: c.id };
+    const hpMax = (_b = c.hpAvg) !== null && _b !== void 0 ? _b : (() => {
+        try {
+            return average(c.hp, k.varsFor(ow));
+        }
+        catch (_a) {
+            return 0;
+        }
+    })();
+    const acBase = typeof c.ac === 'number' ? c.ac : (_c = k.calc(c.ac, ow)) !== null && _c !== void 0 ? _c : 10;
+    const effAc = k.bag.get('ac', undefined, sheet.hpOk).filter((e) => e.src.kind === 'spell' || e.src.kind === 'act').reduce((s, e) => s + sheet.valueOf(e), 0);
+    const speed = {};
+    const smul = k.mul('speed.mul');
+    for (const [m, v] of Object.entries(c.speed || {}))
+        if (typeof v === 'number')
+            speed[m] = Math.floor(v * smul);
+    const pb = sheet.pb;
+    const saves = {};
+    for (const a of D.ABILITIES) {
+        const prof = sheet.saves[a].prof;
+        let v = mod[a] + (prof ? pb : 0);
+        if (((_d = c.saves) === null || _d === void 0 ? void 0 : _d[a]) !== undefined)
+            v = Math.max(v, c.saves[a]);
+        saves[a] = { v: v + k.sum(`save.${a}`) + k.sum('save.all'), prof: prof || ((_e = c.saves) === null || _e === void 0 ? void 0 : _e[a]) !== undefined };
+    }
+    const skills = {};
+    for (const [s, { ab }] of Object.entries(D.SKILLS)) {
+        const mine = sheet.skills[s];
+        const own = mod[ab] + (mine.v - sheet.mod[ab]);
+        let v = own;
+        if (((_f = c.skills) === null || _f === void 0 ? void 0 : _f[s]) !== undefined)
+            v = Math.max(own, c.skills[s]);
+        skills[s] = { v, prof: Math.max(mine.prof, ((_g = c.skills) === null || _g === void 0 ? void 0 : _g[s]) !== undefined ? 1 : 0), ab };
+    }
+    const senses = { ...sheet.senses };
+    for (const [s, v] of Object.entries(c.senses || {}))
+        if (s !== 'pp' && typeof v === 'number')
+            senses[s] = Math.max((_h = senses[s]) !== null && _h !== void 0 ? _h : 0, v);
+    const magic = k.flag('atk.magic', { atk: new Set(['melee', 'weapon']) });
+    const attacks = [];
+    for (const a of c.actions || []) {
+        if (a.multi)
+            continue;
+        if (!a.atk)
+            continue;
+        const ctx = { atk: new Set([a.atk.startsWith('melee') ? 'melee' : 'ranged', 'weapon']) };
+        attacks.push({
+            with: a.id, n: a.n, kind: 'creature', range: a.atk.startsWith('melee') ? 'melee' : 'ranged', reach: a.reach,
+            hit: typeof a.hit === 'number' ? a.hit : k.calc(a.hit, ow),
+            dmg: (a.dmg || []).map((d) => k.dice(d.d, ow)).join(' + '),
+            t: ((_j = a.dmg) === null || _j === void 0 ? void 0 : _j.length) === 1 ? a.dmg[0].t : (a.dmg || []).map((d) => d.t),
+            magic: magic || k.flag('atk.magic', ctx),
+        });
+    }
+    const multi = (c.actions || []).find((a) => a.multi);
+    return {
+        id: c.id, n: c.n, via: f.via, size: c.size,
+        ac: acBase + effAc,
+        hp: { max: hpMax, cur: (_l = (_k = f.hp) === null || _k === void 0 ? void 0 : _k.cur) !== null && _l !== void 0 ? _l : hpMax, temp: (_o = (_m = f.hp) === null || _m === void 0 ? void 0 : _m.temp) !== null && _o !== void 0 ? _o : 0 },
+        speed, scores, mod, saves, skills, senses,
+        passive: { perception: 10 + skills.perception.v },
+        attacks,
+        multi: multi ? multi.multi : null,
+        res: (_p = c.res) !== null && _p !== void 0 ? _p : [], imm: (_q = c.imm) !== null && _q !== void 0 ? _q : [], vuln: (_r = c.vuln) !== null && _r !== void 0 ? _r : [], cimm: (_s = c.cimm) !== null && _s !== void 0 ? _s : [],
+    };
+}

@@ -1,0 +1,7 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/shell/route.js
+export function readRoute(loc) {
+    const h = new URLSearchParams(loc.search).get('h');
+    const heroId = h && /^[a-z0-9_-]{1,64}$/i.test(h) ? h : null;
+    return { heroId };
+}

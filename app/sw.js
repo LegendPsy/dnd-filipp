@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '17a5b003d068';
+const VERSION = '8414a2a00d78';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "f8bf55980ea4ca77",
@@ -58,14 +58,15 @@ const FILES = {
  "engine/format/types.js": "fcc3d82fb692f279",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/route.js": "beb1e6d636c26467",
+ "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "5cb41732f89dbd74",
+ "engine/shell/version.js": "062853fdddb174db",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
  "icons/icon-512.png": "7c993cd075fa9904",
  "icons/icon-maskable-512.png": "5553d8d3cee53dfd",
- "index.html": "2aca3bbdceb5ef84",
+ "index.html": "5e4b9211bb233020",
  "manifest.webmanifest": "329816e664b7ff2e",
  "rules/2014/classes/sorcerer/class.js": "249bd2df9a11a0fe",
  "rules/2014/classes/sorcerer/index.js": "2a25ef530f99e014",
@@ -90,7 +91,7 @@ const FILES = {
  "rules/2014/spells/level9.js": "e811a9bd2136cb68",
  "skins/base/emblem.svg": "6eb69eeb093beeec",
  "skins/base/skin.css": "c18f27965e49487b",
- "stand/index.html": "c431245b25127b2b",
+ "stand/index.html": "b961dc0f21470249",
  "stand/stand.css": "b538a3d3e1571006",
  "stand/stand.js": "d03733b6ae7495ff",
  "texts/markup.js": "4110bda264d3a0fd",

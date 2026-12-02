@@ -1,0 +1,128 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/core/rolls.js
+import * as D from '../format/dict.js';
+import { fitsRoll } from './mods.js';
+export function rollKeys(q) {
+    var _a, _b, _c;
+    switch (q.kind) {
+        case 'save': return ['d20', 'save', `save-${q.ab}`];
+        case 'conc': return ['d20', 'save', 'save-con', 'conc'];
+        case 'death': return ['d20', 'save', 'death'];
+        case 'check': return ['d20', 'check', `check-${q.ab}`];
+        case 'skill': {
+            const ab = (_a = D.SKILLS[q.skill || '']) === null || _a === void 0 ? void 0 : _a.ab;
+            return ['d20', 'check', `check-${ab}`, 'skill', `skill-${q.skill}`];
+        }
+        case 'init': return ['d20', 'check', 'check-dex', 'init'];
+        case 'attack': {
+            const range = (_b = q.range) !== null && _b !== void 0 ? _b : (_c = q.attack) === null || _c === void 0 ? void 0 : _c.range;
+            return ['d20', 'attack', ...(range ? [`attack-${range}`] : [])];
+        }
+        case 'attacked': return ['attacked', ...(q.range ? [`attacked-${q.range}`] : [])];
+    }
+    return [];
+}
+function ctxOf(q) {
+    var _a;
+    if (q.kind === 'attack' && q.attack) {
+        const a = q.attack;
+        const atk = new Set([a.range, a.kind === 'spell' ? 'spell' : 'weapon']);
+        if (a.kind === 'unarmed')
+            atk.add('unarmed');
+        return { atk, ab: a.ab, weapon: new Set(a.props || []), prof: a.prof, spell: a.kind === 'spell', spellId: a.kind === 'spell' ? a.with : undefined, cls: a.cls, lvl: a.lvl, ...(q.ctx || {}) };
+    }
+    if (q.kind === 'skill')
+        return { ab: (_a = D.SKILLS[q.skill || '']) === null || _a === void 0 ? void 0 : _a.ab, ...(q.ctx || {}) };
+    if (q.kind === 'init')
+        return { ab: 'dex', ...(q.ctx || {}) };
+    if (q.kind === 'conc')
+        return { ab: 'con', ...(q.ctx || {}) };
+    return { ab: q.ab, ...(q.ctx || {}) };
+}
+export function rollInfo(sheet, q) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    const bag = sheet.changes;
+    const keys = rollKeys(q);
+    const ctx = ctxOf(q);
+    const found = (kind) => keys.flatMap((k) => bag.get(`${kind}.${k}`, ctx, sheet.hpOk).map((e) => ({ roll: k, src: e.src })));
+    const adv = found('adv');
+    const dis = found('dis');
+    const noadv = found('noadv');
+    const advOn = adv.length > 0 && noadv.length === 0;
+    const mode = (advOn ? 1 : 0) - (dis.length ? 1 : 0);
+    const hints = sheet.hints.filter((h) => {
+        const m = /^(adv|dis|noadv|roll\.min|save|check|skill|atk)\.(.+)$/.exec(h.k);
+        if (!m)
+            return false;
+        if (m[1] === 'adv' || m[1] === 'dis' || m[1] === 'noadv')
+            return keys.includes(m[2]);
+        if (q.kind === 'save' || q.kind === 'conc' || q.kind === 'death')
+            return m[1] === 'save' && (m[2] === 'all' || m[2] === (q.kind === 'conc' ? 'con' : q.ab));
+        if (q.kind === 'skill')
+            return (m[1] === 'skill' && m[2] === q.skill) || (m[1] === 'check' && (m[2] === 'all' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`));
+        if (q.kind === 'check' || q.kind === 'init')
+            return m[1] === 'check' && (m[2] === 'all' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`);
+        return false;
+    });
+    let mod = 0;
+    let fail = false;
+    switch (q.kind) {
+        case 'save':
+            mod = (_b = (_a = sheet.saves[q.ab || '']) === null || _a === void 0 ? void 0 : _a.v) !== null && _b !== void 0 ? _b : 0;
+            fail = !!((_c = sheet.saves[q.ab || '']) === null || _c === void 0 ? void 0 : _c.fail);
+            break;
+        case 'conc':
+            mod = sheet.saves.con.v;
+            fail = !!sheet.saves.con.fail;
+            break;
+        case 'death':
+            mod = sumKey(sheet, 'save.all', ctx);
+            break;
+        case 'check':
+            mod = (_d = sheet.checks[q.ab || '']) !== null && _d !== void 0 ? _d : 0;
+            break;
+        case 'skill':
+            mod = (_f = (_e = sheet.skills[q.skill || '']) === null || _e === void 0 ? void 0 : _e.v) !== null && _f !== void 0 ? _f : 0;
+            break;
+        case 'init':
+            mod = sheet.init;
+            break;
+        case 'attack':
+            mod = (_h = (_g = q.attack) === null || _g === void 0 ? void 0 : _g.hit) !== null && _h !== void 0 ? _h : 0;
+            break;
+    }
+    let min = 0;
+    for (const k of keys)
+        for (const e of bag.get(`roll.min.${k}`, { ...ctx, prof: profOf(sheet, q) }, sheet.hpOk))
+            min = Math.max(min, sheet.valueOf(e));
+    return {
+        keys,
+        mod,
+        adv: mode,
+        why: { adv, dis, noadv },
+        hints,
+        fail,
+        min,
+        reroll1: !!((_j = sheet.flags) === null || _j === void 0 ? void 0 : _j.reroll1),
+        crit: q.kind === 'attack' ? (_l = (_k = q.attack) === null || _k === void 0 ? void 0 : _k.crit) !== null && _l !== void 0 ? _l : sheet.crit : 20,
+    };
+}
+function profOf(sheet, q) {
+    var _a, _b, _c, _d;
+    if (q.kind === 'skill')
+        return ((_b = (_a = sheet.skills[q.skill || '']) === null || _a === void 0 ? void 0 : _a.prof) !== null && _b !== void 0 ? _b : 0) >= 1;
+    if (q.kind === 'save')
+        return !!((_c = sheet.saves[q.ab || '']) === null || _c === void 0 ? void 0 : _c.prof);
+    if (q.kind === 'attack')
+        return !!((_d = q.attack) === null || _d === void 0 ? void 0 : _d.prof);
+    return false;
+}
+function sumKey(sheet, k, ctx) {
+    return sheet.changes.get(k, ctx, sheet.hpOk).reduce((s, e) => s + sheet.valueOf(e), 0);
+}
+export function attackedInfo(sheet, range) {
+    var _a;
+    const r = rollInfo(sheet, { kind: 'attacked', range });
+    return { adv: r.adv, why: r.why, hints: r.hints, critNear: !!((_a = sheet.flags) === null || _a === void 0 ? void 0 : _a.critTakenNear) };
+}
+export { fitsRoll };

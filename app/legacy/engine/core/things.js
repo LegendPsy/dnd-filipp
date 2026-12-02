@@ -1,0 +1,322 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/core/things.js
+import * as D from '../format/dict.js';
+import { average } from '../format/formula.js';
+import { walkHero } from '../format/hero.js';
+import { Report } from '../format/check.js';
+function newUid(have, pre) {
+    let n = 1;
+    for (const u of have) {
+        const m = new RegExp(`^${pre}(\\d+)$`).exec(u);
+        if (m)
+            n = Math.max(n, Number(m[1]) + 1);
+    }
+    return `${pre}${n}`;
+}
+function itemOf(c, uid) {
+    var _a;
+    const it = (((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || []).find((x) => x.uid === uid);
+    if (!it)
+        c.no('none', 'Такой вещи в сумке нет');
+    return it;
+}
+export function itemAdd(c, cmd) {
+    if (cmd.id === undefined && !cmd.name)
+        c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
+    if (cmd.id !== undefined && !c.rules.items.has(cmd.id))
+        c.no('unknown', 'Такой вещи нет в правилах. Добавь её своей: с названием');
+    const bag = (c.h.bag = c.h.bag || { items: [], money: {} });
+    const uid = newUid(bag.items.map((x) => x.uid), 'i');
+    const it = { uid };
+    if (cmd.id !== undefined)
+        it.id = cmd.id;
+    else
+        it.name = cmd.name;
+    if (cmd.n && cmd.n > 1)
+        it.n = cmd.n;
+    bag.items.push(it);
+    c.emit('item.add', { uid });
+    c.out.uid = uid;
+    c.dirty();
+}
+export function itemDrop(c, cmd) {
+    var _a, _b;
+    const it = itemOf(c, cmd.uid);
+    const have = (_a = it.n) !== null && _a !== void 0 ? _a : 1;
+    const n = Math.min(have, (_b = cmd.n) !== null && _b !== void 0 ? _b : have);
+    if (n < 1)
+        c.no('bad', 'Сколько выбросить: 1 и больше');
+    if (n < have) {
+        it.n = have - n;
+        if (it.n === 1)
+            delete it.n;
+    }
+    else {
+        if (it.eq)
+            c.emit('item.off', { uid: it.uid });
+        c.h.bag.items = c.h.bag.items.filter((x) => x !== it);
+        for (const x of c.h.bag.items)
+            if (x.in === it.uid)
+                delete x.in;
+    }
+    c.emit('item.drop', { uid: cmd.uid, n });
+    c.dirty();
+}
+const clash = (slot) => (slot === 'both' ? ['main', 'off', 'both'] : slot === 'main' || slot === 'off' ? [slot, 'both'] : slot === 'worn' ? [] : [slot]);
+export function itemWear(c, cmd) {
+    var _a;
+    const it = itemOf(c, cmd.uid);
+    if (!D.EQ_SLOTS.includes(cmd.slot))
+        c.no('bad', 'Такого места на герое нет');
+    const rec = c.rules.items.get((_a = it.id) !== null && _a !== void 0 ? _a : it.base);
+    const cat = rec === null || rec === void 0 ? void 0 : rec.cat;
+    if (cat === 'armor' && cmd.slot !== 'armor')
+        c.no('bad', 'Доспех надевают на тело');
+    if (cat === 'shield' && cmd.slot !== 'shield')
+        c.no('bad', 'Щит держат в руке для щита');
+    if (cat === 'weapon' && !['main', 'off', 'both'].includes(cmd.slot))
+        c.no('bad', 'Оружие держат в руках');
+    if (cmd.slot === 'armor' && cat !== 'armor' && cat !== undefined)
+        c.no('bad', 'На тело надевают только доспех');
+    if (c.fight && cmd.slot === 'armor')
+        c.no('fight', 'Доспех надевается минуты: в бою не успеть. Закончи бой', { go: 'fight.end' });
+    if (c.fight && cmd.slot === 'shield')
+        c.spend('action');
+    for (const x of c.h.bag.items) {
+        if (x === it || x.eq === undefined)
+            continue;
+        if (clash(cmd.slot).includes(x.eq) || (cmd.slot !== 'worn' && clash(x.eq).includes(cmd.slot))) {
+            delete x.eq;
+            c.emit('item.off', { uid: x.uid });
+        }
+    }
+    it.eq = cmd.slot;
+    delete it.in;
+    c.emit('item.on', { uid: it.uid, slot: cmd.slot });
+    c.dirty();
+}
+export function itemOff(c, cmd) {
+    const it = itemOf(c, cmd.uid);
+    if (it.eq === undefined)
+        c.no('none', 'Эта вещь и так не надета');
+    if (c.fight && it.eq === 'armor')
+        c.no('fight', 'Доспех снимается минуты: в бою не успеть. Закончи бой', { go: 'fight.end' });
+    if (c.fight && it.eq === 'shield')
+        c.spend('action');
+    delete it.eq;
+    c.emit('item.off', { uid: it.uid });
+    c.dirty();
+}
+export function itemAttune(c, cmd) {
+    var _a;
+    const it = itemOf(c, cmd.uid);
+    const rec = c.rules.items.get(it.id);
+    if (!((_a = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _a === void 0 ? void 0 : _a.attune))
+        c.no('bad', 'На эту вещь настраиваться не нужно');
+    if (c.fight)
+        c.no('fight', 'Настройка занимает короткий отдых: в бою не успеть', { go: 'fight.end' });
+    if (cmd.on) {
+        const n = c.h.bag.items.filter((x) => x.att).length;
+        if (!it.att && n >= 3)
+            c.no('three', 'Настроено уже три вещи. Сначала сними настройку с одной');
+        it.att = true;
+    }
+    else
+        delete it.att;
+    c.emit('item.attune', { uid: it.uid, on: !!cmd.on });
+    c.dirty();
+}
+export function moneyAdd(c, cmd) {
+    const money = { ...(c.h.bag.money || {}) };
+    const delta = {};
+    for (const k of Object.keys(D.COINS)) {
+        const v = cmd[k];
+        if (!v)
+            continue;
+        const now = (money[k] || 0) + v;
+        if (now < 0)
+            c.no('no-money', `Монет «${k}» не хватает: есть ${money[k] || 0}`);
+        if (now)
+            money[k] = now;
+        else
+            delete money[k];
+        delta[k] = v;
+    }
+    c.h.bag.money = money;
+    c.emit('money', delta);
+}
+export function resSet(c, cmd) {
+    var _a;
+    const r = c.sheet().res[cmd.res];
+    if (!r)
+        c.no('none', 'Такого ресурса у героя нет');
+    if (cmd.used < 0 || cmd.used > r.max)
+        c.no('bad', `Потрачено от 0 до ${r.max}`);
+    const st = c.st;
+    const was = ((_a = st.res) === null || _a === void 0 ? void 0 : _a[cmd.res]) || 0;
+    st.res = { ...(st.res || {}) };
+    if (cmd.used)
+        st.res[cmd.res] = cmd.used;
+    else
+        delete st.res[cmd.res];
+    if (cmd.used > was)
+        c.emit('res.spend', { res: cmd.res, n: cmd.used - was });
+    if (cmd.used < was)
+        c.emit('res.gain', { res: cmd.res, n: was - cmd.used });
+    c.dirty();
+}
+export function slotSet(c, cmd) {
+    var _a;
+    const s = c.sheet().slots[cmd.lvl - 1];
+    if (!s)
+        c.no('none', `Ячеек ${cmd.lvl} круга у героя нет`);
+    if (cmd.used < 0 || cmd.used > s.max + s.extra)
+        c.no('bad', `Потрачено от 0 до ${s.max + s.extra}`);
+    const st = c.st;
+    st.slots = st.slots || {};
+    const was = ((_a = st.slots.used) === null || _a === void 0 ? void 0 : _a[cmd.lvl]) || 0;
+    st.slots.used = { ...(st.slots.used || {}) };
+    if (cmd.used)
+        st.slots.used[cmd.lvl] = cmd.used;
+    else
+        delete st.slots.used[cmd.lvl];
+    for (let i = was; i < cmd.used; i++)
+        c.emit('slot.spend', { lvl: cmd.lvl });
+    for (let i = cmd.used; i < was; i++)
+        c.emit('slot.gain', { lvl: cmd.lvl });
+    c.dirty();
+}
+export function inspSet(c, cmd) {
+    if (cmd.n < 0)
+        c.no('bad', 'Вдохновение — 0 и больше');
+    c.st.insp = cmd.n;
+    c.emit('insp', { n: cmd.n });
+}
+export function modeSet(c, cmd) {
+    var _a, _b, _c, _d, _e;
+    const w = walkHero(c.h, c.rules, new Report());
+    const o = w.owned.find((x) => (x.f.modes || []).some((y) => y.id === cmd.mode));
+    const m = o === null || o === void 0 ? void 0 : o.f.modes.find((x) => x.id === cmd.mode);
+    if (!o || !m)
+        return c.no('none', 'Такого режима у героя нет');
+    if (!m.opts.some((x) => x.id === cmd.opt))
+        c.no('bad', 'Такого варианта у режима нет');
+    const now = (_a = c.st.modes) === null || _a === void 0 ? void 0 : _a[cmd.mode];
+    if (now === cmd.opt)
+        c.no('same', 'Этот вариант уже выбран');
+    if (now !== undefined && m.change) {
+        const lvl = o.cls ? (_b = w.levels[o.cls]) !== null && _b !== void 0 ? _b : 0 : Object.values(w.levels).reduce((s, k) => s + (k), 0);
+        if (m.change.at && lvl < m.change.at)
+            c.no('later', `Сменить можно после продолжительного отдыха (так — с ${m.change.at} уровня)`, { go: 'rest.long' });
+        c.spend(m.change.cost);
+        const sh = c.sheet();
+        for (const p of m.change.pay || []) {
+            if (!p.res)
+                continue;
+            const n = typeof p.n === 'number' ? p.n : 1;
+            const r = sh.res[p.res];
+            if (!r || r.left < n)
+                c.no('no-res', `Не хватает: «${(_c = r === null || r === void 0 ? void 0 : r.n) !== null && _c !== void 0 ? _c : p.res}» осталось ${(_d = r === null || r === void 0 ? void 0 : r.left) !== null && _d !== void 0 ? _d : 0}, нужно ${n}`, { go: 'rest.long' });
+            c.st.res = { ...(c.st.res || {}), [p.res]: (((_e = c.st.res) === null || _e === void 0 ? void 0 : _e[p.res]) || 0) + n };
+            c.emit('res.spend', { res: p.res, n });
+        }
+        c.emit('use', { act: m.change.id });
+        if (m.change.cost === 'bonus' && c.fight && c.st.turn.me)
+            c.st.turn.used.mode = `${cmd.mode}=${cmd.opt}`;
+    }
+    else if (now !== undefined)
+        c.no('rest', 'Сменить можно после продолжительного отдыха', { go: 'rest.long' });
+    c.st.modes = { ...(c.st.modes || {}), [cmd.mode]: cmd.opt };
+    c.emit('mode', { mode: cmd.mode, opt: cmd.opt });
+    c.dirty();
+}
+export function summonAdd(c, cmd) {
+    var _a, _b, _c;
+    const x = c.rules.creatures.get(cmd.creature);
+    if (!x)
+        c.no('unknown', 'Такого существа нет в правилах');
+    const sh = c.sheet();
+    if (!c.rules.spells.has(cmd.via) && !sh.acts.some((a) => a.id === cmd.via))
+        c.no('none', 'Призвать можно только своим заклинанием или умением');
+    const st = c.st;
+    st.sum = st.sum || [];
+    let hp = x.hpAvg;
+    if (hp === undefined) {
+        try {
+            hp = Math.floor(average(x.hp, c.vars({}, { slot: (_b = (_a = cmd.opts) === null || _a === void 0 ? void 0 : _a.slot) !== null && _b !== void 0 ? _b : 0 })));
+        }
+        catch (_d) {
+            hp = 1;
+        }
+    }
+    const uids = [];
+    for (let i = 0; i < ((_c = cmd.n) !== null && _c !== void 0 ? _c : 1); i++) {
+        const uid = newUid(st.sum.map((s) => s.uid), 's');
+        const one = { uid, id: x.id, via: cmd.via, hp: { cur: hp, temp: 0 } };
+        if (cmd.opts)
+            one.opts = cmd.opts;
+        st.sum.push(one);
+        uids.push(uid);
+        c.emit('summon.in', { uid, creature: x.id });
+    }
+    c.out.uids = uids;
+}
+export function summonEnd(c, cmd) {
+    const st = c.st;
+    if (!(st.sum || []).some((s) => s.uid === cmd.uid))
+        c.no('none', 'Такого призванного нет');
+    st.sum = st.sum.filter((s) => s.uid !== cmd.uid);
+    c.emit('summon.out', { uid: cmd.uid });
+}
+export function levelUp(c, cmd) {
+    const b = c.h.build;
+    if (b.lv.length >= 20)
+        c.no('max', 'Уровень 20 — последний');
+    const before = c.sheet().hp.max;
+    b.lv = [...b.lv, cmd.entry];
+    c.dirty();
+    const after = c.sheet().hp.max;
+    if (!c.st.form)
+        c.st.hp.cur = Math.max(0, c.st.hp.cur + after - before);
+    c.emit('level', { to: b.lv.length, cls: cmd.entry.cls });
+}
+export function levelDown(c) {
+    var _a;
+    const b = c.h.build;
+    if (b.lv.length <= 1)
+        c.no('min', 'Первый уровень отменить нельзя');
+    const before = c.sheet().hp.max;
+    const gone = b.lv[b.lv.length - 1];
+    b.lv = b.lv.slice(0, -1);
+    c.dirty();
+    const sh = c.sheet();
+    const after = sh.hp.max;
+    const st = c.st;
+    st.hp.cur = Math.max(0, Math.min(after, st.hp.cur - (before - after)));
+    for (const [l, u] of Object.entries(((_a = st.slots) === null || _a === void 0 ? void 0 : _a.used) || {})) {
+        const s = sh.slots[Number(l) - 1];
+        const cap = s ? s.max + s.extra : 0;
+        if ((u) > cap) {
+            if (cap)
+                st.slots.used[l] = cap;
+            else
+                delete st.slots.used[l];
+        }
+    }
+    for (const [id, u] of Object.entries(st.res || {})) {
+        const r = sh.res[id];
+        if (!r)
+            delete st.res[id];
+        else if ((u) > r.max)
+            st.res[id] = r.max;
+    }
+    for (const [d, u] of Object.entries(st.hd || {})) {
+        const h = sh.hd[d];
+        if (!h)
+            delete st.hd[d];
+        else if ((u) > h.max)
+            st.hd[d] = h.max;
+    }
+    c.dirty();
+    c.emit('level', { to: b.lv.length, cls: gone.cls });
+}

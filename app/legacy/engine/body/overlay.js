@@ -1,0 +1,423 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/body/overlay.js
+import { CH } from './kinds.js';
+import { seeded } from './rand.js';
+import { PAINT, GL_MATS, roundRect } from './paint.js';
+import { createGLLayer } from './gl/layer.js';
+import { snapBody } from './gl/snap.js';
+export function createOverlay(scene, opts = {}) {
+    const world = scene.world;
+    const root = scene.root;
+    const cv = document.createElement('canvas');
+    cv.className = 'fx-over';
+    cv.setAttribute('aria-hidden', 'true');
+    Object.assign(cv.style, {
+        position: 'absolute',
+        left: `${-root.clientLeft}px`,
+        top: `${-root.clientTop}px`,
+        pointerEvents: 'none',
+        zIndex: '4',
+        visibility: 'hidden',
+    });
+    root.append(cv);
+    const ctx = (cv.getContext('2d'));
+    const glx = opts.gl === false ? null : createGLLayer(root);
+    if (glx) {
+        for (const [name, body] of Object.entries(GL_MATS))
+            glx.define(name, body);
+        glx.warm('ink');
+        glx.warm('tex');
+        glx.warm('piece');
+        for (const name of Object.keys(GL_MATS))
+            glx.warm(name);
+    }
+    let shownGL = false;
+    let W = 0;
+    let H = 0;
+    let dpr = 1;
+    let shown = false;
+    let active = false;
+    let nextId = 1;
+    const items = [];
+    const radii = new WeakMap();
+    let frameR = 0;
+    const actor = { step: (ms) => step(ms) };
+    let rung = 0;
+    let slowPhone = false;
+    const recent = ([]);
+    let since = 0;
+    const WARM = 1;
+    const WINDOW = 10;
+    const SLOW_OF = 3;
+    const LADDER = [0.75];
+    function size() {
+        var _a;
+        const w = root.offsetWidth;
+        const h = root.offsetHeight;
+        const full = Math.min((_a = opts.maxDpr) !== null && _a !== void 0 ? _a : 3, globalThis.devicePixelRatio || 1);
+        const d = rung ? Math.min(full, LADDER[rung - 1]) : full;
+        if (w !== W || h !== H || d !== dpr) {
+            W = w;
+            H = h;
+            dpr = d;
+            cv.width = Math.max(1, Math.round(w * d));
+            cv.height = Math.max(1, Math.round(h * d));
+            cv.style.width = `${w}px`;
+            cv.style.height = `${h}px`;
+            frameR = parseFloat(getComputedStyle(root).borderTopLeftRadius) || 0;
+        }
+    }
+    function mat(b) {
+        const got = mats.get(b);
+        if (got)
+            return got;
+        const M = matNow(b);
+        mats.set(b, M);
+        return M;
+    }
+    const mats = new Map();
+    function matNow(b) {
+        const chain = [];
+        for (let q = (b); q; q = q.parent)
+            chain.unshift(q);
+        let M = [1, 0, 0, 1, 0, 0];
+        for (const q of chain) {
+            const cx = q.rect.x + q.rect.w / 2;
+            const cy = q.rect.y + q.rect.h / 2;
+            const a = (q.p[CH.R] * Math.PI) / 180;
+            const s = 1 + q.p[CH.S];
+            const c = Math.cos(a) * s;
+            const n = Math.sin(a) * s;
+            const L = [c, n, -n, c, cx + q.p[CH.X] - (c * cx - n * cy), cy + q.p[CH.Y] - (n * cx + c * cy)];
+            M = mul(M, L);
+        }
+        return M;
+    }
+    function radius(b) {
+        const r = b.rect;
+        const got = radii.get(b);
+        if (got && got.w === r.w && got.h === r.h)
+            return got.r;
+        const el = (b.el);
+        let rr = 0;
+        if (el) {
+            const v = getComputedStyle(el).borderTopLeftRadius;
+            rr = v.endsWith('%') ? (parseFloat(v) / 100) * Math.min(r.w, r.h) : parseFloat(v) || 0;
+        }
+        rr = Math.min(rr, r.w / 2, r.h / 2);
+        radii.set(b, { w: r.w, h: r.h, r: rr });
+        return rr;
+    }
+    const snaps = new WeakMap();
+    const SNAP_PX = 250000;
+    function snap(b) {
+        var _a;
+        const el = (b.el);
+        if (!el || b.rect.w < 2 || b.rect.h < 2)
+            return null;
+        const full = Math.min((_a = opts.maxDpr) !== null && _a !== void 0 ? _a : 3, globalThis.devicePixelRatio || 1);
+        const scale = Math.max(1, Math.min(full, Math.sqrt(SNAP_PX / (b.rect.w * b.rect.h))));
+        const key = `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`;
+        const got = snaps.get(b);
+        if (got && got.key === key)
+            return got.snap;
+        const els = new Set(world.bodies.map((q) => q.el));
+        const s = snapBody(b, scale, (e) => els.has(e));
+        snaps.set(b, { key, snap: s });
+        return s;
+    }
+    const env = { dt: 0, still: world.still, low: false, world, mat, radius, gl: false, snap };
+    function add(it) {
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+        const P = PAINT[it.paint];
+        if (!P)
+            throw new Error(`Нет такого рисунка: ${it.paint}`);
+        const item = {
+            id: nextId++,
+            paint: it.paint,
+            t: -((_b = (_a = it.o) === null || _a === void 0 ? void 0 : _a.delay) !== null && _b !== void 0 ? _b : 0),
+            life: (_d = (_c = it.life) !== null && _c !== void 0 ? _c : P.life) !== null && _d !== void 0 ? _d : 1000,
+            body: (_e = it.body) !== null && _e !== void 0 ? _e : null,
+            clip: (_f = it.clip) !== null && _f !== void 0 ? _f : !!P.clip,
+            o: (_g = it.o) !== null && _g !== void 0 ? _g : {},
+            data: {},
+            rand: seeded(((_j = (_h = it.o) === null || _h === void 0 ? void 0 : _h.seed) !== null && _j !== void 0 ? _j : 0) * 7919 + nextId * 104729 + 17),
+            after: it.after,
+            end: it.end,
+            gl: !!(glx && !glx.lost && P.gl),
+        };
+        env.still = world.still;
+        env.low = slowPhone || world.quality === 'low';
+        env.gl = item.gl;
+        if (P.init)
+            P.init(item, env);
+        if (item.gl && P.glInit)
+            P.glInit(item, env);
+        items.push(item);
+        if (!active) {
+            active = true;
+            world.addActor(actor);
+        }
+        else
+            world.wake();
+        return item;
+    }
+    let skipped = 0;
+    let skipN = 0;
+    const SKIP = 3;
+    function step(ms) {
+        var _a;
+        if (rung < LADDER.length && shown && ++since > WARM) {
+            recent.push(ms > world.slowLimit ? 1 : 0);
+            if (recent.length > WINDOW)
+                recent.shift();
+            if (recent.reduce((a, b) => a + b, 0) >= SLOW_OF) {
+                rung++;
+                slowPhone = true;
+                recent.length = 0;
+                since = 0;
+                size();
+            }
+        }
+        env.dt = ms + skipped;
+        env.still = world.still;
+        env.low = slowPhone || world.quality === 'low';
+        for (let i = items.length - 1; i >= 0; i--) {
+            const it = items[i];
+            it.t += ms;
+            if (it.t >= it.life) {
+                items.splice(i, 1);
+                (_a = it.end) === null || _a === void 0 ? void 0 : _a.call(it, it);
+            }
+        }
+        if (rung === LADDER.length && items.length && shown && ++skipN < SKIP)
+            skipped += ms;
+        else {
+            skipped = 0;
+            skipN = 0;
+            draw();
+        }
+        if (!items.length) {
+            active = false;
+            return false;
+        }
+        return true;
+    }
+    function draw() {
+        var _a;
+        mats.clear();
+        if (!items.length) {
+            if (shown) {
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.clearRect(0, 0, cv.width, cv.height);
+                cv.style.visibility = 'hidden';
+                shown = false;
+                since = 0;
+            }
+            hideGL();
+            return;
+        }
+        size();
+        if (glx && glx.lost)
+            for (const it of items)
+                it.gl = false;
+        drawGL();
+        const any2d = items.some((it) => !it.gl);
+        if (!any2d) {
+            if (cv.style.visibility !== 'hidden') {
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.clearRect(0, 0, cv.width, cv.height);
+                cv.style.visibility = 'hidden';
+            }
+            shown = true;
+            return;
+        }
+        if (!shown || cv.style.visibility === 'hidden') {
+            cv.style.visibility = '';
+            shown = true;
+        }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.beginPath();
+        roundRect(ctx, 0, 0, W, H, frameR);
+        ctx.clip();
+        for (const pass of [true, false]) {
+            for (const it of items) {
+                if (it.t < 0 || it.clip !== pass || it.gl)
+                    continue;
+                const P = PAINT[it.paint];
+                env.gl = false;
+                ctx.save();
+                if (it.body) {
+                    if (it.clip)
+                        clipBody(it.body);
+                    const M = mat(it.body);
+                    ctx.setTransform(M[0] * dpr, M[1] * dpr, M[2] * dpr, M[3] * dpr, M[4] * dpr, M[5] * dpr);
+                }
+                else
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.globalAlpha = 1;
+                P.draw(ctx, it, env);
+                ctx.restore();
+                (_a = it.after) === null || _a === void 0 ? void 0 : _a.call(it, it);
+            }
+        }
+        ctx.restore();
+    }
+    function hideGL() {
+        if (glx && shownGL) {
+            glx.clear();
+            glx.canvas.style.visibility = 'hidden';
+            shownGL = false;
+        }
+    }
+    function drawGL() {
+        var _a;
+        if (!glx || !items.some((it) => it.gl)) {
+            hideGL();
+            return;
+        }
+        if (!shownGL) {
+            glx.canvas.style.visibility = '';
+            shownGL = true;
+        }
+        glx.begin(W, H, dpr, frameR);
+        env.gl = true;
+        for (const pass of [true, false]) {
+            for (const it of items) {
+                if (it.t < 0 || it.clip !== pass || !it.gl)
+                    continue;
+                const P = PAINT[it.paint];
+                if (it.body) {
+                    const M = mat(it.body);
+                    glx.item(M, it.clip ? clipOf(it.body) : null);
+                }
+                else
+                    glx.item([1, 0, 0, 1, 0, 0], null);
+                (P.gl)(glx.pen, it, env);
+                (_a = it.after) === null || _a === void 0 ? void 0 : _a.call(it, it);
+            }
+        }
+        glx.end();
+    }
+    function clipOf(b) {
+        const kids = [];
+        for (const c of world.bodies) {
+            if (c.parent !== b)
+                continue;
+            kids.push({ inv: inv(mat(c)), rect: c.rect, r: radius(c) });
+        }
+        return { rect: b.rect, r: radius(b), kids };
+    }
+    function pixels(o = {}) {
+        if (!items.length)
+            return { w: cv.width, h: cv.height, data: new Uint8ClampedArray(cv.width * cv.height * 4) };
+        const hide = !!glx && !o.real;
+        if (glx)
+            glx.hideReal = hide;
+        let g = null;
+        try {
+            draw();
+            g = glx && shownGL ? glx.read() : null;
+        }
+        finally {
+            if (glx)
+                glx.hideReal = false;
+        }
+        if (hide)
+            draw();
+        const w = cv.width;
+        const h = cv.height;
+        const two = cv.style.visibility === 'hidden' ? null : ctx.getImageData(0, 0, w, h).data;
+        const out = new Uint8ClampedArray(w * h * 4);
+        for (let i = 0; i < out.length; i += 4) {
+            const ag = g && g.w === w && g.h === h ? g.data[i + 3] / 255 : 0;
+            const a2 = two ? two[i + 3] / 255 : 0;
+            const a = ag + a2 * (1 - ag);
+            if (a <= 0)
+                continue;
+            for (let k = 0; k < 3; k++) {
+                const cg = ag ? (g).data[i + k] : 0;
+                const c2 = a2 ? (two)[i + k] : 0;
+                out[i + k] = (cg * ag + c2 * a2 * (1 - ag)) / a;
+            }
+            out[i + 3] = a * 255;
+        }
+        return { w, h, data: out };
+    }
+    function clipBody(b) {
+        const path = new Path2D();
+        path.addPath(rrPath(b.rect, radius(b)), dom(mat(b)));
+        for (const c of world.bodies) {
+            if (c.parent === b)
+                path.addPath(rrPath(c.rect, radius(c)), dom(mat(c)));
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clip(path, 'evenodd');
+    }
+    function clear() {
+        var _a;
+        for (const it of items.splice(0))
+            (_a = it.end) === null || _a === void 0 ? void 0 : _a.call(it, it);
+        draw();
+    }
+    function destroy() {
+        clear();
+        cv.remove();
+        glx === null || glx === void 0 ? void 0 : glx.canvas.remove();
+    }
+    return {
+        canvas: cv,
+        glCanvas: glx ? glx.canvas : null,
+        get webgl() {
+            return !!(glx && !glx.lost);
+        },
+        pixels,
+        items,
+        get dpr() {
+            return dpr;
+        },
+        get slow() {
+            return slowPhone;
+        },
+        coat(body, paint, o, more = {}) {
+            return add({ ...more, paint, body, clip: true, o });
+        },
+        sprite(paint, o, more = {}) {
+            return add({ ...more, paint, clip: false, o });
+        },
+        mat: matNow,
+        radius,
+        clear,
+        destroy,
+        get busy() {
+            return active;
+        },
+    };
+}
+function mul(A, B) {
+    return [
+        A[0] * B[0] + A[2] * B[1],
+        A[1] * B[0] + A[3] * B[1],
+        A[0] * B[2] + A[2] * B[3],
+        A[1] * B[2] + A[3] * B[3],
+        A[0] * B[4] + A[2] * B[5] + A[4],
+        A[1] * B[4] + A[3] * B[5] + A[5],
+    ];
+}
+function inv(M) {
+    const [a, b, c, d, e, f] = M;
+    const det = a * d - b * c || 1e-9;
+    return [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det];
+}
+function dom(M) {
+    return new DOMMatrix([M[0], M[1], M[2], M[3], M[4], M[5]]);
+}
+function rrPath(r, rad) {
+    const p = new Path2D();
+    roundRect(p, r.x, r.y, r.w, r.h, rad);
+    return p;
+}
