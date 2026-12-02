@@ -889,7 +889,9 @@ export const PAINT = {
           ph: rnd() * 40,
         };
       };
-      const n = Math.round((9 + 2 * P) * (env.low ? 0.5 : 1));
+      // куски самой карточки летят (chips, WebGL) — светлых пластинок меньше, они как крошка скола
+      const real = env.gl && it.o.target && it.o.target.rect.w * it.o.target.rect.h <= 60000;
+      const n = Math.round((real ? 3 + P : 9 + 2 * P) * (env.low ? 0.5 : 1));
       const ps = [];
       for (let i = 0; i < n; i++) ps.push(piece(true));
       const cs = [];
@@ -925,6 +927,12 @@ export const PAINT = {
       }
       ctx.globalAlpha = 1;
     },
+  },
+
+  // Дробящий: настоящие куски карточки (только WebGL; в 2D их нет — там светлые осколки rubble).
+  chips: {
+    life: 1700,
+    draw() {},
   },
 
   // Светлая пыль разлетается низко над столом.

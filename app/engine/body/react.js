@@ -96,7 +96,7 @@ export const DAMAGE = {
       feel: { imp: 1.35, reach: 1.7, neigh: 1.1, wave: 0.72, spin: 0.45, tilt: 1.35, press: 2.2, sink: 1.5, jit: 0.6 },
       tune: { f: 0.82, z: 1.25, ms: 700, min: 0.25 },
     },
-    look: { coat: 'dust', min: 0.45, life: 1500, grow: 160, burst: ['quakeRing', 'rubble', 'dustPuff'] },
+    look: { coat: 'dust', min: 0.45, life: 1500, grow: 160, burst: ['quakeRing', 'chips', 'rubble', 'dustPuff'] },
     die: { move: { up: 2.0, slide: 0.35, spin: 0.3, sway: 1.0 }, coat: null, around: ['dustPuff'] },
   },
   pierce: {
