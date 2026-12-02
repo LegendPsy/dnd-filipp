@@ -12,10 +12,13 @@ const rules = makeRules(rules2014());
 const byId = (/** @type {string} */ id) => rules.spells.get(id);
 
 /** Сколько заклинаний внесено на каждом круге: список чародея dnd.su + нужные происхождениям. */
-const COUNTS = { 0: 30, 1: 37, 2: 49 };
+const COUNTS = { 0: 30, 1: 37, 2: 49, 3: 36, 4: 25, 5: 24, 6: 20, 7: 13, 8: 7, 9: 8 };
 /** Не из списка чародея, но нужны его происхождениям (Божественная душа берёт список жреца, Аберрантный разум — «псионические»). */
 const FOR_ORIGINS = ['sacred-flame', 'cure-wounds', 'inflict-wounds', 'bless', 'bane', 'protection-from-evil-and-good', 'arms-of-hadar',
-  'dissonant-whispers', 'alarm', 'calm-emotions', 'aid', 'lesser-restoration'];
+  'dissonant-whispers', 'alarm', 'calm-emotions', 'aid', 'lesser-restoration',
+  // 3–9 круги: те же две причины (список жреца у Божественной души, «псионические» у Аберрантного разума) и нужные таблице волн
+  'hunger-of-hadar', 'sending', 'phantom-steed', 'evards-black-tentacles', 'summon-aberration', 'freedom-of-movement', 'summon-construct',
+  'death-ward', 'hallucinatory-terrain', 'rarys-telepathic-bond', 'greater-restoration', 'wall-of-force', 'mislead'];
 
 test('заклинания: ни одной ошибки формата, id не повторяются, книги и круги на месте', () => {
   const errs = checkRules(rules2014()).filter((e) => e.startsWith('spell '));
@@ -30,9 +33,9 @@ test('каждое заклинание в списке чародея (осно
     const own = s.lists.includes('sorcerer') || (s.listsOpt || []).includes('sorcerer');
     assert.ok(own || FOR_ORIGINS.includes(s.id), `${s.id}: ни в списке чародея, ни у происхождения`);
   }
-  // необязательный список «Котла Таши» у чародея: десять заклинаний, без чародея в основном списке
+  // необязательный список «Котла Таши» у чародея: десять заклинаний (четыре до 3 круга и шесть с 3 по 7), без чародея в основном списке
   const opt = spells.filter((s) => !s.lists.includes('sorcerer') && (s.listsOpt || []).includes('sorcerer')).map((s) => s.id).sort();
-  assert.deepEqual(opt, ['flame-blade', 'flaming-sphere', 'grease', 'magic-weapon'].sort());
+  assert.deepEqual(opt, ['flame-blade', 'flaming-sphere', 'grease', 'magic-weapon', 'bigbys-hand', 'demiplane', 'fire-shield', 'flesh-to-stone', 'otilukes-freezing-sphere', 'vampiric-touch'].sort());
 });
 
 /** показать кости: заговор — по ступени, остальное — по ячейке. */
@@ -157,7 +160,7 @@ test('платные и особые материальные компонент
   assert.deepEqual(byId('booming-blade').mat, { gp: 0.1 });
   assert.deepEqual(byId('green-flame-blade').mat, { gp: 0.1 });
   // остальные заклинания 0–2 круга без цены в книге
-  const priced = spells.filter((s) => s.mat).map((s) => s.id).sort();
+  const priced = spells.filter((s) => s.lvl <= 2 && s.mat).map((s) => s.id).sort();
   assert.deepEqual(priced, ['booming-blade', 'chromatic-orb', 'green-flame-blade']);
 });
 
