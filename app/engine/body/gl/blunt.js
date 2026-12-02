@@ -16,6 +16,12 @@
 //     бегут лучами и кольцами, куски ловят свет по-разному, середина светло
 //     вдавлена; потом трещины затягиваются от края к середине. Только
 //     светлое: ни ямы, ни тёмных щелей — трещина светится;
+//   куски карточки (chips) — просьба Алексея: из места удара выламываются
+//     НАСТОЯЩИЕ куски карточки (снимок тела, общая основа snap.js и
+//     shatter.js): свой фон, рамка, надписи. Кусок взлетает, кувыркается
+//     (то лицом, то светлой изнанкой-сколом), падает на стол, подскакивает и
+//     ложится; на месте ушедших кусков светлое свежее нутро со светящейся
+//     кромкой; к концу куски тают, место затягивается;
 //   осколки (rubble) — светлые пластинки вылетают из точки, кувыркаются
 //     (грань то ловит свет, то гаснет), падают на стол, подскакивают и
 //     ложатся плашмя; мелкая крошка; на месте падения — пыльный хлопок.
@@ -23,11 +29,15 @@
 
 import { TAU, MAX_SPOTS, clamp01, ease, noise1, mix } from './kit.js';
 import { circlePts } from './shape.js';
+import { cut, seedsAround } from './shatter.js';
 
 /** @typedef {import('./layer.js').Pen} Pen */
 /** @typedef {import('../overlay.js').Item} Item */
 /** @typedef {import('../overlay.js').Env} Env */
 /** @typedef {[number, number, number]} RGB */
+
+/** Свет, к которому светлеет грань куска, повёрнутая к свету. @type {[number, number, number]} */
+const WHITE_SOFT = [255, 250, 240];
 
 export const BLUNT_MATS = {
   dustCloud: `
@@ -318,6 +328,121 @@ export const BLUNT = {
         if (s.a <= 0.003) continue;
         const tw = 0.7 + 0.3 * noise1(t / 50 + p.ph);
         g.disc(s.x, s.y, p.size * (1 + s.z * 0.012), K.core, 0.85 * s.a * tw, 0.6);
+      }
+    },
+  },
+
+  chips: {
+    /** @param {Item} it @param {Env} env */
+    init(it, env) {
+      const { target, x, y, P } = it.o;
+      it.data.gl = null;
+      if (!target || env.still) return;
+      const r = /** @type {import('../world.js').Body} */ (target).rect;
+      // ломается карточка, а не панель или рама: большое тело не крошим
+      if (r.w * r.h > 60000 || r.w < 30 || r.h < 30) return;
+      const snap = env.snap(target);
+      if (!snap) return;
+      const rnd = it.rand;
+      const R = 22 + 3 * P;
+      const { seeds, fence } = seedsAround({ x, y }, R, 6 + Math.round(P), rnd, 1.2);
+      const shards = cut(r, seeds, fence, 18);
+      const pieces = shards.map((sh) => {
+        const dx = sh.cx - x;
+        const dy = sh.cy - y;
+        const dl = Math.hypot(dx, dy) || 1;
+        const near = 1 - Math.min(1, dl / (R * 1.2));
+        const big = Math.min(1, sh.area / 420);
+        const sp = (0.08 + 0.14 * rnd()) * (1 - 0.35 * big) * (0.85 + 0.08 * P);
+        return {
+          xy: sh.xy,
+          uv: sh.uv,
+          x: sh.cx,
+          y: sh.cy,
+          vx: (dx / dl) * sp,
+          vy: (dy / dl) * sp * 0.8,
+          vz: (0.22 + 0.22 * near + 0.1 * rnd()) * (1 - 0.3 * big) * (0.85 + 0.08 * P),
+          w: (rnd() - 0.5) * 0.012,
+          wf: (rnd() < 0.5 ? -1 : 1) * (rnd() < 0.25 ? 0.008 + 0.004 * rnd() : 0.0012 + 0.0028 * rnd()) * (1.2 - 0.4 * big),
+          rot: 0,
+          flip: 0,
+          axis: rnd() * Math.PI,
+          bounce: 0.28 + 0.12 * rnd(),
+          life: 1350 + 300 * rnd(),
+          d: 0,
+        };
+      });
+      it.data.gl = { snap, pieces, rect: { ...r } };
+    },
+    /** @param {Pen} g @param {Item} it @param {Env} env */
+    draw(g, it, env) {
+      const G = it.data.gl;
+      if (!G || env.still) return;
+      const { K, target } = it.o;
+      const t = it.t;
+      const k = t / it.life;
+      // место ушедших кусков едет вместе с карточкой (она проседает и качается)
+      const M = env.mat(target);
+      const tr = (/** @type {number[]} */ xy) => {
+        /** @type {number[]} */
+        const o = [];
+        for (let i = 0; i < xy.length; i += 2) o.push(M[0] * xy[i] + M[2] * xy[i + 1] + M[4], M[1] * xy[i] + M[3] * xy[i + 1] + M[5]);
+        return o;
+      };
+      // 1) светлое нутро на месте выломанных кусков, кромка светится
+      const heal = 1 - clamp01((k - 0.62) / 0.38);
+      const ha = clamp01(t / 40) * heal;
+      g.over();
+      for (const p of G.pieces) {
+        const pts = tr(p.xy);
+        const cx = M[0] * p.x + M[2] * p.y + M[4];
+        const cy = M[1] * p.x + M[3] * p.y + M[5];
+        g.fan(cx, cy, pts, (u) => (u < 0.5 ? [K.glow, 0.26 * ha] : u < 1 ? [K.glow, 0.32 * ha] : [K.core, 0.5 * ha]), [0.82, 1]);
+      }
+      g.add();
+      for (const p of G.pieces) {
+        const pts = tr(p.xy);
+        pts.push(pts[0], pts[1]);
+        g.line(pts, 0.9, K.core, 0.45 * ha, 0.4, false);
+      }
+      // 2) сами куски карточки: летят, кувыркаются, падают
+      g.over();
+      for (const p of G.pieces) {
+        const s = flight(p, t);
+        if (s.a <= 0.003) continue;
+        const c = Math.cos(s.flip);
+        const ca = Math.cos(p.axis);
+        const sa = Math.sin(p.axis);
+        const cr = Math.cos(s.rot);
+        const sr = Math.sin(s.rot);
+        const sc = 1 + s.z * 0.014;
+        // кувырок: кусок сжимается вдоль своей оси (через ребро — зеркально, видна изнанка)
+        const sx = Math.abs(c) < 0.12 ? 0.12 * Math.sign(c || 1) : c;
+        /** @type {number[]} */
+        const pts = [];
+        for (let i = 0; i < p.xy.length; i += 2) {
+          const lx = p.xy[i] - p.x;
+          const ly = p.xy[i + 1] - p.y;
+          let u = lx * ca + ly * sa;
+          const v = -lx * sa + ly * ca;
+          u *= sx;
+          const X = (u * ca - v * sa) * sc;
+          const Y = (u * sa + v * ca) * sc;
+          pts.push(s.x + X * cr - Y * sr, s.y + X * sr + Y * cr);
+        }
+        const lift = Math.min(1, s.z / 6);
+        // толщина: светлое ребро скола под куском, видно, когда он поднят
+        if (lift > 0.05) {
+          const off = 1.2 + 1.4 * Math.abs(Math.sin(s.flip));
+          /** @type {number[]} */
+          const sl = [];
+          for (let i = 0; i < pts.length; i += 2) sl.push(pts[i], pts[i + 1] + off);
+          g.fan(s.x, s.y + off, sl, () => [K.glow, 0.75 * s.a * lift]);
+        }
+        const glint = Math.pow(Math.abs(Math.sin(s.flip + 0.7)), 8) * lift;
+        if (c >= 0) g.texPoly(G.snap.canvas, pts, p.uv, s.a, 0.04 + 0.3 * glint, 0.25 + 0.6 * Math.max(glint, lift * 0.3), { tint: WHITE_SOFT, rimTint: K.core });
+        // изнанка: светлый свежий скол
+        else g.texPoly(G.snap.canvas, pts, p.uv, s.a, 0.5, 0.7, { tint: K.glow, rimTint: K.core });
       }
     },
   },
