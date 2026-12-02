@@ -1,0 +1,304 @@
+// @ts-check
+// Изменения листа (Mod из формата A3): собрать все, что действуют на героя, и решить, когда какое работает.
+//
+// Каждое изменение приходит со своим «хозяином» (умение класса, раса, вещь, состояние, заклинание…),
+// потому что формулы считаются от его уровня (clvl) и его выборов ($выбор.поле).
+//
+// Условие if делится на три вида слов (dict.IF):
+//   «состояние» — ядро знает само прямо сейчас: какой доспех, щит, облик, концентрация, состояния, режимы;
+//   «бросок»    — зависит от конкретного броска: оружие, вид атаки, заклинание, вид урона;
+//   «спросить»  — ядро не знает (vs, near, light…): такое изменение никогда не применяется молча, оно
+//                 уходит в подсказки листа (sheet.hints), экран покажет его словами.
+
+import * as D from '../format/dict.js';
+import { evaluate } from '../format/formula.js';
+import { modRule } from '../format/check.js';
+
+/** Слова условий, которые зависят от конкретного броска. */
+export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'school', 'type', 'prof', 'has', 'time', 'pay']);
+/** Слова условий, которые ядро знает о герое прямо сейчас. */
+export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn']);
+
+const PLACE = /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/g;
+
+/**
+ * Подстановки «$выбор.поле» по ответам героя.
+ * @param {any} rules собранные правила (makeRules)
+ * @param {Map<string, string[]>} picked что герой выбрал (walkHero.picked и выборы при создании)
+ */
+export function makeSubst(rules, picked) {
+  /**
+   * Значение ссылки целиком: '$dragon-ancestry.area' → {shape:'cone', size:15}; '$elemental-adept-type' → 'fire'.
+   * undefined — выбор ещё не сделан.
+   * @param {string} choice @param {string} [field]
+   */
+  const ref = (choice, field) => {
+    const got = picked.get(choice);
+    if (!got || !got.length) return undefined;
+    if (!field) return got[0];
+    const c = rules.choices.get(choice)?.c;
+    const opt = c?.from?.opts?.find((/** @type {any} */ o) => o.id === got[0]);
+    return opt?.data?.[field];
+  };
+  /**
+   * Подставить в строку. Возвращает null, если чего-то не хватает.
+   * Если строка — ровно одна ссылка, возвращает значение как есть (объект, список).
+   * @param {any} v
+   * @returns {any}
+   */
+  const sub = (v) => {
+    if (typeof v !== 'string' || !v.includes('$')) return v;
+    const whole = /^\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?$/.exec(v);
+    if (whole) return ref(whole[1], whole[2]) ?? null;
+    let miss = false;
+    const out = v.replace(PLACE, (_m, ch, field) => {
+      const x = ref(ch, field);
+      if (x === undefined || typeof x === 'object') {
+        miss = true;
+        return '';
+      }
+      return String(x);
+    });
+    return miss ? null : out;
+  };
+  return { ref, sub };
+}
+
+/**
+ * Хозяин изменения: откуда оно и от какого уровня считать.
+ * @typedef {Object} Owner
+ * @property {string} kind   class, subclass, option, feat, race, bg, common, item, cond, spell, act, armor, over
+ * @property {string} id
+ * @property {string} [cls]  класс-владелец (для clvl и col.*)
+ * @property {string} [n]    имя для экрана «откуда»
+ * @property {number} [slot] круг ячейки (эффект заклинания)
+ * @property {string} [uid]  вещь в сумке
+ */
+
+/**
+ * Одно изменение у героя.
+ * @typedef {Object} Entry
+ * @property {string} k            ключ после подстановок
+ * @property {any} v               величина (формула, число, строка) после подстановок
+ * @property {string} op           способ сложения из dict.MODS
+ * @property {Owner} src
+ * @property {string[]} roll       слова условия, зависящие от броска (пусто — всегда)
+ * @property {string[]} ask        слова условия, которые ядро не знает (непусто — только подсказка)
+ * @property {string[]} hp         слова условия про хиты (проверяются после счёта хитов)
+ * @property {string} [once]
+ * @property {string} [if]         исходное условие (для подсказки)
+ */
+
+/**
+ * Разобрать одно слово условия.
+ * @param {string} raw
+ * @returns {{neg:boolean, key:string, val:string|undefined, vals:string[]}}
+ */
+export function parseToken(raw) {
+  const t = raw.trim();
+  const neg = t.startsWith('!');
+  const body = neg ? t.slice(1) : t;
+  const i = body.indexOf(':');
+  const key = i < 0 ? body : body.slice(0, i);
+  const val = i < 0 ? undefined : body.slice(i + 1);
+  return { neg, key, val, vals: val === undefined ? [] : val.split('|') };
+}
+
+/**
+ * Что ядро знает о герое прямо сейчас (для слов «состояние»).
+ * @typedef {Object} StateCtx
+ * @property {'none'|'light'|'medium'|'heavy'} armor
+ * @property {boolean} shield
+ * @property {Set<string>} wield     melee, ranged, one, two, none
+ * @property {boolean} form
+ * @property {boolean} conc
+ * @property {Set<string>} cond
+ * @property {Set<string>} act       id действующих эффектов
+ * @property {Record<string,string>} modes
+ * @property {string|undefined} turn  own | other | не знаем
+ */
+
+/**
+ * Проверка одного слова «состояние». undefined — ядро сейчас не знает (тогда изменение уходит в подсказки).
+ * @param {{neg:boolean, key:string, val:string|undefined, vals:string[]}} t @param {StateCtx} s
+ * @returns {boolean|undefined}
+ */
+export function stateToken(t, s) {
+  /** @type {boolean|undefined} */
+  let ok;
+  switch (t.key) {
+    case 'armor':
+      ok = t.vals.some((v) => (v === 'any' ? s.armor !== 'none' : s.armor === v));
+      break;
+    case 'shield': ok = s.shield; break;
+    case 'wield': ok = t.vals.some((v) => s.wield.has(v)); break;
+    case 'form': ok = s.form; break;
+    case 'conc': ok = s.conc; break;
+    case 'cond': ok = t.vals.some((v) => s.cond.has(v)); break;
+    case 'act': ok = t.vals.some((v) => s.act.has(v)); break;
+    case 'mode': ok = t.vals.some((v) => {
+      const [m, o] = v.split('=');
+      return o === undefined ? m in s.modes : s.modes[m] === o;
+    });
+      break;
+    case 'turn': ok = s.turn === undefined ? undefined : t.vals.includes(s.turn); break;
+    default: return undefined;
+  }
+  return ok === undefined ? undefined : t.neg ? !ok : ok;
+}
+
+/**
+ * Что известно о конкретном броске (для слов «бросок»).
+ * @typedef {Object} RollCtx
+ * @property {Set<string>} [atk]      melee, ranged, weapon, spell, unarmed
+ * @property {Set<string>} [weapon]   свойства оружия
+ * @property {string} [ab]
+ * @property {boolean} [spell]        бросок от заклинания
+ * @property {string} [spellId]
+ * @property {string} [cls]
+ * @property {number} [lvl]           круг заклинания
+ * @property {string} [school]
+ * @property {string[]} [type]        виды урона этого броска
+ * @property {boolean} [prof]
+ * @property {Set<string>} [has]      что есть у заклинания: save, atk, dmg …
+ * @property {string} [time]
+ * @property {boolean} [alt]          оплачено другим способом
+ */
+
+/**
+ * Проверка слова «бросок». Если о броске этого не знаем — не подходит.
+ * @param {{neg:boolean, key:string, val:string|undefined, vals:string[]}} t @param {RollCtx} c
+ */
+export function rollToken(t, c) {
+  /** @type {boolean} */
+  let ok = false;
+  switch (t.key) {
+    case 'atk': ok = !!c.atk && t.vals.some((v) => c.atk?.has(v)); break;
+    case 'weapon': ok = !!c.weapon && t.vals.some((v) => c.weapon?.has(v)); break;
+    case 'ab': ok = !!c.ab && t.vals.includes(c.ab); break;
+    case 'spell': ok = t.val === undefined ? !!c.spell : !!c.spellId && t.vals.includes(c.spellId); break;
+    case 'cls': ok = !!c.cls && t.vals.includes(c.cls); break;
+    case 'lvl': ok = c.lvl !== undefined && c.lvl >= Number(t.val); break;
+    case 'school': ok = !!c.school && t.vals.includes(c.school); break;
+    case 'type': ok = !!c.type && c.type.length > 0 && c.type.every((x) => t.vals.includes(x)); break;
+    case 'prof': ok = !!c.prof; break;
+    case 'has': ok = !!c.has && t.vals.some((v) => c.has?.has(v)); break;
+    case 'time': ok = !!c.time && t.vals.includes(c.time); break;
+    case 'pay': ok = !!c.alt; break;
+  }
+  return t.neg ? !ok : ok;
+}
+
+/**
+ * Подходит ли изменение к броску.
+ * @param {Entry} e @param {RollCtx} [c]
+ */
+export function fitsRoll(e, c = {}) {
+  return e.roll.every((raw) => rollToken(parseToken(raw), c));
+}
+
+/**
+ * Разложить условие изменения. null — изменение сейчас не действует (слово «состояние» ложно или ссылка не раскрылась).
+ * @param {string|undefined} cond @param {StateCtx} s @param {(v:any) => any} sub
+ * @returns {{roll:string[], ask:string[], hp:string[]}|null}
+ */
+export function splitIf(cond, s, sub) {
+  /** @type {{roll:string[], ask:string[], hp:string[]}} */
+  const out = { roll: [], ask: [], hp: [] };
+  if (cond === undefined) return out;
+  const full = sub(cond);
+  if (full === null || typeof full !== 'string') return null;
+  for (const raw of full.split(' & ')) {
+    const t = parseToken(raw);
+    const rule = D.IF[t.key];
+    if (!rule) return null;
+    if (rule.kind === 'ask') {
+      out.ask.push(raw.trim());
+      continue;
+    }
+    if (t.key === 'hp') {
+      out.hp.push(raw.trim());
+      continue;
+    }
+    if (ROLL_WORDS.has(t.key)) {
+      out.roll.push(raw.trim());
+      continue;
+    }
+    const ok = stateToken(t, s);
+    if (ok === false) return null;
+    if (ok === undefined) out.ask.push(raw.trim());
+  }
+  return out;
+}
+
+/**
+ * Сборщик изменений героя.
+ */
+export class ModBag {
+  constructor() {
+    /** @type {Entry[]} все, что действуют (и с условием броска) */
+    this.all = [];
+    /** @type {Entry[]} только подсказки: условие «спросить» */
+    this.hints = [];
+    /** @type {Map<string, Entry[]>} */
+    this.byKey = new Map();
+  }
+
+  /** @param {Entry} e */
+  push(e) {
+    if (e.ask.length) {
+      this.hints.push(e);
+      return;
+    }
+    this.all.push(e);
+    const list = this.byKey.get(e.k);
+    if (list) list.push(e);
+    else this.byKey.set(e.k, [e]);
+  }
+
+  /**
+   * Изменения по ключу, которые действуют без условия броска (или подходят к броску c).
+   * @param {string} k @param {RollCtx} [c] @param {(e:Entry) => boolean} [hpOk]
+   */
+  get(k, c, hpOk) {
+    return (this.byKey.get(k) || []).filter((e) => (c ? fitsRoll(e, c) : e.roll.length === 0) && (!hpOk || hpOk(e)));
+  }
+
+  /**
+   * Ключи, которые начинаются с приставки (например 'skill.prof.').
+   * @param {string} prefix
+   */
+  keys(prefix) {
+    return [...this.byKey.keys()].filter((k) => k.startsWith(prefix));
+  }
+}
+
+/**
+ * Посчитать величину изменения.
+ * @param {Entry} e @param {(name:string) => number|undefined} vars
+ * @returns {number}
+ */
+export function valueOf(e, vars) {
+  if (typeof e.v === 'number') return e.v;
+  if (typeof e.v === 'boolean') return e.v ? 1 : 0;
+  if (e.v === undefined) return 1;
+  return evaluate(e.v, vars);
+}
+
+/**
+ * Превратить изменение правил в запись сборщика (подстановки, способ сложения, условие).
+ * null — не действует.
+ * @param {any} m @param {Owner} src @param {StateCtx} s @param {(v:any) => any} sub
+ * @returns {Entry|null}
+ */
+export function toEntry(m, src, s, sub) {
+  const k = sub(m.k);
+  if (typeof k !== 'string') return null;
+  const rule = modRule(k);
+  if (!rule) return null;
+  const parts = splitIf(m.if, s, sub);
+  if (!parts) return null;
+  const v = sub(m.v);
+  if (v === null) return null;
+  return { k, v, op: rule.op, src, roll: parts.roll, ask: parts.ask, hp: parts.hp, once: m.once, if: m.if };
+}

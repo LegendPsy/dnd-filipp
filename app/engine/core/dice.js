@@ -60,3 +60,52 @@ export function rollDice(count, sides, src = cryptoSource) {
   for (let i = 0; i < count; i++) out.push(rollDie(sides, src));
   return out;
 }
+
+// ——— броски по правилам (тред A4) ———
+// Ядро решает, какие кости и с каким режимом; кубик только честно выдаёт значения.
+
+/**
+ * Бросок к20 по правилам: с преимуществом бросают два и берут больший, с помехой — меньший.
+ * Преимущество и помеха вместе гасят друг друга (это решает rollInfo, сюда приходит итог).
+ * @param {{adv?: number, min?: number, reroll1?: boolean}} [how]
+ *   adv: 1 — преимущество, −1 — помеха, 0 — обычный;
+ *   min: выпавшее ниже — считается этим числом («Надёжный талант»: 10);
+ *   reroll1: единицу один раз перебросить и взять новое («Везучий» полурослика).
+ * @param {Source32} [src]
+ * @returns {{dice: number[], first: number[], kept: number, adv: number}}
+ *   dice — что легло на стол (после переброса), first — что выпало сначала, kept — какое берётся (после min)
+ */
+export function rollD20(how = {}, src = cryptoSource) {
+  const adv = Math.sign(how.adv || 0);
+  const first = adv ? [rollDie(20, src), rollDie(20, src)] : [rollDie(20, src)];
+  const dice = [...first];
+  if (how.reroll1) {
+    const i = dice.indexOf(1);
+    if (i >= 0) dice[i] = rollDie(20, src);
+  }
+  let kept = adv > 0 ? Math.max(...dice) : adv < 0 ? Math.min(...dice) : dice[0];
+  if (how.min && kept < how.min) kept = how.min;
+  return { dice, first, kept, adv };
+}
+
+/**
+ * Бросок костей «как в книге»: список кубиков и число. Например {dice:[{n:2, d:6}], k:4} — 2к6 + 4.
+ * Кубики с минусом (n < 0) вычитаются.
+ * @param {{dice: Array<{n:number, d:number}>, k:number}} plan
+ * @param {Source32} [src]
+ * @returns {{rolls: Array<{d:number, v:number, sign:number}>, k:number, total:number}}
+ */
+export function rollPlan(plan, src = cryptoSource) {
+  /** @type {Array<{d:number, v:number, sign:number}>} */
+  const rolls = [];
+  let total = plan.k;
+  for (const { n, d } of plan.dice) {
+    const sign = n < 0 ? -1 : 1;
+    for (let i = 0; i < Math.abs(n); i++) {
+      const v = rollDie(d, src);
+      rolls.push({ d, v, sign });
+      total += sign * v;
+    }
+  }
+  return { rolls, k: plan.k, total };
+}
