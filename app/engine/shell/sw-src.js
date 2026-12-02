@@ -81,8 +81,10 @@ async function fetchOne(cache, path) {
   const buf = await res.arrayBuffer();
   const got = await hash(buf);
   if (got !== want) throw new Error(`${path}: отпечаток ${got}, ждали ${want} (сервер ещё не обновился?)`);
-  const headers = new Headers(res.headers);
-  headers.set(HASH_HEADER, got);
+  // Только тип файла и отпечаток: заголовки сжатия и длины от сервера к уже распакованному телу не подходят.
+  const headers = new Headers({ [HASH_HEADER]: got });
+  const type = res.headers.get('content-type');
+  if (type) headers.set('content-type', type);
   await cache.put(url, new Response(buf, { status: 200, statusText: 'OK', headers }));
 }
 

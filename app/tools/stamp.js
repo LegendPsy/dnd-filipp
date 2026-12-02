@@ -33,12 +33,14 @@ export function build(dir = APP_DIR) {
     files[p] = fileHash(bytes);
     totalBytes += bytes.length;
   }
-  const version = versionOf(files);
+  const src = readFileSync(join(dir, SW_SRC), 'utf8');
+  // Исходник сервис-воркера на телефон не скачивается, но входит в версию:
+  // иначе новый sw.js с той же версией затёр бы рабочее хранилище при установке.
+  const version = versionOf({ ...files, [SW_SRC]: fileHash(src) });
   const versionJs = `${NOTE}/** Версия приложения: отпечаток всех его файлов. */\nexport const VERSION = '${version}';\n`;
   files['engine/shell/version.js'] = fileHash(versionJs);
   totalBytes += Buffer.byteLength(versionJs);
 
-  const src = readFileSync(join(dir, SW_SRC), 'utf8');
   const sorted = Object.fromEntries(Object.keys(files).sort().map((k) => [k, files[k]]));
   const swJs =
     NOTE +

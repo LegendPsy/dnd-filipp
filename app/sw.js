@@ -1,11 +1,11 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'b032e595c19f';
+const VERSION = 'b8a36363239b';
 const FILES = {
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "b409c217fabc9059",
+ "engine/shell/version.js": "953435f97e1d51e3",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -100,8 +100,10 @@ async function fetchOne(cache, path) {
   const buf = await res.arrayBuffer();
   const got = await hash(buf);
   if (got !== want) throw new Error(`${path}: отпечаток ${got}, ждали ${want} (сервер ещё не обновился?)`);
-  const headers = new Headers(res.headers);
-  headers.set(HASH_HEADER, got);
+  // Только тип файла и отпечаток: заголовки сжатия и длины от сервера к уже распакованному телу не подходят.
+  const headers = new Headers({ [HASH_HEADER]: got });
+  const type = res.headers.get('content-type');
+  if (type) headers.set('content-type', type);
   await cache.put(url, new Response(buf, { status: 200, statusText: 'OK', headers }));
 }
 

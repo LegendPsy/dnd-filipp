@@ -1,0 +1,71 @@
+// Инструменты каркаса: штамп версии и проверка «один PR — один мир».
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, cpSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { APP_DIR, listAppFiles, fileHash, versionOf } from '../../tools/files.js';
+import { build } from '../../tools/stamp.js';
+import { checkMix } from '../../tools/guard-pr.js';
+
+test('на телефон не уходят проверки, инструменты, описания и исходник sw', () => {
+  const files = listAppFiles();
+  assert.ok(files.includes('index.html'));
+  assert.ok(files.includes('engine/shell/boot.js'));
+  const leaked = files.filter((p) =>
+    /^(tests|tools|node_modules)\/|\.md$|^package|^tsconfig|\.d\.ts$|sw-src\.js$|\.git(keep|ignore)$/.test(p)
+  );
+  assert.deepEqual(leaked, []);
+});
+
+test('каждый файл из штампа есть, у каждого файла есть отпечаток', () => {
+  const res = build();
+  const listed = Object.keys(res.files).sort();
+  const onDisk = listAppFiles().filter((p) => p !== 'sw.js').sort();
+  assert.deepEqual(listed, onDisk);
+  for (const h of Object.values(res.files)) assert.match(h, /^[0-9a-f]{16}$/);
+});
+
+test('версия зависит от содержимого файлов, а не от порядка', () => {
+  const a = { 'a.js': fileHash('1'), 'b.js': fileHash('2') };
+  const b = { 'b.js': fileHash('2'), 'a.js': fileHash('1') };
+  assert.equal(versionOf(a), versionOf(b));
+  assert.notEqual(versionOf(a), versionOf({ ...a, 'b.js': fileHash('3') }));
+});
+
+test('имя файла кириллицей или с пробелом не пройдёт штамп', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'app-stamp-'));
+  try {
+    mkdirSync(join(dir, 'engine/shell'), { recursive: true });
+    cpSync(join(APP_DIR, 'engine/shell/sw-src.js'), join(dir, 'engine/shell/sw-src.js'));
+    writeFileSync(join(dir, 'index.html'), '<!doctype html>');
+    assert.doesNotThrow(() => build(dir));
+    writeFileSync(join(dir, 'картинка.png'), 'x');
+    assert.throws(() => build(dir), /латиницей/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('один PR — один мир', () => {
+  assert.equal(checkMix(['app/index.html', '.github/workflows/app.yml']).ok, true);
+  assert.equal(checkMix(['sheet/index.html', 'aradia/index.html']).ok, true);
+  const mixed = checkMix(['app/index.html', 'sheet/index.html']);
+  assert.equal(mixed.ok, false);
+  assert.deepEqual(mixed.old, ['sheet/index.html']);
+  assert.equal(checkMix(['app/x.js', 'README.md']).ok, false);
+});
+
+test('правка исходника сервис-воркера меняет версию', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'app-stamp-'));
+  try {
+    mkdirSync(join(dir, 'engine/shell'), { recursive: true });
+    cpSync(join(APP_DIR, 'engine/shell/sw-src.js'), join(dir, 'engine/shell/sw-src.js'));
+    writeFileSync(join(dir, 'index.html'), '<!doctype html>');
+    const v1 = build(dir).version;
+    writeFileSync(join(dir, 'engine/shell/sw-src.js'), '// другое\n', { flag: 'a' });
+    assert.notEqual(build(dir).version, v1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
