@@ -92,6 +92,9 @@ void main(){
 }
 `;
 
+/** Подъём тёмного до светлого в конце шейдера (нет только у слоя настоящих кусков). */
+const LIFT = '  if (m < LMIN) c.rgb = m < 1e-3 ? vec3(LMIN) : c.rgb * (LMIN / m);\n';
+
 /** Перо: вид мазка в aK.x — 0 ровная заливка, 1 мягкое пятно или линия, 2 кольцо. */
 const INK = `
 vec4 shade(){
@@ -153,20 +156,28 @@ function light(c) {
 
 /**
  * Создать холст «над» на WebGL2. Нет WebGL2 — null (тогда рисует 2D-холст).
+ * opts.real — слой настоящих кусков интерфейса (осколки карточек): картинки
+ * рисуются своими цветами, тёмное не поднимается (это сам интерфейс, а не
+ * рисунок эффекта; завет 5 про рисунки эффектов, и проверки читают только
+ * холсты эффектов).
  * @param {HTMLElement} root
+ * @param {{cls?: string, z?: string, real?: boolean}} [opts]
  */
-export function createGLLayer(root) {
+export function createGLLayer(root, opts = {}) {
   const cv = document.createElement('canvas');
-  cv.className = 'fx-over-gl';
+  cv.className = opts.cls ?? 'fx-over-gl';
   cv.setAttribute('aria-hidden', 'true');
   Object.assign(cv.style, {
     position: 'absolute',
     left: `${-root.clientLeft}px`,
     top: `${-root.clientTop}px`,
     pointerEvents: 'none',
-    zIndex: '4',
+    zIndex: opts.z ?? '4',
     visibility: 'hidden',
   });
+  // слой настоящих кусков интерфейса: картинка как есть, без подъёма до светлого
+  const head = opts.real ? COMMON.replace(LIFT, '') : COMMON;
+  if (opts.real && head === COMMON) throw new Error('Не нашёл подъём до светлого в шейдере');
   /** @type {WebGL2RenderingContext|null} */
   let gl = null;
   try {
@@ -223,7 +234,7 @@ export function createGLLayer(root) {
     const body = sources[name];
     if (!body) throw new Error(`Нет такого материала WebGL: ${name}`);
     const p = /** @type {WebGLProgram} */ (G.createProgram());
-    const fs = shader(G.FRAGMENT_SHADER, COMMON + body);
+    const fs = shader(G.FRAGMENT_SHADER, head + body);
     G.attachShader(p, vs);
     G.attachShader(p, fs);
     G.bindAttribLocation(p, 0, 'aPos');
@@ -620,6 +631,26 @@ export function createGLLayer(root) {
     },
 
     /**
+     * Многоугольник (выпуклый) с картинкой: pts [x0,y0,…] — где вершины,
+     * uvs [u0,v0,…] — их места в картинке (0…1). Картинка неизменная: в
+     * текстуру заливается один раз (снимок карточки), не каждый кадр.
+     * @param {TexImageSource} src @param {number[]} pts @param {number[]} uvs
+     * @param {number} a @param {RGB} tint @param {number} [amount]
+     */
+    texPoly(src, pts, uvs, a, tint, amount = 0) {
+      const n = pts.length >> 1;
+      if (n < 3 || a <= 0.001) return;
+      light(tint);
+      if (!ready('tex')) return;
+      fixed.add(src);
+      run('tex', null, src);
+      room((n - 2) * 3);
+      for (let i = 1; i < n - 1; i++) {
+        for (const j of [0, i, i + 1]) vert(pts[j * 2], pts[j * 2 + 1], tint, a, uvs[j * 2], uvs[j * 2 + 1], 0, amount, 0, 0);
+      }
+    },
+
+    /**
      * Прямоугольник, каждую точку которого считает материал name (свой шейдер).
      * uv в шейдере — координаты точки в рисунке (как x, y здесь).
      * @param {string} name @param {number} x @param {number} y @param {number} w @param {number} h @param {Uniforms} u
@@ -687,6 +718,8 @@ export function createGLLayer(root) {
   /** Текстуры картинок: одна на холст-источник, обновляется раз за кадр. */
   /** @type {WeakMap<object, {t: WebGLTexture, frame: number}>} */
   const texs = new WeakMap();
+  /** Неизменные картинки (снимки карточек): заливаются один раз. */
+  const fixed = new WeakSet();
   let frameNo = 0;
 
   /** Текстура картинки (залить свежую, если в этом кадре ещё не заливали). @param {TexImageSource} src */
@@ -704,7 +737,7 @@ export function createGLLayer(root) {
     }
     G.activeTexture(G.TEXTURE0);
     G.bindTexture(G.TEXTURE_2D, got.t);
-    if (got.frame !== frameNo) {
+    if (got.frame !== frameNo && !(got.frame >= 0 && fixed.has(src))) {
       G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, src);
       G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
