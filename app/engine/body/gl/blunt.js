@@ -43,6 +43,7 @@ import { cut, seedsAround } from './shatter.js';
 const BED_GROW_AT = 600;
 const BED_GROW_MS = 1300;
 
+/** @type {[number, number, number]} */
 const WHITE_SOFT = [255, 250, 240];
 
 export const BLUNT_MATS = {
