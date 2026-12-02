@@ -1,19 +1,24 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'c84d7e8dae47';
+const VERSION = '4063650a5724';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
- "engine/body/dice/draw.js": "aeb29dbc093e6088",
+ "engine/body/damage.js": "7d819211275ae166",
+ "engine/body/dice/draw.js": "8175782bbcdec620",
  "engine/body/dice/index.js": "ea8251c55a9f8d33",
  "engine/body/dice/shapes.js": "0a28f4569893c878",
  "engine/body/dice/sim.js": "5243bb2b456140f6",
- "engine/body/dice/tray.js": "2cd49d379b343f98",
- "engine/body/forces.js": "a2e02fec3c011fb2",
- "engine/body/index.js": "a3c17cdefe6b4d49",
+ "engine/body/dice/tray.js": "80bacf4d8d97ba72",
+ "engine/body/forces.js": "21a74dc81c4ea114",
+ "engine/body/index.js": "869ab6b621a7e953",
  "engine/body/kinds.js": "c5ccff347d48b8ec",
+ "engine/body/overlay.js": "312d41dda1a6efa7",
+ "engine/body/paint.js": "8f1838bef3f80985",
  "engine/body/rand.js": "baffc2e0ece6dde3",
+ "engine/body/react.js": "c83903986aad250a",
  "engine/body/scene.js": "7b3fc6deeb18df59",
- "engine/body/world.js": "bbbfeb24154ac132",
+ "engine/body/strike.js": "7459d57c61f1a19c",
+ "engine/body/world.js": "715299b51ae91d1f",
  "engine/core/derive.js": "04f1fab61e77a037",
  "engine/core/dice.js": "118a118257861784",
  "engine/core/mods.js": "b7e3acd34f4dc4f0",
@@ -27,7 +32,7 @@ const FILES = {
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "ebe96526a8be71ff",
+ "engine/shell/version.js": "7acbe8905eaed273",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -37,9 +42,9 @@ const FILES = {
  "manifest.webmanifest": "329816e664b7ff2e",
  "skins/base/emblem.svg": "6eb69eeb093beeec",
  "skins/base/skin.css": "c18f27965e49487b",
- "stand/index.html": "34a2dfbd88331760",
- "stand/stand.css": "67f2379d5a9c2cf8",
- "stand/stand.js": "aec9e0a9bf91d2a3"
+ "stand/index.html": "c431245b25127b2b",
+ "stand/stand.css": "b538a3d3e1571006",
+ "stand/stand.js": "8ff000fa43283f37"
 };
 
 // Сервис-воркер приложения: хранит всё приложение на телефоне и даёт открывать его без интернета.

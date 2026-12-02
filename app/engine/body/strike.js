@@ -1,0 +1,233 @@
+// @ts-check
+// Удар с видом урона на странице (B3): движение (damage.js) + покрытия и
+// частицы (overlay.js, paint.js) + ответ кубиков (dice/tray.js). Всё по
+// таблице react.js. Это ОБЩИЙ ответ мира: им приложение живёт до этапа G;
+// авторский эффект заклинания потом зовёт те же воздействия и рисует своё.
+//
+//   const strikes = createStrikes(scene, { dice });
+//   strikes.strike({ kind: 'fire', x, y, power: 3 });            // удар огнём в точку
+//   strikes.strike({ kind: 'slash', x, y, dir: {x: 1, y: 0.4} }); // разрез по взмаху
+//
+// Покрытие ложится, когда волна дошла до тела (событие reach), поэтому иней
+// на дальней карточке появляется позже, чем на ближней.
+
+import { DAMAGE } from './react.js';
+import { strikeMotion, strikeById, lockTimes } from './damage.js';
+import { createOverlay } from './overlay.js';
+
+/** @typedef {import('./world.js').Body} Body */
+/** @typedef {import('./world.js').ReachInfo} ReachInfo */
+/** @typedef {import('./damage.js').StrikeOptions} StrikeOptions */
+/** @typedef {import('./damage.js').StrikeInfo} StrikeInfo */
+/** @typedef {import('./dice/tray.js').Dice} Dice */
+/** @typedef {import('./dice/tray.js').Die} Die */
+
+/** Ниже этой доли силы кубик только вздрагивает, без покрытия. */
+const DIE_COAT_MIN = 0.3;
+
+/** Вибрация по виду урона (если игрок включил): короткий рисунок рывков. */
+const BUZZ = /** @type {Record<string, number[]>} */ ({
+  blunt: [34],
+  pierce: [9],
+  slash: [6, 20, 14],
+  fire: [12, 30, 8],
+  cold: [10, 380, 22],
+  elec: [5, 25, 5, 25, 5, 25, 5],
+  snd: [24, 40, 14, 40, 8],
+  acid: [16, 60, 8],
+  poi: [8, 300, 8, 300, 8],
+  necro: [20, 80, 10],
+  rad: [16],
+  psy: [6, 120, 6],
+  force: [28],
+});
+
+/**
+ * @param {import('./scene.js').Scene} scene
+ * @param {{dice?: Dice|null}} [opts]
+ */
+export function createStrikes(scene, opts = {}) {
+  const world = scene.world;
+  const over = createOverlay(scene);
+  const dice = opts.dice ?? null;
+  let seq = 1;
+
+  world.on('reach', (/** @type {Body} */ b, /** @type {ReachInfo} */ info) => {
+    if (!info.kind || info.src === 'dice') return;
+    if (info.type !== 'hit' && info.type !== 'cut') return;
+    const s = strikeById(world, info.strike);
+    if (!s) return;
+    coatBody(b, info, s);
+  });
+
+  if (dice) {
+    dice.react = (d, info) => dieReact(d, info);
+    dice.onCrack = (d) => over.sprite('shards', { K: DAMAGE.cold, P: 3, die: d, seed: seq++ });
+  }
+
+  /**
+   * Покрытие на теле, до которого дошла волна.
+   * @param {Body} b @param {ReachInfo} info @param {StrikeInfo} s
+   */
+  function coatBody(b, info, s) {
+    const K = s.K;
+    const L = K.look;
+    if (!L.coat) return;
+    // родитель тела под ударом покрытия не получает: удар ушёл в карточку,
+    // а не в панель под ней (разрез — линия, он виден и в щелях панели)
+    if (s.target && isAncestor(b, s.target) && L.coat !== 'scratch') return;
+    const f = info.direct ? 1 : info.fall;
+    if (f < L.min - 1e-6) return;
+    const P = s.power;
+    const lock = K.move.lock && f >= K.move.lock.min ? lockTimes(K, P) : null;
+    const o = {
+      K,
+      P,
+      f,
+      at: s.at,
+      dir: s.dir,
+      line: s.line,
+      ctrl: s.line ? ctrlOf(s.line) : null,
+      grow: L.grow,
+      lock,
+      seed: seq++,
+    };
+    const it = over.coat(b, L.coat, o, { life: L.life });
+    // психическая энергия: цифры на теле двоятся вместе с двойниками
+    if (L.coat === 'ghost') psyText(b, it);
+    // лёд лопается: осколки от точки, где он начался
+    if (lock && !world.still) {
+      world.after(lock.crack, () => {
+        const M = over.mat(b);
+        const q = nearestIn(b, s.at);
+        over.sprite('shards', { K, P, x: M[0] * q.x + M[2] * q.y + M[4], y: M[1] * q.x + M[3] * q.y + M[5], seed: seq++ });
+      });
+    }
+    // некротическая энергия: с нижнего края осыпается светлый пепел
+    if (L.coat === 'wither' && !world.still) {
+      world.after(L.grow * 0.6, () => {
+        const M = over.mat(b);
+        const r = b.rect;
+        const x0 = M[0] * r.x + M[2] * (r.y + r.h) + M[4];
+        const y0 = M[1] * r.x + M[3] * (r.y + r.h) + M[5];
+        over.sprite('ash', { K, P: P * f, from: { x: x0, y: y0, w: r.w * (1 + b.p[5]) }, seed: seq++ });
+      });
+    }
+  }
+
+  /**
+   * Ответ кубика: толчок по строке «кубик», покрытие граней, рисунок вокруг.
+   * @param {Die} d @param {ReachInfo} info
+   */
+  function dieReact(d, info) {
+    const K = DAMAGE[/** @type {string} */ (info.kind)];
+    if (!K || !dice) return;
+    const s = strikeById(world, info.strike);
+    // насколько близко к кубику пришёлся удар: кубик под точкой получает всё
+    const near = s ? Math.hypot(d.x + d.offX - s.at.x, d.y + d.offY - s.at.y) : Infinity;
+    const R = 60 + 14 * info.power;
+    const f = Math.max(info.direct ? 0.55 : 0, 1 / (1 + (near / R) * (near / R)));
+    dice.kickKind(d, { ...info, fall: Math.max(info.fall * 0.6, f) }, K.die.move);
+    if (f < DIE_COAT_MIN) return;
+    dice.coat(d, K.die.coat, f);
+    for (const name of K.die.around) over.sprite(name, { K, P: info.power * Math.min(1, f + 0.2), die: d, seed: seq++ });
+  }
+
+  /**
+   * Тень текста: цифры тела двоятся в такт двойникам (и снимается в конце).
+   * @param {Body} b @param {import('./overlay.js').Item} it
+   */
+  function psyText(b, it) {
+    const el = /** @type {HTMLElement|null} */ (b.el);
+    if (!el) return;
+    const before = el.style.textShadow;
+    const K = DAMAGE.psy;
+    it.after = (x) => {
+      const d = /** @type {number} */ (x.data.d ?? 0);
+      const k = x.t / x.life;
+      const a = (0.75 * (1 - k * k)).toFixed(3);
+      el.style.textShadow =
+        Math.abs(d) < 0.05
+          ? before
+          : `${d.toFixed(2)}px ${(-d * 0.25).toFixed(2)}px 0 rgba(${K.glow.join(',')},${a}), ${(-d).toFixed(2)}px ${(d * 0.25).toFixed(2)}px 0 rgba(${K.core.join(',')},${a})`;
+    };
+    it.end = () => {
+      el.style.textShadow = before;
+    };
+  }
+
+  /**
+   * Удар с видом урона.
+   * @param {StrikeOptions} o
+   * @returns {StrikeInfo}
+   */
+  function strike(o) {
+    const s = strikeMotion(world, o);
+    const K = s.K;
+    if (scene.vibrate && !world.still) {
+      try {
+        navigator.vibrate?.(BUZZ[K.id] ?? [12]);
+      } catch {
+        /* телефон не умеет — молча */
+      }
+    }
+    for (const name of K.look.burst) {
+      const attach = name === 'rays' || name === 'pane';
+      if (attach && !s.target) continue;
+      over.sprite(
+        name,
+        { K, P: s.power, f: 1, x: o.x, y: o.y, dir: s.dir, line: s.line, ctrl: s.line ? ctrlOf(s.line) : null, target: s.target, world, seed: seq++ },
+        attach ? { body: s.target } : {},
+      );
+    }
+    return s;
+  }
+
+  return {
+    strike,
+    overlay: over,
+    /** Все виды по порядку (для стенда и справки). */
+    kinds: DAMAGE,
+    /** Идёт ли ответ (рисунок или движение). */
+    get busy() {
+      return over.busy || world.awake;
+    },
+    clear() {
+      over.clear();
+    },
+    destroy() {
+      over.destroy();
+      if (dice) {
+        dice.react = null;
+        dice.onCrack = null;
+      }
+    },
+  };
+}
+
+/**
+ * Изгиб росчерка: взмах клинка идёт чуть дугой (одна и та же дуга у росчерка и следа).
+ * @param {{a: {x: number, y: number}, b: {x: number, y: number}}} line
+ */
+function ctrlOf(line) {
+  const mx = (line.a.x + line.b.x) / 2;
+  const my = (line.a.y + line.b.y) / 2;
+  const dx = line.b.x - line.a.x;
+  const dy = line.b.y - line.a.y;
+  return { x: mx + dy * 0.08, y: my - dx * 0.08 };
+}
+
+/** @param {Body} a @param {Body} b  a — предок b? */
+function isAncestor(a, b) {
+  for (let q = b.parent; q; q = q.parent) if (q === a) return true;
+  return false;
+}
+
+/**
+ * Точка внутри тела, ближайшая к точке удара (в координатах тела в покое).
+ * @param {Body} b @param {{x: number, y: number}} p
+ */
+function nearestIn(b, p) {
+  const r = b.rect;
+  return { x: Math.min(r.x + r.w - 3, Math.max(r.x + 3, p.x)), y: Math.min(r.y + r.h - 3, Math.max(r.y + 3, p.y)) };
+}

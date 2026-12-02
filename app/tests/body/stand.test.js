@@ -77,17 +77,33 @@ for (const phone of PHONES) {
           deckInside: !!deck && deck.bottom <= innerHeight + 0.5,
           bodiesInside: bodies.every((r) => r.top >= -0.5 && r.left >= -0.5 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5),
           count: bodies.length,
-          hintFits: (() => {
-            const h = /** @type {HTMLElement} */ (document.querySelector('.hint'));
-            return h.scrollWidth <= h.clientWidth + 1;
-          })(),
+          tabsFit: [...document.querySelectorAll('.mode')].every((e) => e.scrollWidth <= e.clientWidth + 1),
         };
       });
+      // вкладка «Виды урона»: 13 кнопок и «Все» на месте кубиков, без прокрутки
+      await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dmg'));
+      const k = await page.evaluate(() => {
+        const el = document.scrollingElement || document.documentElement;
+        const btns = [...document.querySelectorAll('.kind')].map((e) => e.getBoundingClientRect());
+        return {
+          n: btns.length,
+          scrollH: el.scrollHeight,
+          inside: btns.every((r) => r.top >= -0.5 && r.left >= -0.5 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5),
+          big: btns.every((r) => r.width >= 36 && r.height >= 34),
+          apart: btns.every((a, i) => btns.every((b, j) => i === j || a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5)),
+        };
+      });
+      await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dice'));
+      assert.equal(k.n, 14, 'на вкладке не 13 видов и «Все»');
+      assert.ok(k.scrollH <= l.h, `вкладка «Виды урона»: прокрутка по высоте (${k.scrollH} > ${l.h})`);
+      assert.ok(k.inside, 'кнопка вида урона вылезла за экран');
+      assert.ok(k.big, 'кнопка вида урона меньше пальца');
+      assert.ok(k.apart, 'кнопки видов урона налезают друг на друга');
       assert.ok(l.scrollH <= l.h, `открытие ${i}: прокрутка по высоте (${l.scrollH} > ${l.h})`);
       assert.ok(l.scrollW <= l.w, `открытие ${i}: прокрутка вбок`);
       assert.ok(l.deckInside, 'пульт вылез за экран');
       assert.ok(l.bodiesInside, 'тело вылезло за экран');
-      assert.ok(l.hintFits, 'подсказка не помещается в строку');
+      assert.ok(l.tabsFit, 'надпись вкладки не помещается');
       assert.equal(l.count, 1 + 1 + 1 + 1 + 6 + 7 + 4, 'не все тела на месте');
     }
     await page.screenshot({ path: join(OUT_DIR, `stand-${phone.file}.png`) });

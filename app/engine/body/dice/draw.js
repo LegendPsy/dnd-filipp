@@ -100,7 +100,25 @@ export function parseRGB(s) {
  * @property {number} [result]  какая грань — результат (для свечения), −1 — нет
  * @property {string} [resultText] для к4: какая цифра результат
  * @property {number} [px]      точек холста на css-пиксель (для размытия свечения), по умолчанию 1
+ * @property {Record<string, number>|null} [coat]  покрытия граней 0…1 (B3): heat, ice, acid, poi, necro, rad, elec
+ * @property {number} [seed]    узор инея и потёков у этого кубика
  */
+
+/**
+ * Покрытия граней (B3, таблица react.js, строка «кубик»). Цвет грани только
+ * светлеет: каждое покрытие тянет её к светлому цвету (завет 5).
+ * [тёмная сторона, светлая сторона, сила, цвет рёбер]
+ * @type {Record<string, {lo: RGB, hi: RGB, k: number, edge: RGB}>}
+ */
+export const COAT = {
+  heat: { lo: [255, 118, 58], hi: [255, 226, 160], k: 0.72, edge: [255, 214, 140] },
+  ice: { lo: [150, 192, 232], hi: [236, 248, 255], k: 0.62, edge: [244, 252, 255] },
+  acid: { lo: [168, 214, 92], hi: [234, 255, 170], k: 0.36, edge: [232, 255, 170] },
+  poi: { lo: [118, 196, 118], hi: [204, 255, 196], k: 0.45, edge: [196, 255, 186] },
+  necro: { lo: [176, 172, 186], hi: [232, 228, 238], k: 0.72, edge: [238, 234, 242] },
+  rad: { lo: [255, 232, 186], hi: [255, 253, 240], k: 0.7, edge: [255, 250, 228] },
+  elec: { lo: [150, 186, 255], hi: [232, 244, 255], k: 0.28, edge: [226, 240, 255] },
+};
 
 /**
  * Нарисовать кубик.
@@ -136,10 +154,11 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
     vis.push(f);
     const b = 0.26 + 0.66 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
     const sp = Math.pow(Math.max(0, n[0] * H[0] + n[1] * H[1] + n[2] * H[2]), 28) * 0.5;
-    const c = [0, 1, 2].map((j) => {
+    let c = [0, 1, 2].map((j) => {
       const base = pal.shade[j] + (pal.lit[j] - pal.shade[j]) * b;
       return Math.round(base + (pal.spec[j] - base) * sp);
     });
+    if (o.coat) c = coatFace(/** @type {RGB} */ (c), b, o.coat);
     const face = s.faces[f];
     ctx.beginPath();
     ctx.moveTo(sx[face.vi[0]], sy[face.vi[0]]);
@@ -160,6 +179,7 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
     ctx.closePath();
   }
   ctx.stroke();
+  if (o.coat) coatOver(ctx, s, sx, sy, vis, cx, cy, k, o.coat, o.seed ?? 1);
 
   // цифры
   ctx.font = pal.font;
@@ -193,12 +213,129 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
       ctx.shadowColor = `rgba(${pal.glow[0]},${pal.glow[1]},${pal.glow[2]},${(0.9 * glow).toFixed(3)})`;
       ctx.shadowBlur = 14 * glow * (o.px ?? 1);
     }
-    const ink = isRes ? mix(pal.ink, [255, 248, 230], 0.5 * glow) : pal.ink;
+    let ink = isRes ? mix(pal.ink, [255, 248, 230], 0.5 * glow) : pal.ink;
+    // на раскалённой и светящейся грани цифра светлеет вместе с ней
+    const hot = Math.max(o.coat?.heat ?? 0, o.coat?.rad ?? 0);
+    if (hot > 0) ink = mix(ink, [255, 252, 238], 0.6 * hot);
     ctx.fillStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${a.toFixed(3)})`;
     ctx.fillText(l.text, 0, 2);
     if (l.mark) ctx.fillRect(-15, 30, 30, 5);
     ctx.restore();
   }
+}
+
+/**
+ * Цвет грани под покрытиями.
+ * @param {RGB} c  цвет грани
+ * @param {number} b  освещённость грани 0…1
+ * @param {Record<string, number>} coat
+ * @returns {RGB}
+ */
+function coatFace(c, b, coat) {
+  // некротическая энергия: сначала цвет уходит в серый той же яркости, потом бледнеет
+  const n = coat.necro ?? 0;
+  if (n > 0) {
+    const L = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+    c = mix(c, [L, L, L], 0.85 * n);
+  }
+  for (const ch of ['necro', 'heat', 'ice', 'acid', 'poi', 'rad', 'elec']) {
+    const a = coat[ch];
+    if (!a) continue;
+    const C = COAT[ch];
+    c = mix(c, mix(C.lo, C.hi, b), C.k * a);
+  }
+  return c;
+}
+
+/**
+ * Рёбра и узоры покрытий поверх граней, внутри силуэта кубика: иней, потёки, заряд.
+ * @param {CanvasRenderingContext2D} ctx @param {Shape} s
+ * @param {Float64Array} sx @param {Float64Array} sy @param {number[]} vis
+ * @param {number} cx @param {number} cy @param {number} k
+ * @param {Record<string, number>} coat @param {number} seed
+ */
+function coatOver(ctx, s, sx, sy, vis, cx, cy, k, coat, seed) {
+  ctx.save();
+  ctx.beginPath();
+  for (const f of vis) {
+    const face = s.faces[f];
+    ctx.moveTo(sx[face.vi[0]], sy[face.vi[0]]);
+    for (let a = 1; a < face.vi.length; a++) ctx.lineTo(sx[face.vi[a]], sy[face.vi[a]]);
+    ctx.closePath();
+  }
+  const outline = new Path2D();
+  for (const f of vis) {
+    const face = s.faces[f];
+    outline.moveTo(sx[face.vi[0]], sy[face.vi[0]]);
+    for (let a = 1; a < face.vi.length; a++) outline.lineTo(sx[face.vi[a]], sy[face.vi[a]]);
+    outline.closePath();
+  }
+  ctx.clip();
+  // рёбра в цвет покрытия (самое сильное)
+  let best = '';
+  let ba = 0;
+  for (const ch of Object.keys(coat)) if (COAT[ch] && coat[ch] > ba) ((best = ch), (ba = coat[ch]));
+  if (best) {
+    const e = COAT[best].edge;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(0.8, k * (best === 'elec' ? 0.06 : 0.04));
+    ctx.strokeStyle = `rgba(${e[0]},${e[1]},${e[2]},${(0.9 * ba).toFixed(3)})`;
+    ctx.stroke(outline);
+  }
+  const rnd = lcg(seed * 9301 + 49297);
+  // лёд: веточки инея от края к середине
+  const ice = coat.ice ?? 0;
+  if (ice > 0) {
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(0.6, k * 0.028);
+    ctx.strokeStyle = `rgba(246,252,255,${(0.85 * ice).toFixed(3)})`;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + (rnd() - 0.5) * 0.5;
+      const r0 = k * (0.95 - 0.1 * rnd());
+      const r1 = k * (0.42 + 0.22 * rnd()) * (0.4 + 0.6 * ice);
+      const x0 = cx + Math.cos(a) * r0;
+      const y0 = cy + Math.sin(a) * r0;
+      const x1 = cx + Math.cos(a) * (r0 - r1);
+      const y1 = cy + Math.sin(a) * (r0 - r1);
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      for (const u of [0.35, 0.65]) {
+        const mx = x0 + (x1 - x0) * u;
+        const my = y0 + (y1 - y0) * u;
+        for (const sg of [-1, 1]) {
+          const a2 = a + Math.PI + sg * 0.9;
+          const l2 = r1 * 0.3;
+          ctx.moveTo(mx, my);
+          ctx.lineTo(mx + Math.cos(a2) * l2, my + Math.sin(a2) * l2);
+        }
+      }
+    }
+    ctx.stroke();
+  }
+  // кислота: светлые потёки сверху вниз
+  const acid = coat.acid ?? 0;
+  if (acid > 0) {
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const x = cx + (rnd() - 0.5) * 1.3 * k;
+      const y0 = cy - k * (0.75 + 0.15 * rnd());
+      const len = k * (0.6 + 0.8 * rnd()) * Math.min(1, acid * 1.3);
+      ctx.lineWidth = Math.max(0.9, k * (0.07 + 0.05 * rnd()));
+      ctx.strokeStyle = `rgba(228,255,156,${(0.75 * acid).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(x, y0);
+      ctx.lineTo(x, y0 + len);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/** Простая случайность с зерном для узора. @param {number} seed */
+function lcg(seed) {
+  let x = (Math.abs(Math.floor(seed)) % 2147483646) + 1;
+  return () => (x = (x * 48271) % 2147483647) / 2147483647;
 }
 
 /** @param {RGB} a @param {RGB} b @param {number} t @returns {RGB} */

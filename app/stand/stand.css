@@ -164,13 +164,6 @@
   gap: 8px;
   padding: 2px 2px 0;
 }
-.hint {
-  margin: 0;
-  text-align: center;
-  white-space: nowrap;
-  font-size: 13px;
-  color: var(--c-ink-soft);
-}
 .row {
   display: flex;
   gap: 6px;
@@ -210,6 +203,64 @@
   cursor: pointer;
 }
 .dice-row { gap: 5px; }
+
+/* выбор: кубики или виды урона */
+.modes { gap: 6px; }
+.mode {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--c-line);
+  background: transparent;
+  color: var(--c-ink-soft);
+  font: 500 14px/1 var(--f-text);
+  cursor: pointer;
+}
+.mode[aria-selected='true'] {
+  border-color: rgba(243, 217, 164, 0.45);
+  background: rgba(243, 217, 164, 0.1);
+  color: var(--c-light);
+}
+.pane { display: flex; flex-direction: column; gap: 8px; }
+.pane[hidden] { display: none !important; }
+
+/* 13 видов урона + «Все»: две строки по семь, значок цветом своего вида (цвет из таблицы react.js) */
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: 41px;
+  gap: 8px 6px; /* как ряд кубиков и ряд «Преимущество»: при переключении сцена не прыгает */
+}
+.kind {
+  --k: 243, 217, 164;
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  border: 1px solid rgba(var(--k), 0.22);
+  background: #211d29;
+  color: rgb(var(--k));
+  cursor: pointer;
+}
+.kind svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kind[aria-checked='true'] {
+  border-color: rgba(var(--k), 0.85);
+  background: rgba(var(--k), 0.16);
+}
+.kind.all {
+  color: var(--c-light);
+  font: 600 14px/1 var(--f-text);
+}
 #adv { flex: 1.3; }
 #adv, #dis, #reroll { font-size: 14px; }
 .status {
@@ -230,6 +281,8 @@
   .deck { gap: 6px; }
   .seg, .btn { height: 36px; }
   .die-btn { height: 36px; }
+  .kinds { grid-auto-rows: 36px; }
+  .mode { height: 28px; font-size: 13px; }
   .card .mod { font-size: 26px; }
   .tab { height: 46px; }
   .bar { min-height: 46px; }

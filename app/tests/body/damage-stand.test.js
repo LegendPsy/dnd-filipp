@@ -1,0 +1,267 @@
+// 13 видов урона на стенде в браузере (план 4.8, строка B3):
+//  — каждый вид: удар по карточке рисует свой ответ, все нарисованные точки
+//    светлые; потом холст спрятан, тени текста сняты, тела на месте, мир
+//    спит, сцена совпадает с исходной до пикселя;
+//  — только светлое на экране: без движения (рисунки видны, тела стоят)
+//    ни один тёмный пиксель сцены не потемнел ни от одного вида;
+//  — кубик: после удара каждым видом грань та же, что выдало ядро;
+//  — лёд на кубике: корка держится картинкой без кадров, на перебросе
+//    лопается, и грань = новому значению ядра;
+//  — скорость: слабый Android (процессор ×4), «Все» — не больше 5% долгих кадров.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { PNG } from '../helpers/png.js';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+/** @type {string} */ let standUrl;
+/** @type {string[]} */ let ORDER;
+
+before(async () => {
+  server = await startServer();
+  browser = await launch();
+  standUrl = server.appUrl + 'stand/';
+  ORDER = [...(await import('../../engine/body/react.js')).DAMAGE_ORDER];
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+const iphone = () => PHONES.find((p) => p.file === 'iphone-14') ?? PHONES[0];
+
+/** @param {import('playwright').Page} page @param {number} ms */
+const advance = (page, ms) => page.evaluate((d) => /** @type {any} */ (window).__stand.clock.advance(d), ms);
+
+/** @param {import('playwright').Page} page */
+const sceneShot = (page) => page.locator('#scene').screenshot();
+
+/**
+ * Прожить время, пока мир не уснёт и холст не угаснет.
+ * @param {import('playwright').Page} page
+ */
+async function settle(page, max = 6000) {
+  for (let t = 0; t <= max; t += 100) {
+    await advance(page, 100);
+    const done = await page.evaluate(() => {
+      const s = /** @type {any} */ (window).__stand;
+      return !s.world.awake && !s.strikes.busy && !s.dice.busy;
+    });
+    if (done) return t + 100;
+  }
+  throw new Error(`не успокоилось за ${max} мс`);
+}
+
+/**
+ * Что сейчас на холсте «над»: сколько точек нарисовано и сколько из них тёмные.
+ * getImageData отдаёт цвет без премультипликации: светлость считаем по самому
+ * яркому каналу, только у заметных точек (прозрачность больше 25%).
+ * @param {import('playwright').Page} page
+ */
+const overlayInk = (page) =>
+  page.evaluate(() => {
+    const cv = /** @type {HTMLCanvasElement} */ (document.querySelector('.fx-over'));
+    if (!cv || cv.style.visibility === 'hidden') return { drawn: 0, dark: 0, worst: 255 };
+    const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
+    const px = g.getImageData(0, 0, cv.width, cv.height).data;
+    let drawn = 0;
+    let dark = 0;
+    let worst = 255;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 64) continue;
+      drawn++;
+      const m = Math.max(px[i], px[i + 1], px[i + 2]);
+      if (m < 140) dark++;
+      worst = Math.min(worst, m);
+    }
+    return { drawn, dark, worst };
+  });
+
+/** Где карточка «Ловкость» в мире (точка удара). @param {import('playwright').Page} page */
+const dexPoint = (page) =>
+  page.evaluate(() => {
+    const b = /** @type {any} */ (window).__stand.world.bodies.find((/** @type {any} */ x) => x.name === 'dex');
+    return { x: b.rect.x + b.rect.w * 0.55, y: b.rect.y + b.rect.h * 0.4 };
+  });
+
+test('каждый вид: свой рисунок, только светлые точки, потом всё на месте до пикселя', async () => {
+  const context = await browser.newContext(iphone().options);
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  await page.goto(standUrl + '?clock=virtual&seed=5');
+  await waitReady(page);
+  await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dmg'));
+  await advance(page, 50);
+  const rest = await sceneShot(page);
+  const at = await dexPoint(page);
+  for (const kind of ORDER) {
+    await page.evaluate(({ kind, at }) => /** @type {any} */ (window).__stand.strikeAt({ kind, ...at, power: 3 }), { kind, at });
+    let drawn = 0;
+    let prev = 0;
+    for (const t of [40, 80, 120, 200, 300]) {
+      await advance(page, t - prev);
+      prev = t;
+      const ink = await overlayInk(page);
+      drawn = Math.max(drawn, ink.drawn);
+      assert.equal(ink.dark, 0, `${kind}, ${t} мс: на холсте ${ink.dark} тёмных точек (самая тёмная ${ink.worst})`);
+    }
+    assert.ok(drawn > 200, `${kind}: почти ничего не нарисовано (${drawn} точек)`);
+    if (kind === 'cold' || kind === 'fire') await page.locator('#scene').screenshot({ path: join(OUT_DIR, `damage-${kind}.png`) });
+    const ms = await settle(page);
+    const left = await page.evaluate(() => ({
+      canvas: /** @type {HTMLElement} */ (document.querySelector('.fx-over')).style.visibility,
+      moved: [...document.querySelectorAll('[data-body]')].filter((e) => /** @type {HTMLElement} */ (e).style.transform).length,
+      shadow: [...document.querySelectorAll('[data-body]')].filter((e) => /** @type {HTMLElement} */ (e).style.textShadow).length,
+      items: /** @type {any} */ (window).__stand.strikes.overlay.items.length,
+    }));
+    assert.equal(left.canvas, 'hidden', `${kind}: холст не спрятан после ${ms} мс`);
+    assert.equal(left.items, 0, `${kind}: на холсте остались рисунки`);
+    assert.equal(left.moved, 0, `${kind}: тела не вернулись`);
+    assert.equal(left.shadow, 0, `${kind}: тень текста не снята`);
+    assert.ok(ms <= 4000, `${kind}: успокаивался ${ms} мс`);
+    assert.ok(rest.equals(await sceneShot(page)), `${kind}: сцена не совпала с исходной`);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('только светлое на экране: без движения ни один тёмный пиксель не потемнел ни от одного вида', async () => {
+  const context = await browser.newContext({ ...iphone().options, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  await page.goto(standUrl + '?clock=virtual&seed=5');
+  await waitReady(page);
+  await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dmg'));
+  await advance(page, 50);
+  const A = PNG.read(await sceneShot(page));
+  const at = await dexPoint(page);
+  /** @param {Uint8Array} p @param {number} i */
+  const lum = (p, i) => 0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2];
+  for (const kind of ORDER) {
+    await page.evaluate(({ kind, at }) => /** @type {any} */ (window).__stand.strikeAt({ kind, ...at, power: 3 }), { kind, at });
+    let changed = 0;
+    for (const step of [30, 150, 400]) {
+      await advance(page, step);
+      const B = PNG.read(await sceneShot(page));
+      assert.equal(B.w, A.w);
+      let darker = 0;
+      let worst = 0;
+      for (let i = 0; i < A.px.length; i += 4) {
+        const a = lum(A.px, i);
+        const b = lum(B.px, i);
+        if (Math.abs(a - b) > 2) changed++;
+        // тёмный фон и карточки: светлое покрытие может только осветлить их
+        if (a < 150 && b < a - 3) {
+          darker++;
+          worst = Math.max(worst, a - b);
+        }
+      }
+      assert.equal(darker, 0, `${kind}, ${step} мс: потемнело ${darker} точек (до ${worst.toFixed(0)})`);
+    }
+    assert.ok(changed > 0 || kind === 'force', `${kind}: без движения ничего не видно`);
+    await settle(page);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('кубик: после удара каждым видом грань = значению ядра; лёд держится картинкой и лопается на перебросе', async () => {
+  const context = await browser.newContext(iphone().options);
+  await context.addInitScript(() => {
+    const w = /** @type {any} */ (window);
+    w.__raf = 0;
+    const orig = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => {
+      w.__raf++;
+      return orig(cb);
+    };
+  });
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  await page.goto(standUrl + '?clock=virtual&seed=5');
+  await waitReady(page);
+  await page.click('[data-roll="20"]');
+  await settle(page, 9000);
+  await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dmg'));
+  const face = () =>
+    page.evaluate(() => {
+      const { dice, last } = /** @type {any} */ (window).__stand;
+      const d = last.dice[0];
+      return { shown: dice.read(d), want: last.values[0], state: d.state, x: d.x, y: d.y, coats: Object.keys(d.coats) };
+    });
+  for (const kind of ORDER) {
+    const f = await face();
+    await page.evaluate(({ kind, f }) => /** @type {any} */ (window).__stand.strikeAt({ kind, x: f.x + 3, y: f.y + 3, power: 3 }), { kind, f });
+    await settle(page, 9000);
+    const g = await face();
+    assert.equal(g.state, 'rest', `${kind}: кубик не лёг`);
+    assert.equal(g.shown, g.want, `${kind}: грань ${g.shown}, а ядро выдало ${g.want}`);
+  }
+
+  // лёд: корка держится, кадров нет; переброс — лопается, грань новая и честная
+  const f = await face();
+  await page.evaluate((f) => /** @type {any} */ (window).__stand.strikeAt({ kind: 'cold', x: f.x + 3, y: f.y + 3, power: 4 }), f);
+  await settle(page, 9000);
+  const iced = await face();
+  assert.ok(iced.coats.includes('ice'), 'на кубике нет льда');
+  const shotA = await sceneShot(page);
+  const rafA = await page.evaluate(() => /** @type {any} */ (window).__raf);
+  await advance(page, 3000);
+  const rafB = await page.evaluate(() => /** @type {any} */ (window).__raf);
+  assert.equal(rafB - rafA, 0, `лёд лежит, а страница просила кадры ${rafB - rafA} раз`);
+  assert.ok(shotA.equals(await sceneShot(page)), 'лёд лежит, а пиксели меняются');
+  await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dice'));
+  await page.click('#reroll');
+  await advance(page, 60);
+  const cracked = await face();
+  assert.ok(!cracked.coats.includes('ice'), 'на перебросе лёд не лопнул');
+  await settle(page, 9000);
+  const end = await face();
+  assert.equal(end.shown, end.want, `после переброса грань ${end.shown}, а ядро выдало ${end.want}`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('скорость: слабый Android (процессор ×4), «Все» 13 видов — не больше 5% кадров дольше 20 мс', async () => {
+  const phone = PHONES.find((p) => p.file === 'galaxy-s8') ?? PHONES[0];
+  const context = await browser.newContext(phone.options);
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  await page.goto(standUrl + '?seed=3');
+  await waitReady(page);
+  await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dmg'));
+  await page.waitForTimeout(300);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const res = await page.evaluate(async () => {
+    const { world } = /** @type {any} */ (window).__stand;
+    // промежутки берём по отметкам самих кадров (время начала кадра), а не по
+    // часам после работы: иначе кадр с рисунком и кадр без него выглядят
+    // как «поздний» и «ранний», хотя оба успели к своему обновлению экрана
+    /** @type {number[]} */
+    const gaps = [];
+    let first = true;
+    world.on('wake', () => (first = true));
+    world.on('frame', (/** @type {number} */ dt) => {
+      if (!first) gaps.push(dt);
+      first = false;
+    });
+    /** @type {HTMLButtonElement} */ (document.getElementById('all')).click();
+    await new Promise((r) => setTimeout(r, 13 * 1250 + 3500));
+    return { gaps, awake: world.awake };
+  });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const slow = res.gaps.filter((g) => g > 20).length;
+  const share = slow / Math.max(1, res.gaps.length);
+  const msg = `кадров ${res.gaps.length}, дольше 20 мс: ${slow} (${(share * 100).toFixed(1)}%)`;
+  console.log('виды урона при процессоре ×4:', msg);
+  assert.ok(res.gaps.length > 300, `слишком мало кадров: ${msg}`);
+  assert.ok(share <= 0.05, msg);
+  assert.equal(res.awake, false, 'после «Все» мир не уснул');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
