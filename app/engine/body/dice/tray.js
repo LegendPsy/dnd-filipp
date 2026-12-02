@@ -1027,7 +1027,7 @@ export function createDice(scene, opts = {}) {
     }
     ctx.clearRect(0, 0, box, box);
     const res = resultFace(d);
-    drawDie(ctx, d.shape, M, box / 2, box / 2, d.r * sc, pal, { glow: d.glow, result: res.face, resultText: res.text });
+    drawDie(ctx, d.shape, M, box / 2, box / 2, d.r * sc, pal, { glow: d.glow, result: res.face, resultText: res.text, px: el.width / box });
     el.style.opacity = d.opacity >= 1 ? '' : d.opacity.toFixed(3);
     place(d);
   }

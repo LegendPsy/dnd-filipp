@@ -8,6 +8,31 @@
   <title>Стенд живой панели</title>
   <link rel="stylesheet" href="../skins/base/skin.css">
   <link rel="stylesheet" href="stand.css">
+  <script>
+    // На телефоне нет консоли: если что-то сломалось, это видно в строке внизу стенда.
+    (function () {
+      function show(msg) {
+        var s = document.getElementById('status');
+        if (s) s.textContent = 'Ошибка: ' + msg;
+        else addEventListener('DOMContentLoaded', function () { show(msg); });
+      }
+      addEventListener('error', function (e) {
+        var t = e.target;
+        if (t && t !== window && (t.src || t.href)) show('не загрузился ' + String(t.src || t.href).split('/').pop());
+        else show(e.message || 'неизвестная');
+      }, true);
+      addEventListener('unhandledrejection', function (e) {
+        show((e.reason && e.reason.message) || String(e.reason));
+      });
+      // Стенд всегда со свежими файлами: сервис-воркер приложения отдаёт его «сначала из сети»,
+      // иначе телефон после обновления может взять новую страницу, но старый код из своей памяти.
+      if ('serviceWorker' in navigator) {
+        addEventListener('load', function () {
+          navigator.serviceWorker.register('../sw.js', { scope: '../', updateViaCache: 'none' }).catch(function () {});
+        });
+      }
+    })();
+  </script>
   <script type="module" src="stand.js"></script>
 </head>
 <body>
