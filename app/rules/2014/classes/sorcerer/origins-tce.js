@@ -45,7 +45,7 @@ export const aberrantMind = {
       id: 'psionic-spells', n: 'Псионические заклинания', en: 'Psionic Spells',
       spells: [
         known('mind-sliver', 1, DIV_ENCH),
-        psionic('arms-of-hadar', 1), psionic('dissonant-whisper', 1),
+        psionic('arms-of-hadar', 1), psionic('dissonant-whispers', 1),
         psionic('calm-emotions', 3), psionic('detect-thoughts', 3),
         psionic('hunger-of-hadar', 5), psionic('sending', 5),
         psionic('evards-black-tentacles', 7), psionic('summon-aberration', 7),

@@ -21,15 +21,12 @@ const rules = makeRules(bundle);
  */
 const PENDING = {
   spells: [
-    'cure-wounds', 'inflict-wounds', 'bless', 'bane', 'protection-from-evil-and-good', 'darkness',
-    'mind-sliver', 'arms-of-hadar', 'dissonant-whisper', 'calm-emotions', 'detect-thoughts', 'hunger-of-hadar', 'sending',
-    'evards-black-tentacles', 'summon-aberration', 'rarys-telepathic-bond', 'telekinesis',
-    'alarm', 'aid', 'lesser-restoration', 'dispel-magic', 'protection-from-energy', 'freedom-of-movement', 'summon-construct',
-    'greater-restoration', 'wall-of-force',
-    'shield', 'death-ward', 'ray-of-sickness', 'blindness-deafness', 'vampiric-touch', 'confusion', 'hold-monster',
-    'color-spray', 'alter-self', 'phantom-steed', 'hallucinatory-terrain', 'mislead', 'sacred-flame',
+    // 3 круг и выше: их вносят следующие части D2
+    'hunger-of-hadar', 'sending', 'evards-black-tentacles', 'summon-aberration', 'rarys-telepathic-bond', 'telekinesis',
+    'dispel-magic', 'protection-from-energy', 'freedom-of-movement', 'summon-construct', 'greater-restoration', 'wall-of-force',
+    'death-ward', 'vampiric-touch', 'confusion', 'hold-monster', 'phantom-steed', 'hallucinatory-terrain', 'mislead',
     // таблица волн дикой магии
-    'fireball', 'magic-missile', 'grease', 'levitate', 'fog-cloud', 'polymorph', 'mirror-image', 'fly',
+    'fireball', 'polymorph', 'fly',
   ],
   items: ['quarterstaff', 'dart', 'dagger', 'light-crossbow', 'sling', 'bolt', 'component-pouch', 'dungeoneers-pack', 'explorers-pack'],
   creatures: ['dire-wolf'],
