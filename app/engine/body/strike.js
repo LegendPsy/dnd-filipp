@@ -90,6 +90,8 @@ export function createStrikes(scene, opts = {}) {
       ctrl: s.line ? ctrlOf(s.line) : null,
       grow: L.grow,
       lock,
+      // общее зерно рисунка на весь удар: раскол дробящего продолжается через щели между телами
+      crackSeed: (s.id * 7.13) % 40,
       seed: seq++,
     };
     const it = over.coat(b, L.coat, o, { life: L.life });

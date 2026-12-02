@@ -10,10 +10,18 @@
 //   волна по столу (quakeRing) — два неровных кольца пыли (толщина и яркость
 //     меняются по кругу), на фронте взлетают крупинки, внутри лёгкая
 //     светлая муть;
-//   клубы (dustPuff) — пыль низко над столом клубами с рваным краем.
-// Пыль — обычное наложение (не свет), вспышка и крупинки — сложение.
+//   клубы (dustPuff) — пыль низко над столом клубами с рваным краем;
+//   раскол (crackPlate на теле) — по пожеланию Алексея (видео «crash
+//     simulation»): от точки удара поверхность колется на клинья, трещины
+//     бегут лучами и кольцами, куски ловят свет по-разному, середина светло
+//     вдавлена; потом трещины затягиваются от края к середине. Только
+//     светлое: ни ямы, ни тёмных щелей — трещина светится;
+//   осколки (rubble) — светлые пластинки вылетают из точки, кувыркаются
+//     (грань то ловит свет, то гаснет), падают на стол, подскакивают и
+//     ложатся плашмя; мелкая крошка; на месте падения — пыльный хлопок.
+// Пыль — обычное наложение (не свет), вспышка, трещины и осколки — сложение.
 
-import { TAU, MAX_SPOTS, clamp01, ease, noise1 } from './kit.js';
+import { TAU, MAX_SPOTS, clamp01, ease, noise1, mix } from './kit.js';
 import { circlePts } from './shape.js';
 
 /** @typedef {import('./layer.js').Pen} Pen */
@@ -37,6 +45,60 @@ vec4 shade(){
   float n2 = low ? 0.5 : fbm3(d * 0.06 + vec2(uA.z * 1.3 + uA.y * 0.25, -uA.y * 0.3));
   float A = m * (0.1 + 0.3 * n * n2 + 0.12 * exp(-L * L * 3.0));
   return vec4(mix(uK1, uK2, clamp(n * m * 1.2, 0.0, 1.0)), A * uA.x);
+}`,
+  crackPlate: `
+// uA = (прозрачность, фронт трещин px, зерно, слабый); uB = (точка удара x, y, затягивание 0..1, вдавленность 0..1)
+// Клинья: ячейки в полярных координатах вокруг точки удара (по кругу N
+// кусков, по радиусу — логарифм: у точки куски мелкие, дальше крупнее).
+// Центр общий для всех тел, поэтому раскол продолжается через щели.
+vec4 shade(){
+  vec2 d = vUV - uB.xy;
+  float r = length(d);
+  float front = uA.y;
+  if (r > front * 1.3 + 4.0) return vec4(0.0);
+  float z = uA.z;
+  bool low = uA.w > 0.5;
+  float N = 8.0;
+  float ang = atan(d.y, d.x) / TAU * N;
+  float lr = log(1.0 + r / 7.0) * 1.55;
+  vec2 c = vec2(ang, lr);
+  vec2 i = floor(c);
+  vec2 f = fract(c);
+  float d1 = 8.0; float d2 = 8.0; float id = 0.0; vec2 o1 = vec2(0.0); vec2 o2 = vec2(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y));
+    vec2 k = i + g;
+    k.x = mod(k.x, N);
+    vec2 h = hash22(k + z);
+    vec2 rr = g + 0.5 + 0.8 * (h - 0.5) - f;
+    float e = dot(rr, rr);
+    if (e < d1) { d2 = d1; o2 = o1; d1 = e; o1 = rr; id = hash12(k + z + 3.7); }
+    else if (e < d2) { d2 = e; o2 = rr; }
+  }
+  vec2 nrm = normalize(o2 - o1);
+  // расстояние до стенки между двумя ближайшими ячейками
+  float wall = dot(0.5 * (o1 + o2), nrm);
+  float px = wall / max(fwidth(wall), 1e-4);
+  // стенка между соседями по кругу — луч (длинный, яркий); между соседями по радиусу — поперечная (короче, тусклее)
+  float radial = abs(nrm.x);
+  float reach = front * mix(0.55, 0.75 + 0.5 * hash12(vec2(floor(ang + 0.5), z)), radial);
+  float grow = smoothstep(reach + 3.0, reach - 4.0, r);
+  // затягивание: от края к середине
+  float hr = front * (1.0 - uB.z);
+  float heal = smoothstep(hr + 2.0, hr - 8.0, r);
+  float vis = grow * heal;
+  float crack = (1.0 - smoothstep(0.3, 1.25, px)) * mix(0.45, 0.9, radial);
+  float halo = low ? 0.0 : exp(-px * 0.5) * 0.16 * radial;
+  // кусок ловит свет: у каждого свой наклон, у некоторых светлая кромка скола
+  float tilt = (0.015 + 0.07 * id) * (1.0 - smoothstep(front * 0.3, front, r));
+  float lip = low ? 0.0 : exp(-px * 0.8) * 0.3 * step(0.6, fract(id * 7.3));
+  // середина вдавлена (только у тела под ударом): светлое кольцо-кромка
+  float rc = 5.0 + 3.0 * uB.w;
+  float dent = exp(-pow(r / rc, 2.0)) * 0.18 * uB.w;
+  float rim = exp(-pow((r - rc) / 1.2, 2.0)) * 0.45 * uB.w;
+  float A = vis * (crack + halo + tilt + lip) + (dent + rim) * heal;
+  float hot = clamp(crack * 1.2 + rim + lip, 0.0, 1.0);
+  return vec4(mix(uK1, uK2, hot), A * uA.x);
 }`,
   dustPuffs: `
 // uS[i] = (x, y, радиус, прозрачность), uS2[i].x = зерно; uA.x = время с
@@ -115,6 +177,25 @@ export const BLUNT = {
         g.line(pts, wd, K.glow, al, 1, false);
       }
       g.add();
+      // раскол поверхности: от точки удара, общий для соседей (трещины идут через щели)
+      if (f >= 0.6) {
+        const at = it.o.at;
+        const front = (58 + 12 * P) * (env.still ? 1 : ease(t / 170));
+        const heal = env.still ? 0 : clamp01((k - 0.45) / 0.5);
+        const ca = Math.min(1, f) * (env.still ? 0.8 : 1);
+        const M = front * 1.3 + 6;
+        const x0 = Math.max(r.x - 1, at.x - M);
+        const y0 = Math.max(r.y - 1, at.y - M);
+        const x1 = Math.min(r.x + r.w + 1, at.x + M);
+        const y1 = Math.min(r.y + r.h + 1, at.y + M);
+        if (x1 > x0 && y1 > y0)
+          g.mat('crackPlate', x0, y0, x1 - x0, y1 - y0, {
+            a: [ca, front, it.o.crackSeed ?? 7, env.low ? 1 : 0],
+            b: [at.x, at.y, heal, f >= 0.99 ? 1 : 0],
+            k1: K.glow,
+            k2: K.core,
+          });
+      }
       // светлый отсвет пыли в точке удара (как в 2D)
       g.disc(q.x, q.y, R, K.glow, 0.2 * a, 0);
       if (!env.still && ff > 0.99 && t < 260) {
@@ -195,6 +276,52 @@ export const BLUNT = {
     },
   },
 
+  rubble: {
+    /** @param {Pen} g @param {Item} it @param {Env} env */
+    draw(g, it, env) {
+      if (env.still) return;
+      const { K } = it.o;
+      const t = it.t;
+      g.add();
+      for (const p of it.data.ps) {
+        const s = flight(p, t);
+        if (s.a <= 0.003) continue;
+        // кувырок: пластинка сжимается вдоль своей оси, грань то к свету, то ребром
+        const fl = Math.abs(Math.cos(s.flip));
+        const sx = 0.18 + 0.82 * fl;
+        const cs = Math.cos(s.rot);
+        const sn = Math.sin(s.rot);
+        const k = 1 + s.z * 0.012;
+        /** @type {number[]} */
+        const pts = [];
+        for (let i = 0; i < p.shape.length; i += 2) {
+          const lx = p.shape[i] * p.size * sx * k;
+          const ly = p.shape[i + 1] * p.size * k;
+          pts.push(s.x + lx * cs - ly * sn, s.y + lx * sn + ly * cs);
+        }
+        const lit = 0.35 + 0.65 * fl;
+        g.fan(s.x, s.y, pts, () => [mix(K.glow, K.core, lit), (0.35 + 0.45 * lit) * s.a]);
+        // ребро вспыхивает, когда пластинка поворачивается к свету
+        const glint = Math.pow(Math.abs(Math.sin(s.flip + 0.6)), 6);
+        pts.push(pts[0], pts[1]);
+        g.line(pts, 0.7, K.core, (0.45 + 0.55 * glint) * s.a, 0.3, false);
+        if (glint > 0.5 && !env.low) g.disc(pts[0], pts[1], 2.2 + 2 * glint, K.core, 0.5 * (glint - 0.5) * s.a, 0);
+        // хлопок пыли там, где упала
+        if (s.land >= 0 && s.land < 260) {
+          const u = s.land / 260;
+          g.disc(s.x, s.y + 1, (3 + p.size * 0.9) * (0.5 + ease(u)), K.glow, 0.22 * (1 - u) * s.a, 0, (2 + p.size * 0.5) * (0.5 + ease(u)));
+        }
+      }
+      // крошка
+      for (const p of it.data.cs) {
+        const s = flight(p, t);
+        if (s.a <= 0.003) continue;
+        const tw = 0.7 + 0.3 * noise1(t / 50 + p.ph);
+        g.disc(s.x, s.y, p.size * (1 + s.z * 0.012), K.core, 0.85 * s.a * tw, 0.6);
+      }
+    },
+  },
+
   dustPuff: {
     /** @param {Item} it */
     init(it) {
@@ -241,3 +368,51 @@ export const BLUNT = {
     },
   },
 };
+
+/**
+ * Полёт куска: от точки вверх (к глазу), падение на стол, подскоки, лёг.
+ * Считается от времени (не копится по кадрам), чтобы 2D и WebGL совпадали.
+ * @param {{x: number, y: number, vx: number, vy: number, vz: number, w: number, wf: number, rot: number, flip: number, bounce: number, life: number, d: number}} p
+ * @param {number} t
+ * @returns {{x: number, y: number, z: number, rot: number, flip: number, land: number, a: number}}
+ */
+export function flight(p, t) {
+  const tt = t - p.d;
+  if (tt < 0) return { x: p.x, y: p.y, z: 0, rot: p.rot, flip: p.flip, land: -1, a: 0 };
+  const G = 0.0021;
+  // подскоки: каждый следующий ниже
+  let vz = p.vz;
+  let t0 = 0;
+  let z = 0;
+  let land = -1;
+  let rest = -1;
+  for (let i = 0; i < 4; i++) {
+    const T = (2 * vz) / G;
+    if (tt < t0 + T) {
+      const u = tt - t0;
+      z = vz * u - 0.5 * G * u * u;
+      break;
+    }
+    if (land < 0) land = tt - (t0 + T);
+    t0 += T;
+    vz *= p.bounce;
+    if (i === 3 || vz < 0.02) {
+      rest = tt - t0;
+      break;
+    }
+  }
+  // по столу кусок скользит и тормозит; в полёте вращается, лёжа — замирает
+  const tau = 420;
+  const e = 1 - Math.exp(-tt / tau);
+  const x = p.x + p.vx * tau * e;
+  const y = p.y + p.vy * tau * e;
+  let flip = p.flip + p.wf * tau * e;
+  if (rest >= 0) {
+    const flat = Math.round(flip / Math.PI) * Math.PI;
+    flip += (flat - flip) * clamp01(rest / 160);
+  }
+  const rot = p.rot + p.w * tau * e;
+  const k = tt / p.life;
+  const a = k >= 1 ? 0 : clamp01(tt / 40) * (k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
+  return { x, y: y - z * 0.55, z, rot, flip, land, a };
+}
