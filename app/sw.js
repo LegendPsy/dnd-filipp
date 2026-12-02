@@ -1,13 +1,13 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'b540790e5942';
+const VERSION = 'e39f71296718';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
- "engine/body/dice/draw.js": "8bf795181174e831",
+ "engine/body/dice/draw.js": "aeb29dbc093e6088",
  "engine/body/dice/index.js": "ea8251c55a9f8d33",
  "engine/body/dice/shapes.js": "0a28f4569893c878",
  "engine/body/dice/sim.js": "5243bb2b456140f6",
- "engine/body/dice/tray.js": "ce6af6867a401cc9",
+ "engine/body/dice/tray.js": "2cd49d379b343f98",
  "engine/body/forces.js": "a2e02fec3c011fb2",
  "engine/body/index.js": "a3c17cdefe6b4d49",
  "engine/body/kinds.js": "c5ccff347d48b8ec",
@@ -24,7 +24,7 @@ const FILES = {
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "0bc5d3bc360998b5",
+ "engine/shell/version.js": "989f7f100f862191",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -34,7 +34,7 @@ const FILES = {
  "manifest.webmanifest": "329816e664b7ff2e",
  "skins/base/emblem.svg": "6eb69eeb093beeec",
  "skins/base/skin.css": "c18f27965e49487b",
- "stand/index.html": "c01a2f444aea67bc",
+ "stand/index.html": "34a2dfbd88331760",
  "stand/stand.css": "67f2379d5a9c2cf8",
  "stand/stand.js": "aec9e0a9bf91d2a3"
 };
@@ -195,7 +195,10 @@ async function fromStand(event, path) {
  */
 async function networkFirst(req, path) {
   try {
-    return await fetch(req.mode === 'navigate' ? req : new Request(req, { cache: 'no-cache' }));
+    // И страницу, и файлы сверяем с сервером (no-cache): иначе браузер может отдать
+    // страницу или файл из своей памяти, и новая страница встретится со старым кодом.
+    const fresh = req.mode === 'navigate' ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' }) : new Request(req, { cache: 'no-cache' });
+    return await fetch(fresh);
   } catch (err) {
     const hit = await (await caches.open(CACHE)).match(SCOPE + path);
     if (hit) return hit;

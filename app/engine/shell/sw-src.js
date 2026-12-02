@@ -154,7 +154,10 @@ async function fromStand(event, path) {
  */
 async function networkFirst(req, path) {
   try {
-    return await fetch(req.mode === 'navigate' ? req : new Request(req, { cache: 'no-cache' }));
+    // И страницу, и файлы сверяем с сервером (no-cache): иначе браузер может отдать
+    // страницу или файл из своей памяти, и новая страница встретится со старым кодом.
+    const fresh = req.mode === 'navigate' ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' }) : new Request(req, { cache: 'no-cache' });
+    return await fetch(fresh);
   } catch (err) {
     const hit = await (await caches.open(CACHE)).match(SCOPE + path);
     if (hit) return hit;

@@ -99,6 +99,7 @@ export function parseRGB(s) {
  * @property {number} [glow]    0…1 свет цифры результата (вспыхивает, когда кубик лёг)
  * @property {number} [result]  какая грань — результат (для свечения), −1 — нет
  * @property {string} [resultText] для к4: какая цифра результат
+ * @property {number} [px]      точек холста на css-пиксель (для размытия свечения), по умолчанию 1
  */
 
 /**
@@ -165,8 +166,8 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const glow = o.glow ?? 0;
-  // масштаб холста под плотность экрана: цифры ставятся поверх него
-  const m = ctx.getTransform();
+  // цифра ставится поверх масштаба холста: save → transform → restore
+  // (без getTransform: его нет в старых Safari)
   for (const l of s.labels) {
     const nz = nzs[l.face];
     // цифры на гранях «вскользь» не рисуем: они не читаются и рябят
@@ -186,21 +187,18 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
     const uy = -(up[1] - TILT * up[2]) * sc;
     const ax = cx + at[0] * k;
     const ay = cy + (at[1] - TILT * at[2]) * k;
-    ctx.setTransform(m.a * rx + m.c * ry, m.b * rx + m.d * ry, m.a * ux + m.c * uy, m.b * ux + m.d * uy, m.a * ax + m.c * ay + m.e, m.b * ax + m.d * ay + m.f);
+    ctx.save();
+    ctx.transform(rx, ry, ux, uy, ax, ay);
     if (isRes) {
       ctx.shadowColor = `rgba(${pal.glow[0]},${pal.glow[1]},${pal.glow[2]},${(0.9 * glow).toFixed(3)})`;
-      ctx.shadowBlur = 14 * glow * Math.abs(m.a);
+      ctx.shadowBlur = 14 * glow * (o.px ?? 1);
     }
     const ink = isRes ? mix(pal.ink, [255, 248, 230], 0.5 * glow) : pal.ink;
     ctx.fillStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${a.toFixed(3)})`;
     ctx.fillText(l.text, 0, 2);
     if (l.mark) ctx.fillRect(-15, 30, 30, 5);
-    if (isRes) {
-      ctx.shadowColor = 'transparent';
-      ctx.shadowBlur = 0;
-    }
+    ctx.restore();
   }
-  ctx.setTransform(m);
 }
 
 /** @param {RGB} a @param {RGB} b @param {number} t @returns {RGB} */
