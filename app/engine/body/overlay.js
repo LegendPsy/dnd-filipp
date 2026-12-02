@@ -16,12 +16,18 @@
 // есть gl (paint.js), рисуется на холсте WebGL (gl/layer.js) в полной
 // чёткости; остальные и все рисунки на телефоне без WebGL2 — на 2D-холсте
 // (запасной, упрощённый). С W2 все 13 видов рисуются в WebGL, 2D-холст
-// спрятан (кроме пробы «руки» некротики); холст без рисунков спрятан.
+// спрятан; холст без рисунков спрятан.
+//
+// Настоящие куски интерфейса (осколки карточки со своими цветами): рисунок
+// берёт снимок тела env.snap(b) (gl/snap.js, кэш здесь) и режет его
+// (gl/shatter.js). Проверка «только светлое» (pixels) их не видит: это сама
+// карточка, а не рисунок эффекта; pixels({real: true}) — со всеми.
 
 import { CH } from './kinds.js';
 import { seeded } from './rand.js';
 import { PAINT, GL_MATS, roundRect } from './paint.js';
 import { createGLLayer } from './gl/layer.js';
+import { snapBody } from './gl/snap.js';
 
 /** @typedef {import('./world.js').Body} Body */
 /** @typedef {import('./world.js').Rect} Rect */
@@ -52,6 +58,7 @@ import { createGLLayer } from './gl/layer.js';
  * @property {(b: Body) => Mat} mat       положение тела сейчас
  * @property {(b: Body) => number} radius скругление углов тела, px
  * @property {boolean} gl       рисует WebGL (на 2D-холсте рисунки проще)
+ * @property {(b: Body) => import('./gl/snap.js').Snap|null} snap  снимок тела в картинку (кэш; без других тел внутри)
  */
 
 /**
@@ -81,6 +88,7 @@ export function createOverlay(scene, opts = {}) {
     // шейдеры начинают собираться сразу и параллельно, первый удар не ждёт
     glx.warm('ink');
     glx.warm('tex');
+    glx.warm('piece');
     for (const name of Object.keys(GL_MATS)) glx.warm(name);
   }
   let shownGL = false;
@@ -194,8 +202,32 @@ export function createOverlay(scene, opts = {}) {
     return rr;
   }
 
+  /** Снимки тел: новый, только если тело поменяло размер или надписи. */
+  /** @type {WeakMap<Body, {key: string, snap: import('./gl/snap.js').Snap|null}>} */
+  const snaps = new WeakMap();
+  /**
+   * Самое большее точек в снимке: большая панель снимается грубее (в щелях
+   * между карточками только её фон и рамка), карточка — в полной чёткости.
+   */
+  const SNAP_PX = 250000;
+
+  /** @param {Body} b */
+  function snap(b) {
+    const el = /** @type {HTMLElement|null} */ (b.el);
+    if (!el || b.rect.w < 2 || b.rect.h < 2) return null;
+    const full = Math.min(opts.maxDpr ?? 3, globalThis.devicePixelRatio || 1);
+    const scale = Math.max(1, Math.min(full, Math.sqrt(SNAP_PX / (b.rect.w * b.rect.h))));
+    const key = `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`;
+    const got = snaps.get(b);
+    if (got && got.key === key) return got.snap;
+    const els = new Set(world.bodies.map((q) => q.el));
+    const s = snapBody(b, scale, (e) => els.has(e));
+    snaps.set(b, { key, snap: s });
+    return s;
+  }
+
   /** @type {Env} */
-  const env = { dt: 0, still: world.still, low: false, world, mat, radius, gl: false };
+  const env = { dt: 0, still: world.still, low: false, world, mat, radius, gl: false, snap };
 
   /**
    * @param {Partial<Item> & {paint: string, o?: Record<string, any>}} it
@@ -389,14 +421,26 @@ export function createOverlay(scene, opts = {}) {
   /**
    * Что сейчас на холстах «над» (для проверок): точки RGBA без премультипликации,
    * WebGL поверх 2D. Перерисовывает кадр, чтобы прочитать WebGL в той же задаче.
+   * Без настоящих кусков интерфейса (они — сама карточка), real: true — со всеми.
+   * @param {{real?: boolean}} [o]
    */
-  function pixels() {
+  function pixels(o = {}) {
     if (!items.length) return { w: cv.width, h: cv.height, data: new Uint8ClampedArray(cv.width * cv.height * 4) };
-    draw();
+    const hide = !!glx && !o.real;
+    if (glx) glx.hideReal = hide;
+    /** @type {ReturnType<NonNullable<typeof glx>['read']>|null} */
+    let g = null;
+    try {
+      draw();
+      g = glx && shownGL ? glx.read() : null;
+    } finally {
+      if (glx) glx.hideReal = false;
+    }
+    // на экране — снова со всеми кусками
+    if (hide) draw();
     const w = cv.width;
     const h = cv.height;
     const two = cv.style.visibility === 'hidden' ? null : ctx.getImageData(0, 0, w, h).data;
-    const g = glx && shownGL ? glx.read() : null;
     const out = new Uint8ClampedArray(w * h * 4);
     for (let i = 0; i < out.length; i += 4) {
       const ag = g && g.w === w && g.h === h ? g.data[i + 3] / 255 : 0;

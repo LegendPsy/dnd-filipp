@@ -16,6 +16,13 @@
 // любой материал в конце поднимается до светлоты LIGHT_MIN — тёмная точка
 // не может появиться, даже если шейдер ошибся.
 //
+// Настоящие куски интерфейса (texPoly, осколки со снимка тела, snap.js) —
+// исключение: это сама карточка своими цветами, а не рисунок эффекта.
+// Их шейдер без подъёма до светлого, но кусок может только светлеть
+// (c + l·(свет − c), l ≥ 0), темнее своего места в снимке он не станет.
+// Проверки «только светлое» читают холст без настоящих кусков (read с
+// hideReal), то есть всё, что эффект добавил сам.
+//
 // Покрытие обрезается по скруглённому телу (в его координатах) и не ложится
 // на детей тела; всё — по скруглённой раме экрана. Край обрезки мягкий
 // (в одну точку экрана), без лесенки.
@@ -30,6 +37,8 @@ const MAX_KIDS = 16;
 export { MAX_SPOTS };
 /** Чисел на вершину: место (2), цвет (4), uv (2), вид и три числа (4). */
 const FV = 12;
+/** @type {[number, number, number]} */
+const WHITE = [255, 255, 255];
 
 const VERT = `#version 300 es
 in vec2 aPos; in vec4 aCol; in vec2 aUV; in vec4 aK;
@@ -92,6 +101,12 @@ void main(){
 }
 `;
 
+/** Подъём тёмного до светлого в конце шейдера (нет только у настоящих кусков интерфейса). */
+const LIFT = '  if (m < LMIN) c.rgb = m < 1e-3 ? vec3(LMIN) : c.rgb * (LMIN / m);\n';
+/** Начало шейдера настоящих кусков: всё то же, без подъёма до светлого. */
+const COMMON_REAL = COMMON.replace(LIFT, '');
+if (COMMON_REAL === COMMON) throw new Error('Не нашёл подъём до светлого в шейдере');
+
 /** Перо: вид мазка в aK.x — 0 ровная заливка, 1 мягкое пятно или линия, 2 кольцо. */
 const INK = `
 vec4 shade(){
@@ -112,6 +127,23 @@ vec4 shade(){
   vec3 rgb = c.rgb / c.a;
   float l = max(rgb.r, max(rgb.g, rgb.b));
   return vec4(mix(rgb, vCol.rgb * (0.6 + 0.4 * l), vK.y), c.a * vCol.a);
+}`;
+
+/**
+ * Настоящий кусок интерфейса (осколок со снимка тела): своими цветами, без
+ * подъёма до светлого. Только светлеет: вся грань на долю vK.y к цвету
+ * vCol (свет), у кромки ещё на vK.w (блик кромки), vK.z — до кромки, px,
+ * vK.x — ширина блика, px.
+ */
+const PIECE = `
+vec4 shade(){
+  vec4 c = texture(uTex, vUV);
+  if (c.a < 0.004) return vec4(0.0);
+  vec3 rgb = c.rgb / c.a;
+  float rim = exp(-max(vK.z, 0.0) / max(vK.x, 0.05)) * vK.w;
+  float l = clamp(vK.y + rim, 0.0, 1.0);
+  rgb += l * max(vCol.rgb - rgb, 0.0);
+  return vec4(rgb, c.a * vCol.a);
 }`;
 
 /**
@@ -187,7 +219,11 @@ export function createGLLayer(root) {
   });
 
   /** @type {Record<string, string>} тела шейдеров по имени (перо и материалы) */
-  const sources = { ink: INK, tex: TEX };
+  const sources = { ink: INK, tex: TEX, piece: PIECE };
+  /** Материалы настоящих кусков интерфейса: без подъёма до светлого, не видны проверкам (hideReal). */
+  const reals = new Set(['piece']);
+  /** Проверка «только светлое» читает холст без настоящих кусков. */
+  let hideReal = false;
   /** @type {Map<string, {p: WebGLProgram, u: Record<string, WebGLUniformLocation|null>|null, fs: WebGLShader}>} */
   const progs = new Map();
   // сборка шейдеров идёт параллельно, не держит страницу (где умеет)
@@ -223,7 +259,7 @@ export function createGLLayer(root) {
     const body = sources[name];
     if (!body) throw new Error(`Нет такого материала WebGL: ${name}`);
     const p = /** @type {WebGLProgram} */ (G.createProgram());
-    const fs = shader(G.FRAGMENT_SHADER, COMMON + body);
+    const fs = shader(G.FRAGMENT_SHADER, (reals.has(name) ? COMMON_REAL : COMMON) + body);
     G.attachShader(p, vs);
     G.attachShader(p, fs);
     G.bindAttribLocation(p, 0, 'aPos');
@@ -299,7 +335,8 @@ export function createGLLayer(root) {
 
   /** @param {string} prog @param {Uniforms|null} u @param {TexImageSource|null} [tex] */
   function run(prog, u, tex = null) {
-    if (cur && !u && !cur.u && cur.prog === prog && cur.add === addMode && cur.M === itemM && cur.clip === itemClip && cur.tex === tex) return cur;
+    // один и тот же объект чисел (u) — тот же проход: много кусков одним вызовом
+    if (cur && cur.u === u && cur.prog === prog && cur.add === addMode && cur.M === itemM && cur.clip === itemClip && cur.tex === tex) return cur;
     cur = { prog, add: addMode, M: itemM, clip: itemClip, u, first: nv, count: 0, tex };
     runs.push(cur);
     return cur;
@@ -620,6 +657,118 @@ export function createGLLayer(root) {
     },
 
     /**
+     * Настоящий кусок интерфейса: многоугольник (выпуклый) с картинкой src
+     * (снимок тела, snap.js). xy — где вершины сейчас (в координатах рисунка),
+     * uv — их места в картинке (0…1). Своими цветами, только светлеет:
+     *   lit  — вся грань на эту долю к цвету tint (грань повернулась к свету);
+     *   rim  — блик у кромки (на столько к цвету кромки), rimW — его ширина, px;
+     *   edges — сила блика у каждой кромки (i — от вершины i к i+1), по умолчанию 1;
+     *   rimTint — цвет блика: один или по кромкам.
+     * Картинка неизменная: в текстуру заливается один раз (новый снимок —
+     * новый холст). Подряд идущие куски с одной картинкой — один вызов.
+     * @param {TexImageSource} src @param {number[]} xy @param {number[]} uv
+     * @param {number} [a] @param {number} [lit] @param {number} [rim]
+     * @param {{tint?: RGB, rimTint?: RGB|RGB[], rimW?: number, edges?: number[]}} [o]
+     */
+    texPoly(src, xy, uv, a = 1, lit = 0, rim = 0, o = {}) {
+      const n = xy.length >> 1;
+      if (n < 3 || a <= 0.001) return;
+      const tint = o.tint ?? WHITE;
+      light(tint);
+      const rt = o.rimTint ?? tint;
+      if (Array.isArray(rt[0])) for (const c of /** @type {RGB[]} */ (rt)) light(c);
+      else light(/** @type {RGB} */ (rt));
+      if (!ready('piece')) return;
+      fixed.add(src);
+      run('piece', null, src);
+      const rimW = o.rimW ?? 1.1;
+      // веер от середины: у вершины-середины расстояние до кромки, у вершин кромки 0 —
+      // между ними оно меняется ровно (расстояние до прямой линейно), блик точный
+      let cx = 0;
+      let cy = 0;
+      let mu = 0;
+      let mv = 0;
+      for (let i = 0; i < n; i++) {
+        cx += xy[i * 2];
+        cy += xy[i * 2 + 1];
+        mu += uv[i * 2];
+        mv += uv[i * 2 + 1];
+      }
+      cx /= n;
+      cy /= n;
+      mu /= n;
+      mv /= n;
+      room(n * 3);
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const ax = xy[i * 2];
+        const ay = xy[i * 2 + 1];
+        const bx = xy[j * 2];
+        const by = xy[j * 2 + 1];
+        const ex = bx - ax;
+        const ey = by - ay;
+        const el = Math.hypot(ex, ey);
+        if (el < 1e-4) continue;
+        const d = Math.abs((cx - ax) * ey - (cy - ay) * ex) / el;
+        const e = rim * (o.edges ? o.edges[i] ?? 1 : 1);
+        const rc = /** @type {RGB} */ (Array.isArray(rt[0]) ? /** @type {RGB[]} */ (rt)[i] ?? tint : rt);
+        vert(cx, cy, tint, a, mu, mv, rimW, lit, d, e);
+        vert(ax, ay, rc, a, uv[i * 2], uv[i * 2 + 1], rimW, lit, 0, e);
+        vert(bx, by, rc, a, uv[j * 2], uv[j * 2 + 1], rimW, lit, 0, e);
+      }
+    },
+
+    /**
+     * Многоугольник (выпуклый), каждую точку которого считает материал name.
+     * uv в шейдере — координаты точки в рисунке; vK.z — расстояние до кромки
+     * многоугольника, px (для швов и кромок); vCol.a — прозрачность a.
+     * Подряд идущие многоугольники с тем же объектом u — один вызов.
+     * @param {string} name @param {number[]} xy @param {Uniforms} u @param {number} [a] @param {number} [k]  своё число (vK.y)
+     */
+    matPoly(name, xy, u, a = 1, k = 0) {
+      const n = xy.length >> 1;
+      if (n < 3 || a <= 0.001) return;
+      if (cur?.u !== u) for (const c of [u.k1, u.k2, u.k3]) if (c) light(c);
+      if (!ready(name)) return;
+      run(name, u);
+      let cx = 0;
+      let cy = 0;
+      for (let i = 0; i < n; i++) {
+        cx += xy[i * 2];
+        cy += xy[i * 2 + 1];
+      }
+      cx /= n;
+      cy /= n;
+      room(n * 3);
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const ax = xy[i * 2];
+        const ay = xy[i * 2 + 1];
+        const bx = xy[j * 2];
+        const by = xy[j * 2 + 1];
+        const el = Math.hypot(bx - ax, by - ay);
+        if (el < 1e-4) continue;
+        const d = Math.abs((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / el;
+        vert(cx, cy, WHITE, a, cx, cy, 0, k, d, 0);
+        vert(ax, ay, WHITE, a, ax, ay, 0, k, 0, 0);
+        vert(bx, by, WHITE, a, bx, by, 0, k, 0, 0);
+      }
+    },
+
+    /**
+     * Четырёхугольник (углы P по кругу), каждую точку которого считает материал
+     * name: как mat, но повёрнутый (полоса вдоль своего направления).
+     * @param {string} name @param {number[]} P [x0,y0, …, x3,y3] @param {Uniforms} u
+     */
+    matQuad(name, P, u) {
+      for (const k of [u.k1, u.k2, u.k3]) if (k) light(k);
+      if (!ready(name)) return;
+      run(name, u);
+      quad4(P, P, WHITE, 1, 0, 0, 0, 0);
+      cur = null;
+    },
+
+    /**
      * Прямоугольник, каждую точку которого считает материал name (свой шейдер).
      * uv в шейдере — координаты точки в рисунке (как x, y здесь).
      * @param {string} name @param {number} x @param {number} y @param {number} w @param {number} h @param {Uniforms} u
@@ -629,9 +778,7 @@ export function createGLLayer(root) {
       for (const k of [u.k1, u.k2, u.k3]) if (k) light(k);
       if (!ready(name)) return;
       run(name, u);
-      /** @type {RGB} */
-      const white = [255, 255, 255];
-      quad4([x, y, x + w, y, x + w, y + h, x, y + h], [x, y, x + w, y, x + w, y + h, x, y + h], white, 1, 0, 0, 0, 0);
+      quad4([x, y, x + w, y, x + w, y + h, x, y + h], [x, y, x + w, y, x + w, y + h, x, y + h], WHITE, 1, 0, 0, 0, 0);
       cur = null;
     },
   };
@@ -639,11 +786,13 @@ export function createGLLayer(root) {
   /**
    * Добавить материал: тело шейдера с функцией vec4 shade() (цвет без
    * премультипликации, 0…1). Доступно всё из COMMON.
-   * @param {string} name @param {string} body
+   * real — настоящий кусок интерфейса: без подъёма до светлого (см. начало файла).
+   * @param {string} name @param {string} body @param {boolean} [real]
    */
-  function define(name, body) {
+  function define(name, body, real = false) {
     if (sources[name] && sources[name] !== body) throw new Error(`Материал ${name} уже есть`);
     sources[name] = body;
+    if (real) reals.add(name);
   }
 
   /**
@@ -687,6 +836,8 @@ export function createGLLayer(root) {
   /** Текстуры картинок: одна на холст-источник, обновляется раз за кадр. */
   /** @type {WeakMap<object, {t: WebGLTexture, frame: number}>} */
   const texs = new WeakMap();
+  /** Неизменные картинки (снимки тел): заливаются в текстуру один раз. */
+  const fixed = new WeakSet();
   let frameNo = 0;
 
   /** Текстура картинки (залить свежую, если в этом кадре ещё не заливали). @param {TexImageSource} src */
@@ -704,7 +855,7 @@ export function createGLLayer(root) {
     }
     G.activeTexture(G.TEXTURE0);
     G.bindTexture(G.TEXTURE_2D, got.t);
-    if (got.frame !== frameNo) {
+    if (got.frame !== frameNo && !(got.frame >= 0 && fixed.has(src))) {
       G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, src);
       G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -734,6 +885,7 @@ export function createGLLayer(root) {
     let lastProg = null;
     for (const r of runs) {
       if (!r.count) continue;
+      if (hideReal && reals.has(r.prog)) continue;
       const P = program(r.prog);
       if (lastProg !== r.prog) {
         G.useProgram(P.p);
@@ -848,6 +1000,13 @@ export function createGLLayer(root) {
     /** Начать сборку материала заранее, не дожидаясь (первый удар не ждёт). @param {string} name */
     warm(name) {
       if (!lost) start(name);
+    },
+    /** Для проверок: рисовать без настоящих кусков интерфейса (только то, что эффект добавил сам). */
+    get hideReal() {
+      return hideReal;
+    },
+    set hideReal(v) {
+      hideReal = v;
     },
   };
 }
