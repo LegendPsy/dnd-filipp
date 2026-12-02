@@ -75,6 +75,7 @@ const WALL_BOUNCE = 0.5;
  * @property {Vec|null} dir      направление, если есть
  * @property {boolean} direct    тело под самой точкой удара
  * @property {number} fall       доля силы, дошедшая до тела (0…1)
+ * @property {string|null} [src] кто ударил ('dice' — кубик), null — палец или эффект
  */
 
 /**

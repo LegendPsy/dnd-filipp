@@ -78,6 +78,7 @@ const zero = () => new Array(NCH).fill(0);
  * @param {number} [o.power]     сила 1…5
  * @param {Vec|null} [o.dir]     откуда летит удар (снаряд); нет — удар «в экран»
  * @param {string|null} [o.kind] вид урона (для следующих тредов)
+ * @param {string|null} [o.src]  кто ударил: 'dice' — кубик (лежащие кубики на это не подпрыгивают)
  */
 export function hit(world, o) {
   world.prepare();
@@ -97,7 +98,7 @@ export function hit(world, o) {
     const jit = 0.85 + 0.3 * rnd();
     const dv = zero();
     /** @type {ReachInfo} */
-    const info = { type: 'hit', at: { x: o.x, y: o.y }, power: P, kind: o.kind ?? null, dir, direct: d === 0, fall: 1 };
+    const info = { type: 'hit', at: { x: o.x, y: o.y }, power: P, kind: o.kind ?? null, dir, direct: d === 0, fall: 1, src: o.src ?? null };
 
     if (d === 0) {
       // тело под самой точкой удара
@@ -160,6 +161,7 @@ export function hit(world, o) {
  * @param {number} [o.y]
  * @param {number} [o.power]
  * @param {string|null} [o.kind]
+ * @param {string|null} [o.src]
  */
 export function push(world, o) {
   world.prepare();
@@ -193,7 +195,7 @@ export function push(world, o) {
     dv[CH.TX] = kickFor(b, k.tilt * 0.4 * n.y * fall * frac);
     dv[CH.R] = kickFor(b, k.rot * 0.5 * (rnd() - 0.5) * fall * frac);
     /** @type {ReachInfo} */
-    const info = { type: 'push', at: { x: ox, y: oy }, power: P, kind: o.kind ?? null, dir: n, direct: false, fall };
+    const info = { type: 'push', at: { x: ox, y: oy }, power: P, kind: o.kind ?? null, dir: n, direct: false, fall, src: o.src ?? null };
     world.schedule(b, Math.max(0, along) / PUSH_SPEED, dv, info);
   }
 }
@@ -205,6 +207,7 @@ export function push(world, o) {
  * @param {object} [o]
  * @param {number} [o.power]
  * @param {string|null} [o.kind]
+ * @param {string|null} [o.src]
  */
 export function quake(world, o = {}) {
   world.prepare();
@@ -227,7 +230,7 @@ export function quake(world, o = {}) {
       dv[CH.Y] = Math.sin(aa) * amp;
       dv[CH.R] = kickFor(b, k.rot * 0.5 * (rnd() - 0.5) * fade * (P / 5));
       /** @type {ReachInfo} */
-      const info = { type: 'quake', at: { x: F.x + F.w / 2, y: F.y + F.h / 2 }, power: P, kind: o.kind ?? null, dir: null, direct: top, fall: fade };
+      const info = { type: 'quake', at: { x: F.x + F.w / 2, y: F.y + F.h / 2 }, power: P, kind: o.kind ?? null, dir: null, direct: top, fall: fade, src: o.src ?? null };
       world.schedule(b, i * QUAKE_GAP + (top ? 0 : 6 + 10 * rnd()), dv, info);
     }
   }
@@ -241,6 +244,7 @@ export function quake(world, o = {}) {
  * @param {number} o.y
  * @param {number} [o.power]
  * @param {string|null} [o.kind]
+ * @param {string|null} [o.src]
  */
 export function pull(world, o) {
   world.prepare();
@@ -267,7 +271,7 @@ export function pull(world, o) {
     dv[CH.TY] = kickFor(b, -k.tilt * 0.4 * n.x * fall * frac);
     dv[CH.TX] = kickFor(b, k.tilt * 0.4 * n.y * fall * frac);
     /** @type {ReachInfo} */
-    const info = { type: 'pull', at: { x: o.x, y: o.y }, power: P, kind: o.kind ?? null, dir: null, direct: d === 0, fall };
+    const info = { type: 'pull', at: { x: o.x, y: o.y }, power: P, kind: o.kind ?? null, dir: null, direct: d === 0, fall, src: o.src ?? null };
     world.schedule(b, d / (WAVE_SPEED * 1.4), dv, info);
   }
 }
