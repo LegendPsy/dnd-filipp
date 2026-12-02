@@ -244,6 +244,7 @@ vec4 shade(){
  * @property {{x: number, y: number}} at
  * @property {number} rc      радиус ямки (кусочки)
  * @property {Crack[]} cracks
+ * @property {{x: number, y: number, o: number, L: number}[]} exits  где плитка расколота до края
  * @property {Seg[]} segs
  * @property {Chip[]} chips
  * @property {number} Lmax
@@ -277,15 +278,13 @@ export function riftPlan(o) {
 }
 
 /**
- * Где живёт разрыв: самое верхнее тело над целью (панель), чуть внутрь.
+ * Где живёт разрыв: только плитка, по которой ударили. Панель под ней и
+ * соседние плитки целы — трещина доходит до края плитки и там кончается.
  * @param {Body|null|undefined} target @param {{x: number, y: number}} at
  * @returns {Rect}
  */
 function boxOf(target, at) {
-  let c = target ?? null;
-  while (c && c.parent && c.parent.rect.w > 0 && c.parent.rect.h > 0) c = c.parent;
-  const r = c && c.rect.w > 0 ? c.rect : { x: at.x - 170, y: at.y - 170, w: 340, h: 340 };
-  return { x: r.x + 3, y: r.y + 3, w: r.w - 6, h: r.h - 6 };
+  return target && target.rect.w > 0 ? target.rect : { x: at.x - 60, y: at.y - 60, w: 120, h: 120 };
 }
 
 /** @param {Record<string, any>} o @returns {Plan} */
@@ -297,8 +296,11 @@ function makePlan(o) {
   const rc = 5 + 1.2 * P;
   /** @type {Crack[]} */
   const cracks = [];
+  /** @type {{x: number, y: number, o: number, L: number}[]} */
+  const exits = [];
   /**
-   * Трещина от точки: почти прямо, изредка резкий излом; у края панели кончается.
+   * Трещина от точки: почти прямо, изредка резкий излом. Дошла до края плитки —
+   * плитка расколота насквозь: щель выходит на край (на рамке зазубрина) и там кончается.
    * @param {number} x @param {number} y @param {number} ang @param {number} max @param {number} L0 @param {number} o0
    * @param {number} depth
    */
@@ -307,13 +309,31 @@ function makePlan(o) {
     const L = [L0];
     const base = ang;
     let d = 0;
+    let edge = false;
     while (d < max) {
       ang += (rnd() - 0.5) * 0.3 + (rnd() < 0.2 ? (rnd() - 0.5) * 1.1 : 0);
       ang += (base - ang) * 0.15;
       const l = 4 + 7 * rnd();
       const nx = x + Math.cos(ang) * l;
       const ny = y + Math.sin(ang) * l;
-      if (nx < box.x || ny < box.y || nx > box.x + box.w || ny > box.y + box.h) break;
+      if (nx < box.x || ny < box.y || nx > box.x + box.w || ny > box.y + box.h) {
+        // до края плитки и чуть за него (за краем рисунок обрезан телом)
+        const dx = nx - x;
+        const dy = ny - y;
+        let t = 1;
+        if (nx < box.x) t = Math.min(t, (box.x - x) / dx);
+        if (nx > box.x + box.w) t = Math.min(t, (box.x + box.w - x) / dx);
+        if (ny < box.y) t = Math.min(t, (box.y - y) / dy);
+        if (ny > box.y + box.h) t = Math.min(t, (box.y + box.h - y) / dy);
+        const ex = 2.5 / l;
+        x += dx * (t + ex);
+        y += dy * (t + ex);
+        d += l * (t + ex);
+        pts.push(x, y);
+        L.push(L0 + d);
+        edge = true;
+        break;
+      }
       x = nx;
       y = ny;
       d += l;
@@ -322,10 +342,12 @@ function makePlan(o) {
     }
     if (pts.length < 4) return;
     const len = d;
-    // щель неровная по длине: где шире, где уже; к концу сходит в волосок
-    const op = L.map((v, i) => (i ? o0 * (0.65 + 0.6 * rnd()) : o0) * Math.pow(Math.max(0, 1 - (v - L0) / len), 0.9));
+    // щель неровная по длине: где шире, где уже; к концу сходит в волосок,
+    // а если плитка расколота насквозь — открыта до самого края
+    const op = L.map((v, i) => (i ? o0 * (0.65 + 0.6 * rnd()) : o0) * Math.pow(Math.max(0, (edge ? 0.45 : 0) + (edge ? 0.55 : 1) * (1 - (v - L0) / len)), 0.9));
     const ci = cracks.length;
     cracks.push({ pts, L, o: op });
+    if (edge) exits.push({ x, y, o: op[op.length - 1], L: L[L.length - 1] });
     if (depth >= 2) return;
     // развилки
     const nb = depth === 0 ? (len > 28 ? 1 : 0) + (rnd() < 0.55 ? 1 : 0) : rnd() < 0.35 ? 1 : 0;
@@ -428,6 +450,7 @@ function makePlan(o) {
     at,
     rc,
     cracks,
+    exits,
     segs,
     chips,
     Lmax,
@@ -682,10 +705,12 @@ function rgba(c, a) {
 function initRift(it, env) {
   const b = /** @type {Body} */ (it.body);
   const plan = riftPlan(it.o);
+  // ломается только плитка, по которой ударили
+  const mine = !it.o.target || it.o.target === b;
   const r = b.rect;
   const kids = env.world.bodies.filter((c) => c.parent === b).map((c) => c.rect);
-  const tiles = tilesOn(plan, r, kids);
-  const pieces = piecesOn(plan, r);
+  const tiles = mine ? tilesOn(plan, r, kids) : [];
+  const pieces = mine ? piecesOn(plan, r) : [];
   it.data.rift = { plan, tiles, pieces, snap: null };
 }
 
@@ -844,6 +869,15 @@ export const NECRO = {
       // после зашивания оставшийся туман уходит вверх
       const rise = env.still ? 0 : Math.max(0, T - plan.back) * 0.03;
       const fb = plan.fogBox;
+      // где плитка расколота до края, свет магмы выходит из-под неё на панель
+      if (!env.still) {
+        g.add();
+        const K = it.o.K;
+        for (const e of plan.exits) {
+          const k = e.o > 0 ? openAt(plan, e.L, e.o, T).o / e.o : 0;
+          if (k > 0.01) g.disc(e.x, e.y, 5 + e.o * 3, K.glow, 0.28 * k, 0);
+        }
+      }
       g.over();
       g.mat('tearFog', fb[0], fb[1] - rise, fb[2] - fb[0], fb[3] - fb[1] + rise, {
         a: [aF, env.still ? 0 : T / 1000, env.low ? 1 : 0, ((plan.at.x * 0.37 + plan.at.y * 0.11) % 40) + 3],
