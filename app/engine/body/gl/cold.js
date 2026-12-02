@@ -6,8 +6,8 @@
 //   иней на теле (frost) — материал frostFilm: ледяная корка из
 //     кристаллов (ячейки-грани ловят свет), перистый узор, у краёв тела
 //     иней гуще, по фронту роста — светлая кромка; поверх — веточки инея
-//     пером (те же места, что в 2D) и мерцающие блёстки; хруст — вспышка и
-//     трещины бегут от точки; таяние — корка растворяется кусками;
+//     пером (те же места, что в 2D) и мерцающие блёстки; хруст — тонкий лёд
+//     лопается сам, трещина за трещиной (не из точки удара); таяние — корка растворяется кусками;
 //   осколки (shards) — светлые треугольники льда с бликом на грани,
 //     который вспыхивает, когда осколок поворачивается к свету;
 //   у кубика (frostBurst) — ледяные иглы-ромбы вырастают по столу, на
@@ -15,6 +15,7 @@
 // Корка — обычное наложение (лёд), блики и жилки — сложение света.
 
 import { clamp01, ease, noise1 } from './kit.js';
+import { crackShown } from '../ice.js';
 
 /** @typedef {import('./layer.js').Pen} Pen */
 /** @typedef {import('../overlay.js').Item} Item */
@@ -78,12 +79,12 @@ export const COLD = {
     /** @param {Pen} g @param {Item} it @param {Env} env */
     draw(g, it, env) {
       const { K, f } = it.o;
-      const { segs, q, R, cracks, crackT } = it.data;
+      const { segs, q, R, cracks, crackT, crackEnd } = it.data;
       const b = /** @type {import('../world.js').Body} */ (it.body);
       const r = b.rect;
       const t = it.t;
       const gr = env.still ? 1 : clamp01(t / Math.max(1, it.o.grow));
-      const hold = crackT + 160;
+      const hold = crackEnd + 120;
       const melt = t < hold ? 0 : clamp01((t - hold) / Math.max(1, it.life - hold));
       const a = Math.min(1, f * 1.2) * (1 - Math.pow(melt, 3));
       // корка
@@ -123,31 +124,35 @@ export const COLD = {
           g.line([gl.x, gl.y - l, gl.x, gl.y, gl.x, gl.y + l], [0.1, 0.8, 0.1], WHITE, [0, ga, 0], 0.3);
         }
       }
-      // хруст: вспышка и трещины бегут от точки
+      // хруст: тонкий лёд лопается сам, трещина за трещиной (тик-тик-тик), каждая
+      // пробегает почти мгновенно. Свежая трещина на миг белеет и шире (лёд под напряжением),
+      // потом остаётся тонкой светлой линией с преломлением по одной стороне.
       if (t >= crackT) {
-        const e = env.still ? 1 : clamp01((t - crackT) / 70);
-        const o = cracks[0][0];
-        if (!env.still && t < crackT + 160) {
-          const v = (t - crackT) / 160;
-          g.disc(o.x, o.y, 6 + 10 * v, WHITE, 0.55 * Math.pow(1 - v, 2), 0);
-        }
-        for (const c of cracks) {
-          const n = c.length - 1;
-          const upto = n * e;
-          /** @type {number[]} */
-          const pts = [];
-          for (let i = 0; i <= Math.ceil(upto); i++) {
-            const j = Math.min(i, n);
-            if (i > upto) {
-              const fr = upto - Math.floor(upto);
-              const p0 = c[j - 1];
-              const p1 = c[j];
-              pts.push(p0.x + (p1.x - p0.x) * fr, p0.y + (p1.y - p0.y) * fr);
-            } else pts.push(c[j].x, c[j].y);
-          }
+        const tc = env.still ? Infinity : t - crackT;
+        for (const c of /** @type {import('../ice.js').IceCrack[]} */ (cracks)) {
+          const pts = crackShown(c, tc);
           if (pts.length < 4) continue;
-          g.line(pts, 3.6, K.glow, 0.3 * a, 1);
-          g.line(pts, 1.2, WHITE, 0.95 * a, 0.2);
+          const age = env.still ? 1e9 : tc - c.t0 - c.dur; // сколько мс трещина уже целиком
+          const fresh = clamp01(1 - age / 140);
+          const w = c.w;
+          if (!env.low) g.line(pts, (1.6 + 2.2 * fresh) * w, K.glow, (0.1 + 0.25 * fresh) * a, 1, false);
+          // преломление: край трещины чуть сдвинут — светлая полоска с одной стороны
+          /** @type {number[]} */
+          const side = [];
+          for (let i = 0; i < pts.length; i += 2) {
+            const j = Math.min(i + 2, pts.length - 2);
+            const k = Math.max(0, j - 2);
+            const dx = pts[j] - pts[k];
+            const dy = pts[j + 1] - pts[k + 1];
+            const L = Math.hypot(dx, dy) || 1;
+            side.push(pts[i] - (dy / L) * 0.9 * w, pts[i + 1] + (dx / L) * 0.9 * w);
+          }
+          // по длине трещина то ловит свет, то почти пропадает (по месту, не мерцает)
+          /** @type {number[]} */
+          const lit = [];
+          for (let i = 0; i < pts.length; i += 2) lit.push((0.3 + 0.7 * Math.pow(noise1((pts[i] * 0.9 + pts[i + 1] * 1.3) * 0.11 + it.data.gl.seed), 1.5)) * (0.6 + 0.35 * fresh) * a);
+          g.line(side, 0.6 * w, RIME, lit.map((v) => v * 0.35), 0.3, false);
+          g.line(pts, (0.5 + 0.5 * fresh) * w, WHITE, lit, 0.15, false);
         }
       }
     },

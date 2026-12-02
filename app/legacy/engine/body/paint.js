@@ -11,6 +11,7 @@ import { PIERCE } from './gl/pierce.js';
 import { SLASH } from './gl/slash.js';
 import { FIRE, FIRE_MATS } from './gl/fire.js';
 import { COLD, COLD_MATS } from './gl/cold.js';
+import { iceCracks, crackShown } from './ice.js';
 import { ELEC } from './gl/elec.js';
 import { SOUND } from './gl/sound.js';
 import { POISON, POISON_MATS } from './gl/poison.js';
@@ -336,48 +337,20 @@ export const PAINT = {
                     }
                 }
             }
-            if (inside) {
-                const n = 5 + Math.round(rnd() * 2);
-                for (let j = 0; j < n; j++) {
-                    const ang = (j / n) * TAU + (rnd() - 0.5) * 0.6;
-                    const len = (12 + 14 * rnd()) * (0.8 + 0.1 * P) * (0.6 + 0.4 * ff);
-                    const e = { x: at.x + Math.cos(ang) * len, y: at.y + Math.sin(ang) * len };
-                    segs.push({ x1: at.x, y1: at.y, x2: e.x, y2: e.y, b: 0.15 + 0.4 * (len / 40) });
-                    for (const u of [0.4, 0.7]) {
-                        const m = { x: at.x + (e.x - at.x) * u, y: at.y + (e.y - at.y) * u };
-                        for (const sgn of [-1, 1]) {
-                            const a2 = ang + sgn * 1.05;
-                            const l2 = len * 0.32 * (1.1 - u);
-                            segs.push({ x1: m.x, y1: m.y, x2: m.x + Math.cos(a2) * l2, y2: m.y + Math.sin(a2) * l2, b: Math.min(1, 0.3 + 0.5 * u) });
-                        }
-                    }
-                }
-            }
-            const o = inside ? at : { x: q0.x + q0.nx * 3, y: q0.y + q0.ny * 3 };
-            const cracks = [];
-            const nc = 3 + Math.round(rnd() * 2);
-            for (let j = 0; j < nc; j++) {
-                let ang = rnd() * TAU;
-                const pts = [o];
-                let p = o;
-                const steps = 3 + Math.round(rnd() * 2);
-                for (let s = 0; s < steps; s++) {
-                    ang += (rnd() - 0.5) * 1.1;
-                    const l = 6 + 7 * rnd();
-                    p = { x: p.x + Math.cos(ang) * l, y: p.y + Math.sin(ang) * l };
-                    pts.push(p);
-                }
-                cracks.push(pts);
-            }
+            const qq = inside ? at : q0;
+            const RR = Math.max(r.w, r.h) * (0.5 + 0.5 * ff);
             const grow = (_b = it.o.grow) !== null && _b !== void 0 ? _b : 400;
-            it.data = { segs, q: inside ? at : q0, R: Math.max(r.w, r.h) * (0.5 + 0.5 * ff), cracks, crackT: lock ? lock.crack : grow + 180, locked: !!lock };
+            const crackT = lock ? lock.crack : grow + 180;
+            const cracks = iceCracks(r, qq, RR, rnd, Math.max(1, Math.round((env.low ? 2 : 2 + rnd()) * (0.4 + 0.6 * ff))));
+            const crackEnd = crackT + Math.max(0, ...cracks.map((c) => c.t0 + c.dur));
+            it.data = { segs, q: qq, R: RR, cracks, crackT, crackEnd, locked: !!lock };
         },
         draw(ctx, it, env) {
             const { K, f } = it.o;
-            const { segs, q, R, cracks, crackT } = it.data;
+            const { segs, q, R, cracks, crackT, crackEnd } = it.data;
             const t = it.t;
             const g = env.still ? 1 : clamp01(t / Math.max(1, it.o.grow));
-            const hold = crackT + 160;
+            const hold = crackEnd + 120;
             let a = t < hold ? 1 : Math.pow(clamp01(1 - (t - hold) / Math.max(1, it.life - hold)), 1.3);
             a *= Math.min(1, f * 1.2);
             glowDisc(ctx, q, R * ease(g), [
@@ -403,13 +376,21 @@ export const PAINT = {
             ctx.stroke();
             if (t >= crackT) {
                 ctx.beginPath();
-                for (const c of cracks)
-                    poly(ctx, c);
-                ctx.lineWidth = 3.4;
-                ctx.strokeStyle = col(K.glow, 0.3 * a);
+                for (const c of cracks) {
+                    const pts = crackShown(c, env.still ? Infinity : t - crackT);
+                    if (pts.length < 4)
+                        continue;
+                    ctx.moveTo(pts[0], pts[1]);
+                    for (let i = 2; i < pts.length; i += 2)
+                        ctx.lineTo(pts[i], pts[i + 1]);
+                }
+                ctx.lineCap = 'butt';
+                ctx.lineJoin = 'miter';
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = col(K.glow, 0.14 * a);
                 ctx.stroke();
-                ctx.lineWidth = 1.2;
-                ctx.strokeStyle = col([255, 255, 255], 0.95 * a);
+                ctx.lineWidth = 0.7;
+                ctx.strokeStyle = col([255, 255, 255], 0.75 * a);
                 ctx.stroke();
             }
         },
@@ -843,7 +824,7 @@ export const PAINT = {
         },
     },
     chips: {
-        life: 1700,
+        life: 2500,
         draw() { },
     },
     dustPuff: {

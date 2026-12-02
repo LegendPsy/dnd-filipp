@@ -72,8 +72,10 @@ export function createStrikes(scene, opts = {}) {
             psyText(b, it);
         if (lock && !world.still) {
             world.after(lock.crack, () => {
+                var _a, _b;
                 const M = over.mat(b);
-                const q = nearestIn(b, s.at);
+                const first = (_b = (_a = (it.data.cracks)) === null || _a === void 0 ? void 0 : _a.find((c) => c.o)) === null || _b === void 0 ? void 0 : _b.o;
+                const q = first !== null && first !== void 0 ? first : nearestIn(b, s.at);
                 over.sprite('shards', { K, P, x: M[0] * q.x + M[2] * q.y + M[4], y: M[1] * q.x + M[3] * q.y + M[5], seed: seq++ });
             });
         }
@@ -93,24 +95,37 @@ export function createStrikes(scene, opts = {}) {
         for (const name of K.die.around)
             over.sprite(name, { K, P: info.power * Math.min(1, f + 0.2), die: d, seed: seq++ });
     }
+    const shadows = new Map();
     function psyText(b, it) {
         const el = (b.el);
         if (!el)
             return;
-        const before = el.style.textShadow;
+        let sh = shadows.get(el);
+        if (!sh)
+            shadows.set(el, (sh = { orig: el.style.textShadow, live: [] }));
+        const rec = sh;
+        rec.live.push(it);
         const K = DAMAGE.psy;
         it.after = (x) => {
             var _a;
+            if (rec.live[rec.live.length - 1] !== x)
+                return;
             const d = ((_a = x.data.d) !== null && _a !== void 0 ? _a : 0);
             const k = x.t / x.life;
             const a = (0.75 * (1 - k * k)).toFixed(3);
             el.style.textShadow =
                 Math.abs(d) < 0.05
-                    ? before
+                    ? rec.orig
                     : `${d.toFixed(2)}px ${(-d * 0.25).toFixed(2)}px 0 rgba(${K.glow.join(',')},${a}), ${(-d).toFixed(2)}px ${(d * 0.25).toFixed(2)}px 0 rgba(${K.core.join(',')},${a})`;
         };
-        it.end = () => {
-            el.style.textShadow = before;
+        it.end = (x) => {
+            const i = rec.live.indexOf(x);
+            if (i >= 0)
+                rec.live.splice(i, 1);
+            if (rec.live.length)
+                return;
+            el.style.textShadow = rec.orig;
+            shadows.delete(el);
         };
     }
     function strike(o) {
