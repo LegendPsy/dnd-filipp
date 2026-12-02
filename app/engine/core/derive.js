@@ -1,0 +1,1007 @@
+// @ts-check
+// Счёт листа: derive(hero, rules) → посчитанный лист.
+//
+// Герой хранит только выборы и текущее (формат A3). Всё остальное считается здесь по правилам D&D 2014:
+// характеристики, бонус мастерства, спасброски, проверки и навыки, пассивные чувства, инициатива,
+// Класс Доспеха от надетого, хиты, скорость, чувства, языки и владения, сопротивления,
+// заклинательство (Сл, атака, ячейки, пределы), ресурсы, атаки оружием и заклинаниями, умения,
+// облик зверя, влияние состояний и эффектов на броски (rolls.js).
+//
+// Без DOM, без времени и без случайности: тот же герой всегда даёт тот же лист.
+// Сверка — правила 2014 (dnd.su: «Основные формулы», «Использование характеристик», «Снаряжение»,
+// «Состояния», «Дикий облик»). Со старыми листами не сравнивается.
+
+import * as D from '../format/dict.js';
+import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
+import { makeRules, Report } from '../format/check.js';
+import { walkHero, spellSlots, castOf } from '../format/hero.js';
+import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken } from './mods.js';
+
+/** @typedef {import('./mods.js').Entry} Entry */
+/** @typedef {import('./mods.js').Owner} Owner */
+/** @typedef {import('./mods.js').RollCtx} RollCtx */
+/** @typedef {import('./mods.js').StateCtx} StateCtx */
+
+/** Модификатор характеристики: (значение − 10) / 2 вниз. @param {number} score */
+export const abMod = (score) => Math.floor((score - 10) / 2);
+
+/** Ступень заговора по уровню персонажа: 1, 2, 3, 4 (уровни 1, 5, 11, 17). @param {number} lvl */
+export const tierOf = (lvl) => D.CANTRIP_TIERS.filter((t) => lvl >= t).length;
+
+/** Средний бросок кости хитов при новом уровне (PHB): к6 → 4, к8 → 5, к10 → 6, к12 → 7. @param {number} hd */
+export const hdAvg = (hd) => hd / 2 + 1;
+
+const WEAPON_LOCAL = /^(atk|dmg|crit|weapon)\./;
+
+/**
+ * Кубики и число строкой: '2d6 + 4', '1d8 - 1', '2d8 + 1d6', '3'.
+ * @param {{dice: Array<{n:number, d:number}>, k:number}} r
+ */
+export function diceText(r) {
+  /** @type {string[]} */
+  const parts = [];
+  for (const q of r.dice) {
+    if (!q.n) continue;
+    const s = `${Math.abs(q.n)}d${q.d}`;
+    parts.push(parts.length ? (q.n < 0 ? `- ${s}` : `+ ${s}`) : q.n < 0 ? `-${s}` : s);
+  }
+  if (r.k || !parts.length) parts.push(parts.length ? (r.k < 0 ? `- ${-r.k}` : `+ ${r.k}`) : String(r.k));
+  return parts.join(' ');
+}
+
+/**
+ * Посчитать лист героя.
+ * @param {any} hero запись героя (формат A3)
+ * @param {any} rulesIn собранные правила (makeRules) или набор правил (RulesBundle)
+ * @param {{turn?: 'own'|'other'}} [opt] что ядро знает о моменте: чей сейчас ход
+ */
+export function derive(hero, rulesIn, opt = {}) {
+  const rules = rulesIn?.classes instanceof Map ? rulesIn : makeRules(rulesIn);
+  const report = new Report();
+  const w = walkHero(hero, rules, report);
+  /** @type {string[]} что не удалось посчитать (ошибки записи героя и формул) */
+  const problems = [...report.errs];
+  const st = hero.state || {};
+  const b = hero.build || {};
+  const lvl = Math.max(1, w.lvl);
+  const pb = D.PROF_BONUS[Math.min(20, lvl) - 1];
+  const books = hero.books;
+  const firstCls = b.lv?.[0]?.cls;
+  const race = rules.races.get(b.race);
+  const sub = race?.subs?.find((/** @type {any} */ s) => s.id === b.sub);
+  const bg = rules.backgrounds.get(b.bg);
+  const { ref, sub: subst } = makeSubst(rules, w.picked);
+
+  /** Действует ли запись правил у этого героя: книга включена, необязательное правило включено. @param {any} rec */
+  const allowed = (rec) => {
+    if (!rec) return false;
+    if (rec.opt && hero.house?.opt?.[rec.opt] !== true) return false;
+    if (Array.isArray(books) && rec.book && !books.includes(rec.book)) return false;
+    return true;
+  };
+
+  // ——— вещи: что надето и что в руках ———
+  /** @param {any} it */
+  const itemRec = (it) => {
+    const rec = it.id !== undefined ? rules.items.get(it.id) : undefined;
+    const base = it.base !== undefined ? rules.items.get(it.base) : undefined;
+    return { rec, base, armor: rec?.armor ?? base?.armor, weapon: rec?.weapon ?? base?.weapon, cat: rec?.cat ?? base?.cat };
+  };
+  const items = (hero.bag?.items || []).map((/** @type {any} */ it) => ({ it, ...itemRec(it) }));
+  const armorIt = items.find((/** @type {any} */ x) => x.it.eq === 'armor' && x.armor && x.armor.cat !== 'shield');
+  const shieldIt = items.find((/** @type {any} */ x) => x.it.eq === 'shield' && x.armor?.cat === 'shield');
+  const heldWeapons = items.filter((/** @type {any} */ x) => x.weapon && ['main', 'off', 'both'].includes(x.it.eq));
+  /** @type {Set<string>} */
+  const wield = new Set();
+  if (!heldWeapons.length) wield.add('none');
+  for (const x of heldWeapons) wield.add(x.weapon.range);
+  if (heldWeapons.some((/** @type {any} */ x) => x.it.eq === 'both')) wield.add('two');
+  else if (heldWeapons.length === 1) wield.add('one');
+
+  /**
+   * Вещь работает на героя: надета, в руках, настроена — как сказано в её when.
+   * Вещь с настройкой работает только настроенной.
+   * @param {any} x
+   */
+  const itemOn = (x) => {
+    const r = x.rec;
+    if (!r || !allowed(r)) return false;
+    const eq = x.it.eq !== undefined;
+    const held = ['main', 'off', 'both'].includes(x.it.eq);
+    if (r.magic?.attune && !x.it.att) return false;
+    switch (r.when) {
+      case 'carried': return true;
+      case 'held': return held;
+      case 'attuned': return !!x.it.att && eq;
+      default: return eq;
+    }
+  };
+
+  // ——— действующие эффекты: на ком они ———
+  /**
+   * Эффект действует на самого героя? По умолчанию — да, если заклинание или умение не нацелено на других
+   * (нет цели, области, спасброска, атаки) или его дальность «на себя». opts.self в state.act решает явно.
+   * @param {any} rec @param {any} a
+   */
+  const onSelf = (rec, a) => {
+    if (a?.opts?.self === true) return true;
+    if (a?.opts?.self === false) return false;
+    if (!rec) return false;
+    if (rec.range === 'self' || rec.tgt?.self === 'only') return true;
+    return !(rec.tgt || rec.area || rec.save || rec.atk);
+  };
+  /** Найти действие (Act) героя по id: у умений, вещей и внутри эффектов. */
+  /** @type {Map<string, {a:any, owner:Owner}>} */
+  const myActs = new Map();
+  /** @param {any[]|undefined} list @param {Owner} owner */
+  const scanActs = (list, owner) => {
+    for (const a of list || []) {
+      if (!a?.id) continue;
+      if (!myActs.has(a.id)) myActs.set(a.id, { a, owner });
+      scanActs(a.eff?.acts, owner);
+    }
+  };
+  /** Умения героя с хозяином. */
+  const owned = w.owned.filter((o) => allowed(o.f));
+  /** @param {any} o @returns {Owner} */
+  const ownerOf = (o) => ({ kind: o.kind, id: o.f.id, cls: o.cls, n: o.f.n });
+  /** Уровень хозяина: уровень класса для умений класса, уровень персонажа для остального. @param {Owner} ow */
+  const ownerLvl = (ow) => (ow.cls ? w.levels[ow.cls] ?? 0 : lvl);
+  for (const o of owned) scanActs(o.f.acts, ownerOf(o));
+  for (const x of items) if (itemOn(x)) scanActs(x.rec?.acts, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n });
+
+  /** @type {Array<{a:any, rec:any, eff:any, owner:Owner}>} эффекты на самом герое */
+  const selfEff = [];
+  /** @type {Set<string>} */
+  const actIds = new Set();
+  for (const a of st.act || []) {
+    actIds.add(a.id);
+    if (a.src === 'spell') {
+      const sp = rules.spells.get(a.id);
+      if (sp?.eff?.id) actIds.add(sp.eff.id);
+      if (sp?.eff && onSelf(sp, a)) selfEff.push({ a, rec: sp, eff: sp.eff, owner: { kind: 'spell', id: sp.id, n: sp.n, slot: a.slot ?? sp.lvl, cls: a.opts?.cls } });
+    } else {
+      const found = myActs.get(a.id) || (a.src === 'item' ? (() => {
+        const g = rules.acts.get(a.id);
+        return g ? { a: g.a, owner: /** @type {Owner} */ ({ kind: 'item', id: g.owner.id }) } : undefined;
+      })() : undefined);
+      if (!found) continue;
+      if (found.a.eff?.id) actIds.add(found.a.eff.id);
+      if (found.a.eff && onSelf(found.a, a)) selfEff.push({ a, rec: found.a, eff: found.a.eff, owner: { ...found.owner, kind: found.owner.kind === 'item' ? 'item' : 'act', slot: a.slot } });
+    }
+  }
+
+  // ——— состояния: свои, подразумеваемые, от эффектов ———
+  /** @type {Set<string>} */
+  const conds = new Set();
+  /** @param {string} id */
+  const addCond = (id) => {
+    if (conds.has(id)) return;
+    conds.add(id);
+    for (const x of rules.conditions.get(id)?.implies || []) addCond(x);
+  };
+  for (const c of st.cond || []) addCond(c.id);
+  for (const e of selfEff) for (const c of e.eff.cond || []) addCond(c);
+  const exh = Math.max(0, Math.min(6, st.exh || 0));
+
+  /** @type {StateCtx} */
+  const sctx = {
+    armor: armorIt ? armorIt.armor.cat : 'none',
+    shield: !!shieldIt,
+    wield,
+    form: !!st.form,
+    conc: !!st.conc,
+    cond: conds,
+    act: actIds,
+    modes: st.modes || {},
+    turn: opt.turn,
+  };
+
+  // ——— сбор изменений ———
+  const bag = new ModBag();
+  /** Изменения оружия, которые действуют только на атаки им самим. @type {Map<string, Entry[]>} */
+  const local = new Map();
+  /** @param {any[]|undefined} list @param {Owner} src @param {number} [lv] уровень хозяина для at */
+  const addMods = (list, src, lv) => {
+    for (const m of list || []) {
+      if (m.at && (lv ?? lvl) < m.at) continue;
+      const e = toEntry(m, src, sctx, subst);
+      if (e) bag.push(e);
+    }
+  };
+  for (const o of owned) {
+    const ow = ownerOf(o);
+    addMods(o.f.mods, ow, ownerLvl(ow));
+  }
+  for (const id of conds) addMods(rules.conditions.get(id)?.mods, { kind: 'cond', id, n: D.CONDITIONS[id] });
+  const exhRec = rules.conditions.get('exhaustion');
+  for (let i = 0; i < exh; i++) addMods(exhRec?.steps?.[i], { kind: 'cond', id: 'exhaustion', n: `${D.CONDITIONS.exhaustion} ${exh}` });
+  for (const x of items) {
+    if (!itemOn(x)) continue;
+    const src = { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n };
+    for (const m of x.rec.mods || []) {
+      const e = toEntry(m, src, sctx, subst);
+      if (!e) continue;
+      if (x.weapon && WEAPON_LOCAL.test(e.k)) {
+        const l = local.get(x.it.uid) || [];
+        l.push(e);
+        local.set(x.it.uid, l);
+      } else bag.push(e);
+    }
+  }
+  for (const e of selfEff) addMods(e.eff.mods, e.owner);
+  if (Array.isArray(hero.over)) addMods(hero.over.map((/** @type {any} */ { note, ...m }) => m), { kind: 'over', id: 'over', n: 'Правка листа' });
+
+  // ——— переменные формул ———
+  /** @type {Record<string, number>} */
+  const scores = {};
+  /** @type {Record<string, number>} */
+  const mod = {};
+  /** @type {Record<string, number>} */
+  const xv = {};
+  /** @type {Record<string, number>} */
+  const speedNow = {};
+  let hpMaxNow = 0;
+  /** @type {Record<string, {ab:string, dc:number, atk:number, mod:number}>} */
+  const casting = {};
+
+  /** @param {Owner} ow @param {Record<string, number>} [more] */
+  const varsFor = (ow, more = {}) => (/** @type {string} */ name) => {
+    if (name in more) return more[name];
+    if (name === 'lvl') return lvl;
+    if (name === 'clvl') return ownerLvl(ow);
+    if (name === 'pb') return pb;
+    if (name === 'tier') return tierOf(lvl);
+    if (name === 'slot') return ow.slot;
+    if (name === 'hp.max') return hpMaxNow;
+    const m = /^(mod|score|col|lvl|speed|x|spell)\.(.+)$/.exec(name);
+    if (!m) return undefined;
+    switch (m[1]) {
+      case 'mod': return mod[m[2]];
+      case 'score': return scores[m[2]];
+      case 'lvl': return w.levels[m[2]] ?? 0;
+      case 'col': return ow.cls ? rules.classes.get(ow.cls)?.cols?.[m[2]]?.[ownerLvl(ow) - 1] : undefined;
+      case 'speed': return speedNow[m[2]] ?? 0;
+      case 'x': return xv[m[2]] ?? 0;
+      case 'spell': {
+        const c = (ow.cls && casting[ow.cls]) || Object.values(casting)[0];
+        if (!c) return undefined;
+        return m[2] === 'dc' ? c.dc : m[2] === 'atk' ? c.atk : m[2] === 'mod' ? c.mod : undefined;
+      }
+    }
+    return undefined;
+  };
+  /** Величина изменения; ошибка формулы не роняет лист, а пишется в problems. @param {Entry} e */
+  const val = (e) => {
+    try {
+      return valueOf(e, varsFor(e.src));
+    } catch (err) {
+      problems.push(`${e.src.kind} ${e.src.id}: «${e.k}» = «${e.v}»: ${err instanceof FormulaError ? err.message : String(err)}`);
+      return 0;
+    }
+  };
+  /** Формула с хозяином; null — не посчиталась. @param {any} f @param {Owner} ow @param {Record<string, number>} [more] */
+  const calc = (f, ow, more) => {
+    if (f === undefined || f === null) return null;
+    if (typeof f === 'number') return f;
+    try {
+      return evaluate(subst(f), varsFor(ow, more));
+    } catch (err) {
+      problems.push(`${ow.kind} ${ow.id}: «${f}»: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }
+  };
+  /** Кубики формулы строкой: '1d10 + 5'. @param {any} f @param {Owner} ow @param {Record<string, number>} [more] @param {number} [plus] */
+  const dice = (f, ow, more, plus = 0) => {
+    try {
+      const r = toDice(subst(f), varsFor(ow, more));
+      r.k += plus;
+      return diceText(r);
+    } catch (err) {
+      problems.push(`${ow.kind} ${ow.id}: «${f}»: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }
+  };
+
+  // хиты как условие («хиты не больше половины») проверяются, когда максимум уже известен
+  const hpNow = st.form ? null : st.hp;
+  /** @param {Entry} e */
+  const hpOk = (e) => e.hp.every((raw) => {
+    const t = parseToken(raw);
+    if (!hpNow) return t.neg;
+    const ok = t.vals.some((v) => (v === 'zero' ? hpNow.cur === 0 : v === 'half' ? hpNow.cur <= Math.floor(hpMaxNow / 2) : false));
+    return t.neg ? !ok : ok;
+  });
+  /** Сумма изменений с ключом. @param {string} k @param {RollCtx} [c] */
+  const sum = (k, c) => bag.get(k, c, hpOk).reduce((s, e) => s + val(e), 0);
+  /** Есть ли флаг. @param {string} k @param {RollCtx} [c] */
+  const flag = (k, c) => bag.get(k, c, hpOk).length > 0;
+  /** Наибольшее (или undefined). @param {string} k @param {RollCtx} [c] */
+  const most = (k, c) => {
+    const l = bag.get(k, c, hpOk);
+    return l.length ? Math.max(...l.map(val)) : undefined;
+  };
+  /** Наименьшее (или undefined). @param {string} k @param {RollCtx} [c] */
+  const least = (k, c) => {
+    const l = bag.get(k, c, hpOk);
+    return l.length ? Math.min(...l.map(val)) : undefined;
+  };
+  /** Произведение множителей. @param {string} k */
+  const mul = (k) => bag.get(k, undefined, hpOk).reduce((s, e) => s * val(e), 1);
+  /** Откуда изменение: для экрана «почему так». @param {string} k @param {RollCtx} [c] */
+  const why = (k, c) => bag.get(k, c, hpOk).map((e) => ({ src: e.src, v: val(e) }));
+
+  // ——— характеристики ———
+  for (const a of D.ABILITIES) {
+    const base = w.scores[a];
+    const add = sum(`ab.${a}`);
+    const cap = most(`ab.${a}.cap`);
+    let s = base + add;
+    if (add > 0) s = Math.min(s, Math.max(base, cap ?? 20));
+    const min = most(`ab.${a}.min`);
+    if (min !== undefined) s = Math.max(s, min);
+    scores[a] = Math.max(1, Math.min(30, s));
+    mod[a] = abMod(scores[a]);
+  }
+
+  // ——— особые величины классов (x.<имя>) ———
+  for (const name of rules.xvars) {
+    const base = most(`x.${name}`);
+    const add = sum(`x.${name}.add`);
+    if (base !== undefined || add) xv[name] = (base ?? 0) + add;
+  }
+
+  // ——— владения ———
+  const first = rules.classes.get(firstCls);
+  /** @type {Set<string>} */
+  const profArmor = new Set(first?.prof?.armor || []);
+  /** @type {Set<string>} */
+  const profWeapon = new Set(first?.prof?.weapons || []);
+  /** @type {Set<string>} */
+  const tools = new Set([...(first?.prof?.tools || []), ...(bg?.tools || [])]);
+  for (const id of Object.keys(w.levels)) {
+    if (id === firstCls) continue;
+    const m = rules.classes.get(id)?.multi?.prof;
+    for (const x of m?.armor || []) profArmor.add(x);
+    for (const x of m?.weapons || []) profWeapon.add(x);
+    for (const x of m?.tools || []) tools.add(x);
+  }
+  for (const k of bag.keys('prof.')) {
+    if (!flag(k)) continue;
+    const [, kind, what] = k.split('.');
+    (kind === 'armor' ? profArmor : kind === 'weapon' ? profWeapon : tools).add(what);
+  }
+  /** @type {Set<string>} */
+  const langs = new Set([...(race?.langs || []), ...(sub?.langs || [])]);
+  /** @type {Set<string>} */
+  const skillProf = new Set(bg?.skills || []);
+  for (const [cid, list] of w.picked) {
+    const from = rules.choices.get(cid)?.c?.from;
+    const isClassSkills = !from && /-skills$/.test(cid) && rules.classes.has(cid.replace(/-skills$/, ''));
+    if (from?.skills || isClassSkills) for (const x of list) skillProf.add(x);
+    if (from?.langs) for (const x of list) langs.add(x);
+    if (from?.tools) for (const x of list) tools.add(x);
+  }
+  for (const x of Array.isArray(b.picks?.['dup-skill']) ? b.picks['dup-skill'] : []) skillProf.add(x);
+  for (const g of b.gain || []) {
+    if (g.kind === 'skill') skillProf.add(g.id);
+    if (g.kind === 'lang') langs.add(g.id);
+    if (g.kind === 'tool') tools.add(g.id);
+  }
+  for (const k of bag.keys('skill.prof.')) if (flag(k)) skillProf.add(k.slice('skill.prof.'.length));
+  for (const k of bag.keys('lang.')) if (flag(k)) langs.add(k.slice('lang.'.length));
+  /** @type {Set<string>} */
+  const saveProf = new Set(first?.saves || []);
+  for (const k of bag.keys('save.prof.')) if (flag(k)) saveProf.add(k.slice('save.prof.'.length));
+
+  /** Владеет ли герой оружием. @param {any} x */
+  const weaponProf = (x) => {
+    const id = x.it.base ?? x.it.id;
+    return profWeapon.has(x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id);
+  };
+
+  // ——— доспех: без владения и тяжёлый без Силы ———
+  /** @type {string[]} */
+  const warn = [];
+  let walkPenalty = 0;
+  /** @param {string} k @param {string} [cond] @param {Owner} src */
+  const synth = (k, src, cond) => {
+    const e = toEntry({ k, if: cond }, src, sctx, subst);
+    if (e) bag.push(e);
+  };
+  for (const x of [armorIt, shieldIt]) {
+    if (!x) continue;
+    const src = { kind: 'armor', id: x.it.id ?? x.it.base ?? x.it.uid, uid: x.it.uid, n: x.rec?.n ?? x.it.name };
+    if (!profArmor.has(x.armor.cat)) {
+      warn.push(`no-prof-armor:${x.it.uid}`);
+      for (const k of ['dis.check-str', 'dis.check-dex', 'dis.save-str', 'dis.save-dex']) synth(k, src);
+      synth('dis.attack', src, 'ab:str|dex');
+      synth('no.cast', src);
+    }
+    if (x.armor.str && scores.str < x.armor.str) {
+      walkPenalty = 10;
+      warn.push(`heavy-armor-str:${x.it.uid}`);
+    }
+    if (x.armor.stealth === 'dis') synth('dis.skill-stealth', src);
+  }
+
+  // ——— проверки, навыки, спасброски ———
+  const half = flag('check.half');
+  /** Бонус проверки характеристики без владения. @param {string} a */
+  const checkBase = (a) => {
+    let extra = 0;
+    if (flag(`check.half.up.${a}`)) extra = Math.ceil(pb / 2);
+    else if (half) extra = Math.floor(pb / 2);
+    return mod[a] + extra + sum(`check.${a}`) + sum('check.all');
+  };
+  /** @type {Record<string, {v:number, prof:number, ab:string}>} */
+  const skills = {};
+  for (const [s, { ab }] of Object.entries(D.SKILLS)) {
+    const has = skillProf.has(s);
+    const exp = has && (flag(`skill.exp.${s}`) || flag(`check.exp.${ab}`));
+    const profLvl = exp ? 2 : has ? 1 : 0;
+    const v = has ? mod[ab] + pb * profLvl + sum(`check.${ab}`) + sum('check.all') : checkBase(ab);
+    skills[s] = { v: v + sum(`skill.${s}`), prof: profLvl || (half || flag(`check.half.up.${ab}`) ? 0.5 : 0), ab };
+  }
+  /** @type {Record<string, number>} */
+  const checks = {};
+  for (const a of D.ABILITIES) checks[a] = checkBase(a);
+  /** @type {Record<string, {v:number, prof:boolean, fail:boolean}>} */
+  const saves = {};
+  for (const a of D.ABILITIES) {
+    const prof = saveProf.has(a);
+    saves[a] = { v: mod[a] + (prof ? pb : 0) + sum(`save.${a}`) + sum('save.all'), prof, fail: flag(`save.fail.${a}`) };
+  }
+  const init = checks.dex + sum('init');
+
+  // ——— хиты ———
+  /** @type {Record<string, {max:number, used:number}>} */
+  const hd = {};
+  let hpBase = 0;
+  (b.lv || []).forEach((/** @type {any} */ e, /** @type {number} */ i) => {
+    const die = rules.classes.get(e.cls)?.hd ?? 0;
+    const gain = i === 0 ? die : e.hp === 'avg' ? hdAvg(die) : Number(e.hp) || 0;
+    hpBase += Math.max(1, gain + mod.con); // хотя бы 1 хит за уровень
+    const key = String(die);
+    hd[key] = hd[key] || { max: 0, used: 0 };
+    hd[key].max++;
+  });
+  for (const [k, v] of Object.entries(st.hd || {})) if (hd[k]) hd[k].used = v;
+  hpMaxNow = hpBase;
+  const hpAdd = bag.get('hp.max').filter((e) => !e.hp.length).reduce((s, e) => s + val(e), 0);
+  hpMaxNow = Math.max(1, Math.floor((hpBase + hpAdd) * bag.get('hp.max.mul').filter((e) => !e.hp.length).reduce((s, e) => s * val(e), 1)));
+  const hp = { max: hpMaxNow, cur: st.hp?.cur ?? hpMaxNow, temp: st.hp?.temp ?? 0 };
+
+  // ——— скорость, чувства ———
+  /** @type {Record<string, number>} */
+  const speedBase = { ...(race?.speed || {}), ...(sub?.speed || {}) };
+  for (const [m, v] of Object.entries(speedBase)) speedNow[m] = v;
+  const walkMax = most('speed.walk');
+  if (walkMax !== undefined) speedNow.walk = Math.max(speedNow.walk ?? 0, walkMax);
+  for (const k of bag.keys('speed.')) {
+    const m = /^speed\.([a-z]+)$/.exec(k);
+    if (!m || m[1] === 'walk' || m[1] === 'mul') continue;
+    const v = most(k);
+    if (v !== undefined) speedNow[m[1]] = Math.max(speedNow[m[1]] ?? 0, v);
+  }
+  for (const k of bag.keys('speed.')) {
+    const m = /^speed\.([a-z]+)\.add$/.exec(k);
+    if (m) speedNow[m[1]] = (speedNow[m[1]] ?? 0) + sum(k);
+  }
+  if (walkPenalty) speedNow.walk = Math.max(0, (speedNow.walk ?? 0) - walkPenalty);
+  const speedMul = mul('speed.mul');
+  /** @type {Record<string, number>} */
+  const speed = {};
+  for (const [m, v] of Object.entries(speedNow)) speed[m] = Math.floor(v * speedMul);
+  /** @type {Record<string, number>} */
+  const senses = {};
+  for (const k of bag.keys('sense.')) {
+    const m = /^sense\.([a-z]+)$/.exec(k);
+    if (m) {
+      const v = most(k);
+      if (v !== undefined) senses[m[1]] = v;
+    }
+  }
+  for (const k of bag.keys('sense.')) {
+    const m = /^sense\.([a-z]+)\.add$/.exec(k);
+    if (m && senses[m[1]] !== undefined) senses[m[1]] += sum(k);
+  }
+
+  // ——— Класс Доспеха ———
+  const ac = (() => {
+    /** @type {Array<{what:string, v:number, src?:any}>} */
+    const parts = [];
+    let base;
+    if (armorIt) {
+      const a = armorIt.armor;
+      const dex = a.dex === true ? mod.dex : typeof a.dex === 'number' ? Math.min(mod.dex, a.dex) : 0;
+      base = a.ac + dex;
+      parts.push({ what: 'armor', v: a.ac, src: { uid: armorIt.it.uid, id: armorIt.it.id } });
+      if (dex) parts.push({ what: 'dex', v: dex });
+    } else {
+      base = 10 + mod.dex;
+      /** @type {any} */
+      let best = null;
+      for (const e of bag.get('ac.calc', undefined, hpOk)) {
+        const v = val(e);
+        if (v > base) {
+          base = v;
+          best = e;
+        }
+      }
+      parts.push(best ? { what: 'calc', v: base, src: best.src } : { what: 'unarmored', v: base });
+    }
+    let v = base;
+    if (shieldIt) {
+      v += shieldIt.armor.ac;
+      parts.push({ what: 'shield', v: shieldIt.armor.ac, src: { uid: shieldIt.it.uid, id: shieldIt.it.id } });
+    }
+    for (const x of why('ac')) {
+      v += x.v;
+      parts.push({ what: 'mod', v: x.v, src: x.src });
+    }
+    const min = most('ac.min');
+    if (min !== undefined && min > v) {
+      v = min;
+      parts.push({ what: 'min', v: min });
+    }
+    return { v, parts };
+  })();
+
+  // ——— заклинательство ———
+  /** @type {any[]} */
+  const spellcasting = [];
+  for (const [cid, k] of Object.entries(w.levels)) {
+    const cast = castOf(rules, cid, w.subs[cid]);
+    if (!cast || k < (cast.from || 1)) continue;
+    const c = { spell: true, cls: cid };
+    const m = mod[cast.ab];
+    const one = { cls: cid, ab: cast.ab, kind: cast.kind, mod: m, dc: 8 + pb + m + sum('spell.dc', c), atk: pb + m + sum('spell.atk', c) };
+    casting[cid] = one;
+    spellcasting.push(one);
+  }
+  /** Пределы: заговоры, известные, подготовленные. */
+  for (const sc of spellcasting) {
+    const ow = /** @type {Owner} */ ({ kind: 'class', id: sc.cls, cls: sc.cls });
+    for (const o of owned) {
+      if (o.cls !== sc.cls || (o.kind !== 'class' && o.kind !== 'subclass')) continue;
+      for (const ch of o.f.choose || []) {
+        if (!ch.from?.spells || ch.total === undefined) continue;
+        const max = calc(ch.total, ow);
+        const have = w.picked.get(ch.id)?.length ?? 0;
+        if (ch.from.spells.lvl?.[0] === 0 && ch.from.spells.lvl.length === 1) sc.cantrips = { max, have, choice: ch.id };
+        else sc.known = { max, have, choice: ch.id };
+      }
+    }
+    const cast = castOf(rules, sc.cls, w.subs[sc.cls]);
+    if (cast?.prep) {
+      const always = new Set(owned.flatMap((o) => (o.cls === sc.cls ? (o.f.spells || []).filter((/** @type {any} */ g) => g.how === 'prepared').map((/** @type {any} */ g) => g.id) : [])));
+      const list = st.prep?.[sc.cls] || [];
+      sc.prep = { max: Math.max(1, calc(cast.prep, ow) ?? 1), have: list.filter((/** @type {string} */ id) => !always.has(id)).length };
+    }
+  }
+  const slotMax = spellSlots(rules, w.levels, w.subs);
+  const slots = slotMax.map((max, i) => {
+    const l = String(i + 1);
+    const extra = st.slots?.extra?.[l] ?? 0;
+    const used = st.slots?.used?.[l] ?? 0;
+    return { lvl: i + 1, max, extra, used, left: Math.max(0, max + extra - used) };
+  });
+  for (const [l, extra] of Object.entries(st.slots?.extra || {})) {
+    const i = Number(l) - 1;
+    if (!slots[i] && extra) slots[i] = { lvl: i + 1, max: 0, extra, used: st.slots?.used?.[l] ?? 0, left: Math.max(0, extra - (st.slots?.used?.[l] ?? 0)) };
+  }
+  // магия договора (колдун): ячейки отдельно, колонки slots и slot_lvl таблицы класса.
+  // Где хранить потраченные ячейки договора, решит тред колдуна (этап F); пока лист показывает только сколько их.
+  /** @type {any} */
+  let pact = null;
+  for (const [cid, k] of Object.entries(w.levels)) {
+    const cast = castOf(rules, cid, w.subs[cid]);
+    if (cast?.slots !== 'pact') continue;
+    const c = rules.classes.get(cid);
+    pact = { cls: cid, n: c?.cols?.slots?.[k - 1] ?? 0, lvl: c?.cols?.slot_lvl?.[k - 1] ?? 0 };
+  }
+
+  // ——— заклинания героя ———
+  /** @type {Map<string, any>} */
+  const spells = new Map();
+  /** @param {string} id @param {any} info */
+  const addSpell = (id, info) => {
+    const rec = rules.spells.get(id);
+    if (!rec || !allowed(rec)) return;
+    const key = `${id}|${info.cls ?? ''}|${info.how}`;
+    if (spells.has(key)) return;
+    spells.set(key, { id, lvl: rec.lvl, school: rec.school, ...info });
+  };
+  for (const o of owned) {
+    for (const ch of o.f.choose || []) {
+      if (!ch.from?.spells) continue;
+      for (const id of w.picked.get(ch.id) || []) addSpell(id, { cls: o.cls, how: rules.spells.get(id)?.lvl === 0 ? 'cantrip' : 'known', by: ch.id });
+    }
+    const ow = ownerOf(o);
+    for (const g of o.f.spells || []) {
+      if (g.at && ownerLvl(ow) < g.at) continue;
+      if (g.if && !splitIf(g.if, sctx, subst)) continue;
+      const id = w.gswap.get(o.f.id)?.get(g.id) ?? g.id;
+      addSpell(id, { cls: g.cls ?? (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab, slot: g.slot, res: g.use ? g.id : undefined });
+    }
+  }
+  for (const [cid, list] of Object.entries(st.prep || {})) for (const id of /** @type {string[]} */ (list)) addSpell(id, { cls: cid, how: 'prepared' });
+  for (const g of b.gain || []) if (g.kind === 'spell') addSpell(g.id, { cls: g.cls, how: 'known', by: 'gain' });
+  const spellList = [...spells.values()].filter((s) => s.how !== 'list').map((s) => {
+    const c = s.cls && casting[s.cls];
+    const ab = s.ab ?? c?.ab;
+    if (!ab) return s;
+    const ctx = { spell: true, spellId: s.id, cls: s.cls, lvl: s.lvl, school: s.school };
+    const m = mod[ab];
+    return { ...s, ab, dc: 8 + pb + m + sum('spell.dc', ctx), atk: pb + m + sum('spell.atk', ctx) };
+  });
+
+  // ——— ресурсы ———
+  /** @type {Record<string, any>} */
+  const res = {};
+  /** @param {string} id @param {any} max @param {any} on @param {Owner} ow @param {any} [die] @param {string} [n] */
+  const addRes = (id, max, on, ow, die, n) => {
+    if (res[id]) return;
+    const m = calc(max, ow) ?? 0;
+    const used = st.res?.[id] ?? 0;
+    res[id] = { id, n, max: m, used, left: Math.max(0, m - used), on, src: ow };
+    if (die !== undefined) res[id].die = calc(die, ow);
+  };
+  for (const o of owned) {
+    const ow = ownerOf(o);
+    for (const r of o.f.res || []) addRes(r.id, r.max, r.on, ow, r.die, r.n);
+    for (const g of o.f.spells || []) if (g.use && !(g.at && ownerLvl(ow) < g.at)) addRes(g.id, g.use.n, g.use.on, ow, undefined, rules.spells.get(g.id)?.n);
+    /** @param {any[]|undefined} list */
+    const actsRes = (list) => {
+      for (const a of list || []) {
+        if (a.use && !(a.at && ownerLvl(ow) < a.at)) addRes(a.id, a.use.n, a.use.on, ow, undefined, a.n);
+        actsRes(a.eff?.acts);
+      }
+    };
+    actsRes(o.f.acts);
+  }
+  for (const k of bag.keys('back.')) {
+    const m = /^back\.(.+)\.([a-z]+)$/.exec(k);
+    if (m && res[m[1]]) res[m[1]].back = { ...(res[m[1]].back || {}), [m[2]]: sum(k) };
+  }
+  /** Заряды вещей: по uid. @type {Record<string, any>} */
+  const charges = {};
+  for (const x of items) {
+    const ch = x.rec?.magic?.charges;
+    if (!ch) continue;
+    const max = calc(ch.max, { kind: 'item', id: x.rec.id }) ?? 0;
+    charges[x.it.uid] = { uid: x.it.uid, id: x.rec.id, max, used: x.it.ch ?? 0, left: Math.max(0, max - (x.it.ch ?? 0)), back: ch.back, on: ch.on };
+  }
+
+  // ——— атаки ———
+  const critRange = least('crit.range') ?? 20;
+  /** @type {any[]} */
+  const attacks = [];
+  for (const x of items) {
+    if (!x.weapon || !allowed(x.rec ?? x.base)) continue;
+    const wp = x.weapon;
+    const props = new Set(wp.props || []);
+    const range = wp.range;
+    const hand = x.it.eq === 'off' ? 'off' : x.it.eq === 'both' ? 'both' : x.it.eq === 'main' ? 'main' : undefined;
+    const opts = [range === 'ranged' ? 'dex' : 'str'];
+    if (props.has('finesse')) opts.push(range === 'ranged' ? 'str' : 'dex');
+    let ab = opts.reduce((best, a) => (mod[a] > mod[best] ? a : best), opts[0]);
+    let abv = mod[ab];
+    // умение «вместо Силы — своя характеристика» (Дубинка друида): только рукопашное
+    if (range === 'melee') {
+      for (const e of bag.get('weapon.ab', undefined, hpOk)) {
+        if (e.src.kind === 'spell' && !(st.act || []).some((/** @type {any} */ a) => a.id === e.src.id && (!a.opts?.uid || a.opts.uid === x.it.uid))) continue;
+        const v = val(e);
+        if (v > abv) {
+          abv = v;
+          ab = 'spell';
+        }
+      }
+    }
+    const prof = weaponProf(x);
+    const atkSet = new Set(['weapon', range]);
+    /** @type {RollCtx} */
+    const ctx = { atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, type: [wp.t] };
+    const loc = local.get(x.it.uid) || [];
+    /** @param {string} k */
+    const plus = (k) => [k, ...['all', 'weapon', range, `${range}-weapon`].map((t) => `${k}.${t}`)];
+    const locSum = (/** @type {string} */ k) => loc.filter((e) => plus(k).includes(e.k)).reduce((s, e) => s + val(e), 0);
+    const atkBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`atk.${t}`, ctx), 0) + locSum('atk');
+    const dmgBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) + locSum('dmg');
+    let die = toDice(hand === 'both' && wp.vers ? wp.vers : wp.d, {});
+    const minDie = range === 'melee' ? most('weapon.die') : undefined;
+    if (minDie && die.dice.length === 1 && die.dice[0].d < minDie) die = { dice: [{ n: die.dice[0].n, d: minDie }], k: die.k };
+    const offNoMod = hand === 'off' && !flag('dmg.offhand.mod');
+    const abDmg = offNoMod ? Math.min(0, abv) : abv;
+    attacks.push({
+      with: x.it.id ?? x.it.base ?? x.it.uid, uid: x.it.uid, n: x.rec?.n ?? x.it.name, kind: 'weapon', range,
+      hit: abv + (prof ? pb : 0) + atkBonus,
+      dmg: diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
+      t: wp.t, ab, prof, eq: x.it.eq, hand, props: [...props],
+      reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
+      crit: critRange, critDice: sum('crit.dice', ctx),
+      magic: !!x.rec?.magic || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
+    });
+  }
+  {
+    // безоружный удар: 1 + Сила, владение есть всегда
+    /** @type {RollCtx} */
+    const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: 'str', prof: true, type: ['blunt'] };
+    const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
+    attacks.push({
+      with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5, ab: 'str', prof: true,
+      hit: mod.str + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
+      dmg: diceText({ dice: [], k: Math.max(0, 1 + mod.str + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
+      t: 'blunt', crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
+    });
+  }
+  // заклинания с атакой или уроном
+  for (const s of spellList) {
+    const rec = rules.spells.get(s.id);
+    if (!rec || !(rec.atk || rec.dmg)) continue;
+    const ow = /** @type {Owner} */ ({ kind: 'spell', id: s.id, cls: s.cls, slot: rec.lvl || undefined });
+    const more = { slot: rec.lvl, tier: tierOf(lvl) };
+    const range = rec.atk ? (rec.atk.startsWith('melee') ? 'melee' : 'ranged') : undefined;
+    const has = new Set([rec.save && 'save', rec.atk && 'atk', rec.dmg && 'dmg', rec.heal && 'heal', rec.conc && 'conc', rec.range === 'touch' && 'touch'].filter(Boolean));
+    const rep = rec.rep !== undefined ? calc(rec.rep, ow, more) : null;
+    const dmg = (rec.dmg || []).map((/** @type {any} */ d) => {
+      const t = Array.isArray(d.t) ? d.t : subst(d.t);
+      /** @type {RollCtx} */
+      const ctx = { spell: true, spellId: s.id, cls: s.cls, lvl: rec.lvl, school: rec.school, type: Array.isArray(t) ? t : [t], has, atk: range ? new Set(['spell', range]) : undefined };
+      const keys = ['all', 'spell', ...(range ? [range, `${range}-spell`] : [])];
+      const plus = keys.flatMap((k) => bag.get(`dmg.${k}`, ctx, hpOk)).filter((e) => !(e.once === 'cast' && rep && rep > 1)).reduce((acc, e) => acc + val(e), 0);
+      return { d: dice(d.d, ow, more, plus), t };
+    });
+    attacks.push({
+      with: s.id, kind: 'spell', cls: s.cls, lvl: rec.lvl, range,
+      hit: rec.atk ? s.atk : undefined,
+      dc: rec.save ? s.dc : undefined, save: rec.save?.ab, half: rec.save?.half,
+      dmg: dmg.map((/** @type {any} */ d) => d.d).join(' + ') || undefined,
+      t: dmg.length === 1 ? dmg[0].t : dmg.map((/** @type {any} */ d) => d.t),
+      rep: rep ?? undefined,
+      crit: rec.atk ? critRange : undefined,
+    });
+  }
+  const attacksPerAction = Math.max(1, most('attacks') ?? 1);
+
+  // ——— умения: что можно сделать ———
+  /** @type {any[]} */
+  const acts = [];
+  /** @param {any} a @param {Owner} ow */
+  const actView = (a, ow) => {
+    const out = /** @type {any} */ ({ id: a.id, n: a.n, cost: a.cost, when: a.when, src: ow, hook: a.hook });
+    // цена — ячейка на выбор: числа показываются для самой младшей подходящей, экран пересчитает под выбранную
+    const paySlot = (a.pay || []).find((/** @type {any} */ p) => p.slot !== undefined);
+    if (paySlot) {
+      ow = { ...ow, slot: typeof paySlot.slot === 'number' ? paySlot.slot : 1 };
+      out.bySlot = true;
+    }
+    if (a.use) out.res = a.id;
+    if (a.pay) out.pay = a.pay.map((/** @type {any} */ p) => ({ ...p, n: p.n === undefined ? 1 : typeof p.n === 'number' || p.n === 'n' ? p.n : p.n }));
+    if (a.if) {
+      const ok = splitIf(a.if, sctx, subst);
+      out.ok = ok !== null;
+    }
+    if (a.save) {
+      const c = ow.cls ? casting[ow.cls] : undefined;
+      out.save = { ab: subst(a.save.ab), dc: a.save.dc === undefined || a.save.dc === 'spell' ? c?.dc ?? Object.values(casting)[0]?.dc : calc(a.save.dc, ow), half: a.save.half };
+    }
+    if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: dice(d.d, ow), t: Array.isArray(d.t) ? d.t : subst(d.t) }));
+    if (a.heal) out.heal = dice(a.heal, ow);
+    if (a.thp) out.thp = dice(a.thp, ow);
+    if (a.roll) {
+      try {
+        out.roll = diceText(toDice(subst(a.roll), varsFor(ow)));
+      } catch {
+        out.roll = null;
+      }
+    }
+    if (a.area) out.area = subst(a.area);
+    if (a.range !== undefined) out.range = a.range;
+    if (a.form) {
+      const f = a.form;
+      out.form = { kind: f.kind, type: f.from?.type, cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
+    }
+    if (a.spell) out.spell = a.spell;
+    if (a.cond) out.cond = a.cond;
+    return out;
+  };
+  for (const o of owned) {
+    const ow = ownerOf(o);
+    for (const a of o.f.acts || []) {
+      if (a.at && ownerLvl(ow) < a.at) continue;
+      acts.push(actView(a, ow));
+    }
+  }
+  for (const x of items) {
+    if (!itemOn(x)) continue;
+    for (const a of x.rec.acts || []) acts.push({ ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }), item: x.it.uid });
+  }
+
+  // ——— защита ———
+  const DMG = Object.keys(D.DAMAGE);
+  /** @param {string} pre */
+  const dmgFlags = (pre) => (flag(`${pre}.all`) ? [...DMG] : DMG.filter((t) => flag(`${pre}.${t}`)));
+  const defense = {
+    res: dmgFlags('res'),
+    imm: DMG.filter((t) => flag(`imm.${t}`)),
+    vuln: dmgFlags('vuln'),
+    cimm: Object.keys(D.CONDITIONS).filter((c) => flag(`cimm.${c}`)),
+    immune: Object.keys(D.TAGS).filter((t) => flag(`immune.${t}`)),
+    ignoreRes: DMG.filter((t) => flag(`ignore.res.${t}`)),
+  };
+  /** @type {Record<string, boolean>} */
+  const no = {};
+  for (const a of D.MOD_SLOTS.act || []) if (flag(`no.${a}`)) no[a] = true;
+
+  // ——— пассивные чувства (сюда нужны режимы бросков, поэтому лист собирается сначала) ———
+  const sheet = {
+    id: hero.id,
+    name: hero.who?.name,
+    lvl,
+    pb,
+    levels: { ...w.levels },
+    subs: { ...w.subs },
+    scores,
+    mod,
+    saves,
+    checks,
+    skills,
+    passive: /** @type {Record<string, number>} */ ({}),
+    init,
+    ac: ac.v,
+    acParts: ac.parts,
+    hp,
+    hd,
+    speed,
+    hover: flag('hover'),
+    senses,
+    langs: [...langs],
+    prof: { armor: [...profArmor], weapons: [...profWeapon], tools: [...tools], skills: [...skillProf], saves: [...saveProf] },
+    defense,
+    cond: [...conds],
+    exh,
+    no,
+    conc: st.conc ?? null,
+    insp: st.insp ?? 0,
+    death: st.death ?? { ok: 0, fail: 0 },
+    spellcasting,
+    slots,
+    pact,
+    spells: spellList,
+    res,
+    charges,
+    x: { ...xv },
+    attacks,
+    attacksPerAction,
+    crit: critRange,
+    acts,
+    flags: {
+      castSomaticFull: flag('cast.somatic.full'),
+      castOpportunity: flag('cast.opportunity'),
+      castForm: flag('cast.form'),
+      breatheWater: flag('breathe.water'),
+      critTakenNear: flag('crit.taken.near'),
+      atkMagic: flag('atk.magic'),
+      reroll1: flag('d20.reroll1'),
+    },
+    carry: Math.floor(scores.str * 15 * mul('carry.mul')),
+    warn,
+    hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, src: e.src })),
+    house: hero.house?.rules ?? {},
+    form: /** @type {any} */ (null),
+    problems,
+    /** Все действующие изменения: для бросков (rolls.js) и экрана «откуда». */
+    changes: bag,
+    /** Посчитать величину изменения в этом листе. */
+    valueOf: val,
+    /** @param {Entry} e */
+    hpOk,
+  };
+  for (const s of ['perception', 'investigation', 'insight']) sheet.passive[s] = passiveOf(sheet, s, sum(`passive.${s}`));
+
+  // ——— облик зверя ———
+  if (st.form) sheet.form = formSheet(sheet, st.form, rules, { calc, dice, sum, flag, most, mul, varsFor, sctx, subst, bag });
+  return sheet;
+}
+
+/**
+ * Пассивное значение навыка: 10 + бонус навыка + прибавки; преимущество +5, помеха −5 (PHB, «Пассивные проверки»).
+ * @param {any} sheet @param {string} skill @param {number} plus
+ */
+function passiveOf(sheet, skill, plus) {
+  const mode = modeOf(sheet, ['d20', 'check', `check-${D.SKILLS[skill].ab}`, 'skill', `skill-${skill}`]);
+  return 10 + sheet.skills[skill].v + plus + 5 * mode;
+}
+
+/**
+ * Режим броска только по изменениям без условий (для пассивных): 1, 0, −1.
+ * @param {any} sheet @param {string[]} keys
+ */
+function modeOf(sheet, keys) {
+  const bag = sheet.changes;
+  const adv = keys.some((k) => bag.get(`adv.${k}`, undefined, sheet.hpOk).length);
+  const dis = keys.some((k) => bag.get(`dis.${k}`, undefined, sheet.hpOk).length);
+  const noadv = keys.some((k) => bag.get(`noadv.${k}`, undefined, sheet.hpOk).length);
+  return (adv && !noadv ? 1 : 0) - (dis ? 1 : 0);
+}
+
+/**
+ * Лист в облике зверя (Дикий облик, PHB 2014): тело зверя (Сила, Ловкость, Телосложение, КД, хиты, скорость, атаки),
+ * свой ум (Интеллект, Мудрость, Харизма). Владения навыками и спасбросками свои плюс зверя; если у обоих —
+ * берётся больший бонус. Умения класса и расы остаются.
+ * @param {any} sheet @param {any} f state.form @param {any} rules @param {any} k помощники derive
+ */
+function formSheet(sheet, f, rules, k) {
+  const c = rules.creatures.get(f.id);
+  if (!c) return { id: f.id, missing: true };
+  /** @type {Record<string, number>} */
+  const scores = { ...sheet.scores };
+  for (const a of ['str', 'dex', 'con']) if (c.ab?.[a] !== undefined) scores[a] = c.ab[a];
+  /** @type {Record<string, number>} */
+  const mod = {};
+  for (const a of D.ABILITIES) mod[a] = abMod(scores[a]);
+  const ow = { kind: 'creature', id: c.id };
+  const hpMax = c.hpAvg ?? (() => {
+    try {
+      return average(c.hp, k.varsFor(ow));
+    } catch {
+      return 0;
+    }
+  })();
+  const acBase = typeof c.ac === 'number' ? c.ac : k.calc(c.ac, ow) ?? 10;
+  const effAc = k.bag.get('ac', undefined, sheet.hpOk).filter((/** @type {any} */ e) => e.src.kind === 'spell' || e.src.kind === 'act').reduce((/** @type {number} */ s, /** @type {any} */ e) => s + sheet.valueOf(e), 0);
+  /** @type {Record<string, number>} */
+  const speed = {};
+  const smul = k.mul('speed.mul');
+  for (const [m, v] of Object.entries(c.speed || {})) if (typeof v === 'number') speed[m] = Math.floor(v * smul);
+  const pb = sheet.pb;
+  /** @type {Record<string, {v:number, prof:boolean}>} */
+  const saves = {};
+  for (const a of D.ABILITIES) {
+    const prof = sheet.saves[a].prof;
+    let v = mod[a] + (prof ? pb : 0);
+    if (c.saves?.[a] !== undefined) v = Math.max(v, c.saves[a]);
+    saves[a] = { v: v + k.sum(`save.${a}`) + k.sum('save.all'), prof: prof || c.saves?.[a] !== undefined };
+  }
+  /** @type {Record<string, {v:number, prof:number, ab:string}>} */
+  const skills = {};
+  for (const [s, { ab }] of Object.entries(D.SKILLS)) {
+    const mine = sheet.skills[s];
+    // своё владение с телом зверя: модификатор зверя + свой бонус мастерства
+    const own = mod[ab] + (mine.v - sheet.mod[ab]);
+    let v = own;
+    if (c.skills?.[s] !== undefined) v = Math.max(own, c.skills[s]);
+    skills[s] = { v, prof: Math.max(mine.prof, c.skills?.[s] !== undefined ? 1 : 0), ab };
+  }
+  /** @type {Record<string, number>} */
+  const senses = { ...sheet.senses };
+  for (const [s, v] of Object.entries(c.senses || {})) if (s !== 'pp' && typeof v === 'number') senses[s] = Math.max(senses[s] ?? 0, v);
+  const magic = k.flag('atk.magic', { atk: new Set(['melee', 'weapon']) });
+  /** @type {any[]} */
+  const attacks = [];
+  for (const a of c.actions || []) {
+    if (a.multi) continue;
+    if (!a.atk) continue;
+    const ctx = { atk: new Set([a.atk.startsWith('melee') ? 'melee' : 'ranged', 'weapon']) };
+    attacks.push({
+      with: a.id, n: a.n, kind: 'creature', range: a.atk.startsWith('melee') ? 'melee' : 'ranged', reach: a.reach,
+      hit: typeof a.hit === 'number' ? a.hit : k.calc(a.hit, ow),
+      dmg: (a.dmg || []).map((/** @type {any} */ d) => k.dice(d.d, ow)).join(' + '),
+      t: a.dmg?.length === 1 ? a.dmg[0].t : (a.dmg || []).map((/** @type {any} */ d) => d.t),
+      magic: magic || k.flag('atk.magic', ctx),
+    });
+  }
+  const multi = (c.actions || []).find((/** @type {any} */ a) => a.multi);
+  return {
+    id: c.id, n: c.n, via: f.via, size: c.size,
+    ac: acBase + effAc,
+    hp: { max: hpMax, cur: f.hp?.cur ?? hpMax, temp: f.hp?.temp ?? 0 },
+    speed, scores, mod, saves, skills, senses,
+    passive: { perception: 10 + skills.perception.v },
+    attacks,
+    multi: multi ? multi.multi : null,
+    res: c.res ?? [], imm: c.imm ?? [], vuln: c.vuln ?? [], cimm: c.cimm ?? [],
+  };
+}
