@@ -190,7 +190,7 @@ export const DAMAGE = {
       act: 'hit',
       feel: { imp: 0.5, reach: 0.8, neigh: 0.7, wave: 0.55, spin: 0.2, tilt: 0.5, press: 1.1, sink: 0.8 },
       tune: { f: 0.5, z: 1.5, ms: 1300, min: 0.3 },
-      settle: { delay: 160, s: 0.55, y: 0.3, tx: -0.35, min: 0.45 },
+      settle: { delay: 0, s: 0.55, y: 0.3, tx: -0.35, min: 0.45 },
     },
     look: { coat: 'acid', min: 0.5, life: 2500, grow: 700, burst: ['steam'] },
     die: { move: { up: 0.2, slide: 0.2, spin: 0.2, sway: 0.3 }, coat: { ch: 'acid', amount: 1, life: 2600 }, around: ['bubbles', 'steam'] },
