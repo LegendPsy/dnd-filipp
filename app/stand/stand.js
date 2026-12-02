@@ -31,7 +31,8 @@ const scene = createScene(root, { clock, seed, still });
 const world = scene.world;
 const board = /** @type {HTMLElement} */ (document.querySelector('.board'));
 const dice = createDice(scene, { table: board, seed: seed === undefined ? undefined : seed + 101 });
-const strikes = createStrikes(scene, { dice });
+// ?gl=0 — рисовать эффекты только на 2D-холсте (сравнить с WebGL)
+const strikes = createStrikes(scene, { dice, gl: q.get('gl') !== '0' });
 // проба: ?necro=hands — некротическая энергия руками из-под края (сравнить с нынешней)
 if (q.get('necro') === 'hands') DAMAGE.necro.look.coat = 'hands';
 

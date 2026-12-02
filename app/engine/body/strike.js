@@ -44,11 +44,11 @@ const BUZZ = /** @type {Record<string, number[]>} */ ({
 
 /**
  * @param {import('./scene.js').Scene} scene
- * @param {{dice?: Dice|null}} [opts]
+ * @param {{dice?: Dice|null, gl?: boolean}} [opts]  gl: false — рисовать только 2D (сравнение)
  */
 export function createStrikes(scene, opts = {}) {
   const world = scene.world;
-  const over = createOverlay(scene);
+  const over = createOverlay(scene, { gl: opts.gl });
   const dice = opts.dice ?? null;
   let seq = 1;
 

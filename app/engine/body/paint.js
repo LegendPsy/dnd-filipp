@@ -12,6 +12,9 @@
 import { CH } from './kinds.js';
 import { seeded } from './rand.js';
 import { TILT } from './dice/draw.js';
+import { ACID, ACID_MATS } from './gl/acid.js';
+import { RADIANCE, RAD_MATS } from './gl/radiance.js';
+import { NECRO, NECRO_MATS } from './gl/necro.js';
 
 /** @typedef {[number, number, number]} RGB */
 /** @typedef {import('./overlay.js').Item} Item */
@@ -19,8 +22,8 @@ import { TILT } from './dice/draw.js';
 /** @typedef {import('./world.js').Rect} Rect */
 /** @typedef {{x: number, y: number}} Vec */
 
-/** Самый тёмный допустимый канал: ниже — это уже тёмное пятно (правило Алексея). */
-export const LIGHT_MIN = 150;
+import { LIGHT_MIN } from './gl/kit.js';
+export { LIGHT_MIN };
 
 /**
  * Цвет для холста. Тёмный цвет — ошибка (завет 5).
@@ -165,7 +168,9 @@ function bodyRect(it, env) {
  * @property {boolean} [clip]   покрытие (по телу) или свободный рисунок
  * @property {number} [life]    жизнь по умолчанию, мс
  * @property {(it: Item, env: Env) => void} [init]
- * @property {(ctx: CanvasRenderingContext2D, it: Item, env: Env) => void} draw
+ * @property {(ctx: CanvasRenderingContext2D, it: Item, env: Env) => void} draw  2D (запасной без WebGL)
+ * @property {(it: Item, env: Env) => void} [glInit]  своё начало для WebGL (после init)
+ * @property {(g: import('./gl/layer.js').Pen, it: Item, env: Env) => void} [gl]  рисунок WebGL (этап W)
  */
 
 /** @type {Record<string, Painter>} */
@@ -1819,4 +1824,18 @@ export function roundRect(g, x, y, w, h, r) {
   g.lineTo(x, y + r);
   g.arcTo(x, y, x + r, y, r);
   g.closePath();
+}
+
+// ═══════════════ WEBGL (этап W) ═══════════════
+// Рисунки, перерисованные для WebGL (gl/*.js), и их материалы-шейдеры.
+// У рисунка без gl рисует 2D-холст, пока его не перенесли (W2).
+
+/** @type {Record<string, string>} */
+export const GL_MATS = { ...ACID_MATS, ...RAD_MATS, ...NECRO_MATS };
+
+for (const [name, P] of Object.entries({ ...ACID, ...RADIANCE, ...NECRO })) {
+  const at = PAINT[name];
+  if (!at) throw new Error(`Нет рисунка ${name} для WebGL`);
+  at.gl = P.draw;
+  at.glInit = P.init;
 }

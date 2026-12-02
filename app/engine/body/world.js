@@ -167,6 +167,26 @@ export class World {
     this._prevTick = -1;
     this._ema = 16;
     this._tick = this._tick.bind(this);
+    if (!this.clock.virtual) this._probe(8);
+  }
+
+  /**
+   * Узнать шаг экрана, пока мир в покое: несколько пустых кадров при
+   * запуске (ничего не рисуется и не двигается). Без этого телефон, слабый
+   * с первого удара, принял бы свои долгие кадры за шаг экрана.
+   * @param {number} n
+   */
+  _probe(n) {
+    let last = -1;
+    const tick = (/** @type {number} */ t) => {
+      if (last >= 0) {
+        const gap = t - last;
+        if (gap > 4 && gap < this.frameStep) this.frameStep = gap;
+      }
+      last = t;
+      if (--n > 0) this.clock.frame(tick);
+    };
+    this.clock.frame(tick);
   }
 
   // ───────────── тела ─────────────
