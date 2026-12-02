@@ -36,7 +36,7 @@ export const PSY = {
       const a = Math.min(1, f) * (1 - k * k * k);
       const cx = r.x + r.w / 2;
       const cy = r.y + r.h / 2;
-      const C = rrPts(r, rad, 0.5, 4);
+      const C = rrPts(r, rad, 0.5, env.low ? 3 : 4);
       const n = C.pts.length >> 1;
       g.add();
       // рябь от середины в начале
@@ -73,7 +73,7 @@ export const PSY = {
             pts.push(cx + ox + x * cs - y * sn, cy + oy + x * sn + y * cs);
           }
           if (part === 1) g.fan(cx + ox, cy + oy, pts.slice(0, -2), () => [c, 0.06 * a]);
-          if (part === 1) g.line(pts, 4.5, c, 0.16 * a, 1, false);
+          if (part === 1 && !env.low) g.line(pts, 4.5, c, 0.16 * a, 1, false);
           g.line(pts, 1.3, c, 0.6 * a * al, 0.3, false);
         }
       }

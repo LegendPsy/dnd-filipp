@@ -59,12 +59,12 @@ export const SLASH = {
       const prof = [];
       for (let i = 0; i <= N; i++) prof.push(Math.pow(Math.sin((Math.PI * i) / N), 0.6));
       g.add();
-      g.line(pts, prof.map((p) => 11 * p), K.glow, prof.map((p) => 0.22 * a * p), 1);
+      if (!env.low) g.line(pts, prof.map((p) => 11 * p), K.glow, prof.map((p) => 0.22 * a * p), 1);
       g.line(pts, prof.map((p) => 3.4 * p), K.glow, prof.map((p) => 0.6 * a * p), 0.5);
       g.line(pts, prof.map((p) => 1.3 * p), hot > 0.3 ? WHITE : K.core, prof.map((p) => (0.5 + 0.45 * hot) * a * p), 0.15);
       // края раны чуть расходятся, тонкие
       const open = (0.9 + 1.4 * ease(k * 1.6)) * (env.still ? 1 : clamp01(t / 160));
-      for (const sg of [-1, 1]) {
+      for (const sg of env.low ? [] : [-1, 1]) {
         const side = offsetPts(pts, (i) => sg * open * prof[i]);
         g.line(side, prof.map((p) => 0.6 * p), K.core, prof.map((p) => 0.42 * a * p), 0.3);
       }
@@ -100,7 +100,7 @@ export const SLASH = {
       g.add();
       // серп и два отстающих отпечатка (смаз движения)
       const N = 22;
-      for (const [lag, al] of env.still ? [[0, 1]] : [[0.24, 0.18], [0.12, 0.35], [0, 1]]) {
+      for (const [lag, al] of env.still || env.low ? [[0, 1]] : [[0.24, 0.18], [0.12, 0.35], [0, 1]]) {
         const uh = Math.max(0, u - lag);
         const tail = Math.max(0, uh - 0.62);
         if (uh - tail < 0.02) continue;
@@ -109,7 +109,7 @@ export const SLASH = {
         const w = [];
         for (let i = 0; i <= N; i++) w.push(Math.pow(i / N, 1.5));
         const ff = fade * al;
-        g.line(pts, w.map((v) => 13 * v + 0.5), K.glow, w.map((v) => 0.15 * ff * v), 1);
+        if (!env.low) g.line(pts, w.map((v) => 13 * v + 0.5), K.glow, w.map((v) => 0.15 * ff * v), 1);
         g.line(pts, w.map((v) => 5 * v + 0.3), K.glow, w.map((v) => 0.5 * ff * v), 0.5);
         g.line(pts, w.map((v) => 1.8 * v + 0.2), lag ? K.core : WHITE, w.map((v) => 0.95 * ff * v), 0.15);
       }

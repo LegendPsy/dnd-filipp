@@ -171,7 +171,7 @@ export const BLUNT = {
           al.push(fade * (0.3 + 0.7 * nz));
         }
         g.over();
-        g.line(pts, wd.map((w) => w * 1.8), K.glow, al.map((v) => 0.16 * v), 1, false);
+        if (!env.low) g.line(pts, wd.map((w) => w * 1.8), K.glow, al.map((v) => 0.16 * v), 1, false);
         g.add();
         g.line(pts, wd.map((w) => w * 0.45), K.core, al.map((v) => 0.3 * v), 0.6, false);
         // крупинки взлетают на фронте

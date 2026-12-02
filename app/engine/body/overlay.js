@@ -145,6 +145,19 @@ export function createOverlay(scene, opts = {}) {
    * @returns {Mat}
    */
   function mat(b) {
+    const got = mats.get(b);
+    if (got) return got;
+    const M = matNow(b);
+    mats.set(b, M);
+    return M;
+  }
+
+  /** Положения тел за этот кадр (тело движется между кадрами, внутри кадра — нет). */
+  /** @type {Map<Body, Mat>} */
+  const mats = new Map();
+
+  /** @param {Body} b @returns {Mat} */
+  function matNow(b) {
     /** @type {Body[]} */
     const chain = [];
     for (let q = /** @type {Body|null} */ (b); q; q = q.parent) chain.unshift(q);
@@ -264,6 +277,7 @@ export function createOverlay(scene, opts = {}) {
   }
 
   function draw() {
+    mats.clear();
     if (!items.length) {
       if (shown) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -456,7 +470,7 @@ export function createOverlay(scene, opts = {}) {
     sprite(paint, o, more = {}) {
       return add({ ...more, paint, clip: false, o });
     },
-    mat,
+    mat: matNow,
     radius,
     clear,
     destroy,

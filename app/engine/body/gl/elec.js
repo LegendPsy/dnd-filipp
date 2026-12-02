@@ -40,13 +40,13 @@ export const ELEC = {
       const k = t / it.life;
       const a = Math.pow(1 - k, 2) * Math.min(1, f);
       const seed = it.o.seed ?? 1;
-      const C = rrPts(r, rad, 1, 6);
+      const C = rrPts(r, rad, 1, env.low ? 3 : 6);
       const n = C.pts.length >> 1;
       /** @type {number[]} */
       const al = [];
       for (let i = 0; i < n; i++) al.push(env.still ? 1 : 0.45 + 0.55 * noise1(C.s[i] * 0.06 + t / 30 + seed));
       g.add();
-      g.line(C.pts, 7, K.glow, al.map((v) => 0.26 * a * (0.6 + 0.4 * v)), 1, false);
+      if (!env.low) g.line(C.pts, 7, K.glow, al.map((v) => 0.26 * a * (0.6 + 0.4 * v)), 1, false);
       g.line(C.pts, 1.6, K.core, al.map((v) => 0.85 * a * v), 0.3, false);
       if (env.still || k > 0.75) return;
       const fade = 1 - k / 0.75;

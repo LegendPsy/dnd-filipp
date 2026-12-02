@@ -43,19 +43,19 @@ export const SOUND = {
       /** Стоячая волна вдоль края: пучности ярче, узлы гаснут. @param {number} s @param {number} total */
       const node = (s, total) => Math.pow(Math.abs(Math.cos((Math.PI * 2 * m * s) / total + ph + drift)), 1.5);
       g.add();
-      const C = rrPts(r, rad, 1, 6);
+      const C = rrPts(r, rad, 1, env.low ? 3 : 6);
       const nC = C.pts.length >> 1;
       /** @type {number[]} */
       const st = [];
       for (let i = 0; i < nC; i++) st.push(node(C.s[i], C.total));
-      g.line(C.pts, 5, K.glow, st.map((s) => 0.2 * a * (0.4 + 0.6 * s)), 1, false);
+      if (!env.low) g.line(C.pts, 5, K.glow, st.map((s) => 0.2 * a * (0.4 + 0.6 * s)), 1, false);
       g.line(C.pts, 1.3, K.core, st.map((s) => 0.85 * a * (0.15 + 0.85 * s)), 0.3, false);
       // волны звона бегут от края внутрь
       const deep = Math.min(22, Math.min(r.w, r.h) * 0.22);
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < (env.low ? 1 : 3); i++) {
         const d = env.still ? (deep * (i + 1)) / 4 : (t * 0.05 + (i * deep) / 3) % deep;
         const u = d / deep;
-        const W = rrPts(r, rad, 1 + d, 5);
+        const W = rrPts(r, rad, 1 + d, env.low ? 3 : 5);
         const nW = W.pts.length >> 1;
         /** @type {number[]} */
         const al = [];
@@ -104,7 +104,7 @@ export const SOUND = {
         for (let j = 0; j <= n; j++) al.push(0.55 + 0.45 * noise1((j / n) * TAU * 1.7 + z * 1.3 + i * 3));
         const w = 1 - i * 0.2;
         if (!env.low) g.line(pts, 12 * w, K.glow, al.map((v) => 0.09 * fall * v), 1, false);
-        g.line(pts, 3 * w, K.glow, al.map((v) => 0.25 * fall * v), 0.8, false);
+        if (!env.low) g.line(pts, 3 * w, K.glow, al.map((v) => 0.25 * fall * v), 0.8, false);
         g.line(pts, 1.1 * w, K.core, al.map((v) => 0.55 * fall * v), 0.3, false);
       }
     },
