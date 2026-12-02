@@ -33,6 +33,8 @@ vec4 shade(){
   float z = uA.w;
   float t = uA.z;
   bool low = uB.z > 0.5;
+  // глубже самой толстой плёнки — пусто, не считать шум
+  if (d > uB.w * 1.5 + 3.0) return vec4(0.0);
   float L = length(p - uB.xy);
   float reach = smoothstep(R, R * 0.55, L + (fbm3(p * 0.05 + z) - 0.5) * R * 0.4);
   if (reach <= 0.0) return vec4(0.0);

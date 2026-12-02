@@ -35,6 +35,7 @@ vec4 shade(){
   float L = length(p - uB.xy);
   float z = uA.w;
   bool low = uB.z > 0.5;
+  if (L > R * 1.2) return vec4(0.0);
   float n = fbm3(p * 0.06 + z);
   float edge = R * (0.72 + 0.45 * n);
   float m = smoothstep(edge, edge * 0.5, L);

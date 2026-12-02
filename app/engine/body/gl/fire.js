@@ -34,6 +34,8 @@ vec4 shade(){
   float dq = length(p - uB.xy) / max(uB.z, 1.0);
   float near = exp(-dq * dq * 1.6);
   if (near < 0.01 && uC.z <= 0.0) return vec4(0.0);
+  // глубоко внутри тела, вдали от отсвета, жара нет — не считать шум
+  if (d > 22.0 && (uC.z <= 0.0 || length(p - uC.xy) > uC.z * 1.6)) return vec4(0.0);
   float t = uA.y;
   bool low = uA.w > 0.5;
   // языки: шум тянется вверх и бежит вверх; flick — быстрое мерцание кромки
