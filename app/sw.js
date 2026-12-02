@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'a0a4f63f85e0';
+const VERSION = '306caeb3073f';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "7d819211275ae166",
@@ -40,7 +40,7 @@ const FILES = {
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "0b323e2efe13b8ab",
+ "engine/shell/version.js": "1cee1369289e411b",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -76,9 +76,16 @@ const FILES = {
  "stand/stand.js": "d54c2fdd6570de5b",
  "texts/markup.js": "4110bda264d3a0fd",
  "texts/ru/spells/cantrips.js": "905589fae684e5dc",
- "texts/ru/spells/index.js": "a6b472c037df3a8f",
+ "texts/ru/spells/index.js": "65a77afcf802d963",
  "texts/ru/spells/level1.js": "c9e2dc64be368947",
  "texts/ru/spells/level2.js": "244a9f7d4c80f0cf",
+ "texts/ru/spells/level3.js": "acb4b5d3e7e5867f",
+ "texts/ru/spells/level4.js": "14e736d33768f046",
+ "texts/ru/spells/level5.js": "2f158660227b7cf9",
+ "texts/ru/spells/level6.js": "775ebbe04797f017",
+ "texts/ru/spells/level7.js": "c4478193ec78af5e",
+ "texts/ru/spells/level8.js": "59d83039b072b63d",
+ "texts/ru/spells/level9.js": "5d5930745e0db92e",
  "texts/types.js": "af5d3474c491356d"
 };
 
