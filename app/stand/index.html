@@ -64,6 +64,21 @@
     <!-- Пульт стенда. Он не часть мира: кнопки здесь без эффектов. -->
     <section class="deck" aria-label="Пульт">
       <p class="hint">Нажми: удар · Проведи: толчок · Держи: тянет</p>
+      <div class="row dice-row" aria-label="Бросить кубик">
+        <button class="die-btn" data-roll="4">к4</button>
+        <button class="die-btn" data-roll="6">к6</button>
+        <button class="die-btn" data-roll="8">к8</button>
+        <button class="die-btn" data-roll="10">к10</button>
+        <button class="die-btn" data-roll="12">к12</button>
+        <button class="die-btn" data-roll="20">к20</button>
+        <button class="die-btn" data-roll="100">к100</button>
+        <button class="die-btn" data-roll="6x8">8к6</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="adv">Преимущество</button>
+        <button class="btn" id="dis">Помеха</button>
+        <button class="btn" id="reroll">Переброс</button>
+      </div>
       <div class="row" role="radiogroup" aria-label="Сила удара">
         <span class="row-label">Сила</span>
         <button class="seg" data-power="1" role="radio">1</button>
@@ -77,7 +92,7 @@
         <button class="btn toggle" id="slow" aria-pressed="false">Медленно</button>
         <button class="btn toggle" id="vibro" aria-pressed="false">Вибрация</button>
       </div>
-      <p class="status" id="status" aria-live="polite">Мир спит</p>
+      <p class="status" id="status" aria-live="polite">Мир спит · кубик можно взять пальцем и бросить</p>
     </section>
   </main>
 </body>
