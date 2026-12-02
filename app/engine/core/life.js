@@ -116,15 +116,15 @@ export function damage(c, cmd) {
       return;
     }
   }
-  hurt(c, rest, !!cmd.crit);
+  hurt(c, rest, !!cmd.crit, { type, taken: n });
   if (st.hp.cur > 0) concCheck(c, n);
 }
 
 /**
  * Урон по хитам героя (после облика): временные хиты, 0 хитов, смерть.
- * @param {Ctx} c @param {number} n @param {boolean} crit
+ * @param {Ctx} c @param {number} n @param {boolean} crit @param {{type?: string, taken?: number}} [hit] вид урона и сколько пришло всего
  */
-function hurt(c, n, crit) {
+function hurt(c, n, crit, hit = {}) {
   const st = c.st;
   const hp = st.hp;
   const t = Math.min(hp.temp, n);
@@ -154,7 +154,12 @@ function hurt(c, n, crit) {
     return die(c, 'massive');
   }
   // Непоколебимая стойкость и подобное: вместо 0 остаётся 1
-  const keep = c.sheet().acts.find((/** @type {any} */ a) => a.hook === 'relentless' && a.res && (c.sheet().res[a.res]?.left ?? 0) > 0);
+  const keep = c.sheet().acts.find((/** @type {any} */ a) => a.hook === 'relentless' && a.res && (c.sheet().res[a.res]?.left ?? 0) > 0 && keepOk(c, a, crit, hit.type));
+  if (keep && keep.save && !graveSave(c, keep, hit.taken ?? n)) {
+    hp.cur = 0;
+    zero(c);
+    return;
+  }
   if (keep) {
     hp.cur = 1;
     st.res = st.res || {};
@@ -167,6 +172,35 @@ function hurt(c, n, crit) {
   }
   hp.cur = 0;
   zero(c);
+}
+
+/**
+ * Подходит ли «вместо 0 остаётся 1» к этому удару: условие вида урона у умения (`!type:rad` — не от излучения)
+ * и «не от критического попадания» у умений со спасброском («Сила могилы»).
+ * @param {Ctx} c @param {any} view @param {boolean} crit @param {string} [type]
+ */
+function keepOk(c, view, crit, type) {
+  const raw = c.rules.acts.get(view.id)?.a;
+  if (raw?.save && crit) return false;
+  for (const part of String(raw?.if || '').split(' & ')) {
+    const m = /^(!?)type:(.+)$/.exec(part.trim());
+    if (!m) continue;
+    const has = !!type && m[2].split('|').includes(type);
+    if (m[1] ? has : !has) return false;
+  }
+  return true;
+}
+
+/**
+ * Спасбросок «Силы могилы»: Харизма, Сл 5 + полученный урон. Провал — хиты 0 и использование не тратится.
+ * @param {Ctx} c @param {any} view @param {number} taken
+ */
+function graveSave(c, view, taken) {
+  const raw = c.rules.acts.get(view.id)?.a;
+  const ab = raw?.save?.ab || 'cha';
+  const dc = 5 + taken;
+  const e = c.d20({ kind: 'save', ab }, { dc, of: view.id });
+  return !!e.ok;
 }
 
 /** Хиты упали до 0: без сознания, спасброски от смерти с нуля, концентрация прерывается. @param {Ctx} c */

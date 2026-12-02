@@ -792,7 +792,14 @@ export function derive(hero, rulesIn, opt = {}) {
     }
     if (a.save) {
       const c = ow.cls ? casting[ow.cls] : undefined;
-      out.save = { ab: subst(a.save.ab), dc: a.save.dc === undefined || a.save.dc === 'spell' ? c?.dc ?? Object.values(casting)[0]?.dc : calc(a.save.dc, ow), half: a.save.half };
+      // Сл, которая зависит от того, что случится (полученный урон «dmg», потраченное «n»), считается в момент действия:
+      // в листе остаётся формулой dcF
+      const later = typeof a.save.dc === 'string' && /\b(dmg|n)\b/.test(a.save.dc);
+      out.save = {
+        ab: subst(a.save.ab),
+        dc: later ? null : a.save.dc === undefined || a.save.dc === 'spell' ? c?.dc ?? Object.values(casting)[0]?.dc : calc(a.save.dc, ow),
+        half: a.save.half, ...(later ? { dcF: a.save.dc } : {}),
+      };
     }
     if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: dice(d.d, ow), t: Array.isArray(d.t) ? d.t : subst(d.t) }));
     if (a.heal) out.heal = dice(a.heal, ow);
@@ -811,6 +818,7 @@ export function derive(hero, rulesIn, opt = {}) {
       out.form = { kind: f.kind, type: f.from?.type, cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
     }
     if (a.spell) out.spell = a.spell;
+    if (a.summon) out.summon = { ...a.summon, ...(a.summon.thp !== undefined ? { thp: dice(a.summon.thp, ow) } : {}) };
     if (a.cond) out.cond = a.cond;
     return out;
   };
