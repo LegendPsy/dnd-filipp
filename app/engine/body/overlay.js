@@ -15,8 +15,8 @@
 // Рисуем в WebGL (этап W, решение Алексея 2026-12-02): рисунок, у которого
 // есть gl (paint.js), рисуется на холсте WebGL (gl/layer.js) в полной
 // чёткости; остальные и все рисунки на телефоне без WebGL2 — на 2D-холсте
-// (запасной, упрощённый). Пока переносятся виды, живут оба холста, у каждого
-// свой слой «над»; холст без рисунков спрятан.
+// (запасной, упрощённый). С W2 все 13 видов рисуются в WebGL, 2D-холст
+// спрятан (кроме пробы «руки» некротики); холст без рисунков спрятан.
 
 import { CH } from './kinds.js';
 import { seeded } from './rand.js';
@@ -80,6 +80,7 @@ export function createOverlay(scene, opts = {}) {
     for (const [name, body] of Object.entries(GL_MATS)) glx.define(name, body);
     // шейдеры начинают собираться сразу и параллельно, первый удар не ждёт
     glx.warm('ink');
+    glx.warm('tex');
     for (const name of Object.keys(GL_MATS)) glx.warm(name);
   }
   let shownGL = false;
@@ -144,6 +145,19 @@ export function createOverlay(scene, opts = {}) {
    * @returns {Mat}
    */
   function mat(b) {
+    const got = mats.get(b);
+    if (got) return got;
+    const M = matNow(b);
+    mats.set(b, M);
+    return M;
+  }
+
+  /** Положения тел за этот кадр (тело движется между кадрами, внутри кадра — нет). */
+  /** @type {Map<Body, Mat>} */
+  const mats = new Map();
+
+  /** @param {Body} b @returns {Mat} */
+  function matNow(b) {
     /** @type {Body[]} */
     const chain = [];
     for (let q = /** @type {Body|null} */ (b); q; q = q.parent) chain.unshift(q);
@@ -263,6 +277,7 @@ export function createOverlay(scene, opts = {}) {
   }
 
   function draw() {
+    mats.clear();
     if (!items.length) {
       if (shown) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -455,7 +470,7 @@ export function createOverlay(scene, opts = {}) {
     sprite(paint, o, more = {}) {
       return add({ ...more, paint, clip: false, o });
     },
-    mat,
+    mat: matNow,
     radius,
     clear,
     destroy,

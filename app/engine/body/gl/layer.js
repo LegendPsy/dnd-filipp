@@ -52,6 +52,7 @@ uniform float uT;
 uniform vec4 uA; uniform vec4 uB; uniform vec4 uC; uniform vec4 uD;
 uniform vec3 uK1; uniform vec3 uK2; uniform vec3 uK3;
 uniform vec4 uS[${MAX_SPOTS}]; uniform vec4 uS2[${MAX_SPOTS}]; uniform int uSN;
+uniform sampler2D uTex;
 out vec4 o;
 const float TAU = 6.28318530718;
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -101,6 +102,19 @@ vec4 shade(){
 }`;
 
 /**
+ * Картинка (кубик для двойников): цвет картинки, подкрашенный цветом пера на долю vK.y.
+ * Тёмные места картинки поднимаются до светлого в общем конце шейдера.
+ */
+const TEX = `
+vec4 shade(){
+  vec4 c = texture(uTex, vUV);
+  if (c.a < 0.004) return vec4(0.0);
+  vec3 rgb = c.rgb / c.a;
+  float l = max(rgb.r, max(rgb.g, rgb.b));
+  return vec4(mix(rgb, vCol.rgb * (0.6 + 0.4 * l), vK.y), c.a * vCol.a);
+}`;
+
+/**
  * @typedef {object} Uniforms  свои числа материала
  * @property {number} [t]  время, мс
  * @property {number[]} [a] @property {number[]} [b] @property {number[]} [c] @property {number[]} [d]  до четырёх чисел
@@ -125,6 +139,7 @@ vec4 shade(){
  * @property {Uniforms|null} u
  * @property {number} first
  * @property {number} count
+ * @property {TexImageSource|null} tex  картинка (только у рисунков картинкой)
  */
 
 /**
@@ -172,11 +187,23 @@ export function createGLLayer(root) {
   });
 
   /** @type {Record<string, string>} тела шейдеров по имени (перо и материалы) */
-  const sources = { ink: INK };
+  const sources = { ink: INK, tex: TEX };
   /** @type {Map<string, {p: WebGLProgram, u: Record<string, WebGLUniformLocation|null>|null, fs: WebGLShader}>} */
   const progs = new Map();
   // сборка шейдеров идёт параллельно, не держит страницу (где умеет)
-  G.getExtension('KHR_parallel_shader_compile');
+  const PCS = G.getExtension('KHR_parallel_shader_compile');
+
+  /**
+   * Материал собран? Пока собирается (где сборка параллельная), рисунок этим
+   * материалом пропускает кадр, а не ждёт: ожидание сборки на слабом
+   * телефоне — долгий кадр. Перо (ink) ждёт всегда.
+   * @param {string} name
+   */
+  function ready(name) {
+    const got = start(name);
+    if (got.u || !PCS || G.isContextLost()) return true;
+    return !!G.getProgramParameter(got.p, PCS.COMPLETION_STATUS_KHR);
+  }
 
   /** Собрать шейдер, не дожидаясь (проверка — при первом рисовании). @param {number} type @param {string} src */
   function shader(type, src) {
@@ -187,7 +214,7 @@ export function createGLLayer(root) {
   }
 
   const vs = shader(G.VERTEX_SHADER, VERT);
-  const UNIFORMS = ['uM', 'uRes', 'uClip', 'uBody', 'uBodyR', 'uKidN', 'uKidA', 'uKidB', 'uKidR', 'uFrame', 'uT', 'uA', 'uB', 'uC', 'uD', 'uK1', 'uK2', 'uK3', 'uS', 'uS2', 'uSN'];
+  const UNIFORMS = ['uM', 'uRes', 'uClip', 'uBody', 'uBodyR', 'uKidN', 'uKidA', 'uKidB', 'uKidR', 'uFrame', 'uT', 'uA', 'uB', 'uC', 'uD', 'uK1', 'uK2', 'uK3', 'uS', 'uS2', 'uSN', 'uTex'];
 
   /** Начать сборку материала (не ждёт). @param {string} name */
   function start(name) {
@@ -240,6 +267,10 @@ export function createGLLayer(root) {
   G.bindVertexArray(null);
 
   let buf = new Float32Array(FV * 6 * 2048);
+  /** Черновики линии (нормали и выносы), растут по надобности. */
+  let LX = new Float32Array(256);
+  let LY = new Float32Array(256);
+  let LM = new Float32Array(256);
   let nv = 0;
   /** @type {Run[]} */
   const runs = [];
@@ -266,10 +297,10 @@ export function createGLLayer(root) {
     buf = next;
   }
 
-  /** @param {string} prog @param {Uniforms|null} u */
-  function run(prog, u) {
-    if (cur && !u && !cur.u && cur.prog === prog && cur.add === addMode && cur.M === itemM && cur.clip === itemClip) return cur;
-    cur = { prog, add: addMode, M: itemM, clip: itemClip, u, first: nv, count: 0 };
+  /** @param {string} prog @param {Uniforms|null} u @param {TexImageSource|null} [tex] */
+  function run(prog, u, tex = null) {
+    if (cur && !u && !cur.u && cur.prog === prog && cur.add === addMode && cur.M === itemM && cur.clip === itemClip && cur.tex === tex) return cur;
+    cur = { prog, add: addMode, M: itemM, clip: itemClip, u, first: nv, count: 0, tex };
     runs.push(cur);
     return cur;
   }
@@ -368,23 +399,26 @@ export function createGLLayer(root) {
     line(pts, w, c, a, soft = 0, caps = true) {
       const n = pts.length >> 1;
       if (n < 2) return;
+      const wN = typeof w === 'number';
+      const aN = typeof a === 'number';
+      if (aN && /** @type {number} */ (a) <= 0.001) return;
       light(c);
       run('ink', null);
-      const W_ = (/** @type {number} */ i) => (typeof w === 'number' ? w : w[i]) / 2;
-      const A_ = (/** @type {number} */ i) => (typeof a === 'number' ? a : a[i]);
       // нормаль и длина выноса в каждой точке (стык — по биссектрисе, не длиннее двух толщин)
-      const nx = new Float32Array(n);
-      const ny = new Float32Array(n);
-      const ml = new Float32Array(n);
+      if (LX.length < n) {
+        LX = new Float32Array(n * 2);
+        LY = new Float32Array(n * 2);
+        LM = new Float32Array(n * 2);
+      }
       for (let i = 0; i < n; i++) {
-        const i0 = Math.max(0, i - 1);
-        const i1 = Math.min(n - 1, i + 1);
+        const i0 = i > 0 ? i - 1 : 0;
+        const i1 = i < n - 1 ? i + 1 : n - 1;
         let dx0 = pts[i * 2] - pts[i0 * 2];
         let dy0 = pts[i * 2 + 1] - pts[i0 * 2 + 1];
         let dx1 = pts[i1 * 2] - pts[i * 2];
         let dy1 = pts[i1 * 2 + 1] - pts[i * 2 + 1];
-        let l0 = Math.hypot(dx0, dy0);
-        let l1 = Math.hypot(dx1, dy1);
+        let l0 = Math.sqrt(dx0 * dx0 + dy0 * dy0);
+        let l1 = Math.sqrt(dx1 * dx1 + dy1 * dy1);
         if (l0 < 1e-6) {
           dx0 = dx1;
           dy0 = dy1;
@@ -396,9 +430,9 @@ export function createGLLayer(root) {
           l1 = l0;
         }
         if (l0 < 1e-6) {
-          nx[i] = 0;
-          ny[i] = 1;
-          ml[i] = 1;
+          LX[i] = 0;
+          LY[i] = 1;
+          LM[i] = 1;
           continue;
         }
         const ax = -dy0 / l0;
@@ -407,7 +441,7 @@ export function createGLLayer(root) {
         const by = dx1 / l1;
         let mx = ax + bx;
         let my = ay + by;
-        const mlen = Math.hypot(mx, my);
+        const mlen = Math.sqrt(mx * mx + my * my);
         if (mlen < 1e-3) {
           mx = ax;
           my = ay;
@@ -415,45 +449,86 @@ export function createGLLayer(root) {
           mx /= mlen;
           my /= mlen;
         }
-        nx[i] = mx;
-        ny[i] = my;
-        ml[i] = Math.min(2, 1 / Math.max(0.5, mx * ax + my * ay));
+        LX[i] = mx;
+        LY[i] = my;
+        LM[i] = Math.min(2, 1 / Math.max(0.5, mx * ax + my * ay));
       }
+      room((n - 1) * 6 + (caps ? 12 : 0));
+      const cr = c[0] / 255;
+      const cg = c[1] / 255;
+      const cb = c[2] / 255;
+      const keep = 1 - soft;
+      let o = nv * FV;
+      let cnt = 0;
+      const B = buf;
+      /** @param {number} x @param {number} y @param {number} al @param {number} v @param {number} cc */
+      const put = (x, y, al, v, cc) => {
+        B[o] = x;
+        B[o + 1] = y;
+        B[o + 2] = cr;
+        B[o + 3] = cg;
+        B[o + 4] = cb;
+        B[o + 5] = al;
+        B[o + 6] = 0;
+        B[o + 7] = v;
+        B[o + 8] = 1;
+        B[o + 9] = cc;
+        B[o + 10] = 0;
+        B[o + 11] = 0;
+        o += FV;
+        cnt++;
+      };
+      let hw0 = (wN ? /** @type {number} */ (w) : /** @type {number[]} */ (w)[0]) / 2;
+      let al0 = aN ? /** @type {number} */ (a) : /** @type {number[]} */ (a)[0];
       for (let i = 0; i < n - 1; i++) {
         const j = i + 1;
-        const h0 = W_(i) + aa;
-        const h1 = W_(j) + aa;
-        const a0 = A_(i);
-        const a1 = A_(j);
-        if (a0 <= 0.001 && a1 <= 0.001) continue;
-        const c0 = (W_(i) / h0) * (1 - soft);
-        const c1 = (W_(j) / h1) * (1 - soft);
-        const x0 = pts[i * 2];
-        const y0 = pts[i * 2 + 1];
-        const x1 = pts[j * 2];
-        const y1 = pts[j * 2 + 1];
-        const e0 = h0 * ml[i];
-        const e1 = h1 * ml[j];
-        room(6);
-        const P = [x0 + nx[i] * e0, y0 + ny[i] * e0, x1 + nx[j] * e1, y1 + ny[j] * e1, x1 - nx[j] * e1, y1 - ny[j] * e1, x0 - nx[i] * e0, y0 - ny[i] * e0];
-        const V = [1, 1, -1, -1];
-        const AA = [a0, a1, a1, a0];
-        const CC = [c0, c1, c1, c0];
-        for (const q of [0, 1, 2, 0, 2, 3]) vert(P[q * 2], P[q * 2 + 1], c, AA[q], 0, V[q], 1, CC[q], 0, 0);
+        const hw1 = (wN ? /** @type {number} */ (w) : /** @type {number[]} */ (w)[j]) / 2;
+        const al1 = aN ? /** @type {number} */ (a) : /** @type {number[]} */ (a)[j];
+        if (al0 > 0.001 || al1 > 0.001) {
+          const h0 = hw0 + aa;
+          const h1 = hw1 + aa;
+          const c0 = (hw0 / h0) * keep;
+          const c1 = (hw1 / h1) * keep;
+          const x0 = pts[i * 2];
+          const y0 = pts[i * 2 + 1];
+          const x1 = pts[j * 2];
+          const y1 = pts[j * 2 + 1];
+          const e0 = h0 * LM[i];
+          const e1 = h1 * LM[j];
+          const ax = x0 + LX[i] * e0;
+          const ay = y0 + LY[i] * e0;
+          const bx = x1 + LX[j] * e1;
+          const by = y1 + LY[j] * e1;
+          const cx = x1 - LX[j] * e1;
+          const cy = y1 - LY[j] * e1;
+          const dx = x0 - LX[i] * e0;
+          const dy = y0 - LY[i] * e0;
+          put(ax, ay, al0, 1, c0);
+          put(bx, by, al1, 1, c1);
+          put(cx, cy, al1, -1, c1);
+          put(ax, ay, al0, 1, c0);
+          put(cx, cy, al1, -1, c1);
+          put(dx, dy, al0, -1, c0);
+        }
+        hw0 = hw1;
+        al0 = al1;
       }
+      nv += cnt;
+      /** @type {Run} */ (cur).count += cnt;
       if (!caps) return;
       // круглые концы: полукруг за последней точкой
       for (const [i, s] of [[0, -1], [n - 1, 1]]) {
-        const a0 = A_(i);
+        const a0 = aN ? /** @type {number} */ (a) : /** @type {number[]} */ (a)[i];
         if (a0 <= 0.001) continue;
         const k = s < 0 ? 1 : n - 2;
-        let dx = pts[i * 2] - pts[(s < 0 ? k : k) * 2];
-        let dy = pts[i * 2 + 1] - pts[(s < 0 ? k : k) * 2 + 1];
+        let dx = pts[i * 2] - pts[k * 2];
+        let dy = pts[i * 2 + 1] - pts[k * 2 + 1];
         const l = Math.hypot(dx, dy) || 1;
         dx /= l;
         dy /= l;
-        const h = W_(i) + aa;
-        const cc = (W_(i) / h) * (1 - soft);
+        const hw = (wN ? /** @type {number} */ (w) : /** @type {number[]} */ (w)[i]) / 2;
+        const h = hw + aa;
+        const cc = (hw / h) * keep;
         const x = pts[i * 2];
         const y = pts[i * 2 + 1];
         const px = -dy * h;
@@ -531,6 +606,20 @@ export function createGLLayer(root) {
     },
 
     /**
+     * Картинка (холст кубика): x, y, w, h — где, a — прозрачность, tint — цвет
+     * подкраски, amount — доля подкраски (0 своя картинка, 1 вся в цвет).
+     * @param {TexImageSource} src @param {number} x @param {number} y @param {number} w @param {number} h
+     * @param {number} a @param {RGB} tint @param {number} [amount]
+     */
+    image(src, x, y, w, h, a, tint, amount = 0.6) {
+      if (w <= 0 || h <= 0 || a <= 0.001) return;
+      light(tint);
+      if (!ready('tex')) return;
+      run('tex', null, src);
+      quad4([x, y, x + w, y, x + w, y + h, x, y + h], [0, 0, 1, 0, 1, 1, 0, 1], tint, a, 0, amount, 0, 0);
+    },
+
+    /**
      * Прямоугольник, каждую точку которого считает материал name (свой шейдер).
      * uv в шейдере — координаты точки в рисунке (как x, y здесь).
      * @param {string} name @param {number} x @param {number} y @param {number} w @param {number} h @param {Uniforms} u
@@ -538,6 +627,7 @@ export function createGLLayer(root) {
     mat(name, x, y, w, h, u) {
       if (w <= 0 || h <= 0) return;
       for (const k of [u.k1, u.k2, u.k3]) if (k) light(k);
+      if (!ready(name)) return;
       run(name, u);
       /** @type {RGB} */
       const white = [255, 255, 255];
@@ -567,8 +657,11 @@ export function createGLLayer(root) {
       cv.width = cw;
       cv.height = ch;
     }
-    cv.style.width = `${w}px`;
-    cv.style.height = `${h}px`;
+    // размер на странице — только когда поменялся (запись стиля каждый кадр стоит пересчёта)
+    if (w !== W || h !== H) {
+      cv.style.width = `${w}px`;
+      cv.style.height = `${h}px`;
+    }
     W = w;
     H = h;
     dpr = d;
@@ -591,6 +684,34 @@ export function createGLLayer(root) {
     cur = null;
   }
 
+  /** Текстуры картинок: одна на холст-источник, обновляется раз за кадр. */
+  /** @type {WeakMap<object, {t: WebGLTexture, frame: number}>} */
+  const texs = new WeakMap();
+  let frameNo = 0;
+
+  /** Текстура картинки (залить свежую, если в этом кадре ещё не заливали). @param {TexImageSource} src */
+  function texOf(src) {
+    let got = texs.get(src);
+    if (!got) {
+      const t = /** @type {WebGLTexture} */ (G.createTexture());
+      G.bindTexture(G.TEXTURE_2D, t);
+      G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.LINEAR);
+      G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MAG_FILTER, G.LINEAR);
+      G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE);
+      G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE);
+      got = { t, frame: -1 };
+      texs.set(src, got);
+    }
+    G.activeTexture(G.TEXTURE0);
+    G.bindTexture(G.TEXTURE_2D, got.t);
+    if (got.frame !== frameNo) {
+      G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, src);
+      G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      got.frame = frameNo;
+    }
+  }
+
   const KA = new Float32Array(MAX_KIDS * 4);
   const KB = new Float32Array(MAX_KIDS * 4);
   const KR = new Float32Array(MAX_KIDS * 4);
@@ -604,6 +725,7 @@ export function createGLLayer(root) {
     G.clearColor(0, 0, 0, 0);
     G.clear(G.COLOR_BUFFER_BIT);
     if (!nv) return;
+    frameNo++;
     G.bindVertexArray(vao);
     G.bindBuffer(G.ARRAY_BUFFER, vbo);
     G.bufferData(G.ARRAY_BUFFER, buf.subarray(0, nv * FV), G.STREAM_DRAW);
@@ -666,6 +788,10 @@ export function createGLLayer(root) {
         G.uniform1i(U.uSN, n);
         G.uniform4fv(U.uS, SA);
         G.uniform4fv(U.uS2, SB);
+      }
+      if (r.tex) {
+        texOf(r.tex);
+        G.uniform1i(U.uTex, 0);
       }
       G.drawArrays(G.TRIANGLES, r.first, r.count);
     }

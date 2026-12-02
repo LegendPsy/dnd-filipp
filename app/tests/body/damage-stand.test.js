@@ -120,7 +120,7 @@ test('проба «руки» (?necro=hands): некротическая эне�
   await context.close();
 });
 
-test('WebGL: кислота, излучение и некротика на холсте WebGL в полной чёткости экрана; ?gl=0 — запасной 2D', async () => {
+test('WebGL: все 13 видов на холсте WebGL в полной чёткости экрана, 2D-холст спрятан; ?gl=0 — запасной 2D', async () => {
   for (const gl of [true, false]) {
     const context = await browser.newContext(iphone().options);
     const page = await context.newPage();
@@ -130,7 +130,7 @@ test('WebGL: кислота, излучение и некротика на хо�
     await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dmg'));
     await advance(page, 50);
     const at = await dexPoint(page);
-    for (const kind of ['acid', 'rad', 'necro']) {
+    for (const kind of ORDER) {
       await page.evaluate(({ kind, at }) => /** @type {any} */ (window).__stand.strikeAt({ kind, ...at, power: 3 }), { kind, at });
       await advance(page, 160);
       const st = await page.evaluate(() => {
@@ -140,6 +140,7 @@ test('WebGL: кислота, излучение и некротика на хо�
           onGL: o.items.filter((/** @type {any} */ i) => i.gl).length,
           on2D: o.items.filter((/** @type {any} */ i) => !i.gl).length,
           glShown: o.glCanvas ? o.glCanvas.style.visibility !== 'hidden' : false,
+          twoShown: o.canvas.style.visibility !== 'hidden',
           glW: o.glCanvas ? o.glCanvas.width : 0,
           cssW: o.canvas.getBoundingClientRect().width,
           dpr: o.dpr,
@@ -150,6 +151,7 @@ test('WebGL: кислота, излучение и некротика на хо�
         assert.equal(st.webgl, true, 'WebGL2 не поднялся');
         assert.ok(st.onGL > 0 && st.glShown, `${kind}: не рисуется в WebGL (${JSON.stringify(st)})`);
         assert.equal(st.on2D, 0, `${kind}: часть рисунков осталась на 2D`);
+        assert.equal(st.twoShown, false, `${kind}: 2D-холст виден, хотя всё рисует WebGL`);
         assert.equal(st.dpr, Math.min(3, st.dev), `${kind}: чёткость ${st.dpr} при экране ${st.dev}`);
         assert.ok(Math.abs(st.glW - st.cssW * st.dpr) <= 2, `${kind}: холст WebGL ${st.glW} точек на ${st.cssW} css`);
       } else {
@@ -312,7 +314,9 @@ test('скорость: слабый Android (процессор ×4), «Все�
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const res = await page.evaluate(async () => {
-    const { world } = /** @type {any} */ (window).__stand;
+    const { world, strikes } = /** @type {any} */ (window).__stand;
+    /** Долгие кадры по рисункам, что были на холсте (для разбора, где тяжело). @type {Record<string, number>} */
+    const where = {};
     // промежутки берём по отметкам самих кадров (время начала кадра), а не по
     // часам после работы: иначе кадр с рисунком и кадр без него выглядят
     // как «поздний» и «ранний», хотя оба успели к своему обновлению экрана
@@ -321,18 +325,22 @@ test('скорость: слабый Android (процессор ×4), «Все�
     let first = true;
     world.on('wake', () => (first = true));
     world.on('frame', (/** @type {number} */ dt) => {
-      if (!first) gaps.push(dt);
+      if (!first) {
+        gaps.push(dt);
+        if (dt > 20) for (const p of new Set(strikes.overlay.items.map((/** @type {any} */ i) => i.paint))) where[p] = (where[p] ?? 0) + 1;
+      }
       first = false;
     });
     /** @type {HTMLButtonElement} */ (document.getElementById('all')).click();
     await new Promise((r) => setTimeout(r, 13 * 1250 + 3500));
-    return { gaps, awake: world.awake };
+    return { gaps, awake: world.awake, where, slowPhone: strikes.overlay.slow, dpr: strikes.overlay.dpr };
   });
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const slow = res.gaps.filter((g) => g > 20).length;
   const share = slow / Math.max(1, res.gaps.length);
   const msg = `кадров ${res.gaps.length}, дольше 20 мс: ${slow} (${(share * 100).toFixed(1)}%)`;
   console.log('виды урона при процессоре ×4:', msg);
+  console.log(`  слабый телефон признан: ${res.slowPhone}, чёткость ${res.dpr}; долгие кадры по рисункам:`, JSON.stringify(res.where));
   assert.ok(res.gaps.length > 300, `слишком мало кадров: ${msg}`);
   assert.ok(share <= 0.05, msg);
   assert.equal(res.awake, false, 'после «Все» мир не уснул');
