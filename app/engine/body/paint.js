@@ -552,72 +552,126 @@ export const PAINT = {
     },
   },
 
-  // Кислота: светлые потёки бегут вниз, вокруг точки светлое травление.
+  // Кислота: от точки расползается разъедание — пятно с неровной светлой
+  // кромкой, по кромке шипят и лопаются пузырьки, вокруг брызги-оспинки.
   acid: {
     clip: true,
-    init(it) {
+    init(it, env) {
       const { P, f, at } = it.o;
       const r = /** @type {Rect} */ (it.body?.rect);
       const rnd = it.rand;
+      const ff = Math.min(1, f);
       const q = insideR(r, at) ? at : nearestR(r, at);
-      const n = 3 + Math.round((1 + P * 0.5) * Math.min(1, f));
-      const drips = [];
-      for (let i = 0; i < n; i++) {
-        const x0 = q.x + (rnd() - 0.5) * 2 * (8 + 3 * P);
-        const y0 = q.y + (rnd() - 0.3) * 8;
-        drips.push({ x0, y0, w: 2.2 + 2.6 * rnd(), v: 0.022 + 0.04 * rnd(), max: r.y + r.h - y0 + 6, d: rnd() * 140, wob: (rnd() - 0.5) * 3 });
+      /** неровный край: три волны с разными фазами */
+      const edge = () => {
+        const ph = [rnd() * TAU, rnd() * TAU, rnd() * TAU];
+        const am = [0.1 + 0.08 * rnd(), 0.07 + 0.05 * rnd(), 0.04 + 0.03 * rnd()];
+        return (/** @type {number} */ a) => 1 + am[0] * Math.sin(3 * a + ph[0]) + am[1] * Math.sin(5 * a + ph[1]) + am[2] * Math.sin(9 * a + ph[2]);
+      };
+      const spots = [{ x: q.x, y: q.y, R: (10 + 3.2 * P) * (0.55 + 0.45 * ff), d: 0, e: edge() }];
+      const ns = Math.round((2 + 0.7 * P) * ff * (env.low ? 0.6 : 1));
+      for (let i = 0; i < ns; i++) {
+        const a = rnd() * TAU;
+        const dist = spots[0].R * (1.5 + 1.3 * rnd());
+        spots.push({ x: q.x + Math.cos(a) * dist, y: q.y + Math.sin(a) * dist, R: 2.2 + 2.8 * rnd(), d: 60 + 220 * rnd(), e: edge() });
+      }
+      const fizz = [];
+      const nf = Math.round((7 + 2 * P) * ff * (env.low ? 0.5 : 1));
+      for (let i = 0; i < nf; i++) {
+        fizz.push({ s: rnd() < 0.75 ? 0 : 1 + Math.floor(rnd() * (spots.length - 1)), a: rnd() * TAU, st: 120 + rnd() * it.life * 0.5, dur: 240 + 220 * rnd(), rad: 0.8 + 1.2 * rnd() });
       }
       const pits = [];
-      const m = 6 + Math.round(4 * rnd());
+      const m = 5 + Math.round(3 * rnd());
       for (let i = 0; i < m; i++) {
         const a = rnd() * TAU;
-        const rr = rnd() * (10 + 3 * P);
-        pits.push({ x: q.x + Math.cos(a) * rr, y: q.y + Math.sin(a) * rr, rx: 1.2 + 2 * rnd(), ry: 0.9 + 1.4 * rnd(), a: rnd() * Math.PI });
+        pits.push({ a, u: Math.sqrt(rnd()) * 0.75, rx: 0.9 + 1.4 * rnd(), ry: 0.7 + 0.9 * rnd(), rot: rnd() * Math.PI });
       }
-      it.data = { q, drips, pits };
+      it.data = { spots, fizz, pits };
     },
     draw(ctx, it, env) {
-      const { K, f, P } = it.o;
-      const { q, drips, pits } = it.data;
+      const { K, f } = it.o;
+      const { spots, fizz, pits } = it.data;
       const k = it.t / it.life;
-      let a = k < 0.45 ? 1 : Math.pow(1 - (k - 0.45) / 0.55, 1.2);
+      let a = k < 0.5 ? 1 : Math.pow(1 - (k - 0.5) / 0.5, 1.2);
       a *= Math.min(1, f);
+      const grow = Math.max(1, it.o.grow);
       ctx.globalCompositeOperation = 'lighter';
-      glowDisc(ctx, q, 10 + 3 * P, [
-        [0, K.glow, 0.32 * a],
-        [1, K.glow, 0],
-      ]);
-      ctx.lineCap = 'round';
-      for (const d of drips) {
-        const tt = it.t - d.d;
-        if (tt < 0) continue;
-        const L = env.still ? d.max * 0.55 : Math.min(d.max, d.v * tt * (1 - 0.25 * clamp01(tt / 2000)));
-        const x1 = d.x0 + d.wob * clamp01(L / 40);
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.strokeStyle = col(K.glow, 0.5 * a);
-        ctx.lineWidth = d.w;
+      ctx.lineJoin = 'round';
+      /** радиус пятна сейчас: быстро разъедает, потом медленно ползёт */
+      const radOf = (/** @type {any} */ sp) => {
+        const tt = it.t - sp.d;
+        if (tt <= 0) return 0;
+        if (env.still) return sp.R;
+        return sp.R * (ease(tt / grow) * 0.85 + 0.15 * clamp01((tt - grow) / 1600));
+      };
+      for (const sp of spots) {
+        const R = radOf(sp);
+        if (R < 0.5) continue;
         ctx.beginPath();
-        ctx.moveTo(d.x0, d.y0);
-        ctx.lineTo(x1, d.y0 + L);
-        ctx.stroke();
-        ctx.fillStyle = col(K.glow, 0.6 * a);
-        ctx.beginPath();
-        ctx.arc(x1, d.y0 + L, d.w * 0.62, 0, TAU);
+        for (let i = 0; i <= 36; i++) {
+          const an = (i / 36) * TAU;
+          const rr = R * sp.e(an);
+          const x = sp.x + Math.cos(an) * rr;
+          const y = sp.y + Math.sin(an) * rr;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        // травлёная середина светлее к кромке, кромка яркая и мягкая: края разъедания
+        // на слабом телефоне ровная заливка и без широкой мягкой кромки
+        if (env.low) ctx.fillStyle = col(K.glow, 0.2 * a);
+        else {
+          const gf = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, R * 1.25);
+          gf.addColorStop(0, col(K.core, 0.1 * a));
+          gf.addColorStop(0.8, col(K.glow, 0.24 * a));
+          gf.addColorStop(1, col(K.glow, 0.3 * a));
+          ctx.fillStyle = gf;
+        }
         ctx.fill();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = col(K.core, 0.7 * a);
-        ctx.lineWidth = Math.max(0.7, d.w * 0.32);
-        ctx.beginPath();
-        ctx.moveTo(d.x0 - d.w * 0.18, d.y0);
-        ctx.lineTo(x1 - d.w * 0.18, d.y0 + L);
+        if (!env.low) {
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = col(K.glow, 0.1 * a);
+          ctx.stroke();
+        }
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = col(mix(K.glow, K.core, 0.5), 0.6 * a);
         ctx.stroke();
       }
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = col(K.core, 0.38 * a);
+      // оспинки внутри главного пятна
+      const S0 = spots[0];
+      const R0 = radOf(S0);
+      ctx.fillStyle = col(K.core, 0.45 * a);
       for (const p of pits) {
+        const rr = R0 * p.u;
+        if (rr < 1) continue;
         ctx.beginPath();
-        ctx.ellipse(p.x, p.y, p.rx, p.ry, p.a, 0, TAU);
+        ctx.ellipse(S0.x + Math.cos(p.a) * rr, S0.y + Math.sin(p.a) * rr, p.rx, p.ry, p.rot, 0, TAU);
         ctx.fill();
+      }
+      if (env.still) return;
+      // шипение: пузырьки на кромке растут и лопаются
+      ctx.lineWidth = 0.9;
+      for (const b of fizz) {
+        const tt = it.t - b.st;
+        if (tt < 0 || tt > b.dur + 120) continue;
+        const sp = spots[b.s];
+        const R = radOf(sp);
+        if (R < 1) continue;
+        const rr = R * sp.e(b.a);
+        const x = sp.x + Math.cos(b.a) * rr;
+        const y = sp.y + Math.sin(b.a) * rr - 2 * clamp01(tt / b.dur);
+        if (tt <= b.dur) {
+          ctx.strokeStyle = col(K.core, 0.85 * a);
+          ctx.beginPath();
+          ctx.arc(x, y, b.rad * (0.5 + 0.5 * ease(tt / b.dur)), 0, TAU);
+          ctx.stroke();
+        } else {
+          const pp = (tt - b.dur) / 120;
+          ctx.strokeStyle = col(K.core, 0.7 * a * (1 - pp));
+          ctx.beginPath();
+          ctx.arc(x, y, b.rad * (1 + pp), 0, TAU);
+          ctx.stroke();
+        }
       }
     },
   },
@@ -698,29 +752,85 @@ export const PAINT = {
     },
   },
 
-  // Некротическая энергия: цвет уходит пятном от точки — тело бледнеет
-  // (светлая вуаль, без темноты), потом цвет возвращается.
+  // Некротическая энергия: жизнь уходит из тела. От точки по телу ползут
+  // сухие светлые прожилки, как у увядающего листа, тело бледнеет (светлая
+  // вуаль, без темноты), потом цвет возвращается.
   wither: {
     clip: true,
-    init(it) {
-      const { at } = it.o;
+    init(it, env) {
+      const { P, f, at } = it.o;
       const r = /** @type {Rect} */ (it.body?.rect);
-      it.data = { c: insideR(r, at) ? at : nearestR(r, at), R: Math.hypot(r.w, r.h) * 1.05 };
+      const rnd = it.rand;
+      const ff = Math.min(1, f);
+      const c = insideR(r, at) ? at : nearestR(r, at);
+      const maxL = Math.hypot(r.w, r.h) * (0.26 + 0.2 * ff) * (0.85 + 0.05 * P);
+      /** @type {{x1: number, y1: number, x2: number, y2: number, b: number, w: number}[]} */
+      const segs = [];
+      const step = env.low ? 7 : 5;
+      /**
+       * Прожилка: блуждает с плавным изгибом, иногда ветвится.
+       * @param {number} x @param {number} y @param {number} h @param {number} L0 @param {number} L @param {number} w @param {number} depth
+       */
+      const vein = (x, y, h, L0, L, w, depth) => {
+        let turn = (rnd() - 0.5) * 0.12;
+        for (let d = 0; d < L; d += step) {
+          turn += (rnd() - 0.5) * 0.09;
+          turn = Math.max(-0.16, Math.min(0.16, turn));
+          h += turn;
+          const nx = x + Math.cos(h) * step;
+          const ny = y + Math.sin(h) * step;
+          const b = (L0 + d + step) / maxL;
+          segs.push({ x1: x, y1: y, x2: nx, y2: ny, b, w: w * (1 - 0.6 * (d / L)) });
+          x = nx;
+          y = ny;
+          if (depth < 2 && rnd() < 0.16) {
+            const sg = rnd() < 0.5 ? -1 : 1;
+            vein(x, y, h + sg * (0.55 + 0.4 * rnd()), L0 + d, (L - d) * (0.35 + 0.3 * rnd()), w * 0.65, depth + 1);
+          }
+        }
+      };
+      const n = 3 + Math.round(rnd() * 2);
+      for (let i = 0; i < n; i++) {
+        vein(c.x, c.y, (i / n) * TAU + (rnd() - 0.5) * 0.7, 0, maxL * (0.55 + 0.45 * rnd()), 1.3, 0);
+      }
+      it.data = { c, R: Math.hypot(r.w, r.h) * 1.05, segs };
     },
     draw(ctx, it, env) {
       const { K, f } = it.o;
-      const { c, R } = it.data;
+      const { c, R, segs } = it.data;
       const { r } = bodyRect(it, env);
       const k = it.t / it.life;
       const g = env.still ? 1 : ease(it.t / Math.max(1, it.o.grow));
       let a = k < 0.45 ? 1 : Math.pow(1 - (k - 0.45) / 0.55, 1.1);
       a *= Math.min(1, f * 1.1);
+      // вуаль: цвет уходит пятном от точки
       const gr = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, Math.max(2, R * g));
-      gr.addColorStop(0, col([228, 224, 234], 0.5 * a));
-      gr.addColorStop(0.75, col(K.glow, 0.42 * a));
+      gr.addColorStop(0, col([234, 238, 234], 0.42 * a));
+      gr.addColorStop(0.7, col(K.glow, 0.3 * a));
       gr.addColorStop(1, col(K.glow, 0));
       ctx.fillStyle = gr;
       ctx.fillRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4);
+      // сухие прожилки растут от точки
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      const gv = env.still ? 1 : ease(it.t / Math.max(1, it.o.grow * 1.2));
+      for (const pass of env.low ? [1] : [0, 1]) {
+        ctx.beginPath();
+        for (const sg of segs) {
+          if (sg.b > gv) continue;
+          const u = clamp01((gv - sg.b) / 0.06);
+          ctx.moveTo(sg.x1, sg.y1);
+          ctx.lineTo(sg.x1 + (sg.x2 - sg.x1) * u, sg.y1 + (sg.y2 - sg.y1) * u);
+        }
+        if (pass === 0) {
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = col(K.glow, 0.2 * a);
+        } else {
+          ctx.lineWidth = env.low ? 1.1 : 0.8;
+          ctx.strokeStyle = col(mix(K.core, K.glow, 0.45), (env.low ? 0.7 : 0.6) * a);
+        }
+        ctx.stroke();
+      }
     },
   },
 
@@ -1093,55 +1203,185 @@ export const PAINT = {
     },
   },
 
-  // Излучение: лучи из тела (или кубика) наружу, за края.
+  // Излучение: мягкие лучи света из тела (или кубика) наружу — тонкие
+  // светлые полосы с ореолом, чуть поворачиваются, по ним летят искорки;
+  // в середине короткий крестовой блик.
   rays: {
-    life: 700,
-    init(it) {
-      const { P, die } = it.o;
+    life: 900,
+    init(it, env) {
+      const { P } = it.o;
       const rnd = it.rand;
-      const n = 10 + Math.round(P / 2);
+      const n = 7 + Math.round(P / 2);
       const rs = [];
-      for (let i = 0; i < n; i++) rs.push({ a: (i / n) * TAU + (rnd() - 0.5) * 0.35, w: 4 + 5 * rnd(), l: 0.75 + 0.5 * rnd() });
-      it.data = { rs, P, die };
+      for (let i = 0; i < n; i++) {
+        rs.push({ a: (i / n) * TAU + (rnd() - 0.5) * 0.5, w: 1 + 1.4 * rnd(), l: 0.65 + 0.6 * rnd(), d: rnd() * 70 });
+      }
+      const motes = [];
+      const m = Math.round((6 + P) * (env.low ? 0.5 : 1));
+      for (let i = 0; i < m; i++) motes.push({ a: rnd() * TAU, v: 0.6 + 0.5 * rnd(), st: rnd() * 160, s: 0.7 + 0.9 * rnd() });
+      it.data = { rs, motes, twist: (rnd() < 0.5 ? -1 : 1) * 0.12 };
     },
     draw(ctx, it, env) {
       const { K, f, P, die } = it.o;
       const k = it.t / it.life;
-      const rise = env.still ? 1 : clamp01(it.t / 80);
-      const a = rise * Math.pow(1 - k, 1.6) * Math.min(1, f ?? 1);
+      const rise = env.still ? 1 : clamp01(it.t / 90);
+      const a = rise * Math.pow(1 - k, 1.5) * Math.min(1, f ?? 1);
       /** @type {Vec} */
       let c;
       let r0;
       let L;
       if (die) {
         c = dieAt(die);
-        r0 = die.r * 0.6;
-        L = die.r * 2.6;
+        r0 = die.r * 0.55;
+        L = die.r * 2.8;
       } else {
         const r = /** @type {Rect} */ (it.body?.rect);
         c = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-        r0 = Math.min(r.w, r.h) * 0.3;
-        L = Math.max(r.w, r.h) * 0.75 + 12 + 6 * P;
+        r0 = Math.min(r.w, r.h) * 0.18;
+        L = Math.max(r.w, r.h) * 0.8 + 14 + 6 * P;
       }
+      const spin = env.still ? 0 : it.data.twist * ease(k);
       ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
       for (const ray of it.data.rs) {
-        const cs = Math.cos(ray.a);
-        const sn = Math.sin(ray.a);
-        const len = L * ray.l * (env.still ? 1 : 0.6 + 0.4 * ease(it.t / 160));
+        const tt = it.t - ray.d;
+        if (tt < 0 && !env.still) continue;
+        const an = ray.a + spin;
+        const cs = Math.cos(an);
+        const sn = Math.sin(an);
+        const len = L * ray.l * (env.still ? 1 : 0.35 + 0.65 * ease(tt / 220));
         const bx = c.x + cs * r0;
         const by = c.y + sn * r0;
         const tx = c.x + cs * len;
         const ty = c.y + sn * len;
         const g = ctx.createLinearGradient(bx, by, tx, ty);
-        g.addColorStop(0, col(K.core, 0.55 * a));
+        g.addColorStop(0, col(K.core, 0));
+        g.addColorStop(0.18, col(K.core, 0.8 * a));
+        g.addColorStop(0.55, col(K.glow, 0.35 * a));
         g.addColorStop(1, col(K.glow, 0));
-        ctx.fillStyle = g;
+        ctx.strokeStyle = g;
         ctx.beginPath();
-        ctx.moveTo(bx - sn * ray.w * 0.5, by + cs * ray.w * 0.5);
+        ctx.moveTo(bx, by);
         ctx.lineTo(tx, ty);
-        ctx.lineTo(bx + sn * ray.w * 0.5, by - cs * ray.w * 0.5);
-        ctx.closePath();
+        // мягкий ореол луча; на слабом телефоне только сам луч, чуть толще
+        if (!env.low) {
+          ctx.globalAlpha = 0.28;
+          ctx.lineWidth = ray.w * 5;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        ctx.lineWidth = env.low ? ray.w * 1.4 : ray.w;
+        ctx.stroke();
+      }
+      // крестовой блик: длинная тонкая горизонталь и короткая вертикаль
+      const fl = (die ? die.r * 2.2 : L * 0.75) * (env.still ? 1 : 0.5 + 0.5 * ease(it.t / 160));
+      /** @type {[number, number, number][]} */
+      const flare = env.low ? [[1, 0, 1]] : [[1, 0, 1], [0, 1, 0.45]];
+      for (const [dx, dy, s] of flare) {
+        const g = ctx.createLinearGradient(c.x - dx * fl * s, c.y - dy * fl * s, c.x + dx * fl * s, c.y + dy * fl * s);
+        g.addColorStop(0, col(K.core, 0));
+        g.addColorStop(0.5, col(K.core, 0.85 * a));
+        g.addColorStop(1, col(K.core, 0));
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(c.x - dx * fl * s, c.y - dy * fl * s);
+        ctx.lineTo(c.x + dx * fl * s, c.y + dy * fl * s);
+        ctx.stroke();
+      }
+      glowDisc(ctx, c, r0 + 8, [
+        [0, K.core, 0.5 * a],
+        [1, K.glow, 0],
+      ]);
+      if (env.still) return;
+      // искорки летят по лучам наружу
+      for (const m of it.data.motes) {
+        const tt = it.t - m.st;
+        if (tt < 0) continue;
+        const u = clamp01(tt / (it.life - m.st));
+        const rr = r0 + L * m.v * ease(u);
+        const ma = a * (1 - u);
+        ctx.fillStyle = col(K.core, 0.9 * ma);
+        ctx.beginPath();
+        ctx.arc(c.x + Math.cos(m.a + spin) * rr, c.y + Math.sin(m.a + spin) * rr, m.s, 0, TAU);
         ctx.fill();
+      }
+    },
+  },
+
+  // Некротическая энергия: жизнь высасывается — бледные огоньки со всех
+  // сторон стягиваются по спирали в точку удара и гаснут в ней. У кубика
+  // огоньки уходят из него вверх.
+  drain: {
+    life: 1300,
+    init(it, env) {
+      const { P, x, y, die } = it.o;
+      const rnd = it.rand;
+      const n = Math.round((die ? 7 + P : 14 + 2 * P) * (env.low ? 0.6 : 1));
+      const ws = [];
+      for (let i = 0; i < n; i++) {
+        ws.push({
+          th: rnd() * TAU,
+          R0: die ? die.r * 0.5 * rnd() : 46 + 64 * rnd() + 6 * P,
+          spin: (rnd() < 0.5 ? -1 : 1) * (0.5 + 0.6 * rnd()),
+          born: rnd() * 280,
+          life: 620 + 380 * rnd(),
+          sz: 1.4 + 1.4 * rnd(),
+          up: 26 + 26 * rnd(),
+          ph: rnd() * TAU,
+        });
+      }
+      it.data = { ws, at: die ? null : { x, y } };
+    },
+    draw(ctx, it, env) {
+      if (env.still) return;
+      const { K, die } = it.o;
+      const at = die ? dieAt(die) : it.data.at;
+      const k = it.t / it.life;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      let arrived = 0;
+      /** где огонёк в долю жизни u @param {any} w @param {number} u */
+      const pos = (w, u) => {
+        if (die) {
+          const e = ease(u);
+          return { x: at.x + Math.cos(w.th) * w.R0 + Math.sin(u * 5 + w.ph) * 3 * e, y: at.y + Math.sin(w.th) * w.R0 * 0.5 - w.up * e };
+        }
+        const rr = w.R0 * (1 - Math.pow(u, 1.7));
+        const an = w.th + w.spin * u;
+        return { x: at.x + Math.cos(an) * rr, y: at.y + Math.sin(an) * rr };
+      };
+      for (const w of it.data.ws) {
+        const age = it.t - w.born;
+        if (age < 0) continue;
+        if (age > w.life) {
+          arrived++;
+          continue;
+        }
+        const u = age / w.life;
+        const al = (u < 0.15 ? u / 0.15 : 1) * (u > 0.8 ? (1 - u) / 0.2 : 1);
+        // мягкий огонёк с тающим хвостом из капель света (без твёрдой головки)
+        for (let j = 5; j >= 0; j -= env.low ? 2 : 1) {
+          const p = pos(w, Math.max(0, u - j * 0.028));
+          const fade = 1 - j / 6;
+          ctx.fillStyle = col(K.glow, 0.16 * al * fade);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, w.sz * (1.2 + 1.6 * fade), 0, TAU);
+          ctx.fill();
+        }
+        const p = pos(w, u);
+        ctx.fillStyle = col(K.core, 0.7 * al);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, w.sz * 0.6, 0, TAU);
+        ctx.fill();
+      }
+      // в точке удара огоньки собираются в бледный свет и гаснут вместе с ним
+      if (!die && arrived > 0) {
+        const share = arrived / it.data.ws.length;
+        glowDisc(ctx, at, 10 + 8 * share, [
+          [0, K.core, 0.4 * share * (1 - k)],
+          [1, K.glow, 0],
+        ]);
       }
     },
   },
