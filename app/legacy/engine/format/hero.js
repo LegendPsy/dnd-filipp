@@ -1,0 +1,1039 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/format/hero.js
+import * as D from './dict.js';
+import { evaluate } from './formula.js';
+import { Report, isObj, isInt, shape, checkModList } from './check.js';
+export function classSlots(kind, k) {
+    if (kind === 'full')
+        return D.FULL_SLOTS[k - 1] || [];
+    if (kind === 'half')
+        return k >= 2 ? D.FULL_SLOTS[Math.ceil(k / 2) - 1] : [];
+    if (kind === 'half-up')
+        return k >= 1 ? D.FULL_SLOTS[Math.ceil(k / 2) - 1] : [];
+    if (kind === 'third')
+        return k >= 3 ? D.FULL_SLOTS[Math.ceil(k / 3) - 1] : [];
+    return [];
+}
+export function castOf(rules, cls, sub) {
+    var _a, _b;
+    return ((_a = rules.classes.get(cls)) === null || _a === void 0 ? void 0 : _a.cast) || (sub ? (_b = rules.subclasses.get(sub)) === null || _b === void 0 ? void 0 : _b.cast : undefined);
+}
+export function maxSpellLvl(cast, cls, k) {
+    var _a, _b, _c;
+    if (!cast)
+        return 0;
+    if (cast.from && k < cast.from)
+        return 0;
+    if (cast.slots === 'pact')
+        return (_c = (_b = (_a = cls === null || cls === void 0 ? void 0 : cls.cols) === null || _a === void 0 ? void 0 : _a.slot_lvl) === null || _b === void 0 ? void 0 : _b[k - 1]) !== null && _c !== void 0 ? _c : 0;
+    return classSlots(cast.slots, k).length;
+}
+export function spellSlots(rules, levels, subs = {}) {
+    const casters = Object.entries(levels)
+        .map(([id, k]) => ({ cast: castOf(rules, id, subs[id]), k }))
+        .filter((x) => x.cast && x.cast.slots !== 'pact' && x.cast.slots !== 'none' && classSlots(x.cast.slots, x.k).length);
+    if (!casters.length)
+        return [];
+    if (casters.length === 1)
+        return [...classSlots(casters[0].cast.slots, casters[0].k)];
+    let cl = 0;
+    for (const { cast, k } of casters) {
+        cl += cast.slots === 'full' ? k : cast.slots === 'half' ? Math.floor(k / 2) : cast.slots === 'half-up' ? Math.ceil(k / 2) : Math.floor(k / 3);
+    }
+    return [...(D.FULL_SLOTS[Math.min(cl, 20) - 1] || [])];
+}
+export function walkHero(hero, rules, r) {
+    var _a, _b, _c, _d, _e, _f;
+    const b = hero.build || {};
+    const opt = (o) => { var _a, _b; return ((_b = (_a = hero.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b[o]) === true; };
+    const books = hero.books;
+    const useRec = (path, rec, inherit) => {
+        if (!rec)
+            return;
+        const bk = rec.book || inherit;
+        if (Array.isArray(books) && bk && !books.includes(bk))
+            r.add(path, `«${rec.id}» из книги «${bk}», а она выключена (hero.books)`);
+        if (rec.opt && !opt(rec.opt))
+            r.add(path, `«${rec.id}» — необязательное правило «${rec.opt}», а мастер его не включил (house.opt)`);
+    };
+    const scores = {};
+    for (const a of D.ABILITIES)
+        scores[a] = isInt((_a = b.base) === null || _a === void 0 ? void 0 : _a[a]) ? b.base[a] : 10;
+    const levels = {};
+    const subs = {};
+    const owned = [];
+    const picked = new Map();
+    const feats = [];
+    const plan = [];
+    const skillSrc = [];
+    const gswap = new Map();
+    let charLvl = 0;
+    const swapGrant = (p, sw, cls, k) => {
+        const o = owned.find((x) => x.id === sw.c && (x.kind === 'class' || x.kind === 'subclass'));
+        if (!o)
+            return false;
+        const gs = (o.f.spells || []).filter((g) => g.swap);
+        if (!gs.length) {
+            r.add(p, `заклинания умения «${sw.c}» не заменяют`);
+            return true;
+        }
+        if (o.cls !== cls)
+            r.add(p, `«${sw.c}» меняют только при новом уровне класса «${o.cls}»`);
+        const map = gswap.get(sw.c) || new Map();
+        const now = (id) => { var _a; return (_a = map.get(id)) !== null && _a !== void 0 ? _a : id; };
+        const g = gs.find((x) => { var _a; return ((_a = x.at) !== null && _a !== void 0 ? _a : 1) <= k && now(x.id) === sw.out; });
+        if (!g) {
+            r.add(p, `«${sw.out}» умение «${sw.c}» сейчас не даёт — менять нечего`);
+            return true;
+        }
+        const out = rules.spells.get(sw.out);
+        const s = rules.spells.get(sw.in);
+        if (!s)
+            r.add(p, `заклинания «${sw.in}» нет`);
+        else {
+            useRec(p, s);
+            if (out && s.lvl !== out.lvl)
+                r.add(p, `«${sw.in}» ${s.lvl} круга, а менять можно только на ${out.lvl} круг`);
+            if (g.swap.schools && !g.swap.schools.includes(s.school))
+                r.add(p, `«${sw.in}» не той школы (можно: ${g.swap.schools.join(', ')})`);
+            const lists = g.swap.lists;
+            const onList = !lists || s.lists.some((l) => lists.includes(l)) || (opt('tce') && (s.listsOpt || []).some((l) => lists.includes(l)));
+            if (!onList)
+                r.add(p, `«${sw.in}» нет в списках ${lists.join(', ')}`);
+            if (gs.some((x) => { var _a; return ((_a = x.at) !== null && _a !== void 0 ? _a : 1) <= k && now(x.id) === sw.in; }))
+                r.add(p, `«${sw.in}» это умение уже даёт`);
+        }
+        map.set(g.id, sw.in);
+        gswap.set(sw.c, map);
+        return true;
+    };
+    const race = rules.races.get(b.race);
+    const sub = (_b = race === null || race === void 0 ? void 0 : race.subs) === null || _b === void 0 ? void 0 : _b.find((s) => s.id === b.sub);
+    const vars = (cls, k, lvl) => {
+        const c = cls ? rules.classes.get(cls) : null;
+        return (name) => {
+            var _a, _b, _c;
+            if (name === 'clvl')
+                return k;
+            if (name === 'lvl')
+                return lvl;
+            if (name === 'pb')
+                return D.PROF_BONUS[Math.max(1, lvl) - 1];
+            const m = /^(mod|score|col|lvl)\.(.+)$/.exec(name);
+            if (!m)
+                return undefined;
+            if (m[1] === 'score')
+                return scores[m[2]];
+            if (m[1] === 'mod')
+                return Math.floor((scores[m[2]] - 10) / 2);
+            if (m[1] === 'lvl')
+                return (_a = levels[m[2]]) !== null && _a !== void 0 ? _a : 0;
+            return (_c = (_b = c === null || c === void 0 ? void 0 : c.cols) === null || _b === void 0 ? void 0 : _b[m[2]]) === null || _c === void 0 ? void 0 : _c[k - 1];
+        };
+    };
+    const safeEval = (f, v) => {
+        try {
+            return evaluate(f, v);
+        }
+        catch (_a) {
+            return null;
+        }
+    };
+    const dueCount = (c, k, k0, appears, cls) => {
+        var _a, _b, _c, _d;
+        if (c.opt && !opt(c.opt))
+            return 0;
+        if (k < k0)
+            return 0;
+        if (c.each)
+            return appears ? 1 : 0;
+        if (isObj(c.count))
+            return (_a = c.count[k]) !== null && _a !== void 0 ? _a : 0;
+        if (c.total !== undefined) {
+            const now = (_b = safeEval(c.total, vars(cls, k, charLvl))) !== null && _b !== void 0 ? _b : 0;
+            const before = k > k0 ? (_c = safeEval(c.total, vars(cls, k - 1, Math.max(1, charLvl - 1)))) !== null && _c !== void 0 ? _c : 0 : 0;
+            return Math.max(0, now - before);
+        }
+        return k === k0 ? (_d = c.count) !== null && _d !== void 0 ? _d : 1 : 0;
+    };
+    const meets = (p) => {
+        if (!p)
+            return true;
+        if (p.score && !Object.entries(p.score).every(([a, v]) => scores[a] >= (v)))
+            return false;
+        if (p.any && !p.any.some((s) => Object.entries(s).every(([a, v]) => scores[a] >= (v))))
+            return false;
+        if (p.race && !p.race.includes(b.race))
+            return false;
+        if (p.cast && !canCast())
+            return false;
+        if (p.prof && !hasProf(p.prof))
+            return false;
+        return true;
+    };
+    const canCast = () => Object.entries(levels).some(([id, k]) => {
+        const cast = castOf(rules, id, subs[id]);
+        return cast && k >= (cast.from || 1);
+    }) || owned.some((o) => { var _a; return (_a = o.f.spells) === null || _a === void 0 ? void 0 : _a.length; });
+    const hasProf = (p) => {
+        var _a, _b, _c, _d, _e, _f;
+        const [kind, what] = p.split('.');
+        const first = (_c = (_b = (_a = hero.build) === null || _a === void 0 ? void 0 : _a.lv) === null || _b === void 0 ? void 0 : _b[0]) === null || _c === void 0 ? void 0 : _c.cls;
+        for (const id of Object.keys(levels)) {
+            const c = rules.classes.get(id);
+            const list = id === first ? (_d = c === null || c === void 0 ? void 0 : c.prof) === null || _d === void 0 ? void 0 : _d[kind === 'armor' ? 'armor' : kind === 'weapon' ? 'weapons' : 'tools'] : (_f = (_e = c === null || c === void 0 ? void 0 : c.multi) === null || _e === void 0 ? void 0 : _e.prof) === null || _f === void 0 ? void 0 : _f[kind === 'armor' ? 'armor' : kind === 'weapon' ? 'weapons' : 'tools'];
+            if (list === null || list === void 0 ? void 0 : list.includes(what))
+                return true;
+        }
+        return owned.some((o) => { var _a; return (_a = o.f.mods) === null || _a === void 0 ? void 0 : _a.some((m) => m.k === `prof.${kind}.${what}`); });
+    };
+    const answer = (path, d, a) => {
+        const f = d.from;
+        if (a === undefined) {
+            r.add(path, `не выбрано «${d.id}»: нужно ${d.n}`);
+            return [];
+        }
+        if (f.asi)
+            return asiAnswer(path, d, a);
+        const list = typeof a === 'string' ? [a] : Array.isArray(a) ? a : null;
+        if (!list) {
+            r.add(path, `«${d.id}»: ждал id или список id`);
+            return [];
+        }
+        if (list.length !== d.n)
+            r.add(path, `«${d.id}»: нужно выбрать ${d.n}, а выбрано ${list.length}`);
+        const had = picked.get(d.id) || [];
+        const recs = [];
+        for (const x of list) {
+            if (had.includes(x) || list.indexOf(x) !== list.lastIndexOf(x))
+                r.add(path, `«${d.id}»: «${x}» уже выбрано`);
+            const rec = validPick(path, d, x);
+            if (rec && typeof rec === 'object')
+                recs.push(rec);
+        }
+        picked.set(d.id, [...had, ...list]);
+        if (f.skills)
+            skillSrc.push(...list);
+        return recs;
+    };
+    const validPick = (path, d, x) => {
+        var _a;
+        const f = d.from;
+        const bad = (why) => {
+            r.add(path, `«${d.id}»: «${x}» ${why}`);
+            return null;
+        };
+        if (f.opts) {
+            const o = f.opts.find((o) => o.id === x);
+            if (!o)
+                return bad('— нет такого варианта');
+            useRec(path, o, d.cls && ((_a = rules.classes.get(d.cls)) === null || _a === void 0 ? void 0 : _a.book));
+            return o;
+        }
+        if (f.grp) {
+            const o = rules.options.get(x);
+            if (!o || o.grp !== f.grp)
+                return bad(`— нет такого варианта в группе «${f.grp}»`);
+            if (f.only && !f.only.includes(x))
+                return bad('— этому классу этот вариант не положен');
+            if (o.lvl && d.k < o.lvl)
+                return bad(`— доступен с ${o.lvl} уровня`);
+            if (!meets(o.pre))
+                return bad('— не выполнено требование');
+            useRec(path, o);
+            return o;
+        }
+        if (f.skills) {
+            if (!(x in D.SKILLS))
+                return bad('— нет такого навыка');
+            if (f.skills !== 'any' && !f.skills.includes(x))
+                return bad('— не из списка');
+            return true;
+        }
+        if (f.langs) {
+            if (!(x in D.LANGS))
+                return bad('— нет такого языка');
+            if (f.langs !== 'any' && !f.langs.includes(x))
+                return bad('— не из списка');
+            return true;
+        }
+        if (f.tools) {
+            const it = rules.items.get(x);
+            if (!it || it.cat !== 'tool')
+                return bad('— нет такого инструмента');
+            if (Array.isArray(f.tools) ? !f.tools.includes(x) : f.tools !== 'any' && it.kind !== f.tools)
+                return bad('— не из списка');
+            return true;
+        }
+        if (f.dmg)
+            return f.dmg.includes(x) ? true : bad('— не из списка');
+        if (f.creatures) {
+            const c = rules.creatures.get(x);
+            if (!c || c.type !== f.creatures.type)
+                return bad('— нет такого существа нужного вида');
+            const cr = f.creatures.cr === undefined ? Infinity : safeEval(f.creatures.cr, vars(d.cls, d.k, charLvl));
+            if (cr !== null && c.cr > cr)
+                return bad(`— показатель опасности ${c.cr} выше ${cr}`);
+            return c;
+        }
+        if (f.spells) {
+            const s = rules.spells.get(x);
+            if (!s)
+                return bad('— нет такого заклинания');
+            useRec(path, s);
+            const lists = new Set(f.spells.lists);
+            for (const o of owned)
+                for (const m of o.f.mods || [])
+                    if (m.k === `pool.${d.id}`)
+                        lists.add(m.v);
+            const onList = s.lists.some((l) => lists.has(l)) || (opt('tce') && (s.listsOpt || []).some((l) => lists.has(l)));
+            if (!onList)
+                return bad(`— нет в списке ${[...lists].join(', ')}`);
+            const lv = f.spells.lvl;
+            if (Array.isArray(lv) && !lv.includes(s.lvl))
+                return bad(`— круг ${s.lvl}, а нужен ${lv.join(' или ')}`);
+            if (lv === 'slot') {
+                const max = maxSpellLvl(castOf(rules, d.cls || '', d.cls ? subs[d.cls] : undefined), d.cls ? rules.classes.get(d.cls) : null, d.k);
+                if (s.lvl < 1 || s.lvl > max)
+                    return bad(`— круг ${s.lvl}, а сейчас доступны круги 1–${max}`);
+            }
+            if (f.spells.school && !f.spells.school.includes(s.school))
+                return bad('— не той школы');
+            return s;
+        }
+        return bad('— не знаю, откуда этот выбор');
+    };
+    const asiAnswer = (path, d, a) => {
+        if (!isObj(a)) {
+            r.add(path, `«${d.id}»: ждал {ab:{…}} или {feat:'…'}`);
+            return [];
+        }
+        if (a.feat === undefined) {
+            if (!shape(r, path, a, ['ab'], []))
+                return [];
+            const sum = Object.values(a.ab || {}).reduce((s, v) => s + v, 0);
+            if (sum !== 2 || !Object.values(a.ab).every((v) => v === 1 || v === 2))
+                r.add(path, 'увеличение характеристик: +2 к одной или +1 к двум');
+            addScores(path, a.ab);
+            return [];
+        }
+        if (!shape(r, path, a, ['feat'], ['ab']))
+            return [];
+        if (!opt('feats'))
+            r.add(path, 'черты вместо увеличения характеристик выключены (house.opt.feats)');
+        const f = rules.feats.get(a.feat);
+        if (!f) {
+            r.add(path, `черты «${a.feat}» нет`);
+            return [];
+        }
+        takeFeat(path, f, a.ab);
+        return [f];
+    };
+    const takeFeat = (path, f, ab) => {
+        useRec(path, f);
+        if (feats.includes(f.id) && !f.again)
+            r.add(path, `черта «${f.id}» уже взята, второй раз её брать нельзя`);
+        if (!meets(f.pre))
+            r.add(path, `черта «${f.id}»: не выполнено требование`);
+        feats.push(f.id);
+        if (f.asi) {
+            const keys = Object.keys(ab || {});
+            if (keys.length !== f.asi.n || !keys.every((k) => f.asi.from.includes(k) && ab[k] === 1))
+                r.add(path, `черта «${f.id}»: +1 к ${f.asi.n} из ${f.asi.from.join(', ')} (ab)`);
+            else
+                addScores(path, ab);
+        }
+        else if (ab !== undefined)
+            r.add(path, `черта «${f.id}» не увеличивает характеристики`);
+    };
+    const addScores = (path, ab, cap = 20) => {
+        if (!isObj(ab))
+            return r.add(path, 'ждал {характеристика: прибавка}');
+        for (const [k, v] of Object.entries(ab)) {
+            if (!(k in D.ABILITY_NAMES) || !isInt(v)) {
+                r.add(path, `«${k}: ${v}» — не характеристика или не число`);
+                continue;
+            }
+            if (scores[k] + v > cap)
+                r.add(path, `${D.ABILITY_NAMES[k]} стала бы ${scores[k] + v}, а выше ${cap} нельзя`);
+            scores[k] = Math.min(cap, scores[k] + v);
+        }
+    };
+    const resolve = (path, queue, picks, at) => {
+        const used = new Set();
+        for (let qi = 0; qi < queue.length; qi++) {
+            const d = queue[qi];
+            used.add(d.id);
+            const recs = answer(`${path}.${d.id}`, d, picks === null || picks === void 0 ? void 0 : picks[d.id]);
+            for (const rec of recs) {
+                if (!(rec === null || rec === void 0 ? void 0 : rec.id) || rec.school !== undefined || rec.cr !== undefined)
+                    continue;
+                const isFeat = rules.feats.get(rec.id) === rec;
+                owned.push({ f: rec, kind: isFeat ? 'feat' : 'option', id: rec.id, cls: isFeat ? undefined : at.cls, k0: at.k, ch: d.id });
+                for (const c of rec.choose || []) {
+                    const n = dueCount(c, at.k, at.k, true, at.cls);
+                    if (n > 0)
+                        queue.push({ id: c.id, n, from: c.from, cls: at.cls, k: at.k });
+                }
+            }
+        }
+        return used;
+    };
+    if (!race)
+        r.add('build.race', `расы «${b.race}» нет`);
+    else {
+        useRec('build.race', race);
+        if (((_c = race.subs) === null || _c === void 0 ? void 0 : _c.length) && !sub)
+            r.add('build.sub', `у расы «${race.id}» нужно выбрать разновидность: ${race.subs.map((s) => s.id).join(', ')}`);
+        if (!((_d = race.subs) === null || _d === void 0 ? void 0 : _d.length) && b.sub !== undefined)
+            r.add('build.sub', `у расы «${race.id}» разновидностей нет`);
+        if (sub)
+            useRec('build.sub', sub, race.book);
+    }
+    const bg = rules.backgrounds.get(b.bg);
+    if (!bg)
+        r.add('build.bg', `предыстории «${b.bg}» нет`);
+    else {
+        useRec('build.bg', bg);
+        skillSrc.push(...bg.skills);
+    }
+    const raceAsi = { ...((race === null || race === void 0 ? void 0 : race.asi) || {}), ...((sub === null || sub === void 0 ? void 0 : sub.asi) || {}) };
+    for (const [k, v] of Object.entries((sub === null || sub === void 0 ? void 0 : sub.asi) || {}))
+        if ((_e = race === null || race === void 0 ? void 0 : race.asi) === null || _e === void 0 ? void 0 : _e[k])
+            raceAsi[k] = race.asi[k] + v;
+    const picks0 = isObj(b.picks) ? b.picks : {};
+    const used0 = new Set();
+    if (picks0.origin !== undefined) {
+        used0.add('origin');
+        if (!opt('origin'))
+            r.add('build.picks.origin', 'своё происхождение выключено (house.opt.origin)');
+        const want = Object.values(raceAsi).sort().join(',');
+        const got = Object.values(picks0.origin || {}).sort().join(',');
+        if (want !== got)
+            r.add('build.picks.origin', `прибавки расы переносятся как есть: ${want}, а тут ${got}`);
+        addScores('build.picks.origin', picks0.origin);
+    }
+    else
+        addScores('build.race', raceAsi);
+    const raceOwned = [];
+    for (const f of (race === null || race === void 0 ? void 0 : race.feats) || [])
+        raceOwned.push({ f, kind: 'race', id: race.id, k0: 1 });
+    for (const f of (sub === null || sub === void 0 ? void 0 : sub.feats) || [])
+        raceOwned.push({ f, kind: 'race', id: `${race.id}/${sub.id}`, k0: 1 });
+    for (const f of (bg === null || bg === void 0 ? void 0 : bg.feats) || [])
+        raceOwned.push({ f, kind: 'bg', id: bg.id, k0: 1 });
+    owned.push(...raceOwned);
+    const q0 = [];
+    for (const c of [...((race === null || race === void 0 ? void 0 : race.choose) || []), ...((sub === null || sub === void 0 ? void 0 : sub.choose) || []), ...((bg === null || bg === void 0 ? void 0 : bg.choose) || []), ...raceOwned.flatMap((o) => o.f.choose || [])]) {
+        const n = dueCount(c, 1, 1, true, undefined);
+        if (n > 0)
+            q0.push({ id: c.id, n, from: c.from, k: 1 });
+    }
+    for (const o of raceOwned) {
+        if (!o.f.asi)
+            continue;
+        used0.add(o.f.id);
+        const a = picks0[o.f.id];
+        const keys = Object.keys(a || {});
+        if (keys.length !== o.f.asi.n || !keys.every((k) => o.f.asi.from.includes(k) && a[k] === 1))
+            r.add(`build.picks.${o.f.id}`, `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')}`);
+        else
+            addScores(`build.picks.${o.f.id}`, a);
+    }
+    for (const id of resolve('build.picks', q0, picks0, { k: 1, kind: 'build' }))
+        used0.add(id);
+    for (const o of raceOwned)
+        for (const m of o.f.mods || []) {
+            const sk = /^skill\.prof\.([a-z]+)$/.exec(m.k);
+            if (sk && !m.if)
+                skillSrc.push(sk[1]);
+        }
+    plan.push(q0);
+    const lv = Array.isArray(b.lv) ? b.lv : [];
+    if (!lv.length)
+        r.add('build.lv', 'нет ни одного уровня');
+    if (lv.length > 20)
+        r.add('build.lv', 'уровней больше 20');
+    lv.forEach((e, i) => {
+        var _a, _b, _c, _d, _e, _f, _g;
+        const path = `build.lv[${i}]`;
+        charLvl = i + 1;
+        if (!shape(r, path, e, ['cls', 'hp'], ['sub', 'picks', 'swap']))
+            return plan.push([]);
+        const cls = rules.classes.get(e.cls);
+        if (!cls) {
+            r.add(path, `класса «${e.cls}» нет`);
+            return plan.push([]);
+        }
+        useRec(path, cls);
+        const fresh = !levels[e.cls];
+        if (fresh && i > 0) {
+            if (!opt('multi'))
+                r.add(path, 'мультикласс выключен (house.opt.multi)');
+            for (const id of [...Object.keys(levels), e.cls]) {
+                if (!meets((_b = (_a = rules.classes.get(id)) === null || _a === void 0 ? void 0 : _a.multi) === null || _b === void 0 ? void 0 : _b.need))
+                    r.add(path, `мультикласс: не хватает характеристик для «${id}»`);
+            }
+        }
+        const k = (levels[e.cls] = (levels[e.cls] || 0) + 1);
+        if (i === 0) {
+            if (e.hp !== 'max')
+                r.add(path + '.hp', "на 1 уровне хиты всегда максимум: 'max'");
+        }
+        else if (((_d = (_c = hero.house) === null || _c === void 0 ? void 0 : _c.rules) === null || _d === void 0 ? void 0 : _d.hp_avg) && e.hp !== 'avg')
+            r.add(path + '.hp', "мастер велел брать средние хиты: 'avg'");
+        else if (e.hp !== 'avg' && !(isInt(e.hp) && e.hp >= 1 && e.hp <= cls.hd))
+            r.add(path + '.hp', `'avg' или выпавшее на к${cls.hd}: 1–${cls.hd}`);
+        if (k === cls.sub.at) {
+            const s = rules.subclasses.get(e.sub);
+            if (!s || s.cls !== e.cls)
+                r.add(path + '.sub', `на ${k} уровне класса «${e.cls}» выбирают ${cls.sub.n}`);
+            else {
+                useRec(path + '.sub', s);
+                subs[e.cls] = s.id;
+            }
+        }
+        else if (e.sub !== undefined)
+            r.add(path + '.sub', `${cls.sub.n} выбирают на ${cls.sub.at} уровне класса, а это ${k}`);
+        const q = [];
+        if (k === 1) {
+            const n = i === 0 ? cls.skills.n : (_f = (_e = cls.multi) === null || _e === void 0 ? void 0 : _e.skills) !== null && _f !== void 0 ? _f : 0;
+            if (n)
+                q.push({ id: `${e.cls}-skills`, n, from: { skills: cls.skills.from }, cls: e.cls, k });
+        }
+        const s = subs[e.cls] ? rules.subclasses.get(subs[e.cls]) : null;
+        for (const src of [cls, s]) {
+            if (!src)
+                continue;
+            for (const [f, k0] of featuresAt(rules, src, k)) {
+                const appears = (src.levels[k] || []).includes(f.id);
+                if (k0 === k)
+                    owned.push({ f, kind: src === cls ? (rules.common.get(f.id) === f ? 'common' : 'class') : 'subclass', id: f.id, cls: e.cls, k0 });
+                for (const c of f.choose || []) {
+                    const n = dueCount(c, k, k0, appears, e.cls);
+                    if (n > 0)
+                        q.push({ id: c.id, n, from: c.from, cls: e.cls, k, asi: !!c.from.asi });
+                }
+            }
+        }
+        for (const o of owned) {
+            if (o.cls !== e.cls || (o.kind !== 'option' && o.kind !== 'feat') || o.k0 >= k)
+                continue;
+            for (const c of o.f.choose || []) {
+                const n = dueCount(c, k, o.k0, false, e.cls);
+                if (n > 0)
+                    q.push({ id: c.id, n, from: c.from, cls: e.cls, k });
+            }
+        }
+        const picks = isObj(e.picks) ? e.picks : {};
+        const used = resolve(path + '.picks', q, picks, { cls: e.cls, k, kind: 'level' });
+        for (const key of Object.keys(picks))
+            if (!used.has(key))
+                r.add(`${path}.picks.${key}`, 'лишний ответ: такого выбора на этом уровне нет');
+        plan.push(q);
+        const swapped = new Set();
+        for (const [j, sw] of (Array.isArray(e.swap) ? e.swap : []).entries()) {
+            const p = `${path}.swap[${j}]`;
+            if (!shape(r, p, sw, ['c', 'out', 'in'], []))
+                continue;
+            if (swapped.has(sw.c))
+                r.add(p, `«${sw.c}»: за уровень меняют только одно`);
+            swapped.add(sw.c);
+            const ch = rules.choices.get(sw.c);
+            if (!ch && swapGrant(p, sw, e.cls, k))
+                continue;
+            const synth = sw.c === `${e.cls}-skills`;
+            if (!ch || synth) {
+                r.add(p, `выбор «${sw.c}» заменять нельзя`);
+                continue;
+            }
+            const c = ch.c;
+            const owner = ch.owner;
+            const ways = Array.isArray(c.swap) ? c.swap : c.swap ? [c.swap] : [];
+            const own = owner.cls === e.cls;
+            const hasAsi = own && q.some((d) => d.asi);
+            const ok = (ways.includes('level') && own) ||
+                (ways.includes('learn') && own && q.some((d) => d.id === sw.c)) ||
+                (ways.includes('asi') && hasAsi) ||
+                (ways.includes('asi-tce') && hasAsi && opt('tce'));
+            if (!ok) {
+                const when = ways.filter((x) => x !== 'long' && x !== 'never');
+                r.add(p, when.length ? `«${sw.c}» на этом уровне менять нельзя (можно: ${when.join(', ')})` : `«${sw.c}» при новом уровне не меняют`);
+            }
+            const had = picked.get(sw.c) || [];
+            if (!had.includes(sw.out))
+                r.add(p, `«${sw.out}» не выбрано раньше — менять нечего`);
+            if (had.includes(sw.in))
+                r.add(p, `«${sw.in}» уже выбрано`);
+            validPick(p, { id: sw.c, n: 1, from: c.from, cls: owner.cls, k }, sw.in);
+            picked.set(sw.c, [...had.filter((x) => x !== sw.out), sw.in]);
+            const oldOpt = owned.findIndex((o) => o.kind === 'option' && o.id === sw.out && o.ch === sw.c);
+            if (oldOpt >= 0)
+                owned.splice(oldOpt, 1);
+            const rec = c.from.grp ? rules.options.get(sw.in) : (_g = c.from.opts) === null || _g === void 0 ? void 0 : _g.find((o) => o.id === sw.in);
+            if (rec)
+                owned.push({ f: rec, kind: 'option', id: rec.id, cls: e.cls, k0: k, ch: sw.c });
+        }
+    });
+    for (const [j, g] of (Array.isArray(b.gain) ? b.gain : []).entries()) {
+        const p = `build.gain[${j}]`;
+        if (!shape(r, p, g, ['kind', 'id'], ['n', 'by', 'cls', 'picks']))
+            continue;
+        if (g.kind === 'feat') {
+            const f = rules.feats.get(g.id);
+            if (!f)
+                r.add(p, `черты «${g.id}» нет`);
+            else {
+                feats.push(f.id);
+                owned.push({ f, kind: 'feat', id: f.id, k0: charLvl });
+                const q = [];
+                for (const c of f.choose || [])
+                    q.push({ id: c.id, n: dueCount(c, 1, 1, true, undefined), from: c.from, k: charLvl });
+                const used = resolve(p + '.picks', q, g.picks, { k: charLvl, kind: 'gain' });
+                for (const key of Object.keys(g.picks || {}))
+                    if (!used.has(key))
+                        r.add(`${p}.picks.${key}`, 'лишний ответ');
+            }
+        }
+        else if (g.kind === 'ab') {
+            if (!(g.id in D.ABILITY_NAMES) || !isInt(g.n))
+                r.add(p, 'характеристика и прибавка n');
+            else
+                addScores(p, { [g.id]: g.n }, 30);
+        }
+        else if (g.kind === 'spell') {
+            if (!rules.spells.has(g.id))
+                r.add(p, `заклинания «${g.id}» нет`);
+        }
+        else if (g.kind === 'lang') {
+            if (!(g.id in D.LANGS))
+                r.add(p, `языка «${g.id}» нет`);
+        }
+        else if (g.kind === 'skill') {
+            if (!(g.id in D.SKILLS))
+                r.add(p, `навыка «${g.id}» нет`);
+            else
+                skillSrc.push(g.id);
+        }
+        else if (g.kind === 'tool') {
+            if (((_f = rules.items.get(g.id)) === null || _f === void 0 ? void 0 : _f.cat) !== 'tool')
+                r.add(p, `инструмента «${g.id}» нет`);
+        }
+        else
+            r.add(p, `вид подарка «${g.kind}»: feat, ab, spell, lang, skill, tool`);
+    }
+    for (const o of owned) {
+        if (o.kind === 'race' || o.kind === 'bg')
+            continue;
+        for (const m of o.f.mods || []) {
+            const sk = /^skill\.prof\.([a-z]+)$/.exec(m.k);
+            if (sk && !m.if)
+                skillSrc.push(sk[1]);
+        }
+    }
+    const uniq = new Set(skillSrc);
+    const dups = skillSrc.length - uniq.size;
+    if (picks0['dup-skill'] !== undefined) {
+        used0.add('dup-skill');
+        const list = Array.isArray(picks0['dup-skill']) ? picks0['dup-skill'] : [];
+        if (list.length > dups)
+            r.add('build.picks.dup-skill', `повторов владения навыками ${dups}, а замен ${list.length}`);
+        for (const x of list) {
+            if (!(x in D.SKILLS))
+                r.add('build.picks.dup-skill', `навыка «${x}» нет`);
+            else if (uniq.has(x))
+                r.add('build.picks.dup-skill', `«${x}» уже есть — замена должна быть новым навыком`);
+            uniq.add(x);
+        }
+    }
+    for (const key of Object.keys(picks0))
+        if (!used0.has(key))
+            r.add(`build.picks.${key}`, 'лишний ответ: такого выбора при создании нет');
+    return { scores, levels, subs, owned, picked, feats, plan, gswap, lvl: charLvl };
+}
+export function featuresAt(rules, src, k) {
+    const first = new Map();
+    for (const [lv, ids] of Object.entries(src.levels || {})) {
+        if (Number(lv) > k)
+            continue;
+        for (const id of ids)
+            if (!first.has(id) || (first.get(id)) > Number(lv))
+                first.set(id, Number(lv));
+    }
+    const out = [];
+    for (const [id, k0] of first) {
+        const f = (src.feats || []).find((x) => x.id === id) || rules.common.get(id);
+        if (f)
+            out.push([f, k0]);
+    }
+    return out;
+}
+export function heroPlan(hero, rules) {
+    return walkHero(hero, rules, new Report()).plan;
+}
+export function checkHero(hero, rules) {
+    var _a;
+    const r = new Report();
+    if (!shape(r, 'hero', hero, ['fmt', 'id', 'edition', 'books', 'who', 'build', 'state', 'bag'], ['prefs', 'house', 'over', 'log']))
+        return r.errs;
+    if (hero.fmt !== 1)
+        r.add('hero.fmt', 'формат записи 1');
+    if (typeof hero.id !== 'string' || !hero.id)
+        r.add('hero.id', 'нет id');
+    if (hero.edition !== '2014')
+        r.add('hero.edition', 'редакция только 2014');
+    if (hero.books !== 'all' && !(Array.isArray(hero.books) && hero.books.length && hero.books.every((x) => x in D.BOOKS)))
+        r.add('hero.books', "'all' или список книг из dict.BOOKS");
+    if (shape(r, 'hero.who', hero.who, ['name'], ['portrait', 'align', 'look', 'about']) && (typeof hero.who.name !== 'string' || !hero.who.name.trim()))
+        r.add('hero.who.name', 'нет имени');
+    if (((_a = hero.who) === null || _a === void 0 ? void 0 : _a.align) !== undefined && !(hero.who.align in D.ALIGNMENTS))
+        r.add('hero.who.align', 'мировоззрение из dict.ALIGNMENTS');
+    if (hero.house !== undefined && shape(r, 'hero.house', hero.house, [], ['opt', 'rules'])) {
+        for (const [k, v] of Object.entries(hero.house.opt || {}))
+            if (!(k in D.OPTIONAL) || typeof v !== 'boolean')
+                r.add('hero.house.opt', `«${k}» — нет такого необязательного правила или не да/нет`);
+        for (const k of Object.keys(hero.house.rules || {}))
+            if (!(k in D.HOUSE_RULES))
+                r.add('hero.house.rules', `домашнего правила «${k}» нет в dict.HOUSE_RULES`);
+    }
+    const b = hero.build;
+    if (!shape(r, 'build', b, ['gen', 'base', 'race', 'bg', 'picks', 'lv'], ['sub', 'gain']))
+        return r.errs;
+    abilities(r, b);
+    const w = walkHero(hero, rules, r);
+    state(r, hero, rules, w);
+    bag(r, hero, rules);
+    if (hero.over !== undefined) {
+        if (!Array.isArray(hero.over))
+            r.add('hero.over', 'ждал список правок');
+        else
+            r.errs.push(...checkModList(rules, 'hero.over', hero.over.map((m) => {
+                const { note, ...rest } = m || {};
+                if (note !== undefined && typeof note !== 'string')
+                    r.add('hero.over', 'note строкой');
+                return rest;
+            })));
+    }
+    if (hero.log !== undefined && !Array.isArray(hero.log))
+        r.add('hero.log', 'журнал — список');
+    if (hero.prefs !== undefined && !isObj(hero.prefs))
+        r.add('hero.prefs', 'привычки — запись');
+    return r.errs;
+}
+function abilities(r, b) {
+    const base = b.base;
+    if (!isObj(base) || !D.ABILITIES.every((a) => isInt(base[a])))
+        return r.add('build.base', 'шесть целых значений str … cha');
+    const vals = D.ABILITIES.map((a) => base[a]);
+    if (Object.keys(base).length !== 6)
+        r.add('build.base', 'только шесть характеристик');
+    if (b.gen === 'buy') {
+        if (!vals.every((v) => v >= 8 && v <= 15))
+            r.add('build.base', 'покупка: значения 8–15');
+        else {
+            const cost = vals.reduce((s, v) => s + D.POINT_BUY[v], 0);
+            if (cost > D.POINT_BUY_TOTAL)
+                r.add('build.base', `покупка: потрачено ${cost} очков, а есть ${D.POINT_BUY_TOTAL}`);
+        }
+    }
+    else if (b.gen === 'array') {
+        if ([...vals].sort((x, y) => y - x).join() !== D.STANDARD_ARRAY.join())
+            r.add('build.base', `стандартный набор: ${D.STANDARD_ARRAY.join(', ')}`);
+    }
+    else if (b.gen === 'roll') {
+        if (!vals.every((v) => v >= 3 && v <= 18))
+            r.add('build.base', 'бросок 4к6: значения 3–18');
+    }
+    else if (b.gen === 'manual') {
+        if (!vals.every((v) => v >= 1 && v <= 30))
+            r.add('build.base', 'значения 1–30');
+    }
+    else
+        r.add('build.gen', "способ: 'buy', 'array', 'roll' или 'manual'");
+}
+function state(r, hero, rules, w) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    const s = hero.state;
+    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'turn', 'prep', 'modes', 'surge']))
+        return;
+    const hpOk = (p, hp) => {
+        if (shape(r, p, hp, ['cur', 'temp'], []) && !(isInt(hp.cur) && hp.cur >= 0 && isInt(hp.temp) && hp.temp >= 0))
+            r.add(p, 'хиты: целые не меньше 0');
+    };
+    hpOk('state.hp', s.hp);
+    const count = (p, v) => {
+        if (!(isInt(v) && v >= 0))
+            r.add(p, 'целое не меньше 0');
+    };
+    const hd = {};
+    for (const [id, k] of Object.entries(w.levels)) {
+        const die = String((_a = rules.classes.get(id)) === null || _a === void 0 ? void 0 : _a.hd);
+        hd[die] = (hd[die] || 0) + k;
+    }
+    for (const [die, v] of Object.entries(s.hd || {})) {
+        if (!(die in hd))
+            r.add('state.hd', `костей к${die} у героя нет`);
+        else if (!(isInt(v) && v >= 0 && v <= hd[die]))
+            r.add(`state.hd.${die}`, `потрачено 0–${hd[die]}`);
+    }
+    const slots = spellSlots(rules, w.levels, w.subs);
+    if (s.slots !== undefined && shape(r, 'state.slots', s.slots, [], ['used', 'extra'])) {
+        for (const [lv, v] of Object.entries(s.slots.used || {})) {
+            const have = (_b = slots[Number(lv) - 1]) !== null && _b !== void 0 ? _b : 0;
+            if (!(isInt(v) && v >= 0))
+                r.add(`state.slots.used.${lv}`, 'целое не меньше 0');
+            else if (v > have + ((_d = (_c = s.slots.extra) === null || _c === void 0 ? void 0 : _c[lv]) !== null && _d !== void 0 ? _d : 0))
+                r.add(`state.slots.used.${lv}`, `потрачено ${v}, а ячеек ${lv} круга ${have}`);
+        }
+        for (const [lv, v] of Object.entries(s.slots.extra || {})) {
+            if (!(isInt(Number(lv)) && Number(lv) >= 1 && Number(lv) <= 9))
+                r.add('state.slots.extra', 'круг 1–9');
+            count(`state.slots.extra.${lv}`, v);
+        }
+    }
+    const res = new Set();
+    const modes = new Map();
+    const acts = new Set();
+    const scan = (list) => {
+        var _a;
+        for (const a of list || []) {
+            acts.add(a.id);
+            if (a.use)
+                res.add(a.id);
+            scan((_a = a.eff) === null || _a === void 0 ? void 0 : _a.acts);
+        }
+    };
+    for (const o of w.owned) {
+        for (const x of o.f.res || [])
+            res.add(x.id);
+        for (const g of o.f.spells || [])
+            if (g.use)
+                res.add(g.id);
+        for (const m of o.f.modes || [])
+            modes.set(m.id, m);
+        scan(o.f.acts);
+        scan((_e = o.f.table) === null || _e === void 0 ? void 0 : _e.rows);
+    }
+    for (const it of ((_f = hero.bag) === null || _f === void 0 ? void 0 : _f.items) || [])
+        scan((_g = rules.items.get(it.id)) === null || _g === void 0 ? void 0 : _g.acts);
+    for (const [id, v] of Object.entries(s.res || {})) {
+        if (!res.has(id))
+            r.add('state.res', `ресурса «${id}» у героя нет`);
+        count(`state.res.${id}`, v);
+    }
+    for (const [id, v] of Object.entries(s.modes || {})) {
+        const m = modes.get(id);
+        if (!m)
+            r.add('state.modes', `режима «${id}» у героя нет`);
+        else if (!m.opts.some((o) => o.id === v))
+            r.add(`state.modes.${id}`, `варианта «${v}» нет`);
+    }
+    const seen = new Set();
+    for (const [j, c] of (s.cond || []).entries()) {
+        const p = `state.cond[${j}]`;
+        if (!shape(r, p, c, ['id'], ['src', 'left']))
+            continue;
+        if (!(c.id in D.CONDITIONS) || c.id === 'exhaustion')
+            r.add(p, `состояния «${c.id}» нет (истощение — state.exh)`);
+        if (seen.has(c.id))
+            r.add(p, `«${c.id}» уже есть`);
+        seen.add(c.id);
+    }
+    if (s.exh !== undefined && !(isInt(s.exh) && s.exh >= 0 && s.exh <= 6))
+        r.add('state.exh', 'истощение 0–6');
+    const known = (id) => rules.spells.has(id) || acts.has(id) || rules.acts.has(id);
+    if (s.conc != null && shape(r, 'state.conc', s.conc, ['id'], ['slot'])) {
+        if (!known(s.conc.id))
+            r.add('state.conc', `«${s.conc.id}» — нет такого заклинания или умения`);
+        if (s.conc.slot !== undefined && !(isInt(s.conc.slot) && s.conc.slot >= 1 && s.conc.slot <= 9))
+            r.add('state.conc.slot', 'круг 1–9');
+    }
+    let concActs = 0;
+    for (const [j, a] of (s.act || []).entries()) {
+        const p = `state.act[${j}]`;
+        if (!shape(r, p, a, ['id', 'src'], ['slot', 'left', 'conc', 'opts']))
+            continue;
+        if (a.src === 'spell' && !rules.spells.has(a.id))
+            r.add(p, `заклинания «${a.id}» нет`);
+        else if (a.src === 'act' && !acts.has(a.id))
+            r.add(p, `умения «${a.id}» у героя нет`);
+        else if (a.src === 'item' && !rules.acts.has(a.id))
+            r.add(p, `действия вещи «${a.id}» нет`);
+        else if (a.src === 'basic' && !D.BASIC_ACTS.some((x) => x.id === a.id))
+            r.add(p, `общего действия «${a.id}» нет (dict.BASIC_ACTS)`);
+        else if (!['spell', 'act', 'item', 'basic'].includes(a.src))
+            r.add(p, "src: 'spell', 'act', 'item' или 'basic'");
+        if (a.conc) {
+            concActs++;
+            if (((_h = s.conc) === null || _h === void 0 ? void 0 : _h.id) !== a.id)
+                r.add(p, 'эффект с концентрацией, а state.conc о другом');
+        }
+    }
+    if (concActs > 1)
+        r.add('state.act', 'концентрация только на одном');
+    if (s.conc != null && !concActs)
+        r.add('state.conc', 'концентрация есть, а действующего эффекта с conc нет в state.act');
+    if (s.death !== undefined && shape(r, 'state.death', s.death, ['ok', 'fail'], ['stable', 'dead'])) {
+        if (!(isInt(s.death.ok) && s.death.ok >= 0 && s.death.ok <= 3 && isInt(s.death.fail) && s.death.fail >= 0 && s.death.fail <= 3))
+            r.add('state.death', 'успехи и провалы 0–3');
+    }
+    if (s.insp !== undefined)
+        count('state.insp', s.insp);
+    if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again'])) {
+        const t = (_j = rules.tables.get(s.surge.table)) === null || _j === void 0 ? void 0 : _j.t;
+        if (!t)
+            r.add('state.surge.table', `таблицы «${s.surge.table}» нет`);
+        if (!Array.isArray(s.surge.rolls) || !s.surge.rolls.length || s.surge.rolls.length > 2 || !s.surge.rolls.every((v) => { var _a; return isInt(v) && v >= 1 && v <= ((_a = t === null || t === void 0 ? void 0 : t.die) !== null && _a !== void 0 ? _a : 100); })) {
+            r.add('state.surge.rolls', 'одно или два выпавших на кости таблицы');
+        }
+    }
+    if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left'])) {
+        if (!rules.creatures.has(s.form.id))
+            r.add('state.form', `существа «${s.form.id}» нет`);
+        if (!acts.has(s.form.via) && !rules.spells.has(s.form.via))
+            r.add('state.form.via', `«${s.form.via}» — у героя нет такого умения или заклинания`);
+        hpOk('state.form.hp', s.form.hp);
+    }
+    const uids = new Set();
+    for (const [j, x] of (s.sum || []).entries()) {
+        const p = `state.sum[${j}]`;
+        if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts']))
+            continue;
+        if (uids.has(x.uid))
+            r.add(p, `uid «${x.uid}» повторяется`);
+        uids.add(x.uid);
+        if (!rules.creatures.has(x.id))
+            r.add(p, `существа «${x.id}» нет`);
+        if (!acts.has(x.via) && !rules.spells.has(x.via))
+            r.add(p + '.via', `«${x.via}» — у героя нет такого умения или заклинания`);
+        hpOk(p + '.hp', x.hp);
+    }
+    if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me']) && !(isInt(s.turn.round) && s.turn.round >= 0))
+        r.add('state.turn.round', 'раунд с 0');
+    for (const [cid, list] of Object.entries(s.prep || {})) {
+        const p = `state.prep.${cid}`;
+        const k = w.levels[cid];
+        const cls = rules.classes.get(cid);
+        const cast = castOf(rules, cid, w.subs[cid]);
+        if (!k || !cast || (cast.kind !== 'prepared' && cast.kind !== 'book')) {
+            r.add(p, `«${cid}» — у героя нет такого готовящего класса`);
+            continue;
+        }
+        if (!Array.isArray(list)) {
+            r.add(p, 'ждал список заклинаний');
+            continue;
+        }
+        const max = maxSpellLvl(cast, cls, k);
+        const tce = ((_l = (_k = hero.house) === null || _k === void 0 ? void 0 : _k.opt) === null || _l === void 0 ? void 0 : _l.tce) === true;
+        for (const id of list) {
+            const sp = rules.spells.get(id);
+            if (!sp)
+                r.add(p, `заклинания «${id}» нет`);
+            else if (!sp.lists.includes(cast.list) && !(tce && ((_m = sp.listsOpt) === null || _m === void 0 ? void 0 : _m.includes(cast.list))))
+                r.add(p, `«${id}» нет в списке «${cast.list}»`);
+            else if (sp.lvl < 1 || sp.lvl > max)
+                r.add(p, `«${id}» ${sp.lvl} круга, а готовить можно 1–${max}`);
+            if (list.indexOf(id) !== list.lastIndexOf(id))
+                r.add(p, `«${id}» дважды`);
+        }
+        const always = new Set(w.owned.flatMap((o) => (o.cls === cid ? (o.f.spells || []).filter((g) => g.how === 'prepared').map((g) => g.id) : [])));
+        const own = list.filter((id) => !always.has(id));
+        const lim = (() => {
+            try {
+                return evaluate(cast.prep, (name) => {
+                    if (name === 'clvl')
+                        return k;
+                    const m = /^mod\.(.+)$/.exec(name);
+                    return m ? Math.floor((w.scores[m[1]] - 10) / 2) : name === 'lvl' ? w.lvl : undefined;
+                });
+            }
+            catch (_a) {
+                return null;
+            }
+        })();
+        if (lim !== null && own.length > lim)
+            r.add(p, `подготовлено ${own.length}, а можно ${lim}`);
+    }
+}
+function bag(r, hero, rules) {
+    const g = hero.bag;
+    if (!shape(r, 'bag', g, ['items', 'money'], []))
+        return;
+    if (!Array.isArray(g.items))
+        return r.add('bag.items', 'ждал список');
+    const byUid = new Map();
+    for (const it of g.items)
+        if (it && typeof it.uid === 'string')
+            byUid.set(it.uid, it);
+    const slots = new Map();
+    let att = 0;
+    g.items.forEach((it, j) => {
+        var _a, _b, _c, _d, _e;
+        const p = `bag.items[${j}]`;
+        if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note']))
+            return;
+        if (g.items.filter((x) => (x === null || x === void 0 ? void 0 : x.uid) === it.uid).length > 1)
+            r.add(p, `uid «${it.uid}» повторяется`);
+        const rec = it.id !== undefined ? rules.items.get(it.id) : null;
+        if (it.id !== undefined && !rec)
+            r.add(p, `вещи «${it.id}» нет в правилах`);
+        if (it.id === undefined && (typeof it.name !== 'string' || !it.name))
+            r.add(p, 'своей вещи нужно имя name');
+        if (it.n !== undefined && !(isInt(it.n) && it.n >= 1))
+            r.add(p + '.n', 'сколько штук: 1 и больше');
+        if (it.ch !== undefined && !(isInt(it.ch) && it.ch >= 0))
+            r.add(p + '.ch', 'потрачено зарядов: целое');
+        if (it.base !== undefined && !rules.items.has(it.base))
+            r.add(p + '.base', `основы «${it.base}» нет`);
+        const cat = (_c = (_a = rec === null || rec === void 0 ? void 0 : rec.cat) !== null && _a !== void 0 ? _a : (it.base ? (_b = rules.items.get(it.base)) === null || _b === void 0 ? void 0 : _b.cat : undefined)) !== null && _c !== void 0 ? _c : (_d = rec === null || rec === void 0 ? void 0 : rec.base) === null || _d === void 0 ? void 0 : _d.cat;
+        if (it.eq !== undefined) {
+            if (!D.EQ_SLOTS.includes(it.eq))
+                r.add(p + '.eq', `места «${it.eq}» нет (dict.EQ_SLOTS)`);
+            if (cat === 'armor' && it.eq !== 'armor')
+                r.add(p + '.eq', 'доспех надевают в armor');
+            if (cat === 'shield' && it.eq !== 'shield')
+                r.add(p + '.eq', 'щит держат в shield');
+            if (cat === 'weapon' && !['main', 'off', 'both'].includes(it.eq))
+                r.add(p + '.eq', 'оружие держат в main, off или both');
+            if (it.eq === 'armor' && cat !== undefined && cat !== 'armor')
+                r.add(p + '.eq', 'в armor только доспех');
+            if (it.eq !== 'worn') {
+                for (const want of it.eq === 'both' ? ['main', 'off', 'both'] : it.eq === 'main' || it.eq === 'off' ? [it.eq, 'both'] : [it.eq]) {
+                    if (slots.has(want))
+                        r.add(p + '.eq', `место «${it.eq}» уже занято вещью «${slots.get(want)}»`);
+                }
+                slots.set(it.eq, it.uid);
+            }
+            if (it.in !== undefined)
+                r.add(p, 'надетая вещь не лежит в сумке');
+        }
+        if (it.att !== undefined) {
+            if (typeof it.att !== 'boolean')
+                r.add(p + '.att', 'да/нет');
+            if (it.att) {
+                att++;
+                if (rec && !((_e = rec.magic) === null || _e === void 0 ? void 0 : _e.attune))
+                    r.add(p + '.att', 'на эту вещь настраиваться не нужно');
+            }
+        }
+        if (it.in !== undefined) {
+            if (!byUid.has(it.in) || it.in === it.uid)
+                r.add(p + '.in', `сумки «${it.in}» нет`);
+            let cur = it, hops = 0;
+            while ((cur === null || cur === void 0 ? void 0 : cur.in) !== undefined && hops++ <= g.items.length)
+                cur = byUid.get(cur.in);
+            if (hops > g.items.length)
+                r.add(p + '.in', 'вещи лежат друг в друге по кругу');
+        }
+    });
+    if (att > 3)
+        r.add('bag.items', `настроено ${att} вещей, а можно 3`);
+    if (!isObj(g.money))
+        return r.add('bag.money', 'ждал {gp: 10, …}');
+    for (const [k, v] of Object.entries(g.money)) {
+        if (!(k in D.COINS))
+            r.add('bag.money', `монеты «${k}» нет: cp, sp, ep, gp, pp`);
+        else if (!(isInt(v) && v >= 0))
+            r.add(`bag.money.${k}`, 'целое не меньше 0');
+    }
+}

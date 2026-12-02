@@ -1,0 +1,263 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/body/gl/snap.js
+export function snapBody(b, scale = Math.min(3, globalThis.devicePixelRatio || 1), skip) {
+    const el = (b.el);
+    if (!el)
+        return null;
+    const saved = [];
+    for (let e = (el); e && e !== document.body; e = e.parentElement) {
+        if (e.style.transform) {
+            saved.push([e, e.style.transform]);
+            e.style.transform = '';
+        }
+    }
+    try {
+        const R = el.getBoundingClientRect();
+        if (R.width < 2 || R.height < 2)
+            return null;
+        const cv = document.createElement('canvas');
+        cv.width = Math.ceil(R.width * scale);
+        cv.height = Math.ceil(R.height * scale);
+        const ctx = (cv.getContext('2d'));
+        ctx.scale(scale, scale);
+        ctx.translate(-R.left, -R.top);
+        paintEl(ctx, el, 1, skip !== null && skip !== void 0 ? skip : null, true);
+        return { canvas: cv, x: b.rect.x, y: b.rect.y, w: b.rect.w, h: b.rect.h };
+    }
+    finally {
+        for (const [e, t] of saved)
+            e.style.transform = t;
+    }
+}
+function paintEl(ctx, el, alpha, skip, top = false) {
+    if (!top && skip && skip(el))
+        return;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none')
+        return;
+    const a = alpha * (parseFloat(cs.opacity) || 0);
+    if (a <= 0.003)
+        return;
+    const hidden = cs.visibility === 'hidden';
+    const r = el.getBoundingClientRect();
+    if (!hidden)
+        paintBox(ctx, cs, r, a);
+    for (const n of el.childNodes) {
+        if (n.nodeType === Node.TEXT_NODE) {
+            if (!hidden)
+                paintText(ctx, (n), cs, a);
+        }
+        else if (n instanceof HTMLElement)
+            paintEl(ctx, n, a, skip);
+    }
+}
+function paintBox(ctx, cs, r, a) {
+    var _a, _b, _c, _d;
+    const rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
+    const bg = cs.backgroundColor;
+    const layers = splitTop(cs.backgroundImage).filter((l) => l !== 'none' && /gradient\(/.test(l));
+    const bw = parseFloat(cs.borderTopWidth) || 0;
+    const bc = cs.borderTopColor;
+    const shadow = cs.boxShadow;
+    if (!visible(bg) && !layers.length && !(bw && visible(bc)) && !/inset/.test(shadow))
+        return;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.beginPath();
+    rr(ctx, r.left, r.top, r.width, r.height, rad);
+    ctx.save();
+    ctx.clip();
+    if (visible(bg)) {
+        ctx.fillStyle = bg;
+        ctx.fillRect(r.left, r.top, r.width, r.height);
+    }
+    for (let i = layers.length - 1; i >= 0; i--) {
+        const g = gradient(ctx, layers[i], r);
+        if (!g)
+            continue;
+        ctx.fillStyle = g;
+        ctx.fillRect(r.left, r.top, r.width, r.height);
+    }
+    for (const sh of splitTop(shadow)) {
+        if (!/inset/.test(sh))
+            continue;
+        const col = (_a = sh.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/i)) === null || _a === void 0 ? void 0 : _a[0];
+        const nums = (_c = (_b = sh.replace(/rgba?\([^)]*\)/g, '').match(/-?[\d.]+px/g)) === null || _b === void 0 ? void 0 : _b.map(parseFloat)) !== null && _c !== void 0 ? _c : [];
+        const dy = (_d = nums[1]) !== null && _d !== void 0 ? _d : 0;
+        if (!col || dy <= 0)
+            continue;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        rr(ctx, r.left, r.top, r.width, r.height, rad);
+        rr(ctx, r.left, r.top + dy, r.width, r.height, rad);
+        ctx.fill('evenodd');
+    }
+    ctx.restore();
+    if (bw && visible(bc)) {
+        ctx.lineWidth = bw;
+        ctx.strokeStyle = bc;
+        ctx.beginPath();
+        rr(ctx, r.left + bw / 2, r.top + bw / 2, r.width - bw, r.height - bw, Math.max(0, rad - bw / 2));
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+function paintText(ctx, node, cs, a) {
+    var _a, _b;
+    const raw = node.data;
+    if (!raw.trim())
+        return;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    ctx.fillStyle = cs.color;
+    ctx.textBaseline = 'alphabetic';
+    const ls = parseFloat(cs.letterSpacing);
+    if ('letterSpacing' in ctx && ls)
+        (ctx).letterSpacing = `${ls}px`;
+    const tt = cs.textTransform;
+    const fix = (t) => (tt === 'uppercase' ? t.toUpperCase() : tt === 'lowercase' ? t.toLowerCase() : t);
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const rects = range.getClientRects();
+    const parts = [];
+    if (rects.length <= 1) {
+        if (rects.length)
+            parts.push([raw.trim(), rects[0]]);
+    }
+    else {
+        const re = /\S+/g;
+        let m;
+        while ((m = re.exec(raw))) {
+            range.setStart(node, m.index);
+            range.setEnd(node, m.index + m[0].length);
+            const rr0 = range.getBoundingClientRect();
+            if (rr0.width)
+                parts.push([m[0], rr0]);
+        }
+    }
+    for (const [t, r] of parts) {
+        const s = fix(t.replace(/\s+/g, ' '));
+        const mt = ctx.measureText(s);
+        const asc = (_a = mt.fontBoundingBoxAscent) !== null && _a !== void 0 ? _a : mt.actualBoundingBoxAscent;
+        const desc = (_b = mt.fontBoundingBoxDescent) !== null && _b !== void 0 ? _b : mt.actualBoundingBoxDescent;
+        const y = r.top + (r.height - (asc + desc)) / 2 + asc;
+        ctx.fillText(s, r.left, y);
+    }
+    ctx.restore();
+}
+function gradient(ctx, css, r) {
+    const m = css.match(/^(repeating-)?(linear|radial)-gradient\((.*)\)$/s);
+    if (!m || m[1])
+        return null;
+    const args = splitTop(m[3]);
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    let g;
+    if (m[2] === 'linear') {
+        let ang = Math.PI;
+        const first = args[0];
+        if (/^-?[\d.]+(deg|turn|rad)$/.test(first)) {
+            const v = parseFloat(first);
+            ang = first.endsWith('turn') ? v * 2 * Math.PI : first.endsWith('rad') ? v : (v * Math.PI) / 180;
+            args.shift();
+        }
+        else if (/^to /.test(first)) {
+            const s = first.slice(3);
+            const dx = (s.includes('right') ? 1 : 0) - (s.includes('left') ? 1 : 0);
+            const dy = (s.includes('bottom') ? 1 : 0) - (s.includes('top') ? 1 : 0);
+            ang = Math.atan2(dx * r.height, -dy * r.width);
+            args.shift();
+        }
+        const sx = Math.sin(ang);
+        const sy = -Math.cos(ang);
+        const L = Math.abs(r.width * sx) + Math.abs(r.height * sy);
+        g = ctx.createLinearGradient(cx - (sx * L) / 2, cy - (sy * L) / 2, cx + (sx * L) / 2, cy + (sy * L) / 2);
+    }
+    else {
+        let px = cx;
+        let py = cy;
+        const first = args[0];
+        if (!isColor(first)) {
+            const at = first.match(/at\s+(-?[\d.]+)(%|px)\s+(-?[\d.]+)(%|px)/);
+            if (at) {
+                px = r.left + (at[2] === '%' ? (parseFloat(at[1]) / 100) * r.width : parseFloat(at[1]));
+                py = r.top + (at[4] === '%' ? (parseFloat(at[3]) / 100) * r.height : parseFloat(at[3]));
+            }
+            args.shift();
+        }
+        const R = Math.max(Math.hypot(px - r.left, py - r.top), Math.hypot(px - r.right, py - r.top), Math.hypot(px - r.left, py - r.bottom), Math.hypot(px - r.right, py - r.bottom));
+        g = ctx.createRadialGradient(px, py, 0, px, py, R);
+    }
+    const stops = args.map((s) => {
+        var _a, _b;
+        const c = (_b = (_a = s.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}|[a-z]+/i)) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : 'transparent';
+        const p = s.replace(c, '').match(/-?[\d.]+%/);
+        return { c, p: p ? parseFloat(p[0]) / 100 : NaN };
+    });
+    if (!stops.length)
+        return null;
+    if (isNaN(stops[0].p))
+        stops[0].p = 0;
+    if (isNaN(stops[stops.length - 1].p))
+        stops[stops.length - 1].p = 1;
+    for (let i = 1; i < stops.length - 1; i++) {
+        if (!isNaN(stops[i].p))
+            continue;
+        let j = i;
+        while (isNaN(stops[j].p))
+            j++;
+        const p0 = stops[i - 1].p;
+        for (let k = i; k < j; k++)
+            stops[k].p = p0 + ((stops[j].p - p0) * (k - i + 1)) / (j - i + 1);
+    }
+    let last = 0;
+    for (const s of stops) {
+        last = Math.max(last, Math.min(1, Math.max(0, s.p)));
+        try {
+            g.addColorStop(last, s.c);
+        }
+        catch (_a) {
+            return null;
+        }
+    }
+    return g;
+}
+function splitTop(s) {
+    const out = [];
+    let depth = 0;
+    let cur = '';
+    for (const ch of s) {
+        if (ch === '(')
+            depth++;
+        if (ch === ')')
+            depth--;
+        if (ch === ',' && depth === 0) {
+            out.push(cur.trim());
+            cur = '';
+        }
+        else
+            cur += ch;
+    }
+    if (cur.trim())
+        out.push(cur.trim());
+    return out;
+}
+function isColor(s) {
+    return /^(rgba?\(|#|transparent\b|[a-z]+\s*(\d|$))/i.test(s) && !/^(circle|ellipse|at|closest|farthest)/.test(s);
+}
+function visible(c) {
+    if (!c || c === 'transparent')
+        return false;
+    const m = c.match(/rgba\([^)]*,\s*([\d.]+)\)/);
+    return !m || parseFloat(m[1]) > 0.003;
+}
+function rr(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+}

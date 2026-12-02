@@ -1,0 +1,10 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/body/index.js
+export { createScene, transformOf } from './scene.js';
+export { World, SUBSTEP, SLOW_FRAME } from './world.js';
+export { hit, push, quake, pull, hold, cut, nudge, WAVE_SPEED } from './forces.js';
+export { realClock, virtualClock } from './clock.js';
+export { KINDS, CH } from './kinds.js';
+export { DAMAGE, DAMAGE_ORDER, damageKinds } from './react.js';
+export { strikeMotion, lockTimes } from './damage.js';
+export { createStrikes } from './strike.js';

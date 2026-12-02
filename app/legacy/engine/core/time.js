@@ -1,0 +1,222 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/core/time.js
+import { actRec, durSecs, durText } from './ctx.js';
+import { breakConc, endAct, endOn, healBy } from './life.js';
+import { surgeTurn } from './surge.js';
+export function tick(c, s) {
+    const st = c.st;
+    for (const a of [...(st.act || [])]) {
+        if (a.left === 'next-turn-end' && !c.fight && s > 0) {
+            endAct(c, a);
+            continue;
+        }
+        const left = durSecs(a.left);
+        if (left === null)
+            continue;
+        if (left - s > 0)
+            a.left = durText(left - s);
+        else if (a.conc)
+            breakConc(c, 'time');
+        else
+            endAct(c, a);
+    }
+    for (const x of [...(st.cond || [])]) {
+        const left = durSecs(x.left);
+        if (left === null)
+            continue;
+        if (left - s > 0)
+            x.left = durText(left - s);
+        else {
+            st.cond = st.cond.filter((y) => y !== x);
+            c.emit('cond.off', { id: x.id });
+        }
+    }
+    if (st.form && durSecs(st.form.left) !== null) {
+        const left = (durSecs(st.form.left));
+        if (left - s > 0)
+            st.form.left = durText(left - s);
+        else {
+            st.form = null;
+            c.emit('form.out', { over: 0 });
+        }
+    }
+    c.emit('time', { s });
+    c.dirty();
+}
+export function recharge(c, when) {
+    var _a, _b;
+    const sh = c.sheet();
+    const st = c.st;
+    st.res = st.res || {};
+    for (const r of Object.values(sh.res)) {
+        const on = Array.isArray(r.on) ? r.on : [r.on];
+        const used = st.res[r.id] || 0;
+        if (!used)
+            continue;
+        let back = 0;
+        if (on.some((w) => when.includes(w)))
+            back = used;
+        else
+            for (const w of when)
+                back = Math.max(back, Math.min(used, (_b = (_a = r.back) === null || _a === void 0 ? void 0 : _a[w]) !== null && _b !== void 0 ? _b : 0));
+        if (back <= 0)
+            continue;
+        const left = used - back;
+        if (left)
+            st.res[r.id] = left;
+        else
+            delete st.res[r.id];
+        c.emit('res.gain', { res: r.id, n: back });
+    }
+    c.dirty();
+}
+export function fightStart(c) {
+    if (c.st.turn)
+        c.no('already', 'Бой уже идёт');
+    c.st.turn = { round: 0, me: false, used: {} };
+    c.emit('turn', { phase: 'fight', round: 0 });
+}
+export function fightEnd(c) {
+    if (!c.st.turn)
+        c.no('none', 'Боя сейчас нет');
+    c.st.turn = null;
+    endOn(c, 'turn-end');
+    endOn(c, 'turn-start');
+    for (const a of [...(c.st.act || [])])
+        if (a.left === 'next-turn-end')
+            endAct(c, a);
+    c.emit('turn', { phase: 'over' });
+    c.dirty();
+}
+export function turnStart(c) {
+    var _a, _b;
+    const st = c.st;
+    if (!st.turn)
+        fightStart(c);
+    if (st.turn.me)
+        c.no('already', 'Твой ход уже идёт. Закончи его кнопкой хода', { go: 'turn.end' });
+    st.turn = { ...st.turn, round: st.turn.round + 1, me: true, used: {} };
+    c.emit('turn', { phase: 'start', round: st.turn.round });
+    if (st.turn.round > 1)
+        tick(c, 6);
+    endOn(c, 'turn-start');
+    recharge(c, ['turn', 'each-turn', 'round']);
+    for (const a of [...(st.act || [])]) {
+        const t = (_b = (_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.turn;
+        if (!t || !(st.act || []).includes(a))
+            continue;
+        if (t.heal !== undefined) {
+            const e = c.dice(String(t.heal), { kind: 'heal', of: a.id });
+            healBy(c, e.total);
+        }
+        if (t.hook === 'wild-surge')
+            surgeTurn(c);
+    }
+}
+export function turnEnd(c) {
+    var _a, _b, _c;
+    const st = c.st;
+    if (!st.turn)
+        c.no('none', 'Боя сейчас нет');
+    if (!st.turn.me)
+        c.no('not-my-turn', 'Сейчас не твой ход');
+    const round = st.turn.round;
+    st.turn = { ...st.turn, me: false, used: ((_a = st.turn.used) === null || _a === void 0 ? void 0 : _a.reaction) ? { reaction: 1 } : {} };
+    endOn(c, 'turn-end');
+    for (const a of [...(st.act || [])])
+        if (a.left === 'next-turn-end' && round > ((_c = (_b = a.opts) === null || _b === void 0 ? void 0 : _b.r) !== null && _c !== void 0 ? _c : -1))
+            endAct(c, a);
+    c.emit('turn', { phase: 'end', round: st.turn.round });
+}
+export function timePass(c, cmd) {
+    if (c.st.turn)
+        c.no('fight', 'В бою время идёт ходами. Закончи бой, потом отмечай время', { go: 'fight.end' });
+    if (!(cmd.min > 0))
+        c.no('bad', 'Сколько минут прошло: число больше 0');
+    tick(c, cmd.min * 60);
+}
+function canRest(c) {
+    var _a, _b;
+    if (c.st.turn)
+        c.no('fight', 'В бою не отдохнуть. Сначала закончи бой', { go: 'fight.end' });
+    if ((_a = c.st.death) === null || _a === void 0 ? void 0 : _a.dead)
+        c.no('dead', 'Герой мёртв');
+    if (((_b = c.st.hp.cur) !== null && _b !== void 0 ? _b : 1) <= 0)
+        c.no('zero', 'Отдых даёт силы, только если хитов хотя бы 1. Сначала вылечи героя', { go: 'hp.heal' });
+}
+export function restShort(c, cmd) {
+    var _a, _b;
+    canRest(c);
+    const want = (_a = cmd.hd) !== null && _a !== void 0 ? _a : 0;
+    const sh = c.sheet();
+    const left = Object.entries(sh.hd).map(([d, v]) => ({ d: Number(d), left: (v).max - (v).used })).sort((a, b) => b.d - a.d);
+    const have = left.reduce((s, x) => s + x.left, 0);
+    if (want < 0 || want > have)
+        c.no('no-hd', have ? `Костей хитов осталось ${have}: потрать не больше` : 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
+    tick(c, 3600);
+    let healed = 0;
+    let need = want;
+    const st = c.st;
+    for (const x of left) {
+        while (need > 0 && x.left > 0) {
+            const e = c.dice(`1d${x.d} + mod.con`, { kind: 'hd', of: 'rest-short' });
+            const gain = Math.max(0, e.total);
+            healed += gain;
+            st.hd = { ...(st.hd || {}), [x.d]: (((_b = st.hd) === null || _b === void 0 ? void 0 : _b[x.d]) || 0) + 1 };
+            x.left--;
+            need--;
+        }
+    }
+    if (want)
+        healBy(c, healed);
+    recharge(c, ['short', 'rest-short']);
+    c.emit('rest', { kind: 'short' });
+}
+export function restLong(c, cmd) {
+    var _a, _b, _c, _d;
+    canRest(c);
+    const st = c.st;
+    tick(c, 8 * 3600);
+    if (st.exh) {
+        st.exh--;
+        c.emit('exh', { n: st.exh });
+        c.dirty();
+    }
+    const sh = c.sheet();
+    const hpBefore = st.hp.cur;
+    st.hp = { cur: sh.hp.max, temp: 0 };
+    if (sh.hp.max > hpBefore)
+        c.emit('hp.heal', { n: sh.hp.max - hpBefore });
+    const total = Object.values(sh.hd).reduce((s, v) => s + v.max, 0);
+    let back = Math.max(1, Math.floor(total / 2));
+    for (const d of Object.keys(st.hd || {}).sort((a, b) => Number(b) - Number(a))) {
+        const n = Math.min(back, st.hd[d]);
+        st.hd[d] -= n;
+        back -= n;
+        if (!st.hd[d])
+            delete st.hd[d];
+    }
+    for (const [l, used] of Object.entries(((_a = st.slots) === null || _a === void 0 ? void 0 : _a.used) || {}))
+        if (used)
+            c.emit('slot.gain', { lvl: Number(l) });
+    st.slots = {};
+    recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
+    for (const it of ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || []) {
+        const ch = (_d = (_c = c.rules.items.get(it.id)) === null || _c === void 0 ? void 0 : _c.magic) === null || _d === void 0 ? void 0 : _d.charges;
+        if (!ch || !it.ch)
+            continue;
+        const got = ch.back ? c.dice(String(ch.back), { kind: 'charges', of: it.uid }).total : it.ch;
+        const n = Math.min(it.ch, got);
+        it.ch -= n;
+        if (!it.ch)
+            delete it.ch;
+        c.emit('charge.gain', { uid: it.uid, n });
+    }
+    st.death = { ok: 0, fail: 0 };
+    if (cmd.prep)
+        st.prep = { ...(st.prep || {}), ...cmd.prep };
+    if (cmd.modes)
+        st.modes = { ...(st.modes || {}), ...cmd.modes };
+    c.emit('rest', { kind: 'long' });
+    c.dirty();
+}
