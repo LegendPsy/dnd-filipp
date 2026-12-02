@@ -691,7 +691,7 @@ export function center(r) {
 }
 
 /** Сила поля «палец тянет»: ускорение по x, y и наклон к пальцу. */
-const FIELD_A = 0.0009;
+const FIELD_A = 0.0018;
 const FIELD_TILT = 0.006;
 
 /**
