@@ -901,6 +901,154 @@ export const PAINT = {
     },
   },
 
+  // Некротическая энергия, вариант «руки» (пробный, стенд ?necro=hands):
+  // из-под нижнего края тела в беспорядке вылезают призрачные руки из тех же
+  // светящихся мятных линий, тянутся вверх, скрючивают пальцы, хватают и
+  // уходят обратно. Тело бледнеет (светло-серая пелена). Без ореола и
+  // сложения света: светятся сами линии.
+  hands: {
+    clip: true,
+    init(it, env) {
+      const { P, f } = it.o;
+      const r = /** @type {Rect} */ (it.body?.rect);
+      const rnd = it.rand;
+      const ff = Math.min(1, f);
+      const direct = ff > 0.999;
+      const n = direct ? 3 + (P >= 4 ? 1 : 0) : rnd() < ff * 0.9 ? 1 : 0;
+      const hs = [];
+      for (let i = 0; i < n; i++) {
+        // места по ширине вразброс, но не друг на друге
+        const slot = (i + 0.5) / n;
+        const x = r.x + r.w * (0.12 + 0.76 * (slot + (rnd() - 0.5) * (0.6 / n)));
+        const S = (20 + 4 * P) * (direct ? 0.85 + 0.3 * rnd() : 0.7 + 0.2 * rnd()) * Math.min(1, r.w / 100 + 0.2);
+        hs.push({
+          x,
+          S,
+          H: r.h * (direct ? 0.24 + 0.3 * rnd() : 0.18 + 0.12 * rnd()),
+          // первая рука сразу, остальные вразнобой
+          tb: (direct ? 0 : 140) + (i === 0 ? rnd() * 60 : 120 + rnd() * 600),
+          life: 1150 + 450 * rnd(),
+          tilt: (rnd() - 0.5) * 1.2,
+          side: rnd() < 0.5 ? -1 : 1,
+          spread: 0.8 + 0.5 * rnd(),
+          ph: rnd() * TAU,
+          jit: [0, 1, 2, 3, 4].map(() => (rnd() - 0.5) * 0.6),
+          len: [0, 1, 2, 3].map(() => 0.85 + 0.3 * rnd()),
+          vein: rnd() * TAU,
+        });
+      }
+      const c = insideR(r, it.o.at) ? it.o.at : nearestR(r, it.o.at);
+      it.data = { hs, c, R: Math.hypot(r.w, r.h) * 1.05 };
+    },
+    draw(ctx, it, env) {
+      const { K, f } = it.o;
+      const { hs, c, R } = it.data;
+      const { r } = bodyRect(it, env);
+      const t = it.t;
+      const k = t / it.life;
+      let a = k < 0.6 ? 1 : Math.pow(1 - (k - 0.6) / 0.4, 1.1);
+      a *= Math.min(1, f * 1.1);
+      const g = env.still ? 1 : ease(t / Math.max(1, it.o.grow));
+      const gr = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, Math.max(2, R * g));
+      gr.addColorStop(0, col([234, 238, 236], 0.32 * a));
+      gr.addColorStop(0.7, col([214, 224, 220], 0.2 * a));
+      gr.addColorStop(1, col([214, 224, 220], 0));
+      ctx.fillStyle = gr;
+      ctx.fillRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const bottom = r.y + r.h;
+      for (const h of hs) {
+        const ht = env.still ? 420 : t - h.tb;
+        if (ht <= 0 || ht >= h.life) continue;
+        // вылезает с небольшим перелётом, держится, уходит обратно вниз
+        const up = ht < 380 ? 1 - Math.pow(1 - ht / 380, 3) * Math.cos((ht / 380) * 2.2) : 1;
+        const down = ht > h.life - 420 ? ease((ht - (h.life - 420)) / 420) : 0;
+        const e = Math.max(0, up - down);
+        if (e <= 0.01) continue;
+        // пальцы: раскрыты, пока лезет, потом скрючиваются и хватают
+        const curl = env.still ? 0.8 : 0.15 + 0.8 * ease((ht - 240) / 240) + 0.1 * Math.sin(ht / 60 + h.ph) * (ht > 480 ? 1 : 0);
+        const ang = h.tilt + (env.still ? 0 : 0.07 * Math.sin(ht / 95 + h.ph) * (1 - down));
+        const S = h.S;
+        const wx = h.x + Math.sin(ang) * h.H * e * 0.3;
+        const wy = bottom + S * 0.55 - (h.H + S * 0.55) * e;
+        const cs = Math.cos(ang);
+        const sn = Math.sin(ang);
+        /** из своих координат руки (вверх — минус y) в координаты тела @param {number} lx @param {number} ly */
+        const P2 = (lx, ly) => ({ x: wx + (lx * h.side) * cs - ly * sn, y: wy + (lx * h.side) * sn + ly * cs });
+        const ww = 0.26 * S;
+        const FA = h.H + S * 1.2;
+        // предплечье и ладонь: еле видимая призрачная плоть и светящийся контур
+        const body = [P2(-0.17 * S, FA), P2(-ww / 2, 0), P2(-0.25 * S, -0.2 * S), P2(-0.22 * S, -0.42 * S), P2(0.22 * S, -0.42 * S), P2(0.25 * S, -0.2 * S), P2(ww / 2, 0), P2(0.17 * S, FA)];
+        ctx.beginPath();
+        poly(ctx, body);
+        ctx.closePath();
+        ctx.fillStyle = col(K.glow, 0.1 * a);
+        ctx.fill();
+        // жилы по предплечью — тот же материал, что у струй
+        const veins = new Path2D();
+        for (const vx of [-0.05, 0.06]) {
+          for (let y = FA; y > -0.3 * S; y -= 3) {
+            const p = P2(vx * S + Math.sin(y * 0.18 + h.vein + vx * 30) * 0.035 * S, y);
+            if (y === FA) veins.moveTo(p.x, p.y);
+            else veins.lineTo(p.x, p.y);
+          }
+        }
+        const fingers = new Path2D();
+        const fl = [0.88, 1, 0.96, 0.74];
+        for (let i = 0; i < 4; i++) {
+          let p = P2((-0.18 + 0.12 * i) * S, -0.42 * S);
+          let lp = { x: (-0.18 + 0.12 * i) * S, y: -0.42 * S };
+          // направление в своих координатах: вверх с веером, сгибы к середине ладони
+          let an = -Math.PI / 2 + (i - 1.5) * 0.24 * h.spread + h.jit[i];
+          const toMid = i < 2 ? 1 : -1;
+          fingers.moveTo(p.x, p.y);
+          const segL = [0.3, 0.23, 0.18];
+          for (let j = 0; j < 3; j++) {
+            // костлявые пальцы: сгиб укорачивает дальние фаланги (палец загибается к нам)
+            const L = segL[j] * S * fl[i] * h.len[i] * (j === 0 ? 1 : 1 - 0.45 * curl);
+            lp = { x: lp.x + Math.cos(an) * L, y: lp.y + Math.sin(an) * L };
+            p = P2(lp.x, lp.y);
+            fingers.lineTo(p.x, p.y);
+            an += toMid * curl * (0.5 + 0.3 * j) * (i === 1 || i === 2 ? 0.7 : 1);
+          }
+        }
+        // большой палец сбоку
+        {
+          let lp = { x: 0.22 * S, y: -0.12 * S };
+          let an = -Math.PI / 2 + 0.95 - curl * 0.55 + h.jit[4];
+          let p = P2(lp.x, lp.y);
+          fingers.moveTo(p.x, p.y);
+          for (const L of [0.2 * S, 0.16 * S * (1 - 0.25 * curl)]) {
+            lp = { x: lp.x + Math.cos(an) * L, y: lp.y + Math.sin(an) * L };
+            p = P2(lp.x, lp.y);
+            fingers.lineTo(p.x, p.y);
+            an -= curl * 0.4;
+          }
+        }
+        const outline = new Path2D();
+        outline.moveTo(body[0].x, body[0].y);
+        for (let i = 1; i < 4; i++) outline.lineTo(body[i].x, body[i].y);
+        outline.moveTo(body[4].x, body[4].y);
+        for (let i = 5; i < body.length; i++) outline.lineTo(body[i].x, body[i].y);
+        const fw = Math.max(1.6, S * 0.075);
+        ctx.lineWidth = fw;
+        ctx.strokeStyle = col(K.glow, 0.85 * a);
+        ctx.stroke(fingers);
+        ctx.lineWidth = 1.3;
+        ctx.stroke(outline);
+        ctx.lineWidth = 0.9;
+        ctx.strokeStyle = col(K.glow, 0.6 * a);
+        ctx.stroke(veins);
+        ctx.lineWidth = fw * 0.36;
+        ctx.strokeStyle = col(K.core, 0.95 * a);
+        ctx.stroke(fingers);
+        ctx.lineWidth = 0.5;
+        ctx.stroke(outline);
+      }
+    },
+  },
+
   // Излучение: свет вспыхивает изнутри тела и угасает.
   radiance: {
     clip: true,
