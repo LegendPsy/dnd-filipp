@@ -88,6 +88,36 @@ const dexPoint = (page) =>
     return { x: b.rect.x + b.rect.w * 0.55, y: b.rect.y + b.rect.h * 0.4 };
   });
 
+test('проба «руки» (?necro=hands): некротическая энергия руками, только светлое, потом всё на месте', async () => {
+  const context = await browser.newContext(iphone().options);
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  await page.goto(standUrl + '?clock=virtual&seed=5&necro=hands');
+  await waitReady(page);
+  await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dmg'));
+  await advance(page, 50);
+  const rest = await sceneShot(page);
+  const at = await dexPoint(page);
+  await page.evaluate((at) => /** @type {any} */ (window).__stand.strikeAt({ kind: 'necro', ...at, power: 3 }), at);
+  let drawn = 0;
+  let prev = 0;
+  for (const t of [100, 300, 600, 900, 1300]) {
+    await advance(page, t - prev);
+    prev = t;
+    const ink = await overlayInk(page);
+    drawn = Math.max(drawn, ink.drawn);
+    assert.equal(ink.dark, 0, `руки, ${t} мс: на холсте ${ink.dark} тёмных точек (самая тёмная ${ink.worst})`);
+  }
+  assert.ok(drawn > 400, `руки: почти ничего не нарисовано (${drawn} точек)`);
+  const coat = await page.evaluate(() => /** @type {any} */ (window).__stand.DAMAGE.necro.look.coat);
+  assert.equal(coat, 'hands', 'стенд не включил пробу «руки»');
+  const ms = await settle(page);
+  assert.ok(ms <= 4000, `руки: успокаивалось ${ms} мс`);
+  assert.ok(rest.equals(await sceneShot(page)), 'руки: сцена не совпала с исходной');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('каждый вид: свой рисунок, только светлые точки, потом всё на месте до пикселя', async () => {
   const context = await browser.newContext(iphone().options);
   const page = await context.newPage();
