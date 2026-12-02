@@ -116,19 +116,33 @@ vec4 shade(){
 // Основание под выломанными кусками (просьба Алексея: под плиткой не та же
 // плитка, а разбитый материал, на котором она держалась). Непрозрачное,
 // светлое: шершавая известь, рельеф из шума с освещением сверху слева,
-// раздробленные зёрна, светлая крошка. Потом карточка срастается обратно:
-// с края воронки к середине, по шву бежит светлая кромка.
-// uA = (прозрачность, время с, зерно, слабый); uB = (точка удара x, y, фронт срастания px, радиус воронки px)
+// раздробленные зёрна, светлая крошка. Потом дыра зарастает: от края к
+// середине её затягивают маленькие пластинки, каждая сначала светлая
+// свежая корка со светящимися швами, потом становится карточкой — к концу
+// карточка точно как до удара.
+// uA = (прозрачность, время с, зерно, слабый); uB = (точка удара x, y, зарастание 0…1.1, радиус воронки px)
 vec4 shade(){
   vec2 p = vUV;
   vec2 d = p - uB.xy;
   float r = length(d);
   bool low = uA.w > 0.5;
   float z = uA.z;
-  // фронт срастания: неровный, бежит от края к середине
-  float wob = (vnoise(vec2(atan(d.y, d.x) * 2.2 + z, z)) - 0.5) * 6.0;
-  float front = uB.z - (r + wob);
-  if (front < -1.2) return vec4(0.0);
+  // зарастание: пластинка (ячейка) со своим временем — от края воронки к середине, с разбросом
+  vec2 gp = p / 4.2 + z * 1.3;
+  vec2 gi = floor(gp);
+  vec2 gf = fract(gp);
+  float b1 = 8.0; float b2 = 8.0; vec2 bc = vec2(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 o = vec2(float(x), float(y));
+    vec2 pt = o + 0.5 + 0.76 * (hash22(gi + o) - 0.5);
+    float e = dot(pt - gf, pt - gf);
+    if (e < b1) { b2 = b1; b1 = e; bc = gi + pt; } else if (e < b2) { b2 = e; }
+  }
+  vec2 cc = (bc - z * 1.3) * 4.2;
+  float rc = length(cc - uB.xy);
+  float tc = clamp(1.0 - rc / max(uB.w, 1.0), 0.0, 1.0) * 0.74 + hash12(bc * 1.7 + z) * 0.2;
+  float gs = (uB.z - tc) / 0.17;
+  if (gs >= 1.0) return vec4(0.0);
   // раздробленные глыбки: у каждой своя наклонённая грань (свет сверху слева
   // ложится на них по-разному), между ними щели с бликом на верхнем крае
   vec3 L = normalize(vec3(-0.6, -0.7, 0.8));
@@ -150,10 +164,20 @@ vec4 shade(){
   float crumb = 0.0;
   if (!low) { vec3 c4 = cells(p / 1.8 + z * 2.3, 0.0); crumb = step(0.9, c4.z) * smoothstep(0.3, 0.1, c4.x); }
   vec3 col = base * sh + crumb * 0.15;
-  // шов срастания: светлая кромка по фронту
-  float lip = exp(-pow(front / 1.3, 2.0)) * step(uB.z, uB.w * 1.05);
-  col = mix(col, uK2, clamp(lip * 0.9, 0.0, 1.0));
-  float A = smoothstep(-1.2, 0.4, front);
+  float A = 1.0;
+  if (gs > 0.0) {
+    // пластинка нарастает: светлая свежая корка, швы между пластинками светятся, потом она — карточка
+    float fresh = smoothstep(0.0, 0.35, gs);
+    float sw = 1.0 - smoothstep(0.0, 0.06, sqrt(b2) - sqrt(b1));
+    // кромка, по которой нарастает карточка, светится
+    float rest0 = 0.8 * (1.0 - smoothstep(0.15, 1.0, gs));
+    sw = max(sw, exp(-pow((sqrt(b1) - rest0) / 0.07, 2.0)) * step(0.15, gs));
+    col = mix(col, uK2, fresh * 0.8);
+    col = mix(col, vec3(1.0), sw * fresh * 0.5);
+    // карточка нарастает в пластинку от её краёв к середине: светлый остаток сжимается в точку
+    float rest = 0.8 * (1.0 - smoothstep(0.15, 1.0, gs));
+    A = smoothstep(rest + 0.06, rest - 0.06, sqrt(b1));
+  }
   return vec4(col, A * uA.x);
 }`,
   dustPuffs: `
@@ -414,7 +438,7 @@ export const BLUNT = {
           flip: 0,
           axis: rnd() * Math.PI,
           bounce: 0.28 + 0.12 * rnd(),
-          life: 1350 + 300 * rnd(),
+          life: 880 + 240 * rnd(),
           d: 0,
           /** @type {number[][]} */
           rims: [],
@@ -478,20 +502,20 @@ export const BLUNT = {
       // 1) основание под ушедшими кусками: разбитый светлый материал (непрозрачный —
       //    карточки под ним больше нет); потом карточка срастается от края к середине
       const at = { x: M[0] * it.o.x + M[2] * it.o.y + M[4], y: M[1] * it.o.x + M[3] * it.o.y + M[5] };
-      const grow = clamp01((t - 950) / 900);
-      const Rf = (G.Rmax + 6) * (1 - smooth(grow));
+      // куски растворяются там, где упали; потом дыра зарастает (отдельно, заметно)
+      const grow = clamp01((t - 1050) / 1250) * 1.12;
       const ba = clamp01(t / 30);
       g.over();
       const U = {
         a: [ba, t / 1000, G.seed, env.low ? 1 : 0],
-        b: [at.x, at.y, Rf, G.Rmax],
+        b: [at.x, at.y, grow, G.Rmax + 4],
         k1: K.glow,
         k2: K.core,
       };
       for (const p of G.pieces) g.matPoly('chipBed', tr(p.xy), U, 1);
       // кромка воронки: светлый скол по краю целой карточки, гаснет по мере срастания
       g.add();
-      const ra = ba * (1 - smooth(grow * 1.4));
+      const ra = ba * (1 - smooth(grow * 2.2));
       if (ra > 0.01)
         for (const p of G.pieces)
           for (const e of p.rims) {
@@ -509,7 +533,10 @@ export const BLUNT = {
         const sa = Math.sin(p.axis);
         const cr = Math.cos(s.rot);
         const sr = Math.sin(s.rot);
-        const sc = 1 + s.z * 0.014;
+        // растворяется на месте: чуть съёживается, рассыпается светлой крошкой
+        const kk = (t - p.d) / p.life;
+        const melt = clamp01((kk - 0.7) / 0.3);
+        const sc = (1 + s.z * 0.014) * (1 - 0.3 * melt);
         // кувырок: кусок сжимается вдоль своей оси (через ребро — зеркально, видна изнанка)
         const sx = Math.abs(c) < 0.12 ? 0.12 * Math.sign(c || 1) : c;
         /** @type {number[]} */
@@ -537,6 +564,15 @@ export const BLUNT = {
         if (c >= 0) g.texPoly(G.snap.canvas, pts, p.uv, s.a, 0.04 + 0.3 * glint, 0.25 + 0.6 * Math.max(glint, lift * 0.3), { tint: WHITE_SOFT, rimTint: K.core });
         // изнанка: светлый свежий скол
         else g.texPoly(G.snap.canvas, pts, p.uv, s.a, 0.5, 0.7, { tint: K.glow, rimTint: K.core });
+        if (melt > 0 && melt < 1) {
+          g.add();
+          for (let i = 0; i < 5; i++) {
+            const an = p.axis * 3 + i * 1.9;
+            const rr = (2 + 3 * melt) * (0.6 + 0.4 * Math.sin(i * 2.3));
+            g.disc(s.x + Math.cos(an) * rr, s.y + Math.sin(an) * rr * 0.7 - 4 * melt, 0.8, K.core, 0.7 * Math.sin(Math.PI * melt), 0.5);
+          }
+          g.over();
+        }
       }
     },
   },
