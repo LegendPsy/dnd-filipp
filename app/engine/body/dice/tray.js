@@ -88,6 +88,19 @@ const GLOW_S = 0.75;
  * @property {string} [_t]
  * @property {{t: number, z0: number, M0: Float64Array, yaw: number}|null} lift
  * @property {{tx: number, ty: number, vx: number, vy: number, vz: number}|null} hand
+ * @property {Record<string, DieCoat>} coats   покрытия граней (B3): жар, лёд, кислота…
+ * @property {{left: number, t: number, gap: number, amp: number}|null} shake  дрожь (электричество)
+ * @property {number} float      сколько ещё мс кубик легче (психическая энергия)
+ */
+
+/**
+ * Покрытие граней кубика (B3). Грань и цифра под ним те же (завет 14).
+ * @typedef {object} DieCoat
+ * @property {number} a      сейчас 0…1
+ * @property {number} peak   до скольки ложится
+ * @property {number} t      мс с начала
+ * @property {number} grow   за сколько ложится, мс
+ * @property {number} life   за сколько угасает после, мс; 0 — держится до следующего броска (лёд)
  */
 
 /**
@@ -249,6 +262,9 @@ export function createDice(scene, opts = {}) {
       dirty: true,
       lift: null,
       hand: null,
+      coats: {},
+      shake: null,
+      float: 0,
     };
     dice.push(d);
     return d;
@@ -483,6 +499,7 @@ export function createDice(scene, opts = {}) {
     const pd = [];
     for (const [d, value] of list) {
       if (d.state === 'gone') throw new Error('Этот кубик уже убран');
+      crackIce(d);
       if (d.flight) d.flight.dice = d.flight.dice.filter((x) => x !== d);
       d.flight = null;
       d.value = value;
@@ -547,6 +564,7 @@ export function createDice(scene, opts = {}) {
    * @param {number} x @param {number} y
    */
   function grab(d, x, y) {
+    crackIce(d);
     d.state = 'hand';
     d.flight = null;
     d.dim = false;
@@ -665,6 +683,7 @@ export function createDice(scene, opts = {}) {
         }
       }
       d.flight = null;
+      crackIce(d);
       d.state = 'gone';
       d.glow = 0;
       d.opTo = 0;
@@ -678,13 +697,119 @@ export function createDice(scene, opts = {}) {
   // ───────────── удары по столу: лежащие кубики подпрыгивают ─────────────
 
   world.on('reach', (/** @type {Body} */ body, /** @type {ReachInfo} */ info) => {
-    if (info.src === 'dice' || world.still) return;
+    if (info.src === 'dice') return;
     for (const d of dice) {
       if (d.state !== 'rest' && d.state !== 'hop') continue;
       if (d.support !== body) continue;
-      kick(d, info);
+      // удар с видом урона: ответ кубика по таблице (strike.js); без движения — только покрытие
+      if (info.kind && api.react) api.react(d, info);
+      else if (!world.still) kick(d, info);
     }
   });
+
+  /**
+   * Ответ кубика на удар с видом урона: как его толкнуло (строка «кубик» таблицы react.js).
+   * Грань не меняется никогда.
+   * @param {Die} d @param {ReachInfo} info
+   * @param {{up: number, slide: number, spin: number, sway: number, shake?: number, stiff?: boolean, flat?: boolean, float?: boolean}} m
+   */
+  function kickKind(d, info, m) {
+    if (world.still) return;
+    const k = info.power * info.fall;
+    if (k < 0.12) return;
+    let hx = d.x - info.at.x;
+    let hy = d.y - info.at.y;
+    if (info.dir) {
+      hx = info.dir.x;
+      hy = info.dir.y;
+    }
+    if (Math.hypot(hx, hy) < 1) {
+      const a = rand() * Math.PI * 2;
+      hx = Math.cos(a);
+      hy = Math.sin(a);
+    }
+    const l = Math.hypot(hx, hy) || 1;
+    const H = d.hop;
+    const sp = 42 * k * m.slide;
+    H.vx += (hx / l) * sp;
+    H.vy += (hy / l) * sp;
+    if (!m.stiff) H.vz = Math.max(H.vz, 0) + 58 * k * m.up;
+    H.wz += (rand() < 0.5 ? -1 : 1) * (0.6 + rand()) * 1.6 * k * m.spin;
+    if (!m.flat) {
+      H.avx += (-hy / l) * 2.6 * k * m.sway;
+      H.avy += (hx / l) * 2.6 * k * m.sway;
+    }
+    if (m.stiff) {
+      // сковало льдом: только мелкая дрожь, кубик не подпрыгивает
+      H.avx += (rand() - 0.5) * 0.9 * k;
+      H.avy += (rand() - 0.5) * 0.9 * k;
+    }
+    if (m.shake) d.shake = { left: m.shake, t: 0, gap: 38, amp: 26 * Math.min(1.6, k) };
+    if (m.float) d.float = 900;
+    d.state = 'hop';
+    activate();
+  }
+
+  /**
+   * Покрытие граней (B3): жар, лёд, кислота, яд, некротическая энергия, свет, заряд.
+   * @param {Die} d
+   * @param {{ch: string, amount: number, life: number}|null} c
+   * @param {number} [f]  доля силы, дошедшая до кубика
+   */
+  function coatDie(d, c, f = 1) {
+    if (!c) return;
+    const peak = Math.min(1, c.amount * Math.min(1, f * 1.15));
+    if (peak < 0.08) return;
+    // жар растапливает лёд, холод гасит жар
+    if (c.ch === 'heat' && d.coats.ice) delete d.coats.ice;
+    if (c.ch === 'ice' && d.coats.heat) delete d.coats.heat;
+    const cur = d.coats[c.ch];
+    d.coats[c.ch] = { a: cur?.a ?? 0, peak: Math.max(peak, cur?.a ?? 0), t: 0, grow: world.still ? 0 : c.ch === 'ice' ? 280 : 120, life: c.life };
+    d.dirty = true;
+    activate();
+  }
+
+  /** Лёд на кубике лопается (бросок, переброс, взяли пальцем). @param {Die} d */
+  function crackIce(d) {
+    if (!d.coats.ice) return;
+    delete d.coats.ice;
+    d.dirty = true;
+    api.onCrack?.(d);
+  }
+
+  /**
+   * Покрытия граней во времени: ложатся, держатся, угасают.
+   * @param {Die} d @param {number} ms
+   * @returns {boolean} ещё меняются
+   */
+  function stepCoats(d, ms) {
+    let busy = false;
+    for (const ch of Object.keys(d.coats)) {
+      const C = d.coats[ch];
+      C.t += ms;
+      if (C.t < C.grow) C.a = C.peak * (1 - Math.pow(1 - C.t / C.grow, 3));
+      else if (C.life > 0) {
+        const u = (C.t - C.grow) / C.life;
+        if (u >= 1) {
+          delete d.coats[ch];
+          d.dirty = true;
+          busy = true;
+          continue;
+        }
+        C.a = C.peak * Math.pow(1 - u, 1.2);
+      } else {
+        // держится (лёд до следующего броска): неподвижная картинка
+        if (C.a !== C.peak) {
+          C.a = C.peak;
+          d.dirty = true;
+        }
+        continue;
+      }
+      d.dirty = true;
+      busy = true;
+    }
+    return busy;
+  }
 
   /**
    * Стол под кубиком ударили: кубик подпрыгивает, отъезжает, поворачивается,
@@ -783,6 +908,7 @@ export function createDice(scene, opts = {}) {
         d.dirty = true;
         busy = true;
       }
+      if (stepCoats(d, ms)) busy = true;
     }
     if (!busy) active = false;
     return busy;
@@ -860,8 +986,23 @@ export function createDice(scene, opts = {}) {
   function stepHop(d, dt) {
     const H = d.hop;
     const A = arena();
-    // по высоте: подскок и падение
-    H.vz -= GRAVITY * dt;
+    // дрожь (электричество): мелкие рывки в стороны
+    if (d.shake) {
+      const S = d.shake;
+      S.t += dt * 1000;
+      while (S.left > 0 && S.t >= S.gap) {
+        S.t -= S.gap;
+        S.left--;
+        H.vx += (rand() - 0.5) * 2 * S.amp;
+        H.vy += (rand() - 0.5) * 2 * S.amp;
+        H.avx += (rand() - 0.5) * 1.4;
+        H.avy += (rand() - 0.5) * 1.4;
+      }
+      if (S.left <= 0) d.shake = null;
+    }
+    // по высоте: подскок и падение (психическая энергия: кубик на миг легче)
+    if (d.float > 0) d.float = Math.max(0, d.float - dt * 1000);
+    H.vz -= GRAVITY * dt * (d.float > 0 ? 0.3 : 1);
     d.z += H.vz * dt;
     if (d.z <= d.zRest) {
       d.z = d.zRest;
@@ -929,7 +1070,9 @@ export function createDice(scene, opts = {}) {
     H.ay = clamp(H.ay + H.avy * dt, -0.32, 0.32);
     d.dirty = true;
     const calm =
-      ground && H.vz === 0 && Math.hypot(H.vx, H.vy) < 4 && Math.abs(H.wz) < 0.05 && Math.abs(H.ax) + Math.abs(H.ay) < 0.004 && Math.abs(H.avx) + Math.abs(H.avy) < 0.05;
+      !d.shake &&
+      ground &&
+      H.vz === 0 && Math.hypot(H.vx, H.vy) < 4 && Math.abs(H.wz) < 0.05 && Math.abs(H.ax) + Math.abs(H.ay) < 0.004 && Math.abs(H.avx) + Math.abs(H.avy) < 0.05;
     if (calm) {
       H.vx = H.vy = H.vz = H.wz = H.ax = H.ay = H.avx = H.avy = 0;
       d.z = d.zRest;
@@ -1027,9 +1170,24 @@ export function createDice(scene, opts = {}) {
     }
     ctx.clearRect(0, 0, box, box);
     const res = resultFace(d);
-    drawDie(ctx, d.shape, M, box / 2, box / 2, d.r * sc, pal, { glow: d.glow, result: res.face, resultText: res.text, px: el.width / box });
+    drawDie(ctx, d.shape, M, box / 2, box / 2, d.r * sc, pal, { glow: d.glow, result: res.face, resultText: res.text, px: el.width / box, coat: coatAmounts(d), seed: d.id });
     el.style.opacity = d.opacity >= 1 ? '' : d.opacity.toFixed(3);
     place(d);
+  }
+
+  /**
+   * Покрытия граней для рисования: {heat: 0.7, ice: 1…} или null.
+   * @param {Die} d
+   * @returns {Record<string, number>|null}
+   */
+  function coatAmounts(d) {
+    /** @type {Record<string, number>|null} */
+    let o = null;
+    for (const ch of Object.keys(d.coats)) {
+      const a = d.coats[ch].a;
+      if (a > 0.004) (o ??= {})[ch] = a;
+    }
+    return o;
   }
 
   /** @param {Die} d */
@@ -1089,9 +1247,18 @@ export function createDice(scene, opts = {}) {
     layer.remove();
   }
 
-  return {
+  const api = {
     dice,
     layer,
+    /**
+     * Ответ кубика на удар с видом урона (ставит strike.js). Нет — кубик просто подпрыгивает.
+     * @type {((d: Die, info: ReachInfo) => void) | null}
+     */
+    react: null,
+    /** Лёд на кубике лопнул (strike.js рисует осколки). @type {((d: Die) => void) | null} */
+    onCrack: null,
+    kickKind,
+    coat: coatDie,
     throw: throwDice,
     reroll,
     pick,
@@ -1111,6 +1278,7 @@ export function createDice(scene, opts = {}) {
     _uprightYaw: uprightYaw,
     _alignMat: alignMat,
   };
+  return api;
 }
 
 /** @typedef {ReturnType<typeof createDice>} Dice */
