@@ -18,16 +18,11 @@ const rules = makeRules(bundle);
 /**
  * Ссылки, которых в rules/2014 пока нет: их вносят следующие треды (заклинания — D2; вещи и существа — их треды).
  * Как только запись появится, её надо вычеркнуть отсюда: тест проверяет, что лишних нет.
+ * Заклинания внесены полностью (D2), список пуст.
+ * @type {{spells: string[], items: string[], creatures: string[]}}
  */
 const PENDING = {
-  spells: [
-    // 3 круг и выше: их вносят следующие части D2
-    'hunger-of-hadar', 'sending', 'evards-black-tentacles', 'summon-aberration', 'rarys-telepathic-bond', 'telekinesis',
-    'dispel-magic', 'protection-from-energy', 'freedom-of-movement', 'summon-construct', 'greater-restoration', 'wall-of-force',
-    'death-ward', 'vampiric-touch', 'confusion', 'hold-monster', 'phantom-steed', 'hallucinatory-terrain', 'mislead',
-    // таблица волн дикой магии
-    'fireball', 'polymorph', 'fly',
-  ],
+  spells: [],
   items: ['quarterstaff', 'dart', 'dagger', 'light-crossbow', 'sling', 'bolt', 'component-pouch', 'dungeoneers-pack', 'explorers-pack'],
   creatures: ['dire-wolf'],
 };
