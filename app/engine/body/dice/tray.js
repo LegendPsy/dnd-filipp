@@ -215,7 +215,7 @@ export function createDice(scene, opts = {}) {
     if (!el) {
       el = document.createElement('canvas');
       // больше двух точек на пиксель кубику не нужно: на глаз не отличить, а рисовать втрое дольше
-      const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+      const dpr = Math.min(3, globalThis.devicePixelRatio || 1);
       el.width = Math.round(box * dpr);
       el.height = Math.round(box * dpr);
       Object.assign(el.style, {

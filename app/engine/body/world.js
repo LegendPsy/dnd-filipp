@@ -146,6 +146,13 @@ export class World {
     this.dirty = true;
     /** Качество: 'low', если кадры долгие (следующие треды упрощают частицы). */
     this.quality = 'high';
+    /**
+     * Самый короткий промежуток между кадрами, какой видели: это шаг экрана
+     * (60 Гц — 16,7 мс; iPhone в режиме энергосбережения — 33 мс). Долгим
+     * считается кадр заметно длиннее этого шага, а не просто длиннее 20 мс:
+     * иначе телефон, который сам рисует 30 кадров в секунду, сочтён слабым.
+     */
+    this.frameStep = Infinity;
     /** @type {FrameStats} */
     this.stats = newStats();
     /** @type {Map<string, Set<Function>>} */
@@ -379,6 +386,11 @@ export class World {
 
   // ───────────── цикл ─────────────
 
+  /** Какой промежуток между кадрами уже долгий (мс): больше 20 и в полтора шага экрана. */
+  get slowLimit() {
+    return Math.max(SLOW_FRAME, Number.isFinite(this.frameStep) ? this.frameStep * 1.45 : 0);
+  }
+
   /** Разбудить мир: попросить кадр. */
   wake() {
     if (this.awake) return;
@@ -414,8 +426,9 @@ export class World {
       const gap = t - this._prevTick;
       if (gap > SLOW_FRAME) s.slow++;
       if (gap > s.maxGap) s.maxGap = gap;
+      if (gap > 4 && gap < this.frameStep) this.frameStep = gap;
       this._ema = this._ema * 0.85 + gap * 0.15;
-      this.quality = this._ema > SLOW_FRAME ? 'low' : 'high';
+      this.quality = this._ema > this.slowLimit ? 'low' : 'high';
     }
     this._prevTick = t;
     if (!this.clock.virtual) s.maxWork = Math.max(s.maxWork, performance.now() - t0);
