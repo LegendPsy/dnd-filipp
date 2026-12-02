@@ -1,0 +1,417 @@
+// Типы формата (только описания для проверки типов, кода здесь нет).
+// Подробное объяснение каждого поля с примерами: engine/format/README.md.
+// Слова в полях берутся из словарей dict.js; проверка check.js не пропустит лишнее поле или незнакомое слово.
+
+export {};
+
+/**
+ * @typedef {string} Id        латиница через дефис: 'fire-bolt', 'sorcery-points'
+ * @typedef {string} Formula   формула (formula.js): '1d10 + clvl', 'max(1, mod.cha)', '(slot+5)d6'
+ * @typedef {number|Formula} Num
+ * @typedef {string} Dur       'inst' | '1 round' | '1 min' | '10 min' | '1 h' | '8 h' | '7 d' | 'disp' | 'special' | 'upto 1 min'
+ * @typedef {string} Time      'action' | 'bonus' | 'reaction' | 'free' | 'auto' | 'special' | '1 min' | '10 min' | '1 h' | '8 h'
+ * @typedef {string} Recharge  'short' | 'long' | 'dawn' | 'dusk' | 'turn' | 'round' | 'init' | 'never' | имя из TRIGGERS
+ * @typedef {number|string} Range  футы числом; 'self' | 'touch' | 'sight' | 'unlimited' | 'special' | '1 mi'
+ * @typedef {string} If        условие: 'armor:none & !shield', 'type:fire', 'vs:charmed' (dict.IF)
+ */
+
+/**
+ * Общие поля любой записи правил.
+ * @typedef {Object} Base
+ * @property {Id} id
+ * @property {string} n          имя по-русски
+ * @property {string} [en]       имя в английском оригинале (для сверки и перевода SRD)
+ * @property {string} [book]     книга (dict.BOOKS); внутри класса можно не писать — берётся книга класса
+ * @property {number} [page]
+ * @property {boolean} [srd]     есть в открытых правилах SRD 5.1
+ * @property {string} [opt]      действует только при включённом необязательном правиле (dict.OPTIONAL)
+ * @property {string[]} [tags]   слова из dict.TAGS
+ * @property {string} [fx]       id авторского эффекта (этап G); пока нет — общий ответ панели
+ * @property {string} [note]     заметка для разработчика
+ */
+
+/**
+ * Изменение цифры («свойство» в плане). Ключ из dict.MODS.
+ * @typedef {Object} Mod
+ * @property {string} k          'ac', 'save.dex', 'res.fire', 'skill.prof.arcana', 'x.wild_cr' …
+ * @property {Num|string|boolean} [v]  величина; у флага можно не писать
+ * @property {If} [if]
+ * @property {number} [at]       с какого уровня владельца (класса для умения класса, персонажа для расы)
+ * @property {'cast'|'turn'|'attack'|'round'} [once]  не чаще раза за …
+ */
+
+/**
+ * Цена: что тратится. Ровно одно из res, slot, hp, hd, charges, uses.
+ * @typedef {Object} Cost
+ * @property {Id} [res]          ресурс (Resource.id или id умения с собственными использованиями)
+ * @property {number|'any'} [slot] ячейка не ниже этого круга
+ * @property {Num} [hp]
+ * @property {number} [hd]       кости хитов
+ * @property {Num} [charges]     заряды вещи
+ * @property {Num} [n]           сколько (по умолчанию 1); 'n' — сколько решит игрок
+ * @property {number} [min]
+ * @property {number} [max]
+ * @property {number} [at]        с какого уровня владельца эта цена доступна («Псионическое чародейство» с 6)
+ */
+
+/**
+ * Ресурс: счётчик использований. В герое хранится только потраченное (state.res).
+ * @typedef {Object} Resource
+ * @property {Id} id
+ * @property {string} n
+ * @property {Num} max
+ * @property {Recharge|Recharge[]} on   когда возвращается целиком
+ * @property {Num} [die]        размер кости ресурса (кости превосходства: 8)
+ */
+
+/**
+ * Длящийся эффект: пока идёт, лежит в state.act и действуют его изменения.
+ * @typedef {Object} Effect
+ * @property {Id} [id]
+ * @property {Dur} [dur]
+ * @property {boolean} [conc]
+ * @property {string|string[]} [end]  когда кончается раньше (TRIGGERS)
+ * @property {Mod[]} [mods]
+ * @property {Act[]} [acts]      что можно делать, пока эффект идёт
+ * @property {string[]} [cond]   состояния на себе, пока идёт (невидимость)
+ * @property {string[]} [tags]
+ */
+
+/**
+ * @typedef {Object} Save
+ * @property {string} ab         характеристика (или '$выбор.поле')
+ * @property {Num|'spell'} [dc]  по умолчанию 'spell' — Сл заклинаний героя
+ * @property {boolean} [half]    при успехе половина урона
+ * @property {boolean} [full]    урон целиком и при успехе: спасбросок только от остального (отталкивания)
+ */
+
+/**
+ * @typedef {Object} Damage
+ * @property {Formula} d
+ * @property {string|string[]} t  вид урона; массив — на выбор; 'roll' — решает бросок (hook); 'weapon' — как у оружия
+ */
+
+/** @typedef {{id:string, dur?:Dur, end?:string|string[]}} CondApply */
+
+/**
+ * @typedef {Object} Area
+ * @property {string} shape      dict.AREAS
+ * @property {number} size       радиус, ребро, длина
+ * @property {number} [w]        ширина линии или толщина стены
+ * @property {number} [h]        высота цилиндра или стены
+ */
+
+/**
+ * Призыв.
+ * @typedef {Object} Summon
+ * @property {Id|Id[]} [creature]
+ * @property {{type:string, cr?:Formula}} [from]          выбор существа по виду
+ * @property {Array<{cr:number, n:number}>} [table]       таблица: одно ПО 2, или два ПО 1 …
+ * @property {Formula} [n]
+ * @property {Formula} [mul]                               множитель (ячейка выше)
+ * @property {Formula} [thp]                               временные хиты призванного (считает призвавший)
+ * @property {string[]} [tags]
+ */
+
+/**
+ * Облик (Дикий облик, превращение).
+ * @typedef {Object} Form
+ * @property {'wild'|'poly'} kind
+ * @property {{type:string, only?:Id[]}} from   only — только эти существа (стихийный облик)
+ * @property {Formula} cr        наибольший показатель опасности
+ * @property {Formula} [fly]     1 — можно с полётом
+ * @property {Formula} [swim]
+ * @property {Formula} [hours]
+ */
+
+/**
+ * Изменение заклинания (метамагия, умение). k из dict.ALTERS; if — только при условии ('pay:alt' — наложено за единицы чародейства).
+ * @typedef {{k:string, v?:any, if?:If}} Alter
+ */
+
+/**
+ * Что происходит: общая часть заклинания, умения, атаки существа.
+ * @typedef {Object} Do
+ * @property {Range} [range]
+ * @property {Area|string} [area]
+ * @property {{n?:Num, self?:boolean|'only'}} [tgt]
+ * @property {string} [atk]      dict.ATTACKS
+ * @property {Num} [hit]         свой бонус атаки (существо, вещь)
+ * @property {number} [reach]
+ * @property {Save} [save]
+ * @property {Damage[]} [dmg]
+ * @property {Num} [heal]
+ * @property {Num} [thp]
+ * @property {Num} [roll]       кость, которую бросают и называют вслух (к4 «Подчинения удачи», кость превосходства)
+ * @property {CondApply[]} [cond]
+ * @property {Effect} [eff]
+ * @property {Summon} [summon]
+ * @property {Form} [form]
+ * @property {Num} [rep]         сколько раз (лучи, дротики)
+ * @property {Id} [spell]        действие накладывает это заклинание
+ * @property {Num} [slot]        каким кругом
+ * @property {Alter[]} [alter]
+ * @property {string} [hook]     особая механика кодом (редко)
+ */
+
+/**
+ * Использование: действие, реакция, «само».
+ * @typedef {Do & {
+ *   id: Id, n?: string, cost: Time, when?: string, at?: number,
+ *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
+ *   if?: If, combo?: boolean, recharge?: number,
+ *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string
+ * }} Act
+ */
+
+/**
+ * Заклинание, которое даёт умение, раса, вещь.
+ * @typedef {Object} Grant
+ * @property {Id} id
+ * @property {number} [at]
+ * @property {'known'|'prepared'|'innate'|'list'} how
+ *   known — известно и не считается в лимите; prepared — всегда подготовлено; innate — накладывается этим умением;
+ *   list — только добавляется в список класса
+ * @property {Id} [cls]          считается заклинанием этого класса
+ * @property {string} [ab]       базовая характеристика (для innate)
+ * @property {number} [slot]     каким кругом
+ * @property {{n:Num, on:Recharge|Recharge[]}} [use]
+ * @property {Cost[]} [payAlt]   другой способ наложить (единицы чародейства)
+ * @property {{schools?:string[], lists?:Id[]}} [swap]   можно заменять при новом уровне класса:
+ *   LevelEntry.swap {c: id умения, out, in}; новое того же круга, из этих школ и списков
+ * @property {If} [if]           действует только при условии (фаза луны: 'mode:lunar-phase=full')
+ * @property {Alter[]} [alter]   как меняется заклинание из этого умения (две цели у «Священного пламени»)
+ */
+
+/**
+ * Вариант выбора, описанный прямо в выборе.
+ * @typedef {Feature & {data?: Record<string, any>}} Option
+ */
+
+/**
+ * Выбор игрока. Ответ лежит в hero.build: picks[id].
+ * @typedef {Object} Choice
+ * @property {Id} id             уникален во всех правилах
+ * @property {string} [n]
+ * @property {ChoiceFrom} from
+ * @property {number|Record<string,number>} [count]  сколько новых выборов на уровнях владельца
+ * @property {Formula} [total]   сколько всего должно быть выбрано на уровне владельца
+ * @property {boolean} [each]    спрашивается каждый раз, когда умение стоит в таблице класса (увеличение характеристик)
+ * @property {string|string[]} [swap]  когда можно заменить (check.SWAPS): level, learn, asi, asi-tce, long, never
+ * @property {string} [opt]
+ */
+
+/**
+ * Откуда выбирают. Ровно одно поле.
+ * @typedef {Object} ChoiceFrom
+ * @property {Option[]} [opts]
+ * @property {string} [grp]      группа вариантов из rules.options (metamagic, maneuver, fighting-style)
+ * @property {Id[]} [only]
+ * @property {string[]|'any'} [skills]
+ * @property {string[]|'any'} [langs]
+ * @property {Id[]|'any'|'artisan'|'gaming'|'music'} [tools]
+ * @property {{lists:Id[], lvl?:number[]|'slot', school?:string[]}} [spells]
+ * @property {true} [asi]        увеличение характеристик или черта
+ * @property {string[]|string} [dmg]  виды урона или '$выбор.поле'
+ * @property {{type:string, cr?:Formula}} [creatures]
+ */
+
+/**
+ * Режим, который герой держит (фаза луны).
+ * @typedef {{id:Id, n:string, opts:Array<{id:Id,n:string}>, set:Recharge, change?:Act}} Mode
+ */
+
+/**
+ * Требование (черты, мультикласс).
+ * @typedef {Object} Prereq
+ * @property {Record<string,number>} [score]          все из списка
+ * @property {Array<Record<string,number>>} [any]     хотя бы одно
+ * @property {boolean} [cast]                         умеет накладывать заклинание
+ * @property {Id[]} [race]
+ * @property {string} [prof]                          'armor.medium'
+ */
+
+/**
+ * Умение, особенность расы, черта, вариант (метамагия, приём), состояние.
+ * @typedef {Base & {
+ *   lvl?: number, grp?: string, pre?: Prereq,
+ *   mods?: Mod[], res?: Resource[], acts?: Act[], spells?: Grant[], choose?: Choice[], modes?: Mode[],
+ *   asi?: {from:string[], n:number}, steps?: Mod[][], implies?: string[], hook?: string, again?: boolean
+ * }} Feature
+ */
+
+/**
+ * @typedef {Object} Cast
+ * @property {string} ab
+ * @property {'known'|'prepared'|'book'|'pact'} kind
+ * @property {string} slots      dict.CASTER
+ * @property {Id} list           чей список заклинаний
+ * @property {number} [from]     с какого уровня класса
+ * @property {'arcane'|'druid'|'holy'|'music'} [focus]
+ * @property {'prepared'|'book'|'known'|false} [ritual]
+ * @property {Formula} [prep]    сколько готовит
+ */
+
+/**
+ * Снаряжение на старте: вещь, «или», «любое из».
+ * @typedef {{id:Id, n?:number} | {name:string, n?:number} | {or: Equip[][]} | {any:string, n?:number}} Equip   name — вещь без записи в правилах (письмо, трофей)
+ */
+
+/**
+ * @typedef {Base & {
+ *   hd: number, saves: string[],
+ *   prof: {armor:string[], weapons:string[], tools:string[]},
+ *   skills: {n:number, from:string[]|'any'},
+ *   multi?: {need: Prereq, prof?: {armor?:string[], weapons?:string[], tools?:string[]}, skills?: number},
+ *   equip?: Array<Equip|Equip[]>, gold?: Formula,
+ *   cast?: Cast,
+ *   cols?: Record<string, number[]>,
+ *   levels: Record<string, Id[]>,
+ *   feats: Feature[],
+ *   sub: {n:string, at:number}
+ * }} ClassRec
+ */
+
+/** Подкласс. cast — только у подклассов незаклинающих классов (Мистический рыцарь, Мистический ловкач). @typedef {Base & {cls:Id, levels: Record<string, Id[]>, feats: Feature[], cast?: Cast}} Subclass */
+
+/**
+ * @typedef {Base & {
+ *   size: string, type?: string, speed: Record<string, number>,
+ *   asi?: Record<string, number>, langs?: string[], feats?: Feature[], choose?: Choice[],
+ *   subs?: Array<Base & {asi?:Record<string,number>, speed?:Record<string,number>, langs?:string[], feats?:Feature[], choose?:Choice[]}>
+ * }} Race
+ */
+
+/**
+ * @typedef {Base & {
+ *   skills: string[], tools?: Id[], langs?: string[], choose?: Choice[],
+ *   equip?: Array<Equip|Equip[]>, gold?: string, feats: Feature[]
+ * }} Background
+ */
+
+/**
+ * Заклинание.
+ * @typedef {Base & Do & {
+ *   lvl: number, school: string, ritual?: boolean,
+ *   time: Time, when?: string,
+ *   comp: string, mat?: {gp?:number, eat?:boolean},
+ *   dur: Dur, conc?: boolean,
+ *   lists: Id[], listsOpt?: Id[],
+ *   where?: Array<'fight'|'talk'|'road'>
+ * }} Spell
+ */
+
+/**
+ * Вещь.
+ * @typedef {Base & {
+ *   cat: string, cost?: string, lb?: number, qty?: number,
+ *   weapon?: {cat:'simple'|'martial', range:'melee'|'ranged', d:Formula, t:string, props:string[], rng?:number[], vers?:Formula, ammo?:Id},
+ *   armor?: {cat:'light'|'medium'|'heavy'|'shield', ac:number, dex?:boolean|number, str?:number, stealth?:'dis', metal?:boolean},
+ *   kind?: string, focus?: string, contains?: Array<{id:Id, n?:number}>,
+ *   magic?: {rarity:string, attune?:boolean|string, charges?: {max:Num, back?:Formula, on?:Recharge}},
+ *   when?: 'worn'|'held'|'attuned'|'carried',
+ *   mods?: Mod[], acts?: Act[], spells?: Grant[]
+ * }} Item
+ */
+
+/**
+ * Существо (облики, призыв, звери друида). cr: null — призванный дух без показателя опасности.
+ * @typedef {Base & {
+ *   size: string, type: string, align: string,
+ *   ac: Num, acNote?: string, hp: Formula, hd?: Formula,
+ *   speed: Record<string, number|boolean>,
+ *   ab: Record<string, number>,
+ *   saves?: Record<string, number>, skills?: Record<string, number>,
+ *   res?: string[]|string, imm?: string[], vuln?: string[], cimm?: string[],
+ *   senses: Record<string, number>, langs?: string[],
+ *   cr: number|null, xp?: number, pb?: Num,
+ *   traits?: Feature[], actions?: Act[], bonus?: Act[], reactions?: Act[],
+ *   legendary?: {n:number, acts:Act[]}, choose?: Choice[]
+ * }} Creature
+ */
+
+/**
+ * Все правила одной редакции.
+ * @typedef {Object} RulesBundle
+ * @property {string} edition
+ * @property {ClassRec[]} classes
+ * @property {Subclass[]} subclasses
+ * @property {Race[]} races
+ * @property {Background[]} backgrounds
+ * @property {Feature[]} feats
+ * @property {Feature[]} options      варианты по группам grp: метамагия, приёмы, боевые стили
+ * @property {Feature[]} [common]     общие умения классов (увеличение характеристик 'asi')
+ * @property {Spell[]} spells
+ * @property {Item[]} items
+ * @property {Creature[]} creatures
+ * @property {Feature[]} conditions
+ */
+
+/**
+ * Одна запись уровня героя: что случилось, когда персонаж получил этот уровень.
+ * @typedef {Object} LevelEntry
+ * @property {Id} cls
+ * @property {'max'|'avg'|number} hp      бросок кости хитов (на 1 уровне 'max')
+ * @property {Id} [sub]                    подкласс, если выбран на этом уровне
+ * @property {Record<string, any>} [picks] ответы на выборы этого уровня
+ * @property {Array<{c:Id, out:Id, in:Id}>} [swap]  замены при новом уровне: c — id выбора или умения с заменяемыми заклинаниями
+ */
+
+/**
+ * Запись героя. Хранится только то, что нельзя посчитать: выборы, текущее, привычки.
+ * Максимум хитов, КД, бонусы, ячейки считаются ядром (derive) из build + вещей + over.
+ * @typedef {Object} Hero
+ * @property {1} fmt
+ * @property {string} id
+ * @property {'2014'} edition
+ * @property {string[]|'all'} books
+ * @property {{name:string, portrait?:string, align?:string, look?:Record<string,string>, about?:Record<string,string>}} who
+ * @property {{
+ *   gen: 'buy'|'array'|'roll'|'manual',
+ *   base: Record<string, number>,
+ *   race: Id, sub?: Id, bg: Id,
+ *   picks: Record<string, any>,
+ *   lv: LevelEntry[],
+ *   gain?: Array<{kind:'feat'|'ab'|'spell'|'lang'|'skill'|'tool', id:Id, n?:number, by?:string, cls?:Id, picks?:Record<string,any>}>
+ * }} build
+ * @property {HeroState} state
+ * @property {{items: BagItem[], money: Record<string, number>}} bag
+ * @property {Record<string, any>} [prefs]
+ * @property {{opt?: Record<string, boolean>, rules?: Record<string, any>}} [house]
+ * @property {Array<Mod & {note?:string}>} [over]
+ * @property {any[]} [log]
+ */
+
+/**
+ * @typedef {Object} HeroState
+ * @property {{cur:number, temp:number}} hp
+ * @property {Record<string, number>} [hd]          потрачено костей хитов по размеру: {'6': 1}
+ * @property {{used?: Record<string, number>, extra?: Record<string, number>}} [slots]
+ * @property {Record<string, number>} [res]         потрачено: {'sorcery-points': 2}
+ * @property {Array<{id:string, src?:string, left?:string}>} [cond]
+ * @property {number} [exh]
+ * @property {{id:Id, slot?:number}|null} [conc]
+ * @property {Array<{id:Id, src:'spell'|'act'|'item', slot?:number, left?:string, conc?:boolean, opts?:Record<string,any>}>} [act]
+ * @property {{ok:number, fail:number, stable?:boolean, dead?:boolean}} [death]
+ * @property {number} [insp]
+ * @property {{id:Id, via:Id, hp:{cur:number, temp:number}, left?:string}|null} [form]
+ * @property {Array<{uid:string, id:Id, via:Id, hp:{cur:number, temp:number}, opts?:Record<string,any>}>} [sum]
+ * @property {{round:number, init?:number, used?:Record<string, number|boolean>}|null} [turn]
+ * @property {Record<string, Id[]>} [prep]          подготовленные заклинания по классам
+ * @property {Record<string, Id>} [modes]
+ */
+
+/**
+ * Вещь в сумке героя.
+ * @typedef {Object} BagItem
+ * @property {string} uid
+ * @property {Id} [id]           запись правил; нет — своя вещь игрока (тогда name)
+ * @property {string} [name]
+ * @property {number} [n]
+ * @property {string} [eq]       куда надета (dict.EQ_SLOTS)
+ * @property {boolean} [att]     настроен
+ * @property {number} [ch]       потрачено зарядов
+ * @property {Id} [base]         основа для шаблона («Оружие +1» → длинный меч)
+ * @property {string} [in]       uid сумки, в которой лежит
+ * @property {string} [note]
+ */

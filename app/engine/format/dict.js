@@ -1,0 +1,563 @@
+// Словари формата: все слова, которыми записаны правила и герой.
+// Правила D&D 2014 (сверка по dnd.su). Тексты описаний здесь не живут, только короткие имена.
+// Новое слово добавляется строкой сюда; проверка (check.js) не пропустит слово, которого тут нет.
+
+/** Шесть характеристик. */
+export const ABILITIES = /** @type {const} */ (['str', 'dex', 'con', 'int', 'wis', 'cha']);
+
+/** @type {Record<string,string>} */
+export const ABILITY_NAMES = {
+  str: 'Сила', dex: 'Ловкость', con: 'Телосложение', int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма',
+};
+
+/** 18 навыков: от какой характеристики и имя. @type {Record<string,{ab:string,n:string}>} */
+export const SKILLS = {
+  athletics: { ab: 'str', n: 'Атлетика' },
+  acrobatics: { ab: 'dex', n: 'Акробатика' },
+  sleight: { ab: 'dex', n: 'Ловкость рук' },
+  stealth: { ab: 'dex', n: 'Скрытность' },
+  arcana: { ab: 'int', n: 'Магия' },
+  history: { ab: 'int', n: 'История' },
+  investigation: { ab: 'int', n: 'Расследование' },
+  nature: { ab: 'int', n: 'Природа' },
+  religion: { ab: 'int', n: 'Религия' },
+  animals: { ab: 'wis', n: 'Уход за животными' },
+  insight: { ab: 'wis', n: 'Проницательность' },
+  medicine: { ab: 'wis', n: 'Медицина' },
+  perception: { ab: 'wis', n: 'Восприятие' },
+  survival: { ab: 'wis', n: 'Выживание' },
+  deception: { ab: 'cha', n: 'Обман' },
+  intimidation: { ab: 'cha', n: 'Запугивание' },
+  performance: { ab: 'cha', n: 'Выступление' },
+  persuasion: { ab: 'cha', n: 'Убеждение' },
+};
+
+/** 13 видов урона. Имена в коде те же, что у живой панели (план 4.3). @type {Record<string,string>} */
+export const DAMAGE = {
+  blunt: 'Дробящий', pierce: 'Колющий', slash: 'Рубящий',
+  fire: 'Огонь', cold: 'Холод', elec: 'Электричество', snd: 'Звук', acid: 'Кислота', poi: 'Яд',
+  necro: 'Некротическая энергия', rad: 'Излучение', psy: 'Психическая энергия', force: 'Силовое поле',
+};
+
+/** 14 состояний и истощение. Что они делают, записано в правилах (rules/…/conditions). @type {Record<string,string>} */
+export const CONDITIONS = {
+  blinded: 'Ослеплённый', charmed: 'Очарованный', deafened: 'Оглохший', frightened: 'Испуганный',
+  grappled: 'Схваченный', incapacitated: 'Недееспособный', invisible: 'Невидимый', paralyzed: 'Парализованный',
+  petrified: 'Окаменевший', poisoned: 'Отравленный', prone: 'Сбитый с ног', restrained: 'Опутанный',
+  stunned: 'Ошеломлённый', unconscious: 'Бессознательный', exhaustion: 'Истощение',
+};
+
+/** Школы магии. @type {Record<string,string>} */
+export const SCHOOLS = {
+  abjuration: 'Ограждение', conjuration: 'Вызов', divination: 'Прорицание', enchantment: 'Очарование',
+  evocation: 'Воплощение', illusion: 'Иллюзия', necromancy: 'Некромантия', transmutation: 'Преобразование',
+};
+
+/** Размеры. @type {Record<string,string>} */
+export const SIZES = { tiny: 'Крошечный', small: 'Маленький', medium: 'Средний', large: 'Большой', huge: 'Огромный', gargantuan: 'Громадный' };
+
+/** Виды существ. @type {Record<string,string>} */
+export const CREATURE_TYPES = {
+  aberration: 'Аберрация', beast: 'Зверь', celestial: 'Небожитель', construct: 'Конструкт', dragon: 'Дракон',
+  elemental: 'Элементаль', fey: 'Фея', fiend: 'Исчадие', giant: 'Великан', humanoid: 'Гуманоид',
+  monstrosity: 'Монстр', ooze: 'Слизь', plant: 'Растение', undead: 'Нежить',
+};
+
+/** Мировоззрения. @type {Record<string,string>} */
+export const ALIGNMENTS = {
+  lg: 'Законно-добрый', ng: 'Нейтрально-добрый', cg: 'Хаотично-добрый',
+  ln: 'Законно-нейтральный', n: 'Нейтральный', cn: 'Хаотично-нейтральный',
+  le: 'Законно-злой', ne: 'Нейтрально-злой', ce: 'Хаотично-злой',
+  none: 'Без мировоззрения', any: 'Любое',
+};
+
+/** Языки из «Книги игрока» (стандартные, экзотические, тайные). Языки других книг добавлять строкой. @type {Record<string,string>} */
+export const LANGS = {
+  common: 'Общий', dwarvish: 'Дварфийский', elvish: 'Эльфийский', giant: 'Великаний', gnomish: 'Гномий',
+  goblin: 'Гоблинский', halfling: 'Полуросликов', orc: 'Орочий',
+  abyssal: 'Язык Бездны', celestial: 'Небесный', draconic: 'Драконий', deep: 'Глубинная речь',
+  infernal: 'Инфернальный', primordial: 'Первичный', sylvan: 'Сильван', undercommon: 'Подземный',
+  aquan: 'Акван', auran: 'Ауран', ignan: 'Игнан', terran: 'Терран',
+  druidic: 'Друидический', thieves: 'Воровской жаргон',
+};
+
+/**
+ * Книги редакции 2014. Мастер может выключать книги (поле hero.books).
+ * Ключ записи в правилах: `book`. Новая книга добавляется строкой.
+ * @type {Record<string,{n:string,en:string}>}
+ */
+export const BOOKS = {
+  phb: { n: 'Книга игрока', en: "Player's Handbook" },
+  dmg: { n: 'Руководство мастера', en: "Dungeon Master's Guide" },
+  mm: { n: 'Бестиарий', en: 'Monster Manual' },
+  xge: { n: 'Руководство Занатара обо всём', en: "Xanathar's Guide to Everything" },
+  tce: { n: 'Котёл Таши со всякой всячиной', en: "Tasha's Cauldron of Everything" },
+  scag: { n: 'Руководство приключенца по Побережью Мечей', en: "Sword Coast Adventurer's Guide" },
+  vgm: { n: 'Справочник Воло по монстрам', en: "Volo's Guide to Monsters" },
+  mtf: { n: 'Том врагов Морденкайнена', en: "Mordenkainen's Tome of Foes" },
+  mpmm: { n: 'Мультивселенная Морденкайнена: монстры', en: 'Mordenkainen Presents: Monsters of the Multiverse' },
+  ftd: { n: 'Сокровищница драконов Физбана', en: "Fizban's Treasury of Dragons" },
+  egw: { n: 'Руководство исследователя Уайлдмаунта', en: "Explorer's Guide to Wildemount" },
+  ggr: { n: 'Руководство гильдмастера по Равнике', en: "Guildmasters' Guide to Ravnica" },
+  mot: { n: 'Мифические одиссеи Тероса', en: 'Mythic Odysseys of Theros' },
+  erlw: { n: 'Эберрон: Восстание после Последней войны', en: 'Eberron: Rising from the Last War' },
+  vrgr: { n: 'Руководство Ван Рихтена по Равенлофту', en: "Van Richten's Guide to Ravenloft" },
+  scc: { n: 'Стриксхейвен: Учебная программа хаоса', en: 'Strixhaven: A Curriculum of Chaos' },
+  aag: { n: 'Путеводитель по Астральному морю', en: "Astral Adventurer's Guide" },
+  bgg: { n: 'Бигби: Слава великанов', en: 'Bigby Presents: Glory of the Giants' },
+  dsotdq: { n: 'Драконье копьё: Тень Королевы драконов', en: 'Dragonlance: Shadow of the Dragon Queen' },
+  bmt: { n: 'Книга многих вещей', en: 'The Book of Many Things' },
+  ai: { n: 'Корпорация «Приобретения»', en: 'Acquisitions Incorporated' },
+  sato: { n: 'Сигил и Внешние земли', en: 'Planescape: Sigil and the Outlands' },
+  idrotf: { n: 'Долина Ледяного Ветра: Иней Девы', en: 'Icewind Dale: Rime of the Frostmaiden' },
+  pota: { n: 'Принцы Апокалипсиса', en: 'Princes of the Apocalypse' },
+  llk: { n: 'Потерянная лаборатория Квалиша', en: 'Lost Laboratory of Kwalish' },
+};
+// Русские имена книг для экрана сверяет тред текстов (D3); числа правил от них не зависят.
+
+/**
+ * Необязательные правила, которые мастер включает в hero.house.opt.
+ * У записи правил это поле `opt`: запись действует, только если правило включено.
+ * @type {Record<string,string>}
+ */
+export const OPTIONAL = {
+  tce: 'Необязательные умения классов из «Котла Таши» (на dnd.su «опциональное умение»)',
+  feats: 'Черты вместо увеличения характеристик',
+  multi: 'Мультикласс',
+  origin: 'Своё происхождение из «Котла Таши»: перенос прибавок расы к другим характеристикам',
+};
+
+/** Цена по времени: чем платят за действие. Долгие цены пишутся строкой '1 min', '10 min', '1 h', '8 h'. */
+export const TIMES = ['action', 'bonus', 'reaction', 'free', 'auto', 'special'];
+/** @type {Record<string,string>} */
+export const TIME_NAMES = {
+  action: 'Действие', bonus: 'Бонусное действие', reaction: 'Реакция',
+  free: 'Без действия (в свой ход)', auto: 'Само, без решения игрока', special: 'Особое',
+};
+
+/** Единицы длительности: '1 round', '10 min', '8 h', '7 d'. Ещё 'inst' (мгновенно), 'disp' (пока не рассеют), 'special'. */
+export const DUR_UNITS = ['round', 'min', 'h', 'd'];
+
+/** Когда возвращается ресурс. Ещё можно имя события из TRIGGERS (например 'surge'). */
+export const RECHARGE = ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'never'];
+/** @type {Record<string,string>} */
+export const RECHARGE_NAMES = {
+  short: 'Короткий или продолжительный отдых', long: 'Продолжительный отдых', dawn: 'Рассвет', dusk: 'Закат',
+  turn: 'Начало вашего хода', 'each-turn': 'Каждый ход, свой и чужой (раз в ход)', round: 'Каждый раунд', init: 'Бросок инициативы', never: 'Не возвращается',
+};
+
+/** Формы области. */
+export const AREAS = ['sphere', 'cube', 'cone', 'line', 'cylinder', 'square', 'wall', 'emanation'];
+
+/** Дальность словом (числом пишутся футы, '1 mi' мили). */
+export const RANGES = ['self', 'touch', 'sight', 'unlimited', 'special'];
+
+/** Виды атаки. */
+export const ATTACKS = ['melee-weapon', 'ranged-weapon', 'melee-spell', 'ranged-spell'];
+
+/** Куда надевается вещь. */
+export const EQ_SLOTS = ['armor', 'shield', 'main', 'off', 'both', 'head', 'neck', 'cloak', 'belt', 'hands', 'feet', 'ring1', 'ring2', 'worn'];
+
+/** Категории вещей. */
+export const ITEM_CATS = ['weapon', 'armor', 'shield', 'ammo', 'gear', 'tool', 'pack', 'focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous', 'trinket'];
+/** Свойства оружия. */
+export const WEAPON_PROPS = ['ammunition', 'finesse', 'heavy', 'light', 'loading', 'reach', 'special', 'thrown', 'two-handed', 'versatile'];
+/** Редкость волшебных вещей. */
+export const RARITY = ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact', 'varies'];
+
+/** Виды заклинательства класса. known — знает (чародей), prepared — готовит (друид, жрец), book — книга (волшебник), pact — магия договора. */
+export const CAST_KINDS = ['known', 'prepared', 'book', 'pact'];
+/** Насколько класс заклинатель (для мультикласса и таблицы ячеек). */
+export const CASTER = ['full', 'half', 'half-up', 'third', 'pact', 'none'];
+
+/** Ячейки полного заклинателя по уровню заклинателя 1–20 (круги 1–9). Сверено с таблицей чародея на dnd.su. */
+export const FULL_SLOTS = [
+  [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
+  [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 3, 2, 2, 1, 1],
+];
+
+/** Бонус мастерства по уровню персонажа 1–20. */
+export const PROF_BONUS = [2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6];
+
+/** Покупка характеристик: сколько очков стоит значение (всего 27). @type {Record<number,number>} */
+export const POINT_BUY = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+export const POINT_BUY_TOTAL = 27;
+/** Стандартный набор значений. */
+export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
+
+/** Опыт для уровней 1–20 (сколько нужно иметь, чтобы быть на уровне). */
+export const XP_LEVELS = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
+
+/** Классы редакции 2014: id для списков заклинаний (Spell.lists) и lvl.<класс> в формулах. @type {Record<string,string>} */
+export const CLASS_IDS = {
+  artificer: 'Изобретатель', barbarian: 'Варвар', bard: 'Бард', cleric: 'Жрец', druid: 'Друид', fighter: 'Воин',
+  monk: 'Монах', paladin: 'Паладин', ranger: 'Следопыт', rogue: 'Плут', sorcerer: 'Чародей', warlock: 'Колдун', wizard: 'Волшебник',
+};
+
+/** Показатель опасности → опыт. Сверено с таблицей «Бестиария». @type {Record<string,number>} */
+export const CR_XP = {
+  0: 10, 0.125: 25, 0.25: 50, 0.5: 100, 1: 200, 2: 450, 3: 700, 4: 1100, 5: 1800, 6: 2300, 7: 2900, 8: 3900, 9: 5000, 10: 5900,
+  11: 7200, 12: 8400, 13: 10000, 14: 11500, 15: 13000, 16: 15000, 17: 18000, 18: 20000, 19: 22000, 20: 25000,
+  21: 33000, 22: 41000, 23: 50000, 24: 62000, 25: 75000, 26: 90000, 27: 105000, 28: 120000, 29: 135000, 30: 155000,
+};
+
+/**
+ * Особые механики кодом (Act.hook, Feature.hook). Новое имя добавлять сюда вместе с описанием; код — рядом с классом.
+ * @type {Record<string,string>}
+ */
+export const HOOKS = {
+  'flexible-casting': 'Свободное заклинательство: ячейка ↔ единицы чародейства по таблице',
+  'wild-surge': 'Волна дикой магии: к20 после заклинания чародея 1 круга и выше, на «1» — таблица к100',
+  'chaos-bolt': 'Снаряд хаоса: вид урона по к8, прыжок на дубль',
+  'tides-of-chaos': 'Поток хаоса: преимущество; возвращается после волны',
+  'relentless': 'Непоколебимая стойкость: вместо 0 хитов остаётся 1',
+  'wild-shape': 'Дикий облик: хиты и характеристики зверя, переход урона обратно',
+  'action-surge': 'Всплеск действий: ещё одно действие в этот ход',
+  'maneuver': 'Приём: кость превосходства добавляется к атаке или урону',
+  'controlled-chaos': 'Контролируемый хаос: по таблице волн бросают дважды и выбирают',
+  'archdruid': 'Архидруид: дикий облик без ограничения, компоненты без цены не нужны',
+  'absorb-elements': 'Поглощение стихий: сопротивление виду урона, на который сработала реакция, и кости этого вида к первой рукопашной атаке',
+};
+
+/** Тайминг заговора: 1 на 1–4 уровне, 2 на 5–10, 3 на 11–16, 4 на 17–20 (переменная формул `tier`). */
+export const CANTRIP_TIERS = [1, 5, 11, 17];
+
+/** Монеты и сколько медных в каждой. @type {Record<string,number>} */
+export const COINS = { cp: 1, sp: 10, ep: 50, gp: 100, pp: 1000 };
+
+/**
+ * Ключи изменений (Mod.k). Вместо <...> подставляется слово из словаря.
+ * op: add — складывается; max — берётся наибольшее; min — наименьшее; mul — перемножается;
+ * calc — формула-кандидат, берётся лучшая (КД без доспеха); flag — есть или нет; list — собирается список.
+ * @type {Array<[string, 'add'|'max'|'min'|'mul'|'calc'|'flag'|'list', string]>}
+ */
+export const MODS = [
+  ['ab.<ab>', 'add', 'прибавка к значению характеристики'],
+  ['ab.<ab>.min', 'max', 'значение характеристики не ниже'],
+  ['ab.<ab>.cap', 'max', 'предел характеристики вместо 20'],
+  ['ac', 'add', 'прибавка к Классу Доспеха'],
+  ['ac.calc', 'calc', 'способ считать КД без доспеха; берётся лучший'],
+  ['ac.min', 'max', 'КД не ниже'],
+  ['hp.max', 'add', 'прибавка к максимуму хитов'],
+  ['hp.max.mul', 'mul', 'множитель максимума хитов'],
+  ['speed.<move>', 'max', 'скорость не меньше'],
+  ['speed.<move>.add', 'add', 'прибавка к скорости'],
+  ['speed.mul', 'mul', 'множитель всех скоростей'],
+  ['hover', 'flag', 'может парить'],
+  ['size', 'max', 'размер (на ступень больше: 1)'],
+  ['save.<ab>', 'add', 'прибавка к спасброску'],
+  ['save.all', 'add', 'прибавка ко всем спасброскам'],
+  ['save.prof.<ab>', 'flag', 'владение спасброском'],
+  ['save.fail.<ab>', 'flag', 'спасбросок проваливается сам'],
+  ['check.<ab>', 'add', 'прибавка к проверкам характеристики'],
+  ['check.all', 'add', 'прибавка ко всем проверкам'],
+  ['check.half', 'flag', 'половина бонуса мастерства к проверкам без владения (вниз)'],
+  ['check.half.up.<ab>', 'flag', 'половина бонуса мастерства (вверх) к проверкам без владения'],
+  ['check.exp.<ab>', 'flag', 'двойной бонус мастерства к проверкам характеристики'],
+  ['skill.<skill>', 'add', 'прибавка к навыку'],
+  ['skill.prof.<skill>', 'flag', 'владение навыком'],
+  ['skill.exp.<skill>', 'flag', 'компетентность: двойной бонус мастерства'],
+  ['passive.<skill>', 'add', 'прибавка к пассивному значению навыка'],
+  ['init', 'add', 'прибавка к инициативе'],
+  ['roll.min.<roll>', 'max', 'выпавшее на к20 ниже числа считается этим числом'],
+  ['adv.<roll>', 'flag', 'преимущество'],
+  ['dis.<roll>', 'flag', 'помеха'],
+  ['noadv.<roll>', 'flag', 'бросок не может быть с преимуществом (по вам: noadv.attacked)'],
+  ['atk.<atk>', 'add', 'прибавка к броску атаки'],
+  ['dmg.<atk>', 'add', 'прибавка к урону'],
+  ['dmg.dice.<atk>', 'add', 'лишняя кость урона'],
+  ['atk.magic', 'flag', 'атаки считаются магическими (против сопротивления немагическим)'],
+  ['crit.range', 'min', 'критическое попадание с этого числа на к20'],
+  ['crit.dice', 'add', 'лишние кости оружия при критическом попадании'],
+  ['attacks', 'max', 'сколько атак за действие Атака'],
+  ['dmg.reroll', 'max', 'перебросить кости урона с выпавшим не больше числа'],
+  ['dmg.die.min', 'max', 'кость урона ниже числа считается этим числом'],
+  ['dmg.taken', 'add', 'прибавка к полученному урону (минус — урон меньше)'],
+  ['dmg.offhand.mod', 'flag', 'к урону второй рукой прибавляется модификатор характеристики'],
+  ['weapon.ab', 'calc', 'модификатор для атак и урона оружием (берётся лучший)'],
+  ['weapon.die', 'max', 'кость урона оружия не меньше (к8: 8)'],
+  ['d20.reroll1', 'flag', 'единицу на к20 можно перебросить'],
+  ['spell.dc', 'add', 'прибавка к Сл заклинаний'],
+  ['spell.atk', 'add', 'прибавка к атаке заклинаниями'],
+  ['res.<dmg>', 'flag', 'сопротивление урону'],
+  ['res.all', 'flag', 'сопротивление всем видам урона'],
+  ['imm.<dmg>', 'flag', 'иммунитет к урону'],
+  ['vuln.<dmg>', 'flag', 'уязвимость к урону'],
+  ['vuln.all', 'flag', 'уязвимость ко всем видам урона'],
+  ['ignore.res.<dmg>', 'flag', 'ваш урон этого вида не смягчается сопротивлением'],
+  ['cimm.<cond>', 'flag', 'иммунитет к состоянию'],
+  ['immune.<tag>', 'flag', 'на вас не действует (магический сон, болезни …)'],
+  ['sense.<sense>', 'max', 'особое чувство, футов'],
+  ['sense.<sense>.add', 'add', 'прибавка к дальности чувства'],
+  ['lang.<lang>', 'flag', 'язык'],
+  ['breathe.water', 'flag', 'дышит под водой'],
+  ['prof.armor.<armor>', 'flag', 'владение доспехами'],
+  ['prof.weapon.<weapon>', 'flag', 'владение оружием (simple, martial или id оружия)'],
+  ['prof.tool.<tool>', 'flag', 'владение инструментом (id вещи)'],
+  ['carry.mul', 'mul', 'множитель грузоподъёмности'],
+  ['cast.somatic.full', 'flag', 'соматический компонент с занятыми руками'],
+  ['cast.opportunity', 'flag', 'заклинание вместо провоцированной атаки'],
+  ['cast.form', 'flag', 'накладывает заклинания в облике зверя'],
+  ['no.<act>', 'flag', 'не может (действия, реакции, перемещаться, говорить …)'],
+  ['crit.taken.near', 'flag', 'любое попадание с 5 футов по вам критическое'],
+  ['pool.<choice>', 'list', 'выбор берёт и из этого списка заклинаний класса'],
+  ['back.<res>.<rest>', 'add', 'ресурс ещё возвращается: сколько и когда'],
+  ['x.<var>', 'max', 'особая величина механики класса (читается формулами как x.имя)'],
+  ['x.<var>.add', 'add', 'прибавка к особой величине'],
+];
+
+/** Подстановки в ключах MODS. @type {Record<string,string[]|null>} null — свободное слово латиницей. */
+export const MOD_SLOTS = {
+  ab: [...ABILITIES],
+  move: ['walk', 'fly', 'swim', 'climb', 'burrow'],
+  skill: Object.keys(SKILLS),
+  dmg: Object.keys(DAMAGE),
+  cond: Object.keys(CONDITIONS),
+  sense: ['darkvision', 'blindsight', 'tremorsense', 'truesight', 'invisible'],
+  lang: Object.keys(LANGS),
+  armor: ['light', 'medium', 'heavy', 'shield'],
+  atk: ['all', 'weapon', 'melee', 'ranged', 'spell', 'melee-weapon', 'ranged-weapon', 'melee-spell', 'ranged-spell', 'unarmed'],
+  act: ['action', 'bonus', 'reaction', 'move', 'speech', 'cast', 'opportunity'],
+  rest: ['short', 'long', 'dawn', 'turn', 'init'],
+  // свободные слова: проверка смотрит, что такое есть в правилах
+  weapon: null, tool: null, tag: null, choice: null, res: null, var: null, roll: null,
+};
+
+/**
+ * Бросок, к которому относятся adv/dis/roll.min. Формат: вид или вид.уточнение.
+ * save.<ab>, check.<ab>, skill.<skill>, attack(.melee|.ranged), attacked(.melee|.ranged) — атаки по вам, init, conc, death.
+ */
+export const ROLLS = ['save', 'check', 'skill', 'attack', 'attacked', 'init', 'conc', 'death', 'd20'];
+
+/**
+ * Условие изменения (Mod.if). Слова через « & », «!» перед словом — «не», варианты значения через «|».
+ * Пример: 'armor:none & !shield', 'type:$draconic-ancestor.dmg', 'vs:charmed'.
+ * core — ядро знает само и применяет без вопросов. ask — ядро не знает: экран показывает как подсказку
+ * или спрашивает игрока; такое изменение никогда не применяется молча.
+ * @type {Record<string,{kind:'core'|'ask', values: string[]|null|'any', n:string}>}
+ */
+export const IF = {
+  armor: { kind: 'core', values: ['none', 'light', 'medium', 'heavy', 'any'], n: 'какой доспех надет' },
+  shield: { kind: 'core', values: null, n: 'держит щит' },
+  wield: { kind: 'core', values: ['melee', 'ranged', 'one', 'two', 'none'], n: 'что в руках' },
+  weapon: { kind: 'core', values: WEAPON_PROPS, n: 'свойство оружия этой атаки' },
+  atk: { kind: 'core', values: ['melee', 'ranged', 'weapon', 'spell', 'unarmed'], n: 'вид этой атаки' },
+  ab: { kind: 'core', values: [...ABILITIES], n: 'характеристика этого броска' },
+  spell: { kind: 'core', values: null, n: 'это заклинание' },
+  cls: { kind: 'core', values: 'any', n: 'заклинание этого класса' },
+  lvl: { kind: 'core', values: 'any', n: 'круг заклинания не ниже (lvl:1)' },
+  school: { kind: 'core', values: Object.keys(SCHOOLS), n: 'школа заклинания' },
+  type: { kind: 'core', values: Object.keys(DAMAGE), n: 'вид урона этого броска' },
+  prof: { kind: 'core', values: null, n: 'бросок с владением' },
+  act: { kind: 'core', values: 'any', n: 'действует эффект (id)' },
+  cond: { kind: 'core', values: Object.keys(CONDITIONS), n: 'есть состояние' },
+  form: { kind: 'core', values: null, n: 'в облике зверя или другом облике' },
+  conc: { kind: 'core', values: null, n: 'держит концентрацию' },
+  hp: { kind: 'core', values: ['half', 'zero'], n: 'хиты не больше половины / ноль' },
+  mode: { kind: 'core', values: 'any', n: 'режим=вариант (mode:lunar-phase=full)' },
+  turn: { kind: 'core', values: ['own', 'other'], n: 'в свой ход / в чужой' },
+  has: { kind: 'core', values: ['save', 'atk', 'dmg', 'heal', 'conc', 'touch', 'range', 'dur', 'one-target'], n: 'у заклинания есть …' },
+  time: { kind: 'core', values: TIMES, n: 'время накладывания заклинания' },
+  pay: { kind: 'core', values: ['alt'], n: 'оплачено другим способом (payAlt), а не ячейкой или использованием' },
+  vs: { kind: 'ask', values: 'any', n: 'спасбросок или проверка против … (слово из TAGS)' },
+  near: { kind: 'ask', values: 'any', n: 'в пределах футов (near:5)' },
+  light: { kind: 'ask', values: ['bright', 'dim', 'dark', 'sun'], n: 'освещение' },
+  sense: { kind: 'ask', values: ['sight', 'hear', 'smell'], n: 'проверка полагается на чувство' },
+  target: { kind: 'ask', values: 'any', n: 'цель такая (слово из TAGS или вид существа)' },
+  ally: { kind: 'ask', values: ['near'], n: 'союзник рядом с целью' },
+  terrain: { kind: 'ask', values: 'any', n: 'местность' },
+};
+
+/**
+ * Изменения заклинания (метамагия, Act.alter). @type {Record<string,string>}
+ */
+export const ALTERS = {
+  time: 'время накладывания становится v',
+  range: 'дальность ×v; касание становится 30 футов',
+  dur: 'длительность ×v, не больше 24 часов',
+  comp: 'без компонентов из v (VS); расходуемый материал нужен всегда',
+  target: 'ещё v целей',
+  'save.dis': 'одна цель с помехой на первый спасбросок',
+  protect: 'v существ сами преуспевают в спасброске',
+  'dmg.reroll': 'перебросить до v костей урона',
+  'atk.reroll': 'перебросить к20 промаха',
+  'dmg.type': 'сменить вид урона на один из v',
+  'cost.down': 'цена метамагии меньше на v',
+  'heal.reroll': 'перебросить кости лечения (v — сколько, any — все)',
+  'tgt.near': 'вместо одной цели две в пределах v футов друг от друга',
+  'caster.sees': 'заклинатель видит сквозь то, что создал этим заклинанием',
+};
+
+/** Домашние правила мастера (hero.house.rules). Слово мастера выше книги (завет 13). @type {Record<string,string>} */
+export const HOUSE_RULES = {
+  comp_no_gold: 'платный компонент нужен в сумке, золото не списывается; тратится, только если заклинание его расходует',
+  insp_any: 'вдохновение — переброс одного любого кубика',
+  feet: 'расстояния в футах',
+  hp_avg: 'хиты при новом уровне только средние',
+};
+
+/** Слова для vs:, target:, immune.<tag> и tags у записей. Новое слово добавлять строкой. @type {Record<string,string>} */
+export const TAGS = {
+  charmed: 'очарование', frightened: 'испуг', poison: 'яд', disease: 'болезни', magic: 'магия', spell: 'заклинания',
+  'sleep-magic': 'магический сон', dragon: 'драконы', trap: 'ловушки', undead: 'нежить', fiend: 'исчадия',
+  beast: 'звери', 'shape-changer': 'перевёртыши', nonmagical: 'немагические атаки', aging: 'магическое старение',
+  teleport: 'перемещение', light: 'свет', darkness: 'тьма', summon: 'призыв', heal: 'лечение',
+  sound: 'звуковое', concentration: 'концентрация', grapple: 'захват', alcohol: 'алкоголь',
+  'magic-missile': 'заклинание «Волшебная стрела»',
+};
+
+/**
+ * События мира, на которые отвечает реакция или само умение (Act.when, Recover.on).
+ * @type {Record<string,string>}
+ */
+export const TRIGGERS = {
+  hit: 'по вам попала атака',
+  'hit-melee': 'по вам попала рукопашная атака',
+  'missed-me': 'по вам промахнулись рукопашной атакой',
+  attacked: 'вас атакуют (до броска)',
+  'magic-missile': 'вы стали целью «Волшебной стрелы»',
+  damage: 'вы получаете урон',
+  'damage-elemental': 'вы получаете урон звуком, кислотой, огнём, холодом или электричеством',
+  zero: 'ваши хиты опускаются до 0',
+  'fail-save': 'вы провалили спасбросок',
+  'fail-check': 'вы провалили проверку характеристики',
+  miss: 'вы промахнулись атакой',
+  'spell-miss': 'вы промахнулись атакой заклинанием',
+  crit: 'вы попали критически',
+  'see-cast': 'вы видите, как существо накладывает заклинание',
+  fall: 'вы или существо падает',
+  cast: 'вы наложили заклинание',
+  'cast-dmg': 'ваше заклинание наносит урон',
+  'dmg-roll': 'вы бросаете урон заклинания',
+  'heal-roll': 'бросок лечения заклинанием рядом с вами',
+  'turn-start': 'начало вашего хода',
+  'turn-end': 'конец вашего хода',
+  init: 'бросок инициативы',
+  'enemy-leaves': 'враг уходит из вашей досягаемости',
+  'ally-attacked': 'атакуют существо рядом с вами',
+  'ally-hit': 'по существу рядом с вами попали',
+  'other-roll': 'другое видимое существо бросает к20',
+  'adv-roll': 'существо бросает к20 с преимуществом или помехой',
+  surge: 'случилась волна дикой магии',
+  'armor-on': 'вы надели доспех',
+  attack: 'вы совершили атаку',
+  'rest-short': 'вы закончили короткий отдых',
+  'rest-long': 'вы закончили продолжительный отдых',
+};
+
+/**
+ * Переменные формул. Число в скобках после d — количество костей: '(slot+5)d6'.
+ * Где формула стоит, там и берутся значения: в умении класса clvl — уровень этого класса,
+ * в заклинании slot — круг ячейки, в существе — значения призвавшего героя.
+ * @type {Record<string,string>}
+ */
+export const VARS = {
+  lvl: 'уровень персонажа',
+  clvl: 'уровень класса, которому принадлежит умение',
+  'lvl.<cls>': 'уровень в названном классе',
+  pb: 'бонус мастерства',
+  'mod.<ab>': 'модификатор характеристики',
+  'score.<ab>': 'значение характеристики',
+  'col.<name>': 'колонка таблицы класса на уровне класса (col.points)',
+  slot: 'круг ячейки, которой наложено заклинание (без ячейки — круг заклинания)',
+  tier: 'ступень заговора: 1, 2, 3, 4 (уровни 1, 5, 11, 17)',
+  'spell.dc': 'Сл спасброска заклинаний',
+  'spell.atk': 'бонус атаки заклинаниями',
+  'spell.mod': 'модификатор базовой характеристики заклинаний',
+  'speed.<move>': 'текущая скорость',
+  'hp.max': 'максимум хитов',
+  'x.<var>': 'особая величина механики (пишется изменением x.<var>)',
+  n: 'сколько потрачено (единиц, зарядов), когда игрок выбирает число',
+  dmg: 'сколько урона пришло (для ответа на урон)',
+};
+
+/** Функции формул. */
+export const FUNCS = ['max', 'min', 'floor', 'ceil', 'abs', 'step'];
+
+/**
+ * Команды: что экран просит у ядра (apply(hero, command, rules)). f — поля: тип, «?» в конце — можно не писать.
+ * Типы: id, ids, int, num, bool, str, ab, skill, dmg, cond, obj, list.
+ * @type {Record<string,{n:string, f:Record<string,string>}>}
+ */
+export const COMMANDS = {
+  'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tags: 'list?', adv: 'int?' } },
+  'roll.save': { n: 'спасбросок', f: { ab: 'ab', tags: 'list?', adv: 'int?', dc: 'int?' } },
+  'roll.init': { n: 'инициатива', f: { adv: 'int?' } },
+  'roll.death': { n: 'спасбросок от смерти', f: {} },
+  'roll.free': { n: 'просто бросок костей', f: { dice: 'str' } },
+  attack: { n: 'атака оружием или существом', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?' } },
+  cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', opts: 'obj?' } },
+  use: { n: 'использовать умение (Act)', f: { act: 'id', opts: 'obj?' } },
+  'res.set': { n: 'поправить ресурс вручную', f: { res: 'id', used: 'int' } },
+  'slot.set': { n: 'поправить ячейки вручную', f: { lvl: 'int', used: 'int' } },
+  'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?' } },
+  'hp.heal': { n: 'меня вылечили', f: { n: 'int' } },
+  'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
+  'conc.drop': { n: 'прекратить концентрацию', f: {} },
+  'act.end': { n: 'закончить действующий эффект', f: { id: 'id' } },
+  'cond.on': { n: 'состояние наложено', f: { id: 'cond', src: 'str?', dur: 'str?' } },
+  'cond.off': { n: 'состояние снято', f: { id: 'cond' } },
+  'exh.set': { n: 'истощение', f: { n: 'int' } },
+  'rest.short': { n: 'короткий отдых', f: { hd: 'int?' } },
+  'rest.long': { n: 'продолжительный отдых', f: { prep: 'obj?', modes: 'obj?' } },
+  'fight.start': { n: 'начало боя', f: {} },
+  'fight.end': { n: 'конец боя', f: {} },
+  'turn.start': { n: 'мой ход', f: {} },
+  'turn.end': { n: 'ход окончен', f: {} },
+  'item.add': { n: 'взять вещь', f: { id: 'id?', n: 'int?', name: 'str?' } },
+  'item.drop': { n: 'выбросить вещь', f: { uid: 'str', n: 'int?' } },
+  'item.wear': { n: 'надеть или взять в руки', f: { uid: 'str', slot: 'str' } },
+  'item.off': { n: 'снять', f: { uid: 'str' } },
+  'item.attune': { n: 'настроиться на вещь', f: { uid: 'str', on: 'bool' } },
+  'money.add': { n: 'деньги', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
+  'form.enter': { n: 'принять облик', f: { creature: 'id', via: 'id' } },
+  'form.leave': { n: 'вернуть свой облик', f: {} },
+  'summon.add': { n: 'призвать', f: { creature: 'id', n: 'int?', via: 'id', opts: 'obj?' } },
+  'summon.end': { n: 'призванный ушёл', f: { uid: 'str' } },
+  'level.up': { n: 'новый уровень', f: { entry: 'obj' } },
+  'level.down': { n: 'отменить последний уровень', f: {} },
+  'insp.set': { n: 'вдохновение', f: { n: 'int' } },
+  'mode.set': { n: 'выбрать режим (фаза луны …)', f: { mode: 'id', opt: 'id' } },
+  undo: { n: 'отменить последнее действие', f: {} },
+};
+
+/**
+ * События: что ядро сообщает живой панели после команды. Живая панель отвечает телами (план 4.3).
+ * @type {Record<string,{n:string, f:Record<string,string>}>}
+ */
+export const EVENTS = {
+  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?' } },
+  'hp.hit': { n: 'получен урон', f: { n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?' } },
+  'hp.heal': { n: 'хиты восстановлены', f: { n: 'int' } },
+  'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
+  'hp.zero': { n: 'хиты упали до 0', f: {} },
+  'death.save': { n: 'спасбросок от смерти', f: { ok: 'bool', v: 'int' } },
+  'death.stable': { n: 'стабилизирован', f: {} },
+  'death.dead': { n: 'смерть', f: {} },
+  'slot.spend': { n: 'потрачена ячейка', f: { lvl: 'int', extra: 'bool?' } },
+  'slot.gain': { n: 'ячейка вернулась или создана', f: { lvl: 'int', extra: 'bool?' } },
+  'res.spend': { n: 'потрачен ресурс', f: { res: 'id', n: 'int' } },
+  'res.gain': { n: 'ресурс вернулся', f: { res: 'id', n: 'int' } },
+  cast: { n: 'наложено заклинание', f: { spell: 'id', slot: 'int', school: 'str', type: 'dmg?' } },
+  'conc.start': { n: 'началась концентрация', f: { id: 'id' } },
+  'conc.check': { n: 'проверка концентрации', f: { dc: 'int', ok: 'bool' } },
+  'conc.break': { n: 'концентрация прервана', f: { id: 'id' } },
+  'act.on': { n: 'начал действовать эффект', f: { id: 'id' } },
+  'act.off': { n: 'эффект закончился', f: { id: 'id' } },
+  'cond.on': { n: 'состояние наложено', f: { id: 'cond' } },
+  'cond.off': { n: 'состояние снято', f: { id: 'cond' } },
+  exh: { n: 'истощение', f: { n: 'int' } },
+  rest: { n: 'отдых', f: { kind: 'str' } },
+  level: { n: 'новый уровень', f: { to: 'int', cls: 'id' } },
+  'item.on': { n: 'вещь надета', f: { uid: 'str', slot: 'str' } },
+  'item.off': { n: 'вещь снята', f: { uid: 'str' } },
+  'form.in': { n: 'принят облик', f: { creature: 'id' } },
+  'form.out': { n: 'свой облик', f: { over: 'int?' } },
+  'summon.in': { n: 'призван', f: { uid: 'str', creature: 'id' } },
+  'summon.out': { n: 'призванный ушёл', f: { uid: 'str' } },
+  turn: { n: 'ход', f: { phase: 'str', round: 'int?' } },
+  surge: { n: 'волна дикой магии', f: { roll: 'int' } },
+  undo: { n: 'действие отменено', f: {} },
+};
