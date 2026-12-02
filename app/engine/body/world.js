@@ -53,6 +53,8 @@ const WALL_BOUNCE = 0.5;
  * @property {boolean} [_dirtyWrite]  только что встало на место: снять transform
  * @property {number} [persp]    глубина перспективы для наклона, px (ставит переходник)
  * @property {string} [_t]       последний записанный transform (переходник)
+ * @property {{until: number, w: number, c: number}|null} [tn]  временная настройка пружины (tune)
+ * @property {number} [lockUntil] до этого времени мира тело сковано (lock): стоит, где застало
  */
 
 /**
@@ -76,6 +78,7 @@ const WALL_BOUNCE = 0.5;
  * @property {boolean} direct    тело под самой точкой удара
  * @property {number} fall       доля силы, дошедшая до тела (0…1)
  * @property {string|null} [src] кто ударил ('dice' — кубик), null — палец или эффект
+ * @property {number} [strike]   номер удара (один удар — один номер у всех тел, B3)
  */
 
 /**
@@ -136,6 +139,8 @@ export class World {
     this.fields = new Set();
     /** @type {Set<Actor>} */
     this.actors = new Set();
+    /** Отложенные дела во времени мира (after): идут по виртуальным часам и замедлению. @type {{at: number, fn: () => void}[]} */
+    this.jobs = [];
     this.awake = false;
     /** Нужно заново измерить вёрстку (размер экрана поменялся). */
     this.dirty = true;
@@ -305,6 +310,49 @@ export class World {
     this.actors.delete(a);
   }
 
+  /**
+   * Сделать что-то через delay мс времени мира (замедление и виртуальные
+   * часы учитываются). Пока дело ждёт, мир не спит.
+   * @param {number} delay
+   * @param {() => void} fn
+   */
+  after(delay, fn) {
+    const job = { at: this.time + Math.max(0, delay), fn };
+    let i = this.jobs.length;
+    while (i > 0 && this.jobs[i - 1].at > job.at) i--;
+    this.jobs.splice(i, 0, job);
+    this.wake();
+  }
+
+  /**
+   * Временно перенастроить пружину тела: f — во сколько раз частота,
+   * z — во сколько раз затухание. Звук: z < 1 (тело звенит), кислота: f < 1
+   * (тело вязкое). Через ms мс пружина прежняя.
+   * @param {Body} b
+   * @param {{f?: number, z?: number, ms: number}} o
+   */
+  tune(b, o) {
+    if (b.k.fixed || this.still) return;
+    const w = b.w * (o.f ?? 1);
+    const z = Math.min(1.2, b.k.z * (o.z ?? 1));
+    b.tn = { until: this.time + o.ms, w, c: 2 * z * w };
+    b.moving = true;
+    this.wake();
+  }
+
+  /**
+   * Сковать тело: стоит, где застало, ms мс (холод). Потом пружина
+   * возвращает его на место.
+   * @param {Body} b
+   * @param {number} ms
+   */
+  lock(b, ms) {
+    if (b.k.fixed || this.still) return;
+    b.lockUntil = Math.max(b.lockUntil ?? 0, this.time + ms);
+    b.moving = true;
+    this.wake();
+  }
+
   // ───────────── события ─────────────
 
   /**
@@ -372,7 +420,7 @@ export class World {
     this._prevTick = t;
     if (!this.clock.virtual) s.maxWork = Math.max(s.maxWork, performance.now() - t0);
 
-    const busy = actorsBusy || this.pending.length > 0 || this.fields.size > 0 || this.bodies.some((b) => b.moving);
+    const busy = actorsBusy || this.pending.length > 0 || this.jobs.length > 0 || this.fields.size > 0 || this.bodies.some((b) => b.moving);
     if (busy) {
       this._raf = this.clock.frame(this._tick);
     } else {
@@ -401,6 +449,7 @@ export class World {
     const end = this.time + dt;
     while (this.time < end - 1e-9) {
       const h = Math.min(SUBSTEP, end - this.time);
+      this._runJobs(this.time + h);
       this._applyDue(this.time + h);
       this._integrate(h);
       this._contacts();
@@ -409,6 +458,14 @@ export class World {
       this.time += h;
     }
     this._settle();
+  }
+
+  /** @param {number} until */
+  _runJobs(until) {
+    while (this.jobs.length && this.jobs[0].at <= until) {
+      const job = /** @type {{at: number, fn: () => void}} */ (this.jobs.shift());
+      job.fn();
+    }
   }
 
   /** @param {number} until */
@@ -448,9 +505,22 @@ export class World {
         if (ax || ay || atx || aty) b.moving = true;
       }
       if (!b.moving) continue;
+      if (b.lockUntil !== undefined && b.lockUntil > this.time) {
+        // сковано: стоит, где застало
+        v.fill(0);
+        continue;
+      }
+      let ww2 = w2;
+      let cc = c;
+      if (b.tn) {
+        if (b.tn.until > this.time) {
+          ww2 = b.tn.w * b.tn.w;
+          cc = b.tn.c;
+        } else b.tn = null;
+      }
       // пружина с затуханием, полунеявный Эйлер (устойчив на мелком шаге)
       for (let i = 0; i < NCH; i++) {
-        let a = -w2 * p[i] - c * v[i];
+        let a = -ww2 * p[i] - cc * v[i];
         if (i === CH.X) a += ax;
         else if (i === CH.Y) a += ay;
         else if (i === CH.TX) a += atx;
@@ -572,15 +642,19 @@ export class World {
     if (this.fields.size) return;
     for (const b of this.bodies) {
       if (!b.moving) continue;
+      if (b.lockUntil !== undefined && b.lockUntil > this.time) continue;
       let calm = true;
       for (let i = 0; i < NCH && calm; i++) {
         if (Math.abs(b.p[i]) > EPS_P[i] || Math.abs(b.v[i]) > EPS_V[i]) calm = false;
       }
-      if (calm && !this.pending.some((q) => q.body === b)) {
+      // без движения толчки в очереди пустые: ждать их незачем (иначе тело
+      // числится движущимся и получает пустой transform)
+      if (calm && (this.still || !this.pending.some((q) => q.body === b))) {
         b.p.fill(0);
         b.v.fill(0);
         b.moving = false;
         b._dirtyWrite = true;
+        b.tn = null;
       }
     }
   }

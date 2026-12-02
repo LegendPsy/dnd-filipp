@@ -10,10 +10,14 @@
 //   Переброс     — самый слабый кубик на столе поднимается и бросается снова
 //   кубик пальцем — взять, потянуть и бросить с размаху
 //
+//   «Виды урона» (B3): выбрать один из 13 видов — нажатие бьёт им в точку,
+//   взмах бьёт по направлению пальца (рубящий режет вдоль взмаха).
+//   «Все» — 13 видов подряд по карточкам.
+//
 // Для проверок: ?clock=virtual — время двигает проверка (window.__stand.clock.advance),
 // ?seed=7 — одинаковое «случайное» движение, ?still=1 — как при выключенной анимации.
 
-import { createScene, realClock, virtualClock } from '../engine/body/index.js';
+import { createScene, realClock, virtualClock, createStrikes, DAMAGE, DAMAGE_ORDER } from '../engine/body/index.js';
 import { createDice, splitD100 } from '../engine/body/dice/index.js';
 import { rollDie } from '../engine/core/dice.js';
 
@@ -27,6 +31,7 @@ const scene = createScene(root, { clock, seed, still });
 const world = scene.world;
 const board = /** @type {HTMLElement} */ (document.querySelector('.board'));
 const dice = createDice(scene, { table: board, seed: seed === undefined ? undefined : seed + 101 });
+const strikes = createStrikes(scene, { dice });
 
 // ── пульт ──
 let power = 3;
@@ -58,6 +63,75 @@ btnVibro.addEventListener('click', () => {
   scene.vibrate = !scene.vibrate;
   btnVibro.setAttribute('aria-pressed', String(scene.vibrate));
   if (scene.vibrate) navigator.vibrate?.(15);
+});
+
+// ── режим: кубики или виды урона ──
+/** @type {'dice'|'dmg'} */
+let mode = 'dice';
+let kind = 'fire';
+/** Что написать, когда мир уснёт после удара с видом урона. */
+let strikeText = '';
+const modes = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.mode'));
+const panes = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.pane'));
+const kindBtns = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.kind[data-kind]'));
+/** @param {'dice'|'dmg'} m */
+function setMode(m) {
+  mode = m;
+  for (const b of modes) b.setAttribute('aria-selected', String(b.dataset.mode === m));
+  for (const p of panes) p.hidden = p.dataset.pane !== m;
+  status.textContent = m === 'dmg' ? kindHint() : 'Нажми: удар · Проведи: толчок · Держи: тянет';
+}
+function kindHint() {
+  return `${DAMAGE[kind].name} · нажми на панель или проведи пальцем`;
+}
+/** @param {string} k */
+function setKind(k) {
+  kind = k;
+  for (const b of kindBtns) b.setAttribute('aria-checked', String(b.dataset.kind === k));
+}
+for (const b of modes) b.addEventListener('click', () => setMode(/** @type {'dice'|'dmg'} */ (b.dataset.mode)));
+for (const b of kindBtns) {
+  const K = DAMAGE[String(b.dataset.kind)];
+  // цвет значка — главный цвет вида из таблицы реакций
+  b.style.setProperty('--k', K.glow.join(', '));
+  b.title = K.name;
+  b.addEventListener('click', () => {
+    setKind(K.id);
+    if (!world.awake) status.textContent = kindHint();
+  });
+}
+setKind(kind);
+
+/**
+ * Удар выбранным видом урона.
+ * @param {{kind: string, x: number, y: number, power: number, dir?: {x: number, y: number}|null}} o
+ */
+function strikeAt(o) {
+  strikeText = DAMAGE[o.kind].name;
+  resultText = '';
+  return strikes.strike(o);
+}
+
+// «Все»: 13 видов подряд, каждый по своей карточке (время мира: «Медленно» замедляет и это)
+const btnAll = /** @type {HTMLButtonElement} */ (document.getElementById('all'));
+let running = false;
+btnAll.addEventListener('click', () => {
+  if (running) return;
+  running = true;
+  btnAll.setAttribute('aria-pressed', 'true');
+  const spots = world.bodies.filter((b) => b.kind === 'card');
+  DAMAGE_ORDER.forEach((k, i) => {
+    world.after(i * 1250, () => {
+      setKind(k);
+      const b = spots[i % spots.length];
+      const r = b.rect;
+      strikeAt({ kind: k, x: r.x + r.w * (0.35 + 0.3 * ((i * 7) % 5) / 4), y: r.y + r.h * 0.45, power });
+      if (i === DAMAGE_ORDER.length - 1) {
+        running = false;
+        btnAll.setAttribute('aria-pressed', 'false');
+      }
+    });
+  });
 });
 
 // ── кубики ──
@@ -95,6 +169,7 @@ function throwSet(sides, btn, mode, label) {
   const me = { label, mode, dice: roll.dice, values };
   last = me;
   resultText = '';
+  strikeText = '';
   roll.done.then(() => {
     if (last !== me) return;
     if (mode === 'adv' || mode === 'dis') {
@@ -173,6 +248,11 @@ world.on('wake', () => {
 });
 world.on('sleep', (/** @type {import('../engine/body/world.js').FrameStats} */ s) => {
   const sec = (s.ms / 1000).toFixed(2).replace('.', ',');
+  if (strikeText) {
+    status.textContent = `${strikeText}: всё угасло и встало на место за ${sec} с`;
+    strikeText = '';
+    return;
+  }
   status.textContent = resultText
     ? `${resultText} · встало за ${sec} с`
     : `Встало на место за ${sec} с · кадров ${s.frames}, долгих ${s.slow}`;
@@ -258,7 +338,13 @@ function finish(e) {
     const speed = Math.hypot(t.lx - t.px, t.ly - t.py) / dt; // px/мс
     const whole = Math.hypot(dx, dy) / Math.max(16, t.lt - t.t);
     const s = Math.max(speed, whole);
-    scene.push({ x: t.x, y: t.y, dir: { x: dx, y: dy }, power: Math.min(5, Math.max(1, 0.8 + s * 2.4)) });
+    if (mode === 'dmg') {
+      // взмах с видом урона: рубящий режет вдоль пути пальца, остальные бьют по направлению взмаха
+      const mid = kind === 'slash' ? { x: (t.x + t.lx) / 2, y: (t.y + t.ly) / 2 } : { x: t.x, y: t.y };
+      strikeAt({ kind, x: mid.x, y: mid.y, dir: { x: dx, y: dy }, power: Math.min(5, Math.max(power, 0.8 + s * 2.4)) });
+    } else scene.push({ x: t.x, y: t.y, dir: { x: dx, y: dy }, power: Math.min(5, Math.max(1, 0.8 + s * 2.4)) });
+  } else if (mode === 'dmg') {
+    strikeAt({ kind, x: t.x, y: t.y, power });
   } else {
     scene.hit({ x: t.x, y: t.y, power });
   }
@@ -274,6 +360,11 @@ Object.assign(window, {
     world,
     clock,
     dice,
+    strikes,
+    DAMAGE_ORDER,
+    setMode,
+    setKind,
+    strikeAt,
     /** последний бросок: кубики и значения ядра */
     get last() {
       return last;
