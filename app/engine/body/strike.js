@@ -63,6 +63,8 @@ export function createStrikes(scene, opts = {}) {
   if (dice) {
     dice.react = (d, info) => dieReact(d, info);
     dice.onCrack = (d) => over.sprite('shards', { K: DAMAGE.cold, P: 3, die: d, seed: seq++ });
+    // кубик урона ударил о стол: его вид урона бьёт панель в точке удара
+    dice.onStrike = (d, o) => strike(o);
   }
 
   /**
@@ -214,6 +216,7 @@ export function createStrikes(scene, opts = {}) {
       if (dice) {
         dice.react = null;
         dice.onCrack = null;
+        dice.onStrike = null;
       }
     },
   };

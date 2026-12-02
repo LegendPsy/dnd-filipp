@@ -43,6 +43,10 @@ const LIFT_MS = 210;
 /** Насколько поднимается кубик перед перебросом и в руке, px. */
 const LIFT_Z = 46;
 const HAND_Z = 40;
+/** Сколько кубиков урона одного броска бьют видом урона (остальные просто стучат): 8к6 огнём не жжёт панель восемь раз. */
+const CARRY_MAX = 3;
+/** За сколько мс вид урона уходит с граней после удара. */
+const CARRY_OUT = 900;
 /** Сколько секунд вспыхивает цифра результата, когда кубик лёг. */
 const GLOW_S = 0.75;
 
@@ -91,6 +95,18 @@ const GLOW_S = 0.75;
  * @property {Record<string, DieCoat>} coats   покрытия граней (B3): жар, лёд, кислота…
  * @property {{left: number, t: number, gap: number, amp: number}|null} shake  дрожь (электричество)
  * @property {number} float      сколько ещё мс кубик легче (психическая энергия)
+ * @property {string|null} kind  вид урона, который кубик несёт на себе (кубик урона), или null
+ * @property {Carry|null} carry  как сейчас виден этот вид на гранях
+ * @property {boolean} fired     удар вида урона уже отдан панели в этом полёте
+ */
+
+/**
+ * Вид урона на гранях кубика урона (carry.js): держится весь полёт неподвижным
+ * узором, при первом ударе о стол уходит в панель и гаснет.
+ * @typedef {object} Carry
+ * @property {number} a    сейчас 0…1
+ * @property {number} to   к чему идёт
+ * @property {number} v    скорость, 1/мс
  */
 
 /**
@@ -110,6 +126,7 @@ const GLOW_S = 0.75;
  * @property {Die[]} dice
  * @property {number} t          время полёта, с
  * @property {number} imp        следующий удар
+ * @property {number} fired      сколько кубиков урона уже ударили видом урона
  * @property {boolean} started
  * @property {(dice: Die[]) => void} resolve
  */
@@ -265,6 +282,9 @@ export function createDice(scene, opts = {}) {
       coats: {},
       shake: null,
       float: 0,
+      kind: null,
+      carry: null,
+      fired: false,
     };
     dice.push(d);
     return d;
@@ -314,7 +334,7 @@ export function createDice(scene, opts = {}) {
   /**
    * Бросить новые кубики из-под пальца.
    * @param {object} o
-   * @param {{sides: number, value: number}[]} o.dice   значения уже выданы ядром
+   * @param {{sides: number, value: number, kind?: string|null}[]} o.dice   значения уже выданы ядром; kind — кубик урона несёт этот вид (react.js)
    * @param {{x: number, y: number}} [o.from]  откуда (координаты сцены); нет — снизу стола
    * @param {{x: number, y: number}} [o.dir]   куда; нет — к середине стола
    * @param {number} [o.power]                 сила броска 0.5…1.6
@@ -322,14 +342,15 @@ export function createDice(scene, opts = {}) {
    */
   function throwDice(o) {
     const A = arena();
-    /** @type {{shape: Shape, value: number, group: number}[]} */
+    /** @type {{shape: Shape, value: number, group: number, kind: string|null}[]} */
     const list = [];
     o.dice.forEach((d, gi) => {
+      const kind = d.kind ?? null;
       if (d.sides === 100) {
         const [t, u] = splitD100(d.value);
-        list.push({ shape: SHAPES.d10t, value: t, group: gi });
-        list.push({ shape: SHAPES.d10u, value: u, group: gi });
-      } else list.push({ shape: shapeFor(d.sides), value: d.value, group: gi });
+        list.push({ shape: SHAPES.d10t, value: t, group: gi, kind });
+        list.push({ shape: SHAPES.d10u, value: u, group: gi, kind });
+      } else list.push({ shape: shapeFor(d.sides), value: d.value, group: gi, kind });
     });
     const R0 = baseR(list.length);
     const cx = (A.x0 + A.x1) / 2;
@@ -353,6 +374,11 @@ export function createDice(scene, opts = {}) {
     list.forEach((it, i) => {
       const r = R0 * it.shape.size;
       const d = makeDie(it.shape, it.value, r);
+      // кубик урона появляется уже несущим свой вид (ледяной — сразу в морозе)
+      if (it.kind) {
+        d.kind = it.kind;
+        d.carry = { a: 1, to: 1, v: 0 };
+      }
       // кучкой вокруг пальца
       const a = i * 2.4;
       const rr = R0 * 0.95 * Math.sqrt(i);
@@ -402,7 +428,7 @@ export function createDice(scene, opts = {}) {
     let resolve = () => {};
     const done = /** @type {Promise<Die[]>} */ (new Promise((res) => (resolve = res)));
     /** @type {Flight} */
-    const fl = { planner, plan: null, dice: made, t: 0, imp: 0, started: false, resolve };
+    const fl = { planner, plan: null, dice: made, t: 0, imp: 0, fired: 0, started: false, resolve };
     made.forEach((d, i) => {
       d.flight = fl;
       d.fi = i;
@@ -412,7 +438,7 @@ export function createDice(scene, opts = {}) {
       // без движения: сразу лечь нужной гранью
       planner.work(Infinity);
       fl.plan = planner.plan;
-      for (const d of made) placeStill(d);
+      made.forEach((d, i) => placeStill(d, i < CARRY_MAX));
       resolve(made);
       return { dice: made, done };
     }
@@ -441,8 +467,11 @@ export function createDice(scene, opts = {}) {
     }
   }
 
-  /** Без движения: кубик сразу лежит результатом. @param {Die} d */
-  function placeStill(d) {
+  /**
+   * Без движения: кубик сразу лежит результатом.
+   * @param {Die} d @param {boolean} [hit]  кубик урона отдаёт вид урона панели
+   */
+  function placeStill(d, hit = true) {
     const fl = d.flight;
     const p = fl?.plan;
     if (p) {
@@ -459,6 +488,7 @@ export function createDice(scene, opts = {}) {
     d.zRest = restZ(d);
     d.support = world.bodyAt(d.x, d.y);
     d.dirty = true;
+    if (d.kind && !d.fired) fire(d, d.x, d.y, 1.2, null, hit);
     render(d);
   }
 
@@ -500,6 +530,7 @@ export function createDice(scene, opts = {}) {
     for (const [d, value] of list) {
       if (d.state === 'gone') throw new Error('Этот кубик уже убран');
       crackIce(d);
+      charge(d);
       if (d.flight) d.flight.dice = d.flight.dice.filter((x) => x !== d);
       d.flight = null;
       d.value = value;
@@ -565,6 +596,7 @@ export function createDice(scene, opts = {}) {
    */
   function grab(d, x, y) {
     crackIce(d);
+    charge(d);
     d.state = 'hand';
     d.flight = null;
     d.dim = false;
@@ -778,6 +810,54 @@ export function createDice(scene, opts = {}) {
   }
 
   /**
+   * Кубик урона снова в руке (переброс, взяли пальцем): вид урона снова
+   * собирается на гранях, следующий удар о стол снова его отдаст.
+   * @param {Die} d
+   */
+  function charge(d) {
+    if (!d.kind) return;
+    d.fired = false;
+    d.carry = { a: d.carry?.a ?? 0, to: 1, v: 1 / LIFT_MS };
+    d.dirty = true;
+  }
+
+  /**
+   * Удар кубика урона о стол: вид урона уходит в панель в точке удара
+   * (strike.js делает удар этим видом), с граней он гаснет. Лёд не тает,
+   * а лопается: корка разлетается осколками.
+   * @param {Die} d @param {number} x @param {number} y @param {number} power  сила удара кубика
+   * @param {{x: number, y: number}|null} dir  куда летел кубик
+   * @param {boolean} [hit]  отдать удар панели (false — лишний кубик большого броска: вид только гаснет)
+   */
+  function fire(d, x, y, power, dir, hit = true) {
+    d.fired = true;
+    if (!d.kind) return;
+    const l = dir ? Math.hypot(dir.x, dir.y) : 0;
+    if (hit) api.onStrike?.(d, { kind: d.kind, x, y, power: clamp(1.2 + power * 0.7, 1.2, 4), dir: dir && l > 1 ? { x: dir.x / l, y: dir.y / l } : null });
+    if (!d.carry) return;
+    if (d.kind === 'cold' && !world.still) {
+      d.carry = null;
+      api.onCrack?.(d);
+    } else d.carry = { a: d.carry.a, to: 0, v: world.still ? Infinity : 1 / CARRY_OUT };
+    d.dirty = true;
+    activate();
+  }
+
+  /**
+   * Вид урона на гранях во времени: собирается в руке, гаснет после удара.
+   * @param {Die} d @param {number} ms @returns {boolean} ещё меняется
+   */
+  function stepCarry(d, ms) {
+    const C = d.carry;
+    if (!C || C.a === C.to) return false;
+    const s = C.v * ms;
+    C.a = C.a < C.to ? Math.min(C.to, C.a + s) : Math.max(C.to, C.a - s);
+    if (C.a <= 0 && C.to === 0) d.carry = null;
+    d.dirty = true;
+    return true;
+  }
+
+  /**
    * Покрытия граней во времени: ложатся, держатся, угасают.
    * @param {Die} d @param {number} ms
    * @returns {boolean} ещё меняются
@@ -909,6 +989,7 @@ export function createDice(scene, opts = {}) {
         busy = true;
       }
       if (stepCoats(d, ms)) busy = true;
+      if (stepCarry(d, ms)) busy = true;
     }
     if (!busy) active = false;
     return busy;
@@ -948,6 +1029,8 @@ export function createDice(scene, opts = {}) {
         d.support = world.bodyAt(d.x, d.y);
         d.hop.vx = d.hop.vy = d.hop.vz = d.hop.wz = 0;
         d.glow = 1;
+        // кубик урона так и не стукнул о стол как следует: отдаёт вид урона там, где лёг
+        if (d.kind && !d.fired) fire(d, d.x, d.y, 0.6, null, fl.fired++ < CARRY_MAX);
       } else all = false;
     }
     if (all) {
@@ -969,6 +1052,13 @@ export function createDice(scene, opts = {}) {
     const w = d ? d.r / 30 : 1;
     if (im.kind === 'table') {
       const power = (im.j / 280) * w;
+      // кубик урона: первый удар о стол несёт вид урона в панель, в точке удара
+      if (d && d.kind && !d.fired && api.onStrike && fl.fired < CARRY_MAX) {
+        fl.fired++;
+        fire(d, im.x, im.y, power, { x: im.nx, y: im.ny });
+        return;
+      }
+      if (d && d.kind && !d.fired) fire(d, im.x, im.y, power, null, false);
       if (power >= 0.55) scene.hit({ x: im.x, y: im.y, power: Math.min(4, power), src: 'dice' });
     } else if (im.kind === 'wall') {
       const power = (im.j / 260) * w;
@@ -1170,7 +1260,15 @@ export function createDice(scene, opts = {}) {
     }
     ctx.clearRect(0, 0, box, box);
     const res = resultFace(d);
-    drawDie(ctx, d.shape, M, box / 2, box / 2, d.r * sc, pal, { glow: d.glow, result: res.face, resultText: res.text, px: el.width / box, coat: coatAmounts(d), seed: d.id });
+    drawDie(ctx, d.shape, M, box / 2, box / 2, d.r * sc, pal, {
+      glow: d.glow,
+      result: res.face,
+      resultText: res.text,
+      px: el.width / box,
+      coat: coatAmounts(d),
+      carry: d.carry && d.kind ? { kind: d.kind, a: d.carry.a } : null,
+      seed: d.id,
+    });
     el.style.opacity = d.opacity >= 1 ? '' : d.opacity.toFixed(3);
     place(d);
   }
@@ -1257,6 +1355,11 @@ export function createDice(scene, opts = {}) {
     react: null,
     /** Лёд на кубике лопнул (strike.js рисует осколки). @type {((d: Die) => void) | null} */
     onCrack: null,
+    /**
+     * Кубик урона ударил о стол: вид урона уходит в панель в этой точке (ставит strike.js).
+     * @type {((d: Die, o: {kind: string, x: number, y: number, power: number, dir: {x: number, y: number}|null}) => void) | null}
+     */
+    onStrike: null,
     kickKind,
     coat: coatDie,
     throw: throwDice,

@@ -13,6 +13,9 @@
 //   «Виды урона» (B3): выбрать один из 13 видов — нажатие бьёт им в точку,
 //   взмах бьёт по направлению пальца (рубящий режет вдоль взмаха).
 //   «Все» — 13 видов подряд по карточкам.
+//   «Кубик урона»: нажал на вид — летит к8 этого вида; он несёт вид на гранях
+//   (ледяной в морозе, огненный раскалён…) и бьёт им панель там, где ударился
+//   о стол. «Все» — 13 кубиков урона по очереди.
 //
 // Для проверок: ?clock=virtual — время двигает проверка (window.__stand.clock.advance),
 // ?seed=7 — одинаковое «случайное» движение, ?still=1 — как при выключенной анимации.
@@ -67,7 +70,7 @@ btnVibro.addEventListener('click', () => {
 });
 
 // ── режим: кубики или виды урона ──
-/** @type {'dice'|'dmg'} */
+/** @type {'dice'|'dmg'|'carry'} */
 let mode = 'dice';
 let kind = 'fire';
 /** Что написать, когда мир уснёт после удара с видом урона. */
@@ -75,22 +78,23 @@ let strikeText = '';
 const modes = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.mode'));
 const panes = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.pane'));
 const kindBtns = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.kind[data-kind]'));
-/** @param {'dice'|'dmg'} m */
+/** @param {'dice'|'dmg'|'carry'} m */
 function setMode(m) {
   mode = m;
   for (const b of modes) b.setAttribute('aria-selected', String(b.dataset.mode === m));
-  for (const p of panes) p.hidden = p.dataset.pane !== m;
-  status.textContent = m === 'dmg' ? kindHint() : 'Нажми: удар · Проведи: толчок · Держи: тянет';
+  // «Кубик урона» — те же 13 видов, только нажатие бросает кубик этого вида
+  for (const p of panes) p.hidden = p.dataset.pane !== (m === 'carry' ? 'dmg' : m);
+  status.textContent = m === 'dice' ? 'Нажми: удар · Проведи: толчок · Держи: тянет' : kindHint();
 }
 function kindHint() {
-  return `${DAMAGE[kind].name} · нажми на панель или проведи пальцем`;
+  return mode === 'carry' ? `Нажми на вид урона: летит к8 этого вида` : `${DAMAGE[kind].name} · нажми на панель или проведи пальцем`;
 }
 /** @param {string} k */
 function setKind(k) {
   kind = k;
   for (const b of kindBtns) b.setAttribute('aria-checked', String(b.dataset.kind === k));
 }
-for (const b of modes) b.addEventListener('click', () => setMode(/** @type {'dice'|'dmg'} */ (b.dataset.mode)));
+for (const b of modes) b.addEventListener('click', () => setMode(/** @type {'dice'|'dmg'|'carry'} */ (b.dataset.mode)));
 for (const b of kindBtns) {
   const K = DAMAGE[String(b.dataset.kind)];
   // цвет значка — главный цвет вида из таблицы реакций
@@ -98,7 +102,8 @@ for (const b of kindBtns) {
   b.title = K.name;
   b.addEventListener('click', () => {
     setKind(K.id);
-    if (!world.awake) status.textContent = kindHint();
+    if (mode === 'carry') throwSet([8], b, 'one', `к8, ${K.name}`, K.id);
+    else if (!world.awake) status.textContent = kindHint();
   });
 }
 setKind(kind);
@@ -118,6 +123,22 @@ const btnAll = /** @type {HTMLButtonElement} */ (document.getElementById('all'))
 let running = false;
 btnAll.addEventListener('click', () => {
   if (running) return;
+  if (mode === 'carry') {
+    // 13 кубиков урона по очереди, каждый своим видом
+    running = true;
+    btnAll.setAttribute('aria-pressed', 'true');
+    DAMAGE_ORDER.forEach((k, i) => {
+      world.after(i * 1700, () => {
+        setKind(k);
+        throwSet([8], btnAll, 'one', `к8, ${DAMAGE[k].name}`, k);
+        if (i === DAMAGE_ORDER.length - 1) {
+          running = false;
+          btnAll.setAttribute('aria-pressed', 'false');
+        }
+      });
+    });
+    return;
+  }
   running = true;
   btnAll.setAttribute('aria-pressed', 'true');
   const spots = world.bodies.filter((b) => b.kind === 'card');
@@ -161,11 +182,12 @@ function fromButton(btn) {
  * @param {HTMLElement} btn
  * @param {'one'|'many'|'adv'|'dis'} mode
  * @param {string} label
+ * @param {string|null} [carry]  кубик урона: вид урона, который он несёт
  */
-function throwSet(sides, btn, mode, label) {
+function throwSet(sides, btn, mode, label, carry = null) {
   dice.clear();
   const core = sides.map((n) => rollDie(n));
-  const roll = dice.throw({ dice: sides.map((n, i) => ({ sides: n, value: core[i] })), from: fromButton(btn), dir: { x: 0, y: -1 } });
+  const roll = dice.throw({ dice: sides.map((n, i) => ({ sides: n, value: core[i], kind: carry })), from: fromButton(btn), dir: { x: 0, y: -1 } });
   const values = sides.flatMap((n, i) => (n === 100 ? splitD100(core[i]) : [core[i]]));
   const me = { label, mode, dice: roll.dice, values };
   last = me;
@@ -202,7 +224,7 @@ function showResult() {
   status.textContent = resultText ? `${resultText} · кубик можно взять пальцем и бросить` : status.textContent;
 }
 
-for (const btn of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.die-btn'))) {
+for (const btn of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.die-btn[data-roll]'))) {
   btn.addEventListener('click', () => {
     const v = String(btn.dataset.roll);
     if (v === '6x8') throwSet([6, 6, 6, 6, 6, 6, 6, 6], btn, 'many', '8к6');
