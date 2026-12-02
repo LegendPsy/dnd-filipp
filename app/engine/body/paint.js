@@ -15,7 +15,7 @@ import { TILT } from './dice/draw.js';
 import { ACID, ACID_MATS } from './gl/acid.js';
 import { RADIANCE, RAD_MATS } from './gl/radiance.js';
 import { NECRO, NECRO_MATS } from './gl/necro.js';
-import { BLUNT, BLUNT_MATS } from './gl/blunt.js';
+import { BLUNT, BLUNT_MATS, flight } from './gl/blunt.js';
 import { PIERCE } from './gl/pierce.js';
 import { SLASH } from './gl/slash.js';
 import { FIRE, FIRE_MATS } from './gl/fire.js';
@@ -1144,6 +1144,79 @@ export const PAINT = {
         ctx.arc(x, y, R, 0, TAU);
         ctx.stroke();
       }
+    },
+  },
+
+  // Дробящий: из точки удара вылетают светлые осколки и крошка, падают на стол.
+  rubble: {
+    life: 1500,
+    init(it, env) {
+      const { P, x, y } = it.o;
+      const rnd = it.rand;
+      const piece = (/** @type {boolean} */ big) => {
+        const a = rnd() * TAU;
+        const sp = (big ? 0.07 + 0.15 * rnd() : 0.09 + 0.22 * rnd()) * (0.85 + 0.08 * P);
+        /** @type {number[]} */
+        const shape = [];
+        const m = 4 + Math.floor(rnd() * 3);
+        for (let i = 0; i < m; i++) {
+          const an = ((i + 0.25 + 0.5 * rnd()) / m) * TAU;
+          const rr = 0.55 + 0.45 * rnd();
+          shape.push(Math.cos(an) * rr, Math.sin(an) * rr);
+        }
+        return {
+          x: x + Math.cos(a) * 5 * rnd(),
+          y: y + Math.sin(a) * 3 * rnd(),
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp * 0.7,
+          vz: (big ? 0.28 + 0.24 * rnd() : 0.2 + 0.35 * rnd()) * (0.85 + 0.08 * P),
+          w: (rnd() - 0.5) * 0.03,
+          wf: (rnd() < 0.5 ? -1 : 1) * (0.012 + 0.02 * rnd()),
+          rot: rnd() * TAU,
+          flip: rnd() * TAU,
+          bounce: 0.3 + 0.15 * rnd(),
+          life: 1100 + 350 * rnd(),
+          d: rnd() * 40,
+          size: big ? (4 + 5 * rnd()) * (0.85 + 0.07 * P) : 0.7 + 0.8 * rnd(),
+          shape,
+          ph: rnd() * 40,
+        };
+      };
+      const n = Math.round((9 + 2 * P) * (env.low ? 0.5 : 1));
+      const ps = [];
+      for (let i = 0; i < n; i++) ps.push(piece(true));
+      const cs = [];
+      for (let i = 0; i < (env.low ? 6 : 14); i++) cs.push(piece(false));
+      it.data = { ps, cs };
+    },
+    draw(ctx, it, env) {
+      if (env.still) return;
+      const { K } = it.o;
+      for (const p of it.data.ps) {
+        const s = flight(p, it.t);
+        if (s.a <= 0.003) continue;
+        const sx = 0.18 + 0.82 * Math.abs(Math.cos(s.flip));
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.rot);
+        ctx.scale(sx, 1);
+        ctx.beginPath();
+        for (let i = 0; i < p.shape.length; i += 2) ctx.lineTo(p.shape[i] * p.size, p.shape[i + 1] * p.size);
+        ctx.closePath();
+        ctx.restore();
+        ctx.fillStyle = col(K.core, 0.7 * s.a);
+        ctx.fill();
+      }
+      ctx.fillStyle = col(K.core, 1);
+      for (const p of it.data.cs) {
+        const s = flight(p, it.t);
+        if (s.a <= 0.003) continue;
+        ctx.globalAlpha = 0.8 * s.a;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, p.size, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     },
   },
 

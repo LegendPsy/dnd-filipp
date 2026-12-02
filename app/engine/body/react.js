@@ -88,7 +88,7 @@ export const DAMAGE = {
   blunt: {
     id: 'blunt',
     name: 'Дробящий',
-    say: 'тяжёлый тупой удар: панель проседает, волна идёт широко, пыль',
+    say: 'тяжёлый тупой удар: панель проседает и колется, осколки взлетают и падают, волна идёт широко, пыль',
     glow: [236, 224, 198],
     core: [255, 248, 232],
     move: {
@@ -96,7 +96,7 @@ export const DAMAGE = {
       feel: { imp: 1.35, reach: 1.7, neigh: 1.1, wave: 0.72, spin: 0.45, tilt: 1.35, press: 2.2, sink: 1.5, jit: 0.6 },
       tune: { f: 0.82, z: 1.25, ms: 700, min: 0.25 },
     },
-    look: { coat: 'dust', min: 0.45, life: 1500, grow: 160, burst: ['quakeRing', 'dustPuff'] },
+    look: { coat: 'dust', min: 0.45, life: 1500, grow: 160, burst: ['quakeRing', 'rubble', 'dustPuff'] },
     die: { move: { up: 2.0, slide: 0.35, spin: 0.3, sway: 1.0 }, coat: null, around: ['dustPuff'] },
   },
   pierce: {
