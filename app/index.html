@@ -14,10 +14,14 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="skins/base/skin.css">
+  <!-- Экран загрузки: закрывает страницу, пока приложение не загрузилось (см. engine/shell/loader.js). -->
+  <script src="engine/shell/loadmap.js"></script>
+  <script src="engine/shell/loader.js"></script>
   <!-- Код приложения грузит start.js: новый или запасной для старых телефонов (см. engine/shell/start.js). -->
   <script src="engine/shell/start.js" data-main="engine/shell/boot.js"></script>
 </head>
 <body>
+  <script>window.appLoading && appLoading.mount()</script>
   <main id="app"></main>
   <noscript>Для листа героя нужен включённый JavaScript.</noscript>
 </body>

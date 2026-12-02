@@ -373,4 +373,9 @@ Object.assign(window, {
     },
   },
 });
+// экран загрузки ждёт, пока соберутся эффекты WebGL: первый удар не ждёт сборки
+const loading = /** @type {any} */ (window).appLoading;
+const warmStep = loading?.step('Готовлю эффекты');
+strikes.overlay.warmup((done, total) => warmStep?.set(done / total)).then(() => warmStep?.done());
+
 document.documentElement.dataset.ready = '1';

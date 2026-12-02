@@ -321,4 +321,7 @@ Object.assign(window, {
         },
     },
 });
+const loading = (window).appLoading;
+const warmStep = loading === null || loading === void 0 ? void 0 : loading.step('Готовлю эффекты');
+strikes.overlay.warmup((done, total) => warmStep === null || warmStep === void 0 ? void 0 : warmStep.set(done / total)).then(() => warmStep === null || warmStep === void 0 ? void 0 : warmStep.done());
 document.documentElement.dataset.ready = '1';

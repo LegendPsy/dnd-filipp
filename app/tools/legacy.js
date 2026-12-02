@@ -16,7 +16,7 @@ import { APP_DIR, GENERATED, listAppFiles, readAppFile } from './files.js';
 export const LEGACY_DIR = 'legacy';
 
 /** Обычные (не модульные) скрипты: они и так написаны по-старому, копия им не нужна. */
-const CLASSIC = ['engine/shell/start.js'];
+const CLASSIC = ['engine/shell/start.js', 'engine/shell/loader.js', 'engine/shell/loadmap.js'];
 
 const NOTE = '// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.\n';
 

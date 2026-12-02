@@ -369,8 +369,37 @@ export function createOverlay(scene, opts = {}) {
         cv.remove();
         glx === null || glx === void 0 ? void 0 : glx.canvas.remove();
     }
+    function warmup(onProgress, limit = 20000) {
+        if (!glx)
+            return Promise.resolve();
+        const g = glx;
+        const names = ['ink', 'tex', 'piece', ...Object.keys(GL_MATS)];
+        const t0 = performance.now();
+        return new Promise((resolve) => {
+            const tick = () => {
+                let done = 0;
+                let forced = false;
+                for (const n of names) {
+                    if (g.settled(n))
+                        done++;
+                    else if (!forced) {
+                        forced = true;
+                        if (g.settled(n, true))
+                            done++;
+                    }
+                }
+                onProgress === null || onProgress === void 0 ? void 0 : onProgress(done, names.length);
+                if (done >= names.length || performance.now() - t0 > limit)
+                    resolve();
+                else
+                    setTimeout(tick, 16);
+            };
+            tick();
+        });
+    }
     return {
         canvas: cv,
+        warmup,
         glCanvas: glx ? glx.canvas : null,
         get webgl() {
             return !!(glx && !glx.lost);

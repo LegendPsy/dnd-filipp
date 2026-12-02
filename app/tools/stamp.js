@@ -1,4 +1,5 @@
-// Штамп версии: собирает app/engine/shell/version.js и app/sw.js.
+// Штамп версии: собирает app/engine/shell/version.js, app/sw.js, карту загрузки
+// app/engine/shell/loadmap.js и запасную копию кода app/legacy/.
 //
 //   npm run stamp          собрать (запускать перед каждым push)
 //   npm run check:stamp    только проверить, что собранное не устарело (так делает CI)
@@ -10,6 +11,7 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync, rmSync } from 'node
 import { join, dirname } from 'node:path';
 import { APP_DIR, GENERATED, SAFE_NAME, listAppFiles, fileHash, versionOf, readAppFile } from './files.js';
 import { buildLegacy, legacyOnDisk } from './legacy.js';
+import { buildLoadmap, LOADMAP } from './loadmap.js';
 
 const SW_SRC = 'engine/shell/sw-src.js';
 const NOTE = '// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.\n';
@@ -41,6 +43,12 @@ export function build(dir = APP_DIR) {
   const versionJs = `${NOTE}/** Версия приложения: отпечаток всех его файлов. */\nexport const VERSION = '${version}';\n`;
   files['engine/shell/version.js'] = fileHash(versionJs);
   totalBytes += Buffer.byteLength(versionJs);
+  // запасная копия кода для старых телефонов (tools/legacy.js) и карта загрузки для
+  // экрана загрузки (tools/loadmap.js): ей нужны веса и основного кода, и запасного
+  const legacy = buildLegacy({ 'engine/shell/version.js': versionJs }, dir);
+  const loadmapJs = buildLoadmap({ 'engine/shell/version.js': versionJs, ...legacy }, dir);
+  files[LOADMAP] = fileHash(loadmapJs);
+  totalBytes += Buffer.byteLength(loadmapJs);
 
   const sorted = Object.fromEntries(Object.keys(files).sort().map((k) => [k, files[k]]));
   const swJs =
@@ -49,13 +57,11 @@ export function build(dir = APP_DIR) {
     `const VERSION = '${version}';\n` +
     `const FILES = ${JSON.stringify(sorted, null, 1)};\n\n` +
     src;
-  const outputs = { 'engine/shell/version.js': versionJs, 'sw.js': swJs };
   return {
     version,
     files: sorted,
     totalBytes,
-    // + запасная копия кода для старых телефонов (tools/legacy.js)
-    outputs: { ...outputs, ...buildLegacy(outputs, dir) },
+    outputs: { 'engine/shell/version.js': versionJs, [LOADMAP]: loadmapJs, 'sw.js': swJs, ...legacy },
   };
 }
 

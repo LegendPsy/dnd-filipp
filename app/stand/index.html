@@ -33,10 +33,14 @@
       }
     })();
   </script>
+  <!-- Экран загрузки: закрывает страницу, пока приложение не загрузилось (см. engine/shell/loader.js). -->
+  <script src="../engine/shell/loadmap.js"></script>
+  <script src="../engine/shell/loader.js"></script>
   <!-- Код стенда грузит start.js: новый или запасной для старых телефонов (см. engine/shell/start.js). -->
   <script src="../engine/shell/start.js" data-main="stand/stand.js"></script>
 </head>
 <body>
+  <script>window.appLoading && appLoading.mount()</script>
   <main class="stand">
     <!-- Сцена: рама экрана. Всё с data-body имеет вес и отвечает на удары. -->
     <section id="scene" class="scene" data-body="frame" aria-label="Живая панель: нажми, проведи или подержи палец">
