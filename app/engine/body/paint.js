@@ -414,23 +414,7 @@ export const PAINT = {
           }
         }
       }
-      if (inside) {
-        const n = 5 + Math.round(rnd() * 2);
-        for (let j = 0; j < n; j++) {
-          const ang = (j / n) * TAU + (rnd() - 0.5) * 0.6;
-          const len = (12 + 14 * rnd()) * (0.8 + 0.1 * P) * (0.6 + 0.4 * ff);
-          const e = { x: at.x + Math.cos(ang) * len, y: at.y + Math.sin(ang) * len };
-          segs.push({ x1: at.x, y1: at.y, x2: e.x, y2: e.y, b: 0.15 + 0.4 * (len / 40) });
-          for (const u of [0.4, 0.7]) {
-            const m = { x: at.x + (e.x - at.x) * u, y: at.y + (e.y - at.y) * u };
-            for (const sgn of [-1, 1]) {
-              const a2 = ang + sgn * 1.05;
-              const l2 = len * 0.32 * (1.1 - u);
-              segs.push({ x1: m.x, y1: m.y, x2: m.x + Math.cos(a2) * l2, y2: m.y + Math.sin(a2) * l2, b: Math.min(1, 0.3 + 0.5 * u) });
-            }
-          }
-        }
-      }
+      // снежинки в точке удара нет (Алексей 2026-12-02: лишняя) — иней только по краям
       // трещины хруста: зигзаги от точки
       const o = inside ? at : { x: q0.x + q0.nx * 3, y: q0.y + q0.ny * 3 };
       /** @type {Vec[][]} */
