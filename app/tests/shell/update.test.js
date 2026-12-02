@@ -93,24 +93,20 @@ test('новая версия приходит целиком, битая не �
 
   // 2. Сервер отдаёт файл не той версии (как CDN, который ещё не обновился): v3 не ставится.
   appendFileSync(join(COPY, 'engine/ui/home.js'), '\n// v3\n');
-  deploy();
+  const v3 = deploy();
   appendFileSync(join(COPY, 'engine/ui/home.js'), '// не тот файл\n');
   assert.equal(await checkUpdate(page), 'redundant', 'битая версия не должна ставиться');
   await page.reload();
   await waitReady(page);
   assert.equal(await shownVersion(page), v2, 'после битой выкладки должна остаться v2');
 
-  // 3. Свои старые хранилища удалены, чужие на месте. Ждём до 10 с: браузер сам повторяет
-  //    попытку поставить битую версию при каждом открытии, и её недокачанное хранилище
-  //    живёт, пока попытка не провалится.
-  await page.evaluate(async (v) => {
-    for (let i = 0; i < 50; i++) {
-      if ((await caches.keys()).filter((n) => n.startsWith('app-')).join() === 'app-' + v) return;
-      await new Promise((r) => setTimeout(r, 200));
-    }
-  }, v2);
+  // 3. Своё старое хранилище (v1) удалено, рабочее (v2) на месте, чужие целы.
+  //    Недокачанное хранилище битой версии может временно существовать: браузер сам
+  //    повторяет попытку при открытиях; его убирает следующая удачная установка.
   const state = await page.evaluate(async () => ({ caches: await caches.keys(), ls: localStorage.getItem('foreign-key') }));
-  assert.deepEqual(state.caches.filter((n) => n.startsWith('app-')), ['app-' + v2]);
+  const own = state.caches.filter((n) => n.startsWith('app-'));
+  assert.ok(own.includes('app-' + v2), 'нет рабочего хранилища');
+  assert.deepEqual(own.filter((n) => n !== 'app-' + v2 && n !== 'app-' + v3), [], 'осталось старое хранилище');
   assert.ok(state.caches.includes('foreign-cache'), 'удалено чужое хранилище');
   assert.equal(state.ls, '1');
 
