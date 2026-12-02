@@ -1,11 +1,18 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '9cd0e30a9518';
+const VERSION = 'b6345238cd89';
 const FILES = {
+ "engine/body/clock.js": "418ec0f1f35e8762",
+ "engine/body/forces.js": "c20bf0aafde4e4e9",
+ "engine/body/index.js": "a3c17cdefe6b4d49",
+ "engine/body/kinds.js": "c5ccff347d48b8ec",
+ "engine/body/rand.js": "baffc2e0ece6dde3",
+ "engine/body/scene.js": "7b3fc6deeb18df59",
+ "engine/body/world.js": "6d7dc88777ccf817",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "b4aae48e2c9140e2",
+ "engine/shell/version.js": "25284fbb25f37160",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -14,7 +21,10 @@ const FILES = {
  "index.html": "2aca3bbdceb5ef84",
  "manifest.webmanifest": "329816e664b7ff2e",
  "skins/base/emblem.svg": "6eb69eeb093beeec",
- "skins/base/skin.css": "c18f27965e49487b"
+ "skins/base/skin.css": "c18f27965e49487b",
+ "stand/index.html": "99b144b3e9ad4fe9",
+ "stand/stand.css": "c3a369fa19efa17f",
+ "stand/stand.js": "f6dc37c131287717"
 };
 
 // Сервис-воркер приложения: хранит всё приложение на телефоне и даёт открывать его без интернета.

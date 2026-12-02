@@ -1,0 +1,271 @@
+// Мир живой панели без браузера: отдача, возврат на место, сон, волна, вес,
+// упоры, стены, столкновения, честное повторение с зерном (план 4.4 и 4.8).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { standWorld } from './layout.js';
+import { hit, push, quake, pull, hold, WAVE_SPEED } from '../../engine/body/forces.js';
+import { virtualClock } from '../../engine/body/clock.js';
+import { KINDS } from '../../engine/body/kinds.js';
+import { rectGap } from '../../engine/body/world.js';
+
+/** @param {ReturnType<typeof standWorld>['world']} world @param {string} name */
+const body = (world, name) => {
+  const b = world.bodies.find((x) => x.name === name);
+  if (!b) throw new Error('нет тела ' + name);
+  return b;
+};
+
+/** Все тела стоят ровно на месте, мир спит, кадров никто не просит. */
+function assertRest({ world, clock }, msg = '') {
+  for (const b of world.bodies) {
+    assert.equal(b.moving, false, `${msg}${b.name} ещё движется`);
+    for (let i = 0; i < b.p.length; i++) {
+      assert.equal(b.p[i], 0, `${msg}${b.name}: канал ${i} не вернулся в ноль (${b.p[i]})`);
+      assert.equal(b.v[i], 0, `${msg}${b.name}: скорость канала ${i} не ноль`);
+    }
+  }
+  assert.equal(world.awake, false, `${msg}мир не уснул`);
+  assert.equal(clock.pending(), 0, `${msg}мир всё ещё просит кадры`);
+}
+
+test('отдача: удар силы 3 — панель сдвинулась ≥ 2 px к 80 мс и вернулась в ноль к 700 мс', () => {
+  const w = standWorld();
+  const panel = body(w.world, 'panel');
+  const card = body(w.world, 'card4');
+  hit(w.world, { x: card.rect.x + card.rect.w * 0.7, y: card.rect.y + card.rect.h * 0.4, power: 3 });
+  let maxBy80 = 0;
+  for (let t = 0; t < 80; t += w.clock.frameMs) {
+    w.clock.advance(w.clock.frameMs);
+    maxBy80 = Math.max(maxBy80, Math.hypot(panel.p[0], panel.p[1]));
+  }
+  assert.ok(maxBy80 >= 2, `панель сдвинулась только на ${maxBy80.toFixed(2)} px`);
+  w.clock.advance(700 - 80);
+  assertRest(w, 'к 700 мс: ');
+});
+
+test('мир спит: без воздействий кадров нет; после удара засыпает сам и сообщает', () => {
+  const w = standWorld();
+  assert.equal(w.clock.pending(), 0);
+  w.clock.advance(3000);
+  assert.equal(w.clock.pending(), 0, 'в покое мир не должен просить кадры');
+  let wakes = 0;
+  /** @type {any[]} */
+  const sleeps = [];
+  w.world.on('wake', () => wakes++);
+  w.world.on('sleep', (s) => sleeps.push(s));
+  hit(w.world, { x: 185, y: 200, power: 4 });
+  w.clock.runUntilIdle(2000);
+  assert.equal(wakes, 1);
+  assert.equal(sleeps.length, 1);
+  assert.ok(sleeps[0].frames > 5 && sleeps[0].ms < 1000, `проснулся на ${sleeps[0].ms} мс`);
+  assertRest(w);
+});
+
+test('волна: дальнее тело начинает двигаться позже ближнего, по скорости волны', () => {
+  const w = standWorld();
+  const near = body(w.world, 'card1');
+  const far = body(w.world, 'tab3');
+  /** @type {Map<string, number>} */
+  const reached = new Map();
+  w.world.on('reach', (b) => {
+    if (!reached.has(b.name)) reached.set(b.name, w.world.time);
+  });
+  const x = 30;
+  const y = 100;
+  hit(w.world, { x, y, power: 3 });
+  w.clock.runUntilIdle();
+  const dFar = Math.hypot(far.rect.x - x, far.rect.y - y);
+  assert.ok((reached.get(near.name) ?? 0) < (reached.get(far.name) ?? 0), 'дальнее тело дёрнулось раньше ближнего');
+  assert.ok((reached.get(far.name) ?? 0) >= dFar / WAVE_SPEED - 20, 'волна дошла до дальнего тела слишком быстро');
+  assert.equal(reached.size, w.world.bodies.filter((b) => !b.k.fixed).length, 'волна дошла не до всех тел');
+});
+
+test('вес: от одного толчка лёгкая фишка летит дальше карточки, карточка дальше панели', () => {
+  const w = standWorld();
+  /** @type {Record<string, number>} */
+  const peak = {};
+  push(w.world, { dir: { x: 1, y: 0 }, power: 2, x: 0, y: 250 });
+  for (let i = 0; i < 60; i++) {
+    w.clock.advance(w.clock.frameMs);
+    for (const b of w.world.bodies) peak[b.name] = Math.max(peak[b.name] ?? 0, Math.hypot(b.p[0], b.p[1]));
+  }
+  const avg = (/** @type {string} */ kind) => {
+    const bs = w.world.bodies.filter((b) => b.kind === kind);
+    return bs.reduce((s, b) => s + peak[b.name], 0) / bs.length;
+  };
+  assert.ok(avg('chip') > avg('card'), `фишки ${avg('chip').toFixed(1)} не дальше карточек ${avg('card').toFixed(1)}`);
+  assert.ok(avg('card') > avg('panel'), `карточки ${avg('card').toFixed(1)} не дальше панели ${avg('panel').toFixed(1)}`);
+});
+
+test('направление: толчок вправо двигает всё вправо, втягивание — к точке', () => {
+  const w = standWorld();
+  push(w.world, { dir: { x: 1, y: 0 }, power: 3 });
+  /** @type {Record<string, {max: number, min: number}>} */
+  const ext = {};
+  for (let i = 0; i < 40; i++) {
+    w.clock.advance(w.clock.frameMs);
+    for (const b of w.world.bodies) {
+      const e = (ext[b.name] ??= { max: 0, min: 0 });
+      e.max = Math.max(e.max, b.p[0]);
+      e.min = Math.min(e.min, b.p[0]);
+    }
+  }
+  for (const b of w.world.bodies) {
+    if (b.k.fixed) continue;
+    const e = ext[b.name];
+    assert.ok(e.max > 0.3 && e.max > -e.min, `${b.name} поехало не вправо (${e.max.toFixed(2)} / ${e.min.toFixed(2)})`);
+  }
+  w.clock.runUntilIdle();
+  assertRest(w, 'после толчка: ');
+
+  const card = body(w.world, 'card2');
+  const cx = card.rect.x + card.rect.w / 2;
+  const cy = card.rect.y + card.rect.h / 2;
+  pull(w.world, { x: 30, y: cy, power: 4 });
+  // волна втягивания доходит до карточки за ~85 мс, ещё ~40 мс на разгон
+  w.clock.advance(130);
+  assert.ok(card.p[0] < 0, 'карточка справа не потянулась влево к точке');
+  assert.ok(Math.abs(card.p[1]) < Math.abs(card.p[0]) + 1, `тянет не туда (x ${card.p[0]}, y ${card.p[1]}, центр ${cx},${cy})`);
+  w.clock.runUntilIdle();
+  assertRest(w, 'после втягивания: ');
+});
+
+test('упоры, стены и соседи: при сильных ударах тела не выходят за свой ход, раму и друг в друга', () => {
+  const w = standWorld({ seed: 11 });
+  const rnd = mulberry(5);
+  const F = w.world.frame;
+  const pairs = [];
+  const bs = w.world.bodies.filter((b) => b.collide);
+  for (let i = 0; i < bs.length; i++)
+    for (let j = i + 1; j < bs.length; j++)
+      if (bs[i].parent === bs[j].parent && rectGap(bs[i].rect, bs[j].rect) >= 0.5) pairs.push([bs[i], bs[j]]);
+
+  for (let n = 0; n < 60; n++) {
+    const kind = n % 4;
+    const P = 3 + 2 * rnd();
+    if (kind === 0) hit(w.world, { x: rnd() * F.w, y: rnd() * F.h, power: P });
+    if (kind === 1) push(w.world, { dir: { x: rnd() - 0.5, y: rnd() - 0.5 }, power: P, x: rnd() * F.w, y: rnd() * F.h });
+    if (kind === 2) quake(w.world, { power: P });
+    if (kind === 3) hit(w.world, { x: rnd() * F.w, y: rnd() * F.h, power: 5, dir: { x: rnd() - 0.5, y: 1 } });
+    for (let f = 0; f < 8; f++) {
+      w.clock.advance(w.clock.frameMs);
+      for (const b of w.world.bodies) {
+        if (b.k.fixed) continue;
+        const k = b.k;
+        for (const v of b.p) assert.ok(Number.isFinite(v), `${b.name}: число сломалось`);
+        assert.ok(Math.hypot(b.p[0], b.p[1]) <= k.move + 0.01, `${b.name} уехало за упор`);
+        assert.ok(Math.abs(b.p[2]) <= k.rot + 0.01, `${b.name} повернулось за упор`);
+        assert.ok(Math.abs(b.p[3]) <= k.tilt + 0.01 && Math.abs(b.p[4]) <= k.tilt + 0.01, `${b.name} наклонилось за упор`);
+        if (b.wall) {
+          const o = w.world.offset(b);
+          const r = b.rect;
+          assert.ok(r.x + o.x >= F.x - 0.6 && r.x + r.w + o.x <= F.x + F.w + 0.6, `${b.name} вылезло за раму сбоку`);
+          assert.ok(r.y + o.y >= F.y - 0.6 && r.y + r.h + o.y <= F.y + F.h + 0.6, `${b.name} вылезло за раму сверху или снизу`);
+        }
+      }
+      for (const [a, b] of pairs) {
+        const ra = { ...a.rect, x: a.rect.x + a.p[0], y: a.rect.y + a.p[1] };
+        const rb = { ...b.rect, x: b.rect.x + b.p[0], y: b.rect.y + b.p[1] };
+        assert.ok(rectGap(ra, rb) > -1.5, `${a.name} и ${b.name} вошли друг в друга на ${(-rectGap(ra, rb)).toFixed(1)} px`);
+      }
+    }
+  }
+  w.clock.advance(1500);
+  assertRest(w, 'после бури: ');
+});
+
+test('кинды: самый большой ход как в плане (панель 6, карточка 14, фишка 24)', () => {
+  assert.equal(KINDS.panel.move, 6);
+  assert.equal(KINDS.card.move, 14);
+  assert.equal(KINDS.chip.move, 24);
+});
+
+test('с зерном мир повторяется кадр в кадр', () => {
+  const run = () => {
+    const w = standWorld({ seed: 42 });
+    hit(w.world, { x: 120, y: 160, power: 4 });
+    quake(w.world, { power: 2 });
+    const out = [];
+    for (let i = 0; i < 30; i++) {
+      w.clock.advance(w.clock.frameMs);
+      out.push(w.world.bodies.map((b) => [...b.p].map((v) => v.toFixed(6)).join(',')).join('|'));
+    }
+    return out;
+  };
+  assert.deepEqual(run(), run());
+});
+
+test('без движения (prefers-reduced-motion): тела стоят, но мир знает, куда пришёл удар', () => {
+  const w = standWorld({ still: true });
+  let reached = 0;
+  w.world.on('reach', () => reached++);
+  hit(w.world, { x: 185, y: 200, power: 5 });
+  quake(w.world, { power: 5 });
+  w.clock.runUntilIdle();
+  assert.ok(reached > 20, 'события «волна дошла» должны приходить и без движения');
+  assertRest(w);
+});
+
+test('держать: тела тянутся к пальцу и стоят под натяжением; отпустил — пружинят назад и мир засыпает', () => {
+  const w = standWorld();
+  const card = body(w.world, 'card0');
+  const x = card.rect.x + card.rect.w + 40;
+  const y = card.rect.y + card.rect.h / 2;
+  const h = hold(w.world, { x, y, power: 4 });
+  w.clock.advance(400);
+  assert.ok(card.p[0] > 1, `карточка не потянулась к пальцу (${card.p[0].toFixed(2)})`);
+  const before = card.p[0];
+  w.clock.advance(400);
+  assert.ok(Math.abs(card.p[0] - before) < 0.6, 'под пальцем тело должно стоять, а не качаться');
+  assert.ok(w.clock.pending() > 0, 'пока держат, мир не спит');
+  h.end();
+  w.clock.advance(60);
+  assert.ok(card.p[0] < before, 'отпустили — тело не пошло назад');
+  w.clock.runUntilIdle(2000);
+  assertRest(w, 'после отпускания: ');
+});
+
+test('виртуальные часы: кадры ровно через 1/60 с, остаток копится', () => {
+  const c = virtualClock();
+  /** @type {number[]} */
+  const ts = [];
+  const loop = (/** @type {number} */ t) => {
+    ts.push(t);
+    if (ts.length < 10) c.frame(loop);
+  };
+  c.frame(loop);
+  c.advance(10);
+  assert.equal(ts.length, 0);
+  c.advance(10);
+  assert.equal(ts.length, 1);
+  c.advance(1000);
+  for (let i = 1; i < ts.length; i++) assert.ok(Math.abs(ts[i] - ts[i - 1] - 1000 / 60) < 1e-6);
+  assert.equal(c.pending(), 0);
+});
+
+test('после любого воздействия всё встаёт на место за 1 секунду', () => {
+  for (const act of ['hit', 'push', 'quake', 'pull', 'dirhit']) {
+    for (const P of [1, 3, 5]) {
+      const w = standWorld({ seed: P * 13 });
+      if (act === 'hit') hit(w.world, { x: 60, y: 120, power: P });
+      if (act === 'dirhit') hit(w.world, { x: 300, y: 300, power: P, dir: { x: -1, y: 0.3 } });
+      if (act === 'push') push(w.world, { dir: { x: 0.3, y: 1 }, power: P });
+      if (act === 'quake') quake(w.world, { power: P });
+      if (act === 'pull') pull(w.world, { x: 185, y: 250, power: P });
+      w.clock.advance(1000);
+      assertRest(w, `${act} силы ${P}: `);
+    }
+  }
+});
+
+/** @param {number} seed */
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

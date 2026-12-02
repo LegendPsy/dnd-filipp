@@ -1,0 +1,217 @@
+/* Стенд живой панели. Цвета и шрифты берутся из общего облика skins/base/.
+   Здесь только раскладка стенда. Элементам с data-body свой transform не задаём:
+   его пишет живая панель (договор в engine/body/scene.js). */
+
+.stand {
+  position: fixed;
+  inset: 0;
+  margin: 0 auto;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: calc(var(--safe-t) + 8px) calc(var(--safe-r) + 8px) calc(var(--safe-b) + 8px) calc(var(--safe-l) + 8px);
+}
+
+/* ── сцена: рама экрана ── */
+.scene {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--r-panel);
+  border: var(--frame);
+  background: #110f16;
+  touch-action: none;            /* пальцем двигаем мир, а не страницу */
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+
+/* шапка-полка */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 50px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 16px;
+  border: var(--frame);
+  background: linear-gradient(180deg, var(--c-panel-2), var(--c-panel));
+}
+.who { display: flex; flex-direction: column; min-width: 0; }
+.who-name { font: 600 17px/1.15 var(--f-title); color: var(--c-ink); white-space: nowrap; }
+.who-cls { font-size: var(--fs-small); color: var(--c-ink-soft); }
+
+.hp {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 217, 164, 0.28);
+  background: rgba(243, 217, 164, 0.06);
+  color: var(--c-light);
+  font-family: var(--f-title);
+}
+.hp svg { width: 18px; height: 18px; fill: #e7a29a; }
+.hp b { font-size: 20px; line-height: 1; }
+.hp span { font-size: 13px; color: var(--c-ink-soft); }
+
+/* панель вкладки */
+.board {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 18px;
+  border: var(--frame);
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(243, 217, 164, 0.06), transparent 60%),
+    linear-gradient(180deg, var(--c-panel-2), var(--c-panel) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 220, 0.05);
+}
+
+.cards {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.card {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: var(--r-card);
+  border: 1px solid rgba(239, 231, 216, 0.16);
+  background: linear-gradient(180deg, #312b3d, #262130);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 220, 0.07);
+}
+.card .ab { font-size: 12px; color: var(--c-ink-soft); letter-spacing: 0.01em; }
+.card .mod { font: 600 30px/1 var(--f-title); color: var(--c-ink); }
+.card .score {
+  min-width: 34px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--c-line);
+  text-align: center;
+  font-size: 12px;
+  color: var(--c-ink-soft);
+}
+
+.chips {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+}
+.chip {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(243, 217, 164, 0.42);
+  background: radial-gradient(circle at 36% 30%, #554868, #2e2639 72%);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 220, 0.12);
+  color: var(--c-light);
+  font: 600 13px/1 var(--f-title);
+}
+.chip.two { border-color: rgba(190, 170, 255, 0.5); color: #d9ccff; }
+
+/* вкладки-полка */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.tab {
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: var(--frame);
+  background: linear-gradient(180deg, var(--c-panel-2), var(--c-panel));
+  color: var(--c-ink-soft);
+}
+.tab svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── пульт стенда (не часть мира) ── */
+.deck {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 2px 0;
+}
+.hint {
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--c-ink-soft);
+}
+.row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.row-label {
+  width: 44px;
+  font-size: 13px;
+  color: var(--c-ink-soft);
+}
+.seg, .btn {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--c-line);
+  background: #211d29;
+  color: var(--c-ink);
+  font: 500 15px/1 var(--f-text);
+  cursor: pointer;
+}
+.seg[aria-checked='true'], .btn[aria-pressed='true'] {
+  border-color: rgba(243, 217, 164, 0.55);
+  background: rgba(243, 217, 164, 0.13);
+  color: var(--c-light);
+}
+.status {
+  margin: 0;
+  min-height: 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--c-ink-soft);
+  opacity: 0.8;
+}
+
+/* низкие экраны: пульт плотнее */
+@media (max-height: 700px) {
+  .stand { gap: 6px; }
+  .deck { gap: 6px; }
+  .seg, .btn { height: 38px; }
+  .card .mod { font-size: 26px; }
+  .tab { height: 46px; }
+  .bar { min-height: 46px; }
+}
