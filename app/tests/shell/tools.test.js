@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { APP_DIR, listAppFiles, fileHash, versionOf } from '../../tools/files.js';
 import { build } from '../../tools/stamp.js';
 import { checkMix } from '../../tools/guard-pr.js';
+import { allTests, split, REST } from '../../tools/test-part.js';
 
 test('на телефон не уходят проверки, инструменты, описания и исходник sw', () => {
   const files = listAppFiles();
@@ -65,6 +66,24 @@ test('правка исходника сервис-воркера меняет �
     const v1 = build(dir).version;
     writeFileSync(join(dir, 'engine/shell/sw-src.js'), '// другое\n', { flag: 'a' });
     assert.notEqual(build(dir).version, v1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('части проверок для GitHub: каждый файл проверок ровно в одной части, новый файл сам идёт в «rest»', () => {
+  const all = allTests();
+  const parts = split();
+  const flat = Object.values(parts).flat();
+  assert.deepEqual([...flat].sort(), all, 'файлы частей не совпали со всеми файлами проверок');
+  assert.equal(new Set(flat).size, flat.length, 'файл попал в две части');
+  for (const [name, files] of Object.entries(parts)) assert.ok(files.length > 0, `часть «${name}» пустая`);
+  // новый файл, не названный в частях, не теряется
+  const dir = mkdtempSync(join(tmpdir(), 'parts-'));
+  try {
+    cpSync(join(APP_DIR, 'tests'), join(dir, 'tests'), { recursive: true, filter: (p) => !p.includes('/out') });
+    writeFileSync(join(dir, 'tests', 'body', 'new-thing.test.js'), '');
+    assert.ok(split(dir)[REST].includes('tests/body/new-thing.test.js'));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

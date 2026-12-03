@@ -23,10 +23,19 @@ jobs:
           fetch-depth: 0
       - run: node app/tools/guard-pr.js origin/${{ github.base_ref }}
 
-  app:
-    name: Штамп, типы, тесты
+  # Проверки приложения идут в три шага:
+  #  1) штамп и типы (быстро) и список частей тестов;
+  #  2) тесты частями, каждая часть на своей машине, все одновременно
+  #     (части и их файлы: app/tools/test-part.js; новый файл тестов сам идёт в часть «rest»);
+  #  3) общий итог под прежним именем «Штамп, типы, тесты»: зелёный, только если всё зелёное.
+  # Проверки те же, что в `npm test`, ни одна не пропущена и не ослаблена; меняется только то,
+  # что тяжёлые браузерные тесты больше не стоят в одной очереди.
+  prep:
+    name: Штамп и типы
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
     defaults:
       run:
         working-directory: app
@@ -42,15 +51,54 @@ jobs:
         run: npm run check:stamp
       - name: Типы
         run: npm run types
+      - name: Части тестов
+        id: parts
+        run: echo "parts=$(node tools/test-part.js --matrix)" >> "$GITHUB_OUTPUT"
+
+  tests:
+    name: Тесты (${{ matrix.part }})
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.prep.outputs.parts) }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
       - name: Браузер для проверок
         run: npx playwright install --with-deps chromium
       - name: Тесты
-        run: npm test
+        run: node tools/test-part.js ${{ matrix.part }}
       - name: Снимки экранов
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: snimki
+          name: snimki-${{ matrix.part }}
           path: app/tests/out/
           if-no-files-found: ignore
           retention-days: 14
+
+  app:
+    name: Штамп, типы, тесты
+    needs: [prep, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Все части прошли
+        env:
+          PREP: ${{ needs.prep.result }}
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          echo "Штамп и типы: $PREP; тесты: $TESTS"
+          test "$PREP" = success && test "$TESTS" = success
