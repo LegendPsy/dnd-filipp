@@ -26,6 +26,7 @@ import { hit, cut, nudge } from './forces.js';
  * @property {number} [power]     сила 1…5 (круг заклинания, крупность удара)
  * @property {Vec|null} [dir]     откуда летит удар (снаряд, взмах); нет — удар «в экран»
  * @property {number} [len]       длина разреза (рубящий), px
+ * @property {string|null} [src]  откуда удар: 'dice' — сам кубик урона ударил о стол
  */
 
 /**
@@ -38,6 +39,7 @@ import { hit, cut, nudge } from './forces.js';
  * @property {Vec} at
  * @property {Vec|null} dir
  * @property {number} t0         время мира в миг удара, мс (общий отсчёт для рисунков на разных телах)
+ * @property {string|null} src    'dice' — удар кубика урона о стол
  */
 
 /** @type {WeakMap<World, Map<number, StrikeInfo>>} */
@@ -73,7 +75,7 @@ export function strikeMotion(world, o) {
   const id = ++seq;
   const target = world.bodyAt(o.x, o.y);
   /** @type {StrikeInfo} */
-  const s = { id, K, power, target, line: null, at: { x: o.x, y: o.y }, dir: o.dir ?? null, t0: world.time };
+  const s = { id, K, power, target, line: null, at: { x: o.x, y: o.y }, dir: o.dir ?? null, t0: world.time, src: o.src ?? null };
   strikesOf(world).set(id, s);
 
   if (K.move.act === 'cut') {

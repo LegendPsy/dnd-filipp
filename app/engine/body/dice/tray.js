@@ -47,6 +47,12 @@ const HAND_Z = 40;
 const CARRY_MAX = 3;
 /** За сколько мс вид урона уходит с граней после удара. */
 const CARRY_OUT = 900;
+/** Сколько слабых следов от перекатов оставляет кубик урона за полёт (после первого удара). */
+const LAND_MAX = 2;
+/** Самый слабый удар переката, который ещё оставляет след. */
+const LAND_MIN = 0.3;
+/** Не чаще одного следа за столько мс (кубик дребезжит на месте — один след). */
+const LAND_GAP = 160;
 /** Сколько секунд вспыхивает цифра результата, когда кубик лёг. */
 const GLOW_S = 0.75;
 
@@ -98,6 +104,9 @@ const GLOW_S = 0.75;
  * @property {string|null} kind  вид урона, который кубик несёт на себе (кубик урона), или null
  * @property {Carry|null} carry  как сейчас виден этот вид на гранях
  * @property {boolean} fired     удар вида урона уже отдан панели в этом полёте
+ * @property {boolean} struck    в этом полёте кубик и правда ударил панель своим видом (оставил след)
+ * @property {number} lands      сколько слабых следов от перекатов уже оставил
+ * @property {number} landT      время мира последнего следа, мс
  */
 
 /**
@@ -285,6 +294,9 @@ export function createDice(scene, opts = {}) {
       kind: null,
       carry: null,
       fired: false,
+      struck: false,
+      lands: 0,
+      landT: -1e9,
     };
     dice.push(d);
     return d;
@@ -817,6 +829,8 @@ export function createDice(scene, opts = {}) {
   function charge(d) {
     if (!d.kind) return;
     d.fired = false;
+    d.struck = false;
+    d.lands = 0;
     d.carry = { a: d.carry?.a ?? 0, to: 1, v: 1 / LIFT_MS };
     d.dirty = true;
   }
@@ -833,7 +847,15 @@ export function createDice(scene, opts = {}) {
     d.fired = true;
     if (!d.kind) return;
     const l = dir ? Math.hypot(dir.x, dir.y) : 0;
-    if (hit) api.onStrike?.(d, { kind: d.kind, x, y, power: clamp(1.2 + power * 0.7, 1.2, 4), dir: dir && l > 1 ? { x: dir.x / l, y: dir.y / l } : null });
+    const u = dir && l > 1 ? { x: dir.x / l, y: dir.y / l } : null;
+    if (hit) {
+      api.onStrike?.(d, { kind: d.kind, x, y, power: clamp(1.2 + power * 0.7, 1.2, 4), dir: u });
+      // след удара: с кубика осыпается его вид, на панели светлый след (первый — полный)
+      d.struck = true;
+      d.lands = 0;
+      d.landT = world.time;
+      api.onLand?.(d, { kind: d.kind, x, y, s: clamp(0.8 + power * 0.25, 0.8, 1.2), dir: u, first: true });
+    }
     if (!d.carry) return;
     if (d.kind === 'cold' && !world.still) {
       d.carry = null;
@@ -1059,6 +1081,13 @@ export function createDice(scene, opts = {}) {
         return;
       }
       if (d && d.kind && !d.fired) fire(d, im.x, im.y, power, null, false);
+      // перекат кубика урона после удара: такой же след, но маленький и бледный
+      else if (d && d.struck && d.lands < LAND_MAX && power >= LAND_MIN && world.time - d.landT > LAND_GAP) {
+        d.lands++;
+        d.landT = world.time;
+        const l = Math.hypot(im.nx, im.ny);
+        api.onLand?.(d, { kind: /** @type {string} */ (d.kind), x: im.x, y: im.y, s: clamp(0.22 + power * 0.12, 0.22, 0.42), dir: l > 1 ? { x: im.nx / l, y: im.ny / l } : null, first: false });
+      }
       if (power >= 0.55) scene.hit({ x: im.x, y: im.y, power: Math.min(4, power), src: 'dice' });
     } else if (im.kind === 'wall') {
       const power = (im.j / 260) * w;
@@ -1266,7 +1295,7 @@ export function createDice(scene, opts = {}) {
       resultText: res.text,
       px: el.width / box,
       coat: coatAmounts(d),
-      carry: d.carry && d.kind ? { kind: d.kind, a: d.carry.a } : null,
+      carry: d.carry && d.kind ? { kind: d.kind, a: d.carry.a, loose: d.fired ? 0 : 1 } : null,
       seed: d.id,
     });
     el.style.opacity = d.opacity >= 1 ? '' : d.opacity.toFixed(3);
@@ -1360,6 +1389,13 @@ export function createDice(scene, opts = {}) {
      * @type {((d: Die, o: {kind: string, x: number, y: number, power: number, dir: {x: number, y: number}|null}) => void) | null}
      */
     onStrike: null,
+    /**
+     * След удара кубика урона (ставит strike.js): с кубика осыпается его вид, на
+     * панели остаётся светлый след. first — первый удар (полный), иначе перекат.
+     * s — сила следа: первый 0,8…1,2, перекат 0,22…0,42.
+     * @type {((d: Die, o: {kind: string, x: number, y: number, s: number, dir: {x: number, y: number}|null, first: boolean}) => void) | null}
+     */
+    onLand: null,
     kickKind,
     coat: coatDie,
     throw: throwDice,

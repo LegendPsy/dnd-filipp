@@ -26,6 +26,7 @@ import { SOUND } from './gl/sound.js';
 import { POISON, POISON_MATS } from './gl/poison.js';
 import { PSY } from './gl/psy.js';
 import { FORCE, FORCE_MATS } from './gl/force.js';
+import { LAND_GL, LAND_2D, LAND_MATS } from './gl/land/index.js';
 
 /** @typedef {[number, number, number]} RGB */
 /** @typedef {import('./overlay.js').Item} Item */
@@ -1613,12 +1614,15 @@ export function roundRect(g, x, y, w, h, r) {
 // запасные (нет WebGL2, потерян контекст, ?gl=0 на стенде).
 
 /** @type {Record<string, string>} */
-export const GL_MATS = { ...ACID_MATS, ...RAD_MATS, ...NECRO_MATS, ...BLUNT_MATS, ...FIRE_MATS, ...COLD_MATS, ...POISON_MATS, ...FORCE_MATS };
+export const GL_MATS = { ...ACID_MATS, ...RAD_MATS, ...NECRO_MATS, ...BLUNT_MATS, ...FIRE_MATS, ...COLD_MATS, ...POISON_MATS, ...FORCE_MATS, ...LAND_MATS };
 /** Материалы настоящих кусков интерфейса (снимок тела, без подъёма до светлого, только светлеют). */
 export const GL_REAL = new Set([...NECRO_REAL]);
 
 /** Все рисунки WebGL по имени. */
-const GL_PAINT = { ...ACID, ...RADIANCE, ...NECRO, ...BLUNT, ...PIERCE, ...SLASH, ...FIRE, ...COLD, ...ELEC, ...SOUND, ...POISON, ...PSY, ...FORCE };
+const GL_PAINT = { ...ACID, ...RADIANCE, ...NECRO, ...BLUNT, ...PIERCE, ...SLASH, ...FIRE, ...COLD, ...ELEC, ...SOUND, ...POISON, ...PSY, ...FORCE, ...LAND_GL };
+
+// след удара кубика урона (gl/land/): на 2D — простой запасной рисунок
+for (const [name, P] of Object.entries(LAND_2D)) PAINT[name] = { ...P };
 
 for (const [name, P] of Object.entries(GL_PAINT)) {
   const at = PAINT[name];

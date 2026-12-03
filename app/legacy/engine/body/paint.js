@@ -17,6 +17,7 @@ import { SOUND } from './gl/sound.js';
 import { POISON, POISON_MATS } from './gl/poison.js';
 import { PSY } from './gl/psy.js';
 import { FORCE, FORCE_MATS } from './gl/force.js';
+import { LAND_GL, LAND_2D, LAND_MATS } from './gl/land/index.js';
 import { LIGHT_MIN } from './gl/kit.js';
 export { LIGHT_MIN };
 export function col(c, a) {
@@ -1487,9 +1488,11 @@ export function roundRect(g, x, y, w, h, r) {
     g.arcTo(x, y, x + r, y, r);
     g.closePath();
 }
-export const GL_MATS = { ...ACID_MATS, ...RAD_MATS, ...NECRO_MATS, ...BLUNT_MATS, ...FIRE_MATS, ...COLD_MATS, ...POISON_MATS, ...FORCE_MATS };
+export const GL_MATS = { ...ACID_MATS, ...RAD_MATS, ...NECRO_MATS, ...BLUNT_MATS, ...FIRE_MATS, ...COLD_MATS, ...POISON_MATS, ...FORCE_MATS, ...LAND_MATS };
 export const GL_REAL = new Set([...NECRO_REAL]);
-const GL_PAINT = { ...ACID, ...RADIANCE, ...NECRO, ...BLUNT, ...PIERCE, ...SLASH, ...FIRE, ...COLD, ...ELEC, ...SOUND, ...POISON, ...PSY, ...FORCE };
+const GL_PAINT = { ...ACID, ...RADIANCE, ...NECRO, ...BLUNT, ...PIERCE, ...SLASH, ...FIRE, ...COLD, ...ELEC, ...SOUND, ...POISON, ...PSY, ...FORCE, ...LAND_GL };
+for (const [name, P] of Object.entries(LAND_2D))
+    PAINT[name] = { ...P };
 for (const [name, P] of Object.entries(GL_PAINT)) {
     const at = PAINT[name];
     if (!at)

@@ -69,8 +69,9 @@ export function carryFace(c, b, kind, a) {
  * @param {Float64Array} sx @param {Float64Array} sy
  * @param {number[]} vis  видимые грани @param {number[]} nzs  к глазу @param {number[]} lit  освещённость
  * @param {number} k  радиус на экране @param {string} kind @param {number} a  0…1 @param {number} seed
+ * @param {number} [loose]  0…1 — ещё сидит ли на кубике то, что стряхнётся при ударе (угольки, капли)
  */
-export function drawCarry(ctx, s, sx, sy, vis, nzs, lit, k, kind, a, seed) {
+export function drawCarry(ctx, s, sx, sy, vis, nzs, lit, k, kind, a, seed, loose = 0) {
   const draw = KINDS[kind];
   if (!draw || a <= 0.004) return;
   /** @type {FaceGeo[]} */
@@ -107,10 +108,79 @@ export function drawCarry(ctx, s, sx, sy, vis, nzs, lit, k, kind, a, seed) {
     polyPath(ctx, g.px, g.py);
     ctx.clip();
     draw(ctx, g, k, a * g.a);
+    if (loose > 0) LOOSE[kind]?.(ctx, g, k, a * g.a * loose);
     ctx.restore();
   }
   ctx.restore();
 }
+
+/**
+ * То, что сидит на кубике в полёте и стряхивается от удара (слово Алексея
+ * 2026-12-03: должно быть видно, что угольки и капли были на кубике, пока он
+ * летел). В миг удара пропадает с граней — и слетает с кубика частицами
+ * (gl/land/: fire, acid, poison). Неподвижно, как и весь узор.
+ * @type {Record<string, (ctx: CanvasRenderingContext2D, g: FaceGeo, k: number, a: number) => void>}
+ */
+const LOOSE = {
+  // огонь: тлеющие угольки прилипли к граням, гуще у рёбер
+  fire(ctx, g, k, a) {
+    ctx.globalCompositeOperation = 'lighter';
+    const n = 3 + Math.floor(g.rnd() * 3);
+    for (let i = 0; i < n; i++) {
+      const p = at(g, Math.floor(g.rnd() * g.px.length), 0.55 + 0.4 * g.rnd(), g.rnd());
+      const r = k * (0.035 + 0.03 * g.rnd());
+      const gl = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * 3);
+      gl.addColorStop(0, rgba([255, 200, 110], 0.7 * a));
+      gl.addColorStop(1, rgba([255, 150, 70], 0));
+      ctx.fillStyle = gl;
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], r * 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = rgba([255, 246, 210], a);
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  },
+
+  // кислота: блестящие капли на гранях, с бликом
+  acid(ctx, g, k, a) {
+    const n = 2 + Math.floor(g.rnd() * 3);
+    for (let i = 0; i < n; i++) {
+      const p = inside(g, 0.85);
+      const r = k * (0.065 + 0.05 * g.rnd());
+      ctx.fillStyle = rgba([226, 255, 150], 0.75 * a);
+      ctx.beginPath();
+      ctx.ellipse(p[0], p[1], r, r * 1.15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = Math.max(0.5, k * 0.012);
+      ctx.strokeStyle = rgba([246, 255, 214], 0.9 * a);
+      ctx.stroke();
+      ctx.fillStyle = rgba([255, 255, 255], 0.9 * a);
+      ctx.beginPath();
+      ctx.arc(p[0] - r * 0.35, p[1] - r * 0.4, r * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  },
+
+  // яд: тяжёлые капли повисли у рёбер
+  poi(ctx, g, k, a) {
+    const n = 1 + Math.floor(g.rnd() * 2);
+    for (let i = 0; i < n; i++) {
+      const p = at(g, Math.floor(g.rnd() * g.px.length), 0.7 + 0.25 * g.rnd(), g.rnd());
+      const r = k * (0.075 + 0.045 * g.rnd());
+      ctx.fillStyle = rgba([196, 255, 186], 0.8 * a);
+      ctx.beginPath();
+      ctx.ellipse(p[0], p[1], r, r * 1.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = rgba([255, 255, 255], 0.85 * a);
+      ctx.beginPath();
+      ctx.arc(p[0] - r * 0.3, p[1] - r * 0.5, r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  },
+};
 
 /** Точка в грани: u от середины к вершине i (0…1), с подмесом соседней вершины. */
 function at(/** @type {FaceGeo} */ g, /** @type {number} */ i, /** @type {number} */ u, /** @type {number} */ side = 0) {

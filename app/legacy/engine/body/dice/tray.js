@@ -13,6 +13,9 @@ const LIFT_Z = 46;
 const HAND_Z = 40;
 const CARRY_MAX = 3;
 const CARRY_OUT = 900;
+const LAND_MAX = 2;
+const LAND_MIN = 0.3;
+const LAND_GAP = 160;
 const GLOW_S = 0.75;
 export function createDice(scene, opts = {}) {
     var _a;
@@ -130,6 +133,9 @@ export function createDice(scene, opts = {}) {
             kind: null,
             carry: null,
             fired: false,
+            struck: false,
+            lands: 0,
+            landT: -1e9,
         };
         dice.push(d);
         return d;
@@ -561,22 +567,30 @@ export function createDice(scene, opts = {}) {
         if (!d.kind)
             return;
         d.fired = false;
+        d.struck = false;
+        d.lands = 0;
         d.carry = { a: (_b = (_a = d.carry) === null || _a === void 0 ? void 0 : _a.a) !== null && _b !== void 0 ? _b : 0, to: 1, v: 1 / LIFT_MS };
         d.dirty = true;
     }
     function fire(d, x, y, power, dir, hit = true) {
-        var _a, _b;
+        var _a, _b, _c;
         d.fired = true;
         if (!d.kind)
             return;
         const l = dir ? Math.hypot(dir.x, dir.y) : 0;
-        if (hit)
-            (_a = api.onStrike) === null || _a === void 0 ? void 0 : _a.call(api, d, { kind: d.kind, x, y, power: clamp(1.2 + power * 0.7, 1.2, 4), dir: dir && l > 1 ? { x: dir.x / l, y: dir.y / l } : null });
+        const u = dir && l > 1 ? { x: dir.x / l, y: dir.y / l } : null;
+        if (hit) {
+            (_a = api.onStrike) === null || _a === void 0 ? void 0 : _a.call(api, d, { kind: d.kind, x, y, power: clamp(1.2 + power * 0.7, 1.2, 4), dir: u });
+            d.struck = true;
+            d.lands = 0;
+            d.landT = world.time;
+            (_b = api.onLand) === null || _b === void 0 ? void 0 : _b.call(api, d, { kind: d.kind, x, y, s: clamp(0.8 + power * 0.25, 0.8, 1.2), dir: u, first: true });
+        }
         if (!d.carry)
             return;
         if (d.kind === 'cold' && !world.still) {
             d.carry = null;
-            (_b = api.onCrack) === null || _b === void 0 ? void 0 : _b.call(api, d);
+            (_c = api.onCrack) === null || _c === void 0 ? void 0 : _c.call(api, d);
         }
         else
             d.carry = { a: d.carry.a, to: 0, v: world.still ? Infinity : 1 / CARRY_OUT };
@@ -772,6 +786,7 @@ export function createDice(scene, opts = {}) {
         return true;
     }
     function impact(fl, im) {
+        var _a;
         const d = fl.dice.find((x) => x.fi === im.die);
         const w = d ? d.r / 30 : 1;
         if (im.kind === 'table') {
@@ -783,6 +798,12 @@ export function createDice(scene, opts = {}) {
             }
             if (d && d.kind && !d.fired)
                 fire(d, im.x, im.y, power, null, false);
+            else if (d && d.struck && d.lands < LAND_MAX && power >= LAND_MIN && world.time - d.landT > LAND_GAP) {
+                d.lands++;
+                d.landT = world.time;
+                const l = Math.hypot(im.nx, im.ny);
+                (_a = api.onLand) === null || _a === void 0 ? void 0 : _a.call(api, d, { kind: (d.kind), x: im.x, y: im.y, s: clamp(0.22 + power * 0.12, 0.22, 0.42), dir: l > 1 ? { x: im.nx / l, y: im.ny / l } : null, first: false });
+            }
             if (power >= 0.55)
                 scene.hit({ x: im.x, y: im.y, power: Math.min(4, power), src: 'dice' });
         }
@@ -987,7 +1008,7 @@ export function createDice(scene, opts = {}) {
             resultText: res.text,
             px: el.width / box,
             coat: coatAmounts(d),
-            carry: d.carry && d.kind ? { kind: d.kind, a: d.carry.a } : null,
+            carry: d.carry && d.kind ? { kind: d.kind, a: d.carry.a, loose: d.fired ? 0 : 1 } : null,
             seed: d.id,
         });
         el.style.opacity = d.opacity >= 1 ? '' : d.opacity.toFixed(3);
@@ -1047,6 +1068,7 @@ export function createDice(scene, opts = {}) {
         react: null,
         onCrack: null,
         onStrike: null,
+        onLand: null,
         kickKind,
         coat: coatDie,
         throw: throwDice,

@@ -110,6 +110,11 @@ export const RADIANCE = {
                 r0 = die.r * 0.55;
                 L = die.r * 2.8;
             }
+            else if (it.o.src === 'dice' && it.o.x != null) {
+                c = { x: it.o.x, y: it.o.y };
+                r0 = 9;
+                L = 52 + 6 * P;
+            }
             else {
                 const r = ((_a = it.body) === null || _a === void 0 ? void 0 : _a.rect);
                 c = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
