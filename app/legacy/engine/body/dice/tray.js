@@ -11,6 +11,8 @@ const SLICE = 5;
 const LIFT_MS = 210;
 const LIFT_Z = 46;
 const HAND_Z = 40;
+const CARRY_MAX = 3;
+const CARRY_OUT = 900;
 const GLOW_S = 0.75;
 export function createDice(scene, opts = {}) {
     var _a;
@@ -125,6 +127,9 @@ export function createDice(scene, opts = {}) {
             coats: {},
             shake: null,
             float: 0,
+            kind: null,
+            carry: null,
+            fired: false,
         };
         dice.push(d);
         return d;
@@ -165,13 +170,15 @@ export function createDice(scene, opts = {}) {
         const A = arena();
         const list = [];
         o.dice.forEach((d, gi) => {
+            var _a;
+            const kind = (_a = d.kind) !== null && _a !== void 0 ? _a : null;
             if (d.sides === 100) {
                 const [t, u] = splitD100(d.value);
-                list.push({ shape: SHAPES.d10t, value: t, group: gi });
-                list.push({ shape: SHAPES.d10u, value: u, group: gi });
+                list.push({ shape: SHAPES.d10t, value: t, group: gi, kind });
+                list.push({ shape: SHAPES.d10u, value: u, group: gi, kind });
             }
             else
-                list.push({ shape: shapeFor(d.sides), value: d.value, group: gi });
+                list.push({ shape: shapeFor(d.sides), value: d.value, group: gi, kind });
         });
         const R0 = baseR(list.length);
         const cx = (A.x0 + A.x1) / 2;
@@ -192,6 +199,10 @@ export function createDice(scene, opts = {}) {
         list.forEach((it, i) => {
             const r = R0 * it.shape.size;
             const d = makeDie(it.shape, it.value, r);
+            if (it.kind) {
+                d.kind = it.kind;
+                d.carry = { a: 1, to: 1, v: 0 };
+            }
             const a = i * 2.4;
             const rr = R0 * 0.95 * Math.sqrt(i);
             const x = clamp(fx + Math.cos(a) * rr, A.x0 + r, A.x1 - r);
@@ -225,7 +236,7 @@ export function createDice(scene, opts = {}) {
     function startFlight(made, planner) {
         let resolve = () => { };
         const done = (new Promise((res) => (resolve = res)));
-        const fl = { planner, plan: null, dice: made, t: 0, imp: 0, started: false, resolve };
+        const fl = { planner, plan: null, dice: made, t: 0, imp: 0, fired: 0, started: false, resolve };
         made.forEach((d, i) => {
             d.flight = fl;
             d.fi = i;
@@ -235,8 +246,7 @@ export function createDice(scene, opts = {}) {
         if (world.still) {
             planner.work(Infinity);
             fl.plan = planner.plan;
-            for (const d of made)
-                placeStill(d);
+            made.forEach((d, i) => placeStill(d, i < CARRY_MAX));
             resolve(made);
             return { dice: made, done };
         }
@@ -262,7 +272,7 @@ export function createDice(scene, opts = {}) {
             d.dirty = true;
         }
     }
-    function placeStill(d) {
+    function placeStill(d, hit = true) {
         const fl = d.flight;
         const p = fl === null || fl === void 0 ? void 0 : fl.plan;
         if (p) {
@@ -279,6 +289,8 @@ export function createDice(scene, opts = {}) {
         d.zRest = restZ(d);
         d.support = world.bodyAt(d.x, d.y);
         d.dirty = true;
+        if (d.kind && !d.fired)
+            fire(d, d.x, d.y, 1.2, null, hit);
         render(d);
     }
     function reroll(d, value) {
@@ -303,6 +315,7 @@ export function createDice(scene, opts = {}) {
             if (d.state === 'gone')
                 throw new Error('Этот кубик уже убран');
             crackIce(d);
+            charge(d);
             if (d.flight)
                 d.flight.dice = d.flight.dice.filter((x) => x !== d);
             d.flight = null;
@@ -353,6 +366,7 @@ export function createDice(scene, opts = {}) {
     }
     function grab(d, x, y) {
         crackIce(d);
+        charge(d);
         d.state = 'hand';
         d.flight = null;
         d.dim = false;
@@ -542,6 +556,44 @@ export function createDice(scene, opts = {}) {
         d.dirty = true;
         (_a = api.onCrack) === null || _a === void 0 ? void 0 : _a.call(api, d);
     }
+    function charge(d) {
+        var _a, _b;
+        if (!d.kind)
+            return;
+        d.fired = false;
+        d.carry = { a: (_b = (_a = d.carry) === null || _a === void 0 ? void 0 : _a.a) !== null && _b !== void 0 ? _b : 0, to: 1, v: 1 / LIFT_MS };
+        d.dirty = true;
+    }
+    function fire(d, x, y, power, dir, hit = true) {
+        var _a, _b;
+        d.fired = true;
+        if (!d.kind)
+            return;
+        const l = dir ? Math.hypot(dir.x, dir.y) : 0;
+        if (hit)
+            (_a = api.onStrike) === null || _a === void 0 ? void 0 : _a.call(api, d, { kind: d.kind, x, y, power: clamp(1.2 + power * 0.7, 1.2, 4), dir: dir && l > 1 ? { x: dir.x / l, y: dir.y / l } : null });
+        if (!d.carry)
+            return;
+        if (d.kind === 'cold' && !world.still) {
+            d.carry = null;
+            (_b = api.onCrack) === null || _b === void 0 ? void 0 : _b.call(api, d);
+        }
+        else
+            d.carry = { a: d.carry.a, to: 0, v: world.still ? Infinity : 1 / CARRY_OUT };
+        d.dirty = true;
+        activate();
+    }
+    function stepCarry(d, ms) {
+        const C = d.carry;
+        if (!C || C.a === C.to)
+            return false;
+        const s = C.v * ms;
+        C.a = C.a < C.to ? Math.min(C.to, C.a + s) : Math.max(C.to, C.a - s);
+        if (C.a <= 0 && C.to === 0)
+            d.carry = null;
+        d.dirty = true;
+        return true;
+    }
     function stepCoats(d, ms) {
         let busy = false;
         for (const ch of Object.keys(d.coats)) {
@@ -665,6 +717,8 @@ export function createDice(scene, opts = {}) {
             }
             if (stepCoats(d, ms))
                 busy = true;
+            if (stepCarry(d, ms))
+                busy = true;
         }
         if (!busy)
             active = false;
@@ -702,6 +756,8 @@ export function createDice(scene, opts = {}) {
                 d.support = world.bodyAt(d.x, d.y);
                 d.hop.vx = d.hop.vy = d.hop.vz = d.hop.wz = 0;
                 d.glow = 1;
+                if (d.kind && !d.fired)
+                    fire(d, d.x, d.y, 0.6, null, fl.fired++ < CARRY_MAX);
             }
             else
                 all = false;
@@ -720,6 +776,13 @@ export function createDice(scene, opts = {}) {
         const w = d ? d.r / 30 : 1;
         if (im.kind === 'table') {
             const power = (im.j / 280) * w;
+            if (d && d.kind && !d.fired && api.onStrike && fl.fired < CARRY_MAX) {
+                fl.fired++;
+                fire(d, im.x, im.y, power, { x: im.nx, y: im.ny });
+                return;
+            }
+            if (d && d.kind && !d.fired)
+                fire(d, im.x, im.y, power, null, false);
             if (power >= 0.55)
                 scene.hit({ x: im.x, y: im.y, power: Math.min(4, power), src: 'dice' });
         }
@@ -918,7 +981,15 @@ export function createDice(scene, opts = {}) {
         }
         ctx.clearRect(0, 0, box, box);
         const res = resultFace(d);
-        drawDie(ctx, d.shape, M, box / 2, box / 2, d.r * sc, pal, { glow: d.glow, result: res.face, resultText: res.text, px: el.width / box, coat: coatAmounts(d), seed: d.id });
+        drawDie(ctx, d.shape, M, box / 2, box / 2, d.r * sc, pal, {
+            glow: d.glow,
+            result: res.face,
+            resultText: res.text,
+            px: el.width / box,
+            coat: coatAmounts(d),
+            carry: d.carry && d.kind ? { kind: d.kind, a: d.carry.a } : null,
+            seed: d.id,
+        });
         el.style.opacity = d.opacity >= 1 ? '' : d.opacity.toFixed(3);
         place(d);
     }
@@ -975,6 +1046,7 @@ export function createDice(scene, opts = {}) {
         layer,
         react: null,
         onCrack: null,
+        onStrike: null,
         kickKind,
         coat: coatDie,
         throw: throwDice,

@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/body/dice/draw.js
+import { drawCarry, carryFace } from './carry.js';
 import { rot } from './shapes.js';
 const L = norm3([-0.42, -0.58, 0.7]);
 export const TILT = 0.32;
@@ -55,7 +56,7 @@ export const COAT = {
     elec: { lo: [150, 186, 255], hi: [232, 244, 255], k: 0.28, edge: [226, 240, 255] },
 };
 export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const nv = s.v.length;
     const sx = new Float64Array(nv);
     const sy = new Float64Array(nv);
@@ -67,6 +68,7 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
     }
     const vis = [];
     const nzs = [];
+    const lits = [];
     for (let f = 0; f < s.faces.length; f++) {
         const n = rot(M, s.faces[f].n);
         const nv = n[0] * V[0] + n[1] * V[1] + n[2] * V[2];
@@ -75,11 +77,14 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
             continue;
         vis.push(f);
         const b = 0.26 + 0.66 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+        lits[f] = b;
         const sp = Math.pow(Math.max(0, n[0] * H[0] + n[1] * H[1] + n[2] * H[2]), 28) * 0.5;
         let c = [0, 1, 2].map((j) => {
             const base = pal.shade[j] + (pal.lit[j] - pal.shade[j]) * b;
             return Math.round(base + (pal.spec[j] - base) * sp);
         });
+        if (o.carry)
+            c = carryFace((c), b, o.carry.kind, o.carry.a);
         if (o.coat)
             c = coatFace((c), b, o.coat);
         const face = s.faces[f];
@@ -103,12 +108,14 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
         ctx.closePath();
     }
     ctx.stroke();
+    if (o.carry)
+        drawCarry(ctx, s, sx, sy, vis, nzs, lits, k, o.carry.kind, o.carry.a, (_a = o.seed) !== null && _a !== void 0 ? _a : 1);
     if (o.coat)
-        coatOver(ctx, s, sx, sy, vis, cx, cy, k, o.coat, (_a = o.seed) !== null && _a !== void 0 ? _a : 1);
+        coatOver(ctx, s, sx, sy, vis, cx, cy, k, o.coat, (_b = o.seed) !== null && _b !== void 0 ? _b : 1);
     ctx.font = pal.font;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const glow = (_b = o.glow) !== null && _b !== void 0 ? _b : 0;
+    const glow = (_c = o.glow) !== null && _c !== void 0 ? _c : 0;
     for (const l of s.labels) {
         const nz = nzs[l.face];
         const a = Math.min(1, (nz - 0.18) / 0.32);
@@ -129,10 +136,10 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
         ctx.transform(rx, ry, ux, uy, ax, ay);
         if (isRes) {
             ctx.shadowColor = `rgba(${pal.glow[0]},${pal.glow[1]},${pal.glow[2]},${(0.9 * glow).toFixed(3)})`;
-            ctx.shadowBlur = 14 * glow * ((_c = o.px) !== null && _c !== void 0 ? _c : 1);
+            ctx.shadowBlur = 14 * glow * ((_d = o.px) !== null && _d !== void 0 ? _d : 1);
         }
         let ink = isRes ? mix(pal.ink, [255, 248, 230], 0.5 * glow) : pal.ink;
-        const hot = Math.max((_e = (_d = o.coat) === null || _d === void 0 ? void 0 : _d.heat) !== null && _e !== void 0 ? _e : 0, (_g = (_f = o.coat) === null || _f === void 0 ? void 0 : _f.rad) !== null && _g !== void 0 ? _g : 0);
+        const hot = Math.max((_f = (_e = o.coat) === null || _e === void 0 ? void 0 : _e.heat) !== null && _f !== void 0 ? _f : 0, (_h = (_g = o.coat) === null || _g === void 0 ? void 0 : _g.rad) !== null && _h !== void 0 ? _h : 0, o.carry && o.carry.kind === 'fire' ? o.carry.a : 0);
         if (hot > 0)
             ink = mix(ink, [255, 252, 238], 0.6 * hot);
         ctx.fillStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${a.toFixed(3)})`;
