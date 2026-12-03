@@ -56,11 +56,11 @@ function setMode(m) {
     for (const b of modes)
         b.setAttribute('aria-selected', String(b.dataset.mode === m));
     for (const p of panes)
-        p.hidden = p.dataset.pane !== m;
-    status.textContent = m === 'dmg' ? kindHint() : 'Нажми: удар · Проведи: толчок · Держи: тянет';
+        p.hidden = p.dataset.pane !== (m === 'carry' ? 'dmg' : m);
+    status.textContent = m === 'dice' ? 'Нажми: удар · Проведи: толчок · Держи: тянет' : kindHint();
 }
 function kindHint() {
-    return `${DAMAGE[kind].name} · нажми на панель или проведи пальцем`;
+    return mode === 'carry' ? `Нажми на вид урона: летит к8 этого вида` : `${DAMAGE[kind].name} · нажми на панель или проведи пальцем`;
 }
 function setKind(k) {
     kind = k;
@@ -75,7 +75,9 @@ for (const b of kindBtns) {
     b.title = K.name;
     b.addEventListener('click', () => {
         setKind(K.id);
-        if (!world.awake)
+        if (mode === 'carry')
+            throwSet([8], b, 'one', `к8, ${K.name}`, K.id);
+        else if (!world.awake)
             status.textContent = kindHint();
     });
 }
@@ -90,6 +92,21 @@ let running = false;
 btnAll.addEventListener('click', () => {
     if (running)
         return;
+    if (mode === 'carry') {
+        running = true;
+        btnAll.setAttribute('aria-pressed', 'true');
+        DAMAGE_ORDER.forEach((k, i) => {
+            world.after(i * 1700, () => {
+                setKind(k);
+                throwSet([8], btnAll, 'one', `к8, ${DAMAGE[k].name}`, k);
+                if (i === DAMAGE_ORDER.length - 1) {
+                    running = false;
+                    btnAll.setAttribute('aria-pressed', 'false');
+                }
+            });
+        });
+        return;
+    }
     running = true;
     btnAll.setAttribute('aria-pressed', 'true');
     const spots = world.bodies.filter((b) => b.kind === 'card');
@@ -112,10 +129,10 @@ function fromButton(btn) {
     const r = btn.getBoundingClientRect();
     return scene.toLocal(r.left + r.width / 2, r.top);
 }
-function throwSet(sides, btn, mode, label) {
+function throwSet(sides, btn, mode, label, carry = null) {
     dice.clear();
     const core = sides.map((n) => rollDie(n));
-    const roll = dice.throw({ dice: sides.map((n, i) => ({ sides: n, value: core[i] })), from: fromButton(btn), dir: { x: 0, y: -1 } });
+    const roll = dice.throw({ dice: sides.map((n, i) => ({ sides: n, value: core[i], kind: carry })), from: fromButton(btn), dir: { x: 0, y: -1 } });
     const values = sides.flatMap((n, i) => (n === 100 ? splitD100(core[i]) : [core[i]]));
     const me = { label, mode, dice: roll.dice, values };
     last = me;
@@ -151,7 +168,7 @@ function describe(r) {
 function showResult() {
     status.textContent = resultText ? `${resultText} · кубик можно взять пальцем и бросить` : status.textContent;
 }
-for (const btn of (document.querySelectorAll('.die-btn'))) {
+for (const btn of (document.querySelectorAll('.die-btn[data-roll]'))) {
     btn.addEventListener('click', () => {
         const v = String(btn.dataset.roll);
         if (v === '6x8')
