@@ -7,6 +7,7 @@
 // приложения (тред C1) менял кубик без правки кода. Ничего тёмного вокруг
 // кубика не рисуется: ни тени, ни пятна (завет 5).
 
+import { drawCarry, carryFace } from './carry.js';
 import { rot } from './shapes.js';
 
 /** @typedef {import('./shapes.js').Shape} Shape */
@@ -102,6 +103,7 @@ export function parseRGB(s) {
  * @property {number} [px]      точек холста на css-пиксель (для размытия свечения), по умолчанию 1
  * @property {Record<string, number>|null} [coat]  покрытия граней 0…1 (B3): heat, ice, acid, poi, necro, rad, elec
  * @property {number} [seed]    узор инея и потёков у этого кубика
+ * @property {{kind: string, a: number}|null} [carry]  вид урона, который кубик несёт на себе (carry.js)
  */
 
 /**
@@ -146,6 +148,8 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
   const vis = [];
   /** @type {number[]} */
   const nzs = [];
+  /** @type {number[]} освещённость граней */
+  const lits = [];
   for (let f = 0; f < s.faces.length; f++) {
     const n = rot(M, s.faces[f].n);
     const nv = n[0] * V[0] + n[1] * V[1] + n[2] * V[2];
@@ -153,11 +157,13 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
     if (nv <= 0.001) continue;
     vis.push(f);
     const b = 0.26 + 0.66 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+    lits[f] = b;
     const sp = Math.pow(Math.max(0, n[0] * H[0] + n[1] * H[1] + n[2] * H[2]), 28) * 0.5;
     let c = [0, 1, 2].map((j) => {
       const base = pal.shade[j] + (pal.lit[j] - pal.shade[j]) * b;
       return Math.round(base + (pal.spec[j] - base) * sp);
     });
+    if (o.carry) c = carryFace(/** @type {RGB} */ (c), b, o.carry.kind, o.carry.a);
     if (o.coat) c = coatFace(/** @type {RGB} */ (c), b, o.coat);
     const face = s.faces[f];
     ctx.beginPath();
@@ -179,6 +185,7 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
     ctx.closePath();
   }
   ctx.stroke();
+  if (o.carry) drawCarry(ctx, s, sx, sy, vis, nzs, lits, k, o.carry.kind, o.carry.a, o.seed ?? 1);
   if (o.coat) coatOver(ctx, s, sx, sy, vis, cx, cy, k, o.coat, o.seed ?? 1);
 
   // цифры
@@ -215,7 +222,7 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
     }
     let ink = isRes ? mix(pal.ink, [255, 248, 230], 0.5 * glow) : pal.ink;
     // на раскалённой и светящейся грани цифра светлеет вместе с ней
-    const hot = Math.max(o.coat?.heat ?? 0, o.coat?.rad ?? 0);
+    const hot = Math.max(o.coat?.heat ?? 0, o.coat?.rad ?? 0, o.carry && o.carry.kind === 'fire' ? o.carry.a : 0);
     if (hot > 0) ink = mix(ink, [255, 252, 238], 0.6 * hot);
     ctx.fillStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${a.toFixed(3)})`;
     ctx.fillText(l.text, 0, 2);

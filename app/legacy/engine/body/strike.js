@@ -38,6 +38,7 @@ export function createStrikes(scene, opts = {}) {
     if (dice) {
         dice.react = (d, info) => dieReact(d, info);
         dice.onCrack = (d) => over.sprite('shards', { K: DAMAGE.cold, P: 3, die: d, seed: seq++ });
+        dice.onStrike = (d, o) => strike(o);
     }
     function coatBody(b, info, s) {
         const K = s.K;
@@ -162,6 +163,7 @@ export function createStrikes(scene, opts = {}) {
             if (dice) {
                 dice.react = null;
                 dice.onCrack = null;
+                dice.onStrike = null;
             }
         },
     };
