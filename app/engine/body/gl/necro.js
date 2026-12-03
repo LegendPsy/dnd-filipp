@@ -298,6 +298,7 @@ vec4 shade(){
  * @property {number[]} fogIdx  отрезки, из которых идёт туман (самые широкие)
  * @property {number[]} fogBox  рамка тумана
  * @property {Float32Array} open  раскрытие концов отрезков сейчас (a, b по очереди)
+ * @property {{at: number, tau: number, flow: number, d: number}|null} [cut]  новый удар по той же плитке: с мига at этот след быстро затягивается (HURRY)
  * @property {Float32Array} hair  свечение волоска на отрезке сейчас
  * @property {number} openT   миг, для которого посчитаны open/hair
  */
@@ -599,6 +600,17 @@ function fogAt(L, omax, tau) {
 function clockOf(plan, env) {
   if (env.still) return { tau: RIFT_T.still, flow: 0, d: 0 };
   const T = env.world.time - plan.t0;
+  const cut = plan.cut;
+  if (cut && T >= cut.at) {
+    // по плитке ударили снова: этот след затягивается быстро, с того места, где был
+    const k = Math.min(1, (T - cut.at) / HURRY);
+    return { tau: cut.tau * (1 - k), flow: cut.flow - (T - cut.at), d: cut.d + (1 - cut.d) * smooth(k) };
+  }
+  return clockAt(plan, T);
+}
+
+/** Ход времени без нового удара по той же плитке. @param {Plan} plan @param {number} T @returns {{tau: number, flow: number, d: number}} */
+function clockAt(plan, T) {
   if (T < plan.hold) return { tau: Math.min(T, plan.peak), flow: T, d: 0 };
   const r = (T - plan.hold) * RIFT_T.rewind;
   // растворение чуть отстаёт: сначала видно, как время пошло вспять
@@ -864,12 +876,40 @@ function rgba(c, a) {
   return `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${clamp01(a).toFixed(3)})`;
 }
 
+/**
+ * За сколько мс прежний след затягивается, когда по той же плитке ударили
+ * снова. Без этого при частых ударах следы копились стопкой (каждый — три
+ * прохода шейдера во всю карточку), телефон не успевал, холст «над» решал,
+ * что телефон слабый, и дальше рисовал в четверть чёткости и упрощённо:
+ * некротика становилась тусклой и мутной (Алексей 2026-12-03).
+ */
+export const HURRY = 450;
+
+/** Живые следы по плиткам: новый удар по плитке торопит прежние. @type {WeakMap<Body, Plan[]>} */
+const onTile = new WeakMap();
+
+/**
+ * Новый след на плитке: прежние там же начинают быстро затягиваться с того места, где были.
+ * @param {Body} b @param {Plan} plan @param {number} now время мира
+ */
+function hurryOlder(b, plan, now) {
+  const list = (onTile.get(b) ?? []).filter((p) => p !== plan && now - p.t0 < p.end);
+  for (const p of list) {
+    if (p.cut) continue;
+    const T = now - p.t0;
+    p.cut = { at: T, ...clockAt(p, T) };
+  }
+  list.push(plan);
+  onTile.set(b, list);
+}
+
 /** Начало разрыва на теле (общее для 2D и WebGL): своя часть плана. @param {Item} it @param {Env} env */
 function initRift(it, env) {
   const b = /** @type {Body} */ (it.body);
   const plan = riftPlan(it.o);
   // ломается только плитка, по которой ударили
   const mine = !it.o.target || it.o.target === b;
+  if (mine && !env.still) hurryOlder(b, plan, env.world.time);
   const r = b.rect;
   const kids = env.world.bodies.filter((c) => c.parent === b).map((c) => c.rect);
   const tiles = mine ? tilesOn(plan, r, kids) : [];
@@ -927,7 +967,7 @@ export const NECRO_2D = {
     life: 3200,
     /** @param {CanvasRenderingContext2D} ctx @param {Item} it @param {Env} env */
     draw(ctx, it, env) {
-      const plan = riftPlan(it.o);
+      const plan = (it.data.plan ??= riftPlan(it.o));
       const C = clockOf(plan, env);
       const T = C.tau;
       const aF = env.still ? stillFade(it) : smooth(T / 200) * (1 - C.d);
@@ -1046,7 +1086,8 @@ export const NECRO = {
   riftFog: {
     /** @param {Pen} g @param {Item} it @param {Env} env */
     draw(g, it, env) {
-      const plan = riftPlan(it.o);
+      // свой план держим при себе: общий запас планов помнит только 8 последних ударов
+      const plan = (it.data.plan ??= riftPlan(it.o));
       const C = clockOf(plan, env);
       const T = C.tau;
       // туман редкий; вспять втягивается обратно в щели и тает
