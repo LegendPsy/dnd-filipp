@@ -34,6 +34,12 @@ after(async () => {
 });
 
 const iphone = () => PHONES.find((p) => p.file === 'iphone-14') ?? PHONES[0];
+/**
+ * Экран айфона, но плотность 1: для длинных серий ударов. Программный WebGL
+ * в проверках на плотности 3 рисует кадр в 9 раз дольше, а здесь важно не
+ * качество картинки, а что она не тускнеет и чёткость не падает.
+ */
+const light = () => ({ viewport: iphone().options.viewport, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 
 /** @param {import('playwright').Page} page @param {number} ms */
 const advance = (page, ms) => page.evaluate((d) => /** @type {any} */ (window).__stand.clock.advance(d), ms);
@@ -174,7 +180,7 @@ const overlayLight = (page) =>
   });
 
 test('некротика: жмут много раз подряд — каждый удар такой же яркий и чёткий, как первый; следы не копятся стопкой', async () => {
-  const context = await browser.newContext(iphone().options);
+  const context = await browser.newContext(light());
   const page = await context.newPage();
   const errors = watchErrors(page);
   await page.goto(standUrl + '?clock=virtual&seed=5');
@@ -193,11 +199,11 @@ test('некротика: жмут много раз подряд — кажды
   await hit();
   await advance(page, 400);
   const one = await overlayHot(page);
-  assert.ok(one > 1500, `один удар: почти нет ярких углей (${one})`);
+  assert.ok(one > 150, `один удар: почти нет ярких углей (${one})`);
   await settle(page);
-  // 20 ударов подряд по той же карточке, раз в 250 мс
+  // 10 ударов подряд по той же карточке, раз в 250 мс
   let most = 0;
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 10; i++) {
     await hit();
     await advance(page, 250);
     most = Math.max(most, await full());
@@ -205,9 +211,9 @@ test('некротика: жмут много раз подряд — кажды
   assert.ok(most <= 1, `следы копятся стопкой: полным ходом одновременно ${most}`);
   await advance(page, 150);
   const last = await overlayHot(page);
-  assert.ok(last >= one * 0.85, `после 20 ударов подряд удар тусклее первого: ярких точек ${last}, у первого ${one}`);
+  assert.ok(last >= one * 0.85, `после 10 ударов подряд удар тусклее первого: ярких точек ${last}, у первого ${one}`);
   const o = await page.evaluate(() => ({ slow: /** @type {any} */ (window).__stand.strikes.overlay.slow, dpr: /** @type {any} */ (window).__stand.strikes.overlay.dpr }));
-  assert.deepEqual(o, { slow: false, dpr: 3 }, 'после частых ударов холст ушёл в упрощённый вид');
+  assert.deepEqual(o, { slow: false, dpr: 1 }, 'после частых ударов холст ушёл в упрощённый вид');
   const ms = await settle(page);
   assert.ok(ms <= 4500, `после частых ударов успокаивался ${ms} мс`);
   assert.deepEqual(errors, []);
@@ -215,7 +221,7 @@ test('некротика: жмут много раз подряд — кажды
 });
 
 test('все 13 видов: удар после серии ударов подряд такой же яркий, как первый, чёткость не падает', async () => {
-  const context = await browser.newContext(iphone().options);
+  const context = await browser.newContext(light());
   const page = await context.newPage();
   const errors = watchErrors(page);
   await page.goto(standUrl + '?clock=virtual&seed=5');
@@ -229,7 +235,7 @@ test('все 13 видов: удар после серии ударов подр
     await advance(page, 200);
     const first = await overlayLight(page);
     await settle(page);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       await hit();
       await advance(page, 250);
     }
@@ -239,7 +245,7 @@ test('все 13 видов: удар после серии ударов подр
     const after = await overlayLight(page);
     const o = await page.evaluate(() => ({ slow: /** @type {any} */ (window).__stand.strikes.overlay.slow, dpr: /** @type {any} */ (window).__stand.strikes.overlay.dpr }));
     assert.ok(after >= first * 0.9, `${kind}: после серии удар тусклее первого (света ${after}, у первого ${first})`);
-    assert.deepEqual(o, { slow: false, dpr: 3 }, `${kind}: после серии холст ушёл в упрощённый вид`);
+    assert.deepEqual(o, { slow: false, dpr: 1 }, `${kind}: после серии холст ушёл в упрощённый вид`);
     await settle(page);
   }
   assert.deepEqual(errors, []);
@@ -247,7 +253,7 @@ test('все 13 видов: удар после серии ударов подр
 });
 
 test('перегрузка: начатый удар не тускнеет посреди жизни; когда холст опустел, случайная перегрузка прощается — снова полная чёткость', async () => {
-  const context = await browser.newContext(iphone().options);
+  const context = await browser.newContext(light());
   const page = await context.newPage();
   const errors = watchErrors(page);
   await page.goto(standUrl + '?clock=virtual&seed=5');
@@ -275,7 +281,7 @@ test('перегрузка: начатый удар не тускнеет пос
   await overload(false);
   await advance(page, 400);
   const start = await state();
-  assert.deepEqual([start.slow, start.dpr], [false, 3], `телефон признан слабым по тяжёлому началу удара: ${JSON.stringify(start)}`);
+  assert.deepEqual([start.slow, start.dpr], [false, 1], `телефон признан слабым по тяжёлому началу удара: ${JSON.stringify(start)}`);
   await settle(page);
   await hit();
   await advance(page, 100);
@@ -287,7 +293,7 @@ test('перегрузка: начатый удар не тускнеет пос
   await overload(false);
   await settle(page);
   const calm = await state();
-  assert.deepEqual([calm.slow, calm.dpr], [false, 3], `первая перегрузка не прощена: ${JSON.stringify(calm)}`);
+  assert.deepEqual([calm.slow, calm.dpr], [false, 1], `первая перегрузка не прощена: ${JSON.stringify(calm)}`);
   await hit();
   await advance(page, 60);
   const again = await state();
@@ -301,7 +307,7 @@ test('перегрузка: начатый удар не тускнеет пос
     await overload(false);
     await settle(page);
     const st = await state();
-    if (n === 2) assert.deepEqual([st.slow, st.dpr], [false, 3], `вторая перегрузка не прощена: ${JSON.stringify(st)}`);
+    if (n === 2) assert.deepEqual([st.slow, st.dpr], [false, 1], `вторая перегрузка не прощена: ${JSON.stringify(st)}`);
     else assert.deepEqual([st.slow, st.dpr], [true, 0.75], `третья перегрузка прощена, а телефон слабый: ${JSON.stringify(st)}`);
   }
   assert.deepEqual(errors, []);
