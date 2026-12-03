@@ -54,7 +54,10 @@ export const SLASH = {
       const a = Math.pow(1 - k, 1.6);
       const hot = env.still ? 0.4 : Math.pow(clamp01(1 - t / 500), 1.5);
       const N = 28;
-      const pts = arc(line, ctrl, 0, 1, N);
+      // царапина от кубика урона тянется за ребром: кубик едет по панели
+      const rv = it.o.src === 'dice' && !env.still ? ease(clamp01(t / 220)) : 1;
+      if (rv < 0.02) return;
+      const pts = arc(line, ctrl, 0, rv, N);
       /** @type {number[]} */
       const prof = [];
       for (let i = 0; i <= N; i++) prof.push(Math.pow(Math.sin((Math.PI * i) / N), 0.6));
@@ -71,6 +74,7 @@ export const SLASH = {
       // блёстки по разрезу
       if (env.still || k > 0.7) return;
       for (const gl of it.data.gl.glints) {
+        if (gl.s > rv) continue;
         const p = curveAt(line, ctrl, gl.s);
         const tw = Math.pow(noise1(t / 55 + gl.ph), 3);
         const ga = a * tw * (1 - k / 0.7);

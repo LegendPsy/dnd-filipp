@@ -161,3 +161,68 @@ test('без движения: удар видом там, где кубик л�
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('след удара: 9 видов оставляют свой светлый след и осыпание, перекаты слабее; колющий и рубящий бьёт сам кубик', async () => {
+  const context = await browser.newContext({ ...iphone().options, hasTouch: false, isMobile: false });
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  await page.goto(standUrl + '?clock=virtual&seed=5');
+  await waitReady(page);
+  await page.click('.mode[data-mode="carry"]');
+  // какие рисунки рождались на холсте «над»
+  await page.evaluate(() => {
+    const s = /** @type {any} */ (window).__stand;
+    const over = s.strikes.overlay;
+    /** @type {{paint: string, o: any}[]} */
+    const born = [];
+    const orig = over.items.push.bind(over.items);
+    over.items.push = (/** @type {any[]} */ ...xs) => {
+      for (const x of xs) born.push({ paint: x.paint, o: { first: x.o.first, s: x.o.s, src: x.o.src } });
+      return orig(...xs);
+    };
+    /** @type {any} */ (window).__born = born;
+  });
+  const kinds = await page.evaluate(() => /** @type {any} */ (window).__stand.DAMAGE_ORDER);
+  for (const k of kinds) {
+    await page.click(`.kind[data-kind="${k}"]`);
+    // в разгар следа — только светлое
+    let dark = 0;
+    let drawn = 0;
+    for (let t = 0; t < 900; t += 150) {
+      await advance(page, 150);
+      const ink = await page.evaluate(() => {
+        const px = /** @type {any} */ (window).__stand.strikes.overlay.pixels().data;
+        let n = 0;
+        let d = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          if (px[i + 3] < 64) continue;
+          n++;
+          if (Math.max(px[i], px[i + 1], px[i + 2]) < 140) d++;
+        }
+        return { n, d };
+      });
+      dark += ink.d;
+      drawn += ink.n;
+    }
+    await settle(page);
+    const born = await page.evaluate(() => /** @type {any} */ (window).__born.splice(0));
+    const lands = born.filter((/** @type {any} */ b) => b.paint.startsWith('land'));
+    if (k === 'blunt' || k === 'necro' || k === 'psy' || k === 'rad') {
+      assert.equal(lands.length, 0, `${k}: свой след не нужен, эффект самодостаточный`);
+    } else {
+      const first = lands.filter((/** @type {any} */ b) => b.o.first);
+      assert.equal(first.length, 1, `${k}: один полный след от первого удара`);
+      for (const r of lands.filter((/** @type {any} */ b) => !b.o.first)) assert.ok(r.o.s < first[0].o.s, `${k}: перекат слабее первого удара`);
+      assert.ok(lands.length <= 3, `${k}: перекатов со следом не больше двух`);
+    }
+    if (k === 'rad') {
+      const rays = born.find((/** @type {any} */ b) => b.paint === 'rays');
+      assert.ok(rays && rays.o.src === 'dice', 'излучение: вспышка от удара кубика встаёт в точку касания');
+    }
+    assert.ok(!born.some((/** @type {any} */ b) => b.paint === 'needle' || b.paint === 'streak'), `${k}: игла и росчерк сбоку не прилетают`);
+    assert.ok(drawn > 0, `${k}: что-то нарисовано`);
+    assert.ok(dark / drawn < 0.01, `${k}: только светлое (тёмных ${dark} из ${drawn})`);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});

@@ -135,6 +135,12 @@ export const RADIANCE = {
         c = dieAt(die);
         r0 = die.r * 0.55;
         L = die.r * 2.8;
+      } else if (it.o.src === 'dice' && it.o.x != null) {
+        // удар кубика: вспышка ровно в точке касания (слово Алексея 2026-12-03),
+        // размером с кубик, а не с середины карточки
+        c = { x: it.o.x, y: it.o.y };
+        r0 = 9;
+        L = 52 + 6 * P;
       } else {
         const r = /** @type {import('../world.js').Rect} */ (it.body?.rect);
         c = { x: r.x + r.w / 2, y: r.y + r.h / 2 };

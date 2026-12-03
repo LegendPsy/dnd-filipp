@@ -103,7 +103,7 @@ export function parseRGB(s) {
  * @property {number} [px]      точек холста на css-пиксель (для размытия свечения), по умолчанию 1
  * @property {Record<string, number>|null} [coat]  покрытия граней 0…1 (B3): heat, ice, acid, poi, necro, rad, elec
  * @property {number} [seed]    узор инея и потёков у этого кубика
- * @property {{kind: string, a: number}|null} [carry]  вид урона, который кубик несёт на себе (carry.js)
+ * @property {{kind: string, a: number, loose?: number}|null} [carry]  вид урона, который кубик несёт на себе (carry.js)
  */
 
 /**
@@ -185,7 +185,7 @@ export function drawDie(ctx, s, M, cx, cy, k, pal, o = {}) {
     ctx.closePath();
   }
   ctx.stroke();
-  if (o.carry) drawCarry(ctx, s, sx, sy, vis, nzs, lits, k, o.carry.kind, o.carry.a, o.seed ?? 1);
+  if (o.carry) drawCarry(ctx, s, sx, sy, vis, nzs, lits, k, o.carry.kind, o.carry.a, o.seed ?? 1, o.carry.loose ?? 0);
   if (o.coat) coatOver(ctx, s, sx, sy, vis, cx, cy, k, o.coat, o.seed ?? 1);
 
   // цифры

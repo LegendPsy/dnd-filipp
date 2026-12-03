@@ -14,6 +14,7 @@
 import { DAMAGE } from './react.js';
 import { strikeMotion, strikeById, lockTimes } from './damage.js';
 import { createOverlay } from './overlay.js';
+import { LAND } from './gl/land/index.js';
 
 /** @typedef {import('./world.js').Body} Body */
 /** @typedef {import('./world.js').ReachInfo} ReachInfo */
@@ -64,7 +65,9 @@ export function createStrikes(scene, opts = {}) {
     dice.react = (d, info) => dieReact(d, info);
     dice.onCrack = (d) => over.sprite('shards', { K: DAMAGE.cold, P: 3, die: d, seed: seq++ });
     // кубик урона ударил о стол: его вид урона бьёт панель в точке удара
-    dice.onStrike = (d, o) => strike(o);
+    dice.onStrike = (d, o) => strike(fromDie(d, o));
+    // и оставляет свой след удара (осыпание с кубика по виду, светлая отметина)
+    dice.onLand = (d, o) => land(d, o);
   }
 
   /**
@@ -98,6 +101,8 @@ export function createStrikes(scene, opts = {}) {
       strike: s.id,
       t0: s.t0,
       target: s.target,
+      // удар кубика урона (рубящий: царапина тянется за ребром, а не появляется вся)
+      src: s.src ?? null,
       seed: seq++,
     };
     const it = over.coat(b, L.coat, o, { life: L.life });
@@ -172,6 +177,45 @@ export function createStrikes(scene, opts = {}) {
     };
   }
 
+  /** Конец царапины рубящего кубика (fromDie → land: искры и стружка по той же линии). @type {WeakMap<Die, {x: number, y: number}>} */
+  const cutEnd = new WeakMap();
+
+  /**
+   * Удар кубика урона: колющий и рубящий бьёт сам кубик (прокол углом,
+   * царапина ребром по ходу движения), без иглы и росчерка со стороны.
+   * @param {Die} d
+   * @param {{kind: string, x: number, y: number, power: number, dir: {x: number, y: number}|null}} o
+   * @returns {StrikeOptions}
+   */
+  function fromDie(d, o) {
+    if (o.kind === 'slash') {
+      // царапина начинается в точке удара и идёт туда, куда ехал кубик
+      const r = world.rand;
+      const a = o.dir ? Math.atan2(o.dir.y, o.dir.x) : r() * Math.PI * 2;
+      const dir = { x: Math.cos(a), y: Math.sin(a) };
+      const len = 50 + 12 * o.power + d.r * 0.8;
+      cutEnd.set(d, { x: o.x + dir.x * len, y: o.y + dir.y * len });
+      return { ...o, x: o.x + (dir.x * len) / 2, y: o.y + (dir.y * len) / 2, dir, len, src: 'dice' };
+    }
+    return { ...o, src: 'dice' };
+  }
+
+  /**
+   * След удара кубика урона: свой рисунок у каждого вида (gl/land/). Едет
+   * вместе с телом, на которое пришёлся удар.
+   * @param {Die} d
+   * @param {{kind: string, x: number, y: number, s: number, dir: {x: number, y: number}|null, first: boolean}} o
+   */
+  function land(d, o) {
+    const name = LAND[o.kind];
+    if (!name) return;
+    const K = DAMAGE[o.kind];
+    const body = world.bodyAt(o.x, o.y);
+    const end = o.first ? cutEnd.get(d) : undefined;
+    cutEnd.delete(d);
+    over.sprite(name, { K, x: o.x, y: o.y, s: o.s, dir: o.dir, r: d.r, first: o.first, end, die: d, seed: seq++ }, body ? { body } : {});
+  }
+
   /**
    * Удар с видом урона.
    * @param {StrikeOptions} o
@@ -188,11 +232,13 @@ export function createStrikes(scene, opts = {}) {
       }
     }
     for (const name of K.look.burst) {
+      // удар кубика: игла и росчерк не прилетают со стороны — бьёт сам кубик
+      if (o.src === 'dice' && (name === 'needle' || name === 'streak')) continue;
       const attach = name === 'rays' || name === 'pane';
       if (attach && !s.target) continue;
       over.sprite(
         name,
-        { K, P: s.power, f: 1, x: o.x, y: o.y, dir: s.dir, line: s.line, ctrl: s.line ? ctrlOf(s.line) : null, target: s.target, world, strike: s.id, t0: s.t0, seed: seq++ },
+        { K, P: s.power, f: 1, x: o.x, y: o.y, src: o.src ?? null, dir: s.dir, line: s.line, ctrl: s.line ? ctrlOf(s.line) : null, target: s.target, world, strike: s.id, t0: s.t0, seed: seq++ },
         attach ? { body: s.target } : {},
       );
     }
@@ -217,6 +263,7 @@ export function createStrikes(scene, opts = {}) {
         dice.react = null;
         dice.onCrack = null;
         dice.onStrike = null;
+        dice.onLand = null;
       }
     },
   };

@@ -3,6 +3,7 @@
 import { DAMAGE } from './react.js';
 import { strikeMotion, strikeById, lockTimes } from './damage.js';
 import { createOverlay } from './overlay.js';
+import { LAND } from './gl/land/index.js';
 const DIE_COAT_MIN = 0.3;
 const BUZZ = ({
     blunt: [34],
@@ -38,9 +39,11 @@ export function createStrikes(scene, opts = {}) {
     if (dice) {
         dice.react = (d, info) => dieReact(d, info);
         dice.onCrack = (d) => over.sprite('shards', { K: DAMAGE.cold, P: 3, die: d, seed: seq++ });
-        dice.onStrike = (d, o) => strike(o);
+        dice.onStrike = (d, o) => strike(fromDie(d, o));
+        dice.onLand = (d, o) => land(d, o);
     }
     function coatBody(b, info, s) {
+        var _a;
         const K = s.K;
         const L = K.look;
         if (!L.coat)
@@ -66,6 +69,7 @@ export function createStrikes(scene, opts = {}) {
             strike: s.id,
             t0: s.t0,
             target: s.target,
+            src: (_a = s.src) !== null && _a !== void 0 ? _a : null,
             seed: seq++,
         };
         const it = over.coat(b, L.coat, o, { life: L.life });
@@ -129,22 +133,46 @@ export function createStrikes(scene, opts = {}) {
             shadows.delete(el);
         };
     }
+    const cutEnd = new WeakMap();
+    function fromDie(d, o) {
+        if (o.kind === 'slash') {
+            const r = world.rand;
+            const a = o.dir ? Math.atan2(o.dir.y, o.dir.x) : r() * Math.PI * 2;
+            const dir = { x: Math.cos(a), y: Math.sin(a) };
+            const len = 50 + 12 * o.power + d.r * 0.8;
+            cutEnd.set(d, { x: o.x + dir.x * len, y: o.y + dir.y * len });
+            return { ...o, x: o.x + (dir.x * len) / 2, y: o.y + (dir.y * len) / 2, dir, len, src: 'dice' };
+        }
+        return { ...o, src: 'dice' };
+    }
+    function land(d, o) {
+        const name = LAND[o.kind];
+        if (!name)
+            return;
+        const K = DAMAGE[o.kind];
+        const body = world.bodyAt(o.x, o.y);
+        const end = o.first ? cutEnd.get(d) : undefined;
+        cutEnd.delete(d);
+        over.sprite(name, { K, x: o.x, y: o.y, s: o.s, dir: o.dir, r: d.r, first: o.first, end, die: d, seed: seq++ }, body ? { body } : {});
+    }
     function strike(o) {
-        var _a, _b;
+        var _a, _b, _c;
         const s = strikeMotion(world, o);
         const K = s.K;
         if (scene.vibrate && !world.still) {
             try {
                 (_a = navigator.vibrate) === null || _a === void 0 ? void 0 : _a.call(navigator, (_b = BUZZ[K.id]) !== null && _b !== void 0 ? _b : [12]);
             }
-            catch (_c) {
+            catch (_d) {
             }
         }
         for (const name of K.look.burst) {
+            if (o.src === 'dice' && (name === 'needle' || name === 'streak'))
+                continue;
             const attach = name === 'rays' || name === 'pane';
             if (attach && !s.target)
                 continue;
-            over.sprite(name, { K, P: s.power, f: 1, x: o.x, y: o.y, dir: s.dir, line: s.line, ctrl: s.line ? ctrlOf(s.line) : null, target: s.target, world, strike: s.id, t0: s.t0, seed: seq++ }, attach ? { body: s.target } : {});
+            over.sprite(name, { K, P: s.power, f: 1, x: o.x, y: o.y, src: (_c = o.src) !== null && _c !== void 0 ? _c : null, dir: s.dir, line: s.line, ctrl: s.line ? ctrlOf(s.line) : null, target: s.target, world, strike: s.id, t0: s.t0, seed: seq++ }, attach ? { body: s.target } : {});
         }
         return s;
     }
@@ -164,6 +192,7 @@ export function createStrikes(scene, opts = {}) {
                 dice.react = null;
                 dice.onCrack = null;
                 dice.onStrike = null;
+                dice.onLand = null;
             }
         },
     };

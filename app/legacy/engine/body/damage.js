@@ -12,7 +12,7 @@ export function lockTimes(K, power) {
     return { start: L.delay, ms, crack: L.delay + ms };
 }
 export function strikeMotion(world, o) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const K = DAMAGE[o.kind];
     if (!K)
         throw new Error(`Нет такого вида урона: ${o.kind}`);
@@ -21,16 +21,16 @@ export function strikeMotion(world, o) {
     const power = clamp(Number.isFinite(o.power) ? (o.power) : 3, 0.5, 5);
     const id = ++seq;
     const target = world.bodyAt(o.x, o.y);
-    const s = { id, K, power, target, line: null, at: { x: o.x, y: o.y }, dir: (_a = o.dir) !== null && _a !== void 0 ? _a : null, t0: world.time };
+    const s = { id, K, power, target, line: null, at: { x: o.x, y: o.y }, dir: (_a = o.dir) !== null && _a !== void 0 ? _a : null, t0: world.time, src: (_b = o.src) !== null && _b !== void 0 ? _b : null };
     strikesOf(world).set(id, s);
     if (K.move.act === 'cut') {
         const r = world.rand;
-        const dir = (_b = o.dir) !== null && _b !== void 0 ? _b : { x: 0.82 + 0.2 * (r() - 0.5), y: 0.56 + 0.3 * (r() - 0.5) };
+        const dir = (_c = o.dir) !== null && _c !== void 0 ? _c : { x: 0.82 + 0.2 * (r() - 0.5), y: 0.56 + 0.3 * (r() - 0.5) };
         s.dir = dir;
         s.line = cut(world, { x: o.x, y: o.y, dir, power, kind: K.id, strike: id, len: o.len });
     }
     else {
-        hit(world, { x: o.x, y: o.y, power, dir: (_c = o.dir) !== null && _c !== void 0 ? _c : null, kind: K.id, feel: K.move.feel, strike: id });
+        hit(world, { x: o.x, y: o.y, power, dir: (_d = o.dir) !== null && _d !== void 0 ? _d : null, kind: K.id, feel: K.move.feel, strike: id });
     }
     return s;
 }
