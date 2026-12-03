@@ -49,7 +49,21 @@ export function createOverlay(scene, opts = {}) {
     const WARM = 1;
     const WINDOW = 10;
     const SLOW_OF = 3;
+    const GRACE = 6;
+    let grace = 0;
+    const GRACE_GAP = 400;
+    let graceAt = -Infinity;
     const LADDER = [0.75];
+    let verdicts = 0;
+    const FORGIVE = 2;
+    function forgive() {
+        recent.length = 0;
+        if (!slowPhone || verdicts > FORGIVE)
+            return;
+        rung = 0;
+        slowPhone = false;
+        size();
+    }
     function size() {
         var _a;
         const w = root.offsetWidth;
@@ -145,10 +159,15 @@ export function createOverlay(scene, opts = {}) {
             after: it.after,
             end: it.end,
             gl: !!(glx && !glx.lost && P.gl),
+            low: slowPhone,
         };
         env.still = world.still;
-        env.low = slowPhone || world.quality === 'low';
+        env.low = item.low;
         env.gl = item.gl;
+        if (world.time - graceAt > GRACE_GAP) {
+            graceAt = world.time;
+            grace = GRACE;
+        }
         if (P.init)
             P.init(item, env);
         if (item.gl && P.glInit)
@@ -167,13 +186,16 @@ export function createOverlay(scene, opts = {}) {
     const SKIP = 3;
     function step(ms) {
         var _a;
-        if (rung < LADDER.length && shown && ++since > WARM) {
+        if (grace > 0)
+            grace--;
+        else if (rung < LADDER.length && shown && ++since > WARM) {
             recent.push(ms > world.slowLimit ? 1 : 0);
             if (recent.length > WINDOW)
                 recent.shift();
             if (recent.reduce((a, b) => a + b, 0) >= SLOW_OF) {
                 rung++;
                 slowPhone = true;
+                verdicts++;
                 recent.length = 0;
                 since = 0;
                 size();
@@ -181,7 +203,6 @@ export function createOverlay(scene, opts = {}) {
         }
         env.dt = ms + skipped;
         env.still = world.still;
-        env.low = slowPhone || world.quality === 'low';
         for (let i = items.length - 1; i >= 0; i--) {
             const it = items[i];
             it.t += ms;
@@ -214,6 +235,7 @@ export function createOverlay(scene, opts = {}) {
                 shown = false;
                 since = 0;
             }
+            forgive();
             hideGL();
             return;
         }
@@ -249,6 +271,7 @@ export function createOverlay(scene, opts = {}) {
                     continue;
                 const P = PAINT[it.paint];
                 env.gl = false;
+                env.low = it.low;
                 ctx.save();
                 if (it.body) {
                     if (it.clip)
@@ -291,6 +314,7 @@ export function createOverlay(scene, opts = {}) {
                 if (it.t < 0 || it.clip !== pass || !it.gl)
                     continue;
                 const P = PAINT[it.paint];
+                env.low = it.low;
                 if (it.body) {
                     const M = mat(it.body);
                     glx.item(M, it.clip ? clipOf(it.body) : null);

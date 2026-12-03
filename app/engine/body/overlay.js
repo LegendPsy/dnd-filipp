@@ -47,6 +47,7 @@ import { snapBody } from './gl/snap.js';
  * @property {(it: Item) => void} [after]  после рисования кадра (strike.js: тень текста)
  * @property {(it: Item) => void} [end]    когда угас
  * @property {boolean} gl          рисуется на холсте WebGL
+ * @property {boolean} low         простой рисунок (телефон признан слабым к рождению рисунка); до конца жизни тот же
  */
 
 /**
@@ -124,11 +125,45 @@ export function createOverlay(scene, opts = {}) {
   const WINDOW = 10;
   const SLOW_OF = 3;
   /**
+   * После каждого нового рисунка столько кадров не считаем: в начале удара
+   * кадры всегда тяжёлые (снимок карточки, картинка в WebGL), и по ним даже
+   * айфон признавался слабым после первого же удара — второй и дальше
+   * рисовались грубее (Алексей 2026-12-03, дробящий и некротика).
+   */
+  const GRACE = 6;
+  let grace = 0;
+  /**
+   * Прощение начала — не чаще раза в GRACE_GAP мс времени мира: один удар
+   * добавляет много рисунков (покрытия, частицы по ходу), и если прощать
+   * каждый, долгие кадры не считались бы вовсе, слабый телефон не узнавался.
+   */
+  const GRACE_GAP = 400;
+  let graceAt = -Infinity;
+  /**
    * Ступени чёткости на слабом телефоне (точек на точку экрана). Одна: три
    * четверти. Промежуточная ступень 1,5 стоила лишних долгих кадров, пока её
    * распознаешь, а этот холст — запасной для телефонов без WebGL.
    */
   const LADDER = [0.75];
+  /**
+   * Сколько раз телефон признан слабым. Первые FORGIVE раз прощаем: когда холст
+   * опустел, следующий удар снова в полной чёткости и полным рисунком.
+   * Перегрузить можно и хороший телефон (жали много раз подряд, следы
+   * легли стопкой) — раньше после этого некротика до конца страницы
+   * оставалась тусклой и мутной (Алексей 2026-12-03). Признан в третий раз —
+   * телефон и правда слабый, решение навсегда.
+   */
+  let verdicts = 0;
+  const FORGIVE = 2;
+
+  /** Холст опустел: если телефон признан слабым не больше FORGIVE раз, вернуть полную чёткость. */
+  function forgive() {
+    recent.length = 0;
+    if (!slowPhone || verdicts > FORGIVE) return;
+    rung = 0;
+    slowPhone = false;
+    size();
+  }
 
   function size() {
     const w = root.offsetWidth;
@@ -250,10 +285,17 @@ export function createOverlay(scene, opts = {}) {
       after: it.after,
       end: it.end,
       gl: !!(glx && !glx.lost && P.gl),
+      // простой ли рисунок, решается при рождении и до конца жизни не меняется:
+      // одобренный вид не тускнеет посреди удара от пары долгих кадров
+      low: slowPhone,
     };
     env.still = world.still;
-    env.low = slowPhone || world.quality === 'low';
+    env.low = item.low;
     env.gl = item.gl;
+    if (world.time - graceAt > GRACE_GAP) {
+      graceAt = world.time;
+      grace = GRACE;
+    }
     if (P.init) P.init(item, env);
     if (item.gl && P.glInit) P.glInit(item, env);
     items.push(item);
@@ -271,12 +313,14 @@ export function createOverlay(scene, opts = {}) {
 
   /** @param {number} ms */
   function step(ms) {
-    if (rung < LADDER.length && shown && ++since > WARM) {
+    if (grace > 0) grace--;
+    else if (rung < LADDER.length && shown && ++since > WARM) {
       recent.push(ms > world.slowLimit ? 1 : 0);
       if (recent.length > WINDOW) recent.shift();
       if (recent.reduce((a, b) => a + b, 0) >= SLOW_OF) {
         rung++;
         slowPhone = true;
+        verdicts++;
         recent.length = 0;
         since = 0;
         size();
@@ -284,7 +328,6 @@ export function createOverlay(scene, opts = {}) {
     }
     env.dt = ms + skipped;
     env.still = world.still;
-    env.low = slowPhone || world.quality === 'low';
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
       it.t += ms;
@@ -318,6 +361,7 @@ export function createOverlay(scene, opts = {}) {
         shown = false;
         since = 0;
       }
+      forgive();
       hideGL();
       return;
     }
@@ -353,6 +397,7 @@ export function createOverlay(scene, opts = {}) {
         if (it.t < 0 || it.clip !== pass || it.gl) continue;
         const P = PAINT[it.paint];
         env.gl = false;
+        env.low = it.low;
         ctx.save();
         if (it.body) {
           if (it.clip) clipBody(it.body);
@@ -393,6 +438,7 @@ export function createOverlay(scene, opts = {}) {
       for (const it of items) {
         if (it.t < 0 || it.clip !== pass || !it.gl) continue;
         const P = PAINT[it.paint];
+        env.low = it.low;
         if (it.body) {
           const M = mat(it.body);
           glx.item(M, it.clip ? clipOf(it.body) : null);

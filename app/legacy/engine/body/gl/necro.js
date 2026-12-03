@@ -435,6 +435,14 @@ function clockOf(plan, env) {
     if (env.still)
         return { tau: RIFT_T.still, flow: 0, d: 0 };
     const T = env.world.time - plan.t0;
+    const cut = plan.cut;
+    if (cut && T >= cut.at) {
+        const k = Math.min(1, (T - cut.at) / HURRY);
+        return { tau: cut.tau * (1 - k), flow: cut.flow - (T - cut.at), d: cut.d + (1 - cut.d) * smooth(k) };
+    }
+    return clockAt(plan, T);
+}
+function clockAt(plan, T) {
     if (T < plan.hold)
         return { tau: Math.min(T, plan.peak), flow: T, d: 0 };
     const r = (T - plan.hold) * RIFT_T.rewind;
@@ -635,10 +643,26 @@ function rgba(c, a) {
         throw new Error(`Тёмный цвет в эффекте: ${c.join(',')}`);
     return `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${clamp01(a).toFixed(3)})`;
 }
+export const HURRY = 450;
+const onTile = new WeakMap();
+function hurryOlder(b, plan, now) {
+    var _a;
+    const list = ((_a = onTile.get(b)) !== null && _a !== void 0 ? _a : []).filter((p) => p !== plan && now - p.t0 < p.end);
+    for (const p of list) {
+        if (p.cut)
+            continue;
+        const T = now - p.t0;
+        p.cut = { at: T, ...clockAt(p, T) };
+    }
+    list.push(plan);
+    onTile.set(b, list);
+}
 function initRift(it, env) {
     const b = (it.body);
     const plan = riftPlan(it.o);
     const mine = !it.o.target || it.o.target === b;
+    if (mine && !env.still)
+        hurryOlder(b, plan, env.world.time);
     const r = b.rect;
     const kids = env.world.bodies.filter((c) => c.parent === b).map((c) => c.rect);
     const tiles = mine ? tilesOn(plan, r, kids) : [];
@@ -694,7 +718,9 @@ export const NECRO_2D = {
     riftFog: {
         life: 3200,
         draw(ctx, it, env) {
-            const plan = riftPlan(it.o);
+            var _a;
+            var _b;
+            const plan = ((_a = (_b = it.data).plan) !== null && _a !== void 0 ? _a : (_b.plan = riftPlan(it.o)));
             const C = clockOf(plan, env);
             const T = C.tau;
             const aF = env.still ? stillFade(it) : smooth(T / 200) * (1 - C.d);
@@ -801,7 +827,9 @@ export const NECRO = {
     },
     riftFog: {
         draw(g, it, env) {
-            const plan = riftPlan(it.o);
+            var _a;
+            var _b;
+            const plan = ((_a = (_b = it.data).plan) !== null && _a !== void 0 ? _a : (_b.plan = riftPlan(it.o)));
             const C = clockOf(plan, env);
             const T = C.tau;
             const aF = (env.still ? stillFade(it) : smooth(T / 200)) * (1 - C.d) * 0.5;
