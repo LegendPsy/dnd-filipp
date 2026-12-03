@@ -47,10 +47,12 @@ export function createOverlay(scene, opts = {}) {
     const recent = ([]);
     let since = 0;
     const WARM = 1;
-    const WINDOW = 15;
-    const SLOW_OF = 5;
+    const WINDOW = 10;
+    const SLOW_OF = 3;
     const GRACE = 6;
     let grace = 0;
+    const GRACE_GAP = 400;
+    let graceAt = -Infinity;
     const LADDER = [0.75];
     let verdicts = 0;
     const FORGIVE = 2;
@@ -162,7 +164,10 @@ export function createOverlay(scene, opts = {}) {
         env.still = world.still;
         env.low = item.low;
         env.gl = item.gl;
-        grace = GRACE;
+        if (world.time - graceAt > GRACE_GAP) {
+            graceAt = world.time;
+            grace = GRACE;
+        }
         if (P.init)
             P.init(item, env);
         if (item.gl && P.glInit)

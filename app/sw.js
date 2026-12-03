@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '27acd90bd9f9';
+const VERSION = '2e41aa743621';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "f8bf55980ea4ca77",
@@ -32,7 +32,7 @@ const FILES = {
  "engine/body/ice.js": "914446424168ef38",
  "engine/body/index.js": "869ab6b621a7e953",
  "engine/body/kinds.js": "c5ccff347d48b8ec",
- "engine/body/overlay.js": "52f987001f7ccd41",
+ "engine/body/overlay.js": "bde0f39ec82ed053",
  "engine/body/paint.js": "a843cc2e6e8e6e09",
  "engine/body/rand.js": "baffc2e0ece6dde3",
  "engine/body/react.js": "12142ad7a85a5850",
@@ -59,11 +59,11 @@ const FILES = {
  "engine/format/types.js": "fcc3d82fb692f279",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "bc3107225364081a",
+ "engine/shell/loadmap.js": "86f00bdbf0d4fc56",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "a311c0f410b11b8f",
+ "engine/shell/version.js": "18bdd957181ff3c1",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",

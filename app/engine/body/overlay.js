@@ -122,8 +122,8 @@ export function createOverlay(scene, opts = {}) {
   /** Сколько кадров холст рисует с последнего показа (первые не считаем: прогрев). */
   let since = 0;
   const WARM = 1;
-  const WINDOW = 15;
-  const SLOW_OF = 5;
+  const WINDOW = 10;
+  const SLOW_OF = 3;
   /**
    * После каждого нового рисунка столько кадров не считаем: в начале удара
    * кадры всегда тяжёлые (снимок карточки, картинка в WebGL), и по ним даже
@@ -132,6 +132,13 @@ export function createOverlay(scene, opts = {}) {
    */
   const GRACE = 6;
   let grace = 0;
+  /**
+   * Прощение начала — не чаще раза в GRACE_GAP мс времени мира: один удар
+   * добавляет много рисунков (покрытия, частицы по ходу), и если прощать
+   * каждый, долгие кадры не считались бы вовсе, слабый телефон не узнавался.
+   */
+  const GRACE_GAP = 400;
+  let graceAt = -Infinity;
   /**
    * Ступени чёткости на слабом телефоне (точек на точку экрана). Одна: три
    * четверти. Промежуточная ступень 1,5 стоила лишних долгих кадров, пока её
@@ -285,7 +292,10 @@ export function createOverlay(scene, opts = {}) {
     env.still = world.still;
     env.low = item.low;
     env.gl = item.gl;
-    grace = GRACE;
+    if (world.time - graceAt > GRACE_GAP) {
+      graceAt = world.time;
+      grace = GRACE;
+    }
     if (P.init) P.init(item, env);
     if (item.gl && P.glInit) P.glInit(item, env);
     items.push(item);
