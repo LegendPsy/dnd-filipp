@@ -1,0 +1,85 @@
+// Части проверок для GitHub: тяжёлые браузерные проверки идут одновременно
+// на разных машинах, каждая часть на своей. Сами проверки те же, что в `npm test`;
+// меняется только то, где и сколько их идёт сразу.
+//
+//   node tools/test-part.js --matrix   список частей для GitHub (JSON)
+//   node tools/test-part.js <часть>    запустить одну часть (как на GitHub)
+//   node tools/test-part.js --list     какие файлы в какой части
+//
+// Надёжность: всё, что не названо в PARTS, само попадает в часть «rest». Новый
+// файл проверок не может потеряться; файл из PARTS, которого больше нет, это
+// ошибка (а не тихий пропуск). Внутри части файлы идут по одному, как в `npm test`:
+// замеры скорости не делят процессор с другими проверками.
+import { readdirSync, existsSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const APP = fileURLToPath(new URL('..', import.meta.url));
+
+/**
+ * Тяжёлые файлы (программный WebGL в браузере, минуты на файл): у каждой части
+ * своя машина. Время на GitHub, примерно: каждая часть 2–4 минуты.
+ * @type {Record<string, string[]>}
+ */
+export const PARTS = {
+  'damage-necro': ['tests/body/damage-necro.test.js'],
+  'damage-webgl': ['tests/body/damage-webgl.test.js'],
+  'damage-kinds': ['tests/body/damage-kinds.test.js'],
+  'damage-crazy': ['tests/body/damage-crazy.test.js'],
+  'damage-light': ['tests/body/damage-light.test.js'],
+  'damage-dice': ['tests/body/damage-dice.test.js'],
+  'dice-carry': ['tests/body/dice-carry.test.js'],
+};
+export const REST = 'rest';
+
+/** Все файлы проверок (tests/**\/*.test.js), пути от app/. @param {string} [dir] */
+export function allTests(dir = APP) {
+  /** @type {string[]} */
+  const out = [];
+  /** @param {string} d */
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) {
+        if (e.name !== 'node_modules' && e.name !== 'out') walk(p);
+      } else if (e.name.endsWith('.test.js')) out.push(relative(dir, p).split('\\').join('/'));
+    }
+  };
+  walk(join(dir, 'tests'));
+  return out.sort();
+}
+
+/**
+ * Файлы по частям; бросает ошибку, если файл из PARTS пропал или назван дважды.
+ * @param {string} [dir]
+ * @returns {Record<string, string[]>}
+ */
+export function split(dir = APP) {
+  const all = allTests(dir);
+  const named = Object.values(PARTS).flat();
+  const missing = named.filter((f) => !existsSync(join(dir, f)));
+  if (missing.length) throw new Error('В tools/test-part.js названы файлы, которых нет:\n  ' + missing.join('\n  '));
+  const twice = named.filter((f, i) => named.indexOf(f) !== i);
+  if (twice.length) throw new Error('В tools/test-part.js файл назван в двух частях:\n  ' + twice.join('\n  '));
+  return { ...PARTS, [REST]: all.filter((f) => !named.includes(f)) };
+}
+
+const isMain = process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href;
+if (isMain) {
+  const arg = process.argv[2];
+  const parts = split();
+  if (arg === '--matrix') {
+    console.log(JSON.stringify(Object.keys(parts)));
+  } else if (arg === '--list') {
+    for (const [name, files] of Object.entries(parts)) console.log(name + ':\n  ' + files.join('\n  '));
+  } else if (arg && parts[arg]) {
+    const files = parts[arg];
+    console.log(`Часть «${arg}»: ${files.length} файлов`);
+    const r = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...files], { cwd: APP, stdio: 'inherit' });
+    process.exit(r.status ?? 1);
+  } else {
+    console.error(`Нет такой части: ${arg ?? '(не указана)'}. Есть: ${Object.keys(parts).join(', ')}`);
+    process.exit(1);
+  }
+}
