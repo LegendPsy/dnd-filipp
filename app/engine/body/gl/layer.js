@@ -34,6 +34,35 @@ import { LIGHT_MIN, MAX_SPOTS } from './kit.js';
 
 /** Сколько детей тела вырезается из покрытия (больше — редкость, лишние не вырезаются). */
 const MAX_KIDS = 16;
+
+/**
+ * Выключатели ускорений (PERF.md). Ни одно ускорение не меняет ни одной точки
+ * картинки; выключатель нужен, чтобы это проверить (сверка кадров «включено |
+ * выключено») и измерить на телефоне, что оно даёт. Стенд: ?off=scissor,kids,cache.
+ *   scissor — покрытие тела не закрашивается за границами тела (ножницы видеокарты);
+ *   kids    — под детьми тела покрытие не закрашивается вовсе (трафарет видеокарты).
+ *             Включается само, только когда окупается: покрытия тела большие и
+ *             плотные (см. KIDS_PAY), а видеокарта настоящая (программная
+ *             отбрасывает точку по трафарету уже после шейдера: выигрыша нет);
+ *   split   — вдали от детей обрезка их не проверяет: покрытие рисуется двумя
+ *             вызовами, «вдали» и «у края ребёнка» (только вместе с kids).
+ *             Пока выключено: выигрыш зависит от видеокарты, ждём замера на телефонах;
+ *   cache   — числа материала не пересылаются видеокарте повторно, пока не изменились;
+ *   force   — для проверок: трафарет детей всегда, когда он возможен (не глядя, окупается ли);
+ *   soft    — считать видеокарту программной (true) или настоящей (false); null — как есть.
+ * @type {{scissor: boolean, kids: boolean, split: boolean, cache: boolean, force: boolean, soft: boolean|null}}
+ */
+export const TUNE = { scissor: true, kids: true, split: false, cache: true, force: false, soft: null };
+
+/**
+ * Когда отмечать детей тела в трафарете. Детей отмечаем только там, где лежат
+ * покрытия тела (в их общих границах), так что цена трафарета — границы
+ * покрытий, а выигрыш — то, что покрытия закрашивали бы под детьми. Окупается,
+ * когда покрытия плотные (занимают не меньше этой доли своих границ: росчерки
+ * линий не в счёт) и не мелкие (не меньше стольких точек холста).
+ */
+const KIDS_PAY = 0.25;
+const KIDS_MIN_PX = 40000;
 export { MAX_SPOTS };
 /** Чисел на вершину: место (2), цвет (4), uv (2), вид и три числа (4). */
 const FV = 12;
@@ -159,7 +188,24 @@ vec4 shade(){
  * @typedef {object} Clip  обрезка покрытия по телу
  * @property {{x: number, y: number, w: number, h: number}} rect  тело в своих координатах
  * @property {number} r  скругление
- * @property {{inv: Mat, rect: {x: number, y: number, w: number, h: number}, r: number}[]} kids  дети: обратное положение, место, скругление
+ * @property {{inv: Mat, m: Mat, rect: {x: number, y: number, w: number, h: number}, r: number}[]} kids  дети: обратное положение, положение, место, скругление
+ */
+
+/**
+ * @typedef {object} Plan  как рисовать покрытие одного тела в этом кадре
+ * @property {Mat} M  положение тела, для которого посчитаны границы
+ * @property {number} x0 @property {number} y0 @property {number} x1 @property {number} y1
+ *   границы тела в точках холста (с запасом: вне их обрезка тела даёт ноль) — ножницы
+ * @property {number} first  где в общем буфере лежат фигуры детей (−1 — их нет)
+ * @property {number} outer  вершин у фигур «у края ребёнка» (вне их ребёнок обрезку не трогает)
+ * @property {number} inner  вершин у фигур «под ребёнком» (внутри них обрезка даёт ноль)
+ * @property {number[][]} holes  фигуры «под ребёнком» в координатах сцены, по 16 чисел (для измерителя)
+ * @property {number[][]} boxes  их границы: [x0, y0, x1, y1]
+ * @property {number} area  сколько площади занимают покрытия тела в этом кадре (в его единицах, оценка)
+ * @property {number} cx0 @property {number} cy0 @property {number} cx1 @property {number} cy1
+ *   общие границы покрытий тела в его координатах
+ * @property {number} mx0 @property {number} my0 @property {number} mx1 @property {number} my1
+ *   они же в точках холста, внутри границ тела: только здесь в трафарете отмечены дети
  */
 
 /**
@@ -174,6 +220,104 @@ vec4 shade(){
  * @property {TexImageSource|null} tex  картинка (только у рисунков картинкой)
  * @property {string} tag  чей это проход: имя рисунка (для измерителя)
  */
+
+/** Материал трафарета: нужно только место фигуры, цвет не пишется. */
+const MASK = `#version 300 es
+precision mediump float;
+out vec4 o;
+void main(){ o = vec4(0.0); }`;
+
+/**
+ * Запас у края тела, в его координатах: дальше него (в любую сторону) обрезка
+ * по краю даёт ровно 0 или ровно 1. Край в шейдере шириной в одну точку экрана
+ * (половина по каждую сторону от линии края); остальное — запас на округления
+ * видеокарты: не меньше 3/4 точки экрана и не меньше 1/4 единицы.
+ * @param {number} dpr  плотность холста
+ * @param {Mat} M  положение тела
+ */
+export function edgeGuard(dpr, M) {
+  const s = Math.sqrt(Math.abs(M[0] * M[3] - M[1] * M[2])) || 1;
+  return 0.5 / dpr + Math.max(0.25, 0.75 / (dpr * s));
+}
+
+/**
+ * Восьмиугольник внутри скруглённого прямоугольника: все его точки глубже e
+ * от края. Это прямоугольник, ужатый на e, со срезанными по хордам углами
+ * (хорда лежит внутри дуги угла). Не помещается — null.
+ * @param {{x: number, y: number, w: number, h: number}} rect @param {number} r скругление @param {number} e
+ * @returns {number[]|null} [x0,y0, …, x7,y7] по кругу
+ */
+export function innerOct(rect, r, e) {
+  const a = rect.w / 2 - e;
+  const b = rect.h / 2 - e;
+  if (!(a > 0 && b > 0)) return null;
+  const q = Math.max(r - e, 0);
+  if (!(q <= a && q <= b)) return null;
+  const cx = rect.x + rect.w / 2;
+  const cy = rect.y + rect.h / 2;
+  return [cx - a + q, cy - b, cx + a - q, cy - b, cx + a, cy - b + q, cx + a, cy + b - q, cx + a - q, cy + b, cx - a + q, cy + b, cx - a, cy + b - q, cx - a, cy - b + q];
+}
+
+/**
+ * Часть выпуклого многоугольника [x0,y0,…] там, где a·x + b·y + c ≥ 0.
+ * @param {number[]} poly @param {number} a @param {number} b @param {number} c
+ */
+export function cutPoly(poly, a, b, c) {
+  /** @type {number[]} */
+  const out = [];
+  const n = poly.length >> 1;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const ax = poly[i * 2];
+    const ay = poly[i * 2 + 1];
+    const bx = poly[j * 2];
+    const by = poly[j * 2 + 1];
+    const da = a * ax + b * ay + c;
+    const db = a * bx + b * by + c;
+    if (da >= 0) out.push(ax, ay);
+    if (da >= 0 !== db >= 0) {
+      const t = da / (da - db);
+      out.push(ax + (bx - ax) * t, ay + (by - ay) * t);
+    }
+  }
+  return out;
+}
+
+/** Площадь многоугольника [x0,y0,…]. @param {number[]} poly */
+export function polyArea(poly) {
+  let s = 0;
+  const n = poly.length >> 1;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    s += poly[i * 2] * poly[j * 2 + 1] - poly[j * 2] * poly[i * 2 + 1];
+  }
+  return Math.abs(s) / 2;
+}
+
+/**
+ * Часть выпуклого многоугольника внутри другого выпуклого (hole, по кругу в любую сторону).
+ * @param {number[]} poly @param {number[]} hole
+ */
+export function polyInside(poly, hole) {
+  const n = hole.length >> 1;
+  // в какую сторону обходится hole: знак площади
+  let turn = 0;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    turn += hole[i * 2] * hole[j * 2 + 1] - hole[j * 2] * hole[i * 2 + 1];
+  }
+  const sg = turn >= 0 ? 1 : -1;
+  let out = poly;
+  for (let i = 0; i < n && out.length >= 6; i++) {
+    const j = (i + 1) % n;
+    const ex = hole[j * 2] - hole[i * 2];
+    const ey = hole[j * 2 + 1] - hole[i * 2 + 1];
+    if (ex === 0 && ey === 0) continue;
+    // внутри — слева от ребра при обходе против часовой (sg = 1)
+    out = cutPoly(out, -ey * sg, ex * sg, (ey * hole[i * 2] - ex * hole[i * 2 + 1]) * sg);
+  }
+  return out.length >= 6 ? out : [];
+}
 
 /**
  * Проверка цвета пера: тёмный цвет — ошибка (завет 5), как col() в paint.js.
@@ -256,7 +400,7 @@ export function createGLLayer(root) {
   let gl = null;
   try {
     gl = /** @type {WebGL2RenderingContext|null} */ (
-      cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false })
+      cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: true, preserveDrawingBuffer: false })
     );
   } catch {
     gl = null;
@@ -277,8 +421,17 @@ export function createGLLayer(root) {
   const reals = new Set(['piece']);
   /** Проверка «только светлое» читает холст без настоящих кусков. */
   let hideReal = false;
-  /** @type {Map<string, {p: WebGLProgram, u: Record<string, WebGLUniformLocation|null>|null, fs: WebGLShader}>} */
+  /**
+   * Что материалу уже передано (пока не изменилось — не пересылаем): размер и
+   * рама холста, положение рисунка, обрезка и числа материала (их объекты
+   * живут один кадр, поэтому рядом номер кадра), число детей, картинка.
+   * @typedef {{w: number, h: number, fr: number, d: number, m0: number, m1: number, m2: number, m3: number, m4: number, m5: number,
+   *   clip: Clip|null|undefined, clipF: number, kidN: number, u: Uniforms|null|undefined, uF: number, sn: number, tex: boolean}} Sent
+   */
+  /** @type {Map<string, {p: WebGLProgram, u: Record<string, WebGLUniformLocation|null>|null, fs: WebGLShader, c: Sent}>} */
   const progs = new Map();
+  /** @returns {Sent} */
+  const unsent = () => ({ w: NaN, h: NaN, fr: NaN, d: NaN, m0: NaN, m1: NaN, m2: NaN, m3: NaN, m4: NaN, m5: NaN, clip: undefined, clipF: -1, kidN: -1, u: undefined, uF: -1, sn: 0, tex: false });
   // сборка шейдеров идёт параллельно, не держит страницу (где умеет)
   const PCS = G.getExtension('KHR_parallel_shader_compile');
 
@@ -320,7 +473,7 @@ export function createGLLayer(root) {
     G.bindAttribLocation(p, 2, 'aUV');
     G.bindAttribLocation(p, 3, 'aK');
     G.linkProgram(p);
-    got = { p, u: null, fs };
+    got = { p, u: null, fs, c: unsent() };
     progs.set(name, got);
     return got;
   }
@@ -337,7 +490,50 @@ export function createGLLayer(root) {
       for (const n of UNIFORMS) u[n] = G.getUniformLocation(got.p, n);
       got.u = u;
     }
-    return /** @type {{p: WebGLProgram, u: Record<string, WebGLUniformLocation|null>}} */ (got);
+    return /** @type {{p: WebGLProgram, u: Record<string, WebGLUniformLocation|null>, c: Sent}} */ (got);
+  }
+
+  /**
+   * Трафарет: в нём отмечено, где дети тела (под ними покрытие не видно).
+   * Браузер мог не дать трафарет — тогда дети вырезаются по-старому, в шейдере.
+   */
+  const hasStencil = !!G.getContextAttributes()?.stencil;
+  /**
+   * Видеокарта программная (её работу делает процессор: браузер проверок,
+   * телефон с запрещённой видеокартой). Такая отбрасывает точку по трафарету
+   * уже после шейдера, поэтому трафарет детей на ней не окупается.
+   */
+  const soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer());
+
+  /** Как видеокарту называет браузер. */
+  function renderer() {
+    const plain = String(G.getParameter(G.RENDERER) || '');
+    // Chrome и Safari настоящее имя отдают только через расширение; Firefox — сразу
+    if (plain && !/^webkit webgl$/i.test(plain) && !/^mozilla$/i.test(plain)) return plain;
+    const ext = G.getExtension('WEBGL_debug_renderer_info');
+    return String((ext && G.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || plain);
+  }
+  const maskP = /** @type {WebGLProgram} */ (G.createProgram());
+  G.attachShader(maskP, vs);
+  G.attachShader(maskP, shader(G.FRAGMENT_SHADER, MASK));
+  G.bindAttribLocation(maskP, 0, 'aPos');
+  G.bindAttribLocation(maskP, 1, 'aCol');
+  G.bindAttribLocation(maskP, 2, 'aUV');
+  G.bindAttribLocation(maskP, 3, 'aK');
+  G.linkProgram(maskP);
+  /** Числа материала трафарета: null — ещё не проверен, false — не собрался. */
+  /** @type {{uM: WebGLUniformLocation|null, uRes: WebGLUniformLocation|null}|null|false} */
+  let maskU = null;
+
+  /** Можно ли рисовать трафарет (материал собран, трафарет у холста есть). */
+  function maskReady() {
+    if (maskU === null) {
+      if (!hasStencil) maskU = false;
+      else if (PCS && !G.getProgramParameter(maskP, PCS.COMPLETION_STATUS_KHR)) return false;
+      else if (!G.getProgramParameter(maskP, G.LINK_STATUS)) maskU = false;
+      else maskU = { uM: G.getUniformLocation(maskP, 'uM'), uRes: G.getUniformLocation(maskP, 'uRes') };
+    }
+    return !!maskU;
   }
 
   const vao = G.createVertexArray();
@@ -379,6 +575,20 @@ export function createGLLayer(root) {
   let frameR = 0;
   /** Ширина мягкого края в точках сцены: одна точка экрана. */
   let aa = 1;
+  /** Планы покрытий этого кадра: границы тела на холсте и фигуры его детей. @type {Map<Clip, Plan>} */
+  const plans = new Map();
+  /** Чьи дети сейчас отмечены в трафарете. @type {Clip|null} */
+  let maskOf = null;
+  /** Трафарет чист: после очистки кадра в него ещё не рисовали. */
+  let stencilClean = false;
+  /** Что сейчас включено у видеокарты: ножницы (чей план), проверка трафарета, наложение. */
+  /** @type {Plan|null} */
+  let scOn = null;
+  /** Ножницы стоят по границам трафарета (не по плану): следующий проход поставит свои. */
+  const MASK_BOX = /** @type {Plan} */ ({});
+  let stOn = false;
+  /** @type {boolean|null} */
+  let lastAdd = null;
 
   /** @param {number} n вершин */
   function room(n) {
@@ -421,14 +631,27 @@ export function createGLLayer(root) {
   }
 
   /**
-   * Четырёхугольник мягкого мазка: углы p0..p3 (по кругу), uv углов.
-   * @param {number[]} P  [x0,y0, x1,y1, x2,y2, x3,y3]
-   * @param {number[]} UV [u0,v0, …]
+   * Четырёхугольник мягкого мазка: углы 0..3 по кругу (x, y) и их uv. Числами,
+   * а не массивами: мазков в кадре тысячи, временные массивы — лишний мусор.
+   * @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 @param {number} x2 @param {number} y2 @param {number} x3 @param {number} y3
+   * @param {number} u0 @param {number} v0 @param {number} u1 @param {number} v1 @param {number} u2 @param {number} v2 @param {number} u3 @param {number} v3
    * @param {RGB} c @param {number} a @param {number} k @param {number} k1 @param {number} k2 @param {number} k3
    */
-  function quad4(P, UV, c, a, k, k1, k2, k3) {
+  function quad4(x0, y0, x1, y1, x2, y2, x3, y3, u0, v0, u1, v1, u2, v2, u3, v3, c, a, k, k1, k2, k3) {
     room(6);
-    for (const j of [0, 1, 2, 0, 2, 3]) vert(P[j * 2], P[j * 2 + 1], c, a, UV[j * 2], UV[j * 2 + 1], k, k1, k2, k3);
+    vert(x0, y0, c, a, u0, v0, k, k1, k2, k3);
+    vert(x1, y1, c, a, u1, v1, k, k1, k2, k3);
+    vert(x2, y2, c, a, u2, v2, k, k1, k2, k3);
+    vert(x0, y0, c, a, u0, v0, k, k1, k2, k3);
+    vert(x2, y2, c, a, u2, v2, k, k1, k2, k3);
+    vert(x3, y3, c, a, u3, v3, k, k1, k2, k3);
+  }
+
+  /** Цвета материала — только светлые. @param {Uniforms} u */
+  function lights(u) {
+    if (u.k1) light(u.k1);
+    if (u.k2) light(u.k2);
+    if (u.k3) light(u.k3);
   }
 
   const pen = {
@@ -461,10 +684,12 @@ export function createGLLayer(root) {
       const cc = core >= 1 ? 1 - aa / Math.max(aa, Math.min(R, ry) + aa) : core;
       const cs = Math.cos(rot);
       const sn = Math.sin(rot);
-      /** @type {number[]} */
-      const P = [];
-      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.push(x + u * ex * cs - v * ey * sn, y + u * ex * sn + v * ey * cs);
-      quad4(P, [-1, -1, 1, -1, 1, 1, -1, 1], c, a, 1, cc, 0, 0);
+      // углы (u, v) = (−1,−1), (1,−1), (1,1), (−1,1): x + u·ex·cs − v·ey·sn, y + u·ex·sn + v·ey·cs
+      const xc = ex * cs;
+      const xs = ex * sn;
+      const yc = ey * cs;
+      const ys = ey * sn;
+      quad4(x - xc + ys, y - xs - yc, x + xc + ys, y + xs - yc, x + xc - ys, y + xs + yc, x - xc - ys, y - xs + yc, -1, -1, 1, -1, 1, 1, -1, 1, c, a, 1, cc, 0, 0);
     },
 
     /**
@@ -478,7 +703,7 @@ export function createGLLayer(root) {
       const hw = w / 2 + aa;
       const ext = R + hw;
       const core = (w / 2 / hw) * (1 - soft);
-      quad4([x - ext, y - ext, x + ext, y - ext, x + ext, y + ext, x - ext, y + ext], [-1, -1, 1, -1, 1, 1, -1, 1], c, a, 2, core, R / ext, hw / ext);
+      quad4(x - ext, y - ext, x + ext, y - ext, x + ext, y + ext, x - ext, y + ext, -1, -1, 1, -1, 1, 1, -1, 1, c, a, 2, core, R / ext, hw / ext);
     },
 
     /**
@@ -609,10 +834,11 @@ export function createGLLayer(root) {
       /** @type {Run} */ (cur).count += cnt;
       if (!caps) return;
       // круглые концы: полукруг за последней точкой
-      for (const [i, s] of [[0, -1], [n - 1, 1]]) {
+      for (let e = 0; e < 2; e++) {
+        const i = e ? n - 1 : 0;
         const a0 = aN ? /** @type {number} */ (a) : /** @type {number[]} */ (a)[i];
         if (a0 <= 0.001) continue;
-        const k = s < 0 ? 1 : n - 2;
+        const k = e ? n - 2 : 1;
         let dx = pts[i * 2] - pts[k * 2];
         let dy = pts[i * 2 + 1] - pts[k * 2 + 1];
         const l = Math.hypot(dx, dy) || 1;
@@ -625,7 +851,7 @@ export function createGLLayer(root) {
         const y = pts[i * 2 + 1];
         const px = -dy * h;
         const py = dx * h;
-        quad4([x + px, y + py, x + px + dx * h, y + py + dy * h, x - px + dx * h, y - py + dy * h, x - px, y - py], [0, 1, 1, 1, 1, -1, 0, -1], c, a0, 1, cc, 0, 0);
+        quad4(x + px, y + py, x + px + dx * h, y + py + dy * h, x - px + dx * h, y - py + dy * h, x - px, y - py, 0, 1, 1, 1, 1, -1, 0, -1, c, a0, 1, cc, 0, 0);
       }
     },
 
@@ -653,18 +879,20 @@ export function createGLLayer(root) {
           const A0 = cols[q];
           const A1 = cols[q + 1];
           if (A0.a <= 0.001 && A1.a <= 0.001) continue;
-          const pi0 = [cx + (rim[i * 2] - cx) * t0, cy + (rim[i * 2 + 1] - cy) * t0];
-          const pj0 = [cx + (rim[j * 2] - cx) * t0, cy + (rim[j * 2 + 1] - cy) * t0];
-          const pi1 = [cx + (rim[i * 2] - cx) * t1, cy + (rim[i * 2 + 1] - cy) * t1];
-          const pj1 = [cx + (rim[j * 2] - cx) * t1, cy + (rim[j * 2 + 1] - cy) * t1];
+          const i0x = cx + (rim[i * 2] - cx) * t0;
+          const i0y = cy + (rim[i * 2 + 1] - cy) * t0;
+          const i1x = cx + (rim[i * 2] - cx) * t1;
+          const i1y = cy + (rim[i * 2 + 1] - cy) * t1;
+          const j1x = cx + (rim[j * 2] - cx) * t1;
+          const j1y = cy + (rim[j * 2 + 1] - cy) * t1;
           room(6);
-          vert(pi0[0], pi0[1], A0.c, A0.a, 0, 0, 0, 0, 0, 0);
-          vert(pi1[0], pi1[1], A1.c, A1.a, 0, 0, 0, 0, 0, 0);
-          vert(pj1[0], pj1[1], A1.c, A1.a, 0, 0, 0, 0, 0, 0);
+          vert(i0x, i0y, A0.c, A0.a, 0, 0, 0, 0, 0, 0);
+          vert(i1x, i1y, A1.c, A1.a, 0, 0, 0, 0, 0, 0);
+          vert(j1x, j1y, A1.c, A1.a, 0, 0, 0, 0, 0, 0);
           if (t0 > 0) {
-            vert(pi0[0], pi0[1], A0.c, A0.a, 0, 0, 0, 0, 0, 0);
-            vert(pj1[0], pj1[1], A1.c, A1.a, 0, 0, 0, 0, 0, 0);
-            vert(pj0[0], pj0[1], A0.c, A0.a, 0, 0, 0, 0, 0, 0);
+            vert(i0x, i0y, A0.c, A0.a, 0, 0, 0, 0, 0, 0);
+            vert(j1x, j1y, A1.c, A1.a, 0, 0, 0, 0, 0, 0);
+            vert(cx + (rim[j * 2] - cx) * t0, cy + (rim[j * 2 + 1] - cy) * t0, A0.c, A0.a, 0, 0, 0, 0, 0, 0);
           }
         }
       }
@@ -708,7 +936,7 @@ export function createGLLayer(root) {
       light(tint);
       if (!ready('tex')) return;
       run('tex', null, src);
-      quad4([x, y, x + w, y, x + w, y + h, x, y + h], [0, 0, 1, 0, 1, 1, 0, 1], tint, a, 0, amount, 0, 0);
+      quad4(x, y, x + w, y, x + w, y + h, x, y + h, 0, 0, 1, 0, 1, 1, 0, 1, tint, a, 0, amount, 0, 0);
     },
 
     /**
@@ -783,7 +1011,7 @@ export function createGLLayer(root) {
     matPoly(name, xy, u, a = 1, k = 0) {
       const n = xy.length >> 1;
       if (n < 3 || a <= 0.001) return;
-      if (cur?.u !== u) for (const c of [u.k1, u.k2, u.k3]) if (c) light(c);
+      if (cur?.u !== u) lights(u);
       if (!ready(name)) return;
       run(name, u);
       let cx = 0;
@@ -816,10 +1044,10 @@ export function createGLLayer(root) {
      * @param {string} name @param {number[]} P [x0,y0, …, x3,y3] @param {Uniforms} u
      */
     matQuad(name, P, u) {
-      for (const k of [u.k1, u.k2, u.k3]) if (k) light(k);
+      lights(u);
       if (!ready(name)) return;
       run(name, u);
-      quad4(P, P, WHITE, 1, 0, 0, 0, 0);
+      quad4(P[0], P[1], P[2], P[3], P[4], P[5], P[6], P[7], P[0], P[1], P[2], P[3], P[4], P[5], P[6], P[7], WHITE, 1, 0, 0, 0, 0);
       cur = null;
     },
 
@@ -833,11 +1061,13 @@ export function createGLLayer(root) {
      */
     mat(name, x, y, w, h, u, tex = null) {
       if (w <= 0 || h <= 0) return;
-      for (const k of [u.k1, u.k2, u.k3]) if (k) light(k);
+      lights(u);
       if (!ready(name)) return;
       if (tex) fixed.add(tex);
       run(name, u, tex);
-      quad4([x, y, x + w, y, x + w, y + h, x, y + h], [x, y, x + w, y, x + w, y + h, x, y + h], WHITE, 1, 0, 0, 0, 0);
+      const x1 = x + w;
+      const y1 = y + h;
+      quad4(x, y, x1, y, x1, y1, x, y1, x, y, x1, y, x1, y1, x, y1, WHITE, 1, 0, 0, 0, 0);
       cur = null;
     },
   };
@@ -879,6 +1109,8 @@ export function createGLLayer(root) {
     runs.length = 0;
     cur = null;
     addMode = false;
+    plans.clear();
+    maskOf = null;
   }
 
   /**
@@ -928,11 +1160,19 @@ export function createGLLayer(root) {
   const KR = new Float32Array(MAX_KIDS * 4);
   const SA = new Float32Array(MAX_SPOTS * 4);
   const SB = new Float32Array(MAX_SPOTS * 4);
+  /** Положение рисунка для видеокарты (3×3 по столбцам); третья строка всегда 0, 0, 1. */
+  const M9 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  const UNIT9 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
   /** Какой материал сейчас включён (между проходами одного кадра не включаем заново). @type {string|null} */
   let lastProg = null;
 
-  /** Включить материал прохода и передать его числа. @param {Run} r */
+  /**
+   * Включить материал прохода и передать его числа. Число, которое материал
+   * уже получил и которое с тех пор не изменилось, не пересылается (TUNE.cache):
+   * картинка от этого не зависит, а вызовов видеокарты в кадре в разы меньше.
+   * @param {Run} r
+   */
   function setup(r) {
     const P = program(r.prog);
     if (lastProg !== r.prog) {
@@ -940,59 +1180,473 @@ export function createGLLayer(root) {
       lastProg = r.prog;
     }
     const U = P.u;
-    if (r.add) G.blendFunc(G.ONE, G.ONE);
-    else G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA);
+    const C = P.c;
+    const all = !TUNE.cache;
+    if (all || lastAdd !== r.add) {
+      if (r.add) G.blendFunc(G.ONE, G.ONE);
+      else G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA);
+      lastAdd = r.add;
+    }
     const M = r.M;
-    G.uniformMatrix3fv(U.uM, false, [M[0], M[1], 0, M[2], M[3], 0, M[4], M[5], 1]);
-    G.uniform2f(U.uRes, W, H);
-    G.uniform4f(U.uFrame, W, H, frameR, 1 / dpr);
+    if (all || C.m0 !== M[0] || C.m1 !== M[1] || C.m2 !== M[2] || C.m3 !== M[3] || C.m4 !== M[4] || C.m5 !== M[5]) {
+      M9[0] = C.m0 = M[0];
+      M9[1] = C.m1 = M[1];
+      M9[3] = C.m2 = M[2];
+      M9[4] = C.m3 = M[3];
+      M9[6] = C.m4 = M[4];
+      M9[7] = C.m5 = M[5];
+      G.uniformMatrix3fv(U.uM, false, M9);
+    }
+    if (all || C.w !== W || C.h !== H || C.fr !== frameR || C.d !== dpr) {
+      C.w = W;
+      C.h = H;
+      C.fr = frameR;
+      C.d = dpr;
+      G.uniform2f(U.uRes, W, H);
+      G.uniform4f(U.uFrame, W, H, frameR, 1 / dpr);
+    }
     const c = r.clip;
-    G.uniform1i(U.uClip, c ? 1 : 0);
-    if (c) {
-      G.uniform4f(U.uBody, c.rect.x, c.rect.y, c.rect.w, c.rect.h);
-      G.uniform1f(U.uBodyR, c.r);
-      const n = Math.min(MAX_KIDS, c.kids.length);
-      for (let i = 0; i < n; i++) {
-        const k = c.kids[i];
-        KA.set([k.inv[0], k.inv[1], k.inv[2], k.inv[3]], i * 4);
-        KB.set([k.inv[4], k.inv[5], k.r, 0], i * 4);
-        KR.set([k.rect.x, k.rect.y, k.rect.w, k.rect.h], i * 4);
+    const kn = c ? Math.min(MAX_KIDS, c.kids.length) : 0;
+    if (all || C.clip !== c || C.clipF !== frameNo) {
+      C.clip = c;
+      C.clipF = frameNo;
+      G.uniform1i(U.uClip, c ? 1 : 0);
+      if (c) {
+        G.uniform4f(U.uBody, c.rect.x, c.rect.y, c.rect.w, c.rect.h);
+        G.uniform1f(U.uBodyR, c.r);
+        for (let i = 0; i < kn; i++) {
+          const k = c.kids[i];
+          const o = i * 4;
+          KA[o] = k.inv[0];
+          KA[o + 1] = k.inv[1];
+          KA[o + 2] = k.inv[2];
+          KA[o + 3] = k.inv[3];
+          KB[o] = k.inv[4];
+          KB[o + 1] = k.inv[5];
+          KB[o + 2] = k.r;
+          KB[o + 3] = 0;
+          KR[o] = k.rect.x;
+          KR[o + 1] = k.rect.y;
+          KR[o + 2] = k.rect.w;
+          KR[o + 3] = k.rect.h;
+        }
+        if (kn) {
+          G.uniform4fv(U.uKidA, KA);
+          G.uniform4fv(U.uKidB, KB);
+          G.uniform4fv(U.uKidR, KR);
+        }
       }
-      G.uniform1i(U.uKidN, n);
-      if (n) {
-        G.uniform4fv(U.uKidA, KA);
-        G.uniform4fv(U.uKidB, KB);
-        G.uniform4fv(U.uKidR, KR);
-      }
-    } else G.uniform1i(U.uKidN, 0);
+    }
+    kids(P, kn);
     const u = r.u;
-    if (u) {
+    if (u && (all || C.u !== u || C.uF !== frameNo)) {
+      C.u = u;
+      C.uF = frameNo;
       G.uniform1f(U.uT, u.t ?? 0);
-      for (const [key, loc] of /** @type {const} */ ([['a', 'uA'], ['b', 'uB'], ['c', 'uC'], ['d', 'uD']])) {
-        const v = u[key] ?? [0, 0, 0, 0];
-        G.uniform4f(U[loc], v[0] ?? 0, v[1] ?? 0, v[2] ?? 0, v[3] ?? 0);
+      four(U.uA, u.a);
+      four(U.uB, u.b);
+      four(U.uC, u.c);
+      four(U.uD, u.d);
+      three(U.uK1, u.k1);
+      three(U.uK2, u.k2);
+      three(U.uK3, u.k3);
+      // пятна: материалу без пятен их не шлём вовсе; нули поверх нулей — тоже
+      if (U.uS || U.uS2 || U.uSN) {
+        const s = u.s;
+        const n = s ? Math.min(MAX_SPOTS, s.length) : 0;
+        if (all || n || C.sn) {
+          SA.fill(0);
+          SB.fill(0);
+          for (let i = 0; i < n; i++) {
+            const o = i * 4;
+            const v = /** @type {number[][]} */ (s)[i];
+            SA[o] = v[0] ?? 0;
+            SA[o + 1] = v[1] ?? 0;
+            SA[o + 2] = v[2] ?? 0;
+            SA[o + 3] = v[3] ?? 0;
+            const v2 = u.s2?.[i];
+            if (v2) {
+              SB[o] = v2[0] ?? 0;
+              SB[o + 1] = v2[1] ?? 0;
+              SB[o + 2] = v2[2] ?? 0;
+              SB[o + 3] = v2[3] ?? 0;
+            }
+          }
+          G.uniform4fv(U.uS, SA);
+          G.uniform4fv(U.uS2, SB);
+          C.sn = n;
+        }
+        G.uniform1i(U.uSN, n);
       }
-      for (const [key, loc] of /** @type {const} */ ([['k1', 'uK1'], ['k2', 'uK2'], ['k3', 'uK3']])) {
-        const v = u[key] ?? [255, 255, 255];
-        G.uniform3f(U[loc], v[0] / 255, v[1] / 255, v[2] / 255);
-      }
-      const s = u.s ?? [];
-      const n = Math.min(MAX_SPOTS, s.length);
-      SA.fill(0);
-      SB.fill(0);
-      for (let i = 0; i < n; i++) {
-        SA.set([s[i][0] ?? 0, s[i][1] ?? 0, s[i][2] ?? 0, s[i][3] ?? 0], i * 4);
-        const s2 = u.s2?.[i];
-        if (s2) SB.set([s2[0] ?? 0, s2[1] ?? 0, s2[2] ?? 0, s2[3] ?? 0], i * 4);
-      }
-      G.uniform1i(U.uSN, n);
-      G.uniform4fv(U.uS, SA);
-      G.uniform4fv(U.uS2, SB);
     }
     if (r.tex) {
       texOf(r.tex);
-      G.uniform1i(U.uTex, 0);
+      if (all || !C.tex) {
+        G.uniform1i(U.uTex, 0);
+        C.tex = true;
+      }
     }
+    return P;
+  }
+
+  /** Четыре числа материала (нет — нули). @param {WebGLUniformLocation|null} loc @param {number[]|undefined} v */
+  function four(loc, v) {
+    if (v) G.uniform4f(loc, v[0] ?? 0, v[1] ?? 0, v[2] ?? 0, v[3] ?? 0);
+    else G.uniform4f(loc, 0, 0, 0, 0);
+  }
+
+  /** Цвет материала (нет — белый). @param {WebGLUniformLocation|null} loc @param {RGB|undefined} v */
+  function three(loc, v) {
+    if (v) G.uniform3f(loc, v[0] / 255, v[1] / 255, v[2] / 255);
+    else G.uniform3f(loc, 1, 1, 1);
+  }
+
+  /** Сколько детей проверяет обрезка в шейдере. @param {{u: Record<string, WebGLUniformLocation|null>, c: Sent}} P @param {number} n */
+  function kids(P, n) {
+    if (TUNE.cache && P.c.kidN === n) return;
+    P.c.kidN = n;
+    G.uniform1i(P.u.uKidN, n);
+  }
+
+  // ───────────── не закрашивать невидимое (engine/body/PERF.md) ─────────────
+  //
+  // Покрытие тела видно только внутри тела и не под его детьми. Раньше это
+  // решал шейдер в каждой точке: сначала считал цвет, потом обрезка множила
+  // его на ноль. Теперь точки, где обрезка заведомо даёт ноль, видеокарта
+  // отбрасывает до шейдера: за границами тела — ножницами, под детьми —
+  // трафаретом. Где обрезка не ровно ноль и не ровно единица (у самого края),
+  // всё считается как раньше, поэтому картинка та же точка в точку.
+
+  /**
+   * План покрытия: границы тела на холсте (для ножниц).
+   * @param {Clip} c @param {Mat} M
+   * @returns {Plan}
+   */
+  function planOf(c, M) {
+    const cw = cv.width;
+    const ch = cv.height;
+    const sx = cw / W;
+    const sy = ch / H;
+    /** @type {Plan} */
+    const p = { M, x0: 0, y0: 0, x1: cw, y1: ch, first: -1, outer: 0, inner: 0, holes: [], boxes: [], area: 0, cx0: Infinity, cy0: Infinity, cx1: -Infinity, cy1: -Infinity, mx0: 0, my0: 0, mx1: 0, my1: 0 };
+    const e = edgeGuard(dpr, M);
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (let i = 0; i < 4; i++) {
+      const x = i === 0 || i === 3 ? c.rect.x - e : c.rect.x + c.rect.w + e;
+      const y = i < 2 ? c.rect.y - e : c.rect.y + c.rect.h + e;
+      const X = (M[0] * x + M[2] * y + M[4]) * sx;
+      const Y = (M[1] * x + M[3] * y + M[5]) * sy;
+      minX = Math.min(minX, X);
+      maxX = Math.max(maxX, X);
+      minY = Math.min(minY, Y);
+      maxY = Math.max(maxY, Y);
+    }
+    // ещё по точке холста с каждой стороны: округления при переводе в точки
+    if (Number.isFinite(minX) && Number.isFinite(maxX) && Number.isFinite(minY) && Number.isFinite(maxY)) {
+      p.x0 = Math.max(0, Math.min(cw, Math.floor(minX) - 1));
+      p.y0 = Math.max(0, Math.min(ch, Math.floor(minY) - 1));
+      p.x1 = Math.max(0, Math.min(cw, Math.ceil(maxX) + 1));
+      p.y1 = Math.max(0, Math.min(ch, Math.ceil(maxY) + 1));
+    }
+    return p;
+  }
+
+  /**
+   * Фигуры детей тела для трафарета (кладутся в общий буфер вершин: звать до
+   * его отправки видеокарте). «Под ребёнком» — восьмиугольник внутри него: там
+   * обрезка даёт ровно ноль. «У края ребёнка» (только для TUNE.split) —
+   * прямоугольник ребёнка с запасом: вне его ребёнок обрезку не трогает.
+   * @param {Plan} p @param {Clip} c
+   */
+  function planKids(p, c) {
+    const n = Math.min(MAX_KIDS, c.kids.length);
+    if (!n) return;
+    for (let i = 0; i < n; i++) {
+      const m = c.kids[i].m;
+      if (!m || !Number.isFinite(m[0] + m[1] + m[2] + m[3] + m[4] + m[5])) return;
+    }
+    room(n * 24);
+    p.first = nv;
+    if (TUNE.split) {
+      for (let i = 0; i < n; i++) {
+        const k = c.kids[i];
+        const g = edgeGuard(dpr, k.m);
+        const x0 = k.rect.x - g;
+        const y0 = k.rect.y - g;
+        const x1 = k.rect.x + k.rect.w + g;
+        const y1 = k.rect.y + k.rect.h + g;
+        spot(k.m, x0, y0);
+        spot(k.m, x1, y0);
+        spot(k.m, x1, y1);
+        spot(k.m, x0, y0);
+        spot(k.m, x1, y1);
+        spot(k.m, x0, y1);
+      }
+    }
+    p.outer = nv - p.first;
+    for (let i = 0; i < n; i++) {
+      const k = c.kids[i];
+      const oct = innerOct(k.rect, k.r, edgeGuard(dpr, k.m));
+      if (!oct) continue;
+      const m = k.m;
+      /** @type {number[]} */
+      const hole = [];
+      const box = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let j = 0; j < 8; j++) {
+        const x = m[0] * oct[j * 2] + m[2] * oct[j * 2 + 1] + m[4];
+        const y = m[1] * oct[j * 2] + m[3] * oct[j * 2 + 1] + m[5];
+        hole.push(x, y);
+        box[0] = Math.min(box[0], x);
+        box[1] = Math.min(box[1], y);
+        box[2] = Math.max(box[2], x);
+        box[3] = Math.max(box[3], y);
+      }
+      p.holes.push(hole);
+      p.boxes.push(box);
+      for (let j = 1; j < 7; j++) {
+        spot(m, oct[0], oct[1]);
+        spot(m, oct[j * 2], oct[j * 2 + 1]);
+        spot(m, oct[j * 2 + 2], oct[j * 2 + 3]);
+      }
+    }
+    p.inner = nv - p.first - p.outer;
+    // под детьми ничего не нашлось (все дети крошечные): трафарет ни к чему
+    if (!p.inner) {
+      nv = p.first;
+      p.first = -1;
+      p.outer = 0;
+    }
+  }
+
+  /** Вершина фигуры трафарета: точка (x, y) тела с положением m. @param {Mat} m @param {number} x @param {number} y */
+  function spot(m, x, y) {
+    const i = nv * FV;
+    buf[i] = m[0] * x + m[2] * y + m[4];
+    buf[i + 1] = m[1] * x + m[3] * y + m[5];
+    buf.fill(0, i + 2, i + FV);
+    nv++;
+  }
+
+  /**
+   * Учесть проход в плане тела: общие границы покрытий (по всем вершинам) и их
+   * площадь (сумма треугольников; у длинных проходов — по выборке: это оценка
+   * «стоит ли отмечать детей», а не точное число).
+   * @param {Run} r @param {Plan} p
+   */
+  function span(r, p) {
+    let x0 = p.cx0;
+    let y0 = p.cy0;
+    let x1 = p.cx1;
+    let y1 = p.cy1;
+    for (let i = r.first * FV, e = (r.first + r.count) * FV; i < e; i += FV) {
+      const x = buf[i];
+      const y = buf[i + 1];
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+    p.cx0 = x0;
+    p.cy0 = y0;
+    p.cx1 = x1;
+    p.cy1 = y1;
+    const tris = (r.count / 3) | 0;
+    const step = Math.max(1, Math.ceil(tris / 96));
+    let sum = 0;
+    for (let t = 0; t < tris; t += step) {
+      const a = (r.first + t * 3) * FV;
+      const b = a + FV;
+      const c = b + FV;
+      sum += Math.abs((buf[b] - buf[a]) * (buf[c + 1] - buf[a + 1]) - (buf[c] - buf[a]) * (buf[b + 1] - buf[a + 1])) / 2;
+    }
+    p.area += sum * step;
+  }
+
+  /**
+   * Где отмечать детей: общие границы покрытий внутри границ тела, в точках
+   * холста. Возвращает площадь этих границ в единицах тела (0 — пусто).
+   * @param {Plan} p @param {Clip} c
+   */
+  function maskBox(p, c) {
+    const e = edgeGuard(dpr, p.M);
+    const lx0 = Math.max(p.cx0, c.rect.x - e);
+    const ly0 = Math.max(p.cy0, c.rect.y - e);
+    const lx1 = Math.min(p.cx1, c.rect.x + c.rect.w + e);
+    const ly1 = Math.min(p.cy1, c.rect.y + c.rect.h + e);
+    if (!(lx1 > lx0 && ly1 > ly0)) return 0;
+    const M = p.M;
+    const sx = cv.width / W;
+    const sy = cv.height / H;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (let i = 0; i < 4; i++) {
+      const x = i === 0 || i === 3 ? lx0 : lx1;
+      const y = i < 2 ? ly0 : ly1;
+      const X = (M[0] * x + M[2] * y + M[4]) * sx;
+      const Y = (M[1] * x + M[3] * y + M[5]) * sy;
+      minX = Math.min(minX, X);
+      maxX = Math.max(maxX, X);
+      minY = Math.min(minY, Y);
+      maxY = Math.max(maxY, Y);
+    }
+    if (!(Number.isFinite(minX) && Number.isFinite(maxX) && Number.isFinite(minY) && Number.isFinite(maxY))) return 0;
+    // по точке холста с каждой стороны, как у границ тела, и не шире их
+    p.mx0 = Math.max(p.x0, Math.floor(minX) - 1);
+    p.my0 = Math.max(p.y0, Math.floor(minY) - 1);
+    p.mx1 = Math.min(p.x1, Math.ceil(maxX) + 1);
+    p.my1 = Math.min(p.y1, Math.ceil(maxY) + 1);
+    if (!(p.mx1 > p.mx0 && p.my1 > p.my0)) return 0;
+    return (lx1 - lx0) * (ly1 - ly0);
+  }
+
+  /** Посчитать планы всех покрытий кадра (до отправки буфера вершин). */
+  function plan() {
+    const withKids = TUNE.kids && maskReady() && (TUNE.force || !(TUNE.soft ?? soft));
+    if (!TUNE.scissor && !withKids) return;
+    let any = false;
+    for (const r of runs) {
+      const c = r.clip;
+      if (!c || !r.count) continue;
+      let p = plans.get(c);
+      if (!p) {
+        p = planOf(c, r.M);
+        plans.set(c, p);
+      }
+      if (!withKids || !c.kids.length || p.M !== r.M) continue;
+      span(r, p);
+      any = true;
+    }
+    if (!any) return;
+    for (const [c, p] of plans) {
+      if (!c.kids.length || p.cx1 < p.cx0) continue;
+      const box = maskBox(p, c);
+      if (!box) continue;
+      const pays = p.area >= KIDS_PAY * box && Math.min(p.area, box) * dpr * dpr >= KIDS_MIN_PX;
+      if (TUNE.force || pays) planKids(p, c);
+    }
+  }
+
+  /** Ножницы: рисовать только в границах плана (null — весь холст). @param {Plan|null} p */
+  function scissor(p) {
+    if (p === scOn) return;
+    if (!p) G.disable(G.SCISSOR_TEST);
+    else {
+      if (!scOn) G.enable(G.SCISSOR_TEST);
+      G.scissor(p.x0, cv.height - p.y1, p.x1 - p.x0, p.y1 - p.y0);
+    }
+    scOn = p;
+  }
+
+  /** Ножницы на время рисования трафарета: только там, где лежат покрытия тела. @param {Plan} p */
+  function scissorMask(p) {
+    if (!scOn) G.enable(G.SCISSOR_TEST);
+    G.scissor(p.mx0, cv.height - p.my1, p.mx1 - p.mx0, p.my1 - p.my0);
+    scOn = MASK_BOX;
+  }
+
+  /** Проверка трафарета. @param {boolean} on */
+  function stencil(on) {
+    if (on === stOn) return;
+    if (on) G.enable(G.STENCIL_TEST);
+    else G.disable(G.STENCIL_TEST);
+    stOn = on;
+  }
+
+  /**
+   * Отметить в трафарете детей тела: 1 — у края ребёнка, 2 — под ребёнком, 0 — вдали от всех.
+   * @param {Plan} p @param {Clip} c
+   */
+  function mask(p, c) {
+    const U = /** @type {{uM: WebGLUniformLocation|null, uRes: WebGLUniformLocation|null}} */ (maskU);
+    // детей отмечаем только там, где лежат покрытия этого тела: дальше их проходы не рисуют
+    scissorMask(p);
+    stencil(true);
+    G.colorMask(false, false, false, false);
+    G.stencilMask(0xff);
+    if (!stencilClean) G.clear(G.STENCIL_BUFFER_BIT);
+    G.useProgram(maskP);
+    lastProg = null;
+    G.uniformMatrix3fv(U.uM, false, UNIT9);
+    G.uniform2f(U.uRes, W, H);
+    G.stencilOp(G.KEEP, G.KEEP, G.REPLACE);
+    if (p.outer) {
+      G.stencilFunc(G.ALWAYS, 1, 0xff);
+      G.drawArrays(G.TRIANGLES, p.first, p.outer);
+    }
+    G.stencilFunc(G.ALWAYS, 2, 0xff);
+    G.drawArrays(G.TRIANGLES, p.first + p.outer, p.inner);
+    // дальше в трафарет никто не пишет: видеокарта вправе проверять его до шейдера
+    G.stencilOp(G.KEEP, G.KEEP, G.KEEP);
+    G.stencilMask(0);
+    G.colorMask(true, true, true, true);
+    stencilClean = false;
+    maskOf = c;
+    if (meter.on) {
+      meter.calls += p.outer ? 2 : 1;
+      meter.masks++;
+    }
+  }
+
+  /**
+   * Нарисовать проход. Возвращает, сколько вызовов рисования ушло.
+   * @param {Run} r
+   */
+  function drawRun(r) {
+    const c = r.clip;
+    const got = c ? plans.get(c) : undefined;
+    const p = got && got.M === r.M ? got : null;
+    // тело целиком за холстом: его покрытие не видно
+    if (p && TUNE.scissor && (p.x1 <= p.x0 || p.y1 <= p.y0)) return 0;
+    const cut = !!(c && p && p.first >= 0 && TUNE.kids && maskU);
+    if (cut && maskOf !== c) mask(/** @type {Plan} */ (p), /** @type {Clip} */ (c));
+    scissor(p && TUNE.scissor ? p : null);
+    const P = setup(r);
+    if (!cut) {
+      stencil(false);
+      G.drawArrays(G.TRIANGLES, r.first, r.count);
+      return 1;
+    }
+    stencil(true);
+    if (!TUNE.split || !(/** @type {Plan} */ (p).outer)) {
+      // всё, кроме «под ребёнком»; обрезка проверяет детей везде
+      G.stencilFunc(G.NOTEQUAL, 2, 0xff);
+      G.drawArrays(G.TRIANGLES, r.first, r.count);
+      return 1;
+    }
+    // вдали от детей — без проверки детей; у края ребёнка — с проверкой
+    const kn = Math.min(MAX_KIDS, /** @type {Clip} */ (c).kids.length);
+    G.stencilFunc(G.EQUAL, 0, 0xff);
+    kids(P, 0);
+    G.drawArrays(G.TRIANGLES, r.first, r.count);
+    G.stencilFunc(G.EQUAL, 1, 0xff);
+    kids(P, kn);
+    G.drawArrays(G.TRIANGLES, r.first, r.count);
+    return 2;
+  }
+
+  /** Очистить холст (и трафарет) перед кадром. */
+  function wipe() {
+    scissor(null);
+    // трафарет чистим, только если в него рисовали (иначе он и так пуст)
+    if (hasStencil && !stencilClean) {
+      G.stencilMask(0xff);
+      G.clear(G.COLOR_BUFFER_BIT | G.STENCIL_BUFFER_BIT);
+      G.stencilMask(0);
+    } else G.clear(G.COLOR_BUFFER_BIT);
+    stencilClean = true;
+    maskOf = null;
+  }
+
+  /** Вернуть видеокарту в обычное состояние (после кадра). */
+  function rest() {
+    scissor(null);
+    stencil(false);
+    G.bindVertexArray(null);
   }
 
   /** Нарисовать всё, что набрано за кадр. */
@@ -1000,23 +1654,24 @@ export function createGLLayer(root) {
     if (lost || G.isContextLost()) return;
     G.viewport(0, 0, cv.width, cv.height);
     G.clearColor(0, 0, 0, 0);
-    G.clear(G.COLOR_BUFFER_BIT);
+    wipe();
     if (meter.on) meterReset();
     if (!nv) return;
     frameNo++;
+    plan();
     G.bindVertexArray(vao);
     G.bindBuffer(G.ARRAY_BUFFER, vbo);
     G.bufferData(G.ARRAY_BUFFER, buf.subarray(0, nv * FV), G.STREAM_DRAW);
     G.enable(G.BLEND);
     lastProg = null;
+    lastAdd = null;
     for (const r of runs) {
       if (!r.count) continue;
       if (hideReal && reals.has(r.prog)) continue;
-      setup(r);
-      G.drawArrays(G.TRIANGLES, r.first, r.count);
-      if (meter.on) meterCount(r);
+      const n = drawRun(r);
+      if (meter.on) meterCount(r, n);
     }
-    G.bindVertexArray(null);
+    rest();
   }
 
   // ───────────── измеритель (engine/body/PERF.md) ─────────────
@@ -1025,51 +1680,93 @@ export function createGLLayer(root) {
   // работе это одна проверка meter.on за кадр. Картинку не меняет никогда.
 
   /**
-   * Счётчики прошлого кадра: вызовы рисования, вершины и сколько точек холста
-   * закрашено (площадь треугольников в границах холста, до отбрасывания
-   * прозрачного: столько раз считался шейдер) — всего, по материалам и по рисункам.
-   * @type {{on: boolean, calls: number, verts: number, px: number, mats: Record<string, number>, tags: Record<string, number>}}
+   * Счётчики прошлого кадра: вызовы рисования (вместе с трафаретом), вершины и
+   * сколько точек холста закрашено (площадь треугольников в границах холста и
+   * ножниц, без мест под детьми, до отбрасывания прозрачного: столько раз
+   * считался шейдер) — всего, по материалам и по рисункам. masks — сколько раз
+   * за кадр в трафарете отмечали детей.
+   * @type {{on: boolean, calls: number, verts: number, px: number, masks: number, mats: Record<string, number>, tags: Record<string, number>}}
    */
-  const meter = { on: false, calls: 0, verts: 0, px: 0, mats: {}, tags: {} };
+  const meter = { on: false, calls: 0, verts: 0, px: 0, masks: 0, mats: {}, tags: {} };
 
   function meterReset() {
     meter.calls = 0;
     meter.verts = 0;
     meter.px = 0;
+    meter.masks = 0;
     meter.mats = {};
     meter.tags = {};
   }
 
-  /** @param {Run} r */
-  function meterCount(r) {
-    const px = areaOf(r);
-    meter.calls++;
-    meter.verts += r.count;
+  /** @param {Run} r @param {number} calls */
+  function meterCount(r, calls) {
+    const px = calls ? areaOf(r) : 0;
+    meter.calls += calls;
+    meter.verts += r.count * calls;
     meter.px += px;
     meter.mats[r.prog] = (meter.mats[r.prog] ?? 0) + px;
     meter.tags[r.tag] = (meter.tags[r.tag] ?? 0) + px;
   }
 
-  /** Сколько точек холста закрашивает проход (в границах холста). @param {Run} r */
+  /**
+   * Сколько точек холста закрашивает проход: в границах холста и ножниц, без
+   * мест под детьми тела (их отбрасывает трафарет).
+   * @param {Run} r
+   */
   function areaOf(r) {
     const M = r.M;
+    const got = r.clip ? plans.get(r.clip) : undefined;
+    const p = got && got.M === M ? got : null;
+    // границы в координатах сцены
+    let bx0 = 0;
+    let by0 = 0;
+    let bx1 = W;
+    let by1 = H;
+    if (p && TUNE.scissor) {
+      bx0 = (p.x0 * W) / cv.width;
+      bx1 = (p.x1 * W) / cv.width;
+      by0 = (p.y0 * H) / cv.height;
+      by1 = (p.y1 * H) / cv.height;
+      if (bx1 <= bx0 || by1 <= by0) return 0;
+    }
+    const holes = p && p.first >= 0 && TUNE.kids && maskU ? p.holes : null;
+    const boxes = p ? p.boxes : [];
+    const bw = bx1 - bx0;
+    const bh = by1 - by0;
     let sum = 0;
     for (let i = r.first, e = r.first + r.count; i + 2 < e; i += 3) {
       const a = i * FV;
       const b = a + FV;
       const c = b + FV;
-      sum += triInside(
-        M[0] * buf[a] + M[2] * buf[a + 1] + M[4],
-        M[1] * buf[a] + M[3] * buf[a + 1] + M[5],
-        M[0] * buf[b] + M[2] * buf[b + 1] + M[4],
-        M[1] * buf[b] + M[3] * buf[b + 1] + M[5],
-        M[0] * buf[c] + M[2] * buf[c + 1] + M[4],
-        M[1] * buf[c] + M[3] * buf[c + 1] + M[5],
-        W,
-        H,
-      );
+      const x0 = M[0] * buf[a] + M[2] * buf[a + 1] + M[4] - bx0;
+      const y0 = M[1] * buf[a] + M[3] * buf[a + 1] + M[5] - by0;
+      const x1 = M[0] * buf[b] + M[2] * buf[b + 1] + M[4] - bx0;
+      const y1 = M[1] * buf[b] + M[3] * buf[b + 1] + M[5] - by0;
+      const x2 = M[0] * buf[c] + M[2] * buf[c + 1] + M[4] - bx0;
+      const y2 = M[1] * buf[c] + M[3] * buf[c + 1] + M[5] - by0;
+      const s = triInside(x0, y0, x1, y1, x2, y2, bw, bh);
+      if (!s) continue;
+      sum += s;
+      if (!holes) continue;
+      // что из этого под детьми: вычесть
+      const minX = Math.max(0, Math.min(x0, x1, x2));
+      const maxX = Math.min(bw, Math.max(x0, x1, x2));
+      const minY = Math.max(0, Math.min(y0, y1, y2));
+      const maxY = Math.min(bh, Math.max(y0, y1, y2));
+      /** @type {number[]|null} */
+      let tri = null;
+      for (let k = 0; k < holes.length; k++) {
+        const h = holes[k];
+        const hb = boxes[k];
+        if (hb[2] - bx0 <= minX || hb[0] - bx0 >= maxX || hb[3] - by0 <= minY || hb[1] - by0 >= maxY) continue;
+        if (!tri) {
+          tri = [x0 + bx0, y0 + by0, x1 + bx0, y1 + by0, x2 + bx0, y2 + by0];
+          tri = cutPoly(cutPoly(cutPoly(cutPoly(tri, 1, 0, -bx0), -1, 0, bx1), 0, 1, -by0), 0, -1, by1);
+        }
+        if (tri.length >= 6) sum -= polyArea(polyInside(tri, h));
+      }
     }
-    return sum * dpr * dpr;
+    return Math.max(0, sum) * dpr * dpr;
   }
 
   const one = new Uint8Array(4);
@@ -1123,23 +1820,23 @@ export function createGLLayer(root) {
     G.bindBuffer(G.ARRAY_BUFFER, vbo);
     G.enable(G.BLEND);
     const all = () => {
-      G.clear(G.COLOR_BUFFER_BIT);
+      wipe();
       lastProg = null;
-      for (const r of live) {
-        setup(r);
-        G.drawArrays(G.TRIANGLES, r.first, r.count);
-      }
+      lastAdd = null;
+      for (const r of live) drawRun(r);
     };
     all();
-    const blank = timeOf(() => G.clear(G.COLOR_BUFFER_BIT), ms, 1, 64);
+    const blank = timeOf(wipe, ms, 1, 64);
     const frame = timeOf(all, ms * 2, 1, 32);
     if (o.runs !== false) {
       const each = o.budget ? Math.max(1.5, Math.min(ms, o.budget / Math.max(1, live.length))) : ms;
       for (const r of live) {
-        G.clear(G.COLOR_BUFFER_BIT);
+        wipe();
         lastProg = null;
-        setup(r);
-        const draw = () => G.drawArrays(G.TRIANGLES, r.first, r.count);
+        lastAdd = null;
+        // первый раз — вместе с трафаретом детей; дальше меряется только сам проход
+        drawRun(r);
+        const draw = () => drawRun(r);
         const B = 4;
         // пачка из B рисований и одного ожидания; цена ожидания (blank) делится на пачку
         const per = timeOf(draw, each, B, 256);
@@ -1158,12 +1855,13 @@ export function createGLLayer(root) {
     cur = keep;
     nv = first;
     G.bufferData(G.ARRAY_BUFFER, buf.subarray(0, (first + 6) * FV), G.STREAM_DRAW);
-    G.clear(G.COLOR_BUFFER_BIT);
+    wipe();
     lastProg = null;
-    setup(fill);
-    const unit = Math.max(0, timeOf(() => G.drawArrays(G.TRIANGLES, first, 6), ms, 4, 256) - blank / 4);
+    lastAdd = null;
+    drawRun(fill);
+    const unit = Math.max(0, timeOf(() => drawRun(fill), ms, 4, 256) - blank / 4);
     all();
-    G.bindVertexArray(null);
+    rest();
     return { frame, blank, unit, runs: list };
   }
 
@@ -1219,9 +1917,10 @@ export function createGLLayer(root) {
     },
     /** Что за видеокарта (для отчёта измерителя); браузер может не сказать. */
     get gpu() {
-      const ext = G.getExtension('WEBGL_debug_renderer_info');
-      return String((ext && G.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || G.getParameter(G.RENDERER) || '');
+      return lost || G.isContextLost() ? '' : renderer();
     },
+    /** Видеокарта программная: трафарет детей на ней не включается сам (см. TUNE.kids). */
+    soft,
     /** Контекст потерян: дальше рисует 2D. */
     get lost() {
       return lost || G.isContextLost();

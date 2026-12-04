@@ -8,10 +8,11 @@
 //   ?bench=1  замер по слоям: время двигает сам замер (нужны ?clock=virtual и
 //             ?seed), на каждый вид урона — сколько стоит кадр на этой
 //             видеокарте, что в нём самое дорогое и как цена зависит от чёткости;
-//   ?bench=2  замер плавности в настоящем времени: «Все» 13 видов подряд,
-//             доля долгих кадров; в конце общий отчёт с кнопкой «Скопировать».
+//   ?bench=2  замер плавности в настоящем времени без ускорений движка
+//             (?off=…): «Все» 13 видов подряд, доля долгих кадров;
+//   ?bench=3  то же с ускорениями; в конце общий отчёт с кнопкой «Скопировать».
 //
-// Кнопка «Замер» сама проходит оба шага (страница дважды перезагрузится).
+// Кнопка «Замер» сама проходит все три шага (страница трижды перезагрузится).
 // Тот же замер по слоям зовёт tools/perf.js (npm run perf) в браузере проверок.
 
 /** @typedef {{world: any, clock: any, strikes: any, strikeAt: Function, setMode: Function, DAMAGE: Record<string, any>, DAMAGE_ORDER: string[]}} Stand */
@@ -22,13 +23,40 @@ const FRAME = 1000 / 60;
 /** Сколько первых кадров удара меряется целиком (начало удара). */
 const START = 8;
 const STORE = 'app-stand-bench';
+/**
+ * Ускорения движка по ступеням (engine/body/gl/layer.js, TUNE): тот же кадр
+ * меряется без них, с каждой следующей ступенью, со всеми включёнными по
+ * умолчанию (all) и ещё с тем, что пока выключено и ждёт замера на телефонах (split).
+ * @type {[string, string[]][]}
+ */
+const TUNES = [
+  ['off', []],
+  ['scissor', ['scissor']],
+  ['kids', ['scissor', 'kids']],
+  ['all', ['scissor', 'kids', 'cache']],
+  ['split', ['scissor', 'kids', 'cache', 'split']],
+];
+/** Все выключатели ускорений движка, для адреса ?off=…. */
+const SWITCHES = ['scissor', 'kids', 'split', 'cache'];
+const ALL_OFF = SWITCHES.join(',');
+/** Какими видами замер бьёт ещё и по самой панели (покрытие во всю панель, дорогой и дешёвый материал). */
+export const PANEL_KINDS = ['acid', 'blunt', 'cold'];
 
 /** @param {number} v @param {number} [d] */
 const r = (v, d = 2) => Number(v.toFixed(d));
 
-/** Куда бьёт замер: карточка «Ловкость», как в проверках. @param {Stand} S */
-function target(S) {
-  const b = S.world.bodies.find((/** @type {any} */ x) => x.name === 'dex') ?? S.world.bodies.find((/** @type {any} */ x) => x.kind === 'card');
+/**
+ * Куда бьёт замер: карточка «Ловкость», как в проверках; panel — сама панель,
+ * щель между первой и второй карточкой (покрытие ложится на панель, а под
+ * карточками его не видно: здесь работает трафарет детей).
+ * @param {Stand} S @param {boolean} [panel]
+ */
+function target(S, panel = false) {
+  const find = (/** @type {string} */ name) => S.world.bodies.find((/** @type {any} */ x) => x.name === name);
+  const b = find('dex') ?? S.world.bodies.find((/** @type {any} */ x) => x.kind === 'card');
+  const P = find('panel');
+  const first = find('str');
+  if (panel && P && first) return { x: (first.rect.x + first.rect.w + b.rect.x) / 2, y: P.rect.y + (first.rect.y - P.rect.y) / 2 + first.rect.h * 0.5 };
   return { x: b.rect.x + b.rect.w * 0.55, y: b.rect.y + b.rect.h * 0.4 };
 }
 
@@ -44,8 +72,9 @@ function calm(S) {
  * время кадра вместе с видеокартой. Потом тот же удар ещё раз до самого
  * тяжёлого кадра: он меряется по слоям и в меньшей чёткости.
  * @param {Stand} S @param {string} kind
- * @param {{ms?: number, scale?: boolean, power?: number, budget?: number, rest?: () => Promise<unknown>}} [o]
+ * @param {{ms?: number, scale?: boolean, tune?: boolean, runs?: boolean, power?: number, panel?: boolean, budget?: number, rest?: () => Promise<unknown>}} [o]
  *   ms — сколько мерить каждое число; scale — ещё и тот же кадр в меньшей чёткости;
+ *   tune — ещё и тот же кадр без ускорений движка и с ними; panel — бить по панели, а не по карточке;
  *   budget — не больше стольких мс на все слои кадра (телефон: страница не должна замирать надолго);
  *   rest — передышка между замерами (телефон: дать браузеру показать ход и не счесть страницу зависшей)
  */
@@ -63,7 +92,7 @@ export async function profileKind(S, kind, o = {}) {
   const play = async (at, each) => {
     start = [];
     calm(S);
-    const p = target(S);
+    const p = target(S, o.panel);
     S.strikeAt({ kind, x: p.x, y: p.y, power: o.power ?? 3 });
     /** @type {{tick: number, js: number, calls: number, verts: number, px: number}[]} */
     const frames = [];
@@ -107,10 +136,27 @@ export async function profileKind(S, kind, o = {}) {
   let runs = [];
   /** @type {[number, number][]} */
   const scale = [];
+  /** @type {[string, number, number, number, number][]} */
+  const tune = [];
   if (heavy) {
     await play([heavy.f], () => {
-      const p = M.profile({ ms: o.ms ?? 10, budget: o.budget });
-      if (p) runs = p.runs;
+      if (o.runs !== false) {
+        const p = M.profile({ ms: o.ms ?? 10, budget: o.budget });
+        if (p) runs = p.runs;
+      }
+      // тот же кадр без ускорений движка и с ними: что они дают на этом устройстве
+      if (o.tune !== false) {
+        /** @type {Record<string, boolean|null>} */
+        const T = M.tune;
+        const keep = { ...T };
+        for (const [name, on] of TUNES) {
+          for (const k of SWITCHES) T[k] = on.includes(k);
+          const q = M.profile({ ms: o.ms ?? 10, runs: false });
+          if (q) tune.push([name, r(q.frame), r(q.js), r(M.last.px / 1e6), M.last.calls]);
+        }
+        Object.assign(T, keep);
+        M.profile({ ms: 1, runs: false });
+      }
       if (o.scale !== false) {
         const full = M.cap;
         const native = Math.min(full, globalThis.devicePixelRatio || 1);
@@ -174,6 +220,8 @@ export async function profileKind(S, kind, o = {}) {
       : null,
     /** самый тяжёлый кадр в разной чёткости: [чёткость, мс] */
     scale,
+    /** самый тяжёлый кадр без ускорений движка и с ними: [что включено, мс кадра, мс страницы, млн точек, вызовов] */
+    tune,
   };
 }
 
@@ -357,20 +405,31 @@ async function benchLayers(S) {
   const kinds = {};
   let i = 0;
   for (const kind of S.DAMAGE_ORDER) {
-    ui.text.textContent = `Шаг 1 из 2: меряю слои, ${++i} из ${S.DAMAGE_ORDER.length} (${S.DAMAGE[kind].name}).\nЭкран мигает, это нормально. Не сворачивай страницу.`;
+    ui.text.textContent = `Шаг 1 из 3: меряю слои, ${++i} из ${S.DAMAGE_ORDER.length} (${S.DAMAGE[kind].name}).\nЭкран мигает, это нормально. Не сворачивай страницу.`;
     await breath();
     // на телефоне: с передышками и с пределом времени на слои, чтобы страница не замирала надолго
     kinds[kind] = await profileKind(S, kind, { ms: 8, budget: 700, rest: breath });
   }
+  // удар по самой панели: покрытие под 13 карточками. Здесь видно, что на этой видеокарте
+  // дают трафарет детей (kids) и рисование двумя вызовами (split)
+  /** @type {Record<string, any>} */
+  const onPanel = {};
+  for (const kind of PANEL_KINDS) {
+    ui.text.textContent = `Шаг 1 из 3: удар по панели (${S.DAMAGE[kind].name}).\nЭкран мигает, это нормально. Не сворачивай страницу.`;
+    await breath();
+    const k = await profileKind(S, kind, { ms: 8, runs: false, scale: false, panel: true, power: 5, rest: breath });
+    onPanel[kind] = { heavy: k.heavy && { f: k.heavy.f, ms: k.heavy.ms, mpx: k.heavy.mpx }, mpx: k.mpx, calls: k.calls, tune: k.tune };
+  }
   const L = S.strikes.overlay.meter.last;
   try {
-    sessionStorage.setItem(STORE, JSON.stringify({ v: 1, when: new Date().toISOString(), ...deviceInfo(S), canvas: [L.w, L.h], kinds }));
+    sessionStorage.setItem(STORE, JSON.stringify({ v: 2, when: new Date().toISOString(), ...deviceInfo(S), canvas: [L.w, L.h], kinds, panel: onPanel }));
   } catch {
     /* хранилище закрыто — второй шаг покажет только плавность */
   }
   const q = new URLSearchParams(location.search);
   q.delete('clock');
   q.set('bench', '2');
+  q.set('off', ALL_OFF);
   location.search = q.toString();
 }
 
@@ -381,6 +440,28 @@ export function summary(rep, S) {
   if (real) {
     lines.push(`Плавность: ${real.frames} кадров, долгих ${real.slow} (${real.share}%). Обычный кадр ${real.p50} мс, худший ${real.max} мс.`);
     lines.push(`Чёткость в конце: ${real.dpr}. ${real.weak ? 'Телефон признан слабым.' : 'Слабым телефон не признан.'}`);
+  }
+  const was = rep.realOff;
+  if (was) lines.push(`Без ускорений движка было: долгих ${was.slow} из ${was.frames} (${was.share}%), худший кадр ${was.max} мс.`);
+  if (rep.kinds) {
+    // самые тяжёлые кадры всех видов вместе: без ускорений и с ними
+    let off = 0;
+    let on = 0;
+    for (const k of Object.values(rep.kinds)) {
+      const a = k.tune?.find((/** @type {any[]} */ t) => t[0] === 'off');
+      const b = k.tune?.find((/** @type {any[]} */ t) => t[0] === 'all');
+      if (a && b) {
+        off += a[1];
+        on += b[1];
+      }
+    }
+    if (off > 0) lines.push(`Самые тяжёлые кадры всех видов вместе: ${r(off, 0)} мс без ускорений, ${r(on, 0)} мс с ними.`);
+  }
+  if (rep.panel) {
+    for (const [kind, k] of Object.entries(rep.panel)) {
+      const t = /** @type {Record<string, any[]>} */ (Object.fromEntries((k.tune ?? []).map((/** @type {any[]} */ x) => [x[0], x])));
+      if (t.off && t.all) lines.push(`Удар по панели, ${S.DAMAGE[kind]?.name ?? kind}: ${t.off[1]} мс без ускорений, ${t.all[1]} мс с ними` + (t.split ? `, ${t.split[1]} мс двумя вызовами.` : '.'));
+    }
   }
   if (rep.kinds) {
     const worst = Object.entries(rep.kinds)
@@ -399,11 +480,15 @@ export function summary(rep, S) {
   return lines.join('\n');
 }
 
-/** Шаг 2: плавность в настоящем времени и общий отчёт. @param {Stand} S */
-async function benchReal(S) {
+/**
+ * Шаги 2 и 3: плавность в настоящем времени — сначала без ускорений движка
+ * (страница открыта с ?off=…), потом с ними; в конце общий отчёт.
+ * @param {Stand} S @param {boolean} last  это шаг 3 (с ускорениями)
+ */
+async function benchReal(S, last) {
   const ui = panel();
   ui.box.style.bottom = 'auto';
-  ui.text.textContent = 'Шаг 2 из 2: все 13 видов подряд в настоящем времени. Около 20 секунд, экран не трогай.';
+  ui.text.textContent = `Шаг ${last ? 3 : 2} из 3: все 13 видов подряд в настоящем времени${last ? '' : ', пока без ускорений'}. Около 20 секунд, экран не трогай.`;
   /** @type {Record<string, any>} */
   let rep = {};
   try {
@@ -411,8 +496,21 @@ async function benchReal(S) {
   } catch {
     rep = {};
   }
-  if (!rep.ua) rep = { v: 1, when: new Date().toISOString(), ...deviceInfo(S) };
+  if (!rep.ua) rep = { v: 2, when: new Date().toISOString(), ...deviceInfo(S) };
   await breath();
+  if (!last) {
+    rep.realOff = await realRun(S);
+    try {
+      sessionStorage.setItem(STORE, JSON.stringify(rep));
+    } catch {
+      /* хранилище закрыто — в отчёте не будет замера без ускорений */
+    }
+    const q = new URLSearchParams(location.search);
+    q.delete('off');
+    q.set('bench', '3');
+    location.search = q.toString();
+    return;
+  }
   rep.real = await realRun(S);
   ui.box.style.bottom = '0';
   ui.head.textContent = 'Замер готов';
@@ -451,6 +549,7 @@ async function benchReal(S) {
 export function start(S, q) {
   const bench = q.get('bench');
   if (bench === '1') void benchLayers(S);
-  else if (bench === '2') void benchReal(S);
+  else if (bench === '2') void benchReal(S, false);
+  else if (bench === '3') void benchReal(S, true);
   else hud(S);
 }

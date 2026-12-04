@@ -6,6 +6,9 @@
 //   npm run perf -- --out=tests/out/before.json      сохранить замер
 //   npm run perf -- --base=tests/out/before.json     сравнить с сохранённым («было → стало»)
 //
+// Под строкой каждого вида — его самый тяжёлый кадр без ускорений движка и с
+// ними (выключатели TUNE в engine/body/gl/layer.js): что даёт каждое на этой машине.
+//
 // Открывает стенд в браузере проверок, бьёт каждым видом по карточке и шагает
 // кадрами (время двигает замер, зерно случайности одно и то же). Считает:
 //   — закрашенные точки, вызовы рисования, вершины: числа точные, одинаковые на
@@ -78,6 +81,11 @@ try {
         top ? `${top[0]} ${top[1]} мс` : '',
       ]),
     );
+    // тот же тяжёлый кадр без ускорений движка и с ними (мс кадра; в скобках мс страницы)
+    if (k.tune?.length) {
+      const NAMES = /** @type {Record<string, string>} */ ({ off: 'без ускорений', scissor: 'ножницы', kids: 'и дети', split: 'и раздельно', all: 'все' });
+      console.log('        ' + k.tune.map((/** @type {any[]} */ t) => `${NAMES[t[0]] ?? t[0]} ${t[1]} мс (${t[2]}), ${t[3]} млн`).join(' → '));
+    }
   }
   const L = await page.evaluate(() => {
     const m = /** @type {any} */ (window).__stand.strikes.overlay.meter.last;
@@ -99,6 +107,8 @@ try {
   console.log(
     `Итого по пикам: закрашено ${was(tb?.mpx, r2(t.mpx))} млн точек, вызовов ${was(tb?.calls, t.calls)}, вершин ${was(tb?.verts, t.verts)}, тяжёлые кадры ${was(tb?.heavy, r2(t.heavy))} мс.`,
   );
+  const tune = (/** @type {string} */ name) => sum(rep, (k) => k.tune?.find((/** @type {any[]} */ t) => t[0] === name)?.[1] ?? 0);
+  if (tune('off')) console.log(`Тяжёлые кадры в этом же замере: без ускорений движка ${r2(tune('off'))} мс, со всеми ${r2(tune('all'))} мс.`);
   console.log(`Замер сохранён: ${out}`);
 } finally {
   await browser.close();

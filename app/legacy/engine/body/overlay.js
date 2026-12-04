@@ -3,7 +3,7 @@
 import { CH } from './kinds.js';
 import { seeded } from './rand.js';
 import { PAINT, GL_MATS, GL_REAL, roundRect } from './paint.js';
-import { createGLLayer } from './gl/layer.js';
+import { createGLLayer, TUNE } from './gl/layer.js';
 import { snapBody } from './gl/snap.js';
 export function createOverlay(scene, opts = {}) {
     var _a;
@@ -229,6 +229,7 @@ export function createOverlay(scene, opts = {}) {
     function draw() {
         var _a;
         mats.clear();
+        clips.clear();
         if (!items.length) {
             if (shown) {
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -328,7 +329,7 @@ export function createOverlay(scene, opts = {}) {
                     glx.item(M, it.clip ? clipOf(it.body) : null, it.paint);
                 }
                 else
-                    glx.item([1, 0, 0, 1, 0, 0], null, it.paint);
+                    glx.item(FREE, null, it.paint);
                 (P.gl)(glx.pen, it, env);
                 (_a = it.after) === null || _a === void 0 ? void 0 : _a.call(it, it);
             }
@@ -336,14 +337,21 @@ export function createOverlay(scene, opts = {}) {
         glx.end();
     }
     function clipOf(b) {
+        const got = clips.get(b);
+        if (got)
+            return got;
         const kids = [];
         for (const c of world.bodies) {
             if (c.parent !== b)
                 continue;
-            kids.push({ inv: inv(mat(c)), rect: c.rect, r: radius(c) });
+            const m = mat(c);
+            kids.push({ inv: inv(m), m, rect: c.rect, r: radius(c) });
         }
-        return { rect: b.rect, r: radius(b), kids };
+        const clip = { rect: b.rect, r: radius(b), kids };
+        clips.set(b, clip);
+        return clip;
     }
+    const clips = new Map();
     function pixels(o = {}) {
         if (!items.length)
             return { w: cv.width, h: cv.height, data: new Uint8ClampedArray(cv.width * cv.height * 4) };
@@ -351,16 +359,22 @@ export function createOverlay(scene, opts = {}) {
         if (glx)
             glx.hideReal = hide;
         let g = null;
+        const dt = env.dt;
+        if (o.still)
+            env.dt = 0;
         try {
             draw();
             g = glx && shownGL ? glx.read() : null;
+            if (hide) {
+                glx.hideReal = false;
+                draw();
+            }
         }
         finally {
             if (glx)
                 glx.hideReal = false;
+            env.dt = dt;
         }
-        if (hide)
-            draw();
         const w = cv.width;
         const h = cv.height;
         const two = cv.style.visibility === 'hidden' ? null : ctx.getImageData(0, 0, w, h).data;
@@ -447,6 +461,10 @@ export function createOverlay(scene, opts = {}) {
         get gpu() {
             return glx ? glx.gpu : '';
         },
+        tune: TUNE,
+        get soft() {
+            return glx ? glx.soft : false;
+        },
         sync() {
             if (glx && shownGL)
                 glx.sync();
@@ -462,6 +480,7 @@ export function createOverlay(scene, opts = {}) {
                 calls: m ? m.calls : 0,
                 verts: m ? m.verts : 0,
                 px: m ? m.px : 0,
+                masks: m ? m.masks : 0,
                 mats: m ? { ...m.mats } : {},
                 tags: m ? { ...m.tags } : {},
             };
@@ -526,6 +545,7 @@ function mul(A, B) {
         A[1] * B[4] + A[3] * B[5] + A[5],
     ];
 }
+const FREE = [1, 0, 0, 1, 0, 0];
 function inv(M) {
     const [a, b, c, d, e, f] = M;
     const det = a * d - b * c || 1e-9;

@@ -26,7 +26,7 @@
 import { CH } from './kinds.js';
 import { seeded } from './rand.js';
 import { PAINT, GL_MATS, GL_REAL, roundRect } from './paint.js';
-import { createGLLayer } from './gl/layer.js';
+import { createGLLayer, TUNE } from './gl/layer.js';
 import { snapBody } from './gl/snap.js';
 
 /** @typedef {import('./world.js').Body} Body */
@@ -359,6 +359,7 @@ export function createOverlay(scene, opts = {}) {
 
   function draw() {
     mats.clear();
+    clips.clear();
     if (!items.length) {
       if (shown) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -452,7 +453,7 @@ export function createOverlay(scene, opts = {}) {
         if (it.body) {
           const M = mat(it.body);
           glx.item(M, it.clip ? clipOf(it.body) : null, it.paint);
-        } else glx.item([1, 0, 0, 1, 0, 0], null, it.paint);
+        } else glx.item(FREE, null, it.paint);
         /** @type {NonNullable<typeof P.gl>} */ (P.gl)(glx.pen, it, env);
         it.after?.(it);
       }
@@ -461,24 +462,37 @@ export function createOverlay(scene, opts = {}) {
   }
 
   /**
-   * Обрезка покрытия WebGL: тело в своих координатах и его дети (обратное положение).
+   * Обрезка покрытия WebGL: тело в своих координатах и его дети (положение и
+   * обратное положение). Одна на тело за кадр: у всех покрытий тела она общая,
+   * поэтому движок отмечает детей в трафарете один раз, а не на каждое покрытие.
    * @param {Body} b
    * @returns {import('./gl/layer.js').Clip}
    */
   function clipOf(b) {
+    const got = clips.get(b);
+    if (got) return got;
     const kids = [];
     for (const c of world.bodies) {
       if (c.parent !== b) continue;
-      kids.push({ inv: inv(mat(c)), rect: c.rect, r: radius(c) });
+      const m = mat(c);
+      kids.push({ inv: inv(m), m, rect: c.rect, r: radius(c) });
     }
-    return { rect: b.rect, r: radius(b), kids };
+    const clip = { rect: b.rect, r: radius(b), kids };
+    clips.set(b, clip);
+    return clip;
   }
+
+  /** Обрезки тел за этот кадр (как положения: внутри кадра тело не движется). */
+  /** @type {Map<Body, import('./gl/layer.js').Clip>} */
+  const clips = new Map();
 
   /**
    * Что сейчас на холстах «над» (для проверок): точки RGBA без премультипликации,
    * WebGL поверх 2D. Перерисовывает кадр, чтобы прочитать WebGL в той же задаче.
    * Без настоящих кусков интерфейса (они — сама карточка), real: true — со всеми.
-   * @param {{real?: boolean}} [o]
+   * still: true — время рисунков при перерисовке стоит (частицы не улетают):
+   * тот же кадр можно прочитать несколько раз и сравнить.
+   * @param {{real?: boolean, still?: boolean}} [o]
    */
   function pixels(o = {}) {
     if (!items.length) return { w: cv.width, h: cv.height, data: new Uint8ClampedArray(cv.width * cv.height * 4) };
@@ -486,14 +500,20 @@ export function createOverlay(scene, opts = {}) {
     if (glx) glx.hideReal = hide;
     /** @type {ReturnType<NonNullable<typeof glx>['read']>|null} */
     let g = null;
+    const dt = env.dt;
+    if (o.still) env.dt = 0;
     try {
       draw();
       g = glx && shownGL ? glx.read() : null;
+      // на экране — снова со всеми кусками
+      if (hide) {
+        glx.hideReal = false;
+        draw();
+      }
     } finally {
       if (glx) glx.hideReal = false;
+      env.dt = dt;
     }
-    // на экране — снова со всеми кусками
-    if (hide) draw();
     const w = cv.width;
     const h = cv.height;
     const two = cv.style.visibility === 'hidden' ? null : ctx.getImageData(0, 0, w, h).data;
@@ -594,6 +614,16 @@ export function createOverlay(scene, opts = {}) {
     get gpu() {
       return glx ? glx.gpu : '';
     },
+    /**
+     * Выключатели ускорений движка (gl/layer.js, TUNE): scissor, kids, split,
+     * cache, force, soft. Картинка от них не зависит; переключить — чтобы это
+     * проверить и измерить, что каждое даёт на этом устройстве.
+     */
+    tune: TUNE,
+    /** Видеокарта программная (её работу делает процессор): трафарет детей сам не включается. */
+    get soft() {
+      return glx ? glx.soft : false;
+    },
     /** Дождаться видеокарты: после этого время кадра включает и её работу. */
     sync() {
       if (glx && shownGL) glx.sync();
@@ -601,7 +631,8 @@ export function createOverlay(scene, opts = {}) {
     /**
      * Счётчики прошлого нарисованного кадра: js — мс страницы на рисование;
      * calls — вызовов рисования; verts — вершин; px — закрашено точек холста
-     * (всего, по материалам mats и по рисункам tags).
+     * (всего, по материалам mats и по рисункам tags); masks — сколько раз за
+     * кадр отмечали в трафарете детей тела.
      */
     get last() {
       const m = glx ? glx.meter : null;
@@ -614,6 +645,7 @@ export function createOverlay(scene, opts = {}) {
         calls: m ? m.calls : 0,
         verts: m ? m.verts : 0,
         px: m ? m.px : 0,
+        masks: m ? m.masks : 0,
         mats: m ? { ...m.mats } : {},
         tags: m ? { ...m.tags } : {},
       };
@@ -696,6 +728,9 @@ function mul(A, B) {
     A[1] * B[4] + A[3] * B[5] + A[5],
   ];
 }
+
+/** Положение свободного рисунка: координаты сцены как есть. @type {Mat} */
+const FREE = [1, 0, 0, 1, 0, 0];
 
 /** Обратное положение. @param {Mat} M @returns {Mat} */
 function inv(M) {

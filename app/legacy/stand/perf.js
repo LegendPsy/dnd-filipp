@@ -4,10 +4,25 @@ export const SAMPLES = [2, 5, 9, 15, 24, 36, 54, 80, 120, 180, 260];
 const FRAME = 1000 / 60;
 const START = 8;
 const STORE = 'app-stand-bench';
+const TUNES = [
+    ['off', []],
+    ['scissor', ['scissor']],
+    ['kids', ['scissor', 'kids']],
+    ['all', ['scissor', 'kids', 'cache']],
+    ['split', ['scissor', 'kids', 'cache', 'split']],
+];
+const SWITCHES = ['scissor', 'kids', 'split', 'cache'];
+const ALL_OFF = SWITCHES.join(',');
+export const PANEL_KINDS = ['acid', 'blunt', 'cold'];
 const r = (v, d = 2) => Number(v.toFixed(d));
-function target(S) {
+function target(S, panel = false) {
     var _a;
-    const b = (_a = S.world.bodies.find((x) => x.name === 'dex')) !== null && _a !== void 0 ? _a : S.world.bodies.find((x) => x.kind === 'card');
+    const find = (name) => S.world.bodies.find((x) => x.name === name);
+    const b = (_a = find('dex')) !== null && _a !== void 0 ? _a : S.world.bodies.find((x) => x.kind === 'card');
+    const P = find('panel');
+    const first = find('str');
+    if (panel && P && first)
+        return { x: (first.rect.x + first.rect.w + b.rect.x) / 2, y: P.rect.y + (first.rect.y - P.rect.y) / 2 + first.rect.h * 0.5 };
     return { x: b.rect.x + b.rect.w * 0.55, y: b.rect.y + b.rect.h * 0.4 };
 }
 function calm(S) {
@@ -27,7 +42,7 @@ export async function profileKind(S, kind, o = {}) {
         var _a;
         start = [];
         calm(S);
-        const p = target(S);
+        const p = target(S, o.panel);
         S.strikeAt({ kind, x: p.x, y: p.y, power: (_a = o.power) !== null && _a !== void 0 ? _a : 3 });
         const frames = [];
         M.sync();
@@ -66,18 +81,34 @@ export async function profileKind(S, kind, o = {}) {
     const heavy = samples.reduce((a, b) => (!a || b.ms > a.ms ? b : a), (null));
     let runs = [];
     const scale = [];
+    const tune = [];
     if (heavy) {
         await play([heavy.f], () => {
-            var _a, _b;
-            const p = M.profile({ ms: (_a = o.ms) !== null && _a !== void 0 ? _a : 10, budget: o.budget });
-            if (p)
-                runs = p.runs;
+            var _a, _b, _c;
+            if (o.runs !== false) {
+                const p = M.profile({ ms: (_a = o.ms) !== null && _a !== void 0 ? _a : 10, budget: o.budget });
+                if (p)
+                    runs = p.runs;
+            }
+            if (o.tune !== false) {
+                const T = M.tune;
+                const keep = { ...T };
+                for (const [name, on] of TUNES) {
+                    for (const k of SWITCHES)
+                        T[k] = on.includes(k);
+                    const q = M.profile({ ms: (_b = o.ms) !== null && _b !== void 0 ? _b : 10, runs: false });
+                    if (q)
+                        tune.push([name, r(q.frame), r(q.js), r(M.last.px / 1e6), M.last.calls]);
+                }
+                Object.assign(T, keep);
+                M.profile({ ms: 1, runs: false });
+            }
             if (o.scale !== false) {
                 const full = M.cap;
                 const native = Math.min(full, globalThis.devicePixelRatio || 1);
                 for (const d of [native, 2, 1.5, 1].filter((d, i) => i === 0 || d < native)) {
                     M.cap = d;
-                    const q = M.profile({ ms: (_b = o.ms) !== null && _b !== void 0 ? _b : 10, runs: false });
+                    const q = M.profile({ ms: (_c = o.ms) !== null && _c !== void 0 ? _c : 10, runs: false });
                     if (q)
                         scale.push([d, r(q.frame)]);
                 }
@@ -124,6 +155,7 @@ export async function profileKind(S, kind, o = {}) {
             }
             : null,
         scale,
+        tune,
     };
 }
 export function deviceInfo(S) {
@@ -287,51 +319,83 @@ async function benchLayers(S) {
     const kinds = {};
     let i = 0;
     for (const kind of S.DAMAGE_ORDER) {
-        ui.text.textContent = `Шаг 1 из 2: меряю слои, ${++i} из ${S.DAMAGE_ORDER.length} (${S.DAMAGE[kind].name}).\nЭкран мигает, это нормально. Не сворачивай страницу.`;
+        ui.text.textContent = `Шаг 1 из 3: меряю слои, ${++i} из ${S.DAMAGE_ORDER.length} (${S.DAMAGE[kind].name}).\nЭкран мигает, это нормально. Не сворачивай страницу.`;
         await breath();
         kinds[kind] = await profileKind(S, kind, { ms: 8, budget: 700, rest: breath });
     }
+    const onPanel = {};
+    for (const kind of PANEL_KINDS) {
+        ui.text.textContent = `Шаг 1 из 3: удар по панели (${S.DAMAGE[kind].name}).\nЭкран мигает, это нормально. Не сворачивай страницу.`;
+        await breath();
+        const k = await profileKind(S, kind, { ms: 8, runs: false, scale: false, panel: true, power: 5, rest: breath });
+        onPanel[kind] = { heavy: k.heavy && { f: k.heavy.f, ms: k.heavy.ms, mpx: k.heavy.mpx }, mpx: k.mpx, calls: k.calls, tune: k.tune };
+    }
     const L = S.strikes.overlay.meter.last;
     try {
-        sessionStorage.setItem(STORE, JSON.stringify({ v: 1, when: new Date().toISOString(), ...deviceInfo(S), canvas: [L.w, L.h], kinds }));
+        sessionStorage.setItem(STORE, JSON.stringify({ v: 2, when: new Date().toISOString(), ...deviceInfo(S), canvas: [L.w, L.h], kinds, panel: onPanel }));
     }
     catch (_a) {
     }
     const q = new URLSearchParams(location.search);
     q.delete('clock');
     q.set('bench', '2');
+    q.set('off', ALL_OFF);
     location.search = q.toString();
 }
 export function summary(rep, S) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     const lines = [];
     const real = rep.real;
     if (real) {
         lines.push(`Плавность: ${real.frames} кадров, долгих ${real.slow} (${real.share}%). Обычный кадр ${real.p50} мс, худший ${real.max} мс.`);
         lines.push(`Чёткость в конце: ${real.dpr}. ${real.weak ? 'Телефон признан слабым.' : 'Слабым телефон не признан.'}`);
     }
+    const was = rep.realOff;
+    if (was)
+        lines.push(`Без ускорений движка было: долгих ${was.slow} из ${was.frames} (${was.share}%), худший кадр ${was.max} мс.`);
+    if (rep.kinds) {
+        let off = 0;
+        let on = 0;
+        for (const k of Object.values(rep.kinds)) {
+            const a = (_a = k.tune) === null || _a === void 0 ? void 0 : _a.find((t) => t[0] === 'off');
+            const b = (_b = k.tune) === null || _b === void 0 ? void 0 : _b.find((t) => t[0] === 'all');
+            if (a && b) {
+                off += a[1];
+                on += b[1];
+            }
+        }
+        if (off > 0)
+            lines.push(`Самые тяжёлые кадры всех видов вместе: ${r(off, 0)} мс без ускорений, ${r(on, 0)} мс с ними.`);
+    }
+    if (rep.panel) {
+        for (const [kind, k] of Object.entries(rep.panel)) {
+            const t = (Object.fromEntries(((_c = k.tune) !== null && _c !== void 0 ? _c : []).map((x) => [x[0], x])));
+            if (t.off && t.all)
+                lines.push(`Удар по панели, ${(_e = (_d = S.DAMAGE[kind]) === null || _d === void 0 ? void 0 : _d.name) !== null && _e !== void 0 ? _e : kind}: ${t.off[1]} мс без ускорений, ${t.all[1]} мс с ними` + (t.split ? `, ${t.split[1]} мс двумя вызовами.` : '.'));
+        }
+    }
     if (rep.kinds) {
         const worst = Object.entries(rep.kinds)
             .map(([kind, k]) => { var _a; return ([kind, Math.max(0, ...((_a = k.start) !== null && _a !== void 0 ? _a : []))]); })
             .sort((a, b) => b[1] - a[1])[0];
         if (worst)
-            lines.push(`Самое тяжёлое начало удара: ${(_b = (_a = S.DAMAGE[worst[0]]) === null || _a === void 0 ? void 0 : _a.name) !== null && _b !== void 0 ? _b : worst[0]}, ${worst[1]} мс на кадр.`);
+            lines.push(`Самое тяжёлое начало удара: ${(_g = (_f = S.DAMAGE[worst[0]]) === null || _f === void 0 ? void 0 : _f.name) !== null && _g !== void 0 ? _g : worst[0]}, ${worst[1]} мс на кадр.`);
         lines.push('', 'Самый тяжёлый кадр каждого вида (мс вместе с видеокартой) и что в нём дороже всего:');
         const rows = Object.entries(rep.kinds)
             .filter(([, k]) => k.heavy)
             .sort((a, b) => b[1].heavy.ms - a[1].heavy.ms);
         for (const [kind, k] of rows) {
             const top = k.heavy.top[0];
-            lines.push(`${(_d = (_c = S.DAMAGE[kind]) === null || _c === void 0 ? void 0 : _c.name) !== null && _d !== void 0 ? _d : kind}: ${k.heavy.ms} мс, ${k.mpx[1]} млн точек` + (top ? `\n    дороже всего ${top[0]}: ${top[1]} мс` : ''));
+            lines.push(`${(_j = (_h = S.DAMAGE[kind]) === null || _h === void 0 ? void 0 : _h.name) !== null && _j !== void 0 ? _j : kind}: ${k.heavy.ms} мс, ${k.mpx[1]} млн точек` + (top ? `\n    дороже всего ${top[0]}: ${top[1]} мс` : ''));
         }
     }
     return lines.join('\n');
 }
-async function benchReal(S) {
+async function benchReal(S, last) {
     var _a;
     const ui = panel();
     ui.box.style.bottom = 'auto';
-    ui.text.textContent = 'Шаг 2 из 2: все 13 видов подряд в настоящем времени. Около 20 секунд, экран не трогай.';
+    ui.text.textContent = `Шаг ${last ? 3 : 2} из 3: все 13 видов подряд в настоящем времени${last ? '' : ', пока без ускорений'}. Около 20 секунд, экран не трогай.`;
     let rep = {};
     try {
         rep = JSON.parse((_a = sessionStorage.getItem(STORE)) !== null && _a !== void 0 ? _a : '{}');
@@ -340,8 +404,21 @@ async function benchReal(S) {
         rep = {};
     }
     if (!rep.ua)
-        rep = { v: 1, when: new Date().toISOString(), ...deviceInfo(S) };
+        rep = { v: 2, when: new Date().toISOString(), ...deviceInfo(S) };
     await breath();
+    if (!last) {
+        rep.realOff = await realRun(S);
+        try {
+            sessionStorage.setItem(STORE, JSON.stringify(rep));
+        }
+        catch (_c) {
+        }
+        const q = new URLSearchParams(location.search);
+        q.delete('off');
+        q.set('bench', '3');
+        location.search = q.toString();
+        return;
+    }
     rep.real = await realRun(S);
     ui.box.style.bottom = '0';
     ui.head.textContent = 'Замер готов';
@@ -378,7 +455,9 @@ export function start(S, q) {
     if (bench === '1')
         void benchLayers(S);
     else if (bench === '2')
-        void benchReal(S);
+        void benchReal(S, false);
+    else if (bench === '3')
+        void benchReal(S, true);
     else
         hud(S);
 }
