@@ -340,5 +340,12 @@ Object.assign(window, {
 });
 const loading = (window).appLoading;
 const warmStep = loading === null || loading === void 0 ? void 0 : loading.step('Готовлю эффекты');
-strikes.overlay.warmup((done, total) => warmStep === null || warmStep === void 0 ? void 0 : warmStep.set(done / total)).then(() => warmStep === null || warmStep === void 0 ? void 0 : warmStep.done());
+const warmed = strikes.overlay.warmup((done, total) => warmStep === null || warmStep === void 0 ? void 0 : warmStep.set(done / total)).then(() => warmStep === null || warmStep === void 0 ? void 0 : warmStep.done());
+if (q.has('perf') || q.has('bench')) {
+    Promise.all([import('./perf.js'), warmed]).then(([m]) => {
+        const S = (window).__stand;
+        S.perf = m;
+        m.start(S, q);
+    });
+}
 document.documentElement.dataset.ready = '1';

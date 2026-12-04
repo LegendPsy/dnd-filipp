@@ -6,6 +6,7 @@ import { PAINT, GL_MATS, GL_REAL, roundRect } from './paint.js';
 import { createGLLayer } from './gl/layer.js';
 import { snapBody } from './gl/snap.js';
 export function createOverlay(scene, opts = {}) {
+    var _a;
     const world = scene.world;
     const root = scene.root;
     const cv = document.createElement('canvas');
@@ -32,6 +33,9 @@ export function createOverlay(scene, opts = {}) {
             glx.warm(name);
     }
     let shownGL = false;
+    let capDpr = (_a = opts.maxDpr) !== null && _a !== void 0 ? _a : 3;
+    let meterOn = false;
+    let drawMs = 0;
     let W = 0;
     let H = 0;
     let dpr = 1;
@@ -65,10 +69,9 @@ export function createOverlay(scene, opts = {}) {
         size();
     }
     function size() {
-        var _a;
         const w = root.offsetWidth;
         const h = root.offsetHeight;
-        const full = Math.min((_a = opts.maxDpr) !== null && _a !== void 0 ? _a : 3, globalThis.devicePixelRatio || 1);
+        const full = Math.min(capDpr, globalThis.devicePixelRatio || 1);
         const d = rung ? Math.min(full, LADDER[rung - 1]) : full;
         if (w !== W || h !== H || d !== dpr) {
             W = w;
@@ -125,11 +128,10 @@ export function createOverlay(scene, opts = {}) {
     const snaps = new WeakMap();
     const SNAP_PX = 250000;
     function snap(b) {
-        var _a;
         const el = (b.el);
         if (!el || b.rect.w < 2 || b.rect.h < 2)
             return null;
-        const full = Math.min((_a = opts.maxDpr) !== null && _a !== void 0 ? _a : 3, globalThis.devicePixelRatio || 1);
+        const full = Math.min(capDpr, globalThis.devicePixelRatio || 1);
         const scale = Math.max(1, Math.min(full, Math.sqrt(SNAP_PX / (b.rect.w * b.rect.h))));
         const key = `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`;
         const got = snaps.get(b);
@@ -243,7 +245,13 @@ export function createOverlay(scene, opts = {}) {
         if (glx && glx.lost)
             for (const it of items)
                 it.gl = false;
-        drawGL();
+        if (meterOn) {
+            const t0 = performance.now();
+            drawGL();
+            drawMs = performance.now() - t0;
+        }
+        else
+            drawGL();
         const any2d = items.some((it) => !it.gl);
         if (!any2d) {
             if (cv.style.visibility !== 'hidden') {
@@ -317,10 +325,10 @@ export function createOverlay(scene, opts = {}) {
                 env.low = it.low;
                 if (it.body) {
                     const M = mat(it.body);
-                    glx.item(M, it.clip ? clipOf(it.body) : null);
+                    glx.item(M, it.clip ? clipOf(it.body) : null, it.paint);
                 }
                 else
-                    glx.item([1, 0, 0, 1, 0, 0], null);
+                    glx.item([1, 0, 0, 1, 0, 0], null, it.paint);
                 (P.gl)(glx.pen, it, env);
                 (_a = it.after) === null || _a === void 0 ? void 0 : _a.call(it, it);
             }
@@ -421,9 +429,66 @@ export function createOverlay(scene, opts = {}) {
             tick();
         });
     }
+    const meter = {
+        get on() {
+            return meterOn;
+        },
+        set on(v) {
+            meterOn = !!v;
+            if (glx)
+                glx.meter.on = meterOn;
+        },
+        get cap() {
+            return capDpr;
+        },
+        set cap(v) {
+            capDpr = v;
+        },
+        get gpu() {
+            return glx ? glx.gpu : '';
+        },
+        sync() {
+            if (glx && shownGL)
+                glx.sync();
+        },
+        get last() {
+            const m = glx ? glx.meter : null;
+            return {
+                items: items.length,
+                dpr,
+                w: glx ? glx.canvas.width : cv.width,
+                h: glx ? glx.canvas.height : cv.height,
+                js: drawMs,
+                calls: m ? m.calls : 0,
+                verts: m ? m.verts : 0,
+                px: m ? m.px : 0,
+                mats: m ? { ...m.mats } : {},
+                tags: m ? { ...m.tags } : {},
+            };
+        },
+        profile(o = {}) {
+            var _a;
+            if (!glx || !shownGL || !items.length)
+                return null;
+            const dt = env.dt;
+            env.dt = 0;
+            try {
+                const n = (_a = o.js) !== null && _a !== void 0 ? _a : 4;
+                const t0 = performance.now();
+                for (let i = 0; i < n; i++)
+                    draw();
+                const js = (performance.now() - t0) / n;
+                return { js, ...glx.profile(o) };
+            }
+            finally {
+                env.dt = dt;
+            }
+        },
+    };
     return {
         canvas: cv,
         warmup,
+        meter,
         glCanvas: glx ? glx.canvas : null,
         get webgl() {
             return !!(glx && !glx.lost);

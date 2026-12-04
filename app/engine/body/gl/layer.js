@@ -172,6 +172,7 @@ vec4 shade(){
  * @property {number} first
  * @property {number} count
  * @property {TexImageSource|null} tex  картинка (только у рисунков картинкой)
+ * @property {string} tag  чей это проход: имя рисунка (для измерителя)
  */
 
 /**
@@ -181,6 +182,58 @@ vec4 shade(){
 function light(c) {
   if (Math.max(c[0], c[1], c[2]) < LIGHT_MIN) throw new Error(`Тёмный цвет в эффекте: ${c.join(',')}`);
   return c;
+}
+
+/**
+ * Площадь части треугольника внутри прямоугольника 0…w × 0…h (для измерителя:
+ * сколько точек холста закрашивает треугольник).
+ * @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 @param {number} x2 @param {number} y2
+ * @param {number} w @param {number} h
+ */
+export function triInside(x0, y0, x1, y1, x2, y2, w, h) {
+  const minX = Math.min(x0, x1, x2);
+  const maxX = Math.max(x0, x1, x2);
+  const minY = Math.min(y0, y1, y2);
+  const maxY = Math.max(y0, y1, y2);
+  if (maxX <= 0 || minX >= w || maxY <= 0 || minY >= h) return 0;
+  if (minX >= 0 && maxX <= w && minY >= 0 && maxY <= h) return Math.abs((x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)) / 2;
+  // обрезка по четырём сторонам (Сазерленд — Ходжмен), потом площадь многоугольника
+  let poly = [x0, y0, x1, y1, x2, y2];
+  /** @type {[number, number, number][]} сторона: ось (0 — x, 1 — y), граница, знак (внутри там, где sign·(v − lim) ≥ 0) */
+  const sides = [
+    [0, 0, 1],
+    [0, w, -1],
+    [1, 0, 1],
+    [1, h, -1],
+  ];
+  for (const [axis, lim, sign] of sides) {
+    /** @type {number[]} */
+    const out = [];
+    const n = poly.length >> 1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const ax = poly[i * 2];
+      const ay = poly[i * 2 + 1];
+      const bx = poly[j * 2];
+      const by = poly[j * 2 + 1];
+      const da = sign * ((axis ? ay : ax) - lim);
+      const db = sign * ((axis ? by : bx) - lim);
+      if (da >= 0) out.push(ax, ay);
+      if (da >= 0 !== db >= 0) {
+        const t = da / (da - db);
+        out.push(ax + (bx - ax) * t, ay + (by - ay) * t);
+      }
+    }
+    poly = out;
+    if (poly.length < 6) return 0;
+  }
+  let s = 0;
+  const n = poly.length >> 1;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    s += poly[i * 2] * poly[j * 2 + 1] - poly[j * 2] * poly[i * 2 + 1];
+  }
+  return Math.abs(s) / 2;
 }
 
 /**
@@ -317,6 +370,8 @@ export function createGLLayer(root) {
   let itemM = [1, 0, 0, 1, 0, 0];
   /** @type {Clip|null} */
   let itemClip = null;
+  /** Имя рисунка, который сейчас рисует (для измерителя). */
+  let itemTag = '';
   let addMode = false;
   let W = 1;
   let H = 1;
@@ -337,7 +392,7 @@ export function createGLLayer(root) {
   function run(prog, u, tex = null) {
     // один и тот же объект чисел (u) — тот же проход: много кусков одним вызовом
     if (cur && cur.u === u && cur.prog === prog && cur.add === addMode && cur.M === itemM && cur.clip === itemClip && cur.tex === tex) return cur;
-    cur = { prog, add: addMode, M: itemM, clip: itemClip, u, first: nv, count: 0, tex };
+    cur = { prog, add: addMode, M: itemM, clip: itemClip, u, first: nv, count: 0, tex, tag: itemTag };
     runs.push(cur);
     return cur;
   }
@@ -828,11 +883,12 @@ export function createGLLayer(root) {
 
   /**
    * Следующий рисунок: его положение (из своих координат в координаты сцены) и обрезка.
-   * @param {Mat} M @param {Clip|null} clip
+   * @param {Mat} M @param {Clip|null} clip @param {string} [tag]  имя рисунка (для измерителя)
    */
-  function item(M, clip) {
+  function item(M, clip, tag = '') {
     itemM = M;
     itemClip = clip;
+    itemTag = tag;
     addMode = false;
     cur = null;
   }
@@ -873,85 +929,242 @@ export function createGLLayer(root) {
   const SA = new Float32Array(MAX_SPOTS * 4);
   const SB = new Float32Array(MAX_SPOTS * 4);
 
+  /** Какой материал сейчас включён (между проходами одного кадра не включаем заново). @type {string|null} */
+  let lastProg = null;
+
+  /** Включить материал прохода и передать его числа. @param {Run} r */
+  function setup(r) {
+    const P = program(r.prog);
+    if (lastProg !== r.prog) {
+      G.useProgram(P.p);
+      lastProg = r.prog;
+    }
+    const U = P.u;
+    if (r.add) G.blendFunc(G.ONE, G.ONE);
+    else G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA);
+    const M = r.M;
+    G.uniformMatrix3fv(U.uM, false, [M[0], M[1], 0, M[2], M[3], 0, M[4], M[5], 1]);
+    G.uniform2f(U.uRes, W, H);
+    G.uniform4f(U.uFrame, W, H, frameR, 1 / dpr);
+    const c = r.clip;
+    G.uniform1i(U.uClip, c ? 1 : 0);
+    if (c) {
+      G.uniform4f(U.uBody, c.rect.x, c.rect.y, c.rect.w, c.rect.h);
+      G.uniform1f(U.uBodyR, c.r);
+      const n = Math.min(MAX_KIDS, c.kids.length);
+      for (let i = 0; i < n; i++) {
+        const k = c.kids[i];
+        KA.set([k.inv[0], k.inv[1], k.inv[2], k.inv[3]], i * 4);
+        KB.set([k.inv[4], k.inv[5], k.r, 0], i * 4);
+        KR.set([k.rect.x, k.rect.y, k.rect.w, k.rect.h], i * 4);
+      }
+      G.uniform1i(U.uKidN, n);
+      if (n) {
+        G.uniform4fv(U.uKidA, KA);
+        G.uniform4fv(U.uKidB, KB);
+        G.uniform4fv(U.uKidR, KR);
+      }
+    } else G.uniform1i(U.uKidN, 0);
+    const u = r.u;
+    if (u) {
+      G.uniform1f(U.uT, u.t ?? 0);
+      for (const [key, loc] of /** @type {const} */ ([['a', 'uA'], ['b', 'uB'], ['c', 'uC'], ['d', 'uD']])) {
+        const v = u[key] ?? [0, 0, 0, 0];
+        G.uniform4f(U[loc], v[0] ?? 0, v[1] ?? 0, v[2] ?? 0, v[3] ?? 0);
+      }
+      for (const [key, loc] of /** @type {const} */ ([['k1', 'uK1'], ['k2', 'uK2'], ['k3', 'uK3']])) {
+        const v = u[key] ?? [255, 255, 255];
+        G.uniform3f(U[loc], v[0] / 255, v[1] / 255, v[2] / 255);
+      }
+      const s = u.s ?? [];
+      const n = Math.min(MAX_SPOTS, s.length);
+      SA.fill(0);
+      SB.fill(0);
+      for (let i = 0; i < n; i++) {
+        SA.set([s[i][0] ?? 0, s[i][1] ?? 0, s[i][2] ?? 0, s[i][3] ?? 0], i * 4);
+        const s2 = u.s2?.[i];
+        if (s2) SB.set([s2[0] ?? 0, s2[1] ?? 0, s2[2] ?? 0, s2[3] ?? 0], i * 4);
+      }
+      G.uniform1i(U.uSN, n);
+      G.uniform4fv(U.uS, SA);
+      G.uniform4fv(U.uS2, SB);
+    }
+    if (r.tex) {
+      texOf(r.tex);
+      G.uniform1i(U.uTex, 0);
+    }
+  }
+
   /** Нарисовать всё, что набрано за кадр. */
   function end() {
     if (lost || G.isContextLost()) return;
     G.viewport(0, 0, cv.width, cv.height);
     G.clearColor(0, 0, 0, 0);
     G.clear(G.COLOR_BUFFER_BIT);
+    if (meter.on) meterReset();
     if (!nv) return;
     frameNo++;
     G.bindVertexArray(vao);
     G.bindBuffer(G.ARRAY_BUFFER, vbo);
     G.bufferData(G.ARRAY_BUFFER, buf.subarray(0, nv * FV), G.STREAM_DRAW);
     G.enable(G.BLEND);
-    /** @type {string|null} */
-    let lastProg = null;
+    lastProg = null;
     for (const r of runs) {
       if (!r.count) continue;
       if (hideReal && reals.has(r.prog)) continue;
-      const P = program(r.prog);
-      if (lastProg !== r.prog) {
-        G.useProgram(P.p);
-        lastProg = r.prog;
-      }
-      const U = P.u;
-      if (r.add) G.blendFunc(G.ONE, G.ONE);
-      else G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA);
-      const M = r.M;
-      G.uniformMatrix3fv(U.uM, false, [M[0], M[1], 0, M[2], M[3], 0, M[4], M[5], 1]);
-      G.uniform2f(U.uRes, W, H);
-      G.uniform4f(U.uFrame, W, H, frameR, 1 / dpr);
-      const c = r.clip;
-      G.uniform1i(U.uClip, c ? 1 : 0);
-      if (c) {
-        G.uniform4f(U.uBody, c.rect.x, c.rect.y, c.rect.w, c.rect.h);
-        G.uniform1f(U.uBodyR, c.r);
-        const n = Math.min(MAX_KIDS, c.kids.length);
-        for (let i = 0; i < n; i++) {
-          const k = c.kids[i];
-          KA.set([k.inv[0], k.inv[1], k.inv[2], k.inv[3]], i * 4);
-          KB.set([k.inv[4], k.inv[5], k.r, 0], i * 4);
-          KR.set([k.rect.x, k.rect.y, k.rect.w, k.rect.h], i * 4);
-        }
-        G.uniform1i(U.uKidN, n);
-        if (n) {
-          G.uniform4fv(U.uKidA, KA);
-          G.uniform4fv(U.uKidB, KB);
-          G.uniform4fv(U.uKidR, KR);
-        }
-      } else G.uniform1i(U.uKidN, 0);
-      const u = r.u;
-      if (u) {
-        G.uniform1f(U.uT, u.t ?? 0);
-        for (const [key, loc] of /** @type {const} */ ([['a', 'uA'], ['b', 'uB'], ['c', 'uC'], ['d', 'uD']])) {
-          const v = u[key] ?? [0, 0, 0, 0];
-          G.uniform4f(U[loc], v[0] ?? 0, v[1] ?? 0, v[2] ?? 0, v[3] ?? 0);
-        }
-        for (const [key, loc] of /** @type {const} */ ([['k1', 'uK1'], ['k2', 'uK2'], ['k3', 'uK3']])) {
-          const v = u[key] ?? [255, 255, 255];
-          G.uniform3f(U[loc], v[0] / 255, v[1] / 255, v[2] / 255);
-        }
-        const s = u.s ?? [];
-        const n = Math.min(MAX_SPOTS, s.length);
-        SA.fill(0);
-        SB.fill(0);
-        for (let i = 0; i < n; i++) {
-          SA.set([s[i][0] ?? 0, s[i][1] ?? 0, s[i][2] ?? 0, s[i][3] ?? 0], i * 4);
-          const s2 = u.s2?.[i];
-          if (s2) SB.set([s2[0] ?? 0, s2[1] ?? 0, s2[2] ?? 0, s2[3] ?? 0], i * 4);
-        }
-        G.uniform1i(U.uSN, n);
-        G.uniform4fv(U.uS, SA);
-        G.uniform4fv(U.uS2, SB);
-      }
-      if (r.tex) {
-        texOf(r.tex);
-        G.uniform1i(U.uTex, 0);
-      }
+      setup(r);
       G.drawArrays(G.TRIANGLES, r.first, r.count);
+      if (meter.on) meterCount(r);
     }
     G.bindVertexArray(null);
+  }
+
+  // ───────────── измеритель (engine/body/PERF.md) ─────────────
+  //
+  // Выключен, пока его не попросят (стенд ?perf=1, tools/perf.js): в обычной
+  // работе это одна проверка meter.on за кадр. Картинку не меняет никогда.
+
+  /**
+   * Счётчики прошлого кадра: вызовы рисования, вершины и сколько точек холста
+   * закрашено (площадь треугольников в границах холста, до отбрасывания
+   * прозрачного: столько раз считался шейдер) — всего, по материалам и по рисункам.
+   * @type {{on: boolean, calls: number, verts: number, px: number, mats: Record<string, number>, tags: Record<string, number>}}
+   */
+  const meter = { on: false, calls: 0, verts: 0, px: 0, mats: {}, tags: {} };
+
+  function meterReset() {
+    meter.calls = 0;
+    meter.verts = 0;
+    meter.px = 0;
+    meter.mats = {};
+    meter.tags = {};
+  }
+
+  /** @param {Run} r */
+  function meterCount(r) {
+    const px = areaOf(r);
+    meter.calls++;
+    meter.verts += r.count;
+    meter.px += px;
+    meter.mats[r.prog] = (meter.mats[r.prog] ?? 0) + px;
+    meter.tags[r.tag] = (meter.tags[r.tag] ?? 0) + px;
+  }
+
+  /** Сколько точек холста закрашивает проход (в границах холста). @param {Run} r */
+  function areaOf(r) {
+    const M = r.M;
+    let sum = 0;
+    for (let i = r.first, e = r.first + r.count; i + 2 < e; i += 3) {
+      const a = i * FV;
+      const b = a + FV;
+      const c = b + FV;
+      sum += triInside(
+        M[0] * buf[a] + M[2] * buf[a + 1] + M[4],
+        M[1] * buf[a] + M[3] * buf[a + 1] + M[5],
+        M[0] * buf[b] + M[2] * buf[b + 1] + M[4],
+        M[1] * buf[b] + M[3] * buf[b + 1] + M[5],
+        M[0] * buf[c] + M[2] * buf[c + 1] + M[4],
+        M[1] * buf[c] + M[3] * buf[c + 1] + M[5],
+        W,
+        H,
+      );
+    }
+    return sum * dpr * dpr;
+  }
+
+  const one = new Uint8Array(4);
+  /** Дождаться видеокарты: чтение одной точки не вернётся, пока всё отправленное не нарисовано. */
+  function sync() {
+    G.readPixels(0, 0, 1, 1, G.RGBA, G.UNSIGNED_BYTE, one);
+  }
+
+  /**
+   * Сколько миллисекунд стоит fn вместе с работой видеокарты: повторяем пачками
+   * (в конце пачки ждём видеокарту), пока не наберётся ms миллисекунд, и делим.
+   * Часы браузера грубые (в Safari шаг 1 мс), поэтому одного раза мало.
+   * @param {() => void} fn @param {number} ms @param {number} batch @param {number} max
+   */
+  function timeOf(fn, ms, batch, max) {
+    sync();
+    let n = 0;
+    const t0 = performance.now();
+    let t = t0;
+    do {
+      for (let i = 0; i < batch; i++) fn();
+      sync();
+      n += batch;
+      t = performance.now();
+    } while (t - t0 < ms && n < max);
+    return (t - t0) / n;
+  }
+
+  /**
+   * Измерить прошлый кадр: сколько миллисекунд он стоит целиком и каждый его
+   * проход отдельно — с работой видеокарты, на этом самом устройстве. Звать
+   * сразу после end() (кадр ещё в памяти). Пока идёт замер, на холсте каша;
+   * в конце кадр нарисован заново как был.
+   *
+   * blank — цена пустого прохода (очистка и ожидание): её несёт любой кадр.
+   * У проходов время без этой цены. unit — цена одной простой заливки всего
+   * холста: мерка устройства («кадр стоит как N заливок экрана»).
+   * @param {{ms?: number, runs?: boolean, budget?: number}} [o]  ms — сколько мерить каждое число;
+   *   runs: false — только кадр целиком; budget — не больше стольких мс на все проходы вместе
+   *   (когда проходов сотни, каждый меряется короче, зато страница не замирает надолго)
+   */
+  function profile(o = {}) {
+    /** @type {{prog: string, tag: string, add: boolean, px: number, verts: number, ms: number}[]} */
+    const list = [];
+    if (lost || G.isContextLost() || !nv) return { frame: 0, blank: 0, unit: 0, runs: list };
+    const ms = o.ms ?? 12;
+    const live = runs.filter((r) => r.count && !(hideReal && reals.has(r.prog)));
+    G.viewport(0, 0, cv.width, cv.height);
+    G.clearColor(0, 0, 0, 0);
+    G.bindVertexArray(vao);
+    G.bindBuffer(G.ARRAY_BUFFER, vbo);
+    G.enable(G.BLEND);
+    const all = () => {
+      G.clear(G.COLOR_BUFFER_BIT);
+      lastProg = null;
+      for (const r of live) {
+        setup(r);
+        G.drawArrays(G.TRIANGLES, r.first, r.count);
+      }
+    };
+    all();
+    const blank = timeOf(() => G.clear(G.COLOR_BUFFER_BIT), ms, 1, 64);
+    const frame = timeOf(all, ms * 2, 1, 32);
+    if (o.runs !== false) {
+      const each = o.budget ? Math.max(1.5, Math.min(ms, o.budget / Math.max(1, live.length))) : ms;
+      for (const r of live) {
+        G.clear(G.COLOR_BUFFER_BIT);
+        lastProg = null;
+        setup(r);
+        const draw = () => G.drawArrays(G.TRIANGLES, r.first, r.count);
+        const B = 4;
+        // пачка из B рисований и одного ожидания; цена ожидания (blank) делится на пачку
+        const per = timeOf(draw, each, B, 256);
+        list.push({ prog: r.prog, tag: r.tag, add: r.add, px: areaOf(r), verts: r.count, ms: Math.max(0, per - blank / B) });
+      }
+    }
+    // мерка устройства: одна простая заливка всего холста (самый дешёвый шейдер,
+    // сложение света). Цена кадра в таких заливках сравнима между устройствами.
+    room(6);
+    const first = nv;
+    /** @type {Run} */
+    const fill = { prog: 'ink', add: true, M: [1, 0, 0, 1, 0, 0], clip: null, u: null, first, count: 0, tex: null, tag: '' };
+    const keep = cur;
+    cur = fill;
+    for (const [x, y] of [[0, 0], [W, 0], [W, H], [0, 0], [W, H], [0, H]]) vert(x, y, WHITE, 0.5, 0, 0, 0, 0, 0, 0);
+    cur = keep;
+    nv = first;
+    G.bufferData(G.ARRAY_BUFFER, buf.subarray(0, (first + 6) * FV), G.STREAM_DRAW);
+    G.clear(G.COLOR_BUFFER_BIT);
+    lastProg = null;
+    setup(fill);
+    const unit = Math.max(0, timeOf(() => G.drawArrays(G.TRIANGLES, first, 6), ms, 4, 256) - blank / 4);
+    all();
+    G.bindVertexArray(null);
+    return { frame, blank, unit, runs: list };
   }
 
   /** Очистить холст. */
@@ -997,6 +1210,18 @@ export function createGLLayer(root) {
     end,
     clear,
     read,
+    /** Измеритель: счётчики прошлого кадра (meter.on = true включает счёт). */
+    meter,
+    profile,
+    /** Дождаться, пока видеокарта нарисует всё отправленное (только для измерителя). */
+    sync() {
+      if (!lost && !G.isContextLost()) sync();
+    },
+    /** Что за видеокарта (для отчёта измерителя); браузер может не сказать. */
+    get gpu() {
+      const ext = G.getExtension('WEBGL_debug_renderer_info');
+      return String((ext && G.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || G.getParameter(G.RENDERER) || '');
+    },
     /** Контекст потерян: дальше рисует 2D. */
     get lost() {
       return lost || G.isContextLost();

@@ -97,6 +97,52 @@ function light(c) {
         throw new Error(`Тёмный цвет в эффекте: ${c.join(',')}`);
     return c;
 }
+export function triInside(x0, y0, x1, y1, x2, y2, w, h) {
+    const minX = Math.min(x0, x1, x2);
+    const maxX = Math.max(x0, x1, x2);
+    const minY = Math.min(y0, y1, y2);
+    const maxY = Math.max(y0, y1, y2);
+    if (maxX <= 0 || minX >= w || maxY <= 0 || minY >= h)
+        return 0;
+    if (minX >= 0 && maxX <= w && minY >= 0 && maxY <= h)
+        return Math.abs((x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)) / 2;
+    let poly = [x0, y0, x1, y1, x2, y2];
+    const sides = [
+        [0, 0, 1],
+        [0, w, -1],
+        [1, 0, 1],
+        [1, h, -1],
+    ];
+    for (const [axis, lim, sign] of sides) {
+        const out = [];
+        const n = poly.length >> 1;
+        for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n;
+            const ax = poly[i * 2];
+            const ay = poly[i * 2 + 1];
+            const bx = poly[j * 2];
+            const by = poly[j * 2 + 1];
+            const da = sign * ((axis ? ay : ax) - lim);
+            const db = sign * ((axis ? by : bx) - lim);
+            if (da >= 0)
+                out.push(ax, ay);
+            if (da >= 0 !== db >= 0) {
+                const t = da / (da - db);
+                out.push(ax + (bx - ax) * t, ay + (by - ay) * t);
+            }
+        }
+        poly = out;
+        if (poly.length < 6)
+            return 0;
+    }
+    let s = 0;
+    const n = poly.length >> 1;
+    for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        s += poly[i * 2] * poly[j * 2 + 1] - poly[j * 2] * poly[i * 2 + 1];
+    }
+    return Math.abs(s) / 2;
+}
 export function createGLLayer(root) {
     const cv = document.createElement('canvas');
     cv.className = 'fx-over-gl';
@@ -200,6 +246,7 @@ export function createGLLayer(root) {
     let cur = null;
     let itemM = [1, 0, 0, 1, 0, 0];
     let itemClip = null;
+    let itemTag = '';
     let addMode = false;
     let W = 1;
     let H = 1;
@@ -216,7 +263,7 @@ export function createGLLayer(root) {
     function run(prog, u, tex = null) {
         if (cur && cur.u === u && cur.prog === prog && cur.add === addMode && cur.M === itemM && cur.clip === itemClip && cur.tex === tex)
             return cur;
-        cur = { prog, add: addMode, M: itemM, clip: itemClip, u, first: nv, count: 0, tex };
+        cur = { prog, add: addMode, M: itemM, clip: itemClip, u, first: nv, count: 0, tex, tag: itemTag };
         runs.push(cur);
         return cur;
     }
@@ -623,9 +670,10 @@ export function createGLLayer(root) {
         cur = null;
         addMode = false;
     }
-    function item(M, clip) {
+    function item(M, clip, tag = '') {
         itemM = M;
         itemClip = clip;
+        itemTag = tag;
         addMode = false;
         cur = null;
     }
@@ -658,13 +706,82 @@ export function createGLLayer(root) {
     const KR = new Float32Array(MAX_KIDS * 4);
     const SA = new Float32Array(MAX_SPOTS * 4);
     const SB = new Float32Array(MAX_SPOTS * 4);
-    function end() {
+    let lastProg = null;
+    function setup(r) {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
+        const P = program(r.prog);
+        if (lastProg !== r.prog) {
+            G.useProgram(P.p);
+            lastProg = r.prog;
+        }
+        const U = P.u;
+        if (r.add)
+            G.blendFunc(G.ONE, G.ONE);
+        else
+            G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA);
+        const M = r.M;
+        G.uniformMatrix3fv(U.uM, false, [M[0], M[1], 0, M[2], M[3], 0, M[4], M[5], 1]);
+        G.uniform2f(U.uRes, W, H);
+        G.uniform4f(U.uFrame, W, H, frameR, 1 / dpr);
+        const c = r.clip;
+        G.uniform1i(U.uClip, c ? 1 : 0);
+        if (c) {
+            G.uniform4f(U.uBody, c.rect.x, c.rect.y, c.rect.w, c.rect.h);
+            G.uniform1f(U.uBodyR, c.r);
+            const n = Math.min(MAX_KIDS, c.kids.length);
+            for (let i = 0; i < n; i++) {
+                const k = c.kids[i];
+                KA.set([k.inv[0], k.inv[1], k.inv[2], k.inv[3]], i * 4);
+                KB.set([k.inv[4], k.inv[5], k.r, 0], i * 4);
+                KR.set([k.rect.x, k.rect.y, k.rect.w, k.rect.h], i * 4);
+            }
+            G.uniform1i(U.uKidN, n);
+            if (n) {
+                G.uniform4fv(U.uKidA, KA);
+                G.uniform4fv(U.uKidB, KB);
+                G.uniform4fv(U.uKidR, KR);
+            }
+        }
+        else
+            G.uniform1i(U.uKidN, 0);
+        const u = r.u;
+        if (u) {
+            G.uniform1f(U.uT, (_a = u.t) !== null && _a !== void 0 ? _a : 0);
+            for (const [key, loc] of ([['a', 'uA'], ['b', 'uB'], ['c', 'uC'], ['d', 'uD']])) {
+                const v = (_b = u[key]) !== null && _b !== void 0 ? _b : [0, 0, 0, 0];
+                G.uniform4f(U[loc], (_c = v[0]) !== null && _c !== void 0 ? _c : 0, (_d = v[1]) !== null && _d !== void 0 ? _d : 0, (_e = v[2]) !== null && _e !== void 0 ? _e : 0, (_f = v[3]) !== null && _f !== void 0 ? _f : 0);
+            }
+            for (const [key, loc] of ([['k1', 'uK1'], ['k2', 'uK2'], ['k3', 'uK3']])) {
+                const v = (_g = u[key]) !== null && _g !== void 0 ? _g : [255, 255, 255];
+                G.uniform3f(U[loc], v[0] / 255, v[1] / 255, v[2] / 255);
+            }
+            const s = (_h = u.s) !== null && _h !== void 0 ? _h : [];
+            const n = Math.min(MAX_SPOTS, s.length);
+            SA.fill(0);
+            SB.fill(0);
+            for (let i = 0; i < n; i++) {
+                SA.set([(_j = s[i][0]) !== null && _j !== void 0 ? _j : 0, (_k = s[i][1]) !== null && _k !== void 0 ? _k : 0, (_l = s[i][2]) !== null && _l !== void 0 ? _l : 0, (_m = s[i][3]) !== null && _m !== void 0 ? _m : 0], i * 4);
+                const s2 = (_o = u.s2) === null || _o === void 0 ? void 0 : _o[i];
+                if (s2)
+                    SB.set([(_p = s2[0]) !== null && _p !== void 0 ? _p : 0, (_q = s2[1]) !== null && _q !== void 0 ? _q : 0, (_r = s2[2]) !== null && _r !== void 0 ? _r : 0, (_s = s2[3]) !== null && _s !== void 0 ? _s : 0], i * 4);
+            }
+            G.uniform1i(U.uSN, n);
+            G.uniform4fv(U.uS, SA);
+            G.uniform4fv(U.uS2, SB);
+        }
+        if (r.tex) {
+            texOf(r.tex);
+            G.uniform1i(U.uTex, 0);
+        }
+    }
+    function end() {
         if (lost || G.isContextLost())
             return;
         G.viewport(0, 0, cv.width, cv.height);
         G.clearColor(0, 0, 0, 0);
         G.clear(G.COLOR_BUFFER_BIT);
+        if (meter.on)
+            meterReset();
         if (!nv)
             return;
         frameNo++;
@@ -672,79 +789,117 @@ export function createGLLayer(root) {
         G.bindBuffer(G.ARRAY_BUFFER, vbo);
         G.bufferData(G.ARRAY_BUFFER, buf.subarray(0, nv * FV), G.STREAM_DRAW);
         G.enable(G.BLEND);
-        let lastProg = null;
+        lastProg = null;
         for (const r of runs) {
             if (!r.count)
                 continue;
             if (hideReal && reals.has(r.prog))
                 continue;
-            const P = program(r.prog);
-            if (lastProg !== r.prog) {
-                G.useProgram(P.p);
-                lastProg = r.prog;
-            }
-            const U = P.u;
-            if (r.add)
-                G.blendFunc(G.ONE, G.ONE);
-            else
-                G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA);
-            const M = r.M;
-            G.uniformMatrix3fv(U.uM, false, [M[0], M[1], 0, M[2], M[3], 0, M[4], M[5], 1]);
-            G.uniform2f(U.uRes, W, H);
-            G.uniform4f(U.uFrame, W, H, frameR, 1 / dpr);
-            const c = r.clip;
-            G.uniform1i(U.uClip, c ? 1 : 0);
-            if (c) {
-                G.uniform4f(U.uBody, c.rect.x, c.rect.y, c.rect.w, c.rect.h);
-                G.uniform1f(U.uBodyR, c.r);
-                const n = Math.min(MAX_KIDS, c.kids.length);
-                for (let i = 0; i < n; i++) {
-                    const k = c.kids[i];
-                    KA.set([k.inv[0], k.inv[1], k.inv[2], k.inv[3]], i * 4);
-                    KB.set([k.inv[4], k.inv[5], k.r, 0], i * 4);
-                    KR.set([k.rect.x, k.rect.y, k.rect.w, k.rect.h], i * 4);
-                }
-                G.uniform1i(U.uKidN, n);
-                if (n) {
-                    G.uniform4fv(U.uKidA, KA);
-                    G.uniform4fv(U.uKidB, KB);
-                    G.uniform4fv(U.uKidR, KR);
-                }
-            }
-            else
-                G.uniform1i(U.uKidN, 0);
-            const u = r.u;
-            if (u) {
-                G.uniform1f(U.uT, (_a = u.t) !== null && _a !== void 0 ? _a : 0);
-                for (const [key, loc] of ([['a', 'uA'], ['b', 'uB'], ['c', 'uC'], ['d', 'uD']])) {
-                    const v = (_b = u[key]) !== null && _b !== void 0 ? _b : [0, 0, 0, 0];
-                    G.uniform4f(U[loc], (_c = v[0]) !== null && _c !== void 0 ? _c : 0, (_d = v[1]) !== null && _d !== void 0 ? _d : 0, (_e = v[2]) !== null && _e !== void 0 ? _e : 0, (_f = v[3]) !== null && _f !== void 0 ? _f : 0);
-                }
-                for (const [key, loc] of ([['k1', 'uK1'], ['k2', 'uK2'], ['k3', 'uK3']])) {
-                    const v = (_g = u[key]) !== null && _g !== void 0 ? _g : [255, 255, 255];
-                    G.uniform3f(U[loc], v[0] / 255, v[1] / 255, v[2] / 255);
-                }
-                const s = (_h = u.s) !== null && _h !== void 0 ? _h : [];
-                const n = Math.min(MAX_SPOTS, s.length);
-                SA.fill(0);
-                SB.fill(0);
-                for (let i = 0; i < n; i++) {
-                    SA.set([(_j = s[i][0]) !== null && _j !== void 0 ? _j : 0, (_k = s[i][1]) !== null && _k !== void 0 ? _k : 0, (_l = s[i][2]) !== null && _l !== void 0 ? _l : 0, (_m = s[i][3]) !== null && _m !== void 0 ? _m : 0], i * 4);
-                    const s2 = (_o = u.s2) === null || _o === void 0 ? void 0 : _o[i];
-                    if (s2)
-                        SB.set([(_p = s2[0]) !== null && _p !== void 0 ? _p : 0, (_q = s2[1]) !== null && _q !== void 0 ? _q : 0, (_r = s2[2]) !== null && _r !== void 0 ? _r : 0, (_s = s2[3]) !== null && _s !== void 0 ? _s : 0], i * 4);
-                }
-                G.uniform1i(U.uSN, n);
-                G.uniform4fv(U.uS, SA);
-                G.uniform4fv(U.uS2, SB);
-            }
-            if (r.tex) {
-                texOf(r.tex);
-                G.uniform1i(U.uTex, 0);
-            }
+            setup(r);
             G.drawArrays(G.TRIANGLES, r.first, r.count);
+            if (meter.on)
+                meterCount(r);
         }
         G.bindVertexArray(null);
+    }
+    const meter = { on: false, calls: 0, verts: 0, px: 0, mats: {}, tags: {} };
+    function meterReset() {
+        meter.calls = 0;
+        meter.verts = 0;
+        meter.px = 0;
+        meter.mats = {};
+        meter.tags = {};
+    }
+    function meterCount(r) {
+        var _a, _b;
+        const px = areaOf(r);
+        meter.calls++;
+        meter.verts += r.count;
+        meter.px += px;
+        meter.mats[r.prog] = ((_a = meter.mats[r.prog]) !== null && _a !== void 0 ? _a : 0) + px;
+        meter.tags[r.tag] = ((_b = meter.tags[r.tag]) !== null && _b !== void 0 ? _b : 0) + px;
+    }
+    function areaOf(r) {
+        const M = r.M;
+        let sum = 0;
+        for (let i = r.first, e = r.first + r.count; i + 2 < e; i += 3) {
+            const a = i * FV;
+            const b = a + FV;
+            const c = b + FV;
+            sum += triInside(M[0] * buf[a] + M[2] * buf[a + 1] + M[4], M[1] * buf[a] + M[3] * buf[a + 1] + M[5], M[0] * buf[b] + M[2] * buf[b + 1] + M[4], M[1] * buf[b] + M[3] * buf[b + 1] + M[5], M[0] * buf[c] + M[2] * buf[c + 1] + M[4], M[1] * buf[c] + M[3] * buf[c + 1] + M[5], W, H);
+        }
+        return sum * dpr * dpr;
+    }
+    const one = new Uint8Array(4);
+    function sync() {
+        G.readPixels(0, 0, 1, 1, G.RGBA, G.UNSIGNED_BYTE, one);
+    }
+    function timeOf(fn, ms, batch, max) {
+        sync();
+        let n = 0;
+        const t0 = performance.now();
+        let t = t0;
+        do {
+            for (let i = 0; i < batch; i++)
+                fn();
+            sync();
+            n += batch;
+            t = performance.now();
+        } while (t - t0 < ms && n < max);
+        return (t - t0) / n;
+    }
+    function profile(o = {}) {
+        var _a;
+        const list = [];
+        if (lost || G.isContextLost() || !nv)
+            return { frame: 0, blank: 0, unit: 0, runs: list };
+        const ms = (_a = o.ms) !== null && _a !== void 0 ? _a : 12;
+        const live = runs.filter((r) => r.count && !(hideReal && reals.has(r.prog)));
+        G.viewport(0, 0, cv.width, cv.height);
+        G.clearColor(0, 0, 0, 0);
+        G.bindVertexArray(vao);
+        G.bindBuffer(G.ARRAY_BUFFER, vbo);
+        G.enable(G.BLEND);
+        const all = () => {
+            G.clear(G.COLOR_BUFFER_BIT);
+            lastProg = null;
+            for (const r of live) {
+                setup(r);
+                G.drawArrays(G.TRIANGLES, r.first, r.count);
+            }
+        };
+        all();
+        const blank = timeOf(() => G.clear(G.COLOR_BUFFER_BIT), ms, 1, 64);
+        const frame = timeOf(all, ms * 2, 1, 32);
+        if (o.runs !== false) {
+            const each = o.budget ? Math.max(1.5, Math.min(ms, o.budget / Math.max(1, live.length))) : ms;
+            for (const r of live) {
+                G.clear(G.COLOR_BUFFER_BIT);
+                lastProg = null;
+                setup(r);
+                const draw = () => G.drawArrays(G.TRIANGLES, r.first, r.count);
+                const B = 4;
+                const per = timeOf(draw, each, B, 256);
+                list.push({ prog: r.prog, tag: r.tag, add: r.add, px: areaOf(r), verts: r.count, ms: Math.max(0, per - blank / B) });
+            }
+        }
+        room(6);
+        const first = nv;
+        const fill = { prog: 'ink', add: true, M: [1, 0, 0, 1, 0, 0], clip: null, u: null, first, count: 0, tex: null, tag: '' };
+        const keep = cur;
+        cur = fill;
+        for (const [x, y] of [[0, 0], [W, 0], [W, H], [0, 0], [W, H], [0, H]])
+            vert(x, y, WHITE, 0.5, 0, 0, 0, 0, 0, 0);
+        cur = keep;
+        nv = first;
+        G.bufferData(G.ARRAY_BUFFER, buf.subarray(0, (first + 6) * FV), G.STREAM_DRAW);
+        G.clear(G.COLOR_BUFFER_BIT);
+        lastProg = null;
+        setup(fill);
+        const unit = Math.max(0, timeOf(() => G.drawArrays(G.TRIANGLES, first, 6), ms, 4, 256) - blank / 4);
+        all();
+        G.bindVertexArray(null);
+        return { frame, blank, unit, runs: list };
     }
     function clear() {
         if (lost || G.isContextLost())
@@ -783,6 +938,16 @@ export function createGLLayer(root) {
         end,
         clear,
         read,
+        meter,
+        profile,
+        sync() {
+            if (!lost && !G.isContextLost())
+                sync();
+        },
+        get gpu() {
+            const ext = G.getExtension('WEBGL_debug_renderer_info');
+            return String((ext && G.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || G.getParameter(G.RENDERER) || '');
+        },
         get lost() {
             return lost || G.isContextLost();
         },

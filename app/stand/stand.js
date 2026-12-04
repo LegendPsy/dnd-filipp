@@ -19,6 +19,7 @@
 //
 // Для проверок: ?clock=virtual — время двигает проверка (window.__stand.clock.advance),
 // ?seed=7 — одинаковое «случайное» движение, ?still=1 — как при выключенной анимации.
+// Скорость: ?perf=1 — счётчики кадра над сценой и кнопка «Замер» (stand/perf.js).
 
 import { createScene, realClock, virtualClock, createStrikes, DAMAGE, DAMAGE_ORDER } from '../engine/body/index.js';
 import { createDice, splitD100 } from '../engine/body/dice/index.js';
@@ -398,6 +399,16 @@ Object.assign(window, {
 // экран загрузки ждёт, пока соберутся эффекты WebGL: первый удар не ждёт сборки
 const loading = /** @type {any} */ (window).appLoading;
 const warmStep = loading?.step('Готовлю эффекты');
-strikes.overlay.warmup((done, total) => warmStep?.set(done / total)).then(() => warmStep?.done());
+const warmed = strikes.overlay.warmup((done, total) => warmStep?.set(done / total)).then(() => warmStep?.done());
+
+// измеритель скорости (engine/body/PERF.md): ?perf=1 — счётчики над сценой и кнопка
+// «Замер», ?bench — сам замер; без них этот файл даже не грузится
+if (q.has('perf') || q.has('bench')) {
+  Promise.all([import('./perf.js'), warmed]).then(([m]) => {
+    const S = /** @type {any} */ (window).__stand;
+    S.perf = m;
+    m.start(S, q);
+  });
+}
 
 document.documentElement.dataset.ready = '1';
