@@ -26,7 +26,7 @@
 import { CH } from './kinds.js';
 import { seeded } from './rand.js';
 import { PAINT, GL_MATS, GL_REAL, roundRect } from './paint.js';
-import { createGLLayer } from './gl/layer.js';
+import { createGLLayer, TUNE } from './gl/layer.js';
 import { snapBody } from './gl/snap.js';
 
 /** @typedef {import('./world.js').Body} Body */
@@ -93,6 +93,12 @@ export function createOverlay(scene, opts = {}) {
     for (const name of Object.keys(GL_MATS)) glx.warm(name);
   }
   let shownGL = false;
+  /** Предел чёткости холста, точек на точку экрана (измеритель может его менять: meter.cap). */
+  let capDpr = opts.maxDpr ?? 3;
+  /** Измеритель включён (стенд ?perf=1, tools/perf.js): считаем время рисования кадра. */
+  let meterOn = false;
+  /** Сколько мс страница рисовала прошлый кадр WebGL: сбор фигур и отправка видеокарте (без её работы). */
+  let drawMs = 0;
   let W = 0;
   let H = 0;
   let dpr = 1;
@@ -168,7 +174,7 @@ export function createOverlay(scene, opts = {}) {
   function size() {
     const w = root.offsetWidth;
     const h = root.offsetHeight;
-    const full = Math.min(opts.maxDpr ?? 3, globalThis.devicePixelRatio || 1);
+    const full = Math.min(capDpr, globalThis.devicePixelRatio || 1);
     const d = rung ? Math.min(full, LADDER[rung - 1]) : full;
     if (w !== W || h !== H || d !== dpr) {
       W = w;
@@ -250,7 +256,7 @@ export function createOverlay(scene, opts = {}) {
   function snap(b) {
     const el = /** @type {HTMLElement|null} */ (b.el);
     if (!el || b.rect.w < 2 || b.rect.h < 2) return null;
-    const full = Math.min(opts.maxDpr ?? 3, globalThis.devicePixelRatio || 1);
+    const full = Math.min(capDpr, globalThis.devicePixelRatio || 1);
     const scale = Math.max(1, Math.min(full, Math.sqrt(SNAP_PX / (b.rect.w * b.rect.h))));
     const key = `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`;
     const got = snaps.get(b);
@@ -353,6 +359,7 @@ export function createOverlay(scene, opts = {}) {
 
   function draw() {
     mats.clear();
+    clips.clear();
     if (!items.length) {
       if (shown) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -368,7 +375,11 @@ export function createOverlay(scene, opts = {}) {
     size();
     // потерян контекст WebGL: всё, что было там, дальше рисует 2D
     if (glx && glx.lost) for (const it of items) it.gl = false;
-    drawGL();
+    if (meterOn) {
+      const t0 = performance.now();
+      drawGL();
+      drawMs = performance.now() - t0;
+    } else drawGL();
     const any2d = items.some((it) => !it.gl);
     if (!any2d) {
       if (cv.style.visibility !== 'hidden') {
@@ -441,8 +452,8 @@ export function createOverlay(scene, opts = {}) {
         env.low = it.low;
         if (it.body) {
           const M = mat(it.body);
-          glx.item(M, it.clip ? clipOf(it.body) : null);
-        } else glx.item([1, 0, 0, 1, 0, 0], null);
+          glx.item(M, it.clip ? clipOf(it.body) : null, it.paint);
+        } else glx.item(FREE, null, it.paint);
         /** @type {NonNullable<typeof P.gl>} */ (P.gl)(glx.pen, it, env);
         it.after?.(it);
       }
@@ -451,24 +462,37 @@ export function createOverlay(scene, opts = {}) {
   }
 
   /**
-   * Обрезка покрытия WebGL: тело в своих координатах и его дети (обратное положение).
+   * Обрезка покрытия WebGL: тело в своих координатах и его дети (положение и
+   * обратное положение). Одна на тело за кадр: у всех покрытий тела она общая,
+   * поэтому движок отмечает детей в трафарете один раз, а не на каждое покрытие.
    * @param {Body} b
    * @returns {import('./gl/layer.js').Clip}
    */
   function clipOf(b) {
+    const got = clips.get(b);
+    if (got) return got;
     const kids = [];
     for (const c of world.bodies) {
       if (c.parent !== b) continue;
-      kids.push({ inv: inv(mat(c)), rect: c.rect, r: radius(c) });
+      const m = mat(c);
+      kids.push({ inv: inv(m), m, rect: c.rect, r: radius(c) });
     }
-    return { rect: b.rect, r: radius(b), kids };
+    const clip = { rect: b.rect, r: radius(b), kids };
+    clips.set(b, clip);
+    return clip;
   }
+
+  /** Обрезки тел за этот кадр (как положения: внутри кадра тело не движется). */
+  /** @type {Map<Body, import('./gl/layer.js').Clip>} */
+  const clips = new Map();
 
   /**
    * Что сейчас на холстах «над» (для проверок): точки RGBA без премультипликации,
    * WebGL поверх 2D. Перерисовывает кадр, чтобы прочитать WebGL в той же задаче.
    * Без настоящих кусков интерфейса (они — сама карточка), real: true — со всеми.
-   * @param {{real?: boolean}} [o]
+   * still: true — время рисунков при перерисовке стоит (частицы не улетают):
+   * тот же кадр можно прочитать несколько раз и сравнить.
+   * @param {{real?: boolean, still?: boolean}} [o]
    */
   function pixels(o = {}) {
     if (!items.length) return { w: cv.width, h: cv.height, data: new Uint8ClampedArray(cv.width * cv.height * 4) };
@@ -476,14 +500,20 @@ export function createOverlay(scene, opts = {}) {
     if (glx) glx.hideReal = hide;
     /** @type {ReturnType<NonNullable<typeof glx>['read']>|null} */
     let g = null;
+    const dt = env.dt;
+    if (o.still) env.dt = 0;
     try {
       draw();
       g = glx && shownGL ? glx.read() : null;
+      // на экране — снова со всеми кусками
+      if (hide) {
+        glx.hideReal = false;
+        draw();
+      }
     } finally {
       if (glx) glx.hideReal = false;
+      env.dt = dt;
     }
-    // на экране — снова со всеми кусками
-    if (hide) draw();
     const w = cv.width;
     const h = cv.height;
     const two = cv.style.visibility === 'hidden' ? null : ctx.getImageData(0, 0, w, h).data;
@@ -561,9 +591,92 @@ export function createOverlay(scene, opts = {}) {
     });
   }
 
+  /**
+   * Измеритель (PERF.md): что стоит кадр на этом устройстве. Выключен, пока
+   * не попросят (стенд ?perf=1, tools/perf.js); картинку не меняет.
+   */
+  const meter = {
+    get on() {
+      return meterOn;
+    },
+    set on(v) {
+      meterOn = !!v;
+      if (glx) glx.meter.on = meterOn;
+    },
+    /** Предел чёткости холста (для замера «тот же кадр в чёткости 3, 2, 1»). */
+    get cap() {
+      return capDpr;
+    },
+    set cap(v) {
+      capDpr = v;
+    },
+    /** Что за видеокарта, как её называет браузер. */
+    get gpu() {
+      return glx ? glx.gpu : '';
+    },
+    /**
+     * Выключатели ускорений движка (gl/layer.js, TUNE): scissor, kids, split,
+     * cache, force, soft. Картинка от них не зависит; переключить — чтобы это
+     * проверить и измерить, что каждое даёт на этом устройстве.
+     */
+    tune: TUNE,
+    /** Видеокарта программная (её работу делает процессор): трафарет детей сам не включается. */
+    get soft() {
+      return glx ? glx.soft : false;
+    },
+    /** Дождаться видеокарты: после этого время кадра включает и её работу. */
+    sync() {
+      if (glx && shownGL) glx.sync();
+    },
+    /**
+     * Счётчики прошлого нарисованного кадра: js — мс страницы на рисование;
+     * calls — вызовов рисования; verts — вершин; px — закрашено точек холста
+     * (всего, по материалам mats и по рисункам tags); masks — сколько раз за
+     * кадр отмечали в трафарете детей тела.
+     */
+    get last() {
+      const m = glx ? glx.meter : null;
+      return {
+        items: items.length,
+        dpr,
+        w: glx ? glx.canvas.width : cv.width,
+        h: glx ? glx.canvas.height : cv.height,
+        js: drawMs,
+        calls: m ? m.calls : 0,
+        verts: m ? m.verts : 0,
+        px: m ? m.px : 0,
+        masks: m ? m.masks : 0,
+        mats: m ? { ...m.mats } : {},
+        tags: m ? { ...m.tags } : {},
+      };
+    },
+    /**
+     * Перерисовать текущий кадр и измерить: js — мс страницы на один кадр
+     * (сбор фигур и отправка), frame — мс всего кадра вместе с работой
+     * видеокарты, blank — цена пустого кадра, runs — каждый проход отдельно.
+     * Время рисунков при этом стоит (частицы не улетают).
+     * @param {{ms?: number, runs?: boolean, js?: number, budget?: number}} [o]
+     */
+    profile(o = {}) {
+      if (!glx || !shownGL || !items.length) return null;
+      const dt = env.dt;
+      env.dt = 0;
+      try {
+        const n = o.js ?? 4;
+        const t0 = performance.now();
+        for (let i = 0; i < n; i++) draw();
+        const js = (performance.now() - t0) / n;
+        return { js, ...glx.profile(o) };
+      } finally {
+        env.dt = dt;
+      }
+    },
+  };
+
   return {
     canvas: cv,
     warmup,
+    meter,
     /** Холст WebGL (или null, если рисует только 2D). */
     glCanvas: glx ? glx.canvas : null,
     /** Рисует ли WebGL сейчас. */
@@ -615,6 +728,9 @@ function mul(A, B) {
     A[1] * B[4] + A[3] * B[5] + A[5],
   ];
 }
+
+/** Положение свободного рисунка: координаты сцены как есть. @type {Mat} */
+const FREE = [1, 0, 0, 1, 0, 0];
 
 /** Обратное положение. @param {Mat} M @returns {Mat} */
 function inv(M) {

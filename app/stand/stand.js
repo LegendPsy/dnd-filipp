@@ -19,6 +19,8 @@
 //
 // Для проверок: ?clock=virtual — время двигает проверка (window.__stand.clock.advance),
 // ?seed=7 — одинаковое «случайное» движение, ?still=1 — как при выключенной анимации.
+// Скорость: ?perf=1 — счётчики кадра над сценой и кнопка «Замер» (stand/perf.js);
+// ?off=scissor,kids,cache — выключить ускорения движка, ?on=split — включить (сравнить скорость).
 
 import { createScene, realClock, virtualClock, createStrikes, DAMAGE, DAMAGE_ORDER } from '../engine/body/index.js';
 import { createDice, splitD100 } from '../engine/body/dice/index.js';
@@ -36,6 +38,13 @@ const board = /** @type {HTMLElement} */ (document.querySelector('.board'));
 const dice = createDice(scene, { table: board, seed: seed === undefined ? undefined : seed + 101 });
 // ?gl=0 — рисовать эффекты только на 2D-холсте (сравнить с WebGL)
 const strikes = createStrikes(scene, { dice, gl: q.get('gl') !== '0' });
+// ?off=scissor,kids,cache — выключить ускорения движка, ?on=split — включить те, что
+// пока выключены (engine/body/PERF.md): картинка от них не меняется, только скорость
+{
+  const tune = /** @type {Record<string, boolean|null>} */ (strikes.overlay.meter.tune);
+  for (const k of (q.get('off') ?? '').split(',')) if (k in tune) tune[k] = false;
+  for (const k of (q.get('on') ?? '').split(',')) if (k in tune) tune[k] = true;
+}
 
 // ── пульт ──
 let power = 3;
@@ -398,6 +407,16 @@ Object.assign(window, {
 // экран загрузки ждёт, пока соберутся эффекты WebGL: первый удар не ждёт сборки
 const loading = /** @type {any} */ (window).appLoading;
 const warmStep = loading?.step('Готовлю эффекты');
-strikes.overlay.warmup((done, total) => warmStep?.set(done / total)).then(() => warmStep?.done());
+const warmed = strikes.overlay.warmup((done, total) => warmStep?.set(done / total)).then(() => warmStep?.done());
+
+// измеритель скорости (engine/body/PERF.md): ?perf=1 — счётчики над сценой и кнопка
+// «Замер», ?bench — сам замер; без них этот файл даже не грузится
+if (q.has('perf') || q.has('bench')) {
+  Promise.all([import('./perf.js'), warmed]).then(([m]) => {
+    const S = /** @type {any} */ (window).__stand;
+    S.perf = m;
+    m.start(S, q);
+  });
+}
 
 document.documentElement.dataset.ready = '1';

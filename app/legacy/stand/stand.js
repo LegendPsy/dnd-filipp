@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: stand/stand.js
+var _a, _b;
 import { createScene, realClock, virtualClock, createStrikes, DAMAGE, DAMAGE_ORDER } from '../engine/body/index.js';
 import { createDice, splitD100 } from '../engine/body/dice/index.js';
 import { rollDie } from '../engine/core/dice.js';
@@ -13,6 +14,15 @@ const world = scene.world;
 const board = (document.querySelector('.board'));
 const dice = createDice(scene, { table: board, seed: seed === undefined ? undefined : seed + 101 });
 const strikes = createStrikes(scene, { dice, gl: q.get('gl') !== '0' });
+{
+    const tune = (strikes.overlay.meter.tune);
+    for (const k of ((_a = q.get('off')) !== null && _a !== void 0 ? _a : '').split(','))
+        if (k in tune)
+            tune[k] = false;
+    for (const k of ((_b = q.get('on')) !== null && _b !== void 0 ? _b : '').split(','))
+        if (k in tune)
+            tune[k] = true;
+}
 let power = 3;
 const segs = (document.querySelectorAll('.seg'));
 function showPower() {
@@ -340,5 +350,12 @@ Object.assign(window, {
 });
 const loading = (window).appLoading;
 const warmStep = loading === null || loading === void 0 ? void 0 : loading.step('Готовлю эффекты');
-strikes.overlay.warmup((done, total) => warmStep === null || warmStep === void 0 ? void 0 : warmStep.set(done / total)).then(() => warmStep === null || warmStep === void 0 ? void 0 : warmStep.done());
+const warmed = strikes.overlay.warmup((done, total) => warmStep === null || warmStep === void 0 ? void 0 : warmStep.set(done / total)).then(() => warmStep === null || warmStep === void 0 ? void 0 : warmStep.done());
+if (q.has('perf') || q.has('bench')) {
+    Promise.all([import('./perf.js'), warmed]).then(([m]) => {
+        const S = (window).__stand;
+        S.perf = m;
+        m.start(S, q);
+    });
+}
 document.documentElement.dataset.ready = '1';
