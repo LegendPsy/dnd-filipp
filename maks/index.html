@@ -2357,7 +2357,18 @@ function cApply(id,r){const d=r.data;if(!d||!d.s||d.s.v!==2)return false;
   const s=JSON.stringify(d.s),u=d.use?JSON.stringify(d.use):null;localStorage.setItem(SKEY,s);if(u)localStorage.setItem(CLOUD.use,u);
   const m=cMeta();m.id=id;m.rev=+r.rev||0;m.h=cHash(s+'|'+u);m.at=Date.now();cSetMeta(m)}catch(e){return false}
  location.reload();return true}
-const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}cloudMark();typeof undoNote==='function'&&undoNote()};
+/* ===== ИГРА ИЛИ ПРОСМОТР (2026-12-04) =====
+   При открытии лист спрашивает: «Играю на сессии» или «Просто посмотреть».
+   На игре всё сохраняется как раньше (телефон + сервер). В просмотре лист работает целиком, но изменения
+   живут только в памяти: ни в телефон, ни на сервер они не пишутся. Переход в игру возвращает лист игры.
+   Игра помнится 3 часа после последнего действия (перезапуск посреди сессии не спрашивает снова);
+   в той же вкладке выбор помнится до закрытия. */
+var PLAYK=SKEY+'-play',PLAYSK=SKEY+'-mode',playDirty=false;
+var PLAY=(function(){try{const s=sessionStorage.getItem(PLAYSK);if(s==='game'||s==='view')return s;
+ const q=JSON.parse(localStorage.getItem(PLAYK)||'null');if(q&&q.on&&Date.now()-(q.t||0)<3*36e5){sessionStorage.setItem(PLAYSK,'game');return 'game'}}catch(e){}return 'ask'})();
+function playOn(){return PLAY==='game'}
+function playTouch(){try{localStorage.setItem(PLAYK,JSON.stringify({on:1,t:Date.now()}))}catch(e){}}
+const save=()=>{if(playOn()){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}cloudMark();playTouch()}else playDirty=true;typeof undoNote==='function'&&undoNote()};
 const $=id=>document.getElementById(id);
 const mod=s=>Math.floor((s-10)/2);
 const sg=n=>(n>=0?'+':'−')+Math.abs(n);
@@ -4844,7 +4855,7 @@ function syncForms(){if(S.wf&&(S.cond&&S.cond.unconscious))S.wf=null;if(S.star&&
    useBump(группа,ключ) — записать использование; useOrder(группа,массив ключей) — вернуть тот же список, но 2 самых частых (не меньше 2 раз) первыми. */
 const USEKEY=TEST?'maks-use-test10':'maks-use-v1';
 function useGet(){try{const o=JSON.parse(localStorage.getItem(USEKEY));return o&&typeof o==='object'?o:{}}catch(e){return{}}}
-function useBump(g,k){try{const o=useGet();(o[g]=o[g]||{})[k]=(o[g][k]||0)+1;localStorage.setItem(USEKEY,JSON.stringify(o))}catch(e){}}
+function useBump(g,k){if(!playOn())return;try{const o=useGet();(o[g]=o[g]||{})[k]=(o[g][k]||0)+1;localStorage.setItem(USEKEY,JSON.stringify(o))}catch(e){}}
 function useTop(g,keys){const c=useGet()[g]||{};return keys.filter(k=>(c[k]||0)>=2).sort((a,b)=>c[b]-c[a]||keys.indexOf(a)-keys.indexOf(b)).slice(0,2)}
 function useOrder(g,keys){const t=useTop(g,keys);return t.concat(keys.filter(k=>!t.includes(k)))}
 renderFight=function(){
@@ -6449,7 +6460,7 @@ Object.assign(BCRUMB,{'bear-face':'bark','bear-head':'quake','direwolf':'frost',
    ===================================================================== */
 const RBAK=SKEY+'-bak';
 function hasBak(){try{return !!localStorage.getItem(RBAK)}catch(e){return false}}
-function resetBase(){try{localStorage.setItem(RBAK,JSON.stringify(S))}catch(e){}
+function resetBase(){if(playOn())try{localStorage.setItem(RBAK,JSON.stringify(S))}catch(e){}
  const D=structuredClone(DEFAULT);
  ['level','ab','saves','skills','hp','speed','feats','luck','chaos'].forEach(k=>S[k]=D[k]);
  S.hd={die:D.hd.die,used:0};S.wild={max:D.wild.max,used:0};S.raven={max:D.raven.max,used:0};
@@ -6457,7 +6468,7 @@ function resetBase(){try{localStorage.setItem(RBAK,JSON.stringify(S))}catch(e){}
  if(S.chart)S.chart.used=0;S.conc=null;S.wf=null;S.star=null;S.sum=null;S.exh=0;S.death={s:0,f:0};
  save();$('sheet').classList.remove('on');closeDrawer();renderAll();fit();vib([30,20,10]);
  if(!RM)$('cl').animate([{transform:'translateY(-4px)',opacity:.3},{transform:'none',opacity:1}],{duration:400,easing:'ease-out'})}
-function resetUndo(){let b=null;try{b=localStorage.getItem(RBAK)}catch(e){}if(!b)return;
+function resetUndo(){let b=null;try{b=localStorage.getItem(RBAK)}catch(e){}if(!b)return;if(!playOn()){playLoad(b);return}
  try{localStorage.setItem(SKEY,b);localStorage.removeItem(RBAK)}catch(e){}location.reload()}
 {const _es=editSheet;editSheet=function(){_es();const f=$('form');
  f.insertAdjacentHTML('beforeend',`<div class="rst"><button class="go" type="button" id="rstBtn">Сбросить до базового 4 уровня</button>
@@ -7883,7 +7894,7 @@ var cPressed=false;
 function cShow(){const e=document.getElementById('cloudSave');if(!e||!cPressed)return;const m=cMeta();
  e.textContent=m.markPend?(navigator.onLine===false?'Сохранено на телефоне, уйдёт на сервер при сети':'Сохраняю…'):'Изменения сохранены'}
 /* «Сохранить изменения»: применить правки из окна, отправить сразу и отметить версию в истории сервера */
-function cloudCheckpoint(){const f=$('form');try{if(f.onsubmit)f.onsubmit({preventDefault(){}})}catch(e){}save();
+function cloudCheckpoint(){if(!playOn()){closeSheetForm();openInfo('play');return}const f=$('form');try{if(f.onsubmit)f.onsubmit({preventDefault(){}})}catch(e){}save();
  const m=cMeta();m.markPend=Date.now();cSetMeta(m);clearTimeout(cT);cloudPush();
  cPressed=true;editSheet();const b=document.querySelector('.cloudbox');if(b)b.scrollIntoView({block:'center'});cShow();vib([15,30,15])}
 function cLink(){return location.origin+location.pathname+'#hero='+cMeta().id}
@@ -10219,7 +10230,83 @@ window.chaosFly=function(){
  setTimeout(()=>{src.style.opacity=prevOp;done()},T+900)};
 })();
 
-const BUILD='maks-2026-11-30-28';
+/* ===== ИГРА ИЛИ ПРОСМОТР: окно выбора, значок в шапке, шторка ===== */
+(function(){const st=document.createElement('style');st.textContent=`
+.head{position:relative}
+.playpill{position:absolute;top:1px;right:50px;z-index:2;height:28px;padding:0 11px 0 8px;border-radius:14px;display:flex;align-items:center;gap:5px;
+ font:600 13px/1 var(--text,inherit);letter-spacing:.01em;white-space:nowrap;color:var(--lamp,var(--gold,#e9bd6c));
+ background:rgba(30,24,14,.55);border:1px solid color-mix(in srgb,var(--lamp,var(--gold,#e9bd6c)) 55%,transparent);
+ transition:transform .12s cubic-bezier(.3,1.6,.5,1),box-shadow .12s;box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.playpill svg{width:16px;height:16px;flex:none}
+.playpill:active{transform:translateY(2px);box-shadow:0 0 0 rgba(0,0,0,.45)}
+.playpill.view{color:#dfe7ef;background:rgba(20,28,38,.6);border:1px dashed rgba(201,214,228,.6)}
+.playpill.flip span,.playpill.flip svg{animation:ppIn .42s cubic-bezier(.25,1.5,.5,1)}
+@keyframes ppIn{0%{transform:translateY(-9px) rotateX(70deg);opacity:0}100%{transform:none;opacity:1}}
+.playask{position:fixed;inset:0;z-index:199;background:var(--bg,#0b080c);display:grid;place-items:end center;transition:opacity .45s ease}
+.playask>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+.playask::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg,#0b080c) 30%,rgba(0,0,0,.55) 52%,transparent 72%)}
+.playask .t{position:relative;z-index:1;width:min(92vw,420px);text-align:center;padding-bottom:calc(5vh + env(safe-area-inset-bottom))}
+.playask h1{font-size:50px;font-weight:500;line-height:1;text-shadow:0 2px 20px #000;margin:0}
+.playask .q{font:italic 500 18px var(--text,serif);color:#d6dde4;margin:8px 0 16px}
+.playask .pa{display:block;width:100%;text-align:left;margin:0 0 11px;padding:14px 16px;border-radius:14px;
+ transition:transform .1s cubic-bezier(.3,1.6,.5,1),box-shadow .1s;box-shadow:0 4px 0 rgba(0,0,0,.55),0 8px 20px rgba(0,0,0,.4)}
+.playask .pa b{display:block;font:600 20px/1.15 var(--serif,serif)}
+.playask .pa small{display:block;font:italic 400 14.5px/1.3 var(--text,serif);margin-top:4px;opacity:.85}
+.playask .pa.game{background:linear-gradient(180deg,rgba(64,48,24,.96),rgba(40,29,14,.96));border:1.5px solid var(--lamp,var(--gold,#e9bd6c));color:#f6e7c8}
+.playask .pa.game b{color:var(--lamp,var(--gold,#e9bd6c))}
+.playask .pa.view{background:linear-gradient(180deg,rgba(36,44,54,.94),rgba(22,28,36,.94));border:1px dashed rgba(201,214,228,.55);color:#e4eaf0}
+.playask .pa:active,.playask .pa.prs{transform:translateY(4px);box-shadow:0 0 0 rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.4)}
+.playask.go{opacity:0;pointer-events:none}
+.playask.go>img{transform:scale(1.06);transition:transform .6s cubic-bezier(.3,0,.2,1)}
+.dacts .pgame{background:linear-gradient(180deg,rgba(64,48,24,.96),rgba(40,29,14,.96));border-color:var(--lamp,var(--gold,#e9bd6c));color:var(--lamp,var(--gold,#e9bd6c))}
+@media (max-width:389px){.playpill{width:30px;height:30px;padding:0;justify-content:center;right:46px}.playpill span{display:none}}
+@media (max-height:700px){.playask h1{font-size:40px}.playask .pa{padding:11px 14px}.playask .pa b{font-size:18px}}
+`;document.head.appendChild(st)})();
+const PI_D20='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 2l-5 9h10z M7 11l5 11 5-11"/></svg>';
+const PI_EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+function playPill(flip){let b=document.getElementById('playPill');
+ if(!b){const e=document.getElementById('editBtn');if(!e)return;b=document.createElement('button');b.id='playPill';b.type='button';b.className='playpill';b.dataset.info='play';e.parentNode.insertBefore(b,e)}
+ const g=playOn();b.classList.toggle('view',!g);document.body.classList.toggle('viewmode',!g);
+ b.innerHTML=g?PI_D20+'<span>На игре</span>':PI_EYE+'<span>Просмотр</span>';b.setAttribute('aria-label',g?'Режим: на игре, всё сохраняется':'Режим: просмотр, ничего не сохраняется');
+ if(flip&&!(typeof RM!=='undefined'&&RM)){b.classList.remove('flip');void b.offsetWidth;b.classList.add('flip')}}
+function playSet(m){PLAY=m;try{sessionStorage.setItem(PLAYSK,m)}catch(e){}
+ if(m==='game')playTouch();else try{localStorage.setItem(PLAYK,JSON.stringify({on:0,t:Date.now()}))}catch(e){}}
+function closeSheetForm(){const s=document.getElementById('sheet');if(s)s.classList.remove('on')}
+/* вернуть лист из строки сохранения на место (как отмена: S меняется на месте, всё перерисовывается) */
+function playLoad(raw){let d=null;try{d=JSON.parse(raw)}catch(e){}if(!d){location.reload();return false}
+ const before=typeof undoGrab==='function'?undoGrab():null;
+ try{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,d);renderAll()}catch(e){console.error(e)}
+ if(typeof UNDO!=='undefined'&&UNDO){UNDO.st=[];UNDO.base=undoSnap();UNDO.open=false;undoStore();undoBtn()}
+ const b=document.getElementById('playPill');if(before&&b&&typeof undoFx==='function')try{undoFx(b,before)}catch(e){}return true}
+INFO.play=()=>{const g=playOn();
+ return g?{t:'На игре',sub:'всё, что нажимаешь, сохраняется',
+  body:`<p>Сейчас лист <b>на игре</b>: хиты, ячейки, предметы и всё остальное сохраняются в телефоне и на сервере.</p>
+  <p>Когда игра закончится или кто-то попросит посмотреть, включи <b>просмотр</b>. Тогда можно нажимать что угодно, а лист игры останется таким, каким был в конце игры.</p>`,
+  acts:`<button data-act="play:view">${PI_EYE.replace('<svg','<svg style="width:18px;height:18px;vertical-align:-3px;margin-right:6px"')}Включить просмотр</button>`}
+ :{t:'Просмотр',sub:'нажимай что угодно, лист игры не меняется',
+  body:`<p>Сейчас <b>просмотр</b>: лист работает целиком, но ничего не сохраняется. После закрытия или перехода в игру всё вернётся как было в конце игры.</p>
+  <p>На игре нажми <b>«Играю на сессии»</b>: лист вернётся к тому, что было в конце прошлой игры, и всё снова будет сохраняться.</p>
+  ${playDirty?'<p>Если ты уже играешь и всё это время нажимал в просмотре, нажми <b>«Играю и оставляю то, что сейчас на экране»</b>.</p>':''}`,
+  acts:`<button class="pgame" data-act="play:game">Играю на сессии</button>${playDirty?'<button class="ghost" data-act="play:keep">Играю и оставляю то, что сейчас на экране</button>':''}`}};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act^="play:"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
+ const a=b.dataset.act.slice(5);closeDrawer();
+ if(a==='view'){playSet('view');playDirty=false;playPill(true);vib(10);return}
+ if(a==='keep'){playSet('game');save();playDirty=false;playPill(true);vib([12,40,12]);return}
+ if(a==='game'){playSet('game');let raw=null;try{raw=localStorage.getItem(SKEY)}catch(e){}
+  playPill(true);if(playDirty&&raw)playLoad(raw);else if(playDirty)location.reload();playDirty=false;vib([12,40,12])}},true);
+/* окно выбора при открытии */
+function playAsk(){if(PLAY!=='ask'){playPill();return}
+ const im=document.getElementById('bgImg'),src=im?im.getAttribute('src'):'';
+ const o=document.createElement('div');o.className='playask';o.id='playAsk';
+ o.innerHTML=`${src?`<img src="${src}" alt="">`:''}<div class="t"><h1>${esc(S.name)}</h1><p class="q">Как открываем лист?</p>
+  <button class="pa game" type="button" data-pa="game"><b>Играю на сессии</b><small>всё, что нажмёшь, сохранится в листе</small></button>
+  <button class="pa view" type="button" data-pa="view"><b>Просто посмотреть</b><small>нажимай что угодно, лист игры не изменится</small></button></div>`;
+ document.body.appendChild(o);playPill();
+ o.addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b||o.dataset.done)return;o.dataset.done=1;b.classList.add('prs');
+  playSet(b.dataset.pa);playDirty=false;playPill();vib(b.dataset.pa==='game'?[12,40,12]:10);
+  setTimeout(()=>{o.classList.add('go');setTimeout(()=>o.remove(),650)},110)})}
+playAsk();
+const BUILD='maks-2026-12-04-29';
 function checkUpdate(){if(location.protocol==='file:')return;
  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
   const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
