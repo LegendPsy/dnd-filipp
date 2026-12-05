@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '9bdb5a42a8d1';
+const VERSION = '3bd9e4c8fe93';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -52,20 +52,20 @@ const FILES = {
  "engine/body/scene.js": "7b3fc6deeb18df59",
  "engine/body/strike.js": "98b965d38176b977",
  "engine/body/world.js": "9ead2e78ee85959d",
- "engine/core/actions.js": "b2b08228f8efe937",
+ "engine/core/actions.js": "fcba21c7486c6322",
  "engine/core/apply.js": "d67c3674025dffa2",
  "engine/core/ctx.js": "1b6f11be3d14894a",
  "engine/core/derive.js": "f9a9d1a3dc9402f0",
  "engine/core/dice.js": "118a118257861784",
  "engine/core/journal.js": "ce9bda80a5a0e6e8",
- "engine/core/life.js": "fff437c9ee805593",
+ "engine/core/life.js": "14c44c6043ca4439",
  "engine/core/mods.js": "a95f71af6cdd62fd",
  "engine/core/rolls.js": "58a4aea874607578",
  "engine/core/surge.js": "fa7a52d36af400bc",
  "engine/core/things.js": "b2c33ca1fde9422a",
  "engine/core/time.js": "a3df88634eba0ab5",
  "engine/format/check.js": "461f5936c6bb1311",
- "engine/format/dict.js": "856b7ff5bae7d756",
+ "engine/format/dict.js": "0001f180bfb4aa81",
  "engine/format/formula.js": "3e764c759863262d",
  "engine/format/hero.js": "ba0bdb14ad26dcb4",
  "engine/format/messages.js": "887f6ea72b376721",
@@ -76,7 +76,7 @@ const FILES = {
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "745bcc60a65448ef",
+ "engine/shell/version.js": "6c180f0b437c8fac",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",

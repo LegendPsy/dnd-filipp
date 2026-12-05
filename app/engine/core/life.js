@@ -68,7 +68,8 @@ export function damage(c, cmd) {
   let res;
   if (type) {
     const form = sh.form && !sh.form.missing ? sh.form : null;
-    const has = (/** @type {string} */ k) => sh.defense[k].includes(type) || (form && (Array.isArray(form[k]) ? form[k].includes(type) : false));
+    const ask = askDefense(c, sh, cmd);
+    const has = (/** @type {string} */ k) => sh.defense[k].includes(type) || ask.has(k) || (form && (Array.isArray(form[k]) ? form[k].includes(type) : false));
     if (has('imm')) {
       n = 0;
       res = 'imm';
@@ -112,6 +113,38 @@ export function damage(c, cmd) {
   }
   hurt(c, rest, !!cmd.crit, { type, taken: n });
   if (st.hp.cur > 0) concCheck(c, n);
+}
+
+/** Условия защиты, которые решает сам удар: немагический он или нет, от атаки оружием или нет. */
+const HIT_ASK = {
+  'vs:nonmagical': { field: 'magic', ok: (/** @type {any} */ cmd) => cmd.magic === false, n: 'Удар был магическим (волшебное оружие или заклинание)?', name: 'Магический удар' },
+  'vs:weapon-attack': { field: 'weapon', ok: (/** @type {any} */ cmd) => cmd.weapon === true, n: 'Это урон от атаки оружием?', name: 'Атака оружием' },
+};
+
+/**
+ * Сопротивление, иммунитет и уязвимость с условием про сам удар («Каменная кожа» — немагический урон,
+ * «Защита от оружия» — урон атакой оружием). Ядро про удар не знает: если такое условие есть, а в команде
+ * нет ответа (magic, weapon), — отказ need, экран спросит и повторит команду.
+ * Условия, которые ядро не может решить и по ответу (другие vs:), остаются подсказкой листа.
+ * @param {Ctx} c @param {any} sh лист @param {any} cmd hp.damage
+ * @returns {Set<string>} какие из res, imm, vuln включились
+ */
+function askDefense(c, sh, cmd) {
+  /** @type {Set<string>} */
+  const on = new Set();
+  for (const h of sh.hints) {
+    const m = /^(res|imm|vuln)\.(.+)$/.exec(h.k);
+    if (!m || (m[2] !== cmd.type && !(m[2] === 'all' && m[1] !== 'imm'))) continue;
+    if (!h.ask.every((/** @type {string} */ a) => a in HIT_ASK)) continue;
+    let ok = true;
+    for (const a of h.ask) {
+      const q = /** @type {any} */ (HIT_ASK)[a];
+      if (cmd[q.field] === undefined) c.no('need', q.n, { need: { field: q.field, n: q.name, from: [true, false] } });
+      if (!q.ok(cmd)) ok = false;
+    }
+    if (ok) on.add(m[1]);
+  }
+  return on;
 }
 
 /**

@@ -50,7 +50,8 @@ export function damage(c, cmd) {
     let res;
     if (type) {
         const form = sh.form && !sh.form.missing ? sh.form : null;
-        const has = (k) => sh.defense[k].includes(type) || (form && (Array.isArray(form[k]) ? form[k].includes(type) : false));
+        const ask = askDefense(c, sh, cmd);
+        const has = (k) => sh.defense[k].includes(type) || ask.has(k) || (form && (Array.isArray(form[k]) ? form[k].includes(type) : false));
         if (has('imm')) {
             n = 0;
             res = 'imm';
@@ -95,6 +96,31 @@ export function damage(c, cmd) {
     hurt(c, rest, !!cmd.crit, { type, taken: n });
     if (st.hp.cur > 0)
         concCheck(c, n);
+}
+const HIT_ASK = {
+    'vs:nonmagical': { field: 'magic', ok: (cmd) => cmd.magic === false, n: 'Удар был магическим (волшебное оружие или заклинание)?', name: 'Магический удар' },
+    'vs:weapon-attack': { field: 'weapon', ok: (cmd) => cmd.weapon === true, n: 'Это урон от атаки оружием?', name: 'Атака оружием' },
+};
+function askDefense(c, sh, cmd) {
+    const on = new Set();
+    for (const h of sh.hints) {
+        const m = /^(res|imm|vuln)\.(.+)$/.exec(h.k);
+        if (!m || (m[2] !== cmd.type && !(m[2] === 'all' && m[1] !== 'imm')))
+            continue;
+        if (!h.ask.every((a) => a in HIT_ASK))
+            continue;
+        let ok = true;
+        for (const a of h.ask) {
+            const q = (HIT_ASK)[a];
+            if (cmd[q.field] === undefined)
+                c.no('need', q.n, { need: { field: q.field, n: q.name, from: [true, false] } });
+            if (!q.ok(cmd))
+                ok = false;
+        }
+        if (ok)
+            on.add(m[1]);
+    }
+    return on;
 }
 function hurt(c, n, crit, hit = {}) {
     var _a, _b, _c, _d, _e, _f;

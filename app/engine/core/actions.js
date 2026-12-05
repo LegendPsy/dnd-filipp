@@ -9,7 +9,7 @@ import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
-import { breakConc, endAct, endOn, healBy, tempBy } from './life.js';
+import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonAdd } from './things.js';
 import { rollDie } from './dice.js';
 
@@ -162,6 +162,31 @@ function spendHd(c, n) {
  * @type {Record<string, {check?: (c:Ctx, a:any, opts:any) => void, run?: (c:Ctx, a:any, opts:any, paid:any) => void}>}
  */
 export const HOOK_RUN = {
+  // Высвободиться из захвата (PHB 2014, «Захват»): действием Сила (Атлетика) или Ловкость (Акробатика)
+  // против Силы (Атлетики) схватившего. opts.skill — чем вырываться; opts.vs — итог схватившего (говорит мастер).
+  // Победа — только больше: при ничьей всё остаётся как было. Без opts.vs бросок идёт, решает мастер (cond.off).
+  'escape-grapple': {
+    check(c, a, opts) {
+      if (!c.sheet().cond.includes('grappled')) c.no('none', 'Герой не схвачен: вырываться не из чего');
+      if (opts.skill !== 'athletics' && opts.skill !== 'acrobatics') c.no('need', 'Чем вырываться?', { need: { field: 'skill', n: 'Навык', from: ['athletics', 'acrobatics'] } });
+      if (opts.vs !== undefined && !Number.isInteger(opts.vs)) c.no('bad', 'Итог схватившего — целое число');
+    },
+    run(c, a, opts) {
+      const sh = c.sheet();
+      const f = c.st.form && sh.form && !sh.form.missing ? sh.form : null;
+      // проверка «против захвата» проваливается сама (Недееспособный) — из подсказок листа
+      const fail = sh.hints.some((/** @type {any} */ h) => h.k === 'check.fail' && h.ask.includes('vs:grapple'));
+      const e = c.d20({ kind: 'skill', skill: opts.skill }, { of: opts.skill, tags: ['grapple'], kind: 'skill', fail, mod: f ? f.skills[opts.skill].v : undefined });
+      /** @type {any} */
+      const out = { roll: e.id, total: e.total };
+      if (opts.vs !== undefined) {
+        out.vs = opts.vs;
+        out.won = !e.fail && e.total > opts.vs;
+        if (out.won) condOff(c, { t: 'cond.off', id: 'grappled' });
+      } else out.n = 'Сравни с Атлетикой схватившего: больше — вырвался, ничья или меньше — захват держится';
+      c.out.escape = out;
+    },
+  },
   // Всплеск действий: ещё одно действие в этот ход, не больше раза за ход
   'action-surge': {
     check(c) {
