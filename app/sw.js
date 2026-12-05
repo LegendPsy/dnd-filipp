@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'c7ed089545e1';
+const VERSION = '3b545d269757';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -63,13 +63,13 @@ const FILES = {
  "engine/core/rolls.js": "58a4aea874607578",
  "engine/core/surge.js": "fa7a52d36af400bc",
  "engine/core/things.js": "64a5d4e8559cdf3b",
- "engine/core/time.js": "ff39ea5bd6ecf82c",
+ "engine/core/time.js": "7121d1beece8ce61",
  "engine/create/create.js": "f69c6617118cca44",
  "engine/create/equip.js": "a154889c6f85619f",
  "engine/create/scores.js": "10b78fcf38b64fcc",
  "engine/create/steps.js": "a0a8b1cd262f860d",
  "engine/format/check.js": "715029f4a7096382",
- "engine/format/dict.js": "0798253462024db9",
+ "engine/format/dict.js": "a3addbee2f77b474",
  "engine/format/formula.js": "9f03c306c94a9ddc",
  "engine/format/hero.js": "72de9237bbb2b144",
  "engine/format/messages.js": "887f6ea72b376721",
@@ -77,11 +77,11 @@ const FILES = {
  "engine/fx/status.js": "660ad2bb6973f0cf",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "97ab6a1c49b3189d",
+ "engine/shell/loadmap.js": "2116b0e2b2e9442a",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "0525bad633f45b9b",
+ "engine/shell/version.js": "873fcbb44b3e916f",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -136,8 +136,9 @@ const FILES = {
  "rules/2014/classes/sorcerer/origins-xge.js": "ee90a6f400de84cb",
  "rules/2014/classes/sorcerer/wild-surge.js": "6da3b4b079497b68",
  "rules/2014/classes/wizard/class.js": "ee9ba3d39d46eac4",
- "rules/2014/classes/wizard/index.js": "60549cf9f2113f50",
+ "rules/2014/classes/wizard/index.js": "54543e6dddb3bf97",
  "rules/2014/classes/wizard/schools-phb.js": "b2c064d77703a3e4",
+ "rules/2014/classes/wizard/traditions-xge-tce-egw.js": "ae223eea7d73720d",
  "rules/2014/common.js": "d89bf10f2d63a803",
  "rules/2014/conditions.js": "345272384637aa71",
  "rules/2014/create/quick.js": "7a596a657fa9e541",

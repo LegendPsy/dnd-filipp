@@ -264,7 +264,7 @@ export const MOD_SLOTS = {
     armor: ['light', 'medium', 'heavy', 'shield'],
     atk: ['all', 'weapon', 'melee', 'ranged', 'spell', 'melee-weapon', 'ranged-weapon', 'melee-spell', 'ranged-spell', 'unarmed'],
     act: ['action', 'bonus', 'reaction', 'move', 'speech', 'cast', 'opportunity'],
-    rest: ['short', 'long', 'dawn', 'turn', 'init', 'init-empty'],
+    rest: ['short', 'long', 'dawn', 'turn', 'init', 'init-empty', 'short-empty'],
     weapon: null, tool: null, tag: null, choice: null, res: null, var: null, roll: null,
 };
 export const ROLLS = ['save', 'check', 'skill', 'attack', 'attacked', 'init', 'conc', 'death', 'd20'];

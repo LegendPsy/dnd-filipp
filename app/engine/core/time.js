@@ -68,6 +68,8 @@ export function recharge(c, when) {
     else for (const w of when) back = Math.max(back, Math.min(used, r.back?.[w] ?? 0));
     // «когда бросаете инициативу, а запас пуст» (Неутомимость, Неутомимый дух, Всегда готовый выстрел)
     if (when.includes('init') && r.left <= 0) back = Math.max(back, Math.min(used, r.back?.['init-empty'] ?? 0));
+    // «короткий отдых закончен, а запас пуст» (Магический всплеск Военной магии)
+    if (when.includes('short') && r.left <= 0) back = Math.max(back, Math.min(used, r.back?.['short-empty'] ?? 0));
     if (back <= 0) continue;
     const left = used - back;
     if (left) st.res[r.id] = left;
