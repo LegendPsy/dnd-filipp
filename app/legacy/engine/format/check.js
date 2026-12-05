@@ -706,6 +706,7 @@ function grant(r, path, g, ctx) {
     }
 }
 function choice(r, path, c, ctx) {
+    var _a;
     if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt']))
         return;
     if (c.n !== undefined && typeof c.n !== 'string')
@@ -734,9 +735,9 @@ function choice(r, path, c, ctx) {
     if (c.opt !== undefined)
         oneOf(r, path + '.opt', c.opt, D.OPTIONAL, 'необязательное правило');
     const f = c.from;
-    if (!shape(r, path + '.from', f, [], ['opts', 'grp', 'only', 'skills', 'langs', 'tools', 'spells', 'asi', 'dmg', 'creatures']))
+    if (!shape(r, path + '.from', f, [], ['opts', 'grp', 'only', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures']))
         return;
-    const kinds = ['opts', 'grp', 'skills', 'langs', 'tools', 'spells', 'asi', 'dmg', 'creatures'].filter((k) => f[k] !== undefined);
+    const kinds = ['opts', 'grp', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures'].filter((k) => f[k] !== undefined);
     if (kinds.length !== 1)
         r.add(path + '.from', 'откуда выбирать: ровно одно поле');
     const p = path + '.from';
@@ -782,6 +783,18 @@ function choice(r, path, c, ctx) {
     }
     if (f.asi !== undefined && f.asi !== true)
         r.add(p + '.asi', 'только true');
+    if (f.feats !== undefined) {
+        if (f.feats !== 'any' && !(Array.isArray(f.feats) && f.feats.length))
+            r.add(p + '.feats', "'any' или список черт");
+        else if (Array.isArray(f.feats))
+            ctx.later(() => {
+                for (const id of f.feats)
+                    if (!ctx.rules.feats.has(id))
+                        r.add(p + '.feats', `черты «${id}» нет`);
+            });
+        if (((_a = c.count) !== null && _a !== void 0 ? _a : 1) !== 1 || c.total !== undefined || c.each !== undefined)
+            r.add(path, 'черту выбирают по одной: count 1');
+    }
     if (f.dmg !== undefined)
         for (const l of ctx.expandAny(r, p + '.dmg', f.dmg))
             for (const d of Array.isArray(l) ? l : [l])
@@ -1164,8 +1177,8 @@ function raceRec(r, x, ctx) {
         if (o.asi !== undefined)
             for (const [k, v] of Object.entries(o.asi)) {
                 oneOf(r, p + '.asi', k, D.ABILITY_NAMES, 'характеристика');
-                if (!(isInt(v) && v > 0 && v <= 2))
-                    r.add(p + '.asi', 'прибавка 1 или 2');
+                if (!(isInt(v) && v !== 0 && v >= -2 && v <= 2))
+                    r.add(p + '.asi', 'прибавка 1 или 2 (уменьшение −1 или −2)');
             }
         for (const l of o.langs || [])
             oneOf(r, p + '.langs', l, D.LANGS, 'язык');

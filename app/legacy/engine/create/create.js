@@ -166,6 +166,11 @@ export function creator(bundle, opt = {}) {
         }
         if (f.dmg)
             return f.dmg.map((t) => ({ id: t, n: (D.DAMAGE)[t] || t }));
+        if (f.feats) {
+            return [...rules.feats.values()]
+                .filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(dr, x))
+                .map((x) => ({ id: x.id, n: x.n }));
+        }
         if (f.creatures)
             return [...rules.creatures.values()].filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
         if (f.spells) {
@@ -188,7 +193,7 @@ export function creator(bundle, opt = {}) {
             return out;
         for (const c of cands) {
             const t = { ...dr, picks0: { ...dr.picks0 }, picks1: { ...dr.picks1 } };
-            (d.lv ? t.picks1 : t.picks0)[d.id] = d.n === 1 ? c.id : [c.id];
+            (d.lv ? t.picks1 : t.picks0)[d.id] = c.value !== undefined ? c.value : d.n === 1 ? c.id : [c.id];
             const sink = new Sink();
             walkHero(heroOf(t), rules, sink);
             const mark = `«${c.id}»`;
@@ -198,6 +203,13 @@ export function creator(bundle, opt = {}) {
         return out;
     };
     const asList = (v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);
+    const featId = (v) => (typeof v === 'string' ? v : v && typeof v === 'object' && !Array.isArray(v) ? v.feat : undefined);
+    const wantsFeat = (rec) => {
+        const own = [...((rec === null || rec === void 0 ? void 0 : rec.choose) || []), ...((rec === null || rec === void 0 ? void 0 : rec.feats) || []).flatMap((f) => f.choose || [])];
+        return own.some((c) => { var _a; return ((_a = c.from) === null || _a === void 0 ? void 0 : _a.feats) && candidatesOfFeats(c.from.feats) === 0; });
+    };
+    const candidatesOfFeats = (list) => [...rules.feats.values()].filter((x) => list === 'any' || list.includes(x.id)).length;
+    const noFeat = (o, rec) => (o.ok && wantsFeat(rec) ? { ...o, ok: false, why: 'Черты ещё не внесены в приложение: выбери другой вариант, этот откроется вместе с ними.' } : o);
     const store = (d, list) => (d.n === 1 ? list[0] : list);
     const abOrder = (dr) => {
         var _a, _b, _c;
@@ -239,10 +251,12 @@ export function creator(bundle, opt = {}) {
         }
         if (f.langs || f.tools)
             return ok.length >= d.n ? store(d, ok.slice(0, d.n).map((o) => o.id)) : null;
+        if (f.feats && ok.length === 1)
+            return ok[0].id;
         return null;
     };
     const dueQuestion = (dr, d) => {
-        var _a, _b;
+        var _a, _b, _c;
         const cands = candidates(dr, d);
         const bad = rejected(dr, d, cands);
         const isSkill = ((_a = d.from) === null || _a === void 0 ? void 0 : _a.skills) || (d.cls && d.id === `${d.cls}-skills`);
@@ -255,12 +269,28 @@ export function creator(bundle, opt = {}) {
             }
             return o;
         });
-        const value = (d.lv ? dr.picks1 : dr.picks0)[d.id];
+        const raw = (d.lv ? dr.picks1 : dr.picks0)[d.id];
+        const value = ((_c = d.from) === null || _c === void 0 ? void 0 : _c.feats) ? featId(raw) : raw;
         const have = asList(value).length;
         return {
             id: d.id, step: stepOf(d), kind: 'pick', title: titleOf(d), n: d.n, options: opts, value,
             rec: advise(dr, d, opts), need: true, done: have === d.n,
             todo: have === d.n ? undefined : d.n - have === 1 ? 'Выбери ещё один вариант.' : `Выбери ещё ${d.n - have}.`,
+        };
+    };
+    const halfFeatQuestion = (dr, d, step) => {
+        const raw = (d.lv ? dr.picks1 : dr.picks0)[d.id];
+        const f = rules.feats.get(featId(raw) || '');
+        if (!(f === null || f === void 0 ? void 0 : f.asi))
+            return null;
+        const v = raw && typeof raw === 'object' ? raw.ab : undefined;
+        const order = abOrder(dr);
+        const recAb = [...f.asi.from].sort((a, b) => order.indexOf(a) - order.indexOf(b)).slice(0, f.asi.n);
+        return {
+            id: `plus:${d.id}`, step, kind: 'plus', title: f.n, n: f.asi.n, value: v,
+            rec: Object.fromEntries(recAb.map((a) => [a, 1])), need: true, flex: false,
+            options: f.asi.from.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true })),
+            done: !!v && Object.keys(v).length === f.asi.n,
         };
     };
     const questions = (dr) => {
@@ -271,7 +301,12 @@ export function creator(bundle, opt = {}) {
         const race = dr.race ? rules.races.get(dr.race) : null;
         const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
         const { d0, d1 } = dues(dr);
-        const pickQs = [...d0, ...d1].map((d) => dueQuestion(dr, d));
+        const pickQs = [...d0, ...d1].flatMap((d) => {
+            var _a;
+            const q = dueQuestion(dr, d);
+            const half = ((_a = d.from) === null || _a === void 0 ? void 0 : _a.feats) ? halfFeatQuestion(dr, d, q.step) : null;
+            return half ? [q, half] : [q];
+        });
         const picksOf = (step) => pickQs.filter((q) => q.step === step);
         push({
             id: 'class', step: 'class', kind: 'class', title: 'Класс', n: 1, value: dr.cls, rec: null, need: true,
@@ -287,7 +322,7 @@ export function creator(bundle, opt = {}) {
         }
         push({
             id: 'race', step: 'race', kind: 'race', title: 'Раса', n: 1, value: dr.race, rec: null, need: true,
-            options: [...rules.races.values()].map((r) => ({ id: r.id, n: r.n, ok: allowed(dr, r) })),
+            options: [...rules.races.values()].map((r) => noFeat({ id: r.id, n: r.n, ok: allowed(dr, r) }, r)),
         });
         if ((_a = race === null || race === void 0 ? void 0 : race.subs) === null || _a === void 0 ? void 0 : _a.length) {
             push({
@@ -330,7 +365,7 @@ export function creator(bundle, opt = {}) {
         push({
             id: 'bg', step: 'past', kind: 'bg', title: 'Предыстория', n: 1, value: dr.bg,
             rec: qbg && rules.backgrounds.has(qbg) && allowed(dr, rules.backgrounds.get(qbg)) ? qbg : null, need: true,
-            options: [...rules.backgrounds.values()].map((g) => ({ id: g.id, n: g.n, ok: allowed(dr, g) })),
+            options: [...rules.backgrounds.values()].map((g) => noFeat({ id: g.id, n: g.n, ok: allowed(dr, g) }, g)),
         });
         qs.push(...picksOf('past'));
         qs.push(...picksOf('skills'));
@@ -391,6 +426,7 @@ export function creator(bundle, opt = {}) {
         picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, vibe: null,
     });
     const prune = (dr) => {
+        var _a;
         for (let pass = 0; pass < 3; pass++) {
             const { d0, d1 } = dues(dr);
             let changed = false;
@@ -402,6 +438,14 @@ export function creator(bundle, opt = {}) {
                     const d = list.find((x) => x.id === key);
                     if (!d) {
                         if (!extra.includes(key)) {
+                            delete picks[key];
+                            changed = true;
+                        }
+                        continue;
+                    }
+                    if ((_a = d.from) === null || _a === void 0 ? void 0 : _a.feats) {
+                        const fid = featId(picks[key]) || '';
+                        if (rejected(dr, d, [{ id: fid, value: picks[key] }]).has(fid) && rejected(dr, d, [{ id: fid }]).has(fid)) {
                             delete picks[key];
                             changed = true;
                         }
@@ -436,6 +480,11 @@ export function creator(bundle, opt = {}) {
                 delete dr.gear.pick[k];
         return dr;
     };
+    const featChoice = (dr, id) => {
+        const { d0: q0, d1: q1 } = dues(dr);
+        const d = [...q0, ...q1].find((x) => { var _a; return x.id === id && ((_a = x.from) === null || _a === void 0 ? void 0 : _a.feats); });
+        return d ? { d, picks: d.lv ? dr.picks1 : dr.picks0 } : null;
+    };
     const raceAsiIds = (dr) => {
         var _a;
         const race = dr.race ? rules.races.get(dr.race) : null;
@@ -443,6 +492,7 @@ export function creator(bundle, opt = {}) {
         return [...((race === null || race === void 0 ? void 0 : race.feats) || []), ...((rsub === null || rsub === void 0 ? void 0 : rsub.feats) || [])].filter((f) => f.asi).map((f) => f.id);
     };
     const answer = (d0, id, value) => {
+        var _a;
         const dr = structuredClone(d0);
         const none = value === null || value === undefined || value === '';
         switch (id) {
@@ -493,7 +543,16 @@ export function creator(bundle, opt = {}) {
                 break;
             case 'gold': throw new Error('золото не выбирают, его бросают: roll(d, "gold")');
             default:
-                if (id.startsWith('plus:')) {
+                if (id.startsWith('plus:') && featChoice(dr, id.slice(5))) {
+                    const fid = id.slice(5);
+                    const { picks } = (featChoice(dr, fid));
+                    const f = rules.feats.get(featId(picks[fid]) || '');
+                    if (!(f === null || f === void 0 ? void 0 : f.asi))
+                        throw new Error(`вопроса «${id}» сейчас нет: черта ещё не выбрана или не даёт +1`);
+                    const ab = none ? null : Object.fromEntries(asList(Array.isArray(value) ? value : typeof value === 'string' ? [value] : Object.keys(value)).map((a) => [a, 1]));
+                    picks[fid] = ab ? { feat: f.id, ab } : f.id;
+                }
+                else if (id.startsWith('plus:')) {
                     const fid = id.slice(5);
                     if (!raceAsiIds(dr).includes(fid))
                         throw new Error(`вопроса «${id}» сейчас нет`);
@@ -527,6 +586,10 @@ export function creator(bundle, opt = {}) {
                     const picks = d.lv ? dr.picks1 : dr.picks0;
                     if (none || !asList(value).length)
                         delete picks[id];
+                    else if ((_a = d.from) === null || _a === void 0 ? void 0 : _a.feats) {
+                        const fid = featId(value);
+                        picks[id] = value && typeof value === 'object' ? value : featId(picks[id]) === fid ? picks[id] : fid;
+                    }
                     else
                         picks[id] = store(d, asList(value));
                 }

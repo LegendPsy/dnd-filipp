@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { checkRules, makeRules } from '../../engine/format/check.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { backgrounds, bgFeatureOptions } from '../../rules/2014/backgrounds/index.js';
+import { checkHero } from '../../engine/format/hero.js';
+import { blankSorcerer } from './helpers.js';
 
 const rules = makeRules(rules2014());
 const by = (/** @type {string} */ id) => /** @type {any} */ (rules.backgrounds.get(id));
@@ -102,4 +104,24 @@ test('предыстории: выборы и вещи на месте, у ум�
   // ключ ответа каждого выбора уникален во всех предысториях (иначе у героя ответы перепутаются)
   const ids = backgrounds.flatMap((g) => (g.choose || []).map((/** @type {any} */ c) => c.id));
   assert.equal(new Set(ids).size, ids.length);
+});
+
+test('Агент Дома: инструменты по таблице своего Дома (13 Домов Эберрона)', () => {
+  const ha = by('house-agent');
+  const houses = ha.choose.find((/** @type {any} */ c) => c.id === 'house-agent-house').from.opts;
+  assert.equal(houses.length, 13);
+  /** @param {string} id */
+  const toolsOf = (id) => houses.find((/** @type {any} */ h) => h.id === `house-${id}`).mods.map((/** @type {any} */ m) => m.k.replace('prof.tool.', '')).sort();
+  assert.deepEqual(toolsOf('cannith'), ['alchemists-supplies', 'tinkers-tools']);
+  assert.deepEqual(toolsOf('lyrandar'), ['navigators-tools', 'vehicles-air', 'vehicles-water']);
+  assert.deepEqual(toolsOf('sivis'), ['calligraphers-supplies', 'forgery-kit']);
+  assert.deepEqual(toolsOf('thuranni'), ['poisoners-kit']);
+  // «один игровой набор» или «один музыкальный инструмент» — свой выбор у Дома
+  for (const id of ['deneith', 'orien', 'tharashk', 'phiarlan', 'thuranni']) assert.equal(houses.find((/** @type {any} */ h) => h.id === `house-${id}`).choose?.length, 1, id);
+  const h = blankSorcerer('wild-magic');
+  h.build.bg = 'house-agent';
+  h.build.picks = { 'house-agent-house': 'house-deneith' };
+  assert.ok(checkHero(h, rules).some((/** @type {string} */ e) => e.includes('house-deneith-gaming')));
+  h.build.picks['house-deneith-gaming'] = 'dice-set';
+  assert.deepEqual(checkHero(h, rules).filter((/** @type {string} */ e) => e.startsWith('build.picks')), []);
 });

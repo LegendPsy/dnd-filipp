@@ -9,7 +9,7 @@ import { derive } from '../../engine/core/derive.js';
 import { apply } from '../../engine/core/apply.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { SLOT_COST } from '../../rules/2014/classes/sorcerer/class.js';
-import { standInBundle, walk, SORC_BOOK, SLOTS_BOOK, RACE_SPELLS } from './helpers.js';
+import { standInBundle, walk, SORC_BOOK, SLOTS_BOOK } from './helpers.js';
 import { testSorcerer, TEST_SORCERER_SHEET } from './test-sorcerer.js';
 
 const bundle = standInBundle();
@@ -22,7 +22,7 @@ const rules = makeRules(bundle);
  * @type {{spells: string[], items: string[], creatures: string[]}}
  */
 const PENDING = {
-  spells: RACE_SPELLS,
+  spells: [],
   items: [],
   creatures: ['dire-wolf'],
 };

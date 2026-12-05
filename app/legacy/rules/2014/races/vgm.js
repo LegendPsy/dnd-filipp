@@ -178,8 +178,7 @@ export const hobgoblin = {
 };
 export const kobold = {
     id: 'kobold', n: 'Кобольд', en: 'Kobold', book: 'vgm', size: 'small', type: 'humanoid',
-    speed: { walk: 30 }, asi: { dex: 2 }, langs: ['common', 'draconic'],
-    note: 'в книге ещё Сила −2: формат пока не умеет уменьшать характеристики, поправку вносит мастер или лист',
+    speed: { walk: 30 }, asi: { dex: 2, str: -2 }, langs: ['common', 'draconic'],
     feats: [
         dark('kobold'),
         {

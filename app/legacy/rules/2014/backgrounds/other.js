@@ -2,6 +2,28 @@
 // Исходник: rules/2014/backgrounds/other.js
 import { feat, langAny, langOf, toolPick, skillPick, named, MUSIC, ARTISAN } from './common.js';
 const uniform = named('Школьная униформа');
+const tools = (ids) => ids.map((id) => ({ k: `prof.tool.${id}` }));
+const house = (id, n, en, ids, pick = null) => {
+    const o = { id: `house-${id}`, n: `Дом ${n}`, en: `House ${en}`, mods: tools(ids) };
+    if (pick)
+        o.choose = [toolPick(`house-${id}-${pick}`, pick === 'music' ? MUSIC : 'gaming', pick === 'music' ? 'Музыкальный инструмент' : 'Игровой набор')];
+    return o;
+};
+const HOUSES = [
+    house('cannith', 'Каннит', 'Cannith', ['alchemists-supplies', 'tinkers-tools']),
+    house('deneith', 'Денейт', 'Deneith', ['vehicles-land'], 'gaming'),
+    house('ghallanda', 'Галланда', 'Ghallanda', ['brewers-supplies', 'cooks-utensils']),
+    house('jorasco', 'Йораско', 'Jorasco', ['alchemists-supplies', 'herbalism-kit']),
+    house('kundarak', 'Кундарак', 'Kundarak', ['thieves-tools', 'tinkers-tools']),
+    house('lyrandar', 'Лирандар', 'Lyrandar', ['navigators-tools', 'vehicles-water', 'vehicles-air']),
+    house('medani', 'Медани', 'Medani', ['disguise-kit', 'thieves-tools']),
+    house('orien', 'Ориен', 'Orien', ['vehicles-land'], 'gaming'),
+    house('phiarlan', 'Фиарлан', 'Phiarlan', ['disguise-kit'], 'music'),
+    house('sivis', 'Сивис', 'Sivis', ['calligraphers-supplies', 'forgery-kit']),
+    house('tharashk', 'Тарашк', 'Tharashk', ['thieves-tools'], 'gaming'),
+    house('thuranni', 'Туранни', 'Thuranni', ['poisoners-kit'], 'music'),
+    house('vadalis', 'Вадалис', 'Vadalis', ['herbalism-kit', 'vehicles-land']),
+];
 export const other = [
     {
         book: 'bgg', id: 'giant-foundling', n: 'Великаний подкидыш', en: 'Giant Foundling', skills: ['survival', 'intimidation'], langs: ['giant'],
@@ -29,8 +51,7 @@ export const other = [
     },
     {
         book: 'erlw', id: 'house-agent', n: 'Агент Дома', en: 'House Agent', skills: ['investigation', 'persuasion'],
-        note: 'Два инструмента выбираются из таблицы владений инструментами своего Дома; таблица пока не внесена, поэтому предложен любой инструмент',
-        choose: [toolPick('house-agent-tools', 'any', 'Инструменты Дома', 2)],
+        choose: [{ id: 'house-agent-house', n: 'Твой Дом', from: { opts: HOUSES } }],
         equip: [{ id: 'fine-clothes' }, { id: 'signet-ring' }, named('Документ, удостоверяющий личность'), { id: 'pouch' }],
         gold: '20 gp', feats: [feat('house-connections', 'Связь с Домом')],
     },
