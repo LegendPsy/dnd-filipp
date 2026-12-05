@@ -1,6 +1,7 @@
 // Лист героя на стенде (этап C1): тестовый чародей, облик «Ночь и свеча».
 //  — четыре телефона и широкий экран: ничего не прокручивается и не вылезает за край, ошибок нет;
 //  — шесть вкладок в порядке Алексея; на телефоне внизу, на широком экране сверху с подписями;
+//  — все 18 навыков видны на карточках характеристик сразу, без нажатий (и при включённых состояниях);
 //  — нажатие на характеристику открывает шторку, бросок идёт через ядро и виден в строке;
 //  — состояние включается одним нажатием и меняет лист (Парализованный → скорость 0); отмена шагов в ядре.
 import { test, before, after } from 'node:test';
@@ -41,6 +42,30 @@ const overflow = (page) => page.evaluate(() => {
   return bad;
 });
 
+/**
+ * Все 18 навыков видны сразу на карточках (слова Алексея 2026-12-05): название целиком, прибавка и отметка
+ * владения внутри карточки; у Телосложения «навыков нет». Возвращает то, что не так.
+ * @param {import('playwright').Page} page
+ */
+const skillsShown = (page) => page.evaluate(() => {
+  /** @type {string[]} */
+  const bad = [];
+  const lines = [...document.querySelectorAll('.ab-skl')];
+  if (lines.length !== 18) bad.push(`навыков ${lines.length} из 18`);
+  for (const l of lines) {
+    const card = /** @type {HTMLElement} */ (l.closest('.ab')).getBoundingClientRect();
+    const n = /** @type {HTMLElement} */ (l.querySelector('.ab-skn'));
+    for (const part of [l.querySelector('.prof'), n, l.querySelector('b')]) {
+      const r = /** @type {Element} */ (part).getBoundingClientRect();
+      if (r.width < 1 || r.left < card.left - 0.5 || r.right > card.right + 0.5 || r.bottom > card.bottom + 0.5) bad.push('вне карточки: ' + l.textContent);
+    }
+    if (n.scrollWidth > n.clientWidth + 1) bad.push('название не влезло: ' + n.textContent);
+    if (parseFloat(getComputedStyle(l).fontSize) < 9.5) bad.push('слишком мелко: ' + l.textContent);
+  }
+  if (document.querySelector('.ab[data-ab="con"] .ab-none')?.textContent !== 'навыков нет') bad.push('Телосложение без подписи');
+  return bad;
+});
+
 test('стенд листа: копия тестового чародея и бумажных записей не разошлась с проверками', () => {
   const paper = paperRules();
   assert.deepEqual(FIXTURE.hero, testSorcerer());
@@ -63,6 +88,7 @@ for (const phone of PHONES) {
     const bar = await page.$eval('.tabbar', (e) => e.getBoundingClientRect().bottom);
     assert.ok(bar >= (await page.evaluate(() => innerHeight)) - 1, 'вкладки внизу экрана');
     assert.equal(await page.$$eval('.ab', (e) => e.length), 6);
+    assert.deepEqual(await skillsShown(page), []);
     await page.screenshot({ path: join(OUT_DIR, `sheet-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -77,6 +103,7 @@ test('лист: широкий экран — вкладки сверху с п�
   await waitReady(page);
   await page.waitForSelector('.abs[data-fit="1"]');
   assert.deepEqual(await overflow(page), []);
+  assert.deepEqual(await skillsShown(page), []);
   const tab = await page.$eval('.tab', (e) => ({ top: e.getBoundingClientRect().top, label: getComputedStyle(/** @type {Element} */ (e.querySelector('.tab-n'))).display }));
   assert.ok(tab.top < 200, 'вкладки сверху');
   assert.notEqual(tab.label, 'none', 'подписи видны');
@@ -115,10 +142,23 @@ test('лист: шторка характеристики, бросок чере
   // Состояние одним нажатием: Парализованный → скорость 0 и строка состояний его показывает
   await page.tap('.cond-all');
   await page.tap('.cond-b:has-text("Парализованный")');
+  await page.tap('.cond-b:has-text("Отравленный")');
   assert.equal(await page.textContent('.vit-speed .tile-v b'), '0');
-  assert.match(String(await page.textContent('.cond-on')), /Парализованный/);
+  assert.match(String(await page.textContent('.cond-on')), /Парализованный, Отравленный/);
+  // два состояния в строке не выталкивают навыки с экрана
+  assert.deepEqual(await overflow(page), []);
+  assert.deepEqual(await skillsShown(page), []);
+  await page.tap('.cond-b:has-text("Отравленный")');
   await page.tap('.cond-b:has-text("Парализованный")');
   assert.equal(await page.textContent('.vit-speed .tile-v b'), '30');
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+
+  // Отдых: одна кнопка, в шторке оба вида с описанием и своей кнопкой
+  await page.tap('.rest-b');
+  await page.waitForSelector('.drawer-layer.is-open');
+  assert.deepEqual(await page.$$eval('.rest-kind', (els) => els.map((e) => [e.querySelector('.rest-h')?.textContent, e.querySelector('.go')?.textContent])),
+    [['Короткий отдых', 'Отдохнуть час'], ['Долгий отдых', 'Отдохнуть ночь']]);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

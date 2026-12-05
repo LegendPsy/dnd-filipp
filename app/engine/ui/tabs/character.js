@@ -129,16 +129,10 @@ export function mountCharacter(pane, ctx) {
   }
   grid.append(res);
 
-  // 6. Отдых.
+  // 6. Отдых и состояния одной строкой: место над ними отдано навыкам.
   const rest = el('div', 'row rest');
-  rest.append(
-    restBtn(ctx, 'short', 'Короткий отдых', 'rest-short', 'Не меньше часа покоя. Можно бросить кости хитов и вылечиться: кость + Телосложение за каждую.'),
-    restBtn(ctx, 'long', 'Долгий отдых', 'rest-long', 'Не меньше 8 часов. Хиты полностью, вернётся половина костей хитов (не меньше одной), ячейки заклинаний и умения «до долгого отдыха».'),
-  );
+  rest.append(restBtn(ctx), condBtn(ctx));
   grid.append(rest);
-
-  // 7. Состояния: включённые видны сразу; все — в шторке, включаются одним нажатием.
-  grid.append(condRow(ctx));
 }
 
 /**
@@ -159,6 +153,15 @@ function fitNames(abs) {
       if (n.scrollWidth > room) k = Math.min(k, room / n.scrollWidth);
     }
     if (k < 1) abs.style.setProperty('--ab-fit', String(Math.floor(k * 100) / 100));
+    // Названия навыков так же: «Уход за животными» целиком в строке, прибавка видна; все строки одним размером.
+    abs.style.removeProperty('--sk-fit');
+    let f = 1;
+    for (const line of /** @type {NodeListOf<HTMLElement>} */ (abs.querySelectorAll('.ab-skl'))) {
+      const n = /** @type {HTMLElement} */ (line.querySelector('.ab-skn'));
+      const over = line.scrollWidth - line.clientWidth + n.scrollWidth - n.clientWidth;
+      if (over > 0) f = Math.min(f, (n.scrollWidth - over - 2) / n.scrollWidth);
+    }
+    if (f < 1) abs.style.setProperty('--sk-fit', String(Math.floor(f * 100) / 100));
   };
   requestAnimationFrame(fit);
   // Шрифт имён мог ещё не скачаться: подбираем снова, когда он пришёл. data-fit — подобрано с настоящим шрифтом.
@@ -206,13 +209,18 @@ function abilityCard(ctx, ab) {
   top.append(el('b', 'ab-mod', signed(s.mod[ab])));
   if (s.saves[ab]?.prof) top.append(el('span', 'ab-save', `спасбросок ${signed(s.saves[ab].v)}`));
   card.append(top, icon(ab, 'ab-ic'), el('div', 'ab-n', ABILITY_NAMES[ab]));
+  // Все навыки характеристики сразу, без нажатий: отметка владения, название целиком, прибавка.
   const sk = el('div', 'ab-sk');
   for (const [id, x] of Object.entries(SKILLS)) {
-    if (x.ab !== ab || !s.skills[id]?.prof) continue;
+    if (x.ab !== ab) continue;
+    const k = s.skills[id];
     const line = el('span', 'ab-skl');
-    line.append(el('span', '', x.n), el('b', '', signed(s.skills[id].v)));
+    line.dataset.skill = id;
+    if (k.prof) line.classList.add('is-prof');
+    line.append(el('i', 'prof prof-' + String(k.prof).replace('.', '_')), el('span', 'ab-skn', x.n), el('b', '', signed(k.v)));
     sk.append(line);
   }
+  if (!sk.childElementCount) sk.append(el('span', 'ab-none', 'навыков нет'));
   card.append(sk);
   return card;
 }
@@ -302,36 +310,46 @@ function resList(s, hero) {
   return out;
 }
 
-/** Кнопка отдыха: сначала описание, сам отдых — кнопкой из шторки. */
-function restBtn(ctx, kind, n, ic, text) {
+/** Виды отдыха: что даёт, и кнопка «отдохнуть». */
+const RESTS = [
+  { kind: 'short', n: 'Короткий отдых', go: 'Отдохнуть час', text: 'Не меньше часа покоя. Можно бросить кости хитов и вылечиться: кость + Телосложение за каждую.' },
+  { kind: 'long', n: 'Долгий отдых', go: 'Отдохнуть ночь', text: 'Не меньше 8 часов. Хиты полностью, вернётся половина костей хитов (не меньше одной), ячейки заклинаний и умения «до долгого отдыха».' },
+];
+
+/** Кнопка отдыха: шторка с обоими видами, сначала описание, сам отдых — кнопкой под ним. */
+function restBtn(ctx) {
   const b = btn('rest-b', () => ctx.drawer.show({
-    title: n, body: (box) => {
-      say(box, text);
-      const go = btn('go', () => {
-        const r = ctx.play({ t: kind === 'short' ? 'rest.short' : 'rest.long' });
-        ctx.drawer.hide();
-        if (!r.no) ctx.redraw();
-      });
-      go.textContent = kind === 'short' ? 'Отдохнуть час' : 'Отдохнуть ночь';
-      box.append(go);
+    title: 'Отдых', body: (box) => {
+      for (const r of RESTS) {
+        const part = el('div', 'rest-kind');
+        part.dataset.rest = r.kind;
+        part.append(el('h3', 'rest-h', r.n));
+        say(part, r.text);
+        const go = btn('go', () => {
+          const res = ctx.play({ t: r.kind === 'short' ? 'rest.short' : 'rest.long' });
+          ctx.drawer.hide();
+          if (!res.no) ctx.redraw();
+        });
+        go.textContent = r.go;
+        part.append(go);
+        box.append(part);
+      }
     },
   }));
-  b.append(icon(ic, 'rest-ic'), el('span', '', n));
+  b.append(icon('rest-long', 'rest-ic'), el('span', '', 'Отдых'));
   return b;
 }
 
-/** Строка состояний. */
-function condRow(ctx) {
+/** Кнопка состояний: включённые видны сразу, все — в шторке. */
+function condBtn(ctx) {
   const s = ctx.sheet;
-  const row = el('div', 'row conds');
   const on = (ctx.hero.state?.cond || []).map((c) => c.id);
   const all = btn('cond-all', () => condSheet(ctx));
   all.append(icon('cond', 'cond-ic'), el('span', 'cond-l', 'Состояния'));
   const list = el('span', 'cond-on');
   list.textContent = on.length || s.exh ? [...on.map((id) => CONDITIONS[id]), s.exh ? `Истощение ${s.exh}` : ''].filter(Boolean).join(', ') : 'нет';
   all.append(list, el('span', 'cond-more', 'все ›'));
-  row.append(all);
-  return row;
+  return all;
 }
 
 /** Шторка всех состояний: одно нажатие включает и выключает, порядок не меняется. */
