@@ -5,19 +5,20 @@ import { metamagic } from './options/metamagic.js';
 import { common } from './common.js';
 import { spells } from './spells/index.js';
 import { conditions } from './conditions.js';
+import { backgrounds, bgFeatureOptions, vehicleProfs } from './backgrounds/index.js';
 import { items } from './items/index.js';
 export function rules2014() {
     return structuredClone({
         edition: '2014',
         classes: [sorcerer],
         subclasses: [...sorcererOrigins],
-        options: [...metamagic],
+        options: [...metamagic, ...bgFeatureOptions],
         common,
         races: [],
-        backgrounds: [],
+        backgrounds: [...backgrounds],
         feats: [],
         spells: [...spells],
-        items: [...items],
+        items: [...items, ...vehicleProfs],
         creatures: [],
         conditions: [...conditions],
     });

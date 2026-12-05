@@ -1,0 +1,171 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: rules/2014/backgrounds/other.js
+import { feat, langAny, langOf, toolPick, skillPick, named, MUSIC, ARTISAN } from './common.js';
+const uniform = named('Школьная униформа');
+export const other = [
+    {
+        book: 'bgg', id: 'giant-foundling', n: 'Великаний подкидыш', en: 'Giant Foundling', skills: ['survival', 'intimidation'], langs: ['giant'],
+        choose: [langAny('giant-foundling-lang')],
+        equip: [{ id: 'backpack' }, { id: 'travelers-clothes' }, named('Небольшой камень или ветка, напоминающие вам о доме'), { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('giant-foundling-feat', 'Удар великанов', { note: 'Даёт черту «Удар великанов»' })],
+    },
+    {
+        book: 'bgg', id: 'rune-carver', n: 'Резчик рун', en: 'Rune Carver', skills: ['perception', 'history'], langs: ['giant'],
+        choose: [toolPick('rune-carver-tool', 'artisan', 'Ремесленные инструменты')],
+        equip: [{ any: 'artisan' }, { id: 'small-knife' }, { id: 'whetstone' }, { id: 'common-clothes' }, { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('rune-carver-feat', 'Ваятель рун', { note: 'Даёт черту «Ваятель рун»' })],
+    },
+    {
+        book: 'bmt', id: 'rewarded', n: 'Награждённый', en: 'Rewarded', skills: ['insight', 'persuasion'],
+        choose: [toolPick('rewarded-gaming', 'gaming', 'Игровой набор'), langAny('rewarded-lang')],
+        equip: [{ id: 'ink' }, { id: 'ink-pen' }, { id: 'paper', n: 5 }, { any: 'gaming' }, { id: 'signet-ring' }, { id: 'fine-clothes' }, { id: 'pouch' }],
+        gold: '18 gp', feats: [feat('fortunes-grin', 'Улыбка Фортуны', { note: 'Даёт одну черту на выбор: Везунчик, Посвящённый в магию или Одарённый' })],
+    },
+    {
+        book: 'bmt', id: 'ruined', n: 'Разорённый', en: 'Ruined', skills: ['survival', 'stealth'],
+        choose: [toolPick('ruined-gaming', 'gaming', 'Игровой набор'), langAny('ruined-lang')],
+        equip: [named('Треснувшие песочные часы'), named('Комплект ржавых наручников'), named('Полупустая бутылка'), { id: 'hunting-trap' }, { any: 'gaming' }, { id: 'travelers-clothes' }, { id: 'pouch' }],
+        gold: '13 gp', feats: [feat('ill-survive', 'Я обязательно выживу', { note: 'Даёт одну черту на выбор: Бдительный, Одарённый или Крепкий' })],
+    },
+    {
+        book: 'erlw', id: 'house-agent', n: 'Агент Дома', en: 'House Agent', skills: ['investigation', 'persuasion'],
+        note: 'Два инструмента выбираются из таблицы владений инструментами своего Дома; таблица пока не внесена, поэтому предложен любой инструмент',
+        choose: [toolPick('house-agent-tools', 'any', 'Инструменты Дома', 2)],
+        equip: [{ id: 'fine-clothes' }, { id: 'signet-ring' }, named('Документ, удостоверяющий личность'), { id: 'pouch' }],
+        gold: '20 gp', feats: [feat('house-connections', 'Связь с Домом')],
+    },
+    {
+        book: 'egw', id: 'volstrucker-agent', n: 'Агент-Волстракер', en: 'Volstrucker Agent', skills: ['deception', 'stealth'], tools: ['poisoners-kit'], choose: [langAny('volstrucker-lang')],
+        equip: [{ id: 'common-clothes' }, named('Чёрный плащ с капюшоном'), { id: 'poisoners-kit' }, { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('shadow-network', 'Теневая сеть')],
+    },
+    {
+        book: 'egw', id: 'grinner', n: 'Ухмылка', en: 'Grinner', skills: ['deception', 'performance'], tools: ['thieves-tools'],
+        choose: [toolPick('grinner-music', 'music', 'Музыкальный инструмент')],
+        equip: [{ id: 'fine-clothes' }, { id: 'disguise-kit' }, { any: 'music' }, named('Позолоченное кольцо с изображением улыбающегося лица'), { id: 'pouch' }],
+        gold: '15 gp', feats: [feat('ballad-of-the-grinning-fool', 'Баллада об ухмыляющемся дураке')],
+    },
+    {
+        book: 'mot', id: 'athlete', n: 'Атлет', en: 'Athlete', skills: ['athletics', 'acrobatics'], tools: ['vehicles-land'], choose: [langAny('athlete-lang')],
+        equip: [named('Бронзовый диск или кожаный мяч'), named('Талисман на удачу или трофей прошлого'), { id: 'travelers-clothes' }, { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('echoes-of-victory', 'Отголоски победы')],
+    },
+    {
+        book: 'paitm', id: 'planar-philosopher', n: 'Планарный философ', en: 'Planar Philosopher', skills: ['arcana'],
+        choose: [skillPick('planar-philosopher-skill', 'any'), langAny('planar-philosopher-langs', 2)],
+        note: 'Навык по выбору: связанный с вашей фракцией Сигила (таблица принадлежности пока не внесена) или любой другой',
+        equip: [named('Портальный ключ'), named('Манифест с изложением вашей философии'), named('Комплект обычной одежды в стиле вашей фракции'), { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('planar-affirmation', 'Утверждение', { note: 'Даёт черту «Наследник Внешних Планов»' })],
+    },
+    {
+        book: 'paitm', id: 'gate-warden', n: 'Хранитель врат', en: 'Gate Warden', skills: ['survival', 'persuasion'], choose: [langAny('gate-warden-langs', 2)],
+        equip: [named('Связка ключей от неизвестных замков'), { id: 'book' }, { id: 'ink-pen' }, { id: 'ink' }, { id: 'travelers-clothes' }, { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('planar-influence', 'Планарное влияние', { note: 'Даёт черту «Наследник Внешних Планов»' })],
+    },
+    {
+        book: 'sais', id: 'astral-drifter', n: 'Астральный бродяга', en: 'Astral Drifter', skills: ['insight', 'religion'], choose: [langAny('astral-drifter-langs', 2)],
+        equip: [{ id: 'travelers-clothes' }, named('Дневник'), { id: 'ink-pen' }, { id: 'ink' }, { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('divine-contact', 'Божественный контакт', { note: 'Даёт черту «Посвящённый в магию» (список жреца)' })],
+    },
+    {
+        book: 'sais', id: 'wildspacer', n: 'Дикий космонавт', en: 'Wildspacer', skills: ['athletics', 'survival'], tools: ['navigators-tools', 'vehicles-space'],
+        equip: [named('Страховочная булавка (дубина)'), { id: 'travelers-clothes' }, { id: 'grappling-hook' }, { id: 'hempen-rope' }, { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('wildspace-adaptation', 'Адаптация Дикого космоса', { note: 'Даёт черту «Крепкий»; невесомость не даёт помехи в рукопашных атаках' })],
+    },
+    {
+        book: 'vrgr', id: 'investigator', n: 'Следователь', en: 'Investigator', skills: [], tools: ['disguise-kit', 'thieves-tools'],
+        choose: [skillPick('investigator-skills', ['perception', 'insight', 'investigation'], 2)],
+        equip: [{ id: 'magnifying-glass' }, named('Улики из прошлого дела (одна на выбор или бросок по таблице ужасных безделушек)'), { id: 'common-clothes' }],
+        gold: '10 gp', feats: [feat('official-inquiry', 'Официальный запрос')],
+    },
+    {
+        book: 'vrgr', id: 'haunted-one', n: 'Преследуемый', en: 'Haunted One', skills: [],
+        choose: [
+            skillPick('haunted-one-skills', ['arcana', 'investigation', 'religion', 'survival'], 2),
+            langOf('haunted-one-dark-lang', ['abyssal', 'celestial', 'deep', 'draconic', 'infernal', 'primordial', 'sylvan', 'undercommon']),
+            langAny('haunted-one-lang'),
+        ],
+        equip: [named('Набор охотника на монстров'), named('Безделушка особой важности (на выбор или бросок по таблице готических безделушек)'), { id: 'common-clothes' }],
+        gold: '1 sp', feats: [feat('heart-of-darkness', 'Сердце тьмы')],
+    },
+    {
+        book: 'dsotdq', id: 'mage-of-high-sorcery', n: 'Маг Высшего Волшебства', en: 'Mage of High Sorcery', skills: ['history', 'arcana'], choose: [langAny('high-sorcery-langs', 2)],
+        equip: [{ id: 'ink' }, { id: 'ink-pen' }, { id: 'common-clothes' }, { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('high-sorcery-initiate', 'Посвящённый в Высшее волшебство', { note: 'Даёт черту «Посвящённый в Высшее волшебство»' })],
+    },
+    {
+        book: 'dsotdq', id: 'knight-of-solamnia', n: 'Соламнийский Рыцарь', en: 'Knight of Solamnia', skills: ['athletics', 'survival'], choose: [langAny('solamnia-langs', 2)],
+        equip: [named('Знак отличия'), { id: 'playing-card-set' }, { id: 'common-clothes' }, { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('solamnic-squire', 'Оруженосец Соламнии', { note: 'Даёт черту «Оруженосец рыцаря Соламнии»' })],
+    },
+    {
+        book: 'gos', id: 'smuggler', n: 'Контрабандист', en: 'Smuggler', skills: ['athletics', 'deception'], tools: ['vehicles-water'],
+        equip: [named('Модный кожаный жилет или пара кожаных ботинок'), { id: 'common-clothes' }, { id: 'pouch' }],
+        gold: '15 gp', feats: [feat('lay-low', 'Залечь на дно')],
+    },
+    {
+        book: 'gos', id: 'shipwright', n: 'Корабел', en: 'Shipwright', skills: ['history', 'perception'], tools: ['carpenters-tools', 'vehicles-water'],
+        equip: [{ id: 'carpenters-tools' }, { id: 'book' }, { id: 'ink' }, { id: 'ink-pen' }, { id: 'travelers-clothes' }, { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('ill-patch-that-up', 'Я залатаю!')],
+    },
+    {
+        book: 'gos', id: 'marine', n: 'Морской пехотинец', en: 'Marine', skills: ['athletics', 'survival'], tools: ['vehicles-water', 'vehicles-land'],
+        equip: [{ id: 'dagger' }, named('Сложенный флаг с эмблемой вашего корабля или отряда'), { id: 'travelers-clothes' }, { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('steady-march', 'Выносливый')],
+    },
+    {
+        book: 'gos', id: 'fisher', n: 'Рыбак', en: 'Fisher', skills: ['history', 'survival'], choose: [langAny('fisher-lang')],
+        equip: [{ id: 'fishing-tackle' }, named('Рыболовная сеть'), named('Любимая рыболовная приманка или промасленные болотные сапоги'), { id: 'travelers-clothes' }, { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('bountiful-catch', 'Богатый улов')],
+    },
+    {
+        book: 'scc', id: 'witherbloom-student', n: 'Студент Визерблума', en: 'Witherbloom Student', skills: ['nature', 'survival'], tools: ['herbalism-kit'], choose: [langAny('witherbloom-lang')],
+        equip: [{ id: 'ink' }, { id: 'ink-pen' }, named('Книга по идентификации растений'), { id: 'iron-pot' }, { id: 'herbalism-kit' }, uniform, { id: 'pouch' }],
+        gold: '15 gp', feats: [feat('witherbloom-admission', 'Поступивший в Визерблум', { note: 'Черта «Поступивший в Стриксхейвен», факультет Визерблум. Добавляет в списки заклинателя: 1 круг лечение ран, нанесение ран; 2 малое восстановление, увядание и цветение; 3 возрождение, прикосновение вампира; 4 защита от смерти, усыхание; 5 высшее восстановление, преграда жизни' })],
+    },
+    {
+        book: 'scc', id: 'quandrix-student', n: 'Студент Квандрикса', en: 'Quandrix Student', skills: ['arcana', 'nature'],
+        choose: [toolPick('quandrix-tool', 'artisan', 'Ремесленные инструменты'), langAny('quandrix-lang')],
+        equip: [{ id: 'ink' }, { id: 'ink-pen' }, { id: 'abacus' }, named('Книга по теории магии'), uniform, { id: 'pouch' }],
+        gold: '15 gp', feats: [feat('quandrix-admission', 'Поступивший в Квандрикс', { note: 'Черта «Поступивший в Стриксхейвен», факультет Квандрикс. Добавляет в списки заклинателя: 1 круг опутывание, направляющий снаряд; 2 увеличение/уменьшение, вихрь искривления; 3 аура живучести, ускорение; 4 власть над водами, свобода перемещения; 5 круг силы, создание прохода' })],
+    },
+    {
+        book: 'scc', id: 'lorehold-student', n: 'Студент Лорхолда', en: 'Lorehold Student', skills: ['history', 'religion'], choose: [langAny('lorehold-langs', 2)],
+        equip: [{ id: 'ink' }, { id: 'ink-pen' }, { id: 'hammer' }, { id: 'hooded-lantern' }, { id: 'tinderbox' }, named('Том по истории'), uniform, { id: 'pouch' }],
+        gold: '15 gp', feats: [feat('lorehold-admission', 'Поступление в Лорхолд', { note: 'Черта «Поступивший в Стриксхейвен», факультет Лорхолд. Добавляет в списки заклинателя: 1 круг понимание языков, опознание; 2 заимствованные знания, поиск предмета; 3 разговор с мёртвыми, духовные стражи; 4 магический глаз, изменение формы камня; 5 небесный огонь, знание легенд' })],
+    },
+    {
+        book: 'scc', id: 'prismari-student', n: 'Студент Призмари', en: 'Prismari Student', skills: ['acrobatics', 'performance'],
+        choose: [toolPick('prismari-tool', [...MUSIC, ...ARTISAN], 'Музыкальный инструмент или ремесленные инструменты'), langAny('prismari-lang')],
+        equip: [{ id: 'ink' }, { id: 'ink-pen' }, { or: [[{ any: 'artisan' }], [{ any: 'music' }]] }, uniform, { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('prismari-admission', 'Поступивший в Призмари', { note: 'Черта «Поступивший в Стриксхейвен», факультет Призмари. Добавляет в списки заклинателя: 1 круг цветной шарик, волна грома; 2 пылающий шар, увлекательная прогулка; 3 ускорение, хождение по воде; 4 свобода перемещения, огненная стена; 5 конус холода, призыв элементаля' })],
+    },
+    {
+        book: 'scc', id: 'silverquill-student', n: 'Студент Сильверквилла', en: 'Silverquill Student', skills: ['intimidation', 'persuasion'], choose: [langAny('silverquill-langs', 2)],
+        equip: [{ id: 'ink' }, { id: 'ink-pen' }, named('Книга поэзии'), uniform, { id: 'pouch' }],
+        gold: '15 gp', feats: [feat('silverquill-admission', 'Поступивший в Сильверквилл', { note: 'Черта «Поступивший в Стриксхейвен», факультет Сильверквилл. Добавляет в списки заклинателя: 1 круг диссонирующий шёпот, искусная острота; 2 умиротворение, тьма; 3 маяк надежды, дневной свет; 4 принуждение, смятение; 5 подчинение личности, ментальная связь Рэри' })],
+    },
+    {
+        book: 'toa', id: 'anthropologist', n: 'Антрополог', en: 'Anthropologist', skills: ['insight', 'religion'], choose: [langAny('anthropologist-langs', 2)],
+        equip: [named('Дневник в кожаной обложке'), { id: 'ink' }, { id: 'ink-pen' }, { id: 'travelers-clothes' }, named('Безделушка с уникальными метками'), { id: 'pouch' }],
+        gold: '10 gp', feats: [feat('adept-linguist', 'Младший лингвист')],
+    },
+    {
+        book: 'toa', id: 'archaeologist', n: 'Археолог', en: 'Archaeologist', skills: ['history', 'survival'],
+        choose: [toolPick('archaeologist-tool', ['cartographers-tools', 'navigators-tools'], 'Инструменты картографа или навигатора'), langAny('archaeologist-lang')],
+        equip: [named('Деревянный тубус с картой затерянного города или подземелья'), { id: 'hooded-lantern' }, { id: 'miners-pick' }, { id: 'travelers-clothes' }, { id: 'shovel' }, { id: 'tent' }, named('Безделушка с последних раскопок'), { id: 'pouch' }],
+        gold: '25 gp', feats: [feat('historical-knowledge', 'Исторические знания')],
+    },
+    {
+        book: 'wbw', id: 'witchlight-hand', n: 'Подручный Ведьмосвета', en: 'Witchlight Hand', skills: ['performance', 'sleight'],
+        choose: [toolPick('witchlight-tool', ['disguise-kit', ...MUSIC], 'Набор для грима или музыкальный инструмент'), langAny('witchlight-lang')],
+        equip: [{ or: [[{ id: 'disguise-kit' }], [{ any: 'music' }]] }, { id: 'playing-card-set' }, { id: 'costume-clothes' }, named('Безделушка (бросок по таблице фейских безделушек)'), { id: 'pouch' }],
+        gold: '8 gp', feats: [feat('carnival-worker', 'Работник карнавала')],
+    },
+    {
+        book: 'wbw', id: 'feylost', n: 'Потерявшийся в царстве фей', en: 'Feylost', skills: ['deception', 'survival'],
+        choose: [toolPick('feylost-music', 'music', 'Музыкальный инструмент'), langOf('feylost-lang', ['elvish', 'gnomish', 'goblin', 'sylvan'])],
+        equip: [{ any: 'music' }, { id: 'travelers-clothes' }, named('Три безделушки Страны Фей'), { id: 'pouch' }],
+        gold: '8 gp', feats: [feat('feywild-connection', 'Связь с царством фей')],
+    },
+];

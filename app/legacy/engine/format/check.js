@@ -1183,7 +1183,7 @@ function raceRec(r, x, ctx) {
 }
 function backgroundRec(r, x, ctx) {
     const path = `background ${x.id}`;
-    if (!shape(r, path, x, ['id', 'n', 'book', 'skills', 'feats'], [...BASE, 'tools', 'langs', 'choose', 'equip', 'gold']))
+    if (!shape(r, path, x, ['id', 'n', 'book', 'skills', 'feats'], [...BASE, 'tools', 'langs', 'choose', 'equip', 'gold', 'alt']))
         return;
     base(r, path, x, { book: true });
     for (const s of x.skills)
@@ -1198,6 +1198,7 @@ function backgroundRec(r, x, ctx) {
     if (x.gold !== undefined && !MONEY.test(x.gold))
         r.add(path + '.gold', "деньги строкой: '15 gp'");
     (x.feats || []).forEach((f, i) => feature(r, `${path}.feats[${i}] ${f.id}`, f, ctx));
+    (x.alt || []).forEach((f, i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', ...DO_FIELDS];
 function spellRec(r, s, ctx) {
