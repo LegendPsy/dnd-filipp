@@ -6,6 +6,7 @@ export const GAMING = byKind('gaming');
 export const MUSIC = byKind('music');
 export const ARTISAN = byKind('artisan');
 export const feat = (id, n, more = {}) => ({ id, n, ...more });
+export const TALK = { where: ['talk'] };
 export const langAny = (id, count = 1) => ({ id, n: count > 1 ? 'Языки' : 'Язык', from: { langs: 'any' }, count });
 export const langOf = (id, list) => ({ id, n: 'Язык', from: { langs: list }, count: 1 });
 export const toolPick = (id, from, n = 'Инструмент', count = 1) => ({ id, n, from: { tools: from }, count });

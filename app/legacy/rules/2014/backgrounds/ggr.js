@@ -1,13 +1,13 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/backgrounds/ggr.js
-import { feat, langAny, langOf, toolPick, named, MUSIC, ARTISAN } from './common.js';
+import { feat, langAny, langOf, toolPick, named, MUSIC, ARTISAN, TALK } from './common.js';
 const b = { book: 'ggr' };
 const insignia = (g) => named(`Инсигния ${g}`);
 export const ggr = [
     {
         ...b, id: 'azorius-functionary', n: 'Функционер Азориусов', en: 'Azorius Functionary', skills: ['insight', 'intimidation'], choose: [langAny('azorius-langs', 2)],
         equip: [insignia('Азориусов'), named('Свиток с текстом важного для вас закона'), named('Флакон синих чернил'), { id: 'ink-pen' }, { id: 'fine-clothes' }, { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('law-representative', 'Представитель Закона')],
+        gold: '10 gp', feats: [feat('law-representative', 'Представитель Закона', TALK)],
     },
     {
         ...b, id: 'boros-legionnaire', n: 'Легионер Боросов', en: 'Boros Legionnaire', skills: ['athletics', 'intimidation'],
@@ -18,7 +18,7 @@ export const ggr = [
     {
         ...b, id: 'dimir-operative', n: 'Оперативник Димиров', en: 'Dimir Operative', skills: ['deception', 'stealth'], tools: ['disguise-kit'], choose: [langAny('dimir-lang')],
         equip: [insignia('Димиров'), { id: 'small-knife', n: 3 }, named('Комплект обычной тёмной одежды'), named('Стартовое снаряжение второстепенной гильдии')],
-        feats: [feat('dimir-false-identity', 'Поддельная личность')],
+        feats: [feat('dimir-false-identity', 'Поддельная личность', TALK)],
     },
     {
         ...b, id: 'golgari-agent', n: 'Агент Голгари', en: 'Golgari Agent', skills: ['survival', 'nature'], tools: ['poisoners-kit'],
@@ -41,13 +41,13 @@ export const ggr = [
     {
         ...b, id: 'orzhov-representative', n: 'Представитель Орзовов', en: 'Orzhov Representative', skills: ['intimidation', 'religion'], choose: [langAny('orzhov-langs', 2)],
         equip: [insignia('Орзовов'), named('Цепь длиной в фут из десяти золотых монет'), { id: 'robes' }, { id: 'fine-clothes' }, { id: 'pouch' }],
-        gold: '1 pp', feats: [feat('leverage', 'Рычаги давления')],
+        gold: '1 pp', feats: [feat('leverage', 'Рычаги давления', TALK)],
     },
     {
         ...b, id: 'rakdos-cultist', n: 'Культист Ракдоса', en: 'Rakdos Cultist', skills: ['acrobatics', 'performance'],
         choose: [toolPick('rakdos-music', 'music', 'Музыкальный инструмент'), langOf('rakdos-lang', ['giant', 'abyssal'])],
         equip: [insignia('Ракдоса'), { any: 'music' }, { id: 'costume-clothes' }, { id: 'hooded-lantern' }, named('Десятифутовая цепь с шипами'), { id: 'tinderbox' }, { id: 'torch', n: 10 }, { id: 'common-clothes' }, { id: 'pouch' }, named('Бутылка со сладким красным соком')],
-        gold: '10 gp', feats: [feat('fearsome-reputation', 'Устрашающая репутация')],
+        gold: '10 gp', feats: [feat('fearsome-reputation', 'Устрашающая репутация', TALK)],
     },
     {
         ...b, id: 'selesnya-initiate', n: 'Посвящённый Селезнии', en: 'Selesnya Initiate', skills: ['nature', 'persuasion'],
@@ -62,6 +62,6 @@ export const ggr = [
             { id: 'oil-flask' }, { id: 'acid-vial' }, named('Склянка с рыбьей чешуёй'), named('Склянка с морскими водорослями'), named('Склянка с жалом медузы'),
             named('Стеклянная бутылка с неопознанной слизью'), { id: 'pouch' },
         ],
-        gold: '10 gp', feats: [feat('simic-researcher', 'Исследователь')],
+        gold: '10 gp', feats: [feat('simic-researcher', 'Исследователь', TALK)],
     },
 ];

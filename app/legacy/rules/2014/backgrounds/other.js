@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/backgrounds/other.js
-import { feat, langAny, langOf, toolPick, skillPick, named, MUSIC, ARTISAN } from './common.js';
+import { feat, langAny, langOf, toolPick, skillPick, named, MUSIC, ARTISAN, TALK } from './common.js';
 const college = (ids) => ids.map((id) => ({ id, how: 'list' }));
 const COLLEGE_SPELLS = {
     witherbloom: ['cure-wounds', 'inflict-wounds', 'lesser-restoration', 'wither-and-bloom', 'revivify', 'vampiric-touch', 'blight', 'death-ward', 'antilife-shell', 'greater-restoration'],
@@ -61,7 +61,7 @@ export const other = [
         book: 'erlw', id: 'house-agent', n: 'Агент Дома', en: 'House Agent', skills: ['investigation', 'persuasion'],
         choose: [{ id: 'house-agent-house', n: 'Твой Дом', from: { opts: HOUSES } }],
         equip: [{ id: 'fine-clothes' }, { id: 'signet-ring' }, named('Документ, удостоверяющий личность'), { id: 'pouch' }],
-        gold: '20 gp', feats: [feat('house-connections', 'Связь с Домом')],
+        gold: '20 gp', feats: [feat('house-connections', 'Связь с Домом', TALK)],
     },
     {
         book: 'egw', id: 'volstrucker-agent', n: 'Агент-Волстракер', en: 'Volstrucker Agent', skills: ['deception', 'stealth'], tools: ['poisoners-kit'], choose: [langAny('volstrucker-lang')],
@@ -72,12 +72,12 @@ export const other = [
         book: 'egw', id: 'grinner', n: 'Ухмылка', en: 'Grinner', skills: ['deception', 'performance'], tools: ['thieves-tools'],
         choose: [toolPick('grinner-music', 'music', 'Музыкальный инструмент')],
         equip: [{ id: 'fine-clothes' }, { id: 'disguise-kit' }, { any: 'music' }, named('Позолоченное кольцо с изображением улыбающегося лица'), { id: 'pouch' }],
-        gold: '15 gp', feats: [feat('ballad-of-the-grinning-fool', 'Баллада об ухмыляющемся дураке')],
+        gold: '15 gp', feats: [feat('ballad-of-the-grinning-fool', 'Баллада об ухмыляющемся дураке', TALK)],
     },
     {
         book: 'mot', id: 'athlete', n: 'Атлет', en: 'Athlete', skills: ['athletics', 'acrobatics'], tools: ['vehicles-land'], choose: [langAny('athlete-lang')],
         equip: [named('Бронзовый диск или кожаный мяч'), named('Талисман на удачу или трофей прошлого'), { id: 'travelers-clothes' }, { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('echoes-of-victory', 'Отголоски победы')],
+        gold: '10 gp', feats: [feat('echoes-of-victory', 'Отголоски победы', TALK)],
     },
     {
         book: 'paitm', id: 'planar-philosopher', n: 'Планарный философ', en: 'Planar Philosopher', skills: ['arcana'],
@@ -105,7 +105,7 @@ export const other = [
         book: 'vrgr', id: 'investigator', n: 'Следователь', en: 'Investigator', skills: [], tools: ['disguise-kit', 'thieves-tools'],
         choose: [skillPick('investigator-skills', ['perception', 'insight', 'investigation'], 2)],
         equip: [{ id: 'magnifying-glass' }, named('Улики из прошлого дела (одна на выбор или бросок по таблице ужасных безделушек)'), { id: 'common-clothes' }],
-        gold: '10 gp', feats: [feat('official-inquiry', 'Официальный запрос')],
+        gold: '10 gp', feats: [feat('official-inquiry', 'Официальный запрос', TALK)],
     },
     {
         book: 'vrgr', id: 'haunted-one', n: 'Преследуемый', en: 'Haunted One', skills: [],
@@ -115,7 +115,7 @@ export const other = [
             langAny('haunted-one-lang'),
         ],
         equip: [named('Набор охотника на монстров'), named('Безделушка особой важности (на выбор или бросок по таблице готических безделушек)'), { id: 'common-clothes' }],
-        gold: '1 sp', feats: [feat('heart-of-darkness', 'Сердце тьмы')],
+        gold: '1 sp', feats: [feat('heart-of-darkness', 'Сердце тьмы', TALK)],
     },
     {
         book: 'dsotdq', id: 'mage-of-high-sorcery', n: 'Маг Высшего Волшебства', en: 'Mage of High Sorcery', skills: ['history', 'arcana'], choose: [langAny('high-sorcery-langs', 2)],
@@ -177,7 +177,7 @@ export const other = [
     {
         book: 'toa', id: 'anthropologist', n: 'Антрополог', en: 'Anthropologist', skills: ['insight', 'religion'], choose: [langAny('anthropologist-langs', 2)],
         equip: [named('Дневник в кожаной обложке'), { id: 'ink' }, { id: 'ink-pen' }, { id: 'travelers-clothes' }, named('Безделушка с уникальными метками'), { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('adept-linguist', 'Младший лингвист')],
+        gold: '10 gp', feats: [feat('adept-linguist', 'Младший лингвист', TALK)],
     },
     {
         book: 'toa', id: 'archaeologist', n: 'Археолог', en: 'Archaeologist', skills: ['history', 'survival'],
@@ -195,6 +195,6 @@ export const other = [
         book: 'wbw', id: 'feylost', n: 'Потерявшийся в царстве фей', en: 'Feylost', skills: ['deception', 'survival'],
         choose: [toolPick('feylost-music', 'music', 'Музыкальный инструмент'), langOf('feylost-lang', ['elvish', 'gnomish', 'goblin', 'sylvan'])],
         equip: [{ any: 'music' }, { id: 'travelers-clothes' }, named('Три безделушки Страны Фей'), { id: 'pouch' }],
-        gold: '8 gp', feats: [feat('feywild-connection', 'Связь с царством фей')],
+        gold: '8 gp', feats: [feat('feywild-connection', 'Связь с царством фей', TALK)],
     },
 ];

@@ -1,10 +1,8 @@
 // Предыстории «Книги игрока» (14) и их разновидности (5: гладиатор, рыцарь, гильдейский купец, шпион).
 // Сверено с dnd.su (раздел «Предыстории»). Тексты умений пишет тред текстов (E5), здесь только названия и числа.
-import { feat, langAny, toolPick, named } from './common.js';
+import { feat, langAny, toolPick, named, TALK } from './common.js';
 
 const b = { book: 'phb' };
-/** Умение помогает в разговоре: показывается на вкладке «Общение». */
-const TALK = { where: ['talk'] };
 
 /** @type {any[]} */
 export const phb = [

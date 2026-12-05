@@ -2,7 +2,9 @@
 // Исходник: engine/ui/tabs/talk.js
 import { SKILLS, LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { featTexts, metamagicTexts } from '../../../texts/ru/features/index.js';
+import { featTexts, metamagicTexts, talkHints } from '../../../texts/ru/features/index.js';
+import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
+import { raceFeatText } from '../../../texts/ru/races/index.js';
 import { icon } from '../icons.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, rollSheet, fitLabels } from './parts.js';
@@ -78,7 +80,15 @@ function rowText(n, h) {
     return t;
 }
 const FEAT_FROM = { bg: 'умение предыстории', race: 'особенность расы', class: 'умение класса', subclass: 'умение подкласса', common: 'умение класса', feat: 'черта', option: 'приём' };
-const featText = (f) => featTexts[f.id] || (f.kind === 'option' ? metamagicTexts[f.id] : undefined);
+const featText = (f) => {
+    if (f.kind === 'bg')
+        return backgroundTexts[f.id];
+    if (f.kind === 'race')
+        return raceFeatText(String(f.from).split('/')[0], f.id);
+    if (f.kind === 'option')
+        return metamagicTexts[f.id];
+    return featTexts[f.id];
+};
 function talkFeats(ctx) {
     var _a;
     const order = ['bg', 'race', 'class', 'subclass', 'common', 'feat', 'option'];
@@ -122,7 +132,7 @@ function featCard(ctx, f) {
         body: (box) => sayMarked(box, (t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || ''),
     }));
     b.dataset.feat = f.id;
-    b.append(el('span', 'tk-sp-n', f.n), el('span', 'tk-sp-h', (t === null || t === void 0 ? void 0 : t.s) || ''));
+    b.append(el('span', 'tk-sp-n', f.n), el('span', 'tk-sp-h', talkHints[f.id] || (t === null || t === void 0 ? void 0 : t.s) || ''));
     return b;
 }
 function talkSpells(ctx) {
