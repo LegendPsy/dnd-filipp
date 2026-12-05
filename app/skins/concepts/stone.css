@@ -1,0 +1,46 @@
+/* Вариант облика 3 «Лунный камень»: тёмно-синий камень, резные плиты, холодный лунный свет. */
+@import url('../fonts/fonts.css');
+:root {
+  --c-bg: #0d131b;
+  --c-ink: #e4ecf2;
+  --c-ink-soft: #93a4b4;
+  --c-accent: #9fd6f0;
+  --c-icon: #d7e7f2;
+  --c-tab: #7f92a4;
+  --c-tab-on: #e4f4ff;
+  --c-hp: linear-gradient(90deg, #d0576a, #ef8f8a);
+  --hp-track: rgba(228, 236, 242, .1);
+  --c-line: rgba(160, 200, 230, .14);
+  --c-line-strong: rgba(159, 214, 240, .45);
+  --c-star: #bfe6ff; --c-gem: #9fd6f0; --c-pip: #9fd6f0;
+  --frame: 1px solid rgba(160, 200, 230, .16);
+  --frame-strong: 1px solid rgba(159, 214, 240, .4);
+  --f-title: 'Forum', Georgia, serif;
+  --f-text: 'Fira Sans', system-ui, sans-serif;
+  --f-num: 'Forum', Georgia, serif;
+  --w-title: 400; --w-num: 400;
+  --fs-name: 28px; --fs-ab: clamp(13px, 4.1vw, 17px);
+  --ls-title: .04em; --tt-label: uppercase; --ls-label: .03em;
+  --r-card: 6px; --gap: 8px;
+  --sheet-bg:
+    radial-gradient(80% 45% at 85% -5%, rgba(160, 210, 245, .16), transparent 60%),
+    radial-gradient(60% 40% at 0% 100%, rgba(80, 110, 160, .16), transparent 70%),
+    linear-gradient(180deg, #152030, #0d131b 75%);
+  --card-bg: linear-gradient(180deg, #1d2a39, #162130);
+  --ab-bg: radial-gradient(70% 55% at 50% 45%, rgba(159, 214, 240, .12), transparent 70%), linear-gradient(180deg, #1e2c3c, #152030);
+  --card-shadow: inset 0 1px 0 rgba(200, 230, 255, .1), inset 0 -2px 0 rgba(0, 0, 0, .35), 0 4px 10px -6px rgba(0, 0, 0, .7);
+  --icon-filter: drop-shadow(0 0 5px rgba(150, 210, 245, .35));
+  --mono-bg: radial-gradient(circle at 35% 30%, rgba(159, 214, 240, .35), #121b26 70%);
+  --mode-bg: rgba(0, 0, 0, .3);
+  --mode-on-bg: linear-gradient(180deg, #2c4258, #22364a);
+  --mode-on-ink: #e4f4ff;
+  --mode-on-shadow: inset 0 0 0 1px rgba(159, 214, 240, .55), 0 0 10px -2px rgba(159, 214, 240, .45);
+  --rest-bg: linear-gradient(180deg, #22344a, #1a2a3c);
+  --rest-ink: #e4ecf2;
+  --tab-bg: rgba(8, 12, 18, .75);
+  --dim: rgba(4, 8, 12, .62);
+  --drawer-bg: linear-gradient(180deg, #1b2736, #121b26);
+  --drawer-shadow: 0 -10px 30px rgba(0, 0, 0, .55);
+  --go-bg: linear-gradient(180deg, #bfe6ff, #86c3e2); --go-ink: #0d1a26;
+  --cond-on-bg: rgba(159, 214, 240, .1);
+}

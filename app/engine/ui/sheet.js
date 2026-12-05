@@ -1,0 +1,150 @@
+// Оболочка листа героя (этап C1): шапка, вкладки, шторка снизу, режим броска.
+// Экран ничего не считает сам: лист даёт ядро (derive), шаги игры идут через ядро (play).
+// Вкладки внизу значками на телефоне; на широком экране сверху с подписями.
+
+import { derive } from '../core/derive.js';
+import { journal, play } from '../core/journal.js';
+import { icon } from './icons.js';
+import { createDrawer } from './drawer.js';
+import { enablePress } from './press.js';
+import { mountCharacter } from './tabs/character.js';
+
+/**
+ * @typedef {Object} SheetCtx
+ * @property {any} sheet      посчитанный лист (derive)
+ * @property {any} hero       герой сейчас
+ * @property {any} rules      собранные правила
+ * @property {number} adv     режим броска: 1 преимущество, −1 помеха, 0 обычный
+ * @property {(adv: number) => void} setAdv
+ * @property {(cmd: any) => {events: any[], out: any, no?: any}} play   шаг игры через ядро
+ * @property {ReturnType<typeof createDrawer>} drawer
+ * @property {() => void} redraw
+ */
+
+/** Вкладки в порядке Алексея (2026-12-05): Персонаж, Общение, Бой, Инвентарь, Призванные, Экипировка. */
+export const TABS = [
+  { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
+  { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: null },
+  { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: null },
+  { id: 'bag', n: 'Инвентарь', icon: 'tab-bag', mount: null },
+  { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: null },
+  { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: null },
+];
+
+/**
+ * @param {HTMLElement} root <main id="app">
+ * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void }} opts
+ */
+export function mountSheet(root, opts) {
+  enablePress(document);
+  const rules = opts.rules;
+  let j = journal(opts.hero);
+  let adv = 0;
+  let tab = TABS.some((t) => t.id === opts.tab) ? /** @type {string} */ (opts.tab) : 'char';
+
+  root.replaceChildren();
+  const app = document.createElement('div');
+  app.className = 'sheet';
+
+  const head = document.createElement('header');
+  head.className = 'sheet-head';
+  const pane = document.createElement('div');
+  pane.className = 'sheet-pane';
+  const bar = document.createElement('nav');
+  bar.className = 'tabbar';
+  bar.setAttribute('aria-label', 'Вкладки листа');
+  app.append(head, pane, bar);
+  root.append(app);
+
+  const drawer = createDrawer(app);
+
+  /** @type {Record<string, HTMLButtonElement>} */
+  const tabBtns = {};
+  for (const t of TABS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tab';
+    b.dataset.tab = t.id;
+    b.setAttribute('aria-label', t.n);
+    const lbl = document.createElement('span');
+    lbl.className = 'tab-n';
+    lbl.textContent = t.n;
+    b.append(icon(t.icon, 'tab-ic'), lbl);
+    b.addEventListener('click', () => { if (tab !== t.id) { tab = t.id; draw(); } });
+    tabBtns[t.id] = b;
+    bar.append(b);
+  }
+
+  let sheet = derive(j.hero, rules);
+  /** @type {SheetCtx} */
+  const ctx = {
+    get sheet() { return sheet; },
+    get hero() { return j.hero; },
+    rules,
+    get adv() { return adv; },
+    drawer,
+    setAdv(v) { adv = v; draw(); },
+    play(cmd) {
+      const r = play(j, cmd, rules);
+      if (!r.no) { j = r.journal; sheet = derive(j.hero, rules); opts.onStep?.(j); }
+      return r;
+    },
+    redraw: () => draw(),
+  };
+
+  function draw() {
+    sheet = derive(j.hero, rules);
+    drawHead(head, j.hero, sheet, rules);
+    for (const t of TABS) {
+      tabBtns[t.id].classList.toggle('is-on', t.id === tab);
+      tabBtns[t.id].setAttribute('aria-current', t.id === tab ? 'page' : 'false');
+    }
+    const t = TABS.find((x) => x.id === tab) || TABS[0];
+    pane.dataset.tab = t.id;
+    pane.replaceChildren();
+    if (t.mount) t.mount(pane, ctx);
+    else drawSoon(pane, t.n);
+  }
+
+  draw();
+  return { redraw: draw, get journal() { return j; } };
+}
+
+/** Шапка: монограмма (портрет пойдёт фоном), имя, уровень, раса и класс. */
+function drawHead(head, hero, sheet, rules) {
+  head.replaceChildren();
+  const mono = document.createElement('div');
+  mono.className = 'mono';
+  mono.textContent = (hero.who?.name || '?').trim().charAt(0).toUpperCase();
+
+  const txt = document.createElement('div');
+  txt.className = 'who';
+  const name = document.createElement('h1');
+  name.className = 'who-name';
+  name.textContent = hero.who?.name || 'Герой';
+  const lvl = document.createElement('span');
+  lvl.className = 'who-lvl';
+  lvl.textContent = `${sheet.lvl} уровень`;
+
+  const parts = [];
+  const race = rules.races?.get?.(hero.build?.race);
+  if (race?.n) parts.push(race.n);
+  for (const [cls] of Object.entries(sheet.levels || {})) {
+    const c = rules.classes?.get?.(cls);
+    const sub = rules.subclasses?.get?.(sheet.subs?.[cls]);
+    parts.push([c?.n, sub?.n].filter(Boolean).join(', '));
+  }
+  const line2 = document.createElement('div');
+  line2.className = 'who-sub';
+  line2.append(lvl, ' · ' + parts.join(' · '));
+  txt.append(name, line2);
+  head.append(mono, txt);
+}
+
+/** Вкладка, которую ещё не сделали: тихая подпись. */
+function drawSoon(pane, n) {
+  const box = document.createElement('div');
+  box.className = 'soon';
+  box.textContent = `${n}: эту вкладку делаем следующей.`;
+  pane.append(box);
+}
