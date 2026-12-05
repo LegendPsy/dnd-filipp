@@ -11,6 +11,7 @@ import { spells } from './spells/index.js';
 import { conditions } from './conditions.js';
 import { backgrounds, bgFeatureOptions, vehicleProfs } from './backgrounds/index.js';
 import { items } from './items/index.js';
+import { races } from './races/index.js';
 
 /**
  * Набор правил 2014. Проверка — checkRules из engine/format/check.js, индексы — makeRules.
@@ -23,7 +24,7 @@ export function rules2014() {
     subclasses: [...sorcererOrigins],
     options: [...metamagic, ...bgFeatureOptions],
     common,
-    races: [],
+    races: [...races],
     backgrounds: [...backgrounds],
     feats: [],
     spells: [...spells],

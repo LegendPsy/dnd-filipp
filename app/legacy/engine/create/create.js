@@ -306,7 +306,8 @@ export function creator(bundle, opt = {}) {
                 id: `plus:${f.id}`, step: 'race', kind: 'plus', title: f.n, n: f.asi.n, value: v,
                 rec: Object.fromEntries(recAb.map((a) => [a, 1])), need: true,
                 options: f.asi.from.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true })),
-                done: !!v && Object.keys(v).length === f.asi.n,
+                flex: !!f.asi.flex,
+                done: !!v && (Object.keys(v).length === f.asi.n || (!!f.asi.flex && Object.keys(v).length === 2)),
             });
         }
         qs.push(...picksOf('race'));
@@ -498,6 +499,8 @@ export function creator(bundle, opt = {}) {
                         throw new Error(`вопроса «${id}» сейчас нет`);
                     if (none)
                         delete dr.picks0[fid];
+                    else if (!Array.isArray(value) && value && typeof value === 'object')
+                        dr.picks0[fid] = Object.fromEntries(Object.entries(value).map(([a, n]) => [a, n === 2 ? 2 : 1]));
                     else
                         dr.picks0[fid] = Object.fromEntries(asList(Array.isArray(value) ? value : Object.keys(value)).map((a) => [a, 1]));
                 }

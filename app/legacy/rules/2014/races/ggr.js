@@ -1,0 +1,182 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: rules/2014/races/ggr.js
+import { dark, resist, skills, sp, once, plus, anyLang, except } from './parts.js';
+const M = { size: 'medium', type: 'humanoid' };
+export const aarakocra = {
+    id: 'aarakocra', n: 'Ааракокра', en: 'Aarakocra', book: 'eepc', ...M,
+    speed: { walk: 25, fly: 50 }, asi: { dex: 2, wis: 1 }, langs: ['common', 'auran', 'aarakocra'],
+    feats: [
+        { id: 'flight', n: 'Полёт', en: 'Flight', note: 'полёт 50 футов, только пока вы не носите средний или тяжёлый доспех' },
+        { id: 'talons', n: 'Когти', en: 'Talons', note: 'безоружный удар когтями: рубящий урон 1к4' },
+    ],
+};
+export const genasi = {
+    id: 'genasi', n: 'Дженази', en: 'Genasi', book: 'eepc', ...M,
+    speed: { walk: 30 }, asi: { con: 2 }, langs: ['common', 'primordial'],
+    subs: [
+        {
+            id: 'air', n: 'Дженази воздуха', en: 'Air Genasi', asi: { dex: 1 },
+            feats: [
+                { id: 'unending-breath', n: 'Бесконечное дыхание', en: 'Unending Breath', note: 'пока вы дееспособны, можете не дышать сколько угодно' },
+                { id: 'mingle-with-the-wind', n: 'Общение с ветром', en: 'Mingle with the Wind', spells: [once('levitate', 'con', 3)], note: 'без материальных компонентов' },
+            ],
+        },
+        {
+            id: 'earth', n: 'Дженази земли', en: 'Earth Genasi', asi: { str: 1 },
+            feats: [
+                { id: 'earth-walk', n: 'Хождение по земле', en: 'Earth Walk', note: 'труднопроходимая местность из земли или камня не замедляет вас' },
+                { id: 'merge-with-stone', n: 'Слияние с камнем', en: 'Merge with Stone', spells: [once('pass-without-trace', 'con', 3)], note: 'без материальных компонентов' },
+            ],
+        },
+        {
+            id: 'fire', n: 'Дженази огня', en: 'Fire Genasi', asi: { int: 1 },
+            feats: [
+                dark('fire-genasi'),
+                resist('fire-resistance', 'Сопротивление огню', 'Fire Resistance', 'fire'),
+                { id: 'reach-to-the-blaze', n: 'Выброс пламени', en: 'Reach to the Blaze', spells: [sp('produce-flame', 'con'), once('burning-hands', 'con', 3)] },
+            ],
+        },
+        {
+            id: 'water', n: 'Дженази воды', en: 'Water Genasi', asi: { wis: 1 }, speed: { walk: 30, swim: 30 },
+            feats: [
+                resist('acid-resistance', 'Сопротивление кислоте', 'Acid Resistance', 'acid'),
+                { id: 'amphibious', n: 'Амфибия', en: 'Amphibious', mods: [{ k: 'breathe.water' }] },
+                { id: 'call-to-the-wave', n: 'Призыв волны', en: 'Call to the Wave', spells: [sp('shape-water', 'con'), once('create-or-destroy-water', 'con', 3, 2)] },
+            ],
+        },
+    ],
+};
+export const vedalken = {
+    id: 'vedalken', n: 'Ведалкен', en: 'Vedalken', book: 'ggr', ...M,
+    speed: { walk: 30 }, asi: { int: 2, wis: 1 }, langs: ['common', 'vedalken'],
+    feats: [
+        { id: 'vedalken-dispassion', n: 'Бесстрастие ведалкенов', en: 'Vedalken Dispassion', mods: ['int', 'wis', 'cha'].map((a) => ({ k: `adv.save-${a}` })) },
+        {
+            id: 'tireless-precision', n: 'Неустанная скрупулёзность', en: 'Tireless Precision',
+            note: 'к4 к проверкам характеристики с выбранным навыком или инструментом',
+            choose: [
+                { id: 'tireless-skill', n: 'Навык', from: { skills: ['performance', 'history', 'sleight', 'arcana', 'medicine', 'investigation'] } },
+                { id: 'tireless-tool', n: 'Инструмент', from: { tools: 'any' } },
+            ],
+        },
+        { id: 'partially-amphibious', n: 'Частично амфибия', en: 'Partially Amphibious', acts: [{ id: 'partially-amphibious', cost: 'free', use: { n: 1, on: 'long' }, note: 'дышать под водой до 1 часа' }] },
+    ],
+    choose: [anyLang('vedalken-language')],
+};
+export const simicHybrid = {
+    id: 'simic-hybrid', n: 'Гибрид Симиков', en: 'Simic Hybrid', book: 'ggr', ...M,
+    speed: { walk: 30 }, asi: { con: 2 }, langs: ['common'],
+    feats: [dark('simic-hybrid'), plus('simic-hybrid-asi', 1, except('con'))],
+    choose: [
+        { id: 'simic-hybrid-language', n: 'Язык: Эльфийский или Ведалкенский', from: { langs: ['elvish', 'vedalken'] }, count: 1 },
+        {
+            id: 'animal-enhancement-1', n: 'Животное усиление, 1 уровень',
+            from: {
+                opts: [
+                    { id: 'manta-glide', n: 'Мантия ската', en: 'Manta Glide', note: 'при падении можно вычесть до 100 футов падения и сместиться на 2 фута вбок за каждый фут падения' },
+                    { id: 'nimble-climber', n: 'Проворный скалолаз', en: 'Nimble Climber', mods: [{ k: 'speed.climb', v: 'speed.walk' }] },
+                    { id: 'underwater-adaptation', n: 'Подводная адаптация', en: 'Underwater Adaptation', mods: [{ k: 'breathe.water' }, { k: 'speed.swim', v: 'speed.walk' }] },
+                ],
+            },
+        },
+        {
+            id: 'animal-enhancement-5', n: 'Животное усиление, 5 уровень', count: { 5: 1 },
+            from: {
+                opts: [
+                    { id: 'manta-glide-5', n: 'Мантия ската', en: 'Manta Glide', note: 'при падении можно вычесть до 100 футов падения и сместиться на 2 фута вбок за каждый фут падения' },
+                    { id: 'nimble-climber-5', n: 'Проворный скалолаз', en: 'Nimble Climber', mods: [{ k: 'speed.climb', v: 'speed.walk' }] },
+                    { id: 'underwater-adaptation-5', n: 'Подводная адаптация', en: 'Underwater Adaptation', mods: [{ k: 'breathe.water' }, { k: 'speed.swim', v: 'speed.walk' }] },
+                    { id: 'grappling-appendages', n: 'Хватательные придатки', en: 'Grappling Appendages', note: 'клешни или щупальца: безоружная атака 1к6 дробящего + Сила; после попадания бонусным действием можно схватить цель' },
+                    { id: 'carapace', n: 'Панцирь', en: 'Carapace', mods: [{ k: 'ac', v: 1, if: '!armor:heavy' }] },
+                    {
+                        id: 'acid-spit', n: 'Кислотный плевок', en: 'Acid Spit',
+                        acts: [{
+                                id: 'acid-spit', cost: 'action', range: 30, use: { n: 'max(1, mod.con)', on: 'long' },
+                                save: { ab: 'dex', dc: '8 + mod.con + pb' }, dmg: [{ d: '(step(lvl, 1:2, 11:3, 17:4))d10', t: 'acid' }],
+                            }],
+                    },
+                ],
+            },
+        },
+    ],
+};
+export const loxodon = {
+    id: 'loxodon', n: 'Локсодон', en: 'Loxodon', book: 'ggr', ...M,
+    speed: { walk: 30 }, asi: { con: 2, wis: 1 }, langs: ['common', 'loxodon'],
+    feats: [
+        { id: 'loxodon-powerful-build', n: 'Крупное телосложение', en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] },
+        { id: 'loxodon-serenity', n: 'Спокойствие локсодонов', en: 'Loxodon Serenity', mods: [{ k: 'adv.save', if: 'vs:charmed' }, { k: 'adv.save', if: 'vs:frightened' }] },
+        { id: 'loxodon-natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.calc', v: '12 + mod.con' }], note: 'КД 12 + мод. Телосложения без доспеха или если он даёт меньше; щит прибавляется как обычно' },
+        { id: 'trunk', n: 'Хобот', en: 'Trunk', note: 'хватает и поднимает вес до 5 × Сила фунтов, досягаемость 5 футов, можно дышать через него; оружие, щит, инструменты и соматические компоненты им недоступны' },
+        { id: 'keen-smell', n: 'Обострённый нюх', en: 'Keen Smell', mods: [{ k: 'adv.skill-perception', if: 'sense:smell' }, { k: 'adv.skill-survival', if: 'sense:smell' }, { k: 'adv.skill-investigation', if: 'sense:smell' }] },
+    ],
+};
+export const minotaur = {
+    id: 'minotaur', n: 'Минотавр', en: 'Minotaur', book: 'ggr', ...M,
+    speed: { walk: 30 }, asi: { str: 2, con: 1 }, langs: ['common', 'minotaur'],
+    feats: [
+        { id: 'horns', n: 'Рога', en: 'Horns', note: 'безоружный удар рогами: колющий урон 1к6 + мод. Силы' },
+        {
+            id: 'goring-rush', n: 'Пронзающий натиск', en: 'Goring Rush',
+            acts: [{ id: 'goring-rush', cost: 'bonus', note: 'сразу после Рывка, если вы переместились хотя бы на 20 футов: рукопашная атака рогами' }],
+        },
+        {
+            id: 'hammering-horns', n: 'Сокрушительные рога', en: 'Hammering Horns',
+            acts: [{ id: 'hammering-horns', cost: 'bonus', range: 5, save: { ab: 'str', dc: '8 + pb + mod.str', full: true }, note: 'после попадания рукопашной атакой по существу не больше чем на размер больше вас: оттолкнуть на 10 футов при провале спасброска Силы' }],
+        },
+    ],
+    choose: [{ id: 'imposing-presence', n: 'Впечатляющий вид', from: { skills: ['intimidation', 'persuasion'] } }],
+};
+export const centaur = {
+    id: 'centaur', n: 'Кентавр', en: 'Centaur', book: 'ggr', size: 'medium', type: 'fey',
+    speed: { walk: 40 }, asi: { str: 2, wis: 1 }, langs: ['common', 'sylvan'],
+    feats: [
+        {
+            id: 'charge', n: 'Разбег', en: 'Charge',
+            acts: [{ id: 'charge', cost: 'bonus', note: 'после того как вы переместились хотя бы на 30 футов к цели и попали по ней рукопашной атакой оружием: ещё одна атака копытами' }],
+        },
+        { id: 'hooves', n: 'Копыта', en: 'Hooves', note: 'безоружный удар копытами: дробящий урон 1к4 + мод. Силы' },
+        { id: 'equine-build', n: 'Лошадиное телосложение', en: 'Equine Build', mods: [{ k: 'carry.mul', v: 2 }], note: 'лазание руками и ногами стоит 4 дополнительных фута за фут вместо 1' },
+    ],
+    choose: [{ id: 'centaur-survivor', n: 'Уцелевший', from: { skills: ['animals', 'medicine', 'nature', 'survival'] } }],
+};
+export const leonin = {
+    id: 'leonin', n: 'Леонин', en: 'Leonin', book: 'mot', ...M,
+    speed: { walk: 35 }, asi: { con: 2, str: 1 }, langs: ['common', 'leonin'],
+    feats: [
+        dark('leonin'),
+        { id: 'leonin-claws', n: 'Когти', en: 'Claws', note: 'безоружный удар когтями: рубящий урон 1к4 + мод. Силы' },
+        {
+            id: 'daunting-roar', n: 'Устрашающий рёв', en: 'Daunting Roar',
+            acts: [{
+                    id: 'daunting-roar', cost: 'bonus', range: 10, use: { n: 1, on: ['short', 'long'] },
+                    save: { ab: 'wis', dc: '8 + pb + mod.con' }, cond: [{ id: 'frightened', dur: '1 round' }],
+                }],
+        },
+    ],
+    choose: [{ id: 'hunters-instincts', n: 'Инстинкты охотника', from: { skills: ['athletics', 'perception', 'survival', 'intimidation'] } }],
+};
+export const satyr = {
+    id: 'satyr', n: 'Сатир', en: 'Satyr', book: 'mot', size: 'medium', type: 'fey',
+    speed: { walk: 35 }, asi: { cha: 2, dex: 1 }, langs: ['common', 'sylvan'],
+    feats: [
+        { id: 'ram', n: 'Таран', en: 'Ram', note: 'безоружный удар головой и рогами: дробящий урон 1к4 + мод. Силы' },
+        { id: 'satyr-magic-resistance', n: 'Сопротивление магии', en: 'Magic Resistance', mods: [{ k: 'adv.save', if: 'vs:spell' }, { k: 'adv.save', if: 'vs:magic' }] },
+        { id: 'mirthful-leaps', n: 'Зрелищные прыжки', en: 'Mirthful Leaps', note: 'к дальности и высоте прыжка прибавляется к8 футов (даже с места)' },
+        skills('reveler', 'Гуляка', 'Reveler', ['performance', 'persuasion']),
+        { id: 'reveler-instrument', n: 'Гуляка: инструмент', en: 'Reveler', choose: [{ id: 'reveler-music-tool', n: 'Музыкальный инструмент', from: { tools: 'music' } }] },
+    ],
+};
+export const verdan = {
+    id: 'verdan', n: 'Вердан', en: 'Verdan', book: 'ai', size: 'small', type: 'humanoid',
+    speed: { walk: 30 }, asi: { cha: 2, con: 1 }, langs: ['common', 'goblin'],
+    feats: [
+        { id: 'verdan-growth', n: 'Рост', en: 'Growth', mods: [{ k: 'size', v: 1, at: 5 }], note: 'на 1 уровне вы Маленький, с 5 уровня Средний' },
+        { id: 'black-blood-healing', n: 'Чёрная исцеляющая кровь', en: 'Black Blood Healing', note: 'на костях хитов короткого отдыха выпавшую 1 или 2 можно перебросить, использовав новый результат' },
+        { id: 'limited-telepathy', n: 'Ограниченная телепатия', en: 'Limited Telepathy', note: 'телепатия на 30 футов с существом, понимающим хотя бы один язык' },
+        skills('persuasive', 'Убедительный', 'Persuasive', ['persuasion']),
+        { id: 'telepathic-insight', n: 'Телепатическая проницательность', en: 'Telepathic Insight', mods: [{ k: 'adv.save-wis' }, { k: 'adv.save-cha' }] },
+    ],
+    choose: [anyLang('verdan-language')],
+};
+export const ggr = [aarakocra, genasi, vedalken, simicHybrid, loxodon, minotaur, centaur, leonin, satyr, verdan];

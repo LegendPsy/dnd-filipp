@@ -79,7 +79,10 @@ export const LANGS = {
   infernal: 'Инфернальный', primordial: 'Первичный', sylvan: 'Сильван', undercommon: 'Подземный',
   aquan: 'Акван', auran: 'Ауран', ignan: 'Игнан', terran: 'Терран',
   druidic: 'Друидический', thieves: 'Воровской жаргон',
-  vedalken: 'Ведалкен', kraul: 'Язык краулов', minotaur: 'Минотавров', loxodon: 'Локсодонов',
+  kraul: 'Язык краулов',
+  // языки рас из других книг
+  aarakocra: 'Ааракокр', gith: 'Гитский', grung: 'Грунг', leonin: 'Леонинский', loxodon: 'Локсодонов',
+  minotaur: 'Минотавров', vedalken: 'Ведалкенский', quori: 'Квори',
 };
 
 /**
@@ -93,6 +96,9 @@ export const BOOKS = {
   mm: { n: 'Бестиарий', en: 'Monster Manual' },
   xge: { n: 'Руководство Занатара обо всём', en: "Xanathar's Guide to Everything" },
   tce: { n: 'Котёл Таши со всякой всячиной', en: "Tasha's Cauldron of Everything" },
+  lr: { n: 'Восстание локат', en: 'Locathah Rising' },
+  wbtw: { n: 'Дикий за Гранью: приключение в Фейвайлде', en: 'The Wild Beyond the Witchlight' },
+  eepc: { n: 'Дополнение игрока: Элементальное зло', en: "Elemental Evil Player's Companion" },
   scag: { n: 'Руководство приключенца по Побережью Мечей', en: "Sword Coast Adventurer's Guide" },
   vgm: { n: 'Справочник Воло по монстрам', en: "Volo's Guide to Monsters" },
   mtf: { n: 'Том врагов Морденкайнена', en: "Mordenkainen's Tome of Foes" },
@@ -428,6 +434,7 @@ export const TAGS = {
   teleport: 'перемещение', light: 'свет', darkness: 'тьма', summon: 'призыв', heal: 'лечение',
   sound: 'звуковое', concentration: 'концентрация', grapple: 'захват', alcohol: 'алкоголь',
   'magic-missile': 'заклинание «Волшебная стрела»',
+  illusion: 'иллюзии', paralyzed: 'состояние «парализованный»', stonework: 'каменная работа', forgery: 'подделки',
   'weapon-attack': 'атаки оружием',
   chosen: 'существо, выбранное заклинанием',
 };
