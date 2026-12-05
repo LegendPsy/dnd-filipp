@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'e806562d2e60';
+const VERSION = '1f2d6c91a15a';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -81,7 +81,7 @@ const FILES = {
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "4dd249efd7608dce",
+ "engine/shell/version.js": "46cc968590b135b6",
  "engine/store/cloud.js": "a2a7595bd95ed846",
  "engine/store/local.js": "d96dbeb4f702965f",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -171,6 +171,11 @@ const FILES = {
  "stand/stand.css": "b538a3d3e1571006",
  "stand/stand.js": "143e24a51d5784a1",
  "texts/markup.js": "4110bda264d3a0fd",
+ "texts/ru/backgrounds/bgdia-misc.js": "3036b409601a267d",
+ "texts/ru/backgrounds/books-misc.js": "8af27b416447cca3",
+ "texts/ru/backgrounds/index.js": "ea4eff733a60a66c",
+ "texts/ru/backgrounds/phb-ai.js": "2407316ccd4897ce",
+ "texts/ru/backgrounds/scag-ggr.js": "c46061042ad4e880",
  "texts/ru/features/backgrounds-phb.js": "608f9cfb140a4a6f",
  "texts/ru/features/class.js": "991136a09fb4dd2e",
  "texts/ru/features/conditions.js": "800d035bb6135977",
@@ -182,6 +187,12 @@ const FILES = {
  "texts/ru/features/origins-xge.js": "3171bf977c22ebb7",
  "texts/ru/features/races-phb.js": "bd505e09a8db64b5",
  "texts/ru/features/surge.js": "b88e14c185bf1ef4",
+ "texts/ru/races/ggr.js": "0bceb0792d1ff4a9",
+ "texts/ru/races/index.js": "8ab37188b24e7d31",
+ "texts/ru/races/other.js": "8f44dbffb0225614",
+ "texts/ru/races/phb-a.js": "619a597a01aaa33d",
+ "texts/ru/races/phb-b.js": "aaede6a0081bd728",
+ "texts/ru/races/vgm.js": "827843933b96c9d9",
  "texts/ru/spells/cantrips.js": "84d39e1d2d0a51d4",
  "texts/ru/spells/index.js": "65a77afcf802d963",
  "texts/ru/spells/level1.js": "abee1aa4cca842b1",
