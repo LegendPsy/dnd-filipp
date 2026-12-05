@@ -5,27 +5,7 @@ import { ABILITIES, ABILITY_NAMES, SKILLS, CONDITIONS } from '../../format/dict.
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { icon } from '../icons.js';
 import { signed, plural, ABILITY_OF } from '../words.js';
-
-/** @param {string} tag @param {string} [cls] @param {string} [text] */
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
-/** @param {string} cls @param {() => void} onTap */
-function btn(cls, onTap) {
-  const b = /** @type {HTMLButtonElement} */ (el('button', cls));
-  b.type = 'button';
-  b.addEventListener('click', onTap);
-  return b;
-}
-
-/** Абзац описания в шторке. @param {HTMLElement} box @param {string} text */
-function say(box, text) {
-  for (const p of text.split('\n')) box.append(el('p', 'drawer-text', p));
-}
+import { el, btn, say, rollSheet, fitLabels } from './parts.js';
 
 /**
  * @param {HTMLElement} pane
@@ -137,43 +117,23 @@ export function mountCharacter(pane, ctx) {
 
 /**
  * Имена характеристик одним размером на всех шести карточках: если «Телосложение» не влезает в узкую
- * карточку, все имена чуть уменьшаются (слова не режем и не переносим). Пересчёт при повороте экрана.
+ * карточку, все имена чуть уменьшаются. Место — внутри полей карточки.
  * @param {HTMLElement} abs
  */
 function fitNames(abs) {
-  const fit = () => {
-    if (!abs.isConnected) { removeEventListener('resize', fit); document.fonts?.removeEventListener?.('loadingdone', fit); return; }
-    abs.style.removeProperty('--ab-fit');
-    let k = 1;
-    for (const n of /** @type {NodeListOf<HTMLElement>} */ (abs.querySelectorAll('.ab-n'))) {
-      const card = /** @type {HTMLElement} */ (n.parentElement);
-      const cs = getComputedStyle(card);
-      // место внутри полей карточки, с запасом в 2 точки на округление
-      const room = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
-      if (n.scrollWidth > room) k = Math.min(k, room / n.scrollWidth);
-    }
-    if (k < 1) abs.style.setProperty('--ab-fit', String(Math.floor(k * 100) / 100));
-    // Названия навыков так же: «Уход за животными» целиком в строке, прибавка видна; все строки одним размером.
-    abs.style.removeProperty('--sk-fit');
-    let f = 1;
-    for (const line of /** @type {NodeListOf<HTMLElement>} */ (abs.querySelectorAll('.ab-skl'))) {
-      const n = /** @type {HTMLElement} */ (line.querySelector('.ab-skn'));
-      const over = line.scrollWidth - line.clientWidth + n.scrollWidth - n.clientWidth;
-      if (over > 0) f = Math.min(f, (n.scrollWidth - over - 2) / n.scrollWidth);
-    }
-    if (f < 1) abs.style.setProperty('--sk-fit', String(Math.floor(f * 100) / 100));
-  };
-  requestAnimationFrame(fit);
-  // Шрифт имён мог ещё не скачаться: подбираем снова, когда он пришёл. data-fit — подобрано с настоящим шрифтом.
-  const done = () => { fit(); abs.dataset.fit = '1'; };
-  const name = /** @type {HTMLElement | null} */ (abs.querySelector('.ab-n'));
-  if (document.fonts && name) {
-    document.fonts.addEventListener?.('loadingdone', fit);
-    document.fonts.load(getComputedStyle(name).font, name.textContent || 'Т')
-      .catch(() => {})
-      .then(() => requestAnimationFrame(done));
-  } else requestAnimationFrame(done);
-  addEventListener('resize', fit);
+  fitLabels(abs, '.ab-n', '--ab-fit', (n) => {
+    const card = /** @type {HTMLElement} */ (n.parentElement);
+    const cs = getComputedStyle(card);
+    return card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  });
+  // Названия навыков так же: «Уход за животными» целиком в строке рядом с прибавкой; все строки одним размером.
+  fitLabels(abs, '.ab-skn', '--sk-fit', (n) => {
+    const line = /** @type {HTMLElement} */ (n.parentElement);
+    const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
+    let other = 0;
+    for (const c of line.children) if (c !== n) other += /** @type {HTMLElement} */ (c).offsetWidth + gap;
+    return line.clientWidth - other;
+  });
 }
 
 /** Плитка с подписью и числом. */
@@ -243,48 +203,6 @@ function abilitySheet(ctx, ab) {
     rows,
     foot: pas.map(([k, n]) => `${n} ${s.passive[k]}`).join(' · '),
   });
-}
-
-/**
- * Шторка с бросками: нажал строку — ядро бросает к20 в текущем режиме, итог виден в самой строке.
- * @param {import('../sheet.js').SheetCtx} ctx
- * @param {{title: string, sub?: string, text?: string, rows: any[], foot?: string}} spec
- */
-function rollSheet(ctx, spec) {
-  const mode = ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '';
-  ctx.drawer.show({
-    title: spec.title, sub: [spec.sub, mode].filter(Boolean).join(' · '),
-    body: (box) => {
-      if (spec.text) say(box, spec.text);
-      const list = el('div', 'rolls');
-      for (const r of spec.rows) {
-        const b = btn('roll', () => {
-          const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}) });
-          const ev = res.events.find((e) => e.t === 'roll');
-          out.replaceChildren();
-          if (res.no) { out.append(el('span', 'roll-no', res.no.n)); return; }
-          if (!ev) return;
-          out.append(el('b', 'roll-total', String(ev.total)), el('small', 'roll-dice', diceText(ev)));
-          b.classList.add('is-rolled');
-        });
-        const n = el('span', 'roll-n');
-        if (r.prof !== undefined) n.append(el('i', 'prof prof-' + String(r.prof).replace('.', '_')));
-        n.append(r.n);
-        const out = el('span', 'roll-out');
-        b.append(n, el('b', 'roll-v', signed(r.v)), out);
-        list.append(b);
-      }
-      box.append(list);
-      if (spec.foot) box.append(el('p', 'drawer-foot', spec.foot));
-    },
-  });
-}
-
-/** «к20: 8 (4 не в счёт)» — что выпало на кубиках. @param {any} ev */
-function diceText(ev) {
-  const used = ev.dice.filter((/** @type {any} */ d) => !d.off).map((/** @type {any} */ d) => d.v);
-  const off = ev.dice.filter((/** @type {any} */ d) => d.off).map((/** @type {any} */ d) => d.v);
-  return `к20: ${used.join(', ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}`;
 }
 
 /** Ресурсы на «Персонаже». */

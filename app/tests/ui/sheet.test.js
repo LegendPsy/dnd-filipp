@@ -1,4 +1,4 @@
-// Лист героя на стенде (этап C1): тестовый чародей, облик «Ночь и свеча».
+// Лист героя на стенде (этапы C1, C2): тестовый чародей, облик «Ночь и свеча».
 //  — четыре телефона и широкий экран: ничего не прокручивается и не вылезает за край, ошибок нет;
 //  — шесть вкладок в порядке Алексея; на телефоне внизу, на широком экране сверху с подписями;
 //  — все 18 навыков видны на карточках характеристик сразу, без нажатий (и при включённых состояниях);
@@ -34,7 +34,7 @@ const overflow = (page) => page.evaluate(() => {
   const bad = [];
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
-  for (const e of document.querySelectorAll('.sheet-pane, .char, .char > *, .ab, .tile, .chip, .res-b, .rest-b, .cond-all, .tab')) {
+  for (const e of document.querySelectorAll('.sheet-pane, .char, .char > *, .ab, .tile, .chip, .res-b, .rest-b, .cond-all, .tab, .talk, .talk > *, .tk-side > *, .tk-sk, .tk-sp, .tk-f, .tk-dc')) {
     if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) bad.push(`${e.className} ${/** @type {HTMLElement} */ (e).dataset.ab || ''} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
@@ -159,6 +159,77 @@ test('лист: шторка характеристики, бросок чере
   await page.waitForSelector('.drawer-layer.is-open');
   assert.deepEqual(await page.$$eval('.rest-kind', (els) => els.map((e) => [e.querySelector('.rest-h')?.textContent, e.querySelector('.go')?.textContent])),
     [['Короткий отдых', 'Отдохнуть час'], ['Долгий отдых', 'Отдохнуть ночь']]);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+// ——— «Общение» (C2) ———
+
+/** Имена навыков влезают в свои карточки (подбор размера). @param {import('playwright').Page} page */
+const namesFit = (page) => page.$$eval('.tk-sk-n', (els) => els
+  .filter((n) => {
+    const tile = /** @type {HTMLElement} */ (n.parentElement);
+    const cs = getComputedStyle(tile);
+    return n.scrollWidth > tile.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 0.5;
+  })
+  .map((n) => n.textContent));
+
+for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide', options: { viewport: { width: 1280, height: 800 } } }]) {
+  test(`общение: ${phone.name} — всё на одном экране, имена навыков целиком`, async () => {
+    const ctx = await browser.newContext(phone.options);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(url + '?tab=talk');
+    assert.equal(await waitReady(page), '1');
+    await page.waitForSelector('.tk-skills[data-fit="1"]');
+    assert.deepEqual(await overflow(page), []);
+    assert.deepEqual(await namesFit(page), []);
+    const skills = await page.$$eval('.tk-sk', (els) => els.map((e) => [e.querySelector('.tk-sk-n')?.textContent, e.querySelector('.tk-sk-v')?.textContent]));
+    // посчитано руками (tests/rules/test-sorcerer.js): Харизма +4, Мудрость +0, мастерство +3; владение Обманом и Проницательностью
+    assert.deepEqual(skills, [['Проницательность', '+3'], ['Убеждение', '+4'], ['Обман', '+7'], ['Запугивание', '+4'], ['Выступление', '+4'], ['Чутьё на ложь', '13']]);
+    // в разговоре только заклинания с пометкой «talk»: у чародея это Малая иллюзия и Фокусы
+    assert.deepEqual(await page.$$eval('.tk-sp', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.spell)), ['minor-illusion', 'prestidigitation']);
+    assert.equal(await page.textContent('.tk-langs .tk-f-v'), 'Общий, Инфернальный');
+    await page.screenshot({ path: join(OUT_DIR, `talk-${phone.file}.png`) });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('общение: бросок навыка, заклинание, характер через ядро', async () => {
+  const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
+  const ctx = await browser.newContext(phone.options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url + '?tab=talk');
+  await waitReady(page);
+
+  // Обман: сначала описание, бросок кнопкой
+  await page.tap('.tk-sk[data-skill="deception"]');
+  await page.waitForSelector('.drawer-layer.is-open');
+  assert.match(String(await page.textContent('.drawer-body')), /неправду/);
+  await page.tap('.roll');
+  const total = Number(await page.textContent('.roll-total'));
+  assert.ok(total >= 8 && total <= 27, `Обман: к20 + 7, выпало ${total}`);
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+
+  // Малая иллюзия: основа словами, свой текст, наложить
+  await page.tap('.tk-sp[data-spell="minor-illusion"]');
+  const facts = await page.$$eval('.tk-facts dd', (els) => els.map((e) => e.textContent));
+  assert.deepEqual(facts, ['действие', '30 футов', '1 минута', 'жесты, материал']);
+  await page.tap('.tk-cast .go');
+  assert.match(String(await page.textContent('.tk-cast-out')), /Малая иллюзия: наложено/);
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+
+  // Характер: вписали идеал, сохранили — в строке «записано 1 из 4»
+  assert.match(String(await page.textContent('.tk-about .tk-f-v')), /Хаотично-нейтральный · впишите черты/);
+  await page.tap('.tk-about');
+  await page.fill('.tk-ta[name="ideals"]', 'Свобода важнее золота.');
+  await page.tap('.drawer-body .go');
+  assert.equal(await page.textContent('.drawer-body .drawer-foot'), 'Записано.');
+  assert.match(String(await page.textContent('.tk-about .tk-f-v')), /записано 1 из 4/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

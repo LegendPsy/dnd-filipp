@@ -208,6 +208,7 @@ const RUN = {
   'level.down': (c) => things.levelDown(c),
   'insp.set': things.inspSet,
   'mode.set': things.modeSet,
+  'who.about': things.whoAbout,
   surge: surge.surge,
   'surge.pick': surge.pick,
 };

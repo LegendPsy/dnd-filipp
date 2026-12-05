@@ -192,6 +192,23 @@ export function inspSet(c, cmd) {
     c.st.insp = cmd.n;
     c.emit('insp', { n: cmd.n });
 }
+const ABOUT_MAX = 600;
+export function whoAbout(c, cmd) {
+    if (!Object.hasOwn(D.ABOUT, cmd.k))
+        c.no('bad', `Такого поля характера нет. Есть: ${Object.values(D.ABOUT).join(', ')}`);
+    const v = String(cmd.v).trim();
+    if (v.length > ABOUT_MAX)
+        c.no('long', `Сократи до ${ABOUT_MAX} знаков: сейчас ${v.length}`);
+    const about = { ...(c.h.who.about || {}) };
+    if (v)
+        about[cmd.k] = v;
+    else
+        delete about[cmd.k];
+    c.h.who = { ...c.h.who, about };
+    if (!Object.keys(about).length)
+        delete c.h.who.about;
+    c.emit('who.about', { k: cmd.k });
+}
 export function modeSet(c, cmd) {
     var _a, _b, _c, _d, _e;
     const w = walkHero(c.h, c.rules, new Report());
