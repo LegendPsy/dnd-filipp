@@ -269,7 +269,7 @@ export const HOOK_RUN = {
 };
 const SPELL_HOOKS = new Set(['chaos-bolt', 'absorb-elements']);
 export function cast(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10;
     const rules = c.rules;
     const st = c.st;
     const rec = rules.spells.get(cmd.spell);
@@ -370,16 +370,19 @@ export function cast(c, cmd) {
     if (surge && meta.length)
         c.no('meta-surge', 'Заклинание волны дикой магии метамагией не меняется');
     const has = new Set([rec.save && 'save', rec.atk && 'atk', rec.dmg && 'dmg', rec.heal && 'heal', rec.conc && 'conc', rec.range === 'touch' && 'touch',
-        rec.range !== undefined && rec.range !== 'self' && 'range', rec.dur !== 'inst' && 'dur', (((_h = rec.tgt) === null || _h === void 0 ? void 0 : _h.n) === 1 || (!rec.area && rec.tgt === undefined && rec.range !== 'self')) && 'one-target'].filter(Boolean));
+        rec.range !== undefined && rec.range !== 'self' && 'range', rec.dur !== 'inst' && 'dur', (oneTarget(c, rec, slot) || (!rec.area && rec.tgt === undefined && rec.range !== 'self')) && 'one-target'].filter(Boolean));
     const fits = (cond) => !cond || castFits(c, cond, rec, has, time, slot);
     const metaActs = [];
     for (const id of meta) {
         const view = sh.acts.find((a) => a.id === id || a.id === `mm-${id}`);
-        const raw = view && ((_j = rules.acts.get(view.id)) === null || _j === void 0 ? void 0 : _j.a);
+        const raw = view && ((_h = rules.acts.get(view.id)) === null || _h === void 0 ? void 0 : _h.a);
         if (!raw)
             c.no('none', 'Такого варианта метамагии у героя нет');
         if (raw.if && !fits(raw.if))
-            c.no('meta-if', `«${(_l = (_k = view.src) === null || _k === void 0 ? void 0 : _k.n) !== null && _l !== void 0 ? _l : id}» к этому заклинанию не подходит`);
+            c.no('meta-if', `«${(_k = (_j = view.src) === null || _j === void 0 ? void 0 : _j.n) !== null && _k !== void 0 ? _k : id}» к этому заклинанию не подходит`);
+        if (rec.atk && (raw.alter || []).some((a) => a.k === 'dmg.reroll')) {
+            c.no('meta-atk', `«${(_m = (_l = view.src) === null || _l === void 0 ? void 0 : _l.n) !== null && _m !== void 0 ? _m : id}» к заклинанию с броском атаки выбирают, когда бросаешь урон: сначала атака, потом урон с этим вариантом`);
+        }
         metaActs.push({ view, raw });
     }
     if (metaActs.filter((m) => !m.raw.combo).length > 1)
@@ -399,7 +402,7 @@ export function cast(c, cmd) {
             if (!al.if || al.if === 'pay:alt')
                 alters.push({ k: al.k, v: al.v });
     for (const a of st.act || []) {
-        for (const al of ((_o = (_m = actRec(rules, a)) === null || _m === void 0 ? void 0 : _m.eff) === null || _o === void 0 ? void 0 : _o.alter) || []) {
+        for (const al of ((_p = (_o = actRec(rules, a)) === null || _o === void 0 ? void 0 : _o.eff) === null || _p === void 0 ? void 0 : _p.alter) || []) {
             if (!fits(al.if))
                 continue;
             if (al.k === 'time')
@@ -414,11 +417,11 @@ export function cast(c, cmd) {
     let costDown = 0;
     for (const id of opts.with || []) {
         const view = sh.acts.find((a) => a.id === id);
-        const raw = view && ((_p = rules.acts.get(id)) === null || _p === void 0 ? void 0 : _p.a);
+        const raw = view && ((_q = rules.acts.get(id)) === null || _q === void 0 ? void 0 : _q.a);
         if (!raw || !([]).concat(raw.when).includes('cast'))
             c.no('none', 'Такого умения к заклинанию у героя нет');
         if (view.ok === false || !fits(raw.if))
-            c.no('with-if', `«${(_s = (_q = raw.n) !== null && _q !== void 0 ? _q : (_r = view.src) === null || _r === void 0 ? void 0 : _r.n) !== null && _s !== void 0 ? _s : id}» к этому заклинанию не подходит`);
+            c.no('with-if', `«${(_t = (_r = raw.n) !== null && _r !== void 0 ? _r : (_s = view.src) === null || _s === void 0 ? void 0 : _s.n) !== null && _t !== void 0 ? _t : id}» к этому заклинанию не подходит`);
         for (const al of raw.alter || [])
             if (al.k === 'cost.down')
                 costDown += Number(al.v) || 0;
@@ -431,8 +434,8 @@ export function cast(c, cmd) {
         c.no('speech', 'Заклинанию нужен голос, а герой сейчас не может говорить');
     if (!c.viaAct && via !== 'ritual')
         c.spend(time, { spell: { lvl: rec.lvl, time } });
-    if (((_t = rec.mat) === null || _t === void 0 ? void 0 : _t.gp) && !c.viaAct) {
-        const items = ((_u = c.h.bag) === null || _u === void 0 ? void 0 : _u.items) || [];
+    if (((_u = rec.mat) === null || _u === void 0 ? void 0 : _u.gp) && !c.viaAct) {
+        const items = ((_v = c.h.bag) === null || _v === void 0 ? void 0 : _v.items) || [];
         const uid = opts.comp;
         if (uid === undefined) {
             const from = items.filter((x) => x.eq === undefined).map((x) => x.uid);
@@ -442,7 +445,7 @@ export function cast(c, cmd) {
         if (!it)
             c.no('no-comp', `Компонента стоимостью ${rec.mat.gp} зм в сумке нет. Добавь его в сумку`, { go: 'item.add' });
         if (rec.mat.eat) {
-            if (((_v = it.n) !== null && _v !== void 0 ? _v : 1) > 1)
+            if (((_w = it.n) !== null && _w !== void 0 ? _w : 1) > 1)
                 it.n -= 1;
             else
                 c.h.bag.items = items.filter((x) => x !== it);
@@ -450,21 +453,21 @@ export function cast(c, cmd) {
         }
     }
     for (const { raw, view } of withActs) {
-        pay(c, raw.pay, { owner: { cls: (_w = view.src) === null || _w === void 0 ? void 0 : _w.cls }, opts: { slot }, name: raw.id });
+        pay(c, raw.pay, { owner: { cls: (_y = view.src) === null || _y === void 0 ? void 0 : _y.cls }, opts: { slot }, name: raw.id });
         c.emit('use', { act: raw.id });
         if (raw.eff)
             addAct(c, { id: raw.id, src: 'act', left: raw.eff.dur, opts: { self: true } });
     }
     for (const { raw, view } of metaActs) {
         const list = costDown ? (raw.pay || []).map((p) => (p.res === 'sorcery-points' ? { ...p, n: `max(0, (${p.n}) - ${costDown})` } : p)) : raw.pay;
-        pay(c, list, { owner: { cls: (_y = view.src) === null || _y === void 0 ? void 0 : _y.cls }, opts: { slot }, name: raw.id });
+        pay(c, list, { owner: { cls: (_z = view.src) === null || _z === void 0 ? void 0 : _z.cls }, opts: { slot }, name: raw.id });
         costDown = 0;
         c.emit('use', { act: raw.id });
     }
     if (via === 'slot')
         spendSlot(c, slot);
     if (via === 'res') {
-        st.res = { ...(st.res || {}), [entry.res]: (((_z = st.res) === null || _z === void 0 ? void 0 : _z[entry.res]) || 0) + 1 };
+        st.res = { ...(st.res || {}), [entry.res]: (((_0 = st.res) === null || _0 === void 0 ? void 0 : _0[entry.res]) || 0) + 1 };
         c.emit('res.spend', { res: entry.res, n: 1 });
     }
     if (via === 'alt')
@@ -472,7 +475,7 @@ export function cast(c, cmd) {
     const types = (rec.dmg || []).map((d) => d.t);
     const oneType = types.length === 1 && typeof types[0] === 'string' && D.DAMAGE[types[0]] ? types[0] : opts.type;
     c.emit('cast', { spell: rec.id, slot, school: rec.school, type: oneType });
-    const dur = scaleDur((_1 = (_0 = rec.eff) === null || _0 === void 0 ? void 0 : _0.dur) !== null && _1 !== void 0 ? _1 : rec.dur, durMul);
+    const dur = scaleDur((_2 = (_1 = rec.eff) === null || _1 === void 0 ? void 0 : _1.dur) !== null && _2 !== void 0 ? _2 : rec.dur, durMul);
     const conc = rec.conc && !surge;
     if (conc)
         startConc(c, rec.id, slot || undefined);
@@ -507,6 +510,9 @@ export function cast(c, cmd) {
         for (let i = 0; i < rep; i++)
             for (let k = 0; k < rec.dmg.length; k++)
                 rolls.push(spellDamage(c, rec, entry, slot, opts, i, k, false, maxDmg).id);
+        const emp = alters.find((a) => a.k === 'dmg.reroll');
+        if (emp && !maxDmg)
+            c.out.empowered = empower(c, rolls, Number(emp.v) || 1);
     }
     if (rec.heal) {
         const e = c.dice(rec.heal, { kind: 'heal', of: rec.id, owner, more: { slot } });
@@ -523,13 +529,13 @@ export function cast(c, cmd) {
     const auto = [];
     if (!surge) {
         for (const view of sh.acts) {
-            const raw = (_2 = rules.acts.get(view.id)) === null || _2 === void 0 ? void 0 : _2.a;
-            if (!raw || raw.cost !== 'auto' || !([]).concat((_3 = raw.when) !== null && _3 !== void 0 ? _3 : []).includes('cast') || view.ok === false || !fits(raw.if))
+            const raw = (_3 = rules.acts.get(view.id)) === null || _3 === void 0 ? void 0 : _3.a;
+            if (!raw || raw.cost !== 'auto' || !([]).concat((_4 = raw.when) !== null && _4 !== void 0 ? _4 : []).includes('cast') || view.ok === false || !fits(raw.if))
                 continue;
             c.emit('use', { act: raw.id });
             for (const d of raw.dmg || []) {
-                const t = Array.isArray(d.t) ? (d.t.includes((_4 = opts.type) !== null && _4 !== void 0 ? _4 : oneType) ? ((_5 = opts.type) !== null && _5 !== void 0 ? _5 : oneType) : (_6 = d.t.find((x) => types.includes(x))) !== null && _6 !== void 0 ? _6 : d.t[0]) : c.subst()(d.t);
-                rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: [t], owner: { cls: (_7 = view.src) === null || _7 === void 0 ? void 0 : _7.cls } }).id);
+                const t = Array.isArray(d.t) ? (d.t.includes((_5 = opts.type) !== null && _5 !== void 0 ? _5 : oneType) ? ((_6 = opts.type) !== null && _6 !== void 0 ? _6 : oneType) : (_7 = d.t.find((x) => types.includes(x))) !== null && _7 !== void 0 ? _7 : d.t[0]) : c.subst()(d.t);
+                rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: [t], owner: { cls: (_8 = view.src) === null || _8 === void 0 ? void 0 : _8.cls } }).id);
             }
             auto.push(raw.id);
         }
@@ -539,14 +545,45 @@ export function cast(c, cmd) {
         endOn(c, 'cast-save');
     if (rec.dmg && !rec.atk)
         endOn(c, 'cast-dmg');
-    const out = { spell: rec.id, slot, via, rolls, alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry === null || entry === void 0 ? void 0 : entry.dc, save: (_8 = rec.save) === null || _8 === void 0 ? void 0 : _8.ab };
+    const out = { spell: rec.id, slot, via, rolls, alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry === null || entry === void 0 ? void 0 : entry.dc, save: (_9 = rec.save) === null || _9 === void 0 ? void 0 : _9.ab };
     if (auto.length)
         out.auto = auto;
     if (maxDmg)
         out.max = true;
-    if (!surge && rec.lvl >= 1 && (entry === null || entry === void 0 ? void 0 : entry.cls) === 'sorcerer' && ((_9 = sh.hooks) === null || _9 === void 0 ? void 0 : _9['wild-surge']))
+    if (!surge && rec.lvl >= 1 && (entry === null || entry === void 0 ? void 0 : entry.cls) === 'sorcerer' && ((_10 = sh.hooks) === null || _10 === void 0 ? void 0 : _10['wild-surge']))
         out.surgeAsk = true;
     c.out.cast = out;
+}
+function empower(c, ids, n) {
+    const log = c.h.log || [];
+    const entries = ids.map((id) => log.find((x) => x.id === id)).filter(Boolean);
+    const pool = [];
+    for (const e of entries)
+        e.dice.forEach((x, i) => { if (x.v * 2 < x.d + 1)
+            pool.push({ e, i, v: x.v, d: x.d }); });
+    pool.sort((a, b) => a.v / a.d - b.v / b.d);
+    const changed = new Set();
+    for (const p of pool.slice(0, n)) {
+        const old = p.e.dice[p.i];
+        p.e.dice[p.i] = { d: old.d, v: rollDie(old.d, c.src), was: old.v };
+        changed.add(p.e);
+    }
+    for (const e of changed) {
+        e.re = (e.re || 0) + 1;
+        e.total = Math.max(0, e.dice.reduce((s, x) => s + (e.min && x.v < e.min ? e.min : x.v), 0) + e.mod);
+        c.emitRoll(e, true);
+    }
+    c.h.log = [...log];
+    return { n: Math.min(n, pool.length), ids: [...changed].map((e) => e.id) };
+}
+function oneTarget(c, rec, slot) {
+    var _b;
+    const n = (_b = rec.tgt) === null || _b === void 0 ? void 0 : _b.n;
+    if (n === undefined)
+        return false;
+    if (typeof n === 'number')
+        return n === 1;
+    return safeNum(c, n.replace(/\bslot\b/g, String(slot))) === 1;
 }
 function safeNum(c, f) {
     try {
@@ -621,7 +658,7 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false) {
     return e;
 }
 export function attack(c, cmd) {
-    var _b, _c, _e;
+    var _b, _c, _e, _f, _g, _h;
     const sh = c.sheet();
     const st = c.st;
     const mode = cmd.mode || 'hit';
@@ -673,6 +710,20 @@ export function attack(c, cmd) {
         const ids = (rec.dmg || []).map((_d, k) => spellDamage(c, rec, entry, slot, { type: cmd.type }, 0, k, crit, max).id);
         if (max)
             endOn(c, 'cast-dmg');
+        if ((_f = cmd.meta) === null || _f === void 0 ? void 0 : _f.length) {
+            if (cmd.meta.length > 1 || cmd.meta[0] !== 'empowered')
+                c.no('meta-dmg', 'При броске урона можно добавить только Усиленное заклинание');
+            const view = sh.acts.find((a) => a.id === 'mm-empowered');
+            const raw = view && ((_g = c.rules.acts.get(view.id)) === null || _g === void 0 ? void 0 : _g.a);
+            if (!raw)
+                c.no('none', 'Такого варианта метамагии у героя нет');
+            if (max)
+                c.no('meta-max', 'Урон и так по максимуму: перебрасывать нечего');
+            pay(c, raw.pay, { owner: { cls: (_h = view.src) === null || _h === void 0 ? void 0 : _h.cls }, opts: { slot }, name: raw.id });
+            c.emit('use', { act: raw.id });
+            const al = (raw.alter || []).find((a) => a.k === 'dmg.reroll');
+            c.out.empowered = empower(c, ids, Number(safeNum(c, al.v)) || 1);
+        }
         c.out.dmg = ids;
         return;
     }

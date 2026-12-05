@@ -383,7 +383,7 @@ export function cast(c, cmd) {
   const meta = cmd.meta || [];
   if (surge && meta.length) c.no('meta-surge', 'Заклинание волны дикой магии метамагией не меняется');
   const has = new Set([rec.save && 'save', rec.atk && 'atk', rec.dmg && 'dmg', rec.heal && 'heal', rec.conc && 'conc', rec.range === 'touch' && 'touch',
-    rec.range !== undefined && rec.range !== 'self' && 'range', rec.dur !== 'inst' && 'dur', (rec.tgt?.n === 1 || (!rec.area && rec.tgt === undefined && rec.range !== 'self')) && 'one-target'].filter(Boolean));
+    rec.range !== undefined && rec.range !== 'self' && 'range', rec.dur !== 'inst' && 'dur', (oneTarget(c, rec, slot) || (!rec.area && rec.tgt === undefined && rec.range !== 'self')) && 'one-target'].filter(Boolean));
   const fits = (/** @type {string|undefined} */ cond) => !cond || castFits(c, cond, rec, has, time, slot);
   /** @type {any[]} */
   const metaActs = [];
@@ -392,6 +392,9 @@ export function cast(c, cmd) {
     const raw = view && rules.acts.get(view.id)?.a;
     if (!raw) c.no('none', 'Такого варианта метамагии у героя нет');
     if (raw.if && !fits(raw.if)) c.no('meta-if', `«${view.src?.n ?? id}» к этому заклинанию не подходит`);
+    if (rec.atk && (raw.alter || []).some((/** @type {any} */ a) => a.k === 'dmg.reroll')) {
+      c.no('meta-atk', `«${view.src?.n ?? id}» к заклинанию с броском атаки выбирают, когда бросаешь урон: сначала атака, потом урон с этим вариантом`);
+    }
     metaActs.push({ view, raw });
   }
   if (metaActs.filter((m) => !m.raw.combo).length > 1) c.no('meta-one', 'К одному заклинанию — один вариант метамагии (Усиленное можно вместе с другим)');
@@ -508,6 +511,8 @@ export function cast(c, cmd) {
     if (maxDmg) c.out.maxNext = true; // урон после попадания (attack mode 'dmg') будет по максимуму
   } else if (rec.dmg && rec.hook !== 'absorb-elements') {
     for (let i = 0; i < rep; i++) for (let k = 0; k < rec.dmg.length; k++) rolls.push(spellDamage(c, rec, entry, slot, opts, i, k, false, maxDmg).id);
+    const emp = alters.find((a) => a.k === 'dmg.reroll');
+    if (emp && !maxDmg) c.out.empowered = empower(c, rolls, Number(emp.v) || 1);
   }
   if (rec.heal) {
     const e = c.dice(rec.heal, { kind: 'heal', of: rec.id, owner, more: { slot } });
@@ -548,6 +553,48 @@ export function cast(c, cmd) {
   // волна дикой магии: мастер может попросить к20 (заклинание чародея 1 круга и выше, раз в ход)
   if (!surge && rec.lvl >= 1 && entry?.cls === 'sorcerer' && sh.hooks?.['wild-surge']) out.surgeAsk = true;
   c.out.cast = out;
+}
+
+/**
+ * Усиленное заклинание (Чародей, «Метамагия»): перебросить до n костей урона, новое выпавшее берётся всегда.
+ * Бросает игрок «разумно»: кости с самым малым выпавшим из тех, что ниже среднего значения грани (среднее у кости
+ * с d гранями — (d + 1) / 2; кость выше среднего перебрасывать невыгодно, «до» значит «не больше»). Кости всех
+ * бросков урона этого заклинания считаются вместе (у Волшебной стрелы каждый дротик — свой бросок).
+ * @param {Ctx} c @param {string[]} ids номера бросков урона в журнале @param {number} n сколько костей не больше
+ * @returns {{n: number, ids: string[]}} сколько перебросили и какие броски поменялись
+ */
+function empower(c, ids, n) {
+  const log = c.h.log || [];
+  const entries = ids.map((id) => log.find((/** @type {any} */ x) => x.id === id)).filter(Boolean);
+  const pool = [];
+  for (const e of entries) e.dice.forEach((/** @type {any} */ x, /** @type {number} */ i) => { if (x.v * 2 < x.d + 1) pool.push({ e, i, v: x.v, d: x.d }); });
+  pool.sort((a, b) => a.v / a.d - b.v / b.d);
+  /** @type {Set<any>} */
+  const changed = new Set();
+  for (const p of pool.slice(0, n)) {
+    const old = p.e.dice[p.i];
+    p.e.dice[p.i] = { d: old.d, v: rollDie(old.d, c.src), was: old.v };
+    changed.add(p.e);
+  }
+  for (const e of changed) {
+    e.re = (e.re || 0) + 1;
+    e.total = Math.max(0, e.dice.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + (e.min && x.v < e.min ? e.min : x.v), 0) + e.mod);
+    c.emitRoll(e, true);
+  }
+  c.h.log = [...log];
+  return { n: Math.min(n, pool.length), ids: [...changed].map((e) => e.id) };
+}
+
+/**
+ * Заклинание этим кругом ячейки бьёт ровно одну цель (для «Удвоенного заклинания»): число целей может зависеть
+ * от круга («Удержание личности»: на 3 круге уже две цели — удвоить нельзя).
+ * @param {Ctx} c @param {any} rec @param {number} slot
+ */
+function oneTarget(c, rec, slot) {
+  const n = rec.tgt?.n;
+  if (n === undefined) return false;
+  if (typeof n === 'number') return n === 1;
+  return safeNum(c, n.replace(/\bslot\b/g, String(slot))) === 1;
 }
 
 /** Число из формулы метамагии; не вышло — строка как есть. @param {Ctx} c @param {string} f */
@@ -675,6 +722,17 @@ export function attack(c, cmd) {
     const max = (st.act || []).some((/** @type {any} */ a) => (actRec(c.rules, a)?.eff?.alter || []).some((/** @type {any} */ al) => al.k === 'dmg.max'));
     const ids = (rec.dmg || []).map((/** @type {any} */ _d, /** @type {number} */ k) => spellDamage(c, rec, entry, slot, { type: cmd.type }, 0, k, crit, max).id);
     if (max) endOn(c, 'cast-dmg');
+    if (cmd.meta?.length) {
+      if (cmd.meta.length > 1 || cmd.meta[0] !== 'empowered') c.no('meta-dmg', 'При броске урона можно добавить только Усиленное заклинание');
+      const view = sh.acts.find((/** @type {any} */ a) => a.id === 'mm-empowered');
+      const raw = view && c.rules.acts.get(view.id)?.a;
+      if (!raw) c.no('none', 'Такого варианта метамагии у героя нет');
+      if (max) c.no('meta-max', 'Урон и так по максимуму: перебрасывать нечего');
+      pay(c, raw.pay, { owner: { cls: view.src?.cls }, opts: { slot }, name: raw.id });
+      c.emit('use', { act: raw.id });
+      const al = (raw.alter || []).find((/** @type {any} */ a) => a.k === 'dmg.reroll');
+      c.out.empowered = empower(c, ids, Number(safeNum(c, al.v)) || 1);
+    }
     c.out.dmg = ids;
     return;
   }
