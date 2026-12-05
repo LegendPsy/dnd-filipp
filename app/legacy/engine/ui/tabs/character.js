@@ -89,15 +89,23 @@ export function mountCharacter(pane, ctx) {
     }
     grid.append(res);
     const rest = el('div', 'row rest');
-    rest.append(restBtn(ctx, 'short', 'Короткий отдых', 'rest-short', 'Не меньше часа покоя. Можно бросить кости хитов и вылечиться: кость + Телосложение за каждую.'), restBtn(ctx, 'long', 'Долгий отдых', 'rest-long', 'Не меньше 8 часов. Хиты полностью, вернётся половина костей хитов (не меньше одной), ячейки заклинаний и умения «до долгого отдыха».'));
+    rest.append(restBtn(ctx), condBtn(ctx));
     grid.append(rest);
-    grid.append(condRow(ctx));
 }
 function fitNames(abs) {
     fitLabels(abs, '.ab-n', '--ab-fit', (n) => {
         const card = (n.parentElement);
         const cs = getComputedStyle(card);
         return card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    });
+    fitLabels(abs, '.ab-skn', '--sk-fit', (n) => {
+        const line = (n.parentElement);
+        const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
+        let other = 0;
+        for (const c of line.children)
+            if (c !== n)
+                other += (c).offsetWidth + gap;
+        return line.clientWidth - other;
     });
 }
 function tile(cls, label, value, unit, onTap) {
@@ -120,7 +128,7 @@ function acWhy(s) {
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.what} ${p.v}`).join(', ') || `${s.ac}`;
 }
 function abilityCard(ctx, ab) {
-    var _a, _b;
+    var _a;
     const s = ctx.sheet;
     const card = btn('ab', () => abilitySheet(ctx, ab));
     card.dataset.ab = ab;
@@ -131,12 +139,18 @@ function abilityCard(ctx, ab) {
     card.append(top, icon(ab, 'ab-ic'), el('div', 'ab-n', ABILITY_NAMES[ab]));
     const sk = el('div', 'ab-sk');
     for (const [id, x] of Object.entries(SKILLS)) {
-        if (x.ab !== ab || !((_b = s.skills[id]) === null || _b === void 0 ? void 0 : _b.prof))
+        if (x.ab !== ab)
             continue;
+        const k = s.skills[id];
         const line = el('span', 'ab-skl');
-        line.append(el('span', '', x.n), el('b', '', signed(s.skills[id].v)));
+        line.dataset.skill = id;
+        if (k.prof)
+            line.classList.add('is-prof');
+        line.append(el('i', 'prof prof-' + String(k.prof).replace('.', '_')), el('span', 'ab-skn', x.n), el('b', '', signed(k.v)));
         sk.append(line);
     }
+    if (!sk.childElementCount)
+        sk.append(el('span', 'ab-none', 'навыков нет'));
     card.append(sk);
     return card;
 }
@@ -182,35 +196,43 @@ function resList(s, hero) {
             : 'Даёт мастер. Можно бросить с преимуществом один бросок атаки, проверку или спасбросок.' });
     return out;
 }
-function restBtn(ctx, kind, n, ic, text) {
+const RESTS = [
+    { kind: 'short', n: 'Короткий отдых', go: 'Отдохнуть час', text: 'Не меньше часа покоя. Можно бросить кости хитов и вылечиться: кость + Телосложение за каждую.' },
+    { kind: 'long', n: 'Долгий отдых', go: 'Отдохнуть ночь', text: 'Не меньше 8 часов. Хиты полностью, вернётся половина костей хитов (не меньше одной), ячейки заклинаний и умения «до долгого отдыха».' },
+];
+function restBtn(ctx) {
     const b = btn('rest-b', () => ctx.drawer.show({
-        title: n, body: (box) => {
-            say(box, text);
-            const go = btn('go', () => {
-                const r = ctx.play({ t: kind === 'short' ? 'rest.short' : 'rest.long' });
-                ctx.drawer.hide();
-                if (!r.no)
-                    ctx.redraw();
-            });
-            go.textContent = kind === 'short' ? 'Отдохнуть час' : 'Отдохнуть ночь';
-            box.append(go);
+        title: 'Отдых', body: (box) => {
+            for (const r of RESTS) {
+                const part = el('div', 'rest-kind');
+                part.dataset.rest = r.kind;
+                part.append(el('h3', 'rest-h', r.n));
+                say(part, r.text);
+                const go = btn('go', () => {
+                    const res = ctx.play({ t: r.kind === 'short' ? 'rest.short' : 'rest.long' });
+                    ctx.drawer.hide();
+                    if (!res.no)
+                        ctx.redraw();
+                });
+                go.textContent = r.go;
+                part.append(go);
+                box.append(part);
+            }
         },
     }));
-    b.append(icon(ic, 'rest-ic'), el('span', '', n));
+    b.append(icon('rest-long', 'rest-ic'), el('span', '', 'Отдых'));
     return b;
 }
-function condRow(ctx) {
+function condBtn(ctx) {
     var _a;
     const s = ctx.sheet;
-    const row = el('div', 'row conds');
     const on = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).map((c) => c.id);
     const all = btn('cond-all', () => condSheet(ctx));
     all.append(icon('cond', 'cond-ic'), el('span', 'cond-l', 'Состояния'));
     const list = el('span', 'cond-on');
     list.textContent = on.length || s.exh ? [...on.map((id) => CONDITIONS[id]), s.exh ? `Истощение ${s.exh}` : ''].filter(Boolean).join(', ') : 'нет';
     all.append(list, el('span', 'cond-more', 'все ›'));
-    row.append(all);
-    return row;
+    return all;
 }
 function condSheet(ctx) {
     ctx.drawer.show({

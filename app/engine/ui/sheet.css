@@ -117,11 +117,14 @@
 
 /* Шесть характеристик тянутся на всё свободное место: значок растёт и сжимается вместе с экраном. */
 .abs {
+  --fs-skl: clamp(10px, 2.8vw, 12px);
   flex: 1 1 0;
   min-height: 150px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  /* ряды по содержимому: где навыков больше (Интеллект, Мудрость), ряд выше; остаток места делится поровну */
+  grid-template-rows: repeat(2, minmax(0, auto));
+  align-content: stretch;
   gap: var(--gap);
 }
 .ab {
@@ -136,13 +139,16 @@
 .ab-mod { font: var(--w-num) 24px/1 var(--f-num); color: var(--c-ink); }
 .ab-save { font: 500 10px/1.1 var(--f-text); color: var(--c-accent); text-align: right; min-width: 0; }
 .ab-top > *, .ab-skl > * { min-width: 0; }
-.ab-skl > span { overflow-wrap: anywhere; }
-.ab-ic { flex: 1 1 0; min-height: 14px; width: 100%; max-height: 64px; color: var(--c-icon); filter: var(--icon-filter); margin: 2px 0; }
+.ab-ic { flex: 1 1 0; min-height: 0; width: 100%; max-height: 64px; color: var(--c-icon); filter: var(--icon-filter); margin: 2px 0; }
 .ab-n { font: var(--w-title) calc(var(--fs-ab) * var(--ab-fit, 1))/1.1 var(--f-title); white-space: nowrap; color: var(--c-ink); letter-spacing: var(--ls-title); }
-.ab-sk { align-self: stretch; display: grid; gap: 1px; margin-top: 2px; }
-.ab-sk:empty { display: none; }
-.ab-skl { display: flex; justify-content: space-between; align-items: baseline; gap: 3px; font: 400 clamp(9.5px, 2.75vw, 11px)/1.2 var(--f-text); color: var(--c-ink-soft); }
-.ab-skl b { color: var(--c-ink); font-weight: 600; }
+.ab-sk { align-self: stretch; display: grid; gap: 0; margin-top: 2px; }
+.ab-skl { display: flex; align-items: center; gap: 3px; font: 400 calc(var(--fs-skl) * var(--sk-fit, 1))/1.25 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; line-height: 1.15; }
+.ab-skl .prof { width: 6px; height: 6px; border-width: 1px; }
+.ab-skn { flex: 1; min-width: 0; }
+.ab-skl b { flex: none; font-weight: 600; color: var(--c-ink-soft); }
+.ab-skl.is-prof { color: var(--c-ink); }
+.ab-skl.is-prof b { color: var(--c-accent); }
+.ab-none { font: 400 var(--fs-skl)/1.25 var(--f-text); color: var(--c-ink-soft); text-align: center; }
 
 .res { grid-template-columns: 1fr 1fr; }
 .res-b { display: flex; align-items: center; gap: 8px; padding: 6px 9px; min-height: 44px; min-width: 0; }
@@ -155,16 +161,17 @@
 .pip-gem { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: var(--c-gem); }
 .pip.is-spent { opacity: .28; }
 
-.rest { grid-template-columns: 1fr 1fr; }
-.rest-b { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 8px; min-height: 42px; font: 500 14px/1.1 var(--f-text); background: var(--rest-bg); color: var(--rest-ink); }
+.rest { grid-template-columns: auto minmax(0, 1fr); }
+.rest-b { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 14px 6px 10px; min-height: 42px; font: 500 14px/1.1 var(--f-text); background: var(--rest-bg); color: var(--rest-ink); }
 .rest-ic { width: 22px; height: 22px; color: var(--c-accent); }
 
-.conds { grid-template-columns: 1fr; }
 .cond-all { display: flex; align-items: center; gap: 8px; padding: 6px 10px; min-height: 40px; min-width: 0; }
 .cond-ic { width: 20px; height: 20px; color: var(--c-icon); flex: none; }
 .cond-l { font: 500 13px/1 var(--f-text); flex: none; }
 .cond-on { flex: 1; min-width: 0; font: 400 13px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .cond-more { flex: none; font: 500 13px/1 var(--f-text); color: var(--c-accent); }
+.rest-kind + .rest-kind { margin-top: 18px; }
+.rest-h { margin: 0 0 4px; font: var(--w-title) 19px/1.15 var(--f-title); color: var(--c-ink); letter-spacing: var(--ls-title); }
 
 /* ── «Общение» ── */
 .talk { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
@@ -280,11 +287,20 @@
 .cond-b span { font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .cond-b.is-on { border-color: var(--c-accent); background: var(--cond-on-bg); }
 
-/* ── низкие экраны (iPhone SE): прячем вторую строку навыков, а не прокручиваем ── */
+/* ── невысокие экраны: все навыки остаются, место берём у ресурсов (одна строка) и значков ── */
+@media (max-height: 700px) and (max-width: 819px) {
+  .res { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+  .res-b { flex-direction: column; align-items: stretch; justify-content: space-between; gap: 2px; padding: 5px 7px; min-height: 0; }
+  .res-ic { display: none; }
+  .res-n { font-size: 11.5px; line-height: 1.1; }
+  .pips { gap: 3px; }
+  .pip { width: 9px; height: 9px; }
+}
+
+/* ── низкие экраны (iPhone SE) ── */
 @media (max-height: 700px) {
   .sheet-head { padding-top: 4px; }
   .mono { width: 36px; height: 36px; font-size: 19px; }
-  .ab-sk { display: none; }
   .tile-v b { font-size: 23px; }
   .tab { min-height: 44px; padding: 4px 0 2px; }
   .tab-ic { width: 26px; height: 26px; }
@@ -307,8 +323,8 @@
   .abs { grid-column: 1; grid-row: 4; }
   .res { grid-column: 2; grid-row: 1 / span 2; align-content: start; }
   .rest { grid-column: 2; grid-row: 3; }
-  .conds { grid-column: 2; grid-row: 4; align-content: start; }
   .ab-ic { max-height: 120px; }
+  .abs { --fs-skl: 14px; }
   .talk { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
   .talk > .mode { grid-column: 1; grid-row: 1; }
   .tk-skills { grid-column: 1; grid-row: 2; }
