@@ -242,6 +242,8 @@ export function derive(hero, rulesIn, opt = {}) {
             return tierOf(lvl);
         if (name === 'slot')
             return ow.slot;
+        if (name === 'die')
+            return ow.die;
         if (name === 'hp.max')
             return hpMaxNow;
         const m = /^(mod|score|col|lvl|speed|x|spell)\.(.+)$/.exec(name);
@@ -685,7 +687,7 @@ export function derive(hero, rulesIn, opt = {}) {
         actsRes(o.f.acts);
     }
     for (const k of bag.keys('back.')) {
-        const m = /^back\.(.+)\.([a-z]+)$/.exec(k);
+        const m = /^back\.(.+)\.([a-z-]+)$/.exec(k);
         if (m && res[m[1]])
             res[m[1]].back = { ...(res[m[1]].back || {}), [m[2]]: sum(k) };
     }
@@ -754,10 +756,12 @@ export function derive(hero, rulesIn, opt = {}) {
     {
         const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: 'str', prof: true, type: ['blunt'] };
         const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
+        const ud = most('unarmed.die', ctx);
         attacks.push({
             with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5, ab: 'str', prof: true,
             hit: mod.str + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
-            dmg: diceText({ dice: [], k: Math.max(0, 1 + mod.str + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
+            dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod.str + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
+                : diceText({ dice: [], k: Math.max(0, 1 + mod.str + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
             t: 'blunt', crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
         });
     }
@@ -796,6 +800,14 @@ export function derive(hero, rulesIn, opt = {}) {
         if (paySlot) {
             ow = { ...ow, slot: typeof paySlot.slot === 'number' ? paySlot.slot : 1 };
             out.bySlot = true;
+        }
+        const payRes = (a.pay || []).find((p) => p.res !== undefined);
+        if (payRes) {
+            const have = [payRes.res].flat().filter((id) => res[id]);
+            if (have.length && res[have[0]].die !== undefined)
+                ow = { ...ow, die: res[have[0]].die };
+            if (have.length > 1)
+                out.byPool = have;
         }
         if (a.use)
             out.res = a.id;

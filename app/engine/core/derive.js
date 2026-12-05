@@ -276,6 +276,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (name === 'pb') return pb;
     if (name === 'tier') return tierOf(lvl);
     if (name === 'slot') return ow.slot;
+    if (name === 'die') return ow.die;
     if (name === 'hp.max') return hpMaxNow;
     const m = /^(mod|score|col|lvl|speed|x|spell)\.(.+)$/.exec(name);
     if (!m) return undefined;
@@ -700,7 +701,7 @@ export function derive(hero, rulesIn, opt = {}) {
     actsRes(o.f.acts);
   }
   for (const k of bag.keys('back.')) {
-    const m = /^back\.(.+)\.([a-z]+)$/.exec(k);
+    const m = /^back\.(.+)\.([a-z-]+)$/.exec(k);
     if (m && res[m[1]]) res[m[1]].back = { ...(res[m[1]].back || {}), [m[2]]: sum(k) };
   }
   // ресурс без ограничения (Архидруид): цена им не списывается, остаток всегда полный
@@ -772,10 +773,13 @@ export function derive(hero, rulesIn, opt = {}) {
     /** @type {RollCtx} */
     const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: 'str', prof: true, type: ['blunt'] };
     const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
+    const ud = most('unarmed.die', ctx);
     attacks.push({
       with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5, ab: 'str', prof: true,
       hit: mod.str + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
-      dmg: diceText({ dice: [], k: Math.max(0, 1 + mod.str + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
+      // кость безоружного удара («Рукопашный бой»: к6, без оружия и щита к8); без неё урон 1 + Сила
+      dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod.str + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
+        : diceText({ dice: [], k: Math.max(0, 1 + mod.str + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
       t: 'blunt', crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
     });
   }
@@ -819,6 +823,13 @@ export function derive(hero, rulesIn, opt = {}) {
     if (paySlot) {
       ow = { ...ow, slot: typeof paySlot.slot === 'number' ? paySlot.slot : 1 };
       out.bySlot = true;
+    }
+    // цена — кость запаса (приём): числа показываются по кости первого запаса, что есть у героя; экран спросит, каким платить
+    const payRes = (a.pay || []).find((/** @type {any} */ p) => p.res !== undefined);
+    if (payRes) {
+      const have = [payRes.res].flat().filter((/** @type {string} */ id) => res[id]);
+      if (have.length && res[have[0]].die !== undefined) ow = { ...ow, die: res[have[0]].die };
+      if (have.length > 1) out.byPool = have;
     }
     if (a.use) out.res = a.id;
     if (a.pay) out.pay = a.pay.map((/** @type {any} */ p) => ({ ...p, n: p.n === undefined ? 1 : p.n, ...(typeof p.max === 'string' ? { max: calc(p.max, ow) } : {}) }));

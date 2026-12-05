@@ -43,7 +43,7 @@ export {};
 /**
  * Цена: что тратится. Ровно одно из res, slot, hp, hd, charges, uses.
  * @typedef {Object} Cost
- * @property {Id} [res]          ресурс (Resource.id или id умения с собственными использованиями)
+ * @property {Id|Id[]} [res]     ресурс (Resource.id или id умения с собственными использованиями); списком — один из этих запасов (opts.pool), его кость — переменная die
  * @property {number|'any'} [slot] ячейка не ниже этого круга
  * @property {Num} [hp]
  * @property {number} [hd]       кости хитов

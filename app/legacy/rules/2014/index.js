@@ -2,6 +2,9 @@
 // Исходник: rules/2014/index.js
 import { sorcerer, sorcererOrigins } from './classes/sorcerer/index.js';
 import { druid, druidCircles, landTerrains } from './classes/druid/index.js';
+import { fighter, fighterArchetypes } from './classes/fighter/index.js';
+import { fightingStyles } from './options/fighting-styles.js';
+import { maneuvers } from './options/maneuvers.js';
 import { metamagic } from './options/metamagic.js';
 import { common } from './common.js';
 import { spells } from './spells/index.js';
@@ -13,9 +16,9 @@ import { feats } from './feats/index.js';
 export function rules2014() {
     return structuredClone({
         edition: '2014',
-        classes: [sorcerer, druid],
-        subclasses: [...sorcererOrigins, ...druidCircles],
-        options: [...metamagic, ...landTerrains, ...bgFeatureOptions],
+        classes: [sorcerer, druid, fighter],
+        subclasses: [...sorcererOrigins, ...druidCircles, ...fighterArchetypes],
+        options: [...metamagic, ...landTerrains, ...bgFeatureOptions, ...fightingStyles, ...maneuvers],
         common,
         races: [...races],
         backgrounds: [...backgrounds],

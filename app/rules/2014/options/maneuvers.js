@@ -1,0 +1,108 @@
+// Приёмы Мастера боевых искусств (группа «maneuver»). Редакция 2014: 16 из «Книги игрока» (стр. 74) и 7 из «Котла Таши»
+// (стр. 42, «Варианты приёмов»: необязательные, нужно house.opt.tce). Внесено заново из правил (этап F, воин).
+// Сверка: английский оригинал книг (зеркало 5etools, optionalfeatures, featureType MV:B). Русские названия — по dnd.su
+// (класс воина), сверить, когда будет доступна страница.
+//
+// Кость превосходства тратится из любого запаса героя: Мастер боевых искусств (к8 → к10 → к12), боевой стиль
+// «Превосходящая техника» (к6), черта «Воинский адепт» (к6). Кость — переменная die того запаса, которым заплатили.
+// На одну атаку — один приём (заметка для экрана). Сл спасброска приёма у всех трёх источников одна:
+// 8 + бонус мастерства + модификатор Силы или Ловкости (на выбор, берём больший).
+
+/** Запасы костей превосходства: из какого платить, решает игрок (opts.pool). */
+export const SUP_POOLS = ['superiority-dice', 'superior-technique-die', 'martial-adept-die'];
+
+const PAY = [{ res: SUP_POOLS }];
+const DIE = '1d(die)';
+const DC = '8 + pb + max(mod.str, mod.dex)';
+/** Прибавить кость к урону оружия этой атаки. */
+const DMG = [{ d: DIE, t: 'weapon' }];
+
+/**
+ * @param {string} id @param {string} n @param {string} en @param {any} act @param {{book?: string, page?: number}} [more]
+ */
+const man = (id, n, en, act, more = {}) => {
+  const { book = 'phb', page = 74 } = more;
+  return {
+    id, n, en, book, page, grp: 'maneuver', ...(book === 'tce' ? { opt: 'tce' } : {}),
+    acts: [{ id: `man-${id}`, n, pay: PAY, ...act }],
+  };
+};
+
+/** @type {any[]} */
+export const maneuvers = [
+  // «Книга игрока»
+  man('commanders-strike', 'Командирский удар', "Commander's Strike", {
+    cost: 'bonus', roll: DIE,
+    note: 'вместо одной своей атаки действием Атака; союзник, который видит или слышит, реакцией атакует оружием и прибавляет кость к урону',
+  }),
+  man('disarming-attack', 'Обезоруживающая атака', 'Disarming Attack', {
+    cost: 'free', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC }, note: 'провал — цель роняет предмет, который ты назовёшь, себе под ноги',
+  }),
+  man('distracting-strike', 'Отвлекающий удар', 'Distracting Strike', {
+    cost: 'free', when: 'my-hit', dmg: DMG, note: 'следующая атака по цели не от тебя до начала твоего хода — с преимуществом',
+  }),
+  man('evasive-footwork', 'Уклоняющаяся работа ног', 'Evasive Footwork', {
+    cost: 'free', when: 'move', roll: DIE, note: 'выпавшее прибавляется к КД, пока ты не остановишься',
+  }),
+  man('feinting-attack', 'Финт', 'Feinting Attack', {
+    cost: 'bonus', dmg: DMG, note: 'цель в 5 футах; следующая атака по ней в этот ход с преимуществом; кость к урону, если попал',
+  }),
+  man('goading-attack', 'Провоцирующая атака', 'Goading Attack', {
+    cost: 'free', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC }, note: 'провал — до конца твоего следующего хода цель атакует других с помехой',
+  }),
+  man('lunging-attack', 'Атака с выпадом', 'Lunging Attack', {
+    cost: 'free', when: 'attack', dmg: DMG, note: 'досягаемость этой рукопашной атаки больше на 5 футов; кость к урону, если попал',
+  }),
+  man('maneuvering-attack', 'Манёвренная атака', 'Maneuvering Attack', {
+    cost: 'free', when: 'my-hit', dmg: DMG, note: 'союзник, который видит или слышит, реакцией проходит до половины скорости, не вызывая атак цели',
+  }),
+  man('menacing-attack', 'Угрожающая атака', 'Menacing Attack', {
+    cost: 'free', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC }, cond: [{ id: 'frightened' }],
+    note: 'провал — цель напугана тобой до конца твоего следующего хода',
+  }),
+  man('parry', 'Парирование', 'Parry', {
+    cost: 'reaction', when: 'hit-melee', roll: `${DIE} + mod.dex`, note: 'урон от этой рукопашной атаки меньше на выпавшее',
+  }),
+  man('precision-attack', 'Точная атака', 'Precision Attack', {
+    cost: 'free', when: ['attack', 'miss'], roll: DIE, hook: 'add-to-roll', note: 'до или после броска атаки оружием, пока не ясен итог',
+  }),
+  man('pushing-attack', 'Толкающая атака', 'Pushing Attack', {
+    cost: 'free', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC }, note: 'цель Большая или меньше; провал — отталкиваешь её на 15 футов',
+  }),
+  man('rally', 'Воодушевление', 'Rally', {
+    cost: 'bonus', thp: `${DIE} + mod.cha`, note: 'союзник, который видит или слышит, получает временные хиты',
+  }),
+  man('riposte', 'Ответный удар', 'Riposte', {
+    cost: 'reaction', when: 'missed-me', atk: 'melee-weapon', dmg: DMG, note: 'кость к урону, если попал',
+  }),
+  man('sweeping-attack', 'Широкий удар', 'Sweeping Attack', {
+    cost: 'free', when: 'my-hit', dmg: [{ d: DIE, t: 'weapon' }],
+    note: 'рукопашная атака; второе существо в 5 футах от цели и в твоей досягаемости получает урон, равный кости, если тот же бросок попал бы и по нему',
+  }),
+  man('trip-attack', 'Сбивающая атака', 'Trip Attack', {
+    cost: 'free', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC }, cond: [{ id: 'prone' }], note: 'цель Большая или меньше; провал — сбита с ног',
+  }),
+  // «Котёл Таши»
+  man('ambush', 'Засада', 'Ambush', {
+    cost: 'free', roll: DIE, note: 'прибавь к проверке Ловкости (Скрытность) или к инициативе; не когда недееспособен',
+  }, { book: 'tce', page: 42 }),
+  man('bait-and-switch', 'Подмена', 'Bait and Switch', {
+    cost: 'free', roll: DIE,
+    note: 'в свой ход, за 5 футов перемещения: меняешься местами с согласным существом в 5 футах, без провоцированных атак; выпавшее — к КД тебе или ему до начала твоего хода',
+  }, { book: 'tce', page: 42 }),
+  man('brace', 'Встречный удар', 'Brace', {
+    cost: 'reaction', when: 'enter-reach', atk: 'melee-weapon', dmg: DMG, note: 'атака тем рукопашным оружием, что в руках; кость к урону, если попал',
+  }, { book: 'tce', page: 42 }),
+  man('commanding-presence', 'Властное присутствие', 'Commanding Presence', {
+    cost: 'free', roll: DIE, note: 'прибавь к проверке Харизмы (Запугивание, Выступление или Убеждение)',
+  }, { book: 'tce', page: 42 }),
+  man('grappling-strike', 'Удар с захватом', 'Grappling Strike', {
+    cost: 'bonus', when: 'my-hit', roll: DIE, note: 'сразу после попадания рукопашной атакой в свой ход: попытка захвата, кость к проверке Силы (Атлетика)',
+  }, { book: 'tce', page: 42 }),
+  man('quick-toss', 'Быстрый бросок', 'Quick Toss', {
+    cost: 'bonus', atk: 'ranged-weapon', dmg: DMG, note: 'метательным оружием, его можно выхватить этой же атакой; кость к урону, если попал',
+  }, { book: 'tce', page: 42 }),
+  man('tactical-assessment', 'Тактическая оценка', 'Tactical Assessment', {
+    cost: 'free', roll: DIE, note: 'прибавь к проверке Интеллекта (Анализ или История) или Мудрости (Проницательность)',
+  }, { book: 'tce', page: 42 }),
+];
