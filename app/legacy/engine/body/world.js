@@ -6,11 +6,27 @@ export const SUBSTEP = 1000 / 240;
 const MAX_FRAME = 64;
 export const SLOW_FRAME = 20;
 const STEP_EVEN = 0.15;
-export function screenStep(step, prev, gap) {
-    if (!(gap > 4 && prev > 4))
-        return step;
-    const big = Math.max(gap, prev);
-    return big < step && big - Math.min(gap, prev) <= STEP_EVEN * big ? big : step;
+export const STEP_N = 8;
+const STEP_ODD = 2;
+export function evenStep(ring, count, tmp, need = STEP_N) {
+    const n = Math.min(count, STEP_N);
+    if (n < need)
+        return 0;
+    for (let i = 0; i < n; i++) {
+        const v = ring[(count - 1 - i) % STEP_N];
+        let j = i;
+        for (; j > 0 && tmp[j - 1] > v; j--)
+            tmp[j] = tmp[j - 1];
+        tmp[j] = v;
+    }
+    const mid = n % 2 ? tmp[(n - 1) / 2] : (tmp[n / 2 - 1] + tmp[n / 2]) / 2;
+    if (!(mid > 4))
+        return 0;
+    let off = 0;
+    for (let i = 0; i < n; i++)
+        if (Math.abs(tmp[i] - mid) > STEP_EVEN * mid)
+            off++;
+    return off <= (n >= STEP_N ? STEP_ODD : 0) ? mid : 0;
 }
 const EPS_P = [0.05, 0.05, 0.02, 0.03, 0.03, 0.0004];
 const EPS_V = [0.003, 0.003, 0.002, 0.003, 0.003, 0.00003];
@@ -18,7 +34,7 @@ const BOUNCE = 0.35;
 const WALL_BOUNCE = 0.5;
 export class World {
     constructor(opts) {
-        var _a, _b;
+        var _a, _b, _c;
         this.clock = opts.clock;
         this.adapter = (_a = opts.adapter) !== null && _a !== void 0 ? _a : { write() { } };
         this.rand = seeded((_b = opts.seed) !== null && _b !== void 0 ? _b : 1);
@@ -35,7 +51,14 @@ export class World {
         this.dirty = true;
         this.quality = 'high';
         this.frameStep = Infinity;
-        this._prevGap = 0;
+        this.stepSure = false;
+        this.stepProbe = (_c = opts.stepProbe) !== null && _c !== void 0 ? _c : !this.clock.virtual;
+        this._gaps = new Float64Array(STEP_N);
+        this._gapN = 0;
+        this._gapTmp = new Float64Array(STEP_N);
+        this._longs = 0;
+        this._drift = false;
+        this._probing = false;
         this.stats = newStats();
         this._on = new Map();
         this._pairs = [];
@@ -47,23 +70,61 @@ export class World {
         this._prevTick = -1;
         this._ema = 16;
         this._tick = this._tick.bind(this);
-        if (!this.clock.virtual)
-            this._probe(12);
+        if (this.stepProbe)
+            this._probe(12, true);
     }
-    _probe(n) {
+    _probe(n, boot) {
+        const ring = new Float64Array(STEP_N);
+        const tmp = new Float64Array(STEP_N);
+        let count = 0;
         let last = -1;
-        let prev = 0;
         const tick = (t) => {
             if (last >= 0) {
-                const gap = t - last;
-                this.frameStep = screenStep(this.frameStep, prev, gap);
-                prev = gap;
+                ring[count % STEP_N] = t - last;
+                count++;
+                const m = evenStep(ring, count, tmp);
+                if (m && !(boot && this.awake)) {
+                    this._setStep(m, true);
+                    return;
+                }
             }
             last = t;
             if (--n > 0)
                 this.clock.frame(tick);
         };
         this.clock.frame(tick);
+    }
+    _idleProbe() {
+        this._probing = true;
+        const ring = this._gaps;
+        let count = 0;
+        let last = -1;
+        const tick = (t) => {
+            if (!this._probing)
+                return;
+            if (last >= 0) {
+                ring[count % STEP_N] = t - last;
+                count++;
+            }
+            last = t;
+            if (count < STEP_N) {
+                this._raf = this.clock.frame(tick);
+                return;
+            }
+            const m = evenStep(ring, count, this._gapTmp);
+            if (m)
+                this._setStep(m, true);
+            this._sleep();
+        };
+        this._raf = this.clock.frame(tick);
+    }
+    _setStep(m, sure) {
+        const was = this.slowLimit;
+        this.frameStep = m;
+        if (sure)
+            this.stepSure = true;
+        if (this.slowLimit > was + 0.5)
+            this.emit('stepup', this.frameStep);
     }
     add(kind, o = {}) {
         var _a, _b, _c, _d, _e, _f;
@@ -206,13 +267,17 @@ export class World {
         return Math.max(SLOW_FRAME, Number.isFinite(this.frameStep) ? this.frameStep * 1.45 : 0);
     }
     wake() {
+        if (this._probing)
+            this._sleep();
         if (this.awake)
             return;
         this.awake = true;
         this._last = this.clock.now();
         this._wokeAt = this._last;
         this._prevTick = -1;
-        this._prevGap = 0;
+        this._gapN = 0;
+        this._longs = 0;
+        this._drift = false;
         this.stats = newStats();
         this._raf = this.clock.frame(this._tick);
         this.emit('wake');
@@ -240,8 +305,15 @@ export class World {
                 s.slow++;
             if (gap > s.maxGap)
                 s.maxGap = gap;
-            this.frameStep = screenStep(this.frameStep, this._prevGap, gap);
-            this._prevGap = gap;
+            if (gap > this.slowLimit)
+                this._longs++;
+            this._gaps[this._gapN % STEP_N] = gap;
+            this._gapN++;
+            const m = evenStep(this._gaps, this._gapN, this._gapTmp, Number.isFinite(this.frameStep) ? STEP_N : 2);
+            if (m && m < this.frameStep)
+                this._setStep(m, false);
+            else if (m > this.frameStep * (1 + STEP_EVEN))
+                this._drift = true;
             this._ema = this._ema * 0.85 + gap * 0.15;
             this.quality = this._ema > this.slowLimit ? 'low' : 'high';
         }
@@ -253,11 +325,23 @@ export class World {
             this._raf = this.clock.frame(this._tick);
         }
         else {
-            this.awake = false;
-            this._raf = 0;
             s.ms = t - this._wokeAt;
-            this.emit('sleep', s);
+            this._raf = 0;
+            if (this.stepProbe && (this._longs > 0 || this._drift || !this.stepSure))
+                this._idleProbe();
+            else
+                this._sleep();
         }
+    }
+    _sleep() {
+        if (this._probing) {
+            this._probing = false;
+            if (this._raf)
+                this.clock.cancel(this._raf);
+        }
+        this._raf = 0;
+        this.awake = false;
+        this.emit('sleep', this.stats);
     }
     _write() {
         for (const b of this.bodies) {

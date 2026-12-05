@@ -49,7 +49,7 @@ export function gapClock() {
  * Тот же мир на своих часах.
  * @template {import('../../engine/body/clock.js').Clock} C
  * @param {C} clock
- * @param {{seed?: number, still?: boolean}} [o]
+ * @param {{seed?: number, still?: boolean, stepProbe?: boolean}} [o]
  */
 export function standWorldOn(clock, o = {}) {
   /** @type {Map<string, any>} */
@@ -58,6 +58,7 @@ export function standWorldOn(clock, o = {}) {
     clock,
     seed: o.seed ?? 7,
     still: o.still,
+    stepProbe: o.stepProbe,
     adapter: { write: (b) => writes.set(b.name, b.moving) },
   });
   world.frame = { x: 0, y: 0, w: 370, h: 520 };

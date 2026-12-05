@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '49c65dddb55a';
+const VERSION = '9388fac60c0e';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -43,13 +43,13 @@ const FILES = {
  "engine/body/ice.js": "914446424168ef38",
  "engine/body/index.js": "869ab6b621a7e953",
  "engine/body/kinds.js": "c5ccff347d48b8ec",
- "engine/body/overlay.js": "f6f7fbfe1cdc796e",
+ "engine/body/overlay.js": "2a0d9768556f3eb8",
  "engine/body/paint.js": "00a7ad5c6ddb39c4",
  "engine/body/rand.js": "baffc2e0ece6dde3",
  "engine/body/react.js": "12142ad7a85a5850",
  "engine/body/scene.js": "7b3fc6deeb18df59",
  "engine/body/strike.js": "aa9984791bbc05a6",
- "engine/body/world.js": "a7549238e5b6f392",
+ "engine/body/world.js": "9ead2e78ee85959d",
  "engine/core/actions.js": "96a080062721d079",
  "engine/core/apply.js": "0b73032ae3688916",
  "engine/core/ctx.js": "6fdd56f7a5ef9288",
@@ -70,11 +70,11 @@ const FILES = {
  "engine/format/types.js": "fcc3d82fb692f279",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "caaeabbae3d0e4c9",
+ "engine/shell/loadmap.js": "12ee62e187954630",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "f7f224f800677d13",
+ "engine/shell/version.js": "d6251e0ecdb1001d",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
