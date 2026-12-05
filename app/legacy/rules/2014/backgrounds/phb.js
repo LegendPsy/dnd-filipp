@@ -1,8 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/backgrounds/phb.js
-import { feat, langAny, toolPick, named } from './common.js';
+import { feat, langAny, toolPick, named, TALK } from './common.js';
 const b = { book: 'phb' };
-const TALK = { where: ['talk'] };
 export const phb = [
     {
         ...b, id: 'entertainer', n: 'Артист', en: 'Entertainer', skills: ['acrobatics', 'performance'], tools: ['disguise-kit'],

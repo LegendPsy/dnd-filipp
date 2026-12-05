@@ -173,7 +173,7 @@ export const verdan = {
     feats: [
         { id: 'verdan-growth', n: 'Рост', en: 'Growth', mods: [{ k: 'size', v: 1, at: 5 }], note: 'на 1 уровне вы Маленький, с 5 уровня Средний' },
         { id: 'black-blood-healing', n: 'Чёрная исцеляющая кровь', en: 'Black Blood Healing', note: 'на костях хитов короткого отдыха выпавшую 1 или 2 можно перебросить, использовав новый результат' },
-        { id: 'limited-telepathy', n: 'Ограниченная телепатия', en: 'Limited Telepathy', note: 'телепатия на 30 футов с существом, понимающим хотя бы один язык' },
+        { id: 'limited-telepathy', where: ['talk'], n: 'Ограниченная телепатия', en: 'Limited Telepathy', note: 'телепатия на 30 футов с существом, понимающим хотя бы один язык' },
         skills('persuasive', 'Убедительный', 'Persuasive', ['persuasion']),
         { id: 'telepathic-insight', n: 'Телепатическая проницательность', en: 'Telepathic Insight', mods: [{ k: 'adv.save-wis' }, { k: 'adv.save-cha' }] },
     ],

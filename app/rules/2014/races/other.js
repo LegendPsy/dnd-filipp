@@ -101,7 +101,7 @@ export const changeling = {
   speed: { walk: 30 }, asi: { cha: 2 }, langs: ['common'],
   feats: [
     plus('changeling-asi', 1, except('cha')),
-    { id: 'shapechanger', n: 'Перевёртыш', en: 'Shapechanger', acts: [{ id: 'shapechanger', cost: 'action', note: 'изменить внешность и голос или вернуться в свой облик; игровые характеристики и снаряжение не меняются, облик существа, которого вы не видели, скопировать нельзя' }] },
+    { id: 'shapechanger', where: ['talk'], n: 'Перевёртыш', en: 'Shapechanger', acts: [{ id: 'shapechanger', cost: 'action', note: 'изменить внешность и голос или вернуться в свой облик; игровые характеристики и снаряжение не меняются, облик существа, которого вы не видели, скопировать нельзя' }] },
   ],
   choose: [
     { id: 'changeling-instincts', n: 'Инстинкты чейнджлинга', from: { skills: ['intimidation', 'deception', 'insight', 'persuasion'] }, count: 2 },

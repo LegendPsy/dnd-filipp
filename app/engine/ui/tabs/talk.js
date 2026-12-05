@@ -5,7 +5,9 @@
 
 import { SKILLS, LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { featTexts, metamagicTexts } from '../../../texts/ru/features/index.js';
+import { featTexts, metamagicTexts, talkHints } from '../../../texts/ru/features/index.js';
+import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
+import { raceFeatText } from '../../../texts/ru/races/index.js';
 import { icon } from '../icons.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, rollSheet, fitLabels } from './parts.js';
@@ -103,8 +105,16 @@ function rowText(n, h) {
 /** Кто дал умение: подпись в шторке. */
 const FEAT_FROM = { bg: 'умение предыстории', race: 'особенность расы', class: 'умение класса', subclass: 'умение подкласса', common: 'умение класса', feat: 'черта', option: 'приём' };
 
-/** Текст умения: своё описание или приём метамагии. @param {{id:string, kind:string}} f */
-const featText = (f) => featTexts[f.id] || (f.kind === 'option' ? metamagicTexts[f.id] : undefined);
+/**
+ * Полный текст умения: предыстория и раса — тексты этапа E5, приём — метамагия, остальное — умения класса.
+ * @param {{id:string, kind:string, from:string}} f
+ */
+const featText = (f) => {
+  if (f.kind === 'bg') return backgroundTexts[f.id];
+  if (f.kind === 'race') return raceFeatText(String(f.from).split('/')[0], f.id);
+  if (f.kind === 'option') return metamagicTexts[f.id];
+  return featTexts[f.id];
+};
 
 /** Умения героя с пометкой «для разговора» и своим текстом: предыстория первой, дальше раса, класс, приёмы. */
 function talkFeats(ctx) {
@@ -145,7 +155,7 @@ function featsBlock(ctx, feats) {
   return block;
 }
 
-/** Карточка умения: имя и коротко, что даёт. */
+/** Карточка умения: имя и короткая подпись (talkHints); в шторке полный текст. */
 function featCard(ctx, f) {
   const t = featText(f);
   const b = btn('tk-sp tk-ft', () => ctx.drawer.show({
@@ -153,7 +163,7 @@ function featCard(ctx, f) {
     body: (box) => sayMarked(box, t?.f || t?.s || ''),
   }));
   b.dataset.feat = f.id;
-  b.append(el('span', 'tk-sp-n', f.n), el('span', 'tk-sp-h', t?.s || ''));
+  b.append(el('span', 'tk-sp-n', f.n), el('span', 'tk-sp-h', talkHints[f.id] || t?.s || ''));
   return b;
 }
 

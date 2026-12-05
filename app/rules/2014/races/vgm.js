@@ -76,7 +76,7 @@ export const firbolg = {
       }],
     },
     { id: 'firbolg-powerful-build', n: 'Мощное телосложение', en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] },
-    { id: 'speech-of-beast-and-leaf', n: 'Язык зверей и листвы', en: 'Speech of Beast and Leaf', mods: [{ k: 'adv.check-cha', if: 'target:beast' }], note: 'ограниченное общение со зверями и растениями; преимущество на проверки Харизмы, чтобы повлиять на них' },
+    { id: 'speech-of-beast-and-leaf', where: ['talk'], n: 'Язык зверей и листвы', en: 'Speech of Beast and Leaf', mods: [{ k: 'adv.check-cha', if: 'target:beast' }], note: 'ограниченное общение со зверями и растениями; преимущество на проверки Харизмы, чтобы повлиять на них' },
   ],
 };
 
@@ -101,7 +101,7 @@ export const kenku = {
   speed: { walk: 30 }, asi: { dex: 2, wis: 1 }, langs: ['common', 'auran'],
   feats: [
     { id: 'expert-forgery', n: 'Мастер подделок', en: 'Expert Forgery', mods: [{ k: 'adv.check', if: 'target:forgery' }] },
-    { id: 'mimicry', n: 'Имитирование', en: 'Mimicry', note: 'вы можете говорить только имитацией слышанных звуков; Проницательность против вашего Обмана раскрывает подделку' },
+    { id: 'mimicry', where: ['talk'], n: 'Имитирование', en: 'Mimicry', note: 'вы можете говорить только имитацией слышанных звуков; Проницательность против вашего Обмана раскрывает подделку' },
   ],
   choose: [{ id: 'kenku-training', n: 'Подготовка кенку', from: { skills: ['acrobatics', 'deception', 'stealth', 'sleight'] }, count: 2 }],
   note: 'читает и пишет на Общем и Ауране, но говорить может только имитацией',
