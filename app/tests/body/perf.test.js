@@ -159,7 +159,7 @@ test('ускорения движка не меняют ни одной точк
   const shot = async (on) => {
     await page.evaluate((on) => {
       const o = /** @type {any} */ (window).__stand.strikes.overlay;
-      for (const k of ['scissor', 'kids', 'split', 'cache', 'force']) o.meter.tune[k] = on.includes(k);
+      for (const k of ['scissor', 'kids', 'split', 'cache', 'early', 'force']) o.meter.tune[k] = on.includes(k);
       // real — считать видеокарту настоящей: трафарет детей включается сам там, где окупается
       o.meter.tune.soft = on.includes('real') ? false : null;
       o.meter.on = true;
@@ -170,8 +170,9 @@ test('ускорения движка не меняют ни одной точк
   };
   // как включено по умолчанию; force — трафарет детей и там, где он сам бы не включился
   // (в браузере проверок видеокарта программная: на ней он не окупается)
-  const DEFAULT = ['scissor', 'kids', 'cache'];
-  const VARIANTS = [['scissor'], ['cache'], ['kids', 'force'], ['scissor', 'kids', 'force'], ['kids', 'split', 'force'], ['scissor', 'kids', 'split', 'cache', 'force']];
+  const DEFAULT = ['scissor', 'kids', 'cache', 'early'];
+  // early — ранние выходы тяжёлых материалов (кислота): та же картинка, что без них
+  const VARIANTS = [['scissor'], ['cache'], ['early'], ['kids', 'force'], ['scissor', 'kids', 'force'], ['kids', 'split', 'force'], ['scissor', 'kids', 'split', 'cache', 'early', 'force']];
   /** Где трафарет детей включился сам (как на настоящей видеокарте). @type {string[]} */
   const gate = [];
   // удар по карточке и удар по самой панели (покрытие под 13 карточками)
@@ -222,11 +223,11 @@ test('стенд: ?off=… выключает ускорения движка, ?
   await page.goto(stand.url + '?clock=virtual&seed=3&off=kids,cache,nope');
   await waitReady(page);
   const tune = await page.evaluate(() => ({ .../** @type {any} */ (window).__stand.strikes.overlay.meter.tune }));
-  assert.deepEqual(tune, { scissor: true, kids: false, split: false, cache: false, force: false, soft: null });
+  assert.deepEqual(tune, { scissor: true, kids: false, split: false, cache: false, early: true, force: false, soft: null });
   await page.goto(stand.url + '?clock=virtual&seed=3&on=split,nope');
   await waitReady(page);
   const on = await page.evaluate(() => ({ .../** @type {any} */ (window).__stand.strikes.overlay.meter.tune }));
-  assert.deepEqual(on, { scissor: true, kids: true, split: true, cache: true, force: false, soft: null });
+  assert.deepEqual(on, { scissor: true, kids: true, split: true, cache: true, early: true, force: false, soft: null });
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -257,7 +258,7 @@ test('стенд: ?perf=1 показывает счётчики и кнопку 
   // ступени ускорений: каждая мерится дважды (туда и обратно), в строке среднее и расхождение двух замеров
   assert.deepEqual(
     k.tune.map((/** @type {any[]} */ t) => t[0]),
-    ['off', 'scissor', 'kids', 'all', 'split'],
+    ['off', 'scissor', 'kids', 'cache', 'all', 'split'],
     `ступени ускорений: ${JSON.stringify(k.tune)}`,
   );
   assert.ok(

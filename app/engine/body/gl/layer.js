@@ -48,11 +48,14 @@ const MAX_KIDS = 16;
  *             вызовами, «вдали» и «у края ребёнка» (только вместе с kids).
  *             Пока выключено: выигрыш зависит от видеокарты, ждём замера на телефонах;
  *   cache   — числа материала не пересылаются видеокарте повторно, пока не изменились;
+ *   early   — тяжёлые материалы выходят из шейдера рано там, где итог заведомо тот же
+ *             (сейчас кислота acidPool, gl/acid.js; задание С4): точка в точку, а
+ *             выключатель нужен, чтобы замер на телефоне сравнил «с ним | без него»;
  *   force   — для проверок: трафарет детей всегда, когда он возможен (не глядя, окупается ли);
  *   soft    — считать видеокарту программной (true) или настоящей (false); null — как есть.
- * @type {{scissor: boolean, kids: boolean, split: boolean, cache: boolean, force: boolean, soft: boolean|null}}
+ * @type {{scissor: boolean, kids: boolean, split: boolean, cache: boolean, early: boolean, force: boolean, soft: boolean|null}}
  */
-export const TUNE = { scissor: true, kids: true, split: false, cache: true, force: false, soft: null };
+export const TUNE = { scissor: true, kids: true, split: false, cache: true, early: true, force: false, soft: null };
 
 /**
  * Когда отмечать детей тела в трафарете. Детей отмечаем только там, где лежат

@@ -16,6 +16,7 @@
 // Свет складывается (как 'lighter'), всё светлое.
 
 import { TAU, MAX_SPOTS, clamp01, ease, smooth } from './kit.js';
+import { TUNE } from './layer.js';
 
 /** @typedef {import('./layer.js').Pen} Pen */
 /** @typedef {import('../overlay.js').Item} Item */
@@ -24,17 +25,53 @@ import { TAU, MAX_SPOTS, clamp01, ease, smooth } from './kit.js';
 
 export const ACID_MATS = {
   acidPool: `
-// uS[i] = (x, y, радиус сейчас, зерно); uA = (прозрачность, растворение, время с, слабый)
+// uS[i] = (x, y, радиус сейчас, зерно); uA = (прозрачность, растворение, время с, слабый);
+// uB.x = 1: ранние выходы включены (TUNE.early, для сверки и замера «с ними | без них»)
 vec4 shade(){
   vec2 p = vUV;
   float t = uA.z;
   bool low = uA.w > 0.5;
+  bool early = uB.x > 0.5;
+  // Ранний выход (ступень 1, итог тот же точка в точку). Шум края e лежит в
+  // [0,66; 1,34] (fbm3 от 0 до 1), поэтому вес пятна w = exp(-7L/(z·e)) зажат между
+  // lo = exp(-7L/(z·0,65)) и hi = exp(-7L/(z·1,35)), а сумма весов не больше U = Σhi.
+  // U < 1e-6: ниже сработал бы выход sum < 1e-6. Иначе F = -ln(sum)/7 не меньше
+  // Fm = -ln(U)/7, и dpx > 14 (выход ниже) верно, если Σ w·(z·(F-1) - 14) > 0:
+  // берём каждое слагаемое с худшим весом (lo у плюсовых, hi у минусовых) и с Fm,
+  // 14,05 вместо 14 это запас на округление. Оба выхода отдают ноль, поэтому шум
+  // в этой точке можно не считать вовсе.
+  if (early) {
+    float U = 0.0;
+    for (int i = 0; i < ${MAX_SPOTS}; i++) {
+      if (i >= uSN) break;
+      vec4 s = uS[i];
+      U += exp(-7.0 * length(p - s.xy) / (s.z * 1.35));
+    }
+    if (U < 0.99e-6) return vec4(0.0);
+    float Fm = -log(U) / 7.0;
+    if (Fm > 1.0) {
+      float q = 0.0;
+      for (int i = 0; i < ${MAX_SPOTS}; i++) {
+        if (i >= uSN) break;
+        vec4 s = uS[i];
+        float c = s.z * (Fm - 1.0) - 14.05;
+        q += c * exp(-7.0 * length(p - s.xy) / (s.z * (c > 0.0 ? 0.65 : 1.35)));
+      }
+      if (q > 0.0) return vec4(0.0);
+    }
+  }
   float sum = 0.0; float rw = 0.0; float sw = 0.0;
   for (int i = 0; i < ${MAX_SPOTS}; i++) {
     if (i >= uSN) break;
     vec4 s = uS[i];
     vec2 d = p - s.xy;
     float L = length(d);
+    // Пятно далеко: его вес w ≤ hi меньше четверти шага округления у каждой из трёх
+    // сумм (1,4e-8 < 2^-26), и прибавка его к ним ничего не изменила бы ни в одном
+    // знаке. Пропускаем его до двух шумов. Суммы только растут, поэтому сравнивать
+    // с тем, что набрано к этому месту, честно.
+    float hi = exp(-7.0 * L / (s.z * 1.35));
+    if (early && hi < sum * 1.4e-8 && s.z * hi < rw * 1.4e-8 && s.w * hi < sw * 1.4e-8) continue;
     vec2 dir = L > 1e-3 ? d / L : vec2(1.0, 0.0);
     float e = 1.0 + 0.44 * (fbm3(dir * 1.9 + s.w) - 0.5) + 0.24 * (fbm3(p * 0.15 + s.w * 1.7) - 0.5);
     float w = exp(-7.0 * L / (s.z * e));
@@ -57,12 +94,15 @@ vec4 shade(){
   float front = dis > 0.001 ? exp(-pow(dz / 0.028, 2.0)) * (inside + exp(-max(dpx, 0.0) / 1.5) * 0.4) : 0.0;
   vec3 c1 = cells(p / 4.6 + seed, t * 2.4);
   float wall = 1.0 - smoothstep(0.0, 0.2, c1.y - c1.x);
+  // Снаружи пятна inside и depth ровно 0: тело bodyA умножается на inside, а liquid
+  // в hot на depth, поэтому вторые ячейки и разводы там ничего не меняют.
+  bool body = inside > 0.0 || !early;
   float wall2 = 0.0;
-  if (!low) { vec3 c2 = cells(p / 2.2 + seed * 1.3 + 7.0, t * 3.3); wall2 = 1.0 - smoothstep(0.0, 0.14, c2.y - c2.x); }
+  if (!low && body) { vec3 c2 = cells(p / 2.2 + seed * 1.3 + 7.0, t * 3.3); wall2 = 1.0 - smoothstep(0.0, 0.14, c2.y - c2.x); }
   float ph = fract(t * (0.55 + 0.6 * c1.z) + c1.z * 7.0);
   float bub = c1.z > 0.5 ? exp(-pow((c1.x - ph * 0.45) / 0.045, 2.0)) * (1.0 - ph) * smoothstep(0.0, 0.1, ph) : 0.0;
   // жидкость: яркость плывёт медленными разводами, у кромки мениск светлее
-  float liquid = fbm3(p * 0.07 + vec2(t * 0.25, -t * 0.18) + seed);
+  float liquid = body ? fbm3(p * 0.07 + vec2(t * 0.25, -t * 0.18) + seed) : 0.0;
   float men = dpx < 0.0 ? exp(dpx / 3.5) * 0.3 : 0.0;
   float bodyA = 0.17 + 0.2 * liquid * liquid + 0.12 * wall * (0.3 + 0.7 * depth) + 0.05 * wall2 + 0.65 * bub + men;
   float fl = vnoise(p * 0.55 + vec2(t * 7.0, -t * 5.0));
@@ -164,6 +204,7 @@ export const ACID = {
       if (s.length) {
         g.mat('acidPool', x0, y0, x1 - x0, y1 - y0, {
           a: [Math.min(1, ff * 1.05) * fade, dis, env.still ? 0.8 : t / 1000, env.low ? 1 : 0],
+          b: [TUNE.early ? 1 : 0, 0, 0, 0],
           k1: K.glow,
           k2: K.core,
           s,

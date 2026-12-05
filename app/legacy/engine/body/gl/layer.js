@@ -2,7 +2,7 @@
 // Исходник: engine/body/gl/layer.js
 import { LIGHT_MIN, MAX_SPOTS, SEG_W } from './kit.js';
 const MAX_KIDS = 16;
-export const TUNE = { scissor: true, kids: true, split: false, cache: true, force: false, soft: null };
+export const TUNE = { scissor: true, kids: true, split: false, cache: true, early: true, force: false, soft: null };
 const KIDS_PAY = 0.25;
 const KIDS_MIN_PX = 40000;
 export { MAX_SPOTS };
