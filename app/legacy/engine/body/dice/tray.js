@@ -458,6 +458,8 @@ export function createDice(scene, opts = {}) {
         activate();
     }
     function clear() {
+        var _a;
+        (_a = api.onClear) === null || _a === void 0 ? void 0 : _a.call(api);
         for (const d of [...dice]) {
             if (d.state === 'gone')
                 continue;
@@ -1069,6 +1071,7 @@ export function createDice(scene, opts = {}) {
         onCrack: null,
         onStrike: null,
         onLand: null,
+        onClear: null,
         kickKind,
         coat: coatDie,
         throw: throwDice,

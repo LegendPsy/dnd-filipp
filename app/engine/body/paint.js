@@ -183,10 +183,31 @@ function bodyRect(it, env) {
  * @property {(ctx: CanvasRenderingContext2D, it: Item, env: Env) => void} draw  2D (запасной без WebGL)
  * @property {(it: Item, env: Env) => void} [glInit]  своё начало для WebGL (после init)
  * @property {(g: import('./gl/layer.js').Pen, it: Item, env: Env) => void} [gl]  рисунок WebGL (этап W)
+ * @property {(it: Item, env: Env, ms: number) => void} [tick]  жизнь по кадрам до рисования (физика частиц и снарядов, B4)
  */
 
 /** @type {Record<string, Painter>} */
 export const PAINT = {
+  // ═══════════════ СВОЙ РИСУНОК ═══════════════
+  // Рисунок, который принёс сам вызывающий (инструменты мира motes.js и
+  // авторские эффекты этапа G): в it.o лежат его init, tick, gl и draw2d.
+  // Так эффект рисует своё, не дописывая таблицу рисунков движка.
+  own: {
+    clip: false,
+    init(it, env) {
+      it.o.init?.(it, env);
+    },
+    tick(it, env, ms) {
+      it.o.tick?.(it, env, ms);
+    },
+    draw(ctx, it, env) {
+      it.o.draw2d?.(ctx, it, env);
+    },
+    gl(g, it, env) {
+      it.o.gl?.(g, it, env);
+    },
+  },
+
   // ═══════════════ ПОКРЫТИЯ НА ТЕЛАХ ═══════════════
 
   // Дробящий: светлая пыль оседает у места удара и по нижнему краю.

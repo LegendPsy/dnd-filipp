@@ -25,6 +25,9 @@
 import { createScene, realClock, virtualClock, createStrikes, DAMAGE, DAMAGE_ORDER } from '../engine/body/index.js';
 import { createDice, splitD100 } from '../engine/body/dice/index.js';
 import { rollDie } from '../engine/core/dice.js';
+import { seeded } from '../engine/body/rand.js';
+import { acidSplash } from './proba/acid-splash.js';
+import { throwChalk } from './proba/chalk.js';
 
 const q = new URLSearchParams(location.search);
 const clock = q.get('clock') === 'virtual' ? virtualClock() : realClock();
@@ -79,7 +82,7 @@ btnVibro.addEventListener('click', () => {
 });
 
 // ── режим: кубики или виды урона ──
-/** @type {'dice'|'dmg'|'carry'} */
+/** @type {'dice'|'dmg'|'carry'|'world'} */
 let mode = 'dice';
 let kind = 'fire';
 /** Что написать, когда мир уснёт после удара с видом урона. */
@@ -87,13 +90,13 @@ let strikeText = '';
 const modes = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.mode'));
 const panes = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.pane'));
 const kindBtns = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.kind[data-kind]'));
-/** @param {'dice'|'dmg'|'carry'} m */
+/** @param {'dice'|'dmg'|'carry'|'world'} m */
 function setMode(m) {
   mode = m;
   for (const b of modes) b.setAttribute('aria-selected', String(b.dataset.mode === m));
   // «Кубик урона» — те же 13 видов, только нажатие бросает кубик этого вида
   for (const p of panes) p.hidden = p.dataset.pane !== (m === 'carry' ? 'dmg' : m);
-  status.textContent = m === 'dice' ? 'Нажми: удар · Проведи: толчок · Держи: тянет' : kindHint();
+  status.textContent = m === 'dice' ? 'Нажми: удар · Проведи: толчок · Держи: тянет' : m === 'world' ? toolHint() : kindHint();
 }
 function kindHint() {
   return mode === 'carry' ? `Нажми на вид урона: летит к8 этого вида` : `${DAMAGE[kind].name} · нажми на панель или проведи пальцем`;
@@ -103,7 +106,7 @@ function setKind(k) {
   kind = k;
   for (const b of kindBtns) b.setAttribute('aria-checked', String(b.dataset.kind === k));
 }
-for (const b of modes) b.addEventListener('click', () => setMode(/** @type {'dice'|'dmg'|'carry'} */ (b.dataset.mode)));
+for (const b of modes) b.addEventListener('click', () => setMode(/** @type {'dice'|'dmg'|'carry'|'world'} */ (b.dataset.mode)));
 for (const b of kindBtns) {
   const K = DAMAGE[String(b.dataset.kind)];
   // цвет значка — главный цвет вида из таблицы реакций
@@ -125,6 +128,46 @@ function strikeAt(o) {
   strikeText = DAMAGE[o.kind].name;
   resultText = '';
   return strikes.strike(o);
+}
+
+// ── B4: частицы и снаряды мира (проба, в приложение не входит) ──
+/** @type {'acid'|'chalk'} */
+let tool = 'acid';
+const toolBtns = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.tool[data-tool]'));
+function toolHint() {
+  return tool === 'acid' ? 'Брызги кислоты · нажми на карточку: туда полетит пузырь' : 'Мел · проведи пальцем: мел полетит по взмаху';
+}
+for (const b of toolBtns) {
+  b.addEventListener('click', () => {
+    tool = /** @type {'acid'|'chalk'} */ (b.dataset.tool);
+    for (const x of toolBtns) x.setAttribute('aria-checked', String(x === b));
+    if (!world.awake) status.textContent = toolHint();
+  });
+}
+const fxRnd = seeded(seed === undefined ? (Math.random() * 1e9) | 0 : seed + 404);
+const fxWorld = { scene, motes: strikes.motes, rnd: fxRnd };
+/** Откуда летит заклинание: из-под нижнего края экрана, от руки игрока. */
+function handPoint() {
+  const F = world.frame;
+  return { x: F.x + F.w * 0.5, y: F.y + F.h + 14 };
+}
+/**
+ * Заговор «Брызги кислоты» в точку (проба B4).
+ * @param {{x: number, y: number}} p
+ */
+function castAcid(p) {
+  strikeText = 'Брызги кислоты';
+  resultText = '';
+  return acidSplash(fxWorld, { from: handPoint(), to: p, body: world.bodyAt(p.x, p.y) });
+}
+/**
+ * Мел из точки со скоростью (точек в секунду).
+ * @param {{x: number, y: number}} p @param {{x: number, y: number}} v
+ */
+function flingChalk(p, v) {
+  strikeText = 'Мел';
+  resultText = '';
+  return throwChalk(fxWorld, { from: p, v });
 }
 
 // «Все»: 13 видов подряд, каждый по своей карточке (время мира: «Медленно» замедляет и это)
@@ -370,13 +413,29 @@ function finish(e) {
     const speed = Math.hypot(t.lx - t.px, t.ly - t.py) / dt; // px/мс
     const whole = Math.hypot(dx, dy) / Math.max(16, t.lt - t.t);
     const s = Math.max(speed, whole);
-    if (mode === 'dmg') {
+    if (mode === 'world') {
+      // мел летит по взмаху: скорость конца взмаха, точек в секунду
+      const sp = Math.min(2.2, Math.max(0.5, s)) * 1000;
+      const l = Math.hypot(dx, dy) || 1;
+      if (tool === 'chalk') flingChalk({ x: t.lx, y: t.ly }, { x: (dx / l) * sp, y: (dy / l) * sp });
+      else castAcid({ x: t.lx, y: t.ly });
+    } else if (mode === 'dmg') {
       // взмах с видом урона: рубящий режет вдоль пути пальца, остальные бьют по направлению взмаха
       const mid = kind === 'slash' ? { x: (t.x + t.lx) / 2, y: (t.y + t.ly) / 2 } : { x: t.x, y: t.y };
       strikeAt({ kind, x: mid.x, y: mid.y, dir: { x: dx, y: dy }, power: Math.min(5, Math.max(power, 0.8 + s * 2.4)) });
     } else scene.push({ x: t.x, y: t.y, dir: { x: dx, y: dy }, power: Math.min(5, Math.max(1, 0.8 + s * 2.4)) });
   } else if (mode === 'dmg') {
     strikeAt({ kind, x: t.x, y: t.y, power });
+  } else if (mode === 'world') {
+    if (tool === 'acid') castAcid({ x: t.x, y: t.y });
+    else {
+      // мел от руки игрока в точку нажатия
+      const h = handPoint();
+      const dx = t.x - h.x;
+      const dy = t.y - h.y;
+      const l = Math.hypot(dx, dy) || 1;
+      flingChalk({ x: h.x, y: h.y - 20 }, { x: (dx / l) * 1100, y: (dy / l) * 1100 });
+    }
   } else {
     scene.hit({ x: t.x, y: t.y, power });
   }
@@ -398,6 +457,8 @@ Object.assign(window, {
     setMode,
     setKind,
     strikeAt,
+    castAcid,
+    flingChalk,
     /** последний бросок: кубики и значения ядра */
     get last() {
       return last;

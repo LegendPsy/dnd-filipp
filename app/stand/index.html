@@ -97,6 +97,14 @@
         <button class="mode" role="tab" data-mode="dice" aria-selected="true">Кубики</button>
         <button class="mode" role="tab" data-mode="dmg" aria-selected="false">Виды урона</button>
         <button class="mode" role="tab" data-mode="carry" aria-selected="false">Кубик урона</button>
+        <button class="mode" role="tab" data-mode="world" aria-selected="false">Частицы</button>
+      </div>
+      <!-- B4: частицы и снаряды мира. Проба, в приложение не входит. -->
+      <div class="pane" data-pane="world" role="radiogroup" aria-label="Что бросаем" hidden>
+        <div class="row">
+          <button class="btn tool" data-tool="acid" role="radio" aria-checked="true">Брызги кислоты</button>
+          <button class="btn tool" data-tool="chalk" role="radio" aria-checked="false">Мел</button>
+        </div>
       </div>
       <div class="pane" data-pane="dice">
         <div class="row dice-row" aria-label="Бросить кубик">

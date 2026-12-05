@@ -30,6 +30,7 @@ export const PARTS = {
   'damage-light': ['tests/body/damage-light.test.js'],
   'damage-dice': ['tests/body/damage-dice.test.js'],
   'dice-carry': ['tests/body/dice-carry.test.js'],
+  'motes-stand': ['tests/body/motes-stand.test.js'],
 };
 export const REST = 'rest';
 

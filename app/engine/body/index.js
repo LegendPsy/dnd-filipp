@@ -9,3 +9,6 @@ export { KINDS, CH } from './kinds.js';
 export { DAMAGE, DAMAGE_ORDER, damageKinds } from './react.js';
 export { strikeMotion, lockTimes } from './damage.js';
 export { createStrikes } from './strike.js';
+// B4: частицы и снаряды мира (садятся на края тел, скатываются, отскакивают)
+export { createMotes, G as GRAVITY, FLY, SIT, CLING, HANG, DEAD, TRAIL } from './motes.js';
+export { placeOf } from './place.js';
