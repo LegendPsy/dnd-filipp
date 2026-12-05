@@ -86,3 +86,24 @@ test('компонент: только у заклинания с ценой; з
   h.bag.items.push({ uid: 'x1', name: 'Перо', comp: 'fire-bolt' });
   assert.match(checkHero(h, rules).join(' '), /нет компонента с ценой/);
 });
+
+test('item.wear: щит занимает вторую руку, двуручное — обе (PHB «Щит», свойство «двуручное»)', () => {
+  const s = ok(hero(), { t: 'item.add', id: 'shield' });
+  const sh = s.out.uid;
+  // кинжал во вторую руку, потом щит: кинжал уходит в сумку
+  const a = ok(ok(s.hero, { t: 'item.wear', uid: 't3', slot: 'off' }).hero, { t: 'item.wear', uid: sh, slot: 'shield' });
+  assert.equal(item(a.hero, 't3').eq, undefined);
+  assert.equal(item(a.hero, sh).eq, 'shield');
+  // лёгкий арбалет двуручный: щит уходит в сумку
+  const b = ok(a.hero, { t: 'item.wear', uid: 't1', slot: 'both' });
+  assert.equal(item(b.hero, sh).eq, undefined);
+  assert.ok(b.events.some((e) => e.t === 'item.off' && e.uid === sh));
+  // щит снова: арбалет уходит
+  const c = ok(b.hero, { t: 'item.wear', uid: sh, slot: 'shield' });
+  assert.equal(item(c.hero, 't1').eq, undefined);
+  // в основную руку можно и при щите
+  const d = ok(c.hero, { t: 'item.wear', uid: 't3', slot: 'main' });
+  assert.equal(item(d.hero, sh).eq, 'shield');
+  // в место щита берут только щит
+  assert.equal(apply(d.hero, { t: 'item.wear', uid: 't3', slot: 'shield' }, rules).no?.code, 'bad');
+});
