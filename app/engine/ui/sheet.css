@@ -198,7 +198,10 @@
 .tk-eye { width: 6px; height: 6px; border-radius: 50%; background: var(--c-accent); justify-self: center; }
 
 .tk-side { display: contents; }
-.tk-magic { flex: none; display: grid; gap: 6px; }
+.tk-magic, .tk-feats { flex: none; display: grid; gap: 6px; }
+.tk-ft { justify-content: flex-start; }
+/* Одно умение — на всю ширину: подпись в одну строку. */
+.tk-ft:only-child { grid-column: 1 / -1; }
 .tk-mhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tk-title { margin: 0; font: 500 12px/1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
 .tk-dc { display: flex; align-items: baseline; gap: 6px; padding: 5px 10px; min-height: 30px; font: 400 12px/1 var(--f-text); color: var(--c-ink-soft); }
@@ -411,7 +414,7 @@
   .abs { --fs-skl: 14px; }
   .talk { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
   .talk > .mode { grid-column: 1; grid-row: 1; }
-  .tk-skills { grid-column: 1; grid-row: 2; }
+  .tk-skills { grid-column: 1; grid-row: 2; align-self: start; }
   .tk-side { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
   .bag { display: grid; grid-template-columns: 1fr 1.25fr; grid-template-rows: minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
   .bg-top { align-content: start; }

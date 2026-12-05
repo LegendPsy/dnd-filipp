@@ -10,7 +10,7 @@ const HUMANOID = { size: 'medium', type: 'humanoid' };
 
 /** Свойство «Наследие фей» эльфов и полуэльфов. @param {string} p */
 const feyAncestry = (p) => ({
-  id: `${p}-fey-ancestry`, n: 'Наследие фей', en: 'Fey Ancestry',
+  id: `${p}-fey-ancestry`, n: 'Наследие фей', en: 'Fey Ancestry', where: ['talk'],
   mods: [{ k: 'adv.save', if: 'vs:charmed' }, { k: 'immune.sleep-magic' }],
 });
 
@@ -516,7 +516,7 @@ export const tiefling = {
   subs: [
     {
       id: 'standard', n: 'Тифлинг (Книга игрока)', en: 'Tiefling', book: 'phb', srd: true, asi: { cha: 2, int: 1 },
-      feats: [{ id: 'infernal-legacy', n: 'Дьявольское наследие', en: 'Infernal Legacy', spells: [sp('thaumaturgy', 'cha'), once('hellish-rebuke', 'cha', 3, 2), once('darkness', 'cha', 5)] }],
+      feats: [{ id: 'infernal-legacy', n: 'Дьявольское наследие', en: 'Infernal Legacy', where: ['talk'], spells: [sp('thaumaturgy', 'cha'), once('hellish-rebuke', 'cha', 3, 2), once('darkness', 'cha', 5)] }],
     },
     {
       id: 'feral', n: 'Звероподобный тифлинг', en: 'Feral Tiefling', book: 'scag', asi: { dex: 2, int: 1 },

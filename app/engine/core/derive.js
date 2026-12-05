@@ -923,6 +923,8 @@ export function derive(hero, rulesIn, opt = {}) {
     attacksPerAction,
     crit: critRange,
     acts,
+    /** Умения героя (класс, раса, предыстория, варианты вроде метамагии): id, имя, чьё, где показывать. */
+    feats: owned.filter((o) => o.f?.id && o.f?.n).map((o) => ({ id: o.f.id, n: o.f.n, kind: o.kind, from: o.id, ...(o.f.where ? { where: [...o.f.where] } : {}) })),
     hooks,
     flags: {
       castSomaticFull: flag('cast.somatic.full'),

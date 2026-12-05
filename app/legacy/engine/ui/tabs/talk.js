@@ -2,6 +2,7 @@
 // Исходник: engine/ui/tabs/talk.js
 import { SKILLS, LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { featTexts, metamagicTexts } from '../../../texts/ru/features/index.js';
 import { icon } from '../icons.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, rollSheet, fitLabels } from './parts.js';
@@ -36,23 +37,20 @@ export function mountTalk(pane, ctx) {
     box.append(mode);
     const sk = el('div', 'tk-skills');
     for (const x of TALK_SKILLS)
-        sk.append(skillTile(ctx, x));
-    const pas = btn('tk-sk tk-pas', () => ctx.drawer.show({
+        sk.append(skillRow(ctx, x));
+    const pas = btn('tk-row tk-pas', () => ctx.drawer.show({
         title: 'Пассивная проницательность', sub: `${s.passive.insight}`,
         body: (b) => say(b, `Работает без броска. Когда вы не ищете ложь нарочно, мастер сравнивает с этим числом Обман собеседника: если его Обман ниже, вы замечаете неладное.\nОткуда: 10 + Проницательность ${signed(s.skills.insight.v)}${s.passive.insight - 10 - s.skills.insight.v ? `, прочее ${signed(s.passive.insight - 10 - s.skills.insight.v)}` : ''}.`),
     }));
     pas.dataset.skill = 'passive-insight';
-    const pasTop = el('span', 'tk-sk-top');
-    pasTop.append(el('b', 'tk-sk-v', `${s.passive.insight}`));
-    pas.append(pasTop, el('span', 'tk-sk-n', 'Чутьё на ложь'), el('span', 'tk-sk-h', 'без броска'));
+    pas.append(el('i', 'tk-eye'), rowText('Чутьё на ложь', 'без броска, всегда'), el('b', 'tk-row-v', `${s.passive.insight}`));
     sk.append(pas);
     box.append(sk);
-    fitLabels(sk, '.tk-sk-n', '--tk-fit', (n) => {
-        const tile = (n.parentElement);
-        const cs = getComputedStyle(tile);
-        return tile.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    });
+    fitLabels(sk, '.tk-row-n', '--tk-fit', (n) => (n.parentElement).clientWidth);
     const side = el('div', 'tk-side');
+    const feats = talkFeats(ctx);
+    if (feats.length)
+        side.append(featsBlock(ctx, feats));
     const spells = talkSpells(ctx);
     if (spells.length)
         side.append(magicBlock(ctx, spells));
@@ -61,19 +59,70 @@ export function mountTalk(pane, ctx) {
     side.append(foot);
     box.append(side);
 }
-function skillTile(ctx, x) {
+function skillRow(ctx, x) {
     const s = ctx.sheet;
     const sk = s.skills[x.id];
     const def = SKILLS[x.id];
-    const b = btn('tk-sk', () => rollSheet(ctx, {
+    const b = btn('tk-row', () => rollSheet(ctx, {
         title: def.n, sub: `${signed(sk.v)} · ${{ cha: 'Харизма', wis: 'Мудрость' }[(def.ab)] || def.ab}`,
         text: x.text,
         rows: [{ n: `Бросить: ${def.n}`, v: sk.v, prof: sk.prof, cmd: { t: 'roll.check', ab: def.ab, skill: x.id } }],
     }));
     b.dataset.skill = x.id;
-    const top = el('span', 'tk-sk-top');
-    top.append(el('b', 'tk-sk-v', signed(sk.v)), el('i', 'prof prof-' + String(sk.prof).replace('.', '_')));
-    b.append(top, el('span', 'tk-sk-n', def.n), el('span', 'tk-sk-h', x.hint));
+    b.append(el('i', 'prof prof-' + String(sk.prof).replace('.', '_')), rowText(def.n, x.hint), el('b', 'tk-row-v', signed(sk.v)));
+    return b;
+}
+function rowText(n, h) {
+    const t = el('span', 'tk-row-t');
+    t.append(el('span', 'tk-row-n', n), el('span', 'tk-row-h', h));
+    return t;
+}
+const FEAT_FROM = { bg: 'умение предыстории', race: 'особенность расы', class: 'умение класса', subclass: 'умение подкласса', common: 'умение класса', feat: 'черта', option: 'приём' };
+const featText = (f) => featTexts[f.id] || (f.kind === 'option' ? metamagicTexts[f.id] : undefined);
+function talkFeats(ctx) {
+    var _a;
+    const order = ['bg', 'race', 'class', 'subclass', 'common', 'feat', 'option'];
+    const seen = new Map();
+    for (const f of ctx.sheet.feats || []) {
+        if (!((_a = f.where) === null || _a === void 0 ? void 0 : _a.includes('talk')) || seen.has(f.id) || !featText(f))
+            continue;
+        seen.set(f.id, f);
+    }
+    return [...seen.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+}
+const featsOnScreen = () => (matchMedia('(max-height: 700px)').matches ? 2 : 4);
+function featsBlock(ctx, feats) {
+    const block = el('section', 'tk-feats');
+    block.append(el('h2', 'tk-title', 'Умения для разговора'));
+    const grid = el('div', 'tk-spells');
+    const max = featsOnScreen();
+    const shown = feats.length > max ? feats.slice(0, max - 1) : feats;
+    for (const f of shown)
+        grid.append(featCard(ctx, f));
+    if (shown.length < feats.length) {
+        const more = btn('tk-sp tk-more', () => ctx.drawer.show({
+            title: 'Умения для разговора', sub: `${feats.length} ${plural(feats.length, 'умение', 'умения', 'умений')}`,
+            body: (b) => {
+                const list = el('div', 'tk-list');
+                for (const f of feats)
+                    list.append(featCard(ctx, f));
+                b.append(list);
+            },
+        }));
+        more.append(el('span', 'tk-sp-n', `ещё ${feats.length - shown.length}`), el('span', 'tk-sp-h', 'все ›'));
+        grid.append(more);
+    }
+    block.append(grid);
+    return block;
+}
+function featCard(ctx, f) {
+    const t = featText(f);
+    const b = btn('tk-sp tk-ft', () => ctx.drawer.show({
+        title: f.n, sub: FEAT_FROM[(f.kind)] || '',
+        body: (box) => sayMarked(box, (t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || ''),
+    }));
+    b.dataset.feat = f.id;
+    b.append(el('span', 'tk-sp-n', f.n), el('span', 'tk-sp-h', (t === null || t === void 0 ? void 0 : t.s) || ''));
     return b;
 }
 function talkSpells(ctx) {

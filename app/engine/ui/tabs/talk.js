@@ -5,6 +5,7 @@
 
 import { SKILLS, LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { featTexts, metamagicTexts } from '../../../texts/ru/features/index.js';
 import { icon } from '../icons.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, rollSheet, fitLabels } from './parts.js';
@@ -62,9 +63,11 @@ export function mountTalk(pane, ctx) {
   // Имена навыков одним размером: «Проницательность» на узком телефоне не вылезает из строки.
   fitLabels(sk, '.tk-row-n', '--tk-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth);
 
-  // 3. Магия в разговоре.
+  // 3. Умения для разговора (выбор Алексея 2026-12-05) и магия в разговоре.
   // На телефоне блоки идут друг под другом; на широком экране — правой колонкой.
   const side = el('div', 'tk-side');
+  const feats = talkFeats(ctx);
+  if (feats.length) side.append(featsBlock(ctx, feats));
   const spells = talkSpells(ctx);
   if (spells.length) side.append(magicBlock(ctx, spells));
 
@@ -95,6 +98,63 @@ function rowText(n, h) {
   const t = el('span', 'tk-row-t');
   t.append(el('span', 'tk-row-n', n), el('span', 'tk-row-h', h));
   return t;
+}
+
+/** Кто дал умение: подпись в шторке. */
+const FEAT_FROM = { bg: 'умение предыстории', race: 'особенность расы', class: 'умение класса', subclass: 'умение подкласса', common: 'умение класса', feat: 'черта', option: 'приём' };
+
+/** Текст умения: своё описание или приём метамагии. @param {{id:string, kind:string}} f */
+const featText = (f) => featTexts[f.id] || (f.kind === 'option' ? metamagicTexts[f.id] : undefined);
+
+/** Умения героя с пометкой «для разговора» и своим текстом: предыстория первой, дальше раса, класс, приёмы. */
+function talkFeats(ctx) {
+  const order = ['bg', 'race', 'class', 'subclass', 'common', 'feat', 'option'];
+  /** @type {Map<string, any>} */
+  const seen = new Map();
+  for (const f of ctx.sheet.feats || []) {
+    if (!f.where?.includes('talk') || seen.has(f.id) || !featText(f)) continue;
+    seen.set(f.id, f);
+  }
+  return [...seen.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+}
+
+/** Сколько умений видно сразу: на низком экране меньше, остальные — в шторке «все ›». */
+const featsOnScreen = () => (matchMedia('(max-height: 700px)').matches ? 2 : 4);
+
+/** Блок «Умения для разговора»: карточки, нажатие показывает, что умение делает. */
+function featsBlock(ctx, feats) {
+  const block = el('section', 'tk-feats');
+  block.append(el('h2', 'tk-title', 'Умения для разговора'));
+  const grid = el('div', 'tk-spells');
+  const max = featsOnScreen();
+  const shown = feats.length > max ? feats.slice(0, max - 1) : feats;
+  for (const f of shown) grid.append(featCard(ctx, f));
+  if (shown.length < feats.length) {
+    const more = btn('tk-sp tk-more', () => ctx.drawer.show({
+      title: 'Умения для разговора', sub: `${feats.length} ${plural(feats.length, 'умение', 'умения', 'умений')}`,
+      body: (b) => {
+        const list = el('div', 'tk-list');
+        for (const f of feats) list.append(featCard(ctx, f));
+        b.append(list);
+      },
+    }));
+    more.append(el('span', 'tk-sp-n', `ещё ${feats.length - shown.length}`), el('span', 'tk-sp-h', 'все ›'));
+    grid.append(more);
+  }
+  block.append(grid);
+  return block;
+}
+
+/** Карточка умения: имя и коротко, что даёт. */
+function featCard(ctx, f) {
+  const t = featText(f);
+  const b = btn('tk-sp tk-ft', () => ctx.drawer.show({
+    title: f.n, sub: FEAT_FROM[/** @type {keyof typeof FEAT_FROM} */ (f.kind)] || '',
+    body: (box) => sayMarked(box, t?.f || t?.s || ''),
+  }));
+  b.dataset.feat = f.id;
+  b.append(el('span', 'tk-sp-n', f.n), el('span', 'tk-sp-h', t?.s || ''));
+  return b;
 }
 
 /** Заклинания героя с пометкой «для разговора»: заговоры первыми, дальше по кругу. */

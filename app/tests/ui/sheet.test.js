@@ -187,7 +187,9 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     // посчитано руками (tests/rules/test-sorcerer.js): Харизма +4, Мудрость +0, мастерство +3; владение Обманом и Проницательностью
     assert.deepEqual(skills, [['Проницательность', '+3'], ['Убеждение', '+4'], ['Обман', '+7'], ['Запугивание', '+4'], ['Выступление', '+4'], ['Чутьё на ложь', '13']]);
     // в разговоре только заклинания с пометкой «talk»: у чародея это Малая иллюзия и Фокусы
-    assert.deepEqual(await page.$$eval('.tk-sp', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.spell)), ['minor-illusion', 'prestidigitation']);
+    assert.deepEqual(await page.$$eval('.tk-sp[data-spell]', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.spell)), ['minor-illusion', 'prestidigitation']);
+    // умения для разговора: у шарлатана «Поддельная личность»; метамагия Ускоренное и Удвоенное в разговоре не нужна
+    assert.deepEqual(await page.$$eval('.tk-ft', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.feat)), ['false-identity']);
     assert.equal(await page.textContent('.tk-langs .tk-f-v'), 'Общий, Инфернальный');
     await page.screenshot({ path: join(OUT_DIR, `talk-${phone.file}.png`) });
     assert.deepEqual(errors, []);
@@ -210,6 +212,14 @@ test('общение: бросок навыка, заклинание, хара�
   await page.tap('.roll');
   const total = Number(await page.textContent('.roll-total'));
   assert.ok(total >= 8 && total <= 27, `Обман: к20 + 7, выпало ${total}`);
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+
+  // Поддельная личность: сначала что умение даёт, откуда оно
+  await page.tap('.tk-ft[data-feat="false-identity"]');
+  await page.waitForSelector('.drawer-layer.is-open');
+  assert.match(String(await page.textContent('.drawer-body')), /подделывать документы/);
+  assert.match(String(await page.textContent('.drawer')), /умение предыстории/);
   await page.tap('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 
