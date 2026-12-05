@@ -412,9 +412,16 @@ const warmStep = loading?.step('Готовлю эффекты');
 // программной видеокарте прогрев стоит секунды: при ?clock=virtual он только по ?warm=1
 // (и в замере ?perf, ?bench); ?warm=0 выключает его везде
 const warmDraw = q.has('warm') ? q.get('warm') !== '0' : !clock.virtual || q.has('perf') || q.has('bench');
+const warmAt = performance.now();
 const warmed = strikes.overlay
   .warmup((done, total) => warmStep?.set(done / total), undefined, { draw: warmDraw })
-  .then(() => warmStep?.done());
+  .then(() => {
+    warmStep?.done();
+    // для отчёта «Замера»: сколько длилась подготовка эффектов (сборка, прогрев, снимки)
+    // и на какой миллисекунде от начала загрузки страница готова к первому удару
+    const now = performance.now();
+    /** @type {any} */ (window).__stand.loaded = { warm: now - warmAt, ready: now, draw: warmDraw };
+  });
 
 // измеритель скорости (engine/body/PERF.md): ?perf=1 — счётчики над сценой и кнопка
 // «Замер», ?bench — сам замер; без них этот файл даже не грузится

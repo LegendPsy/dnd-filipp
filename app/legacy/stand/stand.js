@@ -351,9 +351,14 @@ Object.assign(window, {
 const loading = (window).appLoading;
 const warmStep = loading === null || loading === void 0 ? void 0 : loading.step('Готовлю эффекты');
 const warmDraw = q.has('warm') ? q.get('warm') !== '0' : !clock.virtual || q.has('perf') || q.has('bench');
+const warmAt = performance.now();
 const warmed = strikes.overlay
     .warmup((done, total) => warmStep === null || warmStep === void 0 ? void 0 : warmStep.set(done / total), undefined, { draw: warmDraw })
-    .then(() => warmStep === null || warmStep === void 0 ? void 0 : warmStep.done());
+    .then(() => {
+    warmStep === null || warmStep === void 0 ? void 0 : warmStep.done();
+    const now = performance.now();
+    (window).__stand.loaded = { warm: now - warmAt, ready: now, draw: warmDraw };
+});
 if (q.has('perf') || q.has('bench')) {
     Promise.all([import('./perf.js'), warmed]).then(([m]) => {
         const S = (window).__stand;

@@ -4,7 +4,10 @@ export const SAMPLES = [2, 5, 9, 15, 24, 36, 54, 80, 120, 180, 260];
 const FRAME = 1000 / 60;
 const START = 8;
 const HEAD = 10;
+const LATE = 24;
 const STORE = 'app-stand-bench';
+const LOADS = 'app-stand-loads';
+const VERSION = 4;
 const TUNES = [
     ['off', []],
     ['scissor', ['scissor']],
@@ -52,13 +55,14 @@ export async function profileKind(S, kind, o = {}) {
         for (let f = 1; f <= 900; f++) {
             const t0 = performance.now();
             S.clock.advance(FRAME);
+            const L = M.last;
+            const self = L.items ? L.self : 0;
             if (f <= START) {
                 M.sync();
-                start.push(performance.now() - t0);
-                firsts += M.last.firsts;
+                start.push(Math.max(0, performance.now() - t0 - self));
+                firsts += L.firsts;
             }
-            const tick = performance.now() - t0;
-            const L = M.last;
+            const tick = Math.max(0, performance.now() - t0 - self);
             if (L.items)
                 frames.push({ tick, js: L.js, calls: L.calls, verts: L.verts, px: L.px });
             if (at.includes(f) && S.strikes.overlay.busy) {
@@ -89,7 +93,7 @@ export async function profileKind(S, kind, o = {}) {
     const tune = [];
     if (heavy) {
         await play([heavy.f], () => {
-            var _a, _b, _c;
+            var _a, _b, _c, _d;
             if (o.runs !== false) {
                 const p = M.profile({ ms: (_a = o.ms) !== null && _a !== void 0 ? _a : 10, budget: o.budget });
                 if (p)
@@ -98,12 +102,20 @@ export async function profileKind(S, kind, o = {}) {
             if (o.tune !== false) {
                 const T = M.tune;
                 const keep = { ...T };
-                for (const [name, on] of TUNES) {
+                const got = {};
+                for (const [name, on] of [...TUNES, ...[...TUNES].reverse()]) {
                     for (const k of SWITCHES)
                         T[k] = on.includes(k);
                     const q = M.profile({ ms: (_b = o.ms) !== null && _b !== void 0 ? _b : 10, runs: false });
                     if (q)
-                        tune.push([name, r(q.frame), r(q.js), r(M.last.px / 1e6), M.last.calls]);
+                        ((_c = got[name]) !== null && _c !== void 0 ? _c : (got[name] = [])).push([q.frame, q.js, M.last.px / 1e6, M.last.calls]);
+                }
+                for (const [name] of TUNES) {
+                    const g = got[name];
+                    if (!g)
+                        continue;
+                    const mean = (i) => g.reduce((s, x) => s + x[i], 0) / g.length;
+                    tune.push([name, r(mean(0)), r(mean(1)), r(g[0][2]), g[0][3], r(Math.abs(g[0][0] - g[g.length - 1][0]))]);
                 }
                 Object.assign(T, keep);
                 M.profile({ ms: 1, runs: false });
@@ -113,7 +125,7 @@ export async function profileKind(S, kind, o = {}) {
                 const native = Math.min(full, globalThis.devicePixelRatio || 1);
                 for (const d of [native, 2, 1.5, 1].filter((d, i) => i === 0 || d < native)) {
                     M.cap = d;
-                    const q = M.profile({ ms: (_c = o.ms) !== null && _c !== void 0 ? _c : 10, runs: false });
+                    const q = M.profile({ ms: (_d = o.ms) !== null && _d !== void 0 ? _d : 10, runs: false });
                     if (q)
                         scale.push([d, r(q.frame)]);
                 }
@@ -195,24 +207,32 @@ export function realRun(S) {
     const where = {};
     const head = {};
     let peak = 0;
+    const late = [];
+    const hist = {};
+    const snaps0 = strikes.overlay.meter.snaps;
     let first = true;
     let lastAt = 0;
     const t0 = world.time;
     const offWake = world.on('wake', () => (first = true));
     const offFrame = world.on('frame', (dt) => {
-        var _a, _b;
+        var _a, _b, _c;
         const now = performance.now();
         if (!first) {
             gaps.push(dt);
             const real = now - lastAt;
             if (real > peak)
                 peak = real;
-            const kind = S.DAMAGE_ORDER[Math.min(S.DAMAGE_ORDER.length - 1, Math.floor((world.time - t0) / 1250))];
+            const i = Math.min(S.DAMAGE_ORDER.length - 1, Math.floor((world.time - t0) / 1250));
+            const kind = S.DAMAGE_ORDER[i];
             const h = ((_a = head[kind]) !== null && _a !== void 0 ? _a : (head[kind] = []));
+            const ms = Math.round(real);
             if (h.length < HEAD)
-                h.push(Math.round(real));
+                h.push(ms);
+            hist[ms] = ((_b = hist[ms]) !== null && _b !== void 0 ? _b : 0) + 1;
+            if (real > world.slowLimit)
+                late.push([kind, Math.round(world.time - t0 - i * 1250), ms]);
             if (dt > world.slowLimit)
-                where[kind] = ((_b = where[kind]) !== null && _b !== void 0 ? _b : 0) + 1;
+                where[kind] = ((_c = where[kind]) !== null && _c !== void 0 ? _c : 0) + 1;
         }
         lastAt = now;
         first = false;
@@ -227,6 +247,7 @@ export function realRun(S) {
             const sorted = [...gaps].sort((a, b) => a - b);
             const at = (q) => { var _a; return (_a = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))]) !== null && _a !== void 0 ? _a : 0; };
             const slow = gaps.filter((g) => g > world.slowLimit).length;
+            const snaps = strikes.overlay.meter.snaps;
             resolve({
                 frames: gaps.length,
                 step: r(Number.isFinite(world.frameStep) ? world.frameStep : 0),
@@ -242,6 +263,11 @@ export function realRun(S) {
                 dpr: strikes.overlay.dpr,
                 where,
                 head,
+                late: late.sort((a, b) => b[2] - a[2]).slice(0, LATE),
+                hist: Object.entries(hist)
+                    .map(([ms, n]) => [Number(ms), n])
+                    .sort((a, b) => a[0] - b[0]),
+                snaps: [snaps.hot - snaps0.hot, snaps.calm - snaps0.calm],
             });
         };
         setTimeout(done, S.DAMAGE_ORDER.length * 1250 + 1500);
@@ -343,6 +369,29 @@ function panel() {
     document.body.append(box);
     return { box, head, text };
 }
+function noteLoad(S, tag) {
+    var _a;
+    const L = S.loaded;
+    if (!L)
+        return;
+    try {
+        const list = tag === 'perf' ? [] : JSON.parse((_a = sessionStorage.getItem(LOADS)) !== null && _a !== void 0 ? _a : '[]');
+        list.push([tag, Math.round(L.warm), Math.round(L.ready)]);
+        sessionStorage.setItem(LOADS, JSON.stringify(list.slice(-8)));
+    }
+    catch (_b) {
+    }
+}
+function loads() {
+    var _a;
+    try {
+        const list = JSON.parse((_a = sessionStorage.getItem(LOADS)) !== null && _a !== void 0 ? _a : '[]');
+        return Array.isArray(list) ? list : [];
+    }
+    catch (_b) {
+        return [];
+    }
+}
 const breath = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 async function benchLayers(S) {
     const ui = panel();
@@ -362,7 +411,7 @@ async function benchLayers(S) {
     }
     const L = S.strikes.overlay.meter.last;
     try {
-        sessionStorage.setItem(STORE, JSON.stringify({ v: 3, when: new Date().toISOString(), ...deviceInfo(S), canvas: [L.w, L.h], kinds, panel: onPanel }));
+        sessionStorage.setItem(STORE, JSON.stringify({ v: VERSION, when: new Date().toISOString(), ...deviceInfo(S), canvas: [L.w, L.h], kinds, panel: onPanel }));
     }
     catch (_a) {
     }
@@ -373,7 +422,7 @@ async function benchLayers(S) {
     location.search = q.toString();
 }
 export function summary(rep, S) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
     const lines = [];
     const real = rep.real;
     if (real) {
@@ -387,15 +436,26 @@ export function summary(rep, S) {
         if (jerk)
             lines.push(`Самый долгий кадр в начале удара (настоящее время): ${(_c = (_b = S.DAMAGE[jerk[0]]) === null || _b === void 0 ? void 0 : _b.name) !== null && _c !== void 0 ? _c : jerk[0]}, ${jerk[1]} мс.`);
     }
+    if ((_d = real === null || real === void 0 ? void 0 : real.late) === null || _d === void 0 ? void 0 : _d.length) {
+        const [kind, at, ms] = real.late[0];
+        lines.push(`Самый долгий кадр за прогон: ${(_f = (_e = S.DAMAGE[kind]) === null || _e === void 0 ? void 0 : _e.name) !== null && _f !== void 0 ? _f : kind}, через ${at} мс после начала удара, ${ms} мс.`);
+    }
+    if (real === null || real === void 0 ? void 0 : real.snaps)
+        lines.push(`Карточку пришлось снимать в миг удара: ${real.snaps[0]} раз.`);
     const was = rep.realOff;
     if (was)
-        lines.push(`Без ускорений движка было: долгих ${was.slow} из ${was.frames} (${was.share}%), худший кадр ${(_d = was.peak) !== null && _d !== void 0 ? _d : was.max} мс.`);
+        lines.push(`Без ускорений движка было: долгих ${was.slow} из ${was.frames} (${was.share}%), худший кадр ${(_g = was.peak) !== null && _g !== void 0 ? _g : was.max} мс.`);
+    if ((_h = rep.loads) === null || _h === void 0 ? void 0 : _h.length) {
+        const [, warm, ready] = rep.loads[0];
+        const rest = rep.loads.slice(1).map((l) => l[1]);
+        lines.push(`Подготовка эффектов при открытии страницы: ${warm} мс (страница готова через ${ready} мс)` + (rest.length ? `; при перезагрузках ${rest.join(', ')} мс.` : '.'));
+    }
     if (rep.kinds) {
         let off = 0;
         let on = 0;
         for (const k of Object.values(rep.kinds)) {
-            const a = (_e = k.tune) === null || _e === void 0 ? void 0 : _e.find((t) => t[0] === 'off');
-            const b = (_f = k.tune) === null || _f === void 0 ? void 0 : _f.find((t) => t[0] === 'all');
+            const a = (_j = k.tune) === null || _j === void 0 ? void 0 : _j.find((t) => t[0] === 'off');
+            const b = (_k = k.tune) === null || _k === void 0 ? void 0 : _k.find((t) => t[0] === 'all');
             if (a && b) {
                 off += a[1];
                 on += b[1];
@@ -406,9 +466,9 @@ export function summary(rep, S) {
     }
     if (rep.panel) {
         for (const [kind, k] of Object.entries(rep.panel)) {
-            const t = (Object.fromEntries(((_g = k.tune) !== null && _g !== void 0 ? _g : []).map((x) => [x[0], x])));
+            const t = (Object.fromEntries(((_l = k.tune) !== null && _l !== void 0 ? _l : []).map((x) => [x[0], x])));
             if (t.off && t.all)
-                lines.push(`Удар по панели, ${(_j = (_h = S.DAMAGE[kind]) === null || _h === void 0 ? void 0 : _h.name) !== null && _j !== void 0 ? _j : kind}: ${t.off[1]} мс без ускорений, ${t.all[1]} мс с ними` + (t.split ? `, ${t.split[1]} мс двумя вызовами.` : '.'));
+                lines.push(`Удар по панели, ${(_o = (_m = S.DAMAGE[kind]) === null || _m === void 0 ? void 0 : _m.name) !== null && _o !== void 0 ? _o : kind}: ${t.off[1]} мс без ускорений, ${t.all[1]} мс с ними` + (t.split ? `, ${t.split[1]} мс двумя вызовами.` : '.'));
         }
     }
     if (rep.kinds) {
@@ -418,7 +478,7 @@ export function summary(rep, S) {
         if (worst) {
             const k = rep.kinds[worst[0]];
             const top = (a) => ((a === null || a === void 0 ? void 0 : a.length) ? `${Math.max(...a)} мс` : 'нет замера');
-            lines.push(`Самое тяжёлое начало удара: ${(_l = (_k = S.DAMAGE[worst[0]]) === null || _k === void 0 ? void 0 : _k.name) !== null && _l !== void 0 ? _l : worst[0]}, ${worst[1]} мс на кадр (первый удар после открытия страницы).`);
+            lines.push(`Самое тяжёлое начало удара: ${(_q = (_p = S.DAMAGE[worst[0]]) === null || _p === void 0 ? void 0 : _p.name) !== null && _q !== void 0 ? _q : worst[0]}, ${worst[1]} мс на кадр (первый удар после открытия страницы).`);
             lines.push(`Тот же удар повторно: ${top(k.again)}. По новой карточке: ${top(k.fresh)}.`);
         }
         lines.push('', 'Самый тяжёлый кадр каждого вида (мс вместе с видеокартой) и что в нём дороже всего:');
@@ -427,7 +487,7 @@ export function summary(rep, S) {
             .sort((a, b) => b[1].heavy.ms - a[1].heavy.ms);
         for (const [kind, k] of rows) {
             const top = k.heavy.top[0];
-            lines.push(`${(_o = (_m = S.DAMAGE[kind]) === null || _m === void 0 ? void 0 : _m.name) !== null && _o !== void 0 ? _o : kind}: ${k.heavy.ms} мс, ${k.mpx[1]} млн точек` + (top ? `\n    дороже всего ${top[0]}: ${top[1]} мс` : ''));
+            lines.push(`${(_s = (_r = S.DAMAGE[kind]) === null || _r === void 0 ? void 0 : _r.name) !== null && _s !== void 0 ? _s : kind}: ${k.heavy.ms} мс, ${k.mpx[1]} млн точек` + (top ? `\n    дороже всего ${top[0]}: ${top[1]} мс` : ''));
         }
     }
     return lines.join('\n');
@@ -445,7 +505,7 @@ async function benchReal(S, last) {
         rep = {};
     }
     if (!rep.ua)
-        rep = { v: 3, when: new Date().toISOString(), ...deviceInfo(S) };
+        rep = { v: VERSION, when: new Date().toISOString(), ...deviceInfo(S) };
     await breath();
     if (!last) {
         rep.realOff = await realRun(S);
@@ -461,6 +521,7 @@ async function benchReal(S, last) {
         return;
     }
     rep.real = await realRun(S);
+    rep.loads = loads();
     ui.box.style.bottom = '0';
     ui.head.textContent = 'Замер готов';
     const json = JSON.stringify(rep);
@@ -493,6 +554,7 @@ async function benchReal(S, last) {
 }
 export function start(S, q) {
     const bench = q.get('bench');
+    noteLoad(S, bench !== null && bench !== void 0 ? bench : 'perf');
     if (bench === '1')
         void benchLayers(S);
     else if (bench === '2')

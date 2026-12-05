@@ -1326,16 +1326,23 @@ export function createGLLayer(root) {
         G.enable(G.BLEND);
         lastProg = null;
         lastAdd = null;
+        const counted = meter.on ? [] : null;
         for (const r of runs) {
             if (!r.count)
                 continue;
             if (hideReal && reals.has(r.prog))
                 continue;
             const n = drawRun(r);
-            if (meter.on)
-                meterCount(r, n);
+            if (counted)
+                counted.push([r, n]);
         }
         rest();
+        if (counted) {
+            const t0 = performance.now();
+            for (const [r, n] of counted)
+                meterCount(r, n);
+            meter.self = performance.now() - t0;
+        }
     }
     function prime(name) {
         var _a;
@@ -1418,13 +1425,14 @@ export function createGLLayer(root) {
         fixed.add(src);
         texOf(src);
     }
-    const meter = { on: false, calls: 0, verts: 0, px: 0, masks: 0, firsts: 0, mats: {}, tags: {} };
+    const meter = { on: false, calls: 0, verts: 0, px: 0, masks: 0, firsts: 0, self: 0, mats: {}, tags: {} };
     function meterReset() {
         meter.calls = 0;
         meter.verts = 0;
         meter.px = 0;
         meter.masks = 0;
         meter.firsts = 0;
+        meter.self = 0;
         meter.mats = {};
         meter.tags = {};
     }

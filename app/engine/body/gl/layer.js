@@ -1717,13 +1717,23 @@ export function createGLLayer(root) {
     G.enable(G.BLEND);
     lastProg = null;
     lastAdd = null;
+    /** @type {[Run, number][]|null} */
+    const counted = meter.on ? [] : null;
     for (const r of runs) {
       if (!r.count) continue;
       if (hideReal && reals.has(r.prog)) continue;
       const n = drawRun(r);
-      if (meter.on) meterCount(r, n);
+      if (counted) counted.push([r, n]);
     }
     rest();
+    // счёт измерителя (площадь каждого треугольника) идёт после рисования и отдельным
+    // куском, а его время пишется в meter.self: оно не должно попадать в «страница, мс»
+    // (у холода с его 40 тысячами вершин это было до половины времени страницы)
+    if (counted) {
+      const t0 = performance.now();
+      for (const [r, n] of counted) meterCount(r, n);
+      meter.self = performance.now() - t0;
+    }
   }
 
   /**
@@ -1835,9 +1845,10 @@ export function createGLLayer(root) {
    * за кадр в трафарете отмечали детей.
    * firsts — сколько проходов рисовали материалом в новом для него сочетании
    * (наложение, трафарет): видеокарта достраивает материал, кадр замирает.
-   * @type {{on: boolean, calls: number, verts: number, px: number, masks: number, firsts: number, mats: Record<string, number>, tags: Record<string, number>}}
+   * self — сколько мс страницы ушло на сам этот счёт (его вычитают из времени страницы).
+   * @type {{on: boolean, calls: number, verts: number, px: number, masks: number, firsts: number, self: number, mats: Record<string, number>, tags: Record<string, number>}}
    */
-  const meter = { on: false, calls: 0, verts: 0, px: 0, masks: 0, firsts: 0, mats: {}, tags: {} };
+  const meter = { on: false, calls: 0, verts: 0, px: 0, masks: 0, firsts: 0, self: 0, mats: {}, tags: {} };
 
   function meterReset() {
     meter.calls = 0;
@@ -1845,6 +1856,7 @@ export function createGLLayer(root) {
     meter.px = 0;
     meter.masks = 0;
     meter.firsts = 0;
+    meter.self = 0;
     meter.mats = {};
     meter.tags = {};
   }
