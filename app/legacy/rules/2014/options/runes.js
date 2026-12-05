@@ -1,0 +1,42 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: rules/2014/options/runes.js
+const DC = '8 + pb + mod.con';
+const USE = { n: 'step(lvl.fighter, 3:1, 15:2)', on: 'short' };
+const rune = (id, n, en, body) => ({ id, n, en, book: 'tce', page: 44, opt: 'tce', grp: 'rune', ...body });
+export const runes = [
+    rune('cloud-rune', 'Руна облака', 'Cloud Rune', {
+        mods: [{ k: 'adv.skill-sleight' }, { k: 'adv.skill-deception' }],
+        acts: [{ id: 'cloud-rune', n: 'Пробудить руну облака', cost: 'reaction', when: ['hit', 'ally-hit'], use: USE, note: 'та же атака с тем же броском переходит на другое существо в 30 футах, кроме атакующего' }],
+    }),
+    rune('fire-rune', 'Руна огня', 'Fire Rune', {
+        acts: [{
+                id: 'fire-rune', n: 'Пробудить руну огня', cost: 'free', when: 'my-hit', use: USE, dmg: [{ d: '2d6', t: 'fire' }], save: { ab: 'str', dc: DC }, cond: [{ id: 'restrained', dur: '1 min' }],
+                note: 'опутанная в начале каждого своего хода получает 2к6 огня; спасбросок в конце хода',
+            }],
+        note: 'двойной бонус мастерства к проверкам с инструментами, которыми владеешь',
+    }),
+    rune('frost-rune', 'Руна мороза', 'Frost Rune', {
+        mods: [{ k: 'adv.skill-animals' }, { k: 'adv.skill-intimidation' }],
+        acts: [{
+                id: 'frost-rune', n: 'Пробудить руну мороза', cost: 'bonus', use: USE,
+                eff: { id: 'frost-rune', dur: '10 min', mods: [{ k: 'check.str', v: 2 }, { k: 'check.con', v: 2 }, { k: 'save.str', v: 2 }, { k: 'save.con', v: 2 }] },
+            }],
+    }),
+    rune('stone-rune', 'Руна камня', 'Stone Rune', {
+        mods: [{ k: 'adv.skill-insight' }, { k: 'sense.darkvision', v: 120 }],
+        acts: [{
+                id: 'stone-rune', n: 'Пробудить руну камня', cost: 'reaction', when: 'end-turn-near', use: USE, save: { ab: 'wis', dc: DC }, cond: [{ id: 'charmed', dur: '1 min' }],
+                note: 'очарованное: скорость 0, недееспособно; спасбросок в конце каждого его хода',
+            }],
+    }),
+    rune('hill-rune', 'Руна холма', 'Hill Rune', {
+        mods: [{ k: 'adv.save', if: 'vs:poison' }, { k: 'res.poi' }],
+        acts: [{ id: 'hill-rune', n: 'Пробудить руну холма', cost: 'bonus', use: USE, eff: { id: 'hill-rune', dur: '1 min', mods: [{ k: 'res.blunt' }, { k: 'res.pierce' }, { k: 'res.slash' }] } }],
+        note: 'выучить можно с 7 уровня воина',
+    }),
+    rune('storm-rune', 'Руна бури', 'Storm Rune', {
+        mods: [{ k: 'adv.skill-arcana' }],
+        acts: [{ id: 'storm-rune', n: 'Пробудить руну бури', cost: 'bonus', use: USE, eff: { id: 'storm-rune', dur: '1 min' }, note: 'пока длится: реакцией бросок атаки, спасбросок или проверка твоя или видимого существа в 60 футах — с преимуществом или помехой' }],
+        note: 'выучить можно с 7 уровня воина; пока не недееспособен, тебя нельзя застать врасплох',
+    }),
+];
