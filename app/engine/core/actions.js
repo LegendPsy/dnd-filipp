@@ -92,6 +92,7 @@ function pay(c, list, o) {
     } else if (amt !== undefined) n = c.num(amt, o.owner, { slot: o.opts.slot ?? 0 });
     if (p.res) {
       const r = sh.res[p.res];
+      if (r?.free) continue;
       if (!r || r.left < n) c.no('no-res', `Не хватает: «${r?.n ?? p.res}» осталось ${r?.left ?? 0}, нужно ${n}. Вернётся: ${onText(r?.on)}`, { go: onGo(r?.on) });
       st.res = { ...(st.res || {}), [p.res]: (st.res?.[p.res] || 0) + n };
       c.emit('res.spend', { res: p.res, n });
@@ -199,6 +200,40 @@ export const HOOK_RUN = {
       const u = (c.st.turn.used = c.st.turn.used || {});
       u.extra = (u.extra || 0) + 1;
       u.surged = true;
+    },
+  },
+  // Возврат ячеек после короткого отдыха (друид Круга Земли «Естественное восстановление»; так же устроено
+  // «Магическое восстановление» волшебника): суммарный круг не больше половины уровня класса (вверх), ячейки 6 круга
+  // и выше нельзя. opts.slots — круги возвращаемых ячеек, например [2, 1]. Раз в день — use умения.
+  'recover-slots': {
+    check(c, a, opts) {
+      const sh = c.sheet();
+      const cls = sh.acts.find((/** @type {any} */ x) => x.id === a.id)?.src?.cls;
+      const cap = Math.ceil((sh.levels[cls] ?? 0) / 2);
+      const used = c.st.slots?.used || {};
+      const from = Object.keys(used).map(Number).filter((l) => l <= 5 && used[l] > 0).sort((x, y) => x - y);
+      if (!from.length) c.no('none', 'Все ячейки целы: возвращать нечего');
+      const list = opts.slots;
+      if (!Array.isArray(list) || !list.length) c.no('need', `Какие ячейки вернуть? Сумма кругов до ${cap}`, { need: { field: 'slots', n: `Круги ячеек, сумма до ${cap}`, from } });
+      /** @type {Record<number, number>} */
+      const want = {};
+      for (const l of list) {
+        if (!Number.isInteger(l) || l < 1) c.no('bad', 'Круг ячейки — целое число от 1');
+        if (l > 5) c.no('bad', 'Ячейки 6 круга и выше так не возвращаются. Возьми ячейку 5 круга или ниже');
+        want[l] = (want[l] || 0) + 1;
+      }
+      const sum = list.reduce((x, y) => x + y, 0);
+      if (sum > cap) c.no('bad', `Сумма кругов ${sum}, а можно до ${cap}. Убери одну ячейку`);
+      for (const [l, n] of Object.entries(want)) if ((used[Number(l)] || 0) < n) c.no('bad', `Потраченных ячеек ${l} круга: ${used[Number(l)] || 0}. Выбери другие`);
+    },
+    run(c, a, opts) {
+      const used = c.st.slots.used;
+      for (const l of opts.slots) {
+        used[l] -= 1;
+        if (!used[l]) delete used[l];
+        c.emit('slot.gain', { lvl: l });
+      }
+      c.out.slots = [...opts.slots];
     },
   },
   // Свободное заклинательство (Источник магии): ячейка ↔ единицы чародейства

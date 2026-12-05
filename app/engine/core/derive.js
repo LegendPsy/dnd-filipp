@@ -703,6 +703,11 @@ export function derive(hero, rulesIn, opt = {}) {
     const m = /^back\.(.+)\.([a-z]+)$/.exec(k);
     if (m && res[m[1]]) res[m[1]].back = { ...(res[m[1]].back || {}), [m[2]]: sum(k) };
   }
+  // ресурс без ограничения (Архидруид): цена им не списывается, остаток всегда полный
+  for (const k of bag.keys('free.')) {
+    const id = k.slice(5);
+    if (res[id] && flag(k)) Object.assign(res[id], { free: true, left: Math.max(res[id].left, res[id].max) });
+  }
   /** Заряды вещей: по uid. @type {Record<string, any>} */
   const charges = {};
   for (const x of items) {

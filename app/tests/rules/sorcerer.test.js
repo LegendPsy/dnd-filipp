@@ -9,7 +9,7 @@ import { derive } from '../../engine/core/derive.js';
 import { apply } from '../../engine/core/apply.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { SLOT_COST } from '../../rules/2014/classes/sorcerer/class.js';
-import { standInBundle, walk, SORC_BOOK, SLOTS_BOOK } from './helpers.js';
+import { standInBundle, walk, SORC_BOOK, SLOTS_BOOK, DRUID_SPELLS_LATER, CREATURES_LATER } from './helpers.js';
 import { testSorcerer, TEST_SORCERER_SHEET } from './test-sorcerer.js';
 
 const bundle = standInBundle();
@@ -22,17 +22,17 @@ const rules = makeRules(bundle);
  * @type {{spells: string[], items: string[], creatures: string[]}}
  */
 const PENDING = {
-  spells: [],
+  spells: Object.values(DRUID_SPELLS_LATER).flat(),
   items: [],
-  creatures: ['dire-wolf'],
+  creatures: ['dire-wolf', ...CREATURES_LATER],
 };
 
 const ORIGINS = ['draconic-bloodline', 'wild-magic', 'divine-soul', 'shadow-magic', 'storm-sorcery', 'aberrant-mind', 'clockwork-soul', 'lunar-sorcery'];
 
-test('в rules/2014 чародей и восемь происхождений; ошибки только «ещё не внесено»', () => {
+test('в rules/2014 чародей с восемью происхождениями и друид; ошибки только «ещё не внесено»', () => {
   const b = rules2014();
-  assert.deepEqual(b.classes.map((/** @type {any} */ c) => c.id), ['sorcerer']);
-  assert.deepEqual(b.subclasses.map((/** @type {any} */ s) => s.id), ORIGINS);
+  assert.deepEqual(b.classes.map((/** @type {any} */ c) => c.id), ['sorcerer', 'druid']);
+  assert.deepEqual(b.subclasses.filter((/** @type {any} */ s) => s.cls === 'sorcerer').map((/** @type {any} */ s) => s.id), ORIGINS);
   const errs = checkRules(b);
   const other = errs.filter((e) => !/(заклинания|вещи|существа) «[^»]+» нет$/.test(e));
   assert.deepEqual(other, [], 'кроме ссылок на ещё не внесённое — ни одной ошибки');
