@@ -9,6 +9,8 @@ import { SURGE_ROWS } from '../../rules/2014/classes/sorcerer/wild-surge.js';
 import { metamagic } from '../../rules/2014/options/metamagic.js';
 import { featTexts, metamagicTexts, surgeTexts } from '../../texts/ru/features/index.js';
 import { parseMarkup, plain, DAMAGE_TYPES } from '../../texts/markup.js';
+import { backgroundsPhbTexts } from '../../texts/ru/features/backgrounds-phb.js';
+import { racesPhbTexts } from '../../texts/ru/features/races-phb.js';
 
 const DICE = /\d+к\d+/g;
 /** Кости данных: «2d10» → «2к10». @param {any} data */
@@ -61,7 +63,9 @@ function checkShape(id, t, { needF = true, needS = true } = {}) {
 test('тексты умений: есть у каждого умения, происхождения и варианта выбора, лишних записей нет', () => {
   const keys = featKeys();
   assert.deepEqual(keys.filter((k) => !featTexts[k]), []);
-  assert.deepEqual(Object.keys(featTexts).filter((k) => !keys.includes(k)), []);
+  // тексты умений рас и предысторий проверяет tests/rules/texts-talk.test.js
+  const other = new Set([...Object.keys(backgroundsPhbTexts), ...Object.keys(racesPhbTexts)]);
+  assert.deepEqual(Object.keys(featTexts).filter((k) => !keys.includes(k) && !other.has(k)), []);
 });
 
 test('тексты умений: поля на месте, коротко действительно коротко, разметка целая', () => {

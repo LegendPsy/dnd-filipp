@@ -255,7 +255,8 @@ export {};
  *   lvl?: number, grp?: string, pre?: Prereq,
  *   mods?: Mod[], res?: Resource[], acts?: Act[], spells?: Grant[], choose?: Choice[], modes?: Mode[],
  *   asi?: {from:string[], n:number, flex?:boolean}, steps?: Mod[][], implies?: string[], hook?: string, again?: boolean,
- *   table?: Table
+ *   table?: Table,
+ *   where?: Array<'fight'|'talk'|'road'>
  * }} Feature
  */
 

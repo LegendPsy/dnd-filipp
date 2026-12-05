@@ -725,7 +725,7 @@ function base(r, path, o, want = {}) {
   if (o.fx !== undefined && !ID.test(o.fx)) r.add(path + '.fx', 'id эффекта');
 }
 
-const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'implies', 'hook', 'again', 'table'];
+const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'implies', 'hook', 'again', 'table', 'where'];
 
 /**
  * Умение, черта, вариант, состояние.
@@ -768,6 +768,7 @@ function feature(r, path, f, ctx, want = {}) {
   for (const c of f.implies || []) oneOf(r, path + '.implies', c, D.CONDITIONS, 'состояние');
   if (f.hook !== undefined) oneOf(r, path + '.hook', f.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
   if (f.again !== undefined && f.again !== true) r.add(path + '.again', 'только true');
+  for (const w of f.where || []) oneOf(r, path + '.where', w, ['fight', 'talk', 'road'], 'где показывать');
   if (want.option && f.data !== undefined && !isObj(f.data)) r.add(path + '.data', 'ждал запись');
 }
 
