@@ -10,8 +10,21 @@ async function start() {
     if (await applyWaitingUpdate())
         return;
     const route = readRoute(location);
-    const { mountHome } = await import('../ui/home.js');
-    mountHome(root, { version: VERSION, route });
+    if (route.make) {
+        const { openMake } = await import('../ui/open.js');
+        openMake(root);
+    }
+    else if (route.heroId) {
+        const { openSheet } = await import('../ui/open.js');
+        if (!(await openSheet(root, route.heroId))) {
+            const { mountHome } = await import('../ui/home.js');
+            mountHome(root, { version: VERSION, route, note: 'Этого героя нет на телефоне. Открой ссылку ещё раз, когда будет сеть: он придёт с сервера.' });
+        }
+    }
+    else {
+        const { mountHome } = await import('../ui/home.js');
+        mountHome(root, { version: VERSION, route });
+    }
     document.documentElement.dataset.ready = '1';
     registerWorker();
 }

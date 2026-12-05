@@ -65,6 +65,7 @@ export function mountCreate(root, opts) {
   const scrollAt = {};
 
   root.replaceChildren();
+  root.classList.add('is-sheet');
   const app = el('div', 'sheet make');
   const head = el('header', 'mk-head');
   const body = el('div', 'mk-body');

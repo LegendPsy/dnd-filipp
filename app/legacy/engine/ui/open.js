@@ -1,0 +1,70 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/open.js
+import { rules2014 } from '../../rules/2014/index.js';
+import { quick } from '../../rules/2014/create/quick.js';
+import { makeRules } from '../format/check.js';
+import { createHero, openHero, bindPage } from '../store/session.js';
+import { makeCloud } from '../store/cloud.js';
+import { mountCreate } from './create/make.js';
+import { mountSheet } from './sheet.js';
+import { DRAFT_KEY } from './home.js';
+import { el, btn } from './tabs/parts.js';
+const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: makeCloud(), onChange });
+export function openMake(root) {
+    let saved = null;
+    try {
+        saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    }
+    catch (_a) { }
+    mountCreate(root, {
+        rules: rules2014(),
+        quick,
+        saved,
+        onSave: (s) => {
+            try {
+                localStorage.setItem(DRAFT_KEY, JSON.stringify(s));
+            }
+            catch (_a) { }
+        },
+        onDone: (hero) => {
+            const s = createHero(hero, envOf());
+            s.flush().catch(() => { });
+            try {
+                localStorage.removeItem(DRAFT_KEY);
+            }
+            catch (_a) { }
+            location.replace('?h=' + s.id);
+        },
+    });
+}
+export async function openSheet(root, id) {
+    var _a;
+    const rules = makeRules(rules2014());
+    const s = await openHero(id, envOf(() => { if (s)
+        show(); }));
+    if (!s)
+        return false;
+    bindPage(s, window);
+    function show() {
+        if (!s)
+            return;
+        mountSheet(root, { hero: s.journal.hero, rules, onStep: (j) => s.commit(j) });
+    }
+    if (s.mode === null && !s.readonly) {
+        root.replaceChildren();
+        root.classList.add('is-sheet');
+        const box = el('div', 'sheet ask');
+        const card = el('div', 'ask-card');
+        card.append(el('h1', 'ask-q', ((_a = s.journal.hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой'), el('p', 'ask-s', 'Ты сейчас играешь на сессии или просто смотришь лист? Когда смотришь, нажатия не сохраняются.'));
+        const play = btn('ask-go', () => { s.choose('play'); show(); });
+        play.textContent = 'Играю на сессии';
+        const look = btn('ask-look', () => { s.choose('view'); show(); });
+        look.textContent = 'Просто посмотреть';
+        card.append(play, look);
+        box.append(card);
+        root.append(box);
+    }
+    else
+        show();
+    return true;
+}

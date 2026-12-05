@@ -1,0 +1,88 @@
+// Главная приложения: «Создать героя» → девять шагов → герой сохранён на телефоне и открыт листом (?h=<код>);
+// на главной он в списке героев; без выбора «Играю / Смотрю» лист сначала спрашивает. Сервер в проверке отключён.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+
+before(async () => {
+  server = await startServer();
+  browser = await launch();
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+/** @param {import('playwright').Page} page */
+const kindOf = (page) => page.evaluate(() => /** @type {HTMLElement | null} */ (document.querySelector('.mk-body'))?.dataset.kind);
+
+test('главная: создать героя, он сохранён и открывается из списка', async () => {
+  const ctx = await browser.newContext(PHONES[1].options);
+  await ctx.route(/supabase\.co/, (r) => r.abort());
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl);
+  assert.equal(await waitReady(page), '1');
+  assert.equal(await page.locator('.home-go').textContent(), 'Создать героя');
+  assert.equal(await page.locator('.emblem').isVisible(), true);
+  await page.screenshot({ path: join(OUT_DIR, 'home-empty.png') });
+
+  await page.locator('.home-go').click();
+  await page.waitForURL(/make=1/);
+  await waitReady(page);
+  for (let k = 0; k < 40; k++) {
+    const kind = await kindOf(page);
+    if (kind === 'done') break;
+    if (kind === 'text') await page.locator('.mk-input').fill('Мирра');
+    else if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off) .mk-pick').first().click();
+    await page.locator('.mk-next').click();
+  }
+  assert.equal(await kindOf(page), 'done');
+  await page.locator('.mk-next').click();
+  await page.waitForURL(/\?h=[0-9a-f]{32}$/);
+  await waitReady(page);
+  await page.locator('.who-name').waitFor();
+  assert.equal(await page.locator('.who-name').textContent(), 'Мирра');
+  const heroUrl = page.url();
+
+  // главная: черновика больше нет, герой в списке
+  await page.goto(server.appUrl);
+  await waitReady(page);
+  assert.equal(await page.locator('.home-go').textContent(), 'Создать героя');
+  assert.equal(await page.locator('.home-hero').first().textContent(), 'Мирра');
+  await page.screenshot({ path: join(OUT_DIR, 'home-heroes.png') });
+
+  // режим «Играю» забыт: лист сначала спрашивает
+  await page.evaluate(() => {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('app-play:')) localStorage.removeItem(k);
+    sessionStorage.clear();
+  });
+  await page.locator('.home-hero').first().click();
+  await page.waitForURL(heroUrl);
+  await waitReady(page);
+  await page.locator('.ask-go').waitFor();
+  await page.screenshot({ path: join(OUT_DIR, 'home-ask.png') });
+  await page.locator('.ask-go').click();
+  assert.equal(await page.locator('.who-name').textContent(), 'Мирра');
+
+  // начатое создание: на главной «Продолжить»
+  await page.goto(server.appUrl + '?make=1');
+  await waitReady(page);
+  await page.locator('.mk-opt:not(.is-off) .mk-pick').first().click();
+  await page.goto(server.appUrl);
+  await waitReady(page);
+  assert.equal(await page.locator('.home-go').textContent(), 'Продолжить создание героя');
+
+  // нет героя с таким кодом: главная говорит, что сделать
+  await page.goto(server.appUrl + '?h=' + '0'.repeat(32));
+  await waitReady(page);
+  assert.match(await page.locator('.home-note').textContent() || '', /когда будет сеть/);
+  assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []);
+  await ctx.close();
+});

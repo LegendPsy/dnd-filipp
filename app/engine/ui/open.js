@@ -1,0 +1,75 @@
+// Создание и лист героя внутри приложения: правила 2014, сохранение на телефоне и копия на сервере (engine/store).
+//   openMake(root)        — экраны создания; «Создать героя» сохраняет героя и открывает его лист (?h=<код>)
+//   openSheet(root, id)   — лист героя; если игрок ещё не выбрал «Играю / Смотрю», сначала этот вопрос
+
+import { rules2014 } from '../../rules/2014/index.js';
+import { quick } from '../../rules/2014/create/quick.js';
+import { makeRules } from '../format/check.js';
+import { createHero, openHero, bindPage } from '../store/session.js';
+import { makeCloud } from '../store/cloud.js';
+import { mountCreate } from './create/make.js';
+import { mountSheet } from './sheet.js';
+import { DRAFT_KEY } from './home.js';
+import { el, btn } from './tabs/parts.js';
+
+/** Где лежит герой: телефон и сервер. @param {() => void} [onChange] */
+const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: makeCloud(), onChange });
+
+/** @param {HTMLElement} root */
+export function openMake(root) {
+  /** @type {{d: any, cur: string} | null} */
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+  } catch {}
+  mountCreate(root, {
+    rules: rules2014(),
+    quick,
+    saved,
+    onSave: (s) => {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(s));
+      } catch { /* место кончилось: черновик живёт в памяти */ }
+    },
+    onDone: (hero) => {
+      const s = createHero(hero, envOf());
+      s.flush().catch(() => {});
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {}
+      location.replace('?h=' + s.id);
+    },
+  });
+}
+
+/**
+ * @param {HTMLElement} root @param {string} id
+ * @returns {Promise<boolean>} false — героя нет ни на телефоне, ни на сервере
+ */
+export async function openSheet(root, id) {
+  const rules = makeRules(rules2014());
+  const s = await openHero(id, envOf(() => { if (s) show(); }));
+  if (!s) return false;
+  bindPage(s, window);
+
+  function show() {
+    if (!s) return;
+    mountSheet(root, { hero: s.journal.hero, rules, onStep: (j) => s.commit(j) });
+  }
+
+  if (s.mode === null && !s.readonly) {
+    root.replaceChildren();
+    root.classList.add('is-sheet');
+    const box = el('div', 'sheet ask');
+    const card = el('div', 'ask-card');
+    card.append(el('h1', 'ask-q', s.journal.hero.who?.name || 'Герой'), el('p', 'ask-s', 'Ты сейчас играешь на сессии или просто смотришь лист? Когда смотришь, нажатия не сохраняются.'));
+    const play = btn('ask-go', () => { s.choose('play'); show(); });
+    play.textContent = 'Играю на сессии';
+    const look = btn('ask-look', () => { s.choose('view'); show(); });
+    look.textContent = 'Просто посмотреть';
+    card.append(play, look);
+    box.append(card);
+    root.append(box);
+  } else show();
+  return true;
+}

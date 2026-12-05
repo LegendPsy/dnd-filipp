@@ -1,7 +1,8 @@
 /* Раскладка листа героя (этап C). Только устройство: цвета, шрифты, рамки, тени берутся из переменных облика
    (skins/…/skin.css). Экран не прокручивается: всё тянется по высоте телефона (завет 7). */
 
-#app { padding: 0; }
+/* лист и создание во весь экран: поля телефона берут сами (класс ставят mountSheet и mountCreate) */
+#app.is-sheet { padding: 0; }
 
 .sheet {
   font-variant-numeric: lining-nums;
@@ -474,3 +475,12 @@
   .gr-card { min-height: 84px; }
   .gr-cell { min-height: 50px; }
 }
+
+/* ── «Играю на сессии / Просто посмотреть» перед листом (engine/ui/open.js) ── */
+.ask { display: grid; place-items: center; grid-template-rows: 1fr; padding: calc(var(--safe-t) + 16px) calc(var(--safe-r) + 16px) calc(var(--safe-b) + 16px) calc(var(--safe-l) + 16px); }
+.ask-card { width: min(100%, 420px); display: flex; flex-direction: column; gap: 12px; }
+.ask-q { margin: 0; font: var(--w-title) 32px/1.1 var(--f-title); color: var(--c-ink); text-align: center; }
+.ask-s { margin: 0 0 6px; font: 400 16px/1.4 var(--f-text); color: var(--c-ink-soft); text-align: center; }
+.sheet .ask-go, .sheet .ask-look { appearance: none; min-height: 52px; border-radius: 999px; font: 700 17px/1 var(--f-text); text-align: center; }
+.sheet .ask-go { border: 0; background: var(--go-bg); color: var(--go-ink); }
+.sheet .ask-look { border: var(--frame); background: none; color: var(--c-ink); }
