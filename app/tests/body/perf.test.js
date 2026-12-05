@@ -266,6 +266,14 @@ test('стенд: ?perf=1 показывает счётчики и кнопку 
   );
   // начало удара по частям: первый удар, повтор, после смены карточки — по восемь первых кадров
   assert.deepEqual([k.start.length, k.again.length, k.fresh.length], [8, 8, 8], `начало удара: ${JSON.stringify([k.start, k.again, k.fresh])}`);
+  // у каждого кадра начала удара записано, сколько в нём заняла страница: не больше всего кадра
+  for (const [all, js] of [[k.start, k.startJs], [k.again, k.againJs], [k.fresh, k.freshJs]]) {
+    assert.equal(js.length, 8, `нет доли страницы в начале удара: ${JSON.stringify(js)}`);
+    assert.ok(js.every((/** @type {number} */ v, /** @type {number} */ i) => v >= 0 && v <= all[i] + 0.11), `страница дольше кадра: ${JSON.stringify([all, js])}`);
+  }
+  // опыт «после паузы»: тяжёлый кадр восемь раз подряд и восемь раз после простоя, каждый чего-то стоит
+  assert.deepEqual(k.wake.map((/** @type {number[]} */ w) => w.length), [8, 8], `опыт «после паузы»: ${JSON.stringify(k.wake)}`);
+  assert.ok(k.wake.flat().every((/** @type {number} */ v) => v > 0), `кадр без цены: ${JSON.stringify(k.wake)}`);
   const idle = await page.evaluate(() => {
     const S = /** @type {any} */ (window).__stand;
     return { awake: S.world.awake, busy: S.strikes.busy };
@@ -311,11 +319,21 @@ test('замер плавности: в отчёте видно, где опоз
   );
   // где опоздали кадры: вид урона, миг от начала его удара, длина; самые долгие первыми
   assert.ok(Array.isArray(R.late) && R.late.length <= 24, JSON.stringify(R.late));
-  for (const [kind, at, ms] of R.late) {
+  for (const [kind, at, ms, work, render, lag] of R.late) {
     assert.ok(stand.order.includes(kind), `нет такого вида урона: ${kind}`);
     // долгий кадр дольше предела мира в тот миг, а предел не бывает меньше 20 мс
     assert.ok(at >= 0 && ms >= 20 && ms <= R.peak, `долгий кадр записан неверно: ${JSON.stringify([kind, at, ms])}`);
+    // кто задержал: работа страницы в прошлом кадре, вёрстка после него (−1: не успели узнать) и очередь
+    assert.ok(work >= 0 && render >= -1 && lag >= 0, `у долгого кадра нет разбора: ${JSON.stringify([kind, at, ms, work, render, lag])}`);
   }
+  // работа, вёрстка и очередь по всем кадрам: середина не больше 95-го из ста, он не больше самого большого
+  for (const name of ['work', 'render', 'lag']) {
+    const [mid, p95, top] = R.cost[name];
+    assert.ok(mid >= 0 && mid <= p95 && p95 <= top, `${name}: ${JSON.stringify(R.cost[name])}`);
+  }
+  assert.ok(R.cost.work[2] > 0, 'работа страницы в кадре не измерена');
+  // после прогона мир снова зовёт свой кадр сам, без подмены замера
+  assert.equal(await page.evaluate(() => /** @type {any} */ (window).__stand.world._tick.name), 'bound _tick', 'замер не вернул кадр мира на место');
   assert.deepEqual(
     R.late.map((/** @type {any[]} */ l) => l[2]),
     [...R.late.map((/** @type {any[]} */ l) => l[2])].sort((a, b) => b - a),

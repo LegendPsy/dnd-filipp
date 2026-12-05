@@ -1574,6 +1574,26 @@ export function createGLLayer(root) {
         rest();
         return { frame, blank, unit, runs: list };
     }
+    function once() {
+        if (lost || G.isContextLost() || !nv)
+            return 0;
+        const live = runs.filter((r) => r.count && !(hideReal && reals.has(r.prog)));
+        G.viewport(0, 0, cv.width, cv.height);
+        G.clearColor(0, 0, 0, 0);
+        G.bindVertexArray(vao);
+        G.bindBuffer(G.ARRAY_BUFFER, vbo);
+        G.enable(G.BLEND);
+        const t0 = performance.now();
+        wipe();
+        lastProg = null;
+        lastAdd = null;
+        for (const r of live)
+            drawRun(r);
+        sync();
+        const ms = performance.now() - t0;
+        rest();
+        return ms;
+    }
     function clear() {
         if (lost || G.isContextLost())
             return;
@@ -1613,6 +1633,7 @@ export function createGLLayer(root) {
         read,
         meter,
         profile,
+        once,
         sync() {
             if (!lost && !G.isContextLost())
                 sync();

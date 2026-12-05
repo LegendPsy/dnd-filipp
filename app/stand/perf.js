@@ -9,12 +9,15 @@
 //             ?seed), на каждый вид урона — сколько стоит кадр на этой
 //             видеокарте, что в нём самое дорогое и как цена зависит от чёткости;
 //             начало удара трижды: первый удар на свежей странице (start), тот
-//             же удар повторно (again) и после того, как снимки тел забыты (fresh);
+//             же удар повторно (again) и после того, как снимки тел забыты (fresh),
+//             у каждого кадра ещё и доля страницы (startJs, againJs, freshJs);
+//             и тот же тяжёлый кадр восемь раз подряд и восемь раз после паузы (wake);
 //   ?bench=2  замер плавности в настоящем времени без ускорений движка
 //             (?off=…): «Все» 13 видов подряд, доля долгих кадров, первые
 //             кадры каждого удара, как их видит страница (head), где случились
-//             долгие кадры (late), какими промежутками шли кадры (hist) и
-//             сколько раз карточку пришлось снимать в миг удара (snaps);
+//             долгие кадры и кто их задержал: страница, вёрстка или ожидание
+//             экрана и видеокарты (late, cost), какими промежутками шли кадры
+//             (hist) и сколько раз карточку пришлось снимать в миг удара (snaps);
 //   ?bench=3  то же с ускорениями; в конце общий отчёт с кнопкой «Скопировать».
 //             В отчёте ещё loads: сколько длилась подготовка эффектов при каждой
 //             загрузке страницы (прогрев материалов и снимки карточек).
@@ -36,8 +39,16 @@ const LATE = 24;
 const STORE = 'app-stand-bench';
 /** Здесь копятся загрузки страницы за один «Замер» (loads в отчёте). */
 const LOADS = 'app-stand-loads';
-/** Версия отчёта: 4 — с late, hist, snaps и loads. */
-const VERSION = 4;
+/** Сколько раз подряд перерисовывается тяжёлый кадр в опыте «после паузы» (wake). */
+const WAKE = 8;
+/** Пауза в этом опыте, мс: за это время видеокарта телефона успевает сбавить обороты. */
+const WAKE_PAUSE = 300;
+/**
+ * Версия отчёта: 4 — с late, hist, snaps и loads; 5 — у долгого кадра записано, кто его
+ * задержал (late, cost), начало удара мерится без остановок замера и с долей страницы
+ * (startJs, againJs, freshJs), и есть опыт «после паузы» (wake).
+ */
+const VERSION = 5;
 /**
  * Ускорения движка по ступеням (engine/body/gl/layer.js, TUNE): тот же кадр
  * меряется без них, с каждой следующей ступенью, со всеми включёнными по
@@ -87,10 +98,11 @@ function calm(S) {
  * время кадра вместе с видеокартой. Потом тот же удар ещё раз до самого
  * тяжёлого кадра: он меряется по слоям и в меньшей чёткости.
  * @param {Stand} S @param {string} kind
- * @param {{ms?: number, scale?: boolean, tune?: boolean, runs?: boolean, starts?: boolean, power?: number, panel?: boolean, budget?: number, rest?: () => Promise<unknown>}} [o]
+ * @param {{ms?: number, scale?: boolean, tune?: boolean, runs?: boolean, starts?: boolean, wake?: boolean, power?: number, panel?: boolean, budget?: number, rest?: () => Promise<unknown>}} [o]
  *   ms — сколько мерить каждое число; scale — ещё и тот же кадр в меньшей чёткости;
  *   tune — ещё и тот же кадр без ускорений движка и с ними; panel — бить по панели, а не по карточке;
- *   starts — ещё и начало удара повторно и после смены карточки (again, fresh);
+ *   starts — начало удара отдельным проходом без остановок, ещё раз повторно и после смены карточки (start, again, fresh);
+ *   wake — ещё и опыт «после паузы»: тяжёлый кадр подряд и после простоя;
  *   budget — не больше стольких мс на все слои кадра (телефон: страница не должна замирать надолго);
  *   rest — передышка между замерами (телефон: дать браузеру показать ход и не счесть страницу зависшей)
  */
@@ -101,14 +113,17 @@ export async function profileKind(S, kind, o = {}) {
   S.setMode('dmg');
   /** Первые кадры удара вместе с видеокартой, мс. @type {number[]} */
   let start = [];
+  /** В тех же кадрах: сколько заняла страница (шаг мира, запись в вёрстку, сбор и отправка рисунков), мс. @type {number[]} */
+  let page = [];
   /** Сколько раз в первых кадрах удара материал рисовал в новом для себя сочетании (видеокарта его достраивала). */
   let firsts = 0;
   /**
    * Удар и кадры до покоя; на кадрах из at зовём each (вернёт true — дальше не идём).
-   * @param {number[]} at @param {(f: number) => boolean|void} each
+   * @param {number[]} at @param {(f: number) => boolean|void|Promise<boolean|void>} each
    */
   const play = async (at, each) => {
     start = [];
+    page = [];
     firsts = 0;
     calm(S);
     const p = target(S, o.panel);
@@ -125,6 +140,7 @@ export async function profileKind(S, kind, o = {}) {
       // начало удара: первые кадры меряем вместе с видеокартой (снимок карточки, заливка
       // картинок, первое рисование материалом) — это миг контакта, рывок тут виден сильнее всего
       if (f <= START) {
+        page.push(Math.max(0, performance.now() - t0 - self));
         M.sync();
         start.push(Math.max(0, performance.now() - t0 - self));
         firsts += L.firsts;
@@ -132,7 +148,7 @@ export async function profileKind(S, kind, o = {}) {
       const tick = Math.max(0, performance.now() - t0 - self);
       if (L.items) frames.push({ tick, js: L.js, calls: L.calls, verts: L.verts, px: L.px });
       if (at.includes(f) && S.strikes.overlay.busy) {
-        const stop = each(f);
+        const stop = await each(f);
         if (o.rest) await o.rest();
         if (stop) break;
       }
@@ -140,6 +156,22 @@ export async function profileKind(S, kind, o = {}) {
     }
     return frames;
   };
+
+  // проход 0: начало первого удара этого вида на свежей странице, без единой остановки.
+  // Раньше оно бралось из прохода 1, а он на кадрах 2 и 5 останавливается на замер слоёв
+  // и передышку: на Android (Adreno 618) через кадр-два после каждой остановки стоял
+  // кадр в 40–85 мс, и было не отличить цену первого рисования от цены самой остановки
+  /** @type {number[]|null} */
+  let begin = null;
+  /** @type {number[]} */
+  let beginJs = [];
+  let beginFirsts = 0;
+  if (o.starts !== false) {
+    await play([START], () => true);
+    begin = start;
+    beginJs = page;
+    beginFirsts = firsts;
+  }
 
   // проход 1: счётчики каждого кадра и цена кадра целиком на кадрах SAMPLES
   /** @type {{f: number, ms: number, blank: number, unit: number, js: number, px: number}[]} */
@@ -149,8 +181,11 @@ export async function profileKind(S, kind, o = {}) {
     const p = M.profile({ ms: o.ms ?? 10, runs: false });
     if (p) samples.push({ f, ms: p.frame, blank: p.blank, unit: p.unit, js: p.js, px });
   });
-  const begin = start;
-  const beginFirsts = firsts;
+  if (!begin) {
+    begin = start;
+    beginJs = page;
+    beginFirsts = firsts;
+  }
   const heavy = samples.reduce((a, b) => (!a || b.ms > a.ms ? b : a), /** @type {typeof samples[0]|null} */ (null));
 
   // проход 2: тот же удар до самого тяжёлого кадра; он по слоям и в меньшей чёткости
@@ -161,8 +196,10 @@ export async function profileKind(S, kind, o = {}) {
   const scale = [];
   /** @type {[string, number, number, number, number, number][]} */
   const tune = [];
+  /** Тяжёлый кадр подряд и после паузы, мс: [[подряд…], [после паузы…]]. @type {number[][]} */
+  let wake = [];
   if (heavy) {
-    await play([heavy.f], () => {
+    await play([heavy.f], async () => {
       if (o.runs !== false) {
         const p = M.profile({ ms: o.ms ?? 10, budget: o.budget });
         if (p) runs = p.runs;
@@ -202,6 +239,15 @@ export async function profileKind(S, kind, o = {}) {
         M.cap = full;
         M.profile({ ms: 1, runs: false });
       }
+      // после паузы: тот же кадр WAKE раз подряд, пауза, и ещё WAKE раз. Видеокарта телефона
+      // в простое сбавляет обороты; если первые кадры после паузы заметно дороже тех же
+      // кадров подряд, то начало каждого удара после покоя платит эту цену
+      if (o.wake !== false && typeof M.once === 'function') {
+        const row = () => Array.from({ length: WAKE }, () => r(M.once(), 1));
+        const busy = row();
+        await new Promise((resolve) => setTimeout(resolve, WAKE_PAUSE));
+        wake = [busy, row()];
+      }
       return true;
     });
   }
@@ -215,15 +261,21 @@ export async function profileKind(S, kind, o = {}) {
   let again = [];
   /** @type {number[]} */
   let fresh = [];
+  /** @type {number[]} */
+  let againJs = [];
+  /** @type {number[]} */
+  let freshJs = [];
   if (o.starts !== false) {
     await play([START], () => true);
     again = start;
+    againJs = page;
     M.forget();
     // страница с прогревом снимает тела заранее, в свободное время: другую карточку
     // она уже сняла до удара (без прогрева снимок берётся в миг удара, как раньше)
     if (M.presnapping) M.presnap();
     await play([START], () => true);
     fresh = start;
+    freshJs = page;
   }
   calm(S);
 
@@ -244,12 +296,16 @@ export async function profileKind(S, kind, o = {}) {
     frames: frames.length,
     /** начало удара: первые кадры целиком, вместе с видеокартой, мс (первый удар этого вида на странице) */
     start: begin.map((v) => r(v, 1)),
+    /** в тех же кадрах: сколько из этого заняла страница, мс (остальное — ожидание видеокарты) */
+    startJs: beginJs.map((v) => r(v, 1)),
     /** в первых кадрах первого удара: сколько раз материал рисовал в новом сочетании (0 — всё прогрето) */
     firsts: beginFirsts,
     /** то же при повторном ударе: всё готово, это цена самого удара */
     again: again.map((v) => r(v, 1)),
+    againJs: againJs.map((v) => r(v, 1)),
     /** то же, когда снимки тел забыты: как первый удар по другой карточке */
     fresh: fresh.map((v) => r(v, 1)),
+    freshJs: freshJs.map((v) => r(v, 1)),
     /** мс страницы на рисование кадра: среднее и самое большое */
     js: [r(avg('js')), r(max('js'))],
     /** мс страницы на весь шаг мира (движение тел, запись в вёрстку, рисование) */
@@ -287,6 +343,12 @@ export async function profileKind(S, kind, o = {}) {
      * меньше расхождения верить нельзя
      */
     tune,
+    /**
+     * самый тяжёлый кадр WAKE раз подряд и столько же раз после паузы WAKE_PAUSE мс,
+     * мс вместе с видеокартой: [[подряд…], [после паузы…]]. Первые числа второго ряда
+     * заметно больше первого ряда — видеокарта просыпается медленно
+     */
+    wake,
   };
 }
 
@@ -299,6 +361,14 @@ export function deviceInfo(S) {
     gpu: M.gpu,
     cores: navigator.hardwareConcurrency || 0,
   };
+}
+
+/** Середина, 95-й из ста и самое большое, мс. @param {number[]} a @returns {[number, number, number]} */
+function spread(a) {
+  if (!a.length) return [0, 0, 0];
+  const s = [...a].sort((x, y) => x - y);
+  const at = (/** @type {number} */ q) => s[Math.min(s.length - 1, Math.floor(s.length * q))];
+  return [r(at(0.5), 1), r(at(0.95), 1), r(s[s.length - 1], 1)];
 }
 
 /**
@@ -326,12 +396,48 @@ export function realRun(S) {
   /** Самый долгий настоящий промежуток между кадрами, мс. */
   let peak = 0;
   /**
-   * Долгие настоящие кадры: [вид урона, мс от начала его удара, длина мс].
-   * Так видно, где кадр опоздал: в миг контакта (первые десятки мс) или посреди
-   * удара (тогда это не начало удара, а, например, уборка мусора страницы).
-   * @type {[string, number, number][]}
+   * Долгие настоящие кадры: [вид урона, мс от начала его удара, длина мс, работа,
+   * вёрстка, очередь]. Так видно, где кадр опоздал: в миг контакта (первые десятки
+   * мс) или посреди удара, и кто его задержал. Работа — сколько мс занял прошлый
+   * кадр страницы (шаг мира, рисунки, запись в вёрстку); вёрстка — сколько после
+   * него браузер пересчитывал и перерисовывал страницу (−1: не успели узнать);
+   * очередь — на сколько этот кадр начался позже, чем его позвал экран. Если все
+   * три малы, а кадр долгий, страница ни при чём: ждали экран или видеокарту.
+   * @type {[string, number, number, number, number, number][]}
    */
   const late = [];
+  /** Работа, вёрстка и очередь каждого кадра прогона, мс. */
+  const cost = { work: /** @type {number[]} */ ([]), render: /** @type {number[]} */ ([]), lag: /** @type {number[]} */ ([]) };
+  /** @typedef {{work: number, render: number, end: number}} Tick */
+  /** Прошлый кадр страницы. @type {Tick|null} */
+  let prev = null;
+  /** Кадр, чью вёрстку ещё ждём. @type {Tick|null} */
+  let pending = null;
+  /** На сколько текущий кадр начался позже, чем его позвал экран, мс. */
+  let lag = 0;
+  // задача, поставленная в кадре, выполняется после того, как браузер закончил этот
+  // кадр (пересчёт вёрстки, перерисовка, передача на экран): так узнаём цену вёрстки
+  const chan = new MessageChannel();
+  chan.port1.onmessage = () => {
+    if (!pending) return;
+    pending.render = performance.now() - pending.end;
+    cost.render.push(pending.render);
+    pending = null;
+  };
+  // кадр мира целиком: world._tick зовётся по имени при каждой просьбе о кадре, поэтому
+  // подмена на время прогона видит и начало, и конец работы страницы в кадре
+  const tick = world._tick;
+  world._tick = (/** @type {number} */ t) => {
+    const a = performance.now();
+    lag = Math.max(0, a - t);
+    tick(t);
+    const b = performance.now();
+    prev = { work: b - a, render: -1, end: b };
+    cost.work.push(prev.work);
+    cost.lag.push(lag);
+    pending = prev;
+    chan.port2.postMessage(0);
+  };
   /**
    * Сколько раз встретился каждый настоящий промежуток между кадрами (целые мс).
    * По нему видно, как рисует экран: 16–17 мс это 60 кадров в секунду, 33 — режим
@@ -357,7 +463,10 @@ export function realRun(S) {
       const ms = Math.round(real);
       if (h.length < HEAD) h.push(ms);
       hist[ms] = (hist[ms] ?? 0) + 1;
-      if (real > world.slowLimit) late.push([kind, Math.round(world.time - t0 - i * 1250), ms]);
+      if (real > world.slowLimit) {
+        const p = prev;
+        late.push([kind, Math.round(world.time - t0 - i * 1250), ms, p ? Math.round(p.work) : -1, p ? Math.round(p.render) : -1, Math.round(lag)]);
+      }
       if (dt > world.slowLimit) where[kind] = (where[kind] ?? 0) + 1;
     }
     lastAt = now;
@@ -369,6 +478,9 @@ export function realRun(S) {
       if (world.awake || strikes.busy) return void setTimeout(done, 300);
       offWake();
       offFrame();
+      world._tick = tick;
+      chan.port1.close();
+      chan.port2.close();
       const sorted = [...gaps].sort((a, b) => a - b);
       const at = (/** @type {number} */ q) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
       const slow = gaps.filter((g) => g > world.slowLimit).length;
@@ -389,8 +501,10 @@ export function realRun(S) {
         dpr: strikes.overlay.dpr,
         where,
         head,
-        /** долгие настоящие кадры, самые долгие первыми: [вид, мс от начала его удара, длина мс] */
+        /** долгие настоящие кадры, самые долгие первыми: [вид, мс от начала его удара, длина мс, работа, вёрстка, очередь] */
         late: late.sort((a, b) => b[2] - a[2]).slice(0, LATE),
+        /** работа страницы, вёрстка и очередь по всем кадрам прогона, мс: [середина, 95-й из ста, самое большое] */
+        cost: { work: spread(cost.work), render: spread(cost.render), lag: spread(cost.lag) },
         /** какими промежутками шли кадры: [мс, сколько раз] */
         hist: Object.entries(hist)
           .map(([ms, n]) => [Number(ms), n])
@@ -559,7 +673,7 @@ async function benchLayers(S) {
   for (const kind of PANEL_KINDS) {
     ui.text.textContent = `Шаг 1 из 3: удар по панели (${S.DAMAGE[kind].name}).\nЭкран мигает, это нормально. Не сворачивай страницу.`;
     await breath();
-    const k = await profileKind(S, kind, { ms: 8, runs: false, scale: false, starts: false, panel: true, power: 5, rest: breath });
+    const k = await profileKind(S, kind, { ms: 8, runs: false, scale: false, starts: false, wake: false, panel: true, power: 5, rest: breath });
     onPanel[kind] = { heavy: k.heavy && { f: k.heavy.f, ms: k.heavy.ms, mpx: k.heavy.mpx }, mpx: k.mpx, calls: k.calls, tune: k.tune };
   }
   const L = S.strikes.overlay.meter.last;
@@ -590,8 +704,12 @@ export function summary(rep, S) {
     if (jerk) lines.push(`Самый долгий кадр в начале удара (настоящее время): ${S.DAMAGE[jerk[0]]?.name ?? jerk[0]}, ${jerk[1]} мс.`);
   }
   if (real?.late?.length) {
-    const [kind, at, ms] = real.late[0];
+    const [kind, at, ms, work, render] = real.late[0];
     lines.push(`Самый долгий кадр за прогон: ${S.DAMAGE[kind]?.name ?? kind}, через ${at} мс после начала удара, ${ms} мс.`);
+    if (work >= 0) {
+      const rest = Math.max(0, ms - work - Math.max(0, render));
+      lines.push(`Из них страница ${work} мс, вёрстка ${render < 0 ? 'нет замера' : render + ' мс'}, ожидание экрана и видеокарты ${rest} мс.`);
+    }
   }
   if (real?.snaps) lines.push(`Карточку пришлось снимать в миг удара: ${real.snaps[0]} раз.`);
   const was = rep.realOff;
@@ -631,6 +749,15 @@ export function summary(rep, S) {
       lines.push(`Самое тяжёлое начало удара: ${S.DAMAGE[worst[0]]?.name ?? worst[0]}, ${worst[1]} мс на кадр (первый удар после открытия страницы).`);
       lines.push(`Тот же удар повторно: ${top(k.again)}. По новой карточке: ${top(k.fresh)}.`);
     }
+    // после паузы: первый кадр против середины тех же кадров подряд, у вида с самой большой разницей
+    const woke = Object.entries(rep.kinds)
+      .filter(([, k]) => k.wake?.length === 2 && k.wake[0].length && k.wake[1].length)
+      .map(([kind, k]) => {
+        const busy = [...k.wake[0]].sort((a, b) => a - b);
+        return /** @type {[string, number, number]} */ ([kind, k.wake[1][0], busy[busy.length >> 1]]);
+      })
+      .sort((a, b) => b[1] - b[2] - (a[1] - a[2]))[0];
+    if (woke) lines.push(`Тяжёлый кадр после паузы: ${woke[1]} мс, подряд ${woke[2]} мс (${S.DAMAGE[woke[0]]?.name ?? woke[0]}).`);
     lines.push('', 'Самый тяжёлый кадр каждого вида (мс вместе с видеокартой) и что в нём дороже всего:');
     const rows = Object.entries(rep.kinds)
       .filter(([, k]) => k.heavy)
