@@ -110,6 +110,21 @@ export function listLocal(kv) {
   }
 }
 
+/**
+ * Убрать героя с телефона: запись, запасную и строку в списке.
+ * @param {KV} kv @param {string} id
+ */
+export function removeLocal(kv, id) {
+  for (const k of [KEY.hero(id), KEY.prev(id)]) {
+    try {
+      kv.removeItem(k);
+    } catch {}
+  }
+  try {
+    kv.setItem(KEY.list, JSON.stringify(listLocal(kv).filter((x) => x.id !== id)));
+  } catch {}
+}
+
 /** @param {KV} kv @param {string} id @param {any} hero @param {number} at */
 function listTouch(kv, id, hero, at) {
   const name = String(hero?.who?.name || '');

@@ -1,6 +1,6 @@
 // @ts-check
 // Копия героя на сервере: проект Supabase «dnd-heroes», свои таблицы app_heroes и app_hero_history,
-// вход только через функции app_hero_save / app_hero_load (схема: tools/sql/app-heroes.sql).
+// вход только через функции app_hero_save / app_hero_load / app_hero_delete (схема: tools/sql/app-heroes.sql).
 // Таблицы старых листов (heroes, hero_history) приложение не читает и не пишет.
 //
 // Ключ публичный (publishable): он только открывает две функции. Героя находит его код (32 знака),
@@ -23,6 +23,7 @@ export const cloudId = (id) => /^[0-9a-f]{32}$/.test(id);
  * @typedef {Object} Cloud
  * @property {(id: string, hero: any, base: number) => Promise<{ok: true, rev: number, conflict: boolean} | {ok: false, why: string}>} save
  * @property {(id: string) => Promise<{ok: true, found: false} | {ok: true, found: true, rev: number, hero: any} | {ok: false, why: string}>} load
+ * @property {(id: string) => Promise<{ok: true, found: boolean} | {ok: false, why: string}>} [remove]  удалить (мягко: сервер прячет запись, копия остаётся в истории)
  */
 
 /**
@@ -73,6 +74,12 @@ export function makeCloud(o = {}) {
       const rev = Number(r.data.rev);
       if (!Number.isInteger(rev) || !r.data.data) return { ok: false, why: 'непонятный ответ сервера' };
       return { ok: true, found: true, rev, hero: r.data.data };
+    },
+    async remove(id) {
+      if (!cloudId(id)) return { ok: true, found: false };
+      const r = await rpc('app_hero_delete', { p_id: id });
+      if (!r.ok) return { ok: false, why: r.why };
+      return { ok: true, found: r.data === true };
     },
   };
 }

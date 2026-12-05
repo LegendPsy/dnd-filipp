@@ -36,7 +36,8 @@ export const TABS = [
 
 /**
  * @param {HTMLElement} root <main id="app">
- * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void }} opts
+ * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
+ *           onHome?: () => void, onDelete?: () => void }} opts  onHome/onDelete — кнопка «Герои» в шапке (в самом приложении)
  */
 export function mountSheet(root, opts) {
   enablePress(document);
@@ -99,6 +100,7 @@ export function mountSheet(root, opts) {
   function draw() {
     sheet = derive(j.hero, rules);
     drawHead(head, j.hero, sheet, rules);
+    if (opts.onHome) head.append(heroesBtn());
     for (const t of TABS) {
       tabBtns[t.id].classList.toggle('is-on', t.id === tab);
       tabBtns[t.id].setAttribute('aria-current', t.id === tab ? 'page' : 'false');
@@ -108,6 +110,42 @@ export function mountSheet(root, opts) {
     pane.replaceChildren();
     if (t.mount) t.mount(pane, ctx);
     else drawSoon(pane, t.n);
+  }
+
+  /** «Герои»: на главную и удаление героя (удаляет только второе нажатие). */
+  function heroesBtn() {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'head-menu';
+    b.textContent = 'Герои';
+    b.addEventListener('click', () => drawer.show({
+      title: j.hero.who?.name || 'Герой',
+      body: (box) => {
+        const home = document.createElement('button');
+        home.type = 'button';
+        home.className = 'menu-go';
+        home.textContent = 'На главную';
+        home.addEventListener('click', () => opts.onHome?.());
+        box.append(home);
+        if (!opts.onDelete) return;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'menu-del';
+        del.textContent = 'Удалить героя';
+        let armed = false;
+        del.addEventListener('click', () => {
+          if (!armed) {
+            armed = true;
+            del.classList.add('is-armed');
+            del.textContent = 'Нажми ещё раз: герой удалится с телефона и с сервера';
+            return;
+          }
+          opts.onDelete?.();
+        });
+        box.append(del);
+      },
+    }));
+    return b;
   }
 
   draw();
