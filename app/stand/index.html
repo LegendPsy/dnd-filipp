@@ -100,19 +100,12 @@
         <button class="mode" role="tab" data-mode="world" aria-selected="false">Частицы</button>
         <button class="mode" role="tab" data-mode="signs" aria-selected="false">Знаки</button>
       </div>
-      <!-- B5: знаки на панели — нить концентрации, состояния, фишки. -->
+      <!-- B5: знаки на панели — стекло концентрации, состояния, фишки. -->
       <div class="pane" data-pane="signs" hidden>
-        <div class="row" role="radiogroup" aria-label="Куда привязана нить">
-          <span class="row-label">Нить</span>
-          <button class="btn anc" data-anchor="frame" role="radio" aria-checked="true">Край рамы</button>
-          <button class="btn anc" data-anchor="seam" role="radio" aria-checked="false">Шов</button>
-          <button class="btn anc" data-anchor="knot" role="radio" aria-checked="false">Узелок</button>
-        </div>
         <div class="row">
-          <button class="btn" id="conc-start">Концентрация</button>
+          <button class="btn" id="conc-start" aria-pressed="false">Концентрация</button>
           <button class="btn" id="conc-ok">Урон: устоял</button>
           <button class="btn" id="conc-fail">Урон: провал</button>
-          <button class="btn" id="conc-end">Отпустить</button>
         </div>
         <div class="row" aria-label="Состояния">
           <button class="btn cond" data-cond="prone" aria-pressed="false">Сбит с ног</button>

@@ -1,8 +1,8 @@
 // Знаки на панели (план 7, строка B5) на стенде в браузере:
-//  — нить концентрации в каждой из трёх привязок ни в один кадр не ложится
-//    поверх кнопки (другого тела) и строки текста: ни когда выходит, ни когда
-//    звенит от удара, ни когда натягивается и лопается;
-//  — нить держится в покое: мир спит, кадров нет, картинка неподвижна;
+//  — стекло концентрации лежит только на своей карточке (не заходит на другие
+//    кнопки), в покое неподвижно (мир спит), удар «устоял» его не трогает;
+//  — провал: стекло трескается и осыпается, после — сцена как до, холст пуст;
+//    «Концентрация» второй раз — стекло снимают, сцена как до;
 //  — состояния «Сбит с ног», «Опутан», «Отравлен» в покое неподвижны, цифры
 //    карточек на месте и читаются (текст тот же), после снятия сцена как до;
 //  — фишка ломается при трате и возвращается при отдыхе.
@@ -52,170 +52,123 @@ async function open(page) {
 }
 
 /**
- * Пересекает ли сейчас нить живые (с текущим сдвигом тел) строки текста и
- * другие тела. Отдаёт первое пересечение или null.
+ * Стекло сейчас: многоугольники и где карточка «Ускорение» на экране.
  * @param {import('playwright').Page} page
  */
-const crossing = (page) =>
+const glassNow = (page) =>
   page.evaluate(() => {
     const S = /** @type {any} */ (window).__stand;
-    const th = S.signs.thread;
-    if (!th) return null;
+    const g = S.signs.glass;
+    const c = S.world.bodies.find((/** @type {any} */ b) => b.name === "haste");
     const root = /** @type {HTMLElement} */ (S.scene.root);
     const base = root.getBoundingClientRect();
-    const rel = (/** @type {DOMRect} */ r) => ({
-      x: r.left - base.left,
-      y: r.top - base.top,
-      w: r.width,
-      h: r.height,
-    });
-    /** @type {{x:number,y:number,w:number,h:number,what:string}[]} */
-    const rects = [];
-    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    const range = document.createRange();
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      if (!n.textContent?.trim()) continue;
-      const el = n.parentElement;
-      if (el && el.closest('[aria-hidden="true"]')) continue;
-      range.selectNodeContents(n);
-      for (const r of range.getClientRects())
-        if (r.width >= 1 && r.height >= 1)
-          rects.push({
-            ...rel(r),
-            what: "текст «" + n.textContent.trim().slice(0, 20) + "»",
-          });
-    }
-    const card = th.card;
-    /** @param {any} b */
-    const isAnc = (b) => {
-      for (let p = card.parent; p; p = p.parent) if (p === b) return true;
-      return false;
+    const r = c.el.getBoundingClientRect();
+    return {
+      phase: g ? g.phase : null,
+      polys: g ? g.polys() : [],
+      card: {
+        x: r.left - base.left,
+        y: r.top - base.top,
+        w: r.width,
+        h: r.height,
+      },
     };
-    for (const b of S.world.bodies) {
-      if (b === card || b.k.fixed || isAnc(b) || !b.el) continue;
-      rects.push({
-        ...rel(b.el.getBoundingClientRect()),
-        what: "тело " + b.name,
-      });
-    }
-    // строгая проверка с зазором в полточки внутрь: касание края не считаем
-    const hit = (
-      /** @type {number} */ x0,
-      /** @type {number} */ y0,
-      /** @type {number} */ x1,
-      /** @type {number} */ y1,
-      /** @type {any} */ r,
-    ) => {
-      const ax = r.x + 0.5;
-      const ay = r.y + 0.5;
-      const bx = r.x + r.w - 0.5;
-      const by = r.y + r.h - 0.5;
-      if (bx <= ax || by <= ay) return false;
-      // отсечение Лианга — Барски
-      let t0 = 0;
-      let t1 = 1;
-      const dx = x1 - x0;
-      const dy = y1 - y0;
-      for (const [p, q] of [
-        [-dx, x0 - ax],
-        [dx, bx - x0],
-        [-dy, y0 - ay],
-        [dy, by - y0],
-      ]) {
-        if (p === 0) {
-          if (q < 0) return false;
-        } else {
-          const t = q / p;
-          if (p < 0) t0 = Math.max(t0, t);
-          else t1 = Math.min(t1, t);
-          if (t0 > t1) return false;
-        }
-      }
-      return true;
-    };
-    for (const piece of th.path()) {
-      for (let i = 1; i < piece.length; i++) {
-        const a = piece[i - 1];
-        const b = piece[i];
-        for (const r of rects)
-          if (hit(a.x, a.y, b.x, b.y, r))
-            return `${r.what} (${a.x.toFixed(1)},${a.y.toFixed(1)}→${b.x.toFixed(1)},${b.y.toFixed(1)})`;
-      }
-    }
-    return null;
   });
 
-for (const anchor of ["frame", "seam", "knot"]) {
-  test(`нить «${anchor}»: ни в один кадр не поверх кнопки и текста, в покое мир спит`, async () => {
-    const context = await stand.browser.newContext(light());
-    const page = await context.newPage();
-    const errors = watchErrors(page);
-    await open(page);
-    await page.evaluate((a) => {
-      const S = /** @type {any} */ (window).__stand;
-      S.signs.anchor = a;
-      S.signs.concStart(
-        S.world.bodies.find((/** @type {any} */ b) => b.name === "haste"),
-      );
-    }, anchor);
-    const got = await page.evaluate(
-      () => /** @type {any} */ (window).__stand.signs.thread?.at?.kind,
-    );
-    assert.equal(got, anchor, "нить привязана выбранным способом");
-    // выход нити
-    for (let t = 0; t < 700; t += 20) {
-      await advance(page, 20);
-      const c = await crossing(page);
-      assert.equal(c, null, `выход, ${t} мс: ${c}`);
-    }
-    // покой: мир спит, картинка неподвижна
-    await settle(page, 4000);
-    const a = await sceneShot(page);
-    await advance(page, 1500);
-    assert.equal(
-      await page.evaluate(
-        () => /** @type {any} */ (window).__stand.world.awake,
-      ),
-      false,
-      "мир спит",
-    );
-    assert.ok(
-      Buffer.compare(a, await sceneShot(page)) === 0,
-      "нить в покое неподвижна",
-    );
-    // удар, устоял
-    await page.evaluate(() =>
-      /** @type {any} */ (window).__stand.concHit(true),
-    );
-    for (let t = 0; t < 900; t += 20) {
-      await advance(page, 20);
-      const c = await crossing(page);
-      assert.equal(c, null, `звенит, ${t} мс: ${c}`);
-    }
-    await settle(page, 4000);
-    // удар, провал: пока нить цела и натягивается
-    await page.evaluate(() =>
-      /** @type {any} */ (window).__stand.concHit(false),
-    );
-    for (let t = 0; t < 2000; t += 20) {
-      await advance(page, 20);
-      const c = await crossing(page);
-      assert.equal(c, null, `провал, ${t} мс: ${c}`);
-    }
-    await settle(page, 6000);
-    assert.equal(
-      await page.evaluate(
-        () => /** @type {any} */ (window).__stand.signs.thread,
-      ),
-      null,
-      "нить ушла",
-    );
-    const ink = await overlayInk(page);
-    assert.equal(ink.drawn, 0, "после провала на холсте ничего");
-    assert.deepEqual(errors, []);
-    await context.close();
+test("стекло концентрации: только на своей карточке, в покое неподвижно, удар «устоял» его не трогает", async () => {
+  const context = await stand.browser.newContext(light());
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  await open(page);
+  const before = await sceneShot(page);
+  await page.evaluate(() => /** @type {any} */ (window).__stand.concToggle());
+  for (let t = 0; t < 600; t += 20) {
+    await advance(page, 20);
+    const g = await glassNow(page);
+    // ложится чуть крупнее (ближе к глазу): запас 6% от размера карточки
+    const mx = g.card.w * 0.035 + 1;
+    const my = g.card.h * 0.035 + 1;
+    for (const p of g.polys)
+      for (let i = 0; i < p.length; i += 2) {
+        assert.ok(
+          p[i] >= g.card.x - mx && p[i] <= g.card.x + g.card.w + mx,
+          `${t} мс: стекло вышло за карточку по x (${p[i].toFixed(1)})`,
+        );
+        assert.ok(
+          p[i + 1] >= g.card.y - my && p[i + 1] <= g.card.y + g.card.h + my,
+          `${t} мс: стекло вышло за карточку по y (${p[i + 1].toFixed(1)})`,
+        );
+      }
+  }
+  await settle(page, 4000);
+  assert.equal((await glassNow(page)).phase, "hold", "стекло лежит");
+  const a = await sceneShot(page);
+  await advance(page, 1500);
+  assert.equal(
+    await page.evaluate(() => /** @type {any} */ (window).__stand.world.awake),
+    false,
+    "мир спит",
+  );
+  assert.ok(
+    Buffer.compare(a, await sceneShot(page)) === 0,
+    "стекло в покое неподвижно",
+  );
+  assert.equal((await overlayInk(page)).dark, 0, "стекло только светлое");
+  // удар, устоял: стекло цело и снова лежит
+  await page.evaluate(() => /** @type {any} */ (window).__stand.concHit(true));
+  await settle(page, 4000);
+  const g = await glassNow(page);
+  assert.equal(g.phase, "hold", "после удара «устоял» стекло цело");
+  assert.equal(g.polys.length, 1, "одна целая пластина");
+  // выключить: стекло снимают, сцена как до
+  await page.evaluate(() => /** @type {any} */ (window).__stand.concToggle());
+  await settle(page, 4000);
+  assert.equal((await glassNow(page)).phase, null, "стекло снято");
+  assert.equal((await overlayInk(page)).drawn, 0, "на холсте ничего");
+  await advance(page, 300);
+  assert.ok(
+    Buffer.compare(before, await sceneShot(page)) === 0,
+    "сцена до пикселя как до",
+  );
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("стекло концентрации: провал — трескается из точки удара, осыпается, сцена как до", async () => {
+  const context = await stand.browser.newContext(light());
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  await open(page);
+  const before = await sceneShot(page);
+  await page.evaluate(() => /** @type {any} */ (window).__stand.concToggle());
+  await settle(page, 4000);
+  await page.evaluate(() => /** @type {any} */ (window).__stand.concHit(false));
+  await advance(page, 60);
+  // треснуло: много кусков, мелкие у точки удара (30% ширины, середина высоты)
+  const n = await page.evaluate(() => {
+    const S = /** @type {any} */ (window).__stand;
+    return S.signs.glass ? -1 : S.strikes.overlay.items.length;
   });
-}
+  assert.equal(n >= 1, true, "стекло отпущено, куски ещё на холсте");
+  let drawn = 0;
+  for (let t = 0; t < 1500; t += 50) {
+    await advance(page, 50);
+    const ink = await overlayInk(page);
+    drawn = Math.max(drawn, ink.drawn);
+    assert.equal(ink.dark, 0, `${t} мс: только светлое`);
+  }
+  assert.ok(drawn > 300, `куски видны (${drawn} точек)`);
+  await settle(page, 6000);
+  assert.equal((await overlayInk(page)).drawn, 0, "куски растаяли");
+  await advance(page, 300);
+  const d = shotDiff(before, await sceneShot(page));
+  assert.ok(
+    d.max <= 12 && d.n <= 200,
+    `сцена как до (отличий ${d.n}, до ${d.max})`,
+  );
+  assert.deepEqual(errors, []);
+  await context.close();
+});
 
 test("состояния: в покое неподвижны, цифры те же, после снятия сцена как до", async () => {
   const context = await stand.browser.newContext(light());

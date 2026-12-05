@@ -282,6 +282,7 @@ let spellEls = [];
 /** @param {boolean} on */
 function showSpells(on) {
   signs.clear();
+  document.getElementById("conc-start")?.setAttribute("aria-pressed", "false");
   for (const b of document.querySelectorAll(".cond[data-cond]"))
     b.setAttribute("aria-pressed", "false");
   for (const el of spellEls) el.remove();
@@ -304,39 +305,49 @@ function showSpells(on) {
   scene.scan();
 }
 const spellCard = () => world.bodies.find((b) => b.name === "haste");
-const ancBtns = /** @type {NodeListOf<HTMLButtonElement>} */ (
-  document.querySelectorAll(".anc[data-anchor]")
-);
+const concBtn = document.getElementById("conc-start");
 function signsHint() {
-  return signs.thread
-    ? "Нить держит «Ускорение» · нажми «Урон»"
-    : "Нажми и потяни карточку: у пальца есть вес · «Концентрация»: выйдет нить";
+  return signs.glass
+    ? "«Ускорение» под стеклом · нажми «Урон»"
+    : "Нажми и потяни карточку: у пальца есть вес · «Концентрация»: карточку покроет стекло";
 }
-for (const b of ancBtns) {
-  b.addEventListener("click", () => {
-    signs.anchor = /** @type {any} */ (b.dataset.anchor);
-    for (const x of ancBtns) x.setAttribute("aria-checked", String(x === b));
-  });
+/** Кнопка «Концентрация» показывает, есть ли стекло. */
+function concShown() {
+  concBtn?.setAttribute("aria-pressed", String(!!signs.glass));
 }
 /**
  * Урон по карточке заклинания и проверка концентрации (как в бою: удар,
- * волна доходит до карточки, нить держит или рвётся).
+ * волна доходит до карточки, стекло держится или трескается из точки удара).
  * @param {boolean} ok
  */
 function concHit(ok) {
   const c = spellCard();
   if (!c) return;
-  if (!signs.thread) signs.concStart(c, { quick: true });
+  if (!signs.glass) signs.concStart(c, { quick: true });
   const r = c.rect;
-  strikeText = ok ? "Устоял: нить звенит" : "Провал: нить порвалась";
-  scene.hit({ x: r.x + r.w * 0.3, y: r.y + r.h * 0.5, power: 3 });
-  world.after(40, () => signs.concCheck(ok));
+  const at = { x: r.x + r.w * 0.3, y: r.y + r.h * 0.5 };
+  strikeText = ok ? "Устоял: стекло цело" : "Провал: стекло треснуло";
+  scene.hit({ ...at, power: 3 });
+  world.after(40, () => {
+    signs.concCheck(ok, at);
+    concShown();
+  });
+  concShown();
 }
-document.getElementById("conc-start")?.addEventListener("click", () => {
+/** Концентрация: включить или выключить. */
+function concToggle() {
   const c = spellCard();
-  if (c) signs.concStart(c);
-  strikeText = "Нить привязана";
-});
+  if (!c) return;
+  if (signs.glass) {
+    signs.concEnd();
+    strikeText = "Концентрация отпущена";
+  } else {
+    signs.concStart(c);
+    strikeText = "Концентрация: карточка под стеклом";
+  }
+  concShown();
+}
+concBtn?.addEventListener("click", concToggle);
 document
   .getElementById("conc-ok")
   ?.addEventListener("click", () => concHit(true));
@@ -381,10 +392,6 @@ document.getElementById("chip-gain")?.addEventListener("click", gainChip);
 document.getElementById("chip-rest")?.addEventListener("click", () => {
   signs.play({ type: "rest", kind: "long" });
   strikeText = "Отдых: ячейки на месте";
-});
-document.getElementById("conc-end")?.addEventListener("click", () => {
-  strikeText = "Концентрация отпущена";
-  signs.concEnd();
 });
 
 // ── кубики ──
@@ -716,6 +723,7 @@ Object.assign(window, {
     setKind,
     signs,
     concHit,
+    concToggle,
     toggleCond,
     pressAt,
     spendChip,
