@@ -1,4 +1,4 @@
-// Воин как данные (этап F): rules/2014/classes/fighter/ — класс, архетипы «Книги игрока», боевые стили, приёмы.
+// Воин как данные (этап F): rules/2014/classes/fighter/ — класс, десять архетипов всех книг 2014, боевые стили, приёмы, выстрелы, руны.
 // Цифры сверяются с таблицами книги, переписанными руками ниже (FIGHTER_BOOK, EK_BOOK), а не с формулами данных.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,7 +31,7 @@ const EK_BOOK = {
   16: [3, 11, [4, 3, 3]], 17: [3, 11, [4, 3, 3]], 18: [3, 11, [4, 3, 3]], 19: [3, 12, [4, 3, 3, 1]], 20: [3, 13, [4, 3, 3, 1]],
 };
 
-const ARCHETYPES = ['champion', 'battle-master', 'eldritch-knight'];
+const ARCHETYPES = ['champion', 'battle-master', 'eldritch-knight', 'purple-dragon-knight', 'arcane-archer', 'cavalier', 'samurai', 'echo-knight', 'psi-warrior', 'rune-knight'];
 
 /** Модификатор Телосложения проверочного воина (14, +1 на 4, 6, 8, 12, 14, 16 уровнях; на 19-м уже 20). @param {number} L */
 const conMod = (L) => {
@@ -65,13 +65,15 @@ function run(hero, cmds, vals = []) {
 /** Отказ команды целиком. @param {any} hero @param {any} cmd */
 const refusal = (hero, cmd) => apply(hero, cmd, rules, { src: () => 0 }).no;
 
-test('в rules/2014 воин, три архетипа PHB, 11 боевых стилей, 23 приёма; подставной набор без ошибок', () => {
+test('в rules/2014 воин, десять архетипов, 11 боевых стилей, 23 приёма, 8 выстрелов, 6 рун; подставной набор без ошибок', () => {
   const b = rules2014();
   assert.ok(b.classes.some((/** @type {any} */ c) => c.id === 'fighter'));
   assert.deepEqual(b.subclasses.filter((/** @type {any} */ s) => s.cls === 'fighter').map((/** @type {any} */ s) => s.id), ARCHETYPES);
   assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'fighting-style').length, 11);
   assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'maneuver').length, 23);
   assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'maneuver' && o.book === 'phb').length, 16);
+  assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'arcane-shot').length, 8);
+  assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'rune').length, 6);
   assert.deepEqual(checkRules(bundle), []);
 });
 
@@ -269,4 +271,82 @@ test('черты: «Воинский адепт» даёт два приёма �
   assert.equal(ma.res[0].die, 6);
   const fi = b.feats.find((/** @type {any} */ f) => f.id === 'fighting-initiate');
   assert.deepEqual(fi.choose[0].from, { grp: 'fighting-style' });
+});
+
+/** Сколько выбрано по выбору id за все уровни. @param {any} hero @param {string} id */
+const picked = (hero, id) => hero.build.lv.flatMap((/** @type {any} */ e) => [e.picks[id] ?? []].flat());
+
+test('Мистический лучник: 2 выстрела до отдыха; вариантов 2, 3, 4, 5, 6; урон 2к6 → 4к6 на 18; Всегда готовый выстрел', () => {
+  const rows = [[3, 2], [7, 3], [10, 4], [15, 5], [18, 6]];
+  for (const [L, n] of rows) {
+    const { hero, sh } = at('arcane-archer', L);
+    assert.equal(sh.res['arcane-shot'].max, 2, `уровень ${L}`);
+    assert.equal(picked(hero, 'arcane-shots').length, n, `уровень ${L}: вариантов`);
+  }
+  const dmg = (/** @type {number} */ L) => at('arcane-archer', L).sh.acts.find((/** @type {any} */ a) => a.id === 'shot-beguiling-arrow').dmg[0].d;
+  assert.match(dmg(3), /^2(d|к)6$/);
+  assert.match(dmg(18), /^4(d|к)6$/);
+  const s3 = at('arcane-archer', 3).sh;
+  assert.equal(s3.acts.find((/** @type {any} */ a) => a.id === 'shot-banishing-arrow').save.dc, 8 + 2 + s3.mod.int);
+  assert.ok(picked(at('arcane-archer', 3).hero, 'arcane-archer-cantrip').length === 1, 'заговор лучника');
+  const h15 = at('arcane-archer', 15).hero;
+  h15.state.res = { 'arcane-shot': 2 };
+  assert.equal(run(h15, [{ t: 'roll.init' }]).hero.state.res['arcane-shot'], 1);
+});
+
+test('Самурай: Боевой дух 3 раза, 5/10/15 временных хитов и преимущество на атаки оружием до конца хода', () => {
+  for (const [L, thp] of [[3, 5], [10, 10], [15, 15]]) {
+    const { hero, sh } = at('samurai', L);
+    assert.equal(sh.res['fighting-spirit'].max, 3);
+    hero.state.turn = { round: 1, me: true, used: {} };
+    const r = run(hero, [{ t: 'use', act: 'fighting-spirit' }]);
+    assert.equal(r.hero.state.hp.temp, thp, `уровень ${L}`);
+    assert.ok(r.hero.state.act.some((/** @type {any} */ a) => a.id === 'fighting-spirit'));
+  }
+  assert.ok(at('samurai', 7).sh.prof.saves.includes('wis'), 'Изысканный придворный: спасброски Мудрости');
+  const h = at('samurai', 10).hero;
+  h.state.res = { 'fighting-spirit': 3 };
+  assert.equal(run(h, [{ t: 'roll.init' }]).hero.state.res['fighting-spirit'], 2, 'Неутомимый дух');
+});
+
+test('Пси-воин: костей вдвое больше бонуса мастерства, к6 → к8 (5) → к10 (11) → к12 (17); удар костью + Интеллект', () => {
+  for (const [L, pb, die] of [[3, 2, 6], [5, 3, 8], [11, 4, 10], [17, 6, 12]]) {
+    const r = at('psi-warrior', L).sh.res['psionic-energy'];
+    assert.equal(r.max, pb * 2, `уровень ${L}: костей`);
+    assert.equal(r.die, die, `уровень ${L}: кость`);
+  }
+  const { hero } = at('psi-warrior', 5);
+  hero.state.turn = { round: 1, me: true, used: {} };
+  const r = run(hero, [{ t: 'use', act: 'psionic-strike' }], [4]);
+  const roll = r.hero.log.find((/** @type {any} */ x) => x.id === r.out.use.rolls[0]);
+  assert.equal(roll.dice[0].d, 8);
+  assert.ok(at('psi-warrior', 10).sh.defense.res.includes('psy'), 'Защищённый разум');
+  assert.ok(at('psi-warrior', 18).sh.spells.some((/** @type {any} */ s) => s.id === 'telekinesis'), 'Мастер телекинеза');
+});
+
+test('Рыцарь рун: руны 2, 3, 4, 5; Мощь великана раз — бонус мастерства; руна пробуждается раз, с 15 — дважды', () => {
+  for (const [L, n] of [[3, 2], [7, 3], [10, 4], [15, 5]]) assert.equal(picked(at('rune-knight', L).hero, 'runes').length, n, `уровень ${L}`);
+  const s3 = at('rune-knight', 3).sh;
+  assert.equal(s3.res['giants-might'].max, 2);
+  assert.ok(s3.langs.includes('giant'));
+  assert.equal(s3.res['cloud-rune'].max, 1);
+  assert.equal(at('rune-knight', 15).sh.res['cloud-rune'].max, 2);
+  const { hero } = at('rune-knight', 3);
+  hero.state.turn = { round: 1, me: true, used: {} };
+  const r = run(hero, [{ t: 'use', act: 'giants-might' }]);
+  assert.ok(derive(r.hero, rules).acts.find((/** @type {any} */ a) => a.id === 'giants-might-hit').ok !== false, 'удар великана доступен, пока идёт Мощь');
+});
+
+test('Рыцарь пурпурного дракона, Кавалерист, Рыцарь эха: цифры умений', () => {
+  const pdk = at('purple-dragon-knight', 7).sh;
+  assert.equal(pdk.skills.persuasion.v, pdk.mod.cha + pdk.pb * 2, 'Королевский посланник: двойной бонус');
+  const cav = at('cavalier', 7).sh;
+  assert.equal(cav.res['unwavering-strike'].max, Math.max(1, cav.mod.str));
+  assert.equal(cav.res['warding-maneuver'].max, Math.max(1, cav.mod.con));
+  const echo = at('echo-knight', 3).sh;
+  assert.equal(echo.res['unleash-incarnation'].max, Math.max(1, echo.mod.con));
+  assert.equal(echo.x.echo_ac, 14 + echo.pb);
+  const e18 = at('echo-knight', 18).hero;
+  e18.state.res = { 'unleash-incarnation': derive(e18, rules).res['unleash-incarnation'].max };
+  assert.equal(run(e18, [{ t: 'roll.init' }]).hero.state.res['unleash-incarnation'], derive(e18, rules).res['unleash-incarnation'].max - 1, 'Легион одного');
 });

@@ -9,6 +9,8 @@ import { druid, druidCircles, landTerrains } from './classes/druid/index.js';
 import { fighter, fighterArchetypes } from './classes/fighter/index.js';
 import { fightingStyles } from './options/fighting-styles.js';
 import { maneuvers } from './options/maneuvers.js';
+import { arcaneShots } from './options/arcane-shots.js';
+import { runes } from './options/runes.js';
 import { metamagic } from './options/metamagic.js';
 import { common } from './common.js';
 import { spells } from './spells/index.js';
@@ -27,7 +29,7 @@ export function rules2014() {
     edition: '2014',
     classes: [sorcerer, druid, fighter],
     subclasses: [...sorcererOrigins, ...druidCircles, ...fighterArchetypes],
-    options: [...metamagic, ...landTerrains, ...bgFeatureOptions, ...fightingStyles, ...maneuvers],
+    options: [...metamagic, ...landTerrains, ...bgFeatureOptions, ...fightingStyles, ...maneuvers, ...arcaneShots, ...runes],
     common,
     races: [...races],
     backgrounds: [...backgrounds],

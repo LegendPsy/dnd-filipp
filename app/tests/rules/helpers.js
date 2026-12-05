@@ -147,7 +147,9 @@ export function autoPick(hero, rules, due, maxLvl) {
       picks[d.id] = list.filter((/** @type {string} */ s) => !['deception', 'sleight-of-hand'].includes(s)).slice(0, d.n);
     } else if (f.spells) {
       const lv = f.spells.lvl;
-      const want = (/** @type {any} */ s) => /^tst-/.test(s.id) && (Array.isArray(lv) ? lv.includes(s.lvl) : s.lvl >= 1 && s.lvl <= maxLvl);
+      // названные заклинания (Мистический лучник: «Фокусы» или «Искусство друидов») — из них; иначе учебные заглушки
+      const want = f.spells.ids ? (/** @type {any} */ s) => f.spells.ids.includes(s.id)
+        : (/** @type {any} */ s) => /^tst-/.test(s.id) && (Array.isArray(lv) ? lv.includes(s.lvl) : s.lvl >= 1 && s.lvl <= maxLvl);
       const pool = [...rules.spells.values()].filter(want).sort((/** @type {any} */ a, /** @type {any} */ b) => b.lvl - a.lvl || a.id.localeCompare(b.id));
       picks[d.id] = pool.filter((s) => !taken.has(s.id)).slice(0, d.n).map((s) => s.id);
     } else if (f.grp) {
