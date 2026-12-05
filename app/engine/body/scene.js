@@ -47,7 +47,7 @@ export function createScene(root, opts = {}) {
       write(b) {
         const el = /** @type {HTMLElement|null} */ (b.el);
         if (!el) return;
-        if (!b.moving) {
+        if (!b.moving && !b.rest) {
           if (b._t) {
             el.style.transform = '';
             b._t = '';

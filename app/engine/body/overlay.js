@@ -48,6 +48,9 @@ import { placeOf } from './place.js';
  * @property {(it: Item) => void} [end]    когда угас
  * @property {boolean} gl          рисуется на холсте WebGL
  * @property {boolean} low         простой рисунок (телефон признан слабым к рождению рисунка); до конца жизни тот же
+ * @property {boolean} stay        неподвижная картинка, которая лежит, пока её не отпустят (B5: знаки
+ *                                 состояний, нить концентрации). Кадров не просит: перерисовывается,
+ *                                 когда мир и так не спит (тела движутся) или рисунок сам занят (busy)
  */
 
 /**
@@ -362,7 +365,9 @@ export function createOverlay(scene, opts = {}) {
       // простой ли рисунок, решается при рождении и до конца жизни не меняется:
       // одобренный вид не тускнеет посреди удара от пары долгих кадров
       low: slowPhone,
+      stay: !!it.stay,
     };
+    if (item.stay) item.life = Infinity;
     env.still = world.still;
     env.low = item.low;
     env.gl = item.gl;
@@ -385,8 +390,12 @@ export function createOverlay(scene, opts = {}) {
   let skipN = 0;
   const SKIP = 3;
 
+  /** Холст уже прожил этот кадр сам (знакам в обработчике кадра второй раз не жить). */
+  let steppedNow = false;
+
   /** @param {number} ms */
   function step(ms) {
+    steppedNow = true;
     if (grace > 0) grace--;
     else if (rung < LADDER.length && shown && ++since > WARM) {
       recent.push(ms > world.slowLimit ? 1 : 0);
@@ -422,11 +431,56 @@ export function createOverlay(scene, opts = {}) {
       skipN = 0;
       draw();
     }
-    if (!items.length) {
+    // остались только неподвижные знаки (B5): кадров больше не просим,
+    // картинка лежит на холсте, пока мир спит
+    if (!items.some(live)) {
       active = false;
       return false;
     }
     return true;
+  }
+
+  /** Рисунку нужны кадры: обычный — всегда, неподвижный знак — пока сам занят. @param {Item} it */
+  function live(it) {
+    return !it.stay || !!PAINT[it.paint].busy?.(it);
+  }
+
+  /**
+   * Мир не спит по своим причинам (удар, палец), а холст отдыхает: лежат только
+   * неподвижные знаки. Тела под ними двигаются — знаки едут с ними, поэтому
+   * в каждом таком кадре они живут и перерисовываются. Знак занят (нить
+   * качнулась) — холст снова просит кадры сам.
+   */
+  world.on('frame', (/** @type {number} */ dt) => {
+    const ran = steppedNow;
+    steppedNow = false;
+    if (ran || active || destroyed || !items.length) return;
+    const ms = dt * world.timeScale;
+    env.dt = ms;
+    env.still = world.still;
+    for (const it of items) {
+      it.t += ms;
+      if (it.t >= 0) PAINT[it.paint].tick?.(it, env, ms);
+    }
+    draw();
+    if (items.some(live)) {
+      active = true;
+      world.addActor(actor);
+      // мир в этом кадре уже решил, спать ли: дело на следующий кадр не даст ему уснуть
+      world.after(0, () => {});
+    }
+  });
+
+  /**
+   * Знак занят (нить натянулась, рвётся) или отпущен: холсту снова нужны кадры.
+   * Отпустить знак: it.stay = false и it.life = it.t + сколько ещё жить.
+   */
+  function stir() {
+    if (destroyed) return;
+    if (!active) {
+      active = true;
+      world.addActor(actor);
+    } else world.wake();
   }
 
   function draw() {
@@ -874,6 +928,11 @@ export function createOverlay(scene, opts = {}) {
     radius,
     clear,
     destroy,
+    stir,
+    /** Перерисовать сейчас (знак поменялся, а мир спит). */
+    redraw() {
+      draw();
+    },
     /** Что-то рисуется. */
     get busy() {
       return active;

@@ -287,3 +287,11 @@
   .tab { height: 46px; }
   .bar { min-height: 46px; }
 }
+
+/* B5: карточки заклинаний — третий ряд, только в режиме «Знаки» */
+.cards.with-spells { grid-template-rows: repeat(3, 1fr); }
+.card.spell { grid-column: span 2; }
+.card.spell.one { grid-column: span 1; }
+.card.spell .lvl { font-size: 11px; color: var(--c-ink-soft); }
+.card.spell .sp { font: 600 17px/1.1 var(--f-title); color: var(--c-ink); }
+.btn.anc[aria-checked='true'] { border-color: rgba(243, 217, 164, 0.55); background: rgba(243, 217, 164, 0.13); color: var(--c-light); }

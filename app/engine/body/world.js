@@ -66,6 +66,8 @@ export function evenStep(ring, count, tmp, need = STEP_N) {
 
 // Порог покоя по каналам: x, y (px), поворот, наклоны (градусы), проминание (доля).
 const EPS_P = [0.05, 0.05, 0.02, 0.03, 0.03, 0.0004];
+/** Место покоя по умолчанию: ноль по всем каналам. */
+const ZERO = new Float64Array(6);
 const EPS_V = [0.003, 0.003, 0.002, 0.003, 0.003, 0.00003];
 /** Отскок от упора хода и от соседа (0 — вязко, 1 — как мячик). */
 const BOUNCE = 0.35;
@@ -98,6 +100,7 @@ const WALL_BOUNCE = 0.5;
  * @property {string} [_t]       последний записанный transform (переходник)
  * @property {{until: number, w: number, c: number}|null} [tn]  временная настройка пружины (tune)
  * @property {number} [lockUntil] до этого времени мира тело сковано (lock): стоит, где застало
+ * @property {Float64Array|null} [rest] своё место покоя по каналам CH (pose, B5: «Сбит с ног»); нет — ноль
  */
 
 /**
@@ -515,6 +518,40 @@ export class World {
     this.wake();
   }
 
+  /**
+   * Своё место покоя тела (B5, знаки состояний: «Сбит с ног» — панель лежит
+   * под наклоном). Пружина ведёт тело к нему и держит там; в покое тело
+   * стоит в нём неподвижно (transform остаётся, кадров нет). null — снова
+   * вёрстка. Каналы: x, y (px), r (градусы), tx, ty (градусы), s (доля).
+   * Без движения (still) тело встаёт туда сразу.
+   * @param {Body} b
+   * @param {{x?: number, y?: number, r?: number, tx?: number, ty?: number, s?: number}|null} pose
+   */
+  pose(b, pose) {
+    if (b.k.fixed) return;
+    if (!pose) b.rest = null;
+    else {
+      const r = new Float64Array(NCH);
+      r[CH.X] = pose.x ?? 0;
+      r[CH.Y] = pose.y ?? 0;
+      r[CH.R] = pose.r ?? 0;
+      r[CH.TX] = pose.tx ?? 0;
+      r[CH.TY] = pose.ty ?? 0;
+      r[CH.S] = pose.s ?? 0;
+      b.rest = r;
+    }
+    if (this.still) {
+      b.p.set(b.rest ?? ZERO);
+      b.v.fill(0);
+      b._dirtyWrite = true;
+      b.moving = false;
+      this.adapter.write(b);
+      return;
+    }
+    b.moving = true;
+    this.wake();
+  }
+
   // ───────────── события ─────────────
 
   /**
@@ -710,8 +747,9 @@ export class World {
         } else b.tn = null;
       }
       // пружина с затуханием, полунеявный Эйлер (устойчив на мелком шаге)
+      const rest = b.rest;
       for (let i = 0; i < NCH; i++) {
-        let a = -ww2 * p[i] - cc * v[i];
+        let a = -ww2 * (rest ? p[i] - rest[i] : p[i]) - cc * v[i];
         if (i === CH.X) a += ax;
         else if (i === CH.Y) a += ay;
         else if (i === CH.TX) a += atx;
@@ -809,22 +847,26 @@ export class World {
     for (const b of this.bodies) {
       if (!b.moving) continue;
       const { p, v, k } = b;
-      const r = Math.hypot(p[CH.X], p[CH.Y]);
+      // упоры считаются от места покоя: у лежащей панели («Сбит с ног») свой ход вокруг него
+      const rs = b.rest ?? ZERO;
+      const ox = p[CH.X] - rs[CH.X];
+      const oy = p[CH.Y] - rs[CH.Y];
+      const r = Math.hypot(ox, oy);
       if (r > k.move) {
-        const nx = p[CH.X] / r;
-        const ny = p[CH.Y] / r;
-        p[CH.X] = nx * k.move;
-        p[CH.Y] = ny * k.move;
+        const nx = ox / r;
+        const ny = oy / r;
+        p[CH.X] = rs[CH.X] + nx * k.move;
+        p[CH.Y] = rs[CH.Y] + ny * k.move;
         const vn = v[CH.X] * nx + v[CH.Y] * ny;
         if (vn > 0) {
           v[CH.X] -= (1 + BOUNCE) * vn * nx;
           v[CH.Y] -= (1 + BOUNCE) * vn * ny;
         }
       }
-      clampCh(p, v, CH.R, k.rot, k.rot);
-      clampCh(p, v, CH.TX, k.tilt, k.tilt);
-      clampCh(p, v, CH.TY, k.tilt, k.tilt);
-      clampCh(p, v, CH.S, k.press, k.press * 0.5);
+      clampCh(p, v, CH.R, k.rot - rs[CH.R], k.rot + rs[CH.R]);
+      clampCh(p, v, CH.TX, k.tilt - rs[CH.TX], k.tilt + rs[CH.TX]);
+      clampCh(p, v, CH.TY, k.tilt - rs[CH.TY], k.tilt + rs[CH.TY]);
+      clampCh(p, v, CH.S, k.press - rs[CH.S], k.press * 0.5 + rs[CH.S]);
     }
   }
 
@@ -835,13 +877,14 @@ export class World {
       if (!b.moving) continue;
       if (b.lockUntil !== undefined && b.lockUntil > this.time) continue;
       let calm = true;
+      const rs = b.rest ?? ZERO;
       for (let i = 0; i < NCH && calm; i++) {
-        if (Math.abs(b.p[i]) > EPS_P[i] || Math.abs(b.v[i]) > EPS_V[i]) calm = false;
+        if (Math.abs(b.p[i] - rs[i]) > EPS_P[i] || Math.abs(b.v[i]) > EPS_V[i]) calm = false;
       }
       // без движения толчки в очереди пустые: ждать их незачем (иначе тело
       // числится движущимся и получает пустой transform)
       if (calm && (this.still || !this.pending.some((q) => q.body === b))) {
-        b.p.fill(0);
+        b.p.set(rs);
         b.v.fill(0);
         b.moving = false;
         b._dirtyWrite = true;

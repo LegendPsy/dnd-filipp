@@ -28,6 +28,7 @@ import { rollDie } from '../engine/core/dice.js';
 import { seeded } from '../engine/body/rand.js';
 import { acidSplash } from './proba/acid-splash.js';
 import { throwChalk } from './proba/chalk.js';
+import { createSigns } from '../engine/body/signs/index.js';
 
 const q = new URLSearchParams(location.search);
 const clock = q.get('clock') === 'virtual' ? virtualClock() : realClock();
@@ -82,7 +83,8 @@ btnVibro.addEventListener('click', () => {
 });
 
 // ── режим: кубики или виды урона ──
-/** @type {'dice'|'dmg'|'carry'|'world'} */
+/** @typedef {'dice'|'dmg'|'carry'|'world'|'signs'} Mode */
+/** @type {Mode} */
 let mode = 'dice';
 let kind = 'fire';
 /** Что написать, когда мир уснёт после удара с видом урона. */
@@ -90,13 +92,15 @@ let strikeText = '';
 const modes = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.mode'));
 const panes = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.pane'));
 const kindBtns = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.kind[data-kind]'));
-/** @param {'dice'|'dmg'|'carry'|'world'} m */
+/** @param {Mode} m */
 function setMode(m) {
+  if (m !== mode) showSpells(m === 'signs');
   mode = m;
   for (const b of modes) b.setAttribute('aria-selected', String(b.dataset.mode === m));
   // «Кубик урона» — те же 13 видов, только нажатие бросает кубик этого вида
   for (const p of panes) p.hidden = p.dataset.pane !== (m === 'carry' ? 'dmg' : m);
-  status.textContent = m === 'dice' ? 'Нажми: удар · Проведи: толчок · Держи: тянет' : m === 'world' ? toolHint() : kindHint();
+  status.textContent =
+    m === 'dice' ? 'Нажми: удар · Проведи: толчок · Держи: тянет' : m === 'world' ? toolHint() : m === 'signs' ? signsHint() : kindHint();
 }
 function kindHint() {
   return mode === 'carry' ? `Нажми на вид урона: летит к8 этого вида` : `${DAMAGE[kind].name} · нажми на панель или проведи пальцем`;
@@ -106,7 +110,7 @@ function setKind(k) {
   kind = k;
   for (const b of kindBtns) b.setAttribute('aria-checked', String(b.dataset.kind === k));
 }
-for (const b of modes) b.addEventListener('click', () => setMode(/** @type {'dice'|'dmg'|'carry'|'world'} */ (b.dataset.mode)));
+for (const b of modes) b.addEventListener('click', () => setMode(/** @type {Mode} */ (b.dataset.mode)));
 for (const b of kindBtns) {
   const K = DAMAGE[String(b.dataset.kind)];
   // цвет значка — главный цвет вида из таблицы реакций
@@ -206,6 +210,70 @@ btnAll.addEventListener('click', () => {
       }
     });
   });
+});
+
+// ── B5: знаки на панели ──
+const signs = createSigns({ scene, overlay: strikes.overlay });
+const cardsEl = /** @type {HTMLElement} */ (document.querySelector('.cards'));
+/** Карточки заклинаний: третий ряд, только в режиме «Знаки». @type {HTMLElement[]} */
+let spellEls = [];
+/** @param {boolean} on */
+function showSpells(on) {
+  signs.clear();
+  for (const el of spellEls) el.remove();
+  spellEls = [];
+  cardsEl.classList.toggle('with-spells', on);
+  if (on) {
+    for (const [name, lvl, sp, cls] of [
+      ['haste', 'III круг · концентрация', 'Ускорение', 'spell'],
+      ['shield', 'I круг · реакция', 'Щит', 'spell one'],
+    ]) {
+      const el = document.createElement('article');
+      el.className = `card ${cls}`;
+      el.dataset.body = 'card';
+      el.dataset.name = name;
+      el.innerHTML = `<span class="lvl">${lvl}</span><b class="sp">${sp}</b>`;
+      cardsEl.append(el);
+      spellEls.push(el);
+    }
+  }
+  scene.scan();
+}
+const spellCard = () => world.bodies.find((b) => b.name === 'haste');
+const ancBtns = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.anc[data-anchor]'));
+function signsHint() {
+  return signs.thread ? 'Нить держит «Ускорение» · ударь по карточке или нажми «Урон»' : '«Концентрация»: из карточки «Ускорение» выйдет нить';
+}
+for (const b of ancBtns) {
+  b.addEventListener('click', () => {
+    signs.anchor = /** @type {any} */ (b.dataset.anchor);
+    for (const x of ancBtns) x.setAttribute('aria-checked', String(x === b));
+  });
+}
+/**
+ * Урон по карточке заклинания и проверка концентрации (как в бою: удар,
+ * волна доходит до карточки, нить держит или рвётся).
+ * @param {boolean} ok
+ */
+function concHit(ok) {
+  const c = spellCard();
+  if (!c) return;
+  if (!signs.thread) signs.concStart(c, { quick: true });
+  const r = c.rect;
+  strikeText = ok ? 'Устоял: нить звенит' : 'Провал: нить порвалась';
+  scene.hit({ x: r.x + r.w * 0.3, y: r.y + r.h * 0.5, power: 3 });
+  world.after(40, () => signs.concCheck(ok));
+}
+document.getElementById('conc-start')?.addEventListener('click', () => {
+  const c = spellCard();
+  if (c) signs.concStart(c);
+  strikeText = 'Нить привязана';
+});
+document.getElementById('conc-ok')?.addEventListener('click', () => concHit(true));
+document.getElementById('conc-fail')?.addEventListener('click', () => concHit(false));
+document.getElementById('conc-end')?.addEventListener('click', () => {
+  strikeText = 'Концентрация отпущена';
+  signs.concEnd();
 });
 
 // ── кубики ──
@@ -456,6 +524,8 @@ Object.assign(window, {
     DAMAGE_ORDER,
     setMode,
     setKind,
+    signs,
+    concHit,
     strikeAt,
     castAcid,
     flingChalk,

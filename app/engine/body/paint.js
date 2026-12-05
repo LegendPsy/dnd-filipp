@@ -184,6 +184,7 @@ function bodyRect(it, env) {
  * @property {(it: Item, env: Env) => void} [glInit]  своё начало для WebGL (после init)
  * @property {(g: import('./gl/layer.js').Pen, it: Item, env: Env) => void} [gl]  рисунок WebGL (этап W)
  * @property {(it: Item, env: Env, ms: number) => void} [tick]  жизнь по кадрам до рисования (физика частиц и снарядов, B4)
+ * @property {(it: Item) => boolean} [busy]  неподвижному знаку (stay, B5) сейчас нужны кадры
  */
 
 /** @type {Record<string, Painter>} */
@@ -199,6 +200,9 @@ export const PAINT = {
     },
     tick(it, env, ms) {
       it.o.tick?.(it, env, ms);
+    },
+    busy(it) {
+      return !!it.o.busy?.(it);
     },
     draw(ctx, it, env) {
       it.o.draw2d?.(ctx, it, env);
