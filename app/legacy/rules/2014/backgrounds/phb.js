@@ -98,7 +98,7 @@ export const phb = [
     },
     {
         ...b, id: 'acolyte', n: 'Прислужник', en: 'Acolyte', skills: ['insight', 'religion'], choose: [langAny('acolyte-langs', 2)],
-        equip: [{ any: 'holy-symbol' }, named('Молитвенник или молитвенный барабан'), named('5 палочек благовоний'), { id: 'robes' }, { id: 'common-clothes' }, { id: 'pouch' }],
+        equip: [{ any: 'holy-symbol' }, { or: [[named('Молитвенник')], [named('Молитвенный барабан')]] }, named('5 палочек благовоний'), { id: 'robes' }, { id: 'common-clothes' }, { id: 'pouch' }],
         gold: '15 gp', feats: [feat('shelter-of-the-faithful', 'Приют для верующих', TALK)],
     },
     {

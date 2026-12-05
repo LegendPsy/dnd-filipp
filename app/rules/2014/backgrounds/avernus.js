@@ -61,7 +61,7 @@ export const avernus = [
   },
   {
     ...b, id: 'baldurs-gate-acolyte', n: 'Прислужник Врат Балдура', en: "Baldur's Gate Acolyte", skills: ['insight', 'religion'], choose: [langAny('bg-acolyte-langs', 2)],
-    equip: [{ any: 'holy-symbol' }, named('Молитвенник или молитвенный барабан'), named('5 палочек благовоний'), { id: 'robes' }, { id: 'common-clothes' }, { id: 'pouch' }],
+    equip: [{ any: 'holy-symbol' }, { or: [[named('Молитвенник')], [named('Молитвенный барабан')]] }, named('5 палочек благовоний'), { id: 'robes' }, { id: 'common-clothes' }, { id: 'pouch' }],
     gold: '15 gp', feats: [feat('religious-community', 'Религиозная община')],
   },
   {
