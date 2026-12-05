@@ -50,6 +50,22 @@ function scaleDur(dur, mul) {
         return dur;
     return durText(Math.min(86400, s * mul));
 }
+function poolOf(c, ids, n, opts) {
+    var _b;
+    const sh = c.sheet();
+    const have = ids.filter((id) => sh.res[id]);
+    if (!have.length)
+        c.no('no-res', 'У героя нет такого запаса');
+    if (opts.pool !== undefined) {
+        if (!have.includes(opts.pool))
+            c.no('bad', 'Такого запаса у героя нет');
+        return opts.pool;
+    }
+    const ok = have.filter((id) => sh.res[id].free || sh.res[id].left >= n);
+    if (ok.length > 1)
+        c.no('need', 'Какой костью?', { need: { field: 'pool', n: 'Запас', from: ok } });
+    return (_b = ok[0]) !== null && _b !== void 0 ? _b : have[0];
+}
 function pay(c, list, o) {
     var _b, _c, _e, _f, _g, _h, _j, _k, _l;
     const paid = {};
@@ -70,13 +86,18 @@ function pay(c, list, o) {
         else if (amt !== undefined)
             n = c.num(amt, o.owner, { slot: (_g = o.opts.slot) !== null && _g !== void 0 ? _g : 0 });
         if (p.res) {
-            const r = sh.res[p.res];
+            const id = Array.isArray(p.res) ? poolOf(c, p.res, n, o.opts) : p.res;
+            const r = sh.res[id];
+            if ((r === null || r === void 0 ? void 0 : r.die) !== undefined)
+                paid.die = r.die;
             if (r === null || r === void 0 ? void 0 : r.free)
                 continue;
             if (!r || r.left < n)
-                c.no('no-res', `Не хватает: «${(_h = r === null || r === void 0 ? void 0 : r.n) !== null && _h !== void 0 ? _h : p.res}» осталось ${(_j = r === null || r === void 0 ? void 0 : r.left) !== null && _j !== void 0 ? _j : 0}, нужно ${n}. Вернётся: ${onText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
-            st.res = { ...(st.res || {}), [p.res]: (((_k = st.res) === null || _k === void 0 ? void 0 : _k[p.res]) || 0) + n };
-            c.emit('res.spend', { res: p.res, n });
+                c.no('no-res', `Не хватает: «${(_h = r === null || r === void 0 ? void 0 : r.n) !== null && _h !== void 0 ? _h : id}» осталось ${(_j = r === null || r === void 0 ? void 0 : r.left) !== null && _j !== void 0 ? _j : 0}, нужно ${n}. Вернётся: ${onText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
+            st.res = { ...(st.res || {}), [id]: (((_k = st.res) === null || _k === void 0 ? void 0 : _k[id]) || 0) + n };
+            if (Array.isArray(p.res))
+                paid.res = id;
+            c.emit('res.spend', { res: id, n });
         }
         else if (p.slot !== undefined) {
             const min = p.slot === 'any' ? 1 : p.slot;
@@ -801,7 +822,7 @@ export function inspAdv(c) {
     return 1;
 }
 export function use(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4;
     const sh = c.sheet();
     const st = c.st;
     const opts = cmd.opts || {};
@@ -872,18 +893,18 @@ export function use(c, cmd) {
     c.emit('use', { act: raw.id });
     for (const x of also)
         c.emit('use', { act: x.raw.id });
-    const more = { slot: (_v = (_u = paid.slot) !== null && _u !== void 0 ? _u : opts.slot) !== null && _v !== void 0 ? _v : 0, n: (_y = (_w = paid.n) !== null && _w !== void 0 ? _w : opts.n) !== null && _y !== void 0 ? _y : 0 };
+    const more = { slot: (_v = (_u = paid.slot) !== null && _u !== void 0 ? _u : opts.slot) !== null && _v !== void 0 ? _v : 0, n: (_y = (_w = paid.n) !== null && _w !== void 0 ? _w : opts.n) !== null && _y !== void 0 ? _y : 0, die: (_z = paid.die) !== null && _z !== void 0 ? _z : 0 };
     const rolls = [];
     if (raw.heal) {
         const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more });
         rolls.push(e.id);
-        if (((_z = raw.tgt) === null || _z === void 0 ? void 0 : _z.self) === 'only' || opts.self)
+        if (((_0 = raw.tgt) === null || _0 === void 0 ? void 0 : _0.self) === 'only' || opts.self)
             healBy(c, e.total);
     }
     if (raw.thp) {
         const e = c.dice(raw.thp, { kind: 'thp', of: raw.id, owner, more });
         rolls.push(e.id);
-        if (((_0 = raw.tgt) === null || _0 === void 0 ? void 0 : _0.self) === 'only' || opts.self)
+        if (((_1 = raw.tgt) === null || _1 === void 0 ? void 0 : _1.self) === 'only' || opts.self)
             tempBy(c, e.total);
     }
     for (const d of raw.dmg || []) {
@@ -892,7 +913,7 @@ export function use(c, cmd) {
     }
     if (raw.roll)
         rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
-    if (pool && /\(n\)/.test(String((_1 = raw.roll) !== null && _1 !== void 0 ? _1 : ''))) {
+    if (pool && /\(n\)/.test(String((_2 = raw.roll) !== null && _2 !== void 0 ? _2 : ''))) {
         pool.opts = { ...pool.opts, n: pool.opts.n - opts.n };
         c.out.left = pool.opts.n;
         if (pool.opts.n <= 0)
@@ -913,7 +934,7 @@ export function use(c, cmd) {
             o2.n = paid.n;
         addAct(c, { id: r.id, src: basic ? 'basic' : (view === null || view === void 0 ? void 0 : view.item) ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
     }
-    if (((_2 = raw.summon) === null || _2 === void 0 ? void 0 : _2.creature) && !Array.isArray(raw.summon.creature)) {
+    if (((_3 = raw.summon) === null || _3 === void 0 ? void 0 : _3.creature) && !Array.isArray(raw.summon.creature)) {
         summonAdd(c, { t: 'summon.add', creature: raw.summon.creature, via: raw.id, n: raw.summon.n !== undefined ? c.num(raw.summon.n, owner, more) : 1 });
         if (raw.summon.thp !== undefined) {
             const thp = c.num(raw.summon.thp, owner, more);
@@ -932,7 +953,7 @@ export function use(c, cmd) {
         cast(c, { t: 'cast', spell: raw.spell, opts: opts.spell });
         c.viaAct = null;
     }
-    (_3 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _3 === void 0 ? void 0 : _3.call(hook, c, raw, opts, paid);
+    (_4 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _4 === void 0 ? void 0 : _4.call(hook, c, raw, opts, paid);
     c.out.use = { act: raw.id, rolls, save: view === null || view === void 0 ? void 0 : view.save, also: also.length ? also.map((x) => x.raw.id) : undefined };
 }
 function payText(list) {

@@ -70,13 +70,32 @@ function scaleDur(dur, mul) {
 // ——— цена ———
 
 /**
+ * Цена «одна кость из любого запаса» (res списком): кости превосходства Мастера боевых искусств, «Превосходящей техники»
+ * и черты «Воинский адепт» — разные запасы со своим размером кости. opts.pool — какой запас; без него берётся
+ * единственный, где хватает; если подходят несколько — спрашивается.
+ * @param {Ctx} c @param {string[]} ids @param {number} n @param {any} opts @returns {string}
+ */
+function poolOf(c, ids, n, opts) {
+  const sh = c.sheet();
+  const have = ids.filter((id) => sh.res[id]);
+  if (!have.length) c.no('no-res', 'У героя нет такого запаса');
+  if (opts.pool !== undefined) {
+    if (!have.includes(opts.pool)) c.no('bad', 'Такого запаса у героя нет');
+    return opts.pool;
+  }
+  const ok = have.filter((id) => sh.res[id].free || sh.res[id].left >= n);
+  if (ok.length > 1) c.no('need', 'Какой костью?', { need: { field: 'pool', n: 'Запас', from: ok } });
+  return ok[0] ?? have[0];
+}
+
+/**
  * Заплатить по списку цен (Cost[]): ресурс, ячейка, кости хитов, заряды, хиты.
  * @param {Ctx} c @param {any[]|undefined} list
  * @param {{owner?: any, item?: string, opts: any, name: string}} o
- * @returns {{slot?: number, n?: number}}
+ * @returns {{slot?: number, n?: number, die?: number, res?: string}}
  */
 function pay(c, list, o) {
-  /** @type {{slot?: number, n?: number}} */
+  /** @type {{slot?: number, n?: number, die?: number, res?: string}} */
   const paid = {};
   const st = c.st;
   const sh = c.sheet();
@@ -93,11 +112,14 @@ function pay(c, list, o) {
       paid.n = n;
     } else if (amt !== undefined) n = c.num(amt, o.owner, { slot: o.opts.slot ?? 0 });
     if (p.res) {
-      const r = sh.res[p.res];
+      const id = Array.isArray(p.res) ? poolOf(c, p.res, n, o.opts) : p.res;
+      const r = sh.res[id];
+      if (r?.die !== undefined) paid.die = r.die;
       if (r?.free) continue;
-      if (!r || r.left < n) c.no('no-res', `Не хватает: «${r?.n ?? p.res}» осталось ${r?.left ?? 0}, нужно ${n}. Вернётся: ${onText(r?.on)}`, { go: onGo(r?.on) });
-      st.res = { ...(st.res || {}), [p.res]: (st.res?.[p.res] || 0) + n };
-      c.emit('res.spend', { res: p.res, n });
+      if (!r || r.left < n) c.no('no-res', `Не хватает: «${r?.n ?? id}» осталось ${r?.left ?? 0}, нужно ${n}. Вернётся: ${onText(r?.on)}`, { go: onGo(r?.on) });
+      st.res = { ...(st.res || {}), [id]: (st.res?.[id] || 0) + n };
+      if (Array.isArray(p.res)) paid.res = id;
+      c.emit('res.spend', { res: id, n });
     } else if (p.slot !== undefined) {
       const min = p.slot === 'any' ? 1 : p.slot;
       const free = sh.slots.filter((/** @type {any} */ s) => s.lvl >= min && s.left > 0).map((/** @type {any} */ s) => s.lvl);
@@ -877,7 +899,7 @@ export function use(c, cmd) {
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
   c.emit('use', { act: raw.id });
   for (const x of also) c.emit('use', { act: x.raw.id });
-  const more = { slot: paid.slot ?? opts.slot ?? 0, n: paid.n ?? opts.n ?? 0 };
+  const more = { slot: paid.slot ?? opts.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? 0 };
   /** @type {string[]} */
   const rolls = [];
   if (raw.heal) {

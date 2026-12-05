@@ -29,9 +29,9 @@ const PENDING = {
 
 const ORIGINS = ['draconic-bloodline', 'wild-magic', 'divine-soul', 'shadow-magic', 'storm-sorcery', 'aberrant-mind', 'clockwork-soul', 'lunar-sorcery'];
 
-test('в rules/2014 чародей с восемью происхождениями и друид; ошибки только «ещё не внесено»', () => {
+test('в rules/2014 чародей с восемью происхождениями, друид и воин; ошибки только «ещё не внесено»', () => {
   const b = rules2014();
-  assert.deepEqual(b.classes.map((/** @type {any} */ c) => c.id), ['sorcerer', 'druid']);
+  assert.deepEqual(b.classes.map((/** @type {any} */ c) => c.id), ['sorcerer', 'druid', 'fighter']);
   assert.deepEqual(b.subclasses.filter((/** @type {any} */ s) => s.cls === 'sorcerer').map((/** @type {any} */ s) => s.id), ORIGINS);
   const errs = checkRules(b);
   const other = errs.filter((e) => !/(заклинания|вещи|существа) «[^»]+» нет$/.test(e));

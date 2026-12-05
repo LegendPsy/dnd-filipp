@@ -44,7 +44,7 @@ export function tick(c, s) {
     c.dirty();
 }
 export function recharge(c, when) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const sh = c.sheet();
     const st = c.st;
     st.res = st.res || {};
@@ -59,6 +59,8 @@ export function recharge(c, when) {
         else
             for (const w of when)
                 back = Math.max(back, Math.min(used, (_b = (_a = r.back) === null || _a === void 0 ? void 0 : _a[w]) !== null && _b !== void 0 ? _b : 0));
+        if (when.includes('init') && r.left <= 0)
+            back = Math.max(back, Math.min(used, (_d = (_c = r.back) === null || _c === void 0 ? void 0 : _c['init-empty']) !== null && _d !== void 0 ? _d : 0));
         if (back <= 0)
             continue;
         const left = used - back;

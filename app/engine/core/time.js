@@ -66,6 +66,8 @@ export function recharge(c, when) {
     let back = 0;
     if (on.some((/** @type {string} */ w) => when.includes(w))) back = used;
     else for (const w of when) back = Math.max(back, Math.min(used, r.back?.[w] ?? 0));
+    // «когда бросаете инициативу, а запас пуст» (Неутомимость, Неутомимый дух, Всегда готовый выстрел)
+    if (when.includes('init') && r.left <= 0) back = Math.max(back, Math.min(used, r.back?.['init-empty'] ?? 0));
     if (back <= 0) continue;
     const left = used - back;
     if (left) st.res[r.id] = left;

@@ -386,7 +386,16 @@ function cost(r, path, c, ctx) {
   if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'n', 'min', 'max', 'at'])) return;
   const kinds = ['res', 'slot', 'hp', 'hd', 'charges'].filter((k) => c[k] !== undefined);
   if (kinds.length !== 1) r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges');
-  if (c.res !== undefined) ctx.later(() => { if (!ctx.rules.resources.has(c.res)) r.add(path, `ресурса «${c.res}» нет`); });
+  // res списком — «одна кость из любого из этих запасов» (кости превосходства разных источников)
+  if (c.res !== undefined) {
+    const ids = Array.isArray(c.res) ? c.res : [c.res];
+    if (!ids.length || ids.some((x) => typeof x !== 'string')) r.add(path + '.res', 'ресурс: id или список id');
+    // у списка хватает одного запаса из набора: остальные дают черты и стили, которых в наборе может не быть
+    ctx.later(() => {
+      const miss = ids.filter((id) => !ctx.rules.resources.has(id));
+      if (miss.length === ids.length) r.add(path, `ресурса «${miss.join('», «')}» нет`);
+    });
+  }
   if (c.slot !== undefined && c.slot !== 'any' && !(isInt(c.slot) && c.slot >= 1 && c.slot <= 9)) r.add(path, 'ячейка: круг 1–9 или any');
   for (const k of ['hp', 'charges', 'n']) if (c[k] !== undefined && c[k] !== 'n') num(r, `${path}.${k}`, c[k], ctx);
   if (c.hd !== undefined && !(isInt(c.hd) && c.hd > 0)) r.add(path, 'кости хитов числом');

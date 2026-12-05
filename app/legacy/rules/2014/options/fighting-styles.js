@@ -1,0 +1,33 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: rules/2014/options/fighting-styles.js
+const style = (id, n, en, body, more = {}) => {
+    const { book = 'phb', page = 72 } = more;
+    return { id, n, en, book, page, grp: 'fighting-style', ...(book === 'phb' ? { srd: true } : { opt: 'tce' }), ...body };
+};
+export const fightingStyles = [
+    style('archery', 'Стрельба', 'Archery', { mods: [{ k: 'atk.ranged-weapon', v: 2 }] }),
+    style('defense', 'Оборона', 'Defense', { mods: [{ k: 'ac', v: 1, if: 'armor:any' }] }),
+    style('dueling', 'Дуэлянт', 'Dueling', { mods: [{ k: 'dmg.melee-weapon', v: 2, if: 'wield:one' }] }),
+    style('great-weapon-fighting', 'Сражение большим оружием', 'Great Weapon Fighting', {
+        mods: [{ k: 'dmg.reroll', v: 2, if: 'atk:melee & weapon:two-handed|versatile & wield:two' }],
+    }),
+    style('protection', 'Защита', 'Protection', {
+        acts: [{ id: 'protection', n: 'Защита', cost: 'reaction', when: 'ally-attacked', if: 'shield', note: 'атакующий бросает с помехой; цель — не ты, в 5 футах от тебя, ты её видишь' }],
+    }),
+    style('two-weapon-fighting', 'Сражение двумя оружиями', 'Two-Weapon Fighting', { mods: [{ k: 'dmg.offhand.mod' }] }),
+    style('blind-fighting', 'Слепой бой', 'Blind Fighting', { mods: [{ k: 'sense.blindsight', v: 10 }] }, { book: 'tce', page: 41 }),
+    style('interception', 'Перехват', 'Interception', {
+        acts: [{ id: 'interception', n: 'Перехват', cost: 'reaction', when: 'ally-hit', roll: '1d10 + pb', note: 'урон цели меньше на выпавшее (не ниже 0); в руках щит или оружие' }],
+    }, { book: 'tce', page: 41 }),
+    style('superior-technique', 'Превосходящая техника', 'Superior Technique', {
+        res: [{ id: 'superior-technique-die', n: 'Кость превосходства (Превосходящая техника)', max: 1, on: 'short', die: 6 }],
+        choose: [{ id: 'superior-technique-maneuver', n: 'Приём', from: { grp: 'maneuver' } }],
+    }, { book: 'tce', page: 41 }),
+    style('thrown-weapon-fighting', 'Бой метательным оружием', 'Thrown Weapon Fighting', {
+        mods: [{ k: 'dmg.ranged-weapon', v: 2, if: 'weapon:thrown' }],
+    }, { book: 'tce', page: 42 }),
+    style('unarmed-fighting', 'Рукопашный бой', 'Unarmed Fighting', {
+        mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.die', v: 8, if: 'wield:none & !shield' }],
+        acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое ты держишь в захвате' }],
+    }, { book: 'tce', page: 42 }),
+];

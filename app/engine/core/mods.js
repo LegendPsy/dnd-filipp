@@ -72,6 +72,7 @@ export function makeSubst(rules, picked) {
  * @property {string} [cls]  класс-владелец (для clvl и col.*)
  * @property {string} [n]    имя для экрана «откуда»
  * @property {number} [slot] круг ячейки (эффект заклинания)
+ * @property {number} [die]  кость запаса, которым платят (приём: кость превосходства)
  * @property {string} [uid]  вещь в сумке
  */
 

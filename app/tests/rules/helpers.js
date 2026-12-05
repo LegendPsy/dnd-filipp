@@ -6,7 +6,7 @@
 import { rules2014 } from '../../rules/2014/index.js';
 import { paperRules } from '../format/paper/rules.js';
 import { makeRules } from '../../engine/format/check.js';
-import { heroPlan } from '../../engine/format/hero.js';
+import { heroPlan, classSlots } from '../../engine/format/hero.js';
 import { derive } from '../../engine/core/derive.js';
 
 /** Сколько учебных заклинаний чародея на каждом круге (хватает на 15 известных и замены). */
@@ -18,7 +18,7 @@ export function fixtureSpells() {
   const out = [];
   for (let lvl = 0; lvl <= 9; lvl++) {
     for (let i = 1; i <= FIX_PER_LVL; i++) {
-      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer', 'druid'] });
+      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer', 'druid', 'wizard'] });
     }
   }
   return out;
@@ -154,7 +154,16 @@ export function autoPick(hero, rules, due, maxLvl) {
       const pool = rules.groups.get(f.grp).map((/** @type {any} */ o) => (typeof o === 'string' ? o : o.id));
       picks[d.id] = pool.filter((/** @type {string} */ id) => !taken.has(id)).slice(0, d.n);
     } else if (f.asi) {
-      picks[d.id] = { ab: { dex: 1, con: 1 } };
+      // +1 к двум характеристикам, что ещё ниже 20 (Ловкость, Телосложение, потом Сила…)
+      const sc = { ...hero.build.base };
+      for (const e of hero.build.lv) for (const [a, v] of Object.entries(e.picks?.asi?.ab || {})) sc[a] += v;
+      const two = ['dex', 'con', 'str', 'wis', 'int', 'cha'].filter((a) => sc[a] < 20).slice(0, 2);
+      picks[d.id] = { ab: Object.fromEntries(two.map((a) => [a, 1])) };
+    } else if (f.tools) {
+      const kind = f.tools === 'any' ? null : f.tools;
+      const pool = Array.isArray(kind) ? kind : [...rules.items.values()].filter((/** @type {any} */ x) => x.cat === 'tool' && (!kind || x.kind === kind)).map((/** @type {any} */ x) => x.id);
+      picks[d.id] = pool.filter((/** @type {string} */ id) => !taken.has(id)).slice(0, d.n);
+      if (d.n === 1) picks[d.id] = picks[d.id][0];
     } else if (f.opts) {
       picks[d.id] = d.n > 1 ? f.opts.slice(0, d.n).map((/** @type {any} */ o) => o.id) : f.opts[0].id;
     } else {
@@ -166,7 +175,7 @@ export function autoPick(hero, rules, due, maxLvl) {
 }
 
 /**
- * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы) с 1 по 20 уровень, отвечая на выборы.
+ * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; или воина: cls 'fighter') с 1 по 20 уровень, отвечая на выборы.
  * Подкласс — на уровне класса sub.at. После каждого уровня — колбэк с героем и листом. Хиты: на 1 уровне максимум, дальше средние.
  * @param {string} sub @param {any} bundle @param {(lvl:number, hero:any, sheet:any) => void} each @param {string} [cls]
  */
@@ -174,13 +183,17 @@ export function walk(sub, bundle, each, cls = 'sorcerer') {
   const rules = makeRules(bundle);
   const hero = blankSorcerer(sub);
   if (cls === 'druid') Object.assign(hero, { id: `walk-druid-${sub}` }, { build: { ...hero.build, base: { str: 8, dex: 14, con: 14, int: 10, wis: 15, cha: 10 } } });
+  // воин: Сила 15, Ловкость 13, Телосложение 14, Интеллект 12 (Мистическому рыцарю), покупка 27
+  if (cls === 'fighter') Object.assign(hero, { id: `walk-fighter-${sub}` }, { build: { ...hero.build, base: { str: 15, dex: 13, con: 14, int: 12, wis: 10, cha: 8 } } });
   const at = rules.classes.get(cls).sub.at;
   for (let lvl = 1; lvl <= 20; lvl++) {
     const entry = /** @type {any} */ ({ cls, hp: lvl === 1 ? 'max' : 'avg', picks: {} });
     if (lvl === at) entry.sub = sub;
     hero.build.lv.push(entry);
     const due = heroPlan(hero, rules)[lvl];
-    entry.picks = autoPick(hero, rules, due, SLOTS_BOOK[lvl - 1].length);
+    // старший круг: полный заклинатель по общей таблице; Мистический рыцарь — треть ячеек (с 3 уровня)
+    const top = cls === 'fighter' ? classSlots('third', lvl).length : SLOTS_BOOK[lvl - 1].length;
+    entry.picks = autoPick(hero, rules, due, top);
     const sheet = derive(hero, rules);
     hero.state.hp.cur = sheet.hp.max;
     each(lvl, hero, derive(hero, rules));
