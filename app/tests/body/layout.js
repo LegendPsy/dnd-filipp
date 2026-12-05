@@ -8,7 +8,50 @@ import { virtualClock } from '../../engine/body/clock.js';
  * @param {{seed?: number, still?: boolean, frameMs?: number}} [o]
  */
 export function standWorld(o = {}) {
-  const clock = virtualClock({ frameMs: o.frameMs });
+  return standWorldOn(virtualClock({ frameMs: o.frameMs }), o);
+}
+
+/**
+ * Часы, где каждый кадр приходит через свой промежуток: опоздавший кадр,
+ * догоняющий за ним, смена шага экрана. Мир считает их виртуальными (время
+ * двигает проверка).
+ */
+export function gapClock() {
+  let t = 0;
+  let nextId = 1;
+  /** @type {Map<number, (t: number) => void>} */
+  let queue = new Map();
+  return {
+    virtual: true,
+    now: () => t,
+    /** @param {(t: number) => void} cb */
+    frame(cb) {
+      const id = nextId++;
+      queue.set(id, cb);
+      return id;
+    },
+    /** @param {number} id */
+    cancel(id) {
+      queue.delete(id);
+    },
+    /** Следующий кадр через gap миллисекунд. @param {number} gap */
+    step(gap) {
+      t += gap;
+      const run = queue;
+      queue = new Map();
+      for (const cb of run.values()) cb(t);
+    },
+    pending: () => queue.size,
+  };
+}
+
+/**
+ * Тот же мир на своих часах.
+ * @template {import('../../engine/body/clock.js').Clock} C
+ * @param {C} clock
+ * @param {{seed?: number, still?: boolean}} [o]
+ */
+export function standWorldOn(clock, o = {}) {
   /** @type {Map<string, any>} */
   const writes = new Map();
   const world = new World({

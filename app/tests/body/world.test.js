@@ -2,7 +2,7 @@
 // упоры, стены, столкновения, честное повторение с зерном (план 4.4 и 4.8).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { standWorld } from './layout.js';
+import { standWorld, standWorldOn, gapClock } from './layout.js';
 import { hit, push, quake, pull, hold, WAVE_SPEED } from '../../engine/body/forces.js';
 import { virtualClock } from '../../engine/body/clock.js';
 import { KINDS } from '../../engine/body/kinds.js';
@@ -279,4 +279,66 @@ test('экономия батареи (30 кадров в секунду) — н
   }
   assert.ok(Math.abs(w.world.frameStep - 1000 / 30) < 0.01, `шаг экрана ${w.world.frameStep}`);
   assert.ok(w.world.slowLimit > 45, `предел долгого кадра ${w.world.slowLimit} — должен быть от шага экрана`);
+});
+
+// Замер с айфона Алексея 2026-12-04: в Safari после опоздавшего кадра следующий
+// приходит раньше срока («шаг экрана» в отчёте вышел 5 и 7 мс). Один такой кадр
+// не должен становиться шагом экрана: иначе предел долгого кадра падает до 20 мс,
+// и телефон в режиме экономии батареи (каждый кадр 33 мс) признаётся слабым.
+test('экономия батареи: опоздавший кадр и догоняющий за ним не делают телефон слабым', () => {
+  const clock = gapClock();
+  const w = standWorldOn(clock);
+  const step = 1000 / 30;
+  hit(w.world, { x: 185, y: 200, power: 4 });
+  // кадр опоздал (60 мс вместо 33), следующий пришёл раньше срока: вместе ровно два шага
+  const gaps = [...Array(8).fill(step), 60, 2 * step - 60, ...Array(30).fill(step)];
+  gaps.forEach((gap, i) => {
+    hit(w.world, { x: 185, y: 200, power: 1 });
+    clock.step(gap);
+    assert.equal(w.world.quality, 'high', `кадр ${i} (${gap.toFixed(1)} мс): телефон сочтён слабым`);
+  });
+  assert.ok(Math.abs(w.world.frameStep - step) < 0.5, `шаг экрана ${w.world.frameStep}: догоняющий кадр принят за шаг экрана`);
+  assert.ok(w.world.slowLimit > 45, `предел долгого кадра ${w.world.slowLimit}`);
+});
+
+test('шаг экрана: одинокий короткий кадр не в счёт, повторившийся короткий — новый шаг', () => {
+  const clock = gapClock();
+  const w = standWorldOn(clock);
+  const run = (/** @type {number[]} */ gaps) => {
+    for (const gap of gaps) {
+      hit(w.world, { x: 185, y: 200, power: 1 });
+      clock.step(gap);
+    }
+  };
+  // экран 60 Гц: кадр опоздал (28 мс), следующий догнал (5,3 мс) — вместе два шага
+  run([...Array(6).fill(1000 / 60), 28, 5.33, ...Array(6).fill(1000 / 60)]);
+  assert.ok(Math.abs(w.world.frameStep - 1000 / 60) < 0.01, `шаг экрана ${w.world.frameStep}`);
+  assert.ok(Math.abs(w.world.slowLimit - (1000 / 60) * 1.45) < 0.01, `предел долгого кадра ${w.world.slowLimit}`);
+  // экран и правда стал быстрее (120 Гц): короткий кадр повторился — шаг новый
+  run(Array(4).fill(1000 / 120));
+  assert.ok(Math.abs(w.world.frameStep - 1000 / 120) < 0.01, `шаг экрана ${w.world.frameStep} после перехода на 120 Гц`);
+  assert.equal(w.world.slowLimit, 20, 'на быстром экране предел долгого кадра 20 мс');
+});
+
+test('шаг экрана: пара кадров через сон мира не считается ровной', () => {
+  const clock = gapClock();
+  const w = standWorldOn(clock);
+  hit(w.world, { x: 185, y: 200, power: 1 });
+  for (let i = 0; i < 6; i++) clock.step(1000 / 60);
+  const before = w.world.frameStep;
+  assert.ok(Math.abs(before - 1000 / 60) < 0.01, `шаг экрана ${before}`);
+  // до сна кадры идут неровно (6 и 10 мс по очереди: парой не становятся)
+  let last = 0;
+  for (let i = 0; i < 2000 && w.world.awake; i++) {
+    last = i % 2 ? 10 : 6;
+    clock.step(last);
+  }
+  assert.equal(w.world.awake, false, 'мир не уснул');
+  assert.equal(w.world.frameStep, before, 'неровные кадры стали шагом экрана');
+  // после сна первый же промежуток совпал с последним до сна: это не два кадра подряд
+  hit(w.world, { x: 185, y: 200, power: 1 });
+  clock.step(1000 / 60);
+  clock.step(last);
+  clock.step(1000 / 60);
+  assert.equal(w.world.frameStep, before, 'кадр до сна и кадр после сна сочтены ровной парой');
 });

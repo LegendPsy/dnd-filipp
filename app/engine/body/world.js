@@ -20,6 +20,24 @@ export const SUBSTEP = 1000 / 240;
 const MAX_FRAME = 64;
 /** Медленный кадр: дольше этого — заметный рывок (план 4.8). */
 export const SLOW_FRAME = 20;
+/** Насколько два соседних промежутка между кадрами могут расходиться, чтобы считаться ровным шагом экрана. */
+const STEP_EVEN = 0.15;
+
+/**
+ * Шаг экрана по двум соседним промежуткам между кадрами. Экран шагает ровно,
+ * поэтому новым шагом становится только промежуток, который повторился: два
+ * кадра подряд, оба короче прежнего шага и почти равные (берём больший).
+ * Одинокий короткий промежуток — догоняющий кадр после опоздавшего (опоздал
+ * на 28 мс, следующий через 5 мс: вместе два шага по 16,7), а не шаг экрана.
+ * @param {number} step  прежний шаг экрана
+ * @param {number} prev  прошлый промежуток (0 — его не было)
+ * @param {number} gap   этот промежуток
+ */
+export function screenStep(step, prev, gap) {
+  if (!(gap > 4 && prev > 4)) return step;
+  const big = Math.max(gap, prev);
+  return big < step && big - Math.min(gap, prev) <= STEP_EVEN * big ? big : step;
+}
 
 // Порог покоя по каналам: x, y (px), поворот, наклоны (градусы), проминание (доля).
 const EPS_P = [0.05, 0.05, 0.02, 0.03, 0.03, 0.0004];
@@ -147,12 +165,21 @@ export class World {
     /** Качество: 'low', если кадры долгие (следующие треды упрощают частицы). */
     this.quality = 'high';
     /**
-     * Самый короткий промежуток между кадрами, какой видели: это шаг экрана
-     * (60 Гц — 16,7 мс; iPhone в режиме энергосбережения — 33 мс). Долгим
-     * считается кадр заметно длиннее этого шага, а не просто длиннее 20 мс:
-     * иначе телефон, который сам рисует 30 кадров в секунду, сочтён слабым.
+     * Самый короткий ровный промежуток между кадрами, какой видели: это шаг
+     * экрана (60 Гц — 16,7 мс; iPhone в режиме энергосбережения — 33 мс).
+     * Долгим считается кадр заметно длиннее этого шага, а не просто длиннее
+     * 20 мс: иначе телефон, который сам рисует 30 кадров в секунду, сочтён слабым.
+     *
+     * Ровный — значит повторился два кадра подряд (screenStep). В Safari после
+     * опоздавшего кадра следующий приходит раньше срока: замер с айфона
+     * Алексея 2026-12-04 показал такие промежутки по 5 и 7 мс. Раньше один
+     * такой кадр навсегда становился «шагом экрана», предел долгого кадра
+     * падал до 20 мс, и айфон в режиме энергосбережения (каждый кадр 33 мс)
+     * признавался слабым: эффекты грубели на хорошем телефоне.
      */
     this.frameStep = Infinity;
+    /** Прошлый промежуток между кадрами мира (для примерки шага экрана; 0 — после сна). */
+    this._prevGap = 0;
     /** @type {FrameStats} */
     this.stats = newStats();
     /** @type {Map<string, Set<Function>>} */
@@ -167,21 +194,25 @@ export class World {
     this._prevTick = -1;
     this._ema = 16;
     this._tick = this._tick.bind(this);
-    if (!this.clock.virtual) this._probe(8);
+    if (!this.clock.virtual) this._probe(12);
   }
 
   /**
    * Узнать шаг экрана, пока мир в покое: несколько пустых кадров при
    * запуске (ничего не рисуется и не двигается). Без этого телефон, слабый
-   * с первого удара, принял бы свои долгие кадры за шаг экрана.
+   * с первого удара, принял бы свои долгие кадры за шаг экрана. Страница в
+   * это время ещё грузится, кадры идут неровно: шагом экрана становится
+   * только промежуток, который повторился два кадра подряд (screenStep).
    * @param {number} n
    */
   _probe(n) {
     let last = -1;
+    let prev = 0;
     const tick = (/** @type {number} */ t) => {
       if (last >= 0) {
         const gap = t - last;
-        if (gap > 4 && gap < this.frameStep) this.frameStep = gap;
+        this.frameStep = screenStep(this.frameStep, prev, gap);
+        prev = gap;
       }
       last = t;
       if (--n > 0) this.clock.frame(tick);
@@ -418,6 +449,7 @@ export class World {
     this._last = this.clock.now();
     this._wokeAt = this._last;
     this._prevTick = -1;
+    this._prevGap = 0;
     this.stats = newStats();
     this._raf = this.clock.frame(this._tick);
     this.emit('wake');
@@ -446,7 +478,8 @@ export class World {
       const gap = t - this._prevTick;
       if (gap > SLOW_FRAME) s.slow++;
       if (gap > s.maxGap) s.maxGap = gap;
-      if (gap > 4 && gap < this.frameStep) this.frameStep = gap;
+      this.frameStep = screenStep(this.frameStep, this._prevGap, gap);
+      this._prevGap = gap;
       this._ema = this._ema * 0.85 + gap * 0.15;
       this.quality = this._ema > this.slowLimit ? 'low' : 'high';
     }

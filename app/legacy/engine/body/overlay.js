@@ -125,7 +125,7 @@ export function createOverlay(scene, opts = {}) {
         radii.set(b, { w: r.w, h: r.h, r: rr });
         return rr;
     }
-    const snaps = new WeakMap();
+    let snaps = new WeakMap();
     const SNAP_PX = 250000;
     function snap(b) {
         const el = (b.el);
@@ -468,6 +468,9 @@ export function createOverlay(scene, opts = {}) {
         sync() {
             if (glx && shownGL)
                 glx.sync();
+        },
+        forget() {
+            snaps = new WeakMap();
         },
         get last() {
             const m = glx ? glx.meter : null;
