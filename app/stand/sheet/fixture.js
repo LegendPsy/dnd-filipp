@@ -1,7 +1,7 @@
 // Данные стенда листа: тестовый чародей (tests/rules/test-sorcerer.js) и то, чего ещё нет в rules/2014:
-// раса тифлинг, предыстория шарлатан, его вещи — из бумажного набора проверок (tests/format/paper/).
+// раса тифлинг и предыстория шарлатан — из бумажного набора проверок (tests/format/paper/).
 // Копия нужна, потому что страница не может тянуть файлы из tests/ (их нет на телефоне и в запасной копии).
-// Когда расы, предыстории и снаряжение появятся в rules/2014, стенд перейдёт на них, а это уйдёт.
+// Снаряжение уже настоящее (rules/2014/items). Когда расы и предыстории появятся в rules/2014, стенд перейдёт на них, а это уйдёт.
 /* eslint-disable */
 /** @type {{races: any[], backgrounds: any[], items: any[], hero: any}} */
 export const FIXTURE = {
@@ -119,95 +119,7 @@ export const FIXTURE = {
    ]
   }
  ],
- "items": [
-  {
-   "id": "dagger",
-   "n": "Кинжал",
-   "book": "phb",
-   "srd": true,
-   "cat": "weapon",
-   "cost": "2 gp",
-   "lb": 1,
-   "weapon": {
-    "cat": "simple",
-    "range": "melee",
-    "d": "1d4",
-    "t": "pierce",
-    "props": [
-     "finesse",
-     "light",
-     "thrown"
-    ],
-    "rng": [
-     20,
-     60
-    ]
-   }
-  },
-  {
-   "id": "light-crossbow",
-   "n": "Арбалет, лёгкий",
-   "book": "phb",
-   "srd": true,
-   "cat": "weapon",
-   "cost": "25 gp",
-   "lb": 5,
-   "weapon": {
-    "cat": "simple",
-    "range": "ranged",
-    "d": "1d8",
-    "t": "pierce",
-    "props": [
-     "ammunition",
-     "loading",
-     "two-handed"
-    ],
-    "rng": [
-     80,
-     320
-    ],
-    "ammo": "bolt"
-   }
-  },
-  {
-   "id": "bolt",
-   "n": "Арбалетные болты",
-   "book": "phb",
-   "srd": true,
-   "cat": "ammo",
-   "cost": "1 gp",
-   "lb": 1.5,
-   "qty": 20
-  },
-  {
-   "id": "component-pouch",
-   "n": "Мешочек с компонентами",
-   "book": "phb",
-   "srd": true,
-   "cat": "focus",
-   "cost": "25 gp",
-   "lb": 2,
-   "focus": "pouch"
-  },
-  {
-   "id": "explorers-pack",
-   "n": "Набор путешественника",
-   "book": "phb",
-   "srd": true,
-   "cat": "pack",
-   "cost": "10 gp",
-   "lb": 59
-  },
-  {
-   "id": "fine-clothes",
-   "n": "Отличная одежда",
-   "book": "phb",
-   "srd": true,
-   "cat": "gear",
-   "cost": "15 gp",
-   "lb": 6
-  }
- ],
+ "items": [],
  "hero": {
   "fmt": 1,
   "id": "test-sorcerer",
