@@ -2,7 +2,7 @@
 // Каждый вызов даёт свежую копию: её можно менять, не боясь испортить общие данные.
 // Что уже внесено: чародей (класс, 8 происхождений, метамагия) — тред D1; заклинания — тред D2 (по кругам, см. spells/index.js).
 // Состояния — все 15 (тред «Механика состояний»).
-// Обычное снаряжение — тред E4 (items/index.js). Предыстории — тред E3 (backgrounds/index.js). Расы — тред E2. Что ещё ждёт своих тредов: черты (E8), волшебные вещи, существа.
+// Обычное снаряжение — тред E4 (items/index.js). Предыстории — тред E3 (backgrounds/index.js). Расы — тред E2. Черты — тред E8 (feats/index.js). Что ещё ждёт своих тредов: волшебные вещи, существа.
 
 import { sorcerer, sorcererOrigins } from './classes/sorcerer/index.js';
 import { metamagic } from './options/metamagic.js';
@@ -12,6 +12,7 @@ import { conditions } from './conditions.js';
 import { backgrounds, bgFeatureOptions, vehicleProfs } from './backgrounds/index.js';
 import { items } from './items/index.js';
 import { races } from './races/index.js';
+import { feats } from './feats/index.js';
 
 /**
  * Набор правил 2014. Проверка — checkRules из engine/format/check.js, индексы — makeRules.
@@ -26,7 +27,7 @@ export function rules2014() {
     common,
     races: [...races],
     backgrounds: [...backgrounds],
-    feats: [],
+    feats: [...feats],
     spells: [...spells],
     items: [...items, ...vehicleProfs],
     creatures: [],

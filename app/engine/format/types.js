@@ -207,6 +207,8 @@ export {};
  * @property {boolean} [each]    спрашивается каждый раз, когда умение стоит в таблице класса (увеличение характеристик)
  * @property {string|string[]} [swap]  когда можно заменить (check.SWAPS): level, learn, asi, asi-tce, long, never
  * @property {string} [opt]
+ * @property {string} [ab]       базовая характеристика выбранных заклинаний (или '$выбор.поле', '$черта')
+ * @property {{n:Num, on:Recharge|Recharge[]}} [use]  выбранное заклинание (не заговор) накладывается без ячейки столько раз
  */
 
 /**
@@ -218,7 +220,7 @@ export {};
  * @property {string[]|'any'} [skills]
  * @property {string[]|'any'} [langs]
  * @property {Id[]|'any'|'artisan'|'gaming'|'music'} [tools]
- * @property {{lists:Id[], lvl?:number[]|'slot', school?:string[]}} [spells]
+ * @property {{lists?:Id[], ids?:Id[], lvl?:number[]|'slot', school?:string[], ritual?:true, atk?:true}} [spells]  lists или ids (названные заклинания)
  * @property {true} [asi]        увеличение характеристик или черта
  * @property {Id[]|'any'} [feats] одна черта (вариант человека, своё происхождение, предыстория); ответ 'id' или {feat, ab}
  * @property {string[]|string} [dmg]  виды урона или '$выбор.поле'
@@ -237,7 +239,14 @@ export {};
  * @property {Array<Record<string,number>>} [any]     хотя бы одно
  * @property {boolean} [cast]                         умеет накладывать заклинание
  * @property {Id[]} [race]
+ * @property {Id[]} [sub]                             разновидность расы (дроу, высший эльф)
+ * @property {string[]} [size]                        размер расы ('small')
+ * @property {Id[]} [bg]                              предыстория
+ * @property {Id[]} [cls]                             есть уровень в одном из классов
+ * @property {number} [lvl]                           уровень персонажа не ниже
+ * @property {Id[]} [has]                             уже есть черта или умение (вариант черты) — хотя бы одно
  * @property {string} [prof]                          'armor.medium'
+ * @property {Prereq[]} [or]                          хотя бы одно из требований
  */
 
 /**

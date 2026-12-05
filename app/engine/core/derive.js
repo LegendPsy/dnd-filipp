@@ -641,7 +641,12 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const o of owned) {
     for (const ch of o.f.choose || []) {
       if (!ch.from?.spells) continue;
-      for (const id of w.picked.get(ch.id) || []) addSpell(id, { cls: o.cls, how: rules.spells.get(id)?.lvl === 0 ? 'cantrip' : 'known', by: ch.id });
+      // у выбора черты или расы своя характеристика (ab) и накладывание без ячейки (use)
+      const ab = ch.ab !== undefined ? subst(ch.ab) ?? undefined : undefined;
+      for (const id of w.picked.get(ch.id) || []) {
+        const lvl0 = rules.spells.get(id)?.lvl === 0;
+        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : ch.use ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? id : undefined });
+      }
     }
     const ow = ownerOf(o);
     for (const g of o.f.spells || []) {
@@ -649,7 +654,7 @@ export function derive(hero, rulesIn, opt = {}) {
       if (g.if && !splitIf(g.if, sctx, subst)) continue;
       const id = w.gswap.get(o.f.id)?.get(g.id) ?? g.id;
       /** @type {any} */
-      const info = { cls: g.cls ?? (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab, slot: g.slot, res: g.use ? g.id : undefined };
+      const info = { cls: g.cls ?? (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab !== undefined ? subst(g.ab) ?? undefined : undefined, slot: g.slot, res: g.use ? g.id : undefined };
       // другая оплата (за единицы чародейства) и как она меняет заклинание: «Глаза тьмы», «Псионическое чародейство»
       if (g.payAlt) Object.assign(info, { payAlt: g.payAlt, alter: g.alter });
       addSpell(id, info);
@@ -681,6 +686,10 @@ export function derive(hero, rulesIn, opt = {}) {
     const ow = ownerOf(o);
     for (const r of o.f.res || []) addRes(r.id, r.max, r.on, ow, r.die, r.n);
     for (const g of o.f.spells || []) if (g.use && !(g.at && ownerLvl(ow) < g.at)) addRes(g.id, g.use.n, g.use.on, ow, undefined, rules.spells.get(g.id)?.n);
+    for (const ch of o.f.choose || []) {
+      if (!ch.use || !ch.from?.spells) continue;
+      for (const id of w.picked.get(ch.id) || []) if (rules.spells.get(id)?.lvl) addRes(id, ch.use.n, ch.use.on, ow, undefined, rules.spells.get(id)?.n);
+    }
     /** @param {any[]|undefined} list */
     const actsRes = (list) => {
       for (const a of list || []) {

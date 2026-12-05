@@ -7,13 +7,13 @@ import { toDice, showDice, evaluate } from '../../engine/format/formula.js';
 import { BOOKS } from '../../engine/format/dict.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { spells } from '../../rules/2014/spells/index.js';
-import { RACE_SPELLS } from './helpers.js';
+import { RACE_SPELLS, FEAT_SPELLS } from './helpers.js';
 
 const rules = makeRules(rules2014());
 const byId = (/** @type {string} */ id) => rules.spells.get(id);
 
 /** Сколько заклинаний внесено на каждом круге: список чародея dnd.su + нужные происхождениям. */
-const COUNTS = { 0: 34, 1: 51, 2: 56, 3: 36, 4: 25, 5: 24, 6: 20, 7: 13, 8: 7, 9: 8 };
+const COUNTS = { 0: 36, 1: 57, 2: 57, 3: 37, 4: 25, 5: 24, 6: 20, 7: 13, 8: 7, 9: 8 };
 /** Не из списка чародея, но нужны его происхождениям (Божественная душа берёт список жреца, Аберрантный разум — «псионические»). */
 const FOR_ORIGINS = ['sacred-flame', 'cure-wounds', 'inflict-wounds', 'bless', 'bane', 'protection-from-evil-and-good', 'arms-of-hadar',
   'dissonant-whispers', 'alarm', 'calm-emotions', 'aid', 'lesser-restoration',
@@ -32,7 +32,7 @@ test('заклинания: ни одной ошибки формата, id не
 test('каждое заклинание в списке чародея (основном или из «Котла Таши»), нужно происхождению или расе', () => {
   for (const s of spells) {
     const own = s.lists.includes('sorcerer') || (s.listsOpt || []).includes('sorcerer');
-    assert.ok(own || FOR_ORIGINS.includes(s.id) || RACE_SPELLS.includes(s.id), `${s.id}: ни в списке чародея, ни у происхождения, ни у расы`);
+    assert.ok(own || FOR_ORIGINS.includes(s.id) || RACE_SPELLS.includes(s.id) || FEAT_SPELLS.includes(s.id), `${s.id}: ни в списке чародея, ни у происхождения, ни у расы, ни у черты`);
   }
   // необязательный список «Котла Таши» у чародея: десять заклинаний (четыре до 3 круга и шесть с 3 по 7), без чародея в основном списке
   const opt = spells.filter((s) => !s.lists.includes('sorcerer') && (s.listsOpt || []).includes('sorcerer')).map((s) => s.id).sort();
@@ -165,7 +165,7 @@ test('платные и особые материальные компонент
   assert.deepEqual(byId('magic-mouth').mat, { gp: 10, eat: true });
   // остальные заклинания 0–2 круга без цены в книге
   const priced = spells.filter((s) => s.lvl <= 2 && s.mat).map((s) => s.id).sort();
-  assert.deepEqual(priced, ['arcane-lock', 'booming-blade', 'chromatic-orb', 'green-flame-blade', 'magic-mouth']);
+  assert.deepEqual(priced, ['arcane-lock', 'augury', 'booming-blade', 'chromatic-orb', 'find-familiar', 'green-flame-blade', 'magic-mouth']);
 });
 
 test('книги: откуда заклинание', () => {
@@ -235,4 +235,33 @@ test('заклинания других классов, нужные расам:
   assert.equal(dice(byId('produce-flame').dmg[0].d, { tier: 2 }), '2к8');
   assert.equal(byId('armor-of-agathys').thp, '5*slot');
   assert.equal(byId('hellish-rebuke').when, 'damage');
+});
+
+test('заклинания других классов, нужные чертам: цифры по книге', () => {
+  // id → [круг, время, дальность, компоненты, длительность, концентрация, ритуал, спасбросок, списки]
+  /** @type {Record<string, any[]>} */
+  const BOOK = {
+    guidance: [0, 'action', 'touch', 'VS', '1 min', true, false, null, 'artificer cleric druid'],
+    'spare-the-dying': [0, 'action', 'touch', 'VS', 'inst', false, false, null, 'artificer cleric'],
+    command: [1, 'action', 60, 'V', '1 round', false, false, 'wis', 'cleric paladin'],
+    'detect-evil-and-good': [1, 'action', 'self', 'VS', '10 min', true, false, null, 'cleric paladin'],
+    'find-familiar': [1, '1 h', 10, 'VSM', 'inst', false, true, null, 'wizard'],
+    goodberry: [1, 'action', 'touch', 'VSM', 'inst', false, false, null, 'druid ranger'],
+    longstrider: [1, 'action', 'touch', 'VSM', '1 h', false, false, null, 'artificer bard druid ranger wizard'],
+    sanctuary: [1, 'bonus', 30, 'VSM', '1 min', false, false, 'wis', 'artificer cleric'],
+    augury: [2, '1 min', 'self', 'VSM', 'inst', false, true, null, 'cleric'],
+    nondetection: [3, 'action', 'touch', 'VSM', '8 h', false, false, null, 'bard ranger wizard'],
+  };
+  assert.deepEqual(Object.keys(BOOK).sort(), [...FEAT_SPELLS].sort());
+  for (const [id, [lvl, time, range, comp, dur, conc, ritual, save, lists]] of Object.entries(BOOK)) {
+    const s = byId(id);
+    assert.deepEqual([s.lvl, s.time, s.range, s.comp, s.dur, !!s.conc, !!s.ritual, s.save?.ab ?? null, s.lists.join(' ')], [lvl, time, range, comp, dur, conc, ritual, save, lists], id);
+    assert.equal(s.book, 'phb', id);
+  }
+  // «Котёл Таши» добавляет: Гадание друиду и волшебнику, Приказ барду
+  assert.deepEqual(byId('augury').listsOpt, ['druid', 'wizard']);
+  assert.deepEqual(byId('command').listsOpt, ['bard']);
+  assert.deepEqual(byId('augury').mat, { gp: 25 });
+  assert.deepEqual(byId('nondetection').mat, { gp: 25, eat: true });
+  assert.deepEqual(byId('find-familiar').mat, { gp: 10, eat: true });
 });
