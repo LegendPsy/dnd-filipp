@@ -1,6 +1,14 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/backgrounds/other.js
 import { feat, langAny, langOf, toolPick, skillPick, named, MUSIC, ARTISAN, TALK } from './common.js';
+const college = (ids) => ids.map((id) => ({ id, how: 'list' }));
+const COLLEGE_SPELLS = {
+    witherbloom: ['cure-wounds', 'inflict-wounds', 'lesser-restoration', 'wither-and-bloom', 'revivify', 'vampiric-touch', 'blight', 'death-ward', 'antilife-shell', 'greater-restoration'],
+    quandrix: ['entangle', 'guiding-bolt', 'enlarge-reduce', 'vortex-warp', 'aura-of-vitality', 'haste', 'control-water', 'freedom-of-movement', 'circle-of-power', 'passwall'],
+    lorehold: ['comprehend-languages', 'identify', 'borrowed-knowledge', 'locate-object', 'speak-with-dead', 'spirit-guardians', 'arcane-eye', 'stone-shape', 'flame-strike', 'legend-lore'],
+    prismari: ['chromatic-orb', 'thunderwave', 'flaming-sphere', 'kinetic-jaunt', 'haste', 'water-walk', 'freedom-of-movement', 'wall-of-fire', 'cone-of-cold', 'conjure-elemental'],
+    silverquill: ['dissonant-whispers', 'silvery-barbs', 'calm-emotions', 'darkness', 'beacon-of-hope', 'daylight', 'compulsion', 'confusion', 'dominate-person', 'rarys-telepathic-bond'],
+};
 const uniform = named('Школьная униформа');
 const tools = (ids) => ids.map((id) => ({ k: `prof.tool.${id}` }));
 const house = (id, n, en, ids, pick = null) => {
@@ -142,29 +150,29 @@ export const other = [
     {
         book: 'scc', id: 'witherbloom-student', n: 'Студент Визерблума', en: 'Witherbloom Student', skills: ['nature', 'survival'], tools: ['herbalism-kit'], choose: [langAny('witherbloom-lang')],
         equip: [{ id: 'ink' }, { id: 'ink-pen' }, named('Книга по идентификации растений'), { id: 'iron-pot' }, { id: 'herbalism-kit' }, uniform, { id: 'pouch' }],
-        gold: '15 gp', feats: [feat('witherbloom-admission', 'Поступивший в Визерблум', { choose: [{ id: 'witherbloom-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], note: 'в черте выбирается факультет Визерблум. Если вы заклинатель, заклинания факультета добавляются в список вашего класса: 1 круг лечение ран, нанесение ран; 2 малое восстановление, увядание и цветение; 3 возрождение, прикосновение вампира; 4 защита от смерти, усыхание; 5 высшее восстановление, преграда жизни' })],
+        gold: '15 gp', feats: [feat('witherbloom-admission', 'Поступивший в Визерблум', { choose: [{ id: 'witherbloom-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], spells: college(COLLEGE_SPELLS.witherbloom), note: 'в черте выбирается факультет Визерблум. Если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
     },
     {
         book: 'scc', id: 'quandrix-student', n: 'Студент Квандрикса', en: 'Quandrix Student', skills: ['arcana', 'nature'],
         choose: [toolPick('quandrix-tool', 'artisan', 'Ремесленные инструменты'), langAny('quandrix-lang')],
         equip: [{ id: 'ink' }, { id: 'ink-pen' }, { id: 'abacus' }, named('Книга по теории магии'), uniform, { id: 'pouch' }],
-        gold: '15 gp', feats: [feat('quandrix-admission', 'Поступивший в Квандрикс', { choose: [{ id: 'quandrix-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], note: 'в черте выбирается факультет Квандрикс. Если вы заклинатель, заклинания факультета добавляются в список вашего класса: 1 круг опутывание, направляющий снаряд; 2 увеличение/уменьшение, вихрь искривления; 3 аура живучести, ускорение; 4 власть над водами, свобода перемещения; 5 круг силы, создание прохода' })],
+        gold: '15 gp', feats: [feat('quandrix-admission', 'Поступивший в Квандрикс', { choose: [{ id: 'quandrix-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], spells: college(COLLEGE_SPELLS.quandrix), note: 'в черте выбирается факультет Квандрикс. Если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
     },
     {
         book: 'scc', id: 'lorehold-student', n: 'Студент Лорхолда', en: 'Lorehold Student', skills: ['history', 'religion'], choose: [langAny('lorehold-langs', 2)],
         equip: [{ id: 'ink' }, { id: 'ink-pen' }, { id: 'hammer' }, { id: 'hooded-lantern' }, { id: 'tinderbox' }, named('Том по истории'), uniform, { id: 'pouch' }],
-        gold: '15 gp', feats: [feat('lorehold-admission', 'Поступление в Лорхолд', { choose: [{ id: 'lorehold-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], note: 'в черте выбирается факультет Лорхолд. Если вы заклинатель, заклинания факультета добавляются в список вашего класса: 1 круг понимание языков, опознание; 2 заимствованные знания, поиск предмета; 3 разговор с мёртвыми, духовные стражи; 4 магический глаз, изменение формы камня; 5 небесный огонь, знание легенд' })],
+        gold: '15 gp', feats: [feat('lorehold-admission', 'Поступление в Лорхолд', { choose: [{ id: 'lorehold-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], spells: college(COLLEGE_SPELLS.lorehold), note: 'в черте выбирается факультет Лорхолд. Если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
     },
     {
         book: 'scc', id: 'prismari-student', n: 'Студент Призмари', en: 'Prismari Student', skills: ['acrobatics', 'performance'],
         choose: [toolPick('prismari-tool', [...MUSIC, ...ARTISAN], 'Музыкальный инструмент или ремесленные инструменты'), langAny('prismari-lang')],
         equip: [{ id: 'ink' }, { id: 'ink-pen' }, { or: [[{ any: 'artisan' }], [{ any: 'music' }]] }, uniform, { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('prismari-admission', 'Поступивший в Призмари', { choose: [{ id: 'prismari-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], note: 'в черте выбирается факультет Призмари. Если вы заклинатель, заклинания факультета добавляются в список вашего класса: 1 круг цветной шарик, волна грома; 2 пылающий шар, увлекательная прогулка; 3 ускорение, хождение по воде; 4 свобода перемещения, огненная стена; 5 конус холода, призыв элементаля' })],
+        gold: '10 gp', feats: [feat('prismari-admission', 'Поступивший в Призмари', { choose: [{ id: 'prismari-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], spells: college(COLLEGE_SPELLS.prismari), note: 'в черте выбирается факультет Призмари. Если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
     },
     {
         book: 'scc', id: 'silverquill-student', n: 'Студент Сильверквилла', en: 'Silverquill Student', skills: ['intimidation', 'persuasion'], choose: [langAny('silverquill-langs', 2)],
         equip: [{ id: 'ink' }, { id: 'ink-pen' }, named('Книга поэзии'), uniform, { id: 'pouch' }],
-        gold: '15 gp', feats: [feat('silverquill-admission', 'Поступивший в Сильверквилл', { choose: [{ id: 'silverquill-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], note: 'в черте выбирается факультет Сильверквилл. Если вы заклинатель, заклинания факультета добавляются в список вашего класса: 1 круг диссонирующий шёпот, искусная острота; 2 умиротворение, тьма; 3 маяк надежды, дневной свет; 4 принуждение, смятение; 5 подчинение личности, ментальная связь Рэри' })],
+        gold: '15 gp', feats: [feat('silverquill-admission', 'Поступивший в Сильверквилл', { choose: [{ id: 'silverquill-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], spells: college(COLLEGE_SPELLS.silverquill), note: 'в черте выбирается факультет Сильверквилл. Если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
     },
     {
         book: 'toa', id: 'anthropologist', n: 'Антрополог', en: 'Anthropologist', skills: ['insight', 'religion'], choose: [langAny('anthropologist-langs', 2)],

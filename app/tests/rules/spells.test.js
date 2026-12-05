@@ -7,13 +7,13 @@ import { toDice, showDice, evaluate } from '../../engine/format/formula.js';
 import { BOOKS } from '../../engine/format/dict.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { spells } from '../../rules/2014/spells/index.js';
-import { RACE_SPELLS, FEAT_SPELLS } from './helpers.js';
+import { RACE_SPELLS, FEAT_SPELLS, COLLEGE_SPELLS } from './helpers.js';
 
 const rules = makeRules(rules2014());
 const byId = (/** @type {string} */ id) => rules.spells.get(id);
 
 /** Сколько заклинаний внесено на каждом круге: список чародея dnd.su + нужные происхождениям. */
-const COUNTS = { 0: 36, 1: 57, 2: 57, 3: 37, 4: 25, 5: 24, 6: 20, 7: 13, 8: 7, 9: 8 };
+const COUNTS = { 0: 36, 1: 59, 2: 58, 3: 42, 4: 29, 5: 30, 6: 20, 7: 13, 8: 7, 9: 8 };
 /** Не из списка чародея, но нужны его происхождениям (Божественная душа берёт список жреца, Аберрантный разум — «псионические»). */
 const FOR_ORIGINS = ['sacred-flame', 'cure-wounds', 'inflict-wounds', 'bless', 'bane', 'protection-from-evil-and-good', 'arms-of-hadar',
   'dissonant-whispers', 'alarm', 'calm-emotions', 'aid', 'lesser-restoration',
@@ -32,7 +32,7 @@ test('заклинания: ни одной ошибки формата, id не
 test('каждое заклинание в списке чародея (основном или из «Котла Таши»), нужно происхождению или расе', () => {
   for (const s of spells) {
     const own = s.lists.includes('sorcerer') || (s.listsOpt || []).includes('sorcerer');
-    assert.ok(own || FOR_ORIGINS.includes(s.id) || RACE_SPELLS.includes(s.id) || FEAT_SPELLS.includes(s.id), `${s.id}: ни в списке чародея, ни у происхождения, ни у расы, ни у черты`);
+    assert.ok(own || FOR_ORIGINS.includes(s.id) || RACE_SPELLS.includes(s.id) || FEAT_SPELLS.includes(s.id) || COLLEGE_SPELLS.includes(s.id), `${s.id}: ни в списке чародея, ни у происхождения, ни у расы, ни у черты, ни у факультета`);
   }
   // необязательный список «Котла Таши» у чародея: десять заклинаний (четыре до 3 круга и шесть с 3 по 7), без чародея в основном списке
   const opt = spells.filter((s) => !s.lists.includes('sorcerer') && (s.listsOpt || []).includes('sorcerer')).map((s) => s.id).sort();
@@ -165,7 +165,7 @@ test('платные и особые материальные компонент
   assert.deepEqual(byId('magic-mouth').mat, { gp: 10, eat: true });
   // остальные заклинания 0–2 круга без цены в книге
   const priced = spells.filter((s) => s.lvl <= 2 && s.mat).map((s) => s.id).sort();
-  assert.deepEqual(priced, ['arcane-lock', 'augury', 'booming-blade', 'chromatic-orb', 'find-familiar', 'green-flame-blade', 'magic-mouth']);
+  assert.deepEqual(priced, ['arcane-lock', 'augury', 'booming-blade', 'borrowed-knowledge', 'chromatic-orb', 'find-familiar', 'green-flame-blade', 'identify', 'magic-mouth']);
 });
 
 test('книги: откуда заклинание', () => {
