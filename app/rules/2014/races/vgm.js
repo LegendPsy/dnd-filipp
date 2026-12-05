@@ -1,0 +1,250 @@
+// Расы «Справочника Воло по монстрам» (VGM) и Эберрона: аасимар, фирболг, голиаф, кенку, людоящер, табакси, тритон,
+// багбир, гоблин, хобгоблин, кобольд, орк, чистокровный юань-ти (тред E2). Сверено с dnd.su, тексты свои (E5).
+// Варианты тех же рас из «Мультивселенной Морденкайнена» (2022) в эту часть не входят: у них другие прибавки и особенности.
+
+import { dark, resist, skills, sp, once } from './parts.js';
+
+const M = { size: 'medium', type: 'humanoid' };
+
+/** @type {any} */
+export const aasimar = {
+  id: 'aasimar', n: 'Аасимар', en: 'Aasimar', book: 'vgm', ...M,
+  speed: { walk: 30 }, asi: { cha: 2 }, langs: ['common', 'celestial'],
+  feats: [
+    dark('aasimar'),
+    resist('celestial-resistance', 'Небесное сопротивление', 'Celestial Resistance', ['necro', 'rad']),
+    {
+      id: 'healing-hands', n: 'Исцеляющие руки', en: 'Healing Hands',
+      acts: [{ id: 'healing-hands', cost: 'action', range: 'touch', use: { n: 1, on: 'long' }, heal: 'lvl' }],
+    },
+    { id: 'light-bearer', n: 'Несущий свет', en: 'Light Bearer', spells: [sp('light', 'cha')] },
+  ],
+  subs: [
+    {
+      id: 'protector', n: 'Аасимар-защитник', en: 'Protector Aasimar', asi: { wis: 1 },
+      feats: [{
+        id: 'radiant-soul', n: 'Сияющая душа', en: 'Radiant Soul',
+        acts: [{
+          id: 'radiant-soul', cost: 'action', at: 3, use: { n: 1, on: 'long' },
+          eff: { id: 'radiant-soul', dur: '1 min', mods: [{ k: 'speed.fly', v: 30 }] },
+          note: 'раз в свой ход одной цели, которой вы нанесли урон атакой или заклинанием: дополнительный урон излучением, равный вашему уровню; прекратить можно бонусным действием',
+        }],
+      }],
+    },
+    {
+      id: 'scourge', n: 'Аасимар-каратель', en: 'Scourge Aasimar', asi: { con: 1 },
+      feats: [{
+        id: 'radiant-consumption', n: 'Испускание сияния', en: 'Radiant Consumption',
+        acts: [{
+          id: 'radiant-consumption', cost: 'action', at: 3, use: { n: 1, on: 'long' },
+          eff: { id: 'radiant-consumption', dur: '1 min' },
+          note: 'яркий свет 10 футов и тусклый ещё 10; в конце каждого вашего хода вы и все в 10 футах получаете урон излучением, равный половине вашего уровня (вверх); раз в ход дополнительный урон излучением, равный вашему уровню; прекратить можно бонусным действием',
+        }],
+      }],
+    },
+    {
+      id: 'fallen', n: 'Падший аасимар', en: 'Fallen Aasimar', asi: { str: 1 },
+      feats: [{
+        id: 'necrotic-shroud', n: 'Саван смерти', en: 'Necrotic Shroud',
+        acts: [{
+          id: 'necrotic-shroud', cost: 'action', at: 3, use: { n: 1, on: 'long' }, range: 10,
+          save: { ab: 'cha', dc: '8 + pb + mod.cha' }, cond: [{ id: 'frightened', dur: '1 round' }],
+          eff: { id: 'necrotic-shroud', dur: '1 min' },
+          note: 'существа в 10 футах, которые вас видят, пугаются до конца вашего следующего хода; раз в ход дополнительный урон некротической энергией, равный вашему уровню; прекратить можно бонусным действием',
+        }],
+      }],
+    },
+  ],
+};
+
+/** @type {any} */
+export const firbolg = {
+  id: 'firbolg', n: 'Фирболг', en: 'Firbolg', book: 'vgm', ...M,
+  speed: { walk: 30 }, asi: { wis: 2, str: 1 }, langs: ['common', 'elvish', 'giant'],
+  feats: [
+    {
+      id: 'firbolg-magic', n: 'Магия фирболгов', en: 'Firbolg Magic',
+      spells: [sp('detect-magic', 'wis', { at: 1, use: 'short' }), sp('disguise-self', 'wis', { at: 1, use: 'short' })],
+      note: '«Маскировка» может делать вас на 3 фута ниже',
+    },
+    {
+      id: 'hidden-step', n: 'Незримая поступь', en: 'Hidden Step',
+      acts: [{
+        id: 'hidden-step', cost: 'bonus', use: { n: 1, on: ['short', 'long'] },
+        eff: { id: 'hidden-step', dur: 'upto 1 round', end: ['attack'], cond: ['invisible'] },
+        note: 'невидимость до начала вашего следующего хода или пока вы не атакуете, не бросите урон и не заставите кого-то делать спасбросок',
+      }],
+    },
+    { id: 'firbolg-powerful-build', n: 'Мощное телосложение', en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] },
+    { id: 'speech-of-beast-and-leaf', n: 'Язык зверей и листвы', en: 'Speech of Beast and Leaf', mods: [{ k: 'adv.check-cha', if: 'target:beast' }], note: 'ограниченное общение со зверями и растениями; преимущество на проверки Харизмы, чтобы повлиять на них' },
+  ],
+};
+
+/** @type {any} */
+export const goliath = {
+  id: 'goliath', n: 'Голиаф', en: 'Goliath', book: 'vgm', ...M,
+  speed: { walk: 30 }, asi: { str: 2, con: 1 }, langs: ['common', 'giant'],
+  feats: [
+    skills('natural-athlete', 'Истинный атлет', 'Natural Athlete', ['athletics']),
+    {
+      id: 'stones-endurance', n: 'Выносливость камня', en: "Stone's Endurance",
+      acts: [{ id: 'stones-endurance', cost: 'reaction', when: 'damage', use: { n: 1, on: 'short' }, roll: '1d12 + mod.con', hook: 'add-to-roll', note: 'уменьшить полученный урон на выпавшую сумму' }],
+    },
+    { id: 'goliath-powerful-build', n: 'Сильные руки', en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] },
+    { ...resist('mountain-born', 'Рождённый в горах', 'Mountain Born', 'cold'), note: 'привыкли к высоте выше 20 000 футов и к холодному климату' },
+  ],
+};
+
+/** @type {any} */
+export const kenku = {
+  id: 'kenku', n: 'Кенку', en: 'Kenku', book: 'vgm', ...M,
+  speed: { walk: 30 }, asi: { dex: 2, wis: 1 }, langs: ['common', 'auran'],
+  feats: [
+    { id: 'expert-forgery', n: 'Мастер подделок', en: 'Expert Forgery', mods: [{ k: 'adv.check', if: 'target:forgery' }] },
+    { id: 'mimicry', n: 'Имитирование', en: 'Mimicry', note: 'вы можете говорить только имитацией слышанных звуков; Проницательность против вашего Обмана раскрывает подделку' },
+  ],
+  choose: [{ id: 'kenku-training', n: 'Подготовка кенку', from: { skills: ['acrobatics', 'deception', 'stealth', 'sleight'] }, count: 2 }],
+  note: 'читает и пишет на Общем и Ауране, но говорить может только имитацией',
+};
+
+/** @type {any} */
+export const lizardfolk = {
+  id: 'lizardfolk', n: 'Людоящер', en: 'Lizardfolk', book: 'vgm', ...M,
+  speed: { walk: 30, swim: 30 }, asi: { con: 2, wis: 1 }, langs: ['common', 'draconic'],
+  feats: [
+    { id: 'bite', n: 'Укус', en: 'Bite', note: 'безоружный удар укусом: колющий урон 1к6 + мод. Силы' },
+    { id: 'cunning-artisan', n: 'Умелый ремесленник', en: 'Cunning Artisan', note: 'за короткий отдых из останков Маленького или большего зверя, конструкта, дракона, монстра или растения: щит, дубинка, метательное копьё или 1к4 дротиков или игл для духовой трубки' },
+    { id: 'hold-breath', n: 'Задерживание дыхания', en: 'Hold Breath', note: 'можно не дышать 15 минут' },
+    { id: 'natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.calc', v: '13 + mod.dex' }], note: 'КД 13 + мод. Ловкости без доспеха или если он даёт меньше; щит прибавляется как обычно' },
+    {
+      id: 'hungry-jaws', n: 'Голодная пасть', en: 'Hungry Jaws',
+      acts: [{ id: 'hungry-jaws', cost: 'bonus', use: { n: 1, on: ['short', 'long'] }, thp: 'max(1, mod.con)', note: 'особая атака укусом; если нанесла урон, вы получаете временные хиты, равные модификатору Телосложения (минимум 1)' }],
+    },
+  ],
+  choose: [{ id: 'hunters-lore', n: 'Знания охотника', from: { skills: ['perception', 'survival', 'nature', 'stealth', 'animals'] }, count: 2 }],
+};
+
+/** @type {any} */
+export const tabaxi = {
+  id: 'tabaxi', n: 'Табакси', en: 'Tabaxi', book: 'vgm', ...M,
+  speed: { walk: 30, climb: 20 }, asi: { dex: 2, cha: 1 }, langs: ['common'],
+  feats: [
+    dark('tabaxi'),
+    {
+      id: 'felines-agility', n: 'Кошачье проворство', en: "Feline Agility",
+      acts: [{ id: 'felines-agility', cost: 'free', note: 'в бою в свой ход удвоить скорость до конца хода; снова можно, лишь когда вы потратите на перемещение 0 футов в один из ходов' }],
+    },
+    { id: 'cats-claws', n: 'Кошачьи когти', en: "Cat's Claws", note: 'безоружный удар когтями: рубящий урон 1к4 + мод. Силы; скорость лазания 20 футов' },
+    skills('cats-talent', 'Кошачьи способности', "Cat's Talent", ['perception', 'stealth']),
+  ],
+  choose: [{ id: 'tabaxi-language', n: 'Язык на выбор', from: { langs: 'any' }, count: 1 }],
+};
+
+/** @type {any} */
+export const triton = {
+  id: 'triton', n: 'Тритон', en: 'Triton', book: 'vgm', ...M,
+  speed: { walk: 30, swim: 30 }, asi: { str: 1, con: 1, cha: 1 }, langs: ['common', 'primordial'],
+  feats: [
+    dark('triton'),
+    { id: 'amphibious', n: 'Амфибия', en: 'Amphibious', mods: [{ k: 'breathe.water' }] },
+    {
+      id: 'control-air-and-water', n: 'Управление воздухом и водой', en: 'Control Air and Water',
+      spells: [once('fog-cloud', 'cha', 1), once('gust-of-wind', 'cha', 3), once('wall-of-water', 'cha', 5)],
+    },
+    { id: 'emissary-of-the-sea', n: 'Посланник моря', en: 'Emissary of the Sea', note: 'простые мысли можно передавать животным, дышащим под водой' },
+    { ...resist('guardians-of-the-depths', 'Стражи глубин', 'Guardians of the Depths', 'cold'), note: 'вы игнорируете негативные эффекты глубины и подводной среды' },
+  ],
+};
+
+/** @type {any} */
+export const bugbear = {
+  id: 'bugbear', n: 'Багбир', en: 'Bugbear', book: 'vgm', ...M,
+  speed: { walk: 30 }, asi: { str: 2, dex: 1 }, langs: ['common', 'goblin'],
+  feats: [
+    dark('bugbear'),
+    { id: 'long-limbed', n: 'Длинные конечности', en: 'Long-Limbed', note: 'рукопашные атаки в ваш ход: досягаемость больше на 5 футов' },
+    { id: 'bugbear-powerful-build', n: 'Мощное телосложение', en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] },
+    skills('sneaky', 'Скрытность', 'Sneaky', ['stealth']),
+    {
+      id: 'surprise-attack', n: 'Внезапное нападение', en: 'Surprise Attack',
+      acts: [{ id: 'surprise-attack', cost: 'free', use: { n: 1, on: 'init' }, roll: '2d6', note: 'если цель застигнута врасплох и вы попали в свой первый ход в бою: ещё 2к6 урона того же вида' }],
+    },
+  ],
+};
+
+/** @type {any} */
+export const goblin = {
+  id: 'goblin', n: 'Гоблин', en: 'Goblin', book: 'vgm', size: 'small', type: 'humanoid',
+  speed: { walk: 30 }, asi: { dex: 2, con: 1 }, langs: ['common', 'goblin'],
+  feats: [
+    dark('goblin'),
+    {
+      id: 'fury-of-the-small', n: 'Разъярённая мелкота', en: 'Fury of the Small',
+      acts: [{ id: 'fury-of-the-small', cost: 'free', use: { n: 1, on: ['short', 'long'] }, roll: 'lvl', note: 'когда вы наносите урон существу крупнее вас атакой или заклинанием: дополнительный урон, равный вашему уровню' }],
+    },
+    { id: 'nimble-escape', n: 'Шустрый побег', en: 'Nimble Escape', note: 'действие Отход или Засада — бонусным действием в каждый ваш ход' },
+  ],
+};
+
+/** @type {any} */
+export const hobgoblin = {
+  id: 'hobgoblin', n: 'Хобгоблин', en: 'Hobgoblin', book: 'vgm', ...M,
+  speed: { walk: 30 }, asi: { con: 2, int: 1 }, langs: ['common', 'goblin'],
+  feats: [
+    dark('hobgoblin'),
+    { id: 'martial-training', n: 'Боевая подготовка', en: 'Martial Training', mods: [{ k: 'prof.armor.light' }], note: 'владение двумя видами воинского оружия на выбор' },
+    {
+      id: 'saving-face', n: 'Сохранить лицо', en: 'Saving Face',
+      acts: [{ id: 'saving-face', cost: 'free', use: { n: 1, on: ['short', 'long'] }, note: 'если вы промахнулись, провалили проверку или спасбросок: бонус к броску, равный числу видимых союзников в 30 футах (не больше +5)' }],
+    },
+  ],
+};
+
+/** @type {any} */
+export const kobold = {
+  id: 'kobold', n: 'Кобольд', en: 'Kobold', book: 'vgm', size: 'small', type: 'humanoid',
+  speed: { walk: 30 }, asi: { dex: 2 }, langs: ['common', 'draconic'],
+  note: 'в книге ещё Сила −2: формат пока не умеет уменьшать характеристики, поправку вносит мастер или лист',
+  feats: [
+    dark('kobold'),
+    {
+      id: 'grovel-cower-and-beg', n: 'Склонись, съёжься и умоляй', en: 'Grovel, Cower, and Beg',
+      acts: [{ id: 'grovel-cower-and-beg', cost: 'action', use: { n: 1, on: ['short', 'long'] }, range: 10, note: 'до конца вашего следующего хода союзники совершают атаки по врагам в 10 футах от вас с преимуществом' }],
+    },
+    { id: 'pack-tactics', n: 'Тактика стаи', en: 'Pack Tactics', mods: [{ k: 'adv.attack', if: 'ally:near' }] },
+    {
+      id: 'kobold-sunlight-sensitivity', n: 'Чувствительность к солнечному свету', en: 'Sunlight Sensitivity',
+      mods: [{ k: 'dis.attack', if: 'light:sun' }, { k: 'dis.skill-perception', if: 'light:sun & sense:sight' }],
+    },
+  ],
+};
+
+/** Орк из «Руководства исследователя Эберрона» (то же у орков Эксандрии из «Уайлдмаунта»). @type {any} */
+export const orc = {
+  id: 'orc', n: 'Орк', en: 'Orc', book: 'erlw', ...M,
+  speed: { walk: 30 }, asi: { str: 2, con: 1 }, langs: ['common', 'orc'],
+  feats: [
+    dark('orc'),
+    { id: 'aggressive', n: 'Агрессивный', en: 'Aggressive', acts: [{ id: 'aggressive', cost: 'bonus', note: 'переместиться на полную скорость к видимому или слышимому врагу; закончить ближе к нему, чем начали' }] },
+    { id: 'orc-powerful-build', n: 'Мощное телосложение', en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] },
+  ],
+  choose: [{ id: 'primal-intuition', n: 'Чутьё дикаря', from: { skills: ['perception', 'survival', 'intimidation', 'medicine', 'nature', 'insight', 'animals'] }, count: 2 }],
+};
+
+/** @type {any} */
+export const yuanTiPureblood = {
+  id: 'yuan-ti-pureblood', n: 'Чистокровный юань-ти', en: 'Yuan-ti Pureblood', book: 'vgm', ...M,
+  speed: { walk: 30 }, asi: { cha: 2, int: 1 }, langs: ['common', 'draconic', 'abyssal'],
+  feats: [
+    dark('yuan-ti'),
+    {
+      id: 'innate-spellcasting', n: 'Врождённая магия', en: 'Innate Spellcasting',
+      spells: [sp('poison-spray', 'cha'), sp('animal-friendship', 'cha'), once('suggestion', 'cha', 3)],
+      note: '«Дружба с животными» без ограничения, но только на змей',
+    },
+    { id: 'magic-resistance', n: 'Сопротивление магии', en: 'Magic Resistance', mods: [{ k: 'adv.save', if: 'vs:spell' }, { k: 'adv.save', if: 'vs:magic' }] },
+    { id: 'poison-immunity', n: 'Иммунитет к яду', en: 'Poison Immunity', mods: [{ k: 'imm.poi' }, { k: 'cimm.poisoned' }] },
+  ],
+};
+
+export const vgm = [aasimar, firbolg, goliath, kenku, lizardfolk, tabaxi, triton, bugbear, goblin, hobgoblin, kobold, orc, yuanTiPureblood];

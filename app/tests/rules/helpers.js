@@ -154,3 +154,6 @@ export function walk(sub, bundle, each) {
   }
   return hero;
 }
+
+/** Заклинания других классов, которые нужны только расам (E2); их внесёт тред заклинаний остальных классов. */
+export const RACE_SPELLS = ['arcane-lock', 'faerie-fire', 'entangle', 'spike-growth', 'purify-food-and-drink', 'unseen-servant', 'hunters-mark', 'locate-object', 'animal-friendship', 'speak-with-animals', 'magic-mouth', 'druidcraft', 'detect-poison-and-disease', 'thaumaturgy', 'hellish-rebuke', 'vicious-mockery', 'enthrall', 'armor-of-agathys', 'tensers-floating-disk', 'searing-smite', 'branding-smite', 'pass-without-trace', 'produce-flame', 'create-or-destroy-water', 'hex'];
