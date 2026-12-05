@@ -1,0 +1,124 @@
+// Общие детали вкладок листа: элементы, шторка с бросками, текст с разметкой важного.
+
+import { parseMarkup } from '../../../texts/markup.js';
+import { signed } from '../words.js';
+
+/** @param {string} tag @param {string} [cls] @param {string} [text] */
+export function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+/** @param {string} cls @param {() => void} onTap */
+export function btn(cls, onTap) {
+  const b = /** @type {HTMLButtonElement} */ (el('button', cls));
+  b.type = 'button';
+  b.addEventListener('click', onTap);
+  return b;
+}
+
+/** Абзац описания в шторке. @param {HTMLElement} box @param {string} text */
+export function say(box, text) {
+  for (const p of text.split('\n')) box.append(el('p', 'drawer-text', p));
+}
+
+/**
+ * Свой текст с разметкой важного (texts/markup.js): урон, лечение и броски выделены, условие окончания — отдельной строкой.
+ * @param {HTMLElement} box @param {string} text
+ */
+export function sayMarked(box, text) {
+  for (const para of text.split('\n')) {
+    const p = el('p', 'drawer-text');
+    /** @type {HTMLElement[]} */
+    const ends = [];
+    for (const piece of parseMarkup(para)) {
+      if (piece.kind === 'text') p.append(piece.text);
+      else if (piece.kind === 'e') ends.push(el('p', 'drawer-text mk-e', piece.text));
+      else {
+        const m = el('span', 'mk-' + piece.kind, piece.text);
+        if (piece.type) m.dataset.dmg = piece.type;
+        p.append(m);
+      }
+    }
+    if (p.textContent?.trim()) box.append(p);
+    box.append(...ends);
+  }
+}
+
+/**
+ * Шторка с бросками: нажал строку — ядро бросает к20 в текущем режиме, итог виден в самой строке.
+ * @param {import('../sheet.js').SheetCtx} ctx
+ * @param {{title: string, sub?: string, text?: string, rows: any[], foot?: string}} spec
+ */
+export function rollSheet(ctx, spec) {
+  const mode = ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '';
+  ctx.drawer.show({
+    title: spec.title, sub: [spec.sub, mode].filter(Boolean).join(' · '),
+    body: (box) => {
+      if (spec.text) say(box, spec.text);
+      const list = el('div', 'rolls');
+      for (const r of spec.rows) {
+        const b = btn('roll', () => {
+          const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}) });
+          const ev = res.events.find((e) => e.t === 'roll');
+          out.replaceChildren();
+          if (res.no) { out.append(el('span', 'roll-no', res.no.n)); return; }
+          if (!ev) return;
+          out.append(el('b', 'roll-total', String(ev.total)), el('small', 'roll-dice', diceText(ev)));
+          b.classList.add('is-rolled');
+        });
+        const n = el('span', 'roll-n');
+        if (r.prof !== undefined) n.append(el('i', 'prof prof-' + String(r.prof).replace('.', '_')));
+        n.append(r.n);
+        const out = el('span', 'roll-out');
+        b.append(n, el('b', 'roll-v', signed(r.v)), out);
+        list.append(b);
+      }
+      box.append(list);
+      if (spec.foot) box.append(el('p', 'drawer-foot', spec.foot));
+    },
+  });
+}
+
+/** «к20: 8 (4 не в счёт)» — что выпало на кубиках. @param {any} ev */
+function diceText(ev) {
+  const used = ev.dice.filter((/** @type {any} */ d) => !d.off).map((/** @type {any} */ d) => d.v);
+  const off = ev.dice.filter((/** @type {any} */ d) => d.off).map((/** @type {any} */ d) => d.v);
+  return `к20: ${used.join(', ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}`;
+}
+
+
+/**
+ * Подписи одним размером во всём наборе: если самая длинная не влезает в своё место, все чуть уменьшаются
+ * (слова не режем и не переносим). Множитель пишется в переменную `name` на `box` (0–1), `box.dataset.fit = '1'`,
+ * когда подобрано с настоящим шрифтом. Пересчёт при повороте экрана и после загрузки шрифта.
+ * @param {HTMLElement} box набор
+ * @param {string} sel подписи внутри набора
+ * @param {string} name CSS-переменная множителя, например '--ab-fit'
+ * @param {(label: HTMLElement) => number} room сколько места у подписи, в точках
+ */
+export function fitLabels(box, sel, name, room) {
+  const fit = () => {
+    if (!box.isConnected) { removeEventListener('resize', fit); document.fonts?.removeEventListener?.('loadingdone', fit); return; }
+    box.style.removeProperty(name);
+    let k = 1;
+    for (const n of /** @type {NodeListOf<HTMLElement>} */ (box.querySelectorAll(sel))) {
+      // с запасом в 2 точки на округление
+      const r = room(n) - 2;
+      if (n.scrollWidth > r) k = Math.min(k, r / n.scrollWidth);
+    }
+    if (k < 1) box.style.setProperty(name, String(Math.floor(k * 100) / 100));
+  };
+  requestAnimationFrame(fit);
+  const done = () => { fit(); box.dataset.fit = '1'; };
+  const first = /** @type {HTMLElement | null} */ (box.querySelector(sel));
+  if (document.fonts && first) {
+    document.fonts.addEventListener?.('loadingdone', fit);
+    document.fonts.load(getComputedStyle(first).font, first.textContent || 'Т')
+      .catch(() => {})
+      .then(() => requestAnimationFrame(done));
+  } else requestAnimationFrame(done);
+  addEventListener('resize', fit);
+}

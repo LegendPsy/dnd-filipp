@@ -55,6 +55,7 @@ export const ANSWER = {
     money: { how: 'number' },
     cost: { how: 'number' },
     insp: { how: 'number' },
+    'who.about': { how: 'number' },
     time: { how: 'number' },
     undo: { how: 'number' },
 };
