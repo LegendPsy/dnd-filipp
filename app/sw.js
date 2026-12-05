@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'ce5a43bbd31f';
+const VERSION = '70416946c3e8';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -77,11 +77,11 @@ const FILES = {
  "engine/fx/status.js": "7d51defeed2f6aed",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "453ca5dd113e474e",
+ "engine/shell/loadmap.js": "e8d3868f9d443ca3",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "5e452a6487a65584",
+ "engine/shell/version.js": "115a794e1c67572f",
  "engine/store/cloud.js": "a2a7595bd95ed846",
  "engine/store/local.js": "d96dbeb4f702965f",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -154,7 +154,7 @@ const FILES = {
  "stand/proba/chalk.js": "31a85e3b45126b66",
  "stand/sheet/fixture.js": "b574955c3ea0dc8c",
  "stand/sheet/index.html": "967c8dc38d068fd9",
- "stand/sheet/main.js": "e1c603a6e5b75096",
+ "stand/sheet/main.js": "76656a7170c4a413",
  "stand/stand.css": "b538a3d3e1571006",
  "stand/stand.js": "143e24a51d5784a1",
  "texts/markup.js": "4110bda264d3a0fd",

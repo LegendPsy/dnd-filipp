@@ -12,7 +12,8 @@ function standRules() {
   const join = (have, add) => [...have, ...add.filter((x) => !have.some((h) => h.id === x.id))];
   return makeRules({
     ...real,
-    races: join(real.races || [], FIXTURE.races),
+    // расы героя-образца считаются по бумаге (его лист проверен руками), настоящие расы 2014 идут следом
+    races: join(FIXTURE.races, real.races || []),
     backgrounds: join(real.backgrounds || [], FIXTURE.backgrounds),
     items: join(real.items || [], FIXTURE.items),
   });
