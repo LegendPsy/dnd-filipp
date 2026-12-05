@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'b8ea3f4ec522';
+const VERSION = '606d806efba9';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -43,13 +43,13 @@ const FILES = {
  "engine/body/ice.js": "914446424168ef38",
  "engine/body/index.js": "869ab6b621a7e953",
  "engine/body/kinds.js": "c5ccff347d48b8ec",
- "engine/body/overlay.js": "d875ecca91a12814",
+ "engine/body/overlay.js": "ce79cfc62ad5fd2e",
  "engine/body/paint.js": "00a7ad5c6ddb39c4",
  "engine/body/rand.js": "baffc2e0ece6dde3",
  "engine/body/react.js": "12142ad7a85a5850",
  "engine/body/scene.js": "7b3fc6deeb18df59",
  "engine/body/strike.js": "aa9984791bbc05a6",
- "engine/body/world.js": "243ada8800ee4577",
+ "engine/body/world.js": "a7549238e5b6f392",
  "engine/core/actions.js": "96a080062721d079",
  "engine/core/apply.js": "0b73032ae3688916",
  "engine/core/ctx.js": "6fdd56f7a5ef9288",
@@ -70,11 +70,11 @@ const FILES = {
  "engine/format/types.js": "fcc3d82fb692f279",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "98696bc6c091840d",
+ "engine/shell/loadmap.js": "4d1a47ab0ddd6c77",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "78b62bbedcef6f80",
+ "engine/shell/version.js": "72bff2b52a3df8e5",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -106,7 +106,7 @@ const FILES = {
  "skins/base/emblem.svg": "6eb69eeb093beeec",
  "skins/base/skin.css": "c18f27965e49487b",
  "stand/index.html": "ac388e6d26d8cfd9",
- "stand/perf.js": "934387b78e50f077",
+ "stand/perf.js": "863e18c80c06304b",
  "stand/stand.css": "b538a3d3e1571006",
  "stand/stand.js": "b524e595ea1b61f7",
  "texts/markup.js": "4110bda264d3a0fd",

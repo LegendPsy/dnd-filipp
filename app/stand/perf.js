@@ -8,8 +8,11 @@
 //   ?bench=1  замер по слоям: время двигает сам замер (нужны ?clock=virtual и
 //             ?seed), на каждый вид урона — сколько стоит кадр на этой
 //             видеокарте, что в нём самое дорогое и как цена зависит от чёткости;
+//             начало удара трижды: первый удар на свежей странице (start), тот
+//             же удар повторно (again) и после того, как снимки тел забыты (fresh);
 //   ?bench=2  замер плавности в настоящем времени без ускорений движка
-//             (?off=…): «Все» 13 видов подряд, доля долгих кадров;
+//             (?off=…): «Все» 13 видов подряд, доля долгих кадров и первые
+//             кадры каждого удара, как их видит страница (head);
 //   ?bench=3  то же с ускорениями; в конце общий отчёт с кнопкой «Скопировать».
 //
 // Кнопка «Замер» сама проходит все три шага (страница трижды перезагрузится).
@@ -22,6 +25,8 @@ export const SAMPLES = [2, 5, 9, 15, 24, 36, 54, 80, 120, 180, 260];
 const FRAME = 1000 / 60;
 /** Сколько первых кадров удара меряется целиком (начало удара). */
 const START = 8;
+/** Сколько первых кадров каждого удара запоминает замер плавности (настоящее время). */
+const HEAD = 10;
 const STORE = 'app-stand-bench';
 /**
  * Ускорения движка по ступеням (engine/body/gl/layer.js, TUNE): тот же кадр
@@ -72,9 +77,10 @@ function calm(S) {
  * время кадра вместе с видеокартой. Потом тот же удар ещё раз до самого
  * тяжёлого кадра: он меряется по слоям и в меньшей чёткости.
  * @param {Stand} S @param {string} kind
- * @param {{ms?: number, scale?: boolean, tune?: boolean, runs?: boolean, power?: number, panel?: boolean, budget?: number, rest?: () => Promise<unknown>}} [o]
+ * @param {{ms?: number, scale?: boolean, tune?: boolean, runs?: boolean, starts?: boolean, power?: number, panel?: boolean, budget?: number, rest?: () => Promise<unknown>}} [o]
  *   ms — сколько мерить каждое число; scale — ещё и тот же кадр в меньшей чёткости;
  *   tune — ещё и тот же кадр без ускорений движка и с ними; panel — бить по панели, а не по карточке;
+ *   starts — ещё и начало удара повторно и после смены карточки (again, fresh);
  *   budget — не больше стольких мс на все слои кадра (телефон: страница не должна замирать надолго);
  *   rest — передышка между замерами (телефон: дать браузеру показать ход и не счесть страницу зависшей)
  */
@@ -171,6 +177,23 @@ export async function profileKind(S, kind, o = {}) {
       return true;
     });
   }
+
+  // начало удара по частям. start (проход 1) — первый удар этого вида на свежей
+  // странице: в нём и первое рисование каждым материалом, и снимок карточки, и сам
+  // удар. again — тот же удар повторно: всё готово, осталась цена самого удара
+  // (она платится каждый раз). fresh — тот же удар, когда снимки тел забыты: как
+  // первый удар по другой карточке (материалы готовы, снимок и его заливка заново).
+  /** @type {number[]} */
+  let again = [];
+  /** @type {number[]} */
+  let fresh = [];
+  if (o.starts !== false) {
+    await play([START], () => true);
+    again = start;
+    M.forget();
+    await play([START], () => true);
+    fresh = start;
+  }
   calm(S);
 
   // слои самого тяжёлого кадра: одинаковые (рисунок, материал) вместе, дорогие первыми
@@ -188,8 +211,12 @@ export async function profileKind(S, kind, o = {}) {
   const max = (/** @type {'tick'|'js'|'calls'|'verts'|'px'} */ k) => frames.reduce((s, x) => Math.max(s, x[k]), 0);
   return {
     frames: frames.length,
-    /** начало удара: первые кадры целиком, вместе с видеокартой, мс */
+    /** начало удара: первые кадры целиком, вместе с видеокартой, мс (первый удар этого вида на странице) */
     start: begin.map((v) => r(v, 1)),
+    /** то же при повторном ударе: всё готово, это цена самого удара */
+    again: again.map((v) => r(v, 1)),
+    /** то же, когда снимки тел забыты: как первый удар по другой карточке */
+    fresh: fresh.map((v) => r(v, 1)),
     /** мс страницы на рисование кадра: среднее и самое большое */
     js: [r(avg('js')), r(max('js'))],
     /** мс страницы на весь шаг мира (движение тел, запись в вёрстку, рисование) */
@@ -250,18 +277,33 @@ export function realRun(S) {
   const gaps = [];
   /** @type {Record<string, number>} */
   const where = {};
+  /**
+   * Первые кадры каждого удара, мс: начало удара, как его видит страница
+   * (без ожидания видеокарты). Работа кадра удара видна в промежутке до
+   * следующего кадра, поэтому рывок — это второе или третье число. Здесь
+   * настоящие промежутки: мир обрезает долгий кадр до 64 мс, а рывок бывает длиннее.
+   * @type {Record<string, number[]>}
+   */
+  const head = {};
+  /** Самый долгий настоящий промежуток между кадрами, мс. */
+  let peak = 0;
   let first = true;
-  let t = 0;
+  let lastAt = 0;
+  // удары «Все» идут по времени мира (world.after): по нему и узнаём, чей сейчас кадр
+  const t0 = world.time;
   const offWake = world.on('wake', () => (first = true));
   const offFrame = world.on('frame', (/** @type {number} */ dt) => {
+    const now = performance.now();
     if (!first) {
       gaps.push(dt);
-      t += dt;
-      if (dt > world.slowLimit) {
-        const kind = S.DAMAGE_ORDER[Math.min(S.DAMAGE_ORDER.length - 1, Math.floor(t / 1250))];
-        where[kind] = (where[kind] ?? 0) + 1;
-      }
+      const real = now - lastAt;
+      if (real > peak) peak = real;
+      const kind = S.DAMAGE_ORDER[Math.min(S.DAMAGE_ORDER.length - 1, Math.floor((world.time - t0) / 1250))];
+      const h = (head[kind] ??= []);
+      if (h.length < HEAD) h.push(Math.round(real));
+      if (dt > world.slowLimit) where[kind] = (where[kind] ?? 0) + 1;
     }
+    lastAt = now;
     first = false;
   });
   return new Promise((resolve) => {
@@ -283,9 +325,12 @@ export function realRun(S) {
         p95: r(at(0.95), 1),
         p99: r(at(0.99), 1),
         max: r(at(1), 1),
+        /** самый долгий настоящий промежуток (max выше мир обрезает до 64 мс) */
+        peak: r(peak, 0),
         weak: strikes.overlay.slow,
         dpr: strikes.overlay.dpr,
         where,
+        head,
       });
     };
     setTimeout(done, S.DAMAGE_ORDER.length * 1250 + 1500);
@@ -417,12 +462,12 @@ async function benchLayers(S) {
   for (const kind of PANEL_KINDS) {
     ui.text.textContent = `Шаг 1 из 3: удар по панели (${S.DAMAGE[kind].name}).\nЭкран мигает, это нормально. Не сворачивай страницу.`;
     await breath();
-    const k = await profileKind(S, kind, { ms: 8, runs: false, scale: false, panel: true, power: 5, rest: breath });
+    const k = await profileKind(S, kind, { ms: 8, runs: false, scale: false, starts: false, panel: true, power: 5, rest: breath });
     onPanel[kind] = { heavy: k.heavy && { f: k.heavy.f, ms: k.heavy.ms, mpx: k.heavy.mpx }, mpx: k.mpx, calls: k.calls, tune: k.tune };
   }
   const L = S.strikes.overlay.meter.last;
   try {
-    sessionStorage.setItem(STORE, JSON.stringify({ v: 2, when: new Date().toISOString(), ...deviceInfo(S), canvas: [L.w, L.h], kinds, panel: onPanel }));
+    sessionStorage.setItem(STORE, JSON.stringify({ v: 3, when: new Date().toISOString(), ...deviceInfo(S), canvas: [L.w, L.h], kinds, panel: onPanel }));
   } catch {
     /* хранилище закрыто — второй шаг покажет только плавность */
   }
@@ -438,11 +483,17 @@ export function summary(rep, S) {
   const lines = [];
   const real = rep.real;
   if (real) {
-    lines.push(`Плавность: ${real.frames} кадров, долгих ${real.slow} (${real.share}%). Обычный кадр ${real.p50} мс, худший ${real.max} мс.`);
+    lines.push(`Плавность: ${real.frames} кадров, долгих ${real.slow} (${real.share}%). Обычный кадр ${real.p50} мс, худший ${real.peak ?? real.max} мс.`);
     lines.push(`Чёткость в конце: ${real.dpr}. ${real.weak ? 'Телефон признан слабым.' : 'Слабым телефон не признан.'}`);
   }
+  if (real?.head) {
+    const jerk = Object.entries(real.head)
+      .map(([kind, h]) => /** @type {[string, number]} */ ([kind, Math.max(0, .../** @type {number[]} */ (h))]))
+      .sort((a, b) => b[1] - a[1])[0];
+    if (jerk) lines.push(`Самый долгий кадр в начале удара (настоящее время): ${S.DAMAGE[jerk[0]]?.name ?? jerk[0]}, ${jerk[1]} мс.`);
+  }
   const was = rep.realOff;
-  if (was) lines.push(`Без ускорений движка было: долгих ${was.slow} из ${was.frames} (${was.share}%), худший кадр ${was.max} мс.`);
+  if (was) lines.push(`Без ускорений движка было: долгих ${was.slow} из ${was.frames} (${was.share}%), худший кадр ${was.peak ?? was.max} мс.`);
   if (rep.kinds) {
     // самые тяжёлые кадры всех видов вместе: без ускорений и с ними
     let off = 0;
@@ -467,7 +518,12 @@ export function summary(rep, S) {
     const worst = Object.entries(rep.kinds)
       .map(([kind, k]) => /** @type {[string, number]} */ ([kind, Math.max(0, ...(k.start ?? []))]))
       .sort((a, b) => b[1] - a[1])[0];
-    if (worst) lines.push(`Самое тяжёлое начало удара: ${S.DAMAGE[worst[0]]?.name ?? worst[0]}, ${worst[1]} мс на кадр.`);
+    if (worst) {
+      const k = rep.kinds[worst[0]];
+      const top = (/** @type {number[]|undefined} */ a) => (a?.length ? `${Math.max(...a)} мс` : 'нет замера');
+      lines.push(`Самое тяжёлое начало удара: ${S.DAMAGE[worst[0]]?.name ?? worst[0]}, ${worst[1]} мс на кадр (первый удар после открытия страницы).`);
+      lines.push(`Тот же удар повторно: ${top(k.again)}. По новой карточке: ${top(k.fresh)}.`);
+    }
     lines.push('', 'Самый тяжёлый кадр каждого вида (мс вместе с видеокартой) и что в нём дороже всего:');
     const rows = Object.entries(rep.kinds)
       .filter(([, k]) => k.heavy)
@@ -496,7 +552,7 @@ async function benchReal(S, last) {
   } catch {
     rep = {};
   }
-  if (!rep.ua) rep = { v: 2, when: new Date().toISOString(), ...deviceInfo(S) };
+  if (!rep.ua) rep = { v: 3, when: new Date().toISOString(), ...deviceInfo(S) };
   await breath();
   if (!last) {
     rep.realOff = await realRun(S);

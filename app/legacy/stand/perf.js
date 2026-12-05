@@ -3,6 +3,7 @@
 export const SAMPLES = [2, 5, 9, 15, 24, 36, 54, 80, 120, 180, 260];
 const FRAME = 1000 / 60;
 const START = 8;
+const HEAD = 10;
 const STORE = 'app-stand-bench';
 const TUNES = [
     ['off', []],
@@ -118,6 +119,15 @@ export async function profileKind(S, kind, o = {}) {
             return true;
         });
     }
+    let again = [];
+    let fresh = [];
+    if (o.starts !== false) {
+        await play([START], () => true);
+        again = start;
+        M.forget();
+        await play([START], () => true);
+        fresh = start;
+    }
     calm(S);
     const by = {};
     for (const x of runs) {
@@ -133,6 +143,8 @@ export async function profileKind(S, kind, o = {}) {
     return {
         frames: frames.length,
         start: begin.map((v) => r(v, 1)),
+        again: again.map((v) => r(v, 1)),
+        fresh: fresh.map((v) => r(v, 1)),
         js: [r(avg('js')), r(max('js'))],
         tick: [r(avg('tick')), r(max('tick'))],
         calls: [Math.round(avg('calls')), max('calls')],
@@ -174,19 +186,28 @@ export function realRun(S) {
     S.setMode('dmg');
     const gaps = [];
     const where = {};
+    const head = {};
+    let peak = 0;
     let first = true;
-    let t = 0;
+    let lastAt = 0;
+    const t0 = world.time;
     const offWake = world.on('wake', () => (first = true));
     const offFrame = world.on('frame', (dt) => {
-        var _a;
+        var _a, _b;
+        const now = performance.now();
         if (!first) {
             gaps.push(dt);
-            t += dt;
-            if (dt > world.slowLimit) {
-                const kind = S.DAMAGE_ORDER[Math.min(S.DAMAGE_ORDER.length - 1, Math.floor(t / 1250))];
-                where[kind] = ((_a = where[kind]) !== null && _a !== void 0 ? _a : 0) + 1;
-            }
+            const real = now - lastAt;
+            if (real > peak)
+                peak = real;
+            const kind = S.DAMAGE_ORDER[Math.min(S.DAMAGE_ORDER.length - 1, Math.floor((world.time - t0) / 1250))];
+            const h = ((_a = head[kind]) !== null && _a !== void 0 ? _a : (head[kind] = []));
+            if (h.length < HEAD)
+                h.push(Math.round(real));
+            if (dt > world.slowLimit)
+                where[kind] = ((_b = where[kind]) !== null && _b !== void 0 ? _b : 0) + 1;
         }
+        lastAt = now;
         first = false;
     });
     return new Promise((resolve) => {
@@ -209,9 +230,11 @@ export function realRun(S) {
                 p95: r(at(0.95), 1),
                 p99: r(at(0.99), 1),
                 max: r(at(1), 1),
+                peak: r(peak, 0),
                 weak: strikes.overlay.slow,
                 dpr: strikes.overlay.dpr,
                 where,
+                head,
             });
         };
         setTimeout(done, S.DAMAGE_ORDER.length * 1250 + 1500);
@@ -327,12 +350,12 @@ async function benchLayers(S) {
     for (const kind of PANEL_KINDS) {
         ui.text.textContent = `Шаг 1 из 3: удар по панели (${S.DAMAGE[kind].name}).\nЭкран мигает, это нормально. Не сворачивай страницу.`;
         await breath();
-        const k = await profileKind(S, kind, { ms: 8, runs: false, scale: false, panel: true, power: 5, rest: breath });
+        const k = await profileKind(S, kind, { ms: 8, runs: false, scale: false, starts: false, panel: true, power: 5, rest: breath });
         onPanel[kind] = { heavy: k.heavy && { f: k.heavy.f, ms: k.heavy.ms, mpx: k.heavy.mpx }, mpx: k.mpx, calls: k.calls, tune: k.tune };
     }
     const L = S.strikes.overlay.meter.last;
     try {
-        sessionStorage.setItem(STORE, JSON.stringify({ v: 2, when: new Date().toISOString(), ...deviceInfo(S), canvas: [L.w, L.h], kinds, panel: onPanel }));
+        sessionStorage.setItem(STORE, JSON.stringify({ v: 3, when: new Date().toISOString(), ...deviceInfo(S), canvas: [L.w, L.h], kinds, panel: onPanel }));
     }
     catch (_a) {
     }
@@ -343,22 +366,29 @@ async function benchLayers(S) {
     location.search = q.toString();
 }
 export function summary(rep, S) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     const lines = [];
     const real = rep.real;
     if (real) {
-        lines.push(`Плавность: ${real.frames} кадров, долгих ${real.slow} (${real.share}%). Обычный кадр ${real.p50} мс, худший ${real.max} мс.`);
+        lines.push(`Плавность: ${real.frames} кадров, долгих ${real.slow} (${real.share}%). Обычный кадр ${real.p50} мс, худший ${(_a = real.peak) !== null && _a !== void 0 ? _a : real.max} мс.`);
         lines.push(`Чёткость в конце: ${real.dpr}. ${real.weak ? 'Телефон признан слабым.' : 'Слабым телефон не признан.'}`);
+    }
+    if (real === null || real === void 0 ? void 0 : real.head) {
+        const jerk = Object.entries(real.head)
+            .map(([kind, h]) => ([kind, Math.max(0, ...(h))]))
+            .sort((a, b) => b[1] - a[1])[0];
+        if (jerk)
+            lines.push(`Самый долгий кадр в начале удара (настоящее время): ${(_c = (_b = S.DAMAGE[jerk[0]]) === null || _b === void 0 ? void 0 : _b.name) !== null && _c !== void 0 ? _c : jerk[0]}, ${jerk[1]} мс.`);
     }
     const was = rep.realOff;
     if (was)
-        lines.push(`Без ускорений движка было: долгих ${was.slow} из ${was.frames} (${was.share}%), худший кадр ${was.max} мс.`);
+        lines.push(`Без ускорений движка было: долгих ${was.slow} из ${was.frames} (${was.share}%), худший кадр ${(_d = was.peak) !== null && _d !== void 0 ? _d : was.max} мс.`);
     if (rep.kinds) {
         let off = 0;
         let on = 0;
         for (const k of Object.values(rep.kinds)) {
-            const a = (_a = k.tune) === null || _a === void 0 ? void 0 : _a.find((t) => t[0] === 'off');
-            const b = (_b = k.tune) === null || _b === void 0 ? void 0 : _b.find((t) => t[0] === 'all');
+            const a = (_e = k.tune) === null || _e === void 0 ? void 0 : _e.find((t) => t[0] === 'off');
+            const b = (_f = k.tune) === null || _f === void 0 ? void 0 : _f.find((t) => t[0] === 'all');
             if (a && b) {
                 off += a[1];
                 on += b[1];
@@ -369,24 +399,28 @@ export function summary(rep, S) {
     }
     if (rep.panel) {
         for (const [kind, k] of Object.entries(rep.panel)) {
-            const t = (Object.fromEntries(((_c = k.tune) !== null && _c !== void 0 ? _c : []).map((x) => [x[0], x])));
+            const t = (Object.fromEntries(((_g = k.tune) !== null && _g !== void 0 ? _g : []).map((x) => [x[0], x])));
             if (t.off && t.all)
-                lines.push(`Удар по панели, ${(_e = (_d = S.DAMAGE[kind]) === null || _d === void 0 ? void 0 : _d.name) !== null && _e !== void 0 ? _e : kind}: ${t.off[1]} мс без ускорений, ${t.all[1]} мс с ними` + (t.split ? `, ${t.split[1]} мс двумя вызовами.` : '.'));
+                lines.push(`Удар по панели, ${(_j = (_h = S.DAMAGE[kind]) === null || _h === void 0 ? void 0 : _h.name) !== null && _j !== void 0 ? _j : kind}: ${t.off[1]} мс без ускорений, ${t.all[1]} мс с ними` + (t.split ? `, ${t.split[1]} мс двумя вызовами.` : '.'));
         }
     }
     if (rep.kinds) {
         const worst = Object.entries(rep.kinds)
             .map(([kind, k]) => { var _a; return ([kind, Math.max(0, ...((_a = k.start) !== null && _a !== void 0 ? _a : []))]); })
             .sort((a, b) => b[1] - a[1])[0];
-        if (worst)
-            lines.push(`Самое тяжёлое начало удара: ${(_g = (_f = S.DAMAGE[worst[0]]) === null || _f === void 0 ? void 0 : _f.name) !== null && _g !== void 0 ? _g : worst[0]}, ${worst[1]} мс на кадр.`);
+        if (worst) {
+            const k = rep.kinds[worst[0]];
+            const top = (a) => ((a === null || a === void 0 ? void 0 : a.length) ? `${Math.max(...a)} мс` : 'нет замера');
+            lines.push(`Самое тяжёлое начало удара: ${(_l = (_k = S.DAMAGE[worst[0]]) === null || _k === void 0 ? void 0 : _k.name) !== null && _l !== void 0 ? _l : worst[0]}, ${worst[1]} мс на кадр (первый удар после открытия страницы).`);
+            lines.push(`Тот же удар повторно: ${top(k.again)}. По новой карточке: ${top(k.fresh)}.`);
+        }
         lines.push('', 'Самый тяжёлый кадр каждого вида (мс вместе с видеокартой) и что в нём дороже всего:');
         const rows = Object.entries(rep.kinds)
             .filter(([, k]) => k.heavy)
             .sort((a, b) => b[1].heavy.ms - a[1].heavy.ms);
         for (const [kind, k] of rows) {
             const top = k.heavy.top[0];
-            lines.push(`${(_j = (_h = S.DAMAGE[kind]) === null || _h === void 0 ? void 0 : _h.name) !== null && _j !== void 0 ? _j : kind}: ${k.heavy.ms} мс, ${k.mpx[1]} млн точек` + (top ? `\n    дороже всего ${top[0]}: ${top[1]} мс` : ''));
+            lines.push(`${(_o = (_m = S.DAMAGE[kind]) === null || _m === void 0 ? void 0 : _m.name) !== null && _o !== void 0 ? _o : kind}: ${k.heavy.ms} мс, ${k.mpx[1]} млн точек` + (top ? `\n    дороже всего ${top[0]}: ${top[1]} мс` : ''));
         }
     }
     return lines.join('\n');
@@ -404,7 +438,7 @@ async function benchReal(S, last) {
         rep = {};
     }
     if (!rep.ua)
-        rep = { v: 2, when: new Date().toISOString(), ...deviceInfo(S) };
+        rep = { v: 3, when: new Date().toISOString(), ...deviceInfo(S) };
     await breath();
     if (!last) {
         rep.realOff = await realRun(S);

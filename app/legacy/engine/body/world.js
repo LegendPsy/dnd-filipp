@@ -5,6 +5,13 @@ import { seeded } from './rand.js';
 export const SUBSTEP = 1000 / 240;
 const MAX_FRAME = 64;
 export const SLOW_FRAME = 20;
+const STEP_EVEN = 0.15;
+export function screenStep(step, prev, gap) {
+    if (!(gap > 4 && prev > 4))
+        return step;
+    const big = Math.max(gap, prev);
+    return big < step && big - Math.min(gap, prev) <= STEP_EVEN * big ? big : step;
+}
 const EPS_P = [0.05, 0.05, 0.02, 0.03, 0.03, 0.0004];
 const EPS_V = [0.003, 0.003, 0.002, 0.003, 0.003, 0.00003];
 const BOUNCE = 0.35;
@@ -28,6 +35,7 @@ export class World {
         this.dirty = true;
         this.quality = 'high';
         this.frameStep = Infinity;
+        this._prevGap = 0;
         this.stats = newStats();
         this._on = new Map();
         this._pairs = [];
@@ -40,15 +48,16 @@ export class World {
         this._ema = 16;
         this._tick = this._tick.bind(this);
         if (!this.clock.virtual)
-            this._probe(8);
+            this._probe(12);
     }
     _probe(n) {
         let last = -1;
+        let prev = 0;
         const tick = (t) => {
             if (last >= 0) {
                 const gap = t - last;
-                if (gap > 4 && gap < this.frameStep)
-                    this.frameStep = gap;
+                this.frameStep = screenStep(this.frameStep, prev, gap);
+                prev = gap;
             }
             last = t;
             if (--n > 0)
@@ -203,6 +212,7 @@ export class World {
         this._last = this.clock.now();
         this._wokeAt = this._last;
         this._prevTick = -1;
+        this._prevGap = 0;
         this.stats = newStats();
         this._raf = this.clock.frame(this._tick);
         this.emit('wake');
@@ -230,8 +240,8 @@ export class World {
                 s.slow++;
             if (gap > s.maxGap)
                 s.maxGap = gap;
-            if (gap > 4 && gap < this.frameStep)
-                this.frameStep = gap;
+            this.frameStep = screenStep(this.frameStep, this._prevGap, gap);
+            this._prevGap = gap;
             this._ema = this._ema * 0.85 + gap * 0.15;
             this.quality = this._ema > this.slowLimit ? 'low' : 'high';
         }

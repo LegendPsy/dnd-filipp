@@ -252,6 +252,8 @@ test('стенд: ?perf=1 показывает счётчики и кнопку 
   });
   assert.ok(k.frames > 30 && k.mpx[1] > 0 && k.calls[1] > 0 && k.heavy && k.heavy.top.length, JSON.stringify(k));
   assert.ok(k.scale.length >= 1 && k.curve.length >= 3, 'нет кривой времени или замера по чёткости');
+  // начало удара по частям: первый удар, повтор, после смены карточки — по восемь первых кадров
+  assert.deepEqual([k.start.length, k.again.length, k.fresh.length], [8, 8, 8], `начало удара: ${JSON.stringify([k.start, k.again, k.fresh])}`);
   const idle = await page.evaluate(() => {
     const S = /** @type {any} */ (window).__stand;
     return { awake: S.world.awake, busy: S.strikes.busy };
