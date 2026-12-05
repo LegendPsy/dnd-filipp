@@ -111,7 +111,6 @@ export function mountCharacter(pane, ctx) {
     grid.append(condRow(ctx));
 }
 function fitNames(abs) {
-    var _a;
     const fit = () => {
         if (!abs.isConnected) {
             removeEventListener('resize', fit);
@@ -128,7 +127,11 @@ function fitNames(abs) {
             abs.style.setProperty('--ab-fit', String(Math.floor(k * 100) / 100));
     };
     requestAnimationFrame(fit);
-    (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(fit);
+    const done = () => { fit(); abs.dataset.fit = '1'; };
+    if (document.fonts)
+        document.fonts.ready.then(() => requestAnimationFrame(done));
+    else
+        requestAnimationFrame(done);
     addEventListener('resize', fit);
 }
 function tile(cls, label, value, unit, onTap) {

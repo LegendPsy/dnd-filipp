@@ -56,7 +56,7 @@ for (const phone of PHONES) {
     const errors = watchErrors(page);
     await page.goto(url);
     assert.equal(await waitReady(page), '1');
-    await page.evaluate(() => document.fonts.ready);
+    await page.waitForSelector('.abs[data-fit="1"]');
     assert.deepEqual(await overflow(page), []);
     const tabs = await page.$$eval('.tab', (els) => els.map((e) => e.getAttribute('aria-label')));
     assert.deepEqual(tabs, ['Персонаж', 'Общение', 'Бой', 'Инвентарь', 'Призванные', 'Экипировка']);
@@ -75,7 +75,7 @@ test('лист: широкий экран — вкладки сверху с п�
   const errors = watchErrors(page);
   await page.goto(url);
   await waitReady(page);
-  await page.evaluate(() => document.fonts.ready);
+  await page.waitForSelector('.abs[data-fit="1"]');
   assert.deepEqual(await overflow(page), []);
   const tab = await page.$eval('.tab', (e) => ({ top: e.getBoundingClientRect().top, label: getComputedStyle(/** @type {Element} */ (e.querySelector('.tab-n'))).display }));
   assert.ok(tab.top < 200, 'вкладки сверху');

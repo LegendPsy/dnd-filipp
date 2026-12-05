@@ -158,7 +158,10 @@ function fitNames(abs) {
     if (k < 1) abs.style.setProperty('--ab-fit', String(Math.floor(k * 100) / 100));
   };
   requestAnimationFrame(fit);
-  document.fonts?.ready.then(fit);
+  // data-fit: размер подобран уже с настоящими шрифтами (их ждёт проверка экрана)
+  const done = () => { fit(); abs.dataset.fit = '1'; };
+  if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(done));
+  else requestAnimationFrame(done);
   addEventListener('resize', fit);
 }
 
