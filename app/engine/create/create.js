@@ -1,0 +1,651 @@
+// Создание героя (этап E1): черновик, вопросы по девяти шагам, ответы, советы, честные броски, итоговая запись.
+// Без DOM и без случайности внутри: кубик приходит снаружи (src), как в ядре.
+// Что выбирать, говорит формат (heroPlan), правильность — checkHero: создание правил не дублирует.
+//
+//   const c = creator(bundle, { quick });
+//   let d = c.start({ books: 'all', house: {} });
+//   c.questions(d)            → вопросы по порядку шагов, у каждого варианты, совет, ответ
+//   d = c.answer(d, 'class', 'sorcerer')
+//   d = c.roll(d)             → бросок 4к6 ×6 (один раз; переиграть нельзя)
+//   c.status(d)               → девять шагов: пропущен, готов, что осталось
+//   c.finish(d)               → { hero, problems } — запись для store.createHero
+
+import * as D from '../format/dict.js';
+import { makeRules, eachFeature } from '../format/check.js';
+import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl } from '../format/hero.js';
+import { derive } from '../core/derive.js';
+import { cryptoSource } from '../core/dice.js';
+import { STEPS } from './steps.js';
+import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
+import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice } from './equip.js';
+
+/** Отчёт для пробного прохода формата (ошибки нужны, только чтобы понять, годится ли вариант). */
+class Sink {
+  constructor() {
+    /** @type {string[]} */
+    this.errs = [];
+  }
+  /** @param {string} p @param {string} m */
+  add(p, m) {
+    this.errs.push(`${p}: ${m}`);
+  }
+}
+
+/**
+ * @typedef {{id: string, n: string, ok: boolean, why?: string}} Option
+ * @typedef {{
+ *   id: string, step: import('./steps.js').StepId, kind: string, title: string, n: number,
+ *   options: Option[], value: any, rec: any, need: boolean, done: boolean, todo?: string, about?: string
+ * }} Question
+ * @typedef {{
+ *   v: 1, books: 'all'|string[], house: any,
+ *   cls: string|null, sub: string|null, race: string|null, rsub: string|null, bg: string|null,
+ *   gen: string|null, base: Record<string, number>|null, rolls: Array<{dice:number[], drop:number, total:number}>|null,
+ *   picks0: Record<string, any>, picks1: Record<string, any>,
+ *   gear: {mode: 'kit'|'gold'|null, pick: Record<string, any>, gold: {dice:number[], gp:number}|null},
+ *   name: string, portrait: string|null, vibe: boolean|null
+ * }} Draft
+ */
+
+/**
+ * @param {any} bundle правила (RulesBundle) @param {{quick?: Record<string, any>}} [opt]
+ */
+export function creator(bundle, opt = {}) {
+  const rules = makeRules(bundle);
+  const quick = opt.quick || {};
+
+  // ——— откуда каждый выбор: шаг и имя ———
+  /** @type {Map<string, {c: any, step: import('./steps.js').StepId}>} */
+  const choices = new Map();
+  /** @param {any[]|undefined} list @param {import('./steps.js').StepId} step */
+  const addChoices = (list, step) => {
+    for (const c of list || []) if (!choices.has(c.id)) choices.set(c.id, { c, step });
+  };
+  for (const r of bundle.races || []) {
+    addChoices(r.choose, 'race');
+    for (const s of r.subs || []) addChoices(s.choose, 'race');
+  }
+  for (const g of bundle.backgrounds || []) addChoices(g.choose, 'past');
+  eachFeature(bundle, (f, owner) => {
+    /** @type {Record<string, import('./steps.js').StepId>} */
+    const by = { race: 'race', bg: 'past', class: 'class', subclass: 'source' };
+    addChoices(f.choose, by[owner.kind] || 'class');
+  });
+
+  /** На каком шаге спрашивать выбор. @param {any} d Due */
+  const stepOf = (d) => {
+    const f = d.from || {};
+    if (f.spells) return 'magic';
+    if (f.skills || f.langs || f.tools) return 'skills';
+    if (d.cls && d.id === `${d.cls}-skills`) return 'skills';
+    return choices.get(d.id)?.step || (d.cls ? 'class' : 'race');
+  };
+  /** @param {any} d Due */
+  const titleOf = (d) => {
+    if (d.cls && d.id === `${d.cls}-skills`) return 'Навыки класса';
+    return choices.get(d.id)?.c.n || d.id;
+  };
+
+  /** Запись включена: книга и необязательное правило. @param {Draft} dr @param {any} rec @param {string} [inherit] */
+  const allowed = (dr, rec, inherit) => {
+    const bk = rec?.book || inherit;
+    if (Array.isArray(dr.books) && bk && !dr.books.includes(bk)) return false;
+    if (rec?.opt && dr.house?.opt?.[rec.opt] !== true) return false;
+    return true;
+  };
+
+  // ——— черновик → запись героя ———
+  /** @param {Draft} dr @param {boolean} [real] */
+  const heroOf = (dr, real) => {
+    /** @type {Record<string, number>} */
+    const ten = {};
+    for (const a of D.ABILITIES) ten[a] = 10;
+    /** @type {any} */
+    const lv1 = dr.cls ? { cls: dr.cls, hp: 'max', picks: dr.picks1 } : null;
+    if (lv1 && dr.sub) lv1.sub = dr.sub;
+    /** @type {any} */
+    const build = {
+      gen: dr.gen && dr.base ? dr.gen : 'manual', base: dr.base || ten,
+      race: dr.race || '', bg: dr.bg || '', picks: dr.picks0, lv: lv1 ? [lv1] : [],
+    };
+    if (dr.rsub) build.sub = dr.rsub;
+    /** @type {any} */
+    const who = { name: dr.name || (real ? '' : 'черновик') };
+    if (dr.portrait) who.portrait = dr.portrait;
+    /** @type {any} */
+    const hero = {
+      fmt: 1, id: 'new', edition: '2014', books: dr.books, who, build,
+      state: { hp: { cur: 0, temp: 0 } }, bag: { items: [], money: {} },
+    };
+    if (dr.house && Object.keys(dr.house).length) hero.house = dr.house;
+    return hero;
+  };
+
+  /** Выборы формата: при создании (раса, предыстория) и на 1 уровне класса. @param {Draft} dr */
+  const dues = (dr) => {
+    const plan = heroPlan(heroOf(dr), rules);
+    return {
+      d0: /** @type {any[]} */ (plan[0] || []).map((d) => ({ ...d, lv: 0 })),
+      d1: /** @type {any[]} */ (plan[1] || []).map((d) => ({ ...d, lv: 1 })),
+    };
+  };
+
+  // ——— навыки, которые уже есть ———
+  /**
+   * Откуда у героя навыки (без ответа на вопрос skip): навык → источник словами.
+   * @param {Draft} dr @param {string} [skip]
+   */
+  const skillsHad = (dr, skip) => {
+    /** @type {Map<string, string>} */
+    const had = new Map();
+    /** @type {string[]} */
+    const all = [];
+    const race = dr.race ? rules.races.get(dr.race) : null;
+    const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
+    const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
+    for (const s of bg?.skills || []) {
+      all.push(s);
+      had.set(s, `даёт предыстория «${bg.n}»`);
+    }
+    for (const f of [...(race?.feats || []), ...(rsub?.feats || [])]) {
+      for (const m of f.mods || []) {
+        const sk = /^skill\.prof\.([a-z]+)$/.exec(m.k);
+        if (sk && !m.if) {
+          all.push(sk[1]);
+          had.set(sk[1], `даёт «${f.n}»`);
+        }
+      }
+    }
+    const { d0, d1 } = dues(dr);
+    for (const d of [...d0, ...d1]) {
+      const isSkill = d.from?.skills || (d.cls && d.id === `${d.cls}-skills`);
+      if (!isSkill) continue;
+      const v = (d.lv ? dr.picks1 : dr.picks0)[d.id];
+      for (const x of v === undefined ? [] : Array.isArray(v) ? v : [v]) {
+        all.push(x);
+        if (d.id !== skip) had.set(x, `уже выбран: «${titleOf(d)}»`);
+      }
+    }
+    for (const x of Array.isArray(dr.picks0['dup-skill']) ? dr.picks0['dup-skill'] : []) if (skip !== 'dup-skill') had.set(x, 'уже выбран взамен повтора');
+    return { had, dups: all.length - new Set(all).size };
+  };
+
+  /**
+   * Какие языки герой уже знает (без ответа на вопрос skip): язык → откуда словами.
+   * @param {Draft} dr @param {string} [skip]
+   */
+  const langsHad = (dr, skip) => {
+    /** @type {Map<string, string>} */
+    const had = new Map();
+    const race = dr.race ? rules.races.get(dr.race) : null;
+    const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
+    const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
+    for (const l of [...(race?.langs || []), ...(rsub?.langs || [])]) had.set(l, `уже знаешь: ${race.n}`);
+    for (const l of bg?.langs || []) had.set(l, `уже знаешь: ${bg.n}`);
+    const { d0, d1 } = dues(dr);
+    for (const d of [...d0, ...d1]) {
+      if (!d.from?.langs || d.id === skip) continue;
+      for (const x of asList((d.lv ? dr.picks1 : dr.picks0)[d.id])) had.set(x, `уже выбран: «${titleOf(d)}»`);
+    }
+    return had;
+  };
+
+  // ——— варианты выбора ———
+  /** Кандидаты выбора по его источнику. @param {Draft} dr @param {any} d */
+  const candidates = (dr, d) => {
+    const f = d.from;
+    if (f.opts) return f.opts.map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
+    if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && (!f.only || f.only.includes(o.id))).map((o) => ({ id: o.id, n: o.n }));
+    if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
+    if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
+    if (f.tools) {
+      return [...rules.items.values()]
+        .filter((it) => it.cat === 'tool' && (Array.isArray(f.tools) ? f.tools.includes(it.id) : f.tools === 'any' || it.kind === f.tools))
+        .map((it) => ({ id: it.id, n: it.n }));
+    }
+    if (f.dmg) return f.dmg.map((/** @type {string} */ t) => ({ id: t, n: /** @type {Record<string,string>} */ (D.DAMAGE)[t] || t }));
+    if (f.creatures) return [...rules.creatures.values()].filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
+    if (f.spells) {
+      let lvls = Array.isArray(f.spells.lvl) ? f.spells.lvl : [];
+      if (f.spells.lvl === 'slot') {
+        const max = maxSpellLvl(castOf(rules, d.cls || '', dr.sub || undefined), d.cls ? rules.classes.get(d.cls) : null, d.k);
+        lvls = Array.from({ length: max }, (_, i) => i + 1);
+      }
+      return [...rules.spells.values()]
+        .filter((s) => lvls.includes(s.lvl) && allowed(dr, s))
+        .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
+        .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl }));
+    }
+    return [];
+  };
+
+  /**
+   * Годится ли каждый кандидат: пробный проход формата с этим ответом.
+   * @param {Draft} dr @param {any} d @param {Array<{id:string}>} cands
+   * @returns {Set<string>} id, которые формат отверг
+   */
+  const rejected = (dr, d, cands) => {
+    const out = new Set();
+    const f = d.from;
+    if (f.skills || f.langs || f.dmg) return out; // список точный, проверять нечего
+    for (const c of cands) {
+      /** @type {Draft} */
+      const t = { ...dr, picks0: { ...dr.picks0 }, picks1: { ...dr.picks1 } };
+      (d.lv ? t.picks1 : t.picks0)[d.id] = d.n === 1 ? c.id : [c.id];
+      const sink = new Sink();
+      walkHero(heroOf(t), rules, sink);
+      const mark = `«${c.id}»`;
+      if (sink.errs.some((e) => e.includes(`.${d.id}`) && e.includes(mark))) out.add(c.id);
+    }
+    return out;
+  };
+
+  /** Ответ на выбор списком. @param {any} v */
+  const asList = (v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);
+  /** Хранить: один — строкой, несколько — списком. @param {any} d @param {string[]} list */
+  const store = (d, list) => (d.n === 1 ? list[0] : list);
+
+  /** Порядок характеристик по важности для класса. @param {Draft} dr */
+  const abOrder = (dr) => {
+    const q = dr.cls ? quick[dr.cls] : null;
+    if (q?.ab) return q.ab;
+    const c = dr.cls ? rules.classes.get(dr.cls) : null;
+    /** @type {string[]} */
+    const first = [];
+    if (c?.cast?.ab) first.push(c.cast.ab);
+    for (const a of Object.keys(c?.multi?.need?.score || {})) if (!first.includes(a)) first.push(a);
+    for (const a of ['con', 'dex', 'wis', 'str', 'int', 'cha']) if (!first.includes(a)) first.push(a);
+    return first;
+  };
+
+  /**
+   * Совет для выбора формата.
+   * @param {Draft} dr @param {any} d @param {Option[]} opts
+   */
+  const advise = (dr, d, opts) => {
+    const f = d.from;
+    const ok = opts.filter((o) => o.ok);
+    if (f.spells) {
+      const want = quick[d.cls || '']?.spells || [];
+      const pick = ok.filter((o) => want.includes(o.id)).map((o) => o.id);
+      return pick.length >= d.n ? store(d, pick.slice(0, d.n)) : null;
+    }
+    if (f.skills || (d.cls && d.id === `${d.cls}-skills`)) {
+      const order = abOrder(dr);
+      const want = quick[d.cls || '']?.skills || [];
+      const sorted = [...ok].sort((a, b) => {
+        const wa = want.includes(a.id) ? 0 : 1, wb = want.includes(b.id) ? 0 : 1;
+        if (wa !== wb) return wa - wb;
+        return order.indexOf(D.SKILLS[a.id]?.ab) - order.indexOf(D.SKILLS[b.id]?.ab);
+      });
+      return sorted.length >= d.n ? store(d, sorted.slice(0, d.n).map((o) => o.id)) : null;
+    }
+    if (f.langs || f.tools) return ok.length >= d.n ? store(d, ok.slice(0, d.n).map((o) => o.id)) : null;
+    return null; // кто ты (происхождение, стиль, вид урона) — решает игрок
+  };
+
+  /**
+   * Вопрос по выбору формата.
+   * @param {Draft} dr @param {any} d @returns {Question}
+   */
+  const dueQuestion = (dr, d) => {
+    const cands = candidates(dr, d);
+    const bad = rejected(dr, d, cands);
+    const isSkill = d.from?.skills || (d.cls && d.id === `${d.cls}-skills`);
+    const had = isSkill ? skillsHad(dr, d.id).had : d.from?.langs ? langsHad(dr, d.id) : new Map();
+    // то, что правила не разрешают (не тот список, книга выключена), не показываем вовсе
+    const opts = cands.filter((c) => !bad.has(c.id)).map((c) => {
+      /** @type {Option} */
+      const o = { ...c, ok: true };
+      if (had.has(c.id)) {
+        o.ok = false;
+        o.why = /** @type {string} */ (had.get(c.id));
+      }
+      return o;
+    });
+    const value = (d.lv ? dr.picks1 : dr.picks0)[d.id];
+    const have = asList(value).length;
+    return {
+      id: d.id, step: stepOf(d), kind: 'pick', title: titleOf(d), n: d.n, options: opts, value,
+      rec: advise(dr, d, opts), need: true, done: have === d.n,
+      todo: have === d.n ? undefined : d.n - have === 1 ? 'Выбери ещё один вариант.' : `Выбери ещё ${d.n - have}.`,
+    };
+  };
+
+  // ——— вопросы ———
+  /** Все вопросы черновика в порядке шагов. @param {Draft} dr @returns {Question[]} */
+  const questions = (dr) => {
+    /** @type {Question[]} */
+    const qs = [];
+    /** @param {Omit<Question, 'done'> & {done?: boolean}} q */
+    const push = (q) => qs.push({ done: q.value !== undefined && q.value !== null && q.value !== '', ...q });
+    const cls = dr.cls ? rules.classes.get(dr.cls) : null;
+    const race = dr.race ? rules.races.get(dr.race) : null;
+    const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
+    const { d0, d1 } = dues(dr);
+    const pickQs = [...d0, ...d1].map((d) => dueQuestion(dr, d));
+    /** @param {string} step */
+    const picksOf = (step) => pickQs.filter((q) => q.step === step);
+
+    // 1 класс
+    push({
+      id: 'class', step: 'class', kind: 'class', title: 'Класс', n: 1, value: dr.cls, rec: null, need: true,
+      options: [...rules.classes.values()].map((c) => ({ id: c.id, n: c.n, ok: allowed(dr, c) })),
+    });
+    qs.push(...picksOf('class'));
+    // 2 источник силы (подкласс на 1 уровне)
+    if (cls && cls.sub.at === 1) {
+      push({
+        id: 'sub', step: 'source', kind: 'sub', title: cls.sub.n, n: 1, value: dr.sub, rec: null, need: true,
+        options: [...rules.subclasses.values()].filter((s) => s.cls === cls.id).map((s) => ({ id: s.id, n: s.n, ok: allowed(dr, s) })),
+      });
+      qs.push(...picksOf('source'));
+    }
+    // 3 род
+    push({
+      id: 'race', step: 'race', kind: 'race', title: 'Раса', n: 1, value: dr.race, rec: null, need: true,
+      options: [...rules.races.values()].map((r) => ({ id: r.id, n: r.n, ok: allowed(dr, r) })),
+    });
+    if (race?.subs?.length) {
+      push({
+        id: 'race-sub', step: 'race', kind: 'race-sub', title: 'Разновидность', n: 1, value: dr.rsub, rec: null, need: true,
+        options: race.subs.map((/** @type {any} */ s) => ({ id: s.id, n: s.n, ok: allowed(dr, s, race.book) })),
+      });
+    }
+    const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
+    for (const f of [...(race?.feats || []), ...(rsub?.feats || [])]) {
+      if (!f.asi) continue;
+      const v = dr.picks0[f.id];
+      const order = abOrder(dr);
+      const recAb = [...f.asi.from].sort((a, b) => order.indexOf(a) - order.indexOf(b)).slice(0, f.asi.n);
+      push({
+        id: `plus:${f.id}`, step: 'race', kind: 'plus', title: f.n, n: f.asi.n, value: v,
+        rec: Object.fromEntries(recAb.map((a) => [a, 1])), need: true,
+        options: f.asi.from.map((/** @type {string} */ a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true })),
+        done: !!v && Object.keys(v).length === f.asi.n,
+      });
+    }
+    qs.push(...picksOf('race'));
+    // 4 характеристики
+    push({
+      id: 'gen', step: 'abilities', kind: 'gen', title: 'Как получить характеристики', n: 1, value: dr.gen, rec: 'array', need: true,
+      options: Object.entries(GEN).map(([id, g]) => ({ id, n: g.n, ok: true, why: g.about })),
+    });
+    if (dr.gen) {
+      const pool = poolOf(dr.gen, dr.rolls || undefined);
+      const order = abOrder(dr);
+      const rec = dr.gen === 'buy' ? buySuggest(order) : pool ? spread(pool, order) : null;
+      const prob = scoresProblem(dr.gen, dr.base, dr.rolls || undefined);
+      push({
+        id: 'scores', step: 'abilities', kind: 'scores', title: 'Характеристики', n: 6, value: dr.base, rec, need: true,
+        options: D.ABILITIES.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true })),
+        done: !prob, todo: prob || undefined, about: dr.gen === 'roll' && !dr.rolls ? 'Брось кубики.' : undefined,
+      });
+    }
+    // 5 прошлое
+    const qbg = quick[dr.cls || '']?.bg;
+    push({
+      id: 'bg', step: 'past', kind: 'bg', title: 'Предыстория', n: 1, value: dr.bg,
+      rec: qbg && rules.backgrounds.has(qbg) && allowed(dr, rules.backgrounds.get(qbg)) ? qbg : null, need: true,
+      options: [...rules.backgrounds.values()].map((g) => ({ id: g.id, n: g.n, ok: allowed(dr, g) })),
+    });
+    qs.push(...picksOf('past'));
+    // 6 умения
+    qs.push(...picksOf('skills'));
+    const { had, dups } = skillsHad(dr, 'dup-skill');
+    if (dups > 0) {
+      const v = dr.picks0['dup-skill'];
+      const order = abOrder(dr);
+      const opts = Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n, ok: !had.has(s), why: had.get(s) }));
+      const recList = opts.filter((o) => o.ok).sort((a, b) => order.indexOf(D.SKILLS[a.id].ab) - order.indexOf(D.SKILLS[b.id].ab)).slice(0, dups).map((o) => o.id);
+      push({
+        id: 'dup-skill', step: 'skills', kind: 'pick', title: 'Навык взамен повторного', n: dups, value: v, rec: recList, need: true,
+        options: opts, done: asList(v).length === dups,
+        about: 'Один и тот же навык пришёл дважды. По правилам вместо повтора берут любой другой.',
+      });
+    }
+    // 7 магия
+    qs.push(...picksOf('magic'));
+    // 8 снаряжение
+    if (cls) {
+      push({
+        id: 'gear-mode', step: 'gear', kind: 'gear-mode', title: 'Снаряжение', n: 1, value: dr.gear.mode, rec: 'kit', need: true,
+        options: [
+          { id: 'kit', n: 'Набор класса и предыстории', ok: true },
+          { id: 'gold', n: `Золото вместо набора (${cls.gold || '—'})`, ok: !!cls.gold },
+        ],
+      });
+      if (dr.gear.mode === 'kit') {
+        for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls.equip || []], ['bg', bg?.equip || []]])) {
+          for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
+            const v = dr.gear.pick[g.id];
+            push({
+              id: g.id, step: 'gear', kind: g.kind === 'or' ? 'gear-or' : 'gear-any', title: g.kind === 'or' ? 'Что из этого' : 'Какую вещь', n: 1,
+              value: v, rec: g.options[0]?.id ?? null, need: true, options: g.options.map((o) => ({ ...o, ok: true })),
+              todo: g.options.length ? undefined : 'Таких вещей пока нет в правилах приложения.',
+            });
+          }
+        }
+      }
+      if (dr.gear.mode === 'gold') {
+        push({
+          id: 'gold', step: 'gear', kind: 'gold', title: 'Начальное золото', n: 1, value: dr.gear.gold, rec: null, need: true, options: [],
+          todo: dr.gear.gold ? undefined : 'Брось кубики золота.',
+        });
+      }
+    }
+    // 9 имя
+    push({ id: 'name', step: 'name', kind: 'text', title: 'Имя', n: 1, value: dr.name, rec: null, need: true, options: [] });
+    push({ id: 'portrait', step: 'name', kind: 'portrait', title: 'Портрет', n: 1, value: dr.portrait, rec: null, need: false, options: [] });
+    push({
+      id: 'vibe', step: 'name', kind: 'yesno', title: 'Вибрация на ударах и бросках', n: 1, value: dr.vibe, rec: true, need: true,
+      options: [{ id: 'yes', n: 'Да', ok: true }, { id: 'no', n: 'Нет', ok: true }],
+    });
+
+    for (const q of qs) if (!q.done && !q.todo && q.need) q.todo = q.n > 1 && q.kind !== 'scores' ? `Выбери ${q.n}.` : 'Выбери ответ.';
+    return qs;
+  };
+
+  // ——— ответы ———
+  /** Новый черновик. @param {{books?: 'all'|string[], house?: any}} [o] @returns {Draft} */
+  const start = (o = {}) => ({
+    v: 1, books: o.books || 'all', house: o.house || {},
+    cls: null, sub: null, race: null, rsub: null, bg: null, gen: null, base: null, rolls: null,
+    picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, vibe: null,
+  });
+
+  /**
+   * Убрать ответы, которые после изменения больше не нужны или больше не годятся.
+   * @param {Draft} dr
+   */
+  const prune = (dr) => {
+    for (let pass = 0; pass < 3; pass++) {
+      const { d0, d1 } = dues(dr);
+      let changed = false;
+      for (const [picks, list, extra] of /** @type {Array<[Record<string, any>, any[], string[]]>} */ ([
+        [dr.picks0, d0, raceAsiIds(dr).concat(skillsHad(dr).dups > 0 ? ['dup-skill'] : [])],
+        [dr.picks1, d1, []],
+      ])) {
+        for (const key of Object.keys(picks)) {
+          const d = list.find((x) => x.id === key);
+          if (!d) {
+            if (!extra.includes(key)) {
+              delete picks[key];
+              changed = true;
+            }
+            continue;
+          }
+          const bad = rejected(dr, d, asList(picks[key]).map((id) => ({ id })));
+          const keep = asList(picks[key]).filter((x) => !bad.has(x)).slice(0, d.n);
+          if (keep.length !== asList(picks[key]).length) {
+            changed = true;
+            if (keep.length) picks[key] = store(d, keep);
+            else delete picks[key];
+          }
+        }
+      }
+      if (!changed) break;
+    }
+    // снаряжение: ответы на вопросы, которых больше нет
+    const cls = dr.cls ? rules.classes.get(dr.cls) : null;
+    const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
+    const live = new Set();
+    for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls?.equip || []], ['bg', bg?.equip || []]])) {
+      for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
+        if (dr.gear.pick[g.id] !== undefined && !g.options.some((o) => o.id === String(dr.gear.pick[g.id]))) delete dr.gear.pick[g.id];
+        live.add(g.id);
+      }
+    }
+    for (const k of Object.keys(dr.gear.pick)) if (!live.has(k)) delete dr.gear.pick[k];
+    return dr;
+  };
+
+  /** id умений расы с «+1 на выбор». @param {Draft} dr */
+  const raceAsiIds = (dr) => {
+    const race = dr.race ? rules.races.get(dr.race) : null;
+    const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
+    return [...(race?.feats || []), ...(rsub?.feats || [])].filter((f) => f.asi).map((f) => f.id);
+  };
+
+  /**
+   * Ответить на вопрос. Возвращает новый черновик (старый не меняется).
+   * @param {Draft} d0 @param {string} id @param {any} value
+   * @returns {Draft}
+   */
+  const answer = (d0, id, value) => {
+    const dr = structuredClone(d0);
+    const none = value === null || value === undefined || value === '';
+    switch (id) {
+      case 'class':
+        if (dr.cls !== value) {
+          dr.cls = none ? null : value;
+          dr.sub = null;
+          dr.picks1 = {};
+          dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
+        }
+        break;
+      case 'sub': dr.sub = none ? null : value; break;
+      case 'race':
+        if (dr.race !== value) {
+          dr.race = none ? null : value;
+          dr.rsub = null;
+        }
+        break;
+      case 'race-sub': dr.rsub = none ? null : value; break;
+      case 'gen':
+        if (dr.gen !== value) {
+          dr.gen = none ? null : value;
+          if (dr.base && scoresProblem(/** @type {string} */ (dr.gen), dr.base, dr.rolls || undefined)) dr.base = null;
+        }
+        break;
+      case 'scores': dr.base = none ? null : { ...value }; break;
+      case 'bg': dr.bg = none ? null : value; break;
+      case 'gear-mode': dr.gear.mode = none ? null : value; break;
+      case 'name': dr.name = String(value ?? '').trim().slice(0, 60); break;
+      case 'portrait': dr.portrait = none ? null : String(value); break;
+      case 'vibe': dr.vibe = none ? null : value === true || value === 'yes'; break;
+      case 'gold': throw new Error('золото не выбирают, его бросают: roll(d, "gold")');
+      default:
+        if (id.startsWith('plus:')) {
+          const fid = id.slice(5);
+          if (!raceAsiIds(dr).includes(fid)) throw new Error(`вопроса «${id}» сейчас нет`);
+          if (none) delete dr.picks0[fid];
+          else dr.picks0[fid] = Object.fromEntries(asList(Array.isArray(value) ? value : Object.keys(value)).map((a) => [a, 1]));
+        } else if (id.startsWith('gear:')) {
+          if (none) delete dr.gear.pick[id];
+          else dr.gear.pick[id] = String(value);
+          for (const k of Object.keys(dr.gear.pick)) if (k.startsWith(id + '.')) delete dr.gear.pick[k];
+        } else if (id === 'dup-skill') {
+          if (none) delete dr.picks0[id];
+          else dr.picks0[id] = asList(value);
+        } else {
+          const { d0: q0, d1: q1 } = dues(dr);
+          const d = [...q0, ...q1].find((x) => x.id === id);
+          if (!d) throw new Error(`вопроса «${id}» сейчас нет`);
+          const picks = d.lv ? dr.picks1 : dr.picks0;
+          if (none || !asList(value).length) delete picks[id];
+          else picks[id] = store(d, asList(value));
+        }
+    }
+    return prune(dr);
+  };
+
+  /**
+   * Честный бросок: 'scores' — шесть раз 4к6 (один раз за черновик), 'gold' — начальное золото класса (один раз).
+   * Повторный вызов ничего не перебрасывает: переиграть бросок нельзя.
+   * @param {Draft} d0 @param {'scores'|'gold'} what @param {import('../core/dice.js').Source32} [src]
+   * @returns {Draft}
+   */
+  const roll = (d0, what = 'scores', src = cryptoSource) => {
+    const dr = structuredClone(d0);
+    if (what === 'scores') {
+      if (!dr.rolls) {
+        dr.rolls = rollSix(src);
+        if (dr.gen === 'roll') dr.base = null;
+      }
+      return dr;
+    }
+    const cls = dr.cls ? rules.classes.get(dr.cls) : null;
+    if (!cls?.gold) throw new Error('у класса нет начального золота');
+    if (!dr.gear.gold) dr.gear.gold = rollGoldDice(cls.gold, src);
+    return dr;
+  };
+
+  /** Девять шагов: пропущен ли, готов ли, что осталось сделать. @param {Draft} dr */
+  const status = (dr) => {
+    const qs = questions(dr);
+    const cls = dr.cls ? rules.classes.get(dr.cls) : null;
+    const steps = STEPS.map((s) => {
+      const mine = qs.filter((q) => q.step === s.id);
+      const skip = !!cls && !mine.length && (s.id === 'source' || s.id === 'magic');
+      const left = mine.filter((q) => q.need && !q.done);
+      return { id: s.id, n: s.n, q: s.q, skip, done: skip || (mine.length > 0 && !left.length), left: left.map((q) => q.id) };
+    });
+    const next = qs.find((q) => q.need && !q.done) || null;
+    return { steps, next, ready: !next };
+  };
+
+  /**
+   * Готовая запись героя. problems пусто — можно сохранять через store.createHero.
+   * @param {Draft} dr
+   * @returns {{hero: any, problems: string[]}}
+   */
+  const finish = (dr) => {
+    const st = status(dr);
+    if (!st.ready) {
+      const qs = questions(dr).filter((q) => q.need && !q.done);
+      return { hero: null, problems: qs.map((q) => `${q.title}: ${q.todo || 'выбери ответ'}`) };
+    }
+    const hero = heroOf(dr, true);
+    const cls = rules.classes.get(/** @type {string} */ (dr.cls));
+    const bg = rules.backgrounds.get(/** @type {string} */ (dr.bg));
+    // вещи и деньги
+    /** @type {any[]} */
+    const items = [];
+    /** @type {Record<string, number>} */
+    const money = {};
+    if (dr.gear.mode === 'gold') money.gp = /** @type {any} */ (dr.gear.gold).gp;
+    else {
+      for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls.equip || []], ['bg', bg?.equip || []]])) {
+        for (const it of gearItems(src, list, dr.gear.pick)) {
+          /** @type {any} */
+          const b = { uid: `g${items.length + 1}`, ...it };
+          if (b.n === 1) delete b.n;
+          const rec = b.id ? rules.items.get(b.id) : null;
+          const prof = cls.prof?.armor || [];
+          if (rec?.cat === 'armor' && prof.includes(rec.armor?.cat) && !items.some((x) => x.eq === 'armor')) b.eq = 'armor';
+          if (rec?.cat === 'shield' && prof.includes('shield') && !items.some((x) => x.eq === 'shield')) b.eq = 'shield';
+          items.push(b);
+        }
+      }
+      for (const [k, v] of Object.entries(parseMoney(bg?.gold))) money[k] = (money[k] || 0) + v;
+    }
+    hero.bag = { items, money };
+    hero.prefs = { vibe: !!dr.vibe };
+    const sheet = derive(hero, rules);
+    hero.state = { hp: { cur: sheet.hp.max, temp: 0 } };
+    return { hero, problems: checkHero(hero, rules) };
+  };
+
+  return { rules, start, questions, answer, roll, status, finish };
+}

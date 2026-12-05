@@ -1,0 +1,601 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/create/create.js
+import * as D from '../format/dict.js';
+import { makeRules, eachFeature } from '../format/check.js';
+import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl } from '../format/hero.js';
+import { derive } from '../core/derive.js';
+import { cryptoSource } from '../core/dice.js';
+import { STEPS } from './steps.js';
+import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
+import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice } from './equip.js';
+class Sink {
+    constructor() {
+        this.errs = [];
+    }
+    add(p, m) {
+        this.errs.push(`${p}: ${m}`);
+    }
+}
+export function creator(bundle, opt = {}) {
+    const rules = makeRules(bundle);
+    const quick = opt.quick || {};
+    const choices = new Map();
+    const addChoices = (list, step) => {
+        for (const c of list || [])
+            if (!choices.has(c.id))
+                choices.set(c.id, { c, step });
+    };
+    for (const r of bundle.races || []) {
+        addChoices(r.choose, 'race');
+        for (const s of r.subs || [])
+            addChoices(s.choose, 'race');
+    }
+    for (const g of bundle.backgrounds || [])
+        addChoices(g.choose, 'past');
+    eachFeature(bundle, (f, owner) => {
+        const by = { race: 'race', bg: 'past', class: 'class', subclass: 'source' };
+        addChoices(f.choose, by[owner.kind] || 'class');
+    });
+    const stepOf = (d) => {
+        var _a;
+        const f = d.from || {};
+        if (f.spells)
+            return 'magic';
+        if (f.skills || f.langs || f.tools)
+            return 'skills';
+        if (d.cls && d.id === `${d.cls}-skills`)
+            return 'skills';
+        return ((_a = choices.get(d.id)) === null || _a === void 0 ? void 0 : _a.step) || (d.cls ? 'class' : 'race');
+    };
+    const titleOf = (d) => {
+        var _a;
+        if (d.cls && d.id === `${d.cls}-skills`)
+            return 'Навыки класса';
+        return ((_a = choices.get(d.id)) === null || _a === void 0 ? void 0 : _a.c.n) || d.id;
+    };
+    const allowed = (dr, rec, inherit) => {
+        var _a, _b;
+        const bk = (rec === null || rec === void 0 ? void 0 : rec.book) || inherit;
+        if (Array.isArray(dr.books) && bk && !dr.books.includes(bk))
+            return false;
+        if ((rec === null || rec === void 0 ? void 0 : rec.opt) && ((_b = (_a = dr.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b[rec.opt]) !== true)
+            return false;
+        return true;
+    };
+    const heroOf = (dr, real) => {
+        const ten = {};
+        for (const a of D.ABILITIES)
+            ten[a] = 10;
+        const lv1 = dr.cls ? { cls: dr.cls, hp: 'max', picks: dr.picks1 } : null;
+        if (lv1 && dr.sub)
+            lv1.sub = dr.sub;
+        const build = {
+            gen: dr.gen && dr.base ? dr.gen : 'manual', base: dr.base || ten,
+            race: dr.race || '', bg: dr.bg || '', picks: dr.picks0, lv: lv1 ? [lv1] : [],
+        };
+        if (dr.rsub)
+            build.sub = dr.rsub;
+        const who = { name: dr.name || (real ? '' : 'черновик') };
+        if (dr.portrait)
+            who.portrait = dr.portrait;
+        const hero = {
+            fmt: 1, id: 'new', edition: '2014', books: dr.books, who, build,
+            state: { hp: { cur: 0, temp: 0 } }, bag: { items: [], money: {} },
+        };
+        if (dr.house && Object.keys(dr.house).length)
+            hero.house = dr.house;
+        return hero;
+    };
+    const dues = (dr) => {
+        const plan = heroPlan(heroOf(dr), rules);
+        return {
+            d0: (plan[0] || []).map((d) => ({ ...d, lv: 0 })),
+            d1: (plan[1] || []).map((d) => ({ ...d, lv: 1 })),
+        };
+    };
+    const skillsHad = (dr, skip) => {
+        var _a, _b;
+        const had = new Map();
+        const all = [];
+        const race = dr.race ? rules.races.get(dr.race) : null;
+        const rsub = (_a = race === null || race === void 0 ? void 0 : race.subs) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === dr.rsub);
+        const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
+        for (const s of (bg === null || bg === void 0 ? void 0 : bg.skills) || []) {
+            all.push(s);
+            had.set(s, `даёт предыстория «${bg.n}»`);
+        }
+        for (const f of [...((race === null || race === void 0 ? void 0 : race.feats) || []), ...((rsub === null || rsub === void 0 ? void 0 : rsub.feats) || [])]) {
+            for (const m of f.mods || []) {
+                const sk = /^skill\.prof\.([a-z]+)$/.exec(m.k);
+                if (sk && !m.if) {
+                    all.push(sk[1]);
+                    had.set(sk[1], `даёт «${f.n}»`);
+                }
+            }
+        }
+        const { d0, d1 } = dues(dr);
+        for (const d of [...d0, ...d1]) {
+            const isSkill = ((_b = d.from) === null || _b === void 0 ? void 0 : _b.skills) || (d.cls && d.id === `${d.cls}-skills`);
+            if (!isSkill)
+                continue;
+            const v = (d.lv ? dr.picks1 : dr.picks0)[d.id];
+            for (const x of v === undefined ? [] : Array.isArray(v) ? v : [v]) {
+                all.push(x);
+                if (d.id !== skip)
+                    had.set(x, `уже выбран: «${titleOf(d)}»`);
+            }
+        }
+        for (const x of Array.isArray(dr.picks0['dup-skill']) ? dr.picks0['dup-skill'] : [])
+            if (skip !== 'dup-skill')
+                had.set(x, 'уже выбран взамен повтора');
+        return { had, dups: all.length - new Set(all).size };
+    };
+    const langsHad = (dr, skip) => {
+        var _a, _b;
+        const had = new Map();
+        const race = dr.race ? rules.races.get(dr.race) : null;
+        const rsub = (_a = race === null || race === void 0 ? void 0 : race.subs) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === dr.rsub);
+        const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
+        for (const l of [...((race === null || race === void 0 ? void 0 : race.langs) || []), ...((rsub === null || rsub === void 0 ? void 0 : rsub.langs) || [])])
+            had.set(l, `уже знаешь: ${race.n}`);
+        for (const l of (bg === null || bg === void 0 ? void 0 : bg.langs) || [])
+            had.set(l, `уже знаешь: ${bg.n}`);
+        const { d0, d1 } = dues(dr);
+        for (const d of [...d0, ...d1]) {
+            if (!((_b = d.from) === null || _b === void 0 ? void 0 : _b.langs) || d.id === skip)
+                continue;
+            for (const x of asList((d.lv ? dr.picks1 : dr.picks0)[d.id]))
+                had.set(x, `уже выбран: «${titleOf(d)}»`);
+        }
+        return had;
+    };
+    const candidates = (dr, d) => {
+        const f = d.from;
+        if (f.opts)
+            return f.opts.map((o) => ({ id: o.id, n: o.n }));
+        if (f.grp)
+            return [...rules.options.values()].filter((o) => o.grp === f.grp && (!f.only || f.only.includes(o.id))).map((o) => ({ id: o.id, n: o.n }));
+        if (f.skills)
+            return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((s) => { var _a; return ({ id: s, n: ((_a = D.SKILLS[s]) === null || _a === void 0 ? void 0 : _a.n) || s }); });
+        if (f.langs)
+            return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((s) => ({ id: s, n: D.LANGS[s] || s }));
+        if (f.tools) {
+            return [...rules.items.values()]
+                .filter((it) => it.cat === 'tool' && (Array.isArray(f.tools) ? f.tools.includes(it.id) : f.tools === 'any' || it.kind === f.tools))
+                .map((it) => ({ id: it.id, n: it.n }));
+        }
+        if (f.dmg)
+            return f.dmg.map((t) => ({ id: t, n: (D.DAMAGE)[t] || t }));
+        if (f.creatures)
+            return [...rules.creatures.values()].filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
+        if (f.spells) {
+            let lvls = Array.isArray(f.spells.lvl) ? f.spells.lvl : [];
+            if (f.spells.lvl === 'slot') {
+                const max = maxSpellLvl(castOf(rules, d.cls || '', dr.sub || undefined), d.cls ? rules.classes.get(d.cls) : null, d.k);
+                lvls = Array.from({ length: max }, (_, i) => i + 1);
+            }
+            return [...rules.spells.values()]
+                .filter((s) => lvls.includes(s.lvl) && allowed(dr, s))
+                .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
+                .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl }));
+        }
+        return [];
+    };
+    const rejected = (dr, d, cands) => {
+        const out = new Set();
+        const f = d.from;
+        if (f.skills || f.langs || f.dmg)
+            return out;
+        for (const c of cands) {
+            const t = { ...dr, picks0: { ...dr.picks0 }, picks1: { ...dr.picks1 } };
+            (d.lv ? t.picks1 : t.picks0)[d.id] = d.n === 1 ? c.id : [c.id];
+            const sink = new Sink();
+            walkHero(heroOf(t), rules, sink);
+            const mark = `«${c.id}»`;
+            if (sink.errs.some((e) => e.includes(`.${d.id}`) && e.includes(mark)))
+                out.add(c.id);
+        }
+        return out;
+    };
+    const asList = (v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);
+    const store = (d, list) => (d.n === 1 ? list[0] : list);
+    const abOrder = (dr) => {
+        var _a, _b, _c;
+        const q = dr.cls ? quick[dr.cls] : null;
+        if (q === null || q === void 0 ? void 0 : q.ab)
+            return q.ab;
+        const c = dr.cls ? rules.classes.get(dr.cls) : null;
+        const first = [];
+        if ((_a = c === null || c === void 0 ? void 0 : c.cast) === null || _a === void 0 ? void 0 : _a.ab)
+            first.push(c.cast.ab);
+        for (const a of Object.keys(((_c = (_b = c === null || c === void 0 ? void 0 : c.multi) === null || _b === void 0 ? void 0 : _b.need) === null || _c === void 0 ? void 0 : _c.score) || {}))
+            if (!first.includes(a))
+                first.push(a);
+        for (const a of ['con', 'dex', 'wis', 'str', 'int', 'cha'])
+            if (!first.includes(a))
+                first.push(a);
+        return first;
+    };
+    const advise = (dr, d, opts) => {
+        var _a, _b;
+        const f = d.from;
+        const ok = opts.filter((o) => o.ok);
+        if (f.spells) {
+            const want = ((_a = quick[d.cls || '']) === null || _a === void 0 ? void 0 : _a.spells) || [];
+            const pick = ok.filter((o) => want.includes(o.id)).map((o) => o.id);
+            return pick.length >= d.n ? store(d, pick.slice(0, d.n)) : null;
+        }
+        if (f.skills || (d.cls && d.id === `${d.cls}-skills`)) {
+            const order = abOrder(dr);
+            const want = ((_b = quick[d.cls || '']) === null || _b === void 0 ? void 0 : _b.skills) || [];
+            const sorted = [...ok].sort((a, b) => {
+                var _a, _b;
+                const wa = want.includes(a.id) ? 0 : 1, wb = want.includes(b.id) ? 0 : 1;
+                if (wa !== wb)
+                    return wa - wb;
+                return order.indexOf((_a = D.SKILLS[a.id]) === null || _a === void 0 ? void 0 : _a.ab) - order.indexOf((_b = D.SKILLS[b.id]) === null || _b === void 0 ? void 0 : _b.ab);
+            });
+            return sorted.length >= d.n ? store(d, sorted.slice(0, d.n).map((o) => o.id)) : null;
+        }
+        if (f.langs || f.tools)
+            return ok.length >= d.n ? store(d, ok.slice(0, d.n).map((o) => o.id)) : null;
+        return null;
+    };
+    const dueQuestion = (dr, d) => {
+        var _a, _b;
+        const cands = candidates(dr, d);
+        const bad = rejected(dr, d, cands);
+        const isSkill = ((_a = d.from) === null || _a === void 0 ? void 0 : _a.skills) || (d.cls && d.id === `${d.cls}-skills`);
+        const had = isSkill ? skillsHad(dr, d.id).had : ((_b = d.from) === null || _b === void 0 ? void 0 : _b.langs) ? langsHad(dr, d.id) : new Map();
+        const opts = cands.filter((c) => !bad.has(c.id)).map((c) => {
+            const o = { ...c, ok: true };
+            if (had.has(c.id)) {
+                o.ok = false;
+                o.why = (had.get(c.id));
+            }
+            return o;
+        });
+        const value = (d.lv ? dr.picks1 : dr.picks0)[d.id];
+        const have = asList(value).length;
+        return {
+            id: d.id, step: stepOf(d), kind: 'pick', title: titleOf(d), n: d.n, options: opts, value,
+            rec: advise(dr, d, opts), need: true, done: have === d.n,
+            todo: have === d.n ? undefined : d.n - have === 1 ? 'Выбери ещё один вариант.' : `Выбери ещё ${d.n - have}.`,
+        };
+    };
+    const questions = (dr) => {
+        var _a, _b, _c, _d, _e;
+        const qs = [];
+        const push = (q) => qs.push({ done: q.value !== undefined && q.value !== null && q.value !== '', ...q });
+        const cls = dr.cls ? rules.classes.get(dr.cls) : null;
+        const race = dr.race ? rules.races.get(dr.race) : null;
+        const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
+        const { d0, d1 } = dues(dr);
+        const pickQs = [...d0, ...d1].map((d) => dueQuestion(dr, d));
+        const picksOf = (step) => pickQs.filter((q) => q.step === step);
+        push({
+            id: 'class', step: 'class', kind: 'class', title: 'Класс', n: 1, value: dr.cls, rec: null, need: true,
+            options: [...rules.classes.values()].map((c) => ({ id: c.id, n: c.n, ok: allowed(dr, c) })),
+        });
+        qs.push(...picksOf('class'));
+        if (cls && cls.sub.at === 1) {
+            push({
+                id: 'sub', step: 'source', kind: 'sub', title: cls.sub.n, n: 1, value: dr.sub, rec: null, need: true,
+                options: [...rules.subclasses.values()].filter((s) => s.cls === cls.id).map((s) => ({ id: s.id, n: s.n, ok: allowed(dr, s) })),
+            });
+            qs.push(...picksOf('source'));
+        }
+        push({
+            id: 'race', step: 'race', kind: 'race', title: 'Раса', n: 1, value: dr.race, rec: null, need: true,
+            options: [...rules.races.values()].map((r) => ({ id: r.id, n: r.n, ok: allowed(dr, r) })),
+        });
+        if ((_a = race === null || race === void 0 ? void 0 : race.subs) === null || _a === void 0 ? void 0 : _a.length) {
+            push({
+                id: 'race-sub', step: 'race', kind: 'race-sub', title: 'Разновидность', n: 1, value: dr.rsub, rec: null, need: true,
+                options: race.subs.map((s) => ({ id: s.id, n: s.n, ok: allowed(dr, s, race.book) })),
+            });
+        }
+        const rsub = (_b = race === null || race === void 0 ? void 0 : race.subs) === null || _b === void 0 ? void 0 : _b.find((s) => s.id === dr.rsub);
+        for (const f of [...((race === null || race === void 0 ? void 0 : race.feats) || []), ...((rsub === null || rsub === void 0 ? void 0 : rsub.feats) || [])]) {
+            if (!f.asi)
+                continue;
+            const v = dr.picks0[f.id];
+            const order = abOrder(dr);
+            const recAb = [...f.asi.from].sort((a, b) => order.indexOf(a) - order.indexOf(b)).slice(0, f.asi.n);
+            push({
+                id: `plus:${f.id}`, step: 'race', kind: 'plus', title: f.n, n: f.asi.n, value: v,
+                rec: Object.fromEntries(recAb.map((a) => [a, 1])), need: true,
+                options: f.asi.from.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true })),
+                done: !!v && Object.keys(v).length === f.asi.n,
+            });
+        }
+        qs.push(...picksOf('race'));
+        push({
+            id: 'gen', step: 'abilities', kind: 'gen', title: 'Как получить характеристики', n: 1, value: dr.gen, rec: 'array', need: true,
+            options: Object.entries(GEN).map(([id, g]) => ({ id, n: g.n, ok: true, why: g.about })),
+        });
+        if (dr.gen) {
+            const pool = poolOf(dr.gen, dr.rolls || undefined);
+            const order = abOrder(dr);
+            const rec = dr.gen === 'buy' ? buySuggest(order) : pool ? spread(pool, order) : null;
+            const prob = scoresProblem(dr.gen, dr.base, dr.rolls || undefined);
+            push({
+                id: 'scores', step: 'abilities', kind: 'scores', title: 'Характеристики', n: 6, value: dr.base, rec, need: true,
+                options: D.ABILITIES.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true })),
+                done: !prob, todo: prob || undefined, about: dr.gen === 'roll' && !dr.rolls ? 'Брось кубики.' : undefined,
+            });
+        }
+        const qbg = (_c = quick[dr.cls || '']) === null || _c === void 0 ? void 0 : _c.bg;
+        push({
+            id: 'bg', step: 'past', kind: 'bg', title: 'Предыстория', n: 1, value: dr.bg,
+            rec: qbg && rules.backgrounds.has(qbg) && allowed(dr, rules.backgrounds.get(qbg)) ? qbg : null, need: true,
+            options: [...rules.backgrounds.values()].map((g) => ({ id: g.id, n: g.n, ok: allowed(dr, g) })),
+        });
+        qs.push(...picksOf('past'));
+        qs.push(...picksOf('skills'));
+        const { had, dups } = skillsHad(dr, 'dup-skill');
+        if (dups > 0) {
+            const v = dr.picks0['dup-skill'];
+            const order = abOrder(dr);
+            const opts = Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n, ok: !had.has(s), why: had.get(s) }));
+            const recList = opts.filter((o) => o.ok).sort((a, b) => order.indexOf(D.SKILLS[a.id].ab) - order.indexOf(D.SKILLS[b.id].ab)).slice(0, dups).map((o) => o.id);
+            push({
+                id: 'dup-skill', step: 'skills', kind: 'pick', title: 'Навык взамен повторного', n: dups, value: v, rec: recList, need: true,
+                options: opts, done: asList(v).length === dups,
+                about: 'Один и тот же навык пришёл дважды. По правилам вместо повтора берут любой другой.',
+            });
+        }
+        qs.push(...picksOf('magic'));
+        if (cls) {
+            push({
+                id: 'gear-mode', step: 'gear', kind: 'gear-mode', title: 'Снаряжение', n: 1, value: dr.gear.mode, rec: 'kit', need: true,
+                options: [
+                    { id: 'kit', n: 'Набор класса и предыстории', ok: true },
+                    { id: 'gold', n: `Золото вместо набора (${cls.gold || '—'})`, ok: !!cls.gold },
+                ],
+            });
+            if (dr.gear.mode === 'kit') {
+                for (const [src, list] of ([['cls', cls.equip || []], ['bg', (bg === null || bg === void 0 ? void 0 : bg.equip) || []]])) {
+                    for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
+                        const v = dr.gear.pick[g.id];
+                        push({
+                            id: g.id, step: 'gear', kind: g.kind === 'or' ? 'gear-or' : 'gear-any', title: g.kind === 'or' ? 'Что из этого' : 'Какую вещь', n: 1,
+                            value: v, rec: (_e = (_d = g.options[0]) === null || _d === void 0 ? void 0 : _d.id) !== null && _e !== void 0 ? _e : null, need: true, options: g.options.map((o) => ({ ...o, ok: true })),
+                            todo: g.options.length ? undefined : 'Таких вещей пока нет в правилах приложения.',
+                        });
+                    }
+                }
+            }
+            if (dr.gear.mode === 'gold') {
+                push({
+                    id: 'gold', step: 'gear', kind: 'gold', title: 'Начальное золото', n: 1, value: dr.gear.gold, rec: null, need: true, options: [],
+                    todo: dr.gear.gold ? undefined : 'Брось кубики золота.',
+                });
+            }
+        }
+        push({ id: 'name', step: 'name', kind: 'text', title: 'Имя', n: 1, value: dr.name, rec: null, need: true, options: [] });
+        push({ id: 'portrait', step: 'name', kind: 'portrait', title: 'Портрет', n: 1, value: dr.portrait, rec: null, need: false, options: [] });
+        push({
+            id: 'vibe', step: 'name', kind: 'yesno', title: 'Вибрация на ударах и бросках', n: 1, value: dr.vibe, rec: true, need: true,
+            options: [{ id: 'yes', n: 'Да', ok: true }, { id: 'no', n: 'Нет', ok: true }],
+        });
+        for (const q of qs)
+            if (!q.done && !q.todo && q.need)
+                q.todo = q.n > 1 && q.kind !== 'scores' ? `Выбери ${q.n}.` : 'Выбери ответ.';
+        return qs;
+    };
+    const start = (o = {}) => ({
+        v: 1, books: o.books || 'all', house: o.house || {},
+        cls: null, sub: null, race: null, rsub: null, bg: null, gen: null, base: null, rolls: null,
+        picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, vibe: null,
+    });
+    const prune = (dr) => {
+        for (let pass = 0; pass < 3; pass++) {
+            const { d0, d1 } = dues(dr);
+            let changed = false;
+            for (const [picks, list, extra] of ([
+                [dr.picks0, d0, raceAsiIds(dr).concat(skillsHad(dr).dups > 0 ? ['dup-skill'] : [])],
+                [dr.picks1, d1, []],
+            ])) {
+                for (const key of Object.keys(picks)) {
+                    const d = list.find((x) => x.id === key);
+                    if (!d) {
+                        if (!extra.includes(key)) {
+                            delete picks[key];
+                            changed = true;
+                        }
+                        continue;
+                    }
+                    const bad = rejected(dr, d, asList(picks[key]).map((id) => ({ id })));
+                    const keep = asList(picks[key]).filter((x) => !bad.has(x)).slice(0, d.n);
+                    if (keep.length !== asList(picks[key]).length) {
+                        changed = true;
+                        if (keep.length)
+                            picks[key] = store(d, keep);
+                        else
+                            delete picks[key];
+                    }
+                }
+            }
+            if (!changed)
+                break;
+        }
+        const cls = dr.cls ? rules.classes.get(dr.cls) : null;
+        const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
+        const live = new Set();
+        for (const [src, list] of ([['cls', (cls === null || cls === void 0 ? void 0 : cls.equip) || []], ['bg', (bg === null || bg === void 0 ? void 0 : bg.equip) || []]])) {
+            for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
+                if (dr.gear.pick[g.id] !== undefined && !g.options.some((o) => o.id === String(dr.gear.pick[g.id])))
+                    delete dr.gear.pick[g.id];
+                live.add(g.id);
+            }
+        }
+        for (const k of Object.keys(dr.gear.pick))
+            if (!live.has(k))
+                delete dr.gear.pick[k];
+        return dr;
+    };
+    const raceAsiIds = (dr) => {
+        var _a;
+        const race = dr.race ? rules.races.get(dr.race) : null;
+        const rsub = (_a = race === null || race === void 0 ? void 0 : race.subs) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === dr.rsub);
+        return [...((race === null || race === void 0 ? void 0 : race.feats) || []), ...((rsub === null || rsub === void 0 ? void 0 : rsub.feats) || [])].filter((f) => f.asi).map((f) => f.id);
+    };
+    const answer = (d0, id, value) => {
+        const dr = structuredClone(d0);
+        const none = value === null || value === undefined || value === '';
+        switch (id) {
+            case 'class':
+                if (dr.cls !== value) {
+                    dr.cls = none ? null : value;
+                    dr.sub = null;
+                    dr.picks1 = {};
+                    dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
+                }
+                break;
+            case 'sub':
+                dr.sub = none ? null : value;
+                break;
+            case 'race':
+                if (dr.race !== value) {
+                    dr.race = none ? null : value;
+                    dr.rsub = null;
+                }
+                break;
+            case 'race-sub':
+                dr.rsub = none ? null : value;
+                break;
+            case 'gen':
+                if (dr.gen !== value) {
+                    dr.gen = none ? null : value;
+                    if (dr.base && scoresProblem((dr.gen), dr.base, dr.rolls || undefined))
+                        dr.base = null;
+                }
+                break;
+            case 'scores':
+                dr.base = none ? null : { ...value };
+                break;
+            case 'bg':
+                dr.bg = none ? null : value;
+                break;
+            case 'gear-mode':
+                dr.gear.mode = none ? null : value;
+                break;
+            case 'name':
+                dr.name = String(value !== null && value !== void 0 ? value : '').trim().slice(0, 60);
+                break;
+            case 'portrait':
+                dr.portrait = none ? null : String(value);
+                break;
+            case 'vibe':
+                dr.vibe = none ? null : value === true || value === 'yes';
+                break;
+            case 'gold': throw new Error('золото не выбирают, его бросают: roll(d, "gold")');
+            default:
+                if (id.startsWith('plus:')) {
+                    const fid = id.slice(5);
+                    if (!raceAsiIds(dr).includes(fid))
+                        throw new Error(`вопроса «${id}» сейчас нет`);
+                    if (none)
+                        delete dr.picks0[fid];
+                    else
+                        dr.picks0[fid] = Object.fromEntries(asList(Array.isArray(value) ? value : Object.keys(value)).map((a) => [a, 1]));
+                }
+                else if (id.startsWith('gear:')) {
+                    if (none)
+                        delete dr.gear.pick[id];
+                    else
+                        dr.gear.pick[id] = String(value);
+                    for (const k of Object.keys(dr.gear.pick))
+                        if (k.startsWith(id + '.'))
+                            delete dr.gear.pick[k];
+                }
+                else if (id === 'dup-skill') {
+                    if (none)
+                        delete dr.picks0[id];
+                    else
+                        dr.picks0[id] = asList(value);
+                }
+                else {
+                    const { d0: q0, d1: q1 } = dues(dr);
+                    const d = [...q0, ...q1].find((x) => x.id === id);
+                    if (!d)
+                        throw new Error(`вопроса «${id}» сейчас нет`);
+                    const picks = d.lv ? dr.picks1 : dr.picks0;
+                    if (none || !asList(value).length)
+                        delete picks[id];
+                    else
+                        picks[id] = store(d, asList(value));
+                }
+        }
+        return prune(dr);
+    };
+    const roll = (d0, what = 'scores', src = cryptoSource) => {
+        const dr = structuredClone(d0);
+        if (what === 'scores') {
+            if (!dr.rolls) {
+                dr.rolls = rollSix(src);
+                if (dr.gen === 'roll')
+                    dr.base = null;
+            }
+            return dr;
+        }
+        const cls = dr.cls ? rules.classes.get(dr.cls) : null;
+        if (!(cls === null || cls === void 0 ? void 0 : cls.gold))
+            throw new Error('у класса нет начального золота');
+        if (!dr.gear.gold)
+            dr.gear.gold = rollGoldDice(cls.gold, src);
+        return dr;
+    };
+    const status = (dr) => {
+        const qs = questions(dr);
+        const cls = dr.cls ? rules.classes.get(dr.cls) : null;
+        const steps = STEPS.map((s) => {
+            const mine = qs.filter((q) => q.step === s.id);
+            const skip = !!cls && !mine.length && (s.id === 'source' || s.id === 'magic');
+            const left = mine.filter((q) => q.need && !q.done);
+            return { id: s.id, n: s.n, q: s.q, skip, done: skip || (mine.length > 0 && !left.length), left: left.map((q) => q.id) };
+        });
+        const next = qs.find((q) => q.need && !q.done) || null;
+        return { steps, next, ready: !next };
+    };
+    const finish = (dr) => {
+        var _a, _b;
+        const st = status(dr);
+        if (!st.ready) {
+            const qs = questions(dr).filter((q) => q.need && !q.done);
+            return { hero: null, problems: qs.map((q) => `${q.title}: ${q.todo || 'выбери ответ'}`) };
+        }
+        const hero = heroOf(dr, true);
+        const cls = rules.classes.get((dr.cls));
+        const bg = rules.backgrounds.get((dr.bg));
+        const items = [];
+        const money = {};
+        if (dr.gear.mode === 'gold')
+            money.gp = (dr.gear.gold).gp;
+        else {
+            for (const [src, list] of ([['cls', cls.equip || []], ['bg', (bg === null || bg === void 0 ? void 0 : bg.equip) || []]])) {
+                for (const it of gearItems(src, list, dr.gear.pick)) {
+                    const b = { uid: `g${items.length + 1}`, ...it };
+                    if (b.n === 1)
+                        delete b.n;
+                    const rec = b.id ? rules.items.get(b.id) : null;
+                    const prof = ((_a = cls.prof) === null || _a === void 0 ? void 0 : _a.armor) || [];
+                    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'armor' && prof.includes((_b = rec.armor) === null || _b === void 0 ? void 0 : _b.cat) && !items.some((x) => x.eq === 'armor'))
+                        b.eq = 'armor';
+                    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'shield' && prof.includes('shield') && !items.some((x) => x.eq === 'shield'))
+                        b.eq = 'shield';
+                    items.push(b);
+                }
+            }
+            for (const [k, v] of Object.entries(parseMoney(bg === null || bg === void 0 ? void 0 : bg.gold)))
+                money[k] = (money[k] || 0) + v;
+        }
+        hero.bag = { items, money };
+        hero.prefs = { vibe: !!dr.vibe };
+        const sheet = derive(hero, rules);
+        hero.state = { hp: { cur: sheet.hp.max, temp: 0 } };
+        return { hero, problems: checkHero(hero, rules) };
+    };
+    return { rules, start, questions, answer, roll, status, finish };
+}
