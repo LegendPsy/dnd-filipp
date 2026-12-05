@@ -46,10 +46,10 @@ export function surgeSpells() {
  * Как только заклинание внесено по-настоящему, mergeSpells берёт настоящее, а id надо вычеркнуть отсюда и из PENDING.
  */
 export const DRUID_SPELLS_LATER = {
-  2: ['barkskin', 'melfs-acid-arrow', 'silence'],
-  3: ['call-lightning', 'create-food-and-water', 'meld-into-stone', 'plant-growth'],
-  4: ['divination', 'locate-creature'],
-  5: ['commune-with-nature', 'dream', 'scrying', 'tree-stride'],
+  2: ['barkskin', 'gentle-repose', 'melfs-acid-arrow', 'silence'],
+  3: ['animate-dead', 'call-lightning', 'conjure-animals', 'create-food-and-water', 'meld-into-stone', 'plant-growth'],
+  4: ['aura-of-life', 'divination', 'locate-creature'],
+  5: ['commune-with-nature', 'contagion', 'dream', 'mass-cure-wounds', 'scrying', 'tree-stride'],
 };
 
 /** Заглушки заклинаний друида из DRUID_SPELLS_LATER. */
@@ -60,9 +60,9 @@ export function druidLaterSpells() {
 }
 
 /** Существа, на которые ссылаются классы, но которых ещё нет в rules/2014/creatures: заглушки для проверки ссылок. */
-export const CREATURES_LATER = ['air-elemental', 'earth-elemental', 'fire-elemental', 'water-elemental'];
+export const CREATURES_LATER = ['air-elemental', 'earth-elemental', 'fire-elemental', 'water-elemental', 'zombie', 'wildfire-spirit'];
 
-/** Заглушки элементалей (ПО 5, Большие) — только чтобы «Стихийный дикий облик» проходил проверку ссылок. */
+/** Заглушки существ (элементали ПО 5, зомби, дух дикого огня) — только чтобы ссылки классов проходили проверку. */
 export function laterCreatures() {
   return CREATURES_LATER.map((id) => ({
     id, n: `Позже: ${id}`, book: 'mm', size: 'large', type: 'elemental', align: 'n', ac: 15, hp: '12d10 + 36', hpAvg: 102,

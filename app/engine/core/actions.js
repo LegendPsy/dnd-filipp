@@ -86,8 +86,10 @@ function pay(c, list, o) {
     const amt = p.n ?? (p.charges ?? p.hp);
     if (amt === 'n') {
       n = o.opts.n;
-      if (!Number.isInteger(n)) c.no('need', 'Сколько потратить?', { need: { field: 'n', n: 'Сколько потратить', from: range(p.min ?? 1, p.max ?? 20) } });
-      if ((p.min !== undefined && n < p.min) || (p.max !== undefined && n > p.max)) c.no('bad', `Можно потратить от ${p.min ?? 1} до ${p.max}`);
+      // предел может быть формулой («Бальзам Летнего двора»: не больше половины уровня друида)
+      const max = p.max === undefined ? undefined : c.num(p.max, o.owner, {});
+      if (!Number.isInteger(n)) c.no('need', 'Сколько потратить?', { need: { field: 'n', n: 'Сколько потратить', from: range(p.min ?? 1, max ?? 20) } });
+      if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max)) c.no('bad', `Можно потратить от ${p.min ?? 1} до ${max}`);
       paid.n = n;
     } else if (amt !== undefined) n = c.num(amt, o.owner, { slot: o.opts.slot ?? 0 });
     if (p.res) {
