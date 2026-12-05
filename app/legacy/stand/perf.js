@@ -14,10 +14,11 @@ const TUNES = [
     ['off', []],
     ['scissor', ['scissor']],
     ['kids', ['scissor', 'kids']],
-    ['all', ['scissor', 'kids', 'cache']],
-    ['split', ['scissor', 'kids', 'cache', 'split']],
+    ['cache', ['scissor', 'kids', 'cache']],
+    ['all', ['scissor', 'kids', 'cache', 'early']],
+    ['split', ['scissor', 'kids', 'cache', 'early', 'split']],
 ];
-const SWITCHES = ['scissor', 'kids', 'split', 'cache'];
+const SWITCHES = ['scissor', 'kids', 'split', 'cache', 'early'];
 const ALL_OFF = SWITCHES.join(',');
 export const PANEL_KINDS = ['acid', 'blunt', 'cold'];
 const r = (v, d = 2) => Number(v.toFixed(d));

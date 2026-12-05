@@ -20,7 +20,7 @@
 // Для проверок: ?clock=virtual — время двигает проверка (window.__stand.clock.advance),
 // ?seed=7 — одинаковое «случайное» движение, ?still=1 — как при выключенной анимации.
 // Скорость: ?perf=1 — счётчики кадра над сценой и кнопка «Замер» (stand/perf.js);
-// ?off=scissor,kids,cache — выключить ускорения движка, ?on=split — включить (сравнить скорость).
+// ?off=scissor,kids,cache,early — выключить ускорения движка, ?on=split — включить (сравнить скорость).
 
 import { createScene, realClock, virtualClock, createStrikes, DAMAGE, DAMAGE_ORDER } from '../engine/body/index.js';
 import { createDice, splitD100 } from '../engine/body/dice/index.js';
@@ -41,7 +41,7 @@ const board = /** @type {HTMLElement} */ (document.querySelector('.board'));
 const dice = createDice(scene, { table: board, seed: seed === undefined ? undefined : seed + 101 });
 // ?gl=0 — рисовать эффекты только на 2D-холсте (сравнить с WebGL)
 const strikes = createStrikes(scene, { dice, gl: q.get('gl') !== '0' });
-// ?off=scissor,kids,cache — выключить ускорения движка, ?on=split — включить те, что
+// ?off=scissor,kids,cache,early — выключить ускорения движка, ?on=split — включить те, что
 // пока выключены (engine/body/PERF.md): картинка от них не меняется, только скорость
 {
   const tune = /** @type {Record<string, boolean|null>} */ (strikes.overlay.meter.tune);
