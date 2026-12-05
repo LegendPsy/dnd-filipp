@@ -145,7 +145,10 @@ test('лист: шторка характеристики, бросок чере
   await page.tap('.cond-b:has-text("Отравленный")');
   assert.equal(await page.textContent('.vit-speed .tile-v b'), '0');
   assert.match(String(await page.textContent('.cond-on')), /Парализованный, Отравленный/);
-  // два состояния в строке не выталкивают навыки с экрана
+  // два состояния в строке не выталкивают навыки с экрана. Лист перерисован: ждём, пока имена и навыки
+  // подогнаны под новую карточку (обе подгонки, поэтому ещё два кадра после метки).
+  await page.waitForSelector('.abs[data-fit="1"]', { state: 'attached' });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   assert.deepEqual(await overflow(page), []);
   assert.deepEqual(await skillsShown(page), []);
   await page.tap('.cond-b:has-text("Отравленный")');
