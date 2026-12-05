@@ -102,11 +102,3 @@ html, body {
   opacity: 0.55;
   letter-spacing: 0.04em;
 }
-
-/* B5: потраченная фишка — пустое гнездо на её месте (неподвижно, только светлое) */
-[data-body="chip"][data-spent] {
-  background: transparent !important;
-  color: transparent !important;
-  border-color: rgba(243, 217, 164, 0.2) !important;
-  box-shadow: inset 0 0 0 1px rgba(243, 217, 164, 0.06) !important;
-}

@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/body/world.js
-import { KINDS, CH, NCH } from "./kinds.js";
-import { seeded } from "./rand.js";
+import { KINDS, CH, NCH } from './kinds.js';
+import { seeded } from './rand.js';
 export const SUBSTEP = 1000 / 240;
 const MAX_FRAME = 64;
 export const SLOW_FRAME = 20;
@@ -29,7 +29,6 @@ export function evenStep(ring, count, tmp, need = STEP_N) {
     return off <= (n >= STEP_N ? STEP_ODD : 0) ? mid : 0;
 }
 const EPS_P = [0.05, 0.05, 0.02, 0.03, 0.03, 0.0004];
-const ZERO = new Float64Array(6);
 const EPS_V = [0.003, 0.003, 0.002, 0.003, 0.003, 0.00003];
 const BOUNCE = 0.35;
 const WALL_BOUNCE = 0.5;
@@ -50,7 +49,7 @@ export class World {
         this.jobs = [];
         this.awake = false;
         this.dirty = true;
-        this.quality = "high";
+        this.quality = 'high';
         this.frameStep = Infinity;
         this.stepSure = false;
         this.stepProbe = (_c = opts.stepProbe) !== null && _c !== void 0 ? _c : !this.clock.virtual;
@@ -125,7 +124,7 @@ export class World {
         if (sure)
             this.stepSure = true;
         if (this.slowLimit > was + 0.5)
-            this.emit("stepup", this.frameStep);
+            this.emit('stepup', this.frameStep);
     }
     add(kind, o = {}) {
         var _a, _b, _c, _d, _e, _f;
@@ -200,12 +199,7 @@ export class World {
     schedule(body, delay, dv, info) {
         if (body.k.fixed)
             return;
-        const q = {
-            at: this.time + Math.max(0, delay),
-            body,
-            dv: this.still ? [0, 0, 0, 0, 0, 0] : dv,
-            info,
-        };
+        const q = { at: this.time + Math.max(0, delay), body, dv: this.still ? [0, 0, 0, 0, 0, 0] : dv, info };
         let i = this.pending.length;
         while (i > 0 && this.pending[i - 1].at > q.at)
             i--;
@@ -256,44 +250,6 @@ export class World {
         b.moving = true;
         this.wake();
     }
-    bind(b, o) {
-        if (b.k.fixed)
-            return;
-        if (!o)
-            b.bound = null;
-        else {
-            const w = b.w * o.f;
-            const z = Math.min(1.6, b.k.z * o.z);
-            b.bound = { w, c: 2 * z * w };
-        }
-    }
-    pose(b, pose) {
-        var _a, _b, _c, _d, _e, _f, _g;
-        if (b.k.fixed)
-            return;
-        if (!pose)
-            b.rest = null;
-        else {
-            const r = new Float64Array(NCH);
-            r[CH.X] = (_a = pose.x) !== null && _a !== void 0 ? _a : 0;
-            r[CH.Y] = (_b = pose.y) !== null && _b !== void 0 ? _b : 0;
-            r[CH.R] = (_c = pose.r) !== null && _c !== void 0 ? _c : 0;
-            r[CH.TX] = (_d = pose.tx) !== null && _d !== void 0 ? _d : 0;
-            r[CH.TY] = (_e = pose.ty) !== null && _e !== void 0 ? _e : 0;
-            r[CH.S] = (_f = pose.s) !== null && _f !== void 0 ? _f : 0;
-            b.rest = r;
-        }
-        if (this.still) {
-            b.p.set((_g = b.rest) !== null && _g !== void 0 ? _g : ZERO);
-            b.v.fill(0);
-            b._dirtyWrite = true;
-            b.moving = false;
-            this.adapter.write(b);
-            return;
-        }
-        b.moving = true;
-        this.wake();
-    }
     on(name, fn) {
         let s = this._on.get(name);
         if (!s)
@@ -324,7 +280,7 @@ export class World {
         this._drift = false;
         this.stats = newStats();
         this._raf = this.clock.frame(this._tick);
-        this.emit("wake");
+        this.emit('wake');
     }
     _tick(t) {
         const t0 = this.clock.virtual ? 0 : performance.now();
@@ -339,7 +295,7 @@ export class World {
             else
                 this.actors.delete(a);
         }
-        this.emit("frame", dt);
+        this.emit('frame', dt);
         this._write();
         const s = this.stats;
         s.frames++;
@@ -359,16 +315,12 @@ export class World {
             else if (m > this.frameStep * (1 + STEP_EVEN))
                 this._drift = true;
             this._ema = this._ema * 0.85 + gap * 0.15;
-            this.quality = this._ema > this.slowLimit ? "low" : "high";
+            this.quality = this._ema > this.slowLimit ? 'low' : 'high';
         }
         this._prevTick = t;
         if (!this.clock.virtual)
             s.maxWork = Math.max(s.maxWork, performance.now() - t0);
-        const busy = actorsBusy ||
-            this.pending.length > 0 ||
-            this.jobs.length > 0 ||
-            this.fields.size > 0 ||
-            this.bodies.some((b) => b.moving);
+        const busy = actorsBusy || this.pending.length > 0 || this.jobs.length > 0 || this.fields.size > 0 || this.bodies.some((b) => b.moving);
         if (busy) {
             this._raf = this.clock.frame(this._tick);
         }
@@ -389,7 +341,7 @@ export class World {
         }
         this._raf = 0;
         this.awake = false;
-        this.emit("sleep", this.stats);
+        this.emit('sleep', this.stats);
     }
     _write() {
         for (const b of this.bodies) {
@@ -431,7 +383,7 @@ export class World {
             for (let i = 0; i < NCH; i++)
                 b.v[i] += q.dv[i];
             b.moving = true;
-            this.emit("reach", b, q.info);
+            this.emit('reach', b, q.info);
         }
     }
     _integrate(h) {
@@ -466,10 +418,6 @@ export class World {
             }
             let ww2 = w2;
             let cc = c;
-            if (b.bound) {
-                ww2 = b.bound.w * b.bound.w;
-                cc = b.bound.c;
-            }
             if (b.tn) {
                 if (b.tn.until > this.time) {
                     ww2 = b.tn.w * b.tn.w;
@@ -478,9 +426,8 @@ export class World {
                 else
                     b.tn = null;
             }
-            const rest = b.rest;
             for (let i = 0; i < NCH; i++) {
-                let a = -ww2 * (rest ? p[i] - rest[i] : p[i]) - cc * v[i];
+                let a = -ww2 * p[i] - cc * v[i];
                 if (i === CH.X)
                     a += ax;
                 else if (i === CH.Y)
@@ -580,34 +527,29 @@ export class World {
         }
     }
     _limits() {
-        var _a;
         for (const b of this.bodies) {
             if (!b.moving)
                 continue;
             const { p, v, k } = b;
-            const rs = (_a = b.rest) !== null && _a !== void 0 ? _a : ZERO;
-            const ox = p[CH.X] - rs[CH.X];
-            const oy = p[CH.Y] - rs[CH.Y];
-            const r = Math.hypot(ox, oy);
+            const r = Math.hypot(p[CH.X], p[CH.Y]);
             if (r > k.move) {
-                const nx = ox / r;
-                const ny = oy / r;
-                p[CH.X] = rs[CH.X] + nx * k.move;
-                p[CH.Y] = rs[CH.Y] + ny * k.move;
+                const nx = p[CH.X] / r;
+                const ny = p[CH.Y] / r;
+                p[CH.X] = nx * k.move;
+                p[CH.Y] = ny * k.move;
                 const vn = v[CH.X] * nx + v[CH.Y] * ny;
                 if (vn > 0) {
                     v[CH.X] -= (1 + BOUNCE) * vn * nx;
                     v[CH.Y] -= (1 + BOUNCE) * vn * ny;
                 }
             }
-            clampCh(p, v, CH.R, k.rot - rs[CH.R], k.rot + rs[CH.R]);
-            clampCh(p, v, CH.TX, k.tilt - rs[CH.TX], k.tilt + rs[CH.TX]);
-            clampCh(p, v, CH.TY, k.tilt - rs[CH.TY], k.tilt + rs[CH.TY]);
-            clampCh(p, v, CH.S, k.press - rs[CH.S], k.press * 0.5 + rs[CH.S]);
+            clampCh(p, v, CH.R, k.rot, k.rot);
+            clampCh(p, v, CH.TX, k.tilt, k.tilt);
+            clampCh(p, v, CH.TY, k.tilt, k.tilt);
+            clampCh(p, v, CH.S, k.press, k.press * 0.5);
         }
     }
     _settle() {
-        var _a;
         if (this.fields.size)
             return;
         for (const b of this.bodies) {
@@ -616,13 +558,12 @@ export class World {
             if (b.lockUntil !== undefined && b.lockUntil > this.time)
                 continue;
             let calm = true;
-            const rs = (_a = b.rest) !== null && _a !== void 0 ? _a : ZERO;
             for (let i = 0; i < NCH && calm; i++) {
-                if (Math.abs(b.p[i] - rs[i]) > EPS_P[i] || Math.abs(b.v[i]) > EPS_V[i])
+                if (Math.abs(b.p[i]) > EPS_P[i] || Math.abs(b.v[i]) > EPS_V[i])
                     calm = false;
             }
             if (calm && (this.still || !this.pending.some((q) => q.body === b))) {
-                b.p.set(rs);
+                b.p.fill(0);
                 b.v.fill(0);
                 b.moving = false;
                 b._dirtyWrite = true;
@@ -672,10 +613,7 @@ export function inside(r, x, y) {
     return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 }
 export function nearest(r, x, y) {
-    return {
-        x: Math.min(r.x + r.w, Math.max(r.x, x)),
-        y: Math.min(r.y + r.h, Math.max(r.y, y)),
-    };
+    return { x: Math.min(r.x + r.w, Math.max(r.x, x)), y: Math.min(r.y + r.h, Math.max(r.y, y)) };
 }
 export function distTo(r, x, y) {
     const q = nearest(r, x, y);

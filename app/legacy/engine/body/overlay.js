@@ -1,34 +1,34 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/body/overlay.js
-import { seeded } from "./rand.js";
-import { PAINT, GL_MATS, GL_REAL, roundRect } from "./paint.js";
-import { createGLLayer, TUNE } from "./gl/layer.js";
-import { snapBody } from "./gl/snap.js";
-import { placeOf } from "./place.js";
+import { seeded } from './rand.js';
+import { PAINT, GL_MATS, GL_REAL, roundRect } from './paint.js';
+import { createGLLayer, TUNE } from './gl/layer.js';
+import { snapBody } from './gl/snap.js';
+import { placeOf } from './place.js';
 export function createOverlay(scene, opts = {}) {
     var _a;
     const world = scene.world;
     const root = scene.root;
-    const cv = document.createElement("canvas");
-    cv.className = "fx-over";
-    cv.setAttribute("aria-hidden", "true");
+    const cv = document.createElement('canvas');
+    cv.className = 'fx-over';
+    cv.setAttribute('aria-hidden', 'true');
     Object.assign(cv.style, {
-        position: "absolute",
+        position: 'absolute',
         left: `${-root.clientLeft}px`,
         top: `${-root.clientTop}px`,
-        pointerEvents: "none",
-        zIndex: "4",
-        visibility: "hidden",
+        pointerEvents: 'none',
+        zIndex: '4',
+        visibility: 'hidden',
     });
     root.append(cv);
-    const ctx = (cv.getContext("2d"));
+    const ctx = (cv.getContext('2d'));
     const glx = opts.gl === false ? null : createGLLayer(root);
     if (glx) {
         for (const [name, body] of Object.entries(GL_MATS))
             glx.define(name, body, GL_REAL.has(name));
-        glx.warm("ink");
-        glx.warm("tex");
-        glx.warm("piece");
+        glx.warm('ink');
+        glx.warm('tex');
+        glx.warm('piece');
         for (const name of Object.keys(GL_MATS))
             glx.warm(name);
     }
@@ -69,7 +69,7 @@ export function createOverlay(scene, opts = {}) {
         slowPhone = false;
         size();
     }
-    world.on("stepup", () => {
+    world.on('stepup', () => {
         recent.length = 0;
         since = 0;
         verdicts = 0;
@@ -116,9 +116,7 @@ export function createOverlay(scene, opts = {}) {
         let rr = 0;
         if (el) {
             const v = getComputedStyle(el).borderTopLeftRadius;
-            rr = v.endsWith("%")
-                ? (parseFloat(v) / 100) * Math.min(r.w, r.h)
-                : parseFloat(v) || 0;
+            rr = v.endsWith('%') ? (parseFloat(v) / 100) * Math.min(r.w, r.h) : parseFloat(v) || 0;
         }
         rr = Math.min(rr, r.w / 2, r.h / 2);
         radii.set(b, { w: r.w, h: r.h, r: rr });
@@ -132,10 +130,7 @@ export function createOverlay(scene, opts = {}) {
             return null;
         const full = Math.min(capDpr, globalThis.devicePixelRatio || 1);
         const scale = Math.max(1, Math.min(full, Math.sqrt(SNAP_PX / (b.rect.w * b.rect.h))));
-        return {
-            key: `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`,
-            scale,
-        };
+        return { key: `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`, scale };
     }
     const snapCount = { hot: 0, calm: 0 };
     let presnapNow = false;
@@ -188,9 +183,7 @@ export function createOverlay(scene, opts = {}) {
         if (presnapLoop)
             return;
         presnapLoop = true;
-        const later = (fn) => "requestIdleCallback" in globalThis
-            ? requestIdleCallback(fn, { timeout: 1000 })
-            : setTimeout(fn, 200);
+        const later = (fn) => 'requestIdleCallback' in globalThis ? requestIdleCallback(fn, { timeout: 1000 }) : setTimeout(fn, 200);
         const tick = () => {
             if (destroyed)
                 return;
@@ -202,16 +195,7 @@ export function createOverlay(scene, opts = {}) {
         };
         later(tick);
     }
-    const env = {
-        dt: 0,
-        still: world.still,
-        low: false,
-        world,
-        mat,
-        radius,
-        gl: false,
-        snap,
-    };
+    const env = { dt: 0, still: world.still, low: false, world, mat, radius, gl: false, snap };
     function add(it) {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j;
         const P = PAINT[it.paint];
@@ -231,10 +215,7 @@ export function createOverlay(scene, opts = {}) {
             end: it.end,
             gl: !!(glx && !glx.lost && P.gl),
             low: slowPhone,
-            stay: !!it.stay,
         };
-        if (item.stay)
-            item.life = Infinity;
         env.still = world.still;
         env.low = item.low;
         env.gl = item.gl;
@@ -258,10 +239,8 @@ export function createOverlay(scene, opts = {}) {
     let skipped = 0;
     let skipN = 0;
     const SKIP = 3;
-    let steppedNow = false;
     function step(ms) {
         var _a, _b, _c;
-        steppedNow = true;
         if (grace > 0)
             grace--;
         else if (rung < LADDER.length && shown && ++since > WARM) {
@@ -296,46 +275,11 @@ export function createOverlay(scene, opts = {}) {
             skipN = 0;
             draw();
         }
-        if (!items.some(live)) {
+        if (!items.length) {
             active = false;
             return false;
         }
         return true;
-    }
-    function live(it) {
-        var _a, _b;
-        return !it.stay || !!((_b = (_a = PAINT[it.paint]).busy) === null || _b === void 0 ? void 0 : _b.call(_a, it));
-    }
-    world.on("frame", (dt) => {
-        var _a, _b;
-        const ran = steppedNow;
-        steppedNow = false;
-        if (ran || active || destroyed || !items.length)
-            return;
-        const ms = dt * world.timeScale;
-        env.dt = ms;
-        env.still = world.still;
-        for (const it of items) {
-            it.t += ms;
-            if (it.t >= 0)
-                (_b = (_a = PAINT[it.paint]).tick) === null || _b === void 0 ? void 0 : _b.call(_a, it, env, ms);
-        }
-        draw();
-        if (items.some(live)) {
-            active = true;
-            world.addActor(actor);
-            world.after(0, () => { });
-        }
-    });
-    function stir() {
-        if (destroyed)
-            return;
-        if (!active) {
-            active = true;
-            world.addActor(actor);
-        }
-        else
-            world.wake();
     }
     function draw() {
         var _a;
@@ -345,7 +289,7 @@ export function createOverlay(scene, opts = {}) {
             if (shown) {
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
                 ctx.clearRect(0, 0, cv.width, cv.height);
-                cv.style.visibility = "hidden";
+                cv.style.visibility = 'hidden';
                 shown = false;
                 since = 0;
             }
@@ -369,16 +313,16 @@ export function createOverlay(scene, opts = {}) {
             drawGL();
         const any2d = items.some((it) => !it.gl);
         if (!any2d) {
-            if (cv.style.visibility !== "hidden") {
+            if (cv.style.visibility !== 'hidden') {
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
                 ctx.clearRect(0, 0, cv.width, cv.height);
-                cv.style.visibility = "hidden";
+                cv.style.visibility = 'hidden';
             }
             shown = true;
             return;
         }
-        if (!shown || cv.style.visibility === "hidden") {
-            cv.style.visibility = "";
+        if (!shown || cv.style.visibility === 'hidden') {
+            cv.style.visibility = '';
             shown = true;
         }
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -404,7 +348,7 @@ export function createOverlay(scene, opts = {}) {
                 }
                 else
                     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                ctx.globalCompositeOperation = "source-over";
+                ctx.globalCompositeOperation = 'source-over';
                 ctx.globalAlpha = 1;
                 P.draw(ctx, it, env);
                 ctx.restore();
@@ -416,7 +360,7 @@ export function createOverlay(scene, opts = {}) {
     function hideGL() {
         if (glx && shownGL) {
             glx.clear();
-            glx.canvas.style.visibility = "hidden";
+            glx.canvas.style.visibility = 'hidden';
             shownGL = false;
         }
     }
@@ -427,7 +371,7 @@ export function createOverlay(scene, opts = {}) {
             return;
         }
         if (!shownGL) {
-            glx.canvas.style.visibility = "";
+            glx.canvas.style.visibility = '';
             shownGL = true;
         }
         glx.begin(W, H, dpr, frameR);
@@ -468,11 +412,7 @@ export function createOverlay(scene, opts = {}) {
     const clips = new Map();
     function pixels(o = {}) {
         if (!items.length)
-            return {
-                w: cv.width,
-                h: cv.height,
-                data: new Uint8ClampedArray(cv.width * cv.height * 4),
-            };
+            return { w: cv.width, h: cv.height, data: new Uint8ClampedArray(cv.width * cv.height * 4) };
         const hide = !!glx && !o.real;
         if (glx)
             glx.hideReal = hide;
@@ -495,9 +435,7 @@ export function createOverlay(scene, opts = {}) {
         }
         const w = cv.width;
         const h = cv.height;
-        const two = cv.style.visibility === "hidden"
-            ? null
-            : ctx.getImageData(0, 0, w, h).data;
+        const two = cv.style.visibility === 'hidden' ? null : ctx.getImageData(0, 0, w, h).data;
         const out = new Uint8ClampedArray(w * h * 4);
         for (let i = 0; i < out.length; i += 4) {
             const ag = g && g.w === w && g.h === h ? g.data[i + 3] / 255 : 0;
@@ -522,7 +460,7 @@ export function createOverlay(scene, opts = {}) {
                 path.addPath(rrPath(c.rect, radius(c)), dom(mat(c)));
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clip(path, "evenodd");
+        ctx.clip(path, 'evenodd');
     }
     function clear() {
         var _a;
@@ -540,7 +478,7 @@ export function createOverlay(scene, opts = {}) {
         if (!glx)
             return Promise.resolve();
         const g = glx;
-        const names = ["ink", "tex", "piece", ...Object.keys(GL_MATS)];
+        const names = ['ink', 'tex', 'piece', ...Object.keys(GL_MATS)];
         const draw = !!o.draw;
         const total = draw ? names.length * 2 + world.bodies.length : names.length;
         const t0 = performance.now();
@@ -575,8 +513,7 @@ export function createOverlay(scene, opts = {}) {
                     }
                 }
                 onProgress === null || onProgress === void 0 ? void 0 : onProgress(Math.min(total, done + primed + snapped), total);
-                const all = done >= names.length &&
-                    (!draw || (primed >= names.length && snapped >= world.bodies.length));
+                const all = done >= names.length && (!draw || (primed >= names.length && snapped >= world.bodies.length));
                 if (all || late) {
                     if (draw)
                         presnapIdle();
@@ -604,7 +541,7 @@ export function createOverlay(scene, opts = {}) {
             capDpr = v;
         },
         get gpu() {
-            return glx ? glx.gpu : "";
+            return glx ? glx.gpu : '';
         },
         tune: TUNE,
         get soft() {
@@ -707,11 +644,6 @@ export function createOverlay(scene, opts = {}) {
         radius,
         clear,
         destroy,
-        stir,
-        snapOf: snap,
-        redraw() {
-            draw();
-        },
         get busy() {
             return active;
         },
@@ -721,14 +653,7 @@ const FREE = [1, 0, 0, 1, 0, 0];
 function inv(M) {
     const [a, b, c, d, e, f] = M;
     const det = a * d - b * c || 1e-9;
-    return [
-        d / det,
-        -b / det,
-        -c / det,
-        a / det,
-        (c * f - d * e) / det,
-        (b * e - a * f) / det,
-    ];
+    return [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det];
 }
 function dom(M) {
     return new DOMMatrix([M[0], M[1], M[2], M[3], M[4], M[5]]);
