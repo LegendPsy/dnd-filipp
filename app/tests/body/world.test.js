@@ -301,7 +301,7 @@ test('экономия батареи: опоздавший кадр и дого
   assert.ok(w.world.slowLimit > 45, `предел долгого кадра ${w.world.slowLimit}`);
 });
 
-test('шаг экрана: одинокий короткий кадр не в счёт, повторившийся короткий — новый шаг', () => {
+test('шаг экрана: одинокий короткий кадр не в счёт, восемь ровных коротких — новый шаг', () => {
   const clock = gapClock();
   const w = standWorldOn(clock);
   const run = (/** @type {number[]} */ gaps) => {
@@ -314,8 +314,8 @@ test('шаг экрана: одинокий короткий кадр не в с
   run([...Array(6).fill(1000 / 60), 28, 5.33, ...Array(6).fill(1000 / 60)]);
   assert.ok(Math.abs(w.world.frameStep - 1000 / 60) < 0.01, `шаг экрана ${w.world.frameStep}`);
   assert.ok(Math.abs(w.world.slowLimit - (1000 / 60) * 1.45) < 0.01, `предел долгого кадра ${w.world.slowLimit}`);
-  // экран и правда стал быстрее (120 Гц): короткий кадр повторился — шаг новый
-  run(Array(4).fill(1000 / 120));
+  // экран и правда стал быстрее (120 Гц): восемь ровных коротких кадров — шаг новый
+  run(Array(8).fill(1000 / 120));
   assert.ok(Math.abs(w.world.frameStep - 1000 / 120) < 0.01, `шаг экрана ${w.world.frameStep} после перехода на 120 Гц`);
   assert.equal(w.world.slowLimit, 20, 'на быстром экране предел долгого кадра 20 мс');
 });
@@ -341,4 +341,151 @@ test('шаг экрана: пара кадров через сон мира не
   clock.step(last);
   clock.step(1000 / 60);
   assert.equal(w.world.frameStep, before, 'кадр до сна и кадр после сна сочтены ровной парой');
+});
+
+// ───── С12: шаг экрана умеет расти (экономия батареи посреди игры) ─────
+
+/**
+ * Мир с пробой шага экрана на часах с заданными промежутками.
+ * Возвращает мир, часы и помощники: удар с кадрами по gap мс, сон по gap мс.
+ */
+function probeWorld() {
+  const clock = gapClock();
+  const w = standWorldOn(clock, { stepProbe: true });
+  // проба при запуске: экран 60 Гц, страница в покое
+  for (let i = 0; i < 12 && clock.pending(); i++) clock.step(1000 / 60);
+  /** Удар и n кадров по gap мс (каждый кадр с работой). */
+  const work = (/** @type {number} */ gap, n = 20) => {
+    hit(w.world, { x: 185, y: 200, power: 2 });
+    for (let i = 0; i < n; i++) {
+      hit(w.world, { x: 185, y: 200, power: 1 });
+      clock.step(gap);
+    }
+  };
+  /** Дать миру уснуть: кадры по gap мс, пока он просит. Сколько кадров попросил. */
+  const rest = (/** @type {number} */ gap) => {
+    let n = 0;
+    for (; n < 3000 && clock.pending(); n++) clock.step(gap);
+    assert.equal(w.world.awake, false, 'мир не уснул');
+    return n;
+  };
+  return { ...w, clock, work, rest };
+}
+
+test('С12: экономию батареи включили посреди игры — шаг экрана вырос в покое, предел долгого кадра от 33 мс', () => {
+  const w = probeWorld();
+  assert.ok(Math.abs(w.world.frameStep - 1000 / 60) < 0.01, `при запуске шаг экрана ${w.world.frameStep}`);
+  assert.equal(w.world.stepSure, true, 'шаг экрана при запуске не подтверждён');
+  let ups = 0;
+  w.world.on('stepup', () => ups++);
+  // два удара при 60 Гц
+  for (let k = 0; k < 2; k++) {
+    w.work(1000 / 60);
+    w.rest(1000 / 60);
+  }
+  assert.ok(Math.abs(w.world.frameStep - 1000 / 60) < 0.01, `шаг экрана ${w.world.frameStep}`);
+  assert.equal(ups, 0);
+  // включили экономию батареи: экран отдаёт 30 кадров в секунду
+  w.work(1000 / 30);
+  assert.ok(w.world.slowLimit < 30, 'до пробы в покое предел ещё от 60 Гц (кадры с работой шаг не поднимают)');
+  w.rest(1000 / 30);
+  assert.ok(Math.abs(w.world.frameStep - 1000 / 30) < 0.01, `после пробы в покое шаг экрана ${w.world.frameStep}, ждали 33,3`);
+  assert.ok(w.world.slowLimit > 45, `предел долгого кадра ${w.world.slowLimit}`);
+  assert.equal(ups, 1, 'событие «шаг вырос» должно прийти один раз');
+  // следующие удары при 30 Гц: ни одного долгого кадра, и пробы больше нет
+  w.work(1000 / 30);
+  assert.equal(w.world._longs, 0, 'кадры по 33 мс при экране 30 Гц сочтены долгими');
+  const n = w.rest(1000 / 30);
+  assert.ok(n < 120, `сон занял ${n} кадров`);
+  assert.equal(ups, 1);
+  // экономию выключили: кадры с работой опускают шаг обратно сами
+  w.work(1000 / 60);
+  assert.ok(Math.abs(w.world.frameStep - 1000 / 60) < 0.01, `шаг экрана ${w.world.frameStep} после выхода из экономии`);
+});
+
+test('С12: удар без долгих кадров — без пробы, мир засыпает сразу', () => {
+  const a = probeWorld();
+  a.work(1000 / 60);
+  const withProbe = a.rest(1000 / 60);
+  // тот же удар на мире без пробы
+  const clock = gapClock();
+  const b = standWorldOn(clock, { stepProbe: false });
+  hit(b.world, { x: 185, y: 200, power: 2 });
+  for (let i = 0; i < 20; i++) {
+    hit(b.world, { x: 185, y: 200, power: 1 });
+    clock.step(1000 / 60);
+  }
+  let n = 0;
+  for (; n < 3000 && clock.pending(); n++) clock.step(1000 / 60);
+  assert.equal(withProbe, n, 'после удара без долгих кадров мир просил лишние кадры');
+});
+
+test('С12: слабый телефон (экран 60 Гц, кадры с работой по 33 мс) — проба в покое шаг не поднимает', () => {
+  const w = probeWorld();
+  let ups = 0;
+  w.world.on('stepup', () => ups++);
+  for (let k = 0; k < 3; k++) {
+    w.work(1000 / 30);
+    w.rest(1000 / 60); // в покое телефон успевает за экраном
+  }
+  assert.ok(Math.abs(w.world.frameStep - 1000 / 60) < 0.01, `шаг экрана ${w.world.frameStep}`);
+  assert.ok(w.world.slowLimit < 30, `предел долгого кадра ${w.world.slowLimit}`);
+  assert.equal(ups, 0, 'слабый телефон принят за экран 30 Гц');
+});
+
+test('С12: новый удар посреди пробы — проба брошена, шаг прежний, удар идёт с чистого листа', () => {
+  const w = probeWorld();
+  w.work(1000 / 30); // долгие кадры: после них будет проба
+  // мир доделал удар и начал пробу; ждём, пока он перестанет двигаться
+  let i = 0;
+  for (; i < 3000 && !w.world._probing; i++) w.clock.step(1000 / 60);
+  assert.equal(w.world._probing, true, 'проба не началась');
+  w.clock.step(1000 / 30);
+  w.clock.step(1000 / 30);
+  let sleeps = 0;
+  w.world.on('sleep', () => sleeps++);
+  hit(w.world, { x: 185, y: 200, power: 2 });
+  assert.equal(w.world._probing, false, 'проба не брошена');
+  assert.equal(sleeps, 1, 'прошлый удар не закрылся сном');
+  assert.equal(w.world.awake, true);
+  assert.equal(w.clock.pending(), 1, 'просьб о кадре должно быть ровно одна');
+  assert.ok(Math.abs(w.world.frameStep - 1000 / 60) < 0.01, `шаг экрана ${w.world.frameStep}`);
+  w.rest(1000 / 60);
+});
+
+test('С12: короткие кадры Safari (21, 14, 14, 14, 16) не становятся шагом экрана', () => {
+  const clock = gapClock();
+  const w = standWorldOn(clock);
+  const run = (/** @type {number[]} */ gaps) => {
+    for (const gap of gaps) {
+      hit(w.world, { x: 185, y: 200, power: 1 });
+      clock.step(gap);
+    }
+  };
+  const f = 1000 / 60;
+  run(Array(10).fill(f));
+  // из второго замера с айфона Алексея (2026-12-05): шаг выходил 14–15 мс
+  run([21, 14, 14, 14, 16, f, f, f, 21, 14, 14, 15, f, f]);
+  // середина восьми может чуть опуститься (16,4), но не до 14: так было с правилом двух кадров
+  assert.ok(w.world.frameStep > 15.5 && w.world.frameStep <= f + 0.01, `шаг экрана ${w.world.frameStep}, экран 16,7`);
+});
+
+// Замер Алексея из Safari в энергосбережении (2026-12-05): шаг записан 33 мс по
+// первым кадрам, а экран перешёл на 42 (24 кадра в секунду). Долгих кадров нет
+// (предел 48), но запас всего 6 мс: пара коротких кадров опустила бы предел.
+test('С12: экран перешёл с 33 на 42 мс без долгих кадров — шаг перемерен в покое, предел от 42', () => {
+  const clock = gapClock();
+  const w = standWorldOn(clock, { stepProbe: true });
+  for (let i = 0; i < 12 && clock.pending(); i++) clock.step(1000 / 30);
+  assert.ok(Math.abs(w.world.frameStep - 1000 / 30) < 0.01, `при запуске шаг экрана ${w.world.frameStep}`);
+  hit(w.world, { x: 185, y: 200, power: 2 });
+  for (let i = 0; i < 20; i++) {
+    hit(w.world, { x: 185, y: 200, power: 1 });
+    clock.step(42);
+  }
+  assert.equal(w.world._longs, 0, 'кадры по 42 мс при пределе 48 не долгие');
+  for (let n = 0; n < 3000 && clock.pending(); n++) clock.step(42);
+  assert.equal(w.world.awake, false);
+  assert.ok(Math.abs(w.world.frameStep - 42) < 0.01, `шаг экрана ${w.world.frameStep}, ждали 42`);
+  assert.ok(w.world.slowLimit > 60, `предел долгого кадра ${w.world.slowLimit}`);
 });

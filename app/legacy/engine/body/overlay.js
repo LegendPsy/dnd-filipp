@@ -69,6 +69,16 @@ export function createOverlay(scene, opts = {}) {
         slowPhone = false;
         size();
     }
+    world.on('stepup', () => {
+        recent.length = 0;
+        since = 0;
+        verdicts = 0;
+        if (!rung && !slowPhone)
+            return;
+        rung = 0;
+        slowPhone = false;
+        size();
+    });
     function size() {
         const w = root.offsetWidth;
         const h = root.offsetHeight;
