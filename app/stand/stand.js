@@ -123,7 +123,7 @@ const kindBtns = /** @type {NodeListOf<HTMLButtonElement>} */ (
 );
 /** @param {Mode} m */
 function setMode(m) {
-  const spells = m !== mode;
+  const spells = (m === "signs") !== (mode === "signs");
   mode = m;
   for (const b of modes)
     b.setAttribute("aria-selected", String(b.dataset.mode === m));

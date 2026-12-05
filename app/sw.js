@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'f6d6a438c46f';
+const VERSION = '10ac7677dc23';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -78,11 +78,11 @@ const FILES = {
  "engine/format/types.js": "fcc3d82fb692f279",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "27bcb73817fe0553",
+ "engine/shell/loadmap.js": "499beda9b3bb0de9",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "041e2f122220b0df",
+ "engine/shell/version.js": "5c87e413b6f03bef",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -117,8 +117,8 @@ const FILES = {
  "stand/perf.js": "0e709777c5fac0e9",
  "stand/proba/acid-splash.js": "33b3b93361cc0a61",
  "stand/proba/chalk.js": "31a85e3b45126b66",
- "stand/stand.css": "4f49a8819aaca364",
- "stand/stand.js": "3101a4d2c0eba10f",
+ "stand/stand.css": "ab9f509bbb58b93a",
+ "stand/stand.js": "94581e24f5410941",
  "texts/markup.js": "4110bda264d3a0fd",
  "texts/ru/features/class.js": "991136a09fb4dd2e",
  "texts/ru/features/index.js": "53d2d87fc0428b67",

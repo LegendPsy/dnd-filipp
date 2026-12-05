@@ -70,7 +70,7 @@ const modes = (document.querySelectorAll(".mode"));
 const panes = (document.querySelectorAll(".pane"));
 const kindBtns = (document.querySelectorAll(".kind[data-kind]"));
 function setMode(m) {
-    const spells = m !== mode;
+    const spells = (m === "signs") !== (mode === "signs");
     mode = m;
     for (const b of modes)
         b.setAttribute("aria-selected", String(b.dataset.mode === m));
