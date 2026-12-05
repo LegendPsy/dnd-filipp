@@ -22,7 +22,8 @@ const WIZARD_BOOK = [
   [11, 4, 5], [12, 4, 5], [13, 5, 5], [14, 5, 5], [15, 5, 5], [16, 5, 5], [17, 6, 5], [18, 6, 5], [19, 6, 5], [20, 6, 5],
 ];
 
-const TRADITIONS = ['school-of-abjuration', 'school-of-conjuration', 'school-of-divination', 'school-of-enchantment', 'school-of-evocation', 'school-of-illusion', 'school-of-necromancy', 'school-of-transmutation'];
+const TRADITIONS = ['school-of-abjuration', 'school-of-conjuration', 'school-of-divination', 'school-of-enchantment', 'school-of-evocation', 'school-of-illusion', 'school-of-necromancy', 'school-of-transmutation',
+  'war-magic', 'bladesinging', 'order-of-scribes', 'chronurgy-magic', 'graviturgy-magic'];
 
 /** Лист волшебника традиции sub на уровне L (Интеллект 16 весь путь: 15 и +1 тифлинга). @param {string} sub @param {number} L */
 function at(sub, L) {
@@ -290,4 +291,47 @@ test('формат: новые слова книги заклинаний лов
   assert.ok(errs.some((e) => /wizard-spellbook.*how/.test(e) || /choose\[1\]\.how/.test(e)), 'how — только book, prepared, innate');
   assert.ok(errs.some((e) => /how — только у выбора заклинаний/.test(e)));
   assert.ok(errs.some((e) => /spells\[0\]\.how/.test(e)), 'Grant.how — known, prepared, innate, list, book');
+});
+
+test('Военная магия: инициатива + Интеллект; Стойкая магия при концентрации; всплеск после короткого отдыха, если пуст', () => {
+  const { hero, sh } = at('war-magic', 10);
+  const base = at('school-of-evocation', 10).sh;
+  assert.equal(sh.init, base.init + 3);
+  const conc = structuredClone(hero);
+  conc.state.conc = { id: 'tst-1-1' };
+  const sc = derive(conc, rules);
+  assert.equal(sc.ac, sh.ac + 2);
+  assert.equal(sc.saves.wis.v, sh.saves.wis.v + 2);
+  // всплесков максимум Интеллект 3; пустой запас на коротком отдыхе даёт один, на продолжительном — один
+  assert.equal(sh.res['power-surge'].max, 3);
+  const empty = structuredClone(hero);
+  empty.state.res = { 'power-surge': 3 };
+  const r = run(empty, [{ t: 'rest.short' }]);
+  assert.equal(derive(r.hero, rules).res['power-surge'].left, 1);
+  const one = structuredClone(hero);
+  one.state.res = { 'power-surge': 2 };
+  assert.equal(derive(run(one, [{ t: 'rest.short' }]).hero, rules).res['power-surge'].left, 1, 'не пуст — короткий отдых не добавляет');
+  const r2 = run(empty, [{ t: 'rest.long' }]);
+  assert.equal(derive(r2.hero, rules).res['power-surge'].left, 1);
+});
+
+test('Песнь клинка: КД + Интеллект, скорость +10, две атаки, Песнь победы к урону, Выступление', () => {
+  const { hero, sh } = at('bladesinging', 14);
+  assert.equal(sh.attacksPerAction, 2);
+  assert.equal(sh.res.bladesong.max, 5, 'бонус мастерства на 14 уровне');
+  const r = run(hero, [{ t: 'use', act: 'bladesong' }]);
+  const s2 = derive(r.hero, rules);
+  assert.equal(s2.ac, sh.ac + 3);
+  assert.equal(s2.speed.walk, sh.speed.walk + 10);
+  assert.ok(s2.changes.keys('adv.').includes('adv.skill-acrobatics'));
+  assert.ok(s2.changes.keys('dmg.').includes('dmg.melee-weapon'));
+  assert.ok(sh.skills.performance.prof > 0, 'Выступление');
+});
+
+test('Хронургия: инициатива + Интеллект, стазис — Интеллект раз; Орден писцов: преимущество на Магию с 14', () => {
+  const { sh } = at('chronurgy-magic', 6);
+  assert.equal(sh.res['momentary-stasis'].max, 3);
+  assert.equal(sh.res['chronal-shift'].max, 2);
+  assert.ok(at('order-of-scribes', 14).sh.changes.keys('adv.').includes('adv.skill-arcana'));
+  assert.equal(at('graviturgy-magic', 10).sh.res['violent-attraction'].max, 3);
 });

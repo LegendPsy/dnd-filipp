@@ -4,8 +4,9 @@
 
 import { wizard } from './class.js';
 import { schoolsPhb } from './schools-phb.js';
+import { traditionsOther } from './traditions-xge-tce-egw.js';
 
 export { wizard };
 
 /** Традиции по порядку книг. @type {any[]} */
-export const wizardTraditions = [...schoolsPhb];
+export const wizardTraditions = [...schoolsPhb, ...traditionsOther];

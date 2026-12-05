@@ -86,8 +86,8 @@ export function standInBundle() {
   return {
     ...real,
     races: paper.races, backgrounds: paper.backgrounds, feats: paper.feats,
-    // бумажные вещи главнее; из настоящих — только тех, которых на бумаге нет (снаряжение волшебника: набор учёного, книга заклинаний)
-    items: [...paper.items, ...real.items.filter((/** @type {any} */ x) => ['scholars-pack', 'spellbook'].includes(x.id) && !paper.items.some((/** @type {any} */ p) => p.id === x.id))
+    // бумажные вещи главнее; из настоящих — только тех, которых на бумаге нет: оружие (владение Песни клинка) и снаряжение волшебника
+    items: [...paper.items, ...real.items.filter((/** @type {any} */ x) => (x.cat === 'weapon' || x.cat === 'ammo' || ['scholars-pack', 'spellbook'].includes(x.id)) && !paper.items.some((/** @type {any} */ p) => p.id === x.id))
       .map((/** @type {any} */ x) => { const { contains, ...rest } = x; return rest; })],
     creatures: [...paper.creatures, ...laterCreatures()],
     spells: mergeSpells(real.spells, paper.spells, surgeSpells(), druidLaterSpells(), fixtureSpells()),
