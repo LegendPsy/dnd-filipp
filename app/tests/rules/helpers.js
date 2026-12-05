@@ -46,11 +46,27 @@ export function surgeSpells() {
  * Как только заклинание внесено по-настоящему, mergeSpells берёт настоящее, а id надо вычеркнуть отсюда и из PENDING.
  */
 export const DRUID_SPELLS_LATER = {
-  2: ['barkskin', 'gentle-repose', 'melfs-acid-arrow', 'silence'],
-  3: ['animate-dead', 'call-lightning', 'conjure-animals', 'create-food-and-water', 'meld-into-stone', 'plant-growth'],
-  4: ['aura-of-life', 'divination', 'locate-creature'],
-  5: ['commune-with-nature', 'contagion', 'dream', 'mass-cure-wounds', 'scrying', 'tree-stride'],
+  2: ['barkskin', 'silence'],
+  3: ['call-lightning', 'conjure-animals', 'create-food-and-water', 'meld-into-stone', 'plant-growth'],
+  4: ['aura-of-life'],
+  5: ['commune-with-nature', 'contagion', 'mass-cure-wounds', 'tree-stride'],
 };
+
+/** Заклинания списка волшебника, которых не было у чародея, друида и рас (тред волшебника, F3), по кругам. */
+export const WIZARD_SPELLS = {
+  0: ['toll-the-dead'],
+  1: ['cause-fear', 'frost-fingers', 'illusory-script', 'jims-magic-missile', 'snare', 'tashas-hideous-laughter'],
+  2: ['continual-flame', 'flock-of-familiars', 'gentle-repose', 'gift-of-gab', 'jims-glowing-coin', 'melfs-acid-arrow', 'nystuls-magic-aura', 'ray-of-enfeeblement', 'rope-trick', 'skywrite'],
+  3: ['animate-dead', 'bestow-curse', 'fast-friends', 'feign-death', 'galders-tower', 'glyph-of-warding', 'leomunds-tiny-hut', 'life-transference', 'magic-circle', 'remove-curse', 'spirit-shroud', 'summon-fey', 'summon-lesser-demons', 'summon-shadowspawn', 'summon-undead', 'tiny-servant', 'wall-of-sand'],
+  4: ['conjure-minor-elementals', 'divination', 'elemental-bane', 'fabricate', 'galders-speedy-courier', 'leomunds-secret-chest', 'locate-creature', 'mordenkainens-faithful-hound', 'mordenkainens-private-sanctum', 'otilukes-resilient-sphere', 'phantasmal-killer', 'summon-elemental', 'summon-greater-demon'],
+  5: ['contact-other-plane', 'create-spelljamming-helm', 'danse-macabre', 'dawn', 'dream', 'geas', 'infernal-calling', 'modify-memory', 'negative-energy-flood', 'planar-binding', 'scrying', 'steel-wind-strike', 'transmute-rock'],
+  6: ['contingency', 'create-homunculus', 'create-undead', 'drawmijs-instant-summons', 'guards-and-wards', 'magic-jar', 'ottos-irresistible-dance', 'programmed-illusion', 'soul-cage', 'summon-fiend', 'tensers-transformation', 'wall-of-ice'],
+  7: ['create-magen', 'forcecage', 'mirage-arcane', 'mordenkainens-magnificent-mansion', 'mordenkainens-sword', 'project-image', 'sequester', 'simulacrum', 'symbol'],
+  8: ['antimagic-field', 'antipathy-sympathy', 'clone', 'control-weather', 'feeblemind', 'illusory-dragon', 'maddening-darkness', 'maze', 'mighty-fortress', 'mind-blank', 'telepathy'],
+  9: ['astral-projection', 'foresight', 'imprisonment', 'invulnerability', 'prismatic-wall', 'shapechange', 'true-polymorph', 'weird'],
+};
+/** Все id из WIZARD_SPELLS. */
+export const WIZARD_IDS = Object.values(WIZARD_SPELLS).flat();
 
 /** Заглушки заклинаний друида из DRUID_SPELLS_LATER. */
 export function druidLaterSpells() {
