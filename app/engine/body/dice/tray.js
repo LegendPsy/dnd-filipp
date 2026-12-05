@@ -715,6 +715,7 @@ export function createDice(scene, opts = {}) {
 
   /** Убрать все кубики со стола: приподнимаются и угасают. */
   function clear() {
+    api.onClear?.();
     for (const d of [...dice]) {
       if (d.state === 'gone') continue;
       if (d.flight) {
@@ -1396,6 +1397,12 @@ export function createDice(scene, opts = {}) {
      * @type {((d: Die, o: {kind: string, x: number, y: number, s: number, dir: {x: number, y: number}|null, first: boolean}) => void) | null}
      */
     onLand: null,
+    /**
+     * Бросок закрыт: кубики убраны со стола (ставит strike.js — всё, что
+     * осыпалось и лежит на краях тел, уходит там, где лежит; B4).
+     * @type {(() => void) | null}
+     */
+    onClear: null,
     kickKind,
     coat: coatDie,
     throw: throwDice,

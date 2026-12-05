@@ -1,10 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/body/overlay.js
-import { CH } from './kinds.js';
 import { seeded } from './rand.js';
 import { PAINT, GL_MATS, GL_REAL, roundRect } from './paint.js';
 import { createGLLayer, TUNE } from './gl/layer.js';
 import { snapBody } from './gl/snap.js';
+import { placeOf } from './place.js';
 export function createOverlay(scene, opts = {}) {
     var _a;
     const world = scene.world;
@@ -105,21 +105,7 @@ export function createOverlay(scene, opts = {}) {
     }
     const mats = new Map();
     function matNow(b) {
-        const chain = [];
-        for (let q = (b); q; q = q.parent)
-            chain.unshift(q);
-        let M = [1, 0, 0, 1, 0, 0];
-        for (const q of chain) {
-            const cx = q.rect.x + q.rect.w / 2;
-            const cy = q.rect.y + q.rect.h / 2;
-            const a = (q.p[CH.R] * Math.PI) / 180;
-            const s = 1 + q.p[CH.S];
-            const c = Math.cos(a) * s;
-            const n = Math.sin(a) * s;
-            const L = [c, n, -n, c, cx + q.p[CH.X] - (c * cx - n * cy), cy + q.p[CH.Y] - (n * cx + c * cy)];
-            M = mul(M, L);
-        }
-        return M;
+        return placeOf(b);
     }
     function radius(b) {
         const r = b.rect;
@@ -254,7 +240,7 @@ export function createOverlay(scene, opts = {}) {
     let skipN = 0;
     const SKIP = 3;
     function step(ms) {
-        var _a;
+        var _a, _b, _c;
         if (grace > 0)
             grace--;
         else if (rung < LADDER.length && shown && ++since > WARM) {
@@ -275,9 +261,11 @@ export function createOverlay(scene, opts = {}) {
         for (let i = items.length - 1; i >= 0; i--) {
             const it = items[i];
             it.t += ms;
+            if (it.t >= 0)
+                (_b = (_a = PAINT[it.paint]).tick) === null || _b === void 0 ? void 0 : _b.call(_a, it, env, ms);
             if (it.t >= it.life) {
                 items.splice(i, 1);
-                (_a = it.end) === null || _a === void 0 ? void 0 : _a.call(it, it);
+                (_c = it.end) === null || _c === void 0 ? void 0 : _c.call(it, it);
             }
         }
         if (rung === LADDER.length && items.length && shown && ++skipN < SKIP)
@@ -647,6 +635,12 @@ export function createOverlay(scene, opts = {}) {
             return add({ ...more, paint, clip: false, o });
         },
         mat: matNow,
+        define(name, body, real = false) {
+            if (!glx)
+                return;
+            glx.define(name, body, real);
+            glx.warm(name);
+        },
         radius,
         clear,
         destroy,
@@ -654,16 +648,6 @@ export function createOverlay(scene, opts = {}) {
             return active;
         },
     };
-}
-function mul(A, B) {
-    return [
-        A[0] * B[0] + A[2] * B[1],
-        A[1] * B[0] + A[3] * B[1],
-        A[0] * B[2] + A[2] * B[3],
-        A[1] * B[2] + A[3] * B[3],
-        A[0] * B[4] + A[2] * B[5] + A[4],
-        A[1] * B[4] + A[3] * B[5] + A[5],
-    ];
 }
 const FREE = [1, 0, 0, 1, 0, 0];
 function inv(M) {

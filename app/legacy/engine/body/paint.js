@@ -116,6 +116,25 @@ function bodyRect(it, env) {
     return { r: b.rect, rad: env.radius(b) };
 }
 export const PAINT = {
+    own: {
+        clip: false,
+        init(it, env) {
+            var _a, _b;
+            (_b = (_a = it.o).init) === null || _b === void 0 ? void 0 : _b.call(_a, it, env);
+        },
+        tick(it, env, ms) {
+            var _a, _b;
+            (_b = (_a = it.o).tick) === null || _b === void 0 ? void 0 : _b.call(_a, it, env, ms);
+        },
+        draw(ctx, it, env) {
+            var _a, _b;
+            (_b = (_a = it.o).draw2d) === null || _b === void 0 ? void 0 : _b.call(_a, ctx, it, env);
+        },
+        gl(g, it, env) {
+            var _a, _b;
+            (_b = (_a = it.o).gl) === null || _b === void 0 ? void 0 : _b.call(_a, g, it, env);
+        },
+    },
     dust: {
         clip: true,
         init(it, env) {

@@ -4,6 +4,9 @@ var _a, _b;
 import { createScene, realClock, virtualClock, createStrikes, DAMAGE, DAMAGE_ORDER } from '../engine/body/index.js';
 import { createDice, splitD100 } from '../engine/body/dice/index.js';
 import { rollDie } from '../engine/core/dice.js';
+import { seeded } from '../engine/body/rand.js';
+import { acidSplash } from './proba/acid-splash.js';
+import { throwChalk } from './proba/chalk.js';
 const q = new URLSearchParams(location.search);
 const clock = q.get('clock') === 'virtual' ? virtualClock() : realClock();
 const seed = q.has('seed') ? Number(q.get('seed')) : undefined;
@@ -67,7 +70,7 @@ function setMode(m) {
         b.setAttribute('aria-selected', String(b.dataset.mode === m));
     for (const p of panes)
         p.hidden = p.dataset.pane !== (m === 'carry' ? 'dmg' : m);
-    status.textContent = m === 'dice' ? 'Нажми: удар · Проведи: толчок · Держи: тянет' : kindHint();
+    status.textContent = m === 'dice' ? 'Нажми: удар · Проведи: толчок · Держи: тянет' : m === 'world' ? toolHint() : kindHint();
 }
 function kindHint() {
     return mode === 'carry' ? `Нажми на вид урона: летит к8 этого вида` : `${DAMAGE[kind].name} · нажми на панель или проведи пальцем`;
@@ -96,6 +99,36 @@ function strikeAt(o) {
     strikeText = DAMAGE[o.kind].name;
     resultText = '';
     return strikes.strike(o);
+}
+let tool = 'acid';
+const toolBtns = (document.querySelectorAll('.tool[data-tool]'));
+function toolHint() {
+    return tool === 'acid' ? 'Брызги кислоты · нажми на карточку: туда полетит пузырь' : 'Мел · проведи пальцем: мел полетит по взмаху';
+}
+for (const b of toolBtns) {
+    b.addEventListener('click', () => {
+        tool = (b.dataset.tool);
+        for (const x of toolBtns)
+            x.setAttribute('aria-checked', String(x === b));
+        if (!world.awake)
+            status.textContent = toolHint();
+    });
+}
+const fxRnd = seeded(seed === undefined ? (Math.random() * 1e9) | 0 : seed + 404);
+const fxWorld = { scene, motes: strikes.motes, rnd: fxRnd };
+function handPoint() {
+    const F = world.frame;
+    return { x: F.x + F.w * 0.5, y: F.y + F.h + 14 };
+}
+function castAcid(p) {
+    strikeText = 'Брызги кислоты';
+    resultText = '';
+    return acidSplash(fxWorld, { from: handPoint(), to: p, body: world.bodyAt(p.x, p.y) });
+}
+function flingChalk(p, v) {
+    strikeText = 'Мел';
+    resultText = '';
+    return throwChalk(fxWorld, { from: p, v });
 }
 const btnAll = (document.getElementById('all'));
 let running = false;
@@ -314,7 +347,15 @@ function finish(e) {
         const speed = Math.hypot(t.lx - t.px, t.ly - t.py) / dt;
         const whole = Math.hypot(dx, dy) / Math.max(16, t.lt - t.t);
         const s = Math.max(speed, whole);
-        if (mode === 'dmg') {
+        if (mode === 'world') {
+            const sp = Math.min(2.2, Math.max(0.5, s)) * 1000;
+            const l = Math.hypot(dx, dy) || 1;
+            if (tool === 'chalk')
+                flingChalk({ x: t.lx, y: t.ly }, { x: (dx / l) * sp, y: (dy / l) * sp });
+            else
+                castAcid({ x: t.lx, y: t.ly });
+        }
+        else if (mode === 'dmg') {
             const mid = kind === 'slash' ? { x: (t.x + t.lx) / 2, y: (t.y + t.ly) / 2 } : { x: t.x, y: t.y };
             strikeAt({ kind, x: mid.x, y: mid.y, dir: { x: dx, y: dy }, power: Math.min(5, Math.max(power, 0.8 + s * 2.4)) });
         }
@@ -323,6 +364,17 @@ function finish(e) {
     }
     else if (mode === 'dmg') {
         strikeAt({ kind, x: t.x, y: t.y, power });
+    }
+    else if (mode === 'world') {
+        if (tool === 'acid')
+            castAcid({ x: t.x, y: t.y });
+        else {
+            const h = handPoint();
+            const dx = t.x - h.x;
+            const dy = t.y - h.y;
+            const l = Math.hypot(dx, dy) || 1;
+            flingChalk({ x: h.x, y: h.y - 20 }, { x: (dx / l) * 1100, y: (dy / l) * 1100 });
+        }
     }
     else {
         scene.hit({ x: t.x, y: t.y, power });
@@ -343,6 +395,8 @@ Object.assign(window, {
         setMode,
         setKind,
         strikeAt,
+        castAcid,
+        flingChalk,
         get last() {
             return last;
         },

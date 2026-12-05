@@ -4,6 +4,7 @@ import { DAMAGE } from './react.js';
 import { strikeMotion, strikeById, lockTimes } from './damage.js';
 import { createOverlay } from './overlay.js';
 import { LAND } from './gl/land/index.js';
+import { createMotes } from './motes.js';
 const DIE_COAT_MIN = 0.3;
 const BUZZ = ({
     blunt: [34],
@@ -26,6 +27,7 @@ export function createStrikes(scene, opts = {}) {
     const over = createOverlay(scene, { gl: opts.gl });
     const dice = (_a = opts.dice) !== null && _a !== void 0 ? _a : null;
     let seq = 1;
+    const motes = createMotes(world, over);
     world.on('reach', (b, info) => {
         if (!info.kind || info.src === 'dice')
             return;
@@ -41,6 +43,7 @@ export function createStrikes(scene, opts = {}) {
         dice.onCrack = (d) => over.sprite('shards', { K: DAMAGE.cold, P: 3, die: d, seed: seq++ });
         dice.onStrike = (d, o) => strike(fromDie(d, o));
         dice.onLand = (d, o) => land(d, o);
+        dice.onClear = () => motes.dissolve();
     }
     function coatBody(b, info, s) {
         var _a;
@@ -179,6 +182,7 @@ export function createStrikes(scene, opts = {}) {
     return {
         strike,
         overlay: over,
+        motes,
         kinds: DAMAGE,
         get busy() {
             return over.busy || world.awake;

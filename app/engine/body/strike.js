@@ -15,6 +15,7 @@ import { DAMAGE } from './react.js';
 import { strikeMotion, strikeById, lockTimes } from './damage.js';
 import { createOverlay } from './overlay.js';
 import { LAND } from './gl/land/index.js';
+import { createMotes } from './motes.js';
 
 /** @typedef {import('./world.js').Body} Body */
 /** @typedef {import('./world.js').ReachInfo} ReachInfo */
@@ -52,6 +53,8 @@ export function createStrikes(scene, opts = {}) {
   const over = createOverlay(scene, { gl: opts.gl });
   const dice = opts.dice ?? null;
   let seq = 1;
+  // B4: частицы и снаряды мира (садятся на края тел, скатываются, отскакивают)
+  const motes = createMotes(world, over);
 
   world.on('reach', (/** @type {Body} */ b, /** @type {ReachInfo} */ info) => {
     if (!info.kind || info.src === 'dice') return;
@@ -68,6 +71,8 @@ export function createStrikes(scene, opts = {}) {
     dice.onStrike = (d, o) => strike(fromDie(d, o));
     // и оставляет свой след удара (осыпание с кубика по виду, светлая отметина)
     dice.onLand = (d, o) => land(d, o);
+    // бросок закрыт: всё, что лежит на краях тел, уходит там, где лежит
+    dice.onClear = () => motes.dissolve();
   }
 
   /**
@@ -248,6 +253,8 @@ export function createStrikes(scene, opts = {}) {
   return {
     strike,
     overlay: over,
+    /** Частицы и снаряды мира (motes.js): эффект запускает их и рисует своё. */
+    motes,
     /** Все виды по порядку (для стенда и справки). */
     kinds: DAMAGE,
     /** Идёт ли ответ (рисунок или движение). */

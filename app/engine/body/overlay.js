@@ -23,11 +23,11 @@
 // (gl/shatter.js). Проверка «только светлое» (pixels) их не видит: это сама
 // карточка, а не рисунок эффекта; pixels({real: true}) — со всеми.
 
-import { CH } from './kinds.js';
 import { seeded } from './rand.js';
 import { PAINT, GL_MATS, GL_REAL, roundRect } from './paint.js';
 import { createGLLayer, TUNE } from './gl/layer.js';
 import { snapBody } from './gl/snap.js';
+import { placeOf } from './place.js';
 
 /** @typedef {import('./world.js').Body} Body */
 /** @typedef {import('./world.js').Rect} Rect */
@@ -226,24 +226,7 @@ export function createOverlay(scene, opts = {}) {
 
   /** @param {Body} b @returns {Mat} */
   function matNow(b) {
-    /** @type {Body[]} */
-    const chain = [];
-    for (let q = /** @type {Body|null} */ (b); q; q = q.parent) chain.unshift(q);
-    /** @type {Mat} */
-    let M = [1, 0, 0, 1, 0, 0];
-    for (const q of chain) {
-      const cx = q.rect.x + q.rect.w / 2;
-      const cy = q.rect.y + q.rect.h / 2;
-      const a = (q.p[CH.R] * Math.PI) / 180;
-      const s = 1 + q.p[CH.S];
-      const c = Math.cos(a) * s;
-      const n = Math.sin(a) * s;
-      // T(c + p) · R · S · T(−c)
-      /** @type {Mat} */
-      const L = [c, n, -n, c, cx + q.p[CH.X] - (c * cx - n * cy), cy + q.p[CH.Y] - (n * cx + c * cy)];
-      M = mul(M, L);
-    }
-    return M;
+    return placeOf(b);
   }
 
   /** @param {Body} b */
@@ -422,6 +405,10 @@ export function createOverlay(scene, opts = {}) {
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
       it.t += ms;
+      // рисунок с физикой (частицы и снаряды, motes.js): живёт каждый кадр, даже
+      // когда слабый телефон рисует раз в три кадра; перерисовка того же кадра
+      // (pixels({still: true})) сюда не заходит и время не двигает
+      if (it.t >= 0) PAINT[it.paint].tick?.(it, env, ms);
       if (it.t >= it.life) {
         items.splice(i, 1);
         it.end?.(it);
@@ -874,6 +861,16 @@ export function createOverlay(scene, opts = {}) {
       return add({ ...more, paint, clip: false, o });
     },
     mat: matNow,
+    /**
+     * Свой материал эффекта (этап G): шейдер с телом vec4 shade(), как в GL_MATS.
+     * Собирается сразу, параллельно; рисовать pen.mat(name, …). Нет WebGL — ничего.
+     * @param {string} name @param {string} body @param {boolean} [real]
+     */
+    define(name, body, real = false) {
+      if (!glx) return;
+      glx.define(name, body, real);
+      glx.warm(name);
+    },
     radius,
     clear,
     destroy,
@@ -884,17 +881,6 @@ export function createOverlay(scene, opts = {}) {
   };
 }
 
-/** @param {Mat} A @param {Mat} B @returns {Mat} */
-function mul(A, B) {
-  return [
-    A[0] * B[0] + A[2] * B[1],
-    A[1] * B[0] + A[3] * B[1],
-    A[0] * B[2] + A[2] * B[3],
-    A[1] * B[2] + A[3] * B[3],
-    A[0] * B[4] + A[2] * B[5] + A[4],
-    A[1] * B[4] + A[3] * B[5] + A[5],
-  ];
-}
 
 /** Положение свободного рисунка: координаты сцены как есть. @type {Mat} */
 const FREE = [1, 0, 0, 1, 0, 0];
