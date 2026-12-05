@@ -689,6 +689,11 @@ export function derive(hero, rulesIn, opt = {}) {
         if (m && res[m[1]])
             res[m[1]].back = { ...(res[m[1]].back || {}), [m[2]]: sum(k) };
     }
+    for (const k of bag.keys('free.')) {
+        const id = k.slice(5);
+        if (res[id] && flag(k))
+            Object.assign(res[id], { free: true, left: Math.max(res[id].left, res[id].max) });
+    }
     const charges = {};
     for (const x of items) {
         const ch = (_42 = (_41 = x.rec) === null || _41 === void 0 ? void 0 : _41.magic) === null || _42 === void 0 ? void 0 : _42.charges;

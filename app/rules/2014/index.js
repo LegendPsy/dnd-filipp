@@ -1,10 +1,11 @@
 // Правила редакции 2014 одним набором (RulesBundle, формат — engine/format/README.md).
 // Каждый вызов даёт свежую копию: её можно менять, не боясь испортить общие данные.
-// Что уже внесено: чародей (класс, 8 происхождений, метамагия) — тред D1; заклинания — тред D2 (по кругам, см. spells/index.js).
+// Что уже внесено: чародей (класс, 8 происхождений, метамагия) — тред D1; друид (класс, круги PHB) — этап F; заклинания — тред D2 (по кругам, см. spells/index.js).
 // Состояния — все 15 (тред «Механика состояний»).
 // Обычное снаряжение — тред E4 (items/index.js). Предыстории — тред E3 (backgrounds/index.js). Расы — тред E2. Черты — тред E8 (feats/index.js). Что ещё ждёт своих тредов: волшебные вещи, существа.
 
 import { sorcerer, sorcererOrigins } from './classes/sorcerer/index.js';
+import { druid, druidCircles, landTerrains } from './classes/druid/index.js';
 import { metamagic } from './options/metamagic.js';
 import { common } from './common.js';
 import { spells } from './spells/index.js';
@@ -21,9 +22,9 @@ import { feats } from './feats/index.js';
 export function rules2014() {
   return structuredClone({
     edition: '2014',
-    classes: [sorcerer],
-    subclasses: [...sorcererOrigins],
-    options: [...metamagic, ...bgFeatureOptions],
+    classes: [sorcerer, druid],
+    subclasses: [...sorcererOrigins, ...druidCircles],
+    options: [...metamagic, ...landTerrains, ...bgFeatureOptions],
     common,
     races: [...races],
     backgrounds: [...backgrounds],

@@ -70,6 +70,8 @@ function pay(c, list, o) {
             n = c.num(amt, o.owner, { slot: (_h = o.opts.slot) !== null && _h !== void 0 ? _h : 0 });
         if (p.res) {
             const r = sh.res[p.res];
+            if (r === null || r === void 0 ? void 0 : r.free)
+                continue;
             if (!r || r.left < n)
                 c.no('no-res', `Не хватает: «${(_j = r === null || r === void 0 ? void 0 : r.n) !== null && _j !== void 0 ? _j : p.res}» осталось ${(_k = r === null || r === void 0 ? void 0 : r.left) !== null && _k !== void 0 ? _k : 0}, нужно ${n}. Вернётся: ${onText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
             st.res = { ...(st.res || {}), [p.res]: (((_l = st.res) === null || _l === void 0 ? void 0 : _l[p.res]) || 0) + n };
@@ -176,6 +178,45 @@ export const HOOK_RUN = {
             const u = (c.st.turn.used = c.st.turn.used || {});
             u.extra = (u.extra || 0) + 1;
             u.surged = true;
+        },
+    },
+    'recover-slots': {
+        check(c, a, opts) {
+            var _b, _c, _e, _f;
+            const sh = c.sheet();
+            const cls = (_c = (_b = sh.acts.find((x) => x.id === a.id)) === null || _b === void 0 ? void 0 : _b.src) === null || _c === void 0 ? void 0 : _c.cls;
+            const cap = Math.ceil(((_e = sh.levels[cls]) !== null && _e !== void 0 ? _e : 0) / 2);
+            const used = ((_f = c.st.slots) === null || _f === void 0 ? void 0 : _f.used) || {};
+            const from = Object.keys(used).map(Number).filter((l) => l <= 5 && used[l] > 0).sort((x, y) => x - y);
+            if (!from.length)
+                c.no('none', 'Все ячейки целы: возвращать нечего');
+            const list = opts.slots;
+            if (!Array.isArray(list) || !list.length)
+                c.no('need', `Какие ячейки вернуть? Сумма кругов до ${cap}`, { need: { field: 'slots', n: `Круги ячеек, сумма до ${cap}`, from } });
+            const want = {};
+            for (const l of list) {
+                if (!Number.isInteger(l) || l < 1)
+                    c.no('bad', 'Круг ячейки — целое число от 1');
+                if (l > 5)
+                    c.no('bad', 'Ячейки 6 круга и выше так не возвращаются. Возьми ячейку 5 круга или ниже');
+                want[l] = (want[l] || 0) + 1;
+            }
+            const sum = list.reduce((x, y) => x + y, 0);
+            if (sum > cap)
+                c.no('bad', `Сумма кругов ${sum}, а можно до ${cap}. Убери одну ячейку`);
+            for (const [l, n] of Object.entries(want))
+                if ((used[Number(l)] || 0) < n)
+                    c.no('bad', `Потраченных ячеек ${l} круга: ${used[Number(l)] || 0}. Выбери другие`);
+        },
+        run(c, a, opts) {
+            const used = c.st.slots.used;
+            for (const l of opts.slots) {
+                used[l] -= 1;
+                if (!used[l])
+                    delete used[l];
+                c.emit('slot.gain', { lvl: l });
+            }
+            c.out.slots = [...opts.slots];
         },
     },
     'flexible-casting': {

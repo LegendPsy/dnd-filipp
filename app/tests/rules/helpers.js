@@ -18,7 +18,7 @@ export function fixtureSpells() {
   const out = [];
   for (let lvl = 0; lvl <= 9; lvl++) {
     for (let i = 1; i <= FIX_PER_LVL; i++) {
-      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer'] });
+      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer', 'druid'] });
     }
   }
   return out;
@@ -40,6 +40,37 @@ export function surgeSpells() {
   ];
 }
 
+/**
+ * Заклинания друида, на которые ссылаются круги, но которых ещё нет в rules/2014/spells (их внесёт тред заклинаний друида).
+ * Круг — по таблицам заклинаний круга; здесь только заглушки без механики, чтобы подставной набор проходил проверку.
+ * Как только заклинание внесено по-настоящему, mergeSpells берёт настоящее, а id надо вычеркнуть отсюда и из PENDING.
+ */
+export const DRUID_SPELLS_LATER = {
+  2: ['barkskin', 'melfs-acid-arrow', 'silence'],
+  3: ['call-lightning', 'create-food-and-water', 'meld-into-stone', 'plant-growth'],
+  4: ['divination', 'locate-creature'],
+  5: ['commune-with-nature', 'dream', 'scrying', 'tree-stride'],
+};
+
+/** Заглушки заклинаний друида из DRUID_SPELLS_LATER. */
+export function druidLaterSpells() {
+  return Object.entries(DRUID_SPELLS_LATER).flatMap(([lvl, ids]) => ids.map((id) => ({
+    id, n: `Позже: ${id}`, book: 'phb', lvl: Number(lvl), school: 'divination', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['druid'],
+  })));
+}
+
+/** Существа, на которые ссылаются классы, но которых ещё нет в rules/2014/creatures: заглушки для проверки ссылок. */
+export const CREATURES_LATER = ['air-elemental', 'earth-elemental', 'fire-elemental', 'water-elemental'];
+
+/** Заглушки элементалей (ПО 5, Большие) — только чтобы «Стихийный дикий облик» проходил проверку ссылок. */
+export function laterCreatures() {
+  return CREATURES_LATER.map((id) => ({
+    id, n: `Позже: ${id}`, book: 'mm', size: 'large', type: 'elemental', align: 'n', ac: 15, hp: '12d10 + 36', hpAvg: 102,
+    speed: { walk: 30 }, ab: { str: 18, dex: 14, con: 16, int: 6, wis: 10, cha: 6 }, senses: { pp: 10 }, cr: 5, xp: 1800,
+    actions: [{ id: `${id}-slam`, n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 5, dmg: [{ d: '2d8 + 4', t: 'blunt' }] }],
+  }));
+}
+
 /** Склеить заклинания: настоящие (rules/2014) главнее, остальные добавляются, только если такого id ещё нет. @param {any[][]} lists */
 function mergeSpells(...lists) {
   /** @type {Map<string, any>} */
@@ -55,8 +86,8 @@ export function standInBundle() {
   return {
     ...real,
     races: paper.races, backgrounds: paper.backgrounds, feats: paper.feats,
-    items: paper.items, creatures: paper.creatures,
-    spells: mergeSpells(real.spells, paper.spells, surgeSpells(), fixtureSpells()),
+    items: paper.items, creatures: [...paper.creatures, ...laterCreatures()],
+    spells: mergeSpells(real.spells, paper.spells, surgeSpells(), druidLaterSpells(), fixtureSpells()),
   };
 }
 
@@ -135,16 +166,18 @@ export function autoPick(hero, rules, due, maxLvl) {
 }
 
 /**
- * Поднять чародея с 1 по 20 уровень, отвечая на выборы. После каждого уровня — колбэк с героем и листом.
- * Хиты: на 1 уровне максимум, дальше средние.
- * @param {string} sub @param {any} bundle @param {(lvl:number, hero:any, sheet:any) => void} each
+ * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы) с 1 по 20 уровень, отвечая на выборы.
+ * Подкласс — на уровне класса sub.at. После каждого уровня — колбэк с героем и листом. Хиты: на 1 уровне максимум, дальше средние.
+ * @param {string} sub @param {any} bundle @param {(lvl:number, hero:any, sheet:any) => void} each @param {string} [cls]
  */
-export function walk(sub, bundle, each) {
+export function walk(sub, bundle, each, cls = 'sorcerer') {
   const rules = makeRules(bundle);
   const hero = blankSorcerer(sub);
+  if (cls === 'druid') Object.assign(hero, { id: `walk-druid-${sub}` }, { build: { ...hero.build, base: { str: 8, dex: 14, con: 14, int: 10, wis: 15, cha: 10 } } });
+  const at = rules.classes.get(cls).sub.at;
   for (let lvl = 1; lvl <= 20; lvl++) {
-    const entry = /** @type {any} */ ({ cls: 'sorcerer', hp: lvl === 1 ? 'max' : 'avg', picks: {} });
-    if (lvl === 1) entry.sub = sub;
+    const entry = /** @type {any} */ ({ cls, hp: lvl === 1 ? 'max' : 'avg', picks: {} });
+    if (lvl === at) entry.sub = sub;
     hero.build.lv.push(entry);
     const due = heroPlan(hero, rules)[lvl];
     entry.picks = autoPick(hero, rules, due, SLOTS_BOOK[lvl - 1].length);

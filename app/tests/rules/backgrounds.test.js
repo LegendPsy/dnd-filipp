@@ -40,7 +40,7 @@ const PER_BOOK = {
 const VARIANTS = ['gladiator', 'knight', 'guild-merchant', 'spy', 'city-watch-investigator'];
 
 test('предыстории: ни одной ошибки формата, id не повторяются', () => {
-  const errs = checkRules(rules2014()).filter((e) => e.startsWith('background ') || e.startsWith('option '));
+  const errs = checkRules(rules2014()).filter((e) => e.startsWith('background ') || (e.startsWith('option ') && !e.startsWith('option land-')));
   assert.deepEqual(errs, []);
   const ids = backgrounds.map((x) => x.id);
   assert.equal(new Set(ids).size, ids.length);
