@@ -716,5 +716,18 @@ export function creator(bundle, opt = {}) {
     return { hero, problems: checkHero(hero, rules) };
   };
 
-  return { rules, start, questions, answer, roll, status, finish };
+  /**
+   * Лист по черновику, как он есть сейчас (для экранов: итог характеристик с прибавками расы, хиты, класс доспеха).
+   * Черновик неполный — лист может не посчитаться: тогда null.
+   * @param {Draft} dr
+   */
+  const preview = (dr) => {
+    try {
+      return derive(heroOf(dr), rules);
+    } catch {
+      return null;
+    }
+  };
+
+  return { rules, start, questions, answer, roll, status, finish, preview };
 }

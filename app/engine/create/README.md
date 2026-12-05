@@ -41,4 +41,8 @@ const { hero, problems } = c.finish(d);   // problems пусто → store.creat
   с подсказкой «выбери другой вариант».
 - Старт не с 1 уровня: создание делает 1 уровень, дальше шаги повышения уровня (C6).
 
-Проверки: `tests/create/create.test.js`.
+- `preview(d)` — лист по черновику как он есть (итог характеристик с прибавками расы, хиты, класс доспеха) для экранов; неполный черновик может дать `null`.
+
+Экраны (E6): `engine/ui/create/make.js`, стенд `stand/create/`.
+
+Проверки: `tests/create/create.test.js`, экраны `tests/ui/create.test.js`.

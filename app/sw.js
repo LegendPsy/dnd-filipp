@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'b9f2f6c59582';
+const VERSION = '5f66b7fcbce7';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -64,7 +64,7 @@ const FILES = {
  "engine/core/surge.js": "fa7a52d36af400bc",
  "engine/core/things.js": "2c1061802edaa349",
  "engine/core/time.js": "a3df88634eba0ab5",
- "engine/create/create.js": "f39c7e78ed96b0c0",
+ "engine/create/create.js": "f69c6617118cca44",
  "engine/create/equip.js": "a154889c6f85619f",
  "engine/create/scores.js": "10b78fcf38b64fcc",
  "engine/create/steps.js": "a0a8b1cd262f860d",
@@ -77,15 +77,17 @@ const FILES = {
  "engine/fx/status.js": "58825e86d1c12f5b",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "412b9ad63d21b69d",
+ "engine/shell/loadmap.js": "ac568ec00758382c",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "213f94fd8c62df0f",
+ "engine/shell/version.js": "74863bf731e0cbe7",
  "engine/store/cloud.js": "a2a7595bd95ed846",
  "engine/store/local.js": "d96dbeb4f702965f",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
  "engine/store/session.js": "d63d06aa88257cfd",
+ "engine/ui/create/make.css": "33b76be5884514f6",
+ "engine/ui/create/make.js": "3492eaa76a626164",
  "engine/ui/drawer.js": "738e45bf7a520945",
  "engine/ui/home.js": "0cd695443f7437a8",
  "engine/ui/icons.js": "d038ccdfc88a1adc",
@@ -168,6 +170,8 @@ const FILES = {
  "skins/fonts/fonts.css": "e201719128181407",
  "skins/fonts/lora-cyrillic.woff2": "c57d9ca3bd42e6bc",
  "skins/fonts/lora-latin.woff2": "ddb8c66035104e23",
+ "stand/create/index.html": "4ab2aad50cbf4916",
+ "stand/create/main.js": "9ed93d280cc03508",
  "stand/index.html": "17b868263f4c8c1f",
  "stand/perf.js": "0e709777c5fac0e9",
  "stand/proba/acid-splash.js": "33b3b93361cc0a61",

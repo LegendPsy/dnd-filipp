@@ -1,0 +1,220 @@
+// Экраны создания героя на стенде (этап E6), облик «Ночь и свеча»:
+//  — четыре телефона и широкий экран: проход всех девяти шагов, на каждом экране страница не прокручивается,
+//    шапка и кнопки «Назад/Дальше» видны целиком, список не уезжает вбок; в конце лист нового героя без ошибок;
+//  — покупка очками, бросок 4к6 (один раз), +2/+1 расы на выбор, черта варианта человека и её «+1»;
+//  — «!» открывает описание, «Начать заново» стирает только со второго нажатия, черновик переживает перезагрузку.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+/** @type {string} */ let url;
+
+before(async () => {
+  server = await startServer();
+  browser = await launch();
+  url = server.appUrl + 'stand/create/';
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+/** Что не так с экраном: прокрутка страницы, вылезание за край. @param {import('playwright').Page} page */
+const layout = (page) => page.evaluate(() => {
+  /** @type {string[]} */
+  const bad = [];
+  const doc = document.documentElement;
+  if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница прокручивается');
+  for (const e of document.querySelectorAll('.mk-head, .mk-foot, .mk-btns, .mk-next, .mk-back, .mk-q')) {
+    const r = e.getBoundingClientRect();
+    if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5 || r.left < -0.5) bad.push('за краем: ' + e.className);
+  }
+  for (const e of document.querySelectorAll('.mk-head, .mk-foot, .mk-list, .mk-abs, .mk-opt-n')) {
+    if (e.scrollWidth > e.clientWidth + 1) bad.push(`вбок: ${e.className} ${e.textContent?.slice(0, 30)}`);
+  }
+  for (const e of document.querySelectorAll('.mk-head, .mk-foot, .mk-abs')) {
+    if (e.scrollHeight > e.clientHeight + 1) bad.push('не влезло по высоте: ' + e.className);
+  }
+  return bad;
+});
+
+/** Вид вопроса на экране. @param {import('playwright').Page} page */
+const kindOf = (page) => page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.mk-body')).dataset.kind);
+
+/** @param {import('playwright').Page} page */
+const next = async (page) => {
+  await page.locator('.mk-next').click();
+};
+
+/**
+ * Пройти создание до листа героя. Стандартный набор, советы как стоят; где совета нет — первый открытый вариант.
+ * @param {import('playwright').Page} page @param {string} [shots] приставка снимков
+ */
+async function walk(page, shots) {
+  /** @type {string[]} */
+  const bad = [];
+  let i = 0;
+  for (let k = 0; k < 40; k++) {
+    const kind = await kindOf(page);
+    if (kind === 'done') break;
+    if (kind === 'race') await page.locator('.mk-opt[data-id="elf"] .mk-pick').click();
+    else if (kind === 'text') await page.locator('.mk-input').fill('Мирра');
+    else if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off) .mk-pick').first().click();
+    for (const b of await layout(page)) bad.push(`${kind}: ${b}`);
+    if (shots) await page.screenshot({ path: join(OUT_DIR, `${shots}-${String(i++).padStart(2, '0')}-${kind}.png`) });
+    assert.equal(await page.locator('.mk-next').isDisabled(), false, `застряли на «${kind}»: ${await page.locator('.mk-todo').textContent()}`);
+    await next(page);
+  }
+  assert.equal(await kindOf(page), 'done', 'дошли до итога');
+  for (const b of await layout(page)) bad.push(`итог: ${b}`);
+  if (shots) await page.screenshot({ path: join(OUT_DIR, `${shots}-${String(i++).padStart(2, '0')}-done.png`) });
+  await page.locator('.mk-next').click();
+  await page.waitForFunction(() => document.documentElement.dataset.made === '1');
+  return bad;
+}
+
+for (const phone of PHONES) {
+  test(`создание: ${phone.name} — девять шагов на одном экране, в конце лист героя`, async () => {
+    const ctx = await browser.newContext(phone.options);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(url + '?new=1');
+    assert.equal(await waitReady(page), '1');
+    const bad = await walk(page, `create-${phone.file}`);
+    assert.deepEqual(bad, []);
+    assert.equal(await page.locator('.who-name').textContent(), 'Мирра');
+    assert.match(await page.locator('.who-sub').textContent() || '', /Эльф/);
+    assert.match(await page.locator('.who-sub').textContent() || '', /Чародей/);
+    await page.screenshot({ path: join(OUT_DIR, `create-${phone.file}-sheet.png`) });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('создание: широкий экран — шаги с подписями, ничего не вылезает', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url + '?new=1');
+  await waitReady(page);
+  assert.equal(await page.locator('.mk-step-n').first().isVisible(), true);
+  assert.deepEqual(await walk(page, 'create-wide'), []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/** Открыть стенд и дойти до вопроса с этим видом. @param {import('playwright').Page} page @param {string} kind */
+async function reach(page, kind) {
+  for (let k = 0; k < 30 && (await kindOf(page)) !== kind; k++) {
+    if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off) .mk-pick').first().click();
+    await next(page);
+  }
+  assert.equal(await kindOf(page), kind);
+}
+
+test('создание: покупка очками, бросок один раз, +2/+1 на выбор, черта человека', async () => {
+  const ctx = await browser.newContext(PHONES[1].options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url + '?new=1');
+  await waitReady(page);
+
+  // «!» у класса открывает описание умений 1 уровня
+  await page.locator('.mk-opt[data-id="sorcerer"] .mk-more').click();
+  await page.locator('.drawer-layer.is-open').waitFor();
+  assert.match(await page.locator('.drawer-body').textContent() || '', /Использование заклинаний/);
+  await page.locator('.drawer-close').click();
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.drawer-layer')).hidden);
+
+  // раса фэйри: +2 и +1 или три по +1
+  await reach(page, 'race');
+  await page.locator('.mk-search').fill('фэйри');
+  assert.equal(await page.locator('.mk-opt[data-id="elf"]').isHidden(), true, 'поиск прячет остальное');
+  await page.locator('.mk-opt[data-id="fairy"] .mk-pick').click();
+  await next(page);
+  assert.equal(await kindOf(page), 'plus');
+  // совет уже стоит (три по +1); снимаем и ставим +2 к Харизме и +1 к Ловкости
+  for (const a of ['str', 'dex', 'con', 'int', 'wis', 'cha']) {
+    while ((await page.locator(`.mk-ab[data-ab="${a}"] .mk-ab-v`).textContent()) !== '—') await page.locator(`.mk-ab[data-ab="${a}"] .mk-ab-b`).click();
+  }
+  assert.equal(await page.locator('.mk-next').isDisabled(), true);
+  await page.locator('.mk-ab[data-ab="cha"] .mk-ab-b').click();
+  await page.locator('.mk-ab[data-ab="cha"] .mk-ab-b').click();
+  assert.equal(await page.locator('.mk-ab[data-ab="cha"] .mk-ab-v').textContent(), '+2');
+  await page.locator('.mk-ab[data-ab="dex"] .mk-ab-b').click();
+  assert.equal(await page.locator('.mk-next').isDisabled(), false, '+2 и +1 годится');
+  // третья прибавка к +2/+1 не встаёт: подсказка говорит, что сделать
+  await page.locator('.mk-ab[data-ab="str"] .mk-ab-b').click();
+  assert.equal(await page.locator('.mk-ab[data-ab="str"] .mk-ab-v').textContent(), '—');
+  assert.match(await page.locator('.mk-todo').textContent() || '', /сними/);
+  await page.screenshot({ path: join(OUT_DIR, 'create-plus-flex.png') });
+
+  // покупка очками
+  await reach(page, 'gen');
+  await page.locator('.mk-opt[data-id="buy"] .mk-pick').click();
+  await next(page);
+  assert.equal(await kindOf(page), 'scores');
+  assert.match(await page.locator('.mk-hint').textContent() || '', /Осталось очков: 0 из 27/);
+  const cha = page.locator('.mk-ab[data-ab="cha"]');
+  const was = Number(await cha.locator('.mk-ab-v').textContent());
+  await cha.locator('.mk-step-b').first().click();
+  assert.equal(Number(await cha.locator('.mk-ab-v').textContent()), was - 1);
+  assert.doesNotMatch(await page.locator('.mk-hint').textContent() || '', /Осталось очков: 0/);
+  await page.screenshot({ path: join(OUT_DIR, 'create-buy.png') });
+
+  // бросок: один раз, кубики видны, младший отложен
+  await page.locator('.mk-back').click();
+  await page.locator('.mk-opt[data-id="roll"] .mk-pick').click();
+  await next(page);
+  await page.locator('.mk-big').click();
+  assert.equal(await page.locator('.mk-roll').count(), 6);
+  assert.equal(await page.locator('.mk-die.is-drop').count(), 6);
+  assert.equal(await page.locator('.mk-big').count(), 0, 'второй раз бросить нельзя');
+  const first = await page.locator('.mk-rolls').textContent();
+  // обмен чисел двумя нажатиями
+  const s0 = await page.locator('.mk-ab[data-ab="str"] .mk-ab-v').textContent();
+  const c0 = await page.locator('.mk-ab[data-ab="cha"] .mk-ab-v').textContent();
+  await page.locator('.mk-ab[data-ab="str"] .mk-ab-b').click();
+  await page.locator('.mk-ab[data-ab="cha"] .mk-ab-b').click();
+  assert.equal(await page.locator('.mk-ab[data-ab="str"] .mk-ab-v').textContent(), c0);
+  assert.equal(await page.locator('.mk-ab[data-ab="cha"] .mk-ab-v').textContent(), s0);
+  await page.screenshot({ path: join(OUT_DIR, 'create-roll.png') });
+
+  // перезагрузка: черновик и бросок на месте
+  await page.goto(url);
+  await waitReady(page);
+  assert.equal(await kindOf(page), 'scores');
+  assert.equal(await page.locator('.mk-rolls').textContent(), first);
+
+  // вариант человека: черта и её «+1»
+  await page.locator('.mk-step[data-step="race"]').click();
+  await page.locator('.mk-search').fill('человек');
+  await page.locator('.mk-opt[data-id="human-variant"] .mk-pick').click();
+  /** @type {string[]} */
+  const seen = [];
+  for (let k = 0; k < 8; k++) {
+    await next(page);
+    seen.push(await page.locator('.mk-sub-n').textContent() || '');
+    if ((await kindOf(page)) === 'pick' && (await page.locator('.mk-opt[data-id="alert"]').count())) break;
+  }
+  assert.ok(await page.locator('.mk-opt[data-id="alert"]').count(), 'список черт: ' + seen.join(' / '));
+  await page.locator('.mk-search').fill('внимательный');
+  await page.locator('.mk-opt[data-id="observant"] .mk-pick').click();
+  await next(page);
+  assert.equal(await kindOf(page), 'plus', 'полуторная черта спрашивает «+1 к чему»');
+  await page.screenshot({ path: join(OUT_DIR, 'create-feat-plus.png') });
+
+  // «Начать заново» стирает только со второго нажатия
+  await page.locator('.mk-reset').click();
+  assert.match(await page.locator('.mk-reset').textContent() || '', /ещё раз/);
+  assert.equal(await kindOf(page), 'plus');
+  await page.locator('.mk-reset').click();
+  assert.equal(await kindOf(page), 'class');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
