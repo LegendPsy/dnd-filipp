@@ -7,7 +7,9 @@ const HEAD = 10;
 const LATE = 24;
 const STORE = 'app-stand-bench';
 const LOADS = 'app-stand-loads';
-const VERSION = 4;
+const WAKE = 8;
+const WAKE_PAUSE = 300;
+const VERSION = 5;
 const TUNES = [
     ['off', []],
     ['scissor', ['scissor']],
@@ -42,10 +44,12 @@ export async function profileKind(S, kind, o = {}) {
     M.on = true;
     S.setMode('dmg');
     let start = [];
+    let page = [];
     let firsts = 0;
     const play = async (at, each) => {
         var _a;
         start = [];
+        page = [];
         firsts = 0;
         calm(S);
         const p = target(S, o.panel);
@@ -58,6 +62,7 @@ export async function profileKind(S, kind, o = {}) {
             const L = M.last;
             const self = L.items ? L.self : 0;
             if (f <= START) {
+                page.push(Math.max(0, performance.now() - t0 - self));
                 M.sync();
                 start.push(Math.max(0, performance.now() - t0 - self));
                 firsts += L.firsts;
@@ -66,7 +71,7 @@ export async function profileKind(S, kind, o = {}) {
             if (L.items)
                 frames.push({ tick, js: L.js, calls: L.calls, verts: L.verts, px: L.px });
             if (at.includes(f) && S.strikes.overlay.busy) {
-                const stop = each(f);
+                const stop = await each(f);
                 if (o.rest)
                     await o.rest();
                 if (stop)
@@ -77,6 +82,15 @@ export async function profileKind(S, kind, o = {}) {
         }
         return frames;
     };
+    let begin = null;
+    let beginJs = [];
+    let beginFirsts = 0;
+    if (o.starts !== false) {
+        await play([START], () => true);
+        begin = start;
+        beginJs = page;
+        beginFirsts = firsts;
+    }
     const samples = [];
     const frames = await play(SAMPLES, (f) => {
         var _a;
@@ -85,14 +99,18 @@ export async function profileKind(S, kind, o = {}) {
         if (p)
             samples.push({ f, ms: p.frame, blank: p.blank, unit: p.unit, js: p.js, px });
     });
-    const begin = start;
-    const beginFirsts = firsts;
+    if (!begin) {
+        begin = start;
+        beginJs = page;
+        beginFirsts = firsts;
+    }
     const heavy = samples.reduce((a, b) => (!a || b.ms > a.ms ? b : a), (null));
     let runs = [];
     const scale = [];
     const tune = [];
+    let wake = [];
     if (heavy) {
-        await play([heavy.f], () => {
+        await play([heavy.f], async () => {
             var _a, _b, _c, _d;
             if (o.runs !== false) {
                 const p = M.profile({ ms: (_a = o.ms) !== null && _a !== void 0 ? _a : 10, budget: o.budget });
@@ -132,19 +150,30 @@ export async function profileKind(S, kind, o = {}) {
                 M.cap = full;
                 M.profile({ ms: 1, runs: false });
             }
+            if (o.wake !== false && typeof M.once === 'function') {
+                const row = () => Array.from({ length: WAKE }, () => r(M.once(), 1));
+                M.once();
+                const busy = row();
+                await new Promise((resolve) => setTimeout(resolve, WAKE_PAUSE));
+                wake = [busy, row()];
+            }
             return true;
         });
     }
     let again = [];
     let fresh = [];
+    let againJs = [];
+    let freshJs = [];
     if (o.starts !== false) {
         await play([START], () => true);
         again = start;
+        againJs = page;
         M.forget();
         if (M.presnapping)
             M.presnap();
         await play([START], () => true);
         fresh = start;
+        freshJs = page;
     }
     calm(S);
     const by = {};
@@ -161,9 +190,12 @@ export async function profileKind(S, kind, o = {}) {
     return {
         frames: frames.length,
         start: begin.map((v) => r(v, 1)),
+        startJs: beginJs.map((v) => r(v, 1)),
         firsts: beginFirsts,
         again: again.map((v) => r(v, 1)),
+        againJs: againJs.map((v) => r(v, 1)),
         fresh: fresh.map((v) => r(v, 1)),
+        freshJs: freshJs.map((v) => r(v, 1)),
         js: [r(avg('js')), r(max('js'))],
         tick: [r(avg('tick')), r(max('tick'))],
         calls: [Math.round(avg('calls')), max('calls')],
@@ -187,6 +219,7 @@ export async function profileKind(S, kind, o = {}) {
             : null,
         scale,
         tune,
+        wake,
     };
 }
 export function deviceInfo(S) {
@@ -198,6 +231,13 @@ export function deviceInfo(S) {
         cores: navigator.hardwareConcurrency || 0,
     };
 }
+function spread(a) {
+    if (!a.length)
+        return [0, 0, 0];
+    const s = [...a].sort((x, y) => x - y);
+    const at = (q) => s[Math.min(s.length - 1, Math.floor(s.length * q))];
+    return [r(at(0.5), 1), r(at(0.95), 1), r(s[s.length - 1], 1)];
+}
 export function realRun(S) {
     if (S.clock.virtual)
         throw new Error('Замер плавности идёт в настоящем времени: открой стенд без ?clock=virtual');
@@ -208,6 +248,30 @@ export function realRun(S) {
     const head = {};
     let peak = 0;
     const late = [];
+    const cost = { work: ([]), render: ([]), lag: ([]) };
+    let prev = null;
+    let pending = null;
+    let lag = 0;
+    const chan = new MessageChannel();
+    chan.port1.onmessage = () => {
+        if (!pending)
+            return;
+        pending.render = performance.now() - pending.end;
+        cost.render.push(pending.render);
+        pending = null;
+    };
+    const tick = world._tick;
+    world._tick = (t) => {
+        const a = performance.now();
+        lag = Math.max(0, a - t);
+        tick(t);
+        const b = performance.now();
+        prev = { work: b - a, render: -1, end: b };
+        cost.work.push(prev.work);
+        cost.lag.push(lag);
+        pending = prev;
+        chan.port2.postMessage(0);
+    };
     const hist = {};
     const snaps0 = strikes.overlay.meter.snaps;
     let first = true;
@@ -229,8 +293,10 @@ export function realRun(S) {
             if (h.length < HEAD)
                 h.push(ms);
             hist[ms] = ((_b = hist[ms]) !== null && _b !== void 0 ? _b : 0) + 1;
-            if (real > world.slowLimit)
-                late.push([kind, Math.round(world.time - t0 - i * 1250), ms]);
+            if (real > world.slowLimit) {
+                const p = prev;
+                late.push([kind, Math.round(world.time - t0 - i * 1250), ms, p ? Math.round(p.work) : -1, p ? Math.round(p.render) : -1, Math.round(lag)]);
+            }
             if (dt > world.slowLimit)
                 where[kind] = ((_c = where[kind]) !== null && _c !== void 0 ? _c : 0) + 1;
         }
@@ -244,6 +310,9 @@ export function realRun(S) {
                 return void setTimeout(done, 300);
             offWake();
             offFrame();
+            world._tick = tick;
+            chan.port1.close();
+            chan.port2.close();
             const sorted = [...gaps].sort((a, b) => a - b);
             const at = (q) => { var _a; return (_a = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))]) !== null && _a !== void 0 ? _a : 0; };
             const slow = gaps.filter((g) => g > world.slowLimit).length;
@@ -264,6 +333,7 @@ export function realRun(S) {
                 where,
                 head,
                 late: late.sort((a, b) => b[2] - a[2]).slice(0, LATE),
+                cost: { work: spread(cost.work), render: spread(cost.render), lag: spread(cost.lag) },
                 hist: Object.entries(hist)
                     .map(([ms, n]) => [Number(ms), n])
                     .sort((a, b) => a[0] - b[0]),
@@ -406,7 +476,7 @@ async function benchLayers(S) {
     for (const kind of PANEL_KINDS) {
         ui.text.textContent = `Шаг 1 из 3: удар по панели (${S.DAMAGE[kind].name}).\nЭкран мигает, это нормально. Не сворачивай страницу.`;
         await breath();
-        const k = await profileKind(S, kind, { ms: 8, runs: false, scale: false, starts: false, panel: true, power: 5, rest: breath });
+        const k = await profileKind(S, kind, { ms: 8, runs: false, scale: false, starts: false, wake: false, panel: true, power: 5, rest: breath });
         onPanel[kind] = { heavy: k.heavy && { f: k.heavy.f, ms: k.heavy.ms, mpx: k.heavy.mpx }, mpx: k.mpx, calls: k.calls, tune: k.tune };
     }
     const L = S.strikes.overlay.meter.last;
@@ -422,7 +492,7 @@ async function benchLayers(S) {
     location.search = q.toString();
 }
 export function summary(rep, S) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u;
     const lines = [];
     const real = rep.real;
     if (real) {
@@ -437,8 +507,12 @@ export function summary(rep, S) {
             lines.push(`Самый долгий кадр в начале удара (настоящее время): ${(_c = (_b = S.DAMAGE[jerk[0]]) === null || _b === void 0 ? void 0 : _b.name) !== null && _c !== void 0 ? _c : jerk[0]}, ${jerk[1]} мс.`);
     }
     if ((_d = real === null || real === void 0 ? void 0 : real.late) === null || _d === void 0 ? void 0 : _d.length) {
-        const [kind, at, ms] = real.late[0];
+        const [kind, at, ms, work, render] = real.late[0];
         lines.push(`Самый долгий кадр за прогон: ${(_f = (_e = S.DAMAGE[kind]) === null || _e === void 0 ? void 0 : _e.name) !== null && _f !== void 0 ? _f : kind}, через ${at} мс после начала удара, ${ms} мс.`);
+        if (work >= 0) {
+            const rest = Math.max(0, ms - work - Math.max(0, render));
+            lines.push(`Из них страница ${work} мс, вёрстка ${render < 0 ? 'нет замера' : render + ' мс'}, ожидание экрана и видеокарты ${rest} мс.`);
+        }
     }
     if (real === null || real === void 0 ? void 0 : real.snaps)
         lines.push(`Карточку пришлось снимать в миг удара: ${real.snaps[0]} раз.`);
@@ -481,13 +555,22 @@ export function summary(rep, S) {
             lines.push(`Самое тяжёлое начало удара: ${(_q = (_p = S.DAMAGE[worst[0]]) === null || _p === void 0 ? void 0 : _p.name) !== null && _q !== void 0 ? _q : worst[0]}, ${worst[1]} мс на кадр (первый удар после открытия страницы).`);
             lines.push(`Тот же удар повторно: ${top(k.again)}. По новой карточке: ${top(k.fresh)}.`);
         }
+        const woke = Object.entries(rep.kinds)
+            .filter(([, k]) => { var _a; return ((_a = k.wake) === null || _a === void 0 ? void 0 : _a.length) === 2 && k.wake[0].length && k.wake[1].length; })
+            .map(([kind, k]) => {
+            const busy = [...k.wake[0]].sort((a, b) => a - b);
+            return ([kind, k.wake[1][0], busy[busy.length >> 1]]);
+        })
+            .sort((a, b) => b[1] - b[2] - (a[1] - a[2]))[0];
+        if (woke)
+            lines.push(`Тяжёлый кадр после паузы: ${woke[1]} мс, подряд ${woke[2]} мс (${(_s = (_r = S.DAMAGE[woke[0]]) === null || _r === void 0 ? void 0 : _r.name) !== null && _s !== void 0 ? _s : woke[0]}).`);
         lines.push('', 'Самый тяжёлый кадр каждого вида (мс вместе с видеокартой) и что в нём дороже всего:');
         const rows = Object.entries(rep.kinds)
             .filter(([, k]) => k.heavy)
             .sort((a, b) => b[1].heavy.ms - a[1].heavy.ms);
         for (const [kind, k] of rows) {
             const top = k.heavy.top[0];
-            lines.push(`${(_s = (_r = S.DAMAGE[kind]) === null || _r === void 0 ? void 0 : _r.name) !== null && _s !== void 0 ? _s : kind}: ${k.heavy.ms} мс, ${k.mpx[1]} млн точек` + (top ? `\n    дороже всего ${top[0]}: ${top[1]} мс` : ''));
+            lines.push(`${(_u = (_t = S.DAMAGE[kind]) === null || _t === void 0 ? void 0 : _t.name) !== null && _u !== void 0 ? _u : kind}: ${k.heavy.ms} мс, ${k.mpx[1]} млн точек` + (top ? `\n    дороже всего ${top[0]}: ${top[1]} мс` : ''));
         }
     }
     return lines.join('\n');

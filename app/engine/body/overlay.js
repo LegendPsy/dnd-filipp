@@ -813,6 +813,14 @@ export function createOverlay(scene, opts = {}) {
         env.dt = dt;
       }
     },
+    /**
+     * Перерисовать текущий кадр один раз и дождаться видеокарты, мс. Для «Замера»:
+     * первые кадры после паузы против тех же кадров подряд. Картинку не меняет.
+     */
+    once() {
+      if (!glx || !shownGL || !items.length) return 0;
+      return glx.once();
+    },
   };
 
   return {
