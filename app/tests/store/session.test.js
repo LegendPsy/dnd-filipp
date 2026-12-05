@@ -1,0 +1,275 @@
+// Сохранение героев приложения (D4): телефон главный, копия на сервере, режим «Играю / Смотрю»,
+// отмена переживает перезагрузку, перенос ссылкой, без сети ничего не ломается.
+// Сервер и хранилища подделаны (tests/store/fakes.js): проверки никогда не пишут в настоящую базу.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { makeRules } from '../../engine/format/check.js';
+import { play } from '../../engine/core/journal.js';
+import { paperRules } from '../format/paper/rules.js';
+import { paperHeroes } from '../format/paper/heroes.js';
+import { createHero, openHero, PUSH_MS, PLAY_MS, MODE_KEY } from '../../engine/store/session.js';
+import { readLocal, writeLocal, listLocal, KEY } from '../../engine/store/local.js';
+import { upgrade, FMT } from '../../engine/store/migrate.js';
+import { memKV, memCloud, manualTime, settle } from './fakes.js';
+
+const rules = makeRules(paperRules());
+const heroA = () => paperHeroes().A;
+
+/** Устройство: свой телефон и вкладка, общий сервер. */
+function device(cloud, time = manualTime(), kv = memKV()) {
+  return { kv, tab: memKV(), cloud: cloud?.api ?? null, now: time.now, setTimer: time.setTimer, clearTimer: time.clearTimer, time };
+}
+/** Шаг игры: ранили на n. */
+const hit = (s, n) => {
+  const r = play(s.journal, { t: 'hp.damage', n }, rules);
+  assert.equal(r.no, undefined, JSON.stringify(r.no));
+  s.commit(r.journal);
+};
+const hp = (s) => s.journal.hero.state.hp.cur;
+
+test('новый герой: код из 32 знаков, сразу на телефоне и копией на сервере, режим «Играю»', async () => {
+  const cloud = memCloud();
+  const d = device(cloud);
+  const s = createHero(heroA(), d);
+  assert.match(s.id, /^[0-9a-f]{32}$/);
+  assert.equal(s.journal.hero.id, s.id);
+  assert.equal(s.mode, 'play');
+  assert.ok(readLocal(d.kv, s.id));
+  await s.ready;
+  assert.equal(cloud.rows.get(s.id)?.rev, 1);
+  assert.deepEqual(s.status(), { phone: true, server: 'same' });
+  assert.deepEqual(listLocal(d.kv).map((x) => x.name), ['Искра']);
+});
+
+test('шаг игры сразу на телефоне, на сервер через 2,5 с одним запросом', async () => {
+  const cloud = memCloud();
+  const d = device(cloud);
+  const s = createHero(heroA(), d);
+  await s.ready;
+  hit(s, 2);
+  hit(s, 3);
+  assert.equal(readLocal(d.kv, s.id)?.hero.state.hp.cur, 6);
+  assert.equal(s.status().server, 'waiting');
+  const before = cloud.st.saves;
+  d.time.tick(PUSH_MS - 1);
+  await settle();
+  assert.equal(cloud.st.saves, before);
+  d.time.tick(1);
+  await settle();
+  assert.equal(cloud.st.saves, before + 1);
+  assert.equal(cloud.rows.get(s.id)?.data.state.hp.cur, 6);
+  assert.equal(s.status().server, 'same');
+});
+
+test('без сети: игра идёт, всё на телефоне; сеть появилась → копия ушла', async () => {
+  const cloud = memCloud();
+  const d = device(cloud);
+  const s = createHero(heroA(), d);
+  await s.ready;
+  cloud.st.online = false;
+  hit(s, 4);
+  d.time.tick(PUSH_MS);
+  await settle();
+  assert.equal(hp(s), 7);
+  assert.equal(readLocal(d.kv, s.id)?.dirty, true);
+  assert.equal(s.status().server, 'waiting');
+  cloud.st.online = true;
+  await s.flush(); // так делает bindPage по событию online
+  assert.equal(cloud.rows.get(s.id)?.data.state.hp.cur, 7);
+  assert.equal(readLocal(d.kv, s.id)?.dirty, false);
+});
+
+test('совсем без сервера (null): всё работает только на телефоне', async () => {
+  const d = device(null);
+  const s = createHero(heroA(), d);
+  hit(s, 1);
+  await s.flush();
+  assert.equal(readLocal(d.kv, s.id)?.hero.state.hp.cur, 10);
+  assert.equal(s.status().server, 'none');
+});
+
+test('отмена переживает перезагрузку: прошлые шаги лежат на телефоне', async () => {
+  const d = device(null);
+  const s = createHero(heroA(), d);
+  hit(s, 2);
+  hit(s, 3);
+  s.close();
+  const again = await openHero(s.id, d);
+  assert.ok(again);
+  assert.equal(hp(again), 6);
+  assert.equal(again.journal.past.length, 2);
+  const u = play(again.journal, { t: 'undo' }, rules);
+  again.commit(u.journal);
+  assert.equal(hp(again), 9);
+  const third = await openHero(s.id, d);
+  assert.equal(third && hp(third), 9);
+});
+
+test('режим: без выбора нажатия живут только в памяти; «Играю» помнится 3 часа', async () => {
+  const cloud = memCloud();
+  const d = device(cloud);
+  const s0 = createHero(heroA(), d);
+  await s0.ready;
+  s0.close();
+  // через 3 часа после последнего шага игры: снова спрашиваем
+  d.time.tick(PLAY_MS + 1);
+  const s = await openHero(s0.id, { ...d, tab: memKV() });
+  assert.ok(s);
+  await s.ready;
+  assert.equal(s.mode, null);
+  hit(s, 5);
+  assert.equal(hp(s), 6, 'на экране видно');
+  assert.equal(readLocal(d.kv, s.id)?.hero.state.hp.cur, 11, 'телефон не тронут');
+  d.time.tick(PUSH_MS);
+  await settle();
+  assert.equal(cloud.rows.get(s.id)?.data.state.hp.cur, 11, 'сервер не тронут');
+  assert.equal(s.viewChanged, true);
+  // «Играю на сессии»: лист игры возвращается на место
+  s.choose('play');
+  assert.equal(hp(s), 11);
+  hit(s, 1);
+  assert.equal(readLocal(d.kv, s.id)?.hero.state.hp.cur, 10);
+  // в течение 3 часов в новой вкладке спрашивать не надо
+  d.time.tick(PLAY_MS - 1000);
+  const s2 = await openHero(s0.id, { ...d, tab: memKV() });
+  assert.equal(s2?.mode, 'play');
+});
+
+test('режим: «Играю и оставляю то, что на экране» сохраняет изменения просмотра', async () => {
+  const d = device(null);
+  const s0 = createHero(heroA(), d);
+  s0.choose('view');
+  hit(s0, 3);
+  assert.equal(readLocal(d.kv, s0.id)?.hero.state.hp.cur, 11);
+  s0.choose('play', { keep: true });
+  assert.equal(hp(s0), 8);
+  assert.equal(readLocal(d.kv, s0.id)?.hero.state.hp.cur, 8);
+  // выбор «Смотрю» стирает память об игре: новая вкладка снова спросит
+  s0.choose('view');
+  assert.equal(d.kv.getItem(MODE_KEY.play(s0.id)), null);
+  const s1 = await openHero(s0.id, { ...d, tab: memKV() });
+  assert.equal(s1?.mode, null);
+});
+
+test('перенос ссылкой: на новом телефоне героя нет → берём с сервера', async () => {
+  const cloud = memCloud();
+  const a = device(cloud);
+  const s = createHero(heroA(), a);
+  await s.ready;
+  hit(s, 2);
+  await s.flush();
+  assert.equal(s.link('https://x/app/'), `https://x/app/?h=${s.id}`);
+  const b = device(cloud);
+  const t = await openHero(s.id, b);
+  assert.ok(t);
+  assert.equal(t.from, 'server');
+  assert.equal(hp(t), 9);
+  assert.equal(t.mode, null, 'на чужом устройстве сначала спрашиваем режим');
+  assert.equal(readLocal(b.kv, s.id)?.hero.state.hp.cur, 9);
+  // нет сети и нет героя на телефоне → null, экран скажет, что сделать
+  cloud.st.online = false;
+  assert.equal(await openHero(s.id, device(cloud)), null);
+});
+
+test('играли на другом устройстве: при открытии берём новее с сервера и сообщаем экрану', async () => {
+  const cloud = memCloud();
+  const a = device(cloud);
+  const s = createHero(heroA(), a);
+  await s.ready;
+  s.close();
+  const b = device(cloud);
+  const t = await openHero(s.id, b);
+  assert.ok(t);
+  t.choose('play');
+  hit(t, 5);
+  await t.flush();
+  let told = 0;
+  const back = await openHero(s.id, { ...a, onChange: () => told++ });
+  assert.ok(back);
+  await back.ready;
+  assert.equal(hp(back), 6);
+  assert.equal(told, 1);
+  assert.equal(readLocal(a.kv, s.id)?.rev, 2);
+});
+
+test('оба устройства играли без сети: телефон главный, запись сервера уходит в историю', async () => {
+  const cloud = memCloud();
+  const a = device(cloud);
+  const s = createHero(heroA(), a);
+  await s.ready;
+  const b = device(cloud);
+  const t = await openHero(s.id, b);
+  assert.ok(t);
+  t.choose('play');
+  hit(t, 5);
+  await t.flush(); // сервер: 6 хитов, rev 2
+  cloud.st.online = false;
+  hit(s, 1); // телефон A: 10 хитов, видел rev 1
+  cloud.st.online = true;
+  await s.flush();
+  assert.equal(cloud.rows.get(s.id)?.data.state.hp.cur, 10);
+  const lost = cloud.history.find((x) => x.why === 'conflict');
+  assert.equal(lost?.data.state.hp.cur, 6, 'запись другого устройства не потерялась');
+});
+
+test('шаг во время ответа сервера тоже уходит, «ждёт сервера» не снимается раньше времени', async () => {
+  const cloud = memCloud();
+  const d = device(cloud);
+  const s = createHero(heroA(), d);
+  await s.ready;
+  hit(s, 1);
+  cloud.hold();
+  const p = s.flush();
+  await settle();
+  hit(s, 1);
+  cloud.release();
+  await p;
+  await settle();
+  assert.equal(cloud.rows.get(s.id)?.data.state.hp.cur, 9);
+  assert.equal(s.status().server, 'same');
+});
+
+test('телефон: испорченная запись → берём прошлую удачную; место кончилось → без шагов отмены', () => {
+  const kv = memKV();
+  const hero = heroA();
+  writeLocal(kv, 'h1', { hero, past: [], rev: 0, dirty: false, at: 1 });
+  writeLocal(kv, 'h1', { hero: { ...hero, state: { ...hero.state, hp: { cur: 5, temp: 0 } } }, past: [], rev: 0, dirty: false, at: 2 });
+  kv.setItem(KEY.hero('h1'), '{сломано');
+  const r = readLocal(kv, 'h1');
+  assert.equal(r?.hero.state.hp.cur, 11);
+  assert.equal(r?.dirty, true);
+
+  const small = memKV({ full: 9000 });
+  const big = Array.from({ length: 10 }, () => hero);
+  const w = writeLocal(small, 'h2', { hero, past: big, rev: 0, dirty: true, at: 1 });
+  assert.deepEqual(w, { ok: true, trimmed: true });
+  assert.equal(readLocal(small, 'h2')?.past.length, 0);
+  assert.equal(readLocal(small, 'h2')?.hero.who.name, 'Искра');
+});
+
+test('все ключи хранилища с приставкой app- (старые листы на том же адресе не задеты)', async () => {
+  const cloud = memCloud();
+  const d = device(cloud);
+  const s = createHero(heroA(), d);
+  await s.ready;
+  s.choose('view');
+  s.choose('play');
+  hit(s, 1);
+  for (const k of [...d.kv.m.keys(), ...d.tab.m.keys()]) assert.match(k, /^app-/);
+});
+
+test('формат: нынешний не трогаем, новее приложения — только смотреть', async () => {
+  assert.deepEqual(upgrade(heroA()).changed, false);
+  assert.equal(upgrade({ fmt: FMT + 1 }).newer, true);
+  assert.ok(upgrade({}).bad);
+  const d = device(null);
+  const newer = { ...heroA(), fmt: FMT + 1 };
+  writeLocal(d.kv, 'n1', { hero: newer, past: [], rev: 0, dirty: false, at: 1 });
+  const s = await openHero('n1', d);
+  assert.ok(s);
+  assert.equal(s.readonly, true);
+  s.choose('play');
+  assert.equal(s.mode, 'view');
+  hit(s, 1);
+  assert.equal(readLocal(d.kv, 'n1')?.hero.fmt, FMT + 1, 'запись новее не перезаписана');
+});
