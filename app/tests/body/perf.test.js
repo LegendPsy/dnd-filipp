@@ -137,6 +137,8 @@ test('измеритель считает кадр и не меняет карт
   const sum = (/** @type {Record<string, number>} */ o) => Object.values(o).reduce((a, b) => a + b, 0);
   assert.ok(Math.abs(sum(on.mats) - on.px) < 1 && Math.abs(sum(on.tags) - on.px) < 1, 'точки по материалам и по рисункам не сходятся с общим числом');
   assert.ok(on.mats.acidPool > 0 && on.tags.acid > 0, `нет кислоты в счётчиках: ${JSON.stringify(on.mats)}`);
+  // свой счёт измеритель меряет отдельно (self) и во время страницы (js) не кладёт
+  assert.ok(Number.isFinite(on.self) && on.self >= 0 && Number.isFinite(on.js) && on.js >= 0, `время страницы ${on.js} мс, свой счёт ${on.self} мс`);
   assert.equal(await inkHash(page), before, 'с включённым измерителем картинка другая');
 
   const prof = await page.evaluate(() => /** @type {any} */ (window).__stand.strikes.overlay.meter.profile({ ms: 2 }));
@@ -252,6 +254,16 @@ test('стенд: ?perf=1 показывает счётчики и кнопку 
   });
   assert.ok(k.frames > 30 && k.mpx[1] > 0 && k.calls[1] > 0 && k.heavy && k.heavy.top.length, JSON.stringify(k));
   assert.ok(k.scale.length >= 1 && k.curve.length >= 3, 'нет кривой времени или замера по чёткости');
+  // ступени ускорений: каждая мерится дважды (туда и обратно), в строке среднее и расхождение двух замеров
+  assert.deepEqual(
+    k.tune.map((/** @type {any[]} */ t) => t[0]),
+    ['off', 'scissor', 'kids', 'all', 'split'],
+    `ступени ускорений: ${JSON.stringify(k.tune)}`,
+  );
+  assert.ok(
+    k.tune.every((/** @type {any[]} */ t) => t.length === 6 && t[1] > 0 && t[2] >= 0 && t[5] >= 0),
+    `у ступени нет времени или расхождения: ${JSON.stringify(k.tune)}`,
+  );
   // начало удара по частям: первый удар, повтор, после смены карточки — по восемь первых кадров
   assert.deepEqual([k.start.length, k.again.length, k.fresh.length], [8, 8, 8], `начало удара: ${JSON.stringify([k.start, k.again, k.fresh])}`);
   const idle = await page.evaluate(() => {
@@ -259,6 +271,60 @@ test('стенд: ?perf=1 показывает счётчики и кнопку 
     return { awake: S.world.awake, busy: S.strikes.busy };
   });
   assert.deepEqual(idle, { awake: false, busy: false }, 'после замера мир не уснул');
+  // страница запомнила, сколько длилась подготовка эффектов: с неё начинается список загрузок «Замера»
+  const load = await page.evaluate(() => ({
+    loaded: /** @type {any} */ (window).__stand.loaded,
+    loads: JSON.parse(sessionStorage.getItem('app-stand-loads') ?? 'null'),
+  }));
+  assert.ok(load.loaded && load.loaded.warm >= 0 && load.loaded.ready >= load.loaded.warm, `нет времени подготовки эффектов: ${JSON.stringify(load.loaded)}`);
+  assert.deepEqual(load.loads, [['perf', Math.round(load.loaded.warm), Math.round(load.loaded.ready)]], 'загрузка страницы не записана для отчёта');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('замер плавности: в отчёте видно, где опоздали кадры, какими промежутками они шли и снималась ли карточка в миг удара', async () => {
+  // настоящее время: «Все» 13 видов подряд, около 18 секунд. Числа здесь от машины
+  // зависят, поэтому проверяем только то, что отчёт собран целиком и сам с собой сходится
+  const context = await stand.browser.newContext(light());
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  await page.goto(stand.url + '?perf=1');
+  await waitReady(page);
+  await page.waitForFunction(() => /** @type {any} */ (window).__stand.perf, null, { timeout: 60000 });
+  const got = await page.evaluate(async () => {
+    const S = /** @type {any} */ (window).__stand;
+    const real = await S.perf.realRun(S);
+    return {
+      real,
+      text: S.perf.summary({ real, loads: [['perf', 1200, 1500], ['1', 300, 500], ['2', 310, 520]] }, S),
+    };
+  });
+  const R = got.real;
+  assert.ok(R.frames > 200, `кадров мало: ${R.frames}`);
+  // какими промежутками шли кадры: все кадры до одного
+  const counted = R.hist.reduce((/** @type {number} */ n, /** @type {number[]} */ h) => n + h[1], 0);
+  assert.equal(counted, R.frames, 'в промежутках кадров посчитаны не все кадры');
+  assert.deepEqual(
+    R.hist.map((/** @type {number[]} */ h) => h[0]),
+    [...R.hist.map((/** @type {number[]} */ h) => h[0])].sort((a, b) => a - b),
+    'промежутки не по порядку',
+  );
+  // где опоздали кадры: вид урона, миг от начала его удара, длина; самые долгие первыми
+  assert.ok(Array.isArray(R.late) && R.late.length <= 24, JSON.stringify(R.late));
+  for (const [kind, at, ms] of R.late) {
+    assert.ok(stand.order.includes(kind), `нет такого вида урона: ${kind}`);
+    // долгий кадр дольше предела мира в тот миг, а предел не бывает меньше 20 мс
+    assert.ok(at >= 0 && ms >= 20 && ms <= R.peak, `долгий кадр записан неверно: ${JSON.stringify([kind, at, ms])}`);
+  }
+  assert.deepEqual(
+    R.late.map((/** @type {any[]} */ l) => l[2]),
+    [...R.late.map((/** @type {any[]} */ l) => l[2])].sort((a, b) => b - a),
+    'долгие кадры идут не от самого долгого',
+  );
+  // снимки тел: после загрузки с прогревом всё снято заранее, в миг удара снимать нечего
+  assert.deepEqual(R.snaps, [0, 0], 'карточку пришлось снимать во время прогона');
+  assert.match(got.text, /Подготовка эффектов при открытии страницы: 1200 мс \(страница готова через 1500 мс\); при перезагрузках 300, 310 мс\./);
+  assert.match(got.text, /Карточку пришлось снимать в миг удара: 0 раз\./);
   assert.deepEqual(errors, []);
   await context.close();
 });

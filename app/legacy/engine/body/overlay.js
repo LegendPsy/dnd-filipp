@@ -36,6 +36,7 @@ export function createOverlay(scene, opts = {}) {
     let capDpr = (_a = opts.maxDpr) !== null && _a !== void 0 ? _a : 3;
     let meterOn = false;
     let drawMs = 0;
+    let drawSelf = 0;
     let W = 0;
     let H = 0;
     let dpr = 1;
@@ -135,6 +136,8 @@ export function createOverlay(scene, opts = {}) {
         const scale = Math.max(1, Math.min(full, Math.sqrt(SNAP_PX / (b.rect.w * b.rect.h))));
         return { key: `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`, scale };
     }
+    const snapCount = { hot: 0, calm: 0 };
+    let presnapNow = false;
     function snap(b) {
         const k = snapKey(b);
         if (!k)
@@ -142,6 +145,10 @@ export function createOverlay(scene, opts = {}) {
         const got = snaps.get(b);
         if (got && got.key === k.key)
             return got.snap;
+        if (presnapNow)
+            snapCount.calm++;
+        else
+            snapCount.hot++;
         const els = new Set(world.bodies.map((q) => q.el));
         const s = snapBody(b, k.scale, (e) => els.has(e));
         snaps.set(b, { key: k.key, snap: s });
@@ -160,7 +167,14 @@ export function createOverlay(scene, opts = {}) {
             const el = (b.el);
             if (el.getAnimations && el.getAnimations({ subtree: true }).length)
                 return false;
-            const s = snap(b);
+            presnapNow = true;
+            let s = null;
+            try {
+                s = snap(b);
+            }
+            finally {
+                presnapNow = false;
+            }
             if (s && glx && glx.preload)
                 glx.preload(s.canvas);
             return false;
@@ -290,9 +304,12 @@ export function createOverlay(scene, opts = {}) {
             for (const it of items)
                 it.gl = false;
         if (meterOn) {
+            if (glx)
+                glx.meter.self = 0;
             const t0 = performance.now();
             drawGL();
-            drawMs = performance.now() - t0;
+            drawSelf = glx ? glx.meter.self : 0;
+            drawMs = Math.max(0, performance.now() - t0 - drawSelf);
         }
         else
             drawGL();
@@ -542,6 +559,9 @@ export function createOverlay(scene, opts = {}) {
         get presnapping() {
             return presnapLoop;
         },
+        get snaps() {
+            return { ...snapCount };
+        },
         presnap() {
             let done = false;
             for (let i = 0; i <= world.bodies.length && !done; i++)
@@ -557,6 +577,7 @@ export function createOverlay(scene, opts = {}) {
                 w: glx ? glx.canvas.width : cv.width,
                 h: glx ? glx.canvas.height : cv.height,
                 js: drawMs,
+                self: drawSelf,
                 calls: m ? m.calls : 0,
                 verts: m ? m.verts : 0,
                 px: m ? m.px : 0,
@@ -575,9 +596,12 @@ export function createOverlay(scene, opts = {}) {
             try {
                 const n = (_a = o.js) !== null && _a !== void 0 ? _a : 4;
                 const t0 = performance.now();
-                for (let i = 0; i < n; i++)
+                let self = 0;
+                for (let i = 0; i < n; i++) {
                     draw();
-                const js = (performance.now() - t0) / n;
+                    self += drawSelf;
+                }
+                const js = Math.max(0, performance.now() - t0 - self) / n;
                 return { js, ...glx.profile(o) };
             }
             finally {

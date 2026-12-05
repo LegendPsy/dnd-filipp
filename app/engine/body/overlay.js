@@ -99,6 +99,8 @@ export function createOverlay(scene, opts = {}) {
   let meterOn = false;
   /** Сколько мс страница рисовала прошлый кадр WebGL: сбор фигур и отправка видеокарте (без её работы). */
   let drawMs = 0;
+  /** Сколько мс прошлого кадра ушло на собственный счёт измерителя (в drawMs не входит). */
+  let drawSelf = 0;
   let W = 0;
   let H = 0;
   let dpr = 1;
@@ -264,12 +266,22 @@ export function createOverlay(scene, opts = {}) {
     return { key: `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`, scale };
   }
 
+  /**
+   * Сколько снимков тел снято с загрузки страницы: hot — в миг удара (рисунок
+   * попросил, а готового не было), calm — заранее, в покое. Для измерителя:
+   * снимок в миг удара это работа страницы в кадре контакта.
+   */
+  const snapCount = { hot: 0, calm: 0 };
+  let presnapNow = false;
+
   /** @param {Body} b */
   function snap(b) {
     const k = snapKey(b);
     if (!k) return null;
     const got = snaps.get(b);
     if (got && got.key === k.key) return got.snap;
+    if (presnapNow) snapCount.calm++;
+    else snapCount.hot++;
     const els = new Set(world.bodies.map((q) => q.el));
     const s = snapBody(b, k.scale, (e) => els.has(e));
     snaps.set(b, { key: k.key, snap: s });
@@ -293,7 +305,13 @@ export function createOverlay(scene, opts = {}) {
       if (got && got.key === k.key) continue;
       const el = /** @type {HTMLElement} */ (b.el);
       if (el.getAnimations && el.getAnimations({ subtree: true }).length) return false;
-      const s = snap(b);
+      presnapNow = true;
+      let s = null;
+      try {
+        s = snap(b);
+      } finally {
+        presnapNow = false;
+      }
       if (s && glx && glx.preload) glx.preload(s.canvas);
       return false;
     }
@@ -426,9 +444,13 @@ export function createOverlay(scene, opts = {}) {
     // потерян контекст WebGL: всё, что было там, дальше рисует 2D
     if (glx && glx.lost) for (const it of items) it.gl = false;
     if (meterOn) {
+      // кадр без рисунков WebGL до счёта не доходит: прошлое число не должно остаться
+      if (glx) glx.meter.self = 0;
       const t0 = performance.now();
       drawGL();
-      drawMs = performance.now() - t0;
+      // без собственного счёта измерителя (площади треугольников): это не работа кадра
+      drawSelf = glx ? glx.meter.self : 0;
+      drawMs = Math.max(0, performance.now() - t0 - drawSelf);
     } else drawGL();
     const any2d = items.some((it) => !it.gl);
     if (!any2d) {
@@ -729,6 +751,10 @@ export function createOverlay(scene, opts = {}) {
     get presnapping() {
       return presnapLoop;
     },
+    /** Сколько снимков тел снято с загрузки страницы: hot — в миг удара, calm — заранее, в покое. */
+    get snaps() {
+      return { ...snapCount };
+    },
     presnap() {
       let done = false;
       for (let i = 0; i <= world.bodies.length && !done; i++) done = presnapOne();
@@ -737,7 +763,8 @@ export function createOverlay(scene, opts = {}) {
       return done;
     },
     /**
-     * Счётчики прошлого нарисованного кадра: js — мс страницы на рисование;
+     * Счётчики прошлого нарисованного кадра: js — мс страницы на рисование
+     * (без собственного счёта измерителя: он в self);
      * calls — вызовов рисования; verts — вершин; px — закрашено точек холста
      * (всего, по материалам mats и по рисункам tags); masks — сколько раз за
      * кадр отмечали в трафарете детей тела.
@@ -750,6 +777,7 @@ export function createOverlay(scene, opts = {}) {
         w: glx ? glx.canvas.width : cv.width,
         h: glx ? glx.canvas.height : cv.height,
         js: drawMs,
+        self: drawSelf,
         calls: m ? m.calls : 0,
         verts: m ? m.verts : 0,
         px: m ? m.px : 0,
@@ -773,8 +801,13 @@ export function createOverlay(scene, opts = {}) {
       try {
         const n = o.js ?? 4;
         const t0 = performance.now();
-        for (let i = 0; i < n; i++) draw();
-        const js = (performance.now() - t0) / n;
+        let self = 0;
+        for (let i = 0; i < n; i++) {
+          draw();
+          self += drawSelf;
+        }
+        // время страницы без собственного счёта измерителя
+        const js = Math.max(0, performance.now() - t0 - self) / n;
         return { js, ...glx.profile(o) };
       } finally {
         env.dt = dt;

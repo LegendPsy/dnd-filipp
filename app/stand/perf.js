@@ -11,14 +11,18 @@
 //             начало удара трижды: первый удар на свежей странице (start), тот
 //             же удар повторно (again) и после того, как снимки тел забыты (fresh);
 //   ?bench=2  замер плавности в настоящем времени без ускорений движка
-//             (?off=…): «Все» 13 видов подряд, доля долгих кадров и первые
-//             кадры каждого удара, как их видит страница (head);
+//             (?off=…): «Все» 13 видов подряд, доля долгих кадров, первые
+//             кадры каждого удара, как их видит страница (head), где случились
+//             долгие кадры (late), какими промежутками шли кадры (hist) и
+//             сколько раз карточку пришлось снимать в миг удара (snaps);
 //   ?bench=3  то же с ускорениями; в конце общий отчёт с кнопкой «Скопировать».
+//             В отчёте ещё loads: сколько длилась подготовка эффектов при каждой
+//             загрузке страницы (прогрев материалов и снимки карточек).
 //
 // Кнопка «Замер» сама проходит все три шага (страница трижды перезагрузится).
 // Тот же замер по слоям зовёт tools/perf.js (npm run perf) в браузере проверок.
 
-/** @typedef {{world: any, clock: any, strikes: any, strikeAt: Function, setMode: Function, DAMAGE: Record<string, any>, DAMAGE_ORDER: string[]}} Stand */
+/** @typedef {{world: any, clock: any, strikes: any, strikeAt: Function, setMode: Function, DAMAGE: Record<string, any>, DAMAGE_ORDER: string[], loaded?: {warm: number, ready: number, draw: boolean}}} Stand */
 
 /** Кадры, на которых кадр меряется целиком и по слоям (чаще в начале: там самое тяжёлое). */
 export const SAMPLES = [2, 5, 9, 15, 24, 36, 54, 80, 120, 180, 260];
@@ -27,7 +31,13 @@ const FRAME = 1000 / 60;
 const START = 8;
 /** Сколько первых кадров каждого удара запоминает замер плавности (настоящее время). */
 const HEAD = 10;
+/** Сколько самых долгих настоящих кадров прогона идёт в отчёт. */
+const LATE = 24;
 const STORE = 'app-stand-bench';
+/** Здесь копятся загрузки страницы за один «Замер» (loads в отчёте). */
+const LOADS = 'app-stand-loads';
+/** Версия отчёта: 4 — с late, hist, snaps и loads. */
+const VERSION = 4;
 /**
  * Ускорения движка по ступеням (engine/body/gl/layer.js, TUNE): тот же кадр
  * меряется без них, с каждой следующей ступенью, со всеми включёнными по
@@ -109,15 +119,17 @@ export async function profileKind(S, kind, o = {}) {
     for (let f = 1; f <= 900; f++) {
       const t0 = performance.now();
       S.clock.advance(FRAME);
+      const L = M.last;
+      // собственный счёт измерителя (площади треугольников) в цену кадра не входит
+      const self = L.items ? L.self : 0;
       // начало удара: первые кадры меряем вместе с видеокартой (снимок карточки, заливка
       // картинок, первое рисование материалом) — это миг контакта, рывок тут виден сильнее всего
       if (f <= START) {
         M.sync();
-        start.push(performance.now() - t0);
-        firsts += M.last.firsts;
+        start.push(Math.max(0, performance.now() - t0 - self));
+        firsts += L.firsts;
       }
-      const tick = performance.now() - t0;
-      const L = M.last;
+      const tick = Math.max(0, performance.now() - t0 - self);
       if (L.items) frames.push({ tick, js: L.js, calls: L.calls, verts: L.verts, px: L.px });
       if (at.includes(f) && S.strikes.overlay.busy) {
         const stop = each(f);
@@ -147,7 +159,7 @@ export async function profileKind(S, kind, o = {}) {
   let runs = [];
   /** @type {[number, number][]} */
   const scale = [];
-  /** @type {[string, number, number, number, number][]} */
+  /** @type {[string, number, number, number, number, number][]} */
   const tune = [];
   if (heavy) {
     await play([heavy.f], () => {
@@ -160,10 +172,21 @@ export async function profileKind(S, kind, o = {}) {
         /** @type {Record<string, boolean|null>} */
         const T = M.tune;
         const keep = { ...T };
-        for (const [name, on] of TUNES) {
+        // ступени меряем дважды, туда и обратно: цена кадра за время замера плывёт (телефон
+        // греется, видеокарта меняет обороты), и на одном проходе это выглядит как цена
+        // выключателя. Среднее двух проходов ровный уплыв гасит, а их разница его показывает
+        /** @type {Record<string, number[][]>} */
+        const got = {};
+        for (const [name, on] of [...TUNES, ...[...TUNES].reverse()]) {
           for (const k of SWITCHES) T[k] = on.includes(k);
           const q = M.profile({ ms: o.ms ?? 10, runs: false });
-          if (q) tune.push([name, r(q.frame), r(q.js), r(M.last.px / 1e6), M.last.calls]);
+          if (q) (got[name] ??= []).push([q.frame, q.js, M.last.px / 1e6, M.last.calls]);
+        }
+        for (const [name] of TUNES) {
+          const g = got[name];
+          if (!g) continue;
+          const mean = (/** @type {number} */ i) => g.reduce((s, x) => s + x[i], 0) / g.length;
+          tune.push([name, r(mean(0)), r(mean(1)), r(g[0][2]), g[0][3], r(Math.abs(g[0][0] - g[g.length - 1][0]))]);
         }
         Object.assign(T, keep);
         M.profile({ ms: 1, runs: false });
@@ -257,7 +280,12 @@ export async function profileKind(S, kind, o = {}) {
       : null,
     /** самый тяжёлый кадр в разной чёткости: [чёткость, мс] */
     scale,
-    /** самый тяжёлый кадр без ускорений движка и с ними: [что включено, мс кадра, мс страницы, млн точек, вызовов] */
+    /**
+     * самый тяжёлый кадр без ускорений движка и с ними: [что включено, мс кадра, мс страницы,
+     * млн точек, вызовов, расхождение]. Каждая ступень мерится дважды (туда и обратно), мс это
+     * среднее; расхождение — на сколько мс разошлись два замера: разнице между ступенями
+     * меньше расхождения верить нельзя
+     */
     tune,
   };
 }
@@ -297,6 +325,21 @@ export function realRun(S) {
   const head = {};
   /** Самый долгий настоящий промежуток между кадрами, мс. */
   let peak = 0;
+  /**
+   * Долгие настоящие кадры: [вид урона, мс от начала его удара, длина мс].
+   * Так видно, где кадр опоздал: в миг контакта (первые десятки мс) или посреди
+   * удара (тогда это не начало удара, а, например, уборка мусора страницы).
+   * @type {[string, number, number][]}
+   */
+  const late = [];
+  /**
+   * Сколько раз встретился каждый настоящий промежуток между кадрами (целые мс).
+   * По нему видно, как рисует экран: 16–17 мс это 60 кадров в секунду, 33 — режим
+   * экономии батареи, 8 — экран 120 Гц; и как часто кадр приходит раньше срока.
+   * @type {Record<number, number>}
+   */
+  const hist = {};
+  const snaps0 = strikes.overlay.meter.snaps;
   let first = true;
   let lastAt = 0;
   // удары «Все» идут по времени мира (world.after): по нему и узнаём, чей сейчас кадр
@@ -308,9 +351,13 @@ export function realRun(S) {
       gaps.push(dt);
       const real = now - lastAt;
       if (real > peak) peak = real;
-      const kind = S.DAMAGE_ORDER[Math.min(S.DAMAGE_ORDER.length - 1, Math.floor((world.time - t0) / 1250))];
+      const i = Math.min(S.DAMAGE_ORDER.length - 1, Math.floor((world.time - t0) / 1250));
+      const kind = S.DAMAGE_ORDER[i];
       const h = (head[kind] ??= []);
-      if (h.length < HEAD) h.push(Math.round(real));
+      const ms = Math.round(real);
+      if (h.length < HEAD) h.push(ms);
+      hist[ms] = (hist[ms] ?? 0) + 1;
+      if (real > world.slowLimit) late.push([kind, Math.round(world.time - t0 - i * 1250), ms]);
       if (dt > world.slowLimit) where[kind] = (where[kind] ?? 0) + 1;
     }
     lastAt = now;
@@ -325,6 +372,7 @@ export function realRun(S) {
       const sorted = [...gaps].sort((a, b) => a - b);
       const at = (/** @type {number} */ q) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
       const slow = gaps.filter((g) => g > world.slowLimit).length;
+      const snaps = strikes.overlay.meter.snaps;
       resolve({
         frames: gaps.length,
         step: r(Number.isFinite(world.frameStep) ? world.frameStep : 0),
@@ -341,6 +389,14 @@ export function realRun(S) {
         dpr: strikes.overlay.dpr,
         where,
         head,
+        /** долгие настоящие кадры, самые долгие первыми: [вид, мс от начала его удара, длина мс] */
+        late: late.sort((a, b) => b[2] - a[2]).slice(0, LATE),
+        /** какими промежутками шли кадры: [мс, сколько раз] */
+        hist: Object.entries(hist)
+          .map(([ms, n]) => [Number(ms), n])
+          .sort((a, b) => a[0] - b[0]),
+        /** снимков тел за прогон: [в миг удара, заранее в покое] */
+        snaps: [snaps.hot - snaps0.hot, snaps.calm - snaps0.calm],
       });
     };
     setTimeout(done, S.DAMAGE_ORDER.length * 1250 + 1500);
@@ -450,6 +506,37 @@ function panel() {
   return { box, head, text };
 }
 
+/**
+ * Запомнить, сколько длилась подготовка эффектов при этой загрузке страницы
+ * (сборка материалов, прогрев рисованием, снимки карточек: stand.js):
+ * [шаг, мс подготовки, мс от начала загрузки до готовности]. Шаг «perf» это
+ * страница, с которой нажимают «Замер» (с неё список начинается заново),
+ * дальше шаги 1, 2 и 3. Первая строка ближе всего к тому, что видит игрок,
+ * когда открывает страницу; остальные три — перезагрузки подряд.
+ * @param {Stand} S @param {string} tag
+ */
+function noteLoad(S, tag) {
+  const L = S.loaded;
+  if (!L) return;
+  try {
+    const list = tag === 'perf' ? [] : JSON.parse(sessionStorage.getItem(LOADS) ?? '[]');
+    list.push([tag, Math.round(L.warm), Math.round(L.ready)]);
+    sessionStorage.setItem(LOADS, JSON.stringify(list.slice(-8)));
+  } catch {
+    /* хранилище закрыто — в отчёте не будет времени загрузки */
+  }
+}
+
+/** Загрузки страницы за этот «Замер». @returns {any[][]} */
+function loads() {
+  try {
+    const list = JSON.parse(sessionStorage.getItem(LOADS) ?? '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Подождать кадр браузера (чтобы строка хода успела показаться). */
 const breath = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
@@ -477,7 +564,7 @@ async function benchLayers(S) {
   }
   const L = S.strikes.overlay.meter.last;
   try {
-    sessionStorage.setItem(STORE, JSON.stringify({ v: 3, when: new Date().toISOString(), ...deviceInfo(S), canvas: [L.w, L.h], kinds, panel: onPanel }));
+    sessionStorage.setItem(STORE, JSON.stringify({ v: VERSION, when: new Date().toISOString(), ...deviceInfo(S), canvas: [L.w, L.h], kinds, panel: onPanel }));
   } catch {
     /* хранилище закрыто — второй шаг покажет только плавность */
   }
@@ -502,8 +589,18 @@ export function summary(rep, S) {
       .sort((a, b) => b[1] - a[1])[0];
     if (jerk) lines.push(`Самый долгий кадр в начале удара (настоящее время): ${S.DAMAGE[jerk[0]]?.name ?? jerk[0]}, ${jerk[1]} мс.`);
   }
+  if (real?.late?.length) {
+    const [kind, at, ms] = real.late[0];
+    lines.push(`Самый долгий кадр за прогон: ${S.DAMAGE[kind]?.name ?? kind}, через ${at} мс после начала удара, ${ms} мс.`);
+  }
+  if (real?.snaps) lines.push(`Карточку пришлось снимать в миг удара: ${real.snaps[0]} раз.`);
   const was = rep.realOff;
   if (was) lines.push(`Без ускорений движка было: долгих ${was.slow} из ${was.frames} (${was.share}%), худший кадр ${was.peak ?? was.max} мс.`);
+  if (rep.loads?.length) {
+    const [, warm, ready] = rep.loads[0];
+    const rest = rep.loads.slice(1).map((/** @type {any[]} */ l) => l[1]);
+    lines.push(`Подготовка эффектов при открытии страницы: ${warm} мс (страница готова через ${ready} мс)` + (rest.length ? `; при перезагрузках ${rest.join(', ')} мс.` : '.'));
+  }
   if (rep.kinds) {
     // самые тяжёлые кадры всех видов вместе: без ускорений и с ними
     let off = 0;
@@ -562,7 +659,7 @@ async function benchReal(S, last) {
   } catch {
     rep = {};
   }
-  if (!rep.ua) rep = { v: 3, when: new Date().toISOString(), ...deviceInfo(S) };
+  if (!rep.ua) rep = { v: VERSION, when: new Date().toISOString(), ...deviceInfo(S) };
   await breath();
   if (!last) {
     rep.realOff = await realRun(S);
@@ -578,6 +675,7 @@ async function benchReal(S, last) {
     return;
   }
   rep.real = await realRun(S);
+  rep.loads = loads();
   ui.box.style.bottom = '0';
   ui.head.textContent = 'Замер готов';
   const json = JSON.stringify(rep);
@@ -614,6 +712,7 @@ async function benchReal(S, last) {
  */
 export function start(S, q) {
   const bench = q.get('bench');
+  noteLoad(S, bench ?? 'perf');
   if (bench === '1') void benchLayers(S);
   else if (bench === '2') void benchReal(S, false);
   else if (bench === '3') void benchReal(S, true);

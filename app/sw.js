@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'c5c91beea72f';
+const VERSION = '16aadb392496';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -29,7 +29,7 @@ const FILES = {
  "engine/body/gl/land/poison.js": "9dd835a4924fda58",
  "engine/body/gl/land/slash.js": "f56ed0d9c2c12c4b",
  "engine/body/gl/land/sound.js": "333ca3b7553d2705",
- "engine/body/gl/layer.js": "40345139bc7c08d3",
+ "engine/body/gl/layer.js": "a4b89d75d630a1f8",
  "engine/body/gl/necro.js": "22ceea5892252737",
  "engine/body/gl/pierce.js": "e5c427f2caec0314",
  "engine/body/gl/poison.js": "a7be8f060d6a8e84",
@@ -43,7 +43,7 @@ const FILES = {
  "engine/body/ice.js": "914446424168ef38",
  "engine/body/index.js": "869ab6b621a7e953",
  "engine/body/kinds.js": "c5ccff347d48b8ec",
- "engine/body/overlay.js": "999ae71440d8cee3",
+ "engine/body/overlay.js": "505f51a66aea876e",
  "engine/body/paint.js": "00a7ad5c6ddb39c4",
  "engine/body/rand.js": "baffc2e0ece6dde3",
  "engine/body/react.js": "12142ad7a85a5850",
@@ -70,11 +70,11 @@ const FILES = {
  "engine/format/types.js": "fcc3d82fb692f279",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "a9c7190b6fddb7f8",
+ "engine/shell/loadmap.js": "f187949c72470639",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "0406bef68253945f",
+ "engine/shell/version.js": "a18469215748c026",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -106,9 +106,9 @@ const FILES = {
  "skins/base/emblem.svg": "6eb69eeb093beeec",
  "skins/base/skin.css": "c18f27965e49487b",
  "stand/index.html": "ac388e6d26d8cfd9",
- "stand/perf.js": "9b8f2947b6f6a673",
+ "stand/perf.js": "7b55a326717517aa",
  "stand/stand.css": "b538a3d3e1571006",
- "stand/stand.js": "4d22691cece0e6c4",
+ "stand/stand.js": "33a5631eb57c6d90",
  "texts/markup.js": "4110bda264d3a0fd",
  "texts/ru/features/class.js": "991136a09fb4dd2e",
  "texts/ru/features/index.js": "53d2d87fc0428b67",
