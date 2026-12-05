@@ -156,4 +156,7 @@ export function walk(sub, bundle, each) {
 }
 
 /** Заклинания других классов, которые нужны расам (E2); внесены тредом «Пробелы рас и предысторий», цифры сверяет spells.test.js. */
+/** Заклинания других классов, которые нужны чертам (тред E8). */
+export const FEAT_SPELLS = ['guidance', 'spare-the-dying', 'command', 'detect-evil-and-good', 'find-familiar', 'goodberry', 'longstrider', 'sanctuary', 'augury', 'nondetection'];
+
 export const RACE_SPELLS = ['arcane-lock', 'faerie-fire', 'entangle', 'spike-growth', 'purify-food-and-drink', 'unseen-servant', 'hunters-mark', 'locate-object', 'animal-friendship', 'speak-with-animals', 'magic-mouth', 'druidcraft', 'detect-poison-and-disease', 'thaumaturgy', 'hellish-rebuke', 'vicious-mockery', 'enthrall', 'armor-of-agathys', 'tensers-floating-disk', 'searing-smite', 'branding-smite', 'pass-without-trace', 'produce-flame', 'create-or-destroy-water', 'hex'];

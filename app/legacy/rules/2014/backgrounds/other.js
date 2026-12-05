@@ -29,25 +29,25 @@ export const other = [
         book: 'bgg', id: 'giant-foundling', n: 'Великаний подкидыш', en: 'Giant Foundling', skills: ['survival', 'intimidation'], langs: ['giant'],
         choose: [langAny('giant-foundling-lang')],
         equip: [{ id: 'backpack' }, { id: 'travelers-clothes' }, named('Небольшой камень или ветка, напоминающие вам о доме'), { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('giant-foundling-feat', 'Удар великанов', { note: 'Даёт черту «Удар великанов»' })],
+        gold: '10 gp', feats: [feat('giant-foundling-feat', 'Удар великанов', { choose: [{ id: 'giant-foundling-feat-pick', n: 'Черта', from: { feats: ['strike-of-the-giants'] } }] })],
     },
     {
         book: 'bgg', id: 'rune-carver', n: 'Резчик рун', en: 'Rune Carver', skills: ['perception', 'history'], langs: ['giant'],
         choose: [toolPick('rune-carver-tool', 'artisan', 'Ремесленные инструменты')],
         equip: [{ any: 'artisan' }, { id: 'small-knife' }, { id: 'whetstone' }, { id: 'common-clothes' }, { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('rune-carver-feat', 'Ваятель рун', { note: 'Даёт черту «Ваятель рун»' })],
+        gold: '10 gp', feats: [feat('rune-carver-feat', 'Ваятель рун', { choose: [{ id: 'rune-carver-feat-pick', n: 'Черта', from: { feats: ['rune-shaper'] } }] })],
     },
     {
         book: 'bmt', id: 'rewarded', n: 'Награждённый', en: 'Rewarded', skills: ['insight', 'persuasion'],
         choose: [toolPick('rewarded-gaming', 'gaming', 'Игровой набор'), langAny('rewarded-lang')],
         equip: [{ id: 'ink' }, { id: 'ink-pen' }, { id: 'paper', n: 5 }, { any: 'gaming' }, { id: 'signet-ring' }, { id: 'fine-clothes' }, { id: 'pouch' }],
-        gold: '18 gp', feats: [feat('fortunes-grin', 'Улыбка Фортуны', { note: 'Даёт одну черту на выбор: Везунчик, Посвящённый в магию или Одарённый' })],
+        gold: '18 gp', feats: [feat('fortunes-grin', 'Улыбка Фортуны', { choose: [{ id: 'fortunes-grin-pick', n: 'Черта', from: { feats: ['lucky', 'magic-initiate', 'skilled'] } }] })],
     },
     {
         book: 'bmt', id: 'ruined', n: 'Разорённый', en: 'Ruined', skills: ['survival', 'stealth'],
         choose: [toolPick('ruined-gaming', 'gaming', 'Игровой набор'), langAny('ruined-lang')],
         equip: [named('Треснувшие песочные часы'), named('Комплект ржавых наручников'), named('Полупустая бутылка'), { id: 'hunting-trap' }, { any: 'gaming' }, { id: 'travelers-clothes' }, { id: 'pouch' }],
-        gold: '13 gp', feats: [feat('ill-survive', 'Я обязательно выживу', { note: 'Даёт одну черту на выбор: Бдительный, Одарённый или Крепкий' })],
+        gold: '13 gp', feats: [feat('ill-survive', 'Я обязательно выживу', { choose: [{ id: 'ill-survive-pick', n: 'Черта', from: { feats: ['alert', 'skilled', 'tough'] } }] })],
     },
     {
         book: 'erlw', id: 'house-agent', n: 'Агент Дома', en: 'House Agent', skills: ['investigation', 'persuasion'],
@@ -76,22 +76,22 @@ export const other = [
         choose: [skillPick('planar-philosopher-skill', 'any'), langAny('planar-philosopher-langs', 2)],
         note: 'Навык по выбору: связанный с вашей фракцией Сигила (таблица принадлежности пока не внесена) или любой другой',
         equip: [named('Портальный ключ'), named('Манифест с изложением вашей философии'), named('Комплект обычной одежды в стиле вашей фракции'), { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('planar-affirmation', 'Утверждение', { note: 'Даёт черту «Наследник Внешних Планов»' })],
+        gold: '10 gp', feats: [feat('planar-affirmation', 'Утверждение', { choose: [{ id: 'planar-affirmation-pick', n: 'Черта', from: { feats: ['scion-of-the-outer-planes'] } }] })],
     },
     {
         book: 'paitm', id: 'gate-warden', n: 'Хранитель врат', en: 'Gate Warden', skills: ['survival', 'persuasion'], choose: [langAny('gate-warden-langs', 2)],
         equip: [named('Связка ключей от неизвестных замков'), { id: 'book' }, { id: 'ink-pen' }, { id: 'ink' }, { id: 'travelers-clothes' }, { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('planar-influence', 'Планарное влияние', { note: 'Даёт черту «Наследник Внешних Планов»' })],
+        gold: '10 gp', feats: [feat('planar-influence', 'Планарное влияние', { choose: [{ id: 'planar-influence-pick', n: 'Черта', from: { feats: ['scion-of-the-outer-planes'] } }] })],
     },
     {
         book: 'sais', id: 'astral-drifter', n: 'Астральный бродяга', en: 'Astral Drifter', skills: ['insight', 'religion'], choose: [langAny('astral-drifter-langs', 2)],
         equip: [{ id: 'travelers-clothes' }, named('Дневник'), { id: 'ink-pen' }, { id: 'ink' }, { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('divine-contact', 'Божественный контакт', { note: 'Даёт черту «Посвящённый в магию» (список жреца)' })],
+        gold: '10 gp', feats: [feat('divine-contact', 'Божественный контакт', { choose: [{ id: 'divine-contact-pick', n: 'Черта', from: { feats: ['magic-initiate'] } }], note: 'класс черты — жрец' })],
     },
     {
         book: 'sais', id: 'wildspacer', n: 'Дикий космонавт', en: 'Wildspacer', skills: ['athletics', 'survival'], tools: ['navigators-tools', 'vehicles-space'],
         equip: [named('Страховочная булавка (дубина)'), { id: 'travelers-clothes' }, { id: 'grappling-hook' }, { id: 'hempen-rope' }, { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('wildspace-adaptation', 'Адаптация Дикого космоса', { note: 'Даёт черту «Крепкий»; невесомость не даёт помехи в рукопашных атаках' })],
+        gold: '10 gp', feats: [feat('wildspace-adaptation', 'Адаптация Дикого космоса', { choose: [{ id: 'wildspace-adaptation-pick', n: 'Черта', from: { feats: ['tough'] } }], note: 'невесомость не даёт помехи в рукопашных атаках' })],
     },
     {
         book: 'vrgr', id: 'investigator', n: 'Следователь', en: 'Investigator', skills: [], tools: ['disguise-kit', 'thieves-tools'],
@@ -112,12 +112,12 @@ export const other = [
     {
         book: 'dsotdq', id: 'mage-of-high-sorcery', n: 'Маг Высшего Волшебства', en: 'Mage of High Sorcery', skills: ['history', 'arcana'], choose: [langAny('high-sorcery-langs', 2)],
         equip: [{ id: 'ink' }, { id: 'ink-pen' }, { id: 'common-clothes' }, { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('high-sorcery-initiate', 'Посвящённый в Высшее волшебство', { note: 'Даёт черту «Посвящённый в Высшее волшебство»' })],
+        gold: '10 gp', feats: [feat('high-sorcery-initiate', 'Посвящённый в Высшее волшебство', { choose: [{ id: 'high-sorcery-initiate-pick', n: 'Черта', from: { feats: ['initiate-of-high-sorcery'] } }] })],
     },
     {
         book: 'dsotdq', id: 'knight-of-solamnia', n: 'Соламнийский Рыцарь', en: 'Knight of Solamnia', skills: ['athletics', 'survival'], choose: [langAny('solamnia-langs', 2)],
         equip: [named('Знак отличия'), { id: 'playing-card-set' }, { id: 'common-clothes' }, { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('solamnic-squire', 'Оруженосец Соламнии', { note: 'Даёт черту «Оруженосец рыцаря Соламнии»' })],
+        gold: '10 gp', feats: [feat('solamnic-squire', 'Оруженосец Соламнии', { choose: [{ id: 'solamnic-squire-pick', n: 'Черта', from: { feats: ['squire-of-solamnia'] } }] })],
     },
     {
         book: 'gos', id: 'smuggler', n: 'Контрабандист', en: 'Smuggler', skills: ['athletics', 'deception'], tools: ['vehicles-water'],
@@ -142,29 +142,29 @@ export const other = [
     {
         book: 'scc', id: 'witherbloom-student', n: 'Студент Визерблума', en: 'Witherbloom Student', skills: ['nature', 'survival'], tools: ['herbalism-kit'], choose: [langAny('witherbloom-lang')],
         equip: [{ id: 'ink' }, { id: 'ink-pen' }, named('Книга по идентификации растений'), { id: 'iron-pot' }, { id: 'herbalism-kit' }, uniform, { id: 'pouch' }],
-        gold: '15 gp', feats: [feat('witherbloom-admission', 'Поступивший в Визерблум', { note: 'Черта «Поступивший в Стриксхейвен», факультет Визерблум. Добавляет в списки заклинателя: 1 круг лечение ран, нанесение ран; 2 малое восстановление, увядание и цветение; 3 возрождение, прикосновение вампира; 4 защита от смерти, усыхание; 5 высшее восстановление, преграда жизни' })],
+        gold: '15 gp', feats: [feat('witherbloom-admission', 'Поступивший в Визерблум', { choose: [{ id: 'witherbloom-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], note: 'в черте выбирается факультет Визерблум. Если вы заклинатель, заклинания факультета добавляются в список вашего класса: 1 круг лечение ран, нанесение ран; 2 малое восстановление, увядание и цветение; 3 возрождение, прикосновение вампира; 4 защита от смерти, усыхание; 5 высшее восстановление, преграда жизни' })],
     },
     {
         book: 'scc', id: 'quandrix-student', n: 'Студент Квандрикса', en: 'Quandrix Student', skills: ['arcana', 'nature'],
         choose: [toolPick('quandrix-tool', 'artisan', 'Ремесленные инструменты'), langAny('quandrix-lang')],
         equip: [{ id: 'ink' }, { id: 'ink-pen' }, { id: 'abacus' }, named('Книга по теории магии'), uniform, { id: 'pouch' }],
-        gold: '15 gp', feats: [feat('quandrix-admission', 'Поступивший в Квандрикс', { note: 'Черта «Поступивший в Стриксхейвен», факультет Квандрикс. Добавляет в списки заклинателя: 1 круг опутывание, направляющий снаряд; 2 увеличение/уменьшение, вихрь искривления; 3 аура живучести, ускорение; 4 власть над водами, свобода перемещения; 5 круг силы, создание прохода' })],
+        gold: '15 gp', feats: [feat('quandrix-admission', 'Поступивший в Квандрикс', { choose: [{ id: 'quandrix-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], note: 'в черте выбирается факультет Квандрикс. Если вы заклинатель, заклинания факультета добавляются в список вашего класса: 1 круг опутывание, направляющий снаряд; 2 увеличение/уменьшение, вихрь искривления; 3 аура живучести, ускорение; 4 власть над водами, свобода перемещения; 5 круг силы, создание прохода' })],
     },
     {
         book: 'scc', id: 'lorehold-student', n: 'Студент Лорхолда', en: 'Lorehold Student', skills: ['history', 'religion'], choose: [langAny('lorehold-langs', 2)],
         equip: [{ id: 'ink' }, { id: 'ink-pen' }, { id: 'hammer' }, { id: 'hooded-lantern' }, { id: 'tinderbox' }, named('Том по истории'), uniform, { id: 'pouch' }],
-        gold: '15 gp', feats: [feat('lorehold-admission', 'Поступление в Лорхолд', { note: 'Черта «Поступивший в Стриксхейвен», факультет Лорхолд. Добавляет в списки заклинателя: 1 круг понимание языков, опознание; 2 заимствованные знания, поиск предмета; 3 разговор с мёртвыми, духовные стражи; 4 магический глаз, изменение формы камня; 5 небесный огонь, знание легенд' })],
+        gold: '15 gp', feats: [feat('lorehold-admission', 'Поступление в Лорхолд', { choose: [{ id: 'lorehold-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], note: 'в черте выбирается факультет Лорхолд. Если вы заклинатель, заклинания факультета добавляются в список вашего класса: 1 круг понимание языков, опознание; 2 заимствованные знания, поиск предмета; 3 разговор с мёртвыми, духовные стражи; 4 магический глаз, изменение формы камня; 5 небесный огонь, знание легенд' })],
     },
     {
         book: 'scc', id: 'prismari-student', n: 'Студент Призмари', en: 'Prismari Student', skills: ['acrobatics', 'performance'],
         choose: [toolPick('prismari-tool', [...MUSIC, ...ARTISAN], 'Музыкальный инструмент или ремесленные инструменты'), langAny('prismari-lang')],
         equip: [{ id: 'ink' }, { id: 'ink-pen' }, { or: [[{ any: 'artisan' }], [{ any: 'music' }]] }, uniform, { id: 'pouch' }],
-        gold: '10 gp', feats: [feat('prismari-admission', 'Поступивший в Призмари', { note: 'Черта «Поступивший в Стриксхейвен», факультет Призмари. Добавляет в списки заклинателя: 1 круг цветной шарик, волна грома; 2 пылающий шар, увлекательная прогулка; 3 ускорение, хождение по воде; 4 свобода перемещения, огненная стена; 5 конус холода, призыв элементаля' })],
+        gold: '10 gp', feats: [feat('prismari-admission', 'Поступивший в Призмари', { choose: [{ id: 'prismari-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], note: 'в черте выбирается факультет Призмари. Если вы заклинатель, заклинания факультета добавляются в список вашего класса: 1 круг цветной шарик, волна грома; 2 пылающий шар, увлекательная прогулка; 3 ускорение, хождение по воде; 4 свобода перемещения, огненная стена; 5 конус холода, призыв элементаля' })],
     },
     {
         book: 'scc', id: 'silverquill-student', n: 'Студент Сильверквилла', en: 'Silverquill Student', skills: ['intimidation', 'persuasion'], choose: [langAny('silverquill-langs', 2)],
         equip: [{ id: 'ink' }, { id: 'ink-pen' }, named('Книга поэзии'), uniform, { id: 'pouch' }],
-        gold: '15 gp', feats: [feat('silverquill-admission', 'Поступивший в Сильверквилл', { note: 'Черта «Поступивший в Стриксхейвен», факультет Сильверквилл. Добавляет в списки заклинателя: 1 круг диссонирующий шёпот, искусная острота; 2 умиротворение, тьма; 3 маяк надежды, дневной свет; 4 принуждение, смятение; 5 подчинение личности, ментальная связь Рэри' })],
+        gold: '15 gp', feats: [feat('silverquill-admission', 'Поступивший в Сильверквилл', { choose: [{ id: 'silverquill-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], note: 'в черте выбирается факультет Сильверквилл. Если вы заклинатель, заклинания факультета добавляются в список вашего класса: 1 круг диссонирующий шёпот, искусная острота; 2 умиротворение, тьма; 3 маяк надежды, дневной свет; 4 принуждение, смятение; 5 подчинение личности, ментальная связь Рэри' })],
     },
     {
         book: 'toa', id: 'anthropologist', n: 'Антрополог', en: 'Anthropologist', skills: ['insight', 'religion'], choose: [langAny('anthropologist-langs', 2)],
