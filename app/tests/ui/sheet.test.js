@@ -1,0 +1,124 @@
+// Лист героя на стенде (этап C1): тестовый чародей, облик «Ночь и свеча».
+//  — четыре телефона и широкий экран: ничего не прокручивается и не вылезает за край, ошибок нет;
+//  — шесть вкладок в порядке Алексея; на телефоне внизу, на широком экране сверху с подписями;
+//  — нажатие на характеристику открывает шторку, бросок идёт через ядро и виден в строке;
+//  — состояние включается одним нажатием и меняет лист (Парализованный → скорость 0); отмена шагов в ядре.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+import { FIXTURE } from '../../stand/sheet/fixture.js';
+import { testSorcerer } from '../rules/test-sorcerer.js';
+import { paperRules } from '../format/paper/rules.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+/** @type {string} */ let url;
+
+before(async () => {
+  server = await startServer();
+  browser = await launch();
+  url = server.appUrl + 'stand/sheet/';
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+/** Что вылезает за край или прокручивается. @param {import('playwright').Page} page */
+const overflow = (page) => page.evaluate(() => {
+  /** @type {string[]} */
+  const bad = [];
+  const doc = document.documentElement;
+  if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
+  for (const e of document.querySelectorAll('.sheet-pane, .char, .char > *, .ab, .tile, .chip, .res-b, .rest-b, .cond-all, .tab')) {
+    if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) bad.push(`${e.className} ${/** @type {HTMLElement} */ (e).dataset.ab || ''}`.trim());
+    const r = e.getBoundingClientRect();
+    if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
+  }
+  return bad;
+});
+
+test('стенд листа: копия тестового чародея и бумажных записей не разошлась с проверками', () => {
+  const paper = paperRules();
+  assert.deepEqual(FIXTURE.hero, testSorcerer());
+  for (const k of /** @type {const} */ (['races', 'backgrounds', 'items'])) {
+    for (const x of FIXTURE[k]) assert.deepEqual(x, paper[k].find((/** @type {any} */ y) => y.id === x.id), `${k}: ${x.id}`);
+  }
+});
+
+for (const phone of PHONES) {
+  test(`лист: ${phone.name} — всё на одном экране, без ошибок`, async () => {
+    const ctx = await browser.newContext(phone.options);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(url);
+    assert.equal(await waitReady(page), '1');
+    await page.evaluate(() => document.fonts.ready);
+    assert.deepEqual(await overflow(page), []);
+    const tabs = await page.$$eval('.tab', (els) => els.map((e) => e.getAttribute('aria-label')));
+    assert.deepEqual(tabs, ['Персонаж', 'Общение', 'Бой', 'Инвентарь', 'Призванные', 'Экипировка']);
+    const bar = await page.$eval('.tabbar', (e) => e.getBoundingClientRect().bottom);
+    assert.ok(bar >= (await page.evaluate(() => innerHeight)) - 1, 'вкладки внизу экрана');
+    assert.equal(await page.$$eval('.ab', (e) => e.length), 6);
+    await page.screenshot({ path: join(OUT_DIR, `sheet-${phone.file}.png`) });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('лист: широкий экран — вкладки сверху с подписями, без прокрутки', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url);
+  await waitReady(page);
+  await page.evaluate(() => document.fonts.ready);
+  assert.deepEqual(await overflow(page), []);
+  const tab = await page.$eval('.tab', (e) => ({ top: e.getBoundingClientRect().top, label: getComputedStyle(/** @type {Element} */ (e.querySelector('.tab-n'))).display }));
+  assert.ok(tab.top < 200, 'вкладки сверху');
+  assert.notEqual(tab.label, 'none', 'подписи видны');
+  await page.screenshot({ path: join(OUT_DIR, 'sheet-wide.png') });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('лист: шторка характеристики, бросок через ядро, состояние меняет лист', async () => {
+  const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
+  const ctx = await browser.newContext(phone.options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url);
+  await waitReady(page);
+
+  // Харизма: проверка +4, спасбросок +7 (владение), Обман +7 — посчитано руками в tests/rules/test-sorcerer.js
+  await page.tap('.ab[data-ab="cha"]');
+  await page.waitForSelector('.drawer-layer.is-open');
+  const rows = await page.$$eval('.roll', (els) => els.map((e) => [e.querySelector('.roll-n')?.textContent, e.querySelector('.roll-v')?.textContent]));
+  assert.deepEqual(rows.slice(0, 3), [['Проверка Харизмы', '+4'], ['Спасбросок Харизмы', '+7'], ['Обман', '+7']]);
+  await page.tap('.roll >> nth=2');
+  const total = Number(await page.textContent('.roll >> nth=2 >> .roll-total'));
+  assert.ok(total >= 8 && total <= 27, `Обман: к20 + 7, выпало ${total}`);
+
+  // Преимущество: два кубика, один «не в счёт»
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await page.tap('.mode-b >> nth=1');
+  await page.tap('.ab[data-ab="dex"]');
+  await page.tap('.roll >> nth=0');
+  assert.match(String(await page.textContent('.roll >> nth=0 >> .roll-dice')), /не в счёт/);
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+
+  // Состояние одним нажатием: Парализованный → скорость 0 и строка состояний его показывает
+  await page.tap('.cond-all');
+  await page.tap('.cond-b:has-text("Парализованный")');
+  assert.equal(await page.textContent('.vit-speed .tile-v b'), '0');
+  assert.match(String(await page.textContent('.cond-on')), /Парализованный/);
+  await page.tap('.cond-b:has-text("Парализованный")');
+  assert.equal(await page.textContent('.vit-speed .tile-v b'), '30');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

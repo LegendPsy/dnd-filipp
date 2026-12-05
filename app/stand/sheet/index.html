@@ -4,19 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#121016">
-  <title>Стенд листа: облик и «Персонаж»</title>
+  <title>Стенд листа героя</title>
   <link rel="stylesheet" href="../../skins/base/skin.css">
   <link rel="stylesheet" href="../../engine/ui/sheet.css">
-  <script>
-    // Облик выбирается адресом: ?skin=night | paper | stone (три варианта на выбор Алексею, тред C1).
-    (function () {
-      var m = /[?&]skin=(night|paper|stone)/.exec(location.search);
-      var l = document.createElement('link');
-      l.rel = 'stylesheet';
-      l.href = '../../skins/concepts/' + (m ? m[1] : 'night') + '.css';
-      document.head.appendChild(l);
-    })();
-  </script>
   <script src="../../engine/shell/loadmap.js"></script>
   <script src="../../engine/shell/loader.js"></script>
   <script src="../../engine/shell/start.js" data-main="stand/sheet/main.js"></script>

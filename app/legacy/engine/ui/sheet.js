@@ -1,0 +1,126 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/sheet.js
+import { derive } from '../core/derive.js';
+import { journal, play } from '../core/journal.js';
+import { icon } from './icons.js';
+import { createDrawer } from './drawer.js';
+import { enablePress } from './press.js';
+import { mountCharacter } from './tabs/character.js';
+export const TABS = [
+    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
+    { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: null },
+    { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: null },
+    { id: 'bag', n: 'Инвентарь', icon: 'tab-bag', mount: null },
+    { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: null },
+    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: null },
+];
+export function mountSheet(root, opts) {
+    enablePress(document);
+    const rules = opts.rules;
+    let j = journal(opts.hero);
+    let adv = 0;
+    let tab = TABS.some((t) => t.id === opts.tab) ? (opts.tab) : 'char';
+    root.replaceChildren();
+    const app = document.createElement('div');
+    app.className = 'sheet';
+    const head = document.createElement('header');
+    head.className = 'sheet-head';
+    const pane = document.createElement('div');
+    pane.className = 'sheet-pane';
+    const bar = document.createElement('nav');
+    bar.className = 'tabbar';
+    bar.setAttribute('aria-label', 'Вкладки листа');
+    app.append(head, pane, bar);
+    root.append(app);
+    const drawer = createDrawer(app);
+    const tabBtns = {};
+    for (const t of TABS) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tab';
+        b.dataset.tab = t.id;
+        b.setAttribute('aria-label', t.n);
+        const lbl = document.createElement('span');
+        lbl.className = 'tab-n';
+        lbl.textContent = t.n;
+        b.append(icon(t.icon, 'tab-ic'), lbl);
+        b.addEventListener('click', () => { if (tab !== t.id) {
+            tab = t.id;
+            draw();
+        } });
+        tabBtns[t.id] = b;
+        bar.append(b);
+    }
+    let sheet = derive(j.hero, rules);
+    const ctx = {
+        get sheet() { return sheet; },
+        get hero() { return j.hero; },
+        rules,
+        get adv() { return adv; },
+        drawer,
+        setAdv(v) { adv = v; draw(); },
+        play(cmd) {
+            var _a;
+            const r = play(j, cmd, rules);
+            if (!r.no) {
+                j = r.journal;
+                sheet = derive(j.hero, rules);
+                (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
+            }
+            return r;
+        },
+        redraw: () => draw(),
+    };
+    function draw() {
+        sheet = derive(j.hero, rules);
+        drawHead(head, j.hero, sheet, rules);
+        for (const t of TABS) {
+            tabBtns[t.id].classList.toggle('is-on', t.id === tab);
+            tabBtns[t.id].setAttribute('aria-current', t.id === tab ? 'page' : 'false');
+        }
+        const t = TABS.find((x) => x.id === tab) || TABS[0];
+        pane.dataset.tab = t.id;
+        pane.replaceChildren();
+        if (t.mount)
+            t.mount(pane, ctx);
+        else
+            drawSoon(pane, t.n);
+    }
+    draw();
+    return { redraw: draw, get journal() { return j; } };
+}
+function drawHead(head, hero, sheet, rules) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    head.replaceChildren();
+    const mono = document.createElement('div');
+    mono.className = 'mono';
+    mono.textContent = (((_a = hero.who) === null || _a === void 0 ? void 0 : _a.name) || '?').trim().charAt(0).toUpperCase();
+    const txt = document.createElement('div');
+    txt.className = 'who';
+    const name = document.createElement('h1');
+    name.className = 'who-name';
+    name.textContent = ((_b = hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой';
+    const lvl = document.createElement('span');
+    lvl.className = 'who-lvl';
+    lvl.textContent = `${sheet.lvl} уровень`;
+    const parts = [];
+    const race = (_d = (_c = rules.races) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, (_e = hero.build) === null || _e === void 0 ? void 0 : _e.race);
+    if (race === null || race === void 0 ? void 0 : race.n)
+        parts.push(race.n);
+    for (const [cls] of Object.entries(sheet.levels || {})) {
+        const c = (_g = (_f = rules.classes) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, cls);
+        const sub = (_j = (_h = rules.subclasses) === null || _h === void 0 ? void 0 : _h.get) === null || _j === void 0 ? void 0 : _j.call(_h, (_k = sheet.subs) === null || _k === void 0 ? void 0 : _k[cls]);
+        parts.push([c === null || c === void 0 ? void 0 : c.n, sub === null || sub === void 0 ? void 0 : sub.n].filter(Boolean).join(', '));
+    }
+    const line2 = document.createElement('div');
+    line2.className = 'who-sub';
+    line2.append(lvl, ' · ' + parts.join(' · '));
+    txt.append(name, line2);
+    head.append(mono, txt);
+}
+function drawSoon(pane, n) {
+    const box = document.createElement('div');
+    box.className = 'soon';
+    box.textContent = `${n}: эту вкладку делаем следующей.`;
+    pane.append(box);
+}

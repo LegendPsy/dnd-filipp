@@ -1,6 +1,8 @@
 /* Общий облик приложения «base»: один на всех героев и классы (решение Алексея 2026-12-02).
    Облик задаётся переменными: экраны берут цвета, шрифты, рамки только отсюда.
-   Это заготовка каркаса; настоящий облик выбирает Алексей в треде C1. */
+   Облик «Ночь и свеча» (выбор Алексея 2026-12-05, тред C1): тёмная комната, тёплый свет свечи, стекло карточек, золото.
+   Переменные листа (.sheet ниже) берут экраны engine/ui; :root — общие для всего, их же берёт стенд живой панели. */
+@import url('../fonts/fonts.css');
 
 :root {
   color-scheme: dark;
@@ -101,4 +103,50 @@ html, body {
   color: var(--c-ink-soft);
   opacity: 0.55;
   letter-spacing: 0.04em;
+}
+
+/* ── Лист героя (engine/ui/sheet.css берёт отсюда цвета, шрифты, рамки, тени) ── */
+.sheet {
+  --c-bg: #121016;
+  --c-ink: #f1e8d8;
+  --c-ink-soft: #b2a797;
+  --c-accent: #e8c47e;
+  --c-icon: #efe2c6;
+  --c-tab: #a89d8c;
+  --c-tab-on: #f4dfb2;
+  --c-hp: linear-gradient(90deg, #c8584a, #e78a5f);
+  --hp-track: rgba(241, 232, 216, .1);
+  --c-line: rgba(241, 232, 216, .12);
+  --c-line-strong: rgba(232, 196, 126, .45);
+  --c-star: #f0cf86; --c-gem: #f0cf86; --c-pip: #f0cf86;
+  --frame: 1px solid rgba(241, 232, 216, .11);
+  --frame-strong: 1px solid rgba(232, 196, 126, .35);
+  --f-title: 'Cormorant Garamond', Georgia, serif;
+  --f-text: 'Alegreya Sans', system-ui, sans-serif;
+  --f-num: 'Lora', Georgia, serif;
+  --w-title: 700; --w-num: 700;
+  --fs-name: 30px; --fs-ab: clamp(15px, 4.9vw, 20px);
+  --ls-title: .01em; --tt-label: uppercase; --ls-label: .05em;
+  --r-card: 14px; --gap: 8px;
+  --sheet-bg:
+    radial-gradient(90% 55% at 18% -5%, rgba(232, 180, 100, .16), transparent 60%),
+    radial-gradient(70% 40% at 100% 100%, rgba(120, 80, 140, .14), transparent 70%),
+    linear-gradient(180deg, #1a1620, #121016 70%);
+  --card-bg: linear-gradient(160deg, rgba(255, 236, 200, .075), rgba(255, 236, 200, .02) 55%, rgba(0, 0, 0, .08));
+  --ab-bg: radial-gradient(80% 60% at 50% 42%, rgba(240, 200, 130, .13), transparent 70%), linear-gradient(170deg, rgba(255, 236, 200, .07), rgba(255, 236, 200, .015));
+  --card-shadow: inset 0 1px 0 rgba(255, 240, 210, .08), 0 6px 14px -8px rgba(0, 0, 0, .6);
+  --icon-filter: drop-shadow(0 0 6px rgba(240, 190, 110, .35));
+  --mono-bg: radial-gradient(circle at 35% 30%, rgba(240, 200, 130, .3), rgba(30, 24, 34, 1) 70%);
+  --mode-bg: rgba(0, 0, 0, .25);
+  --mode-on-bg: linear-gradient(180deg, #f3dcab, #d9b373);
+  --mode-on-ink: #2a1d10;
+  --mode-on-shadow: 0 2px 8px -2px rgba(232, 180, 100, .6);
+  --rest-bg: linear-gradient(180deg, rgba(232, 196, 126, .14), rgba(232, 196, 126, .05));
+  --rest-ink: #f4e4c4;
+  --tab-bg: rgba(10, 8, 12, .7);
+  --dim: rgba(6, 4, 8, .62);
+  --drawer-bg: linear-gradient(180deg, #241e2a, #18141d);
+  --drawer-shadow: 0 -10px 30px rgba(0, 0, 0, .5);
+  --go-bg: linear-gradient(180deg, #f3dcab, #d4ab68); --go-ink: #2a1d10;
+  --cond-on-bg: rgba(232, 196, 126, .12);
 }
