@@ -21,6 +21,7 @@ function itemOf(c, uid) {
     return it;
 }
 export function itemAdd(c, cmd) {
+    var _a, _b;
     if (cmd.id === undefined && !cmd.name)
         c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
     if (cmd.id !== undefined && !c.rules.items.has(cmd.id))
@@ -34,6 +35,11 @@ export function itemAdd(c, cmd) {
         it.name = cmd.name;
     if (cmd.n && cmd.n > 1)
         it.n = cmd.n;
+    if (cmd.comp !== undefined) {
+        if (!((_b = (_a = c.rules.spells.get(cmd.comp)) === null || _a === void 0 ? void 0 : _a.mat) === null || _b === void 0 ? void 0 : _b.gp))
+            c.no('bad', 'У этого заклинания нет компонента с ценой');
+        it.comp = cmd.comp;
+    }
     bag.items.push(it);
     c.emit('item.add', { uid });
     c.out.uid = uid;
@@ -60,6 +66,51 @@ export function itemDrop(c, cmd) {
                 delete x.in;
     }
     c.emit('item.drop', { uid: cmd.uid, n });
+    c.dirty();
+}
+export function itemCount(c, cmd) {
+    var _a;
+    const it = itemOf(c, cmd.uid);
+    if (!(cmd.n >= 1))
+        c.no('bad', 'Сколько штук: 1 и больше. Чтобы убрать вещь совсем, выбрось её');
+    const have = (_a = it.n) !== null && _a !== void 0 ? _a : 1;
+    if (cmd.n === have)
+        c.no('same', `Их и так ${have}`);
+    if (cmd.n > 1)
+        it.n = cmd.n;
+    else
+        delete it.n;
+    if (cmd.n < have)
+        c.emit('item.drop', { uid: it.uid, n: have - cmd.n });
+    else
+        c.emit('item.add', { uid: it.uid });
+    c.dirty();
+}
+export function itemUnpack(c, cmd) {
+    var _a, _b, _c, _d;
+    const it = itemOf(c, cmd.uid);
+    const rec = c.rules.items.get(it.id);
+    if ((rec === null || rec === void 0 ? void 0 : rec.cat) !== 'pack' || !((_a = rec.contains) === null || _a === void 0 ? void 0 : _a.length))
+        c.no('bad', 'Разобрать можно только набор снаряжения');
+    const packs = (_b = it.n) !== null && _b !== void 0 ? _b : 1;
+    const bag = c.h.bag;
+    bag.items = bag.items.filter((x) => x !== it);
+    c.emit('item.drop', { uid: it.uid, n: packs });
+    const uids = [];
+    for (const x of rec.contains) {
+        if (!c.rules.items.has(x.id))
+            continue;
+        const one = c.rules.items.get(x.id);
+        const uid = newUid(bag.items.map((y) => y.uid), 'i');
+        const add = { uid, id: x.id };
+        const n = ((_c = x.n) !== null && _c !== void 0 ? _c : 1) * ((_d = one.qty) !== null && _d !== void 0 ? _d : 1) * packs;
+        if (n > 1)
+            add.n = n;
+        bag.items.push(add);
+        uids.push(uid);
+        c.emit('item.add', { uid });
+    }
+    c.out.uids = uids;
     c.dirty();
 }
 const clash = (slot) => (slot === 'both' ? ['main', 'off', 'both'] : slot === 'main' || slot === 'off' ? [slot, 'both'] : slot === 'worn' ? [] : [slot]);

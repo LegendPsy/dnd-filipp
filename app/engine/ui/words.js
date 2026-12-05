@@ -55,3 +55,37 @@ export function spellFacts(rec) {
   const comp = [...String(rec.comp || '')].map((c) => ({ V: 'голос', S: 'жесты', M: 'материал' })[/** @type {'V'|'S'|'M'} */ (c)]).filter(Boolean).join(', ');
   return { time, range, dur, comp };
 }
+
+/** Монеты словами: «15 золотых», «1 серебряная». @type {Record<string, [string, string, string]>} */
+export const COIN_WORDS = {
+  pp: ['платиновая', 'платиновые', 'платиновых'],
+  gp: ['золотая', 'золотые', 'золотых'],
+  ep: ['электрумовая', 'электрумовые', 'электрумовых'],
+  sp: ['серебряная', 'серебряные', 'серебряных'],
+  cp: ['медная', 'медные', 'медных'],
+};
+
+/** «15 золотых», «2 серебряные». @param {number} n @param {string} coin */
+export function coins(n, coin) {
+  const [one, few, many] = COIN_WORDS[coin];
+  return `${num(n)} ${plural(n, one, few, many)}`;
+}
+
+/** Цена из правил ('5 gp', '2 sp') словами: «5 золотых». @param {string} cost */
+export function costWords(cost) {
+  const m = /^([\d.]+) (cp|sp|ep|gp|pp)$/.exec(String(cost || ''));
+  return m ? coins(Number(m[1]), m[2]) : '';
+}
+
+/** Число по-русски: десятичная запятая, тонкий пробел в тысячах. @param {number} n */
+export function num(n) {
+  const r = Math.round(n * 100) / 100;
+  return r.toLocaleString('ru-RU', { maximumFractionDigits: 2 }).replace(/ /g, ' ');
+}
+
+/** Вес: «1,5 фунта», «10 фунтов». @param {number} lb */
+export function pounds(lb) {
+  const r = Math.round(lb * 100) / 100;
+  const word = Number.isInteger(r) ? plural(r, 'фунт', 'фунта', 'фунтов') : 'фунта';
+  return `${num(r)} ${word}`;
+}
