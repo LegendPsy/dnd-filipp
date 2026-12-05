@@ -15,7 +15,7 @@
 //
 // Экран (этап C) сам спрашивает режим, когда session.mode === null, и зовёт session.choose(…).
 
-import { readLocal, writeLocal } from './local.js';
+import { readLocal, writeLocal, removeLocal } from './local.js';
 import { cloudId } from './cloud.js';
 import { upgrade } from './migrate.js';
 import { journal as startJournal } from '../core/journal.js';
@@ -76,6 +76,22 @@ export function createHero(hero, env) {
   const id = newHeroId();
   const h = { ...structuredClone(hero), id };
   return makeSession(id, startJournal(h), { from: 'new', rev: 0, dirty: true, mode: 'play' }, env);
+}
+
+/**
+ * Удалить героя: с телефона сразу, с сервера, если есть сеть (сервер прячет запись, копия остаётся в его истории).
+ * Открытую сессию сначала закрыть (s.close()), иначе отложенная копия вернёт героя на сервер.
+ * @param {string} id @param {Env} env
+ * @returns {Promise<{server: 'deleted' | 'not-found' | 'failed' | 'none'}>}
+ */
+export async function deleteHero(id, env) {
+  removeLocal(env.kv, id);
+  put(env.kv, MODE_KEY.play(id), null);
+  if (env.tab) put(env.tab, MODE_KEY.tab(id), null);
+  if (!env.cloud?.remove || !cloudId(id)) return { server: 'none' };
+  const r = await env.cloud.remove(id);
+  if (!r.ok) return { server: 'failed' };
+  return { server: r.found ? 'deleted' : 'not-found' };
 }
 
 /**
