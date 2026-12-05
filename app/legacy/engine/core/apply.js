@@ -175,6 +175,8 @@ const RUN = {
     'time.pass': time.timePass,
     'item.add': things.itemAdd,
     'item.drop': things.itemDrop,
+    'item.n': things.itemCount,
+    'item.unpack': things.itemUnpack,
     'item.wear': things.itemWear,
     'item.off': things.itemOff,
     'item.attune': things.itemAttune,

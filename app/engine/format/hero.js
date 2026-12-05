@@ -967,7 +967,8 @@ function bag(r, hero, rules) {
   let att = 0;
   g.items.forEach((/** @type {any} */ it, /** @type {number} */ j) => {
     const p = `bag.items[${j}]`;
-    if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note'])) return;
+    if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp'])) return;
+    if (it.comp !== undefined && !rules.spells.get(it.comp)?.mat?.gp) r.add(p + '.comp', `у заклинания «${it.comp}» нет компонента с ценой`);
     if (g.items.filter((/** @type {any} */ x) => x?.uid === it.uid).length > 1) r.add(p, `uid «${it.uid}» повторяется`);
     const rec = it.id !== undefined ? rules.items.get(it.id) : null;
     if (it.id !== undefined && !rec) r.add(p, `вещи «${it.id}» нет в правилах`);

@@ -442,7 +442,8 @@ export function cast(c, cmd) {
   // вещь тратится, только если заклинание её расходует
   if (rec.mat?.gp && !c.viaAct) {
     const items = c.h.bag?.items || [];
-    const uid = opts.comp;
+    // вещь, отмеченная компонентом этого заклинания, берётся сама; иначе игрок выбирает в сумке
+    const uid = opts.comp ?? items.find((/** @type {any} */ x) => x.comp === rec.id)?.uid;
     if (uid === undefined) {
       const from = items.filter((/** @type {any} */ x) => x.eq === undefined).map((/** @type {any} */ x) => x.uid);
       c.no('need', `Нужен компонент стоимостью ${rec.mat.gp} зм: выбери его в сумке`, { need: { field: 'comp', n: `Компонент не дешевле ${rec.mat.gp} зм`, from }, go: 'bag' });
