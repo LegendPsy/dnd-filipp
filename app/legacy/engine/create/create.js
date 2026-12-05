@@ -663,5 +663,13 @@ export function creator(bundle, opt = {}) {
         hero.state = { hp: { cur: sheet.hp.max, temp: 0 } };
         return { hero, problems: checkHero(hero, rules) };
     };
-    return { rules, start, questions, answer, roll, status, finish };
+    const preview = (dr) => {
+        try {
+            return derive(heroOf(dr), rules);
+        }
+        catch (_a) {
+            return null;
+        }
+    };
+    return { rules, start, questions, answer, roll, status, finish, preview };
 }
