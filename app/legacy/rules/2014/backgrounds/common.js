@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/backgrounds/common.js
-import { tools } from '../items/tools.js';
+import { tools } from '../../2014/items/tools.js';
 const byKind = (kind) => tools.filter((t) => t.kind === kind).map((t) => t.id);
 export const GAMING = byKind('gaming');
 export const MUSIC = byKind('music');

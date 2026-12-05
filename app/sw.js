@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'ff383a0282c0';
+const VERSION = '17f1616f5c96';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -77,11 +77,11 @@ const FILES = {
  "engine/fx/status.js": "7d51defeed2f6aed",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "2f694b496d12cfd9",
+ "engine/shell/loadmap.js": "fe45c8fa6a6f8cb1",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "77059969b4182a0d",
+ "engine/shell/version.js": "48335dd8c6c25ac6",
  "engine/store/cloud.js": "a2a7595bd95ed846",
  "engine/store/local.js": "d96dbeb4f702965f",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -102,7 +102,7 @@ const FILES = {
  "manifest.webmanifest": "329816e664b7ff2e",
  "rules/2014/backgrounds/ai.js": "ce0d75162ec69941",
  "rules/2014/backgrounds/avernus.js": "afcc3780c9c6d60d",
- "rules/2014/backgrounds/common.js": "846e9fb0da8c312f",
+ "rules/2014/backgrounds/common.js": "07527c69e14d19a7",
  "rules/2014/backgrounds/ggr.js": "a43c94ecd09a5709",
  "rules/2014/backgrounds/index.js": "b2e5c5e1c65a38dd",
  "rules/2014/backgrounds/options.js": "cfd1b7b7f471fcfa",
