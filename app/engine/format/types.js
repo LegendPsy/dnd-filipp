@@ -315,7 +315,7 @@ export {};
  * @typedef {Base & Do & {
  *   lvl: number, school: string, ritual?: boolean,
  *   time: Time, when?: string,
- *   comp: string, mat?: {gp?:number, eat?:boolean},
+ *   comp: string, mat?: {gp?:number, eat?:boolean, what?:string},
  *   dur: Dur, conc?: boolean,
  *   lists: Id[], listsOpt?: Id[],
  *   where?: Array<'fight'|'talk'|'road'>
@@ -432,6 +432,7 @@ export {};
  * @property {string} [name]
  * @property {number} [n]
  * @property {string} [eq]       куда надета (dict.EQ_SLOTS)
+ * @property {Id} [comp]         компонент с ценой для этого заклинания: заклинание берёт его из сумки само
  * @property {boolean} [att]     настроен
  * @property {number} [ch]       потрачено зарядов
  * @property {Id} [base]         основа для шаблона («Оружие +1» → длинный меч)

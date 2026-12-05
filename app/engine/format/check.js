@@ -1045,10 +1045,11 @@ function spellRec(r, s, ctx) {
   if (typeof s.comp !== 'string' || !/^V?S?M?$/.test(s.comp) || !s.comp) r.add(path + '.comp', "компоненты: 'V', 'VS', 'VSM', 'SM' …");
   if (s.mat !== undefined) {
     if (!String(s.comp).includes('M')) r.add(path + '.mat', 'материал без компонента M');
-    if (shape(r, path + '.mat', s.mat, [], ['gp', 'eat'])) {
+    if (shape(r, path + '.mat', s.mat, [], ['gp', 'eat', 'what'])) {
       if (s.mat.gp !== undefined && !(typeof s.mat.gp === 'number' && s.mat.gp > 0)) r.add(path + '.mat.gp', 'цена в зм');
       if (s.mat.eat !== undefined && s.mat.eat !== true) r.add(path + '.mat.eat', 'только true');
       if (s.mat.eat && !s.mat.gp) r.add(path + '.mat', 'расходуется только платный компонент');
+      if (s.mat.what !== undefined && !(typeof s.mat.what === 'string' && s.mat.what)) r.add(path + '.mat.what', 'что это за компонент, словами');
     }
   }
   dur(r, path + '.dur', s.dur);

@@ -157,7 +157,7 @@ test('время, дальность, компоненты и длительно
 });
 
 test('платные и особые материальные компоненты', () => {
-  assert.deepEqual(byId('chromatic-orb').mat, { gp: 50 });
+  assert.deepEqual(byId('chromatic-orb').mat, { gp: 50, what: 'алмаз' });
   assert.deepEqual(byId('booming-blade').mat, { gp: 0.1 });
   assert.deepEqual(byId('green-flame-blade').mat, { gp: 0.1 });
   // заклинания рас: золотая пыль и соты с нефритом расходуются
