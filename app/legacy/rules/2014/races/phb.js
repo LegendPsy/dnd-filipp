@@ -197,7 +197,7 @@ export const halfling = {
         },
         {
             id: 'ghostwise', n: 'Призрачный полурослик', en: 'Ghostwise', book: 'scag', asi: { wis: 1 },
-            feats: [{ id: 'silent-speech', n: 'Бесшумная речь', en: 'Silent Speech', note: 'телепатия на 30 футов с существом, с которым у вас общий язык' }],
+            feats: [{ id: 'silent-speech', where: ['talk'], n: 'Бесшумная речь', en: 'Silent Speech', note: 'телепатия на 30 футов с существом, с которым у вас общий язык' }],
         },
         {
             id: 'lotusden', n: 'Лотосденский полурослик', en: 'Lotusden', book: 'egw', asi: { wis: 1 },

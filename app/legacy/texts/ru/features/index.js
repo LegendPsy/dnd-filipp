@@ -7,11 +7,9 @@ import { originsXgeTexts } from './origins-xge.js';
 import { originsTceTexts } from './origins-tce.js';
 import { originsDsotdqTexts } from './origins-dsotdq.js';
 import { surgeTexts } from './surge.js';
-import { backgroundsPhbTexts } from './backgrounds-phb.js';
-import { racesPhbTexts } from './races-phb.js';
+import { talkHints } from './talk.js';
 import { conditionTexts } from './conditions.js';
 export const featTexts = {
     ...classTexts, ...originsPhbTexts, ...originsXgeTexts, ...originsTceTexts, ...originsDsotdqTexts,
-    ...backgroundsPhbTexts, ...racesPhbTexts,
 };
-export { metamagicTexts, surgeTexts, conditionTexts };
+export { metamagicTexts, surgeTexts, conditionTexts, talkHints };

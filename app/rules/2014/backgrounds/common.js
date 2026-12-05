@@ -12,6 +12,9 @@ export const ARTISAN = byKind('artisan');
 /** Умение без механики: только название, текст пишет тред текстов (E5). @param {string} id @param {string} n @param {any} [more] */
 export const feat = (id, n, more = {}) => ({ id, n, ...more });
 
+/** Умение помогает в разговоре: показывается на вкладке «Общение». */
+export const TALK = { where: ['talk'] };
+
 /** Выбор свободных языков. @param {string} id @param {number} [count] */
 export const langAny = (id, count = 1) => ({ id, n: count > 1 ? 'Языки' : 'Язык', from: { langs: 'any' }, count });
 /** Выбор языка из списка. @param {string} id @param {string[]} list */
