@@ -9,11 +9,11 @@
 // Своё смещение, поворот или масштаб такому элементу не задавать — повесить
 // на внутренний элемент. В покое transform пустой: вёрстка ровно как была.
 
-import { World } from './world.js';
-import { CH } from './kinds.js';
-import { realClock } from './clock.js';
-import { freshSeed } from './rand.js';
-import * as forces from './forces.js';
+import { World } from "./world.js";
+import { CH } from "./kinds.js";
+import { realClock } from "./clock.js";
+import { freshSeed } from "./rand.js";
+import * as forces from "./forces.js";
 
 /** @typedef {import('./world.js').Body} Body */
 /** @typedef {import('./world.js').Vec} Vec */
@@ -37,7 +37,9 @@ import * as forces from './forces.js';
 export function createScene(root, opts = {}) {
   const clock = opts.clock ?? realClock();
   const still =
-    opts.still ?? (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    opts.still ??
+    (typeof matchMedia === "function" &&
+      matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   const world = new World({
     clock,
@@ -49,8 +51,8 @@ export function createScene(root, opts = {}) {
         if (!el) return;
         if (!b.moving && !b.rest) {
           if (b._t) {
-            el.style.transform = '';
-            b._t = '';
+            el.style.transform = "";
+            b._t = "";
           }
           return;
         }
@@ -111,10 +113,10 @@ export function createScene(root, opts = {}) {
     /** Убрать сцену: снять transform со всех тел, отписаться. */
     destroy() {
       ro?.disconnect();
-      removeEventListener('resize', onResize);
+      removeEventListener("resize", onResize);
       for (const b of world.bodies) {
         const el = /** @type {HTMLElement|null} */ (b.el);
-        if (el) el.style.transform = '';
+        if (el) el.style.transform = "";
       }
     },
   };
@@ -134,11 +136,15 @@ export function createScene(root, opts = {}) {
     for (const b of [...world.bodies]) world.remove(b);
     /** @type {Map<Element, Body>} */
     const byEl = new Map();
-    const els = [root, ...root.querySelectorAll('[data-body]')];
+    const els = [root, ...root.querySelectorAll("[data-body]")];
     for (const el of els) {
-      const kind = /** @type {HTMLElement} */ (el).dataset.body || 'frame';
+      const kind = /** @type {HTMLElement} */ (el).dataset.body || "frame";
       let parent = null;
-      for (let a = el.parentElement; a && a !== root.parentElement; a = a.parentElement) {
+      for (
+        let a = el.parentElement;
+        a && a !== root.parentElement;
+        a = a.parentElement
+      ) {
         const pb = byEl.get(a);
         if (pb) {
           parent = pb.k.fixed ? null : pb;
@@ -146,7 +152,11 @@ export function createScene(root, opts = {}) {
         }
       }
       const h = /** @type {HTMLElement} */ (el);
-      const b = world.add(el === root ? 'frame' : kind, { el, parent, name: h.dataset.name || h.id || undefined });
+      const b = world.add(el === root ? "frame" : kind, {
+        el,
+        parent,
+        name: h.dataset.name || h.id || undefined,
+      });
       byEl.set(el, b);
     }
     world.dirty = true;
@@ -161,17 +171,27 @@ export function createScene(root, opts = {}) {
       const el = /** @type {HTMLElement|null} */ (b.el);
       if (el && el.style.transform) {
         saved.push([el, el.style.transform]);
-        el.style.transform = '';
+        el.style.transform = "";
       }
     }
     const R = root.getBoundingClientRect();
     // стена — внутренний край рамы
-    world.frame = { x: root.clientLeft, y: root.clientTop, w: root.clientWidth, h: root.clientHeight };
+    world.frame = {
+      x: root.clientLeft,
+      y: root.clientTop,
+      w: root.clientWidth,
+      h: root.clientHeight,
+    };
     for (const b of world.bodies) {
       const el = /** @type {HTMLElement|null} */ (b.el);
       if (!el || b.k.fixed) continue;
       const r = el.getBoundingClientRect();
-      world.setRect(b, { x: r.left - R.left, y: r.top - R.top, w: r.width, h: r.height });
+      world.setRect(b, {
+        x: r.left - R.left,
+        y: r.top - R.top,
+        w: r.width,
+        h: r.height,
+      });
       b.persp = Math.max(520, 2.6 * Math.max(r.width, r.height));
     }
     for (const [el, t] of saved) el.style.transform = t;
@@ -183,11 +203,11 @@ export function createScene(root, opts = {}) {
 
   /** @type {ResizeObserver|null} */
   let ro = null;
-  if (typeof ResizeObserver === 'function') {
+  if (typeof ResizeObserver === "function") {
     ro = new ResizeObserver(onResize);
     ro.observe(root);
   }
-  addEventListener('resize', onResize);
+  addEventListener("resize", onResize);
   document.fonts?.ready.then(onResize);
 
   scan();
@@ -195,7 +215,7 @@ export function createScene(root, opts = {}) {
 }
 
 /** @param {number} v @param {number} d */
-const fx = (v, d) => (Math.abs(v) < 1e-6 ? '0' : v.toFixed(d));
+const fx = (v, d) => (Math.abs(v) < 1e-6 ? "0" : v.toFixed(d));
 
 /**
  * Сдвиг тела строкой transform.

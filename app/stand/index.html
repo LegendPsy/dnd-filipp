@@ -114,6 +114,16 @@
           <button class="btn" id="conc-fail">Урон: провал</button>
           <button class="btn" id="conc-end">Отпустить</button>
         </div>
+        <div class="row" aria-label="Состояния">
+          <button class="btn cond" data-cond="prone" aria-pressed="false">Сбит с ног</button>
+          <button class="btn cond" data-cond="restrained" aria-pressed="false">Опутан</button>
+          <button class="btn cond" data-cond="poisoned" aria-pressed="false">Отравлен</button>
+        </div>
+        <div class="row" aria-label="Фишки">
+          <button class="btn" id="chip-spend">Потратить ячейку</button>
+          <button class="btn" id="chip-gain">Вернуть одну</button>
+          <button class="btn" id="chip-rest">Отдых</button>
+        </div>
       </div>
       <!-- B4: частицы и снаряды мира. Проба, в приложение не входит. -->
       <div class="pane" data-pane="world" role="radiogroup" aria-label="Что бросаем" hidden>
