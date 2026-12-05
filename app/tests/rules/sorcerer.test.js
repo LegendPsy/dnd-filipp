@@ -23,7 +23,7 @@ const rules = makeRules(bundle);
  */
 const PENDING = {
   spells: [],
-  items: ['quarterstaff', 'dart', 'dagger', 'light-crossbow', 'sling', 'bolt', 'component-pouch', 'dungeoneers-pack', 'explorers-pack'],
+  items: [],
   creatures: ['dire-wolf'],
 };
 
