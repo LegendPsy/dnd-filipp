@@ -22,7 +22,7 @@ import { startServer } from './server.js';
  * быстрее (чтобы выигрыш нельзя было потерять) или когда стенд изменился так,
  * что старая версия больше не понимает эту проверку.
  */
-export const SPEED_REF = '87ed6d267cdb58763d986be21d1355377d5d9207';
+export const SPEED_REF = '4738b53208aa97c2f1229a9ef035cbf9e6971a8f';
 
 const REPO = join(APP_DIR, '..');
 
