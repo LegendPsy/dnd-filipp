@@ -1015,10 +1015,12 @@ function bag(r, hero, rules) {
     const slots = new Map();
     let att = 0;
     g.items.forEach((it, j) => {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d, _e, _f, _g;
         const p = `bag.items[${j}]`;
-        if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note']))
+        if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp']))
             return;
+        if (it.comp !== undefined && !((_b = (_a = rules.spells.get(it.comp)) === null || _a === void 0 ? void 0 : _a.mat) === null || _b === void 0 ? void 0 : _b.gp))
+            r.add(p + '.comp', `у заклинания «${it.comp}» нет компонента с ценой`);
         if (g.items.filter((x) => (x === null || x === void 0 ? void 0 : x.uid) === it.uid).length > 1)
             r.add(p, `uid «${it.uid}» повторяется`);
         const rec = it.id !== undefined ? rules.items.get(it.id) : null;
@@ -1032,7 +1034,7 @@ function bag(r, hero, rules) {
             r.add(p + '.ch', 'потрачено зарядов: целое');
         if (it.base !== undefined && !rules.items.has(it.base))
             r.add(p + '.base', `основы «${it.base}» нет`);
-        const cat = (_c = (_a = rec === null || rec === void 0 ? void 0 : rec.cat) !== null && _a !== void 0 ? _a : (it.base ? (_b = rules.items.get(it.base)) === null || _b === void 0 ? void 0 : _b.cat : undefined)) !== null && _c !== void 0 ? _c : (_d = rec === null || rec === void 0 ? void 0 : rec.base) === null || _d === void 0 ? void 0 : _d.cat;
+        const cat = (_e = (_c = rec === null || rec === void 0 ? void 0 : rec.cat) !== null && _c !== void 0 ? _c : (it.base ? (_d = rules.items.get(it.base)) === null || _d === void 0 ? void 0 : _d.cat : undefined)) !== null && _e !== void 0 ? _e : (_f = rec === null || rec === void 0 ? void 0 : rec.base) === null || _f === void 0 ? void 0 : _f.cat;
         if (it.eq !== undefined) {
             if (!D.EQ_SLOTS.includes(it.eq))
                 r.add(p + '.eq', `места «${it.eq}» нет (dict.EQ_SLOTS)`);
@@ -1059,7 +1061,7 @@ function bag(r, hero, rules) {
                 r.add(p + '.att', 'да/нет');
             if (it.att) {
                 att++;
-                if (rec && !((_e = rec.magic) === null || _e === void 0 ? void 0 : _e.attune))
+                if (rec && !((_g = rec.magic) === null || _g === void 0 ? void 0 : _g.attune))
                     r.add(p + '.att', 'на эту вещь настраиваться не нужно');
             }
         }

@@ -193,7 +193,8 @@ test('платные материальные компоненты и что и�
   };
   const priced = spells.filter((s) => s.lvl >= 3 && s.mat).map((s) => s.id).sort();
   assert.deepEqual(priced, Object.keys(want).sort());
-  for (const [id, m] of Object.entries(want)) assert.deepEqual(byId(id).mat, m, id);
+  // what — что за компонент словами (для сумки, C5); здесь сверяются цена и расход
+  for (const [id, m] of Object.entries(want)) { const { what, ...mat } = byId(id).mat; assert.deepEqual(mat, m, id); if (what !== undefined) assert.ok(typeof what === 'string' && what, id); }
 });
 
 test('книги: откуда заклинание', () => {

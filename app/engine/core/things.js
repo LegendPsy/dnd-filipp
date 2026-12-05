@@ -37,6 +37,10 @@ export function itemAdd(c, cmd) {
   if (cmd.id !== undefined) it.id = cmd.id;
   else it.name = cmd.name;
   if (cmd.n && cmd.n > 1) it.n = cmd.n;
+  if (cmd.comp !== undefined) {
+    if (!c.rules.spells.get(cmd.comp)?.mat?.gp) c.no('bad', 'У этого заклинания нет компонента с ценой');
+    it.comp = cmd.comp;
+  }
   bag.items.push(it);
   c.emit('item.add', { uid });
   c.out.uid = uid;
@@ -58,6 +62,51 @@ export function itemDrop(c, cmd) {
     for (const x of c.h.bag.items) if (x.in === it.uid) delete x.in;
   }
   c.emit('item.drop', { uid: cmd.uid, n });
+  c.dirty();
+}
+
+/** item.n {uid, n}: сколько штук теперь. Меньше — часть выброшена (item.drop), больше — прибавилось (item.add). @param {Ctx} c @param {any} cmd */
+export function itemCount(c, cmd) {
+  const it = itemOf(c, cmd.uid);
+  if (!(cmd.n >= 1)) c.no('bad', 'Сколько штук: 1 и больше. Чтобы убрать вещь совсем, выбрось её');
+  const have = it.n ?? 1;
+  if (cmd.n === have) c.no('same', `Их и так ${have}`);
+  if (cmd.n > 1) it.n = cmd.n;
+  else delete it.n;
+  if (cmd.n < have) c.emit('item.drop', { uid: it.uid, n: have - cmd.n });
+  else c.emit('item.add', { uid: it.uid });
+  c.dirty();
+}
+
+/**
+ * item.unpack {uid}: набор снаряжения раскладывается на вещи из него (contains), сам набор уходит.
+ * Вещи набора кладутся отдельными строками, чтобы у каждой был свой вес и своё число.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function itemUnpack(c, cmd) {
+  const it = itemOf(c, cmd.uid);
+  const rec = c.rules.items.get(it.id);
+  if (rec?.cat !== 'pack' || !rec.contains?.length) c.no('bad', 'Разобрать можно только набор снаряжения');
+  const packs = it.n ?? 1;
+  const bag = c.h.bag;
+  bag.items = bag.items.filter((/** @type {any} */ x) => x !== it);
+  c.emit('item.drop', { uid: it.uid, n: packs });
+  /** @type {string[]} */
+  const uids = [];
+  for (const x of rec.contains) {
+    if (!c.rules.items.has(x.id)) continue;
+    const one = c.rules.items.get(x.id);
+    const uid = newUid(bag.items.map((/** @type {any} */ y) => y.uid), 'i');
+    /** @type {any} */
+    const add = { uid, id: x.id };
+    // пачка в наборе (стрелы, шарики) — целая пачка штук
+    const n = (x.n ?? 1) * (one.qty ?? 1) * packs;
+    if (n > 1) add.n = n;
+    bag.items.push(add);
+    uids.push(uid);
+    c.emit('item.add', { uid });
+  }
+  c.out.uids = uids;
   c.dirty();
 }
 
