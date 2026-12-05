@@ -157,6 +157,7 @@ export function walkHero(hero, rules, r) {
         return k === k0 ? (_d = c.count) !== null && _d !== void 0 ? _d : 1 : 0;
     };
     const meets = (p) => {
+        var _a;
         if (!p)
             return true;
         if (p.score && !Object.entries(p.score).every(([a, v]) => scores[a] >= (v)))
@@ -165,9 +166,23 @@ export function walkHero(hero, rules, r) {
             return false;
         if (p.race && !p.race.includes(b.race))
             return false;
+        if (p.sub && !p.sub.includes(b.sub))
+            return false;
+        if (p.size && !p.size.includes((_a = rules.races.get(b.race)) === null || _a === void 0 ? void 0 : _a.size))
+            return false;
+        if (p.bg && !p.bg.includes(b.bg))
+            return false;
+        if (p.cls && !p.cls.some((c) => levels[c] > 0))
+            return false;
+        if (p.lvl && Math.max(1, charLvl) < p.lvl)
+            return false;
+        if (p.has && !p.has.some((id) => feats.includes(id) || owned.some((o) => o.id === id)))
+            return false;
         if (p.cast && !canCast())
             return false;
         if (p.prof && !hasProf(p.prof))
+            return false;
+        if (p.or && !p.or.some((x) => meets(x)))
             return false;
         return true;
     };
@@ -296,14 +311,22 @@ export function walkHero(hero, rules, r) {
             if (!s)
                 return bad('— нет такого заклинания');
             useRec(path, s);
-            const lists = new Set(f.spells.lists);
-            for (const o of owned)
-                for (const m of o.f.mods || [])
-                    if (m.k === `pool.${d.id}`)
-                        lists.add(m.v);
-            const onList = s.lists.some((l) => lists.has(l)) || (opt('tce') && (s.listsOpt || []).some((l) => lists.has(l)));
-            if (!onList)
-                return bad(`— нет в списке ${[...lists].join(', ')}`);
+            if (f.spells.ids && !f.spells.ids.includes(x))
+                return bad('— не из названных заклинаний');
+            if (f.spells.lists) {
+                const lists = new Set(f.spells.lists);
+                for (const o of owned)
+                    for (const m of o.f.mods || [])
+                        if (m.k === `pool.${d.id}`)
+                            lists.add(m.v);
+                const onList = s.lists.some((l) => lists.has(l)) || (opt('tce') && (s.listsOpt || []).some((l) => lists.has(l)));
+                if (!onList)
+                    return bad(`— нет в списке ${[...lists].join(', ')}`);
+            }
+            if (f.spells.ritual && !s.ritual)
+                return bad('— не ритуал');
+            if (f.spells.atk && !s.atk)
+                return bad('— без броска атаки');
             const lv = f.spells.lvl;
             if (Array.isArray(lv) && !lv.includes(s.lvl))
                 return bad(`— круг ${s.lvl}, а нужен ${lv.join(' или ')}`);
@@ -379,8 +402,10 @@ export function walkHero(hero, rules, r) {
             const keys = Object.keys(ab || {});
             if (keys.length !== f.asi.n || !keys.every((k) => f.asi.from.includes(k) && ab[k] === 1))
                 r.add(path, `черта «${f.id}»: +1 к ${f.asi.n} из ${f.asi.from.join(', ')} (ab)`);
-            else
+            else {
                 addScores(path, ab);
+                picked.set(f.id, keys);
+            }
         }
         else if (ab !== undefined)
             r.add(path, `черта «${f.id}» не увеличивает характеристики`);

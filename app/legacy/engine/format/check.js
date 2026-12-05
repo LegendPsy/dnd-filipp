@@ -683,7 +683,8 @@ function grant(r, path, g, ctx) {
     if (g.cls !== undefined)
         oneOf(r, path + '.cls', g.cls, D.CLASS_IDS, 'класс');
     if (g.ab !== undefined)
-        oneOf(r, path + '.ab', g.ab, D.ABILITY_NAMES, 'характеристика');
+        for (const a of ctx.expand(r, path + '.ab', g.ab))
+            oneOf(r, path + '.ab', a, D.ABILITY_NAMES, 'характеристика');
     if (g.how === 'innate' && g.ab === undefined && g.cls === undefined)
         r.add(path, 'врождённому заклинанию нужна характеристика ab');
     if (g.slot !== undefined && !(isInt(g.slot) && g.slot >= 1 && g.slot <= 9))
@@ -706,8 +707,8 @@ function grant(r, path, g, ctx) {
     }
 }
 function choice(r, path, c, ctx) {
-    var _a;
-    if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt']))
+    var _a, _b;
+    if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use']))
         return;
     if (c.n !== undefined && typeof c.n !== 'string')
         r.add(path + '.n', 'имя строкой');
@@ -734,6 +735,13 @@ function choice(r, path, c, ctx) {
             oneOf(r, path + '.swap', w, SWAPS, 'когда можно заменить');
     if (c.opt !== undefined)
         oneOf(r, path + '.opt', c.opt, D.OPTIONAL, 'необязательное правило');
+    if (c.ab !== undefined)
+        for (const a of ctx.expand(r, path + '.ab', c.ab))
+            oneOf(r, path + '.ab', a, D.ABILITY_NAMES, 'характеристика');
+    if ((c.ab !== undefined || c.use !== undefined) && ((_a = c.from) === null || _a === void 0 ? void 0 : _a.spells) === undefined)
+        r.add(path, 'ab и use — только у выбора заклинаний');
+    if (c.use !== undefined)
+        uses(r, path + '.use', c.use, ctx);
     const f = c.from;
     if (!shape(r, path + '.from', f, [], ['opts', 'grp', 'only', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures']))
         return;
@@ -772,9 +780,17 @@ function choice(r, path, c, ctx) {
     if (f.tools !== undefined && !['any', 'artisan', 'gaming', 'music'].includes(f.tools))
         for (const t of f.tools)
             ctx.needItem(r, p + '.tools', t, 'tool');
-    if (f.spells !== undefined && shape(r, p + '.spells', f.spells, ['lists'], ['lvl', 'school'])) {
-        for (const l of f.spells.lists)
+    if (f.spells !== undefined && shape(r, p + '.spells', f.spells, [], ['lists', 'ids', 'lvl', 'school', 'ritual', 'atk'])) {
+        if (f.spells.lists === undefined && f.spells.ids === undefined)
+            r.add(p + '.spells', 'откуда заклинания: lists или ids');
+        for (const l of f.spells.lists || [])
             oneOf(r, p + '.spells.lists', l, D.CLASS_IDS, 'список класса');
+        for (const id of f.spells.ids || [])
+            ctx.needSpell(r, p + '.spells.ids', id);
+        if (f.spells.ritual !== undefined && f.spells.ritual !== true)
+            r.add(p + '.spells.ritual', 'только true');
+        if (f.spells.atk !== undefined && f.spells.atk !== true)
+            r.add(p + '.spells.atk', 'только true');
         const lv = f.spells.lvl;
         if (lv !== undefined && lv !== 'slot' && !(Array.isArray(lv) && lv.every((x) => isInt(x) && x >= 0 && x <= 9)))
             r.add(p + '.spells.lvl', "круги списком [0] или 'slot'");
@@ -792,7 +808,7 @@ function choice(r, path, c, ctx) {
                     if (!ctx.rules.feats.has(id))
                         r.add(p + '.feats', `черты «${id}» нет`);
             });
-        if (((_a = c.count) !== null && _a !== void 0 ? _a : 1) !== 1 || c.total !== undefined || c.each !== undefined)
+        if (((_b = c.count) !== null && _b !== void 0 ? _b : 1) !== 1 || c.total !== undefined || c.each !== undefined)
             r.add(path, 'черту выбирают по одной: count 1');
     }
     if (f.dmg !== undefined)
@@ -805,8 +821,8 @@ function choice(r, path, c, ctx) {
             num(r, p + '.creatures.cr', f.creatures.cr, ctx);
     }
 }
-function prereq(r, path, p) {
-    if (!shape(r, path, p, [], ['score', 'any', 'cast', 'race', 'prof']))
+function prereq(r, path, p, ctx) {
+    if (!shape(r, path, p, [], ['score', 'any', 'cast', 'race', 'sub', 'size', 'prof', 'lvl', 'has', 'bg', 'cls', 'or']))
         return;
     const scores = (s, at) => {
         if (!isObj(s))
@@ -823,6 +839,38 @@ function prereq(r, path, p) {
         scores(s, path + '.any');
     if (p.cast !== undefined && p.cast !== true)
         r.add(path + '.cast', 'только true');
+    if (p.lvl !== undefined && !(isInt(p.lvl) && p.lvl >= 1 && p.lvl <= 20))
+        r.add(path + '.lvl', 'уровень персонажа 1–20');
+    for (const s of p.size || [])
+        oneOf(r, path + '.size', s, D.SIZES, 'размер');
+    for (const c of p.cls || [])
+        oneOf(r, path + '.cls', c, D.CLASS_IDS, 'класс');
+    for (const k of ['race', 'sub', 'has', 'bg']) {
+        if (p[k] !== undefined && !(Array.isArray(p[k]) && p[k].length && p[k].every((x) => typeof x === 'string' && ID.test(x))))
+            r.add(`${path}.${k}`, 'ждал список id');
+    }
+    if (ctx)
+        ctx.later(() => {
+            for (const id of p.race || [])
+                if (!ctx.rules.races.has(id))
+                    r.add(path + '.race', `расы «${id}» нет`);
+            for (const id of p.bg || [])
+                if (!ctx.rules.backgrounds.has(id))
+                    r.add(path + '.bg', `предыстории «${id}» нет`);
+            for (const id of p.has || [])
+                if (!ctx.rules.feats.has(id) && !ctx.rules.features.has(id))
+                    r.add(path + '.has', `умения или черты «${id}» нет`);
+            for (const id of p.sub || []) {
+                if (![...ctx.rules.races.values()].some((x) => (x.subs || []).some((s) => s.id === id)))
+                    r.add(path + '.sub', `разновидности расы «${id}» нет`);
+            }
+        });
+    if (p.or !== undefined) {
+        if (!Array.isArray(p.or) || p.or.length < 2)
+            r.add(path + '.or', 'хотя бы два варианта');
+        else
+            p.or.forEach((x, i) => prereq(r, `${path}.or[${i}]`, x, ctx));
+    }
 }
 const BASE = ['id', 'n', 'en', 'book', 'page', 'srd', 'opt', 'tags', 'fx', 'note'];
 function base(r, path, o, want = {}) {
@@ -856,7 +904,7 @@ function feature(r, path, f, ctx, want = {}) {
     if (f.grp !== undefined && !ID.test(f.grp))
         r.add(path + '.grp', 'группа латиницей');
     if (f.pre !== undefined)
-        prereq(r, path + '.pre', f.pre);
+        prereq(r, path + '.pre', f.pre, ctx);
     if (f.mods !== undefined)
         mods(r, path + '.mods', f.mods, ctx);
     if (f.res !== undefined) {
@@ -924,13 +972,21 @@ class Ctx {
         for (const m of v.matchAll(PLACE)) {
             const [whole, cid, field] = m;
             const ch = this.rules.choices.get(cid);
-            if (!ch) {
+            const feat = ch ? null : this.rules.feats.get(cid);
+            if (!ch && !((feat === null || feat === void 0 ? void 0 : feat.asi) && !field)) {
                 r.add(path, `в «${v}» выбора «${cid}» нет`);
                 return [];
             }
-            const from = ch.c.from || {};
+            const from = ch ? ch.c.from || {} : {};
             const vals = [];
-            if (from.opts) {
+            if (feat) {
+                if (feat.asi.n !== 1) {
+                    r.add(path, `«${cid}» поднимает ${feat.asi.n} характеристики — подставить одну нельзя`);
+                    return [];
+                }
+                vals.push(...feat.asi.from);
+            }
+            else if (from.opts) {
                 const miss = [];
                 for (const o of from.opts) {
                     const val = field ? (_a = o.data) === null || _a === void 0 ? void 0 : _a[field] : o.id;
