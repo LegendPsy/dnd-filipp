@@ -507,7 +507,8 @@ export const COMMANDS = {
   'roll.free': { n: 'просто бросок костей', f: { dice: 'str' } },
   // mode: 'hit' (по умолчанию) — бросок атаки; 'dmg' — урон после попадания; 'crit' — урон критического попадания.
   // slot и type — для урона заклинания с атакой: каким кругом наложено, какой вид урона выбран.
-  attack: { n: 'атака оружием, заклинанием или существом', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?' } },
+  // meta — только ['empowered'] при броске урона заклинания с атакой (Усиленное заклинание).
+  attack: { n: 'атака оружием, заклинанием или существом', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?' } },
   reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
   cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', opts: 'obj?' } },
   use: { n: 'использовать умение (Act)', f: { act: 'id', opts: 'obj?' } },

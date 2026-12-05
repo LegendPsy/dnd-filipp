@@ -371,7 +371,7 @@ export const COMMANDS = {
     'roll.init': { n: 'инициатива', f: { adv: 'int?' } },
     'roll.death': { n: 'спасбросок от смерти', f: {} },
     'roll.free': { n: 'просто бросок костей', f: { dice: 'str' } },
-    attack: { n: 'атака оружием, заклинанием или существом', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?' } },
+    attack: { n: 'атака оружием, заклинанием или существом', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?' } },
     reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
     cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', opts: 'obj?' } },
     use: { n: 'использовать умение (Act)', f: { act: 'id', opts: 'obj?' } },
