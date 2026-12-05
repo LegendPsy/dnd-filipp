@@ -8,13 +8,14 @@ import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
+import { mountGear } from './tabs/gear.js';
 export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
     { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: null },
     { id: 'bag', n: 'Инвентарь', icon: 'tab-bag', mount: mountBag },
     { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: null },
-    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: null },
+    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
 ];
 export function mountSheet(root, opts) {
     enablePress(document);

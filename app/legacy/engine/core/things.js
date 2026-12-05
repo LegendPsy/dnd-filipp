@@ -113,7 +113,8 @@ export function itemUnpack(c, cmd) {
     c.out.uids = uids;
     c.dirty();
 }
-const clash = (slot) => (slot === 'both' ? ['main', 'off', 'both'] : slot === 'main' || slot === 'off' ? [slot, 'both'] : slot === 'worn' ? [] : [slot]);
+const HANDS = { main: ['main', 'both'], off: ['off', 'both', 'shield'], shield: ['off', 'both', 'shield'], both: ['main', 'off', 'both', 'shield'] };
+const clash = (slot) => { var _a; return (_a = HANDS[slot]) !== null && _a !== void 0 ? _a : (slot === 'worn' ? [] : [slot]); };
 export function itemWear(c, cmd) {
     var _a;
     const it = itemOf(c, cmd.uid);
@@ -129,6 +130,8 @@ export function itemWear(c, cmd) {
         c.no('bad', 'Оружие держат в руках');
     if (cmd.slot === 'armor' && cat !== 'armor' && cat !== undefined)
         c.no('bad', 'На тело надевают только доспех');
+    if (cmd.slot === 'shield' && cat !== 'shield' && cat !== undefined)
+        c.no('bad', 'Сюда берут только щит');
     if (c.fight && cmd.slot === 'armor')
         c.no('fight', 'Доспех надевается минуты: в бою не успеть. Закончи бой', { go: 'fight.end' });
     if (c.fight && cmd.slot === 'shield')

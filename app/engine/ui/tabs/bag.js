@@ -2,7 +2,7 @@
 // Сверху то, что нужно сразу (деньги, сколько несёшь, есть ли компоненты), ниже список вещей по группам.
 // Вещей бывает много, поэтому список прокручивается сам внутри экрана; верх остаётся на месте.
 // Нажатие на вещь сначала показывает, что это; число, «разобрать набор», «выбросить» — кнопками из шторки.
-// Надеть и взять в руки — на вкладке «Экипировка» (следующий шаг).
+// Надеть и взять в руки — на вкладке «Экипировка» (tabs/gear.js).
 // Вещи берутся из правил (rules/2014/items); своя вещь — по названию.
 
 import { DAMAGE, COINS } from '../../format/dict.js';
@@ -22,7 +22,7 @@ const GROUPS = [
 ];
 
 /** Где вещь на герое — словами. @type {Record<string,string>} */
-const SLOT_WORDS = {
+export const SLOT_WORDS = {
   armor: 'надет', shield: 'в руке', main: 'в основной руке', off: 'во второй руке', both: 'в обеих руках',
   head: 'на голове', neck: 'на шее', cloak: 'на плечах', belt: 'на поясе', hands: 'на руках', feet: 'на ногах',
   ring1: 'на пальце', ring2: 'на пальце', worn: 'надето',
@@ -49,14 +49,14 @@ const PROP_TEXT = {
 };
 
 /** Вид вещи словами. @type {Record<string,string>} */
-const CAT_WORDS = {
+export const CAT_WORDS = {
   weapon: 'оружие', armor: 'доспех', shield: 'щит', ammo: 'боеприпасы', gear: 'снаряжение', tool: 'инструмент',
   pack: 'набор снаряжения', focus: 'фокусировка', potion: 'зелье', scroll: 'свиток', ring: 'кольцо', wand: 'волшебная палочка',
   rod: 'жезл', staff: 'посох', wondrous: 'чудесный предмет', trinket: 'безделушка',
 };
 
 /** Фокусировки: что заменяют. @type {Record<string,string>} */
-const FOCUS_WORDS = {
+export const FOCUS_WORDS = {
   arcane: 'Магическая фокусировка: чародей, колдун и волшебник держат её вместо материальных компонентов без цены.',
   druid: 'Фокусировка друидов: друид и следопыт держат её вместо материальных компонентов без цены.',
   holy: 'Священный символ: жрец и паладин держат его в руке или носят на виду вместо материальных компонентов без цены.',
@@ -95,10 +95,10 @@ export function mountBag(pane, ctx) {
 // ——— вещи: запись правил, вес, группа ———
 
 /** @param {any} ctx @param {any} it */
-const recOf = (ctx, it) => (it.id !== undefined ? ctx.rules.items.get(it.id) : undefined);
+export const recOf = (ctx, it) => (it.id !== undefined ? ctx.rules.items.get(it.id) : undefined);
 
 /** Название вещи. @param {any} ctx @param {any} it */
-const nameOf = (ctx, it) => recOf(ctx, it)?.n ?? it.name ?? 'Вещь';
+export const nameOf = (ctx, it) => recOf(ctx, it)?.n ?? it.name ?? 'Вещь';
 
 /** Вес одной записи правил (у набора — по вещам внутри), в фунтах. @param {any} ctx @param {any} rec */
 function recWeight(ctx, rec) {
@@ -377,7 +377,7 @@ function tagOf(ctx, it, rec) {
 }
 
 /** «1d6» → «1к6». @param {string} d */
-const dice = (d) => String(d).replace(/d/g, 'к');
+export const dice = (d) => String(d).replace(/d/g, 'к');
 
 /** Шторка вещи: что это, число, кнопки. */
 function itemSheet(ctx, uid) {
@@ -462,7 +462,7 @@ function itemSheet(ctx, uid) {
 }
 
 /** Цифры вещи списком: цена, вес, урон, свойства, Класс Доспеха, что внутри. @param {any} ctx @param {any} it @param {any} rec */
-function facts(ctx, it, rec) {
+export function facts(ctx, it, rec) {
   const dl = el('dl', 'tk-facts');
   /** @param {string} k @param {string} v */
   const add = (k, v) => { if (v) dl.append(el('dt', '', k), el('dd', '', v)); };
