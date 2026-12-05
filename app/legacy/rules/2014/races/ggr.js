@@ -18,14 +18,14 @@ export const genasi = {
             id: 'air', n: 'Дженази воздуха', en: 'Air Genasi', asi: { dex: 1 },
             feats: [
                 { id: 'unending-breath', n: 'Бесконечное дыхание', en: 'Unending Breath', note: 'пока вы дееспособны, можете не дышать сколько угодно' },
-                { id: 'mingle-with-the-wind', n: 'Общение с ветром', en: 'Mingle with the Wind', spells: [once('levitate', 'con', 3)], note: 'без материальных компонентов' },
+                { id: 'mingle-with-the-wind', n: 'Общение с ветром', en: 'Mingle with the Wind', spells: [once('levitate', 'con', 1)], note: 'без материальных компонентов' },
             ],
         },
         {
             id: 'earth', n: 'Дженази земли', en: 'Earth Genasi', asi: { str: 1 },
             feats: [
                 { id: 'earth-walk', n: 'Хождение по земле', en: 'Earth Walk', note: 'труднопроходимая местность из земли или камня не замедляет вас' },
-                { id: 'merge-with-stone', n: 'Слияние с камнем', en: 'Merge with Stone', spells: [once('pass-without-trace', 'con', 3)], note: 'без материальных компонентов' },
+                { id: 'merge-with-stone', n: 'Слияние с камнем', en: 'Merge with Stone', spells: [once('pass-without-trace', 'con', 1)], note: 'без материальных компонентов' },
             ],
         },
         {

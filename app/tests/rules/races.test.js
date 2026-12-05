@@ -74,3 +74,50 @@ test('расы с «+2 и +1 или три по +1»: проходит +2/+1 и 
   assert.deepEqual(asi({ dex: 1, wis: 1, cha: 1 }), []);
   assert.equal(asi({ dex: 2, wis: 2 }).length, 1);
 });
+
+// Пробелы, замеченные тредом текстов (E5), сверены 2026-12-05 с сохранёнными страницами dnd.su и английским оригиналом.
+const race = (/** @type {string} */ id) => races.find((/** @type {any} */ x) => x.id === id);
+const sub = (/** @type {string} */ id, /** @type {string} */ s) => race(id).subs.find((/** @type {any} */ x) => x.id === s);
+const spellsOf = (/** @type {any} */ o) => (o.feats || []).flatMap((/** @type {any} */ f) => f.spells || []);
+
+test('расы: заклинания дженази воздуха и земли открыты с 1 уровня, огня и воды с 3', () => {
+  const at = (/** @type {string} */ s, /** @type {string} */ id) => spellsOf(sub('genasi', s)).find((/** @type {any} */ x) => x.id === id).at;
+  assert.equal(at('air', 'levitate'), 1);
+  assert.equal(at('earth', 'pass-without-trace'), 1);
+  assert.equal(at('fire', 'burning-hands'), 3);
+  assert.equal(at('water', 'create-or-destroy-water'), 3);
+});
+
+test('расы: плавание 30 футов у морского эльфа и дженази воды', () => {
+  assert.equal(sub('elf', 'sea').speed.swim, 30);
+  assert.equal(sub('genasi', 'water').speed.swim, 30);
+});
+
+test('расы: прибавки записаны у аракокры, ведалкена, локсодона и рас Равники', () => {
+  assert.deepEqual(race('aarakocra').asi, { dex: 2, wis: 1 });
+  assert.deepEqual(race('vedalken').asi, { int: 2, wis: 1 });
+  assert.deepEqual(race('loxodon').asi, { con: 2, wis: 1 });
+  assert.deepEqual(race('genasi').asi, { con: 2 });
+});
+
+test('расы: кенку и перевёртыш выбирают по два навыка', () => {
+  const pick = (/** @type {string} */ id) => race(id).choose.find((/** @type {any} */ c) => c.from?.skills);
+  assert.deepEqual([...pick('kenku').from.skills].sort(), ['acrobatics', 'deception', 'sleight', 'stealth']);
+  assert.equal(pick('kenku').count, 2);
+  assert.deepEqual([...pick('changeling').from.skills].sort(), ['deception', 'insight', 'intimidation', 'persuasion']);
+  assert.equal(pick('changeling').count, 2);
+});
+
+test('расы: «Маленький или Средний» — выбор от маленького, «Средний» на ступень больше', () => {
+  const both = ['harengon', 'dhampir', 'hexblood', 'reborn', 'owlin', 'custom-lineage'];
+  for (const r of races) {
+    const c = [...(r.choose || []), ...(r.feats || [])].find((/** @type {any} */ x) => x.from?.opts?.some((/** @type {any} */ o) => o.id === 'medium'));
+    assert.equal(!!c, both.includes(r.id), r.id);
+    if (!c) continue;
+    assert.equal(r.size, 'small', r.id);
+    const med = c.from.opts.find((/** @type {any} */ o) => o.id === 'medium');
+    const sm = c.from.opts.find((/** @type {any} */ o) => o.id === 'small');
+    assert.deepEqual(med.mods, [{ k: 'size', v: 1 }], r.id);
+    assert.ok(!sm.mods, r.id);
+  }
+});

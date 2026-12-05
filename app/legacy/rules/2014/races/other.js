@@ -191,7 +191,7 @@ export const fairy = {
     choose: [anyLang('fairy-language')],
 };
 export const harengon = {
-    id: 'harengon', n: 'Зайцегон', en: 'Harengon', book: 'wbtw', size: 'medium', type: 'humanoid',
+    id: 'harengon', n: 'Зайцегон', en: 'Harengon', book: 'wbtw', size: 'small', type: 'humanoid',
     speed: { walk: 30 }, langs: ['common'],
     feats: [
         flexPlus('harengon-asi'),
@@ -210,7 +210,7 @@ const lineageBase = (p) => [flexPlus(`${p}-asi`), {
         note: 'если вы заменяете расу, можно сохранить навыки и скорости лазания, полёта и плавания прежней расы; иначе два навыка на выбор',
     }];
 export const dhampir = {
-    id: 'dhampir', n: 'Дампир', en: 'Dhampir', book: 'vrgr', size: 'medium', type: 'humanoid',
+    id: 'dhampir', n: 'Дампир', en: 'Dhampir', book: 'vrgr', size: 'small', type: 'humanoid',
     speed: { walk: 35, climb: 35 }, langs: ['common'],
     feats: [
         ...lineageBase('dhampir'),
@@ -225,7 +225,7 @@ export const dhampir = {
     choose: [sizeChoice('dhampir-size'), anyLang('dhampir-language')],
 };
 export const hexblood = {
-    id: 'hexblood', n: 'Ведьмовская кровь', en: 'Hexblood', book: 'vrgr', size: 'medium', type: 'fey',
+    id: 'hexblood', n: 'Ведьмовская кровь', en: 'Hexblood', book: 'vrgr', size: 'small', type: 'fey',
     speed: { walk: 30 }, langs: ['common'],
     feats: [
         ...lineageBase('hexblood'),
@@ -249,7 +249,7 @@ export const hexblood = {
     choose: [sizeChoice('hexblood-size'), anyLang('hexblood-language')],
 };
 export const reborn = {
-    id: 'reborn', n: 'Возрождённый', en: 'Reborn', book: 'vrgr', size: 'medium', type: 'humanoid',
+    id: 'reborn', n: 'Возрождённый', en: 'Reborn', book: 'vrgr', size: 'small', type: 'humanoid',
     speed: { walk: 30 }, langs: ['common'],
     feats: [
         ...lineageBase('reborn'),
@@ -266,7 +266,7 @@ export const reborn = {
     choose: [sizeChoice('reborn-size'), anyLang('reborn-language')],
 };
 export const owlin = {
-    id: 'owlin', n: 'Совлин', en: 'Owlin', book: 'scc', size: 'medium', type: 'humanoid',
+    id: 'owlin', n: 'Совлин', en: 'Owlin', book: 'scc', size: 'small', type: 'humanoid',
     speed: { walk: 30 }, langs: ['common'],
     feats: [
         flexPlus('owlin-asi'),

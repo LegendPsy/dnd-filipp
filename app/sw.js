@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '5a4c2ef5349a';
+const VERSION = '705e1ada4b7d';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -77,11 +77,11 @@ const FILES = {
  "engine/fx/status.js": "58825e86d1c12f5b",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "eb6395b2e1dc2e55",
+ "engine/shell/loadmap.js": "4a5682b361a49e5a",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "42c280675d6dfdc4",
+ "engine/shell/version.js": "724ce6b8142c054e",
  "engine/store/cloud.js": "a2a7595bd95ed846",
  "engine/store/local.js": "d96dbeb4f702965f",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -132,10 +132,10 @@ const FILES = {
  "rules/2014/items/tools.js": "6a434eb114195320",
  "rules/2014/items/weapons.js": "c5ce0c43cc34b96e",
  "rules/2014/options/metamagic.js": "be43f103e16cb48d",
- "rules/2014/races/ggr.js": "ed4b96d4cd0ee2cf",
+ "rules/2014/races/ggr.js": "2b297c6c2be6917a",
  "rules/2014/races/index.js": "c8a7a864db1023d6",
- "rules/2014/races/other.js": "ecd8cc898179811e",
- "rules/2014/races/parts.js": "5e7962158fcaecad",
+ "rules/2014/races/other.js": "1a4591d80ac189e4",
+ "rules/2014/races/parts.js": "eb32833eefde9efc",
  "rules/2014/races/phb.js": "a31165454c4b5e40",
  "rules/2014/races/vgm.js": "cf5ddec5e0831e06",
  "rules/2014/spells/cantrips.js": "ecd295dc27d56704",

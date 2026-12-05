@@ -63,7 +63,11 @@ export const markSpells = (id, n) => ({
 /** Гибкие прибавки новых книг: либо +1 к трём разным характеристикам, либо +2 к одной и +1 к другой. @param {string} id */
 export const flexPlus = (id) => ({ id, n: 'Увеличение характеристик на выбор', en: 'Ability Score Increase', asi: { from: AB6, n: 3, flex: true } });
 
-/** Размер «Маленький или Средний» на выбор игрока. @param {string} id */
+/**
+ * Размер «Маленький или Средний» на выбор игрока. Раса с этим выбором пишет `size: 'small'`:
+ * «Средний» прибавляет одну ступень (`size` +1), «Маленький» оставляет как есть. Проверяет races.test.js.
+ * @param {string} id
+ */
 export const sizeChoice = (id) => ({
   id, n: 'Размер',
   from: { opts: [{ id: 'small', n: 'Маленький', en: 'Small' }, { id: 'medium', n: 'Средний', en: 'Medium', mods: [{ k: 'size', v: 1 }] }] },
