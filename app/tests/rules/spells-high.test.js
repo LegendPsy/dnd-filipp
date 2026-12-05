@@ -13,7 +13,7 @@ const dice = (/** @type {string} */ f, /** @type {Record<string, number>} */ v) 
 
 test('круги 3–9: сколько заклинаний и что у каждого есть круг, школа, книга, время, дальность, длительность', () => {
   const by = (/** @type {number} */ l) => spells.filter((s) => s.lvl === l);
-  assert.deepEqual([3, 4, 5, 6, 7, 8, 9].map((l) => by(l).length), [37, 25, 24, 20, 13, 7, 8]);
+  assert.deepEqual([3, 4, 5, 6, 7, 8, 9].map((l) => by(l).length), [42, 29, 30, 20, 13, 7, 8]);
   // в списке чародея dnd.su на этих кругах 33+19+20+20+13+7+8 = 120 (с добавками «Котла Таши»); остальное нужно происхождениям
   const own = spells.filter((s) => s.lvl >= 3 && (s.lists.includes('sorcerer') || (s.listsOpt || []).includes('sorcerer')));
   assert.equal(own.length, 120);
@@ -191,6 +191,7 @@ test('платные материальные компоненты и что и�
     'fizbans-platinum-shield': { gp: 500 }, 'tashas-otherworldly-guise': { gp: 500 }, 'true-seeing': { gp: 25, eat: true },
     'draconic-transformation': { gp: 500 }, 'plane-shift': { gp: 250 }, gate: { gp: 5000 },
     nondetection: { gp: 25, eat: true }, // черты (E8)
+    revivify: { gp: 300, eat: true }, 'legend-lore': { gp: 450 }, // факультеты Стриксхейвена
   };
   const priced = spells.filter((s) => s.lvl >= 3 && s.mat).map((s) => s.id).sort();
   assert.deepEqual(priced, Object.keys(want).sort());

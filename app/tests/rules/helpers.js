@@ -159,4 +159,7 @@ export function walk(sub, bundle, each) {
 /** Заклинания других классов, которые нужны чертам (тред E8). */
 export const FEAT_SPELLS = ['guidance', 'spare-the-dying', 'command', 'detect-evil-and-good', 'find-familiar', 'goodberry', 'longstrider', 'sanctuary', 'augury', 'nondetection'];
 
+/** Заклинания факультетов Стриксхейвена, которых не было ни у чародея, ни у рас, ни у черт (18). */
+export const COLLEGE_SPELLS = ['guiding-bolt', 'identify', 'borrowed-knowledge', 'revivify', 'aura-of-vitality', 'beacon-of-hope', 'speak-with-dead', 'spirit-guardians', 'arcane-eye', 'compulsion', 'control-water', 'stone-shape', 'antilife-shell', 'circle-of-power', 'conjure-elemental', 'flame-strike', 'legend-lore', 'passwall'];
+
 export const RACE_SPELLS = ['arcane-lock', 'faerie-fire', 'entangle', 'spike-growth', 'purify-food-and-drink', 'unseen-servant', 'hunters-mark', 'locate-object', 'animal-friendship', 'speak-with-animals', 'magic-mouth', 'druidcraft', 'detect-poison-and-disease', 'thaumaturgy', 'hellish-rebuke', 'vicious-mockery', 'enthrall', 'armor-of-agathys', 'tensers-floating-disk', 'searing-smite', 'branding-smite', 'pass-without-trace', 'produce-flame', 'create-or-destroy-water', 'hex'];
