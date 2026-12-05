@@ -175,7 +175,7 @@
 
 /* ── «Общение» ── */
 .talk { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
-.tk-sk, .tk-sp, .tk-f, .tk-dc {
+.tk-sp, .tk-f, .tk-dc {
   appearance: none;
   border: var(--frame);
   border-radius: var(--r-card);
@@ -184,15 +184,18 @@
   color: var(--c-ink);
   min-width: 0;
 }
-/* Навыки тянутся на свободное место: на высоком экране плитки выше, на низком сжимаются. */
-.tk-skills { flex: 1 1 0; min-height: 150px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
-.tk-sk { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 6px 10px 7px; overflow: hidden; }
-.tk-sk-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.tk-sk-v { font: var(--w-num) clamp(20px, 6.2vw, 26px)/1 var(--f-num); color: var(--c-ink); }
-.tk-sk-n { font: var(--w-title) calc(clamp(16px, 5vw, 21px) * var(--tk-fit, 1))/1.1 var(--f-title); letter-spacing: var(--ls-title); white-space: nowrap; color: var(--c-ink); }
-.tk-sk-h { font: 400 clamp(11px, 3.2vw, 13px)/1.2 var(--f-text); color: var(--c-ink-soft); }
-.tk-pas { background: var(--mode-bg); }
-.tk-pas .tk-sk-v { color: var(--c-accent); }
+/* Навыки: одна карточка, строка на навык (уплотнено 2026-12-05 по слову Алексея: плитки занимали полэкрана). */
+.tk-skills { flex: none; display: grid; padding: 2px 0; border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }
+.tk-row { appearance: none; border: 0; background: none; color: var(--c-ink); display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 44px; padding: 3px 14px; text-align: left; }
+.tk-row + .tk-row { border-top: var(--frame); }
+.tk-row .prof { margin: 0; }
+.tk-row-t { display: grid; gap: 1px; min-width: 0; }
+.tk-row-n { font: var(--w-title) calc(18px * var(--tk-fit, 1))/1.1 var(--f-title); letter-spacing: var(--ls-title); white-space: nowrap; color: var(--c-ink); }
+.tk-row-h { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.tk-row-v { font: var(--w-num) 21px/1 var(--f-num); color: var(--c-ink); }
+.tk-pas { background: var(--mode-bg); border-radius: 0 0 var(--r-card) var(--r-card); }
+.tk-pas .tk-row-v { color: var(--c-accent); }
+.tk-eye { width: 6px; height: 6px; border-radius: 50%; background: var(--c-accent); justify-self: center; }
 
 .tk-side { display: contents; }
 .tk-magic { flex: none; display: grid; gap: 6px; }
@@ -382,6 +385,10 @@
   .tab { min-height: 44px; padding: 4px 0 2px; }
   .tab-ic { width: 26px; height: 26px; }
   .tk-sp { min-height: 46px; padding: 5px 10px; }
+  .tk-row { min-height: 38px; padding: 2px 14px; }
+  .tk-row-n { font-size: calc(16.5px * var(--tk-fit, 1)); }
+  .tk-row-h { font-size: 11.5px; }
+  .tk-row-v { font-size: 19px; }
   .tk-f { min-height: 42px; }
 }
 

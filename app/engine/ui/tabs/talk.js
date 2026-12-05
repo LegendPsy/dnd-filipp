@@ -1,5 +1,5 @@
 // Вкладка «Общение» (этап C2): всё для разговора на одном экране без прокрутки.
-// Сверху режим броска (общий с «Персонажем»), пять навыков разговора и пассивная проницательность,
+// Сверху режим броска (общий с «Персонажем»), пять навыков разговора и пассивная проницательность строками одной карточки,
 // ниже магия в разговоре (заклинания с пометкой where: 'talk'), языки и характер героя.
 // Нажатие сначала показывает, что это; бросок или заклинание — кнопкой из шторки.
 
@@ -48,25 +48,19 @@ export function mountTalk(pane, ctx) {
   }
   box.append(mode);
 
-  // 2. Навыки разговора и пассивная проницательность.
+  // 2. Навыки разговора и пассивная проницательность: одна карточка, по строке на навык.
   const sk = el('div', 'tk-skills');
-  for (const x of TALK_SKILLS) sk.append(skillTile(ctx, x));
-  const pas = btn('tk-sk tk-pas', () => ctx.drawer.show({
+  for (const x of TALK_SKILLS) sk.append(skillRow(ctx, x));
+  const pas = btn('tk-row tk-pas', () => ctx.drawer.show({
     title: 'Пассивная проницательность', sub: `${s.passive.insight}`,
     body: (b) => say(b, `Работает без броска. Когда вы не ищете ложь нарочно, мастер сравнивает с этим числом Обман собеседника: если его Обман ниже, вы замечаете неладное.\nОткуда: 10 + Проницательность ${signed(s.skills.insight.v)}${s.passive.insight - 10 - s.skills.insight.v ? `, прочее ${signed(s.passive.insight - 10 - s.skills.insight.v)}` : ''}.`),
   }));
   pas.dataset.skill = 'passive-insight';
-  const pasTop = el('span', 'tk-sk-top');
-  pasTop.append(el('b', 'tk-sk-v', `${s.passive.insight}`));
-  pas.append(pasTop, el('span', 'tk-sk-n', 'Чутьё на ложь'), el('span', 'tk-sk-h', 'без броска'));
+  pas.append(el('i', 'tk-eye'), rowText('Чутьё на ложь', 'без броска, всегда'), el('b', 'tk-row-v', `${s.passive.insight}`));
   sk.append(pas);
   box.append(sk);
-  // Имена навыков одним размером: «Проницательность» на узком телефоне не вылезает за карточку.
-  fitLabels(sk, '.tk-sk-n', '--tk-fit', (n) => {
-    const tile = /** @type {HTMLElement} */ (n.parentElement);
-    const cs = getComputedStyle(tile);
-    return tile.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  });
+  // Имена навыков одним размером: «Проницательность» на узком телефоне не вылезает из строки.
+  fitLabels(sk, '.tk-row-n', '--tk-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth);
 
   // 3. Магия в разговоре.
   // На телефоне блоки идут друг под другом; на широком экране — правой колонкой.
@@ -81,21 +75,26 @@ export function mountTalk(pane, ctx) {
   box.append(side);
 }
 
-/** Плитка навыка: точка владения, имя, прибавка, для чего. */
-function skillTile(ctx, x) {
+/** Строка навыка: точка владения, имя и для чего, прибавка справа. */
+function skillRow(ctx, x) {
   const s = ctx.sheet;
   const sk = s.skills[x.id];
   const def = SKILLS[x.id];
-  const b = btn('tk-sk', () => rollSheet(ctx, {
+  const b = btn('tk-row', () => rollSheet(ctx, {
     title: def.n, sub: `${signed(sk.v)} · ${{ cha: 'Харизма', wis: 'Мудрость' }[/** @type {'cha'|'wis'} */ (def.ab)] || def.ab}`,
     text: x.text,
     rows: [{ n: `Бросить: ${def.n}`, v: sk.v, prof: sk.prof, cmd: { t: 'roll.check', ab: def.ab, skill: x.id } }],
   }));
   b.dataset.skill = x.id;
-  const top = el('span', 'tk-sk-top');
-  top.append(el('b', 'tk-sk-v', signed(sk.v)), el('i', 'prof prof-' + String(sk.prof).replace('.', '_')));
-  b.append(top, el('span', 'tk-sk-n', def.n), el('span', 'tk-sk-h', x.hint));
+  b.append(el('i', 'prof prof-' + String(sk.prof).replace('.', '_')), rowText(def.n, x.hint), el('b', 'tk-row-v', signed(sk.v)));
   return b;
+}
+
+/** Имя и подпись строки. @param {string} n @param {string} h */
+function rowText(n, h) {
+  const t = el('span', 'tk-row-t');
+  t.append(el('span', 'tk-row-n', n), el('span', 'tk-row-h', h));
+  return t;
 }
 
 /** Заклинания героя с пометкой «для разговора»: заговоры первыми, дальше по кругу. */
