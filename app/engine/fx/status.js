@@ -80,6 +80,8 @@ export const ANSWER = {
   money: { how: 'number' },
   cost: { how: 'number' },
   insp: { how: 'number' },
+  // характер записан (C2): ответ — сама строка «Характер» на «Общении», без эффекта
+  'who.about': { how: 'number' },
   time: { how: 'number' },
   undo: { how: 'number' },
 };
