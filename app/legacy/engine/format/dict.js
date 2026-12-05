@@ -61,6 +61,7 @@ export const LANGS = {
     infernal: 'Инфернальный', primordial: 'Первичный', sylvan: 'Сильван', undercommon: 'Подземный',
     aquan: 'Акван', auran: 'Ауран', ignan: 'Игнан', terran: 'Терран',
     druidic: 'Друидический', thieves: 'Воровской жаргон',
+    vedalken: 'Ведалкен', kraul: 'Язык краулов', minotaur: 'Минотавров', loxodon: 'Локсодонов',
 };
 export const BOOKS = {
     phb: { n: 'Книга игрока', en: "Player's Handbook" },
@@ -93,6 +94,10 @@ export const BOOKS = {
     oota: { n: 'Из бездны', en: 'Out of the Abyss' },
     wdh: { n: 'Вотердип: Похищение драконов', en: 'Waterdeep: Dragon Heist' },
     sais: { n: 'Spelljammer: Приключения в космосе', en: 'Spelljammer: Adventures in Space' },
+    bgdia: { n: 'Врата Балдура: Спуск в Авернус', en: "Baldur's Gate: Descent into Avernus" },
+    gos: { n: 'Призраки Солёного Болота', en: 'Ghosts of Saltmarsh' },
+    hotdq: { n: 'Охота за сокровищами Королевы драконов', en: 'Hoard of the Dragon Queen' },
+    wbw: { n: 'Ведьмосвет: Приключение в Стране фей', en: 'The Wild Beyond the Witchlight' },
 };
 export const OPTIONAL = {
     tce: 'Необязательные умения классов из «Котла Таши» (на dnd.su «опциональное умение»)',
