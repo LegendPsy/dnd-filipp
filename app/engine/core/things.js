@@ -175,6 +175,22 @@ export function inspSet(c, cmd) {
   c.emit('insp', { n: cmd.n });
 }
 
+/** Самое длинное поле характера, в знаках: абзац-другой, а не повесть. */
+const ABOUT_MAX = 600;
+
+/** who.about {k, v}: записать поле характера своими словами; пустой текст стирает поле. @param {Ctx} c @param {any} cmd */
+export function whoAbout(c, cmd) {
+  if (!Object.hasOwn(D.ABOUT, cmd.k)) c.no('bad', `Такого поля характера нет. Есть: ${Object.values(D.ABOUT).join(', ')}`);
+  const v = String(cmd.v).trim();
+  if (v.length > ABOUT_MAX) c.no('long', `Сократи до ${ABOUT_MAX} знаков: сейчас ${v.length}`);
+  const about = { ...(c.h.who.about || {}) };
+  if (v) about[cmd.k] = v;
+  else delete about[cmd.k];
+  c.h.who = { ...c.h.who, about };
+  if (!Object.keys(about).length) delete c.h.who.about;
+  c.emit('who.about', { k: cmd.k });
+}
+
 /** mode.set {mode, opt}: выбрать режим (фаза луны). Смена в бою стоит, как сказано в режиме. @param {Ctx} c @param {any} cmd */
 export function modeSet(c, cmd) {
   const w = walkHero(c.h, c.rules, new Report());

@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
+import { mountTalk } from './tabs/talk.js';
 
 /**
  * @typedef {Object} SheetCtx
@@ -24,7 +25,7 @@ import { mountCharacter } from './tabs/character.js';
 /** Вкладки в порядке Алексея (2026-12-05): Персонаж, Общение, Бой, Инвентарь, Призванные, Экипировка. */
 export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
-  { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: null },
+  { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: null },
   { id: 'bag', n: 'Инвентарь', icon: 'tab-bag', mount: null },
   { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: null },

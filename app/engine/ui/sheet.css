@@ -166,6 +166,73 @@
 .cond-on { flex: 1; min-width: 0; font: 400 13px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .cond-more { flex: none; font: 500 13px/1 var(--f-text); color: var(--c-accent); }
 
+/* ── «Общение» ── */
+.talk { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+.tk-sk, .tk-sp, .tk-f, .tk-dc {
+  appearance: none;
+  border: var(--frame);
+  border-radius: var(--r-card);
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
+  color: var(--c-ink);
+  min-width: 0;
+}
+/* Навыки тянутся на свободное место: на высоком экране плитки выше, на низком сжимаются. */
+.tk-skills { flex: 1 1 0; min-height: 150px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.tk-sk { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 6px 10px 7px; overflow: hidden; }
+.tk-sk-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.tk-sk-v { font: var(--w-num) clamp(20px, 6.2vw, 26px)/1 var(--f-num); color: var(--c-ink); }
+.tk-sk-n { font: var(--w-title) calc(clamp(16px, 5vw, 21px) * var(--tk-fit, 1))/1.1 var(--f-title); letter-spacing: var(--ls-title); white-space: nowrap; color: var(--c-ink); }
+.tk-sk-h { font: 400 clamp(11px, 3.2vw, 13px)/1.2 var(--f-text); color: var(--c-ink-soft); }
+.tk-pas { background: var(--mode-bg); }
+.tk-pas .tk-sk-v { color: var(--c-accent); }
+
+.tk-side { display: contents; }
+.tk-magic { flex: none; display: grid; gap: 6px; }
+.tk-mhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tk-title { margin: 0; font: 500 12px/1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
+.tk-dc { display: flex; align-items: baseline; gap: 6px; padding: 5px 10px; min-height: 30px; font: 400 12px/1 var(--f-text); color: var(--c-ink-soft); }
+.tk-dc b { font: var(--w-num) 17px/1 var(--f-num); color: var(--c-accent); }
+.tk-slots { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.tk-slot { display: flex; align-items: center; gap: 5px; }
+.tk-slot b { font: 600 12px/1 var(--f-num); color: var(--c-accent); }
+.tk-slot .pips { margin: 0; }
+.tk-spells { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.tk-sp { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 7px 10px; min-height: 52px; }
+.tk-sp-n { display: flex; align-items: baseline; gap: 6px; font: 500 15px/1.15 var(--f-text); color: var(--c-ink); }
+.tk-sp-h { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.tk-lvl { font: 600 12px/1 var(--f-num); font-style: normal; color: var(--c-accent); border: var(--frame-strong); border-radius: 4px; padding: 2px 4px; flex: none; }
+.tk-more { align-items: center; text-align: center !important; border-style: dashed; background: none; box-shadow: none; }
+.tk-more .tk-sp-h { color: var(--c-accent); }
+.tk-list { display: grid; gap: 6px; }
+
+.tk-foot { grid-template-columns: 1fr 1fr; }
+.tk-f { display: flex; align-items: center; gap: 8px; padding: 6px 10px; min-height: 46px; }
+.tk-f-ic { width: 22px; height: 22px; flex: none; color: var(--c-icon); filter: var(--icon-filter); }
+.tk-f-t { display: grid; gap: 2px; min-width: 0; }
+.tk-f-n { font: 500 13px/1.1 var(--f-text); }
+.tk-f-v { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+
+/* шторки «Общения» */
+.tk-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 10px; font: 400 14px/1.3 var(--f-text); }
+.tk-facts dt { color: var(--c-ink-soft); }
+.tk-facts dd { margin: 0; color: var(--c-ink); }
+.mk-d, .mk-h { font-weight: 700; color: var(--c-accent); white-space: nowrap; }
+.mk-r { text-decoration: underline double; text-decoration-color: var(--c-line-strong); text-underline-offset: 3px; }
+.mk-e { color: var(--c-ink-soft); font-style: italic; }
+.tk-cast { display: grid; gap: 6px; }
+.tk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tk-chip { border: var(--frame); border-radius: 999px; padding: 7px 14px; font: 500 14px/1 var(--f-text); color: var(--c-ink); }
+.tk-form { display: grid; gap: 10px; margin-top: 4px; }
+.tk-field { display: grid; gap: 4px; }
+.tk-field-n { font: 500 13px/1 var(--f-text); color: var(--c-ink-soft); }
+.tk-ta {
+  width: 100%; resize: vertical; min-height: 54px;
+  border: var(--frame); border-radius: var(--r-card); background: var(--mode-bg); color: var(--c-ink);
+  padding: 8px 10px; font: 400 16px/1.35 var(--f-text); /* 16px: iPhone не увеличивает экран при вводе */
+}
+.tk-ta:focus { outline: none; border-color: var(--c-accent); }
+
 /* ── шторка ── */
 .drawer-layer { position: absolute; inset: 0; z-index: 20; }
 .drawer-dim { position: absolute; inset: 0; background: var(--dim); opacity: 0; transition: opacity .22s ease; }
@@ -221,6 +288,8 @@
   .tile-v b { font-size: 23px; }
   .tab { min-height: 44px; padding: 4px 0 2px; }
   .tab-ic { width: 26px; height: 26px; }
+  .tk-sp { min-height: 46px; padding: 5px 10px; }
+  .tk-f { min-height: 42px; }
 }
 
 /* ── широкий экран: вкладки сверху с подписями, две колонки ── */
@@ -240,6 +309,10 @@
   .rest { grid-column: 2; grid-row: 3; }
   .conds { grid-column: 2; grid-row: 4; align-content: start; }
   .ab-ic { max-height: 120px; }
+  .talk { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
+  .talk > .mode { grid-column: 1; grid-row: 1; }
+  .tk-skills { grid-column: 1; grid-row: 2; }
+  .tk-side { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
   .drawer { left: 50%; right: auto; width: min(560px, 100%); transform: translate(-50%, 105%); }
   .drawer-layer.is-open .drawer { transform: translate(-50%, 0); }
 }

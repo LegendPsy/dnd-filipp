@@ -51,6 +51,9 @@ export const ALIGNMENTS = {
     le: 'Законно-злой', ne: 'Нейтрально-злой', ce: 'Хаотично-злой',
     none: 'Без мировоззрения', any: 'Любое',
 };
+export const ABOUT = {
+    traits: 'Черты характера', ideals: 'Идеалы', bonds: 'Привязанности', flaws: 'Слабости',
+};
 export const LANGS = {
     common: 'Общий', dwarvish: 'Дварфийский', elvish: 'Эльфийский', giant: 'Великаний', gnomish: 'Гномий',
     goblin: 'Гоблинский', halfling: 'Полуросликов', orc: 'Орочий',
@@ -410,6 +413,7 @@ export const COMMANDS = {
     'level.up': { n: 'новый уровень', f: { entry: 'obj' } },
     'level.down': { n: 'отменить последний уровень', f: {} },
     'insp.set': { n: 'вдохновение', f: { n: 'int' } },
+    'who.about': { n: 'записать характер героя', f: { k: 'str', v: 'str' } },
     'mode.set': { n: 'выбрать режим (фаза луны …)', f: { mode: 'id', opt: 'id' } },
     surge: { n: 'волна дикой магии: мастер попросил бросок', f: { how: 'str?' } },
     'surge.pick': { n: 'волна дикой магии: выбрать бросок и доиграть строку', f: { roll: 'int', opts: 'obj?' } },
@@ -458,6 +462,7 @@ export const EVENTS = {
     money: { n: 'деньги изменились', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
     cost: { n: 'потрачено время хода', f: { what: 'str' } },
     insp: { n: 'вдохновение', f: { n: 'int' } },
+    'who.about': { n: 'характер записан', f: { k: 'str' } },
     time: { n: 'прошло время', f: { s: 'int' } },
     undo: { n: 'действие отменено', f: {} },
 };
