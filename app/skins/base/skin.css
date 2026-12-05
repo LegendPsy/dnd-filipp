@@ -115,6 +115,7 @@ html, body {
   --c-tab: #a89d8c;
   --c-tab-on: #f4dfb2;
   --c-hp: linear-gradient(90deg, #c8584a, #e78a5f);
+  --c-warn: #e78a5f;
   --hp-track: rgba(241, 232, 216, .1);
   --c-line: rgba(241, 232, 216, .12);
   --c-line-strong: rgba(232, 196, 126, .45);

@@ -110,8 +110,10 @@ export function itemUnpack(c, cmd) {
   c.dirty();
 }
 
-/** Какие места занимает вещь в руках. @param {string} slot */
-const clash = (slot) => (slot === 'both' ? ['main', 'off', 'both'] : slot === 'main' || slot === 'off' ? [slot, 'both'] : slot === 'worn' ? [] : [slot]);
+/** С чем не уживается место: щит занимает вторую руку, двуручное — обе (PHB, «Щит», свойство «двуручное»). @type {Record<string, string[]>} */
+const HANDS = { main: ['main', 'both'], off: ['off', 'both', 'shield'], shield: ['off', 'both', 'shield'], both: ['main', 'off', 'both', 'shield'] };
+/** Какие места освобождаются, когда вещь кладут сюда. @param {string} slot */
+const clash = (slot) => HANDS[slot] ?? (slot === 'worn' ? [] : [slot]);
 
 /**
  * item.wear {uid, slot}: надеть или взять в руки; что было на этом месте — снимается.
@@ -127,6 +129,7 @@ export function itemWear(c, cmd) {
   if (cat === 'shield' && cmd.slot !== 'shield') c.no('bad', 'Щит держат в руке для щита');
   if (cat === 'weapon' && !['main', 'off', 'both'].includes(cmd.slot)) c.no('bad', 'Оружие держат в руках');
   if (cmd.slot === 'armor' && cat !== 'armor' && cat !== undefined) c.no('bad', 'На тело надевают только доспех');
+  if (cmd.slot === 'shield' && cat !== 'shield' && cat !== undefined) c.no('bad', 'Сюда берут только щит');
   if (c.fight && cmd.slot === 'armor') c.no('fight', 'Доспех надевается минуты: в бою не успеть. Закончи бой', { go: 'fight.end' });
   if (c.fight && cmd.slot === 'shield') c.spend('action');
   for (const x of c.h.bag.items) {
