@@ -13,7 +13,7 @@ const GROUPS = [
     { id: 'tool', n: 'Инструменты' },
     { id: 'gear', n: 'Снаряжение' },
 ];
-const SLOT_WORDS = {
+export const SLOT_WORDS = {
     armor: 'надет', shield: 'в руке', main: 'в основной руке', off: 'во второй руке', both: 'в обеих руках',
     head: 'на голове', neck: 'на шее', cloak: 'на плечах', belt: 'на поясе', hands: 'на руках', feet: 'на ногах',
     ring1: 'на пальце', ring2: 'на пальце', worn: 'надето',
@@ -34,12 +34,12 @@ const PROP_TEXT = {
     'two-handed': 'нужны обе руки',
     versatile: 'можно держать двумя руками, тогда урон больше',
 };
-const CAT_WORDS = {
+export const CAT_WORDS = {
     weapon: 'оружие', armor: 'доспех', shield: 'щит', ammo: 'боеприпасы', gear: 'снаряжение', tool: 'инструмент',
     pack: 'набор снаряжения', focus: 'фокусировка', potion: 'зелье', scroll: 'свиток', ring: 'кольцо', wand: 'волшебная палочка',
     rod: 'жезл', staff: 'посох', wondrous: 'чудесный предмет', trinket: 'безделушка',
 };
-const FOCUS_WORDS = {
+export const FOCUS_WORDS = {
     arcane: 'Магическая фокусировка: чародей, колдун и волшебник держат её вместо материальных компонентов без цены.',
     druid: 'Фокусировка друидов: друид и следопыт держат её вместо материальных компонентов без цены.',
     holy: 'Священный символ: жрец и паладин держат его в руке или носят на виду вместо материальных компонентов без цены.',
@@ -69,8 +69,8 @@ export function mountBag(pane, ctx) {
     list.append(head, scroll);
     box.append(list);
 }
-const recOf = (ctx, it) => (it.id !== undefined ? ctx.rules.items.get(it.id) : undefined);
-const nameOf = (ctx, it) => { var _a, _b, _c; return (_c = (_b = (_a = recOf(ctx, it)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : it.name) !== null && _c !== void 0 ? _c : 'Вещь'; };
+export const recOf = (ctx, it) => (it.id !== undefined ? ctx.rules.items.get(it.id) : undefined);
+export const nameOf = (ctx, it) => { var _a, _b, _c; return (_c = (_b = (_a = recOf(ctx, it)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : it.name) !== null && _c !== void 0 ? _c : 'Вещь'; };
 function recWeight(ctx, rec) {
     var _a;
     if (!rec)
@@ -350,7 +350,7 @@ function tagOf(ctx, it, rec) {
         return 'вместо компонентов без цены';
     return '';
 }
-const dice = (d) => String(d).replace(/d/g, 'к');
+export const dice = (d) => String(d).replace(/d/g, 'к');
 function itemSheet(ctx, uid) {
     const show = () => {
         var _a;
@@ -448,7 +448,7 @@ function itemSheet(ctx, uid) {
     };
     show();
 }
-function facts(ctx, it, rec) {
+export function facts(ctx, it, rec) {
     var _a, _b, _c;
     const dl = el('dl', 'tk-facts');
     const add = (k, v) => { if (v)
