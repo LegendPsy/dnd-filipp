@@ -796,7 +796,7 @@ function state(r, hero, rules, w) {
   const seen = new Set();
   for (const [j, c] of (s.cond || []).entries()) {
     const p = `state.cond[${j}]`;
-    if (!shape(r, p, c, ['id'], ['src', 'left'])) continue;
+    if (!shape(r, p, c, ['id'], ['src', 'left', 'by', 'far'])) continue;
     if (!(c.id in D.CONDITIONS) || c.id === 'exhaustion') r.add(p, `состояния «${c.id}» нет (истощение — state.exh)`);
     if (seen.has(c.id)) r.add(p, `«${c.id}» уже есть`);
     seen.add(c.id);

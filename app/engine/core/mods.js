@@ -17,7 +17,7 @@ import { modRule } from '../format/check.js';
 /** Слова условий, которые зависят от конкретного броска. */
 export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'school', 'type', 'prof', 'has', 'time', 'pay']);
 /** Слова условий, которые ядро знает о герое прямо сейчас. */
-export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn']);
+export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see']);
 
 const PLACE = /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/g;
 
@@ -116,6 +116,7 @@ export function parseToken(raw) {
  * @property {Set<string>} act       id действующих эффектов
  * @property {Record<string,string>} modes
  * @property {string|undefined} turn  own | other | не знаем
+ * @property {Set<string>} [see]     состояния, источник которых в поле зрения
  */
 
 /**
@@ -142,6 +143,7 @@ export function stateToken(t, s) {
     });
       break;
     case 'turn': ok = s.turn === undefined ? undefined : t.vals.includes(s.turn); break;
+    case 'see': ok = t.vals.some((v) => !!s.see?.has(v)); break;
     default: return undefined;
   }
   return ok === undefined ? undefined : t.neg ? !ok : ok;

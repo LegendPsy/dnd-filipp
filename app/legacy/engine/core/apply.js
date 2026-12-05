@@ -21,15 +21,16 @@ function rollCheck(c, cmd) {
     const adv = [(_a = cmd.adv) !== null && _a !== void 0 ? _a : 0];
     if (cmd.insp)
         adv.push(act.inspAdv(c));
+    const fail = !!cmd.sense && sh.hints.some((h) => h.k === 'check.fail' && h.ask.includes(`sense:${cmd.sense}`));
     if (cmd.skill) {
         const ab = sh.skills[cmd.skill].ab;
         if (ab !== cmd.ab)
             c.no('bad', 'Навык и характеристика не совпадают');
-        const e = c.d20({ kind: 'skill', skill: cmd.skill }, { adv, of: cmd.skill, tags: cmd.tags, mod: f ? f.skills[cmd.skill].v : undefined, kind: 'skill' });
+        const e = c.d20({ kind: 'skill', skill: cmd.skill }, { adv, of: cmd.skill, tags: cmd.tags, mod: f ? f.skills[cmd.skill].v : undefined, kind: 'skill', fail });
         c.out.roll = e.id;
         return;
     }
-    const e = c.d20({ kind: 'check', ab: cmd.ab }, { adv, of: cmd.ab, tags: cmd.tags, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined });
+    const e = c.d20({ kind: 'check', ab: cmd.ab }, { adv, of: cmd.ab, tags: cmd.tags, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined, fail });
     c.out.roll = e.id;
 }
 function rollSave(c, cmd) {
@@ -163,6 +164,7 @@ const RUN = {
     'act.end': life.actEnd,
     'cond.on': life.condOn,
     'cond.off': life.condOff,
+    stand: (c) => life.stand(c),
     'exh.set': life.exhSet,
     'rest.short': time.restShort,
     'rest.long': time.restLong,

@@ -397,7 +397,7 @@ export {};
  * @property {Record<string, number>} [hd]          потрачено костей хитов по размеру: {'6': 1}
  * @property {{used?: Record<string, number>, extra?: Record<string, number>}} [slots]
  * @property {Record<string, number>} [res]         потрачено: {'sorcery-points': 2}
- * @property {Array<{id:string, src?:string, left?:string}>} [cond]
+ * @property {Array<{id:string, src?:string, left?:string, by?:string, far?:boolean}>} [cond]  by — кто наложил; far — источник вне поля зрения
  * @property {number} [exh]
  * @property {{id:Id, slot?:number}|null} [conc]
  * @property {Array<{id:Id, src:'spell'|'act'|'item'|'basic', slot?:number, left?:string, conc?:boolean, opts?:Record<string,any>}>} [act]

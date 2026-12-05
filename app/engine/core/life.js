@@ -46,12 +46,6 @@ export function concCheck(c, dmg) {
   c.out.conc = { dc, ok: !!e.ok, roll: e.id };
 }
 
-/** Состояние недееспособности прерывает концентрацию (PHB, «Концентрация»). @param {Ctx} c */
-function concIfIncapacitated(c) {
-  c.dirty();
-  if (c.st.conc && c.sheet().cond.includes('incapacitated')) breakConc(c, 'incapacitated');
-}
-
 // ——— урон ———
 
 /**
@@ -208,11 +202,14 @@ function zero(c) {
   const st = c.st;
   st.death = { ok: 0, fail: 0 };
   st.cond = (st.cond || []).filter((/** @type {any} */ x) => x.id !== 'unconscious');
+  const before = new Set(c.sheet().cond);
   st.cond.push({ id: 'unconscious', src: 'zero' });
   c.emit('hp.zero');
   c.emit('cond.on', { id: 'unconscious' });
+  fallProne(c);
   c.dirty();
   breakConc(c, 'zero');
+  condAfter(c, before);
   endOn(c, 'zero'); // эффекты «пока хиты не упадут до 0» (горшок с цветами волны)
 }
 
@@ -340,39 +337,160 @@ export function tempBy(c, n) {
 }
 
 // ——— состояния и истощение ———
+// Книга игрока 2014, приложение «Состояния». Цифры и связи — rules/2014/conditions.js, здесь то, что делается кодом.
 
-/** cond.on {id, src?, dur?}. @param {Ctx} c @param {any} cmd */
+/** Имя состояния для подсказки. @param {string} id */
+const cname = (id) => `«${D.CONDITIONS[id] ?? id}»`;
+
+/**
+ * Что тянет за собой состояние, которое героя меняет сразу: концентрация, «Уклонение», хиты, вещи из рук.
+ * Зовётся после любого изменения состояний и истощения (и после 0 хитов).
+ * @param {Ctx} c @param {Set<string>} before состояния листа до команды
+ */
+export function condAfter(c, before) {
+  c.dirty();
+  const st = c.st;
+  const sh = c.sheet();
+  const now = new Set(sh.cond);
+  // Недееспособный (и всё, что его включает) прерывает концентрацию
+  if (st.conc && now.has('incapacitated')) breakConc(c, 'incapacitated');
+  // «Уклонение» пропадает, если недееспособен или скорость 0
+  const dodge = (st.act || []).find((/** @type {any} */ a) => a.id === 'dodge' && a.src === 'basic');
+  if (dodge && (now.has('incapacitated') || (sh.speed.walk ?? 0) === 0)) endAct(c, dodge);
+  // Без сознания: роняет то, что держит в руках (щит на руке остаётся)
+  if (now.has('unconscious') && !before.has('unconscious')) {
+    for (const it of c.h.bag?.items || []) {
+      if (!['main', 'off', 'both'].includes(it.eq)) continue;
+      delete it.eq;
+      c.emit('item.off', { uid: it.uid });
+      (c.out.dropped = c.out.dropped || []).push(it.uid);
+    }
+  }
+  // максимум хитов меньше (истощение 4): текущие хиты не выше максимума
+  const hp = st.hp;
+  if (hp && hp.cur > sh.hp.max) hp.cur = sh.hp.max;
+  // что изменилось в листе целиком (с подразумеваемыми): экрану
+  const after = new Set(c.sheet().cond);
+  const on = [...after].filter((x) => !before.has(x));
+  const off = [...before].filter((x) => !after.has(x));
+  if (on.length || off.length) c.out.cond = { on, off };
+  c.dirty();
+}
+
+/** Без сознания падает ничком: «Сбит с ног» отдельной записью — очнувшись, герой всё ещё лежит. @param {Ctx} c */
+function fallProne(c) {
+  const st = c.st;
+  if ((st.cond || []).some((/** @type {any} */ x) => x.id === 'prone')) return;
+  st.cond = [...(st.cond || []), { id: 'prone' }];
+  c.emit('cond.on', { id: 'prone' });
+}
+
+/**
+ * cond.on {id, src?, dur?, by?, far?, n?}: наложить состояние (то же заново — заменяет прежнее: новая длительность, новый источник).
+ * by — кто наложил (очаровал, испугал, схватил); far — источник страха вне поля зрения.
+ * Истощение — ступени: +n (по умолчанию 1).
+ * @param {Ctx} c @param {any} cmd
+ */
 export function condOn(c, cmd) {
   const st = c.st;
-  if (cmd.id === 'exhaustion') c.no('bad', 'Истощение ставится ступенями: «Истощение» в состояниях', { go: 'exh.set' });
+  if (st.death?.dead) c.no('dead', 'Герой мёртв. Вернуть может только мастер (воскрешение)');
+  if (cmd.id === 'exhaustion') {
+    exhTo(c, (st.exh || 0) + (cmd.n ?? 1));
+    return;
+  }
   const sh = c.sheet();
-  if (sh.defense.cimm.includes(cmd.id)) c.no('immune', `У героя иммунитет к состоянию «${D.CONDITIONS[cmd.id]}»: оно не действует`);
+  if (sh.defense.cimm.includes(cmd.id)) c.no('immune', `У героя иммунитет к состоянию ${cname(cmd.id)}: оно не действует. Скажи мастеру`);
+  if (cmd.far !== undefined && cmd.id !== 'frightened') c.no('bad', 'Видит ли герой источник, важно только для «Испуганного»');
+  const before = new Set(sh.cond);
   st.cond = (st.cond || []).filter((/** @type {any} */ x) => x.id !== cmd.id);
   /** @type {any} */
   const x = { id: cmd.id };
   if (cmd.src) x.src = cmd.src;
   if (cmd.dur) x.left = cmd.dur;
+  if (cmd.by) x.by = cmd.by;
+  if (cmd.far) x.far = true;
   st.cond.push(x);
   c.emit('cond.on', { id: cmd.id });
-  concIfIncapacitated(c);
+  if (cmd.id === 'unconscious') fallProne(c);
+  condAfter(c, before);
 }
 
-/** cond.off {id}. @param {Ctx} c @param {any} cmd */
+/**
+ * cond.off {id, n?}: снять состояние. Истощение — на n ступеней (по умолчанию 1).
+ * Состояние, которое держит другое (Недееспособный при Параличе), само не снимается: подсказка, что снять.
+ * @param {Ctx} c @param {any} cmd
+ */
 export function condOff(c, cmd) {
   const st = c.st;
-  if (!(st.cond || []).some((/** @type {any} */ x) => x.id === cmd.id)) c.no('none', `Состояния «${D.CONDITIONS[cmd.id]}» на герое нет`);
+  if (cmd.id === 'exhaustion') {
+    if (!st.exh) c.no('none', 'Истощения у героя нет');
+    exhTo(c, st.exh - (cmd.n ?? 1));
+    return;
+  }
+  const sh = c.sheet();
+  if (!(st.cond || []).some((/** @type {any} */ x) => x.id === cmd.id)) {
+    if (sh.cond.includes(cmd.id)) {
+      const by = holders(c, cmd.id);
+      c.no('implied', `${cname(cmd.id)} держится, пока на герое ${by.map(cname).join(', ')}. Сними сначала его`, { go: 'cond' });
+    }
+    if (sh.paused.includes(cmd.id)) {
+      c.no('implied', `${cname(cmd.id)} сейчас приостановлено, его можно снять как обычно`);
+    }
+    c.no('none', `Состояния ${cname(cmd.id)} на герое нет`);
+  }
+  const before = new Set(sh.cond);
   st.cond = st.cond.filter((/** @type {any} */ x) => x.id !== cmd.id);
   c.emit('cond.off', { id: cmd.id });
-  c.dirty();
+  condAfter(c, before);
 }
 
-/** exh.set {n}: ступень истощения 0–6; на 6 — смерть. @param {Ctx} c @param {any} cmd */
-export function exhSet(c, cmd) {
-  const n = Math.max(0, Math.min(6, cmd.n));
-  c.st.exh = n;
+/** Какие состояния героя (записанные или от эффектов) включают это. @param {Ctx} c @param {string} id */
+function holders(c, id) {
+  const sh = c.sheet();
+  return sh.cond.filter((/** @type {string} */ o) => o !== id && (c.rules.conditions.get(o)?.implies || []).includes(id));
+}
+
+/**
+ * stand: встать, когда сбит с ног. Стоит половину скорости ходьбы; при скорости 0 встать нельзя.
+ * @param {Ctx} c
+ */
+export function stand(c) {
+  const st = c.st;
+  const sh = c.sheet();
+  if (!sh.cond.includes('prone')) c.no('none', 'Герой и так стоит');
+  if (!(st.cond || []).some((/** @type {any} */ x) => x.id === 'prone')) {
+    c.no('implied', `Встать не получится, пока на герое ${holders(c, 'prone').map(cname).join(', ')}`, { go: 'cond' });
+  }
+  if (sh.cond.includes('unconscious')) c.no('implied', 'Герой без сознания: встать нельзя. Сначала приведи его в чувство', { go: 'hp.heal' });
+  const walk = sh.speed.walk ?? 0;
+  if (walk <= 0) {
+    const why = sh.cond.filter((/** @type {string} */ x) => ['grappled', 'restrained', 'paralyzed', 'petrified', 'stunned'].includes(x));
+    c.no('speed', why.length ? `Скорость 0: встать нельзя. Сначала сними ${why.map(cname).join(', ')}` : 'Скорость 0: встать нельзя. Подожди, пока скорость вернётся', { go: 'cond' });
+  }
+  const before = new Set(sh.cond);
+  st.cond = st.cond.filter((/** @type {any} */ x) => x.id !== 'prone');
+  c.emit('cond.off', { id: 'prone' });
+  const ft = Math.floor(walk / 2);
+  c.out.move = ft;
+  if (c.fight) c.emit('cost', { what: 'move' });
+  condAfter(c, before);
+}
+
+/** Ступень истощения стала n (0–6): на 6 — смерть. @param {Ctx} c @param {number} to */
+function exhTo(c, to) {
+  const st = c.st;
+  const n = Math.max(0, Math.min(6, to));
+  const before = new Set(c.sheet().cond);
+  st.exh = n;
   c.emit('exh', { n });
   c.dirty();
   if (n >= 6) die(c, 'exhaustion');
+  else condAfter(c, before);
+}
+
+/** exh.set {n}: ступень истощения 0–6 прямо (правка); на 6 — смерть. @param {Ctx} c @param {any} cmd */
+export function exhSet(c, cmd) {
+  exhTo(c, cmd.n);
 }
 
 /** Эффект закончился сам (время, событие) или его сняли. @param {Ctx} c @param {any} a запись state.act */

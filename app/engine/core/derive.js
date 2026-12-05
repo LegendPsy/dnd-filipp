@@ -186,6 +186,18 @@ export function derive(hero, rulesIn, opt = {}) {
   };
   for (const c of st.cond || []) addCond(c.id);
   for (const e of selfEff) for (const c of e.eff.cond || []) addCond(c);
+  // состояние, к которому другое даёт иммунитет, приостановлено, но не снято (Окаменевший и яд, что уже был)
+  /** @type {string[]} */
+  const paused = [];
+  for (const id of [...conds]) {
+    const by = [...conds].some((o) => o !== id && (rules.conditions.get(o)?.mods || []).some((/** @type {any} */ m) => m.k === `cimm.${id}` && !m.if));
+    if (by) {
+      conds.delete(id);
+      paused.push(id);
+    }
+  }
+  // источник страха (и подобного) в поле зрения: запись состояния без far
+  const see = new Set((st.cond || []).filter((/** @type {any} */ c) => !c.far).map((/** @type {any} */ c) => c.id));
   const exh = Math.max(0, Math.min(6, st.exh || 0));
 
   /** @type {StateCtx} */
@@ -200,6 +212,7 @@ export function derive(hero, rulesIn, opt = {}) {
     modes: st.modes || {},
     // чей ход: экран может сказать явно; иначе — из боя героя (state.turn.me)
     turn: opt.turn ?? (st.turn ? (st.turn.me ? 'own' : 'other') : undefined),
+    see,
   };
 
   // ——— сбор изменений ———
@@ -502,7 +515,9 @@ export function derive(hero, rulesIn, opt = {}) {
   const speedMul = mul('speed.mul');
   /** @type {Record<string, number>} */
   const speed = {};
-  for (const [m, v] of Object.entries(speedNow)) speed[m] = Math.floor(v * speedMul);
+  // «не может перемещаться» (Парализованный, Ошеломлённый, Без сознания) — все скорости 0
+  const stuck = flag('no.move');
+  for (const [m, v] of Object.entries(speedNow)) speed[m] = stuck ? 0 : Math.floor(v * speedMul);
   /** @type {Record<string, number>} */
   const senses = {};
   for (const k of bag.keys('sense.')) {
@@ -891,6 +906,7 @@ export function derive(hero, rulesIn, opt = {}) {
     prof: { armor: [...profArmor], weapons: [...profWeapon], tools: [...tools], skills: [...skillProf], saves: [...saveProf] },
     defense,
     cond: [...conds],
+    paused,
     exh,
     no,
     conc: st.conc ?? null,
@@ -986,7 +1002,8 @@ function formSheet(sheet, f, rules, k) {
   /** @type {Record<string, number>} */
   const speed = {};
   const smul = k.mul('speed.mul');
-  for (const [m, v] of Object.entries(c.speed || {})) if (typeof v === 'number') speed[m] = Math.floor(v * smul);
+  const stuck = k.flag('no.move');
+  for (const [m, v] of Object.entries(c.speed || {})) if (typeof v === 'number') speed[m] = stuck ? 0 : Math.floor(v * smul);
   const pb = sheet.pb;
   /** @type {Record<string, {v:number, prof:boolean}>} */
   const saves = {};
