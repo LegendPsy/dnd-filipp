@@ -91,12 +91,15 @@ export async function profileKind(S, kind, o = {}) {
   S.setMode('dmg');
   /** Первые кадры удара вместе с видеокартой, мс. @type {number[]} */
   let start = [];
+  /** Сколько раз в первых кадрах удара материал рисовал в новом для себя сочетании (видеокарта его достраивала). */
+  let firsts = 0;
   /**
    * Удар и кадры до покоя; на кадрах из at зовём each (вернёт true — дальше не идём).
    * @param {number[]} at @param {(f: number) => boolean|void} each
    */
   const play = async (at, each) => {
     start = [];
+    firsts = 0;
     calm(S);
     const p = target(S, o.panel);
     S.strikeAt({ kind, x: p.x, y: p.y, power: o.power ?? 3 });
@@ -111,6 +114,7 @@ export async function profileKind(S, kind, o = {}) {
       if (f <= START) {
         M.sync();
         start.push(performance.now() - t0);
+        firsts += M.last.firsts;
       }
       const tick = performance.now() - t0;
       const L = M.last;
@@ -134,6 +138,7 @@ export async function profileKind(S, kind, o = {}) {
     if (p) samples.push({ f, ms: p.frame, blank: p.blank, unit: p.unit, js: p.js, px });
   });
   const begin = start;
+  const beginFirsts = firsts;
   const heavy = samples.reduce((a, b) => (!a || b.ms > a.ms ? b : a), /** @type {typeof samples[0]|null} */ (null));
 
   // проход 2: тот же удар до самого тяжёлого кадра; он по слоям и в меньшей чёткости
@@ -191,6 +196,9 @@ export async function profileKind(S, kind, o = {}) {
     await play([START], () => true);
     again = start;
     M.forget();
+    // страница с прогревом снимает тела заранее, в свободное время: другую карточку
+    // она уже сняла до удара (без прогрева снимок берётся в миг удара, как раньше)
+    if (M.presnapping) M.presnap();
     await play([START], () => true);
     fresh = start;
   }
@@ -213,6 +221,8 @@ export async function profileKind(S, kind, o = {}) {
     frames: frames.length,
     /** начало удара: первые кадры целиком, вместе с видеокартой, мс (первый удар этого вида на странице) */
     start: begin.map((v) => r(v, 1)),
+    /** в первых кадрах первого удара: сколько раз материал рисовал в новом сочетании (0 — всё прогрето) */
+    firsts: beginFirsts,
     /** то же при повторном ударе: всё готово, это цена самого удара */
     again: again.map((v) => r(v, 1)),
     /** то же, когда снимки тел забыты: как первый удар по другой карточке */

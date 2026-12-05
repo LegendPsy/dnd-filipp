@@ -127,20 +127,63 @@ export function createOverlay(scene, opts = {}) {
     }
     let snaps = new WeakMap();
     const SNAP_PX = 250000;
-    function snap(b) {
+    function snapKey(b) {
         const el = (b.el);
         if (!el || b.rect.w < 2 || b.rect.h < 2)
             return null;
         const full = Math.min(capDpr, globalThis.devicePixelRatio || 1);
         const scale = Math.max(1, Math.min(full, Math.sqrt(SNAP_PX / (b.rect.w * b.rect.h))));
-        const key = `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`;
+        return { key: `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`, scale };
+    }
+    function snap(b) {
+        const k = snapKey(b);
+        if (!k)
+            return null;
         const got = snaps.get(b);
-        if (got && got.key === key)
+        if (got && got.key === k.key)
             return got.snap;
         const els = new Set(world.bodies.map((q) => q.el));
-        const s = snapBody(b, scale, (e) => els.has(e));
-        snaps.set(b, { key, snap: s });
+        const s = snapBody(b, k.scale, (e) => els.has(e));
+        snaps.set(b, { key: k.key, snap: s });
         return s;
+    }
+    function presnapOne() {
+        if (items.length || world.awake)
+            return false;
+        for (const b of world.bodies) {
+            const k = snapKey(b);
+            if (!k)
+                continue;
+            const got = snaps.get(b);
+            if (got && got.key === k.key)
+                continue;
+            const el = (b.el);
+            if (el.getAnimations && el.getAnimations({ subtree: true }).length)
+                return false;
+            const s = snap(b);
+            if (s && glx && glx.preload)
+                glx.preload(s.canvas);
+            return false;
+        }
+        return true;
+    }
+    let presnapLoop = false;
+    let destroyed = false;
+    function presnapIdle() {
+        if (presnapLoop)
+            return;
+        presnapLoop = true;
+        const later = (fn) => 'requestIdleCallback' in globalThis ? requestIdleCallback(fn, { timeout: 1000 }) : setTimeout(fn, 200);
+        const tick = () => {
+            if (destroyed)
+                return;
+            const done = presnapOne();
+            if (done)
+                setTimeout(() => later(tick), 400);
+            else
+                later(tick);
+        };
+        later(tick);
     }
     const env = { dt: 0, still: world.still, low: false, world, mat, radius, gl: false, snap };
     function add(it) {
@@ -411,16 +454,21 @@ export function createOverlay(scene, opts = {}) {
         draw();
     }
     function destroy() {
+        destroyed = true;
         clear();
         cv.remove();
         glx === null || glx === void 0 ? void 0 : glx.canvas.remove();
     }
-    function warmup(onProgress, limit = 20000) {
+    function warmup(onProgress, limit = 20000, o = {}) {
         if (!glx)
             return Promise.resolve();
         const g = glx;
         const names = ['ink', 'tex', 'piece', ...Object.keys(GL_MATS)];
+        const draw = !!o.draw;
+        const total = draw ? names.length * 2 + world.bodies.length : names.length;
         const t0 = performance.now();
+        let primed = 0;
+        let snapped = 0;
         return new Promise((resolve) => {
             const tick = () => {
                 let done = 0;
@@ -434,11 +482,30 @@ export function createOverlay(scene, opts = {}) {
                             done++;
                     }
                 }
-                onProgress === null || onProgress === void 0 ? void 0 : onProgress(done, names.length);
-                if (done >= names.length || performance.now() - t0 > limit)
+                const late = performance.now() - t0 > limit;
+                if (draw && done >= names.length && !late) {
+                    if (primed < names.length) {
+                        if (!primed) {
+                            size();
+                            g.begin(W, H, dpr, frameR);
+                        }
+                        g.prime(names[primed++]);
+                        g.sync();
+                    }
+                    else if (snapped < world.bodies.length) {
+                        snapped = presnapOne() ? world.bodies.length : snapped + 1;
+                        g.sync();
+                    }
+                }
+                onProgress === null || onProgress === void 0 ? void 0 : onProgress(Math.min(total, done + primed + snapped), total);
+                const all = done >= names.length && (!draw || (primed >= names.length && snapped >= world.bodies.length));
+                if (all || late) {
+                    if (draw)
+                        presnapIdle();
                     resolve();
+                }
                 else
-                    setTimeout(tick, 16);
+                    setTimeout(tick, draw && done >= names.length ? 0 : 16);
             };
             tick();
         });
@@ -466,11 +533,21 @@ export function createOverlay(scene, opts = {}) {
             return glx ? glx.soft : false;
         },
         sync() {
-            if (glx && shownGL)
+            if (glx)
                 glx.sync();
         },
         forget() {
             snaps = new WeakMap();
+        },
+        get presnapping() {
+            return presnapLoop;
+        },
+        presnap() {
+            let done = false;
+            for (let i = 0; i <= world.bodies.length && !done; i++)
+                done = presnapOne();
+            glx === null || glx === void 0 ? void 0 : glx.sync();
+            return done;
         },
         get last() {
             const m = glx ? glx.meter : null;
@@ -484,6 +561,7 @@ export function createOverlay(scene, opts = {}) {
                 verts: m ? m.verts : 0,
                 px: m ? m.px : 0,
                 masks: m ? m.masks : 0,
+                firsts: m ? m.firsts : 0,
                 mats: m ? { ...m.mats } : {},
                 tags: m ? { ...m.tags } : {},
             };

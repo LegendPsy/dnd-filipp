@@ -252,19 +252,69 @@ export function createOverlay(scene, opts = {}) {
    */
   const SNAP_PX = 250000;
 
-  /** @param {Body} b */
-  function snap(b) {
+  /**
+   * Ключ снимка: размер, чёткость, надписи. Тот же ключ — та же картинка.
+   * @param {Body} b @returns {{key: string, scale: number}|null}
+   */
+  function snapKey(b) {
     const el = /** @type {HTMLElement|null} */ (b.el);
     if (!el || b.rect.w < 2 || b.rect.h < 2) return null;
     const full = Math.min(capDpr, globalThis.devicePixelRatio || 1);
     const scale = Math.max(1, Math.min(full, Math.sqrt(SNAP_PX / (b.rect.w * b.rect.h))));
-    const key = `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`;
+    return { key: `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`, scale };
+  }
+
+  /** @param {Body} b */
+  function snap(b) {
+    const k = snapKey(b);
+    if (!k) return null;
     const got = snaps.get(b);
-    if (got && got.key === key) return got.snap;
+    if (got && got.key === k.key) return got.snap;
     const els = new Set(world.bodies.map((q) => q.el));
-    const s = snapBody(b, scale, (e) => els.has(e));
-    snaps.set(b, { key, snap: s });
+    const s = snapBody(b, k.scale, (e) => els.has(e));
+    snaps.set(b, { key: k.key, snap: s });
     return s;
+  }
+
+  /**
+   * Снимки заранее (PERF.md, «Начало удара»): тело снимается в покое, а не в
+   * миг удара, и картинка сразу заливается в видеокарту. Снимок тот же, что
+   * снял бы удар (тот же ключ и та же snapBody), только раньше. Снимаем, лишь
+   * когда всё стоит: мир спит, рисунков нет, у тела не идёт ни одна
+   * CSS-анимация (иначе в снимок попал бы её промежуточный цвет).
+   * Одно тело за раз. Возвращает true, если все тела уже сняты.
+   */
+  function presnapOne() {
+    if (items.length || world.awake) return false;
+    for (const b of world.bodies) {
+      const k = snapKey(b);
+      if (!k) continue;
+      const got = snaps.get(b);
+      if (got && got.key === k.key) continue;
+      const el = /** @type {HTMLElement} */ (b.el);
+      if (el.getAnimations && el.getAnimations({ subtree: true }).length) return false;
+      const s = snap(b);
+      if (s && glx && glx.preload) glx.preload(s.canvas);
+      return false;
+    }
+    return true;
+  }
+
+  /** Снимки догоняют перемены (надписи, размер) сами, в свободное время страницы. */
+  let presnapLoop = false;
+  let destroyed = false;
+  function presnapIdle() {
+    if (presnapLoop) return;
+    presnapLoop = true;
+    const later = (/** @type {() => void} */ fn) =>
+      'requestIdleCallback' in globalThis ? requestIdleCallback(fn, { timeout: 1000 }) : setTimeout(fn, 200);
+    const tick = () => {
+      if (destroyed) return;
+      const done = presnapOne();
+      if (done) setTimeout(() => later(tick), 400);
+      else later(tick);
+    };
+    later(tick);
   }
 
   /** @type {Env} */
@@ -554,6 +604,7 @@ export function createOverlay(scene, opts = {}) {
   }
 
   function destroy() {
+    destroyed = true;
     clear();
     cv.remove();
     glx?.canvas.remove();
@@ -562,15 +613,24 @@ export function createOverlay(scene, opts = {}) {
   /**
    * Дождаться, пока соберутся все материалы WebGL (для экрана загрузки: первый удар
    * не должен ждать сборки). Нет WebGL — сразу. Дольше limit мс — не ждём дальше.
+   * draw — ещё и прогреть каждый материал настоящим рисованием и снять тела
+   * заранее (gl/layer.js prime, presnapOne): первый удар без рывка. Дальше
+   * снимки сами догоняют перемены надписей в свободное время страницы.
    * @param {(done: number, total: number) => void} [onProgress]
    * @param {number} [limit]
+   * @param {{draw?: boolean}} [o]
    * @returns {Promise<void>}
    */
-  function warmup(onProgress, limit = 20000) {
+  function warmup(onProgress, limit = 20000, o = {}) {
     if (!glx) return Promise.resolve();
     const g = glx;
     const names = ['ink', 'tex', 'piece', ...Object.keys(GL_MATS)];
+    const draw = !!o.draw;
+    // с прогревом: сборка, потом рисование каждым материалом, потом снимки тел
+    const total = draw ? names.length * 2 + world.bodies.length : names.length;
     const t0 = performance.now();
+    let primed = 0;
+    let snapped = 0;
     return new Promise((resolve) => {
       const tick = () => {
         let done = 0;
@@ -583,9 +643,29 @@ export function createOverlay(scene, opts = {}) {
             if (g.settled(n, true)) done++;
           }
         }
-        onProgress?.(done, names.length);
-        if (done >= names.length || performance.now() - t0 > limit) resolve();
-        else setTimeout(tick, 16);
+        const late = performance.now() - t0 > limit;
+        if (draw && done >= names.length && !late) {
+          if (primed < names.length) {
+            // холст сразу в настоящем размере: первый удар не ждёт и его выделения
+            if (!primed) {
+              size();
+              g.begin(W, H, dpr, frameR);
+            }
+            g.prime(names[primed++]);
+            // дождаться, пока видеокарта и правда достроит материал (иначе она доделает
+            // это позже, и первый удар всё равно подождёт); экран загрузки это и ждёт
+            g.sync();
+          } else if (snapped < world.bodies.length) {
+            snapped = presnapOne() ? world.bodies.length : snapped + 1;
+            g.sync();
+          }
+        }
+        onProgress?.(Math.min(total, done + primed + snapped), total);
+        const all = done >= names.length && (!draw || (primed >= names.length && snapped >= world.bodies.length));
+        if (all || late) {
+          if (draw) presnapIdle();
+          resolve();
+        } else setTimeout(tick, draw && done >= names.length ? 0 : 16);
       };
       tick();
     });
@@ -624,9 +704,14 @@ export function createOverlay(scene, opts = {}) {
     get soft() {
       return glx ? glx.soft : false;
     },
-    /** Дождаться видеокарты: после этого время кадра включает и её работу. */
+    /**
+     * Дождаться видеокарты: после этого время кадра включает и её работу.
+     * И когда холст спрятан: иначе работа прошлых кадров (замер их нарисовал
+     * десятки подряд, успокаивая сцену) доставалась первому кадру следующего
+     * удара, и замер видел рывок, которого на деле нет.
+     */
     sync() {
-      if (glx && shownGL) glx.sync();
+      if (glx) glx.sync();
     },
     /**
      * Забыть снимки тел: следующий удар снимет карточку заново, как первый
@@ -635,6 +720,21 @@ export function createOverlay(scene, opts = {}) {
      */
     forget() {
       snaps = new WeakMap();
+    },
+    /**
+     * Снять все тела заранее, как это делает свободное время страницы (для
+     * «Замера»: «первый удар по другой карточке», которую страница уже сняла).
+     */
+    /** Страница снимает тела заранее (прогрев был с рисованием): после forget() снимки вернутся сами. */
+    get presnapping() {
+      return presnapLoop;
+    },
+    presnap() {
+      let done = false;
+      for (let i = 0; i <= world.bodies.length && !done; i++) done = presnapOne();
+      // как в свободное время: видеокарта успела залить снимки до удара
+      glx?.sync();
+      return done;
     },
     /**
      * Счётчики прошлого нарисованного кадра: js — мс страницы на рисование;
@@ -654,6 +754,7 @@ export function createOverlay(scene, opts = {}) {
         verts: m ? m.verts : 0,
         px: m ? m.px : 0,
         masks: m ? m.masks : 0,
+        firsts: m ? m.firsts : 0,
         mats: m ? { ...m.mats } : {},
         tags: m ? { ...m.tags } : {},
       };

@@ -407,7 +407,14 @@ Object.assign(window, {
 // экран загрузки ждёт, пока соберутся эффекты WebGL: первый удар не ждёт сборки
 const loading = /** @type {any} */ (window).appLoading;
 const warmStep = loading?.step('Готовлю эффекты');
-const warmed = strikes.overlay.warmup((done, total) => warmStep?.set(done / total)).then(() => warmStep?.done());
+// и прогревает каждый материал настоящим рисованием, снимает карточки заранее: первый
+// удар без рывка (PERF.md, «Начало удара»). Проверки открывают страницу сотни раз, а на
+// программной видеокарте прогрев стоит секунды: при ?clock=virtual он только по ?warm=1
+// (и в замере ?perf, ?bench); ?warm=0 выключает его везде
+const warmDraw = q.has('warm') ? q.get('warm') !== '0' : !clock.virtual || q.has('perf') || q.has('bench');
+const warmed = strikes.overlay
+  .warmup((done, total) => warmStep?.set(done / total), undefined, { draw: warmDraw })
+  .then(() => warmStep?.done());
 
 // измеритель скорости (engine/body/PERF.md): ?perf=1 — счётчики над сценой и кнопка
 // «Замер», ?bench — сам замер; без них этот файл даже не грузится

@@ -92,7 +92,11 @@ try {
     // новая карточка — снимки тел забыты (материалы готовы, снимок заново)
     if (k.start?.length) {
       const head = (/** @type {number[]|undefined} */ a) => (a?.length ? `${a[0]}${a.length > 1 ? ` (дальше до ${Math.max(...a.slice(1))})` : ''}` : '-');
-      console.log(`        начало удара, мс: первый раз ${head(k.start)}, повтор ${head(k.again)}, новая карточка ${head(k.fresh)}`);
+      const was0 = b?.start?.[0] !== undefined ? ` (было ${b.start[0]})` : '';
+      console.log(
+        `        начало удара, мс: первый раз ${head(k.start)}${was0}, повтор ${head(k.again)}, новая карточка ${head(k.fresh)}` +
+          (k.firsts !== undefined ? `; материал впервые в новом сочетании: ${k.firsts}` : ''),
+      );
     }
   }
   const L = await page.evaluate(() => {

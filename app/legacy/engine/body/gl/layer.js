@@ -279,7 +279,7 @@ export function createGLLayer(root) {
         G.bindAttribLocation(p, 2, 'aUV');
         G.bindAttribLocation(p, 3, 'aK');
         G.linkProgram(p);
-        got = { p, u: null, fs, c: unsent() };
+        got = { p, u: null, fs, c: unsent(), drawn: 0 };
         progs.set(name, got);
         return got;
     }
@@ -1265,6 +1265,12 @@ export function createGLLayer(root) {
             mask((p), (c));
         scissor(p && TUNE.scissor ? p : null);
         const P = setup(r);
+        const bit = (r.add ? 2 : 1) << (cut ? 2 : 0);
+        if (!(P.drawn & bit)) {
+            P.drawn |= bit;
+            if (meter.on)
+                meter.firsts++;
+        }
         if (!cut) {
             stencil(false);
             G.drawArrays(G.TRIANGLES, r.first, r.count);
@@ -1331,12 +1337,94 @@ export function createGLLayer(root) {
         }
         rest();
     }
-    const meter = { on: false, calls: 0, verts: 0, px: 0, masks: 0, mats: {}, tags: {} };
+    function prime(name) {
+        var _a;
+        if (lost || G.isContextLost())
+            return 0;
+        let P;
+        try {
+            P = program(name);
+        }
+        catch (_b) {
+            return 0;
+        }
+        const withKids = hasStencil && maskReady() && (TUNE.force || !((_a = TUNE.soft) !== null && _a !== void 0 ? _a : soft));
+        const want = withKids ? 15 : 3;
+        if ((P.drawn & want) === want)
+            return 0;
+        G.viewport(0, 0, cv.width, cv.height);
+        G.bindVertexArray(vao);
+        G.bindBuffer(G.ARRAY_BUFFER, vbo);
+        const tri = new Float32Array(FV * 3);
+        for (const [i, x, y] of [[0, 0, 0], [1, 2 * W, 0], [2, 0, 2 * H]]) {
+            tri[i * FV] = x;
+            tri[i * FV + 1] = y;
+        }
+        G.bufferData(G.ARRAY_BUFFER, tri, G.STREAM_DRAW);
+        G.enable(G.BLEND);
+        G.enable(G.SCISSOR_TEST);
+        G.scissor(0, 0, 1, 1);
+        scOn = MASK_BOX;
+        lastProg = null;
+        lastAdd = null;
+        let n = 0;
+        for (const cut of withKids ? [false, true] : [false]) {
+            stencil(cut);
+            if (cut)
+                G.stencilFunc(G.NOTEQUAL, 2, 0xff);
+            for (const add of [false, true]) {
+                const bit = (add ? 2 : 1) << (cut ? 2 : 0);
+                if (P.drawn & bit)
+                    continue;
+                setup({ prog: name, add, M: PRIME_M, clip: null, u: PRIME_U, first: 0, count: 3, tex: null, tag: 'prime' });
+                G.drawArrays(G.TRIANGLES, 0, 3);
+                P.drawn |= bit;
+                n++;
+            }
+        }
+        if (withKids && !maskPrimed) {
+            maskPrimed = true;
+            const U = (maskU);
+            G.colorMask(false, false, false, false);
+            G.stencilMask(0xff);
+            G.useProgram(maskP);
+            G.uniformMatrix3fv(U.uM, false, UNIT9);
+            G.uniform2f(U.uRes, W, H);
+            G.stencilOp(G.KEEP, G.KEEP, G.REPLACE);
+            G.stencilFunc(G.ALWAYS, 2, 0xff);
+            G.drawArrays(G.TRIANGLES, 0, 3);
+            G.stencilOp(G.KEEP, G.KEEP, G.KEEP);
+            G.stencilMask(0);
+            G.colorMask(true, true, true, true);
+            lastProg = null;
+            stencilClean = false;
+            maskOf = null;
+        }
+        scissor(null);
+        stencil(false);
+        G.clearColor(0, 0, 0, 0);
+        wipe();
+        G.bindVertexArray(null);
+        lastProg = null;
+        lastAdd = null;
+        return n;
+    }
+    let maskPrimed = false;
+    const PRIME_M = ([1, 0, 0, 1, 0, 0]);
+    const PRIME_U = ({});
+    function preload(src) {
+        if (lost || G.isContextLost())
+            return;
+        fixed.add(src);
+        texOf(src);
+    }
+    const meter = { on: false, calls: 0, verts: 0, px: 0, masks: 0, firsts: 0, mats: {}, tags: {} };
     function meterReset() {
         meter.calls = 0;
         meter.verts = 0;
         meter.px = 0;
         meter.masks = 0;
+        meter.firsts = 0;
         meter.mats = {};
         meter.tags = {};
     }
@@ -1528,6 +1616,8 @@ export function createGLLayer(root) {
         get lost() {
             return lost || G.isContextLost();
         },
+        prime,
+        preload,
         warm(name) {
             if (!lost)
                 start(name);

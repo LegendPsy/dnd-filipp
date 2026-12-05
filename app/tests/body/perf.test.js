@@ -262,3 +262,64 @@ test('стенд: ?perf=1 показывает счётчики и кнопку 
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('прогрев: материалы прорисованы на загрузке, карточки сняты заранее, картинка та же точка в точку', async () => {
+  // С3 (PERF.md, «Начало удара»): с ?warm=1 каждый материал уже рисовал во всех сочетаниях,
+  // и первый удар не заставляет видеокарту его достраивать. Картинка от прогрева не зависит.
+  const KINDS = ['blunt', 'necro', 'acid', 'cold', 'force'];
+  /** @param {string} warm */
+  const run = async (warm) => {
+    const context = await stand.browser.newContext(light());
+    const page = await context.newPage();
+    const errors = watchErrors(page);
+    await page.goto(stand.url + `?clock=virtual&seed=3&warm=${warm}`);
+    await waitReady(page);
+    await page.evaluate(() => /** @type {any} */ (window).__stand.setMode('dmg'));
+    const at = await dexPoint(page);
+    /** @type {{firsts: number, hash: string}[]} */
+    const out = [];
+    for (const kind of KINDS) {
+      const firsts = await page.evaluate(
+        ({ kind, at }) => {
+          const S = /** @type {any} */ (window).__stand;
+          const M = S.strikes.overlay.meter;
+          M.on = true;
+          S.strikeAt({ kind, x: at.x, y: at.y, power: 3 });
+          let n = 0;
+          for (let f = 0; f < 12; f++) {
+            S.clock.advance(1000 / 60);
+            n += M.last.firsts;
+          }
+          M.on = false;
+          return n;
+        },
+        { kind, at },
+      );
+      out.push({ firsts, hash: await inkHash(page) });
+      await page.evaluate(() => {
+        const S = /** @type {any} */ (window).__stand;
+        S.strikes.clear();
+        for (let i = 0; i < 900 && (S.world.awake || S.strikes.busy); i++) S.clock.advance(1000 / 60);
+      });
+    }
+    const snapped = await page.evaluate(() => /** @type {any} */ (window).__stand.strikes.overlay.meter.presnapping);
+    assert.deepEqual(errors, []);
+    await context.close();
+    return { out, snapped };
+  };
+  const cold = await run('0');
+  const warm = await run('1');
+  assert.equal(cold.snapped, false, 'без прогрева страница не должна снимать карточки сама');
+  assert.equal(warm.snapped, true, 'с прогревом страница снимает карточки заранее');
+  assert.ok(cold.out.every((k) => k.firsts > 0), `без прогрева первый удар должен достраивать материал: ${JSON.stringify(cold.out.map((k) => k.firsts))}`);
+  assert.deepEqual(
+    warm.out.map((k) => k.firsts),
+    KINDS.map(() => 0),
+    'с прогревом первый удар не должен рисовать материалом впервые',
+  );
+  assert.deepEqual(
+    warm.out.map((k) => k.hash),
+    cold.out.map((k) => k.hash),
+    'прогрев изменил картинку',
+  );
+});
