@@ -3,6 +3,7 @@
 import { sorcerer, sorcererOrigins } from './classes/sorcerer/index.js';
 import { druid, druidCircles, landTerrains } from './classes/druid/index.js';
 import { fighter, fighterArchetypes } from './classes/fighter/index.js';
+import { wizard, wizardTraditions } from './classes/wizard/index.js';
 import { fightingStyles } from './options/fighting-styles.js';
 import { maneuvers } from './options/maneuvers.js';
 import { arcaneShots } from './options/arcane-shots.js';
@@ -18,8 +19,8 @@ import { feats } from './feats/index.js';
 export function rules2014() {
     return structuredClone({
         edition: '2014',
-        classes: [sorcerer, druid, fighter],
-        subclasses: [...sorcererOrigins, ...druidCircles, ...fighterArchetypes],
+        classes: [sorcerer, druid, fighter, wizard],
+        subclasses: [...sorcererOrigins, ...druidCircles, ...fighterArchetypes, ...wizardTraditions],
         options: [...metamagic, ...landTerrains, ...bgFeatureOptions, ...fightingStyles, ...maneuvers, ...arcaneShots, ...runes],
         common,
         races: [...races],

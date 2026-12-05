@@ -3,7 +3,7 @@
 import * as D from '../format/dict.js';
 import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
-import { walkHero, spellSlots, castOf } from '../format/hero.js';
+import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared } from '../format/hero.js';
 import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken } from './mods.js';
 export const abMod = (score) => Math.floor((score - 10) / 2);
 export const tierOf = (lvl) => D.CANTRIP_TIERS.filter((t) => lvl >= t).length;
@@ -575,7 +575,7 @@ export function derive(hero, rulesIn, opt = {}) {
         }
         const cast = castOf(rules, sc.cls, w.subs[sc.cls]);
         if (cast === null || cast === void 0 ? void 0 : cast.prep) {
-            const always = new Set(owned.flatMap((o) => (o.cls === sc.cls ? (o.f.spells || []).filter((g) => g.how === 'prepared').map((g) => g.id) : [])));
+            const always = new Set(alwaysPrepared(w, sc.cls));
             const list = ((_15 = st.prep) === null || _15 === void 0 ? void 0 : _15[sc.cls]) || [];
             sc.prep = { max: Math.max(1, (_16 = calc(cast.prep, ow)) !== null && _16 !== void 0 ? _16 : 1), have: list.filter((id) => !always.has(id)).length };
         }
@@ -601,6 +601,10 @@ export function derive(hero, rulesIn, opt = {}) {
         const c = rules.classes.get(cid);
         pact = { cls: cid, n: (_26 = (_25 = (_24 = c === null || c === void 0 ? void 0 : c.cols) === null || _24 === void 0 ? void 0 : _24.slots) === null || _25 === void 0 ? void 0 : _25[k - 1]) !== null && _26 !== void 0 ? _26 : 0, lvl: (_29 = (_28 = (_27 = c === null || c === void 0 ? void 0 : c.cols) === null || _27 === void 0 ? void 0 : _27.slot_lvl) === null || _28 === void 0 ? void 0 : _28[k - 1]) !== null && _29 !== void 0 ? _29 : 0 };
     }
+    const book = {};
+    for (const sc of spellcasting)
+        if (sc.kind === 'book')
+            book[sc.cls] = bookOf(w, sc.cls, st);
     const spells = new Map();
     const addSpell = (id, info) => {
         var _a;
@@ -617,14 +621,23 @@ export function derive(hero, rulesIn, opt = {}) {
             if (!((_30 = ch.from) === null || _30 === void 0 ? void 0 : _30.spells))
                 continue;
             const ab = ch.ab !== undefined ? (_31 = subst(ch.ab)) !== null && _31 !== void 0 ? _31 : undefined : undefined;
+            if (ch.how === 'book')
+                continue;
             for (const id of w.picked.get(ch.id) || []) {
                 const lvl0 = ((_32 = rules.spells.get(id)) === null || _32 === void 0 ? void 0 : _32.lvl) === 0;
-                addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : ch.use ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? id : undefined });
+                if (ch.how === 'prepared')
+                    addSpell(id, { cls: o.cls, how: 'prepared', by: ch.id, ab });
+                if (ch.how === 'prepared' && !ch.use)
+                    continue;
+                const innate = !lvl0 && (ch.use || ch.how === 'innate');
+                addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? id : undefined });
             }
         }
         const ow = ownerOf(o);
         for (const g of o.f.spells || []) {
             if (g.at && ownerLvl(ow) < g.at)
+                continue;
+            if (g.how === 'book')
                 continue;
             if (g.if && !splitIf(g.if, sctx, subst))
                 continue;
@@ -926,6 +939,7 @@ export function derive(hero, rulesIn, opt = {}) {
         insp: (_58 = st.insp) !== null && _58 !== void 0 ? _58 : 0,
         death: (_59 = st.death) !== null && _59 !== void 0 ? _59 : { ok: 0, fail: 0 },
         spellcasting,
+        book,
         slots,
         pact,
         spells: spellList,
@@ -946,6 +960,7 @@ export function derive(hero, rulesIn, opt = {}) {
             critTakenNear: flag('crit.taken.near'),
             atkMagic: flag('atk.magic'),
             reroll1: flag('d20.reroll1'),
+            copyHalf: Object.keys(D.SCHOOLS).filter((k) => flag(`copy.half.${k}`)),
         },
         carry: Math.floor(scores.str * 15 * mul('carry.mul')),
         warn,
