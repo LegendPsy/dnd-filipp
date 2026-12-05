@@ -187,6 +187,79 @@ function spendHd(c, n) {
  * @type {Record<string, {check?: (c:Ctx, a:any, opts:any) => void, run?: (c:Ctx, a:any, opts:any, paid:any) => void}>}
  */
 export const HOOK_RUN = {
+  // Знамение школы Прорицания (PHB 2014): portent-roll — после продолжительного отдыха бросить к20 по числу знамений
+  // (ресурс portent: 2, с 14 уровня 3), прежние пропадают; числа лежат в state.dice.portent.
+  // portent — заменить бросок (свой или видимого существа, до броска, раз в ход) одним из чисел: opts.v; число уходит.
+  portent: {
+    check(c, a, opts) {
+      const r = c.sheet().res.portent;
+      if (!r) c.no('none', 'У героя нет знамений');
+      if (a.id === 'portent-roll') return;
+      const have = c.st.dice?.portent || [];
+      if (!have.length) c.no('empty', 'Знамений нет: они появятся после продолжительного отдыха', { go: 'rest.long' });
+      if (!have.includes(opts.v)) c.no('need', 'Какое знамение взять?', { need: { field: 'v', n: 'Число знамения', from: [...new Set(have)] } });
+    },
+    run(c, a, opts) {
+      const st = c.st;
+      const r = c.sheet().res.portent;
+      if (a.id === 'portent-roll') {
+        const ids = [];
+        const vals = [];
+        for (let i = 0; i < r.max; i++) {
+          const e = c.dice('1d20', { kind: 'die', of: 'portent' });
+          ids.push(e.id);
+          vals.push(e.total);
+        }
+        st.dice = { ...(st.dice || {}), portent: vals };
+        c.out.rolls = ids;
+      } else {
+        const have = [...st.dice.portent];
+        have.splice(have.indexOf(opts.v), 1);
+        st.dice = { ...st.dice, portent: have };
+        c.out.v = opts.v;
+      }
+      c.dirty();
+    },
+  },
+  // Магическая защита школы Ограждения (PHB 2014): хиты защиты — ресурс ward-hp (осталось = хиты защиты).
+  // arcane-ward — создать (раз до продолжительного отдыха, вместе с заклинанием ограждения 1 круга и выше): хиты полные;
+  // arcane-ward-charge — заклинание ограждения 1+ круга: +2 хита за круг ячейки (opts.slot), не выше максимума;
+  // arcane-ward-absorb, projected-ward — урон opts.n сначала берёт защита; остаток в c.out.ward.rest (его получает герой или союзник).
+  'arcane-ward': {
+    check(c, a, opts) {
+      const sh = c.sheet();
+      const hp = sh.res['ward-hp'];
+      if (!hp) c.no('none', 'У героя нет магической защиты');
+      const made = (sh.res['arcane-ward']?.used ?? 0) > 0;
+      if (a.id === 'arcane-ward') return;
+      if (!made) c.no('no-ward', 'Защиты ещё нет: она появляется вместе с заклинанием ограждения 1 круга и выше', { go: 'cast' });
+      if (a.id === 'arcane-ward-charge' && !(Number.isInteger(opts.slot) && opts.slot >= 1 && opts.slot <= 9)) c.no('need', 'Каким кругом наложено заклинание ограждения?', { need: { field: 'slot', n: 'Круг ячейки', from: range(1, 9) } });
+      if (a.id !== 'arcane-ward-charge' && !(Number.isInteger(opts.n) && opts.n >= 0)) c.no('need', 'Сколько урона пришло?', { need: { field: 'n', n: 'Урон' } });
+    },
+    run(c, a, opts) {
+      const hp = c.sheet().res['ward-hp'];
+      const st = c.st;
+      st.res = st.res || {};
+      let used = st.res['ward-hp'] ?? 0;
+      /** @type {any} */
+      const out = {};
+      if (a.id === 'arcane-ward') used = 0;
+      else if (a.id === 'arcane-ward-charge') used = Math.max(0, used - 2 * opts.slot);
+      else {
+        const took = Math.min(hp.max - used, opts.n);
+        used += took;
+        out.took = took;
+        out.rest = opts.n - took;
+      }
+      const was = hp.left;
+      st.res['ward-hp'] = used;
+      out.hp = hp.max - used;
+      if (out.hp > was) c.emit('res.gain', { res: 'ward-hp', n: out.hp - was });
+      else if (out.hp < was) c.emit('res.spend', { res: 'ward-hp', n: was - out.hp });
+      c.out.ward = out;
+      c.dirty();
+    },
+  },
   // Высвободиться из захвата (PHB 2014, «Захват»): действием Сила (Атлетика) или Ловкость (Акробатика)
   // против Силы (Атлетики) схватившего. opts.skill — чем вырываться; opts.vs — итог схватившего (говорит мастер).
   // Победа — только больше: при ничьей всё остаётся как было. Без opts.vs бросок идёт, решает мастер (cond.off).
@@ -383,8 +456,15 @@ export function cast(c, cmd) {
     }
     slot = c.viaAct.slot ?? rec.lvl;
   } else {
+    // ритуал прямо из книги заклинаний, без подготовки (волшебник: cast.ritual 'book')
+    const bookCls = rec.lvl > 0 ? sh.spellcasting.find((/** @type {any} */ x) => sh.book?.[x.cls]?.includes(rec.id)) : null;
+    if (!mine.length && bookCls && via === 'ritual' && rec.ritual && castOf(rules, bookCls.cls, sh.subs[bookCls.cls])?.ritual === 'book') {
+      mine.push({ id: rec.id, cls: bookCls.cls, how: 'book', ab: bookCls.ab, dc: bookCls.dc, atk: bookCls.atk });
+    }
     if (!mine.length) {
+      if (bookCls) c.no('not-prepared', rec.ritual ? `«${rec.n}» в книге, но не подготовлено. Подготовь его после продолжительного отдыха или наложи ритуалом` : `«${rec.n}» в книге, но не подготовлено. Подготовь его после продолжительного отдыха`, { go: 'rest.long' });
       const prepCls = sh.spellcasting.find((/** @type {any} */ x) => x.prep && rec.lists.includes(castOf(rules, x.cls, sh.subs[x.cls])?.list));
+      if (prepCls && sh.book?.[prepCls.cls] && rec.lvl > 0) c.no('not-in-book', `«${rec.n}» нет в книге заклинаний. Перепиши его в книгу, потом подготовь`, { go: 'book.copy' });
       if (prepCls && rec.lvl > 0) c.no('not-prepared', `«${rec.n}» не подготовлено. Подготовь его после продолжительного отдыха`, { go: 'rest.long' });
       c.no('not-known', `«${rec.n}» нет среди заклинаний героя`);
     }

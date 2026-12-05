@@ -202,6 +202,7 @@ const RUN = {
   'item.off': things.itemOff,
   'item.attune': things.itemAttune,
   'money.add': things.moneyAdd,
+  'book.copy': things.bookCopy,
   'form.enter': act.formEnter,
   'form.leave': (c) => act.formLeave(c),
   'summon.add': things.summonAdd,

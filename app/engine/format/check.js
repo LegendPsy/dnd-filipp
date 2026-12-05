@@ -591,7 +591,8 @@ function actList(r, path, list, ctx) {
 function grant(r, path, g, ctx) {
   if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter'])) return;
   ctx.needSpell(r, path + '.id', g.id);
-  oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list'], 'как получено');
+  // book — записано в книгу заклинаний класса (волшебник): накладывается, только когда подготовлено (или ритуалом)
+  oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list', 'book'], 'как получено');
   if (g.at !== undefined && !(isInt(g.at) && g.at >= 1 && g.at <= 20)) r.add(path + '.at', 'уровень 1–20');
   if (g.cls !== undefined) oneOf(r, path + '.cls', g.cls, D.CLASS_IDS, 'класс');
   if (g.ab !== undefined) for (const a of ctx.expand(r, path + '.ab', g.ab)) oneOf(r, path + '.ab', a, D.ABILITY_NAMES, 'характеристика');
@@ -610,7 +611,7 @@ function grant(r, path, g, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} c @param {Ctx} ctx */
 function choice(r, path, c, ctx) {
-  if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use'])) return;
+  if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how'])) return;
   if (c.n !== undefined && typeof c.n !== 'string') r.add(path + '.n', 'имя строкой');
   if (!ID.test(c.id)) r.add(path + '.id', `id «${c.id}» не по форме`);
   if (c.count !== undefined) {
@@ -629,6 +630,14 @@ function choice(r, path, c, ctx) {
   if (c.ab !== undefined) for (const a of ctx.expand(r, path + '.ab', c.ab)) oneOf(r, path + '.ab', a, D.ABILITY_NAMES, 'характеристика');
   if ((c.ab !== undefined || c.use !== undefined) && c.from?.spells === undefined) r.add(path, 'ab и use — только у выбора заклинаний');
   if (c.use !== undefined) uses(r, path + '.use', c.use, ctx);
+  // how — что станет с выбранными заклинаниями: book — в книгу заклинаний класса (волшебник); prepared — всегда подготовлены
+  // и не в лимите (с use — ещё и накладываются без ячейки: «Фирменные заклинания»); innate — накладываются без ячейки
+  // на своём круге сколько угодно («Мастерство заклинаний»)
+  if (c.how !== undefined) {
+    oneOf(r, path + '.how', c.how, ['book', 'prepared', 'innate'], 'что станет с выбранными заклинаниями');
+    if (c.from?.spells === undefined) r.add(path, 'how — только у выбора заклинаний');
+    if (c.how === 'book' && c.use !== undefined) r.add(path, 'в книгу записывают без use');
+  }
   const f = c.from;
   if (!shape(r, path + '.from', f, [], ['opts', 'grp', 'only', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures'])) return;
   const kinds = ['opts', 'grp', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures'].filter((k) => f[k] !== undefined);
@@ -653,7 +662,9 @@ function choice(r, path, c, ctx) {
   if (f.skills !== undefined && f.skills !== 'any') for (const s of f.skills) oneOf(r, p + '.skills', s, D.SKILLS, 'навык');
   if (f.langs !== undefined && f.langs !== 'any') for (const s of f.langs) oneOf(r, p + '.langs', s, D.LANGS, 'язык');
   if (f.tools !== undefined && !['any', 'artisan', 'gaming', 'music'].includes(f.tools)) for (const t of f.tools) ctx.needItem(r, p + '.tools', t, 'tool');
-  if (f.spells !== undefined && shape(r, p + '.spells', f.spells, [], ['lists', 'ids', 'lvl', 'school', 'ritual', 'atk'])) {
+  if (f.spells !== undefined && shape(r, p + '.spells', f.spells, [], ['lists', 'ids', 'lvl', 'school', 'ritual', 'atk', 'book'])) {
+    // book — только из книги заклинаний класса (что записано выбором how: 'book', подарком how: 'book' и state.book)
+    if (f.spells.book !== undefined && f.spells.book !== true) r.add(p + '.spells.book', 'только true');
     // lists — списки классов; ids — названные заклинания (черта даёт выбор из четырёх); ritual — только ритуалы
     if (f.spells.lists === undefined && f.spells.ids === undefined) r.add(p + '.spells', 'откуда заклинания: lists или ids');
     for (const l of f.spells.lists || []) oneOf(r, p + '.spells.lists', l, D.CLASS_IDS, 'список класса');

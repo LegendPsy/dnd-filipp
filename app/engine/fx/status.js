@@ -82,6 +82,8 @@ export const ANSWER = {
   insp: { how: 'number' },
   // характер записан (C2): ответ — сама строка «Характер» на «Общении», без эффекта
   'who.about': { how: 'number' },
+  // заклинание переписано в книгу (волшебник): ответ — новая строка книги и списанное золото
+  'book.copy': { how: 'number' },
   time: { how: 'number' },
   undo: { how: 'number' },
 };

@@ -64,6 +64,40 @@ export function spellSlots(rules, levels, subs = {}) {
   return [...(D.FULL_SLOTS[Math.min(cl, 20) - 1] || [])];
 }
 
+/**
+ * Книга заклинаний класса (волшебник): что выбрано в неё на уровнях (Choice.how 'book'), что дало умение
+ * (Grant.how 'book', с уровня at) и что переписано в игре (state.book[cls]). Без повторов, по порядку.
+ * @param {{owned:Owned[], picked:Map<string,string[]>, levels:Record<string,number>}} w @param {string} cls @param {any} [state]
+ * @returns {string[]}
+ */
+export function bookOf(w, cls, state) {
+  /** @type {Set<string>} */
+  const out = new Set();
+  for (const o of w.owned) {
+    if (o.cls !== cls) continue;
+    for (const ch of o.f.choose || []) if (ch.how === 'book') for (const id of w.picked.get(ch.id) || []) out.add(id);
+    for (const g of o.f.spells || []) if (g.how === 'book' && !(g.at && (w.levels[cls] ?? 0) < g.at)) out.add(g.id);
+  }
+  for (const id of state?.book?.[cls] || []) out.add(id);
+  return [...out];
+}
+
+/**
+ * Всегда подготовленные заклинания класса: не входят в лимит подготовки (Grant.how 'prepared'; выбор how 'prepared' — «Фирменные заклинания»).
+ * @param {{owned:Owned[], picked:Map<string,string[]>}} w @param {string} cls
+ * @returns {string[]}
+ */
+export function alwaysPrepared(w, cls) {
+  /** @type {string[]} */
+  const out = [];
+  for (const o of w.owned) {
+    if (o.cls !== cls) continue;
+    for (const g of o.f.spells || []) if (g.how === 'prepared') out.push(g.id);
+    for (const ch of o.f.choose || []) if (ch.how === 'prepared') out.push(...(w.picked.get(ch.id) || []));
+  }
+  return out;
+}
+
 // ——— обход героя ———
 
 /**
@@ -352,6 +386,7 @@ export function walkHero(hero, rules, r) {
         if (s.lvl < 1 || s.lvl > max) return bad(`— круг ${s.lvl}, а сейчас доступны круги 1–${max}`);
       }
       if (f.spells.school && !f.spells.school.includes(s.school)) return bad('— не той школы');
+      if (f.spells.book && !bookOf({ owned, picked, levels }, d.cls || '', hero.state).includes(x)) return bad('— нет в книге заклинаний');
       return s;
     }
     return bad('— не знаю, откуда этот выбор');
@@ -800,7 +835,9 @@ function abilities(r, b) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'turn', 'prep', 'modes', 'surge'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'turn', 'prep', 'modes', 'surge', 'book', 'dice'])) return;
+  // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
+  for (const [k, v] of Object.entries(s.dice || {})) if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20)) r.add(`state.dice.${k}`, 'ждал список чисел 1–20');
   /** @param {string} p @param {any} hp */
   const hpOk = (p, hp) => {
     if (shape(r, p, hp, ['cur', 'temp'], []) && !(isInt(hp.cur) && hp.cur >= 0 && isInt(hp.temp) && hp.temp >= 0)) r.add(p, 'хиты: целые не меньше 0');
@@ -852,6 +889,8 @@ function state(r, hero, rules, w) {
   for (const o of w.owned) {
     for (const x of o.f.res || []) res.add(x.id);
     for (const g of o.f.spells || []) if (g.use) res.add(g.id); // врождённое заклинание с ограничением: ресурс по id заклинания
+    // выбранное заклинание с ограничением (черты, «Фирменные заклинания»): ресурс по id заклинания
+    for (const ch of o.f.choose || []) if (ch.use && ch.from?.spells) for (const id of w.picked.get(ch.id) || []) res.add(id);
     for (const m of o.f.modes || []) modes.set(m.id, m);
     scan(o.f.acts);
     scan(o.f.table?.rows);
@@ -930,6 +969,30 @@ function state(r, hero, rules, w) {
   }
   // бой: round — сколько своих ходов начато (0 — бой начался, свой ход ещё не пришёл), me — сейчас свой ход, used — что потрачено в ходу
   if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me']) && !(isInt(s.turn.round) && s.turn.round >= 0)) r.add('state.turn.round', 'раунд с 0');
+  // книга заклинаний: что переписано в игре (свитки, чужие книги) — заклинание списка класса, круг, который класс может готовить
+  for (const [cid, list] of Object.entries(s.book || {})) {
+    const p = `state.book.${cid}`;
+    const k = w.levels[cid];
+    const cast = castOf(rules, cid, w.subs[cid]);
+    if (!k || cast?.kind !== 'book') {
+      r.add(p, `«${cid}» — у героя нет класса с книгой заклинаний`);
+      continue;
+    }
+    if (!Array.isArray(list)) {
+      r.add(p, 'ждал список заклинаний');
+      continue;
+    }
+    const max = maxSpellLvl(cast, rules.classes.get(cid), k);
+    const tce = hero.house?.opt?.tce === true;
+    const fromLevels = new Set(bookOf(w, cid));
+    for (const id of list) {
+      const sp = rules.spells.get(id);
+      if (!sp) r.add(p, `заклинания «${id}» нет`);
+      else if (!sp.lists.includes(cast.list) && !(tce && sp.listsOpt?.includes(cast.list))) r.add(p, `«${id}» нет в списке «${cast.list}»`);
+      else if (sp.lvl < 1 || sp.lvl > max) r.add(p, `«${id}» ${sp.lvl} круга, а переписать можно 1–${max}`);
+      if (list.indexOf(id) !== list.lastIndexOf(id) || fromLevels.has(id)) r.add(p, `«${id}» уже есть в книге`);
+    }
+  }
   // подготовленные заклинания
   for (const [cid, list] of Object.entries(s.prep || {})) {
     const p = `state.prep.${cid}`;
@@ -946,14 +1009,20 @@ function state(r, hero, rules, w) {
     }
     const max = maxSpellLvl(cast, cls, k);
     const tce = hero.house?.opt?.tce === true;
+    // волшебник готовит только из своей книги заклинаний (умения кладут туда и не из списка класса: «Нежить в услужении»)
+    const book = cast.kind === 'book' ? new Set(bookOf(w, cid, s)) : null;
     for (const id of list) {
       const sp = rules.spells.get(id);
-      if (!sp) r.add(p, `заклинания «${id}» нет`);
+      if (book) {
+        if (!sp) r.add(p, `заклинания «${id}» нет`);
+        else if (!book.has(id)) r.add(p, `«${id}» нет в книге заклинаний: сначала перепиши его (book.copy)`);
+        else if (sp.lvl < 1 || sp.lvl > max) r.add(p, `«${id}» ${sp.lvl} круга, а готовить можно 1–${max}`);
+      } else if (!sp) r.add(p, `заклинания «${id}» нет`);
       else if (!sp.lists.includes(cast.list) && !(tce && sp.listsOpt?.includes(cast.list))) r.add(p, `«${id}» нет в списке «${cast.list}»`);
       else if (sp.lvl < 1 || sp.lvl > max) r.add(p, `«${id}» ${sp.lvl} круга, а готовить можно 1–${max}`);
       if (list.indexOf(id) !== list.lastIndexOf(id)) r.add(p, `«${id}» дважды`);
     }
-    const always = new Set(w.owned.flatMap((o) => (o.cls === cid ? (o.f.spells || []).filter((/** @type {any} */ g) => g.how === 'prepared').map((/** @type {any} */ g) => g.id) : [])));
+    const always = new Set(alwaysPrepared(w, cid));
     const own = list.filter((/** @type {string} */ id) => !always.has(id));
     const lim = (() => {
       try {

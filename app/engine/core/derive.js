@@ -14,7 +14,7 @@
 import * as D from '../format/dict.js';
 import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
-import { walkHero, spellSlots, castOf } from '../format/hero.js';
+import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared } from '../format/hero.js';
 import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken } from './mods.js';
 
 /** @typedef {import('./mods.js').Entry} Entry */
@@ -601,7 +601,7 @@ export function derive(hero, rulesIn, opt = {}) {
     }
     const cast = castOf(rules, sc.cls, w.subs[sc.cls]);
     if (cast?.prep) {
-      const always = new Set(owned.flatMap((o) => (o.cls === sc.cls ? (o.f.spells || []).filter((/** @type {any} */ g) => g.how === 'prepared').map((/** @type {any} */ g) => g.id) : [])));
+      const always = new Set(alwaysPrepared(w, sc.cls));
       const list = st.prep?.[sc.cls] || [];
       sc.prep = { max: Math.max(1, calc(cast.prep, ow) ?? 1), have: list.filter((/** @type {string} */ id) => !always.has(id)).length };
     }
@@ -628,6 +628,10 @@ export function derive(hero, rulesIn, opt = {}) {
     pact = { cls: cid, n: c?.cols?.slots?.[k - 1] ?? 0, lvl: c?.cols?.slot_lvl?.[k - 1] ?? 0 };
   }
 
+  /** Книга заклинаний классов с cast.kind 'book'. @type {Record<string, string[]>} */
+  const book = {};
+  for (const sc of spellcasting) if (sc.kind === 'book') book[sc.cls] = bookOf(w, sc.cls, st);
+
   // ——— заклинания героя ———
   /** @type {Map<string, any>} */
   const spells = new Map();
@@ -644,14 +648,22 @@ export function derive(hero, rulesIn, opt = {}) {
       if (!ch.from?.spells) continue;
       // у выбора черты или расы своя характеристика (ab) и накладывание без ячейки (use)
       const ab = ch.ab !== undefined ? subst(ch.ab) ?? undefined : undefined;
+      // в книгу заклинаний (волшебник): накладывается, только когда подготовлено (sheet.book)
+      if (ch.how === 'book') continue;
       for (const id of w.picked.get(ch.id) || []) {
         const lvl0 = rules.spells.get(id)?.lvl === 0;
-        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : ch.use ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? id : undefined });
+        // всегда подготовлено, а с use ещё и без ячейки («Фирменные заклинания»)
+        if (ch.how === 'prepared') addSpell(id, { cls: o.cls, how: 'prepared', by: ch.id, ab });
+        if (ch.how === 'prepared' && !ch.use) continue;
+        // innate без use: без ячейки на своём круге сколько угодно («Мастерство заклинаний»)
+        const innate = !lvl0 && (ch.use || ch.how === 'innate');
+        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? id : undefined });
       }
     }
     const ow = ownerOf(o);
     for (const g of o.f.spells || []) {
       if (g.at && ownerLvl(ow) < g.at) continue;
+      if (g.how === 'book') continue;
       if (g.if && !splitIf(g.if, sctx, subst)) continue;
       const id = w.gswap.get(o.f.id)?.get(g.id) ?? g.id;
       /** @type {any} */
@@ -940,6 +952,8 @@ export function derive(hero, rulesIn, opt = {}) {
     insp: st.insp ?? 0,
     death: st.death ?? { ok: 0, fail: 0 },
     spellcasting,
+    // книга заклинаний по классам (волшебник): что записано; готовится из неё, ритуалы — прямо из неё
+    book,
     slots,
     pact,
     spells: spellList,
@@ -961,6 +975,8 @@ export function derive(hero, rulesIn, opt = {}) {
       critTakenNear: flag('crit.taken.near'),
       atkMagic: flag('atk.magic'),
       reroll1: flag('d20.reroll1'),
+      // школы, заклинания которых переписываются в книгу вдвое дешевле (Знаток школы)
+      copyHalf: Object.keys(D.SCHOOLS).filter((k) => flag(`copy.half.${k}`)),
     },
     carry: Math.floor(scores.str * 15 * mul('carry.mul')),
     warn,

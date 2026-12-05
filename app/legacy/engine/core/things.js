@@ -2,7 +2,7 @@
 // Исходник: engine/core/things.js
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
-import { walkHero } from '../format/hero.js';
+import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
 function newUid(have, pre) {
     let n = 1;
@@ -390,4 +390,78 @@ export function levelDown(c) {
     }
     c.dirty();
     c.emit('level', { to: b.lv.length, cls: gone.cls });
+}
+function payGold(c, gp) {
+    var _a;
+    const money = { ...(((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.money) || {}) };
+    const total = Object.entries(money).reduce((s, [k, v]) => s + (D.COINS[k] || 0) * (v), 0);
+    let rest = gp * D.COINS.gp;
+    if (total < rest)
+        c.no('no-money', `Нужно ${gp} зм, а в кошельке на ${Math.floor(total / D.COINS.gp)} зм. Добавь денег, когда найдёшь`, { go: 'money.add' });
+    const delta = {};
+    for (const k of ['gp', 'pp', 'ep', 'sp', 'cp']) {
+        while (rest > 0 && (money[k] || 0) > 0) {
+            money[k] -= 1;
+            delta[k] = (delta[k] || 0) - 1;
+            rest -= D.COINS[k];
+        }
+    }
+    let change = -rest;
+    for (const k of ['gp', 'sp', 'cp']) {
+        const n = Math.floor(change / D.COINS[k]);
+        if (!n)
+            continue;
+        money[k] = (money[k] || 0) + n;
+        delta[k] = (delta[k] || 0) + n;
+        change -= n * D.COINS[k];
+    }
+    for (const k of Object.keys(money))
+        if (!money[k])
+            delete money[k];
+    for (const k of Object.keys(delta))
+        if (!delta[k])
+            delete delta[k];
+    c.h.bag.money = money;
+    c.emit('money', delta);
+}
+export function bookCopy(c, cmd) {
+    var _a, _b, _c, _d;
+    const sh = c.sheet();
+    const casters = sh.spellcasting.filter((x) => { var _a; return (_a = sh.book) === null || _a === void 0 ? void 0 : _a[x.cls]; });
+    if (!casters.length)
+        c.no('no-book', 'Книга заклинаний есть только у волшебника');
+    const sc = cmd.cls ? casters.find((x) => x.cls === cmd.cls) : casters[0];
+    if (!sc)
+        c.no('no-book', 'У этого класса нет книги заклинаний');
+    const rec = c.rules.spells.get(cmd.spell);
+    if (!rec)
+        c.no('unknown', 'Такого заклинания нет в правилах');
+    const cast = castOf(c.rules, sc.cls, sh.subs[sc.cls]);
+    const tce = ((_b = (_a = c.h.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.tce) === true;
+    if (!rec.lists.includes(cast.list) && !(tce && ((_c = rec.listsOpt) === null || _c === void 0 ? void 0 : _c.includes(cast.list))))
+        c.no('not-list', `«${rec.n}» не из списка заклинаний класса: в книгу его не записать`);
+    if (rec.lvl < 1)
+        c.no('cantrip', 'Заговоры в книгу не пишут: их знают наизусть. Новый заговор приходит с уровнем');
+    const max = maxSpellLvl(cast, c.rules.classes.get(sc.cls), sh.levels[sc.cls]);
+    if (rec.lvl > max)
+        c.no('too-high', `«${rec.n}» ${rec.lvl} круга, а сейчас можно переписать до ${max}. Сохрани свиток до нового уровня`);
+    if (sh.book[sc.cls].includes(rec.id))
+        c.no('have', `«${rec.n}» уже есть в книге`);
+    const half = sh.flags.copyHalf.includes(rec.school);
+    const gp = cmd.free ? 0 : (50 * rec.lvl) / (half ? 2 : 1);
+    const h = (2 * rec.lvl) / (half ? 2 : 1);
+    if (gp)
+        payGold(c, gp);
+    let ok = true;
+    if (cmd.scroll) {
+        const e = c.d20({ kind: 'skill', skill: 'arcana' }, { of: 'arcana', kind: 'skill', dc: 10 + rec.lvl });
+        c.out.roll = e.id;
+        ok = !!e.ok;
+    }
+    if (ok) {
+        const st = c.st;
+        st.book = { ...(st.book || {}), [sc.cls]: [...(((_d = st.book) === null || _d === void 0 ? void 0 : _d[sc.cls]) || []), rec.id] };
+    }
+    c.emit('book.copy', { spell: rec.id, ok, gp, h });
+    c.dirty();
 }

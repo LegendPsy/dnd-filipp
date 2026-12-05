@@ -685,7 +685,7 @@ function grant(r, path, g, ctx) {
     if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter']))
         return;
     ctx.needSpell(r, path + '.id', g.id);
-    oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list'], 'как получено');
+    oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list', 'book'], 'как получено');
     if (g.at !== undefined && !(isInt(g.at) && g.at >= 1 && g.at <= 20))
         r.add(path + '.at', 'уровень 1–20');
     if (g.cls !== undefined)
@@ -715,8 +715,8 @@ function grant(r, path, g, ctx) {
     }
 }
 function choice(r, path, c, ctx) {
-    var _a, _b;
-    if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use']))
+    var _a, _b, _c;
+    if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how']))
         return;
     if (c.n !== undefined && typeof c.n !== 'string')
         r.add(path + '.n', 'имя строкой');
@@ -750,6 +750,13 @@ function choice(r, path, c, ctx) {
         r.add(path, 'ab и use — только у выбора заклинаний');
     if (c.use !== undefined)
         uses(r, path + '.use', c.use, ctx);
+    if (c.how !== undefined) {
+        oneOf(r, path + '.how', c.how, ['book', 'prepared', 'innate'], 'что станет с выбранными заклинаниями');
+        if (((_b = c.from) === null || _b === void 0 ? void 0 : _b.spells) === undefined)
+            r.add(path, 'how — только у выбора заклинаний');
+        if (c.how === 'book' && c.use !== undefined)
+            r.add(path, 'в книгу записывают без use');
+    }
     const f = c.from;
     if (!shape(r, path + '.from', f, [], ['opts', 'grp', 'only', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures']))
         return;
@@ -788,7 +795,9 @@ function choice(r, path, c, ctx) {
     if (f.tools !== undefined && !['any', 'artisan', 'gaming', 'music'].includes(f.tools))
         for (const t of f.tools)
             ctx.needItem(r, p + '.tools', t, 'tool');
-    if (f.spells !== undefined && shape(r, p + '.spells', f.spells, [], ['lists', 'ids', 'lvl', 'school', 'ritual', 'atk'])) {
+    if (f.spells !== undefined && shape(r, p + '.spells', f.spells, [], ['lists', 'ids', 'lvl', 'school', 'ritual', 'atk', 'book'])) {
+        if (f.spells.book !== undefined && f.spells.book !== true)
+            r.add(p + '.spells.book', 'только true');
         if (f.spells.lists === undefined && f.spells.ids === undefined)
             r.add(p + '.spells', 'откуда заклинания: lists или ids');
         for (const l of f.spells.lists || [])
@@ -816,7 +825,7 @@ function choice(r, path, c, ctx) {
                     if (!ctx.rules.feats.has(id))
                         r.add(p + '.feats', `черты «${id}» нет`);
             });
-        if (((_b = c.count) !== null && _b !== void 0 ? _b : 1) !== 1 || c.total !== undefined || c.each !== undefined)
+        if (((_c = c.count) !== null && _c !== void 0 ? _c : 1) !== 1 || c.total !== undefined || c.each !== undefined)
             r.add(path, 'черту выбирают по одной: count 1');
     }
     if (f.dmg !== undefined)

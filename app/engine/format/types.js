@@ -177,9 +177,9 @@ export {};
  * @typedef {Object} Grant
  * @property {Id} id
  * @property {number} [at]
- * @property {'known'|'prepared'|'innate'|'list'} how
+ * @property {'known'|'prepared'|'innate'|'list'|'book'} how
  *   known — известно и не считается в лимите; prepared — всегда подготовлено; innate — накладывается этим умением;
- *   list — только добавляется в список класса
+ *   list — только добавляется в список класса; book — записано в книгу заклинаний класса (готовится как остальные)
  * @property {Id} [cls]          считается заклинанием этого класса
  * @property {string} [ab]       базовая характеристика (для innate)
  * @property {number} [slot]     каким кругом
@@ -209,6 +209,8 @@ export {};
  * @property {string} [opt]
  * @property {string} [ab]       базовая характеристика выбранных заклинаний (или '$выбор.поле', '$черта')
  * @property {{n:Num, on:Recharge|Recharge[]}} [use]  выбранное заклинание (не заговор) накладывается без ячейки столько раз
+ * @property {'book'|'prepared'|'innate'} [how]  book — в книгу заклинаний класса; prepared — всегда подготовлено, не в лимите;
+ *   innate — накладывается без ячейки на своём круге сколько угодно
  */
 
 /**
@@ -220,7 +222,7 @@ export {};
  * @property {string[]|'any'} [skills]
  * @property {string[]|'any'} [langs]
  * @property {Id[]|'any'|'artisan'|'gaming'|'music'} [tools]
- * @property {{lists?:Id[], ids?:Id[], lvl?:number[]|'slot', school?:string[], ritual?:true, atk?:true}} [spells]  lists или ids (названные заклинания)
+ * @property {{lists?:Id[], ids?:Id[], lvl?:number[]|'slot', school?:string[], ritual?:true, atk?:true, book?:true}} [spells]  lists или ids (названные заклинания); book — только из книги заклинаний класса
  * @property {true} [asi]        увеличение характеристик или черта
  * @property {Id[]|'any'} [feats] одна черта (вариант человека, своё происхождение, предыстория); ответ 'id' или {feat, ab}
  * @property {string[]|string} [dmg]  виды урона или '$выбор.поле'
@@ -422,6 +424,8 @@ export {};
  * @property {{round:number, init?:number, me?:boolean, used?:Record<string, any>}|null} [turn]
  *   бой: round — сколько своих ходов начато (0 — свой ход ещё не пришёл), me — сейчас свой ход, used — что потрачено в ходу
  * @property {Record<string, Id[]>} [prep]          подготовленные заклинания по классам
+ * @property {Record<string, number[]>} [dice]    заранее брошенные кости умений (Знамение: {portent: [к20, к20]})
+ * @property {Record<string, Id[]>} [book]          заклинания, переписанные в книгу заклинаний класса (свитки, чужие книги; команда book.copy)
  * @property {Record<string, Id>} [modes]
  */
 
