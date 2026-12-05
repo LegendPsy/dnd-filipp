@@ -122,7 +122,9 @@ function fitNames(abs) {
         abs.style.removeProperty('--ab-fit');
         let k = 1;
         for (const n of (abs.querySelectorAll('.ab-n'))) {
-            const room = (n.parentElement).clientWidth - 10;
+            const card = (n.parentElement);
+            const cs = getComputedStyle(card);
+            const room = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
             if (n.scrollWidth > room)
                 k = Math.min(k, room / n.scrollWidth);
         }

@@ -152,7 +152,10 @@ function fitNames(abs) {
     abs.style.removeProperty('--ab-fit');
     let k = 1;
     for (const n of /** @type {NodeListOf<HTMLElement>} */ (abs.querySelectorAll('.ab-n'))) {
-      const room = /** @type {HTMLElement} */ (n.parentElement).clientWidth - 10;
+      const card = /** @type {HTMLElement} */ (n.parentElement);
+      const cs = getComputedStyle(card);
+      // место внутри полей карточки, с запасом в 2 точки на округление
+      const room = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
       if (n.scrollWidth > room) k = Math.min(k, room / n.scrollWidth);
     }
     if (k < 1) abs.style.setProperty('--ab-fit', String(Math.floor(k * 100) / 100));
