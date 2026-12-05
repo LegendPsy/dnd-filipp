@@ -6,9 +6,12 @@ import { toDice, showDice } from '../../engine/format/formula.js';
 import { spells } from '../../rules/2014/spells/index.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { parseMarkup, plain, DAMAGE_TYPES } from '../../texts/markup.js';
+import { WIZARD_IDS } from './helpers.js';
 
 /** Заклинания, текстов которых ещё нет (тред D3 идёт по кругам); вносишь текст — вычёркиваешь. */
 const PENDING_LEVELS = [];
+/** Заклинания волшебника (F3) внесены данными, тексты напишет тред текстов волшебника; когда тексты будут все, оставь здесь пустой список. */
+const PENDING_IDS = WIZARD_IDS;
 
 const DICE = /\d+к\d+/g;
 /** Кости формулы при заданных переменных, например «2к8 + 1к6» → ['2к8', '1к6'].
@@ -53,7 +56,7 @@ function growthDice(s) {
 const withText = spells.filter((s) => spellTexts[s.id]);
 
 test('тексты: у каждого заклинания пройденных кругов есть текст, лишних записей нет', () => {
-  const must = spells.filter((s) => !PENDING_LEVELS.includes(s.lvl));
+  const must = spells.filter((s) => !PENDING_LEVELS.includes(s.lvl) && !PENDING_IDS.includes(s.id));
   assert.deepEqual(must.filter((s) => !spellTexts[s.id]).map((s) => s.id), []);
   const ids = new Set(spells.map((s) => s.id));
   assert.deepEqual(Object.keys(spellTexts).filter((id) => !ids.has(id)), []);

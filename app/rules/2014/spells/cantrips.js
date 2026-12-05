@@ -40,4 +40,6 @@ export const cantrips = [
   // нужны чертам (тред E8): цифры по английской книге, тексты свои
   { id: 'guidance', n: 'Указание', en: 'Guidance', book: 'phb', lvl: 0, school: 'divination', time: 'action', range: 'touch', comp: 'VS', dur: '1 min', conc: true, lists: ['artificer', 'cleric', 'druid'], tgt: { n: 1 }, roll: '1d4', note: 'согласное существо один раз до конца заклинания прибавляет к4 к одной проверке характеристики (до или после броска)' },
   { id: 'spare-the-dying', n: 'Уход за умирающим', en: 'Spare the dying', book: 'phb', lvl: 0, school: 'necromancy', time: 'action', range: 'touch', comp: 'VS', dur: 'inst', lists: ['artificer', 'cleric'], tgt: { n: 1 }, note: 'живое существо с 0 хитов становится стабильным; на нежить и конструктов не действует' },
+  // волшебник (тред «Сделать класс волшебника», F3): цифры по английской книге, русские названия сверить с dnd.su
+  { id: 'toll-the-dead', n: 'Погребальный звон', en: 'Toll the dead', book: 'xge', lvl: 0, school: 'necromancy', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['cleric', 'warlock', 'wizard'], save: { ab: 'wis' }, dmg: [{ d: '(tier)d8', t: 'necro' }], note: 'если у цели уже нет части хитов, кость к12 вместо к8 ((tier)d12)' },
 ];

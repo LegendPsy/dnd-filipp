@@ -5,7 +5,11 @@ import assert from 'node:assert/strict';
 import { makeRules } from '../../engine/format/check.js';
 import { toDice, showDice, evaluate } from '../../engine/format/formula.js';
 import { rules2014 } from '../../rules/2014/index.js';
-import { spells } from '../../rules/2014/spells/index.js';
+import { spells as allSpells } from '../../rules/2014/spells/index.js';
+import { WIZARD_IDS } from './helpers.js';
+
+/** Волшебничьи (F3) проверяет wizard-spells.test.js. */
+const spells = allSpells.filter((s) => !WIZARD_IDS.includes(s.id));
 
 const rules = makeRules(rules2014());
 const byId = (/** @type {string} */ id) => rules.spells.get(id);

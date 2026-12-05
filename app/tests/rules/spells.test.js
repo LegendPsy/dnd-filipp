@@ -6,8 +6,11 @@ import { checkRules, makeRules } from '../../engine/format/check.js';
 import { toDice, showDice, evaluate } from '../../engine/format/formula.js';
 import { BOOKS } from '../../engine/format/dict.js';
 import { rules2014 } from '../../rules/2014/index.js';
-import { spells } from '../../rules/2014/spells/index.js';
-import { RACE_SPELLS, FEAT_SPELLS, COLLEGE_SPELLS } from './helpers.js';
+import { spells as allSpells } from '../../rules/2014/spells/index.js';
+
+/** Здесь — заклинания чародея, рас и черт; волшебничьи (F3) проверяет wizard-spells.test.js. */
+const spells = allSpells.filter((s) => !WIZARD_IDS.includes(s.id));
+import { RACE_SPELLS, FEAT_SPELLS, COLLEGE_SPELLS, WIZARD_IDS } from './helpers.js';
 
 const rules = makeRules(rules2014());
 const byId = (/** @type {string} */ id) => rules.spells.get(id);
@@ -24,8 +27,8 @@ const FOR_ORIGINS = ['sacred-flame', 'cure-wounds', 'inflict-wounds', 'bless', '
 test('заклинания: ни одной ошибки формата, id не повторяются, книги и круги на месте', () => {
   const errs = checkRules(rules2014()).filter((e) => e.startsWith('spell '));
   assert.deepEqual(errs, []);
-  assert.equal(new Set(spells.map((s) => s.id)).size, spells.length);
-  for (const s of spells) assert.ok(BOOKS[s.book], `${s.id}: книга «${s.book}»`);
+  assert.equal(new Set(allSpells.map((s) => s.id)).size, allSpells.length);
+  for (const s of allSpells) assert.ok(BOOKS[s.book], `${s.id}: книга «${s.book}»`);
   for (const [lvl, n] of Object.entries(COUNTS)) assert.equal(spells.filter((s) => s.lvl === Number(lvl)).length, n, `круг ${lvl}`);
 });
 
