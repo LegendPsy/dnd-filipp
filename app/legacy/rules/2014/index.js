@@ -6,6 +6,7 @@ import { common } from './common.js';
 import { spells } from './spells/index.js';
 import { conditions } from './conditions.js';
 import { items } from './items/index.js';
+import { races } from './races/index.js';
 export function rules2014() {
     return structuredClone({
         edition: '2014',
@@ -13,7 +14,7 @@ export function rules2014() {
         subclasses: [...sorcererOrigins],
         options: [...metamagic],
         common,
-        races: [],
+        races: [...races],
         backgrounds: [],
         feats: [],
         spells: [...spells],

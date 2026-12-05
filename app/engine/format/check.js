@@ -723,7 +723,7 @@ function feature(r, path, f, ctx, want = {}) {
       if (m.change !== undefined) act(r, p + '.change', m.change, ctx);
     });
   }
-  if (f.asi !== undefined && shape(r, path + '.asi', f.asi, ['from', 'n'], [])) {
+  if (f.asi !== undefined && shape(r, path + '.asi', f.asi, ['from', 'n'], ['flex'])) {
     for (const a of f.asi.from) oneOf(r, path + '.asi.from', a, D.ABILITY_NAMES, 'характеристика');
   }
   if (f.steps !== undefined) f.steps.forEach((/** @type {any} */ s, /** @type {number} */ i) => mods(r, `${path}.steps[${i}]`, s, ctx));

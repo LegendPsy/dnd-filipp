@@ -879,7 +879,7 @@ function feature(r, path, f, ctx, want = {}) {
                 act(r, p + '.change', m.change, ctx);
         });
     }
-    if (f.asi !== undefined && shape(r, path + '.asi', f.asi, ['from', 'n'], [])) {
+    if (f.asi !== undefined && shape(r, path + '.asi', f.asi, ['from', 'n'], ['flex'])) {
         for (const a of f.asi.from)
             oneOf(r, path + '.asi.from', a, D.ABILITY_NAMES, 'характеристика');
     }

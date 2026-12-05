@@ -454,7 +454,11 @@ export function walkHero(hero, rules, r) {
     used0.add(o.f.id);
     const a = picks0[o.f.id];
     const keys = Object.keys(a || {});
-    if (keys.length !== o.f.asi.n || !keys.every((k) => o.f.asi.from.includes(k) && a[k] === 1)) r.add(`build.picks.${o.f.id}`, `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')}`);
+    const fromOk = keys.every((k) => o.f.asi.from.includes(k));
+    const plain = keys.length === o.f.asi.n && keys.every((k) => a[k] === 1);
+    // flex: вместо n по +1 можно одну характеристику на +2 и другую на +1 («Котёл Таши» и книги после него)
+    const flex = !!o.f.asi.flex && keys.length === 2 && keys.map((k) => a[k]).sort().join() === '1,2';
+    if (!fromOk || !(plain || flex)) r.add(`build.picks.${o.f.id}`, o.f.asi.flex ? `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')} или +2 к одной и +1 к другой` : `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')}`);
     else addScores(`build.picks.${o.f.id}`, a);
   }
   for (const id of resolve('build.picks', q0, picks0, { k: 1, kind: 'build' })) used0.add(id);
