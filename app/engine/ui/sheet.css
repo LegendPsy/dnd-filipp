@@ -484,3 +484,10 @@
 .sheet .ask-go, .sheet .ask-look { appearance: none; min-height: 52px; border-radius: 999px; font: 700 17px/1 var(--f-text); text-align: center; }
 .sheet .ask-go { border: 0; background: var(--go-bg); color: var(--go-ink); }
 .sheet .ask-look { border: var(--frame); background: none; color: var(--c-ink); }
+
+/* ── «Герои» в шапке (в самом приложении): на главную, удалить героя ── */
+.sheet-head .head-menu { margin-left: auto; flex: none; appearance: none; border: var(--frame); background: none; border-radius: 999px; padding: 8px 14px; font: 500 14px/1 var(--f-text); color: var(--c-ink-soft); }
+.sheet .menu-go, .sheet .menu-del { display: block; width: 100%; appearance: none; min-height: 50px; border-radius: 999px; font: 700 16px/1.2 var(--f-text); text-align: center; margin-top: 8px; padding: 8px 16px; }
+.sheet .menu-go { border: 0; background: var(--go-bg); color: var(--go-ink); }
+.sheet .menu-del { border: var(--frame); background: none; color: var(--c-ink-soft); }
+.sheet .menu-del.is-armed { border-color: var(--c-warn); color: var(--c-warn); }

@@ -76,6 +76,18 @@ export function listLocal(kv) {
         return [];
     }
 }
+export function removeLocal(kv, id) {
+    for (const k of [KEY.hero(id), KEY.prev(id)]) {
+        try {
+            kv.removeItem(k);
+        }
+        catch (_a) { }
+    }
+    try {
+        kv.setItem(KEY.list, JSON.stringify(listLocal(kv).filter((x) => x.id !== id)));
+    }
+    catch (_b) { }
+}
 function listTouch(kv, id, hero, at) {
     var _a;
     const name = String(((_a = hero === null || hero === void 0 ? void 0 : hero.who) === null || _a === void 0 ? void 0 : _a.name) || '');

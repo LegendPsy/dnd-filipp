@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/store/session.js
-import { readLocal, writeLocal } from './local.js';
+import { readLocal, writeLocal, removeLocal } from './local.js';
 import { cloudId } from './cloud.js';
 import { upgrade } from './migrate.js';
 import { journal as startJournal } from '../core/journal.js';
@@ -18,6 +18,19 @@ export function createHero(hero, env) {
     const id = newHeroId();
     const h = { ...structuredClone(hero), id };
     return makeSession(id, startJournal(h), { from: 'new', rev: 0, dirty: true, mode: 'play' }, env);
+}
+export async function deleteHero(id, env) {
+    var _a;
+    removeLocal(env.kv, id);
+    put(env.kv, MODE_KEY.play(id), null);
+    if (env.tab)
+        put(env.tab, MODE_KEY.tab(id), null);
+    if (!((_a = env.cloud) === null || _a === void 0 ? void 0 : _a.remove) || !cloudId(id))
+        return { server: 'none' };
+    const r = await env.cloud.remove(id);
+    if (!r.ok)
+        return { server: 'failed' };
+    return { server: r.found ? 'deleted' : 'not-found' };
 }
 export async function openHero(id, env) {
     const local = readLocal(env.kv, id);

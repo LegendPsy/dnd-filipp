@@ -7,7 +7,7 @@ import { makeRules } from '../../engine/format/check.js';
 import { play } from '../../engine/core/journal.js';
 import { paperRules } from '../format/paper/rules.js';
 import { paperHeroes } from '../format/paper/heroes.js';
-import { createHero, openHero, PUSH_MS, PLAY_MS, MODE_KEY } from '../../engine/store/session.js';
+import { createHero, openHero, deleteHero, PUSH_MS, PLAY_MS, MODE_KEY } from '../../engine/store/session.js';
 import { readLocal, writeLocal, listLocal, KEY } from '../../engine/store/local.js';
 import { upgrade, FMT } from '../../engine/store/migrate.js';
 import { memKV, memCloud, manualTime, settle } from './fakes.js';
@@ -272,4 +272,32 @@ test('формат: нынешний не трогаем, новее прило�
   assert.equal(s.mode, 'view');
   hit(s, 1);
   assert.equal(readLocal(d.kv, 'n1')?.hero.fmt, FMT + 1, 'запись новее не перезаписана');
+});
+
+test('удаление: с телефона сразу и из списка, на сервере запись уходит в историю; без сети телефон всё равно чистый', async () => {
+  const cloud = memCloud();
+  const d = device(cloud);
+  const s = createHero(heroA(), d);
+  await s.ready;
+  hit(s, 2);
+  s.close();
+  assert.deepEqual(await deleteHero(s.id, d), { server: 'deleted' });
+  assert.equal(readLocal(d.kv, s.id), null);
+  assert.equal(d.kv.getItem(KEY.prev(s.id)), null);
+  assert.equal(d.kv.getItem(MODE_KEY.play(s.id)), null);
+  assert.deepEqual(listLocal(d.kv), []);
+  assert.equal(cloud.rows.has(s.id), false);
+  assert.equal(cloud.history.at(-1)?.why, 'deleted');
+  // отложенная копия после close() не возвращает героя на сервер
+  d.time.tick(PUSH_MS * 2);
+  await settle();
+  assert.equal(cloud.rows.has(s.id), false);
+  assert.equal(await openHero(s.id, d), null);
+
+  const s2 = createHero(heroA(), d);
+  await s2.ready;
+  s2.close();
+  cloud.st.online = false;
+  assert.deepEqual(await deleteHero(s2.id, d), { server: 'failed' });
+  assert.equal(readLocal(d.kv, s2.id), null);
 });

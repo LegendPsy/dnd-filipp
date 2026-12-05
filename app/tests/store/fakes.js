@@ -71,6 +71,16 @@ export function memCloud() {
         const row = rows.get(id);
         return row ? { ok: true, found: true, rev: row.rev, hero: JSON.parse(JSON.stringify(row.data)) } : { ok: true, found: false };
       },
+      async remove(id) {
+        st.calls++;
+        await gate();
+        if (!st.online) return { ok: false, why: 'нет сети' };
+        const row = rows.get(id);
+        if (!row) return { ok: true, found: false };
+        history.push({ id, rev: row.rev, data: row.data, why: 'deleted' });
+        rows.delete(id);
+        return { ok: true, found: true };
+      },
     },
   };
 }

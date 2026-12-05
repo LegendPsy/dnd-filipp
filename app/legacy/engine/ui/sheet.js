@@ -78,6 +78,8 @@ export function mountSheet(root, opts) {
     function draw() {
         sheet = derive(j.hero, rules);
         drawHead(head, j.hero, sheet, rules);
+        if (opts.onHome)
+            head.append(heroesBtn());
         for (const t of TABS) {
             tabBtns[t.id].classList.toggle('is-on', t.id === tab);
             tabBtns[t.id].setAttribute('aria-current', t.id === tab ? 'page' : 'false');
@@ -89,6 +91,45 @@ export function mountSheet(root, opts) {
             t.mount(pane, ctx);
         else
             drawSoon(pane, t.n);
+    }
+    function heroesBtn() {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'head-menu';
+        b.textContent = 'Герои';
+        b.addEventListener('click', () => {
+            var _a;
+            return drawer.show({
+                title: ((_a = j.hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой',
+                body: (box) => {
+                    const home = document.createElement('button');
+                    home.type = 'button';
+                    home.className = 'menu-go';
+                    home.textContent = 'На главную';
+                    home.addEventListener('click', () => { var _a; return (_a = opts.onHome) === null || _a === void 0 ? void 0 : _a.call(opts); });
+                    box.append(home);
+                    if (!opts.onDelete)
+                        return;
+                    const del = document.createElement('button');
+                    del.type = 'button';
+                    del.className = 'menu-del';
+                    del.textContent = 'Удалить героя';
+                    let armed = false;
+                    del.addEventListener('click', () => {
+                        var _a;
+                        if (!armed) {
+                            armed = true;
+                            del.classList.add('is-armed');
+                            del.textContent = 'Нажми ещё раз: герой удалится с телефона и с сервера';
+                            return;
+                        }
+                        (_a = opts.onDelete) === null || _a === void 0 ? void 0 : _a.call(opts);
+                    });
+                    box.append(del);
+                },
+            });
+        });
+        return b;
     }
     draw();
     return { redraw: draw, get journal() { return j; } };

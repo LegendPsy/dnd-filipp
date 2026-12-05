@@ -63,5 +63,13 @@ export function makeCloud(o = {}) {
                 return { ok: false, why: 'непонятный ответ сервера' };
             return { ok: true, found: true, rev, hero: r.data.data };
         },
+        async remove(id) {
+            if (!cloudId(id))
+                return { ok: true, found: false };
+            const r = await rpc('app_hero_delete', { p_id: id });
+            if (!r.ok)
+                return { ok: false, why: r.why };
+            return { ok: true, found: r.data === true };
+        },
     };
 }
