@@ -292,9 +292,11 @@ export {};
  */
 
 /**
+ * Предыстория. alt — необязательные умения вместо основного (Слуги вместо Привилегированности).
  * @typedef {Base & {
  *   skills: string[], tools?: Id[], langs?: string[], choose?: Choice[],
- *   equip?: Array<Equip|Equip[]>, gold?: string, feats: Feature[]
+ *   equip?: Array<Equip|Equip[]>, gold?: string, feats: Feature[],
+ *   alt?: Feature[]
  * }} Background
  */
 
