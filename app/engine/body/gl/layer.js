@@ -27,7 +27,7 @@
 // на детей тела; всё — по скруглённой раме экрана. Край обрезки мягкий
 // (в одну точку экрана), без лесенки.
 
-import { LIGHT_MIN, MAX_SPOTS } from './kit.js';
+import { LIGHT_MIN, MAX_SPOTS, SEG_W } from './kit.js';
 
 /** @typedef {[number, number, number]} RGB */
 /** @typedef {[number, number, number, number, number, number]} Mat */
@@ -182,6 +182,9 @@ vec4 shade(){
  * @property {RGB} [k1] @property {RGB} [k2] @property {RGB} [k3]  цвета 0…255 (только светлые)
  * @property {number[][]} [s]  массив до MAX_SPOTS четвёрок (пятна, точки)
  * @property {number[][]} [s2] второй такой массив
+ * @property {Float32Array} [seg]  длинный список чисел для материала (uSeg): строки по SEG_W
+ *   точек RGBA; материал читает его texelFetch, номер куска — в вершинах (mat(…, k)).
+ *   Так много кусков со своими отрезками рисуются одним вызовом.
  */
 
 /**
@@ -456,7 +459,7 @@ export function createGLLayer(root) {
   }
 
   const vs = shader(G.VERTEX_SHADER, VERT);
-  const UNIFORMS = ['uM', 'uRes', 'uClip', 'uBody', 'uBodyR', 'uKidN', 'uKidA', 'uKidB', 'uKidR', 'uFrame', 'uT', 'uA', 'uB', 'uC', 'uD', 'uK1', 'uK2', 'uK3', 'uS', 'uS2', 'uSN', 'uTex'];
+  const UNIFORMS = ['uM', 'uRes', 'uClip', 'uBody', 'uBodyR', 'uKidN', 'uKidA', 'uKidB', 'uKidR', 'uFrame', 'uT', 'uA', 'uB', 'uC', 'uD', 'uK1', 'uK2', 'uK3', 'uS', 'uS2', 'uSN', 'uTex', 'uSeg'];
 
   /** Начать сборку материала (не ждёт). @param {string} name */
   function start(name) {
@@ -1058,8 +1061,10 @@ export function createGLLayer(root) {
      * заливается в текстуру один раз, как у texPoly.
      * @param {string} name @param {number} x @param {number} y @param {number} w @param {number} h @param {Uniforms} u
      * @param {TexImageSource|null} [tex]
+     * @param {number[]|null} [k]  три числа в вершины (vK.y, vK.z, vK.w): одни и те же числа
+     *   материала (u) на много кусков, а своё у куска — здесь; тогда всё одним вызовом
      */
-    mat(name, x, y, w, h, u, tex = null) {
+    mat(name, x, y, w, h, u, tex = null, k = null) {
       if (w <= 0 || h <= 0) return;
       lights(u);
       if (!ready(name)) return;
@@ -1067,6 +1072,11 @@ export function createGLLayer(root) {
       run(name, u, tex);
       const x1 = x + w;
       const y1 = y + h;
+      if (k) {
+        // свои числа куска в вершинах: следующий кусок с тем же u идёт тем же вызовом
+        quad4(x, y, x1, y, x1, y1, x, y1, x, y, x1, y, x1, y1, x, y1, WHITE, 1, 0, k[0], k[1], k[2]);
+        return;
+      }
       quad4(x, y, x1, y, x1, y1, x, y1, x, y, x1, y, x1, y1, x, y1, WHITE, 1, 0, 0, 0, 0);
       cur = null;
     },
@@ -1279,6 +1289,7 @@ export function createGLLayer(root) {
         G.uniform1i(U.uSN, n);
       }
     }
+    if (u?.seg && U.uSeg) segTex(u.seg, U, C);
     if (r.tex) {
       texOf(r.tex);
       if (all || !C.tex) {
@@ -1287,6 +1298,37 @@ export function createGLLayer(root) {
       }
     }
     return P;
+  }
+
+  /** Картинка чисел uSeg (точная: 32 бита на число, без сглаживания). @type {WebGLTexture|null} */
+  let segT = null;
+  /** Что в ней сейчас. @type {{data: Float32Array|null, frame: number}} */
+  const segGot = { data: null, frame: -1 };
+  /**
+   * Залить список чисел в uSeg (раз за кадр на список) и подключить к материалу.
+   * @param {Float32Array} data @param {Record<string, WebGLUniformLocation|null>} U @param {any} C
+   */
+  function segTex(data, U, C) {
+    G.activeTexture(G.TEXTURE1);
+    if (!segT) {
+      segT = /** @type {WebGLTexture} */ (G.createTexture());
+      G.bindTexture(G.TEXTURE_2D, segT);
+      G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.NEAREST);
+      G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MAG_FILTER, G.NEAREST);
+      G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE);
+      G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE);
+    } else G.bindTexture(G.TEXTURE_2D, segT);
+    if (segGot.data !== data || segGot.frame !== frameNo) {
+      const h = Math.max(1, Math.ceil(data.length / (SEG_W * 4)));
+      G.texImage2D(G.TEXTURE_2D, 0, G.RGBA32F, SEG_W, h, 0, G.RGBA, G.FLOAT, data.length === SEG_W * 4 * h ? data : data.subarray(0, SEG_W * 4 * h));
+      segGot.data = data;
+      segGot.frame = frameNo;
+    }
+    G.activeTexture(G.TEXTURE0);
+    if (!TUNE.cache || !C.seg) {
+      G.uniform1i(U.uSeg, 1);
+      C.seg = true;
+    }
   }
 
   /** Четыре числа материала (нет — нули). @param {WebGLUniformLocation|null} loc @param {number[]|undefined} v */

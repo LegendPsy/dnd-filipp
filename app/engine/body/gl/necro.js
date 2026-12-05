@@ -28,7 +28,7 @@
 // разломах и воронке, как в миг наибольшего раскрытия.
 // Запасной 2D (нет WebGL2): светлые разломы, тлеющая воронка, туман пятнами.
 
-import { TAU, LIGHT_MIN, MAX_SPOTS, clamp01, ease, smooth, noise1 } from './kit.js';
+import { TAU, LIGHT_MIN, MAX_SPOTS, SEG_W, clamp01, ease, smooth, noise1 } from './kit.js';
 import { cells, clipRect, centroid, uvOf } from './shatter.js';
 import { seeded } from '../rand.js';
 
@@ -79,10 +79,15 @@ export const NECRO_REAL = ['tear'];
 
 /**
  * Общее начало материалов разрыва: ближайшая трещина в точке p.
- * uS[i] — отрезок трещины (ax, ay, bx, by); uS2[i] — (раскрытие у a, у b, номер трещины, свечение волоска).
+ * Отрезки прямоугольника лежат в картинке чисел uSeg (все прямоугольники одним вызовом):
+ * vK.y — номер первого, vK.z — сколько их; у каждого две точки:
+ * A — отрезок трещины (ax, ay, bx, by); B — (раскрытие у a, у b, номер трещины, свечение волоска).
  * Отрезки одной трещины идут подряд: у каждой трещины берётся ближайший отрезок.
  */
 const TEAR = `
+uniform highp sampler2D uSeg;
+vec4 segA(int e){ return texelFetch(uSeg, ivec2((e % ${SEG_W / 2}) * 2, e / ${SEG_W / 2}), 0); }
+vec4 segB(int e){ return texelFetch(uSeg, ivec2((e % ${SEG_W / 2}) * 2 + 1, e / ${SEG_W / 2}), 0); }
 struct Tear { float g; float o; float dl; float hair; vec2 disp; float cr; };
 // g — до края щели (меньше 0 — в щели), o — раскрытие у ближайшей щели,
 // dl — до линии трещины, hair — свечение волоска там, disp — куда сдвинут материал
@@ -105,17 +110,20 @@ Tear tearAt(vec2 p, float W){
   Tear T; T.g = 1e3; T.o = 0.0; T.dl = 1e3; T.hair = 0.0; T.disp = vec2(0.0); T.cr = 0.0;
   float id = -1.0; float bd = 1e3; vec2 bv = vec2(0.0); float bo = 0.0; float bh = 0.0;
   float jag = 0.6 + 0.55 * vnoise(p * 0.9) + 0.25 * vnoise(p * 2.3 + 7.0);
+  // целые числа в вершинах: округляем (по треугольнику они одинаковы, но не обязательно точно)
+  int e0 = int(floor(vK.y + 0.5)); int sn = int(floor(vK.z + 0.5));
   for (int i = 0; i < ${MAX_SPOTS}; i++) {
-    if (i >= uSN) break;
-    vec2 a = uS[i].xy; vec2 ba = uS[i].zw - a;
+    if (i >= sn) break;
+    vec4 sa = segA(e0 + i); vec4 sb = segB(e0 + i);
+    vec2 a = sa.xy; vec2 ba = sa.zw - a;
     float t = clamp(dot(p - a, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
     vec2 dv = p - a - ba * t;
     float d = length(dv);
-    if (uS2[i].z != id) {
+    if (sb.z != id) {
       if (id >= 0.0) tearAdd(T, bd, bv, bo, bh, W, jag);
-      id = uS2[i].z; bd = 1e3;
+      id = sb.z; bd = 1e3;
     }
-    if (d < bd) { bd = d; bv = dv / max(d, 1e-4); bo = mix(uS2[i].x, uS2[i].y, t); bh = uS2[i].w; }
+    if (d < bd) { bd = d; bv = dv / max(d, 1e-4); bo = mix(sb.x, sb.y, t); bh = sb.w; }
   }
   if (id >= 0.0) tearAdd(T, bd, bv, bo, bh, W, jag);
   // воронка удара (uC = x, y, радиус): материал тут смят и выбит, край зубчатый, без растяжки
@@ -643,8 +651,7 @@ function segDist(s, x, y) {
  * @typedef {object} Tile  прямоугольник тела вокруг трещин
  * @property {number} x @property {number} y @property {number} w @property {number} h
  * @property {number[]} segs  номера отрезков рядом
- * @property {Uniforms} u     числа материала (магма, карточка)
- * @property {Uniforms} u2    то же для света поверх
+ * @property {number[]} k     в вершины: первый отрезок в uSeg, сколько их, 0
  */
 
 /**
@@ -697,7 +704,7 @@ function tilesOn(plan, r, kids) {
     }
     // отрезки одной трещины подряд (материал берёт у трещины ближайший)
     segs.sort((a, b) => a - b);
-    out.push({ x, y, w, h, segs, u: {}, u2: {} });
+    out.push({ x, y, w, h, segs, k: [0, segs.length, 0] });
   };
   const all = plan.segs.map((_, i) => i);
   const S = 26;
@@ -1036,6 +1043,20 @@ function drawCrater(g, D, plan, C, env, F, src) {
   }
 }
 
+/**
+ * Список чисел отрезков рисунка (uSeg): по две точки RGBA на отрезок каждого прямоугольника,
+ * целыми строками по SEG_W точек. Один на рисунок, переиспользуется каждый кадр.
+ * @param {any} D @returns {Float32Array}
+ */
+function segList(D) {
+  if (D.seg) return D.seg;
+  let n = 0;
+  for (const t of D.tiles) n += t.segs.length;
+  const row = SEG_W * 4;
+  D.seg = new Float32Array(Math.max(1, Math.ceil((n * 8) / row)) * row);
+  return D.seg;
+}
+
 /** WebGL: полный рисунок. */
 export const NECRO = {
   rift: {
@@ -1060,27 +1081,40 @@ export const NECRO = {
       const F = env.still ? stillFade(it) : 1;
       // воронка удара (без движения — как в миг наибольшего раскрытия)
       const CR = craterAt(plan, T);
-      // числа каждого прямоугольника: отрезки и их раскрытие сейчас
+      // отрезки всех прямоугольников и их раскрытие сейчас — одним списком (uSeg):
+      // у каждого прямоугольника свой кусок списка, номер куска — в вершинах.
+      // Так каждый проход — один вызов, а не по вызову на прямоугольник.
+      const seg = segList(D);
+      let e = 0;
       for (const t of D.tiles) {
-        const s = t.segs.map((i) => {
+        t.k[0] = e;
+        for (const i of t.segs) {
           const q = plan.segs[i];
-          return [q.ax, q.ay, q.bx, q.by];
-        });
-        const s2 = t.segs.map((i) => [plan.open[i * 2], plan.open[i * 2 + 1], plan.segs[i].c, plan.hair[i] * F]);
-        t.u = { a: [STRETCH, ts, low, 0], b: [C.d, F, 0, 0], c: [plan.at.x, plan.at.y, CR, 0], d: [r.x, r.y, r.w, r.h], s, s2, k1: EMBER_GLOW, k2: EMBER_CORE, k3: EMBER_DEEP };
-        t.u2 = { ...t.u, a: [STRETCH, ts, low, 1] };
+          const o = e * 8;
+          seg[o] = q.ax;
+          seg[o + 1] = q.ay;
+          seg[o + 2] = q.bx;
+          seg[o + 3] = q.by;
+          seg[o + 4] = plan.open[i * 2];
+          seg[o + 5] = plan.open[i * 2 + 1];
+          seg[o + 6] = q.c;
+          seg[o + 7] = plan.hair[i] * F;
+          e++;
+        }
       }
+      const u = { a: [STRETCH, ts, low, 0], b: [C.d, F, 0, 0], c: [plan.at.x, plan.at.y, CR, 0], d: [r.x, r.y, r.w, r.h], seg, k1: EMBER_GLOW, k2: EMBER_CORE, k3: EMBER_DEEP };
+      const u2 = { ...u, a: [STRETCH, ts, low, 1] };
       const src = env.still ? null : D.snap?.canvas;
       g.over();
       // 1) сама карточка, разошедшаяся у разломов; в щелях и в воронке — её размытое дно
-      if (src) for (const t of D.tiles) g.mat('tear', t.x, t.y, t.w, t.h, t.u, src);
+      if (src) for (const t of D.tiles) g.mat('tear', t.x, t.y, t.w, t.h, u, src, t.k);
       // 2) на дне тлеют некротические угли
-      for (const t of D.tiles) g.mat('tearLava', t.x, t.y, t.w, t.h, t.u);
+      for (const t of D.tiles) g.mat('tearLava', t.x, t.y, t.w, t.h, u, null, t.k);
       // 3) смятые пластинки воронки и крошка
       drawCrater(g, D, plan, C, env, F, src);
       // 4) поверх: еле заметный волосок и тёплый отсвет у кромок
       g.add();
-      for (const t of D.tiles) g.mat('tearLava', t.x, t.y, t.w, t.h, t.u2);
+      for (const t of D.tiles) g.mat('tearLava', t.x, t.y, t.w, t.h, u2, null, t.k);
     },
   },
   riftFog: {
