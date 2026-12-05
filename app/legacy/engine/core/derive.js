@@ -154,6 +154,15 @@ export function derive(hero, rulesIn, opt = {}) {
     for (const e of selfEff)
         for (const c of e.eff.cond || [])
             addCond(c);
+    const paused = [];
+    for (const id of [...conds]) {
+        const by = [...conds].some((o) => { var _a; return o !== id && (((_a = rules.conditions.get(o)) === null || _a === void 0 ? void 0 : _a.mods) || []).some((m) => m.k === `cimm.${id}` && !m.if); });
+        if (by) {
+            conds.delete(id);
+            paused.push(id);
+        }
+    }
+    const see = new Set((st.cond || []).filter((c) => !c.far).map((c) => c.id));
     const exh = Math.max(0, Math.min(6, st.exh || 0));
     const sctx = {
         armor: armorIt ? armorIt.armor.cat : 'none',
@@ -165,6 +174,7 @@ export function derive(hero, rulesIn, opt = {}) {
         act: actIds,
         modes: st.modes || {},
         turn: (_l = opt.turn) !== null && _l !== void 0 ? _l : (st.turn ? (st.turn.me ? 'own' : 'other') : undefined),
+        see,
     };
     const bag = new ModBag();
     const local = new Map();
@@ -478,8 +488,9 @@ export function derive(hero, rulesIn, opt = {}) {
         speedNow.walk = Math.max(0, ((_10 = speedNow.walk) !== null && _10 !== void 0 ? _10 : 0) - walkPenalty);
     const speedMul = mul('speed.mul');
     const speed = {};
+    const stuck = flag('no.move');
     for (const [m, v] of Object.entries(speedNow))
-        speed[m] = Math.floor(v * speedMul);
+        speed[m] = stuck ? 0 : Math.floor(v * speedMul);
     const senses = {};
     for (const k of bag.keys('sense.')) {
         const m = /^sense\.([a-z]+)$/.exec(k);
@@ -880,6 +891,7 @@ export function derive(hero, rulesIn, opt = {}) {
         prof: { armor: [...profArmor], weapons: [...profWeapon], tools: [...tools], skills: [...skillProf], saves: [...saveProf] },
         defense,
         cond: [...conds],
+        paused,
         exh,
         no,
         conc: (_52 = st.conc) !== null && _52 !== void 0 ? _52 : null,
@@ -958,9 +970,10 @@ function formSheet(sheet, f, rules, k) {
     const effAc = k.bag.get('ac', undefined, sheet.hpOk).filter((e) => e.src.kind === 'spell' || e.src.kind === 'act').reduce((s, e) => s + sheet.valueOf(e), 0);
     const speed = {};
     const smul = k.mul('speed.mul');
+    const stuck = k.flag('no.move');
     for (const [m, v] of Object.entries(c.speed || {}))
         if (typeof v === 'number')
-            speed[m] = Math.floor(v * smul);
+            speed[m] = stuck ? 0 : Math.floor(v * smul);
     const pb = sheet.pb;
     const saves = {};
     for (const a of D.ABILITIES) {

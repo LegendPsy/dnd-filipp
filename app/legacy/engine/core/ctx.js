@@ -145,7 +145,7 @@ export class Ctx {
         const mod = (_b = o.mod) !== null && _b !== void 0 ? _b : info.mod;
         const kind = (_c = o.kind) !== null && _c !== void 0 ? _c : q.kind;
         let e;
-        if (info.fail) {
+        if (info.fail || o.fail) {
             e = { kind, dice: [], mod, total: 0, fail: true, of: o.of, tags: o.tags };
             if (o.dc !== undefined) {
                 e.dc = o.dc;

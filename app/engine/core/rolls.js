@@ -89,8 +89,9 @@ export function rollInfo(sheet, q) {
     if (!m) return false;
     if (m[1] === 'adv' || m[1] === 'dis' || m[1] === 'noadv') return keys.includes(m[2]);
     if (q.kind === 'save' || q.kind === 'conc' || q.kind === 'death') return m[1] === 'save' && (m[2] === 'all' || m[2] === (q.kind === 'conc' ? 'con' : q.ab));
-    if (q.kind === 'skill') return (m[1] === 'skill' && m[2] === q.skill) || (m[1] === 'check' && (m[2] === 'all' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`));
-    if (q.kind === 'check' || q.kind === 'init') return m[1] === 'check' && (m[2] === 'all' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`);
+    // check.fail с условием (проверка, что полагается на зрение, — у ослеплённого) — подсказка к любой проверке
+    if (q.kind === 'skill') return (m[1] === 'skill' && m[2] === q.skill) || (m[1] === 'check' && (m[2] === 'all' || m[2] === 'fail' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`));
+    if (q.kind === 'check' || q.kind === 'init') return m[1] === 'check' && (m[2] === 'all' || (m[2] === 'fail' && q.kind === 'check') || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`);
     return false;
   });
 
@@ -101,8 +102,8 @@ export function rollInfo(sheet, q) {
     case 'save': mod = sheet.saves[q.ab || '']?.v ?? 0; fail = !!sheet.saves[q.ab || '']?.fail; break;
     case 'conc': mod = sheet.saves.con.v; fail = !!sheet.saves.con.fail; break;
     case 'death': mod = sumKey(sheet, 'save.all', ctx); break;
-    case 'check': mod = sheet.checks[q.ab || ''] ?? 0; break;
-    case 'skill': mod = sheet.skills[q.skill || '']?.v ?? 0; break;
+    case 'check': mod = sheet.checks[q.ab || ''] ?? 0; fail = bag.get('check.fail', ctx, sheet.hpOk).length > 0; break;
+    case 'skill': mod = sheet.skills[q.skill || '']?.v ?? 0; fail = bag.get('check.fail', ctx, sheet.hpOk).length > 0; break;
     case 'init': mod = sheet.init; break;
     case 'attack': mod = q.attack?.hit ?? 0; break;
   }

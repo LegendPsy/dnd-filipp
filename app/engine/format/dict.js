@@ -261,6 +261,7 @@ export const MODS = [
   ['save.all', 'add', 'прибавка ко всем спасброскам'],
   ['save.prof.<ab>', 'flag', 'владение спасброском'],
   ['save.fail.<ab>', 'flag', 'спасбросок проваливается сам'],
+  ['check.fail', 'flag', 'проверка проваливается сама (с условием: какие проверки — sense:sight, vs:grapple)'],
   ['check.<ab>', 'add', 'прибавка к проверкам характеристики'],
   ['check.all', 'add', 'прибавка ко всем проверкам'],
   ['check.half', 'flag', 'половина бонуса мастерства к проверкам без владения (вниз)'],
@@ -368,6 +369,7 @@ export const IF = {
   hp: { kind: 'core', values: ['half', 'zero'], n: 'хиты не больше половины / ноль' },
   mode: { kind: 'core', values: 'any', n: 'режим=вариант (mode:lunar-phase=full)' },
   turn: { kind: 'core', values: ['own', 'other'], n: 'в свой ход / в чужой' },
+  see: { kind: 'core', values: Object.keys(CONDITIONS), n: 'источник состояния в поле зрения (state.cond[].far не стоит)' },
   has: { kind: 'core', values: ['save', 'atk', 'dmg', 'heal', 'conc', 'touch', 'range', 'dur', 'one-target'], n: 'у заклинания есть …' },
   time: { kind: 'core', values: TIMES, n: 'время накладывания заклинания' },
   pay: { kind: 'core', values: ['alt'], n: 'оплачено другим способом (payAlt), а не ячейкой или использованием' },
@@ -496,14 +498,15 @@ export const FUNCS = ['max', 'min', 'floor', 'ceil', 'abs', 'step'];
  * @type {Record<string,{n:string, f:Record<string,string>}>}
  */
 export const COMMANDS = {
-  'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tags: 'list?', adv: 'int?', insp: 'bool?' } },
+  // sense — проверка полагается на зрение или слух ('sight' | 'hear'): ослеплённый или оглохший проваливает её сам
+  'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tags: 'list?', adv: 'int?', insp: 'bool?', sense: 'str?' } },
   'roll.save': { n: 'спасбросок', f: { ab: 'ab', tags: 'list?', adv: 'int?', dc: 'int?', insp: 'bool?' } },
   'roll.init': { n: 'инициатива', f: { adv: 'int?' } },
   'roll.death': { n: 'спасбросок от смерти', f: {} },
   'roll.free': { n: 'просто бросок костей', f: { dice: 'str' } },
   // mode: 'hit' (по умолчанию) — бросок атаки; 'dmg' — урон после попадания; 'crit' — урон критического попадания.
   // slot и type — для урона заклинания с атакой: каким кругом наложено, какой вид урона выбран.
-  attack: { n: 'атака оружием, заклинанием или существом', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?' } },
+  attack: { n: 'атака оружием, заклинанием или существом', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?' } },
   reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
   cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', opts: 'obj?' } },
   use: { n: 'использовать умение (Act)', f: { act: 'id', opts: 'obj?' } },
@@ -515,8 +518,10 @@ export const COMMANDS = {
   'death.stable': { n: 'стабилизировали (Медицина, «Уход за умирающим»)', f: {} },
   'conc.drop': { n: 'прекратить концентрацию', f: {} },
   'act.end': { n: 'закончить действующий эффект', f: { id: 'id' } },
-  'cond.on': { n: 'состояние наложено', f: { id: 'cond', src: 'str?', dur: 'str?' } },
-  'cond.off': { n: 'состояние снято', f: { id: 'cond' } },
+  // by — кто наложил (очаровал, испугал, схватил); far — источник страха вне поля зрения; n — сколько ступеней истощения
+  'cond.on': { n: 'состояние наложено', f: { id: 'cond', src: 'str?', dur: 'str?', by: 'str?', far: 'bool?', n: 'int?' } },
+  'cond.off': { n: 'состояние снято', f: { id: 'cond', n: 'int?' } },
+  stand: { n: 'встать (сбит с ног): половина скорости', f: {} },
   'exh.set': { n: 'истощение', f: { n: 'int' } },
   'rest.short': { n: 'короткий отдых', f: { hd: 'int?' } },
   'rest.long': { n: 'продолжительный отдых', f: { prep: 'obj?', modes: 'obj?' } },

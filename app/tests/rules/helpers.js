@@ -54,7 +54,7 @@ export function standInBundle() {
   const paper = paperRules();
   return {
     ...real,
-    races: paper.races, backgrounds: paper.backgrounds, feats: paper.feats, conditions: paper.conditions,
+    races: paper.races, backgrounds: paper.backgrounds, feats: paper.feats,
     items: paper.items, creatures: paper.creatures,
     spells: mergeSpells(real.spells, paper.spells, surgeSpells(), fixtureSpells()),
   };

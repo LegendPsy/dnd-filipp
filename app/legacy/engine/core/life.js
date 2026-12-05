@@ -33,11 +33,6 @@ export function concCheck(c, dmg) {
         e.then = { k: 'conc', lost: null };
     c.out.conc = { dc, ok: !!e.ok, roll: e.id };
 }
-function concIfIncapacitated(c) {
-    c.dirty();
-    if (c.st.conc && c.sheet().cond.includes('incapacitated'))
-        breakConc(c, 'incapacitated');
-}
 export function damage(c, cmd) {
     var _a;
     const st = c.st;
@@ -179,11 +174,14 @@ function zero(c) {
     const st = c.st;
     st.death = { ok: 0, fail: 0 };
     st.cond = (st.cond || []).filter((x) => x.id !== 'unconscious');
+    const before = new Set(c.sheet().cond);
     st.cond.push({ id: 'unconscious', src: 'zero' });
     c.emit('hp.zero');
     c.emit('cond.on', { id: 'unconscious' });
+    fallProne(c);
     c.dirty();
     breakConc(c, 'zero');
+    condAfter(c, before);
     endOn(c, 'zero');
 }
 function die(c, why) {
@@ -302,38 +300,143 @@ export function tempBy(c, n) {
         c.out.kept = hp.temp;
     c.dirty();
 }
-export function condOn(c, cmd) {
+const cname = (id) => { var _a; return `«${(_a = D.CONDITIONS[id]) !== null && _a !== void 0 ? _a : id}»`; };
+export function condAfter(c, before) {
+    var _a, _b;
+    c.dirty();
     const st = c.st;
-    if (cmd.id === 'exhaustion')
-        c.no('bad', 'Истощение ставится ступенями: «Истощение» в состояниях', { go: 'exh.set' });
+    const sh = c.sheet();
+    const now = new Set(sh.cond);
+    if (st.conc && now.has('incapacitated'))
+        breakConc(c, 'incapacitated');
+    const dodge = (st.act || []).find((a) => a.id === 'dodge' && a.src === 'basic');
+    if (dodge && (now.has('incapacitated') || ((_a = sh.speed.walk) !== null && _a !== void 0 ? _a : 0) === 0))
+        endAct(c, dodge);
+    if (now.has('unconscious') && !before.has('unconscious')) {
+        for (const it of ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || []) {
+            if (!['main', 'off', 'both'].includes(it.eq))
+                continue;
+            delete it.eq;
+            c.emit('item.off', { uid: it.uid });
+            (c.out.dropped = c.out.dropped || []).push(it.uid);
+        }
+    }
+    const hp = st.hp;
+    if (hp && hp.cur > sh.hp.max)
+        hp.cur = sh.hp.max;
+    const after = new Set(c.sheet().cond);
+    const on = [...after].filter((x) => !before.has(x));
+    const off = [...before].filter((x) => !after.has(x));
+    if (on.length || off.length)
+        c.out.cond = { on, off };
+    c.dirty();
+}
+function fallProne(c) {
+    const st = c.st;
+    if ((st.cond || []).some((x) => x.id === 'prone'))
+        return;
+    st.cond = [...(st.cond || []), { id: 'prone' }];
+    c.emit('cond.on', { id: 'prone' });
+}
+export function condOn(c, cmd) {
+    var _a, _b;
+    const st = c.st;
+    if ((_a = st.death) === null || _a === void 0 ? void 0 : _a.dead)
+        c.no('dead', 'Герой мёртв. Вернуть может только мастер (воскрешение)');
+    if (cmd.id === 'exhaustion') {
+        exhTo(c, (st.exh || 0) + ((_b = cmd.n) !== null && _b !== void 0 ? _b : 1));
+        return;
+    }
     const sh = c.sheet();
     if (sh.defense.cimm.includes(cmd.id))
-        c.no('immune', `У героя иммунитет к состоянию «${D.CONDITIONS[cmd.id]}»: оно не действует`);
+        c.no('immune', `У героя иммунитет к состоянию ${cname(cmd.id)}: оно не действует. Скажи мастеру`);
+    if (cmd.far !== undefined && cmd.id !== 'frightened')
+        c.no('bad', 'Видит ли герой источник, важно только для «Испуганного»');
+    const before = new Set(sh.cond);
     st.cond = (st.cond || []).filter((x) => x.id !== cmd.id);
     const x = { id: cmd.id };
     if (cmd.src)
         x.src = cmd.src;
     if (cmd.dur)
         x.left = cmd.dur;
+    if (cmd.by)
+        x.by = cmd.by;
+    if (cmd.far)
+        x.far = true;
     st.cond.push(x);
     c.emit('cond.on', { id: cmd.id });
-    concIfIncapacitated(c);
+    if (cmd.id === 'unconscious')
+        fallProne(c);
+    condAfter(c, before);
 }
 export function condOff(c, cmd) {
+    var _a;
     const st = c.st;
-    if (!(st.cond || []).some((x) => x.id === cmd.id))
-        c.no('none', `Состояния «${D.CONDITIONS[cmd.id]}» на герое нет`);
+    if (cmd.id === 'exhaustion') {
+        if (!st.exh)
+            c.no('none', 'Истощения у героя нет');
+        exhTo(c, st.exh - ((_a = cmd.n) !== null && _a !== void 0 ? _a : 1));
+        return;
+    }
+    const sh = c.sheet();
+    if (!(st.cond || []).some((x) => x.id === cmd.id)) {
+        if (sh.cond.includes(cmd.id)) {
+            const by = holders(c, cmd.id);
+            c.no('implied', `${cname(cmd.id)} держится, пока на герое ${by.map(cname).join(', ')}. Сними сначала его`, { go: 'cond' });
+        }
+        if (sh.paused.includes(cmd.id)) {
+            c.no('implied', `${cname(cmd.id)} сейчас приостановлено, его можно снять как обычно`);
+        }
+        c.no('none', `Состояния ${cname(cmd.id)} на герое нет`);
+    }
+    const before = new Set(sh.cond);
     st.cond = st.cond.filter((x) => x.id !== cmd.id);
     c.emit('cond.off', { id: cmd.id });
-    c.dirty();
+    condAfter(c, before);
 }
-export function exhSet(c, cmd) {
-    const n = Math.max(0, Math.min(6, cmd.n));
-    c.st.exh = n;
+function holders(c, id) {
+    const sh = c.sheet();
+    return sh.cond.filter((o) => { var _a; return o !== id && (((_a = c.rules.conditions.get(o)) === null || _a === void 0 ? void 0 : _a.implies) || []).includes(id); });
+}
+export function stand(c) {
+    var _a;
+    const st = c.st;
+    const sh = c.sheet();
+    if (!sh.cond.includes('prone'))
+        c.no('none', 'Герой и так стоит');
+    if (!(st.cond || []).some((x) => x.id === 'prone')) {
+        c.no('implied', `Встать не получится, пока на герое ${holders(c, 'prone').map(cname).join(', ')}`, { go: 'cond' });
+    }
+    if (sh.cond.includes('unconscious'))
+        c.no('implied', 'Герой без сознания: встать нельзя. Сначала приведи его в чувство', { go: 'hp.heal' });
+    const walk = (_a = sh.speed.walk) !== null && _a !== void 0 ? _a : 0;
+    if (walk <= 0) {
+        const why = sh.cond.filter((x) => ['grappled', 'restrained', 'paralyzed', 'petrified', 'stunned'].includes(x));
+        c.no('speed', why.length ? `Скорость 0: встать нельзя. Сначала сними ${why.map(cname).join(', ')}` : 'Скорость 0: встать нельзя. Подожди, пока скорость вернётся', { go: 'cond' });
+    }
+    const before = new Set(sh.cond);
+    st.cond = st.cond.filter((x) => x.id !== 'prone');
+    c.emit('cond.off', { id: 'prone' });
+    const ft = Math.floor(walk / 2);
+    c.out.move = ft;
+    if (c.fight)
+        c.emit('cost', { what: 'move' });
+    condAfter(c, before);
+}
+function exhTo(c, to) {
+    const st = c.st;
+    const n = Math.max(0, Math.min(6, to));
+    const before = new Set(c.sheet().cond);
+    st.exh = n;
     c.emit('exh', { n });
     c.dirty();
     if (n >= 6)
         die(c, 'exhaustion');
+    else
+        condAfter(c, before);
+}
+export function exhSet(c, cmd) {
+    exhTo(c, cmd.n);
 }
 export function endAct(c, a) {
     var _a;

@@ -59,9 +59,9 @@ export function rollInfo(sheet, q) {
         if (q.kind === 'save' || q.kind === 'conc' || q.kind === 'death')
             return m[1] === 'save' && (m[2] === 'all' || m[2] === (q.kind === 'conc' ? 'con' : q.ab));
         if (q.kind === 'skill')
-            return (m[1] === 'skill' && m[2] === q.skill) || (m[1] === 'check' && (m[2] === 'all' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`));
+            return (m[1] === 'skill' && m[2] === q.skill) || (m[1] === 'check' && (m[2] === 'all' || m[2] === 'fail' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`));
         if (q.kind === 'check' || q.kind === 'init')
-            return m[1] === 'check' && (m[2] === 'all' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`);
+            return m[1] === 'check' && (m[2] === 'all' || (m[2] === 'fail' && q.kind === 'check') || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`);
         return false;
     });
     let mod = 0;
@@ -80,9 +80,11 @@ export function rollInfo(sheet, q) {
             break;
         case 'check':
             mod = (_d = sheet.checks[q.ab || '']) !== null && _d !== void 0 ? _d : 0;
+            fail = bag.get('check.fail', ctx, sheet.hpOk).length > 0;
             break;
         case 'skill':
             mod = (_f = (_e = sheet.skills[q.skill || '']) === null || _e === void 0 ? void 0 : _e.v) !== null && _f !== void 0 ? _f : 0;
+            fail = bag.get('check.fail', ctx, sheet.hpOk).length > 0;
             break;
         case 'init':
             mod = sheet.init;

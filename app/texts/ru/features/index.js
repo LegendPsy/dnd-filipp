@@ -6,6 +6,7 @@ import { originsXgeTexts } from './origins-xge.js';
 import { originsTceTexts } from './origins-tce.js';
 import { originsDsotdqTexts } from './origins-dsotdq.js';
 import { surgeTexts } from './surge.js';
+import { conditionTexts } from './conditions.js';
 
 /** Умения класса и происхождений, сами происхождения и их варианты выбора («умение/вариант»). */
 /** @type {Record<string, import('../../types.js').FeatText>} */
@@ -13,4 +14,4 @@ export const featTexts = {
   ...classTexts, ...originsPhbTexts, ...originsXgeTexts, ...originsTceTexts, ...originsDsotdqTexts,
 };
 
-export { metamagicTexts, surgeTexts };
+export { metamagicTexts, surgeTexts, conditionTexts };

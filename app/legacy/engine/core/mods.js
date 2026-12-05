@@ -4,7 +4,7 @@ import * as D from '../format/dict.js';
 import { evaluate } from '../format/formula.js';
 import { modRule } from '../format/check.js';
 export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'school', 'type', 'prof', 'has', 'time', 'pay']);
-export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn']);
+export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see']);
 const PLACE = /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/g;
 export function makeSubst(rules, picked) {
     const ref = (choice, field) => {
@@ -79,6 +79,9 @@ export function stateToken(t, s) {
             break;
         case 'turn':
             ok = s.turn === undefined ? undefined : t.vals.includes(s.turn);
+            break;
+        case 'see':
+            ok = t.vals.some((v) => { var _a; return !!((_a = s.see) === null || _a === void 0 ? void 0 : _a.has(v)); });
             break;
         default: return undefined;
     }

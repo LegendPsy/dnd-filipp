@@ -279,6 +279,8 @@ export function cast(c, cmd) {
   if (st.form && !sh.flags.castForm) c.no('form', 'В облике зверя заклинания не накладываются. Сначала верни свой облик', { go: 'form.leave' });
   if (sh.no.cast) c.no('armor', 'В доспехе без владения заклинания не накладываются. Сними доспех', { go: 'item.off' });
   if (sh.cond.includes('incapacitated')) c.no('incapacitated', 'Герой недееспособен: заклинания сейчас нельзя. Сними состояние, когда оно закончится', { go: 'cond' });
+  // вредное заклинание (урон, спасбросок, атака) в очаровавшего — нельзя
+  if (opts.vs && (rec.dmg || rec.save || rec.atk)) charmedBy(c, opts.vs);
   if (rec.hook && !SPELL_HOOKS.has(rec.hook)) c.no('later', `Особую механику «${rec.n}» добавит тред её класса`);
 
   const mine = sh.spells.filter((/** @type {any} */ s) => s.id === rec.id);
@@ -618,6 +620,7 @@ export function attack(c, cmd) {
   if (form && row.kind === 'weapon') c.no('form', 'В облике зверя оружие не держат: атакуй как зверь');
   if (mode === 'hit') {
     alive(c);
+    charmedBy(c, cmd.vs);
     if (row.kind === 'weapon' && !row.eq) c.no('not-held', `«${row.n}» не в руках. Возьми его в руки`, { go: 'item.wear' });
     if (c.fight) {
       const t = st.turn;
@@ -909,4 +912,14 @@ export function formLeave(c) {
   c.st.form = null;
   c.emit('form.out', { over: 0 });
   c.dirty();
+}
+
+/**
+ * Очарованный не атакует очаровавшего и не целит в него вредом (state.cond[].by — кто очаровал).
+ * @param {Ctx} c @param {string|undefined} vs в кого цель
+ */
+export function charmedBy(c, vs) {
+  if (!vs) return;
+  const ch = (c.st.cond || []).find((/** @type {any} */ x) => x.id === 'charmed' && x.by === vs);
+  if (ch) c.no('charmed', `Герой очарован «${vs}»: вредить ему нельзя. Выбери другую цель`);
 }

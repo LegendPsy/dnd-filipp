@@ -1,12 +1,14 @@
 // Правила редакции 2014 одним набором (RulesBundle, формат — engine/format/README.md).
 // Каждый вызов даёт свежую копию: её можно менять, не боясь испортить общие данные.
 // Что уже внесено: чародей (класс, 8 происхождений, метамагия) — тред D1; заклинания — тред D2 (по кругам, см. spells/index.js).
-// Что ещё ждёт своих тредов: расы, предыстории, черты, состояния, вещи, существа.
+// Состояния — все 15 (тред «Механика состояний»).
+// Что ещё ждёт своих тредов: расы, предыстории, черты, вещи, существа.
 
 import { sorcerer, sorcererOrigins } from './classes/sorcerer/index.js';
 import { metamagic } from './options/metamagic.js';
 import { common } from './common.js';
 import { spells } from './spells/index.js';
+import { conditions } from './conditions.js';
 
 /**
  * Набор правил 2014. Проверка — checkRules из engine/format/check.js, индексы — makeRules.
@@ -25,6 +27,6 @@ export function rules2014() {
     spells: [...spells],
     items: [],
     creatures: [],
-    conditions: [],
+    conditions: [...conditions],
   });
 }

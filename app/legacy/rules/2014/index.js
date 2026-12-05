@@ -4,6 +4,7 @@ import { sorcerer, sorcererOrigins } from './classes/sorcerer/index.js';
 import { metamagic } from './options/metamagic.js';
 import { common } from './common.js';
 import { spells } from './spells/index.js';
+import { conditions } from './conditions.js';
 export function rules2014() {
     return structuredClone({
         edition: '2014',
@@ -17,6 +18,6 @@ export function rules2014() {
         spells: [...spells],
         items: [],
         creatures: [],
-        conditions: [],
+        conditions: [...conditions],
     });
 }
