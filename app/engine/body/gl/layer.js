@@ -2028,6 +2028,31 @@ export function createGLLayer(root) {
     return { frame, blank, unit, runs: list };
   }
 
+  /**
+   * Перерисовать прошлый кадр один раз и дождаться видеокарты: сколько мс он стоил.
+   * Для «Замера»: цена первых кадров после паузы (видеокарта телефона в простое
+   * сбавляет обороты, и первые кадры после него идут медленнее). Звать сразу
+   * после end() или profile(); на холсте остаётся тот же кадр.
+   */
+  function once() {
+    if (lost || G.isContextLost() || !nv) return 0;
+    const live = runs.filter((r) => r.count && !(hideReal && reals.has(r.prog)));
+    G.viewport(0, 0, cv.width, cv.height);
+    G.clearColor(0, 0, 0, 0);
+    G.bindVertexArray(vao);
+    G.bindBuffer(G.ARRAY_BUFFER, vbo);
+    G.enable(G.BLEND);
+    const t0 = performance.now();
+    wipe();
+    lastProg = null;
+    lastAdd = null;
+    for (const r of live) drawRun(r);
+    sync();
+    const ms = performance.now() - t0;
+    rest();
+    return ms;
+  }
+
   /** Очистить холст. */
   function clear() {
     if (lost || G.isContextLost()) return;
@@ -2074,6 +2099,7 @@ export function createGLLayer(root) {
     /** Измеритель: счётчики прошлого кадра (meter.on = true включает счёт). */
     meter,
     profile,
+    once,
     /** Дождаться, пока видеокарта нарисует всё отправленное (только для измерителя). */
     sync() {
       if (!lost && !G.isContextLost()) sync();

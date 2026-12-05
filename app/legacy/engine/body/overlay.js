@@ -618,6 +618,11 @@ export function createOverlay(scene, opts = {}) {
                 env.dt = dt;
             }
         },
+        once() {
+            if (!glx || !shownGL || !items.length)
+                return 0;
+            return glx.once();
+        },
     };
     return {
         canvas: cv,
