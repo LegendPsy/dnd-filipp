@@ -111,9 +111,12 @@ export function mountCharacter(pane, ctx) {
     grid.append(condRow(ctx));
 }
 function fitNames(abs) {
+    var _a, _b;
     const fit = () => {
+        var _a, _b;
         if (!abs.isConnected) {
             removeEventListener('resize', fit);
+            (_b = (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.removeEventListener) === null || _b === void 0 ? void 0 : _b.call(_a, 'loadingdone', fit);
             return;
         }
         abs.style.removeProperty('--ab-fit');
@@ -128,8 +131,13 @@ function fitNames(abs) {
     };
     requestAnimationFrame(fit);
     const done = () => { fit(); abs.dataset.fit = '1'; };
-    if (document.fonts)
-        document.fonts.ready.then(() => requestAnimationFrame(done));
+    const name = (abs.querySelector('.ab-n'));
+    if (document.fonts && name) {
+        (_b = (_a = document.fonts).addEventListener) === null || _b === void 0 ? void 0 : _b.call(_a, 'loadingdone', fit);
+        document.fonts.load(getComputedStyle(name).font, name.textContent || 'Т')
+            .catch(() => { })
+            .then(() => requestAnimationFrame(done));
+    }
     else
         requestAnimationFrame(done);
     addEventListener('resize', fit);

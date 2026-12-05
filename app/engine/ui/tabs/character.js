@@ -148,7 +148,7 @@ export function mountCharacter(pane, ctx) {
  */
 function fitNames(abs) {
   const fit = () => {
-    if (!abs.isConnected) { removeEventListener('resize', fit); return; }
+    if (!abs.isConnected) { removeEventListener('resize', fit); document.fonts?.removeEventListener?.('loadingdone', fit); return; }
     abs.style.removeProperty('--ab-fit');
     let k = 1;
     for (const n of /** @type {NodeListOf<HTMLElement>} */ (abs.querySelectorAll('.ab-n'))) {
@@ -158,10 +158,15 @@ function fitNames(abs) {
     if (k < 1) abs.style.setProperty('--ab-fit', String(Math.floor(k * 100) / 100));
   };
   requestAnimationFrame(fit);
-  // data-fit: размер подобран уже с настоящими шрифтами (их ждёт проверка экрана)
+  // Шрифт имён мог ещё не скачаться: подбираем снова, когда он пришёл. data-fit — подобрано с настоящим шрифтом.
   const done = () => { fit(); abs.dataset.fit = '1'; };
-  if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(done));
-  else requestAnimationFrame(done);
+  const name = /** @type {HTMLElement | null} */ (abs.querySelector('.ab-n'));
+  if (document.fonts && name) {
+    document.fonts.addEventListener?.('loadingdone', fit);
+    document.fonts.load(getComputedStyle(name).font, name.textContent || 'Т')
+      .catch(() => {})
+      .then(() => requestAnimationFrame(done));
+  } else requestAnimationFrame(done);
   addEventListener('resize', fit);
 }
 

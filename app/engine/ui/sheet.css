@@ -134,7 +134,9 @@
 }
 .ab-top { align-self: stretch; display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
 .ab-mod { font: var(--w-num) 24px/1 var(--f-num); color: var(--c-ink); }
-.ab-save { font: 500 10px/1.1 var(--f-text); color: var(--c-accent); text-align: right; }
+.ab-save { font: 500 10px/1.1 var(--f-text); color: var(--c-accent); text-align: right; min-width: 0; }
+.ab-top > *, .ab-skl > * { min-width: 0; }
+.ab-skl > span { overflow-wrap: anywhere; }
 .ab-ic { flex: 1 1 0; min-height: 14px; width: 100%; max-height: 64px; color: var(--c-icon); filter: var(--icon-filter); margin: 2px 0; }
 .ab-n { font: var(--w-title) calc(var(--fs-ab) * var(--ab-fit, 1))/1.1 var(--f-title); white-space: nowrap; color: var(--c-ink); letter-spacing: var(--ls-title); }
 .ab-sk { align-self: stretch; display: grid; gap: 1px; margin-top: 2px; }
