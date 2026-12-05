@@ -7,9 +7,9 @@
  * @param {string} id @param {string} n @param {string} en @param {number|string} pay @param {any[]} alter @param {any} [more]
  */
 const mm = (id, n, en, pay, alter, more = {}) => {
-  const { book = 'phb', opt, note, ...act } = more;
+  const { book = 'phb', opt, note, where, ...act } = more;
   return {
-    id, n, en, book, grp: 'metamagic', ...(opt ? { opt } : {}), ...(book === 'phb' ? { srd: true } : {}),
+    id, n, en, book, grp: 'metamagic', ...(opt ? { opt } : {}), ...(where ? { where } : {}), ...(book === 'phb' ? { srd: true } : {}),
     acts: [{ id: `mm-${id}`, cost: 'free', pay: [{ res: 'sorcery-points', n: pay }], alter, ...act, ...(note ? { note } : {}) }],
   };
 };
@@ -32,7 +32,7 @@ export const metamagic = [
   // «1 действие» становится бонусным действием
   mm('quickened', 'Ускоренное заклинание', 'Quickened Spell', 2, [{ k: 'time', v: 'bonus' }], { if: 'time:action' }),
   // без вербального и соматического компонентов
-  mm('subtle', 'Неуловимое заклинание', 'Subtle Spell', 1, [{ k: 'comp', v: 'VS' }]),
+  mm('subtle', 'Неуловимое заклинание', 'Subtle Spell', 1, [{ k: 'comp', v: 'VS' }], { where: ['talk'] }),
   // одна цель, не «на себя» → вторая цель; цена — круг заклинания, у заговора 1
   mm('twinned', 'Удвоенное заклинание', 'Twinned Spell', 'max(1, slot)', [{ k: 'target', v: 1 }], { if: 'has:one-target', note: 'не годится для дальности «на себя» и для заклинаний, которые на этом круге берут больше одной цели' }),
   // промах атакой заклинания — перебросить к20; можно вместе с другим вариантом

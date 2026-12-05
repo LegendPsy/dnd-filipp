@@ -34,7 +34,7 @@ const overflow = (page) => page.evaluate(() => {
   const bad = [];
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
-  for (const e of document.querySelectorAll('.sheet-pane, .char, .char > *, .ab, .tile, .chip, .res-b, .rest-b, .cond-all, .tab, .talk, .talk > *, .tk-side > *, .tk-sk, .tk-sp, .tk-f, .tk-dc')) {
+  for (const e of document.querySelectorAll('.sheet-pane, .char, .char > *, .ab, .tile, .chip, .res-b, .rest-b, .cond-all, .tab, .talk, .talk > *, .tk-side > *, .tk-row, .tk-sp, .tk-f, .tk-dc')) {
     if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) bad.push(`${e.className} ${/** @type {HTMLElement} */ (e).dataset.ab || ''} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
@@ -168,13 +168,9 @@ test('лист: шторка характеристики, бросок чере
 
 // ——— «Общение» (C2) ———
 
-/** Имена навыков влезают в свои карточки (подбор размера). @param {import('playwright').Page} page */
-const namesFit = (page) => page.$$eval('.tk-sk-n', (els) => els
-  .filter((n) => {
-    const tile = /** @type {HTMLElement} */ (n.parentElement);
-    const cs = getComputedStyle(tile);
-    return n.scrollWidth > tile.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 0.5;
-  })
+/** Имена навыков влезают в свои строки (подбор размера). @param {import('playwright').Page} page */
+const namesFit = (page) => page.$$eval('.tk-row-n', (els) => els
+  .filter((n) => n.scrollWidth > /** @type {HTMLElement} */ (n.parentElement).clientWidth + 0.5)
   .map((n) => n.textContent));
 
 for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide', options: { viewport: { width: 1280, height: 800 } } }]) {
@@ -187,11 +183,13 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     await page.waitForSelector('.tk-skills[data-fit="1"]');
     assert.deepEqual(await overflow(page), []);
     assert.deepEqual(await namesFit(page), []);
-    const skills = await page.$$eval('.tk-sk', (els) => els.map((e) => [e.querySelector('.tk-sk-n')?.textContent, e.querySelector('.tk-sk-v')?.textContent]));
+    const skills = await page.$$eval('.tk-row', (els) => els.map((e) => [e.querySelector('.tk-row-n')?.textContent, e.querySelector('.tk-row-v')?.textContent]));
     // посчитано руками (tests/rules/test-sorcerer.js): Харизма +4, Мудрость +0, мастерство +3; владение Обманом и Проницательностью
     assert.deepEqual(skills, [['Проницательность', '+3'], ['Убеждение', '+4'], ['Обман', '+7'], ['Запугивание', '+4'], ['Выступление', '+4'], ['Чутьё на ложь', '13']]);
     // в разговоре только заклинания с пометкой «talk»: у чародея это Малая иллюзия и Фокусы
-    assert.deepEqual(await page.$$eval('.tk-sp', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.spell)), ['minor-illusion', 'prestidigitation']);
+    assert.deepEqual(await page.$$eval('.tk-sp[data-spell]', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.spell)), ['minor-illusion', 'prestidigitation']);
+    // умения для разговора: у шарлатана «Поддельная личность»; метамагия Ускоренное и Удвоенное в разговоре не нужна
+    assert.deepEqual(await page.$$eval('.tk-ft', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.feat)), ['false-identity']);
     assert.equal(await page.textContent('.tk-langs .tk-f-v'), 'Общий, Инфернальный');
     await page.screenshot({ path: join(OUT_DIR, `talk-${phone.file}.png`) });
     assert.deepEqual(errors, []);
@@ -208,12 +206,20 @@ test('общение: бросок навыка, заклинание, хара�
   await waitReady(page);
 
   // Обман: сначала описание, бросок кнопкой
-  await page.tap('.tk-sk[data-skill="deception"]');
+  await page.tap('.tk-row[data-skill="deception"]');
   await page.waitForSelector('.drawer-layer.is-open');
   assert.match(String(await page.textContent('.drawer-body')), /неправду/);
   await page.tap('.roll');
   const total = Number(await page.textContent('.roll-total'));
   assert.ok(total >= 8 && total <= 27, `Обман: к20 + 7, выпало ${total}`);
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+
+  // Поддельная личность: сначала что умение даёт, откуда оно
+  await page.tap('.tk-ft[data-feat="false-identity"]');
+  await page.waitForSelector('.drawer-layer.is-open');
+  assert.match(String(await page.textContent('.drawer-body')), /подделывать документы/);
+  assert.match(String(await page.textContent('.drawer')), /умение предыстории/);
   await page.tap('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 

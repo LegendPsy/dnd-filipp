@@ -1,10 +1,11 @@
 // Вкладка «Общение» (этап C2): всё для разговора на одном экране без прокрутки.
-// Сверху режим броска (общий с «Персонажем»), пять навыков разговора и пассивная проницательность,
+// Сверху режим броска (общий с «Персонажем»), пять навыков разговора и пассивная проницательность строками одной карточки,
 // ниже магия в разговоре (заклинания с пометкой where: 'talk'), языки и характер героя.
 // Нажатие сначала показывает, что это; бросок или заклинание — кнопкой из шторки.
 
 import { SKILLS, LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { featTexts, metamagicTexts } from '../../../texts/ru/features/index.js';
 import { icon } from '../icons.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, rollSheet, fitLabels } from './parts.js';
@@ -48,29 +49,25 @@ export function mountTalk(pane, ctx) {
   }
   box.append(mode);
 
-  // 2. Навыки разговора и пассивная проницательность.
+  // 2. Навыки разговора и пассивная проницательность: одна карточка, по строке на навык.
   const sk = el('div', 'tk-skills');
-  for (const x of TALK_SKILLS) sk.append(skillTile(ctx, x));
-  const pas = btn('tk-sk tk-pas', () => ctx.drawer.show({
+  for (const x of TALK_SKILLS) sk.append(skillRow(ctx, x));
+  const pas = btn('tk-row tk-pas', () => ctx.drawer.show({
     title: 'Пассивная проницательность', sub: `${s.passive.insight}`,
     body: (b) => say(b, `Работает без броска. Когда вы не ищете ложь нарочно, мастер сравнивает с этим числом Обман собеседника: если его Обман ниже, вы замечаете неладное.\nОткуда: 10 + Проницательность ${signed(s.skills.insight.v)}${s.passive.insight - 10 - s.skills.insight.v ? `, прочее ${signed(s.passive.insight - 10 - s.skills.insight.v)}` : ''}.`),
   }));
   pas.dataset.skill = 'passive-insight';
-  const pasTop = el('span', 'tk-sk-top');
-  pasTop.append(el('b', 'tk-sk-v', `${s.passive.insight}`));
-  pas.append(pasTop, el('span', 'tk-sk-n', 'Чутьё на ложь'), el('span', 'tk-sk-h', 'без броска'));
+  pas.append(el('i', 'tk-eye'), rowText('Чутьё на ложь', 'без броска, всегда'), el('b', 'tk-row-v', `${s.passive.insight}`));
   sk.append(pas);
   box.append(sk);
-  // Имена навыков одним размером: «Проницательность» на узком телефоне не вылезает за карточку.
-  fitLabels(sk, '.tk-sk-n', '--tk-fit', (n) => {
-    const tile = /** @type {HTMLElement} */ (n.parentElement);
-    const cs = getComputedStyle(tile);
-    return tile.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  });
+  // Имена навыков одним размером: «Проницательность» на узком телефоне не вылезает из строки.
+  fitLabels(sk, '.tk-row-n', '--tk-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth);
 
-  // 3. Магия в разговоре.
+  // 3. Умения для разговора (выбор Алексея 2026-12-05) и магия в разговоре.
   // На телефоне блоки идут друг под другом; на широком экране — правой колонкой.
   const side = el('div', 'tk-side');
+  const feats = talkFeats(ctx);
+  if (feats.length) side.append(featsBlock(ctx, feats));
   const spells = talkSpells(ctx);
   if (spells.length) side.append(magicBlock(ctx, spells));
 
@@ -81,20 +78,82 @@ export function mountTalk(pane, ctx) {
   box.append(side);
 }
 
-/** Плитка навыка: точка владения, имя, прибавка, для чего. */
-function skillTile(ctx, x) {
+/** Строка навыка: точка владения, имя и для чего, прибавка справа. */
+function skillRow(ctx, x) {
   const s = ctx.sheet;
   const sk = s.skills[x.id];
   const def = SKILLS[x.id];
-  const b = btn('tk-sk', () => rollSheet(ctx, {
+  const b = btn('tk-row', () => rollSheet(ctx, {
     title: def.n, sub: `${signed(sk.v)} · ${{ cha: 'Харизма', wis: 'Мудрость' }[/** @type {'cha'|'wis'} */ (def.ab)] || def.ab}`,
     text: x.text,
     rows: [{ n: `Бросить: ${def.n}`, v: sk.v, prof: sk.prof, cmd: { t: 'roll.check', ab: def.ab, skill: x.id } }],
   }));
   b.dataset.skill = x.id;
-  const top = el('span', 'tk-sk-top');
-  top.append(el('b', 'tk-sk-v', signed(sk.v)), el('i', 'prof prof-' + String(sk.prof).replace('.', '_')));
-  b.append(top, el('span', 'tk-sk-n', def.n), el('span', 'tk-sk-h', x.hint));
+  b.append(el('i', 'prof prof-' + String(sk.prof).replace('.', '_')), rowText(def.n, x.hint), el('b', 'tk-row-v', signed(sk.v)));
+  return b;
+}
+
+/** Имя и подпись строки. @param {string} n @param {string} h */
+function rowText(n, h) {
+  const t = el('span', 'tk-row-t');
+  t.append(el('span', 'tk-row-n', n), el('span', 'tk-row-h', h));
+  return t;
+}
+
+/** Кто дал умение: подпись в шторке. */
+const FEAT_FROM = { bg: 'умение предыстории', race: 'особенность расы', class: 'умение класса', subclass: 'умение подкласса', common: 'умение класса', feat: 'черта', option: 'приём' };
+
+/** Текст умения: своё описание или приём метамагии. @param {{id:string, kind:string}} f */
+const featText = (f) => featTexts[f.id] || (f.kind === 'option' ? metamagicTexts[f.id] : undefined);
+
+/** Умения героя с пометкой «для разговора» и своим текстом: предыстория первой, дальше раса, класс, приёмы. */
+function talkFeats(ctx) {
+  const order = ['bg', 'race', 'class', 'subclass', 'common', 'feat', 'option'];
+  /** @type {Map<string, any>} */
+  const seen = new Map();
+  for (const f of ctx.sheet.feats || []) {
+    if (!f.where?.includes('talk') || seen.has(f.id) || !featText(f)) continue;
+    seen.set(f.id, f);
+  }
+  return [...seen.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+}
+
+/** Сколько умений видно сразу: на низком экране меньше, остальные — в шторке «все ›». */
+const featsOnScreen = () => (matchMedia('(max-height: 700px)').matches ? 2 : 4);
+
+/** Блок «Умения для разговора»: карточки, нажатие показывает, что умение делает. */
+function featsBlock(ctx, feats) {
+  const block = el('section', 'tk-feats');
+  block.append(el('h2', 'tk-title', 'Умения для разговора'));
+  const grid = el('div', 'tk-spells');
+  const max = featsOnScreen();
+  const shown = feats.length > max ? feats.slice(0, max - 1) : feats;
+  for (const f of shown) grid.append(featCard(ctx, f));
+  if (shown.length < feats.length) {
+    const more = btn('tk-sp tk-more', () => ctx.drawer.show({
+      title: 'Умения для разговора', sub: `${feats.length} ${plural(feats.length, 'умение', 'умения', 'умений')}`,
+      body: (b) => {
+        const list = el('div', 'tk-list');
+        for (const f of feats) list.append(featCard(ctx, f));
+        b.append(list);
+      },
+    }));
+    more.append(el('span', 'tk-sp-n', `ещё ${feats.length - shown.length}`), el('span', 'tk-sp-h', 'все ›'));
+    grid.append(more);
+  }
+  block.append(grid);
+  return block;
+}
+
+/** Карточка умения: имя и коротко, что даёт. */
+function featCard(ctx, f) {
+  const t = featText(f);
+  const b = btn('tk-sp tk-ft', () => ctx.drawer.show({
+    title: f.n, sub: FEAT_FROM[/** @type {keyof typeof FEAT_FROM} */ (f.kind)] || '',
+    body: (box) => sayMarked(box, t?.f || t?.s || ''),
+  }));
+  b.dataset.feat = f.id;
+  b.append(el('span', 'tk-sp-n', f.n), el('span', 'tk-sp-h', t?.s || ''));
   return b;
 }
 
