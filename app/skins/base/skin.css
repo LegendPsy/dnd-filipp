@@ -151,3 +151,21 @@ html, body {
   --go-bg: linear-gradient(180deg, #f3dcab, #d4ab68); --go-ink: #2a1d10;
   --cond-on-bg: rgba(232, 196, 126, .12);
 }
+
+/* Главная: эмблема, «Создать героя», герои этого телефона (engine/ui/home.js). */
+.home { display: flex; flex-direction: column; align-items: center; gap: 18px; width: min(100%, 420px); padding: 0 16px 28px; }
+.home-note { margin: 0; text-align: center; color: var(--c-ink-soft); font-size: var(--fs-text); }
+.home-go {
+  display: grid; place-items: center; width: 100%; min-height: 52px; border-radius: 999px;
+  background: linear-gradient(180deg, #f3dcab, #d4ab68); color: #2a1d10;
+  font: 700 17px/1 'Alegreya Sans', var(--f-text); text-decoration: none;
+  transition: transform .32s cubic-bezier(.34, 1.56, .64, 1);
+}
+.home-heroes { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.home-hero {
+  display: block; padding: 12px 16px; border-radius: var(--r-card); border: var(--frame);
+  color: var(--c-ink); text-decoration: none; font: 600 17px/1.2 'Alegreya Sans', var(--f-text);
+  background: rgba(255, 236, 200, .04);
+  transition: transform .32s cubic-bezier(.34, 1.56, .64, 1);
+}
+.home-go.is-down, .home-hero.is-down { transform: scale(.96); transition: transform .06s ease-out; }

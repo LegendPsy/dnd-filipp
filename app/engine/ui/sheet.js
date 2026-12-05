@@ -46,6 +46,7 @@ export function mountSheet(root, opts) {
   let tab = TABS.some((t) => t.id === opts.tab) ? /** @type {string} */ (opts.tab) : 'char';
 
   root.replaceChildren();
+  root.classList.add('is-sheet');
   const app = document.createElement('div');
   app.className = 'sheet';
 
