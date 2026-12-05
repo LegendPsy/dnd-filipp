@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'dd0b5040277c';
+const VERSION = '4d85ba13dfe8';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -64,6 +64,10 @@ const FILES = {
  "engine/core/surge.js": "fa7a52d36af400bc",
  "engine/core/things.js": "b2c33ca1fde9422a",
  "engine/core/time.js": "a3df88634eba0ab5",
+ "engine/create/create.js": "b9671768163e2153",
+ "engine/create/equip.js": "a154889c6f85619f",
+ "engine/create/scores.js": "10b78fcf38b64fcc",
+ "engine/create/steps.js": "a0a8b1cd262f860d",
  "engine/format/check.js": "461f5936c6bb1311",
  "engine/format/dict.js": "c9fed126658af83f",
  "engine/format/formula.js": "3e764c759863262d",
@@ -77,7 +81,7 @@ const FILES = {
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "9ecbf270fbbab37d",
+ "engine/shell/version.js": "1facceea1b428c04",
  "engine/store/cloud.js": "a2a7595bd95ed846",
  "engine/store/local.js": "d96dbeb4f702965f",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -98,6 +102,7 @@ const FILES = {
  "rules/2014/classes/sorcerer/wild-surge.js": "6da3b4b079497b68",
  "rules/2014/common.js": "d89bf10f2d63a803",
  "rules/2014/conditions.js": "345272384637aa71",
+ "rules/2014/create/quick.js": "8a28b900334be8c6",
  "rules/2014/index.js": "6ab4b7ba89dff21b",
  "rules/2014/options/metamagic.js": "0df0ed7f8c4f1a6f",
  "rules/2014/spells/cantrips.js": "250b67351e01d400",
