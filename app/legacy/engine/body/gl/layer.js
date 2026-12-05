@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/body/gl/layer.js
-import { LIGHT_MIN, MAX_SPOTS } from './kit.js';
+import { LIGHT_MIN, MAX_SPOTS, SEG_W } from './kit.js';
 const MAX_KIDS = 16;
 export const TUNE = { scissor: true, kids: true, split: false, cache: true, force: false, soft: null };
 const KIDS_PAY = 0.25;
@@ -262,7 +262,7 @@ export function createGLLayer(root) {
         return s;
     }
     const vs = shader(G.VERTEX_SHADER, VERT);
-    const UNIFORMS = ['uM', 'uRes', 'uClip', 'uBody', 'uBodyR', 'uKidN', 'uKidA', 'uKidB', 'uKidR', 'uFrame', 'uT', 'uA', 'uB', 'uC', 'uD', 'uK1', 'uK2', 'uK3', 'uS', 'uS2', 'uSN', 'uTex'];
+    const UNIFORMS = ['uM', 'uRes', 'uClip', 'uBody', 'uBodyR', 'uKidN', 'uKidA', 'uKidB', 'uKidR', 'uFrame', 'uT', 'uA', 'uB', 'uC', 'uD', 'uK1', 'uK2', 'uK3', 'uS', 'uS2', 'uSN', 'uTex', 'uSeg'];
     function start(name) {
         let got = progs.get(name);
         if (got)
@@ -750,7 +750,7 @@ export function createGLLayer(root) {
             quad4(P[0], P[1], P[2], P[3], P[4], P[5], P[6], P[7], P[0], P[1], P[2], P[3], P[4], P[5], P[6], P[7], WHITE, 1, 0, 0, 0, 0);
             cur = null;
         },
-        mat(name, x, y, w, h, u, tex = null) {
+        mat(name, x, y, w, h, u, tex = null, k = null) {
             if (w <= 0 || h <= 0)
                 return;
             lights(u);
@@ -761,6 +761,10 @@ export function createGLLayer(root) {
             run(name, u, tex);
             const x1 = x + w;
             const y1 = y + h;
+            if (k) {
+                quad4(x, y, x1, y, x1, y1, x, y1, x, y, x1, y, x1, y1, x, y1, WHITE, 1, 0, k[0], k[1], k[2]);
+                return;
+            }
             quad4(x, y, x1, y, x1, y1, x, y1, x, y, x1, y, x1, y1, x, y1, WHITE, 1, 0, 0, 0, 0);
             cur = null;
         },
@@ -942,6 +946,8 @@ export function createGLLayer(root) {
                 G.uniform1i(U.uSN, n);
             }
         }
+        if ((u === null || u === void 0 ? void 0 : u.seg) && U.uSeg)
+            segTex(u.seg, U, C);
         if (r.tex) {
             texOf(r.tex);
             if (all || !C.tex) {
@@ -950,6 +956,32 @@ export function createGLLayer(root) {
             }
         }
         return P;
+    }
+    let segT = null;
+    const segGot = { data: null, frame: -1 };
+    function segTex(data, U, C) {
+        G.activeTexture(G.TEXTURE1);
+        if (!segT) {
+            segT = (G.createTexture());
+            G.bindTexture(G.TEXTURE_2D, segT);
+            G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.NEAREST);
+            G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MAG_FILTER, G.NEAREST);
+            G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE);
+            G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE);
+        }
+        else
+            G.bindTexture(G.TEXTURE_2D, segT);
+        if (segGot.data !== data || segGot.frame !== frameNo) {
+            const h = Math.max(1, Math.ceil(data.length / (SEG_W * 4)));
+            G.texImage2D(G.TEXTURE_2D, 0, G.RGBA32F, SEG_W, h, 0, G.RGBA, G.FLOAT, data.length === SEG_W * 4 * h ? data : data.subarray(0, SEG_W * 4 * h));
+            segGot.data = data;
+            segGot.frame = frameNo;
+        }
+        G.activeTexture(G.TEXTURE0);
+        if (!TUNE.cache || !C.seg) {
+            G.uniform1i(U.uSeg, 1);
+            C.seg = true;
+        }
     }
     function four(loc, v) {
         var _a, _b, _c, _d;

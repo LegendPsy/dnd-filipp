@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'f767eb5b96ff';
+const VERSION = 'b8ea3f4ec522';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -17,7 +17,7 @@ const FILES = {
  "engine/body/gl/elec.js": "51f061c5b5eb7a10",
  "engine/body/gl/fire.js": "ddbdaa793642bcaf",
  "engine/body/gl/force.js": "8111c8b7894ed035",
- "engine/body/gl/kit.js": "4711029d8ef36bec",
+ "engine/body/gl/kit.js": "799ad09ef494249d",
  "engine/body/gl/land/acid.js": "cb74c312ea2eb40d",
  "engine/body/gl/land/cold.js": "fd87d86793fe3d10",
  "engine/body/gl/land/elec.js": "f4667b6662f79c40",
@@ -29,8 +29,8 @@ const FILES = {
  "engine/body/gl/land/poison.js": "9dd835a4924fda58",
  "engine/body/gl/land/slash.js": "f56ed0d9c2c12c4b",
  "engine/body/gl/land/sound.js": "333ca3b7553d2705",
- "engine/body/gl/layer.js": "4a256e247778bd58",
- "engine/body/gl/necro.js": "24f1ee879b97b598",
+ "engine/body/gl/layer.js": "17ea3723feb6e190",
+ "engine/body/gl/necro.js": "22ceea5892252737",
  "engine/body/gl/pierce.js": "e5c427f2caec0314",
  "engine/body/gl/poison.js": "a7be8f060d6a8e84",
  "engine/body/gl/psy.js": "36f0a8767f4e6619",
@@ -70,11 +70,11 @@ const FILES = {
  "engine/format/types.js": "fcc3d82fb692f279",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "e35f8a90b7fc5c37",
+ "engine/shell/loadmap.js": "98696bc6c091840d",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "8db58f5956ff16eb",
+ "engine/shell/version.js": "78b62bbedcef6f80",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",

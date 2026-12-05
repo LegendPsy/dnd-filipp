@@ -3,6 +3,7 @@
 export const TAU = Math.PI * 2;
 export const LIGHT_MIN = 150;
 export const MAX_SPOTS = 16;
+export const SEG_W = 256;
 export const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 export const ease = (t) => 1 - Math.pow(1 - clamp01(t), 3);
 export const smooth = (t) => {

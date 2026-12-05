@@ -8,6 +8,8 @@ export const LIGHT_MIN = 150;
 
 /** Сколько четвёрок чисел материал может передать массивом (пятна, лучи, клубы). */
 export const MAX_SPOTS = 16;
+/** Ширина картинки чисел uSeg (точек RGBA в строке), см. Uniforms.seg в layer.js. */
+export const SEG_W = 256;
 
 /** @param {number} v */
 export const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
