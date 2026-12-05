@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '4d85ba13dfe8';
+const VERSION = '6555c01ec6bc';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -69,7 +69,7 @@ const FILES = {
  "engine/create/scores.js": "10b78fcf38b64fcc",
  "engine/create/steps.js": "a0a8b1cd262f860d",
  "engine/format/check.js": "461f5936c6bb1311",
- "engine/format/dict.js": "c9fed126658af83f",
+ "engine/format/dict.js": "495e9c9b225ecedc",
  "engine/format/formula.js": "3e764c759863262d",
  "engine/format/hero.js": "ba0bdb14ad26dcb4",
  "engine/format/messages.js": "887f6ea72b376721",
@@ -81,7 +81,7 @@ const FILES = {
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "1facceea1b428c04",
+ "engine/shell/version.js": "a4ad7a7df7718c94",
  "engine/store/cloud.js": "a2a7595bd95ed846",
  "engine/store/local.js": "d96dbeb4f702965f",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -103,7 +103,13 @@ const FILES = {
  "rules/2014/common.js": "d89bf10f2d63a803",
  "rules/2014/conditions.js": "345272384637aa71",
  "rules/2014/create/quick.js": "8a28b900334be8c6",
- "rules/2014/index.js": "6ab4b7ba89dff21b",
+ "rules/2014/index.js": "cfa69dd2a6ddb8c9",
+ "rules/2014/items/armor.js": "5f016482b4b70fea",
+ "rules/2014/items/gear.js": "13a5932e630a7239",
+ "rules/2014/items/index.js": "d02a33dc71e59797",
+ "rules/2014/items/packs.js": "89cd304cb58a6c2a",
+ "rules/2014/items/tools.js": "6a434eb114195320",
+ "rules/2014/items/weapons.js": "c5ce0c43cc34b96e",
  "rules/2014/options/metamagic.js": "0df0ed7f8c4f1a6f",
  "rules/2014/spells/cantrips.js": "250b67351e01d400",
  "rules/2014/spells/index.js": "b697b068d7b2baba",

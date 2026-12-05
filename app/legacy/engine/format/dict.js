@@ -86,6 +86,9 @@ export const BOOKS = {
     pota: { n: 'Принцы Апокалипсиса', en: 'Princes of the Apocalypse' },
     llk: { n: 'Потерянная лаборатория Квалиша', en: 'Lost Laboratory of Kwalish' },
     paitm: { n: 'Плейнскейп: Приключения в Мультивселенной', en: 'Planescape: Adventures in the Multiverse' },
+    toa: { n: 'Гробница Аннигиляции', en: 'Tomb of Annihilation' },
+    oota: { n: 'Из бездны', en: 'Out of the Abyss' },
+    wdh: { n: 'Вотердип: Похищение драконов', en: 'Waterdeep: Dragon Heist' },
     sais: { n: 'Spelljammer: Приключения в космосе', en: 'Spelljammer: Adventures in Space' },
 };
 export const OPTIONAL = {

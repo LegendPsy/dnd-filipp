@@ -5,6 +5,7 @@ import { metamagic } from './options/metamagic.js';
 import { common } from './common.js';
 import { spells } from './spells/index.js';
 import { conditions } from './conditions.js';
+import { items } from './items/index.js';
 export function rules2014() {
     return structuredClone({
         edition: '2014',
@@ -16,7 +17,7 @@ export function rules2014() {
         backgrounds: [],
         feats: [],
         spells: [...spells],
-        items: [],
+        items: [...items],
         creatures: [],
         conditions: [...conditions],
     });
