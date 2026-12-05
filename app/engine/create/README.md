@@ -45,4 +45,4 @@ const { hero, problems } = c.finish(d);   // problems пусто → store.creat
 
 Экраны (E6): `engine/ui/create/make.js`, стенд `stand/create/`.
 
-Проверки: `tests/create/create.test.js`, экраны `tests/ui/create.test.js`.
+Проверки: `tests/create/create.test.js`, экраны `tests/ui/create.test.js`; герои, посчитанные вручную по книге и проходящие через создание (E7): `tests/create/book-heroes.test.js`.

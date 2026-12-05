@@ -86,7 +86,7 @@ export const elf = {
                 weapons('elf-weapon-training', 'Владение эльфийским оружием', 'Elf Weapon Training', ELF_WEAPONS),
                 {
                     id: 'high-elf-cantrip', n: 'Заговор', en: 'Cantrip',
-                    choose: [{ id: 'high-elf-cantrip', n: 'Заговор волшебника (Интеллект)', from: { spells: { lists: ['wizard'], lvl: [0] } } }],
+                    choose: [{ id: 'high-elf-cantrip', n: 'Заговор волшебника (Интеллект)', ab: 'int', from: { spells: { lists: ['wizard'], lvl: [0] } } }],
                     note: 'базовая характеристика заговора — Интеллект',
                 },
             ],
@@ -172,7 +172,7 @@ export const elf = {
             id: 'grugach', n: 'Гругач', en: 'Grugach', book: 'scag', asi: { str: 1 }, langs: ['sylvan'],
             feats: [
                 weapons('grugach-weapon-training', 'Боевая подготовка гругачей', 'Grugach Weapon Training', ['spear', 'shortbow', 'longbow', 'net']),
-                { id: 'grugach-cantrip', n: 'Заговор', en: 'Cantrip', note: 'заговор друида, базовая характеристика Мудрость', choose: [{ id: 'grugach-cantrip', n: 'Заговор друида (Мудрость)', from: { spells: { lists: ['druid'], lvl: [0] } } }] },
+                { id: 'grugach-cantrip', n: 'Заговор', en: 'Cantrip', note: 'заговор друида, базовая характеристика Мудрость', choose: [{ id: 'grugach-cantrip', n: 'Заговор друида (Мудрость)', ab: 'wis', from: { spells: { lists: ['druid'], lvl: [0] } } }] },
             ],
             note: 'не знает Общий: вместо него Сильван',
         },
@@ -380,7 +380,7 @@ export const halfElf = {
                     { id: 'half-elf-mask-of-the-wild', n: 'Наследие лесных эльфов: маскировка в дикой местности', en: 'Mask of the Wild', book: 'scag', note: 'можно прятаться, когда вы лишь слегка заслонены природными явлениями' },
                     {
                         id: 'half-elf-high-cantrip', n: 'Наследие высших эльфов: заговор', en: 'Cantrip', book: 'scag',
-                        choose: [{ id: 'half-elf-high-cantrip', n: 'Заговор волшебника (Интеллект)', from: { spells: { lists: ['wizard'], lvl: [0] } } }],
+                        choose: [{ id: 'half-elf-high-cantrip', n: 'Заговор волшебника (Интеллект)', ab: 'int', from: { spells: { lists: ['wizard'], lvl: [0] } } }],
                     },
                     { id: 'half-elf-drow-magic', n: 'Наследие дроу: магия', en: 'Drow Magic', book: 'scag', spells: [sp('dancing-lights', 'cha'), once('faerie-fire', 'cha', 3), once('darkness', 'cha', 5)] },
                     { id: 'half-elf-swim', n: 'Наследие морских эльфов: плавание', en: 'Swim', book: 'scag', mods: [{ k: 'speed.swim', v: 30 }] },
