@@ -152,6 +152,7 @@ export async function profileKind(S, kind, o = {}) {
             }
             if (o.wake !== false && typeof M.once === 'function') {
                 const row = () => Array.from({ length: WAKE }, () => r(M.once(), 1));
+                M.once();
                 const busy = row();
                 await new Promise((resolve) => setTimeout(resolve, WAKE_PAUSE));
                 wake = [busy, row()];

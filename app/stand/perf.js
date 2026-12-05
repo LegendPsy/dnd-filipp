@@ -244,6 +244,9 @@ export async function profileKind(S, kind, o = {}) {
       // кадров подряд, то начало каждого удара после покоя платит эту цену
       if (o.wake !== false && typeof M.once === 'function') {
         const row = () => Array.from({ length: WAKE }, () => r(M.once(), 1));
+        // первый вызов после замера по слоям стоит больше остальных (в браузере проверок вдвое):
+        // его не считаем, иначе ряд «подряд» начинается с числа, похожего на пробуждение
+        M.once();
         const busy = row();
         await new Promise((resolve) => setTimeout(resolve, WAKE_PAUSE));
         wake = [busy, row()];

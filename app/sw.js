@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '76bffd9591e2';
+const VERSION = '49c65dddb55a';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -70,11 +70,11 @@ const FILES = {
  "engine/format/types.js": "fcc3d82fb692f279",
  "engine/shell/boot.js": "89c4103520c34b82",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "f5adbfb5f5a03805",
+ "engine/shell/loadmap.js": "caaeabbae3d0e4c9",
  "engine/shell/route.js": "beb1e6d636c26467",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "fa553af1330581b5",
+ "engine/shell/version.js": "f7f224f800677d13",
  "engine/ui/home.js": "0cd695443f7437a8",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -106,7 +106,7 @@ const FILES = {
  "skins/base/emblem.svg": "6eb69eeb093beeec",
  "skins/base/skin.css": "c18f27965e49487b",
  "stand/index.html": "ac388e6d26d8cfd9",
- "stand/perf.js": "2f6f812c5362211b",
+ "stand/perf.js": "acab15b1be672c04",
  "stand/stand.css": "b538a3d3e1571006",
  "stand/stand.js": "33a5631eb57c6d90",
  "texts/markup.js": "4110bda264d3a0fd",
