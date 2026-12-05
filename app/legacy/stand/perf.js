@@ -39,9 +39,11 @@ export async function profileKind(S, kind, o = {}) {
     M.on = true;
     S.setMode('dmg');
     let start = [];
+    let firsts = 0;
     const play = async (at, each) => {
         var _a;
         start = [];
+        firsts = 0;
         calm(S);
         const p = target(S, o.panel);
         S.strikeAt({ kind, x: p.x, y: p.y, power: (_a = o.power) !== null && _a !== void 0 ? _a : 3 });
@@ -53,6 +55,7 @@ export async function profileKind(S, kind, o = {}) {
             if (f <= START) {
                 M.sync();
                 start.push(performance.now() - t0);
+                firsts += M.last.firsts;
             }
             const tick = performance.now() - t0;
             const L = M.last;
@@ -79,6 +82,7 @@ export async function profileKind(S, kind, o = {}) {
             samples.push({ f, ms: p.frame, blank: p.blank, unit: p.unit, js: p.js, px });
     });
     const begin = start;
+    const beginFirsts = firsts;
     const heavy = samples.reduce((a, b) => (!a || b.ms > a.ms ? b : a), (null));
     let runs = [];
     const scale = [];
@@ -125,6 +129,8 @@ export async function profileKind(S, kind, o = {}) {
         await play([START], () => true);
         again = start;
         M.forget();
+        if (M.presnapping)
+            M.presnap();
         await play([START], () => true);
         fresh = start;
     }
@@ -143,6 +149,7 @@ export async function profileKind(S, kind, o = {}) {
     return {
         frames: frames.length,
         start: begin.map((v) => r(v, 1)),
+        firsts: beginFirsts,
         again: again.map((v) => r(v, 1)),
         fresh: fresh.map((v) => r(v, 1)),
         js: [r(avg('js')), r(max('js'))],

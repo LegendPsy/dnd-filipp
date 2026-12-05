@@ -431,7 +431,12 @@ export function createGLLayer(root) {
    * @typedef {{w: number, h: number, fr: number, d: number, m0: number, m1: number, m2: number, m3: number, m4: number, m5: number,
    *   clip: Clip|null|undefined, clipF: number, kidN: number, u: Uniforms|null|undefined, uF: number, sn: number, tex: boolean}} Sent
    */
-  /** @type {Map<string, {p: WebGLProgram, u: Record<string, WebGLUniformLocation|null>|null, fs: WebGLShader, c: Sent}>} */
+  /**
+   * drawn — в каких сочетаниях материал уже рисовал (биты: обычное наложение,
+   * сложение; без трафарета и с ним). Первое рисование в новом сочетании
+   * видеокарта достраивает (на айфоне 30–60 мс): его делает прогрев (prime).
+   * @type {Map<string, {p: WebGLProgram, u: Record<string, WebGLUniformLocation|null>|null, fs: WebGLShader, c: Sent, drawn: number}>}
+   */
   const progs = new Map();
   /** @returns {Sent} */
   const unsent = () => ({ w: NaN, h: NaN, fr: NaN, d: NaN, m0: NaN, m1: NaN, m2: NaN, m3: NaN, m4: NaN, m5: NaN, clip: undefined, clipF: -1, kidN: -1, u: undefined, uF: -1, sn: 0, tex: false });
@@ -476,7 +481,7 @@ export function createGLLayer(root) {
     G.bindAttribLocation(p, 2, 'aUV');
     G.bindAttribLocation(p, 3, 'aK');
     G.linkProgram(p);
-    got = { p, u: null, fs, c: unsent() };
+    got = { p, u: null, fs, c: unsent(), drawn: 0 };
     progs.set(name, got);
     return got;
   }
@@ -493,7 +498,7 @@ export function createGLLayer(root) {
       for (const n of UNIFORMS) u[n] = G.getUniformLocation(got.p, n);
       got.u = u;
     }
-    return /** @type {{p: WebGLProgram, u: Record<string, WebGLUniformLocation|null>, c: Sent}} */ (got);
+    return /** @type {{p: WebGLProgram, u: Record<string, WebGLUniformLocation|null>, c: Sent, drawn: number}} */ (got);
   }
 
   /**
@@ -1648,6 +1653,11 @@ export function createGLLayer(root) {
     if (cut && maskOf !== c) mask(/** @type {Plan} */ (p), /** @type {Clip} */ (c));
     scissor(p && TUNE.scissor ? p : null);
     const P = setup(r);
+    const bit = (r.add ? 2 : 1) << (cut ? 2 : 0);
+    if (!(P.drawn & bit)) {
+      P.drawn |= bit;
+      if (meter.on) meter.firsts++;
+    }
     if (!cut) {
       stencil(false);
       G.drawArrays(G.TRIANGLES, r.first, r.count);
@@ -1716,6 +1726,102 @@ export function createGLLayer(root) {
     rest();
   }
 
+  /**
+   * Прогрев материала настоящим рисованием (PERF.md, «Начало удара»). Сборки
+   * шейдера мало: видеокарта достраивает материал при первом рисовании в
+   * каждом сочетании наложения и трафарета (на айфоне Алексея 30–60 мс на
+   * материал, у некротики и дробящего вместе со снимком карточки 135–157 мс:
+   * это и был рывок в миг удара). Здесь рисуем один треугольник под ножницами
+   * в одну точку холста, во всех сочетаниях, какие бывают у кадра, и стираем.
+   * Картинку это не меняет: холст в это время спрятан и сразу стёрт, а числа,
+   * которые материал запомнил (память чисел), — правда о его состоянии.
+   * Возвращает, сколько сочетаний прогрето впервые.
+   * @param {string} name
+   */
+  function prime(name) {
+    if (lost || G.isContextLost()) return 0;
+    let P;
+    try {
+      P = program(name);
+    } catch {
+      return 0; // ошибку сборки покажет первый рисунок этим материалом
+    }
+    const withKids = hasStencil && maskReady() && (TUNE.force || !(TUNE.soft ?? soft));
+    const want = withKids ? 15 : 3;
+    if ((P.drawn & want) === want) return 0;
+    G.viewport(0, 0, cv.width, cv.height);
+    G.bindVertexArray(vao);
+    G.bindBuffer(G.ARRAY_BUFFER, vbo);
+    // треугольник на весь холст, прозрачный; ножницы оставляют одну точку
+    const tri = new Float32Array(FV * 3);
+    for (const [i, x, y] of [[0, 0, 0], [1, 2 * W, 0], [2, 0, 2 * H]]) {
+      tri[i * FV] = x;
+      tri[i * FV + 1] = y;
+    }
+    G.bufferData(G.ARRAY_BUFFER, tri, G.STREAM_DRAW);
+    G.enable(G.BLEND);
+    G.enable(G.SCISSOR_TEST);
+    G.scissor(0, 0, 1, 1);
+    scOn = MASK_BOX;
+    lastProg = null;
+    lastAdd = null;
+    let n = 0;
+    for (const cut of withKids ? [false, true] : [false]) {
+      stencil(cut);
+      if (cut) G.stencilFunc(G.NOTEQUAL, 2, 0xff);
+      for (const add of [false, true]) {
+        const bit = (add ? 2 : 1) << (cut ? 2 : 0);
+        if (P.drawn & bit) continue;
+        setup({ prog: name, add, M: PRIME_M, clip: null, u: PRIME_U, first: 0, count: 3, tex: null, tag: 'prime' });
+        G.drawArrays(G.TRIANGLES, 0, 3);
+        P.drawn |= bit;
+        n++;
+      }
+    }
+    if (withKids && !maskPrimed) {
+      // материал трафарета: пишет только трафарет, тоже в одну точку
+      maskPrimed = true;
+      const U = /** @type {{uM: WebGLUniformLocation|null, uRes: WebGLUniformLocation|null}} */ (maskU);
+      G.colorMask(false, false, false, false);
+      G.stencilMask(0xff);
+      G.useProgram(maskP);
+      G.uniformMatrix3fv(U.uM, false, UNIT9);
+      G.uniform2f(U.uRes, W, H);
+      G.stencilOp(G.KEEP, G.KEEP, G.REPLACE);
+      G.stencilFunc(G.ALWAYS, 2, 0xff);
+      G.drawArrays(G.TRIANGLES, 0, 3);
+      G.stencilOp(G.KEEP, G.KEEP, G.KEEP);
+      G.stencilMask(0);
+      G.colorMask(true, true, true, true);
+      lastProg = null;
+      stencilClean = false;
+      maskOf = null;
+    }
+    // стереть след прогрева (и трафарет, если в него писали)
+    scissor(null);
+    stencil(false);
+    G.clearColor(0, 0, 0, 0);
+    wipe();
+    G.bindVertexArray(null);
+    lastProg = null;
+    lastAdd = null;
+    return n;
+  }
+  let maskPrimed = false;
+  const PRIME_M = /** @type {Mat} */ ([1, 0, 0, 1, 0, 0]);
+  const PRIME_U = /** @type {Uniforms} */ ({});
+
+  /**
+   * Залить неизменную картинку (снимок тела) в текстуру заранее, в покое: в
+   * миг удара она уже в видеокарте. Та же текстура, что дал бы texPoly.
+   * @param {TexImageSource} src
+   */
+  function preload(src) {
+    if (lost || G.isContextLost()) return;
+    fixed.add(src);
+    texOf(src);
+  }
+
   // ───────────── измеритель (engine/body/PERF.md) ─────────────
   //
   // Выключен, пока его не попросят (стенд ?perf=1, tools/perf.js): в обычной
@@ -1727,15 +1833,18 @@ export function createGLLayer(root) {
    * ножниц, без мест под детьми, до отбрасывания прозрачного: столько раз
    * считался шейдер) — всего, по материалам и по рисункам. masks — сколько раз
    * за кадр в трафарете отмечали детей.
-   * @type {{on: boolean, calls: number, verts: number, px: number, masks: number, mats: Record<string, number>, tags: Record<string, number>}}
+   * firsts — сколько проходов рисовали материалом в новом для него сочетании
+   * (наложение, трафарет): видеокарта достраивает материал, кадр замирает.
+   * @type {{on: boolean, calls: number, verts: number, px: number, masks: number, firsts: number, mats: Record<string, number>, tags: Record<string, number>}}
    */
-  const meter = { on: false, calls: 0, verts: 0, px: 0, masks: 0, mats: {}, tags: {} };
+  const meter = { on: false, calls: 0, verts: 0, px: 0, masks: 0, firsts: 0, mats: {}, tags: {} };
 
   function meterReset() {
     meter.calls = 0;
     meter.verts = 0;
     meter.px = 0;
     meter.masks = 0;
+    meter.firsts = 0;
     meter.mats = {};
     meter.tags = {};
   }
@@ -1967,6 +2076,8 @@ export function createGLLayer(root) {
     get lost() {
       return lost || G.isContextLost();
     },
+    prime,
+    preload,
     /** Начать сборку материала заранее, не дожидаясь (первый удар не ждёт). @param {string} name */
     warm(name) {
       if (!lost) start(name);

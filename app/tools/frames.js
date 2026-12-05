@@ -11,6 +11,8 @@
 //   --kinds=blunt,acid   только эти виды          --dpr=3   чёткость экрана
 //   --frames=3,9,18      на каких кадрах снимать   --quick   один сценарий вместо двух
 //   --allow=2            какую разницу считать невидимой (уровней из 255 на канал), по умолчанию 0
+//   --query=warm=1       добавить к адресу стенда (обеим версиям); warm=1 — с прогревом
+//                        материалов и снимками карточек заранее, как на телефоне
 //
 // Кадр — это снимок сцены стенда целиком (вёрстка и холсты, как видит человек).
 // Время двигает сам инструмент, случайность с зерном: один и тот же код даёт те же
@@ -32,8 +34,8 @@ import { PNG } from '../tests/helpers/png.js';
 
 const args = Object.fromEntries(
   process.argv.slice(2).map((a) => {
-    const [k, v] = a.replace(/^--/, '').split('=');
-    return [k, v ?? '1'];
+    const [k, ...v] = a.replace(/^--/, '').split('=');
+    return [k, v.length ? v.join('=') : '1'];
   }),
 );
 const dpr = Number(args.dpr ?? 3);
@@ -90,7 +92,7 @@ async function capture(root, dir) {
     let order = null;
     for (const scene of SCENES) {
       for (let i = 0; !order || i < order.length; i++) {
-        await page.goto(`${server.appUrl}stand/?clock=virtual&seed=${args.seed ?? 3}`);
+        await page.goto(`${server.appUrl}stand/?clock=virtual&seed=${args.seed ?? 3}${args.query ? '&' + args.query : ''}`);
         await page.waitForFunction(() => document.documentElement.dataset.ready === '1' && !document.getElementById('boot'), null, { timeout: 60000 });
         order ??= /** @type {string[]} */ (await page.evaluate(() => /** @type {any} */ (window).__stand.DAMAGE_ORDER));
         const kind = order[i];
