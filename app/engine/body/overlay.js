@@ -23,11 +23,11 @@
 // (gl/shatter.js). Проверка «только светлое» (pixels) их не видит: это сама
 // карточка, а не рисунок эффекта; pixels({real: true}) — со всеми.
 
-import { seeded } from './rand.js';
-import { PAINT, GL_MATS, GL_REAL, roundRect } from './paint.js';
-import { createGLLayer, TUNE } from './gl/layer.js';
-import { snapBody } from './gl/snap.js';
-import { placeOf } from './place.js';
+import { seeded } from "./rand.js";
+import { PAINT, GL_MATS, GL_REAL, roundRect } from "./paint.js";
+import { createGLLayer, TUNE } from "./gl/layer.js";
+import { snapBody } from "./gl/snap.js";
+import { placeOf } from "./place.js";
 
 /** @typedef {import('./world.js').Body} Body */
 /** @typedef {import('./world.js').Rect} Rect */
@@ -48,6 +48,9 @@ import { placeOf } from './place.js';
  * @property {(it: Item) => void} [end]    когда угас
  * @property {boolean} gl          рисуется на холсте WebGL
  * @property {boolean} low         простой рисунок (телефон признан слабым к рождению рисунка); до конца жизни тот же
+ * @property {boolean} stay        неподвижная картинка, которая лежит, пока её не отпустят (B5: знаки
+ *                                 состояний, нить концентрации). Кадров не просит: перерисовывается,
+ *                                 когда мир и так не спит (тела движутся) или рисунок сам занят (busy)
  */
 
 /**
@@ -69,27 +72,28 @@ import { placeOf } from './place.js';
 export function createOverlay(scene, opts = {}) {
   const world = scene.world;
   const root = scene.root;
-  const cv = document.createElement('canvas');
-  cv.className = 'fx-over';
-  cv.setAttribute('aria-hidden', 'true');
+  const cv = document.createElement("canvas");
+  cv.className = "fx-over";
+  cv.setAttribute("aria-hidden", "true");
   Object.assign(cv.style, {
-    position: 'absolute',
+    position: "absolute",
     left: `${-root.clientLeft}px`,
     top: `${-root.clientTop}px`,
-    pointerEvents: 'none',
-    zIndex: '4',
-    visibility: 'hidden',
+    pointerEvents: "none",
+    zIndex: "4",
+    visibility: "hidden",
   });
   root.append(cv);
-  const ctx = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
+  const ctx = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d"));
   /** Холст WebGL; нет WebGL2 (или выключен) — null, всё рисует 2D. */
   const glx = opts.gl === false ? null : createGLLayer(root);
   if (glx) {
-    for (const [name, body] of Object.entries(GL_MATS)) glx.define(name, body, GL_REAL.has(name));
+    for (const [name, body] of Object.entries(GL_MATS))
+      glx.define(name, body, GL_REAL.has(name));
     // шейдеры начинают собираться сразу и параллельно, первый удар не ждёт
-    glx.warm('ink');
-    glx.warm('tex');
-    glx.warm('piece');
+    glx.warm("ink");
+    glx.warm("tex");
+    glx.warm("piece");
     for (const name of Object.keys(GL_MATS)) glx.warm(name);
   }
   let shownGL = false;
@@ -180,7 +184,7 @@ export function createOverlay(scene, opts = {}) {
    * 33 мс считались долгими, хотя страница успевала за экраном. Отменяем их все,
    * и навсегдашний тоже. Слабый телефон узнается заново, уже по верному пределу.
    */
-  world.on('stepup', () => {
+  world.on("stepup", () => {
     recent.length = 0;
     since = 0;
     verdicts = 0;
@@ -238,7 +242,9 @@ export function createOverlay(scene, opts = {}) {
     let rr = 0;
     if (el) {
       const v = getComputedStyle(el).borderTopLeftRadius;
-      rr = v.endsWith('%') ? (parseFloat(v) / 100) * Math.min(r.w, r.h) : parseFloat(v) || 0;
+      rr = v.endsWith("%")
+        ? (parseFloat(v) / 100) * Math.min(r.w, r.h)
+        : parseFloat(v) || 0;
     }
     rr = Math.min(rr, r.w / 2, r.h / 2);
     radii.set(b, { w: r.w, h: r.h, r: rr });
@@ -262,8 +268,14 @@ export function createOverlay(scene, opts = {}) {
     const el = /** @type {HTMLElement|null} */ (b.el);
     if (!el || b.rect.w < 2 || b.rect.h < 2) return null;
     const full = Math.min(capDpr, globalThis.devicePixelRatio || 1);
-    const scale = Math.max(1, Math.min(full, Math.sqrt(SNAP_PX / (b.rect.w * b.rect.h))));
-    return { key: `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`, scale };
+    const scale = Math.max(
+      1,
+      Math.min(full, Math.sqrt(SNAP_PX / (b.rect.w * b.rect.h))),
+    );
+    return {
+      key: `${b.rect.w}x${b.rect.h}@${scale.toFixed(2)}|${el.className}|${el.textContent}`,
+      scale,
+    };
   }
 
   /**
@@ -304,7 +316,8 @@ export function createOverlay(scene, opts = {}) {
       const got = snaps.get(b);
       if (got && got.key === k.key) continue;
       const el = /** @type {HTMLElement} */ (b.el);
-      if (el.getAnimations && el.getAnimations({ subtree: true }).length) return false;
+      if (el.getAnimations && el.getAnimations({ subtree: true }).length)
+        return false;
       presnapNow = true;
       let s = null;
       try {
@@ -325,7 +338,9 @@ export function createOverlay(scene, opts = {}) {
     if (presnapLoop) return;
     presnapLoop = true;
     const later = (/** @type {() => void} */ fn) =>
-      'requestIdleCallback' in globalThis ? requestIdleCallback(fn, { timeout: 1000 }) : setTimeout(fn, 200);
+      "requestIdleCallback" in globalThis
+        ? requestIdleCallback(fn, { timeout: 1000 })
+        : setTimeout(fn, 200);
     const tick = () => {
       if (destroyed) return;
       const done = presnapOne();
@@ -336,7 +351,16 @@ export function createOverlay(scene, opts = {}) {
   }
 
   /** @type {Env} */
-  const env = { dt: 0, still: world.still, low: false, world, mat, radius, gl: false, snap };
+  const env = {
+    dt: 0,
+    still: world.still,
+    low: false,
+    world,
+    mat,
+    radius,
+    gl: false,
+    snap,
+  };
 
   /**
    * @param {Partial<Item> & {paint: string, o?: Record<string, any>}} it
@@ -362,7 +386,9 @@ export function createOverlay(scene, opts = {}) {
       // простой ли рисунок, решается при рождении и до конца жизни не меняется:
       // одобренный вид не тускнеет посреди удара от пары долгих кадров
       low: slowPhone,
+      stay: !!it.stay,
     };
+    if (item.stay) item.life = Infinity;
     env.still = world.still;
     env.low = item.low;
     env.gl = item.gl;
@@ -385,8 +411,12 @@ export function createOverlay(scene, opts = {}) {
   let skipN = 0;
   const SKIP = 3;
 
+  /** Холст уже прожил этот кадр сам (знакам в обработчике кадра второй раз не жить). */
+  let steppedNow = false;
+
   /** @param {number} ms */
   function step(ms) {
+    steppedNow = true;
     if (grace > 0) grace--;
     else if (rung < LADDER.length && shown && ++since > WARM) {
       recent.push(ms > world.slowLimit ? 1 : 0);
@@ -416,17 +446,63 @@ export function createOverlay(scene, opts = {}) {
     }
     // слабый телефон: холст обновляется раз в три кадра (тела движутся каждый
     // кадр); прорисовка светящихся покрытий — самое дорогое в кадре
-    if (rung === LADDER.length && items.length && shown && ++skipN < SKIP) skipped += ms;
+    if (rung === LADDER.length && items.length && shown && ++skipN < SKIP)
+      skipped += ms;
     else {
       skipped = 0;
       skipN = 0;
       draw();
     }
-    if (!items.length) {
+    // остались только неподвижные знаки (B5): кадров больше не просим,
+    // картинка лежит на холсте, пока мир спит
+    if (!items.some(live)) {
       active = false;
       return false;
     }
     return true;
+  }
+
+  /** Рисунку нужны кадры: обычный — всегда, неподвижный знак — пока сам занят. @param {Item} it */
+  function live(it) {
+    return !it.stay || !!PAINT[it.paint].busy?.(it);
+  }
+
+  /**
+   * Мир не спит по своим причинам (удар, палец), а холст отдыхает: лежат только
+   * неподвижные знаки. Тела под ними двигаются — знаки едут с ними, поэтому
+   * в каждом таком кадре они живут и перерисовываются. Знак занят (нить
+   * качнулась) — холст снова просит кадры сам.
+   */
+  world.on("frame", (/** @type {number} */ dt) => {
+    const ran = steppedNow;
+    steppedNow = false;
+    if (ran || active || destroyed || !items.length) return;
+    const ms = dt * world.timeScale;
+    env.dt = ms;
+    env.still = world.still;
+    for (const it of items) {
+      it.t += ms;
+      if (it.t >= 0) PAINT[it.paint].tick?.(it, env, ms);
+    }
+    draw();
+    if (items.some(live)) {
+      active = true;
+      world.addActor(actor);
+      // мир в этом кадре уже решил, спать ли: дело на следующий кадр не даст ему уснуть
+      world.after(0, () => {});
+    }
+  });
+
+  /**
+   * Знак занят (нить натянулась, рвётся) или отпущен: холсту снова нужны кадры.
+   * Отпустить знак: it.stay = false и it.life = it.t + сколько ещё жить.
+   */
+  function stir() {
+    if (destroyed) return;
+    if (!active) {
+      active = true;
+      world.addActor(actor);
+    } else world.wake();
   }
 
   function draw() {
@@ -436,7 +512,7 @@ export function createOverlay(scene, opts = {}) {
       if (shown) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, cv.width, cv.height);
-        cv.style.visibility = 'hidden';
+        cv.style.visibility = "hidden";
         shown = false;
         since = 0;
       }
@@ -458,16 +534,16 @@ export function createOverlay(scene, opts = {}) {
     } else drawGL();
     const any2d = items.some((it) => !it.gl);
     if (!any2d) {
-      if (cv.style.visibility !== 'hidden') {
+      if (cv.style.visibility !== "hidden") {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, cv.width, cv.height);
-        cv.style.visibility = 'hidden';
+        cv.style.visibility = "hidden";
       }
       shown = true;
       return;
     }
-    if (!shown || cv.style.visibility === 'hidden') {
-      cv.style.visibility = '';
+    if (!shown || cv.style.visibility === "hidden") {
+      cv.style.visibility = "";
       shown = true;
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -489,9 +565,16 @@ export function createOverlay(scene, opts = {}) {
         if (it.body) {
           if (it.clip) clipBody(it.body);
           const M = mat(it.body);
-          ctx.setTransform(M[0] * dpr, M[1] * dpr, M[2] * dpr, M[3] * dpr, M[4] * dpr, M[5] * dpr);
+          ctx.setTransform(
+            M[0] * dpr,
+            M[1] * dpr,
+            M[2] * dpr,
+            M[3] * dpr,
+            M[4] * dpr,
+            M[5] * dpr,
+          );
         } else ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalCompositeOperation = "source-over";
         ctx.globalAlpha = 1;
         P.draw(ctx, it, env);
         ctx.restore();
@@ -504,7 +587,7 @@ export function createOverlay(scene, opts = {}) {
   function hideGL() {
     if (glx && shownGL) {
       glx.clear();
-      glx.canvas.style.visibility = 'hidden';
+      glx.canvas.style.visibility = "hidden";
       shownGL = false;
     }
   }
@@ -516,7 +599,7 @@ export function createOverlay(scene, opts = {}) {
       return;
     }
     if (!shownGL) {
-      glx.canvas.style.visibility = '';
+      glx.canvas.style.visibility = "";
       shownGL = true;
     }
     glx.begin(W, H, dpr, frameR);
@@ -571,7 +654,12 @@ export function createOverlay(scene, opts = {}) {
    * @param {{real?: boolean, still?: boolean}} [o]
    */
   function pixels(o = {}) {
-    if (!items.length) return { w: cv.width, h: cv.height, data: new Uint8ClampedArray(cv.width * cv.height * 4) };
+    if (!items.length)
+      return {
+        w: cv.width,
+        h: cv.height,
+        data: new Uint8ClampedArray(cv.width * cv.height * 4),
+      };
     const hide = !!glx && !o.real;
     if (glx) glx.hideReal = hide;
     /** @type {ReturnType<NonNullable<typeof glx>['read']>|null} */
@@ -592,7 +680,10 @@ export function createOverlay(scene, opts = {}) {
     }
     const w = cv.width;
     const h = cv.height;
-    const two = cv.style.visibility === 'hidden' ? null : ctx.getImageData(0, 0, w, h).data;
+    const two =
+      cv.style.visibility === "hidden"
+        ? null
+        : ctx.getImageData(0, 0, w, h).data;
     const out = new Uint8ClampedArray(w * h * 4);
     for (let i = 0; i < out.length; i += 4) {
       const ag = g && g.w === w && g.h === h ? g.data[i + 3] / 255 : 0;
@@ -620,7 +711,7 @@ export function createOverlay(scene, opts = {}) {
       if (c.parent === b) path.addPath(rrPath(c.rect, radius(c)), dom(mat(c)));
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clip(path, 'evenodd');
+    ctx.clip(path, "evenodd");
   }
 
   /** Убрать всё сразу (смена экрана). */
@@ -650,7 +741,7 @@ export function createOverlay(scene, opts = {}) {
   function warmup(onProgress, limit = 20000, o = {}) {
     if (!glx) return Promise.resolve();
     const g = glx;
-    const names = ['ink', 'tex', 'piece', ...Object.keys(GL_MATS)];
+    const names = ["ink", "tex", "piece", ...Object.keys(GL_MATS)];
     const draw = !!o.draw;
     // с прогревом: сборка, потом рисование каждым материалом, потом снимки тел
     const total = draw ? names.length * 2 + world.bodies.length : names.length;
@@ -687,7 +778,9 @@ export function createOverlay(scene, opts = {}) {
           }
         }
         onProgress?.(Math.min(total, done + primed + snapped), total);
-        const all = done >= names.length && (!draw || (primed >= names.length && snapped >= world.bodies.length));
+        const all =
+          done >= names.length &&
+          (!draw || (primed >= names.length && snapped >= world.bodies.length));
         if (all || late) {
           if (draw) presnapIdle();
           resolve();
@@ -718,7 +811,7 @@ export function createOverlay(scene, opts = {}) {
     },
     /** Что за видеокарта, как её называет браузер. */
     get gpu() {
-      return glx ? glx.gpu : '';
+      return glx ? glx.gpu : "";
     },
     /**
      * Выключатели ускорений движка (gl/layer.js, TUNE): scissor, kids, split,
@@ -761,7 +854,8 @@ export function createOverlay(scene, opts = {}) {
     },
     presnap() {
       let done = false;
-      for (let i = 0; i <= world.bodies.length && !done; i++) done = presnapOne();
+      for (let i = 0; i <= world.bodies.length && !done; i++)
+        done = presnapOne();
       // как в свободное время: видеокарта успела залить снимки до удара
       glx?.sync();
       return done;
@@ -874,13 +968,19 @@ export function createOverlay(scene, opts = {}) {
     radius,
     clear,
     destroy,
+    stir,
+    /** Снимок тела в картинку (кэш; без других тел внутри): настоящие куски интерфейса. */
+    snapOf: snap,
+    /** Перерисовать сейчас (знак поменялся, а мир спит). */
+    redraw() {
+      draw();
+    },
     /** Что-то рисуется. */
     get busy() {
       return active;
     },
   };
 }
-
 
 /** Положение свободного рисунка: координаты сцены как есть. @type {Mat} */
 const FREE = [1, 0, 0, 1, 0, 0];
@@ -889,7 +989,14 @@ const FREE = [1, 0, 0, 1, 0, 0];
 function inv(M) {
   const [a, b, c, d, e, f] = M;
   const det = a * d - b * c || 1e-9;
-  return [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det];
+  return [
+    d / det,
+    -b / det,
+    -c / det,
+    a / det,
+    (c * f - d * e) / det,
+    (b * e - a * f) / det,
+  ];
 }
 
 /** @param {Mat} M */

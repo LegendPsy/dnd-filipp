@@ -11,8 +11,8 @@
 // Мир не знает про DOM. Он считает числа, а «переходник» (adapter)
 // пишет их в элементы. Поэтому мир проверяется в node без браузера.
 
-import { KINDS, CH, NCH } from './kinds.js';
-import { seeded } from './rand.js';
+import { KINDS, CH, NCH } from "./kinds.js";
+import { seeded } from "./rand.js";
 
 /** Шаг расчёта, мс. Мелкий шаг = устойчивые пружины на любом кадре. */
 export const SUBSTEP = 1000 / 240;
@@ -60,12 +60,15 @@ export function evenStep(ring, count, tmp, need = STEP_N) {
   // ровные: все, кроме STEP_ODD, лежат возле середины. Опоздавший кадр и
   // догоняющий за ним — как раз два выпавших; больше — экран идёт неровно
   let off = 0;
-  for (let i = 0; i < n; i++) if (Math.abs(tmp[i] - mid) > STEP_EVEN * mid) off++;
+  for (let i = 0; i < n; i++)
+    if (Math.abs(tmp[i] - mid) > STEP_EVEN * mid) off++;
   return off <= (n >= STEP_N ? STEP_ODD : 0) ? mid : 0;
 }
 
 // Порог покоя по каналам: x, y (px), поворот, наклоны (градусы), проминание (доля).
 const EPS_P = [0.05, 0.05, 0.02, 0.03, 0.03, 0.0004];
+/** Место покоя по умолчанию: ноль по всем каналам. */
+const ZERO = new Float64Array(6);
 const EPS_V = [0.003, 0.003, 0.002, 0.003, 0.003, 0.00003];
 /** Отскок от упора хода и от соседа (0 — вязко, 1 — как мячик). */
 const BOUNCE = 0.35;
@@ -98,6 +101,8 @@ const WALL_BOUNCE = 0.5;
  * @property {string} [_t]       последний записанный transform (переходник)
  * @property {{until: number, w: number, c: number}|null} [tn]  временная настройка пружины (tune)
  * @property {number} [lockUntil] до этого времени мира тело сковано (lock): стоит, где застало
+ * @property {{w: number, c: number}|null} [bound] пружина, пока тело связано (bind, B5: «Опутан»)
+ * @property {Float64Array|null} [rest] своё место покоя по каналам CH (pose, B5: «Сбит с ног»); нет — ноль
  */
 
 /**
@@ -189,7 +194,7 @@ export class World {
     /** Нужно заново измерить вёрстку (размер экрана поменялся). */
     this.dirty = true;
     /** Качество: 'low', если кадры долгие (следующие треды упрощают частицы). */
-    this.quality = 'high';
+    this.quality = "high";
     /**
      * Шаг экрана: промежуток между кадрами, когда страница успевает (60 Гц —
      * 16,7 мс; iPhone в режиме энергосбережения — 33 мс). Долгим считается
@@ -321,7 +326,7 @@ export class World {
     const was = this.slowLimit;
     this.frameStep = m;
     if (sure) this.stepSure = true;
-    if (this.slowLimit > was + 0.5) this.emit('stepup', this.frameStep);
+    if (this.slowLimit > was + 0.5) this.emit("stepup", this.frameStep);
   }
 
   // ───────────── тела ─────────────
@@ -440,7 +445,12 @@ export class World {
    */
   schedule(body, delay, dv, info) {
     if (body.k.fixed) return;
-    const q = { at: this.time + Math.max(0, delay), body, dv: this.still ? [0, 0, 0, 0, 0, 0] : dv, info };
+    const q = {
+      at: this.time + Math.max(0, delay),
+      body,
+      dv: this.still ? [0, 0, 0, 0, 0, 0] : dv,
+      info,
+    };
     // держим очередь по времени прихода
     let i = this.pending.length;
     while (i > 0 && this.pending[i - 1].at > q.at) i--;
@@ -515,6 +525,57 @@ export class World {
     this.wake();
   }
 
+  /**
+   * Связать тело (B5, «Опутан»): пока связано, пружина жёстче и вязче —
+   * удар едва сдвигает его, и оно сразу встаёт на место. null — отпустить.
+   * f — во сколько раз частота, z — во сколько раз затухание.
+   * @param {Body} b
+   * @param {{f: number, z: number}|null} o
+   */
+  bind(b, o) {
+    if (b.k.fixed) return;
+    if (!o) b.bound = null;
+    else {
+      const w = b.w * o.f;
+      const z = Math.min(1.6, b.k.z * o.z);
+      b.bound = { w, c: 2 * z * w };
+    }
+  }
+
+  /**
+   * Своё место покоя тела (B5, знаки состояний: «Сбит с ног» — панель лежит
+   * под наклоном). Пружина ведёт тело к нему и держит там; в покое тело
+   * стоит в нём неподвижно (transform остаётся, кадров нет). null — снова
+   * вёрстка. Каналы: x, y (px), r (градусы), tx, ty (градусы), s (доля).
+   * Без движения (still) тело встаёт туда сразу.
+   * @param {Body} b
+   * @param {{x?: number, y?: number, r?: number, tx?: number, ty?: number, s?: number}|null} pose
+   */
+  pose(b, pose) {
+    if (b.k.fixed) return;
+    if (!pose) b.rest = null;
+    else {
+      const r = new Float64Array(NCH);
+      r[CH.X] = pose.x ?? 0;
+      r[CH.Y] = pose.y ?? 0;
+      r[CH.R] = pose.r ?? 0;
+      r[CH.TX] = pose.tx ?? 0;
+      r[CH.TY] = pose.ty ?? 0;
+      r[CH.S] = pose.s ?? 0;
+      b.rest = r;
+    }
+    if (this.still) {
+      b.p.set(b.rest ?? ZERO);
+      b.v.fill(0);
+      b._dirtyWrite = true;
+      b.moving = false;
+      this.adapter.write(b);
+      return;
+    }
+    b.moving = true;
+    this.wake();
+  }
+
   // ───────────── события ─────────────
 
   /**
@@ -543,7 +604,10 @@ export class World {
 
   /** Какой промежуток между кадрами уже долгий (мс): больше 20 и в полтора шага экрана. */
   get slowLimit() {
-    return Math.max(SLOW_FRAME, Number.isFinite(this.frameStep) ? this.frameStep * 1.45 : 0);
+    return Math.max(
+      SLOW_FRAME,
+      Number.isFinite(this.frameStep) ? this.frameStep * 1.45 : 0,
+    );
   }
 
   /** Разбудить мир: попросить кадр. */
@@ -560,7 +624,7 @@ export class World {
     this._drift = false;
     this.stats = newStats();
     this._raf = this.clock.frame(this._tick);
-    this.emit('wake');
+    this.emit("wake");
   }
 
   /** @param {number} t */
@@ -576,7 +640,7 @@ export class World {
       if (a.step(dt * this.timeScale)) actorsBusy = true;
       else this.actors.delete(a);
     }
-    this.emit('frame', dt);
+    this.emit("frame", dt);
     this._write();
 
     // учёт кадров: промежуток между кадрами и своя работа
@@ -591,22 +655,34 @@ export class World {
       this._gapN++;
       // кадры с работой опускают шаг, но не поднимают (поднимает только проба
       // в покое). Пока шаг не узнан вовсе, хватает двух ровных промежутков.
-      const m = evenStep(this._gaps, this._gapN, this._gapTmp, Number.isFinite(this.frameStep) ? STEP_N : 2);
+      const m = evenStep(
+        this._gaps,
+        this._gapN,
+        this._gapTmp,
+        Number.isFinite(this.frameStep) ? STEP_N : 2,
+      );
       if (m && m < this.frameStep) this._setStep(m, false);
       else if (m > this.frameStep * (1 + STEP_EVEN)) this._drift = true;
       this._ema = this._ema * 0.85 + gap * 0.15;
-      this.quality = this._ema > this.slowLimit ? 'low' : 'high';
+      this.quality = this._ema > this.slowLimit ? "low" : "high";
     }
     this._prevTick = t;
-    if (!this.clock.virtual) s.maxWork = Math.max(s.maxWork, performance.now() - t0);
+    if (!this.clock.virtual)
+      s.maxWork = Math.max(s.maxWork, performance.now() - t0);
 
-    const busy = actorsBusy || this.pending.length > 0 || this.jobs.length > 0 || this.fields.size > 0 || this.bodies.some((b) => b.moving);
+    const busy =
+      actorsBusy ||
+      this.pending.length > 0 ||
+      this.jobs.length > 0 ||
+      this.fields.size > 0 ||
+      this.bodies.some((b) => b.moving);
     if (busy) {
       this._raf = this.clock.frame(this._tick);
     } else {
       s.ms = t - this._wokeAt;
       this._raf = 0;
-      if (this.stepProbe && (this._longs > 0 || this._drift || !this.stepSure)) this._idleProbe();
+      if (this.stepProbe && (this._longs > 0 || this._drift || !this.stepSure))
+        this._idleProbe();
       else this._sleep();
     }
   }
@@ -619,7 +695,7 @@ export class World {
     }
     this._raf = 0;
     this.awake = false;
-    this.emit('sleep', this.stats);
+    this.emit("sleep", this.stats);
   }
 
   /** Записать сдвиги в элементы (только тех, кто двигался). */
@@ -654,7 +730,9 @@ export class World {
   /** @param {number} until */
   _runJobs(until) {
     while (this.jobs.length && this.jobs[0].at <= until) {
-      const job = /** @type {{at: number, fn: () => void}} */ (this.jobs.shift());
+      const job = /** @type {{at: number, fn: () => void}} */ (
+        this.jobs.shift()
+      );
       job.fn();
     }
   }
@@ -669,7 +747,7 @@ export class World {
       const b = q.body;
       for (let i = 0; i < NCH; i++) b.v[i] += q.dv[i];
       b.moving = true;
-      this.emit('reach', b, q.info);
+      this.emit("reach", b, q.info);
     }
   }
 
@@ -703,6 +781,10 @@ export class World {
       }
       let ww2 = w2;
       let cc = c;
+      if (b.bound) {
+        ww2 = b.bound.w * b.bound.w;
+        cc = b.bound.c;
+      }
       if (b.tn) {
         if (b.tn.until > this.time) {
           ww2 = b.tn.w * b.tn.w;
@@ -710,8 +792,9 @@ export class World {
         } else b.tn = null;
       }
       // пружина с затуханием, полунеявный Эйлер (устойчив на мелком шаге)
+      const rest = b.rest;
       for (let i = 0; i < NCH; i++) {
-        let a = -ww2 * p[i] - cc * v[i];
+        let a = -ww2 * (rest ? p[i] - rest[i] : p[i]) - cc * v[i];
         if (i === CH.X) a += ax;
         else if (i === CH.Y) a += ay;
         else if (i === CH.TX) a += atx;
@@ -795,12 +878,16 @@ export class World {
       const o = this.offset(b);
       const r = b.rect;
       // стенки, внутри которых тело стоит в покое
-      if (r.x >= F.x && r.x + o.x < F.x) bounceWall(b, CH.X, F.x - (r.x + o.x), 1);
+      if (r.x >= F.x && r.x + o.x < F.x)
+        bounceWall(b, CH.X, F.x - (r.x + o.x), 1);
       const right = F.x + F.w;
-      if (r.x + r.w <= right && r.x + r.w + o.x > right) bounceWall(b, CH.X, right - (r.x + r.w + o.x), -1);
-      if (r.y >= F.y && r.y + o.y < F.y) bounceWall(b, CH.Y, F.y - (r.y + o.y), 1);
+      if (r.x + r.w <= right && r.x + r.w + o.x > right)
+        bounceWall(b, CH.X, right - (r.x + r.w + o.x), -1);
+      if (r.y >= F.y && r.y + o.y < F.y)
+        bounceWall(b, CH.Y, F.y - (r.y + o.y), 1);
       const bottom = F.y + F.h;
-      if (r.y + r.h <= bottom && r.y + r.h + o.y > bottom) bounceWall(b, CH.Y, bottom - (r.y + r.h + o.y), -1);
+      if (r.y + r.h <= bottom && r.y + r.h + o.y > bottom)
+        bounceWall(b, CH.Y, bottom - (r.y + r.h + o.y), -1);
     }
   }
 
@@ -809,22 +896,26 @@ export class World {
     for (const b of this.bodies) {
       if (!b.moving) continue;
       const { p, v, k } = b;
-      const r = Math.hypot(p[CH.X], p[CH.Y]);
+      // упоры считаются от места покоя: у лежащей панели («Сбит с ног») свой ход вокруг него
+      const rs = b.rest ?? ZERO;
+      const ox = p[CH.X] - rs[CH.X];
+      const oy = p[CH.Y] - rs[CH.Y];
+      const r = Math.hypot(ox, oy);
       if (r > k.move) {
-        const nx = p[CH.X] / r;
-        const ny = p[CH.Y] / r;
-        p[CH.X] = nx * k.move;
-        p[CH.Y] = ny * k.move;
+        const nx = ox / r;
+        const ny = oy / r;
+        p[CH.X] = rs[CH.X] + nx * k.move;
+        p[CH.Y] = rs[CH.Y] + ny * k.move;
         const vn = v[CH.X] * nx + v[CH.Y] * ny;
         if (vn > 0) {
           v[CH.X] -= (1 + BOUNCE) * vn * nx;
           v[CH.Y] -= (1 + BOUNCE) * vn * ny;
         }
       }
-      clampCh(p, v, CH.R, k.rot, k.rot);
-      clampCh(p, v, CH.TX, k.tilt, k.tilt);
-      clampCh(p, v, CH.TY, k.tilt, k.tilt);
-      clampCh(p, v, CH.S, k.press, k.press * 0.5);
+      clampCh(p, v, CH.R, k.rot - rs[CH.R], k.rot + rs[CH.R]);
+      clampCh(p, v, CH.TX, k.tilt - rs[CH.TX], k.tilt + rs[CH.TX]);
+      clampCh(p, v, CH.TY, k.tilt - rs[CH.TY], k.tilt + rs[CH.TY]);
+      clampCh(p, v, CH.S, k.press - rs[CH.S], k.press * 0.5 + rs[CH.S]);
     }
   }
 
@@ -835,13 +926,15 @@ export class World {
       if (!b.moving) continue;
       if (b.lockUntil !== undefined && b.lockUntil > this.time) continue;
       let calm = true;
+      const rs = b.rest ?? ZERO;
       for (let i = 0; i < NCH && calm; i++) {
-        if (Math.abs(b.p[i]) > EPS_P[i] || Math.abs(b.v[i]) > EPS_V[i]) calm = false;
+        if (Math.abs(b.p[i] - rs[i]) > EPS_P[i] || Math.abs(b.v[i]) > EPS_V[i])
+          calm = false;
       }
       // без движения толчки в очереди пустые: ждать их незачем (иначе тело
       // числится движущимся и получает пустой transform)
       if (calm && (this.still || !this.pending.some((q) => q.body === b))) {
-        b.p.fill(0);
+        b.p.set(rs);
         b.v.fill(0);
         b.moving = false;
         b._dirtyWrite = true;
@@ -925,7 +1018,10 @@ export function inside(r, x, y) {
  * @returns {Vec}
  */
 export function nearest(r, x, y) {
-  return { x: Math.min(r.x + r.w, Math.max(r.x, x)), y: Math.min(r.y + r.h, Math.max(r.y, y)) };
+  return {
+    x: Math.min(r.x + r.w, Math.max(r.x, x)),
+    y: Math.min(r.y + r.h, Math.max(r.y, y)),
+  };
 }
 
 /**

@@ -210,6 +210,9 @@
   flex: 1;
   min-width: 0;
   height: 32px;
+  /* пять вкладок на узком телефоне: длинные надписи в две строки, без полей по бокам */
+  padding: 0 2px;
+  line-height: 1.05;
   border-radius: 10px;
   border: 1px solid var(--c-line);
   background: transparent;
@@ -286,4 +289,17 @@
   .card .mod { font-size: 26px; }
   .tab { height: 46px; }
   .bar { min-height: 46px; }
+}
+
+/* B5: карточки заклинаний — третий ряд, только в режиме «Знаки» */
+.cards.with-spells { grid-template-rows: repeat(3, 1fr); }
+.card.spell { grid-column: span 2; }
+.card.spell.one { grid-column: span 1; }
+.card.spell .lvl { font-size: 11px; color: var(--c-ink-soft); }
+.card.spell .sp { font: 600 17px/1.1 var(--f-title); color: var(--c-ink); }
+.btn[aria-pressed='true']#conc-start { border-color: rgba(243, 217, 164, 0.55); background: rgba(243, 217, 164, 0.13); color: var(--c-light); }
+
+/* пять вкладок на узком телефоне (360 точек): надписи мельче, чтобы слово целиком помещалось */
+@media (max-width: 380px) {
+  .mode { font-size: 12px; letter-spacing: -0.01em; }
 }

@@ -1,33 +1,37 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/body/paint.js
-import { CH } from './kinds.js';
-import { seeded } from './rand.js';
-import { TILT } from './dice/draw.js';
-import { ACID, ACID_MATS } from './gl/acid.js';
-import { RADIANCE, RAD_MATS } from './gl/radiance.js';
-import { NECRO, NECRO_MATS, NECRO_2D, NECRO_REAL } from './gl/necro.js';
-import { BLUNT, BLUNT_MATS, flight } from './gl/blunt.js';
-import { PIERCE } from './gl/pierce.js';
-import { SLASH } from './gl/slash.js';
-import { FIRE, FIRE_MATS } from './gl/fire.js';
-import { COLD, COLD_MATS } from './gl/cold.js';
-import { iceCracks, crackShown } from './ice.js';
-import { ELEC } from './gl/elec.js';
-import { SOUND } from './gl/sound.js';
-import { POISON, POISON_MATS } from './gl/poison.js';
-import { PSY } from './gl/psy.js';
-import { FORCE, FORCE_MATS } from './gl/force.js';
-import { LAND_GL, LAND_2D, LAND_MATS } from './gl/land/index.js';
-import { LIGHT_MIN } from './gl/kit.js';
+import { CH } from "./kinds.js";
+import { seeded } from "./rand.js";
+import { TILT } from "./dice/draw.js";
+import { ACID, ACID_MATS } from "./gl/acid.js";
+import { RADIANCE, RAD_MATS } from "./gl/radiance.js";
+import { NECRO, NECRO_MATS, NECRO_2D, NECRO_REAL } from "./gl/necro.js";
+import { BLUNT, BLUNT_MATS, flight } from "./gl/blunt.js";
+import { PIERCE } from "./gl/pierce.js";
+import { SLASH } from "./gl/slash.js";
+import { FIRE, FIRE_MATS } from "./gl/fire.js";
+import { COLD, COLD_MATS } from "./gl/cold.js";
+import { iceCracks, crackShown } from "./ice.js";
+import { ELEC } from "./gl/elec.js";
+import { SOUND } from "./gl/sound.js";
+import { POISON, POISON_MATS } from "./gl/poison.js";
+import { PSY } from "./gl/psy.js";
+import { FORCE, FORCE_MATS } from "./gl/force.js";
+import { LAND_GL, LAND_2D, LAND_MATS } from "./gl/land/index.js";
+import { LIGHT_MIN } from "./gl/kit.js";
 export { LIGHT_MIN };
 export function col(c, a) {
     if (Math.max(c[0], c[1], c[2]) < LIGHT_MIN)
-        throw new Error(`Тёмный цвет в эффекте: ${c.join(',')}`);
+        throw new Error(`Тёмный цвет в эффекте: ${c.join(",")}`);
     return `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${clamp01(a).toFixed(3)})`;
 }
 export function mix(a, b, t) {
     t = clamp01(t);
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    return [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+    ];
 }
 function clamp01(v) {
     return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -60,9 +64,18 @@ function perim(r, inset) {
             const cy = Math.min(y + h, Math.max(y, p.y));
             const c = [
                 { d: Math.abs(p.y - y) + Math.abs(p.x - cx) * 0.001, s: cx - x },
-                { d: Math.abs(p.x - (x + w)) + Math.abs(p.y - cy) * 0.001, s: w + (cy - y) },
-                { d: Math.abs(p.y - (y + h)) + Math.abs(p.x - cx) * 0.001, s: w + h + (x + w - cx) },
-                { d: Math.abs(p.x - x) + Math.abs(p.y - cy) * 0.001, s: 2 * w + h + (y + h - cy) },
+                {
+                    d: Math.abs(p.x - (x + w)) + Math.abs(p.y - cy) * 0.001,
+                    s: w + (cy - y),
+                },
+                {
+                    d: Math.abs(p.y - (y + h)) + Math.abs(p.x - cx) * 0.001,
+                    s: w + h + (x + w - cx),
+                },
+                {
+                    d: Math.abs(p.x - x) + Math.abs(p.y - cy) * 0.001,
+                    s: 2 * w + h + (y + h - cy),
+                },
             ];
             c.sort((a, b) => a.d - b.d);
             return c[0].s;
@@ -70,7 +83,10 @@ function perim(r, inset) {
     };
 }
 const insideR = (r, p) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
-const nearestR = (r, p) => ({ x: Math.min(r.x + r.w, Math.max(r.x, p.x)), y: Math.min(r.y + r.h, Math.max(r.y, p.y)) });
+const nearestR = (r, p) => ({
+    x: Math.min(r.x + r.w, Math.max(r.x, p.x)),
+    y: Math.min(r.y + r.h, Math.max(r.y, p.y)),
+});
 function bodyPath(ctx, r, rad, inset) {
     ctx.beginPath();
     roundRect(ctx, r.x + inset, r.y + inset, r.w - 2 * inset, r.h - 2 * inset, Math.max(0, rad - inset));
@@ -96,7 +112,10 @@ function bolt(a, b, rnd, amp) {
             const dy = q.y - p.y;
             const l = Math.hypot(dx, dy) || 1;
             const o = (rnd() - 0.5) * 2 * A;
-            next.push({ x: (p.x + q.x) / 2 - (dy / l) * o, y: (p.y + q.y) / 2 + (dx / l) * o }, q);
+            next.push({
+                x: (p.x + q.x) / 2 - (dy / l) * o,
+                y: (p.y + q.y) / 2 + (dx / l) * o,
+            }, q);
         }
         pts = next;
         A *= 0.55;
@@ -109,7 +128,10 @@ function poly(ctx, pts) {
         ctx.lineTo(pts[i].x, pts[i].y);
 }
 function dieAt(d) {
-    return { x: d.x + d.offX, y: d.y + d.offY - Math.max(0, d.z - d.zRest) * TILT };
+    return {
+        x: d.x + d.offX,
+        y: d.y + d.offY - Math.max(0, d.z - d.zRest) * TILT,
+    };
 }
 function bodyRect(it, env) {
     const b = (it.body);
@@ -125,6 +147,10 @@ export const PAINT = {
         tick(it, env, ms) {
             var _a, _b;
             (_b = (_a = it.o).tick) === null || _b === void 0 ? void 0 : _b.call(_a, it, env, ms);
+        },
+        busy(it) {
+            var _a, _b;
+            return !!((_b = (_a = it.o).busy) === null || _b === void 0 ? void 0 : _b.call(_a, it));
         },
         draw(ctx, it, env) {
             var _a, _b;
@@ -190,7 +216,9 @@ export const PAINT = {
             const r = ((_a = it.body) === null || _a === void 0 ? void 0 : _a.rect);
             const rnd = it.rand;
             const q = insideR(r, at) ? at : nearestR(r, at);
-            const a0 = dir ? Math.atan2(dir.y, dir.x) : -Math.PI / 4 + (rnd() - 0.5) * 0.5;
+            const a0 = dir
+                ? Math.atan2(dir.y, dir.x)
+                : -Math.PI / 4 + (rnd() - 0.5) * 0.5;
             const hairs = [];
             const n = 4 + Math.round(rnd() * 2);
             for (let i = 0; i < n; i++)
@@ -203,12 +231,12 @@ export const PAINT = {
             const k = it.t / it.life;
             const a = Math.pow(1 - k, 1.8);
             const g = env.still ? 1 : ease(it.t / 70);
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = "lighter";
             glowDisc(ctx, q, 11, [
                 [0, K.glow, 0.55 * a],
                 [1, K.glow, 0],
             ]);
-            ctx.lineCap = 'round';
+            ctx.lineCap = "round";
             ctx.strokeStyle = col(K.core, 0.95 * a);
             ctx.lineWidth = 1.4;
             ctx.beginPath();
@@ -239,8 +267,8 @@ export const PAINT = {
             const { K, line, ctrl } = it.o;
             const k = it.t / it.life;
             const a = Math.pow(1 - k, 1.6);
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.lineCap = 'round';
+            ctx.globalCompositeOperation = "lighter";
+            ctx.lineCap = "round";
             ctx.beginPath();
             ctx.moveTo(line.a.x, line.a.y);
             ctx.quadraticCurveTo(ctrl.x, ctrl.y, line.b.x, line.b.y);
@@ -272,9 +300,19 @@ export const PAINT = {
             for (let i = 0; i < n; i++) {
                 const p = per.at(s0 + (rnd() * 2 - 1) * span);
                 const inw = rnd() * 3;
-                embers.push({ x: p.x + p.nx * inw, y: p.y + p.ny * inw, lf: 0.35 + 0.65 * rnd(), sz: 0.8 + 1.2 * rnd() });
+                embers.push({
+                    x: p.x + p.nx * inw,
+                    y: p.y + p.ny * inw,
+                    lf: 0.35 + 0.65 * rnd(),
+                    sz: 0.8 + 1.2 * rnd(),
+                });
             }
-            it.data = { q, R: Math.max(r.w, r.h) * (0.5 + 0.45 * ff) + 12, embers, wash: insideR(r, at) };
+            it.data = {
+                q,
+                R: Math.max(r.w, r.h) * (0.5 + 0.45 * ff) + 12,
+                embers,
+                wash: insideR(r, at),
+            };
         },
         draw(ctx, it, env) {
             const { K, f, at, P } = it.o;
@@ -285,7 +323,7 @@ export const PAINT = {
             const heat = Math.pow(1 - k, 1.25) * ff;
             const g = env.still ? 1 : ease(it.t / Math.max(1, it.o.grow));
             const c = mix(K.core, K.glow, k * 1.5);
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = "lighter";
             const grad = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, Math.max(2, R * g));
             grad.addColorStop(0, col(c, 0.95 * heat));
             grad.addColorStop(0.45, col(K.glow, 0.45 * heat));
@@ -349,11 +387,29 @@ export const PAINT = {
                     if (i % 2 === 0 && rnd() < 0.85) {
                         const ang = Math.atan2(p.ny, p.nx) + (rnd() - 0.5) * 1.3;
                         const len = (4 + 9 * rnd()) * (1 - b * 0.6);
-                        const e = { x: p2.x + Math.cos(ang) * len, y: p2.y + Math.sin(ang) * len };
-                        segs.push({ x1: p2.x, y1: p2.y, x2: e.x, y2: e.y, b: Math.min(1, b + 0.06) });
-                        const m = { x: p2.x + (e.x - p2.x) * 0.55, y: p2.y + (e.y - p2.y) * 0.55 };
+                        const e = {
+                            x: p2.x + Math.cos(ang) * len,
+                            y: p2.y + Math.sin(ang) * len,
+                        };
+                        segs.push({
+                            x1: p2.x,
+                            y1: p2.y,
+                            x2: e.x,
+                            y2: e.y,
+                            b: Math.min(1, b + 0.06),
+                        });
+                        const m = {
+                            x: p2.x + (e.x - p2.x) * 0.55,
+                            y: p2.y + (e.y - p2.y) * 0.55,
+                        };
                         const a2 = ang + (rnd() < 0.5 ? -0.75 : 0.75);
-                        segs.push({ x1: m.x, y1: m.y, x2: m.x + Math.cos(a2) * len * 0.45, y2: m.y + Math.sin(a2) * len * 0.45, b: Math.min(1, b + 0.12) });
+                        segs.push({
+                            x1: m.x,
+                            y1: m.y,
+                            x2: m.x + Math.cos(a2) * len * 0.45,
+                            y2: m.y + Math.sin(a2) * len * 0.45,
+                            b: Math.min(1, b + 0.12),
+                        });
                     }
                 }
             }
@@ -363,7 +419,15 @@ export const PAINT = {
             const crackT = lock ? lock.crack : grow + 180;
             const cracks = iceCracks(r, qq, RR, rnd, Math.max(1, Math.round((env.low ? 2 : 2 + rnd()) * (0.4 + 0.6 * ff))));
             const crackEnd = crackT + Math.max(0, ...cracks.map((c) => c.t0 + c.dur));
-            it.data = { segs, q: qq, R: RR, cracks, crackT, crackEnd, locked: !!lock };
+            it.data = {
+                segs,
+                q: qq,
+                R: RR,
+                cracks,
+                crackT,
+                crackEnd,
+                locked: !!lock,
+            };
         },
         draw(ctx, it, env) {
             const { K, f } = it.o;
@@ -371,15 +435,17 @@ export const PAINT = {
             const t = it.t;
             const g = env.still ? 1 : clamp01(t / Math.max(1, it.o.grow));
             const hold = crackEnd + 120;
-            let a = t < hold ? 1 : Math.pow(clamp01(1 - (t - hold) / Math.max(1, it.life - hold)), 1.3);
+            let a = t < hold
+                ? 1
+                : Math.pow(clamp01(1 - (t - hold) / Math.max(1, it.life - hold)), 1.3);
             a *= Math.min(1, f * 1.2);
             glowDisc(ctx, q, R * ease(g), [
                 [0, [226, 242, 255], 0.28 * a],
                 [0.6, K.glow, 0.13 * a],
                 [1, K.glow, 0],
             ]);
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.lineCap = 'round';
+            ctx.globalCompositeOperation = "lighter";
+            ctx.lineCap = "round";
             ctx.beginPath();
             for (const s of segs) {
                 if (s.b > g)
@@ -404,8 +470,8 @@ export const PAINT = {
                     for (let i = 2; i < pts.length; i += 2)
                         ctx.lineTo(pts[i], pts[i + 1]);
                 }
-                ctx.lineCap = 'butt';
-                ctx.lineJoin = 'miter';
+                ctx.lineCap = "butt";
+                ctx.lineJoin = "miter";
                 ctx.lineWidth = 2;
                 ctx.strokeStyle = col(K.glow, 0.14 * a);
                 ctx.stroke();
@@ -423,7 +489,7 @@ export const PAINT = {
             const { r, rad } = bodyRect(it, env);
             const k = it.t / it.life;
             const a = Math.pow(1 - k, 2) * Math.min(1, f);
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = "lighter";
             bodyPath(ctx, r, rad, 1);
             ctx.lineWidth = 7;
             ctx.strokeStyle = col(K.glow, 0.32 * a);
@@ -466,8 +532,10 @@ export const PAINT = {
             const v = clamp01((Math.hypot(p[CH.X], p[CH.Y]) / (b.k.move || 1)) * 1.2 +
                 Math.abs(p[CH.R]) / (b.k.rot || 1) +
                 ((Math.abs(p[CH.TX]) + Math.abs(p[CH.TY])) / (b.k.tilt || 1)) * 0.8);
-            const a = (env.still ? 0.5 : 0.2 + 0.8 * v) * Math.pow(1 - k, 0.8) * Math.min(1, f * 1.3);
-            ctx.globalCompositeOperation = 'lighter';
+            const a = (env.still ? 0.5 : 0.2 + 0.8 * v) *
+                Math.pow(1 - k, 0.8) *
+                Math.min(1, f * 1.3);
+            ctx.globalCompositeOperation = "lighter";
             const deep = Math.min(22, Math.min(r.w, r.h) * 0.22);
             for (let i = 0; i < 3; i++) {
                 const ph = env.still ? i / 3 : (it.t * 0.05 + (i * deep) / 3) % deep;
@@ -494,26 +562,59 @@ export const PAINT = {
             const q = insideR(r, at) ? at : nearestR(r, at);
             const edge = () => {
                 const ph = [rnd() * TAU, rnd() * TAU, rnd() * TAU];
-                const am = [0.1 + 0.08 * rnd(), 0.07 + 0.05 * rnd(), 0.04 + 0.03 * rnd()];
-                return (a) => 1 + am[0] * Math.sin(3 * a + ph[0]) + am[1] * Math.sin(5 * a + ph[1]) + am[2] * Math.sin(9 * a + ph[2]);
+                const am = [
+                    0.1 + 0.08 * rnd(),
+                    0.07 + 0.05 * rnd(),
+                    0.04 + 0.03 * rnd(),
+                ];
+                return (a) => 1 +
+                    am[0] * Math.sin(3 * a + ph[0]) +
+                    am[1] * Math.sin(5 * a + ph[1]) +
+                    am[2] * Math.sin(9 * a + ph[2]);
             };
-            const spots = [{ x: q.x, y: q.y, R: (10 + 3.2 * P) * (0.55 + 0.45 * ff), d: 0, e: edge() }];
+            const spots = [
+                {
+                    x: q.x,
+                    y: q.y,
+                    R: (10 + 3.2 * P) * (0.55 + 0.45 * ff),
+                    d: 0,
+                    e: edge(),
+                },
+            ];
             const ns = Math.round((2 + 0.7 * P) * ff * (env.low ? 0.6 : 1));
             for (let i = 0; i < ns; i++) {
                 const a = rnd() * TAU;
                 const dist = spots[0].R * (1.5 + 1.3 * rnd());
-                spots.push({ x: q.x + Math.cos(a) * dist, y: q.y + Math.sin(a) * dist, R: 2.2 + 2.8 * rnd(), d: 60 + 220 * rnd(), e: edge() });
+                spots.push({
+                    x: q.x + Math.cos(a) * dist,
+                    y: q.y + Math.sin(a) * dist,
+                    R: 2.2 + 2.8 * rnd(),
+                    d: 60 + 220 * rnd(),
+                    e: edge(),
+                });
             }
             const fizz = [];
             const nf = Math.round((7 + 2 * P) * ff * (env.low ? 0.5 : 1));
             for (let i = 0; i < nf; i++) {
-                fizz.push({ s: rnd() < 0.75 ? 0 : 1 + Math.floor(rnd() * (spots.length - 1)), a: rnd() * TAU, st: 120 + rnd() * it.life * 0.5, dur: 240 + 220 * rnd(), rad: 0.8 + 1.2 * rnd() });
+                fizz.push({
+                    s: rnd() < 0.75 ? 0 : 1 + Math.floor(rnd() * (spots.length - 1)),
+                    a: rnd() * TAU,
+                    st: 120 + rnd() * it.life * 0.5,
+                    dur: 240 + 220 * rnd(),
+                    rad: 0.8 + 1.2 * rnd(),
+                });
             }
             const pits = [];
             const m = 5 + Math.round(3 * rnd());
             for (let i = 0; i < m; i++) {
                 const a = rnd() * TAU;
-                pits.push({ a, u: Math.sqrt(rnd()) * 0.75, rx: 0.9 + 1.4 * rnd(), ry: 0.7 + 0.9 * rnd(), rot: rnd() * Math.PI });
+                pits.push({
+                    a,
+                    u: Math.sqrt(rnd()) * 0.75,
+                    rx: 0.9 + 1.4 * rnd(),
+                    ry: 0.7 + 0.9 * rnd(),
+                    rot: rnd() * Math.PI,
+                });
             }
             it.data = { spots, fizz, pits };
         },
@@ -524,15 +625,15 @@ export const PAINT = {
             let a = k < 0.5 ? 1 : Math.pow(1 - (k - 0.5) / 0.5, 1.2);
             a *= Math.min(1, f);
             const grow = Math.max(1, it.o.grow);
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.lineJoin = 'round';
+            ctx.globalCompositeOperation = "lighter";
+            ctx.lineJoin = "round";
             const radOf = (sp) => {
                 const tt = it.t - sp.d;
                 if (tt <= 0)
                     return 0;
                 if (env.still)
                     return sp.R;
-                return sp.R * (ease(tt / grow) * 0.85 + 0.15 * clamp01((tt - grow) / 1600));
+                return (sp.R * (ease(tt / grow) * 0.85 + 0.15 * clamp01((tt - grow) / 1600)));
             };
             for (const sp of spots) {
                 const R = radOf(sp);
@@ -651,7 +752,7 @@ export const PAINT = {
             bodyPath(ctx, r, rad, 1.5);
             ctx.lineWidth = 18;
             ctx.stroke();
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = "lighter";
             const gr2 = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, Math.max(2, R * g));
             gr2.addColorStop(0, col(K.core, 0.7 * a));
             gr2.addColorStop(1, col(K.core, 0));
@@ -698,7 +799,7 @@ export const PAINT = {
             const rise = env.still ? 1 : clamp01(it.t / Math.max(1, it.o.grow));
             const a = rise * Math.pow(1 - k, 1.5) * Math.min(1, f);
             const c = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = "lighter";
             glowDisc(ctx, c, Math.max(r.w, r.h) * 0.8, [
                 [0, K.core, 0.62 * a],
                 [0.5, K.glow, 0.26 * a],
@@ -714,7 +815,11 @@ export const PAINT = {
         clip: false,
         init(it) {
             const { P, f } = it.o;
-            it.data = { A: (4 + 2 * P) * Math.min(1, f), side: it.rand() < 0.5 ? -1 : 1, d: 0 };
+            it.data = {
+                A: (4 + 2 * P) * Math.min(1, f),
+                side: it.rand() < 0.5 ? -1 : 1,
+                d: 0,
+            };
         },
         draw(ctx, it, env) {
             const { K, f } = it.o;
@@ -725,7 +830,7 @@ export const PAINT = {
             const d = env.still ? 0 : A * Math.sin(Math.PI * u);
             it.data.d = d * side;
             const a = Math.min(1, f) * (1 - k * k * k);
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = "lighter";
             const cx = r.x + r.w / 2;
             const cy = r.y + r.h / 2;
             for (const [c, sg] of ([
@@ -734,7 +839,7 @@ export const PAINT = {
             ])) {
                 ctx.save();
                 ctx.translate(cx + sg * side * d, cy - sg * d * 0.25);
-                ctx.rotate((sg * side * d * 0.012) / Math.max(1, A) * 3);
+                ctx.rotate(((sg * side * d * 0.012) / Math.max(1, A)) * 3);
                 ctx.translate(-cx, -cy);
                 bodyPath(ctx, r, rad, 0.5);
                 ctx.fillStyle = col(c, 0.07 * a);
@@ -786,7 +891,8 @@ export const PAINT = {
                     y: y + Math.sin(a) * 3 * rnd(),
                     vx: Math.cos(a) * sp,
                     vy: Math.sin(a) * sp * 0.7,
-                    vz: (big ? 0.28 + 0.24 * rnd() : 0.2 + 0.35 * rnd()) * (0.85 + 0.08 * P),
+                    vz: (big ? 0.28 + 0.24 * rnd() : 0.2 + 0.35 * rnd()) *
+                        (0.85 + 0.08 * P),
                     w: (rnd() - 0.5) * 0.03,
                     wf: (rnd() < 0.5 ? -1 : 1) * (0.012 + 0.02 * rnd()),
                     rot: rnd() * TAU,
@@ -799,7 +905,9 @@ export const PAINT = {
                     ph: rnd() * 40,
                 };
             };
-            const real = env.gl && it.o.target && it.o.target.rect.w * it.o.target.rect.h <= 60000;
+            const real = env.gl &&
+                it.o.target &&
+                it.o.target.rect.w * it.o.target.rect.h <= 60000;
             const n = Math.round((real ? 3 + P : 9 + 2 * P) * (env.low ? 0.5 : 1));
             const ps = [];
             for (let i = 0; i < n; i++)
@@ -852,13 +960,22 @@ export const PAINT = {
         init(it, env) {
             const { P, x, y, die } = it.o;
             const rnd = it.rand;
-            const at = die ? { x: die.x + die.offX, y: die.y + die.offY + die.r * 0.55 } : { x, y };
+            const at = die
+                ? { x: die.x + die.offX, y: die.y + die.offY + die.r * 0.55 }
+                : { x, y };
             const n = Math.round((7 + 3 * P) * (env.low ? 0.5 : 1));
             const ps = [];
             for (let i = 0; i < n; i++) {
                 const a = rnd() * TAU;
                 const sp = 0.05 + 0.14 * rnd();
-                ps.push({ x: at.x, y: at.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.55, r0: 1.2 + 1.6 * rnd(), life: 600 + 380 * rnd() });
+                ps.push({
+                    x: at.x,
+                    y: at.y,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp * 0.55,
+                    r0: 1.2 + 1.6 * rnd(),
+                    life: 600 + 380 * rnd(),
+                });
             }
             it.data = { ps };
         },
@@ -903,8 +1020,8 @@ export const PAINT = {
             const head = env.still ? 1 : clamp01(it.t / T);
             const tl = Math.max(0, head - 0.6);
             const fade = it.t < T ? 1 : Math.pow(clamp01(1 - (it.t - T) / (it.life - T)), 1.5);
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.lineCap = 'round';
+            ctx.globalCompositeOperation = "lighter";
+            ctx.lineCap = "round";
             ctx.beginPath();
             ctx.moveTo(tail.x + ux * L * tl, tail.y + uy * L * tl);
             ctx.lineTo(tail.x + ux * L * head, tail.y + uy * L * head);
@@ -933,11 +1050,15 @@ export const PAINT = {
             const tail = Math.max(0, u - 0.6);
             const fade = it.t < T ? 1 : Math.pow(clamp01(1 - (it.t - T) / (it.life - T)), 1.4);
             const at = (s) => ({
-                x: (1 - s) * (1 - s) * line.a.x + 2 * (1 - s) * s * ctrl.x + s * s * line.b.x,
-                y: (1 - s) * (1 - s) * line.a.y + 2 * (1 - s) * s * ctrl.y + s * s * line.b.y,
+                x: (1 - s) * (1 - s) * line.a.x +
+                    2 * (1 - s) * s * ctrl.x +
+                    s * s * line.b.x,
+                y: (1 - s) * (1 - s) * line.a.y +
+                    2 * (1 - s) * s * ctrl.y +
+                    s * s * line.b.y,
             });
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.lineCap = 'round';
+            ctx.globalCompositeOperation = "lighter";
+            ctx.lineCap = "round";
             ctx.beginPath();
             for (let i = 0; i <= 18; i++) {
                 const p = at(tail + ((u - tail) * i) / 18);
@@ -982,8 +1103,8 @@ export const PAINT = {
                 return;
             const { K } = it.o;
             const dt = env.dt;
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.lineCap = 'round';
+            ctx.globalCompositeOperation = "lighter";
+            ctx.lineCap = "round";
             ctx.lineWidth = 1.3;
             for (const p of it.data.ps) {
                 const age = it.t - p.born;
@@ -1021,17 +1142,23 @@ export const PAINT = {
             const k = it.t / it.life;
             const a = env.still ? 0.8 * (1 - k) : Math.pow(1 - k, 1.2);
             const rnd = seeded((seed !== null && seed !== void 0 ? seed : 1) * 977 + (env.still ? 0 : Math.floor(it.t / 40)));
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
+            ctx.globalCompositeOperation = "lighter";
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
             ctx.beginPath();
             const ends = [];
             if (target) {
                 const Mt = env.mat(target);
                 for (const nb of it.data.near) {
                     const Mn = env.mat(nb);
-                    const c1 = nearestR(target.rect, { x: nb.rect.x + nb.rect.w / 2, y: nb.rect.y + nb.rect.h / 2 });
-                    const c2 = nearestR(nb.rect, { x: target.rect.x + target.rect.w / 2, y: target.rect.y + target.rect.h / 2 });
+                    const c1 = nearestR(target.rect, {
+                        x: nb.rect.x + nb.rect.w / 2,
+                        y: nb.rect.y + nb.rect.h / 2,
+                    });
+                    const c2 = nearestR(nb.rect, {
+                        x: target.rect.x + target.rect.w / 2,
+                        y: target.rect.y + target.rect.h / 2,
+                    });
                     const p1 = apply(Mt, c1);
                     const p2 = apply(Mn, c2);
                     poly(ctx, bolt(p1, p2, rnd, Math.hypot(p2.x - p1.x, p2.y - p1.y) * 0.22 + 4));
@@ -1070,7 +1197,7 @@ export const PAINT = {
                 return;
             const { K, x, y } = it.o;
             const { R } = it.data;
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = "lighter";
             ctx.lineWidth = 2;
             for (const st of [0, 70, 140]) {
                 const tt = it.t - st;
@@ -1134,12 +1261,22 @@ export const PAINT = {
             const n = 7 + Math.round(P / 2);
             const rs = [];
             for (let i = 0; i < n; i++) {
-                rs.push({ a: (i / n) * TAU + (rnd() - 0.5) * 0.5, w: 1 + 1.4 * rnd(), l: 0.65 + 0.6 * rnd(), d: rnd() * 70 });
+                rs.push({
+                    a: (i / n) * TAU + (rnd() - 0.5) * 0.5,
+                    w: 1 + 1.4 * rnd(),
+                    l: 0.65 + 0.6 * rnd(),
+                    d: rnd() * 70,
+                });
             }
             const motes = [];
             const m = Math.round((6 + P) * (env.low ? 0.5 : 1));
             for (let i = 0; i < m; i++)
-                motes.push({ a: rnd() * TAU, v: 0.6 + 0.5 * rnd(), st: rnd() * 160, s: 0.7 + 0.9 * rnd() });
+                motes.push({
+                    a: rnd() * TAU,
+                    v: 0.6 + 0.5 * rnd(),
+                    st: rnd() * 160,
+                    s: 0.7 + 0.9 * rnd(),
+                });
             it.data = { rs, motes, twist: (rnd() < 0.5 ? -1 : 1) * 0.12 };
         },
         draw(ctx, it, env) {
@@ -1163,8 +1300,8 @@ export const PAINT = {
                 L = Math.max(r.w, r.h) * 0.8 + 14 + 6 * P;
             }
             const spin = env.still ? 0 : it.data.twist * ease(k);
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.lineCap = 'round';
+            ctx.globalCompositeOperation = "lighter";
+            ctx.lineCap = "round";
             for (const ray of it.data.rs) {
                 const tt = it.t - ray.d;
                 if (tt < 0 && !env.still)
@@ -1195,8 +1332,14 @@ export const PAINT = {
                 ctx.lineWidth = env.low ? ray.w * 1.4 : ray.w;
                 ctx.stroke();
             }
-            const fl = (die ? die.r * 2.2 : L * 0.75) * (env.still ? 1 : 0.5 + 0.5 * ease(it.t / 160));
-            const flare = env.low ? [[1, 0, 1]] : [[1, 0, 1], [0, 1, 0.45]];
+            const fl = (die ? die.r * 2.2 : L * 0.75) *
+                (env.still ? 1 : 0.5 + 0.5 * ease(it.t / 160));
+            const flare = env.low
+                ? [[1, 0, 1]]
+                : [
+                    [1, 0, 1],
+                    [0, 1, 0.45],
+                ];
             for (const [dx, dy, s] of flare) {
                 const g = ctx.createLinearGradient(c.x - dx * fl * s, c.y - dy * fl * s, c.x + dx * fl * s, c.y + dy * fl * s);
                 g.addColorStop(0, col(K.core, 0));
@@ -1238,7 +1381,7 @@ export const PAINT = {
             const { r, rad } = bodyRect(it, env);
             const k = it.t / it.life;
             const a = Math.pow(1 - k, 2);
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = "lighter";
             const e = 3 + P;
             ctx.beginPath();
             roundRect(ctx, r.x - e, r.y - e, r.w + 2 * e, r.h + 2 * e, rad + e);
@@ -1296,7 +1439,7 @@ export const PAINT = {
                 return;
             const { K } = it.o;
             const dt = env.dt;
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = "lighter";
             ctx.lineWidth = 0.7;
             for (const p of it.data.ps) {
                 if (it.t > p.life)
@@ -1333,7 +1476,12 @@ export const PAINT = {
             for (let i = 0; i < n; i++) {
                 const a = rnd() * TAU;
                 const d = (0.85 + 0.6 * rnd()) * die.r;
-                es.push({ x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d * 0.8 + die.r * 0.2, sz: 0.9 + 1.2 * rnd(), lf: 0.45 + 0.55 * rnd() });
+                es.push({
+                    x: c.x + Math.cos(a) * d,
+                    y: c.y + Math.sin(a) * d * 0.8 + die.r * 0.2,
+                    sz: 0.9 + 1.2 * rnd(),
+                    lf: 0.45 + 0.55 * rnd(),
+                });
             }
             it.data = { c, es, r: die.r };
         },
@@ -1341,7 +1489,7 @@ export const PAINT = {
             const { K } = it.o;
             const { c, es, r } = it.data;
             const k = it.t / it.life;
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = "lighter";
             glowDisc(ctx, c, r * 1.7, [
                 [0, K.glow, 0.2 * Math.pow(1 - k, 1.5)],
                 [1, K.glow, 0],
@@ -1372,9 +1520,9 @@ export const PAINT = {
             const c = dieAt(die);
             const R = die.r * 1.3;
             const rnd = seeded((seed !== null && seed !== void 0 ? seed : 1) * 613 + (env.still ? 0 : Math.floor(it.t / 40)));
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
+            ctx.globalCompositeOperation = "lighter";
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
             ctx.beginPath();
             for (let i = 0; i < 4; i++) {
                 const a1 = rnd() * TAU;
@@ -1399,16 +1547,21 @@ export const PAINT = {
             const c = { x: die.x + die.offX, y: die.y + die.offY };
             const rays = [];
             for (let i = 0; i < 8; i++)
-                rays.push({ a: (i / 8) * TAU + (rnd() - 0.5) * 0.4, l: 0.45 + 0.4 * rnd() });
+                rays.push({
+                    a: (i / 8) * TAU + (rnd() - 0.5) * 0.4,
+                    l: 0.45 + 0.4 * rnd(),
+                });
             it.data = { c, rays, r: die.r };
         },
         draw(ctx, it, env) {
             const { K } = it.o;
             const { c, rays, r } = it.data;
             const g = env.still ? 1 : ease(it.t / 220);
-            const a = it.t < 300 ? 1 : Math.pow(clamp01(1 - (it.t - 300) / (it.life - 300)), 1.2);
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.lineCap = 'round';
+            const a = it.t < 300
+                ? 1
+                : Math.pow(clamp01(1 - (it.t - 300) / (it.life - 300)), 1.2);
+            ctx.globalCompositeOperation = "lighter";
+            ctx.lineCap = "round";
             ctx.beginPath();
             for (const ray of rays) {
                 const r1 = r * 0.95;
@@ -1436,7 +1589,7 @@ export const PAINT = {
             const c = dieAt(die);
             const x = c.x - die.box / 2;
             const y = c.y - die.box / 2;
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = "lighter";
             ctx.globalAlpha = 0.38 * (1 - k * k * k);
             ctx.drawImage(die.el, x + off, y - off * 0.25, die.box, die.box);
             ctx.drawImage(die.el, x - off, y + off * 0.25, die.box, die.box);
@@ -1451,7 +1604,14 @@ export const PAINT = {
             const bs = [];
             const n = 4 + Math.round(P);
             for (let i = 0; i < n; i++) {
-                bs.push({ dx: (rnd() - 0.5) * 2 * die.r * 0.9, rise: 12 + 14 * rnd(), st: rnd() * 800, dur: 450 + 350 * rnd(), rad: 1.2 + 1.6 * rnd(), ph: rnd() * TAU });
+                bs.push({
+                    dx: (rnd() - 0.5) * 2 * die.r * 0.9,
+                    rise: 12 + 14 * rnd(),
+                    st: rnd() * 800,
+                    dur: 450 + 350 * rnd(),
+                    rad: 1.2 + 1.6 * rnd(),
+                    ph: rnd() * TAU,
+                });
             }
             it.data = { bs };
         },
@@ -1460,7 +1620,7 @@ export const PAINT = {
                 return;
             const { K, die } = it.o;
             const c = { x: die.x + die.offX, y: die.y + die.offY + die.r * 0.45 };
-            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalCompositeOperation = "lighter";
             ctx.lineWidth = 1;
             for (const bb of it.data.bs) {
                 const tt = it.t - bb.st;
@@ -1487,7 +1647,10 @@ export const PAINT = {
     },
 };
 function apply(M, p) {
-    return { x: M[0] * p.x + M[2] * p.y + M[4], y: M[1] * p.x + M[3] * p.y + M[5] };
+    return {
+        x: M[0] * p.x + M[2] * p.y + M[4],
+        y: M[1] * p.x + M[3] * p.y + M[5],
+    };
 }
 function gapOf(a, b) {
     const gx = Math.max(0, a.x - (b.x + b.w), b.x - (a.x + a.w));
@@ -1507,9 +1670,34 @@ export function roundRect(g, x, y, w, h, r) {
     g.arcTo(x, y, x + r, y, r);
     g.closePath();
 }
-export const GL_MATS = { ...ACID_MATS, ...RAD_MATS, ...NECRO_MATS, ...BLUNT_MATS, ...FIRE_MATS, ...COLD_MATS, ...POISON_MATS, ...FORCE_MATS, ...LAND_MATS };
+export const GL_MATS = {
+    ...ACID_MATS,
+    ...RAD_MATS,
+    ...NECRO_MATS,
+    ...BLUNT_MATS,
+    ...FIRE_MATS,
+    ...COLD_MATS,
+    ...POISON_MATS,
+    ...FORCE_MATS,
+    ...LAND_MATS,
+};
 export const GL_REAL = new Set([...NECRO_REAL]);
-const GL_PAINT = { ...ACID, ...RADIANCE, ...NECRO, ...BLUNT, ...PIERCE, ...SLASH, ...FIRE, ...COLD, ...ELEC, ...SOUND, ...POISON, ...PSY, ...FORCE, ...LAND_GL };
+const GL_PAINT = {
+    ...ACID,
+    ...RADIANCE,
+    ...NECRO,
+    ...BLUNT,
+    ...PIERCE,
+    ...SLASH,
+    ...FIRE,
+    ...COLD,
+    ...ELEC,
+    ...SOUND,
+    ...POISON,
+    ...PSY,
+    ...FORCE,
+    ...LAND_GL,
+};
 for (const [name, P] of Object.entries(LAND_2D))
     PAINT[name] = { ...P };
 for (const [name, P] of Object.entries(GL_PAINT)) {
