@@ -615,8 +615,8 @@ function choice(r, path, c, ctx) {
   if (c.swap !== undefined) for (const w of Array.isArray(c.swap) ? c.swap : [c.swap]) oneOf(r, path + '.swap', w, SWAPS, 'когда можно заменить');
   if (c.opt !== undefined) oneOf(r, path + '.opt', c.opt, D.OPTIONAL, 'необязательное правило');
   const f = c.from;
-  if (!shape(r, path + '.from', f, [], ['opts', 'grp', 'only', 'skills', 'langs', 'tools', 'spells', 'asi', 'dmg', 'creatures'])) return;
-  const kinds = ['opts', 'grp', 'skills', 'langs', 'tools', 'spells', 'asi', 'dmg', 'creatures'].filter((k) => f[k] !== undefined);
+  if (!shape(r, path + '.from', f, [], ['opts', 'grp', 'only', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures'])) return;
+  const kinds = ['opts', 'grp', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures'].filter((k) => f[k] !== undefined);
   if (kinds.length !== 1) r.add(path + '.from', 'откуда выбирать: ровно одно поле');
   const p = path + '.from';
   if (f.opts !== undefined) {
@@ -645,6 +645,14 @@ function choice(r, path, c, ctx) {
     for (const s of f.spells.school || []) oneOf(r, p + '.spells.school', s, D.SCHOOLS, 'школа');
   }
   if (f.asi !== undefined && f.asi !== true) r.add(p + '.asi', 'только true');
+  if (f.feats !== undefined) {
+    // черта на выбор: 'any' — любая, требованиям которой герой отвечает; или список id
+    if (f.feats !== 'any' && !(Array.isArray(f.feats) && f.feats.length)) r.add(p + '.feats', "'any' или список черт");
+    else if (Array.isArray(f.feats)) ctx.later(() => {
+      for (const id of f.feats) if (!ctx.rules.feats.has(id)) r.add(p + '.feats', `черты «${id}» нет`);
+    });
+    if ((c.count ?? 1) !== 1 || c.total !== undefined || c.each !== undefined) r.add(path, 'черту выбирают по одной: count 1');
+  }
   if (f.dmg !== undefined) for (const l of ctx.expandAny(r, p + '.dmg', f.dmg)) for (const d of Array.isArray(l) ? l : [l]) oneOf(r, p + '.dmg', d, D.DAMAGE, 'вид урона');
   if (f.creatures !== undefined && shape(r, p + '.creatures', f.creatures, ['type'], ['cr'])) {
     oneOf(r, p + '.creatures.type', f.creatures.type, D.CREATURE_TYPES, 'вид существа');
@@ -955,7 +963,8 @@ function raceRec(r, x, ctx) {
     }
     if (o.asi !== undefined) for (const [k, v] of Object.entries(o.asi)) {
       oneOf(r, p + '.asi', k, D.ABILITY_NAMES, 'характеристика');
-      if (!(isInt(v) && v > 0 && v <= 2)) r.add(p + '.asi', 'прибавка 1 или 2');
+      // уменьшение тоже бывает: у кобольда из «Руководства Воло» Сила −2
+      if (!(isInt(v) && v !== 0 && v >= -2 && v <= 2)) r.add(p + '.asi', 'прибавка 1 или 2 (уменьшение −1 или −2)');
     }
     for (const l of o.langs || []) oneOf(r, p + '.langs', l, D.LANGS, 'язык');
     (o.feats || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${p}.feats[${i}] ${f.id}`, f, ctx));

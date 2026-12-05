@@ -210,6 +210,22 @@ export function walkHero(hero, rules, r) {
     if (p.prof && !hasProf(p.prof)) return false;
     return true;
   };
+  /**
+   * Черта расы или предыстории берётся при создании, вместе с классом 1 уровня: её требование
+   * («умеет колдовать», владение доспехом) проверяется после 1 уровня, а не до него.
+   * @type {Array<[string, any]> | null}
+   */
+  let preLater = null;
+  /** @param {string} path @param {any} f */
+  const checkPre = (path, f) => {
+    if (preLater) preLater.push([path, f]);
+    else if (!meets(f.pre)) r.add(path, `черта «${f.id}»: не выполнено требование`);
+  };
+  const flushPre = () => {
+    const list = preLater || [];
+    preLater = null;
+    for (const [path, f] of list) checkPre(path, f);
+  };
   const canCast = () =>
     Object.entries(levels).some(([id, k]) => {
       const cast = castOf(rules, id, subs[id]);
@@ -239,6 +255,7 @@ export function walkHero(hero, rules, r) {
       return [];
     }
     if (f.asi) return asiAnswer(path, d, a);
+    if (f.feats) return featAnswer(path, d, a);
     const list = typeof a === 'string' ? [a] : Array.isArray(a) ? a : null;
     if (!list) {
       r.add(path, `«${d.id}»: ждал id или список id`);
@@ -356,11 +373,44 @@ export function walkHero(hero, rules, r) {
     return [f];
   };
 
+  /**
+   * Ответ на выбор черты (вариант человека, своё происхождение, предыстория): 'lucky' или {feat:'observant', ab:{wis:1}}.
+   * Требования черты проверяются по тому, что у героя уже есть.
+   * @param {string} path @param {Due} d @param {any} a
+   * @returns {any[]}
+   */
+  const featAnswer = (path, d, a) => {
+    const id = typeof a === 'string' ? a : isObj(a) ? a.feat : undefined;
+    if (typeof id !== 'string' || (isObj(a) && !shape(r, path, a, ['feat'], ['ab']))) {
+      r.add(path, `«${d.id}»: ждал id черты или {feat:'…', ab:{…}}`);
+      return [];
+    }
+    const f = rules.feats.get(id);
+    if (!f) {
+      r.add(path, `«${d.id}»: черты «${id}» нет`);
+      return [];
+    }
+    if (Array.isArray(d.from.feats) && !d.from.feats.includes(id)) {
+      r.add(path, `«${d.id}»: «${id}» — не из списка`);
+      return [];
+    }
+    if (f.asi && !isObj(a)) {
+      // без «»: создание пробует варианты по одному и не должно прятать полуторную черту из-за ещё не выбранной прибавки
+      r.add(path, `черта ${id}: ещё нужно выбрать +1 к ${f.asi.n} из ${f.asi.from.join(', ')} (ab)`);
+      useRec(path, f);
+      feats.push(f.id);
+      checkPre(path, f);
+      return [f];
+    }
+    takeFeat(path, f, isObj(a) ? a.ab : undefined);
+    return [f];
+  };
+
   /** @param {string} path @param {any} f @param {any} ab */
   const takeFeat = (path, f, ab) => {
     useRec(path, f);
     if (feats.includes(f.id) && !f.again) r.add(path, `черта «${f.id}» уже взята, второй раз её брать нельзя`);
-    if (!meets(f.pre)) r.add(path, `черта «${f.id}»: не выполнено требование`);
+    checkPre(path, f);
     feats.push(f.id);
     if (f.asi) {
       const keys = Object.keys(ab || {});
@@ -431,10 +481,12 @@ export function walkHero(hero, rules, r) {
   if (picks0.origin !== undefined) {
     used0.add('origin');
     if (!opt('origin')) r.add('build.picks.origin', 'своё происхождение выключено (house.opt.origin)');
-    const want = Object.values(raceAsi).sort().join(',');
+    // переносятся только прибавки; уменьшение (кобольд, Сила −2) остаётся на своей характеристике
+    const want = Object.values(raceAsi).filter((v) => v > 0).sort().join(',');
     const got = Object.values(picks0.origin || {}).sort().join(',');
     if (want !== got) r.add('build.picks.origin', `прибавки расы переносятся как есть: ${want}, а тут ${got}`);
     addScores('build.picks.origin', picks0.origin);
+    addScores('build.race', Object.fromEntries(Object.entries(raceAsi).filter(([, v]) => v < 0)));
   } else addScores('build.race', raceAsi);
 
   /** @type {Owned[]} */
@@ -461,6 +513,7 @@ export function walkHero(hero, rules, r) {
     if (!fromOk || !(plain || flex)) r.add(`build.picks.${o.f.id}`, o.f.asi.flex ? `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')} или +2 к одной и +1 к другой` : `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')}`);
     else addScores(`build.picks.${o.f.id}`, a);
   }
+  preLater = [];
   for (const id of resolve('build.picks', q0, picks0, { k: 1, kind: 'build' })) used0.add(id);
   for (const o of raceOwned) for (const m of o.f.mods || []) {
     const sk = /^skill\.prof\.([a-z]+)$/.exec(m.k);
@@ -473,6 +526,7 @@ export function walkHero(hero, rules, r) {
   if (!lv.length) r.add('build.lv', 'нет ни одного уровня');
   if (lv.length > 20) r.add('build.lv', 'уровней больше 20');
   lv.forEach((/** @type {any} */ e, /** @type {number} */ i) => {
+    if (i === 1) flushPre();
     const path = `build.lv[${i}]`;
     charLvl = i + 1;
     if (!shape(r, path, e, ['cls', 'hp'], ['sub', 'picks', 'swap'])) return plan.push([]);
@@ -576,6 +630,7 @@ export function walkHero(hero, rules, r) {
       if (rec) owned.push({ f: rec, kind: 'option', id: rec.id, cls: e.cls, k0: k, ch: sw.c });
     }
   });
+  flushPre();
 
   // особые подарки мастера
   for (const [j, g] of (Array.isArray(b.gain) ? b.gain : []).entries()) {

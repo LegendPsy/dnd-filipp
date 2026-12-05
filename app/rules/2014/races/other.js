@@ -334,11 +334,9 @@ export const kender = {
 export const customLineage = {
   id: 'custom-lineage', n: 'Своё происхождение', en: 'Custom Lineage', book: 'tce', size: 'small', type: 'humanoid',
   speed: { walk: 30 }, langs: ['common'],
-  feats: [
-    { id: 'custom-lineage-feat', n: 'Черта', en: 'Feat', note: 'одна черта на выбор, требованиям которой вы отвечаете; выбор появится вместе с чертами' },
-  ],
   choose: [
     sizeChoice('custom-lineage-size'),
+    { id: 'custom-lineage-feat', n: 'Черта', from: { feats: 'any' } },
     {
       id: 'custom-lineage-ab', n: 'Увеличение характеристики (+2)',
       from: { opts: ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((a) => ({ id: a, n: { str: 'Сила', dex: 'Ловкость', con: 'Телосложение', int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' }[a], mods: [{ k: `ab.${a}`, v: 2 }] })) },

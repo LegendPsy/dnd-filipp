@@ -271,9 +271,9 @@ export const humanVariants = [
     speed: { walk: 30 }, langs: ['common'],
     feats: [
       plus('variant-human-asi', 2),
-      { id: 'variant-human-feat', n: 'Черта', en: 'Feat', note: 'одна черта на выбор: черты внесёт отдельный тред, выбор появится вместе с ними' },
     ],
     choose: [
+      { id: 'variant-human-feat', n: 'Черта', from: { feats: 'any' } },
       { id: 'variant-human-skill', n: 'Навык', from: { skills: 'any' }, count: 1 },
       anyLang('variant-human-language'),
     ],

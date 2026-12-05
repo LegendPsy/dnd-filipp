@@ -7,12 +7,13 @@ import { toDice, showDice, evaluate } from '../../engine/format/formula.js';
 import { BOOKS } from '../../engine/format/dict.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { spells } from '../../rules/2014/spells/index.js';
+import { RACE_SPELLS } from './helpers.js';
 
 const rules = makeRules(rules2014());
 const byId = (/** @type {string} */ id) => rules.spells.get(id);
 
 /** Сколько заклинаний внесено на каждом круге: список чародея dnd.su + нужные происхождениям. */
-const COUNTS = { 0: 30, 1: 37, 2: 49, 3: 36, 4: 25, 5: 24, 6: 20, 7: 13, 8: 7, 9: 8 };
+const COUNTS = { 0: 34, 1: 51, 2: 56, 3: 36, 4: 25, 5: 24, 6: 20, 7: 13, 8: 7, 9: 8 };
 /** Не из списка чародея, но нужны его происхождениям (Божественная душа берёт список жреца, Аберрантный разум — «псионические»). */
 const FOR_ORIGINS = ['sacred-flame', 'cure-wounds', 'inflict-wounds', 'bless', 'bane', 'protection-from-evil-and-good', 'arms-of-hadar',
   'dissonant-whispers', 'alarm', 'calm-emotions', 'aid', 'lesser-restoration',
@@ -28,10 +29,10 @@ test('заклинания: ни одной ошибки формата, id не
   for (const [lvl, n] of Object.entries(COUNTS)) assert.equal(spells.filter((s) => s.lvl === Number(lvl)).length, n, `круг ${lvl}`);
 });
 
-test('каждое заклинание в списке чародея (основном или из «Котла Таши») или нужно происхождению', () => {
+test('каждое заклинание в списке чародея (основном или из «Котла Таши»), нужно происхождению или расе', () => {
   for (const s of spells) {
     const own = s.lists.includes('sorcerer') || (s.listsOpt || []).includes('sorcerer');
-    assert.ok(own || FOR_ORIGINS.includes(s.id), `${s.id}: ни в списке чародея, ни у происхождения`);
+    assert.ok(own || FOR_ORIGINS.includes(s.id) || RACE_SPELLS.includes(s.id), `${s.id}: ни в списке чародея, ни у происхождения, ни у расы`);
   }
   // необязательный список «Котла Таши» у чародея: десять заклинаний (четыре до 3 круга и шесть с 3 по 7), без чародея в основном списке
   const opt = spells.filter((s) => !s.lists.includes('sorcerer') && (s.listsOpt || []).includes('sorcerer')).map((s) => s.id).sort();
@@ -159,9 +160,12 @@ test('платные и особые материальные компонент
   assert.deepEqual(byId('chromatic-orb').mat, { gp: 50 });
   assert.deepEqual(byId('booming-blade').mat, { gp: 0.1 });
   assert.deepEqual(byId('green-flame-blade').mat, { gp: 0.1 });
+  // заклинания рас: золотая пыль и соты с нефритом расходуются
+  assert.deepEqual(byId('arcane-lock').mat, { gp: 25, eat: true });
+  assert.deepEqual(byId('magic-mouth').mat, { gp: 10, eat: true });
   // остальные заклинания 0–2 круга без цены в книге
   const priced = spells.filter((s) => s.lvl <= 2 && s.mat).map((s) => s.id).sort();
-  assert.deepEqual(priced, ['booming-blade', 'chromatic-orb', 'green-flame-blade']);
+  assert.deepEqual(priced, ['arcane-lock', 'booming-blade', 'chromatic-orb', 'green-flame-blade', 'magic-mouth']);
 });
 
 test('книги: откуда заклинание', () => {
@@ -186,4 +190,49 @@ test('спасброски и атаки: какая характеристик�
   assert.equal(byId('flame-blade').atk, 'melee-spell');
   assert.equal(byId('inflict-wounds').atk, 'melee-spell');
   assert.equal(byId('chromatic-orb').dmg[0].t.length, 6);
+});
+
+test('заклинания других классов, нужные расам: цифры по книге', () => {
+  // id → [круг, время, дальность, компоненты, длительность, концентрация, ритуал, спасбросок]
+  /** @type {Record<string, any[]>} */
+  const BOOK = {
+    druidcraft: [0, 'action', 30, 'VS', 'inst', false, false, null],
+    'produce-flame': [0, 'action', 'self', 'VS', '10 min', false, false, null],
+    thaumaturgy: [0, 'action', 30, 'V', 'upto 1 min', false, false, null],
+    'vicious-mockery': [0, 'action', 60, 'V', 'inst', false, false, 'wis'],
+    'animal-friendship': [1, 'action', 30, 'VSM', '24 h', false, false, 'wis'],
+    'armor-of-agathys': [1, 'action', 'self', 'VSM', '1 h', false, false, null],
+    'create-or-destroy-water': [1, 'action', 30, 'VSM', 'inst', false, false, null],
+    'detect-poison-and-disease': [1, 'action', 'self', 'VSM', '10 min', true, true, null],
+    entangle: [1, 'action', 90, 'VS', '1 min', true, false, 'str'],
+    'faerie-fire': [1, 'action', 60, 'V', '1 min', true, false, 'dex'],
+    'hellish-rebuke': [1, 'reaction', 60, 'VS', 'inst', false, false, 'dex'],
+    hex: [1, 'bonus', 90, 'VSM', '1 h', true, false, null],
+    'hunters-mark': [1, 'bonus', 90, 'V', '1 h', true, false, null],
+    'purify-food-and-drink': [1, 'action', 10, 'VS', 'inst', false, true, null],
+    'searing-smite': [1, 'bonus', 'self', 'V', '1 min', true, false, null],
+    'speak-with-animals': [1, 'action', 'self', 'VS', '10 min', false, true, null],
+    'tensers-floating-disk': [1, 'action', 30, 'VSM', '1 h', false, true, null],
+    'unseen-servant': [1, 'action', 60, 'VSM', '1 h', false, true, null],
+    'arcane-lock': [2, 'action', 'touch', 'VSM', 'disp', false, false, null],
+    'branding-smite': [2, 'bonus', 'self', 'V', '1 min', true, false, null],
+    enthrall: [2, 'action', 60, 'VS', '1 min', false, false, 'wis'],
+    'locate-object': [2, 'action', 'self', 'VSM', '10 min', true, false, null],
+    'magic-mouth': [2, '1 min', 30, 'VSM', 'disp', false, true, null],
+    'pass-without-trace': [2, 'action', 'self', 'VSM', '1 h', true, false, null],
+    'spike-growth': [2, 'action', 150, 'VSM', '10 min', true, false, null],
+  };
+  assert.deepEqual(Object.keys(BOOK).sort(), [...RACE_SPELLS].sort());
+  for (const [id, [lvl, time, range, comp, dur, conc, ritual, save]] of Object.entries(BOOK)) {
+    const s = byId(id);
+    assert.deepEqual([s.lvl, s.time, s.range, s.comp, s.dur, !!s.conc, !!s.ritual, s.save?.ab ?? null], [lvl, time, range, comp, dur, conc, ritual, save], id);
+    assert.equal(s.book, 'phb', id);
+  }
+  // урон: Адское возмездие 2к10 огнём (+1к10 за круг), Злая насмешка к4 психической, Сотворение пламени к8 огнём
+  assert.equal(dice(byId('hellish-rebuke').dmg[0].d, { slot: 1 }), '2к10');
+  assert.equal(dice(byId('hellish-rebuke').dmg[0].d, { slot: 3 }), '4к10');
+  assert.equal(dice(byId('vicious-mockery').dmg[0].d, { tier: 4 }), '4к4');
+  assert.equal(dice(byId('produce-flame').dmg[0].d, { tier: 2 }), '2к8');
+  assert.equal(byId('armor-of-agathys').thp, '5*slot');
+  assert.equal(byId('hellish-rebuke').when, 'damage');
 });

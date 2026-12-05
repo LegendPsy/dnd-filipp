@@ -1,11 +1,37 @@
 // Предыстории остальных книг: Бигби, Книга многих вещей, Эберрон, Уайлдмаунт, Мифические одиссеи Тероса, Плейнскейп,
 // Spelljammer, Ван Рихтен, Драконье копьё, Призраки Солёного Болота, Стриксхейвен, Гробница Аннигиляции, Ведьмосвет.
-// Черты, которые предыстория даёт, пока только отмечены словами: вещи-черты вносятся отдельным шагом (feats: []),
-// заклинания факультетов Стриксхейвена тоже пока заметкой — их внесёт тред заклинаний.
+// Черты, которые предыстория даёт, пока только отмечены словами: формат выбора черты есть, сами черты внесёт E8 (feats: []),
+// заклинания факультетов Стриксхейвена тоже пока заметкой (вместе с чертой «Поступивший в Стриксхейвен», E8).
 import { feat, langAny, langOf, toolPick, skillPick, named, MUSIC, ARTISAN } from './common.js';
 
 /** Школьная униформа Стриксхейвена. */
 const uniform = named('Школьная униформа');
+
+/** Владение инструментами. @param {string[]} ids */
+const tools = (ids) => ids.map((id) => ({ k: `prof.tool.${id}` }));
+/** Дом Эберрона из таблицы владений инструментами «Агента Дома»: два владения; «один игровой набор» или «один музыкальный инструмент» — выбор. */
+const house = (/** @type {string} */ id, /** @type {string} */ n, /** @type {string} */ en, /** @type {string[]} */ ids, /** @type {'gaming'|'music'|null} */ pick = null) => {
+  /** @type {any} */
+  const o = { id: `house-${id}`, n: `Дом ${n}`, en: `House ${en}`, mods: tools(ids) };
+  if (pick) o.choose = [toolPick(`house-${id}-${pick}`, pick === 'music' ? MUSIC : 'gaming', pick === 'music' ? 'Музыкальный инструмент' : 'Игровой набор')];
+  return o;
+};
+/** Таблица «Владения инструментами Домов» (ERLW, сверено с книгой). */
+const HOUSES = [
+  house('cannith', 'Каннит', 'Cannith', ['alchemists-supplies', 'tinkers-tools']),
+  house('deneith', 'Денейт', 'Deneith', ['vehicles-land'], 'gaming'),
+  house('ghallanda', 'Галланда', 'Ghallanda', ['brewers-supplies', 'cooks-utensils']),
+  house('jorasco', 'Йораско', 'Jorasco', ['alchemists-supplies', 'herbalism-kit']),
+  house('kundarak', 'Кундарак', 'Kundarak', ['thieves-tools', 'tinkers-tools']),
+  house('lyrandar', 'Лирандар', 'Lyrandar', ['navigators-tools', 'vehicles-water', 'vehicles-air']),
+  house('medani', 'Медани', 'Medani', ['disguise-kit', 'thieves-tools']),
+  house('orien', 'Ориен', 'Orien', ['vehicles-land'], 'gaming'),
+  house('phiarlan', 'Фиарлан', 'Phiarlan', ['disguise-kit'], 'music'),
+  house('sivis', 'Сивис', 'Sivis', ['calligraphers-supplies', 'forgery-kit']),
+  house('tharashk', 'Тарашк', 'Tharashk', ['thieves-tools'], 'gaming'),
+  house('thuranni', 'Туранни', 'Thuranni', ['poisoners-kit'], 'music'),
+  house('vadalis', 'Вадалис', 'Vadalis', ['herbalism-kit', 'vehicles-land']),
+];
 
 /** @type {any[]} */
 export const other = [
@@ -38,8 +64,7 @@ export const other = [
   // ——— Эберрон ———
   {
     book: 'erlw', id: 'house-agent', n: 'Агент Дома', en: 'House Agent', skills: ['investigation', 'persuasion'],
-    note: 'Два инструмента выбираются из таблицы владений инструментами своего Дома; таблица пока не внесена, поэтому предложен любой инструмент',
-    choose: [toolPick('house-agent-tools', 'any', 'Инструменты Дома', 2)],
+    choose: [{ id: 'house-agent-house', n: 'Твой Дом', from: { opts: HOUSES } }],
     equip: [{ id: 'fine-clothes' }, { id: 'signet-ring' }, named('Документ, удостоверяющий личность'), { id: 'pouch' }],
     gold: '20 gp', feats: [feat('house-connections', 'Связь с Домом')],
   },

@@ -204,6 +204,11 @@ export function creator(bundle, opt = {}) {
         .map((it) => ({ id: it.id, n: it.n }));
     }
     if (f.dmg) return f.dmg.map((/** @type {string} */ t) => ({ id: t, n: /** @type {Record<string,string>} */ (D.DAMAGE)[t] || t }));
+    if (f.feats) {
+      return [...rules.feats.values()]
+        .filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(dr, x))
+        .map((x) => ({ id: x.id, n: x.n }));
+    }
     if (f.creatures) return [...rules.creatures.values()].filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
     if (f.spells) {
       let lvls = Array.isArray(f.spells.lvl) ? f.spells.lvl : [];
@@ -221,7 +226,7 @@ export function creator(bundle, opt = {}) {
 
   /**
    * Годится ли каждый кандидат: пробный проход формата с этим ответом.
-   * @param {Draft} dr @param {any} d @param {Array<{id:string}>} cands
+   * @param {Draft} dr @param {any} d @param {Array<{id:string, value?:any}>} cands
    * @returns {Set<string>} id, которые формат отверг
    */
   const rejected = (dr, d, cands) => {
@@ -231,7 +236,7 @@ export function creator(bundle, opt = {}) {
     for (const c of cands) {
       /** @type {Draft} */
       const t = { ...dr, picks0: { ...dr.picks0 }, picks1: { ...dr.picks1 } };
-      (d.lv ? t.picks1 : t.picks0)[d.id] = d.n === 1 ? c.id : [c.id];
+      (d.lv ? t.picks1 : t.picks0)[d.id] = c.value !== undefined ? c.value : d.n === 1 ? c.id : [c.id];
       const sink = new Sink();
       walkHero(heroOf(t), rules, sink);
       const mark = `«${c.id}»`;
@@ -242,6 +247,17 @@ export function creator(bundle, opt = {}) {
 
   /** Ответ на выбор списком. @param {any} v */
   const asList = (v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);
+  /** id черты из ответа: 'lucky' или {feat:'observant', ab:{…}}. @param {any} v @returns {string|undefined} */
+  const featId = (v) => (typeof v === 'string' ? v : v && typeof v === 'object' && !Array.isArray(v) ? v.feat : undefined);
+  /** Выбор черты требует черт, а их в наборе нет: такую расу или предысторию пока не выбрать. @param {any} rec */
+  const wantsFeat = (rec) => {
+    const own = [...(rec?.choose || []), ...(rec?.feats || []).flatMap((/** @type {any} */ f) => f.choose || [])];
+    return own.some((c) => c.from?.feats && candidatesOfFeats(c.from.feats) === 0);
+  };
+  /** @param {'any'|string[]} list */
+  const candidatesOfFeats = (list) => [...rules.feats.values()].filter((x) => list === 'any' || list.includes(x.id)).length;
+  /** Закрыть вариант, которому нужны ещё не внесённые черты. @param {Option} o @param {any} rec @returns {Option} */
+  const noFeat = (o, rec) => (o.ok && wantsFeat(rec) ? { ...o, ok: false, why: 'Черты ещё не внесены в приложение: выбери другой вариант, этот откроется вместе с ними.' } : o);
   /** Хранить: один — строкой, несколько — списком. @param {any} d @param {string[]} list */
   const store = (d, list) => (d.n === 1 ? list[0] : list);
 
@@ -281,6 +297,7 @@ export function creator(bundle, opt = {}) {
       return sorted.length >= d.n ? store(d, sorted.slice(0, d.n).map((o) => o.id)) : null;
     }
     if (f.langs || f.tools) return ok.length >= d.n ? store(d, ok.slice(0, d.n).map((o) => o.id)) : null;
+    if (f.feats && ok.length === 1) return ok[0].id; // черта названа прямо — выбирать не из чего
     return null; // кто ты (происхождение, стиль, вид урона) — решает игрок
   };
 
@@ -303,12 +320,32 @@ export function creator(bundle, opt = {}) {
       }
       return o;
     });
-    const value = (d.lv ? dr.picks1 : dr.picks0)[d.id];
+    const raw = (d.lv ? dr.picks1 : dr.picks0)[d.id];
+    const value = d.from?.feats ? featId(raw) : raw;
     const have = asList(value).length;
     return {
       id: d.id, step: stepOf(d), kind: 'pick', title: titleOf(d), n: d.n, options: opts, value,
       rec: advise(dr, d, opts), need: true, done: have === d.n,
       todo: have === d.n ? undefined : d.n - have === 1 ? 'Выбери ещё один вариант.' : `Выбери ещё ${d.n - have}.`,
+    };
+  };
+
+  /**
+   * Полуторная черта (+1 к характеристике и умение): после выбора черты — вопрос «+1 к чему».
+   * @param {Draft} dr @param {any} d @param {import('./steps.js').StepId} step @returns {Question|null}
+   */
+  const halfFeatQuestion = (dr, d, step) => {
+    const raw = (d.lv ? dr.picks1 : dr.picks0)[d.id];
+    const f = rules.feats.get(featId(raw) || '');
+    if (!f?.asi) return null;
+    const v = raw && typeof raw === 'object' ? raw.ab : undefined;
+    const order = abOrder(dr);
+    const recAb = [...f.asi.from].sort((a, b) => order.indexOf(a) - order.indexOf(b)).slice(0, f.asi.n);
+    return {
+      id: `plus:${d.id}`, step, kind: 'plus', title: f.n, n: f.asi.n, value: v,
+      rec: Object.fromEntries(recAb.map((a) => [a, 1])), need: true, flex: false,
+      options: f.asi.from.map((/** @type {string} */ a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true })),
+      done: !!v && Object.keys(v).length === f.asi.n,
     };
   };
 
@@ -323,7 +360,11 @@ export function creator(bundle, opt = {}) {
     const race = dr.race ? rules.races.get(dr.race) : null;
     const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
     const { d0, d1 } = dues(dr);
-    const pickQs = [...d0, ...d1].map((d) => dueQuestion(dr, d));
+    const pickQs = [...d0, ...d1].flatMap((d) => {
+      const q = dueQuestion(dr, d);
+      const half = d.from?.feats ? halfFeatQuestion(dr, d, q.step) : null;
+      return half ? [q, half] : [q];
+    });
     /** @param {string} step */
     const picksOf = (step) => pickQs.filter((q) => q.step === step);
 
@@ -344,7 +385,7 @@ export function creator(bundle, opt = {}) {
     // 3 род
     push({
       id: 'race', step: 'race', kind: 'race', title: 'Раса', n: 1, value: dr.race, rec: null, need: true,
-      options: [...rules.races.values()].map((r) => ({ id: r.id, n: r.n, ok: allowed(dr, r) })),
+      options: [...rules.races.values()].map((r) => noFeat({ id: r.id, n: r.n, ok: allowed(dr, r) }, r)),
     });
     if (race?.subs?.length) {
       push({
@@ -388,7 +429,7 @@ export function creator(bundle, opt = {}) {
     push({
       id: 'bg', step: 'past', kind: 'bg', title: 'Предыстория', n: 1, value: dr.bg,
       rec: qbg && rules.backgrounds.has(qbg) && allowed(dr, rules.backgrounds.get(qbg)) ? qbg : null, need: true,
-      options: [...rules.backgrounds.values()].map((g) => ({ id: g.id, n: g.n, ok: allowed(dr, g) })),
+      options: [...rules.backgrounds.values()].map((g) => noFeat({ id: g.id, n: g.n, ok: allowed(dr, g) }, g)),
     });
     qs.push(...picksOf('past'));
     // 6 умения
@@ -476,6 +517,14 @@ export function creator(bundle, opt = {}) {
             }
             continue;
           }
+          if (d.from?.feats) {
+            const fid = featId(picks[key]) || '';
+            if (rejected(dr, d, [{ id: fid, value: picks[key] }]).has(fid) && rejected(dr, d, [{ id: fid }]).has(fid)) {
+              delete picks[key];
+              changed = true;
+            }
+            continue;
+          }
           const bad = rejected(dr, d, asList(picks[key]).map((id) => ({ id })));
           const keep = asList(picks[key]).filter((x) => !bad.has(x)).slice(0, d.n);
           if (keep.length !== asList(picks[key]).length) {
@@ -499,6 +548,13 @@ export function creator(bundle, opt = {}) {
     }
     for (const k of Object.keys(dr.gear.pick)) if (!live.has(k)) delete dr.gear.pick[k];
     return dr;
+  };
+
+  /** Выбор черты по id (для вопроса «+1» полуторной черты). @param {Draft} dr @param {string} id */
+  const featChoice = (dr, id) => {
+    const { d0: q0, d1: q1 } = dues(dr);
+    const d = [...q0, ...q1].find((x) => x.id === id && x.from?.feats);
+    return d ? { d, picks: d.lv ? dr.picks1 : dr.picks0 } : null;
   };
 
   /** id умений расы с «+1 на выбор». @param {Draft} dr */
@@ -547,7 +603,14 @@ export function creator(bundle, opt = {}) {
       case 'vibe': dr.vibe = none ? null : value === true || value === 'yes'; break;
       case 'gold': throw new Error('золото не выбирают, его бросают: roll(d, "gold")');
       default:
-        if (id.startsWith('plus:')) {
+        if (id.startsWith('plus:') && featChoice(dr, id.slice(5))) {
+          const fid = id.slice(5);
+          const { picks } = /** @type {{picks:Record<string, any>}} */ (featChoice(dr, fid));
+          const f = rules.feats.get(featId(picks[fid]) || '');
+          if (!f?.asi) throw new Error(`вопроса «${id}» сейчас нет: черта ещё не выбрана или не даёт +1`);
+          const ab = none ? null : Object.fromEntries(asList(Array.isArray(value) ? value : typeof value === 'string' ? [value] : Object.keys(value)).map((a) => [a, 1]));
+          picks[fid] = ab ? { feat: f.id, ab } : f.id;
+        } else if (id.startsWith('plus:')) {
           const fid = id.slice(5);
           if (!raceAsiIds(dr).includes(fid)) throw new Error(`вопроса «${id}» сейчас нет`);
           if (none) delete dr.picks0[fid];
@@ -566,7 +629,11 @@ export function creator(bundle, opt = {}) {
           if (!d) throw new Error(`вопроса «${id}» сейчас нет`);
           const picks = d.lv ? dr.picks1 : dr.picks0;
           if (none || !asList(value).length) delete picks[id];
-          else picks[id] = store(d, asList(value));
+          else if (d.from?.feats) {
+            // черта: строкой; если та же полуторная черта уже с прибавкой, прибавка остаётся
+            const fid = featId(value);
+            picks[id] = value && typeof value === 'object' ? value : featId(picks[id]) === fid ? picks[id] : fid;
+          } else picks[id] = store(d, asList(value));
         }
     }
     return prune(dr);
