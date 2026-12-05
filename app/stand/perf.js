@@ -59,11 +59,12 @@ const TUNES = [
   ['off', []],
   ['scissor', ['scissor']],
   ['kids', ['scissor', 'kids']],
-  ['all', ['scissor', 'kids', 'cache']],
-  ['split', ['scissor', 'kids', 'cache', 'split']],
+  ['cache', ['scissor', 'kids', 'cache']],
+  ['all', ['scissor', 'kids', 'cache', 'early']],
+  ['split', ['scissor', 'kids', 'cache', 'early', 'split']],
 ];
 /** Все выключатели ускорений движка, для адреса ?off=…. */
-const SWITCHES = ['scissor', 'kids', 'split', 'cache'];
+const SWITCHES = ['scissor', 'kids', 'split', 'cache', 'early'];
 const ALL_OFF = SWITCHES.join(',');
 /** Какими видами замер бьёт ещё и по самой панели (покрытие во всю панель, дорогой и дешёвый материал). */
 export const PANEL_KINDS = ['acid', 'blunt', 'cold'];
