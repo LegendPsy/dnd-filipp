@@ -821,7 +821,7 @@ export function derive(hero, rulesIn, opt = {}) {
       out.bySlot = true;
     }
     if (a.use) out.res = a.id;
-    if (a.pay) out.pay = a.pay.map((/** @type {any} */ p) => ({ ...p, n: p.n === undefined ? 1 : typeof p.n === 'number' || p.n === 'n' ? p.n : p.n }));
+    if (a.pay) out.pay = a.pay.map((/** @type {any} */ p) => ({ ...p, n: p.n === undefined ? 1 : p.n, ...(typeof p.max === 'string' ? { max: calc(p.max, ow) } : {}) }));
     if (a.if) {
       const ok = splitIf(a.if, sctx, subst);
       // условие по хитам («Неземное восстановление»: хитов не больше половины) решается сейчас же
@@ -838,9 +838,11 @@ export function derive(hero, rulesIn, opt = {}) {
         half: a.save.half, ...(later ? { dcF: a.save.dc } : {}),
       };
     }
-    if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: dice(d.d, ow), t: Array.isArray(d.t) ? d.t : subst(d.t) }));
-    if (a.heal) out.heal = dice(a.heal, ow);
-    if (a.thp) out.thp = dice(a.thp, ow);
+    // формула от потраченного «n» («Бальзам Летнего двора»: столько к6, сколько костей потрачено) считается в момент действия
+    const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n');
+    if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? d.t : subst(d.t) }));
+    if (a.heal) out.heal = byN(a.heal) ? a.heal : dice(a.heal, ow);
+    if (a.thp) out.thp = byN(a.thp) ? a.thp : dice(a.thp, ow);
     if (a.roll) {
       try {
         out.roll = diceText(toDice(subst(a.roll), varsFor(ow)));

@@ -51,7 +51,7 @@ function scaleDur(dur, mul) {
     return durText(Math.min(86400, s * mul));
 }
 function pay(c, list, o) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l;
     const paid = {};
     const st = c.st;
     const sh = c.sheet();
@@ -60,21 +60,22 @@ function pay(c, list, o) {
         const amt = (_b = p.n) !== null && _b !== void 0 ? _b : ((_c = p.charges) !== null && _c !== void 0 ? _c : p.hp);
         if (amt === 'n') {
             n = o.opts.n;
+            const max = p.max === undefined ? undefined : c.num(p.max, o.owner, {});
             if (!Number.isInteger(n))
-                c.no('need', 'Сколько потратить?', { need: { field: 'n', n: 'Сколько потратить', from: range((_e = p.min) !== null && _e !== void 0 ? _e : 1, (_f = p.max) !== null && _f !== void 0 ? _f : 20) } });
-            if ((p.min !== undefined && n < p.min) || (p.max !== undefined && n > p.max))
-                c.no('bad', `Можно потратить от ${(_g = p.min) !== null && _g !== void 0 ? _g : 1} до ${p.max}`);
+                c.no('need', 'Сколько потратить?', { need: { field: 'n', n: 'Сколько потратить', from: range((_e = p.min) !== null && _e !== void 0 ? _e : 1, max !== null && max !== void 0 ? max : 20) } });
+            if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max))
+                c.no('bad', `Можно потратить от ${(_f = p.min) !== null && _f !== void 0 ? _f : 1} до ${max}`);
             paid.n = n;
         }
         else if (amt !== undefined)
-            n = c.num(amt, o.owner, { slot: (_h = o.opts.slot) !== null && _h !== void 0 ? _h : 0 });
+            n = c.num(amt, o.owner, { slot: (_g = o.opts.slot) !== null && _g !== void 0 ? _g : 0 });
         if (p.res) {
             const r = sh.res[p.res];
             if (r === null || r === void 0 ? void 0 : r.free)
                 continue;
             if (!r || r.left < n)
-                c.no('no-res', `Не хватает: «${(_j = r === null || r === void 0 ? void 0 : r.n) !== null && _j !== void 0 ? _j : p.res}» осталось ${(_k = r === null || r === void 0 ? void 0 : r.left) !== null && _k !== void 0 ? _k : 0}, нужно ${n}. Вернётся: ${onText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
-            st.res = { ...(st.res || {}), [p.res]: (((_l = st.res) === null || _l === void 0 ? void 0 : _l[p.res]) || 0) + n };
+                c.no('no-res', `Не хватает: «${(_h = r === null || r === void 0 ? void 0 : r.n) !== null && _h !== void 0 ? _h : p.res}» осталось ${(_j = r === null || r === void 0 ? void 0 : r.left) !== null && _j !== void 0 ? _j : 0}, нужно ${n}. Вернётся: ${onText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
+            st.res = { ...(st.res || {}), [p.res]: (((_k = st.res) === null || _k === void 0 ? void 0 : _k[p.res]) || 0) + n };
             c.emit('res.spend', { res: p.res, n });
         }
         else if (p.slot !== undefined) {
@@ -94,7 +95,7 @@ function pay(c, list, o) {
         else if (p.charges !== undefined) {
             const ch = o.item ? sh.charges[o.item] : undefined;
             if (!ch || ch.left < n)
-                c.no('no-charges', `Зарядов осталось ${(_m = ch === null || ch === void 0 ? void 0 : ch.left) !== null && _m !== void 0 ? _m : 0}, нужно ${n}. Вернутся на рассвете`, { go: 'rest.long' });
+                c.no('no-charges', `Зарядов осталось ${(_l = ch === null || ch === void 0 ? void 0 : ch.left) !== null && _l !== void 0 ? _l : 0}, нужно ${n}. Вернутся на рассвете`, { go: 'rest.long' });
             const it = c.h.bag.items.find((x) => x.uid === o.item);
             it.ch = (it.ch || 0) + n;
             c.emit('charge.spend', { uid: o.item, n });

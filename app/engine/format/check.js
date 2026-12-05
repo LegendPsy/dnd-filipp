@@ -390,7 +390,9 @@ function cost(r, path, c, ctx) {
   if (c.slot !== undefined && c.slot !== 'any' && !(isInt(c.slot) && c.slot >= 1 && c.slot <= 9)) r.add(path, 'ячейка: круг 1–9 или any');
   for (const k of ['hp', 'charges', 'n']) if (c[k] !== undefined && c[k] !== 'n') num(r, `${path}.${k}`, c[k], ctx);
   if (c.hd !== undefined && !(isInt(c.hd) && c.hd > 0)) r.add(path, 'кости хитов числом');
-  for (const k of ['min', 'max']) if (c[k] !== undefined && !isInt(c[k])) r.add(`${path}.${k}`, 'ждал целое');
+  if (c.min !== undefined && !isInt(c.min)) r.add(`${path}.min`, 'ждал целое');
+  // предел — целое или формула («не больше половины уровня друида»)
+  if (c.max !== undefined && !isInt(c.max)) num(r, `${path}.max`, c.max, ctx);
   if (c.at !== undefined && !(isInt(c.at) && c.at >= 1 && c.at <= 20)) r.add(path + '.at', 'уровень 1–20');
 }
 

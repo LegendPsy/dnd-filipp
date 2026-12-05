@@ -35,7 +35,7 @@ const DRUID_BOOK = [
   [11, 4, 4], [12, 4, 4], [13, 5, 4], [14, 5, 4], [15, 5, 4], [16, 5, 4], [17, 6, 4], [18, 6, 4], [19, 6, 4], [20, 6, 4],
 ];
 
-const CIRCLES = ['circle-of-the-land', 'circle-of-the-moon'];
+const CIRCLES = ['circle-of-the-land', 'circle-of-the-moon', 'circle-of-dreams', 'circle-of-the-shepherd', 'circle-of-spores', 'circle-of-stars', 'circle-of-wildfire'];
 
 /** Лист друида круга sub на уровне L. @param {string} sub @param {number} L */
 function at(sub, L) {
@@ -63,7 +63,7 @@ function run(hero, cmds, vals = []) {
 /** Код отказа команды. @param {any} hero @param {any} cmd */
 const refused = (hero, cmd) => apply(hero, cmd, rules, { src: () => 0 }).no?.code;
 
-test('в rules/2014 друид и два круга «Книги игрока»; подставной набор без ошибок', () => {
+test('в rules/2014 друид и семь кругов (PHB, XGE, TCE); подставной набор без ошибок', () => {
   const b = rules2014();
   assert.ok(b.classes.some((/** @type {any} */ c) => c.id === 'druid'));
   assert.deepEqual(b.subclasses.filter((/** @type {any} */ s) => s.cls === 'druid').map((/** @type {any} */ s) => s.id), CIRCLES);
@@ -197,4 +197,76 @@ test('Круг Земли: Защита природы — иммунитет к
   assert.ok(sh.defense.cimm.includes('poisoned'));
   assert.ok(sh.defense.immune.includes('disease'));
   assert.ok(!sh.defense.cimm.includes('charmed'), 'очарование — только от элементалей и фей: подсказка, не всегда');
+});
+
+/** Действие листа по id. @param {any} sh @param {string} id */
+const act = (sh, id) => sh.acts.find((/** @type {any} */ a) => a.id === id);
+
+test('Круг Снов: запас к6 = уровень друида, Скрытые тропы = мод. Мудрости, Бродящий в снах раз в день', () => {
+  const { sh } = at('circle-of-dreams', 14);
+  assert.equal(sh.res['summer-balm'].max, 14);
+  assert.equal(sh.res['hidden-paths'].max, 2);
+  assert.equal(sh.res['walker-in-dreams'].max, 1);
+  assert.deepEqual(['dream', 'scrying', 'teleportation-circle'].map((x) => act(sh, `walker-in-dreams-${x}`)?.spell), ['dream', 'scrying', 'teleportation-circle']);
+  const { hero } = at('circle-of-dreams', 6);
+  assert.equal(refused(hero, { t: 'use', act: 'balm-of-the-summer-court', opts: { n: 4, self: true } }), 'bad', 'на 6 уровне — не больше 3 костей');
+  hero.state.hp.cur = 10;
+  const r = run(hero, [{ t: 'use', act: 'balm-of-the-summer-court', opts: { n: 3, self: true } }], [6, 5, 4]);
+  assert.equal(r.hero.state.res['summer-balm'], 3, 'потрачено 3 кости из 6');
+  assert.equal(r.hero.state.hp.cur, 25, '10 + 6 + 5 + 4');
+  assert.equal(r.hero.state.hp.temp, 3, 'временный хит за каждую кость');
+});
+
+test('Круг Пастыря: Сильван, Разговор с животными по желанию, дух-тотем раз до короткого отдыха', () => {
+  const { sh, hero } = at('circle-of-the-shepherd', 2);
+  assert.ok(sh.langs.includes('sylvan'));
+  assert.ok(sh.spells.some((/** @type {any} */ x) => x.id === 'speak-with-animals'));
+  assert.equal(sh.res['spirit-totem'].max, 1);
+  const r = run(hero, [{ t: 'use', act: 'spirit-totem-bear' }]);
+  assert.equal(refused(r.hero, { t: 'use', act: 'spirit-totem-hawk' }), 'no-res');
+  assert.equal(Number(act(sh, 'spirit-totem-bear').thp), 7, 'временные хиты 5 + уровень друида');
+  assert.equal(act(at('circle-of-the-shepherd', 14).sh, 'faithful-summons').spell, 'conjure-animals');
+});
+
+test('Круг Спор: Ореол 1к4 → 2к4 → 3к4 → 4к4, вдвое при сущности; сущность 4 врем. хита за уровень; Грибное тело', () => {
+  const dice = (/** @type {number} */ L, /** @type {string} */ id) => act(at('circle-of-spores', L).sh, id)?.dmg?.[0]?.d;
+  assert.deepEqual([2, 6, 10, 14].map((L) => dice(L, 'halo-of-spores')), ['1d4', '2d4', '3d4', '4d4']);
+  assert.deepEqual([2, 14].map((L) => dice(L, 'halo-of-spores-symbiotic')), ['2d4', '8d4']);
+  const { hero, sh } = at('circle-of-spores', 6);
+  assert.equal(Number(act(sh, 'symbiotic-entity').thp), 24);
+  const r = run(hero, [{ t: 'use', act: 'symbiotic-entity' }]);
+  assert.equal(r.hero.state.hp.temp, 24);
+  assert.equal(r.hero.state.res['wild-shape'], 1, 'тратит Дикий облик');
+  assert.equal(sh.res['fungal-infestation'].max, 2);
+  const s14 = at('circle-of-spores', 14).sh;
+  for (const k of ['blinded', 'deafened', 'frightened', 'poisoned']) assert.ok(s14.defense.cimm.includes(k), k);
+  const s2 = at('circle-of-spores', 2).sh;
+  assert.ok(s2.spells.some((/** @type {any} */ x) => x.id === 'chill-touch'), 'Леденящее прикосновение со 2 уровня');
+});
+
+test('Круг Звёзд: Направляющий снаряд без ячейки = бонус мастерства; Лучник 1к8 → 2к8; сопротивление в облике с 14', () => {
+  const s2 = at('circle-of-stars', 2).sh;
+  assert.equal(s2.res['guiding-bolt'].max, 2);
+  assert.ok(s2.spells.some((/** @type {any} */ x) => x.id === 'guidance'));
+  const archer = (/** @type {number} */ L) => {
+    const r = run(at('circle-of-stars', L).hero, [{ t: 'use', act: 'starry-form-archer' }]);
+    return act(derive(r.hero, rules), 'starry-archer-shot')?.dmg?.[0]?.d;
+  };
+  assert.deepEqual([2, 10].map(archer), ['1d8 + 2', '2d8 + 2']);
+  assert.equal(at('circle-of-stars', 6).sh.res['cosmic-omen'].max, 3);
+  const { hero } = at('circle-of-stars', 14);
+  const r = run(hero, [{ t: 'use', act: 'starry-form-dragon' }]);
+  const sh = derive(r.hero, rules);
+  for (const t of ['blunt', 'pierce', 'slash']) assert.ok(sh.defense.res.includes(t), t);
+  assert.equal(sh.speed.fly, 20, 'Дракон с 10 уровня: полёт 20');
+  assert.equal(r.hero.state.res['wild-shape'], 1);
+});
+
+test('Круг Дикого Огня: заклинания круга со 2 уровня; дух за Дикий облик; Прижигающее пламя = бонус мастерства', () => {
+  const s2 = at('circle-of-wildfire', 2).sh;
+  const prep = s2.spells.filter((/** @type {any} */ x) => x.how === 'prepared').map((/** @type {any} */ x) => x.id).sort();
+  assert.deepEqual(prep, ['burning-hands', 'cure-wounds']);
+  assert.deepEqual(act(s2, 'summon-wildfire-spirit').pay, [{ res: 'wild-shape', n: 1 }]);
+  assert.equal(at('circle-of-wildfire', 10).sh.res['cauterizing-flames'].max, 4);
+  assert.equal(act(at('circle-of-wildfire', 10).sh, 'cauterizing-flames-heal').heal, '2d10 + 2');
 });
