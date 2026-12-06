@@ -2,6 +2,7 @@
 // Исходник: engine/core/life.js
 import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
+import { summonsGone } from './summons.js';
 export function breakConc(c, why) {
     const st = c.st;
     if (!st.conc)
@@ -13,6 +14,7 @@ export function breakConc(c, why) {
     c.emit('conc.break', { id: conc.id });
     for (const a of gone)
         c.emit('act.off', { id: a.id });
+    summonsGone(c, [conc.id, ...gone.map((a) => a.id)]);
     if (why)
         c.out.concWhy = why;
     c.dirty();
@@ -475,6 +477,7 @@ export function endAct(c, a) {
     c.emit('act.off', { id: a.id });
     if (a.conc && ((_a = st.conc) === null || _a === void 0 ? void 0 : _a.id) === a.id)
         st.conc = null;
+    summonsGone(c, [a.id]);
     c.dirty();
 }
 export function actEnd(c, cmd) {

@@ -1,7 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/things.js
 import * as D from '../format/dict.js';
-import { average } from '../format/formula.js';
 import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
 function newUid(have, pre) {
@@ -301,44 +300,6 @@ export function modeSet(c, cmd) {
     c.st.modes = { ...(c.st.modes || {}), [cmd.mode]: cmd.opt };
     c.emit('mode', { mode: cmd.mode, opt: cmd.opt });
     c.dirty();
-}
-export function summonAdd(c, cmd) {
-    var _a, _b, _c;
-    const x = c.rules.creatures.get(cmd.creature);
-    if (!x)
-        c.no('unknown', 'Такого существа нет в правилах');
-    const sh = c.sheet();
-    if (!c.rules.spells.has(cmd.via) && !sh.acts.some((a) => a.id === cmd.via))
-        c.no('none', 'Призвать можно только своим заклинанием или умением');
-    const st = c.st;
-    st.sum = st.sum || [];
-    let hp = x.hpAvg;
-    if (hp === undefined) {
-        try {
-            hp = Math.floor(average(x.hp, c.vars({}, { slot: (_b = (_a = cmd.opts) === null || _a === void 0 ? void 0 : _a.slot) !== null && _b !== void 0 ? _b : 0 })));
-        }
-        catch (_d) {
-            hp = 1;
-        }
-    }
-    const uids = [];
-    for (let i = 0; i < ((_c = cmd.n) !== null && _c !== void 0 ? _c : 1); i++) {
-        const uid = newUid(st.sum.map((s) => s.uid), 's');
-        const one = { uid, id: x.id, via: cmd.via, hp: { cur: hp, temp: 0 } };
-        if (cmd.opts)
-            one.opts = cmd.opts;
-        st.sum.push(one);
-        uids.push(uid);
-        c.emit('summon.in', { uid, creature: x.id });
-    }
-    c.out.uids = uids;
-}
-export function summonEnd(c, cmd) {
-    const st = c.st;
-    if (!(st.sum || []).some((s) => s.uid === cmd.uid))
-        c.no('none', 'Такого призванного нет');
-    st.sum = st.sum.filter((s) => s.uid !== cmd.uid);
-    c.emit('summon.out', { uid: cmd.uid });
 }
 export function levelUp(c, cmd) {
     const b = c.h.build;

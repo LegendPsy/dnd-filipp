@@ -1073,7 +1073,111 @@ export function derive(hero, rulesIn, opt = {}) {
 
   // ——— облик зверя ———
   if (st.form) sheet.form = formSheet(sheet, st.form, rules, { calc, dice, sum, flag, most, mul, varsFor, sctx, subst, bag });
+
+  // ——— призванные ———
+  /** @type {any[]} */
+  sheet.sum = (st.sum || []).map((/** @type {any} */ s) => summonSheet(s, rules, varsFor, problems));
   return sheet;
+}
+
+/**
+ * Лист призванного (карта механик П1): цифры существа посчитаны от круга ячейки и героя (Сл и атака заклинаний,
+ * бонус мастерства), выборы существа подставлены, что потрачено в его ходу.
+ * @param {any} s state.sum[] @param {any} rules @param {any} varsFor @param {string[]} problems
+ */
+function summonSheet(s, rules, varsFor, problems) {
+  const x = rules.creatures.get(s.id);
+  if (!x) return { uid: s.uid, id: s.id, missing: true, hp: s.hp };
+  const ow = { kind: 'creature', id: x.id, cls: s.cls, slot: s.slot ?? 0 };
+  const sub = makeSubst(rules, new Map(Object.entries(s.pick || {}).map(([k, v]) => [k, [String(v)]]))).sub;
+  const vars = varsFor(ow, { slot: s.slot ?? 0 });
+  /** @param {any} f */
+  const num = (f) => {
+    if (f === undefined || f === null) return null;
+    if (typeof f === 'number') return f;
+    try {
+      return evaluate(sub(f), vars);
+    } catch (err) {
+      problems.push(`призванный ${x.id}: «${f}»: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }
+  };
+  /** @param {any} f */
+  const dice = (f) => {
+    try {
+      return diceText(toDice(sub(String(f)), vars));
+    } catch (err) {
+      problems.push(`призванный ${x.id}: «${f}»: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }
+  };
+  /** @param {any} v */
+  const list = (v) => {
+    if (v === undefined) return [];
+    const out = sub(v);
+    return Array.isArray(out) ? out : out ? [out] : [];
+  };
+  let hpMax = x.hpAvg;
+  if (hpMax === undefined) {
+    try {
+      hpMax = Math.floor(average(sub(x.hp), vars));
+    } catch {
+      hpMax = s.hp.cur;
+    }
+  }
+  /** @type {Record<string, number>} */
+  const mod = {};
+  for (const a of D.ABILITIES) mod[a] = abMod(x.ab[a]);
+  /** @type {Record<string, number>} */
+  const saves = {};
+  for (const a of D.ABILITIES) saves[a] = x.saves?.[a] ?? mod[a];
+  const used = s.used || {};
+  const multi = (x.actions || []).find((/** @type {any} */ a) => a.multi);
+  /** @param {any} a */
+  const usesLeft = (a) => (a.use ? Math.max(0, (num(a.use.n) ?? 0) - (s.uses?.[a.id] || 0)) : undefined);
+  /** @type {any[]} */
+  const attacks = [];
+  /** @type {any[]} */
+  const acts = [];
+  for (const k of ['actions', 'bonus', 'reactions']) {
+    for (const a of x[k] || []) {
+      if (a.multi) continue;
+      const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : a.cost;
+      const dmg = (a.dmg || []).map((/** @type {any} */ d) => ({ d: dice(d.d), t: sub(d.t) }));
+      if (a.atk) {
+        attacks.push({
+          with: a.id, n: a.n, cost, range: a.atk.startsWith('melee') ? 'melee' : 'ranged', reach: a.reach, rng: a.rng,
+          hit: num(a.hit), dmg, inMulti: !!multi?.multi.some((/** @type {any} */ m) => m.a === a.id), note: a.note,
+        });
+      } else {
+        /** @type {any} */
+        const row = { id: a.id, n: a.n, cost, note: a.note };
+        if (a.save) row.save = { ab: a.save.ab, dc: a.save.dc === undefined || a.save.dc === 'spell' ? num('spell.dc') : num(a.save.dc), half: a.save.half || undefined };
+        if (dmg.length) row.dmg = dmg;
+        if (a.heal) row.heal = dice(a.heal);
+        if (a.area) row.area = a.area;
+        if (a.use) row.left = usesLeft(a);
+        if (a.recharge) row.recharge = { at: a.recharge, ready: !(s.rc || []).includes(a.id) };
+        if (a.when) row.when = a.when;
+        acts.push(row);
+      }
+    }
+  }
+  return {
+    uid: s.uid, id: x.id, n: x.n, via: s.via, slot: s.slot, size: x.size, type: x.type,
+    ac: num(x.ac) ?? 10, acNote: x.acNote,
+    hp: { max: hpMax, cur: s.hp.cur, temp: s.hp.temp || 0 },
+    speed: x.speed, scores: x.ab, mod, saves, skills: x.skills || {}, senses: x.senses, langs: x.langs || [],
+    res: list(x.res), imm: list(x.imm), vuln: list(x.vuln), cimm: x.cimm || [],
+    cond: s.cond || [],
+    traits: (x.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note })),
+    attacks, acts,
+    multi: multi ? { id: multi.id, n: multi.n, list: multi.multi.map((/** @type {any} */ m) => ({ a: m.a, n: Math.floor(num(m.n) ?? 1) })) } : null,
+    turn: s.turn ?? 'after-me', order: s.order ?? 'none',
+    on: !!s.on, ordered: !!(s.ord || s.go), go: !!s.go,
+    used: { action: !!used.action, bonus: !!used.bonus, reaction: !!used.reaction, atk: used.atk || {} },
+    pick: s.pick || {},
+  };
 }
 
 /**

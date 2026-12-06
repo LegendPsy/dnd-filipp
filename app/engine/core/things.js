@@ -3,7 +3,6 @@
 // Подробные экраны этого (инвентарь C5, повышение уровня C6, призыв C7) строятся поверх этих команд.
 
 import * as D from '../format/dict.js';
-import { average } from '../format/formula.js';
 import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
 
@@ -277,43 +276,7 @@ export function modeSet(c, cmd) {
   c.dirty();
 }
 
-/** summon.add {creature, n?, via, opts?}: призванные (подробно — тред C7). @param {Ctx} c @param {any} cmd */
-export function summonAdd(c, cmd) {
-  const x = c.rules.creatures.get(cmd.creature);
-  if (!x) c.no('unknown', 'Такого существа нет в правилах');
-  const sh = c.sheet();
-  if (!c.rules.spells.has(cmd.via) && !sh.acts.some((/** @type {any} */ a) => a.id === cmd.via)) c.no('none', 'Призвать можно только своим заклинанием или умением');
-  const st = c.st;
-  st.sum = st.sum || [];
-  let hp = x.hpAvg;
-  if (hp === undefined) {
-    try {
-      hp = Math.floor(average(x.hp, c.vars({}, { slot: cmd.opts?.slot ?? 0 })));
-    } catch {
-      hp = 1;
-    }
-  }
-  /** @type {string[]} */
-  const uids = [];
-  for (let i = 0; i < (cmd.n ?? 1); i++) {
-    const uid = newUid(st.sum.map((/** @type {any} */ s) => s.uid), 's');
-    /** @type {any} */
-    const one = { uid, id: x.id, via: cmd.via, hp: { cur: hp, temp: 0 } };
-    if (cmd.opts) one.opts = cmd.opts;
-    st.sum.push(one);
-    uids.push(uid);
-    c.emit('summon.in', { uid, creature: x.id });
-  }
-  c.out.uids = uids;
-}
-
-/** summon.end {uid}. @param {Ctx} c @param {any} cmd */
-export function summonEnd(c, cmd) {
-  const st = c.st;
-  if (!(st.sum || []).some((/** @type {any} */ s) => s.uid === cmd.uid)) c.no('none', 'Такого призванного нет');
-  st.sum = st.sum.filter((/** @type {any} */ s) => s.uid !== cmd.uid);
-  c.emit('summon.out', { uid: cmd.uid });
-}
+// призванные — в summons.js (summon.add, summon.end и остальные команды призванных)
 
 /**
  * level.up {entry}: новый уровень (запись уровня формата A3). Хиты прибавляются на разницу максимума.
