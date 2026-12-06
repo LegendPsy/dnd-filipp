@@ -10,6 +10,7 @@ const GROUPS = [
     { id: 'weapon', n: 'Оружие и боеприпасы' },
     { id: 'armor', n: 'Доспехи' },
     { id: 'magic', n: 'Магия' },
+    { id: 'treasure', n: 'Сокровища' },
     { id: 'tool', n: 'Инструменты' },
     { id: 'gear', n: 'Снаряжение' },
 ];
@@ -106,6 +107,8 @@ function groupOf(ctx, it) {
         return 'armor';
     if (['focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous'].includes(cat))
         return 'magic';
+    if (['gem', 'art', 'trade', 'trinket'].includes(cat))
+        return 'treasure';
     if (cat === 'tool')
         return 'tool';
     return 'gear';
@@ -490,10 +493,12 @@ export function facts(ctx, it, rec) {
     return dl;
 }
 const ADD_CATS = [
-    { id: 'all', n: 'Всё', has: () => true },
-    { id: 'weapon', n: 'Оружие', has: (r) => r.cat === 'weapon' || r.cat === 'ammo' },
-    { id: 'armor', n: 'Доспехи', has: (r) => r.cat === 'armor' || r.cat === 'shield' },
-    { id: 'magic', n: 'Для магии', has: (r) => r.cat === 'focus' || r.cat === 'potion' },
+    { id: 'all', n: 'Всё', has: (r) => !r.base },
+    { id: 'weapon', n: 'Оружие', has: (r) => !r.base && (r.cat === 'weapon' || r.cat === 'ammo') },
+    { id: 'armor', n: 'Доспехи', has: (r) => !r.base && (r.cat === 'armor' || r.cat === 'shield') },
+    { id: 'magic', n: 'Для магии', has: (r) => !r.base && (r.cat === 'focus' || r.cat === 'potion') },
+    { id: 'wonder', n: 'Волшебные вещи', has: (r) => !r.base && !!r.magic },
+    { id: 'treasure', n: 'Сокровища', has: (r) => ['gem', 'art', 'trade', 'trinket'].includes(r.cat) },
     { id: 'gear', n: 'Снаряжение', has: (r) => r.cat === 'gear' },
     { id: 'tool', n: 'Инструменты', has: (r) => r.cat === 'tool' },
     { id: 'pack', n: 'Наборы', has: (r) => r.cat === 'pack' },

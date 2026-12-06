@@ -357,8 +357,12 @@ export {};
  *   kind?: string, focus?: string, contains?: Array<{id:Id, n?:number}>,
  *   magic?: {rarity:string, attune?:boolean|string, charges?: {max:Num, back?:Formula, on?:Recharge}},
  *   when?: 'worn'|'held'|'attuned'|'carried',
- *   mods?: Mod[], acts?: Act[], spells?: Grant[]
+ *   mods?: Mod[], acts?: Act[], spells?: Grant[],
+ *   base?: {cat:'weapon'|'armor'|'shield'|'ammo'|'focus', of?: Id[]},
+ *   sell?: 'full', curse?: true
  * }} Item
+ * base — основа волшебной вещи: из чего она (без of — любая этой категории); sell — продаётся за полную цену (камни, искусство, товары);
+ * curse — проклята (опознание проклятие не раскрывает).
  */
 
 /**

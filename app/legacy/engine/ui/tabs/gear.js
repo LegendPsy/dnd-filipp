@@ -81,7 +81,7 @@ function hintOf(ctx, it) {
     const atk = attackLine(ctx, it);
     if (atk)
         return atk;
-    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'shield')
+    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'shield' && rec.armor)
         return `Класс Доспеха +${rec.armor.ac}`;
     if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'armor') {
         const a = rec.armor;

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkRules, makeRules } from '../../engine/format/check.js';
 import { rules2014 } from '../../rules/2014/index.js';
-import { items } from '../../rules/2014/items/index.js';
+import { items as allItems, basicItems as items } from '../../rules/2014/items/index.js';
 import { fitsAny } from '../../engine/create/equip.js';
 
 const rules = makeRules(rules2014());
@@ -13,7 +13,7 @@ const it = (/** @type {string} */ id) => /** @type {any} */ (rules.items.get(id)
 test('вещи: ни одной ошибки формата, id не повторяются, всё считается по числам', () => {
   const errs = checkRules(rules2014()).filter((e) => e.startsWith('item '));
   assert.deepEqual(errs, []);
-  assert.equal(new Set(items.map((x) => x.id)).size, items.length);
+  assert.equal(new Set(allItems.map((x) => x.id)).size, allItems.length);
   const by = (/** @type {string} */ cat) => items.filter((x) => x.cat === cat).length;
   assert.equal(by('weapon'), 43);
   assert.equal(by('armor') + by('shield'), 13);

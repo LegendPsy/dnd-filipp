@@ -1448,7 +1448,7 @@ function spellRec(r, s, ctx) {
         oneOf(r, path + '.where', w, ['fight', 'talk', 'road'], 'где показывать');
     doPart(r, path, s, ctx);
 }
-const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'when', 'mods', 'acts', 'spells', 'base'];
+const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'when', 'mods', 'acts', 'spells', 'base', 'sell', 'curse'];
 function itemRec(r, x, ctx) {
     const path = `item ${x.id}`;
     if (!shape(r, path, x, ['id', 'n', 'book', 'cat'], ITEM_FIELDS))
@@ -1532,8 +1532,19 @@ function itemRec(r, x, ctx) {
     if (x.acts !== undefined)
         actList(r, path + '.acts', x.acts, ctx);
     (x.spells || []).forEach((g, i) => grant(r, `${path}.spells[${i}]`, g, ctx));
-    if (x.base !== undefined && shape(r, path + '.base', x.base, ['cat'], []))
-        oneOf(r, path + '.base.cat', x.base.cat, ['weapon', 'armor'], 'основа');
+    if (x.base !== undefined && shape(r, path + '.base', x.base, ['cat'], ['of'])) {
+        oneOf(r, path + '.base.cat', x.base.cat, ['weapon', 'armor', 'shield', 'ammo', 'focus'], 'основа');
+        if (x.base.of !== undefined && !(Array.isArray(x.base.of) && x.base.of.length))
+            r.add(path + '.base.of', 'список основ');
+        for (const id of x.base.of || [])
+            ctx.needItem(r, path + '.base.of', id);
+    }
+    if (x.sell !== undefined && x.sell !== 'full')
+        r.add(path + '.sell', "только 'full': продаётся за полную цену");
+    if (x.sell !== undefined && !D.SELL_FULL.includes(x.cat))
+        r.add(path + '.sell', 'за полную цену продаются только камни, искусство и товары');
+    if (x.curse !== undefined && x.curse !== true)
+        r.add(path + '.curse', 'true: вещь проклята');
 }
 const CREATURE_FIELDS = [...BASE, 'size', 'type', 'sub', 'align', 'ac', 'acNote', 'hp', 'hpAvg', 'hd', 'speed', 'ab', 'saves', 'skills', 'res', 'imm', 'vuln', 'cimm', 'senses', 'langs', 'cr', 'xp', 'pb', 'traits', 'actions', 'bonus', 'reactions', 'legendary', 'choose'];
 function creatureRec(r, x, ctx) {
