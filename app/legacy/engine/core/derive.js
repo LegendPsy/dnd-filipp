@@ -235,7 +235,7 @@ export function derive(hero, rulesIn, opt = {}) {
             pactLvl = (_v = (_u = (_t = (_s = rules.classes.get(cid)) === null || _s === void 0 ? void 0 : _s.cols) === null || _t === void 0 ? void 0 : _t.slot_lvl) === null || _u === void 0 ? void 0 : _u[k - 1]) !== null && _v !== void 0 ? _v : 0;
     }
     const varsFor = (ow, more = {}) => (name) => {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e, _f, _g;
         if (name in more)
             return more[name];
         if (name === 'lvl')
@@ -254,16 +254,18 @@ export function derive(hero, rulesIn, opt = {}) {
             return ow.die;
         if (name === 'hp.max')
             return hpMaxNow;
+        if (name === 'attuned')
+            return (((_a = hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => x.att).length;
         const m = /^(mod|score|col|lvl|speed|x|spell)\.(.+)$/.exec(name);
         if (!m)
             return undefined;
         switch (m[1]) {
             case 'mod': return mod[m[2]];
             case 'score': return scores[m[2]];
-            case 'lvl': return (_a = w.levels[m[2]]) !== null && _a !== void 0 ? _a : 0;
-            case 'col': return ow.cls ? (_d = (_c = (_b = rules.classes.get(ow.cls)) === null || _b === void 0 ? void 0 : _b.cols) === null || _c === void 0 ? void 0 : _c[m[2]]) === null || _d === void 0 ? void 0 : _d[ownerLvl(ow) - 1] : undefined;
-            case 'speed': return (_e = speedNow[m[2]]) !== null && _e !== void 0 ? _e : 0;
-            case 'x': return (_f = xv[m[2]]) !== null && _f !== void 0 ? _f : 0;
+            case 'lvl': return (_b = w.levels[m[2]]) !== null && _b !== void 0 ? _b : 0;
+            case 'col': return ow.cls ? (_e = (_d = (_c = rules.classes.get(ow.cls)) === null || _c === void 0 ? void 0 : _c.cols) === null || _d === void 0 ? void 0 : _d[m[2]]) === null || _e === void 0 ? void 0 : _e[ownerLvl(ow) - 1] : undefined;
+            case 'speed': return (_f = speedNow[m[2]]) !== null && _f !== void 0 ? _f : 0;
+            case 'x': return (_g = xv[m[2]]) !== null && _g !== void 0 ? _g : 0;
             case 'spell': {
                 const c = (ow.cls && casting[ow.cls]) || Object.values(casting)[0];
                 if (!c)

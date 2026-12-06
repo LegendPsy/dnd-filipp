@@ -436,7 +436,7 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap'])) return;
   if (e.id !== undefined && !ID.test(e.id)) r.add(path + '.id', `id «${e.id}» не по форме`);
   if (e.dur !== undefined) dur(r, path + '.dur', e.dur);
   if (e.conc !== undefined && typeof e.conc !== 'boolean') r.add(path + '.conc', 'да/нет');
@@ -445,6 +445,12 @@ function effect(r, path, e, ctx) {
   if (e.acts !== undefined) actList(r, path + '.acts', e.acts, ctx);
   for (const c of e.cond || []) oneOf(r, path + '.cond', c, D.CONDITIONS, 'состояние');
   tags(r, path, e.tags);
+  // одновременно не больше n эффектов со словом tag (вливания изобретателя): лишний снимает самый старый
+  if (e.cap !== undefined && shape(r, path + '.cap', e.cap, ['tag', 'n'], [])) {
+    if (!(e.cap.tag in D.TAGS)) r.add(path + '.cap.tag', `слова «${e.cap.tag}» нет в dict.TAGS`);
+    if (!(e.tags || []).includes(e.cap.tag)) r.add(path + '.cap.tag', 'слово предела должно быть и в tags самого эффекта');
+    num(r, path + '.cap.n', e.cap.n, ctx, { dice: false });
+  }
   // как меняются заклинания героя, пока эффект идёт (с end 'cast-dmg' / 'cast-save' — только следующее подходящее)
   if (e.alter !== undefined) alters(r, path + '.alter', e.alter, ctx);
   // что случается в начале каждого вашего хода, пока эффект идёт
@@ -981,7 +987,7 @@ function castRec(r, path, c) {
   oneOf(r, path + '.slots', c.slots, D.CASTER, 'заклинатель');
   oneOf(r, path + '.list', c.list, D.CLASS_IDS, 'список');
   if (c.from !== undefined && !(isInt(c.from) && c.from >= 1 && c.from <= 20)) r.add(path + '.from', 'уровень 1–20');
-  if (c.focus !== undefined) oneOf(r, path + '.focus', c.focus, ['arcane', 'druid', 'holy', 'music'], 'фокусировка');
+  if (c.focus !== undefined) oneOf(r, path + '.focus', c.focus, ['arcane', 'druid', 'holy', 'music', 'tools'], 'фокусировка');
   if (c.ritual !== undefined) oneOf(r, path + '.ritual', c.ritual, ['prepared', 'book', 'known', false], 'ритуалы');
   if ((c.kind === 'prepared' || c.kind === 'book') && c.prep === undefined) r.add(path, 'готовящему классу нужна формула prep');
   if (c.prep !== undefined && typeof c.prep !== 'string' && typeof c.prep !== 'number') r.add(path + '.prep', 'формула');

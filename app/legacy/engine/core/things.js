@@ -162,7 +162,7 @@ export function itemOff(c, cmd) {
     c.dirty();
 }
 export function itemAttune(c, cmd) {
-    var _a;
+    var _a, _b, _c;
     const it = itemOf(c, cmd.uid);
     const rec = c.rules.items.get(it.id);
     if (!((_a = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _a === void 0 ? void 0 : _a.attune))
@@ -171,8 +171,9 @@ export function itemAttune(c, cmd) {
         c.no('fight', 'Настройка занимает короткий отдых: в бою не успеть', { go: 'fight.end' });
     if (cmd.on) {
         const n = c.h.bag.items.filter((x) => x.att).length;
-        if (!it.att && n >= 3)
-            c.no('three', 'Настроено уже три вещи. Сначала сними настройку с одной');
+        const max = Math.max(3, (_c = (_b = c.sheet().x) === null || _b === void 0 ? void 0 : _b.attune) !== null && _c !== void 0 ? _c : 0);
+        if (!it.att && n >= max)
+            c.no('three', `Настроено уже ${max}. Сначала сними настройку с одной`);
         it.att = true;
     }
     else

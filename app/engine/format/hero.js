@@ -802,7 +802,7 @@ export function checkHero(hero, rules) {
   abilities(r, b);
   const w = walkHero(hero, rules, r);
   state(r, hero, rules, w);
-  bag(r, hero, rules);
+  bag(r, hero, rules, attuneMax(rules, w));
   if (hero.over !== undefined) {
     if (!Array.isArray(hero.over)) r.add('hero.over', 'ждал список правок');
     else r.errs.push(...checkModList(rules, 'hero.over', hero.over.map((/** @type {any} */ m) => {
@@ -1047,8 +1047,24 @@ function state(r, hero, rules, w) {
   }
 }
 
-/** Сумка и деньги. @param {Report} r @param {any} hero @param {Rules} rules */
-function bag(r, hero, rules) {
+/**
+ * Сколько вещей можно настроить: 3, больше — только умением с изменением x.attune (изобретатель: 4, 5, 6).
+ * @param {Rules} rules @param {any} w walkHero
+ */
+function attuneMax(rules, w) {
+  let max = 3;
+  for (const [cid, k] of Object.entries(w.levels || {})) {
+    const cls = rules.classes.get(cid);
+    if (!cls) continue;
+    for (const [f] of featuresAt(rules, cls, /** @type {number} */ (k))) {
+      for (const m of f.mods || []) if (m.k === 'x.attune' && typeof m.v === 'number') max = Math.max(max, m.v);
+    }
+  }
+  return max;
+}
+
+/** Сумка и деньги. @param {Report} r @param {any} hero @param {Rules} rules @param {number} [attMax] */
+function bag(r, hero, rules, attMax = 3) {
   const g = hero.bag;
   if (!shape(r, 'bag', g, ['items', 'money'], [])) return;
   if (!Array.isArray(g.items)) return r.add('bag.items', 'ждал список');
@@ -1098,7 +1114,7 @@ function bag(r, hero, rules) {
       if (hops > g.items.length) r.add(p + '.in', 'вещи лежат друг в друге по кругу');
     }
   });
-  if (att > 3) r.add('bag.items', `настроено ${att} вещей, а можно 3`);
+  if (att > attMax) r.add('bag.items', `настроено ${att} вещей, а можно ${attMax}`);
   if (!isObj(g.money)) return r.add('bag.money', 'ждал {gp: 10, …}');
   for (const [k, v] of Object.entries(g.money)) {
     if (!(k in D.COINS)) r.add('bag.money', `монеты «${k}» нет: cp, sp, ep, gp, pp`);

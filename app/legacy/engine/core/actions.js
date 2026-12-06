@@ -39,6 +39,14 @@ export function addAct(c, a) {
     c.emit('act.on', { id: a.id });
     c.dirty();
 }
+function capEff(c, r, owner, more) {
+    var _b;
+    const { tag, n } = r.eff.cap;
+    const max = Math.max(0, (_b = c.num(n, owner, more)) !== null && _b !== void 0 ? _b : 0);
+    const same = () => (c.st.act || []).filter((a) => { var _b, _c; return a.id !== r.id && (((_c = (_b = actRec(c.rules, a)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.tags) || []).includes(tag); });
+    for (let list = same(); list.length && list.length >= max; list = same())
+        endAct(c, list[0]);
+}
 function startConc(c, id, slot) {
     if (c.st.conc)
         breakConc(c, 'new');
@@ -1099,6 +1107,8 @@ export function use(c, cmd) {
         if (!r.eff)
             continue;
         const left = r.eff.dur === 'inst' ? 'roll' : r.eff.dur;
+        if (r.eff.cap)
+            capEff(c, r, owner, more);
         if (r.eff.conc)
             startConc(c, r.id);
         const o2 = {};

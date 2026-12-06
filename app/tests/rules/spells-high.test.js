@@ -6,10 +6,10 @@ import { makeRules } from '../../engine/format/check.js';
 import { toDice, showDice, evaluate } from '../../engine/format/formula.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { spells as allSpells } from '../../rules/2014/spells/index.js';
-import { WIZARD_IDS, CLERIC_IDS, WARLOCK_IDS, PALADIN_IDS, RANGER_IDS, BARD_IDS } from './helpers.js';
+import { WIZARD_IDS, CLERIC_IDS, WARLOCK_IDS, PALADIN_IDS, RANGER_IDS, BARD_IDS, ARTIFICER_IDS } from './helpers.js';
 
 /** Волшебничьи (F3) проверяет wizard-spells.test.js. */
-const spells = allSpells.filter((s) => !WIZARD_IDS.includes(s.id) && !CLERIC_IDS.includes(s.id) && !WARLOCK_IDS.includes(s.id) && !PALADIN_IDS.includes(s.id) && !RANGER_IDS.includes(s.id) && !BARD_IDS.includes(s.id));
+const spells = allSpells.filter((s) => !WIZARD_IDS.includes(s.id) && !CLERIC_IDS.includes(s.id) && !WARLOCK_IDS.includes(s.id) && !PALADIN_IDS.includes(s.id) && !RANGER_IDS.includes(s.id) && !BARD_IDS.includes(s.id) && !ARTIFICER_IDS.includes(s.id));
 
 const rules = makeRules(rules2014());
 const byId = (/** @type {string} */ id) => rules.spells.get(id);
