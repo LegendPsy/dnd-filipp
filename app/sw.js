@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'ef7994919ca5';
+const VERSION = '072587f2e7ed';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -81,11 +81,11 @@ const FILES = {
  "engine/fx/status.js": "0508a4558e72723b",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "0d2780c56f8fdd8d",
+ "engine/shell/loadmap.js": "ffeb68783897a66b",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "e78b4b769f3ea214",
+ "engine/shell/version.js": "26e370d7abd45019",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -274,7 +274,7 @@ const FILES = {
  "texts/ru/backgrounds/phb-ai.js": "2407316ccd4897ce",
  "texts/ru/backgrounds/scag-ggr.js": "c46061042ad4e880",
  "texts/ru/features/class.js": "3067f40088328b71",
- "texts/ru/features/classes/artificer.js": "347e7aa7f82966c4",
+ "texts/ru/features/classes/artificer.js": "3f3c4acec198e94b",
  "texts/ru/features/classes/barbarian.js": "54a345a77fc80321",
  "texts/ru/features/classes/bard.js": "f56a52407f0c5842",
  "texts/ru/features/classes/cleric-other.js": "90aa19e0946d4e72",
@@ -305,7 +305,7 @@ const FILES = {
  "texts/ru/features/options/elemental-disciplines.js": "9c4733b8f451a63a",
  "texts/ru/features/options/fighting-styles.js": "df788c880f1bb2e2",
  "texts/ru/features/options/index.js": "971038f061e8a6f6",
- "texts/ru/features/options/infusions.js": "8e732a509e8700db",
+ "texts/ru/features/options/infusions.js": "5b4c8cfb529a8010",
  "texts/ru/features/options/invocations.js": "342d07ee8410ac09",
  "texts/ru/features/options/maneuvers.js": "1877a7368c6679eb",
  "texts/ru/features/options/pact-boons.js": "43928f0cd3cc19a5",
