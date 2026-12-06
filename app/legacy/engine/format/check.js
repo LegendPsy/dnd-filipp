@@ -822,8 +822,8 @@ function choice(r, path, c, ctx) {
         if (f.spells.atk !== undefined && f.spells.atk !== true)
             r.add(p + '.spells.atk', 'только true');
         const lv = f.spells.lvl;
-        if (lv !== undefined && lv !== 'slot' && !(Array.isArray(lv) && lv.every((x) => isInt(x) && x >= 0 && x <= 9)))
-            r.add(p + '.spells.lvl', "круги списком [0] или 'slot'");
+        if (lv !== undefined && lv !== 'slot' && lv !== 'slot+0' && !(Array.isArray(lv) && lv.every((x) => isInt(x) && x >= 0 && x <= 9)))
+            r.add(p + '.spells.lvl', "круги списком [0], 'slot' или 'slot+0'");
         for (const s of f.spells.school || [])
             oneOf(r, p + '.spells.school', s, D.SCHOOLS, 'школа');
     }

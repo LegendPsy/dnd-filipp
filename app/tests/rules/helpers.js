@@ -8,6 +8,7 @@ import { paperRules } from '../format/paper/rules.js';
 import { makeRules } from '../../engine/format/check.js';
 import { heroPlan, classSlots } from '../../engine/format/hero.js';
 import { derive } from '../../engine/core/derive.js';
+import { SKILLS } from '../../engine/format/dict.js';
 
 /** Сколько учебных заклинаний чародея на каждом круге (хватает на 15 известных и замены). */
 const FIX_PER_LVL = 8;
@@ -18,7 +19,7 @@ export function fixtureSpells() {
   const out = [];
   for (let lvl = 0; lvl <= 9; lvl++) {
     for (let i = 1; i <= FIX_PER_LVL; i++) {
-      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer', 'druid', 'wizard', 'cleric', 'warlock', 'ranger'] });
+      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer', 'druid', 'wizard', 'cleric', 'warlock', 'ranger', 'bard'] });
     }
   }
   return out;
@@ -121,6 +122,11 @@ export const RANGER_SPELLS = {
 /** Все id из RANGER_SPELLS. */
 export const RANGER_IDS = Object.values(RANGER_SPELLS).flat();
 
+/** Заклинания, внесённые тредом барда: из списка барда всех книг 2014 не было только «Пробуждения разума» (оно и у друида). */
+export const BARD_SPELLS = { 5: ['awaken'] };
+/** Все id из BARD_SPELLS. */
+export const BARD_IDS = Object.values(BARD_SPELLS).flat();
+
 /** Заглушки заклинаний друида из DRUID_SPELLS_LATER. */
 export function druidLaterSpells() {
   return Object.entries(DRUID_SPELLS_LATER).flatMap(([lvl, ids]) => ids.map((id) => ({
@@ -156,7 +162,7 @@ export function standInBundle() {
     ...real,
     races: paper.races, backgrounds: paper.backgrounds, feats: paper.feats,
     // бумажные вещи главнее; из настоящих — только тех, которых на бумаге нет: оружие (владение Песни клинка) и снаряжение волшебника
-    items: [...paper.items, ...real.items.filter((/** @type {any} */ x) => (x.cat === 'weapon' || x.cat === 'ammo' || x.cat === 'tool' || ['scholars-pack', 'spellbook', 'priests-pack', 'scale-mail', 'quiver', 'dungeoneers-pack', 'leather-armor', 'thieves-tools', 'burglars-pack', 'explorers-pack', 'disguise-kit', 'poisoners-kit', 'forgery-kit'].includes(x.id)) && !paper.items.some((/** @type {any} */ p) => p.id === x.id))
+    items: [...paper.items, ...real.items.filter((/** @type {any} */ x) => (x.cat === 'weapon' || x.cat === 'ammo' || x.cat === 'tool' || ['scholars-pack', 'spellbook', 'priests-pack', 'scale-mail', 'quiver', 'dungeoneers-pack', 'leather-armor', 'thieves-tools', 'burglars-pack', 'explorers-pack', 'disguise-kit', 'poisoners-kit', 'forgery-kit', 'diplomats-pack', 'entertainers-pack'].includes(x.id)) && !paper.items.some((/** @type {any} */ p) => p.id === x.id))
       .map((/** @type {any} */ x) => { const { contains, ...rest } = x; return rest; })],
     creatures: [...paper.creatures, ...laterCreatures()],
     spells: mergeSpells(real.spells, paper.spells, surgeSpells(), druidLaterSpells(), fixtureSpells()),
@@ -221,7 +227,7 @@ export function autoPick(hero, rules, due, maxLvl) {
   for (const d of due) {
     const f = d.from;
     if (f.skills) {
-      const list = f.skills === 'any' ? Object.keys(rules.skills || {}) : f.skills;
+      const list = f.skills === 'any' ? Object.keys(SKILLS) : f.skills;
       picks[d.id] = list.filter((/** @type {string} */ s) => !['deception', 'sleight-of-hand'].includes(s) && !taken.has(s)).slice(0, d.n);
     } else if (f.spells?.book) {
       // из книги заклинаний (Мастерство заклинаний, Фирменные заклинания): то, что уже записано выбором книги
@@ -280,7 +286,7 @@ export function autoPick(hero, rules, due, maxLvl) {
 }
 
 /**
- * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; воина: cls 'fighter'; волшебника: cls 'wizard'; жреца: cls 'cleric'; колдуна: cls 'warlock'; паладина: cls 'paladin'; следопыта: cls 'ranger'; плута: cls 'rogue'; варвара: cls 'barbarian'; монаха: cls 'monk') с 1 по 20 уровень, отвечая на выборы.
+ * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; воина: cls 'fighter'; волшебника: cls 'wizard'; жреца: cls 'cleric'; колдуна: cls 'warlock'; паладина: cls 'paladin'; следопыта: cls 'ranger'; плута: cls 'rogue'; варвара: cls 'barbarian'; монаха: cls 'monk'; барда: cls 'bard') с 1 по 20 уровень, отвечая на выборы.
  * Подкласс — на уровне класса sub.at. После каждого уровня — колбэк с героем и листом. Хиты: на 1 уровне максимум, дальше средние.
  * @param {string} sub @param {any} bundle @param {(lvl:number, hero:any, sheet:any) => void} each @param {string} [cls]
  * @param {Record<string, any>} [prefer] свои ответы на выборы по id (остальные — первые подходящие)
@@ -305,6 +311,8 @@ export function walk(sub, bundle, each, cls = 'sorcerer', prefer = {}) {
   if (cls === 'rogue') Object.assign(hero, { id: `walk-rogue-${sub}` }, { build: { ...hero.build, base: { str: 8, dex: 15, con: 14, int: 14, wis: 10, cha: 10 } } });
   // варвар: Сила 15, Ловкость 14, Телосложение 14, Мудрость 12, покупка 27
   if (cls === 'barbarian') Object.assign(hero, { id: `walk-barbarian-${sub}` }, { build: { ...hero.build, base: { str: 15, dex: 14, con: 14, int: 8, wis: 12, cha: 8 } } });
+  // бард: Харизма 15, Ловкость 14, Телосложение 14 (как у чародея)
+  if (cls === 'bard') Object.assign(hero, { id: `walk-bard-${sub}` });
   // монах: Ловкость 15, Мудрость 15, Телосложение 13, покупка 27
   if (cls === 'monk') Object.assign(hero, { id: `walk-monk-${sub}` }, { build: { ...hero.build, base: { str: 10, dex: 15, con: 13, int: 8, wis: 15, cha: 10 } } });
   const at = rules.classes.get(cls).sub.at;
