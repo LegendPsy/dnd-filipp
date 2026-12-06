@@ -9,7 +9,7 @@ import { actRec, durSecs, durText } from './ctx.js';
 import { breakConc, endAct, endOn, healBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
-import { summonsOnTurn, summonsRecharge } from './summons.js';
+import { summonsOnTurn, summonsRecharge, summonsTick } from './summons.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -48,6 +48,7 @@ export function tick(c, s) {
       c.emit('form.out', { over: 0 });
     }
   }
+  summonsTick(c, s);
   c.emit('time', { s });
   c.dirty();
 }
@@ -66,7 +67,8 @@ export function recharge(c, when) {
     const used = st.res[r.id] || 0;
     if (!used) continue;
     let back = 0;
-    if (on.some((/** @type {string} */ w) => when.includes(w))) back = used;
+    // «на рассвете возвращается 1к6 зарядов» (вещи изобретателя): бросок, но не больше потраченного
+    if (on.some((/** @type {string} */ w) => when.includes(w))) back = r.roll ? Math.min(used, c.dice(String(r.roll), { kind: 'charges', of: r.id }).total) : used;
     else for (const w of when) back = Math.max(back, Math.min(used, r.back?.[w] ?? 0));
     // «когда бросаете инициативу, а запас пуст» (Неутомимость, Неутомимый дух, Всегда готовый выстрел)
     if (when.includes('init') && r.left <= 0) back = Math.max(back, Math.min(used, r.back?.['init-empty'] ?? 0));

@@ -182,7 +182,7 @@ export const phantom = {
       // Бонусным действием призрачный облик на 10 минут: полёт 10 футов, парение, атаки по вам с помехой, сквозь существ и предметы
       // как по труднопроходимой местности (закончили ход внутри — 1к10 силовым полем). Раз до продолжительного отдыха или разбить безделушку.
       id: 'ghost-walk', n: 'Призрачная походка', en: 'Ghost Walk',
-      acts: [{ id: 'ghost-walk', n: 'Призрачная походка', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: [{ res: 'soul-trinkets' }], range: 'self', eff: { id: 'ghost-walk', dur: '10 min', mods: [{ k: 'speed.fly', v: 10 }, { k: 'hover' }, { k: 'dis.attacked' }] }, note: 'сквозь существ и предметы как по труднопроходимой местности; закончили ход внутри — 1к10 урона силовым полем; закончить бонусным действием' }],
+      acts: [{ id: 'ghost-walk', n: 'Призрачная походка', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: [{ res: 'soul-trinkets' }], range: 'self', eff: { id: 'ghost-walk', dur: '10 min', mods: [{ k: 'speed.fly', v: 10 }, { k: 'hover' }, { k: 'dis.attacked' }], acts: [{ id: 'ghost-walk-inside', n: 'Ход кончился внутри предмета', cost: 'free', when: 'turn-end', tgt: { self: 'only' }, dmg: [{ d: '1d10', t: 'force' }], note: 'вы закончили ход внутри существа или предмета — получаете этот урон' }] }, note: 'сквозь существ и предметы как по труднопроходимой местности; закончили ход внутри — 1к10 урона силовым полем; закончить бонусным действием' }],
     },
     {
       id: 'deaths-friend', n: 'Друг смерти', en: "Death's Friend",

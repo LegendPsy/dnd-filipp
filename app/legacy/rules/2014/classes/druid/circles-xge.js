@@ -48,7 +48,7 @@ export const circleOfTheShepherd = {
     id: 'circle-of-the-shepherd', n: 'Круг Пастыря', en: 'Circle of the Shepherd', book: 'xge', page: 23, cls: DRUID,
     levels: { 2: ['speech-of-the-woods', 'spirit-totem'], 6: ['mighty-summoner'], 10: ['guardian-spirit'], 14: ['faithful-summons'] },
     feats: [
-        { id: 'speech-of-the-woods', n: 'Язык леса', en: 'Speech of the Woods', mods: [{ k: 'lang.sylvan' }], spells: [{ id: 'speak-with-animals', how: 'innate', ab: 'wis', cls: DRUID }] },
+        { id: 'speech-of-the-woods', n: 'Язык леса', en: 'Speech of the Woods', mods: [{ k: 'lang.sylvan' }] },
         {
             id: 'spirit-totem', n: 'Дух-тотем', en: 'Spirit Totem',
             res: [{ id: 'spirit-totem', n: 'Дух-тотем', max: 1, on: 'short' }],

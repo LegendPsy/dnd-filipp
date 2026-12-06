@@ -50,13 +50,12 @@ const base = [
   inf('armor-of-magical-strength', 'Доспех магической силы', 'Armor of Magical Strength', {
     // доспех (настройка): 6 зарядов; заряд — прибавить Интеллект к проверке или спасброску Силы; реакцией заряд — не быть сбитым с ног;
     // на рассвете 1к6 зарядов
-    res: [{ id: 'magical-strength-charges', n: 'Заряды доспеха магической силы', max: 6, on: 'dawn' }],
+    res: [{ id: 'magical-strength-charges', n: 'Заряды доспеха магической силы', max: 6, on: 'dawn', roll: '1d6' }],
     acts: [
       infuse('armor-of-magical-strength', 'Доспех магической силы', undefined, 'доспех, с настройкой'),
       { id: 'magical-strength-boost', n: 'Магическая сила', cost: 'free', if: ON('armor-of-magical-strength'), pay: [{ res: 'magical-strength-charges' }], note: 'к проверке или спасброску Силы прибавляется модификатор Интеллекта изобретателя' },
       { id: 'magical-strength-stand', n: 'Устоять на ногах', cost: 'reaction', when: 'pushed', if: ON('armor-of-magical-strength'), pay: [{ res: 'magical-strength-charges' }], note: 'вас не сбивают с ног' },
     ],
-    note: 'на рассвете возвращается 1к6 зарядов, а не все (ядро возвращает все: поправить броском)',
   }),
   inf('boots-of-the-winding-path', 'Сапоги извилистого пути', 'Boots of the Winding Path', {
     lvl: 6,
@@ -88,18 +87,17 @@ const base = [
   }),
   inf('mind-sharpener', 'Обостритель разума', 'Mind Sharpener', {
     // доспех или мантия: 4 заряда; провалили спасбросок Телосложения на концентрацию — реакцией заряд, и успех; на рассвете 1к4
-    res: [{ id: 'mind-sharpener-charges', n: 'Заряды обострителя разума', max: 4, on: 'dawn' }],
+    res: [{ id: 'mind-sharpener-charges', n: 'Заряды обострителя разума', max: 4, on: 'dawn', roll: '1d4' }],
     acts: [
       infuse('mind-sharpener', 'Обостритель разума', undefined, 'доспех или мантия'),
       { id: 'mind-sharpener', n: 'Обострить разум', cost: 'reaction', when: 'fail-save', if: `${ON('mind-sharpener')} & conc`, pay: [{ res: 'mind-sharpener-charges' }], note: 'проваленный спасбросок Телосложения на концентрацию становится успехом' },
     ],
-    note: 'на рассвете возвращается 1к4 зарядов, а не все',
   }),
   inf('radiant-weapon', 'Сияющее оружие', 'Radiant Weapon', {
     lvl: 6,
     // простое или воинское оружие (настройка): +1 к атаке и урону; бонусным действием свет 30/30 и обратно; 4 заряда; по владельцу попали —
     // реакцией заряд: нападавший спасбросок Телосложения, провал — ослеплён до конца своего следующего хода; на рассвете 1к4
-    res: [{ id: 'radiant-weapon-charges', n: 'Заряды сияющего оружия', max: 4, on: 'dawn' }],
+    res: [{ id: 'radiant-weapon-charges', n: 'Заряды сияющего оружия', max: 4, on: 'dawn', roll: '1d4' }],
     acts: [
       infuse('radiant-weapon', 'Сияющее оружие', [{ k: 'atk.weapon', v: 1, if: THIS }, { k: 'dmg.weapon', v: 1, if: THIS }], 'простое или воинское оружие, с настройкой'),
       { id: 'radiant-weapon-light', n: 'Свет оружия', cost: 'bonus', if: ON('radiant-weapon'), note: 'яркий свет 30 футов и тусклый ещё 30; снова бонусным действием — гаснет' },
@@ -107,13 +105,13 @@ const base = [
     ],
   }),
   inf('repeating-shot', 'Многозарядное оружие', 'Repeating Shot', {
-    acts: [infuse('repeating-shot', 'Многозарядное оружие', [{ k: 'atk.weapon', v: 1, if: THIS }, { k: 'dmg.weapon', v: 1, if: THIS }], 'простое или воинское оружие со свойством «боеприпас», с настройкой')],
+    acts: [infuse('repeating-shot', 'Многозарядное оружие', [{ k: 'atk.weapon', v: 1, if: `${THIS} & atk:ranged` }, { k: 'dmg.weapon', v: 1, if: `${THIS} & atk:ranged` }], 'простое или воинское оружие со свойством «боеприпас», с настройкой; +1 только к дальнобойным атакам им')],
     note: 'не нужно перезаряжать; без боеприпасов само создаёт их, и они исчезают после попадания или промаха',
   }),
   inf('repulsion-shield', 'Отталкивающий щит', 'Repulsion Shield', {
     lvl: 6,
     // щит (настройка): +1 к КД; 4 заряда; по вам попали рукопашной — реакцией заряд: оттолкнуть нападавшего до 15 футов; на рассвете 1к4
-    res: [{ id: 'repulsion-shield-charges', n: 'Заряды отталкивающего щита', max: 4, on: 'dawn' }],
+    res: [{ id: 'repulsion-shield-charges', n: 'Заряды отталкивающего щита', max: 4, on: 'dawn', roll: '1d4' }],
     acts: [
       infuse('repulsion-shield', 'Отталкивающий щит', [{ k: 'ac', v: 1 }], 'щит, с настройкой'),
       { id: 'repulsion-shield-push', n: 'Отталкивание', cost: 'reaction', when: 'hit-melee', if: ON('repulsion-shield'), pay: [{ res: 'repulsion-shield-charges' }], note: 'нападавший отлетает от вас до 15 футов' },

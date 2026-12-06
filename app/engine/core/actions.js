@@ -11,7 +11,7 @@ import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES } from './derive.js';
 import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
-import { summonPlan, putSummons, summonMeta, touchBy } from './summons.js';
+import { summonPlan, putSummons, summonMeta, touchBy, summonRoll } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
 import { foesOf, marksOf, markOn, pickFoe } from './foes.js';
@@ -757,7 +757,8 @@ export function cast(c, cmd) {
   }
 
   // призванные: уходят вместе с заклинанием (концентрация, длительность)
-  if (sumPlan) {
+  if (sumPlan?.roll) summonRoll(c, rec.summon, rec.id, owner, { slot }, { slot: slot || undefined, cls: entry?.cls });
+  else if (sumPlan) {
     putSummons(c, {
       ...sumPlan, ...summonMeta(rec.summon), via: rec.id, slot: slot || undefined, cls: entry?.cls, turn: rec.summon.turn, order: rec.summon.order, fresh: true,
       thp: rec.summon.thp !== undefined ? c.num(rec.summon.thp, owner, { slot }) : undefined,
@@ -1324,7 +1325,8 @@ export function use(c, cmd) {
     addAct(c, { id: r.id, src: basic ? 'basic' : view?.item ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
   }
   // призыв умением («Гончая дурного знамения», стальной защитник): существо, иногда с временными хитами
-  if (sumPlan) {
+  if (sumPlan?.roll) summonRoll(c, raw.summon, raw.id, owner, more, { cls: view?.src?.cls });
+  else if (sumPlan) {
     putSummons(c, {
       ...sumPlan, ...summonMeta(raw.summon), via: raw.id, cls: view?.src?.cls, turn: raw.summon.turn, order: raw.summon.order, fresh: true,
       thp: raw.summon.thp !== undefined ? c.num(raw.summon.thp, owner, more) : undefined,

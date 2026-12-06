@@ -6,7 +6,7 @@ import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES } from './derive.js';
 import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
-import { summonPlan, putSummons, summonMeta, touchBy } from './summons.js';
+import { summonPlan, putSummons, summonMeta, touchBy, summonRoll } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
 import { foesOf, marksOf, markOn, pickFoe } from './foes.js';
@@ -757,7 +757,9 @@ export function cast(c, cmd) {
             a.opts = o2;
         addAct(c, a);
     }
-    if (sumPlan) {
+    if (sumPlan === null || sumPlan === void 0 ? void 0 : sumPlan.roll)
+        summonRoll(c, rec.summon, rec.id, owner, { slot }, { slot: slot || undefined, cls: entry === null || entry === void 0 ? void 0 : entry.cls });
+    else if (sumPlan) {
         putSummons(c, {
             ...sumPlan, ...summonMeta(rec.summon), via: rec.id, slot: slot || undefined, cls: entry === null || entry === void 0 ? void 0 : entry.cls, turn: rec.summon.turn, order: rec.summon.order, fresh: true,
             thp: rec.summon.thp !== undefined ? c.num(rec.summon.thp, owner, { slot }) : undefined,
@@ -1186,7 +1188,7 @@ export function inspAdv(c) {
     return 1;
 }
 export function use(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10;
     const sh = c.sheet();
     const st = c.st;
     const opts = cmd.opts || {};
@@ -1306,9 +1308,11 @@ export function use(c, cmd) {
             markOn(c, r.id, foe, o2);
         addAct(c, { id: r.id, src: basic ? 'basic' : (view === null || view === void 0 ? void 0 : view.item) ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
     }
-    if (sumPlan) {
+    if (sumPlan === null || sumPlan === void 0 ? void 0 : sumPlan.roll)
+        summonRoll(c, raw.summon, raw.id, owner, more, { cls: (_8 = view === null || view === void 0 ? void 0 : view.src) === null || _8 === void 0 ? void 0 : _8.cls });
+    else if (sumPlan) {
         putSummons(c, {
-            ...sumPlan, ...summonMeta(raw.summon), via: raw.id, cls: (_8 = view === null || view === void 0 ? void 0 : view.src) === null || _8 === void 0 ? void 0 : _8.cls, turn: raw.summon.turn, order: raw.summon.order, fresh: true,
+            ...sumPlan, ...summonMeta(raw.summon), via: raw.id, cls: (_9 = view === null || view === void 0 ? void 0 : view.src) === null || _9 === void 0 ? void 0 : _9.cls, turn: raw.summon.turn, order: raw.summon.order, fresh: true,
             thp: raw.summon.thp !== undefined ? c.num(raw.summon.thp, owner, more) : undefined,
             hp: raw.summon.hp !== undefined ? c.num(raw.summon.hp, owner, more) : undefined,
         });
@@ -1322,7 +1326,7 @@ export function use(c, cmd) {
         cast(c, { t: 'cast', spell: raw.spell, opts: opts.spell });
         c.viaAct = null;
     }
-    (_9 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _9 === void 0 ? void 0 : _9.call(hook, c, raw, opts, paid);
+    (_10 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _10 === void 0 ? void 0 : _10.call(hook, c, raw, opts, paid);
     if (raw.next && pool)
         spendCharge(c, pool);
     c.out.use = { act: raw.id, rolls, save: view === null || view === void 0 ? void 0 : view.save, also: also.length ? also.map((x) => x.raw.id) : undefined };

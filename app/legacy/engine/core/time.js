@@ -4,7 +4,7 @@ import { actRec, durSecs, durText } from './ctx.js';
 import { breakConc, endAct, endOn, healBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
-import { summonsOnTurn, summonsRecharge } from './summons.js';
+import { summonsOnTurn, summonsRecharge, summonsTick } from './summons.js';
 export function tick(c, s) {
     const st = c.st;
     for (const a of [...(st.act || [])]) {
@@ -42,6 +42,7 @@ export function tick(c, s) {
             c.emit('form.out', { over: 0 });
         }
     }
+    summonsTick(c, s);
     c.emit('time', { s });
     c.dirty();
 }
@@ -57,7 +58,7 @@ export function recharge(c, when) {
             continue;
         let back = 0;
         if (on.some((w) => when.includes(w)))
-            back = used;
+            back = r.roll ? Math.min(used, c.dice(String(r.roll), { kind: 'charges', of: r.id }).total) : used;
         else
             for (const w of when)
                 back = Math.max(back, Math.min(used, (_b = (_a = r.back) === null || _a === void 0 ? void 0 : _a[w]) !== null && _b !== void 0 ? _b : 0));

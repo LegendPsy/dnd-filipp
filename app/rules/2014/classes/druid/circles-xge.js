@@ -67,7 +67,8 @@ export const circleOfTheShepherd = {
   levels: { 2: ['speech-of-the-woods', 'spirit-totem'], 6: ['mighty-summoner'], 10: ['guardian-spirit'], 14: ['faithful-summons'] },
   feats: [
     // Сильван; «Разговор с животными» по желанию; звери понимают речь друида.
-    { id: 'speech-of-the-woods', n: 'Язык леса', en: 'Speech of the Woods', mods: [{ k: 'lang.sylvan' }], spells: [{ id: 'speak-with-animals', how: 'innate', ab: 'wis', cls: DRUID }] },
+    // Сильван; звери понимают речь друида, а он их звуки и движения. Заклинания «Разговор с животными» оно не даёт.
+    { id: 'speech-of-the-woods', n: 'Язык леса', en: 'Speech of the Woods', mods: [{ k: 'lang.sylvan' }] },
     {
       id: 'spirit-totem', n: 'Дух-тотем', en: 'Spirit Totem',
       res: [{ id: 'spirit-totem', n: 'Дух-тотем', max: 1, on: 'short' }],

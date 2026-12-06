@@ -197,6 +197,7 @@ const RUN = {
     'summon.turn': sum.summonTurn,
     'summon.ride': sum.summonRide,
     'summon.away': sum.summonAway,
+    'summon.loose': sum.summonLoose,
     'level.up': things.levelUp,
     'level.down': (c) => things.levelDown(c),
     'insp.set': things.inspSet,

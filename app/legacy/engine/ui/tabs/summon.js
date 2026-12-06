@@ -6,7 +6,7 @@ import { featTexts, featText, optionTexts } from '../../../texts/ru/features/ind
 import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
 import { dice } from './bag.js';
-import { turnRow, vitRow, fitBlocks, askNeed, noLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, } from './fight.js';
+import { turnRow, vitRow, fitBlocks, askNeed, askThen, noLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, } from './fight.js';
 const TURN_WORDS = {
     'after-me': 'ходит сразу после вас',
     'own-init': 'ходит в свою очередь инициативы',
@@ -57,6 +57,10 @@ function sumState(ctx, s) {
         return 'нет в правилах';
     if (s.away)
         return 'в кармане';
+    if (s.free)
+        return `вне контроля, ещё ${leftWord(s.left)}`;
+    if (s.loose)
+        return 'вне контроля';
     if (s.cond.length)
         return s.cond.map((k) => (CONDITIONS[(k)] || k).toLowerCase()).join(', ');
     if (s.ride)
@@ -67,6 +71,15 @@ function sumState(ctx, s) {
     if (fight && s.on)
         return 'его ход';
     return TURN_SHORT[s.turn] || '';
+}
+function leftWord(left) {
+    const m = /^(\d+) (round|min|h)$/.exec(String(left || ''));
+    if (!m)
+        return '';
+    const n = Number(m[1]);
+    const w = { round: ['раунд', 'раунда', 'раундов'], min: ['минута', 'минуты', 'минут'], h: ['час', 'часа', 'часов'] }[(m[2])];
+    const k = n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2;
+    return `${n} ${w[k]}`;
 }
 function sumCard(ctx, x) {
     var _a;
@@ -198,16 +211,28 @@ function sumRolls(ctx, ids) {
 const byWords = (by) => Object.entries(by).map(([t, v]) => `${dmgWord(t) || 'урон'} ${v}`).join(', ');
 const dmgLine = (dmg) => (dmg || []).map((d) => `${dice(d.d)}${d.t && d.t !== 'roll' ? ' ' + dmgWord(d.t) : ''}`).join(' + ');
 function actPart(ctx, box, x) {
+    var _a, _b, _c, _d, _e, _f;
     const s = x.s;
     const again = (note) => sumSheet(ctx, s.uid, { mode: 'act', note });
     const turn = el('div', 'sm-turn');
-    turn.append(el('p', 'drawer-text', `${cap(TURN_WORDS[s.turn] || '')}; ${ORDER_WORDS[s.order] || ''}.`));
+    turn.append(el('p', 'drawer-text', s.loose ? `${cap(TURN_WORDS[s.turn] || '')}.` : `${cap(TURN_WORDS[s.turn] || '')}; ${ORDER_WORDS[s.order] || ''}.`));
     const out = el('div', 'ft-note');
     if (s.kind === 'familiar')
         familiarPart(ctx, turn, out, x, again);
     if (s.kind === 'steed')
         steedPart(ctx, turn, out, x, again);
-    if (s.order !== 'none') {
+    const loose = (_c = (_b = (_a = ctx.rules.spells.get(s.via)) === null || _a === void 0 ? void 0 : _a.summon) === null || _b === void 0 ? void 0 : _b.loose) !== null && _c !== void 0 ? _c : (_f = (_e = (_d = ctx.rules.acts.get(s.via)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.summon) === null || _f === void 0 ? void 0 : _f.loose;
+    if (s.loose) {
+        turn.append(el('p', 'drawer-text', s.free
+            ? `Вне контроля: заклинания уже нет, а он здесь ещё ${leftWord(s.left)}. Что он делает, решает мастер.`
+            : 'Вне контроля: приказов не слушается. Что он делает, решает мастер.'));
+    }
+    else if (loose === null || loose === void 0 ? void 0 : loose.cmd) {
+        const b = btn('go go-2', () => sumPlay(ctx, out, { t: 'summon.loose', uid: s.uid }, () => again('Отмечено: он больше не обязан слушаться.'), () => again('')));
+        b.textContent = 'Проверка Харизмы провалена';
+        turn.append(b, el('p', 'drawer-foot', 'Приказ против его желаний: ваша Харизма (Обман, Запугивание или Убеждение) против его Мудрости (Проницательность). Проиграли — нажмите.'));
+    }
+    if (s.order !== 'none' && !s.loose) {
         const b = btn('go', () => sumPlay(ctx, out, { t: 'summon.order', uid: s.uid }, () => again('Приказ отдан: в этот ход он делает то, что вы сказали.'), () => again('')));
         const sign = costSign(s.order);
         if (sign)
@@ -637,6 +662,7 @@ function callSpellSheet(ctx, x) {
     ctx.drawer.show({
         title: rec.n, sub: [rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
         body: (box) => {
+            var _a, _b, _c, _d;
             const facts = el('dl', 'tk-facts');
             for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]])
                 if (v)
@@ -650,9 +676,18 @@ function callSpellSheet(ctx, x) {
             if (t === null || t === void 0 ? void 0 : t.up)
                 sayMarked(box, t.up);
             if (rec.conc)
-                box.append(el('p', 'drawer-foot', 'Пока держится концентрация, призванные рядом. Прервётся концентрация — они уйдут.'));
+                box.append(el('p', 'drawer-foot', ((_b = (_a = rec.summon) === null || _a === void 0 ? void 0 : _a.loose) === null || _b === void 0 ? void 0 : _b.stay) ? 'Пока держится концентрация, призванные рядом. Прервётся раньше срока — вышедший из-под контроля останется ещё на время.' : 'Пока держится концентрация, призванные рядом. Прервётся концентрация — они уйдут.'));
             const flow = el('div', 'ft-flow');
             box.append(flow);
+            const got = (_d = (_c = ctx.hero.state) === null || _c === void 0 ? void 0 : _c.sumRoll) === null || _d === void 0 ? void 0 : _d[rec.id];
+            if (got) {
+                const out = el('div', 'ft-note');
+                flow.append(out);
+                const sum = rec.summon;
+                const from = [...ctx.rules.creatures.values()].filter((c) => c.type === sum.from.type && (!sum.from.sub || c.sub === sum.from.sub) && c.cr !== null && c.cr <= got.cr).map((c) => c.id);
+                askThen(ctx, out, { n: `Выпало ${got.d}: придут ${got.n}. Кого призвать?`, need: { field: 'creature', n: 'Существо', from }, cmd: { t: 'summon.add', via: rec.id } }, (r) => afterCall(ctx, r, rec.n));
+                return;
+            }
             castButtons(ctx, flow, rec, sp, (r) => afterCall(ctx, r, rec.n));
         },
     });

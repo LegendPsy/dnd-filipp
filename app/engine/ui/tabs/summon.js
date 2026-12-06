@@ -11,7 +11,7 @@ import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
 import { dice } from './bag.js';
 import {
-  turnRow, vitRow, fitBlocks, askNeed, noLine, modeRow, costSign, costOpen, castButtons, numField,
+  turnRow, vitRow, fitBlocks, askNeed, askThen, noLine, modeRow, costSign, costOpen, castButtons, numField,
   logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT,
 } from './fight.js';
 
@@ -83,12 +83,24 @@ function nearBlock(ctx) {
 function sumState(ctx, s) {
   if (s.missing) return 'нет в правилах';
   if (s.away) return 'в кармане';
+  if (s.free) return `вне контроля, ещё ${leftWord(s.left)}`;
+  if (s.loose) return 'вне контроля';
   if (s.cond.length) return s.cond.map((/** @type {string} */ k) => (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)] || k).toLowerCase()).join(', ');
   if (s.ride) return 'вы верхом';
   const fight = !!ctx.hero.state?.turn;
   if (fight && s.order !== 'none') return s.ordered ? 'приказ отдан' : 'ждёт приказа';
   if (fight && s.on) return 'его ход';
   return TURN_SHORT[s.turn] || '';
+}
+
+/** Срок словами: «3 round» → «3 раунда». @param {string} left */
+function leftWord(left) {
+  const m = /^(\d+) (round|min|h)$/.exec(String(left || ''));
+  if (!m) return '';
+  const n = Number(m[1]);
+  const w = { round: ['раунд', 'раунда', 'раундов'], min: ['минута', 'минуты', 'минут'], h: ['час', 'часа', 'часов'] }[/** @type {'round'} */ (m[2])];
+  const k = n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2;
+  return `${n} ${w[k]}`;
 }
 
 /** Карточка призванного: имя, хиты полосой, класс доспеха, что с ним. @param {any} ctx @param {{s: any, name: string}} x */
@@ -229,12 +241,22 @@ function actPart(ctx, box, x) {
   const again = (/** @type {string} */ note) => sumSheet(ctx, s.uid, { mode: 'act', note });
   // ход и приказ
   const turn = el('div', 'sm-turn');
-  turn.append(el('p', 'drawer-text', `${cap(TURN_WORDS[s.turn] || '')}; ${ORDER_WORDS[s.order] || ''}.`));
+  turn.append(el('p', 'drawer-text', s.loose ? `${cap(TURN_WORDS[s.turn] || '')}.` : `${cap(TURN_WORDS[s.turn] || '')}; ${ORDER_WORDS[s.order] || ''}.`));
   const out = el('div', 'ft-note');
   // фамильяр, скакун, спутник следопыта: свои кнопки
   if (s.kind === 'familiar') familiarPart(ctx, turn, out, x, again);
   if (s.kind === 'steed') steedPart(ctx, turn, out, x, again);
-  if (s.order !== 'none') {
+  const loose = ctx.rules.spells.get(s.via)?.summon?.loose ?? ctx.rules.acts.get(s.via)?.a?.summon?.loose;
+  if (s.loose) {
+    turn.append(el('p', 'drawer-text', s.free
+      ? `Вне контроля: заклинания уже нет, а он здесь ещё ${leftWord(s.left)}. Что он делает, решает мастер.`
+      : 'Вне контроля: приказов не слушается. Что он делает, решает мастер.'));
+  } else if (loose?.cmd) {
+    const b = btn('go go-2', () => sumPlay(ctx, out, { t: 'summon.loose', uid: s.uid }, () => again('Отмечено: он больше не обязан слушаться.'), () => again('')));
+    b.textContent = 'Проверка Харизмы провалена';
+    turn.append(b, el('p', 'drawer-foot', 'Приказ против его желаний: ваша Харизма (Обман, Запугивание или Убеждение) против его Мудрости (Проницательность). Проиграли — нажмите.'));
+  }
+  if (s.order !== 'none' && !s.loose) {
     const b = btn('go', () => sumPlay(ctx, out, { t: 'summon.order', uid: s.uid }, () => again('Приказ отдан: в этот ход он делает то, что вы сказали.'), () => again('')));
     const sign = costSign(s.order);
     if (sign) b.append(sign, ' ');
@@ -683,9 +705,19 @@ function callSpellSheet(ctx, x) {
       const t = spellTexts[rec.id];
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
       if (t?.up) sayMarked(box, t.up);
-      if (rec.conc) box.append(el('p', 'drawer-foot', 'Пока держится концентрация, призванные рядом. Прервётся концентрация — они уйдут.'));
+      if (rec.conc) box.append(el('p', 'drawer-foot', rec.summon?.loose?.stay ? 'Пока держится концентрация, призванные рядом. Прервётся раньше срока — вышедший из-под контроля останется ещё на время.' : 'Пока держится концентрация, призванные рядом. Прервётся концентрация — они уйдут.'));
       const flow = el('div', 'ft-flow');
       box.append(flow);
+      // заклинание уже наложено, кубик брошен, а кого призвать — ещё не выбрано (Призыв низших демонов)
+      const got = ctx.hero.state?.sumRoll?.[rec.id];
+      if (got) {
+        const out = el('div', 'ft-note');
+        flow.append(out);
+        const sum = rec.summon;
+        const from = [...ctx.rules.creatures.values()].filter((/** @type {any} */ c) => c.type === sum.from.type && (!sum.from.sub || c.sub === sum.from.sub) && c.cr !== null && c.cr <= got.cr).map((/** @type {any} */ c) => c.id);
+        askThen(ctx, out, { n: `Выпало ${got.d}: придут ${got.n}. Кого призвать?`, need: { field: 'creature', n: 'Существо', from }, cmd: { t: 'summon.add', via: rec.id } }, (r) => afterCall(ctx, r, rec.n));
+        return;
+      }
       castButtons(ctx, flow, rec, sp, (r) => afterCall(ctx, r, rec.n));
     },
   });

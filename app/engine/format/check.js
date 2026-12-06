@@ -565,7 +565,7 @@ function doPart(r, path, o, ctx) {
     });
   }
   if (o.eff !== undefined) effect(r, path + '.eff', o.eff, ctx);
-  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks'])) {
+  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'loose'])) {
     const s = o.summon;
     if (s.kind !== undefined) oneOf(r, path + '.summon.kind', s.kind, D.SUMMON_KINDS, 'вид призванного');
     if (s.group !== undefined && !(typeof s.group === 'string' && s.group)) r.add(path + '.summon.group', 'слово: одновременно один из группы');
@@ -587,6 +587,17 @@ function doPart(r, path, o, ctx) {
       if (s.from.cr !== undefined) num(r, path + '.summon.from.cr', s.from.cr, ctx);
     }
     for (const t of s.table || []) if (!(typeof t.cr === 'number' && isInt(t.n))) r.add(path + '.summon.table', 'строка таблицы: {cr, n}');
+    if (s.roll !== undefined) {
+      num(r, path + '.summon.roll', s.roll, ctx);
+      if (!s.from || !s.table) r.add(path + '.summon.roll', 'бросок призыва — вместе с from и table');
+      for (const t of s.table || []) if (!(isInt(t.lo) && isInt(t.hi) && t.lo <= t.hi)) r.add(path + '.summon.table', 'строка таблицы с броском: {lo, hi, cr, n}');
+    }
+    if (s.loose !== undefined && shape(r, path + '.summon.loose', s.loose, [], ['start', 'save', 'conc', 'cmd', 'stay'])) {
+      const l = s.loose;
+      for (const k of ['start', 'conc', 'cmd']) if (l[k] !== undefined && l[k] !== true) r.add(`${path}.summon.loose.${k}`, 'только true');
+      if (l.save !== undefined) oneOf(r, path + '.summon.loose.save', l.save, D.ABILITIES, 'характеристика');
+      if (l.stay !== undefined && !(l.stay === 'left' || /^\S+ (round|min|h)$/.test(l.stay))) r.add(path + '.summon.loose.stay', "срок: 'left' или «1d6 round», «3d6 min»");
+    }
     if (s.n !== undefined) num(r, path + '.summon.n', s.n, ctx);
     if (s.mul !== undefined) num(r, path + '.summon.mul', s.mul, ctx);
     if (s.thp !== undefined) num(r, path + '.summon.thp', s.thp, ctx);
@@ -825,12 +836,13 @@ function feature(r, path, f, ctx, want = {}) {
   if (f.res !== undefined) {
     f.res.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
       const p = `${path}.res[${i}]`;
-      if (!shape(r, p, x, ['id', 'n', 'max', 'on'], ['die', 'share'])) return;
+      if (!shape(r, p, x, ['id', 'n', 'max', 'on'], ['die', 'share', 'roll'])) return;
       if (x.share !== undefined && x.share !== true) r.add(p + '.share', 'только true');
       if (!ID.test(x.id)) r.add(p + '.id', 'id не по форме');
       num(r, p + '.max', x.max, ctx, { dice: false });
       recharge(r, p + '.on', x.on);
       if (x.die !== undefined) num(r, p + '.die', x.die, ctx, { dice: false });
+      if (x.roll !== undefined) num(r, p + '.roll', x.roll, ctx, { dice: true });
     });
   }
   if (f.acts !== undefined) actList(r, path + '.acts', f.acts, ctx);

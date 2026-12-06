@@ -731,8 +731,8 @@ export function derive(hero, rulesIn, opt = {}) {
   // ——— ресурсы ———
   /** @type {Record<string, any>} */
   const res = {};
-  /** @param {string} id @param {any} max @param {any} on @param {Owner} ow @param {any} [die] @param {string} [n] */
-  const addRes = (id, max, on, ow, die, n) => {
+  /** @param {string} id @param {any} max @param {any} on @param {Owner} ow @param {any} [die] @param {string} [n] @param {any} [roll] */
+  const addRes = (id, max, on, ow, die, n, roll) => {
     const m = calc(max, ow) ?? 0;
     // общий запас двух классов (share: Божественный канал жреца и паладина) — наибольший max
     if (res[id]) {
@@ -742,10 +742,11 @@ export function derive(hero, rulesIn, opt = {}) {
     const used = st.res?.[id] ?? 0;
     res[id] = { id, n, max: m, used, left: Math.max(0, m - used), on, src: ow };
     if (die !== undefined) res[id].die = calc(die, ow);
+    if (roll !== undefined) res[id].roll = roll;
   };
   for (const o of owned) {
     const ow = ownerOf(o);
-    for (const r of o.f.res || []) addRes(r.id, r.max, r.on, ow, r.die, r.n);
+    for (const r of o.f.res || []) addRes(r.id, r.max, r.on, ow, r.die, r.n, r.roll);
     for (const g of o.f.spells || []) if (g.use && !(g.at && ownerLvl(ow) < g.at)) addRes(g.id, g.use.n, g.use.on, ow, undefined, rules.spells.get(g.id)?.n);
     for (const ch of o.f.choose || []) {
       if (!ch.use || !ch.from?.spells) continue;
@@ -1190,7 +1191,7 @@ function summonSheet(s, rules, varsFor, problems) {
     attacks, acts,
     multi: multi ? { id: multi.id, n: multi.n, list: multi.multi.map((/** @type {any} */ m) => ({ a: m.a, n: Math.floor(num(m.n) ?? 1) })) } : null,
     turn: s.ride ? 'my-turn' : s.turn ?? 'after-me', order: s.ride ? 'none' : s.order ?? 'none',
-    on: !!s.on, ordered: !!(s.ord || s.go), go: !!s.go,
+    on: !!s.on, ordered: !!(s.ord || s.go), go: !!s.go, loose: !!s.loose, free: !!s.free, left: s.left,
     used: { action: !!used.action, bonus: !!used.bonus, reaction: !!used.reaction, atk: used.atk || {} },
     pick: s.pick || {},
   };
