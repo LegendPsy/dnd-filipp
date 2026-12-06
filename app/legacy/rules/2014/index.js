@@ -5,6 +5,9 @@ import { druid, druidCircles, landTerrains } from './classes/druid/index.js';
 import { fighter, fighterArchetypes } from './classes/fighter/index.js';
 import { wizard, wizardTraditions } from './classes/wizard/index.js';
 import { cleric, clericDomains } from './classes/cleric/index.js';
+import { warlock, warlockPatrons } from './classes/warlock/index.js';
+import { invocations } from './options/invocations.js';
+import { pactBoons } from './options/pact-boons.js';
 import { fightingStyles } from './options/fighting-styles.js';
 import { maneuvers } from './options/maneuvers.js';
 import { arcaneShots } from './options/arcane-shots.js';
@@ -20,9 +23,9 @@ import { feats } from './feats/index.js';
 export function rules2014() {
     return structuredClone({
         edition: '2014',
-        classes: [sorcerer, druid, fighter, wizard, cleric],
-        subclasses: [...sorcererOrigins, ...druidCircles, ...fighterArchetypes, ...wizardTraditions, ...clericDomains],
-        options: [...metamagic, ...landTerrains, ...bgFeatureOptions, ...fightingStyles, ...maneuvers, ...arcaneShots, ...runes],
+        classes: [sorcerer, druid, fighter, wizard, cleric, warlock],
+        subclasses: [...sorcererOrigins, ...druidCircles, ...fighterArchetypes, ...wizardTraditions, ...clericDomains, ...warlockPatrons],
+        options: [...metamagic, ...landTerrains, ...bgFeatureOptions, ...fightingStyles, ...maneuvers, ...arcaneShots, ...runes, ...pactBoons, ...invocations],
         common,
         races: [...races],
         backgrounds: [...backgrounds],

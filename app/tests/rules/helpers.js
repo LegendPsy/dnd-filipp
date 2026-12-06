@@ -18,7 +18,7 @@ export function fixtureSpells() {
   const out = [];
   for (let lvl = 0; lvl <= 9; lvl++) {
     for (let i = 1; i <= FIX_PER_LVL; i++) {
-      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer', 'druid', 'wizard', 'cleric'] });
+      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer', 'druid', 'wizard', 'cleric', 'warlock'] });
     }
   }
   return out;
@@ -146,6 +146,12 @@ export const SLOTS_BOOK = [
   [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1],
 ];
 
+/** Магия договора по таблице «Колдун» (PHB 2014 стр. 106): уровень → [ячеек, круг ячеек]. */
+export const PACT_BOOK = [
+  [1, 1], [2, 1], [2, 2], [2, 2], [2, 3], [2, 3], [2, 4], [2, 4], [2, 5], [2, 5],
+  [3, 5], [3, 5], [3, 5], [3, 5], [3, 5], [3, 5], [4, 5], [4, 5], [4, 5], [4, 5],
+];
+
 /**
  * Таблица «Чародей» из книги по уровням 1–20 (переписана глазами с dnd.su, класс 101-sorcerer):
  * бонус мастерства, единицы чародейства, известные заговоры, известные заклинания.
@@ -208,12 +214,16 @@ export function autoPick(hero, rules, due, maxLvl) {
       const school = [f.spells.school].flat().filter(Boolean);
       const realSchool = school.length && !school.includes('evocation');
       const want = f.spells.ids ? (/** @type {any} */ s) => f.spells.ids.includes(s.id)
+        : f.spells.ritual ? (/** @type {any} */ s) => s.ritual && lvOk(s) && !/^tst-/.test(s.id)
         : realSchool ? (/** @type {any} */ s) => school.includes(s.school) && lvOk(s) && (!f.spells.lists || f.spells.lists.some((/** @type {string} */ l) => s.lists.includes(l)))
           : (/** @type {any} */ s) => /^tst-/.test(s.id) && lvOk(s);
       const pool = [...rules.spells.values()].filter(want).sort((/** @type {any} */ a, /** @type {any} */ b) => b.lvl - a.lvl || a.id.localeCompare(b.id));
       picks[d.id] = pool.filter((s) => !taken.has(s.id)).slice(0, d.n).map((s) => s.id);
     } else if (f.grp) {
-      const pool = rules.groups.get(f.grp).map((/** @type {any} */ o) => (typeof o === 'string' ? o : o.id));
+      // вариант с требованием (воззвания колдуна): уровень класса, дар договора или заговор уже взяты
+      const okPre = (/** @type {any} */ p) => !p || ((!p.has || p.has.some((/** @type {string} */ x) => taken.has(x))) && (!p.spell || p.spell.some((/** @type {string} */ x) => taken.has(x))) && (!p.or || p.or.some(okPre)));
+      const pool = rules.groups.get(f.grp).map((/** @type {any} */ o) => (typeof o === 'string' ? o : o.id))
+        .filter((/** @type {string} */ id) => { const o = rules.options.get(id); return !o || ((!o.lvl || o.lvl <= d.k) && okPre(o.pre)); });
       picks[d.id] = pool.filter((/** @type {string} */ id) => !taken.has(id)).slice(0, d.n);
     } else if (f.langs) {
       // языки: первые, которых ещё нет (бумажная раса тифлинга знает общий и инфернальный)
@@ -242,7 +252,7 @@ export function autoPick(hero, rules, due, maxLvl) {
 }
 
 /**
- * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; воина: cls 'fighter'; волшебника: cls 'wizard'; жреца: cls 'cleric') с 1 по 20 уровень, отвечая на выборы.
+ * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; воина: cls 'fighter'; волшебника: cls 'wizard'; жреца: cls 'cleric'; колдуна: cls 'warlock') с 1 по 20 уровень, отвечая на выборы.
  * Подкласс — на уровне класса sub.at. После каждого уровня — колбэк с героем и листом. Хиты: на 1 уровне максимум, дальше средние.
  * @param {string} sub @param {any} bundle @param {(lvl:number, hero:any, sheet:any) => void} each @param {string} [cls]
  */
@@ -255,6 +265,8 @@ export function walk(sub, bundle, each, cls = 'sorcerer') {
   // волшебник: Интеллект 15, Ловкость 14, Телосложение 14, покупка 27
   if (cls === 'wizard') Object.assign(hero, { id: `walk-wizard-${sub}` }, { build: { ...hero.build, base: { str: 8, dex: 14, con: 14, int: 15, wis: 10, cha: 10 } } });
   // жрец: Мудрость 15, Телосложение 14, Сила 14 (тяжёлые доспехи доменов), покупка 27
+  // колдун: Харизма 15 (как у чародея), Ловкость 14, Телосложение 14 — та же покупка
+  if (cls === 'warlock') Object.assign(hero, { id: `walk-warlock-${sub}` });
   if (cls === 'cleric') Object.assign(hero, { id: `walk-cleric-${sub}` }, { build: { ...hero.build, base: { str: 14, dex: 10, con: 14, int: 10, wis: 15, cha: 8 } } });
   const at = rules.classes.get(cls).sub.at;
   for (let lvl = 1; lvl <= 20; lvl++) {
@@ -263,7 +275,8 @@ export function walk(sub, bundle, each, cls = 'sorcerer') {
     hero.build.lv.push(entry);
     const due = heroPlan(hero, rules)[lvl];
     // старший круг: полный заклинатель по общей таблице; Мистический рыцарь — треть ячеек (с 3 уровня)
-    const top = cls === 'fighter' ? classSlots('third', lvl).length : SLOTS_BOOK[lvl - 1].length;
+    // колдун — круг ячеек договора
+    const top = cls === 'fighter' ? classSlots('third', lvl).length : cls === 'warlock' ? PACT_BOOK[lvl - 1][1] : SLOTS_BOOK[lvl - 1].length;
     entry.picks = autoPick(hero, rules, due, top);
     const sheet = derive(hero, rules);
     hero.state.hp.cur = sheet.hp.max;

@@ -26,6 +26,9 @@ import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken } from './mods
 export const abMod = (score) => Math.floor((score - 10) / 2);
 
 /** Ступень заговора по уровню персонажа: 1, 2, 3, 4 (уровни 1, 5, 11, 17). @param {number} lvl */
+/** Ресурс ячеек магии договора (колдун): сколько потрачено — state.res['pact-slots']. */
+export const PACT_RES = 'pact-slots';
+
 export const tierOf = (lvl) => D.CANTRIP_TIERS.filter((t) => lvl >= t).length;
 
 /** Средний бросок кости хитов при новом уровне (PHB): к6 → 4, к8 → 5, к10 → 6, к12 → 7. @param {number} hd */
@@ -268,6 +271,11 @@ export function derive(hero, rulesIn, opt = {}) {
   /** @type {Record<string, {ab:string, dc:number, atk:number, mod:number}>} */
   const casting = {};
 
+  // круг ячеек договора (колдун): переменная формул pact («Таинственная кара»: (1 + pact)d8)
+  let pactLvl = 0;
+  for (const [cid, k] of Object.entries(w.levels)) {
+    if (castOf(rules, cid, w.subs[cid])?.slots === 'pact') pactLvl = rules.classes.get(cid)?.cols?.slot_lvl?.[k - 1] ?? 0;
+  }
   /** @param {Owner} ow @param {Record<string, number>} [more] */
   const varsFor = (ow, more = {}) => (/** @type {string} */ name) => {
     if (name in more) return more[name];
@@ -275,6 +283,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (name === 'clvl') return ownerLvl(ow);
     if (name === 'pb') return pb;
     if (name === 'tier') return tierOf(lvl);
+    if (name === 'pact') return pactLvl;
     if (name === 'slot') return ow.slot;
     if (name === 'die') return ow.die;
     if (name === 'hp.max') return hpMaxNow;
@@ -617,20 +626,28 @@ export function derive(hero, rulesIn, opt = {}) {
     const i = Number(l) - 1;
     if (!slots[i] && extra) slots[i] = { lvl: i + 1, max: 0, extra, used: st.slots?.used?.[l] ?? 0, left: Math.max(0, extra - (st.slots?.used?.[l] ?? 0)) };
   }
-  // магия договора (колдун): ячейки отдельно, колонки slots и slot_lvl таблицы класса.
-  // Где хранить потраченные ячейки договора, решит тред колдуна (этап F); пока лист показывает только сколько их.
+  // магия договора (колдун): ячейки отдельно, колонки slots и slot_lvl таблицы класса; все одного круга.
+  // Потраченные лежат ресурсом PACT_RES (state.res), он возвращается на коротком и продолжительном отдыхе.
   /** @type {any} */
   let pact = null;
   for (const [cid, k] of Object.entries(w.levels)) {
     const cast = castOf(rules, cid, w.subs[cid]);
     if (cast?.slots !== 'pact') continue;
     const c = rules.classes.get(cid);
-    pact = { cls: cid, n: c?.cols?.slots?.[k - 1] ?? 0, lvl: c?.cols?.slot_lvl?.[k - 1] ?? 0 };
+    const n = c?.cols?.slots?.[k - 1] ?? 0;
+    const used = Math.min(n, st.res?.[PACT_RES] ?? 0);
+    pact = { cls: cid, n, lvl: c?.cols?.slot_lvl?.[k - 1] ?? 0, used, left: n - used };
   }
 
   /** Книга заклинаний классов с cast.kind 'book'. @type {Record<string, string[]>} */
   const book = {};
   for (const sc of spellcasting) if (sc.kind === 'book') book[sc.cls] = bookOf(w, sc.cls, st);
+  // книга ритуалов не у волшебника (Книга древних секретов колдуна): записанное выбором how 'book' — тоже книга класса
+  for (const sc of spellcasting) {
+    if (sc.kind === 'book') continue;
+    const list = bookOf(w, sc.cls, st);
+    if (list.length) book[sc.cls] = list;
+  }
 
   // ——— заклинания героя ———
   /** @type {Map<string, any>} */
@@ -668,6 +685,8 @@ export function derive(hero, rulesIn, opt = {}) {
       const id = w.gswap.get(o.f.id)?.get(g.id) ?? g.id;
       /** @type {any} */
       const info = { cls: g.cls ?? (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab !== undefined ? subst(g.ab) ?? undefined : undefined, slot: g.slot, res: g.use ? g.id : undefined };
+      if (g.pact) info.pact = true;
+      if (g.ritual) info.ritual = true;
       // другая оплата (за единицы чародейства) и как она меняет заклинание: «Глаза тьмы», «Псионическое чародейство»
       if (g.payAlt) Object.assign(info, { payAlt: g.payAlt, alter: g.alter });
       addSpell(id, info);
@@ -971,6 +990,7 @@ export function derive(hero, rulesIn, opt = {}) {
       castSomaticFull: flag('cast.somatic.full'),
       castOpportunity: flag('cast.opportunity'),
       castForm: flag('cast.form'),
+      ritualBook: flag('ritual.book'),
       breatheWater: flag('breathe.water'),
       critTakenNear: flag('crit.taken.near'),
       atkMagic: flag('atk.magic'),

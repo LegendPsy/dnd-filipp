@@ -9,6 +9,7 @@ import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
+import { PACT_RES } from './derive.js';
 import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonAdd } from './things.js';
 import { rollDie } from './dice.js';
@@ -160,6 +161,30 @@ function spendSlot(c, lvl) {
   st.slots = st.slots || {};
   st.slots.used = { ...(st.slots.used || {}), [lvl]: (st.slots.used?.[lvl] || 0) + 1 };
   c.emit('slot.spend', { lvl, extra: s.used >= s.max ? true : undefined });
+  c.dirty();
+}
+
+/**
+ * Круг ячейки договора для заклинания rec; отказ, если ячеек договора нет, их круг ниже или они кончились.
+ * @param {Ctx} c @param {any} rec @returns {number}
+ */
+function pactSlot(c, rec) {
+  const sh = c.sheet();
+  const p = sh.pact;
+  const other = sh.slots.some((/** @type {any} */ s) => s.lvl >= rec.lvl && s.left > 0);
+  if (!p || !p.n) c.no('no-pact', 'Ячеек договора у героя нет. Возьми обычную ячейку', { go: 'slot' });
+  if (rec.lvl > p.lvl) c.no('pact-low', `Ячейки договора ${p.lvl} круга, а «${rec.n}» нужна ячейка ${rec.lvl} круга${other ? '. Возьми обычную ячейку' : ''}`, { go: other ? 'slot' : undefined });
+  if (p.left <= 0) {
+    c.no('no-slot', other ? 'Ячейки договора кончились. Возьми обычную ячейку' : 'Ячейки договора кончились. Они вернутся после короткого отдыха', { go: other ? 'slot' : 'rest.short' });
+  }
+  return p.lvl;
+}
+
+/** Потратить одну ячейку договора (ресурс PACT_RES). @param {Ctx} c */
+function spendPact(c) {
+  const st = c.st;
+  st.res = { ...(st.res || {}), [PACT_RES]: (st.res?.[PACT_RES] || 0) + 1 };
+  c.emit('res.spend', { res: PACT_RES, n: 1 });
   c.dirty();
 }
 
@@ -322,6 +347,21 @@ export const HOOK_RUN = {
   // Возврат ячеек после короткого отдыха (друид Круга Земли «Естественное восстановление»; так же устроено
   // «Магическое восстановление» волшебника): суммарный круг не больше половины уровня класса (вверх), ячейки 6 круга
   // и выше нельзя. opts.slots — круги возвращаемых ячеек, например [2, 1]. Раз в день — use умения.
+  // Таинственный мастер (колдун 20 уровня): вернуть все потраченные ячейки магии договора. Раз до продолжительного отдыха — use умения.
+  'pact-restore': {
+    check(c) {
+      const p = c.sheet().pact;
+      if (!p || !p.n) c.no('none', 'Ячеек договора у героя нет');
+      if (!p.used) c.no('none', 'Все ячейки договора целы: возвращать нечего');
+    },
+    run(c) {
+      const n = c.sheet().pact.used;
+      delete c.st.res[PACT_RES];
+      c.emit('res.gain', { res: PACT_RES, n });
+      c.out.pact = n;
+      c.dirty();
+    },
+  },
   'recover-slots': {
     check(c, a, opts) {
       const sh = c.sheet();
@@ -478,7 +518,7 @@ export function cast(c, cmd) {
   } else {
     // ритуал прямо из книги заклинаний, без подготовки (волшебник: cast.ritual 'book')
     const bookCls = rec.lvl > 0 ? sh.spellcasting.find((/** @type {any} */ x) => sh.book?.[x.cls]?.includes(rec.id)) : null;
-    if (!mine.length && bookCls && via === 'ritual' && rec.ritual && castOf(rules, bookCls.cls, sh.subs[bookCls.cls])?.ritual === 'book') {
+    if (!mine.length && bookCls && via === 'ritual' && rec.ritual && (castOf(rules, bookCls.cls, sh.subs[bookCls.cls])?.ritual === 'book' || sh.flags.ritualBook)) {
       mine.push({ id: rec.id, cls: bookCls.cls, how: 'book', ab: bookCls.ab, dc: bookCls.dc, atk: bookCls.atk });
     }
     if (!mine.length) {
@@ -488,7 +528,9 @@ export function cast(c, cmd) {
       if (prepCls && rec.lvl > 0) c.no('not-prepared', `«${rec.n}» не подготовлено. Подготовь его после продолжительного отдыха`, { go: 'rest.long' });
       c.no('not-known', `«${rec.n}» нет среди заклинаний героя`);
     }
-    via = via || (rec.lvl === 0 ? 'free' : mine.some(classOwn) ? 'slot' : mine.some((/** @type {any} */ s) => s.res) ? 'res' : 'free');
+    // заклинание класса с магией договора (колдун) по умолчанию — ячейкой договора
+    const pactOwn = (/** @type {any} */ s) => classOwn(s) && castOf(rules, s.cls, sh.subs[s.cls])?.slots === 'pact';
+    via = via || (rec.lvl === 0 ? 'free' : mine.some(pactOwn) ? 'pact' : mine.some(classOwn) ? 'slot' : mine.some((/** @type {any} */ s) => s.res) ? 'res' : 'free');
     switch (via) {
       case 'free':
         entry = mine.find((/** @type {any} */ s) => rec.lvl === 0 || (s.how === 'innate' && !s.res));
@@ -507,6 +549,15 @@ export function cast(c, cmd) {
         const r = sh.res[entry.res];
         if (!r || r.left <= 0) c.no('used', `«${rec.n}» уже наложено. Вернётся: ${onText(r?.on)}`, { go: onGo(r?.on) });
         slot = entry.slot ?? rec.lvl;
+        // «один раз ячейкой колдуна» (воззвания): ещё и ячейка договора, круг — её
+        if (entry.pact) slot = pactSlot(c, rec);
+        break;
+      }
+      case 'pact': {
+        // ячейкой магии договора: круг всегда круг ячеек договора (колдун 5 уровня накладывает Ведьмин снаряд на 3 круге)
+        entry = mine.find(classOwn);
+        if (!entry || rec.lvl === 0) c.no('bad', `«${rec.n}» так не накладывается`);
+        slot = pactSlot(c, rec);
         break;
       }
       case 'alt': {
@@ -520,7 +571,8 @@ export function cast(c, cmd) {
       }
       case 'ritual': {
         if (!rec.ritual) c.no('no-ritual', `«${rec.n}» не ритуал: только ячейкой`);
-        entry = mine.find((/** @type {any} */ s) => classOwn(s) && castOf(rules, s.cls, sh.subs[s.cls])?.ritual);
+        // Книга древних секретов (ritual.book): известное заклинание класса с пометкой ритуала — тоже ритуалом
+        entry = mine.find((/** @type {any} */ s) => classOwn(s) && (castOf(rules, s.cls, sh.subs[s.cls])?.ritual || s.ritual || (sh.flags.ritualBook && s.cls)));
         if (!entry) c.no('no-ritual', 'Класс героя не накладывает заклинания ритуалом');
         if (c.fight) c.no('fight', 'Ритуал идёт на 10 минут дольше: в бою не успеть. Закончи бой', { go: 'fight.end' });
         break;
@@ -630,8 +682,9 @@ export function cast(c, cmd) {
     c.emit('use', { act: raw.id });
   }
 
-  // ячейка, ресурс или единицы
+  // ячейка, ячейка договора, ресурс или единицы
   if (via === 'slot') spendSlot(c, slot);
+  if (via === 'pact' || (via === 'res' && entry.pact)) spendPact(c);
   if (via === 'res') {
     st.res = { ...(st.res || {}), [entry.res]: (st.res?.[entry.res] || 0) + 1 };
     c.emit('res.spend', { res: entry.res, n: 1 });

@@ -248,6 +248,7 @@ export function walkHero(hero, rules, r) {
     if (p.has && !p.has.some((/** @type {string} */ id) => feats.includes(id) || owned.some((o) => o.id === id))) return false;
     if (p.cast && !canCast()) return false;
     if (p.prof && !hasProf(p.prof)) return false;
+    if (p.spell && !p.spell.some((/** @type {string} */ id) => knowsSpell(id))) return false;
     if (p.or && !p.or.some((/** @type {any} */ x) => meets(x))) return false;
     return true;
   };
@@ -267,6 +268,9 @@ export function walkHero(hero, rules, r) {
     preLater = null;
     for (const [path, f] of list) checkPre(path, f);
   };
+  /** Знает ли герой заклинание: выбрано на уровнях или дано умением (не «в список»). @param {string} id */
+  const knowsSpell = (id) => [...picked.values()].some((l) => l.includes(id)) ||
+    owned.some((o) => (o.f.spells || []).some((/** @type {any} */ g) => g.id === id && g.how !== 'list' && g.how !== 'book'));
   const canCast = () =>
     Object.entries(levels).some(([id, k]) => {
       const cast = castOf(rules, id, subs[id]);
@@ -375,7 +379,9 @@ export function walkHero(hero, rules, r) {
         const lists = new Set(f.spells.lists);
         for (const o of owned) for (const m of o.f.mods || []) if (m.k === `pool.${d.id}`) lists.add(m.v);
         const onList = s.lists.some((/** @type {string} */ l) => lists.has(l)) || (opt('tce') && (s.listsOpt || []).some((/** @type {string} */ l) => lists.has(l)));
-        if (!onList) return bad(`— нет в списке ${[...lists].join(', ')}`);
+        // умение добавляет заклинание в список класса (Grant how 'list': расширенный список покровителя колдуна, факультет без класса — в любой)
+        const added = owned.some((o) => (o.f.spells || []).some((/** @type {any} */ g) => g.id === x && g.how === 'list' && (!g.cls || lists.has(g.cls))));
+        if (!onList && !added) return bad(`— нет в списке ${[...lists].join(', ')}`);
       }
       if (f.spells.ritual && !s.ritual) return bad('— не ритуал');
       if (f.spells.atk && !s.atk) return bad('— без броска атаки');

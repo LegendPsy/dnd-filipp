@@ -139,6 +139,7 @@ export class Ctx {
         case 'clvl': return clvl;
         case 'pb': return sh.pb;
         case 'tier': return tierOf(sh.lvl);
+        case 'pact': return sh.pact?.lvl ?? 0;
         case 'hp.max': return sh.hp.max;
         case 'spell.mod': return owner.ab ? sh.mod[owner.ab] : cast?.mod;
         case 'spell.dc': return owner.ab ? 8 + sh.pb + sh.mod[owner.ab] : cast?.dc;

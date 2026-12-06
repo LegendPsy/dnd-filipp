@@ -320,6 +320,11 @@ function cond(r, path, v, ctx) {
                 continue;
             }
             if (rule.values === null) {
+                if (key === 'spell' && val) {
+                    for (const id of val.split('|'))
+                        ctx.needSpell(r, path, id);
+                    continue;
+                }
                 if (val !== undefined)
                     r.add(path, `«${key}» пишется без значения`);
                 continue;
@@ -682,7 +687,7 @@ function actList(r, path, list, ctx) {
     list.forEach((a, i) => act(r, `${path}[${i}]`, a, ctx));
 }
 function grant(r, path, g, ctx) {
-    if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter']))
+    if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual']))
         return;
     ctx.needSpell(r, path + '.id', g.id);
     oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list', 'book'], 'как получено');
@@ -701,6 +706,10 @@ function grant(r, path, g, ctx) {
         uses(r, path + '.use', g.use, ctx);
     if (g.payAlt !== undefined)
         costs(r, path + '.payAlt', g.payAlt, ctx);
+    if (g.ritual !== undefined && g.ritual !== true)
+        r.add(path + '.ritual', 'только true');
+    if (g.pact !== undefined && (g.pact !== true || g.use === undefined))
+        r.add(path + '.pact', 'только true и вместе с use');
     if (g.if !== undefined)
         cond(r, path + '.if', g.if, ctx);
     if (g.alter !== undefined)
@@ -839,7 +848,7 @@ function choice(r, path, c, ctx) {
     }
 }
 function prereq(r, path, p, ctx) {
-    if (!shape(r, path, p, [], ['score', 'any', 'cast', 'race', 'sub', 'size', 'prof', 'lvl', 'has', 'bg', 'cls', 'or']))
+    if (!shape(r, path, p, [], ['score', 'any', 'cast', 'race', 'sub', 'size', 'prof', 'lvl', 'has', 'bg', 'cls', 'spell', 'or']))
         return;
     const scores = (s, at) => {
         if (!isObj(s))
@@ -862,7 +871,7 @@ function prereq(r, path, p, ctx) {
         oneOf(r, path + '.size', s, D.SIZES, 'размер');
     for (const c of p.cls || [])
         oneOf(r, path + '.cls', c, D.CLASS_IDS, 'класс');
-    for (const k of ['race', 'sub', 'has', 'bg']) {
+    for (const k of ['race', 'sub', 'has', 'bg', 'spell']) {
         if (p[k] !== undefined && !(Array.isArray(p[k]) && p[k].length && p[k].every((x) => typeof x === 'string' && ID.test(x))))
             r.add(`${path}.${k}`, 'ждал список id');
     }
@@ -877,6 +886,9 @@ function prereq(r, path, p, ctx) {
             for (const id of p.has || [])
                 if (!ctx.rules.feats.has(id) && !ctx.rules.features.has(id))
                     r.add(path + '.has', `умения или черты «${id}» нет`);
+            for (const id of p.spell || [])
+                if (!ctx.rules.spells.has(id))
+                    r.add(path + '.spell', `заклинания «${id}» нет`);
             for (const id of p.sub || []) {
                 if (![...ctx.rules.races.values()].some((x) => (x.subs || []).some((s) => s.id === id)))
                     r.add(path + '.sub', `разновидности расы «${id}» нет`);
