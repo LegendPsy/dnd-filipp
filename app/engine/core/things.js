@@ -25,7 +25,18 @@ function itemOf(c, uid) {
   return it;
 }
 
-/** item.add {id?, n?, name?}. @param {Ctx} c @param {any} cmd */
+/**
+ * Подходит ли основа волшебной вещи: rec.base {cat, of?} — из списка of или любая вещь этой категории.
+ * @param {any} rules @param {any} rec @param {string} id
+ */
+export function baseFits(rules, rec, id) {
+  if (!rec?.base) return false;
+  if (rec.base.of) return rec.base.of.includes(id);
+  const b = rules.items.get(id);
+  return !!b && !b.magic && b.cat === rec.base.cat;
+}
+
+/** item.add {id?, n?, name?, base?, hid?, price?}: hid — находка не изучена (что это и волшебная ли — неизвестно). @param {Ctx} c @param {any} cmd */
 export function itemAdd(c, cmd) {
   if (cmd.id === undefined && !cmd.name) c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
   if (cmd.id !== undefined && !c.rules.items.has(cmd.id)) c.no('unknown', 'Такой вещи нет в правилах. Добавь её своей: с названием');
@@ -39,6 +50,16 @@ export function itemAdd(c, cmd) {
   if (cmd.comp !== undefined) {
     if (!c.rules.spells.get(cmd.comp)?.mat?.gp) c.no('bad', 'У этого заклинания нет компонента с ценой');
     it.comp = cmd.comp;
+  }
+  if (cmd.base !== undefined) {
+    const rec = c.rules.items.get(cmd.id);
+    if (!baseFits(c.rules, rec, cmd.base)) c.no('bad', 'Эта вещь не бывает из такой основы. Выбери основу из списка');
+    it.base = cmd.base;
+  }
+  if (cmd.hid) it.hid = true;
+  if (cmd.price !== undefined) {
+    if (!(cmd.price >= 0)) c.no('bad', 'Цена: 0 и больше');
+    it.price = cmd.price;
   }
   bag.items.push(it);
   c.emit('item.add', { uid });
@@ -399,5 +420,116 @@ export function bookCopy(c, cmd) {
     st.book = { ...(st.book || {}), [sc.cls]: [...(st.book?.[sc.cls] || []), rec.id] };
   }
   c.emit('book.copy', { spell: rec.id, ok, gp, h });
+  c.dirty();
+}
+
+// ——— находки: опознание, цена, продажа (этап И2) ———
+
+/** Сколько медяков в цене строкой ('5 gp', '2 sp'). @param {string|undefined} cost */
+export function costCp(cost) {
+  const m = /^(\d+(?:\.\d+)?) (cp|sp|ep|gp|pp)$/.exec(cost || '');
+  return m ? Math.round(Number(m[1]) * D.COINS[/** @type {keyof typeof D.COINS} */ (m[2])]) : undefined;
+}
+
+/**
+ * Почём продать одну штуку, в медяках, и почему (PHB, «Продажа сокровищ»).
+ * Слово мастера или торговца (it.price, зм) главнее книги. Не изучено, волшебная или своя вещь — цену называет мастер.
+ * @param {any} rules @param {any} it вещь сумки
+ * @returns {{cp:number, why:'price'|'full'|'half'} | {cp:undefined, why:'ask'}}
+ */
+export function sellPrice(rules, it) {
+  if (it.price !== undefined) return { cp: Math.round(it.price * 100), why: 'price' };
+  const rec = it.id !== undefined ? rules.items.get(it.id) : undefined;
+  if (!rec || it.hid || rec.magic) return { cp: undefined, why: 'ask' };
+  const base = it.base !== undefined ? rules.items.get(it.base) : undefined;
+  const cp = costCp(rec.cost) ?? costCp(base?.cost);
+  if (cp === undefined) return { cp: undefined, why: 'ask' };
+  const qty = rec.qty ?? 1;
+  if (D.SELL_FULL.includes(rec.cat)) return { cp: Math.floor(cp / qty), why: 'full' };
+  return { cp: Math.floor(cp / qty / 2), why: 'half' };
+}
+
+/** Как изучают находку. rest — короткий отдых в контакте с вещью; spell — «Опознание»; taste — пригубить зелье; detect — «Обнаружение магии». */
+const STUDY = ['rest', 'spell', 'taste', 'detect'];
+
+/**
+ * item.study {uid, how, as?, magic?}: изучить находку (DMG, «Опознание волшебного предмета»).
+ * detect: узнаём только, волшебная ли (magic — что сказал мастер). rest, spell, taste: узнаём, что это:
+ * as — вещь из правил, которой она оказалась; без as и с magic: false — обычная вещь. Проклятие так не узнаётся.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function itemStudy(c, cmd) {
+  const it = itemOf(c, cmd.uid);
+  if (!STUDY.includes(cmd.how)) c.no('bad', 'Как изучить: короткий отдых, «Опознание», пригубить или «Обнаружение магии»');
+  if (c.fight && cmd.how !== 'detect') c.no('fight', 'Изучать вещь можно после боя: это короткий отдых или минута с заклинанием', { go: 'fight.end' });
+  if (cmd.how === 'detect') {
+    if (typeof cmd.magic !== 'boolean') c.no('need', 'Что сказал мастер: вещь волшебная или нет?', { need: { field: 'magic', n: 'Волшебная?' } });
+    it.mg = cmd.magic;
+    c.emit('item.study', { uid: it.uid, how: 'detect', magic: cmd.magic });
+    c.dirty();
+    return;
+  }
+  if (cmd.as !== undefined) {
+    const rec = c.rules.items.get(cmd.as);
+    if (!rec) c.no('unknown', 'Такой вещи нет в правилах. Оставь её своей: впиши, что сказал мастер');
+    if (cmd.how === 'taste' && rec.cat !== 'potion') c.no('bad', 'Пригубить можно только зелье. Изучи вещь коротким отдыхом или «Опознанием»');
+    if (it.id !== undefined && it.id !== cmd.as) c.no('bad', 'Эта вещь уже записана как другая из правил');
+    if (it.id === undefined) { it.id = cmd.as; it.found = it.name; delete it.name; }
+  } else if (it.id === undefined && cmd.magic !== false) {
+    c.no('need', 'Чем она оказалась? Выбери вещь из правил или отметь, что она обычная', { need: { field: 'as', n: 'Что это' } });
+  }
+  const rec = it.id !== undefined ? c.rules.items.get(it.id) : undefined;
+  delete it.hid;
+  it.mg = !!rec?.magic;
+  c.emit('item.study', { uid: it.uid, how: cmd.how, magic: it.mg });
+  c.dirty();
+}
+
+/** item.price {uid, gp?}: цену назвал мастер или торговец (зм за штуку); без gp — забыть цену. @param {Ctx} c @param {any} cmd */
+export function itemPrice(c, cmd) {
+  const it = itemOf(c, cmd.uid);
+  if (cmd.gp === undefined) delete it.price;
+  else {
+    if (!(cmd.gp >= 0)) c.no('bad', 'Цена: 0 и больше');
+    it.price = Math.round(cmd.gp * 100) / 100;
+  }
+  c.emit('item.price', { uid: it.uid });
+  c.dirty();
+}
+
+/**
+ * item.sell {uid, n?, gp?}: продать (PHB, «Продажа сокровищ»): снаряжение — за половину цены, камни, искусство и товары — за полную,
+ * волшебное и не изученное — за цену мастера. gp — сколько дали за штуку здесь и сейчас (главнее всего). Деньги ложатся в кошелёк сами.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function itemSell(c, cmd) {
+  const it = itemOf(c, cmd.uid);
+  const have = it.n ?? 1;
+  const n = cmd.n ?? have;
+  if (!(n >= 1 && n <= have)) c.no('bad', `Сколько продать: от 1 до ${have}`);
+  let each = cmd.gp !== undefined ? Math.round(cmd.gp * 100) : sellPrice(c.rules, it).cp;
+  if (cmd.gp !== undefined && !(cmd.gp >= 0)) c.no('bad', 'Цена: 0 и больше');
+  if (each === undefined) c.no('price', 'Сколько дают за эту вещь, скажет мастер или торговец. Впиши цену', { need: { field: 'gp', n: 'Цена за штуку, зм' } });
+  if (c.fight) c.no('fight', 'Торговать можно после боя', { go: 'fight.end' });
+  const total = each * n;
+  if (n < have) {
+    it.n = have - n;
+    if (it.n === 1) delete it.n;
+  } else {
+    if (it.eq) c.emit('item.off', { uid: it.uid });
+    c.h.bag.items = c.h.bag.items.filter((/** @type {any} */ x) => x !== it);
+    for (const x of c.h.bag.items) if (x.in === it.uid) delete x.in;
+  }
+  c.emit('item.sell', { uid: it.uid, n, cp: total });
+  // монеты: золото, серебро, медь — как отсчитал бы торговец
+  /** @type {Record<string, number>} */
+  const got = {};
+  let left = total;
+  for (const [k, v] of [['gp', 100], ['sp', 10], ['cp', 1]]) {
+    const q = Math.floor(left / /** @type {number} */ (v));
+    if (q) got[k] = q;
+    left -= q * /** @type {number} */ (v);
+  }
+  if (total) moneyAdd(c, got);
   c.dirty();
 }

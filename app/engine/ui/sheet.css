@@ -657,3 +657,9 @@
 .sm-ab b { font: 600 17px/1 var(--f-num); color: var(--c-ink); }
 .sm-ab small { font: 400 10.5px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
 .sm-end { margin-top: 4px; }
+
+/* Инвентарь: находки, цена и продажа (этап И2–И3) */
+.bg-study .tk-chips { margin: 2px 0 4px; }
+.bg-pick-short { max-height: 40vh; }
+.bg-price { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.bg-price-in { min-width: 0; }

@@ -6,6 +6,7 @@
 // Вещи берутся из правил (rules/2014/items); своя вещь — по названию.
 
 import { DAMAGE, COINS } from '../../format/dict.js';
+import { sellPrice } from '../../core/things.js';
 import { icon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, COIN_WORDS } from '../words.js';
 import { el, btn, say } from './parts.js';
@@ -54,7 +55,20 @@ export const CAT_WORDS = {
   weapon: 'оружие', armor: 'доспех', shield: 'щит', ammo: 'боеприпасы', gear: 'снаряжение', tool: 'инструмент',
   pack: 'набор снаряжения', focus: 'фокусировка', potion: 'зелье', scroll: 'свиток', ring: 'кольцо', wand: 'волшебная палочка',
   rod: 'жезл', staff: 'посох', wondrous: 'чудесный предмет', trinket: 'безделушка',
+  gem: 'драгоценный камень', art: 'предмет искусства', trade: 'товар',
 };
+
+/** Редкость волшебной вещи словами. @type {Record<string,string>} */
+export const RARITY_WORDS = {
+  common: 'обычная', uncommon: 'необычная', rare: 'редкая', 'very-rare': 'очень редкая', legendary: 'легендарная',
+  artifact: 'артефакт', varies: 'бывает разной', unknown: 'не указана в книге',
+};
+
+/** Медяки словами: «7 золотых 5 серебряных». @param {number} cp */
+export function cpWords(cp) {
+  const gp = Math.floor(cp / 100), sp = Math.floor((cp % 100) / 10), c = cp % 10;
+  return [gp ? coins(gp, 'gp') : '', sp ? coins(sp, 'sp') : '', c ? coins(c, 'cp') : ''].filter(Boolean).join(' ') || 'ничего';
+}
 
 /** Фокусировки: что заменяют. @type {Record<string,string>} */
 export const FOCUS_WORDS = {
@@ -99,7 +113,11 @@ export function mountBag(pane, ctx) {
 export const recOf = (ctx, it) => (it.id !== undefined ? ctx.rules.items.get(it.id) : undefined);
 
 /** Название вещи. @param {any} ctx @param {any} it */
-export const nameOf = (ctx, it) => recOf(ctx, it)?.n ?? it.name ?? 'Вещь';
+export const nameOf = (ctx, it) => {
+  const n = recOf(ctx, it)?.n ?? it.name ?? 'Вещь';
+  const b = it.base !== undefined && recOf(ctx, it)?.base && (recOf(ctx, it).base.of?.length ?? 2) > 1 ? ctx.rules.items.get(it.base)?.n : undefined;
+  return b ? `${n}: ${b.toLowerCase()}` : n;
+};
 
 /** Вес одной записи правил (у набора — по вещам внутри), в фунтах. @param {any} ctx @param {any} rec */
 function recWeight(ctx, rec) {
@@ -368,6 +386,7 @@ function itemRow(ctx, it) {
 
 /** Короткая подпись под названием. @param {any} ctx @param {any} it @param {any} rec */
 function tagOf(ctx, it, rec) {
+  if (it.hid) return it.mg === true ? 'волшебная, не изучено' : it.mg === false ? 'не волшебная, не изучено' : 'не изучено';
   if (it.eq !== undefined) return SLOT_WORDS[it.eq] || 'надето';
   if (it.comp !== undefined) return `для «${ctx.rules.spells.get(it.comp)?.n ?? it.comp}»`;
   if (rec?.cat === 'pack') return `${rec.contains.length} ${plural(rec.contains.length, 'вещь', 'вещи', 'вещей')} внутри: нажмите, чтобы разобрать`;
@@ -389,8 +408,9 @@ function itemSheet(ctx, uid) {
     const rec = recOf(ctx, it);
     ctx.drawer.show({
       title: nameOf(ctx, it),
-      sub: [rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : ''].filter(Boolean).join(' · '),
+      sub: [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : ''].filter(Boolean).join(' · '),
       body: (box) => {
+        if (it.found) say(box, `Нашли как «${it.found}».`);
         box.append(facts(ctx, it, rec));
         if (rec?.cat === 'focus') say(box, FOCUS_WORDS[rec.focus] || '');
         if (it.comp !== undefined) {
@@ -443,6 +463,9 @@ function itemSheet(ctx, uid) {
           box.append(off);
         }
 
+        if (it.hid) studyBlock(ctx, box, it, rec, show, out);
+        priceBlock(ctx, box, it, show, out);
+
         // выбросить: второе нажатие подтверждает
         const drop = btn('go go-soft bg-drop', () => {
           if (!drop.classList.contains('is-sure')) {
@@ -468,8 +491,19 @@ export function facts(ctx, it, rec) {
   const dl = el('dl', 'tk-facts');
   /** @param {string} k @param {string} v */
   const add = (k, v) => { if (v) dl.append(el('dt', '', k), el('dd', '', v)); };
+  if (rec && !it.hid && rec.magic) {
+    add('Редкость', RARITY_WORDS[rec.magic.rarity] || '');
+    const at = rec.magic.attune;
+    if (at) add('Настройка', at === true ? 'нужна' : `нужна, только ${at}`);
+    const ch = rec.magic.charges;
+    if (ch) add('Заряды', `${ch.max}${ch.on ? `, восстанавливаются: ${{ dawn: 'на рассвете', dusk: 'на закате', short: 'после отдыха', long: 'после продолжительного отдыха' }[/** @type {'dawn'} */ (ch.on)] || ''}${ch.back ? ` (${dice(ch.back)})` : ''}` : ''}`);
+  }
+  if (rec && it.base !== undefined && !rec.weapon && !rec.armor) {
+    const b = ctx.rules.items.get(it.base);
+    if (b) return factsBase(ctx, it, rec, b, dl, add);
+  }
   if (rec) {
-    add('Цена', costWords(rec.cost) + (rec.qty > 1 ? ` за ${rec.qty} ${plural(rec.qty, 'штуку', 'штуки', 'штук')}` : (it.n ?? 1) > 1 ? ' за штуку' : ''));
+    if (!it.hid) add('Цена', costWords(rec.cost) + (rec.qty > 1 ? ` за ${rec.qty} ${plural(rec.qty, 'штуку', 'штуки', 'штук')}` : (it.n ?? 1) > 1 ? ' за штуку' : ''));
     const w = weightOf(ctx, it);
     add('Вес', w ? pounds(w) + ((it.n ?? 1) > 1 ? ` за ${num(it.n)} ${plural(it.n, 'штуку', 'штуки', 'штук')}` : '') : '');
     const wp = rec.weapon;
@@ -497,16 +531,142 @@ export function facts(ctx, it, rec) {
   return dl;
 }
 
+/** Цифры волшебной вещи с основой: урон и Класс Доспеха — от основы. */
+function factsBase(ctx, it, rec, b, dl, add) {
+  add('Основа', b.n);
+  const sub = facts(ctx, { ...it, id: b.id, base: undefined, hid: undefined }, b);
+  const kids = [...sub.children];
+  for (let i = 0; i + 1 < kids.length; i += 2) if (kids[i].textContent !== 'Цена') dl.append(kids[i], kids[i + 1]);
+  if (rec.cost) add('Цена', costWords(rec.cost));
+  return dl;
+}
+
+/**
+ * Находка не изучена: как узнать, что это (DMG, «Опознание волшебного предмета»).
+ * Короткий отдых, «Опознание» или глоток зелья раскрывают вещь; «Обнаружение магии» говорит только, волшебная ли. Проклятие так не узнать.
+ */
+function studyBlock(ctx, box, it, rec, show, out) {
+  const wrap = el('div', 'bg-own bg-study');
+  wrap.append(el('span', 'tk-field-n', 'Не изучено'));
+  say(wrap, 'Что это и волшебная ли, пока неизвестно. Узнать можно за короткий отдых, держа вещь в руках, или заклинанием «Опознание». Зелье можно пригубить. «Обнаружение магии» скажет только, волшебная ли она.');
+  const how = el('div', 'tk-chips');
+  let mode = 'rest';
+  const HOW = [['rest', 'Короткий отдых'], ['spell', '«Опознание»'], ['taste', 'Пригубить']];
+  for (const [id, n] of HOW) {
+    const b = btn('tk-chip', () => { mode = id; for (const x of how.children) x.classList.toggle('is-on', x === b); });
+    b.textContent = n;
+    b.classList.toggle('is-on', id === mode);
+    how.append(b);
+  }
+  wrap.append(how, el('span', 'tk-field-n', 'Что сказал мастер: чем она оказалась?'));
+  /** @param {any} cmd */
+  const study = (cmd) => {
+    const r = ctx.play({ t: 'item.study', uid: it.uid, how: mode, ...cmd });
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw(); show();
+  };
+  if (rec) {
+    const yes = btn('go', () => study({ as: rec.id }));
+    yes.textContent = `Изучить: это ${rec.n}`;
+    wrap.append(yes);
+  } else {
+    const find = /** @type {HTMLInputElement} */ (el('input', 'bg-find'));
+    find.type = 'search';
+    find.placeholder = 'Название, например «кольцо защиты»';
+    find.setAttribute('aria-label', 'Чем оказалась находка');
+    const list = el('div', 'bg-pick bg-pick-short');
+    find.addEventListener('input', () => {
+      list.replaceChildren();
+      const words = find.value.toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean);
+      if (!words.length) return;
+      const all = /** @type {any[]} */ ([...ctx.rules.items.values()]);
+      const found = all.filter((r) => words.every((w) => r.n.toLowerCase().replace(/ё/g, 'е').includes(w))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
+      for (const r of found.slice(0, 12)) {
+        const row = btn('bg-pick-r', () => study({ as: r.id }));
+        row.dataset.id = r.id;
+        row.append(el('span', 'bg-pick-n', r.n), el('small', 'bg-pick-h', r.magic ? 'волшебная' : CAT_WORDS[r.cat] || ''));
+        list.append(row);
+      }
+    });
+    const plain = btn('go go-soft', () => study({ magic: false }));
+    plain.textContent = 'Обычная вещь, не волшебная';
+    wrap.append(find, list, plain);
+  }
+  wrap.append(el('span', 'tk-field-n', '«Обнаружение магии»: что увидел мастер?'));
+  const det = el('div', 'bg-count');
+  for (const [v, n] of /** @type {Array<[boolean,string]>} */ ([[true, 'Волшебная'], [false, 'Не волшебная']])) {
+    const b = btn('go go-soft', () => {
+      const r = ctx.play({ t: 'item.study', uid: it.uid, how: 'detect', magic: v });
+      if (r.no) { out.textContent = r.no.n; return; }
+      ctx.redraw(); show();
+    });
+    b.textContent = n;
+    if (it.mg === v) b.classList.add('is-on');
+    det.append(b);
+  }
+  wrap.append(det);
+  box.append(wrap);
+}
+
+/**
+ * Цена и продажа (PHB, «Продажа сокровищ»): снаряжение за половину цены, камни, искусство и товары за полную,
+ * волшебное и не изученное — сколько скажет мастер или торговец. Деньги ложатся в кошелёк сами.
+ */
+function priceBlock(ctx, box, it, show, out) {
+  const wrap = el('div', 'bg-own bg-sell');
+  wrap.append(el('span', 'tk-field-n', 'Цена и продажа'));
+  const sp = sellPrice(ctx.rules, it);
+  const many = (it.n ?? 1) > 1;
+  if (sp.why === 'ask') say(wrap, 'Сколько за неё дадут, скажет мастер или торговец. Впиши цену за штуку в золотых.');
+  else if (sp.why === 'price') say(wrap, `Мастер назвал цену: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}.`);
+  else if (sp.why === 'full') say(wrap, `Камни, украшения, искусство и товары продаются за полную цену: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}.`);
+  else say(wrap, `Снаряжение продаётся за половину цены: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}. Если торговец даёт другую цену, впиши её.`);
+  const row = el('div', 'bg-price');
+  const gp = /** @type {HTMLInputElement} */ (el('input', 'bg-find bg-price-in'));
+  gp.type = 'number';
+  gp.inputMode = 'decimal';
+  gp.min = '0';
+  gp.step = '0.01';
+  gp.placeholder = 'Цена, зм';
+  gp.setAttribute('aria-label', 'Цена за штуку в золотых');
+  if (it.price !== undefined) gp.value = String(it.price);
+  const save = btn('go go-soft', () => {
+    const v = gp.value.trim() === '' ? undefined : Number(gp.value.replace(',', '.'));
+    const r = ctx.play({ t: 'item.price', uid: it.uid, ...(v === undefined ? {} : { gp: v }) });
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw(); show();
+  });
+  save.textContent = 'Записать цену';
+  row.append(gp, save);
+  wrap.append(row);
+  if (sp.cp !== undefined) {
+    /** @param {number} n @param {string} label */
+    const sell = (n, label) => {
+      const b = btn('go', () => {
+        if (!b.classList.contains('is-sure')) { b.classList.add('is-sure'); b.textContent = `Точно продать за ${cpWords(sp.cp * n)}? Нажмите ещё раз`; return; }
+        const r = ctx.play({ t: 'item.sell', uid: it.uid, n });
+        if (r.no) { out.textContent = r.no.n; return; }
+        ctx.redraw();
+        if (n < (it.n ?? 1)) show(); else ctx.drawer.hide();
+      });
+      b.textContent = label;
+      wrap.append(b);
+    };
+    if (many) sell(1, `Продать одну за ${cpWords(sp.cp)}`);
+    sell(it.n ?? 1, many ? `Продать все ${num(it.n)} за ${cpWords(sp.cp * (it.n ?? 1))}` : `Продать за ${cpWords(sp.cp)}`);
+  }
+  box.append(wrap);
+}
+
 // ——— добавить вещь ———
 
 /** Разделы поиска. */
-// Волшебное оружие и доспехи с основой (base) появятся в поиске вместе с выбором основы (этап И3).
 const ADD_CATS = [
-  { id: 'all', n: 'Всё', has: (/** @type {any} */ r) => !r.base },
-  { id: 'weapon', n: 'Оружие', has: (/** @type {any} */ r) => !r.base && (r.cat === 'weapon' || r.cat === 'ammo') },
-  { id: 'armor', n: 'Доспехи', has: (/** @type {any} */ r) => !r.base && (r.cat === 'armor' || r.cat === 'shield') },
-  { id: 'magic', n: 'Для магии', has: (/** @type {any} */ r) => !r.base && (r.cat === 'focus' || r.cat === 'potion') },
-  { id: 'wonder', n: 'Волшебные вещи', has: (/** @type {any} */ r) => !r.base && !!r.magic },
+  { id: 'all', n: 'Всё', has: () => true },
+  { id: 'weapon', n: 'Оружие', has: (/** @type {any} */ r) => !r.magic && (r.cat === 'weapon' || r.cat === 'ammo') },
+  { id: 'armor', n: 'Доспехи', has: (/** @type {any} */ r) => !r.magic && (r.cat === 'armor' || r.cat === 'shield') },
+  { id: 'magic', n: 'Для магии', has: (/** @type {any} */ r) => r.cat === 'focus' || r.cat === 'potion' },
+  { id: 'wonder', n: 'Волшебные вещи', has: (/** @type {any} */ r) => !!r.magic },
   { id: 'treasure', n: 'Сокровища', has: (/** @type {any} */ r) => ['gem', 'art', 'trade', 'trinket'].includes(r.cat) },
   { id: 'gear', n: 'Снаряжение', has: (/** @type {any} */ r) => r.cat === 'gear' },
   { id: 'tool', n: 'Инструменты', has: (/** @type {any} */ r) => r.cat === 'tool' },
@@ -555,9 +715,9 @@ function addSheet(ctx) {
 
       // своя вещь
       const own = el('div', 'bg-own');
-      own.append(el('span', 'tk-field-n', 'Своя вещь: то, чего нет в правилах'));
+      own.append(el('span', 'tk-field-n', 'Нашли что-то или своя вещь: впишите, как она выглядит'));
       const name = /** @type {HTMLInputElement} */ (el('input', 'bg-find'));
-      name.placeholder = 'Название своей вещи';
+      name.placeholder = 'Например, «шкатулка с кольцами»';
       name.maxLength = 80;
       name.setAttribute('aria-label', 'Название своей вещи');
       const out = el('p', 'drawer-foot');
@@ -569,25 +729,36 @@ function addSheet(ctx) {
         ctx.redraw();
       });
       put.textContent = 'Положить свою вещь';
-      own.append(name, put, out);
+      // находка: что это и сколько стоит, пока неизвестно
+      const findIt = btn('go', () => {
+        const r = ctx.play({ t: 'item.add', name: name.value.trim(), hid: true });
+        if (r.no) { out.textContent = r.no.n; return; }
+        out.textContent = `«${name.value.trim()}» в сумке: не изучено.`;
+        name.value = '';
+        ctx.redraw();
+      });
+      findIt.textContent = 'Нашёл: положить как неизученную находку';
+      own.append(name, findIt, put, out);
       box.append(find, chips, list, own);
     },
   });
 }
 
 /** Шторка выбранной вещи из правил: цифры, «Положить в сумку», «Купить». */
-function pickSheet(ctx, rec) {
+function pickSheet(ctx, rec, baseId) {
+  if (rec.base && baseId === undefined) return baseSheet(ctx, rec);
   const n = rec.qty > 1 ? rec.qty : 1;
+  const extra = baseId !== undefined ? { base: baseId } : {};
   ctx.drawer.show({
     title: rec.n,
     sub: CAT_WORDS[rec.cat] || '',
     body: (box) => {
-      box.append(facts(ctx, { id: rec.id, n: n > 1 ? n : undefined }, rec));
+      box.append(facts(ctx, { id: rec.id, n: n > 1 ? n : undefined, ...extra }, rec));
       if (rec.cat === 'focus') say(box, FOCUS_WORDS[rec.focus] || '');
       if (rec.note) say(box, rec.note[0].toUpperCase() + rec.note.slice(1) + '.');
       const out = el('p', 'drawer-foot bg-out');
       const put = btn('go go-soft', () => {
-        const r = ctx.play({ t: 'item.add', id: rec.id, ...(n > 1 ? { n } : {}) });
+        const r = ctx.play({ t: 'item.add', id: rec.id, ...extra, ...(n > 1 ? { n } : {}) });
         if (r.no) { out.textContent = r.no.n; return; }
         ctx.redraw();
         out.textContent = `${rec.n}: в сумке.`;
@@ -598,7 +769,7 @@ function pickSheet(ctx, rec) {
       const buy = btn('go', () => {
         if (!plan) return;
         if (ctx.play({ t: 'money.add', ...plan }).no) return;
-        ctx.play({ t: 'item.add', id: rec.id, ...(n > 1 ? { n } : {}) });
+        ctx.play({ t: 'item.add', id: rec.id, ...extra, ...(n > 1 ? { n } : {}) });
         ctx.redraw();
         out.textContent = `${rec.n}: куплено, в сумке.`;
         buy.disabled = !payPlan(ctx.hero.bag?.money || {}, cost);
@@ -612,6 +783,31 @@ function pickSheet(ctx, rec) {
       const back = btn('go go-soft', () => addSheet(ctx));
       back.textContent = 'Назад к списку';
       box.append(put, out, back);
+    },
+  });
+}
+
+/** Волшебная вещь поверх обычной (оружие +1, доспех из драконьей чешуи): сначала выбрать, из чего она. */
+function baseSheet(ctx, rec) {
+  const all = /** @type {any[]} */ ([...ctx.rules.items.values()]);
+  const of = rec.base.of ? rec.base.of.map((/** @type {string} */ id) => ctx.rules.items.get(id)).filter(Boolean)
+    : all.filter((b) => !b.magic && b.cat === rec.base.cat);
+  if (of.length === 1) return pickSheet(ctx, rec, of[0].id);
+  ctx.drawer.show({
+    title: rec.n,
+    sub: 'из чего она?',
+    body: (box) => {
+      say(box, `Это волшебная вещь поверх обычной: ${{ weapon: 'выбери оружие', armor: 'выбери доспех', shield: 'это щит', ammo: 'выбери боеприпасы', focus: 'выбери фокусировку' }[/** @type {'weapon'} */ (rec.base.cat)] || 'выбери основу'}.`);
+      const list = el('div', 'bg-pick');
+      for (const b of of.sort((/** @type {any} */ a, /** @type {any} */ c) => a.n.localeCompare(c.n, 'ru'))) {
+        const row = btn('bg-pick-r', () => pickSheet(ctx, rec, b.id));
+        row.dataset.id = b.id;
+        row.append(el('span', 'bg-pick-n', b.n), el('small', 'bg-pick-h', CAT_WORDS[b.cat] || ''));
+        list.append(row);
+      }
+      const back = btn('go go-soft', () => addSheet(ctx));
+      back.textContent = 'Назад к списку';
+      box.append(list, back);
     },
   });
 }

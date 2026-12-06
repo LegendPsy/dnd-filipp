@@ -19,6 +19,14 @@ function itemOf(c, uid) {
         c.no('none', 'Такой вещи в сумке нет');
     return it;
 }
+export function baseFits(rules, rec, id) {
+    if (!(rec === null || rec === void 0 ? void 0 : rec.base))
+        return false;
+    if (rec.base.of)
+        return rec.base.of.includes(id);
+    const b = rules.items.get(id);
+    return !!b && !b.magic && b.cat === rec.base.cat;
+}
 export function itemAdd(c, cmd) {
     var _a, _b;
     if (cmd.id === undefined && !cmd.name)
@@ -38,6 +46,19 @@ export function itemAdd(c, cmd) {
         if (!((_b = (_a = c.rules.spells.get(cmd.comp)) === null || _a === void 0 ? void 0 : _a.mat) === null || _b === void 0 ? void 0 : _b.gp))
             c.no('bad', 'У этого заклинания нет компонента с ценой');
         it.comp = cmd.comp;
+    }
+    if (cmd.base !== undefined) {
+        const rec = c.rules.items.get(cmd.id);
+        if (!baseFits(c.rules, rec, cmd.base))
+            c.no('bad', 'Эта вещь не бывает из такой основы. Выбери основу из списка');
+        it.base = cmd.base;
+    }
+    if (cmd.hid)
+        it.hid = true;
+    if (cmd.price !== undefined) {
+        if (!(cmd.price >= 0))
+            c.no('bad', 'Цена: 0 и больше');
+        it.price = cmd.price;
     }
     bag.items.push(it);
     c.emit('item.add', { uid });
@@ -425,5 +446,116 @@ export function bookCopy(c, cmd) {
         st.book = { ...(st.book || {}), [sc.cls]: [...(((_d = st.book) === null || _d === void 0 ? void 0 : _d[sc.cls]) || []), rec.id] };
     }
     c.emit('book.copy', { spell: rec.id, ok, gp, h });
+    c.dirty();
+}
+export function costCp(cost) {
+    const m = /^(\d+(?:\.\d+)?) (cp|sp|ep|gp|pp)$/.exec(cost || '');
+    return m ? Math.round(Number(m[1]) * D.COINS[(m[2])]) : undefined;
+}
+export function sellPrice(rules, it) {
+    var _a, _b;
+    if (it.price !== undefined)
+        return { cp: Math.round(it.price * 100), why: 'price' };
+    const rec = it.id !== undefined ? rules.items.get(it.id) : undefined;
+    if (!rec || it.hid || rec.magic)
+        return { cp: undefined, why: 'ask' };
+    const base = it.base !== undefined ? rules.items.get(it.base) : undefined;
+    const cp = (_a = costCp(rec.cost)) !== null && _a !== void 0 ? _a : costCp(base === null || base === void 0 ? void 0 : base.cost);
+    if (cp === undefined)
+        return { cp: undefined, why: 'ask' };
+    const qty = (_b = rec.qty) !== null && _b !== void 0 ? _b : 1;
+    if (D.SELL_FULL.includes(rec.cat))
+        return { cp: Math.floor(cp / qty), why: 'full' };
+    return { cp: Math.floor(cp / qty / 2), why: 'half' };
+}
+const STUDY = ['rest', 'spell', 'taste', 'detect'];
+export function itemStudy(c, cmd) {
+    const it = itemOf(c, cmd.uid);
+    if (!STUDY.includes(cmd.how))
+        c.no('bad', 'Как изучить: короткий отдых, «Опознание», пригубить или «Обнаружение магии»');
+    if (c.fight && cmd.how !== 'detect')
+        c.no('fight', 'Изучать вещь можно после боя: это короткий отдых или минута с заклинанием', { go: 'fight.end' });
+    if (cmd.how === 'detect') {
+        if (typeof cmd.magic !== 'boolean')
+            c.no('need', 'Что сказал мастер: вещь волшебная или нет?', { need: { field: 'magic', n: 'Волшебная?' } });
+        it.mg = cmd.magic;
+        c.emit('item.study', { uid: it.uid, how: 'detect', magic: cmd.magic });
+        c.dirty();
+        return;
+    }
+    if (cmd.as !== undefined) {
+        const rec = c.rules.items.get(cmd.as);
+        if (!rec)
+            c.no('unknown', 'Такой вещи нет в правилах. Оставь её своей: впиши, что сказал мастер');
+        if (cmd.how === 'taste' && rec.cat !== 'potion')
+            c.no('bad', 'Пригубить можно только зелье. Изучи вещь коротким отдыхом или «Опознанием»');
+        if (it.id !== undefined && it.id !== cmd.as)
+            c.no('bad', 'Эта вещь уже записана как другая из правил');
+        if (it.id === undefined) {
+            it.id = cmd.as;
+            it.found = it.name;
+            delete it.name;
+        }
+    }
+    else if (it.id === undefined && cmd.magic !== false) {
+        c.no('need', 'Чем она оказалась? Выбери вещь из правил или отметь, что она обычная', { need: { field: 'as', n: 'Что это' } });
+    }
+    const rec = it.id !== undefined ? c.rules.items.get(it.id) : undefined;
+    delete it.hid;
+    it.mg = !!(rec === null || rec === void 0 ? void 0 : rec.magic);
+    c.emit('item.study', { uid: it.uid, how: cmd.how, magic: it.mg });
+    c.dirty();
+}
+export function itemPrice(c, cmd) {
+    const it = itemOf(c, cmd.uid);
+    if (cmd.gp === undefined)
+        delete it.price;
+    else {
+        if (!(cmd.gp >= 0))
+            c.no('bad', 'Цена: 0 и больше');
+        it.price = Math.round(cmd.gp * 100) / 100;
+    }
+    c.emit('item.price', { uid: it.uid });
+    c.dirty();
+}
+export function itemSell(c, cmd) {
+    var _a, _b;
+    const it = itemOf(c, cmd.uid);
+    const have = (_a = it.n) !== null && _a !== void 0 ? _a : 1;
+    const n = (_b = cmd.n) !== null && _b !== void 0 ? _b : have;
+    if (!(n >= 1 && n <= have))
+        c.no('bad', `Сколько продать: от 1 до ${have}`);
+    let each = cmd.gp !== undefined ? Math.round(cmd.gp * 100) : sellPrice(c.rules, it).cp;
+    if (cmd.gp !== undefined && !(cmd.gp >= 0))
+        c.no('bad', 'Цена: 0 и больше');
+    if (each === undefined)
+        c.no('price', 'Сколько дают за эту вещь, скажет мастер или торговец. Впиши цену', { need: { field: 'gp', n: 'Цена за штуку, зм' } });
+    if (c.fight)
+        c.no('fight', 'Торговать можно после боя', { go: 'fight.end' });
+    const total = each * n;
+    if (n < have) {
+        it.n = have - n;
+        if (it.n === 1)
+            delete it.n;
+    }
+    else {
+        if (it.eq)
+            c.emit('item.off', { uid: it.uid });
+        c.h.bag.items = c.h.bag.items.filter((x) => x !== it);
+        for (const x of c.h.bag.items)
+            if (x.in === it.uid)
+                delete x.in;
+    }
+    c.emit('item.sell', { uid: it.uid, n, cp: total });
+    const got = {};
+    let left = total;
+    for (const [k, v] of [['gp', 100], ['sp', 10], ['cp', 1]]) {
+        const q = Math.floor(left / (v));
+        if (q)
+            got[k] = q;
+        left -= q * (v);
+    }
+    if (total)
+        moneyAdd(c, got);
     c.dirty();
 }
