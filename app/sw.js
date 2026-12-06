@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'a0efaaed48aa';
+const VERSION = '100cbc75524b';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -77,11 +77,11 @@ const FILES = {
  "engine/fx/status.js": "660ad2bb6973f0cf",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "dcf22c156de96de1",
+ "engine/shell/loadmap.js": "fc1cebe42261d676",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "7bdb3ad850a17baf",
+ "engine/shell/version.js": "05e9c39e0501b9d5",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -180,10 +180,10 @@ const FILES = {
  "rules/2014/races/vgm.js": "d27019bcb3ad5bc5",
  "rules/2014/spells/cantrips.js": "7c3b41f7d01a7ef2",
  "rules/2014/spells/index.js": "b697b068d7b2baba",
- "rules/2014/spells/level1.js": "e3183c3ac96d71d6",
- "rules/2014/spells/level2.js": "fd92b1ce5bc78e58",
- "rules/2014/spells/level3.js": "a764ed39f3ed6eb0",
- "rules/2014/spells/level4.js": "aa22362942a86984",
+ "rules/2014/spells/level1.js": "76ce7f69a1802b68",
+ "rules/2014/spells/level2.js": "a57b1dbf9fd8ee50",
+ "rules/2014/spells/level3.js": "62b243aaeaa2c4a6",
+ "rules/2014/spells/level4.js": "1f783d3b0b70f25f",
  "rules/2014/spells/level5.js": "6f70b7edd138fd1e",
  "rules/2014/spells/level6.js": "04897913d2dc9d1e",
  "rules/2014/spells/level7.js": "df5162662fbb23f1",

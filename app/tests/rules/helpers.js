@@ -97,6 +97,19 @@ export const WARLOCK_SPELLS = {
 /** Все id из WARLOCK_SPELLS. */
 export const WARLOCK_IDS = Object.values(WARLOCK_SPELLS).flat();
 
+/**
+ * Заклинания, внесённые тредом паладина (F1): список паладина всех книг 2014, которых не было, и «Опутывающий удар»
+ * клятвы Древних (список следопыта), по кругам.
+ */
+export const PALADIN_SPELLS = {
+  1: ['compelled-duel', 'ensnaring-strike', 'thunderous-smite'],
+  2: ['find-steed'],
+  3: ['blinding-smite'],
+  4: ['find-greater-steed'],
+};
+/** Все id из PALADIN_SPELLS. */
+export const PALADIN_IDS = Object.values(PALADIN_SPELLS).flat();
+
 /** Заглушки заклинаний друида из DRUID_SPELLS_LATER. */
 export function druidLaterSpells() {
   return Object.entries(DRUID_SPELLS_LATER).flatMap(([lvl, ids]) => ids.map((id) => ({
