@@ -45,12 +45,7 @@ export function surgeSpells() {
  * Круг — по таблицам заклинаний круга; здесь только заглушки без механики, чтобы подставной набор проходил проверку.
  * Как только заклинание внесено по-настоящему, mergeSpells берёт настоящее, а id надо вычеркнуть отсюда и из PENDING.
  */
-export const DRUID_SPELLS_LATER = {
-  2: ['barkskin', 'silence'],
-  3: ['call-lightning', 'conjure-animals', 'create-food-and-water', 'meld-into-stone', 'plant-growth'],
-  4: ['aura-of-life'],
-  5: ['commune-with-nature', 'contagion', 'mass-cure-wounds', 'tree-stride'],
-};
+export const DRUID_SPELLS_LATER = {};
 
 /** Заклинания списка волшебника, которых не было у чародея, друида и рас (тред волшебника, F3), по кругам. */
 export const WIZARD_SPELLS = {
@@ -67,6 +62,25 @@ export const WIZARD_SPELLS = {
 };
 /** Все id из WIZARD_SPELLS. */
 export const WIZARD_IDS = Object.values(WIZARD_SPELLS).flat();
+
+/**
+ * Заклинания, внесённые тредом жреца (F3): список жреца всех книг 2014, которых не было, доменные заклинания других списков
+ * и последние заглушки друида (Призыв животных, Единение с природой), по кругам.
+ */
+export const CLERIC_SPELLS = {
+  0: ['resistance', 'word-of-radiance'],
+  1: ['ceremony', 'divine-favor', 'healing-word', 'heroism', 'shield-of-faith'],
+  2: ['barkskin', 'find-traps', 'heat-metal', 'moonbeam', 'prayer-of-healing', 'protection-from-poison', 'silence', 'spiritual-weapon', 'warding-bond', 'zone-of-truth'],
+  3: ['call-lightning', 'conjure-animals', 'create-food-and-water', 'crusaders-mantle', 'elemental-weapon', 'mass-healing-word', 'meld-into-stone', 'motivational-speech', 'plant-growth', 'wind-wall'],
+  4: ['aura-of-life', 'aura-of-purity', 'grasping-vine', 'guardian-of-faith'],
+  5: ['commune', 'commune-with-nature', 'contagion', 'destructive-wave', 'dispel-evil-and-good', 'hallow', 'holy-weapon', 'mass-cure-wounds', 'raise-dead', 'summon-celestial', 'tree-stride'],
+  6: ['blade-barrier', 'find-the-path', 'forbiddance', 'harm', 'heal', 'heroes-feast', 'planar-ally', 'word-of-recall'],
+  7: ['conjure-celestial', 'divine-word', 'regenerate', 'resurrection', 'temple-of-the-gods'],
+  8: ['holy-aura'],
+  9: ['mass-heal', 'power-word-heal', 'true-resurrection'],
+};
+/** Все id из CLERIC_SPELLS. */
+export const CLERIC_IDS = Object.values(CLERIC_SPELLS).flat();
 
 /** Заглушки заклинаний друида из DRUID_SPELLS_LATER. */
 export function druidLaterSpells() {

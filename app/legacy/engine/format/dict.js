@@ -333,6 +333,7 @@ export const TAGS = {
     illusion: 'иллюзии', paralyzed: 'состояние «парализованный»', stonework: 'каменная работа', forgery: 'подделки',
     'weapon-attack': 'атаки оружием',
     chosen: 'существо, выбранное заклинанием',
+    blinded: 'ослепление', deafened: 'глухота', stunned: 'ошеломление',
     'magic-plants': 'растения, созданные или изменённые магией, чтобы мешать движению (Опутывание)',
 };
 export const TRIGGERS = {

@@ -8,9 +8,9 @@ import { BOOKS } from '../../engine/format/dict.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { spells as allSpells } from '../../rules/2014/spells/index.js';
 
-/** Здесь — заклинания чародея, рас и черт; волшебничьи (F3) проверяет wizard-spells.test.js. */
-const spells = allSpells.filter((s) => !WIZARD_IDS.includes(s.id));
-import { RACE_SPELLS, FEAT_SPELLS, COLLEGE_SPELLS, WIZARD_IDS } from './helpers.js';
+/** Здесь — заклинания чародея, рас и черт; волшебничьи (F3) проверяет wizard-spells.test.js, жреца — cleric-spells.test.js. */
+const spells = allSpells.filter((s) => !WIZARD_IDS.includes(s.id) && !CLERIC_IDS.includes(s.id));
+import { RACE_SPELLS, FEAT_SPELLS, COLLEGE_SPELLS, WIZARD_IDS, CLERIC_IDS } from './helpers.js';
 
 const rules = makeRules(rules2014());
 const byId = (/** @type {string} */ id) => rules.spells.get(id);
