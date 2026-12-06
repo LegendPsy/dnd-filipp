@@ -33,7 +33,7 @@ const AT_BOOK = {
   16: [4, 11, [4, 3, 3]], 17: [4, 11, [4, 3, 3]], 18: [4, 11, [4, 3, 3]], 19: [4, 12, [4, 3, 3, 1]], 20: [4, 13, [4, 3, 3, 1]],
 };
 
-const ARCHETYPES = ['thief', 'assassin', 'arcane-trickster'];
+const ARCHETYPES = ['thief', 'assassin', 'arcane-trickster', 'inquisitive', 'mastermind', 'scout', 'swashbuckler', 'phantom', 'soulknife'];
 
 /** Лист плута архетипа sub на уровне L. @param {string} sub @param {number} L @param {Record<string, any>} [prefer] */
 function at(sub, L, prefer = {}) {
@@ -219,4 +219,66 @@ test('Мистический ловкач: заклинание не той шк
   const h2 = at('arcane-trickster', 3).hero;
   h2.build.lv[2].picks['at-spells-any'] = ['tst-conj-1'];
   assert.deepEqual(checkHero(h2, r2), []);
+});
+
+test('Сыщик: Глаз на слабость +3к6 по цели Проницательного боя; Безошибочный глаз — Мудрость раз', () => {
+  const { hero, sh } = at('inquisitive', 17);
+  assert.equal(sh.res['unerring-eye'].max, Math.max(1, sh.mod.wis));
+  const r = run(hero, [{ t: 'use', act: 'insightful-fighting' }, { t: 'use', act: 'eye-for-weakness' }], [3, 3, 3]);
+  assert.deepEqual(dmgRolls(r).map((/** @type {any} */ e) => e.dice.length), [3]);
+  // без Проницательного боя — нельзя
+  assert.ok(apply(hero, { t: 'use', act: 'eye-for-weakness' }, rules, {}).no);
+});
+
+test('Комбинатор: набор для грима и фальсификации, игровой набор, два языка; Помощь бонусным действием', () => {
+  const { hero, sh } = at('mastermind', 3);
+  assert.ok(sh.prof.tools.includes('disguise-kit') && sh.prof.tools.includes('forgery-kit'));
+  assert.ok(hero.build.lv[2].picks['master-of-intrigue-gaming']);
+  assert.equal(hero.build.lv[2].picks['master-of-intrigue-langs'].length, 2);
+  assert.equal(sh.acts.find((/** @type {any} */ a) => a.id === 'master-of-tactics').cost, 'bonus');
+});
+
+test('Разведчик: компетентность в Природе и Выживании, скорость +10 с 9 уровня, преимущество на инициативу с 13', () => {
+  const s3 = at('scout', 3).sh;
+  assert.equal(s3.skills.nature.prof, 2);
+  assert.equal(s3.skills.survival.v, s3.mod.wis + 2 * s3.pb);
+  assert.equal(at('scout', 8).sh.speed.walk, 30);
+  assert.equal(at('scout', 9).sh.speed.walk, 40);
+  assert.ok(rollInfo(at('scout', 13).sh, { kind: 'init' }).adv > 0);
+  assert.equal(rollInfo(at('scout', 12).sh, { kind: 'init' }).adv, 0);
+});
+
+test('Дуэлянт: Харизма к инициативе; Мастер дуэли раз до короткого отдыха', () => {
+  const s2 = at('swashbuckler', 2).sh;
+  const s3 = at('swashbuckler', 3).sh;
+  assert.equal(s3.init - s2.init, s3.mod.cha);
+  assert.equal(at('swashbuckler', 17).sh.res['master-duelist'].max, 1);
+});
+
+test('Фантом: Вопли из могилы — половина костей Скрытой атаки (вверх) некротической энергией, бонус мастерства раз', () => {
+  for (const [L, n] of [[3, 1], [5, 2], [9, 3], [17, 5], [19, 5]]) {
+    const { hero, sh } = at('phantom', L);
+    assert.equal(sh.res['wails-from-the-grave'].max, sh.pb);
+    const r = run(hero, [{ t: 'use', act: 'wails-from-the-grave' }], Array(10).fill(2));
+    const rolls = dmgRolls(r);
+    assert.equal(rolls[0].dice.length, n, `костей на ${L}`);
+  }
+  const s13 = at('phantom', 13);
+  const r = run(s13.hero, [{ t: 'use', act: 'ghost-walk' }]);
+  const sh = derive(r.hero, rules);
+  assert.equal(sh.speed.fly, 10);
+});
+
+test('Клинок души: кости вдвое больше бонуса мастерства, к6 → к8 → к10 → к12; клинок 1к6, второй 1к4 психической энергией', () => {
+  for (const [L, die] of [[3, 6], [5, 8], [11, 10], [17, 12]]) {
+    const { hero, sh } = at('soulknife', L);
+    assert.equal(sh.res['soulknife-energy'].max, 2 * sh.pb, `костей на ${L}`);
+    // Пси-подкреплённая сноровка бросает кость своего размера и тратит её
+    const r = run(hero, [{ t: 'use', act: 'psi-bolstered-knack' }], [1]);
+    assert.equal(r.hero.log.find((/** @type {any} */ x) => x.id === r.out.use.rolls[0]).dice[0].d, die, `кость на ${L}`);
+    assert.equal(r.hero.state.res['soulknife-energy'], 1);
+  }
+  const { hero } = at('soulknife', 3);
+  const sides = ['psychic-blade', 'psychic-blade-bonus'].map((act) => dmgRolls(run(hero, [{ t: 'use', act }], [3])).map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => x.d)));
+  assert.deepEqual(sides, [[[6]], [[4]]]);
 });

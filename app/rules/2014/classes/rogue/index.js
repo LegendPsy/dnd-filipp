@@ -4,8 +4,9 @@
 
 import { rogue } from './class.js';
 import { thief, assassin, arcaneTrickster } from './archetypes-phb.js';
+import { archetypesOther } from './archetypes-other.js';
 
 export { rogue };
 
 /** Архетипы по порядку книг. @type {any[]} */
-export const rogueArchetypes = [thief, assassin, arcaneTrickster];
+export const rogueArchetypes = [thief, assassin, arcaneTrickster, ...archetypesOther];
