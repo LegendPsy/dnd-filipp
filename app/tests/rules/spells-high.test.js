@@ -230,7 +230,7 @@ test('состояния и особые записи', () => {
   assert.equal(byId('sunburst').cond[0].id, 'blinded');
   assert.deepEqual(byId('fly').eff.mods, [{ k: 'speed.fly', v: 60 }]);
   assert.deepEqual(byId('haste').eff.mods.slice(0, 2), [{ k: 'ac', v: 2 }, { k: 'speed.mul', v: 2 }]);
-  // «Ашардалонова поступь»: скорость +20 и ещё +5 за круг выше третьего
+  // «Огненная поступь»: скорость +20 и ещё +5 за круг выше третьего
   const stride = byId('ashardalons-stride').eff.mods[0].v;
   assert.deepEqual([3, 4, 5].map((slot) => evaluate(stride, { slot })), [20, 25, 30]);
 });

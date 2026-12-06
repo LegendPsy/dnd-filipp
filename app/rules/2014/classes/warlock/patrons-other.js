@@ -124,7 +124,7 @@ export const fathomless = {
   id: 'fathomless', n: 'Глубинный', en: 'The Fathomless', book: 'tce', page: 73, cls: WARLOCK,
   levels: { 1: ['fathomless-spells', 'tentacle-of-the-deeps', 'gift-of-the-sea'], 6: ['oceanic-soul', 'guardian-coil'], 10: ['grasping-tentacles'], 14: ['fathomless-plunge'] },
   feats: [
-    { id: 'fathomless-spells', n: 'Расширенный список заклинаний', en: 'Expanded Spell List', spells: expandedList([['create-or-destroy-water', 'thunderwave'], ['gust-of-wind', 'silence'], ['lightning-bolt', 'sleet-storm'], ['control-water', 'summon-elemental'], ['bigbys-hand', 'cone-of-cold']]), note: 'Призыв духа стихии — только водный; Рука Бигби выглядит щупальцем' },
+    { id: 'fathomless-spells', n: 'Расширенный список заклинаний', en: 'Expanded Spell List', spells: expandedList([['create-or-destroy-water', 'thunderwave'], ['gust-of-wind', 'silence'], ['lightning-bolt', 'sleet-storm'], ['control-water', 'summon-elemental'], ['bigbys-hand', 'cone-of-cold']]), note: 'Призыв духа стихии — только водный; Могучая рука выглядит щупальцем' },
     {
       // бонусным действием щупальце 10 футов в видимой точке в 60 футах на минуту; рукопашная атака заклинанием по существу в 10 футах от него:
       // 1к8 холодом (с 10 уровня 2к8) и скорость −10 футов до начала вашего хода; бонусным действием сдвинуть на 30 футов и снова атаковать
@@ -145,7 +145,7 @@ export const fathomless = {
       acts: [{ id: 'guardian-coil', n: 'Защитное кольцо', cost: 'reaction', when: ['damage', 'ally-damage'], if: 'act:tentacle-of-the-deeps', roll: '(step(clvl, 6:1, 10:2))d8', note: 'урон вам или видимому существу в 10 футах от щупальца меньше на выпавшее' }],
     },
     {
-      // Эвардовы чёрные щупальца — заклинание колдуна, не в счёт известных; раз без ячейки до продолжительного отдыха;
+      // Чёрные щупальца — заклинание колдуна, не в счёт известных; раз без ячейки до продолжительного отдыха;
       // накладываете — временные хиты по уровню колдуна; урон не прерывает концентрацию на нём
       id: 'grasping-tentacles', n: 'Хватающие щупальца', en: 'Grasping Tentacles',
       spells: [{ id: 'evards-black-tentacles', how: 'known', cls: WARLOCK }, { id: 'evards-black-tentacles', how: 'innate', cls: WARLOCK, use: LONG }],
