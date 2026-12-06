@@ -96,7 +96,7 @@ function hintOf(ctx, it) {
   const rec = recOf(ctx, it);
   const atk = attackLine(ctx, it);
   if (atk) return atk;
-  if (rec?.cat === 'shield') return `Класс Доспеха +${rec.armor.ac}`;
+  if (rec?.cat === 'shield' && rec.armor) return `Класс Доспеха +${rec.armor.ac}`;
   if (rec?.cat === 'armor') {
     const a = rec.armor;
     return `Класс Доспеха ${a.ac}${a.dex === true ? ' + Ловкость' : a.dex ? ' + Ловкость, не больше 2' : ''}`;

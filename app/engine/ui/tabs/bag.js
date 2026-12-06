@@ -17,6 +17,7 @@ const GROUPS = [
   { id: 'weapon', n: 'Оружие и боеприпасы' },
   { id: 'armor', n: 'Доспехи' },
   { id: 'magic', n: 'Магия' },
+  { id: 'treasure', n: 'Сокровища' },
   { id: 'tool', n: 'Инструменты' },
   { id: 'gear', n: 'Снаряжение' },
 ];
@@ -132,6 +133,7 @@ function groupOf(ctx, it) {
   if (cat === 'weapon' || cat === 'ammo') return 'weapon';
   if (cat === 'armor' || cat === 'shield') return 'armor';
   if (['focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous'].includes(cat)) return 'magic';
+  if (['gem', 'art', 'trade', 'trinket'].includes(cat)) return 'treasure';
   if (cat === 'tool') return 'tool';
   return 'gear';
 }
@@ -498,11 +500,14 @@ export function facts(ctx, it, rec) {
 // ——— добавить вещь ———
 
 /** Разделы поиска. */
+// Волшебное оружие и доспехи с основой (base) появятся в поиске вместе с выбором основы (этап И3).
 const ADD_CATS = [
-  { id: 'all', n: 'Всё', has: () => true },
-  { id: 'weapon', n: 'Оружие', has: (/** @type {any} */ r) => r.cat === 'weapon' || r.cat === 'ammo' },
-  { id: 'armor', n: 'Доспехи', has: (/** @type {any} */ r) => r.cat === 'armor' || r.cat === 'shield' },
-  { id: 'magic', n: 'Для магии', has: (/** @type {any} */ r) => r.cat === 'focus' || r.cat === 'potion' },
+  { id: 'all', n: 'Всё', has: (/** @type {any} */ r) => !r.base },
+  { id: 'weapon', n: 'Оружие', has: (/** @type {any} */ r) => !r.base && (r.cat === 'weapon' || r.cat === 'ammo') },
+  { id: 'armor', n: 'Доспехи', has: (/** @type {any} */ r) => !r.base && (r.cat === 'armor' || r.cat === 'shield') },
+  { id: 'magic', n: 'Для магии', has: (/** @type {any} */ r) => !r.base && (r.cat === 'focus' || r.cat === 'potion') },
+  { id: 'wonder', n: 'Волшебные вещи', has: (/** @type {any} */ r) => !r.base && !!r.magic },
+  { id: 'treasure', n: 'Сокровища', has: (/** @type {any} */ r) => ['gem', 'art', 'trade', 'trinket'].includes(r.cat) },
   { id: 'gear', n: 'Снаряжение', has: (/** @type {any} */ r) => r.cat === 'gear' },
   { id: 'tool', n: 'Инструменты', has: (/** @type {any} */ r) => r.cat === 'tool' },
   { id: 'pack', n: 'Наборы', has: (/** @type {any} */ r) => r.cat === 'pack' },

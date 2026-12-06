@@ -103,6 +103,36 @@ export const BOOKS = {
     gos: { n: 'Призраки Солёного Болота', en: 'Ghosts of Saltmarsh' },
     hotdq: { n: 'Охота за сокровищами Королевы драконов', en: 'Hoard of the Dragon Queen' },
     wbw: { n: 'Ведьмосвет: Приключение в Стране фей', en: 'The Wild Beyond the Witchlight' },
+    'adv-g': { n: 'Приключение мастера', en: 'Adventure' },
+    lmop: { n: 'Затерянные шахты Фанделвера', en: 'Lost Mine of Phandelver' },
+    rot: { n: 'Возвышение Тиамат', en: 'The Rise of Tiamat' },
+    skt: { n: 'Гром Короля Штормов', en: "Storm King's Thunder" },
+    oga: { n: 'Груны сверху', en: 'One Grung Above' },
+    ttp: { n: 'Набор черепахи', en: 'The Tortle Package' },
+    xmts: { n: 'Отметка Х', en: 'X Marks the Spot' },
+    wdmm: { n: 'Подземелье Безумного Мага', en: 'Waterdeep: Dungeon of the Mad Mage' },
+    azfyt: { n: 'Зиб за твои мысли', en: 'A Zib for Your Thoughts' },
+    hftt: { n: 'Охота на фессальгидру', en: 'Hunt for the Thessalhydra' },
+    sdw: { n: 'Пробуждение спящего дракона', en: "Sleeping Dragon's Wake" },
+    dc: { n: 'Божественный спор', en: 'Divine Contention' },
+    imr: { n: 'Восстановление Адской машины', en: 'Infernal Machine Rebuild' },
+    rmbre: { n: 'Потерянное подземелье Рикеднесса', en: 'The Lost Dungeon of Rickedness' },
+    cm: { n: 'Тайны Свечного замка', en: 'Candlekeep Mysteries' },
+    'aitfr-thp': { n: 'Приключения в Забытых королевствах: Скрытая страница', en: 'Adventures in the Forgotten Realms: The Hidden Page' },
+    'aitfr-avt': { n: 'Приключения в Забытых королевствах: Зелёная гробница', en: 'Adventures in the Forgotten Realms: A Verdant Tomb' },
+    'nrh-tlt': { n: 'NERDS: Затерянная гробница', en: 'NERDS Restoring Harmony: The Lost Tomb' },
+    'nrh-at': { n: 'NERDS: Приключение вместе', en: 'NERDS Restoring Harmony: Adventure Together' },
+    crcotn: { n: 'Зов Незердипа', en: 'Call of the Netherdeep' },
+    jttrc: { n: 'Путешествия через Сияющую цитадель', en: 'Journeys through the Radiant Citadel' },
+    lox: { n: 'Свет Ксарикса', en: 'Light of Xaryxis' },
+    bam: { n: 'Астральный зверинец Бу', en: "Boo's Astral Menagerie" },
+    kftgv: { n: 'Ключи от Золотого хранилища', en: 'Keys from the Golden Vault' },
+    pabtso: { n: 'Фанделвер и ниже: Разбитый обелиск', en: 'Phandelver and Below: The Shattered Obelisk' },
+    coa: { n: 'Цепи Асмодея', en: 'Chains of Asmodeus' },
+    ditlcot: { n: 'Спуск в Затерянные пещеры Цойканта', en: 'Descent into the Lost Caverns of Tsojcanth' },
+    veor: { n: 'Векна: Канун гибели', en: 'Vecna: Eve of Ruin' },
+    qftis: { n: 'Задания Бесконечной лестницы', en: 'Quests from the Infinite Staircase' },
+    tftyp: { n: 'Байки Зияющего портала', en: 'Tales from the Yawning Portal' },
 };
 export const OPTIONAL = {
     tce: 'Необязательные умения классов из «Котла Таши» (на dnd.su «опциональное умение»)',
@@ -125,9 +155,10 @@ export const AREAS = ['sphere', 'cube', 'cone', 'line', 'cylinder', 'square', 'w
 export const RANGES = ['self', 'touch', 'sight', 'unlimited', 'special'];
 export const ATTACKS = ['melee-weapon', 'ranged-weapon', 'melee-spell', 'ranged-spell'];
 export const EQ_SLOTS = ['armor', 'shield', 'main', 'off', 'both', 'head', 'neck', 'cloak', 'belt', 'hands', 'feet', 'ring1', 'ring2', 'worn'];
-export const ITEM_CATS = ['weapon', 'armor', 'shield', 'ammo', 'gear', 'tool', 'pack', 'focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous', 'trinket'];
+export const ITEM_CATS = ['weapon', 'armor', 'shield', 'ammo', 'gear', 'tool', 'pack', 'focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous', 'trinket', 'gem', 'art', 'trade'];
+export const SELL_FULL = ['gem', 'art', 'trade'];
 export const WEAPON_PROPS = ['ammunition', 'finesse', 'heavy', 'light', 'loading', 'reach', 'special', 'thrown', 'two-handed', 'versatile'];
-export const RARITY = ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact', 'varies'];
+export const RARITY = ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact', 'varies', 'unknown'];
 export const CAST_KINDS = ['known', 'prepared', 'book', 'pact'];
 export const CASTER = ['full', 'half', 'half-up', 'third', 'pact', 'none'];
 export const FULL_SLOTS = [
