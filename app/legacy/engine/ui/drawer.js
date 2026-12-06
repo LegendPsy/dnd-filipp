@@ -81,6 +81,7 @@ export function createDrawer(host) {
             body.replaceChildren();
             body.scrollTop = 0;
             spec.body(body);
+            body.scrollTop = 0;
             layer.hidden = false;
             open = true;
             requestAnimationFrame(() => requestAnimationFrame(() => { if (open)

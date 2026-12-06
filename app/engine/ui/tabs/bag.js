@@ -29,13 +29,13 @@ export const SLOT_WORDS = {
 };
 
 /** Свойства оружия словами. @type {Record<string,string>} */
-const PROPS = {
+export const PROPS = {
   ammunition: 'боеприпасы', finesse: 'фехтовальное', heavy: 'тяжёлое', light: 'лёгкое', loading: 'перезарядка',
   reach: 'досягаемость', special: 'особое', thrown: 'метательное', 'two-handed': 'двуручное', versatile: 'универсальное',
 };
 
 /** Что значит свойство, коротко и точно (Книга игрока, «Оружие»). @type {Record<string,string>} */
-const PROP_TEXT = {
+export const PROP_TEXT = {
   ammunition: 'стреляет боеприпасами: на каждый выстрел уходит один; после боя половину выпущенных можно найти, потратив минуту',
   finesse: 'для атаки и урона можно взять Силу или Ловкость, что больше',
   heavy: 'существа Маленького размера атакуют им с помехой',

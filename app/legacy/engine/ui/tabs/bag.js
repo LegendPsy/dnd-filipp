@@ -18,11 +18,11 @@ export const SLOT_WORDS = {
     head: 'на голове', neck: 'на шее', cloak: 'на плечах', belt: 'на поясе', hands: 'на руках', feet: 'на ногах',
     ring1: 'на пальце', ring2: 'на пальце', worn: 'надето',
 };
-const PROPS = {
+export const PROPS = {
     ammunition: 'боеприпасы', finesse: 'фехтовальное', heavy: 'тяжёлое', light: 'лёгкое', loading: 'перезарядка',
     reach: 'досягаемость', special: 'особое', thrown: 'метательное', 'two-handed': 'двуручное', versatile: 'универсальное',
 };
-const PROP_TEXT = {
+export const PROP_TEXT = {
     ammunition: 'стреляет боеприпасами: на каждый выстрел уходит один; после боя половину выпущенных можно найти, потратив минуту',
     finesse: 'для атаки и урона можно взять Силу или Ловкость, что больше',
     heavy: 'существа Маленького размера атакуют им с помехой',
