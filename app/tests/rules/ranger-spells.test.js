@@ -11,6 +11,9 @@ import { RANGER_SPELLS, RANGER_IDS } from './helpers.js';
 const rules = makeRules(rules2014());
 const byId = (/** @type {string} */ id) => rules.spells.get(id);
 
+/** Урон заклинания: свой, у заряда «следующее попадание» или лишней костью эффекта (dmg.dice.*, тред Б4). @param {any} r */
+const dmgOf = (r) => r.dmg || r.eff?.acts?.find((/** @type {any} */ a) => a.next)?.dmg || (r.eff?.mods || []).filter((/** @type {any} */ m) => m.k.startsWith('dmg.dice.')).map((/** @type {any} */ m) => ({ d: m.v, t: m.t }));
+
 test('17 заклинаний: по кругам 3, 6, 3, 2, 3; без ошибок формата', () => {
   assert.deepEqual([1, 2, 3, 4, 5].map((l) => (/** @type {any} */ (RANGER_SPELLS)[l] || []).length), [3, 6, 3, 2, 3]);
   assert.equal(new Set(RANGER_IDS).size, 17);
@@ -81,7 +84,7 @@ test('цифры новых: школа, время, дальность, дли�
 });
 
 test('урон и лечение растут по книге', () => {
-  const dice = (/** @type {string} */ id, /** @type {number} */ slot, i = 0) => showDice(toDice(byId(id).dmg[i].d, { slot }));
+  const dice = (/** @type {string} */ id, /** @type {number} */ slot, i = 0) => showDice(toDice(dmgOf(byId(id))[i].d, { slot }));
   // Град шипов: 1к10, +1к10 за круг, не больше 6к10
   assert.equal(dice('hail-of-thorns', 1), '1к10');
   assert.equal(dice('hail-of-thorns', 3), '3к10');

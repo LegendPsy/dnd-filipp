@@ -28,8 +28,8 @@ export const circleOfSpores = {
             id: 'symbiotic-entity', n: 'Симбиотическая сущность', en: 'Symbiotic Entity',
             acts: [{
                     id: 'symbiotic-entity', n: 'Симбиотическая сущность', cost: 'action', pay: [{ res: 'wild-shape' }], tgt: { self: 'only' }, thp: '4 * clvl',
-                    eff: { id: 'symbiotic-entity', dur: '10 min' },
-                    note: 'кончается раньше, если временные хиты кончились или снова применён Дикий облик; +1к6 некротического к рукопашным атакам оружием (лишнюю кость ядро пока не считает)',
+                    eff: { id: 'symbiotic-entity', dur: '10 min', mods: [{ k: 'dmg.dice.melee-weapon', v: '1d6', t: 'necro' }] },
+                    note: 'кончается раньше, если временные хиты кончились или снова применён Дикий облик; +1к6 некротического к рукопашным атакам оружием',
                 }],
         },
         {
@@ -120,7 +120,8 @@ export const circleOfWildfire = {
         },
         {
             id: 'enhanced-bond', n: 'Усиленная связь', en: 'Enhanced Bond',
-            note: 'пока дух призван: +1к8 к одному броску урона огнём или лечения заклинанием; заклинание может исходить от духа (лишнюю кость ядро пока не считает)',
+            mods: [{ k: 'dmg.dice.spell', v: '1d8', if: 'act:wildfire-spirit & type:fire', once: 'cast' }],
+            note: 'пока дух призван: +1к8 к одному броску урона огнём или лечения заклинанием; заклинание может исходить от духа (к урону огнём кость прибавляется сама, к лечению — словами)',
         },
         {
             id: 'cauterizing-flames', n: 'Прижигающее пламя', en: 'Cauterizing Flames',

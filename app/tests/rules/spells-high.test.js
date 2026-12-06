@@ -13,6 +13,9 @@ const spells = allSpells.filter((s) => !WIZARD_IDS.includes(s.id) && !CLERIC_IDS
 
 const rules = makeRules(rules2014());
 const byId = (/** @type {string} */ id) => rules.spells.get(id);
+
+/** Урон заклинания: свой, у заряда «следующее попадание» или лишней костью эффекта (dmg.dice.*, тред Б4). @param {any} r */
+const dmgOf = (r) => r.dmg || r.eff?.acts?.find((/** @type {any} */ a) => a.next)?.dmg || (r.eff?.mods || []).filter((/** @type {any} */ m) => m.k.startsWith('dmg.dice.')).map((/** @type {any} */ m) => ({ d: m.v, t: m.t }));
 const dice = (/** @type {string} */ f, /** @type {Record<string, number>} */ v) => showDice(toDice(f, v));
 
 test('круги 3–9: сколько заклинаний и что у каждого есть круг, школа, книга, время, дальность, длительность', () => {
@@ -73,9 +76,10 @@ const FIXED_DMG = {
 test('урон без роста с ячейкой и вид урона', () => {
   for (const [id, [d, t]] of Object.entries(FIXED_DMG)) {
     const r = byId(id);
-    assert.equal(dice(r.dmg[0].d, { slot: r.lvl }), d, id);
-    assert.equal(r.dmg[0].t, t, `${id}: вид`);
-    assert.equal(dice(r.dmg[0].d, { slot: r.lvl + 1 }), d, `${id}: на круг выше то же`);
+    const dm = dmgOf(r);
+    assert.equal(dice(dm[0].d, { slot: r.lvl }), d, id);
+    assert.equal(dm[0].t, t, `${id}: вид`);
+    assert.equal(dice(dm[0].d, { slot: r.lvl + 1 }), d, `${id}: на круг выше то же`);
   }
   assert.equal(dice(byId('immolation').dmg[1].d, {}), '4к6');
   assert.equal(dice(byId('hunger-of-hadar').dmg[1].d, {}), '2к6');

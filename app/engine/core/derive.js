@@ -167,7 +167,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (a.src === 'spell') {
       const sp = rules.spells.get(a.id);
       if (sp?.eff?.id) actIds.add(sp.eff.id);
-      if (sp?.eff && onSelf(sp, a)) selfEff.push({ a, rec: sp, eff: sp.eff, owner: { kind: 'spell', id: sp.id, n: sp.n, slot: a.slot ?? sp.lvl, cls: a.opts?.cls } });
+      if (sp?.eff && onSelf(sp, a)) selfEff.push({ a, rec: sp, eff: sp.eff, owner: { kind: 'spell', id: sp.id, n: sp.n, slot: a.slot ?? sp.lvl, cls: a.opts?.cls, ...(a.opts?.type ? { type: a.opts.type } : {}) } });
     } else {
       const basic = a.src === 'basic' ? D.BASIC_ACTS.find((x) => x.id === a.id) : undefined;
       const found = basic ? { a: basic, owner: /** @type {Owner} */ ({ kind: 'act', id: basic.id, n: basic.n }) } : myActs.get(a.id) || (a.src === 'item' ? (() => {
@@ -350,6 +350,25 @@ export function derive(hero, rulesIn, opt = {}) {
   });
   /** Сумма изменений с ключом. @param {string} k @param {RollCtx} [c] */
   const sum = (k, c) => bag.get(k, c, hpOk).reduce((s, e) => s + val(e), 0);
+  /**
+   * Лишние кости урона (dmg.dice.*, тред Б4): Симбиотическая сущность, Божественное благоволение, Стихийное оружие.
+   * Каждая — отдельным броском своего вида урона; вид не задан — как у самого броска; список — выбранный при накладывании.
+   * @param {string[]} keys окончания ключа (all, weapon, melee-weapon…) @param {RollCtx} c
+   * @returns {Array<{d:string, t?:string, from:string, n?:string, once?:string}>}
+   */
+  const extraDice = (keys, c) => {
+    /** @type {Array<{d:string, t?:string, from:string, n?:string, once?:string}>} */
+    const out = [];
+    for (const k of keys) {
+      for (const e of bag.get(`dmg.dice.${k}`, c, hpOk)) {
+        const d = dice(e.v, e.src, e.src.slot !== undefined ? { slot: e.src.slot } : undefined);
+        if (!d) continue;
+        const t = Array.isArray(e.t) ? (e.src.type && e.t.includes(e.src.type) ? e.src.type : undefined) : e.t ?? c.type?.[0];
+        out.push({ d, ...(t ? { t } : {}), from: e.src.id, ...(e.src.n ? { n: e.src.n } : {}), ...(e.once ? { once: e.once } : {}) });
+      }
+    }
+    return out;
+  };
   /** Есть ли флаг. @param {string} k @param {RollCtx} [c] */
   const flag = (k, c) => bag.get(k, c, hpOk).length > 0;
   /** Наибольшее (или undefined). @param {string} k @param {RollCtx} [c] */
@@ -774,6 +793,8 @@ export function derive(hero, rulesIn, opt = {}) {
   const martialDie = heldWeapons.every(monkWeapon) ? most('martial.die') : undefined;
   /** @type {any[]} */
   const attacks = [];
+  /** Лишние кости строки атаки: поле extra есть, только когда они есть. @param {any[]} list */
+  const withExtra = (list) => (list.length ? { extra: list } : {});
   for (const x of items) {
     if (!x.weapon || !allowed(x.rec ?? x.base)) continue;
     const wp = x.weapon;
@@ -822,6 +843,7 @@ export function derive(hero, rulesIn, opt = {}) {
       reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
       crit: critRange, critDice: sum('crit.dice', ctx),
       magic: !!x.rec?.magic || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
+      ...withExtra(extraDice(['all', 'weapon', range, `${range}-weapon`], ctx)),
     });
   }
   {
@@ -840,6 +862,7 @@ export function derive(hero, rulesIn, opt = {}) {
       dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
         : diceText({ dice: [], k: Math.max(0, 1 + mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
       t: 'blunt', crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
+      ...withExtra(extraDice(keys, ctx)),
     });
   }
   // заклинания с атакой или уроном
@@ -944,7 +967,12 @@ export function derive(hero, rulesIn, opt = {}) {
   }
   // пока эффект идёт, его действия доступны (щит «Бастиона закона», телепорт волны)
   for (const e of selfEff) {
-    for (const a of e.eff.acts || []) if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id });
+    // заряд «следующее попадание» (кары): пока не сработал — next, после — after (тред «Кары»)
+    const spent = !!e.a.opts?.spent;
+    for (const a of e.eff.acts || []) {
+      if ((a.next && spent) || (a.after && !spent)) continue;
+      if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id });
+    }
   }
   /** Особые механики умений героя: hook → id умения (волна дикой магии, Контролируемый хаос). @type {Record<string, string>} */
   const hooks = {};
@@ -1036,6 +1064,8 @@ export function derive(hero, rulesIn, opt = {}) {
     changes: bag,
     /** Посчитать величину изменения в этом листе. */
     valueOf: val,
+    /** Лишние кости урона к броску (dmg.dice.*): для заклинаний в момент броска. */
+    extraDice,
     /** @param {Entry} e */
     hpOk,
   };
