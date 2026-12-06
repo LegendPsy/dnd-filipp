@@ -511,6 +511,10 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const [m, v] of Object.entries(speedBase)) speedNow[m] = v;
   const walkMax = most('speed.walk');
   if (walkMax !== undefined) speedNow.walk = Math.max(speedNow.walk ?? 0, walkMax);
+  // ходьба считается целиком раньше других скоростей: «скорость лазания, равная скорости ходьбы» (Странник следопыта,
+  // Рождённый бурей жреца) берёт уже прибавленную ходьбу
+  if (bag.keys('speed.').includes('speed.walk.add')) speedNow.walk = (speedNow.walk ?? 0) + sum('speed.walk.add');
+  if (walkPenalty) speedNow.walk = Math.max(0, (speedNow.walk ?? 0) - walkPenalty);
   for (const k of bag.keys('speed.')) {
     const m = /^speed\.([a-z]+)$/.exec(k);
     if (!m || m[1] === 'walk' || m[1] === 'mul') continue;
@@ -519,9 +523,8 @@ export function derive(hero, rulesIn, opt = {}) {
   }
   for (const k of bag.keys('speed.')) {
     const m = /^speed\.([a-z]+)\.add$/.exec(k);
-    if (m) speedNow[m[1]] = (speedNow[m[1]] ?? 0) + sum(k);
+    if (m && m[1] !== 'walk') speedNow[m[1]] = (speedNow[m[1]] ?? 0) + sum(k);
   }
-  if (walkPenalty) speedNow.walk = Math.max(0, (speedNow.walk ?? 0) - walkPenalty);
   const speedMul = mul('speed.mul');
   /** @type {Record<string, number>} */
   const speed = {};

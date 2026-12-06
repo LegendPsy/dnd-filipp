@@ -70,10 +70,11 @@ test('в rules/2014 воин, десять архетипов, 11 боевых �
   const b = rules2014();
   assert.ok(b.classes.some((/** @type {any} */ c) => c.id === 'fighter'));
   assert.deepEqual(b.subclasses.filter((/** @type {any} */ s) => s.cls === 'fighter').map((/** @type {any} */ s) => s.id), ARCHETYPES);
-  // 11 стилей воина и «Благословенный воин» паладина (TCE) — в одной группе; воину — только свои (only)
-  assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'fighting-style').length, 12);
+  // 11 стилей воина, «Благословенный воин» паладина и «Друидический воин» следопыта (TCE) — в одной группе; воину — только свои (only)
+  assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'fighting-style').length, 13);
   assert.equal(FIGHTER_STYLES.length, 11);
   assert.ok(!FIGHTER_STYLES.includes('blessed-warrior'));
+  assert.ok(!FIGHTER_STYLES.includes('druidic-warrior'));
   assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'maneuver').length, 23);
   assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'maneuver' && o.book === 'phb').length, 16);
   assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'arcane-shot').length, 8);
