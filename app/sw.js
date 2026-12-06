@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '54f5818282f6';
+const VERSION = 'ef7994919ca5';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -81,11 +81,11 @@ const FILES = {
  "engine/fx/status.js": "0508a4558e72723b",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "1ad682ed41f28e5c",
+ "engine/shell/loadmap.js": "0d2780c56f8fdd8d",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "fff49f1ee0656846",
+ "engine/shell/version.js": "e78b4b769f3ea214",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -292,7 +292,9 @@ const FILES = {
  "texts/ru/features/classes/paladin-oaths-phb.js": "02e0f7089fe65024",
  "texts/ru/features/classes/paladin.js": "434effdc5dc39e7f",
  "texts/ru/features/classes/ranger.js": "d388406aaaadebfb",
- "texts/ru/features/classes/rogue.js": "650b1e6bca7d4561",
+ "texts/ru/features/classes/rogue-sub1.js": "63c17e7721264169",
+ "texts/ru/features/classes/rogue-sub2.js": "ff7695fdef924148",
+ "texts/ru/features/classes/rogue.js": "435d485b138e6609",
  "texts/ru/features/classes/warlock-patrons.js": "3f7206d0de24b9dc",
  "texts/ru/features/classes/warlock.js": "da29fd935cc44a4c",
  "texts/ru/features/classes/wizard.js": "cd909a3785b06c20",
