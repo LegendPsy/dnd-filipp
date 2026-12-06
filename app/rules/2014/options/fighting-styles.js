@@ -2,7 +2,7 @@
 // и пять необязательных из «Котла Таши» (стр. 41–42, нужно house.opt.tce). Внесено заново из правил (этап F, воин).
 // Сверка: английский оригинал (зеркало 5etools, optionalfeatures, featureType FS:F). Один стиль дважды не берут.
 // Паладин и следопыт берут стили из этой же группы, но не все: выбор ограничен списком only (FIGHTER_STYLES, PALADIN_STYLES).
-// «Благословенный воин» (TCE) — только паладину; воин и черта «Посвящённый в боевое искусство» берут стили воина.
+// «Благословенный воин» (TCE) — только паладину, «Друидический воин» (TCE) — только следопыту; воин и черта «Посвящённый в боевое искусство» берут стили воина.
 
 /**
  * @param {string} id @param {string} n @param {string} en @param {any} body @param {{book?: string, page?: number}} [more]
@@ -56,6 +56,10 @@ export const fightingStyles = [
   style('blessed-warrior', 'Благословенный воин', 'Blessed Warrior', {
     choose: [{ id: 'blessed-warrior-cantrips', n: 'Два заговора жреца', from: { spells: { lists: ['cleric'], lvl: [0] } }, count: 2, ab: 'cha', swap: 'level' }],
   }, { book: 'tce', page: 53 }),
+  // два заговора друида; базовая характеристика — Мудрость; при новом уровне следопыта один можно заменить другим заговором друида
+  style('druidic-warrior', 'Друидический воин', 'Druidic Warrior', {
+    choose: [{ id: 'druidic-warrior-cantrips', n: 'Два заговора друида', from: { spells: { lists: ['druid'], lvl: [0] } }, count: 2, ab: 'wis', swap: 'level' }],
+  }, { book: 'tce', page: 57 }),
 ];
 
 /** Стили воина (PHB стр. 72, TCE стр. 41–42): их же берут Чемпион и черта «Посвящённый в боевое искусство». */
@@ -64,3 +68,6 @@ export const FIGHTER_STYLES = ['archery', 'defense', 'dueling', 'great-weapon-fi
 
 /** Стили паладина (PHB стр. 84, TCE стр. 53). */
 export const PALADIN_STYLES = ['defense', 'dueling', 'great-weapon-fighting', 'protection', 'blessed-warrior', 'blind-fighting', 'interception'];
+
+/** Стили следопыта (PHB стр. 91, TCE стр. 57). */
+export const RANGER_STYLES = ['archery', 'defense', 'dueling', 'two-weapon-fighting', 'blind-fighting', 'druidic-warrior', 'thrown-weapon-fighting'];

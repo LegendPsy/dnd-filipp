@@ -33,7 +33,11 @@ export const fightingStyles = [
     style('blessed-warrior', 'Благословенный воин', 'Blessed Warrior', {
         choose: [{ id: 'blessed-warrior-cantrips', n: 'Два заговора жреца', from: { spells: { lists: ['cleric'], lvl: [0] } }, count: 2, ab: 'cha', swap: 'level' }],
     }, { book: 'tce', page: 53 }),
+    style('druidic-warrior', 'Друидический воин', 'Druidic Warrior', {
+        choose: [{ id: 'druidic-warrior-cantrips', n: 'Два заговора друида', from: { spells: { lists: ['druid'], lvl: [0] } }, count: 2, ab: 'wis', swap: 'level' }],
+    }, { book: 'tce', page: 57 }),
 ];
 export const FIGHTER_STYLES = ['archery', 'defense', 'dueling', 'great-weapon-fighting', 'protection', 'two-weapon-fighting',
     'blind-fighting', 'interception', 'superior-technique', 'thrown-weapon-fighting', 'unarmed-fighting'];
 export const PALADIN_STYLES = ['defense', 'dueling', 'great-weapon-fighting', 'protection', 'blessed-warrior', 'blind-fighting', 'interception'];
+export const RANGER_STYLES = ['archery', 'defense', 'dueling', 'two-weapon-fighting', 'blind-fighting', 'druidic-warrior', 'thrown-weapon-fighting'];
