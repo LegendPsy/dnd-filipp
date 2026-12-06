@@ -1,0 +1,163 @@
+// Вкладка «Бой» (C3) на стенде: тестовый чародей, облик «Ночь и свеча».
+//  — четыре телефона и широкий экран: ничего не прокручивается и не вылезает за край, ошибок нет;
+//    лишние карточки уходят в «ещё N · все ›», а не под край экрана;
+//  — ход: «Начать бой» бросает инициативу, «Мой ход», камни действия гаснут после атаки;
+//  — цели боя: «+ враг» одним нажатием, выбранная светится, «0 хитов» гасит цель;
+//  — атака заклинанием: ячейка тратится, бросок попадания, «Попал», урон одной суммой;
+//  — «меня ранили» огнём: у тифлинга сопротивление (9 → 4), «Отменить» возвращает хиты.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+/** @type {string} */ let url;
+
+before(async () => {
+  server = await startServer();
+  browser = await launch();
+  url = server.appUrl + 'stand/sheet/?tab=fight';
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+/** Что вылезает за край или прокручивается на экране «Бой» (шторка не в счёт). @param {import('playwright').Page} page */
+const overflow = (page) => page.evaluate(() => {
+  /** @type {string[]} */
+  const bad = [];
+  const doc = document.documentElement;
+  if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
+  for (const e of document.querySelectorAll('.sheet-pane, .fight, .ft-top, .ft-turn, .ft-ic, .ft-foes, .ft-foe, .ft-vit, .tile, .ft-side, .ft-block, .ft-grid, .ft-card, .ft-foot, .ft-basic, .tab')) {
+    if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
+    const r = e.getBoundingClientRect();
+    if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
+  }
+  // карточки внутри своего блока, блоки внутри своей колонки
+  const side = /** @type {HTMLElement} */ (document.querySelector('.ft-side')).getBoundingClientRect();
+  for (const c of document.querySelectorAll('.ft-card')) {
+    const r = c.getBoundingClientRect();
+    if (r.bottom > side.bottom + 0.5) bad.push('карточка ниже колонки: ' + c.textContent);
+  }
+  return bad;
+});
+
+/** Дождаться раскладки карточек (после шрифтов) и двух кадров. @param {import('playwright').Page} page */
+const settle = async (page) => {
+  await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
+};
+
+for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide', options: { viewport: { width: 1280, height: 800 } } }]) {
+  test(`бой: ${phone.name} — всё на одном экране, без ошибок`, async () => {
+    const ctx = await browser.newContext(phone.options);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(url);
+    assert.equal(await waitReady(page), '1');
+    await settle(page);
+    assert.deepEqual(await overflow(page), []);
+    // главное видно сразу: ход, «+ враг», хиты, класс доспеха, атаки, заклинания, действия боя
+    for (const sel of ['.ft-turn', '.ft-add', '.ft-hp', '.ft-ac', '.ft-now', '.ft-atk .ft-card', '.ft-more .ft-card', '.ft-basic']) {
+      assert.ok(await page.isVisible(sel), `видно: ${sel}`);
+    }
+    // место не пустует: на любом телефоне не меньше двух рядов атак и двух рядов заклинаний (с «ещё N»)
+    assert.ok(await page.locator('.ft-atk .ft-card').count() >= 4, 'атаки: два ряда');
+    assert.ok(await page.locator('.ft-more .ft-card').count() >= 4, 'заклинания и умения: два ряда');
+    // у чародея первыми атаками — заговор и заклинания, оружие не в руках уходит назад
+    assert.equal(await page.getAttribute('.ft-atk .ft-card >> nth=0', 'data-atk'), 'fire-bolt');
+    await page.screenshot({ path: join(OUT_DIR, `fight-${phone.file}.png`) });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('бой: ход, цели, атака заклинанием, меня ранили, отмена — через ядро', async () => {
+  const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
+  const ctx = await browser.newContext(phone.options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url);
+  await waitReady(page);
+  await settle(page);
+  const closeDrawer = async () => {
+    await page.tap('.drawer-close');
+    await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  };
+
+  // Бой: начать и бросить инициативу (к20 + 2 Ловкости), потом «Мой ход» — три камня горят
+  await page.tap('.ft-turn');
+  await page.tap('.drawer .go:has-text("Начать бой")');
+  const init = Number((/Инициатива (\d+)/.exec(String(await page.textContent('.drawer .ft-note'))) || [])[1]);
+  assert.ok(init >= 3 && init <= 22, `инициатива к20 + 2, выпало ${init}`);
+  await page.tap('.drawer .go:has-text("Мой ход")');
+  await closeDrawer();
+  assert.match(String(await page.textContent('.ft-turn')), /Раунд 1.*ваш ход/);
+  assert.equal(await page.locator('.ft-gem.is-spent').count(), 0);
+
+  // Цели: «+ враг» дважды, выбрана последняя добавленная
+  await page.tap('.ft-add');
+  await page.tap('.ft-add');
+  assert.deepEqual(await page.$$eval('.ft-foe[data-foe]', (els) => els.map((e) => e.querySelector('.ft-foe-n')?.textContent)), ['Враг 1', 'Враг 2']);
+  assert.equal(await page.getAttribute('.ft-foe.is-on', 'data-foe'), 'f2');
+  // нажатие на другую цель выбирает её, второе — открывает её шторку
+  await page.tap('.ft-foe[data-foe="f1"]');
+  assert.equal(await page.getAttribute('.ft-foe.is-on', 'data-foe'), 'f1');
+
+  // Снаряд хаоса ячейкой I круга: бросок атаки +7, «Попал», урон одной суммой (2к8 + 1к6: 3–22)
+  await page.tap('.ft-atk .ft-card[data-atk="chaos-bolt"], .ft-more-b');
+  if (await page.isVisible('.drawer .ft-card[data-atk="chaos-bolt"]')) await page.tap('.drawer .ft-card[data-atk="chaos-bolt"]');
+  await page.tap('.drawer .go:has-text("Ячейкой I круга")');
+  const hit = Number(await page.textContent('.drawer .ft-roll-v'));
+  assert.ok(hit >= 8 && hit <= 27, `атака к20 + 7, выпало ${hit}`);
+  if (await page.isVisible('.drawer .go:has-text("Попал")')) await page.tap('.drawer .go:has-text("Попал")');
+  await page.tap('.drawer .go:has-text("Бросить урон")');
+  const dmg = Number(await page.textContent('.drawer .ft-roll-v'));
+  assert.ok(dmg >= 3 && dmg <= 44, `урон 2к8 + 1к6 (крит вдвое), выпало ${dmg}`);
+  await closeDrawer();
+  // ячейка I круга потрачена, действие потрачено: камень действия погас
+  assert.equal(await page.locator('.ft-more .tk-slot >> nth=0 >> .pip.is-spent').count(), 1);
+  assert.equal(await page.locator('.ft-gem[data-gem="action"].is-spent').count(), 1);
+
+  // Меня ранили: 9 огнём, у тифлинга сопротивление огню — 4; хиты 32 → 28
+  await page.tap('.ft-hp');
+  await page.fill('.drawer .ft-input-n', '9');
+  await page.tap('.drawer .ft-chip[data-t="fire"]');
+  await page.tap('.drawer .go:has-text("Записать урон")');
+  assert.match(String(await page.textContent('.drawer .ft-note')), /Получено 4/);
+  // после урона ядро предлагает ответ: Адское возмездие (раз до отдыха, реакция)
+  assert.ok(await page.isVisible('.drawer .ft-offer:has-text("Адское возмездие")'));
+  await closeDrawer();
+  assert.equal(await page.textContent('.ft-hp .tile-v b'), '28');
+
+  // Отменить: хиты снова 32
+  await page.tap('.ft-undo');
+  assert.match(String(await page.textContent('.drawer')), /урон 9/);
+  await page.tap('.drawer .go:has-text("Отменить")');
+  await closeDrawer();
+  assert.equal(await page.textContent('.ft-hp .tile-v b'), '32');
+
+  // Цель упала: шторка цели, «У цели 0 хитов» — цель гаснет, выбор переходит на живую
+  await page.tap('.ft-foe.is-on');
+  await page.tap('.drawer .go:has-text("У цели 0 хитов")');
+  await closeDrawer();
+  assert.equal(await page.locator('.ft-foe[data-foe="f1"].is-down').count(), 1);
+  assert.equal(await page.getAttribute('.ft-foe.is-on', 'data-foe'), 'f2');
+  assert.deepEqual(await overflow(page), []);
+
+  // Действия боя: у каждого описание сразу и кнопка «Сделать»; действие уже потрачено — «что сделать»
+  await page.tap('.ft-basic');
+  assert.equal(await page.locator('.drawer .ft-bact').count(), 9);
+  await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-chip-go');
+  assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="dodge"] .ft-note')), /Закончи ход/);
+  await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-chip-go:has-text("Закончить ход")');
+  assert.match(String(await page.textContent('.ft-turn')), /ходят другие/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

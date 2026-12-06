@@ -9,10 +9,11 @@ import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
+import { mountFight } from './tabs/fight.js';
 export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
     { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk },
-    { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: null },
+    { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
     { id: 'bag', n: 'Инвентарь', icon: 'tab-bag', mount: mountBag },
     { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: null },
     { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
@@ -56,6 +57,8 @@ export function mountSheet(root, opts) {
         bar.append(b);
     }
     let sheet = derive(j.hero, rules);
+    let steps = [];
+    const ui = {};
     const ctx = {
         get sheet() { return sheet; },
         get hero() { return j.hero; },
@@ -68,12 +71,24 @@ export function mountSheet(root, opts) {
             const r = play(j, cmd, rules);
             if (!r.no) {
                 j = r.journal;
+                if (cmd.t === 'undo')
+                    steps = steps.slice(0, -1);
+                else
+                    steps = [...steps, cmd].slice(-j.past.length);
                 sheet = derive(j.hero, rules);
                 (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
             }
             return r;
         },
         redraw: () => draw(),
+        go(id) { if (TABS.some((t) => t.id === id)) {
+            tab = id;
+            drawer.hide();
+            draw();
+        } },
+        ui,
+        get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
+        get canUndo() { return j.past.length > 0; },
     };
     function draw() {
         sheet = derive(j.hero, rules);

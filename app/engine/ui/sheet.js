@@ -11,6 +11,7 @@ import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
+import { mountFight } from './tabs/fight.js';
 
 /**
  * @typedef {Object} SheetCtx
@@ -22,13 +23,17 @@ import { mountGear } from './tabs/gear.js';
  * @property {(cmd: any) => {events: any[], out: any, no?: any}} play   шаг игры через ядро
  * @property {ReturnType<typeof createDrawer>} drawer
  * @property {() => void} redraw
+ * @property {(tab: string) => void} go       открыть другую вкладку (подсказка «что сделать» ведёт туда)
+ * @property {Record<string, any>} ui         выбор экрана между перерисовками (цель боя), не герой
+ * @property {any} lastCmd    последний шаг, который можно отменить (null — неизвестен или отменять нечего)
+ * @property {boolean} canUndo
  */
 
 /** Вкладки в порядке Алексея (2026-12-05): Персонаж, Общение, Бой, Инвентарь, Призванные, Экипировка. */
 export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
   { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk },
-  { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: null },
+  { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
   { id: 'bag', n: 'Инвентарь', icon: 'tab-bag', mount: mountBag },
   { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: null },
   { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
@@ -81,6 +86,11 @@ export function mountSheet(root, opts) {
   }
 
   let sheet = derive(j.hero, rules);
+  /** Команды шагов журнала (для подписи «отменить что»): идут вровень с j.past; шаги до открытия листа неизвестны. */
+  /** @type {any[]} */
+  let steps = [];
+  /** @type {Record<string, any>} */
+  const ui = {};
   /** @type {SheetCtx} */
   const ctx = {
     get sheet() { return sheet; },
@@ -91,10 +101,20 @@ export function mountSheet(root, opts) {
     setAdv(v) { adv = v; draw(); },
     play(cmd) {
       const r = play(j, cmd, rules);
-      if (!r.no) { j = r.journal; sheet = derive(j.hero, rules); opts.onStep?.(j); }
+      if (!r.no) {
+        j = r.journal;
+        if (cmd.t === 'undo') steps = steps.slice(0, -1);
+        else steps = [...steps, cmd].slice(-j.past.length);
+        sheet = derive(j.hero, rules);
+        opts.onStep?.(j);
+      }
       return r;
     },
     redraw: () => draw(),
+    go(id) { if (TABS.some((t) => t.id === id)) { tab = id; drawer.hide(); draw(); } },
+    ui,
+    get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
+    get canUndo() { return j.past.length > 0; },
   };
 
   function draw() {
