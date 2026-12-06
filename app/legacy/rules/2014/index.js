@@ -8,6 +8,7 @@ import { cleric, clericDomains } from './classes/cleric/index.js';
 import { warlock, warlockPatrons } from './classes/warlock/index.js';
 import { paladin, paladinOaths } from './classes/paladin/index.js';
 import { ranger, rangerArchetypes } from './classes/ranger/index.js';
+import { rogue, rogueArchetypes } from './classes/rogue/index.js';
 import { invocations } from './options/invocations.js';
 import { pactBoons } from './options/pact-boons.js';
 import { fightingStyles } from './options/fighting-styles.js';
@@ -25,8 +26,8 @@ import { feats } from './feats/index.js';
 export function rules2014() {
     return structuredClone({
         edition: '2014',
-        classes: [sorcerer, druid, fighter, wizard, cleric, warlock, paladin, ranger],
-        subclasses: [...sorcererOrigins, ...druidCircles, ...fighterArchetypes, ...wizardTraditions, ...clericDomains, ...warlockPatrons, ...paladinOaths, ...rangerArchetypes],
+        classes: [sorcerer, druid, fighter, wizard, cleric, warlock, paladin, ranger, rogue],
+        subclasses: [...sorcererOrigins, ...druidCircles, ...fighterArchetypes, ...wizardTraditions, ...clericDomains, ...warlockPatrons, ...paladinOaths, ...rangerArchetypes, ...rogueArchetypes],
         options: [...metamagic, ...landTerrains, ...bgFeatureOptions, ...fightingStyles, ...maneuvers, ...arcaneShots, ...runes, ...pactBoons, ...invocations],
         common,
         races: [...races],

@@ -968,7 +968,7 @@ export function derive(hero, rulesIn, opt = {}) {
     hover: flag('hover'),
     senses,
     langs: [...langs],
-    prof: { armor: [...profArmor], weapons: [...profWeapon], tools: [...tools], skills: [...skillProf], saves: [...saveProf] },
+    prof: { armor: [...profArmor], weapons: [...profWeapon], tools: [...tools], toolsExp: [...tools].filter((t) => flag(`tool.exp.${t}`)), skills: [...skillProf], saves: [...saveProf] },
     defense,
     cond: [...conds],
     paused,
