@@ -21,7 +21,8 @@ export function checkMix(paths) {
 const isMain = process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href;
 if (isMain) {
   const base = process.argv[2] || 'origin/main';
-  const out = execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { encoding: 'utf8' });
+  // quotePath=false: русские имена файлов (app/КАРТА-МЕХАНИК.md) git иначе отдаёт в кавычках и \320…, и они не начинаются с app/
+  const out = execFileSync('git', ['-c', 'core.quotePath=false', 'diff', '--name-only', `${base}...HEAD`], { encoding: 'utf8' });
   const paths = out.split('\n').filter(Boolean);
   const res = checkMix(paths);
   if (!res.ok) {
