@@ -87,7 +87,7 @@ export const shadowMagic = {
       id: 'hound-of-ill-omen', n: 'Гончая дурного знамения', en: 'Hound of Ill Omen',
       acts: [{
         id: 'hound-of-ill-omen', cost: 'bonus', pay: [{ res: 'sorcery-points', n: 3 }], range: 120,
-        summon: { creature: 'dire-wolf', thp: 'clvl / 2' }, eff: { id: 'hound-of-ill-omen', dur: '5 min' },
+        summon: { creature: 'dire-wolf', thp: 'clvl / 2', turn: 'my-turn' }, eff: { id: 'hound-of-ill-omen', dur: '5 min' },
         note: 'Средняя, монстр; появляется в 30 футах от цели; идёт и атакует только цель; проходит сквозь существ и предметы (5 урона силовым полем, если кончила ход внутри); пока гончая в 5 футах от цели, цель с помехой спасается от ваших заклинаний',
       }],
     },

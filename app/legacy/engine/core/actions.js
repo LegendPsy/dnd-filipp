@@ -759,6 +759,7 @@ export function cast(c, cmd) {
         putSummons(c, {
             ...sumPlan, via: rec.id, slot: slot || undefined, cls: entry === null || entry === void 0 ? void 0 : entry.cls, turn: rec.summon.turn, order: rec.summon.order, fresh: true,
             thp: rec.summon.thp !== undefined ? c.num(rec.summon.thp, owner, { slot }) : undefined,
+            hp: rec.summon.hp !== undefined ? c.num(rec.summon.hp, owner, { slot }) : undefined,
         });
     }
     const rep = rec.rep !== undefined ? c.num(rec.rep, owner, { slot }) : 1;
@@ -1307,6 +1308,7 @@ export function use(c, cmd) {
         putSummons(c, {
             ...sumPlan, via: raw.id, cls: (_8 = view === null || view === void 0 ? void 0 : view.src) === null || _8 === void 0 ? void 0 : _8.cls, turn: raw.summon.turn, order: raw.summon.order, fresh: true,
             thp: raw.summon.thp !== undefined ? c.num(raw.summon.thp, owner, more) : undefined,
+            hp: raw.summon.hp !== undefined ? c.num(raw.summon.hp, owner, more) : undefined,
         });
     }
     if ((raw.alter || []).some((a) => a.k === 'heal.reroll'))

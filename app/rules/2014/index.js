@@ -2,7 +2,7 @@
 // Каждый вызов даёт свежую копию: её можно менять, не боясь испортить общие данные.
 // Что уже внесено: чародей (класс, 8 происхождений, метамагия) — тред D1; друид (класс, круги PHB) — этап F; воин (класс, архетипы, боевые стили, приёмы) — этап F; волшебник (класс, книга заклинаний, традиции) — этап F; жрец (класс, Божественный канал, домены) — этап F; колдун (класс, магия договора, воззвания, дары договора, покровители) — этап F; паладин (класс, Божественная кара, ауры, клятвы) — этап F; следопыт и плут (класс, Скрытая атака, архетипы) — этап F; варвар и монах (класс, ци, Боевые искусства, традиции, дисциплины стихий) — этап F; бард; изобретатель (класс, вливания, специализации) — этап F; заклинания — тред D2 (по кругам, см. spells/index.js).
 // Состояния — все 15 (тред «Механика состояний»).
-// Обычное снаряжение — тред E4 (items/index.js). Предыстории — тред E3 (backgrounds/index.js). Расы — тред E2. Черты — тред E8 (feats/index.js). Что ещё ждёт своих тредов: волшебные вещи, существа.
+// Обычное снаряжение — тред E4 (items/index.js). Предыстории — тред E3 (backgrounds/index.js). Расы — тред E2. Черты — тред E8 (feats/index.js). Существа — волна 1 (creatures/index.js). Что ещё ждёт своих тредов: волшебные вещи, существа волны 2.
 
 import { sorcerer, sorcererOrigins } from './classes/sorcerer/index.js';
 import { druid, druidCircles, landTerrains } from './classes/druid/index.js';
@@ -33,6 +33,7 @@ import { backgrounds, bgFeatureOptions, vehicleProfs } from './backgrounds/index
 import { items } from './items/index.js';
 import { races } from './races/index.js';
 import { feats } from './feats/index.js';
+import { creatures } from './creatures/index.js';
 
 /**
  * Набор правил 2014. Проверка — checkRules из engine/format/check.js, индексы — makeRules.
@@ -50,7 +51,7 @@ export function rules2014() {
     feats: [...feats],
     spells: [...spells],
     items: [...items, ...vehicleProfs],
-    creatures: [],
+    creatures: [...creatures],
     conditions: [...conditions],
   });
 }

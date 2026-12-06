@@ -80,7 +80,7 @@ export function summonPlan(c, sum, opts, owner, more) {
     return Object.keys(pick).length ? { creature: id, n, pick } : { creature: id, n };
 }
 export function putSummons(c, o) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
     const x = c.rules.creatures.get(o.creature);
     if (!x)
         c.no('unknown', 'Такого существа нет в правилах');
@@ -103,19 +103,21 @@ export function putSummons(c, o) {
         proto.order = order;
     if (o.opts)
         proto.opts = o.opts;
-    let hp = x.hpAvg;
+    let hp = (_c = o.hp) !== null && _c !== void 0 ? _c : x.hpAvg;
+    if (o.hp !== undefined)
+        proto.hpMax = o.hp;
     if (hp === undefined) {
         try {
-            hp = Math.floor(average(substOf(c, proto)(x.hp), c.vars(ownerOf(proto), { slot: (_c = proto.slot) !== null && _c !== void 0 ? _c : 0 })));
+            hp = Math.floor(average(substOf(c, proto)(x.hp), c.vars(ownerOf(proto), { slot: (_d = proto.slot) !== null && _d !== void 0 ? _d : 0 })));
         }
-        catch (_f) {
+        catch (_g) {
             hp = 1;
         }
     }
     const uids = [];
-    for (let i = 0; i < ((_d = o.n) !== null && _d !== void 0 ? _d : 1); i++) {
+    for (let i = 0; i < ((_e = o.n) !== null && _e !== void 0 ? _e : 1); i++) {
         const uid = newUid(st.sum.map((s) => s.uid));
-        const one = { uid, ...structuredClone(proto), hp: { cur: hp, temp: (_e = o.thp) !== null && _e !== void 0 ? _e : 0 } };
+        const one = { uid, ...structuredClone(proto), hp: { cur: hp, temp: (_f = o.thp) !== null && _f !== void 0 ? _f : 0 } };
         st.sum.push(one);
         uids.push(uid);
         c.emit('summon.in', { uid, creature: x.id });
@@ -207,6 +209,8 @@ export function summonHurt(c, cmd) {
 export function hpMaxOf(c, s) {
     var _a;
     const x = c.rules.creatures.get(s.id);
+    if (s.hpMax !== undefined)
+        return s.hpMax;
     if (x.hpAvg !== undefined)
         return x.hpAvg;
     try {
@@ -474,7 +478,7 @@ export function summonAttack(c, cmd) {
     c.dirty();
 }
 export function summonUse(c, cmd) {
-    var _a, _b;
+    var _a, _b, _c;
     const s = find(c, cmd.uid);
     const x = c.rules.creatures.get(s.id);
     const basic = D.BASIC_ACTS.find((b) => b.id === cmd.act && ['dodge', 'dash', 'disengage', 'help', 'hide'].includes(b.id));
@@ -500,6 +504,8 @@ export function summonUse(c, cmd) {
             out.rolls = rollDmg(c, s, a, { type: cmd.type });
         if (a.heal)
             out.heal = c.dice(substOf(c, s)(String(a.heal)), { kind: 'heal', of: a.id, owner: ownerOf(s), more: { slot: (_b = s.slot) !== null && _b !== void 0 ? _b : 0 } }).id;
+        if (a.thp)
+            out.thp = c.dice(substOf(c, s)(String(a.thp)), { kind: 'thp', of: a.id, owner: ownerOf(s), more: { slot: (_c = s.slot) !== null && _c !== void 0 ? _c : 0 } }).id;
     }
     c.emit('use', { act: a.id });
     c.out.use = out;

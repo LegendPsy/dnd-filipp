@@ -759,6 +759,7 @@ export function cast(c, cmd) {
     putSummons(c, {
       ...sumPlan, via: rec.id, slot: slot || undefined, cls: entry?.cls, turn: rec.summon.turn, order: rec.summon.order, fresh: true,
       thp: rec.summon.thp !== undefined ? c.num(rec.summon.thp, owner, { slot }) : undefined,
+      hp: rec.summon.hp !== undefined ? c.num(rec.summon.hp, owner, { slot }) : undefined,
     });
   }
 
@@ -1325,6 +1326,7 @@ export function use(c, cmd) {
     putSummons(c, {
       ...sumPlan, via: raw.id, cls: view?.src?.cls, turn: raw.summon.turn, order: raw.summon.order, fresh: true,
       thp: raw.summon.thp !== undefined ? c.num(raw.summon.thp, owner, more) : undefined,
+      hp: raw.summon.hp !== undefined ? c.num(raw.summon.hp, owner, more) : undefined,
     });
   }
   // переброс костей лечения из журнала («Усиленное лечение»)

@@ -29,6 +29,7 @@ import { backgrounds, bgFeatureOptions, vehicleProfs } from './backgrounds/index
 import { items } from './items/index.js';
 import { races } from './races/index.js';
 import { feats } from './feats/index.js';
+import { creatures } from './creatures/index.js';
 export function rules2014() {
     return structuredClone({
         edition: '2014',
@@ -41,7 +42,7 @@ export function rules2014() {
         feats: [...feats],
         spells: [...spells],
         items: [...items, ...vehicleProfs],
-        creatures: [],
+        creatures: [...creatures],
         conditions: [...conditions],
     });
 }

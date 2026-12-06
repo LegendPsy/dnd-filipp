@@ -140,7 +140,7 @@ export function druidLaterSpells() {
 }
 
 /** Существа, на которые ссылаются классы, но которых ещё нет в rules/2014/creatures: заглушки для проверки ссылок. */
-export const CREATURES_LATER = ['air-elemental', 'earth-elemental', 'fire-elemental', 'water-elemental', 'zombie', 'wildfire-spirit'];
+export const CREATURES_LATER = [];
 
 /** Заглушки существ (элементали ПО 5, зомби, дух дикого огня) — только чтобы ссылки классов проходили проверку. */
 export function laterCreatures() {
@@ -169,7 +169,8 @@ export function standInBundle() {
     // бумажные вещи главнее; из настоящих — только тех, которых на бумаге нет: оружие (владение Песни клинка) и снаряжение волшебника
     items: [...paper.items, ...real.items.filter((/** @type {any} */ x) => (x.cat === 'weapon' || x.cat === 'ammo' || x.cat === 'tool' || ['scholars-pack', 'spellbook', 'priests-pack', 'scale-mail', 'studded-leather-armor', 'quiver', 'dungeoneers-pack', 'leather-armor', 'thieves-tools', 'burglars-pack', 'explorers-pack', 'disguise-kit', 'poisoners-kit', 'forgery-kit', 'diplomats-pack', 'entertainers-pack'].includes(x.id)) && !paper.items.some((/** @type {any} */ p) => p.id === x.id))
       .map((/** @type {any} */ x) => { const { contains, ...rest } = x; return rest; })],
-    creatures: [...paper.creatures, ...laterCreatures()],
+    // бумажные существа главнее (на них посчитаны сценарии), настоящие — те, которых на бумаге нет
+    creatures: [...paper.creatures, ...real.creatures.filter((/** @type {any} */ x) => !paper.creatures.some((/** @type {any} */ p) => p.id === x.id)), ...laterCreatures()],
     spells: mergeSpells(real.spells, paper.spells, surgeSpells(), druidLaterSpells(), fixtureSpells()),
   };
 }

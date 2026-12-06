@@ -647,7 +647,7 @@ function doPart(r, path, o, ctx) {
     }
     if (o.eff !== undefined)
         effect(r, path + '.eff', o.eff, ctx);
-    if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'tags', 'turn', 'order'])) {
+    if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order'])) {
         const s = o.summon;
         if (s.turn !== undefined)
             oneOf(r, path + '.summon.turn', s.turn, D.SUMMON_TURNS, 'как ходит призванный');
@@ -671,6 +671,8 @@ function doPart(r, path, o, ctx) {
             num(r, path + '.summon.mul', s.mul, ctx);
         if (s.thp !== undefined)
             num(r, path + '.summon.thp', s.thp, ctx);
+        if (s.hp !== undefined)
+            num(r, path + '.summon.hp', s.hp, ctx, { dice: false });
         tags(r, path + '.summon', s.tags);
     }
     if (o.form !== undefined && shape(r, path + '.form', o.form, ['kind', 'from', 'cr'], ['fly', 'swim', 'hours'])) {
@@ -1495,7 +1497,7 @@ function itemRec(r, x, ctx) {
 }
 const CREATURE_FIELDS = [...BASE, 'size', 'type', 'align', 'ac', 'acNote', 'hp', 'hpAvg', 'hd', 'speed', 'ab', 'saves', 'skills', 'res', 'imm', 'vuln', 'cimm', 'senses', 'langs', 'cr', 'xp', 'pb', 'traits', 'actions', 'bonus', 'reactions', 'legendary', 'choose'];
 function creatureRec(r, x, ctx) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const path = `creature ${x.id}`;
     if (!shape(r, path, x, ['id', 'n', 'book', 'size', 'type', 'align', 'ac', 'hp', 'speed', 'ab', 'senses', 'cr'], CREATURE_FIELDS))
         return;
@@ -1512,7 +1514,7 @@ function creatureRec(r, x, ctx) {
             if (average(x.hp, {}) !== x.hpAvg)
                 r.add(path + '.hp', `среднее «${x.hp}» = ${average(x.hp, {})}, а в книге ${x.hpAvg}`);
         }
-        catch (_c) {
+        catch (_e) {
             r.add(path + '.hpAvg', 'среднее нельзя посчитать без призывателя: hpAvg не нужно');
         }
     }
@@ -1528,15 +1530,19 @@ function creatureRec(r, x, ctx) {
     }
     if (!isObj(x.ab) || D.ABILITIES.some((a) => !(isInt(x.ab[a]) && x.ab[a] >= 1 && x.ab[a] <= 30)))
         r.add(path + '.ab', 'шесть значений 1–30');
+    const bonus = (p, v) => {
+        if (x.cr === null && typeof v === 'string')
+            num(r, p, v, ctx, { dice: false });
+        else if (!isInt(v))
+            r.add(p, 'бонус числом');
+    };
     for (const [k, v] of Object.entries(x.saves || {})) {
         oneOf(r, path + '.saves', k, D.ABILITY_NAMES, 'характеристика');
-        if (!isInt(v))
-            r.add(path + '.saves', 'бонус числом');
+        bonus(path + '.saves', v);
     }
     for (const [k, v] of Object.entries(x.skills || {})) {
         oneOf(r, path + '.skills', k, D.SKILLS, 'навык');
-        if (!isInt(v))
-            r.add(path + '.skills', 'бонус числом');
+        bonus(path + '.skills', v);
     }
     for (const k of ['res', 'imm', 'vuln']) {
         if (x[k] === undefined)
@@ -1551,13 +1557,15 @@ function creatureRec(r, x, ctx) {
         for (const [k, v] of Object.entries(x.senses)) {
             if (k !== 'pp')
                 oneOf(r, path + '.senses', k, D.MOD_SLOTS.sense || [], 'чувство');
-            if (!(isInt(v) && v >= 0))
+            if (k === 'pp' && x.cr === null && typeof v === 'string')
+                num(r, path + '.senses.pp', v, ctx, { dice: false });
+            else if (!(isInt(v) && v >= 0))
                 r.add(path + '.senses', 'число');
         }
         if (x.senses.pp === undefined)
             r.add(path + '.senses', 'нет пассивного Восприятия pp');
-        else if (isObj(x.ab)) {
-            const want = 10 + ((_b = (_a = x.skills) === null || _a === void 0 ? void 0 : _a.perception) !== null && _b !== void 0 ? _b : Math.floor((x.ab.wis - 10) / 2));
+        else if (isObj(x.ab) && typeof x.senses.pp === 'number' && typeof ((_b = (_a = x.skills) === null || _a === void 0 ? void 0 : _a.perception) !== null && _b !== void 0 ? _b : 0) === 'number') {
+            const want = 10 + ((_d = (_c = x.skills) === null || _c === void 0 ? void 0 : _c.perception) !== null && _d !== void 0 ? _d : Math.floor((x.ab.wis - 10) / 2));
             if (x.senses.pp !== want)
                 r.add(path + '.senses.pp', `пассивное Восприятие ${x.senses.pp}, а по навыку выходит ${want}`);
         }

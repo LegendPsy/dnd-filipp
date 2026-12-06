@@ -122,7 +122,7 @@ export function summonPlan(c, sum, opts, owner, more) {
  * Положить призванных в state.sum. Общая дорога для заклинания, умения и команды summon.add.
  * @param {Ctx} c
  * fresh — прежние призванные тем же заклинанием или умением уходят (второй стальной защитник, новый фамильяр).
- * @param {{creature:string, n?:number, via:string, slot?:number, cls?:string, pick?:Record<string,string>, turn?:string, order?:string, thp?:number, opts?:any, fresh?:boolean}} o
+ * @param {{creature:string, n?:number, via:string, slot?:number, cls?:string, pick?:Record<string,string>, turn?:string, order?:string, thp?:number, hp?:number, opts?:any, fresh?:boolean}} o
  */
 export function putSummons(c, o) {
   const x = c.rules.creatures.get(o.creature);
@@ -140,7 +140,8 @@ export function putSummons(c, o) {
   if (turn !== TURN_DEFAULT) proto.turn = turn;
   if (order !== ORDER_DEFAULT) proto.order = order;
   if (o.opts) proto.opts = o.opts;
-  let hp = x.hpAvg;
+  let hp = o.hp ?? x.hpAvg;
+  if (o.hp !== undefined) proto.hpMax = o.hp;
   if (hp === undefined) {
     try {
       hp = Math.floor(average(substOf(c, proto)(x.hp), c.vars(ownerOf(proto), { slot: proto.slot ?? 0 })));
@@ -257,6 +258,7 @@ export function summonHurt(c, cmd) {
 /** Максимум хитов призванного. @param {Ctx} c @param {any} s */
 export function hpMaxOf(c, s) {
   const x = c.rules.creatures.get(s.id);
+  if (s.hpMax !== undefined) return s.hpMax;
   if (x.hpAvg !== undefined) return x.hpAvg;
   try {
     return Math.floor(average(substOf(c, s)(x.hp), c.vars(ownerOf(s), { slot: s.slot ?? 0 })));
@@ -546,6 +548,7 @@ export function summonUse(c, cmd) {
     }
     if (a.dmg) out.rolls = rollDmg(c, s, a, { type: cmd.type });
     if (a.heal) out.heal = c.dice(substOf(c, s)(String(a.heal)), { kind: 'heal', of: a.id, owner: ownerOf(s), more: { slot: s.slot ?? 0 } }).id;
+    if (a.thp) out.thp = c.dice(substOf(c, s)(String(a.thp)), { kind: 'thp', of: a.id, owner: ownerOf(s), more: { slot: s.slot ?? 0 } }).id;
   }
   c.emit('use', { act: a.id });
   c.out.use = out;

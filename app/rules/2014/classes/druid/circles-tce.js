@@ -52,7 +52,7 @@ export const circleOfSpores = {
       res: [{ id: 'fungal-infestation', n: 'Грибное заражение', max: 'max(1, mod.wis)', on: 'long' }],
       acts: [{
         id: 'fungal-infestation', n: 'Грибное заражение', cost: 'reaction', when: 'near-death', range: 10, pay: [{ res: 'fungal-infestation' }],
-        summon: { creature: 'zombie' }, eff: { id: 'fungal-zombie', dur: '1 h' },
+        summon: { creature: 'zombie', hp: 1, order: 'bonus' }, eff: { id: 'fungal-zombie', dur: '1 h' },
         note: 'Маленький или Средний зверь или гуманоид; у зомби 1 хит; ходит сразу после вас, бонусным действием — команда и одна атака',
       }],
     },
@@ -156,7 +156,7 @@ export const circleOfWildfire = {
       acts: [{
         id: 'summon-wildfire-spirit', n: 'Дух дикого огня', cost: 'action', pay: [{ res: 'wild-shape' }], range: 30,
         area: { shape: 'sphere', size: 10 }, save: { ab: 'dex' }, dmg: [{ d: '2d6', t: 'fire' }],
-        summon: { creature: 'wildfire-spirit' }, eff: { id: 'wildfire-spirit', dur: '1 h' },
+        summon: { creature: 'wildfire-spirit', order: 'bonus' }, eff: { id: 'wildfire-spirit', dur: '1 h' },
         note: 'урон — существам в 10 футах от места появления, при провале; дух ходит после вас, слушается бонусным действием',
       }],
     },

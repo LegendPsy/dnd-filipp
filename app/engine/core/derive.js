@@ -1117,7 +1117,7 @@ function summonSheet(s, rules, varsFor, problems) {
     const out = sub(v);
     return Array.isArray(out) ? out : out ? [out] : [];
   };
-  let hpMax = x.hpAvg;
+  let hpMax = s.hpMax ?? x.hpAvg;
   if (hpMax === undefined) {
     try {
       hpMax = Math.floor(average(sub(x.hp), vars));
@@ -1130,7 +1130,13 @@ function summonSheet(s, rules, varsFor, problems) {
   for (const a of D.ABILITIES) mod[a] = abMod(x.ab[a]);
   /** @type {Record<string, number>} */
   const saves = {};
-  for (const a of D.ABILITIES) saves[a] = x.saves?.[a] ?? mod[a];
+  for (const a of D.ABILITIES) saves[a] = x.saves?.[a] !== undefined ? num(x.saves[a]) ?? mod[a] : mod[a];
+  /** @type {Record<string, number>} */
+  const skills = {};
+  for (const [k, v] of Object.entries(x.skills || {})) skills[k] = num(v) ?? 0;
+  /** @type {Record<string, number>} */
+  const senses = {};
+  for (const [k, v] of Object.entries(x.senses || {})) senses[k] = num(v) ?? 0;
   const used = s.used || {};
   const multi = (x.actions || []).find((/** @type {any} */ a) => a.multi);
   /** @param {any} a */
@@ -1146,7 +1152,8 @@ function summonSheet(s, rules, varsFor, problems) {
       const dmg = (a.dmg || []).map((/** @type {any} */ d) => ({ d: dice(d.d), t: sub(d.t) }));
       if (a.atk) {
         attacks.push({
-          with: a.id, n: a.n, cost, range: a.atk.startsWith('melee') ? 'melee' : 'ranged', reach: a.reach, rng: a.rng,
+          with: a.id, n: a.n, cost,
+          range: a.atk.startsWith('melee') ? 'melee' : 'ranged', feet: a.reach ?? a.range,
           hit: num(a.hit), dmg, inMulti: !!multi?.multi.some((/** @type {any} */ m) => m.a === a.id), note: a.note,
         });
       } else {
@@ -1155,6 +1162,7 @@ function summonSheet(s, rules, varsFor, problems) {
         if (a.save) row.save = { ab: a.save.ab, dc: a.save.dc === undefined || a.save.dc === 'spell' ? num('spell.dc') : num(a.save.dc), half: a.save.half || undefined };
         if (dmg.length) row.dmg = dmg;
         if (a.heal) row.heal = dice(a.heal);
+        if (a.thp) row.thp = dice(a.thp);
         if (a.area) row.area = a.area;
         if (a.use) row.left = usesLeft(a);
         if (a.recharge) row.recharge = { at: a.recharge, ready: !(s.rc || []).includes(a.id) };
@@ -1167,7 +1175,7 @@ function summonSheet(s, rules, varsFor, problems) {
     uid: s.uid, id: x.id, n: x.n, via: s.via, slot: s.slot, size: x.size, type: x.type,
     ac: num(x.ac) ?? 10, acNote: x.acNote,
     hp: { max: hpMax, cur: s.hp.cur, temp: s.hp.temp || 0 },
-    speed: x.speed, scores: x.ab, mod, saves, skills: x.skills || {}, senses: x.senses, langs: x.langs || [],
+    speed: x.speed, scores: x.ab, mod, saves, skills, senses, langs: x.langs || [],
     res: list(x.res), imm: list(x.imm), vuln: list(x.vuln), cimm: x.cimm || [],
     cond: s.cond || [],
     traits: (x.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note })),
