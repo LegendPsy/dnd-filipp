@@ -1,6 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/creatures/index.js
 import { beasts } from './beasts.js';
+import { beastsBig } from './beasts-big.js';
 import { srdOther } from './srd-other.js';
+import { elementalsFey } from './elementals-fey.js';
 import { summoned } from './summoned.js';
-export const creatures = [...beasts, ...srdOther, ...summoned];
+import { spirits } from './spirits.js';
+export const creatures = [...beasts, ...beastsBig, ...srdOther, ...elementalsFey, ...summoned, ...spirits];

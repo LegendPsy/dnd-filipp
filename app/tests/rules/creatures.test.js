@@ -44,7 +44,7 @@ function at(cls, sub, L) {
 test('существа волны 1 в rules/2014: без ошибок формата, ссылки классов и заклинаний находятся', () => {
   const errs = checkRules(real).filter((e) => /существ/.test(e) || /^creature /.test(e));
   assert.deepEqual(errs, []);
-  assert.equal(real.creatures.filter((/** @type {any} */ x) => x.type === 'beast' && x.cr !== null).length, 69, 'звери SRD до ПО 1 (без «больной гигантской крысы»)');
+  assert.equal(real.creatures.filter((/** @type {any} */ x) => x.type === 'beast' && x.cr !== null && x.cr <= 1 && x.srd).length, 69, 'звери SRD до ПО 1 (без «больной гигантской крысы»)');
   for (const id of ['air-elemental', 'earth-elemental', 'fire-elemental', 'water-elemental', 'zombie', 'wildfire-spirit', 'steel-defender', 'homunculus-servant', 'eldritch-cannon', 'draconic-spirit']) assert.ok(cr(id), id);
   assert.ok(real.creatures.every((/** @type {any} */ x) => x.book), 'у каждого существа книга');
 });
