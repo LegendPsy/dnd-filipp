@@ -13,12 +13,12 @@ export const psiWarrior = {
             acts: [
                 { id: 'protective-field', n: 'Защитное поле', cost: 'reaction', when: ['damage', 'ally-damage'], pay: PSI, roll: '1d(die) + mod.int', note: 'урон меньше на выпавшее, не меньше чем на 1' },
                 { id: 'psionic-strike', n: 'Псионический удар', cost: 'free', when: 'my-hit', pay: PSI, dmg: [{ d: '1d(die) + mod.int', t: 'force' }], note: 'раз в свой ход; цель в 30 футах, урон оружием прошёл' },
-                { id: 'telekinetic-movement', n: 'Телекинетическое перемещение', cost: 'action', range: 30, use: { n: 1, on: 'short' }, payAlt: PSI, note: 'по горизонтали, вертикали или обоим; в свободное видимое место' },
+                { id: 'telekinetic-movement', n: 'Телекинетическое передвижение', cost: 'action', range: 30, use: { n: 1, on: 'short' }, payAlt: PSI, note: 'по горизонтали, вертикали или обоим; в свободное видимое место' },
             ],
             note: 'бонусным действием вернуть одну потраченную кость — раз до короткого или продолжительного отдыха',
         },
         {
-            id: 'telekinetic-adept', n: 'Телекинетический адепт', en: 'Telekinetic Adept',
+            id: 'telekinetic-adept', n: 'Адепт-телекинетик', en: 'Telekinetic Adept',
             acts: [
                 { id: 'psi-powered-leap', n: 'Псионический прыжок', cost: 'bonus', use: { n: 1, on: 'short' }, payAlt: PSI, eff: { id: 'psi-powered-leap', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.fly', v: 'speed.walk * 2' }] } },
                 { id: 'telekinetic-thrust', n: 'Телекинетический толчок', cost: 'free', when: 'my-hit', save: { ab: 'str', dc: PSI_DC }, note: 'вместе с Псионическим ударом; провал — сбить с ног или сдвинуть на 10 футов по горизонтали' },
@@ -42,7 +42,7 @@ export const psiWarrior = {
     ],
 };
 export const runeKnight = {
-    id: 'rune-knight', n: 'Рыцарь рун', en: 'Rune Knight', book: 'tce', page: 44, cls: FIGHTER,
+    id: 'rune-knight', n: 'Рунный рыцарь', en: 'Rune Knight', book: 'tce', page: 44, cls: FIGHTER,
     levels: { 3: ['rune-knight-proficiencies', 'giants-might', 'rune-carver'], 7: ['runic-shield'], 10: ['great-stature'], 15: ['master-of-runes'], 18: ['runic-juggernaut'] },
     feats: [
         { id: 'rune-knight-proficiencies', n: 'Дополнительные владения', en: 'Bonus Proficiencies', mods: [{ k: 'prof.tool.smiths-tools' }, { k: 'lang.giant' }] },
@@ -66,8 +66,8 @@ export const runeKnight = {
             id: 'runic-shield', n: 'Рунический щит', en: 'Runic Shield',
             acts: [{ id: 'runic-shield', n: 'Рунический щит', cost: 'reaction', when: 'ally-hit', use: { n: 'pb', on: 'long' }, note: 'атакующий перебрасывает к20 и берёт новый бросок' }],
         },
-        { id: 'great-stature', n: 'Великая стать', en: 'Great Stature', note: 'вырастаешь на 3к4 дюйма; кость «Мощи великана» к8' },
+        { id: 'great-stature', n: 'Великий рост', en: 'Great Stature', note: 'вырастаешь на 3к4 дюйма; кость «Мощи великана» к8' },
         { id: 'master-of-runes', n: 'Мастер рун', en: 'Master of Runes', note: 'каждую руну можно пробудить дважды до короткого или продолжительного отдыха (формула use у рун)' },
-        { id: 'runic-juggernaut', n: 'Рунический исполин', en: 'Runic Juggernaut', note: 'кость «Мощи великана» к10; можно стать Огромным, досягаемость +5 футов' },
+        { id: 'runic-juggernaut', n: 'Рунический джаггернаут', en: 'Runic Juggernaut', note: 'кость «Мощи великана» к10; можно стать Огромным, досягаемость +5 футов' },
     ],
 };

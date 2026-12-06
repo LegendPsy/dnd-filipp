@@ -48,7 +48,7 @@ export const fighter = {
         },
         { id: 'martial-archetype', n: 'Воинский архетип', en: 'Martial Archetype', note: 'выбор подкласса на 3 уровне (LevelEntry.sub); умения на 3, 7, 10, 15, 18 уровнях' },
         {
-            id: 'martial-versatility', n: 'Воинская универсальность', en: 'Martial Versatility', book: 'tce', opt: 'tce',
+            id: 'martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'tce',
             note: 'замена записана у выборов: swap asi-tce у боевого стиля и приёмов',
         },
         { id: 'extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 'step(clvl, 5:2, 11:3, 20:4)' }] },

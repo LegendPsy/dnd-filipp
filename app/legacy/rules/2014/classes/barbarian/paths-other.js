@@ -2,28 +2,28 @@
 // Исходник: rules/2014/classes/barbarian/paths-other.js
 import { BARBARIAN, RAGING, CON_DC, STR_DC, RAGE_DMG } from './parts.js';
 export const battlerager = {
-    id: 'battlerager', n: 'Путь буйного бойца', en: 'Path of the Battlerager', book: 'scag', page: 121, cls: BARBARIAN,
+    id: 'battlerager', n: 'Путь бушующего в бою', en: 'Path of the Battlerager', book: 'scag', page: 121, cls: BARBARIAN,
     levels: { 3: ['battlerager-armor'], 6: ['reckless-abandon'], 10: ['battlerager-charge'], 14: ['spiked-retribution'] },
     note: 'только дворфы; мастер может снять ограничение',
     feats: [
         {
-            id: 'battlerager-armor', n: 'Доспех буйного бойца', en: 'Battlerager Armor',
+            id: 'battlerager-armor', n: 'Броня бушующего в бою', en: 'Battlerager Armor',
             acts: [
                 { id: 'armor-spikes', n: 'Удар шипами доспеха', cost: 'bonus', if: RAGING, atk: 'melee-weapon', range: 5, dmg: [{ d: '1d4 + mod.str', t: 'pierce' }], note: 'только в шипастом доспехе' },
                 { id: 'spiked-grapple', n: 'Захват шипами', cost: 'free', dmg: [{ d: '3', t: 'pierce' }], note: 'успешный захват действием Атака в шипастом доспехе' },
             ],
         },
         {
-            id: 'reckless-abandon', n: 'Безрассудная самоотдача', en: 'Reckless Abandon',
-            acts: [{ id: 'reckless-abandon', n: 'Безрассудная самоотдача', cost: 'free', if: `${RAGING} & act:reckless-attack`, tgt: { self: 'only' }, thp: 'max(1, mod.con)', note: 'вместе с Безрассудной атакой в Ярости; остатки исчезают с концом Ярости' }],
+            id: 'reckless-abandon', n: 'Полное безрассудство', en: 'Reckless Abandon',
+            acts: [{ id: 'reckless-abandon', n: 'Полное безрассудство', cost: 'free', if: `${RAGING} & act:reckless-attack`, tgt: { self: 'only' }, thp: 'max(1, mod.con)', note: 'вместе с Безрассудной атакой в Ярости; остатки исчезают с концом Ярости' }],
         },
         {
-            id: 'battlerager-charge', n: 'Натиск буйного бойца', en: 'Battlerager Charge',
+            id: 'battlerager-charge', n: 'Налёт бушующего в бою', en: 'Battlerager Charge',
             acts: [{ id: 'battlerager-charge', n: 'Рывок', cost: 'bonus', if: RAGING, eff: { id: 'battlerager-charge', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 'speed.walk' }] } }],
         },
         {
-            id: 'spiked-retribution', n: 'Шипастое возмездие', en: 'Spiked Retribution',
-            acts: [{ id: 'spiked-retribution', n: 'Шипастое возмездие', cost: 'auto', when: 'hit-melee', if: `${RAGING} & !cond:incapacitated`, dmg: [{ d: '3', t: 'pierce' }], note: 'урон атакующему в 5 футах; только в шипастом доспехе' }],
+            id: 'spiked-retribution', n: 'Шипованная расплата', en: 'Spiked Retribution',
+            acts: [{ id: 'spiked-retribution', n: 'Шипованная расплата', cost: 'auto', when: 'hit-melee', if: `${RAGING} & !cond:incapacitated`, dmg: [{ d: '3', t: 'pierce' }], note: 'урон атакующему в 5 футах; только в шипастом доспехе' }],
         },
     ],
 };
@@ -32,16 +32,16 @@ export const ancestralGuardian = {
     levels: { 3: ['ancestral-protectors'], 6: ['spirit-shield'], 10: ['consult-the-spirits'], 14: ['vengeful-ancestors'] },
     feats: [
         {
-            id: 'ancestral-protectors', n: 'Защитники-предки', en: 'Ancestral Protectors',
-            acts: [{ id: 'ancestral-protectors', n: 'Защитники-предки', cost: 'auto', when: 'my-hit', if: RAGING, use: { n: 1, on: 'turn' }, note: 'цель до начала вашего следующего хода атакует с помехой всех, кроме вас; её жертвы (кроме вас) сопротивляются урону; кончается с Яростью' }],
+            id: 'ancestral-protectors', n: 'Древние защитники', en: 'Ancestral Protectors',
+            acts: [{ id: 'ancestral-protectors', n: 'Древние защитники', cost: 'auto', when: 'my-hit', if: RAGING, use: { n: 1, on: 'turn' }, note: 'цель до начала вашего следующего хода атакует с помехой всех, кроме вас; её жертвы (кроме вас) сопротивляются урону; кончается с Яростью' }],
         },
         {
-            id: 'spirit-shield', n: 'Щит духов', en: 'Spirit Shield',
-            acts: [{ id: 'spirit-shield', n: 'Щит духов', cost: 'reaction', when: 'ally-damage', if: RAGING, range: 30, roll: '(step(clvl, 6:2, 10:3, 14:4))d6', note: 'урон другого видимого существа в 30 футах меньше на выпавшее' }],
+            id: 'spirit-shield', n: 'Щит предков', en: 'Spirit Shield',
+            acts: [{ id: 'spirit-shield', n: 'Щит предков', cost: 'reaction', when: 'ally-damage', if: RAGING, range: 30, roll: '(step(clvl, 6:2, 10:3, 14:4))d6', note: 'урон другого видимого существа в 30 футах меньше на выпавшее' }],
         },
         {
-            id: 'consult-the-spirits', n: 'Совет духов', en: 'Consult the Spirits',
-            acts: [{ id: 'consult-the-spirits', n: 'Совет духов', cost: 'action', use: { n: 1, on: 'short' }, note: '«Гадание» или «Ясновидение» без ячейки и материальных компонентов, Мудрость; вместо датчика — невидимый дух предка' }],
+            id: 'consult-the-spirits', n: 'Совет предков', en: 'Consult the Spirits',
+            acts: [{ id: 'consult-the-spirits', n: 'Совет предков', cost: 'action', use: { n: 1, on: 'short' }, note: '«Гадание» или «Ясновидение» без ячейки и материальных компонентов, Мудрость; вместо датчика — невидимый дух предка' }],
         },
         {
             id: 'vengeful-ancestors', n: 'Мстительные предки', en: 'Vengeful Ancestors',
@@ -80,7 +80,7 @@ const STORM_ENV = [
     },
 ];
 export const stormHerald = {
-    id: 'storm-herald', n: 'Путь глашатая бури', en: 'Path of the Storm Herald', book: 'xge', page: 10, cls: BARBARIAN,
+    id: 'storm-herald', n: 'Путь буревестника', en: 'Path of the Storm Herald', book: 'xge', page: 10, cls: BARBARIAN,
     levels: { 3: ['storm-aura'], 6: ['storm-soul'], 10: ['shielding-storm'], 14: ['raging-storm'] },
     feats: [
         {
@@ -88,8 +88,8 @@ export const stormHerald = {
             choose: [{ id: 'storm-env', n: 'Среда бури', from: { opts: STORM_ENV }, swap: 'level' }],
         },
         { id: 'storm-soul', n: 'Душа бури', en: 'Storm Soul', note: 'польза выбранной среды и без ауры: сопротивление, дыхание под водой и плавание, жара или холод' },
-        { id: 'shielding-storm', n: 'Защищающая буря', en: 'Shielding Storm', note: 'выбранные существа в ауре сопротивляются тому же урону, что вы от Души бури' },
-        { id: 'raging-storm', n: 'Бушующая буря', en: 'Raging Storm', note: 'ответ бури по выбранной среде (действия «Ярость бури»)' },
+        { id: 'shielding-storm', n: 'Ограждающая буря', en: 'Shielding Storm', note: 'выбранные существа в ауре сопротивляются тому же урону, что вы от Души бури' },
+        { id: 'raging-storm', n: 'Неистовство бури', en: 'Raging Storm', note: 'ответ бури по выбранной среде (действия «Ярость бури»)' },
     ],
 };
 export const zealot = {
@@ -97,20 +97,20 @@ export const zealot = {
     levels: { 3: ['divine-fury', 'warrior-of-the-gods'], 6: ['fanatical-focus'], 10: ['zealous-presence'], 14: ['rage-beyond-death'] },
     feats: [
         {
-            id: 'divine-fury', n: 'Божественная ярость', en: 'Divine Fury',
+            id: 'divine-fury', n: 'Божественный гнев', en: 'Divine Fury',
             choose: [{ id: 'divine-fury-type', n: 'Вид урона', from: { opts: [{ id: 'divine-fury-necro', n: 'Некротическая энергия', data: { dmg: 'necro' } }, { id: 'divine-fury-rad', n: 'Излучение', data: { dmg: 'rad' } }] } }],
-            acts: [{ id: 'divine-fury', n: 'Божественная ярость', cost: 'free', when: 'my-hit', if: RAGING, use: { n: 1, on: 'turn' }, dmg: [{ d: '1d6 + clvl / 2', t: '$divine-fury-type.dmg' }], note: 'первое попадание атакой оружием в ваш ход' }],
+            acts: [{ id: 'divine-fury', n: 'Божественный гнев', cost: 'free', when: 'my-hit', if: RAGING, use: { n: 1, on: 'turn' }, dmg: [{ d: '1d6 + clvl / 2', t: '$divine-fury-type.dmg' }], note: 'первое попадание атакой оружием в ваш ход' }],
         },
         { id: 'warrior-of-the-gods', n: 'Воин богов', en: 'Warrior of the Gods', note: 'заклинанию, которое только возвращает вас к жизни (не нежитью), не нужны материальные компоненты' },
         {
-            id: 'fanatical-focus', n: 'Фанатичная сосредоточенность', en: 'Fanatical Focus',
-            acts: [{ id: 'fanatical-focus', n: 'Фанатичная сосредоточенность', cost: 'free', when: 'fail-save', if: RAGING, note: 'перебросить проваленный спасбросок, взять новый; раз за одну Ярость' }],
+            id: 'fanatical-focus', n: 'Концентрация фанатика', en: 'Fanatical Focus',
+            acts: [{ id: 'fanatical-focus', n: 'Концентрация фанатика', cost: 'free', when: 'fail-save', if: RAGING, note: 'перебросить проваленный спасбросок, взять новый; раз за одну Ярость' }],
         },
         {
             id: 'zealous-presence', n: 'Фанатичное присутствие', en: 'Zealous Presence',
             acts: [{ id: 'zealous-presence', n: 'Фанатичное присутствие', cost: 'bonus', use: { n: 1, on: 'long' }, range: 60, tgt: { n: 10 }, note: 'другие существа, которые слышат вас: преимущество на атаки и спасброски до начала вашего следующего хода' }],
         },
-        { id: 'rage-beyond-death', n: 'Ярость за гранью смерти', en: 'Rage beyond Death', note: 'в Ярости 0 хитов не лишает сознания; спасброски от смерти идут, но умираете только когда Ярость кончится и хитов всё ещё 0' },
+        { id: 'rage-beyond-death', n: 'Ярость превыше смерти', en: 'Rage beyond Death', note: 'в Ярости 0 хитов не лишает сознания; спасброски от смерти идут, но умираете только когда Ярость кончится и хитов всё ещё 0' },
     ],
 };
 export const beast = {
@@ -118,21 +118,21 @@ export const beast = {
     levels: { 3: ['form-of-the-beast'], 6: ['bestial-soul'], 10: ['infectious-fury'], 14: ['call-the-hunt'] },
     feats: [
         {
-            id: 'form-of-the-beast', n: 'Облик зверя', en: 'Form of the Beast',
+            id: 'form-of-the-beast', n: 'Форма зверя', en: 'Form of the Beast',
             acts: [
                 {
-                    id: 'beast-bite', n: 'Облик зверя: укус', cost: 'free', if: RAGING,
+                    id: 'beast-bite', n: 'Форма зверя: укус', cost: 'free', if: RAGING,
                     eff: { id: 'beast-bite', dur: '1 min', end: 'zero', acts: [
                             { id: 'bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', range: 5, dmg: [{ d: '1d8 + mod.str', t: 'pierce' }], note: 'раз в ход, если хитов меньше половины и укус нанёс урон, — лечитесь на бонус мастерства' },
                             { id: 'bite-heal', n: 'Укус лечит', cost: 'free', when: 'my-hit', if: 'hp:half', use: { n: 1, on: 'turn' }, tgt: { self: 'only' }, heal: 'pb' },
                         ] },
                 },
                 {
-                    id: 'beast-claws', n: 'Облик зверя: когти', cost: 'free', if: RAGING,
+                    id: 'beast-claws', n: 'Форма зверя: когти', cost: 'free', if: RAGING,
                     eff: { id: 'beast-claws', dur: '1 min', end: 'zero', acts: [{ id: 'claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', range: 5, dmg: [{ d: '1d6 + mod.str', t: 'slash' }], note: 'рука должна быть пуста; раз в ход в действии Атака — ещё одна атака когтями' }] },
                 },
                 {
-                    id: 'beast-tail', n: 'Облик зверя: хвост', cost: 'free', if: RAGING,
+                    id: 'beast-tail', n: 'Форма зверя: хвост', cost: 'free', if: RAGING,
                     eff: { id: 'beast-tail', dur: '1 min', end: 'zero', acts: [
                             { id: 'tail', n: 'Хвост', cost: 'action', atk: 'melee-weapon', range: 10, dmg: [{ d: '1d8 + mod.str', t: 'pierce' }], note: 'досягаемость' },
                             { id: 'tail-swipe', n: 'Взмах хвостом', cost: 'reaction', when: 'hit', roll: '1d8', note: 'видимый атакующий в 10 футах: выпавшее прибавляется к КД против этой атаки' },
@@ -176,23 +176,23 @@ export const wildMagic = {
     levels: { 3: ['magic-awareness', 'barbarian-wild-surge'], 6: ['bolstering-magic'], 10: ['unstable-backlash'], 14: ['controlled-surge'] },
     feats: [
         {
-            id: 'magic-awareness', n: 'Чутьё магии', en: 'Magic Awareness',
-            acts: [{ id: 'magic-awareness', n: 'Чутьё магии', cost: 'action', use: { n: 'pb', on: 'long' }, range: 'self', area: { shape: 'sphere', size: 60 }, note: 'до конца следующего хода: где заклинания и магические вещи не за укрытием, школа заклинания' }],
+            id: 'magic-awareness', n: 'Магическая осведомлённость', en: 'Magic Awareness',
+            acts: [{ id: 'magic-awareness', n: 'Магическая осведомлённость', cost: 'action', use: { n: 'pb', on: 'long' }, range: 'self', area: { shape: 'sphere', size: 60 }, note: 'до конца следующего хода: где заклинания и магические вещи не за укрытием, школа заклинания' }],
         },
         {
-            id: 'barbarian-wild-surge', n: 'Всплеск дикой магии', en: 'Wild Surge',
+            id: 'barbarian-wild-surge', n: 'Всплеск дикости', en: 'Wild Surge',
             table: { id: 'barbarian-wild-surge', n: 'Дикая магия варвара', die: 8, rows: WILD_ROWS },
-            acts: [{ id: 'barbarian-wild-surge', n: 'Всплеск дикой магии', cost: 'free', if: RAGING, roll: '1d8', note: 'когда впадаете в Ярость; строка таблицы — до конца Ярости' }],
+            acts: [{ id: 'barbarian-wild-surge', n: 'Всплеск дикости', cost: 'free', if: RAGING, roll: '1d8', note: 'когда впадаете в Ярость; строка таблицы — до конца Ярости' }],
         },
         {
-            id: 'bolstering-magic', n: 'Подкрепляющая магия', en: 'Bolstering Magic',
-            acts: [{ id: 'bolstering-magic', n: 'Подкрепляющая магия', cost: 'action', use: { n: 'pb', on: 'long' }, range: 'touch', roll: '1d3', note: '10 минут +1к3 к атакам и проверкам, или вернуть одну ячейку круга не выше выпавшего; одно существо — раз до продолжительного отдыха' }],
+            id: 'bolstering-magic', n: 'Поддерживающая магия', en: 'Bolstering Magic',
+            acts: [{ id: 'bolstering-magic', n: 'Поддерживающая магия', cost: 'action', use: { n: 'pb', on: 'long' }, range: 'touch', roll: '1d3', note: '10 минут +1к3 к атакам и проверкам, или вернуть одну ячейку круга не выше выпавшего; одно существо — раз до продолжительного отдыха' }],
         },
         {
             id: 'unstable-backlash', n: 'Нестабильная отдача', en: 'Unstable Backlash',
             acts: [{ id: 'unstable-backlash', n: 'Нестабильная отдача', cost: 'reaction', when: ['damage', 'fail-save'], if: RAGING, roll: '1d8', note: 'новая строка таблицы заменяет прежнюю' }],
         },
-        { id: 'controlled-surge', n: 'Управляемый всплеск', en: 'Controlled Surge', note: 'по таблице бросаете дважды и выбираете; выпало одинаковое — любая строка' },
+        { id: 'controlled-surge', n: 'Контролируемый всплеск', en: 'Controlled Surge', note: 'по таблице бросаете дважды и выбираете; выпало одинаковое — любая строка' },
     ],
 };
 export const giant = {
@@ -206,7 +206,7 @@ export const giant = {
             note: 'если Великаний уже знаете — другой язык на выбор',
         },
         {
-            id: 'giants-havoc', n: 'Опустошение великана', en: "Giant's Havoc",
+            id: 'giants-havoc', n: 'Великанье разрушение', en: "Giant's Havoc",
             mods: [
                 { k: 'dmg.ranged-weapon', v: RAGE_DMG, if: `${RAGING} & weapon:thrown & ab:str` },
                 { k: 'size', v: 1, if: RAGING },
@@ -222,10 +222,10 @@ export const giant = {
             ],
         },
         {
-            id: 'mighty-impel', n: 'Могучий бросок', en: 'Mighty Impel',
-            acts: [{ id: 'mighty-impel', n: 'Могучий бросок', cost: 'bonus', if: RAGING, tgt: { n: 1 }, save: { ab: 'str', dc: STR_DC }, note: 'существо в досягаемости (Среднее и меньше, с 14 уровня Большое) — в видимое свободное место в 30 футах; там не на чем стоять — падает и сбито с ног' }],
+            id: 'mighty-impel', n: 'Пробуждение мощи', en: 'Mighty Impel',
+            acts: [{ id: 'mighty-impel', n: 'Пробуждение мощи', cost: 'bonus', if: RAGING, tgt: { n: 1 }, save: { ab: 'str', dc: STR_DC }, note: 'существо в досягаемости (Среднее и меньше, с 14 уровня Большое) — в видимое свободное место в 30 футах; там не на чем стоять — падает и сбито с ног' }],
         },
-        { id: 'demiurgic-colossus', n: 'Колосс-демиург', en: 'Demiurgic Colossus', note: 'в Ярости досягаемость +10 футов, размер Большой или Огромный на выбор; Могучий бросок — Большие и меньше; Стихийный тесак 2к6' },
+        { id: 'demiurgic-colossus', n: 'Демиург-колосс', en: 'Demiurgic Colossus', note: 'в Ярости досягаемость +10 футов, размер Большой или Огромный на выбор; Могучий бросок — Большие и меньше; Стихийный тесак 2к6' },
     ],
 };
 export const pathsOther = [battlerager, ancestralGuardian, stormHerald, zealot, beast, wildMagic, giant];

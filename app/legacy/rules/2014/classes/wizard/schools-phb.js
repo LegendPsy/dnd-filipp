@@ -17,8 +17,8 @@ export const schoolOfAbjuration = {
             ],
         },
         {
-            id: 'projected-ward', n: 'Проецируемая защита', en: 'Projected Ward',
-            acts: [{ id: 'projected-ward', n: 'Проецируемая защита', cost: 'reaction', when: 'ally-damage', range: 30, hook: 'arcane-ward', note: 'существо в 30 футах, которое видишь; остаток урона получает оно' }],
+            id: 'projected-ward', n: 'Проекция защиты', en: 'Projected Ward',
+            acts: [{ id: 'projected-ward', n: 'Проекция защиты', cost: 'reaction', when: 'ally-damage', range: 30, hook: 'arcane-ward', note: 'существо в 30 футах, которое видишь; остаток урона получает оно' }],
         },
         { id: 'improved-abjuration', n: 'Улучшенное ограждение', en: 'Improved Abjuration', note: 'к проверке характеристики в заклинании ограждения прибавляется бонус мастерства' },
         {
@@ -37,11 +37,11 @@ export const schoolOfConjuration = {
             acts: [{ id: 'minor-conjuration', n: 'Малый вызов', cost: 'action', range: 10, note: 'предмет до 3 футов и 10 фунтов, держится 1 час' }],
         },
         {
-            id: 'benign-transposition', n: 'Благотворное перемещение', en: 'Benign Transposition',
-            acts: [{ id: 'benign-transposition', n: 'Благотворное перемещение', cost: 'action', range: 30, tags: ['teleport'], use: { n: 1, on: 'long' }, note: 'возвращается и после заклинания вызова 1 круга и выше' }],
+            id: 'benign-transposition', n: 'Безопасное перемещение', en: 'Benign Transposition',
+            acts: [{ id: 'benign-transposition', n: 'Безопасное перемещение', cost: 'action', range: 30, tags: ['teleport'], use: { n: 1, on: 'long' }, note: 'возвращается и после заклинания вызова 1 круга и выше' }],
         },
-        { id: 'focused-conjuration', n: 'Сосредоточенный вызов', en: 'Focused Conjuration', note: 'концентрацию на заклинании вызова урон не прерывает' },
-        { id: 'durable-summons', n: 'Стойкие призванные', en: 'Durable Summons', note: 'призванное заклинанием вызова существо получает 30 временных хитов' },
+        { id: 'focused-conjuration', n: 'Фокусированный вызов', en: 'Focused Conjuration', note: 'концентрацию на заклинании вызова урон не прерывает' },
+        { id: 'durable-summons', n: 'Надёжный призыв', en: 'Durable Summons', note: 'призванное заклинанием вызова существо получает 30 временных хитов' },
     ],
 };
 export const schoolOfDivination = {
@@ -82,9 +82,9 @@ export const schoolOfEnchantment = {
             id: 'instinctive-charm', n: 'Инстинктивное очарование', en: 'Instinctive Charm',
             acts: [{ id: 'instinctive-charm', n: 'Инстинктивное очарование', cost: 'reaction', when: 'attacked', range: 30, save: { ab: 'wis' }, tags: ['charmed'], note: 'до броска атаки; рядом должна быть другая цель в дальности атаки' }],
         },
-        { id: 'split-enchantment', n: 'Раздвоенное очарование', en: 'Split Enchantment', note: 'заклинание очарования 1+ круга на одну цель — ещё одна цель' },
+        { id: 'split-enchantment', n: 'Усиленное очарование', en: 'Split Enchantment', note: 'заклинание очарования 1+ круга на одну цель — ещё одна цель' },
         {
-            id: 'alter-memories', n: 'Изменение памяти', en: 'Alter Memories',
+            id: 'alter-memories', n: 'Ложные воспоминания', en: 'Alter Memories',
             acts: [{ id: 'alter-memories', n: 'Изменить память', cost: 'action', save: { ab: 'int' }, note: 'забывает часов: 1 + модификатор Харизмы (не меньше 1)' }],
         },
     ],
@@ -95,8 +95,8 @@ export const schoolOfEvocation = {
     feats: [
         savant('evocation', 'Знаток воплощения', 'Evocation Savant'),
         {
-            id: 'sculpt-spells', n: 'Создание безопасной зоны', en: 'Sculpt Spells',
-            acts: [{ id: 'sculpt-spells', n: 'Создание безопасной зоны', cost: 'free', when: 'cast', alter: [{ k: 'protect', v: '1 + slot' }], note: 'только заклинание воплощения; выбранные не получают урона, даже где был бы половинный' }],
+            id: 'sculpt-spells', n: 'Построение заклинаний', en: 'Sculpt Spells',
+            acts: [{ id: 'sculpt-spells', n: 'Построение заклинаний', cost: 'free', when: 'cast', alter: [{ k: 'protect', v: '1 + slot' }], note: 'только заклинание воплощения; выбранные не получают урона, даже где был бы половинный' }],
         },
         { id: 'potent-cantrip', n: 'Мощный заговор', en: 'Potent Cantrip', note: 'успешный спасбросок от твоего заговора — половина урона, без других эффектов' },
         {
@@ -119,10 +119,10 @@ export const schoolOfIllusion = {
             spells: [{ id: 'minor-illusion', how: 'known' }],
             note: 'если «Малая иллюзия» уже выучена — другой заговор волшебника; звук и образ сразу',
         },
-        { id: 'malleable-illusions', n: 'Податливые иллюзии', en: 'Malleable Illusions', acts: [{ id: 'malleable-illusions', n: 'Изменить иллюзию', cost: 'action', note: 'иллюзия длительностью от 1 минуты, которую видишь' }] },
+        { id: 'malleable-illusions', n: 'Пластичные иллюзии', en: 'Malleable Illusions', acts: [{ id: 'malleable-illusions', n: 'Изменить иллюзию', cost: 'action', note: 'иллюзия длительностью от 1 минуты, которую видишь' }] },
         {
-            id: 'illusory-self', n: 'Иллюзорный двойник', en: 'Illusory Self',
-            acts: [{ id: 'illusory-self', n: 'Иллюзорный двойник', cost: 'reaction', when: 'attacked', use: { n: 1, on: 'short' }, note: 'атака промахивается' }],
+            id: 'illusory-self', n: 'Собственная иллюзорность', en: 'Illusory Self',
+            acts: [{ id: 'illusory-self', n: 'Собственная иллюзорность', cost: 'reaction', when: 'attacked', use: { n: 1, on: 'short' }, note: 'атака промахивается' }],
         },
         { id: 'illusory-reality', n: 'Иллюзорная реальность', en: 'Illusory Reality', acts: [{ id: 'illusory-reality', n: 'Иллюзорная реальность', cost: 'bonus', note: 'предмет из иллюзии 1+ круга настоящий 1 минуту; не наносит урон' }] },
     ],
@@ -137,14 +137,14 @@ export const schoolOfNecromancy = {
         },
         savant('necromancy', 'Знаток некромантии', 'Necromancy Savant'),
         {
-            id: 'undead-thralls', n: 'Нежить в услужении', en: 'Undead Thralls',
+            id: 'undead-thralls', n: 'Неживые рабы', en: 'Undead Thralls',
             spells: [{ id: 'animate-dead', how: 'book' }],
             note: '«Оживление мёртвых» поднимает ещё одного; нежить: хиты + уровень волшебника, урон оружием + бонус мастерства',
         },
-        { id: 'inured-to-undeath', n: 'Привычка к нежизни', en: 'Inured to Undeath', mods: [{ k: 'res.necro' }], note: 'максимум хитов нельзя уменьшить' },
+        { id: 'inured-to-undeath', n: 'Единение с не-жизнью', en: 'Inured to Undeath', mods: [{ k: 'res.necro' }], note: 'максимум хитов нельзя уменьшить' },
         {
-            id: 'command-undead', n: 'Командование нежитью', en: 'Command Undead',
-            acts: [{ id: 'command-undead', n: 'Командование нежитью', cost: 'action', range: 60, tgt: { n: 1 }, save: { ab: 'cha' }, note: 'только нежить; успех — на неё больше нельзя' }],
+            id: 'command-undead', n: 'Управление нежитью', en: 'Command Undead',
+            acts: [{ id: 'command-undead', n: 'Управление нежитью', cost: 'action', range: 60, tgt: { n: 1 }, save: { ab: 'cha' }, note: 'только нежить; успех — на неё больше нельзя' }],
         },
     ],
 };
@@ -167,18 +167,18 @@ export const schoolOfTransmutation = {
         },
         savant('transmutation', 'Знаток преобразования', 'Transmutation Savant'),
         {
-            id: 'transmuters-stone', n: 'Камень преобразователя', en: "Transmuter's Stone",
+            id: 'transmuters-stone', n: 'Камень преобразования', en: "Transmuter's Stone",
             choose: [{ id: 'transmuters-stone', n: 'Свойство камня', from: { opts: STONE }, swap: 'level' }],
             note: 'действует у того, у кого камень; сменить свойство можно после заклинания преобразования 1+ круга (ядро пока меняет выбор только с уровнем)',
         },
         {
-            id: 'shapechanger', n: 'Изменяющий форму', en: 'Shapechanger',
+            id: 'shapechanger', n: 'Перевёртыш', en: 'Shapechanger',
             spells: [{ id: 'polymorph', how: 'book' }, { id: 'polymorph', how: 'innate', cls: WIZARD, use: { n: 1, on: 'short' } }],
             note: 'без ячейки — только на себя и в зверя с показателем опасности не выше 1',
         },
         {
-            id: 'master-transmuter', n: 'Мастер преобразования', en: 'Master Transmuter',
-            acts: [{ id: 'master-transmuter', n: 'Мастер преобразования', cost: 'action', use: { n: 1, on: 'long' }, note: 'одно на выбор: предмет в другой (10 минут), снять проклятия, болезни, яды и вернуть все хиты, «Оживление», моложе на 3к10 лет' }],
+            id: 'master-transmuter', n: 'Гений преобразования', en: 'Master Transmuter',
+            acts: [{ id: 'master-transmuter', n: 'Гений преобразования', cost: 'action', use: { n: 1, on: 'long' }, note: 'одно на выбор: предмет в другой (10 минут), снять проклятия, болезни, яды и вернуть все хиты, «Оживление», моложе на 3к10 лет' }],
         },
     ],
 };

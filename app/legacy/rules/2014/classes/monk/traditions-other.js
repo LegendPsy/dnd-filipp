@@ -16,8 +16,8 @@ export const longDeath = {
             acts: [{ id: 'hour-of-reaping', n: 'Час жатвы', cost: 'action', area: { shape: 'emanation', size: 30 }, save: { ab: 'wis', dc: KI_DC }, cond: [{ id: 'frightened', dur: 'special' }], note: 'только те, кто вас видит; испуг до конца вашего следующего хода' }],
         },
         {
-            id: 'mastery-of-death', n: 'Власть над смертью', en: 'Mastery of Death',
-            acts: [{ id: 'mastery-of-death', n: 'Власть над смертью', cost: 'auto', when: 'zero', pay: ki(1), hook: 'relentless', note: 'тратится 1 ци; не при мгновенной смерти' }],
+            id: 'mastery-of-death', n: 'Мастерство смерти', en: 'Mastery of Death',
+            acts: [{ id: 'mastery-of-death', n: 'Мастерство смерти', cost: 'auto', when: 'zero', pay: ki(1), hook: 'relentless', note: 'тратится 1 ци; не при мгновенной смерти' }],
         },
         {
             id: 'touch-of-the-long-death', n: 'Касание долгой смерти', en: 'Touch of the Long Death',
@@ -35,7 +35,7 @@ export const drunkenMaster = {
             acts: [{ id: 'drunken-technique', n: 'Техника пьяницы', cost: 'free', if: 'turn:own', eff: { id: 'drunken-technique', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'вместе со Шквалом ударов: перемещение не провоцирует атак до конца хода, ходьба +10 футов' }],
         },
         {
-            id: 'tipsy-sway', n: 'Пьяное покачивание', en: 'Tipsy Sway',
+            id: 'tipsy-sway', n: 'Пьяная походка', en: 'Tipsy Sway',
             acts: [{ id: 'redirect-attack', n: 'Перенаправление атаки', cost: 'reaction', when: 'missed-me', pay: ki(1), note: 'атака попадает по выбранному видимому существу в 5 футах от вас, кроме атакующего' }],
             note: 'Вскочить на ноги: встать из положения лёжа стоит 5 футов перемещения, а не половину скорости',
         },
@@ -43,7 +43,7 @@ export const drunkenMaster = {
             id: 'drunkards-luck', n: 'Удача пьяницы', en: "Drunkard's Luck",
             acts: [{ id: 'drunkards-luck', n: 'Удача пьяницы', cost: 'free', pay: ki(2), note: 'до броска с помехой (проверка, атака, спасбросок): помеха снимается' }],
         },
-        { id: 'intoxicated-frenzy', n: 'Хмельное неистовство', en: 'Intoxicated Frenzy', note: 'Шквал ударов — до трёх атак сверху (всего пять), если каждая по другому существу в этот ход' },
+        { id: 'intoxicated-frenzy', n: 'Опьяняющая ярость', en: 'Intoxicated Frenzy', note: 'Шквал ударов — до трёх атак сверху (всего пять), если каждая по другому существу в этот ход' },
     ],
 };
 const KENSEI_MELEE = LIGHT_ENOUGH.filter((w) => w.range === 'melee');
@@ -79,8 +79,8 @@ export const kensei = {
             note: 'атаки оружием кэнсэя считаются магическими (против сопротивления и иммунитета к немагическим)',
         },
         {
-            id: 'sharpen-the-blade', n: 'Заточка клинка', en: 'Sharpen the Blade',
-            acts: [{ id: 'sharpen-the-blade', n: 'Заточка клинка', cost: 'bonus', pay: kiN(1, 3), eff: { id: 'sharpen-the-blade', dur: '1 min' }, note: 'одно оружие кэнсэя: столько к атаке и урону, сколько потрачено ци; не на волшебное оружие с бонусом' }],
+            id: 'sharpen-the-blade', n: 'Заострённый клинок', en: 'Sharpen the Blade',
+            acts: [{ id: 'sharpen-the-blade', n: 'Заострённый клинок', cost: 'bonus', pay: kiN(1, 3), eff: { id: 'sharpen-the-blade', dur: '1 min' }, note: 'одно оружие кэнсэя: столько к атаке и урону, сколько потрачено ци; не на волшебное оружие с бонусом' }],
         },
         {
             id: 'unerring-accuracy', n: 'Безошибочная точность', en: 'Unerring Accuracy',
@@ -101,12 +101,12 @@ export const sunSoul = {
             ],
         },
         {
-            id: 'searing-arc-strike', n: 'Палящий дуговой удар', en: 'Searing Arc Strike',
-            acts: [{ id: 'searing-arc-strike', n: 'Палящий дуговой удар', cost: 'bonus', if: 'turn:own', pay: kiN(2, 'clvl / 2'), spell: 'burning-hands', ab: 'wis', slot: 'n - 1', note: 'сразу после действия Атака; каждое ци сверх 2 — круг на 1 выше' }],
+            id: 'searing-arc-strike', n: 'Удар пылающей дуги', en: 'Searing Arc Strike',
+            acts: [{ id: 'searing-arc-strike', n: 'Удар пылающей дуги', cost: 'bonus', if: 'turn:own', pay: kiN(2, 'clvl / 2'), spell: 'burning-hands', ab: 'wis', slot: 'n - 1', note: 'сразу после действия Атака; каждое ци сверх 2 — круг на 1 выше' }],
         },
         {
-            id: 'searing-sunburst', n: 'Палящая солнечная вспышка', en: 'Searing Sunburst',
-            acts: [{ id: 'searing-sunburst', n: 'Палящая солнечная вспышка', cost: 'action', range: 150, area: { shape: 'sphere', size: 20 }, pay: [{ res: 'ki', n: 'n', min: 0, max: 3 }], save: { ab: 'con', dc: KI_DC }, dmg: [{ d: '(2 * n + 2)d6', t: 'rad' }], note: 'успех — урона нет; за непрозрачным укрытием спасбросок не нужен' }],
+            id: 'searing-sunburst', n: 'Пылающий солнечный взрыв', en: 'Searing Sunburst',
+            acts: [{ id: 'searing-sunburst', n: 'Пылающий солнечный взрыв', cost: 'action', range: 150, area: { shape: 'sphere', size: 20 }, pay: [{ res: 'ki', n: 'n', min: 0, max: 3 }], save: { ab: 'con', dc: KI_DC }, dmg: [{ d: '(2 * n + 2)d6', t: 'rad' }], note: 'успех — урона нет; за непрозрачным укрытием спасбросок не нужен' }],
         },
         {
             id: 'sun-shield', n: 'Солнечный щит', en: 'Sun Shield',
@@ -118,24 +118,24 @@ export const mercy = {
     id: 'way-of-mercy', n: 'Путь милосердия', en: 'Way of Mercy', book: 'tce', page: 49, cls: MONK,
     levels: { 3: ['implements-of-mercy', 'hand-of-harm', 'hand-of-healing'], 6: ['physicians-touch'], 11: ['flurry-of-healing-and-harm'], 17: ['hand-of-ultimate-mercy'] },
     feats: [
-        { id: 'implements-of-mercy', n: 'Инструменты милосердия', en: 'Implements of Mercy', mods: [{ k: 'skill.prof.insight' }, { k: 'skill.prof.medicine' }, { k: 'prof.tool.herbalism-kit' }] },
+        { id: 'implements-of-mercy', n: 'Орудия милосердия', en: 'Implements of Mercy', mods: [{ k: 'skill.prof.insight' }, { k: 'skill.prof.medicine' }, { k: 'prof.tool.herbalism-kit' }] },
         {
-            id: 'hand-of-harm', n: 'Рука вреда', en: 'Hand of Harm',
-            acts: [{ id: 'hand-of-harm', n: 'Рука вреда', cost: 'free', when: 'my-hit', pay: ki(1), use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA}) + mod.wis`, t: 'necro' }], note: 'попадание безоружным ударом' }],
+            id: 'hand-of-harm', n: 'Повреждающая рука', en: 'Hand of Harm',
+            acts: [{ id: 'hand-of-harm', n: 'Повреждающая рука', cost: 'free', when: 'my-hit', pay: ki(1), use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA}) + mod.wis`, t: 'necro' }], note: 'попадание безоружным ударом' }],
         },
         {
-            id: 'hand-of-healing', n: 'Рука исцеления', en: 'Hand of Healing',
-            acts: [{ id: 'hand-of-healing', n: 'Рука исцеления', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: ki(1), heal: `1d(${MA}) + mod.wis` }],
+            id: 'hand-of-healing', n: 'Исцеляющая рука', en: 'Hand of Healing',
+            acts: [{ id: 'hand-of-healing', n: 'Исцеляющая рука', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: ki(1), heal: `1d(${MA}) + mod.wis` }],
             note: 'в Шквале ударов один из ударов можно заменить Рукой исцеления без траты ци (с 11 уровня — оба)',
         },
         {
-            id: 'physicians-touch', n: 'Касание лекаря', en: "Physician's Touch",
-            note: 'Рука исцеления снимает одну болезнь или одно состояние: ослеплён, оглох, парализован, отравлен, ошеломлён; Рука вреда отравляет цель до конца вашего следующего хода (без спасброска)',
+            id: 'physicians-touch', n: 'Прикосновение целителя', en: "Physician's Touch",
+            note: 'Исцеляющая рука снимает одну болезнь или одно состояние: ослеплён, оглох, парализован, отравлен, ошеломлён; Повреждающая рука отравляет цель до конца вашего следующего хода (без спасброска)',
         },
-        { id: 'flurry-of-healing-and-harm', n: 'Шквал исцеления и вреда', en: 'Flurry of Healing and Harm', note: 'в Шквале ударов каждый удар можно заменить Рукой исцеления без ци; Рука вреда с ударом Шквала — без ци (всё так же раз в ход)' },
+        { id: 'flurry-of-healing-and-harm', n: 'Шквал исцеления и повреждения', en: 'Flurry of Healing and Harm', note: 'в Шквале ударов каждый удар можно заменить Рукой исцеления без ци; Повреждающая рука с ударом Шквала — без ци (всё так же раз в ход)' },
         {
-            id: 'hand-of-ultimate-mercy', n: 'Рука высшего милосердия', en: 'Hand of Ultimate Mercy',
-            acts: [{ id: 'hand-of-ultimate-mercy', n: 'Рука высшего милосердия', cost: 'action', range: 'touch', tgt: { n: 1 }, pay: ki(5), use: { n: 1, on: 'long' }, heal: '4d10 + mod.wis', note: 'существо умерло не больше 24 часов назад и оживает с этими хитами' }],
+            id: 'hand-of-ultimate-mercy', n: 'Рука абсолютного милосердия', en: 'Hand of Ultimate Mercy',
+            acts: [{ id: 'hand-of-ultimate-mercy', n: 'Рука абсолютного милосердия', cost: 'action', range: 'touch', tgt: { n: 1 }, pay: ki(5), use: { n: 1, on: 'long' }, heal: '4d10 + mod.wis', note: 'существо умерло не больше 24 часов назад и оживает с этими хитами' }],
         },
     ],
 };
@@ -144,33 +144,33 @@ const VISAGE_MODS = [{ k: 'sense.darkvision', v: 120 }, { k: 'adv.skill-insight'
 const ARMS_ON = 'act:arms-of-the-astral-self|awakened-astral-self';
 const BODY_ON = 'act:arms-of-the-astral-self|awakened-astral-self & act:visage-of-the-astral-self|awakened-astral-self';
 export const astralSelf = {
-    id: 'way-of-the-astral-self', n: 'Путь астрального «я»', en: 'Way of the Astral Self', book: 'tce', page: 50, cls: MONK,
+    id: 'way-of-the-astral-self', n: 'Путь астрального тела', en: 'Way of the Astral Self', book: 'tce', page: 50, cls: MONK,
     levels: { 3: ['arms-of-the-astral-self'], 6: ['visage-of-the-astral-self'], 11: ['body-of-the-astral-self'], 17: ['awakened-astral-self'] },
     feats: [
         {
-            id: 'arms-of-the-astral-self', n: 'Руки астрального «я»', en: 'Arms of the Astral Self',
+            id: 'arms-of-the-astral-self', n: 'Руки астрального тела', en: 'Arms of the Astral Self',
             acts: [{
-                    id: 'arms-of-the-astral-self', n: 'Руки астрального «я»', cost: 'bonus', pay: ki(1), range: 'self', area: { shape: 'emanation', size: 10 },
+                    id: 'arms-of-the-astral-self', n: 'Руки астрального тела', cost: 'bonus', pay: ki(1), range: 'self', area: { shape: 'emanation', size: 10 },
                     save: { ab: 'dex', dc: KI_DC }, dmg: [{ d: `2d(${MA})`, t: 'force' }],
                     eff: { id: 'arms-of-the-astral-self', dur: '10 min', end: 'zero', mods: ARMS_MODS },
                     note: 'существа на выбор; пока руки есть: проверки и спасброски Силы — Мудростью, удары руками — досягаемость +5 футов в свой ход и урон силовым полем; исчезают, если вы недееспособны',
                 }],
         },
         {
-            id: 'visage-of-the-astral-self', n: 'Лик астрального «я»', en: 'Visage of the Astral Self',
-            acts: [{ id: 'visage-of-the-astral-self', n: 'Лик астрального «я»', cost: 'bonus', pay: ki(1), eff: { id: 'visage-of-the-astral-self', dur: '10 min', end: 'zero', mods: VISAGE_MODS }, note: 'можно тем же бонусным действием, что и руки; темнота и магическая; голос — одному существу в 60 футах или всем в 600' }],
+            id: 'visage-of-the-astral-self', n: 'Лик астрального тела', en: 'Visage of the Astral Self',
+            acts: [{ id: 'visage-of-the-astral-self', n: 'Лик астрального тела', cost: 'bonus', pay: ki(1), eff: { id: 'visage-of-the-astral-self', dur: '10 min', end: 'zero', mods: VISAGE_MODS }, note: 'можно тем же бонусным действием, что и руки; темнота и магическая; голос — одному существу в 60 футах или всем в 600' }],
         },
         {
-            id: 'body-of-the-astral-self', n: 'Тело астрального «я»', en: 'Body of the Astral Self',
+            id: 'body-of-the-astral-self', n: 'Торс астрального тела', en: 'Body of the Astral Self',
             acts: [
                 { id: 'deflect-energy', n: 'Отражение энергии', cost: 'reaction', when: 'damage', if: BODY_ON, roll: 'max(1, 1d10 + mod.wis)', note: 'урон кислотой, холодом, огнём, силовым полем, электричеством или звуком меньше на выпавшее' },
                 { id: 'empowered-arms', n: 'Усиленные руки', cost: 'free', when: 'my-hit', if: `turn:own & ${BODY_ON}`, use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA})`, t: 'force' }], note: 'попадание руками астрального «я»' },
             ],
         },
         {
-            id: 'awakened-astral-self', n: 'Пробуждённое астральное «я»', en: 'Awakened Astral Self',
+            id: 'awakened-astral-self', n: 'Пробуждение астрального тела', en: 'Awakened Astral Self',
             acts: [{
-                    id: 'awakened-astral-self', n: 'Пробуждённое астральное «я»', cost: 'bonus', pay: ki(5),
+                    id: 'awakened-astral-self', n: 'Пробуждение астрального тела', cost: 'bonus', pay: ki(5),
                     eff: { id: 'awakened-astral-self', dur: '10 min', end: 'zero', mods: [...ARMS_MODS, ...VISAGE_MODS, { k: 'ac', v: 2 }] },
                     note: 'руки, лик и тело вместе; действием Атака — три атаки руками вместо двух; кончается, если вы недееспособны',
                 }],
@@ -188,7 +188,7 @@ export const ascendantDragon = {
             acts: [{ id: 'breath-of-the-dragon', n: 'Дыхание дракона', cost: 'free', if: 'turn:own', use: { n: 'pb', on: 'long' }, payAlt: ki(2), ...BREATH, note: 'вместо одной атаки действия Атака; конус 20 футов или линия 30 футов шириной 5 (на выбор); вид урона на выбор' }],
         },
         {
-            id: 'draconic-disciple', n: 'Ученик драконов', en: 'Draconic Disciple',
+            id: 'draconic-disciple', n: 'Ученик дракона', en: 'Draconic Disciple',
             acts: [{ id: 'draconic-presence', n: 'Драконье присутствие', cost: 'reaction', when: 'fail-check', use: { n: 1, on: 'long' }, note: 'только Запугивание или Убеждение; использование тратится, только если провал стал успехом' }],
             choose: [{ id: 'tongue-of-dragons', n: 'Язык драконов', from: { langs: 'any' }, count: 1 }],
             note: 'Драконий удар: урон безоружным ударом можно сменить на кислоту, холод, огонь, электричество или яд',
@@ -198,15 +198,15 @@ export const ascendantDragon = {
             acts: [{ id: 'wings-unfurled', n: 'Расправленные крылья', cost: 'free', if: 'turn:own', use: { n: 'pb', on: 'long' }, eff: { id: 'wings-unfurled', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.fly', v: 'speed.walk' }] }, note: 'вместе с Поступью ветра' }],
         },
         {
-            id: 'aspect-of-the-wyrm', n: 'Облик змия', en: 'Aspect of the Wyrm',
+            id: 'aspect-of-the-wyrm', n: 'Аспект вирма', en: 'Aspect of the Wyrm',
             acts: [
                 {
-                    id: 'aspect-of-the-wyrm-fear', n: 'Облик змия: пугающее присутствие', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
+                    id: 'aspect-of-the-wyrm-fear', n: 'Аспект вирма: ужасающее присутствие', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
                     eff: { id: 'aspect-of-the-wyrm-fear', dur: '1 min', acts: [{ id: 'wyrm-frighten', n: 'Напугать в ауре', cost: 'bonus', range: 10, tgt: { n: 1 }, save: { ab: 'wis', dc: KI_DC }, cond: [{ id: 'frightened', dur: '1 min' }], note: 'испуганный повторяет спасбросок в конце каждого своего хода' }] },
                     note: 'при создании ауры можно сразу напугать одно существо в ней',
                 },
                 {
-                    id: 'aspect-of-the-wyrm-resist', n: 'Облик змия: сопротивление', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
+                    id: 'aspect-of-the-wyrm-resist', n: 'Аспект вирма: сопротивление', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
                     eff: { id: 'aspect-of-the-wyrm-resist', dur: '1 min' },
                     note: 'выбрать вид урона: кислота, холод, огонь, электричество или яд; сопротивление ему у вас и союзников в ауре',
                 },
@@ -214,7 +214,7 @@ export const ascendantDragon = {
             note: 'обе ауры — одно умение: раз до продолжительного отдыха на обе вместе (ядро считает их отдельно — следить словами)',
         },
         {
-            id: 'ascendant-aspect', n: 'Восходящий облик', en: 'Ascendant Aspect',
+            id: 'ascendant-aspect', n: 'Аспект восхождения', en: 'Ascendant Aspect',
             mods: [{ k: 'sense.blindsight', v: 10 }],
             acts: [
                 {

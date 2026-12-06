@@ -1,7 +1,7 @@
 // Волшебник (Wizard), «Книга игрока» 2014, с необязательным умением «Котла Таши» (Формулы заговоров).
 // Внесено заново из правил (этап F, тред «Сделать класс волшебника»). Сверка: таблица и умения класса по английскому
 // оригиналу (PHB 2014 стр. 112–115; зеркало 5etools, class-wizard.json, источник PHB, редакция classic = 2014).
-// Компьютер Алексея был выключен: русские названия умений написаны по памяти о dnd.su и ждут сверки (список в памяти проекта).
+// Русские названия сверены со страницами dnd.su.
 // Тексты на экран пишет тред текстов; здесь только короткие имена и заметки для разработчика.
 // Ячейки заклинаний — общая таблица полного заклинателя (dict.FULL_SLOTS), проверка в tests/rules/wizard.test.js.
 
@@ -71,7 +71,7 @@ export const wizard = {
       id: 'arcane-recovery', n: 'Магическое восстановление', en: 'Arcane Recovery',
       acts: [{ id: 'arcane-recovery', n: 'Магическое восстановление', cost: 'free', use: { n: 1, on: 'long' }, hook: 'recover-slots', note: 'когда заканчиваешь короткий отдых' }],
     },
-    { id: 'arcane-tradition', n: 'Магическая традиция', en: 'Arcane Tradition', note: 'выбор подкласса на 2 уровне (LevelEntry.sub); умения на 2, 6, 10, 14 уровнях' },
+    { id: 'arcane-tradition', n: 'Магические традиции', en: 'Arcane Tradition', note: 'выбор подкласса на 2 уровне (LevelEntry.sub); умения на 2, 6, 10, 14 уровнях' },
     {
       // После продолжительного отдыха, сверившись с формулами в книге, можно заменить один заговор волшебника другим заговором волшебника.
       id: 'cantrip-formulas', n: 'Формулы заговоров', en: 'Cantrip Formulas', book: 'tce', opt: 'tce',
@@ -80,7 +80,7 @@ export const wizard = {
     {
       // Одно заклинание 1 круга и одно 2 круга из книги: пока подготовлены, накладываются на своём круге без ячейки.
       // Выше круга — ячейкой как обычно. 8 часов учёбы — заменить одно или оба на другие того же круга.
-      id: 'spell-mastery', n: 'Мастерство заклинаний', en: 'Spell Mastery',
+      id: 'spell-mastery', n: 'Мастерство заклинателя', en: 'Spell Mastery',
       choose: [
         { id: 'spell-mastery-1', n: 'Заклинание 1 круга', from: { spells: { lists: ['wizard'], lvl: [1], book: true } }, count: { 18: 1 }, how: 'innate' },
         { id: 'spell-mastery-2', n: 'Заклинание 2 круга', from: { spells: { lists: ['wizard'], lvl: [2], book: true } }, count: { 18: 1 }, how: 'innate' },
@@ -90,9 +90,9 @@ export const wizard = {
     {
       // Два заклинания 3 круга из книги: всегда подготовлены и не в лимите; каждое раз до короткого или продолжительного
       // отдыха накладывается 3 кругом без ячейки. Выше круга — ячейкой.
-      id: 'signature-spells', n: 'Фирменные заклинания', en: 'Signature Spells',
-      choose: [{ id: 'signature-spells', n: 'Фирменные заклинания', from: { spells: { lists: ['wizard'], lvl: [3], book: true } }, count: { 20: 2 }, how: 'prepared', use: { n: 1, on: 'short' } }],
+      id: 'signature-spells', n: 'Фирменное заклинание', en: 'Signature Spells',
+      choose: [{ id: 'signature-spells', n: 'Фирменное заклинание', from: { spells: { lists: ['wizard'], lvl: [3], book: true } }, count: { 20: 2 }, how: 'prepared', use: { n: 1, on: 'short' } }],
     },
   ],
-  sub: { n: 'Магическая традиция', at: 2 },
+  sub: { n: 'Магические традиции', at: 2 },
 };

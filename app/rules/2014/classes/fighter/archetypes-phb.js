@@ -12,7 +12,7 @@ export const champion = {
   levels: { 3: ['improved-critical'], 7: ['remarkable-athlete'], 10: ['additional-fighting-style'], 15: ['superior-critical'], 18: ['survivor'] },
   feats: [
     // атаки оружием критически попадают на 19–20
-    { id: 'improved-critical', n: 'Улучшенный критический удар', en: 'Improved Critical', mods: [{ k: 'crit.range', v: 19 }], note: 'только атаки оружием' },
+    { id: 'improved-critical', n: 'Улучшенные критические попадания', en: 'Improved Critical', mods: [{ k: 'crit.range', v: 19 }], note: 'только атаки оружием' },
     {
       // половина бонуса мастерства (вверх) к проверкам Силы, Ловкости и Телосложения без владения; прыжок с разбега длиннее на модификатор Силы в футах
       id: 'remarkable-athlete', n: 'Выдающийся атлет', en: 'Remarkable Athlete',
@@ -22,10 +22,10 @@ export const champion = {
     // второй боевой стиль (не тот же самый)
     {
       id: 'additional-fighting-style', n: 'Дополнительный боевой стиль', en: 'Additional Fighting Style',
-      choose: [{ id: 'champion-style', n: 'Второй боевой стиль', from: { grp: 'fighting-style', only: FIGHTER_STYLES }, swap: 'asi-tce' }],
+      choose: [{ id: 'champion-style', n: 'Дополнительный боевой стиль', from: { grp: 'fighting-style', only: FIGHTER_STYLES }, swap: 'asi-tce' }],
     },
     // атаки оружием критически попадают на 18–20
-    { id: 'superior-critical', n: 'Превосходный критический удар', en: 'Superior Critical', mods: [{ k: 'crit.range', v: 18 }], note: 'только атаки оружием' },
+    { id: 'superior-critical', n: 'Превосходные критические попадания', en: 'Superior Critical', mods: [{ k: 'crit.range', v: 18 }], note: 'только атаки оружием' },
     {
       // в начале своего хода, если хитов не больше половины (и не 0): 5 + модификатор Телосложения хитов
       id: 'survivor', n: 'Уцелевший', en: 'Survivor',
@@ -42,7 +42,7 @@ export const battleMaster = {
     {
       // Кости превосходства: 4 к8; ещё одна на 7 и 15 уровнях; к10 с 10 уровня, к12 с 18-го; возвращаются после короткого или продолжительного отдыха.
       // Приёмы: 3 на 3 уровне, ещё по 2 на 7, 10, 15; когда учишь новые, можно заменить один известный.
-      id: 'combat-superiority', n: 'Превосходство в бою', en: 'Combat Superiority',
+      id: 'combat-superiority', n: 'Боевое превосходство', en: 'Combat Superiority',
       res: [{ id: 'superiority-dice', n: 'Кости превосходства', max: 'step(clvl, 3:4, 7:5, 15:6)', on: 'short', die: 'step(clvl, 3:8, 10:10, 18:12)' }],
       choose: [{ id: 'maneuvers', n: 'Приёмы', from: { grp: 'maneuver' }, count: { 3: 3, 7: 2, 10: 2, 15: 2 }, swap: ['learn', 'asi-tce'] }],
     },
@@ -53,9 +53,9 @@ export const battleMaster = {
       id: 'know-your-enemy', n: 'Познай своего врага', en: 'Know Your Enemy',
       acts: [{ id: 'know-your-enemy', n: 'Познай своего врага', cost: '1 min', note: 'Сила, Ловкость, Телосложение, КД, текущие хиты, всего уровней класса, уровней воина — два на выбор' }],
     },
-    { id: 'improved-combat-superiority', n: 'Улучшенное превосходство в бою', en: 'Improved Combat Superiority', note: 'кость растёт: формула die у запаса superiority-dice (к10 на 10, к12 на 18)' },
+    { id: 'improved-combat-superiority', n: 'Улучшенное боевое превосходство', en: 'Improved Combat Superiority', note: 'кость растёт: формула die у запаса superiority-dice (к10 на 10, к12 на 18)' },
     // бросок инициативы при пустом запасе — одна кость превосходства возвращается
-    { id: 'relentless-bm', n: 'Неутомимость', en: 'Relentless', mods: [{ k: 'back.superiority-dice.init-empty', v: 1 }] },
+    { id: 'relentless-bm', n: 'Неослабевающий', en: 'Relentless', mods: [{ k: 'back.superiority-dice.init-empty', v: 1 }] },
   ],
 };
 
@@ -102,7 +102,7 @@ export const eldritchKnight = {
     // попал оружием — до конца твоего следующего хода цель с помехой спасается от твоего заклинания (одного, следующего)
     { id: 'eldritch-strike', n: 'Мистический удар', en: 'Eldritch Strike', acts: [{ id: 'eldritch-strike', n: 'Мистический удар', cost: 'auto', when: 'my-hit', note: 'следующий спасбросок цели от твоего заклинания до конца твоего следующего хода — с помехой' }] },
     // Всплеск действий — телепорт до 30 футов в видимое свободное место, до или после действия
-    { id: 'arcane-charge', n: 'Мистический рывок', en: 'Arcane Charge', acts: [{ id: 'arcane-charge', n: 'Мистический рывок', cost: 'free', range: 30, note: 'только вместе со Всплеском действий, до или после дополнительного действия' }] },
+    { id: 'arcane-charge', n: 'Волшебный рывок', en: 'Arcane Charge', acts: [{ id: 'arcane-charge', n: 'Волшебный рывок', cost: 'free', range: 30, note: 'только вместе со Всплеском действий, до или после дополнительного действия' }] },
     { id: 'improved-war-magic', n: 'Улучшенная боевая магия', en: 'Improved War Magic', note: 'атака бонусным действием после любого заклинания, наложенного действием (Боевая магия)' },
   ],
 };

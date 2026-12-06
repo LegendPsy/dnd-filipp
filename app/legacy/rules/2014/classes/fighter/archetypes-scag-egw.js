@@ -6,11 +6,11 @@ export const purpleDragonKnight = {
     levels: { 3: ['rallying-cry'], 7: ['royal-envoy'], 10: ['inspiring-surge'], 15: ['bulwark'], 18: ['inspiring-surge'] },
     feats: [
         {
-            id: 'rallying-cry', n: 'Сплачивающий клич', en: 'Rallying Cry',
-            acts: [{ id: 'rallying-cry', n: 'Сплачивающий клич', cost: 'free', heal: 'clvl', note: 'вместе со «Вторым дыханием»; до трёх союзников в 60 футах, видят или слышат тебя' }],
+            id: 'rallying-cry', n: 'Сплачивающий крик', en: 'Rallying Cry',
+            acts: [{ id: 'rallying-cry', n: 'Сплачивающий крик', cost: 'free', heal: 'clvl', note: 'вместе со «Вторым дыханием»; до трёх союзников в 60 футах, видят или слышат тебя' }],
         },
         {
-            id: 'royal-envoy', n: 'Королевский посланник', en: 'Royal Envoy',
+            id: 'royal-envoy', n: 'Посланник короны', en: 'Royal Envoy',
             mods: [{ k: 'skill.prof.persuasion' }, { k: 'skill.exp.persuasion' }],
             note: 'если Убеждением уже владел — владение одним из: Уход за животными, Проницательность, Запугивание, Выступление (подарок мастера gain)',
         },
@@ -26,7 +26,7 @@ export const echoKnight = {
     levels: { 3: ['manifest-echo', 'unleash-incarnation'], 7: ['echo-avatar'], 10: ['shadow-martyr'], 15: ['reclaim-potential'], 18: ['legion-of-one'] },
     feats: [
         {
-            id: 'manifest-echo', n: 'Проявление эха', en: 'Manifest Echo',
+            id: 'manifest-echo', n: 'Манифест эха', en: 'Manifest Echo',
             mods: [{ k: 'x.echo_ac', v: '14 + pb' }],
             acts: [
                 { id: 'manifest-echo', n: 'Призвать эхо', cost: 'bonus', range: 15, note: 'эхо: КД 14 + бонус мастерства, 1 хит, иммунитет к состояниям; новое эхо прогоняет старое' },
@@ -35,23 +35,23 @@ export const echoKnight = {
             ],
         },
         {
-            id: 'unleash-incarnation', n: 'Высвобождение воплощения', en: 'Unleash Incarnation',
-            acts: [{ id: 'unleash-incarnation', n: 'Высвобождение воплощения', cost: 'free', use: { n: 'max(1, mod.con)', on: 'long' }, atk: 'melee-weapon', note: 'ещё одна рукопашная атака с места эха в действии Атака' }],
+            id: 'unleash-incarnation', n: 'Раскрыть потенциал', en: 'Unleash Incarnation',
+            acts: [{ id: 'unleash-incarnation', n: 'Раскрыть потенциал', cost: 'free', use: { n: 'max(1, mod.con)', on: 'long' }, atk: 'melee-weapon', note: 'ещё одна рукопашная атака с места эха в действии Атака' }],
         },
         {
             id: 'echo-avatar', n: 'Аватар эха', en: 'Echo Avatar',
             acts: [{ id: 'echo-avatar', n: 'Аватар эха', cost: 'action', eff: { id: 'echo-avatar', dur: '10 min', cond: ['blinded', 'deafened'] }, note: 'эхо держится до 1000 футов от тебя; закончить — без действия' }],
         },
         {
-            id: 'shadow-martyr', n: 'Теневой мученик', en: 'Shadow Martyr',
-            acts: [{ id: 'shadow-martyr', n: 'Теневой мученик', cost: 'reaction', when: 'ally-attacked', use: { n: 1, on: 'short' }, note: 'бросок атаки идёт по эху' }],
+            id: 'shadow-martyr', n: 'Эхо-мученик', en: 'Shadow Martyr',
+            acts: [{ id: 'shadow-martyr', n: 'Эхо-мученик', cost: 'reaction', when: 'ally-attacked', use: { n: 1, on: 'short' }, note: 'бросок атаки идёт по эху' }],
         },
         {
-            id: 'reclaim-potential', n: 'Возвращение потенциала', en: 'Reclaim Potential',
-            acts: [{ id: 'reclaim-potential', n: 'Возвращение потенциала', cost: 'free', when: 'echo-gone', use: { n: 'max(1, mod.con)', on: 'long' }, tgt: { self: 'only' }, thp: '2d6 + mod.con', note: 'только если временных хитов нет' }],
+            id: 'reclaim-potential', n: 'Поглотить потенциал', en: 'Reclaim Potential',
+            acts: [{ id: 'reclaim-potential', n: 'Поглотить потенциал', cost: 'free', when: 'echo-gone', use: { n: 'max(1, mod.con)', on: 'long' }, tgt: { self: 'only' }, thp: '2d6 + mod.con', note: 'только если временных хитов нет' }],
         },
         {
-            id: 'legion-of-one', n: 'Легион одного', en: 'Legion of One',
+            id: 'legion-of-one', n: 'Легион единого', en: 'Legion of One',
             mods: [{ k: 'back.unleash-incarnation.init-empty', v: 1 }],
             note: 'бонусным действием сразу два эха; всё, что можно с места одного эха, можно и с места другого',
         },

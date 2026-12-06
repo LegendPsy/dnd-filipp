@@ -11,10 +11,10 @@ export const warMagic = {
         },
         { id: 'tactical-wit', n: 'Тактическая смекалка', en: 'Tactical Wit', mods: [{ k: 'init', v: 'mod.int' }] },
         {
-            id: 'power-surge', n: 'Магический всплеск', en: 'Power Surge',
+            id: 'power-surge', n: 'Всплеск мощи', en: 'Power Surge',
             res: [{ id: 'power-surge', n: 'Магические всплески', max: 'max(1, mod.int)', on: 'never' }],
             mods: [{ k: 'back.power-surge.long', v: 1 }, { k: 'back.power-surge.short-empty', v: 1 }],
-            acts: [{ id: 'power-surge', n: 'Магический всплеск', cost: 'free', when: 'cast-dmg', pay: [{ res: 'power-surge' }], dmg: [{ d: 'clvl / 2', t: 'force' }], note: 'раз в ход, урон заклинанием волшебника' }],
+            acts: [{ id: 'power-surge', n: 'Всплеск мощи', cost: 'free', when: 'cast-dmg', pay: [{ res: 'power-surge' }], dmg: [{ d: 'clvl / 2', t: 'force' }], note: 'раз в ход, урон заклинанием волшебника' }],
             note: 'всплеск за успешные «Рассеивание магии» и «Контрзаклинание» — вручную (res.set); после продолжительного отдыха всплеск ровно один',
         },
         { id: 'durable-magic', n: 'Стойкая магия', en: 'Durable Magic', mods: [{ k: 'ac', v: 2, if: 'conc' }, { k: 'save.all', v: 2, if: 'conc' }] },
@@ -30,7 +30,7 @@ export const bladesinging = {
     levels: { 2: ['training-in-war-and-song', 'bladesong'], 6: ['bladesinger-extra-attack'], 10: ['song-of-defense'], 14: ['song-of-victory'] },
     feats: [
         {
-            id: 'training-in-war-and-song', n: 'Обучение войне и песне', en: 'Training in War and Song',
+            id: 'training-in-war-and-song', n: 'Тренировка войны и песни', en: 'Training in War and Song',
             mods: [{ k: 'prof.armor.light' }, { k: 'skill.prof.performance' }],
             choose: [{ id: 'bladesong-weapon', n: 'Оружие', from: { opts: ONE_HANDED.map((id) => ({ id: `bladesong-${id}`, n: id, mods: [{ k: `prof.weapon.${id}` }] })) } }],
             note: 'Выступлением, если уже владеешь, ничего не добавляется',
@@ -73,14 +73,14 @@ export const orderOfScribes = {
             note: 'книга — фокусировка; вид урона можно сменить на вид из другого заклинания книги того же круга, что и ячейка',
         },
         {
-            id: 'manifest-mind', n: 'Проявление разума', en: 'Manifest Mind',
+            id: 'manifest-mind', n: 'Пробуждение разума', en: 'Manifest Mind',
             acts: [
                 { id: 'manifest-mind', n: 'Проявить разум', cost: 'bonus', range: 60, use: { n: 1, on: 'long' }, payAlt: [{ slot: 'any' }], note: 'пропадает дальше 300 футов, от «Рассеивания магии», если книга уничтожена' },
                 { id: 'manifest-mind-cast', n: 'Заклинание из места разума', cost: 'free', when: 'cast', use: { n: 'pb', on: 'long' }, note: 'заклинание волшебника в свой ход — как из места духа книги' },
             ],
         },
         {
-            id: 'master-scrivener', n: 'Мастер-писарь', en: 'Master Scrivener',
+            id: 'master-scrivener', n: 'Мастер скриптория', en: 'Master Scrivener',
             acts: [{ id: 'master-scrivener', n: 'Написать свиток', cost: 'free', when: 'rest-long', note: 'заклинание 1–2 круга из книги, на круг выше; понятен только тебе' }],
         },
         {
@@ -91,42 +91,42 @@ export const orderOfScribes = {
     ],
 };
 export const chronurgyMagic = {
-    id: 'chronurgy-magic', n: 'Хронургия', en: 'Chronurgy Magic', book: 'egw', page: 184, cls: WIZARD,
+    id: 'chronurgy-magic', n: 'Магия хронургии', en: 'Chronurgy Magic', book: 'egw', page: 184, cls: WIZARD,
     levels: { 2: ['chronal-shift', 'temporal-awareness'], 6: ['momentary-stasis'], 10: ['arcane-abeyance'], 14: ['convergent-future'] },
     feats: [
         {
-            id: 'chronal-shift', n: 'Сдвиг времени', en: 'Chronal Shift',
-            acts: [{ id: 'chronal-shift', n: 'Сдвиг времени', cost: 'reaction', when: 'other-roll', range: 30, use: { n: 2, on: 'long' }, note: 'после броска, зная исход; берётся второй бросок' }],
+            id: 'chronal-shift', n: 'Хроно-сдвиг', en: 'Chronal Shift',
+            acts: [{ id: 'chronal-shift', n: 'Хроно-сдвиг', cost: 'reaction', when: 'other-roll', range: 30, use: { n: 2, on: 'long' }, note: 'после броска, зная исход; берётся второй бросок' }],
             note: 'традиции доступны заклинания дунамантии («Руководство исследователя Уайлдмаунта»)',
         },
-        { id: 'temporal-awareness', n: 'Чувство времени', en: 'Temporal Awareness', mods: [{ k: 'init', v: 'mod.int' }] },
+        { id: 'temporal-awareness', n: 'Вневременная осведомлённость', en: 'Temporal Awareness', mods: [{ k: 'init', v: 'mod.int' }] },
         {
-            id: 'momentary-stasis', n: 'Мгновенный стазис', en: 'Momentary Stasis',
-            acts: [{ id: 'momentary-stasis', n: 'Мгновенный стазис', cost: 'action', range: 60, tgt: { n: 1 }, use: { n: 'max(1, mod.int)', on: 'long' }, save: { ab: 'con' }, cond: [{ id: 'incapacitated' }], note: 'Большое или меньше; скорость 0; кончается от урона' }],
+            id: 'momentary-stasis', n: 'Кратковременный стазис', en: 'Momentary Stasis',
+            acts: [{ id: 'momentary-stasis', n: 'Кратковременный стазис', cost: 'action', range: 60, tgt: { n: 1 }, use: { n: 'max(1, mod.int)', on: 'long' }, save: { ab: 'con' }, cond: [{ id: 'incapacitated' }], note: 'Большое или меньше; скорость 0; кончается от урона' }],
         },
         {
-            id: 'arcane-abeyance', n: 'Магическая отсрочка', en: 'Arcane Abeyance',
-            acts: [{ id: 'arcane-abeyance', n: 'Магическая отсрочка', cost: 'free', when: 'cast', use: { n: 1, on: 'short' }, note: 'ячейка 4 круга и ниже; бусина держится 1 час' }],
+            id: 'arcane-abeyance', n: 'Сжатие магии', en: 'Arcane Abeyance',
+            acts: [{ id: 'arcane-abeyance', n: 'Сжатие магии', cost: 'free', when: 'cast', use: { n: 1, on: 'short' }, note: 'ячейка 4 круга и ниже; бусина держится 1 час' }],
         },
         {
-            id: 'convergent-future', n: 'Сходящееся будущее', en: 'Convergent Future',
-            acts: [{ id: 'convergent-future', n: 'Сходящееся будущее', cost: 'reaction', when: 'other-roll', range: 60, note: 'успех ровно впритык или провал на 1; ты получаешь ступень истощения (exh.set)' }],
+            id: 'convergent-future', n: 'Вероятное будущее', en: 'Convergent Future',
+            acts: [{ id: 'convergent-future', n: 'Вероятное будущее', cost: 'reaction', when: 'other-roll', range: 60, note: 'успех ровно впритык или провал на 1; ты получаешь ступень истощения (exh.set)' }],
         },
     ],
 };
 export const graviturgyMagic = {
-    id: 'graviturgy-magic', n: 'Гравитургия', en: 'Graviturgy Magic', book: 'egw', page: 185, cls: WIZARD,
+    id: 'graviturgy-magic', n: 'Магия гравитургии', en: 'Graviturgy Magic', book: 'egw', page: 185, cls: WIZARD,
     levels: { 2: ['adjust-density'], 6: ['gravity-well'], 10: ['violent-attraction'], 14: ['event-horizon'] },
     feats: [
         {
-            id: 'adjust-density', n: 'Изменение плотности', en: 'Adjust Density',
-            acts: [{ id: 'adjust-density', n: 'Изменение плотности', cost: 'action', range: 30, tgt: { n: 1 }, eff: { id: 'adjust-density', dur: '1 min', conc: true }, note: 'Большое или меньше (Огромное с 10 уровня)' }],
+            id: 'adjust-density', n: 'Управление тяжестью', en: 'Adjust Density',
+            acts: [{ id: 'adjust-density', n: 'Управление тяжестью', cost: 'action', range: 30, tgt: { n: 1 }, eff: { id: 'adjust-density', dur: '1 min', conc: true }, note: 'Большое или меньше (Огромное с 10 уровня)' }],
             note: 'традиции доступны заклинания дунамантии («Руководство исследователя Уайлдмаунта»)',
         },
         { id: 'gravity-well', n: 'Гравитационный колодец', en: 'Gravity Well', note: 'после заклинания на существо — сдвинуть его на 5 футов в свободное место' },
         {
-            id: 'violent-attraction', n: 'Неистовое притяжение', en: 'Violent Attraction',
-            acts: [{ id: 'violent-attraction', n: 'Неистовое притяжение', cost: 'reaction', when: ['ally-hit', 'fall'], range: 60, use: { n: 'max(1, mod.int)', on: 'long' }, dmg: [{ d: '1d10', t: 'weapon' }], note: 'при падении вместо этого +2к10 урона от падения' }],
+            id: 'violent-attraction', n: 'Агрессивное притяжение', en: 'Violent Attraction',
+            acts: [{ id: 'violent-attraction', n: 'Агрессивное притяжение', cost: 'reaction', when: ['ally-hit', 'fall'], range: 60, use: { n: 'max(1, mod.int)', on: 'long' }, dmg: [{ d: '1d10', t: 'weapon' }], note: 'при падении вместо этого +2к10 урона от падения' }],
         },
         {
             id: 'event-horizon', n: 'Горизонт событий', en: 'Event Horizon',

@@ -61,10 +61,10 @@ export const ranger = {
                                 note: 'преимущество: выследить Мудростью (Выживание) и вспомнить Интеллектом; язык — на котором говорят эти враги, если говорят',
                             },
                             {
-                                id: 'favored-foe', n: 'Отмеченный враг', en: 'Favored Foe', book: 'tce', opt: 'tce',
-                                res: [{ id: 'favored-foe', n: 'Отмеченный враг', max: 'pb', on: 'long' }],
+                                id: 'favored-foe', n: 'Предпочтительный противник', en: 'Favored Foe', book: 'tce', opt: 'tce',
+                                res: [{ id: 'favored-foe', n: 'Предпочтительный противник', max: 'pb', on: 'long' }],
                                 acts: [
-                                    { id: 'favored-foe', n: 'Отмеченный враг', cost: 'free', when: 'my-hit', pay: [{ res: 'favored-foe' }], tgt: { n: 1 }, eff: { id: 'favored-foe', dur: '1 min', conc: true }, dmg: [{ d: '1d(step(clvl, 1:4, 6:6, 14:8))', t: 'weapon' }], note: 'отмечаете существо, по которому попали атакой; держится минуту, как концентрация на заклинании' },
+                                    { id: 'favored-foe', n: 'Предпочтительный противник', cost: 'free', when: 'my-hit', pay: [{ res: 'favored-foe' }], tgt: { n: 1 }, eff: { id: 'favored-foe', dur: '1 min', conc: true }, dmg: [{ d: '1d(step(clvl, 1:4, 6:6, 14:8))', t: 'weapon' }], note: 'отмечаете существо, по которому попали атакой; держится минуту, как концентрация на заклинании' },
                                     { id: 'favored-foe-hit', n: 'Удар по отмеченному врагу', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, if: 'act:favored-foe', dmg: [{ d: '1d(step(clvl, 1:4, 6:6, 14:8))', t: 'weapon' }], note: 'первое попадание по отмеченному врагу в каждый ваш ход, с уроном' },
                                 ],
                             },
@@ -117,17 +117,17 @@ export const ranger = {
         },
         { id: 'ranger-archetype', n: 'Архетип следопыта', en: 'Ranger Archetype', note: 'архетип выбирается на 3 уровне; умения архетипа на 3, 7, 11, 15 уровнях' },
         {
-            id: 'ranger-awareness', n: 'Первородная осведомлённость', en: 'Primeval Awareness',
+            id: 'ranger-awareness', n: 'Первозданная осведомлённость', en: 'Primeval Awareness',
             choose: [{
                     id: 'ranger-awareness-pick', n: 'Умение 3 уровня',
                     from: {
                         opts: [
                             {
-                                id: 'primeval-awareness', n: 'Первородная осведомлённость', en: 'Primeval Awareness',
-                                acts: [{ id: 'primeval-awareness', n: 'Первородная осведомлённость', cost: 'action', pay: [{ slot: 1 }], range: 'self', note: 'минута за каждый круг ячейки; в миле (в избранной местности — в 6 милях): есть ли аберрации, небожители, драконы, элементали, феи, исчадия, нежить; ни где, ни сколько' }],
+                                id: 'primeval-awareness', n: 'Первозданная осведомлённость', en: 'Primeval Awareness',
+                                acts: [{ id: 'primeval-awareness', n: 'Первозданная осведомлённость', cost: 'action', pay: [{ slot: 1 }], range: 'self', note: 'минута за каждый круг ячейки; в миле (в избранной местности — в 6 милях): есть ли аберрации, небожители, драконы, элементали, феи, исчадия, нежить; ни где, ни сколько' }],
                             },
                             {
-                                id: 'primal-awareness', n: 'Первобытная осведомлённость', en: 'Primal Awareness', book: 'tce', opt: 'tce',
+                                id: 'primal-awareness', n: 'Изначальная осведомлённость', en: 'Primal Awareness', book: 'tce', opt: 'tce',
                                 spells: PRIMAL.flatMap(([at, id]) => [
                                     { id, how: 'known', cls: RANGER, at },
                                     { id, how: 'innate', cls: RANGER, at, use: { n: 1, on: 'long' } },
@@ -138,7 +138,7 @@ export const ranger = {
                 }],
         },
         {
-            id: 'ranger-martial-versatility', n: 'Воинская универсальность', en: 'Martial Versatility', book: 'tce', opt: 'tce',
+            id: 'ranger-martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'tce',
             note: 'замена записана у выбора стиля: swap asi-tce',
         },
         { id: 'ranger-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
@@ -148,18 +148,18 @@ export const ranger = {
             note: 'немагическая труднопроходимая местность не стоит лишнего перемещения; немагические растения не замедляют и не ранят шипами',
         },
         {
-            id: 'ranger-hide', n: 'Скрыться у всех на виду', en: 'Hide in Plain Sight',
+            id: 'ranger-hide', n: 'Маскировка на виду', en: 'Hide in Plain Sight',
             choose: [{
                     id: 'ranger-hide-pick', n: 'Умение 10 уровня',
                     from: {
                         opts: [
                             {
-                                id: 'hide-in-plain-sight', n: 'Скрыться у всех на виду', en: 'Hide in Plain Sight',
+                                id: 'hide-in-plain-sight', n: 'Маскировка на виду', en: 'Hide in Plain Sight',
                                 acts: [{ id: 'hide-in-plain-sight', n: 'Маскировка', cost: '1 min', range: 'self', eff: { id: 'hide-in-plain-sight', dur: 'special', mods: [{ k: 'skill.stealth', v: 10 }] }, note: 'нужны свежая грязь, земля, растения, сажа; бонус, пока стоите у стены или дерева не меньше себя и не двигаетесь, не действуете и не реагируете' }],
                             },
                             {
-                                id: 'natures-veil', n: 'Покров природы', en: "Nature's Veil", book: 'tce', opt: 'tce',
-                                acts: [{ id: 'natures-veil', n: 'Покров природы', cost: 'bonus', use: { n: 'pb', on: 'long' }, range: 'self', eff: { id: 'natures-veil', dur: '1 round', cond: ['invisible'] }, note: 'до начала вашего следующего хода, вместе со снаряжением' }],
+                                id: 'natures-veil', n: 'Природная завеса', en: "Nature's Veil", book: 'tce', opt: 'tce',
+                                acts: [{ id: 'natures-veil', n: 'Природная завеса', cost: 'bonus', use: { n: 'pb', on: 'long' }, range: 'self', eff: { id: 'natures-veil', dur: '1 round', cond: ['invisible'] }, note: 'до начала вашего следующего хода, вместе со снаряжением' }],
                             },
                         ],
                     },
@@ -170,7 +170,7 @@ export const ranger = {
             acts: [{ id: 'vanish', n: 'Засада', cost: 'bonus', range: 'self', note: 'действие Засада бонусным действием; ещё: немагически вас не выследить, если сами не захотите' }],
         },
         {
-            id: 'feral-senses', n: 'Дикое чутьё', en: 'Feral Senses',
+            id: 'feral-senses', n: 'Дикие чувства', en: 'Feral Senses',
             mods: [{ k: 'sense.invisible', v: 30, if: '!cond:blinded & !cond:deafened' }],
             note: 'атаки по существу, которого не видите, без помехи; невидимое существо в 30 футах не спрятано от вас — знаете, где оно',
         },

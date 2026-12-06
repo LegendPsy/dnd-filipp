@@ -54,9 +54,9 @@ export const bard = {
             ],
         },
         {
-            id: 'bardic-inspiration', n: 'Бардовское вдохновение', en: 'Bardic Inspiration',
-            res: [{ id: 'bardic-inspiration', n: 'Бардовское вдохновение', max: 'max(1, mod.cha)', on: 'long', die: 'col.insp' }],
-            acts: [{ id: 'bardic-inspiration', n: 'Бардовское вдохновение', cost: 'bonus', pay: BI, range: 60, tgt: { n: 1 }, note: 'другое существо, которое вас слышит; кость (к6–к12) 10 минут, раз к проверке, атаке или спасброску; у существа только одна такая кость' }],
+            id: 'bardic-inspiration', n: 'Вдохновение барда', en: 'Bardic Inspiration',
+            res: [{ id: 'bardic-inspiration', n: 'Вдохновение барда', max: 'max(1, mod.cha)', on: 'long', die: 'col.insp' }],
+            acts: [{ id: 'bardic-inspiration', n: 'Вдохновение барда', cost: 'bonus', pay: BI, range: 60, tgt: { n: 1 }, note: 'другое существо, которое вас слышит; кость (к6–к12) 10 минут, раз к проверке, атаке или спасброску; у существа только одна такая кость' }],
         },
         {
             id: 'bard-instruments', n: 'Музыкальные инструменты', en: 'Tool Proficiency',
@@ -82,7 +82,7 @@ export const bard = {
             note: 'только навыки, которыми владеете',
         },
         {
-            id: 'bardic-versatility', n: 'Бардовская универсальность', en: 'Bardic Versatility', book: 'tce', opt: 'tce',
+            id: 'bardic-versatility', n: 'Многогранность барда', en: 'Bardic Versatility', book: 'tce', opt: 'tce',
             note: 'замены записаны у выборов: swap asi-tce у заговоров и Компетентности',
         },
         { id: 'font-of-inspiration', n: 'Источник вдохновения', en: 'Font of Inspiration', mods: [{ k: 'back.bardic-inspiration.short', v: 'max(1, mod.cha)' }], note: 'возвращаются все: столько же, сколько всего использований' },
@@ -95,8 +95,8 @@ export const bard = {
                 }],
         },
         {
-            id: 'magical-secrets', n: 'Магические тайны', en: 'Magical Secrets',
-            choose: [{ id: 'magical-secrets', n: 'Магические тайны', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 10: 2, 14: 2, 18: 2 } }],
+            id: 'magical-secrets', n: 'Тайны магии', en: 'Magical Secrets',
+            choose: [{ id: 'magical-secrets', n: 'Тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 10: 2, 14: 2, 18: 2 } }],
         },
         { id: 'superior-inspiration', n: 'Превосходное вдохновение', en: 'Superior Inspiration', mods: [{ k: 'back.bardic-inspiration.init-empty', v: 1 }] },
     ],

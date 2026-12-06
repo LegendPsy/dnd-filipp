@@ -7,16 +7,16 @@ export const lore = {
     feats: [
         { id: 'lore-proficiencies', n: 'Дополнительные владения', en: 'Bonus Proficiencies', choose: [{ id: 'lore-skills', n: 'Три навыка', from: { skills: 'any' }, count: 3 }] },
         {
-            id: 'cutting-words', n: 'Острое слово', en: 'Cutting Words',
-            acts: [{ id: 'cutting-words', n: 'Острое слово', cost: 'reaction', when: 'other-roll', pay: BI, range: 60, roll: '1d(die)', note: 'выпавшее вычитается из атаки, проверки или урона существа; на тех, кто не слышит или невосприимчив к очарованию, не действует' }],
+            id: 'cutting-words', n: 'Острое словцо', en: 'Cutting Words',
+            acts: [{ id: 'cutting-words', n: 'Острое словцо', cost: 'reaction', when: 'other-roll', pay: BI, range: 60, roll: '1d(die)', note: 'выпавшее вычитается из атаки, проверки или урона существа; на тех, кто не слышит или невосприимчив к очарованию, не действует' }],
         },
         {
-            id: 'additional-magical-secrets', n: 'Дополнительные магические тайны', en: 'Additional Magical Secrets',
-            choose: [{ id: 'additional-magical-secrets', n: 'Дополнительные магические тайны', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 6: 2 } }],
+            id: 'additional-magical-secrets', n: 'Дополнительные тайны магии', en: 'Additional Magical Secrets',
+            choose: [{ id: 'additional-magical-secrets', n: 'Дополнительные тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 6: 2 } }],
         },
         {
-            id: 'peerless-skill', n: 'Непревзойдённое мастерство', en: 'Peerless Skill',
-            acts: [{ id: 'peerless-skill', n: 'Непревзойдённое мастерство', cost: 'free', when: 'fail-check', pay: BI, roll: '1d(die)', note: 'прибавить к своей проверке характеристики; решать до объявления итога' }],
+            id: 'peerless-skill', n: 'Непревзойдённый навык', en: 'Peerless Skill',
+            acts: [{ id: 'peerless-skill', n: 'Непревзойдённый навык', cost: 'free', when: 'fail-check', pay: BI, roll: '1d(die)', note: 'прибавить к своей проверке характеристики; решать до объявления итога' }],
         },
     ],
 };

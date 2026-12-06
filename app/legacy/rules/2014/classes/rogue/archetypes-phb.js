@@ -10,12 +10,12 @@ export const thief = {
             acts: [{ id: 'fast-hands', n: 'Быстрые руки', cost: 'bonus', note: 'Ловкость рук, воровские инструменты (ловушка или замок) или Использование предмета' }],
         },
         {
-            id: 'second-story-work', n: 'Работа на втором этаже', en: 'Second-Story Work',
+            id: 'second-story-work', n: 'Форточник', en: 'Second-Story Work',
             mods: [{ k: 'speed.climb', v: 'speed.walk' }],
             note: 'прыжок в длину с разбега — дальше на столько футов, каков модификатор Ловкости',
         },
-        { id: 'supreme-sneak', n: 'Непревзойдённая скрытность', en: 'Supreme Sneak', mods: [{ k: 'adv.skill-stealth', if: 'moved:half' }] },
-        { id: 'use-magic-device', n: 'Использование магических устройств', en: 'Use Magic Device', note: 'требования класса, расы и уровня у волшебных вещей не действуют на вас' },
+        { id: 'supreme-sneak', n: 'Высокая скрытность', en: 'Supreme Sneak', mods: [{ k: 'adv.skill-stealth', if: 'moved:half' }] },
+        { id: 'use-magic-device', n: 'Использование магических предметов', en: 'Use Magic Device', note: 'требования класса, расы и уровня у волшебных вещей не действуют на вас' },
         {
             id: 'thiefs-reflexes', n: 'Воровские рефлексы', en: "Thief's Reflexes",
             acts: [{ id: 'thiefs-reflexes', n: 'Второй ход', cost: 'free', when: 'init', note: 'только первый раунд боя: второй ход на инициативе − 10; не если застигнуты врасплох' }],
@@ -28,11 +28,11 @@ export const assassin = {
     feats: [
         { id: 'assassin-tools', n: 'Дополнительные владения', en: 'Bonus Proficiencies', mods: [{ k: 'prof.tool.disguise-kit' }, { k: 'prof.tool.poisoners-kit' }] },
         {
-            id: 'assassinate', n: 'Убийство', en: 'Assassinate',
+            id: 'assassinate', n: 'Ликвидация', en: 'Assassinate',
             mods: [{ k: 'adv.attack', if: 'target:not-acted' }],
             acts: [{ id: 'assassinate-crit', n: 'Удар врасплох', cost: 'auto', when: 'my-hit', if: 'target:surprised', note: 'попадание по застигнутому врасплох существу — критическое' }],
         },
-        { id: 'infiltration-expertise', n: 'Мастерство внедрения', en: 'Infiltration Expertise', note: 'семь дней и 25 зм на личность; в ней вам верят, пока нет явной причины усомниться; чужую личность взять нельзя' },
+        { id: 'infiltration-expertise', n: 'Мастер проникновения', en: 'Infiltration Expertise', note: 'семь дней и 25 зм на личность; в ней вам верят, пока нет явной причины усомниться; чужую личность взять нельзя' },
         {
             id: 'impostor', n: 'Самозванец', en: 'Impostor',
             mods: [{ k: 'adv.skill-deception', if: 'vs:impostor' }],
@@ -63,17 +63,17 @@ export const arcaneTrickster = {
             ],
         },
         {
-            id: 'mage-hand-legerdemain', n: 'Фокусы волшебной руки', en: 'Mage Hand Legerdemain',
+            id: 'mage-hand-legerdemain', n: 'Улучшенная волшебная рука', en: 'Mage Hand Legerdemain',
             acts: [{ id: 'mage-hand-legerdemain', n: 'Управлять рукой', cost: 'bonus', note: 'рука невидима; положить или достать предмет у другого существа, вскрыть замок или обезвредить ловушку на расстоянии; незаметно — Ловкость рук против Восприятия' }],
         },
         { id: 'magical-ambush', n: 'Магическая засада', en: 'Magical Ambush', note: 'спрятаны от цели, когда накладываете заклинание: её спасброски от него в этот ход с помехой' },
         {
-            id: 'versatile-trickster', n: 'Универсальный ловкач', en: 'Versatile Trickster',
+            id: 'versatile-trickster', n: 'Многогранный ловкач', en: 'Versatile Trickster',
             acts: [{ id: 'versatile-trickster', n: 'Отвлечь рукой', cost: 'bonus', if: 'turn:own', eff: { id: 'versatile-trickster', dur: 'special', end: 'turn-end', mods: [{ k: 'adv.attack', if: 'target:chosen' }] }, note: 'существо в 5 футах от «Волшебной руки»' }],
         },
         {
-            id: 'spell-thief', n: 'Похититель заклинаний', en: 'Spell Thief',
-            acts: [{ id: 'spell-thief', n: 'Похититель заклинаний', cost: 'reaction', when: 'see-cast', use: { n: 1, on: 'long' }, note: 'Сл — ваша Сл заклинаний; заклинание нацелено на вас или вы в области; спасбросок — заклинательной характеристикой существа; провал — заклинание на вас не действует, вы знаете его 8 часов (круг 1+, который вам доступен), существо его не может' }],
+            id: 'spell-thief', n: 'Вор заклинаний', en: 'Spell Thief',
+            acts: [{ id: 'spell-thief', n: 'Вор заклинаний', cost: 'reaction', when: 'see-cast', use: { n: 1, on: 'long' }, note: 'Сл — ваша Сл заклинаний; заклинание нацелено на вас или вы в области; спасбросок — заклинательной характеристикой существа; провал — заклинание на вас не действует, вы знаете его 8 часов (круг 1+, который вам доступен), существо его не может' }],
         },
     ],
 };

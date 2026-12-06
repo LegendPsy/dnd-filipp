@@ -27,7 +27,7 @@ export const alchemist = {
             note: 'выпить или влить недееспособному — действием; эликсир держится до конца вашего следующего продолжительного отдыха',
         },
         {
-            id: 'alchemical-savant', n: 'Учёный-алхимик', en: 'Alchemical Savant',
+            id: 'alchemical-savant', n: 'Учёный алхимик', en: 'Alchemical Savant',
             mods: [
                 { k: 'heal.spell', v: INT1, if: 'item:alchemist', once: 'cast' },
                 { k: 'dmg.spell', v: INT1, if: 'item:alchemist & type:acid|fire|necro|poi', once: 'cast' },
@@ -37,7 +37,7 @@ export const alchemist = {
         {
             id: 'restorative-reagents', n: 'Восстанавливающие реагенты', en: 'Restorative Reagents',
             spells: [{ id: 'lesser-restoration', how: 'innate', cls: ARTIFICER, use: { n: INT1, on: 'long' } }],
-            acts: [{ id: 'restorative-reagents', n: 'Реагенты эликсира', cost: 'auto', thp: '2d6 + mod.int', note: 'выпивший ваш эликсир получает временные хиты (не меньше 1)' }],
+            acts: [{ id: 'restorative-reagents', n: 'Восстанавливающие реагенты', cost: 'auto', thp: '2d6 + mod.int', note: 'выпивший ваш эликсир получает временные хиты (не меньше 1)' }],
             note: '«Малое восстановление» этим умением — только через инструменты алхимика',
         },
         {
@@ -57,11 +57,11 @@ export const armorer = {
     id: 'armorer', n: 'Бронник', en: 'Armorer', book: 'tce', page: 15, cls: ARTIFICER,
     levels: { 3: ['armorer-tools', 'armorer-spells', 'arcane-armor', 'armor-model'], 5: ['armorer-extra-attack'], 9: ['armor-modifications'], 15: ['perfected-armor'] },
     feats: [
-        { id: 'armorer-tools', n: 'Инструменты ремесла', en: 'Tools of the Trade', mods: [{ k: 'prof.armor.heavy' }, { k: 'prof.tool.smiths-tools' }], note: 'если уже владеете инструментами кузнеца — другой набор инструментов ремесленника на выбор' },
+        { id: 'armorer-tools', n: 'Владение инструментами', en: 'Tools of the Trade', mods: [{ k: 'prof.armor.heavy' }, { k: 'prof.tool.smiths-tools' }], note: 'если уже владеете инструментами кузнеца — другой набор инструментов ремесленника на выбор' },
         { id: 'armorer-spells', n: 'Заклинания бронника', en: 'Armorer Spells', spells: specialistSpells([['magic-missile', 'thunderwave'], ['mirror-image', 'shatter'], ['hypnotic-pattern', 'lightning-bolt'], ['fire-shield', 'greater-invisibility'], ['passwall', 'wall-of-force']]) },
         {
-            id: 'arcane-armor', n: 'Магический доспех', en: 'Arcane Armor',
-            acts: [{ id: 'arcane-armor', n: 'Магический доспех', cost: 'action', range: 'self', eff: { id: 'arcane-armor', dur: 'disp' }, note: 'нужны инструменты кузнеца в руке; доспех остаётся магическим, пока не наденете другой или не умрёте' }],
+            id: 'arcane-armor', n: 'Мистический доспех', en: 'Arcane Armor',
+            acts: [{ id: 'arcane-armor', n: 'Мистический доспех', cost: 'action', range: 'self', eff: { id: 'arcane-armor', dur: 'disp' }, note: 'нужны инструменты кузнеца в руке; доспех остаётся магическим, пока не наденете другой или не умрёте' }],
             note: 'без требования Силы; фокусировка заклинаний изобретателя; не снимается против воли; шлем убрать или выдвинуть — бонусным действием; снять или надеть — действием',
         },
         {
@@ -73,10 +73,10 @@ export const armorer = {
                 { k: 'adv.skill-stealth', if: INFILTRATOR },
             ],
             acts: [
-                { id: 'thunder-gauntlets', n: 'Громовые рукавицы', cost: 'action', if: GUARDIAN, atk: 'melee-weapon', reach: 5, hit: 'pb + mod.int', dmg: [{ d: '1d8 + mod.int', t: 'snd' }], note: 'рука ничего не держит; попавший до начала вашего следующего хода атакует с помехой всех, кроме вас; можно и как атака действия Атака' },
+                { id: 'thunder-gauntlets', n: 'Громовые перчатки', cost: 'action', if: GUARDIAN, atk: 'melee-weapon', reach: 5, hit: 'pb + mod.int', dmg: [{ d: '1d8 + mod.int', t: 'snd' }], note: 'рука ничего не держит; попавший до начала вашего следующего хода атакует с помехой всех, кроме вас; можно и как атака действия Атака' },
                 { id: 'defensive-field', n: 'Защитное поле', cost: 'bonus', if: GUARDIAN, pay: [{ res: 'defensive-field' }], tgt: { self: 'only' }, thp: 'clvl', note: 'пропадают, если снимете доспех' },
-                { id: 'lightning-launcher', n: 'Молниемёт', cost: 'action', if: INFILTRATOR, atk: 'ranged-weapon', range: 90, hit: 'pb + mod.int', dmg: [{ d: '1d6 + mod.int', t: 'elec' }], note: 'дальность 90/300; можно и как атака действия Атака' },
-                { id: 'lightning-launcher-extra', n: 'Молниемёт: ещё разряд', cost: 'free', when: 'my-hit', if: `${INFILTRATOR} & turn:own`, dmg: [{ d: '1d6', t: 'elec' }], note: 'раз в свой ход, когда попали молниемётом' },
+                { id: 'lightning-launcher', n: 'Метатель молний', cost: 'action', if: INFILTRATOR, atk: 'ranged-weapon', range: 90, hit: 'pb + mod.int', dmg: [{ d: '1d6 + mod.int', t: 'elec' }], note: 'дальность 90/300; можно и как атака действия Атака' },
+                { id: 'lightning-launcher-extra', n: 'Метатель молний: ещё разряд', cost: 'free', when: 'my-hit', if: `${INFILTRATOR} & turn:own`, dmg: [{ d: '1d6', t: 'elec' }], note: 'раз в свой ход, когда попали молниемётом' },
             ],
             note: 'модель меняют после короткого или продолжительного отдыха, с инструментами кузнеца в руке; всё — пока на вас магический доспех',
         },
@@ -87,7 +87,7 @@ export const armorer = {
             note: 'две лишние вещи с вливанием — только части магического доспеха; вливания переходят при смене модели',
         },
         {
-            id: 'perfected-armor', n: 'Совершенный доспех', en: 'Perfected Armor',
+            id: 'perfected-armor', n: 'Идеальная броня', en: 'Perfected Armor',
             acts: [
                 { id: 'perfected-guardian-pull', n: 'Притяжение стража', cost: 'reaction', when: 'end-turn-near', if: GUARDIAN, use: { n: 'pb', on: 'long' }, range: 30, tgt: { n: 1 }, save: { ab: 'str' }, note: 'существо Огромное и меньше; провал — притянуть до 25 футов; оказалось в 5 футах — рукопашная атака оружием этой же реакцией' },
                 { id: 'perfected-infiltrator-glimmer', n: 'Мерцание лазутчика', cost: 'auto', if: INFILTRATOR, dmg: [{ d: '1d6', t: 'elec' }], note: 'получивший урон молниемёта до начала вашего хода светится: помеха на атаки по вам, следующая атака по нему с преимуществом, при попадании ещё 1к6 электричеством' },
@@ -104,21 +104,21 @@ export const artillerist = {
         { id: 'artillerist-tools', n: 'Владение инструментами', en: 'Tool Proficiency', mods: [{ k: 'prof.tool.woodcarvers-tools' }], note: 'если уже владеете инструментами резчика по дереву — другой набор инструментов ремесленника на выбор' },
         { id: 'artillerist-spells', n: 'Заклинания артиллериста', en: 'Artillerist Spells', spells: specialistSpells([['shield', 'thunderwave'], ['scorching-ray', 'shatter'], ['fireball', 'wind-wall'], ['ice-storm', 'wall-of-fire'], ['cone-of-cold', 'wall-of-force']]) },
         {
-            id: 'eldritch-cannon', n: 'Магическая пушка', en: 'Eldritch Cannon',
+            id: 'eldritch-cannon', n: 'Мистическая пушка', en: 'Eldritch Cannon',
             acts: [
-                { id: 'eldritch-cannon', n: 'Создать магическую пушку', cost: 'action', use: LONG1, payAlt: [{ slot: 1 }], range: 5, eff: { id: 'eldritch-cannon', dur: '1 h' }, note: 'вид пушки — огнемёт, силовая баллиста или защитник; КД 18, хиты 5 × уровень изобретателя; одна пушка (с 15 уровня две); убрать — действием; «Починка» лечит ей 2к6' },
+                { id: 'eldritch-cannon', n: 'Создать мистическую пушку', cost: 'action', use: LONG1, payAlt: [{ slot: 1 }], range: 5, eff: { id: 'eldritch-cannon', dur: '1 h' }, note: 'вид пушки — огнемёт, силовая баллиста или защитник; КД 18, хиты 5 × уровень изобретателя; одна пушка (с 15 уровня две); убрать — действием; «Починка» лечит ей 2к6' },
                 { id: 'cannon-flamethrower', n: 'Пушка: огнемёт', cost: 'bonus', if: CANNON, area: { shape: 'cone', size: 15 }, save: { ab: 'dex', half: true }, dmg: [{ d: CANNON_DIE, t: 'fire' }], note: 'конус от пушки; горючие бесхозные предметы загораются; вы в 60 футах от пушки' },
                 { id: 'cannon-force-ballista', n: 'Пушка: силовая баллиста', cost: 'bonus', if: CANNON, atk: 'ranged-spell', range: 120, tgt: { n: 1 }, dmg: [{ d: CANNON_DIE, t: 'force' }], note: 'дальность — от пушки; попавшее существо отлетает от пушки на 5 футов' },
                 { id: 'cannon-protector', n: 'Пушка: защитник', cost: 'bonus', if: CANNON, area: { shape: 'emanation', size: 10 }, thp: '(step(clvl, 3:1, 9:2))d8 + max(1, mod.int)', note: 'пушке и выбранным существам в 10 футах от неё; с 9 уровня ещё 1к8' },
             ],
         },
         {
-            id: 'arcane-firearm', n: 'Магический огнестрел', en: 'Arcane Firearm',
-            acts: [{ id: 'arcane-firearm', n: 'Магический огнестрел', cost: 'free', when: 'dmg-roll', roll: '1d8', note: 'к одному броску урона заклинания изобретателя, наложенного через огнестрел' }],
+            id: 'arcane-firearm', n: 'Мистическое огнестрельное оружие', en: 'Arcane Firearm',
+            acts: [{ id: 'arcane-firearm', n: 'Мистическое огнестрельное оружие', cost: 'free', when: 'dmg-roll', roll: '1d8', note: 'к одному броску урона заклинания изобретателя, наложенного через огнестрел' }],
             note: 'знаки вырезают после продолжительного отдыха на палочке, посохе или жезле; новые знаки на другой вещи стирают прежние',
         },
         {
-            id: 'explosive-cannon', n: 'Взрывная пушка', en: 'Explosive Cannon',
+            id: 'explosive-cannon', n: 'Взрывоопасная пушка', en: 'Explosive Cannon',
             acts: [{ id: 'cannon-detonate', n: 'Взорвать пушку', cost: 'action', if: CANNON, area: { shape: 'sphere', size: 20 }, save: { ab: 'dex', half: true }, dmg: [{ d: '3d8', t: 'force' }], note: 'пушка уничтожается; вы в 60 футах от неё' }],
         },
         { id: 'fortified-position', n: 'Укреплённая позиция', en: 'Fortified Position', note: 'в 10 футах от вашей пушки вы и союзники в укрытии на половину (+2 к КД и спасброскам Ловкости); пушек может быть две, создаются одним действием, стреляют одним бонусным действием' },
@@ -131,7 +131,7 @@ export const battleSmith = {
     feats: [
         { id: 'battle-smith-tools', n: 'Владение инструментами', en: 'Tool Proficiency', mods: [{ k: 'prof.tool.smiths-tools' }], note: 'если уже владеете инструментами кузнеца — другой набор инструментов ремесленника на выбор' },
         {
-            id: 'battle-ready', n: 'Готовность к бою', en: 'Battle Ready',
+            id: 'battle-ready', n: 'Боевая готовность', en: 'Battle Ready',
             mods: [{ k: 'prof.weapon.martial' }, { k: 'weapon.ab', v: 'mod.int', if: 'item:magic' }],
         },
         { id: 'battle-smith-spells', n: 'Заклинания боевого кузнеца', en: 'Battle Smith Spells', spells: specialistSpells([['heroism', 'shield'], ['branding-smite', 'warding-bond'], ['aura-of-vitality', 'conjure-barrage'], ['aura-of-purity', 'fire-shield'], ['banishing-smite', 'mass-cure-wounds']]) },
@@ -146,8 +146,8 @@ export const battleSmith = {
         },
         { id: 'battle-smith-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
         {
-            id: 'arcane-jolt', n: 'Магический разряд', en: 'Arcane Jolt',
-            res: [{ id: 'arcane-jolt', n: 'Магический разряд', max: INT1, on: 'long' }],
+            id: 'arcane-jolt', n: 'Магическая встряска', en: 'Arcane Jolt',
+            res: [{ id: 'arcane-jolt', n: 'Магическая встряска', max: INT1, on: 'long' }],
             acts: [
                 { id: 'arcane-jolt-harm', n: 'Разряд: урон', cost: 'free', when: 'my-hit', pay: [{ res: 'arcane-jolt' }], dmg: [{ d: JOLT, t: 'force' }], note: 'попадание волшебным оружием или атакой стального защитника; не чаще раза в ход' },
                 { id: 'arcane-jolt-heal', n: 'Разряд: лечение', cost: 'free', when: 'my-hit', pay: [{ res: 'arcane-jolt' }], range: 30, tgt: { n: 1, self: true }, heal: JOLT, note: 'существо или предмет в 30 футах от цели; попадание волшебным оружием или защитником; не чаще раза в ход' },

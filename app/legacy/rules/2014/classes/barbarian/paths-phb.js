@@ -25,8 +25,8 @@ export const berserker = {
                 }],
         },
         {
-            id: 'retaliation', n: 'Возмездие', en: 'Retaliation',
-            acts: [{ id: 'retaliation', n: 'Возмездие', cost: 'reaction', when: 'damage', note: 'урон от существа в 5 футах; рукопашная атака оружием по нему' }],
+            id: 'retaliation', n: 'Ответный удар', en: 'Retaliation',
+            acts: [{ id: 'retaliation', n: 'Ответный удар', cost: 'reaction', when: 'damage', note: 'урон от существа в 5 футах; рукопашная атака оружием по нему' }],
         },
     ],
 };
@@ -87,10 +87,10 @@ export const totemWarrior = {
         },
         { id: 'aspect-of-the-beast', n: 'Аспект зверя', en: 'Aspect of the Beast', choose: [{ id: 'aspect-pick', n: 'Аспект зверя', from: { opts: ASPECT } }] },
         {
-            id: 'spirit-walker', n: 'Странник духов', en: 'Spirit Walker',
+            id: 'spirit-walker', n: 'Гуляющий с духами', en: 'Spirit Walker',
             spells: [{ id: 'commune-with-nature', how: 'innate', cls: BARBARIAN, ab: 'wis' }],
             note: 'только ритуалом; дух тотемного зверя приносит ответы',
         },
-        { id: 'totemic-attunement', n: 'Тотемная гармония', en: 'Totemic Attunement', choose: [{ id: 'attunement-pick', n: 'Тотемная гармония', from: { opts: ATTUNEMENT } }] },
+        { id: 'totemic-attunement', n: 'Гармония тотема', en: 'Totemic Attunement', choose: [{ id: 'attunement-pick', n: 'Гармония тотема', from: { opts: ATTUNEMENT } }] },
     ],
 };

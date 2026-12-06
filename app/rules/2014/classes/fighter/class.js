@@ -61,7 +61,7 @@ export const fighter = {
     { id: 'martial-archetype', n: 'Воинский архетип', en: 'Martial Archetype', note: 'выбор подкласса на 3 уровне (LevelEntry.sub); умения на 3, 7, 10, 15, 18 уровнях' },
     {
       // На уровне с «Увеличением характеристик» можно заменить боевой стиль и один приём.
-      id: 'martial-versatility', n: 'Воинская универсальность', en: 'Martial Versatility', book: 'tce', opt: 'tce',
+      id: 'martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'tce',
       note: 'замена записана у выборов: swap asi-tce у боевого стиля и приёмов',
     },
     // Действием Атака — две атаки с 5 уровня, три с 11-го, четыре с 20-го.
