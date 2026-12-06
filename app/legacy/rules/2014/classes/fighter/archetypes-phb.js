@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/classes/fighter/archetypes-phb.js
+import { FIGHTER_STYLES } from '../../options/fighting-styles.js';
 const FIGHTER = 'fighter';
 export const champion = {
     id: 'champion', n: 'Чемпион', en: 'Champion', book: 'phb', page: 72, srd: true, cls: FIGHTER,
@@ -13,7 +14,7 @@ export const champion = {
         },
         {
             id: 'additional-fighting-style', n: 'Дополнительный боевой стиль', en: 'Additional Fighting Style',
-            choose: [{ id: 'champion-style', n: 'Второй боевой стиль', from: { grp: 'fighting-style' }, swap: 'asi-tce' }],
+            choose: [{ id: 'champion-style', n: 'Второй боевой стиль', from: { grp: 'fighting-style', only: FIGHTER_STYLES }, swap: 'asi-tce' }],
         },
         { id: 'superior-critical', n: 'Превосходный критический удар', en: 'Superior Critical', mods: [{ k: 'crit.range', v: 18 }], note: 'только атаки оружием' },
         {

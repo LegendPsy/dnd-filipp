@@ -688,9 +688,12 @@ export function derive(hero, rulesIn, opt = {}) {
     const res = {};
     const addRes = (id, max, on, ow, die, n) => {
         var _a, _b, _c;
-        if (res[id])
-            return;
         const m = (_a = calc(max, ow)) !== null && _a !== void 0 ? _a : 0;
+        if (res[id]) {
+            if (m > res[id].max)
+                Object.assign(res[id], { max: m, left: Math.max(0, m - res[id].used), src: ow });
+            return;
+        }
         const used = (_c = (_b = st.res) === null || _b === void 0 ? void 0 : _b[id]) !== null && _c !== void 0 ? _c : 0;
         res[id] = { id, n, max: m, used, left: Math.max(0, m - used), on, src: ow };
         if (die !== undefined)

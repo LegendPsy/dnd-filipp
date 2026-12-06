@@ -235,7 +235,9 @@ export function autoPick(hero, rules, due, maxLvl) {
     } else if (f.grp) {
       // вариант с требованием (воззвания колдуна): уровень класса, дар договора или заговор уже взяты
       const okPre = (/** @type {any} */ p) => !p || ((!p.has || p.has.some((/** @type {string} */ x) => taken.has(x))) && (!p.spell || p.spell.some((/** @type {string} */ x) => taken.has(x))) && (!p.or || p.or.some(okPre)));
+      // список only (стили паладина и воина) — только из него
       const pool = rules.groups.get(f.grp).map((/** @type {any} */ o) => (typeof o === 'string' ? o : o.id))
+        .filter((/** @type {string} */ id) => !f.only || f.only.includes(id))
         .filter((/** @type {string} */ id) => { const o = rules.options.get(id); return !o || ((!o.lvl || o.lvl <= d.k) && okPre(o.pre)); });
       picks[d.id] = pool.filter((/** @type {string} */ id) => !taken.has(id)).slice(0, d.n);
     } else if (f.langs) {
@@ -265,7 +267,7 @@ export function autoPick(hero, rules, due, maxLvl) {
 }
 
 /**
- * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; воина: cls 'fighter'; волшебника: cls 'wizard'; жреца: cls 'cleric'; колдуна: cls 'warlock') с 1 по 20 уровень, отвечая на выборы.
+ * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; воина: cls 'fighter'; волшебника: cls 'wizard'; жреца: cls 'cleric'; колдуна: cls 'warlock'; паладина: cls 'paladin') с 1 по 20 уровень, отвечая на выборы.
  * Подкласс — на уровне класса sub.at. После каждого уровня — колбэк с героем и листом. Хиты: на 1 уровне максимум, дальше средние.
  * @param {string} sub @param {any} bundle @param {(lvl:number, hero:any, sheet:any) => void} each @param {string} [cls]
  */
@@ -281,6 +283,8 @@ export function walk(sub, bundle, each, cls = 'sorcerer') {
   // колдун: Харизма 15 (как у чародея), Ловкость 14, Телосложение 14 — та же покупка
   if (cls === 'warlock') Object.assign(hero, { id: `walk-warlock-${sub}` });
   if (cls === 'cleric') Object.assign(hero, { id: `walk-cleric-${sub}` }, { build: { ...hero.build, base: { str: 14, dex: 10, con: 14, int: 10, wis: 15, cha: 8 } } });
+  // паладин: Сила 15, Харизма 15, Телосложение 13, покупка 27
+  if (cls === 'paladin') Object.assign(hero, { id: `walk-paladin-${sub}` }, { build: { ...hero.build, base: { str: 15, dex: 10, con: 13, int: 8, wis: 10, cha: 15 } } });
   const at = rules.classes.get(cls).sub.at;
   for (let lvl = 1; lvl <= 20; lvl++) {
     const entry = /** @type {any} */ ({ cls, hp: lvl === 1 ? 'max' : 'avg', picks: {} });
@@ -289,7 +293,8 @@ export function walk(sub, bundle, each, cls = 'sorcerer') {
     const due = heroPlan(hero, rules)[lvl];
     // старший круг: полный заклинатель по общей таблице; Мистический рыцарь — треть ячеек (с 3 уровня)
     // колдун — круг ячеек договора
-    const top = cls === 'fighter' ? classSlots('third', lvl).length : cls === 'warlock' ? PACT_BOOK[lvl - 1][1] : SLOTS_BOOK[lvl - 1].length;
+    // паладин — половина ячеек (с 2 уровня)
+    const top = cls === 'fighter' ? classSlots('third', lvl).length : cls === 'paladin' ? classSlots('half', lvl).length : cls === 'warlock' ? PACT_BOOK[lvl - 1][1] : SLOTS_BOOK[lvl - 1].length;
     entry.picks = autoPick(hero, rules, due, top);
     const sheet = derive(hero, rules);
     hero.state.hp.cur = sheet.hp.max;

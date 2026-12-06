@@ -708,8 +708,12 @@ export function derive(hero, rulesIn, opt = {}) {
   const res = {};
   /** @param {string} id @param {any} max @param {any} on @param {Owner} ow @param {any} [die] @param {string} [n] */
   const addRes = (id, max, on, ow, die, n) => {
-    if (res[id]) return;
     const m = calc(max, ow) ?? 0;
+    // общий запас двух классов (share: Божественный канал жреца и паладина) — наибольший max
+    if (res[id]) {
+      if (m > res[id].max) Object.assign(res[id], { max: m, left: Math.max(0, m - res[id].used), src: ow });
+      return;
+    }
     const used = st.res?.[id] ?? 0;
     res[id] = { id, n, max: m, used, left: Math.max(0, m - used), on, src: ow };
     if (die !== undefined) res[id].die = calc(die, ow);
