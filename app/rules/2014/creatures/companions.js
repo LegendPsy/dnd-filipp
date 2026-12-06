@@ -144,7 +144,7 @@ export const companions = [
 
   // ——— Первичный спутник следопыта («Котёл Таши», Повелитель зверей) ———
   {
-    id: 'beast-of-the-land', n: 'Зверь суши', en: 'Beast of the Land', book: 'tce', size: 'medium', type: 'beast', align: 'none',
+    id: 'beast-of-the-land', n: 'Земной зверь', en: 'Beast of the Land', book: 'tce', size: 'medium', type: 'beast', align: 'none',
     ac: '13 + pb', acNote: 'природный доспех', hp: '5 + 5 * lvl.ranger', hd: '(lvl.ranger)d8', speed: { walk: 40, climb: 40 },
     ab: { str: 14, dex: 14, con: 15, int: 8, wis: 14, cha: 11 },
     saves: bondSaves({ str: 14, dex: 14, con: 15, int: 8, wis: 14, cha: 11 }),
@@ -157,7 +157,7 @@ export const companions = [
     note: 'понимает языки, которые знаете вы',
   },
   {
-    id: 'beast-of-the-sea', n: 'Зверь моря', en: 'Beast of the Sea', book: 'tce', size: 'medium', type: 'beast', align: 'none',
+    id: 'beast-of-the-sea', n: 'Морской зверь', en: 'Beast of the Sea', book: 'tce', size: 'medium', type: 'beast', align: 'none',
     ac: '13 + pb', acNote: 'природный доспех', hp: '5 + 5 * lvl.ranger', hd: '(lvl.ranger)d8', speed: { walk: 5, swim: 60 },
     ab: { str: 14, dex: 14, con: 15, int: 8, wis: 14, cha: 11 },
     saves: bondSaves({ str: 14, dex: 14, con: 15, int: 8, wis: 14, cha: 11 }),
@@ -171,7 +171,7 @@ export const companions = [
     note: 'понимает языки, которые знаете вы',
   },
   {
-    id: 'beast-of-the-sky', n: 'Зверь неба', en: 'Beast of the Sky', book: 'tce', size: 'small', type: 'beast', align: 'n',
+    id: 'beast-of-the-sky', n: 'Небесный зверь', en: 'Beast of the Sky', book: 'tce', size: 'small', type: 'beast', align: 'n',
     ac: '13 + pb', acNote: 'природный доспех', hp: '4 + 4 * lvl.ranger', hd: '(lvl.ranger)d6', speed: { walk: 10, fly: 60 },
     ab: { str: 6, dex: 16, con: 13, int: 8, wis: 14, cha: 11 },
     saves: bondSaves({ str: 6, dex: 16, con: 13, int: 8, wis: 14, cha: 11 }),
