@@ -23,7 +23,7 @@ const BARB_BOOK = [
   [11, 4, 4, 3], [12, 4, 5, 3], [13, 5, 5, 3], [14, 5, 5, 3], [15, 5, 5, 3], [16, 5, 5, 4], [17, 6, 6, 4], [18, 6, 6, 4], [19, 6, 6, 4], [20, 6, 0, 4],
 ];
 
-const PATHS = ['berserker', 'totem-warrior'];
+const PATHS = ['berserker', 'totem-warrior', 'battlerager', 'ancestral-guardian', 'storm-herald', 'zealot', 'beast', 'wild-magic-barbarian', 'giant'];
 
 /** Лист варвара пути sub на уровне L. @param {string} sub @param {number} L @param {Record<string, any>} [prefer] */
 function at(sub, L, prefer = {}) {
@@ -237,4 +237,78 @@ test('Тотемный воин: аспект тигра — два навыка
   const picked = hero.build.lv.flatMap((/** @type {any} */ e) => e.picks['aspect-tiger-skills'] || []);
   assert.equal(picked.length, 2);
   for (const s of picked) assert.ok(sh.skills[s].prof >= 1, s);
+});
+
+test('Буйный бойец: удар шипами в Ярости; временные хиты от Безрассудной атаки; Рывок бонусным действием', () => {
+  const h = at('battlerager', 10).hero;
+  assert.ok(apply(h, { t: 'use', act: 'armor-spikes' }, rules, {}).no, 'без Ярости шипов нет');
+  const r = run(h, [{ t: 'turn.start' }, { t: 'use', act: 'rage' }, { t: 'use', act: 'reckless-attack' }, { t: 'use', act: 'reckless-abandon' }]);
+  const sh = derive(r.hero, rules);
+  assert.equal(r.hero.state.hp.temp, Math.max(1, sh.mod.con));
+  assert.ok(sh.acts.some((/** @type {any} */ a) => a.id === 'battlerager-charge' && a.ok !== false));
+});
+
+test('Предок-хранитель: Щит духов 2к6 → 3к6 → 4к6', () => {
+  for (const [L, n] of [[6, 2], [10, 3], [14, 4]]) {
+    const sh = at('ancestral-guardian', L).sh;
+    assert.equal(sh.acts.find((/** @type {any} */ a) => a.id === 'spirit-shield').roll, `${n}d6`, `на ${L}`);
+  }
+  assert.equal(at('ancestral-guardian', 10).sh.res['consult-the-spirits'].max, 1);
+});
+
+test('Глашатай бури: пустыня — огонь по таблице, сопротивление огню с 6; море — плавание 30 и дыхание под водой', () => {
+  for (const [L, n] of /** @type {Array<[number, string]>} */ ([[3, '2'], [5, '3'], [10, '4'], [15, '5'], [20, '6']])) {
+    const sh = at('storm-herald', L, { 'storm-env': 'storm-desert' }).sh;
+    assert.equal(sh.acts.find((/** @type {any} */ a) => a.id === 'storm-aura-desert').dmg[0].d, n, `пустыня на ${L}`);
+  }
+  assert.ok(!at('storm-herald', 5, { 'storm-env': 'storm-desert' }).sh.defense.res.includes('elec'));
+  const sea = at('storm-herald', 6, { 'storm-env': 'storm-sea' }).sh;
+  assert.ok(sea.defense.res.includes('elec'));
+  assert.equal(sea.speed.swim, 30);
+  assert.ok(sea.flags.breatheWater);
+  const sea3 = at('storm-herald', 3, { 'storm-env': 'storm-sea' }).sh;
+  assert.ok(!sea3.defense.res.includes('elec'), 'Душа бури — с 6 уровня');
+  assert.equal(sea3.acts.find((/** @type {any} */ a) => a.id === 'storm-aura-sea').save.dc, 8 + sea3.pb + sea3.mod.con);
+});
+
+test('Фанатик: Божественная ярость 1к6 + половина уровня выбранным видом, раз в ход, в Ярости', () => {
+  for (const [L, k] of [[3, 1], [6, 3], [11, 5], [20, 10]]) {
+    const h = at('zealot', L, { 'divine-fury-type': 'divine-fury-rad' }).hero;
+    const r = run(h, [{ t: 'use', act: 'rage' }, { t: 'use', act: 'divine-fury' }], [4]);
+    const roll = r.events.filter((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'dmg')[0];
+    assert.equal(roll.total, 4 + k, `урон на ${L}`);
+    assert.equal(r.hero.state.res['divine-fury'], 1);
+  }
+  assert.equal(at('zealot', 10).sh.res['zealous-presence'].max, 1);
+});
+
+test('Зверь: облик даёт природное оружие; Звериная душа — лазание; Заразная ярость — бонус мастерства раз', () => {
+  const h = at('beast', 3).hero;
+  const sh = derive(run(h, [{ t: 'use', act: 'rage' }, { t: 'use', act: 'beast-claws' }]).hero, rules);
+  assert.ok(sh.acts.some((/** @type {any} */ a) => a.id === 'claws'));
+  const h6 = at('beast', 6).hero;
+  h6.state.modes = { 'bestial-soul': 'climb' };
+  const s6 = derive(h6, rules);
+  assert.equal(s6.speed.climb, s6.speed.walk);
+  const s10 = at('beast', 10).sh;
+  assert.equal(s10.res['infectious-fury'].max, s10.pb);
+  assert.equal(s10.acts.find((/** @type {any} */ a) => a.id === 'infectious-fury').save.dc, 8 + s10.pb + s10.mod.con);
+});
+
+test('Дикая магия: к8 по таблице, Чутьё магии — бонус мастерства раз; строки таблицы на месте', () => {
+  const sh = at('wild-magic-barbarian', 3).sh;
+  assert.equal(sh.res['magic-awareness'].max, sh.pb);
+  assert.equal(sh.acts.find((/** @type {any} */ a) => a.id === 'barbarian-wild-surge').roll, '1d8');
+  const t = rules.features.get('barbarian-wild-surge')?.f.table;
+  assert.deepEqual(t.rows.map((/** @type {any} */ r) => r.lo), [1, 2, 3, 4, 5, 6, 7, 8]);
+});
+
+test('Великан: Великаний язык и заговор на Мудрости; Стихийный тесак 1к6 → 2к6', () => {
+  const s3 = at('giant', 3).sh;
+  assert.ok(s3.langs.includes('giant'));
+  assert.ok(s3.spells.some((/** @type {any} */ s) => ['druidcraft', 'thaumaturgy'].includes(s.id)));
+  for (const [L, n] of [[6, 1], [14, 2]]) {
+    const sh = at('giant', L).sh;
+    assert.equal(sh.acts.find((/** @type {any} */ a) => a.id === 'elemental-cleaver-hit').dmg[0].d, `${n}d6`, `на ${L}`);
+  }
 });
