@@ -14,7 +14,8 @@ import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
 import { cast, use } from './actions.js';
 import { rulesOf } from './apply.js';
-import { whenFits, triggersOf, rowCtx, fitIf, condsText } from './when.js';
+import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods } from './when.js';
+import { foesOf, marksOf } from './foes.js';
 
 /**
  * Одно предложение.
@@ -54,8 +55,9 @@ const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss';
 /**
  * Что можно сейчас после события.
  * @param {any} hero @param {import('./when.js').FightEvent} ev @param {any} rulesIn собранные правила или набор
- * @returns {{list: Offer[], trig: string[], row?: any}}
- *   list: сначала то, что можно, потом «само», потом то, что сейчас нельзя (с подсказкой); trig — какими словами понято событие
+ * @returns {{list: Offer[], trig: string[], row?: any, plus?: Array<{id:string, n:string, v:number}>}}
+ *   list: сначала то, что можно, потом «само», потом то, что сейчас нельзя (с подсказкой); trig — какими словами понято событие;
+ *   plus — прибавки к урону по отмеченной цели (ev.foe), которые attack {foe} прибавит сам
  */
 export function offers(hero, ev, rulesIn) {
   const rules = rulesOf(rulesIn);
@@ -65,6 +67,10 @@ export function offers(hero, ev, rulesIn) {
   const row = OWN_ATTACK(ev.t) ? attackRow(sh, base.st, ev.with) : null;
   /** @type {import('./mods.js').RollCtx & {full?: boolean}} */
   const ctx = row ? rowCtx(row) : { atk: ev.atk ? new Set(ev.atk) : undefined, type: ev.type ? [ev.type] : undefined };
+  // цель боя названа: отметки героя на ней ядро решает само (Сглаз по этой цели — само, по другой — не показывается)
+  const foe = ev.foe !== undefined && foesOf(base.st).some((x) => x.id === ev.foe) ? ev.foe : undefined;
+  if (foe) Object.assign(ctx, { foe, marks: marksOf(base.st) });
+  const nameOf = (/** @type {string} */ id) => rules.spells.get(id)?.n || rules.acts.get(id)?.a?.n || id;
   const trig = triggersOf(ev, ctx.atk);
   const free = (/** @type {number} */ min) => sh.slots.filter((/** @type {any} */ s) => s.lvl >= min && s.left > 0).map((/** @type {any} */ s) => s.lvl);
 
@@ -109,7 +115,7 @@ export function offers(hero, ev, rulesIn) {
     seen.add(view.id);
     /** @type {Offer} */
     const o = { id: view.id, kind: 'act', n: raw.n || view.src?.n || view.id, cost: raw.cost, can: true };
-    if (fit.ask.length) o.ask = condsText(fit.ask);
+    if (fit.ask.length) o.ask = condsText(fit.ask, nameOf);
     if (view.dmg) o.dmg = view.dmg.map((/** @type {any} */ d) => ({ ...d, t: d.t === 'weapon' && row ? row.t : d.t }));
     if (view.save) o.save = view.save;
     if (view.roll) o.roll = view.roll;
@@ -117,6 +123,8 @@ export function offers(hero, ev, rulesIn) {
     if (raw.note) o.note = raw.note;
     /** @type {any} */
     const opts = {};
+    // умение кладёт отметку на цель (Предпочтительный противник): цель события — она и есть
+    if (raw.eff?.foe && foe) opts.foe = foe;
     const paySlot = (raw.pay || []).find((/** @type {any} */ p) => p.slot !== undefined);
     if (paySlot) {
       const sl = free(paySlot.slot === 'any' ? 1 : paySlot.slot);
@@ -163,7 +171,18 @@ export function offers(hero, ev, rulesIn) {
 
   const rank = (/** @type {Offer} */ o) => (!o.can ? 2 : o.auto ? 1 : 0);
   list.sort((a, b) => rank(a) - rank(b));
-  return { list, trig: [...trig], ...(row ? { row } : {}) };
+  // прибавка к урону по отмеченной цели из изменений эффекта (Проклятие Ведьмовского клинка: + бонус мастерства) — сама
+  /** @type {Array<{id:string, n:string, v:number}>} */
+  const plus = [];
+  if (foe && row && ev.t === 'my-hit') {
+    const kind = row.kind === 'spell' ? 'spell' : 'weapon';
+    const keys = ['dmg.all', `dmg.${kind}`, ...(row.range ? [`dmg.${row.range}`, `dmg.${row.range}-${kind}`] : [])];
+    for (const h of foeMods(sh, keys, ctx)) {
+      const v = sh.valueOf(h);
+      if (v) plus.push({ id: h.src.id, n: h.src.n || nameOf(h.src.id), v });
+    }
+  }
+  return { list, trig: [...trig], ...(row ? { row } : {}), ...(plus.length ? { plus } : {}) };
 }
 
 /** Слово события по-русски (для подписи над предложениями). @param {string} t */

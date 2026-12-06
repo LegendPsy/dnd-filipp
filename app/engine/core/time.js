@@ -8,6 +8,7 @@
 import { actRec, durSecs, durText } from './ctx.js';
 import { breakConc, endAct, endOn, healBy } from './life.js';
 import { surgeTurn } from './surge.js';
+import { foesAfterFight } from './foes.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -95,6 +96,7 @@ export function fightEnd(c) {
   endOn(c, 'turn-end');
   endOn(c, 'turn-start');
   for (const a of [...(c.st.act || [])]) if (a.left === 'next-turn-end') endAct(c, a);
+  foesAfterFight(c); // цели без отметок уходят вместе с боем
   c.emit('turn', { phase: 'over' });
   c.dirty();
 }

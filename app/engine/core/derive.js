@@ -130,6 +130,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (a?.opts?.self === true) return true;
     if (a?.opts?.self === false) return false;
     if (!rec) return false;
+    // эффект на цели боя (Сглаз, Клятва вражды) меняет атаки самого героя по этой цели — он «на себе»
+    if (rec.eff?.foe) return true;
     if (rec.range === 'self' || rec.tgt?.self === 'only') return true;
     return !(rec.tgt || rec.area || rec.save || rec.atk);
   };

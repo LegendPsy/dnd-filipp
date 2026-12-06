@@ -308,6 +308,7 @@ export const IF = {
     light: { kind: 'ask', values: ['bright', 'dim', 'dark', 'sun'], n: 'освещение' },
     sense: { kind: 'ask', values: ['sight', 'hear', 'smell'], n: 'проверка полагается на чувство' },
     target: { kind: 'ask', values: 'any', n: 'цель такая (слово из TAGS или вид существа)' },
+    foe: { kind: 'ask', values: 'any', n: 'цель этой атаки отмечена эффектом героя (foe:hex — та, на ком Сглаз)' },
     ally: { kind: 'ask', values: ['near'], n: 'союзник рядом с целью' },
     terrain: { kind: 'ask', values: 'any', n: 'местность' },
     moved: { kind: 'ask', values: ['half', 'none'], n: 'в этот ход переместились не больше чем на половину скорости / не перемещались' },
@@ -446,7 +447,7 @@ export const COMMANDS = {
     'roll.init': { n: 'инициатива', f: { adv: 'int?' } },
     'roll.death': { n: 'спасбросок от смерти', f: {} },
     'roll.free': { n: 'просто бросок костей', f: { dice: 'str' } },
-    attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', add: 'list?' } },
+    attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', add: 'list?', foe: 'str?' } },
     reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
     cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', opts: 'obj?' } },
     use: { n: 'использовать умение (Act)', f: { act: 'id', opts: 'obj?' } },
@@ -489,6 +490,11 @@ export const COMMANDS = {
     surge: { n: 'волна дикой магии: мастер попросил бросок', f: { how: 'str?' } },
     'surge.pick': { n: 'волна дикой магии: выбрать бросок и доиграть строку', f: { roll: 'int', opts: 'obj?' } },
     'book.copy': { n: 'переписать заклинание в книгу', f: { spell: 'id', cls: 'id?', scroll: 'bool?', free: 'bool?' } },
+    'foe.add': { n: 'новая цель боя одним нажатием («Враг 1»)', f: { n: 'str?' } },
+    'foe.name': { n: 'назвать цель по-своему', f: { foe: 'str', n: 'str' } },
+    'foe.down': { n: 'у цели 0 хитов (сказал мастер)', f: { foe: 'str', up: 'bool?' } },
+    'foe.off': { n: 'цель ушла из боя', f: { foe: 'str' } },
+    'mark.move': { n: 'перенести метку на новую цель', f: { id: 'id', foe: 'str' } },
     undo: { n: 'отменить последнее действие', f: {} },
 };
 export const EVENTS = {
@@ -537,6 +543,11 @@ export const EVENTS = {
     'who.about': { n: 'характер записан', f: { k: 'str' } },
     time: { n: 'прошло время', f: { s: 'int' } },
     'book.copy': { n: 'заклинание переписано в книгу', f: { spell: 'id', ok: 'bool', gp: 'int', h: 'int' } },
+    'foe.add': { n: 'новая цель боя', f: { foe: 'str', n: 'str' } },
+    'foe.name': { n: 'цель названа', f: { foe: 'str', n: 'str' } },
+    'foe.down': { n: 'у цели 0 хитов', f: { foe: 'str', up: 'bool?' } },
+    'foe.off': { n: 'цель ушла из боя', f: { foe: 'str' } },
+    mark: { n: 'отметка легла на цель (наложена или перенесена)', f: { id: 'id', foe: 'str' } },
     undo: { n: 'действие отменено', f: {} },
 };
 export const BASIC_ACTS = [

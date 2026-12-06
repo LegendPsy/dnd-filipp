@@ -6,7 +6,7 @@
 // Ими пользуются offers.js («что можно сейчас») и attack с добавками («после попадания»).
 
 import * as D from '../format/dict.js';
-import { parseToken, rollToken, ROLL_WORDS } from './mods.js';
+import { parseToken, rollToken, ROLL_WORDS, fitsRoll } from './mods.js';
 
 /** Виды урона «стихии» для слова damage-elemental (Поглощение стихий): звук, кислота, огонь, холод, электричество. */
 export const ELEMENTAL = ['acid', 'cold', 'fire', 'elec', 'snd'];
@@ -20,6 +20,7 @@ export const ELEMENTAL = ['acid', 'cold', 'fire', 'elec', 'snd'];
  * @property {string[]} [atk]     (hit, attacked, missed-me) вид чужой атаки, если игрок его знает: melee, ranged, weapon, spell
  * @property {string} [type]      (damage) вид урона
  * @property {number} [n]         (damage) сколько урона
+ * @property {string} [foe]       цель боя (state.foes), если игрок её назвал: по кому попал (my-hit) или кто бьёт (hit, attacked)
  */
 
 /** Слова «когда» умения или заклинания списком. @param {any} raw @returns {string[]} */
@@ -89,6 +90,15 @@ export function fitIf(cond, ctx) {
     const t = parseToken(raw);
     const rule = D.IF[t.key];
     if (!rule) continue;
+    // по отмеченной цели: цель события названа — ядро знает само, на ком отметки героя
+    const fk = foeKnown(t, ctx);
+    if (fk !== undefined) {
+      if (!fk) {
+        out.ok = false;
+        out.bad.push(raw.trim());
+      }
+      continue;
+    }
     if (rule.kind === 'ask') {
       out.ask.push(raw.trim());
       continue;
@@ -109,6 +119,34 @@ export function fitIf(cond, ctx) {
   return out;
 }
 
+/**
+ * Слово foe:<эффект> — «цель этой атаки та, на ком отметка». undefined — не это слово или цель события не названа.
+ * @param {{neg:boolean, key:string, vals:string[]}} t @param {import('./mods.js').RollCtx} ctx @returns {boolean|undefined}
+ */
+export function foeKnown(t, ctx) {
+  if (t.key !== 'foe' || ctx.foe === undefined || !ctx.marks) return undefined;
+  const ok = t.vals.some((v) => ctx.marks?.[v] === ctx.foe);
+  return t.neg ? !ok : ok;
+}
+
+/**
+ * Изменения листа, которые ждут ответа «по отмеченной цели?» (подсказки с foe:), а цель уже названа и отмечена:
+ * Клятва вражды (преимущество), Проклятие Ведьмовского клинка (+бонус мастерства к урону, крит с 19).
+ * Подходят, только если все слова «спросить» у изменения — слова foe и все верны, а слова броска подходят к ctx.
+ * @param {any} sh лист @param {string[]} keys ключи изменений ('dmg.all', 'adv.attack' …)
+ * @param {import('./mods.js').RollCtx} ctx @returns {any[]} записи подсказок листа (k, v, src)
+ */
+export function foeMods(sh, keys, ctx) {
+  if (ctx.foe === undefined || !ctx.marks) return [];
+  return sh.hints.filter((/** @type {any} */ h) => {
+    if (!keys.includes(h.k) || !h.ask.length) return false;
+    if (!h.ask.every((/** @type {string} */ raw) => foeKnown(parseToken(raw), ctx) === true)) return false;
+    // слова броска этой записи (atk:weapon) — из исходного условия
+    const roll = String(h.if || '').split(' & ').map((x) => x.trim()).filter((x) => ROLL_WORDS.has(parseToken(x).key));
+    return fitsRoll(/** @type {any} */ ({ roll }), ctx);
+  });
+}
+
 const ATK_WORDS = /** @type {Record<string, string>} */ ({
   melee: 'рукопашная', ranged: 'дальнобойная', weapon: 'оружием', spell: 'заклинанием', unarmed: 'безоружный удар',
 });
@@ -122,12 +160,12 @@ const ITEM_WORDS = /** @type {Record<string, string>} */ ({
 
 /**
  * Несколько слов условия словами; слова о виде атаки складываются в одно: 'atk:melee', 'atk:weapon' → «рукопашная атака оружием».
- * @param {string[]} list @returns {string[]}
+ * @param {string[]} list @param {(id:string) => string} [nameOf] имя эффекта для слова foe (Сглаз) @returns {string[]}
  */
-export function condsText(list) {
+export function condsText(list, nameOf = (/** @type {string} */ id) => id) {
   const atk = list.map(parseToken).filter((t) => t.key === 'atk' && !t.neg && t.vals.length === 1);
   const rest = list.filter((raw) => !atk.some((t) => raw.trim() === `atk:${t.val}`));
-  if (!atk.length) return rest.map(condText);
+  if (!atk.length) return rest.map((raw) => condText(raw, nameOf));
   const has = (/** @type {string} */ v) => atk.some((t) => t.val === v);
   let phrase;
   if (has('unarmed')) phrase = 'безоружный удар';
@@ -136,7 +174,7 @@ export function condsText(list) {
     const how = has('weapon') ? ' оружием' : has('spell') ? ' заклинанием' : '';
     phrase = `${adj}атака${how}`;
   }
-  return [phrase, ...rest.map(condText)];
+  return [phrase, ...rest.map((raw) => condText(raw, nameOf))];
 }
 
 /** Имя слова TAGS или вида существа. @param {string} v */
@@ -150,9 +188,10 @@ function tagName(v) {
 
 /**
  * Слово условия — по-русски, как вопрос игроку или как подсказка «только к …».
- * @param {string} raw одно слово условия ('target:undead|fiend', 'atk:melee', 'near:5')
+ * @param {string} raw одно слово условия ('target:undead|fiend', 'atk:melee', 'near:5', 'foe:hex')
+ * @param {(id:string) => string} [nameOf] имя эффекта по id (для foe)
  */
-export function condText(raw) {
+export function condText(raw, nameOf = (/** @type {string} */ id) => id) {
   const t = parseToken(raw);
   const not = t.neg ? 'не ' : '';
   const or = (/** @type {(v:string) => string} */ f) => t.vals.map(f).join(' или ');
@@ -170,6 +209,7 @@ export function condText(raw) {
     case 'spell': return t.neg ? 'не заклинание' : 'заклинание';
     case 'moved': return t.val === 'none' ? 'в этот ход не перемещались' : 'в этот ход прошли не больше половины скорости';
     case 'ally': return 'рядом с целью ваш союзник';
+    case 'foe': return `цель — ${t.neg ? 'не ' : ''}та, на ком ${or((v) => `«${nameOf(v)}»`)}`;
   }
   return `${not}${D.IF[t.key]?.n || raw}`;
 }

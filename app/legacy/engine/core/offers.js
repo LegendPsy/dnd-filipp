@@ -4,7 +4,8 @@ import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
 import { cast, use } from './actions.js';
 import { rulesOf } from './apply.js';
-import { whenFits, triggersOf, rowCtx, fitIf, condsText } from './when.js';
+import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods } from './when.js';
+import { foesOf, marksOf } from './foes.js';
 export function attackRow(sh, st, id) {
     if (!id)
         return null;
@@ -14,13 +15,17 @@ export function attackRow(sh, st, id) {
 }
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss';
 export function offers(hero, ev, rulesIn) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const rules = rulesOf(rulesIn);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
     const sub = base.subst();
     const row = OWN_ATTACK(ev.t) ? attackRow(sh, base.st, ev.with) : null;
     const ctx = row ? rowCtx(row) : { atk: ev.atk ? new Set(ev.atk) : undefined, type: ev.type ? [ev.type] : undefined };
+    const foe = ev.foe !== undefined && foesOf(base.st).some((x) => x.id === ev.foe) ? ev.foe : undefined;
+    if (foe)
+        Object.assign(ctx, { foe, marks: marksOf(base.st) });
+    const nameOf = (id) => { var _a, _b, _c; return ((_a = rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n) || ((_c = (_b = rules.acts.get(id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n) || id; };
     const trig = triggersOf(ev, ctx.atk);
     const free = (min) => sh.slots.filter((s) => s.lvl >= min && s.left > 0).map((s) => s.lvl);
     const list = [];
@@ -65,7 +70,7 @@ export function offers(hero, ev, rulesIn) {
         seen.add(view.id);
         const o = { id: view.id, kind: 'act', n: raw.n || ((_b = view.src) === null || _b === void 0 ? void 0 : _b.n) || view.id, cost: raw.cost, can: true };
         if (fit.ask.length)
-            o.ask = condsText(fit.ask);
+            o.ask = condsText(fit.ask, nameOf);
         if (view.dmg)
             o.dmg = view.dmg.map((d) => ({ ...d, t: d.t === 'weapon' && row ? row.t : d.t }));
         if (view.save)
@@ -77,6 +82,8 @@ export function offers(hero, ev, rulesIn) {
         if (raw.note)
             o.note = raw.note;
         const opts = {};
+        if (((_c = raw.eff) === null || _c === void 0 ? void 0 : _c.foe) && foe)
+            opts.foe = foe;
         const paySlot = (raw.pay || []).find((p) => p.slot !== undefined);
         if (paySlot) {
             const sl = free(paySlot.slot === 'any' ? 1 : paySlot.slot);
@@ -87,7 +94,7 @@ export function offers(hero, ev, rulesIn) {
         if (raw.cost === 'auto') {
             o.auto = true;
         }
-        else if (paySlot && !((_c = o.slots) === null || _c === void 0 ? void 0 : _c.length)) {
+        else if (paySlot && !((_d = o.slots) === null || _d === void 0 ? void 0 : _d.length)) {
             o.can = false;
             o.no = { code: 'no-slot', n: 'Ячейки кончились. Они вернутся после продолжительного отдыха', go: 'rest.long' };
         }
@@ -127,7 +134,17 @@ export function offers(hero, ev, rulesIn) {
     }
     const rank = (o) => (!o.can ? 2 : o.auto ? 1 : 0);
     list.sort((a, b) => rank(a) - rank(b));
-    return { list, trig: [...trig], ...(row ? { row } : {}) };
+    const plus = [];
+    if (foe && row && ev.t === 'my-hit') {
+        const kind = row.kind === 'spell' ? 'spell' : 'weapon';
+        const keys = ['dmg.all', `dmg.${kind}`, ...(row.range ? [`dmg.${row.range}`, `dmg.${row.range}-${kind}`] : [])];
+        for (const h of foeMods(sh, keys, ctx)) {
+            const v = sh.valueOf(h);
+            if (v)
+                plus.push({ id: h.src.id, n: h.src.n || nameOf(h.src.id), v });
+        }
+    }
+    return { list, trig: [...trig], ...(row ? { row } : {}), ...(plus.length ? { plus } : {}) };
 }
 export function triggerText(t) {
     return D.TRIGGERS[t] || t;

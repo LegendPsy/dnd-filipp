@@ -843,7 +843,7 @@ function abilities(r, b) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'turn', 'prep', 'modes', 'surge', 'book', 'dice'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'turn', 'prep', 'modes', 'surge', 'book', 'dice', 'foes'])) return;
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
   for (const [k, v] of Object.entries(s.dice || {})) if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20)) r.add(`state.dice.${k}`, 'ждал список чисел 1–20');
   /** @param {string} p @param {any} hp */
@@ -930,6 +930,25 @@ function state(r, hero, rules, w) {
   if (s.conc != null && shape(r, 'state.conc', s.conc, ['id'], ['slot'])) {
     if (!known(s.conc.id)) r.add('state.conc', `«${s.conc.id}» — нет такого заклинания или умения`);
     if (s.conc.slot !== undefined && !(isInt(s.conc.slot) && s.conc.slot >= 1 && s.conc.slot <= 9)) r.add('state.conc.slot', 'круг 1–9');
+  }
+  // цели боя (тред Б3): {id: f1…, n: имя, down?: у цели 0 хитов}; отметка эффекта (act[].opts.foe) — только на цель из списка
+  const foeIds = new Set();
+  if (s.foes !== undefined) {
+    if (!Array.isArray(s.foes)) r.add('state.foes', 'ждал список целей');
+    else {
+      for (const [j, f] of s.foes.entries()) {
+        const p = `state.foes[${j}]`;
+        if (!shape(r, p, f, ['id', 'n'], ['down'])) continue;
+        if (typeof f.id !== 'string' || !/^f[1-9][0-9]*$/.test(f.id)) r.add(p + '.id', 'id цели: f1, f2 …');
+        else if (foeIds.has(f.id)) r.add(p + '.id', `цель «${f.id}» дважды`);
+        foeIds.add(f.id);
+        if (typeof f.n !== 'string' || !f.n.trim() || f.n.length > 40) r.add(p + '.n', 'имя цели: 1–40 знаков');
+        if (f.down !== undefined && f.down !== true) r.add(p + '.down', 'только true');
+      }
+    }
+  }
+  for (const [j, a] of (s.act || []).entries()) {
+    if (a?.opts?.foe !== undefined && !foeIds.has(a.opts.foe)) r.add(`state.act[${j}].opts.foe`, `цели «${a.opts.foe}» нет в state.foes`);
   }
   let concActs = 0;
   for (const [j, a] of (s.act || []).entries()) {

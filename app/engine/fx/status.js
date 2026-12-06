@@ -84,6 +84,12 @@ export const ANSWER = {
   'who.about': { how: 'number' },
   // заклинание переписано в книгу (волшебник): ответ — новая строка книги и списанное золото
   'book.copy': { how: 'number' },
+  // цели боя и отметки (тред Б3): лист показывает имя цели и метку на ней; картинка отметки — этап G
+  'foe.add': { how: 'number' },
+  'foe.name': { how: 'number' },
+  'foe.down': { how: 'number' },
+  'foe.off': { how: 'number' },
+  mark: { how: 'number', later: true },
   time: { how: 'number' },
   undo: { how: 'number' },
 };

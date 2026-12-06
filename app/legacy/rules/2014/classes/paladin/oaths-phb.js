@@ -67,12 +67,12 @@ export const vengeance = {
         },
         {
             id: 'vow-of-enmity', n: 'Божественный канал: Клятва вражды', en: 'Channel Divinity: Vow of Enmity',
-            acts: [{ id: 'vow-of-enmity', n: 'Клятва вражды', cost: 'bonus', pay: CHANNEL, range: 10, tgt: { n: 1 }, eff: { id: 'vow-of-enmity', dur: '1 min', mods: [{ k: 'adv.attack', if: 'target:chosen' }] }, note: 'кончается раньше, если у цели 0 хитов или она без сознания' }],
+            acts: [{ id: 'vow-of-enmity', n: 'Клятва вражды', cost: 'bonus', pay: CHANNEL, range: 10, tgt: { n: 1 }, eff: { id: 'vow-of-enmity', dur: '1 min', foe: { end: 'down' }, mods: [{ k: 'adv.attack', if: 'foe:vow-of-enmity' }] }, note: 'кончается раньше, если у цели 0 хитов или она без сознания' }],
         },
         { id: 'relentless-avenger', n: 'Неумолимый мститель', en: 'Relentless Avenger', note: 'после попадания провоцированной атакой — до половины скорости той же реакцией, без провоцированных атак' },
         {
             id: 'soul-of-vengeance', n: 'Душа мщения', en: 'Soul of Vengeance',
-            acts: [{ id: 'soul-of-vengeance', n: 'Душа мщения', cost: 'reaction', when: 'foe-attacks', if: 'act:vow-of-enmity', note: 'рукопашная атака оружием по цели Клятвы вражды, если она в досягаемости' }],
+            acts: [{ id: 'soul-of-vengeance', n: 'Душа мщения', cost: 'reaction', when: 'foe-attacks', if: 'act:vow-of-enmity & foe:vow-of-enmity', note: 'рукопашная атака оружием по цели Клятвы вражды, если она в досягаемости' }],
         },
         {
             id: 'avenging-angel', n: 'Ангел мщения', en: 'Avenging Angel',

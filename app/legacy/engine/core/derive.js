@@ -84,14 +84,16 @@ export function derive(hero, rulesIn, opt = {}) {
         }
     };
     const onSelf = (rec, a) => {
-        var _a, _b, _c;
+        var _a, _b, _c, _d;
         if (((_a = a === null || a === void 0 ? void 0 : a.opts) === null || _a === void 0 ? void 0 : _a.self) === true)
             return true;
         if (((_b = a === null || a === void 0 ? void 0 : a.opts) === null || _b === void 0 ? void 0 : _b.self) === false)
             return false;
         if (!rec)
             return false;
-        if (rec.range === 'self' || ((_c = rec.tgt) === null || _c === void 0 ? void 0 : _c.self) === 'only')
+        if ((_c = rec.eff) === null || _c === void 0 ? void 0 : _c.foe)
+            return true;
+        if (rec.range === 'self' || ((_d = rec.tgt) === null || _d === void 0 ? void 0 : _d.self) === 'only')
             return true;
         return !(rec.tgt || rec.area || rec.save || rec.atk);
     };
