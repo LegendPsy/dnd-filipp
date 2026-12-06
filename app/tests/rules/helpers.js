@@ -110,6 +110,17 @@ export const PALADIN_SPELLS = {
 /** Все id из PALADIN_SPELLS. */
 export const PALADIN_IDS = Object.values(PALADIN_SPELLS).flat();
 
+/** Заклинания, внесённые тредом следопыта (F1): список следопыта всех книг 2014, которых не было, по кругам. */
+export const RANGER_SPELLS = {
+  1: ['hail-of-thorns', 'beast-bond', 'zephyr-strike'],
+  2: ['animal-messenger', 'beast-sense', 'cordon-of-arrows', 'locate-animals-or-plants', 'healing-spirit', 'summon-beast'],
+  3: ['conjure-barrage', 'lightning-arrow', 'speak-with-plants'],
+  4: ['conjure-woodland-beings', 'guardian-of-nature'],
+  5: ['conjure-volley', 'swift-quiver', 'wrath-of-nature'],
+};
+/** Все id из RANGER_SPELLS. */
+export const RANGER_IDS = Object.values(RANGER_SPELLS).flat();
+
 /** Заглушки заклинаний друида из DRUID_SPELLS_LATER. */
 export function druidLaterSpells() {
   return Object.entries(DRUID_SPELLS_LATER).flatMap(([lvl, ids]) => ids.map((id) => ({
