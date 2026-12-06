@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'b2f22b9a9292';
+const VERSION = 'a0efaaed48aa';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -69,7 +69,7 @@ const FILES = {
  "engine/create/scores.js": "10b78fcf38b64fcc",
  "engine/create/steps.js": "a0a8b1cd262f860d",
  "engine/format/check.js": "61718223f1b135b8",
- "engine/format/dict.js": "932f07ba7058e42b",
+ "engine/format/dict.js": "e60b1580f4185ce3",
  "engine/format/formula.js": "f75659e0dc4fb54f",
  "engine/format/hero.js": "b6a578f2ded68411",
  "engine/format/messages.js": "887f6ea72b376721",
@@ -77,11 +77,11 @@ const FILES = {
  "engine/fx/status.js": "660ad2bb6973f0cf",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "3f6296c9f5a8c970",
+ "engine/shell/loadmap.js": "dcf22c156de96de1",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "a7acc0c4ff461e83",
+ "engine/shell/version.js": "7bdb3ad850a17baf",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -141,8 +141,9 @@ const FILES = {
  "rules/2014/classes/sorcerer/origins-xge.js": "ee90a6f400de84cb",
  "rules/2014/classes/sorcerer/wild-surge.js": "6da3b4b079497b68",
  "rules/2014/classes/warlock/class.js": "73b2dce6069ff252",
- "rules/2014/classes/warlock/index.js": "1779d87633736aef",
+ "rules/2014/classes/warlock/index.js": "14223a7f30bbd6d9",
  "rules/2014/classes/warlock/parts.js": "5a966bb43f804611",
+ "rules/2014/classes/warlock/patrons-other.js": "2ac072662d88e914",
  "rules/2014/classes/warlock/patrons-phb.js": "b2e4826f48055083",
  "rules/2014/classes/wizard/class.js": "ee9ba3d39d46eac4",
  "rules/2014/classes/wizard/index.js": "54543e6dddb3bf97",
@@ -166,7 +167,7 @@ const FILES = {
  "rules/2014/items/weapons.js": "c5ce0c43cc34b96e",
  "rules/2014/options/arcane-shots.js": "70015355531621ab",
  "rules/2014/options/fighting-styles.js": "fad7a4a56563eec0",
- "rules/2014/options/invocations.js": "d966b494a1bff737",
+ "rules/2014/options/invocations.js": "6602a7a1171d60ed",
  "rules/2014/options/maneuvers.js": "e207155ab1b4bab4",
  "rules/2014/options/metamagic.js": "be43f103e16cb48d",
  "rules/2014/options/pact-boons.js": "78c30753192c350a",

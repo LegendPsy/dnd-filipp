@@ -2,5 +2,6 @@
 // Исходник: rules/2014/classes/warlock/index.js
 import { warlock } from './class.js';
 import { patronsPhb } from './patrons-phb.js';
+import { patronsOther } from './patrons-other.js';
 export { warlock };
-export const warlockPatrons = [...patronsPhb];
+export const warlockPatrons = [...patronsPhb, ...patronsOther];
