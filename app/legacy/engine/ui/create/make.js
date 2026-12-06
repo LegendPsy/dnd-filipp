@@ -229,7 +229,7 @@ export function mountCreate(root, opts) {
         }
         if (q.kind === 'sub') {
             const s = rules.subclasses.get(o.id);
-            const t = featTexts[o.id] || {};
+            const t = featText(o.id, s === null || s === void 0 ? void 0 : s.cls) || {};
             const feats = ((s === null || s === void 0 ? void 0 : s.feats) || []).filter((f) => !f.lvl || f.lvl === 1);
             return { ...t, book: s === null || s === void 0 ? void 0 : s.book, page: s === null || s === void 0 ? void 0 : s.page, parts: feats.map((f) => ({ n: f.n, ...(featText(f.id, o.id) || {}) })) };
         }
