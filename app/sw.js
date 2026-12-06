@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '6612e5c957d3';
+const VERSION = '0c6733d10e30';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -81,11 +81,11 @@ const FILES = {
  "engine/fx/status.js": "17c83f81b0cb141a",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "6e10f58436f34f16",
+ "engine/shell/loadmap.js": "e02d64d9165231be",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "fbdb2477b30770d5",
+ "engine/shell/version.js": "1b82c686917ebca4",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -188,7 +188,7 @@ const FILES = {
  "rules/2014/classes/wizard/class.js": "1f782e7094ffcd04",
  "rules/2014/classes/wizard/index.js": "54543e6dddb3bf97",
  "rules/2014/classes/wizard/schools-phb.js": "da257917c6dbcbd1",
- "rules/2014/classes/wizard/traditions-xge-tce-egw.js": "6171650f2c19c7ff",
+ "rules/2014/classes/wizard/traditions-xge-tce-egw.js": "6ec41d6472472ed2",
  "rules/2014/common.js": "d89bf10f2d63a803",
  "rules/2014/conditions.js": "345272384637aa71",
  "rules/2014/create/quick.js": "7a596a657fa9e541",

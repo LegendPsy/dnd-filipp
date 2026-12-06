@@ -4,7 +4,7 @@
 // Песнь клинка впервые вышла в «Руководстве приключенца по Побережью Мечей»; здесь — переиздание «Котла Таши», как на dnd.su.
 // Русские названия сверены со страницами dnd.su.
 
-import { weapons } from '../../items/weapons.js';
+import { weapons } from '../../../2014/items/weapons.js';
 const WIZARD = 'wizard';
 
 /** @type {any} */

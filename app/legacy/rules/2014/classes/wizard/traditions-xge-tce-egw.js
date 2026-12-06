@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/classes/wizard/traditions-xge-tce-egw.js
-import { weapons } from '../../items/weapons.js';
+import { weapons } from '../../../2014/items/weapons.js';
 const WIZARD = 'wizard';
 export const warMagic = {
     id: 'war-magic', n: 'Военная магия', en: 'War Magic', book: 'xge', page: 59, cls: WIZARD,
