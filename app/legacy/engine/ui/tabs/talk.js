@@ -129,7 +129,8 @@ function featCard(ctx, f) {
     const t = featText(f);
     const b = btn('tk-sp tk-ft', () => ctx.drawer.show({
         title: f.n, sub: FEAT_FROM[(f.kind)] || '',
-        body: (box) => sayMarked(box, (t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || ''),
+        body: (box) => { sayMarked(box, (t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || ''); if (t === null || t === void 0 ? void 0 : t.up)
+            sayMarked(box, t.up); },
     }));
     b.dataset.feat = f.id;
     b.append(el('span', 'tk-sp-n', f.n), el('span', 'tk-sp-h', talkHints[f.id] || (t === null || t === void 0 ? void 0 : t.s) || ''));

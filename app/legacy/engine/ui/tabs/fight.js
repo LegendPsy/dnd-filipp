@@ -1427,6 +1427,8 @@ function actSheet(ctx, a, note) {
                 sayMarked(box, t.s);
             else if (a.note)
                 say(box, a.note);
+            if (t === null || t === void 0 ? void 0 : t.up)
+                sayMarked(box, t.up);
             const out = el('div', 'ft-note');
             const send = (c) => {
                 const r = ctx.play(c);

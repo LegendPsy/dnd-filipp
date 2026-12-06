@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '100def0d0035';
+const VERSION = '529a5b9f68c0';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -81,11 +81,11 @@ const FILES = {
  "engine/fx/status.js": "0508a4558e72723b",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "018ba64b3a873b31",
+ "engine/shell/loadmap.js": "e29d3ee1ce3284e7",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "fb10eee1a2751a37",
+ "engine/shell/version.js": "05a8a9505339570e",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -101,11 +101,11 @@ const FILES = {
  "engine/ui/sheet.js": "5a5fac0c64be902f",
  "engine/ui/tabs/bag.js": "1ec9d4ca02bd4c81",
  "engine/ui/tabs/character.js": "4d43df8ea0d81eef",
- "engine/ui/tabs/fight.js": "90df447f6e8de47e",
+ "engine/ui/tabs/fight.js": "b2b9e323df0b81ee",
  "engine/ui/tabs/gear.js": "e7cf79d3e8e08166",
  "engine/ui/tabs/parts.js": "7c4f3b32184ab7e8",
- "engine/ui/tabs/summon.js": "5aa34b6fc6f5cbeb",
- "engine/ui/tabs/talk.js": "d4ebe737b5cf8c68",
+ "engine/ui/tabs/summon.js": "35758ad5e192d15a",
+ "engine/ui/tabs/talk.js": "30b2412a02e20619",
  "engine/ui/words.js": "3ae23cc82ac624f9",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -279,7 +279,8 @@ const FILES = {
  "texts/ru/features/classes/bard.js": "f56a52407f0c5842",
  "texts/ru/features/classes/cleric.js": "a36ab2a3cf9c748b",
  "texts/ru/features/classes/druid.js": "f8b6ab7688267686",
- "texts/ru/features/classes/fighter.js": "dd78a0091c35f437",
+ "texts/ru/features/classes/fighter-more.js": "f5660771c36ade38",
+ "texts/ru/features/classes/fighter.js": "870ef50aa3dd8e9f",
  "texts/ru/features/classes/index.js": "f4c266b249fdc525",
  "texts/ru/features/classes/monk.js": "bca59f0c87892125",
  "texts/ru/features/classes/paladin.js": "db9256c0b984ec7c",
@@ -290,15 +291,15 @@ const FILES = {
  "texts/ru/features/conditions.js": "800d035bb6135977",
  "texts/ru/features/index.js": "aacbf2bbcbc98b03",
  "texts/ru/features/metamagic.js": "c21871abdfc82160",
- "texts/ru/features/options/arcane-shots.js": "a8673c6d2787291d",
+ "texts/ru/features/options/arcane-shots.js": "b19b6b9475f7c2be",
  "texts/ru/features/options/elemental-disciplines.js": "c8f3f9b34275353d",
- "texts/ru/features/options/fighting-styles.js": "9b20ebb398149d9a",
+ "texts/ru/features/options/fighting-styles.js": "df788c880f1bb2e2",
  "texts/ru/features/options/index.js": "971038f061e8a6f6",
  "texts/ru/features/options/infusions.js": "8e732a509e8700db",
  "texts/ru/features/options/invocations.js": "3e3c371b4f910965",
- "texts/ru/features/options/maneuvers.js": "e038cfc91b658711",
+ "texts/ru/features/options/maneuvers.js": "1877a7368c6679eb",
  "texts/ru/features/options/pact-boons.js": "64557c9921824449",
- "texts/ru/features/options/runes.js": "99f01411f46fc92b",
+ "texts/ru/features/options/runes.js": "d629614244c9c40a",
  "texts/ru/features/origins-dsotdq.js": "60bc2253013ae188",
  "texts/ru/features/origins-phb.js": "990ab7848e8af6c9",
  "texts/ru/features/origins-tce.js": "c887b1c2eb5daafe",
@@ -322,7 +323,7 @@ const FILES = {
  "texts/ru/spells/level7.js": "e3a07cbd25551153",
  "texts/ru/spells/level8.js": "59d83039b072b63d",
  "texts/ru/spells/level9.js": "5d5930745e0db92e",
- "texts/types.js": "06e9f6b0e05b27ae"
+ "texts/types.js": "ce156e242e5cc7de"
 };
 
 // Сервис-воркер приложения: хранит всё приложение на телефоне и даёт открывать его без интернета.
