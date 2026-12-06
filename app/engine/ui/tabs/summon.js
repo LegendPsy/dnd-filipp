@@ -698,6 +698,7 @@ function callActSheet(ctx, a) {
     title: a.n, sub: COST_WORDS[a.cost] || '',
     body: (box) => {
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (a.note) say(box, a.note);
+      if (t?.up) sayMarked(box, t.up);
       const out = el('div', 'ft-note');
       const send = (/** @type {any} */ c) => {
         const r = ctx.play(c);
