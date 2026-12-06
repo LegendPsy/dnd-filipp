@@ -10,7 +10,7 @@ const MAGICRES = (id) => ({ id, n: 'Сопротивление магии', note
 const MEPHIT_CIMM = ['poisoned'];
 export const elementalsFey = [
     {
-        id: 'azer', n: 'Азер', en: 'Azer', book: 'mm', srd: true, size: 'medium', type: 'elemental', align: 'ln',
+        id: 'azer', n: 'Эйзер', en: 'Azer', book: 'mm', srd: true, size: 'medium', type: 'elemental', align: 'ln',
         ac: 17, acNote: 'природный доспех и щит', hp: '6d8 + 12', hpAvg: 39, speed: { walk: 30 },
         ab: { str: 17, dex: 12, con: 15, int: 12, wis: 13, cha: 10 }, saves: { con: 4 }, imm: ['fire', 'poi'], cimm: MEPHIT_CIMM,
         senses: { pp: 11 }, langs: ['ignan'], cr: 2, xp: 450,
@@ -22,7 +22,7 @@ export const elementalsFey = [
         actions: [melee('azer-warhammer', 'Боевой молот', 5, [{ d: '1d8 + 3', t: 'blunt' }, { d: '1d6', t: 'fire' }], { note: 'двумя руками — 1к10 + 3 дробящего вместо 1к8 + 3' })],
     },
     {
-        id: 'dust-mephit', n: 'Пыльный мефит', en: 'Dust Mephit', book: 'mm', srd: true, size: 'small', type: 'elemental', align: 'ne',
+        id: 'dust-mephit', n: 'Пылевой мефит', en: 'Dust Mephit', book: 'mm', srd: true, size: 'small', type: 'elemental', align: 'ne',
         ac: 12, hp: '5d6', hpAvg: 17, speed: { walk: 30, fly: 30 },
         ab: { str: 5, dex: 14, con: 10, int: 9, wis: 11, cha: 10 }, skills: { perception: 2, stealth: 4 }, vuln: ['fire'], imm: ['poi'], cimm: MEPHIT_CIMM,
         senses: { darkvision: 60, pp: 12 }, langs: ['auran', 'terran'], cr: 0.5, xp: 100,
@@ -47,7 +47,7 @@ export const elementalsFey = [
         ],
     },
     {
-        id: 'magma-mephit', n: 'Магматический мефит', en: 'Magma Mephit', book: 'mm', srd: true, size: 'small', type: 'elemental', align: 'ne',
+        id: 'magma-mephit', n: 'Магмовый мефит', en: 'Magma Mephit', book: 'mm', srd: true, size: 'small', type: 'elemental', align: 'ne',
         ac: 11, hp: '5d6 + 5', hpAvg: 22, speed: { walk: 30, fly: 30 },
         ab: { str: 8, dex: 12, con: 12, int: 7, wis: 10, cha: 10 }, skills: { stealth: 3 }, vuln: ['cold'], imm: ['fire', 'poi'], cimm: MEPHIT_CIMM,
         senses: { darkvision: 60, pp: 10 }, langs: ['ignan', 'terran'], cr: 0.5, xp: 100,
@@ -124,7 +124,7 @@ export const elementalsFey = [
         ],
     },
     {
-        id: 'gargoyle', n: 'Гаргулья', en: 'Gargoyle', book: 'mm', srd: true, size: 'medium', type: 'elemental', align: 'ce',
+        id: 'gargoyle', n: 'Горгулья', en: 'Gargoyle', book: 'mm', srd: true, size: 'medium', type: 'elemental', align: 'ce',
         ac: 15, acNote: 'природный доспех', hp: '7d8 + 21', hpAvg: 52, speed: { walk: 30, fly: 60 },
         ab: { str: 15, dex: 11, con: 16, int: 6, wis: 11, cha: 7 }, imm: ['poi'], cimm: ['exhaustion', 'petrified', 'poisoned'],
         senses: { darkvision: 60, pp: 10 }, langs: ['terran'], cr: 2, xp: 450,
@@ -139,7 +139,7 @@ export const elementalsFey = [
         ],
     },
     {
-        id: 'blink-dog', n: 'Мерцающая собака', en: 'Blink Dog', book: 'mm', srd: true, size: 'medium', type: 'fey', align: 'lg',
+        id: 'blink-dog', n: 'Мерцающий пёс', en: 'Blink Dog', book: 'mm', srd: true, size: 'medium', type: 'fey', align: 'lg',
         ac: 13, hp: '4d8 + 4', hpAvg: 22, speed: { walk: 40 },
         ab: { str: 12, dex: 17, con: 12, int: 10, wis: 13, cha: 11 }, skills: { perception: 3, stealth: 5 },
         senses: { pp: 13 }, note: 'говорит на языке мерцающих собак, понимает сильван, но не говорит на нём', cr: 0.25, xp: 50,
@@ -240,7 +240,7 @@ export const elementalsFey = [
         ],
     },
     {
-        id: 'meenlock', n: 'Мэнлок', en: 'Meenlock', book: 'vgm', size: 'small', type: 'fey', align: 'ne',
+        id: 'meenlock', n: 'Минлок', en: 'Meenlock', book: 'vgm', size: 'small', type: 'fey', align: 'ne',
         ac: 15, acNote: 'природный доспех', hp: '7d6 + 7', hpAvg: 31, speed: { walk: 30 },
         ab: { str: 7, dex: 15, con: 12, int: 11, wis: 10, cha: 8 }, skills: { perception: 4, stealth: 6, survival: 2 }, cimm: ['frightened'],
         senses: { darkvision: 120, pp: 14 }, cr: 2, xp: 450,
@@ -253,7 +253,7 @@ export const elementalsFey = [
         note: 'общается телепатией на 120 футов',
     },
     {
-        id: 'quickling', n: 'Быстрик', en: 'Quickling', book: 'vgm', size: 'tiny', type: 'fey', align: 'ce',
+        id: 'quickling', n: 'Квиклинг', en: 'Quickling', book: 'vgm', size: 'tiny', type: 'fey', align: 'ce',
         ac: 16, hp: '3d4 + 3', hpAvg: 10, speed: { walk: 120 },
         ab: { str: 4, dex: 23, con: 13, int: 10, wis: 12, cha: 7 }, skills: { acrobatics: 8, perception: 5, sleight: 8, stealth: 8 },
         senses: { darkvision: 60, pp: 15 }, langs: ['common', 'sylvan'], cr: 1, xp: 200,
@@ -282,7 +282,7 @@ export const elementalsFey = [
         ],
     },
     {
-        id: 'redcap', n: 'Рыжая шапка', en: 'Redcap', book: 'vgm', size: 'small', type: 'fey', align: 'ce',
+        id: 'redcap', n: 'Красный колпак', en: 'Redcap', book: 'vgm', size: 'small', type: 'fey', align: 'ce',
         ac: 13, acNote: 'природный доспех', hp: '6d6 + 24', hpAvg: 45, speed: { walk: 25 },
         ab: { str: 18, dex: 13, con: 18, int: 10, wis: 12, cha: 9 }, skills: { athletics: 6, perception: 3 },
         senses: { darkvision: 60, pp: 13 }, langs: ['common', 'sylvan'], cr: 3, xp: 700,
@@ -297,7 +297,7 @@ export const elementalsFey = [
         ],
     },
     {
-        id: 'yeth-hound', n: 'Лающая гончая', en: 'Yeth Hound', book: 'vgm', size: 'large', type: 'fey', align: 'ne',
+        id: 'yeth-hound', n: 'Гончая йет', en: 'Yeth Hound', book: 'vgm', size: 'large', type: 'fey', align: 'ne',
         ac: 14, acNote: 'природный доспех', hp: '6d10 + 18', hpAvg: 51, speed: { walk: 40, fly: 40, hover: true },
         ab: { str: 18, dex: 17, con: 16, int: 5, wis: 12, cha: 7 }, cimm: ['charmed', 'exhaustion', 'frightened'],
         senses: { darkvision: 60, pp: 11 }, note: 'понимает общий, эльфийский и сильван, но не говорит', cr: 4, xp: 1100,
@@ -313,7 +313,7 @@ export const elementalsFey = [
         ],
     },
     {
-        id: 'annis-hag', n: 'Карга-аннис', en: 'Annis Hag', book: 'vgm', size: 'large', type: 'fey', align: 'ce',
+        id: 'annis-hag', n: 'Карга аннис', en: 'Annis Hag', book: 'vgm', size: 'large', type: 'fey', align: 'ce',
         ac: 17, acNote: 'природный доспех', hp: '10d10 + 20', hpAvg: 75, speed: { walk: 40 },
         ab: { str: 21, dex: 12, con: 14, int: 13, wis: 14, cha: 15 }, saves: { con: 5 }, skills: { deception: 5, perception: 5 }, res: ['cold'],
         senses: { darkvision: 60, pp: 15 }, langs: ['common', 'giant', 'sylvan'], cr: 6, xp: 2300,

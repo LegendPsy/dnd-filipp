@@ -6,7 +6,7 @@ const WATER = (id) => ({ id, n: 'Подводное дыхание', note: 'ды
 const AMORPH = (id) => ({ id, n: 'Аморфный', note: 'проходит через щель шириной в дюйм, не протискиваясь' });
 const HALF = (id, a) => ({ id, n: 'Мультиатака', cost: 'action', multi: [{ a, n: 'floor(slot / 2)' }], note: 'атак столько, сколько половина круга заклинания' });
 function bestial(v) {
-    const name = { air: 'воздух', land: 'суша', water: 'вода' }[v];
+    const name = { air: 'воздух', land: 'земля', water: 'вода' }[v];
     return {
         id: `bestial-spirit-${v}`, n: `Дух зверя (${name})`, en: `Bestial Spirit (${v === 'air' ? 'Air' : v === 'land' ? 'Land' : 'Water'})`, book: 'tce',
         size: 'small', type: 'beast', align: 'none',
@@ -23,7 +23,7 @@ function bestial(v) {
     };
 }
 function fey(v) {
-    const name = { fuming: 'Яростный', mirthful: 'Весёлый', tricksy: 'Хитрый' }[v];
+    const name = { fuming: 'Сердитый', mirthful: 'Довольный', tricksy: 'Игривый' }[v];
     const step = {
         fuming: { note: 'телепорт до 30 футов в видимое свободное место, затем преимущество на следующую атаку до конца этого хода' },
         mirthful: { save: { ab: 'wis', dc: 'spell' }, cond: [{ id: 'charmed', dur: '1 min' }], note: 'телепорт до 30 футов, затем одно видимое существо в 10 футах спасается Мудростью или очаровано вами и духом на минуту (или пока не получит урон)' },

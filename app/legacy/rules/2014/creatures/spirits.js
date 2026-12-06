@@ -27,10 +27,10 @@ function undead(v) {
     };
 }
 function shadow(v) {
-    const name = { fury: 'Ярость', despair: 'Отчаяние', fear: 'Страх' }[v];
+    const name = { fury: 'Ярость', despair: 'Уныние', fear: 'Страх' }[v];
     const id = `shadow-spirit-${v}`;
     const out = {
-        id, n: `Теневой дух (${name})`, en: `Shadow Spirit (${v[0].toUpperCase() + v.slice(1)})`, book: 'tce', size: 'medium', type: 'monstrosity', align: 'none',
+        id, n: `Дух тени (${name})`, en: `Shadow Spirit (${v[0].toUpperCase() + v.slice(1)})`, book: 'tce', size: 'medium', type: 'monstrosity', align: 'none',
         ac: '11 + slot', acNote: 'природный доспех', hp: '35 + 15 * (slot - 3)', hd: '(slot)d8', speed: { walk: 40 },
         ab: { str: 13, dex: 16, con: 15, int: 4, wis: 10, cha: 16 }, res: ['necro'], cimm: ['frightened'],
         senses: { darkvision: 120, pp: 10 }, cr: null, pb: 'pb',
