@@ -1,6 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
+<<<<<<< HEAD
 const VERSION = '533e78f54f7d';
+=======
+const VERSION = '2d5eed97347e';
+>>>>>>> 4889bb6 (Штамп версии)
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -63,7 +67,7 @@ const FILES = {
  "engine/core/mods.js": "cc68a861b69f7c71",
  "engine/core/offers.js": "6b988df996389c84",
  "engine/core/rolls.js": "58a4aea874607578",
- "engine/core/summons.js": "ac329cbfc46041f4",
+ "engine/core/summons.js": "631aa4ca23c98b7c",
  "engine/core/surge.js": "fa7a52d36af400bc",
  "engine/core/things.js": "6c5c03f1a5802930",
  "engine/core/time.js": "77e9d73d44539292",
@@ -72,20 +76,28 @@ const FILES = {
  "engine/create/equip.js": "a154889c6f85619f",
  "engine/create/scores.js": "10b78fcf38b64fcc",
  "engine/create/steps.js": "a0a8b1cd262f860d",
- "engine/format/check.js": "e7bb1199422734a6",
+ "engine/format/check.js": "ced71af1fa300d72",
  "engine/format/dict.js": "36541993b8b0b157",
  "engine/format/formula.js": "09cdbcb7e91c0436",
  "engine/format/hero.js": "e0b7156eb6a8de2a",
  "engine/format/messages.js": "887f6ea72b376721",
- "engine/format/types.js": "1be67ec37bbd3d18",
+ "engine/format/types.js": "7958d80f6355363d",
  "engine/fx/status.js": "0508a4558e72723b",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
+<<<<<<< HEAD
  "engine/shell/loadmap.js": "48caa89593c70b25",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
  "engine/shell/version.js": "0384cbdc0a57e0ab",
+=======
+ "engine/shell/loadmap.js": "2aba39664bf43b1e",
+ "engine/shell/route.js": "bea7f69065fef8f7",
+ "engine/shell/start.js": "fff4ecf8448b757b",
+ "engine/shell/update.js": "5e37e0cbe74fcdee",
+ "engine/shell/version.js": "c9228360f6d65768",
+>>>>>>> 4889bb6 (Штамп версии)
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -192,12 +204,23 @@ const FILES = {
  "rules/2014/common.js": "d89bf10f2d63a803",
  "rules/2014/conditions.js": "345272384637aa71",
  "rules/2014/create/quick.js": "7a596a657fa9e541",
+<<<<<<< HEAD
  "rules/2014/creatures/beasts-big.js": "b6be308a4e00fb5d",
  "rules/2014/creatures/beasts.js": "12bd5113522aa437",
  "rules/2014/creatures/companions.js": "2f3de95fd40c1fed",
  "rules/2014/creatures/elementals-fey.js": "453e6d03b349924d",
  "rules/2014/creatures/index.js": "7c513984c3dbc6ed",
  "rules/2014/creatures/spirits.js": "3fac1e81fe163da9",
+=======
+ "rules/2014/creatures/beasts-big.js": "7647482c87d0ba2f",
+ "rules/2014/creatures/beasts.js": "37114c585164834e",
+ "rules/2014/creatures/companions.js": "e5e3a26ea4cb0802",
+ "rules/2014/creatures/elementals-fey.js": "523d7d299dd9c2e6",
+ "rules/2014/creatures/elementals-high.js": "17af3e3c33acda55",
+ "rules/2014/creatures/fiends.js": "84842f87fbcda877",
+ "rules/2014/creatures/index.js": "156a1916f58c47c8",
+ "rules/2014/creatures/spirits.js": "95ac4642f0e2a223",
+>>>>>>> 4889bb6 (Штамп версии)
  "rules/2014/creatures/srd-other.js": "9698d59901da3b0b",
  "rules/2014/creatures/summoned.js": "bd9b9f0b9c940fa1",
  "rules/2014/feats/index.js": "f3bb7efadd60175a",
@@ -232,11 +255,11 @@ const FILES = {
  "rules/2014/spells/index.js": "b697b068d7b2baba",
  "rules/2014/spells/level1.js": "798778d7bbfe46ef",
  "rules/2014/spells/level2.js": "ed23a33bcbdf64a3",
- "rules/2014/spells/level3.js": "a37b9502ba6b234b",
- "rules/2014/spells/level4.js": "d38d12125b47984d",
+ "rules/2014/spells/level3.js": "8e34b6ab11becd3b",
+ "rules/2014/spells/level4.js": "4ac6363897c1f5fa",
  "rules/2014/spells/level5.js": "e647f1ff215ff2f6",
  "rules/2014/spells/level6.js": "3284c310ba074861",
- "rules/2014/spells/level7.js": "8a4968224b64dbcb",
+ "rules/2014/spells/level7.js": "9d4331b5529d91e3",
  "rules/2014/spells/level8.js": "e897d5fda347cc49",
  "rules/2014/spells/level9.js": "118d921ac90eedd6",
  "skins/base/emblem.svg": "6eb69eeb093beeec",
