@@ -12,6 +12,7 @@ import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
 import { mountFight } from './tabs/fight.js';
+import { mountSummon } from './tabs/summon.js';
 
 /**
  * @typedef {Object} SheetCtx
@@ -35,7 +36,7 @@ export const TABS = [
   { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
   { id: 'bag', n: 'Инвентарь', icon: 'tab-bag', mount: mountBag },
-  { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: null },
+  { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon },
   { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
 ];
 

@@ -639,3 +639,21 @@
 /* кнопка «Записать урон» видна всегда, даже когда видов урона много и шторка прокручена */
 .ft-sticky { position: sticky; bottom: -1px; padding: 2px 0 4px; background: var(--drawer-bg); background-attachment: fixed; }
 .ft-types .ft-chip { min-height: 36px; padding: 6px 11px; font-size: 13.5px !important; }
+
+/* ── «Призванные» (C7): тот же каркас, что у «Боя»: ход, хиты героя, кто рядом, чем призвать ── */
+.sm-card { gap: 4px; }
+.sm-card .ft-card-n { justify-content: space-between; }
+.sm-hp { flex: none; font: 400 12px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
+.sm-hp b { font: 600 16px/1 var(--f-num); color: var(--c-ink); }
+.sm-bar { height: 4px; }
+.sm-card .ft-card-h.is-ask { color: var(--c-accent); }
+.sm-note { margin-bottom: 4px; }
+.sm-turn .go { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.sm-turn .go.is-spent { opacity: .55; }
+.ft-chip.is-spent { opacity: .5; }
+.sm-abs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 10px 0; }
+.sm-ab { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border: var(--frame); border-radius: var(--r-card); background: var(--mode-bg); }
+.sm-ab-n { font: 400 11px/1 var(--f-text); color: var(--c-ink-soft); }
+.sm-ab b { font: 600 17px/1 var(--f-num); color: var(--c-ink); }
+.sm-ab small { font: 400 10.5px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
+.sm-end { margin-top: 4px; }

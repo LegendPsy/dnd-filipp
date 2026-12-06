@@ -1,9 +1,10 @@
-// Стенд листа (тред C1): тестовый чародей на настоящем ядре. Вкладка адресом ?tab=char|talk|….
+// Стенд листа (тред C1): тестовый чародей на настоящем ядре. Вкладка адресом ?tab=char|talk|…, друидка — ?hero=druid.
 // Правила — настоящие rules/2014 плюс то, чего в них ещё нет (fixture.js). Нажатия живут только в памяти страницы.
 import { rules2014 } from '../../rules/2014/index.js';
 import { makeRules } from '../../engine/format/check.js';
 import { mountSheet } from '../../engine/ui/sheet.js';
 import { FIXTURE } from './fixture.js';
+import { DRUID } from './druid.js';
 
 /** Настоящие правила; недостающее берём из стенда, своё у правил главнее. */
 function standRules() {
@@ -20,6 +21,9 @@ function standRules() {
 }
 
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
-const tab = new URLSearchParams(location.search).get('tab') || undefined;
-mountSheet(root, { hero: structuredClone(FIXTURE.hero), rules: standRules(), tab });
+const q = new URLSearchParams(location.search);
+const tab = q.get('tab') || undefined;
+// ?hero=druid — друидка с призванными (вкладка «Призванные»); иначе тестовый чародей
+const hero = q.get('hero') === 'druid' ? DRUID : FIXTURE.hero;
+mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab });
 document.documentElement.dataset.ready = '1';
