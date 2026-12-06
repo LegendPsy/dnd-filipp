@@ -14,19 +14,19 @@ import { PROPS, dice } from './bag.js';
 import { el, btn, say, sayMarked } from './parts.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
-const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
+export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 
 /** Вид урона словами, со строчной буквы: «колющий», «огонь». @param {string} t */
-const dmgWord = (t) => (DAMAGE[/** @type {keyof typeof DAMAGE} */ (t)] || '').toLowerCase();
+export const dmgWord = (t) => (DAMAGE[/** @type {keyof typeof DAMAGE} */ (t)] || '').toLowerCase();
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
 const dd = (d) => dice(d);
 
 /** Характеристики в именительном падеже для спасброска. @type {Record<string,string>} */
-const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
+export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
 
 /** Свои короткие описания общих действий боя (Книга игрока 2014, гл. 9). @type {Record<string,string>} */
-const BASIC_TEXT = {
+export const BASIC_TEXT = {
   dodge: 'До начала вашего следующего хода атаки по вам совершаются с помехой, если вы видите атакующего, а спасброски Ловкости вы делаете с преимуществом. Пропадает, если вы стали недееспособны или ваша скорость стала 0.',
   dash: 'В этот ход вы можете пройти ещё столько же, сколько ваша скорость.',
   disengage: 'До конца хода ваше перемещение не провоцирует атак.',
@@ -74,7 +74,7 @@ function turnState(ctx) {
 }
 
 /** Можно ли сейчас заплатить такую цену (только для вида карточки; решает всё равно ядро). @param {any} ctx @param {string} cost */
-function costOpen(ctx, cost) {
+export function costOpen(ctx, cost) {
   const ts = turnState(ctx);
   if (!ts) return true;
   if (cost === 'action') return ts.action;
@@ -84,7 +84,7 @@ function costOpen(ctx, cost) {
 }
 
 /** Знак цены: ромб — действие, треугольник — бонусное, молния — реакция. @param {string} cost */
-function costSign(cost) {
+export function costSign(cost) {
   const k = { action: 'action', bonus: 'bonus', reaction: 'reaction' }[cost];
   if (!k) return null;
   const s = el('i', 'cost cost-' + k);
@@ -94,7 +94,7 @@ function costSign(cost) {
 }
 
 /** Строка хода: кнопка хода с тремя камнями, справка, отмена. */
-function turnRow(ctx) {
+export function turnRow(ctx) {
   const ts = turnState(ctx);
   const row = el('div', 'ft-top');
   const pill = btn('ft-turn', () => turnSheet(ctx));
@@ -220,9 +220,16 @@ function stepName(ctx, cmd) {
     case 'foe.add': return 'новая цель';
     case 'roll.init': return 'бросок инициативы';
     case 'roll.death': return 'спасбросок от смерти';
+    case 'summon.hurt': return `урон ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
+    case 'summon.heal': return `лечение ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
+    case 'summon.attack': return `${cmd.mode === 'dmg' || cmd.mode === 'crit' ? 'урон' : 'атака'}: ${sumName(ctx, cmd.uid)}`;
+    case 'summon.use': case 'summon.order': case 'summon.turn': case 'summon.cond': case 'summon.end': return `${COMMANDS[cmd.t].n}: ${sumName(ctx, cmd.uid)}`;
     default: return COMMANDS[cmd.t]?.n || 'последний шаг';
   }
 }
+
+/** Имя призванного по uid. @param {any} ctx @param {string} uid */
+const sumName = (ctx, uid) => (ctx.sheet.sum || []).find((/** @type {any} */ x) => x.uid === uid)?.n || 'призванный';
 
 /** Отменить: что именно вернётся, кнопкой. */
 function undoSheet(ctx) {
@@ -401,7 +408,7 @@ function foeSheet(ctx, id, note) {
 // ——— хиты, класс доспеха, что действует ———
 
 /** Хиты, класс доспеха и «действует сейчас». */
-function vitRow(ctx) {
+export function vitRow(ctx) {
   const s = ctx.sheet;
   const row = el('div', 'row ft-vit');
   const hp = s.hp;
@@ -543,14 +550,14 @@ function spanWords(t) {
 // ——— меня ранили, вылечили, спасброски от смерти ———
 
 /** «к20: 12» или «к20: 12, 5 (5 не в счёт)». @param {any} r */
-function d20Text(r) {
+export function d20Text(r) {
   const used = r.dice.filter((/** @type {any} */ d) => !d.off).map((/** @type {any} */ d) => d.v);
   const off = r.dice.filter((/** @type {any} */ d) => d.off).map((/** @type {any} */ d) => d.v);
   return `${used.join(', ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}`;
 }
 
 /** Бросок из журнала по id. @param {any} ctx @param {string} id */
-const logOf = (ctx, id) => (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === id);
+export const logOf = (ctx, id) => (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === id);
 
 /**
  * Шторка хитов: «Меня ранили», «Меня вылечили», «Временные хиты»; при 0 хитов — спасброски от смерти.
@@ -587,7 +594,7 @@ function hpSheet(ctx, mode, st = {}) {
 }
 
 /** Поле числа: крупное, цифровая клавиатура. @param {string} label */
-function numField(label) {
+export function numField(label) {
   const lab = el('label', 'ft-num');
   lab.append(el('span', 'tk-field-n', label));
   const inp = /** @type {HTMLInputElement} */ (el('input', 'ft-input ft-input-n'));
@@ -746,7 +753,7 @@ function offerFacts(x) {
 }
 
 /** Что выпало в ответе ядра: урон и броски одной строкой. @param {any} ctx @param {any} r */
-function rollsLine(ctx, r) {
+export function rollsLine(ctx, r) {
   const ids = [...(r.out?.cast?.rolls || []), ...(r.out?.dmg || [])];
   const rolls = ids.map((/** @type {string} */ id) => logOf(ctx, id)).filter(Boolean);
   if (!rolls.length) return '';
@@ -758,7 +765,7 @@ function rollsLine(ctx, r) {
  * Ядро спрашивает, чего не хватает (need): кнопки вариантов, нажатие повторяет команду.
  * @param {any} ctx @param {HTMLElement} out куда @param {any} no @param {any} cmd @param {(cmd: any) => void} retry
  */
-function askNeed(ctx, out, no, cmd, retry) {
+export function askNeed(ctx, out, no, cmd, retry) {
   out.replaceChildren(el('span', '', no.n));
   const f = no.need.field;
   const wrap = el('div', 'ft-types');
@@ -772,6 +779,9 @@ function askNeed(ctx, out, no, cmd, retry) {
 
 /** Поле ответа: в саму команду, если оно у неё есть, иначе в opts. @param {any} cmd @param {string} f @param {any} v */
 function withField(cmd, f, v) {
+  // выбор внутри выбора: 'pick.spirit-family' → opts.pick['spirit-family'] (призыв духа дракона)
+  const [f0, f1] = f.split('.');
+  if (f1) return { ...cmd, opts: { ...(cmd.opts || {}), [f0]: { ...(cmd.opts?.[f0] || {}), [f1]: v } } };
   if (COMMANDS[cmd.t]?.f?.[f]) return { ...cmd, [f]: v };
   return { ...cmd, opts: { ...(cmd.opts || {}), [f]: v } };
 }
@@ -781,6 +791,8 @@ function needWord(ctx, f, v) {
   if (v === true) return 'Да';
   if (v === false) return 'Нет';
   if (f === 'foe') return v === 'new' ? 'Новая цель' : (ctx.hero.state?.foes || []).find((/** @type {any} */ x) => x.id === v)?.n || String(v);
+  if (f === 'creature') return ctx.rules.creatures?.get?.(v)?.n || String(v);
+  if (f.startsWith('pick.')) return pickWord(ctx, f.slice(5), v);
   if (f === 'type') return DAMAGE[/** @type {keyof typeof DAMAGE} */ (v)] || String(v);
   if (f === 'slot') return `${roman(v)} круг`;
   if (f === 'skill') return SKILLS[/** @type {keyof typeof SKILLS} */ (v)]?.n || String(v);
@@ -788,8 +800,17 @@ function needWord(ctx, f, v) {
   return String(v);
 }
 
+/** Вариант выбора существа словами: имя варианта из правил, вид урона, иначе как есть. @param {any} ctx @param {string} id @param {any} v */
+function pickWord(ctx, id, v) {
+  for (const x of ctx.rules.creatures?.values?.() || []) {
+    const o = (x.choose || []).find((/** @type {any} */ ch) => ch.id === id)?.from?.opts?.find((/** @type {any} */ o) => o.id === v);
+    if (o) return o.n;
+  }
+  return DAMAGE[/** @type {keyof typeof DAMAGE} */ (v)] || String(v);
+}
+
 /** Нельзя: что сделать — и кнопка туда, где это решается (завет 9). @param {any} ctx @param {HTMLElement} out @param {any} no @param {() => void} again */
-function noLine(ctx, out, no, again) {
+export function noLine(ctx, out, no, again) {
   out.replaceChildren(el('span', '', no.n));
   /** @type {Record<string, [string, () => void]>} */
   const GO = {
@@ -936,7 +957,7 @@ function atkSheet(ctx, a) {
 }
 
 /** Режим броска прямо в шторке (общий для всего листа). @param {any} ctx @param {() => void} redo */
-function modeRow(ctx, redo) {
+export function modeRow(ctx, redo) {
   const mode = el('div', 'row mode ft-mode');
   mode.setAttribute('role', 'radiogroup');
   for (const [v, n] of /** @type {[number, string][]} */ ([[0, 'Обычный'], [1, 'Преимущество'], [-1, 'Помеха']])) {
@@ -1142,7 +1163,7 @@ function spellStep(ctx, flow, a, rec, sp) {
  * Кнопки «наложить»: заговор — одна; заклинание круга — по одной на каждый круг с ячейками; раз до отдыха — своя.
  * @param {any} ctx @param {HTMLElement} box @param {any} rec @param {any} sp @param {(r: any, cmd: any) => void} done
  */
-function castButtons(ctx, box, rec, sp, done) {
+export function castButtons(ctx, box, rec, sp, done) {
   const wrap = el('div', 'tk-cast');
   const out = el('div', 'ft-note');
   box.append(wrap, out);
@@ -1397,9 +1418,9 @@ function basicSheet(ctx, note) {
 /**
  * Карточки в блоках по высоте экрана: каждый блок получает столько рядов, сколько влезает (минимум один),
  * лишнее уходит в «ещё N · все ›». Пересчёт после загрузки шрифтов и при повороте экрана.
- * @param {HTMLElement} side @param {{block: HTMLElement, grid: HTMLElement, items: (() => HTMLElement)[], more: () => void}[]} blocks
+ * @param {HTMLElement} side @param {{block: HTMLElement, grid: HTMLElement, items: (() => HTMLElement)[], more: () => void, empty?: string}[]} blocks
  */
-function fitBlocks(side, blocks) {
+export function fitBlocks(side, blocks) {
   const fill = (/** @type {typeof blocks[number]} */ b, /** @type {number} */ cap) => {
     b.grid.replaceChildren();
     const n = b.items.length;
@@ -1410,7 +1431,7 @@ function fitBlocks(side, blocks) {
       m.append(el('span', 'ft-card-nm', `ещё ${n - shown}`), el('span', 'ft-card-h', 'все ›'));
       b.grid.append(m);
     }
-    if (!n) b.grid.append(el('p', 'ft-empty', b.block.classList.contains('ft-atk') ? 'Атак нет: возьмите оружие на «Экипировке».' : 'Заклинаний и умений для боя нет.'));
+    if (!n) b.grid.append(el('p', 'ft-empty', b.empty || (b.block.classList.contains('ft-atk') ? 'Атак нет: возьмите оружие на «Экипировке».' : 'Заклинаний и умений для боя нет.')));
   };
   const fit = () => {
     if (!side.isConnected) { removeEventListener('resize', fit); return; }
