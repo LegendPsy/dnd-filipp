@@ -39,7 +39,7 @@ async function classKeys(cls) {
   const C = m[cls];
   for (const f of C.feats || []) feat(f, C, cls);
   for (const s of m[SUBS[cls]] || []) {
-    out.push({ key: s.id, owner: { s, C }, needF: true });
+    out.push({ key: CLASH_IDS.includes(s.id) ? `${cls}:${s.id}` : s.id, owner: { s, C }, needF: true });
     for (const f of s.feats || []) feat(f, { s, C }, s.id);
   }
   return out;
