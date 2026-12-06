@@ -195,6 +195,8 @@ const RUN = {
     'summon.use': sum.summonUse,
     'summon.order': sum.summonOrder,
     'summon.turn': sum.summonTurn,
+    'summon.ride': sum.summonRide,
+    'summon.away': sum.summonAway,
     'level.up': things.levelUp,
     'level.down': (c) => things.levelDown(c),
     'insp.set': things.inspSet,

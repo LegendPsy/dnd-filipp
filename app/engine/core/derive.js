@@ -1125,18 +1125,24 @@ function summonSheet(s, rules, varsFor, problems) {
       hpMax = s.hp.cur;
     }
   }
+  // спутник Повелителя зверей: хиты не ниже 4 × уровень следопыта; бонус мастерства к КД, атакам, урону, спасброскам и навыкам
+  if (s.hpMin !== undefined) hpMax = Math.max(hpMax, num(s.hpMin) ?? 0);
+  const plus = s.pb ? (num('pb') ?? 0) : 0;
+  // скакун Поиска скакуна: Интеллект не ниже 6
+  const scores = s.kind === 'steed' && x.ab.int < 6 ? { ...x.ab, int: 6 } : x.ab;
   /** @type {Record<string, number>} */
   const mod = {};
-  for (const a of D.ABILITIES) mod[a] = abMod(x.ab[a]);
+  for (const a of D.ABILITIES) mod[a] = abMod(scores[a]);
   /** @type {Record<string, number>} */
   const saves = {};
-  for (const a of D.ABILITIES) saves[a] = x.saves?.[a] !== undefined ? num(x.saves[a]) ?? mod[a] : mod[a];
+  for (const a of D.ABILITIES) saves[a] = x.saves?.[a] !== undefined ? (num(x.saves[a]) ?? mod[a]) + plus : mod[a];
   /** @type {Record<string, number>} */
   const skills = {};
-  for (const [k, v] of Object.entries(x.skills || {})) skills[k] = num(v) ?? 0;
+  for (const [k, v] of Object.entries(x.skills || {})) skills[k] = (num(v) ?? 0) + plus;
   /** @type {Record<string, number>} */
   const senses = {};
   for (const [k, v] of Object.entries(x.senses || {})) senses[k] = num(v) ?? 0;
+  if (plus && x.skills?.perception !== undefined && senses.pp !== undefined) senses.pp += plus;
   const used = s.used || {};
   const multi = (x.actions || []).find((/** @type {any} */ a) => a.multi);
   /** @param {any} a */
@@ -1149,12 +1155,12 @@ function summonSheet(s, rules, varsFor, problems) {
     for (const a of x[k] || []) {
       if (a.multi) continue;
       const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : a.cost;
-      const dmg = (a.dmg || []).map((/** @type {any} */ d) => ({ d: dice(d.d), t: sub(d.t) }));
+      const dmg = (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => ({ d: dice(plus && i === 0 ? `${d.d} + pb` : d.d), t: sub(d.t) }));
       if (a.atk) {
         attacks.push({
           with: a.id, n: a.n, cost,
           range: a.atk.startsWith('melee') ? 'melee' : 'ranged', feet: a.reach ?? a.range,
-          hit: num(a.hit), dmg, inMulti: !!multi?.multi.some((/** @type {any} */ m) => m.a === a.id), note: a.note,
+          hit: (num(a.hit) ?? 0) + plus, dmg, inMulti: !!multi?.multi.some((/** @type {any} */ m) => m.a === a.id), note: a.note,
         });
       } else {
         /** @type {any} */
@@ -1171,17 +1177,19 @@ function summonSheet(s, rules, varsFor, problems) {
       }
     }
   }
+  const fury = s.atks !== undefined ? Math.floor(num(s.atks) ?? 1) : 1;
   return {
-    uid: s.uid, id: x.id, n: x.n, via: s.via, slot: s.slot, size: x.size, type: x.type,
-    ac: num(x.ac) ?? 10, acNote: x.acNote,
+    uid: s.uid, id: x.id, n: x.n, via: s.via, slot: s.slot, size: x.size, type: s.as ?? x.type,
+    kind: s.kind, ride: !!s.ride, away: !!s.away, chain: !!s.chain, invest: !!s.invest, atkOk: s.atkOk, lim: s.lim, fury: fury > 1 ? fury : undefined,
+    ac: (num(x.ac) ?? 10) + plus, acNote: x.acNote,
     hp: { max: hpMax, cur: s.hp.cur, temp: s.hp.temp || 0 },
-    speed: x.speed, scores: x.ab, mod, saves, skills, senses, langs: x.langs || [],
+    speed: x.speed, scores, mod, saves, skills, senses, langs: x.langs || [],
     res: list(x.res), imm: list(x.imm), vuln: list(x.vuln), cimm: x.cimm || [],
     cond: s.cond || [],
     traits: (x.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note })),
     attacks, acts,
     multi: multi ? { id: multi.id, n: multi.n, list: multi.multi.map((/** @type {any} */ m) => ({ a: m.a, n: Math.floor(num(m.n) ?? 1) })) } : null,
-    turn: s.turn ?? 'after-me', order: s.order ?? 'none',
+    turn: s.ride ? 'my-turn' : s.turn ?? 'after-me', order: s.ride ? 'none' : s.order ?? 'none',
     on: !!s.on, ordered: !!(s.ord || s.go), go: !!s.go,
     used: { action: !!used.action, bonus: !!used.bonus, reaction: !!used.reaction, atk: used.atk || {} },
     pick: s.pick || {},

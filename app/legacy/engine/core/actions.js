@@ -6,7 +6,7 @@ import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES } from './derive.js';
 import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
-import { summonPlan, putSummons } from './summons.js';
+import { summonPlan, putSummons, summonMeta, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
 import { foesOf, marksOf, markOn, pickFoe } from './foes.js';
@@ -685,6 +685,8 @@ export function cast(c, cmd) {
         c.no('speech', 'Заклинанию нужен голос, а герой сейчас не может говорить');
     const foe = ((_y = rec.eff) === null || _y === void 0 ? void 0 : _y.foe) ? pickFoe(c, opts.foe) : undefined;
     const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }) : null;
+    if (opts.by !== undefined)
+        touchBy(c, rec, opts.by);
     if (!c.viaAct && via !== 'ritual')
         c.spend(time, { spell: { lvl: rec.lvl, time } });
     if (((_z = rec.mat) === null || _z === void 0 ? void 0 : _z.gp) && !c.viaAct) {
@@ -757,7 +759,7 @@ export function cast(c, cmd) {
     }
     if (sumPlan) {
         putSummons(c, {
-            ...sumPlan, via: rec.id, slot: slot || undefined, cls: entry === null || entry === void 0 ? void 0 : entry.cls, turn: rec.summon.turn, order: rec.summon.order, fresh: true,
+            ...sumPlan, ...summonMeta(rec.summon), via: rec.id, slot: slot || undefined, cls: entry === null || entry === void 0 ? void 0 : entry.cls, turn: rec.summon.turn, order: rec.summon.order, fresh: true,
             thp: rec.summon.thp !== undefined ? c.num(rec.summon.thp, owner, { slot }) : undefined,
             hp: rec.summon.hp !== undefined ? c.num(rec.summon.hp, owner, { slot }) : undefined,
         });
@@ -1306,7 +1308,7 @@ export function use(c, cmd) {
     }
     if (sumPlan) {
         putSummons(c, {
-            ...sumPlan, via: raw.id, cls: (_8 = view === null || view === void 0 ? void 0 : view.src) === null || _8 === void 0 ? void 0 : _8.cls, turn: raw.summon.turn, order: raw.summon.order, fresh: true,
+            ...sumPlan, ...summonMeta(raw.summon), via: raw.id, cls: (_8 = view === null || view === void 0 ? void 0 : view.src) === null || _8 === void 0 ? void 0 : _8.cls, turn: raw.summon.turn, order: raw.summon.order, fresh: true,
             thp: raw.summon.thp !== undefined ? c.num(raw.summon.thp, owner, more) : undefined,
             hp: raw.summon.hp !== undefined ? c.num(raw.summon.hp, owner, more) : undefined,
         });

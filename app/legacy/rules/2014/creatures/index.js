@@ -3,4 +3,5 @@
 import { beasts } from './beasts.js';
 import { srdOther } from './srd-other.js';
 import { summoned } from './summoned.js';
-export const creatures = [...beasts, ...srdOther, ...summoned];
+import { companions } from './companions.js';
+export const creatures = [...beasts, ...srdOther, ...summoned, ...companions];

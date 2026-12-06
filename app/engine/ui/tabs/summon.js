@@ -82,7 +82,9 @@ function nearBlock(ctx) {
 /** Что с призванным сейчас, коротко. @param {any} ctx @param {any} s */
 function sumState(ctx, s) {
   if (s.missing) return 'нет в правилах';
+  if (s.away) return 'в кармане';
   if (s.cond.length) return s.cond.map((/** @type {string} */ k) => (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)] || k).toLowerCase()).join(', ');
+  if (s.ride) return 'вы верхом';
   const fight = !!ctx.hero.state?.turn;
   if (fight && s.order !== 'none') return s.ordered ? 'приказ отдан' : 'ждёт приказа';
   if (fight && s.on) return 'его ход';
@@ -229,6 +231,9 @@ function actPart(ctx, box, x) {
   const turn = el('div', 'sm-turn');
   turn.append(el('p', 'drawer-text', `${cap(TURN_WORDS[s.turn] || '')}; ${ORDER_WORDS[s.order] || ''}.`));
   const out = el('div', 'ft-note');
+  // фамильяр, скакун, спутник следопыта: свои кнопки
+  if (s.kind === 'familiar') familiarPart(ctx, turn, out, x, again);
+  if (s.kind === 'steed') steedPart(ctx, turn, out, x, again);
   if (s.order !== 'none') {
     const b = btn('go', () => sumPlay(ctx, out, { t: 'summon.order', uid: s.uid }, () => again('Приказ отдан: в этот ход он делает то, что вы сказали.'), () => again('')));
     const sign = costSign(s.order);
@@ -237,6 +242,7 @@ function actPart(ctx, box, x) {
     if (s.ordered || !costOpen(ctx, s.order)) b.classList.add('is-spent');
     turn.append(b);
     if (!s.ordered) turn.append(el('p', 'drawer-foot', 'Без приказа он только уклоняется (действие Уклонение) и двигается сам.'));
+    if (s.kind === 'companion') companionMore(ctx, turn, out, x, again);
   }
   if (s.turn === 'own-init') {
     const b = btn('go go-2', () => sumPlay(ctx, out, { t: 'summon.turn', uid: s.uid }, () => again('Его ход: действие, бонусное действие и передвижение у него свои.'), () => again('')));
@@ -245,8 +251,8 @@ function actPart(ctx, box, x) {
   }
   turn.append(out);
   box.append(turn);
-  // атаки
-  if (s.attacks.length) {
+  // атаки (фамильяр сам не атакует: без Договора цепи атак не показываем; скакун под всадником не атакует)
+  if (s.attacks.length && !s.ride && !(s.kind === 'familiar' && !s.chain && !s.invest)) {
     box.append(el('h3', 'ft-h3', 'Атаки'));
     if (s.multi && s.multi.list.reduce((/** @type {number} */ k, /** @type {any} */ m) => k + m.n, 0) > 1) {
       const parts = s.multi.list.map((/** @type {any} */ m) => `${m.n} × ${s.attacks.find((/** @type {any} */ a) => a.with === m.a)?.n || m.a}`);
@@ -381,6 +387,77 @@ function useNote(ctx, a, u) {
   return p.join(' ');
 }
 
+/**
+ * Кнопка шага призванного в его шторке: знак цены, подпись, «потрачено», итог — заметкой.
+ * @param {any} ctx @param {HTMLElement} out @param {string} label @param {string|null} cost @param {any} cmd @param {string} note @param {(n: string) => void} again @param {string} [cls]
+ */
+function stepBtn(ctx, out, label, cost, cmd, note, again, cls = 'go') {
+  const b = btn(cls, () => sumPlay(ctx, out, cmd, () => again(note), () => again('')));
+  const sign = cost ? costSign(cost) : null;
+  if (sign) b.append(sign, ' ');
+  b.append(label);
+  if (cost && !costOpen(ctx, cost)) b.classList.add('is-spent');
+  return b;
+}
+
+/**
+ * Фамильяр: не атакует, передаёт заклинания касанием, карман; Договор цепи — атака вместо вашей.
+ * @param {any} ctx @param {HTMLElement} box @param {HTMLElement} out @param {{s:any,name:string}} x @param {(n: string) => void} again
+ */
+function familiarPart(ctx, box, out, x, again) {
+  const s = x.s;
+  const fight = !!ctx.hero.state?.turn;
+  if (s.away) {
+    box.append(el('p', 'drawer-foot', 'Он в кармане: его не ранить и не увидеть, но и он ничего не делает. Позовёте — появится рядом, в 30 футах от вас.'));
+    box.append(stepBtn(ctx, out, 'Позвать из кармана', fight ? 'action' : null, { t: 'summon.away', uid: s.uid, off: true }, 'Фамильяр снова рядом.', again));
+    return;
+  }
+  box.append(el('p', 'drawer-foot', s.chain || s.invest
+    ? 'Сам не атакует, только по вашему приказу. Заклинание с дальностью «касание» может передать он: при накладывании включите «Через фамильяра».'
+    : 'Фамильяр не атакует. Он помогает, разведывает и передаёт ваше заклинание с дальностью «касание»: при накладывании включите «Через фамильяра».'));
+  if (s.chain) {
+    box.append(stepBtn(ctx, out, s.atkOk ? 'Приказ атаковать отдан' : 'Атака вместо вашей · одна ваша атака', null, { t: 'summon.order', uid: s.uid, how: 'forgo' },
+      'Вы отказались от одной своей атаки: фамильяр атакует реакцией. Бросайте его атаку ниже.', again));
+  }
+  if (s.invest) {
+    box.append(stepBtn(ctx, out, s.atkOk ? 'Приказ атаковать отдан' : `Приказ атаковать · ${COST_WORDS.bonus}`, 'bonus', { t: 'summon.order', uid: s.uid, how: 'bonus' },
+      'Приказ отдан: в свой ход фамильяр атакует.', again, 'go go-2'));
+  }
+  box.append(stepBtn(ctx, out, 'Спрятать в карман', fight ? 'action' : null, { t: 'summon.away', uid: s.uid }, 'Фамильяр в кармане. Позвать его можно здесь же.', again, 'go go-2'));
+}
+
+/**
+ * Скакун: сесть верхом и спешиться.
+ * @param {any} ctx @param {HTMLElement} box @param {HTMLElement} out @param {{s:any,name:string}} x @param {(n: string) => void} again
+ */
+function steedPart(ctx, box, out, x, again) {
+  const s = x.s;
+  if (s.ride) {
+    box.append(el('p', 'drawer-foot', 'Вы верхом: он ходит в ваш ход и только бежит (Рывок), отходит (Отход) или уклоняется (Уклонение).'));
+    box.append(stepBtn(ctx, out, 'Спешиться', null, { t: 'summon.ride', uid: s.uid, off: true }, 'Вы спешились: он снова ходит в свою очередь.', again, 'go go-2'));
+    return;
+  }
+  box.append(el('p', 'drawer-foot', 'Сесть и слезть стоит половину вашей скорости. Верхом он ходит в ваш ход.'));
+  box.append(stepBtn(ctx, out, 'Сесть верхом', null, { t: 'summon.ride', uid: s.uid }, 'Вы верхом.', again));
+}
+
+/**
+ * Спутник следопыта: приказ вместо своей атаки (Первичный спутник) или бонусным действием (Исключительная дрессировка).
+ * @param {any} ctx @param {HTMLElement} box @param {HTMLElement} out @param {{s:any,name:string}} x @param {(n: string) => void} again
+ */
+function companionMore(ctx, box, out, x, again) {
+  const s = x.s;
+  if (s.ordered) return;
+  if (s.order === 'bonus') {
+    box.append(stepBtn(ctx, out, 'Атака вместо вашей · одна ваша атака', null, { t: 'summon.order', uid: s.uid, how: 'forgo' },
+      'Вы отказались от одной своей атаки: спутник атакует. Бросайте его атаку ниже.', again, 'go go-2'));
+  }
+  if (s.order === 'action' && (ctx.sheet.feats || []).some((/** @type {any} */ f) => f.id === 'exceptional-training')) {
+    box.append(stepBtn(ctx, out, `Рывок, Отход или Помощь · ${COST_WORDS.bonus}`, 'bonus', { t: 'summon.order', uid: s.uid, how: 'bonus' },
+      'Приказ отдан: спутник бежит, отходит или помогает. Выберите ниже в «Общих действиях».', again, 'go go-2'));
+  }
+}
+
 /** Характеристика в родительном падеже. @param {string} ab */
 function abWord(ab) {
   return { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' }[ab] || ab;
@@ -475,6 +552,7 @@ function infoPart(ctx, box, x) {
   fact('Существо', [SIZES[/** @type {keyof typeof SIZES} */ (s.size)], (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
   fact('Класс доспеха', `${s.ac}${s.acNote ? ` (${s.acNote})` : ''}`);
   fact('Скорость', Object.entries(s.speed || {}).map(([k, v]) => `${SPEED_WORDS[k] ? SPEED_WORDS[k] + ' ' : ''}${v} футов`).join(', '));
+  fact('Кто это', { familiar: 'фамильяр', steed: 'скакун', companion: 'спутник' }[/** @type {'familiar'} */ (s.kind)] || '');
   fact('Ход', cap(TURN_WORDS[s.turn] || ''));
   fact('Приказ', cap(ORDER_WORDS[s.order] || ''));
   fact('Защита', cap(resWords(s)));

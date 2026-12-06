@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/classes/druid/class.js
+import { FAMILIAR } from '../../spells/level1.js';
 const COLS = {
     cantrips: [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
 };
@@ -57,7 +58,7 @@ export const druid = {
         { id: 'druid-circle', n: 'Круг друидов', en: 'Druid Circle', note: 'выбор подкласса на 2 уровне (LevelEntry.sub); умения на 2, 6, 10, 14 уровнях' },
         {
             id: 'wild-companion', n: 'Дикий спутник', en: 'Wild Companion', book: 'tce', opt: 'tce',
-            acts: [{ id: 'wild-companion', n: 'Дикий спутник', cost: 'action', pay: [{ res: 'wild-shape' }], spell: 'find-familiar', note: 'без материальных компонентов; фамильяр — фея; держится часы, равные половине уровня друида' }],
+            acts: [{ id: 'wild-companion', n: 'Дикий спутник', cost: 'action', pay: [{ res: 'wild-shape' }], summon: { ...FAMILIAR, as: ['fey'] }, note: 'Поиск фамильяра без материальных компонентов; фамильяр — всегда фея; держится часы, равные половине уровня друида' }],
         },
         {
             id: 'cantrip-versatility', n: 'Универсальность заговоров', en: 'Cantrip Versatility', book: 'tce', opt: 'tce',

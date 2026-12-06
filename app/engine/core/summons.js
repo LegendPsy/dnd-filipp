@@ -14,6 +14,18 @@
 // Ход призванного в бою: state.sum[].on — его ход идёт; used — что потрачено в его ходу; ord — приказ отдан
 // в ваш ход; go — приказ действует в его ходу. Вне боя всё свободно, как в остальном ядре.
 // Мастер ведёт врагов: попал ли призванный, решает мастер (КД врага ядро не знает), как и у героя.
+//
+// Особые призванные (state.sum[].kind, волна 2):
+//   familiar  — фамильяр (Поиск фамильяра, Дикий спутник друида): сам не атакует; передаёт ваше заклинание с дальностью
+//               «касание» своей реакцией (cast opts.by); прячется в карманное измерение (summon.away). С Договором цепи
+//               (chain) атакует реакцией, если вы откажетесь от одной своей атаки (summon.order how 'forgo'); с Наделением
+//               повелителя цепи (invest) — по приказу бонусным действием в свой ход (how 'bonus').
+//   steed     — скакун (Поиск скакуна и высшего скакуна): верхом (summon.ride) ходит в ваш ход и только Рывок, Отход, Уклонение.
+//   companion — спутник следопыта: Повелитель зверей PHB (приказ действием; бонус мастерства к цифрам pb; хиты не ниже
+//               hpMin; Исключительная дрессировка — бонусным действием Рывок, Отход, Помощь) и Первичный спутник
+//               «Котла Таши» (приказ бонусным действием или вместо одной своей атаки). atks — сколько атак по приказу Атака
+//               (Звериная ярость: две).
+// group — одновременно один из группы (скакун и высший скакун, один фамильяр, один спутник).
 
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
@@ -64,6 +76,21 @@ function find(c, uid) {
   return s;
 }
 
+/** Есть ли у героя умение или вариант (Договор цепи, Исключительная дрессировка). @param {Ctx} c @param {string} id */
+export function hasFeat(c, id) {
+  return (c.sheet().feats || []).some((/** @type {any} */ f) => f.id === id || f.from === id);
+}
+
+/** Поля записи призыва, которые призванный уносит с собой. @param {any} sum */
+export function summonMeta(sum) {
+  /** @type {any} */
+  const out = {};
+  for (const k of ['kind', 'group', 'pb', 'hpMin', 'atks']) if (sum[k] !== undefined) out[k] = sum[k];
+  return out;
+}
+
+const SIZE_ORDER = Object.keys(D.SIZES);
+
 // ——— призыв ———
 
 /**
@@ -75,7 +102,10 @@ function find(c, uid) {
  */
 export function summonPlan(c, sum, opts, owner, more) {
   const rules = c.rules;
-  const list = sum.creature ? /** @type {string[]} */ ([]).concat(sum.creature) : null;
+  /** @type {string[]|null} */
+  let list = sum.creature ? /** @type {string[]} */ ([]).concat(sum.creature) : null;
+  // облики, которые даёт умение героя (Договор цепи: бес, псевдодракон, квазит, спрайт)
+  if (list) for (const m of sum.more || []) if (hasFeat(c, m.has)) list = [...list, ...[].concat(m.creature)];
   /** @type {string|undefined} */
   let id = list && list.length === 1 ? list[0] : opts.creature;
   /** @type {any[]} */
@@ -83,7 +113,10 @@ export function summonPlan(c, sum, opts, owner, more) {
   if (list) from = list;
   else if (sum.from) {
     const cap = sum.from.cr !== undefined ? c.num(sum.from.cr, owner, more) : Math.max(...(sum.table || [{ cr: 30 }]).map((/** @type {any} */ t) => t.cr));
-    from = [...rules.creatures.values()].filter((/** @type {any} */ x) => x.type === sum.from.type && x.cr !== null && x.cr <= cap).map((/** @type {any} */ x) => x.id);
+    const big = sum.from.size !== undefined ? SIZE_ORDER.indexOf(sum.from.size) : SIZE_ORDER.length;
+    from = [...rules.creatures.values()]
+      .filter((/** @type {any} */ x) => x.type === sum.from.type && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
+      .map((/** @type {any} */ x) => x.id);
   }
   if (!id) c.no('need', 'Кого призвать?', { need: { field: 'creature', n: 'Существо', from } });
   if (!from.includes(id)) {
@@ -115,20 +148,32 @@ export function summonPlan(c, sum, opts, owner, more) {
     }
     pick[ch.id] = v;
   }
-  return Object.keys(pick).length ? { creature: id, n, pick } : { creature: id, n };
+  /** @type {{creature:string, n:number, pick?:Record<string,string>, as?:string}} */
+  const out = { creature: id, n };
+  if (Object.keys(pick).length) out.pick = pick;
+  // дух в облике зверя: небожитель, фея или исчадие (у фамильяра — только звериные облики)
+  if (sum.as && (sum.kind !== 'familiar' || x.type === 'beast')) {
+    const v = sum.as.length === 1 ? sum.as[0] : opts.as;
+    if (!sum.as.includes(v)) c.no('need', 'Каким духом он будет?', { need: { field: 'as', n: 'Вид духа', from: sum.as } });
+    if (v !== x.type) out.as = v;
+  }
+  return out;
 }
 
 /**
  * Положить призванных в state.sum. Общая дорога для заклинания, умения и команды summon.add.
  * @param {Ctx} c
  * fresh — прежние призванные тем же заклинанием или умением уходят (второй стальной защитник, новый фамильяр).
- * @param {{creature:string, n?:number, via:string, slot?:number, cls?:string, pick?:Record<string,string>, turn?:string, order?:string, thp?:number, hp?:number, opts?:any, fresh?:boolean}} o
+ * group — одновременно один из группы: прежний уходит (скакун и высший скакун).
+ * @param {{creature:string, n?:number, via:string, slot?:number, cls?:string, pick?:Record<string,string>, turn?:string, order?:string, thp?:number, hp?:number, opts?:any, fresh?:boolean,
+ *   kind?:string, group?:string, as?:string, pb?:boolean, hpMin?:any, atks?:any}} o
  */
 export function putSummons(c, o) {
   const x = c.rules.creatures.get(o.creature);
   if (!x) c.no('unknown', 'Такого существа нет в правилах');
   const st = c.st;
   if (o.fresh) summonsGone(c, [o.via]);
+  if (o.group) for (const s of [...(st.sum || [])]) if (s.group === o.group) dropOne(c, s.uid, 'gone');
   st.sum = st.sum || [];
   /** @type {any} */
   const proto = { id: x.id, via: o.via };
@@ -140,6 +185,11 @@ export function putSummons(c, o) {
   if (turn !== TURN_DEFAULT) proto.turn = turn;
   if (order !== ORDER_DEFAULT) proto.order = order;
   if (o.opts) proto.opts = o.opts;
+  for (const k of /** @type {const} */ (['kind', 'group', 'as', 'pb', 'hpMin', 'atks'])) if (o[k] !== undefined) proto[k] = o[k];
+  if (o.kind === 'familiar') {
+    if (hasFeat(c, 'pact-of-the-chain')) proto.chain = true;
+    if (hasFeat(c, 'investment-of-the-chain-master')) proto.invest = true;
+  }
   let hp = o.hp ?? x.hpAvg;
   if (o.hp !== undefined) proto.hpMax = o.hp;
   if (hp === undefined) {
@@ -149,6 +199,7 @@ export function putSummons(c, o) {
       hp = 1;
     }
   }
+  if (proto.hpMin !== undefined) hp = Math.max(hp, numOf(c, proto, proto.hpMin));
   /** @type {string[]} */
   const uids = [];
   for (let i = 0; i < (o.n ?? 1); i++) {
@@ -183,7 +234,7 @@ export function summonAdd(c, cmd) {
   }
   putSummons(c, {
     creature: x.id, n: cmd.n ?? 1, via: cmd.via, slot: cmd.slot ?? rec?.lvl, cls: act?.src?.cls,
-    pick: Object.keys(pick).length ? pick : undefined, turn: raw?.turn, order: raw?.order, opts: cmd.opts,
+    pick: Object.keys(pick).length ? pick : undefined, turn: raw?.turn, order: raw?.order, opts: cmd.opts, ...(raw ? summonMeta(raw) : {}),
   });
 }
 
@@ -258,13 +309,16 @@ export function summonHurt(c, cmd) {
 /** Максимум хитов призванного. @param {Ctx} c @param {any} s */
 export function hpMaxOf(c, s) {
   const x = c.rules.creatures.get(s.id);
-  if (s.hpMax !== undefined) return s.hpMax;
-  if (x.hpAvg !== undefined) return x.hpAvg;
-  try {
-    return Math.floor(average(substOf(c, s)(x.hp), c.vars(ownerOf(s), { slot: s.slot ?? 0 })));
-  } catch {
-    return s.hp.cur;
+  let max = s.hpMax ?? x.hpAvg;
+  if (max === undefined) {
+    try {
+      max = Math.floor(average(substOf(c, s)(x.hp), c.vars(ownerOf(s), { slot: s.slot ?? 0 })));
+    } catch {
+      max = s.hp.cur;
+    }
   }
+  // спутник Повелителя зверей: хиты не ниже 4 × уровень следопыта
+  return s.hpMin !== undefined ? Math.max(max, numOf(c, s, s.hpMin)) : max;
 }
 
 /** summon.heal {uid, n}: вылечить призванного (не выше максимума). @param {Ctx} c @param {any} cmd */
@@ -300,8 +354,8 @@ export function summonCond(c, cmd) {
 // ——— ход и приказ ———
 
 /** Как ходит и чего стоит приказ. @param {any} s */
-const turnOf = (s) => s.turn ?? TURN_DEFAULT;
-const orderOf = (/** @type {any} */ s) => s.order ?? ORDER_DEFAULT;
+const turnOf = (s) => (s.ride ? 'my-turn' : s.turn ?? TURN_DEFAULT);
+const orderOf = (/** @type {any} */ s) => (s.ride ? 'none' : s.order ?? ORDER_DEFAULT);
 
 /** Начать ход призванного: всё потраченное вернулось, приказ из вашего хода действует, перезарядка. @param {Ctx} c @param {any} s */
 function startOwnTurn(c, s) {
@@ -328,6 +382,7 @@ function endOwnTurn(s) {
   if (s.used?.reaction) s.used = { reaction: 1 };
   else delete s.used;
   if (turnOf(s) !== 'my-turn') delete s.go;
+  if (s.atkOk === 'turn') delete s.atkOk;
 }
 
 /**
@@ -338,9 +393,10 @@ export function summonsOnTurn(c, phase) {
   for (const s of c.st.sum || []) {
     const t = turnOf(s);
     if (phase === 'fight' || phase === 'over') {
-      for (const k of ['on', 'used', 'ord', 'go']) delete s[k];
+      for (const k of ['on', 'used', 'ord', 'go', 'lim', 'atkOk']) delete s[k];
       continue;
     }
+    if (s.away) continue;
     if (phase === 'start') {
       if (t === 'my-turn') {
         startOwnTurn(c, s);
@@ -353,7 +409,10 @@ export function summonsOnTurn(c, phase) {
       if (t === 'my-turn' && s.on) endOwnTurn(s);
       if (t === 'own-init' && s.on) endOwnTurn(s);
       if (t === 'after-me') startOwnTurn(c, s);
+      // фамильяр Договора цепи: отказ от атаки действует только в этом ходу
+      if (s.atkOk === 'react') delete s.atkOk;
     }
+    if (!s.go && !s.ord) delete s.lim;
   }
   c.dirty();
 }
@@ -370,27 +429,143 @@ export function summonTurn(c, cmd) {
   c.dirty();
 }
 
+/** Отказаться от одной своей атаки действием Атака (Договор цепи, Первичный спутник). @param {Ctx} c */
+function takeAttack(c) {
+  const t = c.st.turn;
+  if ((t.used?.atk || 0) > 0) t.used.atk--;
+  else {
+    c.spend('action');
+    t.used.atk = Math.max(0, (c.sheet().attacksPerAction || 1) - 1);
+  }
+}
+
 /**
- * summon.order {uid}: приказ призванному (стальной защитник, гомункул — бонусным действием; пушка — задействовать).
- * Один приказ — всем призванным тем же заклинанием или умением.
+ * summon.order {uid, how?}: приказ призванному (стальной защитник, гомункул — бонусным действием; пушка — задействовать;
+ * спутник Повелителя зверей — действием). Один приказ — всем призванным тем же заклинанием или умением.
+ * how 'bonus' — Исключительная дрессировка: бонусным действием только Рывок, Отход или Помощь; Наделение повелителя цепи:
+ * фамильяр атакует в свой ход. how 'forgo' — вместо одной своей атаки: Первичный спутник атакует, фамильяр Договора цепи
+ * атакует реакцией.
  * @param {Ctx} c @param {any} cmd
  */
 export function summonOrder(c, cmd) {
   const s = find(c, cmd.uid);
-  const order = orderOf(s);
-  if (order === 'none') c.no('no-order', 'Ему не нужен приказ: он слушается сам');
-  if (c.fight) {
-    if (!c.st.turn.me) c.no('not-my-turn', 'Приказ отдают в свой ход. Нажми «Мой ход», когда очередь дойдёт до тебя', { go: 'turn.start' });
-    if (s.ord || (turnOf(s) === 'my-turn' && s.go)) c.no('already', 'Приказ в этом ходу уже отдан');
-    c.spend(order);
+  const how = cmd.how;
+  if (how !== undefined && !(how in D.SUMMON_HOW)) c.no('bad', 'Приказ: обычный, «forgo» или «bonus»');
+  if (s.away) c.no('away', 'Фамильяр в кармане. Сначала позови его', { go: 'summon.away' });
+  if (c.fight && !c.st.turn.me) c.no('not-my-turn', 'Приказ отдают в свой ход. Нажми «Мой ход», когда очередь дойдёт до тебя', { go: 'turn.start' });
+  if (s.kind === 'familiar') {
+    familiarOrder(c, s, how);
+    return;
   }
+  const order = orderOf(s);
+  if (order === 'none') c.no('no-order', s.ride ? 'Под тобой он слушается сам: Рывок, Отход или Уклонение' : 'Ему не нужен приказ: он слушается сам');
+  if (how === 'bonus' && !(order === 'action' && hasFeat(c, 'exceptional-training'))) {
+    c.no('no-how', 'Бонусным действием приказывают с Исключительной дрессировкой (следопыт 7 уровня). Отдай приказ действием');
+  }
+  if (how === 'forgo' && !(s.kind === 'companion' && order === 'bonus')) c.no('no-how', 'Вместо своей атаки этому призванному не приказывают. Отдай обычный приказ');
+  if (c.fight) {
+    if (s.ord || (turnOf(s) === 'my-turn' && s.go)) c.no('already', 'Приказ в этом ходу уже отдан');
+    if (how === 'forgo') takeAttack(c);
+    else c.spend(how === 'bonus' ? 'bonus' : order);
+    // Повелитель зверей с Дополнительной атакой: приказав Атаку действием, вы сами атакуете оружием один раз
+    if (!how && order === 'action' && s.kind === 'companion' && (c.sheet().attacksPerAction || 1) > 1) c.st.turn.used.atk = 1;
+  }
+  const lim = how === 'bonus' ? 'move' : how === 'forgo' ? 'attack' : undefined;
   for (const o of c.st.sum) {
     if (o.via !== s.via) continue;
     if (turnOf(o) === 'my-turn') o.go = true;
     else o.ord = true;
+    if (lim) o.lim = lim;
+    else delete o.lim;
   }
-  c.emit('summon.order', { uid: s.uid });
+  c.emit('summon.order', { uid: s.uid, ...(how ? { how } : {}) });
   c.dirty();
+}
+
+/** Приказ фамильяру атаковать (Договор цепи, Наделение повелителя цепи). @param {Ctx} c @param {any} s @param {string|undefined} how */
+function familiarOrder(c, s, how) {
+  if (how === 'forgo') {
+    if (!s.chain) c.no('no-how', 'Фамильяр не атакует. Атаковать вместо вас может только фамильяр Договора цепи');
+  } else if (how === 'bonus') {
+    if (!s.invest) c.no('no-how', 'Приказ бонусным действием даёт воззвание «Наделение повелителя цепи»');
+  } else {
+    c.no('no-order', s.chain
+      ? 'Фамильяр слушается сам. Чтобы он атаковал, откажись от одной своей атаки'
+      : 'Фамильяр слушается сам и не атакует: он помогает, разведывает и передаёт заклинания касанием');
+  }
+  if (s.atkOk) c.no('already', 'Приказ атаковать уже отдан');
+  if (c.fight) {
+    if (how === 'forgo') takeAttack(c);
+    else c.spend('bonus');
+  }
+  s.atkOk = how === 'forgo' ? 'react' : 'turn';
+  c.emit('summon.order', { uid: s.uid, how });
+  c.dirty();
+}
+
+/** summon.ride {uid, off?}: сесть на скакуна или спешиться. Верхом он ходит в ваш ход: Рывок, Отход, Уклонение. @param {Ctx} c @param {any} cmd */
+export function summonRide(c, cmd) {
+  const s = find(c, cmd.uid);
+  const x = c.rules.creatures.get(s.id);
+  if (s.kind !== 'steed') c.no('not-steed', `На «${x.n}» верхом не ездят: это не скакун`);
+  if (cmd.off) {
+    if (!s.ride) c.no('already', 'Ты и так не верхом');
+    delete s.ride;
+    delete s.on;
+    delete s.used;
+  } else {
+    if (s.ride) c.no('already', 'Ты уже верхом');
+    if ((s.cond || []).some((/** @type {string} */ k) => NO_ACT.includes(k))) c.no('incapacitated', `«${x.n}» сейчас не может везти. Сними состояние, когда оно закончится`, { go: 'summon.cond' });
+    s.ride = true;
+    for (const k of ['ord', 'go', 'lim']) delete s[k];
+    // в бою: его инициатива теперь ваша; в ваш ход он действует сразу
+    if (c.fight && c.st.turn.me) {
+      s.on = true;
+      s.used = {};
+    } else delete s.on;
+  }
+  c.emit('summon.ride', { uid: s.uid, on: !cmd.off });
+  c.dirty();
+}
+
+/** summon.away {uid, off?}: фамильяр уходит в карманное измерение или возвращается (в бою — ваше действие). @param {Ctx} c @param {any} cmd */
+export function summonAway(c, cmd) {
+  const s = find(c, cmd.uid);
+  if (s.kind !== 'familiar') c.no('not-familiar', 'В карман прячется только фамильяр');
+  if (!cmd.off === !!s.away) c.no('already', s.away ? 'Фамильяр уже в кармане' : 'Фамильяр уже рядом');
+  if (c.fight) {
+    if (!c.st.turn.me) c.no('not-my-turn', 'Это делают в свой ход. Нажми «Мой ход»', { go: 'turn.start' });
+    c.spend('action');
+  }
+  if (cmd.off) delete s.away;
+  else {
+    s.away = true;
+    for (const k of ['on', 'used', 'ord', 'go', 'lim', 'atkOk']) delete s[k];
+  }
+  c.emit('summon.away', { uid: s.uid, on: !cmd.off });
+  c.dirty();
+}
+
+/**
+ * Заклинание с дальностью «касание» передаёт фамильяр (Поиск фамильяра): он должен быть в 100 футах от вас, тратит свою
+ * реакцию. Бросок атаки заклинанием — ваш.
+ * @param {Ctx} c @param {any} rec заклинание @param {string} uid
+ */
+export function touchBy(c, rec, uid) {
+  const s = find(c, uid);
+  const x = c.rules.creatures.get(s.id);
+  if (s.kind !== 'familiar') c.no('bad', `«${x.n}» не фамильяр: заклинание касанием передаёт только фамильяр`);
+  if (rec.range !== 'touch') c.no('not-touch', `У «${rec.n}» дальность не «касание»: фамильяр передаёт только такие заклинания`);
+  if (s.away) c.no('away', 'Фамильяр в кармане. Сначала позови его', { go: 'summon.away' });
+  if ((s.cond || []).some((/** @type {string} */ k) => NO_ACT.includes(k))) c.no('incapacitated', `«${x.n}» сейчас не может действовать. Наложи заклинание сам`);
+  if (c.fight) {
+    /** @type {any} */
+    const u = (s.used = s.used || {});
+    if (u.reaction) c.no('no-reaction', 'Реакция фамильяра уже потрачена. Она вернётся в начале его хода');
+    u.reaction = 1;
+  }
+  c.emit('summon.touch', { uid: s.uid, spell: rec.id });
+  c.out.by = s.uid;
 }
 
 // ——— действия призванного ———
@@ -415,7 +590,12 @@ function multiWith(x, id) {
  */
 function spendSum(c, s, x, a, o) {
   const name = x.n;
+  if (s.away) c.no('away', `«${name}» в кармане. Сначала позови его`, { go: 'summon.away' });
   if ((s.cond || []).some((/** @type {string} */ k) => NO_ACT.includes(k))) c.no('incapacitated', `«${name}» сейчас не может действовать. Сними состояние, когда оно закончится`, { go: 'summon.cond' });
+  // верхом: управляемый скакун — только Рывок, Отход, Уклонение
+  if (s.ride && !o.react && !(o.basic && ['dash', 'disengage', 'dodge'].includes(a.id))) {
+    c.no('ride', `Пока ты верхом, «${name}» только бежит, отходит или уклоняется. Спешься, чтобы он действовал сам`, { go: 'summon.ride' });
+  }
   if (!c.fight) return;
   /** @type {any} */
   const u = (s.used = s.used || {});
@@ -435,6 +615,13 @@ function spendSum(c, s, x, a, o) {
   if (orderOf(s) !== 'none' && !s.go && !(o.basic && a.id === 'dodge')) {
     c.no('order', `Сначала прикажи «${name}» (${orderOf(s) === 'bonus' ? 'бонусное действие' : 'действие'}). Без приказа он только уклоняется`, { go: 'summon.order' });
   }
+  // приказ бонусным действием (Исключительная дрессировка): Рывок, Отход или Помощь; вместо вашей атаки — только атака
+  if (s.go && s.lim === 'move' && !(o.basic && ['dash', 'disengage', 'help', 'dodge'].includes(a.id))) {
+    c.no('order-move', `Приказ бонусным действием: «${name}» бежит, отходит или помогает. Чтобы он атаковал, прикажи действием`, { go: 'summon.order' });
+  }
+  if (s.go && s.lim === 'attack' && !a.atk && !a.multi && !(o.basic && a.id === 'dodge')) {
+    c.no('order-attack', `Вместо твоей атаки «${name}» только атакует. Для другого действия прикажи бонусным действием`, { go: 'summon.order' });
+  }
   if (cost === 'bonus') {
     if (u.bonus) c.no('no-bonus', `Бонусное действие «${name}» уже потрачено`);
     u.bonus = 1;
@@ -442,14 +629,17 @@ function spendSum(c, s, x, a, o) {
   }
   // действие: мультиатака даёт несколько атак за одно действие
   const m = o.basic ? null : multiWith(x, a.id);
-  if (m) {
-    const allow = (m.multi.find((/** @type {any} */ y) => y.a === a.id)?.n);
+  // Звериная ярость: по приказу Атака одиночная атака спутника — дважды
+  const fury = !m && !o.basic && a.atk && s.atks !== undefined ? Math.floor(numOf(c, s, s.atks)) : 0;
+  if (m || fury > 1) {
+    const mid = m ? m.id : 'fury';
+    const allow = m ? (m.multi.find((/** @type {any} */ y) => y.a === a.id)?.n) : fury;
     const n = Math.floor(numOf(c, s, allow)); // «половина круга, вниз»
-    if (u.action && u.multi !== m.id) c.no('no-action', `Действие «${name}» уже потрачено`);
+    if (u.action && u.multi !== mid) c.no('no-action', `Действие «${name}» уже потрачено`);
     const done = u.atk?.[a.id] || 0;
     if (u.action && done >= n) c.no('no-action', `Все атаки «${name}» в этом ходу сделаны`);
     u.action = 1;
-    u.multi = m.id;
+    u.multi = mid;
     u.atk = { ...(u.atk || {}), [a.id]: done + 1 };
     return;
   }
@@ -484,7 +674,8 @@ function dmgType(c, s, d, type) {
 /** Бросить урон действия существа. @param {Ctx} c @param {any} s @param {any} a @param {{crit?:boolean, type?:string}} o */
 function rollDmg(c, s, a, o) {
   const sub = substOf(c, s);
-  return (a.dmg || []).map((/** @type {any} */ d) => c.dice(sub(String(d.d)), {
+  // спутник Повелителя зверей: бонус мастерства к урону (к первой части)
+  return (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => c.dice(sub(String(d.d)) + (s.pb && i === 0 ? ' + pb' : ''), {
     kind: 'dmg', of: a.id, tags: [dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: o.crit,
   }).id);
 }
@@ -505,8 +696,18 @@ export function summonAttack(c, cmd) {
     c.out.rolls = rollDmg(c, s, a, { crit: mode === 'crit', type: cmd.type });
     return;
   }
-  spendSum(c, s, x, a, { react: !!cmd.react });
-  const hit = numOf(c, s, a.hit);
+  // фамильяр сам не атакует: только по приказу Договора цепи (реакцией) или Наделения повелителя цепи (в свой ход)
+  let react = !!cmd.react;
+  if (s.kind === 'familiar') {
+    if (s.away) c.no('away', `«${x.n}» в кармане. Сначала позови его`, { go: 'summon.away' });
+    if (!s.atkOk) {
+      c.no('no-attack', s.chain || s.invest ? 'Фамильяр атакует только по приказу. Отдай приказ' : 'Фамильяр не атакует: он помогает, разведывает и передаёт заклинания касанием', s.chain || s.invest ? { go: 'summon.order' } : {});
+    }
+    if (s.atkOk === 'react') react = true;
+  }
+  spendSum(c, s, x, a, { react });
+  if (s.kind === 'familiar') delete s.atkOk;
+  const hit = numOf(c, s, a.hit) + (s.pb ? c.num('pb', ownerOf(s)) : 0);
   const conds = s.cond || [];
   const adv = [cmd.adv ?? 0];
   if (conds.some((/** @type {string} */ k) => ATK_DIS.includes(k))) adv.push(-1);

@@ -5,7 +5,7 @@
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need), а после события
 // говорит, что можно сейчас (offers): Щит после «по вам попали», Адское возмездие после урона, кары после попадания.
 
-import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS } from '../../format/dict.js';
+import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES } from '../../format/dict.js';
 import { offers } from '../../core/offers.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { featTexts } from '../../../texts/ru/features/index.js';
@@ -794,6 +794,7 @@ function needWord(ctx, f, v) {
   if (f === 'creature') return ctx.rules.creatures?.get?.(v)?.n || String(v);
   if (f.startsWith('pick.')) return pickWord(ctx, f.slice(5), v);
   if (f === 'type') return DAMAGE[/** @type {keyof typeof DAMAGE} */ (v)] || String(v);
+  if (f === 'as') return CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (v)] || String(v);
   if (f === 'slot') return `${roman(v)} круг`;
   if (f === 'skill') return SKILLS[/** @type {keyof typeof SKILLS} */ (v)]?.n || String(v);
   if (f === 'comp') return (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === v)?.name || ctx.rules.items.get((ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === v)?.id)?.n || String(v);
@@ -1166,6 +1167,18 @@ function spellStep(ctx, flow, a, rec, sp) {
 export function castButtons(ctx, box, rec, sp, done) {
   const wrap = el('div', 'tk-cast');
   const out = el('div', 'ft-note');
+  // заклинание касанием: передать через фамильяра (переключатель над кнопками)
+  const fam = touchFamiliar(ctx, rec);
+  /** @type {string|undefined} */
+  let by;
+  if (fam) {
+    const chip = byChip(fam, false, (on) => {
+      by = on ? fam.uid : undefined;
+      chip.classList.toggle('is-on', on);
+      chip.setAttribute('aria-pressed', String(on));
+    });
+    box.append(chip);
+  }
   box.append(wrap, out);
   /** @param {string} label @param {any} cmd */
   const add = (label, cmd) => {
@@ -1173,7 +1186,8 @@ export function castButtons(ctx, box, rec, sp, done) {
     go.textContent = label;
     wrap.append(go);
   };
-  const send = (/** @type {any} */ c) => {
+  const send = (/** @type {any} */ c0) => {
+    const c = by && c0.opts?.by === undefined ? { ...c0, opts: { ...(c0.opts || {}), by } } : c0;
     const foe = pickedFoe(ctx);
     const eff = rec.eff?.foe;
     const cmd = eff && foe && !c.opts?.foe ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
@@ -1197,6 +1211,24 @@ export function castButtons(ctx, box, rec, sp, done) {
     }
   }
   if (!wrap.childElementCount) wrap.append(el('p', 'drawer-foot', 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».'));
+}
+
+/** Фамильяр рядом, который передаст заклинание с дальностью «касание». @param {any} ctx @param {any} rec */
+export function touchFamiliar(ctx, rec) {
+  if (!rec || rec.range !== 'touch') return null;
+  return (ctx.sheet.sum || []).find((/** @type {any} */ s) => s.kind === 'familiar' && !s.away) || null;
+}
+
+/**
+ * Переключатель «Через фамильяра»: заклинание касанием передаёт он (его реакция, он в 100 футах от вас).
+ * @param {any} fam @param {boolean} on @param {(on: boolean) => void} flip
+ */
+function byChip(fam, on, flip) {
+  const b = btn('ft-chip ft-by', () => flip(b.getAttribute('aria-pressed') !== 'true'));
+  b.textContent = `Через фамильяра: ${fam.n} (его реакция)`;
+  b.setAttribute('aria-pressed', String(on));
+  if (on) b.classList.add('is-on');
+  return b;
 }
 
 // ——— заклинания и умения ———

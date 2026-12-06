@@ -487,7 +487,9 @@ export const COMMANDS = {
     'summon.cond': { n: 'состояние призванного', f: { uid: 'str', id: 'cond', off: 'bool?' } },
     'summon.attack': { n: 'атака призванного', f: { uid: 'str', with: 'id', mode: 'str?', adv: 'int?', react: 'bool?', type: 'dmg?' } },
     'summon.use': { n: 'действие призванного', f: { uid: 'str', act: 'id', type: 'dmg?' } },
-    'summon.order': { n: 'приказ призванному', f: { uid: 'str' } },
+    'summon.order': { n: 'приказ призванному', f: { uid: 'str', how: 'str?' } },
+    'summon.ride': { n: 'верхом на скакуне', f: { uid: 'str', off: 'bool?' } },
+    'summon.away': { n: 'фамильяр в кармане', f: { uid: 'str', off: 'bool?' } },
     'summon.turn': { n: 'ход призванных со своей инициативой', f: { uid: 'str' } },
     'level.up': { n: 'новый уровень', f: { entry: 'obj' } },
     'level.down': { n: 'отменить последний уровень', f: {} },
@@ -536,7 +538,10 @@ export const EVENTS = {
     'summon.out': { n: 'призванный ушёл', f: { uid: 'str', why: 'str?' } },
     'summon.hp': { n: 'хиты призванного', f: { uid: 'str', n: 'int', cur: 'int', res: 'str?' } },
     'summon.cond': { n: 'состояние призванного', f: { uid: 'str', id: 'cond', on: 'bool' } },
-    'summon.order': { n: 'приказ призванному', f: { uid: 'str' } },
+    'summon.order': { n: 'приказ призванному', f: { uid: 'str', how: 'str?' } },
+    'summon.ride': { n: 'верхом на скакуне', f: { uid: 'str', on: 'bool' } },
+    'summon.away': { n: 'фамильяр в кармане', f: { uid: 'str', on: 'bool' } },
+    'summon.touch': { n: 'заклинание через фамильяра', f: { uid: 'str', spell: 'id' } },
     'summon.turn': { n: 'ход призванных', f: { uid: 'str' } },
     turn: { n: 'ход', f: { phase: 'str', round: 'int?' } },
     surge: { n: 'волна дикой магии', f: { roll: 'int', row: 'id?', wait: 'bool?' } },
@@ -563,6 +568,12 @@ export const EVENTS = {
 };
 export const SUMMON_TURNS = { 'after-me': 'сразу после вас', 'own-init': 'своя инициатива', 'my-turn': 'в ваш ход' };
 export const SUMMON_ORDERS = { none: 'слушается сам', bonus: 'приказ бонусным действием', action: 'приказ действием' };
+export const SUMMON_KINDS = {
+    familiar: 'фамильяр: сам не атакует, передаёт заклинания касанием, прячется в карман',
+    steed: 'скакун: на нём можно ехать верхом',
+    companion: 'спутник класса',
+};
+export const SUMMON_HOW = { forgo: 'вместо одной своей атаки', bonus: 'бонусным действием' };
 export const BASIC_ACTS = [
     { id: 'dodge', n: 'Уклонение', cost: 'action', eff: { dur: '1 round', end: 'turn-start', mods: [{ k: 'dis.attacked' }, { k: 'adv.save-dex' }] }, note: 'если видите атакующего; пропадает, если недееспособны или скорость 0' },
     { id: 'dash', n: 'Рывок', cost: 'action', eff: { dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.mul', v: 2 }] }, note: 'ещё столько же перемещения в этот ход' },

@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/fight.js
-import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS } from '../../format/dict.js';
+import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES } from '../../format/dict.js';
 import { offers } from '../../core/offers.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { featTexts } from '../../../texts/ru/features/index.js';
@@ -820,6 +820,8 @@ function needWord(ctx, f, v) {
         return pickWord(ctx, f.slice(5), v);
     if (f === 'type')
         return DAMAGE[(v)] || String(v);
+    if (f === 'as')
+        return CREATURE_TYPES[(v)] || String(v);
     if (f === 'slot')
         return `${roman(v)} круг`;
     if (f === 'skill')
@@ -1198,17 +1200,28 @@ export function castButtons(ctx, box, rec, sp, done) {
     var _a;
     const wrap = el('div', 'tk-cast');
     const out = el('div', 'ft-note');
+    const fam = touchFamiliar(ctx, rec);
+    let by;
+    if (fam) {
+        const chip = byChip(fam, false, (on) => {
+            by = on ? fam.uid : undefined;
+            chip.classList.toggle('is-on', on);
+            chip.setAttribute('aria-pressed', String(on));
+        });
+        box.append(chip);
+    }
     box.append(wrap, out);
     const add = (label, cmd) => {
         const go = btn('go', () => send(cmd));
         go.textContent = label;
         wrap.append(go);
     };
-    const send = (c) => {
-        var _a, _b;
+    const send = (c0) => {
+        var _a, _b, _c;
+        const c = by && ((_a = c0.opts) === null || _a === void 0 ? void 0 : _a.by) === undefined ? { ...c0, opts: { ...(c0.opts || {}), by } } : c0;
         const foe = pickedFoe(ctx);
-        const eff = (_a = rec.eff) === null || _a === void 0 ? void 0 : _a.foe;
-        const cmd = eff && foe && !((_b = c.opts) === null || _b === void 0 ? void 0 : _b.foe) ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
+        const eff = (_b = rec.eff) === null || _b === void 0 ? void 0 : _b.foe;
+        const cmd = eff && foe && !((_c = c.opts) === null || _c === void 0 ? void 0 : _c.foe) ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
         const r = ctx.play(cmd);
         if (r.no) {
             if (r.no.need) {
@@ -1236,6 +1249,19 @@ export function castButtons(ctx, box, rec, sp, done) {
     }
     if (!wrap.childElementCount)
         wrap.append(el('p', 'drawer-foot', 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».'));
+}
+export function touchFamiliar(ctx, rec) {
+    if (!rec || rec.range !== 'touch')
+        return null;
+    return (ctx.sheet.sum || []).find((s) => s.kind === 'familiar' && !s.away) || null;
+}
+function byChip(fam, on, flip) {
+    const b = btn('ft-chip ft-by', () => flip(b.getAttribute('aria-pressed') !== 'true'));
+    b.textContent = `Через фамильяра: ${fam.n} (его реакция)`;
+    b.setAttribute('aria-pressed', String(on));
+    if (on)
+        b.classList.add('is-on');
+    return b;
 }
 function fightSpell(rec) {
     var _a;
