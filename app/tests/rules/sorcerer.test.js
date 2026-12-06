@@ -24,7 +24,7 @@ const rules = makeRules(bundle);
 const PENDING = {
   spells: Object.values(DRUID_SPELLS_LATER).flat(),
   items: [],
-  creatures: ['dire-wolf', ...CREATURES_LATER],
+  creatures: [...CREATURES_LATER],
 };
 
 const ORIGINS = ['draconic-bloodline', 'wild-magic', 'divine-soul', 'shadow-magic', 'storm-sorcery', 'aberrant-mind', 'clockwork-soul', 'lunar-sorcery'];

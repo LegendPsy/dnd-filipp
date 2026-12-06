@@ -106,7 +106,7 @@ export const artillerist = {
         {
             id: 'eldritch-cannon', n: 'Мистическая пушка', en: 'Eldritch Cannon',
             acts: [
-                { id: 'eldritch-cannon', n: 'Создать мистическую пушку', cost: 'action', use: LONG1, payAlt: [{ slot: 1 }], range: 5, eff: { id: 'eldritch-cannon', dur: '1 h' }, note: 'вид пушки — огнемёт, силовая баллиста или защитник; КД 18, хиты 5 × уровень изобретателя; одна пушка (с 15 уровня две); убрать — действием; «Починка» лечит ей 2к6' },
+                { id: 'eldritch-cannon', n: 'Создать мистическую пушку', cost: 'action', use: LONG1, payAlt: [{ slot: 1 }], range: 5, eff: { id: 'eldritch-cannon', dur: '1 h' }, summon: { creature: 'eldritch-cannon', turn: 'my-turn' }, note: 'вид пушки — огнемёт, силовая баллиста или защитник; КД 18, хиты 5 × уровень изобретателя; одна пушка (с 15 уровня две); убрать — действием; «Починка» лечит ей 2к6' },
                 { id: 'cannon-flamethrower', n: 'Пушка: огнемёт', cost: 'bonus', if: CANNON, area: { shape: 'cone', size: 15 }, save: { ab: 'dex', half: true }, dmg: [{ d: CANNON_DIE, t: 'fire' }], note: 'конус от пушки; горючие бесхозные предметы загораются; вы в 60 футах от пушки' },
                 { id: 'cannon-force-ballista', n: 'Пушка: силовая баллиста', cost: 'bonus', if: CANNON, atk: 'ranged-spell', range: 120, tgt: { n: 1 }, dmg: [{ d: CANNON_DIE, t: 'force' }], note: 'дальность — от пушки; попавшее существо отлетает от пушки на 5 футов' },
                 { id: 'cannon-protector', n: 'Пушка: защитник', cost: 'bonus', if: CANNON, area: { shape: 'emanation', size: 10 }, thp: '(step(clvl, 3:1, 9:2))d8 + max(1, mod.int)', note: 'пушке и выбранным существам в 10 футах от неё; с 9 уровня ещё 1к8' },
@@ -138,7 +138,7 @@ export const battleSmith = {
         {
             id: 'steel-defender', n: 'Стальной защитник', en: 'Steel Defender',
             acts: [
-                { id: 'steel-defender', n: 'Создать стального защитника', cost: 'free', when: 'rest-long', note: 'существо ждёт тредов существ; нужны инструменты кузнеца; прежний защитник гибнет' },
+                { id: 'steel-defender', n: 'Создать стального защитника', cost: 'free', when: 'rest-long', summon: { creature: 'steel-defender', order: 'bonus' }, note: 'нужны инструменты кузнеца; прежний защитник гибнет; ходит сразу после вас, без приказа только Уклоняется' },
                 { id: 'steel-defender-command', n: 'Приказ защитнику', cost: 'bonus', note: 'защитник делает действие из своего блока или другое; без приказа — Уклонение (если вы недееспособны — любое)' },
                 { id: 'steel-defender-revive', n: 'Оживить защитника', cost: 'action', pay: [{ slot: 1 }], range: 5, note: 'умер не больше часа назад; нужны инструменты кузнеца; оживает через минуту с полными хитами' },
             ],

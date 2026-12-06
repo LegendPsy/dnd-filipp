@@ -132,6 +132,7 @@ export {};
  * @property {Formula} [n]
  * @property {Formula} [mul]                               множитель (ячейка выше)
  * @property {Formula} [thp]                               временные хиты призванного (считает призвавший)
+ * @property {Num} [hp]                                    хиты призванного вместо блока существа (зомби «Грибного заражения»: 1)
  * @property {'after-me'|'own-init'|'my-turn'} [turn]      как ходит: сразу после вас (по умолчанию), своя инициатива, в ваш ход
  * @property {'none'|'bonus'|'action'} [order]            чего стоит приказ (без приказа — только Уклонение); по умолчанию none
  * @property {string[]} [tags]
@@ -360,15 +361,16 @@ export {};
  */
 
 /**
- * Существо (облики, призыв, звери друида). cr: null — призванный дух без показателя опасности.
+ * Существо (облики, призыв, звери друида). cr: null — призванный дух без показателя опасности;
+ * у него бонусы спасбросков, навыков и пассивное Восприятие могут быть формулами от призвавшего: '2 + pb'.
  * @typedef {Base & {
  *   size: string, type: string, align: string,
  *   ac: Num, acNote?: string, hp: Formula, hd?: Formula,
  *   speed: Record<string, number|boolean>,
  *   ab: Record<string, number>,
- *   saves?: Record<string, number>, skills?: Record<string, number>,
+ *   saves?: Record<string, Num>, skills?: Record<string, Num>,
  *   res?: string[]|string, imm?: string[], vuln?: string[], cimm?: string[],
- *   senses: Record<string, number>, langs?: string[],
+ *   senses: Record<string, Num>, langs?: string[],
  *   cr: number|null, xp?: number, pb?: Num,
  *   traits?: Feature[], actions?: Act[], bonus?: Act[], reactions?: Act[],
  *   legendary?: {n:number, acts:Act[]}, choose?: Choice[]

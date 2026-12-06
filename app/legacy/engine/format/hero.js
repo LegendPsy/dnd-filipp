@@ -1041,7 +1041,7 @@ function state(r, hero, rules, w) {
     const uids = new Set();
     for (const [j, x] of (s.sum || []).entries()) {
         const p = `state.sum[${j}]`;
-        if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts', 'slot', 'cls', 'pick', 'turn', 'order', 'on', 'used', 'ord', 'go', 'cond', 'uses', 'rc']))
+        if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts', 'slot', 'cls', 'pick', 'turn', 'order', 'on', 'used', 'ord', 'go', 'cond', 'uses', 'rc', 'hpMax']))
             continue;
         if (x.slot !== undefined && !(isInt(x.slot) && x.slot >= 0 && x.slot <= 9))
             r.add(p + '.slot', 'круг 0–9');
