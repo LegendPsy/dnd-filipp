@@ -1217,7 +1217,7 @@ export function castButtons(ctx, box, rec, sp, done) {
         wrap.append(go);
     };
     const send = (c0) => {
-        var _a, _b, _c;
+        var _a, _b, _c, _d;
         const c = by && ((_a = c0.opts) === null || _a === void 0 ? void 0 : _a.by) === undefined ? { ...c0, opts: { ...(c0.opts || {}), by } } : c0;
         const foe = pickedFoe(ctx);
         const eff = (_b = rec.eff) === null || _b === void 0 ? void 0 : _b.foe;
@@ -1232,6 +1232,11 @@ export function castButtons(ctx, box, rec, sp, done) {
             return;
         }
         ctx.redraw();
+        if ((_d = r.out) === null || _d === void 0 ? void 0 : _d.ask) {
+            wrap.replaceChildren();
+            askThen(ctx, out, r.out.ask, done);
+            return;
+        }
         done(r, cmd);
     };
     if (!rec.lvl || ((sp === null || sp === void 0 ? void 0 : sp.how) === 'innate' && !sp.res))
@@ -1249,6 +1254,22 @@ export function castButtons(ctx, box, rec, sp, done) {
     }
     if (!wrap.childElementCount)
         wrap.append(el('p', 'drawer-foot', 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».'));
+}
+export function askThen(ctx, out, ask, done) {
+    const send = (c) => {
+        const r = ctx.play(c);
+        if (r.no) {
+            if (r.no.need) {
+                askNeed(ctx, out, r.no, c, send);
+                return;
+            }
+            noLine(ctx, out, r.no, () => { });
+            return;
+        }
+        ctx.redraw();
+        done(r, c);
+    };
+    askNeed(ctx, out, { n: ask.n, need: ask.need }, ask.cmd, send);
 }
 export function touchFamiliar(ctx, rec) {
     if (!rec || rec.range !== 'touch')
@@ -1367,7 +1388,7 @@ function moreCard(ctx, x) {
         b.classList.add('is-spent');
     return b;
 }
-const TRIG_SHORT = { hit: 'по вам попали', 'hit-melee': 'по вам попали', damage: 'вас ранили', 'damage-elemental': 'урон стихией', 'see-cast': 'враг колдует', 'magic-missile': 'в вас Волшебная стрела', attacked: 'вас атакуют', zero: 'хиты на нуле', 'fail-save': 'провал спасброска', 'ally-hit': 'по союзнику попали', leave: 'враг уходит' };
+const TRIG_SHORT = { hit: 'по вам попали', 'hit-melee': 'по вам попали', damage: 'вас ранили', 'damage-elemental': 'урон стихией', 'see-cast': 'враг колдует', 'magic-missile': 'в вас Волшебная стрела', attacked: 'вас атакуют', zero: 'хиты на нуле', 'fail-save': 'провал спасброска', save: 'враг заставил делать спасбросок', 'ally-hit': 'по союзнику попали', leave: 'враг уходит' };
 function moreAllSheet(ctx, list) {
     ctx.drawer.show({
         title: 'Заклинания и умения', sub: `${list.length} в бою`,

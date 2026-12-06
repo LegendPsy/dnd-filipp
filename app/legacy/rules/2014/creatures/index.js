@@ -8,5 +8,6 @@ import { summoned } from './summoned.js';
 import { spirits } from './spirits.js';
 import { companions } from './companions.js';
 import { fiends } from './fiends.js';
+import { devils } from './devils.js';
 import { elementalsHigh } from './elementals-high.js';
-export const creatures = [...beasts, ...beastsBig, ...srdOther, ...elementalsFey, ...summoned, ...spirits, ...companions, ...fiends, ...elementalsHigh];
+export const creatures = [...beasts, ...beastsBig, ...srdOther, ...elementalsFey, ...summoned, ...spirits, ...companions, ...fiends, ...devils, ...elementalsHigh];

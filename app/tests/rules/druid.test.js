@@ -217,10 +217,10 @@ test('Круг Снов: запас к6 = уровень друида, Скры�
   assert.equal(r.hero.state.hp.temp, 3, 'временный хит за каждую кость');
 });
 
-test('Круг Пастыря: Сильван, Разговор с животными по желанию, дух-тотем раз до короткого отдыха', () => {
+test('Круг Пастыря: Сильван без заклинания «Разговор с животными», дух-тотем раз до короткого отдыха', () => {
   const { sh, hero } = at('circle-of-the-shepherd', 2);
   assert.ok(sh.langs.includes('sylvan'));
-  assert.ok(sh.spells.some((/** @type {any} */ x) => x.id === 'speak-with-animals'));
+  assert.ok(!sh.spells.some((/** @type {any} */ x) => x.id === 'speak-with-animals'), 'звери понимают речь, но заклинания нет');
   assert.equal(sh.res['spirit-totem'].max, 1);
   const r = run(hero, [{ t: 'use', act: 'spirit-totem-bear' }]);
   assert.equal(refused(r.hero, { t: 'use', act: 'spirit-totem-hawk' }), 'no-res');
@@ -228,10 +228,10 @@ test('Круг Пастыря: Сильван, Разговор с животн�
   assert.equal(act(at('circle-of-the-shepherd', 14).sh, 'faithful-summons').spell, 'conjure-animals');
 });
 
-test('Круг Спор: Ореол 1к4 → 2к4 → 3к4 → 4к4, вдвое при сущности; сущность 4 врем. хита за уровень; Грибное тело', () => {
+test('Круг Спор: Ореол 1к4 → 1к6 → 1к8 → 1к10, кость дважды при сущности; сущность 4 врем. хита за уровень; Грибное тело', () => {
   const dice = (/** @type {number} */ L, /** @type {string} */ id) => act(at('circle-of-spores', L).sh, id)?.dmg?.[0]?.d;
-  assert.deepEqual([2, 6, 10, 14].map((L) => dice(L, 'halo-of-spores')), ['1d4', '2d4', '3d4', '4d4']);
-  assert.deepEqual([2, 14].map((L) => dice(L, 'halo-of-spores-symbiotic')), ['2d4', '8d4']);
+  assert.deepEqual([2, 6, 10, 14].map((L) => dice(L, 'halo-of-spores')), ['1d4', '1d6', '1d8', '1d10']);
+  assert.deepEqual([2, 14].map((L) => dice(L, 'halo-of-spores-symbiotic')), ['2d4', '2d10']);
   const { hero, sh } = at('circle-of-spores', 6);
   assert.equal(Number(act(sh, 'symbiotic-entity').thp), 24);
   const r = run(hero, [{ t: 'use', act: 'symbiotic-entity' }]);

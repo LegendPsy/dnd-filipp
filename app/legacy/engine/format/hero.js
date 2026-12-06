@@ -866,7 +866,7 @@ function abilities(r, b) {
 function state(r, hero, rules, w) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
     const s = hero.state;
-    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'turn', 'prep', 'modes', 'surge', 'book', 'dice', 'foes']))
+    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'surge', 'book', 'dice', 'foes']))
         return;
     for (const [k, v] of Object.entries(s.dice || {}))
         if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20))
@@ -1042,7 +1042,7 @@ function state(r, hero, rules, w) {
     for (const [j, x] of (s.sum || []).entries()) {
         const p = `state.sum[${j}]`;
         if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts', 'slot', 'cls', 'pick', 'turn', 'order', 'on', 'used', 'ord', 'go', 'cond', 'uses', 'rc', 'hpMax',
-            'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk']))
+            'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left']))
             continue;
         if (x.kind !== undefined && !(x.kind in D.SUMMON_KINDS))
             r.add(p + '.kind', `«${x.kind}» — нет такого вида призванного`);
@@ -1052,7 +1052,7 @@ function state(r, hero, rules, w) {
             r.add(p + '.lim', 'приказ: move или attack');
         if (x.atkOk !== undefined && !['react', 'turn'].includes(x.atkOk))
             r.add(p + '.atkOk', 'атака фамильяра: react или turn');
-        for (const k of ['pb', 'chain', 'invest', 'ride', 'away'])
+        for (const k of ['pb', 'chain', 'invest', 'ride', 'away', 'loose', 'free'])
             if (x[k] !== undefined && x[k] !== true)
                 r.add(`${p}.${k}`, 'только true');
         if (x.slot !== undefined && !(isInt(x.slot) && x.slot >= 0 && x.slot <= 9))
@@ -1071,7 +1071,18 @@ function state(r, hero, rules, w) {
             r.add(p, `существа «${x.id}» нет`);
         if (!acts.has(x.via) && !rules.spells.has(x.via))
             r.add(p + '.via', `«${x.via}» — у героя нет такого умения или заклинания`);
+        if (x.left !== undefined && !/^\d+ (round|min|h)$/.test(String(x.left)))
+            r.add(p + '.left', 'срок: «3 round», «10 min», «1 h»');
         hpOk(p + '.hp', x.hp);
+    }
+    for (const [via, g] of Object.entries(s.sumRoll || {})) {
+        const p = `state.sumRoll.${via}`;
+        if (!shape(r, p, g, ['d', 'cr', 'n'], ['slot', 'cls']))
+            continue;
+        if (!rules.spells.has(via) && !acts.has(via))
+            r.add(p, `«${via}» — у героя нет такого заклинания`);
+        if (!(isInt(g.n) && g.n > 0))
+            r.add(p + '.n', 'сколько — целое больше 0');
     }
     if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me']) && !(isInt(s.turn.round) && s.turn.round >= 0))
         r.add('state.turn.round', 'раунд с 0');

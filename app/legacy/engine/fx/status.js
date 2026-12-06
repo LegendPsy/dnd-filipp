@@ -49,6 +49,7 @@ export const ANSWER = {
     'summon.away': { how: 'number' },
     'summon.touch': { how: 'number' },
     'summon.turn': { how: 'number' },
+    'summon.loose': { how: 'number' },
     turn: { how: 'number' },
     surge: { how: 'dice', later: true },
     use: { how: 'number', later: true },

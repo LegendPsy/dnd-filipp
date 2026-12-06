@@ -26,7 +26,11 @@ export function breakConc(c, why) {
   c.emit('conc.break', { id: conc.id });
   for (const a of gone) c.emit('act.off', { id: a.id });
   // призванные этим заклинанием уходят вместе с ним
-  summonsGone(c, [conc.id, ...gone.map((/** @type {any} */ a) => a.id)]);
+  // early — оборвалась раньше срока (не кончилось время): по правилу «вне контроля» призванный может остаться
+  /** @type {Record<string, string|undefined>} */
+  const left = {};
+  for (const a of gone) left[a.id] = a.left;
+  summonsGone(c, [conc.id, ...gone.map((/** @type {any} */ a) => a.id)], { early: why !== 'time', left });
   if (why) c.out.concWhy = why;
   c.dirty();
   return { conc, acts: gone };

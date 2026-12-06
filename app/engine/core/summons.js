@@ -26,11 +26,23 @@
 //               «Котла Таши» (приказ бонусным действием или вместо одной своей атаки). atks — сколько атак по приказу Атака
 //               (Звериная ярость: две).
 // group — одновременно один из группы (скакун и высший скакун, один фамильяр, один спутник).
+//
+// Бросок при призыве (summon.roll, «Призыв низших демонов»): к6 по строкам table {lo, hi, cr, n} решает, сколько и какой силы;
+// заклинание накладывается без выбора существа, выпавшее лежит в state.sumRoll[via], а кого призвать, игрок выбирает
+// следующей командой summon.add (ядро кладёт подсказку в c.out.ask).
+// Вне контроля (summon.loose, state.sum[].loose): призванный не слушается приказов.
+//   start — сразу (низшие демоны враждебны всем, даже вам);
+//   save  — в конце каждого своего хода спасбросок этой характеристикой против Сл ваших заклинаний, успех — вне контроля
+//           до конца заклинания (высший демон);
+//   conc  — концентрация прервалась раньше срока: вне контроля (элементаль);
+//   cmd   — вне контроля по команде summon.loose (дьявол Адского зова: проверка Харизмы против его Проницательности провалена);
+//   stay  — сколько вышедший из-под контроля остаётся, если концентрация кончилась раньше срока: '1d6 round', '3d6 min'
+//           или 'left' (сколько оставалось заклинанию). Такой призванный free: заклинания уже нет, он уходит по своему left.
 
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { makeSubst } from './mods.js';
-import { d20Total } from './ctx.js';
+import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -91,6 +103,24 @@ export function summonMeta(sum) {
 
 const SIZE_ORDER = Object.keys(D.SIZES);
 
+/** Правило «вне контроля» заклинания или умения, которым призван. @param {Ctx} c @param {string} via */
+export function looseRule(c, via) {
+  return c.rules.spells.get(via)?.summon?.loose ?? c.rules.acts.get(via)?.a?.summon?.loose;
+}
+
+/** Существа на выбор: вид, подвид, размер и ПО не выше cap. @param {Ctx} c @param {any} sum @param {number} cap */
+function fromList(c, sum, cap) {
+  const big = sum.from.size !== undefined ? SIZE_ORDER.indexOf(sum.from.size) : SIZE_ORDER.length;
+  return [...c.rules.creatures.values()]
+    .filter((/** @type {any} */ x) => x.type === sum.from.type && (sum.from.sub === undefined || x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
+    .map((/** @type {any} */ x) => x.id);
+}
+
+/** ПО словами: 0.25 → «1/4». @param {number} cr */
+function crWord(cr) {
+  return cr === 0.125 ? '1/8' : cr === 0.25 ? '1/4' : cr === 0.5 ? '1/2' : String(cr);
+}
+
 // ——— призыв ———
 
 /**
@@ -98,10 +128,12 @@ const SIZE_ORDER = Object.keys(D.SIZES);
  * creature — одно существо или список на выбор; from + table — выбор по виду и показателю опасности
  * (Призыв животных: одно ПО 2, два ПО 1, четыре ПО 1/2, восемь ПО 1/4; ×mul от ячейки).
  * @param {Ctx} c @param {any} sum запись summon @param {any} opts {creature?, pick?} @param {any} owner @param {Record<string, number>} more
- * @returns {{creature:string, n:number, pick?:Record<string,string>}}
+ * @returns {{creature:string, n:number, pick?:Record<string,string>, roll?:boolean}}
  */
 export function summonPlan(c, sum, opts, owner, more) {
   const rules = c.rules;
+  // сколько и какой силы — решает бросок после оплаты (summonRoll), кого — следующая команда summon.add
+  if (sum.roll) return { creature: '', n: 0, roll: true };
   /** @type {string[]|null} */
   let list = sum.creature ? /** @type {string[]} */ ([]).concat(sum.creature) : null;
   // облики, которые даёт умение героя (Договор цепи: бес, псевдодракон, квазит, спрайт)
@@ -113,10 +145,7 @@ export function summonPlan(c, sum, opts, owner, more) {
   if (list) from = list;
   else if (sum.from) {
     const cap = sum.from.cr !== undefined ? c.num(sum.from.cr, owner, more) : Math.max(...(sum.table || [{ cr: 30 }]).map((/** @type {any} */ t) => t.cr));
-    const big = sum.from.size !== undefined ? SIZE_ORDER.indexOf(sum.from.size) : SIZE_ORDER.length;
-    from = [...rules.creatures.values()]
-      .filter((/** @type {any} */ x) => x.type === sum.from.type && (sum.from.sub === undefined || x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
-      .map((/** @type {any} */ x) => x.id);
+    from = fromList(c, sum, cap);
   }
   if (!id) c.no('need', 'Кого призвать?', { need: { field: 'creature', n: 'Существо', from } });
   if (!from.includes(id)) {
@@ -148,7 +177,7 @@ export function summonPlan(c, sum, opts, owner, more) {
     }
     pick[ch.id] = v;
   }
-  /** @type {{creature:string, n:number, pick?:Record<string,string>, as?:string}} */
+  /** @type {{creature:string, n:number, pick?:Record<string,string>, as?:string, roll?:boolean}} */
   const out = { creature: id, n };
   if (Object.keys(pick).length) out.pick = pick;
   // дух в облике зверя: небожитель, фея или исчадие (у фамильяра — только звериные облики)
@@ -158,6 +187,31 @@ export function summonPlan(c, sum, opts, owner, more) {
     if (v !== x.type) out.as = v;
   }
   return out;
+}
+
+/**
+ * Бросок призыва после оплаты (Призыв низших демонов): к6 по таблице — сколько существ и какого ПО. Выпавшее ждёт
+ * в state.sumRoll[via], пока игрок не выберет существо командой summon.add; c.out.ask — готовый вопрос для экрана.
+ * @param {Ctx} c @param {any} sum @param {string} via @param {any} owner @param {Record<string, number>} more
+ * @param {{slot?:number, cls?:string}} meta
+ */
+export function summonRoll(c, sum, via, owner, more, meta) {
+  const e = c.dice(String(sum.roll), { kind: 'summon', of: via });
+  const row = (sum.table || []).find((/** @type {any} */ t) => e.total >= t.lo && e.total <= t.hi);
+  if (!row) c.no('bad', 'Выпавшего числа нет в таблице заклинания');
+  let n = row.n;
+  if (sum.mul !== undefined) n *= c.num(sum.mul, owner, more);
+  /** @type {any} */
+  const got = { d: e.total, cr: row.cr, n };
+  if (meta.slot) got.slot = meta.slot;
+  if (meta.cls) got.cls = meta.cls;
+  c.st.sumRoll = { ...(c.st.sumRoll || {}), [via]: got };
+  c.out.ask = {
+    n: `Выпало ${e.total}: придут ${n} с показателем опасности не выше ${crWord(row.cr)}. Кого призвать? (по книге выбирает мастер)`,
+    need: { field: 'creature', n: 'Существо', from: fromList(c, sum, row.cr) },
+    cmd: { t: 'summon.add', via },
+  };
+  c.dirty();
 }
 
 /**
@@ -186,6 +240,7 @@ export function putSummons(c, o) {
   if (order !== ORDER_DEFAULT) proto.order = order;
   if (o.opts) proto.opts = o.opts;
   for (const k of /** @type {const} */ (['kind', 'group', 'as', 'pb', 'hpMin', 'atks'])) if (o[k] !== undefined) proto[k] = o[k];
+  if (looseRule(c, o.via)?.start) proto.loose = true;
   if (o.kind === 'familiar') {
     if (hasFeat(c, 'pact-of-the-chain')) proto.chain = true;
     if (hasFeat(c, 'investment-of-the-chain-master')) proto.invest = true;
@@ -223,6 +278,10 @@ export function summonAdd(c, cmd) {
   if (!rec && !act) c.no('none', 'Призвать можно только своим заклинанием или умением');
   const raw = rec?.summon ?? c.rules.acts.get(cmd.via)?.a?.summon;
   if (!raw && !(rec?.tags || []).includes('summon')) c.no('none', `«${rec?.n ?? act?.n}» никого не призывает. Выбери заклинание или умение призыва`);
+  if (raw?.roll) {
+    rolledAdd(c, cmd, raw);
+    return;
+  }
   const x = c.rules.creatures.get(cmd.creature);
   if (!x) c.no('unknown', 'Такого существа нет в правилах');
   /** @type {Record<string,string>} */
@@ -236,6 +295,21 @@ export function summonAdd(c, cmd) {
     creature: x.id, n: cmd.n ?? 1, via: cmd.via, slot: cmd.slot ?? rec?.lvl, cls: act?.src?.cls,
     pick: Object.keys(pick).length ? pick : undefined, turn: raw?.turn, order: raw?.order, opts: cmd.opts, ...(raw ? summonMeta(raw) : {}),
   });
+}
+
+/** summon.add после броска призыва: существо из выпавшей строки, число — по броску. @param {Ctx} c @param {any} cmd @param {any} raw */
+function rolledAdd(c, cmd, raw) {
+  const got = c.st.sumRoll?.[cmd.via];
+  if (!got) c.no('no-roll', 'Сначала наложи заклинание: кубик решит, сколько их придёт', { go: 'cast' });
+  const from = fromList(c, raw, got.cr);
+  if (!cmd.creature || !from.includes(cmd.creature)) {
+    c.no('need', `Выпало ${got.d}: нужен один вид с показателем опасности не выше ${crWord(got.cr)}`, { need: { field: 'creature', n: 'Существо', from } });
+  }
+  const rest = { ...c.st.sumRoll };
+  delete rest[cmd.via];
+  if (Object.keys(rest).length) c.st.sumRoll = rest;
+  else delete c.st.sumRoll;
+  putSummons(c, { creature: cmd.creature, n: got.n, via: cmd.via, slot: got.slot, cls: got.cls, turn: raw.turn, order: raw.order, fresh: true, ...summonMeta(raw) });
 }
 
 /** summon.end {uid}: призванный ушёл (отпустили, исчез по слову мастера). @param {Ctx} c @param {any} cmd */
@@ -255,10 +329,101 @@ function dropOne(c, uid, why) {
 
 /**
  * Заклинание или умение кончилось (концентрация, длительность): его призванные уходят вместе с ним.
- * @param {Ctx} c @param {string[]} ids id действующих эффектов, которые ушли
+ * early — концентрация прервалась раньше срока: по правилу «вне контроля» (loose) призванный выходит из-под контроля
+ * (элементаль) и, если уже вне контроля, остаётся на время stay (высший демон 1к6 раундов, дьявол 3к6 минут, элементаль —
+ * сколько оставалось заклинанию). left — сколько оставалось заклинанию.
+ * @param {Ctx} c @param {string[]} ids id действующих эффектов, которые ушли @param {{early?: boolean, left?: Record<string, string|undefined>}} [o]
  */
-export function summonsGone(c, ids) {
-  for (const s of [...(c.st.sum || [])]) if (ids.includes(s.via)) dropOne(c, s.uid, 'spell');
+export function summonsGone(c, ids, o = {}) {
+  if (c.st.sumRoll) {
+    for (const id of ids) delete c.st.sumRoll[id];
+    if (!Object.keys(c.st.sumRoll).length) delete c.st.sumRoll;
+  }
+  /** @type {Record<string, string|undefined>} */
+  const stayBy = {};
+  for (const s of [...(c.st.sum || [])]) {
+    if (s.free || !ids.includes(s.via)) continue;
+    const rule = o.early ? looseRule(c, s.via) : undefined;
+    if (rule?.conc && !s.loose) {
+      s.loose = true;
+      c.emit('summon.loose', { uid: s.uid, on: true });
+    }
+    if (rule?.stay && s.loose) {
+      // один бросок на всех призванных этим заклинанием
+      if (!(s.via in stayBy)) stayBy[s.via] = stayTime(c, rule.stay, o.left?.[s.via], s.via);
+      const left = stayBy[s.via];
+      if (left) {
+        s.free = true;
+        s.left = left;
+        c.dirty();
+        continue;
+      }
+    }
+    dropOne(c, s.uid, 'spell');
+  }
+}
+
+/** Сколько остаётся вышедший из-под контроля: 'left' — остаток заклинания, иначе бросок '1d6 round'. @param {Ctx} c @param {string} stay @param {string|undefined} left @param {string} via */
+function stayTime(c, stay, left, via) {
+  if (stay === 'left') return durSecs(left) ? left : undefined;
+  const m = /^(.+) (round|min|h)$/.exec(stay);
+  if (!m) return undefined;
+  const n = c.dice(m[1], { kind: 'summon', of: via }).total;
+  return n > 0 ? `${n} ${m[2]}` : undefined;
+}
+
+/** Прошло время: оставшиеся без заклинания (free) уходят по своему сроку. @param {Ctx} c @param {number} secs */
+export function summonsTick(c, secs) {
+  for (const s of [...(c.st.sum || [])]) {
+    if (!s.free) continue;
+    const left = durSecs(s.left);
+    if (left === null) continue;
+    if (left - secs > 0) s.left = durText(left - secs);
+    else dropOne(c, s.uid, 'time');
+  }
+}
+
+/**
+ * summon.loose {uid, off?}: призванный вышел из-под контроля (дьявол Адского зова: проверка Харизмы против его Мудрости
+ * (Проницательности) провалена — он больше не обязан слушаться). off — ошибка, вернуть. Все призванные тем же заклинанием.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function summonLoose(c, cmd) {
+  const s = find(c, cmd.uid);
+  const rule = looseRule(c, s.via);
+  if (!rule) c.no('no-loose', 'Этот призванный всегда слушается тебя');
+  if (rule.start) c.no('always', 'Он враждебен всем с самого призыва');
+  for (const o of c.st.sum) {
+    if (o.via !== s.via || o.free) continue;
+    if (cmd.off) delete o.loose;
+    else o.loose = true;
+    delete o.ord;
+    delete o.go;
+  }
+  c.emit('summon.loose', { uid: s.uid, on: !cmd.off });
+  c.dirty();
+}
+
+/**
+ * Конец хода призванного: спасбросок «вне контроля» (высший демон — Харизмой против Сл ваших заклинаний; успех —
+ * вне контроля до конца заклинания). @param {Ctx} c @param {any} s
+ */
+function looseSave(c, s) {
+  const rule = looseRule(c, s.via);
+  if (!rule?.save || s.loose || s.free) return;
+  const x = c.rules.creatures.get(s.id);
+  const ab = rule.save;
+  const mod = x.saves?.[ab] ?? Math.floor(((x.ab?.[ab] ?? 10) - 10) / 2);
+  const r = rollD20({ adv: 0 }, c.src);
+  /** @type {any} */
+  const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: 0, of: s.id, tags: [s.uid], dc: numOf(c, s, 'spell.dc') };
+  d20Total(e);
+  c.logRoll(e);
+  c.out.looseSave = { uid: s.uid, roll: e.id, ok: e.ok };
+  if (e.ok) {
+    s.loose = true;
+    c.emit('summon.loose', { uid: s.uid, on: true });
+  }
 }
 
 // ——— хиты и состояния ———
@@ -376,8 +541,9 @@ function startOwnTurn(c, s) {
   if (s.rc && !s.rc.length) delete s.rc;
 }
 
-/** Ход призванного кончился. @param {any} s */
-function endOwnTurn(s) {
+/** Ход призванного кончился. @param {Ctx} c @param {any} s */
+function endOwnTurn(c, s) {
+  looseSave(c, s);
   delete s.on;
   if (s.used?.reaction) s.used = { reaction: 1 };
   else delete s.used;
@@ -401,13 +567,13 @@ export function summonsOnTurn(c, phase) {
       if (t === 'my-turn') {
         startOwnTurn(c, s);
         delete s.go;
-      } else if (s.on) endOwnTurn(s);
+      } else if (s.on) endOwnTurn(c, s);
       // приказ прошлого хода истёк: новый — в этом ходу
       delete s.ord;
       if (t !== 'my-turn') delete s.go;
     } else {
-      if (t === 'my-turn' && s.on) endOwnTurn(s);
-      if (t === 'own-init' && s.on) endOwnTurn(s);
+      if (t === 'my-turn' && s.on) endOwnTurn(c, s);
+      if (t === 'own-init' && s.on) endOwnTurn(c, s);
       if (t === 'after-me') startOwnTurn(c, s);
       // фамильяр Договора цепи: отказ от атаки действует только в этом ходу
       if (s.atkOk === 'react') delete s.atkOk;
@@ -453,6 +619,7 @@ export function summonOrder(c, cmd) {
   if (how !== undefined && !(how in D.SUMMON_HOW)) c.no('bad', 'Приказ: обычный, «forgo» или «bonus»');
   if (s.away) c.no('away', 'Фамильяр в кармане. Сначала позови его', { go: 'summon.away' });
   if (c.fight && !c.st.turn.me) c.no('not-my-turn', 'Приказ отдают в свой ход. Нажми «Мой ход», когда очередь дойдёт до тебя', { go: 'turn.start' });
+  if (s.loose) c.no('loose', 'Он вышел из-под контроля и не слушается приказов. Что он делает, решает мастер');
   if (s.kind === 'familiar') {
     familiarOrder(c, s, how);
     return;

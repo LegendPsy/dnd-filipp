@@ -1198,6 +1198,8 @@ export function castButtons(ctx, box, rec, sp, done) {
       return;
     }
     ctx.redraw();
+    // заклинание наложено, кубик решил, сколько придёт (Призыв низших демонов): теперь — кого
+    if (r.out?.ask) { wrap.replaceChildren(); askThen(ctx, out, r.out.ask, done); return; }
     done(r, cmd);
   };
   if (!rec.lvl || (sp?.how === 'innate' && !sp.res)) add(`Наложить${COST_WORDS[rec.time] ? '' : ''}`, { t: 'cast', spell: rec.id });
@@ -1211,6 +1213,24 @@ export function castButtons(ctx, box, rec, sp, done) {
     }
   }
   if (!wrap.childElementCount) wrap.append(el('p', 'drawer-foot', 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».'));
+}
+
+/**
+ * Вопрос ядра после успешной команды (c.out.ask: {n, need, cmd}): кнопки вариантов, нажатие — следующая команда.
+ * @param {any} ctx @param {HTMLElement} out @param {{n:string, need:any, cmd:any}} ask @param {(r: any, cmd: any) => void} done
+ */
+export function askThen(ctx, out, ask, done) {
+  const send = (/** @type {any} */ c) => {
+    const r = ctx.play(c);
+    if (r.no) {
+      if (r.no.need) { askNeed(ctx, out, r.no, c, send); return; }
+      noLine(ctx, out, r.no, () => {});
+      return;
+    }
+    ctx.redraw();
+    done(r, c);
+  };
+  askNeed(ctx, out, { n: ask.n, need: ask.need }, ask.cmd, send);
 }
 
 /** Фамильяр рядом, который передаст заклинание с дальностью «касание». @param {any} ctx @param {any} rec */
@@ -1330,7 +1350,7 @@ function moreCard(ctx, x) {
 }
 
 /** Когда берут реакцию, коротко. @type {Record<string,string>} */
-const TRIG_SHORT = { hit: 'по вам попали', 'hit-melee': 'по вам попали', damage: 'вас ранили', 'damage-elemental': 'урон стихией', 'see-cast': 'враг колдует', 'magic-missile': 'в вас Волшебная стрела', attacked: 'вас атакуют', zero: 'хиты на нуле', 'fail-save': 'провал спасброска', 'ally-hit': 'по союзнику попали', leave: 'враг уходит' };
+const TRIG_SHORT = { hit: 'по вам попали', 'hit-melee': 'по вам попали', damage: 'вас ранили', 'damage-elemental': 'урон стихией', 'see-cast': 'враг колдует', 'magic-missile': 'в вас Волшебная стрела', attacked: 'вас атакуют', zero: 'хиты на нуле', 'fail-save': 'провал спасброска', save: 'враг заставил делать спасбросок', 'ally-hit': 'по союзнику попали', leave: 'враг уходит' };
 
 /** Все заклинания и умения боя. */
 function moreAllSheet(ctx, list) {

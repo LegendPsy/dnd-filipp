@@ -4,6 +4,7 @@
 // Песнь клинка впервые вышла в «Руководстве приключенца по Побережью Мечей»; здесь — переиздание «Котла Таши», как на dnd.su.
 // Русские названия сверены со страницами dnd.su.
 
+import { weapons } from '../../../2014/items/weapons.js';
 const WIZARD = 'wizard';
 
 /** @type {any} */
@@ -40,6 +41,8 @@ export const warMagic = {
 };
 
 /** Одноручное оружие ближнего боя: одно на выбор для «Обучения войне и песне». */
+/** Русское имя оружия из данных снаряжения. @param {string} id */
+const weaponName = (id) => weapons.find((w) => w.id === id)?.n || id;
 const ONE_HANDED = ['club', 'dagger', 'handaxe', 'javelin', 'light-hammer', 'mace', 'quarterstaff', 'sickle', 'spear', 'battleaxe', 'flail', 'longsword', 'morningstar', 'rapier', 'scimitar', 'shortsword', 'trident', 'war-pick', 'warhammer', 'whip'];
 
 /** @type {any} */
@@ -51,7 +54,7 @@ export const bladesinging = {
       // Лёгкие доспехи, одно одноручное оружие ближнего боя на выбор, Выступление
       id: 'training-in-war-and-song', n: 'Тренировка войны и песни', en: 'Training in War and Song',
       mods: [{ k: 'prof.armor.light' }, { k: 'skill.prof.performance' }],
-      choose: [{ id: 'bladesong-weapon', n: 'Оружие', from: { opts: ONE_HANDED.map((id) => ({ id: `bladesong-${id}`, n: id, mods: [{ k: `prof.weapon.${id}` }] })) } }],
+      choose: [{ id: 'bladesong-weapon', n: 'Оружие', from: { opts: ONE_HANDED.map((id) => ({ id: `bladesong-${id}`, n: weaponName(id), mods: [{ k: `prof.weapon.${id}` }] })) } }],
       note: 'Выступлением, если уже владеешь, ничего не добавляется',
     },
     {

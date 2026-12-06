@@ -8,7 +8,8 @@ const DRUID = 'druid';
 const circleSpells = (byLvl) => Object.entries(byLvl).flatMap(([at, ids]) => ids.map((id) => ({ id, how: 'prepared', cls: DRUID, at: Number(at) })));
 
 /** Кость Ореола спор по уровню друида: 1к4 → 2к4 на 6 → 3к4 на 10 → 4к4 на 14. */
-const HALO = 'step(clvl, 2:1, 6:2, 10:3, 14:4)';
+// Кость Ореола растёт размером: к4 → к6 (6) → к8 (10) → к10 (14).
+const HALO = 'step(clvl, 2:4, 6:6, 10:8, 14:10)';
 
 /** @type {any} */
 export const circleOfSpores = {
@@ -22,16 +23,16 @@ export const circleOfSpores = {
     },
     {
       // Реакцией: существо, которое видите, входит в 10 футов или начинает там ход — спасбросок Телосложения или некротический урон.
-      // При «Симбиотической сущности» костей вдвое.
+      // При «Симбиотической сущности» кость бросается дважды.
       id: 'halo-of-spores', n: 'Ореол спор', en: 'Halo of Spores',
       acts: [
         {
           id: 'halo-of-spores', n: 'Ореол спор', cost: 'reaction', when: 'near-enter', if: '!act:symbiotic-entity & !act:spreading-spores', range: 10, tgt: { n: 1 }, save: { ab: 'con' },
-          dmg: [{ d: `(${HALO})d4`, t: 'necro' }], note: 'урон только при провале',
+          dmg: [{ d: `1d(${HALO})`, t: 'necro' }], note: 'урон только при провале',
         },
         {
           id: 'halo-of-spores-symbiotic', n: 'Ореол спор (сущность)', cost: 'reaction', when: 'near-enter', if: 'act:symbiotic-entity & !act:spreading-spores', range: 10, tgt: { n: 1 }, save: { ab: 'con' },
-          dmg: [{ d: `(${HALO} * 2)d4`, t: 'necro' }], note: 'при Симбиотической сущности костей вдвое; урон только при провале',
+          dmg: [{ d: `2d(${HALO})`, t: 'necro' }], note: 'при Симбиотической сущности кость Ореола бросается дважды; урон только при провале',
         },
       ],
     },
@@ -62,7 +63,7 @@ export const circleOfSpores = {
       id: 'spreading-spores', n: 'Распространение спор', en: 'Spreading Spores',
       acts: [{
         id: 'spreading-spores', n: 'Распространение спор', cost: 'bonus', if: 'act:symbiotic-entity', range: 30, area: { shape: 'cube', size: 10 },
-        save: { ab: 'con' }, dmg: [{ d: `(${HALO} * 2)d4`, t: 'necro' }], eff: { id: 'spreading-spores', dur: '1 min' },
+        save: { ab: 'con' }, dmg: [{ d: `2d(${HALO})`, t: 'necro' }], eff: { id: 'spreading-spores', dur: '1 min' },
         note: 'урон — тот же, что у Ореола (при сущности вдвое); раз за ход на существо; кончается вместе с сущностью или новым облаком',
       }],
     },

@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/classes/wizard/traditions-xge-tce-egw.js
+import { weapons } from '../../../2014/items/weapons.js';
 const WIZARD = 'wizard';
 export const warMagic = {
     id: 'war-magic', n: 'Военная магия', en: 'War Magic', book: 'xge', page: 59, cls: WIZARD,
@@ -24,6 +25,7 @@ export const warMagic = {
         },
     ],
 };
+const weaponName = (id) => { var _a; return ((_a = weapons.find((w) => w.id === id)) === null || _a === void 0 ? void 0 : _a.n) || id; };
 const ONE_HANDED = ['club', 'dagger', 'handaxe', 'javelin', 'light-hammer', 'mace', 'quarterstaff', 'sickle', 'spear', 'battleaxe', 'flail', 'longsword', 'morningstar', 'rapier', 'scimitar', 'shortsword', 'trident', 'war-pick', 'warhammer', 'whip'];
 export const bladesinging = {
     id: 'bladesinging', n: 'Песнь клинка', en: 'Bladesinging', book: 'tce', page: 76, cls: WIZARD,
@@ -32,7 +34,7 @@ export const bladesinging = {
         {
             id: 'training-in-war-and-song', n: 'Тренировка войны и песни', en: 'Training in War and Song',
             mods: [{ k: 'prof.armor.light' }, { k: 'skill.prof.performance' }],
-            choose: [{ id: 'bladesong-weapon', n: 'Оружие', from: { opts: ONE_HANDED.map((id) => ({ id: `bladesong-${id}`, n: id, mods: [{ k: `prof.weapon.${id}` }] })) } }],
+            choose: [{ id: 'bladesong-weapon', n: 'Оружие', from: { opts: ONE_HANDED.map((id) => ({ id: `bladesong-${id}`, n: weaponName(id), mods: [{ k: `prof.weapon.${id}` }] })) } }],
             note: 'Выступлением, если уже владеешь, ничего не добавляется',
         },
         {

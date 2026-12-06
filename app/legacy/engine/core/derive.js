@@ -706,7 +706,7 @@ export function derive(hero, rulesIn, opt = {}) {
         return { ...s, ab, dc: 8 + pb + m + sum('spell.dc', ctx), atk: pb + m + sum('spell.atk', ctx) };
     });
     const res = {};
-    const addRes = (id, max, on, ow, die, n) => {
+    const addRes = (id, max, on, ow, die, n, roll) => {
         var _a, _b, _c;
         const m = (_a = calc(max, ow)) !== null && _a !== void 0 ? _a : 0;
         if (res[id]) {
@@ -718,11 +718,13 @@ export function derive(hero, rulesIn, opt = {}) {
         res[id] = { id, n, max: m, used, left: Math.max(0, m - used), on, src: ow };
         if (die !== undefined)
             res[id].die = calc(die, ow);
+        if (roll !== undefined)
+            res[id].roll = roll;
     };
     for (const o of owned) {
         const ow = ownerOf(o);
         for (const r of o.f.res || [])
-            addRes(r.id, r.max, r.on, ow, r.die, r.n);
+            addRes(r.id, r.max, r.on, ow, r.die, r.n, r.roll);
         for (const g of o.f.spells || [])
             if (g.use && !(g.at && ownerLvl(ow) < g.at))
                 addRes(g.id, g.use.n, g.use.on, ow, undefined, (_46 = rules.spells.get(g.id)) === null || _46 === void 0 ? void 0 : _46.n);
@@ -1163,7 +1165,7 @@ function summonSheet(s, rules, varsFor, problems) {
         attacks, acts,
         multi: multi ? { id: multi.id, n: multi.n, list: multi.multi.map((m) => { var _a; return ({ a: m.a, n: Math.floor((_a = num(m.n)) !== null && _a !== void 0 ? _a : 1) }); }) } : null,
         turn: s.ride ? 'my-turn' : (_r = s.turn) !== null && _r !== void 0 ? _r : 'after-me', order: s.ride ? 'none' : (_s = s.order) !== null && _s !== void 0 ? _s : 'none',
-        on: !!s.on, ordered: !!(s.ord || s.go), go: !!s.go,
+        on: !!s.on, ordered: !!(s.ord || s.go), go: !!s.go, loose: !!s.loose, free: !!s.free, left: s.left,
         used: { action: !!used.action, bonus: !!used.bonus, reaction: !!used.reaction, atk: used.atk || {} },
         pick: s.pick || {},
     };

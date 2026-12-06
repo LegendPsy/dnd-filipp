@@ -3,7 +3,7 @@
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { makeSubst } from './mods.js';
-import { d20Total } from './ctx.js';
+import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 const TURN_DEFAULT = 'after-me';
 const ORDER_DEFAULT = 'none';
@@ -45,9 +45,24 @@ export function summonMeta(sum) {
     return out;
 }
 const SIZE_ORDER = Object.keys(D.SIZES);
+export function looseRule(c, via) {
+    var _a, _b, _c, _d, _e, _f;
+    return (_c = (_b = (_a = c.rules.spells.get(via)) === null || _a === void 0 ? void 0 : _a.summon) === null || _b === void 0 ? void 0 : _b.loose) !== null && _c !== void 0 ? _c : (_f = (_e = (_d = c.rules.acts.get(via)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.summon) === null || _f === void 0 ? void 0 : _f.loose;
+}
+function fromList(c, sum, cap) {
+    const big = sum.from.size !== undefined ? SIZE_ORDER.indexOf(sum.from.size) : SIZE_ORDER.length;
+    return [...c.rules.creatures.values()]
+        .filter((x) => x.type === sum.from.type && (sum.from.sub === undefined || x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
+        .map((x) => x.id);
+}
+function crWord(cr) {
+    return cr === 0.125 ? '1/8' : cr === 0.25 ? '1/4' : cr === 0.5 ? '1/2' : String(cr);
+}
 export function summonPlan(c, sum, opts, owner, more) {
     var _a, _b, _c;
     const rules = c.rules;
+    if (sum.roll)
+        return { creature: '', n: 0, roll: true };
     let list = sum.creature ? ([]).concat(sum.creature) : null;
     if (list)
         for (const m of sum.more || [])
@@ -59,10 +74,7 @@ export function summonPlan(c, sum, opts, owner, more) {
         from = list;
     else if (sum.from) {
         const cap = sum.from.cr !== undefined ? c.num(sum.from.cr, owner, more) : Math.max(...(sum.table || [{ cr: 30 }]).map((t) => t.cr));
-        const big = sum.from.size !== undefined ? SIZE_ORDER.indexOf(sum.from.size) : SIZE_ORDER.length;
-        from = [...rules.creatures.values()]
-            .filter((x) => x.type === sum.from.type && (sum.from.sub === undefined || x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
-            .map((x) => x.id);
+        from = fromList(c, sum, cap);
     }
     if (!id)
         c.no('need', 'Кого призвать?', { need: { field: 'creature', n: 'Существо', from } });
@@ -107,8 +119,29 @@ export function summonPlan(c, sum, opts, owner, more) {
     }
     return out;
 }
+export function summonRoll(c, sum, via, owner, more, meta) {
+    const e = c.dice(String(sum.roll), { kind: 'summon', of: via });
+    const row = (sum.table || []).find((t) => e.total >= t.lo && e.total <= t.hi);
+    if (!row)
+        c.no('bad', 'Выпавшего числа нет в таблице заклинания');
+    let n = row.n;
+    if (sum.mul !== undefined)
+        n *= c.num(sum.mul, owner, more);
+    const got = { d: e.total, cr: row.cr, n };
+    if (meta.slot)
+        got.slot = meta.slot;
+    if (meta.cls)
+        got.cls = meta.cls;
+    c.st.sumRoll = { ...(c.st.sumRoll || {}), [via]: got };
+    c.out.ask = {
+        n: `Выпало ${e.total}: придут ${n} с показателем опасности не выше ${crWord(row.cr)}. Кого призвать? (по книге выбирает мастер)`,
+        need: { field: 'creature', n: 'Существо', from: fromList(c, sum, row.cr) },
+        cmd: { t: 'summon.add', via },
+    };
+    c.dirty();
+}
 export function putSummons(c, o) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     const x = c.rules.creatures.get(o.creature);
     if (!x)
         c.no('unknown', 'Такого существа нет в правилах');
@@ -138,29 +171,31 @@ export function putSummons(c, o) {
     for (const k of (['kind', 'group', 'as', 'pb', 'hpMin', 'atks']))
         if (o[k] !== undefined)
             proto[k] = o[k];
+    if ((_c = looseRule(c, o.via)) === null || _c === void 0 ? void 0 : _c.start)
+        proto.loose = true;
     if (o.kind === 'familiar') {
         if (hasFeat(c, 'pact-of-the-chain'))
             proto.chain = true;
         if (hasFeat(c, 'investment-of-the-chain-master'))
             proto.invest = true;
     }
-    let hp = (_c = o.hp) !== null && _c !== void 0 ? _c : x.hpAvg;
+    let hp = (_d = o.hp) !== null && _d !== void 0 ? _d : x.hpAvg;
     if (o.hp !== undefined)
         proto.hpMax = o.hp;
     if (hp === undefined) {
         try {
-            hp = Math.floor(average(substOf(c, proto)(x.hp), c.vars(ownerOf(proto), { slot: (_d = proto.slot) !== null && _d !== void 0 ? _d : 0 })));
+            hp = Math.floor(average(substOf(c, proto)(x.hp), c.vars(ownerOf(proto), { slot: (_e = proto.slot) !== null && _e !== void 0 ? _e : 0 })));
         }
-        catch (_g) {
+        catch (_h) {
             hp = 1;
         }
     }
     if (proto.hpMin !== undefined)
         hp = Math.max(hp, numOf(c, proto, proto.hpMin));
     const uids = [];
-    for (let i = 0; i < ((_e = o.n) !== null && _e !== void 0 ? _e : 1); i++) {
+    for (let i = 0; i < ((_f = o.n) !== null && _f !== void 0 ? _f : 1); i++) {
         const uid = newUid(st.sum.map((s) => s.uid));
-        const one = { uid, ...structuredClone(proto), hp: { cur: hp, temp: (_f = o.thp) !== null && _f !== void 0 ? _f : 0 } };
+        const one = { uid, ...structuredClone(proto), hp: { cur: hp, temp: (_g = o.thp) !== null && _g !== void 0 ? _g : 0 } };
         st.sum.push(one);
         uids.push(uid);
         c.emit('summon.in', { uid, creature: x.id });
@@ -179,6 +214,10 @@ export function summonAdd(c, cmd) {
     const raw = (_a = rec === null || rec === void 0 ? void 0 : rec.summon) !== null && _a !== void 0 ? _a : (_c = (_b = c.rules.acts.get(cmd.via)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.summon;
     if (!raw && !((rec === null || rec === void 0 ? void 0 : rec.tags) || []).includes('summon'))
         c.no('none', `«${(_d = rec === null || rec === void 0 ? void 0 : rec.n) !== null && _d !== void 0 ? _d : act === null || act === void 0 ? void 0 : act.n}» никого не призывает. Выбери заклинание или умение призыва`);
+    if (raw === null || raw === void 0 ? void 0 : raw.roll) {
+        rolledAdd(c, cmd, raw);
+        return;
+    }
     const x = c.rules.creatures.get(cmd.creature);
     if (!x)
         c.no('unknown', 'Такого существа нет в правилах');
@@ -194,6 +233,23 @@ export function summonAdd(c, cmd) {
         pick: Object.keys(pick).length ? pick : undefined, turn: raw === null || raw === void 0 ? void 0 : raw.turn, order: raw === null || raw === void 0 ? void 0 : raw.order, opts: cmd.opts, ...(raw ? summonMeta(raw) : {}),
     });
 }
+function rolledAdd(c, cmd, raw) {
+    var _a;
+    const got = (_a = c.st.sumRoll) === null || _a === void 0 ? void 0 : _a[cmd.via];
+    if (!got)
+        c.no('no-roll', 'Сначала наложи заклинание: кубик решит, сколько их придёт', { go: 'cast' });
+    const from = fromList(c, raw, got.cr);
+    if (!cmd.creature || !from.includes(cmd.creature)) {
+        c.no('need', `Выпало ${got.d}: нужен один вид с показателем опасности не выше ${crWord(got.cr)}`, { need: { field: 'creature', n: 'Существо', from } });
+    }
+    const rest = { ...c.st.sumRoll };
+    delete rest[cmd.via];
+    if (Object.keys(rest).length)
+        c.st.sumRoll = rest;
+    else
+        delete c.st.sumRoll;
+    putSummons(c, { creature: cmd.creature, n: got.n, via: cmd.via, slot: got.slot, cls: got.cls, turn: raw.turn, order: raw.order, fresh: true, ...summonMeta(raw) });
+}
 export function summonEnd(c, cmd) {
     find(c, cmd.uid);
     dropOne(c, cmd.uid, 'gone');
@@ -206,10 +262,96 @@ function dropOne(c, uid, why) {
     c.emit('summon.out', { uid, why });
     c.dirty();
 }
-export function summonsGone(c, ids) {
-    for (const s of [...(c.st.sum || [])])
-        if (ids.includes(s.via))
-            dropOne(c, s.uid, 'spell');
+export function summonsGone(c, ids, o = {}) {
+    var _a;
+    if (c.st.sumRoll) {
+        for (const id of ids)
+            delete c.st.sumRoll[id];
+        if (!Object.keys(c.st.sumRoll).length)
+            delete c.st.sumRoll;
+    }
+    const stayBy = {};
+    for (const s of [...(c.st.sum || [])]) {
+        if (s.free || !ids.includes(s.via))
+            continue;
+        const rule = o.early ? looseRule(c, s.via) : undefined;
+        if ((rule === null || rule === void 0 ? void 0 : rule.conc) && !s.loose) {
+            s.loose = true;
+            c.emit('summon.loose', { uid: s.uid, on: true });
+        }
+        if ((rule === null || rule === void 0 ? void 0 : rule.stay) && s.loose) {
+            if (!(s.via in stayBy))
+                stayBy[s.via] = stayTime(c, rule.stay, (_a = o.left) === null || _a === void 0 ? void 0 : _a[s.via], s.via);
+            const left = stayBy[s.via];
+            if (left) {
+                s.free = true;
+                s.left = left;
+                c.dirty();
+                continue;
+            }
+        }
+        dropOne(c, s.uid, 'spell');
+    }
+}
+function stayTime(c, stay, left, via) {
+    if (stay === 'left')
+        return durSecs(left) ? left : undefined;
+    const m = /^(.+) (round|min|h)$/.exec(stay);
+    if (!m)
+        return undefined;
+    const n = c.dice(m[1], { kind: 'summon', of: via }).total;
+    return n > 0 ? `${n} ${m[2]}` : undefined;
+}
+export function summonsTick(c, secs) {
+    for (const s of [...(c.st.sum || [])]) {
+        if (!s.free)
+            continue;
+        const left = durSecs(s.left);
+        if (left === null)
+            continue;
+        if (left - secs > 0)
+            s.left = durText(left - secs);
+        else
+            dropOne(c, s.uid, 'time');
+    }
+}
+export function summonLoose(c, cmd) {
+    const s = find(c, cmd.uid);
+    const rule = looseRule(c, s.via);
+    if (!rule)
+        c.no('no-loose', 'Этот призванный всегда слушается тебя');
+    if (rule.start)
+        c.no('always', 'Он враждебен всем с самого призыва');
+    for (const o of c.st.sum) {
+        if (o.via !== s.via || o.free)
+            continue;
+        if (cmd.off)
+            delete o.loose;
+        else
+            o.loose = true;
+        delete o.ord;
+        delete o.go;
+    }
+    c.emit('summon.loose', { uid: s.uid, on: !cmd.off });
+    c.dirty();
+}
+function looseSave(c, s) {
+    var _a, _b, _c, _d;
+    const rule = looseRule(c, s.via);
+    if (!(rule === null || rule === void 0 ? void 0 : rule.save) || s.loose || s.free)
+        return;
+    const x = c.rules.creatures.get(s.id);
+    const ab = rule.save;
+    const mod = (_b = (_a = x.saves) === null || _a === void 0 ? void 0 : _a[ab]) !== null && _b !== void 0 ? _b : Math.floor((((_d = (_c = x.ab) === null || _c === void 0 ? void 0 : _c[ab]) !== null && _d !== void 0 ? _d : 10) - 10) / 2);
+    const r = rollD20({ adv: 0 }, c.src);
+    const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: 0, of: s.id, tags: [s.uid], dc: numOf(c, s, 'spell.dc') };
+    d20Total(e);
+    c.logRoll(e);
+    c.out.looseSave = { uid: s.uid, roll: e.id, ok: e.ok };
+    if (e.ok) {
+        s.loose = true;
+        c.emit('summon.loose', { uid: s.uid, on: true });
+    }
 }
 function dmgList(c, s, v) {
     if (v === undefined)
@@ -317,8 +459,9 @@ function startOwnTurn(c, s) {
     if (s.rc && !s.rc.length)
         delete s.rc;
 }
-function endOwnTurn(s) {
+function endOwnTurn(c, s) {
     var _a;
+    looseSave(c, s);
     delete s.on;
     if ((_a = s.used) === null || _a === void 0 ? void 0 : _a.reaction)
         s.used = { reaction: 1 };
@@ -345,16 +488,16 @@ export function summonsOnTurn(c, phase) {
                 delete s.go;
             }
             else if (s.on)
-                endOwnTurn(s);
+                endOwnTurn(c, s);
             delete s.ord;
             if (t !== 'my-turn')
                 delete s.go;
         }
         else {
             if (t === 'my-turn' && s.on)
-                endOwnTurn(s);
+                endOwnTurn(c, s);
             if (t === 'own-init' && s.on)
-                endOwnTurn(s);
+                endOwnTurn(c, s);
             if (t === 'after-me')
                 startOwnTurn(c, s);
             if (s.atkOk === 'react')
@@ -400,6 +543,8 @@ export function summonOrder(c, cmd) {
         c.no('away', 'Фамильяр в кармане. Сначала позови его', { go: 'summon.away' });
     if (c.fight && !c.st.turn.me)
         c.no('not-my-turn', 'Приказ отдают в свой ход. Нажми «Мой ход», когда очередь дойдёт до тебя', { go: 'turn.start' });
+    if (s.loose)
+        c.no('loose', 'Он вышел из-под контроля и не слушается приказов. Что он делает, решает мастер');
     if (s.kind === 'familiar') {
         familiarOrder(c, s, how);
         return;

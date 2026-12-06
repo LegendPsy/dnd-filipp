@@ -76,15 +76,28 @@ test('Призыв небожителя: на 7 круге ПО до 4, на 9 �
   assert.ok(cast('conjure-celestial', 'dretch', 9).no, 'исчадие небожителем не призвать');
 });
 
-test('Призыв низших демонов: число по таблице и ячейке; только демоны', () => {
-  const n = (/** @type {string} */ id, /** @type {number} */ slot) => { const r = cast('summon-lesser-demons', id, slot); assert.equal(r.no, null, `${id}: ${r.no?.n}`); return r.sum.length; };
-  assert.equal(n('quasit', 3), 2, 'ПО 1 — два');
-  assert.equal(n('manes', 3), 8, 'ПО 1/8 — восемь');
-  assert.equal(n('dretch', 3), 8);
-  assert.equal(n('dretch', 6), 16, 'ячейка 6 — вдвое');
-  assert.equal(n('dretch', 8), 24, 'ячейка 8 — втрое');
-  assert.ok(cast('summon-lesser-demons', 'rutterkin', 3).no, 'ПО 2 слишком силён');
-  assert.ok(cast('summon-lesser-demons', 'imp', 3).no, 'бес — дьявол, не демон');
+test('Призыв низших демонов: к6 бросает приложение, число по выпавшему и ячейке; только демоны', () => {
+  /** @param {number} d выпало на к6 @param {number} slot @param {string} id */
+  const n = (d, slot, id) => {
+    const r = apply(hero, { t: 'cast', spell: 'summon-lesser-demons', slot }, rules, { src: () => d - 1 });
+    assert.equal(r.no ?? null, null, r.no?.n);
+    assert.equal(r.hero.state.sumRoll['summon-lesser-demons'].d, d);
+    assert.equal(r.out.ask.cmd.t, 'summon.add');
+    const r2 = apply(r.hero, { t: 'summon.add', via: 'summon-lesser-demons', creature: id }, rules);
+    if (r2.no) return r2.no;
+    assert.equal(r2.hero.state.sumRoll, undefined, 'бросок использован');
+    return derive(r2.hero, rules).sum.length;
+  };
+  assert.equal(n(1, 3, 'quasit'), 2, '1–2: два демона ПО 1');
+  assert.equal(n(4, 3, 'manes'), 4, '3–4: четыре ПО 1/2');
+  assert.equal(n(6, 3, 'dretch'), 8, '5–6: восемь ПО 1/4');
+  assert.equal(n(6, 6, 'dretch'), 16, 'ячейка 6 — вдвое');
+  assert.equal(n(5, 8, 'manes'), 24, 'ячейка 8 — втрое');
+  assert.equal(n(5, 3, 'quasit').code, 'need', 'выпало 5: квазит (ПО 1) слишком силён');
+  assert.equal(n(1, 3, 'rutterkin').code, 'need', 'ПО 2 слишком силён');
+  assert.equal(n(1, 3, 'imp').code, 'need', 'бес — дьявол, не демон');
+  const none = apply(hero, { t: 'summon.add', via: 'summon-lesser-demons', creature: 'manes' }, rules);
+  assert.equal(none.no?.code, 'no-roll', 'без заклинания выбирать некого');
 });
 
 test('Призыв высшего демона: ПО 5 на ячейке 4, +1 за круг', () => {
