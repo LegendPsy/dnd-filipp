@@ -1041,8 +1041,20 @@ function state(r, hero, rules, w) {
     const uids = new Set();
     for (const [j, x] of (s.sum || []).entries()) {
         const p = `state.sum[${j}]`;
-        if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts', 'slot', 'cls', 'pick', 'turn', 'order', 'on', 'used', 'ord', 'go', 'cond', 'uses', 'rc', 'hpMax']))
+        if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts', 'slot', 'cls', 'pick', 'turn', 'order', 'on', 'used', 'ord', 'go', 'cond', 'uses', 'rc', 'hpMax',
+            'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk']))
             continue;
+        if (x.kind !== undefined && !(x.kind in D.SUMMON_KINDS))
+            r.add(p + '.kind', `«${x.kind}» — нет такого вида призванного`);
+        if (x.as !== undefined && !(x.as in D.CREATURE_TYPES))
+            r.add(p + '.as', `«${x.as}» — нет такого вида существа`);
+        if (x.lim !== undefined && !['move', 'attack'].includes(x.lim))
+            r.add(p + '.lim', 'приказ: move или attack');
+        if (x.atkOk !== undefined && !['react', 'turn'].includes(x.atkOk))
+            r.add(p + '.atkOk', 'атака фамильяра: react или turn');
+        for (const k of ['pb', 'chain', 'invest', 'ride', 'away'])
+            if (x[k] !== undefined && x[k] !== true)
+                r.add(`${p}.${k}`, 'только true');
         if (x.slot !== undefined && !(isInt(x.slot) && x.slot >= 0 && x.slot <= 9))
             r.add(p + '.slot', 'круг 0–9');
         if (x.turn !== undefined && !(x.turn in D.SUMMON_TURNS))

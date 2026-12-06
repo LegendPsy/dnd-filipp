@@ -638,7 +638,12 @@ export const COMMANDS = {
   // mode: 'hit' (по умолчанию) — бросок атаки; 'dmg' — урон после попадания; 'crit' — урон крита; react — атака реакцией
   'summon.attack': { n: 'атака призванного', f: { uid: 'str', with: 'id', mode: 'str?', adv: 'int?', react: 'bool?', type: 'dmg?' } },
   'summon.use': { n: 'действие призванного', f: { uid: 'str', act: 'id', type: 'dmg?' } },
-  'summon.order': { n: 'приказ призванному', f: { uid: 'str' } },
+  // how — особый приказ (SUMMON_HOW): вместо своей атаки или бонусным действием
+  'summon.order': { n: 'приказ призванному', f: { uid: 'str', how: 'str?' } },
+  // скакун: сесть верхом (off — спешиться); верхом он ходит в ваш ход и только Рывок, Отход, Уклонение
+  'summon.ride': { n: 'верхом на скакуне', f: { uid: 'str', off: 'bool?' } },
+  // фамильяр: убрать в карманное измерение (off — позвать обратно); в бою действием
+  'summon.away': { n: 'фамильяр в кармане', f: { uid: 'str', off: 'bool?' } },
   'summon.turn': { n: 'ход призванных со своей инициативой', f: { uid: 'str' } },
   'level.up': { n: 'новый уровень', f: { entry: 'obj' } },
   'level.down': { n: 'отменить последний уровень', f: {} },
@@ -705,7 +710,11 @@ export const EVENTS = {
   // n — на сколько изменились хиты (урон со знаком минус), cur — сколько стало; res — imm | res | vuln
   'summon.hp': { n: 'хиты призванного', f: { uid: 'str', n: 'int', cur: 'int', res: 'str?' } },
   'summon.cond': { n: 'состояние призванного', f: { uid: 'str', id: 'cond', on: 'bool' } },
-  'summon.order': { n: 'приказ призванному', f: { uid: 'str' } },
+  'summon.order': { n: 'приказ призванному', f: { uid: 'str', how: 'str?' } },
+  'summon.ride': { n: 'верхом на скакуне', f: { uid: 'str', on: 'bool' } },
+  'summon.away': { n: 'фамильяр в кармане', f: { uid: 'str', on: 'bool' } },
+  // фамильяр передал заклинание касанием (spell — какое)
+  'summon.touch': { n: 'заклинание через фамильяра', f: { uid: 'str', spell: 'id' } },
   'summon.turn': { n: 'ход призванных', f: { uid: 'str' } },
   turn: { n: 'ход', f: { phase: 'str', round: 'int?' } },
   // roll — выпавшее на к100, row — строка таблицы (id умения-строки), more — сколько ещё ждёт выбора (Контролируемый хаос)
@@ -742,6 +751,14 @@ export const EVENTS = {
 export const SUMMON_TURNS = { 'after-me': 'сразу после вас', 'own-init': 'своя инициатива', 'my-turn': 'в ваш ход' };
 /** Чего стоит приказ призванному (Summon.order): без приказа он только уклоняется. */
 export const SUMMON_ORDERS = { none: 'слушается сам', bonus: 'приказ бонусным действием', action: 'приказ действием' };
+/** Особые призванные (Summon.kind): у каждого свои правила в ядре (engine/core/summons.js). */
+export const SUMMON_KINDS = {
+  familiar: 'фамильяр: сам не атакует, передаёт заклинания касанием, прячется в карман',
+  steed: 'скакун: на нём можно ехать верхом',
+  companion: 'спутник класса',
+};
+/** Как отдан приказ (summon.order how): forgo — вместо одной своей атаки; bonus — бонусным действием (Исключительная дрессировка, Наделение повелителя цепи). */
+export const SUMMON_HOW = { forgo: 'вместо одной своей атаки', bonus: 'бонусным действием' };
 
 export const BASIC_ACTS = [
   { id: 'dodge', n: 'Уклонение', cost: 'action', eff: { dur: '1 round', end: 'turn-start', mods: [{ k: 'dis.attacked' }, { k: 'adv.save-dex' }] }, note: 'если видите атакующего; пропадает, если недееспособны или скорость 0' },

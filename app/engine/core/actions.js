@@ -11,7 +11,7 @@ import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES } from './derive.js';
 import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
-import { summonPlan, putSummons } from './summons.js';
+import { summonPlan, putSummons, summonMeta, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
 import { foesOf, marksOf, markOn, pickFoe } from './foes.js';
@@ -684,6 +684,8 @@ export function cast(c, cmd) {
   const foe = rec.eff?.foe ? pickFoe(c, opts.foe) : undefined;
   // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ячейка не тратится)
   const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }) : null;
+  // заклинание касанием передаёт фамильяр (его реакция)
+  if (opts.by !== undefined) touchBy(c, rec, opts.by);
 
   // время хода
   if (!c.viaAct && via !== 'ritual') c.spend(time, { spell: { lvl: rec.lvl, time } });
@@ -757,7 +759,7 @@ export function cast(c, cmd) {
   // призванные: уходят вместе с заклинанием (концентрация, длительность)
   if (sumPlan) {
     putSummons(c, {
-      ...sumPlan, via: rec.id, slot: slot || undefined, cls: entry?.cls, turn: rec.summon.turn, order: rec.summon.order, fresh: true,
+      ...sumPlan, ...summonMeta(rec.summon), via: rec.id, slot: slot || undefined, cls: entry?.cls, turn: rec.summon.turn, order: rec.summon.order, fresh: true,
       thp: rec.summon.thp !== undefined ? c.num(rec.summon.thp, owner, { slot }) : undefined,
       hp: rec.summon.hp !== undefined ? c.num(rec.summon.hp, owner, { slot }) : undefined,
     });
@@ -1324,7 +1326,7 @@ export function use(c, cmd) {
   // призыв умением («Гончая дурного знамения», стальной защитник): существо, иногда с временными хитами
   if (sumPlan) {
     putSummons(c, {
-      ...sumPlan, via: raw.id, cls: view?.src?.cls, turn: raw.summon.turn, order: raw.summon.order, fresh: true,
+      ...sumPlan, ...summonMeta(raw.summon), via: raw.id, cls: view?.src?.cls, turn: raw.summon.turn, order: raw.summon.order, fresh: true,
       thp: raw.summon.thp !== undefined ? c.num(raw.summon.thp, owner, more) : undefined,
       hp: raw.summon.hp !== undefined ? c.num(raw.summon.hp, owner, more) : undefined,
     });

@@ -6,4 +6,5 @@ import { srdOther } from './srd-other.js';
 import { elementalsFey } from './elementals-fey.js';
 import { summoned } from './summoned.js';
 import { spirits } from './spirits.js';
-export const creatures = [...beasts, ...beastsBig, ...srdOther, ...elementalsFey, ...summoned, ...spirits];
+import { companions } from './companions.js';
+export const creatures = [...beasts, ...beastsBig, ...srdOther, ...elementalsFey, ...summoned, ...spirits, ...companions];

@@ -565,14 +565,25 @@ function doPart(r, path, o, ctx) {
     });
   }
   if (o.eff !== undefined) effect(r, path + '.eff', o.eff, ctx);
-  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order'])) {
+  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks'])) {
     const s = o.summon;
+    if (s.kind !== undefined) oneOf(r, path + '.summon.kind', s.kind, D.SUMMON_KINDS, 'вид призванного');
+    if (s.group !== undefined && !(typeof s.group === 'string' && s.group)) r.add(path + '.summon.group', 'слово: одновременно один из группы');
+    for (const t of s.as || []) oneOf(r, path + '.summon.as', t, D.CREATURE_TYPES, 'вид существа');
+    for (const [i, m] of (s.more || []).entries()) {
+      if (!shape(r, `${path}.summon.more[${i}]`, m, ['has', 'creature'], [])) continue;
+      for (const c of [].concat(m.creature)) ctx.needCreature(r, `${path}.summon.more[${i}]`, c);
+    }
+    if (s.pb !== undefined && s.pb !== true) r.add(path + '.summon.pb', 'только true');
+    if (s.hpMin !== undefined) num(r, path + '.summon.hpMin', s.hpMin, ctx, { dice: false });
+    if (s.atks !== undefined) num(r, path + '.summon.atks', s.atks, ctx, { dice: false });
     if (s.turn !== undefined) oneOf(r, path + '.summon.turn', s.turn, D.SUMMON_TURNS, 'как ходит призванный');
     if (s.order !== undefined) oneOf(r, path + '.summon.order', s.order, D.SUMMON_ORDERS, 'приказ');
     for (const c of Array.isArray(s.creature) ? s.creature : s.creature ? [s.creature] : []) ctx.needCreature(r, path + '.summon', c);
     if (!s.creature && !s.from) r.add(path + '.summon', 'нужно creature или from');
-    if (s.from && shape(r, path + '.summon.from', s.from, ['type'], ['cr'])) {
+    if (s.from && shape(r, path + '.summon.from', s.from, ['type'], ['cr', 'size'])) {
       oneOf(r, path + '.summon.from.type', s.from.type, D.CREATURE_TYPES, 'вид существа');
+      if (s.from.size !== undefined) oneOf(r, path + '.summon.from.size', s.from.size, D.SIZES, 'размер');
       if (s.from.cr !== undefined) num(r, path + '.summon.from.cr', s.from.cr, ctx);
     }
     for (const t of s.table || []) if (!(typeof t.cr === 'number' && isInt(t.n))) r.add(path + '.summon.table', 'строка таблицы: {cr, n}');

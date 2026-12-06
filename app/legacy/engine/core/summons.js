@@ -34,17 +34,35 @@ function find(c, uid) {
         c.no('none', 'Такого призванного нет. Он уже ушёл');
     return s;
 }
+export function hasFeat(c, id) {
+    return (c.sheet().feats || []).some((f) => f.id === id || f.from === id);
+}
+export function summonMeta(sum) {
+    const out = {};
+    for (const k of ['kind', 'group', 'pb', 'hpMin', 'atks'])
+        if (sum[k] !== undefined)
+            out[k] = sum[k];
+    return out;
+}
+const SIZE_ORDER = Object.keys(D.SIZES);
 export function summonPlan(c, sum, opts, owner, more) {
     var _a, _b, _c;
     const rules = c.rules;
-    const list = sum.creature ? ([]).concat(sum.creature) : null;
+    let list = sum.creature ? ([]).concat(sum.creature) : null;
+    if (list)
+        for (const m of sum.more || [])
+            if (hasFeat(c, m.has))
+                list = [...list, ...[].concat(m.creature)];
     let id = list && list.length === 1 ? list[0] : opts.creature;
     let from = [];
     if (list)
         from = list;
     else if (sum.from) {
         const cap = sum.from.cr !== undefined ? c.num(sum.from.cr, owner, more) : Math.max(...(sum.table || [{ cr: 30 }]).map((t) => t.cr));
-        from = [...rules.creatures.values()].filter((x) => x.type === sum.from.type && x.cr !== null && x.cr <= cap).map((x) => x.id);
+        const big = sum.from.size !== undefined ? SIZE_ORDER.indexOf(sum.from.size) : SIZE_ORDER.length;
+        from = [...rules.creatures.values()]
+            .filter((x) => x.type === sum.from.type && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
+            .map((x) => x.id);
     }
     if (!id)
         c.no('need', 'Кого призвать?', { need: { field: 'creature', n: 'Существо', from } });
@@ -77,7 +95,17 @@ export function summonPlan(c, sum, opts, owner, more) {
         }
         pick[ch.id] = v;
     }
-    return Object.keys(pick).length ? { creature: id, n, pick } : { creature: id, n };
+    const out = { creature: id, n };
+    if (Object.keys(pick).length)
+        out.pick = pick;
+    if (sum.as && (sum.kind !== 'familiar' || x.type === 'beast')) {
+        const v = sum.as.length === 1 ? sum.as[0] : opts.as;
+        if (!sum.as.includes(v))
+            c.no('need', 'Каким духом он будет?', { need: { field: 'as', n: 'Вид духа', from: sum.as } });
+        if (v !== x.type)
+            out.as = v;
+    }
+    return out;
 }
 export function putSummons(c, o) {
     var _a, _b, _c, _d, _e, _f;
@@ -87,6 +115,10 @@ export function putSummons(c, o) {
     const st = c.st;
     if (o.fresh)
         summonsGone(c, [o.via]);
+    if (o.group)
+        for (const s of [...(st.sum || [])])
+            if (s.group === o.group)
+                dropOne(c, s.uid, 'gone');
     st.sum = st.sum || [];
     const proto = { id: x.id, via: o.via };
     if (o.slot)
@@ -103,6 +135,15 @@ export function putSummons(c, o) {
         proto.order = order;
     if (o.opts)
         proto.opts = o.opts;
+    for (const k of (['kind', 'group', 'as', 'pb', 'hpMin', 'atks']))
+        if (o[k] !== undefined)
+            proto[k] = o[k];
+    if (o.kind === 'familiar') {
+        if (hasFeat(c, 'pact-of-the-chain'))
+            proto.chain = true;
+        if (hasFeat(c, 'investment-of-the-chain-master'))
+            proto.invest = true;
+    }
     let hp = (_c = o.hp) !== null && _c !== void 0 ? _c : x.hpAvg;
     if (o.hp !== undefined)
         proto.hpMax = o.hp;
@@ -114,6 +155,8 @@ export function putSummons(c, o) {
             hp = 1;
         }
     }
+    if (proto.hpMin !== undefined)
+        hp = Math.max(hp, numOf(c, proto, proto.hpMin));
     const uids = [];
     for (let i = 0; i < ((_e = o.n) !== null && _e !== void 0 ? _e : 1); i++) {
         const uid = newUid(st.sum.map((s) => s.uid));
@@ -148,7 +191,7 @@ export function summonAdd(c, cmd) {
     }
     putSummons(c, {
         creature: x.id, n: (_j = cmd.n) !== null && _j !== void 0 ? _j : 1, via: cmd.via, slot: (_k = cmd.slot) !== null && _k !== void 0 ? _k : rec === null || rec === void 0 ? void 0 : rec.lvl, cls: (_l = act === null || act === void 0 ? void 0 : act.src) === null || _l === void 0 ? void 0 : _l.cls,
-        pick: Object.keys(pick).length ? pick : undefined, turn: raw === null || raw === void 0 ? void 0 : raw.turn, order: raw === null || raw === void 0 ? void 0 : raw.order, opts: cmd.opts,
+        pick: Object.keys(pick).length ? pick : undefined, turn: raw === null || raw === void 0 ? void 0 : raw.turn, order: raw === null || raw === void 0 ? void 0 : raw.order, opts: cmd.opts, ...(raw ? summonMeta(raw) : {}),
     });
 }
 export function summonEnd(c, cmd) {
@@ -207,18 +250,18 @@ export function summonHurt(c, cmd) {
         dropOne(c, s.uid, 'zero');
 }
 export function hpMaxOf(c, s) {
-    var _a;
+    var _a, _b;
     const x = c.rules.creatures.get(s.id);
-    if (s.hpMax !== undefined)
-        return s.hpMax;
-    if (x.hpAvg !== undefined)
-        return x.hpAvg;
-    try {
-        return Math.floor(average(substOf(c, s)(x.hp), c.vars(ownerOf(s), { slot: (_a = s.slot) !== null && _a !== void 0 ? _a : 0 })));
+    let max = (_a = s.hpMax) !== null && _a !== void 0 ? _a : x.hpAvg;
+    if (max === undefined) {
+        try {
+            max = Math.floor(average(substOf(c, s)(x.hp), c.vars(ownerOf(s), { slot: (_b = s.slot) !== null && _b !== void 0 ? _b : 0 })));
+        }
+        catch (_c) {
+            max = s.hp.cur;
+        }
     }
-    catch (_b) {
-        return s.hp.cur;
-    }
+    return s.hpMin !== undefined ? Math.max(max, numOf(c, s, s.hpMin)) : max;
 }
 export function summonHeal(c, cmd) {
     const s = find(c, cmd.uid);
@@ -252,8 +295,8 @@ export function summonCond(c, cmd) {
     c.emit('summon.cond', { uid: s.uid, id: cmd.id, on: !cmd.off });
     c.dirty();
 }
-const turnOf = (s) => { var _a; return (_a = s.turn) !== null && _a !== void 0 ? _a : TURN_DEFAULT; };
-const orderOf = (s) => { var _a; return (_a = s.order) !== null && _a !== void 0 ? _a : ORDER_DEFAULT; };
+const turnOf = (s) => { var _a; return (s.ride ? 'my-turn' : (_a = s.turn) !== null && _a !== void 0 ? _a : TURN_DEFAULT); };
+const orderOf = (s) => { var _a; return (s.ride ? 'none' : (_a = s.order) !== null && _a !== void 0 ? _a : ORDER_DEFAULT); };
 function startOwnTurn(c, s) {
     s.on = true;
     s.used = {};
@@ -283,15 +326,19 @@ function endOwnTurn(s) {
         delete s.used;
     if (turnOf(s) !== 'my-turn')
         delete s.go;
+    if (s.atkOk === 'turn')
+        delete s.atkOk;
 }
 export function summonsOnTurn(c, phase) {
     for (const s of c.st.sum || []) {
         const t = turnOf(s);
         if (phase === 'fight' || phase === 'over') {
-            for (const k of ['on', 'used', 'ord', 'go'])
+            for (const k of ['on', 'used', 'ord', 'go', 'lim', 'atkOk'])
                 delete s[k];
             continue;
         }
+        if (s.away)
+            continue;
         if (phase === 'start') {
             if (t === 'my-turn') {
                 startOwnTurn(c, s);
@@ -310,7 +357,11 @@ export function summonsOnTurn(c, phase) {
                 endOwnTurn(s);
             if (t === 'after-me')
                 startOwnTurn(c, s);
+            if (s.atkOk === 'react')
+                delete s.atkOk;
         }
+        if (!s.go && !s.ord)
+            delete s.lim;
     }
     c.dirty();
 }
@@ -330,18 +381,48 @@ export function summonTurn(c, cmd) {
     c.emit('summon.turn', { uid: s.uid });
     c.dirty();
 }
+function takeAttack(c) {
+    var _a;
+    const t = c.st.turn;
+    if ((((_a = t.used) === null || _a === void 0 ? void 0 : _a.atk) || 0) > 0)
+        t.used.atk--;
+    else {
+        c.spend('action');
+        t.used.atk = Math.max(0, (c.sheet().attacksPerAction || 1) - 1);
+    }
+}
 export function summonOrder(c, cmd) {
     const s = find(c, cmd.uid);
+    const how = cmd.how;
+    if (how !== undefined && !(how in D.SUMMON_HOW))
+        c.no('bad', 'Приказ: обычный, «forgo» или «bonus»');
+    if (s.away)
+        c.no('away', 'Фамильяр в кармане. Сначала позови его', { go: 'summon.away' });
+    if (c.fight && !c.st.turn.me)
+        c.no('not-my-turn', 'Приказ отдают в свой ход. Нажми «Мой ход», когда очередь дойдёт до тебя', { go: 'turn.start' });
+    if (s.kind === 'familiar') {
+        familiarOrder(c, s, how);
+        return;
+    }
     const order = orderOf(s);
     if (order === 'none')
-        c.no('no-order', 'Ему не нужен приказ: он слушается сам');
+        c.no('no-order', s.ride ? 'Под тобой он слушается сам: Рывок, Отход или Уклонение' : 'Ему не нужен приказ: он слушается сам');
+    if (how === 'bonus' && !(order === 'action' && hasFeat(c, 'exceptional-training'))) {
+        c.no('no-how', 'Бонусным действием приказывают с Исключительной дрессировкой (следопыт 7 уровня). Отдай приказ действием');
+    }
+    if (how === 'forgo' && !(s.kind === 'companion' && order === 'bonus'))
+        c.no('no-how', 'Вместо своей атаки этому призванному не приказывают. Отдай обычный приказ');
     if (c.fight) {
-        if (!c.st.turn.me)
-            c.no('not-my-turn', 'Приказ отдают в свой ход. Нажми «Мой ход», когда очередь дойдёт до тебя', { go: 'turn.start' });
         if (s.ord || (turnOf(s) === 'my-turn' && s.go))
             c.no('already', 'Приказ в этом ходу уже отдан');
-        c.spend(order);
+        if (how === 'forgo')
+            takeAttack(c);
+        else
+            c.spend(how === 'bonus' ? 'bonus' : order);
+        if (!how && order === 'action' && s.kind === 'companion' && (c.sheet().attacksPerAction || 1) > 1)
+            c.st.turn.used.atk = 1;
     }
+    const lim = how === 'bonus' ? 'move' : how === 'forgo' ? 'attack' : undefined;
     for (const o of c.st.sum) {
         if (o.via !== s.via)
             continue;
@@ -349,9 +430,110 @@ export function summonOrder(c, cmd) {
             o.go = true;
         else
             o.ord = true;
+        if (lim)
+            o.lim = lim;
+        else
+            delete o.lim;
     }
-    c.emit('summon.order', { uid: s.uid });
+    c.emit('summon.order', { uid: s.uid, ...(how ? { how } : {}) });
     c.dirty();
+}
+function familiarOrder(c, s, how) {
+    if (how === 'forgo') {
+        if (!s.chain)
+            c.no('no-how', 'Фамильяр не атакует. Атаковать вместо вас может только фамильяр Договора цепи');
+    }
+    else if (how === 'bonus') {
+        if (!s.invest)
+            c.no('no-how', 'Приказ бонусным действием даёт воззвание «Наделение повелителя цепи»');
+    }
+    else {
+        c.no('no-order', s.chain
+            ? 'Фамильяр слушается сам. Чтобы он атаковал, откажись от одной своей атаки'
+            : 'Фамильяр слушается сам и не атакует: он помогает, разведывает и передаёт заклинания касанием');
+    }
+    if (s.atkOk)
+        c.no('already', 'Приказ атаковать уже отдан');
+    if (c.fight) {
+        if (how === 'forgo')
+            takeAttack(c);
+        else
+            c.spend('bonus');
+    }
+    s.atkOk = how === 'forgo' ? 'react' : 'turn';
+    c.emit('summon.order', { uid: s.uid, how });
+    c.dirty();
+}
+export function summonRide(c, cmd) {
+    const s = find(c, cmd.uid);
+    const x = c.rules.creatures.get(s.id);
+    if (s.kind !== 'steed')
+        c.no('not-steed', `На «${x.n}» верхом не ездят: это не скакун`);
+    if (cmd.off) {
+        if (!s.ride)
+            c.no('already', 'Ты и так не верхом');
+        delete s.ride;
+        delete s.on;
+        delete s.used;
+    }
+    else {
+        if (s.ride)
+            c.no('already', 'Ты уже верхом');
+        if ((s.cond || []).some((k) => NO_ACT.includes(k)))
+            c.no('incapacitated', `«${x.n}» сейчас не может везти. Сними состояние, когда оно закончится`, { go: 'summon.cond' });
+        s.ride = true;
+        for (const k of ['ord', 'go', 'lim'])
+            delete s[k];
+        if (c.fight && c.st.turn.me) {
+            s.on = true;
+            s.used = {};
+        }
+        else
+            delete s.on;
+    }
+    c.emit('summon.ride', { uid: s.uid, on: !cmd.off });
+    c.dirty();
+}
+export function summonAway(c, cmd) {
+    const s = find(c, cmd.uid);
+    if (s.kind !== 'familiar')
+        c.no('not-familiar', 'В карман прячется только фамильяр');
+    if (!cmd.off === !!s.away)
+        c.no('already', s.away ? 'Фамильяр уже в кармане' : 'Фамильяр уже рядом');
+    if (c.fight) {
+        if (!c.st.turn.me)
+            c.no('not-my-turn', 'Это делают в свой ход. Нажми «Мой ход»', { go: 'turn.start' });
+        c.spend('action');
+    }
+    if (cmd.off)
+        delete s.away;
+    else {
+        s.away = true;
+        for (const k of ['on', 'used', 'ord', 'go', 'lim', 'atkOk'])
+            delete s[k];
+    }
+    c.emit('summon.away', { uid: s.uid, on: !cmd.off });
+    c.dirty();
+}
+export function touchBy(c, rec, uid) {
+    const s = find(c, uid);
+    const x = c.rules.creatures.get(s.id);
+    if (s.kind !== 'familiar')
+        c.no('bad', `«${x.n}» не фамильяр: заклинание касанием передаёт только фамильяр`);
+    if (rec.range !== 'touch')
+        c.no('not-touch', `У «${rec.n}» дальность не «касание»: фамильяр передаёт только такие заклинания`);
+    if (s.away)
+        c.no('away', 'Фамильяр в кармане. Сначала позови его', { go: 'summon.away' });
+    if ((s.cond || []).some((k) => NO_ACT.includes(k)))
+        c.no('incapacitated', `«${x.n}» сейчас не может действовать. Наложи заклинание сам`);
+    if (c.fight) {
+        const u = (s.used = s.used || {});
+        if (u.reaction)
+            c.no('no-reaction', 'Реакция фамильяра уже потрачена. Она вернётся в начале его хода');
+        u.reaction = 1;
+    }
+    c.emit('summon.touch', { uid: s.uid, spell: rec.id });
+    c.out.by = s.uid;
 }
 function actOf(x, id) {
     for (const k of ['actions', 'bonus', 'reactions']) {
@@ -367,8 +549,13 @@ function multiWith(x, id) {
 function spendSum(c, s, x, a, o) {
     var _a, _b;
     const name = x.n;
+    if (s.away)
+        c.no('away', `«${name}» в кармане. Сначала позови его`, { go: 'summon.away' });
     if ((s.cond || []).some((k) => NO_ACT.includes(k)))
         c.no('incapacitated', `«${name}» сейчас не может действовать. Сними состояние, когда оно закончится`, { go: 'summon.cond' });
+    if (s.ride && !o.react && !(o.basic && ['dash', 'disengage', 'dodge'].includes(a.id))) {
+        c.no('ride', `Пока ты верхом, «${name}» только бежит, отходит или уклоняется. Спешься, чтобы он действовал сам`, { go: 'summon.ride' });
+    }
     if (!c.fight)
         return;
     const u = (s.used = s.used || {});
@@ -390,6 +577,12 @@ function spendSum(c, s, x, a, o) {
     if (orderOf(s) !== 'none' && !s.go && !(o.basic && a.id === 'dodge')) {
         c.no('order', `Сначала прикажи «${name}» (${orderOf(s) === 'bonus' ? 'бонусное действие' : 'действие'}). Без приказа он только уклоняется`, { go: 'summon.order' });
     }
+    if (s.go && s.lim === 'move' && !(o.basic && ['dash', 'disengage', 'help', 'dodge'].includes(a.id))) {
+        c.no('order-move', `Приказ бонусным действием: «${name}» бежит, отходит или помогает. Чтобы он атаковал, прикажи действием`, { go: 'summon.order' });
+    }
+    if (s.go && s.lim === 'attack' && !a.atk && !a.multi && !(o.basic && a.id === 'dodge')) {
+        c.no('order-attack', `Вместо твоей атаки «${name}» только атакует. Для другого действия прикажи бонусным действием`, { go: 'summon.order' });
+    }
     if (cost === 'bonus') {
         if (u.bonus)
             c.no('no-bonus', `Бонусное действие «${name}» уже потрачено`);
@@ -397,16 +590,18 @@ function spendSum(c, s, x, a, o) {
         return;
     }
     const m = o.basic ? null : multiWith(x, a.id);
-    if (m) {
-        const allow = ((_a = m.multi.find((y) => y.a === a.id)) === null || _a === void 0 ? void 0 : _a.n);
+    const fury = !m && !o.basic && a.atk && s.atks !== undefined ? Math.floor(numOf(c, s, s.atks)) : 0;
+    if (m || fury > 1) {
+        const mid = m ? m.id : 'fury';
+        const allow = m ? ((_a = m.multi.find((y) => y.a === a.id)) === null || _a === void 0 ? void 0 : _a.n) : fury;
         const n = Math.floor(numOf(c, s, allow));
-        if (u.action && u.multi !== m.id)
+        if (u.action && u.multi !== mid)
             c.no('no-action', `Действие «${name}» уже потрачено`);
         const done = ((_b = u.atk) === null || _b === void 0 ? void 0 : _b[a.id]) || 0;
         if (u.action && done >= n)
             c.no('no-action', `Все атаки «${name}» в этом ходу сделаны`);
         u.action = 1;
-        u.multi = m.id;
+        u.multi = mid;
         u.atk = { ...(u.atk || {}), [a.id]: done + 1 };
         return;
     }
@@ -440,9 +635,9 @@ function dmgType(c, s, d, type) {
 }
 function rollDmg(c, s, a, o) {
     const sub = substOf(c, s);
-    return (a.dmg || []).map((d) => {
+    return (a.dmg || []).map((d, i) => {
         var _a;
-        return c.dice(sub(String(d.d)), {
+        return c.dice(sub(String(d.d)) + (s.pb && i === 0 ? ' + pb' : ''), {
             kind: 'dmg', of: a.id, tags: [dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: (_a = s.slot) !== null && _a !== void 0 ? _a : 0 }, crit: o.crit,
         }).id;
     });
@@ -459,8 +654,20 @@ export function summonAttack(c, cmd) {
         c.out.rolls = rollDmg(c, s, a, { crit: mode === 'crit', type: cmd.type });
         return;
     }
-    spendSum(c, s, x, a, { react: !!cmd.react });
-    const hit = numOf(c, s, a.hit);
+    let react = !!cmd.react;
+    if (s.kind === 'familiar') {
+        if (s.away)
+            c.no('away', `«${x.n}» в кармане. Сначала позови его`, { go: 'summon.away' });
+        if (!s.atkOk) {
+            c.no('no-attack', s.chain || s.invest ? 'Фамильяр атакует только по приказу. Отдай приказ' : 'Фамильяр не атакует: он помогает, разведывает и передаёт заклинания касанием', s.chain || s.invest ? { go: 'summon.order' } : {});
+        }
+        if (s.atkOk === 'react')
+            react = true;
+    }
+    spendSum(c, s, x, a, { react });
+    if (s.kind === 'familiar')
+        delete s.atkOk;
+    const hit = numOf(c, s, a.hit) + (s.pb ? c.num('pb', ownerOf(s)) : 0);
     const conds = s.cond || [];
     const adv = [(_b = cmd.adv) !== null && _b !== void 0 ? _b : 0];
     if (conds.some((k) => ATK_DIS.includes(k)))

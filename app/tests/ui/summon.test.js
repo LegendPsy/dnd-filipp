@@ -60,7 +60,7 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
       assert.ok(await page.isVisible(sel), `видно: ${sel}`);
     }
     assert.match(String(await page.textContent('.sm-card[data-uid="s1"]')), /Дух зверя.*30\/30.*КД 13/);
-    assert.equal(await page.locator('.sm-call .ft-card').count(), 3, 'Призыв зверя, Призыв животных, Дух дикого огня');
+    assert.equal(await page.locator('.sm-call .ft-card').count(), 4, 'Призыв зверя, Призыв животных, Дух дикого огня, Дикий спутник');
     await page.screenshot({ path: join(OUT_DIR, `summon-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();

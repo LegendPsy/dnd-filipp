@@ -268,8 +268,11 @@ test('дары договора: гримуар (3 заговора любых �
   // цепь: Поиск фамильяра — ритуалом без ячейки, и ячейкой тоже
   const chain = at('fiend', 3).hero;
   assert.equal(chain.build.lv[2].picks['pact-boon'][0], 'pact-of-the-chain');
-  const rit = run(chain, [{ t: 'item.add', name: 'Уголь, благовония и травы', comp: 'find-familiar' }, { t: 'cast', spell: 'find-familiar', via: 'ritual' }]);
+  const rit = run(chain, [{ t: 'item.add', name: 'Уголь, благовония и травы', comp: 'find-familiar' }, { t: 'cast', spell: 'find-familiar', via: 'ritual', opts: { creature: 'imp' } }]);
   assert.equal(rit.hero.state.res?.['pact-slots'], undefined);
+  // фамильяр Договора цепи: бес, исчадие как есть (вид духа выбирают только звериные облики)
+  assert.equal(rit.hero.state.sum[0].id, 'imp');
+  assert.equal(rit.hero.state.sum[0].chain, true);
   // Книга древних секретов (с Договором гримуара): два ритуала 1 круга любого списка в книгу, накладываются ритуалом
   const five = pick(pick(at('fiend', 5).hero, 3, 'pact-boon', ['pact-of-the-tome']), 5, 'invocations', ['book-of-ancient-secrets']);
   five.build.lv[2].picks['tome-cantrips'] = ['sacred-flame', 'guidance', 'shillelagh'];

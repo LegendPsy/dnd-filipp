@@ -186,7 +186,7 @@ test('Охотник: варианты на 3, 7, 11, 15 уровнях', () => 
 });
 
 test('Повелитель зверей: спутник книги игрока или первобытный (оживить — ячейка 1 круга)', () => {
-  assert.ok(at('beast-master', 3).sh.acts.some((/** @type {any} */ a) => a.id === 'rangers-companion-command'));
+  assert.ok(at('beast-master', 3).sh.acts.some((/** @type {any} */ a) => a.id === 'rangers-companion-call'));
   const hero = at('beast-master', 5, TCE).hero;
   const r = run(hero, [{ t: 'use', act: 'primal-companion-revive', opts: { slot: 1 } }]);
   assert.deepEqual(r.hero.state.slots.used, { 1: 1 });

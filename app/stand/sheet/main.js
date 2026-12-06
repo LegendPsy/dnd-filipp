@@ -5,6 +5,7 @@ import { makeRules } from '../../engine/format/check.js';
 import { mountSheet } from '../../engine/ui/sheet.js';
 import { FIXTURE } from './fixture.js';
 import { DRUID } from './druid.js';
+import { RANGER, PALADIN, FAMILIAR } from './companions.js';
 
 /** Настоящие правила; недостающее берём из стенда, своё у правил главнее. */
 function standRules() {
@@ -23,7 +24,9 @@ function standRules() {
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
-// ?hero=druid — друидка с призванными (вкладка «Призванные»); иначе тестовый чародей
-const hero = q.get('hero') === 'druid' ? DRUID : FIXTURE.hero;
+// ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
+// иначе тестовый чародей
+const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR });
+const hero = HEROES[q.get('hero') || ''] || FIXTURE.hero;
 mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab });
 document.documentElement.dataset.ready = '1';
