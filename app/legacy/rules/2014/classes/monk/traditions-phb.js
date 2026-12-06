@@ -42,7 +42,7 @@ export const shadow = {
         {
             id: 'shadow-step', n: 'Теневой шаг', en: 'Shadow Step',
             acts: [{
-                    id: 'shadow-step', n: 'Теневой шаг', cost: 'bonus', if: 'light:dim|dark', range: 60, tags: ['teleport'],
+                    id: 'shadow-step', n: 'Теневой шаг', cost: 'bonus', if: 'light:dim|dark', range: 60, tgt: { self: 'only' }, tags: ['teleport'],
                     eff: { id: 'shadow-step', dur: 'special', end: ['turn-end', 'attack'], mods: [{ k: 'adv.attack', if: 'atk:melee' }] },
                     note: 'куда — тоже в тусклый свет или темноту; преимущество на первую рукопашную атаку до конца хода',
                 }],

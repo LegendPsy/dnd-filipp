@@ -22,7 +22,7 @@ const MONK_BOOK = [
   [11, 4, 8, 11, 20], [12, 4, 8, 12, 20], [13, 5, 8, 13, 20], [14, 5, 8, 14, 25], [15, 5, 8, 15, 25], [16, 5, 8, 16, 25], [17, 6, 10, 17, 25], [18, 6, 10, 18, 30], [19, 6, 10, 19, 30], [20, 6, 10, 20, 30],
 ];
 
-export const TRADITIONS = ['way-of-the-open-hand', 'way-of-shadow', 'way-of-the-four-elements'];
+export const TRADITIONS = ['way-of-the-open-hand', 'way-of-shadow', 'way-of-the-four-elements', 'way-of-the-long-death', 'way-of-the-drunken-master', 'way-of-the-kensei', 'way-of-the-sun-soul', 'way-of-mercy', 'way-of-the-astral-self', 'way-of-the-ascendant-dragon'];
 
 /** Лист монаха традиции sub на уровне L. @param {string} sub @param {number} L @param {Record<string, any>} [prefer] */
 export function at(sub, L, prefer = {}) {
@@ -59,7 +59,7 @@ const weapon = (/** @type {any} */ sh, /** @type {string} */ id) => sh.attacks.f
 test('в rules/2014 монах и традиции; подставной набор без ошибок', () => {
   const b = rules2014();
   assert.ok(b.classes.some((/** @type {any} */ c) => c.id === 'monk'));
-  assert.deepEqual(b.subclasses.filter((/** @type {any} */ s) => s.cls === 'monk').map((/** @type {any} */ s) => s.id).slice(0, 3), TRADITIONS);
+  assert.deepEqual(b.subclasses.filter((/** @type {any} */ s) => s.cls === 'monk').map((/** @type {any} */ s) => s.id), TRADITIONS);
   assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'elemental-discipline').length, 16, 'дисциплин стихий в книге 17, Созвучие стихиям знают все');
   assert.deepEqual(checkRules(bundle), []);
 });
@@ -204,4 +204,90 @@ test('Посвящённое оружие («Котёл Таши»): длинн�
   const sh = derive(h, rules);
   assert.equal(weapon(sh, 'longsword').ab, 'dex');
   assert.equal(fist(sh).ab, 'dex');
+});
+
+test('Путь долгой смерти: Власть над смертью — 1 ци вместо 0 хитов; Касание долгой смерти — 2к10 за ци', () => {
+  const { hero, sh } = at('way-of-the-long-death', 11);
+  const r = run(hero, [{ t: 'hp.damage', n: sh.hp.max, type: 'force' }]);
+  assert.equal(r.hero.state.hp.cur, 1);
+  assert.equal(r.hero.state.res.ki, 1);
+  // без ци — 0 хитов
+  const empty = structuredClone(hero);
+  empty.state.res = { ...(empty.state.res || {}), ki: sh.res.ki.max };
+  assert.equal(run(empty, [{ t: 'hp.damage', n: sh.hp.max, type: 'force' }]).hero.state.hp.cur, 0);
+  const t17 = at('way-of-the-long-death', 17);
+  const r17 = run(t17.hero, [{ t: 'use', act: 'touch-of-the-long-death', opts: { n: 3 } }]);
+  assert.equal(r17.hero.state.res.ki, 3);
+  const touch = t17.sh.acts.find((/** @type {any} */ a) => a.id === 'touch-of-the-long-death');
+  assert.equal(touch.save.ab, 'con');
+});
+
+test('Путь пьяного мастера: Выступление и инструменты пивовара; Перенаправление атаки за 1 ци', () => {
+  const { sh } = at('way-of-the-drunken-master', 6);
+  assert.ok(sh.skills.performance.prof >= 1);
+  assert.ok(sh.prof.tools.includes('brewers-supplies'));
+  assert.ok(sh.acts.some((/** @type {any} */ a) => a.id === 'redirect-attack'));
+});
+
+test('Путь кэнсэя: оружие кэнсэя — оружие монаха с владением; рукопашное, дальнобойное и ещё по одному на 6, 11, 17', () => {
+  const { hero } = at('way-of-the-kensei', 17, { 'kensei-melee': 'kensei-m-longsword', 'kensei-ranged': 'kensei-r-longbow' });
+  const all = ['kensei-melee', 'kensei-ranged', 'kensei-more'].flatMap((c) => hero.build.lv.flatMap((/** @type {any} */ e) => [e.picks[c] || []].flat()));
+  assert.equal(all.length, 5);
+  const h = wear(structuredClone(hero), 'longsword', 'main');
+  const sh = derive(h, rules);
+  const ls = weapon(sh, 'longsword');
+  assert.equal(ls.ab, 'dex');
+  assert.ok(ls.prof);
+  assert.match(ls.dmg, /^1[кd]10/, 'кость Боевых искусств к10 больше к8 меча');
+  const bow = weapon(derive(wear(structuredClone(hero), 'longbow', 'both'), rules), 'longbow');
+  assert.ok(bow.prof, 'длинный лук кэнсэя — с владением');
+  assert.deepEqual(checkHero(hero, rules), []);
+});
+
+test('Путь солнечной души: луч — Ловкость с владением, излучение, кость Боевых искусств; Палящий дуговой удар не дороже половины уровня', () => {
+  const { hero, sh } = at('way-of-the-sun-soul', 6);
+  const bolt = sh.acts.find((/** @type {any} */ a) => a.id === 'radiant-sun-bolt');
+  assert.deepEqual(bolt.t ?? bolt.dmg[0].t, 'rad');
+  const r = run(hero, [{ t: 'turn.start' }, { t: 'use', act: 'searing-arc-strike', opts: { n: 3 } }]);
+  assert.equal(r.out.cast.spell, 'burning-hands');
+  assert.equal(r.out.cast.slot, 2);
+  assert.ok(apply(hero, { t: 'use', act: 'searing-arc-strike', opts: { n: 4 } }, rules, {}).no, 'на 6 уровне больше 3 ци нельзя');
+});
+
+test('Путь милосердия: Проницательность, Медицина, набор травника; Рука исцеления за 1 ци', () => {
+  const { hero, sh } = at('way-of-mercy', 3);
+  assert.ok(sh.skills.insight.prof >= 1 && sh.skills.medicine.prof >= 1);
+  assert.ok(sh.prof.tools.includes('herbalism-kit'));
+  const r = run(hero, [{ t: 'use', act: 'hand-of-healing' }]);
+  assert.equal(r.hero.state.res.ki, 1);
+});
+
+test('Путь астрального «я»: руки — безоружный удар на Мудрости; пробуждение — КД +2', () => {
+  const { hero } = at('way-of-the-astral-self', 17);
+  hero.build.base.wis = 24; // Мудрость выше Ловкости, чтобы было видно, какую берёт удар
+  const before = derive(hero, rules);
+  const arms = derive(run(hero, [{ t: 'use', act: 'arms-of-the-astral-self' }]).hero, rules);
+  assert.equal(fist(arms).ab, 'wis');
+  assert.equal(fist(before).ab === 'wis', false);
+  const awake = derive(run(hero, [{ t: 'use', act: 'awakened-astral-self' }]).hero, rules);
+  assert.equal(awake.ac, before.ac + 2);
+  assert.equal(fist(awake).ab, 'wis');
+  assert.ok(awake.acts.find((/** @type {any} */ a) => a.id === 'empowered-arms')?.ok !== false, 'тело при пробуждении');
+});
+
+test('Путь восходящего дракона: Дыхание — по бонусу мастерства, дальше 2 ци; с 17 слепое зрение', () => {
+  const { hero, sh } = at('way-of-the-ascendant-dragon', 5);
+  let h = hero;
+  for (let i = 0; i < sh.pb; i++) h = run(h, [{ t: 'turn.start' }, { t: 'use', act: 'breath-of-the-dragon' }, { t: 'turn.end' }]).hero;
+  assert.equal(h.state.res.ki ?? 0, 0);
+  h = run(h, [{ t: 'turn.start' }, { t: 'use', act: 'breath-of-the-dragon', opts: { alt: true } }]).hero;
+  assert.equal(h.state.res.ki, 2);
+  assert.equal(at('way-of-the-ascendant-dragon', 17).sh.senses?.blindsight ?? at('way-of-the-ascendant-dragon', 17).sh.sense?.blindsight, 10);
+});
+
+test('эффекты на себе: Теневой шаг даёт преимущество, аура Облика змия даёт «Напугать в ауре»', () => {
+  const sh6 = derive(run(at('way-of-shadow', 6).hero, [{ t: 'turn.start' }, { t: 'use', act: 'shadow-step' }]).hero, rules);
+  assert.ok(sh6.changes.get('adv.attack', undefined).length + sh6.changes.get('adv.attack', { atk: new Set(['melee']) }).length > 0);
+  const sh11 = derive(run(at('way-of-the-ascendant-dragon', 11).hero, [{ t: 'use', act: 'aspect-of-the-wyrm-fear' }]).hero, rules);
+  assert.ok(sh11.acts.some((/** @type {any} */ a) => a.id === 'wyrm-frighten'));
 });

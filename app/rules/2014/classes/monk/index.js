@@ -5,8 +5,9 @@
 
 import { monk } from './class.js';
 import { traditionsPhb } from './traditions-phb.js';
+import { traditionsOther } from './traditions-other.js';
 
 export { monk };
 
 /** Традиции по порядку книг. @type {any[]} */
-export const monkTraditions = [...traditionsPhb];
+export const monkTraditions = [...traditionsPhb, ...traditionsOther];

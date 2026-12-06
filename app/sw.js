@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '856c47a75aa5';
+const VERSION = '827d592b8e5c';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -77,11 +77,11 @@ const FILES = {
  "engine/fx/status.js": "660ad2bb6973f0cf",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "b3f7e4292cba709f",
+ "engine/shell/loadmap.js": "e209de739d7417a8",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "8bb94934f11c5adf",
+ "engine/shell/version.js": "b6b84141ac7025c3",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -139,9 +139,10 @@ const FILES = {
  "rules/2014/classes/fighter/class.js": "41a51567cd6298f4",
  "rules/2014/classes/fighter/index.js": "d96540dc50758e6c",
  "rules/2014/classes/monk/class.js": "9fe3c1bde5b1baa2",
- "rules/2014/classes/monk/index.js": "ad092fb05e92413f",
+ "rules/2014/classes/monk/index.js": "b3b2b450e76ed013",
  "rules/2014/classes/monk/parts.js": "37212844385b77dc",
- "rules/2014/classes/monk/traditions-phb.js": "792c22ba2c2fe417",
+ "rules/2014/classes/monk/traditions-other.js": "8b21029ad2cfcd3e",
+ "rules/2014/classes/monk/traditions-phb.js": "0dc9508a3c097851",
  "rules/2014/classes/paladin/class.js": "3c6bce8d5de9197c",
  "rules/2014/classes/paladin/index.js": "b38c5beb7fac1db9",
  "rules/2014/classes/paladin/oaths-other.js": "7c9d398e41802aad",
