@@ -1,0 +1,170 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: rules/2014/classes/paladin/oaths-other.js
+import { PALADIN, CHANNEL, oathSpells } from './parts.js';
+const LONG = { n: 1, on: 'long' };
+const NONMAGIC_RES = ['blunt', 'pierce', 'slash'].map((t) => ({ k: `res.${t}`, if: 'vs:nonmagical' }));
+const TURNED = 'изгнан на минуту или пока не получит урон: уходит как можно дальше, не может закончить перемещение ближе 30 футов; действием только Рывок или попытка освободиться, некуда идти — Уклонение';
+export const oathbreaker = {
+    id: 'oathbreaker', n: 'Клятвопреступник', en: 'Oathbreaker', book: 'dmg', page: 97, cls: PALADIN,
+    levels: { 3: ['oathbreaker-spells', 'control-undead', 'dreadful-aspect'], 7: ['aura-of-hate'], 15: ['supernatural-resistance'], 20: ['dread-lord'] },
+    feats: [
+        { id: 'oathbreaker-spells', n: 'Заклинания клятвопреступника', en: 'Oathbreaker Spells', spells: oathSpells([['hellish-rebuke', 'inflict-wounds'], ['crown-of-madness', 'darkness'], ['animate-dead', 'bestow-curse'], ['blight', 'confusion'], ['contagion', 'dominate-person']]) },
+        {
+            id: 'control-undead', n: 'Божественный канал: Контроль нежити', en: 'Channel Divinity: Control Undead',
+            acts: [{ id: 'control-undead', n: 'Контроль нежити', cost: 'action', pay: CHANNEL, range: 30, tgt: { n: 1 }, save: { ab: 'wis' }, note: 'нежить с показателем опасности не ниже вашего уровня паладина иммунна; провал — 24 часа выполняет ваши приказы' }],
+        },
+        {
+            id: 'dreadful-aspect', n: 'Божественный канал: Ужасающий облик', en: 'Channel Divinity: Dreadful Aspect',
+            acts: [{ id: 'dreadful-aspect', n: 'Ужасающий облик', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, save: { ab: 'wis' }, cond: [{ id: 'frightened', dur: '1 min' }], note: 'испуганный, кончающий ход дальше 30 футов от вас, повторяет спасбросок' }],
+        },
+        {
+            id: 'aura-of-hate', n: 'Аура ненависти', en: 'Aura of Hate',
+            mods: [{ k: 'dmg.melee-weapon', v: 'max(1, mod.cha)' }], note: 'то же получают исчадия и нежить в радиусе ауры (x.aura, футов); только от одного паладина',
+        },
+        { id: 'supernatural-resistance', n: 'Сверхъестественное сопротивление', en: 'Supernatural Resistance', mods: NONMAGIC_RES },
+        {
+            id: 'dread-lord', n: 'Повелитель ужаса', en: 'Dread Lord',
+            acts: [{
+                    id: 'dread-lord', n: 'Повелитель ужаса', cost: 'action', use: LONG, range: 'self', area: { shape: 'emanation', size: 30 }, dmg: [{ d: '4d10', t: 'psy' }],
+                    eff: { id: 'dread-lord', dur: '1 min', acts: [{ id: 'dread-lord-shadows', n: 'Удар теней', cost: 'bonus', range: 30, atk: 'melee-spell', dmg: [{ d: '3d10 + mod.cha', t: 'necro' }] }] },
+                    note: '4к10 — испуганному вами врагу, что начинает ход в ауре; яркий свет в ауре тусклый; по вам и выбранным в ауре полагающиеся на зрение атакуют с помехой',
+                }],
+        },
+    ],
+};
+export const crown = {
+    id: 'oath-of-the-crown', n: 'Клятва короны', en: 'Oath of the Crown', book: 'scag', page: 132, cls: PALADIN,
+    levels: { 3: ['crown-spells', 'champion-challenge', 'turn-the-tide'], 7: ['divine-allegiance'], 15: ['unyielding-spirit'], 20: ['exalted-champion'] },
+    feats: [
+        { id: 'crown-spells', n: 'Заклинания клятвы', en: 'Oath Spells', spells: oathSpells([['command', 'compelled-duel'], ['warding-bond', 'zone-of-truth'], ['aura-of-vitality', 'spirit-guardians'], ['banishment', 'guardian-of-faith'], ['circle-of-power', 'geas']]) },
+        {
+            id: 'champion-challenge', n: 'Божественный канал: Вызов чемпиона', en: 'Channel Divinity: Champion Challenge',
+            acts: [{ id: 'champion-challenge', n: 'Вызов чемпиона', cost: 'bonus', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, save: { ab: 'wis' }, note: 'провалившие не могут добровольно отойти дальше 30 футов от вас' }],
+        },
+        {
+            id: 'turn-the-tide', n: 'Божественный канал: Переломить ход', en: 'Channel Divinity: Turn the Tide',
+            acts: [{ id: 'turn-the-tide', n: 'Переломить ход', cost: 'bonus', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, heal: '1d6 + max(1, mod.cha)', note: 'только тем, у кого не больше половины хитов' }],
+        },
+        {
+            id: 'divine-allegiance', n: 'Божественная верность', en: 'Divine Allegiance',
+            acts: [{ id: 'divine-allegiance', n: 'Божественная верность', cost: 'reaction', when: 'ally-damage', range: 5, note: 'урон существа в 5 футах получаете вы, его нельзя уменьшить или предотвратить' }],
+        },
+        { id: 'unyielding-spirit', n: 'Непреклонный дух', en: 'Unyielding Spirit', mods: [{ k: 'adv.save', if: 'vs:paralyzed' }, { k: 'adv.save', if: 'vs:stunned' }] },
+        {
+            id: 'exalted-champion', n: 'Возвышенный чемпион', en: 'Exalted Champion',
+            acts: [{ id: 'exalted-champion', n: 'Возвышенный чемпион', cost: 'action', use: LONG, range: 'self', eff: { id: 'exalted-champion', dur: '1 h', mods: [...NONMAGIC_RES, { k: 'adv.save-wis' }] }, note: 'союзники в 30 футах: преимущество на спасброски Мудрости и от смерти; кончается, если вы недееспособны' }],
+        },
+    ],
+};
+export const conquest = {
+    id: 'oath-of-conquest', n: 'Клятва покорения', en: 'Oath of Conquest', book: 'xge', page: 37, cls: PALADIN,
+    levels: { 3: ['conquest-spells', 'conquering-presence', 'conquest-guided-strike'], 7: ['aura-of-conquest'], 15: ['scornful-rebuke'], 20: ['invincible-conqueror'] },
+    feats: [
+        { id: 'conquest-spells', n: 'Заклинания клятвы', en: 'Oath Spells', spells: oathSpells([['armor-of-agathys', 'command'], ['hold-person', 'spiritual-weapon'], ['bestow-curse', 'fear'], ['dominate-beast', 'stoneskin'], ['cloudkill', 'dominate-person']]) },
+        {
+            id: 'conquering-presence', n: 'Божественный канал: Покоряющее присутствие', en: 'Channel Divinity: Conquering Presence',
+            acts: [{ id: 'conquering-presence', n: 'Покоряющее присутствие', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, save: { ab: 'wis' }, cond: [{ id: 'frightened', dur: '1 min' }], note: 'испуганный повторяет спасбросок в конце каждого своего хода' }],
+        },
+        {
+            id: 'conquest-guided-strike', n: 'Божественный канал: Направленный удар', en: 'Channel Divinity: Guided Strike',
+            acts: [{ id: 'conquest-guided-strike', n: 'Направленный удар', cost: 'free', when: ['attack', 'miss'], pay: CHANNEL, roll: '10', hook: 'add-to-roll', note: '+10 к своему броску атаки после броска, пока не ясен итог' }],
+        },
+        {
+            id: 'aura-of-conquest', n: 'Аура покорения', en: 'Aura of Conquest',
+            acts: [{ id: 'aura-of-conquest', n: 'Аура покорения', cost: 'free', when: 'turn-start', dmg: [{ d: 'clvl / 2', t: 'psy' }], note: 'испуганному вами существу, которое начинает ход в ауре (x.aura, футов, не сквозь укрытие); его скорость там 0' }],
+        },
+        {
+            id: 'scornful-rebuke', n: 'Презрительный упрёк', en: 'Scornful Rebuke',
+            acts: [{ id: 'scornful-rebuke', n: 'Презрительный упрёк', cost: 'free', when: 'hit', dmg: [{ d: 'max(1, mod.cha)', t: 'psy' }], note: 'атаковавшему; если вы не недееспособны' }],
+        },
+        {
+            id: 'invincible-conqueror', n: 'Непобедимый покоритель', en: 'Invincible Conqueror',
+            acts: [{ id: 'invincible-conqueror', n: 'Непобедимый покоритель', cost: 'action', use: LONG, range: 'self', eff: { id: 'invincible-conqueror', dur: '1 min', mods: [{ k: 'res.all' }, { k: 'attacks', v: 3 }, { k: 'crit.range', v: 19, if: 'atk:melee & atk:weapon' }] }, note: 'атак за действие Атака на одну больше (с Дополнительной атакой паладина — три)' }],
+        },
+    ],
+};
+export const redemption = {
+    id: 'oath-of-redemption', n: 'Клятва искупления', en: 'Oath of Redemption', book: 'xge', page: 38, cls: PALADIN,
+    levels: { 3: ['redemption-spells', 'emissary-of-peace', 'rebuke-the-violent'], 7: ['aura-of-the-guardian'], 15: ['protective-spirit'], 20: ['emissary-of-redemption'] },
+    feats: [
+        { id: 'redemption-spells', n: 'Заклинания клятвы', en: 'Oath Spells', spells: oathSpells([['sanctuary', 'sleep'], ['calm-emotions', 'hold-person'], ['counterspell', 'hypnotic-pattern'], ['otilukes-resilient-sphere', 'stoneskin'], ['hold-monster', 'wall-of-force']]) },
+        {
+            id: 'emissary-of-peace', n: 'Божественный канал: Посланник мира', en: 'Channel Divinity: Emissary of Peace', where: ['talk'],
+            acts: [{ id: 'emissary-of-peace', n: 'Посланник мира', cost: 'bonus', pay: CHANNEL, range: 'self', eff: { id: 'emissary-of-peace', dur: '10 min', mods: [{ k: 'skill.persuasion', v: 5 }] } }],
+        },
+        {
+            id: 'rebuke-the-violent', n: 'Божественный канал: Упрёк жестоким', en: 'Channel Divinity: Rebuke the Violent',
+            acts: [{ id: 'rebuke-the-violent', n: 'Упрёк жестоким', cost: 'reaction', when: 'ally-damage', pay: CHANNEL, range: 30, tgt: { n: 1 }, save: { ab: 'wis', half: true }, note: 'атакующий в 30 футах сразу после урона атакой по другому существу (не вам); провал — излучение, сколько он нанёс, успех — половина (число урона вводится словами, ядро его пока не берёт)' }],
+        },
+        {
+            id: 'aura-of-the-guardian', n: 'Аура стража', en: 'Aura of the Guardian',
+            acts: [{ id: 'aura-of-the-guardian', n: 'Аура стража', cost: 'reaction', when: 'ally-damage', note: 'существо в радиусе ауры (x.aura, футов); переходит только урон, его нельзя уменьшить' }],
+        },
+        {
+            id: 'protective-spirit', n: 'Защищающий дух', en: 'Protective Spirit',
+            acts: [{ id: 'protective-spirit', n: 'Защищающий дух', cost: 'free', when: 'turn-end', if: 'hp:half', tgt: { self: 'only' }, heal: '1d6 + clvl / 2', note: 'в бою, хитов меньше половины, вы не недееспособны' }],
+        },
+        {
+            id: 'emissary-of-redemption', n: 'Посланник искупления', en: 'Emissary of Redemption',
+            mods: [{ k: 'res.all' }],
+            acts: [{ id: 'emissary-of-redemption', n: 'Посланник искупления', cost: 'free', when: 'hit', note: 'атаковавшему — излучение, половина урона, что вы получили от этой атаки; против существа, которое вы атаковали, заколдовали или ранили, обе выгоды не действуют до продолжительного отдыха' }],
+            note: 'сопротивление — только к урону от других существ',
+        },
+    ],
+};
+export const glory = {
+    id: 'oath-of-glory', n: 'Клятва славы', en: 'Oath of Glory', book: 'tce', page: 53, cls: PALADIN,
+    levels: { 3: ['glory-spells', 'inspiring-smite', 'peerless-athlete'], 7: ['aura-of-alacrity'], 15: ['glorious-defense'], 20: ['living-legend'] },
+    feats: [
+        { id: 'glory-spells', n: 'Заклинания клятвы', en: 'Oath Spells', spells: oathSpells([['guiding-bolt', 'heroism'], ['enhance-ability', 'magic-weapon'], ['haste', 'protection-from-energy'], ['compulsion', 'freedom-of-movement'], ['commune', 'flame-strike']]) },
+        {
+            id: 'inspiring-smite', n: 'Божественный канал: Вдохновляющая кара', en: 'Channel Divinity: Inspiring Smite',
+            acts: [{ id: 'inspiring-smite', n: 'Вдохновляющая кара', cost: 'bonus', pay: CHANNEL, range: 30, thp: '2d8 + clvl', note: 'сразу после урона Божественной карой; временные хиты делите между выбранными существами в 30 футах как угодно, себе тоже' }],
+        },
+        {
+            id: 'peerless-athlete', n: 'Божественный канал: Непревзойдённый атлет', en: 'Channel Divinity: Peerless Athlete',
+            acts: [{ id: 'peerless-athlete', n: 'Непревзойдённый атлет', cost: 'bonus', pay: CHANNEL, range: 'self', eff: { id: 'peerless-athlete', dur: '10 min', mods: [{ k: 'adv.skill-athletics' }, { k: 'adv.skill-acrobatics' }, { k: 'carry.mul', v: 2 }] }, note: 'прыжки в длину и в высоту на 10 футов дальше (тратят перемещение как обычно)' }],
+        },
+        {
+            id: 'aura-of-alacrity', n: 'Аура быстроты', en: 'Aura of Alacrity',
+            mods: [{ k: 'speed.walk.add', v: 10 }, { k: 'x.glory_aura', v: 'step(clvl, 7:5, 18:10)' }],
+            note: 'союзник, начинающий ход в x.glory_aura футах от вас, получает +10 футов к ходьбе до конца хода',
+        },
+        {
+            id: 'glorious-defense', n: 'Славная защита', en: 'Glorious Defense',
+            acts: [{ id: 'glorious-defense', n: 'Славная защита', cost: 'reaction', when: ['hit', 'ally-hit'], range: 10, use: { n: 'max(1, mod.cha)', on: 'long' }, roll: 'max(1, mod.cha)', note: 'прибавка к КД цели против этой атаки; промах — атака оружием по атакующему той же реакцией' }],
+        },
+        {
+            id: 'living-legend', n: 'Живая легенда', en: 'Living Legend',
+            acts: [{ id: 'living-legend', n: 'Живая легенда', cost: 'bonus', use: LONG, payAlt: [{ slot: 5 }], range: 'self', eff: { id: 'living-legend', dur: '1 min', mods: [{ k: 'adv.check-cha' }] }, note: 'раз в свой ход промах атакой оружием становится попаданием; проваленный спасбросок — реакцией переброс' }],
+        },
+    ],
+};
+export const watchers = {
+    id: 'oath-of-the-watchers', n: 'Клятва смотрителей', en: 'Oath of the Watchers', book: 'tce', page: 55, cls: PALADIN,
+    levels: { 3: ['watchers-spells', 'watchers-will', 'abjure-the-extraplanar'], 7: ['aura-of-the-sentinel'], 15: ['vigilant-rebuke'], 20: ['mortal-bulwark'] },
+    feats: [
+        { id: 'watchers-spells', n: 'Заклинания клятвы', en: 'Oath Spells', spells: oathSpells([['alarm', 'detect-magic'], ['moonbeam', 'see-invisibility'], ['counterspell', 'nondetection'], ['aura-of-purity', 'banishment'], ['hold-monster', 'scrying']]) },
+        {
+            id: 'watchers-will', n: 'Божественный канал: Воля смотрителя', en: "Channel Divinity: Watcher's Will",
+            acts: [{ id: 'watchers-will', n: 'Воля смотрителя', cost: 'action', pay: CHANNEL, range: 30, tgt: { n: 'max(1, mod.cha)', self: true }, eff: { id: 'watchers-will', dur: '1 min', mods: [{ k: 'adv.save-int' }, { k: 'adv.save-wis' }, { k: 'adv.save-cha' }] }, note: 'вы и выбранные существа: столько, каков модификатор Харизмы (не меньше одного)' }],
+        },
+        {
+            id: 'abjure-the-extraplanar', n: 'Божественный канал: Отречение от внепланарных', en: 'Channel Divinity: Abjure the Extraplanar',
+            acts: [{ id: 'abjure-the-extraplanar', n: 'Отречение от внепланарных', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, save: { ab: 'wis' }, note: `аберрации, небожители, элементали, феи и исчадия; ${TURNED}` }],
+        },
+        {
+            id: 'aura-of-the-sentinel', n: 'Аура часового', en: 'Aura of the Sentinel',
+            mods: [{ k: 'init', v: 'pb', if: '!cond:incapacitated' }], note: 'то же получают выбранные существа в радиусе ауры (x.aura, футов)',
+        },
+        {
+            id: 'vigilant-rebuke', n: 'Бдительный упрёк', en: 'Vigilant Rebuke',
+            acts: [{ id: 'vigilant-rebuke', n: 'Бдительный упрёк', cost: 'reaction', when: 'ally-save', range: 30, tgt: { n: 1 }, dmg: [{ d: '2d8 + mod.cha', t: 'force' }], note: 'после успешного спасброска Интеллекта, Мудрости или Харизмы — тому, кто заставил спасаться' }],
+        },
+        {
+            id: 'mortal-bulwark', n: 'Оплот смертных', en: 'Mortal Bulwark',
+            acts: [{ id: 'mortal-bulwark', n: 'Оплот смертных', cost: 'bonus', use: LONG, payAlt: [{ slot: 5 }], range: 'self', eff: { id: 'mortal-bulwark', dur: '1 min', mods: [{ k: 'sense.truesight', v: 120 }, { k: 'adv.attack', if: 'target:aberration|celestial|elemental|fey|fiend' }] }, note: 'попали атакой и ранили — цель спасается Харизмой от изгнания в родной план; успех — 24 часа так нельзя' }],
+        },
+    ],
+};
+export const oathsOther = [oathbreaker, crown, conquest, redemption, glory, watchers];
