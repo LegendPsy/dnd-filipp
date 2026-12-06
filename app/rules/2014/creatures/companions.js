@@ -16,7 +16,7 @@ const bondSaves = (ab) => Object.fromEntries(Object.entries(ab).map(([k, v]) => 
 export const companions = [
   // ——— фамильяры Договора цепи ———
   {
-    id: 'imp', n: 'Бес', en: 'Imp', book: 'mm', srd: true, size: 'tiny', type: 'fiend', align: 'le',
+    id: 'imp', n: 'Бес', en: 'Imp', book: 'mm', srd: true, size: 'tiny', type: 'fiend', sub: 'devil', align: 'le',
     ac: 13, hp: '3d4 + 3', hpAvg: 10, speed: { walk: 20, fly: 40 },
     ab: { str: 6, dex: 17, con: 13, int: 11, wis: 12, cha: 14 },
     skills: { deception: 4, insight: 3, persuasion: 4, stealth: 5 },
@@ -58,7 +58,7 @@ export const companions = [
     ],
   },
   {
-    id: 'quasit', n: 'Квазит', en: 'Quasit', book: 'mm', srd: true, size: 'tiny', type: 'fiend', align: 'ce',
+    id: 'quasit', n: 'Квазит', en: 'Quasit', book: 'mm', srd: true, size: 'tiny', type: 'fiend', sub: 'demon', align: 'ce',
     ac: 13, hp: '3d4', hpAvg: 7, speed: { walk: 40 },
     ab: { str: 5, dex: 17, con: 10, int: 7, wis: 10, cha: 10 },
     skills: { stealth: 5 },

@@ -7,4 +7,6 @@ import { elementalsFey } from './elementals-fey.js';
 import { summoned } from './summoned.js';
 import { spirits } from './spirits.js';
 import { companions } from './companions.js';
-export const creatures = [...beasts, ...beastsBig, ...srdOther, ...elementalsFey, ...summoned, ...spirits, ...companions];
+import { fiends } from './fiends.js';
+import { elementalsHigh } from './elementals-high.js';
+export const creatures = [...beasts, ...beastsBig, ...srdOther, ...elementalsFey, ...summoned, ...spirits, ...companions, ...fiends, ...elementalsHigh];

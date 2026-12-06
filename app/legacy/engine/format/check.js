@@ -675,7 +675,7 @@ function doPart(r, path, o, ctx) {
             ctx.needCreature(r, path + '.summon', c);
         if (!s.creature && !s.from)
             r.add(path + '.summon', 'нужно creature или from');
-        if (s.from && shape(r, path + '.summon.from', s.from, ['type'], ['cr', 'size'])) {
+        if (s.from && shape(r, path + '.summon.from', s.from, ['type'], ['cr', 'size', 'sub'])) {
             oneOf(r, path + '.summon.from.type', s.from.type, D.CREATURE_TYPES, 'вид существа');
             if (s.from.size !== undefined)
                 oneOf(r, path + '.summon.from.size', s.from.size, D.SIZES, 'размер');
@@ -1515,7 +1515,7 @@ function itemRec(r, x, ctx) {
     if (x.base !== undefined && shape(r, path + '.base', x.base, ['cat'], []))
         oneOf(r, path + '.base.cat', x.base.cat, ['weapon', 'armor'], 'основа');
 }
-const CREATURE_FIELDS = [...BASE, 'size', 'type', 'align', 'ac', 'acNote', 'hp', 'hpAvg', 'hd', 'speed', 'ab', 'saves', 'skills', 'res', 'imm', 'vuln', 'cimm', 'senses', 'langs', 'cr', 'xp', 'pb', 'traits', 'actions', 'bonus', 'reactions', 'legendary', 'choose'];
+const CREATURE_FIELDS = [...BASE, 'size', 'type', 'sub', 'align', 'ac', 'acNote', 'hp', 'hpAvg', 'hd', 'speed', 'ab', 'saves', 'skills', 'res', 'imm', 'vuln', 'cimm', 'senses', 'langs', 'cr', 'xp', 'pb', 'traits', 'actions', 'bonus', 'reactions', 'legendary', 'choose'];
 function creatureRec(r, x, ctx) {
     var _a, _b, _c, _d;
     const path = `creature ${x.id}`;
