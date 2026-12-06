@@ -4,6 +4,7 @@ import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
+import { PACT_RES } from './derive.js';
 import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonAdd } from './things.js';
 import { rollDie } from './dice.js';
@@ -143,6 +144,26 @@ function spendSlot(c, lvl) {
     st.slots = st.slots || {};
     st.slots.used = { ...(st.slots.used || {}), [lvl]: (((_b = st.slots.used) === null || _b === void 0 ? void 0 : _b[lvl]) || 0) + 1 };
     c.emit('slot.spend', { lvl, extra: s.used >= s.max ? true : undefined });
+    c.dirty();
+}
+function pactSlot(c, rec) {
+    const sh = c.sheet();
+    const p = sh.pact;
+    const other = sh.slots.some((s) => s.lvl >= rec.lvl && s.left > 0);
+    if (!p || !p.n)
+        c.no('no-pact', 'Ячеек договора у героя нет. Возьми обычную ячейку', { go: 'slot' });
+    if (rec.lvl > p.lvl)
+        c.no('pact-low', `Ячейки договора ${p.lvl} круга, а «${rec.n}» нужна ячейка ${rec.lvl} круга${other ? '. Возьми обычную ячейку' : ''}`, { go: other ? 'slot' : undefined });
+    if (p.left <= 0) {
+        c.no('no-slot', other ? 'Ячейки договора кончились. Возьми обычную ячейку' : 'Ячейки договора кончились. Они вернутся после короткого отдыха', { go: other ? 'slot' : 'rest.short' });
+    }
+    return p.lvl;
+}
+function spendPact(c) {
+    var _b;
+    const st = c.st;
+    st.res = { ...(st.res || {}), [PACT_RES]: (((_b = st.res) === null || _b === void 0 ? void 0 : _b[PACT_RES]) || 0) + 1 };
+    c.emit('res.spend', { res: PACT_RES, n: 1 });
     c.dirty();
 }
 function spendHd(c, n) {
@@ -306,6 +327,22 @@ export const HOOK_RUN = {
                 delete used[opts.slot];
             c.emit('slot.gain', { lvl: opts.slot });
             c.out.slots = [opts.slot];
+        },
+    },
+    'pact-restore': {
+        check(c) {
+            const p = c.sheet().pact;
+            if (!p || !p.n)
+                c.no('none', 'Ячеек договора у героя нет');
+            if (!p.used)
+                c.no('none', 'Все ячейки договора целы: возвращать нечего');
+        },
+        run(c) {
+            const n = c.sheet().pact.used;
+            delete c.st.res[PACT_RES];
+            c.emit('res.gain', { res: PACT_RES, n });
+            c.out.pact = n;
+            c.dirty();
         },
     },
     'recover-slots': {
@@ -474,7 +511,7 @@ export function cast(c, cmd) {
     }
     else {
         const bookCls = rec.lvl > 0 ? sh.spellcasting.find((x) => { var _b, _c; return (_c = (_b = sh.book) === null || _b === void 0 ? void 0 : _b[x.cls]) === null || _c === void 0 ? void 0 : _c.includes(rec.id); }) : null;
-        if (!mine.length && bookCls && via === 'ritual' && rec.ritual && ((_c = castOf(rules, bookCls.cls, sh.subs[bookCls.cls])) === null || _c === void 0 ? void 0 : _c.ritual) === 'book') {
+        if (!mine.length && bookCls && via === 'ritual' && rec.ritual && (((_c = castOf(rules, bookCls.cls, sh.subs[bookCls.cls])) === null || _c === void 0 ? void 0 : _c.ritual) === 'book' || sh.flags.ritualBook)) {
             mine.push({ id: rec.id, cls: bookCls.cls, how: 'book', ab: bookCls.ab, dc: bookCls.dc, atk: bookCls.atk });
         }
         if (!mine.length) {
@@ -487,7 +524,8 @@ export function cast(c, cmd) {
                 c.no('not-prepared', `«${rec.n}» не подготовлено. Подготовь его после продолжительного отдыха`, { go: 'rest.long' });
             c.no('not-known', `«${rec.n}» нет среди заклинаний героя`);
         }
-        via = via || (rec.lvl === 0 ? 'free' : mine.some(classOwn) ? 'slot' : mine.some((s) => s.res) ? 'res' : 'free');
+        const pactOwn = (s) => { var _b; return classOwn(s) && ((_b = castOf(rules, s.cls, sh.subs[s.cls])) === null || _b === void 0 ? void 0 : _b.slots) === 'pact'; };
+        via = via || (rec.lvl === 0 ? 'free' : mine.some(pactOwn) ? 'pact' : mine.some(classOwn) ? 'slot' : mine.some((s) => s.res) ? 'res' : 'free');
         switch (via) {
             case 'free':
                 entry = mine.find((s) => rec.lvl === 0 || (s.how === 'innate' && !s.res));
@@ -511,6 +549,15 @@ export function cast(c, cmd) {
                 if (!r || r.left <= 0)
                     c.no('used', `«${rec.n}» уже наложено. Вернётся: ${onText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
                 slot = (_h = entry.slot) !== null && _h !== void 0 ? _h : rec.lvl;
+                if (entry.pact)
+                    slot = pactSlot(c, rec);
+                break;
+            }
+            case 'pact': {
+                entry = mine.find(classOwn);
+                if (!entry || rec.lvl === 0)
+                    c.no('bad', `«${rec.n}» так не накладывается`);
+                slot = pactSlot(c, rec);
                 break;
             }
             case 'alt': {
@@ -526,7 +573,7 @@ export function cast(c, cmd) {
             case 'ritual': {
                 if (!rec.ritual)
                     c.no('no-ritual', `«${rec.n}» не ритуал: только ячейкой`);
-                entry = mine.find((s) => { var _b; return classOwn(s) && ((_b = castOf(rules, s.cls, sh.subs[s.cls])) === null || _b === void 0 ? void 0 : _b.ritual); });
+                entry = mine.find((s) => { var _b; return classOwn(s) && (((_b = castOf(rules, s.cls, sh.subs[s.cls])) === null || _b === void 0 ? void 0 : _b.ritual) || s.ritual || (sh.flags.ritualBook && s.cls)); });
                 if (!entry)
                     c.no('no-ritual', 'Класс героя не накладывает заклинания ритуалом');
                 if (c.fight)
@@ -643,6 +690,8 @@ export function cast(c, cmd) {
     }
     if (via === 'slot')
         spendSlot(c, slot);
+    if (via === 'pact' || (via === 'res' && entry.pact))
+        spendPact(c);
     if (via === 'res') {
         st.res = { ...(st.res || {}), [entry.res]: (((_4 = st.res) === null || _4 === void 0 ? void 0 : _4[entry.res]) || 0) + 1 };
         c.emit('res.spend', { res: entry.res, n: 1 });

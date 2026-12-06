@@ -1,0 +1,140 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: rules/2014/options/invocations.js
+import { CLASS_IDS } from '../../../engine/format/dict.js';
+const atWill = (id) => ({ id, how: 'innate', cls: 'warlock' });
+const onceBySlot = (id) => ({ id, how: 'innate', cls: 'warlock', use: { n: 1, on: 'long' }, pact: true });
+const onceFree = (id) => ({ id, how: 'innate', cls: 'warlock', use: { n: 1, on: 'long' } });
+const ALL_LISTS = Object.keys(CLASS_IDS);
+const BLAST = { spell: ['eldritch-blast'] };
+const BLADE = { has: ['pact-of-the-blade'] };
+const CHAIN = { has: ['pact-of-the-chain'] };
+const TOME = { has: ['pact-of-the-tome'] };
+const TALISMAN = { has: ['pact-of-the-talisman'] };
+const CURSE = { or: [{ spell: ['hex'] }, { has: ['sign-of-ill-omen'] }] };
+const phb = (id, n, en, body) => ({ id, n, en, book: 'phb', page: 110, grp: 'invocation', ...body });
+const xge = (id, n, en, body) => ({ id, n, en, book: 'xge', page: 56, grp: 'invocation', ...body });
+const tce = (id, n, en, body) => ({ id, n, en, book: 'tce', page: 70, opt: 'tce', grp: 'invocation', ...body });
+export const invocations = [
+    phb('agonizing-blast', 'Мучительный взрыв', 'Agonizing Blast', { pre: BLAST, mods: [{ k: 'dmg.spell', v: 'mod.cha', if: 'spell:eldritch-blast' }], note: 'модификатор Харизмы к урону каждого попавшего луча' }),
+    phb('armor-of-shadows', 'Доспех теней', 'Armor of Shadows', { spells: [atWill('mage-armor')], note: 'Доспех мага на себя по желанию, без ячейки и материальных компонентов' }),
+    phb('ascendant-step', 'Восходящий шаг', 'Ascendant Step', { lvl: 9, spells: [atWill('levitate')], note: 'Левитация на себя по желанию, без ячейки и материальных компонентов' }),
+    phb('beast-speech', 'Звериная речь', 'Beast Speech', { spells: [atWill('speak-with-animals')] }),
+    phb('beguiling-influence', 'Чарующее влияние', 'Beguiling Influence', { mods: [{ k: 'skill.prof.deception' }, { k: 'skill.prof.persuasion' }] }),
+    phb('bewitching-whispers', 'Колдовской шёпот', 'Bewitching Whispers', { lvl: 7, spells: [onceBySlot('compulsion')] }),
+    phb('book-of-ancient-secrets', 'Книга древних секретов', 'Book of Ancient Secrets', {
+        pre: TOME,
+        choose: [{ id: 'ancient-secrets-rituals', n: 'Ритуалы в Книгу теней', from: { spells: { lists: ALL_LISTS, lvl: [1], ritual: true } }, count: 2, how: 'book' }],
+        mods: [{ k: 'ritual.book' }],
+        note: 'известные заклинания колдуна с пометкой ритуала тоже можно ритуалом; найденный ритуал круга не выше половины уровня колдуна (вверх) можно переписать в книгу: 50 зм и 2 часа за круг',
+    }),
+    phb('chains-of-carceri', 'Цепи Карцери', 'Chains of Carceri', {
+        lvl: 15, pre: CHAIN, spells: [atWill('hold-monster')],
+        note: 'Удержание чудовища по желанию, без ячейки и материальных компонентов, только на небожителя, исчадие или элементаля; на то же существо снова — после продолжительного отдыха',
+    }),
+    phb('devils-sight', 'Дьявольское зрение', "Devil's Sight", { mods: [{ k: 'sense.darkvision', v: 120 }], note: 'видите в магической и обычной тьме как при свете на 120 футов' }),
+    phb('dreadful-word', 'Ужасное слово', 'Dreadful Word', { lvl: 7, spells: [onceBySlot('confusion')] }),
+    phb('eldritch-sight', 'Таинственное зрение', 'Eldritch Sight', { spells: [atWill('detect-magic')] }),
+    phb('eldritch-spear', 'Таинственное копьё', 'Eldritch Spear', { pre: BLAST, note: 'дальность Мистического заряда 300 футов' }),
+    phb('eyes-of-the-rune-keeper', 'Глаза хранителя рун', 'Eyes of the Rune Keeper', { note: 'вы читаете любые письмена' }),
+    phb('fiendish-vigor', 'Дьявольская живучесть', 'Fiendish Vigor', { spells: [atWill('false-life')], note: 'Псевдожизнь на себя по желанию как заклинание 1 круга, без ячейки и материальных компонентов' }),
+    phb('gaze-of-two-minds', 'Взгляд двух разумов', 'Gaze of Two Minds', {
+        acts: [{ id: 'gaze-of-two-minds', n: 'Взгляд двух разумов', cost: 'action', range: 'touch', tgt: { n: 1 }, note: 'согласный гуманоид: до конца вашего следующего хода вы воспринимаете его чувствами, сами ослеплены и оглохли; действием в следующие ходы — продлить' }],
+    }),
+    phb('lifedrinker', 'Пожиратель жизни', 'Lifedrinker', {
+        lvl: 12, pre: BLADE,
+        acts: [{ id: 'lifedrinker', n: 'Пожиратель жизни', cost: 'auto', when: 'my-hit', dmg: [{ d: 'max(1, mod.cha)', t: 'necro' }], note: 'при каждом попадании оружием договора' }],
+    }),
+    phb('mask-of-many-faces', 'Маска многих лиц', 'Mask of Many Faces', { spells: [atWill('disguise-self')] }),
+    phb('master-of-myriad-forms', 'Мастер множества обличий', 'Master of Myriad Forms', { lvl: 15, spells: [atWill('alter-self')] }),
+    phb('minions-of-chaos', 'Прислужники хаоса', 'Minions of Chaos', { lvl: 9, spells: [onceBySlot('conjure-elemental')] }),
+    phb('mire-the-mind', 'Трясина разума', 'Mire the Mind', { lvl: 5, spells: [onceBySlot('slow')] }),
+    phb('misty-visions', 'Туманные видения', 'Misty Visions', { spells: [atWill('silent-image')], note: 'без ячейки и материальных компонентов' }),
+    phb('one-with-shadows', 'Единство с тенями', 'One with Shadows', {
+        lvl: 5,
+        acts: [{ id: 'one-with-shadows', n: 'Единство с тенями', cost: 'action', eff: { id: 'one-with-shadows', dur: 'special', cond: ['invisible'] }, note: 'только в тусклом свете или темноте; невидимы, пока не переместитесь и не совершите действие или реакцию' }],
+    }),
+    phb('otherworldly-leap', 'Потусторонний прыжок', 'Otherworldly Leap', { lvl: 9, spells: [atWill('jump')], note: 'Прыжок на себя по желанию, без ячейки и материальных компонентов' }),
+    phb('repelling-blast', 'Отталкивающий взрыв', 'Repelling Blast', { pre: BLAST, note: 'попавший луч Мистического заряда может оттолкнуть существо на 10 футов по прямой от вас' }),
+    phb('sculptor-of-flesh', 'Скульптор плоти', 'Sculptor of Flesh', { lvl: 7, spells: [onceBySlot('polymorph')] }),
+    phb('sign-of-ill-omen', 'Знак дурного предзнаменования', 'Sign of Ill Omen', { lvl: 5, spells: [onceBySlot('bestow-curse')] }),
+    phb('thief-of-five-fates', 'Вор пяти судеб', 'Thief of Five Fates', { spells: [onceBySlot('bane')] }),
+    phb('thirsting-blade', 'Жаждущий клинок', 'Thirsting Blade', { lvl: 5, pre: BLADE, mods: [{ k: 'attacks', v: 2 }], note: 'две атаки действием Атака — оружием договора' }),
+    phb('visions-of-distant-realms', 'Видения далёких миров', 'Visions of Distant Realms', { lvl: 15, spells: [atWill('arcane-eye')] }),
+    phb('voice-of-the-chain-master', 'Голос повелителя цепи', 'Voice of the Chain Master', {
+        pre: CHAIN, note: 'телепатия с фамильяром и его чувства на том же плане; глядя его чувствами, можно говорить его голосом вашими словами',
+    }),
+    phb('whispers-of-the-grave', 'Шёпот могилы', 'Whispers of the Grave', { lvl: 9, spells: [atWill('speak-with-dead')] }),
+    phb('witch-sight', 'Ведьмино зрение', 'Witch Sight', { lvl: 15, note: 'видите истинный облик перевёртышей и существ под иллюзией или преобразованием в 30 футах и в прямой видимости' }),
+    xge('aspect-of-the-moon', 'Облик луны', 'Aspect of the Moon', { pre: TOME, mods: [{ k: 'immune.sleep' }], note: 'не нужно спать и нельзя усыпить ничем; продолжительный отдых — 8 часов лёгких занятий' }),
+    xge('cloak-of-flies', 'Плащ из мух', 'Cloak of Flies', {
+        lvl: 5,
+        acts: [{
+                id: 'cloak-of-flies', n: 'Плащ из мух', cost: 'bonus', use: { n: 1, on: 'short' },
+                eff: { id: 'cloak-of-flies', dur: 'special', mods: [{ k: 'adv.skill-intimidation' }, { k: 'dis.check', if: 'ab:cha' }] },
+                note: 'аура 5 футов вокруг вас (не сквозь укрытие); существо, начинающее ход в ауре, получает урон ядом, равный модификатору Харизмы (не меньше 0); помеха — на остальные проверки Харизмы; кончается, если недееспособны или отпустили бонусным действием',
+            }],
+    }),
+    xge('eldritch-smite', 'Таинственная кара', 'Eldritch Smite', {
+        lvl: 5, pre: BLADE,
+        acts: [{ id: 'eldritch-smite', n: 'Таинственная кара', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, pay: [{ res: 'pact-slots' }], dmg: [{ d: '(1 + pact)d8', t: 'force' }], note: 'раз в ход при попадании оружием договора; цель размера Огромный и меньше можно сбить с ног' }],
+    }),
+    xge('ghostly-gaze', 'Призрачный взгляд', 'Ghostly Gaze', {
+        lvl: 7,
+        acts: [{ id: 'ghostly-gaze', n: 'Призрачный взгляд', cost: 'action', use: { n: 1, on: 'short' }, eff: { id: 'ghostly-gaze', dur: '1 min', conc: true, mods: [{ k: 'sense.darkvision', v: 30 }] }, note: 'видите сквозь твёрдые предметы на 30 футов; концентрация как на заклинании' }],
+    }),
+    xge('gift-of-the-depths', 'Дар глубин', 'Gift of the Depths', {
+        lvl: 5, mods: [{ k: 'breathe.water' }, { k: 'speed.swim', v: 'speed.walk' }], spells: [onceFree('water-breathing')],
+    }),
+    xge('gift-of-the-ever-living-ones', 'Дар вечноживущих', 'Gift of the Ever-Living Ones', {
+        pre: CHAIN, mods: [{ k: 'heal.max', if: 'near:100' }], note: 'пока фамильяр в 100 футах, кости вашего лечения считаются наибольшими',
+    }),
+    xge('grasp-of-hadar', 'Хватка Хадара', 'Grasp of Hadar', { pre: BLAST, note: 'раз в свой ход попавший луч Мистического заряда притягивает существо на 10 футов к вам по прямой' }),
+    xge('improved-pact-weapon', 'Улучшенное оружие договора', 'Improved Pact Weapon', {
+        pre: BLADE, note: 'оружие договора — фокус для заклинаний колдуна; +1 к атаке и урону, если у него нет своего бонуса; может быть коротким или длинным луком, лёгким или тяжёлым арбалетом',
+    }),
+    xge('lance-of-lethargy', 'Копьё летаргии', 'Lance of Lethargy', { pre: BLAST, note: 'раз в свой ход попавший луч Мистического заряда снижает скорость существа на 10 футов до конца вашего следующего хода' }),
+    xge('maddening-hex', 'Сводящий с ума сглаз', 'Maddening Hex', {
+        lvl: 5, pre: CURSE,
+        acts: [{ id: 'maddening-hex', n: 'Сводящий с ума сглаз', cost: 'bonus', range: 30, dmg: [{ d: 'max(1, mod.cha)', t: 'psy' }], note: 'по проклятой вами цели, которую видите, и по существам на ваш выбор в 5 футах от неё' }],
+    }),
+    xge('relentless-hex', 'Неотступный сглаз', 'Relentless Hex', {
+        lvl: 7, pre: CURSE,
+        acts: [{ id: 'relentless-hex', n: 'Неотступный сглаз', cost: 'bonus', note: 'телепорт до 30 футов в свободное видимое место в 5 футах от проклятой вами цели, которую видите' }],
+    }),
+    xge('shroud-of-shadow', 'Покров тени', 'Shroud of Shadow', { lvl: 15, spells: [atWill('invisibility')] }),
+    xge('tomb-of-levistus', 'Гробница Левистуса', 'Tomb of Levistus', {
+        lvl: 5,
+        acts: [{
+                id: 'tomb-of-levistus', n: 'Гробница Левистуса', cost: 'reaction', when: 'damage', use: { n: 1, on: 'short' }, tgt: { self: 'only' }, thp: '10 * lvl.warlock',
+                eff: { id: 'tomb-of-levistus', dur: 'special', end: 'turn-end', mods: [{ k: 'vuln.fire' }, { k: 'speed.walk', v: 0 }], cond: ['incapacitated'] },
+                note: 'временные хиты принимают урон, вызвавший реакцию; лёд тает в конце вашего следующего хода, с ним уходят уязвимость, неподвижность, недееспособность и остаток временных хитов',
+            }],
+    }),
+    xge('tricksters-escape', 'Побег обманщика', "Trickster's Escape", { lvl: 7, spells: [onceFree('freedom-of-movement')], note: 'только на себя' }),
+    tce('bond-of-the-talisman', 'Связь талисмана', 'Bond of the Talisman', {
+        lvl: 12, pre: TALISMAN,
+        acts: [{ id: 'bond-of-the-talisman', n: 'Связь талисмана', cost: 'action', use: { n: 'pb', on: 'long' }, note: 'телепорт в ближайшее свободное место к носящему ваш талисман на том же плане; носящий может так же к вам' }],
+    }),
+    tce('eldritch-mind', 'Таинственный разум', 'Eldritch Mind', { mods: [{ k: 'adv.conc' }] }),
+    tce('far-scribe', 'Далёкий писец', 'Far Scribe', {
+        lvl: 5, pre: TOME, spells: [atWill('sending')],
+        note: 'Послание без ячейки и материальных компонентов, только тем, чьи имена на странице Книги теней (имён столько, каков бонус мастерства); послание пишется на странице',
+    }),
+    tce('gift-of-the-protectors', 'Дар защитников', 'Gift of the Protectors', {
+        lvl: 9, pre: TOME, note: 'имена на странице Книги теней (столько, каков бонус мастерства): первый из них, чьи хиты упали до 0 без мгновенной смерти, остаётся с 1 хитом; снова — после вашего продолжительного отдыха',
+    }),
+    tce('investment-of-the-chain-master', 'Наделение повелителя цепи', 'Investment of the Chain Master', {
+        pre: CHAIN,
+        acts: [{ id: 'chain-master-shield', n: 'Сопротивление фамильяру', cost: 'reaction', when: 'ally-damage', note: 'фамильяр получает урон: сопротивление этому урону' }],
+        note: 'фамильяр получает скорость полёта или плавания 40 футов; бонусным действием — его действие Атака; его оружие магическое; Сл его спасбросков — ваша Сл заклинаний',
+    }),
+    tce('protection-of-the-talisman', 'Защита талисмана', 'Protection of the Talisman', {
+        lvl: 7, pre: TALISMAN,
+        acts: [{ id: 'talisman-save', n: 'Талисман: +к4 к спасброску', cost: 'free', when: 'fail-save', use: { n: 'pb', on: 'long' }, roll: '1d4', note: 'носящий талисман провалил спасбросок: прибавить к4' }],
+    }),
+    tce('rebuke-of-the-talisman', 'Возмездие талисмана', 'Rebuke of the Talisman', {
+        pre: TALISMAN,
+        acts: [{ id: 'rebuke-of-the-talisman', n: 'Возмездие талисмана', cost: 'reaction', when: 'ally-hit', range: 30, dmg: [{ d: 'pb', t: 'psy' }], note: 'по носящему талисман попал видимый вами атакующий в 30 футах: урон ему и толчок до 10 футов от носящего' }],
+    }),
+    tce('undying-servitude', 'Бессмертное служение', 'Undying Servitude', { lvl: 5, spells: [onceFree('animate-dead')] }),
+];

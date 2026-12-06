@@ -214,6 +214,8 @@ export function walkHero(hero, rules, r) {
             return false;
         if (p.prof && !hasProf(p.prof))
             return false;
+        if (p.spell && !p.spell.some((id) => knowsSpell(id)))
+            return false;
         if (p.or && !p.or.some((x) => meets(x)))
             return false;
         return true;
@@ -231,6 +233,8 @@ export function walkHero(hero, rules, r) {
         for (const [path, f] of list)
             checkPre(path, f);
     };
+    const knowsSpell = (id) => [...picked.values()].some((l) => l.includes(id)) ||
+        owned.some((o) => (o.f.spells || []).some((g) => g.id === id && g.how !== 'list' && g.how !== 'book'));
     const canCast = () => Object.entries(levels).some(([id, k]) => {
         const cast = castOf(rules, id, subs[id]);
         return cast && k >= (cast.from || 1);
@@ -352,7 +356,8 @@ export function walkHero(hero, rules, r) {
                         if (m.k === `pool.${d.id}`)
                             lists.add(m.v);
                 const onList = s.lists.some((l) => lists.has(l)) || (opt('tce') && (s.listsOpt || []).some((l) => lists.has(l)));
-                if (!onList)
+                const added = owned.some((o) => (o.f.spells || []).some((g) => g.id === x && g.how === 'list' && (!g.cls || lists.has(g.cls))));
+                if (!onList && !added)
                     return bad(`— нет в списке ${[...lists].join(', ')}`);
             }
             if (f.spells.ritual && !s.ritual)

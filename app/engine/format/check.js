@@ -315,6 +315,11 @@ function cond(r, path, v, ctx) {
       const rule = D.IF[key];
       if (!rule) { r.add(path, `в условии «${tok}» неизвестное слово «${key}»`); continue; }
       if (rule.values === null) {
+        // spell:id — именно это заклинание («Мучительный взрыв» колдуна: spell:eldritch-blast)
+        if (key === 'spell' && val) {
+          for (const id of val.split('|')) ctx.needSpell(r, path, id);
+          continue;
+        }
         if (val !== undefined) r.add(path, `«${key}» пишется без значения`);
         continue;
       }
@@ -589,7 +594,7 @@ function actList(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} g @param {Ctx} ctx */
 function grant(r, path, g, ctx) {
-  if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter'])) return;
+  if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual'])) return;
   ctx.needSpell(r, path + '.id', g.id);
   // book — записано в книгу заклинаний класса (волшебник): накладывается, только когда подготовлено (или ритуалом)
   oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list', 'book'], 'как получено');
@@ -600,6 +605,10 @@ function grant(r, path, g, ctx) {
   if (g.slot !== undefined && !(isInt(g.slot) && g.slot >= 1 && g.slot <= 9)) r.add(path + '.slot', 'круг 1–9');
   if (g.use !== undefined) uses(r, path + '.use', g.use, ctx);
   if (g.payAlt !== undefined) costs(r, path + '.payAlt', g.payAlt, ctx);
+  // pact — «один раз ячейкой колдуна» (воззвания): use считает разы, а накладывается ячейкой договора на её круге
+  // ritual — это заклинание можно ещё и ритуалом, даже если класс ритуалов не накладывает (Договор цепи: Поиск фамильяра)
+  if (g.ritual !== undefined && g.ritual !== true) r.add(path + '.ritual', 'только true');
+  if (g.pact !== undefined && (g.pact !== true || g.use === undefined)) r.add(path + '.pact', 'только true и вместе с use');
   if (g.if !== undefined) cond(r, path + '.if', g.if, ctx);
   if (g.alter !== undefined) alters(r, path + '.alter', g.alter, ctx);
   if (g.swap !== undefined && g.how !== 'known' && g.how !== 'prepared') r.add(path + '.swap', 'заменять можно только известное или подготовленное заклинание');
@@ -696,7 +705,7 @@ function choice(r, path, c, ctx) {
  * @param {Report} r @param {string} path @param {any} p @param {Ctx} [ctx]
  */
 function prereq(r, path, p, ctx) {
-  if (!shape(r, path, p, [], ['score', 'any', 'cast', 'race', 'sub', 'size', 'prof', 'lvl', 'has', 'bg', 'cls', 'or'])) return;
+  if (!shape(r, path, p, [], ['score', 'any', 'cast', 'race', 'sub', 'size', 'prof', 'lvl', 'has', 'bg', 'cls', 'spell', 'or'])) return;
   /** @param {any} s @param {string} at */
   const scores = (s, at) => {
     if (!isObj(s)) return r.add(at, 'ждал {характеристика: значение}');
@@ -711,13 +720,15 @@ function prereq(r, path, p, ctx) {
   if (p.lvl !== undefined && !(isInt(p.lvl) && p.lvl >= 1 && p.lvl <= 20)) r.add(path + '.lvl', 'уровень персонажа 1–20');
   for (const s of p.size || []) oneOf(r, path + '.size', s, D.SIZES, 'размер');
   for (const c of p.cls || []) oneOf(r, path + '.cls', c, D.CLASS_IDS, 'класс');
-  for (const k of ['race', 'sub', 'has', 'bg']) {
+  for (const k of ['race', 'sub', 'has', 'bg', 'spell']) {
     if (p[k] !== undefined && !(Array.isArray(p[k]) && p[k].length && p[k].every((/** @type {any} */ x) => typeof x === 'string' && ID.test(x)))) r.add(`${path}.${k}`, 'ждал список id');
   }
   if (ctx) ctx.later(() => {
     for (const id of p.race || []) if (!ctx.rules.races.has(id)) r.add(path + '.race', `расы «${id}» нет`);
     for (const id of p.bg || []) if (!ctx.rules.backgrounds.has(id)) r.add(path + '.bg', `предыстории «${id}» нет`);
     for (const id of p.has || []) if (!ctx.rules.feats.has(id) && !ctx.rules.features.has(id)) r.add(path + '.has', `умения или черты «${id}» нет`);
+    // spell — герой знает это заклинание (воззвания колдуна: «Мистический заряд», «Сглаз»)
+    for (const id of p.spell || []) if (!ctx.rules.spells.has(id)) r.add(path + '.spell', `заклинания «${id}» нет`);
     for (const id of p.sub || []) {
       if (![...ctx.rules.races.values()].some((x) => (x.subs || []).some((/** @type {any} */ s) => s.id === id))) r.add(path + '.sub', `разновидности расы «${id}» нет`);
     }
