@@ -858,7 +858,7 @@ export function derive(hero, rulesIn, opt = {}) {
         }
         if (a.save) {
             const c = ow.cls ? casting[ow.cls] : undefined;
-            const later = typeof a.save.dc === 'string' && /\b(dmg|n)\b/.test(a.save.dc);
+            const later = typeof a.save.dc === 'string' && /\b(dmg|n|used)\b/.test(a.save.dc);
             out.save = {
                 ab: subst(a.save.ab),
                 dc: later ? null : a.save.dc === undefined || a.save.dc === 'spell' ? (_a = c === null || c === void 0 ? void 0 : c.dc) !== null && _a !== void 0 ? _a : (_b = Object.values(casting)[0]) === null || _b === void 0 ? void 0 : _b.dc : calc(a.save.dc, ow),

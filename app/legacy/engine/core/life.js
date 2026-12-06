@@ -154,7 +154,7 @@ function hurt(c, n, crit, hit = {}) {
         hp.cur = 0;
         return die(c, 'massive');
     }
-    const keep = c.sheet().acts.find((a) => { var _a, _b; return a.hook === 'relentless' && a.res && ((_b = (_a = c.sheet().res[a.res]) === null || _a === void 0 ? void 0 : _a.left) !== null && _b !== void 0 ? _b : 0) > 0 && keepOk(c, a, crit, hit.type); });
+    const keep = c.sheet().acts.find((a) => { var _a, _b; return a.hook === 'relentless' && a.ok !== false && a.res && ((_b = (_a = c.sheet().res[a.res]) === null || _a === void 0 ? void 0 : _a.left) !== null && _b !== void 0 ? _b : 0) > 0 && keepOk(c, a, crit, hit.type); });
     if (keep && keep.save && !graveSave(c, keep, (_f = hit.taken) !== null && _f !== void 0 ? _f : n)) {
         hp.cur = 0;
         zero(c);
@@ -189,10 +189,12 @@ function keepOk(c, view, crit, type) {
     return true;
 }
 function graveSave(c, view, taken) {
-    var _a, _b;
+    var _a, _b, _c, _d, _e, _f;
     const raw = (_a = c.rules.acts.get(view.id)) === null || _a === void 0 ? void 0 : _a.a;
     const ab = ((_b = raw === null || raw === void 0 ? void 0 : raw.save) === null || _b === void 0 ? void 0 : _b.ab) || 'cha';
-    const dc = 5 + taken;
+    const used = (_d = (_c = c.st.res) === null || _c === void 0 ? void 0 : _c[view.res]) !== null && _d !== void 0 ? _d : 0;
+    const f = (_e = raw === null || raw === void 0 ? void 0 : raw.save) === null || _e === void 0 ? void 0 : _e.dc;
+    const dc = f === undefined ? 5 + taken : c.num(f, (_f = c.rules.acts.get(view.id)) === null || _f === void 0 ? void 0 : _f.owner, { dmg: taken, used });
     const e = c.d20({ kind: 'save', ab }, { dc, of: view.id });
     return !!e.ok;
 }

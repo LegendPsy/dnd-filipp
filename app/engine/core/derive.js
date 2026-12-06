@@ -880,7 +880,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const c = ow.cls ? casting[ow.cls] : undefined;
       // Сл, которая зависит от того, что случится (полученный урон «dmg», потраченное «n»), считается в момент действия:
       // в листе остаётся формулой dcF
-      const later = typeof a.save.dc === 'string' && /\b(dmg|n)\b/.test(a.save.dc);
+      const later = typeof a.save.dc === 'string' && /\b(dmg|n|used)\b/.test(a.save.dc);
       out.save = {
         ab: subst(a.save.ab),
         dc: later ? null : a.save.dc === undefined || a.save.dc === 'spell' ? c?.dc ?? Object.values(casting)[0]?.dc : calc(a.save.dc, ow),
