@@ -54,6 +54,18 @@ export function addAct(c, a) {
   c.dirty();
 }
 
+/**
+ * Предел одновременных эффектов (eff.cap: вливания изобретателя): если с этим словом уже n эффектов (кроме этого же),
+ * самый старый кончается — так в книге («старейшее вливание сразу прекращается»).
+ * @param {Ctx} c @param {any} r запись действия @param {any} owner @param {Record<string, number>} more
+ */
+function capEff(c, r, owner, more) {
+  const { tag, n } = r.eff.cap;
+  const max = Math.max(0, c.num(n, owner, more) ?? 0);
+  const same = () => (c.st.act || []).filter((/** @type {any} */ a) => a.id !== r.id && (actRec(c.rules, a)?.eff?.tags || []).includes(tag));
+  for (let list = same(); list.length && list.length >= max; list = same()) endAct(c, list[0]);
+}
+
 /** Начать концентрацию (прежняя прерывается). @param {Ctx} c @param {string} id @param {number} [slot] */
 function startConc(c, id, slot) {
   if (c.st.conc) breakConc(c, 'new');
@@ -1093,6 +1105,7 @@ export function use(c, cmd) {
     const r = x.raw;
     if (!r.eff) continue;
     const left = r.eff.dur === 'inst' ? 'roll' : r.eff.dur;
+    if (r.eff.cap) capEff(c, r, owner, more);
     if (r.eff.conc) startConc(c, r.id);
     /** @type {any} */
     const o2 = {};

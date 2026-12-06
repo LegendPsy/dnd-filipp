@@ -141,6 +141,7 @@ export class Ctx {
         case 'tier': return tierOf(sh.lvl);
         case 'pact': return sh.pact?.lvl ?? 0;
         case 'hp.max': return sh.hp.max;
+        case 'attuned': return (this.h.bag?.items || []).filter((/** @type {any} */ x) => x.att).length;
         case 'spell.mod': return owner.ab ? sh.mod[owner.ab] : cast?.mod;
         case 'spell.dc': return owner.ab ? 8 + sh.pb + sh.mod[owner.ab] : cast?.dc;
         case 'spell.atk': return owner.ab ? sh.pb + sh.mod[owner.ab] : cast?.atk;

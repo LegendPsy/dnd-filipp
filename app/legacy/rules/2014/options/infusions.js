@@ -1,0 +1,146 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: rules/2014/options/infusions.js
+import { INFUSED_MAX, ALVL } from '../classes/artificer/parts.js';
+const PLUS = `step(${ALVL}, 1:1, 10:2)`;
+const THIS = 'item:infused';
+const inf = (id, n, en, body) => ({ id, n, en, book: 'tce', page: 20, grp: 'artificer-infusion', ...body });
+const infuse = (id, n, mods, what) => ({
+    id: `infuse-${id}`, n: `Вливание: ${n}`, cost: 'free', when: 'rest-long', range: 'touch', tgt: { n: 1, self: true },
+    eff: { id: `infusion-${id}`, dur: 'disp', tags: ['infusion'], cap: { tag: 'infusion', n: INFUSED_MAX }, ...(mods ? { mods } : {}) },
+    note: `${what ? `вещь: ${what}; ` : ''}на себя — если вещь носите вы; снять — кнопкой эффекта (или вливание кончится само, когда вещей станет больше предела)`,
+});
+const noSelf = (a) => { const { tgt, ...rest } = a; void tgt; return rest; };
+const ON = (id) => `act:infuse-${id}`;
+const RESIST = ['acid', 'cold', 'fire', 'force', 'elec', 'necro', 'poi', 'psy', 'rad', 'snd'];
+const base = [
+    inf('arcane-propulsion-armor', 'Доспех магического движения', 'Arcane Propulsion Armor', {
+        lvl: 14,
+        acts: [
+            infuse('arcane-propulsion-armor', 'Доспех магического движения', [{ k: 'speed.walk.add', v: 5 }], 'доспех, с настройкой'),
+            { id: 'propulsion-gauntlet', n: 'Удар рукавицей доспеха', cost: 'action', if: ON('arcane-propulsion-armor'), atk: 'melee-weapon', reach: 5, dmg: [{ d: '1d8', t: 'force' }], note: 'простое рукопашное оружие, вы им владеете, пока ничего в руке не держите; метательное 20/60 и возвращается в руку после броска' },
+        ],
+        note: 'доспех не снять против вашей воли; он заменяет недостающие руки и ноги',
+    }),
+    inf('armor-of-magical-strength', 'Доспех магической силы', 'Armor of Magical Strength', {
+        res: [{ id: 'magical-strength-charges', n: 'Заряды доспеха магической силы', max: 6, on: 'dawn' }],
+        acts: [
+            infuse('armor-of-magical-strength', 'Доспех магической силы', undefined, 'доспех, с настройкой'),
+            { id: 'magical-strength-boost', n: 'Магическая сила', cost: 'free', if: ON('armor-of-magical-strength'), pay: [{ res: 'magical-strength-charges' }], note: 'к проверке или спасброску Силы прибавляется модификатор Интеллекта изобретателя' },
+            { id: 'magical-strength-stand', n: 'Устоять на ногах', cost: 'reaction', when: 'pushed', if: ON('armor-of-magical-strength'), pay: [{ res: 'magical-strength-charges' }], note: 'вас не сбивают с ног' },
+        ],
+        note: 'на рассвете возвращается 1к6 зарядов, а не все (ядро возвращает все: поправить броском)',
+    }),
+    inf('boots-of-the-winding-path', 'Сапоги извилистого пути', 'Boots of the Winding Path', {
+        lvl: 6,
+        acts: [
+            infuse('boots-of-the-winding-path', 'Сапоги извилистого пути', undefined, 'сапоги, с настройкой'),
+            { id: 'winding-path-step', n: 'Извилистый путь', cost: 'bonus', if: ON('boots-of-the-winding-path'), range: 15, note: 'телепорт до 15 футов в свободное место, где вы были в этот ход' },
+        ],
+    }),
+    inf('enhanced-arcane-focus', 'Улучшенная магическая фокусировка', 'Enhanced Arcane Focus', {
+        acts: [infuse('enhanced-arcane-focus', 'Улучшенная магическая фокусировка', [{ k: 'spell.atk', v: PLUS, if: THIS }], 'жезл, посох или волшебная палочка, с настройкой')],
+        note: 'держащий её не замечает укрытия на половину при атаке заклинанием',
+    }),
+    inf('enhanced-defense', 'Улучшенная защита', 'Enhanced Defense', {
+        acts: [infuse('enhanced-defense', 'Улучшенная защита', [{ k: 'ac', v: PLUS }], 'доспех или щит')],
+    }),
+    inf('enhanced-weapon', 'Улучшенное оружие', 'Enhanced Weapon', {
+        acts: [infuse('enhanced-weapon', 'Улучшенное оружие', [{ k: 'atk.weapon', v: PLUS, if: THIS }, { k: 'dmg.weapon', v: PLUS, if: THIS }], 'простое или воинское оружие')],
+    }),
+    inf('helm-of-awareness', 'Шлем бдительности', 'Helm of Awareness', {
+        lvl: 10,
+        acts: [infuse('helm-of-awareness', 'Шлем бдительности', [{ k: 'adv.init' }], 'шлем, с настройкой')],
+        note: 'пока не недееспособны, вас нельзя застать врасплох',
+    }),
+    inf('homunculus-servant', 'Слуга-гомункул', 'Homunculus Servant', {
+        acts: [noSelf(infuse('homunculus-servant', 'Слуга-гомункул', undefined, 'самоцвет или кристалл ценой от 100 зм'))],
+        note: 'гомункул (существо ждёт тредов существ): ходит сразу после вас; без вашего бонусного действия только Уклонение; реакцией может передать ваше заклинание с касанием',
+    }),
+    inf('mind-sharpener', 'Обостритель разума', 'Mind Sharpener', {
+        res: [{ id: 'mind-sharpener-charges', n: 'Заряды обострителя разума', max: 4, on: 'dawn' }],
+        acts: [
+            infuse('mind-sharpener', 'Обостритель разума', undefined, 'доспех или мантия'),
+            { id: 'mind-sharpener', n: 'Обострить разум', cost: 'reaction', when: 'fail-save', if: `${ON('mind-sharpener')} & conc`, pay: [{ res: 'mind-sharpener-charges' }], note: 'проваленный спасбросок Телосложения на концентрацию становится успехом' },
+        ],
+        note: 'на рассвете возвращается 1к4 зарядов, а не все',
+    }),
+    inf('radiant-weapon', 'Сияющее оружие', 'Radiant Weapon', {
+        lvl: 6,
+        res: [{ id: 'radiant-weapon-charges', n: 'Заряды сияющего оружия', max: 4, on: 'dawn' }],
+        acts: [
+            infuse('radiant-weapon', 'Сияющее оружие', [{ k: 'atk.weapon', v: 1, if: THIS }, { k: 'dmg.weapon', v: 1, if: THIS }], 'простое или воинское оружие, с настройкой'),
+            { id: 'radiant-weapon-light', n: 'Свет оружия', cost: 'bonus', if: ON('radiant-weapon'), note: 'яркий свет 30 футов и тусклый ещё 30; снова бонусным действием — гаснет' },
+            { id: 'radiant-weapon-flash', n: 'Ослепляющая вспышка', cost: 'reaction', when: 'hit', if: ON('radiant-weapon'), pay: [{ res: 'radiant-weapon-charges' }], save: { ab: 'con' }, cond: [{ id: 'blinded', dur: 'special' }], note: 'атаковавший вас ослеплён до конца своего следующего хода' },
+        ],
+    }),
+    inf('repeating-shot', 'Многозарядное оружие', 'Repeating Shot', {
+        acts: [infuse('repeating-shot', 'Многозарядное оружие', [{ k: 'atk.weapon', v: 1, if: THIS }, { k: 'dmg.weapon', v: 1, if: THIS }], 'простое или воинское оружие со свойством «боеприпас», с настройкой')],
+        note: 'не нужно перезаряжать; без боеприпасов само создаёт их, и они исчезают после попадания или промаха',
+    }),
+    inf('repulsion-shield', 'Отталкивающий щит', 'Repulsion Shield', {
+        lvl: 6,
+        res: [{ id: 'repulsion-shield-charges', n: 'Заряды отталкивающего щита', max: 4, on: 'dawn' }],
+        acts: [
+            infuse('repulsion-shield', 'Отталкивающий щит', [{ k: 'ac', v: 1 }], 'щит, с настройкой'),
+            { id: 'repulsion-shield-push', n: 'Отталкивание', cost: 'reaction', when: 'hit-melee', if: ON('repulsion-shield'), pay: [{ res: 'repulsion-shield-charges' }], note: 'нападавший отлетает от вас до 15 футов' },
+        ],
+    }),
+    inf('resistant-armor', 'Устойчивый доспех', 'Resistant Armor', {
+        lvl: 6,
+        choose: [{ id: 'resistant-armor-type', n: 'Вид урона доспеха', from: { dmg: RESIST }, count: 1, swap: 'long' }],
+        acts: [infuse('resistant-armor', 'Устойчивый доспех', [{ k: 'res.$resistant-armor-type' }], 'доспех, с настройкой')],
+    }),
+    inf('returning-weapon', 'Возвращающееся оружие', 'Returning Weapon', {
+        acts: [infuse('returning-weapon', 'Возвращающееся оружие', [{ k: 'atk.weapon', v: 1, if: THIS }, { k: 'dmg.weapon', v: 1, if: THIS }], 'простое или воинское оружие со свойством «метательное»')],
+        note: 'брошенное, сразу после атаки возвращается в руку',
+    }),
+    inf('spell-refueling-ring', 'Кольцо восполнения заклинаний', 'Spell-Refueling Ring', {
+        lvl: 6,
+        acts: [
+            infuse('spell-refueling-ring', 'Кольцо восполнения заклинаний', undefined, 'кольцо, с настройкой'),
+            { id: 'spell-refueling', n: 'Восполнить ячейку', cost: 'action', if: ON('spell-refueling-ring'), use: { n: 1, on: 'dawn' }, note: 'вернуть одну потраченную ячейку не выше 3 круга (верни ячейку на экране ячеек)' },
+        ],
+    }),
+];
+const REPLICA = [
+    [2, [
+            ['alchemy-jug', 'Алхимический кувшин', 'Alchemy Jug', false], ['bag-of-holding', 'Сумка хранения', 'Bag of Holding', false],
+            ['cap-of-water-breathing', 'Шапка подводного дыхания', 'Cap of Water Breathing', false], ['goggles-of-night', 'Ночные очки', 'Goggles of Night', false],
+            ['rope-of-climbing', 'Верёвка лазания', 'Rope of Climbing', false], ['sending-stones', 'Камни послания', 'Sending Stones', false],
+            ['wand-of-magic-detection', 'Волшебная палочка обнаружения магии', 'Wand of Magic Detection', false], ['wand-of-secrets', 'Волшебная палочка секретов', 'Wand of Secrets', false],
+        ]],
+    [6, [
+            ['boots-of-elvenkind', 'Эльфийские сапоги', 'Boots of Elvenkind', false], ['cloak-of-elvenkind', 'Эльфийский плащ', 'Cloak of Elvenkind', true],
+            ['cloak-of-the-manta-ray', 'Плащ ската', 'Cloak of the Manta Ray', false], ['eyes-of-charming', 'Очаровывающие линзы', 'Eyes of Charming', true],
+            ['gloves-of-thievery', 'Воровские перчатки', 'Gloves of Thievery', false], ['lantern-of-revealing', 'Фонарь обнаружения', 'Lantern of Revealing', false],
+            ['pipes-of-haunting', 'Свирель призраков', 'Pipes of Haunting', false], ['ring-of-water-walking', 'Кольцо хождения по воде', 'Ring of Water Walking', false],
+        ]],
+    [10, [
+            ['boots-of-striding-and-springing', 'Сапоги ходьбы и прыжков', 'Boots of Striding and Springing', true], ['boots-of-the-winterlands', 'Сапоги зимних земель', 'Boots of the Winterlands', true],
+            ['bracers-of-archery', 'Наручи стрельбы', 'Bracers of Archery', true], ['brooch-of-shielding', 'Брошь защиты', 'Brooch of Shielding', true],
+            ['cloak-of-protection', 'Плащ защиты', 'Cloak of Protection', true], ['eyes-of-the-eagle', 'Линзы орлиного зрения', 'Eyes of the Eagle', true],
+            ['gauntlets-of-ogre-power', 'Перчатки силы огра', 'Gauntlets of Ogre Power', true], ['gloves-of-missile-snaring', 'Перчатки ловли снарядов', 'Gloves of Missile Snaring', true],
+            ['gloves-of-swimming-and-climbing', 'Перчатки плавания и лазания', 'Gloves of Swimming and Climbing', true], ['hat-of-disguise', 'Шляпа маскировки', 'Hat of Disguise', true],
+            ['headband-of-intellect', 'Обруч интеллекта', 'Headband of Intellect', true], ['helm-of-telepathy', 'Шлем телепатии', 'Helm of Telepathy', true],
+            ['medallion-of-thoughts', 'Медальон мыслей', 'Medallion of Thoughts', true], ['necklace-of-adaptation', 'Ожерелье адаптации', 'Necklace of Adaptation', true],
+            ['periapt-of-wound-closure', 'Амулет закрытия ран', 'Periapt of Wound Closure', true], ['pipes-of-the-sewers', 'Свирель канализации', 'Pipes of the Sewers', true],
+            ['quiver-of-ehlonna', 'Колчан Элонны', 'Quiver of Ehlonna', false], ['ring-of-jumping', 'Кольцо прыжков', 'Ring of Jumping', true],
+            ['ring-of-mind-shielding', 'Кольцо защиты разума', 'Ring of Mind Shielding', true], ['slippers-of-spider-climbing', 'Туфли паучьего лазания', 'Slippers of Spider Climbing', true],
+            ['ventilating-lungs', 'Вентилирующие лёгкие', 'Ventilating Lungs', true], ['winged-boots', 'Крылатые сапоги', 'Winged Boots', true],
+        ]],
+    [14, [
+            ['amulet-of-health', 'Амулет здоровья', 'Amulet of Health', true], ['arcane-propulsion-arm', 'Магический протез руки', 'Arcane Propulsion Arm', true],
+            ['belt-of-hill-giant-strength', 'Пояс силы холмового великана', 'Belt of Hill Giant Strength', true], ['boots-of-levitation', 'Сапоги левитации', 'Boots of Levitation', true],
+            ['boots-of-speed', 'Сапоги скорости', 'Boots of Speed', true], ['bracers-of-defense', 'Наручи защиты', 'Bracers of Defense', true],
+            ['cloak-of-the-bat', 'Плащ летучей мыши', 'Cloak of the Bat', true], ['dimensional-shackles', 'Межпространственные кандалы', 'Dimensional Shackles', false],
+            ['gem-of-seeing', 'Самоцвет зрения', 'Gem of Seeing', true], ['horn-of-blasting', 'Рог взрыва', 'Horn of Blasting', false],
+            ['ring-of-free-action', 'Кольцо свободы действий', 'Ring of Free Action', true], ['ring-of-protection', 'Кольцо защиты', 'Ring of Protection', true],
+            ['ring-of-the-ram', 'Кольцо тарана', 'Ring of the Ram', true],
+        ]],
+];
+const replicas = REPLICA.flatMap(([lvl, list]) => list.map(([id, n, en, att]) => inf(`replicate-${id}`, `Копия: ${n}`, `Replicate Magic Item: ${en}`, {
+    ...(lvl > 2 ? { lvl } : {}),
+    acts: [noSelf(infuse(`replicate-${id}`, n, undefined, att ? 'по описанию вещи, с настройкой' : 'по описанию вещи'))],
+    note: `вещь «${n}» (${en}) — её свойства ждут тредов волшебных вещей${att ? '; нужна настройка' : ''}${['ventilating-lungs', 'arcane-propulsion-arm'].includes(id) ? '; описание — «Эберрон: Восстание после Последней войны», глава 5' : ''}`,
+})));
+export const infusions = [...base, ...replicas];

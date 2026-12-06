@@ -19,7 +19,7 @@ export function fixtureSpells() {
   const out = [];
   for (let lvl = 0; lvl <= 9; lvl++) {
     for (let i = 1; i <= FIX_PER_LVL; i++) {
-      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer', 'druid', 'wizard', 'cleric', 'warlock', 'ranger', 'bard'] });
+      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer', 'druid', 'wizard', 'cleric', 'warlock', 'ranger', 'bard', 'artificer'] });
     }
   }
   return out;
@@ -127,6 +127,11 @@ export const BARD_SPELLS = { 5: ['awaken'] };
 /** Все id из BARD_SPELLS. */
 export const BARD_IDS = Object.values(BARD_SPELLS).flat();
 
+/** Заклинания, внесённые тредом изобретателя: из списка изобретателя «Котла Таши» не было только «Тернового кнута» (он и у друида). */
+export const ARTIFICER_SPELLS = { 0: ['thorn-whip'] };
+/** Все id из ARTIFICER_SPELLS. */
+export const ARTIFICER_IDS = Object.values(ARTIFICER_SPELLS).flat();
+
 /** Заглушки заклинаний друида из DRUID_SPELLS_LATER. */
 export function druidLaterSpells() {
   return Object.entries(DRUID_SPELLS_LATER).flatMap(([lvl, ids]) => ids.map((id) => ({
@@ -162,7 +167,7 @@ export function standInBundle() {
     ...real,
     races: paper.races, backgrounds: paper.backgrounds, feats: paper.feats,
     // бумажные вещи главнее; из настоящих — только тех, которых на бумаге нет: оружие (владение Песни клинка) и снаряжение волшебника
-    items: [...paper.items, ...real.items.filter((/** @type {any} */ x) => (x.cat === 'weapon' || x.cat === 'ammo' || x.cat === 'tool' || ['scholars-pack', 'spellbook', 'priests-pack', 'scale-mail', 'quiver', 'dungeoneers-pack', 'leather-armor', 'thieves-tools', 'burglars-pack', 'explorers-pack', 'disguise-kit', 'poisoners-kit', 'forgery-kit', 'diplomats-pack', 'entertainers-pack'].includes(x.id)) && !paper.items.some((/** @type {any} */ p) => p.id === x.id))
+    items: [...paper.items, ...real.items.filter((/** @type {any} */ x) => (x.cat === 'weapon' || x.cat === 'ammo' || x.cat === 'tool' || ['scholars-pack', 'spellbook', 'priests-pack', 'scale-mail', 'studded-leather-armor', 'quiver', 'dungeoneers-pack', 'leather-armor', 'thieves-tools', 'burglars-pack', 'explorers-pack', 'disguise-kit', 'poisoners-kit', 'forgery-kit', 'diplomats-pack', 'entertainers-pack'].includes(x.id)) && !paper.items.some((/** @type {any} */ p) => p.id === x.id))
       .map((/** @type {any} */ x) => { const { contains, ...rest } = x; return rest; })],
     creatures: [...paper.creatures, ...laterCreatures()],
     spells: mergeSpells(real.spells, paper.spells, surgeSpells(), druidLaterSpells(), fixtureSpells()),
@@ -273,6 +278,9 @@ export function autoPick(hero, rules, due, maxLvl) {
       const pool = Array.isArray(kind) ? kind : [...rules.items.values()].filter((/** @type {any} */ x) => x.cat === 'tool' && (!kind || x.kind === kind)).map((/** @type {any} */ x) => x.id);
       picks[d.id] = pool.filter((/** @type {string} */ id) => !taken.has(id)).slice(0, d.n);
       if (d.n === 1) picks[d.id] = picks[d.id][0];
+    } else if (Array.isArray(f.dmg)) {
+      // вид урона (Устойчивый доспех изобретателя): первый из списка
+      picks[d.id] = d.n > 1 ? f.dmg.slice(0, d.n) : f.dmg[0];
     } else if (f.opts) {
       // ещё не взятые (Избранный враг и избранная местность выбираются снова на 6, 10, 14 уровнях)
       const free = f.opts.filter((/** @type {any} */ o) => !taken.has(o.id));
@@ -286,7 +294,7 @@ export function autoPick(hero, rules, due, maxLvl) {
 }
 
 /**
- * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; воина: cls 'fighter'; волшебника: cls 'wizard'; жреца: cls 'cleric'; колдуна: cls 'warlock'; паладина: cls 'paladin'; следопыта: cls 'ranger'; плута: cls 'rogue'; варвара: cls 'barbarian'; монаха: cls 'monk'; барда: cls 'bard') с 1 по 20 уровень, отвечая на выборы.
+ * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; воина: cls 'fighter'; волшебника: cls 'wizard'; жреца: cls 'cleric'; колдуна: cls 'warlock'; паладина: cls 'paladin'; следопыта: cls 'ranger'; плута: cls 'rogue'; варвара: cls 'barbarian'; монаха: cls 'monk'; барда: cls 'bard'; изобретателя: cls 'artificer') с 1 по 20 уровень, отвечая на выборы.
  * Подкласс — на уровне класса sub.at. После каждого уровня — колбэк с героем и листом. Хиты: на 1 уровне максимум, дальше средние.
  * @param {string} sub @param {any} bundle @param {(lvl:number, hero:any, sheet:any) => void} each @param {string} [cls]
  * @param {Record<string, any>} [prefer] свои ответы на выборы по id (остальные — первые подходящие)
@@ -315,6 +323,8 @@ export function walk(sub, bundle, each, cls = 'sorcerer', prefer = {}) {
   if (cls === 'bard') Object.assign(hero, { id: `walk-bard-${sub}` });
   // монах: Ловкость 15, Мудрость 15, Телосложение 13, покупка 27
   if (cls === 'monk') Object.assign(hero, { id: `walk-monk-${sub}` }, { build: { ...hero.build, base: { str: 10, dex: 15, con: 13, int: 8, wis: 15, cha: 10 } } });
+  // изобретатель: Интеллект 15, Ловкость 14, Телосложение 14, покупка 27
+  if (cls === 'artificer') Object.assign(hero, { id: `walk-artificer-${sub}` }, { build: { ...hero.build, base: { str: 8, dex: 14, con: 14, int: 15, wis: 10, cha: 10 } } });
   const at = rules.classes.get(cls).sub.at;
   for (let lvl = 1; lvl <= 20; lvl++) {
     const entry = /** @type {any} */ ({ cls, hp: lvl === 1 ? 'max' : 'avg', picks: {} });
@@ -324,7 +334,7 @@ export function walk(sub, bundle, each, cls = 'sorcerer', prefer = {}) {
     // старший круг: полный заклинатель по общей таблице; Мистический рыцарь — треть ячеек (с 3 уровня)
     // колдун — круг ячеек договора
     // паладин — половина ячеек (с 2 уровня)
-    const top = cls === 'barbarian' || cls === 'monk' ? 0 : cls === 'fighter' || cls === 'rogue' ? classSlots('third', lvl).length : cls === 'paladin' || cls === 'ranger' ? classSlots('half', lvl).length : cls === 'warlock' ? PACT_BOOK[lvl - 1][1] : SLOTS_BOOK[lvl - 1].length;
+    const top = cls === 'barbarian' || cls === 'monk' ? 0 : cls === 'fighter' || cls === 'rogue' ? classSlots('third', lvl).length : cls === 'paladin' || cls === 'ranger' ? classSlots('half', lvl).length : cls === 'artificer' ? classSlots('half-up', lvl).length : cls === 'warlock' ? PACT_BOOK[lvl - 1][1] : SLOTS_BOOK[lvl - 1].length;
     entry.picks = autoPick(hero, rules, due, top);
     // свои ответы вместо первых подходящих (варианты «Котла Таши» у следопыта)
     for (const d of due) if (prefer[d.id] !== undefined) entry.picks[d.id] = prefer[d.id];

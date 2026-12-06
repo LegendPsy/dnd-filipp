@@ -79,6 +79,8 @@ export {};
  * @property {string[]} [tags]
  * @property {Alter[]} [alter]   как меняются заклинания героя, пока идёт (с end 'cast-dmg'/'cast-save' — только следующее подходящее)
  * @property {{heal?:Num, hook?:string}} [turn]  что случается в начале каждого вашего хода, пока идёт
+ * @property {{tag:string, n:Num}} [cap]  одновременно не больше n эффектов со словом tag в tags (вливания изобретателя):
+ *                              новый сверх предела снимает самый старый
  */
 
 /**
@@ -272,7 +274,7 @@ export {};
  * @property {string} slots      dict.CASTER
  * @property {Id} list           чей список заклинаний
  * @property {number} [from]     с какого уровня класса
- * @property {'arcane'|'druid'|'holy'|'music'} [focus]
+ * @property {'arcane'|'druid'|'holy'|'music'|'tools'} [focus]   tools — воровские инструменты или инструменты ремесленника (изобретатель)
  * @property {'prepared'|'book'|'known'|false} [ritual]
  * @property {Formula} [prep]    сколько готовит
  */

@@ -287,6 +287,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (name === 'slot') return ow.slot;
     if (name === 'die') return ow.die;
     if (name === 'hp.max') return hpMaxNow;
+    if (name === 'attuned') return (hero.bag?.items || []).filter((/** @type {any} */ x) => x.att).length;
     const m = /^(mod|score|col|lvl|speed|x|spell)\.(.+)$/.exec(name);
     if (!m) return undefined;
     switch (m[1]) {

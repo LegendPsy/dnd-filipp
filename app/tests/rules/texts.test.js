@@ -6,12 +6,12 @@ import { toDice, showDice } from '../../engine/format/formula.js';
 import { spells } from '../../rules/2014/spells/index.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { parseMarkup, plain, DAMAGE_TYPES } from '../../texts/markup.js';
-import { WIZARD_IDS, CLERIC_IDS, WARLOCK_IDS, PALADIN_IDS, RANGER_IDS, BARD_IDS } from './helpers.js';
+import { WIZARD_IDS, CLERIC_IDS, WARLOCK_IDS, PALADIN_IDS, RANGER_IDS, BARD_IDS, ARTIFICER_IDS } from './helpers.js';
 
 /** Заклинания, текстов которых ещё нет (тред D3 идёт по кругам); вносишь текст — вычёркиваешь. */
 const PENDING_LEVELS = [];
 /** Заклинания волшебника, жреца и колдуна внесены данными, тексты напишут треды текстов; когда тексты будут все, оставь здесь пустой список. */
-const PENDING_IDS = [...WIZARD_IDS, ...CLERIC_IDS, ...WARLOCK_IDS, ...PALADIN_IDS, ...RANGER_IDS, ...BARD_IDS];
+const PENDING_IDS = [...WIZARD_IDS, ...CLERIC_IDS, ...WARLOCK_IDS, ...PALADIN_IDS, ...RANGER_IDS, ...BARD_IDS, ...ARTIFICER_IDS];
 
 const DICE = /\d+к\d+/g;
 /** Кости формулы при заданных переменных, например «2к8 + 1к6» → ['2к8', '1к6'].

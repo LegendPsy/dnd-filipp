@@ -164,7 +164,9 @@ export function itemAttune(c, cmd) {
   if (c.fight) c.no('fight', 'Настройка занимает короткий отдых: в бою не успеть', { go: 'fight.end' });
   if (cmd.on) {
     const n = c.h.bag.items.filter((/** @type {any} */ x) => x.att).length;
-    if (!it.att && n >= 3) c.no('three', 'Настроено уже три вещи. Сначала сними настройку с одной');
+    // больше трёх — только умением (x.attune: Знаток волшебных вещей изобретателя — 4, 5, 6)
+    const max = Math.max(3, c.sheet().x?.attune ?? 0);
+    if (!it.att && n >= max) c.no('three', `Настроено уже ${max}. Сначала сними настройку с одной`);
     it.att = true;
   } else delete it.att;
   c.emit('item.attune', { uid: it.uid, on: !!cmd.on });

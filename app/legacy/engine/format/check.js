@@ -471,7 +471,7 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap']))
         return;
     if (e.id !== undefined && !ID.test(e.id))
         r.add(path + '.id', `id «${e.id}» не по форме`);
@@ -488,6 +488,13 @@ function effect(r, path, e, ctx) {
     for (const c of e.cond || [])
         oneOf(r, path + '.cond', c, D.CONDITIONS, 'состояние');
     tags(r, path, e.tags);
+    if (e.cap !== undefined && shape(r, path + '.cap', e.cap, ['tag', 'n'], [])) {
+        if (!(e.cap.tag in D.TAGS))
+            r.add(path + '.cap.tag', `слова «${e.cap.tag}» нет в dict.TAGS`);
+        if (!(e.tags || []).includes(e.cap.tag))
+            r.add(path + '.cap.tag', 'слово предела должно быть и в tags самого эффекта');
+        num(r, path + '.cap.n', e.cap.n, ctx, { dice: false });
+    }
     if (e.alter !== undefined)
         alters(r, path + '.alter', e.alter, ctx);
     if (e.turn !== undefined && shape(r, path + '.turn', e.turn, [], ['heal', 'hook'])) {
@@ -1201,7 +1208,7 @@ function castRec(r, path, c) {
     if (c.from !== undefined && !(isInt(c.from) && c.from >= 1 && c.from <= 20))
         r.add(path + '.from', 'уровень 1–20');
     if (c.focus !== undefined)
-        oneOf(r, path + '.focus', c.focus, ['arcane', 'druid', 'holy', 'music'], 'фокусировка');
+        oneOf(r, path + '.focus', c.focus, ['arcane', 'druid', 'holy', 'music', 'tools'], 'фокусировка');
     if (c.ritual !== undefined)
         oneOf(r, path + '.ritual', c.ritual, ['prepared', 'book', 'known', false], 'ритуалы');
     if ((c.kind === 'prepared' || c.kind === 'book') && c.prep === undefined)
