@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '1e76b9a81482';
+const VERSION = '77ca7c40f0a0';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -77,11 +77,11 @@ const FILES = {
  "engine/fx/status.js": "660ad2bb6973f0cf",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "73c355f528cb4d68",
+ "engine/shell/loadmap.js": "d72a2bf5e8632821",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "09f23d024c0e4c3d",
+ "engine/shell/version.js": "8a1f2559b53bf4c4",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -138,9 +138,10 @@ const FILES = {
  "rules/2014/classes/paladin/oaths-other.js": "7c9d398e41802aad",
  "rules/2014/classes/paladin/oaths-phb.js": "a26f738e4a2f345e",
  "rules/2014/classes/paladin/parts.js": "b99a507ad3583c89",
+ "rules/2014/classes/ranger/archetypes-other.js": "4e098d3aec63b8ac",
  "rules/2014/classes/ranger/archetypes-phb.js": "0c078aed1457af10",
  "rules/2014/classes/ranger/class.js": "08f7ff154715913c",
- "rules/2014/classes/ranger/index.js": "e1e6dac333927d32",
+ "rules/2014/classes/ranger/index.js": "698df7c83d990f47",
  "rules/2014/classes/ranger/parts.js": "328cbd0901441513",
  "rules/2014/classes/sorcerer/class.js": "249bd2df9a11a0fe",
  "rules/2014/classes/sorcerer/index.js": "2a25ef530f99e014",
