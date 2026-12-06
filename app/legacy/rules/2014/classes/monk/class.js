@@ -68,8 +68,8 @@ export const monk = {
         },
         { id: 'unarmored-movement', n: 'Движение без доспехов', en: 'Unarmored Movement', mods: [{ k: 'speed.walk.add', v: 'col.move', if: UNARMORED }] },
         {
-            id: 'dedicated-weapon', n: 'Посвящённое оружие', en: 'Dedicated Weapon', book: 'tce', opt: 'tce',
-            modes: [{ id: 'dedicated-weapon', n: 'Посвящённое оружие', set: 'short', opts: DEDICATED.map((w) => ({ id: w.id, n: w.n })) }],
+            id: 'dedicated-weapon', n: 'Выбранное оружие', en: 'Dedicated Weapon', book: 'tce', opt: 'tce',
+            modes: [{ id: 'dedicated-weapon', n: 'Выбранное оружие', set: 'short', opts: DEDICATED.map((w) => ({ id: w.id, n: w.n })) }],
             mods: DEDICATED.map((w) => ({ k: `monk.weapon.${w.id}`, if: `mode:dedicated-weapon=${w.id}` })),
             note: 'выбирается после короткого или продолжительного отдыха; нужно владеть этим оружием',
         },
@@ -82,8 +82,8 @@ export const monk = {
             ],
         },
         {
-            id: 'ki-fueled-attack', n: 'Атака, подпитанная ци', en: 'Ki-Fueled Attack', book: 'tce', opt: 'tce',
-            acts: [{ id: 'ki-fueled-attack', n: 'Атака, подпитанная ци', cost: 'bonus', if: 'turn:own', atk: 'melee-weapon', note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
+            id: 'ki-fueled-attack', n: 'Атака, наделённая ци', en: 'Ki-Fueled Attack', book: 'tce', opt: 'tce',
+            acts: [{ id: 'ki-fueled-attack', n: 'Атака, наделённая ци', cost: 'bonus', if: 'turn:own', atk: 'melee-weapon', note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
         },
         { id: 'slow-fall', n: 'Медленное падение', en: 'Slow Fall', acts: [{ id: 'slow-fall', n: 'Медленное падение', cost: 'reaction', when: 'fall', roll: '5 * clvl', note: 'урон от падения меньше на это число' }] },
         {
@@ -96,8 +96,8 @@ export const monk = {
             acts: [{ id: 'stunning-strike', n: 'Ошеломляющий удар', cost: 'free', when: 'my-hit', pay: ki(1), save: { ab: 'con', dc: KI_DC }, cond: [{ id: 'stunned', dur: 'special' }], note: 'после попадания рукопашной атакой оружием (безоружный удар тоже); ошеломлён до конца вашего следующего хода' }],
         },
         {
-            id: 'focused-aim', n: 'Сосредоточенная цель', en: 'Focused Aim', book: 'tce', opt: 'tce',
-            acts: [{ id: 'focused-aim', n: 'Сосредоточенная цель', cost: 'free', when: 'miss', pay: [{ res: 'ki', n: 'n', min: 1, max: 3 }], roll: '2 * n', hook: 'add-to-roll', note: '+2 к броску атаки за каждое потраченное ци' }],
+            id: 'focused-aim', n: 'Фокусировка на цели', en: 'Focused Aim', book: 'tce', opt: 'tce',
+            acts: [{ id: 'focused-aim', n: 'Фокусировка на цели', cost: 'free', when: 'miss', pay: [{ res: 'ki', n: 'n', min: 1, max: 3 }], roll: '2 * n', hook: 'add-to-roll', note: '+2 к броску атаки за каждое потраченное ци' }],
         },
         { id: 'ki-empowered-strikes', n: 'Энергетические удары', en: 'Ki-Empowered Strikes', mods: [{ k: 'atk.magic', if: 'atk:unarmed' }] },
         {

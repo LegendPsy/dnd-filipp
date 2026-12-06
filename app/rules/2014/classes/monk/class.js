@@ -1,7 +1,7 @@
 // Монах (Monk), «Книга игрока» 2014 (стр. 76–79), с необязательными умениями «Котла Таши» (стр. 48–49:
-// Посвящённое оружие, Атака, подпитанная ци, Ускоренное исцеление, Сосредоточенная цель).
+// Выбранное оружие, Атака, наделённая ци, Ускоренное исцеление, Фокусировка на цели).
 // Внесено заново из правил (этап F, тред «Сделать класс монаха»). Сверка: английский оригинал PHB 2014
-// (класс монаха в SRD 5.1; зеркало 5etools, class-monk.json, источники PHB и TCE). Русские названия — по памяти dnd.su, ждут сверки.
+// (класс монаха в SRD 5.1; зеркало 5etools, class-monk.json, источники PHB и TCE). Русские названия сверены со страницами dnd.su.
 // Тексты на экран пишет тред текстов; здесь только короткие имена и заметки для разработчика.
 // Своих заклинаний у монаха нет; заклинания путей накладываются за ци действием со spell и ab: 'wis'.
 // Проверка — tests/rules/monk.test.js.
@@ -15,7 +15,7 @@ const SKILLS_FROM = ['acrobatics', 'athletics', 'history', 'insight', 'religion'
 /** Один инструмент ремесленника или один музыкальный инструмент. */
 const TOOLS_FROM = tools.filter((t) => t.kind === 'artisan' || t.kind === 'music').map((t) => t.id);
 
-/** Посвящённое оружие: простое или воинское, без «тяжёлого» и «особого». */
+/** Выбранное оружие: простое или воинское, без «тяжёлого» и «особого». */
 const DEDICATED = LIGHT_ENOUGH;
 
 /** @type {any} */
@@ -99,8 +99,8 @@ export const monk = {
     {
       // «Котёл Таши»: после отдыха коснуться оружия (простое или воинское, без «тяжёлого» и «особого», с владением) —
       // оно оружие монаха, пока не выберете другое.
-      id: 'dedicated-weapon', n: 'Посвящённое оружие', en: 'Dedicated Weapon', book: 'tce', opt: 'tce',
-      modes: [{ id: 'dedicated-weapon', n: 'Посвящённое оружие', set: 'short', opts: DEDICATED.map((w) => ({ id: w.id, n: w.n })) }],
+      id: 'dedicated-weapon', n: 'Выбранное оружие', en: 'Dedicated Weapon', book: 'tce', opt: 'tce',
+      modes: [{ id: 'dedicated-weapon', n: 'Выбранное оружие', set: 'short', opts: DEDICATED.map((w) => ({ id: w.id, n: w.n })) }],
       mods: DEDICATED.map((w) => ({ k: `monk.weapon.${w.id}`, if: `mode:dedicated-weapon=${w.id}` })),
       note: 'выбирается после короткого или продолжительного отдыха; нужно владеть этим оружием',
     },
@@ -116,8 +116,8 @@ export const monk = {
     },
     {
       // «Котёл Таши»: потратили ци частью действия в свой ход — до конца хода одна атака безоружным ударом или оружием монаха бонусным действием.
-      id: 'ki-fueled-attack', n: 'Атака, подпитанная ци', en: 'Ki-Fueled Attack', book: 'tce', opt: 'tce',
-      acts: [{ id: 'ki-fueled-attack', n: 'Атака, подпитанная ци', cost: 'bonus', if: 'turn:own', atk: 'melee-weapon', note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
+      id: 'ki-fueled-attack', n: 'Атака, наделённая ци', en: 'Ki-Fueled Attack', book: 'tce', opt: 'tce',
+      acts: [{ id: 'ki-fueled-attack', n: 'Атака, наделённая ци', cost: 'bonus', if: 'turn:own', atk: 'melee-weapon', note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
     },
     // Падаете — реакцией урон от падения меньше на 5 × уровень монаха.
     { id: 'slow-fall', n: 'Медленное падение', en: 'Slow Fall', acts: [{ id: 'slow-fall', n: 'Медленное падение', cost: 'reaction', when: 'fall', roll: '5 * clvl', note: 'урон от падения меньше на это число' }] },
@@ -134,8 +134,8 @@ export const monk = {
     },
     {
       // «Котёл Таши»: промахнулись атакой — 1–3 ци, +2 к броску за каждое.
-      id: 'focused-aim', n: 'Сосредоточенная цель', en: 'Focused Aim', book: 'tce', opt: 'tce',
-      acts: [{ id: 'focused-aim', n: 'Сосредоточенная цель', cost: 'free', when: 'miss', pay: [{ res: 'ki', n: 'n', min: 1, max: 3 }], roll: '2 * n', hook: 'add-to-roll', note: '+2 к броску атаки за каждое потраченное ци' }],
+      id: 'focused-aim', n: 'Фокусировка на цели', en: 'Focused Aim', book: 'tce', opt: 'tce',
+      acts: [{ id: 'focused-aim', n: 'Фокусировка на цели', cost: 'free', when: 'miss', pay: [{ res: 'ki', n: 'n', min: 1, max: 3 }], roll: '2 * n', hook: 'add-to-roll', note: '+2 к броску атаки за каждое потраченное ци' }],
     },
     // Безоружные удары магические — против сопротивления и иммунитета к немагическим атакам.
     { id: 'ki-empowered-strikes', n: 'Энергетические удары', en: 'Ki-Empowered Strikes', mods: [{ k: 'atk.magic', if: 'atk:unarmed' }] },

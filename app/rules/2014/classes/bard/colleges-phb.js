@@ -1,5 +1,5 @@
 // Коллегии барда из «Книги игрока» 2014: Знаний (стр. 54) и Доблести (стр. 55).
-// Сверка: английский оригинал (зеркало 5etools, class-bard.json). Русские названия — по памяти dnd.su, ждут сверки.
+// Сверка: английский оригинал (зеркало 5etools, class-bard.json). Русские названия сверены со страницами dnd.su.
 
 import { BARD, BI, ALL_LISTS } from './parts.js';
 
@@ -13,18 +13,18 @@ export const lore = {
     {
       // Реакцией: видимое существо в 60 футах бросает атаку, проверку или урон — потратить вдохновение и вычесть кость.
       // Можно после броска, до объявления итога. Не действует на того, кто вас не слышит или невосприимчив к очарованию.
-      id: 'cutting-words', n: 'Острое слово', en: 'Cutting Words',
-      acts: [{ id: 'cutting-words', n: 'Острое слово', cost: 'reaction', when: 'other-roll', pay: BI, range: 60, roll: '1d(die)', note: 'выпавшее вычитается из атаки, проверки или урона существа; на тех, кто не слышит или невосприимчив к очарованию, не действует' }],
+      id: 'cutting-words', n: 'Острое словцо', en: 'Cutting Words',
+      acts: [{ id: 'cutting-words', n: 'Острое словцо', cost: 'reaction', when: 'other-roll', pay: BI, range: 60, roll: '1d(die)', note: 'выпавшее вычитается из атаки, проверки или урона существа; на тех, кто не слышит или невосприимчив к очарованию, не действует' }],
     },
     {
       // Два заклинания любых классов (круг, который вы можете накладывать, или заговор); заклинания барда, но не в счёт известных.
-      id: 'additional-magical-secrets', n: 'Дополнительные магические тайны', en: 'Additional Magical Secrets',
-      choose: [{ id: 'additional-magical-secrets', n: 'Дополнительные магические тайны', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 6: 2 } }],
+      id: 'additional-magical-secrets', n: 'Дополнительные тайны магии', en: 'Additional Magical Secrets',
+      choose: [{ id: 'additional-magical-secrets', n: 'Дополнительные тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 6: 2 } }],
     },
     {
       // Своя проверка характеристики: потратить вдохновение и прибавить кость (после броска, до объявления итога).
-      id: 'peerless-skill', n: 'Непревзойдённое мастерство', en: 'Peerless Skill',
-      acts: [{ id: 'peerless-skill', n: 'Непревзойдённое мастерство', cost: 'free', when: 'fail-check', pay: BI, roll: '1d(die)', note: 'прибавить к своей проверке характеристики; решать до объявления итога' }],
+      id: 'peerless-skill', n: 'Непревзойдённый навык', en: 'Peerless Skill',
+      acts: [{ id: 'peerless-skill', n: 'Непревзойдённый навык', cost: 'free', when: 'fail-check', pay: BI, roll: '1d(die)', note: 'прибавить к своей проверке характеристики; решать до объявления итога' }],
     },
   ],
 };

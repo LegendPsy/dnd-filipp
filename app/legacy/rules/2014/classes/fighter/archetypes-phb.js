@@ -6,7 +6,7 @@ export const champion = {
     id: 'champion', n: 'Чемпион', en: 'Champion', book: 'phb', page: 72, srd: true, cls: FIGHTER,
     levels: { 3: ['improved-critical'], 7: ['remarkable-athlete'], 10: ['additional-fighting-style'], 15: ['superior-critical'], 18: ['survivor'] },
     feats: [
-        { id: 'improved-critical', n: 'Улучшенный критический удар', en: 'Improved Critical', mods: [{ k: 'crit.range', v: 19 }], note: 'только атаки оружием' },
+        { id: 'improved-critical', n: 'Улучшенные критические попадания', en: 'Improved Critical', mods: [{ k: 'crit.range', v: 19 }], note: 'только атаки оружием' },
         {
             id: 'remarkable-athlete', n: 'Выдающийся атлет', en: 'Remarkable Athlete',
             mods: [{ k: 'check.half.up.str' }, { k: 'check.half.up.dex' }, { k: 'check.half.up.con' }],
@@ -14,9 +14,9 @@ export const champion = {
         },
         {
             id: 'additional-fighting-style', n: 'Дополнительный боевой стиль', en: 'Additional Fighting Style',
-            choose: [{ id: 'champion-style', n: 'Второй боевой стиль', from: { grp: 'fighting-style', only: FIGHTER_STYLES }, swap: 'asi-tce' }],
+            choose: [{ id: 'champion-style', n: 'Дополнительный боевой стиль', from: { grp: 'fighting-style', only: FIGHTER_STYLES }, swap: 'asi-tce' }],
         },
-        { id: 'superior-critical', n: 'Превосходный критический удар', en: 'Superior Critical', mods: [{ k: 'crit.range', v: 18 }], note: 'только атаки оружием' },
+        { id: 'superior-critical', n: 'Превосходные критические попадания', en: 'Superior Critical', mods: [{ k: 'crit.range', v: 18 }], note: 'только атаки оружием' },
         {
             id: 'survivor', n: 'Уцелевший', en: 'Survivor',
             acts: [{ id: 'survivor', n: 'Уцелевший', cost: 'auto', when: 'turn-start', if: 'hp:half', tgt: { self: 'only' }, heal: '5 + mod.con', note: 'не срабатывает при 0 хитов' }],
@@ -28,7 +28,7 @@ export const battleMaster = {
     levels: { 3: ['combat-superiority', 'student-of-war'], 7: ['know-your-enemy'], 10: ['improved-combat-superiority'], 15: ['relentless-bm'], 18: ['improved-combat-superiority'] },
     feats: [
         {
-            id: 'combat-superiority', n: 'Превосходство в бою', en: 'Combat Superiority',
+            id: 'combat-superiority', n: 'Боевое превосходство', en: 'Combat Superiority',
             res: [{ id: 'superiority-dice', n: 'Кости превосходства', max: 'step(clvl, 3:4, 7:5, 15:6)', on: 'short', die: 'step(clvl, 3:8, 10:10, 18:12)' }],
             choose: [{ id: 'maneuvers', n: 'Приёмы', from: { grp: 'maneuver' }, count: { 3: 3, 7: 2, 10: 2, 15: 2 }, swap: ['learn', 'asi-tce'] }],
         },
@@ -37,8 +37,8 @@ export const battleMaster = {
             id: 'know-your-enemy', n: 'Познай своего врага', en: 'Know Your Enemy',
             acts: [{ id: 'know-your-enemy', n: 'Познай своего врага', cost: '1 min', note: 'Сила, Ловкость, Телосложение, КД, текущие хиты, всего уровней класса, уровней воина — два на выбор' }],
         },
-        { id: 'improved-combat-superiority', n: 'Улучшенное превосходство в бою', en: 'Improved Combat Superiority', note: 'кость растёт: формула die у запаса superiority-dice (к10 на 10, к12 на 18)' },
-        { id: 'relentless-bm', n: 'Неутомимость', en: 'Relentless', mods: [{ k: 'back.superiority-dice.init-empty', v: 1 }] },
+        { id: 'improved-combat-superiority', n: 'Улучшенное боевое превосходство', en: 'Improved Combat Superiority', note: 'кость растёт: формула die у запаса superiority-dice (к10 на 10, к12 на 18)' },
+        { id: 'relentless-bm', n: 'Неослабевающий', en: 'Relentless', mods: [{ k: 'back.superiority-dice.init-empty', v: 1 }] },
     ],
 };
 const EK_SCHOOLS = ['abjuration', 'evocation'];
@@ -70,7 +70,7 @@ export const eldritchKnight = {
             acts: [{ id: 'war-magic', n: 'Атака после заговора', cost: 'bonus', note: 'одна атака оружием; в этот ход ты действием наложил заговор; с 18 уровня — любое заклинание' }],
         },
         { id: 'eldritch-strike', n: 'Мистический удар', en: 'Eldritch Strike', acts: [{ id: 'eldritch-strike', n: 'Мистический удар', cost: 'auto', when: 'my-hit', note: 'следующий спасбросок цели от твоего заклинания до конца твоего следующего хода — с помехой' }] },
-        { id: 'arcane-charge', n: 'Мистический рывок', en: 'Arcane Charge', acts: [{ id: 'arcane-charge', n: 'Мистический рывок', cost: 'free', range: 30, note: 'только вместе со Всплеском действий, до или после дополнительного действия' }] },
+        { id: 'arcane-charge', n: 'Волшебный рывок', en: 'Arcane Charge', acts: [{ id: 'arcane-charge', n: 'Волшебный рывок', cost: 'free', range: 30, note: 'только вместе со Всплеском действий, до или после дополнительного действия' }] },
         { id: 'improved-war-magic', n: 'Улучшенная боевая магия', en: 'Improved War Magic', note: 'атака бонусным действием после любого заклинания, наложенного действием (Боевая магия)' },
     ],
 };

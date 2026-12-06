@@ -1,8 +1,8 @@
 // Монастырские традиции других книг редакции 2014: Путь долгой смерти («Руководство приключенца по Побережью Мечей», стр. 130),
 // Путь пьяного мастера, Путь кэнсэя, Путь солнечной души («Руководство Занатара», стр. 33–35),
-// Путь милосердия, Путь астрального «я» («Котёл Таши», стр. 49–51), Путь восходящего дракона («Сокровищница драконов Физбана», стр. 13).
+// Путь милосердия, Путь астрального тела («Котёл Таши», стр. 49–51), Путь восходящего дракона («Сокровищница драконов Физбана», стр. 13).
 // Внесено заново из правил (этап F, тред «Сделать класс монаха»). Сверка: английский оригинал (зеркало 5etools, class-monk.json,
-// источники SCAG, XGE, TCE, FTD). Русские названия — по памяти dnd.su, ждут сверки.
+// источники SCAG, XGE, TCE, FTD). Русские названия сверены со страницами dnd.su.
 // Кость Боевых искусств в подклассе — переменная x.martial (её задаёт умение класса «Боевые искусства»).
 
 import { MONK, KI_DC, ki, kiN, LIGHT_ENOUGH } from './parts.js';
@@ -27,8 +27,8 @@ export const longDeath = {
     },
     {
       // Хиты опустились до 0 — 1 ци (без действия): вместо 0 остаётся 1.
-      id: 'mastery-of-death', n: 'Власть над смертью', en: 'Mastery of Death',
-      acts: [{ id: 'mastery-of-death', n: 'Власть над смертью', cost: 'auto', when: 'zero', pay: ki(1), hook: 'relentless', note: 'тратится 1 ци; не при мгновенной смерти' }],
+      id: 'mastery-of-death', n: 'Мастерство смерти', en: 'Mastery of Death',
+      acts: [{ id: 'mastery-of-death', n: 'Мастерство смерти', cost: 'auto', when: 'zero', pay: ki(1), hook: 'relentless', note: 'тратится 1 ци; не при мгновенной смерти' }],
     },
     {
       // Действием касание существа в 5 футах, 1–10 ци: спасбросок Телосложения, провал — 2к10 некротической энергии за каждое ци, успех — половина.
@@ -53,7 +53,7 @@ export const drunkenMaster = {
     {
       // Встать из положения лёжа — за 5 футов перемещения. Промах рукопашной атакой по вам — реакцией и 1 ци: она попадает
       // по другому видимому существу в 5 футах от вас (не атакующему).
-      id: 'tipsy-sway', n: 'Пьяное покачивание', en: 'Tipsy Sway',
+      id: 'tipsy-sway', n: 'Пьяная походка', en: 'Tipsy Sway',
       acts: [{ id: 'redirect-attack', n: 'Перенаправление атаки', cost: 'reaction', when: 'missed-me', pay: ki(1), note: 'атака попадает по выбранному видимому существу в 5 футах от вас, кроме атакующего' }],
       note: 'Вскочить на ноги: встать из положения лёжа стоит 5 футов перемещения, а не половину скорости',
     },
@@ -62,7 +62,7 @@ export const drunkenMaster = {
       id: 'drunkards-luck', n: 'Удача пьяницы', en: "Drunkard's Luck",
       acts: [{ id: 'drunkards-luck', n: 'Удача пьяницы', cost: 'free', pay: ki(2), note: 'до броска с помехой (проверка, атака, спасбросок): помеха снимается' }],
     },
-    { id: 'intoxicated-frenzy', n: 'Хмельное неистовство', en: 'Intoxicated Frenzy', note: 'Шквал ударов — до трёх атак сверху (всего пять), если каждая по другому существу в этот ход' },
+    { id: 'intoxicated-frenzy', n: 'Опьяняющая ярость', en: 'Intoxicated Frenzy', note: 'Шквал ударов — до трёх атак сверху (всего пять), если каждая по другому существу в этот ход' },
   ],
 };
 
@@ -110,8 +110,8 @@ export const kensei = {
     {
       // Бонусным действием до 3 ци: оружие кэнсэя, которого касаетесь, — +1 за каждое ци к атаке и урону на минуту
       // (или пока не используете снова). Не действует на волшебное оружие с бонусом к атаке и урону.
-      id: 'sharpen-the-blade', n: 'Заточка клинка', en: 'Sharpen the Blade',
-      acts: [{ id: 'sharpen-the-blade', n: 'Заточка клинка', cost: 'bonus', pay: kiN(1, 3), eff: { id: 'sharpen-the-blade', dur: '1 min' }, note: 'одно оружие кэнсэя: столько к атаке и урону, сколько потрачено ци; не на волшебное оружие с бонусом' }],
+      id: 'sharpen-the-blade', n: 'Заострённый клинок', en: 'Sharpen the Blade',
+      acts: [{ id: 'sharpen-the-blade', n: 'Заострённый клинок', cost: 'bonus', pay: kiN(1, 3), eff: { id: 'sharpen-the-blade', dur: '1 min' }, note: 'одно оружие кэнсэя: столько к атаке и урону, сколько потрачено ци; не на волшебное оружие с бонусом' }],
     },
     {
       // Промах атакой оружием монаха в свой ход — переброс; раз в свой ход.
@@ -140,14 +140,14 @@ export const sunSoul = {
     },
     {
       // Сразу после действия Атака — 2 ци: «Огненные ладони» бонусным действием; ещё ци — круг выше; всего не больше половины уровня монаха.
-      id: 'searing-arc-strike', n: 'Палящий дуговой удар', en: 'Searing Arc Strike',
-      acts: [{ id: 'searing-arc-strike', n: 'Палящий дуговой удар', cost: 'bonus', if: 'turn:own', pay: kiN(2, 'clvl / 2'), spell: 'burning-hands', ab: 'wis', slot: 'n - 1', note: 'сразу после действия Атака; каждое ци сверх 2 — круг на 1 выше' }],
+      id: 'searing-arc-strike', n: 'Удар пылающей дуги', en: 'Searing Arc Strike',
+      acts: [{ id: 'searing-arc-strike', n: 'Удар пылающей дуги', cost: 'bonus', if: 'turn:own', pay: kiN(2, 'clvl / 2'), spell: 'burning-hands', ab: 'wis', slot: 'n - 1', note: 'сразу после действия Атака; каждое ци сверх 2 — круг на 1 выше' }],
     },
     {
       // Действием сфера радиусом 20 футов в точке до 150 футов: спасбросок Телосложения или 2к6 излучения; за каждое ци (до 3) ещё 2к6.
       // За непрозрачным укрытием спасбросок не нужен.
-      id: 'searing-sunburst', n: 'Палящая солнечная вспышка', en: 'Searing Sunburst',
-      acts: [{ id: 'searing-sunburst', n: 'Палящая солнечная вспышка', cost: 'action', range: 150, area: { shape: 'sphere', size: 20 }, pay: [{ res: 'ki', n: 'n', min: 0, max: 3 }], save: { ab: 'con', dc: KI_DC }, dmg: [{ d: '(2 * n + 2)d6', t: 'rad' }], note: 'успех — урона нет; за непрозрачным укрытием спасбросок не нужен' }],
+      id: 'searing-sunburst', n: 'Пылающий солнечный взрыв', en: 'Searing Sunburst',
+      acts: [{ id: 'searing-sunburst', n: 'Пылающий солнечный взрыв', cost: 'action', range: 150, area: { shape: 'sphere', size: 20 }, pay: [{ res: 'ki', n: 'n', min: 0, max: 3 }], save: { ab: 'con', dc: KI_DC }, dmg: [{ d: '(2 * n + 2)d6', t: 'rad' }], note: 'успех — урона нет; за непрозрачным укрытием спасбросок не нужен' }],
     },
     {
       // Яркий свет 30 футов и тусклый ещё 30 (бонусным действием погасить или зажечь). Пока светит: попали по вам рукопашной атакой —
@@ -164,30 +164,30 @@ export const mercy = {
   levels: { 3: ['implements-of-mercy', 'hand-of-harm', 'hand-of-healing'], 6: ['physicians-touch'], 11: ['flurry-of-healing-and-harm'], 17: ['hand-of-ultimate-mercy'] },
   feats: [
     // Владение Проницательностью, Медициной и набором травника; маска.
-    { id: 'implements-of-mercy', n: 'Инструменты милосердия', en: 'Implements of Mercy', mods: [{ k: 'skill.prof.insight' }, { k: 'skill.prof.medicine' }, { k: 'prof.tool.herbalism-kit' }] },
+    { id: 'implements-of-mercy', n: 'Орудия милосердия', en: 'Implements of Mercy', mods: [{ k: 'skill.prof.insight' }, { k: 'skill.prof.medicine' }, { k: 'prof.tool.herbalism-kit' }] },
     {
       // Попали безоружным ударом — 1 ци: ещё кость Боевых искусств + Мудрость некротической энергии; раз в ход.
-      id: 'hand-of-harm', n: 'Рука вреда', en: 'Hand of Harm',
-      acts: [{ id: 'hand-of-harm', n: 'Рука вреда', cost: 'free', when: 'my-hit', pay: ki(1), use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA}) + mod.wis`, t: 'necro' }], note: 'попадание безоружным ударом' }],
+      id: 'hand-of-harm', n: 'Повреждающая рука', en: 'Hand of Harm',
+      acts: [{ id: 'hand-of-harm', n: 'Повреждающая рука', cost: 'free', when: 'my-hit', pay: ki(1), use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA}) + mod.wis`, t: 'necro' }], note: 'попадание безоружным ударом' }],
     },
     {
       // Действием, 1 ци: касание — хиты: кость Боевых искусств + Мудрость. В Шквале ударов можно заменить один удар ею без ци.
-      id: 'hand-of-healing', n: 'Рука исцеления', en: 'Hand of Healing',
-      acts: [{ id: 'hand-of-healing', n: 'Рука исцеления', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: ki(1), heal: `1d(${MA}) + mod.wis` }],
+      id: 'hand-of-healing', n: 'Исцеляющая рука', en: 'Hand of Healing',
+      acts: [{ id: 'hand-of-healing', n: 'Исцеляющая рука', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: ki(1), heal: `1d(${MA}) + mod.wis` }],
       note: 'в Шквале ударов один из ударов можно заменить Рукой исцеления без траты ци (с 11 уровня — оба)',
     },
     {
-      // Рука исцеления ещё снимает одну болезнь или состояние: ослеплён, оглох, парализован, отравлен, ошеломлён.
-      // Рука вреда ещё отравляет до конца вашего следующего хода.
-      id: 'physicians-touch', n: 'Касание лекаря', en: "Physician's Touch",
-      note: 'Рука исцеления снимает одну болезнь или одно состояние: ослеплён, оглох, парализован, отравлен, ошеломлён; Рука вреда отравляет цель до конца вашего следующего хода (без спасброска)',
+      // Исцеляющая рука ещё снимает одну болезнь или состояние: ослеплён, оглох, парализован, отравлен, ошеломлён.
+      // Повреждающая рука ещё отравляет до конца вашего следующего хода.
+      id: 'physicians-touch', n: 'Прикосновение целителя', en: "Physician's Touch",
+      note: 'Исцеляющая рука снимает одну болезнь или одно состояние: ослеплён, оглох, парализован, отравлен, ошеломлён; Повреждающая рука отравляет цель до конца вашего следующего хода (без спасброска)',
     },
-    { id: 'flurry-of-healing-and-harm', n: 'Шквал исцеления и вреда', en: 'Flurry of Healing and Harm', note: 'в Шквале ударов каждый удар можно заменить Рукой исцеления без ци; Рука вреда с ударом Шквала — без ци (всё так же раз в ход)' },
+    { id: 'flurry-of-healing-and-harm', n: 'Шквал исцеления и повреждения', en: 'Flurry of Healing and Harm', note: 'в Шквале ударов каждый удар можно заменить Рукой исцеления без ци; Повреждающая рука с ударом Шквала — без ци (всё так же раз в ход)' },
     {
       // Действием касание трупа (умер не больше 24 часов назад), 5 ци: оживает с 4к10 + Мудрость хитов; без ослепления, глухоты,
       // паралича, отравления, ошеломления. Раз до продолжительного отдыха.
-      id: 'hand-of-ultimate-mercy', n: 'Рука высшего милосердия', en: 'Hand of Ultimate Mercy',
-      acts: [{ id: 'hand-of-ultimate-mercy', n: 'Рука высшего милосердия', cost: 'action', range: 'touch', tgt: { n: 1 }, pay: ki(5), use: { n: 1, on: 'long' }, heal: '4d10 + mod.wis', note: 'существо умерло не больше 24 часов назад и оживает с этими хитами' }],
+      id: 'hand-of-ultimate-mercy', n: 'Рука абсолютного милосердия', en: 'Hand of Ultimate Mercy',
+      acts: [{ id: 'hand-of-ultimate-mercy', n: 'Рука абсолютного милосердия', cost: 'action', range: 'touch', tgt: { n: 1 }, pay: ki(5), use: { n: 1, on: 'long' }, heal: '4d10 + mod.wis', note: 'существо умерло не больше 24 часов назад и оживает с этими хитами' }],
     },
   ],
 };
@@ -201,16 +201,16 @@ const BODY_ON = 'act:arms-of-the-astral-self|awakened-astral-self & act:visage-o
 
 /** @type {any} */
 export const astralSelf = {
-  id: 'way-of-the-astral-self', n: 'Путь астрального «я»', en: 'Way of the Astral Self', book: 'tce', page: 50, cls: MONK,
+  id: 'way-of-the-astral-self', n: 'Путь астрального тела', en: 'Way of the Astral Self', book: 'tce', page: 50, cls: MONK,
   levels: { 3: ['arms-of-the-astral-self'], 6: ['visage-of-the-astral-self'], 11: ['body-of-the-astral-self'], 17: ['awakened-astral-self'] },
   feats: [
     {
       // Бонусным действием, 1 ци — руки на 10 минут: существа на выбор в 10 футах — спасбросок Ловкости или две кости Боевых искусств
       // силового поля. Пока руки есть: проверки и спасброски Силы — Мудростью; безоружные удары руками — досягаемость +5 футов в свой ход,
       // Мудрость вместо Силы или Ловкости, урон силовым полем.
-      id: 'arms-of-the-astral-self', n: 'Руки астрального «я»', en: 'Arms of the Astral Self',
+      id: 'arms-of-the-astral-self', n: 'Руки астрального тела', en: 'Arms of the Astral Self',
       acts: [{
-        id: 'arms-of-the-astral-self', n: 'Руки астрального «я»', cost: 'bonus', pay: ki(1), range: 'self', area: { shape: 'emanation', size: 10 },
+        id: 'arms-of-the-astral-self', n: 'Руки астрального тела', cost: 'bonus', pay: ki(1), range: 'self', area: { shape: 'emanation', size: 10 },
         save: { ab: 'dex', dc: KI_DC }, dmg: [{ d: `2d(${MA})`, t: 'force' }],
         eff: { id: 'arms-of-the-astral-self', dur: '10 min', end: 'zero', mods: ARMS_MODS },
         note: 'существа на выбор; пока руки есть: проверки и спасброски Силы — Мудростью, удары руками — досягаемость +5 футов в свой ход и урон силовым полем; исчезают, если вы недееспособны',
@@ -219,13 +219,13 @@ export const astralSelf = {
     {
       // Бонусным действием (или вместе с руками), 1 ци — лик на 10 минут: видите в обычной и магической темноте на 120 футов,
       // преимущество на Проницательность и Запугивание, голос только одному существу в 60 футах или слышен на 600 футов.
-      id: 'visage-of-the-astral-self', n: 'Лик астрального «я»', en: 'Visage of the Astral Self',
-      acts: [{ id: 'visage-of-the-astral-self', n: 'Лик астрального «я»', cost: 'bonus', pay: ki(1), eff: { id: 'visage-of-the-astral-self', dur: '10 min', end: 'zero', mods: VISAGE_MODS }, note: 'можно тем же бонусным действием, что и руки; темнота и магическая; голос — одному существу в 60 футах или всем в 600' }],
+      id: 'visage-of-the-astral-self', n: 'Лик астрального тела', en: 'Visage of the Astral Self',
+      acts: [{ id: 'visage-of-the-astral-self', n: 'Лик астрального тела', cost: 'bonus', pay: ki(1), eff: { id: 'visage-of-the-astral-self', dur: '10 min', end: 'zero', mods: VISAGE_MODS }, note: 'можно тем же бонусным действием, что и руки; темнота и магическая; голос — одному существу в 60 футах или всем в 600' }],
     },
     {
       // Когда есть и руки, и лик — тело (без действия). Отражение энергии: урон кислотой, холодом, огнём, силовым полем, электричеством
       // или звуком — реакцией меньше на 1к10 + Мудрость (не меньше 1). Усиленные руки: раз в свой ход попали руками — ещё кость Боевых искусств.
-      id: 'body-of-the-astral-self', n: 'Тело астрального «я»', en: 'Body of the Astral Self',
+      id: 'body-of-the-astral-self', n: 'Торс астрального тела', en: 'Body of the Astral Self',
       acts: [
         { id: 'deflect-energy', n: 'Отражение энергии', cost: 'reaction', when: 'damage', if: BODY_ON, roll: 'max(1, 1d10 + mod.wis)', note: 'урон кислотой, холодом, огнём, силовым полем, электричеством или звуком меньше на выпавшее' },
         { id: 'empowered-arms', n: 'Усиленные руки', cost: 'free', when: 'my-hit', if: `turn:own & ${BODY_ON}`, use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA})`, t: 'force' }], note: 'попадание руками астрального «я»' },
@@ -233,9 +233,9 @@ export const astralSelf = {
     },
     {
       // Бонусным действием, 5 ци: руки, лик и тело сразу на 10 минут и пробуждение: КД +2; Дополнительная атака руками — три атаки вместо двух.
-      id: 'awakened-astral-self', n: 'Пробуждённое астральное «я»', en: 'Awakened Astral Self',
+      id: 'awakened-astral-self', n: 'Пробуждение астрального тела', en: 'Awakened Astral Self',
       acts: [{
-        id: 'awakened-astral-self', n: 'Пробуждённое астральное «я»', cost: 'bonus', pay: ki(5),
+        id: 'awakened-astral-self', n: 'Пробуждение астрального тела', cost: 'bonus', pay: ki(5),
         eff: { id: 'awakened-astral-self', dur: '10 min', end: 'zero', mods: [...ARMS_MODS, ...VISAGE_MODS, { k: 'ac', v: 2 }] },
         note: 'руки, лик и тело вместе; действием Атака — три атаки руками вместо двух; кончается, если вы недееспособны',
       }],
@@ -260,7 +260,7 @@ export const ascendantDragon = {
     {
       // Драконье присутствие: провалили Запугивание или Убеждение — реакцией переброс; после успеха — до продолжительного отдыха.
       // Драконий удар: урон безоружным ударом — кислотой, холодом, огнём, электричеством или ядом на выбор. Язык драконов: драконий или другой.
-      id: 'draconic-disciple', n: 'Ученик драконов', en: 'Draconic Disciple',
+      id: 'draconic-disciple', n: 'Ученик дракона', en: 'Draconic Disciple',
       acts: [{ id: 'draconic-presence', n: 'Драконье присутствие', cost: 'reaction', when: 'fail-check', use: { n: 1, on: 'long' }, note: 'только Запугивание или Убеждение; использование тратится, только если провал стал успехом' }],
       choose: [{ id: 'tongue-of-dragons', n: 'Язык драконов', from: { langs: 'any' }, count: 1 }],
       note: 'Драконий удар: урон безоружным ударом можно сменить на кислоту, холод, огонь, электричество или яд',
@@ -272,15 +272,15 @@ export const ascendantDragon = {
     },
     {
       // Бонусным действием аура 10 футов на минуту, один из двух видов. Раз до продолжительного отдыха, дальше — по 3 ци.
-      id: 'aspect-of-the-wyrm', n: 'Облик змия', en: 'Aspect of the Wyrm',
+      id: 'aspect-of-the-wyrm', n: 'Аспект вирма', en: 'Aspect of the Wyrm',
       acts: [
         {
-          id: 'aspect-of-the-wyrm-fear', n: 'Облик змия: пугающее присутствие', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
+          id: 'aspect-of-the-wyrm-fear', n: 'Аспект вирма: ужасающее присутствие', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
           eff: { id: 'aspect-of-the-wyrm-fear', dur: '1 min', acts: [{ id: 'wyrm-frighten', n: 'Напугать в ауре', cost: 'bonus', range: 10, tgt: { n: 1 }, save: { ab: 'wis', dc: KI_DC }, cond: [{ id: 'frightened', dur: '1 min' }], note: 'испуганный повторяет спасбросок в конце каждого своего хода' }] },
           note: 'при создании ауры можно сразу напугать одно существо в ней',
         },
         {
-          id: 'aspect-of-the-wyrm-resist', n: 'Облик змия: сопротивление', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
+          id: 'aspect-of-the-wyrm-resist', n: 'Аспект вирма: сопротивление', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
           eff: { id: 'aspect-of-the-wyrm-resist', dur: '1 min' },
           note: 'выбрать вид урона: кислота, холод, огонь, электричество или яд; сопротивление ему у вас и союзников в ауре',
         },
@@ -290,7 +290,7 @@ export const ascendantDragon = {
     {
       // Усиленное дыхание: +1 ци — конус 60 футов или линия 90×5, четыре кости Боевых искусств. Слепое зрение 10 футов.
       // Взрывная ярость: создавая ауру Облика змия — видимые существа в ней на выбор: спасбросок Ловкости или 3к10 (вид на выбор).
-      id: 'ascendant-aspect', n: 'Восходящий облик', en: 'Ascendant Aspect',
+      id: 'ascendant-aspect', n: 'Аспект восхождения', en: 'Ascendant Aspect',
       mods: [{ k: 'sense.blindsight', v: 10 }],
       acts: [
         {

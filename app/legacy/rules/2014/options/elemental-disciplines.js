@@ -11,20 +11,20 @@ export const elementalDisciplines = [
     ed('breath-of-winter', 'Дыхание зимы', 'Breath of Winter', { lvl: 17, acts: [castFor('breath-of-winter', 'cone-of-cold', 6, 5, true)] }),
     ed('clench-of-the-north-wind', 'Хватка северного ветра', 'Clench of the North Wind', { lvl: 6, acts: [castFor('clench-of-the-north-wind', 'hold-person', 3, 2, true)] }),
     ed('eternal-mountain-defense', 'Защита вечной горы', 'Eternal Mountain Defense', { lvl: 17, acts: [{ ...castFor('eternal-mountain-defense', 'stoneskin', 5, 4, false), tgt: { self: 'only' }, note: 'только на себя, без материальных компонентов' }] }),
-    ed('fangs-of-the-fire-snake', 'Клыки огненной змеи', 'Fangs of the Fire Snake', {
+    ed('fangs-of-the-fire-snake', 'Зубы огненной змеи', 'Fangs of the Fire Snake', {
         acts: [
             {
-                id: 'fangs-of-the-fire-snake', n: 'Клыки огненной змеи', cost: 'free', if: 'turn:own', pay: ki(1),
+                id: 'fangs-of-the-fire-snake', n: 'Зубы огненной змеи', cost: 'free', if: 'turn:own', pay: ki(1),
                 eff: { id: 'fangs-of-the-fire-snake', dur: '1 round', end: 'turn-end' },
                 note: 'в действии Атака: досягаемость безоружных ударов +10 футов на это действие и до конца хода; попадание — огонь вместо дробящего',
             },
-            { id: 'fangs-of-the-fire-snake-burn', n: 'Клыки огненной змеи: ожог', cost: 'free', when: 'my-hit', if: 'act:fangs-of-the-fire-snake', pay: ki(1), dmg: [{ d: '1d10', t: 'fire' }], note: 'попали безоружным ударом с огненными щупальцами' },
+            { id: 'fangs-of-the-fire-snake-burn', n: 'Зубы огненной змеи: ожог', cost: 'free', when: 'my-hit', if: 'act:fangs-of-the-fire-snake', pay: ki(1), dmg: [{ d: '1d10', t: 'fire' }], note: 'попали безоружным ударом с огненными щупальцами' },
         ],
     }),
     ed('fist-of-four-thunders', 'Кулак четырёх громов', 'Fist of Four Thunders', { acts: [castFor('fist-of-four-thunders', 'thunderwave', 2, 1, true)] }),
-    ed('fist-of-unbroken-air', 'Кулак несокрушимого воздуха', 'Fist of Unbroken Air', {
+    ed('fist-of-unbroken-air', 'Несокрушимый воздушный кулак', 'Fist of Unbroken Air', {
         acts: [{
-                id: 'fist-of-unbroken-air', n: 'Кулак несокрушимого воздуха', cost: 'action', range: 30, tgt: { n: 1 }, pay: kiN(2, 'lvl.monk'),
+                id: 'fist-of-unbroken-air', n: 'Несокрушимый воздушный кулак', cost: 'action', range: 30, tgt: { n: 1 }, pay: kiN(2, 'lvl.monk'),
                 save: { ab: 'str', dc: KI_DC, half: true }, dmg: [{ d: '(n + 1)d10', t: 'blunt' }],
                 note: 'провал — ещё можно оттолкнуть до 20 футов и сбить с ног; успех — половина урона, без толчка',
             }],
@@ -35,8 +35,8 @@ export const elementalDisciplines = [
     ed('ride-the-wind', 'Оседлать ветер', 'Ride the Wind', { lvl: 11, acts: [{ ...castFor('ride-the-wind', 'fly', 4, 3, true), tgt: { self: 'only' }, note: 'только на себя, без материальных компонентов' }] }),
     ed('river-of-hungry-flame', 'Река голодного пламени', 'River of Hungry Flame', { lvl: 17, acts: [castFor('river-of-hungry-flame', 'wall-of-fire', 5, 4, true)] }),
     ed('rush-of-the-gale-spirits', 'Порыв духов бури', 'Rush of the Gale Spirits', { acts: [castFor('rush-of-the-gale-spirits', 'gust-of-wind', 2, 2, false)] }),
-    ed('shape-the-flowing-river', 'Форма текущей реки', 'Shape the Flowing River', {
-        acts: [{ id: 'shape-the-flowing-river', n: 'Форма текущей реки', cost: 'action', range: 120, pay: ki(1), note: 'лёд или вода в квадрате до 30 футов: вода ↔ лёд, лёд меняет форму (вал, ров, столб) не больше половины наибольшей стороны; нельзя запереть или ранить существо' }],
+    ed('shape-the-flowing-river', 'Формирование текущей реки', 'Shape the Flowing River', {
+        acts: [{ id: 'shape-the-flowing-river', n: 'Формирование текущей реки', cost: 'action', range: 120, pay: ki(1), note: 'лёд или вода в квадрате до 30 футов: вода ↔ лёд, лёд меняет форму (вал, ров, столб) не больше половины наибольшей стороны; нельзя запереть или ранить существо' }],
     }),
     ed('sweeping-cinder-strike', 'Сметающий удар пепла', 'Sweeping Cinder Strike', { acts: [castFor('sweeping-cinder-strike', 'burning-hands', 2, 1, true)] }),
     ed('water-whip', 'Водяной кнут', 'Water Whip', {

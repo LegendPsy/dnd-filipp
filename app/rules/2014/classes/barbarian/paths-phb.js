@@ -1,7 +1,7 @@
 // Пути дикости «Книги игрока» 2014 (стр. 49–50): Берсерк и Тотемный воин. Тотемы лося и тигра — из «Руководства
 // приключенца по Побережью Мечей» (стр. 122), они стоят в том же выборе с пометкой книги.
 // Внесено заново из правил (этап F, тред «Сделать класс варвара»). Сверка: английский оригинал (зеркало 5etools,
-// class-barbarian.json, источники PHB и SCAG). Русские названия — по памяти dnd.su, ждут сверки.
+// class-barbarian.json, источники PHB и SCAG). Русские названия сверены со страницами dnd.su.
 
 import { BARBARIAN, RAGING, NO_HEAVY, STR_DC } from './parts.js';
 import { DAMAGE } from '../../../../engine/format/dict.js';
@@ -38,8 +38,8 @@ export const berserker = {
     },
     {
       // Получили урон от существа в 5 футах — реакцией рукопашная атака оружием по нему.
-      id: 'retaliation', n: 'Возмездие', en: 'Retaliation',
-      acts: [{ id: 'retaliation', n: 'Возмездие', cost: 'reaction', when: 'damage', note: 'урон от существа в 5 футах; рукопашная атака оружием по нему' }],
+      id: 'retaliation', n: 'Ответный удар', en: 'Retaliation',
+      acts: [{ id: 'retaliation', n: 'Ответный удар', cost: 'reaction', when: 'damage', note: 'урон от существа в 5 футах; рукопашная атака оружием по нему' }],
     },
   ],
 };
@@ -69,7 +69,7 @@ const ASPECT = [
   { id: 'aspect-wolf', n: 'Волк', note: 'выслеживаете на быстром темпе и крадётесь на обычном' },
 ];
 
-/** Тотемная гармония (14 уровень): тот же зверь или другой. */
+/** Гармония тотема (14 уровень): тот же зверь или другой. */
 const ATTUNEMENT = [
   { id: 'attunement-bear', n: 'Медведь', note: 'в Ярости враги в 5 футах атакуют с помехой всех, кроме вас (и других с этим умением); не действует на тех, кто вас не видит и не слышит или не может быть испуган' },
   { id: 'attunement-eagle', n: 'Орёл', mods: [{ k: 'speed.fly', v: 'speed.walk', if: RAGING }], note: 'полёт короткими рывками: закончили ход в воздухе — падаете' },
@@ -110,10 +110,10 @@ export const totemWarrior = {
     { id: 'aspect-of-the-beast', n: 'Аспект зверя', en: 'Aspect of the Beast', choose: [{ id: 'aspect-pick', n: 'Аспект зверя', from: { opts: ASPECT } }] },
     {
       // «Общение с природой» — только ритуалом.
-      id: 'spirit-walker', n: 'Странник духов', en: 'Spirit Walker',
+      id: 'spirit-walker', n: 'Гуляющий с духами', en: 'Spirit Walker',
       spells: [{ id: 'commune-with-nature', how: 'innate', cls: BARBARIAN, ab: 'wis' }],
       note: 'только ритуалом; дух тотемного зверя приносит ответы',
     },
-    { id: 'totemic-attunement', n: 'Тотемная гармония', en: 'Totemic Attunement', choose: [{ id: 'attunement-pick', n: 'Тотемная гармония', from: { opts: ATTUNEMENT } }] },
+    { id: 'totemic-attunement', n: 'Гармония тотема', en: 'Totemic Attunement', choose: [{ id: 'attunement-pick', n: 'Гармония тотема', from: { opts: ATTUNEMENT } }] },
   ],
 };

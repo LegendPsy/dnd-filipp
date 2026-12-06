@@ -29,7 +29,7 @@ export const kiCap = (base) => `max(${base}, step(lvl.monk, 1:0, 5:3, 9:4, 13:5,
 import { weapons } from '../../../2014/items/weapons.js';
 
 /**
- * Оружие «Книги игрока» без свойств «тяжёлое» и «особое» (Посвящённое оружие «Котла Таши», оружие кэнсэя).
+ * Оружие «Книги игрока» без свойств «тяжёлое» и «особое» (Выбранное оружие «Котла Таши», оружие кэнсэя).
  * @type {Array<{id:string, n:string, range:string}>}
  */
 export const LIGHT_ENOUGH = weapons

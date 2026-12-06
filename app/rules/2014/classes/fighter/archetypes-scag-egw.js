@@ -11,12 +11,12 @@ export const purpleDragonKnight = {
   feats: [
     {
       // со «Вторым дыханием»: до трёх союзников в 60 футах, которые видят или слышат, получают хиты, равные уровню воина
-      id: 'rallying-cry', n: 'Сплачивающий клич', en: 'Rallying Cry',
-      acts: [{ id: 'rallying-cry', n: 'Сплачивающий клич', cost: 'free', heal: 'clvl', note: 'вместе со «Вторым дыханием»; до трёх союзников в 60 футах, видят или слышат тебя' }],
+      id: 'rallying-cry', n: 'Сплачивающий крик', en: 'Rallying Cry',
+      acts: [{ id: 'rallying-cry', n: 'Сплачивающий крик', cost: 'free', heal: 'clvl', note: 'вместе со «Вторым дыханием»; до трёх союзников в 60 футах, видят или слышат тебя' }],
     },
     {
       // владение Убеждением (если уже есть — Уход за животными, Проницательность, Запугивание или Выступление); Убеждение с двойным бонусом мастерства
-      id: 'royal-envoy', n: 'Королевский посланник', en: 'Royal Envoy',
+      id: 'royal-envoy', n: 'Посланник короны', en: 'Royal Envoy',
       mods: [{ k: 'skill.prof.persuasion' }, { k: 'skill.exp.persuasion' }],
       note: 'если Убеждением уже владел — владение одним из: Уход за животными, Проницательность, Запугивание, Выступление (подарок мастера gain)',
     },
@@ -39,7 +39,7 @@ export const echoKnight = {
       // Эхо: бонусным действием в 15 футах; КД 14 + бонус мастерства, 1 хит, иммунитет к состояниям, спасброски как у тебя;
       // двигается до 30 футов без действия; дальше 30 футов в конце хода — исчезает. Атаки действием Атака — из своего места или места эха;
       // бонусным действием поменяться местами (15 футов перемещения); провоцированная атака с места эха.
-      id: 'manifest-echo', n: 'Проявление эха', en: 'Manifest Echo',
+      id: 'manifest-echo', n: 'Манифест эха', en: 'Manifest Echo',
       mods: [{ k: 'x.echo_ac', v: '14 + pb' }],
       acts: [
         { id: 'manifest-echo', n: 'Призвать эхо', cost: 'bonus', range: 15, note: 'эхо: КД 14 + бонус мастерства, 1 хит, иммунитет к состояниям; новое эхо прогоняет старое' },
@@ -49,8 +49,8 @@ export const echoKnight = {
     },
     {
       // действием Атака — ещё одна рукопашная атака с места эха; раз — модификатор Телосложения (не меньше 1), до продолжительного отдыха
-      id: 'unleash-incarnation', n: 'Высвобождение воплощения', en: 'Unleash Incarnation',
-      acts: [{ id: 'unleash-incarnation', n: 'Высвобождение воплощения', cost: 'free', use: { n: 'max(1, mod.con)', on: 'long' }, atk: 'melee-weapon', note: 'ещё одна рукопашная атака с места эха в действии Атака' }],
+      id: 'unleash-incarnation', n: 'Раскрыть потенциал', en: 'Unleash Incarnation',
+      acts: [{ id: 'unleash-incarnation', n: 'Раскрыть потенциал', cost: 'free', use: { n: 'max(1, mod.con)', on: 'long' }, atk: 'melee-weapon', note: 'ещё одна рукопашная атака с места эха в действии Атака' }],
     },
     {
       // действием смотришь и слушаешь через эхо до 10 минут (ты ослеплён и оглох), эхо может быть до 1000 футов
@@ -59,17 +59,17 @@ export const echoKnight = {
     },
     {
       // реакцией до броска атаки по видимому существу: эхо телепортируется в 5 футов от цели, атака идёт по эху; раз до отдыха
-      id: 'shadow-martyr', n: 'Теневой мученик', en: 'Shadow Martyr',
-      acts: [{ id: 'shadow-martyr', n: 'Теневой мученик', cost: 'reaction', when: 'ally-attacked', use: { n: 1, on: 'short' }, note: 'бросок атаки идёт по эху' }],
+      id: 'shadow-martyr', n: 'Эхо-мученик', en: 'Shadow Martyr',
+      acts: [{ id: 'shadow-martyr', n: 'Эхо-мученик', cost: 'reaction', when: 'ally-attacked', use: { n: 1, on: 'short' }, note: 'бросок атаки идёт по эху' }],
     },
     {
       // эхо уничтожено уроном — 2к6 + модификатор Телосложения временных хитов, если их сейчас нет; Тел раз (не меньше 1) до продолжительного отдыха
-      id: 'reclaim-potential', n: 'Возвращение потенциала', en: 'Reclaim Potential',
-      acts: [{ id: 'reclaim-potential', n: 'Возвращение потенциала', cost: 'free', when: 'echo-gone', use: { n: 'max(1, mod.con)', on: 'long' }, tgt: { self: 'only' }, thp: '2d6 + mod.con', note: 'только если временных хитов нет' }],
+      id: 'reclaim-potential', n: 'Поглотить потенциал', en: 'Reclaim Potential',
+      acts: [{ id: 'reclaim-potential', n: 'Поглотить потенциал', cost: 'free', when: 'echo-gone', use: { n: 'max(1, mod.con)', on: 'long' }, tgt: { self: 'only' }, thp: '2d6 + mod.con', note: 'только если временных хитов нет' }],
     },
     {
       // два эха одновременно; третье прогоняет оба. Инициатива без «Высвобождения воплощения» — одно использование возвращается
-      id: 'legion-of-one', n: 'Легион одного', en: 'Legion of One',
+      id: 'legion-of-one', n: 'Легион единого', en: 'Legion of One',
       mods: [{ k: 'back.unleash-incarnation.init-empty', v: 1 }],
       note: 'бонусным действием сразу два эха; всё, что можно с места одного эха, можно и с места другого',
     },

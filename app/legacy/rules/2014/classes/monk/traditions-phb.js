@@ -6,7 +6,7 @@ export const openHand = {
     levels: { 3: ['open-hand-technique'], 6: ['wholeness-of-body'], 11: ['tranquility'], 17: ['quivering-palm'] },
     feats: [
         {
-            id: 'open-hand-technique', n: 'Техника открытой ладони', en: 'Open Hand Technique',
+            id: 'open-hand-technique', n: 'Техники открытой ладони', en: 'Open Hand Technique',
             acts: [
                 { id: 'open-hand-prone', n: 'Открытая ладонь: сбить с ног', cost: 'free', when: 'my-hit', save: { ab: 'dex', dc: KI_DC }, cond: [{ id: 'prone' }], note: 'попадание атакой Шквала ударов' },
                 { id: 'open-hand-push', n: 'Открытая ладонь: оттолкнуть', cost: 'free', when: 'my-hit', save: { ab: 'str', dc: KI_DC }, note: 'попадание атакой Шквала ударов; провал — толкнуть до 15 футов от себя' },
@@ -14,12 +14,12 @@ export const openHand = {
             ],
         },
         {
-            id: 'wholeness-of-body', n: 'Целостность тела', en: 'Wholeness of Body',
-            acts: [{ id: 'wholeness-of-body', n: 'Целостность тела', cost: 'action', use: { n: 1, on: 'long' }, tgt: { self: 'only' }, heal: '3 * clvl' }],
+            id: 'wholeness-of-body', n: 'Исцеление тела', en: 'Wholeness of Body',
+            acts: [{ id: 'wholeness-of-body', n: 'Исцеление тела', cost: 'action', use: { n: 1, on: 'long' }, tgt: { self: 'only' }, heal: '3 * clvl' }],
         },
         {
-            id: 'tranquility', n: 'Безмятежность', en: 'Tranquility',
-            acts: [{ id: 'tranquility', n: 'Безмятежность', cost: 'free', when: 'rest-long', tgt: { self: 'only' }, spell: 'sanctuary', ab: 'wis', note: 'держится до начала следующего продолжительного отдыха (кончается раньше, как обычно у заклинания)' }],
+            id: 'tranquility', n: 'Умиротворение', en: 'Tranquility',
+            acts: [{ id: 'tranquility', n: 'Умиротворение', cost: 'free', when: 'rest-long', tgt: { self: 'only' }, spell: 'sanctuary', ab: 'wis', note: 'держится до начала следующего продолжительного отдыха (кончается раньше, как обычно у заклинания)' }],
         },
         {
             id: 'quivering-palm', n: 'Дрожащая ладонь', en: 'Quivering Palm',
@@ -35,21 +35,21 @@ export const shadow = {
     levels: { 3: ['shadow-arts'], 6: ['shadow-step'], 11: ['cloak-of-shadows'], 17: ['opportunist'] },
     feats: [
         {
-            id: 'shadow-arts', n: 'Искусство тени', en: 'Shadow Arts',
+            id: 'shadow-arts', n: 'Техника тени', en: 'Shadow Arts',
             spells: [{ id: 'minor-illusion', how: 'known', cls: MONK, ab: 'wis' }],
             acts: ['darkness', 'darkvision', 'pass-without-trace', 'silence'].map((id) => ({ id: `shadow-arts-${id}`, cost: 'action', pay: ki(2), spell: id, ab: 'wis', note: 'без материальных компонентов' })),
         },
         {
-            id: 'shadow-step', n: 'Теневой шаг', en: 'Shadow Step',
+            id: 'shadow-step', n: 'Шаг тени', en: 'Shadow Step',
             acts: [{
-                    id: 'shadow-step', n: 'Теневой шаг', cost: 'bonus', if: 'light:dim|dark', range: 60, tgt: { self: 'only' }, tags: ['teleport'],
+                    id: 'shadow-step', n: 'Шаг тени', cost: 'bonus', if: 'light:dim|dark', range: 60, tgt: { self: 'only' }, tags: ['teleport'],
                     eff: { id: 'shadow-step', dur: 'special', end: ['turn-end', 'attack'], mods: [{ k: 'adv.attack', if: 'atk:melee' }] },
                     note: 'куда — тоже в тусклый свет или темноту; преимущество на первую рукопашную атаку до конца хода',
                 }],
         },
         {
-            id: 'cloak-of-shadows', n: 'Покров теней', en: 'Cloak of Shadows',
-            acts: [{ id: 'cloak-of-shadows', n: 'Покров теней', cost: 'action', if: 'light:dim|dark', tgt: { self: 'only' }, eff: { id: 'cloak-of-shadows', dur: 'special', end: ['attack', 'cast'], cond: ['invisible'] }, note: 'кончается и на ярком свету' }],
+            id: 'cloak-of-shadows', n: 'Плащ теней', en: 'Cloak of Shadows',
+            acts: [{ id: 'cloak-of-shadows', n: 'Плащ теней', cost: 'action', if: 'light:dim|dark', tgt: { self: 'only' }, eff: { id: 'cloak-of-shadows', dur: 'special', end: ['attack', 'cast'], cond: ['invisible'] }, note: 'кончается и на ярком свету' }],
         },
         {
             id: 'opportunist', n: 'Оппортунист', en: 'Opportunist',
@@ -62,9 +62,9 @@ export const fourElements = {
     levels: { 3: ['disciple-of-the-elements'], 6: ['extra-elemental-discipline-6'], 11: ['extra-elemental-discipline-11'], 17: ['extra-elemental-discipline-17'] },
     feats: [
         {
-            id: 'disciple-of-the-elements', n: 'Ученик стихий', en: 'Disciple of the Elements',
+            id: 'disciple-of-the-elements', n: 'Адепт стихий', en: 'Disciple of the Elements',
             acts: [{ id: 'elemental-attunement', n: 'Созвучие стихиям', cost: 'action', range: 30, note: 'мелкое безвредное чудо стихий: искры, порыв, туман, гул камня; зажечь или погасить свечу, факел, костерок; охладить или согреть фунт неживого на час; придать грубую форму кубическому футу земли, огня, воды или тумана на минуту' }],
-            choose: [{ id: 'elemental-disciplines', n: 'Дисциплины стихий', from: { grp: 'elemental-discipline' }, count: { 3: 1, 6: 1, 11: 1, 17: 1 }, swap: 'learn' }],
+            choose: [{ id: 'elemental-disciplines', n: 'Стихийные практики', from: { grp: 'elemental-discipline' }, count: { 3: 1, 6: 1, 11: 1, 17: 1 }, swap: 'learn' }],
         },
         { id: 'extra-elemental-discipline-6', n: 'Ещё одна дисциплина стихий', en: 'Extra Elemental Discipline', note: 'новая дисциплина (выбор elemental-disciplines); можно заменить одну известную' },
         { id: 'extra-elemental-discipline-11', n: 'Ещё одна дисциплина стихий', en: 'Extra Elemental Discipline', note: 'новая дисциплина (выбор elemental-disciplines); можно заменить одну известную' },

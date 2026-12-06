@@ -70,8 +70,8 @@ export const rogue = {
         },
         { id: 'roguish-archetype', n: 'Архетип плута', en: 'Roguish Archetype', note: 'выбор подкласса на 3 уровне (LevelEntry.sub); умения архетипа на 3, 9, 13, 17 уровнях' },
         {
-            id: 'steady-aim', n: 'Устойчивое прицеливание', en: 'Steady Aim', book: 'tce', opt: 'tce',
-            acts: [{ id: 'steady-aim', n: 'Устойчивое прицеливание', cost: 'bonus', if: 'turn:own', eff: { id: 'steady-aim', dur: 'special', end: 'turn-end', mods: [{ k: 'adv.attack' }, { k: 'speed.mul', v: 0 }] }, note: 'только если в этот ход вы не перемещались; преимущество — на следующую атаку в этот ход' }],
+            id: 'steady-aim', n: 'Точное прицеливание', en: 'Steady Aim', book: 'tce', opt: 'tce',
+            acts: [{ id: 'steady-aim', n: 'Точное прицеливание', cost: 'bonus', if: 'turn:own', eff: { id: 'steady-aim', dur: 'special', end: 'turn-end', mods: [{ k: 'adv.attack' }, { k: 'speed.mul', v: 0 }] }, note: 'только если в этот ход вы не перемещались; преимущество — на следующую атаку в этот ход' }],
         },
         {
             id: 'uncanny-dodge', n: 'Невероятное уклонение', en: 'Uncanny Dodge',
@@ -86,11 +86,11 @@ export const rogue = {
             mods: [{ k: 'roll.min.check', v: 10, if: 'prof' }],
         },
         {
-            id: 'blindsense', n: 'Слепое чутьё', en: 'Blindsense',
+            id: 'blindsense', n: 'Слепое зрение', en: 'Blindsense',
             mods: [{ k: 'sense.invisible', v: 10, if: '!cond:deafened' }],
             note: 'и спрятавшихся тоже; только пока слышите',
         },
-        { id: 'slippery-mind', n: 'Скользкий разум', en: 'Slippery Mind', mods: [{ k: 'save.prof.wis' }] },
+        { id: 'slippery-mind', n: 'Скользкий ум', en: 'Slippery Mind', mods: [{ k: 'save.prof.wis' }] },
         {
             id: 'elusive', n: 'Неуловимость', en: 'Elusive',
             mods: [{ k: 'noadv.attacked', if: '!cond:incapacitated' }],

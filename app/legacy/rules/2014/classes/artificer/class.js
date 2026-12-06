@@ -48,7 +48,7 @@ export const artificer = {
     },
     feats: [
         {
-            id: 'magical-tinkering', n: 'Магическая мастеровитость', en: 'Magical Tinkering',
+            id: 'magical-tinkering', n: 'Магический мастеровой', en: 'Magical Tinkering',
             acts: TINKER.map(([id, n, note]) => ({
                 id: `tinker-${id}`, n: `Мастеровитость: ${n}`, cost: 'action', range: 'touch',
                 eff: { id: `tinker-${id}`, dur: 'disp', tags: ['tinkering'], cap: { tag: 'tinkering', n: 'max(1, mod.int)' } },
@@ -67,34 +67,34 @@ export const artificer = {
         },
         { id: 'artificer-firearms', n: 'Владение огнестрельным оружием', en: 'Optional Rule: Firearm Proficiency', note: 'только если мастер вводит огнестрельное оружие «Руководства мастера»; такого оружия в данных пока нет' },
         {
-            id: 'infuse-item', n: 'Инфузия предметов', en: 'Infuse Item',
+            id: 'infuse-item', n: 'Инфузирование предмета', en: 'Infuse Item',
             choose: [{ id: 'artificer-infusions', n: 'Вливания', from: { grp: 'artificer-infusion' }, total: 'col.infusions', swap: 'level' }],
             note: 'вливают после продолжительного отдыха; на вещь с настройкой можно сразу настроиться; после смерти изобретателя вливания держатся дней — Интеллект (не меньше 1); забытое вливание пропадает',
         },
-        { id: 'artificer-specialist', n: 'Специализация изобретателя', en: 'Artificer Specialist', note: 'выбор подкласса на 3 уровне (LevelEntry.sub); умения специальности на 3, 5, 9, 15 уровнях' },
+        { id: 'artificer-specialist', n: 'Специальность изобретателя', en: 'Artificer Specialist', note: 'выбор подкласса на 3 уровне (LevelEntry.sub); умения специальности на 3, 5, 9, 15 уровнях' },
         {
-            id: 'the-right-tool-for-the-job', n: 'Нужный инструмент', en: 'The Right Tool for the Job',
-            acts: [{ id: 'the-right-tool-for-the-job', n: 'Нужный инструмент', cost: '1 h', note: 'один набор инструментов ремесленника в 5 футах; немагический; прежний исчезает при новом создании' }],
+            id: 'the-right-tool-for-the-job', n: 'Подходящий инструмент', en: 'The Right Tool for the Job',
+            acts: [{ id: 'the-right-tool-for-the-job', n: 'Подходящий инструмент', cost: '1 h', note: 'один набор инструментов ремесленника в 5 футах; немагический; прежний исчезает при новом создании' }],
         },
-        { id: 'tool-expertise', n: 'Компетентность с инструментами', en: 'Tool Expertise', mods: tools.map((t) => ({ k: `tool.exp.${t.id}` })), note: 'ядро прибавляет только к инструментам, которыми владеете' },
+        { id: 'tool-expertise', n: 'Компетентность во владении инструментами', en: 'Tool Expertise', mods: tools.map((t) => ({ k: `tool.exp.${t.id}` })), note: 'ядро прибавляет только к инструментам, которыми владеете' },
         {
-            id: 'flash-of-genius', n: 'Вспышка гениальности', en: 'Flash of Genius',
-            acts: [{ id: 'flash-of-genius', n: 'Вспышка гениальности', cost: 'reaction', when: 'check-or-save', use: { n: 'max(1, mod.int)', on: 'long' }, range: 30, note: 'к броску прибавляется модификатор Интеллекта' }],
+            id: 'flash-of-genius', n: 'Проблеск гениальности', en: 'Flash of Genius',
+            acts: [{ id: 'flash-of-genius', n: 'Проблеск гениальности', cost: 'reaction', when: 'check-or-save', use: { n: 'max(1, mod.int)', on: 'long' }, range: 30, note: 'к броску прибавляется модификатор Интеллекта' }],
         },
-        { id: 'magic-item-adept', n: 'Знаток волшебных вещей', en: 'Magic Item Adept', mods: [{ k: 'x.attune', v: 4 }], note: 'обычную и необычную волшебную вещь создаёте за четверть времени и половину золота' },
+        { id: 'magic-item-adept', n: 'Эксперт в обращении с магическими предметами', en: 'Magic Item Adept', mods: [{ k: 'x.attune', v: 4 }], note: 'обычную и необычную волшебную вещь создаёте за четверть времени и половину золота' },
         {
-            id: 'spell-storing-item', n: 'Вещь-хранилище заклинания', en: 'Spell-Storing Item',
+            id: 'spell-storing-item', n: 'Хранящий заклинания предмет', en: 'Spell-Storing Item',
             choose: [{ id: 'spell-storing-spell', n: 'Заклинание в хранилище', from: { spells: { lists: [ARTIFICER], lvl: [1, 2] } }, count: 1, swap: 'long' }],
-            res: [{ id: 'spell-storing-item', n: 'Вещь-хранилище заклинания', max: 'max(2, 2 * mod.int)', on: 'long' }],
+            res: [{ id: 'spell-storing-item', n: 'Хранящий заклинания предмет', max: 'max(2, 2 * mod.int)', on: 'long' }],
             note: 'только заклинание со временем «действие»; вызывает любой держащий вещь, действием, вашими Сл и атакой; концентрация — на нём; новое сохранение стирает прежнее',
         },
-        { id: 'magic-item-savant', n: 'Мастер волшебных вещей', en: 'Magic Item Savant', mods: [{ k: 'x.attune', v: 5 }], note: 'требования класса, расы, заклинания и уровня у волшебных вещей вас не касаются' },
-        { id: 'magic-item-master', n: 'Повелитель волшебных вещей', en: 'Magic Item Master', mods: [{ k: 'x.attune', v: 6 }] },
+        { id: 'magic-item-savant', n: 'Учёный по магическим предметам', en: 'Magic Item Savant', mods: [{ k: 'x.attune', v: 5 }], note: 'требования класса, расы, заклинания и уровня у волшебных вещей вас не касаются' },
+        { id: 'magic-item-master', n: 'Мастер в обращении с магическими предметами', en: 'Magic Item Master', mods: [{ k: 'x.attune', v: 6 }] },
         {
             id: 'soul-of-artifice', n: 'Душа изобретения', en: 'Soul of Artifice',
             mods: [{ k: 'save.all', v: 'attuned' }],
             acts: [{ id: 'soul-of-artifice', n: 'Душа изобретения: остаться на 1 хите', cost: 'reaction', when: 'zero', note: 'хиты опустились до 0, но вы не умерли сразу: снимите одно своё вливание — хиты 1 вместо 0' }],
         },
     ],
-    sub: { n: 'Специализация изобретателя', at: 3 },
+    sub: { n: 'Специальность изобретателя', at: 3 },
 };

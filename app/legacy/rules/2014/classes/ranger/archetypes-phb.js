@@ -48,12 +48,12 @@ export const hunter = {
                 ])],
         },
         {
-            id: 'superior-hunters-defense', n: 'Превосходная защита охотника', en: "Superior Hunter's Defense",
-            choose: [pick('superior-hunters-defense', 'Превосходная защита охотника', [
+            id: 'superior-hunters-defense', n: 'Улучшенная защита охотника', en: "Superior Hunter's Defense",
+            choose: [pick('superior-hunters-defense', 'Улучшенная защита охотника', [
                     { id: 'hunter-evasion', n: 'Увёртливость', en: 'Evasion', acts: [{ id: 'hunter-evasion', n: 'Увёртливость', cost: 'auto', when: 'half-save', note: 'успех — урона нет, провал — половина' }] },
                     {
-                        id: 'stand-against-the-tide', n: 'Против течения', en: 'Stand Against the Tide',
-                        acts: [{ id: 'stand-against-the-tide', n: 'Против течения', cost: 'reaction', when: 'missed-me', note: 'враг повторяет ту же атаку по другому существу на ваш выбор (не по себе)' }],
+                        id: 'stand-against-the-tide', n: 'Стоять против течения', en: 'Stand Against the Tide',
+                        acts: [{ id: 'stand-against-the-tide', n: 'Стоять против течения', cost: 'reaction', when: 'missed-me', note: 'враг повторяет ту же атаку по другому существу на ваш выбор (не по себе)' }],
                     },
                     {
                         id: 'hunter-uncanny-dodge', n: 'Невероятное уклонение', en: 'Uncanny Dodge',
@@ -79,7 +79,7 @@ export const beastMaster = {
                                 note: 'зверь до Среднего, ПО 1/4 и ниже; + бонус мастерства к КД, атакам, урону, спасброскам и навыкам; хиты — больший из обычного максимума и 4 × уровень следопыта; погиб — новый через 8 часов связи; блок существа появится у тредов существ',
                             },
                             {
-                                id: 'primal-companion', n: 'Первобытный спутник', en: 'Primal Companion', book: 'tce', opt: 'tce',
+                                id: 'primal-companion', n: 'Первичный спутник', en: 'Primal Companion', book: 'tce', opt: 'tce',
                                 acts: [
                                     { id: 'primal-companion-command', n: 'Приказ спутнику', cost: 'bonus', note: 'другое действие вместо Уклонения; ещё: вместо одной вашей атаки действием Атака он совершает Атаку' },
                                     { id: 'primal-companion-revive', n: 'Вернуть спутника', cost: 'action', range: 'touch', pay: [{ slot: 1 }], note: 'зверь погиб не больше часа назад; оживает через минуту со всеми хитами' },

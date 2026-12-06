@@ -51,13 +51,13 @@ export const wizard = {
             id: 'arcane-recovery', n: 'Магическое восстановление', en: 'Arcane Recovery',
             acts: [{ id: 'arcane-recovery', n: 'Магическое восстановление', cost: 'free', use: { n: 1, on: 'long' }, hook: 'recover-slots', note: 'когда заканчиваешь короткий отдых' }],
         },
-        { id: 'arcane-tradition', n: 'Магическая традиция', en: 'Arcane Tradition', note: 'выбор подкласса на 2 уровне (LevelEntry.sub); умения на 2, 6, 10, 14 уровнях' },
+        { id: 'arcane-tradition', n: 'Магические традиции', en: 'Arcane Tradition', note: 'выбор подкласса на 2 уровне (LevelEntry.sub); умения на 2, 6, 10, 14 уровнях' },
         {
             id: 'cantrip-formulas', n: 'Формулы заговоров', en: 'Cantrip Formulas', book: 'tce', opt: 'tce',
             note: 'замена одного заговора после продолжительного отдыха; ядро пока не меняет выборы по отдыху — экран меняет ответ выбора wizard-cantrips',
         },
         {
-            id: 'spell-mastery', n: 'Мастерство заклинаний', en: 'Spell Mastery',
+            id: 'spell-mastery', n: 'Мастерство заклинателя', en: 'Spell Mastery',
             choose: [
                 { id: 'spell-mastery-1', n: 'Заклинание 1 круга', from: { spells: { lists: ['wizard'], lvl: [1], book: true } }, count: { 18: 1 }, how: 'innate' },
                 { id: 'spell-mastery-2', n: 'Заклинание 2 круга', from: { spells: { lists: ['wizard'], lvl: [2], book: true } }, count: { 18: 1 }, how: 'innate' },
@@ -65,9 +65,9 @@ export const wizard = {
             note: 'без ячейки — только пока заклинание подготовлено; замена за 8 часов учёбы',
         },
         {
-            id: 'signature-spells', n: 'Фирменные заклинания', en: 'Signature Spells',
-            choose: [{ id: 'signature-spells', n: 'Фирменные заклинания', from: { spells: { lists: ['wizard'], lvl: [3], book: true } }, count: { 20: 2 }, how: 'prepared', use: { n: 1, on: 'short' } }],
+            id: 'signature-spells', n: 'Фирменное заклинание', en: 'Signature Spells',
+            choose: [{ id: 'signature-spells', n: 'Фирменное заклинание', from: { spells: { lists: ['wizard'], lvl: [3], book: true } }, count: { 20: 2 }, how: 'prepared', use: { n: 1, on: 'short' } }],
         },
     ],
-    sub: { n: 'Магическая традиция', at: 2 },
+    sub: { n: 'Магические традиции', at: 2 },
 };
