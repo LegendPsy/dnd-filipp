@@ -5,7 +5,7 @@
 
 import { SKILLS, LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { featTexts, metamagicTexts, talkHints } from '../../../texts/ru/features/index.js';
+import { featText as ownFeatText, optionTexts, talkHints } from '../../../texts/ru/features/index.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceFeatText } from '../../../texts/ru/races/index.js';
 import { icon } from '../icons.js';
@@ -106,14 +106,14 @@ function rowText(n, h) {
 const FEAT_FROM = { bg: 'умение предыстории', race: 'особенность расы', class: 'умение класса', subclass: 'умение подкласса', common: 'умение класса', feat: 'черта', option: 'приём' };
 
 /**
- * Полный текст умения: предыстория и раса — тексты этапа E5, приём — метамагия, остальное — умения класса.
+ * Полный текст умения: предыстория и раса — тексты этапа E5, приём — варианты групп (метамагия, стили, воззвания…), остальное — умения класса.
  * @param {{id:string, kind:string, from:string}} f
  */
 const featText = (f) => {
   if (f.kind === 'bg') return backgroundTexts[f.id];
   if (f.kind === 'race') return raceFeatText(String(f.from).split('/')[0], f.id);
-  if (f.kind === 'option') return metamagicTexts[f.id];
-  return featTexts[f.id];
+  if (f.kind === 'option') return optionTexts[f.id];
+  return ownFeatText(f.id, f.from);
 };
 
 /** Умения героя с пометкой «для разговора» и своим текстом: предыстория первой, дальше раса, класс, приёмы. */

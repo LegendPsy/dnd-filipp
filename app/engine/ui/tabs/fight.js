@@ -8,7 +8,7 @@
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES } from '../../format/dict.js';
 import { offers } from '../../core/offers.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { featTexts } from '../../../texts/ru/features/index.js';
+import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { el, btn, say, sayMarked } from './parts.js';
@@ -1372,7 +1372,7 @@ function spellSheet(ctx, x) {
 
 /** Шторка умения: что делает, использовать. @param {any} ctx @param {any} a @param {string} [note] */
 function actSheet(ctx, a, note) {
-  const t = featTexts[a.id] || featTexts[a.src?.id];
+  const t = featText(a.id, a.src?.id) || optionTexts[a.id] || featTexts[a.src?.id];
   ctx.drawer.show({
     title: actN(a), sub: [COST_WORDS[a.cost] || '', actHint(ctx, a)].filter(Boolean).join(' · '),
     body: (box) => {

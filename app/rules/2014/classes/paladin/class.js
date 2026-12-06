@@ -76,7 +76,7 @@ export const paladin = {
       ],
     },
     {
-      // Один стиль; дважды один и тот же нельзя. С «Котлом Таши» на уровне «Увеличения характеристик» можно сменить (Воинская универсальность).
+      // Один стиль; дважды один и тот же нельзя. С «Котлом Таши» на уровне «Увеличения характеристик» можно сменить (Универсальность воина).
       id: 'paladin-fighting-style', n: 'Боевой стиль', en: 'Fighting Style',
       choose: [{ id: 'paladin-style', n: 'Боевой стиль', from: { grp: 'fighting-style', only: PALADIN_STYLES }, swap: 'asi-tce' }],
     },
@@ -103,7 +103,7 @@ export const paladin = {
     },
     {
       // На уровне с «Увеличением характеристик» можно заменить боевой стиль другим стилем паладина.
-      id: 'paladin-martial-versatility', n: 'Воинская универсальность', en: 'Martial Versatility', book: 'tce', opt: 'tce',
+      id: 'paladin-martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'tce',
       note: 'замена записана у выбора стиля: swap asi-tce',
     },
     // Две атаки за действие Атака (с Дополнительной атакой других классов не складывается: берётся большее).

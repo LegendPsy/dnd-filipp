@@ -10,7 +10,7 @@ import { el, btn, sayMarked } from '../tabs/parts.js';
 import { signed, plural } from '../words.js';
 import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
-import { featTexts } from '../../../texts/ru/features/index.js';
+import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 const SEARCH_FROM = 14;
 export const ruDice = (s) => String(s).replace(/(\d*)d(\d+)/g, '$1к$2').replace(/\s*\*\s*/g, ' × ');
@@ -224,14 +224,14 @@ export function mountCreate(root, opts) {
             const saves = cls.saves.map((a) => D.ABILITY_NAMES[(a)]).join(' и ');
             return {
                 s: `Кость хитов к${cls.hd}, спасброски ${saves}.`, book: cls.book, page: cls.page,
-                parts: feats.map((f) => ({ n: f.n, ...(featTexts[f.id] || {}) })),
+                parts: feats.map((f) => ({ n: f.n, ...(featText(f.id, o.id) || {}) })),
             };
         }
         if (q.kind === 'sub') {
             const s = rules.subclasses.get(o.id);
             const t = featTexts[o.id] || {};
             const feats = ((s === null || s === void 0 ? void 0 : s.feats) || []).filter((f) => !f.lvl || f.lvl === 1);
-            return { ...t, book: s === null || s === void 0 ? void 0 : s.book, page: s === null || s === void 0 ? void 0 : s.page, parts: feats.map((f) => ({ n: f.n, ...(featTexts[f.id] || {}) })) };
+            return { ...t, book: s === null || s === void 0 ? void 0 : s.book, page: s === null || s === void 0 ? void 0 : s.page, parts: feats.map((f) => ({ n: f.n, ...(featText(f.id, o.id) || {}) })) };
         }
         if (q.kind === 'race') {
             const r = rules.races.get(o.id);
@@ -263,7 +263,7 @@ export function mountCreate(root, opts) {
             const ft = rules.feats.get(o.id);
             if (ft)
                 return { book: ft.book, page: ft.page, s: ft.pre ? 'Есть требование: проверяется вместе с классом.' : undefined };
-            const own = featTexts[`${q.id}/${o.id}`] || ((_d = Object.entries(featTexts).find(([k]) => k.endsWith('/' + o.id))) === null || _d === void 0 ? void 0 : _d[1]);
+            const own = featTexts[`${q.id}/${o.id}`] || optionTexts[o.id] || ((_d = Object.entries(featTexts).find(([k]) => k.endsWith('/' + o.id))) === null || _d === void 0 ? void 0 : _d[1]);
             if (own)
                 return { s: own.s, f: own.f };
             const sk = D.SKILLS[(o.id)];
