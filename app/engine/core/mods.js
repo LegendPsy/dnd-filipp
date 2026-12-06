@@ -15,7 +15,7 @@ import { evaluate } from '../format/formula.js';
 import { modRule } from '../format/check.js';
 
 /** Слова условий, которые зависят от конкретного броска. */
-export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'school', 'type', 'prof', 'has', 'time', 'pay']);
+export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay']);
 /** Слова условий, которые ядро знает о герое прямо сейчас. */
 export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see']);
 
@@ -182,6 +182,7 @@ export function rollToken(t, c) {
     case 'spell': ok = t.val === undefined ? !!c.spell : !!c.spellId && t.vals.includes(c.spellId); break;
     case 'cls': ok = !!c.cls && t.vals.includes(c.cls); break;
     case 'lvl': ok = c.lvl !== undefined && c.lvl >= Number(t.val); break;
+    case 'cantrip': ok = c.lvl === 0; break;
     case 'school': ok = !!c.school && t.vals.includes(c.school); break;
     case 'type': ok = !!c.type && c.type.length > 0 && c.type.every((x) => t.vals.includes(x)); break;
     case 'prof': ok = !!c.prof; break;
