@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '49e887924906';
+const VERSION = '33423969d01e';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -69,7 +69,7 @@ const FILES = {
  "engine/create/scores.js": "10b78fcf38b64fcc",
  "engine/create/steps.js": "a0a8b1cd262f860d",
  "engine/format/check.js": "715029f4a7096382",
- "engine/format/dict.js": "46a8e7dccf978ff4",
+ "engine/format/dict.js": "2057384c62856522",
  "engine/format/formula.js": "9f03c306c94a9ddc",
  "engine/format/hero.js": "72de9237bbb2b144",
  "engine/format/messages.js": "887f6ea72b376721",
@@ -77,11 +77,11 @@ const FILES = {
  "engine/fx/status.js": "660ad2bb6973f0cf",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "54155cb60af1c1e0",
+ "engine/shell/loadmap.js": "bcf780699ff06dac",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "35e99321777d662b",
+ "engine/shell/version.js": "43826cc072dc96e7",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -118,8 +118,9 @@ const FILES = {
  "rules/2014/backgrounds/scag.js": "a8c09584c9f2d394",
  "rules/2014/backgrounds/vehicles.js": "2bffc845931483b7",
  "rules/2014/classes/cleric/class.js": "4db7c76fc0899310",
+ "rules/2014/classes/cleric/domains-other.js": "a0b994e04647ea24",
  "rules/2014/classes/cleric/domains-phb.js": "0bb9aef6fc0a88fb",
- "rules/2014/classes/cleric/index.js": "a052cfe2f26ba810",
+ "rules/2014/classes/cleric/index.js": "694edaa3340a5f0f",
  "rules/2014/classes/cleric/parts.js": "ef6e536f0849c8a2",
  "rules/2014/classes/druid/circles-phb.js": "7859b173078a7901",
  "rules/2014/classes/druid/circles-tce.js": "965fde1c941a4ae4",
