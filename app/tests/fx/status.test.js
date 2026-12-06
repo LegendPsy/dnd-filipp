@@ -23,11 +23,11 @@ test('кубик отвечает на каждый бросок, а событ�
   assert.deepEqual(dice, ['conc.check', 'death.save', 'roll', 'surge']);
 });
 
-test('очередь авторских эффектов: все 493 заклинания (чародей, расы, черты, 100 волшебника, 59 жреца, 8 колдуна, 6 паладина, 17 следопыта и 1 барда) и все умения чародея пока ждут', () => {
+test('очередь авторских эффектов: все 494 заклинания (чародей, расы, черты, 100 волшебника, 59 жреца, 8 колдуна, 6 паладина, 17 следопыта, 1 барда и 1 изобретателя) и все умения чародея пока ждут', () => {
   const rules = makeRules(rules2014());
   const q = fxQueue(rules);
-  assert.equal(q.total.spells, 493);
-  assert.equal(q.spells.length, 493, 'эффектов пока нет — ждут все');
+  assert.equal(q.total.spells, 494);
+  assert.equal(q.spells.length, 494, 'эффектов пока нет — ждут все');
   assert.equal(q.acts.length, q.total.acts);
   assert.ok(q.acts.length > 50, 'умения чародея, метамагия и восемь происхождений');
   assert.equal(FX_WAITS, 'ждёт авторского эффекта');
@@ -40,6 +40,6 @@ test('запись с полем fx выходит из очереди', () => {
   const spells = new Map(rules.spells);
   spells.set('fire-bolt', { ...spells.get('fire-bolt'), fx: 'fire-bolt-spark' });
   const q = fxQueue({ spells, acts: rules.acts });
-  assert.equal(q.spells.length, 492);
+  assert.equal(q.spells.length, 493);
   assert.ok(!q.spells.some((s) => s.id === 'fire-bolt'));
 });
