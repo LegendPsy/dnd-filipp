@@ -2,5 +2,6 @@
 // Исходник: rules/2014/classes/ranger/index.js
 import { ranger } from './class.js';
 import { archetypesPhb } from './archetypes-phb.js';
+import { archetypesOther } from './archetypes-other.js';
 export { ranger };
-export const rangerArchetypes = [...archetypesPhb];
+export const rangerArchetypes = [...archetypesPhb, ...archetypesOther];

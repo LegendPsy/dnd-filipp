@@ -28,6 +28,12 @@ const RANGER_BOOK = [
 const ARCHETYPE_SPELLS = {
   hunter: [],
   'beast-master': [],
+  'gloom-stalker': ['disguise-self', 'rope-trick', 'fear', 'greater-invisibility', 'seeming'],
+  'horizon-walker': ['protection-from-evil-and-good', 'misty-step', 'haste', 'banishment', 'teleportation-circle'],
+  'monster-slayer': ['protection-from-evil-and-good', 'zone-of-truth', 'magic-circle', 'banishment', 'hold-monster'],
+  'fey-wanderer': ['charm-person', 'misty-step', 'dispel-magic', 'dimension-door', 'mislead'],
+  swarmkeeper: ['faerie-fire', 'web', 'gaseous-form', 'arcane-eye', 'insect-plague'],
+  drakewarden: [],
 };
 const ARCHETYPES = Object.keys(ARCHETYPE_SPELLS);
 const SPELL_AT = [3, 5, 9, 13, 17];
@@ -184,4 +190,65 @@ test('Повелитель зверей: спутник книги игрока 
   const hero = at('beast-master', 5, TCE).hero;
   const r = run(hero, [{ t: 'use', act: 'primal-companion-revive', opts: { slot: 1 } }]);
   assert.deepEqual(r.hero.state.slots.used, { 1: 1 });
+});
+
+test('Сумрачный охотник: + Мудрость к инициативе, тёмное зрение 60, Железный разум — спасброски Мудрости', () => {
+  const { sh } = at('gloom-stalker', 7);
+  const plain = at('hunter', 7).sh;
+  assert.equal(sh.init, plain.init + sh.mod.wis);
+  assert.ok(sh.senses.darkvision >= 60);
+  assert.equal(sh.saves.wis.prof, true);
+  assert.equal(plain.saves.wis.prof, false);
+});
+
+test('Странник горизонта: Воин планов 1к8 силовым полем, с 11 уровня 2к8; Эфирный шаг раз до короткого отдыха', () => {
+  const r3 = run(at('horizon-walker', 3).hero, [{ t: 'use', act: 'planar-warrior' }]);
+  assert.deepEqual(dmgRolls(r3).map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => x.d)), [[8]]);
+  const r11 = run(at('horizon-walker', 11).hero, [{ t: 'use', act: 'planar-warrior' }]);
+  assert.deepEqual(dmgRolls(r11).map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => x.d)), [[8, 8]]);
+  const sh = at('horizon-walker', 7).sh;
+  assert.equal(sh.res['ethereal-step'].max, 1);
+  assert.equal(sh.res['ethereal-step'].on, 'short');
+});
+
+test('Странник фей: Ужасающие удары 1к4, с 11 — 1к6; + Мудрость к проверкам Харизмы; Туманный шаг без ячейки', () => {
+  const r3 = run(at('fey-wanderer', 3).hero, [{ t: 'use', act: 'dreadful-strikes' }]);
+  assert.deepEqual(dmgRolls(r3).map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => x.d)), [[4]]);
+  const r11 = run(at('fey-wanderer', 11).hero, [{ t: 'use', act: 'dreadful-strikes' }]);
+  assert.deepEqual(dmgRolls(r11).map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => x.d)), [[6]]);
+  const { sh } = at('fey-wanderer', 15);
+  assert.equal(sh.checks.cha, at('hunter', 15).sh.checks.cha + Math.max(1, sh.mod.wis));
+  assert.equal(sh.res['misty-step'].max, Math.max(1, sh.mod.wis));
+  assert.equal(sh.res['summon-fey'].max, 1);
+});
+
+test('Хранитель роя: укусы роя 1к6, с 11 — 1к8; Извивающийся поток — полёт 10 футов и парение', () => {
+  const r3 = run(at('swarmkeeper', 3).hero, [{ t: 'use', act: 'gathered-swarm-bite' }]);
+  assert.deepEqual(dmgRolls(r3).map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => x.d)), [[6]]);
+  const r11 = run(at('swarmkeeper', 11).hero, [{ t: 'use', act: 'gathered-swarm-bite' }]);
+  assert.deepEqual(dmgRolls(r11).map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => x.d)), [[8]]);
+  const { hero, sh } = at('swarmkeeper', 7);
+  assert.equal(sh.res['writhing-tide'].max, sh.pb);
+  const r = run(hero, [{ t: 'use', act: 'writhing-tide' }]);
+  assert.ok(r.hero.state.act.some((/** @type {any} */ a) => a.id === 'writhing-tide'));
+  assert.ok(sh.spells.some((/** @type {any} */ s) => s.id === 'mage-hand' && s.cls === 'ranger'));
+});
+
+test('Хранитель драконов: дыхание 8к6, с 15 уровня 10к6; раз до продолжительного отдыха, потом за ячейку 3 круга', () => {
+  const r11 = run(at('drakewarden', 11).hero, [{ t: 'use', act: 'drakes-breath' }]);
+  assert.equal(dmgRolls(r11)[0].dice.length, 8);
+  const r15 = run(at('drakewarden', 15).hero, [{ t: 'use', act: 'drakes-breath' }]);
+  assert.equal(dmgRolls(r15)[0].dice.length, 10);
+  const again = run(r15.hero, [{ t: 'use', act: 'drakes-breath', opts: { alt: true, slot: 3 } }]);
+  assert.deepEqual(again.hero.state.slots.used, { 3: 1 });
+  const sh = at('drakewarden', 3).sh;
+  assert.ok(sh.spells.some((/** @type {any} */ s) => s.id === 'thaumaturgy' && s.cls === 'ranger'));
+  assert.equal(sh.res['drake-companion'].max, 1);
+});
+
+test('Убийца чудовищ: Чутьё охотника — Мудрость раз; Добыча убийцы +1к6 по отмеченной цели раз в ход', () => {
+  const { hero, sh } = at('monster-slayer', 3);
+  assert.equal(sh.res['hunters-sense'].max, Math.max(1, sh.mod.wis));
+  const r = run(hero, [{ t: 'use', act: 'slayers-prey' }, { t: 'use', act: 'slayers-prey-hit' }]);
+  assert.deepEqual(dmgRolls(r).map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => x.d)), [[6]]);
 });
