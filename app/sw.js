@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'ed142460aa02';
+const VERSION = '1f65066b92b5';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -81,11 +81,11 @@ const FILES = {
  "engine/fx/status.js": "0508a4558e72723b",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "5c5933ff3f670810",
+ "engine/shell/loadmap.js": "ef0843e0a1ea9e95",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "ede6e37ebe41b3be",
+ "engine/shell/version.js": "b7797e84e706ec1c",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -276,7 +276,7 @@ const FILES = {
  "texts/ru/features/class.js": "3067f40088328b71",
  "texts/ru/features/classes/artificer.js": "3f3c4acec198e94b",
  "texts/ru/features/classes/barbarian.js": "8667abafcd3ef06c",
- "texts/ru/features/classes/bard.js": "f56a52407f0c5842",
+ "texts/ru/features/classes/bard.js": "8bd6b9fc1458731f",
  "texts/ru/features/classes/cleric-other.js": "90aa19e0946d4e72",
  "texts/ru/features/classes/cleric-parts.js": "e6417fac57abe8c2",
  "texts/ru/features/classes/cleric-phb.js": "851d857b7c178744",
