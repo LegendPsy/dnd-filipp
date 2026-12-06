@@ -115,7 +115,7 @@ export function summonPlan(c, sum, opts, owner, more) {
     const cap = sum.from.cr !== undefined ? c.num(sum.from.cr, owner, more) : Math.max(...(sum.table || [{ cr: 30 }]).map((/** @type {any} */ t) => t.cr));
     const big = sum.from.size !== undefined ? SIZE_ORDER.indexOf(sum.from.size) : SIZE_ORDER.length;
     from = [...rules.creatures.values()]
-      .filter((/** @type {any} */ x) => x.type === sum.from.type && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
+      .filter((/** @type {any} */ x) => x.type === sum.from.type && (sum.from.sub === undefined || x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
       .map((/** @type {any} */ x) => x.id);
   }
   if (!id) c.no('need', 'Кого призвать?', { need: { field: 'creature', n: 'Существо', from } });

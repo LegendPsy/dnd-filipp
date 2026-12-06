@@ -127,7 +127,7 @@ export {};
  * Призыв.
  * @typedef {Object} Summon
  * @property {Id|Id[]} [creature]
- * @property {{type:string, cr?:Formula}} [from]          выбор существа по виду
+ * @property {{type:string, sub?:string, cr?:Formula, size?:string}} [from] выбор существа по виду и подвиду
  * @property {Array<{cr:number, n:number}>} [table]       таблица: одно ПО 2, или два ПО 1 …
  * @property {Formula} [n]
  * @property {Formula} [mul]                               множитель (ячейка выше)
@@ -364,7 +364,7 @@ export {};
  * Существо (облики, призыв, звери друида). cr: null — призванный дух без показателя опасности;
  * у него бонусы спасбросков, навыков и пассивное Восприятие могут быть формулами от призвавшего: '2 + pb'.
  * @typedef {Base & {
- *   size: string, type: string, align: string,
+ *   size: string, type: string, sub?: string, align: string,
  *   ac: Num, acNote?: string, hp: Formula, hd?: Formula,
  *   speed: Record<string, number|boolean>,
  *   ab: Record<string, number>,
