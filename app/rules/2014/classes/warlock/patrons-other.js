@@ -90,10 +90,10 @@ export const hexblade = {
       acts: [
         {
           id: 'hexblades-curse', n: 'Проклятие Ведьмовского клинка', cost: 'bonus', use: SHORT, range: 30, tgt: { n: 1 },
-          eff: { id: 'hexblades-curse', dur: '1 min', mods: [{ k: 'dmg.all', v: 'pb', if: 'target:cursed' }, { k: 'crit.range', v: 19, if: 'target:cursed' }] },
+          eff: { id: 'hexblades-curse', dur: '1 min', foe: {}, mods: [{ k: 'dmg.all', v: 'pb', if: 'foe:hexblades-curse' }, { k: 'crit.range', v: 19, if: 'foe:hexblades-curse' }] },
           note: 'кончается раньше, если цель или вы умерли или вы недееспособны',
         },
-        { id: 'hexblades-curse-kill', n: 'Проклятый умер', cost: 'free', when: 'kill', if: 'act:hexblades-curse', tgt: SELF, heal: 'max(1, clvl + mod.cha)' },
+        { id: 'hexblades-curse-kill', n: 'Проклятый умер', cost: 'free', when: 'kill', if: 'act:hexblades-curse & foe:hexblades-curse', tgt: SELF, heal: 'max(1, clvl + mod.cha)' },
       ],
     },
     {
@@ -110,7 +110,7 @@ export const hexblade = {
     {
       // проклятая цель попала по вам — реакцией к6: на 4+ промах
       id: 'armor-of-hexes', n: 'Доспех проклятий', en: 'Armor of Hexes',
-      acts: [{ id: 'armor-of-hexes', n: 'Доспех проклятий', cost: 'reaction', when: 'hit', if: 'act:hexblades-curse', roll: '1d6', note: 'атака проклятой вами цели: на 4 и больше она промахивается, что бы ни выпало' }],
+      acts: [{ id: 'armor-of-hexes', n: 'Доспех проклятий', cost: 'reaction', when: 'hit', if: 'act:hexblades-curse & foe:hexblades-curse', roll: '1d6', note: 'атака проклятой вами цели: на 4 и больше она промахивается, что бы ни выпало' }],
     },
     {
       id: 'master-of-hexes', n: 'Мастер проклятий', en: 'Master of Hexes',

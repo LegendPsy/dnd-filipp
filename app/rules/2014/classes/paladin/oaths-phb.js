@@ -96,14 +96,14 @@ export const vengeance = {
     {
       // Бонусным действием за канал: видимое существо в 10 футах — преимущество на атаки по нему минуту или пока у него не 0 хитов или без сознания.
       id: 'vow-of-enmity', n: 'Божественный канал: Клятва вражды', en: 'Channel Divinity: Vow of Enmity',
-      acts: [{ id: 'vow-of-enmity', n: 'Клятва вражды', cost: 'bonus', pay: CHANNEL, range: 10, tgt: { n: 1 }, eff: { id: 'vow-of-enmity', dur: '1 min', mods: [{ k: 'adv.attack', if: 'target:chosen' }] }, note: 'кончается раньше, если у цели 0 хитов или она без сознания' }],
+      acts: [{ id: 'vow-of-enmity', n: 'Клятва вражды', cost: 'bonus', pay: CHANNEL, range: 10, tgt: { n: 1 }, eff: { id: 'vow-of-enmity', dur: '1 min', foe: { end: 'down' }, mods: [{ k: 'adv.attack', if: 'foe:vow-of-enmity' }] }, note: 'кончается раньше, если у цели 0 хитов или она без сознания' }],
     },
     // Попали провоцированной атакой — сразу после неё той же реакцией пройти до половины скорости, не провоцируя атак.
     { id: 'relentless-avenger', n: 'Неумолимый мститель', en: 'Relentless Avenger', note: 'после попадания провоцированной атакой — до половины скорости той же реакцией, без провоцированных атак' },
     {
       // Существо под Клятвой вражды атакует — реакцией рукопашная атака оружием по нему, если оно в досягаемости.
       id: 'soul-of-vengeance', n: 'Душа мщения', en: 'Soul of Vengeance',
-      acts: [{ id: 'soul-of-vengeance', n: 'Душа мщения', cost: 'reaction', when: 'foe-attacks', if: 'act:vow-of-enmity', note: 'рукопашная атака оружием по цели Клятвы вражды, если она в досягаемости' }],
+      acts: [{ id: 'soul-of-vengeance', n: 'Душа мщения', cost: 'reaction', when: 'foe-attacks', if: 'act:vow-of-enmity & foe:vow-of-enmity', note: 'рукопашная атака оружием по цели Клятвы вражды, если она в досягаемости' }],
     },
     {
       // Действием на час: крылья — скорость полёта 60 футов; аура угрозы 30 футов: враг, впервые входящий в неё или начинающий там ход в бою,

@@ -471,7 +471,7 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp']))
         return;
     if (e.id !== undefined && !ID.test(e.id))
         r.add(path + '.id', `id «${e.id}» не по форме`);
@@ -494,6 +494,22 @@ function effect(r, path, e, ctx) {
         if (!(e.tags || []).includes(e.cap.tag))
             r.add(path + '.cap.tag', 'слово предела должно быть и в tags самого эффекта');
         num(r, path + '.cap.n', e.cap.n, ctx, { dice: false });
+    }
+    if (e.foe !== undefined && shape(r, path + '.foe', e.foe, [], ['move', 'end'])) {
+        if (e.foe.move !== undefined)
+            oneOf(r, path + '.foe.move', e.foe.move, D.TIMES, 'цена хода');
+        if (e.foe.end !== undefined && e.foe.end !== 'down')
+            r.add(path + '.foe.end', "только 'down'");
+    }
+    if (e.durUp !== undefined) {
+        if (typeof e.durUp !== 'object' || e.durUp === null)
+            r.add(path + '.durUp', 'ждал {круг: длительность}');
+        else
+            for (const [k, v] of Object.entries(e.durUp)) {
+                if (!(isInt(Number(k)) && Number(k) >= 2 && Number(k) <= 9))
+                    r.add(path + '.durUp', 'круг 2–9');
+                dur(r, `${path}.durUp.${k}`, v);
+            }
     }
     if (e.alter !== undefined)
         alters(r, path + '.alter', e.alter, ctx);

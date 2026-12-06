@@ -3,6 +3,7 @@
 import { actRec, durSecs, durText } from './ctx.js';
 import { breakConc, endAct, endOn, healBy } from './life.js';
 import { surgeTurn } from './surge.js';
+import { foesAfterFight } from './foes.js';
 export function tick(c, s) {
     const st = c.st;
     for (const a of [...(st.act || [])]) {
@@ -89,6 +90,7 @@ export function fightEnd(c) {
     for (const a of [...(c.st.act || [])])
         if (a.left === 'next-turn-end')
             endAct(c, a);
+    foesAfterFight(c);
     c.emit('turn', { phase: 'over' });
     c.dirty();
 }

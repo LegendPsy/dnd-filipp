@@ -436,7 +436,7 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp'])) return;
   if (e.id !== undefined && !ID.test(e.id)) r.add(path + '.id', `id «${e.id}» не по форме`);
   if (e.dur !== undefined) dur(r, path + '.dur', e.dur);
   if (e.conc !== undefined && typeof e.conc !== 'boolean') r.add(path + '.conc', 'да/нет');
@@ -450,6 +450,19 @@ function effect(r, path, e, ctx) {
     if (!(e.cap.tag in D.TAGS)) r.add(path + '.cap.tag', `слова «${e.cap.tag}» нет в dict.TAGS`);
     if (!(e.tags || []).includes(e.cap.tag)) r.add(path + '.cap.tag', 'слово предела должно быть и в tags самого эффекта');
     num(r, path + '.cap.n', e.cap.n, ctx, { dice: false });
+  }
+  // эффект на цели боя (тред Б3): перенос метки ценой хода, конец при 0 хитов цели
+  if (e.foe !== undefined && shape(r, path + '.foe', e.foe, [], ['move', 'end'])) {
+    if (e.foe.move !== undefined) oneOf(r, path + '.foe.move', e.foe.move, D.TIMES, 'цена хода');
+    if (e.foe.end !== undefined && e.foe.end !== 'down') r.add(path + '.foe.end', "только 'down'");
+  }
+  // длительность от круга ячейки
+  if (e.durUp !== undefined) {
+    if (typeof e.durUp !== 'object' || e.durUp === null) r.add(path + '.durUp', 'ждал {круг: длительность}');
+    else for (const [k, v] of Object.entries(e.durUp)) {
+      if (!(isInt(Number(k)) && Number(k) >= 2 && Number(k) <= 9)) r.add(path + '.durUp', 'круг 2–9');
+      dur(r, `${path}.durUp.${k}`, v);
+    }
   }
   // как меняются заклинания героя, пока эффект идёт (с end 'cast-dmg' / 'cast-save' — только следующее подходящее)
   if (e.alter !== undefined) alters(r, path + '.alter', e.alter, ctx);

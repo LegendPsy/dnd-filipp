@@ -57,6 +57,11 @@ export const ANSWER = {
     insp: { how: 'number' },
     'who.about': { how: 'number' },
     'book.copy': { how: 'number' },
+    'foe.add': { how: 'number' },
+    'foe.name': { how: 'number' },
+    'foe.down': { how: 'number' },
+    'foe.off': { how: 'number' },
+    mark: { how: 'number', later: true },
     time: { how: 'number' },
     undo: { how: 'number' },
 };

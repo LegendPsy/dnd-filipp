@@ -166,6 +166,8 @@ export function stateToken(t, s) {
  * @property {Set<string>} [has]      что есть у заклинания: save, atk, dmg …
  * @property {string} [time]
  * @property {boolean} [alt]          оплачено другим способом
+ * @property {string} [foe]           по какой цели боя (state.foes): для слова foe:<эффект>
+ * @property {Record<string, string>} [marks]  отметки героя: id эффекта → id цели (foes.marksOf)
  */
 
 /**

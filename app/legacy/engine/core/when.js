@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/when.js
 import * as D from '../format/dict.js';
-import { parseToken, rollToken, ROLL_WORDS } from './mods.js';
+import { parseToken, rollToken, ROLL_WORDS, fitsRoll } from './mods.js';
 export const ELEMENTAL = ['acid', 'cold', 'fire', 'elec', 'snd'];
 export function whenOf(raw) {
     var _a;
@@ -48,6 +48,14 @@ export function fitIf(cond, ctx) {
         const rule = D.IF[t.key];
         if (!rule)
             continue;
+        const fk = foeKnown(t, ctx);
+        if (fk !== undefined) {
+            if (!fk) {
+                out.ok = false;
+                out.bad.push(raw.trim());
+            }
+            continue;
+        }
         if (rule.kind === 'ask') {
             out.ask.push(raw.trim());
             continue;
@@ -68,6 +76,24 @@ export function fitIf(cond, ctx) {
     }
     return out;
 }
+export function foeKnown(t, ctx) {
+    if (t.key !== 'foe' || ctx.foe === undefined || !ctx.marks)
+        return undefined;
+    const ok = t.vals.some((v) => { var _a; return ((_a = ctx.marks) === null || _a === void 0 ? void 0 : _a[v]) === ctx.foe; });
+    return t.neg ? !ok : ok;
+}
+export function foeMods(sh, keys, ctx) {
+    if (ctx.foe === undefined || !ctx.marks)
+        return [];
+    return sh.hints.filter((h) => {
+        if (!keys.includes(h.k) || !h.ask.length)
+            return false;
+        if (!h.ask.every((raw) => foeKnown(parseToken(raw), ctx) === true))
+            return false;
+        const roll = String(h.if || '').split(' & ').map((x) => x.trim()).filter((x) => ROLL_WORDS.has(parseToken(x).key));
+        return fitsRoll(({ roll }), ctx);
+    });
+}
 const ATK_WORDS = ({
     melee: 'рукопашная', ranged: 'дальнобойная', weapon: 'оружием', spell: 'заклинанием', unarmed: 'безоружный удар',
 });
@@ -78,11 +104,11 @@ const PROP_WORDS = ({
 const ITEM_WORDS = ({
     magic: 'волшебной вещью', infused: 'вещью с вашим вливанием', alchemist: 'через инструменты алхимика', pact: 'оружием договора',
 });
-export function condsText(list) {
+export function condsText(list, nameOf = (id) => id) {
     const atk = list.map(parseToken).filter((t) => t.key === 'atk' && !t.neg && t.vals.length === 1);
     const rest = list.filter((raw) => !atk.some((t) => raw.trim() === `atk:${t.val}`));
     if (!atk.length)
-        return rest.map(condText);
+        return rest.map((raw) => condText(raw, nameOf));
     const has = (v) => atk.some((t) => t.val === v);
     let phrase;
     if (has('unarmed'))
@@ -92,7 +118,7 @@ export function condsText(list) {
         const how = has('weapon') ? ' оружием' : has('spell') ? ' заклинанием' : '';
         phrase = `${adj}атака${how}`;
     }
-    return [phrase, ...rest.map(condText)];
+    return [phrase, ...rest.map((raw) => condText(raw, nameOf))];
 }
 function tagName(v) {
     const ct = (D.CREATURE_TYPES)[v];
@@ -103,7 +129,7 @@ function tagName(v) {
         return sz.toLowerCase();
     return D.TAGS[v] || v;
 }
-export function condText(raw) {
+export function condText(raw, nameOf = (id) => id) {
     var _a;
     const t = parseToken(raw);
     const not = t.neg ? 'не ' : '';
@@ -122,6 +148,7 @@ export function condText(raw) {
         case 'spell': return t.neg ? 'не заклинание' : 'заклинание';
         case 'moved': return t.val === 'none' ? 'в этот ход не перемещались' : 'в этот ход прошли не больше половины скорости';
         case 'ally': return 'рядом с целью ваш союзник';
+        case 'foe': return `цель — ${t.neg ? 'не ' : ''}та, на ком ${or((v) => `«${nameOf(v)}»`)}`;
     }
     return `${not}${((_a = D.IF[t.key]) === null || _a === void 0 ? void 0 : _a.n) || raw}`;
 }

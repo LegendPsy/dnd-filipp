@@ -10,6 +10,7 @@ import * as time from './time.js';
 import * as act from './actions.js';
 import * as things from './things.js';
 import * as surge from './surge.js';
+import * as foes from './foes.js';
 const formOf = (c) => {
     const sh = c.sheet();
     return c.st.form && sh.form && !sh.form.missing ? sh.form : null;
@@ -193,6 +194,11 @@ const RUN = {
     'who.about': things.whoAbout,
     surge: surge.surge,
     'surge.pick': surge.pick,
+    'foe.add': foes.foeAdd,
+    'foe.name': foes.foeName,
+    'foe.down': foes.foeDown,
+    'foe.off': foes.foeOff,
+    'mark.move': foes.markMove,
 };
 const built = new WeakMap();
 export function rulesOf(rules) {
@@ -218,6 +224,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     const c = new Ctx(hero, rules, env);
     try {
         run(c, cmd);
+        foes.foesTidy(c, hero.state);
     }
     catch (err) {
         if (err instanceof Refuse)

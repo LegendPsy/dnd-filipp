@@ -65,13 +65,13 @@ export const monsterSlayer = {
         {
             id: 'slayers-prey', n: 'Добыча убийцы', en: "Slayer's Prey",
             acts: [
-                { id: 'slayers-prey', n: 'Добыча убийцы', cost: 'bonus', range: 60, tgt: { n: 1 }, eff: { id: 'slayers-prey', dur: 'special', end: ['rest-short', 'rest-long'] }, note: 'держится до короткого или продолжительного отдыха; новая цель снимает отметку с прежней' },
-                { id: 'slayers-prey-hit', n: 'Удар по добыче', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, if: 'act:slayers-prey & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: 'первое попадание по отмеченной цели атакой оружием в каждый ход' },
+                { id: 'slayers-prey', n: 'Добыча убийцы', cost: 'bonus', range: 60, tgt: { n: 1 }, eff: { id: 'slayers-prey', dur: 'special', end: ['rest-short', 'rest-long'], foe: {} }, note: 'держится до короткого или продолжительного отдыха; новая цель снимает отметку с прежней' },
+                { id: 'slayers-prey-hit', n: 'Удар по добыче', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, if: 'act:slayers-prey & foe:slayers-prey & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: 'первое попадание по отмеченной цели атакой оружием в каждый ход' },
             ],
         },
         {
             id: 'supernatural-defense', n: 'Сверхъестественная защита', en: 'Supernatural Defense',
-            acts: [{ id: 'supernatural-defense', n: 'Сверхъестественная защита', cost: 'free', when: 'fail-save', if: 'act:slayers-prey', roll: '1d6', note: 'к спасброску от цели Добычи убийцы или к проверке, чтобы вырваться из её захвата' }],
+            acts: [{ id: 'supernatural-defense', n: 'Сверхъестественная защита', cost: 'free', when: 'fail-save', if: 'act:slayers-prey & foe:slayers-prey', roll: '1d6', note: 'к спасброску от цели Добычи убийцы или к проверке, чтобы вырваться из её захвата' }],
         },
         {
             id: 'magic-users-nemesis', n: 'Враг заклинателя', en: "Magic-User's Nemesis",
@@ -79,7 +79,7 @@ export const monsterSlayer = {
         },
         {
             id: 'slayers-counter', n: 'Контратака убийцы', en: "Slayer's Counter",
-            acts: [{ id: 'slayers-counter', n: 'Контратака убийцы', cost: 'reaction', when: 'attacked', if: 'act:slayers-prey', note: 'когда цель Добычи убийцы заставляет вас делать спасбросок: атака оружием по ней до броска; попали — спасбросок сам успешен' }],
+            acts: [{ id: 'slayers-counter', n: 'Контратака убийцы', cost: 'reaction', when: 'attacked', if: 'act:slayers-prey & foe:slayers-prey', note: 'когда цель Добычи убийцы заставляет вас делать спасбросок: атака оружием по ней до броска; попали — спасбросок сам успешен' }],
         },
     ],
 };

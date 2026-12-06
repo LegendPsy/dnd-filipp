@@ -13,7 +13,8 @@ import { PACT_RES } from './derive.js';
 import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonAdd } from './things.js';
 import { rollDie } from './dice.js';
-import { rowCtx, triggersOf, whenFits, fitIf, condsText } from './when.js';
+import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
+import { foesOf, marksOf, markOn, pickFoe } from './foes.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -498,6 +499,18 @@ const SPELL_HOOKS = new Set(['chaos-bolt', 'absorb-elements']);
  * opts: self (наложено на себя), type (вид урона на выбор), comp (uid вещи-компонента с ценой), res (виды урона).
  * @param {Ctx} c @param {any} cmd
  */
+/**
+ * Длительность от круга ячейки (Effect.durUp): Сглаз и Метка охотника ячейкой 3–4 круга — 8 часов, 5 и выше — сутки.
+ * @param {any} eff @param {number} slot @returns {string|undefined}
+ */
+function durBySlot(eff, slot) {
+  if (!eff?.durUp) return undefined;
+  let best;
+  let at = 0;
+  for (const [k, v] of Object.entries(eff.durUp)) if (slot >= Number(k) && Number(k) > at) [best, at] = [v, Number(k)];
+  return best;
+}
+
 export function cast(c, cmd) {
   const rules = c.rules;
   const st = c.st;
@@ -664,6 +677,9 @@ export function cast(c, cmd) {
   const noComp = alters.filter((a) => a.k === 'comp').map((a) => String(a.v)).join('');
   if (rec.comp.includes('V') && !noComp.includes('V') && sh.no.speech) c.no('speech', 'Заклинанию нужен голос, а герой сейчас не может говорить');
 
+  // эффект на цели боя (Сглаз, Метка охотника): на кого — сразу, до оплаты; целей нет — новая одним нажатием
+  const foe = rec.eff?.foe ? pickFoe(c, opts.foe) : undefined;
+
   // время хода
   if (!c.viaAct && via !== 'ritual') c.spend(time, { spell: { lvl: rec.lvl, time } });
 
@@ -714,7 +730,7 @@ export function cast(c, cmd) {
   c.emit('cast', { spell: rec.id, slot, school: rec.school, type: oneType });
 
   // концентрация и действующий эффект; заклинание волны без концентрации и на всю длительность
-  const dur = scaleDur(rec.eff?.dur ?? rec.dur, durMul);
+  const dur = scaleDur(durBySlot(rec.eff, slot) ?? rec.eff?.dur ?? rec.dur, durMul);
   const conc = rec.conc && !surge;
   if (conc) startConc(c, rec.id, slot || undefined);
   if (rec.hook === 'absorb-elements') {
@@ -727,6 +743,7 @@ export function cast(c, cmd) {
     const o2 = {};
     if (opts.self !== undefined) /** @type {any} */ (o2).self = !!opts.self;
     if (entry?.cls) /** @type {any} */ (o2).cls = entry.cls;
+    if (foe) markOn(c, rec.id, foe, o2);
     if (Object.keys(o2).length) a.opts = o2;
     addAct(c, a);
   }
@@ -929,9 +946,12 @@ export function attack(c, cmd) {
   if (!row) row = sh.attacks.find((/** @type {any} */ a) => a.uid === cmd.with) || sh.attacks.find((/** @type {any} */ a) => a.with === cmd.with);
   if (!row) c.no('none', 'Такой атаки у героя нет. Возьми оружие в руки', { go: 'item.wear' });
   if (form && row.kind === 'weapon') c.no('form', 'В облике зверя оружие не держат: атакуй как зверь');
+  // цель боя: по ней решаются отметки (Сглаз, Клятва вражды); её имя — для «очарованный не бьёт очаровавшего»
+  const foeRec = cmd.foe !== undefined ? foesOf(st).find((x) => x.id === cmd.foe) : undefined;
+  if (cmd.foe !== undefined && !foeRec) c.no('no-foe', 'Такой цели нет. Добавь её кнопкой «+ враг»', { go: 'foe.add' });
   if (mode === 'hit') {
     alive(c);
-    charmedBy(c, cmd.vs);
+    charmedBy(c, cmd.vs ?? foeRec?.n);
     if (row.kind === 'weapon' && !row.eq) c.no('not-held', `«${row.n}» не в руках. Возьми его в руки`, { go: 'item.wear' });
     if (c.fight) {
       const t = st.turn;
@@ -947,7 +967,19 @@ export function attack(c, cmd) {
     }
     const adv = [cmd.adv ?? 0];
     if (cmd.insp) adv.push(inspAdv(c));
-    const e = c.d20({ kind: 'attack', attack: row }, { adv, of: row.with, tags: cmd.tags });
+    // по отмеченной цели: преимущество (Клятва вражды), крит с меньшего числа (Проклятие Ведьмовского клинка)
+    let q = row;
+    if (foeRec) {
+      const fctx = { ...rowCtx(row), foe: foeRec.id, marks: marksOf(st) };
+      const range = row.range;
+      const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
+      const disKeys = advKeys.map((k) => k.replace('adv.', 'dis.'));
+      if (foeMods(sh, advKeys, fctx).length) adv.push(1);
+      if (foeMods(sh, disKeys, fctx).length) adv.push(-1);
+      const crit = foeMods(sh, ['crit.range'], fctx).map((/** @type {any} */ x) => sh.valueOf(x));
+      if (crit.length) q = { ...row, crit: Math.min(row.crit ?? 20, ...crit) };
+    }
+    const e = c.d20({ kind: 'attack', attack: q }, { adv, of: row.with, tags: cmd.tags });
     c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble };
     endOn(c, 'attack'); // невидимость и подобное кончаются на атаке
     return;
@@ -972,14 +1004,14 @@ export function attack(c, cmd) {
       const al = (raw.alter || []).find((/** @type {any} */ a) => a.k === 'dmg.reroll');
       c.out.empowered = empower(c, ids, Number(safeNum(c, al.v)) || 1);
     }
-    afterHit(c, row, crit, ids, cmd.add);
+    afterHit(c, row, crit, ids, cmd.add, foeRec?.id);
     return;
   }
   const t = Array.isArray(row.t) ? row.t[0] : row.t;
   const ctx = { atk: new Set([row.range, row.kind === 'creature' ? 'weapon' : 'weapon', ...(row.kind === 'unarmed' ? ['unarmed'] : [])]), weapon: new Set(row.props || []), type: [t], ab: row.ab };
   const rer = sh.changes.get('dmg.reroll', ctx, sh.hpOk).map((/** @type {any} */ e) => sh.valueOf(e));
   const e = c.dice(row.dmg, { kind: 'dmg', of: row.with, tags: t ? [t] : undefined, crit, critDice: crit ? row.critDice || 0 : 0, reroll: rer.length ? Math.max(...rer) : undefined });
-  afterHit(c, row, crit, [e.id], cmd.add);
+  afterHit(c, row, crit, [e.id], cmd.add, foeRec?.id);
 }
 
 /**
@@ -988,11 +1020,12 @@ export function attack(c, cmd) {
  * той же командой use; на крите их кости тоже удваиваются. Итог — out.sum {total, by: {вид урона: сколько}}.
  * Добавка не к этой атаке (кара — только рукопашная оружием) — отказ с подсказкой, к какой.
  * @param {Ctx} c @param {any} row строка атаки листа @param {boolean} crit @param {string[]} ids броски урона самой атаки
- * @param {any[]} [add]
+ * @param {any[]} [add] @param {string} [foe] по какой цели боя: добавки по отмеченной цели (Сглаз) — сами
  */
-function afterHit(c, row, crit, ids, add = []) {
+function afterHit(c, row, crit, ids, add = [], foe) {
   const sh = c.sheet();
-  const ctx = rowCtx(row);
+  /** @type {import('./mods.js').RollCtx & {full?: boolean}} */
+  const ctx = { ...rowCtx(row), ...(foe ? { foe, marks: marksOf(c.st) } : {}) };
   const trig = triggersOf({ t: 'my-hit', crit }, ctx.atk);
   const wt = Array.isArray(row.t) ? row.t[0] : row.t;
   /** @type {Array<{act: string, opts?: any, auto?: boolean}>} */
@@ -1023,10 +1056,16 @@ function afterHit(c, row, crit, ids, add = []) {
     if (!whenFits(raw, trig)) c.no('not-this', `«${name}» — не к попаданию атакой`);
     const cond = raw.if ? c.subst()(raw.if) : undefined;
     const fit = fitIf(typeof cond === 'string' ? cond : undefined, ctx);
-    if (!fit.ok) c.no('not-this', `«${name}» к этой атаке не подходит: нужна ${condsText(fit.roll).join(', ')}`);
+    if (!fit.ok) {
+      const nameOf = (/** @type {string} */ id) => c.rules.spells.get(id)?.n || c.rules.acts.get(id)?.a?.n || id;
+      const why = fit.roll.length ? `нужна ${condsText(fit.roll).join(', ')}` : condsText(fit.bad, nameOf).join(', ');
+      c.no('not-this', `«${name}» к этой атаке не подходит: ${why}`);
+    }
     c.hit = { crit, t: wt };
+    // умение, которое само кладёт отметку на цель попадания (Предпочтительный противник): цель — та, по которой попали
+    const opts = foe && raw.eff?.foe && p.opts?.foe === undefined ? { ...(p.opts || {}), foe } : p.opts;
     try {
-      use(c, { t: 'use', act: p.act, opts: p.opts });
+      use(c, { t: 'use', act: p.act, opts });
     } finally {
       c.hit = null;
     }
@@ -1044,6 +1083,20 @@ function afterHit(c, row, crit, ids, add = []) {
     const t = e.tags?.[0] ?? wt ?? 'none';
     by[t] = (by[t] || 0) + e.total;
     total += e.total;
+  }
+  // прибавка к урону по отмеченной цели из изменений эффекта (Проклятие Ведьмовского клинка: + бонус мастерства)
+  if (foe) {
+    const keys = ['dmg.all', `dmg.${ctx.spell ? 'spell' : 'weapon'}`, ...(row.range ? [`dmg.${row.range}`, `dmg.${row.range}-${ctx.spell ? 'spell' : 'weapon'}`] : [])];
+    /** @type {any[]} */
+    const plus = [];
+    for (const h of foeMods(sh, keys, ctx)) {
+      const n = sh.valueOf(h);
+      if (!n) continue;
+      by[wt ?? 'none'] = (by[wt ?? 'none'] || 0) + n;
+      total += n;
+      plus.push({ from: h.src.id, n });
+    }
+    if (plus.length) c.out.plus = plus;
   }
   c.out.dmg = ids;
   if (adds.length) c.out.adds = adds;
@@ -1129,6 +1182,9 @@ export function use(c, cmd) {
     if (opts.n < 1 || opts.n > left) c.no('bad', `В щите осталось костей: ${left}`);
   }
 
+  // эффект на цели боя (Клятва вражды, Предпочтительный противник): на кого — до оплаты
+  const foe = raw.eff?.foe ? pickFoe(c, opts.foe) : undefined;
+
   // время хода; действие режима в том же бонусном действии, что и смена режима («Лунный феномен» при «Убывании и росте»)
   const sameBonus = raw.cost === 'bonus' && c.fight && st.turn.me && st.turn.used?.mode && raw.if === `mode:${st.turn.used.mode}`;
   if (sameBonus) delete st.turn.used.mode;
@@ -1183,6 +1239,7 @@ export function use(c, cmd) {
     if (opts.self !== undefined) o2.self = !!opts.self;
     // запас эффекта, оплаченный игроком (кости щита «Бастиона закона»)
     if (paid.n !== undefined && r === raw) o2.n = paid.n;
+    if (foe && r === raw) markOn(c, r.id, foe, o2);
     addAct(c, { id: r.id, src: basic ? 'basic' : view?.item ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
   }
   // призыв умением («Гончая дурного знамения»): существо с временными хитами
