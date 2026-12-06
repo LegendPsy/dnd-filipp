@@ -18,7 +18,7 @@ export function fixtureSpells() {
   const out = [];
   for (let lvl = 0; lvl <= 9; lvl++) {
     for (let i = 1; i <= FIX_PER_LVL; i++) {
-      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer', 'druid', 'wizard'] });
+      out.push({ id: `tst-${lvl}-${i}`, n: `Учебное ${lvl}.${i}`, book: 'phb', lvl, school: 'evocation', time: 'action', range: 60, comp: 'VS', dur: 'inst', lists: ['sorcerer', 'druid', 'wizard', 'cleric'] });
     }
   }
   return out;
@@ -117,7 +117,7 @@ export function standInBundle() {
     ...real,
     races: paper.races, backgrounds: paper.backgrounds, feats: paper.feats,
     // бумажные вещи главнее; из настоящих — только тех, которых на бумаге нет: оружие (владение Песни клинка) и снаряжение волшебника
-    items: [...paper.items, ...real.items.filter((/** @type {any} */ x) => (x.cat === 'weapon' || x.cat === 'ammo' || ['scholars-pack', 'spellbook'].includes(x.id)) && !paper.items.some((/** @type {any} */ p) => p.id === x.id))
+    items: [...paper.items, ...real.items.filter((/** @type {any} */ x) => (x.cat === 'weapon' || x.cat === 'ammo' || ['scholars-pack', 'spellbook', 'priests-pack', 'scale-mail'].includes(x.id)) && !paper.items.some((/** @type {any} */ p) => p.id === x.id))
       .map((/** @type {any} */ x) => { const { contains, ...rest } = x; return rest; })],
     creatures: [...paper.creatures, ...laterCreatures()],
     spells: mergeSpells(real.spells, paper.spells, surgeSpells(), druidLaterSpells(), fixtureSpells()),
@@ -187,13 +187,22 @@ export function autoPick(hero, rules, due, maxLvl) {
     } else if (f.spells) {
       const lv = f.spells.lvl;
       // названные заклинания (Мистический лучник: «Фокусы» или «Искусство друидов») — из них; иначе учебные заглушки
+      const lvOk = (/** @type {any} */ s) => (Array.isArray(lv) ? lv.includes(s.lvl) : s.lvl >= 1 && s.lvl <= maxLvl);
+      // школа (Жнец: заговор некромантии) — учебные заглушки все воплощения, тогда берутся настоящие заклинания этой школы
+      const school = typeof f.spells.school === 'string' ? f.spells.school : null;
       const want = f.spells.ids ? (/** @type {any} */ s) => f.spells.ids.includes(s.id)
-        : (/** @type {any} */ s) => /^tst-/.test(s.id) && (Array.isArray(lv) ? lv.includes(s.lvl) : s.lvl >= 1 && s.lvl <= maxLvl);
+        : school ? (/** @type {any} */ s) => s.school === school && lvOk(s) && (!f.spells.lists || f.spells.lists.some((/** @type {string} */ l) => s.lists.includes(l)))
+          : (/** @type {any} */ s) => /^tst-/.test(s.id) && lvOk(s);
       const pool = [...rules.spells.values()].filter(want).sort((/** @type {any} */ a, /** @type {any} */ b) => b.lvl - a.lvl || a.id.localeCompare(b.id));
       picks[d.id] = pool.filter((s) => !taken.has(s.id)).slice(0, d.n).map((s) => s.id);
     } else if (f.grp) {
       const pool = rules.groups.get(f.grp).map((/** @type {any} */ o) => (typeof o === 'string' ? o : o.id));
       picks[d.id] = pool.filter((/** @type {string} */ id) => !taken.has(id)).slice(0, d.n);
+    } else if (f.langs) {
+      // языки: первые, которых ещё нет (бумажная раса тифлинга знает общий и инфернальный)
+      const known = new Set(['common', 'infernal', ...taken]);
+      const pool = f.langs === 'any' ? ['dwarvish', 'elvish', 'giant', 'gnomish', 'goblin', 'halfling', 'orc', 'celestial', 'draconic'] : f.langs;
+      picks[d.id] = pool.filter((/** @type {string} */ l) => !known.has(l)).slice(0, d.n);
     } else if (f.asi) {
       // +1 к двум характеристикам, что ещё ниже 20 (Ловкость, Телосложение, потом Сила…)
       const sc = { ...hero.build.base };
@@ -216,7 +225,7 @@ export function autoPick(hero, rules, due, maxLvl) {
 }
 
 /**
- * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; воина: cls 'fighter'; волшебника: cls 'wizard') с 1 по 20 уровень, отвечая на выборы.
+ * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; воина: cls 'fighter'; волшебника: cls 'wizard'; жреца: cls 'cleric') с 1 по 20 уровень, отвечая на выборы.
  * Подкласс — на уровне класса sub.at. После каждого уровня — колбэк с героем и листом. Хиты: на 1 уровне максимум, дальше средние.
  * @param {string} sub @param {any} bundle @param {(lvl:number, hero:any, sheet:any) => void} each @param {string} [cls]
  */
@@ -228,6 +237,8 @@ export function walk(sub, bundle, each, cls = 'sorcerer') {
   if (cls === 'fighter') Object.assign(hero, { id: `walk-fighter-${sub}` }, { build: { ...hero.build, base: { str: 15, dex: 13, con: 14, int: 12, wis: 10, cha: 8 } } });
   // волшебник: Интеллект 15, Ловкость 14, Телосложение 14, покупка 27
   if (cls === 'wizard') Object.assign(hero, { id: `walk-wizard-${sub}` }, { build: { ...hero.build, base: { str: 8, dex: 14, con: 14, int: 15, wis: 10, cha: 10 } } });
+  // жрец: Мудрость 15, Телосложение 14, Сила 14 (тяжёлые доспехи доменов), покупка 27
+  if (cls === 'cleric') Object.assign(hero, { id: `walk-cleric-${sub}` }, { build: { ...hero.build, base: { str: 14, dex: 10, con: 14, int: 10, wis: 15, cha: 8 } } });
   const at = rules.classes.get(cls).sub.at;
   for (let lvl = 1; lvl <= 20; lvl++) {
     const entry = /** @type {any} */ ({ cls, hp: lvl === 1 ? 'max' : 'avg', picks: {} });

@@ -299,6 +299,26 @@ export const HOOK_RUN = {
       u.surged = true;
     },
   },
+  // Обуздание божественной силы (жрец, «Котёл Таши»): вернуть одну потраченную ячейку круга не выше половины бонуса мастерства (вверх).
+  // opts.slot — круг возвращаемой ячейки. Канал и раз в день платит само умение (pay, use).
+  'harness-divine-power': {
+    check(c, a, opts) {
+      const cap = Math.ceil(c.sheet().pb / 2);
+      const used = c.st.slots?.used || {};
+      const from = Object.keys(used).map(Number).filter((l) => l <= cap && used[l] > 0).sort((x, y) => x - y);
+      if (!from.length) c.no('none', `Потраченных ячеек до ${cap} круга нет: возвращать нечего`);
+      if (!Number.isInteger(opts.slot)) c.no('need', `Ячейку какого круга вернуть? До ${cap}`, { need: { field: 'slot', n: `Круг ячейки, до ${cap}`, from } });
+      if (opts.slot > cap) c.no('bad', `Вернуть можно ячейку до ${cap} круга (половина бонуса мастерства). Выбери круг ниже`);
+      if (!((used[opts.slot] || 0) > 0)) c.no('bad', `Ячейки ${opts.slot} круга целы. Выбери потраченную`);
+    },
+    run(c, a, opts) {
+      const used = c.st.slots.used;
+      used[opts.slot] -= 1;
+      if (!used[opts.slot]) delete used[opts.slot];
+      c.emit('slot.gain', { lvl: opts.slot });
+      c.out.slots = [opts.slot];
+    },
+  },
   // Возврат ячеек после короткого отдыха (друид Круга Земли «Естественное восстановление»; так же устроено
   // «Магическое восстановление» волшебника): суммарный круг не больше половины уровня класса (вверх), ячейки 6 круга
   // и выше нельзя. opts.slots — круги возвращаемых ячеек, например [2, 1]. Раз в день — use умения.
@@ -655,9 +675,17 @@ export function cast(c, cmd) {
     if (emp && !maxDmg) c.out.empowered = empower(c, rolls, Number(emp.v) || 1);
   }
   if (rec.heal) {
-    const e = c.dice(rec.heal, { kind: 'heal', of: rec.id, owner, more: { slot } });
+    // Ученик жизни (heal.spell), Высшее исцеление (heal.max), Благословенный целитель (heal.back: лечишь другого — лечишься сам)
+    const hctx = { spell: true, spellId: rec.id, cls: entry?.cls, lvl: rec.lvl, school: rec.school, has: new Set(['heal']) };
+    const sum = (/** @type {string} */ k) => sh.changes.get(k, hctx, sh.hpOk).reduce((/** @type {number} */ s, /** @type {any} */ x) => s + (x.v === undefined ? 1 : c.num(x.v, owner, { slot })), 0);
+    const e = c.dice(rec.heal, { kind: 'heal', of: rec.id, owner, more: { slot }, plus: sum('heal.spell') || undefined, max: sh.changes.get('heal.max', hctx, sh.hpOk).length > 0 || undefined });
     rolls.push(e.id);
     if (opts.self) healBy(c, e.total);
+    const back = sum('heal.back');
+    if (back && !opts.self) {
+      healBy(c, back);
+      c.out.healBack = back;
+    }
   }
   if (rec.thp) {
     const e = c.dice(rec.thp, { kind: 'thp', of: rec.id, owner, more: { slot } });
