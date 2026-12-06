@@ -9,6 +9,14 @@ import { SURGE_ROWS } from '../../rules/2014/classes/sorcerer/wild-surge.js';
 import { metamagic } from '../../rules/2014/options/metamagic.js';
 import { featTexts, metamagicTexts, surgeTexts } from '../../texts/ru/features/index.js';
 import { parseMarkup, plain, DAMAGE_TYPES } from '../../texts/markup.js';
+import { classTexts } from '../../texts/ru/features/class.js';
+import { originsPhbTexts } from '../../texts/ru/features/origins-phb.js';
+import { originsXgeTexts } from '../../texts/ru/features/origins-xge.js';
+import { originsTceTexts } from '../../texts/ru/features/origins-tce.js';
+import { originsDsotdqTexts } from '../../texts/ru/features/origins-dsotdq.js';
+
+/** Тексты самого чародея (остальные классы проверяет texts-classes.test.js). */
+const sorcererTexts = { ...classTexts, ...originsPhbTexts, ...originsXgeTexts, ...originsTceTexts, ...originsDsotdqTexts };
 
 const DICE = /\d+к\d+/g;
 /** Кости данных: «2d10» → «2к10». @param {any} data */
@@ -61,11 +69,11 @@ function checkShape(id, t, { needF = true, needS = true } = {}) {
 test('тексты умений: есть у каждого умения, происхождения и варианта выбора, лишних записей нет', () => {
   const keys = featKeys();
   assert.deepEqual(keys.filter((k) => !featTexts[k]), []);
-  assert.deepEqual(Object.keys(featTexts).filter((k) => !keys.includes(k)), []);
+  assert.deepEqual(Object.keys(sorcererTexts).filter((k) => !keys.includes(k)), []);
 });
 
 test('тексты умений: поля на месте, коротко действительно коротко, разметка целая', () => {
-  for (const [id, t] of Object.entries(featTexts)) checkShape(id, t, { needF: !id.includes('/') });
+  for (const [id, t] of Object.entries(sorcererTexts)) checkShape(id, t, { needF: !id.includes('/') });
 });
 
 test('тексты умений: кости в тексте равны данным умения, цены в единицах чародейства тоже', () => {

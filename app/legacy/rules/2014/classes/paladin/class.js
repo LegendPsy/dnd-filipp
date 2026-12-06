@@ -75,7 +75,7 @@ export const paladin = {
             acts: [{ id: 'paladin-harness-divine-power', n: 'Обуздание божественной силы', cost: 'bonus', pay: CHANNEL, use: { n: 'step(clvl, 3:1, 7:2, 15:3)', on: 'long' }, hook: 'harness-divine-power' }],
         },
         {
-            id: 'paladin-martial-versatility', n: 'Воинская универсальность', en: 'Martial Versatility', book: 'tce', opt: 'tce',
+            id: 'paladin-martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'tce',
             note: 'замена записана у выбора стиля: swap asi-tce',
         },
         { id: 'paladin-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },

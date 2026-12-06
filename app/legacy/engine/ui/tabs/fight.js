@@ -3,7 +3,7 @@
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES } from '../../format/dict.js';
 import { offers } from '../../core/offers.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { featTexts } from '../../../texts/ru/features/index.js';
+import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { el, btn, say, sayMarked } from './parts.js';
@@ -1414,8 +1414,8 @@ function spellSheet(ctx, x) {
     });
 }
 function actSheet(ctx, a, note) {
-    var _a;
-    const t = featTexts[a.id] || featTexts[(_a = a.src) === null || _a === void 0 ? void 0 : _a.id];
+    var _a, _b;
+    const t = featText(a.id, (_a = a.src) === null || _a === void 0 ? void 0 : _a.id) || optionTexts[a.id] || featTexts[(_b = a.src) === null || _b === void 0 ? void 0 : _b.id];
     ctx.drawer.show({
         title: actN(a), sub: [COST_WORDS[a.cost] || '', actHint(ctx, a)].filter(Boolean).join(' · '),
         body: (box) => {

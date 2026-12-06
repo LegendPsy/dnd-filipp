@@ -160,7 +160,7 @@ export const fighter = {
     { id: 'second-wind', n: 'Второе дыхание', acts: [{ id: 'second-wind', cost: 'bonus', use: { n: 1, on: 'short' }, tgt: { self: 'only' }, heal: '1d10 + clvl' }] },
     { id: 'action-surge', n: 'Всплеск действий', acts: [{ id: 'action-surge', cost: 'free', use: { n: 'step(clvl, 2:1, 17:2)', on: 'short' }, hook: 'action-surge', note: 'не больше раза за ход' }] },
     { id: 'martial-archetype', n: 'Воинский архетип', note: 'выбор подкласса: LevelEntry.sub на 3 уровне' },
-    { id: 'martial-versatility', n: 'Воинская универсальность', book: 'tce', opt: 'tce', note: 'замены: swap asi-tce у боевого стиля и приёмов' },
+    { id: 'martial-versatility', n: 'Универсальность воина', book: 'tce', opt: 'tce', note: 'замены: swap asi-tce у боевого стиля и приёмов' },
     { id: 'extra-attack', n: 'Дополнительная атака', mods: [{ k: 'attacks', v: 'step(clvl, 5:2, 11:3, 20:4)' }] },
     { id: 'indomitable', n: 'Упорный', acts: [{ id: 'indomitable', cost: 'free', when: 'fail-save', use: { n: 'step(clvl, 9:1, 13:2, 17:3)', on: 'long' }, note: 'перебросить проваленный спасбросок' }] },
   ],

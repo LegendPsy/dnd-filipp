@@ -9,7 +9,9 @@ import { originsDsotdqTexts } from './origins-dsotdq.js';
 import { surgeTexts } from './surge.js';
 import { talkHints } from './talk.js';
 import { conditionTexts } from './conditions.js';
-export const featTexts = {
-    ...classTexts, ...originsPhbTexts, ...originsXgeTexts, ...originsTceTexts, ...originsDsotdqTexts,
-};
+import { classFeatTexts } from './classes/index.js';
+import { groupTexts } from './options/index.js';
+export const featTexts = Object.assign({ ...classTexts, ...originsPhbTexts, ...originsXgeTexts, ...originsTceTexts, ...originsDsotdqTexts }, ...Object.values(classFeatTexts));
+export const optionTexts = Object.assign({ ...metamagicTexts }, ...Object.values(groupTexts));
+export const featText = (id, from) => (from && featTexts[`${from}:${id}`]) || featTexts[id];
 export { metamagicTexts, surgeTexts, conditionTexts, talkHints };

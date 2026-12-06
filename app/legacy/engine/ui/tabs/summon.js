@@ -2,7 +2,7 @@
 // Исходник: engine/ui/tabs/summon.js
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { featTexts } from '../../../texts/ru/features/index.js';
+import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
 import { dice } from './bag.js';
@@ -658,8 +658,8 @@ function callSpellSheet(ctx, x) {
     });
 }
 function callActSheet(ctx, a) {
-    var _a;
-    const t = featTexts[a.id] || featTexts[(_a = a.src) === null || _a === void 0 ? void 0 : _a.id];
+    var _a, _b;
+    const t = featText(a.id, (_a = a.src) === null || _a === void 0 ? void 0 : _a.id) || optionTexts[a.id] || featTexts[(_b = a.src) === null || _b === void 0 ? void 0 : _b.id];
     ctx.drawer.show({
         title: a.n, sub: COST_WORDS[a.cost] || '',
         body: (box) => {

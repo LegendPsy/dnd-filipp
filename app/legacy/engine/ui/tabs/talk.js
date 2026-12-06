@@ -2,7 +2,7 @@
 // Исходник: engine/ui/tabs/talk.js
 import { SKILLS, LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { featTexts, metamagicTexts, talkHints } from '../../../texts/ru/features/index.js';
+import { featText as ownFeatText, optionTexts, talkHints } from '../../../texts/ru/features/index.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceFeatText } from '../../../texts/ru/races/index.js';
 import { icon } from '../icons.js';
@@ -86,8 +86,8 @@ const featText = (f) => {
     if (f.kind === 'race')
         return raceFeatText(String(f.from).split('/')[0], f.id);
     if (f.kind === 'option')
-        return metamagicTexts[f.id];
-    return featTexts[f.id];
+        return optionTexts[f.id];
+    return ownFeatText(f.id, f.from);
 };
 function talkFeats(ctx) {
     var _a;
