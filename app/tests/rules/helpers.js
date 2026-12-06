@@ -82,6 +82,21 @@ export const CLERIC_SPELLS = {
 /** Все id из CLERIC_SPELLS. */
 export const CLERIC_IDS = Object.values(CLERIC_SPELLS).flat();
 
+/**
+ * Заклинания, внесённые тредом колдуна (F1): список колдуна всех книг 2014, которых не было, и три кары Ведьмовского клинка
+ * (расширенный список покровителя), по кругам.
+ */
+export const WARLOCK_SPELLS = {
+  0: ['eldritch-blast', 'magic-stone'],
+  1: ['wrathful-smite'],
+  4: ['shadow-of-moil', 'staggering-smite'],
+  5: ['banishing-smite'],
+  6: ['conjure-fey'],
+  8: ['glibness'],
+};
+/** Все id из WARLOCK_SPELLS. */
+export const WARLOCK_IDS = Object.values(WARLOCK_SPELLS).flat();
+
 /** Заглушки заклинаний друида из DRUID_SPELLS_LATER. */
 export function druidLaterSpells() {
   return Object.entries(DRUID_SPELLS_LATER).flatMap(([lvl, ids]) => ids.map((id) => ({
