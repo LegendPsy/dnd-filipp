@@ -46,7 +46,7 @@ export const cavalier = {
         {
             id: 'unwavering-mark', n: 'Непоколебимая метка', en: 'Unwavering Mark',
             acts: [
-                { id: 'unwavering-mark', n: 'Метка', cost: 'auto', when: 'my-hit', note: 'рукопашная атака оружием; помеченный в 5 футах от тебя атакует не тебя с помехой' },
+                { id: 'unwavering-mark', n: 'Метка', cost: 'auto', if: 'atk:melee & atk:weapon', when: 'my-hit', note: 'рукопашная атака оружием; помеченный в 5 футах от тебя атакует не тебя с помехой' },
                 {
                     id: 'unwavering-strike', n: 'Удар по метке', cost: 'bonus', use: { n: 'max(1, mod.str)', on: 'long' }, atk: 'melee-weapon', dmg: [{ d: 'clvl / 2', t: 'weapon' }],
                     note: 'помеченный ранил не тебя; атака с преимуществом; к урону прибавляется половина уровня воина',

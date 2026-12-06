@@ -13,12 +13,12 @@ const DRAGON_TYPES = ['acid', 'cold', 'fire', 'elec', 'poi'];
 /** @type {any} */
 export const longDeath = {
   id: 'way-of-the-long-death', n: 'Путь долгой смерти', en: 'Way of the Long Death', book: 'scag', page: 130, cls: MONK,
-  levels: { 3: ['touch-of-death'], 6: ['hour-of-reaping'], 11: ['mastery-of-death'], 17: ['touch-of-the-long-death'] },
+  levels: { 3: ['long-death-touch'], 6: ['hour-of-reaping'], 11: ['mastery-of-death'], 17: ['touch-of-the-long-death'] },
   feats: [
     {
       // Опустили до 0 хитов существо в 5 футах — временные хиты: Мудрость + уровень монаха (не меньше 1).
-      id: 'touch-of-death', n: 'Касание смерти', en: 'Touch of Death',
-      acts: [{ id: 'touch-of-death', n: 'Касание смерти', cost: 'auto', when: 'kill', tgt: { self: 'only' }, thp: 'max(1, mod.wis + clvl)', note: 'существо было в 5 футах от вас' }],
+      id: 'long-death-touch', n: 'Касание смерти', en: 'Touch of Death',
+      acts: [{ id: 'long-death-touch', n: 'Касание смерти', cost: 'auto', when: 'kill', tgt: { self: 'only' }, thp: 'max(1, mod.wis + clvl)', note: 'существо было в 5 футах от вас' }],
     },
     {
       // Действием: каждое существо в 30 футах, которое вас видит, — спасбросок Мудрости или испугано до конца вашего следующего хода.
@@ -98,13 +98,13 @@ export const kensei = {
       id: 'kenseis-shot', n: 'Выстрел кэнсэя', en: "Kensei's Shot",
       acts: [{
         id: 'kenseis-shot', n: 'Выстрел кэнсэя', cost: 'bonus', if: 'turn:own',
-        eff: { id: 'kenseis-shot', dur: '1 round', end: 'turn-end', acts: [{ id: 'kenseis-shot-hit', n: 'Выстрел кэнсэя: попадание', cost: 'free', when: 'my-hit', dmg: [{ d: '1d4', t: 'weapon' }], note: 'дальнобойная атака оружием кэнсэя' }] },
+        eff: { id: 'kenseis-shot', dur: '1 round', end: 'turn-end', acts: [{ id: 'kenseis-shot-hit', n: 'Выстрел кэнсэя: попадание', cost: 'free', if: 'atk:ranged & atk:weapon', when: 'my-hit', dmg: [{ d: '1d4', t: 'weapon' }], note: 'дальнобойная атака оружием кэнсэя' }] },
       }],
     },
     {
       // Атаки оружием кэнсэя магические. Ловкий удар: попали оружием кэнсэя — 1 ци, ещё кость Боевых искусств урона; раз в свой ход.
       id: 'one-with-the-blade', n: 'Единство с клинком', en: 'One with the Blade',
-      acts: [{ id: 'deft-strike', n: 'Ловкий удар', cost: 'free', when: 'my-hit', if: 'turn:own', pay: ki(1), use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA})`, t: 'weapon' }], note: 'попадание оружием кэнсэя' }],
+      acts: [{ id: 'deft-strike', n: 'Ловкий удар', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: ki(1), use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA})`, t: 'weapon' }], note: 'попадание оружием кэнсэя' }],
       note: 'атаки оружием кэнсэя считаются магическими (против сопротивления и иммунитета к немагическим)',
     },
     {
@@ -168,7 +168,7 @@ export const mercy = {
     {
       // Попали безоружным ударом — 1 ци: ещё кость Боевых искусств + Мудрость некротической энергии; раз в ход.
       id: 'hand-of-harm', n: 'Повреждающая рука', en: 'Hand of Harm',
-      acts: [{ id: 'hand-of-harm', n: 'Повреждающая рука', cost: 'free', when: 'my-hit', pay: ki(1), use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA}) + mod.wis`, t: 'necro' }], note: 'попадание безоружным ударом' }],
+      acts: [{ id: 'hand-of-harm', n: 'Повреждающая рука', cost: 'free', if: 'atk:unarmed', when: 'my-hit', pay: ki(1), use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA}) + mod.wis`, t: 'necro' }], note: 'попадание безоружным ударом' }],
     },
     {
       // Действием, 1 ци: касание — хиты: кость Боевых искусств + Мудрость. В Шквале ударов можно заменить один удар ею без ци.

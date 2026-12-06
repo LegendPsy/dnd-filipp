@@ -6,7 +6,7 @@ const BIG = '(step(lvl.fighter, 3:2, 18:4))d6';
 const SMALL = '(step(lvl.fighter, 3:1, 18:2))d6';
 const shot = (id, n, en, act) => ({
     id, n, en, book: 'xge', page: 29, grp: 'arcane-shot',
-    acts: [{ id: `shot-${id}`, n, cost: 'free', when: 'my-hit', pay: PAY, ...act }],
+    acts: [{ id: `shot-${id}`, n, cost: 'free', when: 'my-hit', if: 'atk:ranged & atk:weapon', pay: PAY, ...act }],
 });
 export const arcaneShots = [
     shot('banishing-arrow', 'Изгоняющая стрела', 'Banishing Arrow', {

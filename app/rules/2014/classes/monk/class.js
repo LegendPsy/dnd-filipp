@@ -110,7 +110,7 @@ export const monk = {
       // помещается в одну руку, рука свободна — поймали; тогда за 1 ци той же реакцией бросок им (20/60, с владением, оружие монаха).
       id: 'deflect-missiles', n: 'Отражение снарядов', en: 'Deflect Missiles',
       acts: [
-        { id: 'deflect-missiles', n: 'Отражение снарядов', cost: 'reaction', when: 'hit', roll: '1d10 + mod.dex + clvl', note: 'только от дальнобойной атаки оружием; урон меньше на выпавшее' },
+        { id: 'deflect-missiles', n: 'Отражение снарядов', cost: 'reaction', if: 'atk:ranged & atk:weapon', when: 'hit', roll: '1d10 + mod.dex + clvl', note: 'только от дальнобойной атаки оружием; урон меньше на выпавшее' },
         { id: 'deflect-missiles-throw', n: 'Бросок пойманного снаряда', cost: 'free', pay: ki(1), atk: 'ranged-weapon', range: 60, note: 'той же реакцией, если урон уменьшен до 0 и снаряд пойман; дальность 20/60, с владением, как оружие монаха' },
       ],
     },
@@ -130,7 +130,7 @@ export const monk = {
     {
       // Попали рукопашной атакой оружием — 1 ци: спасбросок Телосложения или ошеломлён до конца вашего следующего хода.
       id: 'stunning-strike', n: 'Ошеломляющий удар', en: 'Stunning Strike',
-      acts: [{ id: 'stunning-strike', n: 'Ошеломляющий удар', cost: 'free', when: 'my-hit', pay: ki(1), save: { ab: 'con', dc: KI_DC }, cond: [{ id: 'stunned', dur: 'special' }], note: 'после попадания рукопашной атакой оружием (безоружный удар тоже); ошеломлён до конца вашего следующего хода' }],
+      acts: [{ id: 'stunning-strike', n: 'Ошеломляющий удар', cost: 'free', when: 'my-hit', if: 'atk:melee & atk:weapon', pay: ki(1), save: { ab: 'con', dc: KI_DC }, cond: [{ id: 'stunned', dur: 'special' }], note: 'после попадания рукопашной атакой оружием (безоружный удар тоже); ошеломлён до конца вашего следующего хода' }],
     },
     {
       // «Котёл Таши»: промахнулись атакой — 1–3 ци, +2 к броску за каждое.

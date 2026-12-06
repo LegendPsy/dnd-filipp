@@ -218,8 +218,8 @@ const RUN = {
 
 /** Правила один раз собираются в индексы (makeRules); собранные отдаются как есть. @type {WeakMap<object, any>} */
 const built = new WeakMap();
-/** @param {any} rules */
-function rulesOf(rules) {
+/** Собранные правила: makeRules один раз на набор. @param {any} rules */
+export function rulesOf(rules) {
   if (rules?.classes instanceof Map) return rules;
   let r = built.get(rules);
   if (!r) {

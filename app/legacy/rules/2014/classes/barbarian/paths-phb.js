@@ -68,7 +68,7 @@ const ATTUNEMENT = [
     },
     {
         id: 'attunement-wolf', n: 'Волк',
-        acts: [{ id: 'wolf-takedown', n: 'Хватка волка', cost: 'bonus', when: 'my-hit', if: RAGING, cond: [{ id: 'prone' }], note: 'попали рукопашной атакой оружием по Большому или меньшему существу — оно сбито с ног' }],
+        acts: [{ id: 'wolf-takedown', n: 'Хватка волка', cost: 'bonus', when: 'my-hit', if: `${RAGING} & atk:melee & atk:weapon`, cond: [{ id: 'prone' }], note: 'попали рукопашной атакой оружием по Большому или меньшему существу — оно сбито с ног' }],
     },
 ];
 export const totemWarrior = {

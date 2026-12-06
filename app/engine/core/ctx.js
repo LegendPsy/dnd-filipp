@@ -84,6 +84,8 @@ export class Ctx {
     this._subst = null;
     /** Наложение изнутри умения (палочка, «Дикий спутник») или волны дикой магии (surge): цена уже заплачена. @type {any} */
     this.viaAct = null;
+    /** Добавка после попадания (attack {add}): кости урона удваиваются на крите, урон «как у оружия» — вид оружия. @type {{crit: boolean, t?: string}|null} */
+    this.hit = null;
   }
 
   get st() {

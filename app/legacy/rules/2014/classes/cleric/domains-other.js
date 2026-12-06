@@ -21,7 +21,7 @@ export const deathDomain = {
         },
         {
             id: 'touch-of-death', n: 'Божественный канал: Касание смерти', en: 'Channel Divinity: Touch of Death',
-            acts: [{ id: 'touch-of-death', n: 'Касание смерти', cost: 'free', when: 'my-hit', pay: CHANNEL, dmg: [{ d: '5 + 2 * clvl', t: 'necro' }], note: 'после попадания рукопашной атакой' }],
+            acts: [{ id: 'touch-of-death', n: 'Касание смерти', cost: 'free', if: 'atk:melee', when: 'my-hit', pay: CHANNEL, dmg: [{ d: '5 + 2 * clvl', t: 'necro' }], note: 'после попадания рукопашной атакой' }],
         },
         { id: 'inescapable-destruction', n: 'Неотвратимое разрушение', en: 'Inescapable Destruction', mods: [{ k: 'ignore.res.necro' }] },
         divineStrike('death', 'necro'),

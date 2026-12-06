@@ -32,7 +32,7 @@ export const elementalDisciplines = [
         eff: { id: 'fangs-of-the-fire-snake', dur: '1 round', end: 'turn-end' },
         note: 'в действии Атака: досягаемость безоружных ударов +10 футов на это действие и до конца хода; попадание — огонь вместо дробящего',
       },
-      { id: 'fangs-of-the-fire-snake-burn', n: 'Зубы огненной змеи: ожог', cost: 'free', when: 'my-hit', if: 'act:fangs-of-the-fire-snake', pay: ki(1), dmg: [{ d: '1d10', t: 'fire' }], note: 'попали безоружным ударом с огненными щупальцами' },
+      { id: 'fangs-of-the-fire-snake-burn', n: 'Зубы огненной змеи: ожог', cost: 'free', when: 'my-hit', if: 'act:fangs-of-the-fire-snake & atk:unarmed', pay: ki(1), dmg: [{ d: '1d10', t: 'fire' }], note: 'попали безоружным ударом с огненными щупальцами' },
     ],
   }),
   ed('fist-of-four-thunders', 'Кулак четырёх громов', 'Fist of Four Thunders', { acts: [castFor('fist-of-four-thunders', 'thunderwave', 2, 1, true)] }),

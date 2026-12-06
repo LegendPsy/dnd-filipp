@@ -22,7 +22,7 @@ export const runes = [
   // в начале каждого её хода 2к6 огня; повторяет спасбросок в конце хода
   rune('fire-rune', 'Руна огня', 'Fire Rune', {
     acts: [{
-      id: 'fire-rune', n: 'Пробудить руну огня', cost: 'free', when: 'my-hit', use: USE, dmg: [{ d: '2d6', t: 'fire' }], save: { ab: 'str', dc: DC }, cond: [{ id: 'restrained', dur: '1 min' }],
+      id: 'fire-rune', n: 'Пробудить руну огня', cost: 'free', when: 'my-hit', if: 'atk:weapon', use: USE, dmg: [{ d: '2d6', t: 'fire' }], save: { ab: 'str', dc: DC }, cond: [{ id: 'restrained', dur: '1 min' }],
       note: 'опутанная в начале каждого своего хода получает 2к6 огня; спасбросок в конце хода',
     }],
     note: 'двойной бонус мастерства к проверкам с инструментами, которыми владеешь',

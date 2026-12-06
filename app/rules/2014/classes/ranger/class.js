@@ -90,7 +90,7 @@ export const ranger = {
               res: [{ id: 'favored-foe', n: 'Предпочтительный противник', max: 'pb', on: 'long' }],
               acts: [
                 { id: 'favored-foe', n: 'Предпочтительный противник', cost: 'free', when: 'my-hit', pay: [{ res: 'favored-foe' }], tgt: { n: 1 }, eff: { id: 'favored-foe', dur: '1 min', conc: true }, dmg: [{ d: '1d(step(clvl, 1:4, 6:6, 14:8))', t: 'weapon' }], note: 'отмечаете существо, по которому попали атакой; держится минуту, как концентрация на заклинании' },
-                { id: 'favored-foe-hit', n: 'Удар по отмеченному врагу', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, if: 'act:favored-foe', dmg: [{ d: '1d(step(clvl, 1:4, 6:6, 14:8))', t: 'weapon' }], note: 'первое попадание по отмеченному врагу в каждый ваш ход, с уроном' },
+                { id: 'favored-foe-hit', n: 'Удар по отмеченному врагу', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, if: 'act:favored-foe & turn:own', dmg: [{ d: '1d(step(clvl, 1:4, 6:6, 14:8))', t: 'weapon' }], note: 'первое попадание по отмеченному врагу в каждый ваш ход, с уроном' },
               ],
             },
           ],

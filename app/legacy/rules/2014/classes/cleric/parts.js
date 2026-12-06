@@ -6,7 +6,7 @@ export function domainSpells(tiers) {
 }
 const blessed = (dom) => ({
     id: `${dom}-blessed-strikes`, n: 'Благословенные удары', en: 'Blessed Strikes', book: 'tce', opt: 'tce',
-    acts: [{ id: `${dom}-blessed-strikes`, n: 'Благословенные удары', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, dmg: [{ d: '1d8', t: 'rad' }], note: 'существо получило урон от вашего заговора или атаки оружием; раз до начала вашего следующего хода' }],
+    acts: [{ id: `${dom}-blessed-strikes`, n: 'Благословенные удары', cost: 'free', when: 'my-hit', if: 'atk:weapon|spell & !lvl:1', use: { n: 1, on: 'turn' }, dmg: [{ d: '1d8', t: 'rad' }], note: 'существо получило урон от вашего заговора или атаки оружием; раз до начала вашего следующего хода' }],
 });
 export function divineStrike(dom, t, note) {
     return {
@@ -17,7 +17,7 @@ export function divineStrike(dom, t, note) {
                     opts: [
                         {
                             id: `${dom}-divine-strike`, n: 'Божественный удар', en: 'Divine Strike',
-                            acts: [{ id: `${dom}-divine-strike`, n: 'Божественный удар', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, dmg: [{ d: '(step(clvl, 8:1, 14:2))d8', t }], note: note || 'раз в свой ход, при попадании атакой оружием' }],
+                            acts: [{ id: `${dom}-divine-strike`, n: 'Божественный удар', cost: 'free', when: 'my-hit', if: 'atk:weapon & turn:own', use: { n: 1, on: 'turn' }, dmg: [{ d: '(step(clvl, 8:1, 14:2))d8', t }], note: note || 'раз в свой ход, при попадании атакой оружием' }],
                         },
                         blessed(dom),
                     ],

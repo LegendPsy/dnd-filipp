@@ -13,6 +13,7 @@ import { PACT_RES } from './derive.js';
 import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonAdd } from './things.js';
 import { rollDie } from './dice.js';
+import { rowCtx, triggersOf, whenFits, fitIf, condsText } from './when.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -971,14 +972,82 @@ export function attack(c, cmd) {
       const al = (raw.alter || []).find((/** @type {any} */ a) => a.k === 'dmg.reroll');
       c.out.empowered = empower(c, ids, Number(safeNum(c, al.v)) || 1);
     }
-    c.out.dmg = ids;
+    afterHit(c, row, crit, ids, cmd.add);
     return;
   }
   const t = Array.isArray(row.t) ? row.t[0] : row.t;
   const ctx = { atk: new Set([row.range, row.kind === 'creature' ? 'weapon' : 'weapon', ...(row.kind === 'unarmed' ? ['unarmed'] : [])]), weapon: new Set(row.props || []), type: [t], ab: row.ab };
   const rer = sh.changes.get('dmg.reroll', ctx, sh.hpOk).map((/** @type {any} */ e) => sh.valueOf(e));
   const e = c.dice(row.dmg, { kind: 'dmg', of: row.with, tags: t ? [t] : undefined, crit, critDice: crit ? row.critDice || 0 : 0, reroll: rer.length ? Math.max(...rer) : undefined });
-  c.out.dmg = [e.id];
+  afterHit(c, row, crit, [e.id], cmd.add);
+}
+
+/**
+ * После попадания одним шагом (тред Б2): к урону атаки — добавки, которые выбрал игрок (attack {add: [{act, opts?}]}),
+ * и те, что срабатывают сами (Улучшенная божественная кара). Каждая платит свою цену (ячейка, ресурс, «раз в ход»)
+ * той же командой use; на крите их кости тоже удваиваются. Итог — out.sum {total, by: {вид урона: сколько}}.
+ * Добавка не к этой атаке (кара — только рукопашная оружием) — отказ с подсказкой, к какой.
+ * @param {Ctx} c @param {any} row строка атаки листа @param {boolean} crit @param {string[]} ids броски урона самой атаки
+ * @param {any[]} [add]
+ */
+function afterHit(c, row, crit, ids, add = []) {
+  const sh = c.sheet();
+  const ctx = rowCtx(row);
+  const trig = triggersOf({ t: 'my-hit', crit }, ctx.atk);
+  const wt = Array.isArray(row.t) ? row.t[0] : row.t;
+  /** @type {Array<{act: string, opts?: any, auto?: boolean}>} */
+  const picked = [];
+  for (const x of add) {
+    const a = typeof x === 'string' ? { act: x } : x;
+    if (!a || typeof a.act !== 'string' || (a.opts !== undefined && (typeof a.opts !== 'object' || a.opts === null))) c.no('bad', 'Добавка после попадания: {act, opts?}');
+    if (picked.some((p) => p.act === a.act)) c.no('combo', 'Одну и ту же добавку дважды к одному попаданию не берут');
+    picked.push({ act: a.act, opts: a.opts });
+  }
+  // само: умения «после попадания» без решения игрока, если условие известно и подходит
+  for (const view of sh.acts) {
+    const raw = c.rules.acts.get(view.id)?.a;
+    if (!raw || raw.cost !== 'auto' || !raw.dmg || view.ok === false || !whenFits(raw, trig)) continue;
+    if (picked.some((p) => p.act === view.id)) continue;
+    const cond = raw.if ? c.subst()(raw.if) : undefined;
+    if (raw.if && typeof cond !== 'string') continue;
+    const fit = fitIf(cond, ctx);
+    if (fit.ok && !fit.ask.length) picked.push({ act: view.id, auto: true });
+  }
+  /** @type {any[]} */
+  const adds = [];
+  for (const p of picked) {
+    const view = c.sheet().acts.find((/** @type {any} */ a) => a.id === p.act);
+    const raw = view && (c.rules.acts.get(view.id)?.a || view);
+    if (!raw) c.no('none', 'Такого умения у героя нет');
+    const name = raw.n || view.src?.n || raw.id;
+    if (!whenFits(raw, trig)) c.no('not-this', `«${name}» — не к попаданию атакой`);
+    const cond = raw.if ? c.subst()(raw.if) : undefined;
+    const fit = fitIf(typeof cond === 'string' ? cond : undefined, ctx);
+    if (!fit.ok) c.no('not-this', `«${name}» к этой атаке не подходит: нужна ${condsText(fit.roll).join(', ')}`);
+    c.hit = { crit, t: wt };
+    try {
+      use(c, { t: 'use', act: p.act, opts: p.opts });
+    } finally {
+      c.hit = null;
+    }
+    const u = c.out.use;
+    delete c.out.use;
+    for (const id of u.rolls) if ((c.h.log || []).find((/** @type {any} */ e) => e.id === id)?.kind === 'dmg') ids.push(id);
+    adds.push({ act: p.act, rolls: u.rolls, ...(u.save ? { save: u.save } : {}), ...(p.auto ? { auto: true } : {}) });
+  }
+  /** @type {Record<string, number>} */
+  const by = {};
+  let total = 0;
+  for (const id of ids) {
+    const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === id);
+    if (!e) continue;
+    const t = e.tags?.[0] ?? wt ?? 'none';
+    by[t] = (by[t] || 0) + e.total;
+    total += e.total;
+  }
+  c.out.dmg = ids;
+  if (adds.length) c.out.adds = adds;
+  c.out.sum = { total, by };
 }
 
 /** Сколько атак даёт мультиатака облика. @param {Ctx} c @param {any} form */
@@ -1026,7 +1095,7 @@ export function use(c, cmd) {
   const raw = basic || c.rules.acts.get(view.id)?.a || view;
   const name = raw.n || view?.src?.n || raw.id;
   const owner = { cls: view?.src?.cls };
-  if (raw.cost === 'auto') c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
+  if (raw.cost === 'auto' && !c.hit) c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
   if (view && view.ok === false) c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : undefined });
   alive(c);
   const hook = raw.hook ? HOOK_RUN[raw.hook] : null;
@@ -1091,8 +1160,10 @@ export function use(c, cmd) {
     if (raw.tgt?.self === 'only' || opts.self) tempBy(c, e.total);
   }
   for (const d of raw.dmg || []) {
-    const t = Array.isArray(d.t) ? (d.t.includes(opts.type) ? opts.type : undefined) : c.subst()(d.t);
-    rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more }).id);
+    let t = Array.isArray(d.t) ? (d.t.includes(opts.type) ? opts.type : undefined) : c.subst()(d.t);
+    // добавка после попадания: урон «как у оружия» — вид урона этой атаки; на крите кости удваиваются (PHB гл. 9)
+    if (t === 'weapon' && c.hit?.t) t = c.hit.t;
+    rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: c.hit?.crit || undefined }).id);
   }
   if (raw.roll) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
   if (pool && /\(n\)/.test(String(raw.roll ?? ''))) {

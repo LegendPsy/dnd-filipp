@@ -77,7 +77,7 @@ export const monk = {
         {
             id: 'deflect-missiles', n: 'Отражение снарядов', en: 'Deflect Missiles',
             acts: [
-                { id: 'deflect-missiles', n: 'Отражение снарядов', cost: 'reaction', when: 'hit', roll: '1d10 + mod.dex + clvl', note: 'только от дальнобойной атаки оружием; урон меньше на выпавшее' },
+                { id: 'deflect-missiles', n: 'Отражение снарядов', cost: 'reaction', if: 'atk:ranged & atk:weapon', when: 'hit', roll: '1d10 + mod.dex + clvl', note: 'только от дальнобойной атаки оружием; урон меньше на выпавшее' },
                 { id: 'deflect-missiles-throw', n: 'Бросок пойманного снаряда', cost: 'free', pay: ki(1), atk: 'ranged-weapon', range: 60, note: 'той же реакцией, если урон уменьшен до 0 и снаряд пойман; дальность 20/60, с владением, как оружие монаха' },
             ],
         },
@@ -93,7 +93,7 @@ export const monk = {
         { id: 'monk-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
         {
             id: 'stunning-strike', n: 'Ошеломляющий удар', en: 'Stunning Strike',
-            acts: [{ id: 'stunning-strike', n: 'Ошеломляющий удар', cost: 'free', when: 'my-hit', pay: ki(1), save: { ab: 'con', dc: KI_DC }, cond: [{ id: 'stunned', dur: 'special' }], note: 'после попадания рукопашной атакой оружием (безоружный удар тоже); ошеломлён до конца вашего следующего хода' }],
+            acts: [{ id: 'stunning-strike', n: 'Ошеломляющий удар', cost: 'free', when: 'my-hit', if: 'atk:melee & atk:weapon', pay: ki(1), save: { ab: 'con', dc: KI_DC }, cond: [{ id: 'stunned', dur: 'special' }], note: 'после попадания рукопашной атакой оружием (безоружный удар тоже); ошеломлён до конца вашего следующего хода' }],
         },
         {
             id: 'focused-aim', n: 'Фокусировка на цели', en: 'Focused Aim', book: 'tce', opt: 'tce',

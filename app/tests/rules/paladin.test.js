@@ -160,11 +160,18 @@ test('Божественная кара: ячейка 1 круга 2к8, +1к8 �
   assert.ok(!at('oath-of-devotion', 1).sh.acts.some((/** @type {any} */ a) => a.id === 'divine-smite'));
 });
 
-test('Улучшенная божественная кара: 1к8 излучением при каждом попадании, без ограничения', () => {
+test('Улучшенная божественная кара: 1к8 излучением при каждом попадании рукопашным оружием, сама, без ограничения', () => {
   const { hero } = at('oath-of-vengeance', 11);
-  const r = run(hero, [{ t: 'use', act: 'improved-divine-smite' }, { t: 'use', act: 'improved-divine-smite' }], [5, 6]);
-  assert.equal(dmgRolls(r)[0].dice.length, 1);
-  assert.equal(dmgRolls(r)[0].dice[0].d, 8);
+  hero.bag.items = [...hero.bag.items, { uid: 'w1', id: 'longsword', eq: 'main' }];
+  // два попадания подряд: каждое — к8 меча и к8 кары (тред Б2: добавка «само» прибавляется к урону атаки)
+  const r = run(hero, [{ t: 'attack', with: 'longsword', mode: 'dmg' }, { t: 'attack', with: 'longsword', mode: 'dmg' }], [5, 6, 2, 3]);
+  const smite = dmgRolls(r).filter((/** @type {any} */ e) => e.of === 'improved-divine-smite');
+  assert.equal(smite.length, 1, 'в последнем шаге — одна кость кары');
+  assert.equal(smite[0].dice.length, 1);
+  assert.equal(smite[0].dice[0].d, 8);
+  assert.deepEqual(smite[0].tags, ['rad']);
+  assert.equal(r.out.sum.by.rad, 3);
+  assert.equal(refused(hero, { t: 'use', act: 'improved-divine-smite' }), 'auto', 'нажимать не нужно');
 });
 
 test('Наложение рук: лечит сколько выбрано из запаса 5 × уровень; болезнь или яд — 5 из запаса', () => {
