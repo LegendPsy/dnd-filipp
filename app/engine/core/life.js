@@ -181,7 +181,8 @@ function hurt(c, n, crit, hit = {}) {
     return die(c, 'massive');
   }
   // Непоколебимая стойкость и подобное: вместо 0 остаётся 1
-  const keep = c.sheet().acts.find((/** @type {any} */ a) => a.hook === 'relentless' && a.res && (c.sheet().res[a.res]?.left ?? 0) > 0 && keepOk(c, a, crit, hit.type));
+  // условие умения (Непреклонная ярость — только в Ярости: act:rage) решено в листе: view.ok
+  const keep = c.sheet().acts.find((/** @type {any} */ a) => a.hook === 'relentless' && a.ok !== false && a.res && (c.sheet().res[a.res]?.left ?? 0) > 0 && keepOk(c, a, crit, hit.type));
   if (keep && keep.save && !graveSave(c, keep, hit.taken ?? n)) {
     hp.cur = 0;
     zero(c);
@@ -225,7 +226,11 @@ function keepOk(c, view, crit, type) {
 function graveSave(c, view, taken) {
   const raw = c.rules.acts.get(view.id)?.a;
   const ab = raw?.save?.ab || 'cha';
-  const dc = 5 + taken;
+  // Сл формулой: dmg — полученный урон («Сила могилы»: 5 + dmg), used — сколько раз умение уже сработало
+  // с отдыха («Непреклонная ярость»: 10 + 5 × used); без формулы — 5 + урон
+  const used = c.st.res?.[view.res] ?? 0;
+  const f = raw?.save?.dc;
+  const dc = f === undefined ? 5 + taken : c.num(f, c.rules.acts.get(view.id)?.owner, { dmg: taken, used });
   const e = c.d20({ kind: 'save', ab }, { dc, of: view.id });
   return !!e.ok;
 }

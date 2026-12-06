@@ -222,7 +222,7 @@ export function autoPick(hero, rules, due, maxLvl) {
     const f = d.from;
     if (f.skills) {
       const list = f.skills === 'any' ? Object.keys(rules.skills || {}) : f.skills;
-      picks[d.id] = list.filter((/** @type {string} */ s) => !['deception', 'sleight-of-hand'].includes(s)).slice(0, d.n);
+      picks[d.id] = list.filter((/** @type {string} */ s) => !['deception', 'sleight-of-hand'].includes(s) && !taken.has(s)).slice(0, d.n);
     } else if (f.spells?.book) {
       // из книги заклинаний (Мастерство заклинаний, Фирменные заклинания): то, что уже записано выбором книги
       const lv = f.spells.lvl;
@@ -280,7 +280,7 @@ export function autoPick(hero, rules, due, maxLvl) {
 }
 
 /**
- * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; воина: cls 'fighter'; волшебника: cls 'wizard'; жреца: cls 'cleric'; колдуна: cls 'warlock'; паладина: cls 'paladin'; следопыта: cls 'ranger'; плута: cls 'rogue') с 1 по 20 уровень, отвечая на выборы.
+ * Поднять чародея (или друида: cls 'druid', Мудрость 15 вместо Харизмы; воина: cls 'fighter'; волшебника: cls 'wizard'; жреца: cls 'cleric'; колдуна: cls 'warlock'; паладина: cls 'paladin'; следопыта: cls 'ranger'; плута: cls 'rogue'; варвара: cls 'barbarian') с 1 по 20 уровень, отвечая на выборы.
  * Подкласс — на уровне класса sub.at. После каждого уровня — колбэк с героем и листом. Хиты: на 1 уровне максимум, дальше средние.
  * @param {string} sub @param {any} bundle @param {(lvl:number, hero:any, sheet:any) => void} each @param {string} [cls]
  * @param {Record<string, any>} [prefer] свои ответы на выборы по id (остальные — первые подходящие)
@@ -303,6 +303,8 @@ export function walk(sub, bundle, each, cls = 'sorcerer', prefer = {}) {
   if (cls === 'ranger') Object.assign(hero, { id: `walk-ranger-${sub}` }, { build: { ...hero.build, base: { str: 8, dex: 15, con: 13, int: 10, wis: 15, cha: 8 } } });
   // плут: Ловкость 15, Телосложение 14, Интеллект 14 (Мистическому ловкачу), покупка 27
   if (cls === 'rogue') Object.assign(hero, { id: `walk-rogue-${sub}` }, { build: { ...hero.build, base: { str: 8, dex: 15, con: 14, int: 14, wis: 10, cha: 10 } } });
+  // варвар: Сила 15, Ловкость 14, Телосложение 14, Мудрость 12, покупка 27
+  if (cls === 'barbarian') Object.assign(hero, { id: `walk-barbarian-${sub}` }, { build: { ...hero.build, base: { str: 15, dex: 14, con: 14, int: 8, wis: 12, cha: 8 } } });
   const at = rules.classes.get(cls).sub.at;
   for (let lvl = 1; lvl <= 20; lvl++) {
     const entry = /** @type {any} */ ({ cls, hp: lvl === 1 ? 'max' : 'avg', picks: {} });
@@ -312,7 +314,7 @@ export function walk(sub, bundle, each, cls = 'sorcerer', prefer = {}) {
     // старший круг: полный заклинатель по общей таблице; Мистический рыцарь — треть ячеек (с 3 уровня)
     // колдун — круг ячеек договора
     // паладин — половина ячеек (с 2 уровня)
-    const top = cls === 'fighter' || cls === 'rogue' ? classSlots('third', lvl).length : cls === 'paladin' || cls === 'ranger' ? classSlots('half', lvl).length : cls === 'warlock' ? PACT_BOOK[lvl - 1][1] : SLOTS_BOOK[lvl - 1].length;
+    const top = cls === 'barbarian' ? 0 : cls === 'fighter' || cls === 'rogue' ? classSlots('third', lvl).length : cls === 'paladin' || cls === 'ranger' ? classSlots('half', lvl).length : cls === 'warlock' ? PACT_BOOK[lvl - 1][1] : SLOTS_BOOK[lvl - 1].length;
     entry.picks = autoPick(hero, rules, due, top);
     // свои ответы вместо первых подходящих (варианты «Котла Таши» у следопыта)
     for (const d of due) if (prefer[d.id] !== undefined) entry.picks[d.id] = prefer[d.id];
