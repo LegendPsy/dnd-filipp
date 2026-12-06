@@ -2,5 +2,6 @@
 // Исходник: rules/2014/classes/barbarian/index.js
 import { barbarian } from './class.js';
 import { berserker, totemWarrior } from './paths-phb.js';
+import { pathsOther } from './paths-other.js';
 export { barbarian };
-export const barbarianPaths = [berserker, totemWarrior];
+export const barbarianPaths = [berserker, totemWarrior, ...pathsOther];

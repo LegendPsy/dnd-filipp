@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '0f0951ac73dd';
+const VERSION = '4d98fe7995f5';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -77,11 +77,11 @@ const FILES = {
  "engine/fx/status.js": "660ad2bb6973f0cf",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "312c80ae104a39f6",
+ "engine/shell/loadmap.js": "7f20da5dc22be94a",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "0597bd17446224c0",
+ "engine/shell/version.js": "8e31bdb14f605c5e",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -118,8 +118,9 @@ const FILES = {
  "rules/2014/backgrounds/scag.js": "a8c09584c9f2d394",
  "rules/2014/backgrounds/vehicles.js": "2bffc845931483b7",
  "rules/2014/classes/barbarian/class.js": "d4d979d75d74691a",
- "rules/2014/classes/barbarian/index.js": "ecc5dae14ff79f95",
+ "rules/2014/classes/barbarian/index.js": "4eb941b87e2c7bbe",
  "rules/2014/classes/barbarian/parts.js": "75f5cfd9045b86fe",
+ "rules/2014/classes/barbarian/paths-other.js": "b5ad6938ed12a1b1",
  "rules/2014/classes/barbarian/paths-phb.js": "106e678bf0e82ed8",
  "rules/2014/classes/cleric/class.js": "84d9739eab7b27a5",
  "rules/2014/classes/cleric/domains-other.js": "a0b994e04647ea24",
