@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '529a5b9f68c0';
+const VERSION = '05dad3b7ce63';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -81,11 +81,11 @@ const FILES = {
  "engine/fx/status.js": "0508a4558e72723b",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "e29d3ee1ce3284e7",
+ "engine/shell/loadmap.js": "bd65cd9d29ceb73f",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "05a8a9505339570e",
+ "engine/shell/version.js": "4d9c3ce72c24c592",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -286,7 +286,8 @@ const FILES = {
  "texts/ru/features/classes/paladin.js": "db9256c0b984ec7c",
  "texts/ru/features/classes/ranger.js": "d388406aaaadebfb",
  "texts/ru/features/classes/rogue.js": "650b1e6bca7d4561",
- "texts/ru/features/classes/warlock.js": "5b985c558b07794c",
+ "texts/ru/features/classes/warlock-patrons.js": "3f7206d0de24b9dc",
+ "texts/ru/features/classes/warlock.js": "da29fd935cc44a4c",
  "texts/ru/features/classes/wizard.js": "cd909a3785b06c20",
  "texts/ru/features/conditions.js": "800d035bb6135977",
  "texts/ru/features/index.js": "aacbf2bbcbc98b03",
@@ -296,9 +297,9 @@ const FILES = {
  "texts/ru/features/options/fighting-styles.js": "df788c880f1bb2e2",
  "texts/ru/features/options/index.js": "971038f061e8a6f6",
  "texts/ru/features/options/infusions.js": "8e732a509e8700db",
- "texts/ru/features/options/invocations.js": "3e3c371b4f910965",
+ "texts/ru/features/options/invocations.js": "342d07ee8410ac09",
  "texts/ru/features/options/maneuvers.js": "1877a7368c6679eb",
- "texts/ru/features/options/pact-boons.js": "64557c9921824449",
+ "texts/ru/features/options/pact-boons.js": "43928f0cd3cc19a5",
  "texts/ru/features/options/runes.js": "d629614244c9c40a",
  "texts/ru/features/origins-dsotdq.js": "60bc2253013ae188",
  "texts/ru/features/origins-phb.js": "990ab7848e8af6c9",
