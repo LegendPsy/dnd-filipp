@@ -214,5 +214,5 @@ export function toEntry(m, src, s, sub) {
     const v = sub(m.v);
     if (v === null)
         return null;
-    return { k, v, op: rule.op, src, roll: parts.roll, ask: parts.ask, hp: parts.hp, once: m.once, if: m.if };
+    return { k, v, op: rule.op, src, roll: parts.roll, ask: parts.ask, hp: parts.hp, once: m.once, if: m.if, ...(m.t !== undefined ? { t: m.t } : {}) };
 }

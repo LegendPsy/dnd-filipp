@@ -74,6 +74,7 @@ export function makeSubst(rules, picked) {
  * @property {number} [slot] круг ячейки (эффект заклинания)
  * @property {number} [die]  кость запаса, которым платят (приём: кость превосходства)
  * @property {string} [uid]  вещь в сумке
+ * @property {string} [type] вид урона, выбранный при накладывании (Стихийное оружие: для лишней кости с t списком)
  */
 
 /**
@@ -88,6 +89,7 @@ export function makeSubst(rules, picked) {
  * @property {string[]} hp         слова условия про хиты (проверяются после счёта хитов)
  * @property {string} [once]
  * @property {string} [if]         исходное условие (для подсказки)
+ * @property {string|string[]} [t]  вид урона лишней кости (dmg.dice.*)
  */
 
 /**
@@ -306,5 +308,5 @@ export function toEntry(m, src, s, sub) {
   if (!parts) return null;
   const v = sub(m.v);
   if (v === null) return null;
-  return { k, v, op: rule.op, src, roll: parts.roll, ask: parts.ask, hp: parts.hp, once: m.once, if: m.if };
+  return { k, v, op: rule.op, src, roll: parts.roll, ask: parts.ask, hp: parts.hp, once: m.once, if: m.if, ...(m.t !== undefined ? { t: m.t } : {}) };
 }

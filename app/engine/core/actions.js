@@ -525,6 +525,9 @@ export function cast(c, cmd) {
   // вредное заклинание (урон, спасбросок, атака) в очаровавшего — нельзя
   if (opts.vs && (rec.dmg || rec.save || rec.atk)) charmedBy(c, opts.vs);
   if (rec.hook && !SPELL_HOOKS.has(rec.hook)) c.no('later', `Особую механику «${rec.n}» добавит тред её класса`);
+  // лишняя кость урона с видом на выбор (Стихийное оружие): вид выбирают при накладывании и помнят в эффекте
+  const pickT = (rec.eff?.mods || []).find((/** @type {any} */ m) => typeof m.k === 'string' && m.k.startsWith('dmg.dice.') && Array.isArray(m.t));
+  if (pickT && !(typeof opts.type === 'string' && pickT.t.includes(opts.type))) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: pickT.t } });
 
   const mine = sh.spells.filter((/** @type {any} */ s) => s.id === rec.id);
   const classOwn = (/** @type {any} */ s) => s.how !== 'innate';
@@ -743,6 +746,7 @@ export function cast(c, cmd) {
     const o2 = {};
     if (opts.self !== undefined) /** @type {any} */ (o2).self = !!opts.self;
     if (entry?.cls) /** @type {any} */ (o2).cls = entry.cls;
+    if (pickT) /** @type {any} */ (o2).type = opts.type;
     if (foe) markOn(c, rec.id, foe, o2);
     if (Object.keys(o2).length) a.opts = o2;
     addAct(c, a);
@@ -758,7 +762,7 @@ export function cast(c, cmd) {
     for (let i = 0; i < rep; i++) rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id }).id);
     if (maxDmg) c.out.maxNext = true; // урон после попадания (attack mode 'dmg') будет по максимуму
   } else if (rec.dmg && rec.hook !== 'absorb-elements') {
-    for (let i = 0; i < rep; i++) for (let k = 0; k < rec.dmg.length; k++) rolls.push(spellDamage(c, rec, entry, slot, opts, i, k, false, maxDmg).id);
+    for (let i = 0; i < rep; i++) for (let k = 0; k < rec.dmg.length; k++) rolls.push(spellDamage(c, rec, entry, slot, opts, i, k, false, maxDmg, rolls).id);
     const emp = alters.find((a) => a.k === 'dmg.reroll');
     if (emp && !maxDmg) c.out.empowered = empower(c, rolls, Number(emp.v) || 1);
   }
@@ -897,8 +901,9 @@ function castFits(c, cond, rec, has, time, slot) {
  * «Стихийный адепт» (кость ниже 2 считается 2).
  * @param {Ctx} c @param {any} rec @param {any} entry @param {number} slot @param {any} opts @param {number} i какой по счёту дротик/луч
  * @param {number} k какая часть урона @param {boolean} crit @param {boolean} [max] урон по максимуму (волна дикой магии)
+ * @param {string[]} [sink] куда положить броски лишних костей урона (dmg.dice.*)
  */
-function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false) {
+function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = []) {
   const sh = c.sheet();
   const d = rec.dmg[k];
   let t = d.t;
@@ -915,6 +920,13 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false) {
   const mins = sh.changes.get('dmg.die.min', ctx, sh.hpOk).map((/** @type {any} */ e) => sh.valueOf(e));
   const owner = { cls: entry?.cls, ab: entry && !entry.cls ? entry.ab : undefined };
   const e = c.dice(d.d, { kind: 'dmg', of: rec.id, tags: t ? [t] : undefined, owner, more: { slot }, crit, plus, min: mins.length ? Math.max(...mins) : undefined, max: max || undefined });
+  // лишние кости урона (тред Б4: Усиленная связь — +1к8 к одному броску огнём): к первой части первого луча, отдельным броском
+  if (i === 0 && k === 0) {
+    for (const x of sh.extraDice(keys, ctx)) {
+      const ex = c.dice(x.d, { kind: 'dmg', of: x.from, tags: x.t ? [x.t] : t ? [t] : undefined, crit, max: max || undefined });
+      sink.push(ex.id);
+    }
+  }
   if (rec.hook === 'chaos-bolt') {
     // Снаряд хаоса: вид урона — по одной из двух к8 (на выбор), дубль — снаряд прыгает дальше
     const d8 = e.dice.filter((/** @type {any} */ x) => x.d === 8).slice(0, 2).map((/** @type {any} */ x) => x.v);
@@ -939,7 +951,7 @@ export function attack(c, cmd) {
   const sh = c.sheet();
   const st = c.st;
   const mode = cmd.mode || 'hit';
-  if (!['hit', 'dmg', 'crit'].includes(mode)) c.no('bad', "Вид атаки: 'hit', 'dmg' или 'crit'");
+  if (!['hit', 'dmg', 'crit', 'miss'].includes(mode)) c.no('bad', "Вид атаки: 'hit', 'dmg', 'crit' или 'miss'");
   const form = st.form && sh.form && !sh.form.missing ? sh.form : null;
   /** @type {any} */
   let row = form ? form.attacks.find((/** @type {any} */ a) => a.with === cmd.with) : null;
@@ -984,6 +996,11 @@ export function attack(c, cmd) {
     endOn(c, 'attack'); // невидимость и подобное кончаются на атаке
     return;
   }
+  // промах (сказал мастер): срабатывают заряды «при промахе» (Стрела-молния — половина урона), урона оружия нет
+  if (mode === 'miss') {
+    afterHit(c, row, false, [], cmd.add, foeRec?.id, 'miss');
+    return;
+  }
   const crit = mode === 'crit';
   if (row.kind === 'spell') {
     const rec = c.rules.spells.get(row.with);
@@ -991,7 +1008,10 @@ export function attack(c, cmd) {
     const slot = cmd.slot ?? rec.lvl;
     // волна дикой магии: урон следующего заклинания по максимуму
     const max = (st.act || []).some((/** @type {any} */ a) => (actRec(c.rules, a)?.eff?.alter || []).some((/** @type {any} */ al) => al.k === 'dmg.max'));
-    const ids = (rec.dmg || []).map((/** @type {any} */ _d, /** @type {number} */ k) => spellDamage(c, rec, entry, slot, { type: cmd.type }, 0, k, crit, max).id);
+    /** @type {string[]} */
+    const more = [];
+    const ids = (rec.dmg || []).map((/** @type {any} */ _d, /** @type {number} */ k) => spellDamage(c, rec, entry, slot, { type: cmd.type }, 0, k, crit, max, more).id);
+    ids.push(...more);
     if (max) endOn(c, 'cast-dmg');
     if (cmd.meta?.length) {
       if (cmd.meta.length > 1 || cmd.meta[0] !== 'empowered') c.no('meta-dmg', 'При броске урона можно добавить только Усиленное заклинание');
@@ -1011,7 +1031,10 @@ export function attack(c, cmd) {
   const ctx = { atk: new Set([row.range, row.kind === 'creature' ? 'weapon' : 'weapon', ...(row.kind === 'unarmed' ? ['unarmed'] : [])]), weapon: new Set(row.props || []), type: [t], ab: row.ab };
   const rer = sh.changes.get('dmg.reroll', ctx, sh.hpOk).map((/** @type {any} */ e) => sh.valueOf(e));
   const e = c.dice(row.dmg, { kind: 'dmg', of: row.with, tags: t ? [t] : undefined, crit, critDice: crit ? row.critDice || 0 : 0, reroll: rer.length ? Math.max(...rer) : undefined });
-  afterHit(c, row, crit, [e.id], cmd.add, foeRec?.id);
+  const ids = [e.id];
+  // лишние кости урона (тред Б4): отдельным броском своего вида, на крите вдвое
+  for (const x of row.extra || []) ids.push(c.dice(x.d, { kind: 'dmg', of: x.from, tags: x.t ? [x.t] : t ? [t] : undefined, crit, reroll: rer.length ? Math.max(...rer) : undefined }).id);
+  afterHit(c, row, crit, ids, cmd.add, foeRec?.id);
 }
 
 /**
@@ -1021,12 +1044,19 @@ export function attack(c, cmd) {
  * Добавка не к этой атаке (кара — только рукопашная оружием) — отказ с подсказкой, к какой.
  * @param {Ctx} c @param {any} row строка атаки листа @param {boolean} crit @param {string[]} ids броски урона самой атаки
  * @param {any[]} [add] @param {string} [foe] по какой цели боя: добавки по отмеченной цели (Сглаз) — сами
+ * @param {'my-hit'|'miss'} [ev] попадание или промах (заряды «при промахе»: Стрела-молния)
+ *
+ * Заряд «следующее попадание» (act.next: кары, Град шипов): срабатывает сам на первой подходящей атаке и уходит; эффект кончается
+ * вместе с ним, а с eff.stay остаётся на цели (цель горит, испугана) — out.adds[].spent. Урон части apart (Град шипов по цели
+ * и вокруг) — отдельно: на крите не удваивается и в сумму удара не входит (out.apart); half — в сумму половина;
+ * swap — урон добавки вместо урона оружия.
  */
-function afterHit(c, row, crit, ids, add = [], foe) {
+function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
   const sh = c.sheet();
   /** @type {import('./mods.js').RollCtx & {full?: boolean}} */
   const ctx = { ...rowCtx(row), ...(foe ? { foe, marks: marksOf(c.st) } : {}) };
-  const trig = triggersOf({ t: 'my-hit', crit }, ctx.atk);
+  const trig = triggersOf({ t: ev, crit }, ctx.atk);
+  const own = ids.slice();
   const wt = Array.isArray(row.t) ? row.t[0] : row.t;
   /** @type {Array<{act: string, opts?: any, auto?: boolean}>} */
   const picked = [];
@@ -1039,7 +1069,8 @@ function afterHit(c, row, crit, ids, add = [], foe) {
   // само: умения «после попадания» без решения игрока, если условие известно и подходит
   for (const view of sh.acts) {
     const raw = c.rules.acts.get(view.id)?.a;
-    if (!raw || raw.cost !== 'auto' || !raw.dmg || view.ok === false || !whenFits(raw, trig)) continue;
+    // заряд «следующее попадание» срабатывает и без урона (Опутывающий удар — только спасбросок)
+    if (!raw || raw.cost !== 'auto' || !(raw.dmg || raw.next) || view.ok === false || !whenFits(raw, trig)) continue;
     if (picked.some((p) => p.act === view.id)) continue;
     const cond = raw.if ? c.subst()(raw.if) : undefined;
     if (raw.if && typeof cond !== 'string') continue;
@@ -1048,12 +1079,17 @@ function afterHit(c, row, crit, ids, add = [], foe) {
   }
   /** @type {any[]} */
   const adds = [];
+  /** @type {string[]} */
+  const apart = [];
+  /** @type {Set<string>} */
+  const halves = new Set();
+  let swap = false;
   for (const p of picked) {
     const view = c.sheet().acts.find((/** @type {any} */ a) => a.id === p.act);
     const raw = view && (c.rules.acts.get(view.id)?.a || view);
     if (!raw) c.no('none', 'Такого умения у героя нет');
     const name = raw.n || view.src?.n || raw.id;
-    if (!whenFits(raw, trig)) c.no('not-this', `«${name}» — не к попаданию атакой`);
+    if (!whenFits(raw, trig)) c.no('not-this', ev === 'miss' ? `«${name}» — не к промаху` : `«${name}» — не к попаданию атакой`);
     const cond = raw.if ? c.subst()(raw.if) : undefined;
     const fit = fitIf(typeof cond === 'string' ? cond : undefined, ctx);
     if (!fit.ok) {
@@ -1061,7 +1097,7 @@ function afterHit(c, row, crit, ids, add = [], foe) {
       const why = fit.roll.length ? `нужна ${condsText(fit.roll).join(', ')}` : condsText(fit.bad, nameOf).join(', ');
       c.no('not-this', `«${name}» к этой атаке не подходит: ${why}`);
     }
-    c.hit = { crit, t: wt };
+    c.hit = { crit, t: wt, ...(foe ? { foe } : {}) };
     // умение, которое само кладёт отметку на цель попадания (Предпочтительный противник): цель — та, по которой попали
     const opts = foe && raw.eff?.foe && p.opts?.foe === undefined ? { ...(p.opts || {}), foe } : p.opts;
     try {
@@ -1071,9 +1107,23 @@ function afterHit(c, row, crit, ids, add = [], foe) {
     }
     const u = c.out.use;
     delete c.out.use;
-    for (const id of u.rolls) if ((c.h.log || []).find((/** @type {any} */ e) => e.id === id)?.kind === 'dmg') ids.push(id);
-    adds.push({ act: p.act, rolls: u.rolls, ...(u.save ? { save: u.save } : {}), ...(p.auto ? { auto: true } : {}) });
+    const spent = c.out.spent;
+    delete c.out.spent;
+    // кости урона по частям: часть apart — отдельно, half — в сумму половина
+    const dmgRolls = u.rolls.filter((/** @type {string} */ id) => (c.h.log || []).find((/** @type {any} */ e) => e.id === id)?.kind === 'dmg');
+    dmgRolls.forEach((/** @type {string} */ id, /** @type {number} */ i) => {
+      const part = (raw.dmg || [])[i] || {};
+      if (part.apart) apart.push(id);
+      else {
+        ids.push(id);
+        if (part.half) halves.add(id);
+      }
+    });
+    if (raw.swap) swap = true;
+    adds.push({ act: p.act, rolls: u.rolls, ...(u.save ? { save: u.save } : {}), ...(p.auto ? { auto: true } : {}), ...(spent ? { spent } : {}) });
   }
+  // урон добавки вместо урона оружия (Стрела-молния): броски оружия остаются в журнале, в сумму не идут
+  if (swap) ids = ids.filter((id) => !own.includes(id));
   /** @type {Record<string, number>} */
   const by = {};
   let total = 0;
@@ -1081,8 +1131,9 @@ function afterHit(c, row, crit, ids, add = [], foe) {
     const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === id);
     if (!e) continue;
     const t = e.tags?.[0] ?? wt ?? 'none';
-    by[t] = (by[t] || 0) + e.total;
-    total += e.total;
+    const n = halves.has(id) ? Math.floor(e.total / 2) : e.total;
+    by[t] = (by[t] || 0) + n;
+    total += n;
   }
   // прибавка к урону по отмеченной цели из изменений эффекта (Проклятие Ведьмовского клинка: + бонус мастерства)
   if (foe) {
@@ -1101,6 +1152,19 @@ function afterHit(c, row, crit, ids, add = [], foe) {
   c.out.dmg = ids;
   if (adds.length) c.out.adds = adds;
   c.out.sum = { total, by };
+  if (apart.length) {
+    /** @type {Record<string, number>} */
+    const aby = {};
+    let atotal = 0;
+    for (const id of apart) {
+      const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === id);
+      if (!e) continue;
+      const t = e.tags?.[0] ?? 'none';
+      aby[t] = (aby[t] || 0) + e.total;
+      atotal += e.total;
+    }
+    c.out.apart = { rolls: apart, total: atotal, by: aby };
+  }
 }
 
 /** Сколько атак даёт мультиатака облика. @param {Ctx} c @param {any} form */
@@ -1202,7 +1266,8 @@ export function use(c, cmd) {
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
   c.emit('use', { act: raw.id });
   for (const x of also) c.emit('use', { act: x.raw.id });
-  const more = { slot: paid.slot ?? opts.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? 0 };
+  // действие эффекта заклинания (заряд кары): круг — тот, которым наложено заклинание
+  const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? 0 };
   /** @type {string[]} */
   const rolls = [];
   if (raw.heal) {
@@ -1219,7 +1284,8 @@ export function use(c, cmd) {
     let t = Array.isArray(d.t) ? (d.t.includes(opts.type) ? opts.type : undefined) : c.subst()(d.t);
     // добавка после попадания: урон «как у оружия» — вид урона этой атаки; на крите кости удваиваются (PHB гл. 9)
     if (t === 'weapon' && c.hit?.t) t = c.hit.t;
-    rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: c.hit?.crit || undefined }).id);
+    // отдельный урон (Град шипов вокруг цели) на крите не удваивается
+    rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: (c.hit?.crit && !d.apart) || undefined }).id);
   }
   if (raw.roll) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
   if (pool && /\(n\)/.test(String(raw.roll ?? ''))) {
@@ -1262,7 +1328,28 @@ export function use(c, cmd) {
     c.viaAct = null;
   }
   hook?.run?.(c, raw, opts, paid);
+  if (raw.next && pool) spendCharge(c, pool);
   c.out.use = { act: raw.id, rolls, save: view?.save, also: also.length ? also.map((x) => x.raw.id) : undefined };
+}
+
+/**
+ * Заряд «следующее попадание» сработал (кары): эффект с eff.stay остаётся на цели до конца заклинания (opts.spent, цель — opts.foe),
+ * без stay — кончается (концентрация на нём — тоже). out.spent: 'stay' | 'end'.
+ * @param {Ctx} c @param {any} a действующий эффект
+ */
+function spendCharge(c, a) {
+  const rec = actRec(c.rules, a);
+  if (rec?.eff?.stay) {
+    const o2 = { ...(a.opts || {}), spent: true };
+    if (c.hit?.foe && !o2.foe) markOn(c, a.id, c.hit.foe, o2);
+    a.opts = o2;
+    c.out.spent = 'stay';
+    c.dirty();
+    return;
+  }
+  if (a.conc && c.st.conc?.id === a.id) breakConc(c);
+  else endAct(c, a);
+  c.out.spent = 'end';
 }
 
 /** Цена словами: «5 единиц чародейства». @param {any[]} list */

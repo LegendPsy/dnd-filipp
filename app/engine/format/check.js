@@ -347,7 +347,13 @@ function cond(r, path, v, ctx) {
  * @param {Report} r @param {string} path @param {any} m @param {Ctx} ctx
  */
 function mod(r, path, m, ctx) {
-  if (!shape(r, path, m, ['k'], ['v', 'if', 'at', 'once'])) return;
+  if (!shape(r, path, m, ['k'], ['v', 'if', 'at', 'once', 't'])) return;
+  // лишняя кость урона (тред Б4): величина — кости, t — вид урона (список — выбор при накладывании)
+  const diceKey = typeof m.k === 'string' && m.k.startsWith('dmg.dice.');
+  if (m.t !== undefined) {
+    if (!diceKey) r.add(path + '.t', 'вид урона t — только у лишней кости урона dmg.dice.*');
+    else for (const x of Array.isArray(m.t) ? m.t : [m.t]) oneOf(r, path + '.t', x, D.DAMAGE, 'вид урона');
+  }
   for (const k of ctx.expand(r, path + '.k', m.k)) {
     const rule = modRule(String(k));
     if (!rule) { r.add(path, `ключа изменения «${k}» нет в dict.MODS`); continue; }
@@ -436,7 +442,7 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay'])) return;
   if (e.id !== undefined && !ID.test(e.id)) r.add(path + '.id', `id «${e.id}» не по форме`);
   if (e.dur !== undefined) dur(r, path + '.dur', e.dur);
   if (e.conc !== undefined && typeof e.conc !== 'boolean') r.add(path + '.conc', 'да/нет');
@@ -457,6 +463,8 @@ function effect(r, path, e, ctx) {
     if (e.foe.end !== undefined && e.foe.end !== 'down') r.add(path + '.foe.end', "только 'down'");
   }
   // длительность от круга ячейки
+  if (e.stay !== undefined && e.stay !== true) r.add(path + '.stay', 'только true');
+  if (e.stay && !(e.acts || []).some((/** @type {any} */ a) => a.next)) r.add(path + '.stay', 'stay — только у эффекта с действием next');
   if (e.durUp !== undefined) {
     if (typeof e.durUp !== 'object' || e.durUp === null) r.add(path + '.durUp', 'ждал {круг: длительность}');
     else for (const [k, v] of Object.entries(e.durUp)) {
@@ -534,8 +542,10 @@ function doPart(r, path, o, ctx) {
     if (!Array.isArray(o.dmg) || !o.dmg.length) r.add(path + '.dmg', 'ждал список частей урона');
     else o.dmg.forEach((/** @type {any} */ d, /** @type {number} */ i) => {
       const p = `${path}.dmg[${i}]`;
-      if (!shape(r, p, d, ['d', 't'], [])) return;
+      if (!shape(r, p, d, ['d', 't'], ['apart', 'half'])) return;
       num(r, p + '.d', d.d, ctx);
+      if (d.apart !== undefined && d.apart !== true) r.add(p + '.apart', 'только true');
+      if (d.half !== undefined && d.half !== true) r.add(p + '.half', 'только true');
       if (d.t === 'roll') { if (!o.hook) r.add(p, 'вид урона «roll» решает hook, а его нет'); return; }
       if (d.t === 'weapon') return; // тот же вид, что у оружия этой атаки
       for (const t of ctx.expandAny(r, p + '.t', d.t)) {
@@ -582,7 +592,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'next', 'after', 'swap', ...DO_FIELDS];
 
 /** @param {Report} r @param {string} path @param {any} a @param {Ctx} ctx */
 function act(r, path, a, ctx) {
@@ -604,6 +614,11 @@ function act(r, path, a, ctx) {
   if (a.multi !== undefined) {
     for (const m of a.multi) if (shape(r, path + '.multi', m, ['a', 'n'], [])) num(r, path + '.multi.n', m.n, ctx);
   }
+  // заряд на ближайшее попадание (кары, тред «Кары»): само, после попадания или промаха
+  for (const k of ['next', 'after', 'swap']) if (a[k] !== undefined && a[k] !== true) r.add(`${path}.${k}`, 'только true');
+  if (a.next && (a.cost !== 'auto' || !['my-hit', 'miss'].includes(a.when))) r.add(path + '.next', "заряд next — cost 'auto' и when 'my-hit' или 'miss'");
+  if (a.next && a.after) r.add(path, 'next и after вместе нельзя');
+  if (a.swap && !a.next) r.add(path + '.swap', 'swap — только у заряда next');
   tags(r, path, a.tags);
   doPart(r, path, a, ctx);
 }

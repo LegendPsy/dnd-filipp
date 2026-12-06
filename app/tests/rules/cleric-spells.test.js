@@ -10,6 +10,9 @@ import { CLERIC_SPELLS, CLERIC_IDS } from './helpers.js';
 
 const rules = makeRules(rules2014());
 const byId = (/** @type {string} */ id) => rules.spells.get(id);
+
+/** Урон заклинания: свой, у заряда «следующее попадание» или лишней костью эффекта (dmg.dice.*, тред Б4). @param {any} r */
+const dmgOf = (r) => r.dmg || r.eff?.acts?.find((/** @type {any} */ a) => a.next)?.dmg || (r.eff?.mods || []).filter((/** @type {any} */ m) => m.k.startsWith('dmg.dice.')).map((/** @type {any} */ m) => ({ d: m.v, t: m.t }));
 const dice = (/** @type {string} */ f, /** @type {Record<string, number>} */ v) => showDice(toDice(f, v));
 
 test('59 заклинаний: по кругам 2, 5, 10, 10, 4, 11, 8, 5, 1, 3; без ошибок формата', () => {
@@ -78,11 +81,11 @@ test('лечение и урон на своём круге и выше', () => 
   assert.deepEqual([2, 3, 4, 5, 6, 8].map((slot) => dice(sw, { slot, 'spell.mod': 0 })), ['1к8', '1к8', '2к8', '2к8', '3к8', '4к8']);
   // Стихийное оружие: 1к4 на 3–4 круге, 2к4 на 5–6, 3к4 с 7; атака +1/+2/+3
   const ew = byId('elemental-weapon');
-  assert.deepEqual([3, 4, 5, 6, 7, 9].map((slot) => dice(ew.dmg[0].d, { slot })), ['1к4', '1к4', '2к4', '2к4', '3к4', '3к4']);
+  assert.deepEqual([3, 4, 5, 6, 7, 9].map((slot) => dice(dmgOf(ew)[0].d, { slot })), ['1к4', '1к4', '2к4', '2к4', '3к4', '3к4']);
   assert.deepEqual([3, 5, 7].map((slot) => evaluate(ew.eff.mods[0].v, { slot })), [1, 2, 3]);
   // без роста
   const flat = { 'blade-barrier': '6к10', harm: '14к6', 'wind-wall': '3к8', forbiddance: '5к10', 'holy-weapon': '2к8', 'divine-favor': '1к4', 'crusaders-mantle': '1к4' };
-  for (const [id, d] of Object.entries(flat)) assert.equal(dice(byId(id).dmg[0].d, { slot: 9 }), d, id);
+  for (const [id, d] of Object.entries(flat)) assert.equal(dice(dmgOf(byId(id))[0].d, { slot: 9 }), d, id);
   assert.deepEqual(byId('destructive-wave').dmg.map((/** @type {any} */ d) => dice(d.d, {})), ['5к6', '5к6']);
   assert.equal(byId('guardian-of-faith').dmg[0].d, '20');
   // Слово сияния: заговор, 1к6 → 4к6
@@ -100,7 +103,7 @@ test('спасброски, виды урона, атаки', () => {
   };
   for (const [id, ab] of Object.entries(save)) assert.equal(byId(id).save.ab, ab, id);
   const type = { 'word-of-radiance': 'rad', 'heat-metal': 'fire', moonbeam: 'rad', 'call-lightning': 'elec', 'wind-wall': 'blunt', 'guardian-of-faith': 'rad', 'blade-barrier': 'slash', harm: 'necro', 'spiritual-weapon': 'force', 'holy-weapon': 'rad' };
-  for (const [id, t] of Object.entries(type)) assert.equal(byId(id).dmg[0].t, t, id);
+  for (const [id, t] of Object.entries(type)) assert.equal(dmgOf(byId(id))[0].t, t, id);
   assert.deepEqual(byId('destructive-wave').dmg.map((/** @type {any} */ d) => d.t), ['snd', ['rad', 'necro']]);
   assert.equal(byId('spiritual-weapon').atk, 'melee-spell');
   assert.equal(byId('contagion').atk, 'melee-spell');

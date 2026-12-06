@@ -38,6 +38,8 @@ export {};
  * @property {If} [if]
  * @property {number} [at]       с какого уровня владельца (класса для умения класса, персонажа для расы)
  * @property {'cast'|'turn'|'attack'|'round'} [once]  не чаще раза за …
+ * @property {string|string[]} [t]  у лишней кости урона (dmg.dice.*): её вид урона; не задан — как у самого броска;
+ *                              список — выбирают при накладывании (Стихийное оружие: cast {opts.type}) (тред Б4)
  */
 
 /**
@@ -84,6 +86,8 @@ export {};
  * @property {{move?:Time, end?:'down'}} [foe]  эффект лежит на одной цели боя (Сглаз, Клятва вражды): move — когда у цели 0 хитов,
  *                              метку переносят этой ценой хода; end 'down' — кончается, когда у цели 0 хитов (тред Б3)
  * @property {Record<string, Dur>} [durUp]  длительность от круга ячейки: {3: '8 h', 5: '24 h'} — с 3 круга 8 часов, с 5 — сутки
+ * @property {true} [stay]       у эффекта с действием next (кары): после срабатывания эффект остаётся до конца заклинания
+ *                              (цель горит, испугана, опутана); без stay — заклинание кончается вместе с зарядом
  */
 
 /**
@@ -104,6 +108,9 @@ export {};
  * @typedef {Object} Damage
  * @property {Formula} d
  * @property {string|string[]} t  вид урона; массив — на выбор; 'roll' — решает бросок (hook); 'weapon' — как у оружия
+ * @property {true} [apart]      у добавки после попадания: отдельный урон, не часть удара (Град шипов — цель и всё вокруг
+ *                              со спасброском): на крите не удваивается и в сумму удара не входит
+ * @property {true} [half]       в сумму удара идёт половина выпавшего (Стрела-молния при промахе)
  */
 
 /** @typedef {{id:string, dur?:Dur, end?:string|string[]}} CondApply */
@@ -176,8 +183,12 @@ export {};
  *   id: Id, n?: string, cost: Time, when?: string, at?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   if?: If, combo?: boolean, recharge?: number,
- *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string
+ *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string,
+ *   next?: true, after?: true, swap?: true
  * }} Act
+ *   next  — заряд на одно ближайшее подходящее попадание (кары): сработал — уходит, а с ним и эффект, если у эффекта нет stay;
+ *   after — доступно, только когда заряд эффекта уже сработал (пламя Палящей кары в начале хода цели);
+ *   swap  — урон добавки идёт вместо урона самого оружия (Стрела-молния)
  */
 
 /**
