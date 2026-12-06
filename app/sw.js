@@ -1,10 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-<<<<<<< HEAD
-const VERSION = '533e78f54f7d';
-=======
-const VERSION = '2d5eed97347e';
->>>>>>> 4889bb6 (Штамп версии)
+const VERSION = 'a4f7017cab84';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -85,19 +81,11 @@ const FILES = {
  "engine/fx/status.js": "0508a4558e72723b",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
-<<<<<<< HEAD
- "engine/shell/loadmap.js": "48caa89593c70b25",
+ "engine/shell/loadmap.js": "e65ff3ead5044b93",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "0384cbdc0a57e0ab",
-=======
- "engine/shell/loadmap.js": "2aba39664bf43b1e",
- "engine/shell/route.js": "bea7f69065fef8f7",
- "engine/shell/start.js": "fff4ecf8448b757b",
- "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "c9228360f6d65768",
->>>>>>> 4889bb6 (Штамп версии)
+ "engine/shell/version.js": "b7db2474f0c6ea32",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -204,23 +192,14 @@ const FILES = {
  "rules/2014/common.js": "d89bf10f2d63a803",
  "rules/2014/conditions.js": "345272384637aa71",
  "rules/2014/create/quick.js": "7a596a657fa9e541",
-<<<<<<< HEAD
  "rules/2014/creatures/beasts-big.js": "b6be308a4e00fb5d",
  "rules/2014/creatures/beasts.js": "12bd5113522aa437",
- "rules/2014/creatures/companions.js": "2f3de95fd40c1fed",
+ "rules/2014/creatures/companions.js": "c7dd0d0a975a9140",
  "rules/2014/creatures/elementals-fey.js": "453e6d03b349924d",
- "rules/2014/creatures/index.js": "7c513984c3dbc6ed",
- "rules/2014/creatures/spirits.js": "3fac1e81fe163da9",
-=======
- "rules/2014/creatures/beasts-big.js": "7647482c87d0ba2f",
- "rules/2014/creatures/beasts.js": "37114c585164834e",
- "rules/2014/creatures/companions.js": "e5e3a26ea4cb0802",
- "rules/2014/creatures/elementals-fey.js": "523d7d299dd9c2e6",
  "rules/2014/creatures/elementals-high.js": "17af3e3c33acda55",
  "rules/2014/creatures/fiends.js": "84842f87fbcda877",
  "rules/2014/creatures/index.js": "156a1916f58c47c8",
- "rules/2014/creatures/spirits.js": "95ac4642f0e2a223",
->>>>>>> 4889bb6 (Штамп версии)
+ "rules/2014/creatures/spirits.js": "3fac1e81fe163da9",
  "rules/2014/creatures/srd-other.js": "9698d59901da3b0b",
  "rules/2014/creatures/summoned.js": "bd9b9f0b9c940fa1",
  "rules/2014/feats/index.js": "f3bb7efadd60175a",
