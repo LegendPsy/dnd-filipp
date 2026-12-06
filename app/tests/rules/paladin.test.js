@@ -23,11 +23,18 @@ const PALADIN_BOOK = [
   [15, 5, [4, 3, 3, 2]], [16, 5, [4, 3, 3, 2]], [17, 6, [4, 3, 3, 3, 1]], [18, 6, [4, 3, 3, 3, 1]], [19, 6, [4, 3, 3, 3, 2]], [20, 6, [4, 3, 3, 3, 2]],
 ];
 
-/** Клятвенные заклинания по книгам: на 3, 5, 9, 13, 17 уровнях (PHB стр. 86–88). */
+/** Клятвенные заклинания по книгам: на 3, 5, 9, 13, 17 уровнях (PHB стр. 86–88 и другие книги ниже). */
 const OATH_SPELLS = {
   'oath-of-devotion': ['protection-from-evil-and-good', 'sanctuary', 'lesser-restoration', 'zone-of-truth', 'beacon-of-hope', 'dispel-magic', 'freedom-of-movement', 'guardian-of-faith', 'commune', 'flame-strike'],
   'oath-of-the-ancients': ['ensnaring-strike', 'speak-with-animals', 'moonbeam', 'misty-step', 'plant-growth', 'protection-from-energy', 'ice-storm', 'stoneskin', 'commune-with-nature', 'tree-stride'],
   'oath-of-vengeance': ['bane', 'hunters-mark', 'hold-person', 'misty-step', 'haste', 'protection-from-energy', 'banishment', 'dimension-door', 'hold-monster', 'scrying'],
+  // DMG стр. 97, SCAG стр. 133, XGE стр. 37–38, TCE стр. 54–56
+  oathbreaker: ['hellish-rebuke', 'inflict-wounds', 'crown-of-madness', 'darkness', 'animate-dead', 'bestow-curse', 'blight', 'confusion', 'contagion', 'dominate-person'],
+  'oath-of-the-crown': ['command', 'compelled-duel', 'warding-bond', 'zone-of-truth', 'aura-of-vitality', 'spirit-guardians', 'banishment', 'guardian-of-faith', 'circle-of-power', 'geas'],
+  'oath-of-conquest': ['armor-of-agathys', 'command', 'hold-person', 'spiritual-weapon', 'bestow-curse', 'fear', 'dominate-beast', 'stoneskin', 'cloudkill', 'dominate-person'],
+  'oath-of-redemption': ['sanctuary', 'sleep', 'calm-emotions', 'hold-person', 'counterspell', 'hypnotic-pattern', 'otilukes-resilient-sphere', 'stoneskin', 'hold-monster', 'wall-of-force'],
+  'oath-of-glory': ['guiding-bolt', 'heroism', 'enhance-ability', 'magic-weapon', 'haste', 'protection-from-energy', 'compulsion', 'freedom-of-movement', 'commune', 'flame-strike'],
+  'oath-of-the-watchers': ['alarm', 'detect-magic', 'moonbeam', 'see-invisibility', 'counterspell', 'nondetection', 'aura-of-purity', 'banishment', 'hold-monster', 'scrying'],
 };
 const OATHS = Object.keys(OATH_SPELLS);
 /** На каких уровнях паладина приходят пары клятвенных заклинаний. */
@@ -63,7 +70,7 @@ const dmgRolls = (r) => r.events.filter((/** @type {any} */ e) => e.t === 'roll'
 test('в rules/2014 паладин и клятвы; подставной набор без ошибок', () => {
   const b = rules2014();
   assert.ok(b.classes.some((/** @type {any} */ c) => c.id === 'paladin'));
-  assert.deepEqual(b.subclasses.filter((/** @type {any} */ s) => s.cls === 'paladin').map((/** @type {any} */ s) => s.id).slice(0, 3), OATHS);
+  assert.deepEqual(b.subclasses.filter((/** @type {any} */ s) => s.cls === 'paladin').map((/** @type {any} */ s) => s.id), OATHS);
   assert.deepEqual(checkRules(bundle), []);
 });
 
@@ -120,6 +127,7 @@ for (const sub of OATHS) {
       const want = OATH_SPELLS[/** @type {keyof typeof OATH_SPELLS} */ (sub)].slice(0, 2 * OATH_AT.filter((x) => x <= L).length);
       const have = sh.spells.filter((/** @type {any} */ s) => s.how === 'prepared' && s.cls === 'paladin').map((/** @type {any} */ s) => s.id);
       assert.deepEqual(have.slice().sort(), want.slice().sort(), `клятвенные заклинания на ${L}`);
+      assert.equal(sh.speed.walk, 30 + (sub === 'oath-of-glory' && L >= 7 ? 10 : 0), `скорость на ${L}`);
       assert.ok(sh.prof.armor.includes('heavy'));
       assert.ok(sh.defense && sh.saves);
       assert.deepEqual(checkHero(hero, rules), [], `ошибки героя на ${L}`);
@@ -272,4 +280,70 @@ test('Мщение: Клятва вражды — преимущество на 
   const fly = run(hero, [{ t: 'use', act: 'avenging-angel' }]);
   assert.equal(derive(fly.hero, rules).speed.fly, 60);
   assert.ok(derive(hero, rules).acts.some((/** @type {any} */ x) => x.id === 'soul-of-vengeance'));
+});
+
+test('Клятвопреступник: Аура ненависти + Харизма к урону рукопашным оружием с 7; Сверхъестественное сопротивление с 15', () => {
+  const { hero } = at('oathbreaker', 7);
+  hero.bag.items.push({ uid: 'sword', id: 'longsword', eq: 'main' });
+  const sword = derive(hero, rules).attacks.find((/** @type {any} */ a) => a.uid === 'sword');
+  // Сила +2, Аура ненависти +3
+  assert.equal(sword.dmg, '1d8 + 5');
+  assert.equal(at('oathbreaker', 3).sh.acts.find((/** @type {any} */ a) => a.id === 'dreadful-aspect').save.ab, 'wis');
+  assert.ok(at('oathbreaker', 15).sh.hints.some((/** @type {any} */ h) => h.k === 'res.slash'));
+  const top = at('oathbreaker', 20).hero;
+  const r = run(top, [{ t: 'use', act: 'dread-lord' }]);
+  assert.ok(derive(r.hero, rules).acts.some((/** @type {any} */ a) => a.id === 'dread-lord-shadows'));
+});
+
+test('Корона: Переломить ход 1к6 + Харизма; Возвышенный чемпион — преимущество на спасброски Мудрости', () => {
+  const tide = at('oath-of-the-crown', 3).sh.acts.find((/** @type {any} */ a) => a.id === 'turn-the-tide');
+  assert.equal(tide.heal, '1d6 + 3');
+  assert.equal(tide.cost, 'bonus');
+  const { hero } = at('oath-of-the-crown', 20);
+  const r = run(hero, [{ t: 'use', act: 'exalted-champion' }]);
+  assert.ok(derive(r.hero, rules).changes.keys('adv.').includes('adv.save-wis'));
+});
+
+test('Покорение: Аура покорения — половина уровня психической энергией; Непобедимый покоритель — три атаки и сопротивление всему', () => {
+  const ten = at('oath-of-conquest', 10);
+  const aura = ten.sh.acts.find((/** @type {any} */ a) => a.id === 'aura-of-conquest');
+  assert.equal(aura.dmg[0].d, '5');
+  assert.equal(ten.sh.acts.find((/** @type {any} */ a) => a.id === 'scornful-rebuke'), undefined, 'Презрительный упрёк с 15');
+  assert.equal(at('oath-of-conquest', 15).sh.acts.find((/** @type {any} */ a) => a.id === 'scornful-rebuke').dmg[0].d, '3');
+  const { hero } = at('oath-of-conquest', 20);
+  const r = run(hero, [{ t: 'use', act: 'invincible-conqueror' }]);
+  const sh = derive(r.hero, rules);
+  assert.equal(sh.attacksPerAction, 3);
+  assert.ok(sh.defense.res.includes('fire'));
+});
+
+test('Искупление: Посланник мира +5 к Убеждению; Защищающий дух 1к6 + половина уровня; Посланник искупления — сопротивление всему', () => {
+  const { hero } = at('oath-of-redemption', 3);
+  const before = derive(hero, rules).skills.persuasion.v;
+  const r = run(hero, [{ t: 'use', act: 'emissary-of-peace' }]);
+  assert.equal(derive(r.hero, rules).skills.persuasion.v, before + 5);
+  const spirit = at('oath-of-redemption', 16).sh.acts.find((/** @type {any} */ a) => a.id === 'protective-spirit');
+  assert.equal(spirit.heal, '1d6 + 8');
+  assert.ok(at('oath-of-redemption', 20).sh.defense.res.includes('fire'));
+});
+
+test('Слава: Вдохновляющая кара 2к8 + уровень; Славная защита — Харизма раз в день; Живая легенда — раз в день или ячейкой 5 круга', () => {
+  assert.equal(at('oath-of-glory', 3).sh.acts.find((/** @type {any} */ a) => a.id === 'inspiring-smite').thp, '2d8 + 3');
+  assert.equal(at('oath-of-glory', 15).sh.res['glorious-defense'].max, 3);
+  assert.equal(at('oath-of-glory', 18).sh.x.glory_aura, 10);
+  const { hero } = at('oath-of-glory', 20);
+  const once = run(hero, [{ t: 'use', act: 'living-legend' }]);
+  assert.equal(refused(once.hero, { t: 'use', act: 'living-legend' }), 'used');
+  const again = run(once.hero, [{ t: 'use', act: 'living-legend', opts: { alt: true, slot: 5 } }]);
+  assert.deepEqual(again.hero.state.slots.used, { 5: 1 });
+});
+
+test('Смотрители: Аура часового — бонус мастерства к инициативе с 7; Воля смотрителя; Оплот смертных — истинное зрение 120', () => {
+  const six = at('oath-of-the-watchers', 6).sh;
+  const seven = at('oath-of-the-watchers', 7).sh;
+  assert.equal(seven.init - six.init, 3);
+  const { hero } = at('oath-of-the-watchers', 20);
+  const r = run(hero, [{ t: 'use', act: 'mortal-bulwark' }]);
+  assert.equal(derive(r.hero, rules).senses.truesight, 120);
+  assert.ok(at('oath-of-the-watchers', 15).sh.acts.some((/** @type {any} */ a) => a.id === 'vigilant-rebuke'));
 });

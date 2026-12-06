@@ -2,5 +2,6 @@
 // Исходник: rules/2014/classes/paladin/index.js
 import { paladin } from './class.js';
 import { oathsPhb } from './oaths-phb.js';
+import { oathsOther } from './oaths-other.js';
 export { paladin };
-export const paladinOaths = [...oathsPhb];
+export const paladinOaths = [...oathsPhb, ...oathsOther];
