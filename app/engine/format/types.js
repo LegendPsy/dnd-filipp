@@ -225,7 +225,7 @@ export {};
  * @property {string[]|'any'} [skills]
  * @property {string[]|'any'} [langs]
  * @property {Id[]|'any'|'artisan'|'gaming'|'music'} [tools]
- * @property {{lists?:Id[], ids?:Id[], lvl?:number[]|'slot', school?:string[], ritual?:true, atk?:true, book?:true}} [spells]  lists или ids (названные заклинания); book — только из книги заклинаний класса
+ * @property {{lists?:Id[], ids?:Id[], lvl?:number[]|'slot'|'slot+0', school?:string[], ritual?:true, atk?:true, book?:true}} [spells]  lists или ids (названные заклинания); book — только из книги заклинаний класса
  * @property {true} [asi]        увеличение характеристик или черта
  * @property {Id[]|'any'} [feats] одна черта (вариант человека, своё происхождение, предыстория); ответ 'id' или {feat, ab}
  * @property {string[]|string} [dmg]  виды урона или '$выбор.поле'

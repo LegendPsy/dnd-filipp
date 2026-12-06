@@ -387,9 +387,11 @@ export function walkHero(hero, rules, r) {
       if (f.spells.atk && !s.atk) return bad('— без броска атаки');
       const lv = f.spells.lvl;
       if (Array.isArray(lv) && !lv.includes(s.lvl)) return bad(`— круг ${s.lvl}, а нужен ${lv.join(' или ')}`);
-      if (lv === 'slot') {
+      // 'slot' — круги 1 … доступный; 'slot+0' — то же или заговор (Магические тайны барда)
+      if (lv === 'slot' || lv === 'slot+0') {
         const max = maxSpellLvl(castOf(rules, d.cls || '', d.cls ? subs[d.cls] : undefined), d.cls ? rules.classes.get(d.cls) : null, d.k);
-        if (s.lvl < 1 || s.lvl > max) return bad(`— круг ${s.lvl}, а сейчас доступны круги 1–${max}`);
+        const low = lv === 'slot+0' ? 0 : 1;
+        if (s.lvl < low || s.lvl > max) return bad(`— круг ${s.lvl}, а сейчас доступны ${low ? '' : 'заговоры и '}круги 1–${max}`);
       }
       if (f.spells.school && !f.spells.school.includes(s.school)) return bad('— не той школы');
       if (f.spells.book && !bookOf({ owned, picked, levels }, d.cls || '', hero.state).includes(x)) return bad('— нет в книге заклинаний');

@@ -175,9 +175,11 @@ export function creator(bundle, opt = {}) {
             return [...rules.creatures.values()].filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
         if (f.spells) {
             let lvls = Array.isArray(f.spells.lvl) ? f.spells.lvl : [];
-            if (f.spells.lvl === 'slot') {
+            if (f.spells.lvl === 'slot' || f.spells.lvl === 'slot+0') {
                 const max = maxSpellLvl(castOf(rules, d.cls || '', dr.sub || undefined), d.cls ? rules.classes.get(d.cls) : null, d.k);
                 lvls = Array.from({ length: max }, (_, i) => i + 1);
+                if (f.spells.lvl === 'slot+0')
+                    lvls.unshift(0);
             }
             return [...rules.spells.values()]
                 .filter((s) => lvls.includes(s.lvl) && allowed(dr, s))

@@ -1,0 +1,165 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: rules/2014/classes/bard/colleges-other.js
+import { BARD, BI, BI_DIE, ALL_LISTS } from './parts.js';
+const CHA1 = 'max(1, mod.cha)';
+export const glamour = {
+    id: 'glamour', n: 'Коллегия очарования', en: 'College of Glamour', book: 'xge', page: 14, cls: BARD,
+    levels: { 3: ['mantle-of-inspiration', 'enthralling-performance'], 6: ['mantle-of-majesty'], 14: ['unbreakable-majesty'] },
+    feats: [
+        {
+            id: 'mantle-of-inspiration', n: 'Мантия вдохновения', en: 'Mantle of Inspiration',
+            acts: [{ id: 'mantle-of-inspiration', n: 'Мантия вдохновения', cost: 'bonus', pay: BI, range: 60, tgt: { n: CHA1 }, thp: 'step(clvl, 3:5, 5:8, 10:11, 15:14)', note: 'получив временные хиты, каждый может реакцией переместиться на свою скорость, не провоцируя атак' }],
+        },
+        {
+            id: 'enthralling-performance', n: 'Завораживающее выступление', en: 'Enthralling Performance',
+            acts: [{ id: 'enthralling-performance', n: 'Завораживающее выступление', cost: '1 min', use: { n: 1, on: 'short' }, range: 60, tgt: { n: CHA1 }, save: { ab: 'wis' }, cond: [{ id: 'charmed', dur: '1 h' }], note: 'только гуманоиды, видевшие и слышавшие выступление целиком; при успехе не догадываются о попытке' }],
+        },
+        {
+            id: 'mantle-of-majesty', n: 'Мантия величия', en: 'Mantle of Majesty',
+            acts: [{
+                    id: 'mantle-of-majesty', n: 'Мантия величия', cost: 'bonus', use: { n: 1, on: 'long' },
+                    eff: { id: 'mantle-of-majesty', dur: '1 min', conc: true, acts: [{ id: 'mantle-of-majesty-command', n: 'Приказ мантии', cost: 'bonus', spell: 'command', note: 'без ячейки; очарованный вами проваливает спасбросок сам' }] },
+                    note: 'сразу же — «Приказ» без ячейки (действие «Приказ мантии»)',
+                }],
+        },
+        {
+            id: 'unbreakable-majesty', n: 'Несокрушимое величие', en: 'Unbreakable Majesty',
+            acts: [{ id: 'unbreakable-majesty', n: 'Несокрушимое величие', cost: 'bonus', use: { n: 1, on: 'short' }, eff: { id: 'unbreakable-majesty', dur: '1 min' }, note: 'кончается раньше, если вы недееспособны; атакующий впервые за ход — спасбросок Харизмы против Сл заклинаний: провал — ищет другую цель, успех — помеха на спасброски от ваших заклинаний в ваш следующий ход' }],
+        },
+    ],
+};
+const FLOURISH_NOTE = 'один росчерк за ход; после попадания атакой оружием в действии Атака';
+export const swords = {
+    id: 'swords', n: 'Коллегия мечей', en: 'College of Swords', book: 'xge', page: 15, cls: BARD,
+    levels: { 3: ['swords-proficiencies', 'swords-fighting-style', 'blade-flourish'], 6: ['swords-extra-attack'], 14: ['masters-flourish'] },
+    feats: [
+        { id: 'swords-proficiencies', n: 'Дополнительные владения', en: 'Bonus Proficiencies', mods: [{ k: 'prof.armor.medium' }, { k: 'prof.weapon.scimitar' }], note: 'простое или воинское рукопашное оружие, которым владеете, — фокус заклинаний барда' },
+        { id: 'swords-fighting-style', n: 'Боевой стиль', en: 'Fighting Style', choose: [{ id: 'swords-style', n: 'Боевой стиль', from: { grp: 'fighting-style', only: ['dueling', 'two-weapon-fighting'] } }] },
+        {
+            id: 'blade-flourish', n: 'Клинковый росчерк', en: 'Blade Flourish',
+            acts: [
+                { id: 'blade-flourish', n: 'Клинковый росчерк', cost: 'free', if: 'turn:own', eff: { id: 'blade-flourish', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'когда в свой ход совершаете действие Атака' },
+                { id: 'defensive-flourish', n: 'Защитный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; выпавшее и к КД до начала вашего следующего хода` },
+                { id: 'slashing-flourish', n: 'Режущий росчерк', cost: 'free', when: 'my-hit', if: 'turn:own', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; столько же урона и другим выбранным существам в 5 футах от вас` },
+                { id: 'mobile-flourish', n: 'Подвижный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; толкнуть цель на 5 футов + выпавшее, затем реакцией переместиться на ходьбу в 5 футов от неё` },
+            ],
+        },
+        { id: 'swords-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
+        {
+            id: 'masters-flourish', n: 'Росчерк мастера', en: "Master's Flourish",
+            acts: [
+                { id: 'masters-defensive-flourish', n: 'Защитный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; выпавшее и к КД до начала вашего следующего хода` },
+                { id: 'masters-slashing-flourish', n: 'Режущий росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; столько же урона другим выбранным существам в 5 футах от вас` },
+                { id: 'masters-mobile-flourish', n: 'Подвижный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; толкнуть на 5 футов + выпавшее, реакцией подойти` },
+            ],
+        },
+    ],
+};
+export const whispers = {
+    id: 'whispers', n: 'Коллегия шёпотов', en: 'College of Whispers', book: 'xge', page: 16, cls: BARD,
+    levels: { 3: ['psychic-blades', 'words-of-terror'], 6: ['mantle-of-whispers'], 14: ['shadow-lore'] },
+    feats: [
+        {
+            id: 'psychic-blades', n: 'Психические клинки', en: 'Psychic Blades',
+            acts: [{ id: 'psychic-blades', n: 'Психические клинки', cost: 'free', when: 'my-hit', if: 'turn:own', use: { n: 1, on: 'round' }, pay: BI, dmg: [{ d: '(step(clvl, 3:2, 5:3, 10:5, 15:8))d6', t: 'psy' }], note: 'только атака оружием, раз в раунд в свой ход' }],
+        },
+        {
+            id: 'words-of-terror', n: 'Слова ужаса', en: 'Words of Terror',
+            acts: [{ id: 'words-of-terror', n: 'Слова ужаса', cost: '1 min', use: { n: 1, on: 'short' }, tgt: { n: 1 }, save: { ab: 'wis' }, cond: [{ id: 'frightened', dur: '1 h' }], note: 'гуманоид, говорили наедине; кончается, если его атакуют или ранят или он видит такое с союзниками; при успехе не догадывается' }],
+        },
+        {
+            id: 'mantle-of-whispers', n: 'Мантия шёпотов', en: 'Mantle of Whispers',
+            acts: [
+                { id: 'mantle-of-whispers-capture', n: 'Поймать тень', cost: 'reaction', when: 'near-death', use: { n: 1, on: 'short' }, range: 30, note: 'тень гуманоида держится до использования или продолжительного отдыха' },
+                { id: 'mantle-of-whispers', n: 'Надеть тень', cost: 'action', eff: { id: 'mantle-of-whispers', dur: '1 h' }, note: 'облик умершего, его не тайные воспоминания; раскрыть — Мудрость (Проницательность) против вашей Харизмы (Обман) с +5' },
+            ],
+        },
+        {
+            id: 'shadow-lore', n: 'Знание теней', en: 'Shadow Lore',
+            acts: [{ id: 'shadow-lore', n: 'Знание теней', cost: 'action', use: { n: 1, on: 'long' }, range: 30, tgt: { n: 1 }, save: { ab: 'wis' }, cond: [{ id: 'charmed', dur: '8 h' }], note: 'кончается, если вы или союзники атакуете, раните или заставите сделать спасбросок; слушается, но не рискует жизнью' }],
+        },
+    ],
+};
+export const creation = {
+    id: 'creation', n: 'Коллегия созидания', en: 'College of Creation', book: 'tce', page: 28, cls: BARD,
+    levels: { 3: ['mote-of-potential', 'performance-of-creation'], 6: ['animating-performance'], 14: ['creative-crescendo'] },
+    feats: [
+        {
+            id: 'mote-of-potential', n: 'Частица потенциала', en: 'Mote of Potential',
+            note: 'вместе с костью вдохновения: проверка — кость дважды, лучшая; атака — спасбросок Телосложения, звук = выпавшее; спасбросок — временные хиты выпавшее + Харизма',
+        },
+        {
+            id: 'performance-of-creation', n: 'Выступление созидания', en: 'Performance of Creation',
+            acts: [{ id: 'performance-of-creation', n: 'Выступление созидания', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 2 }], range: 10, note: 'немагический предмет: цена до 20 × уровень барда зм, размер Средний (Большой с 6, Огромный с 14); исчезает через бонус мастерства часов' }],
+        },
+        {
+            id: 'animating-performance', n: 'Оживляющее выступление', en: 'Animating Performance',
+            acts: [{ id: 'animating-performance', n: 'Оживляющее выступление', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 3 }], range: 30, note: 'Танцующий предмет (существо ждёт тредов существ); ходит сразу после вас, без приказа только Уклонение' }],
+        },
+        {
+            id: 'creative-crescendo', n: 'Творческое крещендо', en: 'Creative Crescendo',
+            note: 'предметов за раз — Харизма (не меньше 2); один любого доступного размера, остальные Маленькие или Крошечные; цена без ограничения',
+        },
+    ],
+};
+export const eloquence = {
+    id: 'eloquence', n: 'Коллегия красноречия', en: 'College of Eloquence', book: 'tce', page: 29, cls: BARD,
+    levels: { 3: ['silver-tongue', 'unsettling-words'], 6: ['unfailing-inspiration', 'universal-speech'], 14: ['infectious-inspiration'] },
+    feats: [
+        { id: 'silver-tongue', n: 'Серебряный язык', en: 'Silver Tongue', mods: [{ k: 'roll.min.skill-persuasion', v: 10 }, { k: 'roll.min.skill-deception', v: 10 }] },
+        {
+            id: 'unsettling-words', n: 'Тревожные слова', en: 'Unsettling Words',
+            acts: [{ id: 'unsettling-words', n: 'Тревожные слова', cost: 'bonus', pay: BI, range: 60, tgt: { n: 1 }, roll: '1d(die)', note: 'выпавшее вычитается из следующего спасброска цели до начала вашего следующего хода' }],
+        },
+        { id: 'unfailing-inspiration', n: 'Неизменное вдохновение', en: 'Unfailing Inspiration', note: 'проваленный с вашей костью бросок не тратит её' },
+        {
+            id: 'universal-speech', n: 'Всеобщая речь', en: 'Universal Speech',
+            acts: [{ id: 'universal-speech', n: 'Всеобщая речь', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 1 }], range: 60, tgt: { n: CHA1 }, note: 'выбранные понимают вашу речь 1 час' }],
+        },
+        {
+            id: 'infectious-inspiration', n: 'Заразительное вдохновение', en: 'Infectious Inspiration',
+            acts: [{ id: 'infectious-inspiration', n: 'Заразительное вдохновение', cost: 'reaction', when: 'other-roll', use: { n: CHA1, on: 'long' }, range: 60, tgt: { n: 1 }, note: 'после успеха союзника с вашей костью вдохновения; новая кость другому существу, которое вас слышит' }],
+        },
+    ],
+};
+const TALES = [
+    { lo: 1, hi: 1, id: 'tale-1', n: 'Рассказ об умном звере', cost: 'auto', eff: { id: 'tale-1', dur: '10 min' }, note: '10 минут: к проверкам Интеллекта, Мудрости и Харизмы цели — ещё кость вдохновения' },
+    { lo: 2, hi: 2, id: 'tale-2', n: 'Рассказ о прославленном дуэлянте', cost: 'auto', atk: 'melee-spell', dmg: [{ d: `2d(${BI_DIE}) + mod.cha`, t: 'force' }], note: 'рукопашная атака заклинанием по цели' },
+    { lo: 3, hi: 3, id: 'tale-3', n: 'Рассказ о любящих друзьях', cost: 'auto', thp: `1d(${BI_DIE}) + mod.cha`, note: 'цели и ещё одному существу в 5 футах от неё' },
+    { lo: 4, hi: 4, id: 'tale-4', n: 'Рассказ о беглеце', cost: 'auto', tags: ['teleport'], note: 'цель реакцией телепортируется на 30 футов; столько же (Харизма) существ рядом с ней могут так же' },
+    { lo: 5, hi: 5, id: 'tale-5', n: 'Рассказ о мстителе', cost: 'auto', eff: { id: 'tale-5', dur: '1 min' }, note: 'минуту: кто попал по цели рукопашной атакой — кость вдохновения урона силовым полем' },
+    { lo: 6, hi: 6, id: 'tale-6', n: 'Рассказ о путнике', cost: 'auto', thp: `1d(${BI_DIE}) + clvl`, note: 'пока есть эти временные хиты: ходьба +10 футов и +1 к КД' },
+    { lo: 7, hi: 7, id: 'tale-7', n: 'Рассказ об обольстителе', cost: 'auto', save: { ab: 'wis' }, dmg: [{ d: `2d(${BI_DIE})`, t: 'psy' }], cond: [{ id: 'incapacitated', dur: 'next-turn-end' }], note: 'провал — урон и недееспособна до конца своего следующего хода' },
+    { lo: 8, hi: 8, id: 'tale-8', n: 'Рассказ о призраке', cost: 'auto', cond: [{ id: 'invisible', dur: 'next-turn-end' }], note: 'невидима до конца своего следующего хода или до попадания; попав — кость вдохновения некротической энергией и испуг до конца хода задетого' },
+    { lo: 9, hi: 9, id: 'tale-9', n: 'Рассказ о громиле', cost: 'auto', save: { ab: 'str', half: true }, dmg: [{ d: `3d(${BI_DIE})`, t: 'snd' }], cond: [{ id: 'prone' }], note: 'выбранные целью существа в 30 футах от неё; провал — ещё и сбиты с ног' },
+    { lo: 10, hi: 10, id: 'tale-10', n: 'Рассказ о драконе', cost: 'auto', area: { shape: 'cone', size: 30 }, save: { ab: 'dex', half: true }, dmg: [{ d: `4d(${BI_DIE})`, t: 'fire' }], note: 'цель выдыхает огонь конусом 30 футов' },
+    { lo: 11, hi: 11, id: 'tale-11', n: 'Рассказ об ангеле', cost: 'auto', heal: `2d(${BI_DIE}) + mod.cha`, note: 'и снять одно: ослепление, глухоту, паралич, окаменение или отравление' },
+    { lo: 12, hi: 12, id: 'tale-12', n: 'Рассказ о том, кто ломает разум', cost: 'auto', save: { ab: 'int' }, dmg: [{ d: `3d(${BI_DIE})`, t: 'psy' }], cond: [{ id: 'stunned', dur: 'next-turn-end' }], note: 'провал — урон и ошеломлена до конца своего следующего хода' },
+];
+export const spirits = {
+    id: 'spirits', n: 'Коллегия духов', en: 'College of Spirits', book: 'vrgr', page: 28, cls: BARD,
+    levels: { 3: ['guiding-whispers', 'spiritual-focus', 'tales-from-beyond'], 6: ['spirit-session'], 14: ['mystical-connection'] },
+    feats: [
+        { id: 'guiding-whispers', n: 'Направляющий шёпот', en: 'Guiding Whispers', spells: [{ id: 'guidance', how: 'known', cls: BARD }], note: 'у вас «Указание» с дальностью 60 футов' },
+        {
+            id: 'spiritual-focus', n: 'Духовный фокус', en: 'Spiritual Focus',
+            acts: [{ id: 'spiritual-focus', n: 'Духовный фокус', cost: 'free', at: 6, when: ['dmg-roll', 'heal-roll'], if: 'cls:bard', roll: '1d6', note: 'заклинание барда через духовный фокус; выпавшее — к одному броску урона или лечения' }],
+            note: 'фокус: свеча, хрустальный шар, череп, доска для спиритических сеансов, колода таро',
+        },
+        {
+            id: 'tales-from-beyond', n: 'Рассказы из-за грани', en: 'Tales from Beyond',
+            table: { id: 'spirit-tales', n: 'Рассказы духов', die: 12, rows: TALES },
+            acts: [
+                { id: 'tales-from-beyond', n: 'Рассказы из-за грани', cost: 'bonus', pay: BI, roll: '1d(die)', note: 'строка таблицы «Рассказы духов» по выпавшему; держите до использования или отдыха' },
+                { id: 'tales-from-beyond-tell', n: 'Рассказать', cost: 'action', range: 30, tgt: { n: 1, self: true }, note: 'эффект удержанного рассказа на выбранное существо' },
+            ],
+        },
+        {
+            id: 'spirit-session', n: 'Сеанс с духами', en: 'Spirit Session',
+            choose: [{ id: 'spirit-session-spell', n: 'Заклинание сеанса', from: { spells: { lists: ALL_LISTS, lvl: 'slot', school: ['divination', 'necromancy'] } }, count: { 6: 1 }, swap: 'long' }],
+            acts: [{ id: 'spirit-session', n: 'Сеанс с духами', cost: '1 h', use: { n: 1, on: 'long' }, note: 'с согласными существами (до бонуса мастерства, с вами); круг заклинания не выше числа участников; знаете его до начала продолжительного отдыха' }],
+        },
+        { id: 'mystical-connection', n: 'Мистическая связь', en: 'Mystical Connection', note: 'бросая по таблице «Рассказы духов», бросьте дважды и выберите; дубль — любой рассказ' },
+    ],
+};
+export const collegesOther = [glamour, swords, whispers, creation, eloquence, spirits];
