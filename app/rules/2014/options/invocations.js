@@ -22,7 +22,7 @@ const CHAIN = { has: ['pact-of-the-chain'] };
 const TOME = { has: ['pact-of-the-tome'] };
 const TALISMAN = { has: ['pact-of-the-talisman'] };
 /** «Заклинание Сглаз или умение колдуна, которое проклинает» (Проклятие Ведьмовского клинка, Знак дурного предзнаменования). */
-const CURSE = { or: [{ spell: ['hex'] }, { has: ['sign-of-ill-omen'] }] };
+const CURSE = { or: [{ spell: ['hex'] }, { has: ['hexblades-curse', 'sign-of-ill-omen'] }] };
 
 /** @param {string} id @param {string} n @param {string} en @param {any} body */
 const phb = (id, n, en, body) => ({ id, n, en, book: 'phb', page: 110, grp: 'invocation', ...body });

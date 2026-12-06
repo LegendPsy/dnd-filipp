@@ -28,6 +28,14 @@ const EXPANDED = {
   archfey: ['faerie-fire', 'sleep', 'calm-emotions', 'phantasmal-force', 'blink', 'plant-growth', 'dominate-beast', 'greater-invisibility', 'dominate-person', 'seeming'],
   fiend: ['burning-hands', 'command', 'blindness-deafness', 'scorching-ray', 'fireball', 'stinking-cloud', 'fire-shield', 'wall-of-fire', 'flame-strike', 'hallow'],
   'great-old-one': ['dissonant-whispers', 'tashas-hideous-laughter', 'detect-thoughts', 'phantasmal-force', 'clairvoyance', 'sending', 'dominate-beast', 'evards-black-tentacles', 'dominate-person', 'telekinesis'],
+  // другие книги (английский оригинал, зеркало 5etools): SCAG стр. 139, XGE стр. 54–55, TCE стр. 73–74, VRGR стр. 30
+  undying: ['false-life', 'ray-of-sickness', 'blindness-deafness', 'silence', 'feign-death', 'speak-with-dead', 'aura-of-life', 'death-ward', 'contagion', 'legend-lore'],
+  celestial: ['cure-wounds', 'guiding-bolt', 'flaming-sphere', 'lesser-restoration', 'daylight', 'revivify', 'guardian-of-faith', 'wall-of-fire', 'flame-strike', 'greater-restoration'],
+  hexblade: ['shield', 'wrathful-smite', 'blur', 'branding-smite', 'blink', 'elemental-weapon', 'phantasmal-killer', 'staggering-smite', 'banishing-smite', 'cone-of-cold'],
+  fathomless: ['create-or-destroy-water', 'thunderwave', 'gust-of-wind', 'silence', 'lightning-bolt', 'sleet-storm', 'control-water', 'summon-elemental', 'bigbys-hand', 'cone-of-cold'],
+  // у Гения общее заклинание на круг, второе — по виду гения (тут вид, который выберет autoPick)
+  genie: ['detect-evil-and-good', null, 'phantasmal-force', null, 'create-food-and-water', null, 'phantasmal-killer', null, 'creation', null],
+  undead: ['bane', 'false-life', 'blindness-deafness', 'phantasmal-force', 'phantom-steed', 'speak-with-dead', 'death-ward', 'greater-invisibility', 'antilife-shell', 'cloudkill'],
 };
 const PATRONS = Object.keys(EXPANDED);
 
@@ -183,6 +191,7 @@ test('расширенный список: заклинание покровит
   for (const sub of PATRONS) {
     const h = at(sub, 9).hero;
     for (const [i, id] of EXPANDED[/** @type {keyof EXPANDED} */ (sub)].entries()) {
+      if (!id) continue;
       const lvl = [1, 3, 5, 7, 9][Math.floor(i / 2)];
       const t = pick(h, lvl, 'warlock-spells', [id, ...h.build.lv[lvl - 1].picks['warlock-spells'].slice(1)]);
       assert.deepEqual(checkHero(t, rules), [], `${sub}: ${id}`);
@@ -292,4 +301,42 @@ test('покровители «Книги игрока»: Исчадие, Арх
   const a = run(at('archfey', 1).hero, [{ t: 'use', act: 'fey-presence' }]);
   assert.ok(refused(a.hero, { t: 'use', act: 'fey-presence' }));
   run(run(a.hero, [{ t: 'rest.short', hd: 0 }]).hero, [{ t: 'use', act: 'fey-presence' }]);
+});
+
+test('покровители других книг: Бессмертный, Небожитель, Ведьмовской клинок, Глубинный, Гений, Нежить', () => {
+  // Бессмертный: Уход за умирающим известен сверх счёта; Неразрушимая жизнь — 1к8 + уровень колдуна бонусным действием
+  const u = at('undying', 14).hero;
+  assert.ok(derive(u, rules).spells.some((/** @type {any} */ s) => s.id === 'spare-the-dying'));
+  const hurt = structuredClone(u);
+  hurt.state.hp.cur = 1;
+  assert.equal(run(hurt, [{ t: 'use', act: 'indestructible-life' }], [5]).hero.state.hp.cur, 1 + 5 + 14);
+  // Небожитель: запас к6 = 1 + уровень колдуна; Сияющая душа — сопротивление излучению
+  const c = derive(at('celestial', 6).hero, rules);
+  assert.equal(c.res['healing-light'].max, 7);
+  assert.ok(c.defense.res.includes('rad'));
+  assert.ok(['sacred-flame', 'light'].every((id) => c.spells.some((/** @type {any} */ s) => s.id === id)));
+  // Ведьмовской клинок: средние доспехи, щиты, воинское оружие; проклятие раз до короткого отдыха; смерть проклятого — уровень + Харизма хитов
+  const hx = at('hexblade', 5).hero;
+  const hs = derive(hx, rules);
+  const cursed = run(hx, [{ t: 'use', act: 'hexblades-curse' }]);
+  assert.ok(refused(cursed.hero, { t: 'use', act: 'hexblades-curse' }));
+  const low = structuredClone(cursed.hero);
+  low.state.hp.cur = 1;
+  assert.equal(run(low, [{ t: 'use', act: 'hexblades-curse-kill' }]).hero.state.hp.cur, 1 + 5 + hs.mod.cha);
+  // проклятие Ведьмовского клинка открывает воззвания проклятий
+  assert.ok(rules.options.get('relentless-hex')?.pre);
+  // Глубинный: плавание 40, дыхание под водой; с 6 — сопротивление холоду
+  const fa = derive(at('fathomless', 6).hero, rules);
+  assert.equal(fa.speed.swim, 40);
+  assert.ok(fa.defense.res.includes('cold'));
+  // Гений: вид гения выбран; с 6 — сопротивление его виду урона
+  const g = at('genie', 6).hero;
+  const kind = g.build.lv[0].picks['genie-kind'];
+  assert.ok(kind, 'вид гения выбран на 1 уровне');
+  const dmg = { 'genie-dao': 'blunt', 'genie-djinni': 'snd', 'genie-efreeti': 'fire', 'genie-marid': 'cold' }[[kind].flat()[0]];
+  assert.ok(derive(g, rules).defense.res.includes(dmg), `сопротивление ${dmg}`);
+  // Нежить: Облик ужаса — временные хиты 1к10 + уровень колдуна, иммунитет к испугу; раз за бонус мастерства до продолжительного отдыха
+  const d = run(at('undead', 1).hero, [{ t: 'use', act: 'form-of-dread' }], [4]);
+  assert.equal(d.hero.state.hp.temp, 4 + 1);
+  assert.ok(derive(d.hero, rules).defense.cimm.includes('frightened'));
 });
