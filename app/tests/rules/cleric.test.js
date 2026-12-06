@@ -33,10 +33,18 @@ const DOMAIN_SPELLS = {
   'tempest-domain': ['fog-cloud', 'thunderwave', 'gust-of-wind', 'shatter', 'call-lightning', 'sleet-storm', 'control-water', 'ice-storm', 'destructive-wave', 'insect-plague'],
   'trickery-domain': ['charm-person', 'disguise-self', 'mirror-image', 'pass-without-trace', 'blink', 'dispel-magic', 'dimension-door', 'polymorph', 'dominate-person', 'modify-memory'],
   'war-domain': ['divine-favor', 'shield-of-faith', 'magic-weapon', 'spiritual-weapon', 'crusaders-mantle', 'spirit-guardians', 'freedom-of-movement', 'stoneskin', 'flame-strike', 'hold-monster'],
+  // DMG стр. 96, SCAG стр. 125, XGE стр. 18–20, TCE стр. 31–35
+  'death-domain': ['false-life', 'ray-of-sickness', 'blindness-deafness', 'ray-of-enfeeblement', 'animate-dead', 'vampiric-touch', 'blight', 'death-ward', 'antilife-shell', 'cloudkill'],
+  'arcana-domain': ['detect-magic', 'magic-missile', 'magic-weapon', 'nystuls-magic-aura', 'dispel-magic', 'magic-circle', 'arcane-eye', 'leomunds-secret-chest', 'planar-binding', 'teleportation-circle'],
+  'forge-domain': ['identify', 'searing-smite', 'heat-metal', 'magic-weapon', 'elemental-weapon', 'protection-from-energy', 'fabricate', 'wall-of-fire', 'animate-objects', 'creation'],
+  'grave-domain': ['bane', 'false-life', 'gentle-repose', 'ray-of-enfeeblement', 'revivify', 'vampiric-touch', 'blight', 'death-ward', 'antilife-shell', 'raise-dead'],
+  'order-domain': ['command', 'heroism', 'hold-person', 'zone-of-truth', 'mass-healing-word', 'slow', 'compulsion', 'locate-creature', 'commune', 'dominate-person'],
+  'peace-domain': ['heroism', 'sanctuary', 'aid', 'warding-bond', 'beacon-of-hope', 'sending', 'aura-of-purity', 'otilukes-resilient-sphere', 'greater-restoration', 'rarys-telepathic-bond'],
+  'twilight-domain': ['faerie-fire', 'sleep', 'moonbeam', 'see-invisibility', 'aura-of-vitality', 'leomunds-tiny-hut', 'aura-of-life', 'greater-invisibility', 'circle-of-power', 'mislead'],
 };
 const DOMAINS = Object.keys(DOMAIN_SPELLS);
-/** Домены с тяжёлыми доспехами (PHB). */
-const HEAVY = ['life-domain', 'nature-domain', 'tempest-domain', 'war-domain'];
+/** Домены с тяжёлыми доспехами. */
+const HEAVY = ['life-domain', 'nature-domain', 'tempest-domain', 'war-domain', 'forge-domain', 'order-domain', 'twilight-domain'];
 
 /** Лист жреца домена sub на уровне L (Мудрость 15 весь путь). @param {string} sub @param {number} L */
 function at(sub, L) {
@@ -68,7 +76,7 @@ const rollOf = (r, id) => r.events.find((/** @type {any} */ e) => e.t === 'roll'
 test('в rules/2014 жрец и домены; подставной набор без ошибок', () => {
   const b = rules2014();
   assert.ok(b.classes.some((/** @type {any} */ c) => c.id === 'cleric'));
-  assert.deepEqual(b.subclasses.filter((/** @type {any} */ s) => s.cls === 'cleric').map((/** @type {any} */ s) => s.id).slice(0, 7), DOMAINS);
+  assert.deepEqual(b.subclasses.filter((/** @type {any} */ s) => s.cls === 'cleric').map((/** @type {any} */ s) => s.id), DOMAINS);
   assert.deepEqual(checkRules(bundle), []);
 });
 
@@ -244,4 +252,61 @@ test('Божественное вмешательство: с 10 уровня, �
   const r = run(hero, [{ t: 'use', act: 'divine-intervention' }], [7]);
   assert.ok(r.events.some((/** @type {any} */ e) => e.t === 'roll' && e.dice.some((/** @type {any} */ d) => d.d === 100)));
   assert.equal(refused(r.hero, { t: 'use', act: 'divine-intervention' }), 'used');
+});
+
+test('Смерть: Касание смерти 5 + 2 × уровень; Жнец — заговор некромантии любого класса; некротика не смягчается', () => {
+  const { hero, sh } = at('death-domain', 6);
+  const r = run(hero, [{ t: 'use', act: 'touch-of-death' }]);
+  assert.ok(r.events.some((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'dmg' && e.total === 5 + 12));
+  const cantrip = hero.build.lv[0].picks['reaper-cantrip'][0];
+  assert.equal(rules.spells.get(cantrip).school, 'necromancy');
+  assert.deepEqual(sh.defense.ignoreRes, ['necro'], 'Неотвратимое разрушение');
+});
+
+test('Магия: владение Магией, два заговора волшебника сверх счёта; Магическое мастерство — по заклинанию 6–9 круга', () => {
+  const one = at('arcana-domain', 1);
+  assert.ok(one.sh.skills.arcana.prof);
+  assert.equal(one.hero.build.lv[0].picks['arcane-initiate-cantrips'].length, 2);
+  assert.equal(one.sh.spellcasting.find((/** @type {any} */ x) => x.cls === 'cleric').cantrips.max, 3);
+  const top = at('arcana-domain', 17);
+  const picks = top.hero.build.lv[16].picks;
+  for (const l of [6, 7, 8, 9]) {
+    const id = picks[`arcane-mastery-${l}`][0];
+    assert.equal(rules.spells.get(id).lvl, l);
+    assert.ok(top.sh.spells.some((/** @type {any} */ s) => s.id === id && s.how === 'prepared'), `${id} всегда подготовлено`);
+  }
+});
+
+test('Кузня: сопротивление огню и +1 КД в тяжёлом доспехе на 6; на 17 иммунитет к огню', () => {
+  // учебный герой — тифлинг: огню он сопротивляется и так; Душа кузни видна в списке умений
+  assert.ok(at('forge-domain', 6).sh.feats.some((/** @type {any} */ f) => (f.id ?? f) === 'soul-of-the-forge'));
+  assert.deepEqual(at('forge-domain', 16).sh.defense.imm, []);
+  assert.deepEqual(at('forge-domain', 17).sh.defense.imm, ['fire']);
+  const h = structuredClone(at('forge-domain', 6).hero);
+  h.bag.items = [{ uid: 'a1', id: 'chain-mail', n: 1, eq: 'armor' }];
+  const plate = derive(h, rules);
+  const h5 = structuredClone(at('forge-domain', 5).hero);
+  h5.bag.items = [{ uid: 'a1', id: 'chain-mail', n: 1, eq: 'armor' }];
+  assert.equal(plate.ac - derive(h5, rules).ac, 1, 'Душа кузни: +1 к КД в тяжёлом доспехе');
+});
+
+test('Упокоение: «Уход за умирающим» сверх заговоров; Глаза могилы = Мудрость раз', () => {
+  const { sh } = at('grave-domain', 1);
+  assert.ok(sh.spells.some((/** @type {any} */ s) => s.id === 'spare-the-dying'));
+  assert.equal(sh.spellcasting.find((/** @type {any} */ x) => x.cls === 'cleric').cantrips.max, 3);
+  assert.equal(sh.res['eyes-of-the-grave'].max, 2);
+});
+
+test('Мир: Ободряющая связь = бонус мастерства раз; Бальзам мира 2к6 + Мудрость', () => {
+  const { hero, sh } = at('peace-domain', 5);
+  assert.equal(sh.res['emboldening-bond'].max, 3);
+  const r = run(hero, [{ t: 'use', act: 'balm-of-peace' }], [3, 4]);
+  assert.ok(r.events.some((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'heal' && e.total === 3 + 4 + 2));
+});
+
+test('Сумерки: тёмное зрение 300 футов; Сумеречное святилище 1к6 + уровень временных хитов', () => {
+  const { hero, sh } = at('twilight-domain', 2);
+  assert.equal(sh.senses?.darkvision ?? sh.sense?.darkvision, 300);
+  const r = run(hero, [{ t: 'use', act: 'twilight-sanctuary' }], [4]);
+  assert.ok(r.events.some((/** @type {any} */ e) => e.t === 'roll' && e.total === 4 + 2));
 });

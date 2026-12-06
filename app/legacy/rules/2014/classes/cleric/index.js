@@ -2,5 +2,6 @@
 // Исходник: rules/2014/classes/cleric/index.js
 import { cleric } from './class.js';
 import { domainsPhb } from './domains-phb.js';
+import { domainsOther } from './domains-other.js';
 export { cleric };
-export const clericDomains = [...domainsPhb];
+export const clericDomains = [...domainsPhb, ...domainsOther];

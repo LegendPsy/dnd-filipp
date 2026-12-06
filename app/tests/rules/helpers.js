@@ -189,9 +189,11 @@ export function autoPick(hero, rules, due, maxLvl) {
       // названные заклинания (Мистический лучник: «Фокусы» или «Искусство друидов») — из них; иначе учебные заглушки
       const lvOk = (/** @type {any} */ s) => (Array.isArray(lv) ? lv.includes(s.lvl) : s.lvl >= 1 && s.lvl <= maxLvl);
       // школа (Жнец: заговор некромантии) — учебные заглушки все воплощения, тогда берутся настоящие заклинания этой школы
-      const school = typeof f.spells.school === 'string' ? f.spells.school : null;
+      // список школ без воплощения (учебных заглушек там нет) — настоящие заклинания этих школ
+      const school = [f.spells.school].flat().filter(Boolean);
+      const realSchool = school.length && !school.includes('evocation');
       const want = f.spells.ids ? (/** @type {any} */ s) => f.spells.ids.includes(s.id)
-        : school ? (/** @type {any} */ s) => s.school === school && lvOk(s) && (!f.spells.lists || f.spells.lists.some((/** @type {string} */ l) => s.lists.includes(l)))
+        : realSchool ? (/** @type {any} */ s) => school.includes(s.school) && lvOk(s) && (!f.spells.lists || f.spells.lists.some((/** @type {string} */ l) => s.lists.includes(l)))
           : (/** @type {any} */ s) => /^tst-/.test(s.id) && lvOk(s);
       const pool = [...rules.spells.values()].filter(want).sort((/** @type {any} */ a, /** @type {any} */ b) => b.lvl - a.lvl || a.id.localeCompare(b.id));
       picks[d.id] = pool.filter((s) => !taken.has(s.id)).slice(0, d.n).map((s) => s.id);
