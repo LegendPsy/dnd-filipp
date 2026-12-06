@@ -159,6 +159,7 @@ export {};
  * @property {Form} [form]
  * @property {Num} [rep]         сколько раз (лучи, дротики)
  * @property {Id} [spell]        действие накладывает это заклинание
+ * @property {string} [ab]       (у действия со spell) характеристика заклинания, если своего заклинательства нет: Сл 8 + бонус мастерства + она (монах)
  * @property {Num} [slot]        каким кругом
  * @property {Alter[]} [alter]
  * @property {string} [hook]     особая механика кодом (редко)

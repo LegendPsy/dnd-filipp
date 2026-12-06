@@ -182,7 +182,10 @@ function hurt(c, n, crit, hit = {}) {
   }
   // Непоколебимая стойкость и подобное: вместо 0 остаётся 1
   // условие умения (Непреклонная ярость — только в Ярости: act:rage) решено в листе: view.ok
-  const keep = c.sheet().acts.find((/** @type {any} */ a) => a.hook === 'relentless' && a.ok !== false && a.res && (c.sheet().res[a.res]?.left ?? 0) > 0 && keepOk(c, a, crit, hit.type));
+  // запас — использования умения или цена из общего запаса («Власть над смертью» монаха: 1 ци)
+  const resOf = (/** @type {any} */ a) => a.res ?? (a.pay || []).find((/** @type {any} */ p) => typeof p.res === 'string')?.res;
+  const found = c.sheet().acts.find((/** @type {any} */ a) => a.hook === 'relentless' && a.ok !== false && resOf(a) && (c.sheet().res[resOf(a)]?.left ?? 0) > 0 && keepOk(c, a, crit, hit.type));
+  const keep = found ? { ...found, res: resOf(found) } : undefined;
   if (keep && keep.save && !graveSave(c, keep, hit.taken ?? n)) {
     hp.cur = 0;
     zero(c);

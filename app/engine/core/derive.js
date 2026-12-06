@@ -758,6 +758,17 @@ export function derive(hero, rulesIn, opt = {}) {
 
   // ——— атаки ———
   const critRange = least('crit.range') ?? 20;
+  // Боевые искусства монаха (martial.die): оружие монаха — короткий меч и простое рукопашное без «двуручного» и «тяжёлого»,
+  // плюс названные умениями (monk.weapon.<оружие>: Посвящённое оружие, оружие кэнсэя). Работает без доспеха и щита
+  // (условие у самого изменения) и только когда в руках нет ничего, кроме оружия монаха.
+  /** @param {any} x */
+  const monkWeapon = (x) => {
+    const wp = x.weapon;
+    const id = x.rec?.id ?? x.base?.id;
+    const props = new Set(wp.props || []);
+    return id === 'shortsword' || (wp.cat === 'simple' && wp.range === 'melee' && !props.has('two-handed') && !props.has('heavy')) || (!!id && flag(`monk.weapon.${id}`));
+  };
+  const martialDie = heldWeapons.every(monkWeapon) ? most('martial.die') : undefined;
   /** @type {any[]} */
   const attacks = [];
   for (const x of items) {
@@ -768,6 +779,8 @@ export function derive(hero, rulesIn, opt = {}) {
     const hand = x.it.eq === 'off' ? 'off' : x.it.eq === 'both' ? 'both' : x.it.eq === 'main' ? 'main' : undefined;
     const opts = [range === 'ranged' ? 'dex' : 'str'];
     if (props.has('finesse')) opts.push(range === 'ranged' ? 'str' : 'dex');
+    const monkArts = !!martialDie && monkWeapon(x);
+    if (monkArts && !opts.includes('dex')) opts.push('dex');
     let ab = opts.reduce((best, a) => (mod[a] > mod[best] ? a : best), opts[0]);
     let abv = mod[ab];
     // умение «вместо Силы — своя характеристика» (Дубинка друида): только рукопашное
@@ -794,6 +807,8 @@ export function derive(hero, rulesIn, opt = {}) {
     let die = toDice(hand === 'both' && wp.vers ? wp.vers : wp.d, {});
     const minDie = range === 'melee' ? most('weapon.die') : undefined;
     if (minDie && die.dice.length === 1 && die.dice[0].d < minDie) die = { dice: [{ n: die.dice[0].n, d: minDie }], k: die.k };
+    // кость Боевых искусств вместо обычной, если она больше
+    if (monkArts && martialDie && die.dice.length === 1 && die.dice[0].n === 1 && die.dice[0].d < martialDie) die = { dice: [{ n: 1, d: martialDie }], k: die.k };
     const offNoMod = hand === 'off' && !flag('dmg.offhand.mod');
     const abDmg = offNoMod ? Math.min(0, abv) : abv;
     attacks.push({
@@ -808,16 +823,19 @@ export function derive(hero, rulesIn, opt = {}) {
   }
   {
     // безоружный удар: 1 + Сила, владение есть всегда
+    // Боевые искусства: Ловкость вместо Силы и своя кость; unarmed.ab.<хар> — ещё характеристика на выбор (Руки астрального «я»: Мудрость)
+    const abOpts = ['str', ...(martialDie ? ['dex'] : []), ...D.ABILITIES.filter((a) => flag(`unarmed.ab.${a}`))];
+    const uab = abOpts.reduce((best, a) => (mod[a] > mod[best] ? a : best), 'str');
     /** @type {RollCtx} */
-    const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: 'str', prof: true, type: ['blunt'] };
+    const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: ['blunt'] };
     const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
-    const ud = most('unarmed.die', ctx);
+    const ud = Math.max(most('unarmed.die', ctx) ?? 0, martialDie ?? 0) || undefined;
     attacks.push({
-      with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5, ab: 'str', prof: true,
-      hit: mod.str + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
-      // кость безоружного удара («Рукопашный бой»: к6, без оружия и щита к8); без неё урон 1 + Сила
-      dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod.str + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
-        : diceText({ dice: [], k: Math.max(0, 1 + mod.str + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
+      with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5, ab: uab, prof: true,
+      hit: mod[uab] + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
+      // кость безоружного удара («Рукопашный бой»: к6, без оружия и щита к8; Боевые искусства монаха); без неё урон 1 + Сила
+      dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
+        : diceText({ dice: [], k: Math.max(0, 1 + mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
       t: 'blunt', crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
     });
   }

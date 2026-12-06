@@ -514,6 +514,11 @@ export function cast(c, cmd) {
       const sc = sh.spellcasting.find((/** @type {any} */ x) => x.cls === c.viaAct.cls);
       if (sc) entry = { id: rec.id, cls: sc.cls, ab: sc.ab, dc: sc.dc, atk: sc.atk };
     }
+    // умение класса без заклинательства (монах за ци): Сл 8 + бонус мастерства + характеристика умения, атака — бонус + она же
+    if (!entry && c.viaAct.ab) {
+      const m = sh.mod[c.viaAct.ab];
+      entry = { id: rec.id, ab: c.viaAct.ab, dc: 8 + sh.pb + m, atk: sh.pb + m };
+    }
     slot = c.viaAct.slot ?? rec.lvl;
   } else {
     // ритуал прямо из книги заклинаний, без подготовки (волшебник: cast.ritual 'book')
@@ -1111,7 +1116,7 @@ export function use(c, cmd) {
   if ((raw.alter || []).some((/** @type {any} */ a) => a.k === 'heal.reroll')) rerollHeal(c, opts);
   if (raw.form) enterForm(c, raw, view, opts.creature);
   if (raw.spell) {
-    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined };
+    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab };
     cast(c, { t: 'cast', spell: raw.spell, opts: opts.spell });
     c.viaAct = null;
   }
