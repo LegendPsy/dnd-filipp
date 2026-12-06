@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '34d4a4b2e43c';
+const VERSION = '4536f048a71f';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -69,7 +69,7 @@ const FILES = {
  "engine/create/scores.js": "10b78fcf38b64fcc",
  "engine/create/steps.js": "a0a8b1cd262f860d",
  "engine/format/check.js": "c8e386c675976bca",
- "engine/format/dict.js": "dacb48583aceb09b",
+ "engine/format/dict.js": "62bc648a05eaefa9",
  "engine/format/formula.js": "f75659e0dc4fb54f",
  "engine/format/hero.js": "b6a578f2ded68411",
  "engine/format/messages.js": "887f6ea72b376721",
@@ -77,11 +77,11 @@ const FILES = {
  "engine/fx/status.js": "660ad2bb6973f0cf",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "07ead2bb9dd6cdbe",
+ "engine/shell/loadmap.js": "eb2332c3a4030b9e",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "26536c7992cd952f",
+ "engine/shell/version.js": "25080a3504c86a4c",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -143,9 +143,10 @@ const FILES = {
  "rules/2014/classes/ranger/class.js": "08f7ff154715913c",
  "rules/2014/classes/ranger/index.js": "698df7c83d990f47",
  "rules/2014/classes/ranger/parts.js": "328cbd0901441513",
+ "rules/2014/classes/rogue/archetypes-other.js": "fb685952bf3043e3",
  "rules/2014/classes/rogue/archetypes-phb.js": "b7aa760aace3e9ec",
  "rules/2014/classes/rogue/class.js": "eec0c3730fe75532",
- "rules/2014/classes/rogue/index.js": "e4f5c61b9dc3f4a8",
+ "rules/2014/classes/rogue/index.js": "bc97411de4c42989",
  "rules/2014/classes/rogue/parts.js": "6b0f037da55dfd20",
  "rules/2014/classes/sorcerer/class.js": "249bd2df9a11a0fe",
  "rules/2014/classes/sorcerer/index.js": "2a25ef530f99e014",
