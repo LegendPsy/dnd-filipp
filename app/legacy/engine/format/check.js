@@ -648,10 +648,14 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', ...DO_FIELDS];
 function act(r, path, a, ctx) {
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
         return;
+    if (a.ab !== undefined && !a.spell)
+        r.add(path + '.ab', 'ab у действия — только вместе со spell');
+    if (a.ab !== undefined)
+        oneOf(r, path + '.ab', a.ab, D.ABILITIES, 'характеристика');
     if (!ID.test(a.id))
         r.add(path + '.id', `id «${a.id}» не по форме`);
     time(r, path + '.cost', a.cost);

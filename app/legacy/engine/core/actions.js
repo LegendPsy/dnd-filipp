@@ -507,6 +507,10 @@ export function cast(c, cmd) {
             if (sc)
                 entry = { id: rec.id, cls: sc.cls, ab: sc.ab, dc: sc.dc, atk: sc.atk };
         }
+        if (!entry && c.viaAct.ab) {
+            const m = sh.mod[c.viaAct.ab];
+            entry = { id: rec.id, ab: c.viaAct.ab, dc: 8 + sh.pb + m, atk: sh.pb + m };
+        }
         slot = (_b = c.viaAct.slot) !== null && _b !== void 0 ? _b : rec.lvl;
     }
     else {
@@ -1119,7 +1123,7 @@ export function use(c, cmd) {
     if (raw.form)
         enterForm(c, raw, view, opts.creature);
     if (raw.spell) {
-        c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined };
+        c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab };
         cast(c, { t: 'cast', spell: raw.spell, opts: opts.spell });
         c.viaAct = null;
     }

@@ -154,7 +154,9 @@ function hurt(c, n, crit, hit = {}) {
         hp.cur = 0;
         return die(c, 'massive');
     }
-    const keep = c.sheet().acts.find((a) => { var _a, _b; return a.hook === 'relentless' && a.ok !== false && a.res && ((_b = (_a = c.sheet().res[a.res]) === null || _a === void 0 ? void 0 : _a.left) !== null && _b !== void 0 ? _b : 0) > 0 && keepOk(c, a, crit, hit.type); });
+    const resOf = (a) => { var _a, _b; return (_a = a.res) !== null && _a !== void 0 ? _a : (_b = (a.pay || []).find((p) => typeof p.res === 'string')) === null || _b === void 0 ? void 0 : _b.res; };
+    const found = c.sheet().acts.find((a) => { var _a, _b; return a.hook === 'relentless' && a.ok !== false && resOf(a) && ((_b = (_a = c.sheet().res[resOf(a)]) === null || _a === void 0 ? void 0 : _a.left) !== null && _b !== void 0 ? _b : 0) > 0 && keepOk(c, a, crit, hit.type); });
+    const keep = found ? { ...found, res: resOf(found) } : undefined;
     if (keep && keep.save && !graveSave(c, keep, (_f = hit.taken) !== null && _f !== void 0 ? _f : n)) {
         hp.cur = 0;
         zero(c);
