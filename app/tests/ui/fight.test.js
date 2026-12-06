@@ -81,6 +81,16 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
 test('бой: ход, цели, атака заклинанием, меня ранили, отмена — через ядро', async () => {
   const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
   const ctx = await browser.newContext(phone.options);
+  // кубик без 1 и 20 на к20: на естественной 1 нет кнопки урона, и проверка падала раз в 20 запусков
+  await ctx.addInitScript(() => {
+    let k = 0;
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (/** @type {any} */ a) => {
+      if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+      a[0] = 10 + (k++ % 7);
+      return a;
+    };
+  });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(url);
