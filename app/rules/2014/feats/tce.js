@@ -1,5 +1,7 @@
 // Черты «Котла Таши со всякой всячиной» (15). Цифры сверены с английской книгой (стр. 79–81), названия — dnd.su.
 
+import { FIGHTER_STYLES } from '../options/fighting-styles.js';
+
 import { AB6, ALL_LISTS, half, sp, cantrip, spellPick, expertise } from './parts.js';
 
 /** @type {any[]} */
@@ -22,7 +24,7 @@ export const tce = [
     spells: [sp('misty-step', '$fey-touched', 'long')],
     choose: [spellPick('fey-touched-spell', 'Заклинание 1 круга (прорицание или очарование)', { lists: ALL_LISTS, lvl: [1], school: ['divination', 'enchantment'] }, { ab: '$fey-touched', use: 'long' })] },
   { id: 'fighting-initiate', n: 'Посвящённый в боевое искусство', en: 'Fighting Initiate', book: 'tce', page: 80, pre: { prof: 'weapon.martial' },
-    choose: [{ id: 'fighting-initiate-style', n: 'Боевой стиль', from: { grp: 'fighting-style' }, swap: 'asi' }],
+    choose: [{ id: 'fighting-initiate-style', n: 'Боевой стиль', from: { grp: 'fighting-style', only: FIGHTER_STYLES }, swap: 'asi' }],
     note: 'стиль, которого у вас ещё нет; на уровне с увеличением характеристик можно заменить' },
   { id: 'gunner', n: 'Знаток огнестрельного оружия', en: 'Gunner', book: 'tce', page: 80, asi: half('dex'),
     note: 'владение огнестрельным оружием; свойство «перезарядка» не мешает; враг в 5 футах не даёт помехи на дальнобойные атаки' },

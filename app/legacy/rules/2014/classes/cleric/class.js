@@ -45,7 +45,7 @@ export const cleric = {
         },
         {
             id: 'channel-divinity', n: 'Божественный канал', en: 'Channel Divinity',
-            res: [{ id: 'channel-divinity', n: 'Божественный канал', max: 'step(clvl, 2:1, 6:2, 18:3)', on: 'short' }],
+            res: [{ id: 'channel-divinity', n: 'Божественный канал', max: 'step(clvl, 2:1, 6:2, 18:3)', on: 'short', share: true }],
         },
         {
             id: 'turn-undead', n: 'Божественный канал: Изгнание нежити', en: 'Channel Divinity: Turn Undead',

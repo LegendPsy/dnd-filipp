@@ -30,4 +30,10 @@ export const fightingStyles = [
         mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.die', v: 8, if: 'wield:none & !shield' }],
         acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое ты держишь в захвате' }],
     }, { book: 'tce', page: 42 }),
+    style('blessed-warrior', 'Благословенный воин', 'Blessed Warrior', {
+        choose: [{ id: 'blessed-warrior-cantrips', n: 'Два заговора жреца', from: { spells: { lists: ['cleric'], lvl: [0] } }, count: 2, ab: 'cha', swap: 'level' }],
+    }, { book: 'tce', page: 53 }),
 ];
+export const FIGHTER_STYLES = ['archery', 'defense', 'dueling', 'great-weapon-fighting', 'protection', 'two-weapon-fighting',
+    'blind-fighting', 'interception', 'superior-technique', 'thrown-weapon-fighting', 'unarmed-fighting'];
+export const PALADIN_STYLES = ['defense', 'dueling', 'great-weapon-fighting', 'protection', 'blessed-warrior', 'blind-fighting', 'interception'];

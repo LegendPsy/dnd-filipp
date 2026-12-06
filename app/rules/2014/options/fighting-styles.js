@@ -1,7 +1,8 @@
 // Боевые стили воина (группа «fighting-style»). Редакция 2014: шесть из «Книги игрока» (стр. 72, все в SRD 5.1)
 // и пять необязательных из «Котла Таши» (стр. 41–42, нужно house.opt.tce). Внесено заново из правил (этап F, воин).
 // Сверка: английский оригинал (зеркало 5etools, optionalfeatures, featureType FS:F). Один стиль дважды не берут.
-// Паладин и следопыт берут стили из этой же группы, но не все: их треды ограничат выбор списком only.
+// Паладин и следопыт берут стили из этой же группы, но не все: выбор ограничен списком only (FIGHTER_STYLES, PALADIN_STYLES).
+// «Благословенный воин» (TCE) — только паладину; воин и черта «Посвящённый в боевое искусство» берут стили воина.
 
 /**
  * @param {string} id @param {string} n @param {string} en @param {any} body @param {{book?: string, page?: number}} [more]
@@ -50,4 +51,16 @@ export const fightingStyles = [
     mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.die', v: 8, if: 'wield:none & !shield' }],
     acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое ты держишь в захвате' }],
   }, { book: 'tce', page: 42 }),
+  // паладин, «Котёл Таши» (стр. 53): два заговора жреца; для вас это заклинания паладина, базовая характеристика — Харизма;
+  // на каждом новом уровне паладина один можно заменить другим заговором жреца
+  style('blessed-warrior', 'Благословенный воин', 'Blessed Warrior', {
+    choose: [{ id: 'blessed-warrior-cantrips', n: 'Два заговора жреца', from: { spells: { lists: ['cleric'], lvl: [0] } }, count: 2, ab: 'cha', swap: 'level' }],
+  }, { book: 'tce', page: 53 }),
 ];
+
+/** Стили воина (PHB стр. 72, TCE стр. 41–42): их же берут Чемпион и черта «Посвящённый в боевое искусство». */
+export const FIGHTER_STYLES = ['archery', 'defense', 'dueling', 'great-weapon-fighting', 'protection', 'two-weapon-fighting',
+  'blind-fighting', 'interception', 'superior-technique', 'thrown-weapon-fighting', 'unarmed-fighting'];
+
+/** Стили паладина (PHB стр. 84, TCE стр. 53). */
+export const PALADIN_STYLES = ['defense', 'dueling', 'great-weapon-fighting', 'protection', 'blessed-warrior', 'blind-fighting', 'interception'];

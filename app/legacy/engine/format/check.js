@@ -939,8 +939,10 @@ function feature(r, path, f, ctx, want = {}) {
     if (f.res !== undefined) {
         f.res.forEach((x, i) => {
             const p = `${path}.res[${i}]`;
-            if (!shape(r, p, x, ['id', 'n', 'max', 'on'], ['die']))
+            if (!shape(r, p, x, ['id', 'n', 'max', 'on'], ['die', 'share']))
                 return;
+            if (x.share !== undefined && x.share !== true)
+                r.add(p + '.share', 'только true');
             if (!ID.test(x.id))
                 r.add(p + '.id', 'id не по форме');
             num(r, p + '.max', x.max, ctx, { dice: false });
@@ -1552,9 +1554,10 @@ export function checkRules(bundle) {
     const resSeen = new Map();
     eachFeature(bundle, (f, owner) => {
         for (const x of f.res || []) {
-            if (resSeen.has(x.id))
-                r.add(`${owner.kind} ${owner.id}`, `ресурс «${x.id}» уже есть у ${resSeen.get(x.id)}`);
-            resSeen.set(x.id, `${owner.kind} ${owner.id}`);
+            const prev = resSeen.get(x.id);
+            if (prev && !(x.share && prev.share))
+                r.add(`${owner.kind} ${owner.id}`, `ресурс «${x.id}» уже есть у ${prev.at}`);
+            resSeen.set(x.id, { at: `${owner.kind} ${owner.id}`, share: !!x.share });
         }
     });
     for (const c of bundle.classes || [])

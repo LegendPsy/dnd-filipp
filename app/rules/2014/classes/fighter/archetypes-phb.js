@@ -2,6 +2,8 @@
 // Внесено заново из правил (этап F, воин). Сверка: английский оригинал (зеркало 5etools, class-fighter.json, источник PHB),
 // таблица «Мистический рыцарь» (заговоры, известные заклинания, ячейки) — тот же источник; проверка в tests/rules/fighter.test.js.
 
+import { FIGHTER_STYLES } from '../../options/fighting-styles.js';
+
 const FIGHTER = 'fighter';
 
 /** @type {any} */
@@ -20,7 +22,7 @@ export const champion = {
     // второй боевой стиль (не тот же самый)
     {
       id: 'additional-fighting-style', n: 'Дополнительный боевой стиль', en: 'Additional Fighting Style',
-      choose: [{ id: 'champion-style', n: 'Второй боевой стиль', from: { grp: 'fighting-style' }, swap: 'asi-tce' }],
+      choose: [{ id: 'champion-style', n: 'Второй боевой стиль', from: { grp: 'fighting-style', only: FIGHTER_STYLES }, swap: 'asi-tce' }],
     },
     // атаки оружием критически попадают на 18–20
     { id: 'superior-critical', n: 'Превосходный критический удар', en: 'Superior Critical', mods: [{ k: 'crit.range', v: 18 }], note: 'только атаки оружием' },

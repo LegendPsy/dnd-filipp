@@ -1,5 +1,6 @@
 // Воин как данные (этап F): rules/2014/classes/fighter/ — класс, десять архетипов всех книг 2014, боевые стили, приёмы, выстрелы, руны.
 // Цифры сверяются с таблицами книги, переписанными руками ниже (FIGHTER_BOOK, EK_BOOK), а не с формулами данных.
+import { FIGHTER_STYLES } from '../../rules/2014/options/fighting-styles.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkRules, makeRules } from '../../engine/format/check.js';
@@ -69,7 +70,10 @@ test('в rules/2014 воин, десять архетипов, 11 боевых �
   const b = rules2014();
   assert.ok(b.classes.some((/** @type {any} */ c) => c.id === 'fighter'));
   assert.deepEqual(b.subclasses.filter((/** @type {any} */ s) => s.cls === 'fighter').map((/** @type {any} */ s) => s.id), ARCHETYPES);
-  assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'fighting-style').length, 11);
+  // 11 стилей воина и «Благословенный воин» паладина (TCE) — в одной группе; воину — только свои (only)
+  assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'fighting-style').length, 12);
+  assert.equal(FIGHTER_STYLES.length, 11);
+  assert.ok(!FIGHTER_STYLES.includes('blessed-warrior'));
   assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'maneuver').length, 23);
   assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'maneuver' && o.book === 'phb').length, 16);
   assert.equal(b.options.filter((/** @type {any} */ o) => o.grp === 'arcane-shot').length, 8);
@@ -270,7 +274,7 @@ test('черты: «Воинский адепт» даёт два приёма �
   assert.equal(ma.choose[0].count, 2);
   assert.equal(ma.res[0].die, 6);
   const fi = b.feats.find((/** @type {any} */ f) => f.id === 'fighting-initiate');
-  assert.deepEqual(fi.choose[0].from, { grp: 'fighting-style' });
+  assert.deepEqual(fi.choose[0].from, { grp: 'fighting-style', only: FIGHTER_STYLES });
 });
 
 /** Сколько выбрано по выбору id за все уровни. @param {any} hero @param {string} id */

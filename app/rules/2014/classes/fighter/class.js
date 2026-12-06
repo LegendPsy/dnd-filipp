@@ -4,6 +4,8 @@
 // Тексты на экран пишет тред текстов; здесь только короткие имена и заметки для разработчика.
 // Таблица класса — бонус мастерства и умения; своих колонок у воина нет (заклинания — у Мистического рыцаря).
 
+import { FIGHTER_STYLES } from '../../options/fighting-styles.js';
+
 /** @type {any} */
 export const fighter = {
   id: 'fighter', n: 'Воин', en: 'Fighter', book: 'phb', page: 70, srd: true,
@@ -44,7 +46,7 @@ export const fighter = {
     {
       // Один стиль из группы; дважды один и тот же нельзя (Чемпион на 10 уровне берёт второй — свой выбор).
       id: 'fighting-style', n: 'Боевой стиль', en: 'Fighting Style',
-      choose: [{ id: 'fighter-style', n: 'Боевой стиль', from: { grp: 'fighting-style' }, swap: 'asi-tce' }],
+      choose: [{ id: 'fighter-style', n: 'Боевой стиль', from: { grp: 'fighting-style', only: FIGHTER_STYLES }, swap: 'asi-tce' }],
     },
     {
       // Бонусным действием в свой ход: 1к10 + уровень воина хитов; возвращается после короткого или продолжительного отдыха.

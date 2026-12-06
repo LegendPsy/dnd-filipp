@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/classes/fighter/class.js
+import { FIGHTER_STYLES } from '../../options/fighting-styles.js';
 export const fighter = {
     id: 'fighter', n: 'Воин', en: 'Fighter', book: 'phb', page: 70, srd: true,
     hd: 10,
@@ -35,7 +36,7 @@ export const fighter = {
     feats: [
         {
             id: 'fighting-style', n: 'Боевой стиль', en: 'Fighting Style',
-            choose: [{ id: 'fighter-style', n: 'Боевой стиль', from: { grp: 'fighting-style' }, swap: 'asi-tce' }],
+            choose: [{ id: 'fighter-style', n: 'Боевой стиль', from: { grp: 'fighting-style', only: FIGHTER_STYLES }, swap: 'asi-tce' }],
         },
         {
             id: 'second-wind', n: 'Второе дыхание', en: 'Second Wind',
