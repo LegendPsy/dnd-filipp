@@ -27,7 +27,7 @@ test('17 заклинаний: по кругам 3, 6, 3, 2, 3; без ошиб�
 });
 
 test('весь список следопыта книг 2014 есть в правилах, ни одного лишнего', () => {
-  // PHB 2014 стр. 211 (46), XGE (9), TCE (3 призыва), FTD (Ашардалонова поступь), AAG (Воздушный пузырь);
+  // PHB 2014 стр. 211 (46), XGE (9), TCE (3 призыва), FTD (Огненная поступь), AAG (Воздушный пузырь);
   // «Котёл Таши» добавляет 11 из PHB необязательно.
   const base = [
     'alarm', 'animal-friendship', 'cure-wounds', 'detect-magic', 'detect-poison-and-disease', 'ensnaring-strike', 'fog-cloud', 'goodberry', 'hail-of-thorns', 'hunters-mark', 'jump', 'longstrider', 'speak-with-animals',

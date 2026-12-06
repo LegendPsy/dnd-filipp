@@ -62,7 +62,7 @@ test('спасброски, виды урона и цели', () => {
   assert.equal(byId('toll-the-dead').save.ab, 'wis');
   assert.equal(byId('negative-energy-flood').dmg[0].t, 'necro');
   assert.equal(byId('dawn').dmg[0].t, 'rad');
-  // Волшебная стрела Джима: три дротика и ещё один за каждый круг выше 1
+  // Выверенная стрела: три дротика и ещё один за каждый круг выше 1
   assert.deepEqual([1, 2, 5].map((slot) => evaluate(byId('jims-magic-missile').tgt.n, { slot })), [3, 4, 7]);
   // Внушение страха: одна цель и ещё одна за круг выше 1; Быстрые друзья: с 3 круга
   assert.deepEqual([1, 3].map((slot) => evaluate(byId('cause-fear').tgt.n, { slot })), [1, 3]);

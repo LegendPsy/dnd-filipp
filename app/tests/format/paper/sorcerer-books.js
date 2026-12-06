@@ -339,9 +339,9 @@ export const moreSpells = [
   sp('detect-thoughts', 'Обнаружение мыслей', 'Detect Thoughts', 2, 'divination', ['bard', 'sorcerer', 'wizard'], { srd: true, range: 'self', comp: 'VSM', dur: '1 min', conc: true }),
   sp('hunger-of-hadar', 'Голод Хадара', 'Hunger of Hadar', 3, 'conjuration', ['warlock'], { range: 150, comp: 'VSM', dur: '1 min', conc: true, area: { shape: 'sphere', size: 20 } }),
   sp('sending', 'Послание', 'Sending', 3, 'evocation', ['bard', 'cleric', 'wizard'], { srd: true, range: 'unlimited', comp: 'VSM', dur: '1 round' }),
-  sp('evards-black-tentacles', 'Эвардовы чёрные щупальца', "Evard's Black Tentacles", 4, 'conjuration', ['wizard'], { srd: true, range: 90, comp: 'VSM', dur: '1 min', conc: true, area: { shape: 'square', size: 20 } }),
+  sp('evards-black-tentacles', 'Чёрные щупальца', "Evard's Black Tentacles", 4, 'conjuration', ['wizard'], { srd: true, range: 90, comp: 'VSM', dur: '1 min', conc: true, area: { shape: 'square', size: 20 } }),
   sp('summon-aberration', 'Призыв духа аберрации', 'Summon Aberration', 4, 'conjuration', ['warlock', 'wizard'], { book: 'tce', range: 90, comp: 'VSM', mat: { gp: 400 }, dur: '1 h', conc: true }),
-  sp('rarys-telepathic-bond', 'Ментальная связь Рэри', "Rary's Telepathic Bond", 5, 'divination', ['wizard'], { srd: true, ritual: true, range: 30, comp: 'VSM', dur: '1 h' }),
+  sp('rarys-telepathic-bond', 'Ментальная связь', "Rary's Telepathic Bond", 5, 'divination', ['wizard'], { srd: true, ritual: true, range: 30, comp: 'VSM', dur: '1 h' }),
   sp('telekinesis', 'Телекинез', 'Telekinesis', 5, 'transmutation', ['sorcerer', 'wizard'], { srd: true, dur: '10 min', conc: true }),
   // «Заводная магия»
   sp('alarm', 'Сигнал тревоги', 'Alarm', 1, 'abjuration', ['artificer', 'ranger', 'wizard'], { srd: true, ritual: true, time: '1 min', range: 30, comp: 'VSM', dur: '8 h' }),
