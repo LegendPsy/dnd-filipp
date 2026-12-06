@@ -61,11 +61,11 @@ export const swords = {
       acts: [
         { id: 'blade-flourish', n: 'Росчерк клинка', cost: 'free', if: 'turn:own', eff: { id: 'blade-flourish', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'когда в свой ход совершаете действие Атака' },
         // урон +кость и КД +выпавшее до начала вашего следующего хода
-        { id: 'defensive-flourish', n: 'Защитный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; выпавшее и к КД до начала вашего следующего хода` },
+        { id: 'defensive-flourish', n: 'Защитный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; выпавшее и к КД до начала вашего следующего хода` },
         // урон +кость цели и любому видимому существу в 5 футах от вас
-        { id: 'slashing-flourish', n: 'Режущий росчерк', cost: 'free', when: 'my-hit', if: 'turn:own', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; столько же урона и другим выбранным существам в 5 футах от вас` },
+        { id: 'slashing-flourish', n: 'Режущий росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; столько же урона и другим выбранным существам в 5 футах от вас` },
         // урон +кость; толкнуть цель на 5 + выпавшее футов, реакцией подойти к ней на ходьбу
-        { id: 'mobile-flourish', n: 'Подвижный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; толкнуть цель на 5 футов + выпавшее, затем реакцией переместиться на ходьбу в 5 футов от неё` },
+        { id: 'mobile-flourish', n: 'Подвижный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; толкнуть цель на 5 футов + выпавшее, затем реакцией переместиться на ходьбу в 5 футов от неё` },
       ],
     },
     { id: 'swords-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
@@ -73,9 +73,9 @@ export const swords = {
       // Росчерк можно делать к6 вместо траты вдохновения.
       id: 'masters-flourish', n: 'Мастерский росчерк', en: "Master's Flourish",
       acts: [
-        { id: 'masters-defensive-flourish', n: 'Защитный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; выпавшее и к КД до начала вашего следующего хода` },
-        { id: 'masters-slashing-flourish', n: 'Режущий росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; столько же урона другим выбранным существам в 5 футах от вас` },
-        { id: 'masters-mobile-flourish', n: 'Подвижный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; толкнуть на 5 футов + выпавшее, реакцией подойти` },
+        { id: 'masters-defensive-flourish', n: 'Защитный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; выпавшее и к КД до начала вашего следующего хода` },
+        { id: 'masters-slashing-flourish', n: 'Режущий росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; столько же урона другим выбранным существам в 5 футах от вас` },
+        { id: 'masters-mobile-flourish', n: 'Подвижный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; толкнуть на 5 футов + выпавшее, реакцией подойти` },
       ],
     },
   ],
@@ -89,7 +89,7 @@ export const whispers = {
     {
       // Попали атакой оружием — потратить вдохновение: ещё 2к6 психической энергией (3к6 с 5 уровня, 5к6 с 10, 8к6 с 15). Раз в раунд, в свой ход.
       id: 'psychic-blades', n: 'Психические клинки', en: 'Psychic Blades',
-      acts: [{ id: 'psychic-blades', n: 'Психические клинки', cost: 'free', when: 'my-hit', if: 'turn:own', use: { n: 1, on: 'round' }, pay: BI, dmg: [{ d: '(step(clvl, 3:2, 5:3, 10:5, 15:8))d6', t: 'psy' }], note: 'только атака оружием, раз в раунд в свой ход' }],
+      acts: [{ id: 'psychic-blades', n: 'Психические клинки', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', use: { n: 1, on: 'round' }, pay: BI, dmg: [{ d: '(step(clvl, 3:2, 5:3, 10:5, 15:8))d6', t: 'psy' }], note: 'только атака оружием, раз в раунд в свой ход' }],
     },
     {
       // Наедине с гуманоидом не меньше минуты: спасбросок Мудрости или испуган вами (или другим по вашему выбору) на час. Раз до короткого отдыха.

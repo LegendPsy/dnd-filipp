@@ -419,7 +419,7 @@ export const IF = {
   ally: { kind: 'ask', values: ['near'], n: 'союзник рядом с целью' },
   terrain: { kind: 'ask', values: 'any', n: 'местность' },
   moved: { kind: 'ask', values: ['half', 'none'], n: 'в этот ход переместились не больше чем на половину скорости / не перемещались' },
-  item: { kind: 'ask', values: ['magic', 'infused', 'alchemist'], n: 'бросок волшебной вещью / вещью с вашим вливанием / заклинание через инструменты алхимика (изобретатель)' },
+  item: { kind: 'ask', values: ['magic', 'infused', 'alchemist', 'pact'], n: 'бросок волшебной вещью / вещью с вашим вливанием / заклинание через инструменты алхимика (изобретатель) / оружием договора (колдун)' },
 };
 
 /**
@@ -586,7 +586,7 @@ export const COMMANDS = {
   // mode: 'hit' (по умолчанию) — бросок атаки; 'dmg' — урон после попадания; 'crit' — урон критического попадания.
   // slot и type — для урона заклинания с атакой: каким кругом наложено, какой вид урона выбран.
   // meta — только ['empowered'] при броске урона заклинания с атакой (Усиленное заклинание).
-  attack: { n: 'атака оружием, заклинанием или существом', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?' } },
+  attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', add: 'list?' } },
   reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
   cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', opts: 'obj?' } },
   use: { n: 'использовать умение (Act)', f: { act: 'id', opts: 'obj?' } },

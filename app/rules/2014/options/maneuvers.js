@@ -36,10 +36,10 @@ export const maneuvers = [
     note: 'вместо одной своей атаки действием Атака; союзник, который видит или слышит, реакцией атакует оружием и прибавляет кость к урону',
   }),
   man('disarming-attack', 'Обезоруживающая атака', 'Disarming Attack', {
-    cost: 'free', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC }, note: 'провал — цель роняет предмет, который ты назовёшь, себе под ноги',
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC }, note: 'провал — цель роняет предмет, который ты назовёшь, себе под ноги',
   }),
   man('distracting-strike', 'Отвлекающий удар', 'Distracting Strike', {
-    cost: 'free', when: 'my-hit', dmg: DMG, note: 'следующая атака по цели не от тебя до начала твоего хода — с преимуществом',
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, note: 'следующая атака по цели не от тебя до начала твоего хода — с преимуществом',
   }),
   man('evasive-footwork', 'Уклоняющаяся работа ног', 'Evasive Footwork', {
     cost: 'free', when: 'move', roll: DIE, note: 'выпавшее прибавляется к КД, пока ты не остановишься',
@@ -48,26 +48,26 @@ export const maneuvers = [
     cost: 'bonus', dmg: DMG, note: 'цель в 5 футах; следующая атака по ней в этот ход с преимуществом; кость к урону, если попал',
   }),
   man('goading-attack', 'Провоцирующая атака', 'Goading Attack', {
-    cost: 'free', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC }, note: 'провал — до конца твоего следующего хода цель атакует других с помехой',
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC }, note: 'провал — до конца твоего следующего хода цель атакует других с помехой',
   }),
   man('lunging-attack', 'Атака с выпадом', 'Lunging Attack', {
-    cost: 'free', when: 'attack', dmg: DMG, note: 'досягаемость этой рукопашной атаки больше на 5 футов; кость к урону, если попал',
+    cost: 'free', if: 'atk:melee & atk:weapon', when: 'attack', dmg: DMG, note: 'досягаемость этой рукопашной атаки больше на 5 футов; кость к урону, если попал',
   }),
   man('maneuvering-attack', 'Манёвренная атака', 'Maneuvering Attack', {
-    cost: 'free', when: 'my-hit', dmg: DMG, note: 'союзник, который видит или слышит, реакцией проходит до половины скорости, не вызывая атак цели',
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, note: 'союзник, который видит или слышит, реакцией проходит до половины скорости, не вызывая атак цели',
   }),
   man('menacing-attack', 'Угрожающая атака', 'Menacing Attack', {
-    cost: 'free', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC }, cond: [{ id: 'frightened' }],
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC }, cond: [{ id: 'frightened' }],
     note: 'провал — цель напугана тобой до конца твоего следующего хода',
   }),
   man('parry', 'Парирование', 'Parry', {
     cost: 'reaction', when: 'hit-melee', roll: `${DIE} + mod.dex`, note: 'урон от этой рукопашной атаки меньше на выпавшее',
   }),
   man('precision-attack', 'Точная атака', 'Precision Attack', {
-    cost: 'free', when: ['attack', 'miss'], roll: DIE, hook: 'add-to-roll', note: 'до или после броска атаки оружием, пока не ясен итог',
+    cost: 'free', if: 'atk:weapon', when: ['attack', 'miss'], roll: DIE, hook: 'add-to-roll', note: 'до или после броска атаки оружием, пока не ясен итог',
   }),
   man('pushing-attack', 'Толкающая атака', 'Pushing Attack', {
-    cost: 'free', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC }, note: 'цель Большая или меньше; провал — отталкиваешь её на 15 футов',
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC }, note: 'цель Большая или меньше; провал — отталкиваешь её на 15 футов',
   }),
   man('rally', 'Воодушевление', 'Rally', {
     cost: 'bonus', thp: `${DIE} + mod.cha`, note: 'союзник, который видит или слышит, получает временные хиты',
@@ -76,11 +76,11 @@ export const maneuvers = [
     cost: 'reaction', when: 'missed-me', atk: 'melee-weapon', dmg: DMG, note: 'кость к урону, если попал',
   }),
   man('sweeping-attack', 'Широкий удар', 'Sweeping Attack', {
-    cost: 'free', when: 'my-hit', dmg: [{ d: DIE, t: 'weapon' }],
+    cost: 'free', if: 'atk:melee & atk:weapon', when: 'my-hit', dmg: [{ d: DIE, t: 'weapon' }],
     note: 'рукопашная атака; второе существо в 5 футах от цели и в твоей досягаемости получает урон, равный кости, если тот же бросок попал бы и по нему',
   }),
   man('trip-attack', 'Сбивающая атака', 'Trip Attack', {
-    cost: 'free', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC }, cond: [{ id: 'prone' }], note: 'цель Большая или меньше; провал — сбита с ног',
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC }, cond: [{ id: 'prone' }], note: 'цель Большая или меньше; провал — сбита с ног',
   }),
   // «Котёл Таши»
   man('ambush', 'Засада', 'Ambush', {
@@ -97,7 +97,7 @@ export const maneuvers = [
     cost: 'free', roll: DIE, note: 'прибавь к проверке Харизмы (Запугивание, Выступление или Убеждение)',
   }, { book: 'tce', page: 42 }),
   man('grappling-strike', 'Удар с захватом', 'Grappling Strike', {
-    cost: 'bonus', when: 'my-hit', roll: DIE, note: 'сразу после попадания рукопашной атакой в свой ход: попытка захвата, кость к проверке Силы (Атлетика)',
+    cost: 'bonus', if: 'atk:melee & turn:own', when: 'my-hit', roll: DIE, note: 'сразу после попадания рукопашной атакой в свой ход: попытка захвата, кость к проверке Силы (Атлетика)',
   }, { book: 'tce', page: 42 }),
   man('quick-toss', 'Быстрый бросок', 'Quick Toss', {
     cost: 'bonus', atk: 'ranged-weapon', dmg: DMG, note: 'метательным оружием, его можно выхватить этой же атакой; кость к урону, если попал',

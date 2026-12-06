@@ -195,7 +195,7 @@ const RUN = {
     'surge.pick': surge.pick,
 };
 const built = new WeakMap();
-function rulesOf(rules) {
+export function rulesOf(rules) {
     if ((rules === null || rules === void 0 ? void 0 : rules.classes) instanceof Map)
         return rules;
     let r = built.get(rules);

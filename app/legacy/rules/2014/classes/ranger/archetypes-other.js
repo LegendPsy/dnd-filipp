@@ -66,7 +66,7 @@ export const monsterSlayer = {
             id: 'slayers-prey', n: 'Добыча убийцы', en: "Slayer's Prey",
             acts: [
                 { id: 'slayers-prey', n: 'Добыча убийцы', cost: 'bonus', range: 60, tgt: { n: 1 }, eff: { id: 'slayers-prey', dur: 'special', end: ['rest-short', 'rest-long'] }, note: 'держится до короткого или продолжительного отдыха; новая цель снимает отметку с прежней' },
-                { id: 'slayers-prey-hit', n: 'Удар по добыче', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, if: 'act:slayers-prey', dmg: [{ d: '1d6', t: 'weapon' }], note: 'первое попадание по отмеченной цели атакой оружием в каждый ход' },
+                { id: 'slayers-prey-hit', n: 'Удар по добыче', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, if: 'act:slayers-prey & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: 'первое попадание по отмеченной цели атакой оружием в каждый ход' },
             ],
         },
         {
@@ -89,7 +89,7 @@ export const feyWanderer = {
     feats: [
         {
             id: 'dreadful-strikes', n: 'Ужасающие удары', en: 'Dreadful Strikes',
-            acts: [{ id: 'dreadful-strikes', n: 'Ужасающие удары', cost: 'free', when: 'my-hit', dmg: [{ d: '1d(step(clvl, 3:4, 11:6))', t: 'psy' }], note: 'попадание оружием; одно существо получает этот урон не чаще раза в ход' }],
+            acts: [{ id: 'dreadful-strikes', n: 'Ужасающие удары', cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: [{ d: '1d(step(clvl, 3:4, 11:6))', t: 'psy' }], note: 'попадание оружием; одно существо получает этот урон не чаще раза в ход' }],
         },
         {
             id: 'fey-wanderer-magic', n: 'Магия странника фей', en: 'Fey Wanderer Magic',
@@ -128,9 +128,9 @@ export const swarmkeeper = {
         {
             id: 'gathered-swarm', n: 'Собранный рой', en: 'Gathered Swarm',
             acts: [
-                { id: 'gathered-swarm-bite', n: 'Рой: укусы', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, dmg: [{ d: '1d(step(clvl, 3:6, 11:8))', t: 'pierce' }], note: 'раз в ход на все три способа роя' },
-                { id: 'gathered-swarm-push', n: 'Рой: оттолкнуть', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, save: { ab: 'str' }, note: 'провал — до 15 футов по горизонтали в выбранную сторону; с 11 уровня ещё и сбить с ног; раз в ход на все три способа роя' },
-                { id: 'gathered-swarm-move', n: 'Рой: перенести вас', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, range: 'self', note: 'вы сдвигаетесь на 5 футов по горизонтали; с 11 уровня — укрытие до начала вашего следующего хода; раз в ход на все три способа роя' },
+                { id: 'gathered-swarm-bite', n: 'Рой: укусы', cost: 'free', if: 'turn:own', when: 'my-hit', use: { n: 1, on: 'turn' }, dmg: [{ d: '1d(step(clvl, 3:6, 11:8))', t: 'pierce' }], note: 'раз в ход на все три способа роя' },
+                { id: 'gathered-swarm-push', n: 'Рой: оттолкнуть', cost: 'free', if: 'turn:own', when: 'my-hit', use: { n: 1, on: 'turn' }, save: { ab: 'str' }, note: 'провал — до 15 футов по горизонтали в выбранную сторону; с 11 уровня ещё и сбить с ног; раз в ход на все три способа роя' },
+                { id: 'gathered-swarm-move', n: 'Рой: перенести вас', cost: 'free', if: 'turn:own', when: 'my-hit', use: { n: 1, on: 'turn' }, range: 'self', note: 'вы сдвигаетесь на 5 футов по горизонтали; с 11 уровня — укрытие до начала вашего следующего хода; раз в ход на все три способа роя' },
             ],
             note: 'облик роя — насекомые, веточники, птицы или пикси; три способа — один на ход',
         },

@@ -11,7 +11,7 @@ export const hunter = {
             choose: [pick('hunters-prey', 'Добыча охотника', [
                     {
                         id: 'colossus-slayer', n: 'Убийца колоссов', en: 'Colossus Slayer',
-                        acts: [{ id: 'colossus-slayer', n: 'Убийца колоссов', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, dmg: [{ d: '1d8', t: 'weapon' }], note: 'атака оружием по существу, у которого хитов уже меньше максимума' }],
+                        acts: [{ id: 'colossus-slayer', n: 'Убийца колоссов', cost: 'free', if: 'atk:weapon', when: 'my-hit', use: { n: 1, on: 'turn' }, dmg: [{ d: '1d8', t: 'weapon' }], note: 'атака оружием по существу, у которого хитов уже меньше максимума' }],
                     },
                     {
                         id: 'giant-killer', n: 'Убийца великанов', en: 'Giant Killer',

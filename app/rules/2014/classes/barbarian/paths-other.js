@@ -128,7 +128,7 @@ export const zealot = {
       // некротической энергией или излучением (выбирается раз, при получении умения).
       id: 'divine-fury', n: 'Божественный гнев', en: 'Divine Fury',
       choose: [{ id: 'divine-fury-type', n: 'Вид урона', from: { opts: [{ id: 'divine-fury-necro', n: 'Некротическая энергия', data: { dmg: 'necro' } }, { id: 'divine-fury-rad', n: 'Излучение', data: { dmg: 'rad' } }] } }],
-      acts: [{ id: 'divine-fury', n: 'Божественный гнев', cost: 'free', when: 'my-hit', if: RAGING, use: { n: 1, on: 'turn' }, dmg: [{ d: '1d6 + clvl / 2', t: '$divine-fury-type.dmg' }], note: 'первое попадание атакой оружием в ваш ход' }],
+      acts: [{ id: 'divine-fury', n: 'Божественный гнев', cost: 'free', when: 'my-hit', if: `${RAGING} & atk:weapon & turn:own`, use: { n: 1, on: 'turn' }, dmg: [{ d: '1d6 + clvl / 2', t: '$divine-fury-type.dmg' }], note: 'первое попадание атакой оружием в ваш ход' }],
     },
     { id: 'warrior-of-the-gods', n: 'Воин богов', en: 'Warrior of the Gods', note: 'заклинанию, которое только возвращает вас к жизни (не нежитью), не нужны материальные компоненты' },
     {
@@ -275,7 +275,7 @@ export const giant = {
       id: 'elemental-cleaver', n: 'Стихийный тесак', en: 'Elemental Cleaver',
       acts: [
         { id: 'elemental-cleaver', n: 'Стихийный тесак', cost: 'free', if: RAGING, note: 'когда впадаете в Ярость; оружие меняет вид урона, становится метательным (20/60) и возвращается в руку' },
-        { id: 'elemental-cleaver-hit', n: 'Удар стихийного тесака', cost: 'free', when: 'my-hit', if: 'act:rage', dmg: [{ d: '(step(clvl, 6:1, 14:2))d6', t: ['acid', 'cold', 'fire', 'snd', 'elec'] }], note: 'попадание оружием, наполненным стихией' },
+        { id: 'elemental-cleaver-hit', n: 'Удар стихийного тесака', cost: 'free', when: 'my-hit', if: 'act:rage & atk:weapon', dmg: [{ d: '(step(clvl, 6:1, 14:2))d6', t: ['acid', 'cold', 'fire', 'snd', 'elec'] }], note: 'попадание оружием, наполненным стихией' },
         { id: 'elemental-cleaver-swap', n: 'Сменить стихию тесака', cost: 'bonus', if: RAGING },
       ],
     },

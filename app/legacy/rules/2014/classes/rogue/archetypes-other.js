@@ -118,7 +118,7 @@ export const phantom = {
         },
         {
             id: 'wails-from-the-grave', n: 'Могильные вопли', en: 'Wails from the Grave',
-            acts: [{ id: 'wails-from-the-grave', n: 'Могильные вопли', cost: 'free', when: 'my-hit', use: { n: 'pb', on: 'long' }, tgt: { n: 1 }, dmg: [{ d: '((clvl + 3) / 4)d6', t: 'necro' }], note: 'сразу после Скрытой атаки в свой ход; другое видимое существо в 30 футах от первой цели; с 17 уровня можно и по первой цели тоже' }],
+            acts: [{ id: 'wails-from-the-grave', n: 'Могильные вопли', cost: 'free', if: 'turn:own & weapon:finesse|ammunition', when: 'my-hit', use: { n: 'pb', on: 'long' }, tgt: { n: 1 }, dmg: [{ d: '((clvl + 3) / 4)d6', t: 'necro' }], note: 'сразу после Скрытой атаки в свой ход; другое видимое существо в 30 футах от первой цели; с 17 уровня можно и по первой цели тоже' }],
         },
         {
             id: 'tokens-of-the-departed', n: 'Частица души усопшего', en: 'Tokens of the Departed',

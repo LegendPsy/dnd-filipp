@@ -144,7 +144,7 @@ export const genie = {
                     id: 'bottled-respite', n: 'Отдых в бутылке', cost: 'action', use: LONG, note: 'внутри слышите всё вокруг сосуда; выход — бонусным действием, при смерти или если сосуд разрушен',
                 },
                 {
-                    id: 'genies-wrath', n: 'Гнев гения', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, dmg: [{ d: 'pb', t: '$genie-kind.dmg' }],
+                    id: 'genies-wrath', n: 'Гнев гения', cost: 'free', when: 'my-hit', if: 'turn:own', use: { n: 1, on: 'turn' }, dmg: [{ d: 'pb', t: '$genie-kind.dmg' }],
                 },
             ],
             note: 'сосуд: крошечный предмет и фокус заклинаний колдуна; КД равен Сл заклинаний, хиты — уровень колдуна + бонус мастерства; потеряли — часовой обряд на отдыхе даёт новый',

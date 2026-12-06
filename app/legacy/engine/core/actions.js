@@ -8,6 +8,7 @@ import { PACT_RES } from './derive.js';
 import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonAdd } from './things.js';
 import { rollDie } from './dice.js';
+import { rowCtx, triggersOf, whenFits, fitIf, condsText } from './when.js';
 const CHAOS = ['acid', 'cold', 'fire', 'force', 'elec', 'poi', 'psy', 'snd'];
 function onText(on) {
     const list = Array.isArray(on) ? on : [on];
@@ -969,14 +970,84 @@ export function attack(c, cmd) {
             const al = (raw.alter || []).find((a) => a.k === 'dmg.reroll');
             c.out.empowered = empower(c, ids, Number(safeNum(c, al.v)) || 1);
         }
-        c.out.dmg = ids;
+        afterHit(c, row, crit, ids, cmd.add);
         return;
     }
     const t = Array.isArray(row.t) ? row.t[0] : row.t;
     const ctx = { atk: new Set([row.range, row.kind === 'creature' ? 'weapon' : 'weapon', ...(row.kind === 'unarmed' ? ['unarmed'] : [])]), weapon: new Set(row.props || []), type: [t], ab: row.ab };
     const rer = sh.changes.get('dmg.reroll', ctx, sh.hpOk).map((e) => sh.valueOf(e));
     const e = c.dice(row.dmg, { kind: 'dmg', of: row.with, tags: t ? [t] : undefined, crit, critDice: crit ? row.critDice || 0 : 0, reroll: rer.length ? Math.max(...rer) : undefined });
-    c.out.dmg = [e.id];
+    afterHit(c, row, crit, [e.id], cmd.add);
+}
+function afterHit(c, row, crit, ids, add = []) {
+    var _b, _c, _e, _f, _g, _h, _j;
+    const sh = c.sheet();
+    const ctx = rowCtx(row);
+    const trig = triggersOf({ t: 'my-hit', crit }, ctx.atk);
+    const wt = Array.isArray(row.t) ? row.t[0] : row.t;
+    const picked = [];
+    for (const x of add) {
+        const a = typeof x === 'string' ? { act: x } : x;
+        if (!a || typeof a.act !== 'string' || (a.opts !== undefined && (typeof a.opts !== 'object' || a.opts === null)))
+            c.no('bad', 'Добавка после попадания: {act, opts?}');
+        if (picked.some((p) => p.act === a.act))
+            c.no('combo', 'Одну и ту же добавку дважды к одному попаданию не берут');
+        picked.push({ act: a.act, opts: a.opts });
+    }
+    for (const view of sh.acts) {
+        const raw = (_b = c.rules.acts.get(view.id)) === null || _b === void 0 ? void 0 : _b.a;
+        if (!raw || raw.cost !== 'auto' || !raw.dmg || view.ok === false || !whenFits(raw, trig))
+            continue;
+        if (picked.some((p) => p.act === view.id))
+            continue;
+        const cond = raw.if ? c.subst()(raw.if) : undefined;
+        if (raw.if && typeof cond !== 'string')
+            continue;
+        const fit = fitIf(cond, ctx);
+        if (fit.ok && !fit.ask.length)
+            picked.push({ act: view.id, auto: true });
+    }
+    const adds = [];
+    for (const p of picked) {
+        const view = c.sheet().acts.find((a) => a.id === p.act);
+        const raw = view && (((_c = c.rules.acts.get(view.id)) === null || _c === void 0 ? void 0 : _c.a) || view);
+        if (!raw)
+            c.no('none', 'Такого умения у героя нет');
+        const name = raw.n || ((_e = view.src) === null || _e === void 0 ? void 0 : _e.n) || raw.id;
+        if (!whenFits(raw, trig))
+            c.no('not-this', `«${name}» — не к попаданию атакой`);
+        const cond = raw.if ? c.subst()(raw.if) : undefined;
+        const fit = fitIf(typeof cond === 'string' ? cond : undefined, ctx);
+        if (!fit.ok)
+            c.no('not-this', `«${name}» к этой атаке не подходит: нужна ${condsText(fit.roll).join(', ')}`);
+        c.hit = { crit, t: wt };
+        try {
+            use(c, { t: 'use', act: p.act, opts: p.opts });
+        }
+        finally {
+            c.hit = null;
+        }
+        const u = c.out.use;
+        delete c.out.use;
+        for (const id of u.rolls)
+            if (((_f = (c.h.log || []).find((e) => e.id === id)) === null || _f === void 0 ? void 0 : _f.kind) === 'dmg')
+                ids.push(id);
+        adds.push({ act: p.act, rolls: u.rolls, ...(u.save ? { save: u.save } : {}), ...(p.auto ? { auto: true } : {}) });
+    }
+    const by = {};
+    let total = 0;
+    for (const id of ids) {
+        const e = (c.h.log || []).find((x) => x.id === id);
+        if (!e)
+            continue;
+        const t = (_j = (_h = (_g = e.tags) === null || _g === void 0 ? void 0 : _g[0]) !== null && _h !== void 0 ? _h : wt) !== null && _j !== void 0 ? _j : 'none';
+        by[t] = (by[t] || 0) + e.total;
+        total += e.total;
+    }
+    c.out.dmg = ids;
+    if (adds.length)
+        c.out.adds = adds;
+    c.out.sum = { total, by };
 }
 function multiCount(c, form) {
     if (!form.multi)
@@ -1004,7 +1075,7 @@ export function inspAdv(c) {
     return 1;
 }
 export function use(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6;
     const sh = c.sheet();
     const st = c.st;
     const opts = cmd.opts || {};
@@ -1015,7 +1086,7 @@ export function use(c, cmd) {
     const raw = basic || ((_b = c.rules.acts.get(view.id)) === null || _b === void 0 ? void 0 : _b.a) || view;
     const name = raw.n || ((_c = view === null || view === void 0 ? void 0 : view.src) === null || _c === void 0 ? void 0 : _c.n) || raw.id;
     const owner = { cls: (_e = view === null || view === void 0 ? void 0 : view.src) === null || _e === void 0 ? void 0 : _e.cls };
-    if (raw.cost === 'auto')
+    if (raw.cost === 'auto' && !c.hit)
         c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
     if (view && view.ok === false)
         c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : undefined });
@@ -1090,12 +1161,14 @@ export function use(c, cmd) {
             tempBy(c, e.total);
     }
     for (const d of raw.dmg || []) {
-        const t = Array.isArray(d.t) ? (d.t.includes(opts.type) ? opts.type : undefined) : c.subst()(d.t);
-        rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more }).id);
+        let t = Array.isArray(d.t) ? (d.t.includes(opts.type) ? opts.type : undefined) : c.subst()(d.t);
+        if (t === 'weapon' && ((_2 = c.hit) === null || _2 === void 0 ? void 0 : _2.t))
+            t = c.hit.t;
+        rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: ((_3 = c.hit) === null || _3 === void 0 ? void 0 : _3.crit) || undefined }).id);
     }
     if (raw.roll)
         rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
-    if (pool && /\(n\)/.test(String((_2 = raw.roll) !== null && _2 !== void 0 ? _2 : ''))) {
+    if (pool && /\(n\)/.test(String((_4 = raw.roll) !== null && _4 !== void 0 ? _4 : ''))) {
         pool.opts = { ...pool.opts, n: pool.opts.n - opts.n };
         c.out.left = pool.opts.n;
         if (pool.opts.n <= 0)
@@ -1118,7 +1191,7 @@ export function use(c, cmd) {
             o2.n = paid.n;
         addAct(c, { id: r.id, src: basic ? 'basic' : (view === null || view === void 0 ? void 0 : view.item) ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
     }
-    if (((_3 = raw.summon) === null || _3 === void 0 ? void 0 : _3.creature) && !Array.isArray(raw.summon.creature)) {
+    if (((_5 = raw.summon) === null || _5 === void 0 ? void 0 : _5.creature) && !Array.isArray(raw.summon.creature)) {
         summonAdd(c, { t: 'summon.add', creature: raw.summon.creature, via: raw.id, n: raw.summon.n !== undefined ? c.num(raw.summon.n, owner, more) : 1 });
         if (raw.summon.thp !== undefined) {
             const thp = c.num(raw.summon.thp, owner, more);
@@ -1137,7 +1210,7 @@ export function use(c, cmd) {
         cast(c, { t: 'cast', spell: raw.spell, opts: opts.spell });
         c.viaAct = null;
     }
-    (_4 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _4 === void 0 ? void 0 : _4.call(hook, c, raw, opts, paid);
+    (_6 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _6 === void 0 ? void 0 : _6.call(hook, c, raw, opts, paid);
     c.out.use = { act: raw.id, rolls, save: view === null || view === void 0 ? void 0 : view.save, also: also.length ? also.map((x) => x.raw.id) : undefined };
 }
 function payText(list) {

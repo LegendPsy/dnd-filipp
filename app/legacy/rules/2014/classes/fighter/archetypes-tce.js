@@ -12,7 +12,7 @@ export const psiWarrior = {
             res: [{ id: 'psionic-energy', n: 'Кости псионической энергии', max: 'pb * 2', on: 'long', die: 'step(clvl, 3:6, 5:8, 11:10, 17:12)' }],
             acts: [
                 { id: 'protective-field', n: 'Защитное поле', cost: 'reaction', when: ['damage', 'ally-damage'], pay: PSI, roll: '1d(die) + mod.int', note: 'урон меньше на выпавшее, не меньше чем на 1' },
-                { id: 'psionic-strike', n: 'Псионический удар', cost: 'free', when: 'my-hit', pay: PSI, dmg: [{ d: '1d(die) + mod.int', t: 'force' }], note: 'раз в свой ход; цель в 30 футах, урон оружием прошёл' },
+                { id: 'psionic-strike', n: 'Псионический удар', cost: 'free', if: 'atk:weapon & turn:own', when: 'my-hit', pay: PSI, dmg: [{ d: '1d(die) + mod.int', t: 'force' }], note: 'раз в свой ход; цель в 30 футах, урон оружием прошёл' },
                 { id: 'telekinetic-movement', n: 'Телекинетическое передвижение', cost: 'action', range: 30, use: { n: 1, on: 'short' }, payAlt: PSI, note: 'по горизонтали, вертикали или обоим; в свободное видимое место' },
             ],
             note: 'бонусным действием вернуть одну потраченную кость — раз до короткого или продолжительного отдыха',
@@ -21,7 +21,7 @@ export const psiWarrior = {
             id: 'telekinetic-adept', n: 'Адепт-телекинетик', en: 'Telekinetic Adept',
             acts: [
                 { id: 'psi-powered-leap', n: 'Псионический прыжок', cost: 'bonus', use: { n: 1, on: 'short' }, payAlt: PSI, eff: { id: 'psi-powered-leap', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.fly', v: 'speed.walk * 2' }] } },
-                { id: 'telekinetic-thrust', n: 'Телекинетический толчок', cost: 'free', when: 'my-hit', save: { ab: 'str', dc: PSI_DC }, note: 'вместе с Псионическим ударом; провал — сбить с ног или сдвинуть на 10 футов по горизонтали' },
+                { id: 'telekinetic-thrust', n: 'Телекинетический толчок', cost: 'free', if: 'atk:weapon', when: 'my-hit', save: { ab: 'str', dc: PSI_DC }, note: 'вместе с Псионическим ударом; провал — сбить с ног или сдвинуть на 10 футов по горизонтали' },
             ],
         },
         {
@@ -54,7 +54,7 @@ export const runeKnight = {
                     eff: { id: 'giants-might', dur: '1 min', mods: [{ k: 'size', v: 1 }, { k: 'adv.check-str' }, { k: 'adv.save-str' }] },
                     note: 'становишься Большим, если меньше и хватает места; с 18 уровня — можно Огромным, досягаемость +5 футов',
                 },
-                { id: 'giants-might-hit', n: 'Удар великана', cost: 'free', when: 'my-hit', if: 'act:giants-might', dmg: [{ d: '1d(step(clvl, 3:6, 10:8, 18:10))', t: 'weapon' }], note: 'раз в ход' },
+                { id: 'giants-might-hit', n: 'Удар великана', cost: 'free', when: 'my-hit', if: 'act:giants-might & atk:weapon & turn:own', dmg: [{ d: '1d(step(clvl, 3:6, 10:8, 18:10))', t: 'weapon' }], note: 'раз в ход' },
             ],
         },
         {

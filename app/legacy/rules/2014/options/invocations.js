@@ -42,7 +42,7 @@ export const invocations = [
     }),
     phb('lifedrinker', 'Пожиратель жизни', 'Lifedrinker', {
         lvl: 12, pre: BLADE,
-        acts: [{ id: 'lifedrinker', n: 'Пожиратель жизни', cost: 'auto', when: 'my-hit', dmg: [{ d: 'max(1, mod.cha)', t: 'necro' }], note: 'при каждом попадании оружием договора' }],
+        acts: [{ id: 'lifedrinker', n: 'Пожиратель жизни', cost: 'auto', if: 'item:pact', when: 'my-hit', dmg: [{ d: 'max(1, mod.cha)', t: 'necro' }], note: 'при каждом попадании оружием договора' }],
     }),
     phb('mask-of-many-faces', 'Маска многих лиц', 'Mask of Many Faces', { spells: [atWill('disguise-self')] }),
     phb('master-of-myriad-forms', 'Мастер множества обличий', 'Master of Myriad Forms', { lvl: 15, spells: [atWill('alter-self')] }),
@@ -76,7 +76,7 @@ export const invocations = [
     }),
     xge('eldritch-smite', 'Таинственная кара', 'Eldritch Smite', {
         lvl: 5, pre: BLADE,
-        acts: [{ id: 'eldritch-smite', n: 'Таинственная кара', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, pay: [{ res: 'pact-slots' }], dmg: [{ d: '(1 + pact)d8', t: 'force' }], note: 'раз в ход при попадании оружием договора; цель размера Огромный и меньше можно сбить с ног' }],
+        acts: [{ id: 'eldritch-smite', n: 'Таинственная кара', cost: 'free', if: 'item:pact', when: 'my-hit', use: { n: 1, on: 'turn' }, pay: [{ res: 'pact-slots' }], dmg: [{ d: '(1 + pact)d8', t: 'force' }], note: 'раз в ход при попадании оружием договора; цель размера Огромный и меньше можно сбить с ног' }],
     }),
     xge('ghostly-gaze', 'Призрачный взгляд', 'Ghostly Gaze', {
         lvl: 7,

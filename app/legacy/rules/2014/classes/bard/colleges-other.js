@@ -39,18 +39,18 @@ export const swords = {
             id: 'blade-flourish', n: 'Росчерк клинка', en: 'Blade Flourish',
             acts: [
                 { id: 'blade-flourish', n: 'Росчерк клинка', cost: 'free', if: 'turn:own', eff: { id: 'blade-flourish', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'когда в свой ход совершаете действие Атака' },
-                { id: 'defensive-flourish', n: 'Защитный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; выпавшее и к КД до начала вашего следующего хода` },
-                { id: 'slashing-flourish', n: 'Режущий росчерк', cost: 'free', when: 'my-hit', if: 'turn:own', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; столько же урона и другим выбранным существам в 5 футах от вас` },
-                { id: 'mobile-flourish', n: 'Подвижный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; толкнуть цель на 5 футов + выпавшее, затем реакцией переместиться на ходьбу в 5 футов от неё` },
+                { id: 'defensive-flourish', n: 'Защитный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; выпавшее и к КД до начала вашего следующего хода` },
+                { id: 'slashing-flourish', n: 'Режущий росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; столько же урона и другим выбранным существам в 5 футах от вас` },
+                { id: 'mobile-flourish', n: 'Подвижный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; толкнуть цель на 5 футов + выпавшее, затем реакцией переместиться на ходьбу в 5 футов от неё` },
             ],
         },
         { id: 'swords-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
         {
             id: 'masters-flourish', n: 'Мастерский росчерк', en: "Master's Flourish",
             acts: [
-                { id: 'masters-defensive-flourish', n: 'Защитный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; выпавшее и к КД до начала вашего следующего хода` },
-                { id: 'masters-slashing-flourish', n: 'Режущий росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; столько же урона другим выбранным существам в 5 футах от вас` },
-                { id: 'masters-mobile-flourish', n: 'Подвижный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; толкнуть на 5 футов + выпавшее, реакцией подойти` },
+                { id: 'masters-defensive-flourish', n: 'Защитный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; выпавшее и к КД до начала вашего следующего хода` },
+                { id: 'masters-slashing-flourish', n: 'Режущий росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; столько же урона другим выбранным существам в 5 футах от вас` },
+                { id: 'masters-mobile-flourish', n: 'Подвижный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; толкнуть на 5 футов + выпавшее, реакцией подойти` },
             ],
         },
     ],
@@ -61,7 +61,7 @@ export const whispers = {
     feats: [
         {
             id: 'psychic-blades', n: 'Психические клинки', en: 'Psychic Blades',
-            acts: [{ id: 'psychic-blades', n: 'Психические клинки', cost: 'free', when: 'my-hit', if: 'turn:own', use: { n: 1, on: 'round' }, pay: BI, dmg: [{ d: '(step(clvl, 3:2, 5:3, 10:5, 15:8))d6', t: 'psy' }], note: 'только атака оружием, раз в раунд в свой ход' }],
+            acts: [{ id: 'psychic-blades', n: 'Психические клинки', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', use: { n: 1, on: 'round' }, pay: BI, dmg: [{ d: '(step(clvl, 3:2, 5:3, 10:5, 15:8))d6', t: 'psy' }], note: 'только атака оружием, раз в раунд в свой ход' }],
         },
         {
             id: 'words-of-terror', n: 'Слова ужаса', en: 'Words of Terror',

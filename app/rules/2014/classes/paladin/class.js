@@ -71,8 +71,8 @@ export const paladin = {
       // не больше 5к8; по нежити и исчадию ещё +1к8 (не больше 6к8).
       id: 'divine-smite', n: 'Божественная кара', en: 'Divine Smite',
       acts: [
-        { id: 'divine-smite', n: 'Божественная кара', cost: 'free', when: 'my-hit', pay: [{ slot: 1 }], dmg: [{ d: '(min(slot, 4) + 1)d8', t: 'rad' }], note: 'после попадания рукопашной атакой оружием по существу' },
-        { id: 'divine-smite-undead', n: 'Божественная кара по нежити или исчадию', cost: 'free', when: 'my-hit', if: 'target:undead|fiend', pay: [{ slot: 1 }], dmg: [{ d: '(min(slot, 4) + 2)d8', t: 'rad' }], note: 'после попадания рукопашной атакой оружием по нежити или исчадию' },
+        { id: 'divine-smite', n: 'Божественная кара', cost: 'free', when: 'my-hit', if: 'atk:melee & atk:weapon', pay: [{ slot: 1 }], dmg: [{ d: '(min(slot, 4) + 1)d8', t: 'rad' }], note: 'после попадания рукопашной атакой оружием по существу' },
+        { id: 'divine-smite-undead', n: 'Божественная кара по нежити или исчадию', cost: 'free', when: 'my-hit', if: 'atk:melee & atk:weapon & target:undead|fiend', pay: [{ slot: 1 }], dmg: [{ d: '(min(slot, 4) + 2)d8', t: 'rad' }], note: 'после попадания рукопашной атакой оружием по нежити или исчадию' },
       ],
     },
     {
@@ -123,7 +123,7 @@ export const paladin = {
     {
       // Каждое попадание рукопашным оружием по существу — ещё 1к8 излучением.
       id: 'improved-divine-smite', n: 'Улучшенная божественная кара', en: 'Improved Divine Smite',
-      acts: [{ id: 'improved-divine-smite', n: 'Улучшенная божественная кара', cost: 'free', when: 'my-hit', dmg: [{ d: '1d8', t: 'rad' }], note: 'каждое попадание рукопашным оружием по существу, вместе с Божественной карой тоже' }],
+      acts: [{ id: 'improved-divine-smite', n: 'Улучшенная божественная кара', cost: 'auto', when: 'my-hit', if: 'atk:melee & atk:weapon', dmg: [{ d: '1d8', t: 'rad' }], note: 'каждое попадание рукопашным оружием по существу, вместе с Божественной карой тоже' }],
     },
     {
       // Действием закончить одно заклинание на себе или на согласном существе, которого касаетесь.

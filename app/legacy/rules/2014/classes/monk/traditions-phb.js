@@ -8,9 +8,9 @@ export const openHand = {
         {
             id: 'open-hand-technique', n: 'Техники открытой ладони', en: 'Open Hand Technique',
             acts: [
-                { id: 'open-hand-prone', n: 'Открытая ладонь: сбить с ног', cost: 'free', when: 'my-hit', save: { ab: 'dex', dc: KI_DC }, cond: [{ id: 'prone' }], note: 'попадание атакой Шквала ударов' },
-                { id: 'open-hand-push', n: 'Открытая ладонь: оттолкнуть', cost: 'free', when: 'my-hit', save: { ab: 'str', dc: KI_DC }, note: 'попадание атакой Шквала ударов; провал — толкнуть до 15 футов от себя' },
-                { id: 'open-hand-no-reactions', n: 'Открытая ладонь: без реакций', cost: 'free', when: 'my-hit', note: 'попадание атакой Шквала ударов; цель без реакций до конца вашего следующего хода' },
+                { id: 'open-hand-prone', n: 'Открытая ладонь: сбить с ног', cost: 'free', if: 'atk:unarmed', when: 'my-hit', save: { ab: 'dex', dc: KI_DC }, cond: [{ id: 'prone' }], note: 'попадание атакой Шквала ударов' },
+                { id: 'open-hand-push', n: 'Открытая ладонь: оттолкнуть', cost: 'free', if: 'atk:unarmed', when: 'my-hit', save: { ab: 'str', dc: KI_DC }, note: 'попадание атакой Шквала ударов; провал — толкнуть до 15 футов от себя' },
+                { id: 'open-hand-no-reactions', n: 'Открытая ладонь: без реакций', cost: 'free', if: 'atk:unarmed', when: 'my-hit', note: 'попадание атакой Шквала ударов; цель без реакций до конца вашего следующего хода' },
             ],
         },
         {
@@ -24,7 +24,7 @@ export const openHand = {
         {
             id: 'quivering-palm', n: 'Дрожащая ладонь', en: 'Quivering Palm',
             acts: [
-                { id: 'quivering-palm', n: 'Дрожащая ладонь', cost: 'free', when: 'my-hit', pay: ki(3), eff: { id: 'quivering-palm', dur: 'special' }, note: 'после попадания безоружным ударом; вибрации держатся столько дней, каков уровень монаха; одна цель за раз; оборвать безвредно — без действия' },
+                { id: 'quivering-palm', n: 'Дрожащая ладонь', cost: 'free', if: 'atk:unarmed', when: 'my-hit', pay: ki(3), eff: { id: 'quivering-palm', dur: 'special' }, note: 'после попадания безоружным ударом; вибрации держатся столько дней, каков уровень монаха; одна цель за раз; оборвать безвредно — без действия' },
                 { id: 'quivering-palm-end', n: 'Дрожащая ладонь: оборвать', cost: 'action', if: 'act:quivering-palm', save: { ab: 'con', dc: KI_DC, full: true }, dmg: [{ d: '10d10', t: 'necro' }], note: 'вы и цель на одном плане; провал — у цели 0 хитов, успех — 10к10 некротической энергии' },
             ],
         },
@@ -32,7 +32,7 @@ export const openHand = {
 };
 export const shadow = {
     id: 'way-of-shadow', n: 'Путь тени', en: 'Way of Shadow', book: 'phb', page: 80, cls: MONK,
-    levels: { 3: ['shadow-arts'], 6: ['shadow-step'], 11: ['cloak-of-shadows'], 17: ['opportunist'] },
+    levels: { 3: ['shadow-arts'], 6: ['shadow-step'], 11: ['shadow-cloak'], 17: ['opportunist'] },
     feats: [
         {
             id: 'shadow-arts', n: 'Техника тени', en: 'Shadow Arts',
@@ -48,8 +48,8 @@ export const shadow = {
                 }],
         },
         {
-            id: 'cloak-of-shadows', n: 'Плащ теней', en: 'Cloak of Shadows',
-            acts: [{ id: 'cloak-of-shadows', n: 'Плащ теней', cost: 'action', if: 'light:dim|dark', tgt: { self: 'only' }, eff: { id: 'cloak-of-shadows', dur: 'special', end: ['attack', 'cast'], cond: ['invisible'] }, note: 'кончается и на ярком свету' }],
+            id: 'shadow-cloak', n: 'Плащ теней', en: 'Cloak of Shadows',
+            acts: [{ id: 'shadow-cloak', n: 'Плащ теней', cost: 'action', if: 'light:dim|dark', tgt: { self: 'only' }, eff: { id: 'shadow-cloak', dur: 'special', end: ['attack', 'cast'], cond: ['invisible'] }, note: 'кончается и на ярком свету' }],
         },
         {
             id: 'opportunist', n: 'Оппортунист', en: 'Opportunist',

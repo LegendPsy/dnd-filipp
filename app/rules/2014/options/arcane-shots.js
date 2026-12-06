@@ -14,7 +14,7 @@ const SMALL = '(step(lvl.fighter, 3:1, 18:2))d6';
 /** @param {string} id @param {string} n @param {string} en @param {any} act */
 const shot = (id, n, en, act) => ({
   id, n, en, book: 'xge', page: 29, grp: 'arcane-shot',
-  acts: [{ id: `shot-${id}`, n, cost: 'free', when: 'my-hit', pay: PAY, ...act }],
+  acts: [{ id: `shot-${id}`, n, cost: 'free', when: 'my-hit', if: 'atk:ranged & atk:weapon', pay: PAY, ...act }],
 });
 
 /** @type {any[]} */
