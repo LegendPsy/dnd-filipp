@@ -83,6 +83,10 @@ export const ANSWER = {
   'item.drop': { how: 'number' },
   'item.spend': { how: 'number' },
   'item.attune': { how: 'number' },
+  // находки (этап И2): ответ — подпись вещи в сумке («не изучено», цена) и деньги в кошельке, без эффекта
+  'item.study': { how: 'number' },
+  'item.price': { how: 'number' },
+  'item.sell': { how: 'number' },
   'charge.spend': { how: 'number' },
   'charge.gain': { how: 'number' },
   money: { how: 'number' },

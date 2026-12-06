@@ -652,7 +652,11 @@ export const COMMANDS = {
   'turn.end': { n: 'ход окончен', f: {} },
   'time.pass': { n: 'прошло время вне боя', f: { min: 'int' } },
   // comp — id заклинания, для которого вещь служит компонентом с ценой (заклинание само найдёт её в сумке)
-  'item.add': { n: 'взять вещь', f: { id: 'id?', n: 'int?', name: 'str?', comp: 'id?' } },
+  'item.add': { n: 'взять вещь', f: { id: 'id?', n: 'int?', name: 'str?', comp: 'id?', base: 'id?', hid: 'bool?', price: 'num?' } },
+  // находки (этап И2): how — rest (короткий отдых), spell («Опознание»), taste (пригубить зелье), detect («Обнаружение магии»: только волшебная или нет)
+  'item.study': { n: 'изучить находку', f: { uid: 'str', how: 'str', as: 'id?', magic: 'bool?' } },
+  'item.price': { n: 'цену назвал мастер', f: { uid: 'str', gp: 'num?' } },
+  'item.sell': { n: 'продать', f: { uid: 'str', n: 'int?', gp: 'num?' } },
   // сколько штук теперь (1 и больше); меньше — часть выброшена, больше — докуплено или найдено
   'item.n': { n: 'сколько штук', f: { uid: 'str', n: 'int' } },
   // набор снаряжения разложить на вещи из него (contains)
@@ -764,6 +768,10 @@ export const EVENTS = {
   'item.drop': { n: 'вещь выброшена', f: { uid: 'str', n: 'int' } },
   'item.spend': { n: 'вещь израсходована (компонент, зелье)', f: { uid: 'str', n: 'int' } },
   'item.attune': { n: 'настройка на вещь', f: { uid: 'str', on: 'bool' } },
+  'item.study': { n: 'находка изучена', f: { uid: 'str', how: 'str', magic: 'bool?' } },
+  'item.price': { n: 'цена записана', f: { uid: 'str' } },
+  // cp — сколько получено всего, в медяках (деньги отдельным событием money)
+  'item.sell': { n: 'вещь продана', f: { uid: 'str', n: 'int', cp: 'int' } },
   'charge.spend': { n: 'потрачены заряды вещи', f: { uid: 'str', n: 'int' } },
   'charge.gain': { n: 'заряды вещи вернулись', f: { uid: 'str', n: 'int' } },
   money: { n: 'деньги изменились', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },

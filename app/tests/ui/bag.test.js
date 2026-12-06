@@ -135,3 +135,58 @@ test('инвентарь: шторка вещи, число, набор, пок�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('инвентарь: находка «не изучено», опознание, цена мастера и продажа; волшебное оружие с выбором основы', async () => {
+  const ctx = await browser.newContext(PHONES[0].options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url);
+  await waitReady(page);
+  await page.waitForSelector('.bag');
+
+  // нашли шкатулку: в сумке «не изучено»
+  await page.click('.bg-add');
+  await page.fill('.bg-own .bg-find', 'Серебряное кольцо из шкатулки');
+  await page.click('.bg-own .go:not(.go-soft)');
+  await page.click('.drawer-close');
+  const row = page.locator('.bg-it', { hasText: 'Серебряное кольцо из шкатулки' });
+  assert.match(await row.textContent() || '', /не изучено/);
+
+  // «Обнаружение магии»: волшебная; короткий отдых: это кольцо защиты
+  await row.click();
+  await page.waitForSelector('.bg-study');
+  await page.click('.bg-study .bg-count .go:first-child');
+  await page.waitForFunction(() => document.querySelector('.bg-study .bg-count .go.is-on'));
+  await page.fill('.bg-study .bg-find', 'кольцо защиты');
+  await page.click('.bg-study .bg-pick-r[data-id="ring-of-protection"]');
+  await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Кольцо защиты');
+  assert.match(await page.textContent('.drawer-body') || '', /Нашли как «Серебряное кольцо из шкатулки»/);
+  assert.match(await page.textContent('.drawer-body') || '', /Редкость.*редкая/);
+  assert.match(await page.textContent('.bg-sell') || '', /скажет мастер или торговец/);
+  await page.screenshot({ path: join(OUT_DIR, 'bag-find-studied.png') });
+
+  // мастер назвал цену: 1000 зм; продать — двумя нажатиями, деньги в кошельке
+  const money0 = Number((await page.textContent('.bg-money b'))?.replace(/\s/g, ''));
+  await page.fill('.bg-price-in', '1000');
+  await page.click('.bg-price .go');
+  await page.waitForSelector('.bg-sell .go:not(.go-soft)');
+  await page.click('.bg-sell .go:not(.go-soft)');
+  await page.click('.bg-sell .go:not(.go-soft)');
+  await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
+  await page.waitForFunction((m) => Number(document.querySelector('.bg-money b')?.textContent?.replace(/\s/g, '')) === m + 1000, money0);
+
+  // волшебное оружие: сначала основа
+  await page.click('.bg-add');
+  await page.fill('.bg-find', 'оружие +1');
+  await page.click('.bg-pick-r[data-id="plus-1-weapon"]');
+  await page.waitForFunction(() => document.querySelector('.drawer-sub')?.textContent === 'из чего она?');
+  await page.click('.bg-pick-r[data-id="rapier"]');
+  await page.waitForFunction(() => /Основа.*Рапира/.test(document.querySelector('.drawer-body')?.textContent || ''));
+  assert.match(await page.textContent('.drawer-body') || '', /Урон.*1к8/);
+  await page.click('.drawer-body .go.go-soft');
+  await page.click('.drawer-close');
+  assert.ok(await page.$('.bg-it-n >> text=Оружие +1: рапира'));
+  await page.screenshot({ path: join(OUT_DIR, 'bag-find-sold.png') });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

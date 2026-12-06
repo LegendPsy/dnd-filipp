@@ -1196,8 +1196,16 @@ function bag(r, hero, rules, attMax = 3) {
     g.items.forEach((it, j) => {
         var _a, _b, _c, _d, _e, _f, _g;
         const p = `bag.items[${j}]`;
-        if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp']))
+        if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp', 'hid', 'mg', 'price', 'found']))
             return;
+        if (it.hid !== undefined && it.hid !== true)
+            r.add(p + '.hid', 'true: находка не изучена');
+        if (it.mg !== undefined && typeof it.mg !== 'boolean')
+            r.add(p + '.mg', 'волшебная: да/нет');
+        if (it.price !== undefined && !(typeof it.price === 'number' && it.price >= 0))
+            r.add(p + '.price', 'цена в зм за штуку, 0 и больше');
+        if (it.found !== undefined && (typeof it.found !== 'string' || !it.found))
+            r.add(p + '.found', 'как называлась находка, строкой');
         if (it.comp !== undefined && !((_b = (_a = rules.spells.get(it.comp)) === null || _a === void 0 ? void 0 : _a.mat) === null || _b === void 0 ? void 0 : _b.gp))
             r.add(p + '.comp', `у заклинания «${it.comp}» нет компонента с ценой`);
         if (g.items.filter((x) => (x === null || x === void 0 ? void 0 : x.uid) === it.uid).length > 1)
