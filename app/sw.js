@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '05dad3b7ce63';
+const VERSION = '0b14ad37da56';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -81,11 +81,11 @@ const FILES = {
  "engine/fx/status.js": "0508a4558e72723b",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "bd65cd9d29ceb73f",
+ "engine/shell/loadmap.js": "b81b4548d6e2c64c",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "4d9c3ce72c24c592",
+ "engine/shell/version.js": "15046f76c8600c4f",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -274,7 +274,7 @@ const FILES = {
  "texts/ru/backgrounds/phb-ai.js": "2407316ccd4897ce",
  "texts/ru/backgrounds/scag-ggr.js": "c46061042ad4e880",
  "texts/ru/features/class.js": "3067f40088328b71",
- "texts/ru/features/classes/artificer.js": "347e7aa7f82966c4",
+ "texts/ru/features/classes/artificer.js": "7c9f7e0621b1b488",
  "texts/ru/features/classes/barbarian.js": "54a345a77fc80321",
  "texts/ru/features/classes/bard.js": "f56a52407f0c5842",
  "texts/ru/features/classes/cleric.js": "a36ab2a3cf9c748b",
@@ -296,7 +296,7 @@ const FILES = {
  "texts/ru/features/options/elemental-disciplines.js": "c8f3f9b34275353d",
  "texts/ru/features/options/fighting-styles.js": "df788c880f1bb2e2",
  "texts/ru/features/options/index.js": "971038f061e8a6f6",
- "texts/ru/features/options/infusions.js": "8e732a509e8700db",
+ "texts/ru/features/options/infusions.js": "f54792b1bce41d4f",
  "texts/ru/features/options/invocations.js": "342d07ee8410ac09",
  "texts/ru/features/options/maneuvers.js": "1877a7368c6679eb",
  "texts/ru/features/options/pact-boons.js": "43928f0cd3cc19a5",
