@@ -5,6 +5,7 @@
 
 import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
+import { summonsGone } from './summons.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -24,6 +25,8 @@ export function breakConc(c, why) {
   st.conc = null;
   c.emit('conc.break', { id: conc.id });
   for (const a of gone) c.emit('act.off', { id: a.id });
+  // призванные этим заклинанием уходят вместе с ним
+  summonsGone(c, [conc.id, ...gone.map((/** @type {any} */ a) => a.id)]);
   if (why) c.out.concWhy = why;
   c.dirty();
   return { conc, acts: gone };
@@ -540,6 +543,7 @@ export function endAct(c, a) {
   st.act = (st.act || []).filter((/** @type {any} */ x) => x !== a);
   c.emit('act.off', { id: a.id });
   if (a.conc && st.conc?.id === a.id) st.conc = null;
+  summonsGone(c, [a.id]);
   c.dirty();
 }
 

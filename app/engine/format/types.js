@@ -132,6 +132,8 @@ export {};
  * @property {Formula} [n]
  * @property {Formula} [mul]                               множитель (ячейка выше)
  * @property {Formula} [thp]                               временные хиты призванного (считает призвавший)
+ * @property {'after-me'|'own-init'|'my-turn'} [turn]      как ходит: сразу после вас (по умолчанию), своя инициатива, в ваш ход
+ * @property {'none'|'bonus'|'action'} [order]            чего стоит приказ (без приказа — только Уклонение); по умолчанию none
  * @property {string[]} [tags]
  */
 

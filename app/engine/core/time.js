@@ -9,6 +9,7 @@ import { actRec, durSecs, durText } from './ctx.js';
 import { breakConc, endAct, endOn, healBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
+import { summonsOnTurn, summonsRecharge } from './summons.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -77,6 +78,7 @@ export function recharge(c, when) {
     else delete st.res[r.id];
     c.emit('res.gain', { res: r.id, n: back });
   }
+  summonsRecharge(c, when);
   c.dirty();
 }
 
@@ -86,6 +88,7 @@ export function recharge(c, when) {
 export function fightStart(c) {
   if (c.st.turn) c.no('already', 'Бой уже идёт');
   c.st.turn = { round: 0, me: false, used: {} };
+  summonsOnTurn(c, 'fight');
   c.emit('turn', { phase: 'fight', round: 0 });
 }
 
@@ -97,6 +100,7 @@ export function fightEnd(c) {
   endOn(c, 'turn-start');
   for (const a of [...(c.st.act || [])]) if (a.left === 'next-turn-end') endAct(c, a);
   foesAfterFight(c); // цели без отметок уходят вместе с боем
+  summonsOnTurn(c, 'over');
   c.emit('turn', { phase: 'over' });
   c.dirty();
 }
@@ -116,6 +120,7 @@ export function turnStart(c) {
   if (st.turn.round > 1) tick(c, 6);
   endOn(c, 'turn-start');
   recharge(c, ['turn', 'each-turn', 'round']);
+  summonsOnTurn(c, 'start');
   // что случается в начале хода, пока эффект идёт: лечение, снова волна дикой магии
   for (const a of [...(st.act || [])]) {
     const t = actRec(c.rules, a)?.eff?.turn;
@@ -139,6 +144,8 @@ export function turnEnd(c) {
   // «до конца вашего следующего хода»: кончается в конце хода, начатого после эффекта
   for (const a of [...(st.act || [])]) if (a.left === 'next-turn-end' && round > (a.opts?.r ?? -1)) endAct(c, a);
   c.emit('turn', { phase: 'end', round: st.turn.round });
+  // ход призванных «сразу после вас»
+  summonsOnTurn(c, 'end');
 }
 
 /** time.pass {min}: прошло время вне боя. @param {Ctx} c @param {any} cmd */

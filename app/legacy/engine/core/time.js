@@ -4,6 +4,7 @@ import { actRec, durSecs, durText } from './ctx.js';
 import { breakConc, endAct, endOn, healBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
+import { summonsOnTurn, summonsRecharge } from './summons.js';
 export function tick(c, s) {
     const st = c.st;
     for (const a of [...(st.act || [])]) {
@@ -73,12 +74,14 @@ export function recharge(c, when) {
             delete st.res[r.id];
         c.emit('res.gain', { res: r.id, n: back });
     }
+    summonsRecharge(c, when);
     c.dirty();
 }
 export function fightStart(c) {
     if (c.st.turn)
         c.no('already', 'Бой уже идёт');
     c.st.turn = { round: 0, me: false, used: {} };
+    summonsOnTurn(c, 'fight');
     c.emit('turn', { phase: 'fight', round: 0 });
 }
 export function fightEnd(c) {
@@ -91,6 +94,7 @@ export function fightEnd(c) {
         if (a.left === 'next-turn-end')
             endAct(c, a);
     foesAfterFight(c);
+    summonsOnTurn(c, 'over');
     c.emit('turn', { phase: 'over' });
     c.dirty();
 }
@@ -107,6 +111,7 @@ export function turnStart(c) {
         tick(c, 6);
     endOn(c, 'turn-start');
     recharge(c, ['turn', 'each-turn', 'round']);
+    summonsOnTurn(c, 'start');
     for (const a of [...(st.act || [])]) {
         const t = (_b = (_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.turn;
         if (!t || !(st.act || []).includes(a))
@@ -133,6 +138,7 @@ export function turnEnd(c) {
         if (a.left === 'next-turn-end' && round > ((_c = (_b = a.opts) === null || _b === void 0 ? void 0 : _b.r) !== null && _c !== void 0 ? _c : -1))
             endAct(c, a);
     c.emit('turn', { phase: 'end', round: st.turn.round });
+    summonsOnTurn(c, 'end');
 }
 export function timePass(c, cmd) {
     if (c.st.turn)

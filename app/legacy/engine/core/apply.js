@@ -11,6 +11,7 @@ import * as act from './actions.js';
 import * as things from './things.js';
 import * as surge from './surge.js';
 import * as foes from './foes.js';
+import * as sum from './summons.js';
 const formOf = (c) => {
     const sh = c.sheet();
     return c.st.form && sh.form && !sh.form.missing ? sh.form : null;
@@ -185,8 +186,15 @@ const RUN = {
     'book.copy': things.bookCopy,
     'form.enter': act.formEnter,
     'form.leave': (c) => act.formLeave(c),
-    'summon.add': things.summonAdd,
-    'summon.end': things.summonEnd,
+    'summon.add': sum.summonAdd,
+    'summon.end': sum.summonEnd,
+    'summon.hurt': sum.summonHurt,
+    'summon.heal': sum.summonHeal,
+    'summon.cond': sum.summonCond,
+    'summon.attack': sum.summonAttack,
+    'summon.use': sum.summonUse,
+    'summon.order': sum.summonOrder,
+    'summon.turn': sum.summonTurn,
     'level.up': things.levelUp,
     'level.down': (c) => things.levelDown(c),
     'insp.set': things.inspSet,

@@ -1044,7 +1044,112 @@ export function derive(hero, rulesIn, opt = {}) {
         sheet.passive[s] = passiveOf(sheet, s, sum(`passive.${s}`));
     if (st.form)
         sheet.form = formSheet(sheet, st.form, rules, { calc, dice, sum, flag, most, mul, varsFor, sctx, subst, bag });
+    sheet.sum = (st.sum || []).map((s) => summonSheet(s, rules, varsFor, problems));
     return sheet;
+}
+function summonSheet(s, rules, varsFor, problems) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const x = rules.creatures.get(s.id);
+    if (!x)
+        return { uid: s.uid, id: s.id, missing: true, hp: s.hp };
+    const ow = { kind: 'creature', id: x.id, cls: s.cls, slot: (_a = s.slot) !== null && _a !== void 0 ? _a : 0 };
+    const sub = makeSubst(rules, new Map(Object.entries(s.pick || {}).map(([k, v]) => [k, [String(v)]]))).sub;
+    const vars = varsFor(ow, { slot: (_b = s.slot) !== null && _b !== void 0 ? _b : 0 });
+    const num = (f) => {
+        if (f === undefined || f === null)
+            return null;
+        if (typeof f === 'number')
+            return f;
+        try {
+            return evaluate(sub(f), vars);
+        }
+        catch (err) {
+            problems.push(`призванный ${x.id}: «${f}»: ${err instanceof Error ? err.message : String(err)}`);
+            return null;
+        }
+    };
+    const dice = (f) => {
+        try {
+            return diceText(toDice(sub(String(f)), vars));
+        }
+        catch (err) {
+            problems.push(`призванный ${x.id}: «${f}»: ${err instanceof Error ? err.message : String(err)}`);
+            return null;
+        }
+    };
+    const list = (v) => {
+        if (v === undefined)
+            return [];
+        const out = sub(v);
+        return Array.isArray(out) ? out : out ? [out] : [];
+    };
+    let hpMax = x.hpAvg;
+    if (hpMax === undefined) {
+        try {
+            hpMax = Math.floor(average(sub(x.hp), vars));
+        }
+        catch (_h) {
+            hpMax = s.hp.cur;
+        }
+    }
+    const mod = {};
+    for (const a of D.ABILITIES)
+        mod[a] = abMod(x.ab[a]);
+    const saves = {};
+    for (const a of D.ABILITIES)
+        saves[a] = (_d = (_c = x.saves) === null || _c === void 0 ? void 0 : _c[a]) !== null && _d !== void 0 ? _d : mod[a];
+    const used = s.used || {};
+    const multi = (x.actions || []).find((a) => a.multi);
+    const usesLeft = (a) => { var _a, _b; return (a.use ? Math.max(0, ((_a = num(a.use.n)) !== null && _a !== void 0 ? _a : 0) - (((_b = s.uses) === null || _b === void 0 ? void 0 : _b[a.id]) || 0)) : undefined); };
+    const attacks = [];
+    const acts = [];
+    for (const k of ['actions', 'bonus', 'reactions']) {
+        for (const a of x[k] || []) {
+            if (a.multi)
+                continue;
+            const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : a.cost;
+            const dmg = (a.dmg || []).map((d) => ({ d: dice(d.d), t: sub(d.t) }));
+            if (a.atk) {
+                attacks.push({
+                    with: a.id, n: a.n, cost, range: a.atk.startsWith('melee') ? 'melee' : 'ranged', reach: a.reach, rng: a.rng,
+                    hit: num(a.hit), dmg, inMulti: !!(multi === null || multi === void 0 ? void 0 : multi.multi.some((m) => m.a === a.id)), note: a.note,
+                });
+            }
+            else {
+                const row = { id: a.id, n: a.n, cost, note: a.note };
+                if (a.save)
+                    row.save = { ab: a.save.ab, dc: a.save.dc === undefined || a.save.dc === 'spell' ? num('spell.dc') : num(a.save.dc), half: a.save.half || undefined };
+                if (dmg.length)
+                    row.dmg = dmg;
+                if (a.heal)
+                    row.heal = dice(a.heal);
+                if (a.area)
+                    row.area = a.area;
+                if (a.use)
+                    row.left = usesLeft(a);
+                if (a.recharge)
+                    row.recharge = { at: a.recharge, ready: !(s.rc || []).includes(a.id) };
+                if (a.when)
+                    row.when = a.when;
+                acts.push(row);
+            }
+        }
+    }
+    return {
+        uid: s.uid, id: x.id, n: x.n, via: s.via, slot: s.slot, size: x.size, type: x.type,
+        ac: (_e = num(x.ac)) !== null && _e !== void 0 ? _e : 10, acNote: x.acNote,
+        hp: { max: hpMax, cur: s.hp.cur, temp: s.hp.temp || 0 },
+        speed: x.speed, scores: x.ab, mod, saves, skills: x.skills || {}, senses: x.senses, langs: x.langs || [],
+        res: list(x.res), imm: list(x.imm), vuln: list(x.vuln), cimm: x.cimm || [],
+        cond: s.cond || [],
+        traits: (x.traits || []).map((t) => ({ id: t.id, n: t.n, note: t.note })),
+        attacks, acts,
+        multi: multi ? { id: multi.id, n: multi.n, list: multi.multi.map((m) => { var _a; return ({ a: m.a, n: Math.floor((_a = num(m.n)) !== null && _a !== void 0 ? _a : 1) }); }) } : null,
+        turn: (_f = s.turn) !== null && _f !== void 0 ? _f : 'after-me', order: (_g = s.order) !== null && _g !== void 0 ? _g : 'none',
+        on: !!s.on, ordered: !!(s.ord || s.go), go: !!s.go,
+        used: { action: !!used.action, bonus: !!used.bonus, reaction: !!used.reaction, atk: used.atk || {} },
+        pick: s.pick || {},
+    };
 }
 function passiveOf(sheet, skill, plus) {
     const mode = modeOf(sheet, ['d20', 'check', `check-${D.SKILLS[skill].ab}`, 'skill', `skill-${skill}`]);

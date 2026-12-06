@@ -565,8 +565,10 @@ function doPart(r, path, o, ctx) {
     });
   }
   if (o.eff !== undefined) effect(r, path + '.eff', o.eff, ctx);
-  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'tags'])) {
+  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'tags', 'turn', 'order'])) {
     const s = o.summon;
+    if (s.turn !== undefined) oneOf(r, path + '.summon.turn', s.turn, D.SUMMON_TURNS, 'как ходит призванный');
+    if (s.order !== undefined) oneOf(r, path + '.summon.order', s.order, D.SUMMON_ORDERS, 'приказ');
     for (const c of Array.isArray(s.creature) ? s.creature : s.creature ? [s.creature] : []) ctx.needCreature(r, path + '.summon', c);
     if (!s.creature && !s.from) r.add(path + '.summon', 'нужно creature или from');
     if (s.from && shape(r, path + '.summon.from', s.from, ['type'], ['cr'])) {

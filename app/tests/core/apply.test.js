@@ -284,18 +284,18 @@ test('Ускорение на себя: КД 17, скорость 60; через
 
 test('компонент с ценой: нужен в сумке, золото не списывается; расходуемый — пропадает', () => {
   const B = H().B;
-  const no = refused(B, { t: 'cast', spell: 'summon-draconic-spirit' });
+  const no = refused(B, { t: 'cast', spell: 'summon-draconic-spirit', opts: { pick: { 'spirit-family': 'gem', 'spirit-share': 'force' } } });
   assert.equal(no.need.field, 'comp');
   const withGem = run(B, [{ t: 'item.add', name: 'Самоцвет за 500 зм' }]);
   const uid = withGem.out.uid;
-  const r = run(withGem.hero, [{ t: 'cast', spell: 'summon-draconic-spirit', opts: { comp: uid } }]);
+  const r = run(withGem.hero, [{ t: 'cast', spell: 'summon-draconic-spirit', opts: { comp: uid, pick: { 'spirit-family': 'gem', 'spirit-share': 'force' } } }]);
   assert.deepEqual(r.hero.bag.money, { gp: 340, sp: 12 });
   assert.ok(r.hero.bag.items.some((x) => x.uid === uid));
   // тот же компонент, если бы заклинание его расходовало
   const eat = paperRules();
   eat.spells.find((s) => s.id === 'summon-draconic-spirit').mat.eat = true;
   const er = makeRules(eat);
-  const r2 = run(withGem.hero, [{ t: 'cast', spell: 'summon-draconic-spirit', opts: { comp: uid } }], [], er);
+  const r2 = run(withGem.hero, [{ t: 'cast', spell: 'summon-draconic-spirit', opts: { comp: uid, pick: { 'spirit-family': 'gem', 'spirit-share': 'force' } } }], [], er);
   assert.ok(!r2.hero.bag.items.some((x) => x.uid === uid));
   assert.deepEqual(ev(r2.events, 'item.spend'), [{ t: 'item.spend', uid, n: 1 }]);
 });

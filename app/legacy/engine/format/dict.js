@@ -480,8 +480,15 @@ export const COMMANDS = {
     'money.add': { n: 'деньги', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
     'form.enter': { n: 'принять облик', f: { creature: 'id', via: 'id' } },
     'form.leave': { n: 'вернуть свой облик', f: {} },
-    'summon.add': { n: 'призвать', f: { creature: 'id', n: 'int?', via: 'id', opts: 'obj?' } },
+    'summon.add': { n: 'призвать', f: { creature: 'id', n: 'int?', via: 'id', slot: 'int?', pick: 'obj?', opts: 'obj?' } },
     'summon.end': { n: 'призванный ушёл', f: { uid: 'str' } },
+    'summon.hurt': { n: 'призванного ранили', f: { uid: 'str', n: 'int', type: 'dmg?' } },
+    'summon.heal': { n: 'призванного вылечили', f: { uid: 'str', n: 'int' } },
+    'summon.cond': { n: 'состояние призванного', f: { uid: 'str', id: 'cond', off: 'bool?' } },
+    'summon.attack': { n: 'атака призванного', f: { uid: 'str', with: 'id', mode: 'str?', adv: 'int?', react: 'bool?', type: 'dmg?' } },
+    'summon.use': { n: 'действие призванного', f: { uid: 'str', act: 'id', type: 'dmg?' } },
+    'summon.order': { n: 'приказ призванному', f: { uid: 'str' } },
+    'summon.turn': { n: 'ход призванных со своей инициативой', f: { uid: 'str' } },
     'level.up': { n: 'новый уровень', f: { entry: 'obj' } },
     'level.down': { n: 'отменить последний уровень', f: {} },
     'insp.set': { n: 'вдохновение', f: { n: 'int' } },
@@ -526,7 +533,11 @@ export const EVENTS = {
     'form.in': { n: 'принят облик', f: { creature: 'id' } },
     'form.out': { n: 'свой облик', f: { over: 'int?' } },
     'summon.in': { n: 'призван', f: { uid: 'str', creature: 'id' } },
-    'summon.out': { n: 'призванный ушёл', f: { uid: 'str' } },
+    'summon.out': { n: 'призванный ушёл', f: { uid: 'str', why: 'str?' } },
+    'summon.hp': { n: 'хиты призванного', f: { uid: 'str', n: 'int', cur: 'int', res: 'str?' } },
+    'summon.cond': { n: 'состояние призванного', f: { uid: 'str', id: 'cond', on: 'bool' } },
+    'summon.order': { n: 'приказ призванному', f: { uid: 'str' } },
+    'summon.turn': { n: 'ход призванных', f: { uid: 'str' } },
     turn: { n: 'ход', f: { phase: 'str', round: 'int?' } },
     surge: { n: 'волна дикой магии', f: { roll: 'int', row: 'id?', wait: 'bool?' } },
     use: { n: 'использовано умение', f: { act: 'id' } },
@@ -550,6 +561,8 @@ export const EVENTS = {
     mark: { n: 'отметка легла на цель (наложена или перенесена)', f: { id: 'id', foe: 'str' } },
     undo: { n: 'действие отменено', f: {} },
 };
+export const SUMMON_TURNS = { 'after-me': 'сразу после вас', 'own-init': 'своя инициатива', 'my-turn': 'в ваш ход' };
+export const SUMMON_ORDERS = { none: 'слушается сам', bonus: 'приказ бонусным действием', action: 'приказ действием' };
 export const BASIC_ACTS = [
     { id: 'dodge', n: 'Уклонение', cost: 'action', eff: { dur: '1 round', end: 'turn-start', mods: [{ k: 'dis.attacked' }, { k: 'adv.save-dex' }] }, note: 'если видите атакующего; пропадает, если недееспособны или скорость 0' },
     { id: 'dash', n: 'Рывок', cost: 'action', eff: { dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.mul', v: 2 }] }, note: 'ещё столько же перемещения в этот ход' },

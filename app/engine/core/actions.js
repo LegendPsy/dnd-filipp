@@ -11,7 +11,7 @@ import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES } from './derive.js';
 import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
-import { summonAdd } from './things.js';
+import { summonPlan, putSummons } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
 import { foesOf, marksOf, markOn, pickFoe } from './foes.js';
@@ -682,6 +682,8 @@ export function cast(c, cmd) {
 
   // эффект на цели боя (Сглаз, Метка охотника): на кого — сразу, до оплаты; целей нет — новая одним нажатием
   const foe = rec.eff?.foe ? pickFoe(c, opts.foe) : undefined;
+  // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ячейка не тратится)
+  const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }) : null;
 
   // время хода
   if (!c.viaAct && via !== 'ritual') c.spend(time, { spell: { lvl: rec.lvl, time } });
@@ -750,6 +752,14 @@ export function cast(c, cmd) {
     if (foe) markOn(c, rec.id, foe, o2);
     if (Object.keys(o2).length) a.opts = o2;
     addAct(c, a);
+  }
+
+  // призванные: уходят вместе с заклинанием (концентрация, длительность)
+  if (sumPlan) {
+    putSummons(c, {
+      ...sumPlan, via: rec.id, slot: slot || undefined, cls: entry?.cls, turn: rec.summon.turn, order: rec.summon.order, fresh: true,
+      thp: rec.summon.thp !== undefined ? c.num(rec.summon.thp, owner, { slot }) : undefined,
+    });
   }
 
   // броски
@@ -1238,6 +1248,8 @@ export function use(c, cmd) {
   hook?.check?.(c, raw, opts);
   if (raw.form && st.form) c.no('form', 'Герой уже в облике. Сначала верни свой облик', { go: 'form.leave' });
   if (raw.form) formPick(c, raw, view, opts.creature);
+  // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ничего не потрачено)
+  const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: opts.slot ?? 0 }) : null;
   // кость щита эффекта («Бастион закона»): тратится из запаса эффекта
   const pool = view?.from ? (st.act || []).find((/** @type {any} */ a) => a.id === view.from) : null;
   if (pool && /\(n\)/.test(String(raw.roll ?? ''))) {
@@ -1308,16 +1320,12 @@ export function use(c, cmd) {
     if (foe && r === raw) markOn(c, r.id, foe, o2);
     addAct(c, { id: r.id, src: basic ? 'basic' : view?.item ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
   }
-  // призыв умением («Гончая дурного знамения»): существо с временными хитами
-  if (raw.summon?.creature && !Array.isArray(raw.summon.creature)) {
-    summonAdd(c, { t: 'summon.add', creature: raw.summon.creature, via: raw.id, n: raw.summon.n !== undefined ? c.num(raw.summon.n, owner, more) : 1 });
-    if (raw.summon.thp !== undefined) {
-      const thp = c.num(raw.summon.thp, owner, more);
-      for (const uid of c.out.uids || []) {
-        const s = st.sum.find((/** @type {any} */ x) => x.uid === uid);
-        s.hp = { ...s.hp, temp: thp };
-      }
-    }
+  // призыв умением («Гончая дурного знамения», стальной защитник): существо, иногда с временными хитами
+  if (sumPlan) {
+    putSummons(c, {
+      ...sumPlan, via: raw.id, cls: view?.src?.cls, turn: raw.summon.turn, order: raw.summon.order, fresh: true,
+      thp: raw.summon.thp !== undefined ? c.num(raw.summon.thp, owner, more) : undefined,
+    });
   }
   // переброс костей лечения из журнала («Усиленное лечение»)
   if ((raw.alter || []).some((/** @type {any} */ a) => a.k === 'heal.reroll')) rerollHeal(c, opts);
