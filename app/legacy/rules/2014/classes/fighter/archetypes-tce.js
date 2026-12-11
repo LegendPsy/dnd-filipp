@@ -36,7 +36,7 @@ export const psiWarrior = {
         {
             id: 'telekinetic-master', n: 'Мастер телекинеза', en: 'Telekinetic Master',
             spells: [{ id: 'telekinesis', how: 'innate', ab: 'int', use: { n: 1, on: 'long' }, payAlt: PSI }],
-            acts: [{ id: 'telekinetic-master-attack', n: 'Атака при телекинезе', cost: 'bonus', if: 'conc', note: 'одна атака оружием в каждый свой ход, пока держишь концентрацию на «Телекинезе»' }],
+            acts: [{ id: 'telekinetic-master-attack', n: 'Атака при телекинезе', cost: 'bonus', if: 'conc', grant: { n: 1, only: 'weapon' }, note: 'одна атака оружием в каждый свой ход, пока держишь концентрацию на «Телекинезе»' }],
             note: 'без компонентов',
         },
     ],

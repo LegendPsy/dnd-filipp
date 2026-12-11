@@ -23,7 +23,7 @@ export function diceText(r) {
     return parts.join(' ');
 }
 export function derive(hero, rulesIn, opt = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67, _68, _69, _70, _71, _72, _73, _74, _75, _76, _77, _78;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67, _68, _69, _70, _71, _72, _73, _74, _75, _76, _77, _78, _79, _80;
     const rules = (rulesIn === null || rulesIn === void 0 ? void 0 : rulesIn.classes) instanceof Map ? rulesIn : makeRules(rulesIn);
     const report = new Report();
     const w = walkHero(hero, rules, report);
@@ -1084,6 +1084,8 @@ export function derive(hero, rulesIn, opt = {}) {
         sheet.passive[s] = passiveOf(sheet, s, sum(`passive.${s}`));
     if (st.form)
         sheet.form = formSheet(sheet, st.form, rules, { calc, dice, sum, flag, most, mul, varsFor, sctx, subst, bag });
+    if (st.form && ((_80 = (_79 = rules.spells.get(st.form.via)) === null || _79 === void 0 ? void 0 : _79.form) === null || _80 === void 0 ? void 0 : _80.kind) === 'shape')
+        sheet.flags.castForm = true;
     sheet.sum = (st.sum || []).map((s) => summonSheet(s, rules, varsFor, problems));
     return sheet;
 }
@@ -1220,19 +1222,20 @@ function modeOf(sheet, keys) {
     return (adv && !noadv ? 1 : 0) - (dis ? 1 : 0);
 }
 function formSheet(sheet, f, rules, k) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
     const c = rules.creatures.get(f.id);
     if (!c)
         return { id: f.id, missing: true };
+    const poly = ((_b = (_a = rules.spells.get(f.via)) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.kind) === 'poly';
     const scores = { ...sheet.scores };
-    for (const a of ['str', 'dex', 'con'])
-        if (((_a = c.ab) === null || _a === void 0 ? void 0 : _a[a]) !== undefined)
+    for (const a of poly ? D.ABILITIES : ['str', 'dex', 'con'])
+        if (((_c = c.ab) === null || _c === void 0 ? void 0 : _c[a]) !== undefined)
             scores[a] = c.ab[a];
     const mod = {};
     for (const a of D.ABILITIES)
         mod[a] = abMod(scores[a]);
     const ow = { kind: 'creature', id: c.id };
-    const hpMax = (_b = c.hpAvg) !== null && _b !== void 0 ? _b : (() => {
+    const hpMax = (_d = c.hpAvg) !== null && _d !== void 0 ? _d : (() => {
         try {
             return average(c.hp, k.varsFor(ow));
         }
@@ -1240,7 +1243,7 @@ function formSheet(sheet, f, rules, k) {
             return 0;
         }
     })();
-    const acBase = typeof c.ac === 'number' ? c.ac : (_c = k.calc(c.ac, ow)) !== null && _c !== void 0 ? _c : 10;
+    const acBase = typeof c.ac === 'number' ? c.ac : (_e = k.calc(c.ac, ow)) !== null && _e !== void 0 ? _e : 10;
     const effAc = k.bag.get('ac', undefined, sheet.hpOk).filter((e) => e.src.kind === 'spell' || e.src.kind === 'act').reduce((s, e) => s + sheet.valueOf(e), 0);
     const speed = {};
     const smul = k.mul('speed.mul');
@@ -1251,25 +1254,25 @@ function formSheet(sheet, f, rules, k) {
     const pb = sheet.pb;
     const saves = {};
     for (const a of D.ABILITIES) {
-        const prof = sheet.saves[a].prof;
+        const prof = poly ? false : sheet.saves[a].prof;
         let v = mod[a] + (prof ? pb : 0);
-        if (((_d = c.saves) === null || _d === void 0 ? void 0 : _d[a]) !== undefined)
+        if (((_f = c.saves) === null || _f === void 0 ? void 0 : _f[a]) !== undefined)
             v = Math.max(v, c.saves[a]);
-        saves[a] = { v: v + k.sum(`save.${a}`) + k.sum('save.all'), prof: prof || ((_e = c.saves) === null || _e === void 0 ? void 0 : _e[a]) !== undefined };
+        saves[a] = { v: v + k.sum(`save.${a}`) + k.sum('save.all'), prof: prof || ((_g = c.saves) === null || _g === void 0 ? void 0 : _g[a]) !== undefined };
     }
     const skills = {};
     for (const [s, { ab }] of Object.entries(D.SKILLS)) {
-        const mine = sheet.skills[s];
+        const mine = poly ? { v: sheet.mod[ab], prof: 0 } : sheet.skills[s];
         const own = mod[ab] + (mine.v - sheet.mod[ab]);
         let v = own;
-        if (((_f = c.skills) === null || _f === void 0 ? void 0 : _f[s]) !== undefined)
+        if (((_h = c.skills) === null || _h === void 0 ? void 0 : _h[s]) !== undefined)
             v = Math.max(own, c.skills[s]);
-        skills[s] = { v, prof: Math.max(mine.prof, ((_g = c.skills) === null || _g === void 0 ? void 0 : _g[s]) !== undefined ? 1 : 0), ab };
+        skills[s] = { v, prof: Math.max(mine.prof, ((_j = c.skills) === null || _j === void 0 ? void 0 : _j[s]) !== undefined ? 1 : 0), ab };
     }
     const senses = { ...sheet.senses };
     for (const [s, v] of Object.entries(c.senses || {}))
         if (s !== 'pp' && typeof v === 'number')
-            senses[s] = Math.max((_h = senses[s]) !== null && _h !== void 0 ? _h : 0, v);
+            senses[s] = Math.max((_k = senses[s]) !== null && _k !== void 0 ? _k : 0, v);
     const magic = k.flag('atk.magic', { atk: new Set(['melee', 'weapon']) });
     const attacks = [];
     for (const a of c.actions || []) {
@@ -1282,19 +1285,19 @@ function formSheet(sheet, f, rules, k) {
             with: a.id, n: a.n, kind: 'creature', range: a.atk.startsWith('melee') ? 'melee' : 'ranged', reach: a.reach,
             hit: typeof a.hit === 'number' ? a.hit : k.calc(a.hit, ow),
             dmg: (a.dmg || []).map((d) => k.dice(d.d, ow)).join(' + '),
-            t: ((_j = a.dmg) === null || _j === void 0 ? void 0 : _j.length) === 1 ? a.dmg[0].t : (a.dmg || []).map((d) => d.t),
+            t: ((_l = a.dmg) === null || _l === void 0 ? void 0 : _l.length) === 1 ? a.dmg[0].t : (a.dmg || []).map((d) => d.t),
             magic: magic || k.flag('atk.magic', ctx),
         });
     }
     const multi = (c.actions || []).find((a) => a.multi);
     return {
-        id: c.id, n: c.n, via: f.via, size: c.size,
+        id: c.id, n: c.n, via: f.via, size: c.size, kind: (_p = (_o = (_m = rules.spells.get(f.via)) === null || _m === void 0 ? void 0 : _m.form) === null || _o === void 0 ? void 0 : _o.kind) !== null && _p !== void 0 ? _p : 'wild',
         ac: acBase + effAc,
-        hp: { max: hpMax, cur: (_l = (_k = f.hp) === null || _k === void 0 ? void 0 : _k.cur) !== null && _l !== void 0 ? _l : hpMax, temp: (_o = (_m = f.hp) === null || _m === void 0 ? void 0 : _m.temp) !== null && _o !== void 0 ? _o : 0 },
+        hp: { max: hpMax, cur: (_r = (_q = f.hp) === null || _q === void 0 ? void 0 : _q.cur) !== null && _r !== void 0 ? _r : hpMax, temp: (_t = (_s = f.hp) === null || _s === void 0 ? void 0 : _s.temp) !== null && _t !== void 0 ? _t : 0 },
         speed, scores, mod, saves, skills, senses,
         passive: { perception: 10 + skills.perception.v },
         attacks,
         multi: multi ? multi.multi : null,
-        res: (_p = c.res) !== null && _p !== void 0 ? _p : [], imm: (_q = c.imm) !== null && _q !== void 0 ? _q : [], vuln: (_r = c.vuln) !== null && _r !== void 0 ? _r : [], cimm: (_s = c.cimm) !== null && _s !== void 0 ? _s : [],
+        res: (_u = c.res) !== null && _u !== void 0 ? _u : [], imm: (_v = c.imm) !== null && _v !== void 0 ? _v : [], vuln: (_w = c.vuln) !== null && _w !== void 0 ? _w : [], cimm: (_x = c.cimm) !== null && _x !== void 0 ? _x : [],
     };
 }

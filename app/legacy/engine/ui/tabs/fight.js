@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/fight.js
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES } from '../../format/dict.js';
-import { offers } from '../../core/offers.js';
+import { offers, moments } from '../../core/offers.js';
 import { surgeAsk, surgeWords } from '../surge.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -115,7 +115,7 @@ export function turnRow(ctx) {
     row.append(pill, help, undo);
     return row;
 }
-function turnSheet(ctx, note) {
+function turnSheet(ctx, note, after) {
     const ts = turnState(ctx);
     ctx.drawer.show({
         title: ts ? (ts.round ? `Раунд ${ts.round}` : 'Бой начался') : 'Бой',
@@ -123,6 +123,8 @@ function turnSheet(ctx, note) {
         body: (box) => {
             if (note)
                 box.append(el('p', 'ft-note', note));
+            if ((ts === null || ts === void 0 ? void 0 : ts.me) && after)
+                offersBlock(ctx, box, { list: after, title: 'В начале хода можно' }, (n) => turnSheet(ctx, n));
             const go = (label, cmds, after, cls = 'go') => {
                 const b = btn(cls, () => {
                     let last = null;
@@ -136,7 +138,8 @@ function turnSheet(ctx, note) {
                         last = r;
                     }
                     ctx.redraw();
-                    turnSheet(ctx, after ? after(last) : '');
+                    const start = cmds.some((c) => c.t === 'turn.start') ? offers(ctx.hero, { t: 'turn-start' }, ctx.rules).list.filter((o) => !o.auto) : [];
+                    turnSheet(ctx, after ? after(last) : '', start.length ? start : undefined);
                 });
                 b.textContent = label;
                 box.append(b);
@@ -148,6 +151,9 @@ function turnSheet(ctx, note) {
             }
             if (ts.me) {
                 say(box, gemsText(ts));
+                const endOffers = offers(ctx.hero, { t: 'turn-end' }, ctx.rules);
+                if (endOffers.list.length)
+                    offersBlock(ctx, box, { list: endOffers.list, title: 'Перед концом хода можно' }, (n) => turnSheet(ctx, n));
                 go('Закончить ход', [{ t: 'turn.end' }], () => 'Ход окончен. Реакция остаётся до начала вашего следующего хода.');
             }
             else {
@@ -712,6 +718,8 @@ function hurtPart(ctx, box, done) {
         if (sh.hp.cur <= 0)
             parts.push('Хиты на нуле: вы без сознания. В начале каждого своего хода — спасбросок от смерти.');
         const after = offers(ctx.hero, { t: 'damage', n: (_h = r.out.taken) !== null && _h !== void 0 ? _h : n, ...(type ? { type } : {}) }, ctx.rules);
+        if (sh.hp.cur <= 0)
+            after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((o) => !o.auto));
         hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
     };
     const go = btn('go', () => send());
@@ -862,6 +870,10 @@ function withField(cmd, f, v) {
 }
 function needWord(ctx, f, v) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    if (f === 'self')
+        return v ? 'На себя' : 'На другое существо';
+    if (f === 'how')
+        return v === 'prone' ? 'Сбить с ног' : v === 'push' ? 'Оттолкнуть на 5 футов' : String(v);
     if (v === true)
         return 'Да';
     if (v === false)
@@ -928,10 +940,13 @@ function atkLine(a) {
     return p.join(' · ');
 }
 function atkCost(ctx, a) {
-    var _a;
+    var _a, _b, _c, _d;
+    const g = (_c = (_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.used) === null || _c === void 0 ? void 0 : _c.grant;
+    if ((g === null || g === void 0 ? void 0 : g.n) > 0 && a.kind !== 'spell' && (g.only === 'unarmed' ? a.kind === 'unarmed' : g.only === 'weapon' || (g.only.startsWith('melee') ? a.range === 'melee' : a.range === 'ranged') && (g.only.endsWith('weapon') ? a.kind === 'weapon' : true)))
+        return 'free';
     if (a.kind !== 'spell')
         return 'action';
-    return ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.time) || 'action';
+    return ((_d = ctx.rules.spells.get(a.with)) === null || _d === void 0 ? void 0 : _d.time) || 'action';
 }
 function held(ctx, a) {
     var _a;
@@ -1137,6 +1152,14 @@ function hitResult(ctx, flow, a, base, roll) {
         flow.append(el('p', 'ft-note', '1 на кубике: промах, что бы ни было.'));
     else
         flow.append(el('p', 'ft-note', 'Назовите число мастеру. Что он скажет?'));
+    if (roll && !roll.fumble) {
+        const pre = offers(ctx.hero, { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) }, ctx.rules).list.filter((o) => !o.auto);
+        if (pre.length)
+            offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {
+                hitResult(ctx, flow, a, base, logOf(ctx, roll.id));
+                flow.prepend(el('p', 'ft-note', n));
+            });
+    }
     const row = el('div', 'ft-two');
     if (!(roll === null || roll === void 0 ? void 0 : roll.fumble)) {
         const hit = btn('go', () => dmgStep(ctx, flow, a, base, false));
@@ -1819,16 +1842,57 @@ function footRow(ctx) {
     if (sign)
         b.append(sign);
     const t = el('span', 'ft-basic-t');
-    t.append(el('span', 'ft-basic-n', 'Действия боя'), el('span', 'ft-basic-h', 'Уклонение, Рывок, Отход и ещё 6'));
+    t.append(el('span', 'ft-basic-n', 'Действия боя'), el('span', 'ft-basic-h', `Уклонение, Рывок, Захват и ещё ${BASIC_ACTS.length - 3}`));
     b.append(t, el('span', 'ft-basic-more', 'все ›'));
     if (!costOpen(ctx, 'action'))
         b.classList.add('is-spent');
     row.append(b);
+    const around = moments(ctx.hero, ctx.rules);
+    if (around.length) {
+        const m = btn('ft-basic ft-around', () => aroundSheet(ctx));
+        const sign = costSign('reaction');
+        if (sign)
+            m.append(sign);
+        const mt = el('span', 'ft-basic-t');
+        mt.append(el('span', 'ft-basic-n', 'Случилось рядом'), el('span', 'ft-basic-h', around.flatMap((x) => x.names).filter((v, i, a) => a.indexOf(v) === i).join(', ')));
+        m.append(mt, el('span', 'ft-basic-more', '›'));
+        row.append(m);
+        row.classList.add('is-two');
+    }
     return row;
+}
+function aroundSheet(ctx, t, note) {
+    const list = moments(ctx.hero, ctx.rules);
+    ctx.drawer.show({
+        title: 'Случилось рядом', sub: 'что произошло — то и выберите',
+        body: (box) => {
+            if (note)
+                box.append(el('p', 'ft-note', note));
+            const chips = el('div', 'ft-types');
+            for (const m of list) {
+                const b = btn('ft-chip', () => aroundSheet(ctx, m.t === t ? undefined : m.t));
+                b.textContent = m.n[0].toUpperCase() + m.n.slice(1);
+                if (m.t === t)
+                    b.classList.add('is-on');
+                chips.append(b);
+            }
+            box.append(chips);
+            if (!t) {
+                say(box, 'Здесь то, на что у вас есть ответ: реакция, умение или заклинание. Выберите событие, и лист покажет, что можно и сколько это стоит.');
+                return;
+            }
+            const o = offers(ctx.hero, { t }, ctx.rules);
+            if (!o.list.length) {
+                say(box, 'Сейчас на это ответить нечем.');
+                return;
+            }
+            offersBlock(ctx, box, { list: o.list, title: 'Можно ответить' }, (n) => aroundSheet(ctx, t, n));
+        },
+    });
 }
 function basicSheet(ctx, note) {
     ctx.drawer.show({
-        title: 'Действия боя', sub: 'каждое стоит действие',
+        title: 'Действия боя', sub: 'захват и толчок — вместо одной атаки, укрытие — без цены',
         body: (box) => {
             if (note)
                 box.append(el('p', 'ft-note', note));
@@ -1850,6 +1914,12 @@ function basicSheet(ctx, note) {
                     }
                     ctx.redraw();
                     const esc = r.out.escape;
+                    const ct = r.out.contest;
+                    if (ct) {
+                        const what = ct.kind === 'grapple' ? 'Захват' : 'Толчок';
+                        basicSheet(ctx, `${what}: Атлетика ${ct.total}.${ct.won === true ? (ct.kind === 'grapple' ? ' Цель схвачена: её скорость 0, пока держите.' : ct.how === 'prone' ? ' Цель сбита с ног.' : ' Цель отлетела на 5 футов.') : ct.won === false ? ' Не вышло.' : ' Цель бросает Атлетику или Акробатику: у вас больше — вышло, ничья — нет.'}`);
+                        return;
+                    }
                     basicSheet(ctx, esc ? `Высвободиться: выпало ${esc.total}.${esc.won === true ? ' Вы свободны.' : esc.won === false ? ' Захват держится.' : ` ${esc.n || ''}`}` : `${a.n}: готово.${a.id === 'hide' ? ' Бросьте Скрытность на «Персонаже» (Ловкость).' : a.id === 'search' ? ' Бросьте Восприятие или Анализ на «Персонаже».' : ''}`);
                 };
                 const go = btn('ft-chip ft-chip-go', () => send({ t: 'use', act: a.id }));

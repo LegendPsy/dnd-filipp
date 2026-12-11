@@ -67,7 +67,7 @@ export const eldritchKnight = {
         },
         {
             id: 'war-magic', n: 'Боевая магия', en: 'War Magic',
-            acts: [{ id: 'war-magic', n: 'Атака после заговора', cost: 'bonus', note: 'одна атака оружием; в этот ход ты действием наложил заговор; с 18 уровня — любое заклинание' }],
+            acts: [{ id: 'war-magic', n: 'Атака после заговора', cost: 'bonus', grant: { n: 1, only: 'weapon' }, note: 'одна атака оружием; в этот ход ты действием наложил заговор; с 18 уровня — любое заклинание' }],
         },
         { id: 'eldritch-strike', n: 'Мистический удар', en: 'Eldritch Strike', acts: [{ id: 'eldritch-strike', n: 'Мистический удар', cost: 'auto', when: 'my-hit', note: 'следующий спасбросок цели от твоего заклинания до конца твоего следующего хода — с помехой' }] },
         { id: 'arcane-charge', n: 'Волшебный рывок', en: 'Arcane Charge', acts: [{ id: 'arcane-charge', n: 'Волшебный рывок', cost: 'free', range: 30, note: 'только вместе со Всплеском действий, до или после дополнительного действия' }] },

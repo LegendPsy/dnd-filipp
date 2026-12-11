@@ -14,6 +14,7 @@ export function breakConc(c, why) {
     c.emit('conc.break', { id: conc.id });
     for (const a of gone)
         c.emit('act.off', { id: a.id });
+    formGone(c, [conc.id, ...gone.map((a) => a.id)]);
     const left = {};
     for (const a of gone)
         left[a.id] = a.left;
@@ -22,6 +23,14 @@ export function breakConc(c, why) {
         c.out.concWhy = why;
     c.dirty();
     return { conc, acts: gone };
+}
+function formGone(c, ids) {
+    const st = c.st;
+    if (!st.form || !ids.includes(st.form.via) || !c.rules.spells.get(st.form.via))
+        return;
+    st.form = null;
+    c.emit('form.out', { over: 0 });
+    c.dirty();
 }
 export function concCheck(c, dmg) {
     const st = c.st;
@@ -39,7 +48,7 @@ export function concCheck(c, dmg) {
     c.out.conc = { dc, ok: !!e.ok, roll: e.id };
 }
 export function damage(c, cmd) {
-    var _a;
+    var _a, _b;
     const st = c.st;
     if ((_a = st.death) === null || _a === void 0 ? void 0 : _a.dead)
         c.no('dead', 'Герой мёртв. Вернуть может только мастер (воскрешение)');
@@ -90,9 +99,12 @@ export function damage(c, cmd) {
             concCheck(c, n);
             return;
         }
+        const via = st.form.via;
         st.form = null;
         c.emit('form.out', { over: rest });
         c.dirty();
+        if (((_b = st.conc) === null || _b === void 0 ? void 0 : _b.id) === via)
+            breakConc(c, 'form');
         if (rest <= 0) {
             concCheck(c, n);
             return;
@@ -516,6 +528,7 @@ export function endAct(c, a) {
     if (a.conc && ((_a = st.conc) === null || _a === void 0 ? void 0 : _a.id) === a.id)
         st.conc = null;
     summonsGone(c, [a.id]);
+    formGone(c, [a.id]);
     c.dirty();
 }
 export function actEnd(c, cmd) {

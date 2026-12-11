@@ -2,6 +2,7 @@
 // Исходник: engine/ui/tabs/parts.js
 import { parseMarkup } from '../../../texts/markup.js';
 import { signed } from '../words.js';
+import { offers } from '../../core/offers.js';
 export function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls)
@@ -70,8 +71,10 @@ export function rollSheet(ctx, spec) {
                         return;
                     out.append(el('b', 'roll-total', String(ev.total)), el('small', 'roll-dice', diceText(ev)));
                     b.classList.add('is-rolled');
-                    if (r.cmd.t === 'roll.save')
-                        rerollOffer(ctx, foot, ev.id);
+                    if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check')
+                        rerollOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
+                    if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check')
+                        addOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
                 });
                 const n = el('span', 'roll-n');
                 if (r.prof !== undefined)
@@ -88,28 +91,42 @@ export function rollSheet(ctx, spec) {
         },
     });
 }
-function rerollOffer(ctx, box, roll) {
-    var _a, _b, _c, _d;
+function rerollOffer(ctx, box, roll, t = 'fail-save') {
+    var _a, _b;
     box.replaceChildren();
-    for (const a of ctx.sheet.acts || []) {
-        const raw = (_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a;
-        if (!raw || a.ok === false || !([]).concat(raw.when).includes('fail-save') || raw.cost !== 'free')
-            continue;
-        const left = (_d = (_c = (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[a.id]) === null || _c === void 0 ? void 0 : _c.left) !== null && _d !== void 0 ? _d : 0;
-        if (!left)
-            continue;
+    const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => { var _a, _b; return o.kind === 'act' && o.can && o.cost === 'free' && !((_b = (_a = o.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll); });
+    for (const o of list) {
+        const left = (_b = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[o.id]) === null || _b === void 0 ? void 0 : _b.left;
         const b = btn('cond-b rr-go', () => {
             var _a;
-            const r = ctx.play({ t: 'reroll', roll, via: a.id });
+            const r = ctx.play({ t: 'reroll', roll, via: o.id });
             if (r.no) {
                 box.replaceChildren(el('p', 'roll-no', r.no.n));
                 return;
             }
             const e = (ctx.hero.log || []).find((x) => x.id === roll);
             ctx.redraw();
-            box.replaceChildren(el('p', 'gr-note', `${raw.n}: новый бросок ${(_a = e === null || e === void 0 ? void 0 : e.total) !== null && _a !== void 0 ? _a : ''} (${e ? diceText(e) : ''}). Берётся он, даже если хуже.`));
+            box.replaceChildren(el('p', 'gr-note', `${o.n}: новый бросок ${(_a = e === null || e === void 0 ? void 0 : e.total) !== null && _a !== void 0 ? _a : ''} (${e ? diceText(e) : ''}). Берётся он, даже если хуже.`));
         });
-        b.textContent = `Провалили? ${raw.n}: перебросить (осталось ${left})`;
+        b.textContent = `Провалили? ${o.n}: перебросить${left !== undefined ? ` (осталось ${left})` : ''}`;
+        box.append(b);
+    }
+}
+function addOffer(ctx, box, roll, t) {
+    const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => { var _a, _b; return o.can && ((_b = (_a = o.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll) === roll; });
+    for (const o of list) {
+        const b = btn('cond-b rr-go', () => {
+            var _a;
+            const r = ctx.play(o.cmd);
+            if (r.no) {
+                b.replaceWith(el('p', 'roll-no', r.no.n));
+                return;
+            }
+            const e = (ctx.hero.log || []).find((x) => x.id === roll);
+            ctx.redraw();
+            b.replaceWith(el('p', 'gr-note', `${o.n}: теперь ${(_a = e === null || e === void 0 ? void 0 : e.total) !== null && _a !== void 0 ? _a : ''}.`));
+        });
+        b.textContent = `Провалили? ${o.n}: прибавить кость`;
         box.append(b);
     }
 }

@@ -49,7 +49,7 @@ export const monk = {
         {
             id: 'martial-arts', n: 'Боевые искусства', en: 'Martial Arts',
             mods: [{ k: 'martial.die', v: 'col.martial', if: UNARMORED }, { k: 'x.martial', v: 'col.martial' }],
-            acts: [{ id: 'martial-arts-strike', n: 'Удар Боевых искусств', cost: 'bonus', if: `turn:own & ${UNARMORED}`, note: 'безоружный удар, если в этот ход было действие Атака безоружным ударом или оружием монаха' }],
+            acts: [{ id: 'martial-arts-strike', n: 'Удар Боевых искусств', cost: 'bonus', if: `turn:own & ${UNARMORED}`, grant: { n: 1, only: 'unarmed' }, note: 'безоружный удар, если в этот ход было действие Атака безоружным ударом или оружием монаха' }],
         },
         {
             id: 'monk-tool', n: 'Инструмент монаха', en: 'Tool Proficiency',
@@ -59,7 +59,7 @@ export const monk = {
             id: 'ki', n: 'Ци', en: 'Ki',
             res: [{ id: 'ki', n: 'Очки ци', max: 'col.ki', on: 'short' }],
             acts: [
-                { id: 'flurry-of-blows', n: 'Шквал ударов', cost: 'bonus', if: 'turn:own', pay: ki(1), rep: 2, note: 'сразу после действия Атака: два безоружных удара' },
+                { id: 'flurry-of-blows', n: 'Шквал ударов', cost: 'bonus', if: 'turn:own', pay: ki(1), rep: 2, grant: { n: 2, only: 'unarmed' }, note: 'сразу после действия Атака: два безоружных удара' },
                 { id: 'patient-defense', n: 'Терпеливая оборона', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'patient-defense', dur: '1 round', end: 'turn-start', mods: [{ k: 'dis.attacked' }, { k: 'adv.save-dex' }] }, note: 'действие Уклонение: атаки по вам с помехой, если видите атакующего' },
                 { id: 'step-of-the-wind-dash', n: 'Поступь ветра: рывок', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'step-of-the-wind-dash', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.mul', v: 2 }] }, note: 'прыжок в этот ход вдвое дальше' },
                 { id: 'step-of-the-wind-disengage', n: 'Поступь ветра: отход', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'step-of-the-wind-disengage', dur: '1 round', end: 'turn-end' }, note: 'перемещение не провоцирует атак до конца хода; прыжок в этот ход вдвое дальше' },
@@ -83,7 +83,7 @@ export const monk = {
         },
         {
             id: 'ki-fueled-attack', n: 'Атака, наделённая ци', en: 'Ki-Fueled Attack', book: 'tce', opt: 'tce',
-            acts: [{ id: 'ki-fueled-attack', n: 'Атака, наделённая ци', cost: 'bonus', if: 'turn:own', atk: 'melee-weapon', note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
+            acts: [{ id: 'ki-fueled-attack', n: 'Атака, наделённая ци', cost: 'bonus', if: 'turn:own', atk: 'melee-weapon', grant: { n: 1, only: 'melee' }, note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
         },
         { id: 'slow-fall', n: 'Медленное падение', en: 'Slow Fall', acts: [{ id: 'slow-fall', n: 'Медленное падение', cost: 'reaction', when: 'fall', roll: '5 * clvl', note: 'урон от падения меньше на это число' }] },
         {

@@ -727,9 +727,12 @@ function doPart(r, path, o, ctx) {
         tags(r, path + '.summon', s.tags);
     }
     if (o.form !== undefined && shape(r, path + '.form', o.form, ['kind', 'from', 'cr'], ['fly', 'swim', 'hours'])) {
-        oneOf(r, path + '.form.kind', o.form.kind, ['wild', 'poly'], 'вид облика');
-        if (shape(r, path + '.form.from', o.form.from, ['type'], ['only'])) {
-            oneOf(r, path + '.form.from.type', o.form.from.type, D.CREATURE_TYPES, 'вид существа');
+        oneOf(r, path + '.form.kind', o.form.kind, ['wild', 'poly', 'shape'], 'вид облика');
+        if (shape(r, path + '.form.from', o.form.from, [], ['type', 'only', 'not'])) {
+            if (o.form.from.type !== undefined)
+                oneOf(r, path + '.form.from.type', o.form.from.type, D.CREATURE_TYPES, 'вид существа');
+            for (const t of o.form.from.not || [])
+                oneOf(r, path + '.form.from.not', t, D.CREATURE_TYPES, 'вид существа');
             for (const c of o.form.from.only || [])
                 ctx.needCreature(r, path + '.form.from.only', c);
         }
@@ -751,10 +754,16 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'grant', ...DO_FIELDS];
+export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon'];
 function act(r, path, a, ctx) {
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
         return;
+    if (a.grant !== undefined && shape(r, path + '.grant', a.grant, ['n', 'only'], [])) {
+        if (!(isInt(a.grant.n) && a.grant.n > 0))
+            r.add(path + '.grant.n', 'сколько атак: целое больше 0');
+        oneOf(r, path + '.grant.only', a.grant.only, GRANT_ONLY, 'какими атаками');
+    }
     if (a.ab !== undefined && !a.spell)
         r.add(path + '.ab', 'ab у действия — только вместе со spell');
     if (a.ab !== undefined)

@@ -21,6 +21,7 @@ export const ELEMENTAL = ['acid', 'cold', 'fire', 'elec', 'snd'];
  * @property {string} [type]      (damage) вид урона
  * @property {number} [n]         (damage) сколько урона
  * @property {string} [foe]       цель боя (state.foes), если игрок её назвал: по кому попал (my-hit) или кто бьёт (hit, attacked)
+ * @property {string} [roll]      (attack, miss, fail-save, fail-check) бросок к20 из журнала: к нему прибавляют кость (add-to-roll)
  */
 
 /** Слова «когда» умения или заклинания списком. @param {any} raw @returns {string[]} */

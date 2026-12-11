@@ -84,6 +84,8 @@ export function offers(hero, ev, rulesIn) {
         const opts = {};
         if (((_c = raw.eff) === null || _c === void 0 ? void 0 : _c.foe) && foe)
             opts.foe = foe;
+        if (raw.hook === 'add-to-roll' && ev.roll)
+            opts.roll = ev.roll;
         const paySlot = (raw.pay || []).find((p) => p.slot !== undefined);
         if (paySlot) {
             const sl = free(paySlot.slot === 'any' ? 1 : paySlot.slot);
@@ -145,6 +147,36 @@ export function offers(hero, ev, rulesIn) {
         }
     }
     return { list, trig: [...trig], ...(row ? { row } : {}), ...(plus.length ? { plus } : {}) };
+}
+export const AROUND = ['attacked', 'missed-me', 'ally-attacked', 'ally-hit', 'ally-damage', 'see-cast', 'other-roll', 'adv-roll',
+    'enemy-leaves', 'enter-reach', 'near-enter', 'start-turn-near', 'end-turn-near', 'near-death', 'kill', 'fall', 'pushed',
+    'save', 'charm-try', 'magic-missile', 'ally-save', 'check-or-save', 'foe-attacks', 'echo-gone', 'enter-flame', 'i-spoke', 'move'];
+export function moments(hero, rulesIn) {
+    var _a, _b, _c, _d;
+    const rules = rulesOf(rulesIn);
+    const sh = new Ctx(hero, rules, { src: () => 0 }).sheet();
+    const by = new Map();
+    const put = (t, n) => {
+        var _a;
+        if (!AROUND.includes(t))
+            return;
+        if (!by.has(t))
+            by.set(t, new Set());
+        (_a = by.get(t)) === null || _a === void 0 ? void 0 : _a.add(n);
+    };
+    for (const view of sh.acts) {
+        if (view.ok === false)
+            continue;
+        const raw = ((_a = rules.acts.get(view.id)) === null || _a === void 0 ? void 0 : _a.a) || view;
+        for (const t of [].concat((_b = raw.when) !== null && _b !== void 0 ? _b : []))
+            put(t, raw.n || ((_c = view.src) === null || _c === void 0 ? void 0 : _c.n) || view.id);
+    }
+    for (const s of sh.spells) {
+        const rec = rules.spells.get(s.id);
+        for (const t of [].concat((_d = rec === null || rec === void 0 ? void 0 : rec.when) !== null && _d !== void 0 ? _d : []))
+            put(t, rec.n);
+    }
+    return AROUND.filter((t) => by.has(t)).map((t) => ({ t, n: triggerText(t).replace(/\s*\(.*\)$/, ''), names: [...(by.get(t) || [])] }));
 }
 export function triggerText(t) {
     return D.TRIGGERS[t] || t;
