@@ -208,6 +208,7 @@ const RUN = {
     'level.up': things.levelUp,
     'level.down': (c) => things.levelDown(c),
     'insp.set': things.inspSet,
+    'house.set': things.houseSet,
     'mode.set': things.modeSet,
     'who.about': things.whoAbout,
     surge: surge.surge,

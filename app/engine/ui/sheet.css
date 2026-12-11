@@ -700,3 +700,22 @@
 .bg-sel-s.is-on { border-color: var(--c-accent); color: var(--c-accent); }
 .bg-more { margin-top: 4px; }
 .bg-pick-r { text-align: left; }
+
+/* ── рост героя: шторка «Уровень» (engine/ui/grow.js) ── */
+.sheet-head .who { appearance: none; border: 0; background: none; padding: 0; margin: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.gr-note, .gr-todo { margin: 0 0 10px; font: 500 14px/1.35 var(--f-text); color: var(--c-accent); }
+.gr-todo { margin: 12px 0 0; }
+.gr-classes, .gr-news, .gr-qs, .gr-list, .gr-rules { display: grid; gap: 8px; margin-bottom: 12px; }
+.gr-class { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border: var(--frame); border-radius: var(--r-card); }
+.gr-class b { font: 600 16px/1.2 var(--f-text); color: var(--c-ink); }
+.gr-class span { font: 400 14px/1.2 var(--f-text); color: var(--c-ink-soft); text-align: right; }
+.gr-h { margin: 14px 0 6px; font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
+.gr-q .gr-h { margin-top: 4px; }
+.gr-fact { font: 500 15px/1.3 var(--f-text); color: var(--c-ink); }
+.gr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gr-opt, .gr-pick, .gr-feat, .gr-rule { text-align: left; width: 100%; }
+.gr-opt:disabled { opacity: .45; }
+.gr-q.is-todo .gr-pick { border-color: var(--c-line-strong); }
+.gr-find { width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 11px 12px; border-radius: var(--r-card); border: var(--frame); background: none; color: var(--c-ink); font: 400 16px/1.2 var(--f-text); }
+.gr-list [hidden] { display: none !important; }
+.go.is-armed { background: var(--c-warn); }
