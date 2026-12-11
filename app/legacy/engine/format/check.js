@@ -1480,7 +1480,7 @@ function spellRec(r, s, ctx) {
         oneOf(r, path + '.where', w, ['fight', 'talk', 'road'], 'где показывать');
     doPart(r, path, s, ctx);
 }
-const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'when', 'mods', 'acts', 'spells', 'base', 'sell', 'curse'];
+const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'when', 'mods', 'acts', 'spells', 'base', 'sell', 'curse', 'sp', 'holds'];
 function itemRec(r, x, ctx) {
     var _a;
     const path = `item ${x.id}`;
@@ -1545,6 +1545,18 @@ function itemRec(r, x, ctx) {
     for (const c of x.contains || [])
         if (shape(r, path + '.contains', c, ['id'], ['n']))
             ctx.needItem(r, path + '.contains', c.id);
+    if (x.sp !== undefined) {
+        if (x.cat !== 'scroll')
+            r.add(path + '.sp', 'записанное заклинание бывает только у свитка');
+        ctx.needSpell(r, path + '.sp', x.sp);
+    }
+    if (x.holds !== undefined) {
+        if (!Array.isArray(x.holds) || !x.holds.length)
+            r.add(path + '.holds', 'список заклинаний в книге');
+        else
+            for (const id of x.holds)
+                ctx.needSpell(r, path + '.holds', id);
+    }
     if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges', 'by'])) {
         oneOf(r, path + '.magic.rarity', x.magic.rarity, D.RARITY, 'редкость');
         if (x.magic.by !== undefined && shape(r, path + '.magic.by', x.magic.by, [], ['cls', 'caster'])) {
