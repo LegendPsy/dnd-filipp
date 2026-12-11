@@ -22,6 +22,8 @@ export const ELEMENTAL = ['acid', 'cold', 'fire', 'elec', 'snd'];
  * @property {number} [n]         (damage) сколько урона
  * @property {string} [foe]       цель боя (state.foes), если игрок её назвал: по кому попал (my-hit) или кто бьёт (hit, attacked)
  * @property {string} [roll]      (attack, miss, fail-save, fail-check) бросок к20 из журнала: к нему прибавляют кость (add-to-roll)
+ * @property {string} [spell]     (cast) какое заклинание герой только что наложил
+ * @property {number} [slot]      (cast) какой ячейкой
  */
 
 /** Слова «когда» умения или заклинания списком. @param {any} raw @returns {string[]} */
@@ -125,6 +127,13 @@ export function fitIf(cond, ctx) {
  * @param {{neg:boolean, key:string, vals:string[]}} t @param {import('./mods.js').RollCtx} ctx @returns {boolean|undefined}
  */
 export function foeKnown(t, ctx) {
+  // «цель — застигнута врасплох / сбита с ног / нежить»: цель названа, и всё, о чём спрашивают, о ней известно (foes.foeTags)
+  if (t.key === 'target' && ctx.foe !== undefined && ctx.ftags) {
+    const known = ctx.ftags.known;
+    if (!t.vals.length || !t.vals.every((v) => known.includes(v))) return undefined;
+    const ok = t.vals.some((v) => ctx.ftags?.tags.includes(v));
+    return t.neg ? !ok : ok;
+  }
   if (t.key !== 'foe' || ctx.foe === undefined || !ctx.marks) return undefined;
   const ok = t.vals.some((v) => ctx.marks?.[v] === ctx.foe);
   return t.neg ? !ok : ok;
@@ -138,7 +147,7 @@ export function foeKnown(t, ctx) {
  * @param {import('./mods.js').RollCtx} ctx @returns {any[]} записи подсказок листа (k, v, src)
  */
 export function foeMods(sh, keys, ctx) {
-  if (ctx.foe === undefined || !ctx.marks) return [];
+  if (ctx.foe === undefined || (!ctx.marks && !ctx.ftags)) return [];
   return sh.hints.filter((/** @type {any} */ h) => {
     if (!keys.includes(h.k) || !h.ask.length) return false;
     if (!h.ask.every((/** @type {string} */ raw) => foeKnown(parseToken(raw), ctx) === true)) return false;

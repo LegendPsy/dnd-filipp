@@ -86,10 +86,19 @@ export function recharge(c, when) {
 
 // ——— бой и ходы ———
 
-/** fight.start: начался бой; свой ход ещё не пришёл. Кубик не бросается. @param {Ctx} c */
-export function fightStart(c) {
+/**
+ * fight.start {surp?}: начался бой; свой ход ещё не пришёл. Кубик не бросается.
+ * surp — героя застигли врасплох (PHB гл. 9 «Внезапность»): в первый ход ни действий, ни передвижения, реакции нет до конца
+ * этого хода. Кого нельзя застать врасплох (черта Бдительный, immune.surprised), того surp не касается: out.alert.
+ * @param {Ctx} c @param {any} [cmd]
+ */
+export function fightStart(c, cmd = {}) {
   if (c.st.turn) c.no('already', 'Бой уже идёт');
   c.st.turn = { round: 0, me: false, used: {} };
+  if (cmd.surp) {
+    if (c.sheet().defense.immune.includes('surprised')) c.out.alert = true;
+    else c.st.turn.surp = true;
+  }
   summonsOnTurn(c, 'fight');
   c.emit('turn', { phase: 'fight', round: 0 });
 }
@@ -119,6 +128,7 @@ export function turnStart(c) {
   if (!st.turn) fightStart(c);
   if (st.turn.me) c.no('already', 'Твой ход уже идёт. Закончи его кнопкой хода', { go: 'turn.end' });
   st.turn = { ...st.turn, round: st.turn.round + 1, me: true, used: {} };
+  if (st.turn.surp) c.out.surp = true; // застигнут врасплох: этот ход пропускается
   c.emit('turn', { phase: 'start', round: st.turn.round });
   if (st.turn.round > 1) tick(c, 6);
   endOn(c, 'turn-start');
@@ -143,6 +153,7 @@ export function turnEnd(c) {
   if (!st.turn.me) c.no('not-my-turn', 'Сейчас не твой ход');
   const round = st.turn.round;
   st.turn = { ...st.turn, me: false, used: st.turn.used?.reaction ? { reaction: 1 } : {} };
+  delete st.turn.surp; // первый ход прошёл: внезапность кончилась, реакция снова есть
   delete st.rays; // лучи, которые не бросили, сгорают вместе с ходом
   endOn(c, 'turn-end');
   // «до конца вашего следующего хода»: кончается в конце хода, начатого после эффекта

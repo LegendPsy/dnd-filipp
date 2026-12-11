@@ -754,7 +754,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'grant', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'grant', 'crit', ...DO_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon'];
 function act(r, path, a, ctx) {
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
@@ -796,7 +796,7 @@ function act(r, path, a, ctx) {
             if (shape(r, path + '.multi', m, ['a', 'n'], []))
                 num(r, path + '.multi.n', m.n, ctx);
     }
-    for (const k of ['next', 'after', 'swap'])
+    for (const k of ['next', 'after', 'swap', 'crit'])
         if (a[k] !== undefined && a[k] !== true)
             r.add(`${path}.${k}`, 'только true');
     if (a.next && (a.cost !== 'auto' || !['my-hit', 'miss'].includes(a.when)))
@@ -1441,7 +1441,7 @@ function backgroundRec(r, x, ctx) {
     (x.feats || []).forEach((f, i) => feature(r, `${path}.feats[${i}] ${f.id}`, f, ctx));
     (x.alt || []).forEach((f, i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', ...DO_FIELDS];
 function spellRec(r, s, ctx) {
     const path = `spell ${s.id}`;
     if (!shape(r, path, s, ['id', 'n', 'book', 'lvl', 'school', 'time', 'comp', 'dur', 'lists'], SPELL_FIELDS))
@@ -1452,6 +1452,10 @@ function spellRec(r, s, ctx) {
     oneOf(r, path + '.school', s.school, D.SCHOOLS, 'школа');
     if (s.ritual !== undefined && s.ritual !== true)
         r.add(path + '.ritual', 'только true');
+    if (s.zone !== undefined && s.zone !== true && s.zone !== 'cast')
+        r.add(path + '.zone', "true или 'cast'");
+    if (s.zone !== undefined && (!s.dmg || s.dur === 'inst'))
+        r.add(path + '.zone', 'область с уроном — у заклинания с уроном и длительностью');
     time(r, path + '.time', s.time);
     if (s.time === 'reaction' && !s.when)
         r.add(path, 'реакции нужно when');

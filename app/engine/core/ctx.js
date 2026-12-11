@@ -296,6 +296,10 @@ export class Ctx {
     const u = (t.used = t.used || {});
     const sh = this.sheet();
     if (time === 'free' || time === 'auto') return;
+    // застигнут врасплох (Внезапность): в первый свой ход ничего, реакции до конца этого хода нет
+    if (t.surp && (time === 'action' || time === 'bonus' || time === 'reaction')) {
+      this.no('surprised', t.me ? 'Героя застигли врасплох: в этот ход ни действий, ни передвижения. Закончи ход' : 'Героя застигли врасплох: реакции нет до конца его первого хода', { go: 'turn.end' });
+    }
     if (time === 'action' || time === 'bonus') {
       if (sh.no.action) this.no('incapacitated', `Сейчас нельзя действовать: ${condWhy(sh)}. Сними состояние, когда оно закончится`, { go: 'cond' });
       if (!t.me) this.no('not-my-turn', 'Сейчас ход другого. Нажми «Мой ход», когда очередь дойдёт до тебя', { go: 'turn.start' });

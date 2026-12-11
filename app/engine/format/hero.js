@@ -843,7 +843,7 @@ function abilities(r, b) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'surge', 'book', 'dice', 'foes', 'rays'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'surge', 'book', 'dice', 'foes', 'rays', 'allies'])) return;
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
   for (const [k, v] of Object.entries(s.dice || {})) if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20)) r.add(`state.dice.${k}`, 'ждал список чисел 1–20');
   /** @param {string} p @param {any} hp */
@@ -943,7 +943,13 @@ function state(r, hero, rules, w) {
     else {
       for (const [j, f] of s.foes.entries()) {
         const p = `state.foes[${j}]`;
-        if (!shape(r, p, f, ['id', 'n'], ['down'])) continue;
+        if (!shape(r, p, f, ['id', 'n'], ['down', 'hp', 'ac', 'cond', 'kind', 'res', 'vul', 'imm', 'surp', 'acted'])) continue;
+        if (f.hp !== undefined && !(f.hp && isInt(f.hp.cur) && isInt(f.hp.max) && f.hp.max >= 1 && f.hp.cur >= 0 && f.hp.cur <= f.hp.max)) r.add(p + '.hp', 'хиты цели: {cur, max}, 0 ≤ cur ≤ max');
+        if (f.ac !== undefined && !(isInt(f.ac) && f.ac >= 1)) r.add(p + '.ac', 'класс доспеха: целое от 1');
+        if (f.cond !== undefined && !(Array.isArray(f.cond) && f.cond.every((/** @type {any} */ x) => x in D.CONDITIONS && x !== 'exhaustion'))) r.add(p + '.cond', 'состояния: список из 14');
+        if (f.kind !== undefined && !(f.kind in D.CREATURE_TYPES)) r.add(p + '.kind', 'вид существа из словаря');
+        for (const k of ['res', 'vul', 'imm']) if (f[k] !== undefined && !(Array.isArray(f[k]) && f[k].every((/** @type {any} */ x) => x in D.DAMAGE))) r.add(`${p}.${k}`, 'виды урона списком');
+        for (const k of ['surp', 'acted']) if (f[k] !== undefined && f[k] !== true) r.add(`${p}.${k}`, 'только true');
         if (typeof f.id !== 'string' || !/^f[1-9][0-9]*$/.test(f.id)) r.add(p + '.id', 'id цели: f1, f2 …');
         else if (foeIds.has(f.id)) r.add(p + '.id', `цель «${f.id}» дважды`);
         foeIds.add(f.id);
@@ -952,8 +958,29 @@ function state(r, hero, rules, w) {
       }
     }
   }
+  // союзники на поле боя: {id: a1…, n, hp?: {cur, max, temp?}, ac?, cond?, eff?: [{n, by?}], live?: {hero, at}}
+  const allyIds = new Set();
+  if (s.allies !== undefined) {
+    if (!Array.isArray(s.allies)) r.add('state.allies', 'ждал список союзников');
+    else {
+      for (const [j, a] of s.allies.entries()) {
+        const p = `state.allies[${j}]`;
+        if (!shape(r, p, a, ['id', 'n'], ['hp', 'ac', 'cond', 'eff', 'live'])) continue;
+        if (typeof a.id !== 'string' || !/^a[1-9][0-9]*$/.test(a.id)) r.add(p + '.id', 'id союзника: a1, a2 …');
+        else if (allyIds.has(a.id)) r.add(p + '.id', `союзник «${a.id}» дважды`);
+        allyIds.add(a.id);
+        if (typeof a.n !== 'string' || !a.n.trim() || a.n.length > 40) r.add(p + '.n', 'имя союзника: 1–40 знаков');
+        if (a.hp !== undefined && !(a.hp && isInt(a.hp.cur) && isInt(a.hp.max) && a.hp.max >= 1 && a.hp.cur >= 0 && a.hp.cur <= a.hp.max && (a.hp.temp === undefined || (isInt(a.hp.temp) && a.hp.temp >= 0)))) r.add(p + '.hp', 'хиты союзника: {cur, max, temp?}');
+        if (a.ac !== undefined && !(isInt(a.ac) && a.ac >= 1)) r.add(p + '.ac', 'класс доспеха: целое от 1');
+        if (a.cond !== undefined && !(Array.isArray(a.cond) && a.cond.every((/** @type {any} */ x) => x in D.CONDITIONS && x !== 'exhaustion'))) r.add(p + '.cond', 'состояния: список из 14');
+        if (a.eff !== undefined && !(Array.isArray(a.eff) && a.eff.every((/** @type {any} */ x) => x && typeof x.n === 'string' && x.n.trim()))) r.add(p + '.eff', 'эффекты: [{n, by?}]');
+        if (a.live !== undefined && !(a.live && typeof a.live.hero === 'string' && typeof a.live.at === 'string')) r.add(p + '.live', 'живая связь: {hero, at}');
+      }
+    }
+  }
   for (const [j, a] of (s.act || []).entries()) {
     if (a?.opts?.foe !== undefined && !foeIds.has(a.opts.foe)) r.add(`state.act[${j}].opts.foe`, `цели «${a.opts.foe}» нет в state.foes`);
+    if (a?.opts?.allies !== undefined && !(Array.isArray(a.opts.allies) && a.opts.allies.every((/** @type {any} */ x) => allyIds.has(x)))) r.add(`state.act[${j}].opts.allies`, 'союзники эффекта — из state.allies');
   }
   let concActs = 0;
   for (const [j, a] of (s.act || []).entries()) {
@@ -1018,7 +1045,7 @@ function state(r, hero, rules, w) {
     if (!(isInt(g.n) && g.n > 0)) r.add(p + '.n', 'сколько — целое больше 0');
   }
   // бой: round — сколько своих ходов начато (0 — бой начался, свой ход ещё не пришёл), me — сейчас свой ход, used — что потрачено в ходу
-  if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me']) && !(isInt(s.turn.round) && s.turn.round >= 0)) r.add('state.turn.round', 'раунд с 0');
+  if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me', 'surp']) && !(isInt(s.turn.round) && s.turn.round >= 0)) r.add('state.turn.round', 'раунд с 0');
   // книга заклинаний: что переписано в игре (свитки, чужие книги) — заклинание списка класса, круг, который класс может готовить
   for (const [cid, list] of Object.entries(s.book || {})) {
     const p = `state.book.${cid}`;

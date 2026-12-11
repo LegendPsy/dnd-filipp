@@ -864,9 +864,9 @@ function abilities(r, b) {
         r.add('build.gen', "способ: 'buy', 'array', 'roll' или 'manual'");
 }
 function state(r, hero, rules, w) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v;
     const s = hero.state;
-    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'surge', 'book', 'dice', 'foes', 'rays']))
+    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'surge', 'book', 'dice', 'foes', 'rays', 'allies']))
         return;
     for (const [k, v] of Object.entries(s.dice || {}))
         if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20))
@@ -981,8 +981,22 @@ function state(r, hero, rules, w) {
         else {
             for (const [j, f] of s.foes.entries()) {
                 const p = `state.foes[${j}]`;
-                if (!shape(r, p, f, ['id', 'n'], ['down']))
+                if (!shape(r, p, f, ['id', 'n'], ['down', 'hp', 'ac', 'cond', 'kind', 'res', 'vul', 'imm', 'surp', 'acted']))
                     continue;
+                if (f.hp !== undefined && !(f.hp && isInt(f.hp.cur) && isInt(f.hp.max) && f.hp.max >= 1 && f.hp.cur >= 0 && f.hp.cur <= f.hp.max))
+                    r.add(p + '.hp', 'хиты цели: {cur, max}, 0 ≤ cur ≤ max');
+                if (f.ac !== undefined && !(isInt(f.ac) && f.ac >= 1))
+                    r.add(p + '.ac', 'класс доспеха: целое от 1');
+                if (f.cond !== undefined && !(Array.isArray(f.cond) && f.cond.every((x) => x in D.CONDITIONS && x !== 'exhaustion')))
+                    r.add(p + '.cond', 'состояния: список из 14');
+                if (f.kind !== undefined && !(f.kind in D.CREATURE_TYPES))
+                    r.add(p + '.kind', 'вид существа из словаря');
+                for (const k of ['res', 'vul', 'imm'])
+                    if (f[k] !== undefined && !(Array.isArray(f[k]) && f[k].every((x) => x in D.DAMAGE)))
+                        r.add(`${p}.${k}`, 'виды урона списком');
+                for (const k of ['surp', 'acted'])
+                    if (f[k] !== undefined && f[k] !== true)
+                        r.add(`${p}.${k}`, 'только true');
                 if (typeof f.id !== 'string' || !/^f[1-9][0-9]*$/.test(f.id))
                     r.add(p + '.id', 'id цели: f1, f2 …');
                 else if (foeIds.has(f.id))
@@ -995,9 +1009,40 @@ function state(r, hero, rules, w) {
             }
         }
     }
+    const allyIds = new Set();
+    if (s.allies !== undefined) {
+        if (!Array.isArray(s.allies))
+            r.add('state.allies', 'ждал список союзников');
+        else {
+            for (const [j, a] of s.allies.entries()) {
+                const p = `state.allies[${j}]`;
+                if (!shape(r, p, a, ['id', 'n'], ['hp', 'ac', 'cond', 'eff', 'live']))
+                    continue;
+                if (typeof a.id !== 'string' || !/^a[1-9][0-9]*$/.test(a.id))
+                    r.add(p + '.id', 'id союзника: a1, a2 …');
+                else if (allyIds.has(a.id))
+                    r.add(p + '.id', `союзник «${a.id}» дважды`);
+                allyIds.add(a.id);
+                if (typeof a.n !== 'string' || !a.n.trim() || a.n.length > 40)
+                    r.add(p + '.n', 'имя союзника: 1–40 знаков');
+                if (a.hp !== undefined && !(a.hp && isInt(a.hp.cur) && isInt(a.hp.max) && a.hp.max >= 1 && a.hp.cur >= 0 && a.hp.cur <= a.hp.max && (a.hp.temp === undefined || (isInt(a.hp.temp) && a.hp.temp >= 0))))
+                    r.add(p + '.hp', 'хиты союзника: {cur, max, temp?}');
+                if (a.ac !== undefined && !(isInt(a.ac) && a.ac >= 1))
+                    r.add(p + '.ac', 'класс доспеха: целое от 1');
+                if (a.cond !== undefined && !(Array.isArray(a.cond) && a.cond.every((x) => x in D.CONDITIONS && x !== 'exhaustion')))
+                    r.add(p + '.cond', 'состояния: список из 14');
+                if (a.eff !== undefined && !(Array.isArray(a.eff) && a.eff.every((x) => x && typeof x.n === 'string' && x.n.trim())))
+                    r.add(p + '.eff', 'эффекты: [{n, by?}]');
+                if (a.live !== undefined && !(a.live && typeof a.live.hero === 'string' && typeof a.live.at === 'string'))
+                    r.add(p + '.live', 'живая связь: {hero, at}');
+            }
+        }
+    }
     for (const [j, a] of (s.act || []).entries()) {
         if (((_l = a === null || a === void 0 ? void 0 : a.opts) === null || _l === void 0 ? void 0 : _l.foe) !== undefined && !foeIds.has(a.opts.foe))
             r.add(`state.act[${j}].opts.foe`, `цели «${a.opts.foe}» нет в state.foes`);
+        if (((_m = a === null || a === void 0 ? void 0 : a.opts) === null || _m === void 0 ? void 0 : _m.allies) !== undefined && !(Array.isArray(a.opts.allies) && a.opts.allies.every((x) => allyIds.has(x))))
+            r.add(`state.act[${j}].opts.allies`, 'союзники эффекта — из state.allies');
     }
     let concActs = 0;
     for (const [j, a] of (s.act || []).entries()) {
@@ -1016,7 +1061,7 @@ function state(r, hero, rules, w) {
             r.add(p, "src: 'spell', 'act', 'item' или 'basic'");
         if (a.conc) {
             concActs++;
-            if (((_m = s.conc) === null || _m === void 0 ? void 0 : _m.id) !== a.id)
+            if (((_o = s.conc) === null || _o === void 0 ? void 0 : _o.id) !== a.id)
                 r.add(p, 'эффект с концентрацией, а state.conc о другом');
         }
     }
@@ -1031,7 +1076,7 @@ function state(r, hero, rules, w) {
     if (s.insp !== undefined)
         count('state.insp', s.insp);
     if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again'])) {
-        const t = (_o = rules.tables.get(s.surge.table)) === null || _o === void 0 ? void 0 : _o.t;
+        const t = (_p = rules.tables.get(s.surge.table)) === null || _p === void 0 ? void 0 : _p.t;
         if (!t)
             r.add('state.surge.table', `таблицы «${s.surge.table}» нет`);
         if (!Array.isArray(s.surge.rolls) || !s.surge.rolls.length || s.surge.rolls.length > 2 || !s.surge.rolls.every((v) => { var _a; return isInt(v) && v >= 1 && v <= ((_a = t === null || t === void 0 ? void 0 : t.die) !== null && _a !== void 0 ? _a : 100); })) {
@@ -1091,7 +1136,7 @@ function state(r, hero, rules, w) {
         if (!(isInt(g.n) && g.n > 0))
             r.add(p + '.n', 'сколько — целое больше 0');
     }
-    if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me']) && !(isInt(s.turn.round) && s.turn.round >= 0))
+    if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me', 'surp']) && !(isInt(s.turn.round) && s.turn.round >= 0))
         r.add('state.turn.round', 'раунд с 0');
     for (const [cid, list] of Object.entries(s.book || {})) {
         const p = `state.book.${cid}`;
@@ -1106,13 +1151,13 @@ function state(r, hero, rules, w) {
             continue;
         }
         const max = maxSpellLvl(cast, rules.classes.get(cid), k);
-        const tce = ((_q = (_p = hero.house) === null || _p === void 0 ? void 0 : _p.opt) === null || _q === void 0 ? void 0 : _q.tce) === true;
+        const tce = ((_r = (_q = hero.house) === null || _q === void 0 ? void 0 : _q.opt) === null || _r === void 0 ? void 0 : _r.tce) === true;
         const fromLevels = new Set(bookOf(w, cid));
         for (const id of list) {
             const sp = rules.spells.get(id);
             if (!sp)
                 r.add(p, `заклинания «${id}» нет`);
-            else if (!sp.lists.includes(cast.list) && !(tce && ((_r = sp.listsOpt) === null || _r === void 0 ? void 0 : _r.includes(cast.list))))
+            else if (!sp.lists.includes(cast.list) && !(tce && ((_s = sp.listsOpt) === null || _s === void 0 ? void 0 : _s.includes(cast.list))))
                 r.add(p, `«${id}» нет в списке «${cast.list}»`);
             else if (sp.lvl < 1 || sp.lvl > max)
                 r.add(p, `«${id}» ${sp.lvl} круга, а переписать можно 1–${max}`);
@@ -1134,7 +1179,7 @@ function state(r, hero, rules, w) {
             continue;
         }
         const max = maxSpellLvl(cast, cls, k);
-        const tce = ((_t = (_s = hero.house) === null || _s === void 0 ? void 0 : _s.opt) === null || _t === void 0 ? void 0 : _t.tce) === true;
+        const tce = ((_u = (_t = hero.house) === null || _t === void 0 ? void 0 : _t.opt) === null || _u === void 0 ? void 0 : _u.tce) === true;
         const book = cast.kind === 'book' ? new Set(bookOf(w, cid, s)) : null;
         for (const id of list) {
             const sp = rules.spells.get(id);
@@ -1148,7 +1193,7 @@ function state(r, hero, rules, w) {
             }
             else if (!sp)
                 r.add(p, `заклинания «${id}» нет`);
-            else if (!sp.lists.includes(cast.list) && !(tce && ((_u = sp.listsOpt) === null || _u === void 0 ? void 0 : _u.includes(cast.list))))
+            else if (!sp.lists.includes(cast.list) && !(tce && ((_v = sp.listsOpt) === null || _v === void 0 ? void 0 : _v.includes(cast.list))))
                 r.add(p, `«${id}» нет в списке «${cast.list}»`);
             else if (sp.lvl < 1 || sp.lvl > max)
                 r.add(p, `«${id}» ${sp.lvl} круга, а готовить можно 1–${max}`);

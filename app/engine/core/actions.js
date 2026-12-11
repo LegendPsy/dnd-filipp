@@ -14,7 +14,8 @@ import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonPlan, putSummons, summonMeta, touchBy, summonRoll } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
-import { foesOf, marksOf, markOn, pickFoe } from './foes.js';
+import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe } from './foes.js';
+import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
 import { lastCharge } from './things.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -763,6 +764,8 @@ export function cast(c, cmd) {
 
   // эффект на цели боя (Сглаз, Метка охотника): на кого — сразу, до оплаты; целей нет — новая одним нажатием
   const foe = rec.eff?.foe ? pickFoe(c, opts.foe) : undefined;
+  // на союзников (Поле боя): лечение, снятие состояний, усиление — их записи; целей не больше, чем у заклинания
+  const allies = allyTargets(c, opts, rec, tgtCap(c, rec, owner, { slot }));
   // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ячейка не тратится)
   const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }) : null;
   // заклинание касанием передаёт фамильяр (его реакция)
@@ -837,7 +840,17 @@ export function cast(c, cmd) {
     if (opts.self !== undefined) /** @type {any} */ (o2).self = !!opts.self;
     if (entry?.cls) /** @type {any} */ (o2).cls = entry.cls;
     if (pickT) /** @type {any} */ (o2).type = opts.type;
+    // область с видом урона на выбор (Духовные стражи): вид выбирают при накладывании, потом урон области — им
+    if (rec.zone && (rec.dmg || []).some((/** @type {any} */ d) => Array.isArray(d.t))) {
+      const from = rec.dmg.find((/** @type {any} */ d) => Array.isArray(d.t)).t;
+      if (!(typeof opts.type === 'string' && from.includes(opts.type))) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from } });
+      /** @type {any} */ (o2).type = opts.type;
+    }
     if (foe) markOn(c, rec.id, foe, o2);
+    if (allies.length) {
+      /** @type {any} */ (o2).allies = allies;
+      if (opts.self === undefined) /** @type {any} */ (o2).self = false;
+    }
     if (Object.keys(o2).length) a.opts = o2;
     addAct(c, a);
   }
@@ -870,7 +883,7 @@ export function cast(c, cmd) {
       st.rays = { spell: rec.id, left: rep, n: rep, ...(slot ? { slot } : {}) };
     } else for (let i = 0; i < rep; i++) rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id }).id);
     if (maxDmg) c.out.maxNext = true; // урон после попадания (attack mode 'dmg') будет по максимуму
-  } else if (rec.dmg && rec.hook !== 'absorb-elements') {
+  } else if (rec.dmg && rec.hook !== 'absorb-elements' && rec.zone !== true) {
     for (let i = 0; i < rep; i++) for (let k = 0; k < rec.dmg.length; k++) rolls.push(spellDamage(c, rec, entry, slot, opts, i, k, false, maxDmg, rolls).id);
     const emp = alters.find((a) => a.k === 'dmg.reroll');
     if (emp && !maxDmg) c.out.empowered = empower(c, rolls, Number(emp.v) || 1);
@@ -882,6 +895,7 @@ export function cast(c, cmd) {
     const e = c.dice(rec.heal, { kind: 'heal', of: rec.id, owner, more: { slot }, plus: sum('heal.spell') || undefined, max: sh.changes.get('heal.max', hctx, sh.hpOk).length > 0 || undefined });
     rolls.push(e.id);
     if (opts.self) healBy(c, e.total);
+    if (allies.length) c.out.allyHeal = allies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
     const back = sum('heal.back');
     if (back && !opts.self) {
       healBy(c, back);
@@ -892,6 +906,12 @@ export function cast(c, cmd) {
     const e = c.dice(rec.thp, { kind: 'thp', of: rec.id, owner, more: { slot } });
     rolls.push(e.id);
     if (opts.self) tempBy(c, e.total);
+    for (const id of allies) tempAlly(c, id, e.total);
+  }
+  // снимает состояния (Малое восстановление): с себя или с союзников
+  if (rec.cure) {
+    if (opts.self) c.out.cured = cureConds(c, rec.cure);
+    if (allies.length) c.out.allyCured = allies.map((id) => ({ ally: id, ids: cureAlly(c, id, rec.cure) }));
   }
 
   // умения, которые срабатывают сами при накладывании («Сердце шторма»)
@@ -923,6 +943,43 @@ export function cast(c, cmd) {
   // волна дикой магии: мастер может попросить к20 (заклинание чародея 1 круга и выше, раз в ход)
   if (!surge && rec.lvl >= 1 && entry?.cls === 'sorcerer' && sh.hooks?.['wild-surge']) out.surgeAsk = true;
   c.out.cast = out;
+}
+
+/**
+ * zone.hit {id, foe?, save?, type?}: урон своей области (Лунный луч, Духовные стражи, Облако кинжалов): существо вошло в неё
+ * впервые за ход или начало там ход. Ячейка не тратится, ход тоже: круг — тот, которым наложено заклинание.
+ * save 'ok' — спаслась: половина, если у заклинания «половина», иначе 0. foe с хитами — урон отнимается сам.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function zoneHit(c, cmd) {
+  const st = c.st;
+  const rec = c.rules.spells.get(cmd.id);
+  const a = (st.act || []).find((/** @type {any} */ x) => x.id === cmd.id && x.src === 'spell');
+  if (!rec || !a) c.no('none', 'Этой области сейчас нет. Сначала наложи заклинание', { go: 'cast' });
+  if (!rec.zone) c.no('no-zone', `У «${rec.n}» нет урона области каждый ход`);
+  if (cmd.save !== undefined && cmd.save !== 'ok' && cmd.save !== 'fail') c.no('bad', "save: 'ok' — спаслась, 'fail' — провалила");
+  if (rec.save && cmd.save === undefined) c.no('need', 'Цель спаслась?', { need: { field: 'save', n: `Спасбросок ${rec.save.ab}`, from: ['fail', 'ok'] } });
+  const sh = c.sheet();
+  const entry = sh.spells.find((/** @type {any} */ s) => s.id === rec.id && (!a.opts?.cls || s.cls === a.opts.cls)) || sh.spells.find((/** @type {any} */ s) => s.id === rec.id) || { id: rec.id };
+  const slot = a.slot ?? rec.lvl;
+  /** @type {string[]} */
+  const rolls = [];
+  for (let k = 0; k < rec.dmg.length; k++) rolls.push(spellDamage(c, rec, entry, slot, { type: cmd.type ?? a.opts?.type }, 1, k, false, false, rolls).id);
+  /** @type {Record<string, number>} */
+  const by = {};
+  let total = 0;
+  for (const id of rolls) {
+    const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === id);
+    if (!e) continue;
+    const t = e.tags?.[0] ?? 'none';
+    by[t] = (by[t] || 0) + e.total;
+    total += e.total;
+  }
+  const ok = cmd.save === 'ok';
+  const none = ok && !rec.save?.half;
+  c.emit('zone', { id: rec.id, ...(cmd.foe ? { foe: cmd.foe } : {}) });
+  c.out.zone = { rolls, total: none ? 0 : ok ? Math.floor(total / 2) : total, by, ...(rec.save ? { save: rec.save.ab, dc: entry.dc } : {}), ...(ok ? { saved: true } : {}) };
+  if (cmd.foe !== undefined && !none) hurtFoe(c, cmd.foe, by, { half: ok });
 }
 
 /**
@@ -968,6 +1025,17 @@ function oneTarget(c, rec, slot) {
 }
 
 /** Число из формулы метамагии; не вышло — строка как есть. @param {Ctx} c @param {string} f */
+/** Сколько целей у заклинания или умения (tgt.n, формула с кругом ячейки); не задано — без предела. @param {Ctx} c @param {any} rec @param {any} owner @param {any} more */
+function tgtCap(c, rec, owner, more) {
+  if (rec.tgt?.n === undefined) return undefined;
+  try {
+    const n = c.num(rec.tgt.n, owner, more);
+    return typeof n === 'number' && n > 0 ? n : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function safeNum(c, f) {
   try {
     return c.num(f);
@@ -1106,7 +1174,7 @@ export function attack(c, cmd) {
     // по отмеченной цели: преимущество (Клятва вражды), крит с меньшего числа (Проклятие Ведьмовского клинка)
     let q = row;
     if (foeRec) {
-      const fctx = { ...rowCtx(row), foe: foeRec.id, marks: marksOf(st) };
+      const fctx = { ...rowCtx(row), ...foeCtx(st, foeRec.id) };
       const range = row.range;
       const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
       const disKeys = advKeys.map((k) => k.replace('adv.', 'dis.'));
@@ -1114,6 +1182,11 @@ export function attack(c, cmd) {
       if (foeMods(sh, disKeys, fctx).length) adv.push(-1);
       const crit = foeMods(sh, ['crit.range'], fctx).map((/** @type {any} */ x) => sh.valueOf(x));
       if (crit.length) q = { ...row, crit: Math.min(row.crit ?? 20, ...crit) };
+      // состояния цели (Поле боя): сбита с ног, опутана, невидима — преимущество или помеха сами
+      const fa = foeAdv(st, foeRec.id, row);
+      adv.push(...fa.adv);
+      if (fa.why.length) c.out.foeAdv = fa.why;
+      if (fa.critNear) c.out.critNear = true;
     }
     // −5 к атаке ради +10 к урону (Мастер большого оружия, Меткий стрелок): тот же power и в команде урона
     if (cmd.power) {
@@ -1166,7 +1239,15 @@ export function attack(c, cmd) {
     c.out.rays = each;
     return;
   }
-  const crit = mode === 'crit';
+  // попадание по застигнутой врасплох цели — критическое (Ликвидация убийцы): умение с crit, условие решено по цели
+  let crit = mode === 'crit';
+  if (!crit && mode === 'dmg' && foeRec) {
+    const auto = autoCrit(c, row, foeRec.id);
+    if (auto) {
+      crit = true;
+      c.out.autoCrit = auto;
+    }
+  }
   if (row.kind === 'spell') {
     const rec = c.rules.spells.get(row.with);
     const entry = sh.spells.find((/** @type {any} */ s) => s.id === row.with && s.cls === row.cls) || sh.spells.find((/** @type {any} */ s) => s.id === row.with);
@@ -1239,7 +1320,7 @@ export function attack(c, cmd) {
 function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
   const sh = c.sheet();
   /** @type {import('./mods.js').RollCtx & {full?: boolean}} */
-  const ctx = { ...rowCtx(row), ...(foe ? { foe, marks: marksOf(c.st) } : {}) };
+  const ctx = { ...rowCtx(row), ...(foe ? foeCtx(c.st, foe) : {}) };
   const trig = triggersOf({ t: ev, crit }, ctx.atk);
   const own = ids.slice();
   const wt = Array.isArray(row.t) ? row.t[0] : row.t;
@@ -1350,6 +1431,30 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
     }
     c.out.apart = { rolls: apart, total: atotal, by: aby };
   }
+  // цель боя с хитами (Поле боя): урон удара отнимается сам, с её сопротивлениями; отдельный урон (Град шипов) — тоже по ней
+  if (foe && (total > 0 || c.out.apart)) {
+    const all = { ...by };
+    for (const [t, v] of Object.entries(c.out.apart?.by || {})) all[t] = (all[t] || 0) + Number(v);
+    hurtFoe(c, foe, all);
+  }
+}
+
+/**
+ * Умение «попадание по такой цели — критическое» (crit: true; Ликвидация — по застигнутой врасплох), условие решено по цели.
+ * @param {Ctx} c @param {any} row @param {string} foe @returns {string|undefined} id умения
+ */
+function autoCrit(c, row, foe) {
+  const sh = c.sheet();
+  const ctx = { ...rowCtx(row), ...foeCtx(c.st, foe) };
+  const trig = triggersOf({ t: 'my-hit' }, ctx.atk);
+  for (const view of sh.acts) {
+    const raw = c.rules.acts.get(view.id)?.a;
+    if (!raw?.crit || view.ok === false || !whenFits(raw, trig)) continue;
+    const cond = raw.if ? c.subst()(raw.if) : undefined;
+    const fit = fitIf(typeof cond === 'string' ? cond : undefined, ctx);
+    if (fit.ok && !fit.ask.length) return raw.id;
+  }
+  return undefined;
 }
 
 /** Подходит ли атака к оплаченным умением (grant.only). @param {string} only @param {any} row */
@@ -1455,6 +1560,7 @@ export function use(c, cmd) {
 
   // эффект на цели боя (Клятва вражды, Предпочтительный противник): на кого — до оплаты
   const foe = raw.eff?.foe ? pickFoe(c, opts.foe) : undefined;
+  const uAllies = allyTargets(c, opts, raw, tgtCap(c, raw, owner, {}));
 
   // время хода; действие режима в том же бонусном действии, что и смена режима («Лунный феномен» при «Убывании и росте»)
   const sameBonus = raw.cost === 'bonus' && c.fight && st.turn.me && st.turn.used?.mode && raw.if === `mode:${st.turn.used.mode}`;
@@ -1496,11 +1602,13 @@ export function use(c, cmd) {
     const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more });
     rolls.push(e.id);
     if (raw.tgt?.self === 'only' || opts.self) healBy(c, e.total);
+    if (uAllies.length) c.out.allyHeal = uAllies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
   }
   if (raw.thp) {
     const e = c.dice(raw.thp, { kind: 'thp', of: raw.id, owner, more });
     rolls.push(e.id);
     if (raw.tgt?.self === 'only' || opts.self) tempBy(c, e.total);
+    for (const id of uAllies) tempAlly(c, id, e.total);
   }
   for (const d of raw.dmg || []) {
     let t = Array.isArray(d.t) ? (d.t.includes(opts.type) ? opts.type : undefined) : c.subst()(d.t);
@@ -1511,7 +1619,8 @@ export function use(c, cmd) {
   }
   if (raw.roll) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
   // снимает состояния: болезнь и яд (эликсир здоровья), истощение целиком (зелье живучести)
-  if (raw.cure) c.out.cured = cureConds(c, raw.cure);
+  if (raw.cure && uAllies.length) c.out.allyCured = uAllies.map((id) => ({ ally: id, ids: cureAlly(c, id, raw.cure) }));
+  else if (raw.cure) c.out.cured = cureConds(c, raw.cure);
   if (pool && /\(n\)/.test(String(raw.roll ?? ''))) {
     pool.opts = { ...pool.opts, n: pool.opts.n - opts.n };
     c.out.left = pool.opts.n;
@@ -1538,6 +1647,10 @@ export function use(c, cmd) {
     // запас эффекта, оплаченный игроком (кости щита «Бастиона закона»)
     if (paid.n !== undefined && r === raw) o2.n = paid.n;
     if (foe && r === raw) markOn(c, r.id, foe, o2);
+    if (uAllies.length && r === raw) {
+      o2.allies = uAllies;
+      if (opts.self === undefined) o2.self = false;
+    }
     addAct(c, { id: r.id, src: basic ? 'basic' : view?.item ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
   }
   // призыв умением («Гончая дурного знамения», стальной защитник): существо, иногда с временными хитами

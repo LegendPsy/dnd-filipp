@@ -83,7 +83,7 @@ test('черты: требования по книгам', () => {
 });
 
 test('черты: цифры умений по книгам', () => {
-  assert.deepEqual(byId('alert').mods, [{ k: 'init', v: 5 }]);
+  assert.deepEqual(byId('alert').mods, [{ k: 'init', v: 5 }, { k: 'immune.surprised' }]); // в сознании не застать врасплох
   assert.deepEqual(byId('mobile').mods, [{ k: 'speed.walk.add', v: 10 }]);
   assert.deepEqual(byId('tough').mods, [{ k: 'hp.max', v: '2 * lvl' }]);
   assert.deepEqual(byId('lucky').res, [{ id: 'luck-points', n: 'Очки удачи', max: 3, on: 'long' }]);

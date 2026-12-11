@@ -13,6 +13,7 @@ import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
 import { mountFight } from './tabs/fight.js';
 import { mountSummon } from './tabs/summon.js';
+import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 
 /**
@@ -32,10 +33,12 @@ import { growSheet } from './grow.js';
  */
 
 /** Вкладки в порядке Алексея (2026-12-05): Персонаж, Общение, Бой, Инвентарь, Призванные, Экипировка. */
+// В бою «Общение» уходит, его место занимает «Поле боя» (слова Алексея 2026-12-11): calm — только вне боя, fight — только в бою.
 export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
-  { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk },
+  { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk, calm: true },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
+  { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true },
   { id: 'bag', n: 'Инвентарь', icon: 'tab-bag', mount: mountBag },
   { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon },
   { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
@@ -123,7 +126,12 @@ export function mountSheet(root, opts) {
     sheet = derive(j.hero, rules);
     drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
     if (opts.onHome) head.append(heroesBtn());
+    // бой идёт — видно «Поле боя», нет — «Общение»; открытая вкладка, которая ушла, сменяется «Боем»
+    const inFight = !!j.hero.state?.turn;
+    const shown = (/** @type {any} */ t) => (inFight ? !t.calm : !t.fight);
+    if (!shown(TABS.find((x) => x.id === tab))) tab = 'fight';
     for (const t of TABS) {
+      tabBtns[t.id].hidden = !shown(t);
       tabBtns[t.id].classList.toggle('is-on', t.id === tab);
       tabBtns[t.id].setAttribute('aria-current', t.id === tab ? 'page' : 'false');
     }

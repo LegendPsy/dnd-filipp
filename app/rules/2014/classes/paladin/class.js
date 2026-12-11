@@ -63,7 +63,7 @@ export const paladin = {
       res: [{ id: 'lay-on-hands', n: 'Запас наложения рук', max: '5 * clvl', on: 'long' }],
       acts: [
         { id: 'lay-on-hands-heal', n: 'Наложение рук: лечение', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: [{ res: 'lay-on-hands', n: 'n', min: 1, max: '5 * clvl' }], heal: 'n', note: 'сколько хитов вылечить — столько уходит из запаса; не действует на нежить и конструктов' },
-        { id: 'lay-on-hands-cure', n: 'Наложение рук: болезнь или яд', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: [{ res: 'lay-on-hands', n: 'n', min: 5, max: '5 * clvl' }], note: 'по 5 из запаса на каждую болезнь или каждый яд, все тем же действием; не действует на нежить и конструктов' },
+        { id: 'lay-on-hands-cure', n: 'Наложение рук: болезнь или яд', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: [{ res: 'lay-on-hands', n: 'n', min: 5, max: '5 * clvl' }], cure: ['poisoned'], note: 'по 5 из запаса на каждую болезнь или каждый яд, все тем же действием; не действует на нежить и конструктов' },
       ],
     },
     {

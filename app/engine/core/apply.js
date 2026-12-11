@@ -21,6 +21,7 @@ import * as act from './actions.js';
 import * as things from './things.js';
 import * as surge from './surge.js';
 import * as foes from './foes.js';
+import * as allies from './allies.js';
 import * as sum from './summons.js';
 
 /** @typedef {import('./ctx.js').Ctx} C */
@@ -191,7 +192,7 @@ const RUN = {
   'exh.set': life.exhSet,
   'rest.short': time.restShort,
   'rest.long': time.restLong,
-  'fight.start': (c) => time.fightStart(c),
+  'fight.start': (c, cmd) => time.fightStart(c, cmd),
   'fight.end': (c) => time.fightEnd(c),
   'turn.start': (c) => time.turnStart(c),
   'turn.end': (c) => time.turnEnd(c),
@@ -238,6 +239,18 @@ const RUN = {
   'foe.name': foes.foeName,
   'foe.down': foes.foeDown,
   'foe.off': foes.foeOff,
+  'foe.set': foes.foeSet,
+  'foe.hurt': foes.foeHurt,
+  'foe.heal': foes.foeHeal,
+  'foe.cond': foes.foeCond,
+  'ally.add': allies.allyAdd,
+  'ally.set': allies.allySet,
+  'ally.off': allies.allyOff,
+  'ally.hurt': allies.allyHurt,
+  'ally.heal': allies.allyHeal,
+  'ally.cond': allies.allyCond,
+  'ally.eff': allies.allyEff,
+  'zone.hit': act.zoneHit,
   'mark.move': foes.markMove,
 };
 
