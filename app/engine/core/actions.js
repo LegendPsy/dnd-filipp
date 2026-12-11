@@ -350,6 +350,45 @@ export const HOOK_RUN = {
       c.out.escape = out;
     },
   },
+  // Захват и толчок (PHB гл. 9): состязание Атлетики; базовые действия стоят одну атаку действия Атака,
+  // умения (Драчун, Мастер щитов) — свою цену. opts.vs — итог цели; opts.how у толчка — prone или push
+  contest: {
+    check(c, a, opts) {
+      const shove = /shove/.test(a.id);
+      if (shove && opts.how !== 'prone' && opts.how !== 'push') c.no('need', 'Что сделать толчком?', { need: { field: 'how', n: 'Толчок', from: ['prone', 'push'] } });
+      if (opts.vs !== undefined && !Number.isInteger(opts.vs)) c.no('bad', 'Итог цели — целое число');
+      if ((a.id === 'grapple' || a.id === 'shove') && c.fight) {
+        const t = c.st.turn;
+        if (!t.me) c.no('not-my-turn', `${a.n} — вместо атаки в свой ход. Нажми «Мой ход»`, { go: 'turn.start' });
+      }
+    },
+    run(c, a, opts) {
+      const sh = c.sheet();
+      const st = c.st;
+      // базовый захват или толчок занимает одну атаку действия Атака
+      if ((a.id === 'grapple' || a.id === 'shove') && c.fight) {
+        const t = st.turn;
+        /** @type {any} */
+        const u = (t.used = t.used || {});
+        if ((u.atk || 0) > 0) u.atk--;
+        else {
+          c.spend('action');
+          const f0 = st.form && sh.form && !sh.form.missing ? sh.form : null;
+          u.atk = (f0 ? multiCount(c, f0) : sh.attacksPerAction) - 1;
+        }
+      }
+      const f = st.form && sh.form && !sh.form.missing ? sh.form : null;
+      const kind = /shove/.test(a.id) ? 'shove' : 'grapple';
+      const e = c.d20({ kind: 'skill', skill: 'athletics' }, { of: a.id, tags: [kind], kind: 'skill', mod: f ? f.skills.athletics.v : undefined });
+      /** @type {any} */
+      const out = { kind, roll: e.id, total: e.total, ...(opts.how ? { how: opts.how } : {}) };
+      if (opts.vs !== undefined) {
+        out.vs = opts.vs;
+        out.won = !e.fail && e.total > opts.vs;
+      } else out.n = 'Цель бросает Атлетику или Акробатику: у вас больше — вышло, ничья или меньше — нет';
+      c.out.contest = out;
+    },
+  },
   // Невероятное уклонение: делит урон в самой записи урона (hp.damage {dodge}), отдельным нажатием — подсказка
   'half-dmg': {
     check(c, a) {

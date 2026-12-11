@@ -848,6 +848,7 @@ function withField(cmd, f, v) {
 /** Вариант ответа словами. @param {any} ctx @param {string} f @param {any} v */
 function needWord(ctx, f, v) {
   if (f === 'self') return v ? 'На себя' : 'На другое существо';
+  if (f === 'how') return v === 'prone' ? 'Сбить с ног' : v === 'push' ? 'Оттолкнуть на 5 футов' : String(v);
   if (v === true) return 'Да';
   if (v === false) return 'Нет';
   if (f === 'foe') return v === 'new' ? 'Новая цель' : (ctx.hero.state?.foes || []).find((/** @type {any} */ x) => x.id === v)?.n || String(v);
@@ -1769,7 +1770,7 @@ function footRow(ctx) {
   const sign = costSign('action');
   if (sign) b.append(sign);
   const t = el('span', 'ft-basic-t');
-  t.append(el('span', 'ft-basic-n', 'Действия боя'), el('span', 'ft-basic-h', 'Уклонение, Рывок, Отход и ещё 6'));
+  t.append(el('span', 'ft-basic-n', 'Действия боя'), el('span', 'ft-basic-h', `Уклонение, Рывок, Захват и ещё ${BASIC_ACTS.length - 3}`));
   b.append(t, el('span', 'ft-basic-more', 'все ›'));
   if (!costOpen(ctx, 'action')) b.classList.add('is-spent');
   row.append(b);
@@ -1820,7 +1821,7 @@ function aroundSheet(ctx, t, note) {
 /** Общие действия: описание у каждого сразу, кнопка «Сделать». @param {any} ctx @param {string} [note] */
 function basicSheet(ctx, note) {
   ctx.drawer.show({
-    title: 'Действия боя', sub: 'каждое стоит действие',
+    title: 'Действия боя', sub: 'захват и толчок — вместо одной атаки, укрытие — без цены',
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
       for (const a of BASIC_ACTS) {
@@ -1838,6 +1839,12 @@ function basicSheet(ctx, note) {
           }
           ctx.redraw();
           const esc = r.out.escape;
+          const ct = r.out.contest;
+          if (ct) {
+            const what = ct.kind === 'grapple' ? 'Захват' : 'Толчок';
+            basicSheet(ctx, `${what}: Атлетика ${ct.total}.${ct.won === true ? (ct.kind === 'grapple' ? ' Цель схвачена: её скорость 0, пока держите.' : ct.how === 'prone' ? ' Цель сбита с ног.' : ' Цель отлетела на 5 футов.') : ct.won === false ? ' Не вышло.' : ' Цель бросает Атлетику или Акробатику: у вас больше — вышло, ничья — нет.'}`);
+            return;
+          }
           basicSheet(ctx, esc ? `Высвободиться: выпало ${esc.total}.${esc.won === true ? ' Вы свободны.' : esc.won === false ? ' Захват держится.' : ` ${esc.n || ''}`}` : `${a.n}: готово.${a.id === 'hide' ? ' Бросьте Скрытность на «Персонаже» (Ловкость).' : a.id === 'search' ? ' Бросьте Восприятие или Анализ на «Персонаже».' : ''}`);
         };
         const go = btn('ft-chip ft-chip-go', () => send({ t: 'use', act: a.id }));
