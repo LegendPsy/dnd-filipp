@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'debc896c2ae0';
+const VERSION = '51b5c78bd2cc';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -88,7 +88,7 @@ const FILES = {
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "c6e80cdf4390ad52",
+ "engine/shell/version.js": "f494f63bf1ac58fc",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -339,6 +339,14 @@ const FILES = {
  "texts/ru/features/origins-xge.js": "3171bf977c22ebb7",
  "texts/ru/features/surge.js": "b88e14c185bf1ef4",
  "texts/ru/features/talk.js": "12dc3438551416c4",
+ "texts/ru/items/index.js": "7c37f8aae5383aa5",
+ "texts/ru/items/potions-a.js": "24a28b81170b111b",
+ "texts/ru/items/potions-b.js": "c969ce67cc7ab79b",
+ "texts/ru/items/rings-a.js": "46ff683dee543e5f",
+ "texts/ru/items/rings-b.js": "58bee354a8e562a6",
+ "texts/ru/items/rods-wands.js": "d731cd8941cf6a28",
+ "texts/ru/items/scrolls.js": "7d9f83ae45e00b33",
+ "texts/ru/items/staffs.js": "991019eea52e3ea0",
  "texts/ru/races/ggr.js": "0bceb0792d1ff4a9",
  "texts/ru/races/index.js": "8ab37188b24e7d31",
  "texts/ru/races/other.js": "8f44dbffb0225614",
@@ -356,7 +364,7 @@ const FILES = {
  "texts/ru/spells/level7.js": "e3a07cbd25551153",
  "texts/ru/spells/level8.js": "59d83039b072b63d",
  "texts/ru/spells/level9.js": "5d5930745e0db92e",
- "texts/types.js": "ce156e242e5cc7de"
+ "texts/types.js": "3d37201e4c519e5a"
 };
 
 // Сервис-воркер приложения: хранит всё приложение на телефоне и даёт открывать его без интернета.
