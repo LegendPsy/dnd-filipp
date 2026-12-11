@@ -319,6 +319,28 @@ export function inspSet(c, cmd) {
   c.emit('insp', { n: cmd.n });
 }
 
+/**
+ * house.set {opt|rule, on}: правило мастера включено или выключено (черты, мультикласс, средние хиты, вдохновение-переброс).
+ * Выключить можно, только если герой без него остаётся верным: иначе общая проверка героя откажет.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function houseSet(c, cmd) {
+  const [kind, k] = cmd.opt !== undefined ? ['opt', cmd.opt] : cmd.rule !== undefined ? ['rules', cmd.rule] : [null, null];
+  if (!kind) c.no('bad', 'Назови правило: opt или rule');
+  const dict = kind === 'opt' ? D.OPTIONAL : D.HOUSE_RULES;
+  if (!Object.hasOwn(dict, k)) c.no('bad', 'Такого правила нет');
+  const house = { ...(c.h.house || {}) };
+  const part = { ...(house[kind] || {}) };
+  if (cmd.on) part[k] = true;
+  else delete part[k];
+  if (Object.keys(part).length) house[kind] = part;
+  else delete house[kind];
+  if (Object.keys(house).length) c.h.house = house;
+  else delete c.h.house;
+  c.dirty();
+  c.emit('house', { k: `${kind}.${k}`, on: !!cmd.on });
+}
+
 /** Самое длинное поле характера, в знаках: абзац-другой, а не повесть. */
 const ABOUT_MAX = 600;
 

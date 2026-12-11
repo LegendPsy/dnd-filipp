@@ -11,6 +11,7 @@ import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
 import { mountFight } from './tabs/fight.js';
 import { mountSummon } from './tabs/summon.js';
+import { growSheet } from './grow.js';
 export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
     { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk },
@@ -93,7 +94,7 @@ export function mountSheet(root, opts) {
     };
     function draw() {
         sheet = derive(j.hero, rules);
-        drawHead(head, j.hero, sheet, rules);
+        drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
         if (opts.onHome)
             head.append(heroesBtn());
         for (const t of TABS) {
@@ -150,27 +151,30 @@ export function mountSheet(root, opts) {
     draw();
     return { redraw: draw, get journal() { return j; } };
 }
-function drawHead(head, hero, sheet, rules) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+function drawHead(head, hero, sheet, rules, onLevel) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     head.replaceChildren();
     const mono = document.createElement('div');
     mono.className = 'mono';
     mono.textContent = (((_a = hero.who) === null || _a === void 0 ? void 0 : _a.name) || '?').trim().charAt(0).toUpperCase();
-    const txt = document.createElement('div');
+    const txt = document.createElement('button');
+    txt.type = 'button';
     txt.className = 'who';
-    const name = document.createElement('h1');
+    txt.setAttribute('aria-label', `${((_b = hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой'}, ${sheet.lvl} уровень: открыть «Уровень»`);
+    txt.addEventListener('click', onLevel);
+    const name = document.createElement('div');
     name.className = 'who-name';
-    name.textContent = ((_b = hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой';
+    name.textContent = ((_c = hero.who) === null || _c === void 0 ? void 0 : _c.name) || 'Герой';
     const lvl = document.createElement('span');
     lvl.className = 'who-lvl';
     lvl.textContent = `${sheet.lvl} уровень`;
     const parts = [];
-    const race = (_d = (_c = rules.races) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, (_e = hero.build) === null || _e === void 0 ? void 0 : _e.race);
+    const race = (_e = (_d = rules.races) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, (_f = hero.build) === null || _f === void 0 ? void 0 : _f.race);
     if (race === null || race === void 0 ? void 0 : race.n)
         parts.push(race.n);
     for (const [cls] of Object.entries(sheet.levels || {})) {
-        const c = (_g = (_f = rules.classes) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, cls);
-        const sub = (_j = (_h = rules.subclasses) === null || _h === void 0 ? void 0 : _h.get) === null || _j === void 0 ? void 0 : _j.call(_h, (_k = sheet.subs) === null || _k === void 0 ? void 0 : _k[cls]);
+        const c = (_h = (_g = rules.classes) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, cls);
+        const sub = (_k = (_j = rules.subclasses) === null || _j === void 0 ? void 0 : _j.get) === null || _k === void 0 ? void 0 : _k.call(_j, (_l = sheet.subs) === null || _l === void 0 ? void 0 : _l[cls]);
         parts.push([c === null || c === void 0 ? void 0 : c.n, sub === null || sub === void 0 ? void 0 : sub.n].filter(Boolean).join(', '));
     }
     const line2 = document.createElement('div');

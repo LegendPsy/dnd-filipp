@@ -709,6 +709,8 @@ export const COMMANDS = {
   'level.up': { n: 'новый уровень', f: { entry: 'obj' } },
   'level.down': { n: 'отменить последний уровень', f: {} },
   'insp.set': { n: 'вдохновение', f: { n: 'int' } },
+  // правило мастера: opt — необязательное правило (OPTIONAL: черты, мультикласс…), rule — домашнее (HOUSE_RULES); on — включить или выключить
+  'house.set': { n: 'правило мастера', f: { opt: 'str?', rule: 'str?', on: 'bool' } },
   // k — поле характера (ABOUT: traits, ideals, bonds, flaws), v — текст игрока; пустой текст стирает поле
   'who.about': { n: 'записать характер героя', f: { k: 'str', v: 'str' } },
   'mode.set': { n: 'выбрать режим (фаза луны …)', f: { mode: 'id', opt: 'id' } },
@@ -803,6 +805,7 @@ export const EVENTS = {
   cost: { n: 'потрачено время хода', f: { what: 'str' } },
   insp: { n: 'вдохновение', f: { n: 'int' } },
   'who.about': { n: 'характер записан', f: { k: 'str' } },
+  house: { n: 'правило мастера изменено', f: { k: 'str', on: 'bool' } },
   time: { n: 'прошло время', f: { s: 'int' } },
   // ok — записано (со свитка проверка может не удаться); gp — сколько золота ушло; h — часов работы
   'book.copy': { n: 'заклинание переписано в книгу', f: { spell: 'id', ok: 'bool', gp: 'int', h: 'int' } },
