@@ -71,6 +71,7 @@ export function rollSheet(ctx, spec) {
           if (!ev) return;
           out.append(el('b', 'roll-total', String(ev.total)), el('small', 'roll-dice', diceText(ev)));
           b.classList.add('is-rolled');
+          if (r.cmd.t === 'roll.save') rerollOffer(ctx, foot, ev.id);
         });
         const n = el('span', 'roll-n');
         if (r.prof !== undefined) n.append(el('i', 'prof prof-' + String(r.prof).replace('.', '_')));
@@ -79,10 +80,35 @@ export function rollSheet(ctx, spec) {
         b.append(n, el('b', 'roll-v', signed(r.v)), out);
         list.append(b);
       }
-      box.append(list);
+      const foot = el('div', 'rr-box');
+      box.append(list, foot);
       if (spec.foot) box.append(el('p', 'drawer-foot', spec.foot));
     },
   });
+}
+
+/**
+ * Проваленный спасбросок можно перебросить умением (Упорный воина): кнопка под бросками, пока есть использования.
+ * Новый бросок берётся всегда (ядро: reroll {roll, via}).
+ * @param {any} ctx @param {HTMLElement} box @param {string} roll
+ */
+function rerollOffer(ctx, box, roll) {
+  box.replaceChildren();
+  for (const a of ctx.sheet.acts || []) {
+    const raw = ctx.rules.acts.get(a.id)?.a;
+    if (!raw || a.ok === false || !/** @type {string[]} */ ([]).concat(raw.when).includes('fail-save') || raw.cost !== 'free') continue;
+    const left = ctx.sheet.res?.[a.id]?.left ?? 0;
+    if (!left) continue;
+    const b = btn('cond-b rr-go', () => {
+      const r = ctx.play({ t: 'reroll', roll, via: a.id });
+      if (r.no) { box.replaceChildren(el('p', 'roll-no', r.no.n)); return; }
+      const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+      ctx.redraw();
+      box.replaceChildren(el('p', 'gr-note', `${raw.n}: новый бросок ${e?.total ?? ''} (${e ? diceText(e) : ''}). Берётся он, даже если хуже.`));
+    });
+    b.textContent = `Провалили? ${raw.n}: перебросить (осталось ${left})`;
+    box.append(b);
+  }
 }
 
 /** «к20: 8 (4 не в счёт)» — что выпало на кубиках. @param {any} ev */

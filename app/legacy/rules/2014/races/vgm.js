@@ -99,7 +99,7 @@ export const lizardfolk = {
     id: 'lizardfolk', n: 'Людоящер', en: 'Lizardfolk', book: 'vgm', ...M,
     speed: { walk: 30, swim: 30 }, asi: { con: 2, wis: 1 }, langs: ['common', 'draconic'],
     feats: [
-        { id: 'bite', n: 'Укус', en: 'Bite', note: 'безоружный удар укусом: колющий урон 1к6 + мод. Силы' },
+        { id: 'bite', n: 'Укус', en: 'Bite', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.pierce' }], note: 'безоружный удар укусом: колющий урон 1к6 + мод. Силы' },
         { id: 'cunning-artisan', n: 'Умелый ремесленник', en: 'Cunning Artisan', note: 'за короткий отдых из останков Маленького или большего зверя, конструкта, дракона, монстра или растения: щит, дубинка, метательное копьё или 1к4 дротиков или игл для духовой трубки' },
         { id: 'hold-breath', n: 'Задерживание дыхания', en: 'Hold Breath', note: 'можно не дышать 15 минут' },
         { id: 'natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.calc', v: '13 + mod.dex' }], note: 'КД 13 + мод. Ловкости без доспеха или если он даёт меньше; щит прибавляется как обычно' },
@@ -119,7 +119,7 @@ export const tabaxi = {
             id: 'felines-agility', n: 'Кошачье проворство', en: "Feline Agility",
             acts: [{ id: 'felines-agility', cost: 'free', note: 'в бою в свой ход удвоить скорость до конца хода; снова можно, лишь когда вы потратите на перемещение 0 футов в один из ходов' }],
         },
-        { id: 'cats-claws', n: 'Кошачьи когти', en: "Cat's Claws", note: 'безоружный удар когтями: рубящий урон 1к4 + мод. Силы; скорость лазания 20 футов' },
+        { id: 'cats-claws', n: 'Кошачьи когти', en: "Cat's Claws", mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.slash' }], note: 'безоружный удар когтями: рубящий урон 1к4 + мод. Силы; скорость лазания 20 футов' },
         skills('cats-talent', 'Кошачьи способности', "Cat's Talent", ['perception', 'stealth']),
     ],
     choose: [{ id: 'tabaxi-language', n: 'Язык на выбор', from: { langs: 'any' }, count: 1 }],

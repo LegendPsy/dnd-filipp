@@ -34,9 +34,9 @@ export function span(t) {
                 : (up ? plural(n, 'раунда', 'раундов', 'раундов') : plural(n, 'раунд', 'раунда', 'раундов'));
     return `${up ? 'до ' : ''}${n} ${word}`;
 }
-export function spellFacts(rec) {
+export function spellFacts(rec, far) {
     const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[(rec.time)] || span(String(rec.time));
-    const r = rec.range;
+    const r = far !== null && far !== void 0 ? far : rec.range;
     const range = typeof r === 'number' ? `${r} ${plural(r, 'фут', 'фута', 'футов')}`
         : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля' }[(r)] || String(r);
     const dur = { inst: 'мгновенно', special: 'по-разному' }[(rec.dur)] || span(String(rec.dur));

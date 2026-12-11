@@ -69,7 +69,7 @@ export const tortle = {
     id: 'tortle', n: 'Тортл', en: 'Tortle', book: 'toa', ...M,
     speed: { walk: 30 }, asi: { str: 2, wis: 1 }, langs: ['aquan', 'common'],
     feats: [
-        { id: 'tortle-claws', n: 'Когти', en: 'Claws', note: 'безоружный удар когтями: рубящий урон 1к4 + мод. Силы' },
+        { id: 'tortle-claws', n: 'Когти', en: 'Claws', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.slash' }], note: 'безоружный удар когтями: рубящий урон 1к4 + мод. Силы' },
         { id: 'tortle-hold-breath', n: 'Задерживание дыхания', en: 'Hold Breath', note: 'можно не дышать 1 час' },
         { id: 'tortle-natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.calc', v: '17' }], note: 'КД 17, Ловкость не учитывается; доспехи вам не помогают, щит работает как обычно' },
         {

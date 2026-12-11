@@ -98,7 +98,7 @@ export const schoolOfEvocation = {
             id: 'sculpt-spells', n: 'Построение заклинаний', en: 'Sculpt Spells',
             acts: [{ id: 'sculpt-spells', n: 'Построение заклинаний', cost: 'free', when: 'cast', alter: [{ k: 'protect', v: '1 + slot' }], note: 'только заклинание воплощения; выбранные не получают урона, даже где был бы половинный' }],
         },
-        { id: 'potent-cantrip', n: 'Мощный заговор', en: 'Potent Cantrip', note: 'успешный спасбросок от твоего заговора — половина урона, без других эффектов' },
+        { id: 'potent-cantrip', n: 'Мощный заговор', en: 'Potent Cantrip', mods: [{ k: 'save.half.cantrip' }], note: 'успешный спасбросок от твоего заговора — половина урона, без других эффектов' },
         {
             id: 'empowered-evocation', n: 'Усиленное воплощение', en: 'Empowered Evocation',
             mods: [{ k: 'dmg.spell', v: 'mod.int', if: 'cls:wizard & school:evocation', once: 'cast' }],

@@ -70,6 +70,8 @@ export function rollSheet(ctx, spec) {
                         return;
                     out.append(el('b', 'roll-total', String(ev.total)), el('small', 'roll-dice', diceText(ev)));
                     b.classList.add('is-rolled');
+                    if (r.cmd.t === 'roll.save')
+                        rerollOffer(ctx, foot, ev.id);
                 });
                 const n = el('span', 'roll-n');
                 if (r.prof !== undefined)
@@ -79,11 +81,37 @@ export function rollSheet(ctx, spec) {
                 b.append(n, el('b', 'roll-v', signed(r.v)), out);
                 list.append(b);
             }
-            box.append(list);
+            const foot = el('div', 'rr-box');
+            box.append(list, foot);
             if (spec.foot)
                 box.append(el('p', 'drawer-foot', spec.foot));
         },
     });
+}
+function rerollOffer(ctx, box, roll) {
+    var _a, _b, _c, _d;
+    box.replaceChildren();
+    for (const a of ctx.sheet.acts || []) {
+        const raw = (_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a;
+        if (!raw || a.ok === false || !([]).concat(raw.when).includes('fail-save') || raw.cost !== 'free')
+            continue;
+        const left = (_d = (_c = (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[a.id]) === null || _c === void 0 ? void 0 : _c.left) !== null && _d !== void 0 ? _d : 0;
+        if (!left)
+            continue;
+        const b = btn('cond-b rr-go', () => {
+            var _a;
+            const r = ctx.play({ t: 'reroll', roll, via: a.id });
+            if (r.no) {
+                box.replaceChildren(el('p', 'roll-no', r.no.n));
+                return;
+            }
+            const e = (ctx.hero.log || []).find((x) => x.id === roll);
+            ctx.redraw();
+            box.replaceChildren(el('p', 'gr-note', `${raw.n}: новый бросок ${(_a = e === null || e === void 0 ? void 0 : e.total) !== null && _a !== void 0 ? _a : ''} (${e ? diceText(e) : ''}). Берётся он, даже если хуже.`));
+        });
+        b.textContent = `Провалили? ${raw.n}: перебросить (осталось ${left})`;
+        box.append(b);
+    }
 }
 function diceText(ev) {
     const used = ev.dice.filter((d) => !d.off).map((d) => d.v);

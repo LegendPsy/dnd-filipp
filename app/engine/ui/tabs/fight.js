@@ -989,7 +989,7 @@ function atkSheet(ctx, a) {
         fact('Свойства', (a.props || []).map((/** @type {string} */ p) => PROPS[p] || p).join(', '));
       }
       if (rec) {
-        const f = spellFacts(rec);
+        const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
         fact('Время', f.time); fact('Дальность', f.range); fact('Длительность', f.dur); fact('Компоненты', f.comp);
       }
       box.append(facts);
@@ -1604,7 +1604,7 @@ function moreCard(ctx, x) {
     n.append(el('span', 'ft-card-nm', x.rec.n));
     const tags = [x.rec.lvl ? '' : 'заговор', x.rec.conc ? 'концентрация' : '', x.sp.how === 'innate' && x.sp.res ? (ctx.sheet.res[x.sp.res]?.left ? 'раз до отдыха' : 'потрачено') : '',
       x.rec.time === 'reaction' && x.rec.when ? `когда ${[].concat(x.rec.when).map((/** @type {string} */ w) => TRIG_SHORT[w] || '').filter(Boolean)[0] || 'нужно'}` : ''].filter(Boolean);
-    const f = spellFacts(x.rec);
+    const f = spellFacts(x.rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === x.rec.id)?.far);
     b.append(n, el('span', 'ft-card-h', tags.join(' · ') || (x.rec.dur === 'inst' ? f.range : f.dur)));
   } else {
     b.dataset.act = x.act.id;
@@ -1635,7 +1635,7 @@ function moreAllSheet(ctx, list) {
 /** Шторка заклинания без атаки: основа, текст, наложить. */
 function spellSheet(ctx, x) {
   const { rec, sp } = x;
-  const f = spellFacts(rec);
+  const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
   ctx.drawer.show({
     title: rec.n, sub: [rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
     body: (box) => {
@@ -1689,7 +1689,7 @@ function actSheet(ctx, a, note) {
 /** Шторка заклинания из вещи: из какой вещи, цена, Сл, текст заклинания, кнопки наложения. @param {any} ctx @param {any} a @param {string} [note] */
 function itemSpellSheet(ctx, a, note) {
   const rec = ctx.rules.spells.get(a.spell);
-  const f = spellFacts(rec);
+  const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
   ctx.drawer.show({
     title: a.n, sub: [a.src?.n, COST_WORDS[a.cost] || f.time].filter(Boolean).join(' · '),
     body: (box) => {
