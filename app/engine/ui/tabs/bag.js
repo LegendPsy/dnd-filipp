@@ -5,11 +5,13 @@
 // Надеть и взять в руки — на вкладке «Экипировка» (tabs/gear.js).
 // Вещи берутся из правил (rules/2014/items); своя вещь — по названию.
 
-import { DAMAGE, COINS, BOOKS } from '../../format/dict.js';
+import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
+import { castOf } from '../../format/hero.js';
 import { sellPrice } from '../../core/things.js';
 import { icon } from '../icons.js';
-import { coins, costWords, num, pounds, plural, COIN_WORDS } from '../words.js';
+import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say } from './parts.js';
+import { askNeed, noLine } from './fight.js';
 
 /** Группы списка: что на себе, потом по смыслу. */
 const GROUPS = [
@@ -400,10 +402,135 @@ function tagOf(ctx, it, rec) {
 /** «1d6» → «1к6». @param {string} d */
 export const dice = (d) => String(d).replace(/d/g, 'к');
 
+/** Что случилось при использовании расходника, на один показ шторки после перерисовки. @type {{uid: string, name: string, text: string}|null} */
+let USED = null;
+
+/**
+ * Что вышло от расходника, словами: лечение, временные хиты, снятые состояния, сколько продлится, свиток.
+ * @param {any} ctx @param {any} a действие вещи из листа @param {any} r ответ ядра
+ */
+function usedWords(ctx, a, r) {
+  const log = (/** @type {string} */ id) => (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === id);
+  const rolls = (r.out?.use?.rolls || []).map(log).filter(Boolean);
+  const raw = ctx.rules.acts.get(a.id)?.a || a;
+  /** @type {string[]} */
+  const bits = [];
+  const sc = r.out?.scroll;
+  if (sc) {
+    const sp = ctx.rules.spells.get(sc.spell);
+    if (sc.did === 'failed') bits.push(`Проверка не удалась: Сл ${sc.dc}. Заклинание «${sp?.n ?? sc.spell}» исчезло со свитка, свиток сгорел.`);
+    else bits.push(`Заклинание «${sp?.n ?? sc.spell}» наложено со свитка${r.out?.cast?.dc ? `, Сл ${r.out.cast.dc}` : ''}. Свиток рассыпался в пыль.`);
+    if (sc.did === 'cast' && sc.roll) bits.push('Заклинание выше ваших ячеек: проверка удалась.');
+  }
+  const heal = rolls.find((/** @type {any} */ x) => x.kind === 'heal');
+  if (heal) bits.push(`Вы восстановили ${heal.total} ${plural(heal.total, 'хит', 'хита', 'хитов')}. Хитов теперь ${r.hero?.state?.hp?.cur ?? ctx.hero.state.hp.cur}.`);
+  const thp = rolls.find((/** @type {any} */ x) => x.kind === 'thp');
+  if (thp) bits.push(`Временных хитов: ${thp.total}.`);
+  const atk = r.out?.attack;
+  if (atk) bits.push(`Бросок атаки: ${atk.total}.`);
+  const dmg = rolls.filter((/** @type {any} */ x) => x.kind === 'dmg');
+  if (dmg.length) bits.push(`Урон: ${dmg.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.total, 0)}.`);
+  if (r.out?.cured?.length) bits.push(`Снято: ${r.out.cured.map((/** @type {string} */ id) => CONDITIONS[id] || id).join(', ')}.`);
+  if (r.out?.durRoll) bits.push(`Длится ${r.out.durRoll.total} ${{ h: plural(r.out.durRoll.total, 'час', 'часа', 'часов'), min: plural(r.out.durRoll.total, 'минуту', 'минуты', 'минут'), d: plural(r.out.durRoll.total, 'день', 'дня', 'дней') }[/** @type {'h'} */ (r.out.durRoll.unit)] || r.out.durRoll.unit}.`);
+  else if (raw.eff?.dur && raw.eff.dur !== 'disp') bits.push(`Действует: ${span(raw.eff.dur)}.`);
+  if (raw.note && !sc) bits.push(raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.'));
+  return bits.join(' ') || 'Готово.';
+}
+
+/**
+ * Расходник: кнопка «Выпить», «Прочесть», «Бросить»… Штука уходит из сумки, эффект ложится на героя сам (ядро: use).
+ * На свитке заклинания сначала выбирают, какое заклинание на нём записано.
+ * @param {any} ctx @param {HTMLElement} box @param {any} it @param {any} rec @param {() => void} show @param {HTMLElement} out
+ */
+function useBlock(ctx, box, it, rec, show, out) {
+  const acts = (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === it.uid && !a.spell);
+  if (!acts.length) return;
+  const wrap = el('div', 'bg-own bg-use');
+  for (const a of acts) {
+    const raw = ctx.rules.acts.get(a.id)?.a || a;
+    if (raw.scroll !== undefined && !it.sp) {
+      scrollPicker(ctx, wrap, it, raw, show, out);
+      continue;
+    }
+    if (raw.scroll !== undefined && it.sp) {
+      const sp = ctx.rules.spells.get(it.sp);
+      say(wrap, `На свитке записано: «${sp?.n ?? it.sp}». Читать можно, если заклинание есть в списке вашего класса.`);
+    } else if (raw.note) say(wrap, raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.'));
+    const go = btn('go', () => {
+      /** @param {any} cmd */
+      const send = (cmd) => {
+        const r = ctx.play(cmd);
+        if (r.no) {
+          if (r.no.need) { askNeed(ctx, out, r.no, cmd, send); return; }
+          noLine(ctx, out, r.no, show);
+          return;
+        }
+        const text = usedWords(ctx, a, r);
+        USED = { uid: it.uid, name: rec?.n ?? it.name ?? 'Вещь', text };
+        ctx.redraw();
+        show();
+      };
+      send({ t: 'use', act: a.id });
+    });
+    go.dataset.act = a.id;
+    go.textContent = a.n || 'Использовать';
+    if (a.res !== undefined && ctx.sheet.res?.[a.res]?.left === 0) go.classList.add('is-spent');
+    wrap.append(go);
+    const left = a.res !== undefined ? ctx.sheet.res?.[a.res] : null;
+    if (left) say(wrap, `Применений: осталось ${left.left} из ${left.max}.`);
+  }
+  box.append(wrap);
+}
+
+/**
+ * Свиток без записи: какое заклинание на нём. Список — заклинания круга свитка из списков классов героя;
+ * поиск по названию; выбранное записывается на свиток (item.write).
+ * @param {any} ctx @param {HTMLElement} wrap @param {any} it @param {any} raw @param {() => void} show @param {HTMLElement} out
+ */
+function scrollPicker(ctx, wrap, it, raw, show, out) {
+  const lvl = raw.scroll;
+  wrap.append(el('span', 'tk-field-n', lvl ? `Какое заклинание ${roman(lvl)} круга записано на свитке?` : 'Какой заговор записан на свитке?'));
+  say(wrap, 'Это решает мастер или находка. Читать свиток можно, только если заклинание есть в списке вашего класса.');
+  const lists = new Set((ctx.sheet.spellcasting || []).map((/** @type {any} */ x) => castOf(ctx.rules, x.cls, ctx.sheet.subs?.[x.cls])?.list).filter(Boolean));
+  const mine = /** @type {any[]} */ ([...ctx.rules.spells.values()]).filter((s) => s.lvl === lvl && s.lists.some((/** @type {string} */ l) => lists.has(l))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
+  const find = /** @type {HTMLInputElement} */ (el('input', 'bg-find'));
+  find.type = 'search';
+  find.placeholder = 'Название заклинания';
+  find.setAttribute('aria-label', 'Заклинание на свитке');
+  const list = el('div', 'bg-pick bg-pick-short');
+  const draw = () => {
+    list.replaceChildren();
+    const words = find.value.toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean);
+    const found = mine.filter((s) => words.every((w) => s.n.toLowerCase().replace(/ё/g, 'е').includes(w)));
+    for (const s of found.slice(0, 40)) {
+      const row = btn('bg-pick-r', () => {
+        const r = ctx.play({ t: 'item.write', uid: it.uid, spell: s.id });
+        if (r.no) { out.textContent = r.no.n; return; }
+        ctx.redraw();
+        show();
+      });
+      row.dataset.id = s.id;
+      row.append(el('span', 'bg-pick-n', s.n));
+      list.append(row);
+    }
+    if (!found.length) list.append(el('p', 'drawer-text', mine.length ? 'Такого заклинания в ваших списках нет.' : 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.'));
+  };
+  find.addEventListener('input', draw);
+  draw();
+  wrap.append(find, list);
+}
+
 /** Шторка вещи: что это, число, кнопки. */
 function itemSheet(ctx, uid) {
   const show = () => {
     const it = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === uid);
+    // вещь только что использована целиком: покажем, что вышло, а не закроем шторку молча
+    if (!it && USED?.uid === uid) {
+      const u = /** @type {{uid: string, name: string, text: string}} */ (USED);
+      USED = null;
+      ctx.drawer.show({ title: u.name, sub: 'использовано', body: (box) => { say(box, u.text); } });
+      return;
+    }
     if (!it) { ctx.drawer.hide(); return; }
     const rec = recOf(ctx, it);
     ctx.drawer.show({
@@ -463,6 +590,7 @@ function itemSheet(ctx, uid) {
           box.append(off);
         }
 
+        if (!it.hid) useBlock(ctx, box, it, rec, show, out);
         if (it.hid) studyBlock(ctx, box, it, rec, show, out);
         priceBlock(ctx, box, it, show, out);
 

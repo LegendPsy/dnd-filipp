@@ -48,9 +48,9 @@ const sheet = (h) => derive(h, rules);
 const rollOf = (r, id) => r.hero.log.find((/** @type {any} */ e) => e.id === id);
 
 test('Данные: у жезлов, посохов и колец есть заклинания, у всех заклинаний есть запись в правилах', () => {
-  const withActs = real.items.filter((/** @type {any} */ x) => x.acts?.length);
+  const withActs = real.items.filter((/** @type {any} */ x) => x.acts?.some((/** @type {any} */ a) => a.spell));
   assert.ok(withActs.length > 200, `вещей с заклинаниями ${withActs.length}`);
-  for (const x of withActs) for (const a of x.acts) assert.ok(rules.spells.get(a.spell), `${x.id}: нет заклинания ${a.spell}`);
+  for (const x of withActs) for (const a of x.acts.filter((/** @type {any} */ y) => y.spell)) assert.ok(rules.spells.get(a.spell), `${x.id}: нет заклинания ${a.spell}`);
 });
 
 test('Жезл огненных шаров (DMG 210): в руке — кнопка; 1 заряд — Огненный шар 3 круга Сл 15, 3 заряда — 5 круга', () => {

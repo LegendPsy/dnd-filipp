@@ -183,6 +183,7 @@ const RUN = {
     'item.off': things.itemOff,
     'item.attune': things.itemAttune,
     'item.study': things.itemStudy,
+    'item.write': things.itemWrite,
     'item.price': things.itemPrice,
     'item.sell': things.itemSell,
     'item.charges': things.itemCharges,

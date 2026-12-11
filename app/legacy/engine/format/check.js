@@ -428,11 +428,11 @@ function mods(r, path, list, ctx) {
     list.forEach((m, i) => mod(r, `${path}[${i}]`, m, ctx));
 }
 function cost(r, path, c, ctx) {
-    if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'n', 'min', 'max', 'at']))
+    if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'n', 'min', 'max', 'at']))
         return;
-    const kinds = ['res', 'slot', 'hp', 'hd', 'charges'].filter((k) => c[k] !== undefined);
+    const kinds = ['res', 'slot', 'hp', 'hd', 'charges', 'item'].filter((k) => c[k] !== undefined);
     if (kinds.length !== 1)
-        r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges');
+        r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges, item');
     if (c.res !== undefined) {
         const ids = Array.isArray(c.res) ? c.res : [c.res];
         if (!ids.length || ids.some((x) => typeof x !== 'string'))
@@ -445,6 +445,8 @@ function cost(r, path, c, ctx) {
     }
     if (c.slot !== undefined && c.slot !== 'any' && !(isInt(c.slot) && c.slot >= 1 && c.slot <= 9))
         r.add(path, 'ячейка: круг 1–9 или any');
+    if (c.item !== undefined && !(isInt(c.item) && c.item >= 1))
+        r.add(path + '.item', 'сколько штук расходуется: целое от 1');
     for (const k of ['hp', 'charges', 'n'])
         if (c[k] !== undefined && c[k] !== 'n')
             num(r, `${path}.${k}`, c[k], ctx);
@@ -481,12 +483,18 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay']))
         return;
     if (e.id !== undefined && !ID.test(e.id))
         r.add(path + '.id', `id «${e.id}» не по форме`);
     if (e.dur !== undefined)
         dur(r, path + '.dur', e.dur);
+    if (e.rolled !== undefined) {
+        if (!(typeof e.rolled === 'string' && /^\d+d\d+ (round|min|h|d)$/.test(e.rolled)))
+            r.add(path + '.rolled', "бросок длительности: '1d4 h'");
+        if (e.dur !== undefined)
+            r.add(path, 'rolled и dur вместе нельзя');
+    }
     if (e.conc !== undefined && typeof e.conc !== 'boolean')
         r.add(path + '.conc', 'да/нет');
     if (e.end !== undefined)
@@ -573,7 +581,7 @@ function tags(r, path, t) {
             r.add(path + '.tags', `слова «${x}» нет в dict.TAGS`);
 }
 export const SWAPS = ['level', 'learn', 'asi', 'asi-tce', 'long', 'never'];
-const DO_FIELDS = ['range', 'area', 'tgt', 'atk', 'hit', 'reach', 'save', 'dmg', 'heal', 'thp', 'roll', 'cond', 'eff', 'summon', 'form', 'rep', 'spell', 'slot', 'alter', 'hook'];
+const DO_FIELDS = ['range', 'area', 'tgt', 'atk', 'hit', 'reach', 'save', 'dmg', 'heal', 'thp', 'roll', 'cond', 'eff', 'summon', 'form', 'rep', 'spell', 'slot', 'alter', 'hook', 'cure'];
 function doPart(r, path, o, ctx) {
     if (o.range !== undefined)
         range(r, path + '.range', o.range);
@@ -728,12 +736,19 @@ function doPart(r, path, o, ctx) {
     }
     if (o.spell !== undefined)
         ctx.needSpell(r, path + '.spell', o.spell);
+    if (o.cure !== undefined) {
+        if (!Array.isArray(o.cure) || !o.cure.length)
+            r.add(path + '.cure', 'ждал список состояний');
+        else
+            for (const id of o.cure)
+                oneOf(r, path + '.cure', id, D.CONDITIONS, 'состояние');
+    }
     if (o.alter !== undefined)
         alters(r, path + '.alter', o.alter, ctx);
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', ...DO_FIELDS];
 function act(r, path, a, ctx) {
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
         return;
@@ -776,6 +791,12 @@ function act(r, path, a, ctx) {
         r.add(path + '.next', "заряд next — cost 'auto' и when 'my-hit' или 'miss'");
     if (a.next && a.after)
         r.add(path, 'next и after вместе нельзя');
+    if (a.scroll !== undefined) {
+        if (!(isInt(a.scroll) && a.scroll >= 0 && a.scroll <= 9))
+            r.add(path + '.scroll', 'круг свитка 0–9');
+        if (!(a.pay || []).some((p) => p.item !== undefined))
+            r.add(path + '.scroll', 'свиток платит штукой вещи: pay [{item: 1}]');
+    }
     if (a.swap && !a.next)
         r.add(path + '.swap', 'swap — только у заряда next');
     tags(r, path, a.tags);

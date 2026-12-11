@@ -85,6 +85,8 @@ export const ANSWER = {
   'item.attune': { how: 'number' },
   // находки (этап И2): ответ — подпись вещи в сумке («не изучено», цена) и деньги в кошельке, без эффекта
   'item.study': { how: 'number' },
+  // свиток: заклинание записано на него (расходники, этап И8)
+  'item.write': { how: 'number' },
   'item.price': { how: 'number' },
   'item.sell': { how: 'number' },
   'charge.spend': { how: 'number' },

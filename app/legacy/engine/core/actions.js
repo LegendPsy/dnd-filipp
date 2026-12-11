@@ -79,24 +79,24 @@ function poolOf(c, ids, n, opts) {
     return (_b = ok[0]) !== null && _b !== void 0 ? _b : have[0];
 }
 function pay(c, list, o) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m;
     const paid = {};
     const st = c.st;
     const sh = c.sheet();
     for (const p of list || []) {
         let n = 1;
-        const amt = (_b = p.n) !== null && _b !== void 0 ? _b : ((_c = p.charges) !== null && _c !== void 0 ? _c : p.hp);
+        const amt = (_b = p.n) !== null && _b !== void 0 ? _b : ((_e = (_c = p.charges) !== null && _c !== void 0 ? _c : p.hp) !== null && _e !== void 0 ? _e : p.item);
         if (amt === 'n') {
             n = o.opts.n;
             const max = p.max === undefined ? undefined : c.num(p.max, o.owner, {});
             if (!Number.isInteger(n))
-                c.no('need', 'Сколько потратить?', { need: { field: 'n', n: 'Сколько потратить', from: range((_e = p.min) !== null && _e !== void 0 ? _e : 1, max !== null && max !== void 0 ? max : 20) } });
+                c.no('need', 'Сколько потратить?', { need: { field: 'n', n: 'Сколько потратить', from: range((_f = p.min) !== null && _f !== void 0 ? _f : 1, max !== null && max !== void 0 ? max : 20) } });
             if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max))
-                c.no('bad', `Можно потратить от ${(_f = p.min) !== null && _f !== void 0 ? _f : 1} до ${max}`);
+                c.no('bad', `Можно потратить от ${(_g = p.min) !== null && _g !== void 0 ? _g : 1} до ${max}`);
             paid.n = n;
         }
         else if (amt !== undefined)
-            n = c.num(amt, o.owner, { slot: (_g = o.opts.slot) !== null && _g !== void 0 ? _g : 0 });
+            n = c.num(amt, o.owner, { slot: (_h = o.opts.slot) !== null && _h !== void 0 ? _h : 0 });
         if (p.res) {
             const id = Array.isArray(p.res) ? poolOf(c, p.res, n, o.opts) : p.res;
             const r = sh.res[id];
@@ -105,8 +105,8 @@ function pay(c, list, o) {
             if (r === null || r === void 0 ? void 0 : r.free)
                 continue;
             if (!r || r.left < n)
-                c.no('no-res', `Не хватает: «${(_h = r === null || r === void 0 ? void 0 : r.n) !== null && _h !== void 0 ? _h : id}» осталось ${(_j = r === null || r === void 0 ? void 0 : r.left) !== null && _j !== void 0 ? _j : 0}, нужно ${n}. Вернётся: ${onText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
-            st.res = { ...(st.res || {}), [id]: (((_k = st.res) === null || _k === void 0 ? void 0 : _k[id]) || 0) + n };
+                c.no('no-res', `Не хватает: «${(_j = r === null || r === void 0 ? void 0 : r.n) !== null && _j !== void 0 ? _j : id}» осталось ${(_k = r === null || r === void 0 ? void 0 : r.left) !== null && _k !== void 0 ? _k : 0}, нужно ${n}. Вернётся: ${onText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
+            st.res = { ...(st.res || {}), [id]: (((_l = st.res) === null || _l === void 0 ? void 0 : _l[id]) || 0) + n };
             if (Array.isArray(p.res))
                 paid.res = id;
             c.emit('res.spend', { res: id, n });
@@ -128,12 +128,15 @@ function pay(c, list, o) {
         else if (p.charges !== undefined) {
             const ch = o.item ? sh.charges[o.item] : undefined;
             if (!ch || ch.left < n)
-                c.no('no-charges', `Зарядов осталось ${(_l = ch === null || ch === void 0 ? void 0 : ch.left) !== null && _l !== void 0 ? _l : 0}, нужно ${n}.${(ch === null || ch === void 0 ? void 0 : ch.on) ? ' Вернутся на рассвете' : ''}`, { go: (ch === null || ch === void 0 ? void 0 : ch.on) ? 'rest.long' : undefined });
+                c.no('no-charges', `Зарядов осталось ${(_m = ch === null || ch === void 0 ? void 0 : ch.left) !== null && _m !== void 0 ? _m : 0}, нужно ${n}.${(ch === null || ch === void 0 ? void 0 : ch.on) ? ' Вернутся на рассвете' : ''}`, { go: (ch === null || ch === void 0 ? void 0 : ch.on) ? 'rest.long' : undefined });
             const it = c.h.bag.items.find((x) => x.uid === o.item);
             it.ch = (it.ch || 0) + n;
             c.emit('charge.spend', { uid: o.item, n });
             if (ch.left - n <= 0)
                 c.lastOf = o.item;
+        }
+        else if (p.item !== undefined) {
+            spendItem(c, o.item, n, o.name);
         }
         else if (p.hp !== undefined) {
             if (st.hp.cur <= n)
@@ -144,6 +147,29 @@ function pay(c, list, o) {
     }
     c.dirty();
     return paid;
+}
+function spendItem(c, uid, n, name) {
+    var _b, _c;
+    const items = ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || [];
+    const it = items.find((x) => x.uid === uid);
+    if (!it)
+        c.no('no-item', `«${name}» нет в сумке. Положи вещь в сумку`, { go: 'bag' });
+    const have = (_c = it.n) !== null && _c !== void 0 ? _c : 1;
+    if (have < n)
+        c.no('no-item', `Нужно штук: ${n}, а в сумке ${have}`, { go: 'bag' });
+    if (have > n) {
+        it.n = have - n;
+        if (it.n === 1)
+            delete it.n;
+    }
+    else {
+        c.h.bag.items = items.filter((x) => x !== it);
+        for (const x of c.h.bag.items)
+            if (x.in === it.uid)
+                delete x.in;
+    }
+    c.emit('item.spend', { uid, n });
+    c.dirty();
 }
 const range = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
 function spendSlot(c, lvl) {
@@ -1272,6 +1298,7 @@ export function use(c, cmd) {
     if (view && view.ok === false)
         c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : undefined });
     alive(c);
+    const scroll = raw.scroll !== undefined ? scrollPlan(c, raw, view, opts) : null;
     const hook = raw.hook ? HOOK_RUN[raw.hook] : null;
     if (raw.hook && !hook)
         c.no('later', `Особую механику «${name}» добавит тред её класса`);
@@ -1331,6 +1358,13 @@ export function use(c, cmd) {
         c.emit('use', { act: x.raw.id });
     const more = { slot: (_z = (_y = (_w = paid.slot) !== null && _w !== void 0 ? _w : opts.slot) !== null && _y !== void 0 ? _y : pool === null || pool === void 0 ? void 0 : pool.slot) !== null && _z !== void 0 ? _z : 0, n: (_1 = (_0 = paid.n) !== null && _0 !== void 0 ? _0 : opts.n) !== null && _1 !== void 0 ? _1 : 0, die: (_2 = paid.die) !== null && _2 !== void 0 ? _2 : 0 };
     const rolls = [];
+    if (raw.atk && raw.hit !== undefined) {
+        const range = raw.atk.startsWith('melee') ? 'melee' : 'ranged';
+        const row = { kind: 'item', with: raw.id, range, hit: c.num(raw.hit, owner, more), crit: sh.crit };
+        const e = c.d20({ kind: 'attack', attack: row }, { of: raw.id, adv: opts.adv });
+        rolls.push(e.id);
+        c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble };
+    }
     if (raw.heal) {
         const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more });
         rolls.push(e.id);
@@ -1351,6 +1385,8 @@ export function use(c, cmd) {
     }
     if (raw.roll)
         rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
+    if (raw.cure)
+        c.out.cured = cureConds(c, raw.cure);
     if (pool && /\(n\)/.test(String((_7 = raw.roll) !== null && _7 !== void 0 ? _7 : ''))) {
         pool.opts = { ...pool.opts, n: pool.opts.n - opts.n };
         c.out.left = pool.opts.n;
@@ -1362,7 +1398,14 @@ export function use(c, cmd) {
         const r = x.raw;
         if (!r.eff)
             continue;
-        const left = r.eff.dur === 'inst' ? 'roll' : r.eff.dur;
+        let left = r.eff.dur === 'inst' ? 'roll' : r.eff.dur;
+        if (r.eff.rolled) {
+            const [f, unit] = r.eff.rolled.split(' ');
+            const e = c.dice(f, { kind: 'die', of: r.id, owner, more });
+            rolls.push(e.id);
+            left = `${e.total} ${unit}`;
+            c.out.durRoll = { roll: e.id, total: e.total, unit };
+        }
         if (r.eff.cap)
             capEff(c, r, owner, more);
         if (r.eff.conc)
@@ -1394,6 +1437,8 @@ export function use(c, cmd) {
         cast(c, { t: 'cast', spell: raw.spell, opts: opts.spell });
         c.viaAct = null;
     }
+    if (scroll)
+        scrollRun(c, raw, scroll, view, opts);
     (_10 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _10 === void 0 ? void 0 : _10.call(hook, c, raw, opts, paid);
     if (raw.next && pool)
         spendCharge(c, pool);
@@ -1403,6 +1448,68 @@ export function use(c, cmd) {
         lastCharge(c, uid);
     }
     c.out.use = { act: raw.id, rolls, save: view === null || view === void 0 ? void 0 : view.save, also: also.length ? also.map((x) => x.raw.id) : undefined };
+}
+const SCROLL_DC = [13, 13, 13, 15, 15, 17, 17, 18, 18, 19];
+const SCROLL_ATK = [5, 5, 5, 7, 7, 9, 9, 10, 10, 11];
+function scrollPlan(c, raw, view, opts) {
+    var _b, _c;
+    const rules = c.rules;
+    const sh = c.sheet();
+    const it = (view === null || view === void 0 ? void 0 : view.item) ? (((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || []).find((x) => x.uid === view.item) : null;
+    const id = (_c = it === null || it === void 0 ? void 0 : it.sp) !== null && _c !== void 0 ? _c : opts.scroll;
+    if (id === undefined) {
+        const from = [...rules.spells.values()].filter((s) => s.lvl === raw.scroll).map((s) => s.id);
+        c.no('need', 'Какое заклинание записано на свитке?', { need: { field: 'scroll', n: 'Заклинание на свитке', from } });
+    }
+    const rec = rules.spells.get(id);
+    if (!rec || rec.lvl !== raw.scroll)
+        c.no('bad', raw.scroll ? `На этом свитке заклинание ${raw.scroll} круга` : 'На этом свитке заговор');
+    const mine = sh.spellcasting.filter((x) => { var _b; return rec.lists.includes((_b = castOf(rules, x.cls, sh.subs[x.cls])) === null || _b === void 0 ? void 0 : _b.list); });
+    if (!mine.length)
+        c.no('unreadable', `«${rec.n}» нет в списках заклинаний твоих классов: для тебя это нечитаемая шифровка. Отдай свиток тому, чей это список`);
+    return { rec, mine };
+}
+function scrollRun(c, raw, plan, view, opts) {
+    var _b;
+    const sh = c.sheet();
+    const { rec } = plan;
+    const top = Math.max(0, ...sh.slots.filter((s) => s.max > 0).map((s) => s.lvl), ((_b = sh.pact) === null || _b === void 0 ? void 0 : _b.n) ? sh.pact.lvl : 0);
+    const out = { spell: rec.id, lvl: rec.lvl, did: 'cast' };
+    c.out.scroll = out;
+    if (rec.lvl > top) {
+        const best = [...plan.mine].sort((x, y) => y.mod - x.mod)[0];
+        const dc = 10 + rec.lvl;
+        const e = c.d20({ kind: 'check', ab: best.ab }, { of: raw.id, dc });
+        out.roll = e.id;
+        out.dc = dc;
+        if (e.total < dc) {
+            out.did = 'failed';
+            return;
+        }
+    }
+    c.viaAct = { slot: rec.lvl, item: view === null || view === void 0 ? void 0 : view.item, dc: SCROLL_DC[rec.lvl], atk: SCROLL_ATK[rec.lvl], scroll: true };
+    try {
+        cast(c, { t: 'cast', spell: rec.id, opts: opts.spell });
+    }
+    finally {
+        c.viaAct = null;
+    }
+}
+function cureConds(c, list) {
+    const done = [];
+    for (const id of list) {
+        if (id === 'exhaustion') {
+            if (c.st.exh) {
+                condOff(c, { t: 'cond.off', id, n: c.st.exh });
+                done.push(id);
+            }
+        }
+        else if ((c.st.cond || []).some((x) => x.id === id)) {
+            condOff(c, { t: 'cond.off', id });
+            done.push(id);
+        }
+    }
+    return done;
 }
 function spendCharge(c, a) {
     var _b, _c, _e;

@@ -43,13 +43,14 @@ export {};
  */
 
 /**
- * Цена: что тратится. Ровно одно из res, slot, hp, hd, charges, uses.
+ * Цена: что тратится. Ровно одно из res, slot, hp, hd, charges, item.
  * @typedef {Object} Cost
  * @property {Id|Id[]} [res]     ресурс (Resource.id или id умения с собственными использованиями); списком — один из этих запасов (opts.pool), его кость — переменная die
  * @property {number|'any'} [slot] ячейка не ниже этого круга
  * @property {Num} [hp]
  * @property {number} [hd]       кости хитов
  * @property {Num} [charges]     заряды вещи
+ * @property {Num} [item]        сколько штук самой вещи расходуется (зелье выпито, свиток прочитан, стрела выпущена); не осталось — вещи нет
  * @property {Num} [n]           сколько (по умолчанию 1); 'n' — сколько решит игрок
  * @property {number} [min]
  * @property {number} [max]
@@ -74,6 +75,7 @@ export {};
  * @typedef {Object} Effect
  * @property {Id} [id]
  * @property {Dur} [dur]
+ * @property {string} [rolled]  длительность бросается: '1d4 h' — столько часов (Зелье увеличения); dur тогда не пишется
  * @property {boolean} [conc]
  * @property {string|string[]} [end]  когда кончается раньше (TRIGGERS)
  * @property {Mod[]} [mods]
@@ -179,6 +181,7 @@ export {};
  * @property {Num} [slot]        каким кругом
  * @property {Alter[]} [alter]
  * @property {string} [hook]     особая механика кодом (редко)
+ * @property {string[]} [cure]   снять состояния (эликсир здоровья снимает слепоту, глухоту, паралич, отравление; истощение — целиком)
  */
 
 /**
@@ -188,12 +191,13 @@ export {};
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string, dc?: number,
- *   next?: true, after?: true, swap?: true
+ *   next?: true, after?: true, swap?: true, scroll?: number
  * }} Act
  *   dc    — своя Сл заклинания из вещи (жезл огненных шаров: Сл 15); своя атака — hit. Без них — Сл и атака героя
  *   next  — заряд на одно ближайшее подходящее попадание (кары): сработал — уходит, а с ним и эффект, если у эффекта нет stay;
  *   after — доступно, только когда заряд эффекта уже сработал (пламя Палящей кары в начале хода цели);
  *   swap  — урон добавки идёт вместо урона самого оружия (Стрела-молния)
+ *   scroll — свиток заклинания этого круга (0 — заговор): какое заклинание записано, решает вещь в сумке (sp) или игрок при чтении
  */
 
 /**
@@ -471,6 +475,7 @@ export {};
  * @property {Id} [comp]         компонент с ценой для этого заклинания: заклинание берёт его из сумки само
  * @property {boolean} [att]     настроен
  * @property {number} [ch]       потрачено зарядов
+ * @property {Id} [sp]          заклинание, записанное на свитке (свиток заклинания: выбирает игрок при находке или чтении)
  * @property {Id} [base]         основа для шаблона («Оружие +1» → длинный меч)
  * @property {string} [in]       uid сумки, в которой лежит
  * @property {string} [note]

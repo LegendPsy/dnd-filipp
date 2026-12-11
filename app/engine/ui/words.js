@@ -28,15 +28,17 @@ export function roman(n) {
 }
 
 /** «1 min», «upto 1 h», «10 min» → «1 минута», «до 1 часа», «10 минут». @param {string} t */
-function span(t) {
+export function span(t) {
   const up = t.startsWith('upto ');
-  const m = /^(\d+) (min|h|round)$/.exec(up ? t.slice(5) : t);
+  const m = /^(\d+) (min|h|d|round)$/.exec(up ? t.slice(5) : t);
   if (!m) return t;
   const n = Number(m[1]);
   const word = m[2] === 'min'
     ? (up ? plural(n, 'минуты', 'минут', 'минут') : plural(n, 'минута', 'минуты', 'минут'))
     : m[2] === 'h'
       ? (up ? plural(n, 'часа', 'часов', 'часов') : plural(n, 'час', 'часа', 'часов'))
+      : m[2] === 'd'
+        ? (up ? plural(n, 'дня', 'дней', 'дней') : plural(n, 'день', 'дня', 'дней'))
       : (up ? plural(n, 'раунда', 'раундов', 'раундов') : plural(n, 'раунд', 'раунда', 'раундов'));
   return `${up ? 'до ' : ''}${n} ${word}`;
 }

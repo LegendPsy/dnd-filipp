@@ -396,9 +396,9 @@ function mods(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} c @param {Ctx} ctx */
 function cost(r, path, c, ctx) {
-  if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'n', 'min', 'max', 'at'])) return;
-  const kinds = ['res', 'slot', 'hp', 'hd', 'charges'].filter((k) => c[k] !== undefined);
-  if (kinds.length !== 1) r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges');
+  if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'n', 'min', 'max', 'at'])) return;
+  const kinds = ['res', 'slot', 'hp', 'hd', 'charges', 'item'].filter((k) => c[k] !== undefined);
+  if (kinds.length !== 1) r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges, item');
   // res списком — «одна кость из любого из этих запасов» (кости превосходства разных источников)
   if (c.res !== undefined) {
     const ids = Array.isArray(c.res) ? c.res : [c.res];
@@ -410,6 +410,7 @@ function cost(r, path, c, ctx) {
     });
   }
   if (c.slot !== undefined && c.slot !== 'any' && !(isInt(c.slot) && c.slot >= 1 && c.slot <= 9)) r.add(path, 'ячейка: круг 1–9 или any');
+  if (c.item !== undefined && !(isInt(c.item) && c.item >= 1)) r.add(path + '.item', 'сколько штук расходуется: целое от 1');
   for (const k of ['hp', 'charges', 'n']) if (c[k] !== undefined && c[k] !== 'n') num(r, `${path}.${k}`, c[k], ctx);
   if (c.hd !== undefined && !(isInt(c.hd) && c.hd > 0)) r.add(path, 'кости хитов числом');
   if (c.min !== undefined && !isInt(c.min)) r.add(`${path}.min`, 'ждал целое');
@@ -444,9 +445,14 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay'])) return;
   if (e.id !== undefined && !ID.test(e.id)) r.add(path + '.id', `id «${e.id}» не по форме`);
   if (e.dur !== undefined) dur(r, path + '.dur', e.dur);
+  // длительность бросается («1d4 h»): вместо dur
+  if (e.rolled !== undefined) {
+    if (!(typeof e.rolled === 'string' && /^\d+d\d+ (round|min|h|d)$/.test(e.rolled))) r.add(path + '.rolled', "бросок длительности: '1d4 h'");
+    if (e.dur !== undefined) r.add(path, 'rolled и dur вместе нельзя');
+  }
   if (e.conc !== undefined && typeof e.conc !== 'boolean') r.add(path + '.conc', 'да/нет');
   if (e.end !== undefined) trigger(r, path + '.end', e.end);
   if (e.mods !== undefined) mods(r, path + '.mods', e.mods, ctx);
@@ -520,7 +526,7 @@ function tags(r, path, t) {
  * long — после продолжительного отдыха (не в записи уровней); never — нельзя. */
 export const SWAPS = ['level', 'learn', 'asi', 'asi-tce', 'long', 'never'];
 
-const DO_FIELDS = ['range', 'area', 'tgt', 'atk', 'hit', 'reach', 'save', 'dmg', 'heal', 'thp', 'roll', 'cond', 'eff', 'summon', 'form', 'rep', 'spell', 'slot', 'alter', 'hook'];
+const DO_FIELDS = ['range', 'area', 'tgt', 'atk', 'hit', 'reach', 'save', 'dmg', 'heal', 'thp', 'roll', 'cond', 'eff', 'summon', 'form', 'rep', 'spell', 'slot', 'alter', 'hook', 'cure'];
 
 /** Общая часть «что происходит». @param {Report} r @param {string} path @param {any} o @param {Ctx} ctx */
 function doPart(r, path, o, ctx) {
@@ -615,11 +621,16 @@ function doPart(r, path, o, ctx) {
     for (const k of ['cr', 'fly', 'swim', 'hours']) if (o.form[k] !== undefined) num(r, `${path}.form.${k}`, o.form[k], ctx);
   }
   if (o.spell !== undefined) ctx.needSpell(r, path + '.spell', o.spell);
+  // снимает состояния (зелье, противоядие): что есть на герое, то снимается
+  if (o.cure !== undefined) {
+    if (!Array.isArray(o.cure) || !o.cure.length) r.add(path + '.cure', 'ждал список состояний');
+    else for (const id of o.cure) oneOf(r, path + '.cure', id, D.CONDITIONS, 'состояние');
+  }
   if (o.alter !== undefined) alters(r, path + '.alter', o.alter, ctx);
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', ...DO_FIELDS];
 
 /** @param {Report} r @param {string} path @param {any} a @param {Ctx} ctx */
 function act(r, path, a, ctx) {
@@ -647,6 +658,11 @@ function act(r, path, a, ctx) {
   for (const k of ['next', 'after', 'swap']) if (a[k] !== undefined && a[k] !== true) r.add(`${path}.${k}`, 'только true');
   if (a.next && (a.cost !== 'auto' || !['my-hit', 'miss'].includes(a.when))) r.add(path + '.next', "заряд next — cost 'auto' и when 'my-hit' или 'miss'");
   if (a.next && a.after) r.add(path, 'next и after вместе нельзя');
+  // свиток заклинания: круг 0–9, платит штукой вещи
+  if (a.scroll !== undefined) {
+    if (!(isInt(a.scroll) && a.scroll >= 0 && a.scroll <= 9)) r.add(path + '.scroll', 'круг свитка 0–9');
+    if (!(a.pay || []).some((/** @type {any} */ p) => p.item !== undefined)) r.add(path + '.scroll', 'свиток платит штукой вещи: pay [{item: 1}]');
+  }
   if (a.swap && !a.next) r.add(path + '.swap', 'swap — только у заряда next');
   tags(r, path, a.tags);
   doPart(r, path, a, ctx);
