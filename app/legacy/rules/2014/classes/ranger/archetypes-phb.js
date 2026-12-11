@@ -19,7 +19,7 @@ export const hunter = {
                     },
                     {
                         id: 'horde-breaker', n: 'Сокрушитель орд', en: 'Horde Breaker',
-                        acts: [{ id: 'horde-breaker', n: 'Сокрушитель орд', cost: 'free', when: 'attack', use: { n: 1, on: 'turn' }, note: 'ещё одна атака тем же оружием по другому существу в 5 футах от первой цели' }],
+                        acts: [{ id: 'horde-breaker', n: 'Сокрушитель орд', cost: 'free', when: 'attack', use: { n: 1, on: 'turn' }, grant: { n: 1, only: 'weapon' }, note: 'ещё одна атака тем же оружием по другому существу в 5 футах от первой цели' }],
                     },
                 ])],
         },

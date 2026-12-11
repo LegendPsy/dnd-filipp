@@ -329,6 +329,46 @@ export const HOOK_RUN = {
             c.out.escape = out;
         },
     },
+    contest: {
+        check(c, a, opts) {
+            const shove = /shove/.test(a.id);
+            if (shove && opts.how !== 'prone' && opts.how !== 'push')
+                c.no('need', 'Что сделать толчком?', { need: { field: 'how', n: 'Толчок', from: ['prone', 'push'] } });
+            if (opts.vs !== undefined && !Number.isInteger(opts.vs))
+                c.no('bad', 'Итог цели — целое число');
+            if ((a.id === 'grapple' || a.id === 'shove') && c.fight) {
+                const t = c.st.turn;
+                if (!t.me)
+                    c.no('not-my-turn', `${a.n} — вместо атаки в свой ход. Нажми «Мой ход»`, { go: 'turn.start' });
+            }
+        },
+        run(c, a, opts) {
+            const sh = c.sheet();
+            const st = c.st;
+            if ((a.id === 'grapple' || a.id === 'shove') && c.fight) {
+                const t = st.turn;
+                const u = (t.used = t.used || {});
+                if ((u.atk || 0) > 0)
+                    u.atk--;
+                else {
+                    c.spend('action');
+                    const f0 = st.form && sh.form && !sh.form.missing ? sh.form : null;
+                    u.atk = (f0 ? multiCount(c, f0) : sh.attacksPerAction) - 1;
+                }
+            }
+            const f = st.form && sh.form && !sh.form.missing ? sh.form : null;
+            const kind = /shove/.test(a.id) ? 'shove' : 'grapple';
+            const e = c.d20({ kind: 'skill', skill: 'athletics' }, { of: a.id, tags: [kind], kind: 'skill', mod: f ? f.skills.athletics.v : undefined });
+            const out = { kind, roll: e.id, total: e.total, ...(opts.how ? { how: opts.how } : {}) };
+            if (opts.vs !== undefined) {
+                out.vs = opts.vs;
+                out.won = !e.fail && e.total > opts.vs;
+            }
+            else
+                out.n = 'Цель бросает Атлетику или Акробатику: у вас больше — вышло, ничья или меньше — нет';
+            c.out.contest = out;
+        },
+    },
     'half-dmg': {
         check(c, a) {
             c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
@@ -474,7 +514,8 @@ export const HOOK_RUN = {
             if (!e || e.nat === undefined)
                 c.no('none', 'Такого броска к20 в журнале нет');
             const when = ([]).concat((_c = a.when) !== null && _c !== void 0 ? _c : []);
-            const fits = (when.includes('fail-save') && e.kind === 'save' && e.ok === false) || (when.includes('miss') && e.kind === 'attack') || when.includes('other-roll');
+            const fits = (when.includes('fail-save') && e.kind === 'save' && e.ok !== true) || (when.includes('fail-check') && (e.kind === 'check' || e.kind === 'skill') && e.ok !== true)
+                || ((when.includes('miss') || when.includes('attack')) && e.kind === 'attack') || when.includes('other-roll');
             if (!fits)
                 c.no('not-this', when.includes('fail-save') ? 'Это умение — к проваленному спасброску или промаху атакой' : 'Это умение к такому броску не подходит');
         },
@@ -728,6 +769,11 @@ export function cast(c, cmd) {
     const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }) : null;
     if (opts.by !== undefined)
         touchBy(c, rec, opts.by);
+    if (rec.form && !surge && !c.viaAct && rec.range !== 'self' && opts.self === undefined)
+        c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
+    const formSelf = !!rec.form && !surge && (rec.range === 'self' || opts.self === true);
+    if (formSelf)
+        spellFormPick(c, rec, opts.creature);
     if (!c.viaAct && via !== 'ritual')
         c.spend(time, { spell: { lvl: rec.lvl, time } });
     if (((_2 = rec.mat) === null || _2 === void 0 ? void 0 : _2.gp) && !c.viaAct) {
@@ -798,6 +844,8 @@ export function cast(c, cmd) {
             a.opts = o2;
         addAct(c, a);
     }
+    if (formSelf)
+        spellFormEnter(c, rec, opts.creature);
     if (sumPlan === null || sumPlan === void 0 ? void 0 : sumPlan.roll)
         summonRoll(c, rec.summon, rec.id, owner, { slot }, { slot: slot || undefined, cls: entry === null || entry === void 0 ? void 0 : entry.cls });
     else if (sumPlan) {
@@ -990,7 +1038,7 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
     return e;
 }
 export function attack(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     const sh = c.sheet();
     const st = c.st;
     const mode = cmd.mode || 'hit';
@@ -1021,7 +1069,14 @@ export function attack(c, cmd) {
             if (!st.rays.left)
                 delete st.rays;
         }
-        if (c.fight && !ray) {
+        const g = c.fight && !ray && row.kind !== 'spell' ? (_e = st.turn.used) === null || _e === void 0 ? void 0 : _e.grant : null;
+        if (g && g.n > 0 && grantFits(g.only, row)) {
+            g.n -= 1;
+            if (!g.n)
+                delete st.turn.used.grant;
+            c.out.granted = g.by;
+        }
+        else if (c.fight && !ray) {
             const t = st.turn;
             if (row.kind === 'spell')
                 c.spend('action');
@@ -1029,7 +1084,7 @@ export function attack(c, cmd) {
                 c.spend('bonus');
             else if (!t.me)
                 c.spend('reaction');
-            else if ((((_e = t.used) === null || _e === void 0 ? void 0 : _e.atk) || 0) > 0)
+            else if ((((_f = t.used) === null || _f === void 0 ? void 0 : _f.atk) || 0) > 0)
                 t.used.atk--;
             else {
                 c.spend('action');
@@ -1037,7 +1092,7 @@ export function attack(c, cmd) {
                 st.turn.used.atk = per - 1;
             }
         }
-        const adv = [(_f = cmd.adv) !== null && _f !== void 0 ? _f : 0];
+        const adv = [(_g = cmd.adv) !== null && _g !== void 0 ? _g : 0];
         if (cmd.insp)
             adv.push(inspAdv(c));
         let q = row;
@@ -1052,7 +1107,7 @@ export function attack(c, cmd) {
                 adv.push(-1);
             const crit = foeMods(sh, ['crit.range'], fctx).map((x) => sh.valueOf(x));
             if (crit.length)
-                q = { ...row, crit: Math.min((_g = row.crit) !== null && _g !== void 0 ? _g : 20, ...crit) };
+                q = { ...row, crit: Math.min((_h = row.crit) !== null && _h !== void 0 ? _h : 20, ...crit) };
         }
         if (cmd.power) {
             if (!row.power)
@@ -1073,7 +1128,7 @@ export function attack(c, cmd) {
             c.no('bad', 'Урон по лучам — только у заклинания, mode: dmg');
         if (!Array.isArray(cmd.rays) || !cmd.rays.length || cmd.rays.some((x) => typeof x !== 'boolean'))
             c.no('bad', 'rays: список, true — крит луча');
-        const from = (_h = cmd.from) !== null && _h !== void 0 ? _h : 0;
+        const from = (_j = cmd.from) !== null && _j !== void 0 ? _j : 0;
         if (!Number.isInteger(from) || from < 0)
             c.no('bad', 'from: номер первого луча, от 0');
         const all = { dmg: ([]), adds: ([]), by: ({}), total: 0 };
@@ -1112,7 +1167,7 @@ export function attack(c, cmd) {
     if (row.kind === 'spell') {
         const rec = c.rules.spells.get(row.with);
         const entry = sh.spells.find((s) => s.id === row.with && s.cls === row.cls) || sh.spells.find((s) => s.id === row.with);
-        const slot = (_j = cmd.slot) !== null && _j !== void 0 ? _j : rec.lvl;
+        const slot = (_k = cmd.slot) !== null && _k !== void 0 ? _k : rec.lvl;
         const max = (st.act || []).some((a) => { var _b, _c; return (((_c = (_b = actRec(c.rules, a)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.alter) || []).some((al) => al.k === 'dmg.max'); });
         const more = [];
         const ri = (c).rayIdx || 0;
@@ -1120,16 +1175,16 @@ export function attack(c, cmd) {
         ids.push(...more);
         if (max && !((c).keepMax))
             endOn(c, 'cast-dmg');
-        if ((_k = cmd.meta) === null || _k === void 0 ? void 0 : _k.length) {
+        if ((_l = cmd.meta) === null || _l === void 0 ? void 0 : _l.length) {
             if (cmd.meta.length > 1 || cmd.meta[0] !== 'empowered')
                 c.no('meta-dmg', 'При броске урона можно добавить только Усиленное заклинание');
             const view = sh.acts.find((a) => a.id === 'mm-empowered');
-            const raw = view && ((_l = c.rules.acts.get(view.id)) === null || _l === void 0 ? void 0 : _l.a);
+            const raw = view && ((_m = c.rules.acts.get(view.id)) === null || _m === void 0 ? void 0 : _m.a);
             if (!raw)
                 c.no('none', 'Такого варианта метамагии у героя нет');
             if (max)
                 c.no('meta-max', 'Урон и так по максимуму: перебрасывать нечего');
-            pay(c, raw.pay, { owner: { cls: (_m = view.src) === null || _m === void 0 ? void 0 : _m.cls }, opts: { slot }, name: raw.id });
+            pay(c, raw.pay, { owner: { cls: (_o = view.src) === null || _o === void 0 ? void 0 : _o.cls }, opts: { slot }, name: raw.id });
             c.emit('use', { act: raw.id });
             const al = (raw.alter || []).find((a) => a.k === 'dmg.reroll');
             c.out.empowered = empower(c, ids, Number(safeNum(c, al.v)) || 1);
@@ -1287,6 +1342,19 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
         c.out.apart = { rolls: apart, total: atotal, by: aby };
     }
 }
+function grantFits(only, row) {
+    if (only === 'unarmed')
+        return row.kind === 'unarmed';
+    if (only === 'weapon')
+        return row.kind === 'weapon' || row.kind === 'unarmed';
+    if (only === 'melee')
+        return row.range === 'melee' && (row.kind === 'weapon' || row.kind === 'unarmed');
+    if (only === 'melee-weapon')
+        return row.range === 'melee' && row.kind === 'weapon';
+    if (only === 'ranged-weapon')
+        return row.range === 'ranged' && row.kind === 'weapon';
+    return false;
+}
 function powerWhy(c, row) {
     const srcs = (c.sheet().changes.byKey.get('power.attack') || []).map((e) => { var _b; return (_b = e.src) === null || _b === void 0 ? void 0 : _b.id; });
     if (srcs.includes('great-weapon-master') && row.range === 'melee')
@@ -1395,6 +1463,11 @@ export function use(c, cmd) {
     c.emit('use', { act: raw.id });
     for (const x of also)
         c.emit('use', { act: x.raw.id });
+    if (raw.grant && c.fight) {
+        const u = (st.turn.used = st.turn.used || {});
+        u.grant = { n: raw.grant.n, only: raw.grant.only, by: raw.id };
+        c.out.grant = { ...u.grant };
+    }
     const more = { slot: (_z = (_y = (_w = paid.slot) !== null && _w !== void 0 ? _w : opts.slot) !== null && _y !== void 0 ? _y : pool === null || pool === void 0 ? void 0 : pool.slot) !== null && _z !== void 0 ? _z : 0, n: (_1 = (_0 = paid.n) !== null && _0 !== void 0 ? _0 : opts.n) !== null && _1 !== void 0 ? _1 : 0, die: (_2 = paid.die) !== null && _2 !== void 0 ? _2 : 0 };
     const rolls = [];
     if (raw.atk && raw.hit !== undefined) {
@@ -1651,12 +1724,51 @@ function enterForm(c, raw, view, id) {
     c.emit('form.in', { creature: id });
     c.dirty();
 }
+function spellFormPick(c, rec, id) {
+    var _b, _c, _e;
+    if (c.st.form)
+        c.no('form', 'Герой уже в облике. Сначала верни свой облик', { go: 'form.leave' });
+    const f = rec.form;
+    const max = Number(c.num(f.cr, { kind: 'spell', id: rec.id })) || 0;
+    const fits = (x) => { var _b, _c, _e; return (!((_b = f.from) === null || _b === void 0 ? void 0 : _b.type) || x.type === f.from.type) && !(((_c = f.from) === null || _c === void 0 ? void 0 : _c.not) || []).includes(x.type) && (!((_e = f.from) === null || _e === void 0 ? void 0 : _e.only) || f.from.only.includes(x.id)); };
+    const what = ((_b = f.from) === null || _b === void 0 ? void 0 : _b.type) ? (D.CREATURE_TYPES[f.from.type] || 'существо').toLowerCase() : 'существо';
+    if (!id) {
+        const from = [...c.rules.creatures.values()].filter((x) => { var _b; return fits(x) && ((_b = x.cr) !== null && _b !== void 0 ? _b : 0) <= max; }).map((x) => x.id);
+        c.no('need', 'В кого превратиться?', { need: { field: 'creature', n: `${what[0].toUpperCase()}${what.slice(1)} с показателем опасности до ${max}`, from } });
+    }
+    const x = c.rules.creatures.get(id);
+    if (!x)
+        c.no('none', 'Такого существа нет в правилах');
+    if (!fits(x))
+        c.no('form-type', ((_c = f.from) === null || _c === void 0 ? void 0 : _c.type) ? `«${rec.n}» превращает только в такой вид: ${what}` : `«${rec.n}» не превращает в ${(D.CREATURE_TYPES[x.type] || x.type).toLowerCase()}`);
+    if (((_e = x.cr) !== null && _e !== void 0 ? _e : 0) > max)
+        c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${max} (ваш уровень)`);
+}
+function spellFormEnter(c, rec, id) {
+    var _b;
+    const x = c.rules.creatures.get(id);
+    const hp = (_b = x.hpAvg) !== null && _b !== void 0 ? _b : Math.floor(average(x.hp, () => 0));
+    c.st.form = { id, via: rec.id, hp: { cur: hp, temp: 0 } };
+    c.emit('form.in', { creature: id });
+    c.dirty();
+}
 export function formEnter(c, cmd) {
     use(c, { t: 'use', act: cmd.via, opts: { creature: cmd.creature } });
 }
 export function formLeave(c) {
+    var _b;
     if (!c.st.form)
         c.no('none', 'Герой и так в своём облике');
+    if (c.rules.spells.get(c.st.form.via)) {
+        if (((_b = c.st.conc) === null || _b === void 0 ? void 0 : _b.id) === c.st.form.via) {
+            breakConc(c, 'drop');
+            return;
+        }
+        c.st.form = null;
+        c.emit('form.out', { over: 0 });
+        c.dirty();
+        return;
+    }
     c.spend('bonus');
     c.st.form = null;
     c.emit('form.out', { over: 0 });
