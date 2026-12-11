@@ -567,3 +567,79 @@ export function itemSell(c, cmd) {
         moneyAdd(c, got);
     c.dirty();
 }
+export function itemCharges(c, cmd) {
+    const it = itemOf(c, cmd.uid);
+    const ch = c.sheet().charges[it.uid];
+    if (!ch)
+        c.no('none', 'У этой вещи нет зарядов');
+    if (!Number.isInteger(cmd.n) || cmd.n === 0)
+        c.no('bad', 'Сколько зарядов: целое, не ноль');
+    if (cmd.n > 0) {
+        if (ch.left < cmd.n)
+            c.no('no-charges', `Зарядов осталось ${ch.left}${ch.on ? '. Вернутся на рассвете' : ''}`, { go: ch.on ? 'rest.long' : undefined });
+        it.ch = (it.ch || 0) + cmd.n;
+        c.emit('charge.spend', { uid: it.uid, n: cmd.n });
+        if (ch.left - cmd.n <= 0)
+            lastCharge(c, it.uid);
+    }
+    else {
+        const n = Math.min(-cmd.n, it.ch || 0);
+        if (!n)
+            c.no('full', `Все заряды на месте: ${ch.max} из ${ch.max}`);
+        it.ch -= n;
+        if (!it.ch)
+            delete it.ch;
+        c.emit('charge.gain', { uid: it.uid, n });
+    }
+    c.dirty();
+}
+export function lastCharge(c, uid) {
+    var _a, _b, _c, _d, _e;
+    const items = ((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
+    const it = items.find((x) => x.uid === uid);
+    const rec = it && c.rules.items.get(it.id);
+    const last = (_c = (_b = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _b === void 0 ? void 0 : _b.charges) === null || _c === void 0 ? void 0 : _c.last;
+    if (!it || !last)
+        return;
+    const always = last.length === 1 && last[0].on[0] === 1 && last[0].on[1] === 20;
+    const e = always ? null : c.dice('1d20', { kind: 'charges-last', of: uid });
+    const roll = e ? e.total : 0;
+    const o = always ? last[0] : last.find((x) => roll >= x.on[0] && roll <= x.on[1]);
+    const out = { uid, n: rec.n, roll: e ? roll : undefined, rollId: e === null || e === void 0 ? void 0 : e.id, did: 'keep' };
+    c.out.last = out;
+    if (!o)
+        return;
+    if (o.gone) {
+        out.did = 'gone';
+        if (it.eq)
+            c.emit('item.off', { uid });
+        c.h.bag.items = items.filter((x) => x !== it);
+        for (const x of c.h.bag.items)
+            if (x.in === uid)
+                delete x.in;
+        c.emit('item.gone', { uid });
+    }
+    else if (o.into) {
+        out.did = 'into';
+        it.id = o.into;
+        if (o.base)
+            it.base = o.base;
+        else
+            delete it.base;
+        delete it.ch;
+        delete it.att;
+        out.into = (_e = (_d = c.rules.items.get(o.into)) === null || _d === void 0 ? void 0 : _d.n) !== null && _e !== void 0 ? _e : o.into;
+        c.emit('item.into', { uid, id: o.into });
+    }
+    else if (o.gain) {
+        out.did = 'gain';
+        const got = Math.min(it.ch || 0, c.dice(String(o.gain), { kind: 'charges', of: uid }).total);
+        out.got = got;
+        it.ch = (it.ch || 0) - got;
+        if (!it.ch)
+            delete it.ch;
+        if (got)
+            c.emit('charge.gain', { uid, n: got });
+    }
+    c.dirty();
+}

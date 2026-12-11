@@ -761,6 +761,12 @@ export function derive(hero, rulesIn, opt = {}) {
     };
     actsRes(o.f.acts);
   }
+  // заклинания вещей «раз в день», «столько раз всего» (И4б): счёт у действия вещи, пока вещь в сумке
+  for (const x of items) {
+    for (const a of x.rec?.acts || []) {
+      if (a.use) addRes(a.id, a.use.n, a.use.on, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }, undefined, a.n ?? rules.spells.get(a.spell)?.n);
+    }
+  }
   for (const k of bag.keys('back.')) {
     const m = /^back\.(.+)\.([a-z-]+)$/.exec(k);
     if (m && res[m[1]]) res[m[1]].back = { ...(res[m[1]].back || {}), [m[2]]: sum(k) };
@@ -965,7 +971,12 @@ export function derive(hero, rulesIn, opt = {}) {
   }
   for (const x of items) {
     if (!itemOn(x)) continue;
-    for (const a of x.rec.acts || []) acts.push({ ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }), item: x.it.uid });
+    for (const a of x.rec.acts || []) {
+      const v = { ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }), item: x.it.uid };
+      // заклинание из вещи: имя — имя заклинания, своя Сл и атака вещи (без них — героя)
+      if (a.spell) Object.assign(v, { n: a.n ?? rules.spells.get(a.spell)?.n, ...(a.dc !== undefined ? { dc: a.dc } : {}), ...(a.hit !== undefined ? { hit: a.hit } : {}), ...(a.slot !== undefined ? { slot: a.slot } : {}) });
+      acts.push(v);
+    }
   }
   // пока эффект идёт, его действия доступны (щит «Бастиона закона», телепорт волны)
   for (const e of selfEff) {

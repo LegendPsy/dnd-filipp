@@ -154,6 +154,8 @@ export function makeRules(b) {
     for (const c of b.creatures || [])
         for (const k of ['actions', 'bonus', 'reactions'])
             scanActs(c[k], { kind: 'creature', id: c.id });
+    for (const i of b.items || [])
+        scanActs(i.acts, { kind: 'item', id: i.id });
     return {
         edition: b.edition,
         bundle: b,
@@ -731,7 +733,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'next', 'after', 'swap', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', ...DO_FIELDS];
 function act(r, path, a, ctx) {
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
         return;
@@ -739,6 +741,8 @@ function act(r, path, a, ctx) {
         r.add(path + '.ab', 'ab у действия — только вместе со spell');
     if (a.ab !== undefined)
         oneOf(r, path + '.ab', a.ab, D.ABILITIES, 'характеристика');
+    if (a.dc !== undefined && (!a.spell || !(isInt(a.dc) && a.dc >= 1)))
+        r.add(path + '.dc', 'Сл числом — только вместе со spell');
     if (!ID.test(a.id))
         r.add(path + '.id', `id «${a.id}» не по форме`);
     time(r, path + '.cost', a.cost);
@@ -1528,12 +1532,37 @@ function itemRec(r, x, ctx) {
             if (!x.magic.by.cls && !x.magic.by.caster)
                 r.add(path + '.magic.by', 'нужен cls или caster');
         }
-        if (x.magic.charges !== undefined && shape(r, path + '.magic.charges', x.magic.charges, ['max'], ['back', 'on'])) {
+        if (x.magic.charges !== undefined && shape(r, path + '.magic.charges', x.magic.charges, ['max'], ['back', 'on', 'last'])) {
             num(r, path + '.magic.charges.max', x.magic.charges.max, ctx);
             if (x.magic.charges.back !== undefined)
                 num(r, path + '.magic.charges.back', x.magic.charges.back, ctx);
             if (x.magic.charges.on !== undefined)
                 recharge(r, path + '.magic.charges.on', x.magic.charges.on);
+            const last = x.magic.charges.last;
+            if (last !== undefined && !Array.isArray(last))
+                r.add(path + '.magic.charges.last', 'ждал список исходов броска');
+            for (const [i, o] of (Array.isArray(last) ? last : []).entries()) {
+                const p = `${path}.magic.charges.last[${i}]`;
+                if (!shape(r, p, o, ['on'], ['gone', 'into', 'base', 'gain']))
+                    continue;
+                if (!(Array.isArray(o.on) && o.on.length === 2 && o.on.every((v) => isInt(v) && v >= 1 && v <= 20) && o.on[0] <= o.on[1]))
+                    r.add(p + '.on', '[от, до] на к20');
+                const kinds = ['gone', 'into', 'gain'].filter((k) => o[k] !== undefined);
+                if (kinds.length !== 1)
+                    r.add(p, 'ровно одно из gone, into, gain');
+                if (o.gone !== undefined && o.gone !== true)
+                    r.add(p + '.gone', 'только true');
+                if (o.into !== undefined)
+                    ctx.needItem(r, p + '.into', o.into);
+                if (o.base !== undefined) {
+                    if (o.into === undefined)
+                        r.add(p + '.base', 'base — только вместе с into');
+                    else
+                        ctx.needItem(r, p + '.base', o.base);
+                }
+                if (o.gain !== undefined)
+                    num(r, p + '.gain', o.gain, ctx);
+            }
         }
     }
     if (x.when !== undefined)

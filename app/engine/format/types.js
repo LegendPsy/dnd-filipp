@@ -187,9 +187,10 @@ export {};
  *   id: Id, n?: string, cost: Time, when?: string, at?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   if?: If, combo?: boolean, recharge?: number,
- *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string,
+ *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string, dc?: number,
  *   next?: true, after?: true, swap?: true
  * }} Act
+ *   dc    — своя Сл заклинания из вещи (жезл огненных шаров: Сл 15); своя атака — hit. Без них — Сл и атака героя
  *   next  — заряд на одно ближайшее подходящее попадание (кары): сработал — уходит, а с ним и эффект, если у эффекта нет stay;
  *   after — доступно, только когда заряд эффекта уже сработал (пламя Палящей кары в начале хода цели);
  *   swap  — урон добавки идёт вместо урона самого оружия (Стрела-молния)
@@ -355,7 +356,7 @@ export {};
  *   weapon?: {cat:'simple'|'martial', range:'melee'|'ranged', d:Formula, t:string, props:string[], rng?:number[], vers?:Formula, ammo?:Id},
  *   armor?: {cat:'light'|'medium'|'heavy'|'shield', ac:number, dex?:boolean|number, str?:number, stealth?:'dis', metal?:boolean},
  *   kind?: string, focus?: string, contains?: Array<{id:Id, n?:number}>,
- *   magic?: {rarity:string, attune?:boolean|string, charges?: {max:Num, back?:Formula, on?:Recharge}, by?: {cls?: Id[], caster?: true}},
+ *   magic?: {rarity:string, attune?:boolean|string, charges?: {max:Num, back?:Formula, on?:Recharge, last?: Array<{on:[number, number], gone?:true, into?:Id, base?:Id, gain?:Formula}>}, by?: {cls?: Id[], caster?: true}},
  *   when?: 'worn'|'held'|'attuned'|'carried',
  *   mods?: Mod[], acts?: Act[], spells?: Grant[],
  *   base?: {cat:'weapon'|'armor'|'shield'|'ammo'|'focus', of?: Id[]},

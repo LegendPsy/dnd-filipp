@@ -474,7 +474,7 @@ function itemSheet(ctx, uid) {
     show();
 }
 export function facts(ctx, it, rec) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const dl = el('dl', 'tk-facts');
     const add = (k, v) => { if (v)
         dl.append(el('dt', '', k), el('dd', '', v)); };
@@ -486,6 +486,8 @@ export function facts(ctx, it, rec) {
         const ch = rec.magic.charges;
         if (ch)
             add('Заряды', `${ch.max}${ch.on ? `, восстанавливаются: ${{ dawn: 'на рассвете', dusk: 'на закате', short: 'после отдыха', long: 'после продолжительного отдыха' }[(ch.on)] || ''}${ch.back ? ` (${dice(ch.back)})` : ''}` : ''}`);
+        if ((_a = rec.acts) === null || _a === void 0 ? void 0 : _a.length)
+            add('Заклинания', rec.acts.filter((a) => a.spell).map((a) => { var _a, _b; return `${(_b = (_a = ctx.rules.spells.get(a.spell)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : a.spell} (${actPrice(a)})`; }).join('; '));
     }
     if (rec && it.base !== undefined && !rec.weapon && !rec.armor) {
         const b = ctx.rules.items.get(it.base);
@@ -494,16 +496,16 @@ export function facts(ctx, it, rec) {
     }
     if (rec) {
         if (!it.hid)
-            add('Цена', costWords(rec.cost) + (rec.qty > 1 ? ` за ${rec.qty} ${plural(rec.qty, 'штуку', 'штуки', 'штук')}` : ((_a = it.n) !== null && _a !== void 0 ? _a : 1) > 1 ? ' за штуку' : ''));
+            add('Цена', costWords(rec.cost) + (rec.qty > 1 ? ` за ${rec.qty} ${plural(rec.qty, 'штуку', 'штуки', 'штук')}` : ((_b = it.n) !== null && _b !== void 0 ? _b : 1) > 1 ? ' за штуку' : ''));
         const w = weightOf(ctx, it);
-        add('Вес', w ? pounds(w) + (((_b = it.n) !== null && _b !== void 0 ? _b : 1) > 1 ? ` за ${num(it.n)} ${plural(it.n, 'штуку', 'штуки', 'штук')}` : '') : '');
+        add('Вес', w ? pounds(w) + (((_c = it.n) !== null && _c !== void 0 ? _c : 1) > 1 ? ` за ${num(it.n)} ${plural(it.n, 'штуку', 'штуки', 'штук')}` : '') : '');
         const wp = rec.weapon;
         if (wp) {
             add('Урон', `${dice(wp.d)} ${(DAMAGE[wp.t] || '').toLowerCase()}${wp.vers ? `, двумя руками ${dice(wp.vers)}` : ''}`);
             add('Оружие', `${wp.cat === 'martial' ? 'воинское' : 'простое'}, ${wp.range === 'melee' ? 'рукопашное' : 'дальнобойное'}`);
             if (wp.rng)
                 add('Дистанция', `${wp.rng[0]} футов, дальше до ${wp.rng[1]} футов с помехой`);
-            if ((_c = wp.props) === null || _c === void 0 ? void 0 : _c.length)
+            if ((_d = wp.props) === null || _d === void 0 ? void 0 : _d.length)
                 add('Свойства', wp.props.map((p) => `${PROPS[p] || p}: ${PROP_TEXT[p] || ''}`).join('; '));
         }
         const ar = rec.armor;
@@ -528,6 +530,22 @@ export function facts(ctx, it, rec) {
     else
         add('Вес', 'не считается');
     return dl;
+}
+function actPrice(a) {
+    const p = (a.pay || [])[0];
+    const ch = (n) => plural(n, 'заряд', 'заряда', 'зарядов');
+    if ((p === null || p === void 0 ? void 0 : p.charges) === 'n')
+        return `${p.min}–${p.max} ${ch(p.max)}, круг растёт`;
+    if ((p === null || p === void 0 ? void 0 : p.charges) !== undefined)
+        return `${p.charges} ${ch(Number(p.charges))}`;
+    if (p === null || p === void 0 ? void 0 : p.res)
+        return 'из общего запаса';
+    if (a.use) {
+        const on = [].concat(a.use.on);
+        const times = a.use.n === 1 ? 'раз' : `${a.use.n} ${plural(a.use.n, 'раз', 'раза', 'раз')}`;
+        return `${times} ${on.includes('never') ? 'всего' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
+    }
+    return 'сколько угодно';
 }
 function factsBase(ctx, it, rec, b, dl, add) {
     add('Основа', b.n);

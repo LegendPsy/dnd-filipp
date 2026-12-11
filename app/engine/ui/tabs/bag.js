@@ -497,6 +497,7 @@ export function facts(ctx, it, rec) {
     if (at) add('Настройка', at === true ? 'нужна' : `нужна, только ${at}`);
     const ch = rec.magic.charges;
     if (ch) add('Заряды', `${ch.max}${ch.on ? `, восстанавливаются: ${{ dawn: 'на рассвете', dusk: 'на закате', short: 'после отдыха', long: 'после продолжительного отдыха' }[/** @type {'dawn'} */ (ch.on)] || ''}${ch.back ? ` (${dice(ch.back)})` : ''}` : ''}`);
+    if (rec.acts?.length) add('Заклинания', rec.acts.filter((/** @type {any} */ a) => a.spell).map((/** @type {any} */ a) => `${ctx.rules.spells.get(a.spell)?.n ?? a.spell} (${actPrice(a)})`).join('; '));
   }
   if (rec && it.base !== undefined && !rec.weapon && !rec.armor) {
     const b = ctx.rules.items.get(it.base);
@@ -529,6 +530,22 @@ export function facts(ctx, it, rec) {
     }
   } else add('Вес', 'не считается');
   return dl;
+}
+
+/** Цена заклинания из вещи по правилам вещи: «1 заряд», «1–7 зарядов», «раз в день», «сколько угодно». @param {any} a */
+function actPrice(a) {
+  const p = (a.pay || [])[0];
+  /** @param {number} n */
+  const ch = (n) => plural(n, 'заряд', 'заряда', 'зарядов');
+  if (p?.charges === 'n') return `${p.min}–${p.max} ${ch(p.max)}, круг растёт`;
+  if (p?.charges !== undefined) return `${p.charges} ${ch(Number(p.charges))}`;
+  if (p?.res) return 'из общего запаса';
+  if (a.use) {
+    const on = [].concat(a.use.on);
+    const times = a.use.n === 1 ? 'раз' : `${a.use.n} ${plural(a.use.n, 'раз', 'раза', 'раз')}`;
+    return `${times} ${on.includes('never') ? 'всего' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
+  }
+  return 'сколько угодно';
 }
 
 /** Цифры волшебной вещи с основой: урон и Класс Доспеха — от основы. */

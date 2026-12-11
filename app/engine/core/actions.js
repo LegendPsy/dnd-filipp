@@ -15,6 +15,7 @@ import { summonPlan, putSummons, summonMeta, touchBy, summonRoll } from './summo
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
 import { foesOf, marksOf, markOn, pickFoe } from './foes.js';
+import { lastCharge } from './things.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -147,10 +148,12 @@ function pay(c, list, o) {
       spendHd(c, p.hd);
     } else if (p.charges !== undefined) {
       const ch = o.item ? sh.charges[o.item] : undefined;
-      if (!ch || ch.left < n) c.no('no-charges', `Зарядов осталось ${ch?.left ?? 0}, нужно ${n}. Вернутся на рассвете`, { go: 'rest.long' });
+      if (!ch || ch.left < n) c.no('no-charges', `Зарядов осталось ${ch?.left ?? 0}, нужно ${n}.${ch?.on ? ' Вернутся на рассвете' : ''}`, { go: ch?.on ? 'rest.long' : undefined });
       const it = c.h.bag.items.find((/** @type {any} */ x) => x.uid === o.item);
       it.ch = (it.ch || 0) + n;
       c.emit('charge.spend', { uid: o.item, n });
+      // последний заряд: бросок к20 — после того, как действие сделано (use)
+      if (ch.left - n <= 0) c.lastOf = o.item;
     } else if (p.hp !== undefined) {
       if (st.hp.cur <= n) c.no('no-hp', `Нужно ${n} хитов, а их ${st.hp.cur}`);
       st.hp.cur -= n;
@@ -548,6 +551,13 @@ export function cast(c, cmd) {
       const m = sh.mod[c.viaAct.ab];
       entry = { id: rec.id, ab: c.viaAct.ab, dc: 8 + sh.pb + m, atk: sh.pb + m };
     }
+    // заклинание из вещи (И4б): Сл и атака вещи, если названы («Сл 15»); остальное — лучшие у героя.
+    // Своя Сл вещи — без прибавок класса (entry без cls)
+    if (c.viaAct.item) {
+      const best = entry || [...sh.spellcasting].sort((/** @type {any} */ a, /** @type {any} */ b) => b.dc - a.dc)[0];
+      if (c.viaAct.dc !== undefined || c.viaAct.atk !== undefined) entry = { id: rec.id, dc: c.viaAct.dc ?? best?.dc, atk: c.viaAct.atk ?? best?.atk, fixed: true };
+      else if (!entry && best) entry = { id: rec.id, cls: best.cls, ab: best.ab, dc: best.dc, atk: best.atk };
+    }
     slot = c.viaAct.slot ?? rec.lvl;
   } else {
     // ритуал прямо из книги заклинаний, без подготовки (волшебник: cast.ritual 'book')
@@ -773,7 +783,8 @@ export function cast(c, cmd) {
   // прошлые лучи, которые не успели бросить, уходят вместе с новым заклинанием
   delete st.rays;
   if (rec.atk) {
-    const row = sh.attacks.find((/** @type {any} */ a) => a.kind === 'spell' && a.with === rec.id) ||
+    const fixedRow = entry?.fixed && entry.atk !== undefined ? { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: entry.atk, crit: sh.crit, lvl: rec.lvl } : null;
+    const row = fixedRow || sh.attacks.find((/** @type {any} */ a) => a.kind === 'spell' && a.with === rec.id) ||
       { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: c.num('spell.atk', owner), crit: sh.crit, cls: entry?.cls, lvl: rec.lvl };
     // несколько лучей «по одному» (Палящий луч, Мистический заряд): атаки бросаются потом командой attack {ray: true}
     if (cmd.one && rep > 1) {
@@ -1389,12 +1400,18 @@ export function use(c, cmd) {
   if ((raw.alter || []).some((/** @type {any} */ a) => a.k === 'heal.reroll')) rerollHeal(c, opts);
   if (raw.form) enterForm(c, raw, view, opts.creature);
   if (raw.spell) {
-    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab };
+    // заклинание из вещи: своя Сл и атака вещи (dc, hit), иначе — героя
+    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, dc: raw.dc, atk: raw.hit };
     cast(c, { t: 'cast', spell: raw.spell, opts: opts.spell });
     c.viaAct = null;
   }
   hook?.run?.(c, raw, opts, paid);
   if (raw.next && pool) spendCharge(c, pool);
+  if (c.lastOf) {
+    const uid = c.lastOf;
+    c.lastOf = undefined;
+    lastCharge(c, uid);
+  }
   c.out.use = { act: raw.id, rolls, save: view?.save, also: also.length ? also.map((x) => x.raw.id) : undefined };
 }
 

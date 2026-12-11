@@ -670,6 +670,8 @@ export const COMMANDS = {
   'item.wear': { n: 'надеть или взять в руки', f: { uid: 'str', slot: 'str' } },
   'item.off': { n: 'снять', f: { uid: 'str' } },
   'item.attune': { n: 'настроиться на вещь', f: { uid: 'str', on: 'bool' } },
+  // заряды вещи вручную (И4б): n больше 0 — потрачено (свойство вещи без кнопки), меньше 0 — вернулось (решил мастер)
+  'item.charges': { n: 'заряды вещи', f: { uid: 'str', n: 'int' } },
   'money.add': { n: 'деньги', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
   'form.enter': { n: 'принять облик', f: { creature: 'id', via: 'id' } },
   'form.leave': { n: 'вернуть свой облик', f: {} },
@@ -779,6 +781,9 @@ export const EVENTS = {
   'item.sell': { n: 'вещь продана', f: { uid: 'str', n: 'int', cp: 'int' } },
   'charge.spend': { n: 'потрачены заряды вещи', f: { uid: 'str', n: 'int' } },
   'charge.gain': { n: 'заряды вещи вернулись', f: { uid: 'str', n: 'int' } },
+  // последний заряд потрачен, к20: вещь исчезла (gone) или стала другой вещью (into: её id)
+  'item.gone': { n: 'вещь исчезла', f: { uid: 'str' } },
+  'item.into': { n: 'вещь стала другой', f: { uid: 'str', id: 'id' } },
   money: { n: 'деньги изменились', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
   cost: { n: 'потрачено время хода', f: { what: 'str' } },
   insp: { n: 'вдохновение', f: { n: 'int' } },

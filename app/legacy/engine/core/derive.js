@@ -23,7 +23,7 @@ export function diceText(r) {
     return parts.join(' ');
 }
 export function derive(hero, rulesIn, opt = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67, _68, _69, _70, _71, _72;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67, _68, _69, _70, _71, _72, _73, _74, _75, _76, _77;
     const rules = (rulesIn === null || rulesIn === void 0 ? void 0 : rulesIn.classes) instanceof Map ? rulesIn : makeRules(rulesIn);
     const report = new Report();
     const w = walkHero(hero, rules, report);
@@ -745,6 +745,12 @@ export function derive(hero, rulesIn, opt = {}) {
         };
         actsRes(o.f.acts);
     }
+    for (const x of items) {
+        for (const a of ((_50 = x.rec) === null || _50 === void 0 ? void 0 : _50.acts) || []) {
+            if (a.use)
+                addRes(a.id, a.use.n, a.use.on, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }, undefined, (_51 = a.n) !== null && _51 !== void 0 ? _51 : (_52 = rules.spells.get(a.spell)) === null || _52 === void 0 ? void 0 : _52.n);
+        }
+    }
     for (const k of bag.keys('back.')) {
         const m = /^back\.(.+)\.([a-z-]+)$/.exec(k);
         if (m && res[m[1]])
@@ -757,13 +763,13 @@ export function derive(hero, rulesIn, opt = {}) {
     }
     const charges = {};
     for (const x of items) {
-        const ch = (_51 = (_50 = x.rec) === null || _50 === void 0 ? void 0 : _50.magic) === null || _51 === void 0 ? void 0 : _51.charges;
+        const ch = (_54 = (_53 = x.rec) === null || _53 === void 0 ? void 0 : _53.magic) === null || _54 === void 0 ? void 0 : _54.charges;
         if (!ch)
             continue;
-        const max = (_52 = calc(ch.max, { kind: 'item', id: x.rec.id })) !== null && _52 !== void 0 ? _52 : 0;
-        charges[x.it.uid] = { uid: x.it.uid, id: x.rec.id, max, used: (_53 = x.it.ch) !== null && _53 !== void 0 ? _53 : 0, left: Math.max(0, max - ((_54 = x.it.ch) !== null && _54 !== void 0 ? _54 : 0)), back: ch.back, on: ch.on };
+        const max = (_55 = calc(ch.max, { kind: 'item', id: x.rec.id })) !== null && _55 !== void 0 ? _55 : 0;
+        charges[x.it.uid] = { uid: x.it.uid, id: x.rec.id, max, used: (_56 = x.it.ch) !== null && _56 !== void 0 ? _56 : 0, left: Math.max(0, max - ((_57 = x.it.ch) !== null && _57 !== void 0 ? _57 : 0)), back: ch.back, on: ch.on };
     }
-    const critRange = (_55 = least('crit.range')) !== null && _55 !== void 0 ? _55 : 20;
+    const critRange = (_58 = least('crit.range')) !== null && _58 !== void 0 ? _58 : 20;
     const monkWeapon = (x) => {
         var _a, _b, _c;
         const wp = x.weapon;
@@ -775,7 +781,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const attacks = [];
     const withExtra = (list) => (list.length ? { extra: list } : {});
     for (const x of items) {
-        if (!x.weapon || !allowed((_56 = x.rec) !== null && _56 !== void 0 ? _56 : x.base))
+        if (!x.weapon || !allowed((_59 = x.rec) !== null && _59 !== void 0 ? _59 : x.base))
             continue;
         const wp = x.weapon;
         const props = new Set(wp.props || []);
@@ -817,13 +823,13 @@ export function derive(hero, rulesIn, opt = {}) {
         const offNoMod = hand === 'off' && !flag('dmg.offhand.mod');
         const abDmg = offNoMod ? Math.min(0, abv) : abv;
         attacks.push({
-            with: (_58 = (_57 = x.it.id) !== null && _57 !== void 0 ? _57 : x.it.base) !== null && _58 !== void 0 ? _58 : x.it.uid, uid: x.it.uid, n: (_60 = (_59 = x.rec) === null || _59 === void 0 ? void 0 : _59.n) !== null && _60 !== void 0 ? _60 : x.it.name, kind: 'weapon', range,
+            with: (_61 = (_60 = x.it.id) !== null && _60 !== void 0 ? _60 : x.it.base) !== null && _61 !== void 0 ? _61 : x.it.uid, uid: x.it.uid, n: (_63 = (_62 = x.rec) === null || _62 === void 0 ? void 0 : _62.n) !== null && _63 !== void 0 ? _63 : x.it.name, kind: 'weapon', range,
             hit: abv + (prof ? pb : 0) + atkBonus,
             dmg: diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
             t: wp.t, ab, prof, eq: x.it.eq, hand, props: [...props],
             reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
             crit: Math.min(critRange, ...loc.filter((e) => e.k === 'crit.range').map(val)), critDice: sum('crit.dice', ctx) + locSum('crit.dice'),
-            magic: !!((_61 = x.rec) === null || _61 === void 0 ? void 0 : _61.magic) || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
+            magic: !!((_64 = x.rec) === null || _64 === void 0 ? void 0 : _64.magic) || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
             ...withExtra(extraDice(['all', 'weapon', range, `${range}-weapon`], ctx)),
         });
     }
@@ -832,7 +838,7 @@ export function derive(hero, rulesIn, opt = {}) {
         const uab = abOpts.reduce((best, a) => (mod[a] > mod[best] ? a : best), 'str');
         const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: ['blunt'] };
         const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
-        const ud = Math.max((_62 = most('unarmed.die', ctx)) !== null && _62 !== void 0 ? _62 : 0, martialDie !== null && martialDie !== void 0 ? martialDie : 0) || undefined;
+        const ud = Math.max((_65 = most('unarmed.die', ctx)) !== null && _65 !== void 0 ? _65 : 0, martialDie !== null && martialDie !== void 0 ? martialDie : 0) || undefined;
         attacks.push({
             with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5, ab: uab, prof: true,
             hit: mod[uab] + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
@@ -861,14 +867,14 @@ export function derive(hero, rulesIn, opt = {}) {
         attacks.push({
             with: s.id, kind: 'spell', cls: s.cls, lvl: rec.lvl, range,
             hit: rec.atk ? s.atk : undefined,
-            dc: rec.save ? s.dc : undefined, save: (_63 = rec.save) === null || _63 === void 0 ? void 0 : _63.ab, half: (_64 = rec.save) === null || _64 === void 0 ? void 0 : _64.half,
+            dc: rec.save ? s.dc : undefined, save: (_66 = rec.save) === null || _66 === void 0 ? void 0 : _66.ab, half: (_67 = rec.save) === null || _67 === void 0 ? void 0 : _67.half,
             dmg: dmg.map((d) => d.d).join(' + ') || undefined,
             t: dmg.length === 1 ? dmg[0].t : dmg.map((d) => d.t),
             rep: rep !== null && rep !== void 0 ? rep : undefined,
             crit: rec.atk ? critRange : undefined,
         });
     }
-    const attacksPerAction = Math.max(1, (_65 = most('attacks')) !== null && _65 !== void 0 ? _65 : 1);
+    const attacksPerAction = Math.max(1, (_68 = most('attacks')) !== null && _68 !== void 0 ? _68 : 1);
     const acts = [];
     const actView = (a, ow) => {
         var _a, _b, _c;
@@ -945,11 +951,15 @@ export function derive(hero, rulesIn, opt = {}) {
     for (const x of items) {
         if (!itemOn(x))
             continue;
-        for (const a of x.rec.acts || [])
-            acts.push({ ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }), item: x.it.uid });
+        for (const a of x.rec.acts || []) {
+            const v = { ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }), item: x.it.uid };
+            if (a.spell)
+                Object.assign(v, { n: (_69 = a.n) !== null && _69 !== void 0 ? _69 : (_70 = rules.spells.get(a.spell)) === null || _70 === void 0 ? void 0 : _70.n, ...(a.dc !== undefined ? { dc: a.dc } : {}), ...(a.hit !== undefined ? { hit: a.hit } : {}), ...(a.slot !== undefined ? { slot: a.slot } : {}) });
+            acts.push(v);
+        }
     }
     for (const e of selfEff) {
-        const spent = !!((_66 = e.a.opts) === null || _66 === void 0 ? void 0 : _66.spent);
+        const spent = !!((_71 = e.a.opts) === null || _71 === void 0 ? void 0 : _71.spent);
         for (const a of e.eff.acts || []) {
             if ((a.next && spent) || (a.after && !spent))
                 continue;
@@ -977,7 +987,7 @@ export function derive(hero, rulesIn, opt = {}) {
             no[a] = true;
     const sheet = {
         id: hero.id,
-        name: (_67 = hero.who) === null || _67 === void 0 ? void 0 : _67.name,
+        name: (_72 = hero.who) === null || _72 === void 0 ? void 0 : _72.name,
         lvl,
         pb,
         levels: { ...w.levels },
@@ -1003,9 +1013,9 @@ export function derive(hero, rulesIn, opt = {}) {
         paused,
         exh,
         no,
-        conc: (_68 = st.conc) !== null && _68 !== void 0 ? _68 : null,
-        insp: (_69 = st.insp) !== null && _69 !== void 0 ? _69 : 0,
-        death: (_70 = st.death) !== null && _70 !== void 0 ? _70 : { ok: 0, fail: 0 },
+        conc: (_73 = st.conc) !== null && _73 !== void 0 ? _73 : null,
+        insp: (_74 = st.insp) !== null && _74 !== void 0 ? _74 : 0,
+        death: (_75 = st.death) !== null && _75 !== void 0 ? _75 : { ok: 0, fail: 0 },
         spellcasting,
         book,
         slots,
@@ -1034,7 +1044,7 @@ export function derive(hero, rulesIn, opt = {}) {
         carry: Math.floor(scores.str * 15 * mul('carry.mul')),
         warn,
         hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, src: e.src })),
-        house: (_72 = (_71 = hero.house) === null || _71 === void 0 ? void 0 : _71.rules) !== null && _72 !== void 0 ? _72 : {},
+        house: (_77 = (_76 = hero.house) === null || _76 === void 0 ? void 0 : _76.rules) !== null && _77 !== void 0 ? _77 : {},
         form: (null),
         problems,
         changes: bag,
