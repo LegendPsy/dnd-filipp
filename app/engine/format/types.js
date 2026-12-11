@@ -456,6 +456,7 @@ export {};
  * @property {Record<string, Id[]>} [book]          заклинания, переписанные в книгу заклинаний класса (свитки, чужие книги; команда book.copy)
  * @property {Record<string, Id>} [modes]
  * @property {Array<{id:string, n:string, down?:true}>} [foes]  цели боя (тред Б3): имя и «у цели 0 хитов»; хитов врагов не ведём
+ * @property {{spell:string, left:number, n:number, slot?:number}} [rays]  лучи заклинания «по одному» (Палящий луч), которые ещё не бросили: left из n
  */
 
 /**

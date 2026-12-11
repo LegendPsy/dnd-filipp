@@ -171,3 +171,68 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('бой: Палящий луч — лучи по одному, отметить попавшие, урон по очереди; потом все сразу и урон разом', async () => {
+  const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
+  const ctx = await browser.newContext(phone.options);
+  // кубик без 1 и 20 на к20: криты и промахи «сами» здесь не проверяются (их считает ядро, tests/core/rays.test.js)
+  await ctx.addInitScript(() => {
+    let k = 0;
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (/** @type {any} */ a) => {
+      if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+      a[0] = 10 + (k++ % 7);
+      return a;
+    };
+  });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url);
+  await waitReady(page);
+  await settle(page);
+  const open = async () => {
+    await page.tap('.ft-atk .ft-card[data-atk="scorching-ray"], .ft-more-b');
+    if (await page.isVisible('.drawer .ft-card[data-atk="scorching-ray"]')) await page.tap('.drawer .ft-card[data-atk="scorching-ray"]');
+  };
+  const closeDrawer = async () => {
+    await page.tap('.drawer-close');
+    await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  };
+
+  // по одному: ячейка тратится, лучи бросаются по кнопке, после каждого — отметка «попал»
+  await open();
+  await page.tap('.drawer .mode-b[data-way="one"]');
+  await page.tap('.drawer .go:has-text("Ячейкой II круга")');
+  assert.match(String(await page.textContent('.drawer .ft-h3')), /брошено 0 из 3/);
+  for (let k = 1; k <= 3; k++) await page.tap(`.drawer .go:has-text("Бросить луч ${k} из 3")`);
+  assert.equal(await page.locator('.drawer .ft-ray').count(), 3);
+  // попали первый и третий
+  await page.tap('.drawer .ft-ray[data-ray="1"]');
+  await page.tap('.drawer .ft-ray[data-ray="3"]');
+  assert.equal(await page.locator('.drawer .ft-ray.is-on').count(), 2);
+  await page.tap('.drawer .go:has-text("Урон по очереди")');
+  await page.tap('.drawer .go:has-text("Урон луча 1")');
+  const first = Number(await page.textContent('.drawer .ft-roll-v'));
+  assert.ok(first >= 2 && first <= 12, `2к6, выпало ${first}`);
+  await page.tap('.drawer .go:has-text("Урон луча 3")');
+  const both = Number(await page.textContent('.drawer .ft-roll-v'));
+  assert.ok(both >= first + 2 && both <= first + 12, `два луча: ${both}`);
+  assert.equal(await page.locator('.drawer .ft-ray-d').count(), 2);
+  assert.match(String(await page.textContent('.drawer')), /Назовите урон мастеру/);
+  await closeDrawer();
+
+  // все сразу (выбор запомнился «по одному» — переключаем): три броска сразу, все попали, урон разом
+  await open();
+  await page.tap('.drawer .mode-b[data-way="all"]');
+  await page.tap('.drawer .go:has-text("Ячейкой II круга")');
+  assert.equal(await page.locator('.drawer .ft-ray').count(), 3);
+  for (let k = 1; k <= 3; k++) await page.tap(`.drawer .ft-ray[data-ray="${k}"]`);
+  await page.tap('.drawer .go:has-text("Урон 3 лучей разом")');
+  await page.tap('.drawer .go:has-text("Бросить урон")');
+  const all = Number(await page.textContent('.drawer .ft-roll-v'));
+  assert.ok(all >= 6 && all <= 36, `3 × 2к6, выпало ${all}`);
+  assert.equal(await page.locator('.drawer .ft-ray-d').count(), 3);
+  await closeDrawer();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

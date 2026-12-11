@@ -768,11 +768,16 @@ export function cast(c, cmd) {
     }
     const rep = rec.rep !== undefined ? c.num(rec.rep, owner, { slot }) : 1;
     const rolls = [];
+    delete st.rays;
     if (rec.atk) {
         const row = sh.attacks.find((a) => a.kind === 'spell' && a.with === rec.id) ||
             { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: c.num('spell.atk', owner), crit: sh.crit, cls: entry === null || entry === void 0 ? void 0 : entry.cls, lvl: rec.lvl };
-        for (let i = 0; i < rep; i++)
-            rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id }).id);
+        if (cmd.one && rep > 1) {
+            st.rays = { spell: rec.id, left: rep, n: rep, ...(slot ? { slot } : {}) };
+        }
+        else
+            for (let i = 0; i < rep; i++)
+                rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id }).id);
         if (maxDmg)
             c.out.maxNext = true;
     }
@@ -825,6 +830,8 @@ export function cast(c, cmd) {
     const out = { spell: rec.id, slot, via, rolls, alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry === null || entry === void 0 ? void 0 : entry.dc, save: (_16 = rec.save) === null || _16 === void 0 ? void 0 : _16.ab };
     if (auto.length)
         out.auto = auto;
+    if (st.rays)
+        out.rays = st.rays.n;
     if (maxDmg)
         out.max = true;
     if (!surge && rec.lvl >= 1 && (entry === null || entry === void 0 ? void 0 : entry.cls) === 'sorcerer' && ((_17 = sh.hooks) === null || _17 === void 0 ? void 0 : _17['wild-surge']))
@@ -941,7 +948,7 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
     return e;
 }
 export function attack(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m;
     const sh = c.sheet();
     const st = c.st;
     const mode = cmd.mode || 'hit';
@@ -963,7 +970,16 @@ export function attack(c, cmd) {
         charmedBy(c, (_b = cmd.vs) !== null && _b !== void 0 ? _b : foeRec === null || foeRec === void 0 ? void 0 : foeRec.n);
         if (row.kind === 'weapon' && !row.eq)
             c.no('not-held', `«${row.n}» не в руках. Возьми его в руки`, { go: 'item.wear' });
-        if (c.fight) {
+        const ray = !!cmd.ray;
+        if (ray) {
+            if (row.kind !== 'spell' || ((_c = st.rays) === null || _c === void 0 ? void 0 : _c.spell) !== row.with || !(st.rays.left > 0))
+                c.no('no-ray', 'Лучей этого заклинания не осталось. Наложи его снова', { go: 'cast' });
+            st.rays.left -= 1;
+            c.out.ray = st.rays.n - st.rays.left;
+            if (!st.rays.left)
+                delete st.rays;
+        }
+        if (c.fight && !ray) {
             const t = st.turn;
             if (row.kind === 'spell')
                 c.spend('action');
@@ -971,7 +987,7 @@ export function attack(c, cmd) {
                 c.spend('bonus');
             else if (!t.me)
                 c.spend('reaction');
-            else if ((((_c = t.used) === null || _c === void 0 ? void 0 : _c.atk) || 0) > 0)
+            else if ((((_e = t.used) === null || _e === void 0 ? void 0 : _e.atk) || 0) > 0)
                 t.used.atk--;
             else {
                 c.spend('action');
@@ -979,7 +995,7 @@ export function attack(c, cmd) {
                 st.turn.used.atk = per - 1;
             }
         }
-        const adv = [(_e = cmd.adv) !== null && _e !== void 0 ? _e : 0];
+        const adv = [(_f = cmd.adv) !== null && _f !== void 0 ? _f : 0];
         if (cmd.insp)
             adv.push(inspAdv(c));
         let q = row;
@@ -994,7 +1010,7 @@ export function attack(c, cmd) {
                 adv.push(-1);
             const crit = foeMods(sh, ['crit.range'], fctx).map((x) => sh.valueOf(x));
             if (crit.length)
-                q = { ...row, crit: Math.min((_f = row.crit) !== null && _f !== void 0 ? _f : 20, ...crit) };
+                q = { ...row, crit: Math.min((_g = row.crit) !== null && _g !== void 0 ? _g : 20, ...crit) };
         }
         const e = c.d20({ kind: 'attack', attack: q }, { adv, of: row.with, tags: cmd.tags });
         c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble };
@@ -1005,27 +1021,68 @@ export function attack(c, cmd) {
         afterHit(c, row, false, [], cmd.add, foeRec === null || foeRec === void 0 ? void 0 : foeRec.id, 'miss');
         return;
     }
+    if (cmd.rays !== undefined) {
+        if (row.kind !== 'spell' || mode !== 'dmg')
+            c.no('bad', 'Урон по лучам — только у заклинания, mode: dmg');
+        if (!Array.isArray(cmd.rays) || !cmd.rays.length || cmd.rays.some((x) => typeof x !== 'boolean'))
+            c.no('bad', 'rays: список, true — крит луча');
+        const from = (_h = cmd.from) !== null && _h !== void 0 ? _h : 0;
+        if (!Number.isInteger(from) || from < 0)
+            c.no('bad', 'from: номер первого луча, от 0');
+        const all = { dmg: ([]), adds: ([]), by: ({}), total: 0 };
+        const each = [];
+        cmd.rays.forEach((cr, i) => {
+            for (const k of ['dmg', 'adds', 'sum', 'plus', 'apart', 'chaos', 'empowered'])
+                delete c.out[k];
+            const ri = from + i;
+            (c).keepMax = i < cmd.rays.length - 1;
+            (c).rayIdx = ri;
+            try {
+                attack(c, { ...cmd, rays: undefined, from: undefined, mode: cr ? 'crit' : 'dmg', add: ri ? undefined : cmd.add, meta: ri ? undefined : cmd.meta });
+            }
+            finally {
+                (c).keepMax = false;
+                (c).rayIdx = 0;
+            }
+            const sum = c.out.sum || { total: 0, by: {} };
+            each.push({ crit: cr, total: sum.total, by: sum.by, rolls: c.out.dmg || [] });
+            all.dmg.push(...(c.out.dmg || []));
+            all.adds.push(...(c.out.adds || []));
+            all.total += sum.total;
+            for (const [t, v] of Object.entries(sum.by))
+                all.by[t] = (all.by[t] || 0) + Number(v);
+        });
+        c.out.dmg = all.dmg;
+        if (all.adds.length)
+            c.out.adds = all.adds;
+        else
+            delete c.out.adds;
+        c.out.sum = { total: all.total, by: all.by };
+        c.out.rays = each;
+        return;
+    }
     const crit = mode === 'crit';
     if (row.kind === 'spell') {
         const rec = c.rules.spells.get(row.with);
         const entry = sh.spells.find((s) => s.id === row.with && s.cls === row.cls) || sh.spells.find((s) => s.id === row.with);
-        const slot = (_g = cmd.slot) !== null && _g !== void 0 ? _g : rec.lvl;
+        const slot = (_j = cmd.slot) !== null && _j !== void 0 ? _j : rec.lvl;
         const max = (st.act || []).some((a) => { var _b, _c; return (((_c = (_b = actRec(c.rules, a)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.alter) || []).some((al) => al.k === 'dmg.max'); });
         const more = [];
-        const ids = (rec.dmg || []).map((_d, k) => spellDamage(c, rec, entry, slot, { type: cmd.type }, 0, k, crit, max, more).id);
+        const ri = (c).rayIdx || 0;
+        const ids = (rec.dmg || []).map((_d, k) => spellDamage(c, rec, entry, slot, { type: cmd.type }, ri, k, crit, max, more).id);
         ids.push(...more);
-        if (max)
+        if (max && !((c).keepMax))
             endOn(c, 'cast-dmg');
-        if ((_h = cmd.meta) === null || _h === void 0 ? void 0 : _h.length) {
+        if ((_k = cmd.meta) === null || _k === void 0 ? void 0 : _k.length) {
             if (cmd.meta.length > 1 || cmd.meta[0] !== 'empowered')
                 c.no('meta-dmg', 'При броске урона можно добавить только Усиленное заклинание');
             const view = sh.acts.find((a) => a.id === 'mm-empowered');
-            const raw = view && ((_j = c.rules.acts.get(view.id)) === null || _j === void 0 ? void 0 : _j.a);
+            const raw = view && ((_l = c.rules.acts.get(view.id)) === null || _l === void 0 ? void 0 : _l.a);
             if (!raw)
                 c.no('none', 'Такого варианта метамагии у героя нет');
             if (max)
                 c.no('meta-max', 'Урон и так по максимуму: перебрасывать нечего');
-            pay(c, raw.pay, { owner: { cls: (_k = view.src) === null || _k === void 0 ? void 0 : _k.cls }, opts: { slot }, name: raw.id });
+            pay(c, raw.pay, { owner: { cls: (_m = view.src) === null || _m === void 0 ? void 0 : _m.cls }, opts: { slot }, name: raw.id });
             c.emit('use', { act: raw.id });
             const al = (raw.alter || []).find((a) => a.k === 'dmg.reroll');
             c.out.empowered = empower(c, ids, Number(safeNum(c, al.v)) || 1);

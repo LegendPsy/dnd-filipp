@@ -89,6 +89,7 @@ export function fightEnd(c) {
     if (!c.st.turn)
         c.no('none', 'Боя сейчас нет');
     c.st.turn = null;
+    delete c.st.rays;
     endOn(c, 'turn-end');
     endOn(c, 'turn-start');
     for (const a of [...(c.st.act || [])])
@@ -134,6 +135,7 @@ export function turnEnd(c) {
         c.no('not-my-turn', 'Сейчас не твой ход');
     const round = st.turn.round;
     st.turn = { ...st.turn, me: false, used: ((_a = st.turn.used) === null || _a === void 0 ? void 0 : _a.reaction) ? { reaction: 1 } : {} };
+    delete st.rays;
     endOn(c, 'turn-end');
     for (const a of [...(st.act || [])])
         if (a.left === 'next-turn-end' && round > ((_c = (_b = a.opts) === null || _b === void 0 ? void 0 : _b.r) !== null && _c !== void 0 ? _c : -1))
