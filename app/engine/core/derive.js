@@ -1120,6 +1120,8 @@ export function derive(hero, rulesIn, opt = {}) {
 
   // ——— облик зверя ———
   if (st.form) sheet.form = formSheet(sheet, st.form, rules, { calc, dice, sum, flag, most, mul, varsFor, sctx, subst, bag });
+  // Изменение формы: в облике заклинания можно накладывать заклинания
+  if (st.form && rules.spells.get(st.form.via)?.form?.kind === 'shape') sheet.flags.castForm = true;
 
   // ——— призванные ———
   /** @type {any[]} */
@@ -1273,9 +1275,11 @@ function modeOf(sheet, keys) {
 function formSheet(sheet, f, rules, k) {
   const c = rules.creatures.get(f.id);
   if (!c) return { id: f.id, missing: true };
+  // Превращение и Истинный полиморф: всё тело и ум существа, свои владения уходят (вид облика poly у заклинания)
+  const poly = rules.spells.get(f.via)?.form?.kind === 'poly';
   /** @type {Record<string, number>} */
   const scores = { ...sheet.scores };
-  for (const a of ['str', 'dex', 'con']) if (c.ab?.[a] !== undefined) scores[a] = c.ab[a];
+  for (const a of poly ? D.ABILITIES : ['str', 'dex', 'con']) if (c.ab?.[a] !== undefined) scores[a] = c.ab[a];
   /** @type {Record<string, number>} */
   const mod = {};
   for (const a of D.ABILITIES) mod[a] = abMod(scores[a]);
@@ -1298,7 +1302,7 @@ function formSheet(sheet, f, rules, k) {
   /** @type {Record<string, {v:number, prof:boolean}>} */
   const saves = {};
   for (const a of D.ABILITIES) {
-    const prof = sheet.saves[a].prof;
+    const prof = poly ? false : sheet.saves[a].prof;
     let v = mod[a] + (prof ? pb : 0);
     if (c.saves?.[a] !== undefined) v = Math.max(v, c.saves[a]);
     saves[a] = { v: v + k.sum(`save.${a}`) + k.sum('save.all'), prof: prof || c.saves?.[a] !== undefined };
@@ -1306,7 +1310,7 @@ function formSheet(sheet, f, rules, k) {
   /** @type {Record<string, {v:number, prof:number, ab:string}>} */
   const skills = {};
   for (const [s, { ab }] of Object.entries(D.SKILLS)) {
-    const mine = sheet.skills[s];
+    const mine = poly ? { v: sheet.mod[ab], prof: 0 } : sheet.skills[s];
     // своё владение с телом зверя: модификатор зверя + свой бонус мастерства
     const own = mod[ab] + (mine.v - sheet.mod[ab]);
     let v = own;
@@ -1333,7 +1337,7 @@ function formSheet(sheet, f, rules, k) {
   }
   const multi = (c.actions || []).find((/** @type {any} */ a) => a.multi);
   return {
-    id: c.id, n: c.n, via: f.via, size: c.size,
+    id: c.id, n: c.n, via: f.via, size: c.size, kind: rules.spells.get(f.via)?.form?.kind ?? 'wild',
     ac: acBase + effAc,
     hp: { max: hpMax, cur: f.hp?.cur ?? hpMax, temp: f.hp?.temp ?? 0 },
     speed, scores, mod, saves, skills, senses,

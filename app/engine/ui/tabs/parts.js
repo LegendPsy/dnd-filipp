@@ -2,6 +2,7 @@
 
 import { parseMarkup } from '../../../texts/markup.js';
 import { signed } from '../words.js';
+import { offers } from '../../core/offers.js';
 
 /** @param {string} tag @param {string} [cls] @param {string} [text] */
 export function el(tag, cls, text) {
@@ -71,7 +72,8 @@ export function rollSheet(ctx, spec) {
           if (!ev) return;
           out.append(el('b', 'roll-total', String(ev.total)), el('small', 'roll-dice', diceText(ev)));
           b.classList.add('is-rolled');
-          if (r.cmd.t === 'roll.save') rerollOffer(ctx, foot, ev.id);
+          if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check') rerollOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
+          if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check') addOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
         });
         const n = el('span', 'roll-n');
         if (r.prof !== undefined) n.append(el('i', 'prof prof-' + String(r.prof).replace('.', '_')));
@@ -90,23 +92,41 @@ export function rollSheet(ctx, spec) {
 /**
  * Проваленный спасбросок можно перебросить умением (Упорный воина): кнопка под бросками, пока есть использования.
  * Новый бросок берётся всегда (ядро: reroll {roll, via}).
- * @param {any} ctx @param {HTMLElement} box @param {string} roll
+ * @param {any} ctx @param {HTMLElement} box @param {string} roll @param {'fail-save'|'fail-check'} [t]
  */
-function rerollOffer(ctx, box, roll) {
+function rerollOffer(ctx, box, roll, t = 'fail-save') {
   box.replaceChildren();
-  for (const a of ctx.sheet.acts || []) {
-    const raw = ctx.rules.acts.get(a.id)?.a;
-    if (!raw || a.ok === false || !/** @type {string[]} */ ([]).concat(raw.when).includes('fail-save') || raw.cost !== 'free') continue;
-    const left = ctx.sheet.res?.[a.id]?.left ?? 0;
-    if (!left) continue;
+  // умения «перебросить проваленный» (Упорный, Алмазная душа, Волшебное указание): цена умения, новый бросок берётся всегда
+  const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => o.kind === 'act' && o.can && o.cost === 'free' && !o.cmd?.opts?.roll);
+  for (const o of list) {
+    const left = ctx.sheet.res?.[o.id]?.left;
     const b = btn('cond-b rr-go', () => {
-      const r = ctx.play({ t: 'reroll', roll, via: a.id });
+      const r = ctx.play({ t: 'reroll', roll, via: o.id });
       if (r.no) { box.replaceChildren(el('p', 'roll-no', r.no.n)); return; }
       const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
       ctx.redraw();
-      box.replaceChildren(el('p', 'gr-note', `${raw.n}: новый бросок ${e?.total ?? ''} (${e ? diceText(e) : ''}). Берётся он, даже если хуже.`));
+      box.replaceChildren(el('p', 'gr-note', `${o.n}: новый бросок ${e?.total ?? ''} (${e ? diceText(e) : ''}). Берётся он, даже если хуже.`));
     });
-    b.textContent = `Провалили? ${raw.n}: перебросить (осталось ${left})`;
+    b.textContent = `Провалили? ${o.n}: перебросить${left !== undefined ? ` (осталось ${left})` : ''}`;
+    box.append(b);
+  }
+}
+
+/**
+ * Провалили спасбросок или проверку — кость умения к этому же броску (Любимчик богов, Удача Тёмного): кнопка под бросками.
+ * @param {any} ctx @param {HTMLElement} box @param {string} roll @param {'fail-save'|'fail-check'} t
+ */
+function addOffer(ctx, box, roll, t) {
+  const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => o.can && o.cmd?.opts?.roll === roll);
+  for (const o of list) {
+    const b = btn('cond-b rr-go', () => {
+      const r = ctx.play(o.cmd);
+      if (r.no) { b.replaceWith(el('p', 'roll-no', r.no.n)); return; }
+      const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+      ctx.redraw();
+      b.replaceWith(el('p', 'gr-note', `${o.n}: теперь ${e?.total ?? ''}.`));
+    });
+    b.textContent = `Провалили? ${o.n}: прибавить кость`;
     box.append(b);
   }
 }

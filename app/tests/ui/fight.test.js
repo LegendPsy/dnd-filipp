@@ -163,7 +163,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
 
   // Действия боя: у каждого описание сразу и кнопка «Сделать»; действие уже потрачено — «что сделать»
   await page.tap('.ft-basic');
-  assert.equal(await page.locator('.drawer .ft-bact').count(), 9);
+  assert.equal(await page.locator('.drawer .ft-bact').count(), 13);
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-chip-go');
   assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="dodge"] .ft-note')), /Закончи ход/);
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-chip-go:has-text("Закончить ход")');

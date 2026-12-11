@@ -350,6 +350,45 @@ export const HOOK_RUN = {
       c.out.escape = out;
     },
   },
+  // Захват и толчок (PHB гл. 9): состязание Атлетики; базовые действия стоят одну атаку действия Атака,
+  // умения (Драчун, Мастер щитов) — свою цену. opts.vs — итог цели; opts.how у толчка — prone или push
+  contest: {
+    check(c, a, opts) {
+      const shove = /shove/.test(a.id);
+      if (shove && opts.how !== 'prone' && opts.how !== 'push') c.no('need', 'Что сделать толчком?', { need: { field: 'how', n: 'Толчок', from: ['prone', 'push'] } });
+      if (opts.vs !== undefined && !Number.isInteger(opts.vs)) c.no('bad', 'Итог цели — целое число');
+      if ((a.id === 'grapple' || a.id === 'shove') && c.fight) {
+        const t = c.st.turn;
+        if (!t.me) c.no('not-my-turn', `${a.n} — вместо атаки в свой ход. Нажми «Мой ход»`, { go: 'turn.start' });
+      }
+    },
+    run(c, a, opts) {
+      const sh = c.sheet();
+      const st = c.st;
+      // базовый захват или толчок занимает одну атаку действия Атака
+      if ((a.id === 'grapple' || a.id === 'shove') && c.fight) {
+        const t = st.turn;
+        /** @type {any} */
+        const u = (t.used = t.used || {});
+        if ((u.atk || 0) > 0) u.atk--;
+        else {
+          c.spend('action');
+          const f0 = st.form && sh.form && !sh.form.missing ? sh.form : null;
+          u.atk = (f0 ? multiCount(c, f0) : sh.attacksPerAction) - 1;
+        }
+      }
+      const f = st.form && sh.form && !sh.form.missing ? sh.form : null;
+      const kind = /shove/.test(a.id) ? 'shove' : 'grapple';
+      const e = c.d20({ kind: 'skill', skill: 'athletics' }, { of: a.id, tags: [kind], kind: 'skill', mod: f ? f.skills.athletics.v : undefined });
+      /** @type {any} */
+      const out = { kind, roll: e.id, total: e.total, ...(opts.how ? { how: opts.how } : {}) };
+      if (opts.vs !== undefined) {
+        out.vs = opts.vs;
+        out.won = !e.fail && e.total > opts.vs;
+      } else out.n = 'Цель бросает Атлетику или Акробатику: у вас больше — вышло, ничья или меньше — нет';
+      c.out.contest = out;
+    },
+  },
   // Невероятное уклонение: делит урон в самой записи урона (hp.damage {dodge}), отдельным нажатием — подсказка
   'half-dmg': {
     check(c, a) {
@@ -479,7 +518,9 @@ export const HOOK_RUN = {
       const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll);
       if (!e || e.nat === undefined) c.no('none', 'Такого броска к20 в журнале нет');
       const when = /** @type {string[]} */ ([]).concat(a.when ?? []);
-      const fits = (when.includes('fail-save') && e.kind === 'save' && e.ok === false) || (when.includes('miss') && e.kind === 'attack') || when.includes('other-roll');
+      // Сл не названа (ok не записан) — провал решает игрок: ядро не мешает прибавить
+      const fits = (when.includes('fail-save') && e.kind === 'save' && e.ok !== true) || (when.includes('fail-check') && (e.kind === 'check' || e.kind === 'skill') && e.ok !== true)
+        || ((when.includes('miss') || when.includes('attack')) && e.kind === 'attack') || when.includes('other-roll');
       if (!fits) c.no('not-this', when.includes('fail-save') ? 'Это умение — к проваленному спасброску или промаху атакой' : 'Это умение к такому броску не подходит');
     },
     run(c, a, opts) {
@@ -726,6 +767,11 @@ export function cast(c, cmd) {
   const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }) : null;
   // заклинание касанием передаёт фамильяр (его реакция)
   if (opts.by !== undefined) touchBy(c, rec, opts.by);
+  // облик заклинанием на себя (Превращение, Изменение формы): в кого — до оплаты
+  // заклинание облика на другого или на себя — спросить (облик другого существа ведёт мастер)
+  if (rec.form && !surge && !c.viaAct && rec.range !== 'self' && opts.self === undefined) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
+  const formSelf = !!rec.form && !surge && (rec.range === 'self' || opts.self === true);
+  if (formSelf) spellFormPick(c, rec, opts.creature);
 
   // время хода
   if (!c.viaAct && via !== 'ritual') c.spend(time, { spell: { lvl: rec.lvl, time } });
@@ -795,6 +841,9 @@ export function cast(c, cmd) {
     if (Object.keys(o2).length) a.opts = o2;
     addAct(c, a);
   }
+
+  // облик держится, пока держится заклинание (концентрация): уходит вместе с ним
+  if (formSelf) spellFormEnter(c, rec, opts.creature);
 
   // призванные: уходят вместе с заклинанием (концентрация, длительность)
   if (sumPlan?.roll) summonRoll(c, rec.summon, rec.id, owner, { slot }, { slot: slot || undefined, cls: entry?.cls });
@@ -1034,7 +1083,13 @@ export function attack(c, cmd) {
       c.out.ray = st.rays.n - st.rays.left;
       if (!st.rays.left) delete st.rays;
     }
-    if (c.fight && !ray) {
+    // атака, уже оплаченная умением (Шквал ударов, Атака после заговора): своей цены хода не берёт
+    const g = c.fight && !ray && row.kind !== 'spell' ? st.turn.used?.grant : null;
+    if (g && g.n > 0 && grantFits(g.only, row)) {
+      g.n -= 1;
+      if (!g.n) delete st.turn.used.grant;
+      c.out.granted = g.by;
+    } else if (c.fight && !ray) {
       const t = st.turn;
       if (row.kind === 'spell') c.spend('action');
       else if (row.hand === 'off') c.spend('bonus');
@@ -1297,6 +1352,16 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
   }
 }
 
+/** Подходит ли атака к оплаченным умением (grant.only). @param {string} only @param {any} row */
+function grantFits(only, row) {
+  if (only === 'unarmed') return row.kind === 'unarmed';
+  if (only === 'weapon') return row.kind === 'weapon' || row.kind === 'unarmed';
+  if (only === 'melee') return row.range === 'melee' && (row.kind === 'weapon' || row.kind === 'unarmed');
+  if (only === 'melee-weapon') return row.range === 'melee' && row.kind === 'weapon';
+  if (only === 'ranged-weapon') return row.range === 'ranged' && row.kind === 'weapon';
+  return false;
+}
+
 /** Почему нельзя взять −5/+10: что сделать. @param {Ctx} c @param {any} row */
 function powerWhy(c, row) {
   const srcs = (c.sheet().changes.byKey.get('power.attack') || []).map((/** @type {any} */ e) => e.src?.id);
@@ -1408,6 +1473,13 @@ export function use(c, cmd) {
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
   c.emit('use', { act: raw.id });
   for (const x of also) c.emit('use', { act: x.raw.id });
+  // атаки, оплаченные этим умением (Шквал ударов — два безоружных удара): следующие такие атаки идут без своей цены хода
+  if (raw.grant && c.fight) {
+    /** @type {any} */
+    const u = (st.turn.used = st.turn.used || {});
+    u.grant = { n: raw.grant.n, only: raw.grant.only, by: raw.id };
+    c.out.grant = { ...u.grant };
+  }
   // действие эффекта заклинания (заряд кары): круг — тот, которым наложено заклинание
   const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? 0 };
   /** @type {string[]} */
@@ -1680,6 +1752,36 @@ function enterForm(c, raw, view, id) {
   c.dirty();
 }
 
+/**
+ * Облик заклинанием на себя: Превращение и Истинный полиморф (poly — тело и ум существа), Изменение формы (shape — свой ум).
+ * Показатель опасности не выше уровня героя; вид существа — по заклинанию.
+ * @param {Ctx} c @param {any} rec @param {string} [id]
+ */
+function spellFormPick(c, rec, id) {
+  if (c.st.form) c.no('form', 'Герой уже в облике. Сначала верни свой облик', { go: 'form.leave' });
+  const f = rec.form;
+  const max = Number(c.num(f.cr, { kind: 'spell', id: rec.id })) || 0;
+  const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !(f.from?.not || []).includes(x.type) && (!f.from?.only || f.from.only.includes(x.id));
+  const what = f.from?.type ? (D.CREATURE_TYPES[f.from.type] || 'существо').toLowerCase() : 'существо';
+  if (!id) {
+    const from = [...c.rules.creatures.values()].filter((x) => fits(x) && (x.cr ?? 0) <= max).map((x) => x.id);
+    c.no('need', 'В кого превратиться?', { need: { field: 'creature', n: `${what[0].toUpperCase()}${what.slice(1)} с показателем опасности до ${max}`, from } });
+  }
+  const x = c.rules.creatures.get(id);
+  if (!x) c.no('none', 'Такого существа нет в правилах');
+  if (!fits(x)) c.no('form-type', f.from?.type ? `«${rec.n}» превращает только в такой вид: ${what}` : `«${rec.n}» не превращает в ${(D.CREATURE_TYPES[x.type] || x.type).toLowerCase()}`);
+  if ((x.cr ?? 0) > max) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${max} (ваш уровень)`);
+}
+
+/** @param {Ctx} c @param {any} rec @param {string} id */
+function spellFormEnter(c, rec, id) {
+  const x = c.rules.creatures.get(id);
+  const hp = x.hpAvg ?? Math.floor(average(x.hp, () => 0));
+  c.st.form = { id, via: rec.id, hp: { cur: hp, temp: 0 } };
+  c.emit('form.in', { creature: id });
+  c.dirty();
+}
+
 /** form.enter {creature, via}: принять облик умением via. @param {Ctx} c @param {any} cmd */
 export function formEnter(c, cmd) {
   use(c, { t: 'use', act: cmd.via, opts: { creature: cmd.creature } });
@@ -1688,6 +1790,17 @@ export function formEnter(c, cmd) {
 /** form.leave: вернуть свой облик (в бою — бонусное действие). @param {Ctx} c */
 export function formLeave(c) {
   if (!c.st.form) c.no('none', 'Герой и так в своём облике');
+  // облик заклинания уходит вместе с заклинанием: прервать концентрацию можно в любой момент, без действия
+  if (c.rules.spells.get(c.st.form.via)) {
+    if (c.st.conc?.id === c.st.form.via) {
+      breakConc(c, 'drop');
+      return;
+    }
+    c.st.form = null;
+    c.emit('form.out', { over: 0 });
+    c.dirty();
+    return;
+  }
   c.spend('bonus');
   c.st.form = null;
   c.emit('form.out', { over: 0 });
