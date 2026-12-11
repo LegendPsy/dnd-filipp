@@ -206,7 +206,8 @@ function drawHead(head, hero, sheet, rules, onLevel) {
   }
   const line2 = document.createElement('div');
   line2.className = 'who-sub';
-  line2.append(lvl, ' · ' + parts.join(' · '));
+  const form = hero.state?.form ? rules.creatures?.get?.(hero.state.form.id) : null;
+  line2.append(lvl, ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
   txt.append(name, line2);
   head.append(mono, txt);
 }

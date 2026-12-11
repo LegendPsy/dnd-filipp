@@ -2,12 +2,15 @@
 // Исходник: engine/ui/tabs/fight.js
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES } from '../../format/dict.js';
 import { offers } from '../../core/offers.js';
+import { surgeAsk, surgeWords } from '../surge.js';
+import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { el, btn, say, sayMarked } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
+import { formNow, formRow, creatureChooser } from '../form.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
 const dd = (d) => dice(d);
@@ -27,7 +30,11 @@ export function mountFight(pane, ctx) {
     const box = el('div', 'fight');
     pane.append(box);
     const main = el('div', 'ft-main');
-    main.append(turnRow(ctx), foesRow(ctx), vitRow(ctx));
+    main.append(turnRow(ctx), foesRow(ctx));
+    const fr = formRow(ctx);
+    if (fr)
+        main.append(fr);
+    main.append(vitRow(ctx));
     const side = el('div', 'ft-side');
     const atk = attacksBlock(ctx);
     const more = moreBlock(ctx);
@@ -145,7 +152,7 @@ function turnSheet(ctx, note) {
             }
             else {
                 say(box, 'Ходят другие. Реакцией можно ответить на чужое действие: например, Щитом, когда по вам попали. Когда очередь дойдёт до вас, нажмите «Мой ход».');
-                go('Мой ход', [{ t: 'turn.start' }]);
+                go('Мой ход', [{ t: 'turn.start' }], (r) => { var _a; return surgeWords(ctx, (_a = r === null || r === void 0 ? void 0 : r.out) === null || _a === void 0 ? void 0 : _a.surge); });
             }
             if (ts.init === undefined)
                 go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), 'go go-2');
@@ -410,9 +417,10 @@ function foeSheet(ctx, id, note) {
 export function vitRow(ctx) {
     const s = ctx.sheet;
     const row = el('div', 'row ft-vit');
-    const hp = s.hp;
+    const form = formNow(ctx);
+    const hp = form ? form.hp : s.hp;
     const hpT = btn('tile ft-hp', () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death'));
-    hpT.append(el('span', 'tile-l', 'Хиты'));
+    hpT.append(el('span', 'tile-l', form ? 'Хиты зверя' : 'Хиты'));
     const v = el('span', 'tile-v');
     v.append(el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}`));
     if (hp.temp)
@@ -423,22 +431,23 @@ export function vitRow(ctx) {
         const fill = el('div', 'hp-fill');
         fill.style.width = `${Math.max(0, Math.min(1, hp.cur / hp.max)) * 100}%`;
         bar.append(fill);
-        hpT.append(bar, el('span', 'ft-hp-h', 'ранили · вылечили'));
+        hpT.append(bar, el('span', 'ft-hp-h', form ? `свои ${s.hp.cur} / ${s.hp.max}` : 'ранили · вылечили'));
     }
     else {
         hpT.classList.add('is-zero');
         hpT.append(deathPips(s.death), el('span', 'ft-hp-h', 'спасбросок от смерти'));
     }
+    const acV = form ? form.ac : s.ac;
     const ac = btn('tile ft-ac', () => ctx.drawer.show({
-        title: 'Класс доспеха', sub: `${s.ac}`,
+        title: 'Класс доспеха', sub: `${acV}`,
         body: (b) => {
             say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
-            say(b, 'Откуда: ' + acWhy(s) + '.');
+            say(b, form ? `Это класс доспеха зверя «${form.n}» с вашими эффектами заклинаний.` : 'Откуда: ' + acWhy(s) + '.');
         },
     }));
     ac.append(el('span', 'tile-l', 'Класс доспеха'));
     const av = el('span', 'tile-v');
-    av.append(el('b', '', `${s.ac}`));
+    av.append(el('b', '', `${acV}`));
     ac.append(av);
     row.append(hpT, ac, nowTile(ctx));
     return row;
@@ -609,7 +618,12 @@ export function numField(label) {
     return { lab, inp };
 }
 function hurtPart(ctx, box, done) {
+    var _a;
     const hit = offers(ctx.hero, { t: 'hit' }, ctx.rules);
+    const rawOf = (id) => { var _a; return (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a; };
+    const dodgeAct = ctx.sheet.acts.find((a) => { var _a; return a.ok !== false && ((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.hook) === 'half-dmg'; });
+    const halfSave = ctx.sheet.acts.some((a) => { var _a; return a.ok !== false && ([]).concat((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.when).includes('half-save'); });
+    hit.list = hit.list.filter((o) => { var _a; return ((_a = rawOf(o.id)) === null || _a === void 0 ? void 0 : _a.hook) !== 'half-dmg'; });
     if (hit.list.length && !done) {
         const sec = el('div', 'ft-before');
         sec.append(el('h3', 'ft-h3', 'По вам попали? До урона можно ответить'));
@@ -634,16 +648,45 @@ function hurtPart(ctx, box, done) {
     }
     box.append(types);
     say(box, 'Вид урона важен для сопротивлений: не помните — не выбирайте.');
+    let dex;
+    let dodge = false;
+    const dexChips = [];
+    let dodgeChip;
+    const mark = () => {
+        for (const x of dexChips)
+            x.classList.toggle('is-on', x.dataset.dex === dex);
+        dodgeChip === null || dodgeChip === void 0 ? void 0 : dodgeChip.classList.toggle('is-on', dodge);
+    };
+    if (halfSave) {
+        box.append(el('h3', 'ft-h3', 'Спасбросок Ловкости «на половину урона»'));
+        const row = el('div', 'ft-types');
+        for (const [k, n] of [['ok', 'Удался'], ['fail', 'Провален']]) {
+            const b = btn('ft-chip', () => { dex = dex === k ? undefined : (k); if (dex)
+                dodge = false; mark(); });
+            b.dataset.dex = k;
+            b.textContent = n;
+            dexChips.push(b);
+            row.append(b);
+        }
+        box.append(row);
+        say(box, 'Впишите полный урон, который назвал мастер: Увёртливость сама оставит половину или ноль.');
+    }
+    if (dodgeAct) {
+        dodgeChip = btn('ft-chip ft-dodge', () => { dodge = !dodge; if (dodge)
+            dex = undefined; mark(); });
+        dodgeChip.textContent = `${((_a = rawOf(dodgeAct.id)) === null || _a === void 0 ? void 0 : _a.n) || 'Невероятное уклонение'}: урон атаки вдвое, тратит реакцию`;
+        box.append(dodgeChip);
+    }
     const out = el('p', 'ft-note');
     const send = (extra = {}) => {
-        var _a, _b, _c, _d, _e, _f, _g;
+        var _a, _b, _c, _d, _e, _f, _g, _h;
         const n = Number(inp.value);
         if (!Number.isInteger(n) || n <= 0) {
             out.textContent = 'Впишите, сколько урона назвал мастер.';
             inp.focus();
             return;
         }
-        const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...extra };
+        const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...(dodge ? { dodge: true } : {}), ...extra };
         const r = ctx.play(cmd);
         if (r.no) {
             if (r.no.need) {
@@ -656,13 +699,19 @@ function hurtPart(ctx, box, done) {
         ctx.redraw();
         const sh = ctx.sheet;
         const parts = [`Получено ${(_a = r.out.taken) !== null && _a !== void 0 ? _a : n}.`];
-        if (((_b = r.out.taken) !== null && _b !== void 0 ? _b : n) < n)
+        if (dodge)
+            parts.push('Уклонение: урон вдвое.');
+        else if (dex) {
+            if (((_b = r.out.taken) !== null && _b !== void 0 ? _b : n) === 0)
+                parts.push('Спасбросок удался: урона нет.');
+        }
+        else if (((_c = r.out.taken) !== null && _c !== void 0 ? _c : n) < n)
             parts.push('Часть урона поглотили сопротивление или временные хиты.');
         if (r.out.conc)
-            parts.push(r.out.conc.ok ? `Концентрация удержана (спасбросок ${(_d = (_c = logOf(ctx, r.out.conc.roll)) === null || _c === void 0 ? void 0 : _c.total) !== null && _d !== void 0 ? _d : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_f = (_e = logOf(ctx, r.out.conc.roll)) === null || _e === void 0 ? void 0 : _e.total) !== null && _f !== void 0 ? _f : ''}, нужно ${r.out.conc.dc}).`);
+            parts.push(r.out.conc.ok ? `Концентрация удержана (спасбросок ${(_e = (_d = logOf(ctx, r.out.conc.roll)) === null || _d === void 0 ? void 0 : _d.total) !== null && _e !== void 0 ? _e : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_g = (_f = logOf(ctx, r.out.conc.roll)) === null || _f === void 0 ? void 0 : _f.total) !== null && _g !== void 0 ? _g : ''}, нужно ${r.out.conc.dc}).`);
         if (sh.hp.cur <= 0)
             parts.push('Хиты на нуле: вы без сознания. В начале каждого своего хода — спасбросок от смерти.');
-        const after = offers(ctx.hero, { t: 'damage', n: (_g = r.out.taken) !== null && _g !== void 0 ? _g : n, ...(type ? { type } : {}) }, ctx.rules);
+        const after = offers(ctx.hero, { t: 'damage', n: (_h = r.out.taken) !== null && _h !== void 0 ? _h : n, ...(type ? { type } : {}) }, ctx.rules);
         hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
     };
     const go = btn('go', () => send());
@@ -790,6 +839,10 @@ export function rollsLine(ctx, r) {
 export function askNeed(ctx, out, no, cmd, retry) {
     out.replaceChildren(el('span', '', no.n));
     const f = no.need.field;
+    if (f === 'creature' && (no.need.from || []).length > 6) {
+        creatureChooser(ctx, out, no.need.from, (id) => retry(withField(cmd, f, id)));
+        return;
+    }
     const wrap = el('div', 'ft-types');
     for (const v of no.need.from || []) {
         const b = btn('ft-chip', () => retry(withField(cmd, f, v)));
@@ -850,6 +903,10 @@ export function noLine(ctx, out, no, again) {
         bag: ['Открыть «Инвентарь»', () => ctx.go('bag')],
         'rest.long': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
         cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
+        'form.leave': ['Вернуть свой облик', () => { const r = ctx.play({ t: 'form.leave' }); if (r.no) {
+                out.replaceChildren(el('span', '', r.no.n));
+                return;
+            } ctx.redraw(); again(); }],
     };
     const g = GO[no.go];
     if (g) {
@@ -884,6 +941,9 @@ function held(ctx, a) {
     return !!it && ['main', 'off', 'both'].includes(it.eq);
 }
 function attackList(ctx) {
+    const form = formNow(ctx);
+    if (form)
+        return form.attacks;
     const all = ctx.sheet.attacks || [];
     const rank = (a) => (a.kind === 'weapon' ? (held(ctx, a) ? 0 : 2) : a.kind === 'spell' ? 1 : 3);
     return all.map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || (x.a.lvl || 0) - (y.a.lvl || 0) || x.i - y.i).map((x) => x.a);
@@ -1016,16 +1076,19 @@ function hitStep(ctx, flow, a, base) {
         flow.append(el('p', 'drawer-foot', fl));
     const out = el('div', 'ft-note');
     const go = btn('go', () => {
-        var _a;
+        var _a, _b, _c;
         const foe = pickedFoe(ctx);
-        const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}) };
+        const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) ? { insp: true } : {};
+        const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}), ...insp };
         const r = ctx.play(cmd);
         if (r.no) {
             noLine(ctx, out, r.no, redo);
             return;
         }
+        if (insp.insp)
+            ctx.ui.insp = false;
         ctx.redraw();
-        const roll = logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll);
+        const roll = logOf(ctx, (_c = r.out.attack) === null || _c === void 0 ? void 0 : _c.roll);
         hitResult(ctx, flow, a, base, roll);
     });
     go.textContent = `Бросить атаку ${signed(a.hit)}`;
@@ -1184,7 +1247,7 @@ function spellStep(ctx, flow, a, rec, sp) {
         const ids = ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.rolls) || [];
         const atkRolls = ids.map((id) => logOf(ctx, id)).filter((x) => (x === null || x === void 0 ? void 0 : x.kind) === 'attack');
         const atkRoll = atkRolls[0];
-        const surge = ((_b = r.out.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) ? 'Если мастер попросит, бросьте к20 на волну дикой магии.' : '';
+        const surge = !!((_b = r.out.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk);
         const n = ((_c = r.out.cast) === null || _c === void 0 ? void 0 : _c.rays) || atkRolls.length;
         if (n > 1) {
             raysStep(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, atkRolls, surge);
@@ -1193,7 +1256,7 @@ function spellStep(ctx, flow, a, rec, sp) {
         if (atkRoll) {
             hitResult(ctx, flow, a, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, atkRoll);
             if (surge)
-                flow.append(el('p', 'drawer-foot', surge));
+                flow.append(surgeAsk(ctx));
             return;
         }
         flow.replaceChildren();
@@ -1206,7 +1269,9 @@ function spellStep(ctx, flow, a, rec, sp) {
         }
         flow.append(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.`,
             a.dc ? `Цели бросают спасбросок ${AB_SAVE[a.save] || a.save} против Сл ${a.dc}${a.half ? ': при успехе половина урона' : ''}.` : '',
-            a.rep && dmg.length > 1 ? 'Каждый снаряд — своей цели или одной, как решите.' : '', surge].filter(Boolean).join(' ')));
+            a.rep && dmg.length > 1 ? 'Каждый снаряд — своей цели или одной, как решите.' : ''].filter(Boolean).join(' ')));
+        if (surge)
+            flow.append(surgeAsk(ctx));
         reveal(flow);
     }, multi ? () => (ctx.ui.rayHit === 'one' ? { one: true } : {}) : undefined);
 }
@@ -1296,7 +1361,7 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
             flow.append(el('p', 'ft-note', list.length < n ? 'Назовите число мастеру и отметьте луч, если он попал.' : 'Назовите числа мастеру и отметьте лучи, которые попали.'));
         flow.append(goBox, out);
         if (surge)
-            flow.append(el('p', 'drawer-foot', surge));
+            flow.append(surgeAsk(ctx));
         drawGo();
         reveal(flow);
     };
@@ -1530,7 +1595,7 @@ function moreBlock(ctx) {
     head.append(el('h2', 'tk-title', 'Заклинания и умения'));
     const slots = (ctx.sheet.slots || []).filter((x) => x.max > 0);
     if (slots.length) {
-        const row = el('div', 'tk-slots');
+        const row = btn('tk-slots', () => slotsSheet(ctx));
         row.setAttribute('aria-label', 'Ячейки заклинаний');
         for (const x of slots) {
             const g = el('span', 'tk-slot');
@@ -1639,8 +1704,9 @@ function spellSheet(ctx, x) {
                 flow.append(el('p', 'drawer-foot', fl));
             castButtons(ctx, flow, rec, sp, (r, cmd) => {
                 var _a;
-                flow.replaceChildren(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.${rollsLine(ctx, r)}`,
-                    ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.surgeAsk) ? 'Если мастер попросит, бросьте к20 на волну дикой магии.' : ''].filter(Boolean).join(' ')));
+                flow.replaceChildren(el('p', 'ft-note', `${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.${rollsLine(ctx, r)}`));
+                if ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.surgeAsk)
+                    flow.append(surgeAsk(ctx));
             });
         },
     });

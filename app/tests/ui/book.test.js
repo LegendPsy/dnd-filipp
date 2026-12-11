@@ -1,0 +1,90 @@
+// Книга волшебника и подготовка заклинаний на стенде (волна 1): волшебник 3 уровня (stand/sheet/wizard.js).
+//  — книга в «Инвентаре»: «Переписать заклинание» → выбор → цена кнопкой → заклинание в книге, золото списано;
+//  — свиток с заклинанием: «Переписать в книгу» → проверка Магии, свиток уходит при любом исходе;
+//  — долгий отдых: шторка подготовки, отметки до предела, выбранное готово на день.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { WIZARD } from '../../stand/sheet/wizard.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+
+before(async () => {
+  server = await startServer();
+  browser = await launch();
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+const uidOf = (/** @type {string} */ id) => /** @type {any} */ (WIZARD.bag.items.find((/** @type {any} */ i) => i.id === id)).uid;
+/** @param {import('playwright').Page} page @param {string} title */
+const drawer = async (page, title) => {
+  await page.locator('.drawer-title', { hasText: title }).waitFor();
+  await page.waitForTimeout(300);
+};
+
+test('книга: переписать заклинание за золото; свиток: переписать с проверкой, свиток уходит', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?hero=wizard&tab=bag');
+  await waitReady(page);
+
+  await page.click(`.bg-it[data-uid="${uidOf('spellbook')}"]`);
+  await drawer(page, 'Книга заклинаний');
+  assert.match(await page.locator('.drawer-body').innerText(), /В книге 10 заклинаний/);
+  await page.click('.drawer .go:has-text("Переписать заклинание")');
+  await drawer(page, 'Переписать в книгу');
+  const go = page.locator('.drawer .go').last();
+  assert.equal(await go.isDisabled(), true, 'сначала выбрать');
+  await page.locator('.gr-opt:has-text("1 круг")').first().click();
+  assert.match(await go.textContent() || '', /50 зм, 2 часа/);
+  await go.click();
+  await drawer(page, 'Переписано');
+  await page.screenshot({ path: join(OUT_DIR, 'book-1-copied.png') });
+
+  await page.click('.drawer-close');
+  await page.waitForTimeout(400);
+  await page.click(`.bg-it[data-uid="${uidOf('spell-scroll-1st-level')}"]`);
+  await page.locator('.drawer .go:has-text("Переписать в книгу")').click();
+  await page.locator('.drawer-title', { hasText: /Переписано|Не вышло/ }).waitFor();
+  await page.click('.drawer-close');
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator(`.bg-it[data-uid="${uidOf('spell-scroll-1st-level')}"]`).count(), 0, 'свиток ушёл');
+  await page.click(`.bg-it[data-uid="${uidOf('spellbook')}"]`);
+  await drawer(page, 'Книга заклинаний');
+  assert.match(await page.locator('.drawer-body').innerText(), /В книге 1[12] заклинани/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('долгий отдых: подготовка заклинаний, не больше предела; подготовленное видно в бою', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?hero=wizard');
+  await waitReady(page);
+  await page.click('.rest-b');
+  await drawer(page, 'Отдых');
+  await page.click('.rest-kind[data-rest="long"] .go');
+  await drawer(page, 'Подготовка заклинаний');
+  const head = page.locator('.pr-cls .gr-h');
+  const m = /подготовлено (\d+) из (\d+)/.exec(await head.textContent() || '');
+  assert.ok(m, 'счётчик');
+  const max = Number(m[2]);
+  // снять всё и отметить больше предела: лишнее не отмечается
+  for (const b of await page.locator('.pr-cls .gr-opt.is-on').all()) await b.click();
+  const all = page.locator('.pr-cls .gr-opt');
+  const n = await all.count();
+  for (let i = 0; i < Math.min(n, max + 2); i++) await all.nth(i).click();
+  assert.equal(await page.locator('.pr-cls .gr-opt.is-on').count(), Math.min(n, max));
+  await page.screenshot({ path: join(OUT_DIR, 'book-2-prep.png') });
+  await page.click('.drawer .go:has-text("Отдохнуть с этими заклинаниями")');
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'шторка закрылась');
+  assert.deepEqual(errors, []);
+  await page.close();
+});

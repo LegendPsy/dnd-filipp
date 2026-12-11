@@ -75,7 +75,7 @@ export const rogue = {
         },
         {
             id: 'uncanny-dodge', n: 'Невероятное уклонение', en: 'Uncanny Dodge',
-            acts: [{ id: 'uncanny-dodge', n: 'Невероятное уклонение', cost: 'reaction', when: 'hit', note: 'урон этой атаки по вам вдвое меньше; атакующего вы видите' }],
+            acts: [{ id: 'uncanny-dodge', n: 'Невероятное уклонение', cost: 'reaction', when: 'hit', hook: 'half-dmg', note: 'урон этой атаки по вам вдвое меньше; атакующего вы видите' }],
         },
         {
             id: 'evasion', n: 'Увёртливость', en: 'Evasion',

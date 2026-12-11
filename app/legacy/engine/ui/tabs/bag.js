@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/bag.js
+import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
@@ -629,6 +630,8 @@ function itemSheet(ctx, uid) {
                     curseBlock(ctx, box, it, rec, show, out);
                 if (!it.hid)
                     useBlock(ctx, box, it, rec, show, out);
+                if (!it.hid)
+                    bookBlock(ctx, box, it, rec, show, out);
                 if (it.hid)
                     studyBlock(ctx, box, it, rec, show, out);
                 priceBlock(ctx, box, it, show, out);
