@@ -6,7 +6,7 @@
 // говорит, что можно сейчас (offers): Щит после «по вам попали», Адское возмездие после урона, кары после попадания.
 
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES } from '../../format/dict.js';
-import { offers } from '../../core/offers.js';
+import { offers, moments } from '../../core/offers.js';
 import { surgeAsk, surgeWords } from '../surge.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -136,14 +136,16 @@ export function turnRow(ctx) {
   return row;
 }
 
-/** Шторка хода: начать бой, мой ход, закончить ход, бой закончился. @param {any} ctx @param {string} [note] */
-function turnSheet(ctx, note) {
+/** Шторка хода: начать бой, мой ход, закончить ход, бой закончился. @param {any} ctx @param {string} [note] @param {any[]} [after] что можно в начале хода */
+function turnSheet(ctx, note, after) {
   const ts = turnState(ctx);
   ctx.drawer.show({
     title: ts ? (ts.round ? `Раунд ${ts.round}` : 'Бой начался') : 'Бой',
     sub: ts ? [ts.me ? 'ваш ход' : 'ходят другие', ts.init !== undefined ? `инициатива ${ts.init}` : ''].filter(Boolean).join(' · ') : 'бой не идёт',
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
+      // начало хода: что делается сейчас (Защищённый разум, Аура завоевания, Ужасающий засадчик)
+      if (ts?.me && after) offersBlock(ctx, box, { list: after, title: 'В начале хода можно' }, (n) => turnSheet(ctx, n));
       /** @param {string} label @param {any[]} cmds @param {(r:any)=>string} [after] @param {string} [cls] */
       const go = (label, cmds, after, cls = 'go') => {
         const b = btn(cls, () => {
@@ -154,7 +156,8 @@ function turnSheet(ctx, note) {
             last = r;
           }
           ctx.redraw();
-          turnSheet(ctx, after ? after(last) : '');
+          const start = cmds.some((c) => c.t === 'turn.start') ? offers(ctx.hero, { t: 'turn-start' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto) : [];
+          turnSheet(ctx, after ? after(last) : '', start.length ? start : undefined);
         });
         b.textContent = label;
         box.append(b);
@@ -167,6 +170,9 @@ function turnSheet(ctx, note) {
       }
       if (ts.me) {
         say(box, gemsText(ts));
+        // в конце хода (Дух-защитник): до кнопки «Закончить ход»
+        const endOffers = offers(ctx.hero, { t: 'turn-end' }, ctx.rules);
+        if (endOffers.list.length) offersBlock(ctx, box, { list: endOffers.list, title: 'Перед концом хода можно' }, (n) => turnSheet(ctx, n));
         go('Закончить ход', [{ t: 'turn.end' }], () => 'Ход окончен. Реакция остаётся до начала вашего следующего хода.');
       } else {
         say(box, 'Ходят другие. Реакцией можно ответить на чужое действие: например, Щитом, когда по вам попали. Когда очередь дойдёт до вас, нажмите «Мой ход».');
@@ -697,6 +703,8 @@ function hurtPart(ctx, box, done) {
     if (r.out.conc) parts.push(r.out.conc.ok ? `Концентрация удержана (спасбросок ${logOf(ctx, r.out.conc.roll)?.total ?? ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${logOf(ctx, r.out.conc.roll)?.total ?? ''}, нужно ${r.out.conc.dc}).`);
     if (sh.hp.cur <= 0) parts.push('Хиты на нуле: вы без сознания. В начале каждого своего хода — спасбросок от смерти.');
     const after = offers(ctx.hero, { t: 'damage', n: r.out.taken ?? n, ...(type ? { type } : {}) }, ctx.rules);
+    // хиты на нуле: Сила перед смертью, Некротическая оболочка, Пылающее возрождение (само — уже сработало)
+    if (sh.hp.cur <= 0) after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto));
     hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
   };
   const go = btn('go', () => send());
@@ -1103,6 +1111,14 @@ function hitResult(ctx, flow, a, base, roll) {
   }
   if (roll?.fumble) flow.append(el('p', 'ft-note', '1 на кубике: промах, что бы ни было.'));
   else flow.append(el('p', 'ft-note', 'Назовите число мастеру. Что он скажет?'));
+  // к броску атаки, пока итог не объявлен (Направляемый удар, Точная атака, Убийца врагов)
+  if (roll && !roll.fumble) {
+    const pre = offers(ctx.hero, { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto);
+    if (pre.length) offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {
+      hitResult(ctx, flow, a, base, logOf(ctx, roll.id));
+      flow.prepend(el('p', 'ft-note', n));
+    });
+  }
   const row = el('div', 'ft-two');
   if (!roll?.fumble) {
     const hit = btn('go', () => dmgStep(ctx, flow, a, base, false));
@@ -1754,7 +1770,48 @@ function footRow(ctx) {
   b.append(t, el('span', 'ft-basic-more', 'все ›'));
   if (!costOpen(ctx, 'action')) b.classList.add('is-spent');
   row.append(b);
+  // «Случилось рядом»: только если у героя есть ответ на что-то вокруг (союзника атакуют, кто-то колдует)
+  const around = moments(ctx.hero, ctx.rules);
+  if (around.length) {
+    const m = btn('ft-basic ft-around', () => aroundSheet(ctx));
+    const sign = costSign('reaction');
+    if (sign) m.append(sign);
+    const mt = el('span', 'ft-basic-t');
+    mt.append(el('span', 'ft-basic-n', 'Случилось рядом'), el('span', 'ft-basic-h', around.flatMap((x) => x.names).filter((v, i, a) => a.indexOf(v) === i).join(', ')));
+    m.append(mt, el('span', 'ft-basic-more', '›'));
+    row.append(m);
+    row.classList.add('is-two');
+  }
   return row;
+}
+
+/**
+ * Шторка «Случилось рядом»: игрок называет событие, лист показывает, чем на него ответить.
+ * @param {any} ctx @param {string} [t] выбранное событие @param {string} [note]
+ */
+function aroundSheet(ctx, t, note) {
+  const list = moments(ctx.hero, ctx.rules);
+  ctx.drawer.show({
+    title: 'Случилось рядом', sub: 'что произошло — то и выберите',
+    body: (box) => {
+      if (note) box.append(el('p', 'ft-note', note));
+      const chips = el('div', 'ft-types');
+      for (const m of list) {
+        const b = btn('ft-chip', () => aroundSheet(ctx, m.t === t ? undefined : m.t));
+        b.textContent = m.n[0].toUpperCase() + m.n.slice(1);
+        if (m.t === t) b.classList.add('is-on');
+        chips.append(b);
+      }
+      box.append(chips);
+      if (!t) {
+        say(box, 'Здесь то, на что у вас есть ответ: реакция, умение или заклинание. Выберите событие, и лист покажет, что можно и сколько это стоит.');
+        return;
+      }
+      const o = offers(ctx.hero, { t }, ctx.rules);
+      if (!o.list.length) { say(box, 'Сейчас на это ответить нечем.'); return; }
+      offersBlock(ctx, box, { list: o.list, title: 'Можно ответить' }, (n) => aroundSheet(ctx, t, n));
+    },
+  });
 }
 
 /** Общие действия: описание у каждого сразу, кнопка «Сделать». @param {any} ctx @param {string} [note] */

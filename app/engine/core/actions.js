@@ -479,7 +479,9 @@ export const HOOK_RUN = {
       const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll);
       if (!e || e.nat === undefined) c.no('none', 'Такого броска к20 в журнале нет');
       const when = /** @type {string[]} */ ([]).concat(a.when ?? []);
-      const fits = (when.includes('fail-save') && e.kind === 'save' && e.ok === false) || (when.includes('miss') && e.kind === 'attack') || when.includes('other-roll');
+      // Сл не названа (ok не записан) — провал решает игрок: ядро не мешает прибавить
+      const fits = (when.includes('fail-save') && e.kind === 'save' && e.ok !== true) || (when.includes('fail-check') && (e.kind === 'check' || e.kind === 'skill') && e.ok !== true)
+        || ((when.includes('miss') || when.includes('attack')) && e.kind === 'attack') || when.includes('other-roll');
       if (!fits) c.no('not-this', when.includes('fail-save') ? 'Это умение — к проваленному спасброску или промаху атакой' : 'Это умение к такому броску не подходит');
     },
     run(c, a, opts) {

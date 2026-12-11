@@ -125,6 +125,8 @@ export function offers(hero, ev, rulesIn) {
     const opts = {};
     // умение кладёт отметку на цель (Предпочтительный противник): цель события — она и есть
     if (raw.eff?.foe && foe) opts.foe = foe;
+    // кость к уже сделанному броску (Направляемый удар, Любимчик богов): к броску события
+    if (raw.hook === 'add-to-roll' && ev.roll) opts.roll = ev.roll;
     const paySlot = (raw.pay || []).find((/** @type {any} */ p) => p.slot !== undefined);
     if (paySlot) {
       const sl = free(paySlot.slot === 'any' ? 1 : paySlot.slot);
@@ -184,6 +186,42 @@ export function offers(hero, ev, rulesIn) {
     }
   }
   return { list, trig: [...trig], ...(row ? { row } : {}), ...(plus.length ? { plus } : {}) };
+}
+
+/**
+ * События вокруг героя, на которые экран сам не узнает (союзника атакуют, кто-то накладывает заклинание, рядом умирает существо):
+ * игрок говорит «это случилось», ядро отвечает, что можно (offers). Остальное экран спрашивает сам в свой момент
+ * (по вам попали, вас ранили, вы попали, промах, начало хода, после заклинания, проваленный спасбросок).
+ */
+export const AROUND = ['attacked', 'missed-me', 'ally-attacked', 'ally-hit', 'ally-damage', 'see-cast', 'other-roll', 'adv-roll',
+  'enemy-leaves', 'enter-reach', 'near-enter', 'start-turn-near', 'end-turn-near', 'near-death', 'kill', 'fall', 'pushed',
+  'save', 'charm-try', 'magic-missile', 'ally-save', 'check-or-save', 'foe-attacks', 'echo-gone', 'enter-flame', 'i-spoke', 'move'];
+
+/**
+ * На какие события вокруг у героя есть ответ (умение или заклинание с таким when, и условие-состояние не ложно).
+ * @param {any} hero @param {any} rulesIn
+ * @returns {Array<{t: string, n: string, names: string[]}>} n — событие словами (без пояснения в скобках); names — чем можно ответить
+ */
+export function moments(hero, rulesIn) {
+  const rules = rulesOf(rulesIn);
+  const sh = new Ctx(hero, rules, { src: () => 0 }).sheet();
+  /** @type {Map<string, Set<string>>} */
+  const by = new Map();
+  const put = (/** @type {string} */ t, /** @type {string} */ n) => {
+    if (!AROUND.includes(t)) return;
+    if (!by.has(t)) by.set(t, new Set());
+    by.get(t)?.add(n);
+  };
+  for (const view of sh.acts) {
+    if (view.ok === false) continue;
+    const raw = rules.acts.get(view.id)?.a || view;
+    for (const t of [].concat(raw.when ?? [])) put(t, raw.n || view.src?.n || view.id);
+  }
+  for (const s of sh.spells) {
+    const rec = rules.spells.get(s.id);
+    for (const t of [].concat(rec?.when ?? [])) put(t, rec.n);
+  }
+  return AROUND.filter((t) => by.has(t)).map((t) => ({ t, n: triggerText(t).replace(/\s*\(.*\)$/, ''), names: [...(by.get(t) || [])] }));
 }
 
 /** Слово события по-русски (для подписи над предложениями). @param {string} t */

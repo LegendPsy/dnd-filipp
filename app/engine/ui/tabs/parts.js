@@ -2,6 +2,7 @@
 
 import { parseMarkup } from '../../../texts/markup.js';
 import { signed } from '../words.js';
+import { offers } from '../../core/offers.js';
 
 /** @param {string} tag @param {string} [cls] @param {string} [text] */
 export function el(tag, cls, text) {
@@ -72,6 +73,7 @@ export function rollSheet(ctx, spec) {
           out.append(el('b', 'roll-total', String(ev.total)), el('small', 'roll-dice', diceText(ev)));
           b.classList.add('is-rolled');
           if (r.cmd.t === 'roll.save') rerollOffer(ctx, foot, ev.id);
+          if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check') addOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
         });
         const n = el('span', 'roll-n');
         if (r.prof !== undefined) n.append(el('i', 'prof prof-' + String(r.prof).replace('.', '_')));
@@ -107,6 +109,25 @@ function rerollOffer(ctx, box, roll) {
       box.replaceChildren(el('p', 'gr-note', `${raw.n}: новый бросок ${e?.total ?? ''} (${e ? diceText(e) : ''}). Берётся он, даже если хуже.`));
     });
     b.textContent = `Провалили? ${raw.n}: перебросить (осталось ${left})`;
+    box.append(b);
+  }
+}
+
+/**
+ * Провалили спасбросок или проверку — кость умения к этому же броску (Любимчик богов, Удача Тёмного): кнопка под бросками.
+ * @param {any} ctx @param {HTMLElement} box @param {string} roll @param {'fail-save'|'fail-check'} t
+ */
+function addOffer(ctx, box, roll, t) {
+  const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => o.can && o.cmd?.opts?.roll === roll);
+  for (const o of list) {
+    const b = btn('cond-b rr-go', () => {
+      const r = ctx.play(o.cmd);
+      if (r.no) { b.replaceWith(el('p', 'roll-no', r.no.n)); return; }
+      const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+      ctx.redraw();
+      b.replaceWith(el('p', 'gr-note', `${o.n}: теперь ${e?.total ?? ''}.`));
+    });
+    b.textContent = `Провалили? ${o.n}: прибавить кость`;
     box.append(b);
   }
 }
