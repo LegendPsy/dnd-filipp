@@ -73,6 +73,9 @@ export function itemAdd(c, cmd) {
     }
     if (cmd.hid)
         it.hid = true;
+    const rec0 = cmd.id !== undefined ? c.rules.items.get(cmd.id) : null;
+    if (rec0 === null || rec0 === void 0 ? void 0 : rec0.sp)
+        it.sp = rec0.sp;
     if (cmd.price !== undefined) {
         if (!(cmd.price >= 0))
             c.no('bad', 'Цена: 0 и больше');

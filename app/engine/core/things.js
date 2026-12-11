@@ -83,6 +83,9 @@ export function itemAdd(c, cmd) {
     it.base = cmd.base;
   }
   if (cmd.hid) it.hid = true;
+  // свиток-находка книги приключения: заклинание на нём уже записано (И12)
+  const rec0 = cmd.id !== undefined ? c.rules.items.get(cmd.id) : null;
+  if (rec0?.sp) it.sp = rec0.sp;
   if (cmd.price !== undefined) {
     if (!(cmd.price >= 0)) c.no('bad', 'Цена: 0 и больше');
     it.price = cmd.price;

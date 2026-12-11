@@ -11,6 +11,7 @@ import { treasure } from './treasure.js';
 import { gearMore } from './gear-more.js';
 import { USE } from './use.js';
 import { CURSE, PROPS } from './special.js';
+import { campaignItems } from './campaign.js';
 
 /**
  * Расходники (этап И8): действия «выпить», «прочесть», «применить» из use.js ложатся на записи вещей. Зелье, свиток или боеприпас,
@@ -18,6 +19,7 @@ import { CURSE, PROPS } from './special.js';
  * @param {any[]} list @returns {any[]}
  */
 const withUse = (list) => list.map((it) => {
+  if (it.sp && it.acts) return it;   // свиток книги приключения: заклинание уже записано, кнопка готова (campaign.js)
   const u = USE[it.id];
   if (u) return { ...it, ...u };
   if (it.cat === 'potion' || it.cat === 'scroll' || it.cat === 'ammo') {
@@ -56,4 +58,4 @@ const withSpecial = (list) => list.map((it) => {
 export const basicItems = withUse([...weapons, ...armor, ...gear, ...tools, ...packs]);
 
 /** @type {any[]} */
-export const items = withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...magicItems]));
+export const items = withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...magicItems, ...campaignItems]));

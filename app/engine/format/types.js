@@ -364,10 +364,12 @@ export {};
  *   when?: 'worn'|'held'|'attuned'|'carried',
  *   mods?: Mod[], acts?: Act[], spells?: Grant[],
  *   base?: {cat:'weapon'|'armor'|'shield'|'ammo'|'focus', of?: Id[]},
- *   sell?: 'full', curse?: true|Curse
+ *   sell?: 'full', curse?: true|Curse,
+ *   sp?: Id, holds?: Id[]
  * }} Item
  * base — основа волшебной вещи: из чего она (без of — любая этой категории); sell — продаётся за полную цену (камни, искусство, товары);
  * curse — проклята (опознание проклятие не раскрывает; И9 — подробно, см. Curse).
+ * sp — свиток с уже записанным заклинанием (находка книги приключения, И12); holds — какие заклинания записаны в найденной книге заклинаний.
  */
 
 /**
