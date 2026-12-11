@@ -1075,6 +1075,14 @@ function hitStep(ctx, flow, a, base) {
     const fl = foeLine(ctx);
     if (fl)
         flow.append(el('p', 'drawer-foot', fl));
+    if (a.power)
+        flow.append(toggleCard('−5 к атаке, +10 к урону', 'Мастер большого оружия или Меткий стрелок: решите до броска', !!base.power, (on) => {
+            if (on)
+                base.power = true;
+            else
+                delete base.power;
+            redo();
+        }));
     const out = el('div', 'ft-note');
     const go = btn('go', () => {
         var _a, _b, _c;
@@ -1092,8 +1100,24 @@ function hitStep(ctx, flow, a, base) {
         const roll = logOf(ctx, (_c = r.out.attack) === null || _c === void 0 ? void 0 : _c.roll);
         hitResult(ctx, flow, a, base, roll);
     });
-    go.textContent = `Бросить атаку ${signed(a.hit)}`;
+    go.textContent = `Бросить атаку ${signed(a.hit - (base.power ? 5 : 0))}`;
     flow.append(go, out);
+}
+function toggleCard(title, note, on, set) {
+    let v = on;
+    const card = btn('ft-offer ft-add-o', () => {
+        v = !v;
+        card.classList.toggle('is-on', v);
+        card.setAttribute('aria-pressed', String(v));
+        set(v);
+    });
+    card.setAttribute('aria-pressed', String(v));
+    if (v)
+        card.classList.add('is-on');
+    const t = el('span', 'ft-offer-t');
+    t.append(el('b', '', title), el('span', '', note));
+    card.append(el('i', 'ft-tick'), t);
+    return card;
 }
 function hitResult(ctx, flow, a, base, roll) {
     var _a;
@@ -1149,10 +1173,13 @@ function dmgStep(ctx, flow, a, base, crit) {
     const foe = pickedFoe(ctx);
     const o = offers(ctx.hero, { t: 'my-hit', with: base.with, crit, ...(foe ? { foe } : {}) }, ctx.rules);
     const chosen = addPicker(flow, o);
+    let savage = false;
+    if (a.savage)
+        flow.append(toggleCard('Дикий атакующий', 'Перебросить кости урона оружия и взять лучшее. Раз в ход', false, (on) => { savage = on; }));
     const out = el('div', 'ft-note');
     const go = btn('go', () => {
         const add = o.list.filter((x) => chosen.has(x.id)).map((x) => x.cmd);
-        const cmd = { t: 'attack', ...base, mode: crit ? 'crit' : 'dmg', ...(foe ? { foe } : {}), ...(add.length ? { add } : {}) };
+        const cmd = { t: 'attack', ...base, mode: crit ? 'crit' : 'dmg', ...(foe ? { foe } : {}), ...(add.length ? { add } : {}), ...(savage ? { savage: true } : {}) };
         const send = (c) => {
             const r = ctx.play(c);
             if (r.no) {

@@ -1054,8 +1054,13 @@ export function attack(c, cmd) {
             if (crit.length)
                 q = { ...row, crit: Math.min((_g = row.crit) !== null && _g !== void 0 ? _g : 20, ...crit) };
         }
+        if (cmd.power) {
+            if (!row.power)
+                c.no('no-power', powerWhy(c, row));
+            q = { ...q, hit: q.hit - 5 };
+        }
         const e = c.d20({ kind: 'attack', attack: q }, { adv, of: row.with, tags: cmd.tags });
-        c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble };
+        c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
         endOn(c, 'attack');
         return;
     }
@@ -1135,7 +1140,28 @@ export function attack(c, cmd) {
     const t = Array.isArray(row.t) ? row.t[0] : row.t;
     const ctx = { atk: new Set([row.range, row.kind === 'creature' ? 'weapon' : 'weapon', ...(row.kind === 'unarmed' ? ['unarmed'] : [])]), weapon: new Set(row.props || []), type: [t], ab: row.ab };
     const rer = sh.changes.get('dmg.reroll', ctx, sh.hpOk).map((e) => sh.valueOf(e));
-    const e = c.dice(row.dmg, { kind: 'dmg', of: row.with, tags: t ? [t] : undefined, crit, critDice: crit ? row.critDice || 0 : 0, reroll: rer.length ? Math.max(...rer) : undefined });
+    if (cmd.power && !row.power)
+        c.no('no-power', powerWhy(c, row));
+    if (cmd.savage) {
+        if (!row.savage)
+            c.no('no-savage', 'Перебросить урон можно только рукопашной атакой оружием, если есть черта «Дикий атакующий»');
+        if (c.fight) {
+            const u = (st.turn.used = st.turn.used || {});
+            if (u.savage)
+                c.no('once', '«Дикий атакующий» уже был в этот ход. Брось урон без переброса');
+            u.savage = true;
+        }
+    }
+    const wo = { kind: 'dmg', of: row.with, tags: t ? [t] : undefined, crit, critDice: crit ? row.critDice || 0 : 0, reroll: rer.length ? Math.max(...rer) : undefined, plus: cmd.power ? 10 : 0 };
+    let e = c.dice(row.dmg, wo);
+    if (cmd.savage) {
+        const e2 = c.dice(row.dmg, wo);
+        c.out.savage = { rolls: [e.id, e2.id], kept: e2.total > e.total ? e2.id : e.id };
+        if (e2.total > e.total)
+            e = e2;
+    }
+    if (cmd.power)
+        c.out.power = 10;
     const ids = [e.id];
     for (const x of row.extra || [])
         ids.push(c.dice(x.d, { kind: 'dmg', of: x.from, tags: x.t ? [x.t] : t ? [t] : undefined, crit, reroll: rer.length ? Math.max(...rer) : undefined }).id);
@@ -1260,6 +1286,14 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
         }
         c.out.apart = { rolls: apart, total: atotal, by: aby };
     }
+}
+function powerWhy(c, row) {
+    const srcs = (c.sheet().changes.byKey.get('power.attack') || []).map((e) => { var _b; return (_b = e.src) === null || _b === void 0 ? void 0 : _b.id; });
+    if (srcs.includes('great-weapon-master') && row.range === 'melee')
+        return '−5/+10 — только рукопашной атакой тяжёлым оружием, которым владеешь. Возьми в руки тяжёлое оружие';
+    if (srcs.includes('sharpshooter') && row.range === 'ranged')
+        return '−5/+10 — только дальнобойным оружием, которым владеешь';
+    return '−5/+10 дают черты «Мастер большого оружия» (тяжёлое рукопашное) и «Меткий стрелок» (дальнобойное оружие)';
 }
 function multiCount(c, form) {
     if (!form.multi)
