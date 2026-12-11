@@ -733,3 +733,10 @@
 .fm-ab { display: grid; gap: 2px; padding: 6px 8px; border: var(--frame); border-radius: var(--r-card); font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .fm-ab b { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
 .fm-list { max-height: 52vh; overflow-y: auto; margin-top: 6px; }
+
+/* Волна дикой магии (engine/ui/surge.js) */
+.sg-ask { margin-top: 10px; }
+.sheet .sg-go { width: 100%; text-align: center; }
+.sg-card { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding-top: 8px; margin-top: 8px; }
+.sg-nums { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; }
+.sheet .sg-nums .cond-b { text-align: center; }

@@ -8,6 +8,7 @@ import { signed, plural, ABILITY_OF } from '../words.js';
 import { el, btn, say, rollSheet, fitLabels } from './parts.js';
 import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
+import { surgeSheet, hasSurge } from '../surge.js';
 
 /**
  * @param {HTMLElement} pane
@@ -94,7 +95,7 @@ export function mountCharacter(pane, ctx) {
   // 5. Ресурсы: единицы чародейства, поток хаоса, кости хитов, вдохновение.
   const res = el('div', 'row res');
   for (const r of resList(s, ctx.hero)) {
-    const b = btn('res-b', () => (r.id === 'insp' ? inspSheet(ctx) : ctx.drawer.show({ title: r.n, sub: r.sub, body: (box) => say(box, r.text) })));
+    const b = btn('res-b', () => (r.id === 'insp' ? inspSheet(ctx) : r.id === 'tides-of-chaos' && hasSurge(ctx) ? surgeSheet(ctx) : ctx.drawer.show({ title: r.n, sub: r.sub, body: (box) => say(box, r.text) })));
     b.dataset.res = r.id;
     b.append(icon(r.icon, 'res-ic'));
     const t = el('div', 'res-t');

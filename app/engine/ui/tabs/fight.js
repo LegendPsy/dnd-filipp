@@ -7,6 +7,7 @@
 
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES } from '../../format/dict.js';
 import { offers } from '../../core/offers.js';
+import { surgeAsk, surgeWords } from '../surge.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
@@ -168,7 +169,7 @@ function turnSheet(ctx, note) {
         go('Закончить ход', [{ t: 'turn.end' }], () => 'Ход окончен. Реакция остаётся до начала вашего следующего хода.');
       } else {
         say(box, 'Ходят другие. Реакцией можно ответить на чужое действие: например, Щитом, когда по вам попали. Когда очередь дойдёт до вас, нажмите «Мой ход».');
-        go('Мой ход', [{ t: 'turn.start' }]);
+        go('Мой ход', [{ t: 'turn.start' }], (r) => surgeWords(ctx, r?.out?.surge));
       }
       if (ts.init === undefined) go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), 'go go-2');
       go('Бой закончился', [{ t: 'fight.end' }], () => 'Бой закончился. Действующие заклинания идут дальше своим временем.', 'go go-2');
@@ -1172,7 +1173,7 @@ function spellStep(ctx, flow, a, rec, sp) {
     const ids = r.out.cast?.rolls || [];
     const atkRolls = ids.map((/** @type {string} */ id) => logOf(ctx, id)).filter((/** @type {any} */ x) => x?.kind === 'attack');
     const atkRoll = atkRolls[0];
-    const surge = r.out.cast?.surgeAsk ? 'Если мастер попросит, бросьте к20 на волну дикой магии.' : '';
+    const surge = !!r.out.cast?.surgeAsk;
     const n = r.out.cast?.rays || atkRolls.length;
     if (n > 1) {
       raysStep(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, atkRolls, surge);
@@ -1180,7 +1181,7 @@ function spellStep(ctx, flow, a, rec, sp) {
     }
     if (atkRoll) {
       hitResult(ctx, flow, a, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, atkRoll);
-      if (surge) flow.append(el('p', 'drawer-foot', surge));
+      if (surge) flow.append(surgeAsk(ctx));
       return;
     }
     flow.replaceChildren();
@@ -1193,7 +1194,8 @@ function spellStep(ctx, flow, a, rec, sp) {
     }
     flow.append(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.`,
       a.dc ? `Цели бросают спасбросок ${AB_SAVE[a.save] || a.save} против Сл ${a.dc}${a.half ? ': при успехе половина урона' : ''}.` : '',
-      a.rep && dmg.length > 1 ? 'Каждый снаряд — своей цели или одной, как решите.' : '', surge].filter(Boolean).join(' ')));
+      a.rep && dmg.length > 1 ? 'Каждый снаряд — своей цели или одной, как решите.' : ''].filter(Boolean).join(' ')));
+    if (surge) flow.append(surgeAsk(ctx));
     reveal(flow);
   }, multi ? () => (ctx.ui.rayHit === 'one' ? { one: true } : {}) : undefined);
 }
@@ -1226,7 +1228,7 @@ function wayRow(ctx, key, label, redo) {
  * Лучи заклинания: брошенные попадания списком, игрок отмечает попавшие (крит попал сам, 1 на кубике — мимо);
  * «по одному» — кнопка следующего луча, перед ним можно сменить преимущество. Потом урон попавших.
  * @param {any} ctx @param {HTMLElement} flow @param {{with: string, slot?: number}} base @param {number} n сколько лучей
- * @param {any[]} rolls уже брошенные атаки (все сразу — все) @param {string} surge
+ * @param {any[]} rolls уже брошенные атаки (все сразу — все) @param {boolean} surge
  */
 function raysStep(ctx, flow, base, n, rolls, surge) {
   const list = rolls.slice();
@@ -1276,7 +1278,7 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
     }
     if (list.length) flow.append(el('p', 'ft-note', list.length < n ? 'Назовите число мастеру и отметьте луч, если он попал.' : 'Назовите числа мастеру и отметьте лучи, которые попали.'));
     flow.append(goBox, out);
-    if (surge) flow.append(el('p', 'drawer-foot', surge));
+    if (surge) flow.append(surgeAsk(ctx));
     drawGo();
     reveal(flow);
   };
@@ -1612,8 +1614,8 @@ function spellSheet(ctx, x) {
       const fl = rec.eff?.foe ? foeLine(ctx) : '';
       if (fl) flow.append(el('p', 'drawer-foot', fl));
       castButtons(ctx, flow, rec, sp, (r, cmd) => {
-        flow.replaceChildren(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.${rollsLine(ctx, r)}`,
-          r.out.cast?.surgeAsk ? 'Если мастер попросит, бросьте к20 на волну дикой магии.' : ''].filter(Boolean).join(' ')));
+        flow.replaceChildren(el('p', 'ft-note', `${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.${rollsLine(ctx, r)}`));
+        if (r.out.cast?.surgeAsk) flow.append(surgeAsk(ctx));
       });
     },
   });

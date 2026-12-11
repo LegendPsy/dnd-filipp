@@ -2,6 +2,7 @@
 // Исходник: engine/ui/tabs/fight.js
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES } from '../../format/dict.js';
 import { offers } from '../../core/offers.js';
+import { surgeAsk, surgeWords } from '../surge.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
@@ -150,7 +151,7 @@ function turnSheet(ctx, note) {
             }
             else {
                 say(box, 'Ходят другие. Реакцией можно ответить на чужое действие: например, Щитом, когда по вам попали. Когда очередь дойдёт до вас, нажмите «Мой ход».');
-                go('Мой ход', [{ t: 'turn.start' }]);
+                go('Мой ход', [{ t: 'turn.start' }], (r) => { var _a; return surgeWords(ctx, (_a = r === null || r === void 0 ? void 0 : r.out) === null || _a === void 0 ? void 0 : _a.surge); });
             }
             if (ts.init === undefined)
                 go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), 'go go-2');
@@ -1205,7 +1206,7 @@ function spellStep(ctx, flow, a, rec, sp) {
         const ids = ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.rolls) || [];
         const atkRolls = ids.map((id) => logOf(ctx, id)).filter((x) => (x === null || x === void 0 ? void 0 : x.kind) === 'attack');
         const atkRoll = atkRolls[0];
-        const surge = ((_b = r.out.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) ? 'Если мастер попросит, бросьте к20 на волну дикой магии.' : '';
+        const surge = !!((_b = r.out.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk);
         const n = ((_c = r.out.cast) === null || _c === void 0 ? void 0 : _c.rays) || atkRolls.length;
         if (n > 1) {
             raysStep(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, atkRolls, surge);
@@ -1214,7 +1215,7 @@ function spellStep(ctx, flow, a, rec, sp) {
         if (atkRoll) {
             hitResult(ctx, flow, a, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, atkRoll);
             if (surge)
-                flow.append(el('p', 'drawer-foot', surge));
+                flow.append(surgeAsk(ctx));
             return;
         }
         flow.replaceChildren();
@@ -1227,7 +1228,9 @@ function spellStep(ctx, flow, a, rec, sp) {
         }
         flow.append(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.`,
             a.dc ? `Цели бросают спасбросок ${AB_SAVE[a.save] || a.save} против Сл ${a.dc}${a.half ? ': при успехе половина урона' : ''}.` : '',
-            a.rep && dmg.length > 1 ? 'Каждый снаряд — своей цели или одной, как решите.' : '', surge].filter(Boolean).join(' ')));
+            a.rep && dmg.length > 1 ? 'Каждый снаряд — своей цели или одной, как решите.' : ''].filter(Boolean).join(' ')));
+        if (surge)
+            flow.append(surgeAsk(ctx));
         reveal(flow);
     }, multi ? () => (ctx.ui.rayHit === 'one' ? { one: true } : {}) : undefined);
 }
@@ -1317,7 +1320,7 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
             flow.append(el('p', 'ft-note', list.length < n ? 'Назовите число мастеру и отметьте луч, если он попал.' : 'Назовите числа мастеру и отметьте лучи, которые попали.'));
         flow.append(goBox, out);
         if (surge)
-            flow.append(el('p', 'drawer-foot', surge));
+            flow.append(surgeAsk(ctx));
         drawGo();
         reveal(flow);
     };
@@ -1660,8 +1663,9 @@ function spellSheet(ctx, x) {
                 flow.append(el('p', 'drawer-foot', fl));
             castButtons(ctx, flow, rec, sp, (r, cmd) => {
                 var _a;
-                flow.replaceChildren(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.${rollsLine(ctx, r)}`,
-                    ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.surgeAsk) ? 'Если мастер попросит, бросьте к20 на волну дикой магии.' : ''].filter(Boolean).join(' ')));
+                flow.replaceChildren(el('p', 'ft-note', `${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.${rollsLine(ctx, r)}`));
+                if ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.surgeAsk)
+                    flow.append(surgeAsk(ctx));
             });
         },
     });

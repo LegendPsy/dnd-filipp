@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/talk.js
 import { SKILLS, LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
+import { surgeAsk } from '../surge.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { featText as ownFeatText, optionTexts, talkHints } from '../../../texts/ru/features/index.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
@@ -263,10 +264,11 @@ function castButtons(ctx, x, box) {
                     return;
                 }
                 const spent = cmd.slot ? ` Потрачена ячейка ${roman(cmd.slot)} круга.` : '';
-                const surge = ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.surgeAsk) ? ' Если мастер попросит, бросьте к20 на волну дикой магии.' : '';
-                out.textContent = `${rec.n}: наложено.${spent}${surge}`;
+                out.textContent = `${rec.n}: наложено.${spent}`;
                 ctx.redraw();
                 fill();
+                if ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.surgeAsk)
+                    out.append(surgeAsk(ctx));
             });
             go.textContent = label;
             wrap.append(go);
