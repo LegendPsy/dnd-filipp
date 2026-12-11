@@ -11,7 +11,7 @@ export const aarakocra = {
   speed: { walk: 25, fly: 50 }, asi: { dex: 2, wis: 1 }, langs: ['common', 'auran', 'aarakocra'],
   feats: [
     { id: 'flight', n: 'Полёт', en: 'Flight', note: 'полёт 50 футов, только пока вы не носите средний или тяжёлый доспех' },
-    { id: 'talons', n: 'Когти', en: 'Talons', note: 'безоружный удар когтями: рубящий урон 1к4' },
+    { id: 'talons', n: 'Когти', en: 'Talons', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.slash' }], note: 'безоружный удар когтями: рубящий урон 1к4' },
   ],
 };
 
@@ -129,7 +129,7 @@ export const minotaur = {
   id: 'minotaur', n: 'Минотавр', en: 'Minotaur', book: 'ggr', ...M,
   speed: { walk: 30 }, asi: { str: 2, con: 1 }, langs: ['common', 'minotaur'],
   feats: [
-    { id: 'horns', n: 'Рога', en: 'Horns', note: 'безоружный удар рогами: колющий урон 1к6 + мод. Силы' },
+    { id: 'horns', n: 'Рога', en: 'Horns', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.pierce' }], note: 'безоружный удар рогами: колющий урон 1к6 + мод. Силы' },
     {
       id: 'goring-rush', n: 'Пронзающий натиск', en: 'Goring Rush',
       acts: [{ id: 'goring-rush', cost: 'bonus', note: 'сразу после Рывка, если вы переместились хотя бы на 20 футов: рукопашная атака рогами' }],
@@ -151,7 +151,7 @@ export const centaur = {
       id: 'charge', n: 'Разбег', en: 'Charge',
       acts: [{ id: 'charge', cost: 'bonus', note: 'после того как вы переместились хотя бы на 30 футов к цели и попали по ней рукопашной атакой оружием: ещё одна атака копытами' }],
     },
-    { id: 'hooves', n: 'Копыта', en: 'Hooves', note: 'безоружный удар копытами: дробящий урон 1к4 + мод. Силы' },
+    { id: 'hooves', n: 'Копыта', en: 'Hooves', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.blunt' }], note: 'безоружный удар копытами: дробящий урон 1к4 + мод. Силы' },
     { id: 'equine-build', n: 'Лошадиное телосложение', en: 'Equine Build', mods: [{ k: 'carry.mul', v: 2 }], note: 'лазание руками и ногами стоит 4 дополнительных фута за фут вместо 1' },
   ],
   choose: [{ id: 'centaur-survivor', n: 'Уцелевший', from: { skills: ['animals', 'medicine', 'nature', 'survival'] } }],
@@ -163,7 +163,7 @@ export const leonin = {
   speed: { walk: 35 }, asi: { con: 2, str: 1 }, langs: ['common', 'leonin'],
   feats: [
     dark('leonin'),
-    { id: 'leonin-claws', n: 'Когти', en: 'Claws', note: 'безоружный удар когтями: рубящий урон 1к4 + мод. Силы' },
+    { id: 'leonin-claws', n: 'Когти', en: 'Claws', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.slash' }], note: 'безоружный удар когтями: рубящий урон 1к4 + мод. Силы' },
     {
       id: 'daunting-roar', n: 'Устрашающий рёв', en: 'Daunting Roar',
       acts: [{
@@ -180,7 +180,7 @@ export const satyr = {
   id: 'satyr', n: 'Сатир', en: 'Satyr', book: 'mot', size: 'medium', type: 'fey',
   speed: { walk: 35 }, asi: { cha: 2, dex: 1 }, langs: ['common', 'sylvan'],
   feats: [
-    { id: 'ram', n: 'Таран', en: 'Ram', note: 'безоружный удар головой и рогами: дробящий урон 1к4 + мод. Силы' },
+    { id: 'ram', n: 'Таран', en: 'Ram', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.blunt' }], note: 'безоружный удар головой и рогами: дробящий урон 1к4 + мод. Силы' },
     { id: 'satyr-magic-resistance', n: 'Сопротивление магии', en: 'Magic Resistance', mods: [{ k: 'adv.save', if: 'vs:spell' }, { k: 'adv.save', if: 'vs:magic' }] },
     { id: 'mirthful-leaps', n: 'Зрелищные прыжки', en: 'Mirthful Leaps', note: 'к дальности и высоте прыжка прибавляется к8 футов (даже с места)' },
     skills('reveler', 'Гуляка', 'Reveler', ['performance', 'persuasion']),

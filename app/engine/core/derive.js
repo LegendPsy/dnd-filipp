@@ -872,8 +872,10 @@ export function derive(hero, rulesIn, opt = {}) {
     // Боевые искусства: Ловкость вместо Силы и своя кость; unarmed.ab.<хар> — ещё характеристика на выбор (Руки астрального «я»: Мудрость)
     const abOpts = ['str', ...(martialDie ? ['dex'] : []), ...D.ABILITIES.filter((a) => flag(`unarmed.ab.${a}`))];
     const uab = abOpts.reduce((best, a) => (mod[a] > mod[best] ? a : best), 'str');
+    // природное оружие рас (когти, рога, укус): свой вид урона вместо дробящего
+    const ut = Object.keys(D.DAMAGE).find((t) => flag(`unarmed.type.${t}`)) || 'blunt';
     /** @type {RollCtx} */
-    const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: ['blunt'] };
+    const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: [ut] };
     const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
     const ud = Math.max(most('unarmed.die', ctx) ?? 0, martialDie ?? 0) || undefined;
     attacks.push({
@@ -882,11 +884,19 @@ export function derive(hero, rulesIn, opt = {}) {
       // кость безоружного удара («Рукопашный бой»: к6, без оружия и щита к8; Боевые искусства монаха); без неё урон 1 + Сила
       dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
         : diceText({ dice: [], k: Math.max(0, 1 + mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
-      t: 'blunt', crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
+      t: ut, crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
       ...withExtra(extraDice(keys, ctx)),
     });
   }
   // заклинания с атакой или уроном
+  /** Дальность заклинания с прибавкой умения (Таинственное копьё): больше записанной — число, иначе нет. @param {string} id @param {RollCtx} ctx */
+  const farOf = (id, ctx) => {
+    const base = rules.spells.get(id)?.range;
+    const m = bag.get('spell.range', ctx, hpOk).reduce((/** @type {number} */ a, /** @type {any} */ e) => Math.max(a, val(e)), 0);
+    return m > (typeof base === 'number' ? base : 0) ? m : undefined;
+  };
+  /** @param {any} s @param {any} rec @returns {RollCtx} */
+  const ctxOf = (s, rec) => ({ spell: true, spellId: s.id, cls: s.cls, lvl: rec.lvl, school: rec.school });
   for (const s of spellList) {
     const rec = rules.spells.get(s.id);
     if (!rec || !(rec.atk || rec.dmg)) continue;
@@ -906,7 +916,8 @@ export function derive(hero, rulesIn, opt = {}) {
     attacks.push({
       with: s.id, kind: 'spell', cls: s.cls, lvl: rec.lvl, range,
       hit: rec.atk ? s.atk : undefined,
-      dc: rec.save ? s.dc : undefined, save: rec.save?.ab, half: rec.save?.half,
+      dc: rec.save ? s.dc : undefined, save: rec.save?.ab, half: rec.save?.half || (rec.lvl === 0 && rec.save && rec.dmg && flag('save.half.cantrip')) || undefined,
+      far: farOf(s.id, ctxOf(s, rec)),
       dmg: dmg.map((/** @type {any} */ d) => d.d).join(' + ') || undefined,
       t: dmg.length === 1 ? dmg[0].t : dmg.map((/** @type {any} */ d) => d.t),
       rep: rep ?? undefined,

@@ -848,7 +848,8 @@ export function derive(hero, rulesIn, opt = {}) {
     {
         const abOpts = ['str', ...(martialDie ? ['dex'] : []), ...D.ABILITIES.filter((a) => flag(`unarmed.ab.${a}`))];
         const uab = abOpts.reduce((best, a) => (mod[a] > mod[best] ? a : best), 'str');
-        const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: ['blunt'] };
+        const ut = Object.keys(D.DAMAGE).find((t) => flag(`unarmed.type.${t}`)) || 'blunt';
+        const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: [ut] };
         const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
         const ud = Math.max((_66 = most('unarmed.die', ctx)) !== null && _66 !== void 0 ? _66 : 0, martialDie !== null && martialDie !== void 0 ? martialDie : 0) || undefined;
         attacks.push({
@@ -856,10 +857,17 @@ export function derive(hero, rulesIn, opt = {}) {
             hit: mod[uab] + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
             dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
                 : diceText({ dice: [], k: Math.max(0, 1 + mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
-            t: 'blunt', crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
+            t: ut, crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
             ...withExtra(extraDice(keys, ctx)),
         });
     }
+    const farOf = (id, ctx) => {
+        var _a;
+        const base = (_a = rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.range;
+        const m = bag.get('spell.range', ctx, hpOk).reduce((a, e) => Math.max(a, val(e)), 0);
+        return m > (typeof base === 'number' ? base : 0) ? m : undefined;
+    };
+    const ctxOf = (s, rec) => ({ spell: true, spellId: s.id, cls: s.cls, lvl: rec.lvl, school: rec.school });
     for (const s of spellList) {
         const rec = rules.spells.get(s.id);
         if (!rec || !(rec.atk || rec.dmg))
@@ -879,7 +887,8 @@ export function derive(hero, rulesIn, opt = {}) {
         attacks.push({
             with: s.id, kind: 'spell', cls: s.cls, lvl: rec.lvl, range,
             hit: rec.atk ? s.atk : undefined,
-            dc: rec.save ? s.dc : undefined, save: (_67 = rec.save) === null || _67 === void 0 ? void 0 : _67.ab, half: (_68 = rec.save) === null || _68 === void 0 ? void 0 : _68.half,
+            dc: rec.save ? s.dc : undefined, save: (_67 = rec.save) === null || _67 === void 0 ? void 0 : _67.ab, half: ((_68 = rec.save) === null || _68 === void 0 ? void 0 : _68.half) || (rec.lvl === 0 && rec.save && rec.dmg && flag('save.half.cantrip')) || undefined,
+            far: farOf(s.id, ctxOf(s, rec)),
             dmg: dmg.map((d) => d.d).join(' + ') || undefined,
             t: dmg.length === 1 ? dmg[0].t : dmg.map((d) => d.t),
             rep: rep !== null && rep !== void 0 ? rep : undefined,

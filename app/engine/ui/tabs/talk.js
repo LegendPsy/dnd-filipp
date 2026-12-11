@@ -259,7 +259,7 @@ function spellCard(ctx, x) {
 function spellSheet(ctx, x) {
   const { rec } = x;
   const t = spellTexts[rec.id];
-  const f = spellFacts(rec);
+  const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
   ctx.drawer.show({
     title: rec.n, sub: [rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean).join(' · '),
     body: (box) => {

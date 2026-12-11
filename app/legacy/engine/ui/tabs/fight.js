@@ -1003,6 +1003,7 @@ function atkSheet(ctx, a) {
     ctx.drawer.show({
         title: name, sub,
         body: (box) => {
+            var _a, _b;
             const facts = el('dl', 'tk-facts');
             const fact = (k, v) => { if (v)
                 facts.append(el('dt', '', k), el('dd', '', v)); };
@@ -1017,7 +1018,7 @@ function atkSheet(ctx, a) {
                 fact('Свойства', (a.props || []).map((p) => PROPS[p] || p).join(', '));
             }
             if (rec) {
-                const f = spellFacts(rec);
+                const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
                 fact('Время', f.time);
                 fact('Дальность', f.range);
                 fact('Длительность', f.dur);
@@ -1636,7 +1637,7 @@ function actHint(ctx, a) {
     return COST_WORDS[a.cost] || '';
 }
 function moreCard(ctx, x) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const b = btn('ft-card', () => (x.kind === 'spell' ? spellSheet(ctx, x) : actSheet(ctx, x.act)));
     const n = el('span', 'ft-card-n');
     const sign = costSign(x.cost);
@@ -1649,14 +1650,14 @@ function moreCard(ctx, x) {
         n.append(el('span', 'ft-card-nm', x.rec.n));
         const tags = [x.rec.lvl ? '' : 'заговор', x.rec.conc ? 'концентрация' : '', x.sp.how === 'innate' && x.sp.res ? (((_a = ctx.sheet.res[x.sp.res]) === null || _a === void 0 ? void 0 : _a.left) ? 'раз до отдыха' : 'потрачено') : '',
             x.rec.time === 'reaction' && x.rec.when ? `когда ${[].concat(x.rec.when).map((w) => TRIG_SHORT[w] || '').filter(Boolean)[0] || 'нужно'}` : ''].filter(Boolean);
-        const f = spellFacts(x.rec);
+        const f = spellFacts(x.rec, (_c = (_b = ctx.sheet.attacks) === null || _b === void 0 ? void 0 : _b.find((a) => a.with === x.rec.id)) === null || _c === void 0 ? void 0 : _c.far);
         b.append(n, el('span', 'ft-card-h', tags.join(' · ') || (x.rec.dur === 'inst' ? f.range : f.dur)));
     }
     else {
         b.dataset.act = x.act.id;
         n.append(el('span', 'ft-card-nm', actN(x.act)));
         b.append(n, el('span', 'ft-card-h', actHint(ctx, x.act)));
-        const r = x.act.res ? (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[x.act.res] : null;
+        const r = x.act.res ? (_d = ctx.sheet.res) === null || _d === void 0 ? void 0 : _d[x.act.res] : null;
         if ((r && !r.left) || (x.act.item && x.act.spell && !spellReady(ctx, x.act)))
             b.classList.add('is-spent');
     }
@@ -1677,8 +1678,9 @@ function moreAllSheet(ctx, list) {
     });
 }
 function spellSheet(ctx, x) {
+    var _a, _b;
     const { rec, sp } = x;
-    const f = spellFacts(rec);
+    const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
     ctx.drawer.show({
         title: rec.n, sub: [rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
         body: (box) => {
@@ -1752,11 +1754,11 @@ function actSheet(ctx, a, note) {
     });
 }
 function itemSpellSheet(ctx, a, note) {
-    var _a;
+    var _a, _b, _c;
     const rec = ctx.rules.spells.get(a.spell);
-    const f = spellFacts(rec);
+    const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
     ctx.drawer.show({
-        title: a.n, sub: [(_a = a.src) === null || _a === void 0 ? void 0 : _a.n, COST_WORDS[a.cost] || f.time].filter(Boolean).join(' · '),
+        title: a.n, sub: [(_c = a.src) === null || _c === void 0 ? void 0 : _c.n, COST_WORDS[a.cost] || f.time].filter(Boolean).join(' · '),
         body: (box) => {
             var _a, _b;
             if (note)
