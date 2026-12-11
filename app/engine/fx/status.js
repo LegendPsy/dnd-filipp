@@ -111,6 +111,18 @@ export const ANSWER = {
   'foe.name': { how: 'number' },
   'foe.down': { how: 'number' },
   'foe.off': { how: 'number' },
+  // «Поле боя»: хиты, состояния и правка врагов и союзников — числа и слова на медальонах; картинки — этап G
+  'foe.set': { how: 'number' },
+  'foe.hp': { how: 'number' },
+  'foe.cond': { how: 'number' },
+  'ally.add': { how: 'number' },
+  'ally.set': { how: 'number' },
+  'ally.off': { how: 'number' },
+  'ally.hp': { how: 'number' },
+  'ally.cond': { how: 'number' },
+  'ally.eff': { how: 'number' },
+  // урон зоны по врагу: число в записке; картинка зоны — этап G
+  zone: { how: 'number', later: true },
   mark: { how: 'number', later: true },
   time: { how: 'number' },
   undo: { how: 'number' },
