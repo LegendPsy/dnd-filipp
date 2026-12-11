@@ -255,6 +255,11 @@ export const MODS = [
     ['crit.dice', 'add', 'лишние кости оружия при критическом попадании'],
     ['attacks', 'max', 'сколько атак за действие Атака'],
     ['dmg.reroll', 'max', 'перебросить кости урона с выпавшим не больше числа'],
+    ['power.attack', 'flag', 'перед атакой можно взять −5 к броску ради +10 к урону при попадании (Мастер большого оружия, Меткий стрелок)'],
+    ['dmg.savage', 'flag', 'раз в ход перебросить кости урона оружия и взять любой итог (Дикий атакующий)'],
+    ['ac.dex.medium', 'max', 'сколько Ловкости идёт в КД в среднем доспехе (Мастер средних доспехов: 3)'],
+    ['stealth.armor.medium', 'flag', 'средний доспех не даёт помехи на Скрытность'],
+    ['cover.ignore', 'flag', 'атака не замечает укрытия на половину и на три четверти (Меткий стрелок, Меткие заклинания)'],
     ['dmg.die.min', 'max', 'кость урона ниже числа считается этим числом'],
     ['dmg.taken', 'add', 'прибавка к полученному урону (минус — урон меньше)'],
     ['dmg.offhand.mod', 'flag', 'к урону второй рукой прибавляется модификатор характеристики'],
@@ -320,7 +325,7 @@ export const ROLLS = ['save', 'check', 'skill', 'attack', 'attacked', 'init', 'c
 export const IF = {
     armor: { kind: 'core', values: ['none', 'light', 'medium', 'heavy', 'any'], n: 'какой доспех надет' },
     shield: { kind: 'core', values: null, n: 'держит щит' },
-    wield: { kind: 'core', values: ['melee', 'ranged', 'one', 'two', 'none'], n: 'что в руках' },
+    wield: { kind: 'core', values: ['melee', 'ranged', 'one', 'two', 'dual', 'none'], n: 'что в руках (dual — рукопашное оружие в каждой руке)' },
     weapon: { kind: 'core', values: WEAPON_PROPS, n: 'свойство оружия этой атаки' },
     atk: { kind: 'core', values: ['melee', 'ranged', 'weapon', 'spell', 'unarmed'], n: 'вид этой атаки' },
     ab: { kind: 'core', values: [...ABILITIES], n: 'характеристика этого броска' },
@@ -404,6 +409,7 @@ export const TAGS = {
     lie: 'понять, лжёт ли существо (Слух на обман)',
     lift: 'толкать, тянуть, поднимать или ломать предметы (Аспект медведя)',
     visible: 'эффект, который вы видите: ловушки, заклинания (Чувство опасности варвара)',
+    'unmounted-smaller': 'пешее существо меньше вашего скакуна, а вы верхом (Верховой боец)',
 };
 export const TRIGGERS = {
     hit: 'по вам попала атака',
@@ -490,7 +496,7 @@ export const COMMANDS = {
     'roll.init': { n: 'инициатива', f: { adv: 'int?' } },
     'roll.death': { n: 'спасбросок от смерти', f: {} },
     'roll.free': { n: 'просто бросок костей', f: { dice: 'str' } },
-    attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', add: 'list?', foe: 'str?', ray: 'bool?', rays: 'list?', from: 'int?' } },
+    attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', add: 'list?', foe: 'str?', ray: 'bool?', rays: 'list?', from: 'int?', power: 'bool?', savage: 'bool?' } },
     reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
     cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', opts: 'obj?', one: 'bool?' } },
     use: { n: 'использовать умение (Act)', f: { act: 'id', opts: 'obj?' } },

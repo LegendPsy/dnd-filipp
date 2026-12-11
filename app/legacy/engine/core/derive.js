@@ -67,6 +67,8 @@ export function derive(hero, rulesIn, opt = {}) {
         wield.add('two');
     else if (heldWeapons.length === 1)
         wield.add('one');
+    if (heldWeapons.some((x) => x.it.eq === 'main' && x.weapon.range === 'melee') && heldWeapons.some((x) => x.it.eq === 'off' && x.weapon.range === 'melee'))
+        wield.add('dual');
     const itemOn = (x) => {
         var _a;
         const r = x.rec;
@@ -457,7 +459,7 @@ export function derive(hero, rulesIn, opt = {}) {
             walkPenalty = 10;
             warn.push(`heavy-armor-str:${x.it.uid}`);
         }
-        if (x.armor.stealth === 'dis')
+        if (x.armor.stealth === 'dis' && !(x.armor.cat === 'medium' && flag('stealth.armor.medium')))
             synth('dis.skill-stealth', src);
     }
     const half = flag('check.half');
@@ -547,11 +549,13 @@ export function derive(hero, rulesIn, opt = {}) {
             senses[m[1]] += sum(k);
     }
     const ac = (() => {
+        var _a;
         const parts = [];
         let base;
         if (armorIt) {
             const a = armorIt.armor;
-            const dex = a.dex === true ? mod.dex : typeof a.dex === 'number' ? Math.min(mod.dex, a.dex) : 0;
+            const cap = typeof a.dex === 'number' && a.cat === 'medium' ? Math.max(a.dex, (_a = most('ac.dex.medium')) !== null && _a !== void 0 ? _a : 0) : a.dex;
+            const dex = cap === true ? mod.dex : typeof cap === 'number' ? Math.min(mod.dex, cap) : 0;
             base = a.ac + dex;
             parts.push({ what: 'armor', v: a.ac, src: { uid: armorIt.it.uid, id: armorIt.it.id } });
             if (dex)
@@ -843,6 +847,8 @@ export function derive(hero, rulesIn, opt = {}) {
             crit: Math.min(critRange, ...loc.filter((e) => e.k === 'crit.range').map(val)), critDice: sum('crit.dice', ctx) + locSum('crit.dice'),
             magic: !!((_65 = x.rec) === null || _65 === void 0 ? void 0 : _65.magic) || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
             ...withExtra(extraDice(['all', 'weapon', range, `${range}-weapon`], ctx)),
+            ...(flag('power.attack', ctx) ? { power: true } : {}),
+            ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
         });
     }
     {
@@ -859,6 +865,7 @@ export function derive(hero, rulesIn, opt = {}) {
                 : diceText({ dice: [], k: Math.max(0, 1 + mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
             t: ut, crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
             ...withExtra(extraDice(keys, ctx)),
+            ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
         });
     }
     const farOf = (id, ctx) => {

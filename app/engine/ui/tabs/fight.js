@@ -1036,7 +1036,7 @@ function foeLine(ctx) {
 
 /**
  * Оружие: бросок атаки → мастер говорит «попал» или «мимо».
- * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number}} base
+ * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number, power?: boolean}} base
  */
 function hitStep(ctx, flow, a, base) {
   flow.replaceChildren();
@@ -1044,6 +1044,11 @@ function hitStep(ctx, flow, a, base) {
   flow.append(modeRow(ctx, redo));
   const fl = foeLine(ctx);
   if (fl) flow.append(el('p', 'drawer-foot', fl));
+  // Мастер большого оружия, Меткий стрелок: −5 к атаке ради +10 к урону; выбор идёт и в бросок урона (base.power)
+  if (a.power) flow.append(toggleCard('−5 к атаке, +10 к урону', 'Мастер большого оружия или Меткий стрелок: решите до броска', !!base.power, (on) => {
+    if (on) base.power = true; else delete base.power;
+    redo();
+  }));
   const out = el('div', 'ft-note');
   const go = btn('go', () => {
     const foe = pickedFoe(ctx);
@@ -1057,8 +1062,28 @@ function hitStep(ctx, flow, a, base) {
     const roll = logOf(ctx, r.out.attack?.roll);
     hitResult(ctx, flow, a, base, roll);
   });
-  go.textContent = `Бросить атаку ${signed(a.hit)}`;
+  go.textContent = `Бросить атаку ${signed(a.hit - (base.power ? 5 : 0))}`;
   flow.append(go, out);
+}
+
+/**
+ * Переключатель-карточка «включено / нет» в шторке (как добавки после попадания).
+ * @param {string} title @param {string} note @param {boolean} on @param {(on: boolean) => void} set
+ */
+function toggleCard(title, note, on, set) {
+  let v = on;
+  const card = btn('ft-offer ft-add-o', () => {
+    v = !v;
+    card.classList.toggle('is-on', v);
+    card.setAttribute('aria-pressed', String(v));
+    set(v);
+  });
+  card.setAttribute('aria-pressed', String(v));
+  if (v) card.classList.add('is-on');
+  const t = el('span', 'ft-offer-t');
+  t.append(el('b', '', title), el('span', '', note));
+  card.append(el('i', 'ft-tick'), t);
+  return card;
 }
 
 /** Итог броска попадания и вопрос мастеру. @param {any} roll */
@@ -1114,17 +1139,20 @@ function byWords(by) {
 
 /**
  * После попадания: что можно добавить (кары, Скрытая атака, приёмы) и урон одним броском.
- * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number}} base @param {boolean} crit
+ * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number, power?: boolean}} base @param {boolean} crit
  */
 function dmgStep(ctx, flow, a, base, crit) {
   flow.replaceChildren();
   const foe = pickedFoe(ctx);
   const o = offers(ctx.hero, { t: 'my-hit', with: base.with, crit, ...(foe ? { foe } : {}) }, ctx.rules);
   const chosen = addPicker(flow, o);
+  // Дикий атакующий: раз в ход кости урона оружия дважды, берётся лучшее
+  let savage = false;
+  if (a.savage) flow.append(toggleCard('Дикий атакующий', 'Перебросить кости урона оружия и взять лучшее. Раз в ход', false, (on) => { savage = on; }));
   const out = el('div', 'ft-note');
   const go = btn('go', () => {
     const add = o.list.filter((x) => chosen.has(x.id)).map((x) => x.cmd);
-    const cmd = { t: 'attack', ...base, mode: crit ? 'crit' : 'dmg', ...(foe ? { foe } : {}), ...(add.length ? { add } : {}) };
+    const cmd = { t: 'attack', ...base, mode: crit ? 'crit' : 'dmg', ...(foe ? { foe } : {}), ...(add.length ? { add } : {}), ...(savage ? { savage: true } : {}) };
     const send = (/** @type {any} */ c) => {
       const r = ctx.play(c);
       if (r.no) {
@@ -1264,7 +1292,7 @@ function wayRow(ctx, key, label, redo) {
 /**
  * Лучи заклинания: брошенные попадания списком, игрок отмечает попавшие (крит попал сам, 1 на кубике — мимо);
  * «по одному» — кнопка следующего луча, перед ним можно сменить преимущество. Потом урон попавших.
- * @param {any} ctx @param {HTMLElement} flow @param {{with: string, slot?: number}} base @param {number} n сколько лучей
+ * @param {any} ctx @param {HTMLElement} flow @param {{with: string, slot?: number, power?: boolean}} base @param {number} n сколько лучей
  * @param {any[]} rolls уже брошенные атаки (все сразу — все) @param {boolean} surge
  */
 function raysStep(ctx, flow, base, n, rolls, surge) {
@@ -1346,7 +1374,7 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
 
 /**
  * Урон попавших лучей: добавки после попадания (к первому лучу), потом все разом одним шагом или по лучу за нажатие.
- * Крит — у своего луча. @param {any} ctx @param {HTMLElement} flow @param {{with: string, slot?: number}} base
+ * Крит — у своего луча. @param {any} ctx @param {HTMLElement} flow @param {{with: string, slot?: number, power?: boolean}} base
  * @param {Array<{i: number, crit: boolean}>} hits @param {'all'|'one'} way
  */
 function raysDmg(ctx, flow, base, hits, way) {
