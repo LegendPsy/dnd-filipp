@@ -5,7 +5,7 @@
 // Надеть и взять в руки — на вкладке «Экипировка» (tabs/gear.js).
 // Вещи берутся из правил (rules/2014/items); своя вещь — по названию.
 
-import { DAMAGE, COINS } from '../../format/dict.js';
+import { DAMAGE, COINS, BOOKS } from '../../format/dict.js';
 import { sellPrice } from '../../core/things.js';
 import { icon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, COIN_WORDS } from '../words.js';
@@ -673,44 +673,198 @@ const ADD_CATS = [
   { id: 'pack', n: 'Наборы', has: (/** @type {any} */ r) => r.cat === 'pack' },
 ];
 
-/** Шторка «Добавить вещь»: поиск по названию, разделы, своя вещь. */
-function addSheet(ctx) {
-  let q = '';
-  let cat = 'all';
+/** Строка поиска: без регистра, «ё» как «е», апостроф не мешает («Player's» и «players» одно и то же). @param {string} s */
+export const normFind = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[’'`]/g, '');
+
+const COLLATOR = new Intl.Collator('ru');
+
+/** Условия последнего поиска (для «Назад к списку»). @type {{q: string, cat: string, rarity: string, attune: string, book: string, price: string} | null} */
+let LAST_FIND = null;
+
+/**
+ * Книги, чьи вещи не видны в списках и фильтрах (спойлеры мастера): находятся только по набранному названию.
+ * Чтобы показывать их везде, как остальные, сделайте список пустым.
+ * @type {string[]}
+ */
+export const HIDDEN_BOOKS = ['adv-g'];
+
+/** Сколько вещей показывать за раз: список из 1616 вещей не рисуется целиком. */
+const PAGE = 40;
+
+/** Цена: корзины для фильтра (в медных, верхняя граница не входит). */
+const PRICES = [
+  { id: 'none', n: 'Цены в книге нет', has: (/** @type {number|undefined} */ c) => c === undefined },
+  { id: 'p1', n: 'Меньше золотой', has: (/** @type {number|undefined} */ c) => c !== undefined && c < 100 },
+  { id: 'p2', n: 'От 1 до 10 золотых', has: (/** @type {number|undefined} */ c) => c !== undefined && c >= 100 && c < 1000 },
+  { id: 'p3', n: 'От 10 до 100 золотых', has: (/** @type {number|undefined} */ c) => c !== undefined && c >= 1000 && c < 10000 },
+  { id: 'p4', n: 'От 100 до 1000 золотых', has: (/** @type {number|undefined} */ c) => c !== undefined && c >= 10000 && c < 100000 },
+  { id: 'p5', n: 'От 1000 золотых', has: (/** @type {number|undefined} */ c) => c !== undefined && c >= 100000 },
+];
+
+/** Редкость для фильтра: по порядку силы. */
+const RARITIES = ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact', 'varies', 'unknown'];
+
+/** @type {WeakMap<object, any[]>} */
+const FIND_CACHE = new WeakMap();
+
+/**
+ * Список вещей для поиска: один раз на правила, уже по алфавиту, с готовой строкой для поиска (русское и английское имя).
+ * @param {Map<string, any>} items
+ * @returns {Array<{r: any, nm: string, hay: string, cp: number|undefined}>}
+ */
+export function findIndex(items) {
+  let idx = FIND_CACHE.get(items);
+  if (!idx) {
+    idx = [...items.values()].map((r) => ({ r, nm: normFind(r.n), hay: normFind(`${r.n} ${r.en ?? ''}`), cp: r.cost ? costCopper(r.cost) : undefined }))
+      .sort((a, b) => COLLATOR.compare(a.r.n, b.r.n));
+    FIND_CACHE.set(items, idx);
+  }
+  return idx;
+}
+
+/**
+ * Поиск и фильтры «Добавить вещь». Все условия сразу; пустое условие ничего не отсеивает.
+ * @param {Array<{r: any, nm: string, hay: string, cp: number|undefined}>} idx
+ * @param {{q?: string, cat?: string, rarity?: string, attune?: string, book?: string, price?: string}} f
+ */
+export function findItems(idx, f) {
+  const words = normFind(f.q ?? '').split(/\s+/).filter(Boolean);
+  const want = ADD_CATS.find((c) => c.id === f.cat) || ADD_CATS[0];
+  const price = PRICES.find((p) => p.id === f.price);
+  const q = words.join(' ');
+  /** Точное название выше, потом начало названия, потом слово с начала, потом остальное; внутри — по алфавиту. */
+  const rank = (/** @type {string} */ nm) => (nm === q ? 0 : nm.startsWith(q) ? 1 : words.every((w) => nm.split(/[\s(),:-]+/).some((x) => x.startsWith(w))) ? 2 : 3);
+  const hits = idx.filter(({ r, hay, cp }) => {
+    if (!words.length && HIDDEN_BOOKS.includes(r.book)) return false;
+    if (!want.has(r)) return false;
+    if (f.rarity && r.magic?.rarity !== f.rarity) return false;
+    if (f.attune === 'yes' && !r.magic?.attune) return false;
+    if (f.attune === 'no' && !(r.magic && !r.magic.attune)) return false;
+    if (f.book && r.book !== f.book) return false;
+    if (price && !price.has(cp)) return false;
+    return words.every((w) => hay.includes(w));
+  });
+  return words.length ? hits.map((h) => ({ h, k: rank(h.nm) })).sort((a, b) => a.k - b.k).map((x) => x.h) : hits;
+}
+
+/** Подпись строки поиска: вид, редкость, настройка, цена, вес. @param {any} ctx @param {any} r @param {string} q */
+function pickHint(ctx, r, q) {
+  const bits = [];
+  if (r.magic) {
+    bits.push(r.magic.rarity === 'unknown' ? 'волшебная' : RARITY_WORDS[r.magic.rarity] || 'волшебная');
+    if (r.magic.attune) bits.push('настройка');
+  } else bits.push(CAT_WORDS[r.cat] || '');
+  if (r.base) bits.push('основа на выбор');
+  const c = costWords(r.cost);
+  if (c) bits.push(c);
+  const w = recWeight(ctx, r);
+  if (w) bits.push(pounds(w));
+  // нашли по английскому имени: показываем его, чтобы было видно, почему вещь в списке
+  if (r.en && /[a-z]/.test(q)) bits.push(r.en);
+  return bits.filter(Boolean).join(' · ');
+}
+
+/** Шторка «Добавить вещь»: поиск по русскому и английскому имени, вид, редкость, настройка, книга, цена, своя вещь. */
+function addSheet(ctx, keep = false) {
+  // «Назад к списку» из вещи возвращает те же условия поиска; новое открытие начинает с чистого
+  const f = keep && LAST_FIND ? { ...LAST_FIND } : { q: '', cat: '', rarity: '', attune: '', book: '', price: '' };
+  LAST_FIND = f;
+  const idx = findIndex(ctx.rules.items);
   ctx.drawer.show({
     title: 'Добавить вещь',
-    sub: `${ctx.rules.items.size ?? [...ctx.rules.items.values?.() ?? []].length} вещей из правил`,
+    sub: `${num(idx.length)} ${plural(idx.length, 'вещь', 'вещи', 'вещей')} из правил`,
     body: (box) => {
+      // сверху остаётся на месте только поиск и сколько нашлось: список под ним прокручивается
+      const top = el('div', 'bg-filters');
       const find = /** @type {HTMLInputElement} */ (el('input', 'bg-find'));
       find.type = 'search';
-      find.placeholder = 'Название, например «верёвка»';
-      find.setAttribute('aria-label', 'Найти вещь по названию');
-      const chips = el('div', 'tk-chips bg-cats');
+      find.placeholder = 'Название по-русски или по-английски';
+      find.setAttribute('aria-label', 'Найти вещь по названию, русскому или английскому');
+      find.autocomplete = 'off';
+      find.value = f.q;
+      const stat = el('div', 'bg-stat');
+      const found = el('span', 'bg-found');
+      const reset = btn('bg-reset', () => {
+        Object.assign(f, { q: '', cat: '', rarity: '', attune: '', book: '', price: '' });
+        find.value = '';
+        for (const s of sels) s.value = '';
+        for (const s of sels) s.classList.remove('is-on');
+        fill(true);
+      });
+      reset.textContent = 'Сбросить всё';
+      const toggle = btn('bg-fbtn', () => {
+        const open = grid.hidden;
+        grid.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+      });
+      toggle.setAttribute('aria-expanded', 'false');
+      const active = () => [f.cat, f.rarity, f.attune, f.book, f.price].filter(Boolean).length;
+      stat.append(found, reset, toggle);
+      top.append(find, stat);
+
+      // пять списков выбора: у телефона свой родной выбор из списка, ничего рисовать не нужно
+      /** @type {HTMLSelectElement[]} */
+      const sels = [];
+      const grid = el('div', 'bg-sels');
+      grid.hidden = true;
+      /** @param {'cat'|'rarity'|'attune'|'book'|'price'} key @param {string} label @param {Array<[string,string]>} opts @param {string} [any] */
+      const select = (key, label, opts, any = 'Любая') => {
+        const wrap = el('label', key === 'cat' ? 'bg-sel bg-sel-wide' : 'bg-sel');
+        wrap.append(el('span', 'bg-sel-l', label));
+        const s = /** @type {HTMLSelectElement} */ (el('select', 'bg-sel-s'));
+        s.dataset.key = key;
+        s.append(new Option(any, ''), ...opts.map(([v, n]) => new Option(n, v)));
+        s.value = f[key];
+        s.classList.toggle('is-on', !!s.value);
+        s.addEventListener('change', () => { f[key] = s.value; s.classList.toggle('is-on', !!s.value); fill(true); });
+        sels.push(s);
+        wrap.append(s);
+        grid.append(wrap);
+      };
+      select('cat', 'Вид', ADD_CATS.filter((c) => c.id !== 'all').map((c) => [c.id, c.n]), 'Любой');
+      select('rarity', 'Редкость', RARITIES.map((id) => [id, (RARITY_WORDS[id][0].toUpperCase() + RARITY_WORDS[id].slice(1))]));
+      select('attune', 'Настройка', [['yes', 'Нужна настройка'], ['no', 'Волшебные без настройки']]);
+      /** @type {Map<string, number>} */
+      const byBook = new Map();
+      for (const { r } of idx) if (r.book && !HIDDEN_BOOKS.includes(r.book)) byBook.set(r.book, (byBook.get(r.book) || 0) + 1);
+      const bookName = (/** @type {string} */ b) => /** @type {any} */ (BOOKS)[b]?.n ?? b.toUpperCase();
+      select('book', 'Книга', [...byBook].sort((a, b) => COLLATOR.compare(bookName(a[0]), bookName(b[0]))).map(([b, n]) => [b, `${bookName(b)} · ${n}`]));
+      select('price', 'Цена', PRICES.map((p) => [p.id, p.n]));
+
       const list = el('div', 'bg-pick');
-      const fill = () => {
-        list.replaceChildren();
-        const all = /** @type {any[]} */ ([...ctx.rules.items.values()]);
-        const want = ADD_CATS.find((c) => c.id === cat) || ADD_CATS[0];
-        const words = q.toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean);
-        const found = all.filter((r) => want.has(r) && words.every((w) => r.n.toLowerCase().replace(/ё/g, 'е').includes(w)))
-          .sort((a, b) => a.n.localeCompare(b.n, 'ru'));
-        for (const r of found.slice(0, 60)) {
+      /** @type {any[]} */
+      let hits = [];
+      let shown = 0;
+      const more = btn('go go-soft bg-more', () => { draw(); });
+      /** Дорисовывает следующую порцию. */
+      const draw = () => {
+        more.remove();
+        for (const { r } of hits.slice(shown, shown + PAGE)) {
           const row = btn('bg-pick-r', () => pickSheet(ctx, r));
           row.dataset.id = r.id;
-          row.append(el('span', 'bg-pick-n', r.n),
-            el('small', 'bg-pick-h', [costWords(r.cost), recWeight(ctx, r) ? pounds(recWeight(ctx, r)) : ''].filter(Boolean).join(' · ')));
+          row.append(el('span', 'bg-pick-n', r.n), el('small', 'bg-pick-h', pickHint(ctx, r, normFind(f.q))));
           list.append(row);
         }
-        if (found.length > 60) list.append(el('p', 'drawer-foot', `Ещё ${found.length - 60}: уточните название.`));
-        if (!found.length) list.append(el('p', 'drawer-foot', 'Такой вещи в правилах нет. Впишите её своей ниже.'));
+        shown = Math.min(hits.length, shown + PAGE);
+        if (shown < hits.length) {
+          more.textContent = `Показать ещё ${Math.min(PAGE, hits.length - shown)} из ${num(hits.length - shown)}`;
+          list.append(more);
+        }
       };
-      for (const c of ADD_CATS) {
-        const b = btn('tk-chip', () => { cat = c.id; for (const x of chips.children) x.classList.toggle('is-on', x === b); fill(); });
-        b.textContent = c.n;
-        b.classList.toggle('is-on', c.id === cat);
-        chips.append(b);
-      }
-      find.addEventListener('input', () => { q = find.value; fill(); });
+      /** @param {boolean} [toTop] */
+      const fill = (toTop) => {
+        hits = findItems(idx, f);
+        list.replaceChildren();
+        shown = 0;
+        found.textContent = hits.length ? `Найдено: ${num(hits.length)}` : 'Ничего не найдено';
+        reset.hidden = !(f.q || active());
+        toggle.textContent = active() ? `Фильтры · ${active()}` : 'Фильтры';
+        toggle.classList.toggle('is-on', active() > 0);
+        if (!hits.length) list.append(el('p', 'drawer-foot', 'Такой вещи в правилах нет: сбросьте условия или впишите её своей ниже.'));
+        draw();
+        if (toTop) box.scrollTop = 0;
+      };
+      find.addEventListener('input', () => { f.q = find.value; fill(true); });
       fill();
 
       // своя вещь
@@ -739,7 +893,7 @@ function addSheet(ctx) {
       });
       findIt.textContent = 'Нашёл: положить как неизученную находку';
       own.append(name, findIt, put, out);
-      box.append(find, chips, list, own);
+      box.append(top, grid, list, own);
     },
   });
 }
@@ -780,7 +934,7 @@ function pickSheet(ctx, rec, baseId) {
         box.append(buy);
         if (!plan) box.append(el('p', 'drawer-foot', `Денег на это нет: в кошельке ${num(inCopper(ctx.hero.bag?.money) / 100)} в золоте. Если вещь у вас уже есть, нажмите «Положить в сумку».`));
       }
-      const back = btn('go go-soft', () => addSheet(ctx));
+      const back = btn('go go-soft', () => addSheet(ctx, true));
       back.textContent = 'Назад к списку';
       box.append(put, out, back);
     },
@@ -805,7 +959,7 @@ function baseSheet(ctx, rec) {
         row.append(el('span', 'bg-pick-n', b.n), el('small', 'bg-pick-h', CAT_WORDS[b.cat] || ''));
         list.append(row);
       }
-      const back = btn('go go-soft', () => addSheet(ctx));
+      const back = btn('go go-soft', () => addSheet(ctx, true));
       back.textContent = 'Назад к списку';
       box.append(list, back);
     },
