@@ -669,3 +669,22 @@
 .ft-way-t { font: 500 12px/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
 .ft-ray + .ft-ray { margin-top: 6px; }
 .ft-ray-d { margin: 4px 0 0; }
+
+/* ── «Добавить вещь»: поиск и фильтры (И7) ── */
+.bg-filters { position: sticky; top: 0; z-index: 2; background: var(--drawer-bg); background-attachment: fixed; padding-bottom: 4px; }
+.bg-stat { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; padding-top: 4px; }
+.bg-found { font: 500 13px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.bg-reset { appearance: none; border: 0; background: none; padding: 6px 2px; font: 500 13px/1.2 var(--f-text) !important; color: var(--c-accent) !important; text-decoration: underline; text-underline-offset: 3px; }
+.bg-reset[hidden] { display: none; }
+.bg-fbtn { appearance: none; border: var(--frame-strong); background: none; border-radius: 999px; padding: 7px 14px; min-height: 36px; font: 500 14px/1 var(--f-text) !important; color: var(--c-ink) !important; margin-left: auto; }
+.bg-fbtn.is-on, .bg-fbtn[aria-expanded="true"] { border-color: var(--c-accent); color: var(--c-accent) !important; }
+.bg-stat { gap: 12px; }
+.bg-sels[hidden] { display: none; }
+.bg-sel-wide { grid-column: 1 / -1; }
+.bg-sels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
+.bg-sel { display: grid; gap: 3px; min-width: 0; }
+.bg-sel-l { font: 500 11px/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
+.bg-sel-s { width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; border: var(--frame-strong); background: var(--card-bg); color: var(--c-ink); border-radius: var(--r-card); padding: 8px 10px; font: 400 15px/1.2 var(--f-text); text-overflow: ellipsis; }
+.bg-sel-s.is-on { border-color: var(--c-accent); color: var(--c-accent); }
+.bg-more { margin-top: 4px; }
+.bg-pick-r { text-align: left; }
