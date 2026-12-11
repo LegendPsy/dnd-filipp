@@ -1,0 +1,213 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/tabs/charges.js
+import { evaluate } from '../../format/formula.js';
+import { plural, roman } from '../words.js';
+import { el, btn } from './parts.js';
+import { askNeed, noLine, rollsLine } from './fight.js';
+const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
+export const chargesWord = (n) => `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}`;
+export function itemSpells(ctx, uid) {
+    return (ctx.sheet.acts || []).filter((a) => a.item === uid && a.spell);
+}
+const nPay = (a) => (a.pay || []).find((p) => p.charges === 'n');
+export function spellCost(ctx, a) {
+    var _a, _b;
+    const p = (a.pay || [])[0];
+    if ((p === null || p === void 0 ? void 0 : p.charges) === 'n')
+        return `${p.min}–${p.max} ${plural(p.max, 'заряд', 'заряда', 'зарядов')}, круг растёт`;
+    if ((p === null || p === void 0 ? void 0 : p.charges) !== undefined)
+        return chargesWord(Number(p.charges));
+    const r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[(_b = a.res) !== null && _b !== void 0 ? _b : p === null || p === void 0 ? void 0 : p.res];
+    if (r) {
+        const on = [].concat(r.on || []);
+        const when = on.includes('never') ? 'всего' : on.includes('dawn') ? 'до рассвета' : on.includes('short') ? 'до отдыха' : '';
+        return `${r.max === 1 ? 'раз' : `${r.max} ${plural(r.max, 'раз', 'раза', 'раз')}`} ${when}${(p === null || p === void 0 ? void 0 : p.res) ? ' на всё вместе' : ''} · осталось ${r.left}`;
+    }
+    return 'сколько угодно';
+}
+export function spellReady(ctx, a) {
+    var _a, _b, _c, _d, _e;
+    const p = (a.pay || [])[0];
+    if ((p === null || p === void 0 ? void 0 : p.charges) !== undefined) {
+        const left = (_c = (_b = (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[a.item]) === null || _b === void 0 ? void 0 : _b.left) !== null && _c !== void 0 ? _c : 0;
+        return left >= (p.charges === 'n' ? p.min : Number(p.charges));
+    }
+    const r = (_d = ctx.sheet.res) === null || _d === void 0 ? void 0 : _d[(_e = a.res) !== null && _e !== void 0 ? _e : p === null || p === void 0 ? void 0 : p.res];
+    return !r || r.left > 0;
+}
+function slotAt(a, n, lvl) {
+    if (a.slot === undefined)
+        return lvl;
+    try {
+        return evaluate(String(a.slot), { n });
+    }
+    catch (_a) {
+        return lvl;
+    }
+}
+export function lastWords(last) {
+    if (!last)
+        return '';
+    const head = last.roll !== undefined ? `Последний заряд: на к20 выпало ${last.roll}.` : 'Последний заряд потрачен.';
+    if (last.did === 'gone')
+        return `${head} ${last.n} рассыпается и пропадает: вещи больше нет.`;
+    if (last.did === 'into')
+        return `${head} ${last.n} теряет силу и становится вещью «${last.into}».`;
+    if (last.did === 'gain')
+        return `${head} ${last.n} вспыхивает: вернулось ${chargesWord(last.got)}.`;
+    return `${head} ${last.n} цела, заряды вернутся ${BACK.dawn}.`;
+}
+export function castWords(ctx, a, r) {
+    var _a, _b;
+    const c = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast;
+    const bits = [(c === null || c === void 0 ? void 0 : c.slot) ? `${roman(c.slot)} круг` : '', (c === null || c === void 0 ? void 0 : c.dc) ? `Сл ${c.dc}` : ''].filter(Boolean).join(', ');
+    return [`${a.n}: наложено${bits ? `, ${bits}` : ''}.${rollsLine(ctx, r)}`, lastWords((_b = r.out) === null || _b === void 0 ? void 0 : _b.last)].filter(Boolean).join(' ');
+}
+export function castFlow(ctx, a, out, done) {
+    var _a, _b, _c, _d;
+    const rec = ctx.rules.spells.get(a.spell);
+    const lvl = (_a = rec === null || rec === void 0 ? void 0 : rec.lvl) !== null && _a !== void 0 ? _a : 0;
+    const fix = (cmd) => {
+        const { n, spell, ...rest } = cmd.opts || {};
+        return { ...cmd, opts: { ...(n !== undefined ? { n } : {}), ...(spell || Object.keys(rest).length ? { spell: { ...(spell || {}), ...rest } } : {}) } };
+    };
+    const send = (cmd) => {
+        const r = ctx.play(cmd);
+        if (r.no) {
+            if (r.no.need && r.no.need.field !== 'n') {
+                askNeed(ctx, out, r.no, cmd, (c2) => send(fix(c2)));
+                return;
+            }
+            noLine(ctx, out, r.no, () => castFlow(ctx, a, out, done));
+            return;
+        }
+        done(r);
+    };
+    out.replaceChildren();
+    const p = nPay(a);
+    if (p) {
+        const left = (_d = (_c = (_b = ctx.sheet.charges) === null || _b === void 0 ? void 0 : _b[a.item]) === null || _c === void 0 ? void 0 : _c.left) !== null && _d !== void 0 ? _d : 0;
+        const wrap = el('div', 'ft-types');
+        for (let n = p.min; n <= p.max; n++) {
+            const b = btn('ft-chip', () => send({ t: 'use', act: a.id, opts: { n } }));
+            b.textContent = `${chargesWord(n)} · ${roman(slotAt(a, n, lvl))} круг`;
+            if (n > left) {
+                b.disabled = true;
+                b.classList.add('is-spent');
+            }
+            wrap.append(b);
+        }
+        out.append(wrap);
+        return;
+    }
+    const go = btn('ft-chip ft-chip-go', () => send({ t: 'use', act: a.id }));
+    go.textContent = 'Наложить';
+    if (!spellReady(ctx, a))
+        go.classList.add('is-spent');
+    out.append(go);
+}
+function lastRule0(ctx, last) {
+    if (!(last === null || last === void 0 ? void 0 : last.length))
+        return '';
+    const what = (o) => { var _a, _b; return (o.gone ? 'вещь рассыпается и пропадает' : o.into ? `вещь теряет силу и становится вещью «${(_b = (_a = ctx.rules.items.get(o.into)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : o.into}»` : `возвращается ${String(o.gain).replace(/d/g, 'к')} зарядов`); };
+    if (last.length === 1 && last[0].on[0] === 1 && last[0].on[1] === 20)
+        return ` Когда тратится последний заряд, ${what(last[0])}.`;
+    const on = (r) => (r[0] === r[1] ? `на ${r[0]}` : r[0] === 1 ? `на ${r[1]} и меньше` : `на ${r[0]} и больше`);
+    return ` Когда тратится последний заряд, бросается к20: ${last.map((o) => `${on(o.on)} ${what(o)}`).join('; ')}.`;
+}
+let NOTE = null;
+export function takeNote(uid, except = []) {
+    if (!NOTE || (uid !== undefined && NOTE.uid !== uid) || except.includes(NOTE.uid))
+        return '';
+    const t = NOTE.text;
+    NOTE = null;
+    return t;
+}
+export function chargeBlock(ctx, it, again) {
+    var _a, _b, _c, _d, _e, _f;
+    const ch = (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[it.uid];
+    const spells = itemSpells(ctx, it.uid);
+    const rec = ctx.rules.items.get(it.id);
+    if (!ch && !spells.length && !((_b = rec === null || rec === void 0 ? void 0 : rec.acts) === null || _b === void 0 ? void 0 : _b.length))
+        return null;
+    const box = el('div', 'ch-box');
+    box.dataset.uid = it.uid;
+    const note = takeNote(it.uid);
+    if (note)
+        box.append(el('p', 'ft-note', note));
+    const out = el('p', 'drawer-foot ch-out');
+    const after = (r, text) => {
+        NOTE = { uid: it.uid, text };
+        ctx.redraw();
+        again();
+    };
+    if (ch) {
+        const head = el('div', 'ch-head');
+        head.append(el('b', 'ch-n', `Заряды: ${ch.left} из ${ch.max}`));
+        const pips = el('span', 'pips ch-pips');
+        pips.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < ch.max; i++) {
+            const p = el('i', 'pip pip-gem');
+            if (i >= ch.left)
+                p.classList.add('is-spent');
+            pips.append(p);
+        }
+        if (ch.max <= 20)
+            head.append(pips);
+        box.append(head);
+        const on = ch.on ? `Возвращаются ${BACK[ch.on] || ''}${ch.back ? `: ${String(ch.back).replace(/d/g, 'к')}` : ', все'}.` : 'Сами не возвращаются.';
+        const lastRule = lastRule0(ctx, (_d = (_c = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _c === void 0 ? void 0 : _c.charges) === null || _d === void 0 ? void 0 : _d.last);
+        box.append(el('p', 'drawer-text', on + lastRule));
+        const row = el('div', 'gr-acts');
+        const spend = btn('go go-soft', () => {
+            var _a;
+            const r = ctx.play({ t: 'item.charges', uid: it.uid, n: 1 });
+            if (r.no) {
+                noLine(ctx, out, r.no, again);
+                return;
+            }
+            after(r, ['Потрачен 1 заряд.', lastWords((_a = r.out) === null || _a === void 0 ? void 0 : _a.last)].filter(Boolean).join(' '));
+        });
+        spend.textContent = 'Потратить заряд';
+        if (!ch.left)
+            spend.classList.add('is-spent');
+        const back = btn('go go-soft', () => {
+            const r = ctx.play({ t: 'item.charges', uid: it.uid, n: -1 });
+            if (r.no) {
+                noLine(ctx, out, r.no, again);
+                return;
+            }
+            after(r, 'Заряд вернулся.');
+        });
+        back.textContent = 'Вернуть заряд';
+        if (ch.left >= ch.max)
+            back.classList.add('is-spent');
+        row.append(spend, back);
+        box.append(row);
+    }
+    if (spells.length) {
+        box.append(el('h3', 'gr-ptitle', 'Заклинания из вещи'));
+        for (const a of spells) {
+            const sp = ctx.rules.spells.get(a.spell);
+            const card = el('div', 'ch-spell');
+            card.dataset.act = a.id;
+            const h = el('div', 'ch-spell-h');
+            const nm = el('span', 'ch-spell-n');
+            if (sp === null || sp === void 0 ? void 0 : sp.lvl)
+                nm.append(el('i', 'tk-lvl', roman(typeof a.slot === 'number' ? a.slot : sp.lvl)));
+            nm.append(` ${a.n}`);
+            h.append(nm);
+            const facts = [spellCost(ctx, a), a.dc !== undefined ? `Сл ${a.dc}` : (sp === null || sp === void 0 ? void 0 : sp.save) ? 'Сл ваша' : '', a.hit !== undefined ? `атака +${a.hit}` : ''].filter(Boolean).join(' · ');
+            card.append(h, el('p', 'drawer-text ch-spell-f', facts));
+            const flow = el('div', 'ch-flow');
+            castFlow(ctx, a, flow, (r) => after(r, castWords(ctx, a, r)));
+            card.append(flow);
+            box.append(card);
+        }
+    }
+    else if ((_e = rec === null || rec === void 0 ? void 0 : rec.acts) === null || _e === void 0 ? void 0 : _e.length) {
+        box.append(el('p', 'drawer-text', ((_f = rec.magic) === null || _f === void 0 ? void 0 : _f.attune) && !it.att ? 'Заклинания из вещи накладываются, когда вы настроены на неё: нажмите «Настроиться».' : 'Заклинания из вещи накладываются, когда она в руке: возьмите её в руку.'));
+    }
+    box.append(out);
+    return box;
+}

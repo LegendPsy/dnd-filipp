@@ -7,6 +7,7 @@ import { featTexts, featText, optionTexts } from '../../../texts/ru/features/ind
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { el, btn, say, sayMarked } from './parts.js';
+import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
 const dd = (d) => dice(d);
@@ -1516,6 +1517,8 @@ function moreList(ctx) {
             continue;
         if (!['action', 'bonus', 'reaction', 'free'].includes(a.cost))
             continue;
+        if (a.item && a.spell && !fightSpell(ctx.rules.spells.get(a.spell) || {}))
+            continue;
         seen.add(a.id);
         out.push({ kind: 'act', act: a, cost: a.cost });
     }
@@ -1552,8 +1555,12 @@ function moreBlock(ctx) {
 }
 const actN = (a) => { var _a; return a.n || ((_a = a.src) === null || _a === void 0 ? void 0 : _a.n) || a.id; };
 function actHint(ctx, a) {
-    var _a;
-    const r = a.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
+    var _a, _b, _c;
+    if (a.item && a.spell) {
+        const ch = (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[a.item];
+        return [(_b = a.src) === null || _b === void 0 ? void 0 : _b.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? `осталось ${ch.left}` : ''].filter(Boolean).join(' · ');
+    }
+    const r = a.res ? (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res] : null;
     if (r)
         return r.left ? `осталось ${r.left} из ${r.max}` : 'потрачено, вернётся после отдыха';
     const pay = (a.pay || [])[0];
@@ -1585,7 +1592,7 @@ function moreCard(ctx, x) {
         n.append(el('span', 'ft-card-nm', actN(x.act)));
         b.append(n, el('span', 'ft-card-h', actHint(ctx, x.act)));
         const r = x.act.res ? (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[x.act.res] : null;
-        if (r && !r.left)
+        if ((r && !r.left) || (x.act.item && x.act.spell && !spellReady(ctx, x.act)))
             b.classList.add('is-spent');
     }
     if (!costOpen(ctx, x.cost))
@@ -1640,6 +1647,10 @@ function spellSheet(ctx, x) {
 }
 function actSheet(ctx, a, note) {
     var _a, _b;
+    if (a.item && a.spell) {
+        itemSpellSheet(ctx, a, note);
+        return;
+    }
     const t = featText(a.id, (_a = a.src) === null || _a === void 0 ? void 0 : _a.id) || optionTexts[a.id] || featTexts[(_b = a.src) === null || _b === void 0 ? void 0 : _b.id];
     ctx.drawer.show({
         title: actN(a), sub: [COST_WORDS[a.cost] || '', actHint(ctx, a)].filter(Boolean).join(' · '),
@@ -1671,6 +1682,38 @@ function actSheet(ctx, a, note) {
             const go = btn('go', () => send({ t: 'use', act: a.id }));
             go.textContent = 'Использовать';
             box.append(go, out);
+        },
+    });
+}
+function itemSpellSheet(ctx, a, note) {
+    var _a;
+    const rec = ctx.rules.spells.get(a.spell);
+    const f = spellFacts(rec);
+    ctx.drawer.show({
+        title: a.n, sub: [(_a = a.src) === null || _a === void 0 ? void 0 : _a.n, COST_WORDS[a.cost] || f.time].filter(Boolean).join(' · '),
+        body: (box) => {
+            var _a, _b;
+            if (note)
+                box.append(el('p', 'ft-note', note));
+            const facts = el('dl', 'tk-facts');
+            const sv = rec.save ? (a.dc !== undefined ? `Сл ${a.dc} (вещи)` : 'Сл ваша') : '';
+            const ch = (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[a.item];
+            for (const [k, v] of [['Из вещи', (_b = a.src) === null || _b === void 0 ? void 0 : _b.n], ['Цена', spellCost(ctx, a)], ['Заряды', ch ? `осталось ${ch.left} из ${ch.max}` : ''], ['Спасбросок', sv], ['Атака', a.hit !== undefined ? `+${a.hit} (вещи)` : ''],
+                ['Дальность', f.range], ['Длительность', f.dur]])
+                if (v)
+                    facts.append(el('dt', '', k), el('dd', '', v));
+            box.append(facts);
+            const t = spellTexts[rec.id];
+            if (t === null || t === void 0 ? void 0 : t.f)
+                sayMarked(box, t.f);
+            else if (t === null || t === void 0 ? void 0 : t.s)
+                sayMarked(box, t.s);
+            const out = el('div', 'ft-note');
+            box.append(out);
+            castFlow(ctx, a, out, (r) => {
+                ctx.redraw();
+                itemSpellSheet(ctx, a, castWords(ctx, a, r));
+            });
         },
     });
 }

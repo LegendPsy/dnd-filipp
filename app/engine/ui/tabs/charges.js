@@ -1,0 +1,218 @@
+// Заряды и заклинания вещи (этап И4б): общий кусок для «Экипировки» и «Боя».
+// Заряды — точками (сколько осталось из скольких) и когда вернутся; заклинание из вещи — кнопкой «Наложить»,
+// у жезла «за каждый следующий заряд круг выше» — кнопками «1 заряд · III круг», «2 заряда · IV круг»…
+// Экран ничего не считает сам: тратит и бросает ядро (use, item.charges), здесь только слова и кнопки.
+
+import { evaluate } from '../../format/formula.js';
+import { plural, roman } from '../words.js';
+import { el, btn } from './parts.js';
+import { askNeed, noLine, rollsLine } from './fight.js';
+
+/** Когда возвращается, словами. @type {Record<string, string>} */
+const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
+
+/** @param {number} n */
+export const chargesWord = (n) => `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}`;
+
+/** Заклинания вещи, которые герой может наложить сейчас. @param {any} ctx @param {string} uid */
+export function itemSpells(ctx, uid) {
+  return (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === uid && a.spell);
+}
+
+/** Цена заклинания из вещи: заряды «n» — от и до. @param {any} a */
+const nPay = (a) => (a.pay || []).find((/** @type {any} */ p) => p.charges === 'n');
+
+/**
+ * Чем платит и сколько осталось: «3 заряда», «1–7 зарядов, круг растёт», «раз до рассвета · осталось 1», «сколько угодно».
+ * @param {any} ctx @param {any} a
+ */
+export function spellCost(ctx, a) {
+  const p = (a.pay || [])[0];
+  if (p?.charges === 'n') return `${p.min}–${p.max} ${plural(p.max, 'заряд', 'заряда', 'зарядов')}, круг растёт`;
+  if (p?.charges !== undefined) return chargesWord(Number(p.charges));
+  const r = ctx.sheet.res?.[a.res ?? p?.res];
+  if (r) {
+    const on = [].concat(r.on || []);
+    const when = on.includes('never') ? 'всего' : on.includes('dawn') ? 'до рассвета' : on.includes('short') ? 'до отдыха' : '';
+    return `${r.max === 1 ? 'раз' : `${r.max} ${plural(r.max, 'раз', 'раза', 'раз')}`} ${when}${p?.res ? ' на всё вместе' : ''} · осталось ${r.left}`;
+  }
+  return 'сколько угодно';
+}
+
+/** Хватает ли сейчас, чтобы наложить. @param {any} ctx @param {any} a */
+export function spellReady(ctx, a) {
+  const p = (a.pay || [])[0];
+  if (p?.charges !== undefined) {
+    const left = ctx.sheet.charges?.[a.item]?.left ?? 0;
+    return left >= (p.charges === 'n' ? p.min : Number(p.charges));
+  }
+  const r = ctx.sheet.res?.[a.res ?? p?.res];
+  return !r || r.left > 0;
+}
+
+/** Круг при n зарядах (формула вещи: '3 + n - 1'). @param {any} a @param {number} n @param {number} lvl */
+function slotAt(a, n, lvl) {
+  if (a.slot === undefined) return lvl;
+  try { return evaluate(String(a.slot), { n }); } catch { return lvl; }
+}
+
+/** Последний заряд, словами (ядро: out.last). @param {any} last */
+export function lastWords(last) {
+  if (!last) return '';
+  const head = last.roll !== undefined ? `Последний заряд: на к20 выпало ${last.roll}.` : 'Последний заряд потрачен.';
+  if (last.did === 'gone') return `${head} ${last.n} рассыпается и пропадает: вещи больше нет.`;
+  if (last.did === 'into') return `${head} ${last.n} теряет силу и становится вещью «${last.into}».`;
+  if (last.did === 'gain') return `${head} ${last.n} вспыхивает: вернулось ${chargesWord(last.got)}.`;
+  return `${head} ${last.n} цела, заряды вернутся ${BACK.dawn}.`;
+}
+
+/** Что вышло: «Огненный шар: наложено, III круг, Сл 15. Урон 28.» и последний заряд. @param {any} ctx @param {any} a @param {any} r */
+export function castWords(ctx, a, r) {
+  const c = r.out?.cast;
+  const bits = [c?.slot ? `${roman(c.slot)} круг` : '', c?.dc ? `Сл ${c.dc}` : ''].filter(Boolean).join(', ');
+  return [`${a.n}: наложено${bits ? `, ${bits}` : ''}.${rollsLine(ctx, r)}`, lastWords(r.out?.last)].filter(Boolean).join(' ');
+}
+
+/**
+ * Кнопки наложения: одна «Наложить» или по кнопке на каждое число зарядов с кругом. Вопросы самого заклинания
+ * (на кого, какой вид урона) — кнопками следом; нельзя — «что сделать».
+ * @param {any} ctx @param {any} a действие вещи из листа @param {HTMLElement} out @param {(r: any) => void} done
+ */
+export function castFlow(ctx, a, out, done) {
+  const rec = ctx.rules.spells.get(a.spell);
+  const lvl = rec?.lvl ?? 0;
+  /** ответ на вопрос заклинания уходит в opts.spell, число зарядов — в opts.n @param {any} cmd */
+  const fix = (cmd) => {
+    const { n, spell, ...rest } = cmd.opts || {};
+    return { ...cmd, opts: { ...(n !== undefined ? { n } : {}), ...(spell || Object.keys(rest).length ? { spell: { ...(spell || {}), ...rest } } : {}) } };
+  };
+  /** @param {any} cmd */
+  const send = (cmd) => {
+    const r = ctx.play(cmd);
+    if (r.no) {
+      if (r.no.need && r.no.need.field !== 'n') { askNeed(ctx, out, r.no, cmd, (c2) => send(fix(c2))); return; }
+      noLine(ctx, out, r.no, () => castFlow(ctx, a, out, done));
+      return;
+    }
+    done(r);
+  };
+  out.replaceChildren();
+  const p = nPay(a);
+  if (p) {
+    const left = ctx.sheet.charges?.[a.item]?.left ?? 0;
+    const wrap = el('div', 'ft-types');
+    for (let n = p.min; n <= p.max; n++) {
+      const b = btn('ft-chip', () => send({ t: 'use', act: a.id, opts: { n } }));
+      b.textContent = `${chargesWord(n)} · ${roman(slotAt(a, n, lvl))} круг`;
+      if (n > left) { b.disabled = true; b.classList.add('is-spent'); }
+      wrap.append(b);
+    }
+    out.append(wrap);
+    return;
+  }
+  const go = btn('ft-chip ft-chip-go', () => send({ t: 'use', act: a.id }));
+  go.textContent = 'Наложить';
+  if (!spellReady(ctx, a)) go.classList.add('is-spent');
+  out.append(go);
+}
+
+/**
+ * Правило последнего заряда словами: «Когда тратится последний заряд, бросается к20: на 1 вещь рассыпается и пропадает».
+ * @param {any} ctx @param {any[]|undefined} last
+ */
+function lastRule0(ctx, last) {
+  if (!last?.length) return '';
+  const what = (/** @type {any} */ o) => (o.gone ? 'вещь рассыпается и пропадает' : o.into ? `вещь теряет силу и становится вещью «${ctx.rules.items.get(o.into)?.n ?? o.into}»` : `возвращается ${String(o.gain).replace(/d/g, 'к')} зарядов`);
+  if (last.length === 1 && last[0].on[0] === 1 && last[0].on[1] === 20) return ` Когда тратится последний заряд, ${what(last[0])}.`;
+  const on = (/** @type {number[]} */ r) => (r[0] === r[1] ? `на ${r[0]}` : r[0] === 1 ? `на ${r[1]} и меньше` : `на ${r[0]} и больше`);
+  return ` Когда тратится последний заряд, бросается к20: ${last.map((o) => `${on(o.on)} ${what(o)}`).join('; ')}.`;
+}
+
+/** Записка о том, что случилось, на один показ шторки (после перерисовки). @type {{uid: string, text: string}|null} */
+let NOTE = null;
+/**
+ * Забрать записку про эту вещь (uid) или про вещь, которой здесь уже нет (except — что на месте осталось).
+ * @param {string} [uid] @param {string[]} [except]
+ */
+export function takeNote(uid, except = []) {
+  if (!NOTE || (uid !== undefined && NOTE.uid !== uid) || except.includes(NOTE.uid)) return '';
+  const t = NOTE.text;
+  NOTE = null;
+  return t;
+}
+
+/**
+ * Заряды и заклинания вещи для шторки «Экипировки»: точки зарядов, «Потратить заряд», «Вернуть заряд»,
+ * заклинания с ценой и кнопкой. Нет ни зарядов, ни заклинаний — null.
+ * @param {any} ctx @param {any} it вещь из сумки @param {() => void} again перерисовать шторку
+ */
+export function chargeBlock(ctx, it, again) {
+  const ch = ctx.sheet.charges?.[it.uid];
+  const spells = itemSpells(ctx, it.uid);
+  const rec = ctx.rules.items.get(it.id);
+  if (!ch && !spells.length && !rec?.acts?.length) return null;
+  const box = el('div', 'ch-box');
+  box.dataset.uid = it.uid;
+  const note = takeNote(it.uid);
+  if (note) box.append(el('p', 'ft-note', note));
+  const out = el('p', 'drawer-foot ch-out');
+  /** @param {any} r @param {string} text */
+  const after = (r, text) => {
+    NOTE = { uid: it.uid, text };
+    ctx.redraw();
+    again();
+  };
+  if (ch) {
+    const head = el('div', 'ch-head');
+    head.append(el('b', 'ch-n', `Заряды: ${ch.left} из ${ch.max}`));
+    const pips = el('span', 'pips ch-pips');
+    pips.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < ch.max; i++) { const p = el('i', 'pip pip-gem'); if (i >= ch.left) p.classList.add('is-spent'); pips.append(p); }
+    if (ch.max <= 20) head.append(pips);
+    box.append(head);
+    const on = ch.on ? `Возвращаются ${BACK[ch.on] || ''}${ch.back ? `: ${String(ch.back).replace(/d/g, 'к')}` : ', все'}.` : 'Сами не возвращаются.';
+    const lastRule = lastRule0(ctx, rec?.magic?.charges?.last);
+    box.append(el('p', 'drawer-text', on + lastRule));
+    const row = el('div', 'gr-acts');
+    const spend = btn('go go-soft', () => {
+      const r = ctx.play({ t: 'item.charges', uid: it.uid, n: 1 });
+      if (r.no) { noLine(ctx, out, r.no, again); return; }
+      after(r, ['Потрачен 1 заряд.', lastWords(r.out?.last)].filter(Boolean).join(' '));
+    });
+    spend.textContent = 'Потратить заряд';
+    if (!ch.left) spend.classList.add('is-spent');
+    const back = btn('go go-soft', () => {
+      const r = ctx.play({ t: 'item.charges', uid: it.uid, n: -1 });
+      if (r.no) { noLine(ctx, out, r.no, again); return; }
+      after(r, 'Заряд вернулся.');
+    });
+    back.textContent = 'Вернуть заряд';
+    if (ch.left >= ch.max) back.classList.add('is-spent');
+    row.append(spend, back);
+    box.append(row);
+  }
+  if (spells.length) {
+    box.append(el('h3', 'gr-ptitle', 'Заклинания из вещи'));
+    for (const a of spells) {
+      const sp = ctx.rules.spells.get(a.spell);
+      const card = el('div', 'ch-spell');
+      card.dataset.act = a.id;
+      const h = el('div', 'ch-spell-h');
+      const nm = el('span', 'ch-spell-n');
+      if (sp?.lvl) nm.append(el('i', 'tk-lvl', roman(typeof a.slot === 'number' ? a.slot : sp.lvl)));
+      nm.append(` ${a.n}`);
+      h.append(nm);
+      const facts = [spellCost(ctx, a), a.dc !== undefined ? `Сл ${a.dc}` : sp?.save ? 'Сл ваша' : '', a.hit !== undefined ? `атака +${a.hit}` : ''].filter(Boolean).join(' · ');
+      card.append(h, el('p', 'drawer-text ch-spell-f', facts));
+      const flow = el('div', 'ch-flow');
+      castFlow(ctx, a, flow, (r) => after(r, castWords(ctx, a, r)));
+      card.append(flow);
+      box.append(card);
+    }
+  } else if (rec?.acts?.length) {
+    // заклинания есть, но вещь сейчас не работает: что сделать
+    box.append(el('p', 'drawer-text', rec.magic?.attune && !it.att ? 'Заклинания из вещи накладываются, когда вы настроены на неё: нажмите «Настроиться».' : 'Заклинания из вещи накладываются, когда она в руке: возьмите её в руку.'));
+  }
+  box.append(out);
+  return box;
+}

@@ -63,6 +63,8 @@ export const ANSWER = {
     'item.sell': { how: 'number' },
     'charge.spend': { how: 'number' },
     'charge.gain': { how: 'number' },
+    'item.gone': { how: 'number' },
+    'item.into': { how: 'number' },
     money: { how: 'number' },
     cost: { how: 'number' },
     insp: { how: 'number' },

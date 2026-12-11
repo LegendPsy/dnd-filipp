@@ -89,6 +89,9 @@ export const ANSWER = {
   'item.sell': { how: 'number' },
   'charge.spend': { how: 'number' },
   'charge.gain': { how: 'number' },
+  // последний заряд (И4б): ответ — записка в шторке вещи и сама сумка (вещи нет или она другая); эффект — этап G
+  'item.gone': { how: 'number' },
+  'item.into': { how: 'number' },
   money: { how: 'number' },
   cost: { how: 'number' },
   insp: { how: 'number' },

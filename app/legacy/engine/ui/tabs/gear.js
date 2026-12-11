@@ -4,6 +4,7 @@ import { DAMAGE } from '../../format/dict.js';
 import { signed } from '../words.js';
 import { el, btn, say } from './parts.js';
 import { recOf, nameOf, facts, dice, CAT_WORDS, FOCUS_WORDS } from './bag.js';
+import { chargeBlock, takeNote } from './charges.js';
 export const PLACES = {
     main: { n: 'Основная рука' },
     off: { n: 'Вторая рука' },
@@ -249,10 +250,13 @@ function placeSheet(ctx, card) {
                     show();
                     return true;
                 };
+                const gone = takeNote(undefined, here.map((x) => x.uid));
+                if (gone)
+                    box.append(el('p', 'ft-note', gone));
                 if (!here.length)
                     say(box, placeWords(card));
                 for (const it of here)
-                    box.append(heldBlock(ctx, it, run, here.length > 1));
+                    box.append(heldBlock(ctx, it, run, here.length > 1, show));
                 const can = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => !here.includes(x) && target(placesOf(ctx, x), card));
                 const pick = el('div', 'gr-pick');
                 if (can.length) {
@@ -287,7 +291,7 @@ function hintFor(ctx, it, card) {
     }
     return hintOf(ctx, it);
 }
-function heldBlock(ctx, it, run, named) {
+function heldBlock(ctx, it, run, named, again = () => { }) {
     var _a;
     const rec = recOf(ctx, it);
     const blk = el('div', 'gr-held');
@@ -305,6 +309,9 @@ function heldBlock(ctx, it, run, named) {
         say(blk, FOCUS_WORDS[rec.focus] || '');
     if (rec === null || rec === void 0 ? void 0 : rec.note)
         say(blk, rec.note[0].toUpperCase() + rec.note.slice(1) + '.');
+    const chb = chargeBlock(ctx, it, again);
+    if (chb)
+        blk.append(chb);
     const acts = el('div', 'gr-acts');
     const can = placesOf(ctx, it);
     if ((rec === null || rec === void 0 ? void 0 : rec.weapon) && can.includes('both') && can.includes('main')) {

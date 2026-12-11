@@ -12,6 +12,7 @@ import { featTexts, featText, optionTexts } from '../../../texts/ru/features/ind
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { el, btn, say, sayMarked } from './parts.js';
+import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -1481,6 +1482,8 @@ function moreList(ctx) {
     // метамагия выбирается при накладывании; «когда случится» — ядро предложит само после события; «само» — не нажимается
     if (a.src?.kind === 'option' || a.when || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
     if (!['action', 'bonus', 'reaction', 'free'].includes(a.cost)) continue;
+    // заклинание из вещи — в бою, только если оно для боя (Свет из шара — нет)
+    if (a.item && a.spell && !fightSpell(ctx.rules.spells.get(a.spell) || {})) continue;
     seen.add(a.id);
     out.push({ kind: 'act', act: a, cost: a.cost });
   }
@@ -1518,6 +1521,11 @@ const actN = (a) => a.n || a.src?.n || a.id;
 
 /** Подпись умения: ресурс и сколько осталось. @param {any} ctx @param {any} a */
 function actHint(ctx, a) {
+  // заклинание из вещи: чем платит и сколько осталось; имя вещи — первым
+  if (a.item && a.spell) {
+    const ch = ctx.sheet.charges?.[a.item];
+    return [a.src?.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? `осталось ${ch.left}` : ''].filter(Boolean).join(' · ');
+  }
   const r = a.res ? ctx.sheet.res?.[a.res] : null;
   if (r) return r.left ? `осталось ${r.left} из ${r.max}` : 'потрачено, вернётся после отдыха';
   const pay = (a.pay || [])[0];
@@ -1545,7 +1553,7 @@ function moreCard(ctx, x) {
     n.append(el('span', 'ft-card-nm', actN(x.act)));
     b.append(n, el('span', 'ft-card-h', actHint(ctx, x.act)));
     const r = x.act.res ? ctx.sheet.res?.[x.act.res] : null;
-    if (r && !r.left) b.classList.add('is-spent');
+    if ((r && !r.left) || (x.act.item && x.act.spell && !spellReady(ctx, x.act))) b.classList.add('is-spent');
   }
   if (!costOpen(ctx, x.cost)) b.classList.add('is-spent');
   return b;
@@ -1594,6 +1602,7 @@ function spellSheet(ctx, x) {
 
 /** Шторка умения: что делает, использовать. @param {any} ctx @param {any} a @param {string} [note] */
 function actSheet(ctx, a, note) {
+  if (a.item && a.spell) { itemSpellSheet(ctx, a, note); return; }
   const t = featText(a.id, a.src?.id) || optionTexts[a.id] || featTexts[a.src?.id];
   ctx.drawer.show({
     title: actN(a), sub: [COST_WORDS[a.cost] || '', actHint(ctx, a)].filter(Boolean).join(' · '),
@@ -1615,6 +1624,32 @@ function actSheet(ctx, a, note) {
       const go = btn('go', () => send({ t: 'use', act: a.id }));
       go.textContent = 'Использовать';
       box.append(go, out);
+    },
+  });
+}
+
+/** Шторка заклинания из вещи: из какой вещи, цена, Сл, текст заклинания, кнопки наложения. @param {any} ctx @param {any} a @param {string} [note] */
+function itemSpellSheet(ctx, a, note) {
+  const rec = ctx.rules.spells.get(a.spell);
+  const f = spellFacts(rec);
+  ctx.drawer.show({
+    title: a.n, sub: [a.src?.n, COST_WORDS[a.cost] || f.time].filter(Boolean).join(' · '),
+    body: (box) => {
+      if (note) box.append(el('p', 'ft-note', note));
+      const facts = el('dl', 'tk-facts');
+      const sv = rec.save ? (a.dc !== undefined ? `Сл ${a.dc} (вещи)` : 'Сл ваша') : '';
+      const ch = ctx.sheet.charges?.[a.item];
+      for (const [k, v] of [['Из вещи', a.src?.n], ['Цена', spellCost(ctx, a)], ['Заряды', ch ? `осталось ${ch.left} из ${ch.max}` : ''], ['Спасбросок', sv], ['Атака', a.hit !== undefined ? `+${a.hit} (вещи)` : ''],
+        ['Дальность', f.range], ['Длительность', f.dur]]) if (v) facts.append(el('dt', '', k), el('dd', '', v));
+      box.append(facts);
+      const t = spellTexts[rec.id];
+      if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
+      const out = el('div', 'ft-note');
+      box.append(out);
+      castFlow(ctx, a, out, (r) => {
+        ctx.redraw();
+        itemSpellSheet(ctx, a, castWords(ctx, a, r));
+      });
     },
   });
 }
