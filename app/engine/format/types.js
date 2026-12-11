@@ -144,8 +144,8 @@ export {};
 /**
  * Облик (Дикий облик, превращение).
  * @typedef {Object} Form
- * @property {'wild'|'poly'} kind
- * @property {{type:string, only?:Id[]}} from   only — только эти существа (стихийный облик)
+ * @property {'wild'|'poly'|'shape'} kind   wild — Дикий облик (свой ум); poly — Превращение (тело и ум существа); shape — Изменение формы (свой ум, заклинания можно)
+ * @property {{type?:string, only?:Id[], not?:string[]}} from   only — только эти существа (стихийный облик); not — кроме этих видов
  * @property {Formula} cr        наибольший показатель опасности
  * @property {Formula} [fly]     1 — можно с полётом
  * @property {Formula} [swim]

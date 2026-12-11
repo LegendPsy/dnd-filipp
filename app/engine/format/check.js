@@ -614,9 +614,11 @@ function doPart(r, path, o, ctx) {
     tags(r, path + '.summon', s.tags);
   }
   if (o.form !== undefined && shape(r, path + '.form', o.form, ['kind', 'from', 'cr'], ['fly', 'swim', 'hours'])) {
-    oneOf(r, path + '.form.kind', o.form.kind, ['wild', 'poly'], 'вид облика');
-    if (shape(r, path + '.form.from', o.form.from, ['type'], ['only'])) {
-      oneOf(r, path + '.form.from.type', o.form.from.type, D.CREATURE_TYPES, 'вид существа');
+    // wild — Дикий облик (свой ум); poly — Превращение (всё тело и ум существа, заклинаний нет); shape — Изменение формы (свой ум, заклинания можно)
+    oneOf(r, path + '.form.kind', o.form.kind, ['wild', 'poly', 'shape'], 'вид облика');
+    if (shape(r, path + '.form.from', o.form.from, [], ['type', 'only', 'not'])) {
+      if (o.form.from.type !== undefined) oneOf(r, path + '.form.from.type', o.form.from.type, D.CREATURE_TYPES, 'вид существа');
+      for (const t of o.form.from.not || []) oneOf(r, path + '.form.from.not', t, D.CREATURE_TYPES, 'вид существа');
       for (const c of o.form.from.only || []) ctx.needCreature(r, path + '.form.from.only', c);
     }
     for (const k of ['cr', 'fly', 'swim', 'hours']) if (o.form[k] !== undefined) num(r, `${path}.form.${k}`, o.form[k], ctx);

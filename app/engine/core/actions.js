@@ -726,6 +726,11 @@ export function cast(c, cmd) {
   const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }) : null;
   // заклинание касанием передаёт фамильяр (его реакция)
   if (opts.by !== undefined) touchBy(c, rec, opts.by);
+  // облик заклинанием на себя (Превращение, Изменение формы): в кого — до оплаты
+  // заклинание облика на другого или на себя — спросить (облик другого существа ведёт мастер)
+  if (rec.form && !surge && !c.viaAct && rec.range !== 'self' && opts.self === undefined) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
+  const formSelf = !!rec.form && !surge && (rec.range === 'self' || opts.self === true);
+  if (formSelf) spellFormPick(c, rec, opts.creature);
 
   // время хода
   if (!c.viaAct && via !== 'ritual') c.spend(time, { spell: { lvl: rec.lvl, time } });
@@ -795,6 +800,9 @@ export function cast(c, cmd) {
     if (Object.keys(o2).length) a.opts = o2;
     addAct(c, a);
   }
+
+  // облик держится, пока держится заклинание (концентрация): уходит вместе с ним
+  if (formSelf) spellFormEnter(c, rec, opts.creature);
 
   // призванные: уходят вместе с заклинанием (концентрация, длительность)
   if (sumPlan?.roll) summonRoll(c, rec.summon, rec.id, owner, { slot }, { slot: slot || undefined, cls: entry?.cls });
@@ -1680,6 +1688,36 @@ function enterForm(c, raw, view, id) {
   c.dirty();
 }
 
+/**
+ * Облик заклинанием на себя: Превращение и Истинный полиморф (poly — тело и ум существа), Изменение формы (shape — свой ум).
+ * Показатель опасности не выше уровня героя; вид существа — по заклинанию.
+ * @param {Ctx} c @param {any} rec @param {string} [id]
+ */
+function spellFormPick(c, rec, id) {
+  if (c.st.form) c.no('form', 'Герой уже в облике. Сначала верни свой облик', { go: 'form.leave' });
+  const f = rec.form;
+  const max = Number(c.num(f.cr, { kind: 'spell', id: rec.id })) || 0;
+  const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !(f.from?.not || []).includes(x.type) && (!f.from?.only || f.from.only.includes(x.id));
+  const what = f.from?.type ? (D.CREATURE_TYPES[f.from.type] || 'существо').toLowerCase() : 'существо';
+  if (!id) {
+    const from = [...c.rules.creatures.values()].filter((x) => fits(x) && (x.cr ?? 0) <= max).map((x) => x.id);
+    c.no('need', 'В кого превратиться?', { need: { field: 'creature', n: `${what[0].toUpperCase()}${what.slice(1)} с показателем опасности до ${max}`, from } });
+  }
+  const x = c.rules.creatures.get(id);
+  if (!x) c.no('none', 'Такого существа нет в правилах');
+  if (!fits(x)) c.no('form-type', f.from?.type ? `«${rec.n}» превращает только в такой вид: ${what}` : `«${rec.n}» не превращает в ${(D.CREATURE_TYPES[x.type] || x.type).toLowerCase()}`);
+  if ((x.cr ?? 0) > max) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${max} (ваш уровень)`);
+}
+
+/** @param {Ctx} c @param {any} rec @param {string} id */
+function spellFormEnter(c, rec, id) {
+  const x = c.rules.creatures.get(id);
+  const hp = x.hpAvg ?? Math.floor(average(x.hp, () => 0));
+  c.st.form = { id, via: rec.id, hp: { cur: hp, temp: 0 } };
+  c.emit('form.in', { creature: id });
+  c.dirty();
+}
+
 /** form.enter {creature, via}: принять облик умением via. @param {Ctx} c @param {any} cmd */
 export function formEnter(c, cmd) {
   use(c, { t: 'use', act: cmd.via, opts: { creature: cmd.creature } });
@@ -1688,6 +1726,17 @@ export function formEnter(c, cmd) {
 /** form.leave: вернуть свой облик (в бою — бонусное действие). @param {Ctx} c */
 export function formLeave(c) {
   if (!c.st.form) c.no('none', 'Герой и так в своём облике');
+  // облик заклинания уходит вместе с заклинанием: прервать концентрацию можно в любой момент, без действия
+  if (c.rules.spells.get(c.st.form.via)) {
+    if (c.st.conc?.id === c.st.form.via) {
+      breakConc(c, 'drop');
+      return;
+    }
+    c.st.form = null;
+    c.emit('form.out', { over: 0 });
+    c.dirty();
+    return;
+  }
   c.spend('bonus');
   c.st.form = null;
   c.emit('form.out', { over: 0 });

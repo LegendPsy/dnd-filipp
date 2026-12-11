@@ -25,6 +25,7 @@ export function breakConc(c, why) {
   st.conc = null;
   c.emit('conc.break', { id: conc.id });
   for (const a of gone) c.emit('act.off', { id: a.id });
+  formGone(c, [conc.id, ...gone.map((/** @type {any} */ a) => a.id)]);
   // призванные этим заклинанием уходят вместе с ним
   // early — оборвалась раньше срока (не кончилось время): по правилу «вне контроля» призванный может остаться
   /** @type {Record<string, string|undefined>} */
@@ -34,6 +35,18 @@ export function breakConc(c, why) {
   if (why) c.out.concWhy = why;
   c.dirty();
   return { conc, acts: gone };
+}
+
+/**
+ * Облик заклинания (Превращение, Изменение формы) уходит вместе с заклинанием.
+ * @param {Ctx} c @param {string[]} ids какие заклинания и эффекты кончились
+ */
+function formGone(c, ids) {
+  const st = c.st;
+  if (!st.form || !ids.includes(st.form.via) || !c.rules.spells.get(st.form.via)) return;
+  st.form = null;
+  c.emit('form.out', { over: 0 });
+  c.dirty();
 }
 
 /**
@@ -110,9 +123,12 @@ export function damage(c, cmd) {
       concCheck(c, n);
       return;
     }
+    const via = st.form.via;
     st.form = null;
     c.emit('form.out', { over: rest });
     c.dirty();
+    // облик заклинания кончился на 0 хитов — заклинание кончается тоже (Превращение)
+    if (st.conc?.id === via) breakConc(c, 'form');
     if (rest <= 0) {
       concCheck(c, n);
       return;
@@ -585,6 +601,7 @@ export function endAct(c, a) {
   c.emit('act.off', { id: a.id });
   if (a.conc && st.conc?.id === a.id) st.conc = null;
   summonsGone(c, [a.id]);
+  formGone(c, [a.id]);
   c.dirty();
 }
 

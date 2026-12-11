@@ -839,6 +839,7 @@ function withField(cmd, f, v) {
 
 /** Вариант ответа словами. @param {any} ctx @param {string} f @param {any} v */
 function needWord(ctx, f, v) {
+  if (f === 'self') return v ? 'На себя' : 'На другое существо';
   if (v === true) return 'Да';
   if (v === false) return 'Нет';
   if (f === 'foe') return v === 'new' ? 'Новая цель' : (ctx.hero.state?.foes || []).find((/** @type {any} */ x) => x.id === v)?.n || String(v);
