@@ -5,6 +5,7 @@ import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { icon } from '../icons.js';
 import { signed, plural, ABILITY_OF } from '../words.js';
 import { el, btn, say, rollSheet, fitLabels } from './parts.js';
+import { restLongFlow } from '../prep.js';
 export function mountCharacter(pane, ctx) {
     var _a;
     const s = ctx.sheet;
@@ -208,12 +209,12 @@ function restBtn(ctx) {
                 part.dataset.rest = r.kind;
                 part.append(el('h3', 'rest-h', r.n));
                 say(part, r.text);
-                const go = btn('go', () => {
-                    const res = ctx.play({ t: r.kind === 'short' ? 'rest.short' : 'rest.long' });
+                const after = (res) => {
                     ctx.drawer.hide();
                     if (!res.no)
                         ctx.redraw();
-                });
+                };
+                const go = btn('go', () => (r.kind === 'short' ? after(ctx.play({ t: 'rest.short' })) : restLongFlow(ctx, after)));
                 go.textContent = r.go;
                 part.append(go);
                 box.append(part);

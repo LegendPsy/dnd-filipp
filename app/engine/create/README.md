@@ -66,3 +66,7 @@ const { entry, problems } = L.finish(hero, d);   // problems пусто → яд
 Экраны (E6): `engine/ui/create/make.js`, стенд `stand/create/`.
 
 Проверки: `tests/create/create.test.js`, экраны `tests/ui/create.test.js`; герои, посчитанные вручную по книге и проходящие через создание (E7): `tests/create/book-heroes.test.js`.
+
+## Подготовка заклинаний (`prep.js`, волна 1)
+
+`prepPlan(hero, rules)` → по готовящему классу: `max` (предел), `have` (подготовлено сейчас), `options` (волшебник — из книги, остальные — весь список класса до доступного круга, без выключенных книг), `always` (домен, клятва, круг: в счёт не идут). Выбор уходит в ядро: `rest.long {prep: {класс: [id…]}}`.

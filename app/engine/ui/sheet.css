@@ -719,3 +719,5 @@
 .gr-find { width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 11px 12px; border-radius: var(--r-card); border: var(--frame); background: none; color: var(--c-ink); font: 400 16px/1.2 var(--f-text); }
 .gr-list [hidden] { display: none !important; }
 .go.is-armed { background: var(--c-warn); }
+.pr-cls + .pr-cls { margin-top: 10px; }
+.pr-always { margin: 0 0 8px; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }

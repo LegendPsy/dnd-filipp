@@ -545,7 +545,7 @@ export const COMMANDS = {
     'mode.set': { n: 'выбрать режим (фаза луны …)', f: { mode: 'id', opt: 'id' } },
     surge: { n: 'волна дикой магии: мастер попросил бросок', f: { how: 'str?' } },
     'surge.pick': { n: 'волна дикой магии: выбрать бросок и доиграть строку', f: { roll: 'int', opts: 'obj?' } },
-    'book.copy': { n: 'переписать заклинание в книгу', f: { spell: 'id', cls: 'id?', scroll: 'bool?', free: 'bool?' } },
+    'book.copy': { n: 'переписать заклинание в книгу', f: { spell: 'id', cls: 'id?', scroll: 'bool?', free: 'bool?', uid: 'str?' } },
     'foe.add': { n: 'новая цель боя одним нажатием («Враг 1»)', f: { n: 'str?' } },
     'foe.name': { n: 'назвать цель по-своему', f: { foe: 'str', n: 'str' } },
     'foe.down': { n: 'у цели 0 хитов (сказал мастер)', f: { foe: 'str', up: 'bool?' } },

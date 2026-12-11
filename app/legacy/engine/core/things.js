@@ -490,6 +490,11 @@ function payGold(c, gp) {
 }
 export function bookCopy(c, cmd) {
     var _a, _b, _c, _d;
+    const scrollIt = cmd.uid !== undefined ? itemOf(c, cmd.uid) : null;
+    if (scrollIt && scrollIt.sp !== cmd.spell)
+        c.no('bad', 'На этом свитке записано другое заклинание');
+    if (scrollIt)
+        cmd = { ...cmd, scroll: true };
     const sh = c.sheet();
     const casters = sh.spellcasting.filter((x) => { var _a; return (_a = sh.book) === null || _a === void 0 ? void 0 : _a[x.cls]; });
     if (!casters.length)
@@ -527,6 +532,8 @@ export function bookCopy(c, cmd) {
         st.book = { ...(st.book || {}), [sc.cls]: [...(((_d = st.book) === null || _d === void 0 ? void 0 : _d[sc.cls]) || []), rec.id] };
     }
     c.emit('book.copy', { spell: rec.id, ok, gp, h });
+    if (scrollIt)
+        itemDrop(c, { uid: scrollIt.uid, n: 1 });
     c.dirty();
 }
 export function costCp(cost) {
