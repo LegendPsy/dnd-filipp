@@ -36,6 +36,27 @@ import { gearMagic8ItemTexts } from './gear-magic-8.js';
 import { gearMagic9ItemTexts } from './gear-magic-9.js';
 import { gearMagic10ItemTexts } from './gear-magic-10.js';
 import { gearMagic11ItemTexts } from './gear-magic-11.js';
+import { gearD1ItemTexts } from './gearD-1.js';
+import { gearD2ItemTexts } from './gearD-2.js';
+import { gearD3ItemTexts } from './gearD-3.js';
+import { gearD4ItemTexts } from './gearD-4.js';
+import { gearD5ItemTexts } from './gearD-5.js';
+import { gearD6ItemTexts } from './gearD-6.js';
+import { gearD7ItemTexts } from './gearD-7.js';
+import { gearD8ItemTexts } from './gearD-8.js';
+import { gearD9ItemTexts } from './gearD-9.js';
+import { treasureE1ItemTexts } from './treasureE-1.js';
+import { treasureE2ItemTexts } from './treasureE-2.js';
+import { treasureE3ItemTexts } from './treasureE-3.js';
+import { treasureE4ItemTexts } from './treasureE-4.js';
+import { treasureE5ItemTexts } from './treasureE-5.js';
+import { treasureE6ItemTexts } from './treasureE-6.js';
+import { advF1ItemTexts } from './advF-1.js';
+import { advF2ItemTexts } from './advF-2.js';
+import { advF3ItemTexts } from './advF-3.js';
+import { advF4ItemTexts } from './advF-4.js';
+import { advF5ItemTexts } from './advF-5.js';
+import { advF6ItemTexts } from './advF-6.js';
 export const itemTexts = {
     ...ringsAItemTexts,
     ...ringsBItemTexts,
@@ -73,5 +94,26 @@ export const itemTexts = {
     ...gearMagic9ItemTexts,
     ...gearMagic10ItemTexts,
     ...gearMagic11ItemTexts,
+    ...gearD1ItemTexts,
+    ...gearD2ItemTexts,
+    ...gearD3ItemTexts,
+    ...gearD4ItemTexts,
+    ...gearD5ItemTexts,
+    ...gearD6ItemTexts,
+    ...gearD7ItemTexts,
+    ...gearD8ItemTexts,
+    ...gearD9ItemTexts,
+    ...treasureE1ItemTexts,
+    ...treasureE2ItemTexts,
+    ...treasureE3ItemTexts,
+    ...treasureE4ItemTexts,
+    ...treasureE5ItemTexts,
+    ...treasureE6ItemTexts,
+    ...advF1ItemTexts,
+    ...advF2ItemTexts,
+    ...advF3ItemTexts,
+    ...advF4ItemTexts,
+    ...advF5ItemTexts,
+    ...advF6ItemTexts,
 };
 export const itemText = (id) => itemTexts[id];
