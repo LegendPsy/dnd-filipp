@@ -160,6 +160,7 @@ export const CURSE_LOCK = ['attune', 'wear', 'part'];
 export const CURSE_END = ['spell', 'wish', 'dm'];
 export const ITEM_CATS = ['weapon', 'armor', 'shield', 'ammo', 'gear', 'tool', 'pack', 'focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous', 'trinket', 'gem', 'art', 'trade'];
 export const SELL_FULL = ['gem', 'art', 'trade'];
+export const MAGIC_VALUE = { common: [50, 100], uncommon: [101, 500], rare: [501, 5000], 'very-rare': [5001, 50000], legendary: [50001, null] };
 export const WEAPON_PROPS = ['ammunition', 'finesse', 'heavy', 'light', 'loading', 'reach', 'special', 'thrown', 'two-handed', 'versatile'];
 export const RARITY = ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact', 'varies', 'unknown'];
 export const CAST_KINDS = ['known', 'prepared', 'book', 'pact'];
@@ -519,7 +520,7 @@ export const COMMANDS = {
     'turn.end': { n: 'ход окончен', f: {} },
     'time.pass': { n: 'прошло время вне боя', f: { min: 'int' } },
     'item.add': { n: 'взять вещь', f: { id: 'id?', n: 'int?', name: 'str?', comp: 'id?', base: 'id?', hid: 'bool?', price: 'num?' } },
-    'item.study': { n: 'изучить находку', f: { uid: 'str', how: 'str', as: 'id?', magic: 'bool?' } },
+    'item.study': { n: 'изучить находку', f: { uid: 'str', how: 'str', as: 'id?', magic: 'bool?', rest: 'bool?', hd: 'int?', by: 'str?', via: 'str?', slot: 'int?', comp: 'str?' } },
     'item.write': { n: 'записать заклинание на свиток', f: { uid: 'str', spell: 'id' } },
     'item.price': { n: 'цену назвал мастер', f: { uid: 'str', gp: 'num?' } },
     'item.sell': { n: 'продать', f: { uid: 'str', n: 'int?', gp: 'num?' } },

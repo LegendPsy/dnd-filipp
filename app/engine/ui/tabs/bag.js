@@ -8,7 +8,7 @@
 import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
-import { sellPrice } from '../../core/things.js';
+import { sellPrice, priceHint } from '../../core/things.js';
 import { icon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say } from './parts.js';
@@ -746,10 +746,18 @@ function factsBase(ctx, it, rec, b, dl, add) {
 function studyBlock(ctx, box, it, rec, show, out) {
   const wrap = el('div', 'bg-own bg-study');
   wrap.append(el('span', 'tk-field-n', 'Не изучено'));
-  say(wrap, 'Что это и волшебная ли, пока неизвестно. Узнать можно за короткий отдых, держа вещь в руках, или заклинанием «Опознание». Зелье можно пригубить. «Обнаружение магии» скажет только, волшебная ли она.');
+  say(wrap, 'Что это и волшебная ли, пока неизвестно. Короткий отдых с вещью в руках занимает час и идёт по-настоящему: вернётся то, что возвращается после него. «Опознание» герой может наложить сам ячейкой или ритуалом (нужна жемчужина в сумке) или попросить другого, тогда оно ничего не стоит. Зелье можно пригубить. «Обнаружение магии» скажет только, волшебная ли она.');
   const how = el('div', 'tk-chips');
   let mode = 'rest';
-  const HOW = [['rest', 'Короткий отдых'], ['spell', '«Опознание»'], ['taste', 'Пригубить']];
+  /** Как изучаем: id → [название, что добавить к команде]. */
+  const HOW = /** @type {Array<[string, string, any]>} */ ([
+    ['rest', 'Короткий отдых', { how: 'rest' }],
+    ['rested', 'Отдых уже был', { how: 'rest', rest: false }],
+    ['spell-me', '«Опознание» ячейкой', { how: 'spell', by: 'me', via: 'slot' }],
+    ['spell-ritual', '«Опознание» ритуалом', { how: 'spell', by: 'me', via: 'ritual' }],
+    ['spell', '«Опознание» наложил другой', { how: 'spell' }],
+    ['taste', 'Пригубить', { how: 'taste' }],
+  ]);
   for (const [id, n] of HOW) {
     const b = btn('tk-chip', () => { mode = id; for (const x of how.children) x.classList.toggle('is-on', x === b); });
     b.textContent = n;
@@ -759,7 +767,10 @@ function studyBlock(ctx, box, it, rec, show, out) {
   wrap.append(how, el('span', 'tk-field-n', 'Что сказал мастер: чем она оказалась?'));
   /** @param {any} cmd */
   const study = (cmd) => {
-    const r = ctx.play({ t: 'item.study', uid: it.uid, how: mode, ...cmd });
+    const extra = HOW.find((x) => x[0] === mode)?.[2] ?? { how: mode };
+    // жемчужина для «Опознания»: берём из сумки сами, иначе ядро спросит
+    const pearl = extra.by === 'me' ? (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.id === 'pearl' || x.comp === 'identify') : undefined;
+    const r = ctx.play({ t: 'item.study', uid: it.uid, ...extra, ...(pearl ? { comp: pearl.uid } : {}), ...cmd });
     if (r.no) { out.textContent = r.no.n; return; }
     ctx.redraw(); show();
   };
@@ -819,6 +830,9 @@ function priceBlock(ctx, box, it, show, out) {
   else if (sp.why === 'price') say(wrap, `Мастер назвал цену: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}.`);
   else if (sp.why === 'full') say(wrap, `Камни, украшения, искусство и товары продаются за полную цену: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}.`);
   else say(wrap, `Снаряжение продаётся за половину цены: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}. Если торговец даёт другую цену, впиши её.`);
+  const rec0 = it.id !== undefined ? ctx.rules.items.get(it.id) : undefined;
+  const hint = !it.hid && it.price === undefined ? priceHint(rec0) : undefined;
+  if (hint) say(wrap, `Ориентир по книге мастера: ${hint.to === null ? `от ${num(hint.from)} зм` : `${num(hint.from)}–${num(hint.to)} зм`}${hint.half ? ' (расходуемая вещь стоит вдвое меньше обычной)' : ''}. Это совет, настоящую цену называет мастер или торговец.`);
   const row = el('div', 'bg-price');
   const gp = /** @type {HTMLInputElement} */ (el('input', 'bg-find bg-price-in'));
   gp.type = 'number';

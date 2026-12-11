@@ -221,6 +221,8 @@ export const CURSE_END = ['spell', 'wish', 'dm'];
 export const ITEM_CATS = ['weapon', 'armor', 'shield', 'ammo', 'gear', 'tool', 'pack', 'focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous', 'trinket', 'gem', 'art', 'trade'];
 /** Что продаётся за полную цену (PHB, «Продажа сокровищ»): драгоценные камни, предметы искусства и украшения, торговые товары. Остальное снаряжение — за половину. */
 export const SELL_FULL = ['gem', 'art', 'trade'];
+/** Ориентир цены волшебной вещи по редкости, зм от и до (DMG «Покупка и продажа волшебных вещей», XGE «Цены волшебных вещей»); расходуемые (зелья, свитки) вдвое дешевле. Это совет, цену называет мастер. */
+export const MAGIC_VALUE = { common: [50, 100], uncommon: [101, 500], rare: [501, 5000], 'very-rare': [5001, 50000], legendary: [50001, null] };
 /** Свойства оружия. */
 export const WEAPON_PROPS = ['ammunition', 'finesse', 'heavy', 'light', 'loading', 'reach', 'special', 'thrown', 'two-handed', 'versatile'];
 /** Редкость волшебных вещей. */
@@ -676,7 +678,7 @@ export const COMMANDS = {
   // comp — id заклинания, для которого вещь служит компонентом с ценой (заклинание само найдёт её в сумке)
   'item.add': { n: 'взять вещь', f: { id: 'id?', n: 'int?', name: 'str?', comp: 'id?', base: 'id?', hid: 'bool?', price: 'num?' } },
   // находки (этап И2): how — rest (короткий отдых), spell («Опознание»), taste (пригубить зелье), detect («Обнаружение магии»: только волшебная или нет)
-  'item.study': { n: 'изучить находку', f: { uid: 'str', how: 'str', as: 'id?', magic: 'bool?' } },
+  'item.study': { n: 'изучить находку', f: { uid: 'str', how: 'str', as: 'id?', magic: 'bool?', rest: 'bool?', hd: 'int?', by: 'str?', via: 'str?', slot: 'int?', comp: 'str?' } },
   // какое заклинание записано на свитке (расходники, И8): круг заклинания должен быть кругом свитка
   'item.write': { n: 'записать заклинание на свиток', f: { uid: 'str', spell: 'id' } },
   'item.price': { n: 'цену назвал мастер', f: { uid: 'str', gp: 'num?' } },

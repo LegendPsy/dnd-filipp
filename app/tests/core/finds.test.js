@@ -111,3 +111,61 @@ test('волшебное оружие с основой: основа тольк
   ok(hero(), { t: 'item.add', id: 'plus-1-weapon', base: 'rapier' });
   assert.equal(no(hero(), { t: 'item.add', id: 'plus-1-weapon', base: 'plate-armor' }).code, 'bad');
 });
+
+// ——— И10: оплата изучения ———
+import { makeRules as mk2 } from '../../engine/format/check.js';
+import { standInBundle, walk } from '../rules/helpers.js';
+
+/** Волшебник 3 уровня с «Опознанием» в книге и жемчужиной в сумке. */
+function wizard() {
+  const bundle = standInBundle();
+  /** @type {any} */
+  let out;
+  walk('school-of-divination', bundle, (lvl, hero) => { if (lvl === 3) out = structuredClone(hero); }, 'wizard');
+  out.state.book = { wizard: [...(out.state.book?.wizard || []), 'identify'] };
+  out.bag = { items: [{ uid: 'pe', id: 'pearl', n: 1 }], money: {} };
+  return { hero: out, rules: mk2(bundle) };
+}
+
+test('короткий отдых при изучении правда идёт: час времени и возврат ресурсов; «отдых уже был» — без него', () => {
+  const a = ok(hero(), { t: 'item.add', name: 'Ожерелье', hid: true });
+  const b = ok(a.hero, { t: 'item.study', uid: a.out.uid, how: 'rest', magic: false });
+  assert.ok(b.events.some((e) => e.t === 'rest' && e.kind === 'short'), 'отдых случился');
+  const c = ok(a.hero, { t: 'item.study', uid: a.out.uid, how: 'rest', magic: false, rest: false });
+  assert.ok(!c.events.some((e) => e.t === 'rest'));
+});
+
+test('«Опознание» героя тратит ячейку или идёт ритуалом, нужна жемчужина; чужое «Опознание» героя не касается', () => {
+  const { hero: h0, rules: r2 } = wizard();
+  const a = apply(h0, { t: 'item.add', name: 'Кольцо', hid: true }, r2, { src: () => 0 });
+  assert.equal(a.no, undefined);
+  const uid = a.out.uid;
+  const prepared = structuredClone(a.hero); prepared.state.prep = { wizard: [...(prepared.state.prep?.wizard || []), 'identify'] };
+  const study = (/** @type {any} */ h, /** @type {any} */ extra) => apply(h, { t: 'item.study', uid, how: 'spell', as: 'ring-of-protection', ...extra }, r2, { src: () => 0 });
+  // ячейкой: ячейка 1 круга тратится
+  assert.equal(study(a.hero, { by: 'me', via: 'slot', comp: 'pe' }).no?.code, 'not-prepared', 'ячейкой — только подготовленное');
+  const s = study(prepared, { by: 'me', via: 'slot', comp: 'pe' });
+  assert.equal(s.no, undefined, JSON.stringify(s.no));
+  assert.equal(s.hero.state.slots.used[1], 1);
+  assert.equal(s.hero.bag.items.find((/** @type {any} */ x) => x.uid === uid).id, 'ring-of-protection');
+  assert.ok(s.hero.bag.items.some((/** @type {any} */ x) => x.uid === 'pe'), 'жемчужина не тратится');
+  // ритуалом: без ячейки
+  const r = study(a.hero, { by: 'me', via: 'ritual', comp: 'pe' });
+  assert.equal(r.no, undefined, JSON.stringify(r.no));
+  assert.equal(r.hero.state.slots?.used?.[1] ?? 0, 0);
+  // без жемчужины — отказ, вещь остаётся неизученной
+  const h1 = structuredClone(a.hero); h1.bag.items = h1.bag.items.filter((/** @type {any} */ x) => x.uid !== 'pe');
+  const n = study(h1, { by: 'me', via: 'ritual' });
+  assert.ok(n.no);
+  // другой наложил: ничего не стоит
+  const o = study(a.hero, {});
+  assert.equal(o.no, undefined);
+  assert.equal(o.hero.state.slots?.used?.[1] ?? 0, 0);
+});
+
+test('ориентир цены по редкости: по таблице книги, расходуемое вдвое дешевле, у неизвестной находки его нет', async () => {
+  const { priceHint } = await import('../../engine/core/things.js');
+  assert.deepEqual(priceHint(rules.items.get('bag-of-holding')), { from: 101, to: 500, half: false });
+  assert.deepEqual(priceHint(rules.items.get('potion-of-healing')), { from: 25, to: 50, half: true });
+  assert.equal(priceHint(rules.items.get('longsword')), undefined);
+});
