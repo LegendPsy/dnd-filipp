@@ -11,6 +11,9 @@ import { askNeed, noLine, rollsLine } from './fight.js';
 /** Когда возвращается, словами. @type {Record<string, string>} */
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
 
+/** Время хода, словами. @type {Record<string, string>} */
+const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
+
 /** @param {number} n */
 export const chargesWord = (n) => `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}`;
 
@@ -209,9 +212,32 @@ export function chargeBlock(ctx, it, again) {
       card.append(flow);
       box.append(card);
     }
-  } else if (rec?.acts?.length) {
+  }
+  // свойства на зарядах без заклинания (И9): кнопка тратит заряд и время хода; что делает — пометкой
+  const props = (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === it.uid && !a.spell && !(ctx.rules.acts.get(a.id)?.a || a).when && (a.pay || []).some((/** @type {any} */ p) => p.charges !== undefined));
+  if (props.length) {
+    box.append(el('h3', 'gr-ptitle', 'Свойства вещи'));
+    for (const a of props) {
+      const raw = ctx.rules.acts.get(a.id)?.a || a;
+      const card = el('div', 'ch-spell');
+      card.dataset.act = a.id;
+      card.append(el('div', 'ch-spell-h', a.n));
+      card.append(el('p', 'drawer-text ch-spell-f', [spellCost(ctx, a), COST_WORDS[raw.cost] || ''].filter(Boolean).join(' · ')));
+      if (raw.note) card.append(el('p', 'drawer-text', raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.')));
+      const go = btn('ft-chip ft-chip-go', () => {
+        const r = ctx.play({ t: 'use', act: a.id });
+        if (r.no) { noLine(ctx, out, r.no, again); return; }
+        after(r, [`${a.n}: сделано.${rollsLine(ctx, r)}`, lastWords(r.out?.last)].filter(Boolean).join(' '));
+      });
+      go.textContent = 'Использовать';
+      if (!spellReady(ctx, a)) go.classList.add('is-spent');
+      card.append(go);
+      box.append(card);
+    }
+  }
+  if (!spells.length && !props.length && rec?.acts?.length) {
     // заклинания есть, но вещь сейчас не работает: что сделать
-    box.append(el('p', 'drawer-text', rec.magic?.attune && !it.att ? 'Заклинания из вещи накладываются, когда вы настроены на неё: нажмите «Настроиться».' : 'Заклинания из вещи накладываются, когда она в руке: возьмите её в руку.'));
+    box.append(el('p', 'drawer-text', rec.magic?.attune && !it.att ? 'Заклинания и свойства вещи работают, когда вы настроены на неё: нажмите «Настроиться».' : rec.when === 'held' ? 'Заклинания и свойства вещи работают, когда она в руке: возьмите её в руку.' : 'Заклинания и свойства вещи работают, когда она надета: наденьте её.'));
   }
   box.append(out);
   return box;

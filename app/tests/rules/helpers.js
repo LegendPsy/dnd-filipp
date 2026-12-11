@@ -132,6 +132,11 @@ export const ARTIFICER_SPELLS = { 0: ['thorn-whip'] };
 /** Все id из ARTIFICER_SPELLS. */
 export const ARTIFICER_IDS = Object.values(ARTIFICER_SPELLS).flat();
 
+/** Заклинания, внесённые тредом проклятых и особых вещей (И9): их накладывают вещи, а в правилах их не было. */
+export const ITEM_SPELLS = { 0: ['shillelagh'], 2: ['fortunes-favor'], 3: ['pulse-wave'], 4: ['giant-insect', 'gravity-sinkhole'], 6: ['wall-of-thorns', 'transport-via-plants'], 8: ['tsunami'] };
+/** Все id из ITEM_SPELLS. */
+export const ITEM_SPELL_IDS = Object.values(ITEM_SPELLS).flat();
+
 /** Заглушки заклинаний друида из DRUID_SPELLS_LATER. */
 export function druidLaterSpells() {
   return Object.entries(DRUID_SPELLS_LATER).flatMap(([lvl, ids]) => ids.map((id) => ({

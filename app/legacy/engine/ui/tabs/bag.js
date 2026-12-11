@@ -414,7 +414,13 @@ function usedWords(ctx, a, r) {
 }
 function useBlock(ctx, box, it, rec, show, out) {
     var _a, _b, _c, _d, _e;
-    const acts = (ctx.sheet.acts || []).filter((a) => a.item === it.uid && !a.spell);
+    const all = (ctx.sheet.acts || []).filter((a) => a.item === it.uid && !a.spell);
+    const auto = all.filter((a) => { var _a; return (((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).when; });
+    const acts = all.filter((a) => !auto.includes(a));
+    if (auto.length) {
+        const names = [...new Set(auto.map((a) => { var _a; return (((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).n.replace(/: \d.*$/, ''); }))];
+        say(box, `${names.map((n) => `«${n}»`).join(', ')}: экран «Бой» предложит ${names.length > 1 ? 'их' : 'это'} сам, когда придёт время (после попадания или в ответ на событие).`);
+    }
     if (!acts.length)
         return;
     const wrap = el('div', 'bg-own bg-use');
@@ -496,6 +502,46 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
     draw();
     wrap.append(find, list);
 }
+const UNCURSE = [['spell', 'Снято «Снятием проклятия»'], ['wish', 'Снято «Исполнением желаний»'], ['dm', 'Мастер сказал: снято']];
+const LOCK_WORDS = { attune: 'снять настройку', wear: 'снять вещь с себя', part: 'выбросить, продать или отдать вещь' };
+function curseBlock(ctx, box, it, rec, show, out) {
+    var _a;
+    if (!(rec === null || rec === void 0 ? void 0 : rec.magic))
+        return;
+    const send = (cmd) => {
+        const r = ctx.play(cmd);
+        if (r.no) {
+            noLine(ctx, out, r.no, show);
+            return;
+        }
+        ctx.redraw();
+        show();
+    };
+    if (!it.cu) {
+        const tell = btn('go go-soft bg-curse-tell', () => send({ t: 'item.curse', uid: it.uid }));
+        tell.textContent = 'Мастер говорит: вещь проклята';
+        box.append(tell);
+        return;
+    }
+    const cu = rec.curse && rec.curse !== true ? rec.curse : {};
+    const wrap = el('div', 'bg-own bg-curse');
+    wrap.append(el('b', 'bg-curse-h', 'Проклятие'));
+    say(wrap, cu.note ? cu.note[0].toUpperCase() + cu.note.slice(1) + '.' : 'Что делает проклятие, скажет мастер.');
+    const lock = (cu.lock || []).map((k) => LOCK_WORDS[k]).filter(Boolean);
+    if (lock.length)
+        say(wrap, `Пока проклятие не снято, нельзя ${lock.join(', ')}.`);
+    const end = (_a = cu.end) !== null && _a !== void 0 ? _a : 'spell';
+    for (const [how, word] of UNCURSE) {
+        if (end === 'wish' && how === 'spell')
+            continue;
+        if (end === 'dm' && how !== 'dm')
+            continue;
+        const b = btn('go go-soft', () => send({ t: 'item.uncurse', uid: it.uid, how }));
+        b.textContent = word;
+        wrap.append(b);
+    }
+    box.append(wrap);
+}
 function itemSheet(ctx, uid) {
     const show = () => {
         var _a;
@@ -513,7 +559,7 @@ function itemSheet(ctx, uid) {
         const rec = recOf(ctx, it);
         ctx.drawer.show({
             title: nameOf(ctx, it),
-            sub: [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : ''].filter(Boolean).join(' · '),
+            sub: [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
             body: (box) => {
                 var _a, _b;
                 if (it.found)
@@ -579,6 +625,8 @@ function itemSheet(ctx, uid) {
                     off.textContent = 'Снять и убрать в сумку';
                     box.append(off);
                 }
+                if (!it.hid)
+                    curseBlock(ctx, box, it, rec, show, out);
                 if (!it.hid)
                     useBlock(ctx, box, it, rec, show, out);
                 if (it.hid)

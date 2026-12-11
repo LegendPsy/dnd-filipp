@@ -94,6 +94,9 @@ export const ANSWER = {
   // последний заряд (И4б): ответ — записка в шторке вещи и сама сумка (вещи нет или она другая); эффект — этап G
   'item.gone': { how: 'number' },
   'item.into': { how: 'number' },
+  // проклятие вещи (И9): ответ — блок «Проклятие» в шторке вещи и подпись «проклята», без эффекта
+  'item.curse': { how: 'number' },
+  'item.uncurse': { how: 'number' },
   money: { how: 'number' },
   cost: { how: 'number' },
   insp: { how: 'number' },

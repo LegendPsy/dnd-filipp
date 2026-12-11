@@ -19,6 +19,24 @@ function itemOf(c, uid) {
         c.no('none', 'Такой вещи в сумке нет');
     return it;
 }
+export const curseOf = (rec) => ((rec === null || rec === void 0 ? void 0 : rec.curse) ? (rec.curse === true ? {} : rec.curse) : undefined);
+function curseOn(c, it) {
+    if (it.cu)
+        return;
+    it.cu = true;
+    c.emit('item.curse', { uid: it.uid });
+}
+function curseLock(c, it, what) {
+    var _a;
+    if (!it.cu)
+        return;
+    const cu = curseOf(c.rules.items.get(it.id));
+    if (!((_a = cu === null || cu === void 0 ? void 0 : cu.lock) === null || _a === void 0 ? void 0 : _a.includes(what)))
+        return;
+    const end = cu.end === 'wish' ? 'заклинание «Исполнение желаний»' : cu.end === 'dm' ? 'то, что назовёт мастер' : 'заклинание «Снятие проклятия» или похожая магия';
+    const msg = { attune: 'Проклятие держит настройку', wear: 'Проклятая вещь не снимается', part: 'Проклятие не даёт расстаться с вещью' }[what];
+    c.no('curse', `${msg}. Снимет его ${end}: когда проклятие снято, нажмите «Проклятие снято»`, { go: 'item.uncurse' });
+}
 export function baseFits(rules, rec, id) {
     if (!(rec === null || rec === void 0 ? void 0 : rec.base))
         return false;
@@ -28,7 +46,7 @@ export function baseFits(rules, rec, id) {
     return !!b && !b.magic && b.cat === rec.base.cat;
 }
 export function itemAdd(c, cmd) {
-    var _a, _b;
+    var _a, _b, _c;
     if (cmd.id === undefined && !cmd.name)
         c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
     if (cmd.id !== undefined && !c.rules.items.has(cmd.id))
@@ -62,12 +80,15 @@ export function itemAdd(c, cmd) {
     }
     bag.items.push(it);
     c.emit('item.add', { uid });
+    if (it.id !== undefined && !it.hid && ((_c = curseOf(c.rules.items.get(it.id))) === null || _c === void 0 ? void 0 : _c.on) === 'carry')
+        curseOn(c, it);
     c.out.uid = uid;
     c.dirty();
 }
 export function itemDrop(c, cmd) {
     var _a, _b;
     const it = itemOf(c, cmd.uid);
+    curseLock(c, it, 'part');
     const have = (_a = it.n) !== null && _a !== void 0 ? _a : 1;
     const n = Math.min(have, (_b = cmd.n) !== null && _b !== void 0 ? _b : have);
     if (n < 1)
@@ -109,6 +130,8 @@ export function itemCount(c, cmd) {
     if (!(cmd.n >= 1))
         c.no('bad', 'Сколько штук: 1 и больше. Чтобы убрать вещь совсем, выбрось её');
     const have = (_a = it.n) !== null && _a !== void 0 ? _a : 1;
+    if (cmd.n < have)
+        curseLock(c, it, 'part');
     if (cmd.n === have)
         c.no('same', `Их и так ${have}`);
     if (cmd.n > 1)
@@ -151,7 +174,7 @@ export function itemUnpack(c, cmd) {
 const HANDS = { main: ['main', 'both'], off: ['off', 'both', 'shield'], shield: ['off', 'both', 'shield'], both: ['main', 'off', 'both', 'shield'] };
 const clash = (slot) => { var _a; return (_a = HANDS[slot]) !== null && _a !== void 0 ? _a : (slot === 'worn' ? [] : [slot]); };
 export function itemWear(c, cmd) {
-    var _a;
+    var _a, _b;
     const it = itemOf(c, cmd.uid);
     if (!D.EQ_SLOTS.includes(cmd.slot))
         c.no('bad', 'Такого места на герое нет');
@@ -171,23 +194,26 @@ export function itemWear(c, cmd) {
         c.no('fight', 'Доспех надевается минуты: в бою не успеть. Закончи бой', { go: 'fight.end' });
     if (c.fight && cmd.slot === 'shield')
         c.spend('action');
-    for (const x of c.h.bag.items) {
-        if (x === it || x.eq === undefined)
-            continue;
-        if (clash(cmd.slot).includes(x.eq) || (cmd.slot !== 'worn' && clash(x.eq).includes(cmd.slot))) {
-            delete x.eq;
-            c.emit('item.off', { uid: x.uid });
-        }
+    const off = c.h.bag.items.filter((x) => x !== it && x.eq !== undefined
+        && (clash(cmd.slot).includes(x.eq) || (cmd.slot !== 'worn' && clash(x.eq).includes(cmd.slot))));
+    for (const x of off)
+        curseLock(c, x, 'wear');
+    for (const x of off) {
+        delete x.eq;
+        c.emit('item.off', { uid: x.uid });
     }
     it.eq = cmd.slot;
     delete it.in;
     c.emit('item.on', { uid: it.uid, slot: cmd.slot });
+    if (((_b = curseOf(rec)) === null || _b === void 0 ? void 0 : _b.on) === 'wear' && !it.hid)
+        curseOn(c, it);
     c.dirty();
 }
 export function itemOff(c, cmd) {
     const it = itemOf(c, cmd.uid);
     if (it.eq === undefined)
         c.no('none', 'Эта вещь и так не надета');
+    curseLock(c, it, 'wear');
     if (c.fight && it.eq === 'armor')
         c.no('fight', 'Доспех снимается минуты: в бою не успеть. Закончи бой', { go: 'fight.end' });
     if (c.fight && it.eq === 'shield')
@@ -197,7 +223,7 @@ export function itemOff(c, cmd) {
     c.dirty();
 }
 export function itemAttune(c, cmd) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const it = itemOf(c, cmd.uid);
     const rec = c.rules.items.get(it.id);
     if (!((_a = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _a === void 0 ? void 0 : _a.attune))
@@ -219,9 +245,14 @@ export function itemAttune(c, cmd) {
             c.no('three', `Настроено уже ${max}. Сначала сними настройку с одной`);
         it.att = true;
     }
-    else
+    else {
+        curseLock(c, it, 'attune');
         delete it.att;
+    }
     c.emit('item.attune', { uid: it.uid, on: !!cmd.on });
+    const cu = curseOf(rec);
+    if (cmd.on && cu && ((_d = cu.on) !== null && _d !== void 0 ? _d : 'attune') === 'attune')
+        curseOn(c, it);
     c.dirty();
 }
 export function moneyAdd(c, cmd) {
@@ -529,6 +560,34 @@ export function itemStudy(c, cmd) {
     c.emit('item.study', { uid: it.uid, how: cmd.how, magic: it.mg });
     c.dirty();
 }
+export function itemCurse(c, cmd) {
+    const it = itemOf(c, cmd.uid);
+    if (it.cu)
+        c.no('same', 'Проклятие этой вещи уже известно');
+    curseOn(c, it);
+    c.dirty();
+}
+export function itemUncurse(c, cmd) {
+    var _a, _b, _c;
+    const it = itemOf(c, cmd.uid);
+    if (!it.cu)
+        c.no('none', 'Проклятие этой вещи не сработало');
+    const how = (_a = cmd.how) !== null && _a !== void 0 ? _a : 'spell';
+    if (!D.CURSE_END.includes(how))
+        c.no('bad', 'Чем снято: «Снятие проклятия», «Исполнение желаний» или словом мастера');
+    const end = (_c = (_b = curseOf(c.rules.items.get(it.id))) === null || _b === void 0 ? void 0 : _b.end) !== null && _c !== void 0 ? _c : 'spell';
+    if (end === 'wish' && how === 'spell')
+        c.no('curse', 'Это проклятие «Снятие проклятия» не берёт: только «Исполнение желаний» или то, что назовёт мастер', { need: { field: 'how', n: 'Чем снято', from: ['wish', 'dm'] } });
+    if (end === 'dm' && how !== 'dm')
+        c.no('curse', 'Это проклятие снимается только тем, что назовёт мастер', { need: { field: 'how', n: 'Чем снято', from: ['dm'] } });
+    delete it.cu;
+    if (it.att) {
+        delete it.att;
+        c.emit('item.attune', { uid: it.uid, on: false });
+    }
+    c.emit('item.uncurse', { uid: it.uid, how });
+    c.dirty();
+}
 export function itemPrice(c, cmd) {
     const it = itemOf(c, cmd.uid);
     if (cmd.gp === undefined)
@@ -548,6 +607,7 @@ export function itemSell(c, cmd) {
     const n = (_b = cmd.n) !== null && _b !== void 0 ? _b : have;
     if (!(n >= 1 && n <= have))
         c.no('bad', `Сколько продать: от 1 до ${have}`);
+    curseLock(c, it, 'part');
     let each = cmd.gp !== undefined ? Math.round(cmd.gp * 100) : sellPrice(c.rules, it).cp;
     if (cmd.gp !== undefined && !(cmd.gp >= 0))
         c.no('bad', 'Цена: 0 и больше');

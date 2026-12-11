@@ -252,6 +252,16 @@ export function derive(hero, rulesIn, opt = {}) {
       } else bag.push(e);
     }
   }
+  // проклятие вещи (И9): пока оно сработало и не снято, его изменения на герое — даже без настройки (доспех уязвимости, камень неудачи)
+  for (const x of items) {
+    const cu = x.it.cu && x.rec?.curse && x.rec.curse !== true ? x.rec.curse : undefined;
+    if (!cu?.mods || (cu.worn && x.it.eq === undefined)) continue;
+    const src = { kind: 'item', id: x.rec.id, uid: x.it.uid, n: `${x.rec.n}: проклятие` };
+    for (const m of cu.mods) {
+      const e = toEntry(m, src, sctx, subst);
+      if (e) bag.push(e);
+    }
+  }
   for (const e of selfEff) addMods(e.eff.mods, e.owner);
   // сопротивление, выбранное при наложении (Поглощение стихий: к тому виду урона, что пришёл) — opts.res в state.act
   for (const a of st.act || []) {
@@ -452,7 +462,8 @@ export function derive(hero, rulesIn, opt = {}) {
   /** Владеет ли герой оружием. @param {any} x */
   const weaponProf = (x) => {
     const id = x.it.base ?? x.it.id;
-    return profWeapon.has(x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id);
+    // посох бьёт как боевой посох (И9): владение боевым посохом годится
+    return profWeapon.has(x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id) || (x.rec?.cat === 'staff' && profWeapon.has('quarterstaff'));
   };
 
   // ——— доспех: без владения и тяжёлый без Силы ———
@@ -836,7 +847,9 @@ export function derive(hero, rulesIn, opt = {}) {
     const atkBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`atk.${t}`, ctx), 0) + locSum('atk');
     const dmgBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) + locSum('dmg');
     let die = toDice(hand === 'both' && wp.vers ? wp.vers : wp.d, {});
-    const minDie = range === 'melee' ? most('weapon.die') : undefined;
+    // кость оружия от заклинания (Дубинка: к8) — только тому оружию, на которое наложено (opts.uid), как и weapon.ab
+    const dieFor = bag.get('weapon.die', undefined, hpOk).filter((e) => e.src.kind !== 'spell' || (st.act || []).some((/** @type {any} */ a) => a.id === e.src.id && (!a.opts?.uid || a.opts.uid === x.it.uid)));
+    const minDie = range === 'melee' && dieFor.length ? Math.max(...dieFor.map(val)) : undefined;
     if (minDie && die.dice.length === 1 && die.dice[0].d < minDie) die = { dice: [{ n: die.dice[0].n, d: minDie }], k: die.k };
     // кость Боевых искусств вместо обычной, если она больше
     if (monkArts && martialDie && die.dice.length === 1 && die.dice[0].n === 1 && die.dice[0].d < martialDie) die = { dice: [{ n: 1, d: martialDie }], k: die.k };

@@ -337,6 +337,7 @@ function cond(r, path, v, ctx) {
           else if (!m.m.opts?.some((/** @type {any} */ o) => o.id === opt)) r.add(path, `у режима «${mid}» нет варианта «${opt}»`);
         }
         if (key === 'cls' && !val.split('|').every((x) => x in D.CLASS_IDS)) r.add(path, `класса «${val}» нет`);
+        if (key === 'with') for (const id of val.split('|')) ctx.needItem(r, path, id);
         continue;
       }
       for (const x of val.split('|')) if (!rule.values.includes(x)) r.add(path, `«${key}:${x}» — нет такого значения`);
@@ -1271,7 +1272,17 @@ function itemRec(r, x, ctx) {
   }
   if (x.sell !== undefined && x.sell !== 'full') r.add(path + '.sell', "только 'full': продаётся за полную цену");
   if (x.sell !== undefined && !D.SELL_FULL.includes(x.cat)) r.add(path + '.sell', 'за полную цену продаются только камни, искусство и товары');
-  if (x.curse !== undefined && x.curse !== true) r.add(path + '.curse', 'true: вещь проклята');
+  if (x.curse !== undefined && x.curse !== true && shape(r, path + '.curse', x.curse, ['note'], ['on', 'lock', 'end', 'seen', 'mods', 'worn', 'note'])) {
+    const cu = x.curse;
+    if (cu.on !== undefined) oneOf(r, path + '.curse.on', cu.on, D.CURSE_ON, 'когда срабатывает');
+    for (const l of cu.lock || []) oneOf(r, path + '.curse.lock', l, D.CURSE_LOCK, 'что запрещает');
+    if (cu.end !== undefined) oneOf(r, path + '.curse.end', cu.end, D.CURSE_END, 'чем снимается');
+    if (cu.seen !== undefined && cu.seen !== 'identify') r.add(path + '.curse.seen', "только 'identify'");
+    if (cu.worn !== undefined && cu.worn !== true) r.add(path + '.curse.worn', 'true: только пока надета');
+    if (cu.mods !== undefined) mods(r, path + '.curse.mods', cu.mods, ctx);
+    if (typeof cu.note !== 'string' || !cu.note) r.add(path + '.curse.note', 'что делает проклятие, словами');
+    if (cu.on === 'carry' && cu.lock?.includes('wear')) r.add(path + '.curse.lock', 'вещь «при себе» не надевают');
+  }
 }
 
 const CREATURE_FIELDS = [...BASE, 'size', 'type', 'sub', 'align', 'ac', 'acNote', 'hp', 'hpAvg', 'hd', 'speed', 'ab', 'saves', 'skills', 'res', 'imm', 'vuln', 'cimm', 'senses', 'langs', 'cr', 'xp', 'pb', 'traits', 'actions', 'bonus', 'reactions', 'legendary', 'choose'];

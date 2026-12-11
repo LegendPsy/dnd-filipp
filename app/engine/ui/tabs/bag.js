@@ -443,7 +443,14 @@ function usedWords(ctx, a, r) {
  * @param {any} ctx @param {HTMLElement} box @param {any} it @param {any} rec @param {() => void} show @param {HTMLElement} out
  */
 function useBlock(ctx, box, it, rec, show, out) {
-  const acts = (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === it.uid && !a.spell);
+  const all = (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === it.uid && !a.spell);
+  // свойства «по событию» (удар посохом с зарядом, реакция кольца) экран «Бой» предложит сам, когда событие случится
+  const auto = all.filter((/** @type {any} */ a) => (ctx.rules.acts.get(a.id)?.a || a).when);
+  const acts = all.filter((/** @type {any} */ a) => !auto.includes(a));
+  if (auto.length) {
+    const names = [...new Set(auto.map((/** @type {any} */ a) => (ctx.rules.acts.get(a.id)?.a || a).n.replace(/: \d.*$/, '')))];
+    say(box, `${names.map((n) => `«${n}»`).join(', ')}: экран «Бой» предложит ${names.length > 1 ? 'их' : 'это'} сам, когда придёт время (после попадания или в ответ на событие).`);
+  }
   if (!acts.length) return;
   const wrap = el('div', 'bg-own bg-use');
   for (const a of acts) {
@@ -520,6 +527,47 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
   wrap.append(find, list);
 }
 
+/** Чем снимают проклятие: команда item.uncurse {how}. */
+const UNCURSE = [['spell', 'Снято «Снятием проклятия»'], ['wish', 'Снято «Исполнением желаний»'], ['dm', 'Мастер сказал: снято']];
+/** Что проклятие запрещает, словами. @type {Record<string, string>} */
+const LOCK_WORDS = { attune: 'снять настройку', wear: 'снять вещь с себя', part: 'выбросить, продать или отдать вещь' };
+
+/**
+ * Проклятие вещи (И9). Пока не сработало — ни слова о нём (тайна мастера): только тихая кнопка «Мастер говорит: вещь проклята»
+ * у любой волшебной вещи. Сработало — что делает, что запрещает и чем снимается.
+ * @param {any} ctx @param {HTMLElement} box @param {any} it @param {any} rec @param {() => void} show @param {HTMLElement} out
+ */
+function curseBlock(ctx, box, it, rec, show, out) {
+  if (!rec?.magic) return;
+  /** @param {any} cmd */
+  const send = (cmd) => {
+    const r = ctx.play(cmd);
+    if (r.no) { noLine(ctx, out, r.no, show); return; }
+    ctx.redraw(); show();
+  };
+  if (!it.cu) {
+    const tell = btn('go go-soft bg-curse-tell', () => send({ t: 'item.curse', uid: it.uid }));
+    tell.textContent = 'Мастер говорит: вещь проклята';
+    box.append(tell);
+    return;
+  }
+  const cu = rec.curse && rec.curse !== true ? rec.curse : {};
+  const wrap = el('div', 'bg-own bg-curse');
+  wrap.append(el('b', 'bg-curse-h', 'Проклятие'));
+  say(wrap, cu.note ? cu.note[0].toUpperCase() + cu.note.slice(1) + '.' : 'Что делает проклятие, скажет мастер.');
+  const lock = (cu.lock || []).map((/** @type {string} */ k) => LOCK_WORDS[k]).filter(Boolean);
+  if (lock.length) say(wrap, `Пока проклятие не снято, нельзя ${lock.join(', ')}.`);
+  const end = cu.end ?? 'spell';
+  for (const [how, word] of UNCURSE) {
+    if (end === 'wish' && how === 'spell') continue;
+    if (end === 'dm' && how !== 'dm') continue;
+    const b = btn('go go-soft', () => send({ t: 'item.uncurse', uid: it.uid, how }));
+    b.textContent = word;
+    wrap.append(b);
+  }
+  box.append(wrap);
+}
+
 /** Шторка вещи: что это, число, кнопки. */
 function itemSheet(ctx, uid) {
   const show = () => {
@@ -535,7 +583,7 @@ function itemSheet(ctx, uid) {
     const rec = recOf(ctx, it);
     ctx.drawer.show({
       title: nameOf(ctx, it),
-      sub: [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : ''].filter(Boolean).join(' · '),
+      sub: [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
       body: (box) => {
         if (it.found) say(box, `Нашли как «${it.found}».`);
         box.append(facts(ctx, it, rec));
@@ -590,6 +638,7 @@ function itemSheet(ctx, uid) {
           box.append(off);
         }
 
+        if (!it.hid) curseBlock(ctx, box, it, rec, show, out);
         if (!it.hid) useBlock(ctx, box, it, rec, show, out);
         if (it.hid) studyBlock(ctx, box, it, rec, show, out);
         priceBlock(ctx, box, it, show, out);

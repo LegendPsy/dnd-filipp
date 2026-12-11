@@ -214,6 +214,10 @@ export const ATTACKS = ['melee-weapon', 'ranged-weapon', 'melee-spell', 'ranged-
 export const EQ_SLOTS = ['armor', 'shield', 'main', 'off', 'both', 'head', 'neck', 'cloak', 'belt', 'hands', 'feet', 'ring1', 'ring2', 'worn'];
 
 /** Категории вещей. */
+/** Проклятие вещи (И9): когда срабатывает, что запрещает, чем снимается. */
+export const CURSE_ON = ['attune', 'wear', 'carry', 'dm'];
+export const CURSE_LOCK = ['attune', 'wear', 'part'];
+export const CURSE_END = ['spell', 'wish', 'dm'];
 export const ITEM_CATS = ['weapon', 'armor', 'shield', 'ammo', 'gear', 'tool', 'pack', 'focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous', 'trinket', 'gem', 'art', 'trade'];
 /** Что продаётся за полную цену (PHB, «Продажа сокровищ»): драгоценные камни, предметы искусства и украшения, торговые товары. Остальное снаряжение — за половину. */
 export const SELL_FULL = ['gem', 'art', 'trade'];
@@ -444,6 +448,7 @@ export const IF = {
   has: { kind: 'core', values: ['save', 'atk', 'dmg', 'heal', 'conc', 'touch', 'range', 'dur', 'one-target'], n: 'у заклинания есть …' },
   time: { kind: 'core', values: TIMES, n: 'время накладывания заклинания' },
   pay: { kind: 'core', values: ['alt'], n: 'оплачено другим способом (payAlt), а не ячейкой или использованием' },
+  with: { kind: 'core', values: 'any', n: 'атака этой вещью (with:<id вещи>): удар посохом с зарядом' },
   vs: { kind: 'ask', values: 'any', n: 'спасбросок или проверка против … (слово из TAGS)' },
   near: { kind: 'ask', values: 'any', n: 'в пределах футов (near:5)' },
   light: { kind: 'ask', values: ['bright', 'dim', 'dark', 'sun'], n: 'освещение' },
@@ -674,6 +679,9 @@ export const COMMANDS = {
   'item.attune': { n: 'настроиться на вещь', f: { uid: 'str', on: 'bool' } },
   // заряды вещи вручную (И4б): n больше 0 — потрачено (свойство вещи без кнопки), меньше 0 — вернулось (решил мастер)
   'item.charges': { n: 'заряды вещи', f: { uid: 'str', n: 'int' } },
+  // проклятие (И9): curse — сработало или мастер объявил; uncurse — снято (how: spell «Снятие проклятия», wish «Исполнение желаний», dm — мастер)
+  'item.curse': { n: 'на вещи проклятие', f: { uid: 'str' } },
+  'item.uncurse': { n: 'проклятие снято', f: { uid: 'str', how: 'str?' } },
   'money.add': { n: 'деньги', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
   'form.enter': { n: 'принять облик', f: { creature: 'id', via: 'id' } },
   'form.leave': { n: 'вернуть свой облик', f: {} },
@@ -787,6 +795,8 @@ export const EVENTS = {
   // последний заряд потрачен, к20: вещь исчезла (gone) или стала другой вещью (into: её id)
   'item.gone': { n: 'вещь исчезла', f: { uid: 'str' } },
   'item.into': { n: 'вещь стала другой', f: { uid: 'str', id: 'id' } },
+  'item.curse': { n: 'проклятие вещи сработало', f: { uid: 'str' } },
+  'item.uncurse': { n: 'проклятие вещи снято', f: { uid: 'str', how: 'str' } },
   money: { n: 'деньги изменились', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
   cost: { n: 'потрачено время хода', f: { what: 'str' } },
   insp: { n: 'вдохновение', f: { n: 'int' } },
