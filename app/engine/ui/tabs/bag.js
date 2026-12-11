@@ -676,6 +676,8 @@ export function facts(ctx, it, rec) {
     if (ch) add('Заряды', `${ch.max}${ch.on ? `, восстанавливаются: ${{ dawn: 'на рассвете', dusk: 'на закате', short: 'после отдыха', long: 'после продолжительного отдыха' }[/** @type {'dawn'} */ (ch.on)] || ''}${ch.back ? ` (${dice(ch.back)})` : ''}` : ''}`);
     if (rec.acts?.length) add('Заклинания', rec.acts.filter((/** @type {any} */ a) => a.spell).map((/** @type {any} */ a) => `${ctx.rules.spells.get(a.spell)?.n ?? a.spell} (${actPrice(a)})`).join('; '));
   }
+  // найденная книга заклинаний: что в ней записано (И12); переписать заклинание в свою книгу — команда book.copy
+  if (rec?.holds?.length && !it.hid) add('В книге', rec.holds.map((/** @type {string} */ id) => ctx.rules.spells.get(id)?.n ?? id).join(', '));
   if (rec && it.base !== undefined && !rec.weapon && !rec.armor) {
     const b = ctx.rules.items.get(it.base);
     if (b) return factsBase(ctx, it, rec, b, dl, add);

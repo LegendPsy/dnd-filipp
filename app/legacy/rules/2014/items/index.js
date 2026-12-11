@@ -10,7 +10,10 @@ import { treasure } from './treasure.js';
 import { gearMore } from './gear-more.js';
 import { USE } from './use.js';
 import { CURSE, PROPS } from './special.js';
+import { campaignItems } from './campaign.js';
 const withUse = (list) => list.map((it) => {
+    if (it.sp && it.acts)
+        return it;
     const u = USE[it.id];
     if (u)
         return { ...it, ...u };
@@ -47,4 +50,4 @@ const withSpecial = (list) => list.map((it) => {
     return out;
 });
 export const basicItems = withUse([...weapons, ...armor, ...gear, ...tools, ...packs]);
-export const items = withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...magicItems]));
+export const items = withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...magicItems, ...campaignItems]));

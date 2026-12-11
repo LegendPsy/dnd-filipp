@@ -1186,7 +1186,7 @@ function spellRec(r, s, ctx) {
   // рост с ячейкой: формула на круге заклинания должна давать книжное значение — проверяется в тестах данных
 }
 
-const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'when', 'mods', 'acts', 'spells', 'base', 'sell', 'curse'];
+const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'when', 'mods', 'acts', 'spells', 'base', 'sell', 'curse', 'sp', 'holds'];
 
 /** @param {Report} r @param {any} x @param {Ctx} ctx */
 function itemRec(r, x, ctx) {
@@ -1228,6 +1228,12 @@ function itemRec(r, x, ctx) {
   if (x.kind !== undefined) oneOf(r, path + '.kind', x.kind, ['artisan', 'gaming', 'music', 'kit', 'vehicle', 'thieves', 'con'], 'вид инструмента');
   if (x.focus !== undefined) oneOf(r, path + '.focus', x.focus, ['arcane', 'druid', 'holy', 'music', 'pouch'], 'фокусировка');
   for (const c of x.contains || []) if (shape(r, path + '.contains', c, ['id'], ['n'])) ctx.needItem(r, path + '.contains', c.id);
+  // свиток с уже записанным заклинанием (находка книги приключения) и книга заклинаний со списком внутри
+  if (x.sp !== undefined) { if (x.cat !== 'scroll') r.add(path + '.sp', 'записанное заклинание бывает только у свитка'); ctx.needSpell(r, path + '.sp', x.sp); }
+  if (x.holds !== undefined) {
+    if (!Array.isArray(x.holds) || !x.holds.length) r.add(path + '.holds', 'список заклинаний в книге');
+    else for (const id of x.holds) ctx.needSpell(r, path + '.holds', id);
+  }
   if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges', 'by'])) {
     oneOf(r, path + '.magic.rarity', x.magic.rarity, D.RARITY, 'редкость');
     // кто может настроиться: классы и/или любой заклинатель (ядро проверяет при item.attune)
