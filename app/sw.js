@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '30ec73765a30';
+const VERSION = 'ba7f02de0dd8';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -65,7 +65,7 @@ const FILES = {
  "engine/core/rolls.js": "58a4aea874607578",
  "engine/core/summons.js": "e52db68074252766",
  "engine/core/surge.js": "fa7a52d36af400bc",
- "engine/core/things.js": "6d62837bc156a3de",
+ "engine/core/things.js": "4ede336683a6c3ab",
  "engine/core/time.js": "9b5c243f01d8afce",
  "engine/core/when.js": "134bd0c4829f1efe",
  "engine/create/create.js": "ced8ecd86211521f",
@@ -73,7 +73,7 @@ const FILES = {
  "engine/create/scores.js": "10b78fcf38b64fcc",
  "engine/create/steps.js": "a0a8b1cd262f860d",
  "engine/format/check.js": "656557c468641303",
- "engine/format/dict.js": "b302bd58118e0a99",
+ "engine/format/dict.js": "d57ba5eb47a7e01c",
  "engine/format/formula.js": "09cdbcb7e91c0436",
  "engine/format/hero.js": "ec3fa9f79ea07267",
  "engine/format/messages.js": "887f6ea72b376721",
@@ -81,11 +81,11 @@ const FILES = {
  "engine/fx/status.js": "8ae141e80f1b8559",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "1bccf3a1a59963b5",
+ "engine/shell/loadmap.js": "a9f38f5776585012",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "0d50b971d66c7413",
+ "engine/shell/version.js": "4ed214172ad41eb8",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -99,7 +99,7 @@ const FILES = {
  "engine/ui/press.js": "5487a1f4e8eb6117",
  "engine/ui/sheet.css": "661728c7e54aea91",
  "engine/ui/sheet.js": "5a5fac0c64be902f",
- "engine/ui/tabs/bag.js": "35183b1c496b9e6f",
+ "engine/ui/tabs/bag.js": "1536c0b9cebf955d",
  "engine/ui/tabs/character.js": "4d43df8ea0d81eef",
  "engine/ui/tabs/charges.js": "f13f5822d2f44a0f",
  "engine/ui/tabs/fight.js": "36b37b5e7995a492",
