@@ -1,10 +1,12 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/bag.js
-import { DAMAGE, COINS, BOOKS } from '../../format/dict.js';
+import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
+import { castOf } from '../../format/hero.js';
 import { sellPrice } from '../../core/things.js';
 import { icon } from '../icons.js';
-import { coins, costWords, num, pounds, plural, COIN_WORDS } from '../words.js';
+import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say } from './parts.js';
+import { askNeed, noLine } from './fight.js';
 const GROUPS = [
     { id: 'on', n: 'На себе и в руках' },
     { id: 'comp', n: 'Компоненты заклинаний' },
@@ -371,10 +373,139 @@ function tagOf(ctx, it, rec) {
     return '';
 }
 export const dice = (d) => String(d).replace(/d/g, 'к');
+let USED = null;
+function usedWords(ctx, a, r) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
+    const log = (id) => (ctx.hero.log || []).find((x) => x.id === id);
+    const rolls = (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.use) === null || _b === void 0 ? void 0 : _b.rolls) || []).map(log).filter(Boolean);
+    const raw = ((_c = ctx.rules.acts.get(a.id)) === null || _c === void 0 ? void 0 : _c.a) || a;
+    const bits = [];
+    const sc = (_d = r.out) === null || _d === void 0 ? void 0 : _d.scroll;
+    if (sc) {
+        const sp = ctx.rules.spells.get(sc.spell);
+        if (sc.did === 'failed')
+            bits.push(`Проверка не удалась: Сл ${sc.dc}. Заклинание «${(_e = sp === null || sp === void 0 ? void 0 : sp.n) !== null && _e !== void 0 ? _e : sc.spell}» исчезло со свитка, свиток сгорел.`);
+        else
+            bits.push(`Заклинание «${(_f = sp === null || sp === void 0 ? void 0 : sp.n) !== null && _f !== void 0 ? _f : sc.spell}» наложено со свитка${((_h = (_g = r.out) === null || _g === void 0 ? void 0 : _g.cast) === null || _h === void 0 ? void 0 : _h.dc) ? `, Сл ${r.out.cast.dc}` : ''}. Свиток рассыпался в пыль.`);
+        if (sc.did === 'cast' && sc.roll)
+            bits.push('Заклинание выше ваших ячеек: проверка удалась.');
+    }
+    const heal = rolls.find((x) => x.kind === 'heal');
+    if (heal)
+        bits.push(`Вы восстановили ${heal.total} ${plural(heal.total, 'хит', 'хита', 'хитов')}. Хитов теперь ${(_m = (_l = (_k = (_j = r.hero) === null || _j === void 0 ? void 0 : _j.state) === null || _k === void 0 ? void 0 : _k.hp) === null || _l === void 0 ? void 0 : _l.cur) !== null && _m !== void 0 ? _m : ctx.hero.state.hp.cur}.`);
+    const thp = rolls.find((x) => x.kind === 'thp');
+    if (thp)
+        bits.push(`Временных хитов: ${thp.total}.`);
+    const atk = (_o = r.out) === null || _o === void 0 ? void 0 : _o.attack;
+    if (atk)
+        bits.push(`Бросок атаки: ${atk.total}.`);
+    const dmg = rolls.filter((x) => x.kind === 'dmg');
+    if (dmg.length)
+        bits.push(`Урон: ${dmg.reduce((s, x) => s + x.total, 0)}.`);
+    if ((_q = (_p = r.out) === null || _p === void 0 ? void 0 : _p.cured) === null || _q === void 0 ? void 0 : _q.length)
+        bits.push(`Снято: ${r.out.cured.map((id) => CONDITIONS[id] || id).join(', ')}.`);
+    if ((_r = r.out) === null || _r === void 0 ? void 0 : _r.durRoll)
+        bits.push(`Длится ${r.out.durRoll.total} ${{ h: plural(r.out.durRoll.total, 'час', 'часа', 'часов'), min: plural(r.out.durRoll.total, 'минуту', 'минуты', 'минут'), d: plural(r.out.durRoll.total, 'день', 'дня', 'дней') }[(r.out.durRoll.unit)] || r.out.durRoll.unit}.`);
+    else if (((_s = raw.eff) === null || _s === void 0 ? void 0 : _s.dur) && raw.eff.dur !== 'disp')
+        bits.push(`Действует: ${span(raw.eff.dur)}.`);
+    if (raw.note && !sc)
+        bits.push(raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.'));
+    return bits.join(' ') || 'Готово.';
+}
+function useBlock(ctx, box, it, rec, show, out) {
+    var _a, _b, _c, _d, _e;
+    const acts = (ctx.sheet.acts || []).filter((a) => a.item === it.uid && !a.spell);
+    if (!acts.length)
+        return;
+    const wrap = el('div', 'bg-own bg-use');
+    for (const a of acts) {
+        const raw = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a;
+        if (raw.scroll !== undefined && !it.sp) {
+            scrollPicker(ctx, wrap, it, raw, show, out);
+            continue;
+        }
+        if (raw.scroll !== undefined && it.sp) {
+            const sp = ctx.rules.spells.get(it.sp);
+            say(wrap, `На свитке записано: «${(_b = sp === null || sp === void 0 ? void 0 : sp.n) !== null && _b !== void 0 ? _b : it.sp}». Читать можно, если заклинание есть в списке вашего класса.`);
+        }
+        else if (raw.note)
+            say(wrap, raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.'));
+        const go = btn('go', () => {
+            const send = (cmd) => {
+                var _a, _b;
+                const r = ctx.play(cmd);
+                if (r.no) {
+                    if (r.no.need) {
+                        askNeed(ctx, out, r.no, cmd, send);
+                        return;
+                    }
+                    noLine(ctx, out, r.no, show);
+                    return;
+                }
+                const text = usedWords(ctx, a, r);
+                USED = { uid: it.uid, name: (_b = (_a = rec === null || rec === void 0 ? void 0 : rec.n) !== null && _a !== void 0 ? _a : it.name) !== null && _b !== void 0 ? _b : 'Вещь', text };
+                ctx.redraw();
+                show();
+            };
+            send({ t: 'use', act: a.id });
+        });
+        go.dataset.act = a.id;
+        go.textContent = a.n || 'Использовать';
+        if (a.res !== undefined && ((_d = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res]) === null || _d === void 0 ? void 0 : _d.left) === 0)
+            go.classList.add('is-spent');
+        wrap.append(go);
+        const left = a.res !== undefined ? (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[a.res] : null;
+        if (left)
+            say(wrap, `Применений: осталось ${left.left} из ${left.max}.`);
+    }
+    box.append(wrap);
+}
+function scrollPicker(ctx, wrap, it, raw, show, out) {
+    const lvl = raw.scroll;
+    wrap.append(el('span', 'tk-field-n', lvl ? `Какое заклинание ${roman(lvl)} круга записано на свитке?` : 'Какой заговор записан на свитке?'));
+    say(wrap, 'Это решает мастер или находка. Читать свиток можно, только если заклинание есть в списке вашего класса.');
+    const lists = new Set((ctx.sheet.spellcasting || []).map((x) => { var _a, _b; return (_b = castOf(ctx.rules, x.cls, (_a = ctx.sheet.subs) === null || _a === void 0 ? void 0 : _a[x.cls])) === null || _b === void 0 ? void 0 : _b.list; }).filter(Boolean));
+    const mine = ([...ctx.rules.spells.values()]).filter((s) => s.lvl === lvl && s.lists.some((l) => lists.has(l))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
+    const find = (el('input', 'bg-find'));
+    find.type = 'search';
+    find.placeholder = 'Название заклинания';
+    find.setAttribute('aria-label', 'Заклинание на свитке');
+    const list = el('div', 'bg-pick bg-pick-short');
+    const draw = () => {
+        list.replaceChildren();
+        const words = find.value.toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean);
+        const found = mine.filter((s) => words.every((w) => s.n.toLowerCase().replace(/ё/g, 'е').includes(w)));
+        for (const s of found.slice(0, 40)) {
+            const row = btn('bg-pick-r', () => {
+                const r = ctx.play({ t: 'item.write', uid: it.uid, spell: s.id });
+                if (r.no) {
+                    out.textContent = r.no.n;
+                    return;
+                }
+                ctx.redraw();
+                show();
+            });
+            row.dataset.id = s.id;
+            row.append(el('span', 'bg-pick-n', s.n));
+            list.append(row);
+        }
+        if (!found.length)
+            list.append(el('p', 'drawer-text', mine.length ? 'Такого заклинания в ваших списках нет.' : 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.'));
+    };
+    find.addEventListener('input', draw);
+    draw();
+    wrap.append(find, list);
+}
 function itemSheet(ctx, uid) {
     const show = () => {
         var _a;
         const it = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).find((x) => x.uid === uid);
+        if (!it && (USED === null || USED === void 0 ? void 0 : USED.uid) === uid) {
+            const u = (USED);
+            USED = null;
+            ctx.drawer.show({ title: u.name, sub: 'использовано', body: (box) => { say(box, u.text); } });
+            return;
+        }
         if (!it) {
             ctx.drawer.hide();
             return;
@@ -448,6 +579,8 @@ function itemSheet(ctx, uid) {
                     off.textContent = 'Снять и убрать в сумку';
                     box.append(off);
                 }
+                if (!it.hid)
+                    useBlock(ctx, box, it, rec, show, out);
                 if (it.hid)
                     studyBlock(ctx, box, it, rec, show, out);
                 priceBlock(ctx, box, it, show, out);

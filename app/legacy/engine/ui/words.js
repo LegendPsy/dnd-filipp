@@ -19,9 +19,9 @@ export const ABILITY_OF = {
 export function roman(n) {
     return ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][n] || String(n);
 }
-function span(t) {
+export function span(t) {
     const up = t.startsWith('upto ');
-    const m = /^(\d+) (min|h|round)$/.exec(up ? t.slice(5) : t);
+    const m = /^(\d+) (min|h|d|round)$/.exec(up ? t.slice(5) : t);
     if (!m)
         return t;
     const n = Number(m[1]);
@@ -29,7 +29,9 @@ function span(t) {
         ? (up ? plural(n, 'минуты', 'минут', 'минут') : plural(n, 'минута', 'минуты', 'минут'))
         : m[2] === 'h'
             ? (up ? plural(n, 'часа', 'часов', 'часов') : plural(n, 'час', 'часа', 'часов'))
-            : (up ? plural(n, 'раунда', 'раундов', 'раундов') : plural(n, 'раунд', 'раунда', 'раундов'));
+            : m[2] === 'd'
+                ? (up ? plural(n, 'дня', 'дней', 'дней') : plural(n, 'день', 'дня', 'дней'))
+                : (up ? plural(n, 'раунда', 'раундов', 'раундов') : plural(n, 'раунд', 'раунда', 'раундов'));
     return `${up ? 'до ' : ''}${n} ${word}`;
 }
 export function spellFacts(rec) {

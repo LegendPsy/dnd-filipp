@@ -59,6 +59,7 @@ export const ANSWER = {
     'item.spend': { how: 'number' },
     'item.attune': { how: 'number' },
     'item.study': { how: 'number' },
+    'item.write': { how: 'number' },
     'item.price': { how: 'number' },
     'item.sell': { how: 'number' },
     'charge.spend': { how: 'number' },

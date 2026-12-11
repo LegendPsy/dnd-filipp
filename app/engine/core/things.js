@@ -85,6 +85,24 @@ export function itemDrop(c, cmd) {
   c.dirty();
 }
 
+/**
+ * item.write {uid, spell}: какое заклинание записано на свитке заклинания. Круг заклинания — круг свитка;
+ * чтобы поменять запись, пишут заново.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function itemWrite(c, cmd) {
+  const it = itemOf(c, cmd.uid);
+  const rec = it.id !== undefined ? c.rules.items.get(it.id) : null;
+  const act = (rec?.acts || []).find((/** @type {any} */ a) => a.scroll !== undefined);
+  if (!act) c.no('bad', 'Заклинание записывают только на свиток заклинания');
+  const sp = c.rules.spells.get(cmd.spell);
+  if (!sp) c.no('unknown', 'Такого заклинания нет в правилах');
+  if (sp.lvl !== act.scroll) c.no('bad', act.scroll ? `На этот свиток записывают заклинание ${act.scroll} круга` : 'На этот свиток записывают заговор');
+  it.sp = cmd.spell;
+  c.emit('item.write', { uid: it.uid, spell: cmd.spell });
+  c.dirty();
+}
+
 /** item.n {uid, n}: сколько штук теперь. Меньше — часть выброшена (item.drop), больше — прибавилось (item.add). @param {Ctx} c @param {any} cmd */
 export function itemCount(c, cmd) {
   const it = itemOf(c, cmd.uid);

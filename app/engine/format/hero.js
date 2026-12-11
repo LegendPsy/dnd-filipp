@@ -1118,11 +1118,12 @@ function bag(r, hero, rules, attMax = 3) {
   let att = 0;
   g.items.forEach((/** @type {any} */ it, /** @type {number} */ j) => {
     const p = `bag.items[${j}]`;
-    if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp', 'hid', 'mg', 'price', 'found'])) return;
+    if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp', 'hid', 'mg', 'price', 'found', 'sp'])) return;
     if (it.hid !== undefined && it.hid !== true) r.add(p + '.hid', 'true: находка не изучена');
     if (it.mg !== undefined && typeof it.mg !== 'boolean') r.add(p + '.mg', 'волшебная: да/нет');
     if (it.price !== undefined && !(typeof it.price === 'number' && it.price >= 0)) r.add(p + '.price', 'цена в зм за штуку, 0 и больше');
     if (it.found !== undefined && (typeof it.found !== 'string' || !it.found)) r.add(p + '.found', 'как называлась находка, строкой');
+    if (it.sp !== undefined && !rules.spells.has(it.sp)) r.add(p + '.sp', `заклинания «${it.sp}» нет в правилах`);
     if (it.comp !== undefined && !rules.spells.get(it.comp)?.mat?.gp) r.add(p + '.comp', `у заклинания «${it.comp}» нет компонента с ценой`);
     if (g.items.filter((/** @type {any} */ x) => x?.uid === it.uid).length > 1) r.add(p, `uid «${it.uid}» повторяется`);
     const rec = it.id !== undefined ? rules.items.get(it.id) : null;

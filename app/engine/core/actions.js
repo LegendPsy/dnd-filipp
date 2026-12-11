@@ -118,7 +118,7 @@ function pay(c, list, o) {
   for (const p of list || []) {
     let n = 1;
     // сколько: n, а у зарядов и хитов — само значение цены ({charges: 'n'} — решит игрок)
-    const amt = p.n ?? (p.charges ?? p.hp);
+    const amt = p.n ?? (p.charges ?? p.hp ?? p.item);
     if (amt === 'n') {
       n = o.opts.n;
       // предел может быть формулой («Бальзам Летнего двора»: не больше половины уровня друида)
@@ -154,6 +154,8 @@ function pay(c, list, o) {
       c.emit('charge.spend', { uid: o.item, n });
       // последний заряд: бросок к20 — после того, как действие сделано (use)
       if (ch.left - n <= 0) c.lastOf = o.item;
+    } else if (p.item !== undefined) {
+      spendItem(c, o.item, n, o.name);
     } else if (p.hp !== undefined) {
       if (st.hp.cur <= n) c.no('no-hp', `Нужно ${n} хитов, а их ${st.hp.cur}`);
       st.hp.cur -= n;
@@ -162,6 +164,27 @@ function pay(c, list, o) {
   }
   c.dirty();
   return paid;
+}
+
+/**
+ * Израсходовать n штук самой вещи (зелье выпито, свиток прочитан, стрела выпущена). Штук не осталось — вещь уходит из сумки.
+ * @param {Ctx} c @param {string|undefined} uid @param {number} n @param {string} name
+ */
+function spendItem(c, uid, n, name) {
+  const items = c.h.bag?.items || [];
+  const it = items.find((/** @type {any} */ x) => x.uid === uid);
+  if (!it) c.no('no-item', `«${name}» нет в сумке. Положи вещь в сумку`, { go: 'bag' });
+  const have = it.n ?? 1;
+  if (have < n) c.no('no-item', `Нужно штук: ${n}, а в сумке ${have}`, { go: 'bag' });
+  if (have > n) {
+    it.n = have - n;
+    if (it.n === 1) delete it.n;
+  } else {
+    c.h.bag.items = items.filter((/** @type {any} */ x) => x !== it);
+    for (const x of c.h.bag.items) if (x.in === it.uid) delete x.in;
+  }
+  c.emit('item.spend', { uid, n });
+  c.dirty();
 }
 
 /** @param {number} a @param {number} b */
@@ -1292,6 +1315,8 @@ export function use(c, cmd) {
   if (raw.cost === 'auto' && !c.hit) c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
   if (view && view.ok === false) c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : undefined });
   alive(c);
+  // свиток заклинания: какое заклинание записано и понятно ли оно герою — до оплаты (отказ ничего не стоит)
+  const scroll = raw.scroll !== undefined ? scrollPlan(c, raw, view, opts) : null;
   const hook = raw.hook ? HOOK_RUN[raw.hook] : null;
   if (raw.hook && !hook) c.no('later', `Особую механику «${name}» добавит тред её класса`);
   // другая оплата (payAlt): вместо использования или ячейки — единицы чародейства; у цены бывает уровень «с какого»
@@ -1349,6 +1374,14 @@ export function use(c, cmd) {
   const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? 0 };
   /** @type {string[]} */
   const rolls = [];
+  // бросок атаки вещью (зелье, склянка, граната бросается): бонус из hit, дальняя атака
+  if (raw.atk && raw.hit !== undefined) {
+    const range = raw.atk.startsWith('melee') ? 'melee' : 'ranged';
+    const row = { kind: 'item', with: raw.id, range, hit: c.num(raw.hit, owner, more), crit: sh.crit };
+    const e = c.d20({ kind: 'attack', attack: row }, { of: raw.id, adv: opts.adv });
+    rolls.push(e.id);
+    c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble };
+  }
   if (raw.heal) {
     const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more });
     rolls.push(e.id);
@@ -1367,6 +1400,8 @@ export function use(c, cmd) {
     rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: (c.hit?.crit && !d.apart) || undefined }).id);
   }
   if (raw.roll) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
+  // снимает состояния: болезнь и яд (эликсир здоровья), истощение целиком (зелье живучести)
+  if (raw.cure) c.out.cured = cureConds(c, raw.cure);
   if (pool && /\(n\)/.test(String(raw.roll ?? ''))) {
     pool.opts = { ...pool.opts, n: pool.opts.n - opts.n };
     c.out.left = pool.opts.n;
@@ -1376,7 +1411,15 @@ export function use(c, cmd) {
   for (const x of [{ raw }, ...also]) {
     const r = x.raw;
     if (!r.eff) continue;
-    const left = r.eff.dur === 'inst' ? 'roll' : r.eff.dur;
+    let left = r.eff.dur === 'inst' ? 'roll' : r.eff.dur;
+    // длительность бросается («1к4 часа»): бросок идёт в журнал, эффект получает выпавшее
+    if (r.eff.rolled) {
+      const [f, unit] = r.eff.rolled.split(' ');
+      const e = c.dice(f, { kind: 'die', of: r.id, owner, more });
+      rolls.push(e.id);
+      left = `${e.total} ${unit}`;
+      c.out.durRoll = { roll: e.id, total: e.total, unit };
+    }
     if (r.eff.cap) capEff(c, r, owner, more);
     if (r.eff.conc) startConc(c, r.id);
     /** @type {any} */
@@ -1405,6 +1448,7 @@ export function use(c, cmd) {
     cast(c, { t: 'cast', spell: raw.spell, opts: opts.spell });
     c.viaAct = null;
   }
+  if (scroll) scrollRun(c, raw, scroll, view, opts);
   hook?.run?.(c, raw, opts, paid);
   if (raw.next && pool) spendCharge(c, pool);
   if (c.lastOf) {
@@ -1413,6 +1457,84 @@ export function use(c, cmd) {
     lastCharge(c, uid);
   }
   c.out.use = { act: raw.id, rolls, save: view?.save, also: also.length ? also.map((x) => x.raw.id) : undefined };
+}
+
+/** Сл спасброска и бонус атаки заклинания со свитка по кругу свитка (DMG, «Spell Scrolls»). */
+const SCROLL_DC = [13, 13, 13, 15, 15, 17, 17, 18, 18, 19];
+const SCROLL_ATK = [5, 5, 5, 7, 7, 9, 9, 10, 10, 11];
+
+/**
+ * Какое заклинание на свитке и понятно ли оно герою: записано в вещи (sp) или названо при чтении (opts.scroll);
+ * заклинание должно быть в списке одного из классов героя, иначе свиток для него шифровка (DMG).
+ * @param {Ctx} c @param {any} raw @param {any} view @param {any} opts
+ */
+function scrollPlan(c, raw, view, opts) {
+  const rules = c.rules;
+  const sh = c.sheet();
+  const it = view?.item ? (c.h.bag?.items || []).find((/** @type {any} */ x) => x.uid === view.item) : null;
+  const id = it?.sp ?? opts.scroll;
+  if (id === undefined) {
+    const from = [...rules.spells.values()].filter((/** @type {any} */ s) => s.lvl === raw.scroll).map((/** @type {any} */ s) => s.id);
+    c.no('need', 'Какое заклинание записано на свитке?', { need: { field: 'scroll', n: 'Заклинание на свитке', from } });
+  }
+  const rec = rules.spells.get(id);
+  if (!rec || rec.lvl !== raw.scroll) c.no('bad', raw.scroll ? `На этом свитке заклинание ${raw.scroll} круга` : 'На этом свитке заговор');
+  const mine = sh.spellcasting.filter((/** @type {any} */ x) => rec.lists.includes(castOf(rules, x.cls, sh.subs[x.cls])?.list));
+  if (!mine.length) c.no('unreadable', `«${rec.n}» нет в списках заклинаний твоих классов: для тебя это нечитаемая шифровка. Отдай свиток тому, чей это список`);
+  return { rec, mine };
+}
+
+/**
+ * Прочитать свиток: заклинание выше своих ячеек — проверка характеристики Сл 10 + круг (провал: заклинание исчезло, свиток сгорел);
+ * иначе заклинание накладывается без ячейки, компонентов и цены, со Сл и атакой свитка. Свиток уже потрачен ценой.
+ * @param {Ctx} c @param {any} raw @param {{rec:any, mine:any[]}} plan @param {any} view @param {any} opts
+ */
+function scrollRun(c, raw, plan, view, opts) {
+  const sh = c.sheet();
+  const { rec } = plan;
+  const top = Math.max(0, ...sh.slots.filter((/** @type {any} */ s) => s.max > 0).map((/** @type {any} */ s) => s.lvl), sh.pact?.n ? sh.pact.lvl : 0);
+  /** @type {any} */
+  const out = { spell: rec.id, lvl: rec.lvl, did: 'cast' };
+  c.out.scroll = out;
+  if (rec.lvl > top) {
+    const best = [...plan.mine].sort((/** @type {any} */ x, /** @type {any} */ y) => y.mod - x.mod)[0];
+    const dc = 10 + rec.lvl;
+    const e = c.d20({ kind: 'check', ab: best.ab }, { of: raw.id, dc });
+    out.roll = e.id;
+    out.dc = dc;
+    if (e.total < dc) {
+      out.did = 'failed';
+      return;
+    }
+  }
+  c.viaAct = { slot: rec.lvl, item: view?.item, dc: SCROLL_DC[rec.lvl], atk: SCROLL_ATK[rec.lvl], scroll: true };
+  try {
+    cast(c, { t: 'cast', spell: rec.id, opts: opts.spell });
+  } finally {
+    c.viaAct = null;
+  }
+}
+
+/**
+ * Снять состояния: список id; болезнь и яд — состояние «Отравленный» и пометки; истощение — целиком.
+ * Что у героя есть, то снимается; чего нет — молча пропускается. Возвращает, что снято.
+ * @param {Ctx} c @param {string[]} list
+ */
+function cureConds(c, list) {
+  /** @type {string[]} */
+  const done = [];
+  for (const id of list) {
+    if (id === 'exhaustion') {
+      if (c.st.exh) {
+        condOff(c, { t: 'cond.off', id, n: c.st.exh });
+        done.push(id);
+      }
+    } else if ((c.st.cond || []).some((/** @type {any} */ x) => x.id === id)) {
+      condOff(c, { t: 'cond.off', id });
+      done.push(id);
+    }
+  }
+  return done;
 }
 
 /**

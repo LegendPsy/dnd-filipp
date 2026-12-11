@@ -660,6 +660,8 @@ export const COMMANDS = {
   'item.add': { n: 'взять вещь', f: { id: 'id?', n: 'int?', name: 'str?', comp: 'id?', base: 'id?', hid: 'bool?', price: 'num?' } },
   // находки (этап И2): how — rest (короткий отдых), spell («Опознание»), taste (пригубить зелье), detect («Обнаружение магии»: только волшебная или нет)
   'item.study': { n: 'изучить находку', f: { uid: 'str', how: 'str', as: 'id?', magic: 'bool?' } },
+  // какое заклинание записано на свитке (расходники, И8): круг заклинания должен быть кругом свитка
+  'item.write': { n: 'записать заклинание на свиток', f: { uid: 'str', spell: 'id' } },
   'item.price': { n: 'цену назвал мастер', f: { uid: 'str', gp: 'num?' } },
   'item.sell': { n: 'продать', f: { uid: 'str', n: 'int?', gp: 'num?' } },
   // сколько штук теперь (1 и больше); меньше — часть выброшена, больше — докуплено или найдено
@@ -776,6 +778,7 @@ export const EVENTS = {
   'item.spend': { n: 'вещь израсходована (компонент, зелье)', f: { uid: 'str', n: 'int' } },
   'item.attune': { n: 'настройка на вещь', f: { uid: 'str', on: 'bool' } },
   'item.study': { n: 'находка изучена', f: { uid: 'str', how: 'str', magic: 'bool?' } },
+  'item.write': { n: 'заклинание записано на свиток', f: { uid: 'str', spell: 'id' } },
   'item.price': { n: 'цена записана', f: { uid: 'str' } },
   // cp — сколько получено всего, в медяках (деньги отдельным событием money)
   'item.sell': { n: 'вещь продана', f: { uid: 'str', n: 'int', cp: 'int' } },
