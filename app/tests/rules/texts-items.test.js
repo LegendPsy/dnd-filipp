@@ -9,8 +9,8 @@ import { parseMarkup, plain, DAMAGE_TYPES } from '../../texts/markup.js';
 const BAD = /Таши|Бигби|Мельф|Тензер|Леомунд|Морденкайнен|Эвард|Отилюк|Нистул|Драумидж|Отто(?![а-яё])|Рэри|Аганаззар|Максимилиан|Сниллок|Райм[аы]|Аби-Далзим|Джим(?![а-яё])|Физбан|Раулотим|Гальдер|Натайр|Ашардалон|Моил|[Бб]ехолдер|[Сс]лаад|Страд(?![а-яё])|Барови|Рейвенлофт|Ravenloft|Barovia|Strahd|dnd\.su/;
 const byId = new Map(items.map((i) => [i.id, i]));
 
-/** Какие вещи уже должны иметь текст (порции И5). Следующие порции расширяют условие. @param {any} it */
-const done = (it) => !!it.magic && it.book !== 'adv-g' && ['ring', 'rod', 'wand', 'staff', 'potion', 'scroll', 'wondrous', 'weapon', 'armor', 'shield', 'ammo', 'focus'].includes(it.cat);
+/** Тексты есть у ВСЕХ вещей (порции A–F готовы). @param {any} it */
+const done = (it) => !!it;
 
 test('у вещей готовых порций есть текст, лишних ключей нет', () => {
   for (const it of items) if (done(it)) assert.ok(itemTexts[it.id], `нет текста вещи: ${it.id}`);
