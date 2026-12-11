@@ -10,7 +10,7 @@ const BAD = /Таши|Бигби|Мельф|Тензер|Леомунд|Морд
 const byId = new Map(items.map((i) => [i.id, i]));
 
 /** Какие вещи уже должны иметь текст (порции И5). Следующие порции расширяют условие. @param {any} it */
-const done = (it) => !!it.magic && it.book !== 'adv-g' && ['ring', 'rod', 'wand', 'staff', 'potion', 'scroll', 'wondrous'].includes(it.cat);
+const done = (it) => !!it.magic && it.book !== 'adv-g' && ['ring', 'rod', 'wand', 'staff', 'potion', 'scroll', 'wondrous', 'weapon', 'armor', 'shield', 'ammo', 'focus'].includes(it.cat);
 
 test('у вещей готовых порций есть текст, лишних ключей нет', () => {
   for (const it of items) if (done(it)) assert.ok(itemTexts[it.id], `нет текста вещи: ${it.id}`);
