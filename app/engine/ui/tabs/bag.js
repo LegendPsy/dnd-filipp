@@ -11,8 +11,9 @@ import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { icon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
-import { el, btn, say } from './parts.js';
+import { el, btn, say, sayMarked } from './parts.js';
 import { askNeed, noLine } from './fight.js';
+import { itemText } from '../../../texts/ru/items/index.js';
 
 /** Группы списка: что на себе, потом по смыслу. */
 const GROUPS = [
@@ -555,7 +556,10 @@ function curseBlock(ctx, box, it, rec, show, out) {
   const cu = rec.curse && rec.curse !== true ? rec.curse : {};
   const wrap = el('div', 'bg-own bg-curse');
   wrap.append(el('b', 'bg-curse-h', 'Проклятие'));
-  say(wrap, cu.note ? cu.note[0].toUpperCase() + cu.note.slice(1) + '.' : 'Что делает проклятие, скажет мастер.');
+  // своё описание проклятия (поле c текста вещи) есть только у проклятых вещей и видно лишь после срабатывания
+  const own = itemText(rec.id)?.c;
+  if (own) sayItem(wrap, own);
+  else say(wrap, cu.note ? cu.note[0].toUpperCase() + cu.note.slice(1) + '.' : 'Что делает проклятие, скажет мастер.');
   const lock = (cu.lock || []).map((/** @type {string} */ k) => LOCK_WORDS[k]).filter(Boolean);
   if (lock.length) say(wrap, `Пока проклятие не снято, нельзя ${lock.join(', ')}.`);
   const end = cu.end ?? 'spell';
@@ -565,6 +569,49 @@ function curseBlock(ctx, box, it, rec, show, out) {
     const b = btn('go go-soft', () => send({ t: 'item.uncurse', uid: it.uid, how }));
     b.textContent = word;
     wrap.append(b);
+  }
+  box.append(wrap);
+}
+
+/** Какие тексты вещей уже развёрнуты «Читать полностью» (id вещи): после перерисовки шторки остаются развёрнутыми. */
+const OPEN_TEXT = new Set();
+/** Текст длиннее этого прячется за «Читать полностью», чтобы кнопки вещи не уезжали далеко вниз. */
+const TEXT_ROOM = 420;
+
+/** Абзацы своего текста вещи: строка «ТАБЛИЦА …» становится заголовком таблицы, остальное с разметкой важного. @param {HTMLElement} box @param {string} text */
+function sayItem(box, text) {
+  for (const line of text.split('\n')) {
+    if (line.startsWith('ТАБЛИЦА ')) box.append(el('p', 'drawer-text bg-text-tab', line.slice(8)));
+    else sayMarked(box, line);
+  }
+}
+
+/**
+ * Что вещь делает, своим текстом (И5, texts/ru/items/): коротко или целиком; длинный — коротко и «Читать полностью».
+ * Не изученная находка текста не показывает: что это, пока неизвестно. Своя вещь без записи в правилах — без текста.
+ * Если текста нет, остаётся старая заметка из правил.
+ * @param {HTMLElement} box @param {any} it вещь из сумки (или заготовка из поиска) @param {any} rec её запись в правилах
+ */
+export function textBlock(box, it, rec) {
+  if (!rec || it?.hid) return;
+  const t = itemText(rec.id);
+  if (!t) {
+    if (rec.note) say(box, rec.note[0].toUpperCase() + rec.note.slice(1) + '.');
+    return;
+  }
+  const wrap = el('div', 'bg-text');
+  wrap.dataset.text = rec.id;
+  const full = t.f || t.s;
+  if (full.length <= TEXT_ROOM || OPEN_TEXT.has(rec.id)) sayItem(wrap, full);
+  else {
+    sayItem(wrap, t.s);
+    const more = btn('go go-soft bg-more', () => {
+      OPEN_TEXT.add(rec.id);
+      wrap.replaceChildren();
+      sayItem(wrap, full);
+    });
+    more.textContent = 'Читать полностью';
+    wrap.append(more);
   }
   box.append(wrap);
 }
@@ -593,7 +640,7 @@ function itemSheet(ctx, uid) {
           const sp = ctx.rules.spells.get(it.comp);
           if (sp) say(box, `Компонент для заклинания «${sp.n}»: заклинание возьмёт его из сумки само. ${sp.mat.eat ? 'Заклинание его расходует.' : 'Заклинание его не тратит.'}`);
         }
-        if (rec?.note) say(box, rec.note[0].toUpperCase() + rec.note.slice(1) + '.');
+        textBlock(box, it, rec);
         const out = el('p', 'drawer-foot bg-out');
 
         // сколько штук
@@ -1121,7 +1168,7 @@ function pickSheet(ctx, rec, baseId) {
     body: (box) => {
       box.append(facts(ctx, { id: rec.id, n: n > 1 ? n : undefined, ...extra }, rec));
       if (rec.cat === 'focus') say(box, FOCUS_WORDS[rec.focus] || '');
-      if (rec.note) say(box, rec.note[0].toUpperCase() + rec.note.slice(1) + '.');
+      textBlock(box, {}, rec);
       const out = el('p', 'drawer-foot bg-out');
       const put = btn('go go-soft', () => {
         const r = ctx.play({ t: 'item.add', id: rec.id, ...extra, ...(n > 1 ? { n } : {}) });
