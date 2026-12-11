@@ -68,7 +68,7 @@ export function damage(c, cmd) {
   const sh = c.sheet();
   const type = cmd.type;
   const ctx = type ? { type: [type] } : {};
-  let n = cmd.n;
+  let n = halved(c, sh, cmd);
   const plus = sh.changes.get('dmg.taken', ctx, sh.hpOk).reduce((/** @type {number} */ s, /** @type {any} */ e) => s + sh.valueOf(e), 0);
   if (n > 0 && plus) n = Math.max(0, n + plus);
   /** @type {string|undefined} */
@@ -120,6 +120,43 @@ export function damage(c, cmd) {
   }
   hurt(c, rest, !!cmd.crit, { type, taken: n });
   if (st.hp.cur > 0) concCheck(c, n);
+}
+
+/**
+ * Урон делится до прибавок и сопротивлений.
+ * dex: 'ok'|'fail' — спасбросок Ловкости от эффекта «при успехе половина урона», n — полный урон.
+ *   Увёртливость (when half-save, само): успех — 0, провал — половина; без неё: успех — половина, провал — весь.
+ *   Мастер щитов (реакция, со щитом): при успехе 0 — если реакция ещё есть, тратится сама.
+ * dodge: true — Невероятное уклонение (hook half-dmg): реакцией урон этой атаки вдвое.
+ * @param {Ctx} c @param {any} sh @param {any} cmd
+ */
+function halved(c, sh, cmd) {
+  let n = cmd.n;
+  const acts = (/** @type {(raw:any) => boolean} */ f) => sh.acts.filter((/** @type {any} */ a) => a.ok !== false && f(c.rules.acts.get(a.id)?.a || a));
+  if (cmd.dex !== undefined) {
+    if (cmd.dex !== 'ok' && cmd.dex !== 'fail') c.no('bad', "Спасбросок Ловкости: 'ok' или 'fail'");
+    if (cmd.dodge) c.no('bad', 'Невероятное уклонение — от атаки, а не от спасброска');
+    const half = (/** @type {any} */ raw) => /** @type {string[]} */ ([]).concat(raw.when).includes('half-save');
+    const evade = acts((raw) => half(raw) && raw.cost === 'auto')[0];
+    const shield = acts((raw) => half(raw) && raw.cost === 'reaction')[0];
+    const ok = cmd.dex === 'ok';
+    if (evade && !sh.cond.includes('incapacitated')) {
+      n = ok ? 0 : Math.floor(n / 2);
+      c.emit('use', { act: evade.id });
+    } else if (ok && shield && !sh.no.reaction && !c.st.turn?.used?.reaction) {
+      c.spend('reaction');
+      c.emit('use', { act: shield.id });
+      n = 0;
+    } else if (ok) n = Math.floor(n / 2);
+  }
+  if (cmd.dodge) {
+    const a = acts((raw) => raw.hook === 'half-dmg')[0];
+    if (!a) c.no('none', 'У героя нет умения, которое делит урон атаки');
+    c.spend((c.rules.acts.get(a.id)?.a || a).cost);
+    c.emit('use', { act: a.id });
+    n = Math.floor(n / 2);
+  }
+  return n;
 }
 
 /** Условия защиты, которые решает сам удар: немагический он или нет, от атаки оружием или нет. */

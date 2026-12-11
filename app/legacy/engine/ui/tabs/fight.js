@@ -618,7 +618,12 @@ export function numField(label) {
     return { lab, inp };
 }
 function hurtPart(ctx, box, done) {
+    var _a;
     const hit = offers(ctx.hero, { t: 'hit' }, ctx.rules);
+    const rawOf = (id) => { var _a; return (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a; };
+    const dodgeAct = ctx.sheet.acts.find((a) => { var _a; return a.ok !== false && ((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.hook) === 'half-dmg'; });
+    const halfSave = ctx.sheet.acts.some((a) => { var _a; return a.ok !== false && ([]).concat((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.when).includes('half-save'); });
+    hit.list = hit.list.filter((o) => { var _a; return ((_a = rawOf(o.id)) === null || _a === void 0 ? void 0 : _a.hook) !== 'half-dmg'; });
     if (hit.list.length && !done) {
         const sec = el('div', 'ft-before');
         sec.append(el('h3', 'ft-h3', 'По вам попали? До урона можно ответить'));
@@ -643,16 +648,45 @@ function hurtPart(ctx, box, done) {
     }
     box.append(types);
     say(box, 'Вид урона важен для сопротивлений: не помните — не выбирайте.');
+    let dex;
+    let dodge = false;
+    const dexChips = [];
+    let dodgeChip;
+    const mark = () => {
+        for (const x of dexChips)
+            x.classList.toggle('is-on', x.dataset.dex === dex);
+        dodgeChip === null || dodgeChip === void 0 ? void 0 : dodgeChip.classList.toggle('is-on', dodge);
+    };
+    if (halfSave) {
+        box.append(el('h3', 'ft-h3', 'Спасбросок Ловкости «на половину урона»'));
+        const row = el('div', 'ft-types');
+        for (const [k, n] of [['ok', 'Удался'], ['fail', 'Провален']]) {
+            const b = btn('ft-chip', () => { dex = dex === k ? undefined : (k); if (dex)
+                dodge = false; mark(); });
+            b.dataset.dex = k;
+            b.textContent = n;
+            dexChips.push(b);
+            row.append(b);
+        }
+        box.append(row);
+        say(box, 'Впишите полный урон, который назвал мастер: Увёртливость сама оставит половину или ноль.');
+    }
+    if (dodgeAct) {
+        dodgeChip = btn('ft-chip ft-dodge', () => { dodge = !dodge; if (dodge)
+            dex = undefined; mark(); });
+        dodgeChip.textContent = `${((_a = rawOf(dodgeAct.id)) === null || _a === void 0 ? void 0 : _a.n) || 'Невероятное уклонение'}: урон атаки вдвое, тратит реакцию`;
+        box.append(dodgeChip);
+    }
     const out = el('p', 'ft-note');
     const send = (extra = {}) => {
-        var _a, _b, _c, _d, _e, _f, _g;
+        var _a, _b, _c, _d, _e, _f, _g, _h;
         const n = Number(inp.value);
         if (!Number.isInteger(n) || n <= 0) {
             out.textContent = 'Впишите, сколько урона назвал мастер.';
             inp.focus();
             return;
         }
-        const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...extra };
+        const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...(dodge ? { dodge: true } : {}), ...extra };
         const r = ctx.play(cmd);
         if (r.no) {
             if (r.no.need) {
@@ -665,13 +699,19 @@ function hurtPart(ctx, box, done) {
         ctx.redraw();
         const sh = ctx.sheet;
         const parts = [`Получено ${(_a = r.out.taken) !== null && _a !== void 0 ? _a : n}.`];
-        if (((_b = r.out.taken) !== null && _b !== void 0 ? _b : n) < n)
+        if (dodge)
+            parts.push('Уклонение: урон вдвое.');
+        else if (dex) {
+            if (((_b = r.out.taken) !== null && _b !== void 0 ? _b : n) === 0)
+                parts.push('Спасбросок удался: урона нет.');
+        }
+        else if (((_c = r.out.taken) !== null && _c !== void 0 ? _c : n) < n)
             parts.push('Часть урона поглотили сопротивление или временные хиты.');
         if (r.out.conc)
-            parts.push(r.out.conc.ok ? `Концентрация удержана (спасбросок ${(_d = (_c = logOf(ctx, r.out.conc.roll)) === null || _c === void 0 ? void 0 : _c.total) !== null && _d !== void 0 ? _d : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_f = (_e = logOf(ctx, r.out.conc.roll)) === null || _e === void 0 ? void 0 : _e.total) !== null && _f !== void 0 ? _f : ''}, нужно ${r.out.conc.dc}).`);
+            parts.push(r.out.conc.ok ? `Концентрация удержана (спасбросок ${(_e = (_d = logOf(ctx, r.out.conc.roll)) === null || _d === void 0 ? void 0 : _d.total) !== null && _e !== void 0 ? _e : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_g = (_f = logOf(ctx, r.out.conc.roll)) === null || _f === void 0 ? void 0 : _f.total) !== null && _g !== void 0 ? _g : ''}, нужно ${r.out.conc.dc}).`);
         if (sh.hp.cur <= 0)
             parts.push('Хиты на нуле: вы без сознания. В начале каждого своего хода — спасбросок от смерти.');
-        const after = offers(ctx.hero, { t: 'damage', n: (_g = r.out.taken) !== null && _g !== void 0 ? _g : n, ...(type ? { type } : {}) }, ctx.rules);
+        const after = offers(ctx.hero, { t: 'damage', n: (_h = r.out.taken) !== null && _h !== void 0 ? _h : n, ...(type ? { type } : {}) }, ctx.rules);
         hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
     };
     const go = btn('go', () => send());

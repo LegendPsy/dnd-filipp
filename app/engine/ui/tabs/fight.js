@@ -618,6 +618,11 @@ export function numField(label) {
 function hurtPart(ctx, box, done) {
   // реакции «по вам попали» (до урона): Щит, Парирование… — только если у героя такие есть
   const hit = offers(ctx.hero, { t: 'hit' }, ctx.rules);
+  // Невероятное уклонение делит урон в самой записи: переключатель ниже, а не кнопка «до урона»
+  const rawOf = (/** @type {string} */ id) => ctx.rules.acts.get(id)?.a;
+  const dodgeAct = ctx.sheet.acts.find((/** @type {any} */ a) => a.ok !== false && rawOf(a.id)?.hook === 'half-dmg');
+  const halfSave = ctx.sheet.acts.some((/** @type {any} */ a) => a.ok !== false && /** @type {string[]} */ ([]).concat(rawOf(a.id)?.when).includes('half-save'));
+  hit.list = hit.list.filter((/** @type {any} */ o) => rawOf(o.id)?.hook !== 'half-dmg');
   if (hit.list.length && !done) {
     const sec = el('div', 'ft-before');
     sec.append(el('h3', 'ft-h3', 'По вам попали? До урона можно ответить'));
@@ -642,12 +647,41 @@ function hurtPart(ctx, box, done) {
   }
   box.append(types);
   say(box, 'Вид урона важен для сопротивлений: не помните — не выбирайте.');
+  /** @type {'ok'|'fail'|undefined} */
+  let dex;
+  let dodge = false;
+  /** @type {HTMLElement[]} */
+  const dexChips = [];
+  /** @type {HTMLElement|undefined} */
+  let dodgeChip;
+  const mark = () => {
+    for (const x of dexChips) x.classList.toggle('is-on', x.dataset.dex === dex);
+    dodgeChip?.classList.toggle('is-on', dodge);
+  };
+  if (halfSave) {
+    box.append(el('h3', 'ft-h3', 'Спасбросок Ловкости «на половину урона»'));
+    const row = el('div', 'ft-types');
+    for (const [k, n] of [['ok', 'Удался'], ['fail', 'Провален']]) {
+      const b = btn('ft-chip', () => { dex = dex === k ? undefined : /** @type {any} */ (k); if (dex) dodge = false; mark(); });
+      b.dataset.dex = k;
+      b.textContent = n;
+      dexChips.push(b);
+      row.append(b);
+    }
+    box.append(row);
+    say(box, 'Впишите полный урон, который назвал мастер: Увёртливость сама оставит половину или ноль.');
+  }
+  if (dodgeAct) {
+    dodgeChip = btn('ft-chip ft-dodge', () => { dodge = !dodge; if (dodge) dex = undefined; mark(); });
+    dodgeChip.textContent = `${rawOf(dodgeAct.id)?.n || 'Невероятное уклонение'}: урон атаки вдвое, тратит реакцию`;
+    box.append(dodgeChip);
+  }
   const out = el('p', 'ft-note');
   /** @param {any} extra */
   const send = (extra = {}) => {
     const n = Number(inp.value);
     if (!Number.isInteger(n) || n <= 0) { out.textContent = 'Впишите, сколько урона назвал мастер.'; inp.focus(); return; }
-    const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...extra };
+    const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...(dodge ? { dodge: true } : {}), ...extra };
     const r = ctx.play(cmd);
     if (r.no) {
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, (c2) => send({ ...extra, [r.no.need.field]: c2[r.no.need.field] })); return; }
@@ -657,7 +691,9 @@ function hurtPart(ctx, box, done) {
     ctx.redraw();
     const sh = ctx.sheet;
     const parts = [`Получено ${r.out.taken ?? n}.`];
-    if ((r.out.taken ?? n) < n) parts.push('Часть урона поглотили сопротивление или временные хиты.');
+    if (dodge) parts.push('Уклонение: урон вдвое.');
+    else if (dex) { if ((r.out.taken ?? n) === 0) parts.push('Спасбросок удался: урона нет.'); }
+    else if ((r.out.taken ?? n) < n) parts.push('Часть урона поглотили сопротивление или временные хиты.');
     if (r.out.conc) parts.push(r.out.conc.ok ? `Концентрация удержана (спасбросок ${logOf(ctx, r.out.conc.roll)?.total ?? ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${logOf(ctx, r.out.conc.roll)?.total ?? ''}, нужно ${r.out.conc.dc}).`);
     if (sh.hp.cur <= 0) parts.push('Хиты на нуле: вы без сознания. В начале каждого своего хода — спасбросок от смерти.');
     const after = offers(ctx.hero, { t: 'damage', n: r.out.taken ?? n, ...(type ? { type } : {}) }, ctx.rules);

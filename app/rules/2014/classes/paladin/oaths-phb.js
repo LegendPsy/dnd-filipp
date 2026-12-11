@@ -70,7 +70,7 @@ export const ancients = {
       // Ещё: никаких недостатков старости, магически не стареете.
       id: 'undying-sentinel', n: 'Неумирающий часовой', en: 'Undying Sentinel',
       mods: [{ k: 'immune.aging' }],
-      acts: [{ id: 'undying-sentinel', n: 'Неумирающий часовой', cost: 'free', when: 'zero', use: LONG, hook: 'relentless', note: 'не при мгновенной смерти' }],
+      acts: [{ id: 'undying-sentinel', n: 'Неумирающий часовой', cost: 'auto', when: 'zero', use: LONG, hook: 'relentless', note: 'не при мгновенной смерти' }],
     },
     {
       // Действием на минуту: в начале каждого своего хода 10 хитов; заклинания паладина в 1 действие — бонусным действием;

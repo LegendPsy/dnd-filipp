@@ -750,3 +750,4 @@
 .fx-spans { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .sheet .fx-spans .cond-b { text-align: center; }
 .fx-time { margin-top: 14px; }
+.sheet .ft-dodge { display: block; width: 100%; margin-top: 10px; text-align: center; }
