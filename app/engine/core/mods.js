@@ -15,7 +15,7 @@ import { evaluate } from '../format/formula.js';
 import { modRule } from '../format/check.js';
 
 /** Слова условий, которые зависят от конкретного броска. */
-export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay']);
+export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with']);
 /** Слова условий, которые ядро знает о герое прямо сейчас. */
 export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see']);
 
@@ -168,6 +168,7 @@ export function stateToken(t, s) {
  * @property {Set<string>} [has]      что есть у заклинания: save, atk, dmg …
  * @property {string} [time]
  * @property {boolean} [alt]          оплачено другим способом
+ * @property {string} [with]          чем атака: id вещи из сумки (with:<id> — «этой вещью»: удар посохом с зарядом)
  * @property {string} [foe]           по какой цели боя (state.foes): для слова foe:<эффект>
  * @property {Record<string, string>} [marks]  отметки героя: id эффекта → id цели (foes.marksOf)
  */
@@ -193,6 +194,7 @@ export function rollToken(t, c) {
     case 'has': ok = !!c.has && t.vals.some((v) => c.has?.has(v)); break;
     case 'time': ok = !!c.time && t.vals.includes(c.time); break;
     case 'pay': ok = !!c.alt; break;
+    case 'with': ok = !!c.with && t.vals.includes(c.with); break;
   }
   return t.neg ? !ok : ok;
 }

@@ -9,6 +9,7 @@ import { magicItems } from './magic.js';
 import { treasure } from './treasure.js';
 import { gearMore } from './gear-more.js';
 import { USE } from './use.js';
+import { CURSE, PROPS } from './special.js';
 const withUse = (list) => list.map((it) => {
     const u = USE[it.id];
     if (u)
@@ -18,5 +19,32 @@ const withUse = (list) => list.map((it) => {
     }
     return it;
 });
+const withSpecial = (list) => list.map((it) => {
+    const cu = CURSE[it.id];
+    const pr = PROPS[it.id];
+    if (!cu && !pr)
+        return it;
+    const out = { ...it };
+    if (cu) {
+        if (!it.curse)
+            throw new Error(`special.js: у вещи ${it.id} нет проклятия в базе`);
+        out.curse = cu;
+        const keys = new Set((cu.mods || []).map((m) => m.k));
+        if (it.mods && keys.size) {
+            out.mods = it.mods.filter((m) => !keys.has(m.k));
+            if (!out.mods.length) {
+                delete out.mods;
+                if (!out.acts)
+                    delete out.when;
+            }
+        }
+    }
+    if (pr) {
+        out.acts = [...(it.acts || []), ...pr.acts];
+        if (!out.when)
+            out.when = pr.when || (['staff', 'wand', 'rod', 'weapon'].includes(it.cat) ? 'held' : 'worn');
+    }
+    return out;
+});
 export const basicItems = withUse([...weapons, ...armor, ...gear, ...tools, ...packs]);
-export const items = withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...magicItems]);
+export const items = withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...magicItems]));

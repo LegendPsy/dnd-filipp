@@ -5,6 +5,7 @@ import { plural, roman } from '../words.js';
 import { el, btn } from './parts.js';
 import { askNeed, noLine, rollsLine } from './fight.js';
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
+const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const chargesWord = (n) => `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}`;
 export function itemSpells(ctx, uid) {
     return (ctx.sheet.acts || []).filter((a) => a.item === uid && a.spell);
@@ -124,7 +125,7 @@ export function takeNote(uid, except = []) {
     return t;
 }
 export function chargeBlock(ctx, it, again) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     const ch = (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[it.uid];
     const spells = itemSpells(ctx, it.uid);
     const rec = ctx.rules.items.get(it.id);
@@ -205,8 +206,35 @@ export function chargeBlock(ctx, it, again) {
             box.append(card);
         }
     }
-    else if ((_e = rec === null || rec === void 0 ? void 0 : rec.acts) === null || _e === void 0 ? void 0 : _e.length) {
-        box.append(el('p', 'drawer-text', ((_f = rec.magic) === null || _f === void 0 ? void 0 : _f.attune) && !it.att ? 'Заклинания из вещи накладываются, когда вы настроены на неё: нажмите «Настроиться».' : 'Заклинания из вещи накладываются, когда она в руке: возьмите её в руку.'));
+    const props = (ctx.sheet.acts || []).filter((a) => { var _a; return a.item === it.uid && !a.spell && !(((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).when && (a.pay || []).some((p) => p.charges !== undefined); });
+    if (props.length) {
+        box.append(el('h3', 'gr-ptitle', 'Свойства вещи'));
+        for (const a of props) {
+            const raw = ((_e = ctx.rules.acts.get(a.id)) === null || _e === void 0 ? void 0 : _e.a) || a;
+            const card = el('div', 'ch-spell');
+            card.dataset.act = a.id;
+            card.append(el('div', 'ch-spell-h', a.n));
+            card.append(el('p', 'drawer-text ch-spell-f', [spellCost(ctx, a), COST_WORDS[raw.cost] || ''].filter(Boolean).join(' · ')));
+            if (raw.note)
+                card.append(el('p', 'drawer-text', raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.')));
+            const go = btn('ft-chip ft-chip-go', () => {
+                var _a;
+                const r = ctx.play({ t: 'use', act: a.id });
+                if (r.no) {
+                    noLine(ctx, out, r.no, again);
+                    return;
+                }
+                after(r, [`${a.n}: сделано.${rollsLine(ctx, r)}`, lastWords((_a = r.out) === null || _a === void 0 ? void 0 : _a.last)].filter(Boolean).join(' '));
+            });
+            go.textContent = 'Использовать';
+            if (!spellReady(ctx, a))
+                go.classList.add('is-spent');
+            card.append(go);
+            box.append(card);
+        }
+    }
+    if (!spells.length && !props.length && ((_f = rec === null || rec === void 0 ? void 0 : rec.acts) === null || _f === void 0 ? void 0 : _f.length)) {
+        box.append(el('p', 'drawer-text', ((_g = rec.magic) === null || _g === void 0 ? void 0 : _g.attune) && !it.att ? 'Заклинания и свойства вещи работают, когда вы настроены на неё: нажмите «Настроиться».' : rec.when === 'held' ? 'Заклинания и свойства вещи работают, когда она в руке: возьмите её в руку.' : 'Заклинания и свойства вещи работают, когда она надета: наденьте её.'));
     }
     box.append(out);
     return box;

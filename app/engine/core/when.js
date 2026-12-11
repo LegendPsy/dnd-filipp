@@ -64,13 +64,13 @@ export function rowCtx(row) {
   }
   const atk = new Set(['weapon', row.range].filter(Boolean));
   if (row.kind === 'unarmed') atk.add('unarmed');
-  return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false };
+  return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, with: row.with };
 }
 
 /** Какое поле RollCtx отвечает за слово условия (чтобы понять, знаем ли мы его). */
 const FIELD = /** @type {Record<string, string>} */ ({
   atk: 'atk', weapon: 'weapon', ab: 'ab', spell: 'spell', cls: 'cls', lvl: 'lvl', cantrip: 'lvl', school: 'school',
-  type: 'type', prof: 'prof', has: 'has', time: 'time', pay: 'alt',
+  type: 'type', prof: 'prof', has: 'has', time: 'time', pay: 'alt', with: 'with',
 });
 
 /**

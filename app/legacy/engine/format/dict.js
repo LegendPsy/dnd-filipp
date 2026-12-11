@@ -155,6 +155,9 @@ export const AREAS = ['sphere', 'cube', 'cone', 'line', 'cylinder', 'square', 'w
 export const RANGES = ['self', 'touch', 'sight', 'unlimited', 'special'];
 export const ATTACKS = ['melee-weapon', 'ranged-weapon', 'melee-spell', 'ranged-spell'];
 export const EQ_SLOTS = ['armor', 'shield', 'main', 'off', 'both', 'head', 'neck', 'cloak', 'belt', 'hands', 'feet', 'ring1', 'ring2', 'worn'];
+export const CURSE_ON = ['attune', 'wear', 'carry', 'dm'];
+export const CURSE_LOCK = ['attune', 'wear', 'part'];
+export const CURSE_END = ['spell', 'wish', 'dm'];
 export const ITEM_CATS = ['weapon', 'armor', 'shield', 'ammo', 'gear', 'tool', 'pack', 'focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous', 'trinket', 'gem', 'art', 'trade'];
 export const SELL_FULL = ['gem', 'art', 'trade'];
 export const WEAPON_PROPS = ['ammunition', 'finesse', 'heavy', 'light', 'loading', 'reach', 'special', 'thrown', 'two-handed', 'versatile'];
@@ -334,6 +337,7 @@ export const IF = {
     has: { kind: 'core', values: ['save', 'atk', 'dmg', 'heal', 'conc', 'touch', 'range', 'dur', 'one-target'], n: 'у заклинания есть …' },
     time: { kind: 'core', values: TIMES, n: 'время накладывания заклинания' },
     pay: { kind: 'core', values: ['alt'], n: 'оплачено другим способом (payAlt), а не ячейкой или использованием' },
+    with: { kind: 'core', values: 'any', n: 'атака этой вещью (with:<id вещи>): удар посохом с зарядом' },
     vs: { kind: 'ask', values: 'any', n: 'спасбросок или проверка против … (слово из TAGS)' },
     near: { kind: 'ask', values: 'any', n: 'в пределах футов (near:5)' },
     light: { kind: 'ask', values: ['bright', 'dim', 'dark', 'sun'], n: 'освещение' },
@@ -516,6 +520,8 @@ export const COMMANDS = {
     'item.off': { n: 'снять', f: { uid: 'str' } },
     'item.attune': { n: 'настроиться на вещь', f: { uid: 'str', on: 'bool' } },
     'item.charges': { n: 'заряды вещи', f: { uid: 'str', n: 'int' } },
+    'item.curse': { n: 'на вещи проклятие', f: { uid: 'str' } },
+    'item.uncurse': { n: 'проклятие снято', f: { uid: 'str', how: 'str?' } },
     'money.add': { n: 'деньги', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
     'form.enter': { n: 'принять облик', f: { creature: 'id', via: 'id' } },
     'form.leave': { n: 'вернуть свой облик', f: {} },
@@ -600,6 +606,8 @@ export const EVENTS = {
     'charge.gain': { n: 'заряды вещи вернулись', f: { uid: 'str', n: 'int' } },
     'item.gone': { n: 'вещь исчезла', f: { uid: 'str' } },
     'item.into': { n: 'вещь стала другой', f: { uid: 'str', id: 'id' } },
+    'item.curse': { n: 'проклятие вещи сработало', f: { uid: 'str' } },
+    'item.uncurse': { n: 'проклятие вещи снято', f: { uid: 'str', how: 'str' } },
     money: { n: 'деньги изменились', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
     cost: { n: 'потрачено время хода', f: { what: 'str' } },
     insp: { n: 'вдохновение', f: { n: 'int' } },

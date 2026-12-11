@@ -208,6 +208,8 @@ const RUN = {
   'item.price': things.itemPrice,
   'item.sell': things.itemSell,
   'item.charges': things.itemCharges,
+  'item.curse': things.itemCurse,
+  'item.uncurse': things.itemUncurse,
   'money.add': things.moneyAdd,
   'book.copy': things.bookCopy,
   'form.enter': act.formEnter,

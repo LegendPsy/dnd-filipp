@@ -25,6 +25,32 @@ function itemOf(c, uid) {
   return it;
 }
 
+/** Проклятие записи вещи: объект (И9) или просто true. @param {any} rec @returns {any} */
+export const curseOf = (rec) => (rec?.curse ? (rec.curse === true ? {} : rec.curse) : undefined);
+
+/**
+ * Проклятие сработало: вещь помечается it.cu, событие item.curse. Проклятие известно игроку только с этой минуты (DMG, «Проклятия»).
+ * @param {Ctx} c @param {any} it
+ */
+function curseOn(c, it) {
+  if (it.cu) return;
+  it.cu = true;
+  c.emit('item.curse', { uid: it.uid });
+}
+
+/**
+ * Проклятие не пускает: снять настройку (attune), снять с себя (wear), расстаться с вещью (part) — отказ «что сделать».
+ * @param {Ctx} c @param {any} it @param {'attune'|'wear'|'part'} what
+ */
+function curseLock(c, it, what) {
+  if (!it.cu) return;
+  const cu = curseOf(c.rules.items.get(it.id));
+  if (!cu?.lock?.includes(what)) return;
+  const end = cu.end === 'wish' ? 'заклинание «Исполнение желаний»' : cu.end === 'dm' ? 'то, что назовёт мастер' : 'заклинание «Снятие проклятия» или похожая магия';
+  const msg = { attune: 'Проклятие держит настройку', wear: 'Проклятая вещь не снимается', part: 'Проклятие не даёт расстаться с вещью' }[what];
+  c.no('curse', `${msg}. Снимет его ${end}: когда проклятие снято, нажмите «Проклятие снято»`, { go: 'item.uncurse' });
+}
+
 /**
  * Подходит ли основа волшебной вещи: rec.base {cat, of?} — из списка of или любая вещь этой категории.
  * @param {any} rules @param {any} rec @param {string} id
@@ -63,6 +89,8 @@ export function itemAdd(c, cmd) {
   }
   bag.items.push(it);
   c.emit('item.add', { uid });
+  // проклятие «при себе» (камень неудачи) действует сразу, как вещь у героя — если он уже знает, что это за вещь
+  if (it.id !== undefined && !it.hid && curseOf(c.rules.items.get(it.id))?.on === 'carry') curseOn(c, it);
   c.out.uid = uid;
   c.dirty();
 }
@@ -70,6 +98,7 @@ export function itemAdd(c, cmd) {
 /** item.drop {uid, n?}: выбросить всё или часть. Что лежало внутри, остаётся в сумке. @param {Ctx} c @param {any} cmd */
 export function itemDrop(c, cmd) {
   const it = itemOf(c, cmd.uid);
+  curseLock(c, it, 'part');
   const have = it.n ?? 1;
   const n = Math.min(have, cmd.n ?? have);
   if (n < 1) c.no('bad', 'Сколько выбросить: 1 и больше');
@@ -108,6 +137,7 @@ export function itemCount(c, cmd) {
   const it = itemOf(c, cmd.uid);
   if (!(cmd.n >= 1)) c.no('bad', 'Сколько штук: 1 и больше. Чтобы убрать вещь совсем, выбрось её');
   const have = it.n ?? 1;
+  if (cmd.n < have) curseLock(c, it, 'part');
   if (cmd.n === have) c.no('same', `Их и так ${have}`);
   if (cmd.n > 1) it.n = cmd.n;
   else delete it.n;
@@ -170,16 +200,18 @@ export function itemWear(c, cmd) {
   if (cmd.slot === 'shield' && cat !== 'shield' && cat !== undefined) c.no('bad', 'Сюда берут только щит');
   if (c.fight && cmd.slot === 'armor') c.no('fight', 'Доспех надевается минуты: в бою не успеть. Закончи бой', { go: 'fight.end' });
   if (c.fight && cmd.slot === 'shield') c.spend('action');
-  for (const x of c.h.bag.items) {
-    if (x === it || x.eq === undefined) continue;
-    if (clash(cmd.slot).includes(x.eq) || (cmd.slot !== 'worn' && clash(x.eq).includes(cmd.slot))) {
-      delete x.eq;
-      c.emit('item.off', { uid: x.uid });
-    }
+  const off = c.h.bag.items.filter((/** @type {any} */ x) => x !== it && x.eq !== undefined
+    && (clash(cmd.slot).includes(x.eq) || (cmd.slot !== 'worn' && clash(x.eq).includes(cmd.slot))));
+  for (const x of off) curseLock(c, x, 'wear');
+  for (const x of off) {
+    delete x.eq;
+    c.emit('item.off', { uid: x.uid });
   }
   it.eq = cmd.slot;
   delete it.in;
   c.emit('item.on', { uid: it.uid, slot: cmd.slot });
+  // проклятие «как наденешь» (демонический доспех, шлем твердолобости): срабатывает сразу
+  if (curseOf(rec)?.on === 'wear' && !it.hid) curseOn(c, it);
   c.dirty();
 }
 
@@ -187,6 +219,7 @@ export function itemWear(c, cmd) {
 export function itemOff(c, cmd) {
   const it = itemOf(c, cmd.uid);
   if (it.eq === undefined) c.no('none', 'Эта вещь и так не надета');
+  curseLock(c, it, 'wear');
   if (c.fight && it.eq === 'armor') c.no('fight', 'Доспех снимается минуты: в бою не успеть. Закончи бой', { go: 'fight.end' });
   if (c.fight && it.eq === 'shield') c.spend('action');
   delete it.eq;
@@ -214,8 +247,14 @@ export function itemAttune(c, cmd) {
     const max = Math.max(3, c.sheet().x?.attune ?? 0);
     if (!it.att && n >= max) c.no('three', `Настроено уже ${max}. Сначала сними настройку с одной`);
     it.att = true;
-  } else delete it.att;
+  } else {
+    curseLock(c, it, 'attune');
+    delete it.att;
+  }
   c.emit('item.attune', { uid: it.uid, on: !!cmd.on });
+  // проклятие по умолчанию срабатывает при настройке (DMG: «настройка на вещь распространяет проклятие на вас»)
+  const cu = curseOf(rec);
+  if (cmd.on && cu && (cu.on ?? 'attune') === 'attune') curseOn(c, it);
   c.dirty();
 }
 
@@ -511,6 +550,41 @@ export function itemStudy(c, cmd) {
   c.dirty();
 }
 
+/**
+ * item.curse {uid}: проклятие сработало (сбросил камень на бегу) или мастер объявил, что вещь проклята.
+ * Что делает проклятие и что оно запрещает — в записи вещи (curse); у вещи без записи — что скажет мастер.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function itemCurse(c, cmd) {
+  const it = itemOf(c, cmd.uid);
+  if (it.cu) c.no('same', 'Проклятие этой вещи уже известно');
+  curseOn(c, it);
+  c.dirty();
+}
+
+/**
+ * item.uncurse {uid, how?}: проклятие снято. how: spell — «Снятие проклятия» или похожая магия (по умолчанию), wish — «Исполнение желаний»,
+ * dm — мастер сказал. «Снятие проклятия» рвёт настройку на вещь (PHB): после него вещь можно снять и выбросить;
+ * настроитесь снова — проклятие вернётся.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function itemUncurse(c, cmd) {
+  const it = itemOf(c, cmd.uid);
+  if (!it.cu) c.no('none', 'Проклятие этой вещи не сработало');
+  const how = cmd.how ?? 'spell';
+  if (!D.CURSE_END.includes(how)) c.no('bad', 'Чем снято: «Снятие проклятия», «Исполнение желаний» или словом мастера');
+  const end = curseOf(c.rules.items.get(it.id))?.end ?? 'spell';
+  if (end === 'wish' && how === 'spell') c.no('curse', 'Это проклятие «Снятие проклятия» не берёт: только «Исполнение желаний» или то, что назовёт мастер', { need: { field: 'how', n: 'Чем снято', from: ['wish', 'dm'] } });
+  if (end === 'dm' && how !== 'dm') c.no('curse', 'Это проклятие снимается только тем, что назовёт мастер', { need: { field: 'how', n: 'Чем снято', from: ['dm'] } });
+  delete it.cu;
+  if (it.att) {
+    delete it.att;
+    c.emit('item.attune', { uid: it.uid, on: false });
+  }
+  c.emit('item.uncurse', { uid: it.uid, how });
+  c.dirty();
+}
+
 /** item.price {uid, gp?}: цену назвал мастер или торговец (зм за штуку); без gp — забыть цену. @param {Ctx} c @param {any} cmd */
 export function itemPrice(c, cmd) {
   const it = itemOf(c, cmd.uid);
@@ -533,6 +607,7 @@ export function itemSell(c, cmd) {
   const have = it.n ?? 1;
   const n = cmd.n ?? have;
   if (!(n >= 1 && n <= have)) c.no('bad', `Сколько продать: от 1 до ${have}`);
+  curseLock(c, it, 'part');
   let each = cmd.gp !== undefined ? Math.round(cmd.gp * 100) : sellPrice(c.rules, it).cp;
   if (cmd.gp !== undefined && !(cmd.gp >= 0)) c.no('bad', 'Цена: 0 и больше');
   if (each === undefined) c.no('price', 'Сколько дают за эту вещь, скажет мастер или торговец. Впиши цену', { need: { field: 'gp', n: 'Цена за штуку, зм' } });

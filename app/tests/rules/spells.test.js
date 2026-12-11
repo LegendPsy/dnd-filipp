@@ -9,8 +9,8 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { spells as allSpells } from '../../rules/2014/spells/index.js';
 
 /** Здесь — заклинания чародея, рас и черт; волшебничьи (F3) проверяет wizard-spells.test.js, жреца — cleric-spells.test.js, колдуна — warlock-spells.test.js, паладина — paladin-spells.test.js, следопыта — ranger-spells.test.js. */
-const spells = allSpells.filter((s) => !WIZARD_IDS.includes(s.id) && !CLERIC_IDS.includes(s.id) && !WARLOCK_IDS.includes(s.id) && !PALADIN_IDS.includes(s.id) && !RANGER_IDS.includes(s.id) && !BARD_IDS.includes(s.id) && !ARTIFICER_IDS.includes(s.id));
-import { RACE_SPELLS, FEAT_SPELLS, COLLEGE_SPELLS, WIZARD_IDS, CLERIC_IDS, WARLOCK_IDS, PALADIN_IDS, RANGER_IDS, BARD_IDS, ARTIFICER_IDS } from './helpers.js';
+const spells = allSpells.filter((s) => !WIZARD_IDS.includes(s.id) && !CLERIC_IDS.includes(s.id) && !WARLOCK_IDS.includes(s.id) && !PALADIN_IDS.includes(s.id) && !RANGER_IDS.includes(s.id) && !BARD_IDS.includes(s.id) && !ARTIFICER_IDS.includes(s.id) && !ITEM_SPELL_IDS.includes(s.id));
+import { RACE_SPELLS, FEAT_SPELLS, COLLEGE_SPELLS, WIZARD_IDS, CLERIC_IDS, WARLOCK_IDS, PALADIN_IDS, RANGER_IDS, BARD_IDS, ARTIFICER_IDS, ITEM_SPELL_IDS } from './helpers.js';
 
 const rules = makeRules(rules2014());
 const byId = (/** @type {string} */ id) => rules.spells.get(id);

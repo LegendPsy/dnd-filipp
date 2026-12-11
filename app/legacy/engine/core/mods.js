@@ -3,7 +3,7 @@
 import * as D from '../format/dict.js';
 import { evaluate } from '../format/formula.js';
 import { modRule } from '../format/check.js';
-export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay']);
+export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with']);
 export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see']);
 const PLACE = /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/g;
 export function makeSubst(rules, picked) {
@@ -128,6 +128,9 @@ export function rollToken(t, c) {
             break;
         case 'pay':
             ok = !!c.alt;
+            break;
+        case 'with':
+            ok = !!c.with && t.vals.includes(c.with);
             break;
     }
     return t.neg ? !ok : ok;

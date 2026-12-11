@@ -10,6 +10,7 @@ import { magicItems } from './magic.js';
 import { treasure } from './treasure.js';
 import { gearMore } from './gear-more.js';
 import { USE } from './use.js';
+import { CURSE, PROPS } from './special.js';
 
 /**
  * Расходники (этап И8): действия «выпить», «прочесть», «применить» из use.js ложатся на записи вещей. Зелье, свиток или боеприпас,
@@ -25,8 +26,34 @@ const withUse = (list) => list.map((it) => {
   return it;
 });
 
+/**
+ * Проклятые и особые вещи (этап И9): проклятие подробно (CURSE) вместо простого curse: true; изменения проклятия уходят из mods вещи
+ * (доспех уязвимости: уязвимость — проклятие, сопротивление — сама вещь); свойства на зарядах (PROPS) — к действиям вещи.
+ * @param {any[]} list @returns {any[]}
+ */
+const withSpecial = (list) => list.map((it) => {
+  const cu = CURSE[it.id];
+  const pr = PROPS[it.id];
+  if (!cu && !pr) return it;
+  const out = { ...it };
+  if (cu) {
+    if (!it.curse) throw new Error(`special.js: у вещи ${it.id} нет проклятия в базе`);
+    out.curse = cu;
+    const keys = new Set((cu.mods || []).map((/** @type {any} */ m) => m.k));
+    if (it.mods && keys.size) {
+      out.mods = it.mods.filter((/** @type {any} */ m) => !keys.has(m.k));
+      if (!out.mods.length) { delete out.mods; if (!out.acts) delete out.when; }
+    }
+  }
+  if (pr) {
+    out.acts = [...(it.acts || []), ...pr.acts];
+    if (!out.when) out.when = pr.when || (['staff', 'wand', 'rod', 'weapon'].includes(it.cat) ? 'held' : 'worn');
+  }
+  return out;
+});
+
 /** Обычное снаряжение книги игрока (E4) без вещей этапа И. @type {any[]} */
 export const basicItems = withUse([...weapons, ...armor, ...gear, ...tools, ...packs]);
 
 /** @type {any[]} */
-export const items = withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...magicItems]);
+export const items = withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...magicItems]));
