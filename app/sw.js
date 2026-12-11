@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '5a07cec37abc';
+const VERSION = '09dc154a4796';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -87,7 +87,7 @@ const FILES = {
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "ce46b0e859fa9e9c",
+ "engine/shell/version.js": "9d8a0a4e47da2aad",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -337,7 +337,18 @@ const FILES = {
  "texts/ru/features/origins-xge.js": "3171bf977c22ebb7",
  "texts/ru/features/surge.js": "b88e14c185bf1ef4",
  "texts/ru/features/talk.js": "12dc3438551416c4",
- "texts/ru/items/index.js": "a6f521c9533560c2",
+ "texts/ru/items/gear-magic-1.js": "50d98cb71257df0b",
+ "texts/ru/items/gear-magic-10.js": "2240865edf1bf5ae",
+ "texts/ru/items/gear-magic-11.js": "5e0ca4a5b5129a57",
+ "texts/ru/items/gear-magic-2.js": "725b08b402dcc47c",
+ "texts/ru/items/gear-magic-3.js": "69f350b7670f270f",
+ "texts/ru/items/gear-magic-4.js": "38630e4178eb9c2a",
+ "texts/ru/items/gear-magic-5.js": "456a6d237283efac",
+ "texts/ru/items/gear-magic-6.js": "74801af7495830e7",
+ "texts/ru/items/gear-magic-7.js": "d1502627b67a3c6a",
+ "texts/ru/items/gear-magic-8.js": "aa1e841fa026e6aa",
+ "texts/ru/items/gear-magic-9.js": "1f7a37b135aede97",
+ "texts/ru/items/index.js": "ebc5832a28d62ae3",
  "texts/ru/items/potions-a.js": "24a28b81170b111b",
  "texts/ru/items/potions-b.js": "c969ce67cc7ab79b",
  "texts/ru/items/rings-a.js": "46ff683dee543e5f",
