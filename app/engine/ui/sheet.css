@@ -663,3 +663,9 @@
 .bg-pick-short { max-height: 40vh; }
 .bg-price { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
 .bg-price-in { min-width: 0; }
+
+/* лучи заклинания (Палящий луч): выбор «все сразу / по одному», список бросков, урон по лучам */
+.ft-way { display: grid; gap: 4px; margin-top: 8px; }
+.ft-way-t { font: 500 12px/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
+.ft-ray + .ft-ray { margin-top: 6px; }
+.ft-ray-d { margin: 4px 0 0; }

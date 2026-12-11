@@ -770,10 +770,15 @@ export function cast(c, cmd) {
   const rep = rec.rep !== undefined ? c.num(rec.rep, owner, { slot }) : 1;
   /** @type {string[]} */
   const rolls = [];
+  // прошлые лучи, которые не успели бросить, уходят вместе с новым заклинанием
+  delete st.rays;
   if (rec.atk) {
     const row = sh.attacks.find((/** @type {any} */ a) => a.kind === 'spell' && a.with === rec.id) ||
       { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: c.num('spell.atk', owner), crit: sh.crit, cls: entry?.cls, lvl: rec.lvl };
-    for (let i = 0; i < rep; i++) rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id }).id);
+    // несколько лучей «по одному» (Палящий луч, Мистический заряд): атаки бросаются потом командой attack {ray: true}
+    if (cmd.one && rep > 1) {
+      st.rays = { spell: rec.id, left: rep, n: rep, ...(slot ? { slot } : {}) };
+    } else for (let i = 0; i < rep; i++) rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id }).id);
     if (maxDmg) c.out.maxNext = true; // урон после попадания (attack mode 'dmg') будет по максимуму
   } else if (rec.dmg && rec.hook !== 'absorb-elements') {
     for (let i = 0; i < rep; i++) for (let k = 0; k < rec.dmg.length; k++) rolls.push(spellDamage(c, rec, entry, slot, opts, i, k, false, maxDmg, rolls).id);
@@ -823,6 +828,7 @@ export function cast(c, cmd) {
   /** @type {any} */
   const out = { spell: rec.id, slot, via, rolls, alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry?.dc, save: rec.save?.ab };
   if (auto.length) out.auto = auto;
+  if (st.rays) out.rays = st.rays.n;
   if (maxDmg) out.max = true;
   // волна дикой магии: мастер может попросить к20 (заклинание чародея 1 круга и выше, раз в ход)
   if (!surge && rec.lvl >= 1 && entry?.cls === 'sorcerer' && sh.hooks?.['wild-surge']) out.surgeAsk = true;
@@ -979,7 +985,15 @@ export function attack(c, cmd) {
     alive(c);
     charmedBy(c, cmd.vs ?? foeRec?.n);
     if (row.kind === 'weapon' && !row.eq) c.no('not-held', `«${row.n}» не в руках. Возьми его в руки`, { go: 'item.wear' });
-    if (c.fight) {
+    // следующий луч уже наложенного заклинания (cast {one: true}): цена заплачена при накладывании
+    const ray = !!cmd.ray;
+    if (ray) {
+      if (row.kind !== 'spell' || st.rays?.spell !== row.with || !(st.rays.left > 0)) c.no('no-ray', 'Лучей этого заклинания не осталось. Наложи его снова', { go: 'cast' });
+      st.rays.left -= 1;
+      c.out.ray = st.rays.n - st.rays.left;
+      if (!st.rays.left) delete st.rays;
+    }
+    if (c.fight && !ray) {
       const t = st.turn;
       if (row.kind === 'spell') c.spend('action');
       else if (row.hand === 'off') c.spend('bonus');
@@ -1015,6 +1029,42 @@ export function attack(c, cmd) {
     afterHit(c, row, false, [], cmd.add, foeRec?.id, 'miss');
     return;
   }
+  // урон нескольких попавших лучей одним шагом: rays — по лучу на попадание, true — крит этого луча
+  if (cmd.rays !== undefined) {
+    if (row.kind !== 'spell' || mode !== 'dmg') c.no('bad', 'Урон по лучам — только у заклинания, mode: dmg');
+    if (!Array.isArray(cmd.rays) || !cmd.rays.length || cmd.rays.some((/** @type {any} */ x) => typeof x !== 'boolean')) c.no('bad', 'rays: список, true — крит луча');
+    // from — номер первого луча этого шага (урон по очереди: второй луч — from 1)
+    const from = cmd.from ?? 0;
+    if (!Number.isInteger(from) || from < 0) c.no('bad', 'from: номер первого луча, от 0');
+    const all = { dmg: /** @type {string[]} */ ([]), adds: /** @type {any[]} */ ([]), by: /** @type {Record<string, number>} */ ({}), total: 0 };
+    /** @type {any[]} */
+    const each = [];
+    cmd.rays.forEach((/** @type {boolean} */ cr, /** @type {number} */ i) => {
+      for (const k of ['dmg', 'adds', 'sum', 'plus', 'apart', 'chaos', 'empowered']) delete c.out[k];
+      // добавки, которые выбрал игрок, — к первому лучу; то, что срабатывает само (Сглаз), — к каждому
+      // урон по максимуму (волна дикой магии) — у всех лучей, уходит после последнего
+      const ri = from + i;
+      /** @type {any} */ (c).keepMax = i < cmd.rays.length - 1;
+      /** @type {any} */ (c).rayIdx = ri;
+      try {
+        attack(c, { ...cmd, rays: undefined, from: undefined, mode: cr ? 'crit' : 'dmg', add: ri ? undefined : cmd.add, meta: ri ? undefined : cmd.meta });
+      } finally {
+        /** @type {any} */ (c).keepMax = false;
+        /** @type {any} */ (c).rayIdx = 0;
+      }
+      const sum = c.out.sum || { total: 0, by: {} };
+      each.push({ crit: cr, total: sum.total, by: sum.by, rolls: c.out.dmg || [] });
+      all.dmg.push(...(c.out.dmg || []));
+      all.adds.push(...(c.out.adds || []));
+      all.total += sum.total;
+      for (const [t, v] of Object.entries(sum.by)) all.by[t] = (all.by[t] || 0) + Number(v);
+    });
+    c.out.dmg = all.dmg;
+    if (all.adds.length) c.out.adds = all.adds; else delete c.out.adds;
+    c.out.sum = { total: all.total, by: all.by };
+    c.out.rays = each;
+    return;
+  }
   const crit = mode === 'crit';
   if (row.kind === 'spell') {
     const rec = c.rules.spells.get(row.with);
@@ -1024,9 +1074,11 @@ export function attack(c, cmd) {
     const max = (st.act || []).some((/** @type {any} */ a) => (actRec(c.rules, a)?.eff?.alter || []).some((/** @type {any} */ al) => al.k === 'dmg.max'));
     /** @type {string[]} */
     const more = [];
-    const ids = (rec.dmg || []).map((/** @type {any} */ _d, /** @type {number} */ k) => spellDamage(c, rec, entry, slot, { type: cmd.type }, 0, k, crit, max, more).id);
+    // номер луча: прибавка «раз за заклинание» (Родство со стихией) — только к первому
+    const ri = /** @type {any} */ (c).rayIdx || 0;
+    const ids = (rec.dmg || []).map((/** @type {any} */ _d, /** @type {number} */ k) => spellDamage(c, rec, entry, slot, { type: cmd.type }, ri, k, crit, max, more).id);
     ids.push(...more);
-    if (max) endOn(c, 'cast-dmg');
+    if (max && !(/** @type {any} */ (c).keepMax)) endOn(c, 'cast-dmg');
     if (cmd.meta?.length) {
       if (cmd.meta.length > 1 || cmd.meta[0] !== 'empowered') c.no('meta-dmg', 'При броске урона можно добавить только Усиленное заклинание');
       const view = sh.acts.find((/** @type {any} */ a) => a.id === 'mm-empowered');

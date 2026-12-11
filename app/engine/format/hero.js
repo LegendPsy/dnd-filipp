@@ -843,7 +843,7 @@ function abilities(r, b) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'surge', 'book', 'dice', 'foes'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'surge', 'book', 'dice', 'foes', 'rays'])) return;
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
   for (const [k, v] of Object.entries(s.dice || {})) if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20)) r.add(`state.dice.${k}`, 'ждал список чисел 1–20');
   /** @param {string} p @param {any} hp */
@@ -933,6 +933,11 @@ function state(r, hero, rules, w) {
   }
   // цели боя (тред Б3): {id: f1…, n: имя, down?: у цели 0 хитов}; отметка эффекта (act[].opts.foe) — только на цель из списка
   const foeIds = new Set();
+  if (s.rays !== undefined) {
+    const y = s.rays;
+    if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.left) || !Number.isInteger(y.n) || y.left < 1 || y.left > y.n) r.add('state.rays', 'ждал {spell, left, n}: лучи заклинания, которые ещё не бросили');
+    else if (rules && !rules.spells?.get?.(y.spell)) r.add('state.rays.spell', `заклинания «${y.spell}» нет в правилах`);
+  }
   if (s.foes !== undefined) {
     if (!Array.isArray(s.foes)) r.add('state.foes', 'ждал список целей');
     else {
