@@ -396,6 +396,11 @@ h1,h2,h3{font-family:"Cormorant Garamond",serif;font-weight:600;line-height:1;ma
 .dieM.land svg{animation:dland .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes dland{40%{filter:brightness(1.6) drop-shadow(0 0 10px #f6d58e)}}
 .shdM{position:absolute;height:12px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.8),transparent 70%)}
+.res .rays{display:grid;gap:6px;margin:10px auto 4px;max-width:34ch;text-align:left}
+.res .rays button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 12px;border:1px solid rgba(233,189,108,.35);border-radius:12px;background:rgba(20,12,22,.85);color:#f3e6cf;font:inherit;text-align:left;cursor:pointer}
+.res .rays button i{width:18px;height:18px;flex:none;border:1.5px solid rgba(233,189,108,.6);border-radius:5px}
+.res .rays button.on{border-color:var(--gold2);background:rgba(233,189,108,.14)}.res .rays button.on i{background:var(--gold2);border-color:var(--gold2)}.res .rays button.fum{opacity:.55}
+.res .rays b{display:block;font:700 19px/1.2 "Cormorant Garamond",serif;color:#fff}.res .rays small{display:block;font-size:13px;line-height:1.3;opacity:.78}
 .res .chips{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin-top:6px}
 .res .chips span{min-width:30px;padding:2px 7px;border:1px solid rgba(233,189,108,.45);border-radius:8px;font:700 18px/1.2 "Cormorant Garamond",serif;color:#fff;background:rgba(90,42,74,.5)}
 .res .chips span.sel{border-color:#f6d58e;box-shadow:0 0 10px rgba(246,213,142,.7);background:rgba(233,189,108,.22)}.res .chips span.rr{border-color:#c7a4ff}.res s{opacity:.5;font-size:.7em;margin-right:4px;text-decoration-color:#e9bd6c}
@@ -2430,9 +2435,40 @@ function showRes(){
   ${resExtra(used)}<div class="acts">${luckLeft&&!spec.noLuck?`<button data-luck>🍀 Везунчик: ещё к20 (осталось ${luckLeft})</button>`:''}</div><div class="hint">нажми мимо, чтобы закрыть</div>`;
  cur.final=used;res.classList.add('on');pushLog(spec.label,total);skillFx(spec,used);
 }
-function twBtn(){if(rayPend)return `<button data-ray style="background:linear-gradient(90deg,rgba(226,80,30,.35),rgba(233,189,108,.35));border-color:var(--gold2)">Следующий луч: ${rayPend.i+1} из ${rayPend.n}</button>`;return twinPend?`<button data-twin style="background:linear-gradient(90deg,rgba(165,124,255,.35),rgba(233,189,108,.35));border-color:var(--gold2)">Удвоенное: атака по второй цели</button>`:''}
+function twBtn(){return twinPend?`<button data-twin style="background:linear-gradient(90deg,rgba(165,124,255,.35),rgba(233,189,108,.35));border-color:var(--gold2)">Удвоенное: атака по второй цели</button>`:''}
+/* ---------- Лучи (Палящий луч): попадания все сразу или по одному, отметить попавшие, урон разом или по очереди ---------- */
+const rayW=n=>n%10===1&&n%100!==11?'луч':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'луча':'лучей';
+function rayAsk(){const t=rayPend,g=atkSpec(t.k,t.c).dmg,res=$('res');cur={dice:true};$('roll').classList.add('on');
+ res.innerHTML=`<div class="lbl">${esc(g.n)}${t.c>SPELLS[t.k].lv?` (${t.c} круг)`:''}${t.note?` · ${esc(t.note)}`:''}</div><div class="tot" style="font-size:34px;color:var(--gold2)">${t.n} ${rayW(t.n)}</div><div class="br">Каждый луч — своя атака. Как бросать попадания?</div><div class="acts"><button class="red" data-rway="all">Все лучи сразу</button><button data-rway="one">По одному</button></div><div class="hint">нажми мимо, чтобы закрыть</div>`;
+ res.classList.add('on')}
+function rayStep(){const t=rayPend;const sp=atkSpec(t.k,t.c);sp.label=sp.label.replace(': атака',`: луч ${t.i+1} из ${t.n}`);sp.ray=t.i;t.i++;busy=false;return d20(sp)}
+function rayOne(i,die){const t=rayPend;t.res[i]={die,other:cur.other,m:cur.m,total:die+cur.bonus};if(t.hit[i]==null||die===20||die===1)t.hit[i]=die===20;
+ return `<div class="acts">${t.i<t.n?`<button data-ray style="border-color:var(--gold2)">Следующий луч: ${t.i+1} из ${t.n}</button>`:`<button class="red" data-rsum>Отметить попавшие лучи</button>`}</div>`}
+function rayAll(){const t=rayPend,spec=atkSpec(t.k,t.c),bonus=spec.bonus.reduce((a,x)=>a+x.v,0),cf=condFx(spec),base=chaosArmed?chaosPrev:rollMode,faces=[];
+ const first=chaosArmed?'Волны хаоса':inspArmed?'Вдохновение':'';
+ if(!S.d20s||S.d20s.length!==20)S.d20s=Array(20).fill(0);
+ for(let i=0;i<t.n;i++){let adv=base==='adv'||!!cf.adv.length||(i===0&&!!first),dis=base==='dis'||!!cf.dis.length;
+  const m=adv&&dis?'norm':adv?'adv':dis?'dis':'norm',a=FORCE20?20:r(20),b=FORCE20?20:r(20);let used=a,other=null;
+  if(!FORCE20){S.d20s[a-1]++;if(m!=='norm')S.d20s[b-1]++}
+  if(m==='adv'){used=Math.max(a,b);other=Math.min(a,b)}else if(m==='dis'){used=Math.min(a,b);other=Math.max(a,b)}
+  t.res[i]={die:used,other,m,total:used+bonus,note:i===0?first:''};t.hit[i]=used===20;faces.push({s:20,v:String(used)});if(other!=null)faces.push({s:20,v:String(other)})}
+ if(chaosArmed){chaosArmed=false;S.chaos.used=Math.min(S.chaos.max,S.chaos.used+1);rollMode='norm';syncMode()}else if(inspArmed){inspArmed=false;S.insp=0}
+ save();renderFate();renderFight();renderSRes();t.i=t.n;t.cf=[...new Set([...cf.dis.map(x=>'помеха: '+x),...cf.adv.map(x=>'преимущество: '+x)])];
+ cur={dice:true};throwMany(faces,()=>{cur={dice:true};pushLog(`${spec.dmg.n}: ${t.n} ${rayW(t.n)}`,t.res.map(x=>x.total).join(' · '));raySum()})}
+function raySum(){const t=rayPend,g=atkSpec(t.k,t.c).dmg,res=$('res'),hits=t.hit.filter(Boolean).length;
+ const rows=t.res.map((x,i)=>`<button data-rhit="${i}" class="${t.hit[i]?'on':''} ${x.die===1?'fum':''}"><i></i><span><b>Луч ${i+1}: ${x.total}</b><small>к20 ${x.die}${x.other!=null?` (второй ${x.other}: ${x.m==='adv'?'преимущество':'помеха'})`:''}${x.note?` · ${esc(x.note)}`:''}${x.die===20?' · двадцатка: попал, кубиков урона вдвое':x.die===1?' · единица: мимо':''}</small></span></button>`).join('');
+ res.innerHTML=`<div class="lbl">${esc(g.n)}: ${t.n} ${rayW(t.n)}${t.cf&&t.cf.length?` · ${esc(t.cf.join(', '))}`:''}</div><div class="rays">${rows}</div><div class="br">Назови числа мастеру и отметь лучи, которые попали</div><div class="acts">${hits?`<button class="red" data-rdmg="all">${hits>1?`Урон ${hits} ${rayW(hits)} разом`:'Урон луча'}</button>${hits>1?'<button data-rdmg="one">Урон по очереди</button>':''}`:'<button data-rmiss>Все мимо</button>'}</div><div class="hint">нажми мимо, чтобы закрыть</div>`;
+ res.classList.add('on')}
+function rayRoll(ix){const t=rayPend,g=atkSpec(t.k,t.c).dmg,per=ix.map(i=>t.res[i].die===20?g.dn*2:g.dn),n=per.reduce((a,b)=>a+b,0);
+ dice({label:ix.length>1?`${g.n}: урон ${ix.length} ${rayW(ix.length)}`:`${g.n}: урон луча ${ix[0]+1}`,n,s:g.ds,k:(g.k||0)*ix.length,kl:g.kl,min:0,fx:g.fx,sk:g.sk,sc:g.sc,after:()=>rayAfter(ix,per)})}
+function rayAfter(ix,per){const t=rayPend;if(!t||!cur||!cur.ds)return '';const g=atkSpec(t.k,t.c).dmg,rolls=cur.ds.rolls;let o=0;
+ const parts=ix.map((i,j)=>{const s=rolls.slice(o,o+per[j]).reduce((a,b)=>a+b,0)+(g.k||0);o+=per[j];t.got[i]=s;return `Луч ${i+1}${t.res[i].die===20?', крит':''}: <b>${s}</b>`});
+ const left=t.q.filter(i=>t.got[i]==null),sum=t.q.filter(i=>t.got[i]!=null).reduce((a,i)=>a+t.got[i],0);
+ return `<div class="br">${g.t}${ix.length>1||t.way==='one'?' · '+parts.join(' · '):''}</div>${t.way==='one'&&t.q.length-left.length>1?`<div class="br">всего за лучи: <b>${sum}</b></div>`:''}${left.length?`<div class="acts"><button class="red" data-rnext>Урон луча ${left[0]+1}${t.res[left[0]].die===20?' — крит':''}</button></div>`:''}`}
+function rayDmg(way){const t=rayPend;t.way=way;t.got={};t.q=t.hit.map((h,i)=>h?i:-1).filter(i=>i>=0);if(!t.q.length)return;rayRoll(way==='all'?t.q:[t.q[0]])}
 function metaShow(n,mt){const res=$('res');cur={dice:true};$('roll').classList.add('on');res.innerHTML=`<div class="lbl">${esc(n)}</div><div class="tot" style="font-size:34px;color:var(--gold2)">${esc(mt.split(':')[0])}</div><div class="br">${esc(mt.split(': ')[1]||'')}</div><div class="hint">нажми, чтобы закрыть</div>`;res.classList.add('on')}
 function resExtra(die){const sp=cur.spec;let h=sp.after?sp.after(die):'';
+ if(sp.ray!=null&&rayPend)return h+rayOne(sp.ray,die);
  if(sp.dmg){const g=sp.dmg,crit=die===20,n=crit?g.dn*2:g.dn;h+=`<div class="acts">${die===1?'':`<button class="red" data-dmg="${n}">${crit?'Крит! ':''}Попал: урон ${n}к${g.ds}${g.k?sg(g.k):''}</button>`}${twBtn()}</div>`}
  return h}
 function useLuck(){
@@ -2453,7 +2489,14 @@ $('roll').addEventListener('click',e=>{
  const p=e.target.closest('[data-pick]');if(p){const v=+p.dataset.pick+cur.bonus;cur.final=+p.dataset.pick;S.log[0]={l:cur.spec.label+' (Везунчик)',t:v};save();$('res').innerHTML=`<div class="lbl">${esc(cur.spec.label)}</div><div class="tot">${v}</div><div class="br">оставлен кубик <b>${p.dataset.pick}</b></div>${resExtra(cur.final)}<div class="hint">нажми, чтобы закрыть</div>`;vib(15);return}
  const dm=e.target.closest('[data-dmg]');if(dm){const g=cur.spec.dmg,n=+dm.dataset.dmg;lastPt={x:e.clientX,y:e.clientY};vib([20,30,40]);dice({label:`${g.n}: урон`,n,s:g.ds,k:g.k,kl:g.kl,min:0,fx:g.fx,sk:g.sk,sc:g.sc,after:()=>`<div class="br">${g.t}${n>g.dn?' · критическое попадание, кубиков вдвое':''}</div>${twinPend?`<div class="acts">${twBtn()}</div>`:''}`});return}
  {const bb=e.target.closest('[data-bomb]');if(bb){const sd=+bb.dataset.bomb;lastPt={x:e.clientX,y:e.clientY};vib([20,30,40]);return dice({label:'Бомбардировка заклинаниями',n:1,s:sd,min:0,fx:'fire',after:()=>'<div class="br">прибавь к урону заклинания</div>'})}}
- if(e.target.closest('[data-ray]')){const t=rayPend;if(!t)return;t.i++;if(t.i>=t.n)rayPend=null;lastPt={x:e.clientX,y:e.clientY};vib([15,30,40]);const sp=atkSpec(t.k,t.c);sp.label=sp.label.replace(': атака',`: луч ${t.i} из ${t.n}`);busy=false;return d20(sp)}
+ if(rayPend){const t=rayPend,w=e.target.closest('[data-rway]');
+  if(w){lastPt={x:e.clientX,y:e.clientY};vib([15,30,40]);if(w.dataset.rway==='all')return rayAll();return rayStep()}
+  if(e.target.closest('[data-ray]')){if(t.i>=t.n)return;lastPt={x:e.clientX,y:e.clientY};vib([15,30,40]);return rayStep()}
+  if(e.target.closest('[data-rsum]')){vib(12);return raySum()}
+  const h=e.target.closest('[data-rhit]');if(h){const i=+h.dataset.rhit,d=t.res[i]&&t.res[i].die;if(d===20||d===1)return;t.hit[i]=!t.hit[i];vib(10);return raySum()}
+  const rd=e.target.closest('[data-rdmg]');if(rd){lastPt={x:e.clientX,y:e.clientY};vib([20,30,40]);return rayDmg(rd.dataset.rdmg)}
+  if(e.target.closest('[data-rnext]')){const left=(t.q||[]).filter(i=>t.got[i]==null);if(!left.length)return;lastPt={x:e.clientX,y:e.clientY};vib([20,30,40]);return rayRoll([left[0]])}
+  if(e.target.closest('[data-rmiss]')){$('res').innerHTML='<div class="lbl">Все лучи мимо</div><div class="hint">нажми, чтобы закрыть</div>';return}}
  if(e.target.closest('[data-twin]')){const t=twinPend;twinPend=null;if(!t)return;lastPt={x:e.clientX,y:e.clientY};vib([15,30,40]);const sp=atkSpec(t.k,t.c);sp.label=sp.label.replace(': атака',': вторая цель')+' · Удвоенное';busy=false;return d20(sp)}
  if(e.target.closest('[data-surge2]')){lastPt={x:e.clientX,y:e.clientY};vib([30,20,60]);surgeTable(1);return}
  if(e.target.closest('[data-surge]')){lastPt={x:e.clientX,y:e.clientY};vib([30,20,60]);surgeTable();return}
@@ -3414,7 +3457,7 @@ function act(a){
    if(metaOk(m,k,c)&&S.spt.max-S.spt.used>=metaCost(m,k,c)){metaArm=null;S.spt.used+=metaCost(m,k,c);mt=META[m].n.split(' ')[0]+': '+MDO[m];mtw=m==='twinned';setTimeout(()=>flash('#fRes .flexp','#e9bd6c'),30)}}
   if(p.conc)S.conc=k;if(k==='shield')S.shieldOn=1;if(k==='mage_armor')S.mArm=1;save();renderAll();
   if(k==='shield'){closeDrawer();barrier();flash('#fVit .tok.shield','#a57cff');toast(`Щит: класс доспеха ${effAC()} до твоего хода. Можно бросить к20 на всплеск`);return}
-  if(p.atk){closeDrawer();const sp=atkSpec(k,c);if(c>p.lv)sp.label=sp.label.replace(': атака',` (${c} круг): атака`);if(paid)sp.label+=` · ${paid}`;if(mt)sp.label+=' · '+mt;if(mtw){twinPend={k,c};sp.label=sp.label.replace(': атака',': первая цель')}if(p.rays){const n=p.rays(c);rayPend=n>1?{k,c,i:1,n}:null;sp.label=sp.label.replace(': атака',`: луч 1 из ${n}`)}return d20(sp)}
+  if(p.atk){closeDrawer();const sp=atkSpec(k,c);if(c>p.lv)sp.label=sp.label.replace(': атака',` (${c} круг): атака`);if(paid)sp.label+=` · ${paid}`;if(mt)sp.label+=' · '+mt;if(mtw){twinPend={k,c};sp.label=sp.label.replace(': атака',': первая цель')}if(p.rays){const n=p.rays(c);rayPend=null;if(n>1){rayPend={k,c,n,i:0,res:[],hit:[],got:{},note:[paid,mt].filter(Boolean).join(' · ')};return rayAsk()}}return d20(sp)}
   const pl=paid?`<div class="br" style="color:var(--gold2)">${paid}</div>`:'',ml=mt?`<div class="br" style="color:var(--gold2)">${mt}</div>`:'';
   if(k==='false_life'){closeDrawer();const up=Math.max(0,c-1)*5;return dice({label:`${p.n}${c>1?' ('+c+' круг)':''}: временные хиты`,n:1,s:4,k:4+up,kl:'',min:1,after:v=>{const was=S.hp.temp||0;S.hp.temp=Math.max(was,v);save();renderAll();return `<div class="br">временные хиты ${was} → <b>${S.hp.temp}</b>${was>v?' (старые больше, остаются они)':''}</div>${pl}${ml}`}})}
   if(p.roll){closeDrawer();const R=p.roll,n=(typeof R.n==='function'?R.n():R.n)+Math.max(0,c-p.lv)*(R.up||0);
@@ -8193,7 +8236,7 @@ function playAsk(){if(PLAY!=='ask'){playPill();return}
   playSet(b.dataset.pa);playDirty=false;playPill();vib(b.dataset.pa==='game'?[12,40,12]:10);
   setTimeout(()=>{o.classList.add('go');setTimeout(()=>o.remove(),650)},110)})}
 playAsk();
-const BUILD='2026-12-06-125';
+const BUILD='2026-12-11-126';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
