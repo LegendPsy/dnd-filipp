@@ -1044,7 +1044,13 @@ export function attack(c, cmd) {
       c.out.ray = st.rays.n - st.rays.left;
       if (!st.rays.left) delete st.rays;
     }
-    if (c.fight && !ray) {
+    // атака, уже оплаченная умением (Шквал ударов, Атака после заговора): своей цены хода не берёт
+    const g = c.fight && !ray && row.kind !== 'spell' ? st.turn.used?.grant : null;
+    if (g && g.n > 0 && grantFits(g.only, row)) {
+      g.n -= 1;
+      if (!g.n) delete st.turn.used.grant;
+      c.out.granted = g.by;
+    } else if (c.fight && !ray) {
       const t = st.turn;
       if (row.kind === 'spell') c.spend('action');
       else if (row.hand === 'off') c.spend('bonus');
@@ -1307,6 +1313,16 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
   }
 }
 
+/** Подходит ли атака к оплаченным умением (grant.only). @param {string} only @param {any} row */
+function grantFits(only, row) {
+  if (only === 'unarmed') return row.kind === 'unarmed';
+  if (only === 'weapon') return row.kind === 'weapon' || row.kind === 'unarmed';
+  if (only === 'melee') return row.range === 'melee' && (row.kind === 'weapon' || row.kind === 'unarmed');
+  if (only === 'melee-weapon') return row.range === 'melee' && row.kind === 'weapon';
+  if (only === 'ranged-weapon') return row.range === 'ranged' && row.kind === 'weapon';
+  return false;
+}
+
 /** Почему нельзя взять −5/+10: что сделать. @param {Ctx} c @param {any} row */
 function powerWhy(c, row) {
   const srcs = (c.sheet().changes.byKey.get('power.attack') || []).map((/** @type {any} */ e) => e.src?.id);
@@ -1418,6 +1434,13 @@ export function use(c, cmd) {
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
   c.emit('use', { act: raw.id });
   for (const x of also) c.emit('use', { act: x.raw.id });
+  // атаки, оплаченные этим умением (Шквал ударов — два безоружных удара): следующие такие атаки идут без своей цены хода
+  if (raw.grant && c.fight) {
+    /** @type {any} */
+    const u = (st.turn.used = st.turn.used || {});
+    u.grant = { n: raw.grant.n, only: raw.grant.only, by: raw.id };
+    c.out.grant = { ...u.grant };
+  }
   // действие эффекта заклинания (заряд кары): круг — тот, которым наложено заклинание
   const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? 0 };
   /** @type {string[]} */

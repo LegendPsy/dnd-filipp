@@ -72,7 +72,7 @@ export function rollSheet(ctx, spec) {
           if (!ev) return;
           out.append(el('b', 'roll-total', String(ev.total)), el('small', 'roll-dice', diceText(ev)));
           b.classList.add('is-rolled');
-          if (r.cmd.t === 'roll.save') rerollOffer(ctx, foot, ev.id);
+          if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check') rerollOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
           if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check') addOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
         });
         const n = el('span', 'roll-n');
@@ -92,23 +92,22 @@ export function rollSheet(ctx, spec) {
 /**
  * Проваленный спасбросок можно перебросить умением (Упорный воина): кнопка под бросками, пока есть использования.
  * Новый бросок берётся всегда (ядро: reroll {roll, via}).
- * @param {any} ctx @param {HTMLElement} box @param {string} roll
+ * @param {any} ctx @param {HTMLElement} box @param {string} roll @param {'fail-save'|'fail-check'} [t]
  */
-function rerollOffer(ctx, box, roll) {
+function rerollOffer(ctx, box, roll, t = 'fail-save') {
   box.replaceChildren();
-  for (const a of ctx.sheet.acts || []) {
-    const raw = ctx.rules.acts.get(a.id)?.a;
-    if (!raw || a.ok === false || !/** @type {string[]} */ ([]).concat(raw.when).includes('fail-save') || raw.cost !== 'free') continue;
-    const left = ctx.sheet.res?.[a.id]?.left ?? 0;
-    if (!left) continue;
+  // умения «перебросить проваленный» (Упорный, Алмазная душа, Волшебное указание): цена умения, новый бросок берётся всегда
+  const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => o.kind === 'act' && o.can && o.cost === 'free' && !o.cmd?.opts?.roll);
+  for (const o of list) {
+    const left = ctx.sheet.res?.[o.id]?.left;
     const b = btn('cond-b rr-go', () => {
-      const r = ctx.play({ t: 'reroll', roll, via: a.id });
+      const r = ctx.play({ t: 'reroll', roll, via: o.id });
       if (r.no) { box.replaceChildren(el('p', 'roll-no', r.no.n)); return; }
       const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
       ctx.redraw();
-      box.replaceChildren(el('p', 'gr-note', `${raw.n}: новый бросок ${e?.total ?? ''} (${e ? diceText(e) : ''}). Берётся он, даже если хуже.`));
+      box.replaceChildren(el('p', 'gr-note', `${o.n}: новый бросок ${e?.total ?? ''} (${e ? diceText(e) : ''}). Берётся он, даже если хуже.`));
     });
-    b.textContent = `Провалили? ${raw.n}: перебросить (осталось ${left})`;
+    b.textContent = `Провалили? ${o.n}: перебросить${left !== undefined ? ` (осталось ${left})` : ''}`;
     box.append(b);
   }
 }

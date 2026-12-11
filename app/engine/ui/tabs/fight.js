@@ -906,6 +906,9 @@ function atkLine(a) {
 
 /** Цена атаки: оружие — действие «Атака»; заклинание — время накладывания. @param {any} ctx @param {any} a */
 function atkCost(ctx, a) {
+  // атака уже оплачена умением (Шквал ударов): без цены хода
+  const g = ctx.hero.state?.turn?.used?.grant;
+  if (g?.n > 0 && a.kind !== 'spell' && (g.only === 'unarmed' ? a.kind === 'unarmed' : g.only === 'weapon' || (g.only.startsWith('melee') ? a.range === 'melee' : a.range === 'ranged') && (g.only.endsWith('weapon') ? a.kind === 'weapon' : true))) return 'free';
   if (a.kind !== 'spell') return 'action';
   return ctx.rules.spells.get(a.with)?.time || 'action';
 }
