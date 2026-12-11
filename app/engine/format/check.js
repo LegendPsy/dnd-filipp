@@ -964,6 +964,10 @@ class Ctx {
       else if (cat && it.cat !== cat) r.add(path, `«${id}» — не ${cat}, а ${it.cat}`);
     });
   }
+  /** @param {Report} r @param {string} path @param {string} id */
+  needClass(r, path, id) {
+    this.later(() => { if (!this.rules.classes.has(id)) r.add(path, `класса «${id}» нет`); });
+  }
 }
 
 /** @param {Report} r @param {string} path @param {any} list @param {Ctx} ctx */
@@ -1203,8 +1207,15 @@ function itemRec(r, x, ctx) {
   if (x.kind !== undefined) oneOf(r, path + '.kind', x.kind, ['artisan', 'gaming', 'music', 'kit', 'vehicle', 'thieves', 'con'], 'вид инструмента');
   if (x.focus !== undefined) oneOf(r, path + '.focus', x.focus, ['arcane', 'druid', 'holy', 'music', 'pouch'], 'фокусировка');
   for (const c of x.contains || []) if (shape(r, path + '.contains', c, ['id'], ['n'])) ctx.needItem(r, path + '.contains', c.id);
-  if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges'])) {
+  if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges', 'by'])) {
     oneOf(r, path + '.magic.rarity', x.magic.rarity, D.RARITY, 'редкость');
+    // кто может настроиться: классы и/или любой заклинатель (ядро проверяет при item.attune)
+    if (x.magic.by !== undefined && shape(r, path + '.magic.by', x.magic.by, [], ['cls', 'caster'])) {
+      if (!x.magic.attune) r.add(path + '.magic.by', 'by только у вещи с настройкой');
+      for (const c of x.magic.by.cls || []) ctx.needClass(r, path + '.magic.by.cls', c);
+      if (x.magic.by.caster !== undefined && x.magic.by.caster !== true) r.add(path + '.magic.by.caster', 'true: любой заклинатель');
+      if (!x.magic.by.cls && !x.magic.by.caster) r.add(path + '.magic.by', 'нужен cls или caster');
+    }
     if (x.magic.charges !== undefined && shape(r, path + '.magic.charges', x.magic.charges, ['max'], ['back', 'on'])) {
       num(r, path + '.magic.charges.max', x.magic.charges.max, ctx);
       if (x.magic.charges.back !== undefined) num(r, path + '.magic.charges.back', x.magic.charges.back, ctx);

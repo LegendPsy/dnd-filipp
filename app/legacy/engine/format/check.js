@@ -1193,6 +1193,10 @@ class Ctx {
                 r.add(path, `«${id}» — не ${cat}, а ${it.cat}`);
         });
     }
+    needClass(r, path, id) {
+        this.later(() => { if (!this.rules.classes.has(id))
+            r.add(path, `класса «${id}» нет`); });
+    }
 }
 function equipList(r, path, list, ctx) {
     if (!Array.isArray(list))
@@ -1512,8 +1516,18 @@ function itemRec(r, x, ctx) {
     for (const c of x.contains || [])
         if (shape(r, path + '.contains', c, ['id'], ['n']))
             ctx.needItem(r, path + '.contains', c.id);
-    if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges'])) {
+    if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges', 'by'])) {
         oneOf(r, path + '.magic.rarity', x.magic.rarity, D.RARITY, 'редкость');
+        if (x.magic.by !== undefined && shape(r, path + '.magic.by', x.magic.by, [], ['cls', 'caster'])) {
+            if (!x.magic.attune)
+                r.add(path + '.magic.by', 'by только у вещи с настройкой');
+            for (const c of x.magic.by.cls || [])
+                ctx.needClass(r, path + '.magic.by.cls', c);
+            if (x.magic.by.caster !== undefined && x.magic.by.caster !== true)
+                r.add(path + '.magic.by.caster', 'true: любой заклинатель');
+            if (!x.magic.by.cls && !x.magic.by.caster)
+                r.add(path + '.magic.by', 'нужен cls или caster');
+        }
         if (x.magic.charges !== undefined && shape(r, path + '.magic.charges', x.magic.charges, ['max'], ['back', 'on'])) {
             num(r, path + '.magic.charges.max', x.magic.charges.max, ctx);
             if (x.magic.charges.back !== undefined)

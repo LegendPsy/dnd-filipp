@@ -822,7 +822,7 @@ export function derive(hero, rulesIn, opt = {}) {
             dmg: diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
             t: wp.t, ab, prof, eq: x.it.eq, hand, props: [...props],
             reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
-            crit: critRange, critDice: sum('crit.dice', ctx),
+            crit: Math.min(critRange, ...loc.filter((e) => e.k === 'crit.range').map(val)), critDice: sum('crit.dice', ctx) + locSum('crit.dice'),
             magic: !!((_61 = x.rec) === null || _61 === void 0 ? void 0 : _61.magic) || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
             ...withExtra(extraDice(['all', 'weapon', range, `${range}-weapon`], ctx)),
         });

@@ -355,7 +355,7 @@ export {};
  *   weapon?: {cat:'simple'|'martial', range:'melee'|'ranged', d:Formula, t:string, props:string[], rng?:number[], vers?:Formula, ammo?:Id},
  *   armor?: {cat:'light'|'medium'|'heavy'|'shield', ac:number, dex?:boolean|number, str?:number, stealth?:'dis', metal?:boolean},
  *   kind?: string, focus?: string, contains?: Array<{id:Id, n?:number}>,
- *   magic?: {rarity:string, attune?:boolean|string, charges?: {max:Num, back?:Formula, on?:Recharge}},
+ *   magic?: {rarity:string, attune?:boolean|string, charges?: {max:Num, back?:Formula, on?:Recharge}, by?: {cls?: Id[], caster?: true}},
  *   when?: 'worn'|'held'|'attuned'|'carried',
  *   mods?: Mod[], acts?: Act[], spells?: Grant[],
  *   base?: {cat:'weapon'|'armor'|'shield'|'ammo'|'focus', of?: Id[]},

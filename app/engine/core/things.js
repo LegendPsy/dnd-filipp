@@ -183,6 +183,14 @@ export function itemAttune(c, cmd) {
   if (!rec?.magic?.attune) c.no('bad', 'На эту вещь настраиваться не нужно');
   if (c.fight) c.no('fight', 'Настройка занимает короткий отдых: в бою не успеть', { go: 'fight.end' });
   if (cmd.on) {
+    // кто может настроиться (DMG, «Настройка»: «требуется настройка волшебником» и т. п.)
+    const by = rec.magic.by;
+    if (by && !it.att) {
+      const sh = c.sheet();
+      const okCls = (by.cls || []).some((/** @type {string} */ k) => (sh.levels?.[k] ?? 0) > 0);
+      const okCaster = !!by.caster && (sh.spellcasting || []).length > 0;
+      if (!okCls && !okCaster) c.no('who', `Требуется настройка ${rec.magic.attune}. Отдай вещь тому, кто может`);
+    }
     const n = c.h.bag.items.filter((/** @type {any} */ x) => x.att).length;
     // больше трёх — только умением (x.attune: Знаток волшебных вещей изобретателя — 4, 5, 6)
     const max = Math.max(3, c.sheet().x?.attune ?? 0);
