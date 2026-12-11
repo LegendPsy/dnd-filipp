@@ -60,7 +60,7 @@ test('природное оружие рас: когти, рога, укус д�
   const find = (/** @type {string} */ id) => rules2014().races.flatMap((/** @type {any} */ r) => [...(r.feats || []), ...(r.subs || []).flatMap((/** @type {any} */ s) => s.feats || [])]).find((/** @type {any} */ f) => f.id === id);
   for (const [id, d, t] of [['tortle-claws', 4, 'slash'], ['horns', 6, 'pierce'], ['bite', 6, 'pierce'], ['hooves', 4, 'blunt']]) {
     const f = find(String(id));
-    assert.ok(f, id);
+    assert.ok(f, String(id));
     assert.deepEqual(f.mods, [{ k: 'unarmed.die', v: d }, { k: `unarmed.type.${t}` }], String(id));
   }
 });
