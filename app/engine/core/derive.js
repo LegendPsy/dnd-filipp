@@ -100,6 +100,8 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const x of heldWeapons) wield.add(x.weapon.range);
   if (heldWeapons.some((/** @type {any} */ x) => x.it.eq === 'both')) wield.add('two');
   else if (heldWeapons.length === 1) wield.add('one');
+  // по рукопашному оружию в каждой руке (Использование двух оружий: +1 КД)
+  if (heldWeapons.some((/** @type {any} */ x) => x.it.eq === 'main' && x.weapon.range === 'melee') && heldWeapons.some((/** @type {any} */ x) => x.it.eq === 'off' && x.weapon.range === 'melee')) wield.add('dual');
 
   /**
    * Вещь работает на героя: надета, в руках, настроена — как сказано в её when.
@@ -488,7 +490,8 @@ export function derive(hero, rulesIn, opt = {}) {
       walkPenalty = 10;
       warn.push(`heavy-armor-str:${x.it.uid}`);
     }
-    if (x.armor.stealth === 'dis') synth('dis.skill-stealth', src);
+    // Мастер средних доспехов: средний доспех не мешает Скрытности
+    if (x.armor.stealth === 'dis' && !(x.armor.cat === 'medium' && flag('stealth.armor.medium'))) synth('dis.skill-stealth', src);
   }
 
   // ——— проверки, навыки, спасброски ———
@@ -585,7 +588,9 @@ export function derive(hero, rulesIn, opt = {}) {
     let base;
     if (armorIt) {
       const a = armorIt.armor;
-      const dex = a.dex === true ? mod.dex : typeof a.dex === 'number' ? Math.min(mod.dex, a.dex) : 0;
+      // предел Ловкости в среднем доспехе может подняться (Мастер средних доспехов: 3 вместо 2)
+      const cap = typeof a.dex === 'number' && a.cat === 'medium' ? Math.max(a.dex, most('ac.dex.medium') ?? 0) : a.dex;
+      const dex = cap === true ? mod.dex : typeof cap === 'number' ? Math.min(mod.dex, cap) : 0;
       base = a.ac + dex;
       parts.push({ what: 'armor', v: a.ac, src: { uid: armorIt.it.uid, id: armorIt.it.id } });
       if (dex) parts.push({ what: 'dex', v: dex });
@@ -865,6 +870,10 @@ export function derive(hero, rulesIn, opt = {}) {
       crit: Math.min(critRange, ...loc.filter((e) => e.k === 'crit.range').map(val)), critDice: sum('crit.dice', ctx) + locSum('crit.dice'),
       magic: !!x.rec?.magic || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
       ...withExtra(extraDice(['all', 'weapon', range, `${range}-weapon`], ctx)),
+      // −5 к атаке ради +10 к урону (Мастер большого оружия, Меткий стрелок): attack {power: true}
+      ...(flag('power.attack', ctx) ? { power: true } : {}),
+      // раз в ход перебросить кости урона оружия и взять лучшее (Дикий атакующий): attack {mode: 'dmg', savage: true}
+      ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
     });
   }
   {
@@ -886,6 +895,7 @@ export function derive(hero, rulesIn, opt = {}) {
         : diceText({ dice: [], k: Math.max(0, 1 + mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
       t: ut, crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
       ...withExtra(extraDice(keys, ctx)),
+      ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
     });
   }
   // заклинания с атакой или уроном

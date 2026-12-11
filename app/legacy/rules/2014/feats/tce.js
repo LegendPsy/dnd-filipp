@@ -1,7 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/feats/tce.js
 import { FIGHTER_STYLES } from '../options/fighting-styles.js';
+import { invocations } from '../options/invocations.js';
 import { AB6, ALL_LISTS, half, sp, cantrip, spellPick, expertise } from './parts.js';
+const FREE_INVOCATIONS = invocations.filter((o) => !o.lvl && !o.pre).map((o) => o.id);
 export const tce = [
     { id: 'artificer-initiate', n: 'Посвящённый в изобретательство', en: 'Artificer Initiate', book: 'tce', page: 79,
         choose: [
@@ -16,7 +18,8 @@ export const tce = [
     { id: 'crusher', n: 'Крушитель', en: 'Crusher', book: 'tce', page: 79, asi: half('str', 'con'),
         note: 'раз в ход, попав атакой с дробящим уроном: сдвинуть цель (не больше чем на размер крупнее вас) на 5 футов; критическое попадание дробящим — атаки по цели с преимуществом до начала вашего следующего хода' },
     { id: 'eldritch-adept', n: 'Адепт таинств', en: 'Eldritch Adept', book: 'tce', page: 79, pre: { cast: true },
-        note: 'одно воззвание колдуна (выбор появится вместе с классом колдуна); у воззвания с требованием — только колдуну, который ему отвечает; на каждом новом уровне можно заменить' },
+        choose: [{ id: 'eldritch-adept-invocation', n: 'Воззвание', from: { grp: 'invocation', only: FREE_INVOCATIONS }, swap: 'level' }],
+        note: 'одно воззвание колдуна без требований (воззвание с требованием — только колдуну, который ему отвечает); на каждом новом уровне можно заменить' },
     { id: 'fey-touched', n: 'Затронутый феями', en: 'Fey Touched', book: 'tce', page: 79, asi: half('int', 'wis', 'cha'),
         spells: [sp('misty-step', '$fey-touched', 'long')],
         choose: [spellPick('fey-touched-spell', 'Заклинание 1 круга (прорицание или очарование)', { lists: ALL_LISTS, lvl: [1], school: ['divination', 'enchantment'] }, { ab: '$fey-touched', use: 'long' })] },
