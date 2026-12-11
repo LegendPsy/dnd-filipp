@@ -25,6 +25,17 @@ import { wondrous15ItemTexts } from './wondrous-15.js';
 import { wondrous16ItemTexts } from './wondrous-16.js';
 import { wondrous17ItemTexts } from './wondrous-17.js';
 import { wondrous18ItemTexts } from './wondrous-18.js';
+import { gearMagic1ItemTexts } from './gear-magic-1.js';
+import { gearMagic2ItemTexts } from './gear-magic-2.js';
+import { gearMagic3ItemTexts } from './gear-magic-3.js';
+import { gearMagic4ItemTexts } from './gear-magic-4.js';
+import { gearMagic5ItemTexts } from './gear-magic-5.js';
+import { gearMagic6ItemTexts } from './gear-magic-6.js';
+import { gearMagic7ItemTexts } from './gear-magic-7.js';
+import { gearMagic8ItemTexts } from './gear-magic-8.js';
+import { gearMagic9ItemTexts } from './gear-magic-9.js';
+import { gearMagic10ItemTexts } from './gear-magic-10.js';
+import { gearMagic11ItemTexts } from './gear-magic-11.js';
 export const itemTexts = {
     ...ringsAItemTexts,
     ...ringsBItemTexts,
@@ -51,5 +62,16 @@ export const itemTexts = {
     ...wondrous16ItemTexts,
     ...wondrous17ItemTexts,
     ...wondrous18ItemTexts,
+    ...gearMagic1ItemTexts,
+    ...gearMagic2ItemTexts,
+    ...gearMagic3ItemTexts,
+    ...gearMagic4ItemTexts,
+    ...gearMagic5ItemTexts,
+    ...gearMagic6ItemTexts,
+    ...gearMagic7ItemTexts,
+    ...gearMagic8ItemTexts,
+    ...gearMagic9ItemTexts,
+    ...gearMagic10ItemTexts,
+    ...gearMagic11ItemTexts,
 };
 export const itemText = (id) => itemTexts[id];
