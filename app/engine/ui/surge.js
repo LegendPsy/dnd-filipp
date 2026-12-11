@@ -6,6 +6,7 @@
 
 import { surgeTexts } from '../../texts/ru/features/index.js';
 import { el, btn, say, sayMarked } from './tabs/parts.js';
+import { resFix } from './fix.js';
 
 /** У героя есть волна. @param {any} ctx */
 export const hasSurge = (ctx) => !!ctx.sheet?.hooks?.['wild-surge'];
@@ -101,6 +102,7 @@ export function surgeSheet(ctx, last) {
         box.append(tb);
       }
       box.append(out);
+      if (tides) resFix(ctx, box, 'tides-of-chaos', () => surgeSheet(ctx));
       /** @param {any} cmd */
       function play(cmd) {
         const r = ctx.play(cmd);

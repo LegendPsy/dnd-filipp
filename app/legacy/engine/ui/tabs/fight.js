@@ -3,6 +3,7 @@
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES } from '../../format/dict.js';
 import { offers } from '../../core/offers.js';
 import { surgeAsk, surgeWords } from '../surge.js';
+import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
@@ -1554,7 +1555,7 @@ function moreBlock(ctx) {
     head.append(el('h2', 'tk-title', 'Заклинания и умения'));
     const slots = (ctx.sheet.slots || []).filter((x) => x.max > 0);
     if (slots.length) {
-        const row = el('div', 'tk-slots');
+        const row = btn('tk-slots', () => slotsSheet(ctx));
         row.setAttribute('aria-label', 'Ячейки заклинаний');
         for (const x of slots) {
             const g = el('span', 'tk-slot');

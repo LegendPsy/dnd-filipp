@@ -2,6 +2,7 @@
 // Исходник: engine/ui/surge.js
 import { surgeTexts } from '../../texts/ru/features/index.js';
 import { el, btn, say, sayMarked } from './tabs/parts.js';
+import { resFix } from './fix.js';
 export const hasSurge = (ctx) => { var _a, _b; return !!((_b = (_a = ctx.sheet) === null || _a === void 0 ? void 0 : _a.hooks) === null || _b === void 0 ? void 0 : _b['wild-surge']); };
 function rowName(ctx, id) {
     var _a;
@@ -94,6 +95,8 @@ export function surgeSheet(ctx, last) {
                 box.append(tb);
             }
             box.append(out);
+            if (tides)
+                resFix(ctx, box, 'tides-of-chaos', () => surgeSheet(ctx));
             function play(cmd) {
                 const r = ctx.play(cmd);
                 if (r.no) {

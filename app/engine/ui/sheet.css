@@ -740,3 +740,13 @@
 .sg-card { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding-top: 8px; margin-top: 8px; }
 .sg-nums { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; }
 .sheet .sg-nums .cond-b { text-align: center; }
+
+/* Поправить вручную и время вне боя (engine/ui/fix.js) */
+.sheet button.tk-slots { cursor: pointer; padding: 2px 0; }
+.fx-row { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; margin: 6px 0; }
+.sheet .fx-b { min-height: 44px; text-align: center; font-size: 1.2em; }
+.fx-b:disabled { opacity: .35; }
+.fx-mid { text-align: center; }
+.fx-spans { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.sheet .fx-spans .cond-b { text-align: center; }
+.fx-time { margin-top: 14px; }
