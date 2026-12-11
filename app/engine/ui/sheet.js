@@ -13,6 +13,7 @@ import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
 import { mountFight } from './tabs/fight.js';
 import { mountSummon } from './tabs/summon.js';
+import { growSheet } from './grow.js';
 
 /**
  * @typedef {Object} SheetCtx
@@ -120,7 +121,7 @@ export function mountSheet(root, opts) {
 
   function draw() {
     sheet = derive(j.hero, rules);
-    drawHead(head, j.hero, sheet, rules);
+    drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
     if (opts.onHome) head.append(heroesBtn());
     for (const t of TABS) {
       tabBtns[t.id].classList.toggle('is-on', t.id === tab);
@@ -173,16 +174,22 @@ export function mountSheet(root, opts) {
   return { redraw: draw, get journal() { return j; } };
 }
 
-/** Шапка: монограмма (портрет пойдёт фоном), имя, уровень, раса и класс. */
-function drawHead(head, hero, sheet, rules) {
+/**
+ * Шапка: монограмма (портрет пойдёт фоном), имя, уровень, раса и класс. Нажатие на имя и уровень — шторка «Уровень».
+ * @param {HTMLElement} head @param {any} hero @param {any} sheet @param {any} rules @param {() => void} onLevel
+ */
+function drawHead(head, hero, sheet, rules, onLevel) {
   head.replaceChildren();
   const mono = document.createElement('div');
   mono.className = 'mono';
   mono.textContent = (hero.who?.name || '?').trim().charAt(0).toUpperCase();
 
-  const txt = document.createElement('div');
+  const txt = document.createElement('button');
+  txt.type = 'button';
   txt.className = 'who';
-  const name = document.createElement('h1');
+  txt.setAttribute('aria-label', `${hero.who?.name || 'Герой'}, ${sheet.lvl} уровень: открыть «Уровень»`);
+  txt.addEventListener('click', onLevel);
+  const name = document.createElement('div');
   name.className = 'who-name';
   name.textContent = hero.who?.name || 'Герой';
   const lvl = document.createElement('span');
