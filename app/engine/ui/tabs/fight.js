@@ -1009,9 +1009,12 @@ function hitStep(ctx, flow, a, base) {
   const out = el('div', 'ft-note');
   const go = btn('go', () => {
     const foe = pickedFoe(ctx);
-    const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}) };
+    // вдохновение по книге (включено на «Персонаже»): преимущество на этот бросок, вдохновение уходит
+    const insp = ctx.ui.insp && !ctx.hero.house?.rules?.insp_any ? { insp: true } : {};
+    const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}), ...insp };
     const r = ctx.play(cmd);
     if (r.no) { noLine(ctx, out, r.no, redo); return; }
+    if (insp.insp) ctx.ui.insp = false;
     ctx.redraw();
     const roll = logOf(ctx, r.out.attack?.roll);
     hitResult(ctx, flow, a, base, roll);

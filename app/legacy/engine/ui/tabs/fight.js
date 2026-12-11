@@ -1034,16 +1034,19 @@ function hitStep(ctx, flow, a, base) {
         flow.append(el('p', 'drawer-foot', fl));
     const out = el('div', 'ft-note');
     const go = btn('go', () => {
-        var _a;
+        var _a, _b, _c;
         const foe = pickedFoe(ctx);
-        const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}) };
+        const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) ? { insp: true } : {};
+        const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}), ...insp };
         const r = ctx.play(cmd);
         if (r.no) {
             noLine(ctx, out, r.no, redo);
             return;
         }
+        if (insp.insp)
+            ctx.ui.insp = false;
         ctx.redraw();
-        const roll = logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll);
+        const roll = logOf(ctx, (_c = r.out.attack) === null || _c === void 0 ? void 0 : _c.roll);
         hitResult(ctx, flow, a, base, roll);
     });
     go.textContent = `Бросить атаку ${signed(a.hit)}`;

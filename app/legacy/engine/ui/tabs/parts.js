@@ -43,7 +43,8 @@ export function sayMarked(box, text) {
     }
 }
 export function rollSheet(ctx, spec) {
-    const mode = ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '';
+    var _a, _b;
+    const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) ? 'с вдохновением' : ''].filter(Boolean).join(', ');
     ctx.drawer.show({
         title: spec.title, sub: [spec.sub, mode].filter(Boolean).join(' · '),
         body: (box) => {
@@ -52,7 +53,13 @@ export function rollSheet(ctx, spec) {
             const list = el('div', 'rolls');
             for (const r of spec.rows) {
                 const b = btn('roll', () => {
-                    const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}) });
+                    var _a, _b;
+                    const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) && (r.cmd.t === 'roll.check' || r.cmd.t === 'roll.save') ? { insp: true } : {};
+                    const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp });
+                    if (!res.no && insp.insp) {
+                        ctx.ui.insp = false;
+                        ctx.redraw();
+                    }
                     const ev = res.events.find((e) => e.t === 'roll');
                     out.replaceChildren();
                     if (res.no) {

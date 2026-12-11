@@ -16,6 +16,7 @@ const RULES = ([
     { kind: 'opt', k: 'feats', n: 'Черты вместо увеличения характеристик' },
     { kind: 'opt', k: 'multi', n: 'Мультикласс: второй класс' },
     { kind: 'rule', k: 'hp_avg', n: 'Хиты при новом уровне только средние' },
+    { kind: 'rule', k: 'insp_any', n: 'Вдохновение: переброс одного любого кубика' },
     { kind: 'opt', k: 'tce', n: 'Необязательные умения классов' },
 ]);
 export function growSheet(ctx, note) {
