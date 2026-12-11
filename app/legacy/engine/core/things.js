@@ -3,6 +3,8 @@
 import * as D from '../format/dict.js';
 import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
+import { cast } from './actions.js';
+import { restShort } from './time.js';
 function newUid(have, pre) {
     let n = 1;
     for (const u of have) {
@@ -556,6 +558,14 @@ export function sellPrice(rules, it) {
         return { cp: Math.floor(cp / qty), why: 'full' };
     return { cp: Math.floor(cp / qty / 2), why: 'half' };
 }
+export function priceHint(rec) {
+    const v = (rec === null || rec === void 0 ? void 0 : rec.magic) ? (D.MAGIC_VALUE)[rec.magic.rarity] : undefined;
+    if (!v)
+        return undefined;
+    const half = ['potion', 'scroll', 'ammo'].includes(rec.cat);
+    const f = (x) => (x === null ? null : half ? Math.floor(x / 2) : x);
+    return { from: (f(v[0])), to: f(v[1]), half };
+}
 const STUDY = ['rest', 'spell', 'taste', 'detect'];
 export function itemStudy(c, cmd) {
     const it = itemOf(c, cmd.uid);
@@ -563,6 +573,17 @@ export function itemStudy(c, cmd) {
         c.no('bad', 'Как изучить: короткий отдых, «Опознание», пригубить или «Обнаружение магии»');
     if (c.fight && cmd.how !== 'detect')
         c.no('fight', 'Изучать вещь можно после боя: это короткий отдых или минута с заклинанием', { go: 'fight.end' });
+    const pay = () => {
+        var _a, _b;
+        if (cmd.how === 'rest' && cmd.rest !== false) {
+            restShort(c, { hd: (_a = cmd.hd) !== null && _a !== void 0 ? _a : 0 });
+        }
+        if (cmd.how === 'spell' && cmd.by === 'me') {
+            if (!c.rules.spells.get('identify'))
+                c.no('unknown', 'Заклинания «Опознание» нет в правилах');
+            cast(c, { t: 'cast', spell: 'identify', via: (_b = cmd.via) !== null && _b !== void 0 ? _b : 'slot', ...(cmd.slot !== undefined ? { slot: cmd.slot } : {}), ...(cmd.comp !== undefined ? { opts: { comp: cmd.comp } } : {}) });
+        }
+    };
     if (cmd.how === 'detect') {
         if (typeof cmd.magic !== 'boolean')
             c.no('need', 'Что сказал мастер: вещь волшебная или нет?', { need: { field: 'magic', n: 'Волшебная?' } });
@@ -588,6 +609,7 @@ export function itemStudy(c, cmd) {
     else if (it.id === undefined && cmd.magic !== false) {
         c.no('need', 'Чем она оказалась? Выбери вещь из правил или отметь, что она обычная', { need: { field: 'as', n: 'Что это' } });
     }
+    pay();
     const rec = it.id !== undefined ? c.rules.items.get(it.id) : undefined;
     delete it.hid;
     it.mg = !!(rec === null || rec === void 0 ? void 0 : rec.magic);

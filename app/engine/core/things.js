@@ -5,6 +5,8 @@
 import * as D from '../format/dict.js';
 import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
+import { cast } from './actions.js';
+import { restShort } from './time.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -544,6 +546,19 @@ export function sellPrice(rules, it) {
   return { cp: Math.floor(cp / qty / 2), why: 'half' };
 }
 
+/**
+ * Ориентир цены волшебной вещи по редкости (DMG, XGE): {from, to} зм, to=null — без верха. Расходуемые вещи (зелья, свитки, боеприпасы) вдвое дешевле.
+ * Это подсказка: цену называет мастер или торговец. Вещи без редкости или с ценой «по-разному» ориентира не имеют.
+ * @param {any} rec @returns {{from:number, to:number|null, half:boolean} | undefined}
+ */
+export function priceHint(rec) {
+  const v = rec?.magic ? /** @type {Record<string, any>} */ (D.MAGIC_VALUE)[rec.magic.rarity] : undefined;
+  if (!v) return undefined;
+  const half = ['potion', 'scroll', 'ammo'].includes(rec.cat);
+  const f = (/** @type {number|null} */ x) => (x === null ? null : half ? Math.floor(x / 2) : x);
+  return { from: /** @type {number} */ (f(v[0])), to: f(v[1]), half };
+}
+
 /** Как изучают находку. rest — короткий отдых в контакте с вещью; spell — «Опознание»; taste — пригубить зелье; detect — «Обнаружение магии». */
 const STUDY = ['rest', 'spell', 'taste', 'detect'];
 
@@ -557,6 +572,17 @@ export function itemStudy(c, cmd) {
   const it = itemOf(c, cmd.uid);
   if (!STUDY.includes(cmd.how)) c.no('bad', 'Как изучить: короткий отдых, «Опознание», пригубить или «Обнаружение магии»');
   if (c.fight && cmd.how !== 'detect') c.no('fight', 'Изучать вещь можно после боя: это короткий отдых или минута с заклинанием', { go: 'fight.end' });
+  // Как платят за изучение (DMG): короткий отдых — это час времени на самом деле (rest:false — отдых уже был),
+  // «Опознание» накладывает сам герой (by:'me': ячейкой или ритуалом, нужна жемчужина в сумке) или другой, тогда герою оно ничего не стоит
+  const pay = () => {
+    if (cmd.how === 'rest' && cmd.rest !== false) {
+      restShort(c, { hd: cmd.hd ?? 0 });
+    }
+    if (cmd.how === 'spell' && cmd.by === 'me') {
+      if (!c.rules.spells.get('identify')) c.no('unknown', 'Заклинания «Опознание» нет в правилах');
+      cast(c, { t: 'cast', spell: 'identify', via: cmd.via ?? 'slot', ...(cmd.slot !== undefined ? { slot: cmd.slot } : {}), ...(cmd.comp !== undefined ? { opts: { comp: cmd.comp } } : {}) });
+    }
+  };
   if (cmd.how === 'detect') {
     if (typeof cmd.magic !== 'boolean') c.no('need', 'Что сказал мастер: вещь волшебная или нет?', { need: { field: 'magic', n: 'Волшебная?' } });
     it.mg = cmd.magic;
@@ -573,6 +599,7 @@ export function itemStudy(c, cmd) {
   } else if (it.id === undefined && cmd.magic !== false) {
     c.no('need', 'Чем она оказалась? Выбери вещь из правил или отметь, что она обычная', { need: { field: 'as', n: 'Что это' } });
   }
+  pay();
   const rec = it.id !== undefined ? c.rules.items.get(it.id) : undefined;
   delete it.hid;
   it.mg = !!rec?.magic;
