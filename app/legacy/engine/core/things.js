@@ -190,6 +190,14 @@ export function itemAttune(c, cmd) {
     if (c.fight)
         c.no('fight', 'Настройка занимает короткий отдых: в бою не успеть', { go: 'fight.end' });
     if (cmd.on) {
+        const by = rec.magic.by;
+        if (by && !it.att) {
+            const sh = c.sheet();
+            const okCls = (by.cls || []).some((k) => { var _a, _b; return ((_b = (_a = sh.levels) === null || _a === void 0 ? void 0 : _a[k]) !== null && _b !== void 0 ? _b : 0) > 0; });
+            const okCaster = !!by.caster && (sh.spellcasting || []).length > 0;
+            if (!okCls && !okCaster)
+                c.no('who', `Требуется настройка ${rec.magic.attune}. Отдай вещь тому, кто может`);
+        }
         const n = c.h.bag.items.filter((x) => x.att).length;
         const max = Math.max(3, (_c = (_b = c.sheet().x) === null || _b === void 0 ? void 0 : _b.attune) !== null && _c !== void 0 ? _c : 0);
         if (!it.att && n >= max)
