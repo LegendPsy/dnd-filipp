@@ -8,6 +8,7 @@ import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { el, btn, say, sayMarked } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
+import { formNow, formRow, creatureChooser } from '../form.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
 const dd = (d) => dice(d);
@@ -27,7 +28,11 @@ export function mountFight(pane, ctx) {
     const box = el('div', 'fight');
     pane.append(box);
     const main = el('div', 'ft-main');
-    main.append(turnRow(ctx), foesRow(ctx), vitRow(ctx));
+    main.append(turnRow(ctx), foesRow(ctx));
+    const fr = formRow(ctx);
+    if (fr)
+        main.append(fr);
+    main.append(vitRow(ctx));
     const side = el('div', 'ft-side');
     const atk = attacksBlock(ctx);
     const more = moreBlock(ctx);
@@ -410,9 +415,10 @@ function foeSheet(ctx, id, note) {
 export function vitRow(ctx) {
     const s = ctx.sheet;
     const row = el('div', 'row ft-vit');
-    const hp = s.hp;
+    const form = formNow(ctx);
+    const hp = form ? form.hp : s.hp;
     const hpT = btn('tile ft-hp', () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death'));
-    hpT.append(el('span', 'tile-l', 'Хиты'));
+    hpT.append(el('span', 'tile-l', form ? 'Хиты зверя' : 'Хиты'));
     const v = el('span', 'tile-v');
     v.append(el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}`));
     if (hp.temp)
@@ -423,22 +429,23 @@ export function vitRow(ctx) {
         const fill = el('div', 'hp-fill');
         fill.style.width = `${Math.max(0, Math.min(1, hp.cur / hp.max)) * 100}%`;
         bar.append(fill);
-        hpT.append(bar, el('span', 'ft-hp-h', 'ранили · вылечили'));
+        hpT.append(bar, el('span', 'ft-hp-h', form ? `свои ${s.hp.cur} / ${s.hp.max}` : 'ранили · вылечили'));
     }
     else {
         hpT.classList.add('is-zero');
         hpT.append(deathPips(s.death), el('span', 'ft-hp-h', 'спасбросок от смерти'));
     }
+    const acV = form ? form.ac : s.ac;
     const ac = btn('tile ft-ac', () => ctx.drawer.show({
-        title: 'Класс доспеха', sub: `${s.ac}`,
+        title: 'Класс доспеха', sub: `${acV}`,
         body: (b) => {
             say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
-            say(b, 'Откуда: ' + acWhy(s) + '.');
+            say(b, form ? `Это класс доспеха зверя «${form.n}» с вашими эффектами заклинаний.` : 'Откуда: ' + acWhy(s) + '.');
         },
     }));
     ac.append(el('span', 'tile-l', 'Класс доспеха'));
     const av = el('span', 'tile-v');
-    av.append(el('b', '', `${s.ac}`));
+    av.append(el('b', '', `${acV}`));
     ac.append(av);
     row.append(hpT, ac, nowTile(ctx));
     return row;
@@ -790,6 +797,10 @@ export function rollsLine(ctx, r) {
 export function askNeed(ctx, out, no, cmd, retry) {
     out.replaceChildren(el('span', '', no.n));
     const f = no.need.field;
+    if (f === 'creature' && (no.need.from || []).length > 6) {
+        creatureChooser(ctx, out, no.need.from, (id) => retry(withField(cmd, f, id)));
+        return;
+    }
     const wrap = el('div', 'ft-types');
     for (const v of no.need.from || []) {
         const b = btn('ft-chip', () => retry(withField(cmd, f, v)));
@@ -850,6 +861,10 @@ export function noLine(ctx, out, no, again) {
         bag: ['Открыть «Инвентарь»', () => ctx.go('bag')],
         'rest.long': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
         cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
+        'form.leave': ['Вернуть свой облик', () => { const r = ctx.play({ t: 'form.leave' }); if (r.no) {
+                out.replaceChildren(el('span', '', r.no.n));
+                return;
+            } ctx.redraw(); again(); }],
     };
     const g = GO[no.go];
     if (g) {
@@ -884,6 +899,9 @@ function held(ctx, a) {
     return !!it && ['main', 'off', 'both'].includes(it.eq);
 }
 function attackList(ctx) {
+    const form = formNow(ctx);
+    if (form)
+        return form.attacks;
     const all = ctx.sheet.attacks || [];
     const rank = (a) => (a.kind === 'weapon' ? (held(ctx, a) ? 0 : 2) : a.kind === 'spell' ? 1 : 3);
     return all.map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || (x.a.lvl || 0) - (y.a.lvl || 0) || x.i - y.i).map((x) => x.a);
