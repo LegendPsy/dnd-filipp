@@ -350,6 +350,12 @@ export const HOOK_RUN = {
       c.out.escape = out;
     },
   },
+  // Невероятное уклонение: делит урон в самой записи урона (hp.damage {dodge}), отдельным нажатием — подсказка
+  'half-dmg': {
+    check(c, a) {
+      c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
+    },
+  },
   // Всплеск действий: ещё одно действие в этот ход, не больше раза за ход
   'action-surge': {
     check(c) {
@@ -710,7 +716,8 @@ export function cast(c, cmd) {
   if (costDown && !metaActs.length) c.no('with-meta', 'Скидка — на метамагию: сначала выбери вариант метамагии');
 
   // голос: без вербального компонента (Неуловимое заклинание, псионика) говорить не нужно
-  const noComp = alters.filter((a) => a.k === 'comp').map((a) => String(a.v)).join('');
+  // Архидруид (друид 20): у заклинаний друида V, S и M без цены не нужны
+  const noComp = alters.filter((a) => a.k === 'comp').map((a) => String(a.v)).join('') + (sh.hooks?.archdruid && owner.cls === 'druid' ? 'VS' : '');
   if (rec.comp.includes('V') && !noComp.includes('V') && sh.no.speech) c.no('speech', 'Заклинанию нужен голос, а герой сейчас не может говорить');
 
   // эффект на цели боя (Сглаз, Метка охотника): на кого — сразу, до оплаты; целей нет — новая одним нажатием

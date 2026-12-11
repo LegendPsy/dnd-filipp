@@ -5,6 +5,10 @@ import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { icon } from '../icons.js';
 import { signed, plural, ABILITY_OF } from '../words.js';
 import { el, btn, say, rollSheet, fitLabels } from './parts.js';
+import { restLongFlow } from '../prep.js';
+import { inspSheet } from '../insp.js';
+import { surgeSheet, hasSurge } from '../surge.js';
+import { resFix, timeBlock } from '../fix.js';
 export function mountCharacter(pane, ctx) {
     var _a;
     const s = ctx.sheet;
@@ -71,7 +75,7 @@ export function mountCharacter(pane, ctx) {
     fitNames(abs);
     const res = el('div', 'row res');
     for (const r of resList(s, ctx.hero)) {
-        const b = btn('res-b', () => ctx.drawer.show({ title: r.n, sub: r.sub, body: (box) => say(box, r.text) }));
+        const b = btn('res-b', () => (r.id === 'insp' ? inspSheet(ctx) : r.id === 'tides-of-chaos' && hasSurge(ctx) ? surgeSheet(ctx) : resSheet(ctx, r.id)));
         b.dataset.res = r.id;
         b.append(icon(r.icon, 'res-ic'));
         const t = el('div', 'res-t');
@@ -173,6 +177,12 @@ function abilitySheet(ctx, ab) {
         foot: pas.map(([k, n]) => `${n} ${s.passive[k]}`).join(' · '),
     });
 }
+function resSheet(ctx, id) {
+    const r = resList(ctx.sheet, ctx.hero).find((x) => x.id === id);
+    if (!r)
+        return;
+    ctx.drawer.show({ title: r.n, sub: r.sub, body: (box) => { say(box, r.text); resFix(ctx, box, id, () => resSheet(ctx, id)); } });
+}
 function resList(s, hero) {
     var _a, _b, _c, _d, _e;
     const out = [];
@@ -208,16 +218,17 @@ function restBtn(ctx) {
                 part.dataset.rest = r.kind;
                 part.append(el('h3', 'rest-h', r.n));
                 say(part, r.text);
-                const go = btn('go', () => {
-                    const res = ctx.play({ t: r.kind === 'short' ? 'rest.short' : 'rest.long' });
+                const after = (res) => {
                     ctx.drawer.hide();
                     if (!res.no)
                         ctx.redraw();
-                });
+                };
+                const go = btn('go', () => (r.kind === 'short' ? after(ctx.play({ t: 'rest.short' })) : restLongFlow(ctx, after)));
                 go.textContent = r.go;
                 part.append(go);
                 box.append(part);
             }
+            timeBlock(ctx, box);
         },
     }));
     b.append(icon('rest-long', 'rest-ic'), el('span', '', 'Отдых'));

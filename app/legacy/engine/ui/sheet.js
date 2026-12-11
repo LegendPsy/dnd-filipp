@@ -152,7 +152,7 @@ export function mountSheet(root, opts) {
     return { redraw: draw, get journal() { return j; } };
 }
 function drawHead(head, hero, sheet, rules, onLevel) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     head.replaceChildren();
     const mono = document.createElement('div');
     mono.className = 'mono';
@@ -179,7 +179,8 @@ function drawHead(head, hero, sheet, rules, onLevel) {
     }
     const line2 = document.createElement('div');
     line2.className = 'who-sub';
-    line2.append(lvl, ' · ' + parts.join(' · '));
+    const form = ((_m = hero.state) === null || _m === void 0 ? void 0 : _m.form) ? (_p = (_o = rules.creatures) === null || _o === void 0 ? void 0 : _o.get) === null || _p === void 0 ? void 0 : _p.call(_o, hero.state.form.id) : null;
+    line2.append(lvl, ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
     txt.append(name, line2);
     head.append(mono, txt);
 }

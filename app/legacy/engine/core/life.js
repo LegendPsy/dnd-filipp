@@ -48,7 +48,7 @@ export function damage(c, cmd) {
     const sh = c.sheet();
     const type = cmd.type;
     const ctx = type ? { type: [type] } : {};
-    let n = cmd.n;
+    let n = halved(c, sh, cmd);
     const plus = sh.changes.get('dmg.taken', ctx, sh.hpOk).reduce((s, e) => s + sh.valueOf(e), 0);
     if (n > 0 && plus)
         n = Math.max(0, n + plus);
@@ -101,6 +101,41 @@ export function damage(c, cmd) {
     hurt(c, rest, !!cmd.crit, { type, taken: n });
     if (st.hp.cur > 0)
         concCheck(c, n);
+}
+function halved(c, sh, cmd) {
+    var _a, _b, _c;
+    let n = cmd.n;
+    const acts = (f) => sh.acts.filter((a) => { var _a; return a.ok !== false && f(((_a = c.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a); });
+    if (cmd.dex !== undefined) {
+        if (cmd.dex !== 'ok' && cmd.dex !== 'fail')
+            c.no('bad', "Спасбросок Ловкости: 'ok' или 'fail'");
+        if (cmd.dodge)
+            c.no('bad', 'Невероятное уклонение — от атаки, а не от спасброска');
+        const half = (raw) => ([]).concat(raw.when).includes('half-save');
+        const evade = acts((raw) => half(raw) && raw.cost === 'auto')[0];
+        const shield = acts((raw) => half(raw) && raw.cost === 'reaction')[0];
+        const ok = cmd.dex === 'ok';
+        if (evade && !sh.cond.includes('incapacitated')) {
+            n = ok ? 0 : Math.floor(n / 2);
+            c.emit('use', { act: evade.id });
+        }
+        else if (ok && shield && !sh.no.reaction && !((_b = (_a = c.st.turn) === null || _a === void 0 ? void 0 : _a.used) === null || _b === void 0 ? void 0 : _b.reaction)) {
+            c.spend('reaction');
+            c.emit('use', { act: shield.id });
+            n = 0;
+        }
+        else if (ok)
+            n = Math.floor(n / 2);
+    }
+    if (cmd.dodge) {
+        const a = acts((raw) => raw.hook === 'half-dmg')[0];
+        if (!a)
+            c.no('none', 'У героя нет умения, которое делит урон атаки');
+        c.spend((((_c = c.rules.acts.get(a.id)) === null || _c === void 0 ? void 0 : _c.a) || a).cost);
+        c.emit('use', { act: a.id });
+        n = Math.floor(n / 2);
+    }
+    return n;
 }
 const HIT_ASK = {
     'vs:nonmagical': { field: 'magic', ok: (cmd) => cmd.magic === false, n: 'Удар был магическим (волшебное оружие или заклинание)?', name: 'Магический удар' },

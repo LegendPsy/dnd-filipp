@@ -478,9 +478,13 @@ function payGold(c, gp) {
  * Заклинание списка класса, 1 круга и выше, круга, который класс может готовить. 50 зм и 2 часа за круг;
  * Знаток своей школы — вдвое меньше (copy.half.<школа>). Со свитка — проверка Интеллекта (Магия) Сл 10 + круг;
  * свиток пропадает при любом исходе, работа и золото уходят тоже. free — мастер дал без золота.
+ * uid — свиток из сумки (на нём записано это заклинание): тогда это переписывание со свитка, и свиток уходит сам.
  * @param {Ctx} c @param {any} cmd
  */
 export function bookCopy(c, cmd) {
+  const scrollIt = cmd.uid !== undefined ? itemOf(c, cmd.uid) : null;
+  if (scrollIt && scrollIt.sp !== cmd.spell) c.no('bad', 'На этом свитке записано другое заклинание');
+  if (scrollIt) cmd = { ...cmd, scroll: true };
   const sh = c.sheet();
   const casters = sh.spellcasting.filter((/** @type {any} */ x) => sh.book?.[x.cls]);
   if (!casters.length) c.no('no-book', 'Книга заклинаний есть только у волшебника');
@@ -510,6 +514,7 @@ export function bookCopy(c, cmd) {
     st.book = { ...(st.book || {}), [sc.cls]: [...(st.book?.[sc.cls] || []), rec.id] };
   }
   c.emit('book.copy', { spell: rec.id, ok, gp, h });
+  if (scrollIt) itemDrop(c, { uid: scrollIt.uid, n: 1 });
   c.dirty();
 }
 

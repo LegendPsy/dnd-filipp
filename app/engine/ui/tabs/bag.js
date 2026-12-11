@@ -5,6 +5,7 @@
 // Надеть и взять в руки — на вкладке «Экипировка» (tabs/gear.js).
 // Вещи берутся из правил (rules/2014/items); своя вещь — по названию.
 
+import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
 import { sellPrice } from '../../core/things.js';
@@ -640,6 +641,7 @@ function itemSheet(ctx, uid) {
 
         if (!it.hid) curseBlock(ctx, box, it, rec, show, out);
         if (!it.hid) useBlock(ctx, box, it, rec, show, out);
+        if (!it.hid) bookBlock(ctx, box, it, rec, show, out);
         if (it.hid) studyBlock(ctx, box, it, rec, show, out);
         priceBlock(ctx, box, it, show, out);
 

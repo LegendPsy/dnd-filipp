@@ -78,7 +78,7 @@ export const hunter = {
         {
           // Видимый вами атакующий попал по вам — реакцией урон этой атаки вдвое меньше.
           id: 'hunter-uncanny-dodge', n: 'Невероятное уклонение', en: 'Uncanny Dodge',
-          acts: [{ id: 'hunter-uncanny-dodge', n: 'Невероятное уклонение', cost: 'reaction', when: 'hit', note: 'урон этой атаки по вам вдвое меньше; атакующего вы видите' }],
+          acts: [{ id: 'hunter-uncanny-dodge', n: 'Невероятное уклонение', cost: 'reaction', when: 'hit', hook: 'half-dmg', note: 'урон этой атаки по вам вдвое меньше; атакующего вы видите' }],
         },
       ])],
     },

@@ -53,7 +53,7 @@ export function sayMarked(box, text) {
  * @param {{title: string, sub?: string, text?: string, rows: any[], foot?: string}} spec
  */
 export function rollSheet(ctx, spec) {
-  const mode = ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '';
+  const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !ctx.hero.house?.rules?.insp_any ? 'с вдохновением' : ''].filter(Boolean).join(', ');
   ctx.drawer.show({
     title: spec.title, sub: [spec.sub, mode].filter(Boolean).join(' · '),
     body: (box) => {
@@ -61,7 +61,10 @@ export function rollSheet(ctx, spec) {
       const list = el('div', 'rolls');
       for (const r of spec.rows) {
         const b = btn('roll', () => {
-          const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}) });
+          // вдохновение по книге (включено в шторке «Вдохновение»): преимущество на проверку или спасбросок, вдохновение уходит
+          const insp = ctx.ui.insp && !ctx.hero.house?.rules?.insp_any && (r.cmd.t === 'roll.check' || r.cmd.t === 'roll.save') ? { insp: true } : {};
+          const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp });
+          if (!res.no && insp.insp) { ctx.ui.insp = false; ctx.redraw(); }
           const ev = res.events.find((e) => e.t === 'roll');
           out.replaceChildren();
           if (res.no) { out.append(el('span', 'roll-no', res.no.n)); return; }

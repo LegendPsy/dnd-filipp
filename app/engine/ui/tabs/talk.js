@@ -4,6 +4,8 @@
 // Нажатие сначала показывает, что это; бросок или заклинание — кнопкой из шторки.
 
 import { SKILLS, LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
+import { surgeAsk } from '../surge.js';
+import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { featText as ownFeatText, optionTexts, talkHints } from '../../../texts/ru/features/index.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
@@ -197,7 +199,7 @@ function magicBlock(ctx, spells) {
   block.append(head);
 
   const slots = (s.slots || []).filter((/** @type {any} */ x) => x.max > 0);
-  if (slots.length && spells.some((x) => x.rec.lvl > 0)) block.append(slotsRow(slots));
+  if (slots.length && spells.some((x) => x.rec.lvl > 0)) block.append(slotsRow(ctx, slots));
 
   const grid = el('div', 'tk-spells');
   const shown = spells.length > SPELLS_ON_SCREEN ? spells.slice(0, SPELLS_ON_SCREEN - 1) : spells;
@@ -218,9 +220,9 @@ function magicBlock(ctx, spells) {
   return block;
 }
 
-/** Ячейки кругов: римская цифра и ромбики. @param {any[]} slots */
-function slotsRow(slots) {
-  const row = el('div', 'tk-slots');
+/** Ячейки кругов: римская цифра и ромбики; нажатие — поправить вручную. @param {any} ctx @param {any[]} slots */
+function slotsRow(ctx, slots) {
+  const row = btn('tk-slots', () => slotsSheet(ctx));
   row.setAttribute('aria-label', 'Ячейки заклинаний');
   for (const x of slots) {
     const g = el('span', 'tk-slot');
@@ -289,10 +291,10 @@ function castButtons(ctx, x, box) {
         const r = ctx.play(cmd);
         if (r.no) { out.textContent = r.no.n; return; }
         const spent = cmd.slot ? ` Потрачена ячейка ${roman(cmd.slot)} круга.` : '';
-        const surge = r.out.cast?.surgeAsk ? ' Если мастер попросит, бросьте к20 на волну дикой магии.' : '';
-        out.textContent = `${rec.n}: наложено.${spent}${surge}`;
+        out.textContent = `${rec.n}: наложено.${spent}`;
         ctx.redraw();
         fill();
+        if (r.out.cast?.surgeAsk) out.append(surgeAsk(ctx));
       });
       go.textContent = label;
       wrap.append(go);
