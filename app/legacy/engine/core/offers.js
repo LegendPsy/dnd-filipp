@@ -5,7 +5,8 @@ import { Ctx, Refuse } from './ctx.js';
 import { cast, use } from './actions.js';
 import { rulesOf } from './apply.js';
 import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods } from './when.js';
-import { foesOf, marksOf } from './foes.js';
+import { foesOf, foeCtx, foeAdv } from './foes.js';
+import { allyOffers } from './allies.js';
 export function attackRow(sh, st, id) {
     if (!id)
         return null;
@@ -21,12 +22,19 @@ export function offers(hero, ev, rulesIn) {
     const sh = base.sheet();
     const sub = base.subst();
     const row = OWN_ATTACK(ev.t) ? attackRow(sh, base.st, ev.with) : null;
-    const ctx = row ? rowCtx(row) : { atk: ev.atk ? new Set(ev.atk) : undefined, type: ev.type ? [ev.type] : undefined };
+    const castRec = ev.t === 'cast' && ev.spell ? rules.spells.get(ev.spell) : null;
+    const ctx = row ? rowCtx(row) : castRec ? castCtx(castRec, sh, ev) : { atk: ev.atk ? new Set(ev.atk) : undefined, type: ev.type ? [ev.type] : undefined };
     const foe = ev.foe !== undefined && foesOf(base.st).some((x) => x.id === ev.foe) ? ev.foe : undefined;
     if (foe)
-        Object.assign(ctx, { foe, marks: marksOf(base.st) });
+        Object.assign(ctx, foeCtx(base.st, foe));
     const nameOf = (id) => { var _a, _b, _c; return ((_a = rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n) || ((_c = (_b = rules.acts.get(id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n) || id; };
     const trig = triggersOf(ev, ctx.atk);
+    if (castRec) {
+        if (castRec.dmg)
+            trig.add('cast-dmg');
+        if (castRec.save)
+            trig.add('cast-save');
+    }
     const free = (min) => sh.slots.filter((s) => s.lvl >= min && s.left > 0).map((s) => s.lvl);
     const list = [];
     const dry = (fn) => {
@@ -58,6 +66,8 @@ export function offers(hero, ev, rulesIn) {
             continue;
         const raw = ((_a = rules.acts.get(view.id)) === null || _a === void 0 ? void 0 : _a.a) || view;
         if (!whenFits(raw, trig))
+            continue;
+        if (castRec && (raw.alter || raw.cost === 'auto'))
             continue;
         if (view.ok === false)
             continue;
@@ -108,7 +118,7 @@ export function offers(hero, ev, rulesIn) {
         list.push(o);
     }
     const spellSeen = new Set();
-    for (const s of sh.spells) {
+    for (const s of castRec ? [] : sh.spells) {
         if (spellSeen.has(s.id))
             continue;
         const rec = rules.spells.get(s.id);
@@ -152,7 +162,7 @@ export const AROUND = ['attacked', 'missed-me', 'ally-attacked', 'ally-hit', 'al
     'enemy-leaves', 'enter-reach', 'near-enter', 'start-turn-near', 'end-turn-near', 'near-death', 'kill', 'fall', 'pushed',
     'save', 'charm-try', 'magic-missile', 'ally-save', 'check-or-save', 'foe-attacks', 'echo-gone', 'enter-flame', 'i-spoke', 'move'];
 export function moments(hero, rulesIn) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     const rules = rulesOf(rulesIn);
     const sh = new Ctx(hero, rules, { src: () => 0 }).sheet();
     const by = new Map();
@@ -176,8 +186,79 @@ export function moments(hero, rulesIn) {
         for (const t of [].concat((_d = rec === null || rec === void 0 ? void 0 : rec.when) !== null && _d !== void 0 ? _d : []))
             put(t, rec.n);
     }
-    return AROUND.filter((t) => by.has(t)).map((t) => ({ t, n: triggerText(t).replace(/\s*\(.*\)$/, ''), names: [...(by.get(t) || [])] }));
+    const list = AROUND.filter((t) => by.has(t)).map((t) => ({ t, n: triggerText(t).replace(/\s*\(.*\)$/, ''), names: [...(by.get(t) || [])] }));
+    const zones = (((_e = hero.state) === null || _e === void 0 ? void 0 : _e.act) || []).filter((a) => { var _a; return a.src === 'spell' && ((_a = rules.spells.get(a.id)) === null || _a === void 0 ? void 0 : _a.zone); });
+    if (zones.length)
+        list.push({ t: 'zone', n: 'существо вошло в вашу область или начало в ней ход', names: zones.map((a) => rules.spells.get(a.id).n), zone: zones.map((a) => a.id) });
+    return list;
 }
 export function triggerText(t) {
     return D.TRIGGERS[t] || t;
+}
+function castCtx(rec, sh, ev) {
+    var _a;
+    const entry = sh.spells.find((x) => x.id === rec.id);
+    const types = (rec.dmg || []).flatMap((d) => [].concat(d.t)).filter((t) => typeof t === 'string' && D.DAMAGE[(t)]);
+    return {
+        full: true, spell: true, spellId: rec.id, cls: entry === null || entry === void 0 ? void 0 : entry.cls, lvl: (_a = ev.slot) !== null && _a !== void 0 ? _a : rec.lvl, school: rec.school,
+        type: ev.type ? [ev.type] : types, atk: new Set(rec.atk ? ['spell', rec.atk.startsWith('melee') ? 'melee' : 'ranged'] : []), weapon: new Set(),
+    };
+}
+export function allyOffersOf(hero, ally, rulesIn) {
+    return allyOffers(hero, ally, rulesOf(rulesIn), cast, use);
+}
+export function hitPlan(hero, q, rulesIn) {
+    var _a, _b, _c, _d;
+    const rules = rulesOf(rulesIn);
+    const base = new Ctx(hero, rules, { src: () => 0 });
+    const sh = base.sheet();
+    const row = attackRow(sh, base.st, q.with);
+    if (!row)
+        return null;
+    const dmg = [];
+    if (row.dmg)
+        dmg.push({ d: String(row.dmg), t: Array.isArray(row.t) ? row.t[0] : row.t });
+    for (const x of row.extra || [])
+        dmg.push({ d: x.d, t: x.t || (Array.isArray(row.t) ? row.t[0] : row.t), n: x.n || ((_a = rules.spells.get(x.from)) === null || _a === void 0 ? void 0 : _a.n) || ((_c = (_b = rules.acts.get(x.from)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n) });
+    const foe = q.foe !== undefined && foesOf(base.st).some((x) => x.id === q.foe) ? q.foe : undefined;
+    const o = offers(hero, { t: 'my-hit', with: q.with, ...(foe ? { foe } : {}) }, rules);
+    for (const x of o.list)
+        if (x.auto && x.can && !x.ask && x.dmg)
+            for (const d of x.dmg)
+                dmg.push({ d: d.d, t: d.t, n: x.n });
+    const why = [];
+    const out = { hit: row.hit, dmg, plus: (o.plus || []).map((p) => ({ n: p.n, v: p.v })), adv: 0, why };
+    if (foe) {
+        const ctx = { ...rowCtx(row), ...foeCtx(base.st, foe) };
+        const range = row.range;
+        const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
+        const fa = foeAdv(base.st, foe, row);
+        const a = [...fa.adv];
+        why.push(...fa.why);
+        for (const h of foeMods(sh, advKeys, ctx)) {
+            a.push(1);
+            why.push(`${h.src.n || nameOfSrc(rules, h.src.id)}: преимущество`);
+        }
+        for (const h of foeMods(sh, advKeys.map((k) => k.replace('adv.', 'dis.')), ctx)) {
+            a.push(-1);
+            why.push(`${h.src.n || nameOfSrc(rules, h.src.id)}: помеха`);
+        }
+        out.adv = a.some((x) => x > 0) && !a.some((x) => x < 0) ? 1 : a.some((x) => x < 0) && !a.some((x) => x > 0) ? -1 : 0;
+        if (fa.critNear)
+            out.critNear = true;
+        for (const view of sh.acts) {
+            const raw = (_d = rules.acts.get(view.id)) === null || _d === void 0 ? void 0 : _d.a;
+            if (!(raw === null || raw === void 0 ? void 0 : raw.crit) || view.ok === false || !whenFits(raw, new Set(['my-hit'])))
+                continue;
+            const cond = raw.if ? base.subst()(raw.if) : undefined;
+            const fit = fitIf(typeof cond === 'string' ? cond : undefined, ctx);
+            if (fit.ok && !fit.ask.length)
+                out.autoCrit = raw.n || view.id;
+        }
+    }
+    return out;
+}
+function nameOfSrc(rules, id) {
+    var _a, _b, _c;
+    return ((_a = rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n) || ((_c = (_b = rules.acts.get(id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n) || id;
 }

@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/foes.js
+import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
 import { endAct } from './life.js';
 const BASE = 'Враг';
@@ -14,6 +15,9 @@ export function marksOf(st) {
             out[a.id] = a.opts.foe;
     return out;
 }
+export function foeCtx(st, id) {
+    return { foe: id, marks: marksOf(st), ftags: foeTags(st, id) || undefined };
+}
 function foeGet(c, id) {
     const f = foesOf(c.st).find((x) => x.id === id);
     if (!f)
@@ -24,7 +28,7 @@ function nextId(st) {
     const nums = foesOf(st).map((x) => Number(x.id.slice(1)) || 0);
     return `f${Math.max(0, ...nums) + 1}`;
 }
-export function foeNew(c, name) {
+export function foeNew(c, name, more = {}) {
     const st = c.st;
     const list = foesOf(st);
     const id = nextId(st);
@@ -38,7 +42,7 @@ export function foeNew(c, name) {
             k++;
         n = `${n} ${k}`;
     }
-    const f = { id, n };
+    const f = { id, n, ...more };
     st.foes = [...list, f];
     c.emit('foe.add', { foe: id, n });
     c.dirty();
@@ -68,9 +72,179 @@ function markName(c, a) {
     const r = actRec(c.rules, a);
     return (r === null || r === void 0 ? void 0 : r.n) || a.id;
 }
+const BATCH = 20;
+function foeFields(c, x, was) {
+    var _a, _b;
+    const out = {};
+    const int = (v, what, min = 0) => {
+        if (!Number.isInteger(v) || v < min || v > 9999)
+            c.no('bad', `${what}: целое число от ${min}`);
+        return v;
+    };
+    if (x.max !== undefined || x.hp !== undefined) {
+        const max = x.max !== undefined ? int(x.max, 'Максимум хитов', 1) : (_b = (_a = was === null || was === void 0 ? void 0 : was.hp) === null || _a === void 0 ? void 0 : _a.max) !== null && _b !== void 0 ? _b : int(x.hp, 'Хиты', 1);
+        const cur = x.hp !== undefined ? int(x.hp, 'Хиты') : x.max !== undefined && (was === null || was === void 0 ? void 0 : was.hp) ? Math.min(was.hp.cur, max) : max;
+        out.hp = { cur: Math.min(cur, max), max };
+    }
+    if (x.ac !== undefined)
+        out.ac = int(x.ac, 'Класс доспеха', 1);
+    if (x.kind !== undefined) {
+        if (x.kind && !(x.kind in D.CREATURE_TYPES))
+            c.no('bad', 'Вид существа — слово из списка видов');
+        out.kind = x.kind || undefined;
+    }
+    for (const k of ['res', 'vul', 'imm']) {
+        if (x[k] === undefined)
+            continue;
+        if (!Array.isArray(x[k]) || x[k].some((t) => !(t in D.DAMAGE)))
+            c.no('bad', 'Виды урона — списком из 13 видов');
+        out[k] = x[k].length ? [...new Set(x[k])] : undefined;
+    }
+    if (x.surp !== undefined)
+        out.surp = x.surp ? true : undefined;
+    if (x.acted !== undefined)
+        out.acted = x.acted ? true : undefined;
+    return out;
+}
+function tidy(f) {
+    for (const k of Object.keys(f))
+        if (f[k] === undefined)
+            delete f[k];
+    return f;
+}
 export function foeAdd(c, cmd) {
-    const f = foeNew(c, cmd.n);
-    c.out.foe = f;
+    var _a, _b, _c;
+    const made = [];
+    if (cmd.list !== undefined) {
+        if (!Array.isArray(cmd.list) || !cmd.list.length || cmd.list.length > BATCH)
+            c.no('bad', `Список целей: от 1 до ${BATCH}`);
+        for (const x of cmd.list) {
+            if (!x || typeof x !== 'object')
+                c.no('bad', 'Цель в списке — {n?, hp?, ac?, kind?}');
+            made.push(foeNew(c, x.n, tidy(foeFields(c, { ...x, surp: (_a = x.surp) !== null && _a !== void 0 ? _a : cmd.surp }))));
+        }
+    }
+    else {
+        const count = (_b = cmd.count) !== null && _b !== void 0 ? _b : 1;
+        if (!Number.isInteger(count) || count < 1 || count > BATCH)
+            c.no('bad', `Сколько врагов: от 1 до ${BATCH}`);
+        const more = tidy(foeFields(c, cmd));
+        const base = String((_c = cmd.n) !== null && _c !== void 0 ? _c : '').trim().slice(0, 36);
+        if (count === 1)
+            made.push(foeNew(c, base, { ...more }));
+        else {
+            const taken = new Set(foesOf(c.st).map((x) => x.n));
+            let k = 1;
+            for (let i = 0; i < count; i++) {
+                if (!base) {
+                    made.push(foeNew(c, '', { ...more }));
+                    continue;
+                }
+                while (taken.has(`${base} ${k}`))
+                    k++;
+                taken.add(`${base} ${k}`);
+                made.push(foeNew(c, `${base} ${k}`, { ...more }));
+            }
+        }
+    }
+    c.out.foe = made[0];
+    if (made.length > 1)
+        c.out.foes = made;
+}
+export function foeSet(c, cmd) {
+    const f = foeGet(c, cmd.foe);
+    if (cmd.n !== undefined)
+        foeName(c, { foe: f.id, n: cmd.n });
+    const more = foeFields(c, cmd, f);
+    const now = (tidy({ ...foesOf(c.st).find((x) => x.id === f.id), ...more }));
+    c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? now : x));
+    c.emit('foe.set', { foe: f.id });
+    c.dirty();
+    if (now.hp && now.hp.cur <= 0 && !now.down)
+        setDown(c, now, false);
+    else if (now.hp && now.hp.cur > 0 && now.down)
+        setDown(c, now, true);
+}
+export function hurtFoe(c, id, by, o = {}) {
+    var _a, _b, _c;
+    const f = foeGet(c, id);
+    let n = 0;
+    const why = [];
+    for (const [t, v0] of Object.entries(by)) {
+        let v = Math.max(0, Math.floor(Number(v0) || 0));
+        if (o.half)
+            v = Math.floor(v / 2);
+        if ((_a = f.imm) === null || _a === void 0 ? void 0 : _a.includes(t)) {
+            if (v)
+                why.push(`иммунитет: ${D.DAMAGE[(t)].toLowerCase()}`);
+            v = 0;
+        }
+        else {
+            if ((_b = f.res) === null || _b === void 0 ? void 0 : _b.includes(t)) {
+                v = Math.floor(v / 2);
+                why.push(`сопротивление: ${D.DAMAGE[(t)].toLowerCase()}`);
+            }
+            if ((_c = f.vul) === null || _c === void 0 ? void 0 : _c.includes(t)) {
+                v *= 2;
+                why.push(`уязвимость: ${D.DAMAGE[(t)].toLowerCase()}`);
+            }
+        }
+        n += v;
+    }
+    const out = { foe: f.id, n, ...(why.length ? { res: why } : {}) };
+    if (f.hp) {
+        const cur = Math.max(0, f.hp.cur - n);
+        c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? { ...x, hp: { ...f.hp, cur } } : x));
+        out.left = cur;
+        c.emit('foe.hp', { foe: f.id, n: -n, cur });
+        c.dirty();
+        if (cur <= 0 && !f.down) {
+            setDown(c, (foesOf(c.st).find((x) => x.id === f.id)), false);
+            out.down = true;
+        }
+    }
+    const was = c.out.hurt;
+    c.out.hurt = was && was.foe === f.id ? { ...out, n: was.n + n, ...(was.res || out.res ? { res: [...new Set([...(was.res || []), ...(out.res || [])])] } : {}) } : out;
+    return out;
+}
+export function foeHurt(c, cmd) {
+    let by;
+    if (cmd.by !== undefined) {
+        if (!cmd.by || typeof cmd.by !== 'object' || Object.entries(cmd.by).some(([t, v]) => !(t in D.DAMAGE || t === 'none') || !Number.isInteger(v) || (v) < 0))
+            c.no('bad', 'by — урон по видам {вид: число}');
+        by = cmd.by;
+    }
+    else {
+        if (!Number.isInteger(cmd.n) || cmd.n < 0)
+            c.no('bad', 'Урон — целое число не меньше 0');
+        by = { [cmd.type || 'none']: cmd.n };
+    }
+    hurtFoe(c, cmd.foe, by, { half: !!cmd.half });
+}
+export function foeHeal(c, cmd) {
+    const f = foeGet(c, cmd.foe);
+    if (!f.hp)
+        c.no('no-hp', `Хиты «${f.n}» не записаны. Запиши их в шторке цели`, { go: 'foe.set' });
+    if (!Number.isInteger(cmd.n) || cmd.n < 0)
+        c.no('bad', 'Лечение — целое число не меньше 0');
+    const cur = Math.min(f.hp.max, f.hp.cur + cmd.n);
+    c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? { ...x, hp: { ...f.hp, cur } } : x));
+    c.emit('foe.hp', { foe: f.id, n: cur - f.hp.cur, cur });
+    c.dirty();
+    if (cur > 0 && f.down)
+        setDown(c, (foesOf(c.st).find((x) => x.id === f.id)), true);
+}
+export function foeCond(c, cmd) {
+    const f = foeGet(c, cmd.foe);
+    if (!(cmd.id in D.CONDITIONS) || cmd.id === 'exhaustion')
+        c.no('bad', 'Состояние — одно из 14 состояний');
+    const has = (f.cond || []).includes(cmd.id);
+    if (cmd.off ? !has : has)
+        c.no('already', cmd.off ? 'Этого состояния на цели нет' : 'Это состояние уже на цели');
+    const cond = cmd.off ? (f.cond || []).filter((x) => x !== cmd.id) : [...(f.cond || []), cmd.id];
+    c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? tidy({ ...x, cond: cond.length ? cond : undefined }) : x));
+    c.emit('foe.cond', { foe: f.id, id: cmd.id, on: !cmd.off });
+    c.dirty();
 }
 export function foeName(c, cmd) {
     var _a;
@@ -85,11 +259,18 @@ export function foeName(c, cmd) {
     c.dirty();
 }
 export function foeDown(c, cmd) {
-    var _a, _b;
     const f = foeGet(c, cmd.foe);
     const up = !!cmd.up;
     if (!up === !!f.down)
         c.no('already', up ? `«${f.n}» и так на ногах` : `У «${f.n}» уже 0 хитов`);
+    setDown(c, f, up);
+    if (f.hp) {
+        const cur = up ? Math.max(1, f.hp.cur) : 0;
+        c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? { ...x, hp: { ...f.hp, cur } } : x));
+    }
+}
+function setDown(c, f, up) {
+    var _a, _b;
     c.st.foes = foesOf(c.st).map((x) => {
         if (x.id !== f.id)
             return x;
@@ -111,6 +292,55 @@ export function foeDown(c, cmd) {
             move.push(a.id);
     }
     c.out.down = { foe: f.id, ...(ended.length ? { ended } : {}), ...(move.length ? { move } : {}) };
+}
+export function foeTags(st, id) {
+    var _a, _b;
+    const f = foesOf(st).find((x) => x.id === id);
+    if (!f)
+        return null;
+    const round = (_b = (_a = st.turn) === null || _a === void 0 ? void 0 : _a.round) !== null && _b !== void 0 ? _b : 0;
+    const first = !!st.turn && round <= 1;
+    const tags = [...(f.cond || [])];
+    if (f.surp && first)
+        tags.push('surprised');
+    if (first && (f.surp || !f.acted))
+        tags.push('not-acted');
+    if (f.down)
+        tags.push('dying');
+    if (f.kind)
+        tags.push(f.kind);
+    const known = [...Object.keys(D.CONDITIONS), 'surprised', 'not-acted', 'dying', ...(f.kind ? Object.keys(D.CREATURE_TYPES) : [])];
+    return { tags, known };
+}
+export function foeAdv(st, id, row) {
+    const f = foesOf(st).find((x) => x.id === id);
+    const out = { adv: [], why: [] };
+    if (!f)
+        return out;
+    const name = (k) => D.CONDITIONS[(k)].toLowerCase();
+    for (const k of f.cond || []) {
+        if (['blinded', 'paralyzed', 'petrified', 'restrained', 'stunned', 'unconscious'].includes(k)) {
+            out.adv.push(1);
+            out.why.push(`цель ${name(k)}: преимущество`);
+        }
+        if (k === 'prone') {
+            if (row.range === 'ranged') {
+                out.adv.push(-1);
+                out.why.push('цель сбита с ног: дальнобойная атака с помехой');
+            }
+            else {
+                out.adv.push(1);
+                out.why.push('цель сбита с ног: рукопашная атака с преимуществом');
+            }
+        }
+        if (k === 'invisible') {
+            out.adv.push(-1);
+            out.why.push('цель невидима: помеха');
+        }
+        if ((k === 'paralyzed' || k === 'unconscious') && row.range !== 'ranged')
+            out.critNear = true;
+    }
+    return out;
 }
 export function foeOff(c, cmd) {
     const f = foeGet(c, cmd.foe);

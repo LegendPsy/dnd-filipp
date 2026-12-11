@@ -78,10 +78,16 @@ export function recharge(c, when) {
     summonsRecharge(c, when);
     c.dirty();
 }
-export function fightStart(c) {
+export function fightStart(c, cmd = {}) {
     if (c.st.turn)
         c.no('already', 'Бой уже идёт');
     c.st.turn = { round: 0, me: false, used: {} };
+    if (cmd.surp) {
+        if (c.sheet().defense.immune.includes('surprised'))
+            c.out.alert = true;
+        else
+            c.st.turn.surp = true;
+    }
     summonsOnTurn(c, 'fight');
     c.emit('turn', { phase: 'fight', round: 0 });
 }
@@ -108,6 +114,8 @@ export function turnStart(c) {
     if (st.turn.me)
         c.no('already', 'Твой ход уже идёт. Закончи его кнопкой хода', { go: 'turn.end' });
     st.turn = { ...st.turn, round: st.turn.round + 1, me: true, used: {} };
+    if (st.turn.surp)
+        c.out.surp = true;
     c.emit('turn', { phase: 'start', round: st.turn.round });
     if (st.turn.round > 1)
         tick(c, 6);
@@ -135,6 +143,7 @@ export function turnEnd(c) {
         c.no('not-my-turn', 'Сейчас не твой ход');
     const round = st.turn.round;
     st.turn = { ...st.turn, me: false, used: ((_a = st.turn.used) === null || _a === void 0 ? void 0 : _a.reaction) ? { reaction: 1 } : {} };
+    delete st.turn.surp;
     delete st.rays;
     endOn(c, 'turn-end');
     for (const a of [...(st.act || [])])

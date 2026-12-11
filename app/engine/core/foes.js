@@ -1,10 +1,18 @@
 // @ts-check
 // Цели боя и отметки на них (тред Б3, карта механик К2 и К3).
 //
-// Приложение — лист игрока, не стол мастера: хитов, КД и места врагов ядро не ведёт. Цель боя — только имя
-// («Враг 1», «Гоблин»), которое появляется одним нажатием, и знак «упал» (у цели 0 хитов — говорит мастер).
-// Этого хватает, чтобы эффекты «на цели» (Сглаз, Метка охотника, Клятва вражды, Предпочтительный противник,
-// Добыча убийцы, Проклятие Ведьмовского клинка) помнили, на ком они, и добавка «+1к6 по этой цели» приходила сама.
+// Цель боя появляется одним нажатием — имя («Враг 1», «Гоблин») и знак «упал». Этого хватает, чтобы эффекты «на цели»
+// (Сглаз, Метка охотника, Клятва вражды, Предпочтительный противник, Добыча убийцы, Проклятие Ведьмовского клинка)
+// помнили, на ком они, и добавка «+1к6 по этой цели» приходила сама.
+//
+// «Поле боя» (замысел Алексея 2026-12-11, меняет решение 2026-12-06 «без хитов»): по желанию у цели есть хиты, КД,
+// состояния, вид существа, сопротивления, «застигнута врасплох» и «уже ходила». Всё необязательно: цель без хитов живёт
+// как прежде. Враги добавляются пачкой (foe.add {count} — одинаковые, {list} — разные); урон своей атаки по цели с хитами
+// отнимается сам (attack {foe}), остальной — foe.hurt. Состояния цели решают условия умений сами («цель — застигнута
+// врасплох», «цель — сбита с ног»), преимущество по ним — тоже.
+//
+// Запись цели: {id, n, hp?: {cur, max}, ac?, cond?: [состояния], kind?: вид существа, res?/vul?/imm?: [виды урона],
+//   surp?: застигнута врасплох, acted?: уже ходила в первом раунде, down?: 0 хитов}.
 //
 // Эффект на цели — обычный действующий эффект героя (state.act) с opts.foe: концентрация, длительность,
 // «прекратить» работают как у всех. В записи правил у такого эффекта есть eff.foe:
@@ -13,6 +21,7 @@
 //   {end: 'down'}       — эффект кончается, когда у цели 0 хитов (Клятва вражды).
 // Условие «эта атака — по отмеченной цели» в данных — слово foe:<id эффекта> (dict.IF).
 
+import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
 import { endAct } from './life.js';
 
@@ -21,7 +30,12 @@ import { endAct } from './life.js';
 /** Имя цели по умолчанию. */
 const BASE = 'Враг';
 
-/** Цели боя героя. @param {any} st @returns {Array<{id:string, n:string, down?:boolean}>} */
+/**
+ * @typedef {{id:string, n:string, down?:boolean, hp?:{cur:number, max:number}, ac?:number, cond?:string[], kind?:string,
+ *   res?:string[], vul?:string[], imm?:string[], surp?:boolean, acted?:boolean}} Foe
+ */
+
+/** Цели боя героя. @param {any} st @returns {Foe[]} */
 export function foesOf(st) {
   return st.foes || [];
 }
@@ -35,6 +49,11 @@ export function marksOf(st) {
   const out = {};
   for (const a of st.act || []) if (a.opts?.foe) out[a.id] = a.opts.foe;
   return out;
+}
+
+/** Что прибавить к RollCtx, когда цель боя названа: отметки героя и слова о цели. @param {any} st @param {string} id */
+export function foeCtx(st, id) {
+  return { foe: id, marks: marksOf(st), ftags: foeTags(st, id) || undefined };
 }
 
 /** Найти цель или отказать. @param {Ctx} c @param {any} id */
@@ -52,9 +71,9 @@ function nextId(st) {
 
 /**
  * Новая цель. Без имени — «Враг N» (N — номер в бою); имя, которое уже есть, получает номер («Гоблин 2»).
- * @param {Ctx} c @param {string} [name] @returns {{id:string, n:string}}
+ * @param {Ctx} c @param {string} [name] @param {Partial<Foe>} [more] хиты, КД и прочее (foe.add) @returns {Foe}
  */
-export function foeNew(c, name) {
+export function foeNew(c, name, more = {}) {
   const st = c.st;
   const list = foesOf(st);
   const id = nextId(st);
@@ -66,7 +85,8 @@ export function foeNew(c, name) {
     while (taken.has(`${n} ${k}`)) k++;
     n = `${n} ${k}`;
   }
-  const f = { id, n };
+  /** @type {Foe} */
+  const f = { id, n, ...more };
   st.foes = [...list, f];
   c.emit('foe.add', { foe: id, n });
   c.dirty();
@@ -105,10 +125,175 @@ function markName(c, a) {
 
 // ——— команды ———
 
-/** foe.add {n?}: новая цель боя одним нажатием. @param {Ctx} c @param {any} cmd */
+/** Сколько целей можно добавить одной пачкой. */
+const BATCH = 20;
+
+/**
+ * Хиты, КД и прочее у цели из команды: проверить и привести к записи. Пустое — не меняется.
+ * @param {Ctx} c @param {any} x @param {Foe} [was] прежняя запись (foe.set) @returns {Partial<Foe>}
+ */
+function foeFields(c, x, was) {
+  /** @type {any} */
+  const out = {};
+  const int = (/** @type {any} */ v, /** @type {string} */ what, min = 0) => {
+    if (!Number.isInteger(v) || v < min || v > 9999) c.no('bad', `${what}: целое число от ${min}`);
+    return v;
+  };
+  if (x.max !== undefined || x.hp !== undefined) {
+    const max = x.max !== undefined ? int(x.max, 'Максимум хитов', 1) : was?.hp?.max ?? int(x.hp, 'Хиты', 1);
+    const cur = x.hp !== undefined ? int(x.hp, 'Хиты') : x.max !== undefined && was?.hp ? Math.min(was.hp.cur, max) : max;
+    out.hp = { cur: Math.min(cur, max), max };
+  }
+  if (x.ac !== undefined) out.ac = int(x.ac, 'Класс доспеха', 1);
+  if (x.kind !== undefined) {
+    if (x.kind && !(x.kind in D.CREATURE_TYPES)) c.no('bad', 'Вид существа — слово из списка видов');
+    out.kind = x.kind || undefined;
+  }
+  for (const k of ['res', 'vul', 'imm']) {
+    if (x[k] === undefined) continue;
+    if (!Array.isArray(x[k]) || x[k].some((/** @type {any} */ t) => !(t in D.DAMAGE))) c.no('bad', 'Виды урона — списком из 13 видов');
+    out[k] = x[k].length ? [...new Set(x[k])] : undefined;
+  }
+  if (x.surp !== undefined) out.surp = x.surp ? true : undefined;
+  if (x.acted !== undefined) out.acted = x.acted ? true : undefined;
+  return out;
+}
+
+/** Убрать пустые поля записи. @param {any} f */
+function tidy(f) {
+  for (const k of Object.keys(f)) if (f[k] === undefined) delete f[k];
+  return f;
+}
+
+/**
+ * foe.add {n?, count?, hp?, ac?, kind?, surp?, list?}: новые цели. Одна — одним нажатием («Враг 1»);
+ * count — пачка одинаковых («Гоблин 1» … «Гоблин 4», хиты и КД у всех одни); list [{n?, hp?, ac?, kind?}] — пачка разных.
+ * out.foe — первая, out.foes — все.
+ * @param {Ctx} c @param {any} cmd
+ */
 export function foeAdd(c, cmd) {
-  const f = foeNew(c, cmd.n);
-  c.out.foe = f;
+  /** @type {Foe[]} */
+  const made = [];
+  if (cmd.list !== undefined) {
+    if (!Array.isArray(cmd.list) || !cmd.list.length || cmd.list.length > BATCH) c.no('bad', `Список целей: от 1 до ${BATCH}`);
+    for (const x of cmd.list) {
+      if (!x || typeof x !== 'object') c.no('bad', 'Цель в списке — {n?, hp?, ac?, kind?}');
+      made.push(foeNew(c, x.n, tidy(foeFields(c, { ...x, surp: x.surp ?? cmd.surp }))));
+    }
+  } else {
+    const count = cmd.count ?? 1;
+    if (!Number.isInteger(count) || count < 1 || count > BATCH) c.no('bad', `Сколько врагов: от 1 до ${BATCH}`);
+    const more = tidy(foeFields(c, cmd));
+    const base = String(cmd.n ?? '').trim().slice(0, 36);
+    if (count === 1) made.push(foeNew(c, base, { ...more }));
+    else {
+      // пачка одинаковых: «Гоблин 1», «Гоблин 2» … (номер продолжается, если такие уже есть)
+      const taken = new Set(foesOf(c.st).map((x) => x.n));
+      let k = 1;
+      for (let i = 0; i < count; i++) {
+        if (!base) { made.push(foeNew(c, '', { ...more })); continue; }
+        while (taken.has(`${base} ${k}`)) k++;
+        taken.add(`${base} ${k}`);
+        made.push(foeNew(c, `${base} ${k}`, { ...more }));
+      }
+    }
+  }
+  c.out.foe = made[0];
+  if (made.length > 1) c.out.foes = made;
+}
+
+/** foe.set {foe, n?, hp?, max?, ac?, kind?, res?, vul?, imm?, surp?, acted?}: поправить цель (хиты сказал мастер, нашли сопротивление). @param {Ctx} c @param {any} cmd */
+export function foeSet(c, cmd) {
+  const f = foeGet(c, cmd.foe);
+  if (cmd.n !== undefined) foeName(c, { foe: f.id, n: cmd.n });
+  const more = foeFields(c, cmd, f);
+  const now = /** @type {Foe} */ (tidy({ ...foesOf(c.st).find((x) => x.id === f.id), ...more }));
+  c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? now : x));
+  c.emit('foe.set', { foe: f.id });
+  c.dirty();
+  // хиты поправили до 0 — цель упала; подняли с 0 — снова на ногах
+  if (now.hp && now.hp.cur <= 0 && !now.down) setDown(c, now, false);
+  else if (now.hp && now.hp.cur > 0 && now.down) setDown(c, now, true);
+}
+
+/**
+ * Урон по цели с учётом её иммунитетов, сопротивлений и уязвимостей (сначала иммунитет, потом половина вниз, потом вдвое).
+ * by — урон по видам {fire: 7, pierce: 5}; half — спасся от заклинания «половина урона» (половина каждого вида, вниз, до сопротивления).
+ * У цели без хитов ничего не отнимается: out.hurt говорит, сколько было бы. На 0 хитов цель падает (метки ждут переноса).
+ * @param {Ctx} c @param {string} id @param {Record<string, number>} by @param {{half?: boolean}} [o]
+ * @returns {{foe:string, n:number, left?:number, down?:boolean, res?:string[]}}
+ */
+export function hurtFoe(c, id, by, o = {}) {
+  const f = foeGet(c, id);
+  let n = 0;
+  /** @type {string[]} */
+  const why = [];
+  for (const [t, v0] of Object.entries(by)) {
+    let v = Math.max(0, Math.floor(Number(v0) || 0));
+    // половина от спасброска — раньше сопротивления (PHB гл. 9: сопротивление и уязвимость — после всех прочих изменений)
+    if (o.half) v = Math.floor(v / 2);
+    if (f.imm?.includes(t)) { if (v) why.push(`иммунитет: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); v = 0; }
+    else {
+      if (f.res?.includes(t)) { v = Math.floor(v / 2); why.push(`сопротивление: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); }
+      if (f.vul?.includes(t)) { v *= 2; why.push(`уязвимость: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); }
+    }
+    n += v;
+  }
+  /** @type {{foe:string, n:number, left?:number, down?:boolean, res?:string[]}} */
+  const out = { foe: f.id, n, ...(why.length ? { res: why } : {}) };
+  if (f.hp) {
+    const cur = Math.max(0, f.hp.cur - n);
+    c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? { ...x, hp: { ...f.hp, cur } } : x));
+    out.left = cur;
+    c.emit('foe.hp', { foe: f.id, n: -n, cur });
+    c.dirty();
+    if (cur <= 0 && !f.down) {
+      setDown(c, /** @type {Foe} */ (foesOf(c.st).find((x) => x.id === f.id)), false);
+      out.down = true;
+    }
+  }
+  // несколько ударов одного шага по той же цели (лучи) — складываются
+  const was = c.out.hurt;
+  c.out.hurt = was && was.foe === f.id ? { ...out, n: was.n + n, ...(was.res || out.res ? { res: [...new Set([...(was.res || []), ...(out.res || [])])] } : {}) } : out;
+  return out;
+}
+
+/** foe.hurt {foe, n?, type?, by?, half?}: урон по цели (заклинание со спасброском, чужой удар). @param {Ctx} c @param {any} cmd */
+export function foeHurt(c, cmd) {
+  /** @type {Record<string, number>} */
+  let by;
+  if (cmd.by !== undefined) {
+    if (!cmd.by || typeof cmd.by !== 'object' || Object.entries(cmd.by).some(([t, v]) => !(t in D.DAMAGE || t === 'none') || !Number.isInteger(v) || /** @type {number} */ (v) < 0)) c.no('bad', 'by — урон по видам {вид: число}');
+    by = cmd.by;
+  } else {
+    if (!Number.isInteger(cmd.n) || cmd.n < 0) c.no('bad', 'Урон — целое число не меньше 0');
+    by = { [cmd.type || 'none']: cmd.n };
+  }
+  hurtFoe(c, cmd.foe, by, { half: !!cmd.half });
+}
+
+/** foe.heal {foe, n}: цель вылечилась (сказал мастер). С 0 хитов — снова на ногах. @param {Ctx} c @param {any} cmd */
+export function foeHeal(c, cmd) {
+  const f = foeGet(c, cmd.foe);
+  if (!f.hp) c.no('no-hp', `Хиты «${f.n}» не записаны. Запиши их в шторке цели`, { go: 'foe.set' });
+  if (!Number.isInteger(cmd.n) || cmd.n < 0) c.no('bad', 'Лечение — целое число не меньше 0');
+  const cur = Math.min(f.hp.max, f.hp.cur + cmd.n);
+  c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? { ...x, hp: { ...f.hp, cur } } : x));
+  c.emit('foe.hp', { foe: f.id, n: cur - f.hp.cur, cur });
+  c.dirty();
+  if (cur > 0 && f.down) setDown(c, /** @type {Foe} */ (foesOf(c.st).find((x) => x.id === f.id)), true);
+}
+
+/** foe.cond {foe, id, off?}: на цели состояние (сбита с ног, опутана, ослеплена) — условия умений и преимущество решаются сами. @param {Ctx} c @param {any} cmd */
+export function foeCond(c, cmd) {
+  const f = foeGet(c, cmd.foe);
+  if (!(cmd.id in D.CONDITIONS) || cmd.id === 'exhaustion') c.no('bad', 'Состояние — одно из 14 состояний');
+  const has = (f.cond || []).includes(cmd.id);
+  if (cmd.off ? !has : has) c.no('already', cmd.off ? 'Этого состояния на цели нет' : 'Это состояние уже на цели');
+  const cond = cmd.off ? (f.cond || []).filter((x) => x !== cmd.id) : [...(f.cond || []), cmd.id];
+  c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? tidy({ ...x, cond: cond.length ? cond : undefined }) : x));
+  c.emit('foe.cond', { foe: f.id, id: cmd.id, on: !cmd.off });
+  c.dirty();
 }
 
 /** foe.name {foe, n}: назвать цель по-своему. @param {Ctx} c @param {any} cmd */
@@ -131,6 +316,19 @@ export function foeDown(c, cmd) {
   const f = foeGet(c, cmd.foe);
   const up = !!cmd.up;
   if (!up === !!f.down) c.no('already', up ? `«${f.n}» и так на ногах` : `У «${f.n}» уже 0 хитов`);
+  setDown(c, f, up);
+  // у цели с хитами: упала — хиты 0; встала без хитов — 1
+  if (f.hp) {
+    const cur = up ? Math.max(1, f.hp.cur) : 0;
+    c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? { ...x, hp: { ...f.hp, cur } } : x));
+  }
+}
+
+/**
+ * Цель упала или встала: знак down; при падении эффекты с eff.foe.end 'down' кончаются, переносимые метки ждут — out.down.
+ * @param {Ctx} c @param {Foe} f @param {boolean} up
+ */
+function setDown(c, f, up) {
   c.st.foes = foesOf(c.st).map((x) => {
     if (x.id !== f.id) return x;
     const { down: _d, ...rest } = x;
@@ -150,6 +348,50 @@ export function foeDown(c, cmd) {
     } else if (eff.foe?.move) move.push(a.id);
   }
   c.out.down = { foe: f.id, ...(ended.length ? { ended } : {}), ...(move.length ? { move } : {}) };
+}
+
+/**
+ * Что о цели знает ядро для условий умений («цель — застигнута врасплох», «цель — нежить»): слова и какие слова решаются.
+ * Состояния, «застигнута врасплох» и «ещё не ходила» решаются всегда; вид существа — только если он записан.
+ * @param {any} st @param {string} id @returns {{tags: string[], known: string[]} | null}
+ */
+export function foeTags(st, id) {
+  const f = foesOf(st).find((x) => x.id === id);
+  if (!f) return null;
+  const round = st.turn?.round ?? 0;
+  const first = !!st.turn && round <= 1;
+  const tags = [...(f.cond || [])];
+  // застигнута врасплох — до конца своего первого хода; ещё не ходила — первый раунд, пока не отмечено «уже ходила»
+  if (f.surp && first) tags.push('surprised');
+  if (first && (f.surp || !f.acted)) tags.push('not-acted');
+  if (f.down) tags.push('dying');
+  if (f.kind) tags.push(f.kind);
+  const known = [...Object.keys(D.CONDITIONS), 'surprised', 'not-acted', 'dying', ...(f.kind ? Object.keys(D.CREATURE_TYPES) : [])];
+  return { tags, known };
+}
+
+/**
+ * Преимущество и помеха атаки по цели из её состояний (PHB, приложение А): ослеплена, опутана, парализована, окаменела,
+ * ошеломлена, без сознания — преимущество; сбита с ног — рукопашной преимущество, дальнобойной помеха; невидима — помеха.
+ * Парализованная и бессознательная: попадание с 5 футов — критическое (подсказка, расстояние говорит игрок).
+ * @param {any} st @param {string} id @param {any} row строка атаки @returns {{adv: number[], why: string[], critNear?: boolean}}
+ */
+export function foeAdv(st, id, row) {
+  const f = foesOf(st).find((x) => x.id === id);
+  /** @type {{adv: number[], why: string[], critNear?: boolean}} */
+  const out = { adv: [], why: [] };
+  if (!f) return out;
+  const name = (/** @type {string} */ k) => D.CONDITIONS[/** @type {keyof typeof D.CONDITIONS} */ (k)].toLowerCase();
+  for (const k of f.cond || []) {
+    if (['blinded', 'paralyzed', 'petrified', 'restrained', 'stunned', 'unconscious'].includes(k)) { out.adv.push(1); out.why.push(`цель ${name(k)}: преимущество`); }
+    if (k === 'prone') {
+      if (row.range === 'ranged') { out.adv.push(-1); out.why.push('цель сбита с ног: дальнобойная атака с помехой'); }
+      else { out.adv.push(1); out.why.push('цель сбита с ног: рукопашная атака с преимуществом'); }
+    }
+    if (k === 'invisible') { out.adv.push(-1); out.why.push('цель невидима: помеха'); }
+    if ((k === 'paralyzed' || k === 'unconscious') && row.range !== 'ranged') out.critNear = true;
+  }
+  return out;
 }
 
 /**

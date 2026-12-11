@@ -212,6 +212,9 @@ export class Ctx {
         const sh = this.sheet();
         if (time === 'free' || time === 'auto')
             return;
+        if (t.surp && (time === 'action' || time === 'bonus' || time === 'reaction')) {
+            this.no('surprised', t.me ? 'Героя застигли врасплох: в этот ход ни действий, ни передвижения. Закончи ход' : 'Героя застигли врасплох: реакции нет до конца его первого хода', { go: 'turn.end' });
+        }
         if (time === 'action' || time === 'bonus') {
             if (sh.no.action)
                 this.no('incapacitated', `Сейчас нельзя действовать: ${condWhy(sh)}. Сними состояние, когда оно закончится`, { go: 'cond' });

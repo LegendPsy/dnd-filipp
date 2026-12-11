@@ -77,13 +77,20 @@ export function fitIf(cond, ctx) {
     return out;
 }
 export function foeKnown(t, ctx) {
+    if (t.key === 'target' && ctx.foe !== undefined && ctx.ftags) {
+        const known = ctx.ftags.known;
+        if (!t.vals.length || !t.vals.every((v) => known.includes(v)))
+            return undefined;
+        const ok = t.vals.some((v) => { var _a; return (_a = ctx.ftags) === null || _a === void 0 ? void 0 : _a.tags.includes(v); });
+        return t.neg ? !ok : ok;
+    }
     if (t.key !== 'foe' || ctx.foe === undefined || !ctx.marks)
         return undefined;
     const ok = t.vals.some((v) => { var _a; return ((_a = ctx.marks) === null || _a === void 0 ? void 0 : _a[v]) === ctx.foe; });
     return t.neg ? !ok : ok;
 }
 export function foeMods(sh, keys, ctx) {
-    if (ctx.foe === undefined || !ctx.marks)
+    if (ctx.foe === undefined || (!ctx.marks && !ctx.ftags))
         return [];
     return sh.hints.filter((h) => {
         if (!keys.includes(h.k) || !h.ask.length)

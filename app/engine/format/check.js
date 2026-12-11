@@ -633,7 +633,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'grant', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'grant', 'crit', ...DO_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon'];
 
@@ -665,7 +665,7 @@ function act(r, path, a, ctx) {
     for (const m of a.multi) if (shape(r, path + '.multi', m, ['a', 'n'], [])) num(r, path + '.multi.n', m.n, ctx);
   }
   // заряд на ближайшее попадание (кары, тред «Кары»): само, после попадания или промаха
-  for (const k of ['next', 'after', 'swap']) if (a[k] !== undefined && a[k] !== true) r.add(`${path}.${k}`, 'только true');
+  for (const k of ['next', 'after', 'swap', 'crit']) if (a[k] !== undefined && a[k] !== true) r.add(`${path}.${k}`, 'только true');
   if (a.next && (a.cost !== 'auto' || !['my-hit', 'miss'].includes(a.when))) r.add(path + '.next', "заряд next — cost 'auto' и when 'my-hit' или 'miss'");
   if (a.next && a.after) r.add(path, 'next и after вместе нельзя');
   // свиток заклинания: круг 0–9, платит штукой вещи
@@ -1161,7 +1161,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', ...DO_FIELDS];
 
 /** @param {Report} r @param {any} s @param {Ctx} ctx */
 function spellRec(r, s, ctx) {
@@ -1171,6 +1171,9 @@ function spellRec(r, s, ctx) {
   if (!(isInt(s.lvl) && s.lvl >= 0 && s.lvl <= 9)) r.add(path + '.lvl', 'круг 0–9');
   oneOf(r, path + '.school', s.school, D.SCHOOLS, 'школа');
   if (s.ritual !== undefined && s.ritual !== true) r.add(path + '.ritual', 'только true');
+  // область с уроном каждый ход: true — урон при входе и в начале хода (при накладывании не бросается); 'cast' — ещё и при накладывании
+  if (s.zone !== undefined && s.zone !== true && s.zone !== 'cast') r.add(path + '.zone', "true или 'cast'");
+  if (s.zone !== undefined && (!s.dmg || s.dur === 'inst')) r.add(path + '.zone', 'область с уроном — у заклинания с уроном и длительностью');
   time(r, path + '.time', s.time);
   if (s.time === 'reaction' && !s.when) r.add(path, 'реакции нужно when');
   if (s.when !== undefined) trigger(r, path + '.when', s.when);
