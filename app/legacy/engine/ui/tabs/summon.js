@@ -657,8 +657,9 @@ function afterCall(ctx, r, name) {
         ctx.drawer.hide();
 }
 function callSpellSheet(ctx, x) {
+    var _a, _b;
     const { rec, sp } = x;
-    const f = spellFacts(rec);
+    const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
     ctx.drawer.show({
         title: rec.n, sub: [rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
         body: (box) => {

@@ -54,7 +54,7 @@ export const invocations = [
   phb('devils-sight', 'Дьявольское зрение', "Devil's Sight", { mods: [{ k: 'sense.darkvision', v: 120 }], note: 'видите в магической и обычной тьме как при свете на 120 футов' }),
   phb('dreadful-word', 'Ужасное слово', 'Dreadful Word', { lvl: 7, spells: [onceBySlot('confusion')] }),
   phb('eldritch-sight', 'Таинственное зрение', 'Eldritch Sight', { spells: [atWill('detect-magic')] }),
-  phb('eldritch-spear', 'Таинственное копьё', 'Eldritch Spear', { pre: BLAST, note: 'дальность Мистического заряда 300 футов' }),
+  phb('eldritch-spear', 'Таинственное копьё', 'Eldritch Spear', { pre: BLAST, mods: [{ k: 'spell.range', v: 300, if: 'spell:eldritch-blast' }], note: 'дальность Мистического заряда 300 футов' }),
   phb('eyes-of-the-rune-keeper', 'Глаза хранителя рун', 'Eyes of the Rune Keeper', { note: 'вы читаете любые письмена' }),
   phb('fiendish-vigor', 'Дьявольская живучесть', 'Fiendish Vigor', { spells: [atWill('false-life')], note: 'Псевдожизнь на себя по желанию как заклинание 1 круга, без ячейки и материальных компонентов' }),
   phb('gaze-of-two-minds', 'Взгляд двух разумов', 'Gaze of Two Minds', {

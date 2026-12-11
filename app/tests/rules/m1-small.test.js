@@ -54,3 +54,21 @@ test('Неумирающий часовой: вместо 0 хитов 1 сам�
   const again = go(r.hero, { t: 'hp.damage', n: 5 });
   assert.equal(again.hero.state.hp.cur, 0);
 });
+
+test('природное оружие рас: когти, рога, укус дают кость и вид урона безоружного удара', async () => {
+  const { rules2014 } = await import('../../rules/2014/index.js');
+  const find = (/** @type {string} */ id) => rules2014().races.flatMap((/** @type {any} */ r) => [...(r.feats || []), ...(r.subs || []).flatMap((/** @type {any} */ s) => s.feats || [])]).find((/** @type {any} */ f) => f.id === id);
+  for (const [id, d, t] of [['tortle-claws', 4, 'slash'], ['horns', 6, 'pierce'], ['bite', 6, 'pierce'], ['hooves', 4, 'blunt']]) {
+    const f = find(String(id));
+    assert.ok(f, id);
+    assert.deepEqual(f.mods, [{ k: 'unarmed.die', v: d }, { k: `unarmed.type.${t}` }], String(id));
+  }
+});
+
+test('Упорный: проваленный спасбросок перебрасывается за использование', () => {
+  const { hero } = at('fighter', 'champion', 9);
+  const r = go(hero, { t: 'roll.save', ab: 'wis' });
+  const rr = go(r.hero, { t: 'reroll', roll: r.out.roll, via: 'indomitable' });
+  assert.equal(rr.no, undefined);
+  assert.equal(rr.hero.state.res.indomitable, 1);
+});

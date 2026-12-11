@@ -45,12 +45,12 @@ export function span(t) {
 
 /**
  * Основа заклинания словами, без сокращений: время, дальность, длительность, компоненты.
- * @param {any} rec запись заклинания (rules/2014/spells)
+ * @param {any} rec запись заклинания (rules/2014/spells) @param {number} [far] дальность с умением героя (Таинственное копьё)
  * @returns {{time: string, range: string, dur: string, comp: string}}
  */
-export function spellFacts(rec) {
+export function spellFacts(rec, far) {
   const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[/** @type {string} */ (rec.time)] || span(String(rec.time));
-  const r = rec.range;
+  const r = far ?? rec.range;
   const range = typeof r === 'number' ? `${r} ${plural(r, 'фут', 'фута', 'футов')}`
     : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля' }[/** @type {string} */ (r)] || String(r);
   const dur = { inst: 'мгновенно', special: 'по-разному' }[/** @type {string} */ (rec.dur)] || span(String(rec.dur));
