@@ -757,3 +757,55 @@
 .fx-time { margin-top: 14px; }
 .sheet .ft-dodge { display: block; width: 100%; margin-top: 10px; text-align: center; }
 .sheet .rr-go { display: block; width: 100%; margin-top: 8px; text-align: center; }
+
+/* ── «Поле боя» (только в бою): враги медальонами сверху, записка о выбранном, союзники снизу ── */
+.tab[hidden] { display: none; }
+.field { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.fd-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fd-title { margin: 0; font: var(--w-title) 22px/1.1 var(--f-title); color: var(--c-ink); letter-spacing: var(--ls-title); }
+.fd-round { font: 500 14px/1 var(--f-text); color: var(--c-accent); }
+.fd-sec { flex: none; display: flex; align-items: center; gap: 10px; }
+.fd-sec-t { margin: 0; font: var(--w-title) 17px/1.1 var(--f-title); color: var(--c-ink); }
+.fd-sec-line { flex: 1; height: 1px; background: var(--c-line-strong); opacity: .6; }
+.fd-row { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none; }
+.fd-row::-webkit-scrollbar { display: none; }
+.fd-medal { appearance: none; border: 0; background: none; color: var(--c-ink); flex: 0 0 auto; width: 84px; display: grid; justify-items: center; gap: 4px; padding: 0; min-width: 0; }
+.fd-face { position: relative; width: clamp(48px, 14vw, 62px); height: clamp(48px, 14vw, 62px); border-radius: 50%; border: var(--frame-strong); background: var(--card-bg); box-shadow: var(--card-shadow); display: grid; place-items: center; }
+.fd-letter { font: var(--w-title) 26px/1 var(--f-title); color: var(--c-ink-soft); }
+.fd-medal.is-on .fd-face { border-color: var(--c-accent); box-shadow: 0 0 0 2px var(--c-accent); }
+.fd-medal.is-down { opacity: .55; }
+.fd-medal.is-down .fd-face { background: none; }
+.fd-badge { position: absolute; right: -10px; bottom: -4px; max-width: 74px; padding: 2px 6px; border-radius: 999px; border: var(--frame); background: var(--card-bg); font: 500 10px/1.15 var(--f-text); color: var(--c-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-n { font: 600 12.5px/1.15 var(--f-text); max-width: 84px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-add .fd-n { white-space: normal; text-align: center; color: var(--c-ink-soft); font-weight: 500; }
+.fd-line { display: flex; align-items: center; gap: 3px; width: 100%; }
+.fd-hp { position: relative; flex: 1; height: 18px; border-radius: 4px; border: var(--frame); background: var(--mode-bg); overflow: hidden; display: grid; place-items: center; }
+.fd-hp-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c-hp); opacity: .85; }
+.fd-hp-t { position: relative; font: 600 11.5px/1 var(--f-num); color: var(--c-ink); }
+.fd-hp.is-none .fd-hp-t, .fd-hp.is-down .fd-hp-t { font: 400 11px/1 var(--f-text); color: var(--c-ink-soft); }
+.fd-ac { flex: none; min-width: 20px; height: 20px; padding: 0 3px; display: grid; place-items: center; border-radius: 4px 4px 9px 9px; background: #2f4f7a; color: #fff; font: 600 11px/1 var(--f-num); }
+.fd-add .fd-face { border-style: dashed; background: none; box-shadow: none; }
+.fd-add .fd-letter { color: var(--c-accent); }
+.fd-note { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.fd-note.is-empty { justify-content: center; }
+.fd-note-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.fd-note-n { font: var(--w-title) 19px/1.15 var(--f-title); color: var(--c-ink); }
+.fd-note-f { font: 400 13px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.fd-on { margin: 0; font: 500 13.5px/1.3 var(--f-text); color: var(--c-accent); }
+.fd-why { margin: 0; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.fd-atks { display: grid; gap: 5px; }
+.fd-atk { appearance: none; border: var(--frame); border-radius: var(--r-card); background: var(--mode-bg); color: var(--c-ink); display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n hit" "d d"; gap: 2px 8px; padding: 7px 10px; text-align: left; min-height: 44px; }
+.fd-atk-n { grid-area: n; font: 600 14px/1.2 var(--f-text); }
+.fd-atk-hit { grid-area: hit; font: 600 16px/1 var(--f-num); color: var(--c-accent); }
+.fd-atk-d { grid-area: d; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.fd-atk-d em { font-style: normal; color: var(--c-accent); }
+.fd-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 400 13px/1.3 var(--f-text); color: var(--c-ink); }
+.fd-zone-out { color: var(--c-warn); }
+.fd-go { align-self: flex-start; }
+.fd-offers { display: grid; gap: 5px; }
+.fd-offer { appearance: none; border: var(--frame); border-radius: var(--r-card); background: var(--mode-bg); color: var(--c-ink); display: grid; gap: 2px; padding: 7px 10px; text-align: left; min-height: 44px; }
+.fd-offer.is-no { opacity: .65; }
+.fd-offer-n { font: 600 14px/1.2 var(--f-text); }
+.fd-offer-w { font: 400 12.5px/1.25 var(--f-text); color: var(--c-accent); }
+.fd-form { display: grid; grid-template-columns: minmax(0, 1fr) 76px 64px; gap: 6px; margin-top: 8px; }
+.fd-num { text-align: center; padding: 8px 4px; }

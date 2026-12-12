@@ -42,7 +42,7 @@ export const assassin = {
       // Преимущество на атаки по существу, которое ещё не сделало ход в этом бою; попадание по застигнутому врасплох — критическое.
       id: 'assassinate', n: 'Ликвидация', en: 'Assassinate',
       mods: [{ k: 'adv.attack', if: 'target:not-acted' }],
-      acts: [{ id: 'assassinate-crit', n: 'Удар врасплох', cost: 'auto', when: 'my-hit', if: 'target:surprised', note: 'попадание по застигнутому врасплох существу — критическое' }],
+      acts: [{ id: 'assassinate-crit', n: 'Удар врасплох', cost: 'auto', when: 'my-hit', if: 'target:surprised', crit: true, note: 'попадание по застигнутому врасплох существу — критическое' }],
     },
     // Семь дней и 25 зм — ложная личность (история, занятие, связи); чужую взять нельзя.
     { id: 'infiltration-expertise', n: 'Мастер проникновения', en: 'Infiltration Expertise', note: 'семь дней и 25 зм на личность; в ней вам верят, пока нет явной причины усомниться; чужую личность взять нельзя' },

@@ -11,11 +11,13 @@ import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
 import { mountFight } from './tabs/fight.js';
 import { mountSummon } from './tabs/summon.js';
+import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
-    { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk },
+    { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk, calm: true },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
+    { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true },
     { id: 'bag', n: 'Инвентарь', icon: 'tab-bag', mount: mountBag },
     { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon },
     { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
@@ -93,11 +95,17 @@ export function mountSheet(root, opts) {
         get canUndo() { return j.past.length > 0; },
     };
     function draw() {
+        var _a;
         sheet = derive(j.hero, rules);
         drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
         if (opts.onHome)
             head.append(heroesBtn());
+        const inFight = !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn);
+        const shown = (t) => (inFight ? !t.calm : !t.fight);
+        if (!shown(TABS.find((x) => x.id === tab)))
+            tab = 'fight';
         for (const t of TABS) {
+            tabBtns[t.id].hidden = !shown(t);
             tabBtns[t.id].classList.toggle('is-on', t.id === tab);
             tabBtns[t.id].setAttribute('aria-current', t.id === tab ? 'page' : 'false');
         }

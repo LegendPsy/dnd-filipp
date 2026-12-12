@@ -15,7 +15,8 @@ import { Ctx, Refuse } from './ctx.js';
 import { cast, use } from './actions.js';
 import { rulesOf } from './apply.js';
 import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods } from './when.js';
-import { foesOf, marksOf } from './foes.js';
+import { foesOf, foeCtx, foeAdv } from './foes.js';
+import { allyOffers } from './allies.js';
 
 /**
  * Одно предложение.
@@ -65,13 +66,19 @@ export function offers(hero, ev, rulesIn) {
   const sh = base.sheet();
   const sub = base.subst();
   const row = OWN_ATTACK(ev.t) ? attackRow(sh, base.st, ev.with) : null;
+  // после своего заклинания (ev.t 'cast', ev.spell): умения «когда вы накладываете» узнают о нём всё
+  const castRec = ev.t === 'cast' && ev.spell ? rules.spells.get(ev.spell) : null;
   /** @type {import('./mods.js').RollCtx & {full?: boolean}} */
-  const ctx = row ? rowCtx(row) : { atk: ev.atk ? new Set(ev.atk) : undefined, type: ev.type ? [ev.type] : undefined };
+  const ctx = row ? rowCtx(row) : castRec ? castCtx(castRec, sh, ev) : { atk: ev.atk ? new Set(ev.atk) : undefined, type: ev.type ? [ev.type] : undefined };
   // цель боя названа: отметки героя на ней ядро решает само (Сглаз по этой цели — само, по другой — не показывается)
   const foe = ev.foe !== undefined && foesOf(base.st).some((x) => x.id === ev.foe) ? ev.foe : undefined;
-  if (foe) Object.assign(ctx, { foe, marks: marksOf(base.st) });
+  if (foe) Object.assign(ctx, foeCtx(base.st, foe));
   const nameOf = (/** @type {string} */ id) => rules.spells.get(id)?.n || rules.acts.get(id)?.a?.n || id;
   const trig = triggersOf(ev, ctx.atk);
+  if (castRec) {
+    if (castRec.dmg) trig.add('cast-dmg');
+    if (castRec.save) trig.add('cast-save');
+  }
   const free = (/** @type {number} */ min) => sh.slots.filter((/** @type {any} */ s) => s.lvl >= min && s.left > 0).map((/** @type {any} */ s) => s.lvl);
 
   /** @type {Offer[]} */
@@ -105,6 +112,9 @@ export function offers(hero, ev, rulesIn) {
     if (seen.has(view.id)) continue;
     const raw = rules.acts.get(view.id)?.a || view;
     if (!whenFits(raw, trig)) continue;
+    // после заклинания: то, что меняет само заклинание (alter: Построение заклинаний, Перегрузка), выбирают до него;
+    // «само» уже сработало при накладывании
+    if (castRec && (raw.alter || raw.cost === 'auto')) continue;
     // условие «состояние» ложно (не в Ярости, не в свой ход): сейчас не к месту, не показываем
     if (view.ok === false) continue;
     const cond = raw.if ? sub(raw.if) : undefined;
@@ -149,7 +159,7 @@ export function offers(hero, ev, rulesIn) {
 
   // ——— заклинания-реакции героя (Щит, Поглощение стихий, Контрзаклинание…) ———
   const spellSeen = new Set();
-  for (const s of sh.spells) {
+  for (const s of castRec ? [] : sh.spells) {
     if (spellSeen.has(s.id)) continue;
     const rec = rules.spells.get(s.id);
     if (!rec || !whenFits(rec, trig)) continue;
@@ -200,7 +210,8 @@ export const AROUND = ['attacked', 'missed-me', 'ally-attacked', 'ally-hit', 'al
 /**
  * На какие события вокруг у героя есть ответ (умение или заклинание с таким when, и условие-состояние не ложно).
  * @param {any} hero @param {any} rulesIn
- * @returns {Array<{t: string, n: string, names: string[]}>} n — событие словами (без пояснения в скобках); names — чем можно ответить
+ * @returns {Array<{t: string, n: string, names: string[], zone?: string[]}>} n — событие словами (без пояснения в скобках); names — чем можно ответить;
+ *   t 'zone' — своя область с уроном: zone — id заклинаний для zone.hit
  */
 export function moments(hero, rulesIn) {
   const rules = rulesOf(rulesIn);
@@ -221,10 +232,87 @@ export function moments(hero, rulesIn) {
     const rec = rules.spells.get(s.id);
     for (const t of [].concat(rec?.when ?? [])) put(t, rec.n);
   }
-  return AROUND.filter((t) => by.has(t)).map((t) => ({ t, n: triggerText(t).replace(/\s*\(.*\)$/, ''), names: [...(by.get(t) || [])] }));
+  /** @type {Array<{t: string, n: string, names: string[], zone?: string[]}>} */
+  const list = AROUND.filter((t) => by.has(t)).map((t) => ({ t, n: triggerText(t).replace(/\s*\(.*\)$/, ''), names: [...(by.get(t) || [])] }));
+  // своя область с уроном (Лунный луч, Духовные стражи): кто-то вошёл в неё или начал там ход — zone.hit
+  const zones = (hero.state?.act || []).filter((/** @type {any} */ a) => a.src === 'spell' && rules.spells.get(a.id)?.zone);
+  if (zones.length) list.push({ t: 'zone', n: 'существо вошло в вашу область или начало в ней ход', names: zones.map((/** @type {any} */ a) => rules.spells.get(a.id).n), zone: zones.map((/** @type {any} */ a) => a.id) });
+  return list;
 }
 
 /** Слово события по-русски (для подписи над предложениями). @param {string} t */
 export function triggerText(t) {
   return D.TRIGGERS[t] || t;
+}
+
+/**
+ * Что известно о только что наложенном заклинании для условий умений «когда вы накладываете».
+ * @param {any} rec @param {any} sh @param {any} ev {spell, slot?, type?} @returns {import('./mods.js').RollCtx & {full?: boolean}}
+ */
+function castCtx(rec, sh, ev) {
+  const entry = sh.spells.find((/** @type {any} */ x) => x.id === rec.id);
+  const types = (rec.dmg || []).flatMap((/** @type {any} */ d) => [].concat(d.t)).filter((/** @type {any} */ t) => typeof t === 'string' && D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)]);
+  return {
+    full: true, spell: true, spellId: rec.id, cls: entry?.cls, lvl: ev.slot ?? rec.lvl, school: rec.school,
+    type: ev.type ? [ev.type] : types, atk: new Set(rec.atk ? ['spell', rec.atk.startsWith('melee') ? 'melee' : 'ranged'] : []), weapon: new Set(),
+  };
+}
+
+/**
+ * Что можно сделать союзнику сейчас (Поле боя): лечение, снятие состояния, усиление — только подходящее ему.
+ * @param {any} hero @param {string} ally id союзника @param {any} rulesIn
+ */
+export function allyOffersOf(hero, ally, rulesIn) {
+  return allyOffers(hero, ally, rulesOf(rulesIn), cast, use);
+}
+
+/**
+ * Атака по цели заранее (Поле боя, записка о выбранной цели): бонус броска, урон оружия или заклинания, добавки,
+ * которые придут сами (Сглаз, Метка охотника, лишние кости), прибавки по отмеченной цели, преимущество от её состояний.
+ * Ничего не бросает и не меняет.
+ * @param {any} hero @param {{with: string, foe?: string}} q @param {any} rulesIn
+ * @returns {{hit: number, dmg: Array<{d: string, t?: string, n?: string}>, plus: Array<{n: string, v: number}>, adv: number, why: string[], critNear?: boolean, autoCrit?: string} | null}
+ */
+export function hitPlan(hero, q, rulesIn) {
+  const rules = rulesOf(rulesIn);
+  const base = new Ctx(hero, rules, { src: () => 0 });
+  const sh = base.sheet();
+  const row = attackRow(sh, base.st, q.with);
+  if (!row) return null;
+  /** @type {Array<{d: string, t?: string, n?: string}>} */
+  const dmg = [];
+  if (row.dmg) dmg.push({ d: String(row.dmg), t: Array.isArray(row.t) ? row.t[0] : row.t });
+  for (const x of row.extra || []) dmg.push({ d: x.d, t: x.t || (Array.isArray(row.t) ? row.t[0] : row.t), n: x.n || rules.spells.get(x.from)?.n || rules.acts.get(x.from)?.a?.n });
+  const foe = q.foe !== undefined && foesOf(base.st).some((x) => x.id === q.foe) ? q.foe : undefined;
+  const o = offers(hero, { t: 'my-hit', with: q.with, ...(foe ? { foe } : {}) }, rules);
+  for (const x of o.list) if (x.auto && x.can && !x.ask && x.dmg) for (const d of x.dmg) dmg.push({ d: d.d, t: d.t, n: x.n });
+  /** @type {string[]} */
+  const why = [];
+  /** @type {any} */
+  const out = { hit: row.hit, dmg, plus: (o.plus || []).map((p) => ({ n: p.n, v: p.v })), adv: 0, why };
+  if (foe) {
+    const ctx = { ...rowCtx(row), ...foeCtx(base.st, foe) };
+    const range = row.range;
+    const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
+    const fa = foeAdv(base.st, foe, row);
+    const a = [...fa.adv];
+    why.push(...fa.why);
+    for (const h of foeMods(sh, advKeys, ctx)) { a.push(1); why.push(`${h.src.n || nameOfSrc(rules, h.src.id)}: преимущество`); }
+    for (const h of foeMods(sh, advKeys.map((k) => k.replace('adv.', 'dis.')), ctx)) { a.push(-1); why.push(`${h.src.n || nameOfSrc(rules, h.src.id)}: помеха`); }
+    out.adv = a.some((x) => x > 0) && !a.some((x) => x < 0) ? 1 : a.some((x) => x < 0) && !a.some((x) => x > 0) ? -1 : 0;
+    if (fa.critNear) out.critNear = true;
+    for (const view of sh.acts) {
+      const raw = rules.acts.get(view.id)?.a;
+      if (!raw?.crit || view.ok === false || !whenFits(raw, new Set(['my-hit']))) continue;
+      const cond = raw.if ? base.subst()(raw.if) : undefined;
+      const fit = fitIf(typeof cond === 'string' ? cond : undefined, ctx);
+      if (fit.ok && !fit.ask.length) out.autoCrit = raw.n || view.id;
+    }
+  }
+  return out;
+}
+
+/** Имя умения или заклинания по id. @param {any} rules @param {string} id */
+function nameOfSrc(rules, id) {
+  return rules.spells.get(id)?.n || rules.acts.get(id)?.a?.n || id;
 }

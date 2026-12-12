@@ -171,6 +171,7 @@ export function stateToken(t, s) {
  * @property {string} [with]          чем атака: id вещи из сумки (with:<id> — «этой вещью»: удар посохом с зарядом)
  * @property {string} [foe]           по какой цели боя (state.foes): для слова foe:<эффект>
  * @property {Record<string, string>} [marks]  отметки героя: id эффекта → id цели (foes.marksOf)
+ * @property {{tags: string[], known: string[]}} [ftags]  что известно о цели боя для слов target: (foes.foeTags)
  */
 
 /**

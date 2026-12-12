@@ -191,12 +191,13 @@ export {};
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string, dc?: number,
- *   next?: true, after?: true, swap?: true, scroll?: number
+ *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number
  * }} Act
  *   dc    — своя Сл заклинания из вещи (жезл огненных шаров: Сл 15); своя атака — hit. Без них — Сл и атака героя
  *   next  — заряд на одно ближайшее подходящее попадание (кары): сработал — уходит, а с ним и эффект, если у эффекта нет stay;
  *   after — доступно, только когда заряд эффекта уже сработал (пламя Палящей кары в начале хода цели);
  *   swap  — урон добавки идёт вместо урона самого оружия (Стрела-молния)
+ *   crit  — попадание по такой цели критическое (Ликвидация: по застигнутой врасплох); решается, когда цель боя названа
  *   scroll — свиток заклинания этого круга (0 — заговор): какое заклинание записано, решает вещь в сумке (sp) или игрок при чтении
  */
 
@@ -349,8 +350,11 @@ export {};
  *   comp: string, mat?: {gp?:number, eat?:boolean, what?:string},
  *   dur: Dur, conc?: boolean,
  *   lists: Id[], listsOpt?: Id[],
- *   where?: Array<'fight'|'talk'|'road'>
+ *   where?: Array<'fight'|'talk'|'road'>,
+ *   zone?: true|'cast'
  * }} Spell
+ *   zone — область с уроном каждый ход (Лунный луч, Духовные стражи): урон бросается командой zone.hit, когда существо входит
+ *          или начинает ход внутри; true — при накладывании не бросается, 'cast' — бросается и при накладывании (Огненная стена)
  */
 
 /**
