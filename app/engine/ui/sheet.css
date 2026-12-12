@@ -809,3 +809,58 @@
 .fd-offer-w { font: 400 12.5px/1.25 var(--f-text); color: var(--c-accent); }
 .fd-form { display: grid; grid-template-columns: minmax(0, 1fr) 76px 64px; gap: 6px; margin-top: 8px; }
 .fd-num { text-align: center; padding: 8px 4px; }
+
+/* ── левая шторка «Все броски» (engine/ui/side.js): выезжает слева свайпом вправо ── */
+.side-layer { position: absolute; inset: 0; z-index: 21; }
+.side-layer[hidden] { display: none; }
+.side-dim { position: absolute; inset: 0; background: var(--dim); opacity: 0; transition: opacity .22s ease; }
+.side {
+  position: absolute; top: 0; bottom: 0; left: 0; width: min(94vw, 400px);
+  transform: translateX(-104%); transition: transform .26s cubic-bezier(.2, .9, .3, 1);
+  display: flex; background: var(--drawer-bg); box-shadow: 8px 0 26px rgba(0, 0, 0, .45);
+}
+.side-layer.is-open .side-dim { opacity: 1; }
+.side-layer.is-open .side { transform: none; }
+.side-body {
+  flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  padding: calc(var(--safe-t) + 12px) 10px calc(var(--safe-b) + 16px) calc(var(--safe-l) + 12px);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.side-spine { flex: none; width: 22px; }
+.side-head { display: flex; align-items: center; gap: 10px; }
+.side-t { min-width: 0; }
+.side-title { margin: 0; font: var(--w-title) 22px/1.1 var(--f-title); color: var(--c-ink); }
+.side-sub { font: 400 13px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.side-pic { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--mono-bg) center / cover no-repeat; }
+.side-out { display: flex; align-items: baseline; gap: 8px; min-height: 30px; flex-wrap: wrap; }
+.side-out:empty::before { content: 'Нажми бросок — кубик бросится сразу.'; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.side-out-n { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
+.side-out-v { font: var(--w-num) 28px/1 var(--f-num); color: var(--c-accent); }
+.side-out-d { font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.side-offer:empty { display: none; }
+.side-row { display: grid; grid-template-columns: 1fr; }
+.side-ab { display: flex; flex-direction: column; gap: 4px; }
+.side-ab-h { display: flex; align-items: center; gap: 8px; padding-top: 2px; }
+.side-ab-score { min-width: 26px; text-align: center; font: var(--w-num) 15px/1 var(--f-num); color: var(--c-ink); }
+.side-ab-n { font: var(--w-title) 16px/1.1 var(--f-title); color: var(--c-ink); }
+.side-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 4px; }
+.side-r.is-wide { grid-column: 1 / -1; }
+.side-r {
+  appearance: none; display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 38px; min-width: 0;
+  padding: 4px 6px 4px 7px; border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); color: var(--c-ink); font: inherit; text-align: left;
+}
+.side-r-n { display: flex; align-items: center; gap: 4px; min-width: 0; font: 500 13.5px/1.15 var(--f-text); }
+.side-r-v { flex: none; font: var(--w-num) 15px/1 var(--f-num); color: var(--c-accent); }
+.side-r.is-rolled { border: var(--frame-strong); background: var(--cond-on-bg); }
+.side-h { margin: 6px 0 0; font: var(--w-title) 16px/1.1 var(--f-title); color: var(--c-ink); }
+.side-acts { display: flex; flex-direction: column; gap: 4px; }
+.side-act {
+  appearance: none; display: grid; gap: 2px; padding: 6px 10px; text-align: left; font: inherit; color: var(--c-ink);
+  border: var(--frame); border-radius: var(--r-card); background: var(--card-bg);
+}
+.side-act b { font: 600 14.5px/1.2 var(--f-text); }
+.side-act span { font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.side-act.is-info { background: none; border-style: dashed; }
+.side-act:disabled { opacity: .5; }
+.side-note { margin: 4px 0 0; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+@media (prefers-reduced-motion: reduce) { .side, .side-dim { transition: none; } }

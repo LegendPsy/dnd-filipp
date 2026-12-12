@@ -4,6 +4,7 @@ import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
+import { mountSide } from './side.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
@@ -101,6 +102,8 @@ export function mountSheet(root, opts) {
         grow: () => growSheet(ctx),
         headExtra: () => (opts.onHome ? heroesBtn() : null),
     };
+    const side = mountSide(app, ctx);
+    app.dataset.side = '1';
     function tabNow() {
         var _a;
         const inFight = !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn);
@@ -177,7 +180,7 @@ export function mountSheet(root, opts) {
         return b;
     }
     draw();
-    return { redraw: draw, get journal() { return j; } };
+    return { redraw: draw, side, get journal() { return j; } };
 }
 function drawHead(head, hero, sheet, rules, onLevel) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
