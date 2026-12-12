@@ -149,10 +149,14 @@ test('бой: ход, цели, атака заклинанием, меня ра
 
   assert.deepEqual(await overflow(page), []);
 
-  // Действия боя: у каждого описание сразу и кнопка «Сделать»; действие уже потрачено — «что сделать»
+  // Одна кнопка «Действия»: все общие действия по цене хода; строка раскрывается описанием и кнопкой «Сделать»;
+  // действие уже потрачено — «что сделать». «Высвободиться» — только когда героя схватили.
   await page.tap('.ft-basic');
-  assert.equal(await page.locator('.drawer .ft-bact').count(), 13);
-  await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-chip-go');
+  assert.equal(await page.locator('.drawer .ft-bact').count(), 14);
+  assert.deepEqual(await page.locator('.drawer .ft-bgroup').evaluateAll((l) => l.map((e) => /** @type {HTMLElement} */ (e).dataset.group)), ['action', 'attack', 'free', 'reaction']);
+  assert.equal(await page.locator('.drawer .ft-bact[data-basic="dodge"] .go').isVisible(), false, 'описание свёрнуто');
+  await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-bact-h');
+  await page.tap('.drawer .ft-bact[data-basic="dodge"] .go');
   assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="dodge"] .ft-note')), /Закончи ход/);
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-chip-go:has-text("Закончить ход")');
   assert.match(String(await page.textContent('.ft-turn')), /ходят другие/);

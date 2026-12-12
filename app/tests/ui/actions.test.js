@@ -1,0 +1,127 @@
+// Одна кнопка «Действия» на «Бое» (просьба Алексея 2026-12-12): все общие действия боя в одной шторке,
+// включая Провоцированную атаку (реакция, одна рукопашная) и Подготовку (условие словами, срабатывает реакцией;
+// заклинание тратит ячейку сразу и держится концентрацией). Правила считает ядро (tests/core/ready-opp.test.js),
+// здесь — что на экране всё доступно и ведёт к нужным командам. Снимки — в tests/out/actions-*.png.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+/** @type {string} */ let url;
+
+before(async () => {
+  server = await startServer();
+  browser = await launch();
+  url = server.appUrl + 'stand/sheet/?tab=fight';
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+/** @param {import('playwright').Page} page */
+const closeDrawer = async (page) => {
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+};
+
+/** Шторка не вылезает вбок; кнопка видна. @param {import('playwright').Page} page */
+const sideways = (page) => page.evaluate(() => {
+  const d = document.querySelector('.drawer');
+  return d ? d.scrollWidth > d.clientWidth + 1 : false;
+});
+
+test('Действия: подготовить заклинание, выпустить реакцией; провоцированная атака; всё через ядро', async () => {
+  const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
+  const ctx = await browser.newContext(phone.options);
+  await ctx.addInitScript(() => {
+    let k = 0;
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (/** @type {any} */ a) => {
+      if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+      a[0] = 10 + (k++ % 7);
+      return a;
+    };
+  });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url);
+  await waitReady(page);
+  await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
+  assert.match(String(await page.textContent('.ft-basic-n')), /^Действия$/);
+
+  // бой, мой ход
+  await page.tap('.ft-turn');
+  await page.tap('.drawer .go:has-text("Начать бой")');
+  await page.tap('.drawer .go:has-text("Мой ход")');
+  await closeDrawer(page);
+
+  // Подготовка: условие, «Заклинание», какое и какой ячейкой
+  await page.tap('.ft-basic');
+  await page.screenshot({ path: join(OUT_DIR, 'actions-1-list.png') });
+  await page.tap('.drawer .ft-bact[data-basic="ready"] .ft-bact-h');
+  await page.fill('.drawer .ft-bact[data-basic="ready"] .ft-input', 'орки войдут в дверь');
+  await page.tap('.drawer .ft-bact[data-basic="ready"] .ft-chip[data-what="spell"]');
+  const first = page.locator('.drawer .ft-bact[data-basic="ready"] .ft-chip[data-spell]').first();
+  const spell = String(await first.getAttribute('data-spell'));
+  await first.tap();
+  await page.screenshot({ path: join(OUT_DIR, 'actions-2-ready.png') });
+  await page.locator('.drawer .ft-bact[data-basic="ready"] .tk-cast .go').first().tap();
+  // шторка показывает подготовленное первым; на кнопке «Действия» — условие
+  assert.match(String(await page.textContent('.drawer .ft-ready')), /орки войдут в дверь/);
+  assert.equal(await sideways(page), false);
+  await closeDrawer(page);
+  assert.match(String(await page.textContent('.ft-basic-h')), /Подготовлено: орки войдут в дверь/);
+  assert.match(String(await page.textContent('.ft-now')), /Подготовка/);
+
+  // ход закончен; условие случилось — «Сработало: выпустить» (реакция), ячейку второй раз не берёт
+  await page.tap('.ft-turn');
+  await page.tap('.drawer .go:has-text("Закончить ход")');
+  await closeDrawer(page);
+  await page.tap('.ft-basic');
+  // чужой ход: реакции наверху
+  assert.equal(await page.getAttribute('.drawer .ft-bgroup >> nth=0', 'data-group'), 'reaction');
+  await page.screenshot({ path: join(OUT_DIR, 'actions-3-wait.png') });
+  await page.tap('.drawer .ft-ready .ft-chip-go');
+  assert.match(String(await page.textContent('.drawer-sub, .drawer')), /подготовленное заклинание/);
+  const release = page.locator('.drawer .go:has-text("Выпустить заклинание")');
+  await release.tap();
+  assert.equal(await page.locator('.ft-gem[data-gem="reaction"].is-spent').count(), 1, 'реакция потрачена');
+  await closeDrawer(page);
+  assert.doesNotMatch(String(await page.textContent('.ft-basic-h')), /Подготовлено/);
+  assert.ok(spell);
+
+  // Провоцированная атака: реакции уже нет — так и сказано, бросок отказывает «что сделать»
+  await page.tap('.ft-basic');
+  await page.tap('.drawer .ft-bact[data-basic="opportunity"] .ft-bact-h');
+  assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="opportunity"] .ft-note')), /Реакция уже потрачена/);
+  await page.tap('.drawer .ft-bact[data-basic="opportunity"] .ft-chip[data-atk="unarmed"]');
+  assert.match(String(await page.textContent('.drawer')), /провоцированная атака/);
+  await page.tap('.drawer .go:has-text("Бросить атаку")');
+  assert.match(String(await page.textContent('.drawer .ft-note')), /Реакция уже потрачена/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+for (const phone of PHONES) {
+  test(`Действия: ${phone.name} — шторка без прокрутки вбок, каждая строка нажимается`, async () => {
+    const ctx = await browser.newContext(phone.options);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(url);
+    await waitReady(page);
+    await page.tap('.ft-basic');
+    assert.equal(await sideways(page), false);
+    for (const id of ['dash', 'grapple', 'cover-half', 'opportunity', 'ready']) {
+      const h = page.locator(`.drawer .ft-bact[data-basic="${id}"] .ft-bact-h`);
+      const box = await h.boundingBox();
+      assert.ok(box && box.height >= 44, `${id}: строка не ниже 44 точек`);
+    }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}

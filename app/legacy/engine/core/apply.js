@@ -155,6 +155,8 @@ const RUN = {
     'roll.free': rollFree,
     attack: act.attack,
     cast: act.cast,
+    ready: act.ready,
+    'ready.go': (c) => act.readyGo(c),
     use: act.use,
     reroll,
     'res.set': things.resSet,

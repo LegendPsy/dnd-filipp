@@ -586,11 +586,22 @@ function durBySlot(eff, slot) {
 }
 
 export function cast(c, cmd) {
+  if (cmd.held) return castHeld(c, cmd);
   const rules = c.rules;
   const st = c.st;
   const rec = rules.spells.get(cmd.spell);
   if (!rec) c.no('unknown', 'Такого заклинания нет в правилах');
   alive(c);
+  // Подготовка заклинания (PHB, гл. 9): накладывается сейчас, энергия держится концентрацией до условия
+  const ready = cmd.ready !== undefined;
+  const when = ready ? String(cmd.ready).trim() : '';
+  if (ready) {
+    if (c.viaAct) c.no('bad', 'Подготовить можно только своё заклинание');
+    if (!c.fight) c.no('fight', 'Подготовка бывает только в бою. Начни бой кнопкой хода', { go: 'turn.start' });
+    if (!when) c.no('when', 'Напиши, что должно случиться: например, «гоблин выйдет из-за угла»');
+    if (rec.time !== 'action') c.no('ready-time', `Подготовить можно заклинание, которое накладывается одним действием. «${rec.n}» наложи в свой ход как обычно`);
+    if ((cmd.meta || []).length || (cmd.opts?.with || []).length) c.no('ready-meta', 'Подготовь заклинание без метамагии и добавок: их выберешь, когда будешь накладывать обычно');
+  }
   const sh = c.sheet();
   const opts = cmd.opts || {};
   if (st.form && !sh.flags.castForm) c.no('form', 'В облике зверя заклинания не накладываются. Сначала верни свой облик', { go: 'form.leave' });
@@ -763,19 +774,19 @@ export function cast(c, cmd) {
   if (rec.comp.includes('V') && !noComp.includes('V') && sh.no.speech) c.no('speech', 'Заклинанию нужен голос, а герой сейчас не может говорить');
 
   // эффект на цели боя (Сглаз, Метка охотника): на кого — сразу, до оплаты; целей нет — новая одним нажатием
-  const foe = rec.eff?.foe ? pickFoe(c, opts.foe) : undefined;
+  const foe = !ready && rec.eff?.foe ? pickFoe(c, opts.foe) : undefined;
   // на союзников (Поле боя): лечение, снятие состояний, усиление — их записи; целей не больше, чем у заклинания
-  const allies = allyTargets(c, opts, rec, tgtCap(c, rec, owner, { slot }));
+  const allies = ready ? [] : allyTargets(c, opts, rec, tgtCap(c, rec, owner, { slot }));
   // спасбросок по целям боя (Порча, Удержание личности, Огненный шар): кто спасся — до оплаты, ответ мастера
-  const group = foesPlan(c, rec, opts, tgtCap(c, rec, owner, { slot }) ?? (rec.area ? 20 : 1), entry?.dc);
+  const group = ready ? null : foesPlan(c, rec, opts, tgtCap(c, rec, owner, { slot }) ?? (rec.area ? 20 : 1), entry?.dc);
   // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ячейка не тратится)
-  const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }, rec.id) : null;
+  const sumPlan = rec.summon && !ready ? summonPlan(c, rec.summon, opts, owner, { slot }, rec.id) : null;
   // заклинание касанием передаёт фамильяр (его реакция)
-  if (opts.by !== undefined) touchBy(c, rec, opts.by);
+  if (opts.by !== undefined && !ready) touchBy(c, rec, opts.by);
   // облик заклинанием на себя (Превращение, Изменение формы): в кого — до оплаты
   // заклинание облика на другого или на себя — спросить (облик другого существа ведёт мастер)
-  if (rec.form && !surge && !c.viaAct && rec.range !== 'self' && opts.self === undefined) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
-  const formSelf = !!rec.form && !surge && (rec.range === 'self' || opts.self === true);
+  if (rec.form && !surge && !c.viaAct && !ready && rec.range !== 'self' && opts.self === undefined) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
+  const formSelf = !!rec.form && !surge && !ready && (rec.range === 'self' || opts.self === true);
   if (formSelf) spellFormPick(c, rec, opts.creature);
 
   // время хода
@@ -822,6 +833,14 @@ export function cast(c, cmd) {
     c.emit('res.spend', { res: entry.res, n: 1 });
   }
   if (via === 'alt') pay(c, entry.payAlt, { owner, opts: { slot }, name: rec.id });
+
+  // подготовлено: ячейка потрачена, заклинание держится концентрацией (прежняя прерывается) до начала следующего хода
+  if (ready) {
+    startConc(c, 'ready', slot || undefined);
+    addAct(c, { id: 'ready', src: 'basic', conc: true, slot: slot || undefined, opts: { k: 'spell', when, spell: rec.id, ...(entry?.cls ? { cls: entry.cls } : {}) } });
+    c.out.cast = { spell: rec.id, slot, via, rolls: [], ready: true };
+    return;
+  }
 
   const types = (rec.dmg || []).map((/** @type {any} */ d) => d.t);
   const oneType = types.length === 1 && typeof types[0] === 'string' && D.DAMAGE[types[0]] ? types[0] : opts.type;
@@ -1116,6 +1135,71 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
 
 // ——— атака ———
 
+/** Подготовленное действие (запись «Подготовка» в state.act) или null. @param {Ctx} c */
+export function readyAct(c) {
+  return (c.st.act || []).find((/** @type {any} */ a) => a.id === 'ready' && a.src === 'basic') || null;
+}
+
+/**
+ * ready {when, what}: Подготовка действием (PHB 2014, гл. 9). what — attack (одна атака), move (перемещение), other (своими словами).
+ * Срабатывает реакцией до начала вашего следующего хода; заклинание готовится иначе — cast {ready}.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function ready(c, cmd) {
+  alive(c);
+  if (!c.fight) c.no('fight', 'Подготовка бывает только в бою. Начни бой кнопкой хода', { go: 'turn.start' });
+  const when = String(cmd.when ?? '').trim();
+  if (!when) c.no('when', 'Напиши, что должно случиться: например, «гоблин выйдет из-за угла»');
+  if (cmd.what === 'spell') c.no('bad', 'Заклинание готовится наложением: выбери его и ячейку (cast {ready})');
+  if (!['attack', 'move', 'other'].includes(cmd.what)) c.no('need', 'Что сделаете, когда это случится?', { need: { field: 'what', n: 'Что сделать', from: ['attack', 'move', 'other'] } });
+  c.spend('action');
+  const old = readyAct(c);
+  if (old?.conc) breakConc(c, 'new');
+  else if (old) endAct(c, old);
+  addAct(c, { id: 'ready', src: 'basic', opts: { k: cmd.what, when } });
+  c.emit('use', { act: 'ready' });
+  c.out.ready = { k: cmd.what, when };
+}
+
+/** ready.go: подготовленное перемещение или другое действие случилось — реакция. @param {Ctx} c */
+export function readyGo(c) {
+  const a = readyAct(c);
+  if (!a) c.no('none', 'Подготовленного действия нет. Подготовь его в свой ход: «Действия» → «Подготовка»');
+  if (a.opts?.k === 'spell') c.no('bad', 'Подготовлено заклинание: выпусти его кнопкой «Выпустить»');
+  if (a.opts?.k === 'attack') c.no('bad', 'Подготовлена атака: выбери, чем бьёшь, и брось');
+  alive(c);
+  if (c.fight) c.spend('reaction');
+  endAct(c, a);
+  c.out.ready = { k: a.opts?.k, when: a.opts?.when, done: true };
+}
+
+/**
+ * cast {spell, held: true, opts}: выпустить подготовленное заклинание реакцией. Ячейка уже потрачена, круг — тот же;
+ * цели, спасброски и урон — сейчас, как при обычном наложении. Концентрация «Подготовки» уходит
+ * (заклинание с концентрацией начинает свою).
+ * @param {Ctx} c @param {any} cmd
+ */
+function castHeld(c, cmd) {
+  const st = c.st;
+  const a = readyAct(c);
+  const rec = c.rules.spells.get(cmd.spell);
+  if (!rec) c.no('unknown', 'Такого заклинания нет в правилах');
+  if (!a || a.opts?.k !== 'spell' || a.opts.spell !== rec.id) c.no('no-ready', `«${rec.n}» не подготовлено. Подготовь его в свой ход: «Действия» → «Подготовка»`);
+  if (cmd.ready !== undefined || cmd.slot !== undefined || (cmd.meta || []).length) c.no('bad', 'Подготовленное заклинание выпускают как есть: ячейка уже потрачена');
+  alive(c);
+  if (c.fight) c.spend('reaction');
+  st.act = (st.act || []).filter((/** @type {any} */ x) => x !== a);
+  if (st.conc?.id === 'ready') st.conc = null;
+  c.emit('act.off', { id: 'ready' });
+  c.viaAct = { slot: a.slot ?? rec.lvl, cls: a.opts.cls, held: true };
+  try {
+    cast(c, { ...cmd, held: undefined });
+  } finally {
+    c.viaAct = null;
+  }
+  if (c.out.cast) c.out.cast.held = true;
+}
+
 /**
  * attack {with, mode?, adv?, tags?, slot?, type?, insp?}: mode 'hit' — бросок атаки (тратит атаку из действия «Атака»,
  * второй рукой — бонусное действие, в чужой ход — реакция); 'dmg' — урон после попадания; 'crit' — урон критического
@@ -1150,7 +1234,20 @@ export function attack(c, cmd) {
     }
     // атака, уже оплаченная умением (Шквал ударов, Атака после заговора): своей цены хода не берёт
     const g = c.fight && !ray && row.kind !== 'spell' ? st.turn.used?.grant : null;
-    if (g && g.n > 0 && grantFits(g.only, row)) {
+    // провоцированная атака (одна рукопашная) и подготовленная атака: реакция, в любой ход
+    if (cmd.opp || cmd.ready) {
+      if (cmd.opp && cmd.ready) c.no('bad', 'Атака либо провоцированная, либо подготовленная');
+      if (row.kind === 'spell') c.no('opp-spell', 'Заклинание так не бросают: подготовь его в «Действиях» или наложи как обычно');
+      if (cmd.opp && row.range !== 'melee') c.no('opp-melee', 'Провоцированная атака только рукопашная: выбери оружие ближнего боя или удар без оружия');
+      const held = cmd.ready ? readyAct(c) : null;
+      if (cmd.ready && held?.opts?.k !== 'attack') c.no('no-ready', 'Подготовленной атаки нет. Подготовь её действием в свой ход: «Действия» → «Подготовка»');
+      if (c.fight) c.spend('reaction');
+      if (held) endAct(c, held);
+      if (cmd.opp) {
+        c.out.opp = true;
+        if (sh.feats.some((/** @type {any} */ f) => f.id === 'sentinel')) c.out.sentinel = true;
+      } else c.out.readyHit = true;
+    } else if (g && g.n > 0 && grantFits(g.only, row)) {
       g.n -= 1;
       if (!g.n) delete st.turn.used.grant;
       c.out.granted = g.by;
@@ -1513,6 +1610,8 @@ export function use(c, cmd) {
   const view = sh.acts.find((/** @type {any} */ a) => a.id === cmd.act);
   const basic = view ? null : D.BASIC_ACTS.find((x) => x.id === cmd.act);
   if (!view && !basic) c.no('none', 'Такого умения у героя нет');
+  if (basic?.id === 'ready') c.no('bad', 'Подготовка: назови условие и что сделаешь (команда ready, заклинание — cast {ready})');
+  if (basic?.id === 'opportunity') c.no('bad', 'Провоцированная атака — бросок атаки: выбери рукопашную атаку (attack {opp: true})');
   /** @type {any} */
   const raw = basic || c.rules.acts.get(view.id)?.a || view;
   const name = raw.n || view?.src?.n || raw.id;

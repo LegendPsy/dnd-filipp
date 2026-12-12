@@ -972,7 +972,7 @@ function state(r, hero, rules, w) {
     }
     if (s.exh !== undefined && !(isInt(s.exh) && s.exh >= 0 && s.exh <= 6))
         r.add('state.exh', 'истощение 0–6');
-    const known = (id) => rules.spells.has(id) || acts.has(id) || rules.acts.has(id);
+    const known = (id) => rules.spells.has(id) || acts.has(id) || rules.acts.has(id) || D.BASIC_ACTS.some((x) => x.id === id);
     if (s.conc != null && shape(r, 'state.conc', s.conc, ['id'], ['slot'])) {
         if (!known(s.conc.id))
             r.add('state.conc', `«${s.conc.id}» — нет такого заклинания или умения`);
