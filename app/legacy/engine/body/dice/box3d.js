@@ -9,7 +9,7 @@ const HAND_Z = 44;
 const PRE = 0.09;
 const GRAV = 5200;
 export function createTray3d(canvas, opts = {}) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const gl = (canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true }));
     if (!gl)
         throw new Error('Нет WebGL2');
@@ -124,9 +124,9 @@ export function createTray3d(canvas, opts = {}) {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shTex, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     const LIGHT = norm([-0.42, -0.5, 1.15]);
-    const texFloor = solidTex(gl, [120, 82, 52, 255]);
-    const texRim = solidTex(gl, [96, 64, 40, 255]);
-    const texCorner = solidTex(gl, [176, 128, 64, 255]);
+    const texFloor = solidTex(gl, ((_f = opts.colors) === null || _f === void 0 ? void 0 : _f.floor) || [120, 82, 52, 255]);
+    const texRim = solidTex(gl, ((_g = opts.colors) === null || _g === void 0 ? void 0 : _g.rim) || [96, 64, 40, 255]);
+    const texCorner = solidTex(gl, ((_h = opts.colors) === null || _h === void 0 ? void 0 : _h.corner) || [176, 128, 64, 255]);
     const tex = { floor: texFloor, rim: texRim, corner: texCorner };
     const ready = Promise.all((['floor', 'rim', 'corner']).map(async (k) => {
         var _a;

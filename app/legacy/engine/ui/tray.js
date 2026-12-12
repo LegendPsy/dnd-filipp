@@ -53,7 +53,9 @@ export function mountTray(app) {
             try {
                 tray = createTray3d(cv, {
                     tilt: 0, lock: true,
-                    tex: { floor: IMG + 'tray-floor.webp', rim: IMG + 'tray-rim.webp', corner: IMG + 'tray-corner.webp' },
+                    ...(app.classList.contains('skin-diary')
+                        ? { tex: { floor: IMG + 'tray-floor.webp', rim: IMG + 'tray-rim.webp', corner: IMG + 'tray-corner.webp' } }
+                        : { colors: { floor: [46, 40, 60, 255], rim: [62, 54, 80, 255], corner: [0, 0, 0, 0] } }),
                 });
             }
             catch (_a) {

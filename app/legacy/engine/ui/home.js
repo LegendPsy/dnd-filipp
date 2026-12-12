@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/home.js
+import { currentSkin } from './skin.js';
 import { listLocal } from '../store/local.js';
 import { enablePress } from './press.js';
 export const DRAFT_KEY = 'app-create-draft';
@@ -9,7 +10,7 @@ export function mountHome(root, ctx) {
     enablePress(document);
     const kv = ctx.kv || globalThis.localStorage;
     const panel = document.createElement('section');
-    panel.className = 'panel home-diary';
+    panel.className = 'panel ' + (currentSkin() === 'diary' ? 'home-diary' : 'home-glass');
     panel.dataset.body = 'panel';
     const col = document.createElement('div');
     col.className = 'home';
