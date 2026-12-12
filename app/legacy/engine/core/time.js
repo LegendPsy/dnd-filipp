@@ -107,7 +107,7 @@ export function fightEnd(c) {
     c.dirty();
 }
 export function turnStart(c) {
-    var _a, _b;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     const st = c.st;
     if (!st.turn)
         fightStart(c);
@@ -132,6 +132,11 @@ export function turnStart(c) {
         }
         if (t.hook === 'wild-surge')
             surgeTurn(c);
+    }
+    if (((_c = st.hp.cur) !== null && _c !== void 0 ? _c : 1) <= 0 && !st.form && !((_d = st.death) === null || _d === void 0 ? void 0 : _d.dead) && !((_e = st.death) === null || _e === void 0 ? void 0 : _e.stable) && c.sheet().flags.autoStable) {
+        st.death = { ok: (_g = (_f = st.death) === null || _f === void 0 ? void 0 : _f.ok) !== null && _g !== void 0 ? _g : 0, fail: (_j = (_h = st.death) === null || _h === void 0 ? void 0 : _h.fail) !== null && _j !== void 0 ? _j : 0, stable: true };
+        c.emit('death.stable');
+        c.dirty();
     }
 }
 export function turnEnd(c) {
@@ -169,7 +174,7 @@ function canRest(c) {
         c.no('zero', 'Отдых даёт силы, только если хитов хотя бы 1. Сначала вылечи героя', { go: 'hp.heal' });
 }
 export function restShort(c, cmd) {
-    var _a, _b;
+    var _a, _b, _c;
     canRest(c);
     const want = (_a = cmd.hd) !== null && _a !== void 0 ? _a : 0;
     const sh = c.sheet();
@@ -184,9 +189,9 @@ export function restShort(c, cmd) {
     for (const x of left) {
         while (need > 0 && x.left > 0) {
             const e = c.dice(`1d${x.d} + mod.con`, { kind: 'hd', of: 'rest-short' });
-            const gain = Math.max(0, e.total);
+            const gain = Math.max(0, e.total) * ((_b = sh.hdHealMul) !== null && _b !== void 0 ? _b : 1);
             healed += gain;
-            st.hd = { ...(st.hd || {}), [x.d]: (((_b = st.hd) === null || _b === void 0 ? void 0 : _b[x.d]) || 0) + 1 };
+            st.hd = { ...(st.hd || {}), [x.d]: (((_c = st.hd) === null || _c === void 0 ? void 0 : _c[x.d]) || 0) + 1 };
             x.left--;
             need--;
         }
@@ -227,7 +232,7 @@ export function restLong(c, cmd) {
     recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
     for (const it of ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || []) {
         const ch = (_d = (_c = c.rules.items.get(it.id)) === null || _c === void 0 ? void 0 : _c.magic) === null || _d === void 0 ? void 0 : _d.charges;
-        if (!ch || !it.ch)
+        if (!ch || !it.ch || !ch.on)
             continue;
         const got = ch.back ? c.dice(String(ch.back), { kind: 'charges', of: it.uid }).total : it.ch;
         const n = Math.min(it.ch, got);

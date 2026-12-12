@@ -185,7 +185,7 @@ export function derive(hero, rulesIn, opt = {}) {
       })() : undefined);
       if (!found) continue;
       if (found.a.eff?.id) actIds.add(found.a.eff.id);
-      if (found.a.eff && onSelf(found.a, a)) selfEff.push({ a, rec: found.a, eff: found.a.eff, owner: { ...found.owner, kind: found.owner.kind === 'item' ? 'item' : 'act', slot: a.slot } });
+      if (found.a.eff && onSelf(found.a, a)) selfEff.push({ a, rec: found.a, eff: found.a.eff, owner: { ...found.owner, kind: found.owner.kind === 'item' ? 'item' : 'act', slot: a.slot, ...(a.opts?.type ? { type: a.opts.type } : {}) } });
     }
   }
 
@@ -504,12 +504,13 @@ export function derive(hero, rulesIn, opt = {}) {
       synth('dis.attack', src, 'ab:str|dex');
       synth('no.cast', src);
     }
-    if (x.armor.str && scores.str < x.armor.str) {
+    if (x.armor.str && scores.str < x.armor.str && !flag('armor.str.none')) {
       walkPenalty = 10;
       warn.push(`heavy-armor-str:${x.it.uid}`);
     }
     // Мастер средних доспехов: средний доспех не мешает Скрытности
-    if (x.armor.stealth === 'dis' && !(x.armor.cat === 'medium' && flag('stealth.armor.medium'))) synth('dis.skill-stealth', src);
+    // мифриловый доспех: ни помехи Скрытности, ни требования Силы
+    if (x.armor.stealth === 'dis' && !flag('stealth.armor') && !(x.armor.cat === 'medium' && flag('stealth.armor.medium'))) synth('dis.skill-stealth', src);
   }
 
   // ——— проверки, навыки, спасброски ———
@@ -595,6 +596,11 @@ export function derive(hero, rulesIn, opt = {}) {
       if (v !== undefined) senses[m[1]] = v;
     }
   }
+  // «тёмное зрение на 60 футов, а если оно уже есть — +60» (очки ночи): ключ sense.<чувство>.or
+  for (const k of bag.keys('sense.')) {
+    const m = /^sense\.([a-z]+)\.or$/.exec(k);
+    if (m) senses[m[1]] = (senses[m[1]] ?? 0) + sum(k);
+  }
   for (const k of bag.keys('sense.')) {
     const m = /^sense\.([a-z]+)\.add$/.exec(k);
     if (m && senses[m[1]] !== undefined) senses[m[1]] += sum(k);
@@ -672,7 +678,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (cast?.prep) {
       const always = new Set(alwaysPrepared(w, sc.cls));
       const list = st.prep?.[sc.cls] || [];
-      sc.prep = { max: Math.max(1, calc(cast.prep, ow) ?? 1), have: list.filter((/** @type {string} */ id) => !always.has(id)).length };
+      sc.prep = { max: Math.max(1, calc(cast.prep, ow) ?? 1) + sum(`prep.${sc.cls}`), have: list.filter((/** @type {string} */ id) => !always.has(id)).length };
     }
   }
   const slotMax = spellSlots(rules, w.levels, w.subs);
@@ -805,6 +811,11 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const k of bag.keys('back.')) {
     const m = /^back\.(.+)\.([a-z-]+)$/.exec(k);
     if (m && res[m[1]]) res[m[1]].back = { ...(res[m[1]].back || {}), [m[2]]: sum(k) };
+  }
+  // лишние использования умения (возвышенный бесконечный гримуар: Магическое восстановление дважды)
+  for (const k of bag.keys('uses.')) {
+    const r = res[k.slice(5)];
+    if (r) Object.assign(r, { max: r.max + sum(k), left: Math.max(0, r.max + sum(k) - r.used) });
   }
   // ресурс без ограничения (Архидруид): цена им не списывается, остаток всегда полный
   for (const k of bag.keys('free.')) {
@@ -1131,12 +1142,14 @@ export function derive(hero, rulesIn, opt = {}) {
       ritualBook: flag('ritual.book'),
       breatheWater: flag('breathe.water'),
       critTakenNear: flag('crit.taken.near'),
+      autoStable: flag('death.stable.auto'),
       atkMagic: flag('atk.magic'),
       reroll1: flag('d20.reroll1'),
       // школы, заклинания которых переписываются в книгу вдвое дешевле (Знаток школы)
       copyHalf: Object.keys(D.SCHOOLS).filter((k) => flag(`copy.half.${k}`)),
     },
     carry: Math.floor(scores.str * 15 * mul('carry.mul')),
+    hdHealMul: mul('hd.heal.mul'),
     warn,
     hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, src: e.src })),
     house: hero.house?.rules ?? {},

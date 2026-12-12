@@ -412,6 +412,32 @@ export const HOOK_RUN = {
   },
   // Обуздание божественной силы (жрец, «Котёл Таши»): вернуть одну потраченную ячейку круга не выше половины бонуса мастерства (вверх).
   // opts.slot — круг возвращаемой ячейки. Канал и раз в день платит само умение (pay, use).
+  // Жемчужина силы (DMG) и похожие вещи: вернуть одну потраченную ячейку. Потрачена ячейка 4 круга и выше — приходит ячейка
+  // 3 круга: возвращается потраченная 3 круга, а если их нет — лишняя ячейка 3 круга до продолжительного отдыха.
+  'item-slot': {
+    check(c, a, opts) {
+      const used = c.st.slots?.used || {};
+      const from = Object.keys(used).map(Number).filter((l) => used[l] > 0).sort((x, y) => x - y);
+      if (!from.length) c.no('none', 'Все ячейки целы: возвращать нечего');
+      if (!Number.isInteger(opts.slot)) c.no('need', 'Какую потраченную ячейку вернуть? За 4 круг и выше придёт ячейка 3 круга', { need: { field: 'slot', n: 'Круг ячейки', from } });
+      if (!((used[opts.slot] || 0) > 0)) c.no('bad', `Ячейки ${opts.slot} круга целы. Выбери потраченную`);
+    },
+    run(c, a, opts) {
+      const st = c.st;
+      const used = st.slots.used;
+      const l = opts.slot <= 3 ? opts.slot : 3;
+      if (opts.slot <= 3 || (used[3] || 0) > 0) {
+        used[l] -= 1;
+        if (!used[l]) delete used[l];
+        c.emit('slot.gain', { lvl: l });
+      } else {
+        st.slots.extra = { ...(st.slots.extra || {}), 3: (st.slots.extra?.[3] || 0) + 1 };
+        c.emit('slot.gain', { lvl: 3, extra: true });
+      }
+      c.out.slots = [l];
+      c.dirty();
+    },
+  },
   'harness-divine-power': {
     check(c, a, opts) {
       const cap = Math.ceil(c.sheet().pb / 2);
@@ -1522,6 +1548,11 @@ export function use(c, cmd) {
   alive(c);
   // свиток заклинания: какое заклинание записано и понятно ли оно герою — до оплаты (отказ ничего не стоит)
   const scroll = raw.scroll !== undefined ? scrollPlan(c, raw, view, opts) : null;
+  // заклинание, сохранённое в вещи (кольцо хранения заклинаний, самоцвет, татуировка): какое — до оплаты
+  const stored = raw.store ? storePlan(c, raw, view, opts) : null;
+  // лишняя кость урона с видом на выбор у эффекта вещи (лук «Крыло дракона»): вид выбирают при включении и помнят
+  const pickT = (raw.eff?.mods || []).find((/** @type {any} */ m) => typeof m.k === 'string' && m.k.startsWith('dmg.dice.') && Array.isArray(m.t));
+  if (pickT && !(typeof opts.type === 'string' && pickT.t.includes(opts.type))) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: pickT.t } });
   const hook = raw.hook ? HOOK_RUN[raw.hook] : null;
   if (raw.hook && !hook) c.no('later', `Особую механику «${name}» добавит тред её класса`);
   // другая оплата (payAlt): вместо использования или ячейки — единицы чародейства; у цены бывает уровень «с какого»
@@ -1643,6 +1674,7 @@ export function use(c, cmd) {
     if (opts.self !== undefined) o2.self = !!opts.self;
     // запас эффекта, оплаченный игроком (кости щита «Бастиона закона»)
     if (paid.n !== undefined && r === raw) o2.n = paid.n;
+    if (pickT && r === raw) o2.type = opts.type;
     if (foe && r === raw) markOn(c, r.id, foe, o2);
     if (uAllies.length && r === raw) {
       o2.allies = uAllies;
@@ -1662,6 +1694,7 @@ export function use(c, cmd) {
     c.viaAct = null;
   }
   if (scroll) scrollRun(c, raw, scroll, view, opts);
+  if (stored) storeRun(c, raw, stored, view, opts);
   hook?.run?.(c, raw, opts, paid);
   if (raw.next && pool) spendCharge(c, pool);
   if (c.lastOf) {
@@ -1726,6 +1759,71 @@ function scrollRun(c, raw, plan, view, opts) {
   } finally {
     c.viaAct = null;
   }
+}
+
+/**
+ * Заклинание, сохранённое в вещи (Act.store): записано в вещи (it.sp, item.write) или названо при накладывании (opts.scroll).
+ * store.max — самый высокий круг, store.min — самый низкий (0 — заговор); store.lvl — только этого круга (татуировка заклинания).
+ * Список классов не важен: вещь накладывает сама (в отличие от свитка).
+ * @param {Ctx} c @param {any} raw @param {any} view @param {any} opts
+ */
+function storePlan(c, raw, view, opts) {
+  const rules = c.rules;
+  const s = raw.store;
+  const it = view?.item ? (c.h.bag?.items || []).find((/** @type {any} */ x) => x.uid === view.item) : null;
+  const lo = s.lvl ?? s.min ?? 1;
+  const hi = s.lvl ?? s.max ?? 9;
+  const id = it?.sp ?? opts.scroll;
+  if (id === undefined) {
+    const from = [...rules.spells.values()].filter((/** @type {any} */ x) => x.lvl >= lo && x.lvl <= hi).map((/** @type {any} */ x) => x.id);
+    c.no('need', 'Какое заклинание хранится в вещи?', { need: { field: 'scroll', n: 'Заклинание в вещи', from } });
+  }
+  const rec = rules.spells.get(id);
+  if (!rec) c.no('unknown', 'Такого заклинания нет в правилах');
+  if (rec.lvl < lo || rec.lvl > hi) c.no('bad', lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`);
+  return { rec, it };
+}
+
+/**
+ * Наложить заклинание из вещи: без ячейки и без компонентов; Сл и атака — вещи (dc, hit), иначе героя.
+ * store.check — круг выше ваших ячеек: проверка заклинательной характеристики Сл 10 + круг, провал — заклинание пропало (самоцвет).
+ * После накладывания заклинание уходит из вещи (it.sp стирается); store.keep — остаётся (вещь накладывает его снова).
+ * @param {Ctx} c @param {any} raw @param {{rec:any, it:any}} plan @param {any} view @param {any} opts
+ */
+function storeRun(c, raw, plan, view, opts) {
+  const sh = c.sheet();
+  const { rec, it } = plan;
+  /** @type {any} */
+  const out = { spell: rec.id, lvl: rec.lvl, did: 'cast' };
+  c.out.stored = out;
+  const gone = () => {
+    if (it && it.sp !== undefined && !raw.store.keep) {
+      delete it.sp;
+      c.dirty();
+    }
+  };
+  if (raw.store.check) {
+    const top = Math.max(0, ...sh.slots.filter((/** @type {any} */ s) => s.max > 0).map((/** @type {any} */ s) => s.lvl), sh.pact?.n ? sh.pact.lvl : 0);
+    const best = [...sh.spellcasting].sort((/** @type {any} */ x, /** @type {any} */ y) => y.mod - x.mod)[0];
+    if (rec.lvl > top && best) {
+      const dc = 10 + rec.lvl;
+      const e = c.d20({ kind: 'check', ab: best.ab }, { of: raw.id, dc });
+      out.roll = e.id;
+      out.dc = dc;
+      if (e.total < dc) {
+        out.did = 'failed';
+        gone();
+        return;
+      }
+    }
+  }
+  c.viaAct = { slot: rec.lvl, item: view?.item, dc: raw.dc, atk: raw.hit, scroll: true };
+  try {
+    cast(c, { t: 'cast', spell: rec.id, opts: opts.spell });
+  } finally {
+    c.viaAct = null;
+  }
+  gone();
 }
 
 /**

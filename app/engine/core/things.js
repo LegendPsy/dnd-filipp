@@ -151,11 +151,15 @@ export function itemDrop(c, cmd) {
 export function itemWrite(c, cmd) {
   const it = itemOf(c, cmd.uid);
   const rec = it.id !== undefined ? c.rules.items.get(it.id) : null;
-  const act = (rec?.acts || []).find((/** @type {any} */ a) => a.scroll !== undefined);
-  if (!act) c.no('bad', 'Заклинание записывают только на свиток заклинания');
+  const act = (rec?.acts || []).find((/** @type {any} */ a) => a.scroll !== undefined || a.store);
+  if (!act) c.no('bad', 'Заклинание записывают только на свиток заклинания или в вещь, которая хранит заклинания');
   const sp = c.rules.spells.get(cmd.spell);
   if (!sp) c.no('unknown', 'Такого заклинания нет в правилах');
-  if (sp.lvl !== act.scroll) c.no('bad', act.scroll ? `На этот свиток записывают заклинание ${act.scroll} круга` : 'На этот свиток записывают заговор');
+  if (act.store) {
+    const lo = act.store.lvl ?? act.store.min ?? 1;
+    const hi = act.store.lvl ?? act.store.max ?? 9;
+    if (sp.lvl < lo || sp.lvl > hi) c.no('bad', lo === hi ? `В эту вещь помещается заклинание ${lo} круга` : `В эту вещь помещается заклинание ${lo}–${hi} круга`);
+  } else if (sp.lvl !== act.scroll) c.no('bad', act.scroll ? `На этот свиток записывают заклинание ${act.scroll} круга` : 'На этот свиток записывают заговор');
   it.sp = cmd.spell;
   c.emit('item.write', { uid: it.uid, spell: cmd.spell });
   c.dirty();

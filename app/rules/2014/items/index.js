@@ -14,6 +14,7 @@ import { CURSE, PROPS } from './special.js';
 import { BUTTONS } from './buttons.js';
 import { campaignItems } from './campaign.js';
 import { MORE } from './more.js';
+import { LAST } from './last.js';
 import { BOXES } from './boxes.js';
 
 /**
@@ -43,6 +44,25 @@ const withMore = (list) => list.map((it) => {
   if (m.mods) out.mods = [...(it.mods || []), ...m.mods];
   if (m.acts) out.acts = [...(it.acts || []), ...m.acts];
   for (const k of /** @type {const} */ (['when', 'base', 'cat', 'weapon'])) if (m[k] !== undefined) out[k] = m[k];
+  if (!out.when && (out.mods || out.acts)) out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
+  return out;
+});
+
+/**
+ * Последние вещи без механики (этап И15, last.js): как withMore, плюс заряды (поле charges ложится в magic.charges)
+ * и base: null — у вещи своё оружие, основу выбирать не нужно.
+ * @param {any[]} list @returns {any[]}
+ */
+const withLast = (list) => list.map((it) => {
+  const m = LAST[it.id];
+  if (!m) return it;
+  const out = { ...it };
+  if (m.mods) out.mods = [...(it.mods || []), ...m.mods];
+  if (m.acts) out.acts = [...(it.acts || []), ...m.acts];
+  for (const k of /** @type {const} */ (['when', 'cat', 'weapon'])) if (m[k] !== undefined) out[k] = m[k];
+  if (m.base === null) delete out.base;
+  else if (m.base !== undefined) out.base = m.base;
+  if (m.charges) out.magic = { ...(it.magic || {}), charges: { ...(it.magic?.charges || {}), ...m.charges } };
   if (!out.when && (out.mods || out.acts)) out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
   return out;
 });
@@ -88,4 +108,4 @@ const withBox = (list) => list.map((it) => (BOXES[it.id] ? { ...it, box: BOXES[i
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
 
 /** @type {any[]} */
-export const items = withBox(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withMore(magicItems), ...campaignItems])));
+export const items = withBox(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])));

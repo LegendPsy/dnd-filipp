@@ -647,7 +647,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'grant', 'crit', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'crit', ...DO_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon'];
 
@@ -663,7 +663,7 @@ function act(r, path, a, ctx) {
   if (a.ab !== undefined && !a.spell) r.add(path + '.ab', 'ab у действия — только вместе со spell');
   if (a.ab !== undefined) oneOf(r, path + '.ab', a.ab, D.ABILITIES, 'характеристика');
   // своя Сл заклинания, наложенного из вещи («Огненный шар (Сл 15)» жезла); атака — hit
-  if (a.dc !== undefined && (!a.spell || !(isInt(a.dc) && a.dc >= 1))) r.add(path + '.dc', 'Сл числом — только вместе со spell');
+  if (a.dc !== undefined && (!(a.spell || a.store) || !(isInt(a.dc) && a.dc >= 1))) r.add(path + '.dc', 'Сл числом — только вместе со spell или store');
   if (!ID.test(a.id)) r.add(path + '.id', `id «${a.id}» не по форме`);
   time(r, path + '.cost', a.cost);
   if (a.cost === 'reaction' && a.when === undefined) r.add(path, 'у реакции должно быть when: на что она');
@@ -683,6 +683,12 @@ function act(r, path, a, ctx) {
   if (a.next && (a.cost !== 'auto' || !['my-hit', 'miss'].includes(a.when))) r.add(path + '.next', "заряд next — cost 'auto' и when 'my-hit' или 'miss'");
   if (a.next && a.after) r.add(path, 'next и after вместе нельзя');
   // свиток заклинания: круг 0–9, платит штукой вещи
+  if (a.store !== undefined) {
+    const st = a.store;
+    const lv = (/** @type {any} */ v) => v === undefined || (isInt(v) && v >= 0 && v <= 9);
+    if (!st || typeof st !== 'object' || !lv(st.max) || !lv(st.min) || !lv(st.lvl)) r.add(path + '.store', 'заклинание в вещи: {max?, min?, lvl?} — круги 0–9');
+    for (const k of Object.keys(st || {})) if (!['max', 'min', 'lvl', 'check', 'keep'].includes(k)) r.add(path + '.store', `лишнее поле ${k}`);
+  }
   if (a.scroll !== undefined) {
     if (!(isInt(a.scroll) && a.scroll >= 0 && a.scroll <= 9)) r.add(path + '.scroll', 'круг свитка 0–9');
     if (!(a.pay || []).some((/** @type {any} */ p) => p.item !== undefined)) r.add(path + '.scroll', 'свиток платит штукой вещи: pay [{item: 1}]');
