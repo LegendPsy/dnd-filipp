@@ -382,6 +382,129 @@
 .talk .tk-f-n { font: 700 13px/1.1 var(--f-title); }
 .talk .tk-f-v { font: 400 11px/1.2 var(--f-text); }
 
+
+/* ── «Бой» (образец 3-бой-итог-3): шапка с портретом, щитом КД и отменой на углах, хиты сердцем, раунд, монеты хода ── */
+.fight:not(.summon) { --f-text: var(--f-diary); --f-num: var(--f-diary); gap: 6px; }
+.ft-head { flex: none; display: grid; grid-template-columns: minmax(84px, 29%) minmax(0, 1fr); gap: 8px; }
+.ft-head .ch-pic { min-height: clamp(96px, 28vw, 124px); margin-bottom: 4px; }
+.ft-head .ch-mono { margin-bottom: 10px; }
+.ft-head .ch-pic .ft-ac {
+  position: absolute; right: -10px; bottom: -6px;
+  width: clamp(50px, 15vw, 62px); aspect-ratio: 297 / 360; min-height: 0;
+  padding: 0 0 9% !important; border: 0; border-radius: 0; box-shadow: none;
+  background: url('img/shield.webp') center / contain no-repeat;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  filter: drop-shadow(0 2px 2px rgba(30, 15, 5, .45));
+}
+.ft-head .ft-ac .tile-l { color: #e9dcc0; font: 500 clamp(6.5px, 1.8vw, 7.5px)/1.05 var(--f-text); text-align: center; width: 64%; }
+.ft-head .ft-ac .tile-v b { color: #fff4de; font: 700 clamp(16px, 5vw, 21px)/1 var(--f-num); }
+/* отмена: медный кружок со стрелкой на левом нижнем углу портрета, зеркально щиту */
+.ft-head .ft-undo {
+  position: absolute; left: -8px; bottom: -6px;
+  width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: none;
+  background: url('img/undo.webp') center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(30, 15, 5, .45));
+}
+.ft-head .ft-undo.is-quiet { opacity: .55; }
+.ft-head-r { min-width: 0; display: flex; flex-direction: column; gap: 5px; padding-right: 14px; }
+
+.fight:not(.summon) .ft-hp {
+  display: grid !important; grid-template-columns: 31px minmax(0, 1fr); grid-template-rows: 24px auto; align-items: center;
+  padding: 0 !important; min-height: 0; gap: 1px 0;
+  border: 0 !important; background: none !important; box-shadow: none !important;
+}
+.fight:not(.summon) .ft-heart {
+  grid-area: 1 / 1; z-index: 1; width: 31px; height: 28px; margin-right: -11px;
+  background: url('img/seal-heart.webp') center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(40, 10, 5, .45));
+}
+.fight:not(.summon) .ft-hp .hp-bar {
+  grid-area: 1 / 2; position: relative; height: 22px; margin: 0 0 0 -11px; border-radius: 2px; overflow: hidden;
+  background: var(--hp-track); box-shadow: inset 0 0 0 2px #7a5a33, inset 0 0 0 3px rgba(20, 10, 5, .6);
+}
+.fight:not(.summon) .ft-hp .hp-fill { position: absolute; inset: 3px auto 3px 3px; max-width: calc(100% - 6px); border-radius: 1px; background: var(--c-hp); }
+.fight:not(.summon) .ft-hp .tile-l, .fight:not(.summon) .ft-hp .tile-v { grid-area: 1 / 2; z-index: 1; color: #f4e2c6; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
+.fight:not(.summon) .ft-hp .tile-l { justify-self: start; margin-left: 10px; font: 500 12px/1 var(--f-text); }
+.fight:not(.summon) .ft-hp .tile-v { justify-self: end; margin-right: 8px; gap: 3px; align-items: baseline; }
+.fight:not(.summon) .ft-hp .tile-v b { color: #fff5e3; font: 700 15px/1 var(--f-num); }
+.fight:not(.summon) .ft-hp .tile-v small { color: #f4e2c6; font: 500 12px/1 var(--f-num); }
+.fight:not(.summon) .ft-hp .ft-hp-h { grid-area: 2 / 2; font: 400 10.5px/1.1 var(--f-text); color: var(--c-accent); text-align: center; }
+.fight:not(.summon) .ft-hp.is-zero .ft-death { grid-area: 1 / 2; justify-self: center; }
+.fight:not(.summon) .ft-hp.is-zero .tile-l, .fight:not(.summon) .ft-hp.is-zero .tile-v { display: none; }
+
+.fight:not(.summon) .ft-top { grid-template-columns: minmax(0, 1fr) 30px; gap: 4px; }
+.fight:not(.summon) .ft-turn {
+  min-height: 32px; padding: 2px 10px; justify-content: center; border-radius: 3px;
+  background: var(--card-bg); border: var(--frame); box-shadow: var(--card-shadow);
+}
+.fight:not(.summon) .ft-turn-t { display: flex; align-items: baseline; gap: 6px; }
+.fight:not(.summon) .ft-turn-n { font: 600 clamp(13px, 4vw, 16px)/1.1 var(--f-text); }
+.fight:not(.summon) .ft-turn-h { font: 400 clamp(11px, 3.3vw, 13px)/1.1 var(--f-text); }
+.fight:not(.summon) .ft-turn-h::before { content: '· '; }
+.fight:not(.summon) .ft-turn.is-idle { background: var(--card-bg); }
+.fight:not(.summon) .ft-turn.is-idle .ft-turn-n { color: var(--c-accent); }
+.fight:not(.summon) .ft-help { min-height: 30px; min-width: 30px; padding: 0; border-radius: 50%; background: var(--card-bg); border: var(--frame); }
+.fight:not(.summon) .ft-help b { font-size: 15px; }
+
+.fight:not(.summon) .ft-turn-t { white-space: nowrap; }
+.fight:not(.summon) .ft-turn.is-idle .ft-turn-h { display: none; }
+.skin-diary button.tk-slots { background: none !important; border: 0 !important; box-shadow: none !important; min-height: 0; }
+
+/* монеты хода: лицо со знаком — можно; потрачено — монета перевёрнута пустой стороной */
+.fight:not(.summon) .ft-coins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; justify-items: center; }
+.fight:not(.summon) .ft-gem {
+  width: clamp(44px, 13.5vw, 58px); height: auto; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
+  background: center / contain no-repeat; box-shadow: none;
+  filter: drop-shadow(0 2px 2px rgba(30, 15, 5, .4));
+}
+.fight:not(.summon) .ft-gem .cost { opacity: 0; }
+.fight:not(.summon) .ft-gem[data-gem="action"] { background-image: url('img/coin-action.webp'); }
+.fight:not(.summon) .ft-gem[data-gem="bonus"] { background-image: url('img/coin-bonus.webp'); }
+.fight:not(.summon) .ft-gem[data-gem="reaction"] { background-image: url('img/coin-reaction.webp'); }
+.fight:not(.summon) .ft-gem.is-spent { background-image: url('img/coin-back.webp'); }
+.fight:not(.summon) .ft-gem.is-spent .cost { opacity: 0; }
+
+/* «Действует»: строка с песочными часами */
+.fight:not(.summon) .ft-now {
+  flex: none; display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 34px; padding: 2px 10px;
+  border-radius: 3px; text-align: left;
+}
+.fight:not(.summon) .ft-now::before { content: ''; flex: none; width: 22px; height: 26px; background: url('img/hourglass.webp') center / contain no-repeat; }
+.fight:not(.summon) .ft-now .tile-l { font: 600 13px/1.1 var(--f-text); color: var(--c-ink); text-transform: none; letter-spacing: 0; }
+.fight:not(.summon) .ft-now .tile-l::after { content: ':'; }
+.fight:not(.summon) .ft-now-v { flex: 1; min-width: 0; font: 400 13px/1.15 var(--f-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fight:not(.summon) .ft-now-h { flex: none; font: 400 11px/1.1 var(--f-text); }
+
+/* блоки: заголовок с линией, карточки — рамки пергамента */
+.fight:not(.summon) .ft-bhead { min-height: 18px; }
+.fight:not(.summon) .ft-bhead > :first-child { font: 600 14px/1.1 var(--f-title); color: var(--c-ink); text-transform: none; letter-spacing: 0; }
+.fight:not(.summon) .ft-card { border-radius: 3px; padding: 4px 8px; }
+.fight:not(.summon) .ft-card-n { font: 500 13.5px/1.15 var(--f-text); }
+.fight:not(.summon) .ft-card-h { font: 400 11.5px/1.2 var(--f-text); }
+.fight:not(.summon) .ft-more-b { border-style: dashed; }
+.fight:not(.summon) .ft-more-b .ft-card-nm { font: 500 13.5px/1.1 var(--f-text); }
+
+/* низ: «Действия боя», «Случилось рядом», «Закончить ход» (красная) */
+.fight:not(.summon) .ft-foot { display: grid; grid-template-columns: repeat(var(--ft-foot-n, 1), minmax(0, 1fr)); gap: 6px; }
+.fight:not(.summon) .ft-basic { border-radius: 3px; min-height: 40px; padding: 4px 8px; gap: 6px; }
+.fight:not(.summon) .ft-basic > .cost { display: none; }
+.fight:not(.summon) .ft-basic::before { content: ''; flex: none; width: 24px; height: 24px; background: url('img/act-basic.webp') center / contain no-repeat; }
+.fight:not(.summon) .ft-around::before { background-image: url('img/hourglass.webp'); }
+.fight:not(.summon) .ft-basic-n { font: 600 13px/1.1 var(--f-text); }
+.fight:not(.summon) .ft-basic-h { font: 400 11px/1.2 var(--f-text); }
+.fight:not(.summon) .ft-end { background: var(--go-bg); border-color: rgba(60, 10, 5, .6); justify-content: center; }
+.fight:not(.summon) .ft-end::before { background-image: url('img/act-end.webp'); filter: invert(1) brightness(1.6) sepia(.3); }
+.fight:not(.summon) .ft-end .ft-basic-n { color: #fbeedd; }
+.fight:not(.summon) .ft-foot.is-two .ft-basic-h, .fight:not(.summon) .ft-foot.is-two .ft-basic-more { display: none; }
+.fight:not(.summon) .ft-foot.is-two .ft-basic { min-width: 0; padding: 3px 5px; gap: 4px; }
+.fight:not(.summon) .ft-foot.is-two .ft-basic::before { width: 20px; height: 20px; }
+.fight:not(.summon) .ft-foot.is-two .ft-basic-n { font-size: clamp(11px, 3.3vw, 13px); line-height: 1.05; overflow-wrap: anywhere; }
+@media (max-height: 700px) {
+  .ft-head .ch-pic { min-height: 88px; }
+  .fight:not(.summon) .ft-gem { width: 42px; }
+  .fight:not(.summon) .ft-now { min-height: 30px; }
+}
+
 /* ── шторка снизу: лист бумаги ── */
 .skin-diary .drawer { background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
 .skin-diary .mode-b.is-on { color: var(--mode-on-ink) !important; }
