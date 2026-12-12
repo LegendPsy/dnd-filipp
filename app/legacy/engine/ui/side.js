@@ -4,6 +4,7 @@ import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF } from './words.js';
 import { el, btn, modeRow, rerollOffer, addOffer, diceText } from './tabs/parts.js';
 import { formNow } from './form.js';
+import { historySheet } from './history.js';
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'adv-roll', 'other-roll', 'check', 'save'];
 const WHEN_TEXT = ({
     'fail-check': 'после проваленной проверки', 'fail-save': 'после проваленного спасброска', 'check-or-save': 'к проверке или спасброску',
@@ -98,7 +99,10 @@ export function mountSide(app, ctx) {
         else {
             const t = el('div', 'side-t');
             t.append(el('h2', 'side-title', 'Все броски'), el('div', 'side-sub', ((_c = ctx.hero.who) === null || _c === void 0 ? void 0 : _c.name) || ''));
-            head.append(t);
+            const hist = btn('side-hist', () => { close(); historySheet(ctx); });
+            hist.textContent = 'История';
+            hist.setAttribute('aria-label', 'История бросков');
+            head.append(t, hist);
         }
         body.append(head);
         body.append(modeRow(ctx, () => { draw(); fit(); }));

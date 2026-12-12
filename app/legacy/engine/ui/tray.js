@@ -6,7 +6,7 @@ const KIND = ({
     init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
 });
 const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
-export function mountTray(app) {
+export function mountTray(app, opts = {}) {
     const layer = document.createElement('div');
     layer.className = 'tray-layer';
     layer.hidden = true;
@@ -45,6 +45,7 @@ export function mountTray(app) {
     sum.addEventListener('click', () => { if (landed)
         close(); });
     function show(events) {
+        var _a;
         const rolls = events.filter((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
         if (!rolls.length || broken || (globalThis).APP_TRAY_OFF)
             return;
@@ -58,7 +59,7 @@ export function mountTray(app) {
                         : { colors: { floor: [46, 40, 60, 255], rim: [62, 54, 80, 255], corner: [0, 0, 0, 0] } }),
                 });
             }
-            catch (_a) {
+            catch (_b) {
                 broken = true;
                 layer.hidden = true;
                 return;
@@ -70,6 +71,7 @@ export function mountTray(app) {
         landed = false;
         sum.replaceChildren();
         sum.classList.remove('is-shown');
+        (_a = box.querySelector('.tray-hist')) === null || _a === void 0 ? void 0 : _a.remove();
         hint.textContent = 'Смахни кубики пальцем или просто нажми';
         layer.hidden = false;
         if (!open) {
@@ -91,6 +93,7 @@ export function mountTray(app) {
         });
     }
     function drawSum(rolls) {
+        var _a;
         sum.replaceChildren();
         for (const e of rolls) {
             const row = document.createElement('div');
@@ -101,6 +104,15 @@ export function mountTray(app) {
             row.append(Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(e.total) }));
             row.append(Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
             sum.append(row);
+        }
+        (_a = box.querySelector('.tray-hist')) === null || _a === void 0 ? void 0 : _a.remove();
+        if (opts.history) {
+            const h = document.createElement('button');
+            h.type = 'button';
+            h.className = 'tray-hist';
+            h.textContent = 'История бросков';
+            h.addEventListener('click', (ev) => { var _a; ev.stopPropagation(); close(); (_a = opts.history) === null || _a === void 0 ? void 0 : _a.call(opts); });
+            box.append(h);
         }
         sum.classList.add('is-shown');
     }

@@ -8,6 +8,8 @@ import { icon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
 import { askNeed, noLine } from './fight.js';
+import { loadOf } from '../../core/load.js';
+import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 const GROUPS = [
     { id: 'on', n: 'На себе и в руках' },
@@ -107,10 +109,7 @@ function weightOf(ctx, it) {
     return (recWeight(ctx, rec) / ((_a = rec.qty) !== null && _a !== void 0 ? _a : 1)) * ((_b = it.n) !== null && _b !== void 0 ? _b : 1);
 }
 export function carried(ctx) {
-    var _a, _b;
-    const items = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).reduce((s, it) => s + weightOf(ctx, it), 0);
-    const coinsN = Object.values(((_b = ctx.hero.bag) === null || _b === void 0 ? void 0 : _b.money) || {}).reduce((s, v) => s + v, 0);
-    return items + coinsN / 50;
+    return loadOf(ctx.hero, ctx.rules).lb;
 }
 function groupOf(ctx, it) {
     var _a;
@@ -232,6 +231,8 @@ function loadTile(ctx) {
         body: (box) => {
             say(box, `Нести можно до ${pounds(max)}: это Сила × 15. Больше нести нельзя. Толкать, тащить волоком или поднимать можно вдвое больше, ${pounds(max * 2)}, но, пока везёте больше, чем можете нести, скорость падает до 5 футов.`);
             say(box, 'Считается вес всех вещей в списке, и надетых тоже, и монет: пятьдесят штук весят фунт. Свои вещи веса не имеют: если вещь тяжёлая, скажите мастеру.');
+            say(box, 'Что лежит в сумке хранения или другом волшебном вместилище, веса не прибавляет: такое вместилище весит всегда одинаково.');
+            tipRow(ctx, box, ['carry', 'box']);
         },
     }));
     if (have > max)
@@ -327,15 +328,28 @@ function fillList(ctx, scroll) {
         scroll.append(el('p', 'bg-empty', 'Сумка пуста. Нажмите «Положить находку».'));
         return;
     }
+    const byUid = new Set(items.map((x) => x.uid));
+    const top = items.filter((it) => it.in === undefined || !byUid.has(it.in));
+    const put = (sec, it, depth) => {
+        const row = itemRow(ctx, it);
+        if (depth) {
+            row.classList.add('is-in');
+            row.style.setProperty('--in-depth', String(Math.min(depth, 3)));
+        }
+        sec.append(row);
+        for (const x of items)
+            if (x.in === it.uid && x !== it)
+                put(sec, x, depth + 1);
+    };
     for (const g of GROUPS) {
-        const mine = items.filter((it) => groupOf(ctx, it) === g.id);
+        const mine = top.filter((it) => groupOf(ctx, it) === g.id);
         if (!mine.length)
             continue;
         const sec = el('div', 'bg-group');
         sec.dataset.group = g.id;
         sec.append(el('h3', 'bg-gname', g.n));
         for (const it of mine)
-            sec.append(itemRow(ctx, it));
+            put(sec, it, 0);
         scroll.append(sec);
     }
 }
@@ -374,13 +388,24 @@ function iconOf(it, rec) {
     return (k)[rec.cat] || 'pack';
 }
 function tagOf(ctx, it, rec) {
-    var _a, _b;
+    var _a, _b, _c;
     if (it.hid)
         return it.mg === true ? 'волшебная, не изучено' : it.mg === false ? 'не волшебная, не изучено' : 'не изучено';
     if (it.eq !== undefined)
         return SLOT_WORDS[it.eq] || 'надето';
     if (it.comp !== undefined)
         return `для «${(_b = (_a = ctx.rules.spells.get(it.comp)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : it.comp}»`;
+    if (rec === null || rec === void 0 ? void 0 : rec.box) {
+        const b = loadOf(ctx.hero, ctx.rules).boxes[it.uid];
+        if (b && (b.n || b.lb))
+            return b.capN !== undefined ? `внутри ${num(b.n)} из ${num(b.capN)}` : b.cap !== undefined ? `внутри ${pounds(b.lb)} из ${pounds(b.cap)}` : `внутри ${num(b.n)} ${plural(b.n, 'вещь', 'вещи', 'вещей')}`;
+        return 'вместилище: можно класть вещи';
+    }
+    if (it.in !== undefined) {
+        const box = (((_c = ctx.hero.bag) === null || _c === void 0 ? void 0 : _c.items) || []).find((x) => x.uid === it.in);
+        if (box)
+            return `в «${nameOf(ctx, box)}»`;
+    }
     if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'pack')
         return `${rec.contains.length} ${plural(rec.contains.length, 'вещь', 'вещи', 'вещей')} внутри: нажмите, чтобы разобрать`;
     if (rec === null || rec === void 0 ? void 0 : rec.weapon)
@@ -603,7 +628,7 @@ export function textBlock(box, it, rec) {
     }
     box.append(wrap);
 }
-function itemSheet(ctx, uid) {
+export function itemSheet(ctx, uid) {
     const show = () => {
         var _a;
         const it = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).find((x) => x.uid === uid);
@@ -685,6 +710,7 @@ function itemSheet(ctx, uid) {
                     off.textContent = 'Снять и убрать в сумку';
                     box.append(off);
                 }
+                boxBlock(ctx, box, it, rec, show, out);
                 if (!it.hid)
                     curseBlock(ctx, box, it, rec, show, out);
                 if (!it.hid)
@@ -715,6 +741,49 @@ function itemSheet(ctx, uid) {
         });
     };
     show();
+}
+function boxBlock(ctx, box, it, rec, show, out) {
+    var _a, _b, _c;
+    const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
+    const load = loadOf(ctx.hero, ctx.rules);
+    const go = (cmd) => {
+        const r = ctx.play(cmd);
+        if (r.no) {
+            out.textContent = r.no.n;
+            return;
+        }
+        ctx.redraw();
+        show();
+    };
+    if (rec === null || rec === void 0 ? void 0 : rec.box) {
+        const b = load.boxes[it.uid];
+        const cap = rec.box.n !== undefined ? `влезает ${num(rec.box.n)} ${plural(rec.box.n, 'штука', 'штуки', 'штук')}${((_b = rec.box.cat) === null || _b === void 0 ? void 0 : _b.includes('ammo')) ? ' боеприпасов' : ''}`
+            : rec.box.lb !== undefined ? `влезает ${pounds(rec.box.lb)}` : '';
+        const inside = b && (b.n || b.lb) ? (rec.box.n !== undefined ? `внутри ${num(b.n)}` : `внутри ${pounds(b.lb)}`) : 'пока пусто';
+        say(box, [cap && `Вместилище: ${cap}${rec.box.vol ? ` (${rec.box.vol})` : ''}.`, `Сейчас ${inside}.`, rec.box.fixed ? 'Весит всегда одинаково: что внутри, веса не прибавляет.' : ''].filter(Boolean).join(' '));
+        if (b === null || b === void 0 ? void 0 : b.over)
+            say(box, 'Положено больше, чем влезает: выньте что-нибудь.');
+    }
+    if (it.eq !== undefined)
+        return;
+    const row = el('div', 'ft-types bg-boxes');
+    if (it.in !== undefined) {
+        const from = items.find((x) => x.uid === it.in);
+        const b = btn('ft-chip', () => go({ t: 'item.put', uid: it.uid }));
+        b.textContent = `Достать из «${from ? nameOf(ctx, from) : 'вместилища'}»`;
+        row.append(b);
+    }
+    for (const x of items) {
+        if (x === it || x.uid === it.in || !((_c = recOf(ctx, x)) === null || _c === void 0 ? void 0 : _c.box))
+            continue;
+        const b = btn('ft-chip', () => go({ t: 'item.put', uid: it.uid, into: x.uid }));
+        b.textContent = `В «${nameOf(ctx, x)}»`;
+        row.append(b);
+    }
+    if (row.children.length) {
+        box.append(el('h3', 'ft-h3', it.in !== undefined ? 'Где лежит' : 'Положить во вместилище'), row);
+        tipRow(ctx, box, ['box'], show);
+    }
 }
 export function facts(ctx, it, rec) {
     var _a, _b, _c, _d, _e;

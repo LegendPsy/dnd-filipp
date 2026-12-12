@@ -9,6 +9,8 @@ import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
 import { resFix, timeBlock } from '../fix.js';
+import { pinsRow } from '../pins.js';
+import { tipRow } from '../tips.js';
 export function mountCharacter(pane, ctx) {
     var _a, _b, _c, _d;
     const s = ctx.sheet;
@@ -21,6 +23,7 @@ export function mountCharacter(pane, ctx) {
         body: (b) => {
             say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
             say(b, 'Откуда: ' + acWhy(s));
+            tipRow(ctx, b, ['cover', 'crit']);
         },
     }));
     ac.setAttribute('aria-label', `Класс доспеха ${s.ac}`);
@@ -62,6 +65,7 @@ export function mountCharacter(pane, ctx) {
         right.append(extra);
     top.append(pic, right);
     grid.append(top);
+    grid.append(pinsRow(ctx, 'ch-pins'));
     fitLabels(right, '.ch-name, .ch-sub', '--who-fit', () => right.clientWidth - 22);
     fitLabels(vit, '.tile-l', '--tl-fit', (n) => (n.parentElement).clientWidth - 4);
     const abs = el('div', 'abs');
@@ -282,6 +286,7 @@ function restBtn(ctx) {
                 box.append(part);
             }
             timeBlock(ctx, box);
+            tipRow(ctx, box, ['short', 'long']);
         },
     }));
     b.append(icon('rest-long', 'rest-ic'), el('span', '', 'Отдых'));

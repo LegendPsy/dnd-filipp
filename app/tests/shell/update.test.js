@@ -115,7 +115,11 @@ test('новая версия приходит целиком, битая не �
   await waitReady(page);
   appendFileSync(join(COPY, 'skins/base/skin.css'), '\n/* v4 */\n');
   const v4 = deploy();
-  assert.equal(await checkUpdate(page), 'installed', 'v4 не установилась');
+  // Браузер может сам повторять установку битой v3 (шаг 2) как раз при открытии героя: такая попытка
+  // кончается 'redundant'. Тогда просим проверить ещё раз: нужна именно установка v4.
+  let v4state = await checkUpdate(page);
+  for (let i = 0; i < 2 && v4state === 'redundant'; i++) v4state = await checkUpdate(page);
+  assert.equal(v4state, 'installed', 'v4 не установилась');
   await page.waitForTimeout(1500);
   assert.equal(await shownVersion(page), v2, 'посреди игры версия не должна меняться');
   await page.reload();

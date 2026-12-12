@@ -8,6 +8,7 @@ import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF } from './words.js';
 import { el, btn, modeRow, rerollOffer, addOffer, diceText } from './tabs/parts.js';
 import { formNow } from './form.js';
+import { historySheet } from './history.js';
 
 /** Умения «на броски» из правил: преимущество на к20, кость к броску, переброс проваленного. */
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'adv-roll', 'other-roll', 'check', 'save'];
@@ -104,7 +105,11 @@ export function mountSide(app, ctx) {
     } else {
       const t = el('div', 'side-t');
       t.append(el('h2', 'side-title', 'Все броски'), el('div', 'side-sub', ctx.hero.who?.name || ''));
-      head.append(t);
+      // история бросков (идея 3): в шапке справа, высоту списка не отнимает
+      const hist = btn('side-hist', () => { close(); historySheet(ctx); });
+      hist.textContent = 'История';
+      hist.setAttribute('aria-label', 'История бросков');
+      head.append(t, hist);
     }
     body.append(head);
     body.append(modeRow(ctx, () => { draw(); fit(); }));

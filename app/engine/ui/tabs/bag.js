@@ -13,6 +13,8 @@ import { icon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
 import { askNeed, noLine } from './fight.js';
+import { loadOf } from '../../core/load.js';
+import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 
 /** Группы списка: что на себе, потом по смыслу. */
@@ -139,12 +141,9 @@ function weightOf(ctx, it) {
   return (recWeight(ctx, rec) / (rec.qty ?? 1)) * (it.n ?? 1);
 }
 
-/** Сколько всего несёт герой, в фунтах. @param {any} ctx */
+/** Сколько всего несёт герой, в фунтах: ядро (core/load.js) — вещи, монеты, волшебные вместилища не тянут. @param {any} ctx */
 export function carried(ctx) {
-  const items = (ctx.hero.bag?.items || []).reduce((s, /** @type {any} */ it) => s + weightOf(ctx, it), 0);
-  // монеты: 50 штук весят фунт (Книга игрока, «Монеты»)
-  const coinsN = Object.values(ctx.hero.bag?.money || {}).reduce((s, /** @type {number} */ v) => s + v, 0);
-  return items + coinsN / 50;
+  return loadOf(ctx.hero, ctx.rules).lb;
 }
 
 /** В какую группу списка. @param {any} ctx @param {any} it */
@@ -265,6 +264,8 @@ function loadTile(ctx) {
     body: (box) => {
       say(box, `Нести можно до ${pounds(max)}: это Сила × 15. Больше нести нельзя. Толкать, тащить волоком или поднимать можно вдвое больше, ${pounds(max * 2)}, но, пока везёте больше, чем можете нести, скорость падает до 5 футов.`);
       say(box, 'Считается вес всех вещей в списке, и надетых тоже, и монет: пятьдесят штук весят фунт. Свои вещи веса не имеют: если вещь тяжёлая, скажите мастеру.');
+      say(box, 'Что лежит в сумке хранения или другом волшебном вместилище, веса не прибавляет: такое вместилище весит всегда одинаково.');
+      tipRow(ctx, box, ['carry', 'box']);
     },
   }));
   if (have > max) b.classList.add('is-over');
@@ -365,13 +366,23 @@ function fillList(ctx, scroll) {
     scroll.append(el('p', 'bg-empty', 'Сумка пуста. Нажмите «Положить находку».'));
     return;
   }
+  // вещь во вместилище показывается под ним, со сдвигом (идея 8); вместилища, которого нет, не бывает (ядро снимает in)
+  const byUid = new Set(items.map((/** @type {any} */ x) => x.uid));
+  const top = items.filter((/** @type {any} */ it) => it.in === undefined || !byUid.has(it.in));
+  /** @param {HTMLElement} sec @param {any} it @param {number} depth */
+  const put = (sec, it, depth) => {
+    const row = itemRow(ctx, it);
+    if (depth) { row.classList.add('is-in'); row.style.setProperty('--in-depth', String(Math.min(depth, 3))); }
+    sec.append(row);
+    for (const x of items) if (x.in === it.uid && x !== it) put(sec, x, depth + 1);
+  };
   for (const g of GROUPS) {
-    const mine = items.filter((/** @type {any} */ it) => groupOf(ctx, it) === g.id);
+    const mine = top.filter((/** @type {any} */ it) => groupOf(ctx, it) === g.id);
     if (!mine.length) continue;
     const sec = el('div', 'bg-group');
     sec.dataset.group = g.id;
     sec.append(el('h3', 'bg-gname', g.n));
-    for (const it of mine) sec.append(itemRow(ctx, it));
+    for (const it of mine) put(sec, it, 0);
     scroll.append(sec);
   }
 }
@@ -412,6 +423,15 @@ function tagOf(ctx, it, rec) {
   if (it.hid) return it.mg === true ? 'волшебная, не изучено' : it.mg === false ? 'не волшебная, не изучено' : 'не изучено';
   if (it.eq !== undefined) return SLOT_WORDS[it.eq] || 'надето';
   if (it.comp !== undefined) return `для «${ctx.rules.spells.get(it.comp)?.n ?? it.comp}»`;
+  if (rec?.box) {
+    const b = loadOf(ctx.hero, ctx.rules).boxes[it.uid];
+    if (b && (b.n || b.lb)) return b.capN !== undefined ? `внутри ${num(b.n)} из ${num(b.capN)}` : b.cap !== undefined ? `внутри ${pounds(b.lb)} из ${pounds(b.cap)}` : `внутри ${num(b.n)} ${plural(b.n, 'вещь', 'вещи', 'вещей')}`;
+    return 'вместилище: можно класть вещи';
+  }
+  if (it.in !== undefined) {
+    const box = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === it.in);
+    if (box) return `в «${nameOf(ctx, box)}»`;
+  }
   if (rec?.cat === 'pack') return `${rec.contains.length} ${plural(rec.contains.length, 'вещь', 'вещи', 'вещей')} внутри: нажмите, чтобы разобрать`;
   if (rec?.weapon) return `${dice(rec.weapon.d)} ${(DAMAGE[rec.weapon.t] || '').toLowerCase()}`;
   if (rec?.armor && rec.cat === 'armor') return `Класс Доспеха ${rec.armor.ac}${rec.armor.dex === true ? ' + Ловкость' : rec.armor.dex ? ' + Ловкость, не больше 2' : ''}`;
@@ -636,7 +656,7 @@ export function textBlock(box, it, rec) {
 }
 
 /** Шторка вещи: что это, число, кнопки. */
-function itemSheet(ctx, uid) {
+export function itemSheet(ctx, uid) {
   const show = () => {
     const it = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === uid);
     // вещь только что использована целиком: покажем, что вышло, а не закроем шторку молча
@@ -705,6 +725,7 @@ function itemSheet(ctx, uid) {
           box.append(off);
         }
 
+        boxBlock(ctx, box, it, rec, show, out);
         if (!it.hid) curseBlock(ctx, box, it, rec, show, out);
         if (!it.hid) useBlock(ctx, box, it, rec, show, out);
         if (!it.hid) bookBlock(ctx, box, it, rec, show, out);
@@ -729,6 +750,49 @@ function itemSheet(ctx, uid) {
     });
   };
   show();
+}
+
+/**
+ * Вместилища (идея 8 из сравнения с Foundry): что внутри и сколько влезает; положить вещь в рюкзак или сумку хранения, достать.
+ * @param {any} ctx @param {HTMLElement} box @param {any} it @param {any} rec @param {() => void} show @param {HTMLElement} out
+ */
+function boxBlock(ctx, box, it, rec, show, out) {
+  /** @type {any[]} */
+  const items = ctx.hero.bag?.items || [];
+  const load = loadOf(ctx.hero, ctx.rules);
+  /** @param {any} cmd */
+  const go = (cmd) => {
+    const r = ctx.play(cmd);
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw(); show();
+  };
+  // само вместилище: сколько внутри
+  if (rec?.box) {
+    const b = load.boxes[it.uid];
+    const cap = rec.box.n !== undefined ? `влезает ${num(rec.box.n)} ${plural(rec.box.n, 'штука', 'штуки', 'штук')}${rec.box.cat?.includes('ammo') ? ' боеприпасов' : ''}`
+      : rec.box.lb !== undefined ? `влезает ${pounds(rec.box.lb)}` : '';
+    const inside = b && (b.n || b.lb) ? (rec.box.n !== undefined ? `внутри ${num(b.n)}` : `внутри ${pounds(b.lb)}`) : 'пока пусто';
+    say(box, [cap && `Вместилище: ${cap}${rec.box.vol ? ` (${rec.box.vol})` : ''}.`, `Сейчас ${inside}.`, rec.box.fixed ? 'Весит всегда одинаково: что внутри, веса не прибавляет.' : ''].filter(Boolean).join(' '));
+    if (b?.over) say(box, 'Положено больше, чем влезает: выньте что-нибудь.');
+  }
+  if (it.eq !== undefined) return;
+  const row = el('div', 'ft-types bg-boxes');
+  if (it.in !== undefined) {
+    const from = items.find((x) => x.uid === it.in);
+    const b = btn('ft-chip', () => go({ t: 'item.put', uid: it.uid }));
+    b.textContent = `Достать из «${from ? nameOf(ctx, from) : 'вместилища'}»`;
+    row.append(b);
+  }
+  for (const x of items) {
+    if (x === it || x.uid === it.in || !recOf(ctx, x)?.box) continue;
+    const b = btn('ft-chip', () => go({ t: 'item.put', uid: it.uid, into: x.uid }));
+    b.textContent = `В «${nameOf(ctx, x)}»`;
+    row.append(b);
+  }
+  if (row.children.length) {
+    box.append(el('h3', 'ft-h3', it.in !== undefined ? 'Где лежит' : 'Положить во вместилище'), row);
+    tipRow(ctx, box, ['box'], show);
+  }
 }
 
 /** Цифры вещи списком: цена, вес, урон, свойства, Класс Доспеха, что внутри. @param {any} ctx @param {any} it @param {any} rec */

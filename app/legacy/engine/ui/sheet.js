@@ -9,6 +9,7 @@ import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountTray } from './tray.js';
+import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
@@ -48,7 +49,7 @@ export function mountSheet(root, opts) {
     app.append(head, pane, bar);
     root.append(app);
     const drawer = createDrawer(app);
-    const tray = mountTray(app);
+    const tray = mountTray(app, { history: () => historySheet(ctx) });
     const tabBtns = {};
     for (const t of TABS) {
         const b = document.createElement('button');
@@ -83,7 +84,7 @@ export function mountSheet(root, opts) {
         setAdv(v) { adv = v; draw(); },
         play(cmd) {
             var _a;
-            const r = play(j, cmd, rules);
+            const r = play(j, cmd, rules, { now: Date.now() });
             if (!r.no) {
                 j = r.journal;
                 if (cmd.t === 'undo')
