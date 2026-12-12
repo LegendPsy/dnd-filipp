@@ -486,7 +486,8 @@ export function createTray3d(canvas, opts = {}) {
             const inRow = Math.min(perRow, list.length - row * perRow);
             const col = i - row * perRow;
             const x1 = clamp(cx + (col - (inRow - 1) / 2) * R0 * 2.5 + (rand() - 0.5) * R0 * 0.4, A.x0 + r, A.x1 - r);
-            const y1 = clamp(A.y1 - R0 * 1.9 - (rows - 1 - row) * R0 * 2.4, A.y0 + r, A.y1 - r);
+            const yb = Math.min(A.y1 - R0 * 1.9, A.y0 + (A.y1 - A.y0) * 0.76);
+            const y1 = clamp(yb - (rows - 1 - row) * R0 * 2.4, A.y0 + r, A.y1 - r);
             const M0 = quatToMat(randomQuat());
             d.M = Float64Array.from(M0);
             d.state = 'in';
@@ -495,6 +496,14 @@ export function createTray3d(canvas, opts = {}) {
             d.z = H + r + 30;
             d.out = { t: 0, x0: x1 + (rand() - 0.5) * 30, y0: d.y, z0: d.z, x1, y1, z1: 0, M0, ax: norm([rand() - 0.5, -1, rand() * 0.4]) };
             d.out.z1 = handZ(d);
+            if (o.ready) {
+                d.state = 'hand';
+                d.out = null;
+                d.x = x1;
+                d.y = y1;
+                d.z = handZ(d);
+                d.hand = { tx: x1, ty: y1, vx: 0, vy: 0, vz: 0, w: [0, 0, 0] };
+            }
             made.push(d);
         });
         dice.push(...made);
@@ -983,6 +992,8 @@ export function createTray3d(canvas, opts = {}) {
     function resize() {
         var _a;
         const r = canvas.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2)
+            return;
         W = Math.max(1, r.width);
         Hh = Math.max(1, r.height);
         dpr = (_a = opts.dpr) !== null && _a !== void 0 ? _a : Math.min(2, window.devicePixelRatio || 1);
@@ -1006,6 +1017,20 @@ export function createTray3d(canvas, opts = {}) {
         throw: throwDice,
         hold,
         gather,
+        clear() {
+            if (held) {
+                held.resolve([]);
+                held = null;
+            }
+            group = null;
+            grip = null;
+            for (const fl of flights)
+                fl.resolve([]);
+            flights.length = 0;
+            dice = [];
+            draw();
+        },
+        fit: resize,
         setTilt(deg) {
             tiltDeg = deg;
             camera();

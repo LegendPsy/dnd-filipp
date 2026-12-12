@@ -92,7 +92,7 @@ for (const ph of PHONES) {
   });
 }
 
-test('окно бросков: нажатие без смахивания — рука бросает сама, грань = ядру', async () => {
+test('окно бросков: нажатие без смахивания — рука бросает сама, грань = ядру; следующее открытие — готовый лоток', async () => {
   const ctx = await browser.newContext({ ...PHONES[2].options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
@@ -107,6 +107,20 @@ test('окно бросков: нажатие без смахивания — р
   // окно закрыто нажатием мимо лотка
   await page.mouse.click(5, 5);
   await page.waitForFunction(() => !document.querySelector('.tray-layer.is-open'));
+  // закрылось — лоток сброшен сразу, а не при следующем открытии
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.tray-layer')).hidden);
+  assert.equal((await page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice)).length, 0, 'лоток пуст после закрытия');
+  // следующий бросок: лоток открывается готовым, кубик сразу в руке внизу посередине (не в углу, без уборки старых)
+  await page.locator('.side-r[data-skill="acrobatics"]').click();
+  const next = await page.evaluate(() => {
+    const t = /** @type {any} */ (window).APP_TRAY;
+    const c = /** @type {HTMLElement} */ (document.querySelector('.tray-cv')).getBoundingClientRect();
+    return { dice: t.dice, w: c.width, h: c.height };
+  });
+  assert.equal(next.dice.length, 1, 'только новый кубик');
+  assert.equal(next.dice[0].state, 'hand', 'сразу в руке');
+  assert.ok(Math.abs(next.dice[0].x - next.w / 2) < next.w * 0.15, 'посередине: ' + JSON.stringify(next));
+  assert.ok(next.dice[0].y > next.h * 0.6 && next.dice[0].y < next.h * 0.85, 'внизу: ' + JSON.stringify(next));
   assert.deepEqual(errors, []);
   await ctx.close();
 });
