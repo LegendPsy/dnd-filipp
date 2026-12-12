@@ -599,3 +599,78 @@
 .skin-diary .summon .sm-bar { position: relative; height: 10px; margin: 1px 0; border-radius: 1px; overflow: hidden; background: var(--hp-track); box-shadow: inset 0 0 0 1.5px #7a5a33; }
 .skin-diary .summon .sm-bar .hp-fill { position: absolute; inset: 2px auto 2px 2px; max-width: calc(100% - 4px); height: auto; border-radius: 0; background: var(--c-hp); }
 .skin-diary .summon .sm-hp b { font: 700 16px/1 var(--f-num); }
+
+/* ── «Предметы» (образец 6-предметы-итог): табличка, кошелёк монетами, «Положить находку» сургучом, вещи в два столбика ── */
+.bag { --f-text: var(--f-diary); --f-num: var(--f-diary); gap: 6px; }
+.bg-top { gap: 5px; }
+.bg-plaque {
+  margin: 0 auto; padding: 6px 34px 8px; background: url('img/plaque.webp') center / 100% 100% no-repeat;
+  font: 700 clamp(19px, 6vw, 24px)/1.1 var(--f-title); color: var(--c-ink);
+}
+.skin-diary .bg-sums { display: flex; gap: 6px; }
+.skin-diary .bg-money { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 4px 6px; border-radius: 3px; }
+.bg-purse { flex: none; width: clamp(28px, 8.5vw, 38px); height: clamp(28px, 8.5vw, 38px); background: url('img/purse.webp') center / contain no-repeat; }
+.bg-cn { display: flex; align-items: center; gap: 3px; min-width: 0; flex: 1 1 0; }
+.bg-cn-ic { flex: none; width: clamp(20px, 6vw, 28px); height: clamp(20px, 6vw, 28px); background: center / contain no-repeat; }
+.bg-cn-gp .bg-cn-ic { background-image: url('img/coin-gp.webp'); }
+.bg-cn-sp .bg-cn-ic { background-image: url('img/coin-sp.webp'); }
+.bg-cn-cp .bg-cn-ic { background-image: url('img/coin-cp.webp'); }
+.bg-cn-t { display: grid; gap: 1px; min-width: 0; }
+.bg-cn-t small { font: 400 clamp(8.5px, 2.5vw, 10px)/1 var(--f-text); color: var(--c-ink-soft); }
+.bg-cn-t b { font: 700 clamp(13px, 4vw, 16px)/1 var(--f-num); color: var(--c-ink); }
+.skin-diary .bg-money .bg-sum-h { flex-basis: 100%; font-size: 11px; }
+.skin-diary .bg-add {
+  flex: none; display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 2px; border-radius: 3px; min-height: 0;
+  max-width: 34%; font: 500 clamp(10.5px, 3.1vw, 12.5px)/1.1 var(--f-text) !important; color: var(--c-ink) !important;
+}
+.skin-diary .bg-add-plus { flex: none; width: clamp(30px, 9vw, 38px); height: clamp(30px, 9vw, 38px); background: url('img/seal-plus.webp') center / contain no-repeat; font-size: 0; }
+.skin-diary .bg-load { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 0 8px; padding: 2px 4px; border: 0; background: none; box-shadow: none; }
+.skin-diary .bg-load .bg-sum-l { text-transform: none; letter-spacing: 0; font-size: 11px; }
+.skin-diary .bg-load .bg-sum-v b { font: 600 12px/1 var(--f-num); color: var(--c-ink); }
+.skin-diary .bg-load .bg-sum-v small { font-size: 11px; }
+.skin-diary .bg-load .bg-bar { margin: 0; height: 5px; border-radius: 1px; box-shadow: inset 0 0 0 1px #7a5a33; }
+.skin-diary .bg-lhead { display: none; }
+.skin-diary .bg-scroll { gap: 6px; }
+.skin-diary .bg-group { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.skin-diary .bg-gname {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 2px 0 0;
+  font: 700 15px/1.1 var(--f-title); color: var(--c-ink); text-transform: none; letter-spacing: 0;
+}
+.skin-diary .bg-gname::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(80, 52, 28, .6), rgba(80, 52, 28, .1)); }
+.skin-diary .bg-it { gap: 5px; padding: 3px 5px; min-height: 42px; border-radius: 3px; justify-content: flex-start; }
+.bg-ic {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgba(60, 38, 20, .7);
+  background: rgba(255, 248, 228, .4) center / 76% no-repeat;
+}
+.skin-diary .bg-it-t { flex: 1; }
+.skin-diary .bg-it-n { font: 500 clamp(11.5px, 3.4vw, 13px)/1.15 var(--f-text); overflow-wrap: anywhere; hyphens: auto; }
+.skin-diary .bg-it-h { font: 400 10px/1.15 var(--f-text); }
+.skin-diary .bg-it-w { display: none; }
+.skin-diary .bg-it-q {
+  display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 3px; border-radius: 12px;
+  border: 1.5px solid rgba(60, 38, 20, .7); font: 600 12px/1 var(--f-num); color: var(--c-ink);
+}
+.skin-diary .bg-it.is-hid .bg-it-q { background: url('img/seal.webp') center / contain no-repeat; border: 0; color: transparent; position: relative; }
+.skin-diary .bg-it.is-hid .bg-it-q::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; color: #fbecd5; font: 700 13px/1 var(--f-num); }
+.it-bow { background-image: url('img/it-bow.webp'); }
+.it-sword { background-image: url('img/it-sword.webp'); }
+.it-armor { background-image: url('img/it-armor.webp'); }
+.it-shield { background-image: url('img/it-shield.webp'); }
+.it-ammo { background-image: url('img/it-ammo.webp'); }
+.it-potion { background-image: url('img/it-potion.webp'); }
+.it-focus { background-image: url('img/it-focus.webp'); }
+.it-tool { background-image: url('img/it-tool.webp'); }
+.it-pack { background-image: url('img/it-pack.webp'); }
+.it-chest { background-image: url('img/it-chest.webp'); }
+.it-gem { background-image: url('img/it-gem.webp'); }
+.it-art { background-image: url('img/it-art.webp'); }
+.it-trinket { background-image: url('img/it-trinket.webp'); }
+.it-wondrous { background-image: url('img/it-wondrous.webp'); }
+.it-rod { background-image: url('img/it-rod.webp'); }
+.it-wand { background-image: url('img/it-wand.webp'); }
+.it-ring { background-image: url('img/it-ring.webp'); }
+.it-staff { background-image: url('img/it-staff.webp'); }
+.it-scroll { background-image: url('img/it-scroll.webp'); }
+.it-clothes { background-image: url('img/it-clothes.webp'); }
+.it-gear { background-image: url('img/it-gear.webp'); }
+@media (max-width: 400px) { .bg-purse { display: none; } }
