@@ -1204,12 +1204,13 @@ function summonSheet(s, rules, varsFor, problems) {
     for (const a of x[k] || []) {
       if (a.multi) continue;
       const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : a.cost;
-      const dmg = (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => ({ d: dice(plus && i === 0 ? `${d.d} + pb` : d.d), t: sub(d.t) }));
+      const extra = (plus ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '');
+      const dmg = (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => ({ d: dice(extra && i === 0 ? `${d.d}${extra}` : d.d), t: sub(d.t) }));
       if (a.atk) {
         attacks.push({
           with: a.id, n: a.n, cost,
           range: a.atk.startsWith('melee') ? 'melee' : 'ranged', feet: a.reach ?? a.range,
-          hit: (num(a.hit) ?? 0) + plus, dmg, inMulti: !!multi?.multi.some((/** @type {any} */ m) => m.a === a.id), note: a.note,
+          hit: (num(a.hit) ?? 0) + plus + (s.add !== undefined ? (num(s.add) ?? 0) : 0), dmg, inMulti: !!multi?.multi.some((/** @type {any} */ m) => m.a === a.id), note: a.note,
         });
       } else {
         /** @type {any} */
@@ -1235,7 +1236,10 @@ function summonSheet(s, rules, varsFor, problems) {
     speed: x.speed, scores, mod, saves, skills, senses, langs: x.langs || [],
     res: list(x.res), imm: list(x.imm), vuln: list(x.vuln), cimm: x.cimm || [],
     cond: s.cond || [],
-    traits: (x.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note })),
+    traits: (x.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note, ...(t.prop ? { prop: Object.keys(t.prop)[0] } : {}) })),
+    // общие свойства, которые ядро считает само (сопротивление немагическому, сопротивление магии, натиск …)
+    props: Object.assign({}, ...(x.traits || []).filter((/** @type {any} */ t) => t.prop).map((/** @type {any} */ t) => t.prop)),
+    noHarm: !!x.noHarm, made: !!x.made, ctrl: s.ctrl, wild: !!s.wild,
     attacks, acts,
     multi: multi ? { id: multi.id, n: multi.n, list: multi.multi.map((/** @type {any} */ m) => ({ a: m.a, n: Math.floor(num(m.n) ?? 1) })) } : null,
     turn: s.ride ? 'my-turn' : s.turn ?? 'after-me', order: s.ride ? 'none' : s.order ?? 'none',

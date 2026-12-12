@@ -872,6 +872,8 @@ function needWord(ctx, f, v) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     if (f === 'self')
         return v ? 'На себя' : 'На другое существо';
+    if (f === 'renew')
+        return v ? 'Продлить власть' : 'Поднять новых';
     if (f === 'how')
         return v === 'prone' ? 'Сбить с ног' : v === 'push' ? 'Оттолкнуть на 5 футов' : String(v);
     if (v === true)

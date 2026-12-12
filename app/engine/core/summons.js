@@ -44,6 +44,7 @@ import { average } from '../format/formula.js';
 import { makeSubst } from './mods.js';
 import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
+import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -97,8 +98,34 @@ export function hasFeat(c, id) {
 export function summonMeta(sum) {
   /** @type {any} */
   const out = {};
-  for (const k of ['kind', 'group', 'pb', 'hpMin', 'atks']) if (sum[k] !== undefined) out[k] = sum[k];
+  for (const k of ['kind', 'group', 'pb', 'hpMin', 'atks', 'add']) if (sum[k] !== undefined) out[k] = sum[k];
   return out;
+}
+
+/**
+ * Общие свойства существа (traits[].prop, dict.CREATURE_PROPS): сопротивление немагическому оружию, сопротивление магии,
+ * магическое оружие, стойкость нежити, натиск, взрыв при смерти, кровавое бешенство, раскалённое тело.
+ * @param {any} x существо @returns {any}
+ */
+export function propsOf(x) {
+  /** @type {any} */
+  const out = {};
+  for (const t of x?.traits || []) if (t.prop) Object.assign(out, t.prop);
+  return out;
+}
+
+/** Срок власти над призванным (Восставший труп — 24 часа; Планарные узы — по кругу ячейки). @param {any} ctrl @param {number} slot */
+function ctrlFor(ctrl, slot) {
+  if (typeof ctrl === 'string') return ctrl;
+  let best;
+  let at = -1;
+  for (const [k, v] of Object.entries(ctrl || {})) if (slot >= Number(k) && Number(k) > at) [best, at] = [v, Number(k)];
+  return best;
+}
+
+/** Призванные этим заклинанием, над которыми власть ещё держится (ctrl). @param {Ctx} c @param {string} via */
+function ruled(c, via) {
+  return (c.st.sum || []).filter((/** @type {any} */ s) => s.via === via && s.ctrl !== undefined);
 }
 
 const SIZE_ORDER = Object.keys(D.SIZES);
@@ -111,8 +138,9 @@ export function looseRule(c, via) {
 /** Существа на выбор: вид, подвид, размер и ПО не выше cap. @param {Ctx} c @param {any} sum @param {number} cap */
 function fromList(c, sum, cap) {
   const big = sum.from.size !== undefined ? SIZE_ORDER.indexOf(sum.from.size) : SIZE_ORDER.length;
+  const types = /** @type {string[]} */ ([]).concat(sum.from.type);
   return [...c.rules.creatures.values()]
-    .filter((/** @type {any} */ x) => x.type === sum.from.type && (sum.from.sub === undefined || x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
+    .filter((/** @type {any} */ x) => types.includes(x.type) &&(sum.from.sub === undefined || x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
     .map((/** @type {any} */ x) => x.id);
 }
 
@@ -127,15 +155,31 @@ function crWord(cr) {
  * Что призывается (до оплаты: если игрок не выбрал существо или выбор существа — отказ need, ничего не тратится).
  * creature — одно существо или список на выбор; from + table — выбор по виду и показателю опасности
  * (Призыв животных: одно ПО 2, два ПО 1, четыре ПО 1/2, восемь ПО 1/4; ×mul от ячейки).
- * @param {Ctx} c @param {any} sum запись summon @param {any} opts {creature?, pick?} @param {any} owner @param {Record<string, number>} more
- * @returns {{creature:string, n:number, pick?:Record<string,string>, roll?:boolean}}
+ * by — строки «какое существо и сколько» ({creature, n, min}): Восставший труп (скелет или зомби, 1 + 2 за круг выше 3),
+ * Оживление вещей (крошечных и маленьких 10, средних 5 …), Сотворение нежити (вурдалаки и мумии — с круга min).
+ * renew — продлить власть над прежними вместо новых (Восставший труп: до 4 + 2 за круг выше 3): спросит, если есть над кем.
+ * @param {Ctx} c @param {any} sum запись summon @param {any} opts {creature?, pick?, renew?} @param {any} owner @param {Record<string, number>} more
+ * @param {string} [via] чем призван (для продления власти)
+ * @returns {{creature:string, n:number, pick?:Record<string,string>, roll?:boolean, renew?:boolean}}
  */
-export function summonPlan(c, sum, opts, owner, more) {
+export function summonPlan(c, sum, opts, owner, more, via) {
   const rules = c.rules;
   // сколько и какой силы — решает бросок после оплаты (summonRoll), кого — следующая команда summon.add
   if (sum.roll) return { creature: '', n: 0, roll: true };
+  if (sum.renew !== undefined && via) {
+    const mine = ruled(c, via);
+    if (mine.length && opts.renew === undefined) {
+      c.no('need', `Поднять новых или продлить власть над прежними (${mine.length})?`, { need: { field: 'renew', n: 'Продлить власть над прежними', from: [false, true] } });
+    }
+    if (opts.renew === true) {
+      if (!mine.length) c.no('none', 'Продлевать некого: сейчас под твоей властью никого нет. Подними новых');
+      return { creature: '', n: Math.max(0, Math.floor(c.num(sum.renew, owner, more))), renew: true };
+    }
+  }
+  /** @type {any[]|null} */
+  const rows = sum.by ? sum.by.filter((/** @type {any} */ r) => (r.min ?? 0) <= (more.slot ?? 0)) : null;
   /** @type {string[]|null} */
-  let list = sum.creature ? /** @type {string[]} */ ([]).concat(sum.creature) : null;
+  let list = rows ? rows.flatMap((/** @type {any} */ r) => /** @type {string[]} */ ([]).concat(r.creature)) : sum.creature ? /** @type {string[]} */ ([]).concat(sum.creature) : null;
   // облики, которые даёт умение героя (Договор цепи: бес, псевдодракон, квазит, спрайт)
   if (list) for (const m of sum.more || []) if (hasFeat(c, m.has)) list = [...list, ...[].concat(m.creature)];
   /** @type {string|undefined} */
@@ -155,6 +199,11 @@ export function summonPlan(c, sum, opts, owner, more) {
   }
   const x = rules.creatures.get(id);
   let n = sum.n !== undefined ? c.num(sum.n, owner, more) : 1;
+  if (rows) {
+    const row = rows.find((/** @type {any} */ r) => /** @type {string[]} */ ([]).concat(r.creature).includes(id));
+    n = Math.floor(c.num(row.n, owner, more));
+    if (n < 1) c.no('bad-creature', `«${x.n}» этой ячейкой не призвать: нужна ячейка выше`);
+  }
   if (sum.table) {
     // строка таблицы: самое большое число существ, которым это существо по силам
     const rows = sum.table.filter((/** @type {any} */ t) => (x.cr ?? 0) <= t.cr);
@@ -220,7 +269,7 @@ export function summonRoll(c, sum, via, owner, more, meta) {
  * fresh — прежние призванные тем же заклинанием или умением уходят (второй стальной защитник, новый фамильяр).
  * group — одновременно один из группы: прежний уходит (скакун и высший скакун).
  * @param {{creature:string, n?:number, via:string, slot?:number, cls?:string, pick?:Record<string,string>, turn?:string, order?:string, thp?:number, hp?:number, opts?:any, fresh?:boolean,
- *   kind?:string, group?:string, as?:string, pb?:boolean, hpMin?:any, atks?:any}} o
+ *   kind?:string, group?:string, as?:string, pb?:boolean, hpMin?:any, atks?:any, add?:any, ctrl?:string}} o
  */
 export function putSummons(c, o) {
   const x = c.rules.creatures.get(o.creature);
@@ -239,7 +288,7 @@ export function putSummons(c, o) {
   if (turn !== TURN_DEFAULT) proto.turn = turn;
   if (order !== ORDER_DEFAULT) proto.order = order;
   if (o.opts) proto.opts = o.opts;
-  for (const k of /** @type {const} */ (['kind', 'group', 'as', 'pb', 'hpMin', 'atks'])) if (o[k] !== undefined) proto[k] = o[k];
+  for (const k of /** @type {const} */ (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'ctrl'])) if (o[k] !== undefined) proto[k] = o[k];
   if (looseRule(c, o.via)?.start) proto.loose = true;
   if (o.kind === 'familiar') {
     if (hasFeat(c, 'pact-of-the-chain')) proto.chain = true;
@@ -268,6 +317,43 @@ export function putSummons(c, o) {
   c.out.uids = uids;
   c.dirty();
   return uids;
+}
+
+/**
+ * Призыв заклинанием или умением после оплаты: бросок призыва (низшие демоны), продление власти (Восставший труп)
+ * или новые призванные. keep — прежние остаются (поднятая нежить копится); ctrl — срок власти, потом он сам по себе.
+ * @param {Ctx} c @param {any} sum @param {any} plan итог summonPlan @param {string} via @param {any} owner @param {Record<string, number>} more
+ * @param {{slot?:number, cls?:string}} meta
+ */
+export function summonCast(c, sum, plan, via, owner, more, meta) {
+  if (plan.roll) {
+    summonRoll(c, sum, via, owner, more, meta);
+    return;
+  }
+  const slot = more.slot ?? 0;
+  if (plan.renew) {
+    renewRule(c, via, plan.n, ctrlFor(sum.ctrl, slot));
+    return;
+  }
+  putSummons(c, {
+    ...plan, ...summonMeta(sum), via, slot: meta.slot, cls: meta.cls, turn: sum.turn, order: sum.order, fresh: !sum.keep,
+    thp: sum.thp !== undefined ? c.num(sum.thp, owner, more) : undefined,
+    hp: sum.hp !== undefined ? c.num(sum.hp, owner, more) : undefined,
+    ctrl: sum.ctrl !== undefined ? ctrlFor(sum.ctrl, slot) : undefined,
+  });
+}
+
+/**
+ * Продлить власть (Восставший труп: «повторно наложив до конца 24 часов, удерживаешь власть ещё на сутки»): до n призванных
+ * этим заклинанием, у кого власть кончается раньше — первыми. @param {Ctx} c @param {string} via @param {number} n @param {string|undefined} ctrl
+ */
+function renewRule(c, via, n, ctrl) {
+  const mine = ruled(c, via).sort((/** @type {any} */ a, /** @type {any} */ b) => (durSecs(a.ctrl) ?? 0) - (durSecs(b.ctrl) ?? 0));
+  const take = mine.slice(0, n);
+  for (const s of take) s.ctrl = ctrl;
+  c.out.renewed = take.map((/** @type {any} */ s) => s.uid);
+  if (mine.length > n) c.out.renewLeft = mine.slice(n).map((/** @type {any} */ s) => s.uid);
+  c.dirty();
 }
 
 /** summon.add {creature, n?, via, slot?, pick?, opts?}: призванный «вручную» (мастер дал). @param {Ctx} c @param {any} cmd */
@@ -342,7 +428,8 @@ export function summonsGone(c, ids, o = {}) {
   /** @type {Record<string, string|undefined>} */
   const stayBy = {};
   for (const s of [...(c.st.sum || [])]) {
-    if (s.free || !ids.includes(s.via)) continue;
+    // поднятая и связанная нежить живёт своим сроком власти (ctrl), а не заклинанием
+    if (s.free || s.ctrl !== undefined || s.wild || !ids.includes(s.via)) continue;
     const rule = o.early ? looseRule(c, s.via) : undefined;
     if (rule?.conc && !s.loose) {
       s.loose = true;
@@ -375,6 +462,20 @@ function stayTime(c, stay, left, via) {
 /** Прошло время: оставшиеся без заклинания (free) уходят по своему сроку. @param {Ctx} c @param {number} secs */
 export function summonsTick(c, secs) {
   for (const s of [...(c.st.sum || [])]) {
+    // срок власти кончился: существо остаётся, но больше не слушается (Восставший труп, Планарные узы)
+    if (s.ctrl !== undefined) {
+      const left = durSecs(s.ctrl);
+      if (left !== null && left - secs > 0) s.ctrl = durText(left - secs);
+      else {
+        delete s.ctrl;
+        s.wild = true;
+        s.loose = true;
+        for (const k of ['ord', 'go', 'lim']) delete s[k];
+        c.emit('summon.loose', { uid: s.uid, on: true });
+      }
+      c.dirty();
+      continue;
+    }
     if (!s.free) continue;
     const left = durSecs(s.left);
     if (left === null) continue;
@@ -435,24 +536,39 @@ function dmgList(c, s, v) {
   return Array.isArray(out) ? out : out ? [out] : [];
 }
 
+/** Виды урона, которые «немагическое оружие» (dict.DAMAGE): дробящий, колющий, рубящий. */
+const WEAPON_DMG = ['blunt', 'pierce', 'slash'];
+
 /**
- * summon.hurt {uid, n, type?}: призванного ранили. Иммунитет → сопротивление (половина вниз) → уязвимость;
+ * summon.hurt {uid, n, type?, magic?, crit?, melee?}: призванного ранили. Иммунитет → сопротивление (половина вниз) → уязвимость;
  * временные хиты первыми; на 0 хитов призванный уходит.
+ * Общие свойства существа (propsOf): сопротивление или иммунитет к немагическому оружию — нужен ответ magic (удар магический,
+ * посеребрённый или адамантиновый, если кожа этого боится); стойкость нежити — на 0 хитов спасбросок Телосложения
+ * Сл 5 + урон (не излучение и не крит), успех — 1 хит; взрыв при смерти — бросок урона и спасбросок для тех, кто рядом;
+ * раскалённое тело — кто ударил вблизи (melee), получает урон.
  * @param {Ctx} c @param {any} cmd
  */
 export function summonHurt(c, cmd) {
   const s = find(c, cmd.uid);
   const x = c.rules.creatures.get(s.id);
+  if (x.noHarm) c.no('no-harm', `«${x.n}» нельзя ранить: это создание заклинания`);
   if (cmd.n < 0) c.no('bad', 'Урон — число не меньше 0');
+  const p = propsOf(x);
   let n = cmd.n;
   /** @type {string|undefined} */
   let res;
   if (cmd.type) {
-    if (dmgList(c, s, x.imm).includes(cmd.type)) {
+    const nm = p.nm && /** @type {string[]} */ (p.nm.t || WEAPON_DMG).includes(cmd.type) ? p.nm : null;
+    if (nm && cmd.magic === undefined) {
+      const but = nm.but === 'silver' ? ' или посеребрённым' : nm.but === 'adamantine' ? ' или адамантиновым' : '';
+      c.no('need', `Удар был магическим${but} (волшебное оружие или заклинание)?`, { need: { field: 'magic', n: 'Магический удар', from: [true, false] } });
+    }
+    const nmOn = nm && cmd.magic === false;
+    if (dmgList(c, s, x.imm).includes(cmd.type) || (nmOn && nm.imm)) {
       n = 0;
       res = 'imm';
     } else {
-      if (dmgList(c, s, x.res).includes(cmd.type)) {
+      if (dmgList(c, s, x.res).includes(cmd.type) || (nmOn && !nm.imm)) {
         n = Math.floor(n / 2);
         res = 'res';
       }
@@ -465,10 +581,114 @@ export function summonHurt(c, cmd) {
   const t = Math.min(s.hp.temp || 0, n);
   s.hp.temp = (s.hp.temp || 0) - t;
   s.hp.cur = Math.max(0, s.hp.cur - (n - t));
+  // стойкость нежити (зомби): урон не излучением и не критический — спасбросок Телосложения Сл 5 + полученный урон
+  if (s.hp.cur <= 0 && n > 0 && p.fort && cmd.type !== 'rad' && !cmd.crit) {
+    const e = sumSave(c, s, x, 'con', 5 + n, {});
+    c.out.fort = { roll: e.id, ok: !!e.ok, dc: 5 + n };
+    if (e.ok) s.hp.cur = 1;
+  }
   c.emit('summon.hp', { uid: s.uid, n: -n, cur: s.hp.cur, res });
   c.out.taken = n;
+  // раскалённое тело: ударивший вблизи получает урон
+  if (p.heat && cmd.melee) c.out.heat = c.dice(String(p.heat.d), { kind: 'dmg', of: s.id, tags: [p.heat.t] }).id;
   c.dirty();
-  if (s.hp.cur <= 0) dropOne(c, s.uid, 'zero');
+  if (s.hp.cur <= 0) {
+    // взрыв при смерти: урон тем, кто рядом (спасбросок решает мастер)
+    if (p.burst) {
+      /** @type {any} */
+      const b = { near: p.burst.near ?? 5 };
+      if (p.burst.save) {
+        b.save = p.burst.save.ab;
+        b.dc = p.burst.save.dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : p.burst.save.dc;
+        if (p.burst.save.half) b.half = true;
+      }
+      if (p.burst.cond) b.cond = p.burst.cond;
+      if (p.burst.dmg) b.rolls = p.burst.dmg.map((/** @type {any} */ d) => c.dice(String(d.d), { kind: 'dmg', of: s.id, tags: [d.t], owner: ownerOf(s), more: { slot: s.slot ?? 0 } }).id);
+      c.out.burst = b;
+    }
+    dropOne(c, s.uid, 'zero');
+  }
+}
+
+/**
+ * Спасбросок призванного: бонус существа (и бонус мастерства спутника), сопротивление магии — преимущество против
+ * заклинаний и магии, состояния (парализован, ошеломлён, без сознания, окаменел — провал Силы и Ловкости;
+ * опутан — помеха Ловкости). @param {Ctx} c @param {any} s @param {any} x @param {string} ab @param {number|undefined} dc
+ * @param {{magic?: boolean, adv?: number}} o
+ */
+function sumSave(c, s, x, ab, dc, o) {
+  const conds = s.cond || [];
+  const auto = ['str', 'dex'].includes(ab) && conds.some((/** @type {string} */ k) => ['paralyzed', 'stunned', 'unconscious', 'petrified'].includes(k));
+  const base = x.saves?.[ab] !== undefined ? numOf(c, s, x.saves[ab]) : Math.floor(((x.ab?.[ab] ?? 10) - 10) / 2);
+  const mod = base + (s.pb ? c.num('pb', ownerOf(s)) : 0);
+  const adv = [o.adv ?? 0];
+  if (o.magic && propsOf(x).magicRes) adv.push(1);
+  if (ab === 'dex' && conds.includes('restrained')) adv.push(-1);
+  const up = adv.some((v) => v > 0);
+  const down = adv.some((v) => v < 0);
+  const how = up && down ? 0 : up ? 1 : down ? -1 : 0;
+  const r = rollD20({ adv: how }, c.src);
+  /** @type {any} */
+  const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: how, of: s.id, tags: [s.uid, ab] };
+  if (dc !== undefined) e.dc = dc;
+  d20Total(e);
+  if (auto) {
+    e.ok = false;
+    e.fail = true;
+  }
+  c.logRoll(e);
+  return e;
+}
+
+/**
+ * summon.save {uid, ab, dc?, magic?, adv?}: спасбросок призванного (против заклинания врага, дыхания, яда).
+ * magic — против заклинания или другой магии: сопротивление магии даёт преимущество. @param {Ctx} c @param {any} cmd
+ */
+export function summonSave(c, cmd) {
+  const s = find(c, cmd.uid);
+  const x = c.rules.creatures.get(s.id);
+  if (!D.ABILITIES.includes(cmd.ab)) c.no('bad', 'Какая характеристика: str, dex, con, int, wis, cha');
+  const e = sumSave(c, s, x, cmd.ab, cmd.dc, { magic: !!cmd.magic, adv: cmd.adv });
+  c.out.save = { roll: e.id, total: e.total, ...(e.ok !== undefined ? { ok: !!e.ok } : {}), ...(e.fail ? { auto: true } : {}), ...(e.adv ? { adv: e.adv } : {}) };
+  c.dirty();
+}
+
+/**
+ * summon.check {uid, skill?, ab?, sense?, adv?}: проверка призванного (Восприятие, Скрытность, Атлетика при захвате).
+ * Острые чувства (trait.mods adv.skill-perception if sense:…) — преимущество, если проверка полагается на это чувство.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function summonCheck(c, cmd) {
+  const s = find(c, cmd.uid);
+  const x = c.rules.creatures.get(s.id);
+  const skill = cmd.skill;
+  if (skill !== undefined && !(skill in D.SKILLS)) c.no('bad', 'Такого навыка нет');
+  const ab = skill !== undefined ? D.SKILLS[skill].ab : cmd.ab;
+  if (!D.ABILITIES.includes(ab)) c.no('bad', 'Какая характеристика или навык?');
+  const base = Math.floor(((x.ab?.[ab] ?? 10) - 10) / 2);
+  const mod = skill !== undefined && x.skills?.[skill] !== undefined ? numOf(c, s, x.skills[skill]) + (s.pb ? c.num('pb', ownerOf(s)) : 0) : base;
+  const adv = [cmd.adv ?? 0];
+  /** @type {string[]} */
+  const why = [];
+  for (const t of x.traits || []) {
+    for (const m of t.mods || []) {
+      if (m.k !== `adv.skill-${skill}`) continue;
+      const want = /^sense:(.+)$/.exec(m.if || '')?.[1]?.split('|') || [];
+      if (cmd.sense && want.includes(cmd.sense)) { adv.push(1); why.push(t.n); }
+    }
+  }
+  if ((s.cond || []).includes('poisoned')) adv.push(-1);
+  const up = adv.some((v) => v > 0);
+  const down = adv.some((v) => v < 0);
+  const how = up && down ? 0 : up ? 1 : down ? -1 : 0;
+  const r = rollD20({ adv: how }, c.src);
+  /** @type {any} */
+  const e = { kind: 'check', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: how, of: s.id, tags: [s.uid, skill ?? ab] };
+  if (cmd.dc !== undefined) e.dc = cmd.dc;
+  d20Total(e);
+  c.logRoll(e);
+  c.out.check = { roll: e.id, total: e.total, ...(e.ok !== undefined ? { ok: !!e.ok } : {}), ...(why.length ? { why } : {}) };
+  c.dirty();
 }
 
 /** Максимум хитов призванного. @param {Ctx} c @param {any} s */
@@ -767,6 +987,8 @@ function spendSum(c, s, x, a, o) {
   /** @type {any} */
   const u = (s.used = s.used || {});
   const cost = o.react ? 'reaction' : a.cost;
+  // срабатывает само, в любой ход (Страж веры, Верный пёс, Исцеляющий дух): время хода не тратится
+  if (cost === 'auto') return;
   if (cost === 'reaction') {
     if (u.reaction) c.no('no-reaction', `Реакция «${name}» уже потрачена. Она вернётся в начале его хода`);
     u.reaction = 1;
@@ -841,10 +1063,68 @@ function dmgType(c, s, d, type) {
 /** Бросить урон действия существа. @param {Ctx} c @param {any} s @param {any} a @param {{crit?:boolean, type?:string}} o */
 function rollDmg(c, s, a, o) {
   const sub = substOf(c, s);
-  // спутник Повелителя зверей: бонус мастерства к урону (к первой части)
-  return (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => c.dice(sub(String(d.d)) + (s.pb && i === 0 ? ' + pb' : ''), {
+  // спутник Повелителя зверей: бонус мастерства к урону (к первой части); Пляска смерти: модификатор заклинателя (add)
+  const plus = (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '');
+  return (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {
     kind: 'dmg', of: a.id, tags: [dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: o.crit,
   }).id);
+}
+
+/** Урон бросков по видам (для цели боя с хитами). @param {Ctx} c @param {string[]} ids */
+function byType(c, ids) {
+  /** @type {Record<string, number>} */
+  const by = {};
+  for (const id of ids) {
+    const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === id);
+    if (!e) continue;
+    const t = e.tags?.[0] ?? 'none';
+    by[t] = (by[t] || 0) + e.total;
+  }
+  return by;
+}
+
+/**
+ * Преимущество и помеха атаки призванного: его состояния, состояния цели боя (foe), общие свойства и умения
+ * (Тактика стаи — союзник рядом: near; Кровавое бешенство — у цели хитов меньше максимума; «цель испугана»).
+ * @param {Ctx} c @param {any} s @param {any} x @param {any} a @param {any} cmd
+ * @returns {{how: number, why: string[], ask: string[]}}
+ */
+function atkAdv(c, s, x, a, cmd) {
+  const conds = s.cond || [];
+  const adv = [cmd.adv ?? 0];
+  /** @type {string[]} */
+  const why = [];
+  /** @type {string[]} */
+  const ask = [];
+  if (conds.some((/** @type {string} */ k) => ATK_DIS.includes(k))) adv.push(-1);
+  if (conds.includes('invisible')) adv.push(1);
+  const melee = String(a.atk).startsWith('melee');
+  /** @type {any} */
+  const foe = cmd.foe !== undefined ? foesOf(c.st).find((/** @type {any} */ f) => f.id === cmd.foe) : null;
+  if (cmd.foe !== undefined && !foe) c.no('none', 'Такой цели нет на поле боя');
+  if (foe) {
+    const fa = foeAdv(c.st, foe.id, { range: melee ? 'melee' : 'ranged' });
+    adv.push(...fa.adv);
+    why.push(...fa.why);
+  }
+  const tags = foe ? foeTags(c.st, foe.id)?.tags || [] : [];
+  for (const t of x.traits || []) {
+    for (const m of t.mods || []) {
+      if (m.k !== 'adv.attack') continue;
+      const w = String(m.if || '');
+      if (w === 'ally:near') {
+        if (cmd.near === true) { adv.push(1); why.push(`${t.n}: союзник рядом с целью`); }
+        else if (cmd.near === undefined) ask.push('near');
+      } else if (w.startsWith('target:')) {
+        const want = w.slice(7).split('|');
+        if (foe && want.some((k) => tags.includes(k))) { adv.push(1); why.push(`${t.n}`); }
+      }
+    }
+  }
+  if (propsOf(x).frenzy && melee && foe?.hp && foe.hp.cur < foe.hp.max) { adv.push(1); why.push('Кровавое бешенство: цель ранена'); }
+  const up = adv.some((v) => v > 0);
+  const down = adv.some((v) => v < 0);
+  return { how: up && down ? 0 : up ? 1 : down ? -1 : 0, why, ask };
 }
 
 /**
@@ -859,8 +1139,27 @@ export function summonAttack(c, cmd) {
   const a = actOf(x, cmd.with);
   if (!a || !a.atk) c.no('bad', 'У него нет такой атаки');
   const mode = cmd.mode ?? 'hit';
+  const p = propsOf(x);
   if (mode === 'dmg' || mode === 'crit') {
-    c.out.rolls = rollDmg(c, s, a, { crit: mode === 'crit', type: cmd.type });
+    const rolls = rollDmg(c, s, a, { crit: mode === 'crit', type: cmd.type });
+    // натиск и прыжок на добычу: пробежал к цели не меньше feet футов по прямой и попал этой атакой
+    const ch = p.charge && (!p.charge.a || p.charge.a.includes(a.id)) ? p.charge : null;
+    if (ch && cmd.charge) {
+      for (const d of ch.dmg || []) rolls.push(c.dice(String(d.d), { kind: 'dmg', of: a.id, tags: [d.t], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: mode === 'crit' }).id);
+      /** @type {any} */
+      const o2 = { feet: ch.feet ?? 20 };
+      if (ch.save) {
+        o2.save = ch.save.ab;
+        o2.dc = ch.save.dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : ch.save.dc;
+      }
+      if (ch.cond) o2.cond = ch.cond;
+      if (ch.bonus) o2.bonus = ch.bonus;
+      c.out.charge = o2;
+    }
+    c.out.rolls = rolls;
+    if (p.magicAtk) c.out.magic = true;
+    // цель боя с хитами: урон отнимается сам, с её сопротивлениями
+    if (cmd.foe !== undefined) hurtFoe(c, cmd.foe, byType(c, rolls));
     return;
   }
   // фамильяр сам не атакует: только по приказу Договора цепи (реакцией) или Наделения повелителя цепи (в свой ход)
@@ -874,20 +1173,21 @@ export function summonAttack(c, cmd) {
   }
   spendSum(c, s, x, a, { react });
   if (s.kind === 'familiar') delete s.atkOk;
-  const hit = numOf(c, s, a.hit) + (s.pb ? c.num('pb', ownerOf(s)) : 0);
-  const conds = s.cond || [];
-  const adv = [cmd.adv ?? 0];
-  if (conds.some((/** @type {string} */ k) => ATK_DIS.includes(k))) adv.push(-1);
-  if (conds.includes('invisible')) adv.push(1);
-  const up = adv.some((v) => v > 0);
-  const down = adv.some((v) => v < 0);
-  const how = up && down ? 0 : up ? 1 : down ? -1 : 0;
+  const hit = numOf(c, s, a.hit) + (s.pb ? c.num('pb', ownerOf(s)) : 0) + (s.add !== undefined ? numOf(c, s, s.add) : 0);
+  const { how, why, ask } = atkAdv(c, s, x, a, cmd);
   const r = rollD20({ adv: how }, c.src);
   /** @type {any} */
   const e = { kind: 'attack', dice: r.dice.map((v) => ({ d: 20, v })), mod: hit, adv: how, crit20: 20, of: a.id, tags: [s.uid] };
   d20Total(e);
   c.logRoll(e);
-  c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, with: a.id, uid: s.uid };
+  /** @type {any} */
+  const out = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, with: a.id, uid: s.uid };
+  if (why.length) out.why = why;
+  // что ядро не знает и экран может спросить: союзник рядом с целью (Тактика стаи), пробежал ли для натиска
+  if (ask.length) out.ask = ask;
+  if (p.charge && (!p.charge.a || p.charge.a.includes(a.id))) out.charge = p.charge.feet ?? 20;
+  if (p.magicAtk) out.magic = true;
+  c.out.attack = out;
   c.dirty();
 }
 

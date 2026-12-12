@@ -539,10 +539,12 @@ export const COMMANDS = {
     'form.leave': { n: 'вернуть свой облик', f: {} },
     'summon.add': { n: 'призвать', f: { creature: 'id?', n: 'int?', via: 'id', slot: 'int?', pick: 'obj?', opts: 'obj?' } },
     'summon.end': { n: 'призванный ушёл', f: { uid: 'str' } },
-    'summon.hurt': { n: 'призванного ранили', f: { uid: 'str', n: 'int', type: 'dmg?' } },
+    'summon.hurt': { n: 'призванного ранили', f: { uid: 'str', n: 'int', type: 'dmg?', magic: 'bool?', crit: 'bool?', melee: 'bool?' } },
+    'summon.save': { n: 'спасбросок призванного', f: { uid: 'str', ab: 'str', dc: 'int?', magic: 'bool?', adv: 'int?' } },
+    'summon.check': { n: 'проверка призванного', f: { uid: 'str', skill: 'str?', ab: 'str?', sense: 'str?', dc: 'int?', adv: 'int?' } },
     'summon.heal': { n: 'призванного вылечили', f: { uid: 'str', n: 'int' } },
     'summon.cond': { n: 'состояние призванного', f: { uid: 'str', id: 'cond', off: 'bool?' } },
-    'summon.attack': { n: 'атака призванного', f: { uid: 'str', with: 'id', mode: 'str?', adv: 'int?', react: 'bool?', type: 'dmg?' } },
+    'summon.attack': { n: 'атака призванного', f: { uid: 'str', with: 'id', mode: 'str?', adv: 'int?', react: 'bool?', type: 'dmg?', foe: 'str?', near: 'bool?', charge: 'bool?' } },
     'summon.use': { n: 'действие призванного', f: { uid: 'str', act: 'id', type: 'dmg?' } },
     'summon.order': { n: 'приказ призванному', f: { uid: 'str', how: 'str?' } },
     'summon.ride': { n: 'верхом на скакуне', f: { uid: 'str', off: 'bool?' } },
@@ -663,6 +665,16 @@ export const SUMMON_KINDS = {
     familiar: 'фамильяр: сам не атакует, передаёт заклинания касанием, прячется в карман',
     steed: 'скакун: на нём можно ехать верхом',
     companion: 'спутник класса',
+};
+export const CREATURE_PROPS = {
+    nm: 'сопротивление (imm: иммунитет) дробящему, колющему и рубящему урону от немагического оружия; but — кроме посеребрённого или адамантинового',
+    magicRes: 'сопротивление магии: преимущество на спасброски против заклинаний и другой магии',
+    magicAtk: 'магическое оружие: его атаки оружием магические',
+    fort: 'стойкость нежити: урон до 0 (не излучение и не крит) — спасбросок Телосложения Сл 5 + урон, успех — 1 хит',
+    charge: 'натиск или прыжок на добычу: пробежал не меньше feet футов по прямой и попал — урон dmg, спасбросок save или состояние cond',
+    burst: 'взрыв при смерти: умирая, бьёт тех, кто рядом',
+    frenzy: 'кровавое бешенство: преимущество на рукопашные атаки по раненой цели',
+    heat: 'раскалённое тело: кто коснулся или ударил вблизи, получает урон',
 };
 export const SUMMON_HOW = { forgo: 'вместо одной своей атаки', bonus: 'бонусным действием' };
 export const BASIC_ACTS = [

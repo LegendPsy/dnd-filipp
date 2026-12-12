@@ -6,7 +6,7 @@ import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES } from './derive.js';
 import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
-import { summonPlan, putSummons, summonMeta, touchBy, summonRoll } from './summons.js';
+import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
 import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe } from './foes.js';
@@ -768,7 +768,7 @@ export function cast(c, cmd) {
         c.no('speech', 'Заклинанию нужен голос, а герой сейчас не может говорить');
     const foe = ((_1 = rec.eff) === null || _1 === void 0 ? void 0 : _1.foe) ? pickFoe(c, opts.foe) : undefined;
     const allies = allyTargets(c, opts, rec, tgtCap(c, rec, owner, { slot }));
-    const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }) : null;
+    const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }, rec.id) : null;
     if (opts.by !== undefined)
         touchBy(c, rec, opts.by);
     if (rec.form && !surge && !c.viaAct && rec.range !== 'self' && opts.self === undefined)
@@ -859,15 +859,8 @@ export function cast(c, cmd) {
     }
     if (formSelf)
         spellFormEnter(c, rec, opts.creature);
-    if (sumPlan === null || sumPlan === void 0 ? void 0 : sumPlan.roll)
-        summonRoll(c, rec.summon, rec.id, owner, { slot }, { slot: slot || undefined, cls: entry === null || entry === void 0 ? void 0 : entry.cls });
-    else if (sumPlan) {
-        putSummons(c, {
-            ...sumPlan, ...summonMeta(rec.summon), via: rec.id, slot: slot || undefined, cls: entry === null || entry === void 0 ? void 0 : entry.cls, turn: rec.summon.turn, order: rec.summon.order, fresh: true,
-            thp: rec.summon.thp !== undefined ? c.num(rec.summon.thp, owner, { slot }) : undefined,
-            hp: rec.summon.hp !== undefined ? c.num(rec.summon.hp, owner, { slot }) : undefined,
-        });
-    }
+    if (sumPlan)
+        summonCast(c, rec.summon, sumPlan, rec.id, owner, { slot }, { slot: slot || undefined, cls: entry === null || entry === void 0 ? void 0 : entry.cls });
     const rep = rec.rep !== undefined ? c.num(rec.rep, owner, { slot }) : 1;
     const rolls = [];
     delete st.rays;
@@ -1495,7 +1488,7 @@ export function inspAdv(c) {
     return 1;
 }
 export function use(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9;
     const sh = c.sheet();
     const st = c.st;
     const opts = cmd.opts || {};
@@ -1539,7 +1532,7 @@ export function use(c, cmd) {
         c.no('form', 'Герой уже в облике. Сначала верни свой облик', { go: 'form.leave' });
     if (raw.form)
         formPick(c, raw, view, opts.creature);
-    const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: (_m = opts.slot) !== null && _m !== void 0 ? _m : 0 }) : null;
+    const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: (_m = opts.slot) !== null && _m !== void 0 ? _m : 0 }, raw.id) : null;
     const pool = (view === null || view === void 0 ? void 0 : view.from) ? (st.act || []).find((a) => a.id === view.from) : null;
     if (pool && /\(n\)/.test(String((_o = raw.roll) !== null && _o !== void 0 ? _o : ''))) {
         const left = (_q = (_p = pool.opts) === null || _p === void 0 ? void 0 : _p.n) !== null && _q !== void 0 ? _q : 0;
@@ -1649,15 +1642,8 @@ export function use(c, cmd) {
         }
         addAct(c, { id: r.id, src: basic ? 'basic' : (view === null || view === void 0 ? void 0 : view.item) ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
     }
-    if (sumPlan === null || sumPlan === void 0 ? void 0 : sumPlan.roll)
-        summonRoll(c, raw.summon, raw.id, owner, more, { cls: (_8 = view === null || view === void 0 ? void 0 : view.src) === null || _8 === void 0 ? void 0 : _8.cls });
-    else if (sumPlan) {
-        putSummons(c, {
-            ...sumPlan, ...summonMeta(raw.summon), via: raw.id, cls: (_9 = view === null || view === void 0 ? void 0 : view.src) === null || _9 === void 0 ? void 0 : _9.cls, turn: raw.summon.turn, order: raw.summon.order, fresh: true,
-            thp: raw.summon.thp !== undefined ? c.num(raw.summon.thp, owner, more) : undefined,
-            hp: raw.summon.hp !== undefined ? c.num(raw.summon.hp, owner, more) : undefined,
-        });
-    }
+    if (sumPlan)
+        summonCast(c, raw.summon, sumPlan, raw.id, owner, more, { cls: (_8 = view === null || view === void 0 ? void 0 : view.src) === null || _8 === void 0 ? void 0 : _8.cls });
     if ((raw.alter || []).some((a) => a.k === 'heal.reroll'))
         rerollHeal(c, opts);
     if (raw.form)
@@ -1669,7 +1655,7 @@ export function use(c, cmd) {
     }
     if (scroll)
         scrollRun(c, raw, scroll, view, opts);
-    (_10 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _10 === void 0 ? void 0 : _10.call(hook, c, raw, opts, paid);
+    (_9 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _9 === void 0 ? void 0 : _9.call(hook, c, raw, opts, paid);
     if (raw.next && pool)
         spendCharge(c, pool);
     if (c.lastOf) {

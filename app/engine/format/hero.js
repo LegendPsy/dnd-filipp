@@ -1020,12 +1020,15 @@ function state(r, hero, rules, w) {
   for (const [j, x] of (s.sum || []).entries()) {
     const p = `state.sum[${j}]`;
     if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts', 'slot', 'cls', 'pick', 'turn', 'order', 'on', 'used', 'ord', 'go', 'cond', 'uses', 'rc', 'hpMax',
-      'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left'])) continue;
+      'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left', 'add', 'ctrl', 'wild'])) continue;
     if (x.kind !== undefined && !(x.kind in D.SUMMON_KINDS)) r.add(p + '.kind', `«${x.kind}» — нет такого вида призванного`);
     if (x.as !== undefined && !(x.as in D.CREATURE_TYPES)) r.add(p + '.as', `«${x.as}» — нет такого вида существа`);
     if (x.lim !== undefined && !['move', 'attack'].includes(x.lim)) r.add(p + '.lim', 'приказ: move или attack');
     if (x.atkOk !== undefined && !['react', 'turn'].includes(x.atkOk)) r.add(p + '.atkOk', 'атака фамильяра: react или turn');
-    for (const k of ['pb', 'chain', 'invest', 'ride', 'away', 'loose', 'free']) if (x[k] !== undefined && x[k] !== true) r.add(`${p}.${k}`, 'только true');
+    for (const k of ['pb', 'chain', 'invest', 'ride', 'away', 'loose', 'free', 'wild']) if (x[k] !== undefined && x[k] !== true) r.add(`${p}.${k}`, 'только true');
+    // срок власти над поднятой или связанной нежитью (Восставший труп, Планарные узы); wild — срок вышел, не слушается
+    if (x.ctrl !== undefined && !/^\d+ (round|min|h|d)$/.test(String(x.ctrl))) r.add(p + '.ctrl', 'срок власти: «24 h»');
+    if (x.add !== undefined && typeof x.add !== 'string' && !isInt(x.add)) r.add(p + '.add', 'прибавка к атакам и урону: формула');
     if (x.slot !== undefined && !(isInt(x.slot) && x.slot >= 0 && x.slot <= 9)) r.add(p + '.slot', 'круг 0–9');
     if (x.turn !== undefined && !(x.turn in D.SUMMON_TURNS)) r.add(p + '.turn', `«${x.turn}» — нет такого правила хода`);
     if (x.order !== undefined && !(x.order in D.SUMMON_ORDERS)) r.add(p + '.order', `«${x.order}» — нет такого приказа`);
