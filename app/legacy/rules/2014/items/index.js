@@ -10,6 +10,7 @@ import { treasure } from './treasure.js';
 import { gearMore } from './gear-more.js';
 import { USE } from './use.js';
 import { CURSE, PROPS } from './special.js';
+import { BUTTONS } from './buttons.js';
 import { campaignItems } from './campaign.js';
 import { MORE } from './more.js';
 const withUse = (list) => list.map((it) => {
@@ -42,7 +43,8 @@ const withMore = (list) => list.map((it) => {
 const withSpecial = (list) => list.map((it) => {
     const cu = CURSE[it.id];
     const pr = PROPS[it.id];
-    if (!cu && !pr)
+    const bt = BUTTONS[it.id];
+    if (!cu && !pr && !bt)
         return it;
     const out = { ...it };
     if (cu) {
@@ -63,6 +65,11 @@ const withSpecial = (list) => list.map((it) => {
         out.acts = [...(it.acts || []), ...pr.acts];
         if (!out.when)
             out.when = pr.when || (['staff', 'wand', 'rod', 'weapon'].includes(it.cat) ? 'held' : 'worn');
+    }
+    if (bt) {
+        out.acts = [...(out.acts || []), ...bt.acts];
+        if (!out.when)
+            out.when = bt.when;
     }
     return out;
 });

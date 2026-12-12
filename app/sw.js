@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '91e90bb812e5';
+const VERSION = 'abfe9d682919';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -84,11 +84,11 @@ const FILES = {
  "engine/fx/status.js": "96b47c6ca9196535",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "7d4948c93b6f7531",
+ "engine/shell/loadmap.js": "a2a128c6b76a3e72",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "608859beb100d9c3",
+ "engine/shell/version.js": "825832fffcd4f086",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -225,10 +225,11 @@ const FILES = {
  "rules/2014/feats/xge.js": "9dba4b8f4bd680c6",
  "rules/2014/index.js": "6c5df69a0fc268c6",
  "rules/2014/items/armor.js": "5f016482b4b70fea",
+ "rules/2014/items/buttons.js": "2d9c33953d7a69f4",
  "rules/2014/items/campaign.js": "c9a53fde86692b2b",
  "rules/2014/items/gear-more.js": "a7495307e0677f7c",
  "rules/2014/items/gear.js": "13a5932e630a7239",
- "rules/2014/items/index.js": "533e2fda3eb6846d",
+ "rules/2014/items/index.js": "b0f14fc6350d5340",
  "rules/2014/items/magic.js": "a491930b5f269de5",
  "rules/2014/items/more.js": "aa4de3552dcbab2c",
  "rules/2014/items/packs.js": "89cd304cb58a6c2a",
