@@ -381,12 +381,15 @@ export function houseSet(c, cmd) {
     c.emit('house', { k: `${kind}.${k}`, on: !!cmd.on });
 }
 const ABOUT_MAX = 600;
+const NOTES_MAX = 3000;
 export function whoAbout(c, cmd) {
-    if (!Object.hasOwn(D.ABOUT, cmd.k))
-        c.no('bad', `Такого поля характера нет. Есть: ${Object.values(D.ABOUT).join(', ')}`);
+    const notes = cmd.k === 'notes';
+    if (!notes && !Object.hasOwn(D.ABOUT, cmd.k))
+        c.no('bad', `Такого поля характера нет. Есть: ${Object.values(D.ABOUT).join(', ')}, Заметки`);
     const v = String(cmd.v).trim();
-    if (v.length > ABOUT_MAX)
-        c.no('long', `Сократи до ${ABOUT_MAX} знаков: сейчас ${v.length}`);
+    const max = notes ? NOTES_MAX : ABOUT_MAX;
+    if (v.length > max)
+        c.no('long', `Сократи до ${max} знаков: сейчас ${v.length}`);
     const about = { ...(c.h.who.about || {}) };
     if (v)
         about[cmd.k] = v;

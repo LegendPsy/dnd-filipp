@@ -79,6 +79,7 @@ export function mountParty(app, ctx, link) {
         return !r.no;
     };
     const close = () => {
+        var _a;
         if (!open)
             return;
         open = false;
@@ -87,6 +88,7 @@ export function mountParty(app, ctx, link) {
             layer.hidden = true;
             body.replaceChildren();
         } }, 260);
+        (_a = ctx.afterParty) === null || _a === void 0 ? void 0 : _a.call(ctx);
     };
     const show = () => {
         note = '';
@@ -534,5 +536,12 @@ export function mountParty(app, ctx, link) {
                 draw(); });
         }, 4000);
     };
-    return { open: show, close, get isOpen() { return open; }, touch };
+    let asked = false;
+    const load = () => {
+        if (!link || party !== undefined || asked)
+            return;
+        asked = true;
+        refresh().then(() => { var _a; return (_a = ctx.afterParty) === null || _a === void 0 ? void 0 : _a.call(ctx); });
+    };
+    return { open: show, close, get isOpen() { return open; }, touch, get party() { return party; }, load };
 }

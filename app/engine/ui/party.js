@@ -107,6 +107,7 @@ export function mountParty(app, ctx, link) {
     open = false;
     layer.classList.remove('is-open');
     setTimeout(() => { if (!open) { layer.hidden = true; body.replaceChildren(); } }, 260);
+    ctx.afterParty?.(); // полоса «Партии» на «Персонаже» показывает свежие хиты соратников и казну
   };
   const show = () => {
     note = '';
@@ -524,5 +525,13 @@ export function mountParty(app, ctx, link) {
     }, 4000);
   };
 
-  return { open: show, close, get isOpen() { return open; }, touch };
+  /** Партию ещё не спрашивали (полоса на «Персонаже»): спросить один раз и перерисовать полосу. */
+  let asked = false;
+  const load = () => {
+    if (!link || party !== undefined || asked) return;
+    asked = true;
+    refresh().then(() => ctx.afterParty?.());
+  };
+
+  return { open: show, close, get isOpen() { return open; }, touch, get party() { return party; }, load };
 }

@@ -1,10 +1,12 @@
-// Вкладка «Персонаж» (этап C1–C2): главное на одном экране без прокрутки.
-// Нажатие сначала показывает, что это и откуда цифра; действие кнопкой из шторки.
+// Вкладка «Персонаж» (этап C1–C2, новое наполнение 2026-12-12, вариант Д): тело героя на одном экране без прокрутки.
+// Броски (характеристики, спасброски, навыки) живут в левой шторке, умения и заклинания — в правой, поэтому здесь их нет:
+// шапка, Любимое, «Без броска» (пассивные числа, чувства, сопротивления), ресурсы и кости хитов, языки и владения,
+// полоса «Партии», отдых и состояния. Нажатие сначала показывает, что это и откуда цифра; действие кнопкой из шторки.
 
-import { ABILITIES, ABILITY_NAMES, SKILLS, CONDITIONS } from '../../format/dict.js';
+import { ABILITY_NAMES, CONDITIONS, LANGS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { icon } from '../icons.js';
-import { signed, plural, ABILITY_OF } from '../words.js';
+import { signed, plural } from '../words.js';
 import { el, btn, say, rollSheet, fitLabels, heroPic } from './parts.js';
 import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
@@ -83,12 +85,8 @@ export function mountCharacter(pane, ctx) {
   fitLabels(right, '.ch-name, .ch-sub', '--who-fit', () => right.clientWidth - 22);
   fitLabels(vit, '.tile-l', '--tl-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth - 4);
 
-  // 3. Шесть характеристик строками реестра: сургучная печать со значением, имя и модификатор, рисунок,
-  //    справа все навыки сразу (отметка владения, значок, название целиком, прибавка). Режим броска — в шторке броска.
-  const abs = el('div', 'abs');
-  for (const ab of ABILITIES) abs.append(abilityCard(ctx, ab));
-  grid.append(abs);
-  fitNames(abs);
+  // 3. Без броска: то, что мастер спрашивает, не прося бросать.
+  grid.append(quietCard(ctx));
 
   // 4. Одна строка плашек: магия (сложность и атака заклинанием, только у заклинателей) и ресурсы
   //    (единицы чародейства, поток хаоса, вдохновение). Кости хитов — в строке Телосложения.
@@ -112,6 +110,17 @@ export function mountCharacter(pane, ctx) {
     }
     res.append(m);
   }
+  // вторая строка: магия и кости хитов (раньше кости жили у Телосложения)
+  const res2 = el('div', 'row res res-2');
+  if (res.lastChild) res2.append(/** @type {Node} */ (res.lastChild));
+  for (const r of resList(s, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
+    const b = btn('res-b', () => resSheet(ctx, r.id));
+    b.dataset.res = r.id;
+    const t = el('div', 'res-t');
+    t.append(el('div', 'res-n', `Кости хитов к${r.id.slice(2)}`), pipsOf(r));
+    b.append(t);
+    res2.append(b);
+  }
   for (const r of resList(s, ctx.hero).filter((x) => !x.id.startsWith('hd'))) {
     const b = btn('res-b', () => (r.id === 'insp' ? inspSheet(ctx) : r.id === 'tides-of-chaos' && hasSurge(ctx) ? surgeSheet(ctx) : resSheet(ctx, r.id)));
     b.dataset.res = r.id;
@@ -121,9 +130,20 @@ export function mountCharacter(pane, ctx) {
     b.append(t);
     res.append(b);
   }
-  grid.append(res);
+  // мало плашек (у друида только вдохновение) — одна строка
+  if (res.childElementCount + res2.childElementCount <= 4) {
+    const mag = res2.querySelector('.mag');
+    if (mag) res.prepend(mag);
+    res.append(...res2.childNodes);
+    grid.append(res);
+  }
+  else grid.append(res, res2);
   // подписи ресурсов переносятся по словам; самое длинное слово («чародейства») целиком — иначе все чуть меньше
   fitLabels(res, '.res-n', '--res-fit', (n) => n.clientWidth);
+
+  // 4б. Языки и владения, полоса «Партии».
+  grid.append(profsCard(ctx));
+  if (ctx.party) grid.append(partyStrip(ctx));
 
   // 5. Отдых и состояния одной строкой.
   const rest = el('div', 'row rest');
@@ -159,22 +179,101 @@ function whoLine(ctx) {
   return line;
 }
 
-/**
- * Имена характеристик одним размером на всех шести карточках: если «Телосложение» не влезает в узкую
- * карточку, все имена чуть уменьшаются. Место — внутри полей карточки.
- * @param {HTMLElement} abs
- */
-function fitNames(abs) {
-  fitLabels(abs, '.ab-n', '--ab-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth);
-  // Названия навыков так же: «Уход за животными» целиком в строке рядом с прибавкой; все строки одним размером.
-  fitLabels(abs, '.ab-skn', '--sk-fit', (n) => {
-    const line = /** @type {HTMLElement} */ (n.parentElement);
-    const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
-    let other = 0;
-    // отточие между названием и прибавкой тянется по остатку: в расчёт идёт только его наименьшая ширина
-    for (const c of line.children) if (c !== n) other += (c.classList.contains('ab-dot') ? 6 : /** @type {HTMLElement} */ (c).offsetWidth) + gap;
-    return line.clientWidth - other;
-  });
+/** «Без броска»: пассивные числа, чувства и сопротивления — их мастер спрашивает, не прося бросать. @param {any} ctx */
+function quietCard(ctx) {
+  const s = ctx.sheet;
+  const box = el('section', 'ch-card ch-quiet');
+  box.append(el('h2', 'ch-h', 'Без броска'));
+  const list = el('div', 'ch-qgrid');
+  /** @param {string} n @param {string} v @param {string} title @param {string} text */
+  const add = (n, v, title, text) => {
+    const b = btn('ch-q', () => ctx.drawer.show({ title, sub: v, body: (x) => say(x, text) }));
+    b.append(el('span', 'ch-q-n', n), el('i', 'ab-dot'), el('b', 'ch-q-v', v));
+    list.append(b);
+  };
+  add('Восприятие', `${s.passive.perception}`, 'Пассивное восприятие',
+    `Замечаете без броска: спрятавшегося врага, ловушку, тихие шаги. Мастер сравнивает с этим числом Скрытность противника.\nОткуда: 10 + Восприятие ${signed(s.skills.perception.v)}${tail(s.passive.perception, s.skills.perception.v)}.`);
+  add('Чутьё на ложь', `${s.passive.insight}`, 'Пассивная проницательность',
+    `Когда вы не ищете ложь нарочно, мастер сравнивает с этим числом Обман собеседника: если его Обман ниже, вы замечаете неладное.\nОткуда: 10 + Проницательность ${signed(s.skills.insight.v)}${tail(s.passive.insight, s.skills.insight.v)}.`);
+  add('Анализ', `${s.passive.investigation}`, 'Пассивный анализ',
+    `Замечаете без броска: тайник, подделку, след механизма.\nОткуда: 10 + Анализ ${signed(s.skills.investigation.v)}${tail(s.passive.investigation, s.skills.investigation.v)}.`);
+  for (const [k, v] of Object.entries(s.senses || {})) {
+    const n = SENSES[k];
+    if (!n || !v) continue;
+    add(n, `${v} фт`, n, `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.`);
+  }
+  for (const d of s.defense?.res || []) {
+    const n = DAMAGE[d] || d;
+    const from = (s.defense.from?.['res.' + d] || []).join(', ');
+    add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, `Урон этого вида по вам уменьшается вдвое.${from ? `\nОткуда: ${from}.` : ''}`);
+  }
+  for (const d of s.defense?.imm || []) {
+    const n = DAMAGE[d] || d;
+    add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.');
+  }
+  box.append(list);
+  return box;
+}
+
+/** Прибавка к пассивному числу сверх 10 + навык (например, наблюдательность). @param {number} pas @param {number} v */
+const tail = (pas, v) => (pas - 10 - v ? `, прочее ${signed(pas - 10 - v)}` : '');
+
+/** Чувства героя, о которых стоит помнить без броска. */
+const SENSES = /** @type {Record<string, string>} */ ({ darkvision: 'Тёмное зрение', blindsight: 'Слепое зрение', tremorsense: 'Чувство вибрации', truesight: 'Истинное зрение' });
+const SENSE_TEXT = /** @type {Record<string, string>} */ ({
+  darkvision: 'Тусклый свет для вас как яркий, а тьма как тусклый свет. Цвета в темноте не различаете, только оттенки серого.',
+  blindsight: 'Чувствуете всё вокруг, не глядя: невидимость и темнота не мешают.',
+  tremorsense: 'Чувствуете дрожь земли: замечаете всех, кто касается той же поверхности.',
+  truesight: 'Видите в любой темноте, видите невидимое, замечаете иллюзии и истинный облик.',
+});
+
+/** Категории владений словами. */
+const PROF_CAT = /** @type {Record<string, string>} */ ({ light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие' });
+
+/** Языки и владения: что вы умеете без броска. Списки целиком, по нажатию — что значит владеть. @param {any} ctx */
+function profsCard(ctx) {
+  const s = ctx.sheet;
+  const name = (/** @type {string} */ id) => PROF_CAT[id] || ctx.rules.items?.get?.(id)?.n || id;
+  const groups = /** @type {[string, string[], string][]} */ ([
+    ['Языки', (s.langs || []).map((/** @type {string} */ id) => LANGS[id] || id), 'Говорите, читаете и пишете. Без общего языка поймёт только магия.'],
+    ['Инструменты', (s.prof?.tools || []).map(name), 'К проверке с этим инструментом прибавляется бонус мастерства.'],
+    ['Оружие', (s.prof?.weapons || []).map(name), 'К атаке этим оружием прибавляется бонус мастерства.'],
+    ['Доспехи', (s.prof?.armor || []).map(name), 'В этих доспехах нет помехи на броски и можно колдовать.'],
+  ]);
+  const b = btn('ch-card ch-profs', () => ctx.drawer.show({
+    title: 'Языки и владения',
+    body: (x) => {
+      for (const [n, v, t] of groups) {
+        x.append(el('h3', 'rest-h', n));
+        say(x, v.length ? v.join(', ') : 'нет');
+        x.append(el('p', 'drawer-foot', t));
+      }
+    },
+  }));
+  b.append(el('h2', 'ch-h', 'Языки и владения'));
+  for (const [n, v] of groups) {
+    const r = el('div', 'ch-pr');
+    r.dataset.prof = n;
+    r.append(el('span', 'ch-pr-n', n), el('span', 'ch-pr-v', v.length ? v.join(', ') : 'нет'));
+    b.append(r);
+  }
+  return b;
+}
+
+/** Полоса «Партии»: соратники с хитами и казна одной строкой; нажатие открывает всю «Партию». @param {any} ctx */
+function partyStrip(ctx) {
+  ctx.party.load();
+  const p = ctx.party.party;
+  const b = btn('ch-card ch-party', () => ctx.party.open());
+  b.append(el('h2', 'ch-h', 'Партия'));
+  const line = el('span', 'ch-party-v');
+  if (p) {
+    const mates = (p.members || []).filter((/** @type {any} */ m) => !m.me && m.card?.n);
+    const gp = p.money?.gp || 0;
+    line.textContent = [p.name, mates.map((/** @type {any} */ m) => (m.card.hp ? `${m.card.n} ${m.card.hp[0]}/${m.card.hp[1]}` : m.card.n)).join(', '), gp ? `казна ${gp} зм` : ''].filter(Boolean).join(' · ');
+  } else line.textContent = p === null ? 'вы пока не в партии: создать или войти по коду' : 'открыть';
+  b.append(line, el('span', 'ch-party-go', '›'));
+  return b;
 }
 
 /** Плитка с подписью и числом. */
@@ -199,76 +298,6 @@ function chip(label, value, onTap) {
 function acWhy(s) {
   const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
   return (s.acParts || []).map((p) => `${/** @type {any} */ (what)[p.what] || p.what} ${p.v}`).join(', ') || `${s.ac}`;
-}
-
-/** Строка характеристики: печать со значением, имя, модификатор, рисунок, навыки. */
-function abilityCard(ctx, ab) {
-  const s = ctx.sheet;
-  const card = btn('ab', () => abilitySheet(ctx, ab));
-  card.dataset.ab = ab;
-  const head = el('div', 'ab-head');
-  const seal = el('b', 'ab-score', String(s.scores[ab]));
-  const nm = el('div', 'ab-nm');
-  nm.append(el('div', 'ab-n', ABILITY_NAMES[ab]), el('b', 'ab-mod', signed(s.mod[ab])));
-  head.append(seal, nm, el('i', 'ab-pic ab-pic-' + ab));
-  card.append(head);
-  // Все навыки характеристики сразу, без нажатий: отметка владения, значок, название целиком, прибавка.
-  const sk = el('div', 'ab-sk');
-  if (s.saves[ab]?.prof) {
-    const sv = el('span', 'ab-save');
-    sv.append(el('i', 'prof prof-1'), el('span', 'ab-svn', 'Спасбросок'), el('i', 'ab-dot'), el('b', '', signed(s.saves[ab].v)));
-    sk.append(sv);
-  }
-  for (const [id, x] of Object.entries(SKILLS)) {
-    if (x.ab !== ab) continue;
-    const k = s.skills[id];
-    const line = el('span', 'ab-skl');
-    line.dataset.skill = id;
-    if (k.prof) line.classList.add('is-prof');
-    line.append(el('i', 'prof prof-' + String(k.prof).replace('.', '_')), el('i', 'sk-ic sk-' + id), el('span', 'ab-skn', x.n), el('i', 'ab-dot'), el('b', '', signed(k.v)));
-    sk.append(line);
-  }
-  if (!sk.querySelector('.ab-skl')) sk.append(el('span', 'ab-none', 'навыков нет'));
-  // кости хитов живут у Телосложения (как в образце «Дневника странника»); шторка — в шторке Телосложения
-  if (ab === 'con') {
-    for (const r of resList(s, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
-      const line = el('span', 'ab-hd');
-      line.dataset.res = r.id;
-      line.append(el('span', 'ab-hdn', `${r.n} к${r.id.slice(2)}`), pipsOf(r));
-      sk.append(line);
-    }
-  }
-  card.append(sk);
-  return card;
-}
-
-/** Шторка характеристики: проверка, спасбросок, навыки — бросок по нажатию. */
-function abilitySheet(ctx, ab) {
-  const s = ctx.sheet;
-  /** @type {any[]} */
-  const rows = [
-    { n: `Проверка ${ABILITY_OF[ab]}`, v: s.checks?.[ab]?.v ?? s.mod[ab], cmd: { t: 'roll.check', ab } },
-    { n: `Спасбросок ${ABILITY_OF[ab]}`, v: s.saves[ab].v, prof: s.saves[ab].prof ? 1 : 0, cmd: { t: 'roll.save', ab } },
-  ];
-  for (const [id, x] of Object.entries(SKILLS)) {
-    if (x.ab !== ab) continue;
-    rows.push({ n: x.n, v: s.skills[id].v, prof: s.skills[id].prof, cmd: { t: 'roll.check', ab, skill: id } });
-  }
-  const pas = { wis: [['perception', 'Пассивное восприятие'], ['insight', 'Пассивная проницательность']], int: [['investigation', 'Пассивный анализ']] }[ab] || [];
-  rollSheet(ctx, {
-    mode: true,
-    title: ABILITY_NAMES[ab], sub: `${s.scores[ab]} · модификатор ${signed(s.mod[ab])}`,
-    rows,
-    foot: pas.map(([k, n]) => `${n} ${s.passive[k]}`).join(' · '),
-    more: ab === 'con' ? (box) => {
-      for (const r of resList(s, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
-        const b = btn('cond-b', () => resSheet(ctx, r.id));
-        b.dataset.res = r.id;
-        b.append(el('b', '', r.n), el('span', '', r.sub));
-        box.append(b);
-      }
-    } : undefined,
-  });
 }
 
 /** Шторка ресурса: что это, и правка вручную. @param {any} ctx @param {string} id */

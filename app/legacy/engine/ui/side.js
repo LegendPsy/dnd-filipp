@@ -52,10 +52,15 @@ export function mountSide(app, ctx) {
     app.append(layer);
     let open = false;
     const clearOut = () => { result.replaceChildren(); offer.replaceChildren(); float.classList.remove('is-on'); };
+    let played = false;
     const close = () => {
         if (!open)
             return;
         open = false;
+        if (played) {
+            played = false;
+            ctx.redraw();
+        }
         layer.classList.remove('is-open');
         setTimeout(() => { if (!open) {
             layer.hidden = true;
@@ -135,6 +140,8 @@ export function mountSide(app, ctx) {
             var _a, _b;
             const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) && (cmd.t === 'roll.check' || cmd.t === 'roll.save') ? { insp: true } : {};
             const res = ctx.play({ ...cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp });
+            if (!res.no)
+                played = true;
             if (!res.no && insp.insp)
                 ctx.ui.insp = false;
             clearOut();

@@ -1,9 +1,10 @@
-// Лист героя на стенде (этапы C1, C2): тестовый чародей, облик «Ночь и свеча».
+// Лист героя на стенде (этапы C1, C2; вариант Д 2026-12-12): тестовый чародей.
 //  — четыре телефона и широкий экран: ничего не прокручивается и не вылезает за край, ошибок нет;
 //  — шесть вкладок в порядке Алексея; на телефоне внизу, на широком экране сверху с подписями;
-//  — все 18 навыков видны на карточках характеристик сразу, без нажатий (и при включённых состояниях);
-//  — нажатие на характеристику открывает шторку, бросок идёт через ядро и виден в строке;
-//  — состояние включается одним нажатием и меняет лист (Парализованный → скорость 0); отмена шагов в ядре.
+//  — «Персонаж»: без бросков (они в левой шторке) — «Без броска», ресурсы и кости хитов, языки и владения, полоса «Партии»;
+//  — нажатие на число сначала показывает, что это и откуда; партия открывается полосой;
+//  — состояние включается одним нажатием и меняет лист (Парализованный → скорость 0);
+//  — «Отыгрыш»: откуда я, мировоззрение, характер, чутьё на ложь, языки, заметки (пишутся через ядро).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -34,7 +35,7 @@ const overflow = (page) => page.evaluate(() => {
   const bad = [];
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
-  for (const e of document.querySelectorAll('.sheet-pane, .char, .char > *, .ab, .tile, .chip, .res-b, .rest-b, .cond-all, .tab, .talk, .talk > *, .tk-side > *, .tk-row, .tk-sp, .tk-f, .tk-dc')) {
+  for (const e of document.querySelectorAll('.sheet-pane, .char, .char > *, .tile, .chip, .res-b, .rest-b, .cond-all, .tab, .talk, .talk > *, .ch-q, .rp-two > *')) {
     if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) bad.push(`${e.className} ${/** @type {HTMLElement} */ (e).dataset.ab || ''} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
@@ -42,29 +43,10 @@ const overflow = (page) => page.evaluate(() => {
   return bad;
 });
 
-/**
- * Все 18 навыков видны сразу на карточках (слова Алексея 2026-12-05): название целиком, прибавка и отметка
- * владения внутри карточки; у Телосложения «навыков нет». Возвращает то, что не так.
- * @param {import('playwright').Page} page
- */
-const skillsShown = (page) => page.evaluate(() => {
-  /** @type {string[]} */
-  const bad = [];
-  const lines = [...document.querySelectorAll('.ab-skl')];
-  if (lines.length !== 18) bad.push(`навыков ${lines.length} из 18`);
-  for (const l of lines) {
-    const card = /** @type {HTMLElement} */ (l.closest('.ab')).getBoundingClientRect();
-    const n = /** @type {HTMLElement} */ (l.querySelector('.ab-skn'));
-    for (const part of [l.querySelector('.prof'), n, l.querySelector('b')]) {
-      const r = /** @type {Element} */ (part).getBoundingClientRect();
-      if (r.width < 1 || r.left < card.left - 0.5 || r.right > card.right + 0.5 || r.bottom > card.bottom + 0.5) bad.push('вне карточки: ' + l.textContent);
-    }
-    if (n.scrollWidth > n.clientWidth + 1) bad.push('название не влезло: ' + n.textContent);
-    if (parseFloat(getComputedStyle(l).fontSize) < 9.5) bad.push('слишком мелко: ' + l.textContent);
-  }
-  if (document.querySelector('.ab[data-ab="con"] .ab-none')?.textContent !== 'навыков нет') bad.push('Телосложение без подписи');
-  return bad;
-});
+/** «Без броска» чародея: посчитано руками (tests/rules/test-sorcerer.js): пассивные 10 + навык, тёмное зрение тифлинга, сопротивление огню. */
+const QUIET = [['Восприятие', '10'], ['Чутьё на ложь', '13'], ['Анализ', '10'], ['Тёмное зрение', '60 фт'], ['Сопротивление', 'Огонь']];
+/** @param {import('playwright').Page} page */
+const quiet = (page) => page.$$eval('.ch-q', (els) => els.map((e) => [e.querySelector('.ch-q-n')?.textContent, e.querySelector('.ch-q-v')?.textContent]));
 
 test('стенд листа: копия тестового чародея и бумажных записей не разошлась с проверками', () => {
   const paper = paperRules();
@@ -81,14 +63,23 @@ for (const phone of PHONES) {
     const errors = watchErrors(page);
     await page.goto(url);
     assert.equal(await waitReady(page), '1');
-    await page.waitForSelector('.abs[data-fit="1"]');
+    await page.waitForSelector('.ch-party .ch-party-v:not(:text("открыть"))');
     assert.deepEqual(await overflow(page), []);
     const tabs = await page.$$eval('.tab:not([hidden])', (els) => els.map((e) => e.getAttribute('aria-label'))); // «Поле боя» — только в бою
+<<<<<<< HEAD
     assert.deepEqual(tabs, ['Персонаж', 'Общение', 'Бой', 'Предметы', 'Экипировка']); // «Призванные» — только когда кто-то призван
+=======
+    assert.deepEqual(tabs, ['Персонаж', 'Отыгрыш', 'Бой', 'Предметы', 'Призванные', 'Экипировка']);
+>>>>>>> 3d5712a (Вариант Д: «Персонаж» без бросков (Без броска, кости хитов, языки и владения, полоса «Партии»), «Отыгрыш» вместо «Общения», заметки игрока в ядре)
     const bar = await page.$eval('.tabbar', (e) => e.getBoundingClientRect().bottom);
     assert.ok(bar >= (await page.evaluate(() => innerHeight)) - 1, 'вкладки внизу экрана');
-    assert.equal(await page.$$eval('.ab', (e) => e.length), 6);
-    assert.deepEqual(await skillsShown(page), []);
+    // бросков на «Персонаже» нет: они в левой шторке
+    assert.equal(await page.$$eval('.ab, .ab-skl', (e) => e.length), 0);
+    assert.deepEqual(await quiet(page), QUIET);
+    assert.equal(await page.textContent('.ch-profs [data-prof="Языки"] .ch-pr-v'), 'Общий, Инфернальный');
+    assert.equal(await page.textContent('.res-b[data-res="hd6"] .res-n'), 'Кости хитов к6');
+    // полоса «Партии»: соратники с хитами, без себя, и казна
+    assert.equal(await page.textContent('.ch-party-v'), 'Ночные странники · Ивеля 21/38, Брун 44/44, Тиса 0/27 · казна 137 зм');
     await page.screenshot({ path: join(OUT_DIR, `sheet-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -101,9 +92,8 @@ test('лист: широкий экран — вкладки сверху с п�
   const errors = watchErrors(page);
   await page.goto(url);
   await waitReady(page);
-  await page.waitForSelector('.abs[data-fit="1"]');
+  await page.waitForSelector('.ch-quiet');
   assert.deepEqual(await overflow(page), []);
-  assert.deepEqual(await skillsShown(page), []);
   const tab = await page.$eval('.tab', (e) => ({ top: e.getBoundingClientRect().top, label: getComputedStyle(/** @type {Element} */ (e.querySelector('.tab-n'))).display }));
   assert.ok(tab.top < 200, 'вкладки сверху');
   assert.notEqual(tab.label, 'none', 'подписи видны');
@@ -112,7 +102,7 @@ test('лист: широкий экран — вкладки сверху с п�
   await ctx.close();
 });
 
-test('лист: шторка характеристики, бросок через ядро, состояние меняет лист', async () => {
+test('лист: число сначала объясняет, партия открывается полосой, состояние меняет лист', async () => {
   const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
   const ctx = await browser.newContext(phone.options);
   const page = await ctx.newPage();
@@ -120,25 +110,28 @@ test('лист: шторка характеристики, бросок чере
   await page.goto(url);
   await waitReady(page);
 
-  // Харизма: проверка +4, спасбросок +7 (владение), Обман +7 — посчитано руками в tests/rules/test-sorcerer.js
-  await page.tap('.ab[data-ab="cha"]');
+  // «Без броска»: нажатие показывает, что это и откуда число
+  await page.tap('.ch-q >> nth=1');
   await page.waitForSelector('.drawer-layer.is-open');
-  const rows = await page.$$eval('.roll', (els) => els.map((e) => [e.querySelector('.roll-n')?.textContent, e.querySelector('.roll-v')?.textContent]));
-  assert.deepEqual(rows.slice(0, 3), [['Проверка Харизмы', '+4'], ['Спасбросок Харизмы', '+7'], ['Обман', '+7']]);
-  await page.tap('.roll >> nth=2');
-  const total = Number(await page.textContent('.roll >> nth=2 >> .roll-total'));
-  assert.ok(total >= 8 && total <= 27, `Обман: к20 + 7, выпало ${total}`);
+  assert.match(String(await page.textContent('.drawer')), /Пассивная проницательность/);
+  assert.match(String(await page.textContent('.drawer-body')), /10 \+ Проницательность \+3/);
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 
-  // Преимущество: два кубика, один «не в счёт»
+  // языки и владения: что значит владеть
+  await page.tap('.ch-profs');
+  await page.waitForSelector('.drawer-layer.is-open');
+  assert.match(String(await page.textContent('.drawer-body')), /Набор для грима/);
   await page.tap('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-  // режим броска выбирается в шторке броска (облик «Дневник странника»: на странице его нет)
-  await page.tap('.ab[data-ab="dex"]');
-  await page.tap('.drawer-layer .mode-b:has-text("Преимущество")');
-  await page.tap('.roll >> nth=0');
-  assert.match(String(await page.textContent('.roll >> nth=0 >> .roll-dice')), /не в счёт/);
-  await page.tap('.drawer-close');
-  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+
+  // полоса «Партии» открывает «Партию»
+  await page.tap('.ch-party');
+  await page.locator('.party-layer.is-open').waitFor();
+  await page.locator('.party-m').first().waitFor();
+  assert.equal(await page.locator('.party-m').count(), 4);
+  await page.tap('.party-dim', { position: { x: 5, y: 300 } });
+  await page.locator('.party-layer').waitFor({ state: 'hidden' });
 
   // Состояние одним нажатием: Парализованный → скорость 0 и строка состояний его показывает
   await page.tap('.cond-all');
@@ -146,12 +139,8 @@ test('лист: шторка характеристики, бросок чере
   await page.tap('.cond-b:has-text("Отравленный")');
   assert.equal(await page.textContent('.vit-speed .tile-v b'), '0');
   assert.match(String(await page.textContent('.cond-on')), /Парализованный, Отравленный/);
-  // два состояния в строке не выталкивают навыки с экрана. Лист перерисован: ждём, пока имена и навыки
-  // подогнаны под новую карточку (обе подгонки, поэтому ещё два кадра после метки).
-  await page.waitForSelector('.abs[data-fit="1"]', { state: 'attached' });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   assert.deepEqual(await overflow(page), []);
-  assert.deepEqual(await skillsShown(page), []);
   await page.tap('.cond-b:has-text("Отравленный")');
   await page.tap('.cond-b:has-text("Парализованный")');
   assert.equal(await page.textContent('.vit-speed .tile-v b'), '30');
@@ -167,38 +156,31 @@ test('лист: шторка характеристики, бросок чере
   await ctx.close();
 });
 
-// ——— «Общение» (C2) ———
-
-/** Имена навыков влезают в свои строки (подбор размера). @param {import('playwright').Page} page */
-const namesFit = (page) => page.$$eval('.tk-row-n', (els) => els
-  .filter((n) => n.scrollWidth > /** @type {HTMLElement} */ (n.parentElement).clientWidth + 0.5)
-  .map((n) => n.textContent));
+// ——— «Отыгрыш» (была «Общение», вариант Д) ———
 
 for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide', options: { viewport: { width: 1280, height: 800 } } }]) {
-  test(`общение: ${phone.name} — всё на одном экране, имена навыков целиком`, async () => {
+  test(`отыгрыш: ${phone.name} — всё на одном экране`, async () => {
     const ctx = await browser.newContext(phone.options);
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     await page.goto(url + '?tab=talk');
     assert.equal(await waitReady(page), '1');
-    await page.waitForSelector('.tk-skills[data-fit="1"]');
+    await page.waitForSelector('.rp-notes');
     assert.deepEqual(await overflow(page), []);
-    assert.deepEqual(await namesFit(page), []);
-    const skills = await page.$$eval('.tk-row', (els) => els.map((e) => [e.querySelector('.tk-row-n')?.textContent, e.querySelector('.tk-row-v')?.textContent]));
-    // посчитано руками (tests/rules/test-sorcerer.js): Харизма +4, Мудрость +0, мастерство +3; владение Обманом и Проницательностью
-    assert.deepEqual(skills, [['Проницательность', '+3'], ['Убеждение', '+4'], ['Обман', '+7'], ['Запугивание', '+4'], ['Выступление', '+4'], ['Чутьё на ложь', '13']]);
-    // в разговоре только заклинания с пометкой «talk»: у чародея это Малая иллюзия и Фокусы
-    assert.deepEqual(await page.$$eval('.tk-sp[data-spell]', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.spell)), ['minor-illusion', 'prestidigitation']);
-    // умения для разговора: у шарлатана «Поддельная личность»; метамагия Ускоренное и Удвоенное в разговоре не нужна
-    assert.deepEqual(await page.$$eval('.tk-ft', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.feat)), ['false-identity']);
-    assert.equal(await page.textContent('.tk-langs .tk-f-v'), 'Общий, Инфернальный');
+    // бросков, умений и заклинаний здесь нет: они в шторках
+    assert.equal(await page.$$eval('.tk-row, .tk-sp, .tk-ft', (e) => e.length), 0);
+    assert.deepEqual(await page.$$eval('.rp-or .ch-pr-n', (els) => els.map((e) => e.textContent)), ['Тифлинг', 'Шарлатан']);
+    assert.equal(await page.textContent('.rp-align .rp-btn-n'), 'Хаотично-нейтральный');
+    assert.equal(await page.$$eval('.rp-about .ch-pr', (e) => e.length), 4);
+    assert.equal(await page.textContent('.rp-lie .rp-btn-n'), 'Чутьё на ложь 13');
+    assert.equal(await page.textContent('.tk-langs .rp-btn-v'), 'Общий, Инфернальный');
     await page.screenshot({ path: join(OUT_DIR, `talk-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
   });
 }
 
-test('общение: бросок навыка, заклинание, характер через ядро', async () => {
+test('отыгрыш: откуда я, характер и заметки через ядро', async () => {
   const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
   const ctx = await browser.newContext(phone.options);
   const page = await ctx.newPage();
@@ -206,40 +188,31 @@ test('общение: бросок навыка, заклинание, хара�
   await page.goto(url + '?tab=talk');
   await waitReady(page);
 
-  // Обман: сначала описание, бросок кнопкой
-  await page.tap('.tk-row[data-skill="deception"]');
+  // раса: одна фраза на экране, полный текст по нажатию
+  await page.tap('.rp-or >> nth=0');
   await page.waitForSelector('.drawer-layer.is-open');
-  assert.match(String(await page.textContent('.drawer-body')), /неправду/);
-  await page.tap('.roll');
-  const total = Number(await page.textContent('.roll-total'));
-  assert.ok(total >= 8 && total <= 27, `Обман: к20 + 7, выпало ${total}`);
+  assert.match(String(await page.textContent('.drawer-body')), /дьявольского предка/);
   await page.tap('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 
-  // Поддельная личность: сначала что умение даёт, откуда оно
-  await page.tap('.tk-ft[data-feat="false-identity"]');
-  await page.waitForSelector('.drawer-layer.is-open');
-  assert.match(String(await page.textContent('.drawer-body')), /подделывать документы/);
-  assert.match(String(await page.textContent('.drawer')), /умение предыстории/);
-  await page.tap('.drawer-close');
-  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-
-  // Малая иллюзия: основа словами, свой текст, наложить
-  await page.tap('.tk-sp[data-spell="minor-illusion"]');
-  const facts = await page.$$eval('.tk-facts dd', (els) => els.map((e) => e.textContent));
-  assert.deepEqual(facts, ['действие', '30 футов', '1 минута', 'жесты, материал']);
-  await page.tap('.tk-cast .go');
-  assert.match(String(await page.textContent('.tk-cast-out')), /Малая иллюзия: наложено/);
-  await page.tap('.drawer-close');
-  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-
-  // Характер: вписали идеал, сохранили — в строке «записано 1 из 4»
-  assert.match(String(await page.textContent('.tk-about .tk-f-v')), /Хаотично-нейтральный · впишите черты/);
-  await page.tap('.tk-about');
+  // характер: вписали идеал — он виден на экране
+  await page.tap('.rp-about');
   await page.fill('.tk-ta[name="ideals"]', 'Свобода важнее золота.');
   await page.tap('.drawer-body .go');
   assert.equal(await page.textContent('.drawer-body .drawer-foot'), 'Записано.');
-  assert.match(String(await page.textContent('.tk-about .tk-f-v')), /записано 1 из 4/);
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  assert.equal(await page.textContent('.rp-about [data-about="ideals"] .ch-pr-v'), 'Свобода важнее золота.');
+
+  // заметки: записали — видны на экране; длинные не выталкивают экран
+  await page.tap('.rp-notes');
+  await page.fill('.rp-notes-ta', 'Трактирщик Орм должен нам 10 зм.\n' + 'Старая мельница, ночь. '.repeat(40));
+  await page.tap('.drawer-body .go');
+  assert.equal(await page.textContent('.drawer-body .drawer-foot'), 'Записано.');
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  assert.match(String(await page.textContent('.rp-notes-t')), /^Трактирщик Орм/);
+  assert.deepEqual(await overflow(page), []);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

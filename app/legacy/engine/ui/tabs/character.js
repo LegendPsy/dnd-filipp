@@ -1,9 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/character.js
-import { ABILITIES, ABILITY_NAMES, SKILLS, CONDITIONS } from '../../format/dict.js';
+import { ABILITY_NAMES, CONDITIONS, LANGS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { icon } from '../icons.js';
-import { signed, plural, ABILITY_OF } from '../words.js';
+import { signed, plural } from '../words.js';
 import { el, btn, say, rollSheet, fitLabels, heroPic } from './parts.js';
 import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
@@ -68,11 +68,7 @@ export function mountCharacter(pane, ctx) {
     grid.append(pinsRow(ctx, 'ch-pins'));
     fitLabels(right, '.ch-name, .ch-sub', '--who-fit', () => right.clientWidth - 22);
     fitLabels(vit, '.tile-l', '--tl-fit', (n) => (n.parentElement).clientWidth - 4);
-    const abs = el('div', 'abs');
-    for (const ab of ABILITIES)
-        abs.append(abilityCard(ctx, ab));
-    grid.append(abs);
-    fitNames(abs);
+    grid.append(quietCard(ctx));
     const res = el('div', 'row res');
     const sc = (_d = s.spellcasting) === null || _d === void 0 ? void 0 : _d[0];
     if (sc) {
@@ -92,6 +88,17 @@ export function mountCharacter(pane, ctx) {
         }
         res.append(m);
     }
+    const res2 = el('div', 'row res res-2');
+    if (res.lastChild)
+        res2.append((res.lastChild));
+    for (const r of resList(s, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
+        const b = btn('res-b', () => resSheet(ctx, r.id));
+        b.dataset.res = r.id;
+        const t = el('div', 'res-t');
+        t.append(el('div', 'res-n', `Кости хитов к${r.id.slice(2)}`), pipsOf(r));
+        b.append(t);
+        res2.append(b);
+    }
     for (const r of resList(s, ctx.hero).filter((x) => !x.id.startsWith('hd'))) {
         const b = btn('res-b', () => (r.id === 'insp' ? inspSheet(ctx) : r.id === 'tides-of-chaos' && hasSurge(ctx) ? surgeSheet(ctx) : resSheet(ctx, r.id)));
         b.dataset.res = r.id;
@@ -101,13 +108,24 @@ export function mountCharacter(pane, ctx) {
         b.append(t);
         res.append(b);
     }
-    grid.append(res);
+    if (res.childElementCount + res2.childElementCount <= 4) {
+        const mag = res2.querySelector('.mag');
+        if (mag)
+            res.prepend(mag);
+        res.append(...res2.childNodes);
+        grid.append(res);
+    }
+    else
+        grid.append(res, res2);
     fitLabels(res, '.res-n', '--res-fit', (n) => n.clientWidth);
+    grid.append(profsCard(ctx));
+    if (ctx.party)
+        grid.append(partyStrip(ctx));
     const rest = el('div', 'row rest');
     rest.append(restBtn(ctx), condBtn(ctx));
     grid.append(rest);
 }
-function pipsOf(r) {
+export function pipsOf(r) {
     const pips = el('div', 'pips');
     for (let i = 0; i < r.max; i++) {
         const p = el('i', 'pip pip-' + r.pip);
@@ -134,17 +152,92 @@ function whoLine(ctx) {
     line.append(el('span', 'who-lvl', `${sheet.lvl} уровень`), ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
     return line;
 }
-function fitNames(abs) {
-    fitLabels(abs, '.ab-n', '--ab-fit', (n) => (n.parentElement).clientWidth);
-    fitLabels(abs, '.ab-skn', '--sk-fit', (n) => {
-        const line = (n.parentElement);
-        const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
-        let other = 0;
-        for (const c of line.children)
-            if (c !== n)
-                other += (c.classList.contains('ab-dot') ? 6 : (c).offsetWidth) + gap;
-        return line.clientWidth - other;
-    });
+function quietCard(ctx) {
+    var _a, _b, _c;
+    const s = ctx.sheet;
+    const box = el('section', 'ch-card ch-quiet');
+    box.append(el('h2', 'ch-h', 'Без броска'));
+    const list = el('div', 'ch-qgrid');
+    const add = (n, v, title, text) => {
+        const b = btn('ch-q', () => ctx.drawer.show({ title, sub: v, body: (x) => say(x, text) }));
+        b.append(el('span', 'ch-q-n', n), el('i', 'ab-dot'), el('b', 'ch-q-v', v));
+        list.append(b);
+    };
+    add('Восприятие', `${s.passive.perception}`, 'Пассивное восприятие', `Замечаете без броска: спрятавшегося врага, ловушку, тихие шаги. Мастер сравнивает с этим числом Скрытность противника.\nОткуда: 10 + Восприятие ${signed(s.skills.perception.v)}${tail(s.passive.perception, s.skills.perception.v)}.`);
+    add('Чутьё на ложь', `${s.passive.insight}`, 'Пассивная проницательность', `Когда вы не ищете ложь нарочно, мастер сравнивает с этим числом Обман собеседника: если его Обман ниже, вы замечаете неладное.\nОткуда: 10 + Проницательность ${signed(s.skills.insight.v)}${tail(s.passive.insight, s.skills.insight.v)}.`);
+    add('Анализ', `${s.passive.investigation}`, 'Пассивный анализ', `Замечаете без броска: тайник, подделку, след механизма.\nОткуда: 10 + Анализ ${signed(s.skills.investigation.v)}${tail(s.passive.investigation, s.skills.investigation.v)}.`);
+    for (const [k, v] of Object.entries(s.senses || {})) {
+        const n = SENSES[k];
+        if (!n || !v)
+            continue;
+        add(n, `${v} фт`, n, `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.`);
+    }
+    for (const d of ((_a = s.defense) === null || _a === void 0 ? void 0 : _a.res) || []) {
+        const n = DAMAGE[d] || d;
+        const from = (((_b = s.defense.from) === null || _b === void 0 ? void 0 : _b['res.' + d]) || []).join(', ');
+        add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, `Урон этого вида по вам уменьшается вдвое.${from ? `\nОткуда: ${from}.` : ''}`);
+    }
+    for (const d of ((_c = s.defense) === null || _c === void 0 ? void 0 : _c.imm) || []) {
+        const n = DAMAGE[d] || d;
+        add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.');
+    }
+    box.append(list);
+    return box;
+}
+const tail = (pas, v) => (pas - 10 - v ? `, прочее ${signed(pas - 10 - v)}` : '');
+const SENSES = ({ darkvision: 'Тёмное зрение', blindsight: 'Слепое зрение', tremorsense: 'Чувство вибрации', truesight: 'Истинное зрение' });
+const SENSE_TEXT = ({
+    darkvision: 'Тусклый свет для вас как яркий, а тьма как тусклый свет. Цвета в темноте не различаете, только оттенки серого.',
+    blindsight: 'Чувствуете всё вокруг, не глядя: невидимость и темнота не мешают.',
+    tremorsense: 'Чувствуете дрожь земли: замечаете всех, кто касается той же поверхности.',
+    truesight: 'Видите в любой темноте, видите невидимое, замечаете иллюзии и истинный облик.',
+});
+const PROF_CAT = ({ light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие' });
+function profsCard(ctx) {
+    var _a, _b, _c;
+    const s = ctx.sheet;
+    const name = (id) => { var _a, _b, _c; return PROF_CAT[id] || ((_c = (_b = (_a = ctx.rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)) === null || _c === void 0 ? void 0 : _c.n) || id; };
+    const groups = ([
+        ['Языки', (s.langs || []).map((id) => LANGS[id] || id), 'Говорите, читаете и пишете. Без общего языка поймёт только магия.'],
+        ['Инструменты', (((_a = s.prof) === null || _a === void 0 ? void 0 : _a.tools) || []).map(name), 'К проверке с этим инструментом прибавляется бонус мастерства.'],
+        ['Оружие', (((_b = s.prof) === null || _b === void 0 ? void 0 : _b.weapons) || []).map(name), 'К атаке этим оружием прибавляется бонус мастерства.'],
+        ['Доспехи', (((_c = s.prof) === null || _c === void 0 ? void 0 : _c.armor) || []).map(name), 'В этих доспехах нет помехи на броски и можно колдовать.'],
+    ]);
+    const b = btn('ch-card ch-profs', () => ctx.drawer.show({
+        title: 'Языки и владения',
+        body: (x) => {
+            for (const [n, v, t] of groups) {
+                x.append(el('h3', 'rest-h', n));
+                say(x, v.length ? v.join(', ') : 'нет');
+                x.append(el('p', 'drawer-foot', t));
+            }
+        },
+    }));
+    b.append(el('h2', 'ch-h', 'Языки и владения'));
+    for (const [n, v] of groups) {
+        const r = el('div', 'ch-pr');
+        r.dataset.prof = n;
+        r.append(el('span', 'ch-pr-n', n), el('span', 'ch-pr-v', v.length ? v.join(', ') : 'нет'));
+        b.append(r);
+    }
+    return b;
+}
+function partyStrip(ctx) {
+    var _a;
+    ctx.party.load();
+    const p = ctx.party.party;
+    const b = btn('ch-card ch-party', () => ctx.party.open());
+    b.append(el('h2', 'ch-h', 'Партия'));
+    const line = el('span', 'ch-party-v');
+    if (p) {
+        const mates = (p.members || []).filter((m) => { var _a; return !m.me && ((_a = m.card) === null || _a === void 0 ? void 0 : _a.n); });
+        const gp = ((_a = p.money) === null || _a === void 0 ? void 0 : _a.gp) || 0;
+        line.textContent = [p.name, mates.map((m) => (m.card.hp ? `${m.card.n} ${m.card.hp[0]}/${m.card.hp[1]}` : m.card.n)).join(', '), gp ? `казна ${gp} зм` : ''].filter(Boolean).join(' · ');
+    }
+    else
+        line.textContent = p === null ? 'вы пока не в партии: создать или войти по коду' : 'открыть';
+    b.append(line, el('span', 'ch-party-go', '›'));
+    return b;
 }
 function tile(cls, label, value, unit, onTap) {
     const b = btn('tile ' + cls, onTap);
@@ -165,82 +258,13 @@ function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.what} ${p.v}`).join(', ') || `${s.ac}`;
 }
-function abilityCard(ctx, ab) {
-    var _a;
-    const s = ctx.sheet;
-    const card = btn('ab', () => abilitySheet(ctx, ab));
-    card.dataset.ab = ab;
-    const head = el('div', 'ab-head');
-    const seal = el('b', 'ab-score', String(s.scores[ab]));
-    const nm = el('div', 'ab-nm');
-    nm.append(el('div', 'ab-n', ABILITY_NAMES[ab]), el('b', 'ab-mod', signed(s.mod[ab])));
-    head.append(seal, nm, el('i', 'ab-pic ab-pic-' + ab));
-    card.append(head);
-    const sk = el('div', 'ab-sk');
-    if ((_a = s.saves[ab]) === null || _a === void 0 ? void 0 : _a.prof) {
-        const sv = el('span', 'ab-save');
-        sv.append(el('i', 'prof prof-1'), el('span', 'ab-svn', 'Спасбросок'), el('i', 'ab-dot'), el('b', '', signed(s.saves[ab].v)));
-        sk.append(sv);
-    }
-    for (const [id, x] of Object.entries(SKILLS)) {
-        if (x.ab !== ab)
-            continue;
-        const k = s.skills[id];
-        const line = el('span', 'ab-skl');
-        line.dataset.skill = id;
-        if (k.prof)
-            line.classList.add('is-prof');
-        line.append(el('i', 'prof prof-' + String(k.prof).replace('.', '_')), el('i', 'sk-ic sk-' + id), el('span', 'ab-skn', x.n), el('i', 'ab-dot'), el('b', '', signed(k.v)));
-        sk.append(line);
-    }
-    if (!sk.querySelector('.ab-skl'))
-        sk.append(el('span', 'ab-none', 'навыков нет'));
-    if (ab === 'con') {
-        for (const r of resList(s, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
-            const line = el('span', 'ab-hd');
-            line.dataset.res = r.id;
-            line.append(el('span', 'ab-hdn', `${r.n} к${r.id.slice(2)}`), pipsOf(r));
-            sk.append(line);
-        }
-    }
-    card.append(sk);
-    return card;
-}
-function abilitySheet(ctx, ab) {
-    var _a, _b, _c;
-    const s = ctx.sheet;
-    const rows = [
-        { n: `Проверка ${ABILITY_OF[ab]}`, v: (_c = (_b = (_a = s.checks) === null || _a === void 0 ? void 0 : _a[ab]) === null || _b === void 0 ? void 0 : _b.v) !== null && _c !== void 0 ? _c : s.mod[ab], cmd: { t: 'roll.check', ab } },
-        { n: `Спасбросок ${ABILITY_OF[ab]}`, v: s.saves[ab].v, prof: s.saves[ab].prof ? 1 : 0, cmd: { t: 'roll.save', ab } },
-    ];
-    for (const [id, x] of Object.entries(SKILLS)) {
-        if (x.ab !== ab)
-            continue;
-        rows.push({ n: x.n, v: s.skills[id].v, prof: s.skills[id].prof, cmd: { t: 'roll.check', ab, skill: id } });
-    }
-    const pas = { wis: [['perception', 'Пассивное восприятие'], ['insight', 'Пассивная проницательность']], int: [['investigation', 'Пассивный анализ']] }[ab] || [];
-    rollSheet(ctx, {
-        mode: true,
-        title: ABILITY_NAMES[ab], sub: `${s.scores[ab]} · модификатор ${signed(s.mod[ab])}`,
-        rows,
-        foot: pas.map(([k, n]) => `${n} ${s.passive[k]}`).join(' · '),
-        more: ab === 'con' ? (box) => {
-            for (const r of resList(s, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
-                const b = btn('cond-b', () => resSheet(ctx, r.id));
-                b.dataset.res = r.id;
-                b.append(el('b', '', r.n), el('span', '', r.sub));
-                box.append(b);
-            }
-        } : undefined,
-    });
-}
-function resSheet(ctx, id) {
+export function resSheet(ctx, id) {
     const r = resList(ctx.sheet, ctx.hero).find((x) => x.id === id);
     if (!r)
         return;
     ctx.drawer.show({ title: r.n, sub: r.sub, body: (box) => { say(box, r.text); resFix(ctx, box, id, () => resSheet(ctx, id)); } });
 }
-function resList(s, hero) {
+export function resList(s, hero) {
     var _a, _b, _c, _d, _e;
     const out = [];
     const sp = (_a = s.res) === null || _a === void 0 ? void 0 : _a['sorcery-points'];
