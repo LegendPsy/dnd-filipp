@@ -75,6 +75,8 @@
   --tab-h: calc(58px + var(--safe-b));
   grid-template-rows: auto minmax(0, 1fr) var(--tab-h);
   padding-top: calc(var(--safe-t) + max(0px, 3.2vh - var(--safe-t)) + 4px);
+  /* слой стола выше листа: без обрезки фокус поля ввода прокручивает весь лист вверх */
+  overflow: hidden; overflow: clip;
 }
 .skin-diary .sheet-head { padding: 4px var(--page-r) 2px var(--page-l); }
 .skin-diary .sheet-head[hidden] { display: none; }
@@ -504,6 +506,48 @@
   .fight:not(.summon) .ft-gem { width: 42px; }
   .fight:not(.summon) .ft-now { min-height: 30px; }
 }
+
+
+/* ── «Поле боя» (образец 4-поле-боя-Б): табличка заголовка, медальоны врагов и союзников, записка о выбранном ── */
+.field { --f-text: var(--f-diary); --f-num: var(--f-diary); gap: 6px; }
+.fd-head { justify-content: center; flex-direction: column; align-items: center; gap: 2px; }
+.fd-title {
+  padding: 6px 34px 8px; background: url('img/plaque.webp') center / 100% 100% no-repeat;
+  font: 700 clamp(19px, 6vw, 24px)/1.1 var(--f-title);
+}
+.fd-round { font: 500 13px/1 var(--f-text); color: var(--c-ink-soft); }
+.fd-sec-t { font: 700 16px/1.1 var(--f-title); }
+.fd-sec-line { background: linear-gradient(90deg, rgba(80, 52, 28, .6), rgba(80, 52, 28, .1)); }
+.fd-row { gap: 4px; }
+.fd-medal { width: clamp(74px, 21vw, 88px); }
+.fd-face { width: clamp(56px, 16.5vw, 70px); height: clamp(56px, 16.5vw, 70px); border: 0; box-shadow: none;
+  background: radial-gradient(circle, rgba(255, 248, 230, .9) 55%, rgba(200, 172, 130, .9)); }
+.fd-face::after { content: ''; position: absolute; inset: -9%; background: url('img/medal.webp') center / contain no-repeat; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(30, 15, 5, .4)); }
+.fd-medal.is-on .fd-face { box-shadow: none; border: 0; }
+.fd-medal.is-on .fd-face::after { background-image: url('img/medal-red.webp'); }
+.fd-letter { font: 700 clamp(22px, 7vw, 28px)/1 var(--f-title); color: rgba(60, 38, 20, .6); }
+.fd-medal.is-down { opacity: .7; }
+.fd-medal.is-down .fd-face::before { content: ''; position: absolute; inset: 8%; z-index: 1; background: url('img/mark-down.webp') center / contain no-repeat; opacity: .85; }
+.fd-add .fd-face { background: none; border: 1.5px dashed rgba(80, 52, 28, .55); }
+.fd-add .fd-face::after { display: none; }
+.fd-add .fd-letter { color: rgba(60, 38, 20, .6); font-size: 30px; }
+.fd-n { font: 600 12px/1.15 var(--f-text); }
+.fd-add .fd-n { font: 500 11.5px/1.15 var(--f-text); }
+.fd-hp { height: 18px; border-radius: 2px; border: 0; background: var(--hp-track); box-shadow: inset 0 0 0 2px #7a5a33, inset 0 0 0 3px rgba(20, 10, 5, .55); }
+.fd-hp-fill { top: 3px; bottom: 3px; left: 3px; max-width: calc(100% - 6px); opacity: 1; }
+.fd-hp-t { color: #fbeedd; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); font: 600 11px/1 var(--f-num); }
+.fd-hp.is-none .fd-hp-t, .fd-hp.is-down .fd-hp-t { color: #e9dcc6; }
+.fd-ac { min-width: 22px; height: 24px; border-radius: 0; background: url('img/shield.webp') center / contain no-repeat; padding: 0 0 3px; font: 700 10.5px/1 var(--f-num); color: #fff4de; }
+.fd-note { border-radius: 3px; padding: 8px 10px; }
+.fd-note-n { font: 700 18px/1.15 var(--f-title); }
+.fd-atk, .fd-offer { border-radius: 3px; background: rgba(255, 248, 228, .35); }
+.fd-atk { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.fd-atk-hit {
+  display: grid; place-items: center; width: 34px; aspect-ratio: 1; grid-row: 1 / span 2;
+  background: url('img/seal.webp') center / contain no-repeat; color: #fbecd5; font: 700 13px/1 var(--f-num);
+  text-shadow: 0 1px 1px rgba(40, 8, 4, .7);
+}
+.fd-atk { grid-template-areas: "n hit" "d hit"; }
 
 /* ── шторка снизу: лист бумаги ── */
 .skin-diary .drawer { background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
