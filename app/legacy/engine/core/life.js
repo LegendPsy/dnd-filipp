@@ -2,6 +2,7 @@
 // Исходник: engine/core/life.js
 import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
+import { addAct } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 export function breakConc(c, why) {
@@ -85,6 +86,10 @@ export function damage(c, cmd) {
     }
     c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res });
     c.out.taken = n;
+    if (type && (res || (sh.defense.res.includes(type) && sh.defense.vuln.includes(type)))) {
+        const from = (k) => { var _a; return ((_a = sh.defense.from) === null || _a === void 0 ? void 0 : _a[`${k}.${type}`]) || []; };
+        c.out.def = res ? { k: res, type, from: from(res) } : { k: 'both', type, from: [...from('res'), ...from('vuln')] };
+    }
     if (n <= 0)
         return;
     let rest = n;
@@ -562,4 +567,36 @@ export function endOn(c, trigger) {
         else
             endAct(c, a);
     }
+}
+const EFF_N_MAX = 60;
+export function effAdd(c, cmd) {
+    var _a, _b, _c;
+    const sp = cmd.spell !== undefined ? c.rules.spells.get(cmd.spell) : undefined;
+    if (cmd.spell !== undefined && !sp)
+        c.no('none', 'Такого заклинания нет в правилах. Впиши эффект своими словами');
+    const n = cmd.n === undefined ? '' : String(cmd.n).trim();
+    const by = cmd.by === undefined ? '' : String(cmd.by).trim();
+    if (!sp && !n)
+        c.no('bad', 'Выбери заклинание или впиши, что на тебя наложили');
+    if (n.length > EFF_N_MAX || by.length > EFF_N_MAX)
+        c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
+    const st = c.st;
+    const others = (st.act || []).filter((a) => a.src === 'other');
+    let id;
+    if (sp)
+        id = `o-${sp.id}`;
+    else {
+        const same = others.find((a) => !a.spell && a.n === n);
+        let k = 1;
+        while (others.some((a) => a.id === `o${k}`))
+            k++;
+        id = same ? same.id : `o${k}`;
+    }
+    const dur = sp ? ((_b = (_a = sp.eff) === null || _a === void 0 ? void 0 : _a.dur) !== null && _b !== void 0 ? _b : sp.dur) : undefined;
+    const left = dur && dur !== 'inst' && dur !== 'disp' ? dur : undefined;
+    addAct(c, {
+        id, src: 'other', spell: sp === null || sp === void 0 ? void 0 : sp.id, n: sp ? undefined : n, by: by || undefined, left,
+        slot: sp && Number.isInteger(cmd.slot) && cmd.slot > sp.lvl ? cmd.slot : undefined,
+        held: sp && (sp.conc || ((_c = sp.eff) === null || _c === void 0 ? void 0 : _c.conc)) ? true : undefined,
+    });
 }

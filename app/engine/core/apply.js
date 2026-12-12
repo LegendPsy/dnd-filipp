@@ -211,6 +211,9 @@ const RUN = {
   'item.charges': things.itemCharges,
   'item.curse': things.itemCurse,
   'item.uncurse': things.itemUncurse,
+  'item.put': things.itemPut,
+  pin: things.pinSet,
+  'eff.add': life.effAdd,
   'money.add': things.moneyAdd,
   'book.copy': things.bookCopy,
   'form.enter': act.formEnter,
@@ -274,7 +277,7 @@ export function rulesOf(rules) {
  * @param {any} hero запись героя (формат A3); не меняется
  * @param {any} cmd команда {t: 'cast', …} (dict.COMMANDS)
  * @param {any} rulesIn собранные правила (makeRules) или набор правил
- * @param {{src?: import('./dice.js').Source32}} [env] src — источник честного кубика (по умолчанию crypto)
+ * @param {{src?: import('./dice.js').Source32, now?: number}} [env] src — источник честного кубика (по умолчанию crypto); now — время нажатия для истории бросков
  * @returns {Result}
  */
 export function apply(hero, cmd, rulesIn, env = {}) {

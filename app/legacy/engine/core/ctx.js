@@ -35,6 +35,8 @@ export function actRec(rules, a) {
     var _a;
     if (a.src === 'spell')
         return rules.spells.get(a.id);
+    if (a.src === 'other')
+        return a.spell ? rules.spells.get(a.spell) : undefined;
     if (a.src === 'basic')
         return D.BASIC_ACTS.find((x) => x.id === a.id);
     return (_a = rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a;
@@ -48,6 +50,7 @@ export class Ctx {
         this.events = [];
         this.out = {};
         this.src = env.src || cryptoSource;
+        this.now = Number.isFinite(env.now) ? env.now : undefined;
         this._sheet = null;
         this._subst = null;
         this.viaAct = null;
@@ -127,6 +130,8 @@ export class Ctx {
     }
     logRoll(e) {
         e.id = this.nextRollId();
+        if (this.now !== undefined && e.at === undefined)
+            e.at = this.now;
         this.h.log = [...(this.h.log || []), e].slice(-LOG_MAX);
         this.emitRoll(e);
         return e;
@@ -139,7 +144,7 @@ export class Ctx {
         });
     }
     d20(q, o = {}) {
-        var _a, _b, _c;
+        var _a, _b, _c, _d, _e, _f;
         const sh = this.sheet();
         const info = rollInfo(sh, q);
         const extra = ([]).concat((_a = o.adv) !== null && _a !== void 0 ? _a : []);
@@ -161,6 +166,11 @@ export class Ctx {
             e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod, adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
             d20Total(e);
         }
+        const ab = (_d = q.ab) !== null && _d !== void 0 ? _d : (q.kind === 'skill' ? (_e = D.SKILLS[q.skill || '']) === null || _e === void 0 ? void 0 : _e.ab : (_f = q.attack) === null || _f === void 0 ? void 0 : _f.ab);
+        if (ab)
+            e.ab = ab;
+        if (q.skill)
+            e.skill = q.skill;
         this.endOnRoll();
         return this.logRoll(e);
     }

@@ -7,6 +7,7 @@ import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
 import { restShort } from './time.js';
+import { boxOf, boxContents, isInside, ownWeight, RIFT } from './load.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -785,3 +786,91 @@ export function lastCharge(c, uid) {
   }
   c.dirty();
 }
+
+// ——— любимые наверху листа (идея 1 из сравнения с Foundry) ———
+
+/** Сколько любимых держит лист: одна строка плиток на первом экране. */
+export const PINS_MAX = 6;
+/** Что можно закрепить: умение, заклинание, атака (оружие), вещь, проверка навыка, спасбросок. */
+export const PIN_KINDS = ['act', 'spell', 'atk', 'item', 'skill', 'save'];
+
+/**
+ * pin {k, id, on}: закрепить на первом экране или убрать. Порядок — как закрепляли; on без места — отказ «что сделать».
+ * Привычка игрока, не правило: лежит в prefs.pins. Что закреплённое значит сейчас (можно ли, сколько осталось), решает экран по листу.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function pinSet(c, cmd) {
+  if (!PIN_KINDS.includes(cmd.k)) c.no('bad', `Закрепить можно: ${PIN_KINDS.join(', ')}`);
+  const id = String(cmd.id ?? '');
+  if (!id) c.no('bad', 'Что закрепить: id');
+  const prefs = { ...(c.h.prefs || {}) };
+  /** @type {Array<{k: string, id: string}>} */
+  const pins = [...(prefs.pins || [])];
+  const at = pins.findIndex((p) => p.k === cmd.k && p.id === id);
+  if (cmd.on) {
+    if (at >= 0) c.no('same', 'Уже закреплено');
+    if (pins.length >= PINS_MAX) c.no('full', `Наверху уже ${PINS_MAX}: открепите одно, чтобы закрепить это`);
+    pins.push({ k: cmd.k, id });
+  } else {
+    if (at < 0) c.no('none', 'Это не закреплено');
+    pins.splice(at, 1);
+  }
+  if (pins.length) prefs.pins = pins;
+  else delete prefs.pins;
+  if (Object.keys(prefs).length) c.h.prefs = prefs;
+  else delete c.h.prefs;
+  c.emit('pin', { k: cmd.k, id, on: !!cmd.on });
+}
+
+// ——— вместилища (идея 8): вещь в рюкзаке, мешке, сумке хранения ———
+
+/**
+ * item.put {uid, into?}: положить вещь во вместилище (into — uid рюкзака, сумки хранения) или достать (into нет).
+ * Вместимость по таблице Книги игрока и описаниям Руководства мастера (rules/2014/items/boxes.js): по весу или по штукам.
+ * Надетое сначала снимают. Сумку хранения, удобный рюкзак и переносную дыру друг в друга не кладут: это рвёт оба (DMG).
+ * Вещь, лежащая в волшебном вместилище, не тянет ношу (core/load.js).
+ * @param {Ctx} c @param {any} cmd
+ */
+export function itemPut(c, cmd) {
+  const it = itemOf(c, cmd.uid);
+  const items = c.h.bag.items;
+  const name = (/** @type {any} */ x) => c.rules.items.get(x.id)?.n ?? x.name ?? 'вещь';
+  if (cmd.into === undefined) {
+    if (it.in === undefined) c.no('none', 'Вещь и так не во вместилище');
+    const from = items.find((/** @type {any} */ x) => x.uid === it.in);
+    delete it.in;
+    c.emit('item.put', { uid: it.uid, from: from?.uid });
+    c.dirty();
+    return;
+  }
+  const box = itemOf(c, cmd.into);
+  const cap = boxOf(c.rules, box);
+  if (!cap) c.no('bad', `В «${name(box)}» вещи не кладут. Выбери рюкзак, мешок или сумку`);
+  if (box === it) c.no('bad', 'Вещь в саму себя не положить');
+  if (it.in === box.uid) c.no('same', `Уже лежит в «${name(box)}»`);
+  if (isInside(items, box, it.uid)) c.no('bad', `«${name(box)}» сейчас лежит внутри «${name(it)}». Сначала достань её`);
+  if (it.eq !== undefined) c.no('worn', `«${name(it)}» надета или в руках. Сначала сними`, { go: 'item.off' });
+  // межпространственное в межпространственном (на любой глубине): оба рвутся (DMG, «Сумка хранения»)
+  const riftIn = items.find((/** @type {any} */ x) => RIFT.includes(x.id) && (x === it || isInside(items, x, it.uid)));
+  const riftOut = items.find((/** @type {any} */ x) => RIFT.includes(x.id) && (x === box || isInside(items, box, x.uid)));
+  if (riftIn && riftOut) {
+    const what = riftIn === it ? `«${name(it)}»` : `«${name(it)}» (в ней «${name(riftIn)}»)`;
+    c.no('rift', `Так нельзя: ${what} внутри «${name(riftOut)}» разрывает обе и открывает проход в Астральный план. Положи в обычный рюкзак или мешок`);
+  }
+  const rec = c.rules.items.get(it.id);
+  if (cap.cat && !cap.cat.includes(rec?.cat)) c.no('bad', `В «${name(box)}» кладут только ${cap.cat.map((/** @type {string} */ k) => ({ ammo: 'боеприпасы', scroll: 'свитки и карты' })[k] || k).join(', ')}`);
+  const inside = boxContents(c.rules, items, box.uid);
+  const n = it.n ?? 1;
+  if (cap.n !== undefined && inside.n + n > cap.n) c.no('full', `Не влезет: в «${name(box)}» ${inside.n} из ${cap.n} штук. Положи часть или в другое место`);
+  const lb = ownWeight(c.rules, it) + (boxOf(c.rules, it) && !boxOf(c.rules, it).fixed ? boxContents(c.rules, items, it.uid).lb : 0);
+  if (cap.lb !== undefined && inside.lb + lb > cap.lb + 1e-9) {
+    c.no('full', `Не влезет: в «${name(box)}» уже ${fmtLb(inside.lb)} из ${cap.lb} фунтов, а «${name(it)}» весит ${fmtLb(lb)}. Выложи что-то или положи в другое место`);
+  }
+  const from = it.in;
+  it.in = box.uid;
+  c.emit('item.put', { uid: it.uid, into: box.uid, ...(from !== undefined ? { from } : {}) });
+  c.dirty();
+}
+
+/** Фунты без лишних нулей: 2.5, 30. @param {number} x */
+const fmtLb = (x) => String(Math.round(x * 100) / 100).replace('.', ',');

@@ -814,6 +814,13 @@ export function checkHero(hero, rules) {
   }
   if (hero.log !== undefined && !Array.isArray(hero.log)) r.add('hero.log', 'журнал — список');
   if (hero.prefs !== undefined && !isObj(hero.prefs)) r.add('hero.prefs', 'привычки — запись');
+  else if (hero.prefs?.pins !== undefined) {
+    const pins = hero.prefs.pins;
+    if (!Array.isArray(pins) || pins.length > 6) r.add('hero.prefs.pins', 'любимые — список до 6');
+    else pins.forEach((/** @type {any} */ p, /** @type {number} */ i) => {
+      if (!isObj(p) || !['act', 'spell', 'atk', 'item', 'skill', 'save'].includes(p.k) || typeof p.id !== 'string' || !p.id) r.add(`hero.prefs.pins[${i}]`, '{k, id}');
+    });
+  }
   return r.errs;
 }
 
@@ -989,12 +996,20 @@ function state(r, hero, rules, w) {
   let concActs = 0;
   for (const [j, a] of (s.act || []).entries()) {
     const p = `state.act[${j}]`;
-    if (!shape(r, p, a, ['id', 'src'], ['slot', 'left', 'conc', 'opts'])) continue;
+    if (!shape(r, p, a, ['id', 'src'], ['slot', 'left', 'conc', 'opts', 'spell', 'n', 'by', 'held'])) continue;
+    // эффект от другого (eff.add): заклинание из правил или название своими словами; концентрацию держит не герой
+    if (a.src === 'other') {
+      if (a.spell !== undefined && !rules.spells.has(a.spell)) r.add(p, `заклинания «${a.spell}» нет`);
+      if (a.spell === undefined && !(typeof a.n === 'string' && a.n.trim())) r.add(p, 'эффект от другого: spell или n');
+      if (a.conc) r.add(p, 'концентрацию эффекта от другого держит не герой: conc не ставится');
+      continue;
+    }
+    for (const k of ['spell', 'n', 'by', 'held']) if (a[k] !== undefined) r.add(`${p}.${k}`, "только у эффекта от другого (src 'other')");
     if (a.src === 'spell' && !rules.spells.has(a.id)) r.add(p, `заклинания «${a.id}» нет`);
     else if (a.src === 'act' && !acts.has(a.id)) r.add(p, `умения «${a.id}» у героя нет`);
     else if (a.src === 'item' && !rules.acts.has(a.id)) r.add(p, `действия вещи «${a.id}» нет`);
     else if (a.src === 'basic' && !D.BASIC_ACTS.some((x) => x.id === a.id)) r.add(p, `общего действия «${a.id}» нет (dict.BASIC_ACTS)`);
-    else if (!['spell', 'act', 'item', 'basic'].includes(a.src)) r.add(p, "src: 'spell', 'act', 'item' или 'basic'");
+    else if (!['spell', 'act', 'item', 'basic'].includes(a.src)) r.add(p, "src: 'spell', 'act', 'item', 'basic' или 'other'");
     if (a.conc) {
       concActs++;
       if (s.conc?.id !== a.id) r.add(p, 'эффект с концентрацией, а state.conc о другом');

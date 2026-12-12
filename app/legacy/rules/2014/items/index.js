@@ -13,6 +13,7 @@ import { CURSE, PROPS } from './special.js';
 import { BUTTONS } from './buttons.js';
 import { campaignItems } from './campaign.js';
 import { MORE } from './more.js';
+import { BOXES } from './boxes.js';
 const withUse = (list) => list.map((it) => {
     if (it.sp && it.acts)
         return it;
@@ -73,5 +74,6 @@ const withSpecial = (list) => list.map((it) => {
     }
     return out;
 });
-export const basicItems = withUse([...weapons, ...armor, ...gear, ...tools, ...packs]);
-export const items = withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withMore(magicItems), ...campaignItems]));
+const withBox = (list) => list.map((it) => (BOXES[it.id] ? { ...it, box: BOXES[it.id] } : it));
+export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
+export const items = withBox(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withMore(magicItems), ...campaignItems])));
