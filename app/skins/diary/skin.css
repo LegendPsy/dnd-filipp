@@ -943,8 +943,9 @@
   .make-diary::before { left: 50%; width: min(100%, 720px); transform: translateX(-50%); height: 100%; background: url('img/paper.webp') center / 300px auto, #e6d3ae; box-shadow: 0 0 40px rgba(0, 0, 0, .5); }
   .sheet.make-diary { background: radial-gradient(60% 80% at 50% 40%, #4a3322, #23170f); --page-l: 0px; --page-r: 0px; }
   .sheet.make-diary .mk-head, .sheet.make-diary .mk-body, .sheet.make-diary .mk-foot { padding-left: 24px; padding-right: 24px; }
-  /* названия шагов не помещаются в ряд; строка «Шаг N из M · …» уже называет нынешний */
+  /* названия всех шагов не помещаются в ряд: подписан только нынешний, соседи без подписи, длинное слово не налезает */
   .sheet.make-diary .mk-step-n { display: none; }
+  .sheet.make-diary .mk-step.is-on .mk-step-n { display: block; white-space: nowrap; font: 600 12px/1.1 var(--f-diary); color: #8b2a1e; }
   .sheet.make-diary .mk-step { min-height: 34px; }
   .sheet.make-diary .mk-steps { padding-right: 0; }
 }
