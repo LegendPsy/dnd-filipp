@@ -153,6 +153,7 @@ export function diceText(ev) {
  * @param {string} sel подписи внутри набора
  * @param {string} name CSS-переменная множителя, например '--ab-fit'
  * @param {(label: HTMLElement) => number} room сколько места у подписи, в точках
+ * @returns {() => void} пересчитать заново (набор подписей сменился)
  */
 export function fitLabels(box, sel, name, room) {
   const fit = () => {
@@ -176,6 +177,7 @@ export function fitLabels(box, sel, name, room) {
       .then(() => requestAnimationFrame(done));
   } else requestAnimationFrame(done);
   addEventListener('resize', fit);
+  return fit;
 }
 
 /**
