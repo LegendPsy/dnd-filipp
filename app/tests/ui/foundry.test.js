@@ -1,0 +1,159 @@
+// Удобства по образцу Foundry (2026-12-12) на экране: строка «Любимое», история бросков, «На меня наложили…»,
+// защита в «Меня ранили», вместилища в «Предметах», подсказки правил. Все 18 навыков видны и с шестью любимыми.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+
+before(async () => {
+  server = await startServer();
+  browser = await launch();
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+/** Все 18 навыков на карточках и внутри экрана. @param {import('playwright').Page} page */
+const skillsShown = (page) => page.evaluate(() => {
+  /** @type {string[]} */
+  const bad = [];
+  const lines = [...document.querySelectorAll('.ab-skl')];
+  if (lines.length !== 18) bad.push(`навыков ${lines.length} из 18`);
+  for (const l of lines) {
+    const card = /** @type {HTMLElement} */ (l.closest('.ab')).getBoundingClientRect();
+    const n = /** @type {HTMLElement} */ (l.querySelector('.ab-skn'));
+    const r = n.getBoundingClientRect();
+    if (r.width < 1 || r.bottom > card.bottom + 0.5 || r.bottom > innerHeight + 0.5) bad.push('не видно: ' + l.textContent);
+    if (n.scrollWidth > n.clientWidth + 1) bad.push('название не влезло: ' + n.textContent);
+  }
+  return bad;
+});
+
+/** Закрепить из шторки «Любимое» по подписи. @param {import('playwright').Page} page @param {string[]} names */
+async function pin(page, names) {
+  await page.locator('.pin-add').click();
+  for (const n of names) {
+    await page.locator('.pins-pick .ft-chip', { hasText: new RegExp(`^${n}$`) }).first().click();
+    await page.locator('.pins-pick .ft-chip.is-on', { hasText: new RegExp(`^${n}$`) }).first().waitFor();
+  }
+  await page.locator('.drawer-close').click();
+  await page.waitForTimeout(350);
+}
+
+for (const ph of PHONES) {
+  test(`любимое: ${ph.name} — шесть плиток наверху, навыки всё ещё видны, плитка открывает своё`, async () => {
+    const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(server.appUrl + 'stand/sheet/?tab=char');
+    await waitReady(page);
+    assert.equal(await page.locator('.ch-pins .pin-add.is-empty').count(), 1, 'пустая строка: «Закрепить любимое»');
+    await pin(page, ['Скрытность', 'Кинжал', 'Спасбросок Ловкости', 'Восприятие', 'Атлетика', 'Убеждение']);
+    await page.waitForTimeout(250);
+    assert.equal(await page.locator('.ch-pins .pin:not(.pin-add)').count(), 6);
+    await page.waitForTimeout(300);
+    assert.deepEqual(await skillsShown(page), []);
+    await page.screenshot({ path: join(OUT_DIR, `foundry-pins-${ph.name.replace(/\W+/g, '-')}.png`) });
+    // плитка навыка — шторка броска с этим навыком
+    await page.locator('.ch-pins .pin[data-pin="skill:stealth"]').click();
+    await page.locator('.drawer .roll').first().waitFor();
+    assert.match(await page.locator('.drawer').innerText(), /Скрытность/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('история бросков: бросок навыка попадает в историю с итогом и временем', async () => {
+  const ph = PHONES[0];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=char');
+  await waitReady(page);
+  await page.locator('.ab[data-ab="dex"]').click();
+  await page.locator('.drawer .roll', { hasText: 'Скрытность' }).click();
+  // подсказка правила под бросками
+  await page.locator('.drawer .tip-link', { hasText: 'Преимущество и помеха' }).click();
+  assert.match(await page.locator('.drawer').innerText(), /два к20/);
+  await page.locator('.drawer-close').click();
+  await page.waitForTimeout(350);
+  // шторка бросков слева → «История»
+  await page.evaluate(() => {
+    const t = /** @type {Element} */ (document.elementFromPoint(40, 400));
+    const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: 400 });
+    t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(40)], changedTouches: [at(40)] }));
+    t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(260)] }));
+  });
+  await page.locator('.side-layer.is-open .side-hist').click();
+  await page.locator('.hist-r').first().waitFor();
+  const first = await page.locator('.hist-r').first().innerText();
+  assert.match(first, /Проверка: Скрытность/);
+  assert.match(first, /к20: \d+/);
+  assert.match(first, /\d{1,2}:\d\d/, 'время броска');
+  await page.screenshot({ path: join(OUT_DIR, 'foundry-history.png') });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('бой: «На меня наложили» Благословение и урон огнём у тифлинга — защита видна до и после', async () => {
+  const ph = PHONES[0];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  await page.locator('.ft-now').click();
+  await page.locator('.drawer .go', { hasText: 'На меня наложили' }).click();
+  await page.locator('.drawer .ft-input').first().fill('Жрец');
+  await page.locator('.drawer .ft-other', { hasText: 'Благословение' }).click();
+  await page.locator('.drawer .ft-act', { hasText: 'Благословение' }).waitFor();
+  const card = await page.locator('.drawer .ft-act', { hasText: 'Благословение' }).innerText();
+  assert.match(card, /наложил Жрец/);
+  assert.match(card, /концентрацию держит он/);
+  await page.screenshot({ path: join(OUT_DIR, 'foundry-others.png') });
+  // меня ранили огнём
+  await page.locator('.drawer-close').click();
+  await page.waitForTimeout(350);
+  await page.locator('.ft-hp').click();
+  await page.locator('.drawer .ft-chip[data-t="fire"]').click();
+  assert.match(await page.locator('.drawer .ft-def').innerText(), /Сопротивление к виду «огонь» \(Адское сопротивление\): урон вдвое меньше/);
+  assert.equal(await page.locator('.drawer .ft-chip[data-t="fire"]').getAttribute('data-def'), 'res');
+  await page.locator('.drawer .ft-input-n').fill('11');
+  await page.screenshot({ path: join(OUT_DIR, 'foundry-hurt.png') });
+  await page.locator('.drawer .go', { hasText: 'Записать урон' }).click();
+  await page.locator('.drawer', { hasText: 'Получено 5' }).waitFor();
+  assert.match(await page.locator('.drawer').innerText(), /урон уменьшен вдвое/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('предметы: стрелы… кинжалы в рюкзак — видно под рюкзаком, груз и подсказка', async () => {
+  const ph = PHONES[0];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=bag');
+  await waitReady(page);
+  // набор путешественника → разобрать: появится рюкзак
+  await page.locator('.bg-it', { hasText: 'Набор путешественника' }).click();
+  await page.locator('.drawer .go', { hasText: 'Разобрать набор' }).click();
+  await page.locator('.bg-it', { hasText: 'Рюкзак' }).waitFor();
+  await page.locator('.bg-it', { hasText: 'Кинжал' }).click();
+  await page.locator('.drawer .ft-chip', { hasText: 'В «Рюкзак»' }).click();
+  await page.locator('.drawer .ft-chip', { hasText: 'Достать из «Рюкзак»' }).waitFor();
+  await page.locator('.drawer-close').click();
+  await page.waitForTimeout(350);
+  const inside = page.locator('.bg-it.is-in', { hasText: 'Кинжал' });
+  await inside.waitFor();
+  assert.match(await inside.innerText(), /в «Рюкзак»/);
+  assert.match(await page.locator('.bg-it', { hasText: 'Рюкзак' }).first().innerText(), /внутри 2 фунта из 30 фунтов|внутри 2 фунта из 30/);
+  await page.screenshot({ path: join(OUT_DIR, 'foundry-bag.png') });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

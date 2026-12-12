@@ -16,9 +16,10 @@ const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
 
 /**
  * @param {HTMLElement} app корень листа (.sheet)
+ * @param {{history?: () => void}} [opts] history — открыть историю бросков (кнопка под итогом)
  * @returns {{show: (events: any[]) => void, close: () => void, readonly isOpen: boolean}}
  */
-export function mountTray(app) {
+export function mountTray(app, opts = {}) {
   const layer = document.createElement('div');
   layer.className = 'tray-layer';
   layer.hidden = true;
@@ -85,6 +86,7 @@ export function mountTray(app) {
     landed = false;
     sum.replaceChildren();
     sum.classList.remove('is-shown');
+    box.querySelector('.tray-hist')?.remove();
     hint.textContent = 'Смахни кубики пальцем или просто нажми';
     layer.hidden = false;
     if (!open) {
@@ -115,6 +117,17 @@ export function mountTray(app) {
       row.append(Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(e.total) }));
       row.append(Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
       sum.append(row);
+    }
+    // история бросков: маленькая кнопка под окном (идея 3), поверх раскладки, чтобы лоток не сдвигался;
+    // окно закрывается, открывается шторка
+    box.querySelector('.tray-hist')?.remove();
+    if (opts.history) {
+      const h = document.createElement('button');
+      h.type = 'button';
+      h.className = 'tray-hist';
+      h.textContent = 'История бросков';
+      h.addEventListener('click', (ev) => { ev.stopPropagation(); close(); opts.history?.(); });
+      box.append(h);
     }
     sum.classList.add('is-shown');
   }

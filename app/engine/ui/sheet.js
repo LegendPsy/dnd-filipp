@@ -9,6 +9,7 @@ import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
 import { mountSide } from './side.js';
 import { mountTray } from './tray.js';
+import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
@@ -79,7 +80,8 @@ export function mountSheet(root, opts) {
 
   const drawer = createDrawer(app);
   // окно бросков: всякий бросок через ядро (шторка бросков, атака, урон, спасбросок…) идёт в 3D-лоток
-  const tray = mountTray(app);
+  // «История бросков» в табличке итога лотка открывает шторку истории (ctx появится ниже)
+  const tray = mountTray(app, { history: () => historySheet(ctx) });
 
   /** @type {Record<string, HTMLButtonElement>} */
   const tabBtns = {};
@@ -119,7 +121,7 @@ export function mountSheet(root, opts) {
     drawer,
     setAdv(v) { adv = v; draw(); },
     play(cmd) {
-      const r = play(j, cmd, rules);
+      const r = play(j, cmd, rules, { now: Date.now() });
       if (!r.no) {
         j = r.journal;
         if (cmd.t === 'undo') steps = steps.slice(0, -1);

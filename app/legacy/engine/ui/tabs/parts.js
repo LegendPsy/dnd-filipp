@@ -3,6 +3,7 @@
 import { parseMarkup } from '../../../texts/markup.js';
 import { signed } from '../words.js';
 import { offers } from '../../core/offers.js';
+import { tipRow } from '../tips.js';
 export function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls)
@@ -92,6 +93,8 @@ export function rollSheet(ctx, spec) {
             if (spec.foot)
                 box.append(el('p', 'drawer-foot', spec.foot));
             (_a = spec.more) === null || _a === void 0 ? void 0 : _a.call(spec, box);
+            if (spec.mode)
+                tipRow(ctx, box, ['adv', 'd20'], () => rollSheet(ctx, spec));
         },
     });
 }

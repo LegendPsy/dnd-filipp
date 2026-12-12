@@ -883,3 +883,79 @@
 .tray-sum-v { font-size: 34px; line-height: 1; }
 .tray-sum-d { font-size: 13px; }
 .tray-hint { margin: 0; font-size: 14px; text-align: center; color: #f1e4c8; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+
+/* ── Удобства по образцу Foundry (2026-12-12): любимое, история бросков, подсказки правил, защита при уроне, вместилища ── */
+/* Любимое: до шести плиток сеткой в три столбца, справа узкая кнопка «изменить»; имя целиком (длинное — в две строки
+   мельче), без прокрутки. Высоту отдают строки характеристик. */
+.sheet .pins { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 30px; gap: 3px; flex: none; }
+.sheet .pin {
+  appearance: none; display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 28px; min-width: 0;
+  padding: 2px 6px; border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow);
+  color: var(--c-ink); font: 500 12px/1.05 var(--f-text);
+}
+.sheet .pin-n { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.sheet .pin-v { flex: none; font: var(--w-num) 12.5px/1 var(--f-num); color: var(--c-accent); }
+.sheet .pin.is-gone { opacity: .5; border-style: dashed; }
+.sheet .pin-add {
+  grid-column: 4; grid-row: 1 / span 2; justify-content: center; padding: 0; min-height: 0;
+  color: var(--c-ink-soft); background: none; box-shadow: none; border-style: dashed; font: 500 16px/1 var(--f-text);
+}
+.sheet .pin-add.is-empty { grid-column: 1 / -1; grid-row: auto; min-height: 26px; font-size: 12.5px; }
+/* Низкие телефоны (iPhone SE, iPhone 14): плитки ниже и мельче, чтобы все навыки под характеристиками оставались видны */
+@media (max-height: 760px) and (max-width: 819px) {
+  .sheet .pins { gap: 2px; }
+  .sheet .pin { min-height: 23px; padding: 1px 5px; font-size: 11px; line-height: 1; }
+  .sheet .pin-v { font-size: 11.5px; }
+}
+/* Когда любимое закреплено на совсем низком экране, строки характеристик отдают ещё по паре точек */
+@media (max-height: 700px) and (max-width: 819px) {
+  .char:has(.ch-pins .pin:not(.pin-add)) .abs { gap: 2px; }
+  .char:has(.ch-pins .pin:not(.pin-add)) .ab { padding-top: 1px; padding-bottom: 1px; }
+  .char:has(.ch-pins .pin:not(.pin-add)) .ab-skl { line-height: 1; }
+}
+@media (min-width: 820px) { .char > .ch-pins { grid-column: 2; grid-row: 4; align-self: start; } }
+/* История бросков */
+.hist { display: flex; flex-direction: column; }
+.hist-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: var(--frame); }
+.hist-t { display: grid; gap: 2px; min-width: 0; }
+.hist-n { font: 600 14.5px/1.2 var(--f-text); color: var(--c-ink); }
+.hist-d { font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
+.hist-v { display: grid; justify-items: end; gap: 2px; flex: none; }
+.hist-total { font: var(--w-num) 22px/1 var(--f-num); color: var(--c-accent); }
+.hist-m { font: 400 11.5px/1.2 var(--f-text); color: var(--c-ink-soft); text-align: right; }
+.hist-r.is-crit .hist-total { text-decoration: underline; text-underline-offset: 3px; }
+.hist-r.is-fumble .hist-total { color: var(--c-warn); }
+.hist-sep { margin: 10px 0 2px; font: 600 12px/1 var(--f-text); color: var(--c-ink-soft); text-transform: uppercase; letter-spacing: .06em; }
+.side-hist {
+  appearance: none; margin-left: auto; flex: none; padding: 4px 9px; border: var(--frame); border-radius: var(--r-card);
+  background: none; color: var(--c-ink-soft); font: 500 12.5px/1.1 var(--f-text);
+}
+.tray-hist {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; color: #f1e4c8;
+  appearance: none; margin-top: 6px; padding: 3px 10px; border: 1px solid currentColor; border-radius: 999px;
+  background: rgba(0, 0, 0, .25); opacity: .85; font: 500 12px/1.2 var(--f-win-text, var(--f-text));
+}
+/* Подсказки правил: слово с тонким пунктиром, строка «Правила:» внизу шторки */
+.tip-link {
+  appearance: none; display: inline; padding: 0; border: 0; background: none; color: var(--c-accent); font: inherit;
+  text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer;
+}
+.tip-row { margin: 10px 0 0; font: 400 13px/1.6 var(--f-text); color: var(--c-ink-soft); }
+.tip-row-l { margin-right: 2px; }
+.tip-row .tip-link + .tip-link::before { content: ''; }
+/* Защита при уроне: пометка на виде урона и строка «что лист учтёт» */
+.ft-chip[data-def] { border-style: dashed; }
+.ft-chip[data-def]::after { content: ' ½'; font-size: .85em; opacity: .8; }
+.ft-chip[data-def="imm"]::after { content: ' 0'; }
+.ft-chip[data-def="vuln"]::after { content: ' ×2'; }
+.ft-def { margin-top: 4px; }
+/* Эффекты от других */
+.ft-other { appearance: none; width: 100%; display: grid; gap: 2px; text-align: left; background: none; border-top: 0; border-left: 0; border-right: 0; color: var(--c-ink); font: inherit; }
+.ft-other b { font: 600 15px/1.2 var(--f-text); }
+.ft-other span { font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.ft-others { display: flex; flex-direction: column; margin-top: 4px; }
+.ft-text .ft-input { font: 400 16px/1.2 var(--f-text); }
+.ft-find { margin-top: 8px; font: 400 16px/1.2 var(--f-text); }
+/* Вместилища: вещь внутри — со сдвигом под вместилищем */
+.bg-it.is-in { margin-left: calc(14px * var(--in-depth, 1)); width: calc(100% - 14px * var(--in-depth, 1)); }
+.bg-boxes { margin-top: 2px; }

@@ -11,6 +11,8 @@ import { PROPS, dice } from './bag.js';
 import { el, btn, say, sayMarked, modeRow, heroPic } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
+import { tipRow } from '../tips.js';
+import { pinsRow } from '../pins.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
 const dd = (d) => dice(d);
@@ -33,6 +35,7 @@ export function mountFight(pane, ctx) {
     pane.append(box);
     const main = el('div', 'ft-main');
     main.append(fightHead(ctx));
+    main.append(pinsRow(ctx, 'ft-pins'));
     const fr = formRow(ctx);
     if (fr)
         main.append(fr);
@@ -541,12 +544,14 @@ function acWhy(s) {
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
 }
 function actName(ctx, a) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
+    if (a.src === 'other')
+        return a.spell ? ((_a = ctx.rules.spells.get(a.spell)) === null || _a === void 0 ? void 0 : _a.n) || a.spell : a.n || 'Эффект';
     if (a.src === 'spell')
-        return ((_a = ctx.rules.spells.get(a.id)) === null || _a === void 0 ? void 0 : _a.n) || a.id;
+        return ((_b = ctx.rules.spells.get(a.id)) === null || _b === void 0 ? void 0 : _b.n) || a.id;
     if (a.src === 'basic')
-        return ((_b = BASIC_ACTS.find((x) => x.id === a.id)) === null || _b === void 0 ? void 0 : _b.n) || a.id;
-    return ((_c = ctx.sheet.acts.find((x) => x.id === a.id)) === null || _c === void 0 ? void 0 : _c.n) || ((_e = (_d = ctx.rules.acts.get(a.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.n) || a.id;
+        return ((_c = BASIC_ACTS.find((x) => x.id === a.id)) === null || _c === void 0 ? void 0 : _c.n) || a.id;
+    return ((_d = ctx.sheet.acts.find((x) => x.id === a.id)) === null || _d === void 0 ? void 0 : _d.n) || ((_f = (_e = ctx.rules.acts.get(a.id)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.n) || a.id;
 }
 function nowTile(ctx) {
     const st = ctx.hero.state || {};
@@ -585,7 +590,8 @@ function nowSheet(ctx, note) {
                 const card = el('div', 'ft-act');
                 const foe = ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.foe) ? (_b = (st.foes || []).find((f) => f.id === a.opts.foe)) === null || _b === void 0 ? void 0 : _b.n : '';
                 const t = el('div', 'ft-act-t');
-                t.append(el('b', '', actName(ctx, a)), el('span', '', [a.conc ? 'концентрация' : '', a.left ? `осталось ${spanWords(a.left)}` : '', foe ? `на цели «${foe}»` : ''].filter(Boolean).join(' · ')));
+                const other = a.src === 'other' ? [a.by ? `наложил ${a.by}` : 'наложил другой', a.held ? 'концентрацию держит он' : ''] : [];
+                t.append(el('b', '', actName(ctx, a)), el('span', '', [...other, a.conc ? 'концентрация' : '', a.left ? `осталось ${spanWords(a.left)}` : '', foe ? `на цели «${foe}»` : ''].filter(Boolean).join(' · ')));
                 const end = btn('ft-chip', () => {
                     const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: 'act.end', id: a.id });
                     again(r.no ? r.no.n : `«${actName(ctx, a)}» закончилось.`);
@@ -618,9 +624,69 @@ function nowSheet(ctx, note) {
                 }
                 box.append(card);
             }
+            const add = btn('go go-2', () => othersSheet(ctx, () => nowSheet(ctx)));
+            add.textContent = 'На меня наложили…';
             const all = btn('go go-2', () => ctx.go('char'));
             all.textContent = 'Все состояния — на «Персонаже»';
-            box.append(all);
+            box.append(add, all);
+            tipRow(ctx, box, ['conc'], () => nowSheet(ctx));
+        },
+    });
+}
+const OFTEN_ON_ME = ['bless', 'shield-of-faith', 'haste', 'aid', 'heroism', 'guidance', 'resistance', 'protection-from-evil-and-good', 'enhance-ability', 'longstrider', 'barkskin', 'mage-armor', 'warding-bond', 'bane', 'slow'];
+export function othersSheet(ctx, back) {
+    ctx.drawer.show({
+        title: 'На меня наложили', sub: 'эффект от другого',
+        body: (box) => {
+            say(box, 'Выберите заклинание — лист сам поменяет цифры, как от своего. Концентрацию держит тот, кто наложил: кончилась у него — нажмите «Закончить».');
+            const byLab = el('label', 'ft-num ft-text');
+            byLab.append(el('span', 'tk-field-n', 'Кто наложил (по желанию)'));
+            const by = (el('input', 'ft-input'));
+            by.maxLength = 40;
+            by.placeholder = 'Жрец, паладин…';
+            byLab.append(by);
+            box.append(byLab);
+            const out = el('p', 'ft-note');
+            const send = (cmd) => {
+                const r = ctx.play({ t: 'eff.add', ...cmd, ...(by.value.trim() ? { by: by.value.trim() } : {}) });
+                if (r.no) {
+                    out.textContent = r.no.n;
+                    return;
+                }
+                ctx.redraw();
+                back();
+            };
+            const find = (el('input', 'ft-input ft-find'));
+            find.placeholder = 'Найти заклинание';
+            const list = el('div', 'ft-others');
+            const draw = () => {
+                var _a, _b, _c;
+                list.replaceChildren();
+                const q = find.value.trim().toLowerCase().replace(/ё/g, 'е');
+                const all = [...ctx.rules.spells.values()].filter((sp) => sp.eff && !sp.eff.foe);
+                const pick = q
+                    ? all.filter((sp) => sp.n.toLowerCase().replace(/ё/g, 'е').includes(q)).slice(0, 12)
+                    : OFTEN_ON_ME.map((id) => ctx.rules.spells.get(id)).filter(Boolean);
+                for (const sp of pick) {
+                    const b = btn('ft-act ft-other', () => send({ spell: sp.id }));
+                    b.append(el('b', '', sp.n), el('span', '', [sp.conc || ((_a = sp.eff) === null || _a === void 0 ? void 0 : _a.conc) ? 'концентрация' : '', sp.dur && sp.dur !== 'inst' ? spanWords((_c = (_b = sp.eff) === null || _b === void 0 ? void 0 : _b.dur) !== null && _c !== void 0 ? _c : sp.dur) : ''].filter(Boolean).join(' · ')));
+                    list.append(b);
+                }
+                if (!pick.length)
+                    list.append(el('p', 'drawer-text', 'Не нашлось. Впишите эффект своими словами ниже.'));
+            };
+            find.addEventListener('input', draw);
+            box.append(find, list);
+            draw();
+            const ownLab = el('label', 'ft-num ft-text');
+            ownLab.append(el('span', 'tk-field-n', 'Или своими словами'));
+            const own = (el('input', 'ft-input'));
+            own.maxLength = 60;
+            own.placeholder = 'Проклятие ведьмы: помеха на Силу';
+            ownLab.append(own);
+            const go = btn('go', () => send({ n: own.value.trim() }));
+            go.textContent = 'Записать';
+            box.append(ownLab, go, out);
         },
     });
 }
@@ -684,6 +750,28 @@ export function numField(label) {
     lab.append(inp);
     return { lab, inp };
 }
+export function defenseWords(sheet, what, when) {
+    const type = when === 'before' ? what : what.type;
+    const word = dmgWord(type);
+    const from = (k) => {
+        var _a, _b;
+        const f = ((_b = (_a = sheet.defense) === null || _a === void 0 ? void 0 : _a.from) === null || _b === void 0 ? void 0 : _b[`${k}.${type}`]) || (when === 'after' ? what.from : []) || [];
+        return f.length ? ` (${f.join(', ')})` : '';
+    };
+    const HOW = { imm: 'урона не будет', res: 'урон вдвое меньше', vuln: 'урон вдвое больше' };
+    const NAME = { imm: 'Иммунитет', res: 'Сопротивление', vuln: 'Уязвимость' };
+    const k = when === 'after' ? what.k : ['imm', 'res', 'vuln'].filter((x) => { var _a, _b; return (_b = (_a = sheet.defense) === null || _a === void 0 ? void 0 : _a[x]) === null || _b === void 0 ? void 0 : _b.includes(type); });
+    const list = Array.isArray(k) ? k : [k];
+    if (list.includes('imm'))
+        return `${NAME.imm} к виду «${word}»${from('imm')}: ${when === 'after' ? 'урона нет' : HOW.imm}.`;
+    if (list.includes('both') || (list.includes('res') && list.includes('vuln')))
+        return `Сопротивление и уязвимость к виду «${word}» гасят друг друга: урон как есть.`;
+    if (list.includes('res'))
+        return `${NAME.res} к виду «${word}»${from('res')}: ${when === 'after' ? 'урон уменьшен вдвое' : HOW.res}.`;
+    if (list.includes('vuln'))
+        return `${NAME.vuln} к виду «${word}»${from('vuln')}: ${when === 'after' ? 'урон удвоен' : HOW.vuln}.`;
+    return `К виду «${word}» особой защиты нет: урон как есть.`;
+}
 function hurtPart(ctx, box, done) {
     var _a;
     const hit = offers(ctx.hero, { t: 'hit' }, ctx.rules);
@@ -702,19 +790,26 @@ function hurtPart(ctx, box, done) {
     box.append(el('h3', 'ft-h3', 'Вид урона'));
     const types = el('div', 'ft-types');
     let type;
+    const defNote = el('p', 'drawer-text ft-def');
+    const showDef = () => { defNote.textContent = type ? defenseWords(ctx.sheet, type, 'before') : 'Вид урона важен для сопротивлений: не помните — не выбирайте.'; };
     for (const [k, n] of Object.entries(DAMAGE)) {
         const b = btn('ft-chip', () => {
             type = type === k ? undefined : k;
             for (const x of types.children)
                 x.classList.toggle('is-on', (x).dataset.t === type);
+            showDef();
         });
         b.dataset.t = k;
         b.dataset.dmg = k;
+        const def = ['imm', 'res', 'vuln'].find((x) => { var _a, _b; return (_b = (_a = ctx.sheet.defense) === null || _a === void 0 ? void 0 : _a[x]) === null || _b === void 0 ? void 0 : _b.includes(k); });
+        if (def)
+            b.dataset.def = def;
         b.textContent = n;
         types.append(b);
     }
     box.append(types);
-    say(box, 'Вид урона важен для сопротивлений: не помните — не выбирайте.');
+    showDef();
+    box.append(defNote);
     let dex;
     let dodge = false;
     const dexChips = [];
@@ -772,8 +867,10 @@ function hurtPart(ctx, box, done) {
             if (((_b = r.out.taken) !== null && _b !== void 0 ? _b : n) === 0)
                 parts.push('Спасбросок удался: урона нет.');
         }
+        else if (r.out.def)
+            parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
         else if (((_c = r.out.taken) !== null && _c !== void 0 ? _c : n) < n)
-            parts.push('Часть урона поглотили сопротивление или временные хиты.');
+            parts.push('Часть урона поглотили временные хиты.');
         if (r.out.conc)
             parts.push(r.out.conc.ok ? `Концентрация удержана (спасбросок ${(_e = (_d = logOf(ctx, r.out.conc.roll)) === null || _d === void 0 ? void 0 : _d.total) !== null && _e !== void 0 ? _e : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_g = (_f = logOf(ctx, r.out.conc.roll)) === null || _f === void 0 ? void 0 : _f.total) !== null && _g !== void 0 ? _g : ''}, нужно ${r.out.conc.dc}).`);
         if (sh.hp.cur <= 0)
@@ -783,6 +880,7 @@ function hurtPart(ctx, box, done) {
             after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((o) => !o.auto));
         hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
     };
+    tipRow(ctx, box, ['res', 'temp', 'conc', 'zero'], () => hpSheet(ctx, 'hurt'));
     const go = btn('go', () => send());
     go.textContent = 'Записать урон';
     const stick = el('div', 'ft-sticky');
@@ -2093,3 +2191,34 @@ export function fitBlocks(side, blocks) {
     (_b = (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready) === null || _b === void 0 ? void 0 : _b.then(() => requestAnimationFrame(fit));
     addEventListener('resize', fit);
 }
+export function openPinned(ctx, p) {
+    const s = ctx.sheet;
+    if (p.k === 'atk') {
+        const a = s.attacks.find((x) => (x.uid || x.with) === p.id);
+        if (!a)
+            return false;
+        atkSheet(ctx, a);
+        return true;
+    }
+    if (p.k === 'spell') {
+        const rec = ctx.rules.spells.get(p.id);
+        const sp = s.spells.find((x) => x.id === p.id);
+        if (!rec || !sp)
+            return false;
+        const a = s.attacks.find((x) => x.kind === 'spell' && x.with === p.id);
+        if (a)
+            atkSheet(ctx, a);
+        else
+            spellSheet(ctx, { rec, sp });
+        return true;
+    }
+    if (p.k === 'act') {
+        const a = s.acts.find((x) => x.id === p.id);
+        if (!a)
+            return false;
+        actSheet(ctx, a);
+        return true;
+    }
+    return false;
+}
+export const actLabel = (a) => actN(a);

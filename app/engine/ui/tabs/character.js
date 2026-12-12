@@ -10,6 +10,8 @@ import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
 import { resFix, timeBlock } from '../fix.js';
+import { pinsRow } from '../pins.js';
+import { tipRow } from '../tips.js';
 
 /**
  * @param {HTMLElement} pane
@@ -29,6 +31,7 @@ export function mountCharacter(pane, ctx) {
     body: (b) => {
       say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
       say(b, 'Откуда: ' + acWhy(s));
+      tipRow(ctx, b, ['cover', 'crit']);
     },
   }));
   ac.setAttribute('aria-label', `Класс доспеха ${s.ac}`);
@@ -74,6 +77,8 @@ export function mountCharacter(pane, ctx) {
   if (extra) right.append(extra);
   top.append(pic, right);
   grid.append(top);
+  // 2б. Любимое (идея 1 из сравнения с Foundry): до шести закреплённых плиток одной строкой; высоту отдают строки характеристик
+  grid.append(pinsRow(ctx, 'ch-pins'));
   // имя и строка «раса · класс · уровень» целиком в одну строку: не влезают — чуть уменьшаются
   fitLabels(right, '.ch-name, .ch-sub', '--who-fit', () => right.clientWidth - 22);
   fitLabels(vit, '.tile-l', '--tl-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth - 4);
@@ -321,6 +326,7 @@ function restBtn(ctx) {
         box.append(part);
       }
       timeBlock(ctx, box);
+      tipRow(ctx, box, ['short', 'long']);
     },
   }));
   b.append(icon('rest-long', 'rest-ic'), el('span', '', 'Отдых'));
