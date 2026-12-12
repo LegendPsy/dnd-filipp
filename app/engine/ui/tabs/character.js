@@ -5,7 +5,7 @@ import { ABILITIES, ABILITY_NAMES, SKILLS, CONDITIONS } from '../../format/dict.
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { icon } from '../icons.js';
 import { signed, plural, ABILITY_OF } from '../words.js';
-import { el, btn, say, rollSheet, fitLabels } from './parts.js';
+import { el, btn, say, rollSheet, fitLabels, heroPic } from './parts.js';
 import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
@@ -23,14 +23,7 @@ export function mountCharacter(pane, ctx) {
   // 1. Шапка страницы (облик «Дневник странника»): портрет со щитом класса доспеха, имя, хиты сургучным сердцем,
   //    три плитки (инициатива, скорость, бонус мастерства). Каждая деталь отдельным слоем, числа живым текстом.
   const top = el('div', 'row ch-top');
-  const pic = el('div', 'ch-pic');
-  const face = ctx.hero.who?.portrait;
-  if (face) {
-    const img = /** @type {HTMLImageElement} */ (el('img', 'ch-face'));
-    img.src = face;
-    img.alt = '';
-    pic.append(img);
-  } else pic.append(el('span', 'ch-mono', (ctx.hero.who?.name || '?').trim().charAt(0).toUpperCase()));
+  const pic = heroPic(ctx);
   const ac = btn('tile vit-ac', () => ctx.drawer.show({
     title: 'Класс доспеха', sub: `${s.ac}`,
     body: (b) => {

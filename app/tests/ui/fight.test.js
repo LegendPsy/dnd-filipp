@@ -64,7 +64,7 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     await settle(page);
     assert.deepEqual(await overflow(page), []);
     // главное видно сразу: ход, «+ враг», хиты, класс доспеха, атаки, заклинания, действия боя
-    for (const sel of ['.ft-turn', '.ft-add', '.ft-hp', '.ft-ac', '.ft-now', '.ft-atk .ft-card', '.ft-more .ft-card', '.ft-basic']) {
+    for (const sel of ['.ft-turn', '.ft-hp', '.ft-ac', '.ft-now', '.ft-atk .ft-card', '.ft-more .ft-card', '.ft-basic']) {
       assert.ok(await page.isVisible(sel), `видно: ${sel}`);
     }
     // место не пустует: на любом телефоне не меньше двух рядов атак и двух рядов заклинаний (с «ещё N»)
@@ -111,14 +111,8 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.match(String(await page.textContent('.ft-turn')), /Раунд 1.*ваш ход/);
   assert.equal(await page.locator('.ft-gem.is-spent').count(), 0);
 
-  // Цели: «+ враг» дважды, выбрана последняя добавленная
-  await page.tap('.ft-add');
-  await page.tap('.ft-add');
-  assert.deepEqual(await page.$$eval('.ft-foe[data-foe]', (els) => els.map((e) => e.querySelector('.ft-foe-n')?.textContent)), ['Враг 1', 'Враг 2']);
-  assert.equal(await page.getAttribute('.ft-foe.is-on', 'data-foe'), 'f2');
-  // нажатие на другую цель выбирает её, второе — открывает её шторку
-  await page.tap('.ft-foe[data-foe="f1"]');
-  assert.equal(await page.getAttribute('.ft-foe.is-on', 'data-foe'), 'f1');
+  // строки целей на «Бое» нет: цели живут на «Поле боя» (проверяет field.test.js)
+  assert.equal(await page.locator('.fight .ft-foes').count(), 0);
 
   // Снаряд хаоса ячейкой I круга: бросок атаки +7, «Попал», урон одной суммой (2к8 + 1к6: 3–22)
   await page.tap('.ft-atk .ft-card[data-atk="chaos-bolt"], .ft-more-b');
@@ -153,12 +147,6 @@ test('бой: ход, цели, атака заклинанием, меня ра
   await closeDrawer();
   assert.equal(await page.textContent('.ft-hp .tile-v b'), '32');
 
-  // Цель упала: шторка цели, «У цели 0 хитов» — цель гаснет, выбор переходит на живую
-  await page.tap('.ft-foe.is-on');
-  await page.tap('.drawer .go:has-text("У цели 0 хитов")');
-  await closeDrawer();
-  assert.equal(await page.locator('.ft-foe[data-foe="f1"].is-down').count(), 1);
-  assert.equal(await page.getAttribute('.ft-foe.is-on', 'data-foe'), 'f2');
   assert.deepEqual(await overflow(page), []);
 
   // Действия боя: у каждого описание сразу и кнопка «Сделать»; действие уже потрачено — «что сделать»

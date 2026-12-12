@@ -75,6 +75,8 @@
   --tab-h: calc(58px + var(--safe-b));
   grid-template-rows: auto minmax(0, 1fr) var(--tab-h);
   padding-top: calc(var(--safe-t) + max(0px, 3.2vh - var(--safe-t)) + 4px);
+  /* слой стола выше листа: без обрезки фокус поля ввода прокручивает весь лист вверх */
+  overflow: hidden; overflow: clip;
 }
 .skin-diary .sheet-head { padding: 4px var(--page-r) 2px var(--page-l); }
 .skin-diary .sheet-head[hidden] { display: none; }
@@ -316,6 +318,237 @@
 .char .cond-all.has-on .cond-l { display: none; }
 .char .cond-on { line-height: 1.1; }
 
+
+/* ── «Общение» (образец 2-общение-итог): шапка с портретом и режимом броска, навыки реестром
+   с восковыми печатями и рисунками, магия строками, языки и характер ── */
+.talk { --f-text: var(--f-diary); --f-num: var(--f-diary); gap: 5px; }
+.tk-top { display: grid; grid-template-columns: clamp(56px, 17vw, 80px) minmax(0, 1fr); gap: 8px; flex: none; }
+.tk-top .ch-pic { min-height: clamp(56px, 16vw, 76px); margin: 0; }
+.tk-top .ch-mono { font-size: clamp(34px, 10vw, 46px); margin: 0; }
+.tk-top-r { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding-right: 0; }
+.tk-top-r .ch-name { font: 700 calc(clamp(19px, 6vw, 25px) * var(--who-fit, 1))/1.15 var(--f-title); color: var(--c-ink); white-space: nowrap; width: max-content; padding-right: 22px; }
+.skin-diary .mode { grid-template-columns: 1fr 1fr 1.4fr; padding: 2px; border: 1px solid rgba(80, 52, 28, .4); border-radius: 3px; background: rgba(255, 248, 228, .3); }
+.skin-diary .mode-b { border-radius: 2px; min-height: 30px; padding: 0 3px; font: 500 clamp(10.5px, 3.1vw, 13px)/1.1 var(--f-text) !important; min-width: 0; }
+.skin-diary .mode-b.is-on { background: var(--mode-on-bg); }
+
+.talk .tk-skills { padding: 0; border-radius: 3px; gap: 0; background: none; border: 0; box-shadow: none; display: grid; gap: 3px; }
+.talk .tk-row {
+  grid-template-columns: auto 6px minmax(0, 1fr) auto;
+  column-gap: 8px; min-height: 0; padding: 1px 10px 1px 4px;
+  border: var(--frame); border-radius: 3px; background: var(--card-bg); box-shadow: var(--card-shadow);
+}
+.talk .tk-row + .tk-row { border-top: var(--frame); }
+.talk .tk-row-v {
+  display: grid; place-items: center;
+  width: clamp(30px, 8.8vw, 38px); aspect-ratio: 1;
+  background: url('img/seal.webp') center / contain no-repeat;
+  color: #fbecd5; font: 700 clamp(13px, 3.9vw, 16px)/1 var(--f-num);
+  text-shadow: 0 1px 1px rgba(40, 8, 4, .7);
+  filter: drop-shadow(0 1px 1px rgba(60, 15, 8, .35));
+}
+.talk .tk-row .prof { width: 6px; height: 6px; border: 0; border-radius: 50%; background: transparent; }
+.talk .tk-row .prof-1, .talk .tk-row .prof-2 { background: var(--c-accent); }
+.talk .tk-row-n { font: 600 calc(clamp(14px, 4.2vw, 17px) * var(--tk-fit, 1))/1.1 var(--f-title); }
+.tk-pic { width: clamp(36px, 11vw, 50px); height: clamp(26px, 8vw, 34px); background-position: center; background-size: contain; background-repeat: no-repeat; }
+.tk-pic-lie { background-image: url('img/lie-sense.webp'); }
+.talk .tk-pas { background: var(--card-bg); border-radius: 3px; }
+.talk .tk-pas .tk-row-v { color: #fbecd5; }
+.talk .tk-eye { width: 6px; height: 6px; background: transparent; }
+
+.talk .tk-title { font: 700 14px/1.1 var(--f-title); color: var(--c-ink); text-transform: none; letter-spacing: 0; }
+.talk .tk-magic, .talk .tk-feats {
+  gap: 3px; padding: 4px 8px 5px; border: var(--frame); border-radius: 3px; background: var(--card-bg); box-shadow: var(--card-shadow);
+}
+.talk .tk-mhead { padding-left: 30px; min-height: 26px; background: url('img/talk-magic.webp') left center / auto 26px no-repeat; }
+.talk .tk-dc { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; color: var(--c-ink-soft); font: 400 11px/1.4 var(--f-text); }
+.talk .tk-dc b { line-height: 1.4; }
+.talk .tk-dc b { color: var(--c-ink); font-size: 16px; }
+.talk .tk-spells { grid-template-columns: 1fr; gap: 0; }
+.talk .tk-sp {
+  flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px;
+  min-height: 24px; padding: 2px 2px; border: 0; border-radius: 0; background: none; box-shadow: none;
+  border-top: 1px solid rgba(80, 52, 28, .2);
+}
+.talk .tk-sp-n { font: 500 13px/1.15 var(--f-text); min-width: 0; }
+.talk .tk-sp-h { font: 400 11px/1.15 var(--f-text); text-align: right; flex: none; max-width: 48%; }
+.talk .tk-more { justify-content: center; border-style: solid; }
+.talk .tk-lvl { border: 0; padding: 0; color: var(--c-accent); }
+
+.talk .tk-foot { grid-template-columns: 1fr 1fr; gap: 6px; }
+.talk .tk-f { min-height: 44px; padding: 4px 8px; border-radius: 3px; }
+.talk .tk-f-ic { display: none; }
+.talk .tk-f::before { content: ''; flex: none; width: 34px; height: 34px; background: url('img/langs.webp') center / contain no-repeat; }
+.talk .tk-langs .tk-f-n::after { content: ':'; }
+/* характер — записка с сургучной печатью-деревом */
+.talk .tk-about::before { background-image: url('img/seal-tree.webp'); }
+.talk .tk-f-n { font: 700 13px/1.1 var(--f-title); }
+.talk .tk-f-v { font: 400 11px/1.2 var(--f-text); }
+
+
+/* ── «Бой» (образец 3-бой-итог-3): шапка с портретом, щитом КД и отменой на углах, хиты сердцем, раунд, монеты хода ── */
+.fight { --f-text: var(--f-diary); --f-num: var(--f-diary); gap: 6px; }
+.ft-head { flex: none; display: grid; grid-template-columns: minmax(84px, 29%) minmax(0, 1fr); gap: 8px; }
+.ft-head .ch-pic { min-height: clamp(96px, 28vw, 124px); margin-bottom: 4px; }
+.ft-head .ch-mono { margin-bottom: 10px; }
+.ft-head .ch-pic .ft-ac {
+  position: absolute; right: -10px; bottom: -6px;
+  width: clamp(50px, 15vw, 62px); aspect-ratio: 297 / 360; min-height: 0;
+  padding: 0 0 9% !important; border: 0; border-radius: 0; box-shadow: none;
+  background: url('img/shield.webp') center / contain no-repeat;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  filter: drop-shadow(0 2px 2px rgba(30, 15, 5, .45));
+}
+.ft-head .ft-ac .tile-l { color: #e9dcc0; font: 500 clamp(6.5px, 1.8vw, 7.5px)/1.05 var(--f-text); text-align: center; width: 64%; }
+.ft-head .ft-ac .tile-v b { color: #fff4de; font: 700 clamp(16px, 5vw, 21px)/1 var(--f-num); }
+/* отмена: медный кружок со стрелкой на левом нижнем углу портрета, зеркально щиту */
+.ft-head .ft-undo {
+  position: absolute; left: -8px; bottom: -6px;
+  width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: none;
+  background: url('img/undo.webp') center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(30, 15, 5, .45));
+}
+.ft-head .ft-undo.is-quiet { opacity: .55; }
+.ft-head-r { min-width: 0; display: flex; flex-direction: column; gap: 5px; padding-right: 14px; }
+
+.fight .ft-hp {
+  display: grid !important; grid-template-columns: 31px minmax(0, 1fr); grid-template-rows: 24px auto; align-items: center;
+  padding: 0 !important; min-height: 0; gap: 1px 0;
+  border: 0 !important; background: none !important; box-shadow: none !important;
+}
+.fight .ft-heart {
+  grid-area: 1 / 1; z-index: 1; width: 31px; height: 28px; margin-right: -11px;
+  background: url('img/seal-heart.webp') center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(40, 10, 5, .45));
+}
+.fight .ft-hp .hp-bar {
+  grid-area: 1 / 2; position: relative; height: 22px; margin: 0 0 0 -11px; border-radius: 2px; overflow: hidden;
+  background: var(--hp-track); box-shadow: inset 0 0 0 2px #7a5a33, inset 0 0 0 3px rgba(20, 10, 5, .6);
+}
+.fight .ft-hp .hp-fill { position: absolute; inset: 3px auto 3px 3px; max-width: calc(100% - 6px); border-radius: 1px; background: var(--c-hp); }
+.fight .ft-hp .tile-l, .fight .ft-hp .tile-v { grid-area: 1 / 2; z-index: 1; color: #f4e2c6; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
+.fight .ft-hp .tile-l { justify-self: start; margin-left: 10px; font: 500 12px/1 var(--f-text); }
+.fight .ft-hp .tile-v { justify-self: end; margin-right: 8px; gap: 3px; align-items: baseline; }
+.fight .ft-hp .tile-v b { color: #fff5e3; font: 700 15px/1 var(--f-num); }
+.fight .ft-hp .tile-v small { color: #f4e2c6; font: 500 12px/1 var(--f-num); }
+.fight .ft-hp .ft-hp-h { grid-area: 2 / 2; font: 400 10.5px/1.1 var(--f-text); color: var(--c-accent); text-align: center; }
+.fight .ft-hp.is-zero .ft-death { grid-area: 1 / 2; justify-self: center; }
+.fight .ft-hp.is-zero .tile-l, .fight .ft-hp.is-zero .tile-v { display: none; }
+
+.fight .ft-top { grid-template-columns: minmax(0, 1fr) 30px; gap: 4px; }
+.fight .ft-turn {
+  min-height: 32px; padding: 2px 10px; justify-content: center; border-radius: 3px;
+  background: var(--card-bg); border: var(--frame); box-shadow: var(--card-shadow);
+}
+.fight .ft-turn-t { display: flex; align-items: baseline; gap: 6px; }
+.fight .ft-turn-n { font: 600 clamp(13px, 4vw, 16px)/1.1 var(--f-text); }
+.fight .ft-turn-h { font: 400 clamp(11px, 3.3vw, 13px)/1.1 var(--f-text); }
+.fight .ft-turn-h::before { content: '· '; }
+.fight .ft-turn.is-idle { background: var(--card-bg); }
+.fight .ft-turn.is-idle .ft-turn-n { color: var(--c-accent); }
+.fight .ft-help { min-height: 30px; min-width: 30px; padding: 0; border-radius: 50%; background: var(--card-bg); border: var(--frame); }
+.fight .ft-help b { font-size: 15px; }
+
+.fight .ft-turn-t { white-space: nowrap; }
+.fight .ft-turn.is-idle .ft-turn-h { display: none; }
+.skin-diary button.tk-slots { background: none !important; border: 0 !important; box-shadow: none !important; min-height: 0; }
+
+/* монеты хода: лицо со знаком — можно; потрачено — монета перевёрнута пустой стороной */
+.fight .ft-coins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; justify-items: center; }
+.fight .ft-gem {
+  width: clamp(44px, 13.5vw, 58px); height: auto; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
+  background: center / contain no-repeat; box-shadow: none;
+  filter: drop-shadow(0 2px 2px rgba(30, 15, 5, .4));
+}
+.fight .ft-gem .cost { opacity: 0; }
+.fight .ft-gem[data-gem="action"] { background-image: url('img/coin-action.webp'); }
+.fight .ft-gem[data-gem="bonus"] { background-image: url('img/coin-bonus.webp'); }
+.fight .ft-gem[data-gem="reaction"] { background-image: url('img/coin-reaction.webp'); }
+.fight .ft-gem.is-spent { background-image: url('img/coin-back.webp'); }
+.fight .ft-gem.is-spent .cost { opacity: 0; }
+
+/* «Действует»: строка с песочными часами */
+.fight .ft-now {
+  flex: none; display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 34px; padding: 2px 10px;
+  border-radius: 3px; text-align: left;
+}
+.fight .ft-now::before { content: ''; flex: none; width: 22px; height: 26px; background: url('img/hourglass.webp') center / contain no-repeat; }
+.fight .ft-now .tile-l { font: 600 13px/1.1 var(--f-text); color: var(--c-ink); text-transform: none; letter-spacing: 0; }
+.fight .ft-now .tile-l::after { content: ':'; }
+.fight .ft-now-v { flex: 1; min-width: 0; font: 400 13px/1.15 var(--f-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fight .ft-now-h { flex: none; font: 400 11px/1.1 var(--f-text); }
+
+/* блоки: заголовок с линией, карточки — рамки пергамента */
+.fight .ft-bhead { min-height: 18px; }
+.fight .ft-bhead > :first-child { font: 600 14px/1.1 var(--f-title); color: var(--c-ink); text-transform: none; letter-spacing: 0; }
+.fight .ft-card { border-radius: 3px; padding: 4px 8px; }
+.fight .ft-card-n { font: 500 13.5px/1.15 var(--f-text); }
+.fight .ft-card-h { font: 400 11.5px/1.2 var(--f-text); }
+.fight .ft-more-b { border-style: dashed; }
+.fight .ft-more-b .ft-card-nm { font: 500 13.5px/1.1 var(--f-text); }
+
+/* низ: «Действия боя», «Случилось рядом», «Закончить ход» (красная) */
+.fight .ft-foot { display: grid; grid-template-columns: repeat(var(--ft-foot-n, 1), minmax(0, 1fr)); gap: 6px; }
+.fight .ft-basic { border-radius: 3px; min-height: 40px; padding: 4px 8px; gap: 6px; }
+.fight .ft-basic > .cost { display: none; }
+.fight .ft-basic::before { content: ''; flex: none; width: 24px; height: 24px; background: url('img/act-basic.webp') center / contain no-repeat; }
+.fight .ft-around::before { background-image: url('img/hourglass.webp'); }
+.fight .ft-basic-n { font: 600 13px/1.1 var(--f-text); }
+.fight .ft-basic-h { font: 400 11px/1.2 var(--f-text); }
+.fight .ft-end { background: var(--go-bg); border-color: rgba(60, 10, 5, .6); justify-content: center; }
+.fight .ft-end::before { background-image: url('img/act-end.webp'); filter: invert(1) brightness(1.6) sepia(.3); }
+.fight .ft-end .ft-basic-n { color: #fbeedd; }
+.fight .ft-foot.is-two .ft-basic-h, .fight .ft-foot.is-two .ft-basic-more { display: none; }
+.fight .ft-foot.is-two .ft-basic { min-width: 0; padding: 3px 5px; gap: 4px; }
+.fight .ft-foot.is-two .ft-basic::before { width: 20px; height: 20px; }
+.fight .ft-foot.is-two .ft-basic-n { font-size: clamp(11px, 3.3vw, 13px); line-height: 1.05; overflow-wrap: anywhere; }
+@media (max-height: 700px) {
+  .ft-head .ch-pic { min-height: 88px; }
+  .fight .ft-gem { width: 42px; }
+  .fight .ft-now { min-height: 30px; }
+}
+
+
+/* ── «Поле боя» (образец 4-поле-боя-Б): табличка заголовка, медальоны врагов и союзников, записка о выбранном ── */
+.field { --f-text: var(--f-diary); --f-num: var(--f-diary); gap: 6px; }
+.fd-head { justify-content: center; flex-direction: column; align-items: center; gap: 2px; }
+.fd-title {
+  padding: 6px 34px 8px; background: url('img/plaque.webp') center / 100% 100% no-repeat;
+  font: 700 clamp(19px, 6vw, 24px)/1.1 var(--f-title);
+}
+.fd-round { font: 500 13px/1 var(--f-text); color: var(--c-ink-soft); }
+.fd-sec-t { font: 700 16px/1.1 var(--f-title); }
+.fd-sec-line { background: linear-gradient(90deg, rgba(80, 52, 28, .6), rgba(80, 52, 28, .1)); }
+.fd-row { gap: 4px; }
+.fd-medal { width: clamp(74px, 21vw, 88px); }
+.fd-face { width: clamp(56px, 16.5vw, 70px); height: clamp(56px, 16.5vw, 70px); border: 0; box-shadow: none;
+  background: radial-gradient(circle, rgba(255, 248, 230, .9) 55%, rgba(200, 172, 130, .9)); }
+.fd-face::after { content: ''; position: absolute; inset: -9%; background: url('img/medal.webp') center / contain no-repeat; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(30, 15, 5, .4)); }
+.fd-medal.is-on .fd-face { box-shadow: none; border: 0; }
+.fd-medal.is-on .fd-face::after { background-image: url('img/medal-red.webp'); }
+.fd-letter { font: 700 clamp(22px, 7vw, 28px)/1 var(--f-title); color: rgba(60, 38, 20, .6); }
+.fd-medal.is-down { opacity: .7; }
+.fd-medal.is-down .fd-face::before { content: ''; position: absolute; inset: 8%; z-index: 1; background: url('img/mark-down.webp') center / contain no-repeat; opacity: .85; }
+.fd-add .fd-face { background: none; border: 1.5px dashed rgba(80, 52, 28, .55); }
+.fd-add .fd-face::after { display: none; }
+.fd-add .fd-letter { color: rgba(60, 38, 20, .6); font-size: 30px; }
+.fd-n { font: 600 12px/1.15 var(--f-text); }
+.fd-add .fd-n { font: 500 11.5px/1.15 var(--f-text); }
+.fd-hp { height: 18px; border-radius: 2px; border: 0; background: var(--hp-track); box-shadow: inset 0 0 0 2px #7a5a33, inset 0 0 0 3px rgba(20, 10, 5, .55); }
+.fd-hp-fill { top: 3px; bottom: 3px; left: 3px; max-width: calc(100% - 6px); opacity: 1; }
+.fd-hp-t { color: #fbeedd; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); font: 600 11px/1 var(--f-num); }
+.fd-hp.is-none .fd-hp-t, .fd-hp.is-down .fd-hp-t { color: #e9dcc6; }
+.fd-ac { min-width: 22px; height: 24px; border-radius: 0; background: url('img/shield.webp') center / contain no-repeat; padding: 0 0 3px; font: 700 10.5px/1 var(--f-num); color: #fff4de; }
+.fd-note { border-radius: 3px; padding: 8px 10px; }
+.fd-note-n { font: 700 18px/1.15 var(--f-title); }
+.fd-atk, .fd-offer { border-radius: 3px; background: rgba(255, 248, 228, .35); }
+.fd-atk { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.fd-atk-hit {
+  display: grid; place-items: center; width: 34px; aspect-ratio: 1; grid-row: 1 / span 2;
+  background: url('img/seal.webp') center / contain no-repeat; color: #fbecd5; font: 700 13px/1 var(--f-num);
+  text-shadow: 0 1px 1px rgba(40, 8, 4, .7);
+}
+.fd-atk { grid-template-areas: "n hit" "d hit"; }
+
 /* ── шторка снизу: лист бумаги ── */
 .skin-diary .drawer { background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
 .skin-diary .mode-b.is-on { color: var(--mode-on-ink) !important; }
@@ -355,3 +588,89 @@
   .ab-score { width: clamp(32px, 9.6vw, 40px); }
   .char .ab-skl, .char .ab-save, .char .ab-hd { line-height: 1.03; }
 }
+
+@media (max-height: 700px) {
+  .talk .tk-row-v { width: 30px; font-size: 13px; }
+  .talk .tk-row-n { font-size: calc(14px * var(--tk-fit, 1)); }
+  .tk-top .ch-pic { min-height: 52px; }
+}
+
+/* ── «Призванные»: шапка как у «Боя»; хиты существа — полоса в бронзовой рамке ── */
+.skin-diary .summon .sm-bar { position: relative; height: 10px; margin: 1px 0; border-radius: 1px; overflow: hidden; background: var(--hp-track); box-shadow: inset 0 0 0 1.5px #7a5a33; }
+.skin-diary .summon .sm-bar .hp-fill { position: absolute; inset: 2px auto 2px 2px; max-width: calc(100% - 4px); height: auto; border-radius: 0; background: var(--c-hp); }
+.skin-diary .summon .sm-hp b { font: 700 16px/1 var(--f-num); }
+
+/* ── «Предметы» (образец 6-предметы-итог): табличка, кошелёк монетами, «Положить находку» сургучом, вещи в два столбика ── */
+.bag { --f-text: var(--f-diary); --f-num: var(--f-diary); gap: 6px; }
+.bg-top { gap: 5px; }
+.bg-plaque {
+  margin: 0 auto; padding: 6px 34px 8px; background: url('img/plaque.webp') center / 100% 100% no-repeat;
+  font: 700 clamp(19px, 6vw, 24px)/1.1 var(--f-title); color: var(--c-ink);
+}
+.skin-diary .bg-sums { display: flex; gap: 6px; }
+.skin-diary .bg-money { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 4px 6px; border-radius: 3px; }
+.bg-purse { flex: none; width: clamp(28px, 8.5vw, 38px); height: clamp(28px, 8.5vw, 38px); background: url('img/purse.webp') center / contain no-repeat; }
+.bg-cn { display: flex; align-items: center; gap: 3px; min-width: 0; flex: 1 1 0; }
+.bg-cn-ic { flex: none; width: clamp(20px, 6vw, 28px); height: clamp(20px, 6vw, 28px); background: center / contain no-repeat; }
+.bg-cn-gp .bg-cn-ic { background-image: url('img/coin-gp.webp'); }
+.bg-cn-sp .bg-cn-ic { background-image: url('img/coin-sp.webp'); }
+.bg-cn-cp .bg-cn-ic { background-image: url('img/coin-cp.webp'); }
+.bg-cn-t { display: grid; gap: 1px; min-width: 0; }
+.bg-cn-t small { font: 400 clamp(8.5px, 2.5vw, 10px)/1 var(--f-text); color: var(--c-ink-soft); }
+.bg-cn-t b { font: 700 clamp(13px, 4vw, 16px)/1 var(--f-num); color: var(--c-ink); }
+.skin-diary .bg-money .bg-sum-h { flex-basis: 100%; font-size: 11px; }
+.skin-diary .bg-add {
+  flex: none; display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 2px; border-radius: 3px; min-height: 0;
+  max-width: 34%; font: 500 clamp(10.5px, 3.1vw, 12.5px)/1.1 var(--f-text) !important; color: var(--c-ink) !important;
+}
+.skin-diary .bg-add-plus { flex: none; width: clamp(30px, 9vw, 38px); height: clamp(30px, 9vw, 38px); background: url('img/seal-plus.webp') center / contain no-repeat; font-size: 0; }
+.skin-diary .bg-load { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 0 8px; padding: 2px 4px; border: 0; background: none; box-shadow: none; }
+.skin-diary .bg-load .bg-sum-l { text-transform: none; letter-spacing: 0; font-size: 11px; }
+.skin-diary .bg-load .bg-sum-v b { font: 600 12px/1 var(--f-num); color: var(--c-ink); }
+.skin-diary .bg-load .bg-sum-v small { font-size: 11px; }
+.skin-diary .bg-load .bg-bar { margin: 0; height: 5px; border-radius: 1px; box-shadow: inset 0 0 0 1px #7a5a33; }
+.skin-diary .bg-lhead { display: none; }
+.skin-diary .bg-scroll { gap: 6px; }
+.skin-diary .bg-group { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.skin-diary .bg-gname {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 2px 0 0;
+  font: 700 15px/1.1 var(--f-title); color: var(--c-ink); text-transform: none; letter-spacing: 0;
+}
+.skin-diary .bg-gname::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(80, 52, 28, .6), rgba(80, 52, 28, .1)); }
+.skin-diary .bg-it { gap: 5px; padding: 3px 5px; min-height: 42px; border-radius: 3px; justify-content: flex-start; }
+.bg-ic {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgba(60, 38, 20, .7);
+  background: rgba(255, 248, 228, .4) center / 76% no-repeat;
+}
+.skin-diary .bg-it-t { flex: 1; }
+.skin-diary .bg-it-n { font: 500 clamp(11.5px, 3.4vw, 13px)/1.15 var(--f-text); overflow-wrap: anywhere; hyphens: auto; }
+.skin-diary .bg-it-h { font: 400 10px/1.15 var(--f-text); }
+.skin-diary .bg-it-w { display: none; }
+.skin-diary .bg-it-q {
+  display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 3px; border-radius: 12px;
+  border: 1.5px solid rgba(60, 38, 20, .7); font: 600 12px/1 var(--f-num); color: var(--c-ink);
+}
+.skin-diary .bg-it.is-hid .bg-it-q { background: url('img/seal.webp') center / contain no-repeat; border: 0; color: transparent; position: relative; }
+.skin-diary .bg-it.is-hid .bg-it-q::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; color: #fbecd5; font: 700 13px/1 var(--f-num); }
+.it-bow { background-image: url('img/it-bow.webp'); }
+.it-sword { background-image: url('img/it-sword.webp'); }
+.it-armor { background-image: url('img/it-armor.webp'); }
+.it-shield { background-image: url('img/it-shield.webp'); }
+.it-ammo { background-image: url('img/it-ammo.webp'); }
+.it-potion { background-image: url('img/it-potion.webp'); }
+.it-focus { background-image: url('img/it-focus.webp'); }
+.it-tool { background-image: url('img/it-tool.webp'); }
+.it-pack { background-image: url('img/it-pack.webp'); }
+.it-chest { background-image: url('img/it-chest.webp'); }
+.it-gem { background-image: url('img/it-gem.webp'); }
+.it-art { background-image: url('img/it-art.webp'); }
+.it-trinket { background-image: url('img/it-trinket.webp'); }
+.it-wondrous { background-image: url('img/it-wondrous.webp'); }
+.it-rod { background-image: url('img/it-rod.webp'); }
+.it-wand { background-image: url('img/it-wand.webp'); }
+.it-ring { background-image: url('img/it-ring.webp'); }
+.it-staff { background-image: url('img/it-staff.webp'); }
+.it-scroll { background-image: url('img/it-scroll.webp'); }
+.it-clothes { background-image: url('img/it-clothes.webp'); }
+.it-gear { background-image: url('img/it-gear.webp'); }
+@media (max-width: 400px) { .bg-purse { display: none; } }

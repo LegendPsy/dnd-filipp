@@ -9,7 +9,7 @@ import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceFeatText } from '../../../texts/ru/races/index.js';
 import { icon } from '../icons.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
-import { el, btn, say, sayMarked, rollSheet, fitLabels } from './parts.js';
+import { el, btn, say, sayMarked, rollSheet, fitLabels, heroPic, modeRow } from './parts.js';
 const TALK_SKILLS = [
     { id: 'insight', hint: 'понять, лжёт ли собеседник',
         text: 'Понять, что у собеседника на уме: говорит ли он правду, что чувствует, что задумал. Мастер называет сложность или сравнивает ваш бросок с Обманом собеседника.' },
@@ -24,21 +24,16 @@ const TALK_SKILLS = [
 ];
 const SPELLS_ON_SCREEN = 4;
 export function mountTalk(pane, ctx) {
+    var _a;
     const s = ctx.sheet;
     const box = el('div', 'talk');
     pane.append(box);
-    const mode = el('div', 'row mode');
-    mode.setAttribute('role', 'radiogroup');
-    for (const [v, n] of ([[0, 'Обычный'], [1, 'Преимущество'], [-1, 'Помеха']])) {
-        const b = btn('mode-b', () => ctx.setAdv(v));
-        b.textContent = n;
-        b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', String(ctx.adv === v));
-        if (ctx.adv === v)
-            b.classList.add('is-on');
-        mode.append(b);
-    }
-    box.append(mode);
+    const top = el('div', 'tk-top');
+    const right = el('div', 'tk-top-r');
+    right.append(el('div', 'ch-name', ((_a = ctx.hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой'), modeRow(ctx, () => ctx.redraw()));
+    top.append(heroPic(ctx), right);
+    box.append(top);
+    fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - 22);
     const sk = el('div', 'tk-skills');
     for (const x of TALK_SKILLS)
         sk.append(skillRow(ctx, x));
@@ -47,7 +42,7 @@ export function mountTalk(pane, ctx) {
         body: (b) => say(b, `Работает без броска. Когда вы не ищете ложь нарочно, мастер сравнивает с этим числом Обман собеседника: если его Обман ниже, вы замечаете неладное.\nОткуда: 10 + Проницательность ${signed(s.skills.insight.v)}${s.passive.insight - 10 - s.skills.insight.v ? `, прочее ${signed(s.passive.insight - 10 - s.skills.insight.v)}` : ''}.`),
     }));
     pas.dataset.skill = 'passive-insight';
-    pas.append(el('i', 'tk-eye'), rowText('Чутьё на ложь', 'без броска, всегда'), el('b', 'tk-row-v', `${s.passive.insight}`));
+    pas.append(el('b', 'tk-row-v', `${s.passive.insight}`), el('i', 'tk-eye'), rowText('Чутьё на ложь'), el('i', 'tk-pic tk-pic-lie'));
     sk.append(pas);
     box.append(sk);
     fitLabels(sk, '.tk-row-n', '--tk-fit', (n) => (n.parentElement).clientWidth);
@@ -73,12 +68,14 @@ function skillRow(ctx, x) {
         rows: [{ n: `Бросить: ${def.n}`, v: sk.v, prof: sk.prof, cmd: { t: 'roll.check', ab: def.ab, skill: x.id } }],
     }));
     b.dataset.skill = x.id;
-    b.append(el('i', 'prof prof-' + String(sk.prof).replace('.', '_')), rowText(def.n, x.hint), el('b', 'tk-row-v', signed(sk.v)));
+    b.append(el('b', 'tk-row-v', signed(sk.v)), el('i', 'prof prof-' + String(sk.prof).replace('.', '_')), rowText(def.n), el('i', 'tk-pic sk-' + x.id));
     return b;
 }
 function rowText(n, h) {
     const t = el('span', 'tk-row-t');
-    t.append(el('span', 'tk-row-n', n), el('span', 'tk-row-h', h));
+    t.append(el('span', 'tk-row-n', n));
+    if (h)
+        t.append(el('span', 'tk-row-h', h));
     return t;
 }
 const FEAT_FROM = { bg: 'умение предыстории', race: 'особенность расы', class: 'умение класса', subclass: 'умение подкласса', common: 'умение класса', feat: 'черта', option: 'приём' };
