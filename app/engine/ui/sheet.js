@@ -2,6 +2,7 @@
 // Экран ничего не считает сам: лист даёт ядро (derive), шаги игры идут через ядро (play).
 // Вкладки внизу значками на телефоне; на широком экране сверху с подписями.
 
+import { skinClass } from './skin.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
 import { icon } from './icons.js';
@@ -70,7 +71,7 @@ export function mountSheet(root, opts) {
   root.replaceChildren();
   root.classList.add('is-sheet');
   const app = document.createElement('div');
-  app.className = 'sheet skin-diary';
+  app.className = 'sheet ' + skinClass();
 
   const head = document.createElement('header');
   head.className = 'sheet-head';
