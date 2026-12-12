@@ -665,17 +665,29 @@ export function createTray3d(canvas, opts = {}) {
     vx /= group.length;
     vy /= group.length;
     let sp = Math.hypot(vx, vy);
+    // Сила броска по размеру лотка (просьба Алексея 2026-12-12: кубик ложится ближе к середине, а не в углу).
+    // По дну кубик с трением проходит путь ≈ скорость / 2,9; рука бросает так, чтобы горсть дошла
+    // примерно до середины лотка. Смах пальцем меняет направление и силу в пределах ×0,75…1,35:
+    // резкий смах докатит дальше середины, ленивый ближе, но не в угол.
+    let gx = 0;
+    let gy = 0;
+    for (const d of group) {
+      gx += d.x / group.length;
+      gy += d.y / group.length;
+    }
+    const travel = Math.max(120, Math.hypot((A.x0 + A.x1) / 2 - gx, (A.y0 + A.y1) / 2 - gy));
+    const base = clamp(travel * 2.9, 350, 1300);
     if (sp < 150 || moved < 8) {
-      // нажали, не смахнув: рука бросает горсть сама, к дальнему борту
-      const a = -Math.PI / 2 + (rand() - 0.5) * 0.6;
-      sp = 620 + 260 * rand();
+      // нажали, не смахнув: рука бросает горсть сама, к середине лотка
+      const a = Math.atan2((A.y0 + A.y1) / 2 - gy, (A.x0 + A.x1) / 2 - gx) + (rand() - 0.5) * 0.5;
+      sp = base * (0.88 + 0.24 * rand());
       vx = Math.cos(a) * sp;
       vy = Math.sin(a) * sp;
-    }
-    if (sp > 2000) {
-      vx *= 2000 / sp;
-      vy *= 2000 / sp;
-      sp = 2000;
+    } else {
+      const k = clamp(sp / 900, 0.75, 1.35);
+      vx = (vx / sp) * base * k;
+      vy = (vy / sp) * base * k;
+      sp = base * k;
     }
     // за время подбора полёта горсть уже летит (до первого кадра расчёта); стенки ближе — меньше
     let pre = 0.08;
