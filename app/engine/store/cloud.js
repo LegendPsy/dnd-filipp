@@ -27,16 +27,16 @@ export const cloudId = (id) => /^[0-9a-f]{32}$/.test(id);
  */
 
 /**
+ * Вызов функции сервера: {ok:true, data} или {ok:false, why} (сеть не обязательна, ошибка не бросается).
  * @param {{url?: string, key?: string, fetch?: typeof fetch, wait?: number}} [o]
- * @returns {Cloud}
+ * @returns {(fn: string, body: any) => Promise<{ok: true, data: any} | {ok: false, why: string}>}
  */
-export function makeCloud(o = {}) {
+export function makeRpc(o = {}) {
   const url = o.url ?? SERVER.url;
   const key = o.key ?? SERVER.key;
   const wait = o.wait ?? WAIT_MS;
-
   /** @param {string} fn @param {any} body @returns {Promise<{ok: true, data: any} | {ok: false, why: string}>} */
-  async function rpc(fn, body) {
+  return async function rpc(fn, body) {
     const f = o.fetch ?? globalThis.fetch;
     if (!f) return { ok: false, why: 'нет сети' };
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -55,7 +55,15 @@ export function makeCloud(o = {}) {
     } finally {
       if (timer) clearTimeout(timer);
     }
-  }
+  };
+}
+
+/**
+ * @param {{url?: string, key?: string, fetch?: typeof fetch, wait?: number}} [o]
+ * @returns {Cloud}
+ */
+export function makeCloud(o = {}) {
+  const rpc = makeRpc(o);
 
   return {
     async save(id, hero, base) {

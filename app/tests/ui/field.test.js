@@ -18,7 +18,7 @@ import { PHONES } from '../helpers/phones.js';
 before(async () => {
   server = await startServer();
   browser = await launch();
-  url = server.appUrl + 'stand/sheet/?tab=fight';
+  url = server.appUrl + 'stand/sheet/?tab=fight&archive=1';
 });
 after(async () => {
   await browser?.close();

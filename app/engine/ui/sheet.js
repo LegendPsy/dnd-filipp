@@ -7,6 +7,8 @@ import { journal, play } from '../core/journal.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
 import { mountSide } from './side.js';
+import { mountParty } from './party.js';
+import { mountSwipe } from './swipe.js';
 import { mountTray } from './tray.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -38,12 +40,14 @@ import { fitLabels } from './tabs/parts.js';
  */
 
 /** Вкладки в порядке Алексея (2026-12-05): Персонаж, Общение, Бой, Инвентарь (с 2026-12-11 «Предметы»), Призванные, Экипировка. */
-// В бою «Общение» уходит, его место занимает «Поле боя» (слова Алексея 2026-12-11): calm — только вне боя, fight — только в бою.
+// В бою «Общение» уходит (слова Алексея 2026-12-11): calm — только вне боя, fight — только в бою.
+// «Поле боя» в архиве (Алексей 2026-12-12: соратники и общее теперь в правой шторке «Партия»): archived — кнопки нет,
+// код вкладки живёт; стенд открывает её с ?archive=1.
 export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
   { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk, calm: true },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
-  { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true },
+  { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
   { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag },
   { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon },
   { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
@@ -52,7 +56,9 @@ export const TABS = [
 /**
  * @param {HTMLElement} root <main id="app">
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
- *           onHome?: () => void, onDelete?: () => void }} opts  onHome/onDelete — кнопка «Герои» в шапке (в самом приложении)
+ *           onHome?: () => void, onDelete?: () => void, archive?: boolean,
+ *           party?: Parameters<typeof mountParty>[2] }} opts  onHome/onDelete — кнопка «Герои» в шапке (в самом приложении);
+ *   archive — показать и архивные вкладки (стенд); party — связь с партией на сервере (правая шторка)
  */
 export function mountSheet(root, opts) {
   enablePress(document);
@@ -125,6 +131,7 @@ export function mountSheet(root, opts) {
         else steps = [...steps, cmd].slice(-j.past.length);
         sheet = derive(j.hero, rules);
         opts.onStep?.(j);
+        party?.touch();
         if (cmd.t !== 'undo') tray.show(r.events || []);
       }
       return r;
@@ -140,12 +147,18 @@ export function mountSheet(root, opts) {
   // левая шторка «Все броски»: свайп вправо на любом окне
   const side = mountSide(app, ctx);
   app.dataset.side = '1';
+  // правая шторка «Партия»: свайп влево на любом окне
+  const party = mountParty(app, ctx, opts.party);
+  mountSwipe(app, { left: side, right: party, drawer });
+
+  /** Видна ли вкладка: по бою и архиву. @param {any} t @param {boolean} inFight */
+  const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight);
 
   /** Какая вкладка будет открыта (до перерисовки): ушедшая из-за боя сменяется «Боем». */
   function tabNow() {
     const inFight = !!j.hero.state?.turn;
     const t = TABS.find((x) => x.id === tab);
-    return t && (inFight ? !t.calm : !t.fight) ? tab : 'fight';
+    return t && shownTab(t, inFight) ? tab : 'fight';
   }
 
   function draw() {
@@ -159,7 +172,7 @@ export function mountSheet(root, opts) {
     }
     // бой идёт — видно «Поле боя», нет — «Общение»; открытая вкладка, которая ушла, сменяется «Боем»
     const inFight = !!j.hero.state?.turn;
-    const shown = (/** @type {any} */ t) => (inFight ? !t.calm : !t.fight);
+    const shown = (/** @type {any} */ t) => shownTab(t, inFight);
     if (!shown(TABS.find((x) => x.id === tab))) tab = 'fight';
     for (const t of TABS) {
       tabBtns[t.id].hidden = !shown(t);
@@ -212,7 +225,7 @@ export function mountSheet(root, opts) {
   }
 
   draw();
-  return { redraw: draw, side, get journal() { return j; } };
+  return { redraw: draw, side, party, get journal() { return j; } };
 }
 
 /**
