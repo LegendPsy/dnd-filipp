@@ -6,8 +6,8 @@
 // Русские названия — по dnd.su на память, сверить при включённом компьютере. Элементаль от «Призыва элементаля» после
 // потери концентрации становится враждебным — это словами в заклинании.
 
-const NONMAGIC = (/** @type {string} */ id) => ({ id, n: 'Крепкая плоть стихии', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' });
-const MAGICWEAP = (/** @type {string} */ id) => ({ id, n: 'Магическое оружие', note: 'его атаки оружием считаются магическими' });
+const NONMAGIC = (/** @type {string} */ id) => ({ id, prop: { nm: {} }, n: 'Крепкая плоть стихии', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' });
+const MAGICWEAP = (/** @type {string} */ id) => ({ id, prop: { magicAtk: true }, n: 'Магическое оружие', note: 'его атаки оружием считаются магическими' });
 const ELEM_CIMM = ['exhaustion', 'grappled', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'unconscious'];
 const MYR_CIMM = ['paralyzed', 'petrified', 'poisoned', 'prone'];
 const melee = (/** @type {string} */ id, /** @type {string} */ n, /** @type {number} */ hit, /** @type {any[]} */ dmg, /** @type {any} */ o = {}) => ({ id, n, cost: 'action', atk: 'melee-weapon', hit, reach: 5, dmg, ...o });
@@ -38,7 +38,7 @@ export const elementalsHigh = [
     senses: { darkvision: 60, pp: 10 }, langs: ['ignan'], cr: 5, xp: 1800,
     traits: [
       NONMAGIC('salamander-nonmagic'),
-      { id: 'salamander-heat', n: 'Раскалённое тело', note: 'тот, кто коснулся саламандры или попал по ней ближним ударом из 5 футов, получает 2к6 огня' },
+      { id: 'salamander-heat', prop: { heat: { d: '2d6', t: 'fire' } }, n: 'Раскалённое тело', note: 'тот, кто коснулся саламандры или попал по ней ближним ударом из 5 футов, получает 2к6 огня' },
       { id: 'salamander-weapons', n: 'Раскалённое оружие', note: 'металлическое оружие саламандры в ближнем бою добавляет 1к6 огня (в атаке уже учтено)' },
     ],
     actions: [
@@ -53,7 +53,7 @@ export const elementalsHigh = [
     ab: { str: 17, dex: 10, con: 22, int: 11, wis: 10, cha: 11 }, skills: { perception: 6, stealth: 3 },
     senses: { darkvision: 60, tremorsense: 60, pp: 16 }, langs: ['terran'], cr: 5, xp: 1800,
     traits: [
-      { id: 'xorn-nonmagic', n: 'Крепкая плоть стихии', note: 'сопротивление колющему и рубящему урону от немагического оружия, кроме адамантинового (говорит мастер)' },
+      { id: 'xorn-nonmagic', prop: { nm: { t: ['pierce', 'slash'], but: 'adamantine' } }, n: 'Крепкая плоть стихии', note: 'сопротивление колющему и рубящему урону от немагического оружия, кроме адамантинового (говорит мастер)' },
       { id: 'xorn-glide', n: 'Скольжение сквозь землю', note: 'роет немагическую необработанную землю и камень, не тревожа их' },
       { id: 'xorn-camo', n: 'Каменный камуфляж', note: 'преимущество на Ловкость (Скрытность), чтобы спрятаться в скалах' },
       { id: 'xorn-sense', n: 'Чутьё на сокровища', note: 'по запаху находит драгоценные металлы и камни в 60 футах' },
@@ -158,7 +158,7 @@ export const elementalsHigh = [
     ab: { str: 16, dex: 20, con: 17, int: 18, wis: 20, cha: 18 }, saves: { con: 5, wis: 7, cha: 6 }, res: ['rad'], imm: ['psy'],
     senses: { truesight: 120, pp: 15 }, langs: ['common', 'celestial'], cr: 4, xp: 1100,
     traits: [
-      { id: 'couatl-nonmagic', n: 'Неуязвимость к простому оружию', note: 'неуязвим к дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' },
+      { id: 'couatl-nonmagic', prop: { nm: { imm: true } }, n: 'Неуязвимость к простому оружию', note: 'неуязвим к дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' },
       { id: 'couatl-lang', n: 'Языки и телепатия', note: 'понимает и говорит на всех языках; телепатия 120 футов' },
       MAGICWEAP('couatl-magic-weapons'),
       { id: 'couatl-mind', n: 'Защищённый разум', note: 'не поддаётся наблюдению заклинаниями и всему, что считывает эмоции, мысли или местонахождение' },
@@ -177,8 +177,8 @@ export const elementalsHigh = [
     senses: { darkvision: 60, pp: 13 }, langs: ['celestial', 'elvish', 'sylvan'], cr: 5, xp: 1800,
     traits: [
       { id: 'unicorn-telepathy', n: 'Телепатия 60 футов', note: 'мысленно говорит с существами в 60 футах' },
-      { id: 'unicorn-charge', n: 'Натиск', note: 'пробежал к цели не меньше 20 футов по прямой и попал рогом в этот же ход: ещё 2к8 колющего, а существо спасается Силой Сл 15 или падает ничком' },
-      { id: 'unicorn-magic-res', n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' },
+      { id: 'unicorn-charge', prop: { charge: { a: ['unicorn-horn'], dmg: [{ d: '2d8', t: 'pierce' }], save: { ab: 'str', dc: 15 }, cond: ['prone'] } }, n: 'Натиск', note: 'пробежал к цели не меньше 20 футов по прямой и попал рогом в этот же ход: ещё 2к8 колющего, а существо спасается Силой Сл 15 или падает ничком' },
+      { id: 'unicorn-magic-res', prop: { magicRes: true }, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' },
       MAGICWEAP('unicorn-magic-weapons'),
       { id: 'unicorn-spells', n: 'Врождённая магия', note: 'харизма, Сл 14, без компонентов: сколько угодно — обнаружение добра и зла, наставление друидов, бесследное передвижение; раз в день — усмирение чувств, развеивание добра и зла, западня' },
     ],

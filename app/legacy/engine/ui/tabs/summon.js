@@ -59,6 +59,8 @@ function sumState(ctx, s) {
         return 'в кармане';
     if (s.free)
         return `вне контроля, ещё ${leftWord(s.left)}`;
+    if (s.wild)
+        return 'власть кончилась, не слушается';
     if (s.loose)
         return 'вне контроля';
     if (s.cond.length)
@@ -70,14 +72,21 @@ function sumState(ctx, s) {
         return s.ordered ? 'приказ отдан' : 'ждёт приказа';
     if (fight && s.on)
         return 'его ход';
+    if (s.ctrl)
+        return `власть ещё ${leftWord(s.ctrl)}`;
     return TURN_SHORT[s.turn] || '';
 }
 function leftWord(left) {
-    const m = /^(\d+) (round|min|h)$/.exec(String(left || ''));
+    const m = /^(\d+) (round|min|h|d)$/.exec(String(left || ''));
     if (!m)
         return '';
-    const n = Number(m[1]);
-    const w = { round: ['раунд', 'раунда', 'раундов'], min: ['минута', 'минуты', 'минут'], h: ['час', 'часа', 'часов'] }[(m[2])];
+    let n = Number(m[1]);
+    let u = m[2];
+    if (u === 'h' && n > 48 && n % 24 === 0) {
+        n /= 24;
+        u = 'd';
+    }
+    const w = { round: ['раунд', 'раунда', 'раундов'], min: ['минута', 'минуты', 'минут'], h: ['час', 'часа', 'часов'], d: ['день', 'дня', 'дней'] }[(u)];
     const k = n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2;
     return `${n} ${w[k]}`;
 }
@@ -88,6 +97,14 @@ function sumCard(ctx, x) {
     b.dataset.uid = s.uid;
     const n = el('span', 'ft-card-n');
     n.append(el('span', 'ft-card-nm', x.name));
+    const st = sumState(ctx, s);
+    if (s.noHarm) {
+        const h = el('span', 'ft-card-h', ['создание заклинания', st].filter(Boolean).join(' · '));
+        if (st === 'ждёт приказа')
+            h.classList.add('is-ask');
+        b.append(n, h);
+        return b;
+    }
     const hp = el('span', 'sm-hp');
     hp.append(el('b', '', `${s.hp.cur}`), el('small', '', `/${s.hp.max}`));
     if (s.hp.temp)
@@ -97,7 +114,6 @@ function sumCard(ctx, x) {
     const fill = el('div', 'hp-fill');
     fill.style.width = `${Math.max(0, Math.min(1, s.hp.cur / (s.hp.max || 1))) * 100}%`;
     bar.append(fill);
-    const st = sumState(ctx, s);
     const h = el('span', 'ft-card-h', [`КД ${s.ac}`, st].filter(Boolean).join(' · '));
     if (st === 'ждёт приказа' || ((_a = s.cond) === null || _a === void 0 ? void 0 : _a.length))
         h.classList.add('is-ask');
@@ -451,14 +467,21 @@ function abWord(ab) {
 }
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 function hpPart(ctx, box, x) {
+    var _a;
     const s = x.s;
+    if (s.noHarm) {
+        say(box, 'Это создание заклинания: ранить его нельзя. Оно исчезает, когда кончается заклинание.');
+        return;
+    }
     const again = (note) => sumSheet(ctx, s.uid, { mode: 'hp', note });
-    const kinds = [...new Set([...s.res, ...s.imm, ...s.vuln])].filter((t) => DAMAGE[(t)]);
+    const nm = ((_a = s.props) === null || _a === void 0 ? void 0 : _a.nm) ? (s.props.nm.t || ['blunt', 'pierce', 'slash']) : [];
+    const kinds = [...new Set([...s.res, ...s.imm, ...s.vuln, ...nm])].filter((t) => DAMAGE[(t)]);
     const hurt = numField('Ранили на');
     box.append(hurt.lab);
     let type;
     if (kinds.length) {
-        box.append(el('p', 'drawer-foot', `Вид урона важен: ${resWords(s)}. Если урон другой, не выбирайте.`));
+        const nmWord = nm.length ? `${s.props.nm.imm ? 'иммунитет' : 'сопротивление'} к немагическому оружию${s.props.nm.but === 'silver' ? ' (кроме посеребрённого)' : s.props.nm.but === 'adamantine' ? ' (кроме адамантинового)' : ''}` : '';
+        box.append(el('p', 'drawer-foot', `Вид урона важен: ${[resWords(s), nmWord].filter(Boolean).join('; ')}. Если урон другой, не выбирайте.`));
         const wrap = el('div', 'ft-types');
         for (const t of kinds) {
             const b = btn('ft-chip', () => {
@@ -535,7 +558,12 @@ function infoPart(ctx, box, x) {
     const facts = el('dl', 'tk-facts');
     const fact = (k, v) => { if (v)
         facts.append(el('dt', '', k), el('dd', '', v)); };
-    fact('Существо', [SIZES[(s.size)], (CREATURE_TYPES[(s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
+    fact('Существо', s.made ? `${SIZES[(s.size)] || ''} создание заклинания`.trim()
+        : [SIZES[(s.size)], (CREATURE_TYPES[(s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
+    if (s.ctrl)
+        fact('Власть', `ещё ${leftWord(s.ctrl)}; чтобы продлить, наложите заклинание снова до конца срока`);
+    if (s.wild)
+        fact('Власть', 'кончилась: он больше не слушается, но остаётся');
     fact('Класс доспеха', `${s.ac}${s.acNote ? ` (${s.acNote})` : ''}`);
     fact('Скорость', Object.entries(s.speed || {}).map(([k, v]) => `${SPEED_WORDS[k] ? SPEED_WORDS[k] + ' ' : ''}${v} футов`).join(', '));
     fact('Кто это', { familiar: 'фамильяр', steed: 'скакун', companion: 'спутник' }[(s.kind)] || '');
@@ -597,13 +625,14 @@ function callBlock(ctx) {
 }
 function whoComes(ctx, sum) {
     var _a, _b;
-    const list = (sum === null || sum === void 0 ? void 0 : sum.creature) ? [].concat(sum.creature) : [];
+    const list = (sum === null || sum === void 0 ? void 0 : sum.creature) ? [].concat(sum.creature) : (sum === null || sum === void 0 ? void 0 : sum.by) ? sum.by.flatMap((r) => [].concat(r.creature)) : [];
     if (list.length === 1)
         return (((_a = ctx.rules.creatures.get(list[0])) === null || _a === void 0 ? void 0 : _a.n) || '').toLowerCase();
     if (list.length > 1)
         return `на выбор из ${list.length}`;
-    if ((_b = sum === null || sum === void 0 ? void 0 : sum.from) === null || _b === void 0 ? void 0 : _b.type)
-        return (CREATURE_TYPES[(sum.from.type)] || '').toLowerCase() + ' на выбор';
+    const types = ((_b = sum === null || sum === void 0 ? void 0 : sum.from) === null || _b === void 0 ? void 0 : _b.type) ? [].concat(sum.from.type) : [];
+    if (types.length)
+        return types.map((t) => (CREATURE_TYPES[(t)] || '').toLowerCase()).join(', ') + ' на выбор';
     return '';
 }
 function callCard(ctx, x) {
@@ -648,9 +677,18 @@ function callAllSheet(ctx, list) {
     });
 }
 function afterCall(ctx, r, name) {
-    var _a, _b, _c, _d;
-    const uid = (_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.uids) === null || _b === void 0 ? void 0 : _b[0];
-    const n = ((_d = (_c = r.out) === null || _c === void 0 ? void 0 : _c.uids) === null || _d === void 0 ? void 0 : _d.length) || 0;
+    var _a, _b, _c, _d, _e, _f;
+    if ((_a = r.out) === null || _a === void 0 ? void 0 : _a.renewed) {
+        const left = ((_b = r.out.renewLeft) === null || _b === void 0 ? void 0 : _b.length) || 0;
+        const uid0 = r.out.renewed[0];
+        const note = `${name}: власть продлена над ${r.out.renewed.length} на сутки.${left ? ` Ещё ${left} — без продления: когда срок выйдет, перестанут слушаться.` : ''}`;
+        if (uid0) {
+            sumSheet(ctx, uid0, { note });
+            return;
+        }
+    }
+    const uid = (_d = (_c = r.out) === null || _c === void 0 ? void 0 : _c.uids) === null || _d === void 0 ? void 0 : _d[0];
+    const n = ((_f = (_e = r.out) === null || _e === void 0 ? void 0 : _e.uids) === null || _f === void 0 ? void 0 : _f.length) || 0;
     if (uid)
         sumSheet(ctx, uid, { note: `${name}: ${n > 1 ? `пришли ${n}, у каждого своя карточка` : 'пришёл'}.` });
     else

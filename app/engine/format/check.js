@@ -574,7 +574,7 @@ function doPart(r, path, o, ctx) {
     });
   }
   if (o.eff !== undefined) effect(r, path + '.eff', o.eff, ctx);
-  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'loose'])) {
+  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'loose', 'by', 'renew', 'keep', 'ctrl', 'add'])) {
     const s = o.summon;
     if (s.kind !== undefined) oneOf(r, path + '.summon.kind', s.kind, D.SUMMON_KINDS, 'вид призванного');
     if (s.group !== undefined && !(typeof s.group === 'string' && s.group)) r.add(path + '.summon.group', 'слово: одновременно один из группы');
@@ -589,9 +589,22 @@ function doPart(r, path, o, ctx) {
     if (s.turn !== undefined) oneOf(r, path + '.summon.turn', s.turn, D.SUMMON_TURNS, 'как ходит призванный');
     if (s.order !== undefined) oneOf(r, path + '.summon.order', s.order, D.SUMMON_ORDERS, 'приказ');
     for (const c of Array.isArray(s.creature) ? s.creature : s.creature ? [s.creature] : []) ctx.needCreature(r, path + '.summon', c);
-    if (!s.creature && !s.from) r.add(path + '.summon', 'нужно creature или from');
+    if (!s.creature && !s.from && !s.by) r.add(path + '.summon', 'нужно creature, from или by');
+    (s.by || []).forEach((/** @type {any} */ row, /** @type {number} */ i) => {
+      if (!shape(r, `${path}.summon.by[${i}]`, row, ['creature', 'n'], ['min'])) return;
+      for (const c of [].concat(row.creature)) ctx.needCreature(r, `${path}.summon.by[${i}]`, c);
+      num(r, `${path}.summon.by[${i}].n`, row.n, ctx, { dice: false });
+      if (row.min !== undefined && !isInt(row.min)) r.add(`${path}.summon.by[${i}].min`, 'круг ячейки');
+    });
+    if (s.renew !== undefined) num(r, path + '.summon.renew', s.renew, ctx, { dice: false });
+    if (s.keep !== undefined && s.keep !== true) r.add(path + '.summon.keep', 'только true');
+    if (s.add !== undefined) num(r, path + '.summon.add', s.add, ctx, { dice: false });
+    if (s.ctrl !== undefined) {
+      const okDur = (/** @type {any} */ d) => typeof d === 'string' && /^\d+ (round|min|h|d)$/.test(d);
+      if (!(okDur(s.ctrl) || (isObj(s.ctrl) && Object.entries(s.ctrl).every(([k, d]) => isInt(Number(k)) && okDur(d))))) r.add(path + '.summon.ctrl', "срок власти: '24 h' или {круг: срок}");
+    }
     if (s.from && shape(r, path + '.summon.from', s.from, ['type'], ['cr', 'size', 'sub'])) {
-      oneOf(r, path + '.summon.from.type', s.from.type, D.CREATURE_TYPES, 'вид существа');
+      for (const t of [].concat(s.from.type)) oneOf(r, path + '.summon.from.type', t, D.CREATURE_TYPES, 'вид существа');
       if (s.from.size !== undefined) oneOf(r, path + '.summon.from.size', s.from.size, D.SIZES, 'размер');
       if (s.from.cr !== undefined) num(r, path + '.summon.from.cr', s.from.cr, ctx);
     }
@@ -1303,7 +1316,57 @@ function itemRec(r, x, ctx) {
   }
 }
 
-const CREATURE_FIELDS = [...BASE, 'size', 'type', 'sub', 'align', 'ac', 'acNote', 'hp', 'hpAvg', 'hd', 'speed', 'ab', 'saves', 'skills', 'res', 'imm', 'vuln', 'cimm', 'senses', 'langs', 'cr', 'xp', 'pb', 'traits', 'actions', 'bonus', 'reactions', 'legendary', 'choose'];
+const CREATURE_FIELDS = [...BASE, 'size', 'type', 'sub', 'align', 'ac', 'acNote', 'hp', 'hpAvg', 'hd', 'speed', 'ab', 'saves', 'skills', 'res', 'imm', 'vuln', 'cimm', 'senses', 'langs', 'cr', 'xp', 'pb', 'traits', 'actions', 'bonus', 'reactions', 'legendary', 'choose', 'noHarm', 'made'];
+
+/**
+ * Общее свойство существа (traits[].prop, dict.CREATURE_PROPS): одно на умение.
+ * @param {Report} r @param {string} path @param {any} p @param {any} x существо @param {Ctx} ctx
+ */
+function creatureProp(r, path, p, x, ctx) {
+  if (!isObj(p) || Object.keys(p).length !== 1) { r.add(path, 'одно свойство: {nm} | {magicRes} | {magicAtk} | {fort} | {charge} | {burst} | {frenzy} | {heat}'); return; }
+  const [k, v] = Object.entries(p)[0];
+  if (!(k in D.CREATURE_PROPS)) { r.add(path, `свойства «${k}» нет`); return; }
+  const dmgs = (/** @type {string} */ q, /** @type {any} */ list) => {
+    if (!Array.isArray(list) || !list.length) { r.add(q, 'список частей урона {d, t}'); return; }
+    list.forEach((/** @type {any} */ d, /** @type {number} */ i) => { if (shape(r, `${q}[${i}]`, d, ['d', 't'], [])) { num(r, `${q}[${i}].d`, d.d, ctx); oneOf(r, `${q}[${i}].t`, d.t, D.DAMAGE, 'вид урона'); } });
+  };
+  const save = (/** @type {string} */ q, /** @type {any} */ sv) => {
+    if (!shape(r, q, sv, ['ab', 'dc'], ['half'])) return;
+    oneOf(r, q + '.ab', sv.ab, D.ABILITIES, 'характеристика');
+    if (!(isInt(sv.dc) || sv.dc === 'spell')) r.add(q + '.dc', "Сл числом или 'spell'");
+    if (sv.half !== undefined && sv.half !== true) r.add(q + '.half', 'только true');
+  };
+  const acts = new Set(['actions', 'bonus', 'reactions'].flatMap((/** @type {string} */ g) => (x[g] || []).map((/** @type {any} */ a) => a.id)));
+  if (['magicRes', 'magicAtk', 'fort', 'frenzy'].includes(k)) { if (v !== true) r.add(path + '.' + k, 'только true'); return; }
+  if (k === 'nm') {
+    if (!shape(r, path + '.nm', v, [], ['imm', 't', 'but'])) return;
+    if (v.imm !== undefined && v.imm !== true) r.add(path + '.nm.imm', 'только true (иначе сопротивление)');
+    for (const t of v.t || []) oneOf(r, path + '.nm.t', t, D.DAMAGE, 'вид урона');
+    if (v.but !== undefined) oneOf(r, path + '.nm.but', v.but, { silver: 1, adamantine: 1 }, 'чем всё же пробивается');
+    return;
+  }
+  if (k === 'charge') {
+    if (!shape(r, path + '.charge', v, [], ['feet', 'a', 'dmg', 'save', 'cond', 'bonus'])) return;
+    if (v.feet !== undefined && !(isInt(v.feet) && v.feet > 0)) r.add(path + '.charge.feet', 'футы');
+    for (const a of v.a || []) if (!acts.has(a)) r.add(path + '.charge.a', `атаки «${a}» у существа нет`);
+    if (v.bonus !== undefined && !acts.has(v.bonus)) r.add(path + '.charge.bonus', `атаки «${v.bonus}» у существа нет`);
+    if (v.dmg !== undefined) dmgs(path + '.charge.dmg', v.dmg);
+    if (v.save !== undefined) save(path + '.charge.save', v.save);
+    for (const c of v.cond || []) oneOf(r, path + '.charge.cond', c, D.CONDITIONS, 'состояние');
+    return;
+  }
+  if (k === 'burst') {
+    if (!shape(r, path + '.burst', v, [], ['save', 'dmg', 'cond', 'near'])) return;
+    if (v.save !== undefined) save(path + '.burst.save', v.save);
+    if (v.dmg !== undefined) dmgs(path + '.burst.dmg', v.dmg);
+    for (const c of v.cond || []) oneOf(r, path + '.burst.cond', c, D.CONDITIONS, 'состояние');
+    if (v.near !== undefined && !(isInt(v.near) && v.near > 0)) r.add(path + '.burst.near', 'футы');
+    return;
+  }
+  if (k === 'heat') {
+    if (shape(r, path + '.heat', v, ['d', 't'], [])) { num(r, path + '.heat.d', v.d, ctx); oneOf(r, path + '.heat.t', v.t, D.DAMAGE, 'вид урона'); }
+  }
+}
 
 /** @param {Report} r @param {any} x @param {Ctx} ctx */
 function creatureRec(r, x, ctx) {
@@ -1358,7 +1421,13 @@ function creatureRec(r, x, ctx) {
   else if (!(String(x.cr) in D.CR_XP)) r.add(path + '.cr', `показателя опасности ${x.cr} нет`);
   else if (x.xp !== undefined && D.CR_XP[String(x.cr)] !== x.xp && !(x.cr === 0 && x.xp === 0)) r.add(path + '.xp', `опыт за ПО ${x.cr} — ${D.CR_XP[String(x.cr)]}, а не ${x.xp}`);
   if (x.pb !== undefined) num(r, path + '.pb', x.pb, ctx, { dice: false });
-  (x.traits || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.traits[${i}]`, f, ctx));
+  if (x.noHarm !== undefined && x.noHarm !== true) r.add(path + '.noHarm', 'только true');
+  if (x.made !== undefined && x.made !== true) r.add(path + '.made', 'только true');
+  (x.traits || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => {
+    const { prop, ...rest } = f;
+    feature(r, `${path}.traits[${i}]`, rest, ctx);
+    if (prop !== undefined) creatureProp(r, `${path}.traits[${i}].prop`, prop, x, ctx);
+  });
   /** @type {Set<string>} */
   const actIds = new Set();
   for (const k of ['actions', 'bonus', 'reactions']) {

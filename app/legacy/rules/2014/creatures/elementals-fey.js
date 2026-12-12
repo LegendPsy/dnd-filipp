@@ -2,11 +2,11 @@
 // Исходник: rules/2014/creatures/elementals-fey.js
 const melee = (id, n, hit, dmg, o = {}) => ({ id, n, cost: 'action', atk: 'melee-weapon', hit, reach: 5, dmg, ...o });
 const breath = (id, n, o) => ({ id, n, cost: 'action', recharge: 6, area: { shape: 'cone', size: 15 }, ...o });
-const burst = (id, note) => ({ id, n: 'Взрыв при смерти', note });
-const NONMAGIC = (id) => ({ id, n: 'Стойкость к простому оружию', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' });
+const burst = (id, note, b = {}) => ({ id, n: 'Взрыв при смерти', prop: { burst: b }, note });
+const NONMAGIC = (id) => ({ id, prop: { nm: {} }, n: 'Стойкость к простому оружию', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' });
 const LIGHTSENS = (id) => ({ id, n: 'Чувствительность к свету', note: 'при ярком свете помеха на атаки и на Мудрость (Восприятие), если проверка полагается на зрение' });
 const FALSE = (id, what) => ({ id, n: 'Ложный облик', note: `пока не двигается, не отличить от обычного: ${what}` });
-const MAGICRES = (id) => ({ id, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' });
+const MAGICRES = (id) => ({ id, prop: { magicRes: true }, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' });
 const MEPHIT_CIMM = ['poisoned'];
 export const elementalsFey = [
     {
@@ -15,7 +15,7 @@ export const elementalsFey = [
         ab: { str: 17, dex: 12, con: 15, int: 12, wis: 13, cha: 10 }, saves: { con: 4 }, imm: ['fire', 'poi'], cimm: MEPHIT_CIMM,
         senses: { pp: 11 }, langs: ['ignan'], cr: 2, xp: 450,
         traits: [
-            { id: 'azer-heated-body', n: 'Раскалённое тело', note: 'тот, кто коснулся азера или попал по нему ближним ударом из 5 футов, получает 1к10 огня' },
+            { id: 'azer-heated-body', prop: { heat: { d: '1d10', t: 'fire' } }, n: 'Раскалённое тело', note: 'тот, кто коснулся азера или попал по нему ближним ударом из 5 футов, получает 1к10 огня' },
             { id: 'azer-heated-weapons', n: 'Раскалённое оружие', note: 'металлическое оружие азера в ближнем бою добавляет 1к6 огня (в атаке уже учтено)' },
             { id: 'azer-light', n: 'Свечение', note: 'яркий свет 10 футов и тусклый ещё 10' },
         ],
@@ -26,7 +26,7 @@ export const elementalsFey = [
         ac: 12, hp: '5d6', hpAvg: 17, speed: { walk: 30, fly: 30 },
         ab: { str: 5, dex: 14, con: 10, int: 9, wis: 11, cha: 10 }, skills: { perception: 2, stealth: 4 }, vuln: ['fire'], imm: ['poi'], cimm: MEPHIT_CIMM,
         senses: { darkvision: 60, pp: 12 }, langs: ['auran', 'terran'], cr: 0.5, xp: 100,
-        traits: [burst('dust-mephit-burst', 'умирая, рассыпается пылью: каждый в 5 футах спасается Телосложением Сл 10 или ослеплён на минуту (повторяет спасбросок в конце своих ходов)')],
+        traits: [burst('dust-mephit-burst', 'умирая, рассыпается пылью: каждый в 5 футах спасается Телосложением Сл 10 или ослеплён на минуту (повторяет спасбросок в конце своих ходов)', { save: { ab: 'con', dc: 10 }, cond: ['blinded'] })],
         actions: [
             melee('dust-mephit-claws', 'Когти', 4, [{ d: '1d4 + 2', t: 'slash' }]),
             breath('dust-mephit-breath', 'Слепящее дыхание', { save: { ab: 'dex', dc: 10 }, cond: [{ id: 'blinded', dur: '1 min' }], note: 'в конусе спасбросок Ловкости Сл 10 или ослеплён на минуту; в конце каждого своего хода можно повторить' }),
@@ -38,7 +38,7 @@ export const elementalsFey = [
         ab: { str: 7, dex: 13, con: 10, int: 9, wis: 11, cha: 12 }, skills: { perception: 2, stealth: 3 }, vuln: ['blunt', 'fire'], imm: ['cold', 'poi'], cimm: MEPHIT_CIMM,
         senses: { darkvision: 60, pp: 12 }, langs: ['aquan', 'auran'], cr: 0.5, xp: 100,
         traits: [
-            burst('ice-mephit-burst', 'умирая, взрывается льдом: каждый в 5 футах спасается Ловкостью Сл 10, провал — 1к8 рубящего, успех — половина'),
+            burst('ice-mephit-burst', 'умирая, взрывается льдом: каждый в 5 футах спасается Ловкостью Сл 10, провал — 1к8 рубящего, успех — половина', { save: { ab: 'dex', dc: 10, half: true }, dmg: [{ d: '1d8', t: 'slash' }] }),
             FALSE('ice-mephit-false', 'льдинка'),
         ],
         actions: [
@@ -52,7 +52,7 @@ export const elementalsFey = [
         ab: { str: 8, dex: 12, con: 12, int: 7, wis: 10, cha: 10 }, skills: { stealth: 3 }, vuln: ['cold'], imm: ['fire', 'poi'], cimm: MEPHIT_CIMM,
         senses: { darkvision: 60, pp: 10 }, langs: ['ignan', 'terran'], cr: 0.5, xp: 100,
         traits: [
-            burst('magma-mephit-burst', 'умирая, взрывается лавой: каждый в 5 футах спасается Ловкостью Сл 11, провал — 2к6 огня, успех — половина'),
+            burst('magma-mephit-burst', 'умирая, взрывается лавой: каждый в 5 футах спасается Ловкостью Сл 11, провал — 2к6 огня, успех — половина', { save: { ab: 'dex', dc: 11, half: true }, dmg: [{ d: '2d6', t: 'fire' }] }),
             FALSE('magma-mephit-false', 'груда магмы'),
         ],
         actions: [
@@ -66,7 +66,7 @@ export const elementalsFey = [
         ab: { str: 8, dex: 12, con: 12, int: 9, wis: 11, cha: 7 }, skills: { stealth: 3 }, imm: ['poi'], cimm: MEPHIT_CIMM,
         senses: { darkvision: 60, pp: 10 }, langs: ['aquan', 'terran'], cr: 0.25, xp: 50,
         traits: [
-            burst('mud-mephit-burst', 'умирая, взрывается липкой грязью: каждый Средний или меньше в 5 футах спасается Ловкостью Сл 11 или опутан до конца своего следующего хода'),
+            burst('mud-mephit-burst', 'умирая, взрывается липкой грязью: каждый Средний или меньше в 5 футах спасается Ловкостью Сл 11 или опутан до конца своего следующего хода', { save: { ab: 'dex', dc: 11 }, cond: ['restrained'] }),
             FALSE('mud-mephit-false', 'куча грязи'),
         ],
         actions: [
@@ -90,7 +90,7 @@ export const elementalsFey = [
         ac: 10, hp: '6d6', hpAvg: 21, speed: { walk: 30, fly: 30 },
         ab: { str: 5, dex: 11, con: 10, int: 11, wis: 10, cha: 12 }, imm: ['fire', 'poi'], cimm: MEPHIT_CIMM,
         senses: { darkvision: 60, pp: 10 }, langs: ['aquan', 'ignan'], cr: 0.25, xp: 50,
-        traits: [burst('steam-mephit-burst', 'умирая, взрывается паром: каждый в 5 футах спасается Ловкостью Сл 10 или получает 1к8 огня')],
+        traits: [burst('steam-mephit-burst', 'умирая, взрывается паром: каждый в 5 футах спасается Ловкостью Сл 10 или получает 1к8 огня', { save: { ab: 'dex', dc: 10 }, dmg: [{ d: '1d8', t: 'fire' }] })],
         actions: [
             melee('steam-mephit-claws', 'Когти', 2, [{ d: '1d4', t: 'slash' }, { d: '1d4', t: 'fire' }]),
             breath('steam-mephit-breath', 'Паровое дыхание', { save: { ab: 'dex', dc: 10, half: true }, dmg: [{ d: '1d8', t: 'fire' }] }),
@@ -103,7 +103,7 @@ export const elementalsFey = [
         senses: { darkvision: 60, pp: 10 }, langs: ['ignan'], cr: 0.5, xp: 100,
         traits: [
             NONMAGIC('magmin-tough'),
-            burst('magmin-burst', 'умирая, взрывается огнём и магмой: каждый в 10 футах спасается Ловкостью Сл 11, провал — 2к6 огня, успех — половина; горючее ничьё загорается'),
+            burst('magmin-burst', 'умирая, взрывается огнём и магмой: каждый в 10 футах спасается Ловкостью Сл 11, провал — 2к6 огня, успех — половина; горючее ничьё загорается', { save: { ab: 'dex', dc: 11, half: true }, dmg: [{ d: '2d6', t: 'fire' }], near: 10 }),
             { id: 'magmin-flame', n: 'Разжигаемое пламя', note: 'бонусным действием загорается или гасит себя; горя, светит ярко на 10 футов и тускло ещё на 10' },
         ],
         actions: [{ id: 'magmin-touch', n: 'Касание', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '2d6', t: 'fire' }], note: 'существо или горючий предмет загорается; пока кто-то не потушит действием, в конце каждого своего хода цель получает 1к6 огня' }],
@@ -115,7 +115,7 @@ export const elementalsFey = [
         senses: { darkvision: 60, pp: 10 }, note: 'понимает игнан, но не говорит', cr: 1, xp: 200,
         traits: [
             NONMAGIC('fire-snake-tough'),
-            { id: 'fire-snake-heated-body', n: 'Раскалённое тело', note: 'тот, кто коснулся змеи или попал по ней ближним ударом из 5 футов, получает 1к6 огня' },
+            { id: 'fire-snake-heated-body', prop: { heat: { d: '1d6', t: 'fire' } }, n: 'Раскалённое тело', note: 'тот, кто коснулся змеи или попал по ней ближним ударом из 5 футов, получает 1к6 огня' },
         ],
         actions: [
             { id: 'fire-snake-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'fire-snake-bite', n: 1 }, { a: 'fire-snake-tail', n: 1 }] },
@@ -129,7 +129,7 @@ export const elementalsFey = [
         ab: { str: 15, dex: 11, con: 16, int: 6, wis: 11, cha: 7 }, imm: ['poi'], cimm: ['exhaustion', 'petrified', 'poisoned'],
         senses: { darkvision: 60, pp: 10 }, langs: ['terran'], cr: 2, xp: 450,
         traits: [
-            { id: 'gargoyle-tough', n: 'Каменная шкура', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия, если оно не адамантиновое (говорит мастер)' },
+            { id: 'gargoyle-tough', prop: { nm: { but: 'adamantine' } }, n: 'Каменная шкура', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия, если оно не адамантиновое (говорит мастер)' },
             FALSE('gargoyle-false', 'статуя'),
         ],
         actions: [
@@ -303,7 +303,7 @@ export const elementalsFey = [
         senses: { darkvision: 60, pp: 11 }, note: 'понимает общий, эльфийский и сильван, но не говорит', cr: 4, xp: 1100,
         traits: [
             { id: 'yeth-hound-keen', n: 'Острые чувства', mods: [{ k: 'adv.skill-perception', if: 'sense:hear' }], note: 'преимущество на Мудрость (Восприятие), если проверка полагается на слух или нюх' },
-            { id: 'yeth-hound-tough', n: 'Неуязвимость к простому оружию', note: 'иммунитет к дробящему, колющему и рубящему урону от немагического оружия, если оно не посеребрено (говорит мастер)' },
+            { id: 'yeth-hound-tough', prop: { nm: { imm: true, but: 'silver' } }, n: 'Неуязвимость к простому оружию', note: 'иммунитет к дробящему, колющему и рубящему урону от немагического оружия, если оно не посеребрено (говорит мастер)' },
             { id: 'yeth-hound-sun', n: 'Изгнание солнцем', note: 'начав ход под солнцем, переносится в Эфирное измерение и остаётся в Глубоком эфире, пока на то место светит солнце; после заката возвращается на то же место в Пограничный эфир; к хозяину или рядом стоящему стайному собрату в Пограничном эфире может вернуться действием' },
             { id: 'yeth-hound-bond', n: 'Телепатическая связь', note: 'пока на одном плане с хозяином, передаёт ему то, что чувствует, и общается с ним телепатией' },
         ],

@@ -872,6 +872,10 @@ function needWord(ctx, f, v) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     if (f === 'self')
         return v ? 'На себя' : 'На другое существо';
+    if (f === 'renew')
+        return v ? 'Продлить власть' : 'Поднять новых';
+    if (f.startsWith('saves.') || f === 'save')
+        return v === 'ok' ? 'Спаслась' : v === 'fail' ? 'Провалила' : String(v);
     if (f === 'how')
         return v === 'prone' ? 'Сбить с ног' : v === 'push' ? 'Оттолкнуть на 5 футов' : String(v);
     if (v === true)
@@ -1517,7 +1521,7 @@ function raysDmg(ctx, flow, base, hits, way) {
     show();
 }
 export function castButtons(ctx, box, rec, sp, done, more) {
-    var _a;
+    var _a, _b, _c;
     const wrap = el('div', 'tk-cast');
     const out = el('div', 'ft-note');
     const fam = touchFamiliar(ctx, rec);
@@ -1530,6 +1534,28 @@ export function castButtons(ctx, box, rec, sp, done, more) {
         });
         box.append(chip);
     }
+    const foes = [];
+    const alive = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.foes) || []).filter((f) => !f.down);
+    if (rec.save && !rec.atk && !((_b = rec.eff) === null || _b === void 0 ? void 0 : _b.foe) && alive.length) {
+        box.append(el('p', 'drawer-foot', 'По кому? Отметьте цели: урон и состояния лягут на них сами.'));
+        const row = el('div', 'ft-types');
+        for (const f of alive) {
+            const chip = btn('ft-chip', () => {
+                const i = foes.indexOf(f.id);
+                if (i >= 0)
+                    foes.splice(i, 1);
+                else
+                    foes.push(f.id);
+                chip.classList.toggle('is-on', i < 0);
+                chip.setAttribute('aria-pressed', String(i < 0));
+            });
+            chip.dataset.foe = f.id;
+            chip.textContent = f.n;
+            chip.setAttribute('aria-pressed', 'false');
+            row.append(chip);
+        }
+        box.append(row);
+    }
     box.append(wrap, out);
     const add = (label, cmd) => {
         const go = btn('go', () => send(cmd));
@@ -1537,12 +1563,13 @@ export function castButtons(ctx, box, rec, sp, done, more) {
         wrap.append(go);
     };
     const send = (c1) => {
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e;
         const c0 = more ? { ...c1, ...more() } : c1;
-        const c = by && ((_a = c0.opts) === null || _a === void 0 ? void 0 : _a.by) === undefined ? { ...c0, opts: { ...(c0.opts || {}), by } } : c0;
+        const c00 = foes.length && ((_a = c0.opts) === null || _a === void 0 ? void 0 : _a.foes) === undefined ? { ...c0, opts: { ...(c0.opts || {}), foes: [...foes] } } : c0;
+        const c = by && ((_b = c00.opts) === null || _b === void 0 ? void 0 : _b.by) === undefined ? { ...c00, opts: { ...(c00.opts || {}), by } } : c00;
         const foe = pickedFoe(ctx);
-        const eff = (_b = rec.eff) === null || _b === void 0 ? void 0 : _b.foe;
-        const cmd = eff && foe && !((_c = c.opts) === null || _c === void 0 ? void 0 : _c.foe) ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
+        const eff = (_c = rec.eff) === null || _c === void 0 ? void 0 : _c.foe;
+        const cmd = eff && foe && !((_d = c.opts) === null || _d === void 0 ? void 0 : _d.foe) ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
         const r = ctx.play(cmd);
         if (r.no) {
             if (r.no.need) {
@@ -1553,7 +1580,7 @@ export function castButtons(ctx, box, rec, sp, done, more) {
             return;
         }
         ctx.redraw();
-        if ((_d = r.out) === null || _d === void 0 ? void 0 : _d.ask) {
+        if ((_e = r.out) === null || _e === void 0 ? void 0 : _e.ask) {
             wrap.replaceChildren();
             askThen(ctx, out, r.out.ask, done);
             return;
@@ -1563,7 +1590,7 @@ export function castButtons(ctx, box, rec, sp, done, more) {
     if (!rec.lvl || ((sp === null || sp === void 0 ? void 0 : sp.how) === 'innate' && !sp.res))
         add(`Наложить${COST_WORDS[rec.time] ? '' : ''}`, { t: 'cast', spell: rec.id });
     else if ((sp === null || sp === void 0 ? void 0 : sp.how) === 'innate' && sp.res) {
-        if ((_a = ctx.sheet.res[sp.res]) === null || _a === void 0 ? void 0 : _a.left)
+        if ((_c = ctx.sheet.res[sp.res]) === null || _c === void 0 ? void 0 : _c.left)
             add('Наложить (раз до долгого отдыха)', { t: 'cast', spell: rec.id, via: 'res' });
     }
     if (rec.lvl && (sp === null || sp === void 0 ? void 0 : sp.how) !== 'innate') {

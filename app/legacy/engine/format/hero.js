@@ -864,7 +864,7 @@ function abilities(r, b) {
         r.add('build.gen', "способ: 'buy', 'array', 'roll' или 'manual'");
 }
 function state(r, hero, rules, w) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
     const s = hero.state;
     if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'surge', 'book', 'dice', 'foes', 'rays', 'allies']))
         return;
@@ -1041,7 +1041,11 @@ function state(r, hero, rules, w) {
     for (const [j, a] of (s.act || []).entries()) {
         if (((_l = a === null || a === void 0 ? void 0 : a.opts) === null || _l === void 0 ? void 0 : _l.foe) !== undefined && !foeIds.has(a.opts.foe))
             r.add(`state.act[${j}].opts.foe`, `цели «${a.opts.foe}» нет в state.foes`);
-        if (((_m = a === null || a === void 0 ? void 0 : a.opts) === null || _m === void 0 ? void 0 : _m.allies) !== undefined && !(Array.isArray(a.opts.allies) && a.opts.allies.every((x) => allyIds.has(x))))
+        if (((_m = a === null || a === void 0 ? void 0 : a.opts) === null || _m === void 0 ? void 0 : _m.foes) !== undefined && !(Array.isArray(a.opts.foes) && a.opts.foes.every((x) => typeof x === 'string' && /^f[1-9][0-9]*$/.test(x))))
+            r.add(`state.act[${j}].opts.foes`, 'цели эффекта: f1, f2 …');
+        if (((_o = a === null || a === void 0 ? void 0 : a.opts) === null || _o === void 0 ? void 0 : _o.fcond) !== undefined && !(Array.isArray(a.opts.fcond) && a.opts.fcond.every((x) => x in D.CONDITIONS)))
+            r.add(`state.act[${j}].opts.fcond`, 'состояния эффекта на целях');
+        if (((_p = a === null || a === void 0 ? void 0 : a.opts) === null || _p === void 0 ? void 0 : _p.allies) !== undefined && !(Array.isArray(a.opts.allies) && a.opts.allies.every((x) => allyIds.has(x))))
             r.add(`state.act[${j}].opts.allies`, 'союзники эффекта — из state.allies');
     }
     let concActs = 0;
@@ -1061,7 +1065,7 @@ function state(r, hero, rules, w) {
             r.add(p, "src: 'spell', 'act', 'item' или 'basic'");
         if (a.conc) {
             concActs++;
-            if (((_o = s.conc) === null || _o === void 0 ? void 0 : _o.id) !== a.id)
+            if (((_q = s.conc) === null || _q === void 0 ? void 0 : _q.id) !== a.id)
                 r.add(p, 'эффект с концентрацией, а state.conc о другом');
         }
     }
@@ -1076,7 +1080,7 @@ function state(r, hero, rules, w) {
     if (s.insp !== undefined)
         count('state.insp', s.insp);
     if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again'])) {
-        const t = (_p = rules.tables.get(s.surge.table)) === null || _p === void 0 ? void 0 : _p.t;
+        const t = (_r = rules.tables.get(s.surge.table)) === null || _r === void 0 ? void 0 : _r.t;
         if (!t)
             r.add('state.surge.table', `таблицы «${s.surge.table}» нет`);
         if (!Array.isArray(s.surge.rolls) || !s.surge.rolls.length || s.surge.rolls.length > 2 || !s.surge.rolls.every((v) => { var _a; return isInt(v) && v >= 1 && v <= ((_a = t === null || t === void 0 ? void 0 : t.die) !== null && _a !== void 0 ? _a : 100); })) {
@@ -1094,7 +1098,7 @@ function state(r, hero, rules, w) {
     for (const [j, x] of (s.sum || []).entries()) {
         const p = `state.sum[${j}]`;
         if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts', 'slot', 'cls', 'pick', 'turn', 'order', 'on', 'used', 'ord', 'go', 'cond', 'uses', 'rc', 'hpMax',
-            'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left']))
+            'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left', 'add', 'ctrl', 'wild']))
             continue;
         if (x.kind !== undefined && !(x.kind in D.SUMMON_KINDS))
             r.add(p + '.kind', `«${x.kind}» — нет такого вида призванного`);
@@ -1104,9 +1108,13 @@ function state(r, hero, rules, w) {
             r.add(p + '.lim', 'приказ: move или attack');
         if (x.atkOk !== undefined && !['react', 'turn'].includes(x.atkOk))
             r.add(p + '.atkOk', 'атака фамильяра: react или turn');
-        for (const k of ['pb', 'chain', 'invest', 'ride', 'away', 'loose', 'free'])
+        for (const k of ['pb', 'chain', 'invest', 'ride', 'away', 'loose', 'free', 'wild'])
             if (x[k] !== undefined && x[k] !== true)
                 r.add(`${p}.${k}`, 'только true');
+        if (x.ctrl !== undefined && !/^\d+ (round|min|h|d)$/.test(String(x.ctrl)))
+            r.add(p + '.ctrl', 'срок власти: «24 h»');
+        if (x.add !== undefined && typeof x.add !== 'string' && !isInt(x.add))
+            r.add(p + '.add', 'прибавка к атакам и урону: формула');
         if (x.slot !== undefined && !(isInt(x.slot) && x.slot >= 0 && x.slot <= 9))
             r.add(p + '.slot', 'круг 0–9');
         if (x.turn !== undefined && !(x.turn in D.SUMMON_TURNS))
@@ -1151,13 +1159,13 @@ function state(r, hero, rules, w) {
             continue;
         }
         const max = maxSpellLvl(cast, rules.classes.get(cid), k);
-        const tce = ((_r = (_q = hero.house) === null || _q === void 0 ? void 0 : _q.opt) === null || _r === void 0 ? void 0 : _r.tce) === true;
+        const tce = ((_t = (_s = hero.house) === null || _s === void 0 ? void 0 : _s.opt) === null || _t === void 0 ? void 0 : _t.tce) === true;
         const fromLevels = new Set(bookOf(w, cid));
         for (const id of list) {
             const sp = rules.spells.get(id);
             if (!sp)
                 r.add(p, `заклинания «${id}» нет`);
-            else if (!sp.lists.includes(cast.list) && !(tce && ((_s = sp.listsOpt) === null || _s === void 0 ? void 0 : _s.includes(cast.list))))
+            else if (!sp.lists.includes(cast.list) && !(tce && ((_u = sp.listsOpt) === null || _u === void 0 ? void 0 : _u.includes(cast.list))))
                 r.add(p, `«${id}» нет в списке «${cast.list}»`);
             else if (sp.lvl < 1 || sp.lvl > max)
                 r.add(p, `«${id}» ${sp.lvl} круга, а переписать можно 1–${max}`);
@@ -1179,7 +1187,7 @@ function state(r, hero, rules, w) {
             continue;
         }
         const max = maxSpellLvl(cast, cls, k);
-        const tce = ((_u = (_t = hero.house) === null || _t === void 0 ? void 0 : _t.opt) === null || _u === void 0 ? void 0 : _u.tce) === true;
+        const tce = ((_w = (_v = hero.house) === null || _v === void 0 ? void 0 : _v.opt) === null || _w === void 0 ? void 0 : _w.tce) === true;
         const book = cast.kind === 'book' ? new Set(bookOf(w, cid, s)) : null;
         for (const id of list) {
             const sp = rules.spells.get(id);
@@ -1193,7 +1201,7 @@ function state(r, hero, rules, w) {
             }
             else if (!sp)
                 r.add(p, `заклинания «${id}» нет`);
-            else if (!sp.lists.includes(cast.list) && !(tce && ((_v = sp.listsOpt) === null || _v === void 0 ? void 0 : _v.includes(cast.list))))
+            else if (!sp.lists.includes(cast.list) && !(tce && ((_x = sp.listsOpt) === null || _x === void 0 ? void 0 : _x.includes(cast.list))))
                 r.add(p, `«${id}» нет в списке «${cast.list}»`);
             else if (sp.lvl < 1 || sp.lvl > max)
                 r.add(p, `«${id}» ${sp.lvl} круга, а готовить можно 1–${max}`);
