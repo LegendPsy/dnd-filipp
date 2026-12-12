@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '4bc61640e667';
+const VERSION = '7953da55672a';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -90,7 +90,7 @@ const FILES = {
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "aa8b2378fa44cda0",
+ "engine/shell/version.js": "1bbfb38ad4f21686",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -556,7 +556,7 @@ const FILES = {
  "skins/fonts/literata.css": "87b3f6faeff2ed2d",
  "skins/fonts/lora-cyrillic.woff2": "c57d9ca3bd42e6bc",
  "skins/fonts/lora-latin.woff2": "ddb8c66035104e23",
- "skins/glass/skin.css": "035dba87fce31203",
+ "skins/glass/skin.css": "6f684e81df704b4f",
  "stand/create/index.html": "dafd02aa1b05c17c",
  "stand/create/main.js": "9ed93d280cc03508",
  "stand/index.html": "17b868263f4c8c1f",
