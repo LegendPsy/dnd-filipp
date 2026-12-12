@@ -97,6 +97,8 @@ export const ANSWER = {
   // проклятие вещи (И9): ответ — блок «Проклятие» в шторке вещи и подпись «проклята», без эффекта
   'item.curse': { how: 'number' },
   'item.uncurse': { how: 'number' },
+  'item.put': { how: 'number' },
+  pin: { how: 'number' },
   money: { how: 'number' },
   cost: { how: 'number' },
   insp: { how: 'number' },

@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '6ead0773d647';
+const VERSION = 'b7daa4dcfced';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -84,14 +84,14 @@ const FILES = {
  "engine/format/hero.js": "1e9c332fb44ec498",
  "engine/format/messages.js": "887f6ea72b376721",
  "engine/format/types.js": "e360d3c38018a657",
- "engine/fx/status.js": "96b47c6ca9196535",
+ "engine/fx/status.js": "a33141dfcbdc837d",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
  "engine/shell/loadmap.js": "ec8311fc4d525837",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "4fa3b44dc6223420",
+ "engine/shell/version.js": "8696bdc19ee1af00",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -122,6 +122,7 @@ const FILES = {
  "engine/ui/tabs/parts.js": "7d130b44e82aad5b",
  "engine/ui/tabs/summon.js": "be0b103eb87833c5",
  "engine/ui/tabs/talk.js": "ad1c4012c0a4af65",
+ "engine/ui/tips.js": "24e30d7aa23ebb47",
  "engine/ui/tray.js": "e360c62816fab65e",
  "engine/ui/words.js": "4e64dacf00c8f9de",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
@@ -688,6 +689,7 @@ const FILES = {
  "texts/ru/races/phb-a.js": "619a597a01aaa33d",
  "texts/ru/races/phb-b.js": "0a7e6ceeeff4a3be",
  "texts/ru/races/vgm.js": "827843933b96c9d9",
+ "texts/ru/rules.js": "46e7bf005e69d201",
  "texts/ru/spells/cantrips.js": "7fc4f9a3020d4093",
  "texts/ru/spells/index.js": "65a77afcf802d963",
  "texts/ru/spells/level1.js": "2cebbedc9a517ef9",

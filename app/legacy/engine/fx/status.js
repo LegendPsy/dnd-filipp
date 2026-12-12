@@ -68,6 +68,8 @@ export const ANSWER = {
     'item.into': { how: 'number' },
     'item.curse': { how: 'number' },
     'item.uncurse': { how: 'number' },
+    'item.put': { how: 'number' },
+    pin: { how: 'number' },
     money: { how: 'number' },
     cost: { how: 'number' },
     insp: { how: 'number' },
