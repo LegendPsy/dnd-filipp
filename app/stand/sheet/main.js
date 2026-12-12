@@ -30,7 +30,17 @@ const tab = q.get('tab') || undefined;
 // ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
 // иначе тестовый чародей
 const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD });
-const hero = HEROES[q.get('hero') || ''] || FIXTURE.hero;
+const hero = HEROES[q.get('hero') || ''] || (q.get('hero') === 'bigwiz' ? bigWizard() : FIXTURE.hero);
+
+/** Волшебник с огромной книгой (правая шторка, проба 2026-12-12): все заклинания волшебника 1–2 круга переписаны
+ * из свитков, палочка с зарядами, сапоги, зелья. */
+function bigWizard() {
+  const h = structuredClone(WIZARD);
+  const all = [...rules2014().spells].filter((x) => x.lists?.includes('wizard') && x.lvl >= 1 && x.lvl <= 2).map((x) => x.id);
+  h.state = { ...h.state, book: { wizard: all }, prep: { wizard: ['shield', 'magic-missile', 'mage-armor', 'misty-step', 'detect-magic', 'find-familiar'] } };
+  h.bag.items.push({ uid: 'w1', id: 'wand-of-magic-missiles', eq: 'main' }, { uid: 'w2', id: 'boots-of-speed', eq: 'feet', att: true }, { uid: 'w3', id: 'potion-of-healing', n: 2 });
+  return h;
+}
 // правая шторка «Партия» на сервере понарошку: ?party=none — героя ещё нет в партии, off — нет сети, view — «Просто посмотреть»
 const ME = 'f'.repeat(32);
 const ago = (/** @type {number} */ m) => new Date(Date.now() - m * 60000).toISOString();
@@ -59,5 +69,6 @@ const pq = q.get('party');
 const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : SEED, off: pq === 'off' });
 /** @type {any} */ (window).partyServer = fake;
 const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage };
-mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive') });
+// правая шторка: ?right=party — старая «Партия»; ?mg=cost — проба «по цене хода»
+mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive'), right: q.get('right') || 'magic', magic: q.get('mg') || 'kind' });
 document.documentElement.dataset.ready = '1';
