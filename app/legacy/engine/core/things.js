@@ -48,7 +48,7 @@ export function baseFits(rules, rec, id) {
     return !!b && !b.magic && b.cat === rec.base.cat;
 }
 export function itemAdd(c, cmd) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     if (cmd.id === undefined && !cmd.name)
         c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
     if (cmd.id !== undefined && !c.rules.items.has(cmd.id))
@@ -73,6 +73,11 @@ export function itemAdd(c, cmd) {
             c.no('bad', 'Эта вещь не бывает из такой основы. Выбери основу из списка');
         it.base = cmd.base;
     }
+    else if (cmd.id !== undefined) {
+        const of = (_d = (_c = c.rules.items.get(cmd.id)) === null || _c === void 0 ? void 0 : _c.base) === null || _d === void 0 ? void 0 : _d.of;
+        if ((of === null || of === void 0 ? void 0 : of.length) === 1)
+            it.base = of[0];
+    }
     if (cmd.hid)
         it.hid = true;
     const rec0 = cmd.id !== undefined ? c.rules.items.get(cmd.id) : null;
@@ -85,7 +90,7 @@ export function itemAdd(c, cmd) {
     }
     bag.items.push(it);
     c.emit('item.add', { uid });
-    if (it.id !== undefined && !it.hid && ((_c = curseOf(c.rules.items.get(it.id))) === null || _c === void 0 ? void 0 : _c.on) === 'carry')
+    if (it.id !== undefined && !it.hid && ((_e = curseOf(c.rules.items.get(it.id))) === null || _e === void 0 ? void 0 : _e.on) === 'carry')
         curseOn(c, it);
     c.out.uid = uid;
     c.dirty();

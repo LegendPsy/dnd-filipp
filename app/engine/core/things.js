@@ -84,6 +84,11 @@ export function itemAdd(c, cmd) {
     if (!baseFits(c.rules, rec, cmd.base)) c.no('bad', 'Эта вещь не бывает из такой основы. Выбери основу из списка');
     it.base = cmd.base;
   }
+  else if (cmd.id !== undefined) {
+    // основа одна (абордажная сабля пирата — всегда короткий меч): выбирать нечего
+    const of = c.rules.items.get(cmd.id)?.base?.of;
+    if (of?.length === 1) it.base = of[0];
+  }
   if (cmd.hid) it.hid = true;
   // свиток-находка книги приключения: заклинание на нём уже записано (И12)
   const rec0 = cmd.id !== undefined ? c.rules.items.get(cmd.id) : null;

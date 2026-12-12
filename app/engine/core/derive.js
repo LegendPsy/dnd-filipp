@@ -15,7 +15,7 @@ import * as D from '../format/dict.js';
 import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared } from '../format/hero.js';
-import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken } from './mods.js';
+import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
 
 /** @typedef {import('./mods.js').Entry} Entry */
 /** @typedef {import('./mods.js').Owner} Owner */
@@ -67,7 +67,8 @@ export function derive(hero, rulesIn, opt = {}) {
   const st = hero.state || {};
   const b = hero.build || {};
   const lvl = Math.max(1, w.lvl);
-  const pb = D.PROF_BONUS[Math.min(20, lvl) - 1];
+  // бонус мастерства; камень Йоун мастерства прибавляет к нему (pb.add) — после сбора изменений
+  let pb = D.PROF_BONUS[Math.min(20, lvl) - 1];
   const books = hero.books;
   const firstCls = b.lv?.[0]?.cls;
   const race = rules.races.get(b.race);
@@ -247,7 +248,8 @@ export function derive(hero, rulesIn, opt = {}) {
     for (const m of x.rec.mods || []) {
       const e = toEntry(m, src, sctx, subst);
       if (!e) continue;
-      if (x.weapon && WEAPON_LOCAL.test(e.k)) {
+      // условие, которого ядро не знает (против драконов), — подсказкой листа, а не молча к этому оружию
+      if (x.weapon && WEAPON_LOCAL.test(e.k) && !e.ask.length) {
         const l = local.get(x.it.uid) || [];
         l.push(e);
         local.set(x.it.uid, l);
@@ -397,6 +399,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const mul = (k) => bag.get(k, undefined, hpOk).reduce((s, e) => s * val(e), 1);
   /** Откуда изменение: для экрана «почему так». @param {string} k @param {RollCtx} [c] */
   const why = (k, c) => bag.get(k, c, hpOk).map((e) => ({ src: e.src, v: val(e) }));
+  pb += sum('pb.add');
 
   // ——— характеристики ———
   for (const a of D.ABILITIES) {
@@ -456,6 +459,15 @@ export function derive(hero, rulesIn, opt = {}) {
     if (g.kind === 'tool') tools.add(g.id);
   }
   for (const k of bag.keys('skill.prof.')) if (flag(k)) skillProf.add(k.slice('skill.prof.'.length));
+  // «владение навыком, а если оно уже есть — +1» (камни Йоун знаний)
+  /** @type {Set<string>} */
+  const skillOr = new Set();
+  for (const k of bag.keys('skill.or.')) {
+    if (!flag(k)) continue;
+    const s = k.slice('skill.or.'.length);
+    if (skillProf.has(s)) skillOr.add(s);
+    else skillProf.add(s);
+  }
   for (const k of bag.keys('lang.')) if (flag(k)) langs.add(k.slice('lang.'.length));
   /** @type {Set<string>} */
   const saveProf = new Set(first?.saves || []);
@@ -510,7 +522,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const exp = has && (flag(`skill.exp.${s}`) || flag(`check.exp.${ab}`));
     const profLvl = exp ? 2 : has ? 1 : 0;
     const v = has ? mod[ab] + pb * profLvl + sum(`check.${ab}`) + sum('check.all') : checkBase(ab);
-    skills[s] = { v: v + sum(`skill.${s}`), prof: profLvl || (half || flag(`check.half.up.${ab}`) ? 0.5 : 0), ab };
+    skills[s] = { v: v + sum(`skill.${s}`) + (skillOr.has(s) ? 1 : 0), prof: profLvl || (half || flag(`check.half.up.${ab}`) ? 0.5 : 0), ab };
   }
   /** @type {Record<string, number>} */
   const checks = {};
@@ -559,7 +571,8 @@ export function derive(hero, rulesIn, opt = {}) {
   }
   for (const k of bag.keys('speed.')) {
     const m = /^speed\.([a-z]+)\.add$/.exec(k);
-    if (m && m[1] !== 'walk') speedNow[m[1]] = (speedNow[m[1]] ?? 0) + sum(k);
+    // «все ваши скорости растут» (наручи стремительности): прибавка только к той скорости, что уже есть
+    if (m && m[1] !== 'walk' && (speedNow[m[1]] ?? 0) > 0) speedNow[m[1]] = speedNow[m[1]] + sum(k);
   }
   const speedMul = mul('speed.mul');
   /** @type {Record<string, number>} */
@@ -844,11 +857,18 @@ export function derive(hero, rulesIn, opt = {}) {
     const prof = weaponProf(x);
     const atkSet = new Set(['weapon', range]);
     /** @type {RollCtx} */
-    const ctx = { atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, type: [wp.t] };
+    // with — чем бьют (id вещи и основа): «+2 к урону длинным и коротким луком», эффект «Языка пламени» только этим мечом
+    const ctx = { atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, type: [wp.t], with: x.it.id ?? x.it.base, ...(x.it.base !== undefined ? { base: x.it.base } : {}) };
     const loc = local.get(x.it.uid) || [];
     /** @param {string} k */
     const plus = (k) => [k, ...['all', 'weapon', range, `${range}-weapon`].map((t) => `${k}.${t}`)];
     const locSum = (/** @type {string} */ k) => loc.filter((e) => plus(k).includes(e.k)).reduce((s, e) => s + val(e), 0);
+    // лишние кости самого оружия (кадило фанатика: +1к8 излучением) — только атаками им
+    const locExtra = loc.filter((e) => /^dmg\.dice\./.test(e.k) && plus('dmg.dice').includes(e.k) && fitsRoll(e, ctx)).map((e) => {
+      const d = dice(e.v, e.src);
+      const t = Array.isArray(e.t) ? undefined : e.t ?? wp.t;
+      return d ? { d, ...(t ? { t } : {}), from: e.src.id, ...(e.src.n ? { n: e.src.n } : {}) } : null;
+    }).filter(Boolean);
     const atkBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`atk.${t}`, ctx), 0) + locSum('atk');
     const dmgBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) + locSum('dmg');
     let die = toDice(hand === 'both' && wp.vers ? wp.vers : wp.d, {});
@@ -869,7 +889,7 @@ export function derive(hero, rulesIn, opt = {}) {
       // крит с меньшего числа может дать само оружие (Меч Каса: 19–20) — только этой атакой
       crit: Math.min(critRange, ...loc.filter((e) => e.k === 'crit.range').map(val)), critDice: sum('crit.dice', ctx) + locSum('crit.dice'),
       magic: !!x.rec?.magic || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
-      ...withExtra(extraDice(['all', 'weapon', range, `${range}-weapon`], ctx)),
+      ...withExtra([...extraDice(['all', 'weapon', range, `${range}-weapon`], ctx), ...locExtra]),
       // −5 к атаке ради +10 к урону (Мастер большого оружия, Меткий стрелок): attack {power: true}
       ...(flag('power.attack', ctx) ? { power: true } : {}),
       // раз в ход перебросить кости урона оружия и взять лучшее (Дикий атакующий): attack {mode: 'dmg', savage: true}
