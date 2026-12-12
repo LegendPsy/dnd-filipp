@@ -49,6 +49,9 @@ export function rollSheet(ctx, spec) {
     ctx.drawer.show({
         title: spec.title, sub: [spec.sub, mode].filter(Boolean).join(' · '),
         body: (box) => {
+            var _a;
+            if (spec.mode)
+                box.append(modeRow(ctx, () => rollSheet(ctx, spec)));
             if (spec.text)
                 say(box, spec.text);
             const list = el('div', 'rolls');
@@ -88,6 +91,7 @@ export function rollSheet(ctx, spec) {
             box.append(list, foot);
             if (spec.foot)
                 box.append(el('p', 'drawer-foot', spec.foot));
+            (_a = spec.more) === null || _a === void 0 ? void 0 : _a.call(spec, box);
         },
     });
 }
@@ -166,4 +170,18 @@ export function fitLabels(box, sel, name, room) {
     else
         requestAnimationFrame(done);
     addEventListener('resize', fit);
+}
+export function modeRow(ctx, redo) {
+    const mode = el('div', 'row mode ft-mode');
+    mode.setAttribute('role', 'radiogroup');
+    for (const [v, n] of ([[0, 'Обычный'], [1, 'Преимущество'], [-1, 'Помеха']])) {
+        const b = btn('mode-b', () => { ctx.setAdv(v); redo(); });
+        b.textContent = n;
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(ctx.adv === v));
+        if (ctx.adv === v)
+            b.classList.add('is-on');
+        mode.append(b);
+    }
+    return mode;
 }

@@ -13,7 +13,7 @@ import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, say, sayMarked } from './parts.js';
+import { el, btn, say, sayMarked, modeRow } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 
@@ -882,7 +882,7 @@ export function noLine(ctx, out, no, again) {
     'turn.start': ['Мой ход', () => { ctx.play({ t: 'turn.start' }); ctx.redraw(); again(); }],
     'fight.end': ['Бой закончился', () => { ctx.play({ t: 'fight.end' }); ctx.redraw(); again(); }],
     'item.wear': ['Открыть «Экипировку»', () => ctx.go('gear')],
-    bag: ['Открыть «Инвентарь»', () => ctx.go('bag')],
+    bag: ['Открыть «Предметы»', () => ctx.go('bag')],
     'rest.long': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
     cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
     'form.leave': ['Вернуть свой облик', () => { const r = ctx.play({ t: 'form.leave' }); if (r.no) { out.replaceChildren(el('span', '', r.no.n)); return; } ctx.redraw(); again(); }],
@@ -1027,20 +1027,8 @@ function atkSheet(ctx, a) {
   });
 }
 
-/** Режим броска прямо в шторке (общий для всего листа). @param {any} ctx @param {() => void} redo */
-export function modeRow(ctx, redo) {
-  const mode = el('div', 'row mode ft-mode');
-  mode.setAttribute('role', 'radiogroup');
-  for (const [v, n] of /** @type {[number, string][]} */ ([[0, 'Обычный'], [1, 'Преимущество'], [-1, 'Помеха']])) {
-    const b = btn('mode-b', () => { ctx.setAdv(v); redo(); });
-    b.textContent = n;
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(ctx.adv === v));
-    if (ctx.adv === v) b.classList.add('is-on');
-    mode.append(b);
-  }
-  return mode;
-}
+/** Режим броска прямо в шторке — общий, из parts.js (его же берут другие вкладки отсюда). */
+export { modeRow };
 
 /** Цель атаки словами. @param {any} ctx */
 function foeLine(ctx) {

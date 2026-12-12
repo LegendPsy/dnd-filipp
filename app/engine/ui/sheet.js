@@ -15,6 +15,7 @@ import { mountFight } from './tabs/fight.js';
 import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
+import { fitLabels } from './tabs/parts.js';
 
 /**
  * @typedef {Object} SheetCtx
@@ -30,16 +31,18 @@ import { growSheet } from './grow.js';
  * @property {Record<string, any>} ui         выбор экрана между перерисовками (цель боя), не герой
  * @property {any} lastCmd    последний шаг, который можно отменить (null — неизвестен или отменять нечего)
  * @property {boolean} canUndo
+ * @property {() => void} grow            шторка «Уровень» (нажатие на имя)
+ * @property {() => HTMLElement | null} [headExtra]  кнопка «Герои» для вкладки со своей шапкой («Персонаж»)
  */
 
-/** Вкладки в порядке Алексея (2026-12-05): Персонаж, Общение, Бой, Инвентарь, Призванные, Экипировка. */
+/** Вкладки в порядке Алексея (2026-12-05): Персонаж, Общение, Бой, Инвентарь (с 2026-12-11 «Предметы»), Призванные, Экипировка. */
 // В бою «Общение» уходит, его место занимает «Поле боя» (слова Алексея 2026-12-11): calm — только вне боя, fight — только в бою.
 export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
   { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk, calm: true },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true },
-  { id: 'bag', n: 'Инвентарь', icon: 'tab-bag', mount: mountBag },
+  { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag },
   { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon },
   { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
 ];
@@ -59,7 +62,7 @@ export function mountSheet(root, opts) {
   root.replaceChildren();
   root.classList.add('is-sheet');
   const app = document.createElement('div');
-  app.className = 'sheet';
+  app.className = 'sheet skin-diary';
 
   const head = document.createElement('header');
   head.className = 'sheet-head';
@@ -89,6 +92,12 @@ export function mountSheet(root, opts) {
     tabBtns[t.id] = b;
     bar.append(b);
   }
+
+  // подписи вкладок одним размером: самая длинная («Призванные», «Экипировка») целиком внутри своей плитки
+  fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
+    const t = /** @type {HTMLElement} */ (n.parentElement);
+    return t.hidden ? Infinity : t.clientWidth - 4;
+  });
 
   let sheet = derive(j.hero, rules);
   /** Команды шагов журнала (для подписи «отменить что»): идут вровень с j.past; шаги до открытия листа неизвестны. */
@@ -120,12 +129,25 @@ export function mountSheet(root, opts) {
     ui,
     get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
     get canUndo() { return j.past.length > 0; },
+    grow: () => growSheet(ctx),
+    headExtra: () => (opts.onHome ? heroesBtn() : null),
   };
+
+  /** Какая вкладка будет открыта (до перерисовки): ушедшая из-за боя сменяется «Боем». */
+  function tabNow() {
+    const inFight = !!j.hero.state?.turn;
+    const t = TABS.find((x) => x.id === tab);
+    return t && (inFight ? !t.calm : !t.fight) ? tab : 'fight';
+  }
 
   function draw() {
     sheet = derive(j.hero, rules);
-    drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
-    if (opts.onHome) head.append(heroesBtn());
+    const own = tabNow() === 'char';
+    if (own) head.replaceChildren();
+    else {
+      drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
+      if (opts.onHome) head.append(heroesBtn());
+    }
     // бой идёт — видно «Поле боя», нет — «Общение»; открытая вкладка, которая ушла, сменяется «Боем»
     const inFight = !!j.hero.state?.turn;
     const shown = (/** @type {any} */ t) => (inFight ? !t.calm : !t.fight);
@@ -137,6 +159,9 @@ export function mountSheet(root, opts) {
     }
     const t = TABS.find((x) => x.id === tab) || TABS[0];
     pane.dataset.tab = t.id;
+    // «Персонаж» рисует свою шапку страницы (портрет, имя, хиты), общая шапка там не нужна
+    app.dataset.tab = t.id;
+    head.hidden = own;
     pane.replaceChildren();
     if (t.mount) t.mount(pane, ctx);
     else drawSoon(pane, t.n);

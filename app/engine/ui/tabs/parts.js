@@ -51,13 +51,15 @@ export function sayMarked(box, text) {
 /**
  * Шторка с бросками: нажал строку — ядро бросает к20 в текущем режиме, итог виден в самой строке.
  * @param {import('../sheet.js').SheetCtx} ctx
- * @param {{title: string, sub?: string, text?: string, rows: any[], foot?: string}} spec
+ * @param {{title: string, sub?: string, text?: string, rows: any[], foot?: string, mode?: boolean, more?: (box: HTMLElement) => void}} spec
+ *   mode — режим броска строкой в шторке; more — что ещё показать под бросками
  */
 export function rollSheet(ctx, spec) {
   const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !ctx.hero.house?.rules?.insp_any ? 'с вдохновением' : ''].filter(Boolean).join(', ');
   ctx.drawer.show({
     title: spec.title, sub: [spec.sub, mode].filter(Boolean).join(' · '),
     body: (box) => {
+      if (spec.mode) box.append(modeRow(ctx, () => rollSheet(ctx, spec)));
       if (spec.text) say(box, spec.text);
       const list = el('div', 'rolls');
       for (const r of spec.rows) {
@@ -85,6 +87,7 @@ export function rollSheet(ctx, spec) {
       const foot = el('div', 'rr-box');
       box.append(list, foot);
       if (spec.foot) box.append(el('p', 'drawer-foot', spec.foot));
+      spec.more?.(box);
     },
   });
 }
@@ -170,4 +173,22 @@ export function fitLabels(box, sel, name, room) {
       .then(() => requestAnimationFrame(done));
   } else requestAnimationFrame(done);
   addEventListener('resize', fit);
+}
+
+/**
+ * Режим броска (общий для всего листа): обычный, преимущество, помеха. Ставится в шторке броска.
+ * @param {any} ctx @param {() => void} redo перерисовать шторку после выбора
+ */
+export function modeRow(ctx, redo) {
+  const mode = el('div', 'row mode ft-mode');
+  mode.setAttribute('role', 'radiogroup');
+  for (const [v, n] of /** @type {[number, string][]} */ ([[0, 'Обычный'], [1, 'Преимущество'], [-1, 'Помеха']])) {
+    const b = btn('mode-b', () => { ctx.setAdv(v); redo(); });
+    b.textContent = n;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(ctx.adv === v));
+    if (ctx.adv === v) b.classList.add('is-on');
+    mode.append(b);
+  }
+  return mode;
 }
