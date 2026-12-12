@@ -83,14 +83,20 @@ test('история бросков: бросок навыка попадает 
   assert.match(await page.locator('.drawer').innerText(), /два к20/);
   await page.locator('.drawer-close').click();
   await page.waitForTimeout(350);
-  // шторка бросков слева → «История»
+  // «История» открывается из окна бросков (в шторке бросков её нет): включаем окно, бросаем из левой шторки
+  await page.evaluate(() => { delete (/** @type {any} */ (window)).APP_TRAY_OFF; });
   await page.evaluate(() => {
     const t = /** @type {Element} */ (document.elementFromPoint(40, 400));
     const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: 400 });
     t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(40)], changedTouches: [at(40)] }));
     t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(260)] }));
   });
-  await page.locator('.side-layer.is-open .side-hist').click();
+  await page.locator('.side-layer.is-open .side-r[data-skill="stealth"]').click();
+  // нажатие по лотку: рука бросает сама; кубик лёг — под окном кнопка «История бросков»
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.dice.every((/** @type {any} */ d) => d.state === 'hand'), null, { timeout: 8000 });
+  await page.locator('.tray-cv').click();
+  await page.locator('.tray-sum.is-shown').waitFor({ timeout: 15000 });
+  await page.locator('.tray-hist').click();
   await page.locator('.hist-r').first().waitFor();
   const first = await page.locator('.hist-r').first().innerText();
   assert.match(first, /Проверка: Скрытность/);

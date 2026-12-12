@@ -4,14 +4,13 @@ import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF } from './words.js';
 import { el, btn, modeRow, rerollOffer, addOffer, diceText } from './tabs/parts.js';
 import { formNow } from './form.js';
-import { historySheet } from './history.js';
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'adv-roll', 'other-roll', 'check', 'save'];
 const WHEN_TEXT = ({
     'fail-check': 'после проваленной проверки', 'fail-save': 'после проваленного спасброска', 'check-or-save': 'к проверке или спасброску',
     'adv-roll': 'к броску', 'other-roll': 'к чужому броску', check: 'к проверке', save: 'к спасброску',
 });
-function rollActs(rules, sheet) {
-    var _a, _b, _c, _d, _e, _f, _g;
+export function rollActs(rules, sheet) {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const out = [];
     for (const a of sheet.acts || []) {
         const def = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
@@ -22,9 +21,10 @@ function rollActs(rules, sheet) {
         if (!advMod && def.hook !== 'add-to-roll' && !when)
             continue;
         const res = (_f = sheet.res) === null || _f === void 0 ? void 0 : _f[a.res || a.id];
+        const item = ((_g = a.src) === null || _g === void 0 ? void 0 : _g.kind) === 'item';
         out.push({
-            id: a.id, n: def.n || ((_g = a.src) === null || _g === void 0 ? void 0 : _g.n) || a.id, when: when ? WHEN_TEXT[when] : advMod ? 'преимущество' : 'кость к броску',
-            left: res === null || res === void 0 ? void 0 : res.left, max: res === null || res === void 0 ? void 0 : res.max, now: advMod && !when,
+            id: a.id, n: (item ? a.src.n : def.n) || def.n || ((_h = a.src) === null || _h === void 0 ? void 0 : _h.n) || a.id, when: when ? WHEN_TEXT[when] : advMod ? 'преимущество' : 'кость к броску',
+            left: res === null || res === void 0 ? void 0 : res.left, max: res === null || res === void 0 ? void 0 : res.max, now: advMod && !when, item,
         });
     }
     return out;
@@ -37,10 +37,21 @@ export function mountSide(app, ctx) {
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Все броски');
     const body = el('div', 'side-body');
-    panel.append(body, el('i', 'side-spine'));
+    const float = el('div', 'side-float');
+    const result = el('div', 'side-out');
+    result.setAttribute('aria-live', 'polite');
+    const offer = el('div', 'rr-box side-offer');
+    float.append(result, offer);
+    float.addEventListener('click', (e) => {
+        if ((e.target).closest('button'))
+            return;
+        float.classList.remove('is-on');
+    });
+    panel.append(body, float, el('i', 'side-spine'));
     layer.append(dim, panel);
     app.append(layer);
     let open = false;
+    const clearOut = () => { result.replaceChildren(); offer.replaceChildren(); float.classList.remove('is-on'); };
     const close = () => {
         if (!open)
             return;
@@ -49,20 +60,25 @@ export function mountSide(app, ctx) {
         setTimeout(() => { if (!open) {
             layer.hidden = true;
             body.replaceChildren();
+            clearOut();
         } }, 260);
     };
     const show = () => {
         var _a;
+        clearOut();
         draw();
         layer.hidden = false;
         open = true;
-        fit();
+        layout();
         (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => { if (open)
-            fit(); });
+            layout(); });
         requestAnimationFrame(() => requestAnimationFrame(() => { if (open)
             layer.classList.add('is-open'); }));
     };
     dim.addEventListener('click', close);
+    addEventListener('resize', () => { if (open)
+        layout(); });
+    body.addEventListener('scroll', () => body.classList.toggle('is-p2', body.scrollTop > 40), { passive: true });
     const fit = () => {
         for (const b of (body.querySelectorAll('.side-r'))) {
             const t = (b.querySelector('.side-r-t'));
@@ -71,7 +87,7 @@ export function mountSide(app, ctx) {
             b.classList.remove('is-wide');
             const over = () => t.getBoundingClientRect().right > v.getBoundingClientRect().left - 3;
             let px = parseFloat(getComputedStyle(t).fontSize);
-            while (over() && px > 11.5) {
+            while (over() && px > 11) {
                 px -= 0.5;
                 t.style.fontSize = px + 'px';
             }
@@ -80,47 +96,53 @@ export function mountSide(app, ctx) {
                 b.classList.add('is-wide');
             }
         }
+    };
+    const layout = () => {
+        const p1 = body.querySelector('.side-p1'), p2 = body.querySelector('.side-p2'), boost = body.querySelector('.side-boost');
+        panel.classList.remove('is-two');
+        body.classList.remove('is-p2');
+        body.scrollTop = 0;
+        if (boost && p1)
+            p1.append(boost);
+        fit();
+        if (boost && p2 && body.scrollHeight > body.clientHeight + 1) {
+            panel.classList.add('is-two');
+            p2.append(boost);
+            fit();
+        }
+        panel.dataset.pages = panel.classList.contains('is-two') ? '2' : '1';
         panel.dataset.fit = '1';
     };
     function draw() {
-        var _a, _b, _c, _d, _e, _f, _g;
+        var _a, _b, _c, _d, _e, _f;
         const s = ctx.sheet;
         const f = formNow(ctx);
         const n = f ? f : s;
         panel.classList.toggle('is-form', !!f);
         body.replaceChildren();
-        const head = el('header', 'side-head');
+        const p1 = el('div', 'side-page side-p1');
+        const p2 = el('div', 'side-page side-p2');
+        body.append(p1, p2);
         if (f) {
-            const pic = el('i', `side-pic bst-${(_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id}`);
+            const fh = el('div', 'side-form');
+            fh.append(el('i', `side-pic bst-${(_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id}`));
             const t = el('div', 'side-t');
-            t.append(el('h2', 'side-title', f.n), el('div', 'side-sub', 'Ты в облике: броски зверя'));
-            head.append(pic, t);
+            t.append(el('b', 'side-title', f.n), el('span', 'side-sub', 'броски зверя; за себя — выйти из облика в окне «Бой»'));
+            fh.append(t);
+            p1.append(fh);
         }
-        else {
-            const t = el('div', 'side-t');
-            t.append(el('h2', 'side-title', 'Все броски'), el('div', 'side-sub', ((_c = ctx.hero.who) === null || _c === void 0 ? void 0 : _c.name) || ''));
-            const hist = btn('side-hist', () => { close(); historySheet(ctx); });
-            hist.textContent = 'История';
-            hist.setAttribute('aria-label', 'История бросков');
-            head.append(t, hist);
-        }
-        body.append(head);
-        body.append(modeRow(ctx, () => { draw(); fit(); }));
-        const result = el('div', 'side-out');
-        result.setAttribute('aria-live', 'polite');
-        const offer = el('div', 'rr-box side-offer');
         const roll = (name, cmd, b) => {
             var _a, _b;
             const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) && (cmd.t === 'roll.check' || cmd.t === 'roll.save') ? { insp: true } : {};
             const res = ctx.play({ ...cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp });
             if (!res.no && insp.insp)
                 ctx.ui.insp = false;
-            result.replaceChildren();
-            offer.replaceChildren();
+            clearOut();
             for (const x of body.querySelectorAll('.is-rolled'))
                 x.classList.remove('is-rolled');
             if (res.no) {
                 result.append(el('span', 'roll-no', res.no.n));
+                float.classList.add('is-on');
                 return;
             }
             const ev = res.events.find((e) => e.t === 'roll');
@@ -133,31 +155,34 @@ export function mountSide(app, ctx) {
                 rerollOffer(ctx, offer, ev.id, t);
                 addOffer(ctx, offer, ev.id, t);
             }
+            float.classList.add('is-on');
         };
-        const rb = (cls, name, v, cmd, prof) => {
-            const b = btn('side-r ' + cls, () => roll(name, cmd, b));
+        const rb = (cls, label, v, cmd, prof, out) => {
+            const b = btn('side-r ' + cls, () => roll(out || label, cmd, b));
             const nm = el('span', 'side-r-n');
             if (prof !== undefined)
                 nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
-            nm.append(el('span', 'side-r-t', name));
+            nm.append(el('span', 'side-r-t', label));
             b.append(nm, el('b', 'side-r-v', signed(v)));
             return b;
         };
-        body.append(result, offer);
         const init = f ? f.mod.dex + (s.init - s.mod.dex) : s.init;
-        const top = el('div', 'side-row');
-        top.append(rb('is-init', 'Инициатива', init, { t: 'roll.init' }));
-        body.append(top);
+        const top = el('div', 'side-top');
+        top.append(rb('is-init', 'Инициатива', init, { t: 'roll.init' }), modeRow(ctx, () => { draw(); layout(); }));
+        p1.append(top);
         for (const ab of ABILITIES) {
             const box = el('section', 'side-ab');
             box.dataset.ab = ab;
-            const hd = el('div', 'side-ab-h');
-            hd.append(el('b', 'side-ab-score', String(n.scores[ab])), el('span', 'side-ab-n', ABILITY_NAMES[ab]));
-            box.append(hd);
             const grid = el('div', 'side-grid');
-            const check = f ? f.mod[ab] + (((_e = (_d = s.checks) === null || _d === void 0 ? void 0 : _d[ab]) !== null && _e !== void 0 ? _e : s.mod[ab]) - s.mod[ab]) : (_g = (_f = s.checks) === null || _f === void 0 ? void 0 : _f[ab]) !== null && _g !== void 0 ? _g : s.mod[ab];
-            grid.append(rb('is-check', 'Проверка', check, { t: 'roll.check', ab }));
-            grid.append(rb('is-save', 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0));
+            const check = f ? f.mod[ab] + (((_d = (_c = s.checks) === null || _c === void 0 ? void 0 : _c[ab]) !== null && _d !== void 0 ? _d : s.mod[ab]) - s.mod[ab]) : (_f = (_e = s.checks) === null || _e === void 0 ? void 0 : _e[ab]) !== null && _f !== void 0 ? _f : s.mod[ab];
+            const name = ABILITY_NAMES[ab];
+            const chk = rb('is-check', name, check, { t: 'roll.check', ab }, undefined, `Проверка: ${name}`);
+            chk.setAttribute('aria-label', `Проверка: ${name} ${signed(check)}`);
+            chk.dataset.score = String(n.scores[ab]);
+            grid.append(chk);
+            const sv = rb('is-save', 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
+            sv.setAttribute('aria-label', `Спасбросок: ${name} ${signed(n.saves[ab].v)}`);
+            grid.append(sv);
             for (const [id, x] of Object.entries(SKILLS)) {
                 if (x.ab !== ab)
                     continue;
@@ -167,43 +192,71 @@ export function mountSide(app, ctx) {
                 b.setAttribute('aria-label', `${x.n} (${ABILITY_OF[ab]}) ${signed(k.v)}`);
                 grid.append(b);
             }
+            const rows = Math.ceil(grid.children.length / 2);
+            box.style.flexGrow = String(rows);
+            box.style.maxHeight = rows * 46 + 'px';
             box.append(grid);
-            body.append(box);
+            p1.append(box);
         }
         const acts = rollActs(ctx.rules, s);
         if (acts.length) {
-            const sec = el('section', 'side-acts');
-            sec.append(el('h3', 'side-h', 'Умения на броски'));
-            for (const a of acts) {
-                const left = a.left !== undefined ? ` · осталось ${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
-                if (a.now) {
-                    const b = btn('side-act', () => {
-                        const r = ctx.play({ t: 'use', act: a.id });
-                        if (r.no) {
-                            b.replaceWith(el('p', 'roll-no', r.no.n));
-                            return;
-                        }
-                        ctx.redraw();
-                        draw();
-                        fit();
-                    });
-                    b.dataset.act = a.id;
-                    b.append(el('b', '', a.n), el('span', '', `${a.when}${left}`));
-                    if (a.left === 0)
-                        b.disabled = true;
-                    sec.append(b);
+            const boost = el('section', 'side-boost');
+            const hd = el('div', 'side-bh');
+            const nNow = acts.filter((a) => a.now).length;
+            const go = btn('side-go', () => {
+                const at2 = body.classList.contains('is-p2');
+                (body.querySelector(at2 ? '.side-p1' : '.side-p2')).scrollIntoView({ behavior: 'smooth' });
+            });
+            go.append(el('i', ''), el('span', 'side-go-1', 'Открыть'), el('span', 'side-go-2', 'Назад'));
+            hd.append(el('b', 'side-bt', 'Усиления бросков'), el('span', 'side-bn', String(acts.length)), go);
+            hd.addEventListener('click', (e) => {
+                if ((e.target).closest('button') || !panel.classList.contains('is-two') || body.classList.contains('is-p2'))
+                    return;
+                (body.querySelector('.side-p2')).scrollIntoView({ behavior: 'smooth' });
+            });
+            boost.append(hd);
+            const group = (title, list) => {
+                if (!list.length)
+                    return;
+                const g = el('div', 'side-pills');
+                for (const a of list) {
+                    const left = a.left !== undefined ? `${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
+                    if (a.now) {
+                        const b = btn('side-act', () => {
+                            const r = ctx.play({ t: 'use', act: a.id });
+                            if (r.no) {
+                                clearOut();
+                                result.append(el('span', 'roll-no', r.no.n));
+                                float.classList.add('is-on');
+                                return;
+                            }
+                            ctx.redraw();
+                            draw();
+                            layout();
+                        });
+                        b.dataset.act = a.id;
+                        b.append(el('b', '', a.n));
+                        if (left)
+                            b.append(el('span', '', left));
+                        if (a.left === 0)
+                            b.disabled = true;
+                        g.append(b);
+                    }
+                    else {
+                        const p = el('div', 'side-act is-info');
+                        p.dataset.act = a.id;
+                        p.append(el('b', '', a.n), el('span', '', `${a.when}${left ? ` · ${left}` : ''}`));
+                        g.append(p);
+                    }
                 }
-                else {
-                    const p = el('div', 'side-act is-info');
-                    p.dataset.act = a.id;
-                    p.append(el('b', '', a.n), el('span', '', `${a.when}${left}`));
-                    sec.append(p);
-                }
-            }
-            body.append(sec);
+                boost.append(el('div', 'side-lab', title), g);
+            };
+            group('Умения', acts.filter((a) => a.now && !a.item));
+            group('Предметы', acts.filter((a) => a.now && a.item));
+            group('Сами предложат себя после броска', acts.filter((a) => !a.now));
+            boost.dataset.now = String(nNow);
+            p1.append(boost);
         }
-        if (f)
-            body.append(el('p', 'side-note', 'Чтобы бросить за себя, вернись в свой облик (окно «Бой»).'));
     }
     return { open: show, close, get isOpen() { return open; } };
 }
