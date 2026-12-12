@@ -13,6 +13,16 @@ const TOSS_MIN = 70;
 const AIR_ROOM = 0.6;
 const DUST_J = 380;
 const DUST_MAX = 96;
+const HEFT = {
+    d20: { shake: 1, dust: 1 },
+    d12: { shake: 0.75, dust: 0.8 },
+    d10: { shake: 0.5, dust: 0.6 },
+    d10t: { shake: 0.5, dust: 0.6 },
+    d10u: { shake: 0.5, dust: 0.6 },
+    d8: { shake: 0.3, dust: 0.45 },
+    d6: { shake: 0, dust: 0.33 },
+    d4: { shake: 0, dust: 0 },
+};
 export function createTray3d(canvas, opts = {}) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const gl = (canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true }));
@@ -958,13 +968,16 @@ export function createTray3d(canvas, opts = {}) {
     const dust = new Float32Array(DUST_MAX * DS);
     let dustN = 0;
     function landed(fl, im) {
+        var _a;
         const d = fl.dice[im.die];
         if (!d || d.fl !== fl)
             return;
         const j = im.j;
+        const hf = (_a = HEFT[d.shape.id]) !== null && _a !== void 0 ? _a : { shake: 0, dust: 0 };
+        const heft = hf.dust;
         const k = clamp((j - 150) / 1400, 0, 1);
-        if (k > 0) {
-            const m = d.r / r0();
+        if (k > 0 && hf.shake > 0) {
+            const m = (d.r / r0()) * hf.shake;
             jolt.vz -= 2000 * k * m;
             const hv = Math.hypot(im.nx, im.ny);
             if (hv > 1) {
@@ -973,11 +986,13 @@ export function createTray3d(canvas, opts = {}) {
             }
             jolt.on = true;
         }
-        if (j < DUST_J || fl.dust[im.die] >= 3)
+        if (heft <= 0 || j < DUST_J || fl.dust[im.die] >= 3)
             return;
         fl.dust[im.die]++;
         const pw = clamp((j - DUST_J) / 1100, 0, 1);
-        const n = Math.round(10 + 16 * pw) >> (fl.dust[im.die] > 1 ? 1 : 0);
+        const n = Math.round((10 + 16 * pw) * heft) >> (fl.dust[im.die] > 1 ? 1 : 0);
+        if (n < 2)
+            return;
         const hv = Math.hypot(im.nx, im.ny);
         const mx = hv > 1 ? im.nx / hv : 0;
         const my = hv > 1 ? im.ny / hv : 0;
@@ -1004,7 +1019,7 @@ export function createTray3d(canvas, opts = {}) {
             dust[o + 6] = 0;
             dust[o + 7] = 0.6 + 0.6 * rand();
             dust[o + 8] = 1.4 + 2.4 * rand() * rand();
-            dust[o + 9] = (0.3 + 0.3 * rand()) * (0.6 + 0.4 * pw);
+            dust[o + 9] = (0.3 + 0.3 * rand()) * (0.6 + 0.4 * pw) * (0.6 + 0.4 * heft);
         }
     }
     function stepJolt(dt) {

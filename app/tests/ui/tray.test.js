@@ -174,3 +174,42 @@ test('окно бросков: горсть урона (8к6, к100, к4) — к
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('лоток: тяжесть удара по виду кубика — к20 трясёт доску и пылит, к6 без тряски и с меньшей пылью, к4 без всего', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/tray3d/?clock=manual&seed=7');
+  await page.waitForFunction(() => /** @type {any} */ (window).tray);
+  /** @param {number} sides */
+  const toss = (sides) => page.evaluate((n) => {
+    const t = /** @type {any} */ (window).tray;
+    t.clear();
+    t.hold({ dice: [{ sides: n, value: 1 }], ready: true });
+    t.advance(50);
+    const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('tray'));
+    const r = cv.getBoundingClientRect();
+    const p = t.screenOf(0);
+    const ev = (/** @type {string} */ type) => cv.dispatchEvent(new PointerEvent(type, { pointerId: 1, bubbles: true, clientX: r.left + p[0], clientY: r.top + p[1] }));
+    ev('pointerdown');
+    ev('pointerup');
+    let z = 0, peak = 0, dust = 0;
+    for (let i = 0; i < 400 && (t.busy || i < 10); i++) {
+      t.advance(1000 / 60);
+      z = Math.max(z, t.dice[0].z);
+      peak = Math.min(peak, t.shake.peak);
+      dust = Math.max(dust, t.shake.dust);
+    }
+    return { z, peak, dust, shown: t.dice[0].shown };
+  }, sides);
+  const d20 = await toss(20);
+  assert.ok(d20.z > 80 && d20.peak < -1 && d20.dust > 0, 'к20: ' + JSON.stringify(d20));
+  // к6: подпрыгнул, доска не вздрогнула, пыли меньше, чем у к20
+  const d6 = await toss(6);
+  assert.ok(d6.z > 60 && d6.peak === 0 && d6.dust > 0 && d6.dust < d20.dust && d6.shown === 1, 'к6: ' + JSON.stringify(d6));
+  // к4: подпрыгнул, ни дрожи, ни пыли
+  const d4 = await toss(4);
+  assert.ok(d4.z > 60 && d4.peak === 0 && d4.dust === 0 && d4.shown === 1, 'к4: ' + JSON.stringify(d4));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
