@@ -1,5 +1,6 @@
 // Левая шторка листа (Алексей 2026-12-12): свайп вправо на любом окне — все броски сразу, одним нажатием
 // (инициатива, проверки, спасброски, навыки) и умения, которые меняют броски. Свайп влево (или нажатие мимо) закрывает.
+// Сам жест общий для обеих шторок: engine/ui/swipe.js.
 // Языков-ручек нет: шторка выезжает из корешка дневника, её правый край — тот же кожаный корешок.
 // В облике зверя это шторка облика: числа зверя из ядра (sheet.form), бросок идёт как у зверя; за себя — выйти из облика.
 
@@ -37,7 +38,7 @@ function rollActs(rules, sheet) {
 }
 
 /**
- * Подключить шторку к листу: жест и слой. Возвращает {open, close, get isOpen}.
+ * Подключить шторку к листу (слой; жест — swipe.js). Возвращает {open, close, get isOpen}.
  * @param {HTMLElement} app корень листа (.sheet)
  * @param {any} ctx
  */
@@ -201,38 +202,6 @@ export function mountSide(app, ctx) {
     }
     if (f) body.append(el('p', 'side-note', 'Чтобы бросить за себя, вернись в свой облик (окно «Бой»).'));
   }
-
-  // ── жест: горизонтальный свайп, который не мешает прокрутке, вкладкам и полям ввода ──
-  let x0 = 0, y0 = 0, t0 = 0, track = false;
-  /** Можно ли начинать жест с этого места. @param {EventTarget|null} t */
-  const free = (t) => {
-    if (!(t instanceof Element)) return true;
-    if (t.closest('input, textarea, select, .drawer-layer:not([hidden]) .drawer')) return false;
-    // элемент с горизонтальной прокруткой оставляем пальцу
-    for (let e = /** @type {Element|null} */ (t); e && e !== app; e = e.parentElement) {
-      if (e.scrollWidth > e.clientWidth + 2) {
-        const ox = getComputedStyle(e).overflowX;
-        if (ox === 'auto' || ox === 'scroll') return false;
-      }
-    }
-    return true;
-  };
-  app.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1) { track = false; return; }
-    const p = e.touches[0];
-    track = free(e.target);
-    x0 = p.clientX; y0 = p.clientY; t0 = Date.now();
-  }, { passive: true });
-  app.addEventListener('touchend', (e) => {
-    if (!track) return;
-    track = false;
-    const p = e.changedTouches[0];
-    const dx = p.clientX - x0, dy = p.clientY - y0;
-    // быстрый уверенный жест вбок: не меньше 60 точек и вдвое больше, чем вверх-вниз
-    if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - t0 > 700) return;
-    if (dx > 0 && !open) { if (ctx.drawer.open) return; show(); }
-    else if (dx < 0 && open) close();
-  }, { passive: true });
 
   return { open: show, close, get isOpen() { return open; } };
 }
