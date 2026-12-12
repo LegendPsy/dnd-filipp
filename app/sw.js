@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'b7e92d90d607';
+const VERSION = '44cab70d3e67';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -86,11 +86,11 @@ const FILES = {
  "engine/fx/status.js": "96b47c6ca9196535",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "3abdd2d24c3abd5c",
+ "engine/shell/loadmap.js": "7b07237b609f75f1",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
- "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "772ef1a9bf547852",
+ "engine/shell/update.js": "67229d2903abbc93",
+ "engine/shell/version.js": "8d4564ba44992bca",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -708,7 +708,9 @@ const FILES = {
 //    Так никогда не бывает «половина файлов старая, половина новая».
 //    Файлы, которые не изменились, берутся из прежней версии на телефоне, а не качаются заново.
 // 2. Новая версия ждёт. Включается при следующем запуске приложения (это делает boot.js),
-//    чтобы ничего не менялось посреди игры.
+//    чтобы ничего не менялось посреди игры. Если же открыта только главная (нет героя ?h= и создания ?make=),
+//    новая версия включается сразу и главная сама перезагружается: старая копия не висит на экране
+//    (так было у Алексея 2026-12-12: старая сборка без кнопок, а новая лежала и ждала).
 // 3. Включение: удаляет только СВОИ старые хранилища (имена начинаются с «app-»).
 // 4. Открытие: файлы отдаются с телефона. Стенд (stand/) берётся «сначала из сети»,
 //    чтобы на проверке было видно самое свежее.
@@ -723,8 +725,25 @@ const SCOPE = sw.registration.scope; // …/app/
 const HASH_HEADER = 'x-app-hash';
 
 sw.addEventListener('install', (event) => {
-  event.waitUntil(precache());
+  event.waitUntil(precache().then(switchIfCalm));
 });
+
+/** Открыта ли на этой странице игра: герой (?h=) или создание (?make=). @param {string} href */
+const busy = (href) => {
+  const u = new URL(href);
+  return u.searchParams.has('h') || u.searchParams.has('make');
+};
+
+/** Сразу включаемся, если ни на одной вкладке нет игры. */
+let calmSwitch = false;
+async function switchIfCalm() {
+  // самая первая установка ничего не перезагружает: открытая страница уже новая
+  if (!sw.registration.active) return;
+  const tabs = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (tabs.some((c) => busy(c.url))) return;
+  calmSwitch = true;
+  await sw.skipWaiting();
+}
 
 sw.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -732,6 +751,17 @@ sw.addEventListener('activate', (event) => {
       const names = await caches.keys();
       await Promise.all(names.filter((n) => n.startsWith(PREFIX) && n !== CACHE).map((n) => caches.delete(n)));
       await sw.clients.claim();
+      // главная со старой копией перезагружается и показывает новую
+      if (calmSwitch) {
+        const tabs = await sw.clients.matchAll({ type: 'window' });
+        // новая страница перезагружается сама по сообщению (engine/shell/update.js); старая копия его не знает —
+        // её через полторы секунды перезагружает сам воркер
+        await Promise.all(tabs.filter((c) => !busy(c.url)).map(async (c) => {
+          c.postMessage('reload');
+          await new Promise((r) => setTimeout(r, 1500));
+          if (await sw.clients.get(c.id)) await c.navigate(c.url).catch(() => null);
+        }));
+      }
     })()
   );
 });

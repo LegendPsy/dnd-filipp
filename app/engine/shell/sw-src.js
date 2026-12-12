@@ -6,7 +6,9 @@
 //    Так никогда не бывает «половина файлов старая, половина новая».
 //    Файлы, которые не изменились, берутся из прежней версии на телефоне, а не качаются заново.
 // 2. Новая версия ждёт. Включается при следующем запуске приложения (это делает boot.js),
-//    чтобы ничего не менялось посреди игры.
+//    чтобы ничего не менялось посреди игры. Если же открыта только главная (нет героя ?h= и создания ?make=),
+//    новая версия включается сразу и главная сама перезагружается: старая копия не висит на экране
+//    (так было у Алексея 2026-12-12: старая сборка без кнопок, а новая лежала и ждала).
 // 3. Включение: удаляет только СВОИ старые хранилища (имена начинаются с «app-»).
 // 4. Открытие: файлы отдаются с телефона. Стенд (stand/) берётся «сначала из сети»,
 //    чтобы на проверке было видно самое свежее.
@@ -21,8 +23,25 @@ const SCOPE = sw.registration.scope; // …/app/
 const HASH_HEADER = 'x-app-hash';
 
 sw.addEventListener('install', (event) => {
-  event.waitUntil(precache());
+  event.waitUntil(precache().then(switchIfCalm));
 });
+
+/** Открыта ли на этой странице игра: герой (?h=) или создание (?make=). @param {string} href */
+const busy = (href) => {
+  const u = new URL(href);
+  return u.searchParams.has('h') || u.searchParams.has('make');
+};
+
+/** Сразу включаемся, если ни на одной вкладке нет игры. */
+let calmSwitch = false;
+async function switchIfCalm() {
+  // самая первая установка ничего не перезагружает: открытая страница уже новая
+  if (!sw.registration.active) return;
+  const tabs = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (tabs.some((c) => busy(c.url))) return;
+  calmSwitch = true;
+  await sw.skipWaiting();
+}
 
 sw.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -30,6 +49,17 @@ sw.addEventListener('activate', (event) => {
       const names = await caches.keys();
       await Promise.all(names.filter((n) => n.startsWith(PREFIX) && n !== CACHE).map((n) => caches.delete(n)));
       await sw.clients.claim();
+      // главная со старой копией перезагружается и показывает новую
+      if (calmSwitch) {
+        const tabs = await sw.clients.matchAll({ type: 'window' });
+        // новая страница перезагружается сама по сообщению (engine/shell/update.js); старая копия его не знает —
+        // её через полторы секунды перезагружает сам воркер
+        await Promise.all(tabs.filter((c) => !busy(c.url)).map(async (c) => {
+          c.postMessage('reload');
+          await new Promise((r) => setTimeout(r, 1500));
+          if (await sw.clients.get(c.id)) await c.navigate(c.url).catch(() => null);
+        }));
+      }
     })()
   );
 });
