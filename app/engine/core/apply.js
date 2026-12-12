@@ -221,6 +221,8 @@ const RUN = {
   'summon.heal': sum.summonHeal,
   'summon.cond': sum.summonCond,
   'summon.attack': sum.summonAttack,
+  'summon.save': sum.summonSave,
+  'summon.check': sum.summonCheck,
   'summon.use': sum.summonUse,
   'summon.order': sum.summonOrder,
   'summon.turn': sum.summonTurn,

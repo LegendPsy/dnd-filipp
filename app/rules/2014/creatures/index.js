@@ -11,5 +11,7 @@ import { companions } from './companions.js';
 import { fiends } from './fiends.js';
 import { devils } from './devils.js';
 import { elementalsHigh } from './elementals-high.js';
+import { undead } from './undead.js';
+import { spellMade } from './spell-made.js';
 
-export const creatures = [...beasts, ...beastsBig, ...srdOther, ...elementalsFey, ...summoned, ...spirits, ...companions, ...fiends, ...devils, ...elementalsHigh];
+export const creatures = [...beasts, ...beastsBig, ...srdOther, ...elementalsFey, ...summoned, ...spirits, ...companions, ...fiends, ...devils, ...elementalsHigh, ...undead, ...spellMade];

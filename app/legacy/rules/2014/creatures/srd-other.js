@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/creatures/srd-other.js
-const NONMAGIC = (id) => ({ id, n: 'Крепкая плоть стихии', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' });
+const NONMAGIC = (id) => ({ id, prop: { nm: {} }, n: 'Крепкая плоть стихии', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' });
 const ELEM_CIMM = ['exhaustion', 'grappled', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'unconscious'];
 export const srdOther = [
     {
@@ -81,7 +81,7 @@ export const srdOther = [
         ab: { str: 13, dex: 6, con: 16, int: 3, wis: 6, cha: 5 }, saves: { wis: 0 },
         imm: ['poi'], cimm: ['poisoned'],
         senses: { darkvision: 60, pp: 8 }, cr: 0.25, xp: 50,
-        traits: [{ id: 'zombie-fortitude', n: 'Стойкость нежити', note: 'урон опустил до 0 (не излучение и не крит): спасбросок Телосложения Сл 5 + урон, успех — остаётся 1 хит' }],
+        traits: [{ id: 'zombie-fortitude', prop: { fort: true }, n: 'Стойкость нежити', note: 'урон опустил до 0 (не излучение и не крит): спасбросок Телосложения Сл 5 + урон, успех — остаётся 1 хит' }],
         actions: [{ id: 'zombie-slam', n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 3, reach: 5, dmg: [{ d: '1d6 + 1', t: 'blunt' }] }],
         note: 'понимает языки, на которых говорил при жизни, но не говорит',
     },

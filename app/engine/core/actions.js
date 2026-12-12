@@ -11,10 +11,10 @@ import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES } from './derive.js';
 import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
-import { summonPlan, putSummons, summonMeta, touchBy, summonRoll } from './summons.js';
+import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
-import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe } from './foes.js';
+import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply } from './foes.js';
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
 import { lastCharge } from './things.js';
 
@@ -766,8 +766,10 @@ export function cast(c, cmd) {
   const foe = rec.eff?.foe ? pickFoe(c, opts.foe) : undefined;
   // на союзников (Поле боя): лечение, снятие состояний, усиление — их записи; целей не больше, чем у заклинания
   const allies = allyTargets(c, opts, rec, tgtCap(c, rec, owner, { slot }));
+  // спасбросок по целям боя (Порча, Удержание личности, Огненный шар): кто спасся — до оплаты, ответ мастера
+  const group = foesPlan(c, rec, opts, tgtCap(c, rec, owner, { slot }) ?? (rec.area ? 20 : 1), entry?.dc);
   // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ячейка не тратится)
-  const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }) : null;
+  const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }, rec.id) : null;
   // заклинание касанием передаёт фамильяр (его реакция)
   if (opts.by !== undefined) touchBy(c, rec, opts.by);
   // облик заклинанием на себя (Превращение, Изменение формы): в кого — до оплаты
@@ -859,14 +861,7 @@ export function cast(c, cmd) {
   if (formSelf) spellFormEnter(c, rec, opts.creature);
 
   // призванные: уходят вместе с заклинанием (концентрация, длительность)
-  if (sumPlan?.roll) summonRoll(c, rec.summon, rec.id, owner, { slot }, { slot: slot || undefined, cls: entry?.cls });
-  else if (sumPlan) {
-    putSummons(c, {
-      ...sumPlan, ...summonMeta(rec.summon), via: rec.id, slot: slot || undefined, cls: entry?.cls, turn: rec.summon.turn, order: rec.summon.order, fresh: true,
-      thp: rec.summon.thp !== undefined ? c.num(rec.summon.thp, owner, { slot }) : undefined,
-      hp: rec.summon.hp !== undefined ? c.num(rec.summon.hp, owner, { slot }) : undefined,
-    });
-  }
+  if (sumPlan) summonCast(c, rec.summon, sumPlan, rec.id, owner, { slot }, { slot: slot || undefined, cls: entry?.cls });
 
   // броски
   const rep = rec.rep !== undefined ? c.num(rec.rep, owner, { slot }) : 1;
@@ -929,6 +924,8 @@ export function cast(c, cmd) {
       auto.push(raw.id);
     }
   }
+
+  if (group) foesApply(c, rec, group, rolls);
 
   // эффекты, которые кончаются на заклинании (невидимость), и одноразовые изменения (следующее со спасброском, с уроном)
   endOn(c, 'cast');
@@ -1549,7 +1546,7 @@ export function use(c, cmd) {
   if (raw.form && st.form) c.no('form', 'Герой уже в облике. Сначала верни свой облик', { go: 'form.leave' });
   if (raw.form) formPick(c, raw, view, opts.creature);
   // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ничего не потрачено)
-  const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: opts.slot ?? 0 }) : null;
+  const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: opts.slot ?? 0 }, raw.id) : null;
   // кость щита эффекта («Бастион закона»): тратится из запаса эффекта
   const pool = view?.from ? (st.act || []).find((/** @type {any} */ a) => a.id === view.from) : null;
   if (pool && /\(n\)/.test(String(raw.roll ?? ''))) {
@@ -1654,14 +1651,7 @@ export function use(c, cmd) {
     addAct(c, { id: r.id, src: basic ? 'basic' : view?.item ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
   }
   // призыв умением («Гончая дурного знамения», стальной защитник): существо, иногда с временными хитами
-  if (sumPlan?.roll) summonRoll(c, raw.summon, raw.id, owner, more, { cls: view?.src?.cls });
-  else if (sumPlan) {
-    putSummons(c, {
-      ...sumPlan, ...summonMeta(raw.summon), via: raw.id, cls: view?.src?.cls, turn: raw.summon.turn, order: raw.summon.order, fresh: true,
-      thp: raw.summon.thp !== undefined ? c.num(raw.summon.thp, owner, more) : undefined,
-      hp: raw.summon.hp !== undefined ? c.num(raw.summon.hp, owner, more) : undefined,
-    });
-  }
+  if (sumPlan) summonCast(c, raw.summon, sumPlan, raw.id, owner, more, { cls: view?.src?.cls });
   // переброс костей лечения из журнала («Усиленное лечение»)
   if ((raw.alter || []).some((/** @type {any} */ a) => a.k === 'heal.reroll')) rerollHeal(c, opts);
   if (raw.form) enterForm(c, raw, view, opts.creature);

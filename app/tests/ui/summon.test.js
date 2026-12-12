@@ -60,7 +60,9 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
       assert.ok(await page.isVisible(sel), `видно: ${sel}`);
     }
     assert.match(String(await page.textContent('.sm-card[data-uid="s1"]')), /Дух зверя.*30\/30.*КД 13/);
-    assert.equal(await page.locator('.sm-call .ft-card').count(), 4, 'Призыв зверя, Призыв животных, Дух дикого огня, Дикий спутник');
+    // Пылающий шар — заклинание круга Дикого огня, с волны 4 он тоже живёт как призванный
+    assert.equal(await page.locator('.sm-call .ft-card').count(), 5, 'Призыв зверя, Призыв животных, Пылающий шар, Дух дикого огня, Дикий спутник');
+    assert.equal(await page.locator('.sm-call .ft-card[data-spell="flaming-sphere"]').count(), 1);
     await page.screenshot({ path: join(OUT_DIR, `summon-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -81,11 +83,16 @@ test('призванные: атака, урон, состояние, прика
   };
 
   // Дух зверя (земля): Терзание +6 (Мудрость 15 → +2, мастерство +3, ещё +1? — как считает ядро), «Попал», урон
-  await page.tap('.sm-card[data-uid="s1"]');
-  await page.screenshot({ path: join(OUT_DIR, 'summon-sheet-act.png') });
-  await page.tap('.drawer .sm-atk >> nth=0 >> .go');
-  const hit = Number(await page.textContent('.drawer .ft-roll-v'));
-  assert.ok(hit >= 1 && hit <= 30, `бросок атаки ${hit}`);
+  // «1» на кубике — промах без кнопки «Попал»: закрыть шторку и бросить заново (кубик настоящий)
+  for (let tries = 0; ; tries++) {
+    await page.tap('.sm-card[data-uid="s1"]');
+    if (!tries) await page.screenshot({ path: join(OUT_DIR, 'summon-sheet-act.png') });
+    await page.tap('.drawer .sm-atk >> nth=0 >> .go');
+    const hit = Number(await page.textContent('.drawer .ft-roll-v'));
+    assert.ok(hit >= 1 && hit <= 30, `бросок атаки ${hit}`);
+    if (!(await page.isVisible('.drawer .ft-note:has-text("1 на кубике")')) || tries > 8) break;
+    await closeDrawer();
+  }
   if (await page.isVisible('.drawer .go:has-text("Попал")')) await page.tap('.drawer .go:has-text("Попал")');
   else await page.tap('.drawer .go:has-text("Бросить урон крита")');
   const dmg = Number(await page.textContent('.drawer .ft-roll-v'));

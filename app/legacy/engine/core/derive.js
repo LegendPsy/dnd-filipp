@@ -1107,7 +1107,7 @@ export function derive(hero, rulesIn, opt = {}) {
     return sheet;
 }
 function summonSheet(s, rules, varsFor, problems) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t;
     const x = rules.creatures.get(s.id);
     if (!x)
         return { uid: s.uid, id: s.id, missing: true, hp: s.hp };
@@ -1147,7 +1147,7 @@ function summonSheet(s, rules, varsFor, problems) {
         try {
             hpMax = Math.floor(average(sub(x.hp), vars));
         }
-        catch (_t) {
+        catch (_u) {
             hpMax = s.hp.cur;
         }
     }
@@ -1179,12 +1179,13 @@ function summonSheet(s, rules, varsFor, problems) {
             if (a.multi)
                 continue;
             const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : a.cost;
-            const dmg = (a.dmg || []).map((d, i) => ({ d: dice(plus && i === 0 ? `${d.d} + pb` : d.d), t: sub(d.t) }));
+            const extra = (plus ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '');
+            const dmg = (a.dmg || []).map((d, i) => ({ d: dice(extra && i === 0 ? `${d.d}${extra}` : d.d), t: sub(d.t) }));
             if (a.atk) {
                 attacks.push({
                     with: a.id, n: a.n, cost,
                     range: a.atk.startsWith('melee') ? 'melee' : 'ranged', feet: (_l = a.reach) !== null && _l !== void 0 ? _l : a.range,
-                    hit: ((_m = num(a.hit)) !== null && _m !== void 0 ? _m : 0) + plus, dmg, inMulti: !!(multi === null || multi === void 0 ? void 0 : multi.multi.some((m) => m.a === a.id)), note: a.note,
+                    hit: ((_m = num(a.hit)) !== null && _m !== void 0 ? _m : 0) + plus + (s.add !== undefined ? ((_o = num(s.add)) !== null && _o !== void 0 ? _o : 0) : 0), dmg, inMulti: !!(multi === null || multi === void 0 ? void 0 : multi.multi.some((m) => m.a === a.id)), note: a.note,
                 });
             }
             else {
@@ -1209,19 +1210,21 @@ function summonSheet(s, rules, varsFor, problems) {
             }
         }
     }
-    const fury = s.atks !== undefined ? Math.floor((_o = num(s.atks)) !== null && _o !== void 0 ? _o : 1) : 1;
+    const fury = s.atks !== undefined ? Math.floor((_p = num(s.atks)) !== null && _p !== void 0 ? _p : 1) : 1;
     return {
-        uid: s.uid, id: x.id, n: x.n, via: s.via, slot: s.slot, size: x.size, type: (_p = s.as) !== null && _p !== void 0 ? _p : x.type,
+        uid: s.uid, id: x.id, n: x.n, via: s.via, slot: s.slot, size: x.size, type: (_q = s.as) !== null && _q !== void 0 ? _q : x.type,
         kind: s.kind, ride: !!s.ride, away: !!s.away, chain: !!s.chain, invest: !!s.invest, atkOk: s.atkOk, lim: s.lim, fury: fury > 1 ? fury : undefined,
-        ac: ((_q = num(x.ac)) !== null && _q !== void 0 ? _q : 10) + plus, acNote: x.acNote,
+        ac: ((_r = num(x.ac)) !== null && _r !== void 0 ? _r : 10) + plus, acNote: x.acNote,
         hp: { max: hpMax, cur: s.hp.cur, temp: s.hp.temp || 0 },
         speed: x.speed, scores, mod, saves, skills, senses, langs: x.langs || [],
         res: list(x.res), imm: list(x.imm), vuln: list(x.vuln), cimm: x.cimm || [],
         cond: s.cond || [],
-        traits: (x.traits || []).map((t) => ({ id: t.id, n: t.n, note: t.note })),
+        traits: (x.traits || []).map((t) => ({ id: t.id, n: t.n, note: t.note, ...(t.prop ? { prop: Object.keys(t.prop)[0] } : {}) })),
+        props: Object.assign({}, ...(x.traits || []).filter((t) => t.prop).map((t) => t.prop)),
+        noHarm: !!x.noHarm, made: !!x.made, ctrl: s.ctrl, wild: !!s.wild,
         attacks, acts,
         multi: multi ? { id: multi.id, n: multi.n, list: multi.multi.map((m) => { var _a; return ({ a: m.a, n: Math.floor((_a = num(m.n)) !== null && _a !== void 0 ? _a : 1) }); }) } : null,
-        turn: s.ride ? 'my-turn' : (_r = s.turn) !== null && _r !== void 0 ? _r : 'after-me', order: s.ride ? 'none' : (_s = s.order) !== null && _s !== void 0 ? _s : 'none',
+        turn: s.ride ? 'my-turn' : (_s = s.turn) !== null && _s !== void 0 ? _s : 'after-me', order: s.ride ? 'none' : (_t = s.order) !== null && _t !== void 0 ? _t : 'none',
         on: !!s.on, ordered: !!(s.ord || s.go), go: !!s.go, loose: !!s.loose, free: !!s.free, left: s.left,
         used: { action: !!used.action, bonus: !!used.bonus, reaction: !!used.reaction, atk: used.atk || {} },
         pick: s.pick || {},

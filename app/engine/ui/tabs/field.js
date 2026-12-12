@@ -94,7 +94,8 @@ function addMedal(label, onTap) {
 
 /** Метки героя на цели. @param {any} ctx @param {string} foe */
 function marksOn(ctx, foe) {
-  return (ctx.hero.state?.act || []).filter((/** @type {any} */ a) => a.opts?.foe === foe).map((/** @type {any} */ a) => {
+  // своя метка (Сглаз) и эффект, от которого цель не спаслась (Порча, Удержание личности)
+  return (ctx.hero.state?.act || []).filter((/** @type {any} */ a) => a.opts?.foe === foe || (a.opts?.foes || []).includes(foe)).map((/** @type {any} */ a) => {
     const rec = a.src === 'spell' ? ctx.rules.spells.get(a.id) : ctx.rules.acts.get(a.id)?.a;
     return { a, n: rec?.n || a.id, move: rec?.eff?.foe?.move };
   });

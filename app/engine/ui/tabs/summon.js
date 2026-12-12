@@ -84,21 +84,26 @@ function sumState(ctx, s) {
   if (s.missing) return 'нет в правилах';
   if (s.away) return 'в кармане';
   if (s.free) return `вне контроля, ещё ${leftWord(s.left)}`;
+  if (s.wild) return 'власть кончилась, не слушается';
   if (s.loose) return 'вне контроля';
   if (s.cond.length) return s.cond.map((/** @type {string} */ k) => (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)] || k).toLowerCase()).join(', ');
   if (s.ride) return 'вы верхом';
   const fight = !!ctx.hero.state?.turn;
   if (fight && s.order !== 'none') return s.ordered ? 'приказ отдан' : 'ждёт приказа';
   if (fight && s.on) return 'его ход';
+  if (s.ctrl) return `власть ещё ${leftWord(s.ctrl)}`;
   return TURN_SHORT[s.turn] || '';
 }
 
 /** Срок словами: «3 round» → «3 раунда». @param {string} left */
 function leftWord(left) {
-  const m = /^(\d+) (round|min|h)$/.exec(String(left || ''));
+  const m = /^(\d+) (round|min|h|d)$/.exec(String(left || ''));
   if (!m) return '';
-  const n = Number(m[1]);
-  const w = { round: ['раунд', 'раунда', 'раундов'], min: ['минута', 'минуты', 'минут'], h: ['час', 'часа', 'часов'] }[/** @type {'round'} */ (m[2])];
+  let n = Number(m[1]);
+  let u = m[2];
+  // больше двух суток — днями
+  if (u === 'h' && n > 48 && n % 24 === 0) { n /= 24; u = 'd'; }
+  const w = { round: ['раунд', 'раунда', 'раундов'], min: ['минута', 'минуты', 'минут'], h: ['час', 'часа', 'часов'], d: ['день', 'дня', 'дней'] }[/** @type {'round'} */ (u)];
   const k = n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2;
   return `${n} ${w[k]}`;
 }
@@ -110,6 +115,14 @@ function sumCard(ctx, x) {
   b.dataset.uid = s.uid;
   const n = el('span', 'ft-card-n');
   n.append(el('span', 'ft-card-nm', x.name));
+  const st = sumState(ctx, s);
+  // создание заклинания без хитов (Божественное оружие, Страж веры): ни хитов, ни КД
+  if (s.noHarm) {
+    const h = el('span', 'ft-card-h', ['создание заклинания', st].filter(Boolean).join(' · '));
+    if (st === 'ждёт приказа') h.classList.add('is-ask');
+    b.append(n, h);
+    return b;
+  }
   const hp = el('span', 'sm-hp');
   hp.append(el('b', '', `${s.hp.cur}`), el('small', '', `/${s.hp.max}`));
   if (s.hp.temp) hp.append(el('small', 'ft-temp', ` +${s.hp.temp}`));
@@ -118,7 +131,6 @@ function sumCard(ctx, x) {
   const fill = el('div', 'hp-fill');
   fill.style.width = `${Math.max(0, Math.min(1, s.hp.cur / (s.hp.max || 1))) * 100}%`;
   bar.append(fill);
-  const st = sumState(ctx, s);
   const h = el('span', 'ft-card-h', [`КД ${s.ac}`, st].filter(Boolean).join(' · '));
   if (st === 'ждёт приказа' || s.cond?.length) h.classList.add('is-ask');
   b.append(n, bar, h);
@@ -491,15 +503,22 @@ const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 /** Часть «Хиты»: ранили (с видом урона, если важен) и вылечили. @param {any} ctx @param {HTMLElement} box @param {{s:any,name:string}} x */
 function hpPart(ctx, box, x) {
   const s = x.s;
+  if (s.noHarm) {
+    say(box, 'Это создание заклинания: ранить его нельзя. Оно исчезает, когда кончается заклинание.');
+    return;
+  }
   const again = (/** @type {string} */ note) => sumSheet(ctx, s.uid, { mode: 'hp', note });
   // какие виды урона важны: у него сопротивление, иммунитет или уязвимость
-  const kinds = [...new Set([...s.res, ...s.imm, ...s.vuln])].filter((t) => DAMAGE[/** @type {keyof typeof DAMAGE} */ (t)]);
+  // сопротивление немагическому оружию: дробящий, колющий, рубящий тоже важны (ядро спросит, магический ли удар)
+  const nm = s.props?.nm ? (s.props.nm.t || ['blunt', 'pierce', 'slash']) : [];
+  const kinds = [...new Set([...s.res, ...s.imm, ...s.vuln, ...nm])].filter((t) => DAMAGE[/** @type {keyof typeof DAMAGE} */ (t)]);
   const hurt = numField('Ранили на');
   box.append(hurt.lab);
   /** @type {string|undefined} */
   let type;
   if (kinds.length) {
-    box.append(el('p', 'drawer-foot', `Вид урона важен: ${resWords(s)}. Если урон другой, не выбирайте.`));
+    const nmWord = nm.length ? `${s.props.nm.imm ? 'иммунитет' : 'сопротивление'} к немагическому оружию${s.props.nm.but === 'silver' ? ' (кроме посеребрённого)' : s.props.nm.but === 'adamantine' ? ' (кроме адамантинового)' : ''}` : '';
+    box.append(el('p', 'drawer-foot', `Вид урона важен: ${[resWords(s), nmWord].filter(Boolean).join('; ')}. Если урон другой, не выбирайте.`));
     const wrap = el('div', 'ft-types');
     for (const t of kinds) {
       const b = btn('ft-chip', () => {
@@ -571,7 +590,10 @@ function infoPart(ctx, box, x) {
   const facts = el('dl', 'tk-facts');
   /** @param {string} k @param {string} v */
   const fact = (k, v) => { if (v) facts.append(el('dt', '', k), el('dd', '', v)); };
-  fact('Существо', [SIZES[/** @type {keyof typeof SIZES} */ (s.size)], (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
+  fact('Существо', s.made ? `${SIZES[/** @type {keyof typeof SIZES} */ (s.size)] || ''} создание заклинания`.trim()
+    : [SIZES[/** @type {keyof typeof SIZES} */ (s.size)], (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
+  if (s.ctrl) fact('Власть', `ещё ${leftWord(s.ctrl)}; чтобы продлить, наложите заклинание снова до конца срока`);
+  if (s.wild) fact('Власть', 'кончилась: он больше не слушается, но остаётся');
   fact('Класс доспеха', `${s.ac}${s.acNote ? ` (${s.acNote})` : ''}`);
   fact('Скорость', Object.entries(s.speed || {}).map(([k, v]) => `${SPEED_WORDS[k] ? SPEED_WORDS[k] + ' ' : ''}${v} футов`).join(', '));
   fact('Кто это', { familiar: 'фамильяр', steed: 'скакун', companion: 'спутник' }[/** @type {'familiar'} */ (s.kind)] || '');
@@ -639,10 +661,11 @@ function callBlock(ctx) {
 
 /** Кто придёт, коротко: «дух зверя», «звери». @param {any} ctx @param {any} sum */
 function whoComes(ctx, sum) {
-  const list = sum?.creature ? [].concat(sum.creature) : [];
+  const list = sum?.creature ? [].concat(sum.creature) : sum?.by ? sum.by.flatMap((/** @type {any} */ r) => [].concat(r.creature)) : [];
   if (list.length === 1) return (ctx.rules.creatures.get(list[0])?.n || '').toLowerCase();
   if (list.length > 1) return `на выбор из ${list.length}`;
-  if (sum?.from?.type) return (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (sum.from.type)] || '').toLowerCase() + ' на выбор';
+  const types = sum?.from?.type ? [].concat(sum.from.type) : [];
+  if (types.length) return types.map((t) => (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (t)] || '').toLowerCase()).join(', ') + ' на выбор';
   return '';
 }
 
@@ -686,6 +709,12 @@ function callAllSheet(ctx, list) {
 
 /** После призыва: открыть первого пришедшего. @param {any} ctx @param {any} r @param {string} name */
 function afterCall(ctx, r, name) {
+  if (r.out?.renewed) {
+    const left = r.out.renewLeft?.length || 0;
+    const uid0 = r.out.renewed[0];
+    const note = `${name}: власть продлена над ${r.out.renewed.length} на сутки.${left ? ` Ещё ${left} — без продления: когда срок выйдет, перестанут слушаться.` : ''}`;
+    if (uid0) { sumSheet(ctx, uid0, { note }); return; }
+  }
   const uid = r.out?.uids?.[0];
   const n = r.out?.uids?.length || 0;
   if (uid) sumSheet(ctx, uid, { note: `${name}: ${n > 1 ? `пришли ${n}, у каждого своя карточка` : 'пришёл'}.` });
