@@ -14,7 +14,7 @@ export function tipOf(key) {
   if (ruleTips[key]) return ruleTips[key];
   const c = conditionTexts[key];
   const n = /** @type {Record<string, string>} */ (CONDITIONS)[key];
-  return c && n ? { n, s: c.s, f: c.f } : undefined;
+  return c && n ? { n, s: c.s ?? '', f: c.f ?? c.s ?? '' } : undefined;
 }
 
 /**

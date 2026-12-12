@@ -5,11 +5,12 @@ import { ruleTips } from '../../texts/ru/rules.js';
 import { conditionTexts } from '../../texts/ru/features/conditions.js';
 import { el, btn, sayMarked } from './tabs/parts.js';
 export function tipOf(key) {
+    var _a, _b, _c;
     if (ruleTips[key])
         return ruleTips[key];
     const c = conditionTexts[key];
     const n = (CONDITIONS)[key];
-    return c && n ? { n, s: c.s, f: c.f } : undefined;
+    return c && n ? { n, s: (_a = c.s) !== null && _a !== void 0 ? _a : '', f: (_c = (_b = c.f) !== null && _b !== void 0 ? _b : c.s) !== null && _c !== void 0 ? _c : '' } : undefined;
 }
 export function tipSheet(ctx, key, back) {
     const t = tipOf(key);
