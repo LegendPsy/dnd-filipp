@@ -13,12 +13,13 @@ import { mountFight } from './tabs/fight.js';
 import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
+import { fitLabels } from './tabs/parts.js';
 export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
     { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk, calm: true },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true },
-    { id: 'bag', n: 'Инвентарь', icon: 'tab-bag', mount: mountBag },
+    { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag },
     { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon },
     { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
 ];
@@ -31,7 +32,7 @@ export function mountSheet(root, opts) {
     root.replaceChildren();
     root.classList.add('is-sheet');
     const app = document.createElement('div');
-    app.className = 'sheet';
+    app.className = 'sheet skin-diary';
     const head = document.createElement('header');
     head.className = 'sheet-head';
     const pane = document.createElement('div');
@@ -60,6 +61,10 @@ export function mountSheet(root, opts) {
         tabBtns[t.id] = b;
         bar.append(b);
     }
+    fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
+        const t = (n.parentElement);
+        return t.hidden ? Infinity : t.clientWidth - 4;
+    });
     let sheet = derive(j.hero, rules);
     let steps = [];
     const ui = {};
@@ -93,13 +98,26 @@ export function mountSheet(root, opts) {
         ui,
         get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
         get canUndo() { return j.past.length > 0; },
+        grow: () => growSheet(ctx),
+        headExtra: () => (opts.onHome ? heroesBtn() : null),
     };
+    function tabNow() {
+        var _a;
+        const inFight = !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn);
+        const t = TABS.find((x) => x.id === tab);
+        return t && (inFight ? !t.calm : !t.fight) ? tab : 'fight';
+    }
     function draw() {
         var _a;
         sheet = derive(j.hero, rules);
-        drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
-        if (opts.onHome)
-            head.append(heroesBtn());
+        const own = tabNow() === 'char';
+        if (own)
+            head.replaceChildren();
+        else {
+            drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
+            if (opts.onHome)
+                head.append(heroesBtn());
+        }
         const inFight = !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn);
         const shown = (t) => (inFight ? !t.calm : !t.fight);
         if (!shown(TABS.find((x) => x.id === tab)))
@@ -111,6 +129,8 @@ export function mountSheet(root, opts) {
         }
         const t = TABS.find((x) => x.id === tab) || TABS[0];
         pane.dataset.tab = t.id;
+        app.dataset.tab = t.id;
+        head.hidden = own;
         pane.replaceChildren();
         if (t.mount)
             t.mount(pane, ctx);

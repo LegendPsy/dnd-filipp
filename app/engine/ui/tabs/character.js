@@ -20,103 +20,145 @@ export function mountCharacter(pane, ctx) {
   const grid = el('div', 'char');
   pane.append(grid);
 
-  // 1. Главные числа: хиты, класс доспеха, скорость, инициатива.
-  const vit = el('div', 'row vit');
+  // 1. Шапка страницы (облик «Дневник странника»): портрет со щитом класса доспеха, имя, хиты сургучным сердцем,
+  //    три плитки (инициатива, скорость, бонус мастерства). Каждая деталь отдельным слоем, числа живым текстом.
+  const top = el('div', 'row ch-top');
+  const pic = el('div', 'ch-pic');
+  const face = ctx.hero.who?.portrait;
+  if (face) {
+    const img = /** @type {HTMLImageElement} */ (el('img', 'ch-face'));
+    img.src = face;
+    img.alt = '';
+    pic.append(img);
+  } else pic.append(el('span', 'ch-mono', (ctx.hero.who?.name || '?').trim().charAt(0).toUpperCase()));
+  const ac = btn('tile vit-ac', () => ctx.drawer.show({
+    title: 'Класс доспеха', sub: `${s.ac}`,
+    body: (b) => {
+      say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
+      say(b, 'Откуда: ' + acWhy(s));
+    },
+  }));
+  ac.setAttribute('aria-label', `Класс доспеха ${s.ac}`);
+  const acv = el('span', 'tile-v');
+  acv.append(el('b', '', `${s.ac}`));
+  ac.append(el('span', 'tile-l', 'Класс доспеха'), acv);
+  pic.append(ac);
+
+  const right = el('div', 'ch-right');
+  const who = btn('ch-who who', () => ctx.grow());
+  who.setAttribute('aria-label', `${ctx.hero.who?.name || 'Герой'}, ${s.lvl} уровень: открыть «Уровень»`);
+  who.append(el('div', 'ch-name who-name', ctx.hero.who?.name || 'Герой'), whoLine(ctx));
   const hp = s.hp;
-  const hpTile = tile('vit-hp', 'Хиты', `${hp.cur}`, `/ ${hp.max}`, () => ctx.drawer.show({
+  const hpTile = btn('tile vit-hp', () => ctx.drawer.show({
     title: 'Хиты', sub: `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
     body: (b) => say(b, 'Сколько урона вы выдержите. На нуле вы падаете без сознания и бросаете спасброски от смерти.\nВременные хиты тратятся первыми и не складываются: из двух источников остаётся больший.'),
   }));
   const bar = el('div', 'hp-bar');
   const fill = el('div', 'hp-fill');
   fill.style.width = `${Math.max(0, Math.min(1, hp.cur / hp.max)) * 100}%`;
-  bar.append(fill);
-  hpTile.append(bar);
+  const hv = el('span', 'tile-v');
+  hv.append(el('span', 'tile-l', 'Хиты'), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
+  bar.append(fill, hv);
+  hpTile.append(el('i', 'hp-seal'), bar);
+  const vit = el('div', 'vit');
   vit.append(
-    hpTile,
-    tile('vit-ac', 'Класс доспеха', `${s.ac}`, '', () => ctx.drawer.show({
-      title: 'Класс доспеха', sub: `${s.ac}`,
-      body: (b) => {
-        say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
-        say(b, 'Откуда: ' + acWhy(s));
-      },
-    })),
-    tile('vit-speed', 'Скорость', `${s.speed.walk}`, plural(s.speed.walk, 'фут', 'фута', 'футов'), () => ctx.drawer.show({
-      title: 'Скорость', sub: `${s.speed.walk} ${plural(s.speed.walk, 'фут', 'фута', 'футов')}`,
-      body: (b) => say(b, 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.'),
-    })),
     tile('vit-init', 'Инициатива', signed(s.init), '', () => rollSheet(ctx, {
       title: 'Инициатива', sub: signed(s.init),
       text: 'В начале боя каждый бросает к20 с этой прибавкой: у кого больше, тот ходит раньше. Это проверка Ловкости.',
       rows: [{ n: 'Бросить инициативу', v: s.init, cmd: { t: 'roll.init' } }],
     })),
+    tile('vit-speed', 'Скорость', `${s.speed.walk}`, plural(s.speed.walk, 'фут', 'фута', 'футов'), () => ctx.drawer.show({
+      title: 'Скорость', sub: `${s.speed.walk} ${plural(s.speed.walk, 'фут', 'фута', 'футов')}`,
+      body: (b) => say(b, 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.'),
+    })),
+    tile('vit-pb', 'Бонус мастерства', signed(s.pb), '', () => ctx.drawer.show({
+      title: 'Бонус мастерства', sub: signed(s.pb),
+      body: (b) => say(b, 'Прибавляется ко всему, чем вы владеете: навыкам, спасброскам, оружию и заклинаниям. Растёт с уровнем.'),
+    })),
   );
-  grid.append(vit);
+  right.append(who, hpTile, vit);
+  const extra = ctx.headExtra?.();
+  if (extra) right.append(extra);
+  top.append(pic, right);
+  grid.append(top);
+  // имя и строка «раса · класс · уровень» целиком в одну строку: не влезают — чуть уменьшаются
+  fitLabels(right, '.ch-name, .ch-sub', '--who-fit', () => right.clientWidth - 22);
+  fitLabels(vit, '.tile-l', '--tl-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth - 4);
 
-  // 2. Магия и мастерство: короткая строка.
-  const sc = s.spellcasting?.[0];
-  const magic = el('div', 'row mag');
-  if (sc) {
-    magic.append(
-      chip('Сложность заклинаний', `${sc.dc}`, () => ctx.drawer.show({
-        title: 'Сложность заклинаний', sub: `${sc.dc}`,
-        body: (b) => say(b, `Столько цель должна выбросить на спасброске, чтобы устоять перед вашим заклинанием.\nОткуда: 8 + бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`),
-      })),
-      chip('Атака заклинанием', signed(sc.atk), () => ctx.drawer.show({
-        title: 'Атака заклинанием', sub: signed(sc.atk),
-        body: (b) => say(b, `Прибавка к к20, когда заклинание бьёт атакой.\nОткуда: бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`),
-      })),
-    );
-  }
-  magic.append(chip('Бонус мастерства', signed(s.pb), () => ctx.drawer.show({
-    title: 'Бонус мастерства', sub: signed(s.pb),
-    body: (b) => say(b, 'Прибавляется ко всему, чем вы владеете: навыкам, спасброскам, оружию и заклинаниям. Растёт с уровнем.'),
-  })));
-  grid.append(magic);
-
-  // 3. Режим броска.
-  const mode = el('div', 'row mode');
-  mode.setAttribute('role', 'radiogroup');
-  for (const [v, n] of /** @type {[number, string][]} */ ([[0, 'Обычный'], [1, 'Преимущество'], [-1, 'Помеха']])) {
-    const b = btn('mode-b', () => ctx.setAdv(v));
-    b.textContent = n;
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(ctx.adv === v));
-    if (ctx.adv === v) b.classList.add('is-on');
-    mode.append(b);
-  }
-  grid.append(mode);
-
-  // 4. Шесть характеристик: значок, модификатор, навыки с владением прямо на карточке.
+  // 3. Шесть характеристик строками реестра: сургучная печать со значением, имя и модификатор, рисунок,
+  //    справа все навыки сразу (отметка владения, значок, название целиком, прибавка). Режим броска — в шторке броска.
   const abs = el('div', 'abs');
   for (const ab of ABILITIES) abs.append(abilityCard(ctx, ab));
   grid.append(abs);
   fitNames(abs);
 
-  // 5. Ресурсы: единицы чародейства, поток хаоса, кости хитов, вдохновение.
+  // 4. Одна строка плашек: магия (сложность и атака заклинанием, только у заклинателей) и ресурсы
+  //    (единицы чародейства, поток хаоса, вдохновение). Кости хитов — в строке Телосложения.
   const res = el('div', 'row res');
-  for (const r of resList(s, ctx.hero)) {
+  const sc = s.spellcasting?.[0];
+  if (sc) {
+    // сложность и атака заклинанием одной плашкой в две строки: число справа, подпись целиком
+    const m = btn('chip mag', () => ctx.drawer.show({
+      title: 'Заклинания', sub: `сложность ${sc.dc} · атака ${signed(sc.atk)}`,
+      body: (b) => {
+        b.append(el('h3', 'rest-h', 'Сложность заклинаний'));
+        say(b, `Столько цель должна выбросить на спасброске, чтобы устоять перед вашим заклинанием.\nОткуда: 8 + бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`);
+        b.append(el('h3', 'rest-h', 'Атака заклинанием'));
+        say(b, `Прибавка к к20, когда заклинание бьёт атакой.\nОткуда: бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`);
+      },
+    }));
+    for (const [n, v] of [['Сложность заклинаний', `${sc.dc}`], ['Атака заклинанием', signed(sc.atk)]]) {
+      const line = el('span', 'mag-l');
+      line.append(el('span', 'chip-l', n), el('b', 'chip-v', v));
+      m.append(line);
+    }
+    res.append(m);
+  }
+  for (const r of resList(s, ctx.hero).filter((x) => !x.id.startsWith('hd'))) {
     const b = btn('res-b', () => (r.id === 'insp' ? inspSheet(ctx) : r.id === 'tides-of-chaos' && hasSurge(ctx) ? surgeSheet(ctx) : resSheet(ctx, r.id)));
     b.dataset.res = r.id;
     b.append(icon(r.icon, 'res-ic'));
     const t = el('div', 'res-t');
-    t.append(el('div', 'res-n', r.n));
-    const pips = el('div', 'pips');
-    for (let i = 0; i < r.max; i++) {
-      const p = el('i', 'pip pip-' + r.pip);
-      if (i >= r.left) p.classList.add('is-spent');
-      pips.append(p);
-    }
-    t.append(pips);
+    t.append(el('div', 'res-n', r.n), pipsOf(r));
     b.append(t);
     res.append(b);
   }
   grid.append(res);
+  // подписи ресурсов переносятся по словам; самое длинное слово («чародейства») целиком — иначе все чуть меньше
+  fitLabels(res, '.res-n', '--res-fit', (n) => n.clientWidth);
 
-  // 6. Отдых и состояния одной строкой: место над ними отдано навыкам.
+  // 5. Отдых и состояния одной строкой.
   const rest = el('div', 'row rest');
   rest.append(restBtn(ctx), condBtn(ctx));
   grid.append(rest);
+}
+
+/** Камешки ресурса: сколько осталось. @param {{pip: string, max: number, left: number}} r */
+function pipsOf(r) {
+  const pips = el('div', 'pips');
+  for (let i = 0; i < r.max; i++) {
+    const p = el('i', 'pip pip-' + r.pip);
+    if (i >= r.left) p.classList.add('is-spent');
+    pips.append(p);
+  }
+  return pips;
+}
+
+/** «5 уровень · Тифлинг · Чародей, Дикая магия»: уровень отдельным словом (его меняет «Уровень»). @param {any} ctx */
+function whoLine(ctx) {
+  const { hero, sheet, rules } = ctx;
+  const parts = [];
+  const race = rules.races?.get?.(hero.build?.race);
+  if (race?.n) parts.push(race.n);
+  for (const [cls] of Object.entries(sheet.levels || {})) {
+    const c = rules.classes?.get?.(cls);
+    const sub = rules.subclasses?.get?.(sheet.subs?.[cls]);
+    parts.push([c?.n, sub?.n].filter(Boolean).join(', '));
+  }
+  const line = el('div', 'ch-sub who-sub');
+  const form = hero.state?.form ? rules.creatures?.get?.(hero.state.form.id) : null;
+  line.append(el('span', 'who-lvl', `${sheet.lvl} уровень`), ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
+  return line;
 }
 
 /**
@@ -125,17 +167,14 @@ export function mountCharacter(pane, ctx) {
  * @param {HTMLElement} abs
  */
 function fitNames(abs) {
-  fitLabels(abs, '.ab-n', '--ab-fit', (n) => {
-    const card = /** @type {HTMLElement} */ (n.parentElement);
-    const cs = getComputedStyle(card);
-    return card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  });
+  fitLabels(abs, '.ab-n', '--ab-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth);
   // Названия навыков так же: «Уход за животными» целиком в строке рядом с прибавкой; все строки одним размером.
   fitLabels(abs, '.ab-skn', '--sk-fit', (n) => {
     const line = /** @type {HTMLElement} */ (n.parentElement);
     const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
     let other = 0;
-    for (const c of line.children) if (c !== n) other += /** @type {HTMLElement} */ (c).offsetWidth + gap;
+    // отточие между названием и прибавкой тянется по остатку: в расчёт идёт только его наименьшая ширина
+    for (const c of line.children) if (c !== n) other += (c.classList.contains('ab-dot') ? 6 : /** @type {HTMLElement} */ (c).offsetWidth) + gap;
     return line.clientWidth - other;
   });
 }
@@ -164,27 +203,43 @@ function acWhy(s) {
   return (s.acParts || []).map((p) => `${/** @type {any} */ (what)[p.what] || p.what} ${p.v}`).join(', ') || `${s.ac}`;
 }
 
-/** Карточка характеристики. */
+/** Строка характеристики: печать со значением, имя, модификатор, рисунок, навыки. */
 function abilityCard(ctx, ab) {
   const s = ctx.sheet;
   const card = btn('ab', () => abilitySheet(ctx, ab));
   card.dataset.ab = ab;
-  const top = el('div', 'ab-top');
-  top.append(el('b', 'ab-mod', signed(s.mod[ab])));
-  if (s.saves[ab]?.prof) top.append(el('span', 'ab-save', `спасбросок ${signed(s.saves[ab].v)}`));
-  card.append(top, icon(ab, 'ab-ic'), el('div', 'ab-n', ABILITY_NAMES[ab]));
-  // Все навыки характеристики сразу, без нажатий: отметка владения, название целиком, прибавка.
+  const head = el('div', 'ab-head');
+  const seal = el('b', 'ab-score', String(s.scores[ab]));
+  const nm = el('div', 'ab-nm');
+  nm.append(el('div', 'ab-n', ABILITY_NAMES[ab]), el('b', 'ab-mod', signed(s.mod[ab])));
+  head.append(seal, nm, el('i', 'ab-pic ab-pic-' + ab));
+  card.append(head);
+  // Все навыки характеристики сразу, без нажатий: отметка владения, значок, название целиком, прибавка.
   const sk = el('div', 'ab-sk');
+  if (s.saves[ab]?.prof) {
+    const sv = el('span', 'ab-save');
+    sv.append(el('i', 'prof prof-1'), el('span', 'ab-svn', 'Спасбросок'), el('i', 'ab-dot'), el('b', '', signed(s.saves[ab].v)));
+    sk.append(sv);
+  }
   for (const [id, x] of Object.entries(SKILLS)) {
     if (x.ab !== ab) continue;
     const k = s.skills[id];
     const line = el('span', 'ab-skl');
     line.dataset.skill = id;
     if (k.prof) line.classList.add('is-prof');
-    line.append(el('i', 'prof prof-' + String(k.prof).replace('.', '_')), el('span', 'ab-skn', x.n), el('b', '', signed(k.v)));
+    line.append(el('i', 'prof prof-' + String(k.prof).replace('.', '_')), el('i', 'sk-ic sk-' + id), el('span', 'ab-skn', x.n), el('i', 'ab-dot'), el('b', '', signed(k.v)));
     sk.append(line);
   }
-  if (!sk.childElementCount) sk.append(el('span', 'ab-none', 'навыков нет'));
+  if (!sk.querySelector('.ab-skl')) sk.append(el('span', 'ab-none', 'навыков нет'));
+  // кости хитов живут у Телосложения (как в образце «Дневника странника»); шторка — в шторке Телосложения
+  if (ab === 'con') {
+    for (const r of resList(s, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
+      const line = el('span', 'ab-hd');
+      line.dataset.res = r.id;
+      line.append(el('span', 'ab-hdn', `${r.n} к${r.id.slice(2)}`), pipsOf(r));
+      sk.append(line);
+    }
+  }
   card.append(sk);
   return card;
 }
@@ -203,9 +258,18 @@ function abilitySheet(ctx, ab) {
   }
   const pas = { wis: [['perception', 'Пассивное восприятие'], ['insight', 'Пассивная проницательность']], int: [['investigation', 'Пассивный анализ']] }[ab] || [];
   rollSheet(ctx, {
+    mode: true,
     title: ABILITY_NAMES[ab], sub: `${s.scores[ab]} · модификатор ${signed(s.mod[ab])}`,
     rows,
     foot: pas.map(([k, n]) => `${n} ${s.passive[k]}`).join(' · '),
+    more: ab === 'con' ? (box) => {
+      for (const r of resList(s, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
+        const b = btn('cond-b', () => resSheet(ctx, r.id));
+        b.dataset.res = r.id;
+        b.append(el('b', '', r.n), el('span', '', r.sub));
+        box.append(b);
+      }
+    } : undefined,
   });
 }
 
@@ -277,6 +341,7 @@ function condBtn(ctx) {
   const all = btn('cond-all', () => condSheet(ctx));
   all.append(icon('cond', 'cond-ic'), el('span', 'cond-l', 'Состояния'));
   const list = el('span', 'cond-on');
+  if (on.length || s.exh) all.classList.add('has-on');
   list.textContent = on.length || s.exh ? [...on.map((id) => CONDITIONS[id]), s.exh ? `Истощение ${s.exh}` : ''].filter(Boolean).join(', ') : 'нет';
   all.append(list, el('span', 'cond-more', 'все ›'));
   return all;

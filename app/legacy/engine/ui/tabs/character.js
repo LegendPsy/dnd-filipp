@@ -10,105 +10,144 @@ import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
 import { resFix, timeBlock } from '../fix.js';
 export function mountCharacter(pane, ctx) {
-    var _a;
+    var _a, _b, _c, _d, _e, _f;
     const s = ctx.sheet;
     const grid = el('div', 'char');
     pane.append(grid);
-    const vit = el('div', 'row vit');
+    const top = el('div', 'row ch-top');
+    const pic = el('div', 'ch-pic');
+    const face = (_a = ctx.hero.who) === null || _a === void 0 ? void 0 : _a.portrait;
+    if (face) {
+        const img = (el('img', 'ch-face'));
+        img.src = face;
+        img.alt = '';
+        pic.append(img);
+    }
+    else
+        pic.append(el('span', 'ch-mono', (((_b = ctx.hero.who) === null || _b === void 0 ? void 0 : _b.name) || '?').trim().charAt(0).toUpperCase()));
+    const ac = btn('tile vit-ac', () => ctx.drawer.show({
+        title: 'Класс доспеха', sub: `${s.ac}`,
+        body: (b) => {
+            say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
+            say(b, 'Откуда: ' + acWhy(s));
+        },
+    }));
+    ac.setAttribute('aria-label', `Класс доспеха ${s.ac}`);
+    const acv = el('span', 'tile-v');
+    acv.append(el('b', '', `${s.ac}`));
+    ac.append(el('span', 'tile-l', 'Класс доспеха'), acv);
+    pic.append(ac);
+    const right = el('div', 'ch-right');
+    const who = btn('ch-who who', () => ctx.grow());
+    who.setAttribute('aria-label', `${((_c = ctx.hero.who) === null || _c === void 0 ? void 0 : _c.name) || 'Герой'}, ${s.lvl} уровень: открыть «Уровень»`);
+    who.append(el('div', 'ch-name who-name', ((_d = ctx.hero.who) === null || _d === void 0 ? void 0 : _d.name) || 'Герой'), whoLine(ctx));
     const hp = s.hp;
-    const hpTile = tile('vit-hp', 'Хиты', `${hp.cur}`, `/ ${hp.max}`, () => ctx.drawer.show({
+    const hpTile = btn('tile vit-hp', () => ctx.drawer.show({
         title: 'Хиты', sub: `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
         body: (b) => say(b, 'Сколько урона вы выдержите. На нуле вы падаете без сознания и бросаете спасброски от смерти.\nВременные хиты тратятся первыми и не складываются: из двух источников остаётся больший.'),
     }));
     const bar = el('div', 'hp-bar');
     const fill = el('div', 'hp-fill');
     fill.style.width = `${Math.max(0, Math.min(1, hp.cur / hp.max)) * 100}%`;
-    bar.append(fill);
-    hpTile.append(bar);
-    vit.append(hpTile, tile('vit-ac', 'Класс доспеха', `${s.ac}`, '', () => ctx.drawer.show({
-        title: 'Класс доспеха', sub: `${s.ac}`,
-        body: (b) => {
-            say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
-            say(b, 'Откуда: ' + acWhy(s));
-        },
-    })), tile('vit-speed', 'Скорость', `${s.speed.walk}`, plural(s.speed.walk, 'фут', 'фута', 'футов'), () => ctx.drawer.show({
-        title: 'Скорость', sub: `${s.speed.walk} ${plural(s.speed.walk, 'фут', 'фута', 'футов')}`,
-        body: (b) => say(b, 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.'),
-    })), tile('vit-init', 'Инициатива', signed(s.init), '', () => rollSheet(ctx, {
+    const hv = el('span', 'tile-v');
+    hv.append(el('span', 'tile-l', 'Хиты'), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
+    bar.append(fill, hv);
+    hpTile.append(el('i', 'hp-seal'), bar);
+    const vit = el('div', 'vit');
+    vit.append(tile('vit-init', 'Инициатива', signed(s.init), '', () => rollSheet(ctx, {
         title: 'Инициатива', sub: signed(s.init),
         text: 'В начале боя каждый бросает к20 с этой прибавкой: у кого больше, тот ходит раньше. Это проверка Ловкости.',
         rows: [{ n: 'Бросить инициативу', v: s.init, cmd: { t: 'roll.init' } }],
-    })));
-    grid.append(vit);
-    const sc = (_a = s.spellcasting) === null || _a === void 0 ? void 0 : _a[0];
-    const magic = el('div', 'row mag');
-    if (sc) {
-        magic.append(chip('Сложность заклинаний', `${sc.dc}`, () => ctx.drawer.show({
-            title: 'Сложность заклинаний', sub: `${sc.dc}`,
-            body: (b) => say(b, `Столько цель должна выбросить на спасброске, чтобы устоять перед вашим заклинанием.\nОткуда: 8 + бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`),
-        })), chip('Атака заклинанием', signed(sc.atk), () => ctx.drawer.show({
-            title: 'Атака заклинанием', sub: signed(sc.atk),
-            body: (b) => say(b, `Прибавка к к20, когда заклинание бьёт атакой.\nОткуда: бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`),
-        })));
-    }
-    magic.append(chip('Бонус мастерства', signed(s.pb), () => ctx.drawer.show({
+    })), tile('vit-speed', 'Скорость', `${s.speed.walk}`, plural(s.speed.walk, 'фут', 'фута', 'футов'), () => ctx.drawer.show({
+        title: 'Скорость', sub: `${s.speed.walk} ${plural(s.speed.walk, 'фут', 'фута', 'футов')}`,
+        body: (b) => say(b, 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.'),
+    })), tile('vit-pb', 'Бонус мастерства', signed(s.pb), '', () => ctx.drawer.show({
         title: 'Бонус мастерства', sub: signed(s.pb),
         body: (b) => say(b, 'Прибавляется ко всему, чем вы владеете: навыкам, спасброскам, оружию и заклинаниям. Растёт с уровнем.'),
     })));
-    grid.append(magic);
-    const mode = el('div', 'row mode');
-    mode.setAttribute('role', 'radiogroup');
-    for (const [v, n] of ([[0, 'Обычный'], [1, 'Преимущество'], [-1, 'Помеха']])) {
-        const b = btn('mode-b', () => ctx.setAdv(v));
-        b.textContent = n;
-        b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', String(ctx.adv === v));
-        if (ctx.adv === v)
-            b.classList.add('is-on');
-        mode.append(b);
-    }
-    grid.append(mode);
+    right.append(who, hpTile, vit);
+    const extra = (_e = ctx.headExtra) === null || _e === void 0 ? void 0 : _e.call(ctx);
+    if (extra)
+        right.append(extra);
+    top.append(pic, right);
+    grid.append(top);
+    fitLabels(right, '.ch-name, .ch-sub', '--who-fit', () => right.clientWidth - 22);
+    fitLabels(vit, '.tile-l', '--tl-fit', (n) => (n.parentElement).clientWidth - 4);
     const abs = el('div', 'abs');
     for (const ab of ABILITIES)
         abs.append(abilityCard(ctx, ab));
     grid.append(abs);
     fitNames(abs);
     const res = el('div', 'row res');
-    for (const r of resList(s, ctx.hero)) {
+    const sc = (_f = s.spellcasting) === null || _f === void 0 ? void 0 : _f[0];
+    if (sc) {
+        const m = btn('chip mag', () => ctx.drawer.show({
+            title: 'Заклинания', sub: `сложность ${sc.dc} · атака ${signed(sc.atk)}`,
+            body: (b) => {
+                b.append(el('h3', 'rest-h', 'Сложность заклинаний'));
+                say(b, `Столько цель должна выбросить на спасброске, чтобы устоять перед вашим заклинанием.\nОткуда: 8 + бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`);
+                b.append(el('h3', 'rest-h', 'Атака заклинанием'));
+                say(b, `Прибавка к к20, когда заклинание бьёт атакой.\nОткуда: бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`);
+            },
+        }));
+        for (const [n, v] of [['Сложность заклинаний', `${sc.dc}`], ['Атака заклинанием', signed(sc.atk)]]) {
+            const line = el('span', 'mag-l');
+            line.append(el('span', 'chip-l', n), el('b', 'chip-v', v));
+            m.append(line);
+        }
+        res.append(m);
+    }
+    for (const r of resList(s, ctx.hero).filter((x) => !x.id.startsWith('hd'))) {
         const b = btn('res-b', () => (r.id === 'insp' ? inspSheet(ctx) : r.id === 'tides-of-chaos' && hasSurge(ctx) ? surgeSheet(ctx) : resSheet(ctx, r.id)));
         b.dataset.res = r.id;
         b.append(icon(r.icon, 'res-ic'));
         const t = el('div', 'res-t');
-        t.append(el('div', 'res-n', r.n));
-        const pips = el('div', 'pips');
-        for (let i = 0; i < r.max; i++) {
-            const p = el('i', 'pip pip-' + r.pip);
-            if (i >= r.left)
-                p.classList.add('is-spent');
-            pips.append(p);
-        }
-        t.append(pips);
+        t.append(el('div', 'res-n', r.n), pipsOf(r));
         b.append(t);
         res.append(b);
     }
     grid.append(res);
+    fitLabels(res, '.res-n', '--res-fit', (n) => n.clientWidth);
     const rest = el('div', 'row rest');
     rest.append(restBtn(ctx), condBtn(ctx));
     grid.append(rest);
 }
+function pipsOf(r) {
+    const pips = el('div', 'pips');
+    for (let i = 0; i < r.max; i++) {
+        const p = el('i', 'pip pip-' + r.pip);
+        if (i >= r.left)
+            p.classList.add('is-spent');
+        pips.append(p);
+    }
+    return pips;
+}
+function whoLine(ctx) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    const { hero, sheet, rules } = ctx;
+    const parts = [];
+    const race = (_b = (_a = rules.races) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = hero.build) === null || _c === void 0 ? void 0 : _c.race);
+    if (race === null || race === void 0 ? void 0 : race.n)
+        parts.push(race.n);
+    for (const [cls] of Object.entries(sheet.levels || {})) {
+        const c = (_e = (_d = rules.classes) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, cls);
+        const sub = (_g = (_f = rules.subclasses) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, (_h = sheet.subs) === null || _h === void 0 ? void 0 : _h[cls]);
+        parts.push([c === null || c === void 0 ? void 0 : c.n, sub === null || sub === void 0 ? void 0 : sub.n].filter(Boolean).join(', '));
+    }
+    const line = el('div', 'ch-sub who-sub');
+    const form = ((_j = hero.state) === null || _j === void 0 ? void 0 : _j.form) ? (_l = (_k = rules.creatures) === null || _k === void 0 ? void 0 : _k.get) === null || _l === void 0 ? void 0 : _l.call(_k, hero.state.form.id) : null;
+    line.append(el('span', 'who-lvl', `${sheet.lvl} уровень`), ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
+    return line;
+}
 function fitNames(abs) {
-    fitLabels(abs, '.ab-n', '--ab-fit', (n) => {
-        const card = (n.parentElement);
-        const cs = getComputedStyle(card);
-        return card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    });
+    fitLabels(abs, '.ab-n', '--ab-fit', (n) => (n.parentElement).clientWidth);
     fitLabels(abs, '.ab-skn', '--sk-fit', (n) => {
         const line = (n.parentElement);
         const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
         let other = 0;
         for (const c of line.children)
             if (c !== n)
-                other += (c).offsetWidth + gap;
+                other += (c.classList.contains('ab-dot') ? 6 : (c).offsetWidth) + gap;
         return line.clientWidth - other;
     });
 }
@@ -136,12 +175,18 @@ function abilityCard(ctx, ab) {
     const s = ctx.sheet;
     const card = btn('ab', () => abilitySheet(ctx, ab));
     card.dataset.ab = ab;
-    const top = el('div', 'ab-top');
-    top.append(el('b', 'ab-mod', signed(s.mod[ab])));
-    if ((_a = s.saves[ab]) === null || _a === void 0 ? void 0 : _a.prof)
-        top.append(el('span', 'ab-save', `спасбросок ${signed(s.saves[ab].v)}`));
-    card.append(top, icon(ab, 'ab-ic'), el('div', 'ab-n', ABILITY_NAMES[ab]));
+    const head = el('div', 'ab-head');
+    const seal = el('b', 'ab-score', String(s.scores[ab]));
+    const nm = el('div', 'ab-nm');
+    nm.append(el('div', 'ab-n', ABILITY_NAMES[ab]), el('b', 'ab-mod', signed(s.mod[ab])));
+    head.append(seal, nm, el('i', 'ab-pic ab-pic-' + ab));
+    card.append(head);
     const sk = el('div', 'ab-sk');
+    if ((_a = s.saves[ab]) === null || _a === void 0 ? void 0 : _a.prof) {
+        const sv = el('span', 'ab-save');
+        sv.append(el('i', 'prof prof-1'), el('span', 'ab-svn', 'Спасбросок'), el('i', 'ab-dot'), el('b', '', signed(s.saves[ab].v)));
+        sk.append(sv);
+    }
     for (const [id, x] of Object.entries(SKILLS)) {
         if (x.ab !== ab)
             continue;
@@ -150,11 +195,19 @@ function abilityCard(ctx, ab) {
         line.dataset.skill = id;
         if (k.prof)
             line.classList.add('is-prof');
-        line.append(el('i', 'prof prof-' + String(k.prof).replace('.', '_')), el('span', 'ab-skn', x.n), el('b', '', signed(k.v)));
+        line.append(el('i', 'prof prof-' + String(k.prof).replace('.', '_')), el('i', 'sk-ic sk-' + id), el('span', 'ab-skn', x.n), el('i', 'ab-dot'), el('b', '', signed(k.v)));
         sk.append(line);
     }
-    if (!sk.childElementCount)
+    if (!sk.querySelector('.ab-skl'))
         sk.append(el('span', 'ab-none', 'навыков нет'));
+    if (ab === 'con') {
+        for (const r of resList(s, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
+            const line = el('span', 'ab-hd');
+            line.dataset.res = r.id;
+            line.append(el('span', 'ab-hdn', `${r.n} к${r.id.slice(2)}`), pipsOf(r));
+            sk.append(line);
+        }
+    }
     card.append(sk);
     return card;
 }
@@ -172,9 +225,18 @@ function abilitySheet(ctx, ab) {
     }
     const pas = { wis: [['perception', 'Пассивное восприятие'], ['insight', 'Пассивная проницательность']], int: [['investigation', 'Пассивный анализ']] }[ab] || [];
     rollSheet(ctx, {
+        mode: true,
         title: ABILITY_NAMES[ab], sub: `${s.scores[ab]} · модификатор ${signed(s.mod[ab])}`,
         rows,
         foot: pas.map(([k, n]) => `${n} ${s.passive[k]}`).join(' · '),
+        more: ab === 'con' ? (box) => {
+            for (const r of resList(s, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
+                const b = btn('cond-b', () => resSheet(ctx, r.id));
+                b.dataset.res = r.id;
+                b.append(el('b', '', r.n), el('span', '', r.sub));
+                box.append(b);
+            }
+        } : undefined,
     });
 }
 function resSheet(ctx, id) {
@@ -241,6 +303,8 @@ function condBtn(ctx) {
     const all = btn('cond-all', () => condSheet(ctx));
     all.append(icon('cond', 'cond-ic'), el('span', 'cond-l', 'Состояния'));
     const list = el('span', 'cond-on');
+    if (on.length || s.exh)
+        all.classList.add('has-on');
     list.textContent = on.length || s.exh ? [...on.map((id) => CONDITIONS[id]), s.exh ? `Истощение ${s.exh}` : ''].filter(Boolean).join(', ') : 'нет';
     all.append(list, el('span', 'cond-more', 'все ›'));
     return all;

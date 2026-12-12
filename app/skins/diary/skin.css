@@ -1,0 +1,357 @@
+/* Облик «Дневник странника» (выбор Алексея 2026-12-11): книга на столе таверны — пергамент, тушь, сургуч, кожа, бронза.
+   Подключается ПОСЛЕ skins/base/skin.css и engine/ui/sheet.css: меняет переменные листа героя (.sheet.skin-diary, класс ставит
+   engine/ui/sheet.js) и рисует детали. Экраны создания героя пока в прежнем облике — переходят своим шагом.
+   ЗАКОН КОНСТРУКТОРА: каждая деталь отдельным слоем (стол со страницей, печать, щит, рамка, значок), числа и подписи
+   живым текстом. Картинки в img/ (нарезаны из библиотеки деталей Figma, Scenario), шрифт Literata (OFL) в ../fonts/.
+   Ничего не мигает и не бегает само: детали отзываются только на нажатие (сжатие из engine/ui/press.js). */
+@import url('../fonts/literata.css');
+
+.skin-diary {
+  /* тушь по бумаге */
+  --c-bg: #2a1d14;
+  --c-ink: #2b1d12;
+  --c-ink-soft: #5e4836;
+  --c-accent: #8b2a1e;          /* красные чернила и сургуч */
+  --c-icon: #3a2817;
+  --c-tab: #d8c3a0;
+  --c-tab-on: #fbe9cf;
+  --c-hp: linear-gradient(180deg, #b0362a, #7c1d16);
+  --c-warn: #9b2c1f;
+  --hp-track: rgba(30, 18, 10, .78);
+  --c-line: rgba(70, 45, 25, .22);
+  --c-line-strong: rgba(110, 50, 30, .55);
+  --c-star: #8b2a1e; --c-gem: #8b2a1e; --c-pip: #8b2a1e;
+  --frame: 1px solid rgba(80, 52, 28, .34);
+  --frame-strong: 1px solid rgba(110, 50, 30, .55);
+  --f-title: 'Literata', Georgia, serif;
+  /* текст других окон пока узким Alegreya Sans: окна переходят на Literata по одному, вместе со своей раскладкой */
+  --f-text: 'Alegreya Sans', system-ui, sans-serif;
+  --f-num: 'Lora', Georgia, serif;
+  --f-diary: 'Literata', Georgia, serif;
+  --w-title: 700; --w-num: 700;
+  --fs-name: 27px; --fs-ab: clamp(13px, 3.9vw, 16px);
+  --ls-title: 0; --tt-label: none; --ls-label: 0;
+  --r-card: 6px; --gap: 6px;
+  --sheet-bg: #2a1d14;
+  --card-bg: linear-gradient(180deg, rgba(255, 248, 228, .42), rgba(240, 222, 190, .28));
+  --ab-bg: var(--card-bg);
+  --card-shadow: inset 0 0 0 1px rgba(255, 250, 235, .35), 0 1px 2px rgba(60, 35, 15, .18);
+  --icon-filter: none;
+  --mono-bg: radial-gradient(circle at 40% 35%, #f3e3c2, #d9c29a);
+  --mode-bg: rgba(90, 60, 30, .12);
+  --mode-on-bg: linear-gradient(180deg, #a3372a, #7a1f17);
+  --mode-on-ink: #fbeedd;
+  --mode-on-shadow: 0 1px 3px rgba(60, 20, 10, .45);
+  --rest-bg: var(--card-bg);
+  --rest-ink: var(--c-ink);
+  --tab-bg: transparent;
+  --dim: rgba(20, 12, 6, .55);
+  /* url() в переменной считался бы от файла, где переменную берут: бумага шторки задана ниже прямо на .drawer */
+  --drawer-bg: linear-gradient(180deg, #efe0c2, #e2cda6);
+  --drawer-shadow: 0 -8px 26px rgba(20, 10, 4, .55);
+  --go-bg: linear-gradient(180deg, #a3372a, #7a1f17); --go-ink: #fbeedd;
+  --cond-on-bg: rgba(139, 42, 30, .14);
+  color: var(--c-ink);
+  isolation: isolate;
+}
+
+/* ── Стол и страница: один слой-подложка, страница ложится на свои поля при любом размере экрана.
+   В картинке страница занимает по ширине 9,5 %–95,4 %, по высоте 3,2 %–87,5 %; переплёт слева показываем узким. ── */
+.skin-diary::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  /* низ страницы (87,5 % высоты картинки) ложится ровно на верх полосы вкладок */
+  top: 0; height: calc((100% - var(--tab-h)) / .875);
+  /* левый край страницы на 22 px от края экрана, правый на 8 px */
+  left: calc(25.3px - 11.06%);
+  width: calc(116.4% - 34.9px);
+  background: url('img/desk.webp') 0 0 / 100% 100% no-repeat, #2a1d14;
+  pointer-events: none;
+}
+.skin-diary {
+  --page-l: 24px;
+  --page-r: 12px;
+  --tab-h: calc(58px + var(--safe-b));
+  grid-template-rows: auto minmax(0, 1fr) var(--tab-h);
+  padding-top: calc(var(--safe-t) + max(0px, 3.2vh - var(--safe-t)) + 4px);
+}
+.skin-diary .sheet-head { padding: 4px var(--page-r) 2px var(--page-l); }
+.skin-diary .sheet-head[hidden] { display: none; }
+.skin-diary > .sheet-head { grid-row: 1; }
+.skin-diary > .sheet-pane { grid-row: 2; }
+.skin-diary > .tabbar { grid-row: 3; }
+.skin-diary .sheet-pane { padding: 4px var(--page-r) 3px var(--page-l); }
+.skin-diary .who-name { font-size: 23px; }
+.skin-diary .who-lvl { color: var(--c-accent); }
+.skin-diary .mono { border: 0; box-shadow: inset 0 0 0 1px rgba(80, 52, 28, .4); color: var(--c-ink); }
+
+/* ── Вкладки: кожаные плитки на столе под страницей, бронзовый значок и подпись. Открытая — красная кожа. ── */
+.skin-diary .tabbar {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+  padding: 4px calc(var(--safe-r) + 6px) calc(var(--safe-b) + 4px) calc(var(--safe-l) + 6px);
+  border-top: 0;
+}
+.skin-diary .tabbar .tab[hidden] { display: none; }
+.skin-diary .tabbar .tab {
+  height: 100%;
+  max-height: 74px;
+  min-height: 46px;
+  align-content: center;
+  gap: 1px;
+  padding: 4px 2px;
+  border-radius: 7px;
+  background: url('img/leather.webp') center / 100% 100% no-repeat;
+  color: #e0bf86;
+}
+.skin-diary .tabbar .tab.is-on { background-image: url('img/leather-red.webp'); color: #f8e2b8; }
+.skin-diary .tab.is-on::after { display: none; }
+.skin-diary .tab-ic {
+  width: clamp(20px, 6.2vw, 28px); height: clamp(20px, 6.2vw, 28px);
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .55));
+}
+.skin-diary .tab-n {
+  display: block;
+  font: 500 calc(clamp(8px, 2.35vw, 10.5px) * var(--tab-fit, 1))/1.1 var(--f-text);
+  letter-spacing: -.02em;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .6);
+}
+
+/* ── Кнопки и карточки на бумаге: тонкая рамка тушью, без стекла ── */
+.skin-diary .go, .skin-diary .menu-go { background: var(--go-bg); color: var(--go-ink); }
+
+/* ── «Персонаж»: шапка страницы ── */
+.char { gap: var(--gap); --f-text: var(--f-diary); --f-num: var(--f-diary); }
+.ch-top {
+  grid-template-columns: minmax(92px, 31%) minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
+}
+.ch-pic {
+  position: relative;
+  min-height: 0;
+  border: 1px solid rgba(80, 52, 28, .45);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 3px rgba(250, 240, 215, .5), inset 0 0 0 4px rgba(80, 52, 28, .3);
+  background: radial-gradient(70% 60% at 50% 40%, rgba(255, 250, 235, .5), rgba(200, 175, 135, .25));
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  margin-bottom: 4px;
+}
+.ch-face { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; position: absolute; inset: 0; }
+.ch-mono { font: 700 clamp(44px, 14vw, 60px)/1 var(--f-title); color: rgba(60, 38, 20, .55); margin-bottom: 18px; }
+/* щит «Класс доспеха» отдельным значком поверх правого нижнего угла портрета */
+.ch-pic .vit-ac {
+  position: absolute;
+  right: -10px; bottom: -6px;
+  width: clamp(54px, 16vw, 66px);
+  aspect-ratio: 297 / 360;
+  padding: 0 0 9% !important;
+  border: 0; border-radius: 0; box-shadow: none;
+  background: url('img/shield.webp') center / contain no-repeat;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  color: #f3e6cc;
+  filter: drop-shadow(0 2px 2px rgba(30, 15, 5, .45));
+}
+.ch-pic .vit-ac .tile-l { color: #e9dcc0; font: 500 clamp(6.5px, 1.9vw, 8px)/1.05 var(--f-text); text-align: center; width: 64%; }
+.ch-pic .vit-ac .tile-v b { color: #fff4de; font: 700 clamp(17px, 5.2vw, 22px)/1 var(--f-num); }
+
+.ch-right { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.char .ch-who { appearance: none; border: 0; background: none; padding: 0 22px 0 0; text-align: left; min-width: 0; overflow: hidden; }
+.char .ch-name { font: 700 calc(clamp(19px, 6vw, 25px) * var(--who-fit, 1))/1.15 var(--f-title); color: var(--c-ink); white-space: nowrap; }
+.char .ch-name, .char .ch-sub { width: max-content; max-width: none; }
+.ch-sub { font: 400 calc(clamp(9.5px, 2.8vw, 11.5px) * var(--who-fit, 1))/1.2 var(--f-text); color: var(--c-ink-soft); margin-top: 1px; white-space: nowrap; }
+
+/* хиты: сургучное сердце и полоса в бронзовой рамке, число внутри */
+.char .vit-hp {
+  position: relative;
+  display: flex !important; flex-direction: row !important; align-items: center;
+  padding: 0 !important; min-height: 24px;
+  border: 0 !important; background: none !important; box-shadow: none !important;
+}
+.char .hp-seal {
+  position: relative; z-index: 1;
+  flex: none; width: 31px; height: 28px; margin-right: -11px;
+  background: url('img/seal-heart.webp') center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(40, 10, 5, .45));
+}
+.char .vit-hp .hp-bar {
+  position: relative; flex: 1; height: 22px; margin: 0; border-radius: 2px; overflow: hidden;
+  background: var(--hp-track);
+  box-shadow: inset 0 0 0 2px #7a5a33, inset 0 0 0 3px rgba(20, 10, 5, .6);
+}
+.char .vit-hp .hp-fill { position: absolute; inset: 3px auto 3px 3px; max-width: calc(100% - 6px); border-radius: 1px; background: var(--c-hp); }
+.char .vit-hp .tile-v {
+  position: relative; height: 100%; justify-content: center; align-items: center; gap: 5px; padding-left: 12px;
+  color: #fbeedd; text-shadow: 0 1px 1px rgba(0, 0, 0, .6);
+}
+.char .vit-hp .tile-v .tile-l { color: #f4e2c6; font: 500 12px/1 var(--f-text); }
+.char .vit-hp .tile-v b { color: #fff5e3; font: 700 15px/1 var(--f-num); }
+.char .vit-hp .tile-v small { color: #f4e2c6; font: 500 12px/1 var(--f-num); }
+
+/* три плитки: значок гравюрой, подпись, число */
+.ch-right .vit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; flex: 1; min-height: 0; }
+.ch-right .vit .tile {
+  align-items: center; justify-content: center; text-align: center; gap: 1px;
+  padding: 19px 2px 2px;
+  flex-direction: column-reverse !important;
+  background: url('img/init.webp') center 3px / auto 16px no-repeat, var(--card-bg);
+  min-height: 0;
+}
+.ch-right .vit .tile { background-blend-mode: normal; }
+.ch-right .vit-speed { background-image: url('img/speed.webp'), var(--card-bg) !important; }
+.ch-right .vit-pb { background-image: url('img/pb.webp'), var(--card-bg) !important; }
+.ch-right .vit .tile-l { font: 500 calc(clamp(8px, 2.35vw, 10px) * var(--tl-fit, 1))/1.05 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
+.ch-right .vit .tile-v { justify-content: center; gap: 3px; }
+.ch-right .vit .tile-v b { font: 700 clamp(14px, 4.2vw, 17px)/1 var(--f-num); }
+.ch-right .vit .tile-v small { font: 500 clamp(9px, 2.6vw, 11px)/1 var(--f-text); }
+.ch-right .head-menu { align-self: flex-end; }
+
+/* ── шесть характеристик строками реестра ── */
+.char .abs {
+  --fs-skl: clamp(10px, 2.62vw, 11px);
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(6, minmax(0, auto));
+  gap: 3px;
+  min-height: 0;
+}
+.char .ab {
+  display: grid;
+  grid-template-columns: minmax(0, 49%) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 7px;
+  padding: 0 6px 0 4px;
+  border-radius: 3px;
+  background: var(--card-bg);
+  text-align: left;
+}
+.ab-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 5px; min-width: 0; height: 100%; }
+.ab-score {
+  display: grid; place-items: center;
+  width: clamp(32px, 9.6vw, 40px); aspect-ratio: 1;
+  background: url('img/seal.webp') center / contain no-repeat;
+  color: #fbecd5; font: 700 clamp(14px, 4.4vw, 18px)/1 var(--f-num);
+  text-shadow: 0 1px 1px rgba(40, 8, 4, .7);
+  filter: drop-shadow(0 1px 1px rgba(60, 15, 8, .35));
+  padding-bottom: 1px;
+}
+.ab-nm { min-width: 0; display: grid; gap: 1px; }
+.char .ab-n { font: 700 calc(var(--fs-ab) * var(--ab-fit, 1))/1.1 var(--f-title); color: var(--c-ink); white-space: nowrap; }
+.char .ab-mod { font: 700 clamp(14px, 4.2vw, 17px)/1 var(--f-num); color: var(--c-ink); }
+.ab-pic { width: clamp(20px, 6vw, 30px); height: clamp(26px, 8.5vw, 38px); background: center / contain no-repeat; opacity: .92; }
+.ab-pic-str { background-image: url('img/ab-str.webp'); }
+.ab-pic-dex { background-image: url('img/ab-dex.webp'); }
+.ab-pic-con { background-image: url('img/ab-con.webp'); }
+.ab-pic-int { background-image: url('img/ab-int.webp'); }
+.ab-pic-wis { background-image: url('img/ab-wis.webp'); }
+.ab-pic-cha { background-image: url('img/ab-cha.webp'); }
+.char .ab-sk {
+  align-self: stretch; align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0; padding: 1px 0 1px 7px;
+  border-left: 1px solid rgba(80, 52, 28, .35);
+  min-width: 0;
+}
+.char .ab-skl, .ab-save {
+  display: flex; align-items: center; gap: 3px;
+  font: 400 calc(var(--fs-skl) * var(--sk-fit, 1))/1.07 var(--f-text);
+  color: var(--c-ink); white-space: nowrap;
+}
+.ab-save { color: var(--c-accent); font-weight: 500; }
+.ab-save > *, .char .ab-skl > * { min-width: 0; }
+.char .ab-skl .prof, .ab-save .prof { flex: none; width: 5px; height: 5px; border: 0; border-radius: 50%; background: transparent; }
+.char .ab-skl.is-prof .prof, .ab-save .prof { background: var(--c-accent); }
+.sk-ic { flex: none; width: 1.25em; height: 1em; background: center / contain no-repeat; }
+.ab-svn, .char .ab-skn { flex: none; }
+/* пунктир-«отточие» между названием и прибавкой, как в реестре */
+.ab-dot { flex: 1 1 0; min-width: 6px; align-self: flex-end; margin: 0 1px .3em; border-bottom: 1.5px dotted rgba(70, 45, 25, .38); }
+.char .ab-skl b, .ab-save b { flex: none; font-weight: 600; color: var(--c-ink); }
+.char .ab-skl.is-prof b { color: var(--c-accent); }
+.char .ab-none { color: var(--c-ink-soft); text-align: left; font-style: italic; }
+.sk-athletics { background-image: url('img/sk-athletics.webp'); }
+.sk-acrobatics { background-image: url('img/sk-acrobatics.webp'); }
+.sk-sleight { background-image: url('img/sk-sleight.webp'); }
+.sk-stealth { background-image: url('img/sk-stealth.webp'); }
+.sk-arcana { background-image: url('img/sk-arcana.webp'); }
+.sk-history { background-image: url('img/sk-history.webp'); }
+.sk-investigation { background-image: url('img/sk-investigation.webp'); }
+.sk-nature { background-image: url('img/sk-nature.webp'); }
+.sk-religion { background-image: url('img/sk-religion.webp'); }
+.sk-animals { background-image: url('img/sk-animals.webp'); }
+.sk-insight { background-image: url('img/sk-insight.webp'); }
+.sk-medicine { background-image: url('img/sk-medicine.webp'); }
+.sk-perception { background-image: url('img/sk-perception.webp'); }
+.sk-survival { background-image: url('img/sk-survival.webp'); }
+.sk-deception { background-image: url('img/sk-deception.webp'); }
+.sk-intimidation { background-image: url('img/sk-intimidation.webp'); }
+.sk-performance { background-image: url('img/sk-performance.webp'); }
+.sk-persuasion { background-image: url('img/sk-persuasion.webp'); }
+
+/* ── плашки (магия и ресурсы), отдых, состояния ── */
+.char .res { display: flex; gap: 4px; }
+.char .res > * { flex: 1 1 0; min-width: 0; }
+.char .res > .mag { flex: none; }
+.char .res-b, .char .chip { padding: 2px 6px; min-height: 30px; gap: 4px; }
+.char .mag { flex-direction: column; align-items: stretch; justify-content: center; gap: 1px; }
+.mag-l { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.char .chip-v { color: var(--c-accent); font: 700 clamp(10.5px, 3vw, 12px)/1.05 var(--f-num); }
+.char .chip-l { font: 500 clamp(8px, 2.3vw, 9.5px)/1.08 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
+.char .res-ic { display: none; }
+.char .res-n { font: 500 calc(clamp(8px, 2.3vw, 9.5px) * var(--res-fit, 1))/1.08 var(--f-text); }
+.char .pips { gap: 2px; margin-top: 2px; flex-wrap: nowrap; }
+.char .pip { width: 7px; height: 7px; flex: none; }
+.ab-hd { display: flex; align-items: center; gap: 5px; font: 400 calc(var(--fs-skl) * var(--sk-fit, 1))/1.1 var(--f-text); color: var(--c-ink); white-space: nowrap; }
+.ab-hd .pips { margin: 0; flex-wrap: nowrap; }
+.char .rest { grid-template-columns: auto minmax(0, 1fr); gap: 6px; }
+.char .rest-b { min-height: 32px; padding: 3px 12px 3px 6px; font: 600 14px/1 var(--f-text); }
+.char .rest-ic { display: none; }
+.char .rest-b::before { content: ''; width: 34px; height: 26px; background: url('img/rest-short.webp') center / contain no-repeat; }
+.char .cond-all { min-height: 32px; padding: 3px 9px; }
+.char .cond-ic { color: var(--c-accent); }
+/* включённые состояния встают на место слова «Состояния»: значок остаётся, список виден целиком */
+.char .cond-all.has-on .cond-l { display: none; }
+.char .cond-on { line-height: 1.1; }
+
+/* ── шторка снизу: лист бумаги ── */
+.skin-diary .drawer { background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
+.skin-diary .mode-b.is-on { color: var(--mode-on-ink) !important; }
+
+/* ── Широкий экран (≥820): стол без картинки, страница дневника по центру (ширина телефона), вкладки над ней ── */
+@media (min-width: 820px) {
+  .skin-diary::before { left: 0; width: 100%; height: 100%; background: radial-gradient(60% 80% at 50% 40%, #4a3322, #23170f); }
+  .skin-diary { --page-l: 22px; --page-r: 22px; grid-template-rows: auto auto minmax(0, 1fr); padding-top: calc(var(--safe-t) + 8px); }
+  .skin-diary > .sheet-head { grid-row: 1; width: min(100% - 24px, 1150px); margin: 0 auto; }
+  .skin-diary > .tabbar { grid-row: 2; grid-template-columns: repeat(auto-fit, minmax(0, 110px)); justify-content: center; padding: 4px 12px 8px; }
+  .skin-diary > .sheet-pane { grid-row: 3; width: min(100% - 24px, 1150px); margin: 0 auto 12px; padding: 14px 22px; background: url('img/paper.webp') center / 300px auto, #e6d3ae; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); border-radius: 3px; }
+  .skin-diary > .sheet-pane[data-tab="char"] { width: min(100%, 560px); }
+  .skin-diary .sheet-head { color: #f3e3c6; }
+  .skin-diary .sheet-head .who-name { color: #f6e8cf; }
+  .skin-diary .sheet-head .who-sub { color: #d8c3a0; }
+  .skin-diary .tabbar .tab { max-height: 60px; min-height: 52px; display: grid; }
+  .char { display: flex; max-width: none; }
+  .char .abs { grid-template-columns: 1fr; grid-template-rows: repeat(6, minmax(0, auto)); }
+  .char .res, .char .rest { grid-column: auto; grid-row: auto; }
+}
+
+/* ── Узкий телефон (<380): левая часть строки характеристики уже, навыкам больше места ── */
+@media (max-width: 379px) {
+  .skin-diary { --page-l: 21px; }
+  .char .ab { grid-template-columns: minmax(0, 46%) minmax(0, 1fr); column-gap: 5px; }
+  .char .ab-sk { padding-left: 5px; }
+}
+
+/* ── Низкий экран (≤700): всё чуть плотнее ── */
+@media (max-height: 700px) and (max-width: 819px) {
+  .ch-pic { min-height: 104px; }
+  .ch-right { gap: 3px; }
+  .ch-right .vit .tile { min-height: 54px; }
+  .ch-name { font-size: clamp(20px, 6vw, 24px); }
+  .char .abs { gap: 3px; }
+  .char .ab { padding-top: 2px; padding-bottom: 2px; }
+  .ab-score { width: clamp(32px, 9.6vw, 40px); }
+  .char .ab-skl, .char .ab-save, .char .ab-hd { line-height: 1.03; }
+}

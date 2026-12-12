@@ -8,7 +8,7 @@ import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, say, sayMarked } from './parts.js';
+import { el, btn, say, sayMarked, modeRow } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -916,7 +916,7 @@ export function noLine(ctx, out, no, again) {
         'turn.start': ['Мой ход', () => { ctx.play({ t: 'turn.start' }); ctx.redraw(); again(); }],
         'fight.end': ['Бой закончился', () => { ctx.play({ t: 'fight.end' }); ctx.redraw(); again(); }],
         'item.wear': ['Открыть «Экипировку»', () => ctx.go('gear')],
-        bag: ['Открыть «Инвентарь»', () => ctx.go('bag')],
+        bag: ['Открыть «Предметы»', () => ctx.go('bag')],
         'rest.long': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
         cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
         'form.leave': ['Вернуть свой облик', () => { const r = ctx.play({ t: 'form.leave' }); if (r.no) {
@@ -1067,20 +1067,7 @@ function atkSheet(ctx, a) {
         },
     });
 }
-export function modeRow(ctx, redo) {
-    const mode = el('div', 'row mode ft-mode');
-    mode.setAttribute('role', 'radiogroup');
-    for (const [v, n] of ([[0, 'Обычный'], [1, 'Преимущество'], [-1, 'Помеха']])) {
-        const b = btn('mode-b', () => { ctx.setAdv(v); redo(); });
-        b.textContent = n;
-        b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', String(ctx.adv === v));
-        if (ctx.adv === v)
-            b.classList.add('is-on');
-        mode.append(b);
-    }
-    return mode;
-}
+export { modeRow };
 function foeLine(ctx) {
     var _a;
     const id = pickedFoe(ctx);
@@ -2003,13 +1990,15 @@ export function fitBlocks(side, blocks) {
         }
         blocks.forEach((b, i) => fill(b, rows[i] * cols));
         const over = () => blocks.reduce((s, b) => s + b.block.offsetHeight, 0) + 8 * (blocks.length - 1) > side.clientHeight + 0.5;
-        for (let i = blocks.length - 1; i >= 0 && over();) {
-            if (rows[i] > 1) {
-                rows[i]--;
-                fill(blocks[i], rows[i] * cols);
-            }
-            else
-                i--;
+        while (over()) {
+            let k = -1;
+            for (let i = blocks.length - 1; i >= 0; i--)
+                if (rows[i] > 1 && (k < 0 || rows[i] > rows[k]))
+                    k = i;
+            if (k < 0)
+                break;
+            rows[k]--;
+            fill(blocks[k], rows[k] * cols);
         }
         const left = side.clientHeight - blocks.reduce((s, b) => s + b.block.offsetHeight, 0) - 8 * (blocks.length - 1);
         const n = rows.reduce((a, b) => a + b, 0);
