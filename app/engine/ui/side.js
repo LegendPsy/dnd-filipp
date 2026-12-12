@@ -8,7 +8,6 @@ import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF } from './words.js';
 import { el, btn, modeRow, rerollOffer, addOffer, diceText } from './tabs/parts.js';
 import { formNow } from './form.js';
-import { historySheet } from './history.js';
 
 /** Умения «на броски» из правил: преимущество на к20, кость к броску, переброс проваленного. */
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'adv-roll', 'other-roll', 'check', 'save'];
@@ -18,10 +17,12 @@ const WHEN_TEXT = /** @type {Record<string, string>} */ ({
 });
 
 /**
+ * Усиления бросков героя. now: включается кнопкой сейчас (даёт преимущество); иначе само предложит себя после броска.
+ * Умение вещи подписано именем вещи («Зелье скорости»), а не действием («Выпить»).
  * @param {any} rules @param {any} sheet
- * @returns {Array<{id: string, n: string, when: string, left?: number, max?: number, now: boolean}>}
+ * @returns {Array<{id: string, n: string, when: string, left?: number, max?: number, now: boolean, item: boolean}>}
  */
-function rollActs(rules, sheet) {
+export function rollActs(rules, sheet) {
   const out = [];
   for (const a of sheet.acts || []) {
     const def = rules.acts?.get?.(a.id)?.a;
@@ -30,9 +31,10 @@ function rollActs(rules, sheet) {
     const when = /** @type {string[]} */ ([]).concat(def.when ?? []).find((w) => ROLL_WHEN.includes(w));
     if (!advMod && def.hook !== 'add-to-roll' && !when) continue;
     const res = sheet.res?.[a.res || a.id];
+    const item = a.src?.kind === 'item';
     out.push({
-      id: a.id, n: def.n || a.src?.n || a.id, when: when ? WHEN_TEXT[when] : advMod ? 'преимущество' : 'кость к броску',
-      left: res?.left, max: res?.max, now: advMod && !when,
+      id: a.id, n: (item ? a.src.n : def.n) || def.n || a.src?.n || a.id, when: when ? WHEN_TEXT[when] : advMod ? 'преимущество' : 'кость к броску',
+      left: res?.left, max: res?.max, now: advMod && !when, item,
     });
   }
   return out;
@@ -40,6 +42,11 @@ function rollActs(rules, sheet) {
 
 /**
  * Подключить шторку к листу (слой; жест — swipe.js). Возвращает {open, close, get isOpen}.
+ * Раскладка (Алексей 2026-12-12): всё помещается на экран без прокрутки. Наверху Инициатива и режим броска,
+ * ниже шесть блоков характеристик (кнопка с названием — проверка, рядом спасбросок, под ними навыки; нечётный
+ * последний навык во всю ширину блока). Усиления бросков — отдельный светящийся блок: влезает — под бросками,
+ * не влезает — на второй странице той же шторки, а его шапка выглядывает снизу первой; страницы листаются
+ * одним движением (прилипание прокрутки).
  * @param {HTMLElement} app корень листа (.sheet)
  * @param {any} ctx
  */
@@ -51,26 +58,40 @@ export function mountSide(app, ctx) {
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Все броски');
   const body = el('div', 'side-body');
-  panel.append(body, el('i', 'side-spine'));
+  // итог броска и предложения умений (переброс, кость): плашка поверх верха шторки, только после броска
+  const float = el('div', 'side-float');
+  const result = el('div', 'side-out');
+  result.setAttribute('aria-live', 'polite');
+  const offer = el('div', 'rr-box side-offer');
+  float.append(result, offer);
+  float.addEventListener('click', (e) => {
+    if (/** @type {HTMLElement} */ (e.target).closest('button')) return;
+    float.classList.remove('is-on');
+  });
+  panel.append(body, float, el('i', 'side-spine'));
   layer.append(dim, panel);
   app.append(layer);
 
   let open = false;
+  const clearOut = () => { result.replaceChildren(); offer.replaceChildren(); float.classList.remove('is-on'); };
   const close = () => {
     if (!open) return;
     open = false;
     layer.classList.remove('is-open');
-    setTimeout(() => { if (!open) { layer.hidden = true; body.replaceChildren(); } }, 260);
+    setTimeout(() => { if (!open) { layer.hidden = true; body.replaceChildren(); clearOut(); } }, 260);
   };
   const show = () => {
+    clearOut();
     draw();
     layer.hidden = false;
     open = true;
-    fit();
-    document.fonts?.ready.then(() => { if (open) fit(); });
+    layout();
+    document.fonts?.ready.then(() => { if (open) layout(); });
     requestAnimationFrame(() => requestAnimationFrame(() => { if (open) layer.classList.add('is-open'); }));
   };
   dim.addEventListener('click', close);
+  addEventListener('resize', () => { if (open) layout(); });
+  body.addEventListener('scroll', () => body.classList.toggle('is-p2', body.scrollTop > 40), { passive: true });
 
   /** Длинное название навыка («Проницательность») уменьшается само, пока не встанет рядом с числом; слова не режем. */
   const fit = () => {
@@ -81,10 +102,26 @@ export function mountSide(app, ctx) {
       b.classList.remove('is-wide');
       const over = () => t.getBoundingClientRect().right > v.getBoundingClientRect().left - 3;
       let px = parseFloat(getComputedStyle(t).fontSize);
-      while (over() && px > 11.5) { px -= 0.5; t.style.fontSize = px + 'px'; }
-      // не встало и мелким шрифтом — кнопка во всю ширину, шрифт обычный
+      while (over() && px > 11) { px -= 0.5; t.style.fontSize = px + 'px'; }
+      // не встало и мелким шрифтом — кнопка во всю ширину блока, шрифт обычный
       if (over()) { t.style.fontSize = ''; b.classList.add('is-wide'); }
     }
+  };
+
+  /** Одна страница, если всё влезает; иначе две: усиления уезжают на вторую. */
+  const layout = () => {
+    const p1 = body.querySelector('.side-p1'), p2 = body.querySelector('.side-p2'), boost = body.querySelector('.side-boost');
+    panel.classList.remove('is-two');
+    body.classList.remove('is-p2');
+    body.scrollTop = 0;
+    if (boost && p1) p1.append(boost);
+    fit();
+    if (boost && p2 && body.scrollHeight > body.clientHeight + 1) {
+      panel.classList.add('is-two');
+      p2.append(boost);
+      fit();
+    }
+    panel.dataset.pages = panel.classList.contains('is-two') ? '2' : '1';
     panel.dataset.fit = '1';
   };
 
@@ -94,40 +131,28 @@ export function mountSide(app, ctx) {
     const n = f ? f : s;
     panel.classList.toggle('is-form', !!f);
     body.replaceChildren();
+    const p1 = el('div', 'side-page side-p1');
+    const p2 = el('div', 'side-page side-p2');
+    body.append(p1, p2);
 
-    // шапка: свой лист или лист облика
-    const head = el('header', 'side-head');
+    // в облике зверя — строка облика: числа и броски зверя
     if (f) {
-      const pic = el('i', `side-pic bst-${ctx.hero.state?.form?.id}`);
+      const fh = el('div', 'side-form');
+      fh.append(el('i', `side-pic bst-${ctx.hero.state?.form?.id}`));
       const t = el('div', 'side-t');
-      t.append(el('h2', 'side-title', f.n), el('div', 'side-sub', 'Ты в облике: броски зверя'));
-      head.append(pic, t);
-    } else {
-      const t = el('div', 'side-t');
-      t.append(el('h2', 'side-title', 'Все броски'), el('div', 'side-sub', ctx.hero.who?.name || ''));
-      // история бросков (идея 3): в шапке справа, высоту списка не отнимает
-      const hist = btn('side-hist', () => { close(); historySheet(ctx); });
-      hist.textContent = 'История';
-      hist.setAttribute('aria-label', 'История бросков');
-      head.append(t, hist);
+      t.append(el('b', 'side-title', f.n), el('span', 'side-sub', 'броски зверя; за себя — выйти из облика в окне «Бой»'));
+      fh.append(t);
+      p1.append(fh);
     }
-    body.append(head);
-    body.append(modeRow(ctx, () => { draw(); fit(); }));
-
-    // итог броска наверху, под ним предложения умений (переброс, кость)
-    const result = el('div', 'side-out');
-    result.setAttribute('aria-live', 'polite');
-    const offer = el('div', 'rr-box side-offer');
 
     /** @param {string} name @param {any} cmd @param {HTMLElement} b */
     const roll = (name, cmd, b) => {
       const insp = ctx.ui.insp && !ctx.hero.house?.rules?.insp_any && (cmd.t === 'roll.check' || cmd.t === 'roll.save') ? { insp: true } : {};
       const res = ctx.play({ ...cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp });
       if (!res.no && insp.insp) ctx.ui.insp = false;
-      result.replaceChildren();
-      offer.replaceChildren();
+      clearOut();
       for (const x of body.querySelectorAll('.is-rolled')) x.classList.remove('is-rolled');
-      if (res.no) { result.append(el('span', 'roll-no', res.no.n)); return; }
+      if (res.no) { result.append(el('span', 'roll-no', res.no.n)); float.classList.add('is-on'); return; }
       const ev = res.events.find((/** @type {any} */ e) => e.t === 'roll');
       if (!ev) return;
       b.classList.add('is-rolled');
@@ -137,33 +162,40 @@ export function mountSide(app, ctx) {
         rerollOffer(ctx, offer, ev.id, t);
         addOffer(ctx, offer, ev.id, t);
       }
+      float.classList.add('is-on');
     };
-    /** @param {string} cls @param {string} name @param {number} v @param {any} cmd @param {number} [prof] */
-    const rb = (cls, name, v, cmd, prof) => {
-      const b = btn('side-r ' + cls, () => roll(name, cmd, b));
+    /**
+     * @param {string} cls @param {string} label @param {number} v @param {any} cmd
+     * @param {number} [prof] @param {string} [out] подпись итога, если не совпадает с надписью
+     */
+    const rb = (cls, label, v, cmd, prof, out) => {
+      const b = btn('side-r ' + cls, () => roll(out || label, cmd, b));
       const nm = el('span', 'side-r-n');
       if (prof !== undefined) nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
-      nm.append(el('span', 'side-r-t', name));
+      nm.append(el('span', 'side-r-t', label));
       b.append(nm, el('b', 'side-r-v', signed(v)));
       return b;
     };
-    body.append(result, offer);
 
+    // строка наверху: Инициатива одной кнопкой и режим броска
     const init = f ? f.mod.dex + (s.init - s.mod.dex) : s.init;
-    const top = el('div', 'side-row');
-    top.append(rb('is-init', 'Инициатива', init, { t: 'roll.init' }));
-    body.append(top);
+    const top = el('div', 'side-top');
+    top.append(rb('is-init', 'Инициатива', init, { t: 'roll.init' }), modeRow(ctx, () => { draw(); layout(); }));
+    p1.append(top);
 
     for (const ab of ABILITIES) {
       const box = el('section', 'side-ab');
       box.dataset.ab = ab;
-      const hd = el('div', 'side-ab-h');
-      hd.append(el('b', 'side-ab-score', String(n.scores[ab])), el('span', 'side-ab-n', ABILITY_NAMES[ab]));
-      box.append(hd);
       const grid = el('div', 'side-grid');
       const check = f ? f.mod[ab] + ((s.checks?.[ab] ?? s.mod[ab]) - s.mod[ab]) : s.checks?.[ab] ?? s.mod[ab];
-      grid.append(rb('is-check', 'Проверка', check, { t: 'roll.check', ab }));
-      grid.append(rb('is-save', 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0));
+      const name = ABILITY_NAMES[ab];
+      const chk = rb('is-check', name, check, { t: 'roll.check', ab }, undefined, `Проверка: ${name}`);
+      chk.setAttribute('aria-label', `Проверка: ${name} ${signed(check)}`);
+      chk.dataset.score = String(n.scores[ab]);
+      grid.append(chk);
+      const sv = rb('is-save', 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
+      sv.setAttribute('aria-label', `Спасбросок: ${name} ${signed(n.saves[ab].v)}`);
+      grid.append(sv);
       for (const [id, x] of Object.entries(SKILLS)) {
         if (x.ab !== ab) continue;
         const k = n.skills[id];
@@ -172,40 +204,65 @@ export function mountSide(app, ctx) {
         b.setAttribute('aria-label', `${x.n} (${ABILITY_OF[ab]}) ${signed(k.v)}`);
         grid.append(b);
       }
+      // свободное место делится между блоками по числу строк: кнопки ровно выше на любом телефоне
+      const rows = Math.ceil(grid.children.length / 2);
+      box.style.flexGrow = String(rows);
+      box.style.maxHeight = rows * 46 + 'px';
       box.append(grid);
-      body.append(box);
+      p1.append(box);
     }
 
-    // умения, которые меняют броски: те, что дают преимущество сейчас, — кнопкой; «после провала» — подсказкой,
-    // их предложение само появится под проваленным броском
+    // усиления бросков: свой вид; «сейчас» — кнопкой, «после провала» — пунктиром, предложат себя сами под броском
     const acts = rollActs(ctx.rules, s);
     if (acts.length) {
-      const sec = el('section', 'side-acts');
-      sec.append(el('h3', 'side-h', 'Умения на броски'));
-      for (const a of acts) {
-        const left = a.left !== undefined ? ` · осталось ${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
-        if (a.now) {
-          const b = btn('side-act', () => {
-            const r = ctx.play({ t: 'use', act: a.id });
-            if (r.no) { b.replaceWith(el('p', 'roll-no', r.no.n)); return; }
-            ctx.redraw();
-            draw();
-            fit();
-          });
-          b.dataset.act = a.id;
-          b.append(el('b', '', a.n), el('span', '', `${a.when}${left}`));
-          if (a.left === 0) b.disabled = true;
-          sec.append(b);
-        } else {
-          const p = el('div', 'side-act is-info');
-          p.dataset.act = a.id;
-          p.append(el('b', '', a.n), el('span', '', `${a.when}${left}`));
-          sec.append(p);
+      const boost = el('section', 'side-boost');
+      const hd = el('div', 'side-bh');
+      const nNow = acts.filter((a) => a.now).length;
+      const go = btn('side-go', () => {
+        const at2 = body.classList.contains('is-p2');
+        /** @type {HTMLElement} */ (body.querySelector(at2 ? '.side-p1' : '.side-p2')).scrollIntoView({ behavior: 'smooth' });
+      });
+      go.append(el('i', ''), el('span', 'side-go-1', 'Открыть'), el('span', 'side-go-2', 'Назад'));
+      hd.append(el('b', 'side-bt', 'Усиления бросков'), el('span', 'side-bn', String(acts.length)), go);
+      hd.addEventListener('click', (e) => {
+        if (/** @type {HTMLElement} */ (e.target).closest('button') || !panel.classList.contains('is-two') || body.classList.contains('is-p2')) return;
+        /** @type {HTMLElement} */ (body.querySelector('.side-p2')).scrollIntoView({ behavior: 'smooth' });
+      });
+      boost.append(hd);
+      /** @param {string} title @param {typeof acts} list */
+      const group = (title, list) => {
+        if (!list.length) return;
+        const g = el('div', 'side-pills');
+        for (const a of list) {
+          const left = a.left !== undefined ? `${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
+          if (a.now) {
+            const b = btn('side-act', () => {
+              const r = ctx.play({ t: 'use', act: a.id });
+              if (r.no) { clearOut(); result.append(el('span', 'roll-no', r.no.n)); float.classList.add('is-on'); return; }
+              ctx.redraw();
+              draw();
+              layout();
+            });
+            b.dataset.act = a.id;
+            b.append(el('b', '', a.n));
+            if (left) b.append(el('span', '', left));
+            if (a.left === 0) b.disabled = true;
+            g.append(b);
+          } else {
+            const p = el('div', 'side-act is-info');
+            p.dataset.act = a.id;
+            p.append(el('b', '', a.n), el('span', '', `${a.when}${left ? ` · ${left}` : ''}`));
+            g.append(p);
+          }
         }
-      }
-      body.append(sec);
+        boost.append(el('div', 'side-lab', title), g);
+      };
+      group('Умения', acts.filter((a) => a.now && !a.item));
+      group('Предметы', acts.filter((a) => a.now && a.item));
+      group('Сами предложат себя после броска', acts.filter((a) => !a.now));
+      boost.dataset.now = String(nNow);
+      p1.append(boost);
     }
-    if (f) body.append(el('p', 'side-note', 'Чтобы бросить за себя, вернись в свой облик (окно «Бой»).'));
   }
 
   return { open: show, close, get isOpen() { return open; } };

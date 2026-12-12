@@ -89,7 +89,7 @@
 }
 .skin-glass .go, .skin-glass .menu-go { background: var(--go-bg); color: var(--go-ink); border-radius: 12px; }
 /* монета: круг, фиолетовое стекло, латунный ободок, число с засечками */
-.skin-glass .ab-score, .skin-glass .talk .tk-row-v, .skin-glass .fd-atk-hit, .skin-glass .side-ab-score {
+.skin-glass .ab-score, .skin-glass .talk .tk-row-v, .skin-glass .fd-atk-hit {
   border-radius: 50%; background: var(--coin-bg); box-shadow: var(--coin-ring);
   color: var(--c-accent); font-family: var(--f-num); font-weight: 600;
 }
