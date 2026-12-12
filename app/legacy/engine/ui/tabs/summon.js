@@ -6,7 +6,7 @@ import { featTexts, featText, optionTexts } from '../../../texts/ru/features/ind
 import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
 import { dice } from './bag.js';
-import { turnRow, vitRow, fitBlocks, askNeed, askThen, noLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, } from './fight.js';
+import { fightHead, fitBlocks, askNeed, askThen, noLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, } from './fight.js';
 const TURN_WORDS = {
     'after-me': 'ходит сразу после вас',
     'own-init': 'ходит в свою очередь инициативы',
@@ -21,7 +21,7 @@ export function mountSummon(pane, ctx) {
     const box = el('div', 'fight summon');
     pane.append(box);
     const main = el('div', 'ft-main');
-    main.append(turnRow(ctx), vitRow(ctx));
+    main.append(fightHead(ctx));
     const side = el('div', 'ft-side');
     const near = nearBlock(ctx);
     const call = callBlock(ctx);

@@ -13,7 +13,7 @@ import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, say, sayMarked, modeRow } from './parts.js';
+import { el, btn, say, sayMarked, modeRow, heroPic } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 
@@ -50,10 +50,12 @@ export function mountFight(pane, ctx) {
   const box = el('div', 'fight');
   pane.append(box);
   const main = el('div', 'ft-main');
-  main.append(turnRow(ctx), foesRow(ctx));
+  // шапка листа боя (образец 3-бой-итог-3): портрет со щитом и отменой, хиты сердцем, раунд, монеты хода.
+  // Строки целей здесь нет: цели живут на «Поле боя» (слова Алексея 2026-12-11).
+  main.append(fightHead(ctx));
   const fr = formRow(ctx);
   if (fr) main.append(fr);
-  main.append(vitRow(ctx));
+  main.append(nowTile(ctx));
   const side = el('div', 'ft-side');
   const atk = attacksBlock(ctx);
   const more = moreBlock(ctx);
@@ -134,6 +136,45 @@ export function turnRow(ctx) {
   if (!ctx.canUndo) undo.classList.add('is-quiet');
   row.append(pill, help, undo);
   return row;
+}
+
+/** Шапка окна «Бой»: портрет (щит класса доспеха и отмена на углах), хиты, строка раунда, три монеты хода. @param {any} ctx */
+export function fightHead(ctx) {
+  const ts = turnState(ctx);
+  const top = el('div', 'ft-head');
+  const pic = heroPic(ctx);
+  const undo = btn('ft-ic ft-undo', () => undoSheet(ctx));
+  undo.setAttribute('aria-label', 'Отменить последнее');
+  if (!ctx.canUndo) undo.classList.add('is-quiet');
+  pic.append(acTile(ctx), undo);
+  const r = el('div', 'ft-head-r');
+  const line = el('div', 'ft-top');
+  const pill = btn('ft-turn', () => turnSheet(ctx));
+  const t = el('span', 'ft-turn-t');
+  if (!ts) {
+    pill.classList.add('is-idle');
+    t.append(el('span', 'ft-turn-n', 'Начать бой'), el('span', 'ft-turn-h', 'бой не идёт'));
+  } else {
+    pill.classList.toggle('is-me', ts.me);
+    t.append(el('span', 'ft-turn-n', ts.round ? `Раунд ${ts.round}` : 'Бой начался'), el('span', 'ft-turn-h', ts.me ? 'ваш ход' : 'ходят другие'));
+  }
+  pill.append(t);
+  const help = btn('ft-ic ft-help', () => helpSheet(ctx));
+  help.setAttribute('aria-label', 'Справка');
+  help.append(el('b', '', '?'));
+  line.append(pill, help);
+  // монеты: лицо — можно, оборот — потрачено; вне боя все лицом
+  const gems = el('div', 'ft-gems ft-coins');
+  for (const k of ['action', 'bonus', 'reaction']) {
+    const g = btn('ft-gem', () => turnSheet(ctx));
+    g.dataset.gem = k;
+    g.append(/** @type {HTMLElement} */ (costSign(k)));
+    if (ts && !/** @type {any} */ (ts)[k]) g.classList.add('is-spent');
+    gems.append(g);
+  }
+  r.append(hpTile(ctx), line, gems);
+  top.append(pic, r);
+  return top;
 }
 
 /** Шторка хода: начать бой, мой ход, закончить ход, бой закончился. @param {any} ctx @param {string} [note] @param {any[]} [after] что можно в начале хода */
@@ -422,13 +463,19 @@ function foeSheet(ctx, id, note) {
 
 /** Хиты, класс доспеха и «действует сейчас». */
 export function vitRow(ctx) {
-  const s = ctx.sheet;
   const row = el('div', 'row ft-vit');
+  row.append(hpTile(ctx), acTile(ctx), nowTile(ctx));
+  return row;
+}
+
+/** Плитка хитов: нажатие — ранили или вылечили; при 0 — спасброски от смерти. @param {any} ctx */
+function hpTile(ctx) {
+  const s = ctx.sheet;
   // в облике зверя урон сначала снимает хиты зверя: на плитке они, свои — мелко под ними
   const form = formNow(ctx);
   const hp = form ? form.hp : s.hp;
   const hpT = btn('tile ft-hp', () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death'));
-  hpT.append(el('span', 'tile-l', form ? 'Хиты зверя' : 'Хиты'));
+  hpT.append(el('i', 'ft-heart'), el('span', 'tile-l', form ? 'Хиты зверя' : 'Хиты'));
   const v = el('span', 'tile-v');
   v.append(el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}`));
   if (hp.temp) v.append(el('small', 'ft-temp', `+${hp.temp}`));
@@ -443,6 +490,13 @@ export function vitRow(ctx) {
     hpT.classList.add('is-zero');
     hpT.append(deathPips(s.death), el('span', 'ft-hp-h', 'спасбросок от смерти'));
   }
+  return hpT;
+}
+
+/** Плитка класса доспеха (в облике — зверя). @param {any} ctx */
+function acTile(ctx) {
+  const s = ctx.sheet;
+  const form = formNow(ctx);
   const acV = form ? form.ac : s.ac;
   const ac = btn('tile ft-ac', () => ctx.drawer.show({
     title: 'Класс доспеха', sub: `${acV}`,
@@ -455,8 +509,7 @@ export function vitRow(ctx) {
   const av = el('span', 'tile-v');
   av.append(el('b', '', `${acV}`));
   ac.append(av);
-  row.append(hpT, ac, nowTile(ctx));
-  return row;
+  return ac;
 }
 
 /** Ромбы спасбросков от смерти: три успеха, три провала. @param {{ok:number, fail:number}} d */
@@ -1786,6 +1839,22 @@ function footRow(ctx) {
   b.append(t, el('span', 'ft-basic-more', 'все ›'));
   if (!costOpen(ctx, 'action')) b.classList.add('is-spent');
   row.append(b);
+  // «Закончить ход» прямо на листе, когда идёт ваш ход
+  const ts = turnState(ctx);
+  /** @type {HTMLElement | null} */
+  let end = null;
+  if (ts?.me) {
+    const e = end = btn('ft-basic ft-end', () => {
+      // есть что сделать перед концом хода (Дух-защитник) — сначала шторка хода
+      if (offers(ctx.hero, { t: 'turn-end' }, ctx.rules).list.length) { turnSheet(ctx); return; }
+      const r = ctx.play({ t: 'turn.end' });
+      ctx.redraw();
+      if (r.no) turnSheet(ctx, r.no.n);
+    });
+    const et = el('span', 'ft-basic-t');
+    et.append(el('span', 'ft-basic-n', 'Закончить ход'));
+    e.append(et);
+  }
   // «Случилось рядом»: только если у героя есть ответ на что-то вокруг (союзника атакуют, кто-то колдует)
   const around = moments(ctx.hero, ctx.rules);
   if (around.length) {
@@ -1796,8 +1865,10 @@ function footRow(ctx) {
     mt.append(el('span', 'ft-basic-n', 'Случилось рядом'), el('span', 'ft-basic-h', around.flatMap((x) => x.names).filter((v, i, a) => a.indexOf(v) === i).join(', ')));
     m.append(mt, el('span', 'ft-basic-more', '›'));
     row.append(m);
-    row.classList.add('is-two');
   }
+  if (end) row.append(end);
+  row.style.setProperty('--ft-foot-n', String(row.children.length));
+  if (row.children.length > 1) row.classList.add('is-two');
   return row;
 }
 

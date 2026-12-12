@@ -12,7 +12,7 @@ import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceFeatText } from '../../../texts/ru/races/index.js';
 import { icon } from '../icons.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
-import { el, btn, say, sayMarked, rollSheet, fitLabels } from './parts.js';
+import { el, btn, say, sayMarked, rollSheet, fitLabels, heroPic, modeRow } from './parts.js';
 
 /** Навыки разговора в порядке важности: что на уме у собеседника, потом как на него повлиять. */
 const TALK_SKILLS = [
@@ -40,18 +40,13 @@ export function mountTalk(pane, ctx) {
   const box = el('div', 'talk');
   pane.append(box);
 
-  // 1. Режим броска: тот же, что на «Персонаже».
-  const mode = el('div', 'row mode');
-  mode.setAttribute('role', 'radiogroup');
-  for (const [v, n] of /** @type {[number, string][]} */ ([[0, 'Обычный'], [1, 'Преимущество'], [-1, 'Помеха']])) {
-    const b = btn('mode-b', () => ctx.setAdv(v));
-    b.textContent = n;
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(ctx.adv === v));
-    if (ctx.adv === v) b.classList.add('is-on');
-    mode.append(b);
-  }
-  box.append(mode);
+  // 1. Шапка страницы: портрет, имя и режим броска (общий для всего листа).
+  const top = el('div', 'tk-top');
+  const right = el('div', 'tk-top-r');
+  right.append(el('div', 'ch-name', ctx.hero.who?.name || 'Герой'), modeRow(ctx, () => ctx.redraw()));
+  top.append(heroPic(ctx), right);
+  box.append(top);
+  fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - 22);
 
   // 2. Навыки разговора и пассивная проницательность: одна карточка, по строке на навык.
   const sk = el('div', 'tk-skills');
@@ -61,7 +56,7 @@ export function mountTalk(pane, ctx) {
     body: (b) => say(b, `Работает без броска. Когда вы не ищете ложь нарочно, мастер сравнивает с этим числом Обман собеседника: если его Обман ниже, вы замечаете неладное.\nОткуда: 10 + Проницательность ${signed(s.skills.insight.v)}${s.passive.insight - 10 - s.skills.insight.v ? `, прочее ${signed(s.passive.insight - 10 - s.skills.insight.v)}` : ''}.`),
   }));
   pas.dataset.skill = 'passive-insight';
-  pas.append(el('i', 'tk-eye'), rowText('Чутьё на ложь', 'без броска, всегда'), el('b', 'tk-row-v', `${s.passive.insight}`));
+  pas.append(el('b', 'tk-row-v', `${s.passive.insight}`), el('i', 'tk-eye'), rowText('Чутьё на ложь'), el('i', 'tk-pic tk-pic-lie'));
   sk.append(pas);
   box.append(sk);
   // Имена навыков одним размером: «Проницательность» на узком телефоне не вылезает из строки.
@@ -93,14 +88,16 @@ function skillRow(ctx, x) {
     rows: [{ n: `Бросить: ${def.n}`, v: sk.v, prof: sk.prof, cmd: { t: 'roll.check', ab: def.ab, skill: x.id } }],
   }));
   b.dataset.skill = x.id;
-  b.append(el('i', 'prof prof-' + String(sk.prof).replace('.', '_')), rowText(def.n, x.hint), el('b', 'tk-row-v', signed(sk.v)));
+  // восковая печать с прибавкой, отметка владения, имя, рисунок навыка (пояснения убраны, слова Алексея 2026-12-11)
+  b.append(el('b', 'tk-row-v', signed(sk.v)), el('i', 'prof prof-' + String(sk.prof).replace('.', '_')), rowText(def.n), el('i', 'tk-pic sk-' + x.id));
   return b;
 }
 
-/** Имя и подпись строки. @param {string} n @param {string} h */
+/** Имя строки (подпись под именем — только если дана). @param {string} n @param {string} [h] */
 function rowText(n, h) {
   const t = el('span', 'tk-row-t');
-  t.append(el('span', 'tk-row-n', n), el('span', 'tk-row-h', h));
+  t.append(el('span', 'tk-row-n', n));
+  if (h) t.append(el('span', 'tk-row-h', h));
   return t;
 }
 

@@ -90,10 +90,13 @@ export function mountBag(pane, ctx) {
   const box = el('div', 'bag');
   pane.append(box);
 
+  // образец 6-предметы-итог: табличка, кошелёк с монетами и «Положить находку», ниже груз тонкой строкой
   const top = el('div', 'bg-top');
   const sums = el('div', 'row bg-sums');
-  sums.append(moneyTile(ctx), loadTile(ctx));
-  top.append(sums);
+  const add = btn('bg-add', () => addSheet(ctx));
+  add.append(el('span', 'bg-add-plus', '+'), el('span', 'bg-add-t', 'Положить находку'));
+  sums.append(moneyTile(ctx), add);
+  top.append(el('h2', 'bg-plaque', 'Предметы'), sums, loadTile(ctx));
   const need = compNeeds(ctx);
   if (need.length) top.append(compTile(ctx, need));
   box.append(top);
@@ -102,9 +105,6 @@ export function mountBag(pane, ctx) {
   const head = el('div', 'bg-lhead');
   const count = (ctx.hero.bag?.items || []).length;
   head.append(el('h2', 'bg-title', `В сумке · ${count} ${plural(count, 'вещь', 'вещи', 'вещей')}`));
-  const add = btn('bg-add', () => addSheet(ctx));
-  add.append(el('span', 'bg-add-plus', '+'), 'Добавить вещь');
-  head.append(add);
   const scroll = el('div', 'bg-scroll');
   fillList(ctx, scroll);
   list.append(head, scroll);
@@ -169,12 +169,18 @@ const inCopper = (money) => Object.entries(money || {}).reduce((s, [k, v]) => s 
 function moneyTile(ctx) {
   const money = ctx.hero.bag?.money || {};
   const b = btn('bg-sum bg-money', () => moneySheet(ctx));
-  b.append(el('span', 'bg-sum-l', 'Деньги'));
-  const v = el('span', 'bg-sum-v');
-  v.append(el('b', '', num(money.gp || 0)), el('small', '', plural(money.gp || 0, 'золотая', 'золотые', 'золотых')));
-  b.append(v);
-  const rest = ['pp', 'ep', 'sp', 'cp'].filter((k) => money[k]).map((k) => coins(money[k], k));
-  b.append(el('span', 'bg-sum-h', rest.length ? rest.join(', ') : 'других монет нет'));
+  b.setAttribute('aria-label', 'Деньги');
+  b.append(el('i', 'bg-purse'));
+  // золото, серебро, медь монетами; платина и электрум, если есть, строкой под ними
+  for (const [k, n] of [['gp', 'Золото'], ['sp', 'Серебро'], ['cp', 'Медь']]) {
+    const c = el('span', 'bg-cn bg-cn-' + k);
+    const t = el('span', 'bg-cn-t');
+    t.append(el('small', '', n), el('b', '', num(money[k] || 0)));
+    c.append(el('i', 'bg-cn-ic'), t);
+    b.append(c);
+  }
+  const rest = ['pp', 'ep'].filter((k) => money[k]).map((k) => coins(money[k], k));
+  if (rest.length) b.append(el('span', 'bg-sum-h', rest.join(', ')));
   return b;
 }
 
@@ -356,7 +362,7 @@ function compSheet(ctx) {
 function fillList(ctx, scroll) {
   const items = ctx.hero.bag?.items || [];
   if (!items.length) {
-    scroll.append(el('p', 'bg-empty', 'Сумка пуста. Нажмите «Добавить вещь».'));
+    scroll.append(el('p', 'bg-empty', 'Сумка пуста. Нажмите «Положить находку».'));
     return;
   }
   for (const g of GROUPS) {
@@ -375,17 +381,30 @@ function itemRow(ctx, it) {
   const rec = recOf(ctx, it);
   const b = btn('bg-it', () => itemSheet(ctx, it.uid));
   b.dataset.uid = it.uid;
+  // общий значок по виду вещи (один на все мечи, один на все зелья): отдельных рисунков вещей нет
+  b.append(el('i', 'bg-ic it-' + iconOf(it, rec)));
   const t = el('span', 'bg-it-t');
   t.append(el('span', 'bg-it-n', nameOf(ctx, it)));
   const tag = tagOf(ctx, it, rec);
   if (tag) t.append(el('span', 'bg-it-h', tag));
   b.append(t);
   const side = el('span', 'bg-it-side');
-  if ((it.n ?? 1) > 1) side.append(el('b', 'bg-it-q', `× ${num(it.n)}`));
+  side.append(el('b', 'bg-it-q', num(it.n ?? 1)));
+  if (it.hid) b.classList.add('is-hid');
   const w = weightOf(ctx, it);
   if (w) side.append(el('small', 'bg-it-w', pounds(w)));
   b.append(side);
   return b;
+}
+
+/** Какой общий значок у вещи. @param {any} it @param {any} rec */
+function iconOf(it, rec) {
+  if (it.hid) return 'chest';
+  if (!rec) return 'pack';
+  if (rec.weapon && rec.cat !== 'staff') return rec.weapon.range && rec.weapon.range !== 'melee' ? 'bow' : 'sword';
+  if (/clothes/.test(rec.id)) return 'clothes';
+  const k = { armor: 'armor', shield: 'shield', ammo: 'ammo', potion: 'potion', focus: 'focus', tool: 'tool', pack: 'pack', trade: 'chest', gem: 'gem', art: 'art', trinket: 'trinket', wondrous: 'wondrous', rod: 'rod', wand: 'wand', ring: 'ring', staff: 'staff', scroll: 'scroll', gear: 'gear' };
+  return /** @type {Record<string,string>} */ (k)[rec.cat] || 'pack';
 }
 
 /** Короткая подпись под названием. @param {any} ctx @param {any} it @param {any} rec */

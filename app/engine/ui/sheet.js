@@ -142,7 +142,8 @@ export function mountSheet(root, opts) {
 
   function draw() {
     sheet = derive(j.hero, rules);
-    const own = tabNow() === 'char';
+    // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
+    const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag'].includes(tabNow());
     if (own) head.replaceChildren();
     else {
       drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
@@ -159,7 +160,6 @@ export function mountSheet(root, opts) {
     }
     const t = TABS.find((x) => x.id === tab) || TABS[0];
     pane.dataset.tab = t.id;
-    // «Персонаж» рисует свою шапку страницы (портрет, имя, хиты), общая шапка там не нужна
     app.dataset.tab = t.id;
     head.hidden = own;
     pane.replaceChildren();

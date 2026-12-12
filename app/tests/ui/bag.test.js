@@ -107,7 +107,7 @@ test('инвентарь: шторка вещи, число, набор, пок�
   assert.match(await page.textContent('.drawer-body') || '', /Цена.*1 золотая за 20 штук/);
   await page.click('.bg-count .bg-step:first-of-type');
   await page.waitForFunction(() => document.querySelector('.bg-count-v')?.textContent === '10');
-  assert.match(await page.textContent('.bg-it[data-uid="t2"]') || '', /× 10/);
+  assert.equal((await page.textContent('.bg-it[data-uid="t2"] .bg-it-q'))?.trim(), '10');
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
 
