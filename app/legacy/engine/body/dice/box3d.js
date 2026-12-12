@@ -15,7 +15,7 @@ export function createTray3d(canvas, opts = {}) {
         throw new Error('Нет WebGL2');
     const rand = (_a = opts.rand) !== null && _a !== void 0 ? _a : Math.random;
     const roll = (_b = opts.roll) !== null && _b !== void 0 ? _b : ((n) => rollDie(n));
-    let tiltDeg = (_c = opts.tilt) !== null && _c !== void 0 ? _c : 9;
+    let tiltDeg = (_c = opts.tilt) !== null && _c !== void 0 ? _c : 0;
     const T = (_d = opts.rim) !== null && _d !== void 0 ? _d : 20;
     let H = (_e = opts.height) !== null && _e !== void 0 ? _e : 40;
     let W = 0;

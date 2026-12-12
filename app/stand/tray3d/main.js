@@ -11,7 +11,7 @@ addEventListener('unhandledrejection', (e) => (status.textContent = 'Ошибк�
 
 let seed = Number(q.get('seed') ?? NaN);
 const rand = Number.isFinite(seed) ? () => ((seed = (seed * 48271) % 2147483647) / 2147483647) : Math.random;
-const tilt = Number(q.get('tilt') ?? 9);
+const tilt = Number(q.get('tilt') ?? 0);
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('tray'));
 const img = '../../skins/diary/img/';
 const tray = createTray3d(canvas, {

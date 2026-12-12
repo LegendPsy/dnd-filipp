@@ -77,7 +77,7 @@ export function createTray3d(canvas, opts = {}) {
   if (!gl) throw new Error('Нет WebGL2');
   const rand = opts.rand ?? Math.random;
   const roll = opts.roll ?? ((n) => rollDie(n));
-  let tiltDeg = opts.tilt ?? 9;
+  let tiltDeg = opts.tilt ?? 0;
   const T = opts.rim ?? 20;
   /** высота борта: чуть выше кубика, как у настоящего лотка (ставится по ширине в resize) */
   let H = opts.height ?? 40;

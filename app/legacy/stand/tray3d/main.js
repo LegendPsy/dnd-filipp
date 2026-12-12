@@ -9,7 +9,7 @@ addEventListener('error', (e) => (status.textContent = 'Ошибка: ' + e.mess
 addEventListener('unhandledrejection', (e) => { var _a, _b; return (status.textContent = 'Ошибка: ' + ((_b = (_a = e.reason) === null || _a === void 0 ? void 0 : _a.message) !== null && _b !== void 0 ? _b : e.reason)); });
 let seed = Number((_a = q.get('seed')) !== null && _a !== void 0 ? _a : NaN);
 const rand = Number.isFinite(seed) ? () => ((seed = (seed * 48271) % 2147483647) / 2147483647) : Math.random;
-const tilt = Number((_b = q.get('tilt')) !== null && _b !== void 0 ? _b : 9);
+const tilt = Number((_b = q.get('tilt')) !== null && _b !== void 0 ? _b : 0);
 const canvas = (document.getElementById('tray'));
 const img = '../../skins/diary/img/';
 const tray = createTray3d(canvas, {
