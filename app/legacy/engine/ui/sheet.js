@@ -110,7 +110,7 @@ export function mountSheet(root, opts) {
     function draw() {
         var _a;
         sheet = derive(j.hero, rules);
-        const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag'].includes(tabNow());
+        const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear'].includes(tabNow());
         if (own)
             head.replaceChildren();
         else {

@@ -143,7 +143,7 @@ export function mountSheet(root, opts) {
   function draw() {
     sheet = derive(j.hero, rules);
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
-    const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag'].includes(tabNow());
+    const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear'].includes(tabNow());
     if (own) head.replaceChildren();
     else {
       drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));

@@ -34,7 +34,7 @@ export function mountCreate(root, opts) {
     const scrollAt = {};
     root.replaceChildren();
     root.classList.add('is-sheet');
-    const app = el('div', 'sheet make');
+    const app = el('div', 'sheet make skin-diary make-diary');
     const head = el('header', 'mk-head');
     const body = el('div', 'mk-body');
     const foot = el('footer', 'mk-foot');
@@ -391,6 +391,11 @@ export function mountCreate(root, opts) {
                 lines.textContent = a.s;
             else if (q.kind === 'gen')
                 lines.textContent = o.why || '';
+            const ic = q.kind === 'class' ? `cls-${o.id}` : q.kind === 'race' ? `rc-${o.id}` : q.kind === 'race-sub' ? `rc-${d.race} rc-${d.race}--${o.id}` : '';
+            if (ic) {
+                row.classList.add('has-ic');
+                pick.append(el('i', 'mk-ic ' + ic));
+            }
             pick.append(el('span', 'mk-mark'), t);
             if (lines.textContent)
                 pick.append(lines);
