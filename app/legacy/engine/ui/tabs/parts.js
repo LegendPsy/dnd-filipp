@@ -95,7 +95,7 @@ export function rollSheet(ctx, spec) {
         },
     });
 }
-function rerollOffer(ctx, box, roll, t = 'fail-save') {
+export function rerollOffer(ctx, box, roll, t = 'fail-save') {
     var _a, _b;
     box.replaceChildren();
     const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => { var _a, _b; return o.kind === 'act' && o.can && o.cost === 'free' && !((_b = (_a = o.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll); });
@@ -116,7 +116,7 @@ function rerollOffer(ctx, box, roll, t = 'fail-save') {
         box.append(b);
     }
 }
-function addOffer(ctx, box, roll, t) {
+export function addOffer(ctx, box, roll, t) {
     const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => { var _a, _b; return o.can && ((_b = (_a = o.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll) === roll; });
     for (const o of list) {
         const b = btn('cond-b rr-go', () => {
@@ -134,7 +134,7 @@ function addOffer(ctx, box, roll, t) {
         box.append(b);
     }
 }
-function diceText(ev) {
+export function diceText(ev) {
     const used = ev.dice.filter((d) => !d.off).map((d) => d.v);
     const off = ev.dice.filter((d) => d.off).map((d) => d.v);
     return `к20: ${used.join(', ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}`;
