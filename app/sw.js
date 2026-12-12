@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'aa6bbedfc0a0';
+const VERSION = 'f09b1c121536';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -79,7 +79,7 @@ const FILES = {
  "engine/create/scores.js": "10b78fcf38b64fcc",
  "engine/create/steps.js": "f58a892b2394226f",
  "engine/format/check.js": "7f56bcb158d9f4cf",
- "engine/format/dict.js": "8f0dfbc623569886",
+ "engine/format/dict.js": "4443066636a0507d",
  "engine/format/formula.js": "09cdbcb7e91c0436",
  "engine/format/hero.js": "76fe37bc18134d0a",
  "engine/format/messages.js": "887f6ea72b376721",
@@ -87,11 +87,11 @@ const FILES = {
  "engine/fx/status.js": "a33141dfcbdc837d",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "9fa4b99a1ae66442",
+ "engine/shell/loadmap.js": "a8aae38992146bc6",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "f241039c7d0eed64",
+ "engine/shell/version.js": "36994556e98a2d96",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -149,7 +149,7 @@ const FILES = {
  "rules/2014/backgrounds/phb.js": "7fa9eb223db38fe2",
  "rules/2014/backgrounds/scag.js": "a8c09584c9f2d394",
  "rules/2014/backgrounds/vehicles.js": "2bffc845931483b7",
- "rules/2014/campaigns.js": "218e641efc944c99",
+ "rules/2014/campaigns.js": "db8e6ff62580d7e1",
  "rules/2014/classes/artificer/class.js": "28a9c7ecba198192",
  "rules/2014/classes/artificer/index.js": "80ee4ec7c2e906dd",
  "rules/2014/classes/artificer/parts.js": "ed8857967542444e",
@@ -242,7 +242,7 @@ const FILES = {
  "rules/2014/items/armor.js": "5f016482b4b70fea",
  "rules/2014/items/boxes.js": "356f71919e88eb0e",
  "rules/2014/items/buttons.js": "e33d851bf0717e70",
- "rules/2014/items/campaign.js": "c9a53fde86692b2b",
+ "rules/2014/items/campaign.js": "cef220890cf771b9",
  "rules/2014/items/gear-more.js": "a7495307e0677f7c",
  "rules/2014/items/gear.js": "13a5932e630a7239",
  "rules/2014/items/index.js": "93d26d5c84c29dad",
