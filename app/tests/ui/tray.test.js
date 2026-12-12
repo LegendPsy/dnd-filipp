@@ -100,8 +100,27 @@ test('окно бросков: нажатие без смахивания — р
   await waitReady(page);
   await rollAthletics(page);
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.dice.every((/** @type {any} */ d) => d.state === 'hand'), null, { timeout: 8000 });
+  // подкинутый кубик падает с весом: доска вздрагивает, из-под него выдувает светлую пыль (Алексей 2026-12-12)
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    w.seen = { z: 0, shake: 0, dust: 0 };
+    const f = () => {
+      const t = w.APP_TRAY;
+      for (const d of t.dice) w.seen.z = Math.max(w.seen.z, d.z);
+      w.seen.shake = Math.min(w.seen.shake, t.shake.peak);
+      w.seen.dust = Math.max(w.seen.dust, t.shake.dust);
+      requestAnimationFrame(f);
+    };
+    f();
+  });
   await page.locator('.tray-cv').click();
   await page.locator('.tray-sum.is-shown').waitFor({ timeout: 15000 });
+  const seen = await page.evaluate(() => /** @type {any} */ (window).seen);
+  assert.ok(seen.z > 80, 'кубик подпрыгнул: ' + JSON.stringify(seen));
+  assert.ok(seen.shake < -1, 'доска вздрогнула: ' + JSON.stringify(seen));
+  assert.ok(seen.dust > 0, 'из-под кубика выдуло пыль: ' + JSON.stringify(seen));
+  // пыль осела и растаяла, доска стоит на месте
+  await page.waitForFunction(() => { const s = /** @type {any} */ (window).APP_TRAY.shake; return s.dust === 0 && s.z === 0; }, null, { timeout: 8000 });
   const lay = await page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice);
   assert.ok(lay.every((/** @type {any} */ d) => d.state === 'rest' && d.shown === d.value), JSON.stringify(lay));
   // окно закрыто нажатием мимо лотка
@@ -152,6 +171,45 @@ test('окно бросков: горсть урона (8к6, к100, к4) — к
     assert.ok(lay.every((/** @type {any} */ d) => d.shown === d.value), JSON.stringify(lay));
   }
   await page.screenshot({ path: join(OUT_DIR, 'tray-many.png') });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('лоток: тяжесть удара по виду кубика — к20 трясёт доску и пылит, к6 без тряски и с меньшей пылью, к4 без всего', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/tray3d/?clock=manual&seed=7');
+  await page.waitForFunction(() => /** @type {any} */ (window).tray);
+  /** @param {number} sides */
+  const toss = (sides) => page.evaluate((n) => {
+    const t = /** @type {any} */ (window).tray;
+    t.clear();
+    t.hold({ dice: [{ sides: n, value: 1 }], ready: true });
+    t.advance(50);
+    const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('tray'));
+    const r = cv.getBoundingClientRect();
+    const p = t.screenOf(0);
+    const ev = (/** @type {string} */ type) => cv.dispatchEvent(new PointerEvent(type, { pointerId: 1, bubbles: true, clientX: r.left + p[0], clientY: r.top + p[1] }));
+    ev('pointerdown');
+    ev('pointerup');
+    let z = 0, peak = 0, dust = 0;
+    for (let i = 0; i < 400 && (t.busy || i < 10); i++) {
+      t.advance(1000 / 60);
+      z = Math.max(z, t.dice[0].z);
+      peak = Math.min(peak, t.shake.peak);
+      dust = Math.max(dust, t.shake.dust);
+    }
+    return { z, peak, dust, shown: t.dice[0].shown };
+  }, sides);
+  const d20 = await toss(20);
+  assert.ok(d20.z > 80 && d20.peak < -1 && d20.dust > 0, 'к20: ' + JSON.stringify(d20));
+  // к6: подпрыгнул, доска не вздрогнула, пыли меньше, чем у к20
+  const d6 = await toss(6);
+  assert.ok(d6.z > 60 && d6.peak === 0 && d6.dust > 0 && d6.dust < d20.dust && d6.shown === 1, 'к6: ' + JSON.stringify(d6));
+  // к4: подпрыгнул, ни дрожи, ни пыли
+  const d4 = await toss(4);
+  assert.ok(d4.z > 60 && d4.peak === 0 && d4.dust === 0 && d4.shown === 1, 'к4: ' + JSON.stringify(d4));
   assert.deepEqual(errors, []);
   await ctx.close();
 });

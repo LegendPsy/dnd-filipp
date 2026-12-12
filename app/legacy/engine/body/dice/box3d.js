@@ -8,6 +8,21 @@ const FPS = 1 / (DT * REC);
 const HAND_Z = 44;
 const PRE = 0.09;
 const GRAV = 5200;
+const TOSS_R = 1.9;
+const TOSS_MIN = 70;
+const AIR_ROOM = 0.6;
+const DUST_J = 380;
+const DUST_MAX = 96;
+const HEFT = {
+    d20: { shake: 1, dust: 1 },
+    d12: { shake: 0.75, dust: 0.8 },
+    d10: { shake: 0.5, dust: 0.6 },
+    d10t: { shake: 0.5, dust: 0.6 },
+    d10u: { shake: 0.5, dust: 0.6 },
+    d8: { shake: 0.3, dust: 0.45 },
+    d6: { shake: 0, dust: 0.33 },
+    d4: { shake: 0, dust: 0 },
+};
 export function createTray3d(canvas, opts = {}) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const gl = (canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true }));
@@ -105,7 +120,34 @@ export function createTray3d(canvas, opts = {}) {
   void main(){ gl_Position = uLVP * uModel * vec4(aPos,1.0); }`;
     const SFS = `#version 300 es
   precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }`;
+    const DVS = `#version 300 es
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec2 aSA;
+  uniform mat4 uVP; uniform float uPx;
+  out float vA;
+  void main(){ vA = aSA.y; gl_Position = uVP * vec4(aPos,1.0); gl_PointSize = aSA.x * uPx; }`;
+    const DFS = `#version 300 es
+  precision mediump float;
+  in float vA; out vec4 o;
+  void main(){
+    vec2 q = gl_PointCoord * 2.0 - 1.0;
+    float a = (1.0 - smoothstep(0.15, 1.0, dot(q, q))) * vA;
+    o = vec4(vec3(0.94, 0.90, 0.83), a);
+  }`;
     const prog = link(gl, VS, FS);
+    const dprog = link(gl, DVS, DFS);
+    const DU = uniforms(gl, dprog, ['uVP', 'uPx']);
+    const dustBuf = gl.createBuffer();
+    const dustData = new Float32Array(DUST_MAX * 5);
+    const dustVao = (gl.createVertexArray());
+    gl.bindVertexArray(dustVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, dustBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, dustData.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+    gl.bindVertexArray(null);
     const sprog = link(gl, SVS, SFS);
     const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uArena', 'uTexel', 'uRimH']);
     const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
@@ -513,6 +555,29 @@ export function createTray3d(canvas, opts = {}) {
         wake();
         return { done };
     }
+    function launchFor(group, a, path, lift) {
+        const cx = Math.cos(a);
+        const cy = Math.sin(a);
+        let room = Infinity;
+        for (const d of group) {
+            const tx = cx > 1e-6 ? (A.x1 - d.r - d.x) / cx : cx < -1e-6 ? (A.x0 + d.r - d.x) / cx : Infinity;
+            const ty = cy > 1e-6 ? (A.y1 - d.r - d.y) / cy : cy < -1e-6 ? (A.y0 + d.r - d.y) / cy : Infinity;
+            room = Math.min(room, Math.max(0, tx), Math.max(0, ty));
+        }
+        const z0 = group.reduce((m, d) => Math.max(m, d.z - d.zRest), 0);
+        for (let h = lift;; h *= 0.75) {
+            const vz = Math.sqrt(2 * GRAV * h);
+            const fall = Math.sqrt(2 * GRAV * (h + z0));
+            const T = (vz + fall) / GRAV;
+            const sp = clamp(path / (0.2 + 0.0047 * h), 60, 1500);
+            if (sp * T <= room * AIR_ROOM || h < 14) {
+                if (sp * T > room * AIR_ROOM) {
+                    return { sp: clamp(path * 2.9, 120, 1300), vz: 60 };
+                }
+                return { sp, vz };
+            }
+        }
+    }
     function throwHeld(moved) {
         var _a, _b, _c, _d;
         if (!held)
@@ -536,35 +601,52 @@ export function createTray3d(canvas, opts = {}) {
             gy += d.y / group.length;
         }
         const travel = Math.max(120, Math.hypot((A.x0 + A.x1) / 2 - gx, (A.y0 + A.y1) / 2 - gy));
-        const base = clamp(travel * 2.9, 350, 1300);
-        if (sp < 150 || moved < 8) {
-            const a = Math.atan2((A.y0 + A.y1) / 2 - gy, (A.x0 + A.x1) / 2 - gx) + (rand() - 0.5) * 0.5;
-            sp = base * (0.88 + 0.24 * rand());
-            vx = Math.cos(a) * sp;
-            vy = Math.sin(a) * sp;
+        const tap = sp < 150 || moved < 8;
+        let a;
+        let path;
+        let lift;
+        const r = group.reduce((m, d) => Math.max(m, d.r), 0);
+        if (tap) {
+            a = Math.atan2((A.y0 + A.y1) / 2 - gy, (A.x0 + A.x1) / 2 - gx) + (rand() - 0.5) * 0.5;
+            path = travel * (0.5 + 0.15 * rand());
+            lift = Math.max(TOSS_MIN, r * TOSS_R) * (0.9 + 0.2 * rand());
         }
         else {
             const k = clamp(sp / 900, 0.75, 1.35);
-            vx = (vx / sp) * base * k;
-            vy = (vy / sp) * base * k;
-            sp = base * k;
+            a = Math.atan2(vy, vx);
+            path = travel * k * 0.85;
+            lift = clamp(r * (0.6 + 0.9 * (k - 0.75) / 0.6), 22, r * 1.6);
         }
+        {
+            const ix = (A.x1 - A.x0) * 0.24;
+            const iy = (A.y1 - A.y0) * 0.2;
+            const ca = Math.cos(a);
+            const sa = Math.sin(a);
+            const tx = ca > 1e-6 ? (A.x1 - ix - gx) / ca : ca < -1e-6 ? (A.x0 + ix - gx) / ca : Infinity;
+            const ty = sa > 1e-6 ? (A.y1 - iy - gy) / sa : sa < -1e-6 ? (A.y0 + iy - gy) / sa : Infinity;
+            path = Math.min(path, Math.max(r * 2, Math.min(tx, ty)));
+        }
+        const L = launchFor(group, a, path, lift);
+        vx = Math.cos(a) * L.sp;
+        vy = Math.sin(a) * L.sp;
+        sp = L.sp;
         let pre = 0.08;
         for (const d of group) {
             const room = Math.min(vx > 0 ? A.x1 - d.r - d.x : d.x - A.x0 - d.r, vy > 0 ? A.y1 - d.r - d.y : d.y - A.y0 - d.r);
             pre = Math.min(pre, Math.max(0.015, room / (sp * 1.2)));
         }
-        const vz = 60 + 0.04 * sp;
+        const vz = L.vz;
+        const tumble = tap ? 15 + 7 * rand() : 8 + 0.01 * sp + 6 * rand();
         const mk = (d, k) => {
             var _a, _b;
             const ux = vx * k;
             const uy = vy * k;
-            const s = spinFor(ux, uy, d.r, 6 + 0.01 * sp + 6 * rand());
+            const s = spinFor(ux, uy, d.r, tumble);
             const w0 = (_b = (_a = d.hand) === null || _a === void 0 ? void 0 : _a.w) !== null && _b !== void 0 ? _b : [0, 0, 0];
             const x = clamp(d.x + ux * pre, A.x0 + d.r, A.x1 - d.r);
             const y = clamp(d.y + uy * pre, A.y0 + d.r, A.y1 - d.r);
             const z = Math.max(d.zRest + 6, d.z + vz * pre - 0.5 * GRAV * pre * pre);
-            return ({ shape: d.shape, r: d.r, x: [x, y, z], v: [ux, uy, vz], q: matToQuat(d.M), w: [s[0] + w0[0] * 0.6, s[1] + w0[1] * 0.6, s[2] + w0[2] * 0.6] });
+            return ({ shape: d.shape, r: d.r, x: [x, y, z], v: [ux, uy, vz], q: matToQuat(d.M), w: [s[0] + w0[0] * 0.3, s[1] + w0[1] * 0.3, s[2] + w0[2] * 0.3] });
         };
         const ks = group.map(() => 0.9 + 0.2 * rand());
         const pd = group.map((d, i) => {
@@ -586,7 +668,7 @@ export function createTray3d(canvas, opts = {}) {
     function start(made, planner, pre, vis = false) {
         let resolve = () => { };
         const done = (new Promise((r) => (resolve = r)));
-        const fl = { planner, plan: null, dice: made, t: pre ? -PRE : 0, pre, vis, resolve };
+        const fl = { planner, plan: null, dice: made, t: pre ? -PRE : 0, pre, vis, imp: 0, dust: made.map(() => 0), resolve };
         made.forEach((d, i) => {
             d.fl = fl;
             d.fi = i;
@@ -702,13 +784,23 @@ export function createTray3d(canvas, opts = {}) {
             vy *= 2000 / sp;
             sp = 2000;
         }
+        let vz;
         if (sp < 150) {
             const a = rand() * Math.PI * 2;
-            vx = Math.cos(a) * 90;
-            vy = Math.sin(a) * 90;
-            sp = 90;
+            const L = launchFor([d], a, 50 + 40 * rand(), Math.max(TOSS_MIN, d.r * TOSS_R) * 0.8);
+            vx = Math.cos(a) * L.sp;
+            vy = Math.sin(a) * L.sp;
+            sp = L.sp;
+            vz = L.vz;
         }
-        const vz = 60 + 0.04 * sp;
+        else {
+            const a = Math.atan2(vy, vx);
+            const lift = clamp(d.r * (0.5 + sp / 1400), 22, d.r * 1.6);
+            const L = launchFor([d], a, sp / 2.9 + sp * 0.2, lift);
+            vz = L.vz;
+            if (L.vz <= 60)
+                vz = 60 + 0.04 * sp;
+        }
         const value = roll(d.shape.id === 'd10t' || d.shape.id === 'd10u' ? 10 : d.shape.sides);
         d.value = value;
         const x = clamp(d.x, A.x0 + d.r, A.x1 - d.r);
@@ -717,8 +809,8 @@ export function createTray3d(canvas, opts = {}) {
         const z = Math.max(d.z, d.zRest + 6);
         const w0 = h.w;
         const mk = () => {
-            const s = spinFor(vx, vy, d.r, 6 + 0.01 * sp + 6 * rand());
-            return ({ shape: d.shape, r: d.r, x: [x, y, z], v: [vx, vy, vz], q, w: [s[0] + w0[0] * 0.6, s[1] + w0[1] * 0.6, s[2] + w0[2] * 0.6] });
+            const s = spinFor(vx, vy, d.r, 8 + 0.01 * sp + 6 * rand());
+            return ({ shape: d.shape, r: d.r, x: [x, y, z], v: [vx, vy, vz], q, w: [s[0] + w0[0] * 0.3, s[1] + w0[1] * 0.3, s[2] + w0[2] * 0.3] });
         };
         d.hand = null;
         const planner = new Planner({ arena: { ...A }, dice: [{ init: mk(), want: d.shape.downFor[value], visible: true }], obstacles: obstaclesFor([d]), vary: () => mk(), budget: 16 });
@@ -792,6 +884,12 @@ export function createTray3d(canvas, opts = {}) {
             }
             const p = (fl.plan);
             fl.t += dt;
+            const imps = p.sim.impacts;
+            while (fl.imp < imps.length && imps[fl.imp].t <= fl.t) {
+                const im = imps[fl.imp++];
+                if (im.kind === 'table')
+                    landed(fl, im);
+            }
             let all = true;
             fl.dice.forEach((d, i) => {
                 if (d.fl !== fl)
@@ -859,7 +957,114 @@ export function createTray3d(canvas, opts = {}) {
             }
         }
         dice = dice.filter((d) => !(d.state === 'out' && d.out && d.out.t >= 1));
+        if (stepJolt(dt))
+            moving = true;
+        if (stepDust(dt))
+            moving = true;
         return moving;
+    }
+    const jolt = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: false, peak: 0 };
+    const DS = 10;
+    const dust = new Float32Array(DUST_MAX * DS);
+    let dustN = 0;
+    function landed(fl, im) {
+        var _a;
+        const d = fl.dice[im.die];
+        if (!d || d.fl !== fl)
+            return;
+        const j = im.j;
+        const hf = (_a = HEFT[d.shape.id]) !== null && _a !== void 0 ? _a : { shake: 0, dust: 0 };
+        const heft = hf.dust;
+        const k = clamp((j - 150) / 1400, 0, 1);
+        if (k > 0 && hf.shake > 0) {
+            const m = (d.r / r0()) * hf.shake;
+            jolt.vz -= 2000 * k * m;
+            const hv = Math.hypot(im.nx, im.ny);
+            if (hv > 1) {
+                jolt.vx += (im.nx / hv) * 260 * k * m * Math.min(1, hv / 600);
+                jolt.vy += (im.ny / hv) * 260 * k * m * Math.min(1, hv / 600);
+            }
+            jolt.on = true;
+        }
+        if (heft <= 0 || j < DUST_J || fl.dust[im.die] >= 3)
+            return;
+        fl.dust[im.die]++;
+        const pw = clamp((j - DUST_J) / 1100, 0, 1);
+        const n = Math.round((10 + 16 * pw) * heft) >> (fl.dust[im.die] > 1 ? 1 : 0);
+        if (n < 2)
+            return;
+        const hv = Math.hypot(im.nx, im.ny);
+        const mx = hv > 1 ? im.nx / hv : 0;
+        const my = hv > 1 ? im.ny / hv : 0;
+        const bias = Math.min(1, hv / 700);
+        const gusts = [rand() * 6.283, rand() * 6.283, rand() * 6.283];
+        const foot = d.r * 0.85;
+        for (let i = 0; i < n; i++) {
+            if (dustN >= DUST_MAX)
+                break;
+            let ang = gusts[i % 3] + (rand() - 0.5) * 1.3;
+            if (bias > 0.1 && rand() < bias * 0.6)
+                ang = Math.atan2(my, mx) + (rand() - 0.5) * 1.6;
+            const ca = Math.cos(ang);
+            const sa = Math.sin(ang);
+            const rr = foot * (0.75 + 0.35 * rand());
+            const v = (110 + 230 * rand()) * (0.6 + 0.6 * pw);
+            const o = dustN++ * DS;
+            dust[o] = d.x + ca * rr;
+            dust[o + 1] = d.y + sa * rr;
+            dust[o + 2] = 1 + 3 * rand();
+            dust[o + 3] = ca * v + mx * hv * 0.18;
+            dust[o + 4] = sa * v + my * hv * 0.18;
+            dust[o + 5] = 18 + 55 * rand() * (0.5 + pw);
+            dust[o + 6] = 0;
+            dust[o + 7] = 0.6 + 0.6 * rand();
+            dust[o + 8] = 1.4 + 2.4 * rand() * rand();
+            dust[o + 9] = (0.3 + 0.3 * rand()) * (0.6 + 0.4 * pw) * (0.6 + 0.4 * heft);
+        }
+    }
+    function stepJolt(dt) {
+        if (!jolt.on)
+            return false;
+        const w = 2 * Math.PI * 11;
+        const z = 0.2;
+        for (let left = dt; left > 1e-6; left -= 1 / 240) {
+            const h = Math.min(left, 1 / 240);
+            jolt.vx += (-w * w * jolt.x - 2 * z * w * jolt.vx) * h;
+            jolt.vy += (-w * w * jolt.y - 2 * z * w * jolt.vy) * h;
+            jolt.vz += (-w * w * jolt.z - 2 * z * w * jolt.vz) * h;
+            jolt.x += jolt.vx * h;
+            jolt.y += jolt.vy * h;
+            jolt.z += jolt.vz * h;
+            jolt.peak = Math.min(jolt.peak, jolt.z);
+        }
+        if (Math.abs(jolt.x) + Math.abs(jolt.y) + Math.abs(jolt.z) < 0.02 && Math.abs(jolt.vx) + Math.abs(jolt.vy) + Math.abs(jolt.vz) < 0.5) {
+            jolt.x = jolt.y = jolt.z = jolt.vx = jolt.vy = jolt.vz = 0;
+            jolt.on = false;
+        }
+        return true;
+    }
+    function stepDust(dt) {
+        if (!dustN)
+            return false;
+        const drag = Math.exp(-6 * dt);
+        let w = 0;
+        for (let i = 0; i < dustN; i++) {
+            const o = i * DS;
+            dust[o + 6] += dt;
+            if (dust[o + 6] >= dust[o + 7])
+                continue;
+            dust[o + 3] *= drag;
+            dust[o + 4] *= drag;
+            dust[o + 5] = dust[o + 5] * drag - 90 * dt;
+            dust[o] += dust[o + 3] * dt;
+            dust[o + 1] += dust[o + 4] * dt;
+            dust[o + 2] = Math.max(0.4, dust[o + 2] + dust[o + 5] * dt);
+            if (w !== i)
+                dust.copyWithin(w * DS, o, o + DS);
+            w++;
+        }
+        dustN = w;
+        return true;
     }
     function preFlight(d, p, i, t) {
         const init = (d.init);
@@ -874,7 +1079,7 @@ export function createTray3d(canvas, opts = {}) {
     }
     const NM = new Float32Array(9);
     const MODEL = new Float32Array(16);
-    const ID4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    const TRAY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     const ID3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
     function dieModel(d) {
         const M = d.M;
@@ -891,9 +1096,10 @@ export function createTray3d(canvas, opts = {}) {
         MODEL[9] = M[5] * r;
         MODEL[10] = M[8] * r;
         MODEL[11] = 0;
-        MODEL[12] = d.x;
-        MODEL[13] = d.y;
-        MODEL[14] = d.z;
+        const on = d.state === 'rest' ? 1 : 0;
+        MODEL[12] = d.x + jolt.x * on;
+        MODEL[13] = d.y + jolt.y * on;
+        MODEL[14] = d.z + jolt.z * on;
         MODEL[15] = 1;
         NM[0] = M[0];
         NM[1] = M[3];
@@ -919,7 +1125,10 @@ export function createTray3d(canvas, opts = {}) {
         gl.polygonOffset(2, 4);
         gl.useProgram(sprog);
         gl.uniformMatrix4fv(SU.uLVP, false, LVP);
-        gl.uniformMatrix4fv(SU.uModel, false, ID4);
+        TRAY[12] = jolt.x;
+        TRAY[13] = jolt.y;
+        TRAY[14] = jolt.z;
+        gl.uniformMatrix4fv(SU.uModel, false, TRAY);
         drawMesh(rimMesh);
         for (const d of dice) {
             if (d.state === 'wait')
@@ -947,7 +1156,7 @@ export function createTray3d(canvas, opts = {}) {
         gl.uniform1i(U.uShadow, 1);
         gl.uniform1i(U.uTex, 0);
         gl.activeTexture(gl.TEXTURE0);
-        gl.uniformMatrix4fv(U.uModel, false, ID4);
+        gl.uniformMatrix4fv(U.uModel, false, TRAY);
         gl.uniformMatrix3fv(U.uNM, false, ID3);
         gl.uniform1i(U.uMode, 0);
         gl.bindTexture(gl.TEXTURE_2D, tex.floor);
@@ -981,6 +1190,26 @@ export function createTray3d(canvas, opts = {}) {
             gl.uniformMatrix4fv(U.uModel, false, MODEL);
             gl.uniformMatrix3fv(U.uNM, false, NM);
             drawMesh(meshFor(d.shape).labels);
+        }
+        if (dustN) {
+            for (let i = 0; i < dustN; i++) {
+                const o = i * DS;
+                const t = dust[o + 6] / dust[o + 7];
+                const a = dust[o + 9] * Math.min(1, dust[o + 6] / 0.04) * (1 - t) * (1 - t);
+                const q = i * 5;
+                dustData[q] = dust[o];
+                dustData[q + 1] = dust[o + 1];
+                dustData[q + 2] = dust[o + 2];
+                dustData[q + 3] = dust[o + 8];
+                dustData[q + 4] = a;
+            }
+            gl.useProgram(dprog);
+            gl.uniformMatrix4fv(DU.uVP, false, VP);
+            gl.uniform1f(DU.uPx, dpr);
+            gl.bindBuffer(gl.ARRAY_BUFFER, dustBuf);
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, dustData, 0, dustN * 5);
+            gl.bindVertexArray(dustVao);
+            gl.drawArrays(gl.POINTS, 0, dustN);
         }
         gl.depthMask(true);
         gl.disable(gl.BLEND);
@@ -1028,6 +1257,10 @@ export function createTray3d(canvas, opts = {}) {
                 fl.resolve([]);
             flights.length = 0;
             dice = [];
+            dustN = 0;
+            jolt.x = jolt.y = jolt.z = jolt.vx = jolt.vy = jolt.vz = 0;
+            jolt.on = false;
+            jolt.peak = 0;
             draw();
         },
         fit: resize,
@@ -1049,6 +1282,9 @@ export function createTray3d(canvas, opts = {}) {
         },
         get dice() {
             return dice.map((d) => ({ sides: d.shape.sides, id: d.shape.id, value: d.value, shown: d.shape.valueOfDown[downFace(d.shape, d.M).face], state: d.state, x: d.x, y: d.y, z: d.z }));
+        },
+        get shake() {
+            return { x: jolt.x, y: jolt.y, z: jolt.z, peak: jolt.peak, dust: dustN };
         },
         get holding() {
             return !!held;
