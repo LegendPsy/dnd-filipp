@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/create/make.js
+import { skinClass } from '../skin.js';
 import * as D from '../../format/dict.js';
 import { creator } from '../../create/create.js';
 import { STEPS } from '../../create/steps.js';
@@ -34,7 +35,7 @@ export function mountCreate(root, opts) {
     const scrollAt = {};
     root.replaceChildren();
     root.classList.add('is-sheet');
-    const app = el('div', 'sheet make skin-diary make-diary');
+    const app = el('div', 'sheet make ' + skinClass('make-diary'));
     const head = el('header', 'mk-head');
     const body = el('div', 'mk-body');
     const foot = el('footer', 'mk-foot');

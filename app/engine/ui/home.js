@@ -1,6 +1,7 @@
 // Главная: эмблема, «Создать героя» (или «Продолжить создание», если черновик уже есть) и герои этого телефона.
 // Создание открывается адресом ?make=1, герой — ?h=<код> (engine/shell/route.js).
 
+import { currentSkin } from './skin.js';
 import { listLocal } from '../store/local.js';
 import { enablePress } from './press.js';
 
@@ -19,7 +20,7 @@ export function mountHome(root, ctx) {
 
   const panel = document.createElement('section');
   // облик «Дневник странника»: страница дневника на столе, герои — записи с медальоном
-  panel.className = 'panel home-diary';
+  panel.className = 'panel ' + (currentSkin() === 'diary' ? 'home-diary' : 'home-glass');
   panel.dataset.body = 'panel';
 
   const col = document.createElement('div');

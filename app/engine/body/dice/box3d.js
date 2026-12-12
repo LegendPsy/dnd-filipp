@@ -44,6 +44,7 @@ const GRAV = 5200;
  * @property {number} [rim]         толщина борта, px
  * @property {number} [height]      высота борта, px
  * @property {{floor?: string, rim?: string, corner?: string}} [tex]  картинки материалов
+ * @property {{floor?: number[], rim?: number[], corner?: number[]}} [colors]  простые цвета материалов RGBA 0–255 (облик без картинок)
  * @property {number} [dpr]         чёткость (по умолчанию min(2, devicePixelRatio))
  * @property {() => number} [rand]
  * @property {boolean} [manual]     время ведёт снаружи (advance), без requestAnimationFrame
@@ -201,9 +202,9 @@ export function createTray3d(canvas, opts = {}) {
   const LIGHT = norm([-0.42, -0.5, 1.15]);
 
   // ───────────── материалы ─────────────
-  const texFloor = solidTex(gl, [120, 82, 52, 255]);
-  const texRim = solidTex(gl, [96, 64, 40, 255]);
-  const texCorner = solidTex(gl, [176, 128, 64, 255]);
+  const texFloor = solidTex(gl, opts.colors?.floor || [120, 82, 52, 255]);
+  const texRim = solidTex(gl, opts.colors?.rim || [96, 64, 40, 255]);
+  const texCorner = solidTex(gl, opts.colors?.corner || [176, 128, 64, 255]);
   /** @type {{floor: WebGLTexture, rim: WebGLTexture, corner: WebGLTexture}} */
   const tex = { floor: texFloor, rim: texRim, corner: texCorner };
   const ready = Promise.all(
