@@ -100,6 +100,24 @@ export function itemAdd(c, cmd) {
   c.dirty();
 }
 
+/**
+ * Вещь ушла из сумки (продана, выброшена, выпита, рассыпалась на последнем заряде, стала другой вещью):
+ * её счётчики «раз в день» (state.res по id действия вещи) уходят вместе с ней, если такой вещи в сумке больше нет.
+ * Иначе запись героя держала бы ресурс без хозяина и следующая команда получала бы отказ. Зовётся из apply после каждой команды.
+ * @param {Ctx} c @param {any} before герой до команды
+ */
+export function itemResTidy(c, before) {
+  const res = c.h.state?.res;
+  if (!res || !Object.keys(res).length) return;
+  const now = new Set((c.h.bag?.items || []).map((/** @type {any} */ x) => x.id));
+  /** @param {any[]|undefined} list @param {string[]} out */
+  const ids = (list, out) => { for (const a of list || []) { out.push(a.id); ids(a.eff?.acts, out); } return out; };
+  for (const x of before.bag?.items || []) {
+    if (x.id === undefined || now.has(x.id)) continue;
+    for (const id of ids(c.rules.items.get(x.id)?.acts, [])) delete res[id];
+  }
+}
+
 /** item.drop {uid, n?}: выбросить всё или часть. Что лежало внутри, остаётся в сумке. @param {Ctx} c @param {any} cmd */
 export function itemDrop(c, cmd) {
   const it = itemOf(c, cmd.uid);
