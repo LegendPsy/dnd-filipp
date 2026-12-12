@@ -7,7 +7,7 @@
 import { DAMAGE } from '../../format/dict.js';
 import { signed } from '../words.js';
 import { el, btn, say } from './parts.js';
-import { recOf, nameOf, facts, dice, CAT_WORDS, FOCUS_WORDS } from './bag.js';
+import { recOf, nameOf, facts, dice, textBlock, CAT_WORDS, FOCUS_WORDS } from './bag.js';
 import { chargeBlock, takeNote } from './charges.js';
 
 /** Места на герое: подпись и как зовётся в шторке. @type {Record<string, {n: string, long?: string}>} */
@@ -334,7 +334,7 @@ function heldBlock(ctx, it, run, named, again = () => {}) {
   if (atk) blk.append(el('p', 'drawer-text gr-atk', atk[0].toUpperCase() + atk.slice(1)));
   blk.append(facts(ctx, it, rec));
   if (rec?.cat === 'focus') say(blk, FOCUS_WORDS[rec.focus] || '');
-  if (rec?.note) say(blk, rec.note[0].toUpperCase() + rec.note.slice(1) + '.');
+  textBlock(blk, it, rec);
   const chb = chargeBlock(ctx, it, again);
   if (chb) blk.append(chb);
 

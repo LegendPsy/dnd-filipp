@@ -90,6 +90,23 @@ export function itemAdd(c, cmd) {
     c.out.uid = uid;
     c.dirty();
 }
+export function itemResTidy(c, before) {
+    var _a, _b, _c, _d;
+    const res = (_a = c.h.state) === null || _a === void 0 ? void 0 : _a.res;
+    if (!res || !Object.keys(res).length)
+        return;
+    const now = new Set((((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || []).map((x) => x.id));
+    const ids = (list, out) => { var _a; for (const a of list || []) {
+        out.push(a.id);
+        ids((_a = a.eff) === null || _a === void 0 ? void 0 : _a.acts, out);
+    } return out; };
+    for (const x of ((_c = before.bag) === null || _c === void 0 ? void 0 : _c.items) || []) {
+        if (x.id === undefined || now.has(x.id))
+            continue;
+        for (const id of ids((_d = c.rules.items.get(x.id)) === null || _d === void 0 ? void 0 : _d.acts, []))
+            delete res[id];
+    }
+}
 export function itemDrop(c, cmd) {
     var _a, _b;
     const it = itemOf(c, cmd.uid);

@@ -6,8 +6,9 @@ import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { icon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
-import { el, btn, say } from './parts.js';
+import { el, btn, say, sayMarked } from './parts.js';
 import { askNeed, noLine } from './fight.js';
+import { itemText } from '../../../texts/ru/items/index.js';
 const GROUPS = [
     { id: 'on', n: 'На себе и в руках' },
     { id: 'comp', n: 'Компоненты заклинаний' },
@@ -506,7 +507,7 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
 const UNCURSE = [['spell', 'Снято «Снятием проклятия»'], ['wish', 'Снято «Исполнением желаний»'], ['dm', 'Мастер сказал: снято']];
 const LOCK_WORDS = { attune: 'снять настройку', wear: 'снять вещь с себя', part: 'выбросить, продать или отдать вещь' };
 function curseBlock(ctx, box, it, rec, show, out) {
-    var _a;
+    var _a, _b;
     if (!(rec === null || rec === void 0 ? void 0 : rec.magic))
         return;
     const send = (cmd) => {
@@ -527,11 +528,15 @@ function curseBlock(ctx, box, it, rec, show, out) {
     const cu = rec.curse && rec.curse !== true ? rec.curse : {};
     const wrap = el('div', 'bg-own bg-curse');
     wrap.append(el('b', 'bg-curse-h', 'Проклятие'));
-    say(wrap, cu.note ? cu.note[0].toUpperCase() + cu.note.slice(1) + '.' : 'Что делает проклятие, скажет мастер.');
+    const own = (_a = itemText(rec.id)) === null || _a === void 0 ? void 0 : _a.c;
+    if (own)
+        sayItem(wrap, own);
+    else
+        say(wrap, cu.note ? cu.note[0].toUpperCase() + cu.note.slice(1) + '.' : 'Что делает проклятие, скажет мастер.');
     const lock = (cu.lock || []).map((k) => LOCK_WORDS[k]).filter(Boolean);
     if (lock.length)
         say(wrap, `Пока проклятие не снято, нельзя ${lock.join(', ')}.`);
-    const end = (_a = cu.end) !== null && _a !== void 0 ? _a : 'spell';
+    const end = (_b = cu.end) !== null && _b !== void 0 ? _b : 'spell';
     for (const [how, word] of UNCURSE) {
         if (end === 'wish' && how === 'spell')
             continue;
@@ -540,6 +545,42 @@ function curseBlock(ctx, box, it, rec, show, out) {
         const b = btn('go go-soft', () => send({ t: 'item.uncurse', uid: it.uid, how }));
         b.textContent = word;
         wrap.append(b);
+    }
+    box.append(wrap);
+}
+const OPEN_TEXT = new Set();
+const TEXT_ROOM = 420;
+function sayItem(box, text) {
+    for (const line of text.split('\n')) {
+        if (line.startsWith('ТАБЛИЦА '))
+            box.append(el('p', 'drawer-text bg-text-tab', line.slice(8)));
+        else
+            sayMarked(box, line);
+    }
+}
+export function textBlock(box, it, rec) {
+    if (!rec || (it === null || it === void 0 ? void 0 : it.hid))
+        return;
+    const t = itemText(rec.id);
+    if (!t) {
+        if (rec.note)
+            say(box, rec.note[0].toUpperCase() + rec.note.slice(1) + '.');
+        return;
+    }
+    const wrap = el('div', 'bg-text');
+    wrap.dataset.text = rec.id;
+    const full = t.f || t.s;
+    if (full.length <= TEXT_ROOM || OPEN_TEXT.has(rec.id))
+        sayItem(wrap, full);
+    else {
+        sayItem(wrap, t.s);
+        const more = btn('bg-text-more', () => {
+            OPEN_TEXT.add(rec.id);
+            wrap.replaceChildren();
+            sayItem(wrap, full);
+        });
+        more.textContent = 'Читать полностью';
+        wrap.append(more);
     }
     box.append(wrap);
 }
@@ -573,8 +614,7 @@ function itemSheet(ctx, uid) {
                     if (sp)
                         say(box, `Компонент для заклинания «${sp.n}»: заклинание возьмёт его из сумки само. ${sp.mat.eat ? 'Заклинание его расходует.' : 'Заклинание его не тратит.'}`);
                 }
-                if (rec === null || rec === void 0 ? void 0 : rec.note)
-                    say(box, rec.note[0].toUpperCase() + rec.note.slice(1) + '.');
+                textBlock(box, it, rec);
                 const out = el('p', 'drawer-foot bg-out');
                 if (it.eq === undefined && (rec === null || rec === void 0 ? void 0 : rec.cat) !== 'pack') {
                     const cnt = el('div', 'bg-count');
@@ -1123,8 +1163,7 @@ function pickSheet(ctx, rec, baseId) {
             box.append(facts(ctx, { id: rec.id, n: n > 1 ? n : undefined, ...extra }, rec));
             if (rec.cat === 'focus')
                 say(box, FOCUS_WORDS[rec.focus] || '');
-            if (rec.note)
-                say(box, rec.note[0].toUpperCase() + rec.note.slice(1) + '.');
+            textBlock(box, {}, rec);
             const out = el('p', 'drawer-foot bg-out');
             const put = btn('go go-soft', () => {
                 const r = ctx.play({ t: 'item.add', id: rec.id, ...extra, ...(n > 1 ? { n } : {}) });
