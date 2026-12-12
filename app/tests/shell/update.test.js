@@ -65,6 +65,8 @@ const checkUpdate = (page) =>
 test('новая версия приходит целиком, битая не ставится, чужое не трогается', async () => {
   const v1 = deploy();
   const context = await browser.newContext();
+  // герой ?h= спрашивает сервер: в проверке сервер отключён
+  await context.route(/supabase\.co/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   const page = await context.newPage();
   const errors = watchErrors(page);
 
@@ -82,12 +84,10 @@ test('новая версия приходит целиком, битая не �
   appendFileSync(join(COPY, 'skins/base/skin.css'), '\n/* v2 */\n');
   const v2 = deploy();
   assert.notEqual(v1, v2);
-  assert.equal(await checkUpdate(page), 'installed', 'v2 не установилась');
-  // Пока приложение открыто, ничего не меняется посреди игры.
-  assert.equal(await shownVersion(page), v1);
-  // Следующее открытие: сразу v2.
-  await page.reload();
-  await page.waitForFunction((v) => document.querySelector('.version')?.textContent === 'сборка ' + v, v2, { timeout: 15000 });
+  // Открыта только главная (игры нет): новая версия включается сама, главная перезагружается и показывает v2.
+  // проверка обновления без ожидания: страница сама перезагрузится посреди неё
+  await page.evaluate(() => { navigator.serviceWorker.getRegistration().then((reg) => reg?.update()).catch(() => {}); });
+  await page.waitForFunction((v) => document.querySelector('.version')?.textContent === 'сборка ' + v, v2, { timeout: 20000 });
   const css = await page.evaluate(() => fetch('../app/skins/base/skin.css').then((r) => r.text()));
   assert.ok(css.includes('/* v2 */'), 'стиль остался старым');
 
@@ -110,11 +110,22 @@ test('новая версия приходит целиком, битая не �
   assert.ok(state.caches.includes('foreign-cache'), 'удалено чужое хранилище');
   assert.equal(state.ls, '1');
 
-  // 4. Сервер выключен совсем: приложение открывается с телефона.
+  // 4. Открыт герой (?h=): посреди игры ничего не меняется, новая версия ждёт следующего открытия.
+  await page.goto(server.appUrl + '?h=' + 'a'.repeat(32));
+  await waitReady(page);
+  appendFileSync(join(COPY, 'skins/base/skin.css'), '\n/* v4 */\n');
+  const v4 = deploy();
+  assert.equal(await checkUpdate(page), 'installed', 'v4 не установилась');
+  await page.waitForTimeout(1500);
+  assert.equal(await shownVersion(page), v2, 'посреди игры версия не должна меняться');
+  await page.reload();
+  await page.waitForFunction((v) => document.querySelector('.version')?.textContent === 'сборка ' + v, v4, { timeout: 15000 });
+
+  // 5. Сервер выключен совсем: приложение открывается с телефона.
   await server.close();
   await page.reload();
   assert.equal(await waitReady(page), '1');
-  assert.equal(await shownVersion(page), v2);
+  assert.equal(await shownVersion(page), v4);
 
   assert.deepEqual(errors, [], 'ошибки на странице');
   await context.close();

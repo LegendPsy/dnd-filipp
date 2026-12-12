@@ -38,6 +38,8 @@ export async function applyWaitingUpdate() {
  */
 export function registerWorker() {
   if (!('serviceWorker' in navigator)) return;
+  // воркер включил новую версию, пока открыта только главная: перезагрузиться и показать её
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data === 'reload') location.reload(); });
   navigator.serviceWorker
     .register('./sw.js', { scope: './', updateViaCache: 'none' })
     .then((reg) => (reg.active ? reg.update() : undefined))
