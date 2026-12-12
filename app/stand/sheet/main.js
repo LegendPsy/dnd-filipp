@@ -59,5 +59,7 @@ const pq = q.get('party');
 const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : SEED, off: pq === 'off' });
 /** @type {any} */ (window).partyServer = fake;
 const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage };
+const pv = q.get('v');
+if (pv) await (await import('./probe.js')).applyProbe(pv);
 mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive') });
 document.documentElement.dataset.ready = '1';
