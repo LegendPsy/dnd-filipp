@@ -1,12 +1,13 @@
-// Девять шагов создания героя (этап E). На экране всегда один вопрос; шаг может задать несколько вопросов подряд.
+// Шаги создания героя (этап E): мир (если в правилах есть миры) и девять шагов героя. На экране всегда один вопрос; шаг может задать несколько вопросов подряд.
 // Порядок и вопросы — из плана движка, раздел «Этап E по частям».
 
 /**
- * @typedef {'class'|'source'|'race'|'abilities'|'past'|'skills'|'magic'|'gear'|'name'} StepId
+ * @typedef {'world'|'class'|'source'|'race'|'abilities'|'past'|'skills'|'magic'|'gear'|'name'} StepId
  */
 
 /** @type {Array<{id: StepId, q: string, n: string}>} */
 export const STEPS = [
+  { id: 'world', n: 'Мир', q: 'Где будет твоя история?' },
   { id: 'class', n: 'Класс', q: 'Кем ты будешь?' },
   { id: 'source', n: 'Источник силы', q: 'Откуда твоя сила?' },
   { id: 'race', n: 'Род', q: 'Кто ты по крови?' },
@@ -18,5 +19,5 @@ export const STEPS = [
   { id: 'name', n: 'Имя', q: 'Как тебя зовут?' },
 ];
 
-/** Номер шага по id (0–8). @param {StepId} id */
+/** Номер шага по id (0–9). @param {StepId} id */
 export const stepIndex = (id) => STEPS.findIndex((s) => s.id === id);

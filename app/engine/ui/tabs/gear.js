@@ -132,34 +132,31 @@ export function mountGear(pane, ctx) {
   const box = el('div', 'gear');
   pane.append(box);
 
-  const side = el('div', 'gr-side');
-  side.append(acTile(ctx));
-  const hands = el('section', 'gr-sec gr-hands');
-  hands.append(el('h2', 'gr-title', 'В руках'));
-  const hrow = el('div', 'gr-row');
+  // образец 7-экипировка-А: фигура героя в рост посередине, места подписаны вокруг, щит класса доспеха на груди.
+  // Фигура — сменный слой (who.figure: потом игрок загрузит свою картинку), места к рисунку не привязаны.
+  const stage = el('section', 'gr-stage');
+  stage.append(el('h2', 'gr-plaque', 'Экипировка'));
   const both = at(ctx, 'both')[0];
-  if (both) hrow.append(placeCard(ctx, 'main', 'gr-wide'));
-  else hrow.append(placeCard(ctx, 'main'), placeCard(ctx, 'off'));
-  hands.append(hrow);
-  side.append(hands);
-  box.append(side);
+  const left = el('div', 'gr-col gr-col-l');
+  left.append(smallCell(ctx, 'head'), smallCell(ctx, 'neck'), placeCard(ctx, 'armor'), placeCard(ctx, 'main', both ? 'gr-wide' : ''), smallCell(ctx, 'ring1'), placeCard(ctx, 'worn'));
+  const right = el('div', 'gr-col gr-col-r');
+  right.append(smallCell(ctx, 'cloak'), smallCell(ctx, 'hands'));
+  if (!both) right.append(placeCard(ctx, 'off'));
+  right.append(smallCell(ctx, 'belt'), smallCell(ctx, 'feet'), smallCell(ctx, 'ring2'));
+  const fig = el('div', 'gr-fig');
+  const face = ctx.hero.who?.figure;
+  if (face) {
+    const img = /** @type {HTMLImageElement} */ (el('img', 'gr-fig-img'));
+    img.src = face;
+    img.alt = '';
+    fig.append(img);
+  } else fig.classList.add('is-stock');
+  fig.append(acTile(ctx));
+  stage.append(left, fig, right);
+  box.append(stage);
 
   const rest = el('div', 'gr-rest');
-  const body = el('section', 'gr-sec gr-body');
-  body.append(el('h2', 'gr-title', 'На теле'));
-  const brow = el('div', 'gr-row');
-  brow.append(placeCard(ctx, 'armor'), placeCard(ctx, 'worn'));
-  body.append(brow);
-  rest.append(body);
-
-  const small = el('section', 'gr-sec gr-small');
-  const shead = el('div', 'gr-shead');
-  shead.append(el('h2', 'gr-title', 'Украшения и волшебные вещи'), attuneBtn(ctx));
-  small.append(shead);
-  const grid = el('div', 'gr-grid');
-  for (const s of SMALL) grid.append(smallCell(ctx, s));
-  small.append(grid);
-  rest.append(small);
+  rest.append(attuneBtn(ctx));
   box.append(rest);
 }
 
@@ -214,7 +211,7 @@ function placeCard(ctx, card, cls) {
   const b = btn(`gr-card ${cls || ''}`.trim(), () => placeSheet(ctx, card));
   b.dataset.place = card;
   const label = card === 'main' && here[0]?.eq === 'both' ? PLACES.both.n : PLACES[card].n;
-  b.append(el('span', 'gr-card-l', label));
+  b.append(el('span', 'gr-card-l', label), el('i', 'gr-ic pl-' + (card === 'worn' ? 'worn' : card)));
   if (!here.length) {
     b.classList.add('is-empty');
     b.append(el('span', 'gr-card-n', card === 'armor' ? 'Без доспеха' : card === 'worn' ? 'Ничего' : 'Свободна'),
@@ -241,7 +238,7 @@ function smallCell(ctx, slot) {
   const b = btn('gr-cell', () => placeSheet(ctx, slot));
   b.dataset.place = slot;
   b.classList.toggle('is-empty', !it);
-  b.append(el('span', 'gr-cell-l', PLACES[slot].n), el('span', 'gr-cell-n', it ? nameOf(ctx, it) : 'пусто'));
+  b.append(el('span', 'gr-cell-l', PLACES[slot].n), el('i', 'gr-ic pl-' + slot.replace(/\d$/, '')), el('span', 'gr-cell-n', it ? nameOf(ctx, it) : 'пусто'));
   return b;
 }
 
@@ -376,10 +373,10 @@ function attuneBtn(ctx) {
       } else say(box, `Сейчас ни на что не настроено. ${items.some((/** @type {any} */ x) => recOf(ctx, x)?.magic?.attune) ? 'Нажмите на волшебную вещь, чтобы настроиться.' : 'Вещей, которым нужна настройка, в сумке нет.'}`);
     },
   }));
-  b.append(el('span', '', 'Настройка'));
+  b.append(el('span', 'gr-att-n', 'Настройка на вещи'));
   const pips = el('span', 'gr-att-p');
   for (let i = 0; i < 3; i++) pips.append(el('i', i < on.length ? 'is-on' : ''));
-  b.append(pips);
+  b.append(pips, el('span', 'gr-att-v', `${on.length} из 3`));
   b.setAttribute('aria-label', `Настройка: ${on.length} из 3`);
   return b;
 }

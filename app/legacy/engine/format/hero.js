@@ -784,10 +784,12 @@ export function heroPlan(hero, rules) {
     return walkHero(hero, rules, new Report()).plan;
 }
 export function checkHero(hero, rules) {
-    var _a;
+    var _a, _b;
     const r = new Report();
-    if (!shape(r, 'hero', hero, ['fmt', 'id', 'edition', 'books', 'who', 'build', 'state', 'bag'], ['prefs', 'house', 'over', 'log']))
+    if (!shape(r, 'hero', hero, ['fmt', 'id', 'edition', 'books', 'who', 'build', 'state', 'bag'], ['prefs', 'house', 'over', 'log', 'camp']))
         return r.errs;
+    if (hero.camp !== undefined && (typeof hero.camp !== 'string' || (((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.size) && !rules.campaigns.has(hero.camp))))
+        r.add('hero.camp', 'мир или приключение из rules.campaigns');
     if (hero.fmt !== 1)
         r.add('hero.fmt', 'формат записи 1');
     if (typeof hero.id !== 'string' || !hero.id)
@@ -798,7 +800,7 @@ export function checkHero(hero, rules) {
         r.add('hero.books', "'all' или список книг из dict.BOOKS");
     if (shape(r, 'hero.who', hero.who, ['name'], ['portrait', 'align', 'look', 'about']) && (typeof hero.who.name !== 'string' || !hero.who.name.trim()))
         r.add('hero.who.name', 'нет имени');
-    if (((_a = hero.who) === null || _a === void 0 ? void 0 : _a.align) !== undefined && !(hero.who.align in D.ALIGNMENTS))
+    if (((_b = hero.who) === null || _b === void 0 ? void 0 : _b.align) !== undefined && !(hero.who.align in D.ALIGNMENTS))
         r.add('hero.who.align', 'мировоззрение из dict.ALIGNMENTS');
     if (hero.house !== undefined && shape(r, 'hero.house', hero.house, [], ['opt', 'rules'])) {
         for (const [k, v] of Object.entries(hero.house.opt || {}))

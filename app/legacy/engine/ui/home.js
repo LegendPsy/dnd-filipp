@@ -9,7 +9,7 @@ export function mountHome(root, ctx) {
     enablePress(document);
     const kv = ctx.kv || globalThis.localStorage;
     const panel = document.createElement('section');
-    panel.className = 'panel';
+    panel.className = 'panel home-diary';
     panel.dataset.body = 'panel';
     const col = document.createElement('div');
     col.className = 'home';
@@ -30,7 +30,10 @@ export function mountHome(root, ctx) {
         draft = !!(kv === null || kv === void 0 ? void 0 : kv.getItem(DRAFT_KEY));
     }
     catch (_a) { }
-    col.append(emblem);
+    const title = document.createElement('h1');
+    title.className = 'home-title';
+    title.textContent = 'Дневник героев';
+    col.append(title, emblem);
     if (ctx.note) {
         const n = document.createElement('p');
         n.className = 'home-note';
@@ -43,8 +46,32 @@ export function mountHome(root, ctx) {
         const list = document.createElement('nav');
         list.className = 'home-heroes';
         list.setAttribute('aria-label', 'Герои на этом телефоне');
-        for (const h of heroes.slice(0, 6))
-            list.append(link('home-hero', h.name || 'Герой без имени', '?h=' + encodeURIComponent(h.id)));
+        for (const h of heroes.slice(0, 6)) {
+            const row = document.createElement('div');
+            row.className = 'home-row';
+            const a = link('home-hero', h.name || 'Герой без имени', '?h=' + encodeURIComponent(h.id));
+            a.dataset.l = (h.name || '?').trim().charAt(0).toUpperCase();
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'home-del';
+            del.setAttribute('aria-label', `Удалить героя ${h.name || ''}`.trim());
+            del.dataset.press = '';
+            let armed = false;
+            del.addEventListener('click', async () => {
+                if (!armed) {
+                    armed = true;
+                    row.classList.add('is-armed');
+                    del.textContent = 'Удалить?';
+                    return;
+                }
+                del.disabled = true;
+                const [{ deleteHero }, { makeCloud }] = await Promise.all([import('../store/session.js'), import('../store/cloud.js')]);
+                await deleteHero(h.id, { kv, tab: sessionStorage, cloud: makeCloud() });
+                mountHome(root, ctx);
+            });
+            row.append(a, del);
+            list.append(row);
+        }
         col.append(list);
     }
     const version = document.createElement('div');

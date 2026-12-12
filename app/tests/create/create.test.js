@@ -49,14 +49,22 @@ function fill(d, own = {}) {
 /** @param {any} d @param {string} id */
 const q = (d, id) => C.questions(d).find((x) => x.id === id);
 
-test('девять шагов, по вопросу на каждом; в начале спрашивают только класс, расу, способ, предысторию и имя', () => {
-  assert.equal(STEPS.length, 9);
+test('мир и девять шагов героя; в начале спрашивают мир, класс, расу, способ, предысторию и имя', () => {
+  assert.equal(STEPS.length, 10);
+  assert.equal(STEPS[0].id, 'world');
   const d = C.start();
   const ids = C.questions(d).map((x) => x.id);
-  assert.deepEqual(ids, ['class', 'race', 'gen', 'bg', 'name', 'portrait', 'vibe']);
+  assert.deepEqual(ids, ['camp', 'class', 'race', 'gen', 'bg', 'name', 'portrait', 'vibe']);
   const st = C.status(d);
   assert.equal(st.ready, false);
-  assert.equal(st.next?.id, 'class');
+  assert.equal(st.next?.id, 'camp');
+  assert.equal(C.questions(d)[0].rec, 'any');
+  // без миров в правилах шага «Мир» нет
+  const b = bundle();
+  delete b.campaigns;
+  const C0 = creator(b, { quick });
+  assert.equal(C0.status(C0.start()).steps[0].skip, true);
+  assert.equal(C0.status(C0.start()).next?.id, 'class');
 });
 
 test('чародей по советам «Быстрого создания»: запись годится, лист посчитан по книге', () => {

@@ -5,6 +5,7 @@
 
 import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared } from '../format/hero.js';
 import { derive } from '../core/derive.js';
+import { campaignOf, campAllows } from './campaign.js';
 
 /** Отчёт, который ничего не хранит: нужен только обход героя. */
 const quiet = { add() {}, errs: [] };
@@ -20,6 +21,7 @@ export function prepPlan(hero, rules) {
   const sh = derive(hero, rules);
   const st = hero.state || {};
   const tce = hero.house?.opt?.tce === true;
+  const camp = campaignOf(rules, hero.camp);
   const out = [];
   for (const sc of sh.spellcasting || []) {
     if (!sc.prep) continue;
@@ -34,7 +36,7 @@ export function prepPlan(hero, rules) {
       : [...rules.spells.values()].filter((s) => s.lists?.includes(cast.list) || (tce && s.listsOpt?.includes(cast.list)));
     const books = Array.isArray(hero.books) ? hero.books : null;
     const options = pool
-      .filter((/** @type {any} */ s) => s.lvl >= 1 && s.lvl <= top && !always.has(s.id) && (isBook || !books || !s.book || books.includes(s.book)))
+      .filter((/** @type {any} */ s) => s.lvl >= 1 && s.lvl <= top && !always.has(s.id) && (isBook || ((!books || !s.book || books.includes(s.book)) && campAllows(camp, s))))
       .sort((/** @type {any} */ a, /** @type {any} */ b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
       .map((/** @type {any} */ s) => ({ id: s.id, n: s.n, lvl: s.lvl, ritual: !!s.ritual }));
     const ids = new Set(options.map((o) => o.id));

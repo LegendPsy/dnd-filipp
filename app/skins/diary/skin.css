@@ -674,3 +674,400 @@
 .it-clothes { background-image: url('img/it-clothes.webp'); }
 .it-gear { background-image: url('img/it-gear.webp'); }
 @media (max-width: 400px) { .bg-purse { display: none; } }
+
+/* ── «Экипировка» (образец 7-экипировка-А): фигура в рост посередине, места подписаны по бокам, щит КД на груди ── */
+.gear { --f-text: var(--f-diary); --f-num: var(--f-diary); gap: 6px; }
+.gr-stage { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr) minmax(0, .9fr); grid-template-rows: auto minmax(0, 1fr); gap: 4px 4px; }
+.gr-plaque {
+  grid-column: 1 / -1; justify-self: center; margin: 0; padding: 6px 34px 8px;
+  background: url('img/plaque.webp') center / 100% 100% no-repeat;
+  font: 700 clamp(19px, 6vw, 24px)/1.1 var(--f-title); color: var(--c-ink);
+}
+.gr-col { min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 4px; }
+.gr-fig { position: relative; min-height: 0; }
+.gr-fig.is-stock { background: url('img/figure.webp') center / contain no-repeat; }
+.gr-fig-img { width: 100%; height: 100%; object-fit: contain; }
+.skin-diary .gear .gr-ac {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);
+  width: clamp(50px, 15vw, 64px); aspect-ratio: 297 / 360; padding: 0 0 9% !important; min-height: 0;
+  border: 0; border-radius: 0; box-shadow: none; background: url('img/shield.webp') center / contain no-repeat;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  filter: drop-shadow(0 2px 3px rgba(30, 15, 5, .5));
+}
+.skin-diary .gear .gr-ac-l { color: #e9dcc0; font: 500 clamp(6.5px, 1.9vw, 8px)/1.05 var(--f-text); text-align: center; width: 64%; text-transform: none; letter-spacing: 0; }
+.skin-diary .gear .gr-ac-v { color: #fff4de; font: 700 clamp(16px, 5vw, 22px)/1 var(--f-num); min-width: 0; }
+.skin-diary .gear .gr-ac-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* место: подпись, значок места гравюрой, что там */
+.skin-diary .gear .gr-card, .skin-diary .gear .gr-cell {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center;
+  padding: 2px 3px; min-height: 0; min-width: 0; border-radius: 3px; overflow: hidden;
+}
+.skin-diary .gear .gr-card-l, .skin-diary .gear .gr-cell-l { font: 400 clamp(9px, 2.6vw, 10.5px)/1.25 var(--f-text); color: var(--c-ink-soft); text-transform: none; letter-spacing: 0; }
+.skin-diary .gear .gr-card-n, .skin-diary .gear .gr-cell-n { font: 600 clamp(9.5px, 2.8vw, 11.5px)/1.3 var(--f-text); color: var(--c-ink); text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+.skin-diary .gear .gr-card-h { display: none; }
+.skin-diary .gear .gr-card.is-warn .gr-card-h { display: block; font: 400 9.5px/1.1 var(--f-text); }
+.skin-diary .gear .is-empty .gr-card-n, .skin-diary .gear .is-empty .gr-cell-n { font-weight: 400; color: var(--c-ink-soft); }
+.skin-diary .gear .is-empty .gr-ic { opacity: .35; }
+.gr-ic { flex: none; width: clamp(20px, 6.5vw, 30px); height: clamp(20px, 6.5vw, 30px); background: center / contain no-repeat; }
+.pl-head { background-image: url('img/pl-head.webp'); }
+.pl-neck { background-image: url('img/pl-neck.webp'); }
+.pl-armor { background-image: url('img/pl-armor.webp'); }
+.pl-main { background-image: url('img/pl-main.webp'); }
+.pl-off { background-image: url('img/pl-off.webp'); }
+.pl-ring { background-image: url('img/pl-ring.webp'); }
+.pl-cloak { background-image: url('img/pl-cloak.webp'); }
+.pl-hands { background-image: url('img/pl-hands.webp'); }
+.pl-belt { background-image: url('img/pl-belt.webp'); }
+.pl-feet { background-image: url('img/pl-feet.webp'); }
+.pl-worn { background-image: url('img/it-clothes.webp'); }
+.skin-diary .gear .gr-wide { grid-column: auto; }
+/* настройка: три сургучные печати, пустая — бледный круг */
+.gr-rest { flex: none; }
+.skin-diary .gr-att { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 40px; border-radius: 3px; padding: 3px 10px; }
+.gr-att-n { font: 600 13px/1.1 var(--f-text); color: var(--c-ink); }
+.gr-att-v { font: 600 13px/1 var(--f-num); color: var(--c-ink); padding-left: 10px; border-left: 1px solid rgba(80, 52, 28, .4); }
+.skin-diary .gr-att-p { gap: 6px; }
+.skin-diary .gr-att-p i { width: 24px; height: 24px; transform: none; border: 1.5px solid rgba(80, 52, 28, .45); border-radius: 50%; }
+.skin-diary .gr-att-p i.is-on { border: 0; background: url('img/seal.webp') center / contain no-repeat; }
+@media (min-width: 820px) {
+  .gr-stage { max-height: 640px; }
+}
+.skin-diary .gear .gr-card.is-warn { border-color: var(--c-warn); }
+.skin-diary .gear .gr-card.is-warn .gr-ic { display: none; }
+
+/* ── облик зверя на «Бою»: рисунок зверя вместо портрета, свой портрет медальоном со своими хитами, следы когтей ── */
+.ft-head.is-form { grid-template-columns: minmax(0, 48%) minmax(0, 1fr); }
+.ft-head .ft-beast { min-height: 0; aspect-ratio: 5 / 3; background-color: rgba(200, 175, 135, .3); background-position: center; background-size: cover; background-repeat: no-repeat; }
+.ft-head .ft-me {
+  position: absolute; left: -6px; top: -6px; width: 38px; height: 38px; min-height: 0; margin: 0; border-radius: 50%;
+  border: 2px solid #8a6a3c; box-shadow: 0 1px 3px rgba(30, 15, 5, .5); overflow: visible;
+}
+.ft-head .ft-me .ch-face { border-radius: 50%; }
+.ft-head .ft-me .ch-mono { font-size: 18px; margin: 0; }
+.ft-me-hp { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); white-space: nowrap; padding: 1px 4px; border-radius: 2px; background: var(--card-bg); border: 1px solid rgba(80, 52, 28, .5); font: 600 9px/1.1 var(--f-num); color: var(--c-ink); }
+.fight.is-form { position: relative; }
+.fight.is-form::after { content: ''; position: absolute; right: -6px; top: 30%; width: 44px; height: 90px; background: url('img/claws.webp') center / contain no-repeat; opacity: .55; pointer-events: none; transform: rotate(-12deg); }
+.fight .fm-row { border-radius: 3px; }
+.bst-allosaurus { background-image: url('beasts/allosaurus.webp'); }
+.bst-ankylosaurus { background-image: url('beasts/ankylosaurus.webp'); }
+.bst-baboon { background-image: url('beasts/baboon.webp'); }
+.bst-badger { background-image: url('beasts/badger.webp'); }
+.bst-polar-bear { background-image: url('beasts/polar-bear.webp'); }
+.bst-warhorse { background-image: url('beasts/warhorse.webp'); }
+.bst-brontosaurus { background-image: url('beasts/brontosaurus.webp'); }
+.bst-camel { background-image: url('beasts/camel.webp'); }
+.bst-water-elemental { background-image: url('beasts/water-elemental.webp'); }
+.bst-air-elemental { background-image: url('beasts/air-elemental.webp'); }
+.bst-raven { background-image: url('beasts/raven.webp'); }
+.bst-giant-shark { background-image: url('beasts/giant-shark.webp'); }
+.bst-giant-toad { background-image: url('beasts/giant-toad.webp'); }
+.bst-giant-centipede { background-image: url('beasts/giant-centipede.webp'); }
+.bst-giant-wasp { background-image: url('beasts/giant-wasp.webp'); }
+.bst-giant-fire-beetle { background-image: url('beasts/giant-fire-beetle.webp'); }
+.bst-giant-wolf-spider { background-image: url('beasts/giant-wolf-spider.webp'); }
+.bst-hyena { background-image: url('beasts/hyena.webp'); }
+.bst-vulture { background-image: url('beasts/vulture.webp'); }
+.bst-riding-horse { background-image: url('beasts/riding-horse.webp'); }
+.bst-earth-elemental { background-image: url('beasts/earth-elemental.webp'); }
+.bst-quipper { background-image: url('beasts/quipper.webp'); }
+.bst-quetzalcoatlus { background-image: url('beasts/quetzalcoatlus.webp'); }
+.bst-goat { background-image: url('beasts/goat.webp'); }
+.bst-killer-whale { background-image: url('beasts/killer-whale.webp'); }
+.bst-cat { background-image: url('beasts/cat.webp'); }
+.bst-crab { background-image: url('beasts/crab.webp'); }
+.bst-blood-hawk { background-image: url('beasts/blood-hawk.webp'); }
+.bst-stirge { background-image: url('beasts/stirge.webp'); }
+.bst-crocodile { background-image: url('beasts/crocodile.webp'); }
+.bst-rat { background-image: url('beasts/rat.webp'); }
+.bst-weasel { background-image: url('beasts/weasel.webp'); }
+.bst-lion { background-image: url('beasts/lion.webp'); }
+.bst-flying-snake { background-image: url('beasts/flying-snake.webp'); }
+.bst-bat { background-image: url('beasts/bat.webp'); }
+.bst-elk { background-image: url('beasts/elk.webp'); }
+.bst-dire-wolf { background-image: url('beasts/dire-wolf.webp'); }
+.bst-frog { background-image: url('beasts/frog.webp'); }
+.bst-mammoth { background-image: url('beasts/mammoth.webp'); }
+.bst-mastiff { background-image: url('beasts/mastiff.webp'); }
+.bst-sea-horse { background-image: url('beasts/sea-horse.webp'); }
+.bst-mule { background-image: url('beasts/mule.webp'); }
+.bst-rhinoceros { background-image: url('beasts/rhinoceros.webp'); }
+.bst-deer { background-image: url('beasts/deer.webp'); }
+.bst-eagle { background-image: url('beasts/eagle.webp'); }
+.bst-octopus { background-image: url('beasts/octopus.webp'); }
+.bst-hunter-shark { background-image: url('beasts/hunter-shark.webp'); }
+.bst-panther { background-image: url('beasts/panther.webp'); }
+.bst-spider { background-image: url('beasts/spider.webp'); }
+.bst-cave-bear { background-image: url('beasts/cave-bear.webp'); }
+.bst-plesiosaurus { background-image: url('beasts/plesiosaurus.webp'); }
+.bst-pony { background-image: url('beasts/pony.webp'); }
+.bst-pteranodon { background-image: url('beasts/pteranodon.webp'); }
+.bst-reef-shark { background-image: url('beasts/reef-shark.webp'); }
+.bst-saber-toothed-tiger { background-image: url('beasts/saber-toothed-tiger.webp'); }
+.bst-scorpion { background-image: url('beasts/scorpion.webp'); }
+.bst-elephant { background-image: url('beasts/elephant.webp'); }
+.bst-owl { background-image: url('beasts/owl.webp'); }
+.bst-stegosaurus { background-image: url('beasts/stegosaurus.webp'); }
+.bst-tiger { background-image: url('beasts/tiger.webp'); }
+.bst-axe-beak { background-image: url('beasts/axe-beak.webp'); }
+.bst-triceratops { background-image: url('beasts/triceratops.webp'); }
+.bst-aurochs { background-image: url('beasts/aurochs.webp'); }
+.bst-constrictor-snake { background-image: url('beasts/constrictor-snake.webp'); }
+.bst-draft-horse { background-image: url('beasts/draft-horse.webp'); }
+.bst-ape { background-image: url('beasts/ape.webp'); }
+.bst-black-bear { background-image: url('beasts/black-bear.webp'); }
+.bst-jackal { background-image: url('beasts/jackal.webp'); }
+.bst-hawk { background-image: url('beasts/hawk.webp'); }
+.bst-lizard { background-image: url('beasts/lizard.webp'); }
+.ft-head .ft-beast[class*="bst-"] .ft-beast-l { font-size: 40px; margin: 0; }
+.bst-allosaurus .ft-beast-l, .bst-ankylosaurus .ft-beast-l, .bst-baboon .ft-beast-l, .bst-badger .ft-beast-l, .bst-polar-bear .ft-beast-l, .bst-warhorse .ft-beast-l, .bst-brontosaurus .ft-beast-l, .bst-camel .ft-beast-l, .bst-water-elemental .ft-beast-l, .bst-air-elemental .ft-beast-l, .bst-raven .ft-beast-l, .bst-giant-shark .ft-beast-l, .bst-giant-toad .ft-beast-l, .bst-giant-centipede .ft-beast-l, .bst-giant-wasp .ft-beast-l, .bst-giant-fire-beetle .ft-beast-l, .bst-giant-wolf-spider .ft-beast-l, .bst-hyena .ft-beast-l, .bst-vulture .ft-beast-l, .bst-riding-horse .ft-beast-l, .bst-earth-elemental .ft-beast-l, .bst-quipper .ft-beast-l, .bst-quetzalcoatlus .ft-beast-l, .bst-goat .ft-beast-l, .bst-killer-whale .ft-beast-l, .bst-cat .ft-beast-l, .bst-crab .ft-beast-l, .bst-blood-hawk .ft-beast-l, .bst-stirge .ft-beast-l, .bst-crocodile .ft-beast-l, .bst-rat .ft-beast-l, .bst-weasel .ft-beast-l, .bst-lion .ft-beast-l, .bst-flying-snake .ft-beast-l, .bst-bat .ft-beast-l, .bst-elk .ft-beast-l, .bst-dire-wolf .ft-beast-l, .bst-frog .ft-beast-l, .bst-mammoth .ft-beast-l, .bst-mastiff .ft-beast-l, .bst-sea-horse .ft-beast-l, .bst-mule .ft-beast-l, .bst-rhinoceros .ft-beast-l, .bst-deer .ft-beast-l, .bst-eagle .ft-beast-l, .bst-octopus .ft-beast-l, .bst-hunter-shark .ft-beast-l, .bst-panther .ft-beast-l, .bst-spider .ft-beast-l, .bst-cave-bear .ft-beast-l, .bst-plesiosaurus .ft-beast-l, .bst-pony .ft-beast-l, .bst-pteranodon .ft-beast-l, .bst-reef-shark .ft-beast-l, .bst-saber-toothed-tiger .ft-beast-l, .bst-scorpion .ft-beast-l, .bst-elephant .ft-beast-l, .bst-owl .ft-beast-l, .bst-stegosaurus .ft-beast-l, .bst-tiger .ft-beast-l, .bst-axe-beak .ft-beast-l, .bst-triceratops .ft-beast-l, .bst-aurochs .ft-beast-l, .bst-constrictor-snake .ft-beast-l, .bst-draft-horse .ft-beast-l, .bst-ape .ft-beast-l, .bst-black-bear .ft-beast-l, .bst-jackal .ft-beast-l, .bst-hawk .ft-beast-l, .bst-lizard .ft-beast-l { visibility: hidden; }
+.fight .fm-row { min-height: 34px; padding: 3px 10px; }
+.fight .fm-n { white-space: normal; overflow: visible; text-overflow: clip; font: 600 13.5px/1.15 var(--f-text); }
+.fight .fm-h { font: 400 11.5px/1.15 var(--f-text); }
+
+/* ── Главная (engine/ui/home.js): страница дневника на столе, записи героев с медальоном, «Создать героя» сургучом ── */
+.home-diary {
+  --c-ink: #2b1d12; --c-ink-soft: #5e4836; --c-accent: #8b2a1e;
+  border: 0; border-radius: 0; box-shadow: none; overflow: hidden;
+  background: url('img/desk.webp') center / 100% 100% no-repeat, #2a1d14;
+  font-family: 'Literata', Georgia, serif;
+}
+.home-diary .home { gap: 14px; width: min(100% - 48px, 380px); padding: 0 0 40px; }
+.home-title {
+  margin: 0; padding: 8px 40px 10px; background: url('img/plaque.webp') center / 100% 100% no-repeat;
+  font: 700 clamp(22px, 6.6vw, 28px)/1.1 'Literata', Georgia, serif; color: #2b1d12; text-align: center;
+}
+.home-diary .emblem { width: min(30vw, 20vh, 130px); background: radial-gradient(circle at 50% 40%, #8b2a1e, #5a1a10 70%); filter: drop-shadow(0 2px 2px rgba(40, 15, 5, .35)); }
+.home-diary .home-note { color: #5e4836; font: 400 14px/1.4 'Literata', Georgia, serif; }
+.home-diary .home-go {
+  min-height: 52px; border-radius: 3px; color: #fbeedd; font: 700 17px/1 'Literata', Georgia, serif;
+  background: linear-gradient(180deg, #a3362a, #6e1c13); border: 1px solid rgba(50, 10, 5, .6);
+  box-shadow: inset 0 0 0 2px rgba(255, 220, 190, .15), 0 2px 3px rgba(40, 10, 5, .35);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .5);
+}
+.home-row { display: flex; gap: 6px; align-items: stretch; }
+.home-diary .home-hero {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 3px;
+  color: #2b1d12; font: 700 17px/1.2 'Literata', Georgia, serif;
+  background: linear-gradient(180deg, rgba(255, 249, 232, .75), rgba(238, 222, 190, .75)); border: 1px solid rgba(80, 52, 28, .4);
+  box-shadow: 0 1px 2px rgba(60, 35, 15, .2);
+}
+.home-diary .home-hero::before {
+  content: attr(data-l); flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 248, 230, .95) 55%, rgba(200, 172, 130, .95));
+  box-shadow: 0 0 0 3px #8a6a3c, 0 0 0 4px rgba(40, 20, 5, .5);
+  font: 700 18px/1 'Literata', Georgia, serif; color: rgba(60, 38, 20, .7);
+}
+.home-del {
+  flex: none; min-width: 44px; padding: 0 8px; border-radius: 3px; border: 1px solid rgba(80, 52, 28, .4);
+  background: rgba(255, 249, 232, .55); color: #8b2a1e;
+  font: 600 13px/1 'Literata', Georgia, serif;
+}
+.home-del::before { content: '×'; font: 400 24px/1 Georgia, serif; color: #6e4a2e; }
+.home-row.is-armed .home-del { background: #8b2a1e; color: #fbeedd; }
+.home-row.is-armed .home-del::before { content: none; }
+.home-diary .version { color: rgba(250, 235, 210, .55); }
+
+/* ── Создание героя (engine/ui/create/make.js): та же страница дневника, вопросы тушью, выбор сургучом.
+   make.css грузится после этого файла, поэтому правила здесь с приставкой .sheet.make-diary (сильнее). ── */
+.make-diary { --tab-h: 0px; --f-text: var(--f-diary); --f-num: var(--f-diary); --page-l: 34px; --page-r: 22px; }
+.sheet.make-diary .mk-steps { padding-right: 34px; }
+.sheet.make-diary .mk-head { padding: 6px calc(var(--safe-r) + var(--page-r) + 14px) 2px calc(var(--safe-l) + var(--page-l)); }
+.sheet.make-diary .mk-body { padding: 6px calc(var(--safe-r) + var(--page-r)) 4px calc(var(--safe-l) + var(--page-l)); }
+.sheet.make-diary .mk-foot { padding: 4px calc(var(--safe-r) + var(--page-r)) calc(var(--safe-b) + 12px) calc(var(--safe-l) + var(--page-l)); }
+/* шаги: номера тушью, пройденные залиты, нынешний — сургучная печать */
+.sheet.make-diary .mk-steps { gap: 1px; }
+.sheet.make-diary .mk-step { padding: 0; min-height: 32px; place-items: center; }
+.sheet.make-diary .mk-step::before { content: none; }
+.sheet.make-diary .mk-step-i {
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  border: 1.5px solid rgba(80, 52, 28, .45); color: #6e5640; font: 700 12px/1 var(--f-diary);
+}
+.sheet.make-diary .mk-step.is-done .mk-step-i { background: #5a3e26; border-color: #5a3e26; color: #f3e3c6; }
+.sheet.make-diary .mk-step.is-on .mk-step-i {
+  width: 30px; height: 30px; border: 0; color: #fbecd5; font-size: 13px;
+  background: url('img/seal.webp') center / contain no-repeat; text-shadow: 0 1px 1px rgba(40, 8, 4, .7);
+}
+.sheet.make-diary .mk-where { color: #5e4836; font: 500 13px/1.2 var(--f-diary); }
+.sheet.make-diary .mk-reset { border-radius: 3px; background: rgba(255, 249, 232, .45); color: #5e4836; font: 500 12.5px/1.15 var(--f-diary); }
+.sheet.make-diary .mk-reset.is-armed { background: #8b2a1e; color: #fbeedd; border-color: #8b2a1e; }
+.sheet.make-diary .mk-q { font: 700 27px/1.1 var(--f-diary); color: #2b1d12; padding-bottom: 4px; border-bottom: 1px solid rgba(80, 52, 28, .3); }
+.sheet.make-diary .mk-sub-n { font: 600 15px/1.25 var(--f-diary); color: #8b2a1e; }
+.sheet.make-diary .mk-count { font: 500 13px/1.2 var(--f-diary); color: #5e4836; }
+.sheet.make-diary .mk-group { font: 700 13px/1.2 var(--f-diary); color: #6e4a2e; border-bottom: 1px solid rgba(80, 52, 28, .22); padding: 10px 2px 3px; }
+/* варианты: листки бумаги; выбранный обведён красными чернилами, отметка — капля сургуча */
+.sheet.make-diary .mk-pick {
+  border-radius: 3px; border: 1px solid rgba(80, 52, 28, .36);
+  background: linear-gradient(180deg, rgba(255, 249, 232, .72), rgba(238, 222, 190, .62));
+  box-shadow: 0 1px 2px rgba(60, 35, 15, .18); color: #2b1d12;
+}
+.sheet.make-diary .mk-opt.is-on .mk-pick { border: 1.5px solid #8b2a1e; background: linear-gradient(180deg, rgba(255, 240, 220, .9), rgba(240, 214, 190, .8)); }
+.sheet.make-diary .mk-opt.is-off .mk-pick { opacity: .55; }
+.sheet.make-diary .mk-mark { border: 1.5px solid rgba(80, 52, 28, .5); }
+.sheet.make-diary .mk-opt.is-on .mk-mark { border: 0; width: 20px; height: 20px; margin-top: -10px; left: 10px; background: url('img/seal.webp') center / contain no-repeat; box-shadow: none; }
+.sheet.make-diary .mk-list.is-compact .mk-opt.is-on .mk-mark { left: 8px; }
+.sheet.make-diary .mk-opt-n { font: 700 16.5px/1.2 var(--f-diary); }
+.sheet.make-diary .mk-opt-s { font: 400 13.5px/1.3 var(--f-diary); color: #5e4836; }
+.sheet.make-diary .mk-list.is-compact .mk-opt-n { font-size: 14.5px; }
+.sheet.make-diary .mk-list.is-compact .mk-opt-s { font-size: 12.5px; }
+.sheet.make-diary .mk-rec { font: 600 11px/1 var(--f-diary); color: #8b2a1e; border: 1px solid rgba(139, 42, 30, .6); border-radius: 3px; }
+.sheet.make-diary .mk-more { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .36); background: rgba(255, 249, 232, .5); color: #8b2a1e; font: 700 20px/1 var(--f-diary); }
+/* раса и класс: квадратная иконка тушью слева, отметка выбора справа */
+.sheet.make-diary .has-ic .mk-pick { padding: 6px 36px 6px 64px; min-height: 60px; }
+.mk-ic { position: absolute; left: 6px; top: 50%; width: 50px; height: 50px; margin-top: -25px; background: center / contain no-repeat; }
+.sheet.make-diary .has-ic .mk-mark { left: auto; right: 12px; }
+.sheet.make-diary .has-ic.is-on .mk-mark { left: auto; right: 8px; }
+/* поиск, имя, характеристики — на бумаге */
+.sheet.make-diary .mk-search, .sheet.make-diary .mk-input { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .45); background: rgba(255, 249, 232, .7); color: #2b1d12; font-family: var(--f-diary); }
+.sheet.make-diary .mk-search::placeholder { color: #8a7258; }
+.sheet.make-diary .mk-hint { font: 400 14px/1.35 var(--f-diary); color: #5e4836; }
+.sheet.make-diary .mk-ab-b, .sheet.make-diary .mk-ab:has(.mk-ab-ctl) { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .36); background: linear-gradient(180deg, rgba(255, 249, 232, .72), rgba(238, 222, 190, .62)); }
+.sheet.make-diary .mk-ab.is-on .mk-ab-b { border: 1.5px solid #8b2a1e; }
+.sheet.make-diary .mk-ab-v { color: #8b2a1e; }
+.sheet.make-diary .mk-step-b { background: rgba(255, 249, 232, .6); border: 1px solid rgba(80, 52, 28, .5); color: #8b2a1e; }
+.sheet.make-diary .mk-die { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .5); background: rgba(255, 249, 232, .75); }
+.sheet.make-diary .mk-card { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .4); background: linear-gradient(180deg, rgba(255, 249, 232, .72), rgba(238, 222, 190, .62)); box-shadow: 0 1px 2px rgba(60, 35, 15, .18); }
+.sheet.make-diary .mk-card-ab { border-radius: 3px; background: rgba(255, 249, 232, .55); }
+.sheet.make-diary .mk-plain { border-radius: 3px; background: rgba(255, 249, 232, .5); }
+.sheet.make-diary .mk-portrait { background-color: #f3e3c2; box-shadow: 0 0 0 4px #8a6a3c, 0 0 0 5px rgba(40, 20, 5, .5); border: 0; color: #8b2a1e; }
+.sheet.make-diary .mk-part { font: 700 18px/1.15 var(--f-diary); color: #8b2a1e; }
+/* низ: «Назад» бумажный, «Дальше» сургучом */
+.sheet.make-diary .mk-todo { color: #8b2a1e; font: 500 13.5px/1.3 var(--f-diary); }
+.sheet.make-diary .mk-back, .sheet.make-diary .mk-next, .sheet.make-diary .mk-big { border-radius: 3px; font: 700 17px/1 var(--f-diary); }
+.sheet.make-diary .mk-back { border: 1px solid rgba(80, 52, 28, .5); background: rgba(255, 249, 232, .55); color: #3a2817; }
+.sheet.make-diary .mk-next, .sheet.make-diary .mk-big {
+  border: 1px solid rgba(50, 10, 5, .6); color: #fbeedd; text-shadow: 0 1px 1px rgba(0, 0, 0, .5);
+  background: linear-gradient(180deg, #a3362a, #6e1c13); box-shadow: inset 0 0 0 2px rgba(255, 220, 190, .15), 0 2px 3px rgba(40, 10, 5, .35);
+}
+.sheet.make-diary .mk-next:disabled { background: rgba(120, 90, 60, .25); color: #6e5640; text-shadow: none; box-shadow: none; border-color: rgba(80, 52, 28, .3); }
+@media (min-width: 820px) {
+  .make-diary::before { left: 50%; width: min(100%, 720px); transform: translateX(-50%); height: 100%; background: url('img/paper.webp') center / 300px auto, #e6d3ae; box-shadow: 0 0 40px rgba(0, 0, 0, .5); }
+  .sheet.make-diary { background: radial-gradient(60% 80% at 50% 40%, #4a3322, #23170f); --page-l: 0px; --page-r: 0px; }
+  .sheet.make-diary .mk-head, .sheet.make-diary .mk-body, .sheet.make-diary .mk-foot { padding-left: 24px; padding-right: 24px; }
+  /* названия всех шагов не помещаются в ряд: подписан только нынешний, соседи без подписи, длинное слово не налезает */
+  .sheet.make-diary .mk-step-n { display: none; }
+  .sheet.make-diary .mk-step.is-on .mk-step-n { display: block; white-space: nowrap; font: 600 12px/1.1 var(--f-diary); color: #8b2a1e; }
+  .sheet.make-diary .mk-step { min-height: 34px; }
+  .sheet.make-diary .mk-steps { padding-right: 0; }
+}
+.mk-ic.cls-sorcerer { background-image: url('make/cls-sorcerer.webp'); }
+.mk-ic.cls-druid { background-image: url('make/cls-druid.webp'); }
+.mk-ic.cls-fighter { background-image: url('make/cls-fighter.webp'); }
+.mk-ic.cls-wizard { background-image: url('make/cls-wizard.webp'); }
+.mk-ic.cls-cleric { background-image: url('make/cls-cleric.webp'); }
+.mk-ic.cls-warlock { background-image: url('make/cls-warlock.webp'); }
+.mk-ic.cls-paladin { background-image: url('make/cls-paladin.webp'); }
+.mk-ic.cls-ranger { background-image: url('make/cls-ranger.webp'); }
+.mk-ic.cls-rogue { background-image: url('make/cls-rogue.webp'); }
+.mk-ic.cls-barbarian { background-image: url('make/cls-barbarian.webp'); }
+.mk-ic.cls-monk { background-image: url('make/cls-monk.webp'); }
+.mk-ic.cls-bard { background-image: url('make/cls-bard.webp'); }
+.mk-ic.cls-artificer { background-image: url('make/cls-artificer.webp'); }
+.mk-ic.rc-dwarf { background-image: url('make/rc-dwarf.webp'); }
+.mk-ic.rc-dwarf { border-radius: 50%; }
+.mk-ic.rc-dwarf--duergar { background-image: url('make/rc-dwarf--duergar.webp'); }
+.mk-ic.rc-elf { background-image: url('make/rc-elf.webp'); }
+.mk-ic.rc-elf { border-radius: 50%; }
+.mk-ic.rc-elf--wood { background-image: url('make/rc-elf--wood.webp'); }
+.mk-ic.rc-elf--drow { background-image: url('make/rc-elf--drow.webp'); }
+.mk-ic.rc-elf--sea { background-image: url('make/rc-elf--sea.webp'); }
+.mk-ic.rc-elf--shadar-kai { background-image: url('make/rc-elf--shadar-kai.webp'); }
+.mk-ic.rc-elf--eladrin { background-image: url('make/rc-elf--eladrin.webp'); }
+.mk-ic.rc-elf--pallid { background-image: url('make/rc-elf--pallid.webp'); }
+.mk-ic.rc-elf--avariel { background-image: url('make/rc-elf--avariel.webp'); }
+.mk-ic.rc-elf--grugach { background-image: url('make/rc-elf--grugach.webp'); }
+.mk-ic.rc-halfling { background-image: url('make/rc-halfling.webp'); }
+.mk-ic.rc-halfling { border-radius: 50%; }
+.mk-ic.rc-human { background-image: url('make/rc-human.webp'); }
+.mk-ic.rc-human { border-radius: 50%; }
+.mk-ic.rc-human-variant { background-image: url('make/rc-human.webp'); }
+.mk-ic.rc-human-variant { border-radius: 50%; }
+.mk-ic.rc-human-mark-finding { background-image: url('make/rc-human.webp'); }
+.mk-ic.rc-human-mark-finding { border-radius: 50%; }
+.mk-ic.rc-human-mark-handling { background-image: url('make/rc-human.webp'); }
+.mk-ic.rc-human-mark-handling { border-radius: 50%; }
+.mk-ic.rc-human-mark-making { background-image: url('make/rc-human.webp'); }
+.mk-ic.rc-human-mark-making { border-radius: 50%; }
+.mk-ic.rc-human-mark-passage { background-image: url('make/rc-human.webp'); }
+.mk-ic.rc-human-mark-passage { border-radius: 50%; }
+.mk-ic.rc-human-mark-sentinel { background-image: url('make/rc-human.webp'); }
+.mk-ic.rc-human-mark-sentinel { border-radius: 50%; }
+.mk-ic.rc-dragonborn { background-image: url('make/rc-dragonborn.webp'); }
+.mk-ic.rc-dragonborn { border-radius: 50%; }
+.mk-ic.rc-gnome { background-image: url('make/rc-gnome.webp'); }
+.mk-ic.rc-gnome { border-radius: 50%; }
+.mk-ic.rc-deep-gnome { background-image: url('make/rc-deep-gnome.webp'); }
+.mk-ic.rc-half-elf { background-image: url('make/rc-half-elf.webp'); }
+.mk-ic.rc-half-elf-mark-detection { background-image: url('make/rc-half-elf.webp'); }
+.mk-ic.rc-half-elf-mark-storm { background-image: url('make/rc-half-elf.webp'); }
+.mk-ic.rc-half-orc { background-image: url('make/rc-half-orc.webp'); }
+.mk-ic.rc-half-orc { border-radius: 50%; }
+.mk-ic.rc-half-orc-mark-finding { background-image: url('make/rc-half-orc.webp'); }
+.mk-ic.rc-half-orc-mark-finding { border-radius: 50%; }
+.mk-ic.rc-tiefling { background-image: url('make/rc-tiefling.webp'); }
+.mk-ic.rc-tiefling { border-radius: 50%; }
+.mk-ic.rc-tiefling--feral { background-image: url('make/rc-tiefling--feral.webp'); }
+.mk-ic.rc-aasimar { background-image: url('make/rc-aasimar.webp'); }
+.mk-ic.rc-aasimar--protector { background-image: url('make/rc-aasimar--protector.webp'); }
+.mk-ic.rc-aasimar--scourge { background-image: url('make/rc-aasimar--scourge.webp'); }
+.mk-ic.rc-aasimar--fallen { background-image: url('make/rc-aasimar--fallen.webp'); }
+.mk-ic.rc-firbolg { background-image: url('make/rc-firbolg.webp'); }
+.mk-ic.rc-goliath { background-image: url('make/rc-goliath.webp'); }
+.mk-ic.rc-kenku { background-image: url('make/rc-kenku.webp'); }
+.mk-ic.rc-lizardfolk { background-image: url('make/rc-lizardfolk.webp'); }
+.mk-ic.rc-tabaxi { background-image: url('make/rc-tabaxi.webp'); }
+.mk-ic.rc-triton { background-image: url('make/rc-triton.webp'); }
+.mk-ic.rc-bugbear { background-image: url('make/rc-bugbear.webp'); }
+.mk-ic.rc-goblin { background-image: url('make/rc-goblin.webp'); }
+.mk-ic.rc-hobgoblin { background-image: url('make/rc-hobgoblin.webp'); }
+.mk-ic.rc-kobold { background-image: url('make/rc-kobold.webp'); }
+.mk-ic.rc-orc { background-image: url('make/rc-orc.webp'); }
+.mk-ic.rc-yuan-ti-pureblood { background-image: url('make/rc-yuan-ti-pureblood.webp'); }
+.mk-ic.rc-aarakocra { background-image: url('make/rc-aarakocra.webp'); }
+.mk-ic.rc-genasi { background-image: url('make/rc-genasi.webp'); }
+.mk-ic.rc-genasi--air { background-image: url('make/rc-genasi--air.webp'); }
+.mk-ic.rc-genasi--earth { background-image: url('make/rc-genasi--earth.webp'); }
+.mk-ic.rc-genasi--fire { background-image: url('make/rc-genasi--fire.webp'); }
+.mk-ic.rc-genasi--water { background-image: url('make/rc-genasi--water.webp'); }
+.mk-ic.rc-vedalken { background-image: url('make/rc-vedalken.webp'); }
+.mk-ic.rc-simic-hybrid { background-image: url('make/rc-simic-hybrid.webp'); }
+.mk-ic.rc-loxodon { background-image: url('make/rc-loxodon.webp'); }
+.mk-ic.rc-minotaur { background-image: url('make/rc-minotaur.webp'); }
+.mk-ic.rc-centaur { background-image: url('make/rc-centaur.webp'); }
+.mk-ic.rc-leonin { background-image: url('make/rc-leonin.webp'); }
+.mk-ic.rc-satyr { background-image: url('make/rc-satyr.webp'); }
+.mk-ic.rc-verdan { background-image: url('make/rc-verdan.webp'); }
+.mk-ic.rc-gith { background-image: url('make/rc-gith.webp'); }
+.mk-ic.rc-gith--githyanki { background-image: url('make/rc-gith--githyanki.webp'); }
+.mk-ic.rc-gith--githzerai { background-image: url('make/rc-gith--githzerai.webp'); }
+.mk-ic.rc-grung { background-image: url('make/rc-grung.webp'); }
+.mk-ic.rc-locathah { background-image: url('make/rc-locathah.webp'); }
+.mk-ic.rc-tortle { background-image: url('make/rc-tortle.webp'); }
+.mk-ic.rc-changeling { background-image: url('make/rc-changeling.webp'); }
+.mk-ic.rc-kalashtar { background-image: url('make/rc-kalashtar.webp'); }
+.mk-ic.rc-warforged { background-image: url('make/rc-warforged.webp'); }
+.mk-ic.rc-shifter { background-image: url('make/rc-shifter.webp'); }
+.mk-ic.rc-fairy { background-image: url('make/rc-fairy.webp'); }
+.mk-ic.rc-harengon { background-image: url('make/rc-harengon.webp'); }
+.mk-ic.rc-dhampir { background-image: url('make/rc-dhampir.webp'); }
+.mk-ic.rc-hexblood { background-image: url('make/rc-hexblood.webp'); }
+.mk-ic.rc-reborn { background-image: url('make/rc-reborn.webp'); }
+.mk-ic.rc-owlin { background-image: url('make/rc-owlin.webp'); }
+.mk-ic.rc-kender { background-image: url('make/rc-kender.webp'); }
+.mk-ic.rc-custom-lineage { background-image: url('make/rc-custom-lineage.webp'); }
+.mk-ic.rc-shifter--beasthide { background-image: url('make/rc-shifter--beasthide.webp'); }
+.mk-ic.rc-shifter--longtooth { background-image: url('make/rc-shifter--longtooth.webp'); }
+.mk-ic.rc-shifter--swiftstride { background-image: url('make/rc-shifter--swiftstride.webp'); }
+.mk-ic.rc-shifter--wildhunt { background-image: url('make/rc-shifter--wildhunt.webp'); }
+/* узкие телефоны: шаги и вопрос помещаются в одну строку */
+@media (max-width: 380px) {
+  .sheet.make-diary .mk-step-i { width: 21px; height: 21px; font-size: 11px; }
+  .sheet.make-diary .mk-step.is-on .mk-step-i { width: 26px; height: 26px; font-size: 12px; }
+  .sheet.make-diary .mk-q { font-size: 23px; }
+  .sheet.make-diary .mk-reset { white-space: nowrap; padding: 5px 8px; font-size: 12px; }
+  .sheet.make-diary .mk-more { width: 36px; }
+  .sheet.make-diary .has-ic .mk-pick { padding-left: 56px; padding-right: 30px; }
+  .sheet.make-diary .mk-ic { width: 44px; height: 44px; margin-top: -22px; left: 5px; }
+  .sheet.make-diary .has-ic .mk-mark { right: 8px; }
+  .sheet.make-diary .mk-card-abs { grid-template-columns: 1fr 1fr; }
+  .sheet.make-diary .mk-input { font-size: 22px; }
+}
