@@ -10,6 +10,7 @@ import { createDrawer } from './drawer.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
+import { mountMagic } from './magic.js';
 import { mountTray } from './tray.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
@@ -63,7 +64,7 @@ export const TABS = [
  * @param {HTMLElement} root <main id="app">
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
  *           onHome?: () => void, onDelete?: () => void, archive?: boolean,
- *           party?: Parameters<typeof mountParty>[2] }} opts  onHome/onDelete — кнопка «Герои» в шапке (в самом приложении);
+ *           party?: Parameters<typeof mountParty>[2], right?: string }} opts  onHome/onDelete — кнопка «Герои» в шапке (в самом приложении);
  *   archive — показать и архивные вкладки (стенд); party — связь с партией на сервере (правая шторка)
  */
 export function mountSheet(root, opts) {
@@ -139,6 +140,7 @@ export function mountSheet(root, opts) {
         sheet = derive(j.hero, rules);
         opts.onStep?.(j);
         party?.touch();
+        magic?.refresh();
         if (cmd.t !== 'undo') tray.show(r.events || []);
       }
       return r;
@@ -159,7 +161,9 @@ export function mountSheet(root, opts) {
   // «Партия» открывается и полосой на «Персонаже» (вариант Д, 2026-12-12); после закрытия полоса перерисовывается
   if (opts.party) ctx.party = party;
   ctx.afterParty = () => { if (tab === 'char') draw(); };
-  mountSwipe(app, { left: side, right: party, drawer });
+  // правая шторка «Умения и магия» (Алексей 2026-12-12): свайп влево; раскладку игрок выбирает шестерёнкой
+  const magic = mountMagic(app, ctx, { kv: opts.party?.kv });
+  mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
 
   /** Видна ли вкладка: по бою, архиву и призванным. @param {any} t @param {boolean} inFight */
   const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight)
@@ -240,7 +244,7 @@ export function mountSheet(root, opts) {
   }
 
   draw();
-  return { redraw: draw, side, party, get journal() { return j; } };
+  return { redraw: draw, side, party, magic, get journal() { return j; } };
 }
 
 /**
