@@ -134,7 +134,7 @@ export const BOOKS = {
   hotdq: { n: 'Охота за сокровищами Королевы драконов', en: 'Hoard of the Dragon Queen' },
   wbw: { n: 'Ведьмосвет: Приключение в Стране фей', en: 'The Wild Beyond the Witchlight' },
   // этап И (все предметы): книги и приключения, где есть свои вещи
-  'adv-g': { n: 'Приключение мастера', en: 'Adventure' }, // тайна мастера: название не пишем нигде
+  'adv-g': { n: 'Проклятие Страда', en: 'Curse of Strahd' }, // приключение мастера; вещи всё равно находятся только по названию (bag.js HIDDEN_BOOKS)
   lmop: { n: 'Затерянные шахты Фанделвера', en: 'Lost Mine of Phandelver' },
   rot: { n: 'Возвышение Тиамат', en: 'The Rise of Tiamat' },
   skt: { n: 'Гром Короля Штормов', en: "Storm King's Thunder" },
