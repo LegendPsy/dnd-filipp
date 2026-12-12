@@ -22,6 +22,8 @@ import { spellTexts } from '../../../texts/ru/spells/index.js';
 
 /** Сколько вариантов, чтобы появился поиск по названию. */
 const SEARCH_FROM = 14;
+/** Подписи групп в списке миров. @type {Record<string, string>} */
+const CAMP_GROUP = { world: 'Миры', adv: 'Приключения' };
 
 /** «3d4 * 10» → «3к4 × 10»: кубики по-русски. @param {string} s */
 export const ruDice = (s) => String(s).replace(/(\d*)d(\d+)/g, '$1к$2').replace(/\s*\*\s*/g, ' × ');
@@ -287,6 +289,7 @@ export function mountCreate(root, opts) {
       return {};
     }
     if (q.kind === 'gen') return { s: o.why };
+    if (q.kind === 'camp') return { s: rules.campaigns?.get(o.id)?.about };
     return {};
   }
 
@@ -351,7 +354,8 @@ export function mountCreate(root, opts) {
     listEl.setAttribute('role', multi ? 'group' : 'radiogroup');
     let lastGroup = '';
     for (const { o, a, book } of items) {
-      const g = spells ? (o.lvl === 0 ? 'Заговоры' : `${o.lvl} круг`) : grouped ? bookName(book) || 'Другие книги' : '';
+      const g = spells ? (o.lvl === 0 ? 'Заговоры' : `${o.lvl} круг`) : grouped ? bookName(book) || 'Другие книги'
+        : q.kind === 'camp' ? CAMP_GROUP[rules.campaigns?.get(o.id)?.kind] || '' : '';
       if (g && g !== lastGroup) {
         listEl.append(el('div', 'mk-group', g));
         lastGroup = g;

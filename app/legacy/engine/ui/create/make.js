@@ -13,6 +13,7 @@ import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 const SEARCH_FROM = 14;
+const CAMP_GROUP = { world: 'Миры', adv: 'Приключения' };
 export const ruDice = (s) => String(s).replace(/(\d*)d(\d+)/g, '$1к$2').replace(/\s*\*\s*/g, ' × ');
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const norm = (s) => String(s).toLowerCase().replace(/ё/g, 'е');
@@ -217,7 +218,7 @@ export function mountCreate(root, opts) {
         return drawOptions(q);
     }
     function about(q, o) {
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e, _f;
         if (q.kind === 'class') {
             const cls = rules.classes.get(o.id);
             const feats = (((_a = cls.levels) === null || _a === void 0 ? void 0 : _a[1]) || []).map((id) => cls.feats.find((f) => f.id === id)).filter(Boolean);
@@ -273,6 +274,8 @@ export function mountCreate(root, opts) {
         }
         if (q.kind === 'gen')
             return { s: o.why };
+        if (q.kind === 'camp')
+            return { s: (_f = (_e = rules.campaigns) === null || _e === void 0 ? void 0 : _e.get(o.id)) === null || _f === void 0 ? void 0 : _f.about };
         return {};
     }
     function raceParts(r, top) {
@@ -298,7 +301,7 @@ export function mountCreate(root, opts) {
         });
     }
     function drawOptions(q) {
-        var _a;
+        var _a, _b, _c;
         const multi = q.n > 1;
         const chosen = new Set(Array.isArray(q.value) ? q.value : q.value === undefined || q.value === null ? [] : [String(q.value === true ? 'yes' : q.value === false ? 'no' : q.value)]);
         const recSet = new Set(Array.isArray(q.rec) ? q.rec : q.rec === null || q.rec === undefined ? [] : [String(q.rec === true ? 'yes' : q.rec === false ? 'no' : q.rec)]);
@@ -341,7 +344,8 @@ export function mountCreate(root, opts) {
         listEl.setAttribute('role', multi ? 'group' : 'radiogroup');
         let lastGroup = '';
         for (const { o, a, book } of items) {
-            const g = spells ? (o.lvl === 0 ? 'Заговоры' : `${o.lvl} круг`) : grouped ? bookName(book) || 'Другие книги' : '';
+            const g = spells ? (o.lvl === 0 ? 'Заговоры' : `${o.lvl} круг`) : grouped ? bookName(book) || 'Другие книги'
+                : q.kind === 'camp' ? CAMP_GROUP[(_b = (_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.get(o.id)) === null || _b === void 0 ? void 0 : _b.kind] || '' : '';
             if (g && g !== lastGroup) {
                 listEl.append(el('div', 'mk-group', g));
                 lastGroup = g;
@@ -402,7 +406,7 @@ export function mountCreate(root, opts) {
         wrap.append(listEl);
         body.append(wrap);
         if (search[q.id])
-            (_a = wrap.querySelector('input')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new Event('input'));
+            (_c = wrap.querySelector('input')) === null || _c === void 0 ? void 0 : _c.dispatchEvent(new Event('input'));
         const keep = scrollAt[q.id];
         if (keep)
             listEl.scrollTop = keep;

@@ -786,7 +786,8 @@ export function heroPlan(hero, rules) {
  */
 export function checkHero(hero, rules) {
   const r = new Report();
-  if (!shape(r, 'hero', hero, ['fmt', 'id', 'edition', 'books', 'who', 'build', 'state', 'bag'], ['prefs', 'house', 'over', 'log'])) return r.errs;
+  if (!shape(r, 'hero', hero, ['fmt', 'id', 'edition', 'books', 'who', 'build', 'state', 'bag'], ['prefs', 'house', 'over', 'log', 'camp'])) return r.errs;
+  if (hero.camp !== undefined && (typeof hero.camp !== 'string' || (rules.campaigns?.size && !rules.campaigns.has(hero.camp)))) r.add('hero.camp', 'мир или приключение из rules.campaigns');
   if (hero.fmt !== 1) r.add('hero.fmt', 'формат записи 1');
   if (typeof hero.id !== 'string' || !hero.id) r.add('hero.id', 'нет id');
   if (hero.edition !== '2014') r.add('hero.edition', 'редакция только 2014');
