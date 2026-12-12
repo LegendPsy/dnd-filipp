@@ -66,11 +66,7 @@ for (const phone of PHONES) {
     await page.waitForSelector('.ch-party .ch-party-v:not(:text("открыть"))');
     assert.deepEqual(await overflow(page), []);
     const tabs = await page.$$eval('.tab:not([hidden])', (els) => els.map((e) => e.getAttribute('aria-label'))); // «Поле боя» — только в бою
-<<<<<<< HEAD
-    assert.deepEqual(tabs, ['Персонаж', 'Общение', 'Бой', 'Предметы', 'Экипировка']); // «Призванные» — только когда кто-то призван
-=======
-    assert.deepEqual(tabs, ['Персонаж', 'Отыгрыш', 'Бой', 'Предметы', 'Призванные', 'Экипировка']);
->>>>>>> 3d5712a (Вариант Д: «Персонаж» без бросков (Без броска, кости хитов, языки и владения, полоса «Партии»), «Отыгрыш» вместо «Общения», заметки игрока в ядре)
+    assert.deepEqual(tabs, ['Персонаж', 'Отыгрыш', 'Бой', 'Предметы', 'Экипировка']); // «Призванные» — только когда кто-то призван
     const bar = await page.$eval('.tabbar', (e) => e.getBoundingClientRect().bottom);
     assert.ok(bar >= (await page.evaluate(() => innerHeight)) - 1, 'вкладки внизу экрана');
     // бросков на «Персонаже» нет: они в левой шторке
