@@ -1,0 +1,68 @@
+/* ПРОБА наполнения «Персонажа» и «Общения» (только стенд). Облик «Стекло». */
+.pb-card { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; padding: 5px 8px 6px; min-width: 0; color: var(--c-ink); text-align: left; }
+.pb-h { margin: 0; font: 700 13px/1.15 var(--f-title); color: var(--c-ink-soft); }
+.pb-hrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+.pb-hn { font: 400 11px/1.1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
+
+/* без броска */
+.pb-qgrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; margin-top: 2px; }
+.pb-q { display: flex; align-items: baseline; gap: 4px; min-height: 24px; padding: 0; background: none; border: 0; color: inherit; min-width: 0; }
+.pb-q-n { font: 400 13px/1.2 var(--f-text); white-space: nowrap; }
+.pb-q .ab-dot { flex: 1 1 6px; min-width: 6px; border-bottom: 1px dotted var(--c-line-strong); align-self: center; height: 0; }
+.pb-q-v { font: 600 15px/1 var(--f-num); color: var(--c-accent); white-space: nowrap; }
+.pb-q:nth-child(odd):last-child { grid-column: 1 / -1; }
+
+/* умения: плитки 2 столбца, имя и одна строка «что делает» */
+.pb-fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.pb-f { display: flex; flex-direction: column; align-items: stretch; gap: 1px; min-width: 0; min-height: 38px; padding: 4px 7px; border-radius: 7px; background: rgba(239, 231, 216, .045); box-shadow: inset 0 0 0 1px var(--c-line); color: inherit; text-align: left; }
+.pb-f-n { font: 600 13px/1.15 var(--f-text); overflow-wrap: anywhere; }
+.pb-f-h { font: 400 11px/1.2 var(--f-text); color: var(--c-ink-soft); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.pb-feats.is-big .pb-f-h { -webkit-line-clamp: 2; }
+.pb-feats.is-big .pb-f { min-height: 52px; }
+.pb-more { justify-content: center; align-items: center; text-align: center; box-shadow: inset 0 0 0 1px var(--c-line-strong); }
+.pb-more .pb-f-n, .pb-more .pb-s-n { color: var(--c-accent); }
+.pb-fall { grid-template-columns: 1fr; }
+.pb-fall .pb-f-h { -webkit-line-clamp: 3; }
+
+/* магия: плашки 2 столбца */
+.pb-magic .tk-slots { margin: 0 0 4px; }
+.pb-sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.pb-s { display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 7px; border-radius: 7px; background: rgba(239, 231, 216, .045); box-shadow: inset 0 0 0 1px var(--c-line); color: inherit; text-align: left; min-width: 0; }
+.pb-s-n { font: 500 13px/1.15 var(--f-text); min-width: 0; }
+.pb-lvl { font: 600 11px/1 var(--f-num); font-style: normal; color: var(--c-accent); flex: none; }
+.pb-tag { margin-left: auto; font: 400 10px/1 var(--f-text); color: var(--c-ink-soft); }
+
+/* кнопки-карточки */
+.pb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pb-btn { display: flex; flex-direction: column; gap: 2px; min-height: 42px; justify-content: center; }
+.pb-btn-n { font: 700 13px/1.1 var(--f-title); }
+.pb-btn-v { font: 400 11px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.pb-btn-v.is-empty, .pb-pr-v.is-empty { font-style: italic; opacity: .75; }
+.pb-profs-w, .pb-about-w, .pb-notes { display: flex; flex-direction: column; gap: 1px; }
+.pb-pr { display: grid; grid-template-columns: 7.2em minmax(0, 1fr); gap: 6px; font: 400 12.5px/1.3 var(--f-text); }
+.pb-pr-n { color: var(--c-ink-soft); }
+.pb-notes { gap: 0; }
+
+/* «Общение» в пробе: шапка без режима броска */
+.pb-role { display: flex; flex-direction: column; gap: 6px; }
+.pb-role .tk-top-r { display: flex; flex-direction: column; justify-content: center; }
+
+/* кнопки пробы без рамки браузера */
+.pb-card, .pb-f, .pb-s, .pb-q { border: 0; outline: 0; font-family: var(--f-text); }
+button.pb-card { width: 100%; }
+/* А: всё на одном экране — умения и магия только именами, описание по нажатию */
+.pb-feats.is-tight .pb-f-h { display: none; }
+.pb-feats.is-tight .pb-f { min-height: 30px; justify-content: center; }
+.pb-feats.is-tight .pb-more .pb-f-h { display: none; }
+.pb-one .pb-q { min-height: 21px; }
+.pb-one .pb-q-n { font-size: 12.5px; }
+.pb-one .pb-btn-v { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.pb-one .pb-btn { min-height: 38px; }
+.pb-one .pb-s { min-height: 30px; }
+/* Общение: заметки забирают остаток высоты */
+.pb-role .pb-notes { flex: 1 1 auto; min-height: 56px; justify-content: flex-start; }
+.pb-pr { grid-template-columns: 8.6em minmax(0, 1fr); }
+.pb-tight-n { white-space: nowrap; overflow: hidden; min-width: 0; flex: 1 1 auto; }
+.pb-tight-n.is-wrap { white-space: normal; }
+.pb-f .pb-tight-n, .pb-s .pb-tight-n { flex: 0 1 auto; }
+.pb-feats.is-tight .pb-f { justify-content: center; }

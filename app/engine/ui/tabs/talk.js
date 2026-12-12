@@ -108,7 +108,7 @@ const FEAT_FROM = { bg: 'умение предыстории', race: 'особе
  * Полный текст умения: предыстория и раса — тексты этапа E5, приём — варианты групп (метамагия, стили, воззвания…), остальное — умения класса.
  * @param {{id:string, kind:string, from:string}} f
  */
-const featText = (f) => {
+export const featText = (f) => {
   if (f.kind === 'bg') return backgroundTexts[f.id];
   if (f.kind === 'race') return raceFeatText(String(f.from).split('/')[0], f.id);
   if (f.kind === 'option') return optionTexts[f.id];
@@ -116,7 +116,7 @@ const featText = (f) => {
 };
 
 /** Умения героя с пометкой «для разговора» и своим текстом: предыстория первой, дальше раса, класс, приёмы. */
-function talkFeats(ctx) {
+export function talkFeats(ctx) {
   const order = ['bg', 'race', 'class', 'subclass', 'common', 'feat', 'option'];
   /** @type {Map<string, any>} */
   const seen = new Map();
@@ -131,7 +131,7 @@ function talkFeats(ctx) {
 const featsOnScreen = () => (matchMedia('(max-height: 700px)').matches ? 2 : 4);
 
 /** Блок «Умения для разговора»: карточки, нажатие показывает, что умение делает. */
-function featsBlock(ctx, feats) {
+export function featsBlock(ctx, feats) {
   const block = el('section', 'tk-feats');
   block.append(el('h2', 'tk-title', 'Умения для разговора'));
   const grid = el('div', 'tk-spells');
@@ -155,7 +155,7 @@ function featsBlock(ctx, feats) {
 }
 
 /** Карточка умения: имя и короткая подпись (talkHints); в шторке полный текст. */
-function featCard(ctx, f) {
+export function featCard(ctx, f) {
   const t = featText(f);
   const b = btn('tk-sp tk-ft', () => ctx.drawer.show({
     title: f.n, sub: FEAT_FROM[/** @type {keyof typeof FEAT_FROM} */ (f.kind)] || '',
@@ -167,7 +167,7 @@ function featCard(ctx, f) {
 }
 
 /** Заклинания героя с пометкой «для разговора»: заговоры первыми, дальше по кругу. */
-function talkSpells(ctx) {
+export function talkSpells(ctx) {
   /** @type {Map<string, any>} */
   const seen = new Map();
   for (const sp of ctx.sheet.spells) {
@@ -179,7 +179,7 @@ function talkSpells(ctx) {
 }
 
 /** Блок «Магия в разговоре»: сложность, ячейки, карточки заклинаний. */
-function magicBlock(ctx, spells) {
+export function magicBlock(ctx, spells) {
   const s = ctx.sheet;
   const block = el('section', 'tk-magic');
   const head = el('div', 'tk-mhead');
@@ -218,7 +218,7 @@ function magicBlock(ctx, spells) {
 }
 
 /** Ячейки кругов: римская цифра и ромбики; нажатие — поправить вручную. @param {any} ctx @param {any[]} slots */
-function slotsRow(ctx, slots) {
+export function slotsRow(ctx, slots) {
   const row = btn('tk-slots', () => slotsSheet(ctx));
   row.setAttribute('aria-label', 'Ячейки заклинаний');
   for (const x of slots) {
@@ -253,7 +253,7 @@ function spellCard(ctx, x) {
 }
 
 /** Шторка заклинания: что делает, основа словами, наложить кнопкой. */
-function spellSheet(ctx, x) {
+export function spellSheet(ctx, x) {
   const { rec } = x;
   const t = spellTexts[rec.id];
   const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
@@ -315,7 +315,7 @@ function castButtons(ctx, x, box) {
 }
 
 /** Языки: короткой строкой; в шторке — что значит владеть языком. */
-function langsBtn(ctx) {
+export function langsBtn(ctx) {
   const names = (ctx.sheet.langs || []).map((/** @type {string} */ id) => LANGS[id] || id);
   const b = btn('tk-f tk-langs', () => ctx.drawer.show({
     title: 'Языки', sub: names.join(', '),
@@ -334,7 +334,7 @@ function langsBtn(ctx) {
 }
 
 /** Характер: мировоззрение и четыре поля своими словами; правка в шторке. */
-function aboutBtn(ctx) {
+export function aboutBtn(ctx) {
   const who = ctx.hero.who || {};
   const filled = Object.keys(ABOUT).filter((k) => who.about?.[k]).length;
   const b = btn('tk-f tk-about', () => aboutSheet(ctx));
@@ -347,7 +347,7 @@ function aboutBtn(ctx) {
 }
 
 /** Шторка характера: предыстория, мировоззрение, четыре поля; «Сохранить» пишет через ядро. */
-function aboutSheet(ctx) {
+export function aboutSheet(ctx) {
   const hero = ctx.hero;
   const bg = ctx.rules.backgrounds?.get?.(hero.build?.bg);
   ctx.drawer.show({
