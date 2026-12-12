@@ -28,6 +28,8 @@ export const BASIC_TEXT = {
 };
 export function mountFight(pane, ctx) {
     const box = el('div', 'fight');
+    if (formNow(ctx))
+        box.classList.add('is-form');
     pane.append(box);
     const main = el('div', 'ft-main');
     main.append(fightHead(ctx));
@@ -116,9 +118,21 @@ export function turnRow(ctx) {
     return row;
 }
 export function fightHead(ctx) {
+    var _a, _b;
     const ts = turnState(ctx);
     const top = el('div', 'ft-head');
-    const pic = heroPic(ctx);
+    const form = formNow(ctx);
+    const fid = form ? (_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id : '';
+    const pic = form ? el('div', `ch-pic ft-beast bst-${fid}`) : heroPic(ctx);
+    if (form) {
+        pic.append(el('span', 'ch-mono ft-beast-l', (form.n || '?').charAt(0).toUpperCase()));
+        top.classList.add('is-form');
+        const me = heroPic(ctx);
+        me.classList.add('ft-me');
+        me.append(el('span', 'ft-me-hp', `${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}`));
+        me.setAttribute('aria-label', `Свои хиты ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}`);
+        pic.append(me);
+    }
     const undo = btn('ft-ic ft-undo', () => undoSheet(ctx));
     undo.setAttribute('aria-label', 'Отменить последнее');
     if (!ctx.canUndo)
