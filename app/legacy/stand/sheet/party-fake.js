@@ -1,0 +1,131 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: stand/sheet/party-fake.js
+const ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export function fakePartyServer(o = {}) {
+    const heroes = new Set(o.heroes || []);
+    const parties = new Map();
+    const members = new Map();
+    let t = 0;
+    if (o.seed) {
+        const s = o.seed;
+        parties.set(s.code, { code: s.code, name: s.name || '', money: { ...s.money }, stock: structuredClone(s.stock || []), log: structuredClone(s.log || []), rev: 1 });
+        for (const m of s.members) {
+            heroes.add(m.hero);
+            members.set(m.hero, { code: s.code, card: m.card, joined: t++, seen: m.at || new Date().toISOString() });
+        }
+    }
+    const server = { off: !!o.off, calls: ([]) };
+    const ok = (h) => /^[0-9a-f]{32}$/.test(h) && heroes.has(h);
+    const state = (code, h) => {
+        const p = parties.get(code);
+        if (!p)
+            return null;
+        const ms = [...members.entries()].filter(([, m]) => m.code === code).sort((a, b) => a[1].joined - b[1].joined)
+            .map(([id, m]) => ({ me: id === h, card: m.card, at: m.seen }));
+        return structuredClone({ ...p, members: ms });
+    };
+    const note = (code, h, what) => {
+        var _a, _b;
+        if (!what)
+            return;
+        const p = parties.get(code);
+        p.log = [{ who: ((_b = (_a = members.get(h)) === null || _a === void 0 ? void 0 : _a.card) === null || _b === void 0 ? void 0 : _b.n) || 'Герой', what: what.slice(0, 140), at: new Date().toISOString() }, ...p.log].slice(0, 20);
+    };
+    const enter = (h, code, card) => {
+        const old = members.get(h);
+        if (old)
+            note(old.code, h, 'больше не в партии');
+        members.set(h, { code, card: card || {}, joined: t++, seen: new Date().toISOString() });
+    };
+    const fns = {
+        app_party_mine: ({ p_hero, p_card }) => {
+            if (!ok(p_hero) || !members.has(p_hero))
+                return null;
+            const m = (members.get(p_hero));
+            m.seen = new Date().toISOString();
+            if (p_card)
+                m.card = p_card;
+            return state(m.code, p_hero);
+        },
+        app_party_make: ({ p_hero, p_card, p_name }) => {
+            if (!ok(p_hero))
+                return { no: 'hero' };
+            let code = '';
+            do {
+                code = Array.from({ length: 6 }, () => ABC[Math.floor(Math.random() * 31)]).join('');
+            } while (parties.has(code));
+            parties.set(code, { code, name: String(p_name || '').trim().slice(0, 40), money: {}, stock: [], log: [], rev: 1 });
+            enter(p_hero, code, p_card);
+            note(code, p_hero, 'партия собрана');
+            return state(code, p_hero);
+        },
+        app_party_join: ({ p_hero, p_code, p_card }) => {
+            var _a;
+            if (!ok(p_hero))
+                return { no: 'hero' };
+            const code = String(p_code || '').toUpperCase();
+            if (!parties.has(code))
+                return { no: 'code' };
+            if (((_a = members.get(p_hero)) === null || _a === void 0 ? void 0 : _a.code) === code)
+                return fns.app_party_mine({ p_hero, p_card });
+            if ([...members.values()].filter((m) => m.code === code).length >= 8)
+                return { no: 'full' };
+            enter(p_hero, code, p_card);
+            note(code, p_hero, 'теперь в партии');
+            return state(code, p_hero);
+        },
+        app_party_leave: ({ p_hero }) => {
+            const m = members.get(p_hero);
+            if (!m)
+                return false;
+            note(m.code, p_hero, 'больше не в партии');
+            members.delete(p_hero);
+            return true;
+        },
+        app_party_change: ({ p_hero, p_ch }) => {
+            const m = members.get(p_hero);
+            if (!ok(p_hero) || !m)
+                return { no: 'party' };
+            const p = parties.get(m.code);
+            const money = { ...p.money };
+            for (const [k, d] of Object.entries(p_ch.money || {})) {
+                const v = (money[k] || 0) + Number(d);
+                if (v < 0)
+                    return { no: 'money', state: state(m.code, p_hero) };
+                if (v)
+                    money[k] = v;
+                else
+                    delete money[k];
+            }
+            let stock = structuredClone(p.stock);
+            if (p_ch.stock) {
+                const s = p_ch.stock;
+                const x = stock.find((y) => y.k === s.k);
+                if (x)
+                    x.n += s.d;
+                else
+                    stock.push({ k: s.k, name: s.name || s.k, n: s.d, ...(s.id !== undefined ? { id: s.id } : {}) });
+                if (stock.some((y) => y.n < 0))
+                    return { no: 'stock', state: state(m.code, p_hero) };
+                stock = stock.filter((y) => y.n > 0);
+            }
+            p.money = money;
+            p.stock = stock;
+            if (p_ch.name !== undefined)
+                p.name = String(p_ch.name).trim().slice(0, 40);
+            p.rev++;
+            note(m.code, p_hero, p_ch.note);
+            return { state: state(m.code, p_hero) };
+        },
+    };
+    const rpc = async (fn, body) => {
+        server.calls.push({ fn, body });
+        await new Promise((r) => setTimeout(r, 30));
+        if (server.off)
+            return { ok: false, why: 'нет сети' };
+        if (!fns[fn])
+            return { ok: false, why: 'сервер ответил 404' };
+        return { ok: true, data: fns[fn](structuredClone(body)) };
+    };
+    return Object.assign(server, { rpc, parties, members });
+}

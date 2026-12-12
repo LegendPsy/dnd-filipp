@@ -6,12 +6,12 @@ export const SERVER = {
 };
 export const WAIT_MS = 8000;
 export const cloudId = (id) => /^[0-9a-f]{32}$/.test(id);
-export function makeCloud(o = {}) {
+export function makeRpc(o = {}) {
     var _a, _b, _c;
     const url = (_a = o.url) !== null && _a !== void 0 ? _a : SERVER.url;
     const key = (_b = o.key) !== null && _b !== void 0 ? _b : SERVER.key;
     const wait = (_c = o.wait) !== null && _c !== void 0 ? _c : WAIT_MS;
-    async function rpc(fn, body) {
+    return async function rpc(fn, body) {
         var _a;
         const f = (_a = o.fetch) !== null && _a !== void 0 ? _a : globalThis.fetch;
         if (!f)
@@ -36,7 +36,10 @@ export function makeCloud(o = {}) {
             if (timer)
                 clearTimeout(timer);
         }
-    }
+    };
+}
+export function makeCloud(o = {}) {
+    const rpc = makeRpc(o);
     return {
         async save(id, hero, base) {
             var _a, _b;

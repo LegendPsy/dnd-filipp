@@ -5,6 +5,7 @@ import { quick } from '../../rules/2014/create/quick.js';
 import { makeRules } from '../format/check.js';
 import { createHero, openHero, bindPage, deleteHero } from '../store/session.js';
 import { makeCloud } from '../store/cloud.js';
+import { makeParty } from '../store/party.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
 import { DRAFT_KEY } from './home.js';
@@ -51,6 +52,7 @@ export async function openSheet(root, id) {
             return;
         mountSheet(root, {
             hero: s.journal.hero, rules, onStep: (j) => s.commit(j),
+            party: { api: makeParty(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage },
             onHome: () => {
                 s.flush().catch(() => { }).finally(() => location.assign(location.pathname));
             },

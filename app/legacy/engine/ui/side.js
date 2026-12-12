@@ -205,47 +205,5 @@ export function mountSide(app, ctx) {
         if (f)
             body.append(el('p', 'side-note', 'Чтобы бросить за себя, вернись в свой облик (окно «Бой»).'));
     }
-    let x0 = 0, y0 = 0, t0 = 0, track = false;
-    const free = (t) => {
-        if (!(t instanceof Element))
-            return true;
-        if (t.closest('input, textarea, select, .drawer-layer:not([hidden]) .drawer'))
-            return false;
-        for (let e = (t); e && e !== app; e = e.parentElement) {
-            if (e.scrollWidth > e.clientWidth + 2) {
-                const ox = getComputedStyle(e).overflowX;
-                if (ox === 'auto' || ox === 'scroll')
-                    return false;
-            }
-        }
-        return true;
-    };
-    app.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1) {
-            track = false;
-            return;
-        }
-        const p = e.touches[0];
-        track = free(e.target);
-        x0 = p.clientX;
-        y0 = p.clientY;
-        t0 = Date.now();
-    }, { passive: true });
-    app.addEventListener('touchend', (e) => {
-        if (!track)
-            return;
-        track = false;
-        const p = e.changedTouches[0];
-        const dx = p.clientX - x0, dy = p.clientY - y0;
-        if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - t0 > 700)
-            return;
-        if (dx > 0 && !open) {
-            if (ctx.drawer.open)
-                return;
-            show();
-        }
-        else if (dx < 0 && open)
-            close();
-    }, { passive: true });
     return { open: show, close, get isOpen() { return open; } };
 }

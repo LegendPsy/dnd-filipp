@@ -6,6 +6,8 @@ import { journal, play } from '../core/journal.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
 import { mountSide } from './side.js';
+import { mountParty } from './party.js';
+import { mountSwipe } from './swipe.js';
 import { mountTray } from './tray.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
@@ -22,7 +24,7 @@ export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
     { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk, calm: true },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
-    { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true },
+    { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
     { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag },
     { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon },
     { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
@@ -91,6 +93,7 @@ export function mountSheet(root, opts) {
                     steps = [...steps, cmd].slice(-j.past.length);
                 sheet = derive(j.hero, rules);
                 (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
+                party === null || party === void 0 ? void 0 : party.touch();
                 if (cmd.t !== 'undo')
                     tray.show(r.events || []);
             }
@@ -110,11 +113,14 @@ export function mountSheet(root, opts) {
     };
     const side = mountSide(app, ctx);
     app.dataset.side = '1';
+    const party = mountParty(app, ctx, opts.party);
+    mountSwipe(app, { left: side, right: party, drawer });
+    const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight);
     function tabNow() {
         var _a;
         const inFight = !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn);
         const t = TABS.find((x) => x.id === tab);
-        return t && (inFight ? !t.calm : !t.fight) ? tab : 'fight';
+        return t && shownTab(t, inFight) ? tab : 'fight';
     }
     function draw() {
         var _a;
@@ -128,7 +134,7 @@ export function mountSheet(root, opts) {
                 head.append(heroesBtn());
         }
         const inFight = !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn);
-        const shown = (t) => (inFight ? !t.calm : !t.fight);
+        const shown = (t) => shownTab(t, inFight);
         if (!shown(TABS.find((x) => x.id === tab)))
             tab = 'fight';
         for (const t of TABS) {
@@ -186,7 +192,7 @@ export function mountSheet(root, opts) {
         return b;
     }
     draw();
-    return { redraw: draw, side, get journal() { return j; } };
+    return { redraw: draw, side, party, get journal() { return j; } };
 }
 function drawHead(head, hero, sheet, rules, onLevel) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
