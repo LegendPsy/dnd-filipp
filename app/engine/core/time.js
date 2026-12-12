@@ -144,6 +144,12 @@ export function turnStart(c) {
     }
     if (t.hook === 'wild-surge') surgeTurn(c);
   }
+  // медальон затягивающихся ран: умирая, в начале хода герой стабилизируется сам
+  if ((st.hp.cur ?? 1) <= 0 && !st.form && !st.death?.dead && !st.death?.stable && c.sheet().flags.autoStable) {
+    st.death = { ok: st.death?.ok ?? 0, fail: st.death?.fail ?? 0, stable: true };
+    c.emit('death.stable');
+    c.dirty();
+  }
 }
 
 /** turn.end: ход окончен, ожидание. Реакция не возвращается до своего хода. @param {Ctx} c */
@@ -198,7 +204,8 @@ export function restShort(c, cmd) {
   for (const x of left) {
     while (need > 0 && x.left > 0) {
       const e = c.dice(`1d${x.d} + mod.con`, { kind: 'hd', of: 'rest-short' });
-      const gain = Math.max(0, e.total);
+      // медальон затягивающихся ран: кость хитов лечит вдвое больше
+      const gain = Math.max(0, e.total) * (sh.hdHealMul ?? 1);
       healed += gain;
       st.hd = { ...(st.hd || {}), [x.d]: (st.hd?.[x.d] || 0) + 1 };
       x.left--;
@@ -243,10 +250,11 @@ export function restLong(c, cmd) {
   st.slots = {};
   // ресурсы: всё, что возвращается отдыхом, рассветом, закатом или ходом
   recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
-  // заряды вещей: на рассвете по формуле вещи
+  // заряды вещей: на рассвете по формуле вещи. Вещь без правила возврата (on) отдыхом заряды не получает:
+  // одноразовые запасы, возврат «через 24 часа после последнего» или «в узле стихии» лист не считает.
   for (const it of c.h.bag?.items || []) {
     const ch = c.rules.items.get(it.id)?.magic?.charges;
-    if (!ch || !it.ch) continue;
+    if (!ch || !it.ch || !ch.on) continue;
     const got = ch.back ? c.dice(String(ch.back), { kind: 'charges', of: it.uid }).total : it.ch;
     const n = Math.min(it.ch, got);
     it.ch -= n;

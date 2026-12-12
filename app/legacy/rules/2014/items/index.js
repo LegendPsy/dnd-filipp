@@ -13,6 +13,7 @@ import { CURSE, PROPS } from './special.js';
 import { BUTTONS } from './buttons.js';
 import { campaignItems } from './campaign.js';
 import { MORE } from './more.js';
+import { LAST } from './last.js';
 import { BOXES } from './boxes.js';
 const withUse = (list) => list.map((it) => {
     if (it.sp && it.acts)
@@ -37,6 +38,29 @@ const withMore = (list) => list.map((it) => {
     for (const k of (['when', 'base', 'cat', 'weapon']))
         if (m[k] !== undefined)
             out[k] = m[k];
+    if (!out.when && (out.mods || out.acts))
+        out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
+    return out;
+});
+const withLast = (list) => list.map((it) => {
+    var _a;
+    const m = LAST[it.id];
+    if (!m)
+        return it;
+    const out = { ...it };
+    if (m.mods)
+        out.mods = [...(it.mods || []), ...m.mods];
+    if (m.acts)
+        out.acts = [...(it.acts || []), ...m.acts];
+    for (const k of (['when', 'cat', 'weapon']))
+        if (m[k] !== undefined)
+            out[k] = m[k];
+    if (m.base === null)
+        delete out.base;
+    else if (m.base !== undefined)
+        out.base = m.base;
+    if (m.charges)
+        out.magic = { ...(it.magic || {}), charges: { ...(((_a = it.magic) === null || _a === void 0 ? void 0 : _a.charges) || {}), ...m.charges } };
     if (!out.when && (out.mods || out.acts))
         out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
     return out;
@@ -76,4 +100,4 @@ const withSpecial = (list) => list.map((it) => {
 });
 const withBox = (list) => list.map((it) => (BOXES[it.id] ? { ...it, box: BOXES[it.id] } : it));
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
-export const items = withBox(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withMore(magicItems), ...campaignItems])));
+export const items = withBox(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])));

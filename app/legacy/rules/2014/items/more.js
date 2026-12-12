@@ -69,7 +69,7 @@ put('the-codicil-of-white', [{ k: 'res.cold' }], { when: 'carried' });
 put('white-dragon-cape', [{ k: 'res.cold' }]);
 put('petrified-grung-egg', [{ k: 'res.poi' }], {
     when: 'carried',
-    acts: [act('petrified-grung-egg', 'Вернуть ячейку', 'action', { use: DAWN, note: 'вернуть одну потраченную ячейку заклинаний; ячейка 4 круга и выше возвращается ячейкой 3 круга. Отметьте её вручную на «Ячейках»' })],
+    acts: [act('petrified-grung-egg', 'Вернуть ячейку', 'action', { use: DAWN, hook: 'item-slot', note: 'вернуть одну потраченную ячейку заклинаний; ячейка 4 круга и выше возвращается ячейкой 3 круга' })],
 });
 put('claw-of-the-wyrm-rune', [{ k: 'res.all', if: 'vs:breath' }], {
     acts: [act('claw-of-the-wyrm-rune', 'Погибель драконов', 'action', { use: { n: 3, on: 'dawn' }, save: { ab: 'con', dc: 15 }, note: 'дракон в 30 футах: при провале до конца вашего следующего хода уязвим ко всем видам урона' })],

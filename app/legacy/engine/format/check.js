@@ -776,7 +776,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'grant', 'crit', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'crit', ...DO_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon'];
 function act(r, path, a, ctx) {
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
@@ -790,8 +790,8 @@ function act(r, path, a, ctx) {
         r.add(path + '.ab', 'ab у действия — только вместе со spell');
     if (a.ab !== undefined)
         oneOf(r, path + '.ab', a.ab, D.ABILITIES, 'характеристика');
-    if (a.dc !== undefined && (!a.spell || !(isInt(a.dc) && a.dc >= 1)))
-        r.add(path + '.dc', 'Сл числом — только вместе со spell');
+    if (a.dc !== undefined && (!(a.spell || a.store) || !(isInt(a.dc) && a.dc >= 1)))
+        r.add(path + '.dc', 'Сл числом — только вместе со spell или store');
     if (!ID.test(a.id))
         r.add(path + '.id', `id «${a.id}» не по форме`);
     time(r, path + '.cost', a.cost);
@@ -825,6 +825,15 @@ function act(r, path, a, ctx) {
         r.add(path + '.next', "заряд next — cost 'auto' и when 'my-hit' или 'miss'");
     if (a.next && a.after)
         r.add(path, 'next и after вместе нельзя');
+    if (a.store !== undefined) {
+        const st = a.store;
+        const lv = (v) => v === undefined || (isInt(v) && v >= 0 && v <= 9);
+        if (!st || typeof st !== 'object' || !lv(st.max) || !lv(st.min) || !lv(st.lvl))
+            r.add(path + '.store', 'заклинание в вещи: {max?, min?, lvl?} — круги 0–9');
+        for (const k of Object.keys(st || {}))
+            if (!['max', 'min', 'lvl', 'check', 'keep'].includes(k))
+                r.add(path + '.store', `лишнее поле ${k}`);
+    }
     if (a.scroll !== undefined) {
         if (!(isInt(a.scroll) && a.scroll >= 0 && a.scroll <= 9))
             r.add(path + '.scroll', 'круг свитка 0–9');
