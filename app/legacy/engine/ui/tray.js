@@ -36,8 +36,12 @@ export function mountTray(app, opts = {}) {
         open = false;
         turn++;
         layer.classList.remove('is-open');
-        setTimeout(() => { if (!open)
-            layer.hidden = true; }, 240);
+        setTimeout(() => {
+            if (open)
+                return;
+            layer.hidden = true;
+            tray === null || tray === void 0 ? void 0 : tray.clear();
+        }, 240);
     };
     dim.addEventListener('click', close);
     cv.addEventListener('click', () => { if (landed)
@@ -80,16 +84,13 @@ export function mountTray(app, opts = {}) {
                 layer.classList.add('is-open'); }));
         }
         const dice = rolls.flatMap((e) => e.dice.map((d) => ({ sides: d.d, value: d.v })));
-        requestAnimationFrame(() => {
-            if (my !== turn)
+        t3.fit();
+        t3.hold({ dice, ready: true }).done.then((got) => {
+            if (my !== turn || !got.length)
                 return;
-            t3.hold({ dice }).done.then((got) => {
-                if (my !== turn || !got.length)
-                    return;
-                landed = true;
-                drawSum(rolls);
-                hint.textContent = 'Нажми, чтобы вернуться к листу';
-            });
+            landed = true;
+            drawSum(rolls);
+            hint.textContent = 'Нажми, чтобы вернуться к листу';
         });
     }
     function drawSum(rolls) {

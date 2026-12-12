@@ -51,7 +51,12 @@ export function mountTray(app, opts = {}) {
     open = false;
     turn++;
     layer.classList.remove('is-open');
-    setTimeout(() => { if (!open) layer.hidden = true; }, 240);
+    // окно закрылось — лоток сброшен сразу: следующее открытие начнётся с готового лотка, без уборки прежних кубиков
+    setTimeout(() => {
+      if (open) return;
+      layer.hidden = true;
+      tray?.clear();
+    }, 240);
   };
   // нажатие мимо лотка закрывает; по лотку — только когда кубики легли
   dim.addEventListener('click', close);
@@ -94,15 +99,14 @@ export function mountTray(app, opts = {}) {
       requestAnimationFrame(() => requestAnimationFrame(() => { if (open) layer.classList.add('is-open'); }));
     }
     const dice = rolls.flatMap((e) => e.dice.map((/** @type {any} */ d) => ({ sides: d.d, value: d.v })));
-    // холст получил размер после показа слоя: лоток подстраивается сам (ResizeObserver)
-    requestAnimationFrame(() => {
-      if (my !== turn) return;
-      t3.hold({ dice }).done.then((got) => {
-        if (my !== turn || !got.length) return;
-        landed = true;
-        drawSum(rolls);
-        hint.textContent = 'Нажми, чтобы вернуться к листу';
-      });
+    // лоток открывается уже готовым: размер холста берётся сразу (слой только что показан),
+    // горсть лежит в руке на своём месте с первого кадра
+    t3.fit();
+    t3.hold({ dice, ready: true }).done.then((got) => {
+      if (my !== turn || !got.length) return;
+      landed = true;
+      drawSum(rolls);
+      hint.textContent = 'Нажми, чтобы вернуться к листу';
     });
   }
 
