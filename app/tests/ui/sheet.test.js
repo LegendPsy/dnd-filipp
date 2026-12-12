@@ -84,7 +84,7 @@ for (const phone of PHONES) {
     await page.waitForSelector('.abs[data-fit="1"]');
     assert.deepEqual(await overflow(page), []);
     const tabs = await page.$$eval('.tab:not([hidden])', (els) => els.map((e) => e.getAttribute('aria-label'))); // «Поле боя» — только в бою
-    assert.deepEqual(tabs, ['Персонаж', 'Общение', 'Бой', 'Предметы', 'Призванные', 'Экипировка']);
+    assert.deepEqual(tabs, ['Персонаж', 'Общение', 'Бой', 'Предметы', 'Экипировка']); // «Призванные» — только когда кто-то призван
     const bar = await page.$eval('.tabbar', (e) => e.getBoundingClientRect().bottom);
     assert.ok(bar >= (await page.evaluate(() => innerHeight)) - 1, 'вкладки внизу экрана');
     assert.equal(await page.$$eval('.ab', (e) => e.length), 6);

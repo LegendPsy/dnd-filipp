@@ -45,13 +45,15 @@ import { fitLabels } from './tabs/parts.js';
 // В бою «Общение» уходит (слова Алексея 2026-12-11): calm — только вне боя, fight — только в бою.
 // «Поле боя» в архиве (Алексей 2026-12-12: соратники и общее теперь в правой шторке «Партия»): archived — кнопки нет,
 // код вкладки живёт; стенд открывает её с ?archive=1.
+// «Призванные» (Алексей 2026-12-12): sum — вкладка видна, только пока у героя есть хоть одно призванное существо;
+// последнее умерло, ушло или призыв кончился — вкладка убирается, открытая сменяется «Боем».
 export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
   { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk, calm: true },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
   { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag },
-  { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon },
+  { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true },
   { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
 ];
 
@@ -107,7 +109,7 @@ export function mountSheet(root, opts) {
   }
 
   // подписи вкладок одним размером: самая длинная («Призванные», «Экипировка») целиком внутри своей плитки
-  fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
+  const refit = fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
     const t = /** @type {HTMLElement} */ (n.parentElement);
     return t.hidden ? Infinity : t.clientWidth - 4;
   });
@@ -154,8 +156,9 @@ export function mountSheet(root, opts) {
   const party = mountParty(app, ctx, opts.party);
   mountSwipe(app, { left: side, right: party, drawer });
 
-  /** Видна ли вкладка: по бою и архиву. @param {any} t @param {boolean} inFight */
-  const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight);
+  /** Видна ли вкладка: по бою, архиву и призванным. @param {any} t @param {boolean} inFight */
+  const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight)
+    && (!t.sum || (j.hero.state?.sum?.length ?? 0) > 0);
 
   /** Какая вкладка будет открыта (до перерисовки): ушедшая из-за боя сменяется «Боем». */
   function tabNow() {
@@ -164,6 +167,7 @@ export function mountSheet(root, opts) {
     return t && shownTab(t, inFight) ? tab : 'fight';
   }
 
+  let shownSet = '';
   function draw() {
     sheet = derive(j.hero, rules);
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
@@ -173,15 +177,18 @@ export function mountSheet(root, opts) {
       drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
       if (opts.onHome) head.append(heroesBtn());
     }
-    // бой идёт — видно «Поле боя», нет — «Общение»; открытая вкладка, которая ушла, сменяется «Боем»
+    // бой идёт — без «Общения»; призванных нет — без «Призванных»; открытая вкладка, которая ушла, сменяется «Боем»
     const inFight = !!j.hero.state?.turn;
     const shown = (/** @type {any} */ t) => shownTab(t, inFight);
     if (!shown(TABS.find((x) => x.id === tab))) tab = 'fight';
+    const seen = TABS.filter(shown).map((t) => t.id).join();
     for (const t of TABS) {
       tabBtns[t.id].hidden = !shown(t);
       tabBtns[t.id].classList.toggle('is-on', t.id === tab);
       tabBtns[t.id].setAttribute('aria-current', t.id === tab ? 'page' : 'false');
     }
+    // вкладка появилась или ушла — плитки сменили ширину, подписи подбираются заново
+    if (seen !== shownSet) { if (shownSet) requestAnimationFrame(refit); shownSet = seen; }
     const t = TABS.find((x) => x.id === tab) || TABS[0];
     pane.dataset.tab = t.id;
     app.dataset.tab = t.id;

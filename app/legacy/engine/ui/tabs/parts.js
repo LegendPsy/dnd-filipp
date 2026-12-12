@@ -173,6 +173,7 @@ export function fitLabels(box, sel, name, room) {
     else
         requestAnimationFrame(done);
     addEventListener('resize', fit);
+    return fit;
 }
 export function modeRow(ctx, redo) {
     const mode = el('div', 'row mode ft-mode');

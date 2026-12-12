@@ -26,7 +26,7 @@ export const TABS = [
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
     { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag },
-    { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon },
+    { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true },
     { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
 ];
 export function mountSheet(root, opts) {
@@ -68,7 +68,7 @@ export function mountSheet(root, opts) {
         tabBtns[t.id] = b;
         bar.append(b);
     }
-    fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
+    const refit = fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
         const t = (n.parentElement);
         return t.hidden ? Infinity : t.clientWidth - 4;
     });
@@ -115,13 +115,18 @@ export function mountSheet(root, opts) {
     app.dataset.side = '1';
     const party = mountParty(app, ctx, opts.party);
     mountSwipe(app, { left: side, right: party, drawer });
-    const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight);
+    const shownTab = (t, inFight) => {
+        var _a, _b, _c;
+        return (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight)
+            && (!t.sum || ((_c = (_b = (_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.sum) === null || _b === void 0 ? void 0 : _b.length) !== null && _c !== void 0 ? _c : 0) > 0);
+    };
     function tabNow() {
         var _a;
         const inFight = !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn);
         const t = TABS.find((x) => x.id === tab);
         return t && shownTab(t, inFight) ? tab : 'fight';
     }
+    let shownSet = '';
     function draw() {
         var _a;
         sheet = derive(j.hero, rules);
@@ -137,10 +142,16 @@ export function mountSheet(root, opts) {
         const shown = (t) => shownTab(t, inFight);
         if (!shown(TABS.find((x) => x.id === tab)))
             tab = 'fight';
+        const seen = TABS.filter(shown).map((t) => t.id).join();
         for (const t of TABS) {
             tabBtns[t.id].hidden = !shown(t);
             tabBtns[t.id].classList.toggle('is-on', t.id === tab);
             tabBtns[t.id].setAttribute('aria-current', t.id === tab ? 'page' : 'false');
+        }
+        if (seen !== shownSet) {
+            if (shownSet)
+                requestAnimationFrame(refit);
+            shownSet = seen;
         }
         const t = TABS.find((x) => x.id === tab) || TABS[0];
         pane.dataset.tab = t.id;

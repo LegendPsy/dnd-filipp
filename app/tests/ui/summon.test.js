@@ -3,7 +3,7 @@
 //    видны ход, хиты героя, оба призванных и чем призвать;
 //  — дух зверя: атака (бросок, «Попал», урон), урон по нему и «Отменить», состояние «Сбитый с ног»;
 //  — дух дикого огня ждёт приказа: в свой ход «Отдать приказ» тратит бонусное действие;
-//  — «Отпустить» убирает карточку.
+//  — «Отпустить» убирает карточку; ушёл последний призванный — вкладка «Призванные» убирается, открыт «Бой».
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -137,6 +137,15 @@ test('призванные: атака, урон, состояние, прика
   await page.tap('.drawer .sm-end');
   await closeDrawer();
   assert.equal(await page.locator('.sm-card[data-uid="s2"]').count(), 0);
+
+  // Отпустить последнего (дух зверя): вкладка «Призванные» убирается, открыт «Бой» (Алексей 2026-12-12)
+  assert.equal(await page.isVisible('.tab[data-tab="summon"]'), true);
+  await page.tap('.sm-card[data-uid="s1"]');
+  await page.tap('.drawer .sm-end');
+  await closeDrawer();
+  await page.waitForSelector('.tab[data-tab="summon"]', { state: 'hidden' });
+  assert.equal(await page.getAttribute('.sheet-pane', 'data-tab'), 'fight');
+  assert.equal(await page.getAttribute('.tab.is-on', 'data-tab'), 'fight');
 
   assert.deepEqual(errors, []);
   await ctx.close();
