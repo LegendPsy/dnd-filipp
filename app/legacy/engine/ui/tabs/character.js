@@ -4,27 +4,18 @@ import { ABILITIES, ABILITY_NAMES, SKILLS, CONDITIONS } from '../../format/dict.
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { icon } from '../icons.js';
 import { signed, plural, ABILITY_OF } from '../words.js';
-import { el, btn, say, rollSheet, fitLabels } from './parts.js';
+import { el, btn, say, rollSheet, fitLabels, heroPic } from './parts.js';
 import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
 import { resFix, timeBlock } from '../fix.js';
 export function mountCharacter(pane, ctx) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d;
     const s = ctx.sheet;
     const grid = el('div', 'char');
     pane.append(grid);
     const top = el('div', 'row ch-top');
-    const pic = el('div', 'ch-pic');
-    const face = (_a = ctx.hero.who) === null || _a === void 0 ? void 0 : _a.portrait;
-    if (face) {
-        const img = (el('img', 'ch-face'));
-        img.src = face;
-        img.alt = '';
-        pic.append(img);
-    }
-    else
-        pic.append(el('span', 'ch-mono', (((_b = ctx.hero.who) === null || _b === void 0 ? void 0 : _b.name) || '?').trim().charAt(0).toUpperCase()));
+    const pic = heroPic(ctx);
     const ac = btn('tile vit-ac', () => ctx.drawer.show({
         title: 'Класс доспеха', sub: `${s.ac}`,
         body: (b) => {
@@ -39,8 +30,8 @@ export function mountCharacter(pane, ctx) {
     pic.append(ac);
     const right = el('div', 'ch-right');
     const who = btn('ch-who who', () => ctx.grow());
-    who.setAttribute('aria-label', `${((_c = ctx.hero.who) === null || _c === void 0 ? void 0 : _c.name) || 'Герой'}, ${s.lvl} уровень: открыть «Уровень»`);
-    who.append(el('div', 'ch-name who-name', ((_d = ctx.hero.who) === null || _d === void 0 ? void 0 : _d.name) || 'Герой'), whoLine(ctx));
+    who.setAttribute('aria-label', `${((_a = ctx.hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой'}, ${s.lvl} уровень: открыть «Уровень»`);
+    who.append(el('div', 'ch-name who-name', ((_b = ctx.hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой'), whoLine(ctx));
     const hp = s.hp;
     const hpTile = btn('tile vit-hp', () => ctx.drawer.show({
         title: 'Хиты', sub: `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
@@ -66,7 +57,7 @@ export function mountCharacter(pane, ctx) {
         body: (b) => say(b, 'Прибавляется ко всему, чем вы владеете: навыкам, спасброскам, оружию и заклинаниям. Растёт с уровнем.'),
     })));
     right.append(who, hpTile, vit);
-    const extra = (_e = ctx.headExtra) === null || _e === void 0 ? void 0 : _e.call(ctx);
+    const extra = (_c = ctx.headExtra) === null || _c === void 0 ? void 0 : _c.call(ctx);
     if (extra)
         right.append(extra);
     top.append(pic, right);
@@ -79,7 +70,7 @@ export function mountCharacter(pane, ctx) {
     grid.append(abs);
     fitNames(abs);
     const res = el('div', 'row res');
-    const sc = (_f = s.spellcasting) === null || _f === void 0 ? void 0 : _f[0];
+    const sc = (_d = s.spellcasting) === null || _d === void 0 ? void 0 : _d[0];
     if (sc) {
         const m = btn('chip mag', () => ctx.drawer.show({
             title: 'Заклинания', sub: `сложность ${sc.dc} · атака ${signed(sc.atk)}`,

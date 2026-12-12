@@ -174,7 +174,7 @@ export function fitLabels(box, sel, name, room) {
 export function modeRow(ctx, redo) {
     const mode = el('div', 'row mode ft-mode');
     mode.setAttribute('role', 'radiogroup');
-    for (const [v, n] of ([[0, 'Обычный'], [1, 'Преимущество'], [-1, 'Помеха']])) {
+    for (const [v, n] of ([[-1, 'Помеха'], [0, 'Обычный'], [1, 'Преимущество']])) {
         const b = btn('mode-b', () => { ctx.setAdv(v); redo(); });
         b.textContent = n;
         b.setAttribute('role', 'radio');
@@ -184,4 +184,18 @@ export function modeRow(ctx, redo) {
         mode.append(b);
     }
     return mode;
+}
+export function heroPic(ctx) {
+    var _a, _b;
+    const pic = el('div', 'ch-pic');
+    const face = (_a = ctx.hero.who) === null || _a === void 0 ? void 0 : _a.portrait;
+    if (face) {
+        const img = (el('img', 'ch-face'));
+        img.src = face;
+        img.alt = '';
+        pic.append(img);
+    }
+    else
+        pic.append(el('span', 'ch-mono', (((_b = ctx.hero.who) === null || _b === void 0 ? void 0 : _b.name) || '?').trim().charAt(0).toUpperCase()));
+    return pic;
 }
