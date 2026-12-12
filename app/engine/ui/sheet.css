@@ -373,7 +373,7 @@
 /* свой текст вещи (И5): под цифрами, до кнопок; таблица — подписью; длинный текст разворачивается кнопкой */
 .bg-text { margin-top: 4px; }
 .bg-text-tab { margin-top: 4px; font-weight: 600; }
-.bg-more { margin-top: 2px; }
+.bg-text .bg-text-more { display: block; min-height: 44px; padding: 10px 0; font: 500 15px/1.2 var(--f-text); color: var(--c-accent); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; text-align: left; }
 
 /* ── невысокие экраны: все навыки остаются, место берём у ресурсов (одна строка) и значков ── */
 @media (max-height: 700px) and (max-width: 819px) {

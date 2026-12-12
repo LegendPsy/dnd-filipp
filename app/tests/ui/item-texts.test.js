@@ -57,7 +57,7 @@ test('тексты вещей: короткий целиком, длинный �
   await page.click('.bg-it >> text=Кольцо защиты');
   await page.waitForSelector('.bg-text[data-text="ring-of-protection"]');
   assert.ok((await page.textContent('.bg-text') || '').includes('+1 ко всем спасброскам'));
-  assert.equal(await page.$('.bg-more'), null, 'короткий текст без «Читать полностью»');
+  assert.equal(await page.$('.bg-text-more'), null, 'короткий текст без «Читать полностью»');
   await page.click('.drawer-close');
 
   // сумка хранения: текст длинный — сначала коротко, потом целиком
@@ -65,10 +65,10 @@ test('тексты вещей: короткий целиком, длинный �
   assert.ok(bag.f.length > 420);
   await put(page, 'сумка хранения', 'bag-of-holding');
   await page.click('.bg-it >> text=Сумка хранения');
-  await page.waitForSelector('.bg-text .bg-more');
+  await page.waitForSelector('.bg-text .bg-text-more');
   assert.ok((await page.textContent('.bg-text') || '').includes(first(bag.s)));
-  await page.click('.bg-text .bg-more');
-  await page.waitForFunction(() => !document.querySelector('.bg-text .bg-more'));
+  await page.click('.bg-text .bg-text-more');
+  await page.waitForFunction(() => !document.querySelector('.bg-text .bg-text-more'));
   const full = await page.textContent('.bg-text') || '';
   assert.ok(full.includes(first(bag.f)), 'после кнопки весь текст');
   await page.screenshot({ path: join(OUT_DIR, 'item-text-full.png') });

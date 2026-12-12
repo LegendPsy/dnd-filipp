@@ -605,7 +605,7 @@ export function textBlock(box, it, rec) {
   if (full.length <= TEXT_ROOM || OPEN_TEXT.has(rec.id)) sayItem(wrap, full);
   else {
     sayItem(wrap, t.s);
-    const more = btn('go go-soft bg-more', () => {
+    const more = btn('bg-text-more', () => {
       OPEN_TEXT.add(rec.id);
       wrap.replaceChildren();
       sayItem(wrap, full);
