@@ -289,7 +289,9 @@ function mountRole(pane, ctx) {
 // ───────── Г: два листа в одной вкладке (верхний и нижний, как в левой шторке) и вкладка «Отыгрыш» ─────────
 
 /** Два листа: верхний во весь экран минус выглядывающая шапка нижнего; движение вниз докручивает до нижнего. */
+let ONE = false; // вариант Д: умения и магия уехали в правую шторку, нижнего листа нет
 function pages(pane, peekTitle, peekSub) {
+  if (ONE) { const p1 = el('div', 'pb-page pb-one-page'); pane.append(p1); return { wrap: p1, p1, p2: el('div') }; }
   const wrap = el('div', 'pb-pages');
   const p1 = el('div', 'pb-page pb-p1');
   const p2 = el('div', 'pb-page pb-p2');
@@ -341,6 +343,7 @@ function mountCharPages(pane, ctx) {
   requestAnimationFrame(() => {
     fitPage(ctx, p2, boxes);
     // свободное место на верхнем листе (большие телефоны) отдаём первым умениям; не влезает и строка — не показываем
+    if (ONE) return;
     const top = featGrid(ctx, 'Умения', all, 'is-tight');
     grid.querySelector('.rest').before(top);
     fitPage(ctx, p1, [top]);
@@ -455,6 +458,10 @@ export async function applyProbe(v) {
     tab('char').mount = mountBodyChar;
     tab('talk').mount = mountRole;
   } else if (v === 'd') {
+    tab('char').mount = mountCharPages;
+    Object.assign(tab('talk'), { n: 'Отыгрыш', mount: mountRoleplay });
+  } else if (v === 'e') {
+    ONE = true;
     tab('char').mount = mountCharPages;
     Object.assign(tab('talk'), { n: 'Отыгрыш', mount: mountRoleplay });
   } else if (v === 'c') {
