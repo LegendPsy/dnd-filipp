@@ -132,7 +132,7 @@ export function mountCharacter(pane, ctx) {
 }
 
 /** Камешки ресурса: сколько осталось. @param {{pip: string, max: number, left: number}} r */
-function pipsOf(r) {
+export function pipsOf(r) {
   const pips = el('div', 'pips');
   for (let i = 0; i < r.max; i++) {
     const p = el('i', 'pip pip-' + r.pip);
@@ -272,14 +272,14 @@ function abilitySheet(ctx, ab) {
 }
 
 /** Шторка ресурса: что это, и правка вручную. @param {any} ctx @param {string} id */
-function resSheet(ctx, id) {
+export function resSheet(ctx, id) {
   const r = resList(ctx.sheet, ctx.hero).find((x) => x.id === id);
   if (!r) return;
   ctx.drawer.show({ title: r.n, sub: r.sub, body: (box) => { say(box, r.text); resFix(ctx, box, id, () => resSheet(ctx, id)); } });
 }
 
 /** Ресурсы на «Персонаже». */
-function resList(s, hero) {
+export function resList(s, hero) {
   /** @type {{id:string,n:string,sub:string,icon:string,pip:string,max:number,left:number,text:string}[]} */
   const out = [];
   const sp = s.res?.['sorcery-points'];

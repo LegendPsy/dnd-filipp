@@ -3,7 +3,9 @@
 // ?v=c — «Персонаж» как сейчас, «Общение» без навыков (как в b).
 // Броски теперь в левой шторке, поэтому навыков и характеристик на этих экранах нет (кроме «Персонажа» в c).
 import { TABS } from '../../engine/ui/sheet.js';
-import { mountCharacter } from '../../engine/ui/tabs/character.js';
+import { mountCharacter, resList, resSheet, pipsOf } from '../../engine/ui/tabs/character.js';
+import { backgroundTexts } from '../../texts/ru/backgrounds/index.js';
+import { raceTexts } from '../../texts/ru/races/index.js';
 import { featText, featCard, talkFeats, talkSpells, slotsRow, spellSheet, aboutSheet } from '../../engine/ui/tabs/talk.js';
 import { LANGS, ABOUT, ALIGNMENTS, DAMAGE } from '../../engine/format/dict.js';
 import { el, btn, say, sayMarked, heroPic, fitLabels } from '../../engine/ui/tabs/parts.js';
@@ -155,7 +157,7 @@ function profsCard(ctx, wide) {
 }
 
 /** Характер: кнопка (а) или карточка с четырьмя полями на виду (б, в). */
-function aboutCard(ctx, wide) {
+function aboutCard(ctx, wide, noAlign) {
   const who = ctx.hero.who || {};
   if (!wide) {
     const filled = Object.keys(ABOUT).filter((k) => who.about?.[k]).length;
@@ -165,7 +167,7 @@ function aboutCard(ctx, wide) {
   }
   const b = btn('pb-card pb-about-w', () => aboutSheet(ctx));
   const head = el('div', 'pb-hrow');
-  head.append(el('h2', 'pb-h', 'Характер'), el('span', 'pb-hn', ALIGNMENTS[who.align] || ''));
+  head.append(el('h2', 'pb-h', 'Характер'), el('span', 'pb-hn', noAlign ? 'нажмите, чтобы вписать' : ALIGNMENTS[who.align] || ''));
   b.append(head);
   for (const [k, n] of Object.entries(ABOUT)) {
     const r = el('div', 'pb-pr');
@@ -284,6 +286,164 @@ function mountRole(pane, ctx) {
   if (boxes.length) requestAnimationFrame(() => fitPane(ctx, pane, boxes));
 }
 
+// ───────── Г: два листа в одной вкладке (верхний и нижний, как в левой шторке) и вкладка «Отыгрыш» ─────────
+
+/** Два листа: верхний во весь экран минус выглядывающая шапка нижнего; движение вниз докручивает до нижнего. */
+function pages(pane, peekTitle, peekSub) {
+  const wrap = el('div', 'pb-pages');
+  const p1 = el('div', 'pb-page pb-p1');
+  const p2 = el('div', 'pb-page pb-p2');
+  const peek = btn('pb-peek', () => wrap.scrollTo({ top: p2.offsetTop, behavior: 'smooth' }));
+  peek.append(el('span', 'pb-peek-n', peekTitle), el('span', 'pb-peek-s', peekSub), el('span', 'pb-peek-go', 'Открыть ↓'));
+  const back = btn('pb-back', () => wrap.scrollTo({ top: 0, behavior: 'smooth' }));
+  back.append(el('span', '', '↑ Наверх'));
+  p2.append(back);
+  wrap.append(p1, peek, p2);
+  pane.append(wrap);
+  // подпись-счётчик не влезает рядом с названием — убираем её целиком, а не обрезаем
+  requestAnimationFrame(() => { const t = peek.querySelector('.pb-peek-s'); if (t && t.scrollWidth > t.clientWidth + 1) t.remove(); });
+  return { wrap, p1, p2 };
+}
+
+/** Кости хитов плашкой в строке ресурсов (раньше жили у Телосложения). */
+function hdChips(ctx, res) {
+  for (const r of resList(ctx.sheet, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
+    const b = btn('res-b', () => resSheet(ctx, r.id));
+    b.dataset.res = r.id;
+    const t = el('div', 'res-t');
+    t.append(el('div', 'res-n', `Кости хитов к${r.id.slice(2)}`), pipsOf(r));
+    b.append(t);
+    res.append(b);
+  }
+}
+
+/** Г. «Персонаж»: верхний лист — тело героя, нижний — все умения и магия вне боя. */
+function mountCharPages(pane, ctx) {
+  const all = heroFeats(ctx);
+  const spells = calmSpells(ctx);
+  const { p1, p2 } = pages(pane, 'Умения и магия', `${all.length} ${plural(all.length, 'умение', 'умения', 'умений')}${spells.length ? ` · ${spells.length} ${plural(spells.length, 'заклинание', 'заклинания', 'заклинаний')}` : ''}`);
+  mountCharacter(p1, ctx);
+  const grid = /** @type {HTMLElement} */ (p1.querySelector('.char'));
+  grid.querySelector('.abs')?.remove();
+  grid.classList.add('pb-char', 'pb-top');
+  grid.querySelector('.ch-pins').after(quietCard(ctx));
+  const res = /** @type {HTMLElement} */ (grid.querySelector('.res'));
+  const mag = res.querySelector('.mag');
+  const res2 = el('div', 'row res pb-res2');
+  if (mag) res2.append(mag);
+  hdChips(ctx, res2);
+  res.after(res2);
+  grid.querySelector('.rest').before(profsCard(ctx, true));
+  const f = featGrid(ctx, 'Умения', all, 'is-big');
+  p2.append(f);
+  const boxes = [f];
+  if (spells.length) { const m = spellsCard(ctx, 'Магия вне боя', spells); p2.append(m); boxes.push(m); }
+  requestAnimationFrame(() => {
+    fitPage(ctx, p2, boxes);
+    // свободное место на верхнем листе (большие телефоны) отдаём первым умениям; не влезает и строка — не показываем
+    const top = featGrid(ctx, 'Умения', all, 'is-tight');
+    grid.querySelector('.rest').before(top);
+    fitPage(ctx, p1, [top]);
+    if (p1.scrollHeight > p1.clientHeight + 1) top.remove();
+  });
+}
+
+/** То же, что fitPane, но меряем лист. */
+function fitPage(ctx, page, boxes) {
+  const over = () => page.scrollHeight > page.clientHeight + 1;
+  const draw = (box) => {
+    const { grid, all, card } = box._fit;
+    if (box._shown >= all.length) grid.replaceChildren(...all.map(card));
+    else grid.replaceChildren(...all.slice(0, box._shown - 1).map(card), box._fit.spells ? moreSpells(ctx, box._fit, box._shown - 1) : moreFeats(ctx, box._fit, box._shown - 1));
+    fitEach(grid);
+  };
+  for (const box of boxes) { box._shown = box._fit.all.length; draw(box); }
+  let guard = 60;
+  while (over() && guard--) {
+    const box = boxes.filter((b) => b._shown > 2).sort((a, b) => Math.ceil(b._shown / 2) - Math.ceil(a._shown / 2))[0];
+    if (!box) break;
+    box._shown = box._shown % 2 ? box._shown - 1 : box._shown - 2;
+    if (box._shown < 2) box._shown = 2;
+    draw(box);
+  }
+}
+
+/** Мировоззрение простыми словами: как герой обычно поступает. */
+const ALIGN_WHY = {
+  lg: 'Держит слово, чтит закон и помогает тем, кто в беде.', ng: 'Делает добро, как умеет, без оглядки на правила.',
+  cg: 'Делает добро по совести, а приказы и законы ему не указ.', ln: 'Порядок, традиция и данное слово важнее чувств.',
+  n: 'Сторонится крайностей и поступает по обстоятельствам.', cn: 'Своя свобода дороже всего; поступает, как подскажет настроение.',
+  le: 'Берёт своё, но по правилам и через иерархию.', ne: 'Делает что угодно ради выгоды, без жалости и без правил.',
+  ce: 'Действует по прихоти, жестоко и не думая о других.',
+};
+
+/** Г. «Отыгрыш»: верхний лист — кто я и как себя вести, нижний — умения и магия для разговора. */
+function mountRoleplay(pane, ctx) {
+  const s = ctx.sheet;
+  const hero = ctx.hero;
+  if (new URLSearchParams(location.search).has('demo') && !hero.who?.about?.traits) {
+    const demo = { traits: 'Улыбаюсь, когда вру. Шучу в самый неподходящий момент.', ideals: 'Свобода: никто не вправе держать меня на цепи.', bonds: 'Должен старому фальшивомонетчику, который меня вытащил из тюрьмы.', flaws: 'Не могу пройти мимо лёгкой наживы.' };
+    for (const [k, v] of Object.entries(demo)) ctx.play({ t: 'who.about', k, v });
+  }
+  const tf = talkFeats(ctx);
+  const ts = talkSpells(ctx);
+  const n2 = tf.length + ts.length;
+  const { p1, p2 } = pages(pane, 'Для разговора', n2 ? `${tf.length ? `${tf.length} ${plural(tf.length, 'умение', 'умения', 'умений')}` : ''}${tf.length && ts.length ? ' · ' : ''}${ts.length ? `${ts.length} ${plural(ts.length, 'заклинание', 'заклинания', 'заклинаний')}` : ''}` : 'пока нет');
+  const box = el('div', 'talk pb-role pb-top');
+  p1.append(box);
+
+  // 1. Шапка: портрет, имя, раса · предыстория
+  const race = ctx.rules.races?.get?.(hero.build?.race);
+  const bg = ctx.rules.backgrounds?.get?.(hero.build?.bg);
+  const top = el('div', 'tk-top');
+  const right = el('div', 'tk-top-r');
+  right.append(el('div', 'ch-name', hero.who?.name || 'Герой'), el('div', 'who-sub', [race?.n, bg?.n].filter(Boolean).join(' · ')));
+  top.append(heroPic(ctx), right);
+  box.append(top);
+
+  // 2. Откуда я: раса и предыстория одной строкой каждая; полный текст по нажатию
+  const origin = el('section', 'pb-card pb-origin');
+  origin.append(el('h2', 'pb-h', 'Откуда я'));
+  for (const [n, t] of [[race?.n, raceTexts[hero.build?.race]], [bg?.n, backgroundTexts[hero.build?.bg]]]) {
+    if (!n || !t) continue;
+    const b = btn('pb-pr pb-or', () => ctx.drawer.show({ title: n, body: (x) => sayMarked(x, t.f || t.s) }));
+    b.append(el('span', 'pb-pr-n', n), el('span', 'pb-pr-v', t.s));
+    origin.append(b);
+  }
+  box.append(origin);
+
+  // 3. Как я поступаю: мировоззрение простыми словами
+  const al = hero.who?.align;
+  if (al && ALIGN_WHY[al]) {
+    const b = btn('pb-card pb-align', () => ctx.drawer.show({ title: ALIGNMENTS[al], body: (x) => say(x, ALIGN_WHY[al] + '\nМировоззрение подсказывает, как герой обычно поступает. Это не запрет: можно отыграть и иначе, если есть причина.') }));
+    b.append(el('span', 'pb-btn-n', ALIGNMENTS[al]), el('span', 'pb-btn-v', ALIGN_WHY[al]));
+    box.append(b);
+  }
+
+  // 4. Характер: четыре поля на виду
+  box.append(aboutCard(ctx, true, true));
+
+  // 5. Разговор без броска: чутьё на ложь и языки
+  const talk = el('div', 'pb-two');
+  const lie = btn('pb-card pb-btn', () => ctx.drawer.show({ title: 'Чутьё на ложь', sub: `${s.passive.insight}`, body: (x) => say(x, 'Пассивная проницательность. Когда вы не ищете ложь нарочно, мастер сравнивает с этим числом Обман собеседника: если его Обман ниже, вы замечаете неладное.') }));
+  lie.append(el('span', 'pb-btn-n', `Чутьё на ложь ${s.passive.insight}`), el('span', 'pb-btn-v', 'замечаете без броска'));
+  const langs = (s.langs || []).map((id) => LANGS[id] || id);
+  const lg = btn('pb-card pb-btn', () => ctx.drawer.show({ title: 'Языки', sub: langs.join(', '), body: (x) => say(x, 'На этих языках вы говорите, читаете и пишете. Без общего языка поймёт только магия.') }));
+  lg.append(el('span', 'pb-btn-n', 'Языки'), el('span', 'pb-btn-v', langs.join(', ')));
+  talk.append(lie, lg);
+  box.append(talk);
+
+  // 6. Заметки: остаток листа
+  box.append(notesCard(ctx));
+
+  // нижний лист
+  const boxes = [];
+  if (tf.length) { const f = featGrid(ctx, 'Умения для разговора', tf, 'is-big'); p2.append(f); boxes.push(f); }
+  if (ts.length) { const m = spellsCard(ctx, 'Магия в разговоре', ts); p2.append(m); boxes.push(m); }
+  if (!boxes.length) p2.append(el('p', 'pb-empty', 'Умений и заклинаний для разговора пока нет. Они появятся сами, когда герой их получит.'));
+  if (boxes.length) requestAnimationFrame(() => fitPage(ctx, p2, boxes));
+}
+
 /** Подменить вкладки стенда под вариант. @param {string} v */
 export async function applyProbe(v) {
   const tab = (id) => /** @type {any} */ (TABS.find((t) => t.id === id));
@@ -294,6 +454,9 @@ export async function applyProbe(v) {
   } else if (v === 'b') {
     tab('char').mount = mountBodyChar;
     tab('talk').mount = mountRole;
+  } else if (v === 'd') {
+    tab('char').mount = mountCharPages;
+    Object.assign(tab('talk'), { n: 'Отыгрыш', mount: mountRoleplay });
   } else if (v === 'c') {
     tab('talk').mount = mountRole;
   }
