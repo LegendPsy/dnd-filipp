@@ -1914,8 +1914,12 @@ export function fitBlocks(side, blocks) {
     // карточки бывают выше первой (длинное имя в две строки): пока колонка не влезает, убираем по ряду с конца
     // мерим без растяжения: сумма блоков и промежутков влезает в колонку
     const over = () => blocks.reduce((s, b) => s + b.block.offsetHeight, 0) + 8 * (blocks.length - 1) > side.clientHeight + 0.5;
-    for (let i = blocks.length - 1; i >= 0 && over(); ) {
-      if (rows[i] > 1) { rows[i]--; fill(blocks[i], rows[i] * cols); } else i--;
+    // убираем ряд у того блока, где рядов больше всех (при равенстве с конца), чтобы оба остались хотя бы по два ряда
+    while (over()) {
+      let k = -1;
+      for (let i = blocks.length - 1; i >= 0; i--) if (rows[i] > 1 && (k < 0 || rows[i] > rows[k])) k = i;
+      if (k < 0) break;
+      rows[k]--; fill(blocks[k], rows[k] * cols);
     }
     // остаток высоты делится между рядами: карточки чуть выше (не больше чем на 24 точки), пустой полосы нет
     const left = side.clientHeight - blocks.reduce((s, b) => s + b.block.offsetHeight, 0) - 8 * (blocks.length - 1);

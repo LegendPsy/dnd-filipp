@@ -1990,13 +1990,15 @@ export function fitBlocks(side, blocks) {
         }
         blocks.forEach((b, i) => fill(b, rows[i] * cols));
         const over = () => blocks.reduce((s, b) => s + b.block.offsetHeight, 0) + 8 * (blocks.length - 1) > side.clientHeight + 0.5;
-        for (let i = blocks.length - 1; i >= 0 && over();) {
-            if (rows[i] > 1) {
-                rows[i]--;
-                fill(blocks[i], rows[i] * cols);
-            }
-            else
-                i--;
+        while (over()) {
+            let k = -1;
+            for (let i = blocks.length - 1; i >= 0; i--)
+                if (rows[i] > 1 && (k < 0 || rows[i] > rows[k]))
+                    k = i;
+            if (k < 0)
+                break;
+            rows[k]--;
+            fill(blocks[k], rows[k] * cols);
         }
         const left = side.clientHeight - blocks.reduce((s, b) => s + b.block.offsetHeight, 0) - 8 * (blocks.length - 1);
         const n = rows.reduce((a, b) => a + b, 0);
