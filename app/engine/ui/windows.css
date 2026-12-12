@@ -386,14 +386,8 @@
 .sheet .side { --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
 .sheet .side::before { content: ''; position: absolute; width: 46px; height: 56px; pointer-events: none; }
 .sheet .side::before { top: calc(var(--safe-t) + 2px); right: 24px; }
-.sheet .side-spine { width: 30px; }
-.sheet .side-head { padding-right: 34px; }
-.sheet .side-r, .sheet .side-act:not(.is-info) { border-radius: 3px; }
-.sheet .side-r.is-init { min-height: 42px; }
-.sheet .side-ab-score { width: 30px; height: 30px; display: grid; place-items: center; font-size: 12.5px; }
-.sheet .side-ab + .side-ab { padding-top: 6px; }
-.sheet .side-out { padding: 4px 8px; border-radius: 3px; }
-.sheet .side.is-form .side-head { padding-right: 70px; }
+.sheet .side-spine { width: 6px; }
+.sheet .side-r { border-radius: 3px; }
 .sheet .side.is-form .side-sub { font-weight: 600; }
 .sheet .side .rr-go { font: 600 14px/1.25 var(--f-win-text); border-radius: 3px; }
 /* Окно бросков: итог на бумажной табличке, подпись светлым по столу */

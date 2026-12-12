@@ -538,12 +538,13 @@
 .skin-diary .side-spine { background: url('img/edge-pages.webp') 0 0 / 8px 100% no-repeat, url('img/edge-spine.webp') 8px 0 / 22px 100% no-repeat; }
 .skin-diary .side-r, .skin-diary .side-act:not(.is-info) { background: linear-gradient(180deg, rgba(255, 249, 232, .72), rgba(238, 222, 190, .62)); border: 1px solid rgba(80, 52, 28, .36); }
 .skin-diary .side-r.is-rolled { border: 1.5px solid #8b2a1e; }
-.skin-diary .side-ab-score { background: url('img/seal.webp') center / contain no-repeat; color: #fbecd5; text-shadow: 0 1px 1px rgba(40, 8, 4, .7); }
-.skin-diary .side-ab + .side-ab { border-top: 1px solid rgba(80, 52, 28, .22); }
-.skin-diary .side-out { background: rgba(255, 249, 232, .45); }
+.skin-diary .side-spine { width: 30px; }
+.skin-diary .side-ab { --side-ab-bg: rgba(255, 249, 232, .25); --side-ab-line: rgba(80, 52, 28, .25); }
+.skin-diary .side-boost { --boost-bg: rgba(255, 249, 232, .4); --boost-line: rgba(139, 42, 30, .5); --boost-glow: none; --boost-ink: #5a1a12; --boost-text-glow: none; --boost-bn-ink: #fbecd5; }
+.skin-diary .side-float { background: linear-gradient(180deg, rgba(255, 249, 232, .95), rgba(238, 222, 190, .95)); }
 .skin-diary .side-pic { box-shadow: 0 0 0 3px #8a6a3c, 0 0 0 4px rgba(40, 20, 5, .5); background-size: cover; }
 .skin-diary .side.is-form { background: linear-gradient(180deg, rgba(40, 28, 20, .2), rgba(40, 28, 20, .35)), url('img/paper.webp') center / 300px auto, #b9a27d; }
-.skin-diary .side.is-form .side-head { background: url('img/claws.webp') right 40px center / 24px auto no-repeat; }
+.skin-diary .side.is-form .side-form { background: url('img/claws.webp') right 40px center / 24px auto no-repeat; }
 .skin-diary .side.is-form .side-sub { color: #8b2a1e; }
 /* Окно бросков: итог на бумажной табличке, подпись светлым по столу */
 .skin-diary .tray-sum { background: url('img/plaque.webp') center / 100% 100% no-repeat; color: #3c2a1a; }

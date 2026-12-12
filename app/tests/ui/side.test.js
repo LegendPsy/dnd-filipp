@@ -54,6 +54,24 @@ for (const ph of PHONES) {
     assert.equal(await page.locator('.side-r.is-save').count(), 6);
     assert.equal(await page.locator('.side-r.is-check').count(), 6);
     assert.deepEqual(await overlaps(page), []);
+    // первая страница помещается в экран целиком: ничего не уходит за низ (Алексей 2026-12-12: без прокрутки)
+    const page1 = await page.evaluate(() => {
+      const p1 = /** @type {Element} */ (document.querySelector('.side-p1'));
+      const low = Math.max(...[...p1.children].map((k) => k.getBoundingClientRect().bottom));
+      return { over: low - p1.getBoundingClientRect().bottom, pages: /** @type {HTMLElement} */ (document.querySelector('.side')).dataset.pages };
+    });
+    assert.ok(page1.over <= 1, `первая страница не помещается на ${page1.over} px`);
+    // усиления бросков: на одной странице под бросками или на второй, тогда шапка выглядывает снизу и открывает её
+    if (page1.pages === '2') {
+      assert.equal(await page.locator('.side-p2 .side-boost').count(), 1);
+      const peek = await page.locator('.side-bh').boundingBox();
+      assert.ok(peek && peek.y + 20 < (ph.options.viewport?.height ?? 0), 'шапка усилений видна снизу');
+      await page.locator('.side-go').click();
+      await page.waitForFunction(() => /** @type {Element} */ (document.querySelector('.side-body')).classList.contains('is-p2'));
+      await page.locator('.side-go').click();
+      await page.waitForFunction(() => !(/** @type {Element} */ (document.querySelector('.side-body')).classList.contains('is-p2')));
+    } else assert.equal(await page.locator('.side-p1 .side-boost').count(), 1);
+    assert.equal(await page.locator('.side-boost .side-act[data-act="tides-of-chaos"]').count(), 1, 'Поток хаоса кнопкой');
     // ничего не торчит вбок
     assert.equal(await page.locator('.side-body').evaluate((e) => e.scrollWidth <= e.clientWidth + 1), true);
     await page.locator('.side-r[data-skill="athletics"]').click();
@@ -76,7 +94,7 @@ test('шторка бросков в облике зверя: числа зве�
   const strBefore = await (async () => {
     await swipe(page, 40, 260);
     await page.locator('.side-layer.is-open').waitFor();
-    const v = (await page.locator('.side-ab[data-ab="str"] .side-ab-score').textContent())?.trim();
+    const v = await page.locator('.side-ab[data-ab="str"] .is-check').getAttribute('data-score');
     await swipe(page, 300, 60);
     await page.waitForTimeout(400);
     return v;
@@ -91,7 +109,7 @@ test('шторка бросков в облике зверя: числа зве�
   assert.equal(await page.locator('.side.is-form').count(), 1);
   assert.equal((await page.locator('.side-title').textContent())?.trim(), 'Чёрный медведь');
   // Сила зверя (15), не своя; Мудрость своя
-  assert.equal((await page.locator('.side-ab[data-ab="str"] .side-ab-score').textContent())?.trim(), '15');
+  assert.equal(await page.locator('.side-ab[data-ab="str"] .is-check').getAttribute('data-score'), '15');
   assert.notEqual(strBefore, '15');
   await page.locator('.side-r[data-skill="athletics"]').click();
   assert.match(await page.locator('.side-out').innerText(), /Атлетика\s*\d+/);
