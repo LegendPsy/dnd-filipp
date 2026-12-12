@@ -1,9 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'fd065b53509c';
+const VERSION = '3ed163a8135a';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
+ "engine/body/dice/box3d.js": "f262e7e11d5788d6",
  "engine/body/dice/carry.js": "d14a12ecc1db4911",
  "engine/body/dice/draw.js": "0a48459d0d486a6a",
  "engine/body/dice/index.js": "ea8251c55a9f8d33",
@@ -89,7 +90,7 @@ const FILES = {
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "5e37e0cbe74fcdee",
- "engine/shell/version.js": "88f404e3a400a6c9",
+ "engine/shell/version.js": "ab08ec9e0bd86268",
  "engine/store/cloud.js": "b2b989fba73a7c37",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -448,6 +449,9 @@ const FILES = {
  "skins/diary/img/speed.webp": "1b39661acc9076cd",
  "skins/diary/img/spell-dc.webp": "531f1ef817dd000c",
  "skins/diary/img/talk-magic.webp": "ee1e9cd37c7a84b8",
+ "skins/diary/img/tray-corner.webp": "49139a2d6ab6a234",
+ "skins/diary/img/tray-floor.webp": "6d6e32af6c90d575",
+ "skins/diary/img/tray-rim.webp": "479ddd3a787dd702",
  "skins/diary/img/undo.webp": "f6a3de4caa9dc99c",
  "skins/diary/make/cls-artificer.webp": "2c5824041531e833",
  "skins/diary/make/cls-barbarian.webp": "5ff35356244ca2ee",
@@ -563,6 +567,8 @@ const FILES = {
  "stand/sheet/wizard.js": "7abc865667798b36",
  "stand/stand.css": "b538a3d3e1571006",
  "stand/stand.js": "143e24a51d5784a1",
+ "stand/tray3d/index.html": "41c1239074e3aba8",
+ "stand/tray3d/main.js": "66d786433468a5c8",
  "texts/markup.js": "4110bda264d3a0fd",
  "texts/ru/backgrounds/bgdia-misc.js": "3036b409601a267d",
  "texts/ru/backgrounds/books-misc.js": "3d48030e3e886424",
