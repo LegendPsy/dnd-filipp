@@ -48,6 +48,7 @@ export const BASIC_TEXT = {
  */
 export function mountFight(pane, ctx) {
   const box = el('div', 'fight');
+  if (formNow(ctx)) box.classList.add('is-form');
   pane.append(box);
   const main = el('div', 'ft-main');
   // шапка листа боя (образец 3-бой-итог-3): портрет со щитом и отменой, хиты сердцем, раунд, монеты хода.
@@ -142,7 +143,20 @@ export function turnRow(ctx) {
 export function fightHead(ctx) {
   const ts = turnState(ctx);
   const top = el('div', 'ft-head');
-  const pic = heroPic(ctx);
+  // в облике зверя (образец 8-облик-зверя-Б): на месте портрета рисунок зверя, свой портрет медальоном со своими хитами
+  const form = formNow(ctx);
+  const fid = form ? ctx.hero.state?.form?.id : '';
+  const pic = form ? el('div', `ch-pic ft-beast bst-${fid}`) : heroPic(ctx);
+  if (form) {
+    // рисунка зверя может не быть: тогда буква зверя, рисунок (если есть) ложится поверх фоном
+    pic.append(el('span', 'ch-mono ft-beast-l', (form.n || '?').charAt(0).toUpperCase()));
+    top.classList.add('is-form');
+    const me = heroPic(ctx);
+    me.classList.add('ft-me');
+    me.append(el('span', 'ft-me-hp', `${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}`));
+    me.setAttribute('aria-label', `Свои хиты ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}`);
+    pic.append(me);
+  }
   const undo = btn('ft-ic ft-undo', () => undoSheet(ctx));
   undo.setAttribute('aria-label', 'Отменить последнее');
   if (!ctx.canUndo) undo.classList.add('is-quiet');

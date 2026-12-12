@@ -734,3 +734,92 @@
 }
 .skin-diary .gear .gr-card.is-warn { border-color: var(--c-warn); }
 .skin-diary .gear .gr-card.is-warn .gr-ic { display: none; }
+
+/* ── облик зверя на «Бою»: рисунок зверя вместо портрета, свой портрет медальоном со своими хитами, следы когтей ── */
+.ft-head.is-form { grid-template-columns: minmax(0, 48%) minmax(0, 1fr); }
+.ft-head .ft-beast { min-height: 0; aspect-ratio: 5 / 3; background-color: rgba(200, 175, 135, .3); background-position: center; background-size: cover; background-repeat: no-repeat; }
+.ft-head .ft-me {
+  position: absolute; left: -6px; top: -6px; width: 38px; height: 38px; min-height: 0; margin: 0; border-radius: 50%;
+  border: 2px solid #8a6a3c; box-shadow: 0 1px 3px rgba(30, 15, 5, .5); overflow: visible;
+}
+.ft-head .ft-me .ch-face { border-radius: 50%; }
+.ft-head .ft-me .ch-mono { font-size: 18px; margin: 0; }
+.ft-me-hp { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); white-space: nowrap; padding: 1px 4px; border-radius: 2px; background: var(--card-bg); border: 1px solid rgba(80, 52, 28, .5); font: 600 9px/1.1 var(--f-num); color: var(--c-ink); }
+.fight.is-form { position: relative; }
+.fight.is-form::after { content: ''; position: absolute; right: -6px; top: 30%; width: 44px; height: 90px; background: url('img/claws.webp') center / contain no-repeat; opacity: .55; pointer-events: none; transform: rotate(-12deg); }
+.fight .fm-row { border-radius: 3px; }
+.bst-allosaurus { background-image: url('beasts/allosaurus.webp'); }
+.bst-ankylosaurus { background-image: url('beasts/ankylosaurus.webp'); }
+.bst-baboon { background-image: url('beasts/baboon.webp'); }
+.bst-badger { background-image: url('beasts/badger.webp'); }
+.bst-polar-bear { background-image: url('beasts/polar-bear.webp'); }
+.bst-warhorse { background-image: url('beasts/warhorse.webp'); }
+.bst-brontosaurus { background-image: url('beasts/brontosaurus.webp'); }
+.bst-camel { background-image: url('beasts/camel.webp'); }
+.bst-water-elemental { background-image: url('beasts/water-elemental.webp'); }
+.bst-air-elemental { background-image: url('beasts/air-elemental.webp'); }
+.bst-raven { background-image: url('beasts/raven.webp'); }
+.bst-giant-shark { background-image: url('beasts/giant-shark.webp'); }
+.bst-giant-toad { background-image: url('beasts/giant-toad.webp'); }
+.bst-giant-centipede { background-image: url('beasts/giant-centipede.webp'); }
+.bst-giant-wasp { background-image: url('beasts/giant-wasp.webp'); }
+.bst-giant-fire-beetle { background-image: url('beasts/giant-fire-beetle.webp'); }
+.bst-giant-wolf-spider { background-image: url('beasts/giant-wolf-spider.webp'); }
+.bst-hyena { background-image: url('beasts/hyena.webp'); }
+.bst-vulture { background-image: url('beasts/vulture.webp'); }
+.bst-riding-horse { background-image: url('beasts/riding-horse.webp'); }
+.bst-earth-elemental { background-image: url('beasts/earth-elemental.webp'); }
+.bst-quipper { background-image: url('beasts/quipper.webp'); }
+.bst-quetzalcoatlus { background-image: url('beasts/quetzalcoatlus.webp'); }
+.bst-goat { background-image: url('beasts/goat.webp'); }
+.bst-killer-whale { background-image: url('beasts/killer-whale.webp'); }
+.bst-cat { background-image: url('beasts/cat.webp'); }
+.bst-crab { background-image: url('beasts/crab.webp'); }
+.bst-blood-hawk { background-image: url('beasts/blood-hawk.webp'); }
+.bst-stirge { background-image: url('beasts/stirge.webp'); }
+.bst-crocodile { background-image: url('beasts/crocodile.webp'); }
+.bst-rat { background-image: url('beasts/rat.webp'); }
+.bst-weasel { background-image: url('beasts/weasel.webp'); }
+.bst-lion { background-image: url('beasts/lion.webp'); }
+.bst-flying-snake { background-image: url('beasts/flying-snake.webp'); }
+.bst-bat { background-image: url('beasts/bat.webp'); }
+.bst-elk { background-image: url('beasts/elk.webp'); }
+.bst-dire-wolf { background-image: url('beasts/dire-wolf.webp'); }
+.bst-frog { background-image: url('beasts/frog.webp'); }
+.bst-mammoth { background-image: url('beasts/mammoth.webp'); }
+.bst-mastiff { background-image: url('beasts/mastiff.webp'); }
+.bst-sea-horse { background-image: url('beasts/sea-horse.webp'); }
+.bst-mule { background-image: url('beasts/mule.webp'); }
+.bst-rhinoceros { background-image: url('beasts/rhinoceros.webp'); }
+.bst-deer { background-image: url('beasts/deer.webp'); }
+.bst-eagle { background-image: url('beasts/eagle.webp'); }
+.bst-octopus { background-image: url('beasts/octopus.webp'); }
+.bst-hunter-shark { background-image: url('beasts/hunter-shark.webp'); }
+.bst-panther { background-image: url('beasts/panther.webp'); }
+.bst-spider { background-image: url('beasts/spider.webp'); }
+.bst-cave-bear { background-image: url('beasts/cave-bear.webp'); }
+.bst-plesiosaurus { background-image: url('beasts/plesiosaurus.webp'); }
+.bst-pony { background-image: url('beasts/pony.webp'); }
+.bst-pteranodon { background-image: url('beasts/pteranodon.webp'); }
+.bst-reef-shark { background-image: url('beasts/reef-shark.webp'); }
+.bst-saber-toothed-tiger { background-image: url('beasts/saber-toothed-tiger.webp'); }
+.bst-scorpion { background-image: url('beasts/scorpion.webp'); }
+.bst-elephant { background-image: url('beasts/elephant.webp'); }
+.bst-owl { background-image: url('beasts/owl.webp'); }
+.bst-stegosaurus { background-image: url('beasts/stegosaurus.webp'); }
+.bst-tiger { background-image: url('beasts/tiger.webp'); }
+.bst-axe-beak { background-image: url('beasts/axe-beak.webp'); }
+.bst-triceratops { background-image: url('beasts/triceratops.webp'); }
+.bst-aurochs { background-image: url('beasts/aurochs.webp'); }
+.bst-constrictor-snake { background-image: url('beasts/constrictor-snake.webp'); }
+.bst-draft-horse { background-image: url('beasts/draft-horse.webp'); }
+.bst-ape { background-image: url('beasts/ape.webp'); }
+.bst-black-bear { background-image: url('beasts/black-bear.webp'); }
+.bst-jackal { background-image: url('beasts/jackal.webp'); }
+.bst-hawk { background-image: url('beasts/hawk.webp'); }
+.bst-lizard { background-image: url('beasts/lizard.webp'); }
+.ft-head .ft-beast[class*="bst-"] .ft-beast-l { font-size: 40px; margin: 0; }
+.bst-allosaurus .ft-beast-l, .bst-ankylosaurus .ft-beast-l, .bst-baboon .ft-beast-l, .bst-badger .ft-beast-l, .bst-polar-bear .ft-beast-l, .bst-warhorse .ft-beast-l, .bst-brontosaurus .ft-beast-l, .bst-camel .ft-beast-l, .bst-water-elemental .ft-beast-l, .bst-air-elemental .ft-beast-l, .bst-raven .ft-beast-l, .bst-giant-shark .ft-beast-l, .bst-giant-toad .ft-beast-l, .bst-giant-centipede .ft-beast-l, .bst-giant-wasp .ft-beast-l, .bst-giant-fire-beetle .ft-beast-l, .bst-giant-wolf-spider .ft-beast-l, .bst-hyena .ft-beast-l, .bst-vulture .ft-beast-l, .bst-riding-horse .ft-beast-l, .bst-earth-elemental .ft-beast-l, .bst-quipper .ft-beast-l, .bst-quetzalcoatlus .ft-beast-l, .bst-goat .ft-beast-l, .bst-killer-whale .ft-beast-l, .bst-cat .ft-beast-l, .bst-crab .ft-beast-l, .bst-blood-hawk .ft-beast-l, .bst-stirge .ft-beast-l, .bst-crocodile .ft-beast-l, .bst-rat .ft-beast-l, .bst-weasel .ft-beast-l, .bst-lion .ft-beast-l, .bst-flying-snake .ft-beast-l, .bst-bat .ft-beast-l, .bst-elk .ft-beast-l, .bst-dire-wolf .ft-beast-l, .bst-frog .ft-beast-l, .bst-mammoth .ft-beast-l, .bst-mastiff .ft-beast-l, .bst-sea-horse .ft-beast-l, .bst-mule .ft-beast-l, .bst-rhinoceros .ft-beast-l, .bst-deer .ft-beast-l, .bst-eagle .ft-beast-l, .bst-octopus .ft-beast-l, .bst-hunter-shark .ft-beast-l, .bst-panther .ft-beast-l, .bst-spider .ft-beast-l, .bst-cave-bear .ft-beast-l, .bst-plesiosaurus .ft-beast-l, .bst-pony .ft-beast-l, .bst-pteranodon .ft-beast-l, .bst-reef-shark .ft-beast-l, .bst-saber-toothed-tiger .ft-beast-l, .bst-scorpion .ft-beast-l, .bst-elephant .ft-beast-l, .bst-owl .ft-beast-l, .bst-stegosaurus .ft-beast-l, .bst-tiger .ft-beast-l, .bst-axe-beak .ft-beast-l, .bst-triceratops .ft-beast-l, .bst-aurochs .ft-beast-l, .bst-constrictor-snake .ft-beast-l, .bst-draft-horse .ft-beast-l, .bst-ape .ft-beast-l, .bst-black-bear .ft-beast-l, .bst-jackal .ft-beast-l, .bst-hawk .ft-beast-l, .bst-lizard .ft-beast-l { visibility: hidden; }
+.fight .fm-row { min-height: 34px; padding: 3px 10px; }
+.fight .fm-n { white-space: normal; overflow: visible; text-overflow: clip; font: 600 13.5px/1.15 var(--f-text); }
+.fight .fm-h { font: 400 11.5px/1.15 var(--f-text); }
