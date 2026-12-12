@@ -23,7 +23,7 @@
 // Звука и вибрации нет (Алексей 2026-12-12).
 
 import { SHAPES, shapeFor, splitD100 } from './shapes.js';
-import { Planner, poseAt, quatToMat, matToQuat, matMul, axisAngle, DT, REC } from './sim.js';
+import { Planner, poseAt, quatToMat, matToQuat, matMul, axisAngle, downFace, DT, REC } from './sim.js';
 import { DEFAULT_PALETTE } from './draw.js';
 import { rollDie } from '../../core/dice.js';
 
@@ -48,6 +48,8 @@ const GRAV = 5200;
  * @property {() => number} [rand]
  * @property {boolean} [manual]     время ведёт снаружи (advance), без requestAnimationFrame
  * @property {(sides: number) => number} [roll]  значение от ядра (по умолчанию rollDie)
+ * @property {boolean} [lock]      лист героя: лёгший кубик пальцем не берётся (его число уже решило ядро);
+ *                                 палец бросает только кубики в руке (hold)
  */
 
 /**
@@ -55,7 +57,7 @@ const GRAV = 5200;
  * @property {Shape} shape
  * @property {number} r
  * @property {number} value
- * @property {'wait'|'fly'|'rest'|'hand'|'out'} state
+ * @property {'wait'|'fly'|'rest'|'hand'|'out'|'in'} state
  * @property {number} x @property {number} y @property {number} z
  * @property {Float64Array} M         поворот (3×3 по строкам)
  * @property {number} zRest
@@ -66,7 +68,7 @@ const GRAV = 5200;
  * @property {DieInit|null} init      с чего начат полёт (для полёта над бортом)
  */
 
-/** @typedef {{planner: Planner, plan: Plan|null, dice: Die3[], t: number, pre: boolean, resolve: (d: Die3[]) => void}} Flight3 */
+/** @typedef {{planner: Planner, plan: Plan|null, dice: Die3[], t: number, pre: boolean, vis?: boolean, resolve: (d: Die3[]) => void}} Flight3 */
 
 /**
  * @param {HTMLCanvasElement} canvas
@@ -577,6 +579,12 @@ export function createTray3d(canvas, opts = {}) {
 
   /** Рука сгребает лежащие кубики через ближний борт к себе. */
   function gather() {
+    if (held) {
+      // прежние кубики в руке так и не брошены: рука уносит их обратно через ближний борт
+      for (const d of held.dice) if (d.state === 'hand' || d.state === 'in') d.state = 'rest';
+      held.resolve([]);
+      held = null;
+    }
     for (const d of dice) {
       if (d.state !== 'rest') continue;
       d.state = 'out';
@@ -586,14 +594,135 @@ export function createTray3d(canvas, opts = {}) {
   }
 
   /**
-   * @param {Die3[]} made @param {Planner} planner @param {boolean} pre
-   * @returns {{done: Promise<Die3[]>}}
+   * Рука кладёт кубики в лоток и держит их над дном у ближнего борта:
+   * их бросает палец (смахнуть горсть) или нажатие (рука бросает сама).
+   * Число каждого кубика уже решено снаружи (ядро) — палец выбирает только
+   * полёт, грань под конец та же.
+   * @param {{dice: {sides: number, value: number}[]}} o
+   * @returns {{done: Promise<Die3[]>}}  done — горсть брошена и легла (пустой список: рука унесла её не бросив)
    */
-  function start(made, planner, pre) {
+  function hold(o) {
+    gather();
+    /** @type {{shape: Shape, value: number}[]} */
+    const list = [];
+    for (const d of o.dice) {
+      if (d.sides === 100) {
+        const [t, u] = splitD100(d.value);
+        list.push({ shape: SHAPES.d10t, value: t }, { shape: SHAPES.d10u, value: u });
+      } else list.push({ shape: shapeFor(d.sides), value: d.value });
+    }
+    const R0 = baseR(list.length);
+    const cx = (A.x0 + A.x1) / 2;
+    const perRow = Math.max(1, Math.min(list.length, Math.floor((A.x1 - A.x0) / (R0 * 2.5))));
+    const rows = Math.ceil(list.length / perRow);
+    /** @type {Die3[]} */
+    const made = [];
+    list.forEach((it, i) => {
+      const r = R0 * it.shape.size;
+      const d = makeDie(it.shape, it.value, r);
+      const row = Math.floor(i / perRow);
+      const inRow = Math.min(perRow, list.length - row * perRow);
+      const col = i - row * perRow;
+      // ровной горстью у ближнего борта, ряды не налезают друг на друга
+      const x1 = clamp(cx + (col - (inRow - 1) / 2) * R0 * 2.5 + (rand() - 0.5) * R0 * 0.4, A.x0 + r, A.x1 - r);
+      const y1 = clamp(A.y1 - R0 * 1.9 - (rows - 1 - row) * R0 * 2.4, A.y0 + r, A.y1 - r);
+      const M0 = quatToMat(randomQuat());
+      d.M = Float64Array.from(M0);
+      d.state = 'in';
+      d.x = x1;
+      d.y = A.y1 + T + r * 3 + 40;
+      d.z = H + r + 30;
+      d.out = { t: 0, x0: x1 + (rand() - 0.5) * 30, y0: d.y, z0: d.z, x1, y1, z1: 0, M0, ax: norm([rand() - 0.5, -1, rand() * 0.4]) };
+      d.out.z1 = handZ(d);
+      made.push(d);
+    });
+    dice.push(...made);
     /** @type {(d: Die3[]) => void} */
     let resolve = () => {};
     const done = /** @type {Promise<Die3[]>} */ (new Promise((r) => (resolve = r)));
-    const fl = { planner, plan: null, dice: made, t: pre ? -PRE : 0, pre, resolve };
+    held = { dice: made, resolve };
+    wake();
+    return { done };
+  }
+
+  /**
+   * Бросить горсть из руки. Скорость горсти (она тянется за пальцем с весом)
+   * уходит в бросок; просто нажатие — рука бросает сама к дальнему борту.
+   * @param {number} moved  на сколько px мира палец протащил горсть
+   */
+  function throwHeld(moved) {
+    if (!held) return;
+    const h = held;
+    held = null;
+    const group = h.dice;
+    let vx = 0;
+    let vy = 0;
+    for (const d of group) {
+      vx += d.hand?.vx ?? 0;
+      vy += d.hand?.vy ?? 0;
+    }
+    vx /= group.length;
+    vy /= group.length;
+    let sp = Math.hypot(vx, vy);
+    if (sp < 150 || moved < 8) {
+      // нажали, не смахнув: рука бросает горсть сама, к дальнему борту
+      const a = -Math.PI / 2 + (rand() - 0.5) * 0.6;
+      sp = 620 + 260 * rand();
+      vx = Math.cos(a) * sp;
+      vy = Math.sin(a) * sp;
+    }
+    if (sp > 2000) {
+      vx *= 2000 / sp;
+      vy *= 2000 / sp;
+      sp = 2000;
+    }
+    // за время подбора полёта горсть уже летит (до первого кадра расчёта); стенки ближе — меньше
+    let pre = 0.08;
+    for (const d of group) {
+      const room = Math.min(vx > 0 ? A.x1 - d.r - d.x : d.x - A.x0 - d.r, vy > 0 ? A.y1 - d.r - d.y : d.y - A.y0 - d.r);
+      pre = Math.min(pre, Math.max(0.015, room / (sp * 1.2)));
+    }
+    const vz = 60 + 0.04 * sp;
+    /** @param {Die3} d @param {number} k */
+    const mk = (d, k) => {
+      const ux = vx * k;
+      const uy = vy * k;
+      const s = spinFor(ux, uy, d.r, 6 + 0.01 * sp + 6 * rand());
+      const w0 = d.hand?.w ?? [0, 0, 0];
+      const x = clamp(d.x + ux * pre, A.x0 + d.r, A.x1 - d.r);
+      const y = clamp(d.y + uy * pre, A.y0 + d.r, A.y1 - d.r);
+      const z = Math.max(d.zRest + 6, d.z + vz * pre - 0.5 * GRAV * pre * pre);
+      return /** @type {DieInit} */ ({ shape: d.shape, r: d.r, x: [x, y, z], v: [ux, uy, vz], q: matToQuat(d.M), w: [s[0] + w0[0] * 0.6, s[1] + w0[1] * 0.6, s[2] + w0[2] * 0.6] });
+    };
+    const ks = group.map(() => 0.9 + 0.2 * rand());
+    /** @type {import('./sim.js').PlanDie[]} */
+    const pd = group.map((d, i) => {
+      const init = mk(d, ks[i]);
+      d.init = init;
+      d.hand = null;
+      return { init, want: d.shape.downFor[d.value], visible: true };
+    });
+    const planner = new Planner({
+      arena: { ...A }, dice: pd, obstacles: obstaclesFor(group),
+      vary: (i) => (group[i].init = mk(group[i], ks[i])),
+      // кубики видны в руке: перебор начал недолгий, не легла нужной гранью — подписи сменятся на пике вращения
+      budget: 10, maxTrials: group.length <= 2 ? 8 : 2,
+    });
+    const fl = start(group, planner, true, true);
+    fl.done.then(h.resolve);
+    const f = flights[flights.length - 1];
+    f.t = -pre;
+  }
+
+  /**
+   * @param {Die3[]} made @param {Planner} planner @param {boolean} pre
+   * @returns {{done: Promise<Die3[]>}}
+   */
+  function start(made, planner, pre, vis = false) {
+    /** @type {(d: Die3[]) => void} */
+    let resolve = () => {};
+    const done = /** @type {Promise<Die3[]>} */ (new Promise((r) => (resolve = r)));
+    const fl = { planner, plan: null, dice: made, t: pre ? -PRE : 0, pre, vis, resolve };
     made.forEach((d, i) => {
       d.fl = fl;
       d.fi = i;
@@ -607,6 +736,10 @@ export function createTray3d(canvas, opts = {}) {
   // ───────────── палец ─────────────
   /** @type {{d: Die3, id: number, trail: {x: number, y: number, t: number}[]}|null} */
   let grip = null;
+  /** горсть в руке (hold) @type {{dice: Die3[], resolve: (d: Die3[]) => void}|null} */
+  let held = null;
+  /** палец ведёт горсть @type {{id: number, fx: number, fy: number, off: number[][], moved: number}|null} */
+  let group = null;
   let clockMs = 0;
 
   /** @param {number} sx @param {number} sy */
@@ -614,7 +747,7 @@ export function createTray3d(canvas, opts = {}) {
     let best = null;
     let bd = Infinity;
     for (const d of dice) {
-      if (d.state !== 'rest') continue;
+      if (d.state !== 'rest' || opts.lock) continue;
       const c = worldToScreen([d.x, d.y, d.z]);
       const e = worldToScreen([d.x + d.r, d.y, d.z]);
       const rs = Math.abs(e[0] - c[0]);
@@ -634,8 +767,17 @@ export function createTray3d(canvas, opts = {}) {
   }
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (grip) return;
+    if (grip || group) return;
     const [sx, sy] = local(e);
+    if (held && held.dice.every((d) => d.state === 'hand')) {
+      // кубики в руке: палец ведёт всю горсть, каждый кубик держит своё место в горсти
+      e.preventDefault();
+      canvas.setPointerCapture?.(e.pointerId);
+      const f = screenToWorld(sx, sy, handZ(held.dice[0]));
+      group = { id: e.pointerId, fx: f[0], fy: f[1], off: held.dice.map((d) => [(d.hand?.tx ?? d.x) - f[0], (d.hand?.ty ?? d.y) - f[1]]), moved: 0 };
+      wake();
+      return;
+    }
     const d = pick(sx, sy);
     if (!d) return;
     e.preventDefault();
@@ -647,6 +789,19 @@ export function createTray3d(canvas, opts = {}) {
     wake();
   });
   canvas.addEventListener('pointermove', (e) => {
+    if (group && held && e.pointerId === group.id) {
+      const [sx, sy] = local(e);
+      const f = screenToWorld(sx, sy, handZ(held.dice[0]));
+      group.moved = Math.max(group.moved, Math.hypot(f[0] - group.fx, f[1] - group.fy));
+      const off = group.off;
+      held.dice.forEach((d, i) => {
+        if (!d.hand) return;
+        d.hand.tx = clamp(f[0] + off[i][0], A.x0 + d.r, A.x1 - d.r);
+        d.hand.ty = clamp(f[1] + off[i][1], A.y0 + d.r, A.y1 - d.r);
+      });
+      wake();
+      return;
+    }
     if (!grip || e.pointerId !== grip.id || !grip.d.hand) return;
     const [sx, sy] = local(e);
     const [wx, wy] = screenToWorld(sx, sy, handZ(grip.d));
@@ -658,6 +813,12 @@ export function createTray3d(canvas, opts = {}) {
   });
   /** @param {PointerEvent} e */
   const up = (e) => {
+    if (group && e.pointerId === group.id) {
+      const g = group;
+      group = null;
+      throwHeld(g.moved);
+      return;
+    }
     if (!grip || e.pointerId !== grip.id) return;
     const g = grip;
     grip = null;
@@ -770,6 +931,15 @@ export function createTray3d(canvas, opts = {}) {
       if (!fl.plan) {
         if (!fl.planner.work(slice)) {
           moving = true;
+          if (fl.vis) {
+            // горсть из руки уже летит, пока подбирается полёт (до первого кадра расчёта)
+            fl.t = Math.min(fl.t + dt, -1e-3);
+            fl.dice.forEach((d) => {
+              if (d.fl !== fl || !d.init) return;
+              d.state = 'fly';
+              preFlight(d, null, 0, fl.t);
+            });
+          }
           continue;
         }
         fl.plan = fl.planner.plan;
@@ -804,7 +974,24 @@ export function createTray3d(canvas, opts = {}) {
     }
     for (const d of dice) {
       if (d.state === 'hand') {
-        stepHand(d, dt);
+        // пружина руки устойчива только мелкими шагами: долгий кадр (слабый телефон) делится на шаги ≤ 1/120 с
+        for (let left = dt; left > 1e-6; left -= 1 / 120) stepHand(d, Math.min(left, 1 / 120));
+        moving = true;
+      } else if (d.state === 'in' && d.out) {
+        // рука вносит кубик через ближний борт: сначала над бортом, потом опускает в лоток
+        const o = d.out;
+        o.t += dt / 0.4;
+        const t = Math.min(1, o.t);
+        const e = t * t * (3 - 2 * t);
+        d.x = o.x0 + (o.x1 - o.x0) * e;
+        d.y = o.y0 + (o.y1 - o.y0) * e;
+        d.z = o.z0 + (o.z1 - o.z0) * Math.max(0, (e - 0.55) / 0.45);
+        d.M = matMul(axisAngle(o.ax[0], o.ax[1], o.ax[2], (1 - e) * 2.4), o.M0);
+        if (t >= 1) {
+          d.state = 'hand';
+          d.out = null;
+          d.hand = { tx: o.x1, ty: o.y1, vx: 0, vy: 0, vz: 0, w: [0, 0, 0] };
+        }
         moving = true;
       } else if (d.state === 'out' && d.out) {
         const o = d.out;
@@ -826,7 +1013,7 @@ export function createTray3d(canvas, opts = {}) {
   /**
    * Полёт до первого кадра расчёта: кубик летит из руки над ближним бортом
    * той же дугой (тяжесть та же), в том же вращении.
-   * @param {Die3} d @param {Plan} p @param {number} i @param {number} t  (t < 0)
+   * @param {Die3} d @param {Plan|null} p  null — план ещё считается (подписи как есть) @param {number} i @param {number} t  (t < 0)
    */
   function preFlight(d, p, i, t) {
     const init = /** @type {DieInit} */ (d.init);
@@ -837,7 +1024,8 @@ export function createTray3d(canvas, opts = {}) {
     const wl = Math.hypot(w[0], w[1], w[2]);
     const R0 = quatToMat(init.q);
     const Rt = wl > 1e-6 ? matMul(axisAngle(w[0] / wl, w[1] / wl, w[2] / wl, wl * t), R0) : R0;
-    d.M = matMul(Rt, p.S[i]);
+    // видимый кубик до пика вращения держит свои подписи (p.switchAt > 0)
+    d.M = p && !p.switchAt[i] ? matMul(Rt, p.S[i]) : Rt;
   }
 
   // ───────────── рисование ─────────────
@@ -877,6 +1065,7 @@ export function createTray3d(canvas, opts = {}) {
     gl.uniformMatrix4fv(SU.uModel, false, ID4);
     drawMesh(rimMesh);
     for (const d of dice) {
+      if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
       dieModel(d);
       gl.uniformMatrix4fv(SU.uModel, false, MODEL);
       drawMesh(meshFor(d.shape).body);
@@ -917,6 +1106,7 @@ export function createTray3d(canvas, opts = {}) {
     const pal = DEFAULT_PALETTE;
     gl.uniform3f(U.uBase, pal.lit[0] / 255, pal.lit[1] / 255, pal.lit[2] / 255);
     for (const d of dice) {
+      if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
       dieModel(d);
       gl.uniformMatrix4fv(U.uModel, false, MODEL);
       gl.uniformMatrix3fv(U.uNM, false, NM);
@@ -930,6 +1120,7 @@ export function createTray3d(canvas, opts = {}) {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     for (const d of dice) {
+      if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
       dieModel(d);
       gl.uniformMatrix4fv(U.uModel, false, MODEL);
       gl.uniformMatrix3fv(U.uNM, false, NM);
@@ -969,6 +1160,7 @@ export function createTray3d(canvas, opts = {}) {
   return {
     ready,
     throw: throwDice,
+    hold,
     gather,
     /** @param {number} deg */
     setTilt(deg) {
@@ -989,7 +1181,12 @@ export function createTray3d(canvas, opts = {}) {
       return d ? worldToScreen([d.x, d.y, d.z]) : null;
     },
     get dice() {
-      return dice.map((d) => ({ sides: d.shape.sides, id: d.shape.id, value: d.value, state: d.state, x: d.x, y: d.y, z: d.z }));
+      // shown — что видно сверху: значение грани, которая лежит на дне (подписи повёрнуты вместе с кубиком)
+      return dice.map((d) => ({ sides: d.shape.sides, id: d.shape.id, value: d.value, shown: d.shape.valueOfDown[downFace(d.shape, d.M).face], state: d.state, x: d.x, y: d.y, z: d.z }));
+    },
+    /** Горсть в руке ждёт броска. */
+    get holding() {
+      return !!held;
     },
     get busy() {
       return flights.length > 0 || dice.some((d) => d.state === 'hand' || d.state === 'out');

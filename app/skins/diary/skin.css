@@ -1090,3 +1090,9 @@
 .skin-diary .side.is-form .side-head { padding-right: 70px; background: url('img/claws.webp') right 40px center / 24px auto no-repeat; }
 .skin-diary .side.is-form .side-sub { color: #8b2a1e; font-weight: 600; }
 .skin-diary .side .rr-go { font: 600 14px/1.25 var(--f-diary); border-radius: 3px; }
+
+/* Окно бросков: итог на бумажной табличке, подпись светлым по столу */
+.skin-diary .tray-sum { --f-num: var(--f-diary); padding: 8px 34px 10px; min-width: 190px; background: url('img/plaque.webp') center / 100% 100% no-repeat; color: #3c2a1a; font-family: var(--f-diary); }
+.skin-diary .tray-sum-v { font-weight: 700; color: #2c1c10; }
+.skin-diary .tray-sum-d, .skin-diary .tray-sum-n { color: #5e4836; }
+.skin-diary .tray-hint { font-family: var(--f-diary); }

@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/body/dice/box3d.js
 import { SHAPES, shapeFor, splitD100 } from './shapes.js';
-import { Planner, poseAt, quatToMat, matToQuat, matMul, axisAngle, DT, REC } from './sim.js';
+import { Planner, poseAt, quatToMat, matToQuat, matMul, axisAngle, downFace, DT, REC } from './sim.js';
 import { DEFAULT_PALETTE } from './draw.js';
 import { rollDie } from '../../core/dice.js';
 const FPS = 1 / (DT * REC);
@@ -448,6 +448,13 @@ export function createTray3d(canvas, opts = {}) {
         return start(made, new Planner({ arena: { ...A }, dice: pd, obstacles: obstaclesFor(made) }), true);
     }
     function gather() {
+        if (held) {
+            for (const d of held.dice)
+                if (d.state === 'hand' || d.state === 'in')
+                    d.state = 'rest';
+            held.resolve([]);
+            held = null;
+        }
         for (const d of dice) {
             if (d.state !== 'rest')
                 continue;
@@ -456,10 +463,112 @@ export function createTray3d(canvas, opts = {}) {
             d.out = { t: 0, x0: d.x, y0: d.y, z0: d.z, x1: d.x + (rand() - 0.5) * 30, y1: A.y1 + T + d.r * 3 + 40, z1: H + d.r + 30, M0: Float64Array.from(d.M), ax };
         }
     }
-    function start(made, planner, pre) {
+    function hold(o) {
+        gather();
+        const list = [];
+        for (const d of o.dice) {
+            if (d.sides === 100) {
+                const [t, u] = splitD100(d.value);
+                list.push({ shape: SHAPES.d10t, value: t }, { shape: SHAPES.d10u, value: u });
+            }
+            else
+                list.push({ shape: shapeFor(d.sides), value: d.value });
+        }
+        const R0 = baseR(list.length);
+        const cx = (A.x0 + A.x1) / 2;
+        const perRow = Math.max(1, Math.min(list.length, Math.floor((A.x1 - A.x0) / (R0 * 2.5))));
+        const rows = Math.ceil(list.length / perRow);
+        const made = [];
+        list.forEach((it, i) => {
+            const r = R0 * it.shape.size;
+            const d = makeDie(it.shape, it.value, r);
+            const row = Math.floor(i / perRow);
+            const inRow = Math.min(perRow, list.length - row * perRow);
+            const col = i - row * perRow;
+            const x1 = clamp(cx + (col - (inRow - 1) / 2) * R0 * 2.5 + (rand() - 0.5) * R0 * 0.4, A.x0 + r, A.x1 - r);
+            const y1 = clamp(A.y1 - R0 * 1.9 - (rows - 1 - row) * R0 * 2.4, A.y0 + r, A.y1 - r);
+            const M0 = quatToMat(randomQuat());
+            d.M = Float64Array.from(M0);
+            d.state = 'in';
+            d.x = x1;
+            d.y = A.y1 + T + r * 3 + 40;
+            d.z = H + r + 30;
+            d.out = { t: 0, x0: x1 + (rand() - 0.5) * 30, y0: d.y, z0: d.z, x1, y1, z1: 0, M0, ax: norm([rand() - 0.5, -1, rand() * 0.4]) };
+            d.out.z1 = handZ(d);
+            made.push(d);
+        });
+        dice.push(...made);
         let resolve = () => { };
         const done = (new Promise((r) => (resolve = r)));
-        const fl = { planner, plan: null, dice: made, t: pre ? -PRE : 0, pre, resolve };
+        held = { dice: made, resolve };
+        wake();
+        return { done };
+    }
+    function throwHeld(moved) {
+        var _a, _b, _c, _d;
+        if (!held)
+            return;
+        const h = held;
+        held = null;
+        const group = h.dice;
+        let vx = 0;
+        let vy = 0;
+        for (const d of group) {
+            vx += (_b = (_a = d.hand) === null || _a === void 0 ? void 0 : _a.vx) !== null && _b !== void 0 ? _b : 0;
+            vy += (_d = (_c = d.hand) === null || _c === void 0 ? void 0 : _c.vy) !== null && _d !== void 0 ? _d : 0;
+        }
+        vx /= group.length;
+        vy /= group.length;
+        let sp = Math.hypot(vx, vy);
+        if (sp < 150 || moved < 8) {
+            const a = -Math.PI / 2 + (rand() - 0.5) * 0.6;
+            sp = 620 + 260 * rand();
+            vx = Math.cos(a) * sp;
+            vy = Math.sin(a) * sp;
+        }
+        if (sp > 2000) {
+            vx *= 2000 / sp;
+            vy *= 2000 / sp;
+            sp = 2000;
+        }
+        let pre = 0.08;
+        for (const d of group) {
+            const room = Math.min(vx > 0 ? A.x1 - d.r - d.x : d.x - A.x0 - d.r, vy > 0 ? A.y1 - d.r - d.y : d.y - A.y0 - d.r);
+            pre = Math.min(pre, Math.max(0.015, room / (sp * 1.2)));
+        }
+        const vz = 60 + 0.04 * sp;
+        const mk = (d, k) => {
+            var _a, _b;
+            const ux = vx * k;
+            const uy = vy * k;
+            const s = spinFor(ux, uy, d.r, 6 + 0.01 * sp + 6 * rand());
+            const w0 = (_b = (_a = d.hand) === null || _a === void 0 ? void 0 : _a.w) !== null && _b !== void 0 ? _b : [0, 0, 0];
+            const x = clamp(d.x + ux * pre, A.x0 + d.r, A.x1 - d.r);
+            const y = clamp(d.y + uy * pre, A.y0 + d.r, A.y1 - d.r);
+            const z = Math.max(d.zRest + 6, d.z + vz * pre - 0.5 * GRAV * pre * pre);
+            return ({ shape: d.shape, r: d.r, x: [x, y, z], v: [ux, uy, vz], q: matToQuat(d.M), w: [s[0] + w0[0] * 0.6, s[1] + w0[1] * 0.6, s[2] + w0[2] * 0.6] });
+        };
+        const ks = group.map(() => 0.9 + 0.2 * rand());
+        const pd = group.map((d, i) => {
+            const init = mk(d, ks[i]);
+            d.init = init;
+            d.hand = null;
+            return { init, want: d.shape.downFor[d.value], visible: true };
+        });
+        const planner = new Planner({
+            arena: { ...A }, dice: pd, obstacles: obstaclesFor(group),
+            vary: (i) => (group[i].init = mk(group[i], ks[i])),
+            budget: 10, maxTrials: group.length <= 2 ? 8 : 2,
+        });
+        const fl = start(group, planner, true, true);
+        fl.done.then(h.resolve);
+        const f = flights[flights.length - 1];
+        f.t = -pre;
+    }
+    function start(made, planner, pre, vis = false) {
+        let resolve = () => { };
+        const done = (new Promise((r) => (resolve = r)));
+        const fl = { planner, plan: null, dice: made, t: pre ? -PRE : 0, pre, vis, resolve };
         made.forEach((d, i) => {
             d.fl = fl;
             d.fi = i;
@@ -470,12 +579,14 @@ export function createTray3d(canvas, opts = {}) {
         return { done };
     }
     let grip = null;
+    let held = null;
+    let group = null;
     let clockMs = 0;
     function pick(sx, sy) {
         let best = null;
         let bd = Infinity;
         for (const d of dice) {
-            if (d.state !== 'rest')
+            if (d.state !== 'rest' || opts.lock)
                 continue;
             const c = worldToScreen([d.x, d.y, d.z]);
             const e = worldToScreen([d.x + d.r, d.y, d.z]);
@@ -493,15 +604,23 @@ export function createTray3d(canvas, opts = {}) {
         return [e.clientX - r.left, e.clientY - r.top];
     }
     canvas.addEventListener('pointerdown', (e) => {
-        var _a;
-        if (grip)
+        var _a, _b;
+        if (grip || group)
             return;
         const [sx, sy] = local(e);
+        if (held && held.dice.every((d) => d.state === 'hand')) {
+            e.preventDefault();
+            (_a = canvas.setPointerCapture) === null || _a === void 0 ? void 0 : _a.call(canvas, e.pointerId);
+            const f = screenToWorld(sx, sy, handZ(held.dice[0]));
+            group = { id: e.pointerId, fx: f[0], fy: f[1], off: held.dice.map((d) => { var _a, _b, _c, _d; return [((_b = (_a = d.hand) === null || _a === void 0 ? void 0 : _a.tx) !== null && _b !== void 0 ? _b : d.x) - f[0], ((_d = (_c = d.hand) === null || _c === void 0 ? void 0 : _c.ty) !== null && _d !== void 0 ? _d : d.y) - f[1]]; }), moved: 0 };
+            wake();
+            return;
+        }
         const d = pick(sx, sy);
         if (!d)
             return;
         e.preventDefault();
-        (_a = canvas.setPointerCapture) === null || _a === void 0 ? void 0 : _a.call(canvas, e.pointerId);
+        (_b = canvas.setPointerCapture) === null || _b === void 0 ? void 0 : _b.call(canvas, e.pointerId);
         const [wx, wy] = screenToWorld(sx, sy, handZ(d));
         d.state = 'hand';
         d.hand = { tx: wx, ty: wy, vx: 0, vy: 0, vz: 0, w: [0, 0, 0] };
@@ -509,6 +628,20 @@ export function createTray3d(canvas, opts = {}) {
         wake();
     });
     canvas.addEventListener('pointermove', (e) => {
+        if (group && held && e.pointerId === group.id) {
+            const [sx, sy] = local(e);
+            const f = screenToWorld(sx, sy, handZ(held.dice[0]));
+            group.moved = Math.max(group.moved, Math.hypot(f[0] - group.fx, f[1] - group.fy));
+            const off = group.off;
+            held.dice.forEach((d, i) => {
+                if (!d.hand)
+                    return;
+                d.hand.tx = clamp(f[0] + off[i][0], A.x0 + d.r, A.x1 - d.r);
+                d.hand.ty = clamp(f[1] + off[i][1], A.y0 + d.r, A.y1 - d.r);
+            });
+            wake();
+            return;
+        }
         if (!grip || e.pointerId !== grip.id || !grip.d.hand)
             return;
         const [sx, sy] = local(e);
@@ -521,6 +654,12 @@ export function createTray3d(canvas, opts = {}) {
         wake();
     });
     const up = (e) => {
+        if (group && e.pointerId === group.id) {
+            const g = group;
+            group = null;
+            throwHeld(g.moved);
+            return;
+        }
         if (!grip || e.pointerId !== grip.id)
             return;
         const g = grip;
@@ -620,6 +759,15 @@ export function createTray3d(canvas, opts = {}) {
             if (!fl.plan) {
                 if (!fl.planner.work(slice)) {
                     moving = true;
+                    if (fl.vis) {
+                        fl.t = Math.min(fl.t + dt, -1e-3);
+                        fl.dice.forEach((d) => {
+                            if (d.fl !== fl || !d.init)
+                                return;
+                            d.state = 'fly';
+                            preFlight(d, null, 0, fl.t);
+                        });
+                    }
                     continue;
                 }
                 fl.plan = fl.planner.plan;
@@ -660,7 +808,24 @@ export function createTray3d(canvas, opts = {}) {
         }
         for (const d of dice) {
             if (d.state === 'hand') {
-                stepHand(d, dt);
+                for (let left = dt; left > 1e-6; left -= 1 / 120)
+                    stepHand(d, Math.min(left, 1 / 120));
+                moving = true;
+            }
+            else if (d.state === 'in' && d.out) {
+                const o = d.out;
+                o.t += dt / 0.4;
+                const t = Math.min(1, o.t);
+                const e = t * t * (3 - 2 * t);
+                d.x = o.x0 + (o.x1 - o.x0) * e;
+                d.y = o.y0 + (o.y1 - o.y0) * e;
+                d.z = o.z0 + (o.z1 - o.z0) * Math.max(0, (e - 0.55) / 0.45);
+                d.M = matMul(axisAngle(o.ax[0], o.ax[1], o.ax[2], (1 - e) * 2.4), o.M0);
+                if (t >= 1) {
+                    d.state = 'hand';
+                    d.out = null;
+                    d.hand = { tx: o.x1, ty: o.y1, vx: 0, vy: 0, vz: 0, w: [0, 0, 0] };
+                }
                 moving = true;
             }
             else if (d.state === 'out' && d.out) {
@@ -687,7 +852,7 @@ export function createTray3d(canvas, opts = {}) {
         const wl = Math.hypot(w[0], w[1], w[2]);
         const R0 = quatToMat(init.q);
         const Rt = wl > 1e-6 ? matMul(axisAngle(w[0] / wl, w[1] / wl, w[2] / wl, wl * t), R0) : R0;
-        d.M = matMul(Rt, p.S[i]);
+        d.M = p && !p.switchAt[i] ? matMul(Rt, p.S[i]) : Rt;
     }
     const NM = new Float32Array(9);
     const MODEL = new Float32Array(16);
@@ -739,6 +904,8 @@ export function createTray3d(canvas, opts = {}) {
         gl.uniformMatrix4fv(SU.uModel, false, ID4);
         drawMesh(rimMesh);
         for (const d of dice) {
+            if (d.state === 'wait')
+                continue;
             dieModel(d);
             gl.uniformMatrix4fv(SU.uModel, false, MODEL);
             drawMesh(meshFor(d.shape).body);
@@ -776,6 +943,8 @@ export function createTray3d(canvas, opts = {}) {
         const pal = DEFAULT_PALETTE;
         gl.uniform3f(U.uBase, pal.lit[0] / 255, pal.lit[1] / 255, pal.lit[2] / 255);
         for (const d of dice) {
+            if (d.state === 'wait')
+                continue;
             dieModel(d);
             gl.uniformMatrix4fv(U.uModel, false, MODEL);
             gl.uniformMatrix3fv(U.uNM, false, NM);
@@ -788,6 +957,8 @@ export function createTray3d(canvas, opts = {}) {
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         for (const d of dice) {
+            if (d.state === 'wait')
+                continue;
             dieModel(d);
             gl.uniformMatrix4fv(U.uModel, false, MODEL);
             gl.uniformMatrix3fv(U.uNM, false, NM);
@@ -824,6 +995,7 @@ export function createTray3d(canvas, opts = {}) {
     return {
         ready,
         throw: throwDice,
+        hold,
         gather,
         setTilt(deg) {
             tiltDeg = deg;
@@ -842,7 +1014,10 @@ export function createTray3d(canvas, opts = {}) {
             return d ? worldToScreen([d.x, d.y, d.z]) : null;
         },
         get dice() {
-            return dice.map((d) => ({ sides: d.shape.sides, id: d.shape.id, value: d.value, state: d.state, x: d.x, y: d.y, z: d.z }));
+            return dice.map((d) => ({ sides: d.shape.sides, id: d.shape.id, value: d.value, shown: d.shape.valueOfDown[downFace(d.shape, d.M).face], state: d.state, x: d.x, y: d.y, z: d.z }));
+        },
+        get holding() {
+            return !!held;
         },
         get busy() {
             return flights.length > 0 || dice.some((d) => d.state === 'hand' || d.state === 'out');

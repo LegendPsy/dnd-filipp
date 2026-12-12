@@ -5,6 +5,7 @@ import { journal, play } from '../core/journal.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
 import { mountSide } from './side.js';
+import { mountTray } from './tray.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
@@ -44,6 +45,7 @@ export function mountSheet(root, opts) {
     app.append(head, pane, bar);
     root.append(app);
     const drawer = createDrawer(app);
+    const tray = mountTray(app);
     const tabBtns = {};
     for (const t of TABS) {
         const b = document.createElement('button');
@@ -87,6 +89,8 @@ export function mountSheet(root, opts) {
                     steps = [...steps, cmd].slice(-j.past.length);
                 sheet = derive(j.hero, rules);
                 (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
+                if (cmd.t !== 'undo')
+                    tray.show(r.events || []);
             }
             return r;
         },

@@ -7,8 +7,30 @@ import { fileURLToPath } from 'node:url';
 export const OUT_DIR = fileURLToPath(new URL('../out/', import.meta.url));
 mkdirSync(OUT_DIR, { recursive: true });
 
-export function launch() {
-  return chromium.launch();
+/**
+ * Браузер проверок. Окно бросков (3D-лоток, engine/ui/tray.js) встаёт поверх листа после каждого броска;
+ * проверки экранов жмут броски подряд, поэтому лоток в них выключен (APP_TRAY_OFF). Свои проверки лотка:
+ * launch({ tray: true }).
+ * @param {{tray?: boolean}} [o]
+ */
+export async function launch(o = {}) {
+  const b = await chromium.launch();
+  if (o.tray) return b;
+  const off = () => { /** @type {any} */ (globalThis).APP_TRAY_OFF = true; };
+  const ctx = b.newContext.bind(b);
+  b.newContext = async (opts) => {
+    const c = await ctx(opts);
+    await c.addInitScript(off);
+    return c;
+  };
+  b.newPage = async (opts) => {
+    const c = await b.newContext(opts);
+    const p = await c.newPage();
+    // как у настоящего browser.newPage: закрыл страницу — закрылся и её контекст
+    p.on('close', () => { c.close().catch(() => {}); });
+    return p;
+  };
+  return b;
 }
 
 /**
