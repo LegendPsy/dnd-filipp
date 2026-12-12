@@ -169,6 +169,7 @@ export function stateToken(t, s) {
  * @property {string} [time]
  * @property {boolean} [alt]          оплачено другим способом
  * @property {string} [with]          чем атака: id вещи из сумки (with:<id> — «этой вещью»: удар посохом с зарядом)
+ * @property {string} [base]          основа волшебного оружия (with:longbow подходит и к «Оружию +1: длинный лук»)
  * @property {string} [foe]           по какой цели боя (state.foes): для слова foe:<эффект>
  * @property {Record<string, string>} [marks]  отметки героя: id эффекта → id цели (foes.marksOf)
  * @property {{tags: string[], known: string[]}} [ftags]  что известно о цели боя для слов target: (foes.foeTags)
@@ -195,7 +196,7 @@ export function rollToken(t, c) {
     case 'has': ok = !!c.has && t.vals.some((v) => c.has?.has(v)); break;
     case 'time': ok = !!c.time && t.vals.includes(c.time); break;
     case 'pay': ok = !!c.alt; break;
-    case 'with': ok = !!c.with && t.vals.includes(c.with); break;
+    case 'with': ok = (!!c.with && t.vals.includes(c.with)) || (!!c.base && t.vals.includes(c.base)); break;
   }
   return t.neg ? !ok : ok;
 }

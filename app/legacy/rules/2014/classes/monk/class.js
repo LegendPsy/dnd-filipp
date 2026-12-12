@@ -58,6 +58,7 @@ export const monk = {
         {
             id: 'ki', n: 'Ци', en: 'Ki',
             res: [{ id: 'ki', n: 'Очки ци', max: 'col.ki', on: 'short' }],
+            mods: [{ k: 'x.ki_dc', v: 0 }],
             acts: [
                 { id: 'flurry-of-blows', n: 'Шквал ударов', cost: 'bonus', if: 'turn:own', pay: ki(1), rep: 2, grant: { n: 2, only: 'unarmed' }, note: 'сразу после действия Атака: два безоружных удара' },
                 { id: 'patient-defense', n: 'Терпеливая оборона', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'patient-defense', dur: '1 round', end: 'turn-start', mods: [{ k: 'dis.attacked' }, { k: 'adv.save-dex' }] }, note: 'действие Уклонение: атаки по вам с помехой, если видите атакующего' },

@@ -12,6 +12,7 @@ import { gearMore } from './gear-more.js';
 import { USE } from './use.js';
 import { CURSE, PROPS } from './special.js';
 import { campaignItems } from './campaign.js';
+import { MORE } from './more.js';
 
 /**
  * Расходники (этап И8): действия «выпить», «прочесть», «применить» из use.js ложатся на записи вещей. Зелье, свиток или боеприпас,
@@ -26,6 +27,22 @@ const withUse = (list) => list.map((it) => {
     return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Использовать', cost: 'action', pay: [{ item: 1 }], note: 'что вещь делает, сказано в её описании; мастер решает остальное' }] };
   }
   return it;
+});
+
+/**
+ * Вещи, которые раньше работали «только текстом» (этап И13): изменения листа, основа «оружие +1», оружейные числа и кнопки из more.js.
+ * Изменения и кнопки дописываются к тому, что уже есть у вещи.
+ * @param {any[]} list @returns {any[]}
+ */
+const withMore = (list) => list.map((it) => {
+  const m = MORE[it.id];
+  if (!m) return it;
+  const out = { ...it };
+  if (m.mods) out.mods = [...(it.mods || []), ...m.mods];
+  if (m.acts) out.acts = [...(it.acts || []), ...m.acts];
+  for (const k of /** @type {const} */ (['when', 'base', 'cat', 'weapon'])) if (m[k] !== undefined) out[k] = m[k];
+  if (!out.when && (out.mods || out.acts)) out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
+  return out;
 });
 
 /**
@@ -58,4 +75,4 @@ const withSpecial = (list) => list.map((it) => {
 export const basicItems = withUse([...weapons, ...armor, ...gear, ...tools, ...packs]);
 
 /** @type {any[]} */
-export const items = withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...magicItems, ...campaignItems]));
+export const items = withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withMore(magicItems), ...campaignItems]));

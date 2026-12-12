@@ -11,6 +11,7 @@ import { gearMore } from './gear-more.js';
 import { USE } from './use.js';
 import { CURSE, PROPS } from './special.js';
 import { campaignItems } from './campaign.js';
+import { MORE } from './more.js';
 const withUse = (list) => list.map((it) => {
     if (it.sp && it.acts)
         return it;
@@ -21,6 +22,22 @@ const withUse = (list) => list.map((it) => {
         return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Использовать', cost: 'action', pay: [{ item: 1 }], note: 'что вещь делает, сказано в её описании; мастер решает остальное' }] };
     }
     return it;
+});
+const withMore = (list) => list.map((it) => {
+    const m = MORE[it.id];
+    if (!m)
+        return it;
+    const out = { ...it };
+    if (m.mods)
+        out.mods = [...(it.mods || []), ...m.mods];
+    if (m.acts)
+        out.acts = [...(it.acts || []), ...m.acts];
+    for (const k of (['when', 'base', 'cat', 'weapon']))
+        if (m[k] !== undefined)
+            out[k] = m[k];
+    if (!out.when && (out.mods || out.acts))
+        out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
+    return out;
 });
 const withSpecial = (list) => list.map((it) => {
     const cu = CURSE[it.id];
@@ -50,4 +67,4 @@ const withSpecial = (list) => list.map((it) => {
     return out;
 });
 export const basicItems = withUse([...weapons, ...armor, ...gear, ...tools, ...packs]);
-export const items = withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...magicItems, ...campaignItems]));
+export const items = withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withMore(magicItems), ...campaignItems]));

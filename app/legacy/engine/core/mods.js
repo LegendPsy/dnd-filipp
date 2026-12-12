@@ -130,7 +130,7 @@ export function rollToken(t, c) {
             ok = !!c.alt;
             break;
         case 'with':
-            ok = !!c.with && t.vals.includes(c.with);
+            ok = (!!c.with && t.vals.includes(c.with)) || (!!c.base && t.vals.includes(c.base));
             break;
     }
     return t.neg ? !ok : ok;
