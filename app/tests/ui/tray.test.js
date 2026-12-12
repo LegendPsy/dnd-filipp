@@ -72,15 +72,21 @@ for (const ph of PHONES) {
     assert.equal(sum, core, 'итог на табличке = итог ядра');
     const shot = join(OUT_DIR, `tray-${ph.file}.png`);
     await page.screenshot({ path: shot });
-    // лёгший кубик пальцем не берётся
+    // лёгший кубик пальцем не берётся: тянем его к середине лотка (палец не выходит за лоток,
+    // иначе отпускание придётся на табличку над лотком и нажатия не будет)
     const p = await page.evaluate(() => /** @type {any} */ (window).APP_TRAY.screenOf(0));
+    const before = (await trayDice(page))[0];
     await page.mouse.move(box.x + p[0], box.y + p[1]);
     await page.mouse.down();
-    await page.mouse.move(box.x + p[0] + 60, box.y + p[1] - 60);
+    const tx = box.width / 2 + (p[0] < box.width / 2 ? 30 : -30);
+    const ty = box.height / 2 + (p[1] < box.height / 2 ? 30 : -30);
+    for (let i = 1; i <= 4; i++) await page.mouse.move(box.x + p[0] + ((tx - p[0]) * i) / 4, box.y + p[1] + ((ty - p[1]) * i) / 4);
     await page.mouse.up();
-    // это нажатие закрывает окно
+    // это нажатие по лотку закрывает окно
     await page.waitForFunction(() => !document.querySelector('.tray-layer.is-open'));
-    assert.equal((await trayDice(page))[0].state, 'rest', 'кубик не взят');
+    const after = (await trayDice(page))[0];
+    assert.equal(after.state, 'rest', 'кубик не взят');
+    assert.deepEqual([after.x, after.y, after.shown], [before.x, before.y, before.shown], 'кубик лежит, где лёг');
     assert.deepEqual(errors, []);
     await ctx.close();
   });
