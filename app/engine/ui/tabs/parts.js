@@ -97,7 +97,7 @@ export function rollSheet(ctx, spec) {
  * Новый бросок берётся всегда (ядро: reroll {roll, via}).
  * @param {any} ctx @param {HTMLElement} box @param {string} roll @param {'fail-save'|'fail-check'} [t]
  */
-function rerollOffer(ctx, box, roll, t = 'fail-save') {
+export function rerollOffer(ctx, box, roll, t = 'fail-save') {
   box.replaceChildren();
   // умения «перебросить проваленный» (Упорный, Алмазная душа, Волшебное указание): цена умения, новый бросок берётся всегда
   const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => o.kind === 'act' && o.can && o.cost === 'free' && !o.cmd?.opts?.roll);
@@ -119,7 +119,7 @@ function rerollOffer(ctx, box, roll, t = 'fail-save') {
  * Провалили спасбросок или проверку — кость умения к этому же броску (Любимчик богов, Удача Тёмного): кнопка под бросками.
  * @param {any} ctx @param {HTMLElement} box @param {string} roll @param {'fail-save'|'fail-check'} t
  */
-function addOffer(ctx, box, roll, t) {
+export function addOffer(ctx, box, roll, t) {
   const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => o.can && o.cmd?.opts?.roll === roll);
   for (const o of list) {
     const b = btn('cond-b rr-go', () => {
@@ -135,7 +135,7 @@ function addOffer(ctx, box, roll, t) {
 }
 
 /** «к20: 8 (4 не в счёт)» — что выпало на кубиках. @param {any} ev */
-function diceText(ev) {
+export function diceText(ev) {
   const used = ev.dice.filter((/** @type {any} */ d) => !d.off).map((/** @type {any} */ d) => d.v);
   const off = ev.dice.filter((/** @type {any} */ d) => d.off).map((/** @type {any} */ d) => d.v);
   return `к20: ${used.join(', ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}`;

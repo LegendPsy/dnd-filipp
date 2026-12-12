@@ -1071,3 +1071,22 @@
   .sheet.make-diary .mk-card-abs { grid-template-columns: 1fr 1fr; }
   .sheet.make-diary .mk-input { font-size: 22px; }
 }
+
+/* ── левая шторка «Все броски»: лист бумаги, правый край — кожаный корешок дневника, по углам бронза.
+   В облике зверя — тёмная шторка облика со следами когтей, чтобы было видно, что броски звериные. ── */
+.skin-diary .side { --f-text: var(--f-diary); --f-num: var(--f-diary); background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
+.skin-diary .side::before { content: ''; position: absolute; width: 46px; height: 56px; pointer-events: none; background: center / contain no-repeat; }
+.skin-diary .side::before { top: calc(var(--safe-t) + 2px); right: 24px; background-image: url('img/corner-tr.webp'); }
+.skin-diary .side-spine { width: 30px; background: url('img/edge-pages.webp') 0 0 / 8px 100% no-repeat, url('img/edge-spine.webp') 8px 0 / 22px 100% no-repeat; }
+.skin-diary .side-head { padding-right: 34px; }
+.skin-diary .side-r, .skin-diary .side-act:not(.is-info) { border-radius: 3px; background: linear-gradient(180deg, rgba(255, 249, 232, .72), rgba(238, 222, 190, .62)); border: 1px solid rgba(80, 52, 28, .36); }
+.skin-diary .side-r.is-rolled { border: 1.5px solid #8b2a1e; }
+.skin-diary .side-r.is-init { min-height: 42px; }
+.skin-diary .side-ab-score { width: 30px; height: 30px; display: grid; place-items: center; background: url('img/seal.webp') center / contain no-repeat; color: #fbecd5; font-size: 12.5px; text-shadow: 0 1px 1px rgba(40, 8, 4, .7); }
+.skin-diary .side-ab + .side-ab { border-top: 1px solid rgba(80, 52, 28, .22); padding-top: 6px; }
+.skin-diary .side-out { padding: 4px 8px; border-radius: 3px; background: rgba(255, 249, 232, .45); }
+.skin-diary .side-pic { box-shadow: 0 0 0 3px #8a6a3c, 0 0 0 4px rgba(40, 20, 5, .5); background-size: cover; }
+.skin-diary .side.is-form { background: linear-gradient(180deg, rgba(40, 28, 20, .2), rgba(40, 28, 20, .35)), url('img/paper.webp') center / 300px auto, #b9a27d; }
+.skin-diary .side.is-form .side-head { padding-right: 70px; background: url('img/claws.webp') right 40px center / 24px auto no-repeat; }
+.skin-diary .side.is-form .side-sub { color: #8b2a1e; font-weight: 600; }
+.skin-diary .side .rr-go { font: 600 14px/1.25 var(--f-diary); border-radius: 3px; }
