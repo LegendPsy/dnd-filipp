@@ -934,7 +934,8 @@ function state(r, hero, rules, w) {
   if (s.exh !== undefined && !(isInt(s.exh) && s.exh >= 0 && s.exh <= 6)) r.add('state.exh', 'истощение 0–6');
   // действующее
   /** @param {string} id */
-  const known = (id) => rules.spells.has(id) || acts.has(id) || rules.acts.has(id);
+  // «ready» — подготовленное заклинание держится концентрацией (общее действие Подготовка)
+  const known = (id) => rules.spells.has(id) || acts.has(id) || rules.acts.has(id) || D.BASIC_ACTS.some((x) => x.id === id);
   if (s.conc != null && shape(r, 'state.conc', s.conc, ['id'], ['slot'])) {
     if (!known(s.conc.id)) r.add('state.conc', `«${s.conc.id}» — нет такого заклинания или умения`);
     if (s.conc.slot !== undefined && !(isInt(s.conc.slot) && s.conc.slot >= 1 && s.conc.slot <= 9)) r.add('state.conc.slot', 'круг 1–9');

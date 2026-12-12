@@ -634,9 +634,27 @@
 .ft-act-t { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .ft-act-t b { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
 .ft-act-t span { font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
-.ft-bact { padding: 8px 0 10px; border-bottom: var(--frame); }
-.ft-bact-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
-.ft-bact-h b { font: 600 16px/1.2 var(--f-text); color: var(--c-ink); }
+/* шторка «Действия»: группы по цене хода, строка раскрывается описанием и кнопкой */
+.ft-bgroup { margin: 4px 0 6px; }
+.ft-bgroup-h { display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; font: 600 12px/1.2 var(--f-text); letter-spacing: .06em; text-transform: uppercase; color: var(--c-accent); }
+.ft-bgroup-h .cost { width: 13px; height: 13px; }
+.ft-bact { border-bottom: var(--frame); }
+.ft-bact-h { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 0; background: none; border: 0; box-shadow: none; text-align: left; color: inherit; }
+.ft-bact-t { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.ft-bact-t b { font: 600 16px/1.2 var(--f-text); color: var(--c-ink); }
+.ft-bact-t span { font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.ft-bact-arrow { flex: none; font: 500 18px/1 var(--f-text); color: var(--c-accent); transition: transform .18s ease; }
+.ft-bact.is-open .ft-bact-arrow { transform: rotate(90deg); }
+.ft-bact-b { display: none; padding: 0 0 12px; }
+.ft-bact.is-open .ft-bact-b { display: block; }
+.ft-bact-b .drawer-text { margin-top: 0; }
+.ft-bact-b .go { margin-top: 10px; }
+.ft-bact-b .ft-input { width: 100%; margin-top: 6px; font: 400 16px/1.2 var(--f-text); }
+/* подготовленное ждёт условия: первым в шторке */
+.ft-ready { display: grid; gap: 4px; padding: 10px 12px; margin: 4px 0 8px; border: 1px solid var(--c-accent); border-radius: var(--r, 10px); background: var(--cond-on-bg); }
+.ft-ready b { font: 600 16px/1.2 var(--f-text); color: var(--c-ink); }
+.ft-ready > span { font: 400 14px/1.3 var(--f-text); color: var(--c-ink-soft); overflow-wrap: anywhere; }
+.ft-basic.is-ready .ft-basic-h { color: var(--c-accent); }
 .ft-leg .cost { width: 13px; height: 13px; }
 
 @media (max-height: 700px) {
