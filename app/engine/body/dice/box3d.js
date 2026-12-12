@@ -15,6 +15,24 @@
 //  • Возврат: перед новым броском рука сгребает старые кубики через ближний
 //    борт к себе; ничего не гаснет и не пропадает на месте.
 //
+// Тяжёлый бросок (просьба Алексея 2026-12-12: «прям ощущение броска… доска
+// немножко труханется… эффект небольшой пыли… очень лёгкий»):
+//  • Причина: короткое нажатие — рука подкидывает горсть вверх (тыщ);
+//    смах пальцем — горсть подлетает в сторону смаха и потом катится.
+//  • Носитель: кубик. В воздухе он кувыркается, тень отрывается и уходит
+//    в сторону, сам он ближе к глазу (крупнее): видно, что он высоко.
+//  • Контакт: первое касание дна (удар из полёта sim.js, kind 'table'),
+//    одна точка — там, где кубик коснулся кожи, в тот же миг.
+//  • Материал: доска лотка твёрдая, лежит на столе: от тяжёлого удара она
+//    вся разом проседает на несколько px и коротко дрожит, как пружина
+//    (с ней дрожат лежащие кубики; кубик в воздухе и в руке — нет).
+//    На коже лежит тонкая светлая пыль.
+//  • Последствие: воздух из-под падающего кубика выдувает пыль низко над
+//    кожей, от краёв его следа наружу, больше по ходу движения; пылинки
+//    быстро тормозят в воздухе. Кубик отскакивает и катится дальше.
+//  • Возврат: дрожь доски гаснет за ~0,2 с; каждая пылинка оседает на кожу
+//    там, где остановилась, и тает в ней. Ничего тёмного, кругов нет.
+//
 // Камера одна на всё: лоток, кубики и тени живут в одной перспективе.
 // Наклон камеры задаётся в градусах (tilt): 0 строго сверху.
 //
@@ -37,6 +55,15 @@ const HAND_Z = 44;
 /** Сколько секунд кубик летит до первого кадра посчитанного полёта (над ближним бортом). */
 const PRE = 0.09;
 const GRAV = 5200;
+/** Подкид нажатием: высота над рукой в радиусах кубика (и не меньше px). */
+const TOSS_R = 1.9;
+const TOSS_MIN = 70;
+/** Кубик в воздухе пролетает не больше этой доли пути до стенки: падает раньше, чем долетит до борта (стенки физики бесконечны вверх). */
+const AIR_ROOM = 0.6;
+/** Слабее этого удара о дно пыли нет, px/с (перекаты и шорох по коже). */
+const DUST_J = 380;
+/** Сколько пылинок живёт сразу. */
+const DUST_MAX = 96;
 
 /**
  * @typedef {object} TrayOpts
@@ -69,7 +96,7 @@ const GRAV = 5200;
  * @property {DieInit|null} init      с чего начат полёт (для полёта над бортом)
  */
 
-/** @typedef {{planner: Planner, plan: Plan|null, dice: Die3[], t: number, pre: boolean, vis?: boolean, resolve: (d: Die3[]) => void}} Flight3 */
+/** @typedef {{planner: Planner, plan: Plan|null, dice: Die3[], t: number, pre: boolean, vis?: boolean, imp: number, dust: number[], resolve: (d: Die3[]) => void}} Flight3 */
 
 /**
  * @param {HTMLCanvasElement} canvas
@@ -177,7 +204,35 @@ export function createTray3d(canvas, opts = {}) {
   const SFS = `#version 300 es
   precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }`;
 
+  // пыль: мягкие светлые пылинки над кожей (не светятся, лишь чуть светлее кожи)
+  const DVS = `#version 300 es
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec2 aSA;
+  uniform mat4 uVP; uniform float uPx;
+  out float vA;
+  void main(){ vA = aSA.y; gl_Position = uVP * vec4(aPos,1.0); gl_PointSize = aSA.x * uPx; }`;
+  const DFS = `#version 300 es
+  precision mediump float;
+  in float vA; out vec4 o;
+  void main(){
+    vec2 q = gl_PointCoord * 2.0 - 1.0;
+    float a = (1.0 - smoothstep(0.15, 1.0, dot(q, q))) * vA;
+    o = vec4(vec3(0.94, 0.90, 0.83), a);
+  }`;
   const prog = link(gl, VS, FS);
+  const dprog = link(gl, DVS, DFS);
+  const DU = uniforms(gl, dprog, ['uVP', 'uPx']);
+  const dustBuf = gl.createBuffer();
+  const dustData = new Float32Array(DUST_MAX * 5);
+  const dustVao = /** @type {WebGLVertexArrayObject} */ (gl.createVertexArray());
+  gl.bindVertexArray(dustVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, dustBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, dustData.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+  gl.bindVertexArray(null);
   const sprog = link(gl, SVS, SFS);
   const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uArena', 'uTexel', 'uRimH']);
   const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
@@ -660,6 +715,41 @@ export function createTray3d(canvas, opts = {}) {
   }
 
   /**
+   * Скорость подлёта: горсть взлетает на высоту lift над рукой и проходит весь путь path (полёт + качение)
+   * в направлении a. Полёт не дальше AIR_ROOM пути до стенки — иначе кубик долетел бы до борта выше его края
+   * (стенки физики бесконечны вверх, он «полз» бы по невидимой стенке); тогда подлёт ниже.
+   * Весь путь (полёт, отскоки, качение) по замеру sim.js (d6 и d20, 24 броска на точку, 2026-12-12):
+   * ≈ скорость × (0,2 + 0,0047 × высота подлёта) — подкинутый кубик катится дольше: он кувыркается.
+   * @param {Die3[]} group @param {number} a @param {number} path @param {number} lift
+   * @returns {{sp: number, vz: number}}
+   */
+  function launchFor(group, a, path, lift) {
+    const cx = Math.cos(a);
+    const cy = Math.sin(a);
+    // путь до стенки по ходу броска (у самого близкого к ней кубика)
+    let room = Infinity;
+    for (const d of group) {
+      const tx = cx > 1e-6 ? (A.x1 - d.r - d.x) / cx : cx < -1e-6 ? (A.x0 + d.r - d.x) / cx : Infinity;
+      const ty = cy > 1e-6 ? (A.y1 - d.r - d.y) / cy : cy < -1e-6 ? (A.y0 + d.r - d.y) / cy : Infinity;
+      room = Math.min(room, Math.max(0, tx), Math.max(0, ty));
+    }
+    const z0 = group.reduce((m, d) => Math.max(m, d.z - d.zRest), 0);
+    for (let h = lift; ; h *= 0.75) {
+      const vz = Math.sqrt(2 * GRAV * h);
+      const fall = Math.sqrt(2 * GRAV * (h + z0));
+      const T = (vz + fall) / GRAV;
+      const sp = clamp(path / (0.2 + 0.0047 * h), 60, 1500);
+      if (sp * T <= room * AIR_ROOM || h < 14) {
+        if (sp * T > room * AIR_ROOM) {
+          // места совсем нет: как раньше, вдоль дна
+          return { sp: clamp(path * 2.9, 120, 1300), vz: 60 };
+        }
+        return { sp, vz };
+      }
+    }
+  }
+
+  /**
    * Бросить горсть из руки. Скорость горсти (она тянется за пальцем с весом)
    * уходит в бросок; просто нажатие — рука бросает сама к дальнему борту.
    * @param {number} moved  на сколько px мира палец протащил горсть
@@ -689,36 +779,61 @@ export function createTray3d(canvas, opts = {}) {
       gy += d.y / group.length;
     }
     const travel = Math.max(120, Math.hypot((A.x0 + A.x1) / 2 - gx, (A.y0 + A.y1) / 2 - gy));
-    const base = clamp(travel * 2.9, 350, 1300);
-    if (sp < 150 || moved < 8) {
-      // нажали, не смахнув: рука бросает горсть сама, к середине лотка
-      const a = Math.atan2((A.y0 + A.y1) / 2 - gy, (A.x0 + A.x1) / 2 - gx) + (rand() - 0.5) * 0.5;
-      sp = base * (0.88 + 0.24 * rand());
-      vx = Math.cos(a) * sp;
-      vy = Math.sin(a) * sp;
+    // Тяжёлый бросок (Алексей 2026-12-12): нажатие подкидывает горсть вверх, смах — подлёт в сторону
+    // смаха; весь путь (полёт + качение) по-прежнему кончается около середины лотка.
+    const tap = sp < 150 || moved < 8;
+    let a;
+    let path;
+    let lift;
+    const r = group.reduce((m, d) => Math.max(m, d.r), 0);
+    if (tap) {
+      // нажали, не смахнув: рука подкидывает горсть (тыщ) — вверх и чуть к середине лотка
+      a = Math.atan2((A.y0 + A.y1) / 2 - gy, (A.x0 + A.x1) / 2 - gx) + (rand() - 0.5) * 0.5;
+      // больше вверх, чем вперёд: падает недалеко от руки и докатывается ближе к середине
+      path = travel * (0.5 + 0.15 * rand());
+      lift = Math.max(TOSS_MIN, r * TOSS_R) * (0.9 + 0.2 * rand());
     } else {
       const k = clamp(sp / 900, 0.75, 1.35);
-      vx = (vx / sp) * base * k;
-      vy = (vy / sp) * base * k;
-      sp = base * k;
+      a = Math.atan2(vy, vx);
+      // подлетевший кубик докатывается по-разному (кувырок): берём путь с запасом от бортов
+      path = travel * k * 0.85;
+      // чем резче смах, тем выше подлёт (но ниже подкида нажатием: смах больше вдоль, чем вверх)
+      lift = clamp(r * (0.6 + 0.9 * (k - 0.75) / 0.6), 22, r * 1.6);
     }
+    // весь путь кончается внутри середины лотка (отступ ~ четверть ширины от бортов), а не в углу:
+    // резкий смах в угол — кубик долетит до края середины и там ляжет (Алексей 2026-12-12: не в углу)
+    {
+      const ix = (A.x1 - A.x0) * 0.24;
+      const iy = (A.y1 - A.y0) * 0.2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const tx = ca > 1e-6 ? (A.x1 - ix - gx) / ca : ca < -1e-6 ? (A.x0 + ix - gx) / ca : Infinity;
+      const ty = sa > 1e-6 ? (A.y1 - iy - gy) / sa : sa < -1e-6 ? (A.y0 + iy - gy) / sa : Infinity;
+      path = Math.min(path, Math.max(r * 2, Math.min(tx, ty)));
+    }
+    const L = launchFor(group, a, path, lift);
+    vx = Math.cos(a) * L.sp;
+    vy = Math.sin(a) * L.sp;
+    sp = L.sp;
     // за время подбора полёта горсть уже летит (до первого кадра расчёта); стенки ближе — меньше
     let pre = 0.08;
     for (const d of group) {
       const room = Math.min(vx > 0 ? A.x1 - d.r - d.x : d.x - A.x0 - d.r, vy > 0 ? A.y1 - d.r - d.y : d.y - A.y0 - d.r);
       pre = Math.min(pre, Math.max(0.015, room / (sp * 1.2)));
     }
-    const vz = 60 + 0.04 * sp;
+    const vz = L.vz;
+    // подкинутый кубик кувыркается в воздухе (вращение от пальцев при подкиде)
+    const tumble = tap ? 15 + 7 * rand() : 8 + 0.01 * sp + 6 * rand();
     /** @param {Die3} d @param {number} k */
     const mk = (d, k) => {
       const ux = vx * k;
       const uy = vy * k;
-      const s = spinFor(ux, uy, d.r, 6 + 0.01 * sp + 6 * rand());
+      const s = spinFor(ux, uy, d.r, tumble);
       const w0 = d.hand?.w ?? [0, 0, 0];
       const x = clamp(d.x + ux * pre, A.x0 + d.r, A.x1 - d.r);
       const y = clamp(d.y + uy * pre, A.y0 + d.r, A.y1 - d.r);
       const z = Math.max(d.zRest + 6, d.z + vz * pre - 0.5 * GRAV * pre * pre);
-      return /** @type {DieInit} */ ({ shape: d.shape, r: d.r, x: [x, y, z], v: [ux, uy, vz], q: matToQuat(d.M), w: [s[0] + w0[0] * 0.6, s[1] + w0[1] * 0.6, s[2] + w0[2] * 0.6] });
+      return /** @type {DieInit} */ ({ shape: d.shape, r: d.r, x: [x, y, z], v: [ux, uy, vz], q: matToQuat(d.M), w: [s[0] + w0[0] * 0.3, s[1] + w0[1] * 0.3, s[2] + w0[2] * 0.3] });
     };
     const ks = group.map(() => 0.9 + 0.2 * rand());
     /** @type {import('./sim.js').PlanDie[]} */
@@ -748,7 +863,7 @@ export function createTray3d(canvas, opts = {}) {
     /** @type {(d: Die3[]) => void} */
     let resolve = () => {};
     const done = /** @type {Promise<Die3[]>} */ (new Promise((r) => (resolve = r)));
-    const fl = { planner, plan: null, dice: made, t: pre ? -PRE : 0, pre, vis, resolve };
+    const fl = { planner, plan: null, dice: made, t: pre ? -PRE : 0, pre, vis, imp: 0, dust: made.map(() => 0), resolve };
     made.forEach((d, i) => {
       d.fl = fl;
       d.fi = i;
@@ -872,15 +987,23 @@ export function createTray3d(canvas, opts = {}) {
       vy *= 2000 / sp;
       sp = 2000;
     }
+    let vz;
     if (sp < 150) {
-      // просто разжал пальцы: кубик выпадает с лёгким подкидыванием
+      // взял и отпустил без размаха: пальцы подкидывают кубик вверх, он кувыркается и падает рядом
       const a = rand() * Math.PI * 2;
-      vx = Math.cos(a) * 90;
-      vy = Math.sin(a) * 90;
-      sp = 90;
+      const L = launchFor([d], a, 50 + 40 * rand(), Math.max(TOSS_MIN, d.r * TOSS_R) * 0.8);
+      vx = Math.cos(a) * L.sp;
+      vy = Math.sin(a) * L.sp;
+      sp = L.sp;
+      vz = L.vz;
+    } else {
+      // швырнул: кубик подлетает по ходу броска и падает раньше, чем долетит до борта
+      const a = Math.atan2(vy, vx);
+      const lift = clamp(d.r * (0.5 + sp / 1400), 22, d.r * 1.6);
+      const L = launchFor([d], a, sp / 2.9 + sp * 0.2, lift);
+      vz = L.vz;
+      if (L.vz <= 60) vz = 60 + 0.04 * sp; // места нет: вдоль дна, как раньше
     }
-    // бросок вдоль дна, а не вверх: кубик бьётся о борт, а не перелетает его
-    const vz = 60 + 0.04 * sp;
     const value = roll(d.shape.id === 'd10t' || d.shape.id === 'd10u' ? 10 : d.shape.sides);
     d.value = value;
     const x = clamp(d.x, A.x0 + d.r, A.x1 - d.r);
@@ -889,8 +1012,8 @@ export function createTray3d(canvas, opts = {}) {
     const z = Math.max(d.z, d.zRest + 6);
     const w0 = h.w;
     const mk = () => {
-      const s = spinFor(vx, vy, d.r, 6 + 0.01 * sp + 6 * rand());
-      return /** @type {DieInit} */ ({ shape: d.shape, r: d.r, x: [x, y, z], v: [vx, vy, vz], q, w: [s[0] + w0[0] * 0.6, s[1] + w0[1] * 0.6, s[2] + w0[2] * 0.6] });
+      const s = spinFor(vx, vy, d.r, 8 + 0.01 * sp + 6 * rand());
+      return /** @type {DieInit} */ ({ shape: d.shape, r: d.r, x: [x, y, z], v: [vx, vy, vz], q, w: [s[0] + w0[0] * 0.3, s[1] + w0[1] * 0.3, s[2] + w0[2] * 0.3] });
     };
     d.hand = null;
     const planner = new Planner({ arena: { ...A }, dice: [{ init: mk(), want: d.shape.downFor[value], visible: true }], obstacles: obstaclesFor([d]), vary: () => mk(), budget: 16 });
@@ -972,6 +1095,12 @@ export function createTray3d(canvas, opts = {}) {
       }
       const p = /** @type {Plan} */ (fl.plan);
       fl.t += dt;
+      // удары о дно, до которых дошло время: доска вздрагивает, из-под кубика выдувает пыль
+      const imps = p.sim.impacts;
+      while (fl.imp < imps.length && imps[fl.imp].t <= fl.t) {
+        const im = imps[fl.imp++];
+        if (im.kind === 'table') landed(fl, im);
+      }
       let all = true;
       fl.dice.forEach((d, i) => {
         if (d.fl !== fl) return;
@@ -1033,7 +1162,118 @@ export function createTray3d(canvas, opts = {}) {
       }
     }
     dice = dice.filter((d) => !(d.state === 'out' && d.out && d.out.t >= 1));
+    if (stepJolt(dt)) moving = true;
+    if (stepDust(dt)) moving = true;
     return moving;
+  }
+
+  // ───────────── удар о дно: доска и пыль ─────────────
+  /** Доска лотка: смещение и скорость (px мира), пружина «доска на столе». */
+  const jolt = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: false, peak: 0 };
+  /** Пылинки: x, y, z, vx, vy, vz, возраст, жизнь, размер, яркость. */
+  const DS = 10;
+  const dust = new Float32Array(DUST_MAX * DS);
+  let dustN = 0;
+
+  /**
+   * Кубик ударился о дно (одна точка, один миг).
+   * @param {Flight3} fl @param {import('./sim.js').Impact} im
+   */
+  function landed(fl, im) {
+    const d = fl.dice[im.die];
+    if (!d || d.fl !== fl) return;
+    const j = im.j;
+    // доска: тяжёлый удар сверху вдавливает её вниз и чуть толкает по ходу кубика (трение);
+    // сила по удару, одна и та же для всех ударов (перекаты слабые — доска почти не шелохнётся)
+    const k = clamp((j - 150) / 1400, 0, 1);
+    if (k > 0) {
+      const m = d.r / r0();
+      jolt.vz -= 2000 * k * m;
+      const hv = Math.hypot(im.nx, im.ny);
+      if (hv > 1) {
+        jolt.vx += (im.nx / hv) * 260 * k * m * Math.min(1, hv / 600);
+        jolt.vy += (im.ny / hv) * 260 * k * m * Math.min(1, hv / 600);
+      }
+      jolt.on = true;
+    }
+    // пыль: только от настоящего удара из полёта, не больше трёх на кубик за бросок
+    if (j < DUST_J || fl.dust[im.die] >= 3) return;
+    fl.dust[im.die]++;
+    const pw = clamp((j - DUST_J) / 1100, 0, 1);
+    const n = Math.round(10 + 16 * pw) >> (fl.dust[im.die] > 1 ? 1 : 0);
+    // куда двигался кубик вдоль дна: пыль выдувает больше вперёд
+    const hv = Math.hypot(im.nx, im.ny);
+    const mx = hv > 1 ? im.nx / hv : 0;
+    const my = hv > 1 ? im.ny / hv : 0;
+    const bias = Math.min(1, hv / 700);
+    // два-три порыва в случайные стороны: облачко неровное, не кольцо
+    const gusts = [rand() * 6.283, rand() * 6.283, rand() * 6.283];
+    const foot = d.r * 0.85;
+    for (let i = 0; i < n; i++) {
+      if (dustN >= DUST_MAX) break;
+      let ang = gusts[i % 3] + (rand() - 0.5) * 1.3;
+      // часть пылинок сдувает по ходу кубика
+      if (bias > 0.1 && rand() < bias * 0.6) ang = Math.atan2(my, mx) + (rand() - 0.5) * 1.6;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const rr = foot * (0.75 + 0.35 * rand());
+      const v = (110 + 230 * rand()) * (0.6 + 0.6 * pw);
+      const o = dustN++ * DS;
+      dust[o] = d.x + ca * rr;
+      dust[o + 1] = d.y + sa * rr;
+      dust[o + 2] = 1 + 3 * rand();
+      dust[o + 3] = ca * v + mx * hv * 0.18;
+      dust[o + 4] = sa * v + my * hv * 0.18;
+      dust[o + 5] = 18 + 55 * rand() * (0.5 + pw);
+      dust[o + 6] = 0;
+      dust[o + 7] = 0.6 + 0.6 * rand();
+      dust[o + 8] = 1.4 + 2.4 * rand() * rand();
+      dust[o + 9] = (0.3 + 0.3 * rand()) * (0.6 + 0.4 * pw);
+    }
+  }
+
+  /** Доска пружинит к месту: короткая дрожь ~11 раз в секунду, гаснет за ~0,25 с (видна и при 30 кадрах). @param {number} dt */
+  function stepJolt(dt) {
+    if (!jolt.on) return false;
+    const w = 2 * Math.PI * 11;
+    const z = 0.2;
+    for (let left = dt; left > 1e-6; left -= 1 / 240) {
+      const h = Math.min(left, 1 / 240);
+      jolt.vx += (-w * w * jolt.x - 2 * z * w * jolt.vx) * h;
+      jolt.vy += (-w * w * jolt.y - 2 * z * w * jolt.vy) * h;
+      jolt.vz += (-w * w * jolt.z - 2 * z * w * jolt.vz) * h;
+      jolt.x += jolt.vx * h;
+      jolt.y += jolt.vy * h;
+      jolt.z += jolt.vz * h;
+      jolt.peak = Math.min(jolt.peak, jolt.z);
+    }
+    if (Math.abs(jolt.x) + Math.abs(jolt.y) + Math.abs(jolt.z) < 0.02 && Math.abs(jolt.vx) + Math.abs(jolt.vy) + Math.abs(jolt.vz) < 0.5) {
+      jolt.x = jolt.y = jolt.z = jolt.vx = jolt.vy = jolt.vz = 0;
+      jolt.on = false;
+    }
+    return true;
+  }
+
+  /** Пылинки тормозят в воздухе, оседают на кожу там, где остановились, и тают в ней. @param {number} dt */
+  function stepDust(dt) {
+    if (!dustN) return false;
+    const drag = Math.exp(-6 * dt);
+    let w = 0;
+    for (let i = 0; i < dustN; i++) {
+      const o = i * DS;
+      dust[o + 6] += dt;
+      if (dust[o + 6] >= dust[o + 7]) continue; // осела и растаяла
+      dust[o + 3] *= drag;
+      dust[o + 4] *= drag;
+      dust[o + 5] = dust[o + 5] * drag - 90 * dt;
+      dust[o] += dust[o + 3] * dt;
+      dust[o + 1] += dust[o + 4] * dt;
+      dust[o + 2] = Math.max(0.4, dust[o + 2] + dust[o + 5] * dt);
+      if (w !== i) dust.copyWithin(w * DS, o, o + DS);
+      w++;
+    }
+    dustN = w;
+    return true;
   }
 
   /**
@@ -1057,7 +1297,7 @@ export function createTray3d(canvas, opts = {}) {
   // ───────────── рисование ─────────────
   const NM = new Float32Array(9);
   const MODEL = new Float32Array(16);
-  const ID4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  const TRAY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   const ID3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
   /** @param {Die3} d */
@@ -1068,7 +1308,9 @@ export function createTray3d(canvas, opts = {}) {
     MODEL[0] = M[0] * r; MODEL[1] = M[3] * r; MODEL[2] = M[6] * r; MODEL[3] = 0;
     MODEL[4] = M[1] * r; MODEL[5] = M[4] * r; MODEL[6] = M[7] * r; MODEL[7] = 0;
     MODEL[8] = M[2] * r; MODEL[9] = M[5] * r; MODEL[10] = M[8] * r; MODEL[11] = 0;
-    MODEL[12] = d.x; MODEL[13] = d.y; MODEL[14] = d.z; MODEL[15] = 1;
+    // лежащий кубик едет вместе с доской, когда она вздрагивает
+    const on = d.state === 'rest' ? 1 : 0;
+    MODEL[12] = d.x + jolt.x * on; MODEL[13] = d.y + jolt.y * on; MODEL[14] = d.z + jolt.z * on; MODEL[15] = 1;
     NM[0] = M[0]; NM[1] = M[3]; NM[2] = M[6];
     NM[3] = M[1]; NM[4] = M[4]; NM[5] = M[7];
     NM[6] = M[2]; NM[7] = M[5]; NM[8] = M[8];
@@ -1088,7 +1330,11 @@ export function createTray3d(canvas, opts = {}) {
     gl.polygonOffset(2, 4);
     gl.useProgram(sprog);
     gl.uniformMatrix4fv(SU.uLVP, false, LVP);
-    gl.uniformMatrix4fv(SU.uModel, false, ID4);
+    // доска лотка вздрагивает от удара целиком (и лежащие на ней кубики с ней)
+    TRAY[12] = jolt.x;
+    TRAY[13] = jolt.y;
+    TRAY[14] = jolt.z;
+    gl.uniformMatrix4fv(SU.uModel, false, TRAY);
     drawMesh(rimMesh);
     for (const d of dice) {
       if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
@@ -1117,7 +1363,7 @@ export function createTray3d(canvas, opts = {}) {
     gl.uniform1i(U.uShadow, 1);
     gl.uniform1i(U.uTex, 0);
     gl.activeTexture(gl.TEXTURE0);
-    gl.uniformMatrix4fv(U.uModel, false, ID4);
+    gl.uniformMatrix4fv(U.uModel, false, TRAY);
     gl.uniformMatrix3fv(U.uNM, false, ID3);
     gl.uniform1i(U.uMode, 0);
     gl.bindTexture(gl.TEXTURE_2D, tex.floor);
@@ -1151,6 +1397,28 @@ export function createTray3d(canvas, opts = {}) {
       gl.uniformMatrix4fv(U.uModel, false, MODEL);
       gl.uniformMatrix3fv(U.uNM, false, NM);
       drawMesh(meshFor(d.shape).labels);
+    }
+    // пыль: за кубиками (глубина проверяется), сама глубину не пишет
+    if (dustN) {
+      for (let i = 0; i < dustN; i++) {
+        const o = i * DS;
+        const t = dust[o + 6] / dust[o + 7];
+        // взвилась за миг удара, тает по мере того, как оседает
+        const a = dust[o + 9] * Math.min(1, dust[o + 6] / 0.04) * (1 - t) * (1 - t);
+        const q = i * 5;
+        dustData[q] = dust[o];
+        dustData[q + 1] = dust[o + 1];
+        dustData[q + 2] = dust[o + 2];
+        dustData[q + 3] = dust[o + 8];
+        dustData[q + 4] = a;
+      }
+      gl.useProgram(dprog);
+      gl.uniformMatrix4fv(DU.uVP, false, VP);
+      gl.uniform1f(DU.uPx, dpr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, dustBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, dustData, 0, dustN * 5);
+      gl.bindVertexArray(dustVao);
+      gl.drawArrays(gl.POINTS, 0, dustN);
     }
     gl.depthMask(true);
     gl.disable(gl.BLEND);
@@ -1202,6 +1470,10 @@ export function createTray3d(canvas, opts = {}) {
       for (const fl of flights) fl.resolve([]);
       flights.length = 0;
       dice = [];
+      dustN = 0;
+      jolt.x = jolt.y = jolt.z = jolt.vx = jolt.vy = jolt.vz = 0;
+      jolt.on = false;
+      jolt.peak = 0;
       draw();
     },
     /** Подстроиться под размер холста сейчас (окно только что показано). */
@@ -1227,6 +1499,10 @@ export function createTray3d(canvas, opts = {}) {
     get dice() {
       // shown — что видно сверху: значение грани, которая лежит на дне (подписи повёрнуты вместе с кубиком)
       return dice.map((d) => ({ sides: d.shape.sides, id: d.shape.id, value: d.value, shown: d.shape.valueOfDown[downFace(d.shape, d.M).face], state: d.state, x: d.x, y: d.y, z: d.z }));
+    },
+    /** Доска вздрагивает от удара (смещение, px мира) и сколько пылинок в воздухе — для проверок. */
+    get shake() {
+      return { x: jolt.x, y: jolt.y, z: jolt.z, peak: jolt.peak, dust: dustN };
     },
     /** Горсть в руке ждёт броска. */
     get holding() {

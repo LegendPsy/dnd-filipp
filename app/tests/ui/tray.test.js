@@ -100,8 +100,27 @@ test('окно бросков: нажатие без смахивания — р
   await waitReady(page);
   await rollAthletics(page);
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.dice.every((/** @type {any} */ d) => d.state === 'hand'), null, { timeout: 8000 });
+  // подкинутый кубик падает с весом: доска вздрагивает, из-под него выдувает светлую пыль (Алексей 2026-12-12)
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    w.seen = { z: 0, shake: 0, dust: 0 };
+    const f = () => {
+      const t = w.APP_TRAY;
+      for (const d of t.dice) w.seen.z = Math.max(w.seen.z, d.z);
+      w.seen.shake = Math.min(w.seen.shake, t.shake.peak);
+      w.seen.dust = Math.max(w.seen.dust, t.shake.dust);
+      requestAnimationFrame(f);
+    };
+    f();
+  });
   await page.locator('.tray-cv').click();
   await page.locator('.tray-sum.is-shown').waitFor({ timeout: 15000 });
+  const seen = await page.evaluate(() => /** @type {any} */ (window).seen);
+  assert.ok(seen.z > 80, 'кубик подпрыгнул: ' + JSON.stringify(seen));
+  assert.ok(seen.shake < -1, 'доска вздрогнула: ' + JSON.stringify(seen));
+  assert.ok(seen.dust > 0, 'из-под кубика выдуло пыль: ' + JSON.stringify(seen));
+  // пыль осела и растаяла, доска стоит на месте
+  await page.waitForFunction(() => { const s = /** @type {any} */ (window).APP_TRAY.shake; return s.dust === 0 && s.z === 0; }, null, { timeout: 8000 });
   const lay = await page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice);
   assert.ok(lay.every((/** @type {any} */ d) => d.state === 'rest' && d.shown === d.value), JSON.stringify(lay));
   // окно закрыто нажатием мимо лотка
