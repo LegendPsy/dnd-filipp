@@ -1,0 +1,1377 @@
+// @ts-check
+// Настоящий 3D-лоток для бросков (просьба Алексея 2026-12-12).
+//
+// Сценарий (шесть звеньев, скилл physical-truth-effects):
+//  • Причина: рука бросает кубики через ближний борт (кнопка) или палец
+//    берёт лежащий кубик, трясёт и швыряет его с размаху.
+//  • Носитель: сам кубик, тяжёлый, с весом и вращением.
+//  • Контакт: грань, ребро или угол кубика о кожаное дно или о борт;
+//    борт виден ровно там, где он стоит в физике (это одни и те же стенки).
+//  • Материал: мягкая кожа дна (кубик катится с трением), борт из кожи на
+//    деревянной рейке, бронзовые уголки.
+//  • Последствие: кубик отскакивает, катится, ложится гранью (число от ядра).
+//    Тень у кубика честная: от одной лампы сбоку-сверху, той же формы, что
+//    и сам кубик; отрывается от него в прыжке и прилипает, когда он лёг.
+//  • Возврат: перед новым броском рука сгребает старые кубики через ближний
+//    борт к себе; ничего не гаснет и не пропадает на месте.
+//
+// Камера одна на всё: лоток, кубики и тени живут в одной перспективе.
+// Наклон камеры задаётся в градусах (tilt): 0 строго сверху.
+//
+// Честность (завет 14): значение каждого кубика приходит снаружи (ядро).
+// Полёт подбирается под значение тем же Planner, что и в tray.js.
+// Звука и вибрации нет (Алексей 2026-12-12).
+
+import { SHAPES, shapeFor, splitD100 } from './shapes.js';
+import { Planner, poseAt, quatToMat, matToQuat, matMul, axisAngle, downFace, DT, REC } from './sim.js';
+import { DEFAULT_PALETTE } from './draw.js';
+import { rollDie } from '../../core/dice.js';
+
+/** @typedef {import('./shapes.js').Shape} Shape */
+/** @typedef {import('./sim.js').Plan} Plan */
+/** @typedef {import('./sim.js').DieInit} DieInit */
+
+const FPS = 1 / (DT * REC);
+/** Насколько поднимается кубик в пальцах, px. */
+const HAND_Z = 44;
+/** Сколько секунд кубик летит до первого кадра посчитанного полёта (над ближним бортом). */
+const PRE = 0.09;
+const GRAV = 5200;
+
+/**
+ * @typedef {object} TrayOpts
+ * @property {number} [tilt]        наклон камеры, градусы (0 — строго сверху)
+ * @property {number} [rim]         толщина борта, px
+ * @property {number} [height]      высота борта, px
+ * @property {{floor?: string, rim?: string, corner?: string}} [tex]  картинки материалов
+ * @property {number} [dpr]         чёткость (по умолчанию min(2, devicePixelRatio))
+ * @property {() => number} [rand]
+ * @property {boolean} [manual]     время ведёт снаружи (advance), без requestAnimationFrame
+ * @property {(sides: number) => number} [roll]  значение от ядра (по умолчанию rollDie)
+ * @property {boolean} [lock]      лист героя: лёгший кубик пальцем не берётся (его число уже решило ядро);
+ *                                 палец бросает только кубики в руке (hold)
+ */
+
+/**
+ * @typedef {object} Die3
+ * @property {Shape} shape
+ * @property {number} r
+ * @property {number} value
+ * @property {'wait'|'fly'|'rest'|'hand'|'out'|'in'} state
+ * @property {number} x @property {number} y @property {number} z
+ * @property {Float64Array} M         поворот (3×3 по строкам)
+ * @property {number} zRest
+ * @property {Flight3|null} fl
+ * @property {number} fi
+ * @property {{tx: number, ty: number, vx: number, vy: number, vz: number, w: number[]}|null} hand
+ * @property {{t: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, M0: Float64Array, ax: number[]}|null} out
+ * @property {DieInit|null} init      с чего начат полёт (для полёта над бортом)
+ */
+
+/** @typedef {{planner: Planner, plan: Plan|null, dice: Die3[], t: number, pre: boolean, vis?: boolean, resolve: (d: Die3[]) => void}} Flight3 */
+
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {TrayOpts} [opts]
+ */
+export function createTray3d(canvas, opts = {}) {
+  const gl = /** @type {WebGL2RenderingContext} */ (canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true }));
+  if (!gl) throw new Error('Нет WebGL2');
+  const rand = opts.rand ?? Math.random;
+  const roll = opts.roll ?? ((n) => rollDie(n));
+  let tiltDeg = opts.tilt ?? 0;
+  const T = opts.rim ?? 20;
+  /** высота борта: чуть выше кубика, как у настоящего лотка (ставится по ширине в resize) */
+  let H = opts.height ?? 40;
+
+  // ───────────── размеры ─────────────
+  let W = 0;
+  let Hh = 0;
+  let dpr = 1;
+  /** внутренность лотка (стенки физики) */
+  const A = { x0: 0, y0: 0, x1: 0, y1: 0 };
+
+  // ───────────── шейдеры ─────────────
+  const VS = `#version 300 es
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aNor;
+  layout(location=2) in vec2 aUv;
+  layout(location=3) in float aEdge;
+  uniform mat4 uVP; uniform mat4 uModel; uniform mat4 uLVP; uniform mat3 uNM;
+  out vec3 vW; out vec3 vN; out vec2 vUv; out vec4 vL; out float vE;
+  void main(){
+    vec4 w = uModel * vec4(aPos,1.0);
+    vW = w.xyz; vN = normalize(uNM * aNor); vUv = aUv; vE = aEdge;
+    vL = uLVP * w;
+    gl_Position = uVP * w;
+  }`;
+  const FS = `#version 300 es
+  precision highp float;
+  precision highp sampler2DShadow;
+  in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vL; in float vE;
+  uniform sampler2D uTex; uniform sampler2DShadow uShadow;
+  uniform int uMode; uniform vec3 uLight; uniform vec3 uEye; uniform vec3 uBase; uniform vec3 uInk;
+  uniform vec4 uArena; uniform float uTexel; uniform float uRimH;
+  out vec4 o;
+  float shadow(){
+    vec3 p = vL.xyz / vL.w * 0.5 + 0.5;
+    if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;
+    float s = 0.0;
+    for (int i=-1;i<=1;i++) for (int j=-1;j<=1;j++)
+      s += texture(uShadow, vec3(p.xy + vec2(float(i),float(j))*uTexel*1.3, p.z - 0.0012));
+    return s / 9.0;
+  }
+  void main(){
+    vec3 N = normalize(vN);
+    float d = max(dot(N, uLight), 0.0);
+    float sh = shadow();
+    vec3 V = normalize(uEye - vW);
+    vec3 Hv = normalize(uLight + V);
+    if (uMode == 0) {
+      // кожа дна и борта: матовая, тёплый свет лампы и тёплая тень
+      vec3 c = texture(uTex, vUv).rgb;
+      // у стенок дну меньше неба: мягкая полоса у бортов (не пятно под кубиком)
+      float ao = 1.0;
+      if (vW.z < 0.5) {
+        float e = min(min(vW.x - uArena.x, uArena.z - vW.x), min(vW.y - uArena.y, uArena.w - vW.y));
+        ao = mix(0.82, 1.0, smoothstep(0.0, uRimH * 0.9, e));
+      }
+      vec3 amb = vec3(0.50, 0.46, 0.42) * ao;
+      vec3 lit = vec3(1.0, 0.93, 0.80) * d * mix(0.4, 1.0, sh);
+      float sp = pow(max(dot(N, Hv), 0.0), 18.0) * 0.06 * sh;
+      o = vec4(c * (amb + lit * 0.75) + sp, 1.0);
+    } else if (uMode == 1) {
+      // кубик: аметистовое стекло, светлые тонкие рёбра ловят свет
+      float fw = fwidth(vE);
+      float edge = 1.0 - smoothstep(0.035, 0.035 + fw * 1.5, vE);
+      vec3 base = uBase;
+      vec3 amb = vec3(0.42, 0.40, 0.48);
+      vec3 col = base * (amb + vec3(1.0, 0.94, 0.84) * d * mix(0.35, 1.0, sh) * 0.85);
+      float fr = pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.18;
+      float sp = pow(max(dot(N, Hv), 0.0), 60.0) * 0.55 * sh;
+      col += vec3(1.0, 0.94, 0.84) * sp + vec3(0.85, 0.78, 1.0) * fr;
+      col = mix(col, vec3(0.96, 0.87, 0.67) * (0.55 + 0.5 * d * mix(0.5, 1.0, sh)), edge * 0.6);
+      o = vec4(col, 1.0);
+    } else if (uMode == 2) {
+      // цифры: золотая краска на грани
+      float a = texture(uTex, vUv).a;
+      if (a < 0.02) discard;
+      vec3 col = uInk * (0.62 + 0.45 * d * mix(0.45, 1.0, sh));
+      col += vec3(1.0, 0.95, 0.85) * pow(max(dot(N, Hv), 0.0), 40.0) * 0.4 * sh;
+      o = vec4(col, a);
+    } else {
+      // бронза уголков: металл, блик от лампы
+      vec4 t = texture(uTex, vUv);
+      if (t.a < 0.5) discard;
+      vec3 amb = vec3(0.48, 0.44, 0.40);
+      vec3 col = t.rgb * (amb + vec3(1.0, 0.93, 0.8) * d * mix(0.35, 1.0, sh) * 0.8);
+      col += vec3(1.0, 0.9, 0.7) * pow(max(dot(N, Hv), 0.0), 30.0) * 0.5 * sh;
+      o = vec4(col, 1.0);
+    }
+  }`;
+  const SVS = `#version 300 es
+  layout(location=0) in vec3 aPos;
+  uniform mat4 uLVP; uniform mat4 uModel;
+  void main(){ gl_Position = uLVP * uModel * vec4(aPos,1.0); }`;
+  const SFS = `#version 300 es
+  precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }`;
+
+  const prog = link(gl, VS, FS);
+  const sprog = link(gl, SVS, SFS);
+  const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uArena', 'uTexel', 'uRimH']);
+  const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
+
+  // ───────────── тень: карта глубины от лампы ─────────────
+  const SM = 2048;
+  const shTex = /** @type {WebGLTexture} */ (gl.createTexture());
+  gl.bindTexture(gl.TEXTURE_2D, shTex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SM, SM);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+  const shFb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shTex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  /** Куда смотрит лампа (на лампу): сверху слева и чуть сверху экрана. */
+  const LIGHT = norm([-0.42, -0.5, 1.15]);
+
+  // ───────────── материалы ─────────────
+  const texFloor = solidTex(gl, [120, 82, 52, 255]);
+  const texRim = solidTex(gl, [96, 64, 40, 255]);
+  const texCorner = solidTex(gl, [176, 128, 64, 255]);
+  /** @type {{floor: WebGLTexture, rim: WebGLTexture, corner: WebGLTexture}} */
+  const tex = { floor: texFloor, rim: texRim, corner: texCorner };
+  const ready = Promise.all(
+    /** @type {const} */ (['floor', 'rim', 'corner']).map(async (k) => {
+      const src = opts.tex?.[k];
+      if (!src) return;
+      try {
+        const img = await loadImage(src);
+        tex[k] = imageTex(gl, img, k !== 'corner');
+        wake();
+      } catch {
+        /* остаётся простой цвет */
+      }
+    }),
+  );
+
+  // ───────────── геометрия лотка ─────────────
+  /** @type {{vao: WebGLVertexArrayObject, n: number}|null} */
+  let floorMesh = null;
+  /** @type {{vao: WebGLVertexArrayObject, n: number}|null} */
+  let rimMesh = null;
+  /** @type {{vao: WebGLVertexArrayObject, n: number}|null} */
+  let cornerMesh = null;
+
+  function buildTray() {
+    // дно шире внутренности: уходит под борта
+    const f = [];
+    const S = 260; // одна плитка кожи на столько px
+    const fx0 = A.x0 - T;
+    const fy0 = A.y0 - T;
+    const fx1 = A.x1 + T;
+    const fy1 = A.y1 + T;
+    quad(f, [fx0, fy0, 0], [fx1, fy0, 0], [fx1, fy1, 0], [fx0, fy1, 0], [0, 0, 1], [fx0 / S, fy0 / S], [fx1 / S, fy1 / S]);
+    floorMesh = mesh(gl, f, floorMesh);
+
+    // борта: профиль (внутрь лотка → наружу), вытянут вдоль стороны, углы на ус
+    const rb = Math.min(7, H * 0.25);
+    const ro = Math.min(5, T * 0.3);
+    /** @type {[number, number, number, number][]} d (от внутренней кромки наружу), z, нормаль d, нормаль z */
+    const prof = [];
+    prof.push([0, 0, -1, 0]);
+    prof.push([0, H - rb, -1, 0]);
+    for (let i = 1; i <= 5; i++) {
+      const a = (i / 5) * (Math.PI / 2);
+      prof.push([rb - Math.cos(a) * rb, H - rb + Math.sin(a) * rb, -Math.cos(a), Math.sin(a)]);
+    }
+    prof.push([T - ro, H, 0, 1]);
+    for (let i = 1; i <= 4; i++) {
+      const a = (i / 4) * (Math.PI / 2);
+      prof.push([T - ro + Math.sin(a) * ro, H - ro + Math.cos(a) * ro, Math.sin(a), Math.cos(a)]);
+    }
+    prof.push([T, 0, 1, 0]);
+    // длина профиля для текстуры
+    const sl = [0];
+    for (let i = 1; i < prof.length; i++) sl.push(sl[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1]));
+    const tot = sl[sl.length - 1];
+    const uS = tot * 3; // картинка борта 3:1
+    const r = [];
+    // стороны: [середина внутренней кромки, направление вдоль, направление наружу, длина внутренней кромки]
+    const cx = (A.x0 + A.x1) / 2;
+    const cy = (A.y0 + A.y1) / 2;
+    /** @type {[number[], number[], number[], number][]} */
+    const sides = [
+      [[cx, A.y0], [1, 0], [0, -1], A.x1 - A.x0],
+      [[cx, A.y1], [-1, 0], [0, 1], A.x1 - A.x0],
+      [[A.x0, cy], [0, -1], [-1, 0], A.y1 - A.y0],
+      [[A.x1, cy], [0, 1], [1, 0], A.y1 - A.y0],
+    ];
+    for (const [c, t, nrm, L] of sides) {
+      for (let i = 0; i + 1 < prof.length; i++) {
+        const p = prof[i];
+        const q = prof[i + 1];
+        /** @param {number[]} pp @param {number} s */
+        const at = (pp, s) => {
+          const half = L / 2 + pp[0];
+          return [c[0] + nrm[0] * pp[0] + t[0] * half * s, c[1] + nrm[1] * pp[0] + t[1] * half * s, pp[1]];
+        };
+        const na = [nrm[0] * p[2], nrm[1] * p[2], p[3]];
+        const nb = [nrm[0] * q[2], nrm[1] * q[2], q[3]];
+        const va = 1 - sl[i] / tot;
+        const vb = 1 - sl[i + 1] / tot;
+        const ha = (L / 2 + p[0]) / uS;
+        const hb = (L / 2 + q[0]) / uS;
+        const a0 = at(p, -1);
+        const a1 = at(p, 1);
+        const b0 = at(q, -1);
+        const b1 = at(q, 1);
+        pushV(r, a0, na, [-ha, va]);
+        pushV(r, a1, na, [ha, va]);
+        pushV(r, b1, nb, [hb, vb]);
+        pushV(r, a0, na, [-ha, va]);
+        pushV(r, b1, nb, [hb, vb]);
+        pushV(r, b0, nb, [-hb, vb]);
+      }
+    }
+    rimMesh = mesh(gl, r, rimMesh);
+
+    // бронзовые уголки: накладка на верх борта в каждом углу
+    const cn = [];
+    const z = H + 0.6;
+    // накладка-уголок: полоса бронзы в картинке ≈ 0,27 её ширины = толщина борта
+    const Q = (T + 1) / 0.27;
+    for (const [px, py, sx, sy] of [
+      [A.x0, A.y0, -1, -1],
+      [A.x1, A.y0, 1, -1],
+      [A.x1, A.y1, 1, 1],
+      [A.x0, A.y1, -1, 1],
+    ]) {
+      // внешний угол накладки на внешнем углу борта
+      const ox = px + sx * (T + 0.5);
+      const oy = py + sy * (T + 0.5);
+      const ix = ox - sx * Q;
+      const iy = oy - sy * Q;
+      quad(cn, [ox, oy, z], [ix, oy, z], [ix, iy, z], [ox, iy, z], [0, 0, 1], [0, 0], [1, 1]);
+    }
+    cornerMesh = mesh(gl, cn, cornerMesh);
+  }
+
+  // ───────────── геометрия кубиков ─────────────
+  const atlas = buildAtlas();
+  /** @type {Map<string, {body: {vao: WebGLVertexArrayObject, n: number}, labels: {vao: WebGLVertexArrayObject, n: number}}>} */
+  const dieMesh = new Map();
+  /** @param {Shape} s */
+  function meshFor(s) {
+    let m = dieMesh.get(s.id);
+    if (m) return m;
+    const b = [];
+    for (const f of s.faces) {
+      const c = f.c;
+      for (let i = 0; i < f.vi.length; i++) {
+        const p = s.v[f.vi[i]];
+        const q = s.v[f.vi[(i + 1) % f.vi.length]];
+        // насколько далеко от внешнего ребра (для тонких светлых рёбер)
+        const ed = Math.hypot(...cross3(sub3(q, p), sub3(c, p))) / Math.hypot(...sub3(q, p));
+        pushV(b, c, f.n, [0, 0], ed);
+        pushV(b, p, f.n, [0, 0], 0);
+        pushV(b, q, f.n, [0, 0], 0);
+      }
+    }
+    const l = [];
+    for (const lab of s.labels) {
+      const key = lab.text + (lab.mark ? '_' : '');
+      const cell = atlas.cells.get(key);
+      if (!cell) continue;
+      const n = s.faces[lab.face].n;
+      const sc = lab.size / 64;
+      const h = atlas.half * sc;
+      const at = [lab.at[0] + n[0] * 0.004, lab.at[1] + n[1] * 0.004, lab.at[2] + n[2] * 0.004];
+      const R = lab.right;
+      const D = [-lab.up[0], -lab.up[1], -lab.up[2]]; // вниз по цифре
+      const oy = 2 * sc; // как fillText(…, 0, 2) в draw.js
+      /** @param {number} ux @param {number} uy */
+      const P = (ux, uy) => [at[0] + R[0] * ux + D[0] * (uy + oy), at[1] + R[1] * ux + D[1] * (uy + oy), at[2] + R[2] * ux + D[2] * (uy + oy)];
+      const p00 = P(-h, -h);
+      const p10 = P(h, -h);
+      const p11 = P(h, h);
+      const p01 = P(-h, h);
+      pushV(l, p00, n, [cell.u0, cell.v0]);
+      pushV(l, p10, n, [cell.u1, cell.v0]);
+      pushV(l, p11, n, [cell.u1, cell.v1]);
+      pushV(l, p00, n, [cell.u0, cell.v0]);
+      pushV(l, p11, n, [cell.u1, cell.v1]);
+      pushV(l, p01, n, [cell.u0, cell.v1]);
+    }
+    m = { body: mesh(gl, b, null), labels: mesh(gl, l, null) };
+    dieMesh.set(s.id, m);
+    return m;
+  }
+
+  function buildAtlas() {
+    const texts = new Set();
+    for (const s of Object.values(SHAPES)) for (const l of s.labels) texts.add(l.text + (l.mark ? '_' : ''));
+    const list = [...texts];
+    const C = 192; // клетка, px (шрифт 128 px = два «64-пикселя» draw.js)
+    const cols = 8;
+    const rows = Math.ceil(list.length / cols);
+    const cv = document.createElement('canvas');
+    cv.width = C * cols;
+    cv.height = C * rows;
+    const ctx = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
+    ctx.font = DEFAULT_PALETTE.font.replace('64px', '128px');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff';
+    /** @type {Map<string, {u0: number, v0: number, u1: number, v1: number}>} */
+    const cells = new Map();
+    list.forEach((k, i) => {
+      const cx = (i % cols) * C + C / 2;
+      const cy = Math.floor(i / cols) * C + C / 2;
+      const mark = k.endsWith('_');
+      const t = mark ? k.slice(0, -1) : k;
+      ctx.fillText(t, cx, cy);
+      if (mark) ctx.fillRect(cx - 30, cy + 60, 60, 10);
+      cells.set(k, { u0: (cx - C / 2) / cv.width, v0: (cy - C / 2) / cv.height, u1: (cx + C / 2) / cv.width, v1: (cy + C / 2) / cv.height });
+    });
+    const t = imageTex(gl, cv, false);
+    return { tex: t, cells, half: C / 4 };
+  }
+
+  // ───────────── камера ─────────────
+  let VP = new Float32Array(16);
+  let invVP = new Float32Array(16);
+  let LVP = new Float32Array(16);
+  /** @type {number[]} */
+  let eye = [0, 0, 1];
+
+  function camera() {
+    const cx = (A.x0 + A.x1) / 2;
+    const cy = (A.y0 + A.y1) / 2;
+    const th = (tiltDeg * Math.PI) / 180;
+    const fov = (26 * Math.PI) / 180;
+    const aspect = W / Hh;
+    // край лотка по верху бортов должен лечь в рамку окна; подбираем удаление
+    const corners = [];
+    for (const z of [0, H]) for (const [x, y] of [[A.x0 - T, A.y0 - T], [A.x1 + T, A.y0 - T], [A.x1 + T, A.y1 + T], [A.x0 - T, A.y1 + T]]) corners.push([x, y, z]);
+    let lo = 100;
+    let hi = 20000;
+    /** @type {{V: Float32Array, P: Float32Array, e: number[]}|null} */
+    let best = null;
+    for (let it = 0; it < 40; it++) {
+      const D = (lo + hi) / 2;
+      const e = [cx, cy + Math.sin(th) * D, Math.cos(th) * D];
+      // ось y мира смотрит вниз экрана (как в sim.js и draw.js): смотрим сверху,
+      // x мира вправо, y мира вниз — отражаем ось x камеры
+      const V = mul4(FLIPX, lookAt(e, [cx, cy, 0], [0, -1, 0]));
+      const P = perspective(fov, aspect, D * 0.3, D * 2.5);
+      // сдвиг объектива: середина рамки по верху бортов в середину окна
+      const M = mul4(P, V);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const p of corners) {
+        const q = project(M, p);
+        x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]);
+        y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]);
+      }
+      const sx = -(x0 + x1) / 2;
+      const sy = -(y0 + y1) / 2;
+      // поместилось ли целиком (внешние края бортов чуть за рамкой — можно: их режет окно)
+      let ok = true;
+      for (const p of corners) {
+        if (p[2] < H) continue;
+        const q = project(M, p);
+        if (Math.abs(q[0] + sx) > 0.998 || Math.abs(q[1] + sy) > 0.998) ok = false;
+      }
+      if (ok) {
+        hi = D;
+        const Ps = Float32Array.from(P);
+        Ps[8] += sx;
+        Ps[9] += sy;
+        best = { V, P: Ps, e };
+      } else lo = D;
+    }
+    if (!best) return;
+    VP = mul4(best.P, best.V);
+    invVP = invert4(VP);
+    eye = best.e;
+    // лампа: прямоугольная проекция, накрывает весь лоток с бортами
+    const R = Math.hypot(A.x1 - A.x0 + 2 * T, A.y1 - A.y0 + 2 * T) / 2 + H + 20;
+    const le = [cx + LIGHT[0] * 2000, cy + LIGHT[1] * 2000, LIGHT[2] * 2000];
+    const LV = lookAt(le, [cx, cy, 0], [0, 0, 1]);
+    const LP = ortho(-R, R, -R, R, 2000 - R * 2, 2000 + R * 2);
+    LVP = mul4(LP, LV);
+  }
+
+  /**
+   * Точка мира на высоте z под точкой экрана (css px от угла холста).
+   * @param {number} sx @param {number} sy @param {number} z
+   */
+  function screenToWorld(sx, sy, z) {
+    const nx = (sx / W) * 2 - 1;
+    const ny = 1 - (sy / Hh) * 2;
+    const a = project(invVP, [nx, ny, -1]);
+    const b = project(invVP, [nx, ny, 1]);
+    const t = (z - a[2]) / (b[2] - a[2]);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  }
+  /** @param {number[]} p */
+  function worldToScreen(p) {
+    const q = project(VP, p);
+    return [((q[0] + 1) / 2) * W, ((1 - q[1]) / 2) * Hh];
+  }
+
+  // ───────────── кубики ─────────────
+  /** @type {Die3[]} */
+  let dice = [];
+  /** @type {Flight3[]} */
+  const flights = [];
+
+  /** Радиус одного кубика по ширине лотка. */
+  function r0() {
+    return clamp((A.x1 - A.x0) * 0.11, 26, 44);
+  }
+
+  /** @param {number} count */
+  function baseR(count) {
+    const k = count <= 3 ? 1 : count <= 6 ? 0.84 : count <= 10 ? 0.72 : 0.6;
+    return r0() * k;
+  }
+
+  function randomQuat() {
+    const u1 = rand();
+    const u2 = rand() * 2 * Math.PI;
+    const u3 = rand() * 2 * Math.PI;
+    const a = Math.sqrt(1 - u1);
+    const b = Math.sqrt(u1);
+    return /** @type {[number, number, number, number]} */ ([a * Math.sin(u2), a * Math.cos(u2), b * Math.sin(u3), b * Math.cos(u3)]);
+  }
+
+  /** @param {number} vx @param {number} vy @param {number} r @param {number} extra */
+  function spinFor(vx, vy, r, extra) {
+    const k = 0.55 / r;
+    const a = [rand() - 0.5, rand() - 0.5, rand() - 0.5];
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return /** @type {[number, number, number]} */ ([-vy * k + (a[0] / l) * extra, vx * k + (a[1] / l) * extra, (a[2] / l) * extra]);
+  }
+
+  /** @param {Die3[]} moving */
+  function obstaclesFor(moving) {
+    return dice.filter((d) => !moving.includes(d) && d.state === 'rest').map((d, i) => ({ x: d.x, y: d.y, z: d.z, r: d.r * d.shape.rCol, id: i }));
+  }
+
+  /** @param {Shape} shape @param {number} value @param {number} r @returns {Die3} */
+  function makeDie(shape, value, r) {
+    return { shape, r, value, state: 'wait', x: 0, y: 0, z: 0, M: new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), zRest: r * 0.6, fl: null, fi: 0, hand: null, out: null, init: null };
+  }
+
+  /**
+   * Бросить новые кубики рукой через ближний борт. Старые кубики рука
+   * сначала сгребает к себе.
+   * @param {{dice: {sides: number, value: number}[], power?: number}} o
+   */
+  function throwDice(o) {
+    gather();
+    /** @type {{shape: Shape, value: number}[]} */
+    const list = [];
+    for (const d of o.dice) {
+      if (d.sides === 100) {
+        const [t, u] = splitD100(d.value);
+        list.push({ shape: SHAPES.d10t, value: t }, { shape: SHAPES.d10u, value: u });
+      } else list.push({ shape: shapeFor(d.sides), value: d.value });
+    }
+    const R0 = baseR(list.length);
+    const cx = (A.x0 + A.x1) / 2;
+    const P = Math.max(0.5, Math.min(1.6, o.power ?? 1));
+    /** @type {Die3[]} */
+    const made = [];
+    /** @type {import('./sim.js').PlanDie[]} */
+    const pd = [];
+    const base = -Math.PI / 2 + (rand() - 0.5) * 0.7;
+    const fx = cx + (rand() - 0.5) * (A.x1 - A.x0) * 0.3;
+    list.forEach((it, i) => {
+      const r = R0 * it.shape.size;
+      const d = makeDie(it.shape, it.value, r);
+      const a = i * 2.4;
+      const rr = R0 * 0.9 * Math.sqrt(i);
+      // кучкой в ладони, сразу за ближним бортом, выше бортов
+      const x = clamp(fx + Math.cos(a) * rr, A.x0 + r, A.x1 - r);
+      const y = clamp(A.y1 - r * 1.05 - Math.abs(Math.sin(a) * rr) * 0.6, A.y0 + r, A.y1 - r);
+      const z = H + r + 14 + (i % 3) * 5;
+      const ang = base + (rand() - 0.5) * 0.35;
+      const sp = (560 + 260 * rand()) * P;
+      const vx = Math.cos(ang) * sp;
+      const vy = Math.sin(ang) * sp;
+      const vz = (-40 + 90 * rand()) * Math.sqrt(P);
+      /** @type {DieInit} */
+      const init = { shape: it.shape, r, x: [x, y, z], v: [vx, vy, vz], q: randomQuat(), w: spinFor(vx, vy, r, 10 + 10 * rand()) };
+      d.init = init;
+      pd.push({ init, want: it.shape.downFor[it.value], visible: false });
+      made.push(d);
+    });
+    dice.push(...made);
+    return start(made, new Planner({ arena: { ...A }, dice: pd, obstacles: obstaclesFor(made) }), true);
+  }
+
+  /** Рука сгребает лежащие кубики через ближний борт к себе. */
+  function gather() {
+    if (held) {
+      // прежние кубики в руке так и не брошены: рука уносит их обратно через ближний борт
+      for (const d of held.dice) if (d.state === 'hand' || d.state === 'in') d.state = 'rest';
+      held.resolve([]);
+      held = null;
+    }
+    for (const d of dice) {
+      if (d.state !== 'rest') continue;
+      d.state = 'out';
+      const ax = norm([rand() - 0.5, 1, rand() * 0.4]);
+      d.out = { t: 0, x0: d.x, y0: d.y, z0: d.z, x1: d.x + (rand() - 0.5) * 30, y1: A.y1 + T + d.r * 3 + 40, z1: H + d.r + 30, M0: Float64Array.from(d.M), ax };
+    }
+  }
+
+  /**
+   * Рука кладёт кубики в лоток и держит их над дном у ближнего борта:
+   * их бросает палец (смахнуть горсть) или нажатие (рука бросает сама).
+   * Число каждого кубика уже решено снаружи (ядро) — палец выбирает только
+   * полёт, грань под конец та же.
+   * @param {{dice: {sides: number, value: number}[]}} o
+   * @returns {{done: Promise<Die3[]>}}  done — горсть брошена и легла (пустой список: рука унесла её не бросив)
+   */
+  function hold(o) {
+    gather();
+    /** @type {{shape: Shape, value: number}[]} */
+    const list = [];
+    for (const d of o.dice) {
+      if (d.sides === 100) {
+        const [t, u] = splitD100(d.value);
+        list.push({ shape: SHAPES.d10t, value: t }, { shape: SHAPES.d10u, value: u });
+      } else list.push({ shape: shapeFor(d.sides), value: d.value });
+    }
+    const R0 = baseR(list.length);
+    const cx = (A.x0 + A.x1) / 2;
+    const perRow = Math.max(1, Math.min(list.length, Math.floor((A.x1 - A.x0) / (R0 * 2.5))));
+    const rows = Math.ceil(list.length / perRow);
+    /** @type {Die3[]} */
+    const made = [];
+    list.forEach((it, i) => {
+      const r = R0 * it.shape.size;
+      const d = makeDie(it.shape, it.value, r);
+      const row = Math.floor(i / perRow);
+      const inRow = Math.min(perRow, list.length - row * perRow);
+      const col = i - row * perRow;
+      // ровной горстью у ближнего борта, ряды не налезают друг на друга
+      const x1 = clamp(cx + (col - (inRow - 1) / 2) * R0 * 2.5 + (rand() - 0.5) * R0 * 0.4, A.x0 + r, A.x1 - r);
+      const y1 = clamp(A.y1 - R0 * 1.9 - (rows - 1 - row) * R0 * 2.4, A.y0 + r, A.y1 - r);
+      const M0 = quatToMat(randomQuat());
+      d.M = Float64Array.from(M0);
+      d.state = 'in';
+      d.x = x1;
+      d.y = A.y1 + T + r * 3 + 40;
+      d.z = H + r + 30;
+      d.out = { t: 0, x0: x1 + (rand() - 0.5) * 30, y0: d.y, z0: d.z, x1, y1, z1: 0, M0, ax: norm([rand() - 0.5, -1, rand() * 0.4]) };
+      d.out.z1 = handZ(d);
+      made.push(d);
+    });
+    dice.push(...made);
+    /** @type {(d: Die3[]) => void} */
+    let resolve = () => {};
+    const done = /** @type {Promise<Die3[]>} */ (new Promise((r) => (resolve = r)));
+    held = { dice: made, resolve };
+    wake();
+    return { done };
+  }
+
+  /**
+   * Бросить горсть из руки. Скорость горсти (она тянется за пальцем с весом)
+   * уходит в бросок; просто нажатие — рука бросает сама к дальнему борту.
+   * @param {number} moved  на сколько px мира палец протащил горсть
+   */
+  function throwHeld(moved) {
+    if (!held) return;
+    const h = held;
+    held = null;
+    const group = h.dice;
+    let vx = 0;
+    let vy = 0;
+    for (const d of group) {
+      vx += d.hand?.vx ?? 0;
+      vy += d.hand?.vy ?? 0;
+    }
+    vx /= group.length;
+    vy /= group.length;
+    let sp = Math.hypot(vx, vy);
+    if (sp < 150 || moved < 8) {
+      // нажали, не смахнув: рука бросает горсть сама, к дальнему борту
+      const a = -Math.PI / 2 + (rand() - 0.5) * 0.6;
+      sp = 620 + 260 * rand();
+      vx = Math.cos(a) * sp;
+      vy = Math.sin(a) * sp;
+    }
+    if (sp > 2000) {
+      vx *= 2000 / sp;
+      vy *= 2000 / sp;
+      sp = 2000;
+    }
+    // за время подбора полёта горсть уже летит (до первого кадра расчёта); стенки ближе — меньше
+    let pre = 0.08;
+    for (const d of group) {
+      const room = Math.min(vx > 0 ? A.x1 - d.r - d.x : d.x - A.x0 - d.r, vy > 0 ? A.y1 - d.r - d.y : d.y - A.y0 - d.r);
+      pre = Math.min(pre, Math.max(0.015, room / (sp * 1.2)));
+    }
+    const vz = 60 + 0.04 * sp;
+    /** @param {Die3} d @param {number} k */
+    const mk = (d, k) => {
+      const ux = vx * k;
+      const uy = vy * k;
+      const s = spinFor(ux, uy, d.r, 6 + 0.01 * sp + 6 * rand());
+      const w0 = d.hand?.w ?? [0, 0, 0];
+      const x = clamp(d.x + ux * pre, A.x0 + d.r, A.x1 - d.r);
+      const y = clamp(d.y + uy * pre, A.y0 + d.r, A.y1 - d.r);
+      const z = Math.max(d.zRest + 6, d.z + vz * pre - 0.5 * GRAV * pre * pre);
+      return /** @type {DieInit} */ ({ shape: d.shape, r: d.r, x: [x, y, z], v: [ux, uy, vz], q: matToQuat(d.M), w: [s[0] + w0[0] * 0.6, s[1] + w0[1] * 0.6, s[2] + w0[2] * 0.6] });
+    };
+    const ks = group.map(() => 0.9 + 0.2 * rand());
+    /** @type {import('./sim.js').PlanDie[]} */
+    const pd = group.map((d, i) => {
+      const init = mk(d, ks[i]);
+      d.init = init;
+      d.hand = null;
+      return { init, want: d.shape.downFor[d.value], visible: true };
+    });
+    const planner = new Planner({
+      arena: { ...A }, dice: pd, obstacles: obstaclesFor(group),
+      vary: (i) => (group[i].init = mk(group[i], ks[i])),
+      // кубики видны в руке: перебор начал недолгий, не легла нужной гранью — подписи сменятся на пике вращения
+      budget: 10, maxTrials: group.length <= 2 ? 8 : 2,
+    });
+    const fl = start(group, planner, true, true);
+    fl.done.then(h.resolve);
+    const f = flights[flights.length - 1];
+    f.t = -pre;
+  }
+
+  /**
+   * @param {Die3[]} made @param {Planner} planner @param {boolean} pre
+   * @returns {{done: Promise<Die3[]>}}
+   */
+  function start(made, planner, pre, vis = false) {
+    /** @type {(d: Die3[]) => void} */
+    let resolve = () => {};
+    const done = /** @type {Promise<Die3[]>} */ (new Promise((r) => (resolve = r)));
+    const fl = { planner, plan: null, dice: made, t: pre ? -PRE : 0, pre, vis, resolve };
+    made.forEach((d, i) => {
+      d.fl = fl;
+      d.fi = i;
+      d.state = 'wait';
+    });
+    flights.push(fl);
+    wake();
+    return { done };
+  }
+
+  // ───────────── палец ─────────────
+  /** @type {{d: Die3, id: number, trail: {x: number, y: number, t: number}[]}|null} */
+  let grip = null;
+  /** горсть в руке (hold) @type {{dice: Die3[], resolve: (d: Die3[]) => void}|null} */
+  let held = null;
+  /** палец ведёт горсть @type {{id: number, fx: number, fy: number, off: number[][], moved: number}|null} */
+  let group = null;
+  let clockMs = 0;
+
+  /** @param {number} sx @param {number} sy */
+  function pick(sx, sy) {
+    let best = null;
+    let bd = Infinity;
+    for (const d of dice) {
+      if (d.state !== 'rest' || opts.lock) continue;
+      const c = worldToScreen([d.x, d.y, d.z]);
+      const e = worldToScreen([d.x + d.r, d.y, d.z]);
+      const rs = Math.abs(e[0] - c[0]);
+      const dd = Math.hypot(c[0] - sx, c[1] - sy);
+      if (dd < rs * 1.25 && dd < bd) {
+        bd = dd;
+        best = d;
+      }
+    }
+    return best;
+  }
+
+  /** @param {PointerEvent} e */
+  function local(e) {
+    const r = canvas.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (grip || group) return;
+    const [sx, sy] = local(e);
+    if (held && held.dice.every((d) => d.state === 'hand')) {
+      // кубики в руке: палец ведёт всю горсть, каждый кубик держит своё место в горсти
+      e.preventDefault();
+      canvas.setPointerCapture?.(e.pointerId);
+      const f = screenToWorld(sx, sy, handZ(held.dice[0]));
+      group = { id: e.pointerId, fx: f[0], fy: f[1], off: held.dice.map((d) => [(d.hand?.tx ?? d.x) - f[0], (d.hand?.ty ?? d.y) - f[1]]), moved: 0 };
+      wake();
+      return;
+    }
+    const d = pick(sx, sy);
+    if (!d) return;
+    e.preventDefault();
+    canvas.setPointerCapture?.(e.pointerId);
+    const [wx, wy] = screenToWorld(sx, sy, handZ(d));
+    d.state = 'hand';
+    d.hand = { tx: wx, ty: wy, vx: 0, vy: 0, vz: 0, w: [0, 0, 0] };
+    grip = { d, id: e.pointerId, trail: [{ x: wx, y: wy, t: clockMs }] };
+    wake();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (group && held && e.pointerId === group.id) {
+      const [sx, sy] = local(e);
+      const f = screenToWorld(sx, sy, handZ(held.dice[0]));
+      group.moved = Math.max(group.moved, Math.hypot(f[0] - group.fx, f[1] - group.fy));
+      const off = group.off;
+      held.dice.forEach((d, i) => {
+        if (!d.hand) return;
+        d.hand.tx = clamp(f[0] + off[i][0], A.x0 + d.r, A.x1 - d.r);
+        d.hand.ty = clamp(f[1] + off[i][1], A.y0 + d.r, A.y1 - d.r);
+      });
+      wake();
+      return;
+    }
+    if (!grip || e.pointerId !== grip.id || !grip.d.hand) return;
+    const [sx, sy] = local(e);
+    const [wx, wy] = screenToWorld(sx, sy, handZ(grip.d));
+    grip.d.hand.tx = wx;
+    grip.d.hand.ty = wy;
+    grip.trail.push({ x: wx, y: wy, t: clockMs });
+    if (grip.trail.length > 10) grip.trail.shift();
+    wake();
+  });
+  /** @param {PointerEvent} e */
+  const up = (e) => {
+    if (group && e.pointerId === group.id) {
+      const g = group;
+      group = null;
+      throwHeld(g.moved);
+      return;
+    }
+    if (!grip || e.pointerId !== grip.id) return;
+    const g = grip;
+    grip = null;
+    release(g);
+  };
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+
+  /** На какой высоте кубик в пальцах: приподнят, но ниже края бортов (иначе бросок ушёл бы через борт). @param {Die3} d */
+  function handZ(d) {
+    return Math.min(d.zRest + HAND_Z, H - d.r * 0.15);
+  }
+
+  /** @param {{d: Die3, trail: {x: number, y: number, t: number}[]}} g */
+  function release(g) {
+    const d = g.d;
+    const h = d.hand;
+    if (!h) return;
+    // скорость кубика в руке (он тянется за пальцем с весом) — она и уходит в бросок
+    let vx = h.vx;
+    let vy = h.vy;
+    let sp = Math.hypot(vx, vy);
+    if (sp > 2000) {
+      vx *= 2000 / sp;
+      vy *= 2000 / sp;
+      sp = 2000;
+    }
+    if (sp < 150) {
+      // просто разжал пальцы: кубик выпадает с лёгким подкидыванием
+      const a = rand() * Math.PI * 2;
+      vx = Math.cos(a) * 90;
+      vy = Math.sin(a) * 90;
+      sp = 90;
+    }
+    // бросок вдоль дна, а не вверх: кубик бьётся о борт, а не перелетает его
+    const vz = 60 + 0.04 * sp;
+    const value = roll(d.shape.id === 'd10t' || d.shape.id === 'd10u' ? 10 : d.shape.sides);
+    d.value = value;
+    const x = clamp(d.x, A.x0 + d.r, A.x1 - d.r);
+    const y = clamp(d.y, A.y0 + d.r, A.y1 - d.r);
+    const q = matToQuat(d.M);
+    const z = Math.max(d.z, d.zRest + 6);
+    const w0 = h.w;
+    const mk = () => {
+      const s = spinFor(vx, vy, d.r, 6 + 0.01 * sp + 6 * rand());
+      return /** @type {DieInit} */ ({ shape: d.shape, r: d.r, x: [x, y, z], v: [vx, vy, vz], q, w: [s[0] + w0[0] * 0.6, s[1] + w0[1] * 0.6, s[2] + w0[2] * 0.6] });
+    };
+    d.hand = null;
+    const planner = new Planner({ arena: { ...A }, dice: [{ init: mk(), want: d.shape.downFor[value], visible: true }], obstacles: obstaclesFor([d]), vary: () => mk(), budget: 16 });
+    planner.work(Infinity);
+    d.init = null;
+    start([d], planner, false);
+  }
+
+  /** @param {Die3} d @param {number} dt */
+  function stepHand(d, dt) {
+    const h = d.hand;
+    if (!h) return;
+    // пружина к пальцу: кубик тяжёлый, чуть отстаёт
+    const Wn = 2 * Math.PI * 6.5;
+    const ax = Wn * Wn * (h.tx - d.x) - 2 * 0.62 * Wn * h.vx;
+    const ay = Wn * Wn * (h.ty - d.y) - 2 * 0.62 * Wn * h.vy;
+    h.vx += ax * dt;
+    h.vy += ay * dt;
+    d.x = clamp(d.x + h.vx * dt, A.x0 + d.r * 0.85, A.x1 - d.r * 0.85);
+    d.y = clamp(d.y + h.vy * dt, A.y0 + d.r * 0.85, A.y1 - d.r * 0.85);
+    const zt = handZ(d);
+    const az = Wn * Wn * (zt - d.z) - 2 * 0.7 * Wn * h.vz;
+    h.vz += az * dt;
+    d.z += h.vz * dt;
+    // потряс: кубик кувыркается в пальцах от рывков руки (ось — поперёк движения)
+    const k = 0.9 / d.r;
+    const tw = [-h.vy * k, h.vx * k, 0];
+    for (let i = 0; i < 3; i++) h.w[i] += (tw[i] - h.w[i]) * Math.min(1, dt * 10);
+    const wl = Math.hypot(h.w[0], h.w[1], h.w[2]);
+    if (wl > 1e-4) d.M = matMul(axisAngle(h.w[0] / wl, h.w[1] / wl, h.w[2] / wl, wl * dt), d.M);
+  }
+
+  // ───────────── время ─────────────
+  let raf = 0;
+  let last = 0;
+  let need = true;
+
+  function wake() {
+    need = true;
+    if (opts.manual || raf) return;
+    last = performance.now();
+    raf = requestAnimationFrame(loop);
+  }
+
+  /** @param {number} now */
+  function loop(now) {
+    raf = 0;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const moving = step(dt, 5);
+    if (moving || need) draw();
+    need = false;
+    if (moving) raf = requestAnimationFrame(loop);
+  }
+
+  /**
+   * Шаг мира. Возвращает true, пока что-то движется.
+   * @param {number} dt @param {number} slice  мс на расчёт полёта
+   */
+  function step(dt, slice) {
+    clockMs += dt * 1000;
+    let moving = false;
+    for (const fl of flights.slice()) {
+      if (!fl.plan) {
+        if (!fl.planner.work(slice)) {
+          moving = true;
+          if (fl.vis) {
+            // горсть из руки уже летит, пока подбирается полёт (до первого кадра расчёта)
+            fl.t = Math.min(fl.t + dt, -1e-3);
+            fl.dice.forEach((d) => {
+              if (d.fl !== fl || !d.init) return;
+              d.state = 'fly';
+              preFlight(d, null, 0, fl.t);
+            });
+          }
+          continue;
+        }
+        fl.plan = fl.planner.plan;
+      }
+      const p = /** @type {Plan} */ (fl.plan);
+      fl.t += dt;
+      let all = true;
+      fl.dice.forEach((d, i) => {
+        if (d.fl !== fl) return;
+        if (d.state === 'wait') d.state = 'fly';
+        if (fl.t < 0 && d.init) {
+          preFlight(d, p, i, fl.t);
+          all = false;
+          return;
+        }
+        const f = fl.t * FPS;
+        const out = poseAt(p, i, f);
+        d.x = out[0];
+        d.y = out[1];
+        d.z = out[2];
+        d.M = out.slice(3, 12);
+        if (f >= p.sim.frames - 1) {
+          d.state = 'rest';
+          d.fl = null;
+          d.zRest = d.z;
+        } else all = false;
+      });
+      if (all) {
+        flights.splice(flights.indexOf(fl), 1);
+        fl.resolve(fl.dice);
+      } else moving = true;
+    }
+    for (const d of dice) {
+      if (d.state === 'hand') {
+        // пружина руки устойчива только мелкими шагами: долгий кадр (слабый телефон) делится на шаги ≤ 1/120 с
+        for (let left = dt; left > 1e-6; left -= 1 / 120) stepHand(d, Math.min(left, 1 / 120));
+        moving = true;
+      } else if (d.state === 'in' && d.out) {
+        // рука вносит кубик через ближний борт: сначала над бортом, потом опускает в лоток
+        const o = d.out;
+        o.t += dt / 0.4;
+        const t = Math.min(1, o.t);
+        const e = t * t * (3 - 2 * t);
+        d.x = o.x0 + (o.x1 - o.x0) * e;
+        d.y = o.y0 + (o.y1 - o.y0) * e;
+        d.z = o.z0 + (o.z1 - o.z0) * Math.max(0, (e - 0.55) / 0.45);
+        d.M = matMul(axisAngle(o.ax[0], o.ax[1], o.ax[2], (1 - e) * 2.4), o.M0);
+        if (t >= 1) {
+          d.state = 'hand';
+          d.out = null;
+          d.hand = { tx: o.x1, ty: o.y1, vx: 0, vy: 0, vz: 0, w: [0, 0, 0] };
+        }
+        moving = true;
+      } else if (d.state === 'out' && d.out) {
+        const o = d.out;
+        o.t += dt / 0.42;
+        const t = Math.min(1, o.t);
+        const e = t * t * (3 - 2 * t);
+        d.x = o.x0 + (o.x1 - o.x0) * e;
+        d.y = o.y0 + (o.y1 - o.y0) * e;
+        // сначала вверх из лотка, потом через борт к себе
+        d.z = o.z0 + (o.z1 - o.z0) * Math.min(1, t * 2.2);
+        d.M = matMul(axisAngle(o.ax[0], o.ax[1], o.ax[2], e * 2.4), o.M0);
+        moving = true;
+      }
+    }
+    dice = dice.filter((d) => !(d.state === 'out' && d.out && d.out.t >= 1));
+    return moving;
+  }
+
+  /**
+   * Полёт до первого кадра расчёта: кубик летит из руки над ближним бортом
+   * той же дугой (тяжесть та же), в том же вращении.
+   * @param {Die3} d @param {Plan|null} p  null — план ещё считается (подписи как есть) @param {number} i @param {number} t  (t < 0)
+   */
+  function preFlight(d, p, i, t) {
+    const init = /** @type {DieInit} */ (d.init);
+    d.x = init.x[0] + init.v[0] * t;
+    d.y = init.x[1] + init.v[1] * t;
+    d.z = init.x[2] + init.v[2] * t - 0.5 * GRAV * t * t;
+    const w = init.w;
+    const wl = Math.hypot(w[0], w[1], w[2]);
+    const R0 = quatToMat(init.q);
+    const Rt = wl > 1e-6 ? matMul(axisAngle(w[0] / wl, w[1] / wl, w[2] / wl, wl * t), R0) : R0;
+    // видимый кубик до пика вращения держит свои подписи (p.switchAt > 0)
+    d.M = p && !p.switchAt[i] ? matMul(Rt, p.S[i]) : Rt;
+  }
+
+  // ───────────── рисование ─────────────
+  const NM = new Float32Array(9);
+  const MODEL = new Float32Array(16);
+  const ID4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  const ID3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+
+  /** @param {Die3} d */
+  function dieModel(d) {
+    const M = d.M;
+    const r = d.r;
+    // M по строкам → столбцы mat4
+    MODEL[0] = M[0] * r; MODEL[1] = M[3] * r; MODEL[2] = M[6] * r; MODEL[3] = 0;
+    MODEL[4] = M[1] * r; MODEL[5] = M[4] * r; MODEL[6] = M[7] * r; MODEL[7] = 0;
+    MODEL[8] = M[2] * r; MODEL[9] = M[5] * r; MODEL[10] = M[8] * r; MODEL[11] = 0;
+    MODEL[12] = d.x; MODEL[13] = d.y; MODEL[14] = d.z; MODEL[15] = 1;
+    NM[0] = M[0]; NM[1] = M[3]; NM[2] = M[6];
+    NM[3] = M[1]; NM[4] = M[4]; NM[5] = M[7];
+    NM[6] = M[2]; NM[7] = M[5]; NM[8] = M[8];
+  }
+
+  function draw() {
+    if (!floorMesh || !rimMesh || !cornerMesh) return;
+    // 1. глубина от лампы
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
+    gl.viewport(0, 0, SM, SM);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.disable(gl.BLEND);
+    gl.colorMask(false, false, false, false);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(2, 4);
+    gl.useProgram(sprog);
+    gl.uniformMatrix4fv(SU.uLVP, false, LVP);
+    gl.uniformMatrix4fv(SU.uModel, false, ID4);
+    drawMesh(rimMesh);
+    for (const d of dice) {
+      if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
+      dieModel(d);
+      gl.uniformMatrix4fv(SU.uModel, false, MODEL);
+      drawMesh(meshFor(d.shape).body);
+    }
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.colorMask(true, true, true, true);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    // 2. кадр
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(U.uVP, false, VP);
+    gl.uniformMatrix4fv(U.uLVP, false, LVP);
+    gl.uniform3fv(U.uLight, LIGHT);
+    gl.uniform3fv(U.uEye, eye);
+    gl.uniform4f(U.uArena, A.x0, A.y0, A.x1, A.y1);
+    gl.uniform1f(U.uTexel, 1 / SM);
+    gl.uniform1f(U.uRimH, H);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, shTex);
+    gl.uniform1i(U.uShadow, 1);
+    gl.uniform1i(U.uTex, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniformMatrix4fv(U.uModel, false, ID4);
+    gl.uniformMatrix3fv(U.uNM, false, ID3);
+    gl.uniform1i(U.uMode, 0);
+    gl.bindTexture(gl.TEXTURE_2D, tex.floor);
+    drawMesh(floorMesh);
+    gl.bindTexture(gl.TEXTURE_2D, tex.rim);
+    drawMesh(rimMesh);
+    gl.uniform1i(U.uMode, 3);
+    gl.bindTexture(gl.TEXTURE_2D, tex.corner);
+    drawMesh(cornerMesh);
+    // кубики
+    gl.uniform1i(U.uMode, 1);
+    const pal = DEFAULT_PALETTE;
+    gl.uniform3f(U.uBase, pal.lit[0] / 255, pal.lit[1] / 255, pal.lit[2] / 255);
+    for (const d of dice) {
+      if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
+      dieModel(d);
+      gl.uniformMatrix4fv(U.uModel, false, MODEL);
+      gl.uniformMatrix3fv(U.uNM, false, NM);
+      drawMesh(meshFor(d.shape).body);
+    }
+    // цифры поверх граней
+    gl.uniform1i(U.uMode, 2);
+    gl.uniform3f(U.uInk, pal.ink[0] / 255, pal.ink[1] / 255, pal.ink[2] / 255);
+    gl.bindTexture(gl.TEXTURE_2D, atlas.tex);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    for (const d of dice) {
+      if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
+      dieModel(d);
+      gl.uniformMatrix4fv(U.uModel, false, MODEL);
+      gl.uniformMatrix3fv(U.uNM, false, NM);
+      drawMesh(meshFor(d.shape).labels);
+    }
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  /** @param {{vao: WebGLVertexArrayObject, n: number}} m */
+  function drawMesh(m) {
+    gl.bindVertexArray(m.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, m.n);
+  }
+
+  // ───────────── размер окна ─────────────
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    W = Math.max(1, r.width);
+    Hh = Math.max(1, r.height);
+    dpr = opts.dpr ?? Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(Hh * dpr);
+    // лоток во всё окно: внешний край бортов по краю окна
+    A.x0 = T;
+    A.y0 = T;
+    A.x1 = W - T;
+    A.y1 = Hh - T;
+    if (opts.height === undefined) H = clamp(r0() * 1.5, 34, 64);
+    buildTray();
+    camera();
+    wake();
+  }
+  resize();
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => resize()).observe(canvas);
+
+  return {
+    ready,
+    throw: throwDice,
+    hold,
+    gather,
+    /** @param {number} deg */
+    setTilt(deg) {
+      tiltDeg = deg;
+      camera();
+      wake();
+    },
+    /** Шаг времени снаружи (manual): мс. */
+    advance(ms) {
+      const n = Math.max(1, Math.round(ms / (1000 / 120)));
+      for (let i = 0; i < n; i++) step(ms / 1000 / n, Infinity);
+      draw();
+    },
+    draw,
+    /** Где на экране кубик (для проверок и записи). @param {number} i */
+    screenOf(i) {
+      const d = dice[i];
+      return d ? worldToScreen([d.x, d.y, d.z]) : null;
+    },
+    get dice() {
+      // shown — что видно сверху: значение грани, которая лежит на дне (подписи повёрнуты вместе с кубиком)
+      return dice.map((d) => ({ sides: d.shape.sides, id: d.shape.id, value: d.value, shown: d.shape.valueOfDown[downFace(d.shape, d.M).face], state: d.state, x: d.x, y: d.y, z: d.z }));
+    },
+    /** Горсть в руке ждёт броска. */
+    get holding() {
+      return !!held;
+    },
+    get busy() {
+      return flights.length > 0 || dice.some((d) => d.state === 'hand' || d.state === 'out');
+    },
+    arena: A,
+  };
+}
+
+// ───────────── помощники GL ─────────────
+
+/** @param {WebGL2RenderingContext} gl @param {string} vs @param {string} fs */
+function link(gl, vs, fs) {
+  const p = /** @type {WebGLProgram} */ (gl.createProgram());
+  for (const [type, src] of /** @type {[number, string][]} */ ([[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]])) {
+    const s = /** @type {WebGLShader} */ (gl.createShader(type));
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('Шейдер: ' + gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Программа: ' + gl.getProgramInfoLog(p));
+  return p;
+}
+
+/** @param {WebGL2RenderingContext} gl @param {WebGLProgram} p @param {string[]} names */
+function uniforms(gl, p, names) {
+  /** @type {Record<string, WebGLUniformLocation|null>} */
+  const o = {};
+  for (const n of names) o[n] = gl.getUniformLocation(p, n);
+  return o;
+}
+
+/** pos3 nor3 uv2 edge1 = 9 float на вершину */
+/** @param {number[]} out @param {ArrayLike<number>} p @param {ArrayLike<number>} n @param {ArrayLike<number>} uv @param {number} [e] */
+function pushV(out, p, n, uv, e = 1) {
+  out.push(p[0], p[1], p[2], n[0], n[1], n[2], uv[0], uv[1], e);
+}
+
+/** @param {number[]} out @param {number[]} a @param {number[]} b @param {number[]} c @param {number[]} d @param {number[]} n @param {number[]} uv0 @param {number[]} uv1 */
+function quad(out, a, b, c, d, n, uv0, uv1) {
+  pushV(out, a, n, [uv0[0], uv0[1]]);
+  pushV(out, b, n, [uv1[0], uv0[1]]);
+  pushV(out, c, n, [uv1[0], uv1[1]]);
+  pushV(out, a, n, [uv0[0], uv0[1]]);
+  pushV(out, c, n, [uv1[0], uv1[1]]);
+  pushV(out, d, n, [uv0[0], uv1[1]]);
+}
+
+/**
+ * @param {WebGL2RenderingContext} gl @param {number[]} data
+ * @param {{vao: WebGLVertexArrayObject, n: number}|null} old
+ */
+function mesh(gl, data, old) {
+  const vao = old?.vao ?? /** @type {WebGLVertexArrayObject} */ (gl.createVertexArray());
+  gl.bindVertexArray(vao);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  const st = 9 * 4;
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, st, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, st, 12);
+  gl.enableVertexAttribArray(2);
+  gl.vertexAttribPointer(2, 2, gl.FLOAT, false, st, 24);
+  gl.enableVertexAttribArray(3);
+  gl.vertexAttribPointer(3, 1, gl.FLOAT, false, st, 32);
+  gl.bindVertexArray(null);
+  return { vao, n: data.length / 9 };
+}
+
+/** @param {WebGL2RenderingContext} gl @param {number[]} rgba */
+function solidTex(gl, rgba) {
+  const t = /** @type {WebGLTexture} */ (gl.createTexture());
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(rgba));
+  return t;
+}
+
+/** @param {WebGL2RenderingContext} gl @param {TexImageSource} img @param {boolean} repeat */
+function imageTex(gl, img, repeat) {
+  const t = /** @type {WebGLTexture} */ (gl.createTexture());
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const w = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
+  const ext = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+  return t;
+}
+
+/** @param {string} src @returns {Promise<HTMLImageElement>} */
+function loadImage(src) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = rej;
+    i.src = src;
+  });
+}
+
+// ───────────── матрицы (по столбцам, как в GL) ─────────────
+
+/** @param {number[]} a */
+function norm(a) {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+}
+/** @param {ArrayLike<number>} a @param {ArrayLike<number>} b */
+function sub3(a, b) {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+/** @param {number[]} a @param {number[]} b */
+function cross3(a, b) {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+/** @param {number} v @param {number} a @param {number} b */
+function clamp(v, a, b) {
+  return v < a ? a : v > b ? b : v;
+}
+
+const FLIPX = new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+
+/** @param {number[]} e @param {number[]} c @param {number[]} up */
+function lookAt(e, c, up) {
+  const z = norm(sub3(e, c));
+  const x = norm(cross3(up, z));
+  const y = cross3(z, x);
+  return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1]);
+}
+/** @param {number} fov @param {number} aspect @param {number} n @param {number} f */
+function perspective(fov, aspect, n, f) {
+  const t = 1 / Math.tan(fov / 2);
+  return new Float32Array([t / aspect, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0]);
+}
+/** @param {number} l @param {number} r @param {number} b @param {number} t @param {number} n @param {number} f */
+function ortho(l, r, b, t, n, f) {
+  return new Float32Array([2 / (r - l), 0, 0, 0, 0, 2 / (t - b), 0, 0, 0, 0, -2 / (f - n), 0, -(r + l) / (r - l), -(t + b) / (t - b), -(f + n) / (f - n), 1]);
+}
+/** @param {Float32Array} a @param {Float32Array} b */
+function mul4(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++)
+    for (let r = 0; r < 4; r++) {
+      let s = 0;
+      for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+      o[c * 4 + r] = s;
+    }
+  return o;
+}
+/** @param {Float32Array} M @param {number[]} p */
+function project(M, p) {
+  const x = M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12];
+  const y = M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13];
+  const z = M[2] * p[0] + M[6] * p[1] + M[10] * p[2] + M[14];
+  const w = M[3] * p[0] + M[7] * p[1] + M[11] * p[2] + M[15];
+  return [x / w, y / w, z / w];
+}
+/** @param {Float32Array} m */
+function invert4(m) {
+  const inv = new Float32Array(16);
+  inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] - m[13] * m[7] * m[10];
+  inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] + m[12] * m[7] * m[10];
+  inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] - m[12] * m[7] * m[9];
+  inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] - m[12] * m[5] * m[10] + m[12] * m[6] * m[9];
+  inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] - m[13] * m[2] * m[11] + m[13] * m[3] * m[10];
+  inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] + m[12] * m[2] * m[11] - m[12] * m[3] * m[10];
+  inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] - m[12] * m[1] * m[11] + m[12] * m[3] * m[9];
+  inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] + m[12] * m[1] * m[10] - m[12] * m[2] * m[9];
+  inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] + m[13] * m[2] * m[7] - m[13] * m[3] * m[6];
+  inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] - m[12] * m[2] * m[7] + m[12] * m[3] * m[6];
+  inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] + m[12] * m[1] * m[7] - m[12] * m[3] * m[5];
+  inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] - m[12] * m[1] * m[6] + m[12] * m[2] * m[5];
+  inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6];
+  inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6];
+  inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5];
+  inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5];
+  let det = m[0] * inv[0] + m[1] * inv[4] + m[2] * inv[8] + m[3] * inv[12];
+  det = det ? 1 / det : 0;
+  for (let i = 0; i < 16; i++) inv[i] *= det;
+  return inv;
+}

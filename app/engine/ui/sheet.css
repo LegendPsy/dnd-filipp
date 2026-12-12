@@ -864,3 +864,22 @@
 .side-act:disabled { opacity: .5; }
 .side-note { margin: 4px 0 0; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
 @media (prefers-reduced-motion: reduce) { .side, .side-dim { transition: none; } }
+
+/* Окно бросков: 3D-лоток поверх листа (engine/ui/tray.js) */
+.tray-layer { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.tray-layer[hidden] { display: none; }
+.tray-dim { position: absolute; inset: 0; background: rgba(20, 12, 6, .78); opacity: 0; transition: opacity .22s ease; }
+.tray-box {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: min(100% - 20px, 520px); transform: translateY(24px); opacity: 0; transition: transform .24s ease, opacity .2s ease;
+}
+.tray-layer.is-open .tray-dim { opacity: 1; }
+.tray-layer.is-open .tray-box { transform: none; opacity: 1; }
+.tray-cv { display: block; width: 100%; height: min(58vh, 540px); touch-action: none; }
+.tray-sum { min-height: 64px; display: flex; flex-direction: column; justify-content: center; gap: 2px; visibility: hidden; }
+.tray-sum.is-shown { visibility: visible; }
+.tray-sum-r { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.tray-sum-n { font-size: 14px; }
+.tray-sum-v { font-size: 34px; line-height: 1; }
+.tray-sum-d { font-size: 13px; }
+.tray-hint { margin: 0; font-size: 14px; text-align: center; color: #f1e4c8; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }

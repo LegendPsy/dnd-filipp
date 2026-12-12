@@ -7,6 +7,7 @@ import { journal, play } from '../core/journal.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
 import { mountSide } from './side.js';
+import { mountTray } from './tray.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
@@ -76,6 +77,8 @@ export function mountSheet(root, opts) {
   root.append(app);
 
   const drawer = createDrawer(app);
+  // окно бросков: всякий бросок через ядро (шторка бросков, атака, урон, спасбросок…) идёт в 3D-лоток
+  const tray = mountTray(app);
 
   /** @type {Record<string, HTMLButtonElement>} */
   const tabBtns = {};
@@ -122,6 +125,7 @@ export function mountSheet(root, opts) {
         else steps = [...steps, cmd].slice(-j.past.length);
         sheet = derive(j.hero, rules);
         opts.onStep?.(j);
+        if (cmd.t !== 'undo') tray.show(r.events || []);
       }
       return r;
     },
