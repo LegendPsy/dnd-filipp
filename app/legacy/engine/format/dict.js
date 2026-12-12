@@ -103,7 +103,7 @@ export const BOOKS = {
     gos: { n: 'Призраки Солёного Болота', en: 'Ghosts of Saltmarsh' },
     hotdq: { n: 'Охота за сокровищами Королевы драконов', en: 'Hoard of the Dragon Queen' },
     wbw: { n: 'Ведьмосвет: Приключение в Стране фей', en: 'The Wild Beyond the Witchlight' },
-    'adv-g': { n: 'Приключение мастера', en: 'Adventure' },
+    'adv-g': { n: 'Проклятие Страда', en: 'Curse of Strahd' },
     lmop: { n: 'Затерянные шахты Фанделвера', en: 'Lost Mine of Phandelver' },
     rot: { n: 'Возвышение Тиамат', en: 'The Rise of Tiamat' },
     skt: { n: 'Гром Короля Штормов', en: "Storm King's Thunder" },

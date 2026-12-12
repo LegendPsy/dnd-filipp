@@ -33,8 +33,8 @@ test('данные миров: книги из dict.BOOKS, расы есть в 
     for (const r of c.races || []) assert.ok(R.races.has(r), `${c.id}: расы «${r}» нет в правилах`);
     if (c.world) assert.equal(R.campaigns.get(c.world)?.kind, 'world', `${c.id}: мир «${c.world}»`);
     if (c.kind === 'adv') assert.ok(c.world || c.books, `${c.id}: у приключения мир или книги`);
-    // книга приключения мастера — тайна: её нет ни в одном мире
-    assert.ok(!(Array.isArray(c.books) && c.books.includes('adv-g')), `${c.id}: книга приключения мастера`);
+    // книга приключения мастера открыта только в своём приключении
+    if (c.id !== 'adv-cos') assert.ok(!(Array.isArray(c.books) && c.books.includes('adv-g')), `${c.id}: книга приключения мастера`);
   }
 });
 
@@ -172,4 +172,17 @@ test('мир запоминается у героя: запись проходи
   assert.ok(!books.has('scc') && !books.has('ai'));
   const all = prepPlan({ ...cl, camp: undefined }, R)[0];
   assert.ok(all.options.length >= plan.options.length);
+});
+
+test('приключение мастера в списке под своим названием: общие книги и свои вещи, народы любые', () => {
+  const c = campaignList(R).find((x) => x.id === 'adv-cos');
+  assert.ok(c);
+  assert.equal(c.kind, 'adv');
+  assert.equal(c.n, D.BOOKS['adv-g'].n);
+  const camp = campaignOf(R, 'adv-cos');
+  assert.ok(Array.isArray(camp?.books) && camp.books.includes('adv-g') && camp.books.includes('phb') && camp.books.includes('vrgr'));
+  const d = inCamp('adv-cos');
+  assert.ok(ids(d, 'bg').includes('haunted-one'));
+  assert.ok(ids(d, 'race').includes('elf'));
+  assert.ok(!ids(d, 'race').includes('warforged'), 'народы книг одного мира скрыты');
 });
