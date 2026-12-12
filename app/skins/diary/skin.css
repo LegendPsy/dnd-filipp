@@ -316,6 +316,72 @@
 .char .cond-all.has-on .cond-l { display: none; }
 .char .cond-on { line-height: 1.1; }
 
+
+/* ── «Общение» (образец 2-общение-итог): шапка с портретом и режимом броска, навыки реестром
+   с восковыми печатями и рисунками, магия строками, языки и характер ── */
+.talk { --f-text: var(--f-diary); --f-num: var(--f-diary); gap: 5px; }
+.tk-top { display: grid; grid-template-columns: clamp(56px, 17vw, 80px) minmax(0, 1fr); gap: 8px; flex: none; }
+.tk-top .ch-pic { min-height: clamp(56px, 16vw, 76px); margin: 0; }
+.tk-top .ch-mono { font-size: clamp(34px, 10vw, 46px); margin: 0; }
+.tk-top-r { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding-right: 0; }
+.tk-top-r .ch-name { font: 700 calc(clamp(19px, 6vw, 25px) * var(--who-fit, 1))/1.15 var(--f-title); color: var(--c-ink); white-space: nowrap; width: max-content; padding-right: 22px; }
+.skin-diary .mode { grid-template-columns: 1fr 1fr 1.4fr; padding: 2px; border: 1px solid rgba(80, 52, 28, .4); border-radius: 3px; background: rgba(255, 248, 228, .3); }
+.skin-diary .mode-b { border-radius: 2px; min-height: 30px; padding: 0 3px; font: 500 clamp(10.5px, 3.1vw, 13px)/1.1 var(--f-text) !important; min-width: 0; }
+.skin-diary .mode-b.is-on { background: var(--mode-on-bg); }
+
+.talk .tk-skills { padding: 0; border-radius: 3px; gap: 0; background: none; border: 0; box-shadow: none; display: grid; gap: 3px; }
+.talk .tk-row {
+  grid-template-columns: auto 6px minmax(0, 1fr) auto;
+  column-gap: 8px; min-height: 0; padding: 1px 10px 1px 4px;
+  border: var(--frame); border-radius: 3px; background: var(--card-bg); box-shadow: var(--card-shadow);
+}
+.talk .tk-row + .tk-row { border-top: var(--frame); }
+.talk .tk-row-v {
+  display: grid; place-items: center;
+  width: clamp(30px, 8.8vw, 38px); aspect-ratio: 1;
+  background: url('img/seal.webp') center / contain no-repeat;
+  color: #fbecd5; font: 700 clamp(13px, 3.9vw, 16px)/1 var(--f-num);
+  text-shadow: 0 1px 1px rgba(40, 8, 4, .7);
+  filter: drop-shadow(0 1px 1px rgba(60, 15, 8, .35));
+}
+.talk .tk-row .prof { width: 6px; height: 6px; border: 0; border-radius: 50%; background: transparent; }
+.talk .tk-row .prof-1, .talk .tk-row .prof-2 { background: var(--c-accent); }
+.talk .tk-row-n { font: 600 calc(clamp(14px, 4.2vw, 17px) * var(--tk-fit, 1))/1.1 var(--f-title); }
+.tk-pic { width: clamp(36px, 11vw, 50px); height: clamp(26px, 8vw, 34px); background-position: center; background-size: contain; background-repeat: no-repeat; }
+.tk-pic-lie { background-image: url('img/lie-sense.webp'); }
+.talk .tk-pas { background: var(--card-bg); border-radius: 3px; }
+.talk .tk-pas .tk-row-v { color: #fbecd5; }
+.talk .tk-eye { width: 6px; height: 6px; background: transparent; }
+
+.talk .tk-title { font: 700 14px/1.1 var(--f-title); color: var(--c-ink); text-transform: none; letter-spacing: 0; }
+.talk .tk-magic, .talk .tk-feats {
+  gap: 3px; padding: 4px 8px 5px; border: var(--frame); border-radius: 3px; background: var(--card-bg); box-shadow: var(--card-shadow);
+}
+.talk .tk-mhead { padding-left: 30px; min-height: 26px; background: url('img/talk-magic.webp') left center / auto 26px no-repeat; }
+.talk .tk-dc { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; color: var(--c-ink-soft); font: 400 11px/1.4 var(--f-text); }
+.talk .tk-dc b { line-height: 1.4; }
+.talk .tk-dc b { color: var(--c-ink); font-size: 16px; }
+.talk .tk-spells { grid-template-columns: 1fr; gap: 0; }
+.talk .tk-sp {
+  flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px;
+  min-height: 24px; padding: 2px 2px; border: 0; border-radius: 0; background: none; box-shadow: none;
+  border-top: 1px solid rgba(80, 52, 28, .2);
+}
+.talk .tk-sp-n { font: 500 13px/1.15 var(--f-text); min-width: 0; }
+.talk .tk-sp-h { font: 400 11px/1.15 var(--f-text); text-align: right; flex: none; max-width: 48%; }
+.talk .tk-more { justify-content: center; border-style: solid; }
+.talk .tk-lvl { border: 0; padding: 0; color: var(--c-accent); }
+
+.talk .tk-foot { grid-template-columns: 1fr 1fr; gap: 6px; }
+.talk .tk-f { min-height: 44px; padding: 4px 8px; border-radius: 3px; }
+.talk .tk-f-ic { display: none; }
+.talk .tk-f::before { content: ''; flex: none; width: 34px; height: 34px; background: url('img/langs.webp') center / contain no-repeat; }
+.talk .tk-langs .tk-f-n::after { content: ':'; }
+/* характер — записка с сургучной печатью-деревом */
+.talk .tk-about::before { background-image: url('img/seal-tree.webp'); }
+.talk .tk-f-n { font: 700 13px/1.1 var(--f-title); }
+.talk .tk-f-v { font: 400 11px/1.2 var(--f-text); }
+
 /* ── шторка снизу: лист бумаги ── */
 .skin-diary .drawer { background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
 .skin-diary .mode-b.is-on { color: var(--mode-on-ink) !important; }
@@ -354,4 +420,10 @@
   .char .ab { padding-top: 2px; padding-bottom: 2px; }
   .ab-score { width: clamp(32px, 9.6vw, 40px); }
   .char .ab-skl, .char .ab-save, .char .ab-hd { line-height: 1.03; }
+}
+
+@media (max-height: 700px) {
+  .talk .tk-row-v { width: 30px; font-size: 13px; }
+  .talk .tk-row-n { font-size: calc(14px * var(--tk-fit, 1)); }
+  .tk-top .ch-pic { min-height: 52px; }
 }

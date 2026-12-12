@@ -134,7 +134,7 @@ test('лист: шторка характеристики, бросок чере
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   // режим броска выбирается в шторке броска (облик «Дневник странника»: на странице его нет)
   await page.tap('.ab[data-ab="dex"]');
-  await page.tap('.drawer-layer .mode-b >> nth=1');
+  await page.tap('.drawer-layer .mode-b:has-text("Преимущество")');
   await page.tap('.roll >> nth=0');
   assert.match(String(await page.textContent('.roll >> nth=0 >> .roll-dice')), /не в счёт/);
   await page.tap('.drawer-close');

@@ -182,7 +182,8 @@ export function fitLabels(box, sel, name, room) {
 export function modeRow(ctx, redo) {
   const mode = el('div', 'row mode ft-mode');
   mode.setAttribute('role', 'radiogroup');
-  for (const [v, n] of /** @type {[number, string][]} */ ([[0, 'Обычный'], [1, 'Преимущество'], [-1, 'Помеха']])) {
+  // по шкале: хуже — обычно — лучше (образец «Дневника странника»)
+  for (const [v, n] of /** @type {[number, string][]} */ ([[-1, 'Помеха'], [0, 'Обычный'], [1, 'Преимущество']])) {
     const b = btn('mode-b', () => { ctx.setAdv(v); redo(); });
     b.textContent = n;
     b.setAttribute('role', 'radio');
@@ -191,4 +192,21 @@ export function modeRow(ctx, redo) {
     mode.append(b);
   }
   return mode;
+}
+
+/**
+ * Портрет героя для шапки страницы: картинка игрока (who.portrait) или первая буква имени тушью.
+ * Отдельный слой: на «Персонаже» на его угол ложится щит класса доспеха.
+ * @param {any} ctx
+ */
+export function heroPic(ctx) {
+  const pic = el('div', 'ch-pic');
+  const face = ctx.hero.who?.portrait;
+  if (face) {
+    const img = /** @type {HTMLImageElement} */ (el('img', 'ch-face'));
+    img.src = face;
+    img.alt = '';
+    pic.append(img);
+  } else pic.append(el('span', 'ch-mono', (ctx.hero.who?.name || '?').trim().charAt(0).toUpperCase()));
+  return pic;
 }
