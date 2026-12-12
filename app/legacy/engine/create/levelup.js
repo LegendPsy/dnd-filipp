@@ -5,6 +5,7 @@ import { makeRules } from '../format/check.js';
 import { walkHero, checkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
+import { campaignOf, campAllows } from './campaign.js';
 class Sink {
     constructor() {
         this.errs = [];
@@ -19,6 +20,8 @@ export function leveler(rules) {
     const R = (rules === null || rules === void 0 ? void 0 : rules.classes) instanceof Map ? rules : makeRules(rules);
     const allowed = (hero, rec, inherit) => {
         var _a, _b;
+        if (!campAllows(campaignOf(R, hero.camp), rec, { inherit }))
+            return false;
         const bk = (rec === null || rec === void 0 ? void 0 : rec.book) || inherit;
         if (Array.isArray(hero.books) && bk && !hero.books.includes(bk))
             return false;

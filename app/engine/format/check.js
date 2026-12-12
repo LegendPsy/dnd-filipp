@@ -156,6 +156,7 @@ export function makeRules(b) {
     items: byId(b.items),
     creatures: byId(b.creatures),
     conditions: byId(b.conditions),
+    campaigns: byId(b.campaigns),
     choices: choices.map,
     choiceDup: choices.dup,
     features,
