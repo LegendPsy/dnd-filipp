@@ -83,11 +83,16 @@ test('призванные: атака, урон, состояние, прика
   };
 
   // Дух зверя (земля): Терзание +6 (Мудрость 15 → +2, мастерство +3, ещё +1? — как считает ядро), «Попал», урон
-  await page.tap('.sm-card[data-uid="s1"]');
-  await page.screenshot({ path: join(OUT_DIR, 'summon-sheet-act.png') });
-  await page.tap('.drawer .sm-atk >> nth=0 >> .go');
-  const hit = Number(await page.textContent('.drawer .ft-roll-v'));
-  assert.ok(hit >= 1 && hit <= 30, `бросок атаки ${hit}`);
+  // «1» на кубике — промах без кнопки «Попал»: закрыть шторку и бросить заново (кубик настоящий)
+  for (let tries = 0; ; tries++) {
+    await page.tap('.sm-card[data-uid="s1"]');
+    if (!tries) await page.screenshot({ path: join(OUT_DIR, 'summon-sheet-act.png') });
+    await page.tap('.drawer .sm-atk >> nth=0 >> .go');
+    const hit = Number(await page.textContent('.drawer .ft-roll-v'));
+    assert.ok(hit >= 1 && hit <= 30, `бросок атаки ${hit}`);
+    if (!(await page.isVisible('.drawer .ft-note:has-text("1 на кубике")')) || tries > 8) break;
+    await closeDrawer();
+  }
   if (await page.isVisible('.drawer .go:has-text("Попал")')) await page.tap('.drawer .go:has-text("Попал")');
   else await page.tap('.drawer .go:has-text("Бросить урон крита")');
   const dmg = Number(await page.textContent('.drawer .ft-roll-v'));
