@@ -14,7 +14,7 @@ import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
-import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe } from './foes.js';
+import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply } from './foes.js';
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
 import { lastCharge } from './things.js';
 
@@ -766,6 +766,8 @@ export function cast(c, cmd) {
   const foe = rec.eff?.foe ? pickFoe(c, opts.foe) : undefined;
   // на союзников (Поле боя): лечение, снятие состояний, усиление — их записи; целей не больше, чем у заклинания
   const allies = allyTargets(c, opts, rec, tgtCap(c, rec, owner, { slot }));
+  // спасбросок по целям боя (Порча, Удержание личности, Огненный шар): кто спасся — до оплаты, ответ мастера
+  const group = foesPlan(c, rec, opts, tgtCap(c, rec, owner, { slot }) ?? (rec.area ? 20 : 1), entry?.dc);
   // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ячейка не тратится)
   const sumPlan = rec.summon ? summonPlan(c, rec.summon, opts, owner, { slot }, rec.id) : null;
   // заклинание касанием передаёт фамильяр (его реакция)
@@ -922,6 +924,8 @@ export function cast(c, cmd) {
       auto.push(raw.id);
     }
   }
+
+  if (group) foesApply(c, rec, group, rolls);
 
   // эффекты, которые кончаются на заклинании (невидимость), и одноразовые изменения (следующее со спасброском, с уроном)
   endOn(c, 'cast');

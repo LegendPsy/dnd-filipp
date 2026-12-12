@@ -406,3 +406,86 @@ export function foesTidy(c, before) {
     if (!st.foes.length)
         delete st.foes;
 }
+export function foesPlan(c, rec, opts, cap, dc) {
+    var _a, _b, _c;
+    if (opts.foes === undefined)
+        return null;
+    if (!rec.save || rec.atk)
+        c.no('bad', `У «${rec.n}» нет спасброска: цели называют для заклинаний со спасброском`);
+    if ((_a = rec.eff) === null || _a === void 0 ? void 0 : _a.foe)
+        c.no('bad', `«${rec.n}» кладёт метку на одну цель: выбери её как обычно`);
+    const ids = [...new Set(([]).concat(opts.foes))];
+    if (!ids.length)
+        c.no('bad', 'Назови хотя бы одну цель');
+    for (const id of ids)
+        foeGet(c, id);
+    if (ids.length > cap)
+        c.no('too-many', `Целей у «${rec.n}» не больше ${cap}. Убери лишние`);
+    const GEN = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
+    for (const id of ids) {
+        const v = (_b = opts.saves) === null || _b === void 0 ? void 0 : _b[id];
+        if (v !== 'ok' && v !== 'fail') {
+            const f = (foesOf(c.st).find((x) => x.id === id));
+            c.no('need', `«${f.n}»: спасбросок ${(_c = GEN[(rec.save.ab)]) !== null && _c !== void 0 ? _c : rec.save.ab}${dc ? ` Сл ${dc}` : ''}. Спаслась?`, { need: { field: `saves.${id}`, n: f.n, from: ['fail', 'ok'] } });
+        }
+    }
+    return { ids, fail: ids.filter((id) => opts.saves[id] === 'fail'), ok: ids.filter((id) => opts.saves[id] === 'ok') };
+}
+export function foesApply(c, rec, plan, rolls) {
+    var _a, _b;
+    const by = {};
+    for (const id of rolls) {
+        const e = (c.h.log || []).find((x) => x.id === id);
+        if (!e || e.kind !== 'dmg')
+            continue;
+        const t = (_b = (_a = e.tags) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : 'none';
+        by[t] = (by[t] || 0) + e.total;
+    }
+    const hits = [];
+    if (Object.keys(by).length) {
+        for (const id of plan.ids) {
+            const ok = plan.ok.includes(id);
+            if (ok && !rec.save.half)
+                continue;
+            delete c.out.hurt;
+            hits.push(hurtFoe(c, id, by, { half: ok }));
+        }
+        delete c.out.hurt;
+    }
+    const conds = (rec.cond || []).map((x) => (typeof x === 'string' ? x : x.id)).filter((k) => k in D.CONDITIONS);
+    if (conds.length) {
+        c.st.foes = foesOf(c.st).map((f) => (plan.fail.includes(f.id) ? { ...f, cond: [...new Set([...(f.cond || []), ...conds])] } : f));
+        for (const id of plan.fail)
+            for (const k of conds)
+                c.emit('foe.cond', { foe: id, id: k, on: true });
+    }
+    const a = (c.st.act || []).find((x) => x.id === rec.id && x.src === 'spell');
+    if (a && plan.fail.length) {
+        a.opts = { ...(a.opts || {}), foes: plan.fail, ...(conds.length ? { fcond: conds } : {}) };
+    }
+    c.out.foes = { fail: plan.fail, ok: plan.ok, ...(hits.length ? { hurt: hits } : {}), ...(conds.length ? { cond: conds } : {}) };
+    c.dirty();
+}
+export function foesEffGone(c, acts) {
+    var _a, _b;
+    for (const a of acts) {
+        const ids = (_a = a.opts) === null || _a === void 0 ? void 0 : _a.foes;
+        const conds = (_b = a.opts) === null || _b === void 0 ? void 0 : _b.fcond;
+        if (!ids || !conds || !c.st.foes)
+            continue;
+        c.st.foes = foesOf(c.st).map((f) => {
+            if (!ids.includes(f.id) || !f.cond)
+                return f;
+            const left = f.cond.filter((k) => !conds.includes(k));
+            for (const k of conds)
+                if (f.cond.includes(k))
+                    c.emit('foe.cond', { foe: f.id, id: k, on: false });
+            const { cond, ...rest } = f;
+            return left.length ? { ...rest, cond: left } : rest;
+        });
+        c.dirty();
+    }
+}
+export function groupOn(st, foe) {
+    return (st.act || []).filter((a) => { var _a; return (((_a = a.opts) === null || _a === void 0 ? void 0 : _a.foes) || []).includes(foe); }).map((a) => a.id);
+}

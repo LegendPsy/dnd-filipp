@@ -470,3 +470,97 @@ export function foesTidy(c, before) {
   st.foes = st.foes.filter((/** @type {any} */ x) => !gone.includes(x.id));
   if (!st.foes.length) delete st.foes;
 }
+
+// ——— заклинание со спасброском по группе целей ———
+
+/**
+ * Заклинание со спасброском по целям боя (cast opts.foes): до оплаты — цели есть, их не больше, чем позволяет заклинание,
+ * и про каждую сказано, спаслась ли она (opts.saves[id]: 'ok' | 'fail' — так ответил мастер); нет ответа — вопрос need
+ * по одной цели (поле saves.<id>), ячейка не тратится. Спасбросок бросает мастер: Сл заклинания у героя.
+ * @param {Ctx} c @param {any} rec заклинание @param {any} opts @param {number} cap сколько целей можно @param {number} [dc] Сл заклинаний героя
+ * @returns {{ids: string[], fail: string[], ok: string[]} | null}
+ */
+export function foesPlan(c, rec, opts, cap, dc) {
+  if (opts.foes === undefined) return null;
+  if (!rec.save || rec.atk) c.no('bad', `У «${rec.n}» нет спасброска: цели называют для заклинаний со спасброском`);
+  if (rec.eff?.foe) c.no('bad', `«${rec.n}» кладёт метку на одну цель: выбери её как обычно`);
+  const ids = [...new Set(/** @type {string[]} */ ([]).concat(opts.foes))];
+  if (!ids.length) c.no('bad', 'Назови хотя бы одну цель');
+  for (const id of ids) foeGet(c, id);
+  if (ids.length > cap) c.no('too-many', `Целей у «${rec.n}» не больше ${cap}. Убери лишние`);
+  const GEN = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
+  for (const id of ids) {
+    const v = opts.saves?.[id];
+    if (v !== 'ok' && v !== 'fail') {
+      const f = /** @type {Foe} */ (foesOf(c.st).find((x) => x.id === id));
+      c.no('need', `«${f.n}»: спасбросок ${GEN[/** @type {keyof typeof GEN} */ (rec.save.ab)] ?? rec.save.ab}${dc ? ` Сл ${dc}` : ''}. Спаслась?`, { need: { field: `saves.${id}`, n: f.n, from: ['fail', 'ok'] } });
+    }
+  }
+  return { ids, fail: ids.filter((id) => opts.saves[id] === 'fail'), ok: ids.filter((id) => opts.saves[id] === 'ok') };
+}
+
+/**
+ * После накладывания: урон заклинания — каждой цели (одним броском на всех, PHB гл. 10: успех — половина или ничего),
+ * состояния заклинания (rec.cond) — тем, кто провалил. У заклинания с длительностью проваливших помнит действующий эффект
+ * (opts.foes, opts.fcond): кончится эффект — его состояния с них уйдут (Удержание личности, Опутывание); Порча и
+ * Вызов на дуэль без состояния — просто отметка «на нём» (что она значит, решает мастер по тексту).
+ * @param {Ctx} c @param {any} rec @param {{ids: string[], fail: string[], ok: string[]}} plan @param {string[]} rolls броски урона заклинания
+ */
+export function foesApply(c, rec, plan, rolls) {
+  /** @type {Record<string, number>} */
+  const by = {};
+  for (const id of rolls) {
+    const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === id);
+    if (!e || e.kind !== 'dmg') continue;
+    const t = e.tags?.[0] ?? 'none';
+    by[t] = (by[t] || 0) + e.total;
+  }
+  /** @type {any[]} */
+  const hits = [];
+  if (Object.keys(by).length) {
+    for (const id of plan.ids) {
+      const ok = plan.ok.includes(id);
+      if (ok && !rec.save.half) continue;
+      delete c.out.hurt;
+      hits.push(hurtFoe(c, id, by, { half: ok }));
+    }
+    delete c.out.hurt;
+  }
+  const conds = (rec.cond || []).map((/** @type {any} */ x) => (typeof x === 'string' ? x : x.id)).filter((/** @type {string} */ k) => k in D.CONDITIONS);
+  if (conds.length) {
+    c.st.foes = foesOf(c.st).map((f) => (plan.fail.includes(f.id) ? { ...f, cond: [...new Set([...(f.cond || []), ...conds])] } : f));
+    for (const id of plan.fail) for (const k of conds) c.emit('foe.cond', { foe: id, id: k, on: true });
+  }
+  // действующий эффект помнит проваливших
+  const a = (c.st.act || []).find((/** @type {any} */ x) => x.id === rec.id && x.src === 'spell');
+  if (a && plan.fail.length) {
+    a.opts = { ...(a.opts || {}), foes: plan.fail, ...(conds.length ? { fcond: conds } : {}) };
+  }
+  c.out.foes = { fail: plan.fail, ok: plan.ok, ...(hits.length ? { hurt: hits } : {}), ...(conds.length ? { cond: conds } : {}) };
+  c.dirty();
+}
+
+/**
+ * Эффекты кончились: их состояния уходят с целей, которые провалили спасбросок (act.opts.fcond).
+ * @param {Ctx} c @param {any[]} acts ушедшие эффекты
+ */
+export function foesEffGone(c, acts) {
+  for (const a of acts) {
+    const ids = a.opts?.foes;
+    const conds = a.opts?.fcond;
+    if (!ids || !conds || !c.st.foes) continue;
+    c.st.foes = foesOf(c.st).map((f) => {
+      if (!ids.includes(f.id) || !f.cond) return f;
+      const left = f.cond.filter((k) => !conds.includes(k));
+      for (const k of conds) if (f.cond.includes(k)) c.emit('foe.cond', { foe: f.id, id: k, on: false });
+      const { cond, ...rest } = f;
+      return left.length ? { ...rest, cond: left } : rest;
+    });
+    c.dirty();
+  }
+}
+
+/** На каких целях действует эффект героя (группа после спасброска). @param {any} st @param {string} foe @returns {string[]} id эффектов */
+export function groupOn(st, foe) {
+  return (st.act || []).filter((/** @type {any} */ a) => (a.opts?.foes || []).includes(foe)).map((/** @type {any} */ a) => a.id);
+}

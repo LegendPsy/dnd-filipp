@@ -71,7 +71,7 @@ function addMedal(label, onTap) {
 }
 function marksOn(ctx, foe) {
     var _a;
-    return (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((a) => { var _a; return ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.foe) === foe; }).map((a) => {
+    return (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((a) => { var _a, _b; return ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.foe) === foe || (((_b = a.opts) === null || _b === void 0 ? void 0 : _b.foes) || []).includes(foe); }).map((a) => {
         var _a, _b, _c;
         const rec = a.src === 'spell' ? ctx.rules.spells.get(a.id) : (_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a;
         return { a, n: (rec === null || rec === void 0 ? void 0 : rec.n) || a.id, move: (_c = (_b = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _b === void 0 ? void 0 : _b.foe) === null || _c === void 0 ? void 0 : _c.move };

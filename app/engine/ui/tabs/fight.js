@@ -849,6 +849,7 @@ function withField(cmd, f, v) {
 function needWord(ctx, f, v) {
   if (f === 'self') return v ? 'На себя' : 'На другое существо';
   if (f === 'renew') return v ? 'Продлить власть' : 'Поднять новых';
+  if (f.startsWith('saves.') || f === 'save') return v === 'ok' ? 'Спаслась' : v === 'fail' ? 'Провалила' : String(v);
   if (f === 'how') return v === 'prone' ? 'Сбить с ног' : v === 'push' ? 'Оттолкнуть на 5 футов' : String(v);
   if (v === true) return 'Да';
   if (v === false) return 'Нет';
@@ -1489,6 +1490,27 @@ export function castButtons(ctx, box, rec, sp, done, more) {
     });
     box.append(chip);
   }
+  // заклинание со спасброском по целям боя: выбрать, по кому (ядро спросит про каждую, спаслась ли)
+  /** @type {string[]} */
+  const foes = [];
+  const alive = (ctx.hero.state?.foes || []).filter((/** @type {any} */ f) => !f.down);
+  if (rec.save && !rec.atk && !rec.eff?.foe && alive.length) {
+    box.append(el('p', 'drawer-foot', 'По кому? Отметьте цели: урон и состояния лягут на них сами.'));
+    const row = el('div', 'ft-types');
+    for (const f of alive) {
+      const chip = btn('ft-chip', () => {
+        const i = foes.indexOf(f.id);
+        if (i >= 0) foes.splice(i, 1); else foes.push(f.id);
+        chip.classList.toggle('is-on', i < 0);
+        chip.setAttribute('aria-pressed', String(i < 0));
+      });
+      chip.dataset.foe = f.id;
+      chip.textContent = f.n;
+      chip.setAttribute('aria-pressed', 'false');
+      row.append(chip);
+    }
+    box.append(row);
+  }
   box.append(wrap, out);
   /** @param {string} label @param {any} cmd */
   const add = (label, cmd) => {
@@ -1498,7 +1520,8 @@ export function castButtons(ctx, box, rec, sp, done, more) {
   };
   const send = (/** @type {any} */ c1) => {
     const c0 = more ? { ...c1, ...more() } : c1;
-    const c = by && c0.opts?.by === undefined ? { ...c0, opts: { ...(c0.opts || {}), by } } : c0;
+    const c00 = foes.length && c0.opts?.foes === undefined ? { ...c0, opts: { ...(c0.opts || {}), foes: [...foes] } } : c0;
+    const c = by && c00.opts?.by === undefined ? { ...c00, opts: { ...(c00.opts || {}), by } } : c00;
     const foe = pickedFoe(ctx);
     const eff = rec.eff?.foe;
     const cmd = eff && foe && !c.opts?.foe ? { ...c, opts: { ...(c.opts || {}), foe } } : c;

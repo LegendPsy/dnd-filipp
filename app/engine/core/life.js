@@ -6,6 +6,7 @@
 import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
 import { summonsGone } from './summons.js';
+import { foesEffGone } from './foes.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -32,6 +33,7 @@ export function breakConc(c, why) {
   const left = {};
   for (const a of gone) left[a.id] = a.left;
   summonsGone(c, [conc.id, ...gone.map((/** @type {any} */ a) => a.id)], { early: why !== 'time', left });
+  foesEffGone(c, gone);
   if (why) c.out.concWhy = why;
   c.dirty();
   return { conc, acts: gone };
@@ -602,6 +604,7 @@ export function endAct(c, a) {
   if (a.conc && st.conc?.id === a.id) st.conc = null;
   summonsGone(c, [a.id]);
   formGone(c, [a.id]);
+  foesEffGone(c, [a]);
   c.dirty();
 }
 

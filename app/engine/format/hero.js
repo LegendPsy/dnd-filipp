@@ -980,6 +980,9 @@ function state(r, hero, rules, w) {
   }
   for (const [j, a] of (s.act || []).entries()) {
     if (a?.opts?.foe !== undefined && !foeIds.has(a.opts.foe)) r.add(`state.act[${j}].opts.foe`, `цели «${a.opts.foe}» нет в state.foes`);
+    // цели, провалившие спасбросок от эффекта (группа), и состояния, которые эффект на них положил
+    if (a?.opts?.foes !== undefined && !(Array.isArray(a.opts.foes) && a.opts.foes.every((/** @type {any} */ x) => typeof x === 'string' && /^f[1-9][0-9]*$/.test(x)))) r.add(`state.act[${j}].opts.foes`, 'цели эффекта: f1, f2 …');
+    if (a?.opts?.fcond !== undefined && !(Array.isArray(a.opts.fcond) && a.opts.fcond.every((/** @type {any} */ x) => x in D.CONDITIONS))) r.add(`state.act[${j}].opts.fcond`, 'состояния эффекта на целях');
     if (a?.opts?.allies !== undefined && !(Array.isArray(a.opts.allies) && a.opts.allies.every((/** @type {any} */ x) => allyIds.has(x)))) r.add(`state.act[${j}].opts.allies`, 'союзники эффекта — из state.allies');
   }
   let concActs = 0;
