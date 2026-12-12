@@ -11,6 +11,7 @@ import { treasure } from './treasure.js';
 import { gearMore } from './gear-more.js';
 import { USE } from './use.js';
 import { CURSE, PROPS } from './special.js';
+import { BUTTONS } from './buttons.js';
 import { campaignItems } from './campaign.js';
 import { MORE } from './more.js';
 
@@ -53,7 +54,8 @@ const withMore = (list) => list.map((it) => {
 const withSpecial = (list) => list.map((it) => {
   const cu = CURSE[it.id];
   const pr = PROPS[it.id];
-  if (!cu && !pr) return it;
+  const bt = BUTTONS[it.id];
+  if (!cu && !pr && !bt) return it;
   const out = { ...it };
   if (cu) {
     if (!it.curse) throw new Error(`special.js: у вещи ${it.id} нет проклятия в базе`);
@@ -67,6 +69,10 @@ const withSpecial = (list) => list.map((it) => {
   if (pr) {
     out.acts = [...(it.acts || []), ...pr.acts];
     if (!out.when) out.when = pr.when || (['staff', 'wand', 'rod', 'weapon'].includes(it.cat) ? 'held' : 'worn');
+  }
+  if (bt) {
+    out.acts = [...(out.acts || []), ...bt.acts];
+    if (!out.when) out.when = bt.when;
   }
   return out;
 });
