@@ -5,6 +5,7 @@ import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
 import { restShort } from './time.js';
+import { boxOf, boxContents, isInside, ownWeight, RIFT } from './load.js';
 function newUid(have, pre) {
     let n = 1;
     for (const u of have) {
@@ -796,3 +797,86 @@ export function lastCharge(c, uid) {
     }
     c.dirty();
 }
+export const PINS_MAX = 6;
+export const PIN_KINDS = ['act', 'spell', 'atk', 'item', 'skill', 'save'];
+export function pinSet(c, cmd) {
+    var _a;
+    if (!PIN_KINDS.includes(cmd.k))
+        c.no('bad', `Закрепить можно: ${PIN_KINDS.join(', ')}`);
+    const id = String((_a = cmd.id) !== null && _a !== void 0 ? _a : '');
+    if (!id)
+        c.no('bad', 'Что закрепить: id');
+    const prefs = { ...(c.h.prefs || {}) };
+    const pins = [...(prefs.pins || [])];
+    const at = pins.findIndex((p) => p.k === cmd.k && p.id === id);
+    if (cmd.on) {
+        if (at >= 0)
+            c.no('same', 'Уже закреплено');
+        if (pins.length >= PINS_MAX)
+            c.no('full', `Наверху уже ${PINS_MAX}: открепите одно, чтобы закрепить это`);
+        pins.push({ k: cmd.k, id });
+    }
+    else {
+        if (at < 0)
+            c.no('none', 'Это не закреплено');
+        pins.splice(at, 1);
+    }
+    if (pins.length)
+        prefs.pins = pins;
+    else
+        delete prefs.pins;
+    if (Object.keys(prefs).length)
+        c.h.prefs = prefs;
+    else
+        delete c.h.prefs;
+    c.emit('pin', { k: cmd.k, id, on: !!cmd.on });
+}
+export function itemPut(c, cmd) {
+    var _a;
+    const it = itemOf(c, cmd.uid);
+    const items = c.h.bag.items;
+    const name = (x) => { var _a, _b, _c; return (_c = (_b = (_a = c.rules.items.get(x.id)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : x.name) !== null && _c !== void 0 ? _c : 'вещь'; };
+    if (cmd.into === undefined) {
+        if (it.in === undefined)
+            c.no('none', 'Вещь и так не во вместилище');
+        const from = items.find((x) => x.uid === it.in);
+        delete it.in;
+        c.emit('item.put', { uid: it.uid, from: from === null || from === void 0 ? void 0 : from.uid });
+        c.dirty();
+        return;
+    }
+    const box = itemOf(c, cmd.into);
+    const cap = boxOf(c.rules, box);
+    if (!cap)
+        c.no('bad', `В «${name(box)}» вещи не кладут. Выбери рюкзак, мешок или сумку`);
+    if (box === it)
+        c.no('bad', 'Вещь в саму себя не положить');
+    if (it.in === box.uid)
+        c.no('same', `Уже лежит в «${name(box)}»`);
+    if (isInside(items, box, it.uid))
+        c.no('bad', `«${name(box)}» сейчас лежит внутри «${name(it)}». Сначала достань её`);
+    if (it.eq !== undefined)
+        c.no('worn', `«${name(it)}» надета или в руках. Сначала сними`, { go: 'item.off' });
+    const riftIn = items.find((x) => RIFT.includes(x.id) && (x === it || isInside(items, x, it.uid)));
+    const riftOut = items.find((x) => RIFT.includes(x.id) && (x === box || isInside(items, box, x.uid)));
+    if (riftIn && riftOut) {
+        const what = riftIn === it ? `«${name(it)}»` : `«${name(it)}» (в ней «${name(riftIn)}»)`;
+        c.no('rift', `Так нельзя: ${what} внутри «${name(riftOut)}» разрывает обе и открывает проход в Астральный план. Положи в обычный рюкзак или мешок`);
+    }
+    const rec = c.rules.items.get(it.id);
+    if (cap.cat && !cap.cat.includes(rec === null || rec === void 0 ? void 0 : rec.cat))
+        c.no('bad', `В «${name(box)}» кладут только ${cap.cat.map((k) => ({ ammo: 'боеприпасы', scroll: 'свитки и карты' })[k] || k).join(', ')}`);
+    const inside = boxContents(c.rules, items, box.uid);
+    const n = (_a = it.n) !== null && _a !== void 0 ? _a : 1;
+    if (cap.n !== undefined && inside.n + n > cap.n)
+        c.no('full', `Не влезет: в «${name(box)}» ${inside.n} из ${cap.n} штук. Положи часть или в другое место`);
+    const lb = ownWeight(c.rules, it) + (boxOf(c.rules, it) && !boxOf(c.rules, it).fixed ? boxContents(c.rules, items, it.uid).lb : 0);
+    if (cap.lb !== undefined && inside.lb + lb > cap.lb + 1e-9) {
+        c.no('full', `Не влезет: в «${name(box)}» уже ${fmtLb(inside.lb)} из ${cap.lb} фунтов, а «${name(it)}» весит ${fmtLb(lb)}. Выложи что-то или положи в другое место`);
+    }
+    const from = it.in;
+    it.in = box.uid;
+    c.emit('item.put', { uid: it.uid, into: box.uid, ...(from !== undefined ? { from } : {}) });
+    c.dirty();
+}
+const fmtLb = (x) => String(Math.round(x * 100) / 100).replace('.', ',');

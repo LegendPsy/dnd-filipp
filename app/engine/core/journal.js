@@ -32,7 +32,7 @@ function bare(hero) {
  * Выполнить команду с записью шага. {t:'undo'} — вернуть героя на шаг назад.
  * env.join — продолжение того же шага (экран сам решает, что нажатие не новое): прошлый герой не пишется.
  * @param {Journal} j @param {any} cmd @param {any} rules
- * @param {{src?: import('./dice.js').Source32, join?: boolean}} [env]
+ * @param {{src?: import('./dice.js').Source32, join?: boolean, now?: number}} [env]
  * @returns {{journal: Journal, events: any[], out: Record<string, any>, no?: any}}
  */
 export function play(j, cmd, rules, env = {}) {

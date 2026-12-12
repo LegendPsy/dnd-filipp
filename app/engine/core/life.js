@@ -5,6 +5,7 @@
 
 import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
+import { addAct } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 
@@ -108,6 +109,11 @@ export function damage(c, cmd) {
   }
   c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res });
   c.out.taken = n;
+  // что сработало из защиты и откуда: экран пишет «Сопротивление огню (Тифлинг): урон вдвое меньше»
+  if (type && (res || (sh.defense.res.includes(type) && sh.defense.vuln.includes(type)))) {
+    const from = (/** @type {string} */ k) => sh.defense.from?.[`${k}.${type}`] || [];
+    c.out.def = res ? { k: res, type, from: from(res) } : { k: 'both', type, from: [...from('res'), ...from('vuln')] };
+  }
   if (n <= 0) return;
 
   // облик зверя: урон сначала зверю; на 0 — свой облик, лишнее переходит герою
@@ -638,4 +644,41 @@ export function endOn(c, trigger) {
     if (a.conc) breakConc(c, trigger);
     else endAct(c, a);
   }
+}
+
+/** Самое длинное название своего эффекта и имени того, кто наложил. */
+const EFF_N_MAX = 60;
+
+/**
+ * eff.add {spell?, n?, by?, slot?}: эффект, который на героя наложил кто-то другой (Благословение от жреца, Щит веры от паладина).
+ * Заклинание из правил меняет цифры листа само (его eff.mods), как своё; эффект без заклинания — только название в «Действует».
+ * Концентрацию держит тот, кто наложил: урон по герою её не проверяет, кончится — игрок нажмёт «Закончить».
+ * Срок пишется словами из заклинания; в бою идёт раундами, вне боя снимает кнопка или продолжительный отдых.
+ * То же заклинание второй раз не складывается (PHB, «Совмещение магических эффектов»): запись заменяется.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function effAdd(c, cmd) {
+  const sp = cmd.spell !== undefined ? c.rules.spells.get(cmd.spell) : undefined;
+  if (cmd.spell !== undefined && !sp) c.no('none', 'Такого заклинания нет в правилах. Впиши эффект своими словами');
+  const n = cmd.n === undefined ? '' : String(cmd.n).trim();
+  const by = cmd.by === undefined ? '' : String(cmd.by).trim();
+  if (!sp && !n) c.no('bad', 'Выбери заклинание или впиши, что на тебя наложили');
+  if (n.length > EFF_N_MAX || by.length > EFF_N_MAX) c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
+  const st = c.st;
+  const others = (st.act || []).filter((/** @type {any} */ a) => a.src === 'other');
+  let id;
+  if (sp) id = `o-${sp.id}`;
+  else {
+    const same = others.find((/** @type {any} */ a) => !a.spell && a.n === n);
+    let k = 1;
+    while (others.some((/** @type {any} */ a) => a.id === `o${k}`)) k++;
+    id = same ? same.id : `o${k}`;
+  }
+  const dur = sp ? (sp.eff?.dur ?? sp.dur) : undefined;
+  const left = dur && dur !== 'inst' && dur !== 'disp' ? dur : undefined;
+  addAct(c, {
+    id, src: 'other', spell: sp?.id, n: sp ? undefined : n, by: by || undefined, left,
+    slot: sp && Number.isInteger(cmd.slot) && cmd.slot > sp.lvl ? cmd.slot : undefined,
+    held: sp && (sp.conc || sp.eff?.conc) ? true : undefined,
+  });
 }

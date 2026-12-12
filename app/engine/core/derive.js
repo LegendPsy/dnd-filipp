@@ -167,6 +167,12 @@ export function derive(hero, rulesIn, opt = {}) {
   const actIds = new Set();
   for (const a of st.act || []) {
     actIds.add(a.id);
+    // эффект, который наложил кто-то другой (Благословение от жреца): всегда на герое, концентрацию держит не он (eff.add)
+    if (a.src === 'other') {
+      const sp = a.spell ? rules.spells.get(a.spell) : undefined;
+      if (sp?.eff) selfEff.push({ a, rec: sp, eff: sp.eff, owner: { kind: 'spell', id: sp.id, n: `${sp.n}${a.by ? ` (${a.by})` : ''}`, slot: a.slot ?? sp.lvl } });
+      continue;
+    }
     if (a.src === 'spell') {
       const sp = rules.spells.get(a.id);
       if (sp?.eff?.id) actIds.add(sp.eff.id);
@@ -1056,7 +1062,16 @@ export function derive(hero, rulesIn, opt = {}) {
     cimm: Object.keys(D.CONDITIONS).filter((c) => flag(`cimm.${c}`)),
     immune: Object.keys(D.TAGS).filter((t) => flag(`immune.${t}`)),
     ignoreRes: DMG.filter((t) => flag(`ignore.res.${t}`)),
+    /** Откуда защита: 'res.fire' → имена источников (раса, умение, вещь, заклинание). Для подсказки «Меня ранили». @type {Record<string, string[]>} */
+    from: {},
   };
+  for (const pre of ['res', 'imm', 'vuln']) {
+    for (const t of /** @type {string[]} */ (/** @type {any} */ (defense)[pre])) {
+      const names = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))]
+        .map((e) => e.src?.n || e.src?.id).filter(Boolean);
+      defense.from[`${pre}.${t}`] = [...new Set(names)];
+    }
+  }
   /** @type {Record<string, boolean>} */
   const no = {};
   for (const a of D.MOD_SLOTS.act || []) if (flag(`no.${a}`)) no[a] = true;

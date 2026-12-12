@@ -1515,7 +1515,7 @@ function spellRec(r, s, ctx) {
         oneOf(r, path + '.where', w, ['fight', 'talk', 'road'], 'где показывать');
     doPart(r, path, s, ctx);
 }
-const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'when', 'mods', 'acts', 'spells', 'base', 'sell', 'curse', 'sp', 'holds'];
+const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'when', 'mods', 'acts', 'spells', 'base', 'sell', 'curse', 'sp', 'holds', 'box'];
 function itemRec(r, x, ctx) {
     var _a;
     const path = `item ${x.id}`;
@@ -1531,6 +1531,17 @@ function itemRec(r, x, ctx) {
         r.add(path + '.qty', 'сколько штук в связке');
     if (x.cat === 'weapon' && !x.weapon && !x.base)
         r.add(path, 'у оружия нет weapon');
+    if (x.box !== undefined && shape(r, path + '.box', x.box, [], ['lb', 'n', 'cat', 'vol', 'fixed'])) {
+        const b = x.box;
+        if (b.lb !== undefined && !(typeof b.lb === 'number' && b.lb > 0))
+            r.add(path + '.box.lb', 'сколько фунтов влезает');
+        if (b.n !== undefined && !(isInt(b.n) && b.n > 0))
+            r.add(path + '.box.n', 'сколько штук влезает');
+        for (const c of b.cat || [])
+            oneOf(r, path + '.box.cat', c, D.ITEM_CATS, 'категория вещи');
+        if (b.lb === undefined && b.n === undefined && !b.vol)
+            r.add(path + '.box', 'вместимость: lb, n или vol');
+    }
     if (x.weapon !== undefined && shape(r, path + '.weapon', x.weapon, ['cat', 'range', 'd', 't', 'props'], ['rng', 'vers', 'ammo'])) {
         const w = x.weapon;
         oneOf(r, path + '.weapon.cat', w.cat, ['simple', 'martial'], 'простое или воинское');
