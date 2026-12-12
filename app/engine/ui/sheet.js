@@ -6,6 +6,7 @@ import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
+import { mountSide } from './side.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
@@ -132,6 +133,9 @@ export function mountSheet(root, opts) {
     grow: () => growSheet(ctx),
     headExtra: () => (opts.onHome ? heroesBtn() : null),
   };
+  // левая шторка «Все броски»: свайп вправо на любом окне
+  const side = mountSide(app, ctx);
+  app.dataset.side = '1';
 
   /** Какая вкладка будет открыта (до перерисовки): ушедшая из-за боя сменяется «Боем». */
   function tabNow() {
@@ -204,7 +208,7 @@ export function mountSheet(root, opts) {
   }
 
   draw();
-  return { redraw: draw, get journal() { return j; } };
+  return { redraw: draw, side, get journal() { return j; } };
 }
 
 /**
