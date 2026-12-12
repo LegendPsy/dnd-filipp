@@ -406,6 +406,14 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ch-q .ab-dot { flex: 1 1 6px; min-width: 6px; border-bottom: 1px dotted var(--c-line-strong); align-self: center; height: 0; margin: 0; }
 .ch-q-v { font: 600 15px/1 var(--f-num); color: var(--c-accent); white-space: nowrap; }
 .ch-q:nth-child(odd):last-child { grid-column: 1 / -1; }
+/* узкие телефоны (Galaxy S8, 360): на Linux шрифт шире — запас по ширине ячейки «Без броска» */
+@media (max-width: 370px) {
+  .ch-qgrid { column-gap: 8px; }
+  .ch-q { gap: 3px; }
+  .ch-q .ab-dot { min-width: 3px; }
+  .ch-q-n { font-size: 12.5px; }
+  .ch-q-v { font-size: 14px; }
+}
 /* языки и владения, характер, «откуда я»: строки «подпись — текст» */
 .ch-pr { display: grid; grid-template-columns: 7.6em minmax(0, 1fr); gap: 6px; font: 400 12.5px/1.28 var(--f-text); }
 .ch-pr-n { color: var(--c-ink-soft); }
