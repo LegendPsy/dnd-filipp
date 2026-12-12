@@ -74,9 +74,12 @@ export function mountSide(app, ctx) {
 
   let open = false;
   const clearOut = () => { result.replaceChildren(); offer.replaceChildren(); float.classList.remove('is-on'); };
+  /** В шторке что-то бросили: лист под ней (вдохновение, ресурсы) перерисуется после закрытия. */
+  let played = false;
   const close = () => {
     if (!open) return;
     open = false;
+    if (played) { played = false; ctx.redraw(); }
     layer.classList.remove('is-open');
     setTimeout(() => { if (!open) { layer.hidden = true; body.replaceChildren(); clearOut(); } }, 260);
   };
@@ -149,6 +152,7 @@ export function mountSide(app, ctx) {
     const roll = (name, cmd, b) => {
       const insp = ctx.ui.insp && !ctx.hero.house?.rules?.insp_any && (cmd.t === 'roll.check' || cmd.t === 'roll.save') ? { insp: true } : {};
       const res = ctx.play({ ...cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp });
+      if (!res.no) played = true;
       if (!res.no && insp.insp) ctx.ui.insp = false;
       clearOut();
       for (const x of body.querySelectorAll('.is-rolled')) x.classList.remove('is-rolled');

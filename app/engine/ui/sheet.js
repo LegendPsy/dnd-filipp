@@ -39,6 +39,8 @@ import { fitLabels } from './tabs/parts.js';
  * @property {boolean} canUndo
  * @property {() => void} grow            шторка «Уровень» (нажатие на имя)
  * @property {() => HTMLElement | null} [headExtra]  кнопка «Герои» для вкладки со своей шапкой («Персонаж»)
+ * @property {{open: () => void, load: () => void, party: any}} [party]  шторка «Партии» для полосы на «Персонаже», если лист связан с сервером
+ * @property {() => void} [afterParty]  шторка «Партии» закрылась
  */
 
 /** Вкладки в порядке Алексея (2026-12-05): Персонаж, Общение, Бой, Инвентарь (с 2026-12-11 «Предметы»), Призванные, Экипировка. */
@@ -49,7 +51,7 @@ import { fitLabels } from './tabs/parts.js';
 // последнее умерло, ушло или призыв кончился — вкладка убирается, открытая сменяется «Боем».
 export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
-  { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk, calm: true },
+  { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
   { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag },
@@ -154,6 +156,9 @@ export function mountSheet(root, opts) {
   app.dataset.side = '1';
   // правая шторка «Партия»: свайп влево на любом окне
   const party = mountParty(app, ctx, opts.party);
+  // «Партия» открывается и полосой на «Персонаже» (вариант Д, 2026-12-12); после закрытия полоса перерисовывается
+  if (opts.party) ctx.party = party;
+  ctx.afterParty = () => { if (tab === 'char') draw(); };
   mountSwipe(app, { left: side, right: party, drawer });
 
   /** Видна ли вкладка: по бою, архиву и призванным. @param {any} t @param {boolean} inFight */

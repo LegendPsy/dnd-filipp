@@ -394,3 +394,55 @@
 .sheet .tray-sum { --f-num: var(--f-win-num); padding: 8px 34px 10px; min-width: 190px; font-family: var(--f-win-text); }
 .sheet .tray-sum-v { font-weight: 700; }
 .sheet .tray-hint { font-family: var(--f-win-text); }
+
+/* ── «Персонаж» и «Отыгрыш», вариант Д (2026-12-12): карточки-списки «подпись … значение» ── */
+.ch-card { background: var(--card-bg); box-shadow: var(--card-shadow); border: 0; border-radius: 10px; padding: 5px 8px 6px; min-width: 0; color: var(--c-ink); text-align: left; flex: none; }
+button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
+.ch-h { margin: 0; font: 700 13px/1.15 var(--f-title); color: var(--c-ink-soft); }
+/* без броска: две колонки, нечётный последний во всю ширину */
+.ch-qgrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; margin-top: 2px; }
+.ch-q { display: flex; align-items: baseline; gap: 4px; min-height: 22px; padding: 0; background: none; border: 0; color: inherit; min-width: 0; }
+.ch-q-n { font: 400 13px/1.2 var(--f-text); white-space: nowrap; }
+.ch-q .ab-dot { flex: 1 1 6px; min-width: 6px; border-bottom: 1px dotted var(--c-line-strong); align-self: center; height: 0; margin: 0; }
+.ch-q-v { font: 600 15px/1 var(--f-num); color: var(--c-accent); white-space: nowrap; }
+.ch-q:nth-child(odd):last-child { grid-column: 1 / -1; }
+/* узкие телефоны (Galaxy S8, 360): на Linux шрифт шире — запас по ширине ячейки «Без броска» */
+@media (max-width: 370px) {
+  .ch-qgrid { column-gap: 8px; }
+  .ch-q { gap: 3px; }
+  .ch-q .ab-dot { min-width: 3px; }
+  .ch-q-n { font-size: 12.5px; }
+  .ch-q-v { font-size: 14px; }
+}
+/* языки и владения, характер, «откуда я»: строки «подпись — текст» */
+.ch-pr { display: grid; grid-template-columns: 7.6em minmax(0, 1fr); gap: 6px; font: 400 12.5px/1.28 var(--f-text); }
+.ch-pr-n { color: var(--c-ink-soft); }
+.ch-pr-v.is-empty, .rp-notes-t.is-empty { font-style: italic; opacity: .75; }
+/* полоса «Партии» */
+.ch-party { flex-direction: row !important; align-items: center; gap: 8px !important; min-height: 38px; }
+.ch-party .ch-h { color: var(--c-accent); flex: none; }
+.ch-party-v { flex: 1; min-width: 0; font: 400 12px/1.25 var(--f-text); color: var(--c-ink-soft); }
+.ch-party-go { font: 600 18px/1 var(--f-text); color: var(--c-accent); }
+.char .res-2 > .res-b { flex: 1 1 0; }
+
+/* «Отыгрыш» */
+.talk.role { display: flex; flex-direction: column; gap: 5px; flex: 1; min-height: 0; }
+.role .tk-top-r { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.rp-or { border: 0; background: none; color: inherit; text-align: left; padding: 2px 0; width: 100%; }
+.rp-origin .ch-pr { grid-template-columns: 6.4em minmax(0, 1fr); }
+.rp-origin .ch-pr-n { color: var(--c-accent); }
+.rp-origin .ch-pr-n, .rp-origin .ch-pr-v { font: 400 12.5px/1.3 var(--f-text); }
+.rp-about .ch-pr { grid-template-columns: 8.6em minmax(0, 1fr); }
+.rp-hrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.rp-hn { font: 400 11px/1.1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
+.rp-btn { justify-content: center; min-height: 40px; }
+.rp-btn-n { font: 700 13px/1.15 var(--f-title); }
+.rp-btn-v { font: 400 11.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
+.rp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: none; }
+.rp-notes { flex: 1 1 auto !important; min-height: 56px; justify-content: flex-start; overflow: hidden; }
+.rp-notes-t { flex: 1; min-height: 0; overflow: hidden; white-space: pre-wrap; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink); }
+.rp-notes-ta { width: 100%; min-height: 40vh; }
+@media (max-height: 700px) and (max-width: 819px) {
+  .ch-q { min-height: 20px; }
+  .ch-pr { font-size: 12px; line-height: 1.22; }
+}

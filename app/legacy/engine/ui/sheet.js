@@ -22,7 +22,7 @@ import { growSheet } from './grow.js';
 import { fitLabels } from './tabs/parts.js';
 export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
-    { id: 'talk', n: 'Общение', icon: 'tab-talk', mount: mountTalk, calm: true },
+    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
     { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag },
@@ -114,6 +114,10 @@ export function mountSheet(root, opts) {
     const side = mountSide(app, ctx);
     app.dataset.side = '1';
     const party = mountParty(app, ctx, opts.party);
+    if (opts.party)
+        ctx.party = party;
+    ctx.afterParty = () => { if (tab === 'char')
+        draw(); };
     mountSwipe(app, { left: side, right: party, drawer });
     const shownTab = (t, inFight) => {
         var _a, _b, _c;

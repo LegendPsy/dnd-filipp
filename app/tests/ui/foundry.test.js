@@ -19,18 +19,13 @@ after(async () => {
   await server?.close();
 });
 
-/** Все 18 навыков на карточках и внутри экрана. @param {import('playwright').Page} page */
-const skillsShown = (page) => page.evaluate(() => {
+/** «Персонаж» с шестью плитками не прокручивается и ничего не уходит за край. @param {import('playwright').Page} page */
+const fits = (page) => page.evaluate(() => {
   /** @type {string[]} */
   const bad = [];
-  const lines = [...document.querySelectorAll('.ab-skl')];
-  if (lines.length !== 18) bad.push(`навыков ${lines.length} из 18`);
-  for (const l of lines) {
-    const card = /** @type {HTMLElement} */ (l.closest('.ab')).getBoundingClientRect();
-    const n = /** @type {HTMLElement} */ (l.querySelector('.ab-skn'));
-    const r = n.getBoundingClientRect();
-    if (r.width < 1 || r.bottom > card.bottom + 0.5 || r.bottom > innerHeight + 0.5) bad.push('не видно: ' + l.textContent);
-    if (n.scrollWidth > n.clientWidth + 1) bad.push('название не влезло: ' + n.textContent);
+  for (const e of document.querySelectorAll('.sheet-pane, .char, .char > *')) {
+    if (e.scrollHeight > e.clientHeight + 1) bad.push('прокрутка: ' + e.className);
+    if (e.getBoundingClientRect().bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
   }
   return bad;
 });
@@ -47,7 +42,7 @@ async function pin(page, names) {
 }
 
 for (const ph of PHONES) {
-  test(`любимое: ${ph.name} — шесть плиток наверху, навыки всё ещё видны, плитка открывает своё`, async () => {
+  test(`любимое: ${ph.name} — шесть плиток наверху, экран не прокручивается, плитка открывает своё`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
@@ -58,7 +53,7 @@ for (const ph of PHONES) {
     await page.waitForTimeout(250);
     assert.equal(await page.locator('.ch-pins .pin:not(.pin-add)').count(), 6);
     await page.waitForTimeout(300);
-    assert.deepEqual(await skillsShown(page), []);
+    assert.deepEqual(await fits(page), []);
     await page.screenshot({ path: join(OUT_DIR, `foundry-pins-${ph.name.replace(/\W+/g, '-')}.png`) });
     // плитка навыка — шторка броска с этим навыком
     await page.locator('.ch-pins .pin[data-pin="skill:stealth"]').click();
@@ -76,7 +71,9 @@ test('история бросков: бросок навыка попадает 
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=char');
   await waitReady(page);
-  await page.locator('.ab[data-ab="dex"]').click();
+  // бросок из закреплённой плитки (на «Персонаже» бросков больше нет): шторка навыка с подсказкой правила
+  await pin(page, ['Скрытность']);
+  await page.locator('.ch-pins .pin[data-pin="skill:stealth"]').click();
   await page.locator('.drawer .roll', { hasText: 'Скрытность' }).click();
   // подсказка правила под бросками
   await page.locator('.drawer .tip-link', { hasText: 'Преимущество и помеха' }).click();

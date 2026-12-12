@@ -47,3 +47,14 @@ test('who.about: отменяется журналом', () => {
   const u = play(r.journal, { t: 'undo' }, rules);
   assert.equal(u.journal.hero.who.about, undefined);
 });
+
+test('who.about: заметки игрока (k = notes) длиннее полей характера, стираются пустым текстом', () => {
+  const a = apply(hero(), { t: 'who.about', k: 'notes', v: 'Трактирщик Орм должен нам 10 зм.\n' + 'я'.repeat(1500) }, rules);
+  assert.equal(a.no, undefined);
+  assert.match(a.hero.who.about.notes, /^Трактирщик Орм/);
+  assert.deepEqual(checkHero(a.hero, rules), []);
+  const long = apply(hero(), { t: 'who.about', k: 'notes', v: 'я'.repeat(3001) }, rules);
+  assert.equal(long.no?.code, 'long');
+  assert.match(String(long.no?.n), /3000/);
+  assert.equal(apply(a.hero, { t: 'who.about', k: 'notes', v: '' }, rules).hero.who.about, undefined);
+});

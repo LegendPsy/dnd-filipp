@@ -23,20 +23,32 @@ const drawer = async (page, title) => {
   await page.locator('.drawer-title', { hasText: title }).waitFor();
   await page.waitForTimeout(300);
 };
-/** Бросить проверку Ловкости. @param {import('playwright').Page} page */
+/**
+ * Бросить проверку Ловкости из левой шторки бросков (на «Персонаже» бросков больше нет, вариант Д 2026-12-12).
+ * Возвращает кубики броска: «к20: 14 (3 не в счёт)». @param {import('playwright').Page} page
+ */
 const rollDex = async (page) => {
-  await page.click('.ab[data-ab="dex"]');
-  await drawer(page, 'Ловкость');
-  await page.locator('.drawer .roll').first().click();
-  await page.locator('.drawer .roll-total').first().waitFor();
-  const t = await page.locator('.drawer-sub').textContent();
-  await page.click('.drawer-close');
-  await page.waitForTimeout(350);
+  await page.evaluate(() => {
+    const t = /** @type {Element} */ (document.elementFromPoint(40, 400));
+    const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: 400 });
+    t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(40)], changedTouches: [at(40)] }));
+    t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(260)] }));
+  });
+  await page.locator('.side-layer.is-open').waitFor();
+  await page.waitForTimeout(300);
+  await page.locator('.side-ab[data-ab="dex"] .side-r.is-check').click();
+  await page.locator('.side-out-d').waitFor();
+  const t = await page.locator('.side-out-d').textContent();
+  await page.mouse.click(385, 30);
+  await page.locator('.side-layer').waitFor({ state: 'hidden' });
+  await page.locator('.tray-layer').waitFor({ state: 'hidden' }).catch(() => {});
   return t || '';
 };
+/** Страница телефона с касаниями. */
+const phonePage = async () => (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })).newPage();
 
 test('правило мастера: вдохновение перебрасывает кубик из журнала', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await phonePage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/');
   await waitReady(page);
@@ -60,7 +72,7 @@ test('правило мастера: вдохновение перебрасыв
 });
 
 test('по книге: «С вдохновением» — следующая проверка с преимуществом', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await phonePage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/');
   await waitReady(page);
@@ -78,8 +90,8 @@ test('по книге: «С вдохновением» — следующая п
   await drawer(page, 'Вдохновение');
   await page.click('.drawer-close');
   await page.waitForTimeout(350);
-  const sub = await rollDex(page);
-  assert.match(sub, /с вдохновением/);
+  const dice = await rollDex(page);
+  assert.match(dice, /не в счёт/, 'с вдохновением два к20');
   assert.equal(await page.locator('.res-b[data-res="insp"] .pip.is-spent').count(), 1, 'вдохновение ушло');
   assert.deepEqual(errors, []);
   await page.close();

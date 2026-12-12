@@ -369,14 +369,20 @@ export function houseSet(c, cmd) {
   c.emit('house', { k: `${kind}.${k}`, on: !!cmd.on });
 }
 
-/** Самое длинное поле характера, в знаках: абзац-другой, а не повесть. */
+/** Самое длинное поле характера, в знаках: абзац-другой, а не повесть. Заметки игрока длиннее. */
 const ABOUT_MAX = 600;
+const NOTES_MAX = 3000;
 
-/** who.about {k, v}: записать поле характера своими словами; пустой текст стирает поле. @param {Ctx} c @param {any} cmd */
+/**
+ * who.about {k, v}: записать поле характера своими словами или заметки игрока (k = 'notes': имена, места, обещания);
+ * пустой текст стирает поле. @param {Ctx} c @param {any} cmd
+ */
 export function whoAbout(c, cmd) {
-  if (!Object.hasOwn(D.ABOUT, cmd.k)) c.no('bad', `Такого поля характера нет. Есть: ${Object.values(D.ABOUT).join(', ')}`);
+  const notes = cmd.k === 'notes';
+  if (!notes && !Object.hasOwn(D.ABOUT, cmd.k)) c.no('bad', `Такого поля характера нет. Есть: ${Object.values(D.ABOUT).join(', ')}, Заметки`);
   const v = String(cmd.v).trim();
-  if (v.length > ABOUT_MAX) c.no('long', `Сократи до ${ABOUT_MAX} знаков: сейчас ${v.length}`);
+  const max = notes ? NOTES_MAX : ABOUT_MAX;
+  if (v.length > max) c.no('long', `Сократи до ${max} знаков: сейчас ${v.length}`);
   const about = { ...(c.h.who.about || {}) };
   if (v) about[cmd.k] = v;
   else delete about[cmd.k];
