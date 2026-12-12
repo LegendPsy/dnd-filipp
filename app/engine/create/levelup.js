@@ -17,6 +17,7 @@ import { makeRules } from '../format/check.js';
 import { walkHero, checkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
+import { campaignOf, campAllows } from './campaign.js';
 
 /** Отчёт пробного прохода формата: ошибки нужны, только чтобы понять, годится ли вариант. */
 class Sink {
@@ -52,8 +53,9 @@ const featOf = (v) => (typeof v === 'string' ? v : v && typeof v === 'object' &&
 export function leveler(rules) {
   const R = rules?.classes instanceof Map ? rules : makeRules(rules);
 
-  /** Запись включена: книга и необязательное правило. @param {any} hero @param {any} rec @param {string} [inherit] */
+  /** Запись включена: книга, необязательное правило, мир героя (hero.camp). @param {any} hero @param {any} rec @param {string} [inherit] */
   const allowed = (hero, rec, inherit) => {
+    if (!campAllows(campaignOf(R, hero.camp), rec, { inherit })) return false;
     const bk = rec?.book || inherit;
     if (Array.isArray(hero.books) && bk && !hero.books.includes(bk)) return false;
     if (rec?.opt && hero.house?.opt?.[rec.opt] !== true) return false;

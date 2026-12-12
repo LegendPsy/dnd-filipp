@@ -30,6 +30,7 @@ import { items } from './items/index.js';
 import { races } from './races/index.js';
 import { feats } from './feats/index.js';
 import { creatures } from './creatures/index.js';
+import { campaigns } from './campaigns.js';
 export function rules2014() {
     return structuredClone({
         edition: '2014',
@@ -44,5 +45,6 @@ export function rules2014() {
         items: [...items, ...vehicleProfs],
         creatures: [...creatures],
         conditions: [...conditions],
+        campaigns: [...campaigns],
     });
 }

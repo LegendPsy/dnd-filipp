@@ -34,7 +34,7 @@ const seq = (vals) => {
  * @param {Array<[string, any, any?]>} steps @param {any} [opt]
  */
 function make(steps, opt) {
-  let d = C.start(opt);
+  let d = C.start({ camp: 'any', ...opt });
   for (const [id, v, dice] of steps) d = id === 'roll' ? C.roll(d, v, seq(dice)) : C.answer(d, id, v);
   const left = C.questions(d).filter((q) => q.need && !q.done).map((q) => q.id);
   assert.deepEqual(left, [], 'все вопросы отвечены');

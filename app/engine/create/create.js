@@ -7,7 +7,7 @@
 //   c.questions(d)            → вопросы по порядку шагов, у каждого варианты, совет, ответ
 //   d = c.answer(d, 'class', 'sorcerer')
 //   d = c.roll(d)             → бросок 4к6 ×6 (один раз; переиграть нельзя)
-//   c.status(d)               → девять шагов: пропущен, готов, что осталось
+//   c.status(d)               → шаги (мир и девять шагов героя): пропущен, готов, что осталось
 //   c.finish(d)               → { hero, problems } — запись для store.createHero
 
 import * as D from '../format/dict.js';
@@ -16,6 +16,7 @@ import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl } from '../format/he
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
+import { campaignOf, campAllows } from './campaign.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
 import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice } from './equip.js';
 
@@ -38,7 +39,7 @@ class Sink {
  *   options: Option[], value: any, rec: any, need: boolean, done: boolean, todo?: string, about?: string, flex?: boolean
  * }} Question
  * @typedef {{
- *   v: 1, books: 'all'|string[], house: any,
+ *   v: 1, books: 'all'|string[], house: any, camp?: string|null,
  *   cls: string|null, sub: string|null, race: string|null, rsub: string|null, bg: string|null,
  *   gen: string|null, base: Record<string, number>|null, rolls: Array<{dice:number[], drop:number, total:number}>|null,
  *   picks0: Record<string, any>, picks1: Record<string, any>,
@@ -86,8 +87,13 @@ export function creator(bundle, opt = {}) {
     return choices.get(d.id)?.c.n || d.id;
   };
 
-  /** Запись включена: книга и необязательное правило. @param {Draft} dr @param {any} rec @param {string} [inherit] */
+  /** Мир героя прячет запись (её нет в выборах вовсе). @param {Draft} dr @param {any} rec @param {string} [inherit] @param {string} [race] */
+  const inCamp = (dr, rec, inherit, race) => campAllows(campaignOf(rules, dr.camp), rec, { inherit, race });
+  const hasCamps = (rules.campaigns?.size || 0) > 1;
+
+  /** Запись включена: книга, необязательное правило, мир героя. @param {Draft} dr @param {any} rec @param {string} [inherit] */
   const allowed = (dr, rec, inherit) => {
+    if (!inCamp(dr, rec, inherit)) return false;
     const bk = rec?.book || inherit;
     if (Array.isArray(dr.books) && bk && !dr.books.includes(bk)) return false;
     if (rec?.opt && dr.house?.opt?.[rec.opt] !== true) return false;
@@ -118,6 +124,7 @@ export function creator(bundle, opt = {}) {
       state: { hp: { cur: 0, temp: 0 } }, bag: { items: [], money: {} },
     };
     if (dr.house && Object.keys(dr.house).length) hero.house = dr.house;
+    if (dr.camp && rules.campaigns?.has(dr.camp)) hero.camp = dr.camp;
     return hero;
   };
 
@@ -195,7 +202,7 @@ export function creator(bundle, opt = {}) {
   const candidates = (dr, d) => {
     const f = d.from;
     if (f.opts) return f.opts.map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
-    if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && (!f.only || f.only.includes(o.id))).map((o) => ({ id: o.id, n: o.n }));
+    if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && (!f.only || f.only.includes(o.id)) && inCamp(dr, o)).map((o) => ({ id: o.id, n: o.n }));
     if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
     if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
     if (f.tools) {
@@ -369,29 +376,36 @@ export function creator(bundle, opt = {}) {
     /** @param {string} step */
     const picksOf = (step) => pickQs.filter((q) => q.step === step);
 
+    // 0 мир: что мастер разрешает (только если в правилах есть миры)
+    if (hasCamps) {
+      push({
+        id: 'camp', step: 'world', kind: 'camp', title: 'Мир или приключение', n: 1, value: dr.camp ?? null, rec: 'any', need: true,
+        options: [...rules.campaigns.values()].map((c) => ({ id: c.id, n: c.n, ok: true })),
+      });
+    }
     // 1 класс
     push({
       id: 'class', step: 'class', kind: 'class', title: 'Класс', n: 1, value: dr.cls, rec: null, need: true,
-      options: [...rules.classes.values()].map((c) => ({ id: c.id, n: c.n, ok: allowed(dr, c) })),
+      options: [...rules.classes.values()].filter((c) => inCamp(dr, c)).map((c) => ({ id: c.id, n: c.n, ok: allowed(dr, c) })),
     });
     qs.push(...picksOf('class'));
     // 2 источник силы (подкласс на 1 уровне)
     if (cls && cls.sub.at === 1) {
       push({
         id: 'sub', step: 'source', kind: 'sub', title: cls.sub.n, n: 1, value: dr.sub, rec: null, need: true,
-        options: [...rules.subclasses.values()].filter((s) => s.cls === cls.id).map((s) => ({ id: s.id, n: s.n, ok: allowed(dr, s) })),
+        options: [...rules.subclasses.values()].filter((s) => s.cls === cls.id && inCamp(dr, s)).map((s) => ({ id: s.id, n: s.n, ok: allowed(dr, s) })),
       });
       qs.push(...picksOf('source'));
     }
     // 3 род
     push({
       id: 'race', step: 'race', kind: 'race', title: 'Раса', n: 1, value: dr.race, rec: null, need: true,
-      options: [...rules.races.values()].map((r) => noFeat({ id: r.id, n: r.n, ok: allowed(dr, r) }, r)),
+      options: [...rules.races.values()].filter((r) => inCamp(dr, r, undefined, r.id)).map((r) => noFeat({ id: r.id, n: r.n, ok: allowed(dr, r) }, r)),
     });
     if (race?.subs?.length) {
       push({
         id: 'race-sub', step: 'race', kind: 'race-sub', title: 'Разновидность', n: 1, value: dr.rsub, rec: null, need: true,
-        options: race.subs.map((/** @type {any} */ s) => ({ id: s.id, n: s.n, ok: allowed(dr, s, race.book) })),
+        options: race.subs.filter((/** @type {any} */ s) => inCamp(dr, s, race.book, race.id)).map((/** @type {any} */ s) => ({ id: s.id, n: s.n, ok: allowed(dr, s, race.book) })),
       });
     }
     const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
@@ -430,7 +444,7 @@ export function creator(bundle, opt = {}) {
     push({
       id: 'bg', step: 'past', kind: 'bg', title: 'Предыстория', n: 1, value: dr.bg,
       rec: qbg && rules.backgrounds.has(qbg) && allowed(dr, rules.backgrounds.get(qbg)) ? qbg : null, need: true,
-      options: [...rules.backgrounds.values()].map((g) => noFeat({ id: g.id, n: g.n, ok: allowed(dr, g) }, g)),
+      options: [...rules.backgrounds.values()].filter((g) => inCamp(dr, g)).map((g) => noFeat({ id: g.id, n: g.n, ok: allowed(dr, g) }, g)),
     });
     qs.push(...picksOf('past'));
     // 6 умения
@@ -490,12 +504,20 @@ export function creator(bundle, opt = {}) {
   };
 
   // ——— ответы ———
-  /** Новый черновик. @param {{books?: 'all'|string[], house?: any}} [o] @returns {Draft} */
+  /** Новый черновик. @param {{books?: 'all'|string[], house?: any, camp?: string}} [o] @returns {Draft} */
   const start = (o = {}) => ({
-    v: 1, books: o.books || 'all', house: o.house || {},
+    v: 1, books: o.books || 'all', house: o.house || {}, camp: o.camp && rules.campaigns?.has(o.camp) ? o.camp : null,
     cls: null, sub: null, race: null, rsub: null, bg: null, gen: null, base: null, rolls: null,
     picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, vibe: null,
   });
+
+  /** Ответ выбора, которого в мире героя нет (черта, заклинание, вариант группы). @param {Draft} dr @param {any} d Due @param {any} id */
+  const hiddenPick = (dr, d, id) => {
+    if (typeof id !== 'string') return false;
+    const f = d.from || {};
+    const rec = f.feats ? rules.feats.get(id) : f.spells ? rules.spells.get(id) : f.grp ? rules.options.get(id) : null;
+    return !!rec && !inCamp(dr, rec);
+  };
 
   /**
    * Убрать ответы, которые после изменения больше не нужны или больше не годятся.
@@ -520,6 +542,11 @@ export function creator(bundle, opt = {}) {
           }
           if (d.from?.feats) {
             const fid = featId(picks[key]) || '';
+            if (hiddenPick(dr, d, fid)) {
+              delete picks[key];
+              changed = true;
+              continue;
+            }
             if (rejected(dr, d, [{ id: fid, value: picks[key] }]).has(fid) && rejected(dr, d, [{ id: fid }]).has(fid)) {
               delete picks[key];
               changed = true;
@@ -527,6 +554,7 @@ export function creator(bundle, opt = {}) {
             continue;
           }
           const bad = rejected(dr, d, asList(picks[key]).map((id) => ({ id })));
+          for (const x of asList(picks[key])) if (hiddenPick(dr, d, x)) bad.add(x);
           const keep = asList(picks[key]).filter((x) => !bad.has(x)).slice(0, d.n);
           if (keep.length !== asList(picks[key]).length) {
             changed = true;
@@ -574,6 +602,28 @@ export function creator(bundle, opt = {}) {
     const dr = structuredClone(d0);
     const none = value === null || value === undefined || value === '';
     switch (id) {
+      case 'camp': {
+        if (!none && !rules.campaigns?.has(value)) throw new Error(`мира «${value}» нет в правилах`);
+        dr.camp = none ? null : value;
+        // то, чего в новом мире нет, снимается: класс, подкласс, раса, разновидность, предыстория
+        const race = dr.race ? rules.races.get(dr.race) : null;
+        if (dr.cls && !inCamp(dr, rules.classes.get(dr.cls))) {
+          dr.cls = null;
+          dr.sub = null;
+          dr.picks1 = {};
+          dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
+        }
+        if (dr.sub && !inCamp(dr, rules.subclasses.get(dr.sub))) dr.sub = null;
+        if (race && !inCamp(dr, race, undefined, race.id)) {
+          dr.race = null;
+          dr.rsub = null;
+        } else if (race && dr.rsub) {
+          const s = race.subs?.find((/** @type {any} */ x) => x.id === dr.rsub);
+          if (s && !inCamp(dr, s, race.book, race.id)) dr.rsub = null;
+        }
+        if (dr.bg && !inCamp(dr, rules.backgrounds.get(dr.bg))) dr.bg = null;
+        break;
+      }
       case 'class':
         if (dr.cls !== value) {
           dr.cls = none ? null : value;
@@ -667,7 +717,7 @@ export function creator(bundle, opt = {}) {
     const cls = dr.cls ? rules.classes.get(dr.cls) : null;
     const steps = STEPS.map((s) => {
       const mine = qs.filter((q) => q.step === s.id);
-      const skip = !!cls && !mine.length && (s.id === 'source' || s.id === 'magic');
+      const skip = (s.id === 'world' && !hasCamps) || (!!cls && !mine.length && (s.id === 'source' || s.id === 'magic'));
       const left = mine.filter((q) => q.need && !q.done);
       return { id: s.id, n: s.n, q: s.q, skip, done: skip || (mine.length > 0 && !left.length), left: left.map((q) => q.id) };
     });

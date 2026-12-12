@@ -420,6 +420,7 @@ export {};
  * @property {Item[]} items
  * @property {Creature[]} creatures
  * @property {Feature[]} conditions
+ * @property {any[]} [campaigns]   миры и приключения для выбора при создании (rules/2014/campaigns.js)
  */
 
 /**
@@ -440,6 +441,7 @@ export {};
  * @property {string} id
  * @property {'2014'} edition
  * @property {string[]|'all'} books
+ * @property {string} [camp]   мир или приключение, выбранное при создании (rules.campaigns): прячет лишнее в выборах
  * @property {{name:string, portrait?:string, align?:string, look?:Record<string,string>, about?:Record<string,string>}} who
  * @property {{
  *   gen: 'buy'|'array'|'roll'|'manual',

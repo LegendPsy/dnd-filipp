@@ -124,6 +124,13 @@ test('создание: покупка очками, бросок один ра�
   await page.goto(url + '?new=1');
   await waitReady(page);
 
+  // первый вопрос — мир: «Не знаю / Общая» сверху и уже стоит советом, миры и приключения группами
+  assert.equal(await kindOf(page), 'camp');
+  assert.equal(await page.locator('.mk-opt').first().getAttribute('data-id'), 'any');
+  assert.equal(await page.locator('.mk-opt[data-id="any"]').evaluate((e) => e.classList.contains('is-on')), true);
+  assert.deepEqual(await page.locator('.mk-group').allTextContents(), ['Миры', 'Приключения']);
+  await next(page);
+
   // «!» у класса открывает описание умений 1 уровня
   await page.locator('.mk-opt[data-id="sorcerer"] .mk-more').click();
   await page.locator('.drawer-layer.is-open').waitFor();
@@ -214,7 +221,7 @@ test('создание: покупка очками, бросок один ра�
   assert.match(await page.locator('.mk-reset').textContent() || '', /ещё раз/);
   assert.equal(await kindOf(page), 'plus');
   await page.locator('.mk-reset').click();
-  assert.equal(await kindOf(page), 'class');
+  assert.equal(await kindOf(page), 'camp', 'заново — снова с выбора мира');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

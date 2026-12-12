@@ -85,6 +85,7 @@
 ```js
 {
   fmt: 1, id, edition: '2014', books: 'all' | ['phb', 'xge', …],
+  camp: 'eberron',         // мир или приключение (rules/2014/campaigns.js); нет или 'any' — видно всё. Только прячет лишнее в выборах
   who: { name, portrait, align, look, about },
   build: {
     gen: 'buy' | 'array' | 'roll' | 'manual', base: { str: 8, … },   // значения до прибавок расы
