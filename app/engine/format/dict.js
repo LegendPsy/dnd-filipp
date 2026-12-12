@@ -706,6 +706,12 @@ export const COMMANDS = {
   // проклятие (И9): curse — сработало или мастер объявил; uncurse — снято (how: spell «Снятие проклятия», wish «Исполнение желаний», dm — мастер)
   'item.curse': { n: 'на вещи проклятие', f: { uid: 'str' } },
   'item.uncurse': { n: 'проклятие снято', f: { uid: 'str', how: 'str?' } },
+  // вместилища (идея 8): положить во вместилище (into — uid рюкзака, сумки хранения) или достать (into нет)
+  'item.put': { n: 'положить во вместилище или достать', f: { uid: 'str', into: 'str?' } },
+  // любимые наверху листа (идея 1): k — act | spell | atk | item | skill | save; on — закрепить или убрать
+  pin: { n: 'закрепить наверху листа', f: { k: 'str', id: 'str', on: 'bool' } },
+  // эффект от другого (идея 4): spell — заклинание из правил (цифры листа меняются сами), n — своими словами, by — кто наложил
+  'eff.add': { n: 'на героя наложили эффект', f: { spell: 'id?', n: 'str?', by: 'str?', slot: 'int?' } },
   'money.add': { n: 'деньги', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
   'form.enter': { n: 'принять облик', f: { creature: 'id', via: 'id' } },
   'form.leave': { n: 'вернуть свой облик', f: {} },
@@ -850,6 +856,9 @@ export const EVENTS = {
   'item.into': { n: 'вещь стала другой', f: { uid: 'str', id: 'id' } },
   'item.curse': { n: 'проклятие вещи сработало', f: { uid: 'str' } },
   'item.uncurse': { n: 'проклятие вещи снято', f: { uid: 'str', how: 'str' } },
+  // into — куда положили, from — откуда достали
+  'item.put': { n: 'вещь переложена', f: { uid: 'str', into: 'str?', from: 'str?' } },
+  pin: { n: 'закреплено наверху листа или убрано', f: { k: 'str', id: 'str', on: 'bool' } },
   money: { n: 'деньги изменились', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
   cost: { n: 'потрачено время хода', f: { what: 'str' } },
   insp: { n: 'вдохновение', f: { n: 'int' } },

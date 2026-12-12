@@ -14,6 +14,7 @@ import { CURSE, PROPS } from './special.js';
 import { BUTTONS } from './buttons.js';
 import { campaignItems } from './campaign.js';
 import { MORE } from './more.js';
+import { BOXES } from './boxes.js';
 
 /**
  * Расходники (этап И8): действия «выпить», «прочесть», «применить» из use.js ложатся на записи вещей. Зелье, свиток или боеприпас,
@@ -77,8 +78,14 @@ const withSpecial = (list) => list.map((it) => {
   return out;
 });
 
+/**
+ * Вместилища (boxes.js): рюкзак, мешок, сумка хранения — поле box, во что можно класть вещи.
+ * @param {any[]} list @returns {any[]}
+ */
+const withBox = (list) => list.map((it) => (BOXES[it.id] ? { ...it, box: BOXES[it.id] } : it));
+
 /** Обычное снаряжение книги игрока (E4) без вещей этапа И. @type {any[]} */
-export const basicItems = withUse([...weapons, ...armor, ...gear, ...tools, ...packs]);
+export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
 
 /** @type {any[]} */
-export const items = withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withMore(magicItems), ...campaignItems]));
+export const items = withBox(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withMore(magicItems), ...campaignItems])));

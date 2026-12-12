@@ -56,6 +56,7 @@ export function durText(s) {
 /** Где лежит запись действующего эффекта: заклинание, умение, вещь, общее действие. @param {any} rules @param {any} a */
 export function actRec(rules, a) {
   if (a.src === 'spell') return rules.spells.get(a.id);
+  if (a.src === 'other') return a.spell ? rules.spells.get(a.spell) : undefined;
   if (a.src === 'basic') return D.BASIC_ACTS.find((x) => x.id === a.id);
   return rules.acts.get(a.id)?.a;
 }
@@ -65,7 +66,7 @@ export function actRec(rules, a) {
 export class Ctx {
   /**
    * @param {any} hero @param {any} rules собранные правила (makeRules)
-   * @param {{src?: import('./dice.js').Source32}} env
+   * @param {{src?: import('./dice.js').Source32, now?: number}} env now — время нажатия (мс) для истории бросков; ядро само часов не смотрит
    */
   constructor(hero, rules, env) {
     this.rules = rules;
@@ -78,6 +79,8 @@ export class Ctx {
     /** @type {Record<string, any>} что экрану знать о результате (броски, выборы) */
     this.out = {};
     this.src = env.src || cryptoSource;
+    /** Когда нажато (мс от экрана): пишется в журнал бросков для истории за сессию. @type {number|undefined} */
+    this.now = Number.isFinite(env.now) ? env.now : undefined;
     /** @type {any} */
     this._sheet = null;
     /** @type {any} */
@@ -182,6 +185,7 @@ export class Ctx {
   /** Записать бросок в журнал героя и выдать событие roll. @param {any} e */
   logRoll(e) {
     e.id = this.nextRollId();
+    if (this.now !== undefined && e.at === undefined) e.at = this.now;
     this.h.log = [...(this.h.log || []), e].slice(-LOG_MAX);
     this.emitRoll(e);
     return e;
@@ -225,6 +229,10 @@ export class Ctx {
       e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod, adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
       d20Total(e);
     }
+    // что бросали — для истории бросков: характеристика и навык
+    const ab = q.ab ?? (q.kind === 'skill' ? D.SKILLS[q.skill || '']?.ab : q.attack?.ab);
+    if (ab) e.ab = ab;
+    if (q.skill) e.skill = q.skill;
     this.endOnRoll();
     return this.logRoll(e);
   }
