@@ -3,7 +3,7 @@
 import { DAMAGE } from '../../format/dict.js';
 import { signed } from '../words.js';
 import { el, btn, say } from './parts.js';
-import { recOf, nameOf, facts, dice, CAT_WORDS, FOCUS_WORDS } from './bag.js';
+import { recOf, nameOf, facts, dice, textBlock, CAT_WORDS, FOCUS_WORDS } from './bag.js';
 import { chargeBlock, takeNote } from './charges.js';
 export const PLACES = {
     main: { n: 'Основная рука' },
@@ -307,8 +307,7 @@ function heldBlock(ctx, it, run, named, again = () => { }) {
     blk.append(facts(ctx, it, rec));
     if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'focus')
         say(blk, FOCUS_WORDS[rec.focus] || '');
-    if (rec === null || rec === void 0 ? void 0 : rec.note)
-        say(blk, rec.note[0].toUpperCase() + rec.note.slice(1) + '.');
+    textBlock(blk, it, rec);
     const chb = chargeBlock(ctx, it, again);
     if (chb)
         blk.append(chb);

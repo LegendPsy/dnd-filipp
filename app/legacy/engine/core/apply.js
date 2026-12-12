@@ -257,6 +257,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     try {
         run(c, cmd);
         foes.foesTidy(c, hero.state);
+        things.itemResTidy(c, hero);
     }
     catch (err) {
         if (err instanceof Refuse)
