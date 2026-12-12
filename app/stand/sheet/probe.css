@@ -93,3 +93,4 @@ button.pb-card { width: 100%; }
 .pb-role.pb-top { gap: 5px; }
 .pb-or .pb-pr-n, .pb-or .pb-pr-v { font: 400 12.5px/1.3 var(--f-text); }
 .pb-peek-s { white-space: nowrap; overflow: hidden; }
+.pb-peek-go { margin-left: auto; }
