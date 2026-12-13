@@ -261,8 +261,11 @@ function spellTile(ctx, x) {
     b.dataset.spell = rec.id;
     const h = el('span', 'mg-sp-h');
     const c = costSign(rec.time);
-    if (c)
-        h.append(c);
+    if (c) {
+        c.classList.add('mg-sp-c');
+        b.classList.add('has-c');
+        b.append(c);
+    }
     h.append(el('b', 'mg-sp-n', rec.n));
     const srcs = ((_a = x.srcs) === null || _a === void 0 ? void 0 : _a.length) ? x.srcs : [sp];
     const marks = el('span', 'mg-sp-m');
