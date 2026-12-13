@@ -46,13 +46,16 @@
 
 /* запас: карточка с камешками и умениями, которые его тратят */
 .mg-pool, .mg-item {
-  display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: calc(var(--r-card) + 2px);
+  display: flex; flex-direction: column; gap: 5px; padding: 6px 7px 7px; border-radius: calc(var(--r-card) + 2px);
   background: var(--side-ab-bg, rgba(255, 255, 255, .045)); border: 1px solid var(--side-ab-line, rgba(239, 231, 216, .10));
 }
 .mg-pool-h, .mg-item-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mg-pool-h b, .mg-item-h b { font: var(--w-title) 15.5px/1.15 var(--f-title); color: var(--c-ink); }
 .mg-item-h { appearance: none; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
-.mg-pool-acts { display: flex; flex-wrap: wrap; gap: 5px; }
+.mg-pool-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+/* умения запаса по два в строку, длинное имя переносится на вторую строку (Алексей 2026-12-13: место не тратить зря) */
+.mg-pool-acts .mg-chip { min-width: 0; min-height: 34px; padding: 3px 8px; gap: 5px; border-radius: var(--r-card); font-size: 12.5px; line-height: 1.12; }
+.mg-pool-acts .mg-chip > span:not(.mg-pips) { flex: 1; min-width: 0; }
 .mg-chip {
   appearance: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 10px;
   border: var(--frame); border-radius: 999px; background: var(--card-bg); color: var(--c-ink); font: 500 13px/1.15 var(--f-text); text-align: left;
@@ -69,14 +72,25 @@
 .mg-act-t small { font: 400 11.5px/1.15 var(--f-text); color: var(--c-ink-soft); }
 .cost-free { background: none; border: 1.5px solid var(--c-ink-soft); border-radius: 50%; box-sizing: border-box; opacity: .7; }
 
-/* плитка заклинания */
+/* плитка заклинания: знак цены и имя в одну строку (Алексей 2026-12-13); вторая строка — только концентрация/ритуал */
+.mg-sps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mg-sp {
-  appearance: none; display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 44px; min-width: 0; padding: 4px 8px;
+  appearance: none; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 34px; min-width: 0; padding: 3px 7px;
   border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); color: var(--c-ink); font: inherit; text-align: left;
 }
-.mg-sp-n { font: 600 13.5px/1.12 var(--f-text); }
-.mg-sp-t { display: flex; align-items: center; gap: 5px; min-width: 0; font: 400 11.5px/1.1 var(--f-text); color: var(--c-ink-soft); }
-.mg-sp-t .mg-pips { margin-left: auto; }
+.mg-sp-h { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.mg-sp-n { flex: 1; min-width: 0; font: 600 13px/1.12 var(--f-text); }
+.mg-sp { position: relative; }
+/* запас заклинания (раз в день и т.п.) — значком в правом верхнем углу плитки, имя не теснит */
+.mg-sp-h .mg-pips { position: absolute; top: 3px; right: 4px; gap: 2px; }
+.mg-sp-h .mg-pips .pip { width: 7px; height: 7px; }
+.mg-sp-t { font: 400 11.5px/1.1 var(--f-text); color: var(--c-ink-soft); padding-left: 16px; }
+/* вариант Б: три колонки, имя до двух строк */
+.mg[data-tile="b"] .mg-sps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mg[data-tile="b"] .mg-sp { padding: 3px 6px; min-height: 38px; }
+.mg[data-tile="b"] .mg-sp-h { gap: 5px; }
+.mg[data-tile="b"] .mg-sp-n { font-size: 12.5px; overflow-wrap: break-word; hyphens: auto; }
+.mg[data-tile="b"] .mg-sp-t { padding-left: 0; font-size: 11px; overflow-wrap: anywhere; }
 
 /* книга: строки потише; ритуал виден сразу */
 .mg-ch-book { color: var(--c-ink-soft); }
@@ -139,7 +153,7 @@
 .mg-lay.is-on { background: var(--mode-on-bg); border: var(--frame-strong); }
 .mg-lay.is-on b::after { content: ' — сейчас'; font: 400 12.5px/1 var(--f-text); color: var(--c-accent); }
 /* «Свободно» вместе с особенностями: умения в две колонки, особенности чуть плотнее */
-.mg-acts2 .mg-act { min-height: 44px; gap: 6px; padding: 3px 8px; }
+.mg-acts2 .mg-act { min-height: 36px; gap: 6px; padding: 3px 8px; }
 .mg-acts2 .mg-act-t b { font-size: 13px; line-height: 1.12; }
 .mg-page:has(.mg-acts2) .mg-chips { gap: 5px; }
 .mg-page:has(.mg-acts2) .mg-ft { min-height: 32px; padding: 3px 10px; font-size: 12.5px; }

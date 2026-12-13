@@ -79,11 +79,11 @@ export function magicOf(ctx) {
   // запас — счётчик, который тратят несколько умений (единицы чародейства, ци); у самого умения его нет
   const own = new Set(acts.map((a) => a.res || a.id));
   const spellRes = new Set((s.spells || []).map((/** @type {any} */ x) => x.res).filter(Boolean));
-  /** @type {Map<string, {id: string, n: string, left: number, max: number, acts: any[], src?: string}>} */
+  /** @type {Map<string, {id: string, n: string, left: number, max: number, acts: any[], src?: string, cls?: string}>} */
   const pools = new Map();
   for (const [id, r] of Object.entries(s.res || {})) {
     if (own.has(id) || spellRes.has(id)) continue;
-    pools.set(id, { id, n: r.n || r.src?.n || id, left: r.left, max: r.max, acts: [], src: r.src?.id });
+    pools.set(id, { id, n: r.n || r.src?.n || id, left: r.left, max: r.max, acts: [], src: r.src?.id, cls: r.src?.cls });
   }
   /** @type {any[]} */
   const solo = [];
@@ -102,7 +102,12 @@ export function magicOf(ctx) {
     const kin = [...pools.values()].find((p) => p.src && p.src === a.src?.id);
     if (pay) pools.get(pay.res)?.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null });
     else if (kin) kin.acts.push({ a, price: null });
-    else solo.push(a);
+    else {
+      // умение того же класса со своим счётчиком — в тот же блок, со своими камешками (Алексей 2026-12-13: Поток хаоса рядом с умениями чародея)
+      const mate = a.src?.cls && [...pools.values()].find((p) => p.cls === a.src.cls);
+      if (mate) mate.acts.push({ a, price: null, own: true });
+      else solo.push(a);
+    }
   }
   // заклинания: одно заклинание — одна плитка (у расы и класса может совпасть)
   /** @type {Map<string, {rec: any, sp: any}>} */
@@ -124,6 +129,8 @@ export function magicOf(ctx) {
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
   const feats = (s.feats || []).filter((/** @type {any} */ f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
+  // свои счётчики — в конце блока, после умений, которые тратят запас
+  for (const p of pools.values()) p.acts.sort((x, y) => Number(!!x.own) - Number(!!y.own));
   const out = {
     pools: [...pools.values()], solo, items: [...items.values()], book, feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
@@ -157,7 +164,7 @@ function byKind(ctx, m) {
   const out = [];
   const actGroups = [];
   for (const p of m.pools) actGroups.push({ grid: 'mg-one', tiles: [poolCard(ctx, p)] });
-  if (m.solo.length) actGroups.push({ grid: 'mg-one', tiles: m.solo.map((a) => actRow(ctx, a)) });
+  if (m.solo.length) actGroups.push({ grid: 'mg-two mg-acts2', tiles: m.solo.map((a) => actRow(ctx, a)) });
   if (actGroups.length) out.push({ key: 'acts', title: 'Умения', tab: 'Умения', kind: 'acts', groups: actGroups });
   if (m.spells.length) out.push({ key: 'spells', title: 'Заклинания', tab: 'Заклинания', kind: 'spells', groups: circleGroups(ctx, m, m.spells) });
   if (m.book.length) out.push(bookSection(ctx, m));
@@ -183,7 +190,7 @@ function byCost(ctx, m) {
     /** @type {Group[]} */
     const groups = [];
     // «Свободно» с особенностями плотнее: умения в две колонки, чтобы и монах 20 уровня поместился на один лист
-    if (ac.length) groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: c === 'free' && feats.length ? 'mg-two mg-acts2' : 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
+    if (ac.length) groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: 'mg-two mg-acts2', tiles: ac.map((a) => actRow(ctx, a, true)) });
     groups.push(...circleGroups(ctx, m, sp));
     if (feats.length) groups.push({ head: () => el('div', 'mg-ch', 'Особенности — работают сами'), grid: 'mg-chips', tiles: feats.map((f) => featChip(ctx, f)) });
     out.push({ key: c, title: T[c], tab: TAB[c], kind: 'cost', groups });
@@ -227,7 +234,7 @@ function circleGroups(ctx, m, list) {
         else if (!lvl) h.append(el('small', '', 'без ячеек'));
         return h;
       },
-      grid: 'mg-two', tab: lvl ? roman(lvl) : 'Заговоры',
+      grid: 'mg-sps', tab: lvl ? roman(lvl) : 'Заговоры',
       tiles: list.filter((x) => x.rec.lvl === lvl).map((x) => spellTile(ctx, x)),
     });
   }
@@ -242,13 +249,15 @@ function poolCard(ctx, p) {
   card.append(h);
   if (p.acts.length) {
     const list = el('div', 'mg-pool-acts');
-    for (const { a, price } of p.acts) {
+    for (const { a, price, own } of p.acts) {
       const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }));
       b.dataset.act = a.id;
       const c = costSign(a.cost);
       if (c) b.append(c);
       b.append(el('span', '', actLabel(a)));
       if (price) b.append(el('em', '', String(price)));
+      const r = own ? ctx.sheet.res?.[a.res || a.id] : null;
+      if (r) { b.classList.add('is-own'); b.append(pips(r.left, r.max)); }
       list.append(b);
     }
     card.append(list);
@@ -277,18 +286,20 @@ function spellTile(ctx, x) {
   const { rec, sp } = x;
   const b = btn('mg-sp', () => openPinned(ctx, { k: 'spell', id: rec.id }));
   b.dataset.spell = rec.id;
-  b.append(el('b', 'mg-sp-n', rec.n));
-  const tags = el('span', 'mg-sp-t');
+  // знак цены и имя одной строкой; вторая строка — только если есть что сказать (концентрация, ритуал)
+  const h = el('span', 'mg-sp-h');
   const c = costSign(rec.time);
-  if (c) tags.append(c);
+  if (c) h.append(c);
+  h.append(el('b', 'mg-sp-n', rec.n));
+  const r = sp.res ? ctx.sheet.res?.[sp.res] : null;
+  if (r) h.append(pips(r.left, r.max));
+  b.append(h);
   const words = [];
+  if (!c) words.push(spellFacts(rec).time || '');
   if (rec.conc) words.push('концентрация');
   if (rec.ritual) words.push('ритуал');
-  if (!c) words.unshift(spellFacts(rec).time || '');
-  tags.append(el('span', '', words.filter(Boolean).join(' · ')));
-  const r = sp.res ? ctx.sheet.res?.[sp.res] : null;
-  if (r) tags.append(pips(r.left, r.max));
-  b.append(tags);
+  const w = words.filter(Boolean).join(' · ');
+  if (w) b.append(el('span', 'mg-sp-t', w));
   return b;
 }
 
