@@ -62,6 +62,8 @@ for (const ph of PHONES) {
     }
     await page.mouse.up();
     await page.locator('.tray-sum.is-shown').waitFor({ timeout: 15000 });
+    // итог виден, рука раскладывает кубики к их строкам: ждём, пока все лягут на места
+    await page.waitForFunction(() => !(/** @type {any} */ (window).APP_TRAY.busy), null, { timeout: 8000 });
     const lay = await trayDice(page);
     assert.ok(lay.every((/** @type {any} */ d) => d.state === 'rest'), 'кубики легли');
     assert.ok(lay.every((/** @type {any} */ d) => d.shown === d.value), 'видна грань с числом ядра: ' + JSON.stringify(lay));
@@ -115,6 +117,8 @@ test('окно бросков: нажатие без смахивания — р
   });
   await page.locator('.tray-cv').click();
   await page.locator('.tray-sum.is-shown').waitFor({ timeout: 15000 });
+  // итог виден, рука раскладывает кубики к их строкам: ждём, пока все лягут на места
+  await page.waitForFunction(() => !(/** @type {any} */ (window).APP_TRAY.busy), null, { timeout: 8000 });
   const seen = await page.evaluate(() => /** @type {any} */ (window).seen);
   assert.ok(seen.z > 80, 'кубик подпрыгнул: ' + JSON.stringify(seen));
   assert.ok(seen.shake < -1, 'доска вздрогнула: ' + JSON.stringify(seen));
@@ -210,6 +214,97 @@ test('лоток: тяжесть удара по виду кубика — к20 
   // к4: подпрыгнул, ни дрожи, ни пыли
   const d4 = await toss(4);
   assert.ok(d4.z > 60 && d4.peak === 0 && d4.dust === 0 && d4.shown === 1, 'к4: ' + JSON.stringify(d4));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('лоток: каждый кубик ложится слева от своей строки итога (4 атаки, урон 4к6); строка не ломается по словам', async () => {
+  const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk');
+  await waitReady(page);
+  const A = (/** @type {number} */ v) => ({ t: 'roll', kind: 'attack', total: v + 7, mod: 7, dice: [{ d: 20, v }] });
+  const D = (/** @type {number[]} */ vs) => ({ t: 'roll', kind: 'dmg', total: vs.reduce((a, b) => a + b, 0), mod: 0, dice: vs.map((v) => ({ d: 6, v })) });
+  for (const events of [[A(20), A(12), A(12), A(10)], [D([1, 1, 4, 2]), D([1, 1]), D([2, 4]), D([6, 6, 5, 4, 3, 2, 1, 6])]]) {
+    await page.evaluate((ev) => /** @type {any} */ (window).APP_TRAY_WIN.show(ev), events);
+    await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.dice.every((/** @type {any} */ d) => d.state === 'hand'), null, { timeout: 8000 });
+    await page.locator('.tray-cv').click();
+    await page.locator('.tray-sum.is-shown').waitFor({ timeout: 15000 });
+    await page.waitForFunction(() => !(/** @type {any} */ (window).APP_TRAY.busy), null, { timeout: 8000 });
+    const got = await page.evaluate(() => {
+      const t = /** @type {any} */ (window).APP_TRAY;
+      const cv = /** @type {HTMLElement} */ (document.querySelector('.tray-cv')).getBoundingClientRect();
+      const rows = [...document.querySelectorAll('.tray-sum-r')].map((r) => {
+        const b = r.getBoundingClientRect();
+        const v = /** @type {HTMLElement} */ (r.querySelector('.tray-sum-v')).getBoundingClientRect();
+        return { x: b.left - cv.left, y0: b.top - cv.top, y1: b.bottom - cv.top, vh: v.height, right: b.right - cv.left };
+      });
+      return { rows, dice: t.dice.map((/** @type {any} */ d, /** @type {number} */ i) => ({ ...d, s: t.screenOf(i) })), w: cv.width };
+    });
+    let k = 0;
+    events.forEach((e, i) => {
+      const row = got.rows[i];
+      for (let n = 0; n < e.dice.length; n++, k++) {
+        const d = got.dice[k];
+        assert.equal(d.shown, d.value, 'грань та же: ' + JSON.stringify(d));
+        assert.ok(d.s[0] < row.x, `кубик ${k} слева от строки ${i}: ${JSON.stringify([d.s, row])}`);
+        assert.ok(d.s[0] > row.x - got.w * 0.6, `кубик ${k} рядом со строкой ${i}`);
+      }
+      // строки одной высоты по рядам кубиков; число и подпись не уходят за борт
+      assert.ok(row.right <= got.w, 'строка в лотке: ' + JSON.stringify(row));
+    });
+    // кубики одной строки стоят между её соседками по высоте
+    k = 0;
+    events.forEach((e, i) => {
+      const ys = got.dice.slice(k, k + e.dice.length).map((/** @type {any} */ d) => d.s[1]);
+      k += e.dice.length;
+      const mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const rc = (got.rows[i].y0 + got.rows[i].y1) / 2;
+      assert.ok(Math.abs(mid - rc) < 30, `кубики строки ${i} на её высоте: ${mid} / ${rc}`);
+    });
+    // подпись «к20: 20 + 7» одной строкой
+    const lines = await page.evaluate(() => [...document.querySelectorAll('.tray-sum-d')].map((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight || '16'))));
+    assert.ok(lines.slice(0, 3).every((n) => n <= 1), 'подпись не ломается: ' + lines);
+    await page.screenshot({ path: join(OUT_DIR, `tray-rows-${events.length}-${k}.png`) });
+    await page.mouse.click(5, 5);
+    await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.tray-layer')).hidden);
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('лоток: горсть, прижатая пальцем к борту, сбивается кучкой — кубики не входят друг в друга', async () => {
+  const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk');
+  await waitReady(page);
+  const vs = [1, 2, 3, 4, 5, 6, 1, 2, 3, 4];
+  await page.evaluate((v) => /** @type {any} */ (window).APP_TRAY_WIN.show([{ t: 'roll', kind: 'dmg', total: 31, mod: 0, dice: v.map((x) => ({ d: 6, v: x })) }]), vs);
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.dice.every((/** @type {any} */ d) => d.state === 'hand'), null, { timeout: 8000 });
+  const box = /** @type {{x: number, y: number, width: number, height: number}} */ (await page.locator('.tray-cv').boundingBox());
+  const sx = box.x + box.width / 2;
+  const sy = box.y + box.height * 0.74;
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  let worst = Infinity;
+  for (let i = 1; i <= 30; i++) {
+    await page.mouse.move(sx - i * 12, sy + i * 6);
+    await page.waitForTimeout(30);
+    const gap = await page.evaluate(() => {
+      const d = /** @type {any} */ (window).APP_TRAY.dice;
+      let m = Infinity;
+      for (let a = 0; a < d.length; a++) for (let b = a + 1; b < d.length; b++) m = Math.min(m, Math.hypot(d[a].x - d[b].x, d[a].y - d[b].y));
+      return m;
+    });
+    worst = Math.min(worst, gap);
+  }
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(OUT_DIR, 'tray-pile.png') });
+  await page.mouse.up();
+  // к6 здесь ≈ 25 px мира в радиусе: центры ближе 20 px — кубики вошли друг в друга (так было до правки)
+  assert.ok(worst > 20, 'кубики не вошли друг в друга: ближе всего ' + worst.toFixed(1));
   assert.deepEqual(errors, []);
   await ctx.close();
 });
