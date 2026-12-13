@@ -1280,13 +1280,23 @@ export function attack(c, cmd) {
     } else if (c.fight && !ray) {
       const t = st.turn;
       if (row.kind === 'spell') c.spend('action');
-      else if (row.hand === 'off') c.spend('bonus');
-      else if (!t.me) c.spend('reaction');
-      else if ((t.used?.atk || 0) > 0) t.used.atk--;
+      else if (row.hand === 'off') {
+        // бой двумя оружиями: второй рукой — бонусным действием и только после атаки лёгким оружием основной руки
+        if (t.me && !t.used?.twf) {
+          const m = sh.attacks.find((/** @type {any} */ a) => a.twfMain);
+          c.no('twf-first', `Второй рукой бьют бонусным действием после атаки основной рукой. Сначала атакуйте${m ? ` «${m.n}»` : ' оружием основной руки'}`, { go: 'attack' });
+        }
+        c.spend('bonus');
+      } else if (!t.me) c.spend('reaction');
       else {
-        c.spend('action');
-        const per = form ? multiCount(c, form) : sh.attacksPerAction;
-        st.turn.used.atk = per - 1;
+        if ((t.used?.atk || 0) > 0) t.used.atk--;
+        else {
+          c.spend('action');
+          const per = form ? multiCount(c, form) : sh.attacksPerAction;
+          st.turn.used.atk = per - 1;
+        }
+        // атака действием «Атака» лёгким оружием основной руки открывает удар второй рукой
+        if (row.twfMain) st.turn.used.twf = true;
       }
     }
     const adv = [cmd.adv ?? 0];
