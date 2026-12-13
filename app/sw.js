@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '732a04f8b611';
+const VERSION = 'e8ba250619a2';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -87,11 +87,11 @@ const FILES = {
  "engine/fx/status.js": "e85905c2064e54b1",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "bdcece37ddee4898",
+ "engine/shell/loadmap.js": "1c205ee329d6747f",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "dc0a6b50bc486486",
+ "engine/shell/version.js": "4698482b9b915406",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -571,7 +571,7 @@ const FILES = {
  "skins/glass/skin.css": "354901592d4a126a",
  "stand/create/index.html": "dafd02aa1b05c17c",
  "stand/create/main.js": "9ed93d280cc03508",
- "stand/index.html": "31e2b4d183bc0334",
+ "stand/index.html": "a275cae9db574f9b",
  "stand/perf.js": "0e709777c5fac0e9",
  "stand/proba/acid-splash.js": "33b3b93361cc0a61",
  "stand/proba/chalk.js": "31a85e3b45126b66",
@@ -582,9 +582,9 @@ const FILES = {
  "stand/sheet/main.js": "2df4215cc59827e0",
  "stand/sheet/party-fake.js": "c8ce205912bc2f58",
  "stand/sheet/wizard.js": "7abc865667798b36",
- "stand/stand.css": "209d1d0a11267c35",
- "stand/stand.js": "3af97c640ad165de",
- "stand/tray-dmg.js": "0adf214dae19613a",
+ "stand/stand.css": "b79ec1ad52146c27",
+ "stand/stand.js": "e656723103185c09",
+ "stand/tray-dmg.js": "8f65f8fd7fd7adb1",
  "stand/tray3d/index.html": "41c1239074e3aba8",
  "stand/tray3d/main.js": "66d786433468a5c8",
  "texts/markup.js": "4110bda264d3a0fd",

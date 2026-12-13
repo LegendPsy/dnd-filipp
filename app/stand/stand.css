@@ -290,28 +290,13 @@
   .bar { min-height: 46px; }
 }
 
-/* Проба «Кубик урона в лотке»: дно лотка из плиток, холст лотка поверх панели */
+/* Проба «Кубик урона в лотке»: дно лотка гладкое, одним куском, как в окне бросков приложения
+   (тот же цвет, что даёт лампа лотка на дне облика «Стекло»); тени и полосу у бортов рисует холст поверх */
 .board { position: relative; }
 .board.in-tray > .cards, .board.in-tray > .chips { display: none; }
-.tray-floor {
-  position: absolute;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(4, 1fr);
-  gap: 3px;
-  padding: 3px;
-  background: #241f30;
-}
+.tray-floor { position: absolute; display: flex; }
 .tray-floor[hidden] { display: none; }
-.tplate {
-  display: block;
-  min-width: 0;
-  min-height: 0;
-  border-radius: 6px;
-  border: 1px solid rgba(239, 231, 216, 0.08);
-  background: linear-gradient(180deg, #3a334c, #332d44);
-  box-shadow: inset 0 1px 0 rgba(255, 244, 220, 0.05);
-}
+.tplate { display: block; flex: 1; background: rgb(62, 52, 66); }
 .tray3d-cv {
   position: absolute;
   z-index: 5;

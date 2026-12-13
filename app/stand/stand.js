@@ -238,7 +238,7 @@ btnAll.addEventListener('click', () => {
   }
   running = true;
   btnAll.setAttribute('aria-pressed', 'true');
-  const spots = world.bodies.filter((b) => b.kind === 'card' && b.rect.w > 0); // плитки дна лотка спрятаны
+  const spots = world.bodies.filter((b) => b.kind === 'card' && b.rect.w > 0); // дно лотка спрятано
   DAMAGE_ORDER.forEach((k, i) => {
     world.after(i * 1250, () => {
       setKind(k);
