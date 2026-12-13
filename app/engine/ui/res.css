@@ -1,0 +1,32 @@
+/* Знаки ресурсов (Алексей 2026-12-13, выбор «цвет и своя форма»): две семьи — ЦЕНА ХОДА (.cost-*: ромб действие,
+   треугольник бонусное, молния реакция, кольцо свободно; знаки в sheet.css) и ЗАПАСЫ (.rs-*, смысл в engine/ui/res.js).
+   У каждого запаса СВОЯ ФОРМА и СВОЙ ЦВЕТ, ромбом запас не бывает никогда (ромб — только действие).
+   Потрачено — тот же знак тускло. Новый вид запаса: добавить в resKind (res.js) и сюда цвет с формой. */
+:root {
+  --rs-slot: #8fb4ff; --rs-sorc: #c7a0ff; --rs-chaos: #ff92c6; --rs-pool: #efe6d4;
+  --rs-charge: #7ad6a6; --rs-hd: #e8695d; --rs-insp: #ffcf66;
+  --rs-m-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 9.3 1.1 5.4A2.3 2.3 0 0 1 5 2.3a2.3 2.3 0 0 1 3.9 3.1Z'/%3E%3C/svg%3E");
+  --rs-m-flame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .3C6.6 2.8 8.6 4 8.6 6.4a3.6 3.6 0 0 1-7.2 0c0-1.5 1-2.5 1.7-3.5.4 1.2 1 1.7 1.5 1.7C4.2 3.2 4.4 1.7 5 .3Z'/%3E%3C/svg%3E");
+}
+/* ячейка — синяя «ячейка»-прямоугольник */
+.pip.rs-slot { clip-path: none; width: 7px; border-radius: 2px; background: var(--rs-slot); }
+/* единицы чародейства — фиолетовая четырёхлучевая звезда */
+.pip.rs-sorc { clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); background: var(--rs-sorc); }
+/* Поток хаоса — розовая восьмилучевая звезда */
+.pip.rs-chaos { clip-path: polygon(50% 0%, 59% 28%, 85% 15%, 72% 41%, 100% 50%, 72% 59%, 85% 85%, 59% 72%, 50% 100%, 41% 72%, 15% 85%, 28% 59%, 0% 50%, 28% 41%, 15% 15%, 41% 28%); background: var(--rs-chaos); }
+/* прочие запасы умений — светлый кружок */
+.pip.rs-pool { clip-path: none; border-radius: 50%; background: var(--rs-pool); }
+/* заряды вещей — зелёный шестиугольник */
+.pip.rs-charge { clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); background: var(--rs-charge); }
+/* кости хитов — красное сердце, вдохновение — жёлтый огонёк */
+.pip.rs-hd { clip-path: none; background: var(--rs-hd); -webkit-mask: var(--rs-m-heart) center / contain no-repeat; mask: var(--rs-m-heart) center / contain no-repeat; }
+.pip.rs-insp { clip-path: none; background: var(--rs-insp); -webkit-mask: var(--rs-m-flame) center / contain no-repeat; mask: var(--rs-m-flame) center / contain no-repeat; }
+.pip.rs.is-spent { opacity: .26; }
+/* гнездо «можно ячейкой» на плитке заклинания: внутри та же синяя ячейка */
+.mg-mk-slot.is-on { color: var(--rs-slot); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--rs-slot) 50%, transparent)); }
+/* круг заклинания (Алексей 2026-12-13): римская цифра — того же синего цвета и той же подачи, что ячейки:
+   синяя цифра в тонкой синей рамке везде (плитки «Боя», строка ячеек, шапки кругов в шторке, «Отыгрыш») */
+.tk-lvl, .tk-slot b, .skin-glass .talk .tk-lvl, .skin-diary .talk .tk-lvl, .talk .tk-lvl {
+  font: 600 12px/1 var(--f-num); font-style: normal; color: var(--rs-slot);
+  border: 1px solid color-mix(in srgb, var(--rs-slot) 55%, transparent); border-radius: 4px; padding: 2px 4px; flex: none; }
+.mg-ch .tk-lvl { margin-right: -2px; }

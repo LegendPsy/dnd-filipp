@@ -20,6 +20,7 @@ import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign } from './tabs/fight.js';
+import { resKind, resClass } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
@@ -55,7 +56,7 @@ function gearIcon() {
 const spellCost = (rec) => (['action', 'bonus', 'reaction'].includes(rec.time) ? rec.time : 'long');
 
 /** Камешки запаса: до 10 — камешками, больше — числом. @param {number} left @param {number} max @param {string} [kind] */
-function pips(left, max, kind = 'pip-stone') {
+function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
   const box = el('span', 'mg-pips');
   if (max > 10) {
     box.append(el('b', 'mg-num', `${left}`), el('span', 'mg-of', ` из ${max}`));
@@ -214,7 +215,7 @@ function bookSection(ctx, m) {
   const groups = [];
   for (const lvl of [...new Set(m.book.map((b) => b.rec.lvl))]) {
     groups.push({
-      head: () => el('div', 'mg-ch mg-ch-book', `${roman(lvl)} круг`),
+      head: () => { const h = el('div', 'mg-ch mg-ch-book'); h.append(el('i', 'tk-lvl', roman(lvl)), el('span', '', ' круг')); return h; },
       grid: 'mg-two', tab: roman(lvl),
       tiles: m.book.filter((b) => b.rec.lvl === lvl).map((b) => bookRow(ctx, b)),
     });
@@ -231,9 +232,10 @@ function circleGroups(ctx, m, list) {
     groups.push({
       head: () => {
         const h = el('div', 'mg-ch');
-        h.append(el('span', '', lvl ? `${roman(lvl)} круг` : 'Заговоры'));
-        if (lvl && slot) h.append(pips(slot.left, slot.max, 'pip-gem'));
-        else if (lvl && m.pact?.max) h.append(pips(m.pact.left, m.pact.max, 'pip-gem'));
+        if (lvl) h.append(el('i', 'tk-lvl', roman(lvl)));
+        h.append(el('span', '', lvl ? ' круг' : 'Заговоры'));
+        if (lvl && slot) h.append(pips(slot.left, slot.max, 'pip-gem ' + resClass('slot')));
+        else if (lvl && m.pact?.max) h.append(pips(m.pact.left, m.pact.max, 'pip-gem ' + resClass('slot')));
         else if (!lvl) h.append(el('small', '', 'без ячеек'));
         return h;
       },
@@ -248,7 +250,7 @@ function circleGroups(ctx, m, list) {
 function poolCard(ctx, p) {
   const card = el('section', 'mg-pool');
   const h = el('div', 'mg-pool-h');
-  h.append(el('b', '', p.n), pips(p.left, p.max));
+  h.append(el('b', '', p.n), pips(p.left, p.max, 'pip-stone ' + resClass(resKind(p.id))));
   card.append(h);
   if (p.acts.length) {
     const list = el('div', 'mg-pool-acts');
@@ -260,7 +262,7 @@ function poolCard(ctx, p) {
       b.append(el('span', '', actLabel(a)));
       if (price) b.append(el('em', '', String(price)));
       const r = own ? ctx.sheet.res?.[a.res || a.id] : null;
-      if (r) { b.classList.add('is-own'); b.append(pips(r.left, r.max)); }
+      if (r) { b.classList.add('is-own'); b.append(pips(r.left, r.max, 'pip-stone ' + resClass(resKind(a.res || a.id)))); }
       list.append(b);
     }
     card.append(list);
@@ -280,7 +282,7 @@ function actRow(ctx, a, from) {
   if (from && item) t.append(el('small', '', a.src.n));
   b.append(t);
   const r = ctx.sheet.res?.[a.res || a.id];
-  if (r) b.append(pips(r.left, r.max));
+  if (r) b.append(pips(r.left, r.max, 'pip-stone ' + resClass(resKind(a.res || a.id))));
   return b;
 }
 
@@ -332,7 +334,9 @@ function spellTile(ctx, x) {
 }
 
 /** Гнездо с камнем: «можно ячейкой». */
-const SLOT_SIGN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 4.2 15.8 10 10 15.8 4.2 10z" fill="currentColor"/></svg>';
+const SLOT_SIGN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/>'
+  // внутри гнезда — та же ячейка, что в шапке круга (engine/ui/res.css)
+  + '<rect x="7.4" y="5" width="5.2" height="10" rx="1.4" fill="currentColor"/></svg>';
 
 /** Строка книги: имя, ритуал. @param {any} ctx @param {{rec: any}} b @param {boolean} [lvl] показать круг */
 function bookRow(ctx, b, lvl) {
@@ -367,7 +371,7 @@ function itemCard(ctx, x) {
   const card = el('section', 'mg-item');
   const h = btn('mg-item-h', () => itemSheet(ctx, x.uid));
   h.append(el('b', '', x.n));
-  if (x.ch) h.append(pips(x.ch.left, x.ch.max, 'pip-gem'));
+  if (x.ch) h.append(pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')));
   card.append(h);
   const list = el('div', 'mg-pool-acts');
   for (const a of x.acts) {

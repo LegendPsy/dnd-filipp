@@ -172,7 +172,7 @@ export function chargeBlock(ctx, it, again) {
     head.append(el('b', 'ch-n', `Заряды: ${ch.left} из ${ch.max}`));
     const pips = el('span', 'pips ch-pips');
     pips.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < ch.max; i++) { const p = el('i', 'pip pip-gem'); if (i >= ch.left) p.classList.add('is-spent'); pips.append(p); }
+    for (let i = 0; i < ch.max; i++) { const p = el('i', 'pip pip-gem rs rs-charge'); if (i >= ch.left) p.classList.add('is-spent'); pips.append(p); }
     if (ch.max <= 20) head.append(pips);
     box.append(head);
     const on = ch.on ? `Возвращаются ${BACK[ch.on] || ''}${ch.back ? `: ${String(ch.back).replace(/d/g, 'к')}` : ', все'}.` : 'Сами не возвращаются.';

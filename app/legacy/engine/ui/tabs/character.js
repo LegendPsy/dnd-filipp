@@ -13,6 +13,7 @@ import { pinsRow } from '../pins.js';
 import { tipRow } from '../tips.js';
 import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
+import { resKind, resClass } from '../res.js';
 import { Report } from '../../format/check.js';
 export function mountCharacter(pane, ctx) {
     var _a;
@@ -96,7 +97,7 @@ function vitRow(ctx) {
 export function pipsOf(r) {
     const pips = el('div', 'pips');
     for (let i = 0; i < r.max; i++) {
-        const p = el('i', 'pip pip-' + r.pip);
+        const p = el('i', 'pip pip-' + r.pip + ' ' + resClass(resKind(r.id)));
         if (i >= r.left)
             p.classList.add('is-spent');
         pips.append(p);

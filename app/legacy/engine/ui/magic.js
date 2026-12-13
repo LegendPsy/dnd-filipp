@@ -4,6 +4,7 @@ import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign } from './tabs/fight.js';
+import { resKind, resClass } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
@@ -29,7 +30,7 @@ function gearIcon() {
     return svg;
 }
 const spellCost = (rec) => (['action', 'bonus', 'reaction'].includes(rec.time) ? rec.time : 'long');
-function pips(left, max, kind = 'pip-stone') {
+function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
     const box = el('span', 'mg-pips');
     if (max > 10) {
         box.append(el('b', 'mg-num', `${left}`), el('span', 'mg-of', ` из ${max}`));
@@ -179,7 +180,7 @@ function bookSection(ctx, m) {
     const groups = [];
     for (const lvl of [...new Set(m.book.map((b) => b.rec.lvl))]) {
         groups.push({
-            head: () => el('div', 'mg-ch mg-ch-book', `${roman(lvl)} круг`),
+            head: () => { const h = el('div', 'mg-ch mg-ch-book'); h.append(el('i', 'tk-lvl', roman(lvl)), el('span', '', ' круг')); return h; },
             grid: 'mg-two', tab: roman(lvl),
             tiles: m.book.filter((b) => b.rec.lvl === lvl).map((b) => bookRow(ctx, b)),
         });
@@ -194,11 +195,13 @@ function circleGroups(ctx, m, list) {
             head: () => {
                 var _a;
                 const h = el('div', 'mg-ch');
-                h.append(el('span', '', lvl ? `${roman(lvl)} круг` : 'Заговоры'));
+                if (lvl)
+                    h.append(el('i', 'tk-lvl', roman(lvl)));
+                h.append(el('span', '', lvl ? ' круг' : 'Заговоры'));
                 if (lvl && slot)
-                    h.append(pips(slot.left, slot.max, 'pip-gem'));
+                    h.append(pips(slot.left, slot.max, 'pip-gem ' + resClass('slot')));
                 else if (lvl && ((_a = m.pact) === null || _a === void 0 ? void 0 : _a.max))
-                    h.append(pips(m.pact.left, m.pact.max, 'pip-gem'));
+                    h.append(pips(m.pact.left, m.pact.max, 'pip-gem ' + resClass('slot')));
                 else if (!lvl)
                     h.append(el('small', '', 'без ячеек'));
                 return h;
@@ -213,7 +216,7 @@ function poolCard(ctx, p) {
     var _a;
     const card = el('section', 'mg-pool');
     const h = el('div', 'mg-pool-h');
-    h.append(el('b', '', p.n), pips(p.left, p.max));
+    h.append(el('b', '', p.n), pips(p.left, p.max, 'pip-stone ' + resClass(resKind(p.id))));
     card.append(h);
     if (p.acts.length) {
         const list = el('div', 'mg-pool-acts');
@@ -229,7 +232,7 @@ function poolCard(ctx, p) {
             const r = own ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res || a.id] : null;
             if (r) {
                 b.classList.add('is-own');
-                b.append(pips(r.left, r.max));
+                b.append(pips(r.left, r.max, 'pip-stone ' + resClass(resKind(a.res || a.id))));
             }
             list.append(b);
         }
@@ -251,7 +254,7 @@ function actRow(ctx, a, from) {
     b.append(t);
     const r = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res || a.id];
     if (r)
-        b.append(pips(r.left, r.max));
+        b.append(pips(r.left, r.max, 'pip-stone ' + resClass(resKind(a.res || a.id))));
     return b;
 }
 function spellTile(ctx, x) {
@@ -309,7 +312,8 @@ function spellTile(ctx, x) {
         b.append(el('span', 'mg-sp-t', w));
     return b;
 }
-const SLOT_SIGN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 4.2 15.8 10 10 15.8 4.2 10z" fill="currentColor"/></svg>';
+const SLOT_SIGN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/>'
+    + '<rect x="7.4" y="5" width="5.2" height="10" rx="1.4" fill="currentColor"/></svg>';
 function bookRow(ctx, b, lvl) {
     const { rec } = b;
     const row = btn('mg-bk' + (rec.ritual ? ' is-ritual' : ''), () => bookSheet(ctx, rec));
@@ -348,7 +352,7 @@ function itemCard(ctx, x) {
     const h = btn('mg-item-h', () => itemSheet(ctx, x.uid));
     h.append(el('b', '', x.n));
     if (x.ch)
-        h.append(pips(x.ch.left, x.ch.max, 'pip-gem'));
+        h.append(pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')));
     card.append(h);
     const list = el('div', 'mg-pool-acts');
     for (const a of x.acts) {

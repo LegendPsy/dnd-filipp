@@ -1,0 +1,63 @@
+// Знаки ресурсов (Алексей 2026-12-13, «цвет и своя форма»): одинаковые ресурсы — одинаковыми знаками, разные — разными.
+// Ромб — только цена хода «действие»; любой камешок запаса несёт свой вид (rs-*), свою форму и свой цвет.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+before(async () => { server = await startServer(); browser = await launch(); });
+after(async () => { await browser?.close(); await server?.close(); });
+
+/** Камешки на экране: вид, форма, цвет. @param {import('playwright').Page} page */
+const pipsNow = (page) => page.$$eval('.pip', (ps) => ps.filter((p) => p.getClientRects().length).map((p) => {
+  const cs = getComputedStyle(p);
+  return { kind: [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor, r: cs.borderRadius, w: cs.width };
+}));
+const DIAMOND = /polygon\(50% 0(%|px)?, 100% 50%, 50% 100%, 0(%|px)? 50%\)/;
+
+test('знаки ресурсов: у каждого вида запаса своя форма и свой цвет, ромбов среди запасов нет', async () => {
+  const ph = PHONES[1];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=character');
+  await waitReady(page);
+  /** @type {any[]} */ const all = [...await pipsNow(page)];
+  await page.locator('.tab[data-tab="fight"]').click();
+  await page.waitForTimeout(300);
+  all.push(...await pipsNow(page));
+  // правая шторка
+  await page.evaluate(() => {
+    const t = /** @type {Element} */ (document.elementFromPoint(335, 400));
+    const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: 400 });
+    t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(335)], changedTouches: [at(335)] }));
+    t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(115)] }));
+  });
+  await page.locator('.mg-layer.is-open').waitFor();
+  await page.waitForTimeout(400);
+  all.push(...await page.$$eval('.mg .pip', (ps) => ps.map((p) => {
+    const cs = getComputedStyle(p);
+    return { kind: [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor, r: cs.borderRadius, w: cs.width };
+  })));
+  assert.ok(all.length > 10, 'камешки нашлись');
+  const bare = all.filter((p) => !p.kind);
+  assert.equal(bare.length, 0, 'у каждого камешка есть вид запаса');
+  assert.equal(all.filter((p) => DIAMOND.test(p.clip)).length, 0, 'ромбом запас не рисуется — ромб только у действия');
+  // один вид — один облик; разные виды — разный облик (форма+цвет)
+  /** @type {Map<string, string>} */ const look = new Map();
+  for (const p of all) {
+    const l = [p.clip, p.mask, p.bg, p.clip === 'none' ? p.r : ''].join('|'); // размер зависит от места
+    if (look.has(p.kind)) assert.equal(look.get(p.kind), l, `${p.kind} везде одинаковый`);
+    else look.set(p.kind, l);
+  }
+  const kinds = [...look.keys()];
+  assert.ok(['rs-slot', 'rs-sorc', 'rs-chaos'].every((k) => kinds.includes(k)), `видны ячейки, единицы и Поток хаоса: ${kinds}`);
+  assert.equal(new Set(look.values()).size, look.size, 'разные запасы выглядят по-разному');
+  const act = await page.$eval('.cost-action', (e) => getComputedStyle(e).clipPath);
+  assert.match(act, DIAMOND, 'действие — ромб');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

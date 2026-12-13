@@ -2215,7 +2215,7 @@ function moreBlock(ctx) {
             g.append(el('b', '', roman(x.lvl)));
             const pips = el('span', 'pips');
             for (let i = 0; i < x.max; i++) {
-                const p = el('i', 'pip pip-gem');
+                const p = el('i', 'pip pip-gem rs rs-slot');
                 if (i >= x.left)
                     p.classList.add('is-spent');
                 pips.append(p);
