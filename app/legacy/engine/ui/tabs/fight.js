@@ -13,6 +13,7 @@ import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { pinsRow } from '../pins.js';
+import { icon } from '../icons.js';
 import { dmgMark, markHead } from '../marks.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
@@ -90,43 +91,6 @@ export function costSign(cost) {
     s.title = COST_WORDS[cost];
     return s;
 }
-export function turnRow(ctx) {
-    const ts = turnState(ctx);
-    const row = el('div', 'ft-top');
-    const pill = btn('ft-turn', () => turnSheet(ctx));
-    if (!ts) {
-        pill.classList.add('is-idle');
-        const t = el('span', 'ft-turn-t');
-        t.append(el('span', 'ft-turn-n', 'Начать бой'), el('span', 'ft-turn-h', 'бой не идёт'));
-        pill.append(t, el('span', 'ft-turn-go', '›'));
-    }
-    else {
-        pill.classList.toggle('is-me', ts.me);
-        const t = el('span', 'ft-turn-t');
-        t.append(el('span', 'ft-turn-n', ts.round ? `Раунд ${ts.round}` : 'Бой начался'), el('span', 'ft-turn-h', ts.me ? 'ваш ход' : 'ходят другие'));
-        const gems = el('span', 'ft-gems');
-        for (const [k, ok] of ([['action', ts.action], ['bonus', ts.bonus], ['reaction', ts.reaction]])) {
-            const g = el('span', 'ft-gem');
-            g.dataset.gem = k;
-            const sign = (costSign(k));
-            g.append(sign);
-            if (!ok)
-                g.classList.add('is-spent');
-            gems.append(g);
-        }
-        pill.append(t, gems);
-    }
-    const help = btn('ft-ic ft-help', () => helpSheet(ctx));
-    help.setAttribute('aria-label', 'Справка');
-    help.append(el('b', '', '?'));
-    const undo = btn('ft-ic ft-undo', () => undoSheet(ctx));
-    undo.setAttribute('aria-label', 'Отменить последнее');
-    undo.append(el('b', '', '↶'), el('span', '', 'Отменить'));
-    if (!ctx.canUndo)
-        undo.classList.add('is-quiet');
-    row.append(pill, help, undo);
-    return row;
-}
 export function fightHead(ctx) {
     var _a, _b;
     const ts = turnState(ctx);
@@ -143,40 +107,145 @@ export function fightHead(ctx) {
         me.setAttribute('aria-label', `Свои хиты ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}`);
         pic.append(me);
     }
-    const undo = btn('ft-ic ft-undo', () => undoSheet(ctx));
-    undo.setAttribute('aria-label', 'Отменить последнее');
-    if (!ctx.canUndo)
-        undo.classList.add('is-quiet');
-    pic.append(acTile(ctx), undo);
-    const r = el('div', 'ft-head-r');
-    const line = el('div', 'ft-top');
-    const pill = btn('ft-turn', () => turnSheet(ctx));
-    const t = el('span', 'ft-turn-t');
-    if (!ts) {
-        pill.classList.add('is-idle');
-        t.append(el('span', 'ft-turn-n', 'Начать бой'), el('span', 'ft-turn-h', 'бой не идёт'));
-    }
-    else {
-        pill.classList.toggle('is-me', ts.me);
-        t.append(el('span', 'ft-turn-n', ts.round ? `Раунд ${ts.round}` : 'Бой начался'), el('span', 'ft-turn-h', ts.me ? 'ваш ход' : 'ходят другие'));
-    }
-    pill.append(t);
     const help = btn('ft-ic ft-help', () => helpSheet(ctx));
-    help.setAttribute('aria-label', 'Справка');
+    help.setAttribute('aria-label', 'Справка: как устроен бой');
     help.append(el('b', '', '?'));
-    line.append(pill, help);
+    pic.append(acTile(ctx), undoBtn(ctx), help);
+    const r = el('div', 'ft-head-r');
     const gems = el('div', 'ft-gems ft-coins');
+    const prev = ctx.ui.coins || (ctx.ui.coins = {});
     for (const k of ['action', 'bonus', 'reaction']) {
-        const g = btn('ft-gem', () => turnSheet(ctx));
-        g.dataset.gem = k;
-        g.append((costSign(k)));
-        if (ts && !(ts)[k])
-            g.classList.add('is-spent');
+        const back = !!ts && !(ts)[k];
+        const g = coin(prev, k, back, () => turnSheet(ctx), costSign(k), costSign(k));
+        g.setAttribute('aria-label', `${COST_WORDS[k]}: ${back ? 'потрачено' : 'есть'}`);
         gems.append(g);
     }
-    r.append(hpTile(ctx), line, gems);
+    gems.append(turnCoin(ctx, ts, prev));
+    r.append(hpTile(ctx), gems, roundLine(ctx, ts));
     top.append(pic, r);
     return top;
+}
+function coin(prev, k, back, onTap, front, backFace) {
+    const g = btn('ft-gem', onTap);
+    g.dataset.gem = k;
+    const side = back ? 'b' : 'f';
+    if (back)
+        g.classList.add('is-spent');
+    const inner = el('span', 'ft-coin-in');
+    const f = el('span', 'ft-face is-front');
+    const b = el('span', 'ft-face is-back');
+    if (front)
+        f.append(front);
+    if (backFace)
+        b.append(backFace);
+    inner.append(f, b);
+    if (prev[k] && prev[k] !== side)
+        inner.classList.add(back ? 'flip-to-back' : 'flip-to-front');
+    prev[k] = side;
+    g.append(inner);
+    return g;
+}
+function turnCoin(ctx, ts, prev) {
+    const g = coin(prev, 'turn', !!ts && !ts.me, () => turnTap(ctx), icon('tab-fight', 'ft-swords'), hourglass());
+    g.classList.add('ft-turn-coin');
+    if (!ts)
+        g.classList.add('is-idle');
+    else if (ts.me)
+        g.classList.add('is-me');
+    g.setAttribute('aria-label', !ts ? 'Ход: бой не идёт' : ts.me ? 'Ваш ход: нажмите, чтобы закончить' : 'Ожидание: нажмите, когда настанет ваш ход');
+    return g;
+}
+function turnTap(ctx) {
+    const ts = turnState(ctx);
+    if (!ts) {
+        turnSheet(ctx);
+        return;
+    }
+    if (ts.me) {
+        if (offers(ctx.hero, { t: 'turn-end' }, ctx.rules).list.length) {
+            turnSheet(ctx);
+            return;
+        }
+        const r = ctx.play({ t: 'turn.end' });
+        ctx.redraw();
+        if (r.no)
+            turnSheet(ctx, r.no.n);
+        return;
+    }
+    myTurn(ctx);
+}
+function myTurn(ctx) {
+    var _a;
+    const r = ctx.play({ t: 'turn.start' });
+    ctx.redraw();
+    if (r.no) {
+        turnSheet(ctx, r.no.n);
+        return;
+    }
+    const start = offers(ctx.hero, { t: 'turn-start' }, ctx.rules).list.filter((o) => !o.auto);
+    const surge = surgeWords(ctx, (_a = r.out) === null || _a === void 0 ? void 0 : _a.surge);
+    if (start.length || surge)
+        turnSheet(ctx, surge, start.length ? start : undefined);
+}
+function hourglass() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'ft-glass');
+    svg.innerHTML = '<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
+        + '<path d="M6 3h12M6 21h12"/><path d="M7.5 3c0 4.5 4.5 6 4.5 9s-4.5 4.5-4.5 9M16.5 3c0 4.5-4.5 6-4.5 9s4.5 4.5 4.5 9"/></g>'
+        + '<path fill="currentColor" d="M9.6 19.6c.6-1.9 1.6-2.8 2.4-3.3.8.5 1.8 1.4 2.4 3.3z"/>';
+    return svg;
+}
+function undoBtn(ctx) {
+    const b = btn('ft-ic ft-undo', () => {
+        if (!ctx.canUndo) {
+            undoSheet(ctx);
+            return;
+        }
+        const name = stepName(ctx, ctx.lastCmd);
+        const r = ctx.play({ t: 'undo' });
+        ctx.ui.undone = r.no ? '' : name;
+        ctx.redraw();
+        if (r.no)
+            undoSheet(ctx);
+    });
+    b.setAttribute('aria-label', 'Отменить последнее');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+    if (!ctx.canUndo)
+        b.classList.add('is-quiet');
+    return b;
+}
+function roundLine(ctx, ts) {
+    var _a;
+    const line = el('p', 'ft-round');
+    const undone = ctx.ui.undone;
+    ctx.ui.undone = '';
+    let text;
+    if (undone)
+        text = `Отменено: ${undone}`;
+    else if (ts)
+        text = `${ts.round ? `Раунд ${ts.round}` : 'Бой начался'} · ${ts.me ? 'ваш ход' : 'ожидание'}`;
+    else if (((_a = ctx.lastCmd) === null || _a === void 0 ? void 0 : _a.t) === 'fight.end')
+        text = 'Бой закончен · ↶ вернёт';
+    else
+        text = 'Бой: нажмите «Бой» внизу';
+    line.textContent = text;
+    if (ts === null || ts === void 0 ? void 0 : ts.me)
+        line.classList.add('is-me');
+    return line;
+}
+export function toggleFight(ctx) {
+    ctx.drawer.hide();
+    if (turnState(ctx)) {
+        const r = ctx.play({ t: 'fight.end' });
+        ctx.redraw();
+        if (r.no)
+            turnSheet(ctx, r.no.n);
+        return;
+    }
+    myTurn(ctx);
 }
 function turnSheet(ctx, note, after) {
     const ts = turnState(ctx);
@@ -208,8 +277,8 @@ function turnSheet(ctx, note, after) {
                 box.append(b);
             };
             if (!ts) {
-                say(box, 'Когда мастер объявит бой, начните его здесь: лист начнёт считать ход. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
-                go('Начать бой и бросить инициативу', [{ t: 'fight.start' }, { t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx) + ' Назовите это число мастеру. Когда очередь дойдёт до вас, нажмите «Мой ход».');
+                say(box, 'Когда мастер объявит бой, нажмите ещё раз на «Бой» в нижнем ряду: лист начнёт считать ход, вкладка станет красной. Ещё одно нажатие закончит бой.');
+                say(box, 'Кубик инициативы сам не бросается: если бросаете сами, он в левой шторке. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
                 return;
             }
             if (ts.me) {
@@ -225,7 +294,7 @@ function turnSheet(ctx, note, after) {
             }
             if (ts.init === undefined)
                 go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), 'go go-2');
-            go('Бой закончился', [{ t: 'fight.end' }], () => 'Бой закончился. Действующие заклинания идут дальше своим временем.', 'go go-2');
+            box.append(el('p', 'drawer-foot', 'Бой закончился — ещё раз нажмите «Бой» внизу.'));
         },
     });
 }
@@ -248,7 +317,8 @@ function helpSheet(ctx) {
                 legend.append(r);
             }
             box.append(legend);
-            say(box, 'Камень гаснет, когда потрачен. Тусклая карточка всё равно нажимается: шторка скажет, что сделать.');
+            say(box, 'Монета переворачивается стороной «потрачено», когда действие потрачено. Тусклая карточка всё равно нажимается: шторка скажет, что сделать.');
+            say(box, 'Бой начинается и заканчивается нажатием на вкладку «Бой» внизу, когда она уже открыта. Четвёртая монета — ход: горят мечи — ваш ход, нажмите, когда закончили; песочные часы — ходят другие, нажмите, когда очередь дойдёт до вас. «↶» одним нажатием возвращает последний шаг.');
             say(box, 'Атака: «Бросить атаку», назовите число мастеру. Он скажет «попал» или «мимо»; после попадания лист сам предложит, что можно добавить к урону, и бросит урон одним разом.');
             say(box, 'Цели: «+ враг» добавляет цель одним нажатием, по нажатию на неё можно назвать её по-своему. Выбранная цель светится: атаки и метки (Сглаз, Метка охотника) идут по ней. Упала цель — отметьте это в её шторке, метку можно перенести.');
             say(box, 'Хиты: нажмите, чтобы записать урон или лечение. Лист сам проверит концентрацию и спасброски от смерти и скажет, чем можно ответить.');
@@ -257,7 +327,7 @@ function helpSheet(ctx) {
     });
 }
 function stepName(ctx, cmd) {
-    var _a;
+    var _a, _b, _c;
     if (!cmd)
         return 'последний шаг';
     const sp = (id) => { var _a; return (_a = ctx.rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n; };
@@ -272,6 +342,8 @@ function stepName(ctx, cmd) {
         case 'hp.temp': return `временные хиты ${cmd.n}`;
         case 'foe.add': return 'новая цель';
         case 'roll.init': return 'бросок инициативы';
+        case 'turn.start': return ((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.round) === 1 ? 'начало боя' : 'начало хода';
+        case 'fight.end': return 'конец боя';
         case 'roll.death': return 'спасбросок от смерти';
         case 'summon.hurt': return `урон ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
         case 'summon.heal': return `лечение ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
@@ -281,7 +353,7 @@ function stepName(ctx, cmd) {
         case 'summon.turn':
         case 'summon.cond':
         case 'summon.end': return `${COMMANDS[cmd.t].n}: ${sumName(ctx, cmd.uid)}`;
-        default: return ((_a = COMMANDS[cmd.t]) === null || _a === void 0 ? void 0 : _a.n) || 'последний шаг';
+        default: return ((_c = COMMANDS[cmd.t]) === null || _c === void 0 ? void 0 : _c.n) || 'последний шаг';
     }
 }
 const sumName = (ctx, uid) => { var _a; return ((_a = (ctx.sheet.sum || []).find((x) => x.uid === uid)) === null || _a === void 0 ? void 0 : _a.n) || 'призванный'; };
@@ -2096,23 +2168,6 @@ function footRow(ctx) {
     if (rd)
         b.classList.add('is-ready');
     row.append(b);
-    const ts = turnState(ctx);
-    let end = null;
-    if (ts === null || ts === void 0 ? void 0 : ts.me) {
-        const e = end = btn('ft-basic ft-end', () => {
-            if (offers(ctx.hero, { t: 'turn-end' }, ctx.rules).list.length) {
-                turnSheet(ctx);
-                return;
-            }
-            const r = ctx.play({ t: 'turn.end' });
-            ctx.redraw();
-            if (r.no)
-                turnSheet(ctx, r.no.n);
-        });
-        const et = el('span', 'ft-basic-t');
-        et.append(el('span', 'ft-basic-n', 'Закончить ход'));
-        e.append(et);
-    }
     const around = moments(ctx.hero, ctx.rules);
     if (around.length) {
         const m = btn('ft-basic ft-around', () => aroundSheet(ctx));
@@ -2124,8 +2179,6 @@ function footRow(ctx) {
         m.append(mt, el('span', 'ft-basic-more', '›'));
         row.append(m);
     }
-    if (end)
-        row.append(end);
     row.style.setProperty('--ft-foot-n', String(row.children.length));
     if (row.children.length > 1)
         row.classList.add('is-two');

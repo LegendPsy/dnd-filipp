@@ -30,7 +30,7 @@ const overflow = (page) => page.evaluate(() => {
   const bad = [];
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
-  for (const e of document.querySelectorAll('.sheet-pane, .fight, .ft-top, .ft-turn, .ft-vit, .ft-side, .ft-block, .ft-grid, .ft-card, .tab')) {
+  for (const e of document.querySelectorAll('.sheet-pane, .fight, .ft-top, .ft-round, .ft-gem, .ft-vit, .ft-side, .ft-block, .ft-grid, .ft-card, .tab')) {
     if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
@@ -59,10 +59,10 @@ async function open(hero, phone) {
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   };
   const fight = async () => {
-    await page.tap('.ft-turn');
-    await page.tap('.drawer .go:has-text("Начать бой")');
-    await page.tap('.drawer .go:has-text("Мой ход")');
-    await closeDrawer();
+    // с «Призванных»: на «Бой», второе нажатие включает бой и ход, обратно
+    await page.tap('.tab[data-tab="fight"]');
+    await page.tap('.tab[data-tab="fight"]');
+    await page.tap('.tab[data-tab="summon"]');
   };
   return { ctx, page, errors, closeDrawer, fight };
 }

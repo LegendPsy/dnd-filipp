@@ -74,6 +74,10 @@
   background: var(--c-accent);
 }
 
+/* бой идёт: вкладка «Бой» ровно горит красным (без мигания), подпись «В бою» */
+.tab.is-war { color: #ffd9c8; background: linear-gradient(180deg, rgba(196, 58, 40, .55), rgba(120, 28, 20, .45)); box-shadow: inset 0 0 0 1px rgba(255, 140, 110, .7); border-radius: 10px; }
+.tab.is-war::after { background: #ff8a6a; }
+
 /* ── отдача под пальцем (engine/ui/press.js): сжатие сразу, пружина обратно ── */
 .sheet button { transition: transform .32s cubic-bezier(.34, 1.56, .64, 1); }
 .sheet button.is-down { transform: scale(.95); transition: transform .06s ease-out; }
