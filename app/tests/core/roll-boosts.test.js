@@ -124,6 +124,21 @@ test('Указание: +к4 к одной проверке, потом гасн
   assert.ok(!has(c.hero, 'o-guidance'), 'одна проверка — и всё');
 });
 
+test('Вдохновение барда от другого героя: кость к одной атаке, проверке или спасброску, потом гаснет', () => {
+  assert.ok(no(hero(), { t: 'eff.add', gift: 'bardic-inspiration' }).need, 'сначала спросит кость');
+  const h = ok(hero(), { t: 'eff.add', gift: 'bardic-inspiration', die: 8, by: 'Бард' }).hero;
+  const a = h.state.act.find((/** @type {any} */ x) => x.id === 'o-bardic-inspiration');
+  assert.equal(a.n, 'Вдохновение барда (к8)');
+  assert.equal(a.left, '10 min');
+  // вторая кость заменяет первую: у существа только одна
+  const h2 = ok(h, { t: 'eff.add', gift: 'bardic-inspiration', die: 10 }).hero;
+  assert.equal(h2.state.act.filter((/** @type {any} */ x) => x.src === 'other').length, 1);
+  const s = ok(h2, { t: 'roll.save', ab: 'dex' }, [9, 7]);
+  assert.equal(last(s).plus[0].v, 7);
+  assert.equal(last(s).plus[0].d, 10);
+  assert.ok(!has(s.hero, 'o-bardic-inspiration'), 'одна кость — один бросок');
+});
+
 test('Указание на себя: кончается вместе с концентрацией наложившего героя', () => {
   const r = ok(hero(), { t: 'eff.add', spell: 'resistance' });
   const s = ok(r.hero, { t: 'roll.save', ab: 'con' }, [8, 4]);

@@ -89,13 +89,6 @@
 .mg-mk-slot svg { width: 12px; height: 12px; }
 .mg-mk.is-on { color: var(--c-accent); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c-accent) 55%, transparent)); }
 .mg-sp-t { font: 400 11.5px/1.1 var(--f-text); color: var(--c-ink-soft); padding-left: 16px; }
-/* вариант Б: три колонки, имя до двух строк */
-.mg[data-tile="b"] .mg-sps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.mg[data-tile="b"] .mg-sp { padding: 3px 6px; min-height: 38px; }
-.mg[data-tile="b"] .mg-sp-h { gap: 5px; }
-.mg[data-tile="b"] .mg-sp-n { font-size: 12.5px; overflow-wrap: break-word; hyphens: auto; }
-.mg[data-tile="b"] .mg-sp-t { padding-left: 0; font-size: 11px; overflow-wrap: anywhere; }
-
 /* книга: строки потише; ритуал виден сразу */
 .mg-ch-book { color: var(--c-ink-soft); }
 .mg-bk {

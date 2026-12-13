@@ -1,6 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tray.js
 import { createTray3d } from '../body/dice/box3d.js';
+import { drawBoost, drawBoostDone } from './tray-boost.js';
+import { leanOn, hasSensor, mustAsk, askSensor, watchLean } from './lean-sensor.js';
 const KIND = ({
     attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
     init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
@@ -20,7 +22,21 @@ export function mountTray(app, opts = {}) {
     cv.className = 'tray-cv';
     const hint = document.createElement('p');
     hint.className = 'tray-hint';
-    box.append(sum, cv, hint);
+    const stage = document.createElement('div');
+    stage.className = 'tray-stage';
+    stage.append(sum, cv, hint);
+    const zone = document.createElement('section');
+    zone.className = 'tray-zone';
+    zone.setAttribute('aria-label', 'Что можно применить к броску');
+    const foot = document.createElement('div');
+    foot.className = 'tray-foot';
+    const footB = document.createElement('button');
+    footB.type = 'button';
+    footB.className = 'tray-foot-b';
+    foot.append(footB);
+    box.append(stage, zone, foot);
+    if (opts.boost)
+        box.classList.add('has-zone');
     layer.append(dim, box);
     app.append(layer);
     for (const t of ['touchstart', 'touchmove', 'touchend'])
@@ -30,11 +46,51 @@ export function mountTray(app, opts = {}) {
     let open = false;
     let landed = false;
     let turn = 0;
+    let cur = (null);
+    let model = null;
+    let undo = (null);
+    const footSet = (st) => {
+        footB.dataset.st = st;
+        footB.textContent = st === 'close' ? 'Закрыть' : 'Отменить бросок';
+        footB.disabled = st === 'wait' || (st === 'cancel' && !undo);
+    };
+    footB.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (footB.dataset.st === 'close') {
+            close();
+            return;
+        }
+        if (footB.dataset.st !== 'cancel' || !(tray === null || tray === void 0 ? void 0 : tray.holding) || landed)
+            return;
+        const u = undo;
+        undo = null;
+        close();
+        u === null || u === void 0 ? void 0 : u();
+    });
+    let stopLean = () => { };
+    const leanEnd = () => {
+        stopLean();
+        stopLean = () => { };
+        tray === null || tray === void 0 ? void 0 : tray.lean(null);
+    };
+    const leanStart = () => {
+        leanEnd();
+        if (!tray || !leanOn() || !hasSensor())
+            return;
+        const t3 = tray;
+        const go = () => { stopLean = watchLean((g) => t3.lean(g)); };
+        if (mustAsk())
+            askSensor().then((ok) => { if (ok && open && t3.holding)
+                go(); });
+        else
+            go();
+    };
     const close = () => {
         if (!open)
             return;
         open = false;
         turn++;
+        leanEnd();
         layer.classList.remove('is-open');
         setTimeout(() => {
             if (open)
@@ -44,11 +100,35 @@ export function mountTray(app, opts = {}) {
         }, 240);
     };
     dim.addEventListener('click', close);
+    cv.addEventListener('pointerdown', () => { if (open && !landed && (tray === null || tray === void 0 ? void 0 : tray.holding))
+        footSet('wait'); });
     cv.addEventListener('click', () => { if (landed)
         close(); });
     sum.addEventListener('click', () => { if (landed)
         close(); });
-    function show(events) {
+    const applyNow = (change) => {
+        var _a;
+        if (!(tray === null || tray === void 0 ? void 0 : tray.holding) || landed)
+            return 'Кубик уже брошен';
+        const r = (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.apply(cur, change);
+        return (r === null || r === void 0 ? void 0 : r.no) ? r.no.n : undefined;
+    };
+    const drawZone = () => {
+        if (!opts.boost)
+            return;
+        try {
+            model = cur ? opts.boost.model(cur) : null;
+        }
+        catch (_a) {
+            model = null;
+        }
+        drawBoost(zone, model, {
+            apply: (it) => applyNow({ add: it }),
+            drop: (key) => applyNow({ drop: key }),
+            mode: (v) => applyNow({ adv: v }),
+        });
+    };
+    function show(events, spec, cancel) {
         var _a;
         const rolls = events.filter((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
         if (!rolls.length || broken || (globalThis).APP_TRAY_OFF)
@@ -71,8 +151,20 @@ export function mountTray(app, opts = {}) {
             (globalThis).APP_TRAY = tray;
         }
         const t3 = tray;
+        const dice = rolls.flatMap((e) => e.dice.map((d) => ({ sides: d.d, value: d.v })));
+        if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && t3.holding && !landed) {
+            const my = ++turn;
+            cur = spec;
+            drawZone();
+            t3.hold({ dice, keep: true }).done.then((got) => afterLand(my, rolls, got, t3));
+            return;
+        }
         const my = ++turn;
         landed = false;
+        undo = cancel || null;
+        footSet('cancel');
+        cur = spec || null;
+        drawZone();
         sum.replaceChildren();
         sum.classList.remove('is-shown');
         (_a = box.querySelector('.tray-hist')) === null || _a === void 0 ? void 0 : _a.remove();
@@ -83,16 +175,22 @@ export function mountTray(app, opts = {}) {
             requestAnimationFrame(() => requestAnimationFrame(() => { if (open)
                 layer.classList.add('is-open'); }));
         }
-        const dice = rolls.flatMap((e) => e.dice.map((d) => ({ sides: d.d, value: d.v })));
         t3.fit();
-        t3.hold({ dice, ready: true }).done.then((got) => {
-            if (my !== turn || !got.length)
-                return;
-            landed = true;
-            const spots = drawSum(rolls, got, t3);
-            hint.textContent = 'Нажми, чтобы вернуться к листу';
-            t3.place(spots);
-        });
+        t3.hold({ dice, ready: true }).done.then((got) => afterLand(my, rolls, got, t3));
+        leanStart();
+    }
+    function afterLand(my, rolls, got, t3) {
+        if (my !== turn || !got.length)
+            return;
+        landed = true;
+        undo = null;
+        footSet('close');
+        leanEnd();
+        if (opts.boost)
+            drawBoostDone(zone, model);
+        const spots = drawSum(rolls, got, t3);
+        hint.textContent = '';
+        t3.place(spots);
     }
     function drawSum(rolls, got, t3) {
         var _a;
@@ -158,7 +256,7 @@ export function mountTray(app, opts = {}) {
             h.className = 'tray-hist';
             h.textContent = 'История бросков';
             h.addEventListener('click', (ev) => { var _a; ev.stopPropagation(); close(); (_a = opts.history) === null || _a === void 0 ? void 0 : _a.call(opts); });
-            box.append(h);
+            stage.append(h);
         }
         return spots;
     }

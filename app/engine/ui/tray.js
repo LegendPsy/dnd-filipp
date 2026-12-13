@@ -10,6 +10,8 @@
 // между бросками он ничего не рисует. Нет WebGL2 (старый телефон) — окна нет, итог как раньше в строке.
 
 import { createTray3d } from '../body/dice/box3d.js';
+import { drawBoost, drawBoostDone } from './tray-boost.js';
+import { leanOn, hasSensor, mustAsk, askSensor, watchLean } from './lean-sensor.js';
 
 const KIND = /** @type {Record<string, string>} */ ({
   attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
@@ -19,8 +21,12 @@ const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
 
 /**
  * @param {HTMLElement} app корень листа (.sheet)
- * @param {{history?: () => void}} [opts] history — открыть историю бросков (кнопка под итогом)
- * @returns {{show: (events: any[]) => void, close: () => void, readonly isOpen: boolean}}
+ * Снизу лотка (Алексей 2026-12-13: «нижнюю границу лотка сократили примерно на четверть или треть») — зона
+ * «что можно применить к этому броску» (tray-boost.js): пока кубик в руке, умение применяется и бросок идёт
+ * с ним. Пока кубик ждёт броска, наклон телефона катает его по лотку (lean-sensor.js, настройка листа).
+ * @param {{history?: () => void, boost?: {model: (spec: any) => any, apply: (spec: any, change: any) => any}}} [opts]
+ *   history — открыть историю бросков (кнопка под итогом); boost — что применимо к броску и как применить (sheet.js)
+ * @returns {{show: (events: any[], spec?: any, cancel?: () => void) => void, close: () => void, readonly isOpen: boolean}}
  */
 export function mountTray(app, opts = {}) {
   const layer = document.createElement('div');
@@ -36,7 +42,23 @@ export function mountTray(app, opts = {}) {
   cv.className = 'tray-cv';
   const hint = document.createElement('p');
   hint.className = 'tray-hint';
-  box.append(sum, cv, hint);
+  // лоток сверху, зона усилений броска снизу (её нет — лоток во весь экран, как раньше)
+  const stage = document.createElement('div');
+  stage.className = 'tray-stage';
+  stage.append(sum, cv, hint);
+  const zone = document.createElement('section');
+  zone.className = 'tray-zone';
+  zone.setAttribute('aria-label', 'Что можно применить к броску');
+  // внизу всегда одна кнопка (Алексей 2026-12-13): до броска «Отменить бросок» (лист вернётся, как было до нажатия),
+  // когда кубики легли — «Закрыть»; пока горсть летит, кнопка ждёт
+  const foot = document.createElement('div');
+  foot.className = 'tray-foot';
+  const footB = document.createElement('button');
+  footB.type = 'button';
+  footB.className = 'tray-foot-b';
+  foot.append(footB);
+  box.append(stage, zone, foot);
+  if (opts.boost) box.classList.add('has-zone');
   layer.append(dim, box);
   app.append(layer);
   // жесты окна не уходят в лист (шторки, прокрутка)
@@ -48,11 +70,50 @@ export function mountTray(app, opts = {}) {
   let open = false;
   let landed = false;
   let turn = 0;
+  /** бросок в лотке: команда и что к нему применено (sheet.js) */
+  let cur = /** @type {any} */ (null);
+  /** @type {any} */
+  let model = null;
+  /** отменить бросок до броска (sheet.js возвращает журнал к «до нажатия») */
+  let undo = /** @type {null | (() => void)} */ (null);
+  /** @param {'cancel'|'wait'|'close'} st */
+  const footSet = (st) => {
+    footB.dataset.st = st;
+    footB.textContent = st === 'close' ? 'Закрыть' : 'Отменить бросок';
+    footB.disabled = st === 'wait' || (st === 'cancel' && !undo);
+  };
+  footB.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (footB.dataset.st === 'close') { close(); return; }
+    if (footB.dataset.st !== 'cancel' || !tray?.holding || landed) return;
+    const u = undo;
+    undo = null;
+    close();
+    u?.();
+  });
+  /** перестать слушать наклон телефона */
+  let stopLean = () => {};
+  const leanEnd = () => {
+    stopLean();
+    stopLean = () => {};
+    tray?.lean(null);
+  };
+  /** Наклон катает кубик, пока он ждёт броска (настройка «Катать кубик наклоном телефона»). */
+  const leanStart = () => {
+    leanEnd();
+    if (!tray || !leanOn() || !hasSensor()) return;
+    const t3 = tray;
+    const go = () => { stopLean = watchLean((g) => t3.lean(g)); };
+    // iPhone: разрешение спрашивается только по нажатию — лоток открылся нажатием на бросок, это оно
+    if (mustAsk()) askSensor().then((ok) => { if (ok && open && t3.holding) go(); });
+    else go();
+  };
 
   const close = () => {
     if (!open) return;
     open = false;
     turn++;
+    leanEnd();
     layer.classList.remove('is-open');
     // окно закрылось — лоток сброшен сразу: следующее открытие начнётся с готового лотка, без уборки прежних кубиков
     setTimeout(() => {
@@ -63,11 +124,40 @@ export function mountTray(app, opts = {}) {
   };
   // нажатие мимо лотка закрывает; по лотку — только когда кубики легли
   dim.addEventListener('click', close);
+  // палец взял кубик или нажал — бросок пошёл, отменить уже нельзя
+  cv.addEventListener('pointerdown', () => { if (open && !landed && tray?.holding) footSet('wait'); });
   cv.addEventListener('click', () => { if (landed) close(); });
   sum.addEventListener('click', () => { if (landed) close(); });
 
-  /** @param {any[]} events */
-  function show(events) {
+  /**
+   * Что можно применить к броску, пока кубик в руке. change: {add: пункт} | {drop: ключ} | {adv: −1/0/1}.
+   * Возвращает текст отказа или ничего (бросок ушёл заново — show придёт с новой горстью).
+   * @param {any} change
+   */
+  const applyNow = (change) => {
+    if (!tray?.holding || landed) return 'Кубик уже брошен';
+    const r = opts.boost?.apply(cur, change);
+    return r?.no ? r.no.n : undefined;
+  };
+  const drawZone = () => {
+    if (!opts.boost) return;
+    try {
+      model = cur ? opts.boost.model(cur) : null;
+    } catch {
+      model = null;
+    }
+    drawBoost(zone, model, {
+      apply: (it) => applyNow({ add: it }),
+      drop: (key) => applyNow({ drop: key }),
+      mode: (v) => applyNow({ adv: v }),
+    });
+  };
+
+  /**
+   * @param {any[]} events @param {any} [spec] бросок для зоны усилений (sheet.js), повтор — spec.redo
+   * @param {() => void} [cancel] отменить бросок (до броска); при повторе остаётся прежняя
+   */
+  function show(events, spec, cancel) {
     const rolls = events.filter((e) => e.t === 'roll' && e.dice?.length);
     // проверки экранов жмут броски подряд: там окно бросков выключено (tests/helpers/browser.js)
     if (!rolls.length || broken || /** @type {any} */ (globalThis).APP_TRAY_OFF) return;
@@ -90,8 +180,21 @@ export function mountTray(app, opts = {}) {
       /** @type {any} */ (globalThis).APP_TRAY = tray;
     }
     const t3 = tray;
+    const dice = rolls.flatMap((e) => e.dice.map((/** @type {any} */ d) => ({ sides: d.d, value: d.v })));
+    // к ещё не брошенному кубику применили умение: та же горсть, новые числа, лишние/новые кубики рукой
+    if (spec?.redo && open && t3.holding && !landed) {
+      const my = ++turn;
+      cur = spec;
+      drawZone();
+      t3.hold({ dice, keep: true }).done.then((got) => afterLand(my, rolls, got, t3));
+      return;
+    }
     const my = ++turn;
     landed = false;
+    undo = cancel || null;
+    footSet('cancel');
+    cur = spec || null;
+    drawZone();
     sum.replaceChildren();
     sum.classList.remove('is-shown');
     box.querySelector('.tray-hist')?.remove();
@@ -101,17 +204,24 @@ export function mountTray(app, opts = {}) {
       open = true;
       requestAnimationFrame(() => requestAnimationFrame(() => { if (open) layer.classList.add('is-open'); }));
     }
-    const dice = rolls.flatMap((e) => e.dice.map((/** @type {any} */ d) => ({ sides: d.d, value: d.v })));
     // лоток открывается уже готовым: размер холста берётся сразу (слой только что показан),
     // горсть лежит в руке на своём месте с первого кадра
     t3.fit();
-    t3.hold({ dice, ready: true }).done.then((got) => {
-      if (my !== turn || !got.length) return;
-      landed = true;
-      const spots = drawSum(rolls, got, t3);
-      hint.textContent = 'Нажми, чтобы вернуться к листу';
-      t3.place(spots);
-    });
+    t3.hold({ dice, ready: true }).done.then((got) => afterLand(my, rolls, got, t3));
+    leanStart();
+  }
+
+  /** Горсть брошена и легла: итог, кубики к строкам, зона — что было в броске. @param {number} my @param {any[]} rolls @param {any[]} got @param {any} t3 */
+  function afterLand(my, rolls, got, t3) {
+    if (my !== turn || !got.length) return;
+    landed = true;
+    undo = null;
+    footSet('close');
+    leanEnd();
+    if (opts.boost) drawBoostDone(zone, model);
+    const spots = drawSum(rolls, got, t3);
+    hint.textContent = '';
+    t3.place(spots);
   }
 
   /**
@@ -195,7 +305,7 @@ export function mountTray(app, opts = {}) {
       h.className = 'tray-hist';
       h.textContent = 'История бросков';
       h.addEventListener('click', (ev) => { ev.stopPropagation(); close(); opts.history?.(); });
-      box.append(h);
+      stage.append(h);
     }
     return spots;
   }

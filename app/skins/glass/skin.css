@@ -174,7 +174,7 @@
 .skin-glass .fight .ft-turn-coin .ft-face.is-back { background: radial-gradient(circle at 60% 32%, #3d3550, #221d2c 72%); color: #b9a8d6; }
 .skin-glass .fight .ft-end { background: var(--go-bg); color: var(--go-ink); border: 0; }
 .skin-glass .fight .ft-end .ft-basic-n { color: var(--go-ink); }
-.skin-glass .fight .ft-now::before, .skin-glass .fight .ft-basic::before, .skin-glass .fight .ft-around::before, .skin-glass .fight .ft-end::before { background: none; }
+.skin-glass .fight .ft-now::before, .skin-glass .fight .ft-basic::before, .skin-glass .fight .ft-end::before { background: none; }
 
 /* ── «Поле боя» ── */
 .skin-glass .fd-sec-line { background: linear-gradient(90deg, rgba(239, 231, 216, .25), transparent); }

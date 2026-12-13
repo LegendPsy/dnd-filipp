@@ -74,6 +74,19 @@
   background: var(--c-accent);
 }
 
+/* ── порядок вкладок (tab-order.js): удержание — правка, плитки покачиваются только в этом режиме ── */
+.tabbar { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tab { scale: 1; transition: scale .22s cubic-bezier(.3, 1.5, .5, 1); }
+.tabbar.is-edit .tab { animation: tab-wiggle var(--wg-t, .26s) ease-in-out var(--wg-d, 0s) infinite alternate; }
+@keyframes tab-wiggle { from { rotate: -1.8deg; } to { rotate: 1.8deg; } }
+.tab.is-lift { scale: 1.1; filter: brightness(1.18); z-index: 2; }
+.tabbar .tab.is-drag { animation: none; rotate: 0deg; transition: scale .22s cubic-bezier(.3, 1.5, .5, 1); z-index: 3; }
+.tabbar .tab.is-shift { transition: translate .2s cubic-bezier(.3, 1.25, .5, 1), scale .22s ease-out; }
+.tabbar .tab.is-settle { animation: none; transition: translate .21s cubic-bezier(.3, 1.3, .5, 1), scale .21s cubic-bezier(.3, 1.5, .5, 1); z-index: 3; }
+@media (prefers-reduced-motion: reduce) {
+  .tabbar.is-edit .tab { animation: none; outline: 1px dashed var(--c-accent); outline-offset: -3px; }
+}
+
 /* бой идёт: вкладка «Бой» ровно горит красным (без мигания), подпись «В бою» */
 .tab.is-war { color: #ffd9c8; background: linear-gradient(180deg, rgba(196, 58, 40, .55), rgba(120, 28, 20, .45)); box-shadow: inset 0 0 0 1px rgba(255, 140, 110, .7); border-radius: 10px; }
 .tab.is-war::after { background: #ff8a6a; }
@@ -703,6 +716,13 @@ button.mk-cnd {
 .ft-act-t { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .ft-act-t b { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
 .ft-act-t span { font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+/* «На меня наложили»: дар с костью кнопками под названием; урон своей области в «Действует» */
+.ft-gift { flex-wrap: wrap; }
+.ft-gift .ft-types { width: 100%; }
+.ft-zone { display: grid; gap: 6px; padding: 8px 0; border-bottom: var(--frame); font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+/* значок в кнопке низа «Боя» (вместо рисованного ::before облика) */
+.ft-basic-ic { flex: none; width: 24px; height: 24px; color: var(--c-accent); }
+.ft-basic.has-ic::before { display: none; }
 /* шторка «Действия»: группы по цене хода, строка раскрывается описанием и кнопкой */
 .ft-bgroup { margin: 4px 0 6px; }
 .ft-bgroup-h { display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; font: 600 12px/1.2 var(--f-text); letter-spacing: .06em; text-transform: uppercase; color: var(--c-accent); }
@@ -712,6 +732,7 @@ button.mk-cnd {
 .ft-bact-t { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .ft-bact-t b { font: 600 16px/1.2 var(--f-text); color: var(--c-ink); }
 .ft-bact-t span { font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.ft-bact-ic { flex: none; width: 24px; height: 24px; color: var(--c-accent); opacity: .9; }
 .ft-bact-arrow { flex: none; font: 500 18px/1 var(--f-text); color: var(--c-accent); transition: transform .18s ease; }
 .ft-bact.is-open .ft-bact-arrow { transform: rotate(90deg); }
 .ft-bact-b { display: none; padding: 0 0 12px; }
@@ -1040,6 +1061,29 @@ button.mk-cnd {
 }
 .tray-layer.is-open .tray-dim { opacity: 1; }
 .tray-layer.is-open .tray-box { transform: none; opacity: 1; }
+/* лоток сверху; с зоной усилений броска лоток короче на ~30% снизу (Алексей 2026-12-13: «на четверть или на треть») */
+.tray-box { --tb-h: 0px; }
+.tray-box.has-zone { --tb-h: clamp(170px, 30%, 280px); }
+/* кнопка внизу (Отменить бросок / Закрыть) — своей полосой под зоной, лоток выше неё */
+.tray-box { --tb-foot: calc(58px + env(safe-area-inset-bottom)); }
+.tray-stage { position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--tb-h) + var(--tb-foot)); }
+/* под бортом лотка лист не просвечивает (полоса у нижнего края холста) */
+.has-zone > .tray-stage { background: #181220; }
+.tray-foot {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--tb-foot); box-sizing: border-box; z-index: 2;
+  display: flex; align-items: flex-start; justify-content: center; padding: 6px 12px 0; background: #181220;
+}
+.tray-foot-b {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 44px; min-width: min(240px, 70%); padding: 0 22px; border-radius: 999px;
+  border: 1px solid rgba(241, 228, 200, .45); background: rgba(255, 255, 255, .07); color: #f1e4c8;
+  font: 600 15px/1 var(--f-win-text, var(--f-text)); letter-spacing: .01em;
+  transition: opacity .15s ease, transform .08s ease;
+}
+.tray-foot-b:active:not(:disabled) { transform: scale(.97); }
+.tray-foot-b:disabled { opacity: .35; }
+.tray-foot-b[data-st="close"] { border-color: #e9d3a3; background: #e9d3a3; color: #1c1526; }
+@media (prefers-reduced-motion: reduce) { .tray-foot-b { transition: none; } }
 .tray-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
 .tray-sum { position: absolute; z-index: 1; inset: 0; pointer-events: none; visibility: hidden; }
 .tray-sum.is-shown { visibility: visible; pointer-events: auto; }
@@ -1049,7 +1093,63 @@ button.mk-cnd {
 .tray-sum-n { font-size: 14px; }
 .tray-sum-v { font-size: 34px; line-height: 1; }
 .tray-sum-d { font-size: 13px; opacity: .85; white-space: normal; }
-.tray-hint { position: absolute; z-index: 1; left: 0; right: 0; bottom: 34px; pointer-events: none; margin: 0; font-size: 14px; text-align: center; color: #f1e4c8; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.tray-hint { position: absolute; z-index: 1; left: 0; right: 0; bottom: 30px; pointer-events: none; margin: 0; font-size: 14px; text-align: center; color: #f1e4c8; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+
+/* Зона под лотком: что можно применить к этому броску (engine/ui/tray-boost.js). Без бликов и мигания:
+   применённое горит ровно; преимущество зелёное, помеха красная (как в шторке бросков) */
+.tray-zone {
+  position: absolute; left: 0; right: 0; bottom: var(--tb-foot); height: var(--tb-h); box-sizing: border-box; display: none;
+  flex-direction: column; gap: 7px; padding: 10px 12px 6px;
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  color: #f1e4c8; font: 400 13px/1.3 var(--f-win-text, var(--f-text)); background: #181220;
+  border-top: 1px solid rgba(241, 228, 200, .18);
+}
+.has-zone > .tray-zone { display: flex; }
+.tb-calm { margin: auto 0; text-align: center; font-size: 14px; opacity: .85; }
+.tb-note { margin: 0; font-size: 12px; opacity: .7; }
+/* «После броска можно»: тихая ячейка, как пассивные заклинания — затемнённая, пунктир */
+.tb-after { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 6px 9px; border: 1px dashed rgba(239, 231, 216, .24); border-radius: 9px; background: rgba(0, 0, 0, .22); }
+.tb-after-h { margin: 0; font-size: 11.5px; opacity: .65; }
+.tb-after-r { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.tb-after-n { font-size: 13px; opacity: .9; }
+.tb-no { margin: 0; min-height: 0; font-size: 12.5px; color: #f0b9a8; }
+.tb-no:empty { display: none; }
+.tb-mode { display: flex; align-items: center; gap: 5px; flex: none; }
+.tb-mode-l { flex: none; margin: 0 0 -3px; font-size: 11.5px; opacity: .7; }
+.tray-zone .tb-mode-b {
+  appearance: none; flex: 1 1 0; min-width: 0; min-height: 34px; padding: 3px 4px; border: 1px solid rgba(241, 228, 200, .3);
+  border-radius: 8px; background: rgba(255, 255, 255, .04); color: inherit; font: 500 12.5px/1.1 var(--f-win-text, var(--f-text));
+  white-space: nowrap; display: flex; align-items: center; justify-content: center; text-align: center;
+}
+.tray-zone .tb-mode-b.is-on { border-color: rgba(241, 228, 200, .8); background: rgba(241, 228, 200, .14); }
+.tray-zone .tb-mode-b.is-adv.is-on { border-color: #7fc48a; background: rgba(90, 170, 105, .28); }
+.tray-zone .tb-mode-b.is-dis.is-on { border-color: #e08a7c; background: rgba(200, 80, 66, .28); }
+.tb-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tray-zone .tb-item {
+  appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; min-width: 0;
+  padding: 5px 8px; border: 1px solid rgba(241, 228, 200, .35); border-radius: 9px; background: rgba(255, 255, 255, .05);
+  color: inherit; text-align: left; font: inherit;
+}
+.tb-item-t { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; width: 100%; }
+.tb-item-n { min-width: 0; font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+.tb-item-left { flex: none; font-size: 11.5px; opacity: .7; }
+.tb-item-w { font-size: 12px; opacity: .8; }
+/* цена: что потратится (ход, использования, очки, ячейки, заряды, сама вещь) — видно сразу, не мелким серым */
+.tb-item-c { font-size: 11.5px; color: #f0c27a; overflow-wrap: anywhere; }
+.tb-desc-t .tb-desc-c { color: #f0c27a; font-weight: 600; }
+.tray-zone .tb-item.is-on { border-color: #7fc48a; background: rgba(90, 170, 105, .2); }
+.tray-zone.is-desc { gap: 6px; }
+.tb-desc-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex: none; }
+.tb-desc-n { font-size: 15px; font-weight: 600; }
+.tb-desc-w { font-size: 12.5px; opacity: .8; text-align: right; }
+.tb-desc-t { flex: 1 1 auto; min-height: 0; overflow-y: auto; font-size: 13px; line-height: 1.35; opacity: .92; }
+.tb-desc-t p { margin: 0 0 4px; }
+.tb-desc-go { display: flex; gap: 8px; flex: none; }
+.tray-zone .tb-back, .tray-zone .tb-apply {
+  appearance: none; flex: 1 1 0; min-height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font: 600 14px/1 var(--f-win-text, var(--f-text));
+}
+.tray-zone .tb-back { border: 1px solid rgba(241, 228, 200, .35); background: none; color: inherit; }
+.tray-zone .tb-apply { border: 1px solid #e9cf94; background: #e9cf94; color: #2a1d14; }
 
 /* ── Удобства по образцу Foundry (2026-12-12): любимое, история бросков, подсказки правил, защита при уроне, вместилища ── */
 /* Любимое: до шести плиток сеткой в три столбца, справа узкая кнопка «изменить»; имя целиком (длинное — в две строки
@@ -1169,3 +1269,28 @@ button.mk-cnd {
   /* бирка «кто включил»: тёмная плашка внутри кнопки, отдельно от слова режима */
   margin-top: 1px; padding: 0 5px; border-radius: 5px; background: rgba(0, 0, 0, .2); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
 }
+
+/* Настройки приложения (engine/ui/settings.js): на главной и в меню героя */
+.set { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; text-align: left; }
+.set-row {
+  appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px;
+  border: var(--frame, 1px solid rgba(241, 228, 200, .3)); border-radius: var(--r-card, 10px); background: var(--card-bg, rgba(255, 255, 255, .05));
+  color: var(--c-ink, #f1e4c8); text-align: left; font: inherit;
+}
+.set-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.set-n { font: 600 15px/1.2 var(--f-text); }
+.set-s { font: 400 12.5px/1.3 var(--f-text); opacity: .8; }
+.set-sw { position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px; background: rgba(128, 128, 128, .45); transition: background .15s ease; }
+.set-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s ease; }
+.set-row.is-on .set-sw { background: #5aaa69; }
+.set-row.is-on .set-sw::after { transform: translateX(18px); }
+.set-note { margin: 0; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft, #d8c9ad); }
+.set-note:empty { display: none; }
+.home-set {
+  appearance: none; margin-top: 12px; padding: 8px 14px; border: 1px solid currentColor; border-radius: 999px; background: none;
+  color: inherit; opacity: .8; font: 500 14px/1 var(--f-text);
+}
+@media (prefers-reduced-motion: reduce) { .set-sw, .set-sw::after { transition: none; } }
+/* полосы прокрутки не видны нигде (Алексей 2026-12-13: «просто листаешь и всё»); прокрутка пальцем, колесом и клавишами как была */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }

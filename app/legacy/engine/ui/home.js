@@ -3,6 +3,7 @@
 import { currentSkin } from './skin.js';
 import { listLocal } from '../store/local.js';
 import { enablePress } from './press.js';
+import { settingsBlock } from './settings.js';
 export const DRAFT_KEY = 'app-create-draft';
 export function mountHome(root, ctx) {
     root.replaceChildren();
@@ -75,6 +76,23 @@ export function mountHome(root, ctx) {
         }
         col.append(list);
     }
+    const setGo = document.createElement('button');
+    setGo.type = 'button';
+    setGo.className = 'home-set';
+    setGo.textContent = 'Настройки';
+    setGo.dataset.press = '';
+    setGo.setAttribute('aria-expanded', 'false');
+    setGo.addEventListener('click', () => {
+        const was = col.querySelector(':scope > .set');
+        if (was) {
+            was.remove();
+            setGo.setAttribute('aria-expanded', 'false');
+            return;
+        }
+        setGo.after(settingsBlock());
+        setGo.setAttribute('aria-expanded', 'true');
+    });
+    col.append(setGo);
     const version = document.createElement('div');
     version.className = 'version';
     version.textContent = 'сборка ' + ctx.version;

@@ -191,8 +191,13 @@ export function mountSide(app, ctx) {
             var _a, _b;
             const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) && (cmd.t === 'roll.check' || cmd.t === 'roll.save') ? { insp: true } : {};
             const armedBefore = armedRolls(ctx).map((x) => x.id).join();
-            const res = ctx.play({ ...cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp });
-            if (!res.no && armedRolls(ctx).map((x) => x.id).join() !== armedBefore) {
+            const shown = shownOf(name, cmd, b, armedBefore, insp);
+            const res = ctx.play({ ...cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp }, (r2) => shown(r2, false));
+            shown(res, true);
+        };
+        const shownOf = (name, cmd, b0, armedBefore, insp) => (res, first) => {
+            let b = b0;
+            if (res.cancelled || (!res.no && armedRolls(ctx).map((x) => x.id).join() !== armedBefore)) {
                 ctx.redraw();
                 draw();
                 layout();
@@ -200,8 +205,10 @@ export function mountSide(app, ctx) {
             }
             if (!res.no)
                 played = true;
-            if (!res.no && insp.insp)
+            if (!res.no && insp.insp && first)
                 ctx.ui.insp = false;
+            if (res.cancelled && insp.insp)
+                ctx.ui.insp = true;
             clearOut();
             for (const x of body.querySelectorAll('.is-rolled'))
                 x.classList.remove('is-rolled');

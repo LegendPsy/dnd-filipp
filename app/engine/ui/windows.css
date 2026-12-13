@@ -219,7 +219,7 @@
 .fight .ft-card-h { font: 400 11.5px/1.2 var(--f-text); }
 .fight .ft-more-b { border-style: dashed; }
 .fight .ft-more-b .ft-card-nm { font: 500 13.5px/1.1 var(--f-text); }
-/* низ: «Действия боя», «Случилось рядом», «Закончить ход» (красная) */
+/* низ: «Действия боя» на всю ширину, «Закончить ход» (красная) */
 .fight .ft-foot { display: grid; grid-template-columns: repeat(var(--ft-foot-n, 1), minmax(0, 1fr)); gap: 6px; }
 .fight .ft-basic { border-radius: 3px; min-height: 40px; padding: 4px 8px; gap: 6px; }
 .fight .ft-basic > .cost { display: none; }
@@ -230,6 +230,7 @@
 .fight .ft-foot.is-two .ft-basic-h, .fight .ft-foot.is-two .ft-basic-more { display: none; }
 .fight .ft-foot.is-two .ft-basic { min-width: 0; padding: 3px 5px; gap: 4px; }
 .fight .ft-foot.is-two .ft-basic::before { width: 20px; height: 20px; }
+.fight .ft-foot.is-two .ft-basic-ic { width: 20px; height: 20px; }
 .fight .ft-foot.is-two .ft-basic-n { font-size: clamp(11px, 3.3vw, 13px); line-height: 1.05; overflow-wrap: anywhere; }
 @media (max-height: 700px) {
   .ft-head .ch-pic { min-height: 88px; }
