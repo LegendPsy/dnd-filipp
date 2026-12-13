@@ -8,6 +8,7 @@ import { createDrawer } from './drawer.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
+import { mountMagic } from './magic.js';
 import { mountTray } from './tray.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
@@ -30,6 +31,7 @@ export const TABS = [
     { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
 ];
 export function mountSheet(root, opts) {
+    var _a;
     enablePress(document);
     const rules = opts.rules;
     let j = journal(opts.hero);
@@ -94,6 +96,7 @@ export function mountSheet(root, opts) {
                 sheet = derive(j.hero, rules);
                 (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
                 party === null || party === void 0 ? void 0 : party.touch();
+                magic === null || magic === void 0 ? void 0 : magic.refresh();
                 if (cmd.t !== 'undo')
                     tray.show(r.events || []);
             }
@@ -118,7 +121,8 @@ export function mountSheet(root, opts) {
         ctx.party = party;
     ctx.afterParty = () => { if (tab === 'char')
         draw(); };
-    mountSwipe(app, { left: side, right: party, drawer });
+    const magic = mountMagic(app, ctx, { kv: (_a = opts.party) === null || _a === void 0 ? void 0 : _a.kv });
+    mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
     const shownTab = (t, inFight) => {
         var _a, _b, _c;
         return (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight)
@@ -207,7 +211,7 @@ export function mountSheet(root, opts) {
         return b;
     }
     draw();
-    return { redraw: draw, side, party, get journal() { return j; } };
+    return { redraw: draw, side, party, magic, get journal() { return j; } };
 }
 function drawHead(head, hero, sheet, rules, onLevel) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
