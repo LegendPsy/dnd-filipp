@@ -69,7 +69,7 @@ export const fighter = {
     {
       // Перебросить проваленный спасбросок, взять новый бросок: раз, с 13 уровня — два, с 17-го — три раза до продолжительного отдыха.
       id: 'indomitable', n: 'Упорный', en: 'Indomitable',
-      acts: [{ id: 'indomitable', n: 'Упорный', cost: 'free', when: 'fail-save', use: { n: 'step(clvl, 9:1, 13:2, 17:3)', on: 'long' }, note: 'переброс командой reroll с via: indomitable; новый бросок берётся всегда' }],
+      acts: [{ id: 'indomitable', n: 'Упорный', hook: 'reroll-fail', cost: 'free', when: 'fail-save', use: { n: 'step(clvl, 9:1, 13:2, 17:3)', on: 'long' }, note: 'переброс командой reroll с via: indomitable; новый бросок берётся всегда' }],
     },
   ],
   sub: { n: 'Воинский архетип', at: 3 },

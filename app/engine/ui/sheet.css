@@ -231,9 +231,37 @@
 .tk-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 10px; font: 400 14px/1.3 var(--f-text); }
 .tk-facts dt { color: var(--c-ink-soft); }
 .tk-facts dd { margin: 0; color: var(--c-ink); }
-.mk-d, .mk-h { font-weight: 700; color: var(--c-accent); white-space: nowrap; }
-.mk-r { text-decoration: underline double; text-decoration-color: var(--c-line-strong); text-underline-offset: 3px; }
-.mk-e { color: var(--c-ink-soft); font-style: italic; }
+/* ── разметка важного в описаниях (marks.js): цвет, знак, линия; ничего не мигает ── */
+.drawer-text b { color: inherit; font-weight: 600; }
+.mk { white-space: nowrap; font-weight: 500; }
+.mk-g { display: inline-block; width: .86em; height: .86em; vertical-align: -.1em; margin-right: .24em; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.mk .cost { width: .62em; height: .62em; margin-right: .3em; vertical-align: .02em; }
+.mk-d { font-weight: 700; }
+.mk-fire { color: var(--mk-fire); } .mk-cold { color: var(--mk-cold); } .mk-elec { color: var(--mk-elec); } .mk-acid { color: var(--mk-acid); }
+.mk-poi { color: var(--mk-poi); } .mk-snd { color: var(--mk-snd); } .mk-necro { color: var(--mk-necro); } .mk-rad { color: var(--mk-rad); }
+.mk-force { color: var(--mk-force); } .mk-psy { color: var(--mk-psy); } .mk-blunt { color: var(--mk-blunt); } .mk-pierce { color: var(--mk-pierce); }
+.mk-slash { color: var(--mk-slash); } .mk-roll { color: var(--mk-roll); }
+.mk-res { font-weight: 500; } .mk-res:not([class*="mk-res mk-"]) { color: var(--mk-roll); }
+.mk-h { font-weight: 700; color: var(--mk-heal); }
+.mk-r { white-space: normal; text-decoration: underline double; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+.mk-atk { color: var(--mk-atk); } .mk-save { color: var(--mk-save); }
+.mk-ta { color: var(--mk-atk); } .mk-tb { color: var(--mk-bonus); } .mk-tr { color: var(--mk-react); }
+.mk-dur { color: var(--mk-time); }
+.mk-dist, .mk-area { color: var(--mk-place); }
+.mk-adv { color: var(--mk-adv); } .mk-adv::before { content: '▲'; font-size: .7em; margin-right: .3em; vertical-align: .1em; }
+.mk-dis { color: var(--mk-dis); } .mk-dis::before { content: '▼'; font-size: .7em; margin-right: .3em; vertical-align: .1em; }
+.mk-cost { color: var(--mk-atk); }
+.mk-cnd0 { color: var(--mk-cond); }
+button.mk-cnd {
+  appearance: none; display: inline; padding: 0; margin: 0; border: 0; background: none; font: inherit; font-weight: 500;
+  color: var(--mk-cond); text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .22em; cursor: pointer;
+}
+.mk-end {
+  margin: 2px 0 12px; padding: 7px 10px; border-left: 2px solid var(--mk-time); border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--mk-time) 7%, transparent); font: 400 15px/1.45 var(--f-text); color: var(--c-ink);
+}
+.mk-end-h { display: block; margin-bottom: 4px; font: 600 12px/1 var(--f-text); letter-spacing: .08em; text-transform: uppercase; color: var(--mk-time); }
+.tk-facts dd .mk, .drawer-sub .mk { font-weight: 400; }
 .tk-cast { display: grid; gap: 6px; }
 .tk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tk-chip { border: var(--frame); border-radius: 999px; padding: 7px 14px; font: 500 14px/1 var(--f-text); color: var(--c-ink); }
@@ -1041,3 +1069,27 @@
 /* Вместилища: вещь внутри — со сдвигом под вместилищем */
 .bg-it.is-in { margin-left: calc(14px * var(--in-depth, 1)); width: calc(100% - 14px * var(--in-depth, 1)); }
 .bg-boxes { margin-top: 2px; }
+
+/* Включено «на следующий бросок» (Поток хаоса, Указание): строка под переключателем режима, «Отменить» рядом.
+   Обёртка не мешает раскладке: её строки встают прямо в родителя. */
+.mode-wrap { display: contents; }
+.mode-b.is-auto { box-shadow: var(--mode-on-shadow), inset 0 0 0 1px var(--boost-line, rgba(243, 217, 164, .55)); }
+.mode-armed {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; min-width: 0; margin: 4px 0 0; padding: 4px 6px 4px 10px;
+  border: 1px solid var(--boost-line, rgba(243, 217, 164, .40)); border-radius: var(--r-card); background: var(--card-bg);
+  font: 500 12.5px/1.2 var(--f-text); color: var(--c-ink);
+}
+.mode-armed b { font-weight: 600; }
+.mode-armed span { color: var(--c-ink-soft); flex: 1 1 auto; min-width: 0; }
+.mode-x { appearance: none; margin-left: auto; min-height: 28px; padding: 2px 10px; border: var(--frame); border-radius: 999px; background: none; color: var(--c-accent); font: 600 12px/1 var(--f-text); }
+.side-top { flex-wrap: wrap; }
+.side-top .mode-armed { flex: 1 1 100%; margin: 0; padding: 2px 3px 2px 8px; font-size: 12px; }
+.side-top .mode-x { min-height: 24px; padding: 2px 8px; font-size: 11.5px; }
+/* Бросок пойдёт с преимуществом, помехой или костью (Ярость, Благословение, доспех без владения): знак у числа */
+/* знак мелко справа сверху от числа, как степень: ▲ преимущество, ▼ помеха, +к4 кость */
+.side-r-m { display: inline-block; margin-left: 1px; vertical-align: top; font: 700 8px/1 var(--f-text); font-style: normal; color: var(--c-accent); white-space: nowrap; }
+.side-r-m.is-dis { color: var(--c-ink-soft); }
+.side-act.is-armed { border-style: solid; border-width: 2px; background: var(--mode-on-bg); }
+/* Имя умения, которое включило режим (Поток хаоса), — мелко под словом в самой кнопке */
+.mode-b.is-auto { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.mode-by { display: block; font: 500 9.5px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }

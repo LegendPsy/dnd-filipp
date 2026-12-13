@@ -1,9 +1,10 @@
 // Общие детали вкладок листа: элементы, шторка с бросками, текст с разметкой важного.
 
-import { parseMarkup } from '../../../texts/markup.js';
+import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
-import { offers } from '../../core/offers.js';
+import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
+import { actRec } from '../../core/ctx.js';
 
 /** @param {string} tag @param {string} [cls] @param {string} [text] */
 export function el(tag, cls, text) {
@@ -21,32 +22,22 @@ export function btn(cls, onTap) {
   return b;
 }
 
-/** Абзац описания в шторке. @param {HTMLElement} box @param {string} text */
+/** Абзац описания в шторке: важное размечено (marks.js), но без плашек — это слова самого листа. @param {HTMLElement} box @param {string} text */
 export function say(box, text) {
-  for (const p of text.split('\n')) box.append(el('p', 'drawer-text', p));
+  for (const t of text.split('\n')) {
+    const p = el('p', 'drawer-text');
+    p.append(markText(t));
+    box.append(p);
+  }
 }
 
 /**
- * Свой текст с разметкой важного (texts/markup.js): урон, лечение и броски выделены, условие окончания — отдельной строкой.
+ * Свой текст с разметкой важного (engine/ui/marks.js): урон по видам, лечение, броски, время, длительность,
+ * дальность, область, преимущество и помеха, состояния по нажатию, цена; «Когда кончается» — плашкой под абзацем.
  * @param {HTMLElement} box @param {string} text
  */
 export function sayMarked(box, text) {
-  for (const para of text.split('\n')) {
-    const p = el('p', 'drawer-text');
-    /** @type {HTMLElement[]} */
-    const ends = [];
-    for (const piece of parseMarkup(para)) {
-      if (piece.kind === 'text') p.append(piece.text);
-      else if (piece.kind === 'e') ends.push(el('p', 'drawer-text mk-e', piece.text));
-      else {
-        const m = el('span', 'mk-' + piece.kind, piece.text);
-        if (piece.type) m.dataset.dmg = piece.type;
-        p.append(m);
-      }
-    }
-    if (p.textContent?.trim()) box.append(p);
-    box.append(...ends);
-  }
+  markInto(box, text);
 }
 
 /**
@@ -76,7 +67,6 @@ export function rollSheet(ctx, spec) {
           out.append(el('b', 'roll-total', String(ev.total)), el('small', 'roll-dice', diceText(ev)));
           b.classList.add('is-rolled');
           if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check') rerollOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
-          if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check') addOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
         });
         const n = el('span', 'roll-n');
         if (r.prof !== undefined) n.append(el('i', 'prof prof-' + String(r.prof).replace('.', '_')));
@@ -96,52 +86,51 @@ export function rollSheet(ctx, spec) {
 }
 
 /**
- * Проваленный спасбросок можно перебросить умением (Упорный воина): кнопка под бросками, пока есть использования.
- * Новый бросок берётся всегда (ядро: reroll {roll, via}).
+ * После проверки или спасброска — умения, которые меняют этот бросок (под бросками, пока есть чем платить):
+ * переброс (Упорный, Алмазная душа, Волшебное указание, Драконье присутствие), кость к броску (Удача Тёмного,
+ * Талисман, Непревзойдённый навык, Проблеск гениальности), ещё к20 (Везунчик), провал стал успехом (Кольцо уклонения),
+ * 20 на к20 (Удача плута). Какой вид — по особой механике умения (hook). Новый бросок переброса берётся всегда.
  * @param {any} ctx @param {HTMLElement} box @param {string} roll @param {'fail-save'|'fail-check'} [t]
  */
 export function rerollOffer(ctx, box, roll, t = 'fail-save') {
   box.replaceChildren();
-  // умения «перебросить проваленный» (Упорный, Алмазная душа, Волшебное указание): цена умения, новый бросок берётся всегда
-  const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => o.kind === 'act' && o.can && o.cost === 'free' && !o.cmd?.opts?.roll);
-  for (const o of list) {
+  for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
+    if (o.kind !== 'act' || !o.can) continue;
+    const hook = ctx.rules.acts.get(o.id)?.a?.hook;
+    const re = hook === 'reroll-fail';
+    if (!re && !(AFTER_ROLL.has(hook) && o.cmd?.opts?.roll === roll)) continue;
     const left = ctx.sheet.res?.[o.id]?.left;
+    const more = left !== undefined ? ` (осталось ${left})` : '';
     const b = btn('cond-b rr-go', () => {
-      const r = ctx.play({ t: 'reroll', roll, via: o.id });
-      if (r.no) { box.replaceChildren(el('p', 'roll-no', r.no.n)); return; }
+      const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : o.cmd);
+      if (r.no) { b.replaceWith(el('p', 'roll-no', r.no.n)); return; }
       const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
       ctx.redraw();
-      box.replaceChildren(el('p', 'gr-note', `${o.n}: новый бросок ${e?.total ?? ''} (${e ? diceText(e) : ''}). Берётся он, даже если хуже.`));
+      const now = e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : '';
+      b.replaceWith(el('p', 'gr-note', re ? `${o.n}: новый бросок ${now}. Берётся он, даже если хуже.` : `${o.n}: теперь ${now}.`));
     });
-    b.textContent = `Провалили? ${o.n}: перебросить${left !== undefined ? ` (осталось ${left})` : ''}`;
+    b.textContent = re ? `Провалили? ${o.n}: перебросить${more}`
+      : hook === 'lucky' ? `${o.n}: ещё к20, возьмётся лучший${more}`
+        : hook === 'roll-pass' ? `Провалили? ${o.n}: считать успехом${more}`
+          : hook === 'roll-twenty' ? `Провалили? ${o.n}: на к20 считать 20${more}`
+            : `${o.n}: прибавить ${rollWord(o.roll)}${more}`;
     box.append(b);
   }
 }
 
-/**
- * Провалили спасбросок или проверку — кость умения к этому же броску (Любимчик богов, Удача Тёмного): кнопка под бросками.
- * @param {any} ctx @param {HTMLElement} box @param {string} roll @param {'fail-save'|'fail-check'} t
- */
-export function addOffer(ctx, box, roll, t) {
-  const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => o.can && o.cmd?.opts?.roll === roll);
-  for (const o of list) {
-    const b = btn('cond-b rr-go', () => {
-      const r = ctx.play(o.cmd);
-      if (r.no) { b.replaceWith(el('p', 'roll-no', r.no.n)); return; }
-      const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
-      ctx.redraw();
-      b.replaceWith(el('p', 'gr-note', `${o.n}: теперь ${e?.total ?? ''}.`));
-    });
-    b.textContent = `Провалили? ${o.n}: прибавить кость`;
-    box.append(b);
-  }
+/** «к4», «+3» — что прибавит умение. @param {any} f */
+function rollWord(f) {
+  const s = String(f ?? '').replace(/(\d*)d(?=\d|\()/g, (_m, n) => `${n === '1' ? '' : n}к`).replace(/\s+/g, ' ').trim();
+  return /^\d+$/.test(s) ? `+${s}` : s || 'кость';
 }
 
 /** «к20: 8 (4 не в счёт)» — что выпало на кубиках. @param {any} ev */
 export function diceText(ev) {
   const used = ev.dice.filter((/** @type {any} */ d) => !d.off).map((/** @type {any} */ d) => d.v);
   const off = ev.dice.filter((/** @type {any} */ d) => d.off).map((/** @type {any} */ d) => d.v);
-  return `к20: ${used.join(', ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}`;
+  // прибавки костями, брошенные вместе с к20 (Благословение +3, Порча −2)
+  const plus = (ev.plus || []).map((/** @type {any} */ p) => `${p.n || 'кость'} ${p.neg ? '−' : '+'}${p.v}`);
+  return `к20: ${used.join(', ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}${plus.length ? `; ${plus.join(', ')}` : ''}`;
 }
 
 
@@ -181,22 +170,86 @@ export function fitLabels(box, sel, name, room) {
 }
 
 /**
- * Режим броска (общий для всего листа): обычный, преимущество, помеха. Ставится в шторке броска.
- * @param {any} ctx @param {() => void} redo перерисовать шторку после выбора
+ * Включённое «на следующий бросок»: Поток хаоса (преимущество), Указание (+к4 к проверке), Сопротивление (+к4 к спасброску),
+ * Злая насмешка на герое (помеха на атаку). Эффекты героя с длительностью «до броска» (inst) или «один раз» (eff.once).
+ * @param {any} ctx
+ * @returns {Array<{id: string, n: string, adv: number, what: string, own: boolean}>}
  */
-export function modeRow(ctx, redo) {
+export function armedRolls(ctx) {
+  /** @type {any[]} */
+  const out = [];
+  for (const a of ctx.hero.state?.act || []) {
+    const rec = actRec(ctx.rules, a);
+    if (!rec?.eff || (a.left !== 'roll' && !rec.eff.once)) continue;
+    const mods = rec.eff.mods || [];
+    const adv = mods.some((/** @type {any} */ m) => /^adv\./.test(m.k)) ? 1 : mods.some((/** @type {any} */ m) => /^dis\./.test(m.k)) ? -1 : 0;
+    const dice = mods.find((/** @type {any} */ m) => typeof m.v === 'string' && /d\d/.test(m.v));
+    const roll = (/** @type {string} */ k) => /^adv\.d20|^dis\.d20/.test(k) ? 'бросок к20' : /attack|^atk/.test(k) ? 'атаку' : /save/.test(k) ? 'спасбросок' : 'проверку';
+    const k = (dice || mods[0])?.k || 'adv.d20';
+    const sign = dice ? `${String(dice.v).startsWith('-') ? '−' : '+'}${String(dice.v).replace(/^-/, '').replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')}` : '';
+    const what = dice ? `${sign} к следующему: ${roll(k)}` : `${adv > 0 ? 'преимущество' : 'помеха'} на ${roll(k) === 'бросок к20' ? 'следующий бросок' : `следующ${roll(k) === 'атаку' ? 'ую атаку' : roll(k) === 'спасбросок' ? 'ий спасбросок' : 'ую проверку'}`}`;
+    // имя умения: у действия его может не быть — тогда имя умения-хозяина из листа (Поток хаоса)
+    const view = (ctx.sheet?.acts || []).find((/** @type {any} */ x) => x.id === a.id);
+    out.push({ id: a.id, n: rec.n || view?.n || view?.src?.n || a.id, adv, what, own: a.src !== 'other' });
+  }
+  return out;
+}
+
+/**
+ * Режим броска (общий для всего листа): обычный, преимущество, помеха. Ставится в шторке броска.
+ * Включено умение «на следующий бросок» (Поток хаоса): «Преимущество» горит само, под переключателем — что включено
+ * и «Отменить»; выбор другого режима тоже отменяет его (использование возвращается).
+ * compact (левая шторка, где каждая точка высоты на счету): без строки под переключателем — имя умения мелко
+ * в самой горящей кнопке, отмена — выбрать другой режим или нажать умение ещё раз.
+ * @param {any} ctx @param {() => void} redo перерисовать шторку после выбора @param {{compact?: boolean}} [o]
+ */
+export function modeRow(ctx, redo, o = {}) {
+  const wrap = el('div', 'mode-wrap');
   const mode = el('div', 'row mode ft-mode');
   mode.setAttribute('role', 'radiogroup');
+  const armed = armedRolls(ctx);
+  const auto = armed.reduce((s, a) => (a.adv && !s ? a.adv : s), 0);
+  /** Снять включённое «на следующий бросок». @param {(a: any) => boolean} which */
+  const drop = (which) => {
+    let did = false;
+    for (const a of armed.filter(which)) did = !ctx.play({ t: 'act.end', id: a.id }).no || did;
+    if (did) ctx.redraw();
+  };
   // по шкале: хуже — обычно — лучше (образец «Дневника странника»)
   for (const [v, n] of /** @type {[number, string][]} */ ([[-1, 'Помеха'], [0, 'Обычный'], [1, 'Преимущество']])) {
-    const b = btn('mode-b', () => { ctx.setAdv(v); redo(); });
+    const b = btn('mode-b', () => {
+      // своё «преимущество на следующий бросок» включено, а выбран другой режим — передумал: снять
+      if (auto > 0 && v < 1) drop((a) => a.own && a.adv > 0);
+      ctx.setAdv(v);
+      redo();
+    });
     b.textContent = n;
     b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(ctx.adv === v));
-    if (ctx.adv === v) b.classList.add('is-on');
+    const by = armed.filter((a) => a.adv === v && v !== 0);
+    // выбранный рукой режим главнее; не выбран — горит включённое умением, иначе «Обычный»
+    const on = ctx.adv ? ctx.adv === v : auto ? auto === v : v === 0;
+    b.setAttribute('aria-checked', String(on));
+    if (on) b.classList.add('is-on');
+    if (on && auto === v && v !== 0 && !ctx.adv) {
+      b.classList.add('is-auto');
+      if (o.compact) b.append(el('small', 'mode-by', by.map((a) => a.n).join(', ')));
+    }
     mode.append(b);
   }
-  return mode;
+  wrap.append(mode);
+  if (o.compact) return wrap;
+  for (const a of armed) {
+    const line = el('div', 'mode-armed');
+    line.dataset.act = a.id;
+    line.append(el('b', '', a.n), el('span', '', a.what));
+    if (a.own) {
+      const x = btn('mode-x', () => { drop((y) => y.id === a.id); redo(); });
+      x.textContent = 'Отменить';
+      line.append(x);
+    }
+    wrap.append(line);
+  }
+  return wrap;
 }
 
 /**

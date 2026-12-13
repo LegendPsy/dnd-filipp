@@ -104,7 +104,7 @@ export const zealot = {
         { id: 'warrior-of-the-gods', n: 'Воин богов', en: 'Warrior of the Gods', note: 'заклинанию, которое только возвращает вас к жизни (не нежитью), не нужны материальные компоненты' },
         {
             id: 'fanatical-focus', n: 'Концентрация фанатика', en: 'Fanatical Focus',
-            acts: [{ id: 'fanatical-focus', n: 'Концентрация фанатика', cost: 'free', when: 'fail-save', if: RAGING, note: 'перебросить проваленный спасбросок, взять новый; раз за одну Ярость' }],
+            acts: [{ id: 'fanatical-focus', n: 'Концентрация фанатика', hook: 'reroll-fail', cost: 'free', when: 'fail-save', if: RAGING, note: 'перебросить проваленный спасбросок, взять новый; раз за одну Ярость' }],
         },
         {
             id: 'zealous-presence', n: 'Фанатичное присутствие', en: 'Zealous Presence',

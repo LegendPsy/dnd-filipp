@@ -130,7 +130,7 @@ export const invocations = [
     }),
     tce('protection-of-the-talisman', 'Защита талисмана', 'Protection of the Talisman', {
         lvl: 7, pre: TALISMAN,
-        acts: [{ id: 'talisman-save', n: 'Талисман: +к4 к спасброску', cost: 'free', when: 'fail-save', use: { n: 'pb', on: 'long' }, roll: '1d4', note: 'носящий талисман провалил спасбросок: прибавить к4' }],
+        acts: [{ id: 'talisman-save', n: 'Талисман: +к4 к спасброску', hook: 'add-to-roll', cost: 'free', when: 'fail-save', use: { n: 'pb', on: 'long' }, roll: '1d4', note: 'носящий талисман провалил спасбросок: прибавить к4' }],
     }),
     tce('rebuke-of-the-talisman', 'Возмездие талисмана', 'Rebuke of the Talisman', {
         pre: TALISMAN,

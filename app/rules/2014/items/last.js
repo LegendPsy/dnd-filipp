@@ -80,7 +80,7 @@ put('draconic-longsword', [{ k: 'lang.draconic' }], { when: 'carried' });
 put('travel-alchemical-kit', [{ k: 'prof.tool.poisoners-kit' }], { when: 'carried' });
 put('mask-of-the-dragon-queen', [{ k: 'res.acid' }, { k: 'res.cold' }, { k: 'res.fire' }, { k: 'res.elec' }, { k: 'res.poi' }], {
   when: 'worn',
-  acts: [act('mask-of-the-dragon-queen', 'Легендарное сопротивление', 'free', 'провалили спасбросок — можете считать, что преуспели', { when: 'fail-save', use: { n: 5, on: 'dawn' } })],
+  acts: [act('mask-of-the-dragon-queen', 'Легендарное сопротивление', 'free', 'провалили спасбросок — можете считать, что преуспели', { when: 'fail-save', hook: 'roll-pass', use: { n: 5, on: 'dawn' } })],
 });
 
 // ——— разноцветные розы: сопротивление в руке, лепестки конусом ———

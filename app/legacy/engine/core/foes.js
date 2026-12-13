@@ -312,11 +312,23 @@ export function foeTags(st, id) {
     const known = [...Object.keys(D.CONDITIONS), 'surprised', 'not-acted', 'dying', ...(f.kind ? Object.keys(D.CREATURE_TYPES) : [])];
     return { tags, known };
 }
-export function foeAdv(st, id, row) {
+export function foeAdv(st, id, row, rules) {
+    var _a, _b, _c;
     const f = foesOf(st).find((x) => x.id === id);
     const out = { adv: [], why: [] };
     if (!f)
         return out;
+    if (rules) {
+        for (const a of st.act || []) {
+            const rec = actRec(rules, a);
+            if (!((_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.foeAdv) || !(((_b = a.opts) === null || _b === void 0 ? void 0 : _b.foe) === id || (((_c = a.opts) === null || _c === void 0 ? void 0 : _c.foes) || []).includes(id)))
+                continue;
+            out.adv.push(1);
+            out.why.push(`${rec.n}: преимущество`);
+            if (rec.eff.once)
+                (out.used = out.used || []).push(a);
+        }
+    }
     const name = (k) => D.CONDITIONS[(k)].toLowerCase();
     for (const k of f.cond || []) {
         if (['blinded', 'paralyzed', 'petrified', 'restrained', 'stunned', 'unconscious'].includes(k)) {

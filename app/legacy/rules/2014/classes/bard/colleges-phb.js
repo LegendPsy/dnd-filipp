@@ -16,7 +16,7 @@ export const lore = {
         },
         {
             id: 'peerless-skill', n: 'Непревзойдённый навык', en: 'Peerless Skill',
-            acts: [{ id: 'peerless-skill', n: 'Непревзойдённый навык', cost: 'free', when: 'check', pay: BI, roll: '1d(die)', note: 'к любой своей проверке характеристики, не только проваленной; можно решить после броска к20, но до объявления итога' }],
+            acts: [{ id: 'peerless-skill', n: 'Непревзойдённый навык', hook: 'add-to-roll', cost: 'free', when: 'check', pay: BI, roll: '1d(die)', note: 'к любой своей проверке характеристики, не только проваленной; можно решить после броска к20, но до объявления итога' }],
         },
     ],
 };

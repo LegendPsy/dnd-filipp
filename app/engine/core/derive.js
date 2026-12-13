@@ -15,6 +15,7 @@ import * as D from '../format/dict.js';
 import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared } from '../format/hero.js';
+import { isDiceF } from './rolls.js';
 import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
 
 /** @typedef {import('./mods.js').Entry} Entry */
@@ -35,6 +36,8 @@ export const tierOf = (lvl) => D.CANTRIP_TIERS.filter((t) => lvl >= t).length;
 export const hdAvg = (hd) => hd / 2 + 1;
 
 const WEAPON_LOCAL = /^(atk|dmg|crit|weapon)\./;
+/** Прибавки к броскам: костями они не складываются в лист, их бросают вместе с к20. */
+const PLUS_DICE_K = /^(atk|save|check|skill|init)(\.|$)/;
 
 /**
  * Кубики и число строкой: '2d6 + 4', '1d8 - 1', '2d8 + 1d6', '3'.
@@ -199,7 +202,12 @@ export function derive(hero, rulesIn, opt = {}) {
     for (const x of rules.conditions.get(id)?.implies || []) addCond(x);
   };
   for (const c of st.cond || []) addCond(c.id);
-  for (const e of selfEff) for (const c of e.eff.cond || []) addCond(c);
+  for (const e of selfEff) {
+    for (const c of e.eff.cond || []) addCond(c);
+    // вариант на выбор со своим состоянием (Разящее око: Паника — испуг)
+    const way = e.eff.pick && e.a.opts?.way ? e.eff.pick.find((/** @type {any} */ w) => w.id === e.a.opts.way) : undefined;
+    for (const c of way?.cond || []) addCond(c);
+  }
   // состояние, к которому другое даёт иммунитет, приостановлено, но не снято (Окаменевший и яд, что уже был)
   /** @type {string[]} */
   const paused = [];
@@ -272,7 +280,12 @@ export function derive(hero, rulesIn, opt = {}) {
       if (e) bag.push(e);
     }
   }
-  for (const e of selfEff) addMods(e.eff.mods, e.owner);
+  for (const e of selfEff) {
+    addMods(e.eff.mods, e.owner);
+    // вариант, выбранный при наложении (Улучшение характеристики: Кошачья грация) — opts.way в state.act
+    const way = e.eff.pick && e.a.opts?.way ? e.eff.pick.find((/** @type {any} */ w) => w.id === e.a.opts.way) : undefined;
+    if (way) addMods(way.mods, { ...e.owner, n: `${e.owner.n || ''}: ${way.n}` });
+  }
   // сопротивление, выбранное при наложении (Поглощение стихий: к тому виду урона, что пришёл) — opts.res в state.act
   for (const a of st.act || []) {
     if (!Array.isArray(a.opts?.res)) continue;
@@ -329,6 +342,8 @@ export function derive(hero, rulesIn, opt = {}) {
   };
   /** Величина изменения; ошибка формулы не роняет лист, а пишется в problems. @param {Entry} e */
   const val = (e) => {
+    // прибавка костями к броску (Благословение: к4) в число листа не входит — её бросают вместе с к20 (rolls.js)
+    if (PLUS_DICE_K.test(e.k) && isDiceF(e.v)) return 0;
     try {
       return valueOf(e, varsFor(e.src));
     } catch (err) {

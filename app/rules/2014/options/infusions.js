@@ -90,7 +90,7 @@ const base = [
     res: [{ id: 'mind-sharpener-charges', n: 'Заряды обострителя разума', max: 4, on: 'dawn', roll: '1d4' }],
     acts: [
       infuse('mind-sharpener', 'Обостритель разума', undefined, 'доспех или мантия'),
-      { id: 'mind-sharpener', n: 'Обострить разум', cost: 'reaction', when: 'fail-save', if: `${ON('mind-sharpener')} & conc`, pay: [{ res: 'mind-sharpener-charges' }], note: 'проваленный спасбросок Телосложения на концентрацию становится успехом' },
+      { id: 'mind-sharpener', n: 'Обострить разум', hook: 'roll-pass', cost: 'reaction', when: 'fail-save', if: `${ON('mind-sharpener')} & conc`, pay: [{ res: 'mind-sharpener-charges' }], note: 'проваленный спасбросок Телосложения на концентрацию становится успехом' },
     ],
   }),
   inf('radiant-weapon', 'Сияющее оружие', 'Radiant Weapon', {
