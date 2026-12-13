@@ -65,6 +65,9 @@ test('два кинжала: стопка делится на две руки, �
 
   // вторая рука: знак бонусного действия, ждёт атаки основной рукой
   const off = page.locator(`.ft-card[data-atk="${rest}"]`);
+  // после включения боя лист перерисовался: карточки раскладываются заново в следующем кадре
+  await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
+  await page.waitForSelector(`.ft-card[data-atk="${rest}"] .cost-bonus`);
   assert.equal(await off.locator('.cost-bonus').count(), 1);
   assert.match(String(await off.getAttribute('class')), /is-spent/);
   await off.tap();
