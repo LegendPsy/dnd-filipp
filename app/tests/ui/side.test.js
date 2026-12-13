@@ -157,3 +157,66 @@ for (const ph of PHONES) {
     await ctx.close();
   });
 }
+
+// Поток хаоса (Алексей 2026-12-13: «нажал — а режим не перевёлся на преимущество»): нажатие включает преимущество на
+// следующий бросок — переключатель горит сам, у бросков знак ▲, «Отменить» возвращает использование; бросок тратит его.
+for (const ph of [PHONES[1], PHONES[2]]) {
+  test(`шторка бросков: ${ph.name} — Поток хаоса виден на переключателе, отменяется и уходит с броском`, async () => {
+    const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(server.appUrl + 'stand/sheet/?tab=talk');
+    await waitReady(page);
+    await swipe(page, 40, 260);
+    await page.locator('.side[data-fit="1"]').waitFor();
+    const open2 = async () => {
+      if (await page.locator('.side.is-two').count()) {
+        await page.locator('.side-go').click();
+        await page.waitForFunction(() => /** @type {Element} */ (document.querySelector('.side-body')).classList.contains('is-p2'));
+      }
+    };
+    const back1 = async () => {
+      if (await page.locator('.side-body.is-p2').count()) {
+        await page.locator('.side-go').click();
+        await page.waitForFunction(() => !(/** @type {Element} */ (document.querySelector('.side-body')).classList.contains('is-p2')));
+      }
+    };
+    const pill = page.locator('.side-act[data-act="tides-of-chaos"]');
+    const on = async () => (await page.locator('.side-top .mode-b.is-on').innerText()).split('\n')[0];
+    assert.equal(await on(), 'Обычный');
+    await open2();
+    await pill.click();
+    await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').waitFor();
+    await back1();
+    assert.equal(await on(), 'Преимущество', 'переключатель горит сам');
+    assert.match(await page.locator('.side-top .mode-b.is-auto .mode-by').innerText(), /Поток хаоса/, 'кто включил — видно в кнопке');
+    assert.equal(await page.locator('.side-r[data-adv="1"]').count(), 31, 'у каждого броска знак преимущества');
+    assert.deepEqual(await overlaps(page), []);
+    // первая страница по-прежнему помещается целиком (строка «включено» не выталкивает броски за низ)
+    const over = await page.evaluate(() => {
+      const p1 = /** @type {Element} */ (document.querySelector('.side-p1'));
+      return Math.max(...[...p1.children].map((k) => k.getBoundingClientRect().bottom)) - p1.getBoundingClientRect().bottom;
+    });
+    assert.ok(over <= 1, `первая страница не помещается на ${over} px`);
+    await page.screenshot({ path: join(OUT_DIR, `side-tides-${ph.file}.png`) });
+    // передумал: выбрал «Обычный» — Поток хаоса снят, использование вернулось
+    await page.locator('.side-top .mode-b', { hasText: 'Обычный' }).click();
+    await page.waitForFunction(() => !document.querySelector('.side-top .mode-b.is-auto'));
+    assert.equal(await on(), 'Обычный');
+    await open2();
+    assert.match(await pill.innerText(), /1 из 1/);
+    // снова включил и бросил: преимущество в броске, потом всё как было
+    await pill.click();
+    await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').waitFor();
+    await back1();
+    await page.locator('.side-r[data-skill="stealth"]').click();
+    await page.waitForFunction(() => !document.querySelector('.side-top .mode-b.is-auto'));
+    assert.match(await page.locator('.side-out-d').innerText(), /не в счёт/, 'бросили два к20');
+    assert.equal(await on(), 'Обычный');
+    assert.equal(await page.locator('.side-r[data-adv="1"]').count(), 0);
+    await open2();
+    assert.match(await pill.innerText(), /0 из 1/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}

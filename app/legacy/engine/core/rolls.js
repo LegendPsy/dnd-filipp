@@ -93,12 +93,15 @@ export function rollInfo(sheet, q) {
             mod = (_h = (_g = q.attack) === null || _g === void 0 ? void 0 : _g.hit) !== null && _h !== void 0 ? _h : 0;
             break;
     }
+    const dice = plusKeys(q).flatMap((k) => bag.get(k, ctx, sheet.hpOk)).filter((e) => isDiceF(e.v)).map((e) => ({ f: String(e.v), k: e.k, src: e.src }));
     let min = 0;
     for (const k of keys)
         for (const e of bag.get(`roll.min.${k}`, { ...ctx, prof: profOf(sheet, q) }, sheet.hpOk))
             min = Math.max(min, sheet.valueOf(e));
     return {
         keys,
+        plus: plusKeys(q),
+        dice,
         mod,
         adv: mode,
         why: { adv, dis, noadv },
@@ -108,6 +111,27 @@ export function rollInfo(sheet, q) {
         reroll1: !!((_j = sheet.flags) === null || _j === void 0 ? void 0 : _j.reroll1),
         crit: q.kind === 'attack' ? (_l = (_k = q.attack) === null || _k === void 0 ? void 0 : _k.crit) !== null && _l !== void 0 ? _l : sheet.crit : 20,
     };
+}
+export function isDiceF(v) {
+    return typeof v === 'string' && /(\d|\))\s*d\s*(\d|\()/.test(v);
+}
+export function plusKeys(q) {
+    var _a, _b;
+    switch (q.kind) {
+        case 'save': return ['save.all', `save.${q.ab}`];
+        case 'conc': return ['save.all', 'save.con'];
+        case 'death': return ['save.all'];
+        case 'check': return ['check.all', `check.${q.ab}`];
+        case 'skill': return ['check.all', `check.${(_a = D.SKILLS[q.skill || '']) === null || _a === void 0 ? void 0 : _a.ab}`, `skill.${q.skill}`];
+        case 'init': return ['check.all', 'check.dex', 'init'];
+        case 'attack': {
+            const a = q.attack || {};
+            const kind = a.kind === 'spell' ? 'spell' : 'weapon';
+            const range = (_b = q.range) !== null && _b !== void 0 ? _b : a.range;
+            return ['atk.all', `atk.${kind}`, ...(range ? [`atk.${range}`, `atk.${range}-${kind}`] : []), ...(a.kind === 'unarmed' ? ['atk.unarmed'] : [])];
+        }
+    }
+    return [];
 }
 function profOf(sheet, q) {
     var _a, _b, _c, _d;

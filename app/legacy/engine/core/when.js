@@ -18,6 +18,10 @@ export function triggersOf(ev, atk) {
         set.add('crit');
     if (ev.t === 'miss' && kind.has('spell'))
         set.add('spell-miss');
+    if (ev.t === 'fail-check')
+        set.add('check').add('check-or-save');
+    if (ev.t === 'fail-save')
+        set.add('save').add('check-or-save');
     return set;
 }
 export function whenFits(raw, trig) {

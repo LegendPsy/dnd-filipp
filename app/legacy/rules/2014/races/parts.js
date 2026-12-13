@@ -23,8 +23,8 @@ export const sp = (id, ab, o = {}) => {
     return g;
 };
 export const once = (id, ab, at, slot) => sp(id, ab, { at, slot, use: 'long' });
-export const d4 = (id, n, en, note) => ({
-    id, n, en, acts: [{ id, cost: 'free', roll: '1d4', hook: 'add-to-roll', note }],
+export const d4 = (id, n, en, note, skills) => ({
+    id, n, en, mods: skills.map((s) => ({ k: `skill.${s}`, v: '1d4' })), note,
 });
 export const plus = (id, n, from = AB6) => ({ id, n: 'Увеличение характеристик на выбор', en: 'Ability Score Increase', asi: { from, n } });
 export const anyLang = (id, count = 1) => ({ id, n: count > 1 ? 'Языки на выбор' : 'Язык на выбор', from: { langs: ('any') }, count });

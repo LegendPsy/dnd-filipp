@@ -293,7 +293,7 @@ export const reborn = {
     },
     {
       id: 'knowledge-from-a-past-life', n: 'Знания из прошлой жизни', en: 'Knowledge from a Past Life',
-      acts: [{ id: 'knowledge-from-a-past-life', cost: 'free', use: { n: 'pb', on: 'long' }, roll: '1d6', hook: 'add-to-roll', note: 'проверка характеристики с навыком: бросить к6 сразу после к20 и прибавить' }],
+      acts: [{ id: 'knowledge-from-a-past-life', when: 'check', cost: 'free', use: { n: 'pb', on: 'long' }, roll: '1d6', hook: 'add-to-roll', note: 'проверка характеристики с навыком: бросить к6 сразу после к20 и прибавить' }],
     },
   ],
   choose: [sizeChoice('reborn-size'), anyLang('reborn-language')],
