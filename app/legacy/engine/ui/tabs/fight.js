@@ -94,7 +94,7 @@ export function costSign(cost) {
     return s;
 }
 export const fightTop = (ctx) => ({ help: () => helpSheet(ctx) });
-export function fightCoins(ctx) {
+export function fightCoins(ctx, acts = true) {
     const ts = turnState(ctx);
     const gems = el('div', 'ft-gems ft-coins');
     const prev = ctx.ui.coins || (ctx.ui.coins = {});
@@ -105,8 +105,10 @@ export function fightCoins(ctx) {
         gems.append(g);
     }
     gems.append(turnCoin(ctx, ts, prev));
-    const row = el('div', 'ft-coinrow');
-    row.append(gems, roundLine(ctx, ts));
+    const coins = el('div', 'ft-coinrow');
+    coins.append(gems, roundLine(ctx, ts));
+    const row = el('div', 'ft-under');
+    row.append(acts ? actsBtn(ctx) : el('span', 'ft-under-gap'), coins);
     return row;
 }
 function coin(prev, k, back, onTap, front, backFace) {
@@ -2391,8 +2393,18 @@ function readyNow(ctx) {
     return (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).find((a) => a.id === 'ready' && a.src === 'basic') || null;
 }
 function footRow(ctx) {
-    var _a;
     const row = el('div', 'row ft-foot');
+    const m = btn('ft-basic ft-onme has-ic', () => othersSheet(ctx, () => nowSheet(ctx)));
+    m.append(lineIcon('act-on-me', 'ft-basic-ic'));
+    const mt = el('span', 'ft-basic-t');
+    mt.append(el('span', 'ft-basic-n', 'На меня наложили…'), el('span', 'ft-basic-h', 'Благословение, Вдохновение барда'));
+    m.append(mt, el('span', 'ft-basic-more', '›'));
+    row.append(m);
+    row.style.setProperty('--ft-foot-n', String(row.children.length));
+    return row;
+}
+function actsBtn(ctx) {
+    var _a;
     const b = btn('ft-basic has-ic', () => basicSheet(ctx));
     const sign = costSign('action');
     if (sign)
@@ -2406,17 +2418,7 @@ function footRow(ctx) {
         b.classList.add('is-spent');
     if (rd)
         b.classList.add('is-ready');
-    row.append(b);
-    const m = btn('ft-basic ft-onme has-ic', () => othersSheet(ctx, () => nowSheet(ctx)));
-    m.append(lineIcon('act-on-me', 'ft-basic-ic'));
-    const mt = el('span', 'ft-basic-t');
-    mt.append(el('span', 'ft-basic-n', 'На меня наложили…'), el('span', 'ft-basic-h', 'Благословение, Вдохновение барда'));
-    m.append(mt, el('span', 'ft-basic-more', '›'));
-    row.append(m);
-    row.style.setProperty('--ft-foot-n', String(row.children.length));
-    if (row.children.length > 1)
-        row.classList.add('is-two');
-    return row;
+    return b;
 }
 const BASIC_GROUPS = [
     { k: 'action', n: 'Действием', ids: ['dash', 'disengage', 'dodge', 'help', 'hide', 'search', 'use-object', 'stabilize', 'ready', 'escape'] },

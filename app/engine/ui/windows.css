@@ -63,7 +63,7 @@
 .hero-top .ch-subb .ch-sub { font-size: calc(clamp(9.5px, 2.8vw, 11.5px) * var(--sub-fit, 1)); width: max-content; padding-right: calc(var(--heart) * .55); }
 /* три плитки: значок гравюрой, подпись, число */
 .char > .vit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; min-height: 0; }
-.char > .vit .tile { align-items: center; justify-content: center; text-align: center; gap: 1px; padding: 19px 2px 2px; flex-direction: column-reverse !important; min-height: 0; }
+.char > .vit .tile { flex-direction: row !important; align-items: baseline; justify-content: center; text-align: center; gap: 5px; padding: 3px 4px !important; min-height: 30px !important; }
 .char > .vit .tile-l { font: 500 calc(clamp(8px, 2.35vw, 10px) * var(--tl-fit, 1))/1.05 var(--f-text); white-space: nowrap; }
 .char > .vit .tile-v { justify-content: center; gap: 3px; }
 .char > .vit .tile-v b { font: 700 clamp(14px, 4.2vw, 17px)/1 var(--f-num); }
@@ -302,7 +302,7 @@
 @media (max-height: 700px) and (max-width: 819px) {
   .ch-pic { min-height: 104px; }
   .ch-right { gap: 3px; }
-  .char > .vit .tile { min-height: 54px; }
+  .char > .vit .tile { min-height: 34px !important; }
   .ch-name { font-size: clamp(20px, 6vw, 24px); }
   .char .abs { gap: 3px; }
   .char .ab { padding-top: 2px; padding-bottom: 2px; }
@@ -515,3 +515,16 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* под общей шапкой героя на низких экранах таблички «Экипировка» нет (название и так горит на вкладке внизу): места тела не сжимаются */
 @media (max-height: 700px) { .gear .gr-plaque { display: none; } }
 @media (max-height: 700px) { .hero-top .ch-pic { min-height: 80px; } .sheet .gear .gr-card.is-warn .gr-card-h { font-size: 9px; line-height: 1; } .sheet .gear .gr-card.is-warn { gap: 0; } }
+
+/* правка Алексея 2026-12-13: щит КД меньше — не закрывает портрет */
+.hero-top .ch-pic .vit-ac { width: clamp(40px, 12vw, 48px); right: -5px; bottom: -4px; }
+.hero-top .ch-pic .vit-ac .tile-l { font-size: clamp(5.5px, 1.6vw, 6.5px); }
+.hero-top .ch-pic .vit-ac .tile-v b { font-size: clamp(14px, 4.3vw, 17px); }
+/* «Бой» и «Призванные» (правка Алексея 2026-12-13): под шапкой строка в те же две колонки —
+   «Действия» узкой кнопкой под портретом, четыре монеты хода под хитами, строка раунда под монетами */
+.fight .ft-under { flex: none; display: grid; grid-template-columns: minmax(92px, 31%) minmax(0, 1fr); gap: 8px; align-items: center; }
+.fight .ft-under .ft-basic { min-height: 40px; padding: 3px 6px; gap: 5px; justify-content: center; }
+.fight .ft-under .ft-basic-h, .fight .ft-under .ft-basic-more { display: none; }
+.fight .ft-under .ft-basic-ic { width: 20px; height: 20px; }
+.fight .ft-under .ft-coinrow .ft-coins { width: 100%; }
+.fight .ft-under .ft-gem { width: clamp(36px, 10.5vw, 46px); }
