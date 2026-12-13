@@ -72,10 +72,8 @@
 .skin-glass .talk .tk-dc { background: none; box-shadow: none; }
 .skin-glass .talk .tk-sp { background: none; box-shadow: none; }
 .skin-glass .ft-head .ch-pic .ft-ac { box-shadow: none; }
-.skin-glass .ft-head .ft-undo { box-shadow: none; }
 .skin-glass .fight .ft-hp { background: none !important; box-shadow: none !important; }
 .skin-glass button.tk-slots { background: none !important; box-shadow: none !important; }
-.skin-glass .fight .ft-gem { box-shadow: none; }
 .skin-glass .fd-face { box-shadow: none; }
 .skin-glass .fd-medal.is-on .fd-face { box-shadow: none; }
 .skin-glass .fd-add .fd-face { background: none; }
@@ -159,14 +157,21 @@
 .skin-glass .talk .tk-mhead { background: none; }
 
 /* ── «Бой» ── */
-.skin-glass .ft-head .ft-undo::before { content: '↶'; display: grid; place-items: center; height: 100%; font: 600 18px/1 var(--f-num); }
-.skin-glass .ft-head .ft-undo { border-radius: 50%; background: var(--coin-bg); box-shadow: var(--coin-ring); color: var(--c-accent); }
+/* отмена и «?» — как в листах Филиппа и Арадии: латунное кольцо, золотая стрелка; нечего отменять — бледнеет */
+.skin-glass .ft-head .ft-undo, .skin-glass .ft-head .ft-help { border-radius: 50%; background: rgba(233, 189, 108, .12); border: 1.5px solid #e9bd6c; box-shadow: 0 0 10px rgba(233, 189, 108, .3); color: #f6ce80 !important; }
+.skin-glass .ft-head .ft-help b { color: #f6ce80; font: 700 17px/1 var(--f-num); }
+.skin-glass .ft-head .ft-undo.is-quiet { opacity: .3; box-shadow: none; }
 .skin-glass .fight .ft-hp { background: none !important; box-shadow: none !important; }
 .skin-glass .fight .ft-turn, .skin-glass .fight .ft-help { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 12px; }
 .skin-glass .fight .ft-turn.is-idle .ft-turn-n { color: var(--c-accent); }
 /* монеты хода: круг стекла; потраченная — тёмная, знак гаснет */
-.skin-glass .fight .ft-gem { border-radius: 50%; background: var(--coin-bg); box-shadow: var(--coin-ring); color: var(--c-accent); }
-.skin-glass .fight .ft-gem.is-spent { background: #1b1822; box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); color: rgba(239, 231, 216, .25); }
+/* лицо — фиолетовое стекло с латунным ободком; сторона «потрачено» — тёмная бронза, знак выбит тускло */
+.skin-glass .fight .ft-face.is-front { background: var(--coin-bg); box-shadow: var(--coin-ring); color: var(--c-accent); }
+.skin-glass .fight .ft-face.is-back { background: radial-gradient(circle at 60% 32%, #3a3340, #1d1a22 72%); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .16), inset 0 0 0 4px rgba(0, 0, 0, .18), inset 0 0 0 5px rgba(239, 231, 216, .07); color: rgba(239, 231, 216, .45); }
+/* монета хода: вне боя мечи тусклые; ваш ход — мечи горят золотом, монета подсвечена ровно; ожидание — песочные часы */
+.skin-glass .fight .ft-turn-coin.is-idle .ft-face.is-front { color: rgba(239, 231, 216, .38); }
+.skin-glass .fight .ft-turn-coin.is-me .ft-face.is-front { background: radial-gradient(circle at 40% 32%, #8a6a3a, #4a3524 74%); box-shadow: inset 0 0 0 1.5px #f3d9a4, 0 0 12px rgba(243, 190, 110, .45); color: #ffe7b0; }
+.skin-glass .fight .ft-turn-coin .ft-face.is-back { background: radial-gradient(circle at 60% 32%, #3d3550, #221d2c 72%); color: #b9a8d6; }
 .skin-glass .fight .ft-end { background: var(--go-bg); color: var(--go-ink); border: 0; }
 .skin-glass .fight .ft-end .ft-basic-n { color: var(--go-ink); }
 .skin-glass .fight .ft-now::before, .skin-glass .fight .ft-basic::before, .skin-glass .fight .ft-around::before, .skin-glass .fight .ft-end::before { background: none; }

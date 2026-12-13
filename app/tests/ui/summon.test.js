@@ -31,7 +31,7 @@ const overflow = (page) => page.evaluate(() => {
   const bad = [];
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
-  for (const e of document.querySelectorAll('.sheet-pane, .fight, .ft-top, .ft-turn, .ft-ic, .ft-vit, .tile, .ft-side, .ft-block, .ft-grid, .ft-card, .tab')) {
+  for (const e of document.querySelectorAll('.sheet-pane, .fight, .ft-top, .ft-round, .ft-gem, .ft-ic, .ft-vit, .tile, .ft-side, .ft-block, .ft-grid, .ft-card, .tab')) {
     if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
@@ -56,7 +56,7 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     assert.equal(await waitReady(page), '1');
     await settle(page);
     assert.deepEqual(await overflow(page), []);
-    for (const sel of ['.ft-turn', '.ft-hp', '.sm-card[data-uid="s1"]', '.sm-card[data-uid="s2"]', '.sm-call .ft-card']) {
+    for (const sel of ['.ft-turn-coin', '.ft-hp', '.sm-card[data-uid="s1"]', '.sm-card[data-uid="s2"]', '.sm-call .ft-card']) {
       assert.ok(await page.isVisible(sel), `видно: ${sel}`);
     }
     assert.match(String(await page.textContent('.sm-card[data-uid="s1"]')), /Дух зверя.*30\/30.*КД 13/);
@@ -106,9 +106,7 @@ test('призванные: атака, урон, состояние, прика
   await page.screenshot({ path: join(OUT_DIR, 'summon-sheet-hp.png') });
   await closeDrawer();
   assert.match(String(await page.textContent('.sm-card[data-uid="s1"]')), /18\/30/);
-  await page.tap('.ft-undo');
-  await page.tap('.drawer .go:has-text("Отменить")');
-  await closeDrawer();
+  await page.tap('.ft-undo'); // одно нажатие возвращает шаг, как в листах Филиппа и Арадии
   assert.match(String(await page.textContent('.sm-card[data-uid="s1"]')), /30\/30/);
 
   // Состояние: «Сбитый с ног» видно на карточке

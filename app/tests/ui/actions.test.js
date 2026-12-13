@@ -76,9 +76,7 @@ test('Действия: подготовить заклинание, выпус�
   assert.match(String(await page.textContent('.ft-now')), /Подготовка/);
 
   // ход закончен; условие случилось — «Сработало: выпустить» (реакция), ячейку второй раз не берёт
-  await page.tap('.ft-turn');
-  await page.tap('.drawer .go:has-text("Закончить ход")');
-  await closeDrawer(page);
+  await page.tap('.ft-turn-coin'); // мечи: ход окончен, монета переворачивается песочными часами
   await page.tap('.ft-basic');
   // чужой ход: реакции наверху
   assert.equal(await page.getAttribute('.drawer .ft-bgroup >> nth=0', 'data-group'), 'reaction');
