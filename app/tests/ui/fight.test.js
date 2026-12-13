@@ -65,7 +65,9 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     await settle(page);
     assert.deepEqual(await overflow(page), []);
     // главное видно сразу: ход, «+ враг», хиты, класс доспеха, атаки, заклинания, действия боя
-    for (const sel of ['.ft-turn-coin', '.ft-help', '.ft-undo', '.ft-round', '.ft-hp', '.ft-ac', '.ft-now', '.ft-atk .ft-card', '.ft-more .ft-card', '.ft-basic']) {
+    // ничего не действует — строки «Действует» нет, её место отдано карточкам (выбор Алексея 2026-12-13)
+    assert.equal(await page.locator('.ft-now').count(), 0, 'пустой строки «Действует» нет');
+    for (const sel of ['.ft-turn-coin', '.ft-help', '.ft-undo', '.ft-round', '.ft-hp', '.ft-ac', '.ft-atk .ft-card', '.ft-more .ft-card', '.ft-basic']) {
       assert.ok(await page.isVisible(sel), `видно: ${sel}`);
     }
     // место не пустует: на любом телефоне не меньше двух рядов атак и двух рядов заклинаний (с «ещё N»)
@@ -255,6 +257,37 @@ test('бой: Палящий луч — лучи по одному, отмети
   assert.ok(all >= 6 && all <= 36, `3 × 2к6, выпало ${all}`);
   assert.equal(await page.locator('.drawer .ft-ray-d').count(), 3);
   await closeDrawer();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('бой: концентрация — строка с кольцами, смена только после вопроса «Сменить концентрацию?»', async () => {
+  const ctx = await browser.newContext(PHONES[1].options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight&hero=druid');
+  assert.equal(await waitReady(page), '1');
+  await settle(page);
+  // у друидки держится Призыв духа зверя: строка есть, кольца в ней
+  const now = page.locator('.ft-now.is-conc');
+  assert.match(await now.innerText(), /Держу: Призыв духа зверя/);
+  assert.equal(await now.locator('.ft-conc-g').count(), 1);
+  assert.deepEqual(await overflow(page), []);
+  await page.screenshot({ path: join(OUT_DIR, 'fight-conc-line.png') });
+  // новое с концентрацией: сначала вопрос, «Оставить» ничего не меняет
+  await page.locator('.ft-more .ft-card', { hasText: 'Указание' }).click();
+  await page.locator('.drawer .go', { hasText: 'Наложить' }).click();
+  const ask = page.locator('.drawer .ft-conc-ask');
+  await ask.waitFor();
+  assert.match(await ask.innerText(), /Призыв духа зверя[\s\S]*Указание/);
+  await page.screenshot({ path: join(OUT_DIR, 'fight-conc-ask.png') });
+  await ask.locator('.go', { hasText: 'Оставить' }).click();
+  assert.equal(await page.locator('.drawer .ft-conc-ask').count(), 0);
+  assert.match(await page.locator('.ft-now').innerText(), /Призыв духа зверя/);
+  // «Сменить» — новое держится, старое закончилось
+  await page.locator('.drawer .go', { hasText: 'Наложить' }).click();
+  await page.locator('.drawer .ft-conc-ask .go', { hasText: 'Сменить на' }).click();
+  await page.waitForFunction(() => /Держу: Указание/.test(document.querySelector('.ft-now')?.textContent || ''));
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -111,7 +111,9 @@ test('бой: «На меня наложили» Благословение и �
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
-  await page.locator('.ft-now').click();
+  // ничего не действует — строки «Действует» нет, вход в «На меня наложили» — из «Действий»
+  assert.equal(await page.locator('.ft-now').count(), 0);
+  await page.locator('.ft-basic').first().click();
   await page.locator('.drawer .go', { hasText: 'На меня наложили' }).click();
   await page.locator('.drawer .ft-input').first().fill('Жрец');
   await page.locator('.drawer .ft-other', { hasText: 'Благословение' }).click();

@@ -610,6 +610,29 @@ button.mk-cnd {
 .ft-now-v.is-none { color: var(--c-ink-soft); font-weight: 400; }
 .ft-now-h { font: 400 11px/1.1 var(--f-text); color: var(--c-ink-soft); }
 .ft-now.is-conc { border-color: var(--c-line-strong); }
+/* концентрация (выбор Алексея 2026-12-13, вариант А): три кольца значка концентрации медленно дышат навстречу
+   друг другу — один тихий живой элемент, без мигания и бликов; строка есть, только пока что-то действует */
+.fight .ft-now.is-conc::before { display: none; }
+.fight .ft-now.is-conc { box-shadow: inset 0 0 14px color-mix(in srgb, var(--c-accent) 10%, transparent); }
+.fight .ft-now.is-conc .ft-now-v { color: var(--c-ink); font-weight: 500; }
+.fight .ft-now-h { padding: 2px 7px; border: 1px solid var(--c-line); border-radius: 9px; }
+.ft-conc-g { flex: none; display: inline-block; width: 24px; height: 24px; color: var(--c-accent); }
+.ft-conc-g svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.ft-conc-g .r3 { fill: currentColor; }
+.ft-conc-g .r1, .ft-conc-g .r2 { transform-origin: 12px 12px; animation: ft-conc-in 4.6s ease-in-out infinite alternate; }
+.ft-conc-g .r2 { animation-name: ft-conc-out; }
+@keyframes ft-conc-in { from { transform: scale(.86); opacity: .55; } to { transform: scale(1.08); opacity: 1; } }
+@keyframes ft-conc-out { from { transform: scale(1.08); opacity: .8; } to { transform: scale(.9); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ft-conc-g .r1, .ft-conc-g .r2 { animation: none; } }
+.ft-conc-ask { display: grid; gap: 6px; margin-top: 8px; }
+.ft-conc-q { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
+.ft-conc-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--c-line); border-radius: 10px; }
+.ft-conc-row.is-new .ft-conc-g svg { stroke-dasharray: 2.2 2.2; }
+.ft-conc-row.is-new .ft-conc-g .r1, .ft-conc-row.is-new .ft-conc-g .r2 { animation: none; }
+.ft-conc-t { display: grid; gap: 1px; min-width: 0; }
+.ft-conc-t b { font: 600 14px/1.2 var(--f-text); color: var(--c-ink); }
+.ft-conc-t span { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.ft-conc-arrow { text-align: center; color: var(--c-ink-soft); font: 400 13px/1 var(--f-text); }
 
 .ft-block { flex: none; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 .ft-bhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 16px; }
