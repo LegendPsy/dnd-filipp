@@ -14,6 +14,7 @@ import { surgeSheet, hasSurge } from '../surge.js';
 import { resFix, timeBlock } from '../fix.js';
 import { pinsRow } from '../pins.js';
 import { tipRow } from '../tips.js';
+import { dmgMark, condMark } from '../marks.js';
 
 /**
  * @param {HTMLElement} pane
@@ -184,10 +185,12 @@ function quietCard(ctx) {
   const box = el('section', 'ch-card ch-quiet');
   box.append(el('h2', 'ch-h', 'Без броска'));
   const list = el('div', 'ch-qgrid');
-  /** @param {string} n @param {string} v @param {string} title @param {string} text */
-  const add = (n, v, title, text) => {
+  /** @param {string} n @param {string} v @param {string} title @param {string} text @param {string} [dmg] вид урона: цвет и знак */
+  const add = (n, v, title, text, dmg) => {
     const b = btn('ch-q', () => ctx.drawer.show({ title, sub: v, body: (x) => say(x, text) }));
-    b.append(el('span', 'ch-q-n', n), el('i', 'ab-dot'), el('b', 'ch-q-v', v));
+    const val = el('b', 'ch-q-v', v);
+    b.append(el('span', 'ch-q-n', n), el('i', 'ab-dot'), val);
+    if (dmg) dmgMark(val, dmg);
     list.append(b);
   };
   add('Восприятие', `${s.passive.perception}`, 'Пассивное восприятие',
@@ -204,11 +207,11 @@ function quietCard(ctx) {
   for (const d of s.defense?.res || []) {
     const n = DAMAGE[d] || d;
     const from = (s.defense.from?.['res.' + d] || []).join(', ');
-    add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, `Урон этого вида по вам уменьшается вдвое.${from ? `\nОткуда: ${from}.` : ''}`);
+    add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, `Урон этого вида по вам уменьшается вдвое.${from ? `\nОткуда: ${from}.` : ''}`, d);
   }
   for (const d of s.defense?.imm || []) {
     const n = DAMAGE[d] || d;
-    add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.');
+    add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d);
   }
   box.append(list);
   return box;
@@ -374,7 +377,7 @@ function condSheet(ctx) {
             if (!r.no) { ctx.redraw(); draw(); }
           });
           if (on.has(id)) b.classList.add('is-on');
-          b.append(el('b', '', CONDITIONS[id]), el('span', '', conditionTexts[id]?.s || ''));
+          b.append(condMark(el('b', '', CONDITIONS[id])), el('span', '', conditionTexts[id]?.s || ''));
           list.append(b);
         }
       };

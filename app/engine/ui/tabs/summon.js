@@ -10,6 +10,7 @@ import { actText } from '../../../texts/ru/describe.js';
 import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, vals } from './parts.js';
 import { dice } from './bag.js';
+import { dmgMark, condMark } from '../marks.js';
 import {
   fightHead, fitBlocks, askNeed, askThen, noLine, modeRow, costSign, costOpen, castButtons, numField,
   logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT,
@@ -528,6 +529,7 @@ function hpPart(ctx, box, x) {
       });
       b.dataset.type = t;
       b.textContent = DAMAGE[/** @type {keyof typeof DAMAGE} */ (t)];
+      dmgMark(b, t);
       wrap.append(b);
     }
     box.append(wrap);
@@ -577,6 +579,7 @@ function condPart(ctx, box, x) {
       () => sumSheet(ctx, s.uid, { mode: 'cond', note: `${n}: ${on ? 'снято' : 'отмечено'}.` }), () => {}));
     b.textContent = n;
     b.dataset.cond = k;
+    condMark(b);
     if (on) b.classList.add('is-on');
     if (s.cimm.includes(k)) b.classList.add('is-spent');
     b.setAttribute('aria-pressed', String(on));

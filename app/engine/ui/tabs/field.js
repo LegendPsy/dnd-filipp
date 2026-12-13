@@ -13,6 +13,7 @@ import { roman, signed } from '../words.js';
 import { dice } from './bag.js';
 import { el, btn, say } from './parts.js';
 import { AB_SAVE, COST_WORDS, askNeed, costSign, dmgWord, noLine, numField } from './fight.js';
+import { dmgMark, condMark } from '../marks.js';
 
 /** Сколько врагов в пачке можно выбрать кнопками. */
 const COUNTS = [1, 2, 3, 4, 5, 6, 8, 10];
@@ -255,6 +256,7 @@ function foeSheet(ctx, id, note) {
         const on = (f.cond || []).includes(k);
         const b = btn('ft-chip', () => play({ t: 'foe.cond', foe: f.id, id: k, ...(on ? { off: true } : {}) }, on ? `Снято: ${condWord(k)}.` : `На цели: ${condWord(k)}.`));
         b.textContent = CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)];
+        condMark(b);
         if (on) b.classList.add('is-on');
         cs.append(b);
       }
@@ -288,6 +290,7 @@ function foeSheet(ctx, id, note) {
         const on = (f.res || []).includes(k);
         const b = btn('ft-chip', () => play({ t: 'foe.set', foe: f.id, res: on ? (f.res || []).filter((/** @type {string} */ x) => x !== k) : [...(f.res || []), k] }, on ? 'Сопротивление снято.' : `Сопротивление: ${v.toLowerCase()}.`));
         b.textContent = v;
+        dmgMark(b, k);
         if (on) b.classList.add('is-on');
         res.append(b);
       }
@@ -524,6 +527,7 @@ function allySheet(ctx, id, note) {
         const on = (a.cond || []).includes(k);
         const b = btn('ft-chip', () => play({ t: 'ally.cond', ally: a.id, id: k, ...(on ? { off: true } : {}) }, on ? `Снято: ${condWord(k)}.` : `На нём: ${condWord(k)}.`));
         b.textContent = CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)];
+        condMark(b);
         if (on) b.classList.add('is-on');
         cs.append(b);
       }

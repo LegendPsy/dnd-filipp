@@ -19,6 +19,7 @@ import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { pinsRow } from '../pins.js';
 import { icon } from '../icons.js';
+import { dmgMark, markHead } from '../marks.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -905,6 +906,7 @@ function hurtPart(ctx, box, done) {
     const def = ['imm', 'res', 'vuln'].find((x) => ctx.sheet.defense?.[x]?.includes(k));
     if (def) b.dataset.def = def;
     b.textContent = n;
+    dmgMark(b, k);
     types.append(b);
   }
   box.append(types);
@@ -1221,6 +1223,7 @@ function atkCard(ctx, a) {
   if (a.kind === 'spell' && a.lvl) n.append(el('i', 'tk-lvl', roman(a.lvl)));
   n.append(el('span', 'ft-card-nm', a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with));
   const h = el('span', 'ft-card-h', held(ctx, a) ? atkLine(a) : 'не в руках');
+  markHead(h);
   b.append(n, h);
   if (!held(ctx, a)) b.classList.add('is-off');
   if (!costOpen(ctx, cost) || twfWait(ctx, a)) b.classList.add('is-spent');

@@ -77,7 +77,7 @@ const DN_ANY = DN.map((x) => x[1]).join('|');
 const DN_ONE = new RegExp(`${B}(?:${DN.map(([, p]) => `(${p})`).join('|')})${E}`, 'gi');
 const NW = '(?:одн|дв|тр[её]|четыр|пят|шест|сем|восьм|восем|девят|десят|двенадцат|пятнадцат|двадцат|тридцат|сорок|пятидесят|шестидесят|семидесят|восьмидесят|девяност|ст|двухс|тр[её]хс|пятис|тысяч)[а-яё]*';
 const NUM = `(?:\\d+(?:[\\s\\u00a0]\\d{3})*|${NW}(?:\\s+${NW}){0,2})`;
-const DICE = '\\d*\\s?к\\s?\\d+(?:\\s?[+−-]\\s?(?:\\d*\\s?к\\s?\\d+|\\d+|модификатор[а-яё]*(?:\\s+[а-яё]+)?))*';
+const DICE = '(?:\\d+\\s?×\\s?)?\\d*\\s?к\\s?\\d+(?:\\s?[+−-]\\s?(?:\\d*\\s?к\\s?\\d+|\\d+|модификатор[а-яё]*(?:\\s+[а-яё]+)?))*';
 const AB = '(?:Силы|Ловкости|Телосложения|Интеллекта|Мудрости|Харизмы)';
 const DUR_W = 'раунд(?:а|ов|ы)?|минут(?:а|у|ы)?|час(?:а|ов)?|д(?:ень|ня|ней)|сут(?:ки|ок)';
 const CN = {
@@ -94,9 +94,10 @@ R.push(['res', `(?:сопротивлени|уязвимост|иммуните�
 R.push(['dmg', `урон[а-яё]*\\s+(?:${DT.map((x) => x[1]).join('|')})`]);
 R.push(['dmg', `(?:${DT.map((x) => x[2]).join('|')})\\s+урон[а-яё]*`]);
 R.push(['dmg', `(?:${DICE})\\s+урона`]);
+R.push(['dmg', `(?:${DN_ANY})\\s+\\d+(?![\\d\\s]*(?:фут|раунд|минут|час))`]);
 R.push(['heal', `(?:${DICE})\\s+(?:временн[а-яё]*\\s+)?хит(?:ов|а|ы)?|(?:\\d+|${NW})\\s+временн[а-яё]*\\s+хит(?:ов|а|ы)?`]);
-R.push(['atk', '(?:(?:рукопашн|дальнобойн)[а-яё]*\\s+)?атак[а-яё]*\\s+(?:заклинанием|оружием)(?:\\s+(?:на\\s+расстоянии|в\\s+ближнем\\s+бою))?|бросок\\s+атаки|к20\\s?[+−-]\\s?\\d+|[+−-]\\d+\\s+к\\s+к20']);
-R.push(['save', `спасбросо?к[а-яё]*\\s+${AB}(?:\\s*,?\\s*(?:Сл|сложност[а-яё]*)\\s?\\d+)?|Сл\\s?\\d+`]);
+R.push(['atk', '(?:(?:рукопашн|дальнобойн)[а-яё]*\\s+)?атак[а-яё]*\\s+(?:заклинанием|оружием)(?:\\s+(?:на\\s+расстоянии|в\\s+ближнем\\s+бою))?|бросок\\s+атаки|к20\\s?[+−-]\\s?\\d+|[+−-]\\d+\\s+к\\s+(?:к20|попаданию)']);
+R.push(['save', `спасбросо?к[а-яё]*\\s+${AB}(?:\\s*,?\\s*(?:Сл|сложност[а-яё]*)\\s?\\d+)?|Сл\\s?\\d+(?:\\s+${AB})?`]);
 R.push(['tb', 'бонусн[а-яё]*\\s+действи[а-яё]*']);
 R.push(['tr', 'реакци(?:ей|я|ю|и|й)']);
 R.push(['ta', 'действием|(?:сво[её]|ваше|одно|за|как)\\s+действие']);
@@ -228,6 +229,7 @@ export function markInto(box, text, o = {}) {
     for (const para of text.split('\n')) {
         const p = document.createElement('p');
         p.className = 'drawer-text';
+        p.dataset.mk = '1';
         const ends = [];
         const pieces = parseMarkup(para);
         for (let i = 0; i < pieces.length; i++) {
@@ -271,7 +273,7 @@ export function markInto(box, text, o = {}) {
 }
 export function markHead(root) {
     if (!root || (root).dataset.mk)
-        return;
+        return root;
     (root).dataset.mk = '1';
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode: (n) => { var _a, _b; return !((_a = n.nodeValue) === null || _a === void 0 ? void 0 : _a.trim()) || ((_b = n.parentElement) === null || _b === void 0 ? void 0 : _b.closest('button, a, svg, input, textarea, .mk')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; },
@@ -286,6 +288,7 @@ export function markHead(root) {
                 : markHeadLine(s);
         n.replaceWith(f);
     }
+    return root;
 }
 function markHeadLine(s) {
     const f = document.createDocumentFragment();
@@ -309,4 +312,22 @@ function markHeadLine(s) {
         f.append(markText(part, { head: true }));
     });
     return f;
+}
+export function dmgMark(el, type) {
+    if (!SVG[type])
+        return el;
+    el.dataset.dmg = type;
+    el.classList.add('mk-tag');
+    el.prepend(glyph(type));
+    return el;
+}
+export function condMark(el) {
+    el.classList.add('mk-tag', 'mk-tag-cond');
+    return el;
+}
+export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .ft-roll > span, .ft-offer span, .ft-card-h, .fd-offer-w, .gr-atk';
+export function markLive(box) {
+    const run = () => box.querySelectorAll(LIVE).forEach(markHead);
+    new MutationObserver(run).observe(box, { childList: true, subtree: true });
+    return run;
 }

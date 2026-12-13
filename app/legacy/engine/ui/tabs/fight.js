@@ -14,6 +14,7 @@ import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { pinsRow } from '../pins.js';
 import { icon } from '../icons.js';
+import { dmgMark, markHead } from '../marks.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
 const dd = (d) => dice(d);
@@ -892,6 +893,7 @@ function hurtPart(ctx, box, done) {
         if (def)
             b.dataset.def = def;
         b.textContent = n;
+        dmgMark(b, k);
         types.append(b);
     }
     box.append(types);
@@ -1243,6 +1245,7 @@ function atkCard(ctx, a) {
         n.append(el('i', 'tk-lvl', roman(a.lvl)));
     n.append(el('span', 'ft-card-nm', a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with));
     const h = el('span', 'ft-card-h', held(ctx, a) ? atkLine(a) : 'не в руках');
+    markHead(h);
     b.append(n, h);
     if (!held(ctx, a))
         b.classList.add('is-off');
