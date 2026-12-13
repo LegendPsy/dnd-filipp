@@ -84,13 +84,37 @@ export function mountParty(app, ctx, link) {
             return;
         open = false;
         layer.classList.remove('is-open');
-        setTimeout(() => { if (!open) {
+        setTimeout(() => { if (!open && !peeked) {
             layer.hidden = true;
             body.replaceChildren();
         } }, 260);
         (_a = ctx.afterParty) === null || _a === void 0 ? void 0 : _a.call(ctx);
     };
+    let peeked = false;
+    const prep = () => {
+        if (open || peeked)
+            return;
+        peeked = true;
+        note = '';
+        net = link ? 'wait' : 'ok';
+        draw();
+        layer.hidden = false;
+    };
+    const unprep = () => {
+        if (!peeked || open)
+            return;
+        peeked = false;
+        layer.hidden = true;
+        body.replaceChildren();
+    };
     const show = () => {
+        if (peeked) {
+            peeked = false;
+            open = true;
+            layer.classList.add('is-open');
+            refresh();
+            return;
+        }
         note = '';
         net = link ? 'wait' : 'ok';
         draw();
@@ -543,5 +567,5 @@ export function mountParty(app, ctx, link) {
         asked = true;
         refresh().then(() => { var _a; return (_a = ctx.afterParty) === null || _a === void 0 ? void 0 : _a.call(ctx); });
     };
-    return { open: show, close, get isOpen() { return open; }, touch, get party() { return party; }, load };
+    return { open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, load };
 }
