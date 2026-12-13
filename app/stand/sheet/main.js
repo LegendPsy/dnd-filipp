@@ -30,7 +30,19 @@ const tab = q.get('tab') || undefined;
 // ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
 // иначе тестовый чародей
 const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD });
-const hero = HEROES[q.get('hero') || ''] || (q.get('hero') === 'bigwiz' ? bigWizard() : FIXTURE.hero);
+const hero = HEROES[q.get('hero') || ''] || (q.get('hero') === 'bigwiz' ? bigWizard() : q.get('hero') === 'monk20' ? monk20() : FIXTURE.hero);
+
+/** Монах 20 уровня, Путь открытой ладони, тифлинг: самый длинный список умений «Свободно» и особенностей (проба 2026-12-13). */
+function monk20() {
+  return {
+    fmt: 1, id: 'stand-monk20', edition: '2014', books: 'all', who: { name: 'Сайра' },
+    build: {
+      gen: 'array', base: { str: 10, dex: 15, con: 13, int: 8, wis: 14, cha: 12 }, race: 'tiefling', bg: 'acolyte', picks: {},
+      lv: Array.from({ length: 20 }, (_, i) => ({ cls: 'monk', hp: i ? 'avg' : 'max', ...(i === 2 ? { sub: 'way-of-the-open-hand' } : {}), picks: {} })),
+    },
+    state: {}, bag: { items: [] },
+  };
+}
 
 /** Волшебник с огромной книгой (правая шторка, проба 2026-12-12): все заклинания волшебника 1–2 круга переписаны
  * из свитков, палочка с зарядами, сапоги, зелья. */

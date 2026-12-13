@@ -17,6 +17,7 @@
 // Выбор помнит телефон (kv 'magic-layout').
 
 import { el, btn, say, sayMarked } from './tabs/parts.js';
+import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign } from './tabs/fight.js';
 import { featTexts, featText, optionTexts } from '../../texts/ru/features/index.js';
@@ -28,7 +29,7 @@ const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|a
 
 /** Раскладки на выбор: как называются и что дают. */
 export const LAYOUTS = [
-  { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно», «Вне боя», потом предметы, книга и особенности. Удобно в бою: сразу видно, на что хватит хода.' },
+  { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно» (там же особенности), «Вне боя», потом предметы и книга. Удобно в бою: сразу видно, на что хватит хода.' },
   { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид со своего листа. Закладки у всех героев одинаковые.' },
   { id: 'dense', n: 'Плотно', s: 'Те же виды подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
 ];
@@ -123,11 +124,25 @@ export function magicOf(ctx) {
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
   const feats = (s.feats || []).filter((/** @type {any} */ f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
-  return {
+  const out = {
     pools: [...pools.values()], solo, items: [...items.values()], book, feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
     slots: (s.slots || []).filter((/** @type {any} */ x) => x.max > 0), pact: s.pact,
+    /** @type {{n: string, poly: boolean, cast: boolean} | null} */
+    form: null,
   };
+  // облик зверя (Алексей 2026-12-13: шторка под то, что доступно в облике). Дикий облик (PHB 2014): умения класса
+  // и расы остаются, заклинания не накладываются, пока нет «Заклинаний зверя» (флаг cast.form); особенности зверя
+  // добавляются. Превращение и Истинный полиморф: остаётся только существо, всё своё уходит до возвращения облика.
+  const f = formNow(ctx);
+  if (!f) return out;
+  const poly = rules.spells.get(f.via)?.form?.kind === 'poly';
+  out.form = { n: f.n, poly, cast: !!s.flags?.castForm && !poly };
+  if (!out.form.cast) { out.spells = []; out.book = []; }
+  if (poly) { out.pools = []; out.solo = []; out.feats = []; out.items = []; }
+  const beast = (rules.creatures.get(f.id)?.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
+  out.feats = [...beast, ...out.feats];
+  return out;
 }
 
 /**
@@ -162,16 +177,19 @@ function byCost(ctx, m) {
   for (const c of ['action', 'bonus', 'reaction', 'free', 'long']) {
     const sp = m.spells.filter((x) => spellCost(x.rec) === c);
     const ac = allActs.filter((a) => (a.cost || 'free') === c);
-    if (!sp.length && !ac.length) continue;
+    // «Свободно» вбирает и особенности (Алексей 2026-12-13: по смыслу то же — без траты действия)
+    const feats = c === 'free' ? m.feats : [];
+    if (!sp.length && !ac.length && !feats.length) continue;
     /** @type {Group[]} */
     const groups = [];
-    if (ac.length) groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
+    // «Свободно» с особенностями плотнее: умения в две колонки, чтобы и монах 20 уровня поместился на один лист
+    if (ac.length) groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: c === 'free' && feats.length ? 'mg-two mg-acts2' : 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
     groups.push(...circleGroups(ctx, m, sp));
+    if (feats.length) groups.push({ head: () => el('div', 'mg-ch', 'Особенности — работают сами'), grid: 'mg-chips', tiles: feats.map((f) => featChip(ctx, f)) });
     out.push({ key: c, title: T[c], tab: TAB[c], kind: 'cost', groups });
   }
   if (m.items.length) out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
   if (m.book.length) out.push(bookSection(ctx, m));
-  if (m.feats.length) out.push(featSection(ctx, m));
   return out;
 }
 
@@ -326,9 +344,10 @@ function itemCard(ctx, x) {
 function featChip(ctx, f) {
   const b = btn('mg-ft', () => {
     const t = featText(f.id, f.from) || featTexts[f.id] || optionTexts[f.id];
-    ctx.drawer.show({ title: f.n, sub: 'работает само', body: (box) => { if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else say(box, f.note || 'Описание появится позже.'); } });
+    ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : 'работает само', body: (box) => { if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else say(box, f.note || 'Описание появится позже.'); } });
   });
   b.dataset.feat = f.id;
+  if (f.beast) b.classList.add('is-beast');
   b.textContent = f.n;
   return b;
 }
@@ -423,6 +442,11 @@ export function mountMagic(app, ctx, opt = {}) {
     const lay = opt.variant || layoutOf();
     const secs = lay === 'cost' ? byCost(ctx, m) : byKind(ctx, m);
     const dense = lay === 'dense';
+    // в облике: первой строкой — чей это лист и что вернётся вместе со своим обликом
+    if (m.form && secs[0]) {
+      const back = m.form.poly ? 'Свои умения и заклинания вернутся вместе с твоим обликом.' : m.form.cast ? '' : 'Заклинания вернутся вместе с твоим обликом.';
+      secs[0].note = [`В облике: ${m.form.n}.`, back, secs[0].note || ''].filter(Boolean).join(' ');
+    }
     panel.dataset.layout = lay;
     body.replaceChildren();
     /** @type {Array<{key: string, tab: string, el: HTMLElement, parts: string[]}>} */
@@ -517,8 +541,10 @@ export function mountMagic(app, ctx, opt = {}) {
     pages = made;
     // закладки: от трёх листов
     tabs.replaceChildren();
-    panel.classList.toggle('has-tabs', pages.length >= 3);
-    if (pages.length >= 3) {
+    // закладки от трёх листов; в «Плотно» листов мало, поэтому там уже от двух (Алексей 2026-12-13: «и в режиме плотно тоже»)
+    const withTabs = pages.length >= (dense ? 2 : 3);
+    panel.classList.toggle('has-tabs', withTabs);
+    if (withTabs) {
       pages.forEach((p, i) => {
         const t = btn('mg-tab', () => {
           if (i !== cur) { go(i); return; }

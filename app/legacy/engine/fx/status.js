@@ -38,6 +38,7 @@ export const ANSWER = {
     level: { how: 'number', later: true },
     'item.on': { how: 'number' },
     'item.off': { how: 'number' },
+    'item.split': { how: 'number' },
     'form.in': { how: 'number', later: true },
     'form.out': { how: 'number', later: true },
     'summon.in': { how: 'number', later: true },

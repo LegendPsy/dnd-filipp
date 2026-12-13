@@ -822,13 +822,35 @@ export function derive(hero, rulesIn, opt = {}) {
     const martialDie = heldWeapons.every(monkWeapon) ? most('martial.die') : undefined;
     const attacks = [];
     const withExtra = (list) => (list.length ? { extra: list } : {});
+    const twfHeavy = flag('twf.heavy');
+    const twfFits = (x) => {
+        const pr = x.weapon.props || [];
+        return x.weapon.range === 'melee' && !pr.includes('two-handed') && (pr.includes('light') || twfHeavy);
+    };
+    const mainHeld = heldWeapons.filter((x) => x.it.eq === 'main' || x.it.eq === 'both');
+    const twfWhy = (x) => {
+        const nm = (y) => { var _a, _b, _c, _d, _e; return (_e = (_d = (_b = (_a = y.rec) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : (_c = y.base) === null || _c === void 0 ? void 0 : _c.n) !== null && _d !== void 0 ? _d : y.it.name) !== null && _e !== void 0 ? _e : 'оружие'; };
+        if (x.weapon.range !== 'melee')
+            return 'Второй удар бонусным действием бывает только оружием ближнего боя. Сейчас этим оружием бьют действием «Атака».';
+        if (!twfFits(x))
+            return `Для второго удара бонусным действием во второй руке нужно лёгкое оружие: кинжал, короткий меч, ручной топор. «${nm(x)}» бьёт действием «Атака». Не лёгкое можно с чертой «Использование двух оружий».`;
+        if (!mainHeld.some(twfFits)) {
+            const m = mainHeld[0];
+            if (m.it.eq === 'both')
+                return `«${nm(m)}» держат двумя руками: второго удара нет. Возьмите его одной рукой на «Экипировке».`;
+            return m.weapon.range !== 'melee' ? `Второй удар бонусным действием бывает после атаки рукопашным оружием, а «${nm(m)}» дальнобойное. Сейчас оружием второй руки бьют действием «Атака».`
+                : `Для второго удара бонусным действием и в основной руке нужно лёгкое оружие: кинжал, короткий меч, ручной топор. Не лёгкое можно с чертой «Использование двух оружий». Сейчас оружием второй руки бьют действием «Атака».`;
+        }
+        return '';
+    };
     for (const x of items) {
         if (!x.weapon || !allowed((_63 = x.rec) !== null && _63 !== void 0 ? _63 : x.base))
             continue;
         const wp = x.weapon;
         const props = new Set(wp.props || []);
         const range = wp.range;
-        const hand = x.it.eq === 'off' ? 'off' : x.it.eq === 'both' ? 'both' : x.it.eq === 'main' ? 'main' : undefined;
+        const offWhy = x.it.eq === 'off' && mainHeld.length ? twfWhy(x) : undefined;
+        const hand = x.it.eq === 'off' ? (offWhy === '' ? 'off' : 'main') : x.it.eq === 'both' ? 'both' : x.it.eq === 'main' ? 'main' : undefined;
         const opts = [range === 'ranged' ? 'dex' : 'str'];
         if (props.has('finesse'))
             opts.push(range === 'ranged' ? 'str' : 'dex');
@@ -876,6 +898,9 @@ export function derive(hero, rulesIn, opt = {}) {
             hit: abv + (prof ? pb : 0) + atkBonus,
             dmg: diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
             t: wp.t, ab, prof, eq: x.it.eq, hand, props: [...props],
+            ...(x.it.eq === 'main' && twfFits(x) ? { twfMain: true } : {}),
+            ...(offWhy ? { twfNo: offWhy } : {}),
+            ...(offNoMod ? { offNoMod: true } : {}),
             reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
             crit: Math.min(critRange, ...loc.filter((e) => e.k === 'crit.range').map(val)), critDice: sum('crit.dice', ctx) + locSum('crit.dice'),
             magic: !!((_69 = x.rec) === null || _69 === void 0 ? void 0 : _69.magic) || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
