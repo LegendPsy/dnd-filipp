@@ -3,6 +3,9 @@
 // у ближнего борта, игрок смахивает их пальцем (или просто нажимает — рука бросает сама),
 // кубики летят, бьются о борта и ложатся гранью с числом ядра. Итог на табличке над лотком.
 // Лёгшие кубики пальцем не берутся: переброс без ядра был бы нечестным.
+// Когда всё легло, рука раскладывает кубики по строкам итога: каждый кубик ложится слева от своей
+// строки (Алексей 2026-12-13: «чтобы было понятно, что именно этот кубик вот сюда»), кубики одной строки
+// группой. Сценарий движения — в шапке box3d.js (place).
 // Звука и вибрации нет. Лоток и его WebGL создаются при первом броске и живут дальше;
 // между бросками он ничего не рисует. Нет WebGL2 (старый телефон) — окна нет, итог как раньше в строке.
 
@@ -105,22 +108,83 @@ export function mountTray(app, opts = {}) {
     t3.hold({ dice, ready: true }).done.then((got) => {
       if (my !== turn || !got.length) return;
       landed = true;
-      drawSum(rolls);
+      const spots = drawSum(rolls, got, t3);
       hint.textContent = 'Нажми, чтобы вернуться к листу';
+      t3.place(spots);
     });
   }
 
-  /** Табличка итога: число крупно, ниже — что легло на кубиках. @param {any[]} rolls */
-  function drawSum(rolls) {
+  /**
+   * Строки итога на дне лотка и место каждого кубика слева от своей строки (css px холста).
+   * Строка: слева её кубики (много — в несколько рядов), справа название и число крупно, под ними
+   * что легло. Всё одной колонкой у верха лотка, по середине.
+   * @param {any[]} rolls @param {any[]} got кубики лотка в порядке бросков @param {any} t3
+   * @returns {{die: any, sx: number, sy: number}[]}
+   */
+  function drawSum(rolls, got, t3) {
     sum.replaceChildren();
-    for (const e of rolls) {
+    // какие кубики лотка у какой строки (к100 — два кубика: десятки и единицы)
+    let k = 0;
+    const groups = rolls.map((e) => {
+      const n = e.dice.reduce((/** @type {number} */ a, /** @type {any} */ d) => a + (d.d === 100 ? 2 : 1), 0);
+      const g = got.slice(k, k + n);
+      k += n;
+      return g;
+    });
+    const W = cv.clientWidth;
+    const H = cv.clientHeight;
+    const rows = rolls.map((e, i) => {
       const row = document.createElement('div');
       row.className = 'tray-sum-r';
+      const top = document.createElement('div');
+      top.className = 'tray-sum-t';
       const name = KIND[e.kind] || '';
-      if (name && rolls.length > 1) row.append(Object.assign(document.createElement('span'), { className: 'tray-sum-n', textContent: name }));
-      row.append(Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(e.total) }));
-      row.append(Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
+      if (name && rolls.length > 1) top.append(Object.assign(document.createElement('span'), { className: 'tray-sum-n', textContent: name }));
+      top.append(Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(e.total) }));
+      row.append(top, Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
       sum.append(row);
+      // место под кубики: шаг чуть больше кубика, чтобы лёгшие не касались
+      // (по силуэту сверху: кубик к6 у́же своего радиуса, к20 почти круглый)
+      const rs = Math.max(8, ...groups[i].map((/** @type {any} */ d) => t3.restR(d) * (d.shape.rCol || 1)));
+      return { row, g: groups[i], step: rs * 2.05 + 6, per: 1, lines: 1 };
+    });
+    sum.classList.add('is-shown');
+    // ширина колонки кубиков — по самой широкой строке, но не больше половины лотка
+    const pad = 22;
+    const maxDice = W * 0.5;
+    for (const r of rows) {
+      // ряды поровну: 4 кубика — 2 и 2, а не 3 и 1
+      const most = Math.max(1, Math.floor(maxDice / r.step));
+      r.lines = Math.ceil(r.g.length / most) || 1;
+      r.per = Math.max(1, Math.ceil(r.g.length / r.lines));
+    }
+    const diceW = Math.max(...rows.map((r) => r.per * r.step));
+    const textW = Math.max(...rows.map((r) => r.row.offsetWidth));
+    const gap = 12;
+    const inn = t3.inner();
+    const left = Math.max(pad, inn.x0 + 6, (W - diceW - gap - textW) / 2);
+    /** @type {{die: any, sx: number, sy: number}[]} */
+    const spots = [];
+    // столбец итогов серединой на 36% высоты лотка: ниже верха, но не в центре (Алексей 2026-12-13:
+    // «слишком высоко… пониже, но не прям в центре»); верхний кубик не залезает на борт, нижний не уходит к подсказке
+    const tall = rows.reduce((a, r) => a + Math.max(r.lines * r.step, r.row.offsetHeight) + 6, -6);
+    const top = Math.max(34, inn.y0 + 10);
+    let y = Math.max(top, Math.min(H * 0.36 - tall / 2, H - 110 - tall));
+    for (const r of rows) {
+      const h = Math.max(r.lines * r.step, r.row.offsetHeight);
+      r.row.style.left = `${left + diceW + gap}px`;
+      // длинная строка («к6: 6 + 2 + 5 + …») переносится только целыми слагаемыми и не уходит за борт
+      r.row.style.maxWidth = `${Math.max(120, inn.x1 - 8 - (left + diceW + gap))}px`;
+      r.row.style.top = `${y + (h - r.row.offsetHeight) / 2}px`;
+      // кубики строки: прижаты к тексту справа, ряды сверху вниз
+      const x0 = left + diceW - r.per * r.step;
+      const y0 = y + (h - r.lines * r.step) / 2;
+      r.g.forEach((/** @type {any} */ d, /** @type {number} */ n) => {
+        const sy = y0 + Math.floor(n / r.per) * r.step + r.step / 2;
+        // место не уместилось в лоток (бросков очень много): кубик остаётся, где лёг
+        if (sy + r.step / 2 < H - 90) spots.push({ die: d, sx: x0 + (n % r.per) * r.step + r.step / 2, sy });
+      });
+      y += h + 6;
     }
     // история бросков: маленькая кнопка под окном (идея 3), поверх раскладки, чтобы лоток не сдвигался;
     // окно закрывается, открывается шторка
@@ -133,10 +197,13 @@ export function mountTray(app, opts = {}) {
       h.addEventListener('click', (ev) => { ev.stopPropagation(); close(); opts.history?.(); });
       box.append(h);
     }
-    sum.classList.add('is-shown');
+    return spots;
   }
 
-  return { show, close, get isOpen() { return open; } };
+  const api = { show, close, get isOpen() { return open; } };
+  // для проверок и записи видео: показать бросок без листа
+  /** @type {any} */ (globalThis).APP_TRAY_WIN = api;
+  return api;
 }
 
 /** «12 и 7 (7 не в счёт) + 3» @param {any} e */
@@ -145,5 +212,7 @@ function diceLine(e) {
   const off = e.dice.filter((/** @type {any} */ d) => d.off).map((/** @type {any} */ d) => d.v);
   const sides = [...new Set(e.dice.map((/** @type {any} */ d) => d.d))].map((d) => 'к' + d).join(', ');
   const mod = e.mod ? (e.mod > 0 ? ` + ${e.mod}` : ` − ${-e.mod}`) : '';
-  return `${sides}: ${on.join(' + ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}${mod}`;
+  // неразрывные пробелы: строка может перенестись только перед « + число», не между знаком и числом
+  const nb = (/** @type {string} */ t) => t.replace(/ ([+−]) /g, ' $1\u00a0').replace(/: /, ':\u00a0');
+  return nb(`${sides}: ${on.join(' + ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}${mod}`);
 }
