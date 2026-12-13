@@ -2054,17 +2054,22 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   // выпустить подготовленное: одна кнопка, ячейка уже потрачена
   if (mode.held) { add('Выпустить заклинание', { t: 'cast', spell: rec.id, held: true }); return; }
   const verb = mode.prep ? 'Подготовить' : 'Наложить';
-  if (!rec.lvl || (sp?.how === 'innate' && !sp.res)) add(verb, { t: 'cast', spell: rec.id });
-  else if (sp?.how === 'innate' && sp.res) {
-    if (ctx.sheet.res[sp.res]?.left) add(`${verb} (раз до долгого отдыха)`, { t: 'cast', spell: rec.id, via: 'res' });
+  // у заклинания может быть несколько источников (раса даёт бесплатный раз, класс — ячейками): кнопка на каждый
+  const all = (ctx.sheet.spells || []).filter((/** @type {any} */ x) => x.id === rec.id);
+  const mine = all.length ? all : sp ? [sp] : [];
+  const freeRes = mine.find((/** @type {any} */ x) => x.how === 'innate' && x.res);
+  const bySlot = mine.some((/** @type {any} */ x) => x.how !== 'innate');
+  if (!rec.lvl || mine.some((/** @type {any} */ x) => x.how === 'innate' && !x.res)) add(verb, { t: 'cast', spell: rec.id });
+  else if (freeRes) {
+    if (ctx.sheet.res[freeRes.res]?.left) add(`${verb} бесплатно (раз до долгого отдыха)`, { t: 'cast', spell: rec.id, via: 'res' });
   }
-  if (rec.lvl && sp?.how !== 'innate') {
+  if (rec.lvl && bySlot) {
     for (const sl of ctx.sheet.slots || []) {
       if (sl.lvl < rec.lvl || !sl.left) continue;
       add(`${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга · осталось ${sl.left}`, { t: 'cast', spell: rec.id, slot: sl.lvl });
     }
   }
-  if (!wrap.childElementCount) wrap.append(el('p', 'drawer-foot', 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».'));
+  if (!wrap.childElementCount) wrap.append(el('p', 'drawer-foot', freeRes && !bySlot ? 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».' : 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».'));
 }
 
 /**

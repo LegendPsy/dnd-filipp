@@ -4,6 +4,7 @@ import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign } from './tabs/fight.js';
+import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
@@ -43,7 +44,7 @@ function pips(left, max, kind = 'pip-stone') {
     return box;
 }
 export function magicOf(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const s = ctx.sheet;
     const rules = ctx.rules;
     const acts = (s.acts || []);
@@ -83,8 +84,11 @@ export function magicOf(ctx) {
     const spells = new Map();
     for (const sp of s.spells || []) {
         const rec = rules.spells.get(sp.id);
-        if (rec && !spells.has(sp.id))
-            spells.set(sp.id, { rec, sp });
+        if (!rec)
+            continue;
+        if (!spells.has(sp.id))
+            spells.set(sp.id, { rec, sp, srcs: [] });
+        (_k = spells.get(sp.id)) === null || _k === void 0 ? void 0 : _k.srcs.push(sp);
     }
     const book = [];
     for (const [cls, list] of Object.entries(s.book || {})) {
@@ -108,8 +112,8 @@ export function magicOf(ctx) {
     const f = formNow(ctx);
     if (!f)
         return out;
-    const poly = ((_l = (_k = rules.spells.get(f.via)) === null || _k === void 0 ? void 0 : _k.form) === null || _l === void 0 ? void 0 : _l.kind) === 'poly';
-    out.form = { n: f.n, poly, cast: !!((_m = s.flags) === null || _m === void 0 ? void 0 : _m.castForm) && !poly };
+    const poly = ((_m = (_l = rules.spells.get(f.via)) === null || _l === void 0 ? void 0 : _l.form) === null || _m === void 0 ? void 0 : _m.kind) === 'poly';
+    out.form = { n: f.n, poly, cast: !!((_o = s.flags) === null || _o === void 0 ? void 0 : _o.castForm) && !poly };
     if (!out.form.cast) {
         out.spells = [];
         out.book = [];
@@ -120,7 +124,7 @@ export function magicOf(ctx) {
         out.feats = [];
         out.items = [];
     }
-    const beast = (((_o = rules.creatures.get(f.id)) === null || _o === void 0 ? void 0 : _o.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
+    const beast = (((_p = rules.creatures.get(f.id)) === null || _p === void 0 ? void 0 : _p.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
     out.feats = [...beast, ...out.feats];
     return out;
 }
@@ -251,7 +255,7 @@ function actRow(ctx, a, from) {
     return b;
 }
 function spellTile(ctx, x) {
-    var _a;
+    var _a, _b, _c, _d;
     const { rec, sp } = x;
     const b = btn('mg-sp', () => openPinned(ctx, { k: 'spell', id: rec.id }));
     b.dataset.spell = rec.id;
@@ -260,9 +264,33 @@ function spellTile(ctx, x) {
     if (c)
         h.append(c);
     h.append(el('b', 'mg-sp-n', rec.n));
-    const r = sp.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[sp.res] : null;
-    if (r)
-        h.append(pips(r.left, r.max));
+    const srcs = ((_a = x.srcs) === null || _a === void 0 ? void 0 : _a.length) ? x.srcs : [sp];
+    const marks = el('span', 'mg-sp-m');
+    if (rec.lvl) {
+        if (srcs.some((s) => s.how !== 'innate')) {
+            const s = ctx.sheet;
+            const on = (s.slots || []).some((y) => y.lvl >= rec.lvl && y.left > 0) || (((_b = s.pact) === null || _b === void 0 ? void 0 : _b.left) > 0 && s.pact.lvl >= rec.lvl);
+            const m = el('i', 'mg-mk mg-mk-slot' + (on ? ' is-on' : ''));
+            m.innerHTML = SLOT_SIGN;
+            m.title = on ? 'Можно ячейкой' : 'Ячеек этого круга не осталось';
+            marks.append(m);
+        }
+        for (const s of srcs.filter((y) => y.how === 'innate' && y.res)) {
+            const r = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[s.res];
+            if (!r)
+                continue;
+            if (s.from === 'race') {
+                const m = el('i', 'mg-mk mg-mk-race' + (r.left > 0 ? ' is-on' : ''));
+                m.innerHTML = raceGlyph((_d = ctx.hero.build) === null || _d === void 0 ? void 0 : _d.race);
+                m.title = r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
+                marks.append(m);
+            }
+            else
+                marks.append(pips(r.left, r.max));
+        }
+    }
+    if (marks.childElementCount)
+        h.append(marks);
     b.append(h);
     const words = [];
     if (!c)
@@ -276,6 +304,7 @@ function spellTile(ctx, x) {
         b.append(el('span', 'mg-sp-t', w));
     return b;
 }
+const SLOT_SIGN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 4.2 15.8 10 10 15.8 4.2 10z" fill="currentColor"/></svg>';
 function bookRow(ctx, b, lvl) {
     const { rec } = b;
     const row = btn('mg-bk' + (rec.ritual ? ' is-ritual' : ''), () => bookSheet(ctx, rec));

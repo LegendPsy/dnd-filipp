@@ -20,6 +20,7 @@ import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign } from './tabs/fight.js';
+import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
@@ -110,11 +111,13 @@ export function magicOf(ctx) {
     }
   }
   // заклинания: одно заклинание — одна плитка (у расы и класса может совпасть)
-  /** @type {Map<string, {rec: any, sp: any}>} */
+  /** @type {Map<string, {rec: any, sp: any, srcs: any[]}>} */
   const spells = new Map();
   for (const sp of s.spells || []) {
     const rec = rules.spells.get(sp.id);
-    if (rec && !spells.has(sp.id)) spells.set(sp.id, { rec, sp });
+    if (!rec) continue;
+    if (!spells.has(sp.id)) spells.set(sp.id, { rec, sp, srcs: [] });
+    spells.get(sp.id)?.srcs.push(sp);
   }
   // книга: записано, но сейчас не подготовлено
   /** @type {Array<{rec: any, cls: string}>} */
@@ -281,7 +284,7 @@ function actRow(ctx, a, from) {
   return b;
 }
 
-/** Плитка заклинания: имя, цена знаком, концентрация, ритуал, раз до отдыха. @param {any} ctx @param {{rec: any, sp: any}} x */
+/** Плитка заклинания: имя, цена знаком, концентрация, ритуал, раз до отдыха. @param {any} ctx @param {{rec: any, sp: any, srcs?: any[]}} x */
 function spellTile(ctx, x) {
   const { rec, sp } = x;
   const b = btn('mg-sp', () => openPinned(ctx, { k: 'spell', id: rec.id }));
@@ -291,8 +294,31 @@ function spellTile(ctx, x) {
   const c = costSign(rec.time);
   if (c) h.append(c);
   h.append(el('b', 'mg-sp-n', rec.n));
-  const r = sp.res ? ctx.sheet.res?.[sp.res] : null;
-  if (r) h.append(pips(r.left, r.max));
+  // откуда можно наложить (Алексей 2026-12-13, вариант А): знак расы — бесплатный раз, гнездо — ячейкой.
+  // Горит — можно потратить, выгравировано — потрачено. Свои разы не от расы (черта, подкласс) — камешками, как раньше.
+  const srcs = x.srcs?.length ? x.srcs : [sp];
+  const marks = el('span', 'mg-sp-m');
+  if (rec.lvl) {
+    if (srcs.some((/** @type {any} */ s) => s.how !== 'innate')) {
+      const s = ctx.sheet;
+      const on = (s.slots || []).some((/** @type {any} */ y) => y.lvl >= rec.lvl && y.left > 0) || (s.pact?.left > 0 && s.pact.lvl >= rec.lvl);
+      const m = el('i', 'mg-mk mg-mk-slot' + (on ? ' is-on' : ''));
+      m.innerHTML = SLOT_SIGN;
+      m.title = on ? 'Можно ячейкой' : 'Ячеек этого круга не осталось';
+      marks.append(m);
+    }
+    for (const s of srcs.filter((/** @type {any} */ y) => y.how === 'innate' && y.res)) {
+      const r = ctx.sheet.res?.[s.res];
+      if (!r) continue;
+      if (s.from === 'race') {
+        const m = el('i', 'mg-mk mg-mk-race' + (r.left > 0 ? ' is-on' : ''));
+        m.innerHTML = raceGlyph(ctx.hero.build?.race);
+        m.title = r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
+        marks.append(m);
+      } else marks.append(pips(r.left, r.max));
+    }
+  }
+  if (marks.childElementCount) h.append(marks);
   b.append(h);
   const words = [];
   if (!c) words.push(spellFacts(rec).time || '');
@@ -302,6 +328,9 @@ function spellTile(ctx, x) {
   if (w) b.append(el('span', 'mg-sp-t', w));
   return b;
 }
+
+/** Гнездо с камнем: «можно ячейкой». */
+const SLOT_SIGN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 4.2 15.8 10 10 15.8 4.2 10z" fill="currentColor"/></svg>';
 
 /** Строка книги: имя, ритуал. @param {any} ctx @param {{rec: any}} b @param {boolean} [lvl] показать круг */
 function bookRow(ctx, b, lvl) {

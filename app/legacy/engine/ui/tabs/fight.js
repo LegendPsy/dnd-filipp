@@ -2079,13 +2079,17 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         return;
     }
     const verb = mode.prep ? 'Подготовить' : 'Наложить';
-    if (!rec.lvl || ((sp === null || sp === void 0 ? void 0 : sp.how) === 'innate' && !sp.res))
+    const all = (ctx.sheet.spells || []).filter((x) => x.id === rec.id);
+    const mine = all.length ? all : sp ? [sp] : [];
+    const freeRes = mine.find((x) => x.how === 'innate' && x.res);
+    const bySlot = mine.some((x) => x.how !== 'innate');
+    if (!rec.lvl || mine.some((x) => x.how === 'innate' && !x.res))
         add(verb, { t: 'cast', spell: rec.id });
-    else if ((sp === null || sp === void 0 ? void 0 : sp.how) === 'innate' && sp.res) {
-        if ((_c = ctx.sheet.res[sp.res]) === null || _c === void 0 ? void 0 : _c.left)
-            add(`${verb} (раз до долгого отдыха)`, { t: 'cast', spell: rec.id, via: 'res' });
+    else if (freeRes) {
+        if ((_c = ctx.sheet.res[freeRes.res]) === null || _c === void 0 ? void 0 : _c.left)
+            add(`${verb} бесплатно (раз до долгого отдыха)`, { t: 'cast', spell: rec.id, via: 'res' });
     }
-    if (rec.lvl && (sp === null || sp === void 0 ? void 0 : sp.how) !== 'innate') {
+    if (rec.lvl && bySlot) {
         for (const sl of ctx.sheet.slots || []) {
             if (sl.lvl < rec.lvl || !sl.left)
                 continue;
@@ -2093,7 +2097,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         }
     }
     if (!wrap.childElementCount)
-        wrap.append(el('p', 'drawer-foot', 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».'));
+        wrap.append(el('p', 'drawer-foot', freeRes && !bySlot ? 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».' : 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».'));
 }
 export function askThen(ctx, out, ask, done) {
     const send = (c) => {
