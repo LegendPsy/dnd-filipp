@@ -74,6 +74,19 @@
   background: var(--c-accent);
 }
 
+/* ── порядок вкладок (tab-order.js): удержание — правка, плитки покачиваются только в этом режиме ── */
+.tabbar { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tab { scale: 1; transition: scale .22s cubic-bezier(.3, 1.5, .5, 1); }
+.tabbar.is-edit .tab { animation: tab-wiggle var(--wg-t, .26s) ease-in-out var(--wg-d, 0s) infinite alternate; }
+@keyframes tab-wiggle { from { rotate: -1.8deg; } to { rotate: 1.8deg; } }
+.tab.is-lift { scale: 1.1; filter: brightness(1.18); z-index: 2; }
+.tabbar .tab.is-drag { animation: none; rotate: 0deg; transition: scale .22s cubic-bezier(.3, 1.5, .5, 1); z-index: 3; }
+.tabbar .tab.is-shift { transition: translate .2s cubic-bezier(.3, 1.25, .5, 1), scale .22s ease-out; }
+.tabbar .tab.is-settle { animation: none; transition: translate .21s cubic-bezier(.3, 1.3, .5, 1), scale .21s cubic-bezier(.3, 1.5, .5, 1); z-index: 3; }
+@media (prefers-reduced-motion: reduce) {
+  .tabbar.is-edit .tab { animation: none; outline: 1px dashed var(--c-accent); outline-offset: -3px; }
+}
+
 /* бой идёт: вкладка «Бой» ровно горит красным (без мигания), подпись «В бою» */
 .tab.is-war { color: #ffd9c8; background: linear-gradient(180deg, rgba(196, 58, 40, .55), rgba(120, 28, 20, .45)); box-shadow: inset 0 0 0 1px rgba(255, 140, 110, .7); border-radius: 10px; }
 .tab.is-war::after { background: #ff8a6a; }

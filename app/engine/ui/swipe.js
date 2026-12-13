@@ -154,6 +154,8 @@ export function mountSwipe(app, o) {
 
   app.addEventListener('touchmove', (e) => {
     if (!track) return;
+    // вкладки в правке порядка: палец тащит вкладку, шторки не трогаем (tab-order.js)
+    if (app.dataset.tabEdit && !drag) { track = false; return; }
     const p = e.touches[0];
     if (!p) return;
     const dx = p.clientX - x0, dy = p.clientY - y0;

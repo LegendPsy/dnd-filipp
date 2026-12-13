@@ -25,6 +25,7 @@ import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 import { fitLabels } from './tabs/parts.js';
+import { mountTabOrder } from './tab-order.js';
 
 /**
  * @typedef {Object} SheetCtx
@@ -123,6 +124,9 @@ export function mountSheet(root, opts) {
     tabBtns[t.id] = b;
     bar.append(b);
   }
+
+  // порядок вкладок игрок меняет сам: удержал — правка, перетащил, удержал ещё раз — закрепил (tab-order.js)
+  const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: opts.party?.kv });
 
   // подписи вкладок одним размером: самая длинная («Призванные», «Экипировка») целиком внутри своей плитки
   const refit = fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
@@ -303,7 +307,7 @@ export function mountSheet(root, opts) {
   }
 
   draw();
-  return { redraw: draw, side, party, magic, get journal() { return j; } };
+  return { redraw: draw, side, party, magic, tabOrder, get journal() { return j; } };
 }
 
 /**
