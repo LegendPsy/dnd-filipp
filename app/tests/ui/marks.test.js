@@ -108,7 +108,7 @@ test('разметка: свои тексты без меток тоже раз�
   await ctx.close();
 });
 
-test('разметка: кнопки видов урона в «Ранили» и сопротивление на «Персонаже» — цвет и знак вида', async () => {
+test('разметка: кнопки видов урона в «Ранили» и сопротивление на «Персонаже» — знак вида, без цвета', async () => {
   const ctx = await browser.newContext(SE.options);
   const page = await ctx.newPage();
   const errors = watchErrors(page);
@@ -119,9 +119,9 @@ test('разметка: кнопки видов урона в «Ранили» �
   const chips = await page.locator('.ft-types .ft-chip').evaluateAll((a) => a.map((b) => `${/** @type {HTMLElement} */ (b).dataset.dmg}:${b.classList.contains('mk-tag')}:${!!b.querySelector('svg.mk-g')}`));
   assert.equal(chips.length, 13);
   for (const c of chips) assert.match(c, /^[a-z]+:true:true$/);
-  // у каждого вида свой цвет
+  // вид урона различается только знаком: цветом не выделяем (Алексей 2026-12-13, цвет теперь у запасов)
   const colors = await page.locator('.ft-types .ft-chip').evaluateAll((a) => new Set(a.map((b) => getComputedStyle(b).color)).size);
-  assert.equal(colors, 13);
+  assert.equal(colors, 1);
   await page.screenshot({ path: join(OUT_DIR, 'marks-hurt-chips.png') });
   await page.goto(server.appUrl + 'stand/sheet/?tab=char');
   assert.equal(await waitReady(page), '1');
