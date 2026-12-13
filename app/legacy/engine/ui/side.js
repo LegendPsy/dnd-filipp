@@ -83,14 +83,42 @@ export function mountSide(app, ctx) {
         }
         app.classList.remove('is-side-open');
         layer.classList.remove('is-open');
-        setTimeout(() => { if (!open) {
+        setTimeout(() => { if (!open && !peeked) {
             layer.hidden = true;
             body.replaceChildren();
             clearOut();
         } }, 260);
     };
+    let peeked = false;
+    const prep = () => {
+        var _a;
+        if (open || peeked)
+            return;
+        peeked = true;
+        clearOut();
+        draw();
+        layer.hidden = false;
+        layout();
+        (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => { if (peeked)
+            layout(); });
+    };
+    const unprep = () => {
+        if (!peeked || open)
+            return;
+        peeked = false;
+        layer.hidden = true;
+        body.replaceChildren();
+        clearOut();
+    };
     const show = () => {
         var _a;
+        if (peeked) {
+            peeked = false;
+            open = true;
+            app.classList.add('is-side-open');
+            layer.classList.add('is-open');
+            return;
+        }
         clearOut();
         draw();
         layer.hidden = false;
@@ -371,5 +399,5 @@ export function mountSide(app, ctx) {
             p1.append(boost);
         }
     }
-    return { open: show, close, get isOpen() { return open; } };
+    return { open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep };
 }
