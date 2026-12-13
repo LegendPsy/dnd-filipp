@@ -8,6 +8,7 @@ import { actRec } from './ctx.js';
 import { addAct, wayOf } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
+import { GIFTS } from './gifts.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -660,7 +661,7 @@ export function endOn(c, trigger) {
 const EFF_N_MAX = 60;
 
 /**
- * eff.add {spell?, n?, by?, slot?}: эффект, который на героя наложил кто-то другой (Благословение от жреца, Щит веры от паладина).
+ * eff.add {spell?, gift?, die?, n?, by?, slot?}: эффект, который на героя наложил кто-то другой (Благословение от жреца, Щит веры от паладина).
  * Заклинание из правил меняет цифры листа само (его eff.mods), как своё; эффект без заклинания — только название в «Действует».
  * Концентрацию держит тот, кто наложил: урон по герою её не проверяет, кончится — игрок нажмёт «Закончить».
  * Срок пишется словами из заклинания; в бою идёт раундами, вне боя снимает кнопка или продолжительный отдых.
@@ -668,6 +669,17 @@ const EFF_N_MAX = 60;
  * @param {Ctx} c @param {any} cmd
  */
 export function effAdd(c, cmd) {
+  // дар, не заклинание (Вдохновение барда от другого героя): кость, раз к броску, срок дара
+  if (cmd.gift !== undefined) {
+    const g = GIFTS[cmd.gift];
+    if (!g) c.no('none', 'Такого дара нет. Впиши эффект своими словами');
+    if (!g.dice.includes(Number(cmd.die))) c.no('need', 'Какая кость?', { need: { field: 'die', n: 'Кость', from: g.dice } });
+    const gby = cmd.by === undefined ? '' : String(cmd.by).trim();
+    if (gby.length > EFF_N_MAX) c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
+    // у существа только одна кость Вдохновения барда: новая заменяет прежнюю
+    addAct(c, { id: `o-${cmd.gift}`, src: 'other', gift: cmd.gift, die: Number(cmd.die), n: `${g.n} (к${Number(cmd.die)})`, by: gby || undefined, left: g.dur });
+    return;
+  }
   const sp = cmd.spell !== undefined ? c.rules.spells.get(cmd.spell) : undefined;
   if (cmd.spell !== undefined && !sp) c.no('none', 'Такого заклинания нет в правилах. Впиши эффект своими словами');
   const n = cmd.n === undefined ? '' : String(cmd.n).trim();

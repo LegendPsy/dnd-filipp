@@ -998,15 +998,18 @@ function state(r, hero, rules, w) {
   let concActs = 0;
   for (const [j, a] of (s.act || []).entries()) {
     const p = `state.act[${j}]`;
-    if (!shape(r, p, a, ['id', 'src'], ['slot', 'left', 'conc', 'opts', 'spell', 'n', 'by', 'held'])) continue;
+    if (!shape(r, p, a, ['id', 'src'], ['slot', 'left', 'conc', 'opts', 'spell', 'n', 'by', 'held', 'gift', 'die'])) continue;
     // эффект от другого (eff.add): заклинание из правил или название своими словами; концентрацию держит не герой
     if (a.src === 'other') {
       if (a.spell !== undefined && !rules.spells.has(a.spell)) r.add(p, `заклинания «${a.spell}» нет`);
       if (a.spell === undefined && !(typeof a.n === 'string' && a.n.trim())) r.add(p, 'эффект от другого: spell или n');
       if (a.conc) r.add(p, 'концентрацию эффекта от другого держит не герой: conc не ставится');
+      if (a.gift !== undefined && !(a.gift in D.GIFTS)) r.add(`${p}.gift`, `дара «${a.gift}» нет (dict.GIFTS)`);
+      if (a.gift !== undefined && !D.GIFTS[a.gift]?.dice.includes(a.die)) r.add(`${p}.die`, 'кость дара: из dict.GIFTS');
+      if (a.gift === undefined && a.die !== undefined) r.add(`${p}.die`, 'кость только у дара (gift)');
       continue;
     }
-    for (const k of ['spell', 'n', 'by', 'held']) if (a[k] !== undefined) r.add(`${p}.${k}`, "только у эффекта от другого (src 'other')");
+    for (const k of ['spell', 'n', 'by', 'held', 'gift', 'die']) if (a[k] !== undefined) r.add(`${p}.${k}`, "только у эффекта от другого (src 'other')");
     if (a.src === 'spell' && !rules.spells.has(a.id)) r.add(p, `заклинания «${a.id}» нет`);
     else if (a.src === 'act' && !acts.has(a.id)) r.add(p, `умения «${a.id}» у героя нет`);
     else if (a.src === 'item' && !rules.acts.has(a.id)) r.add(p, `действия вещи «${a.id}» нет`);
