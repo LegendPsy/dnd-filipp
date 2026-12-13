@@ -10,6 +10,7 @@
   display: flex; background: var(--drawer-bg); box-shadow: -10px 0 30px rgba(0, 0, 0, .55), inset 1px 0 0 rgba(243, 217, 164, .22);
 }
 .party-layer.is-open .party-dim { opacity: 1; }
+.party::after { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: 40px; background: inherit; pointer-events: none; }
 .party-layer.is-open .party { transform: none; }
 .party-spine { flex: none; width: 14px; }
 .party-body {

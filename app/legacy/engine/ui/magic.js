@@ -375,11 +375,34 @@ export function mountMagic(app, ctx, opt = {}) {
             return;
         open = false;
         layer.classList.remove('is-open');
-        setTimeout(() => { if (!open)
+        setTimeout(() => { if (!open && !peeked)
             layer.hidden = true; }, 260);
+    };
+    let peeked = false;
+    const prep = () => {
+        if (open || peeked)
+            return;
+        peeked = true;
+        layer.hidden = false;
+        build();
+        const pin = kv.getItem(pinKey());
+        const at = pin ? pages.findIndex((p) => p.key === pin) : -1;
+        go(at < 0 ? 0 : at, false);
+    };
+    const unprep = () => {
+        if (!peeked || open)
+            return;
+        peeked = false;
+        layer.hidden = true;
     };
     const show = () => {
         var _a;
+        if (peeked) {
+            peeked = false;
+            open = true;
+            layer.classList.add('is-open');
+            return;
+        }
         layer.hidden = false;
         open = true;
         build();
@@ -582,7 +605,7 @@ export function mountMagic(app, ctx, opt = {}) {
         });
     }
     return {
-        open: show, close, get isOpen() { return open; },
+        open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep,
         refresh() { var _a; if (open) {
             const k = (_a = pages[cur]) === null || _a === void 0 ? void 0 : _a.key;
             build();

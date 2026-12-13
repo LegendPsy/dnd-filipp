@@ -403,9 +403,32 @@ export function mountMagic(app, ctx, opt = {}) {
     if (!open) return;
     open = false;
     layer.classList.remove('is-open');
-    setTimeout(() => { if (!open) layer.hidden = true; }, 260);
+    setTimeout(() => { if (!open && !peeked) layer.hidden = true; }, 260);
+  };
+  /** Палец ведёт закрытую шторку (swipe.js): листы собраны, слой виден, шторка ещё за краем. */
+  let peeked = false;
+  const prep = () => {
+    if (open || peeked) return;
+    peeked = true;
+    layer.hidden = false;
+    build();
+    const pin = kv.getItem(pinKey());
+    const at = pin ? pages.findIndex((p) => p.key === pin) : -1;
+    go(at < 0 ? 0 : at, false);
+  };
+  const unprep = () => {
+    if (!peeked || open) return;
+    peeked = false;
+    layer.hidden = true;
   };
   const show = () => {
+    if (peeked) {
+      // уже выглядывает за пальцем: только сменить состояние в этом же кадре
+      peeked = false;
+      open = true;
+      layer.classList.add('is-open');
+      return;
+    }
     layer.hidden = false;
     open = true;
     build();
@@ -594,7 +617,7 @@ export function mountMagic(app, ctx, opt = {}) {
   }
 
   return {
-    open: show, close, get isOpen() { return open; },
+    open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep,
     /** Перерисовать открытую (после шага игры). */
     refresh() { if (open) { const k = pages[cur]?.key; build(); go(Math.max(0, pages.findIndex((p) => p.key === k)), false); } },
   };
