@@ -103,7 +103,7 @@ const DN_ONE = new RegExp(`${B}(?:${DN.map(([, p]) => `(${p})`).join('|')})${E}`
 // числа цифрами и словами («120», «тридцати», «ста двадцати»)
 const NW = '(?:одн|дв|тр[её]|четыр|пят|шест|сем|восьм|восем|девят|десят|двенадцат|пятнадцат|двадцат|тридцат|сорок|пятидесят|шестидесят|семидесят|восьмидесят|девяност|ст|двухс|тр[её]хс|пятис|тысяч)[а-яё]*';
 const NUM = `(?:\\d+(?:[\\s\\u00a0]\\d{3})*|${NW}(?:\\s+${NW}){0,2})`;
-const DICE = '\\d*\\s?к\\s?\\d+(?:\\s?[+−-]\\s?(?:\\d*\\s?к\\s?\\d+|\\d+|модификатор[а-яё]*(?:\\s+[а-яё]+)?))*';
+const DICE = '(?:\\d+\\s?×\\s?)?\\d*\\s?к\\s?\\d+(?:\\s?[+−-]\\s?(?:\\d*\\s?к\\s?\\d+|\\d+|модификатор[а-яё]*(?:\\s+[а-яё]+)?))*';
 const AB = '(?:Силы|Ловкости|Телосложения|Интеллекта|Мудрости|Харизмы)';
 const DUR_W = 'раунд(?:а|ов|ы)?|минут(?:а|у|ы)?|час(?:а|ов)?|д(?:ень|ня|ней)|сут(?:ки|ок)';
 
@@ -124,9 +124,10 @@ R.push(['res', `(?:сопротивлени|уязвимост|иммуните�
 R.push(['dmg', `урон[а-яё]*\\s+(?:${DT.map((x) => x[1]).join('|')})`]);
 R.push(['dmg', `(?:${DT.map((x) => x[2]).join('|')})\\s+урон[а-яё]*`]);
 R.push(['dmg', `(?:${DICE})\\s+урона`]);
+R.push(['dmg', `(?:${DN_ANY})\\s+\\d+(?![\\d\\s]*(?:фут|раунд|минут|час))`]); // итог броска: «огонь 10, излучение 4»
 R.push(['heal', `(?:${DICE})\\s+(?:временн[а-яё]*\\s+)?хит(?:ов|а|ы)?|(?:\\d+|${NW})\\s+временн[а-яё]*\\s+хит(?:ов|а|ы)?`]);
-R.push(['atk', '(?:(?:рукопашн|дальнобойн)[а-яё]*\\s+)?атак[а-яё]*\\s+(?:заклинанием|оружием)(?:\\s+(?:на\\s+расстоянии|в\\s+ближнем\\s+бою))?|бросок\\s+атаки|к20\\s?[+−-]\\s?\\d+|[+−-]\\d+\\s+к\\s+к20']);
-R.push(['save', `спасбросо?к[а-яё]*\\s+${AB}(?:\\s*,?\\s*(?:Сл|сложност[а-яё]*)\\s?\\d+)?|Сл\\s?\\d+`]);
+R.push(['atk', '(?:(?:рукопашн|дальнобойн)[а-яё]*\\s+)?атак[а-яё]*\\s+(?:заклинанием|оружием)(?:\\s+(?:на\\s+расстоянии|в\\s+ближнем\\s+бою))?|бросок\\s+атаки|к20\\s?[+−-]\\s?\\d+|[+−-]\\d+\\s+к\\s+(?:к20|попаданию)']);
+R.push(['save', `спасбросо?к[а-яё]*\\s+${AB}(?:\\s*,?\\s*(?:Сл|сложност[а-яё]*)\\s?\\d+)?|Сл\\s?\\d+(?:\\s+${AB})?`]);
 R.push(['tb', 'бонусн[а-яё]*\\s+действи[а-яё]*']);
 R.push(['tr', 'реакци(?:ей|я|ю|и|й)']);
 R.push(['ta', 'действием|(?:сво[её]|ваше|одно|за|как)\\s+действие']);
@@ -276,6 +277,7 @@ export function markInto(box, text, o = {}) {
   for (const para of text.split('\n')) {
     const p = document.createElement('p');
     p.className = 'drawer-text';
+    p.dataset.mk = '1';
     /** @type {HTMLElement[]} */
     const ends = [];
     const pieces = parseMarkup(para);
@@ -313,10 +315,12 @@ export function markInto(box, text, o = {}) {
 /**
  * Шапка шторки и строки фактов (Время, Дальность, Длительность, Урон…): те же знаки, здесь и «мгновенно».
  * Помечает текстовые узлы на месте; кнопки и уже помеченное не трогает. Повторный вызов ничего не делает.
- * @param {Element|null} root
+ * @template {Element|null} T
+ * @param {T} root
+ * @returns {T}
  */
 export function markHead(root) {
-  if (!root || /** @type {HTMLElement} */ (root).dataset.mk) return;
+  if (!root || /** @type {HTMLElement} */ (root).dataset.mk) return root;
   /** @type {HTMLElement} */ (root).dataset.mk = '1';
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => !n.nodeValue?.trim() || n.parentElement?.closest('button, a, svg, input, textarea, .mk') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
@@ -332,6 +336,7 @@ export function markHead(root) {
       : markHeadLine(s);
     n.replaceWith(f);
   }
+  return root;
 }
 
 /** Строка шапки «I круг · действие · концентрация»: каждое звено отдельно. @param {string} s */
@@ -345,4 +350,35 @@ function markHeadLine(s) {
     f.append(markText(part, { head: true }));
   });
   return f;
+}
+
+/**
+ * Кнопка или плашка вида урона: свой цвет и знак вида (те же, что в описаниях).
+ * @param {HTMLElement} el @param {string} type id вида урона
+ */
+export function dmgMark(el, type) {
+  if (!SVG[type]) return el;
+  el.dataset.dmg = type;
+  el.classList.add('mk-tag');
+  el.prepend(glyph(type));
+  return el;
+}
+
+/** Кнопка или плашка состояния: цвет состояний, как в описаниях. @param {HTMLElement} el */
+export function condMark(el) {
+  el.classList.add('mk-tag', 'mk-tag-cond');
+  return el;
+}
+
+/** Что в шторке размечать по мере появления: факты, итоги бросков, строки и подписи. */
+export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .ft-roll > span, .ft-offer span, .ft-card-h, .fd-offer-w, .gr-atk';
+
+/**
+ * Следит за коробкой: всё новое по LIVE получает разметку (итог броска появляется уже после открытия шторки).
+ * @param {HTMLElement} box
+ */
+export function markLive(box) {
+  const run = () => box.querySelectorAll(LIVE).forEach(markHead);
+  new MutationObserver(run).observe(box, { childList: true, subtree: true });
+  return run;
 }

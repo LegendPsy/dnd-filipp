@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/drawer.js
-import { markHead } from './marks.js';
+import { markHead, markLive } from './marks.js';
 import { tipSheet } from './tips.js';
 export function createDrawer(host) {
     const layer = document.createElement('div');
@@ -83,6 +83,7 @@ export function createDrawer(host) {
         const prev = last;
         tipSheet({ drawer: api }, t.dataset.tip, prev ? () => api.show(prev) : undefined);
     });
+    const markBody = markLive(body);
     const api = {
         show(spec) {
             last = spec;
@@ -94,7 +95,7 @@ export function createDrawer(host) {
             body.scrollTop = 0;
             spec.body(body);
             markHead(sub);
-            body.querySelectorAll('.tk-facts dd').forEach(markHead);
+            markBody();
             body.scrollTop = 0;
             layer.hidden = false;
             open = true;

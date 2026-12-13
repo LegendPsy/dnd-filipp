@@ -11,6 +11,7 @@ import { surgeSheet, hasSurge } from '../surge.js';
 import { resFix, timeBlock } from '../fix.js';
 import { pinsRow } from '../pins.js';
 import { tipRow } from '../tips.js';
+import { dmgMark, condMark } from '../marks.js';
 export function mountCharacter(pane, ctx) {
     var _a, _b, _c, _d;
     const s = ctx.sheet;
@@ -156,9 +157,12 @@ function quietCard(ctx) {
     const box = el('section', 'ch-card ch-quiet');
     box.append(el('h2', 'ch-h', 'Без броска'));
     const list = el('div', 'ch-qgrid');
-    const add = (n, v, title, text) => {
+    const add = (n, v, title, text, dmg) => {
         const b = btn('ch-q', () => ctx.drawer.show({ title, sub: v, body: (x) => say(x, text) }));
-        b.append(el('span', 'ch-q-n', n), el('i', 'ab-dot'), el('b', 'ch-q-v', v));
+        const val = el('b', 'ch-q-v', v);
+        b.append(el('span', 'ch-q-n', n), el('i', 'ab-dot'), val);
+        if (dmg)
+            dmgMark(val, dmg);
         list.append(b);
     };
     add('Восприятие', `${s.passive.perception}`, 'Пассивное восприятие', `Замечаете без броска: спрятавшегося врага, ловушку, тихие шаги. Мастер сравнивает с этим числом Скрытность противника.\nОткуда: 10 + Восприятие ${signed(s.skills.perception.v)}${tail(s.passive.perception, s.skills.perception.v)}.`);
@@ -173,11 +177,11 @@ function quietCard(ctx) {
     for (const d of ((_a = s.defense) === null || _a === void 0 ? void 0 : _a.res) || []) {
         const n = DAMAGE[d] || d;
         const from = (((_b = s.defense.from) === null || _b === void 0 ? void 0 : _b['res.' + d]) || []).join(', ');
-        add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, `Урон этого вида по вам уменьшается вдвое.${from ? `\nОткуда: ${from}.` : ''}`);
+        add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, `Урон этого вида по вам уменьшается вдвое.${from ? `\nОткуда: ${from}.` : ''}`, d);
     }
     for (const d of ((_c = s.defense) === null || _c === void 0 ? void 0 : _c.imm) || []) {
         const n = DAMAGE[d] || d;
-        add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.');
+        add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d);
     }
     box.append(list);
     return box;
@@ -331,7 +335,7 @@ function condSheet(ctx) {
                     });
                     if (on.has(id))
                         b.classList.add('is-on');
-                    b.append(el('b', '', CONDITIONS[id]), el('span', '', ((_b = conditionTexts[id]) === null || _b === void 0 ? void 0 : _b.s) || ''));
+                    b.append(condMark(el('b', '', CONDITIONS[id])), el('span', '', ((_b = conditionTexts[id]) === null || _b === void 0 ? void 0 : _b.s) || ''));
                     list.append(b);
                 }
             };
