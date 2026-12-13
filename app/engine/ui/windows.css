@@ -391,7 +391,7 @@
 .sheet .side.is-form .side-sub { font-weight: 600; }
 .sheet .side .rr-go { font: 600 14px/1.25 var(--f-win-text); border-radius: 3px; }
 /* Окно бросков: итог на бумажной табличке, подпись светлым по столу */
-.sheet .tray-sum { --f-num: var(--f-win-num); padding: 8px 34px 10px; min-width: 190px; font-family: var(--f-win-text); }
+.sheet .tray-sum { --f-num: var(--f-win-num); font-family: var(--f-win-text); }
 .sheet .tray-sum-v { font-weight: 700; }
 .sheet .tray-hint { font-family: var(--f-win-text); }
 

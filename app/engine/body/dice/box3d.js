@@ -33,6 +33,20 @@
 //  • Возврат: дрожь доски гаснет за ~0,2 с; каждая пылинка оседает на кожу
 //    там, где остановилась, и тает в ней. Ничего тёмного, кругов нет.
 //
+// Кубик к своей строке итога (просьба Алексея 2026-12-13: «каждый кубик подлетает рядом
+// с тем текстовым значением… чтобы было понятно, что этот кубик вот сюда»), place():
+//  • Причина: все кубики легли, итог готов; рука (та же, что вносит и сгребает горсть)
+//    раскладывает их по строкам итога, по одному, сверху вниз.
+//  • Носитель: сам кубик. Его поднимают над соседями (ближе к глазу — крупнее, тень
+//    отрывается), несут; тяжёлый кубик отстаёт от руки и качается по ходу (наклон от
+//    разгона и торможения), лежащая грань при этом не меняется: число то же.
+//  • Контакт: над местом у строки рука отпускает кубик чуть выше дна; он падает
+//    и бьётся о кожу в одной точке, в один миг.
+//  • Материал: доска от тяжёлого кубика едва вздрагивает (к6 и к4 — нет), пыли нет:
+//    удар слабый, с малой высоты.
+//  • Последствие и возврат: кубик лежит у своей строки той же гранью вверх; доска
+//    успокаивается за долю секунды. Следующий бросок рука сгребает их как обычно.
+//
 // Камера одна на всё: лоток, кубики и тени живут в одной перспективе.
 // Наклон камеры задаётся в градусах (tilt): 0 строго сверху.
 //
@@ -101,7 +115,7 @@ const HEFT = {
  * @property {Shape} shape
  * @property {number} r
  * @property {number} value
- * @property {'wait'|'fly'|'rest'|'hand'|'out'|'in'} state
+ * @property {'wait'|'fly'|'rest'|'hand'|'out'|'in'|'move'} state
  * @property {number} x @property {number} y @property {number} z
  * @property {Float64Array} M         поворот (3×3 по строкам)
  * @property {number} zRest
@@ -110,7 +124,10 @@ const HEFT = {
  * @property {{tx: number, ty: number, vx: number, vy: number, vz: number, w: number[]}|null} hand
  * @property {{t: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, M0: Float64Array, ax: number[]}|null} out
  * @property {DieInit|null} init      с чего начат полёт (для полёта над бортом)
+ * @property {Move3|null} [mv]        рука переносит лёгший кубик к его строке итога (place)
  */
+
+/** @typedef {{t: number, dur: number, x0: number, y0: number, x1: number, y1: number, z0: number, lift: number, drop: number, vz: number, M0: Float64Array, ax: number, ay: number, fell: boolean, done: () => void}} Move3 */
 
 /** @typedef {{planner: Planner, plan: Plan|null, dice: Die3[], t: number, pre: boolean, vis?: boolean, imp: number, dust: number[], resolve: (d: Die3[]) => void}} Flight3 */
 
@@ -666,6 +683,102 @@ export function createTray3d(canvas, opts = {}) {
   }
 
   /**
+   * Рука раскладывает лёгшие кубики по строкам итога (сценарий в шапке файла): каждый кубик
+   * поднимают над соседями, несут к его месту у строки и роняют с малой высоты той же гранью вверх.
+   * Места — точки экрана (css px от угла холста). Кубик, который лежит на чужом месте, уносят первым.
+   * @param {{die: Die3, sx: number, sy: number}[]} list  в порядке строк
+   * @returns {Promise<void>}  все легли на свои места
+   */
+  function place(list) {
+    const todo = list.filter((p) => p.die.state === 'rest' && dice.includes(p.die));
+    if (!todo.length) return Promise.resolve();
+    const goal = todo.map((p) => {
+      const d = p.die;
+      const [x, y] = screenToWorld(p.sx, p.sy, d.zRest);
+      return { d, x: clamp(x, A.x0 + d.r, A.x1 - d.r), y: clamp(y, A.y0 + d.r, A.y1 - d.r) };
+    });
+    // кто лежит на чужом месте, тот уходит первым, иначе принесённый кубик сел бы на него
+    const blocks = (/** @type {typeof goal[number]} */ g) => goal.some((o) => o !== g && Math.hypot(o.x - g.d.x, o.y - g.d.y) < (o.d.r + g.d.r) * 1.1);
+    const order = [...goal.filter(blocks), ...goal.filter((g) => !blocks(g))];
+    const gap = clamp(0.5 / order.length, 0.035, 0.09);
+    const all = Promise.all(order.map((g, k) => new Promise((done) => {
+      const d = g.d;
+      const dist = Math.hypot(g.x - d.x, g.y - d.y);
+      // уже на месте: не трогаем
+      if (dist < d.r * 0.25) return done(undefined);
+      d.state = 'move';
+      d.mv = {
+        t: -k * gap,
+        // тяжёлый кубик несут не мгновенно: дальний путь чуть дольше
+        dur: 0.44 + 0.16 * Math.min(1, dist / 320),
+        x0: d.x, y0: d.y, x1: g.x, y1: g.y, z0: d.zRest,
+        // над соседями: низ поднятого кубика выше верха лежащих
+        lift: d.r * 1.7,
+        // рука отпускает его чуть выше дна — он падает сам
+        drop: d.r * 0.32,
+        vz: 0,
+        M0: Float64Array.from(d.M),
+        ax: dist > 1e-3 ? -(g.y - d.y) / dist : 0,
+        ay: dist > 1e-3 ? (g.x - d.x) / dist : 0,
+        fell: false,
+        done: () => done(undefined),
+      };
+    }))).then(() => {});
+    // лоток мог уже уснуть (всё лежало): будим
+    wake();
+    return all;
+  }
+
+  /** Перенос одним шагом (состояние 'move'). @param {Die3} d @param {number} dt */
+  function stepMove(d, dt) {
+    const m = /** @type {Move3} */ (d.mv);
+    m.t += dt;
+    if (m.t < 0) return;
+    const u = Math.min(1, m.t / m.dur);
+    if (!m.fell) {
+      // по горизонтали: разгон и торможение (smootherstep), пока кубик в воздухе
+      const a = clamp((u - 0.12) / 0.74, 0, 1);
+      const e = a * a * a * (a * (a * 6 - 15) + 10);
+      d.x = m.x0 + (m.x1 - m.x0) * e;
+      d.y = m.y0 + (m.y1 - m.y0) * e;
+      // вверх над соседями, держит высоту, опускает почти до дна
+      const up = smooth(u / 0.24);
+      const down = smooth((u - 0.74) / 0.26);
+      const top = m.z0 + m.lift;
+      const low = m.z0 + m.drop;
+      d.z = u < 0.74 ? m.z0 + (top - m.z0) * up : top + (low - top) * down;
+      // тяжёлый кубик качается от разгона и торможения руки: ускорение по ходу (вторая производная smootherstep)
+      const acc = (a > 0 && a < 1 ? 60 * a * (1 - a) * (1 - 2 * a) : 0) / (0.74 * 0.74);
+      const dist = Math.hypot(m.x1 - m.x0, m.y1 - m.y0);
+      const tilt = clamp((acc * dist) / (m.dur * m.dur) * 0.00007, -0.12, 0.12);
+      d.M = Math.abs(tilt) > 1e-5 ? matMul(axisAngle(m.ax, m.ay, 0, tilt), m.M0) : Float64Array.from(m.M0);
+      if (u >= 1) {
+        m.fell = true;
+        d.M = Float64Array.from(m.M0);
+      }
+      return;
+    }
+    // отпустил: кубик падает с малой высоты и бьётся о дно (одна точка, один миг)
+    m.vz -= GRAV * dt;
+    d.z += m.vz * dt;
+    if (d.z > m.z0) return;
+    const v = -m.vz;
+    d.z = m.z0;
+    d.zRest = m.z0;
+    d.x = m.x1;
+    d.y = m.y1;
+    d.state = 'rest';
+    d.mv = null;
+    const hf = HEFT[d.shape.id] ?? { shake: 0, dust: 0 };
+    const k = clamp((v - 150) / 1400, 0, 1);
+    if (k > 0 && hf.shake > 0) {
+      jolt.vz -= 2000 * k * (d.r / r0()) * hf.shake;
+      jolt.on = true;
+    }
+    m.done();
+  }
+
+  /**
    * Рука кладёт кубики в лоток и держит их над дном у ближнего борта:
    * их бросает палец (смахнуть горсть) или нажатие (рука бросает сама).
    * Число каждого кубика уже решено снаружи (ядро) — палец выбирает только
@@ -1038,6 +1151,73 @@ export function createTray3d(canvas, opts = {}) {
     start([d], planner, false);
   }
 
+  /**
+   * Кубики в руке не входят друг в друга (просьба Алексея 2026-12-13: «чтобы физика была между ними…
+   * не могли войти в друг друга, а складывались в кучку»). Горсть, прижатая к борту, сбивается плотной
+   * кучкой: каждый упирается в соседа и в борт. Толчок неупругий — по линии касания кубики дальше
+   * едут вместе (не отскакивают); боковой рывок кувыркает их в пальцах (stepHand).
+   * Лежащие кубики стоят на месте: горсть их обходит.
+   * @param {Die3[]} group
+   */
+  function separate(group) {
+    const others = dice.filter((d) => d.state === 'rest');
+    for (let it = 0; it < 10; it++) {
+      let hit = false;
+      for (let i = 0; i < group.length; i++) {
+        const a = group[i];
+        const ra = a.r * a.shape.rCol;
+        for (let j = i + 1; j < group.length + others.length; j++) {
+          const b = j < group.length ? group[j] : others[j - group.length];
+          const fixed = j >= group.length;
+          const need = ra + b.r * b.shape.rCol;
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          let L = Math.hypot(dx, dy);
+          if (L >= need) continue;
+          hit = true;
+          if (L < 1e-3) {
+            const ang = (i * 2.4 + j) % 6.283;
+            dx = Math.cos(ang);
+            dy = Math.sin(ang);
+            L = 1;
+          }
+          const nx = dx / L;
+          const ny = dy / L;
+          const over = need - L;
+          const ka = fixed ? 1 : 0.5;
+          a.x -= nx * over * ka;
+          a.y -= ny * over * ka;
+          if (!fixed) {
+            b.x += nx * over * 0.5;
+            b.y += ny * over * 0.5;
+          }
+          // скорости по линии касания: сближение гасится (вместе, без отскока)
+          const ha = a.hand;
+          const hb = fixed ? null : b.hand;
+          const va = ha ? ha.vx * nx + ha.vy * ny : 0;
+          const vb = hb ? hb.vx * nx + hb.vy * ny : 0;
+          if (va > vb) {
+            const m = fixed ? vb : (va + vb) / 2;
+            if (ha) {
+              ha.vx += (m - va) * nx;
+              ha.vy += (m - va) * ny;
+            }
+            if (hb) {
+              hb.vx += (m - vb) * nx;
+              hb.vy += (m - vb) * ny;
+            }
+          }
+        }
+      }
+      // борта сильнее соседей: кучка упирается в них
+      for (const d of group) {
+        d.x = clamp(d.x, A.x0 + d.r * 0.85, A.x1 - d.r * 0.85);
+        d.y = clamp(d.y, A.y0 + d.r * 0.85, A.y1 - d.r * 0.85);
+      }
+      if (!hit) break;
+    }
+  }
+
   /** @param {Die3} d @param {number} dt */
   function stepHand(d, dt) {
     const h = d.hand;
@@ -1143,10 +1323,21 @@ export function createTray3d(canvas, opts = {}) {
         fl.resolve(fl.dice);
       } else moving = true;
     }
+    const inHand = dice.filter((d) => d.state === 'hand');
+    if (inHand.length) {
+      // пружина руки устойчива только мелкими шагами: долгий кадр (слабый телефон) делится на шаги ≤ 1/120 с;
+      // после каждого шага кубики в руке расталкивают друг друга (сквозь соседа не проходят)
+      for (let left = dt; left > 1e-6; left -= 1 / 120) {
+        const h = Math.min(left, 1 / 120);
+        for (const d of inHand) stepHand(d, h);
+        if (inHand.length > 1 || dice.length > 1) separate(inHand);
+      }
+    }
     for (const d of dice) {
       if (d.state === 'hand') {
-        // пружина руки устойчива только мелкими шагами: долгий кадр (слабый телефон) делится на шаги ≤ 1/120 с
-        for (let left = dt; left > 1e-6; left -= 1 / 120) stepHand(d, Math.min(left, 1 / 120));
+        moving = true;
+      } else if (d.state === 'move' && d.mv) {
+        for (let left = dt; left > 1e-6; left -= 1 / 120) if (d.state === 'move') stepMove(d, Math.min(left, 1 / 120));
         moving = true;
       } else if (d.state === 'in' && d.out) {
         // рука вносит кубик через ближний борт: сначала над бортом, потом опускает в лоток
@@ -1478,6 +1669,25 @@ export function createTray3d(canvas, opts = {}) {
     throw: throwDice,
     hold,
     gather,
+    place,
+    /** Где кубик на экране и какого он там размера (css px от угла холста). @param {Die3} d */
+    look(d) {
+      const c = worldToScreen([d.x, d.y, d.z]);
+      const e = worldToScreen([d.x + d.r, d.y, d.z]);
+      return { x: c[0], y: c[1], r: Math.abs(e[0] - c[0]) };
+    },
+    /** Дно лотка на экране (css px холста): где можно раскладывать. */
+    inner() {
+      const a = worldToScreen([A.x0, A.y0, 0]);
+      const b = worldToScreen([A.x1, A.y1, 0]);
+      return { x0: Math.min(a[0], b[0]), y0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), y1: Math.max(a[1], b[1]) };
+    },
+    /** Каким будет радиус лёгшего кубика на экране (для раскладки строк). @param {Die3} d */
+    restR(d) {
+      const c = worldToScreen([d.x, d.y, d.zRest]);
+      const e = worldToScreen([d.x + d.r, d.y, d.zRest]);
+      return Math.abs(e[0] - c[0]);
+    },
     /** Лоток пуст: кубики убраны, полёты и горсть в руке сброшены (окно закрыто, следующий бросок начнётся с чистого). */
     clear() {
       if (held) {
@@ -1488,6 +1698,7 @@ export function createTray3d(canvas, opts = {}) {
       grip = null;
       for (const fl of flights) fl.resolve([]);
       flights.length = 0;
+      for (const d of dice) d.mv?.done();
       dice = [];
       dustN = 0;
       jolt.x = jolt.y = jolt.z = jolt.vx = jolt.vy = jolt.vz = 0;
@@ -1528,7 +1739,7 @@ export function createTray3d(canvas, opts = {}) {
       return !!held;
     },
     get busy() {
-      return flights.length > 0 || dice.some((d) => d.state === 'hand' || d.state === 'out');
+      return flights.length > 0 || dice.some((d) => d.state === 'hand' || d.state === 'out' || d.state === 'move');
     },
     arena: A,
   };
@@ -1648,6 +1859,12 @@ function sub3(a, b) {
 function cross3(a, b) {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
+/** 0…1 плавно (smoothstep). @param {number} t */
+function smooth(t) {
+  const x = clamp(t, 0, 1);
+  return x * x * (3 - 2 * x);
+}
+
 /** @param {number} v @param {number} a @param {number} b */
 function clamp(v, a, b) {
   return v < a ? a : v > b ? b : v;

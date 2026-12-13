@@ -89,22 +89,65 @@ export function mountTray(app, opts = {}) {
             if (my !== turn || !got.length)
                 return;
             landed = true;
-            drawSum(rolls);
+            const spots = drawSum(rolls, got, t3);
             hint.textContent = 'Нажми, чтобы вернуться к листу';
+            t3.place(spots);
         });
     }
-    function drawSum(rolls) {
+    function drawSum(rolls, got, t3) {
         var _a;
         sum.replaceChildren();
-        for (const e of rolls) {
+        let k = 0;
+        const groups = rolls.map((e) => {
+            const n = e.dice.reduce((a, d) => a + (d.d === 100 ? 2 : 1), 0);
+            const g = got.slice(k, k + n);
+            k += n;
+            return g;
+        });
+        const W = cv.clientWidth;
+        const H = cv.clientHeight;
+        const rows = rolls.map((e, i) => {
             const row = document.createElement('div');
             row.className = 'tray-sum-r';
+            const top = document.createElement('div');
+            top.className = 'tray-sum-t';
             const name = KIND[e.kind] || '';
             if (name && rolls.length > 1)
-                row.append(Object.assign(document.createElement('span'), { className: 'tray-sum-n', textContent: name }));
-            row.append(Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(e.total) }));
-            row.append(Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
+                top.append(Object.assign(document.createElement('span'), { className: 'tray-sum-n', textContent: name }));
+            top.append(Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(e.total) }));
+            row.append(top, Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
             sum.append(row);
+            const rs = Math.max(8, ...groups[i].map((d) => t3.restR(d) * (d.shape.rCol || 1)));
+            return { row, g: groups[i], step: rs * 2.05 + 6, per: 1, lines: 1 };
+        });
+        sum.classList.add('is-shown');
+        const pad = 22;
+        const maxDice = W * 0.5;
+        for (const r of rows) {
+            const most = Math.max(1, Math.floor(maxDice / r.step));
+            r.lines = Math.ceil(r.g.length / most) || 1;
+            r.per = Math.max(1, Math.ceil(r.g.length / r.lines));
+        }
+        const diceW = Math.max(...rows.map((r) => r.per * r.step));
+        const textW = Math.max(...rows.map((r) => r.row.offsetWidth));
+        const gap = 12;
+        const inn = t3.inner();
+        const left = Math.max(pad, inn.x0 + 6, (W - diceW - gap - textW) / 2);
+        const spots = [];
+        let y = Math.max(34, t3.inner().y0 + 10);
+        for (const r of rows) {
+            const h = Math.max(r.lines * r.step, r.row.offsetHeight);
+            r.row.style.left = `${left + diceW + gap}px`;
+            r.row.style.maxWidth = `${Math.max(120, inn.x1 - 8 - (left + diceW + gap))}px`;
+            r.row.style.top = `${y + (h - r.row.offsetHeight) / 2}px`;
+            const x0 = left + diceW - r.per * r.step;
+            const y0 = y + (h - r.lines * r.step) / 2;
+            r.g.forEach((d, n) => {
+                const sy = y0 + Math.floor(n / r.per) * r.step + r.step / 2;
+                if (sy + r.step / 2 < H - 90)
+                    spots.push({ die: d, sx: x0 + (n % r.per) * r.step + r.step / 2, sy });
+            });
+            y += h + 6;
         }
         (_a = box.querySelector('.tray-hist')) === null || _a === void 0 ? void 0 : _a.remove();
         if (opts.history) {
@@ -115,14 +158,17 @@ export function mountTray(app, opts = {}) {
             h.addEventListener('click', (ev) => { var _a; ev.stopPropagation(); close(); (_a = opts.history) === null || _a === void 0 ? void 0 : _a.call(opts); });
             box.append(h);
         }
-        sum.classList.add('is-shown');
+        return spots;
     }
-    return { show, close, get isOpen() { return open; } };
+    const api = { show, close, get isOpen() { return open; } };
+    (globalThis).APP_TRAY_WIN = api;
+    return api;
 }
 function diceLine(e) {
     const on = e.dice.filter((d) => !d.off).map((d) => d.v);
     const off = e.dice.filter((d) => d.off).map((d) => d.v);
     const sides = [...new Set(e.dice.map((d) => d.d))].map((d) => 'к' + d).join(', ');
     const mod = e.mod ? (e.mod > 0 ? ` + ${e.mod}` : ` − ${-e.mod}`) : '';
-    return `${sides}: ${on.join(' + ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}${mod}`;
+    const nb = (t) => t.replace(/ ([+−]) /g, ' $1\u00a0').replace(/: /, ':\u00a0');
+    return nb(`${sides}: ${on.join(' + ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}${mod}`);
 }
