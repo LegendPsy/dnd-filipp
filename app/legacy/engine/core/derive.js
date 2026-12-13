@@ -727,7 +727,7 @@ export function derive(hero, rulesIn, opt = {}) {
                 if (ch.how === 'prepared' && !ch.use)
                     continue;
                 const innate = !lvl0 && (ch.use || ch.how === 'innate');
-                addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? id : undefined });
+                addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? id : undefined, from: o.kind });
             }
         }
         const ow = ownerOf(o);
@@ -739,7 +739,7 @@ export function derive(hero, rulesIn, opt = {}) {
             if (g.if && !splitIf(g.if, sctx, subst))
                 continue;
             const id = (_50 = (_49 = w.gswap.get(o.f.id)) === null || _49 === void 0 ? void 0 : _49.get(g.id)) !== null && _50 !== void 0 ? _50 : g.id;
-            const info = { cls: (_51 = g.cls) !== null && _51 !== void 0 ? _51 : (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab !== undefined ? (_52 = subst(g.ab)) !== null && _52 !== void 0 ? _52 : undefined : undefined, slot: g.slot, res: g.use ? g.id : undefined };
+            const info = { cls: (_51 = g.cls) !== null && _51 !== void 0 ? _51 : (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab !== undefined ? (_52 = subst(g.ab)) !== null && _52 !== void 0 ? _52 : undefined : undefined, slot: g.slot, res: g.use ? g.id : undefined, from: o.kind };
             if (g.pact)
                 info.pact = true;
             if (g.ritual)
