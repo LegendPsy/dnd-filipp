@@ -4,7 +4,7 @@ import { ABILITY_NAMES, CONDITIONS, LANGS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { icon } from '../icons.js';
 import { signed, plural } from '../words.js';
-import { el, btn, say, rollSheet, fitLabels, heroPic } from './parts.js';
+import { el, btn, say, vals, rollSheet, fitLabels, heroPic } from './parts.js';
 import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
@@ -119,8 +119,6 @@ export function mountCharacter(pane, ctx) {
         grid.append(res, res2);
     fitLabels(res, '.res-n', '--res-fit', (n) => n.clientWidth);
     grid.append(profsCard(ctx));
-    if (ctx.party)
-        grid.append(partyStrip(ctx));
     const rest = el('div', 'row rest');
     rest.append(restBtn(ctx), condBtn(ctx));
     grid.append(rest);
@@ -208,7 +206,7 @@ function profsCard(ctx) {
         body: (x) => {
             for (const [n, v, t] of groups) {
                 x.append(el('h3', 'rest-h', n));
-                say(x, v.length ? v.join(', ') : 'нет');
+                x.append(vals('drawer-vals', v));
                 x.append(el('p', 'drawer-foot', t));
             }
         },
@@ -217,26 +215,9 @@ function profsCard(ctx) {
     for (const [n, v] of groups) {
         const r = el('div', 'ch-pr');
         r.dataset.prof = n;
-        r.append(el('span', 'ch-pr-n', n), el('span', 'ch-pr-v', v.length ? v.join(', ') : 'нет'));
+        r.append(el('span', 'ch-pr-n', n), vals('ch-pr-v', v));
         b.append(r);
     }
-    return b;
-}
-function partyStrip(ctx) {
-    var _a;
-    ctx.party.load();
-    const p = ctx.party.party;
-    const b = btn('ch-card ch-party', () => ctx.party.open());
-    b.append(el('h2', 'ch-h', 'Партия'));
-    const line = el('span', 'ch-party-v');
-    if (p) {
-        const mates = (p.members || []).filter((m) => { var _a; return !m.me && ((_a = m.card) === null || _a === void 0 ? void 0 : _a.n); });
-        const gp = ((_a = p.money) === null || _a === void 0 ? void 0 : _a.gp) || 0;
-        line.textContent = [p.name, mates.map((m) => (m.card.hp ? `${m.card.n} ${m.card.hp[0]}/${m.card.hp[1]}` : m.card.n)).join(', '), gp ? `казна ${gp} зм` : ''].filter(Boolean).join(' · ');
-    }
-    else
-        line.textContent = p === null ? 'вы пока не в партии: создать или войти по коду' : 'открыть';
-    b.append(line, el('span', 'ch-party-go', '›'));
     return b;
 }
 function tile(cls, label, value, unit, onTap) {
