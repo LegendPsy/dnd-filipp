@@ -867,6 +867,8 @@ button.mk-cnd {
   display: flex; background: var(--drawer-bg); box-shadow: 8px 0 26px rgba(0, 0, 0, .45);
 }
 .side-layer.is-open .side-dim { opacity: 1; }
+/* за краем экрана шторка продолжается: когда открытую тянут дальше и она упирается (swipe.js), щели у края нет */
+.side::after { content: ''; position: absolute; top: 0; bottom: 0; right: 100%; width: 40px; background: inherit; pointer-events: none; }
 .side-layer.is-open .side { transform: none; }
 .side-body {
   flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;

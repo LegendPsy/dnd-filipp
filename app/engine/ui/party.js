@@ -106,10 +106,32 @@ export function mountParty(app, ctx, link) {
     if (!open) return;
     open = false;
     layer.classList.remove('is-open');
-    setTimeout(() => { if (!open) { layer.hidden = true; body.replaceChildren(); } }, 260);
+    setTimeout(() => { if (!open && !peeked) { layer.hidden = true; body.replaceChildren(); } }, 260);
     ctx.afterParty?.(); // полоса «Партии» на «Персонаже» показывает свежие хиты соратников и казну
   };
+  /** Палец ведёт закрытую шторку (swipe.js): содержимое готово, слой виден, шторка ещё за краем. */
+  let peeked = false;
+  const prep = () => {
+    if (open || peeked) return;
+    peeked = true;
+    note = '';
+    net = link ? 'wait' : 'ok';
+    draw();
+    layer.hidden = false;
+  };
+  const unprep = () => {
+    if (!peeked || open) return;
+    peeked = false;
+    layer.hidden = true; body.replaceChildren();
+  };
   const show = () => {
+    if (peeked) {
+      peeked = false;
+      open = true;
+      layer.classList.add('is-open');
+      refresh();
+      return;
+    }
     note = '';
     net = link ? 'wait' : 'ok';
     draw();
@@ -533,5 +555,5 @@ export function mountParty(app, ctx, link) {
     refresh().then(() => ctx.afterParty?.());
   };
 
-  return { open: show, close, get isOpen() { return open; }, touch, get party() { return party; }, load };
+  return { open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, load };
 }
