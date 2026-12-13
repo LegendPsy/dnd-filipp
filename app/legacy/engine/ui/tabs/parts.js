@@ -219,7 +219,15 @@ export function modeRow(ctx, redo, o = {}) {
                 const tag = el('small', 'mode-by', names[0] + (names.length > 1 ? ` +${names.length - 1}` : ''));
                 tag.title = names.join(', ');
                 b.textContent = '';
-                b.append(el('span', 'mode-n', n), tag);
+                const word = el('span', 'mode-n', n);
+                b.append(word, tag);
+                requestAnimationFrame(() => {
+                    let px = parseFloat(getComputedStyle(word).fontSize) || 12;
+                    while (word.scrollWidth > word.clientWidth + 0.5 && px > 8) {
+                        px -= 0.5;
+                        word.style.fontSize = px + 'px';
+                    }
+                });
             }
         }
         mode.append(b);
