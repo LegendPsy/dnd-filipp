@@ -215,7 +215,8 @@ export function mountSide(app, ctx) {
     const shownOf = (name, cmd, b0, armedBefore, insp) => (res, first) => {
       let b = b0;
       // «на следующий бросок» (Поток хаоса, Указание) ушло с этим броском: переключатель и знаки у бросков — заново
-      if (!res.no && armedRolls(ctx).map((x) => x.id).join() !== armedBefore) {
+      // «Отменить бросок» в лотке: всё вернулось как до нажатия — шторка заново
+      if (res.cancelled || (!res.no && armedRolls(ctx).map((x) => x.id).join() !== armedBefore)) {
         ctx.redraw();
         draw();
         layout();
@@ -223,6 +224,7 @@ export function mountSide(app, ctx) {
       }
       if (!res.no) played = true;
       if (!res.no && insp.insp && first) ctx.ui.insp = false;
+      if (res.cancelled && insp.insp) ctx.ui.insp = true;
       clearOut();
       for (const x of body.querySelectorAll('.is-rolled')) x.classList.remove('is-rolled');
       if (res.no) { result.append(el('span', 'roll-no', res.no.n)); float.classList.add('is-on'); return; }

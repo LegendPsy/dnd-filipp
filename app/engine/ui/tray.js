@@ -26,7 +26,7 @@ const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
  * с ним. Пока кубик ждёт броска, наклон телефона катает его по лотку (lean-sensor.js, настройка листа).
  * @param {{history?: () => void, boost?: {model: (spec: any) => any, apply: (spec: any, change: any) => any}}} [opts]
  *   history — открыть историю бросков (кнопка под итогом); boost — что применимо к броску и как применить (sheet.js)
- * @returns {{show: (events: any[], spec?: any) => void, close: () => void, readonly isOpen: boolean}}
+ * @returns {{show: (events: any[], spec?: any, cancel?: () => void) => void, close: () => void, readonly isOpen: boolean}}
  */
 export function mountTray(app, opts = {}) {
   const layer = document.createElement('div');
@@ -49,7 +49,15 @@ export function mountTray(app, opts = {}) {
   const zone = document.createElement('section');
   zone.className = 'tray-zone';
   zone.setAttribute('aria-label', 'Что можно применить к броску');
-  box.append(stage, zone);
+  // внизу всегда одна кнопка (Алексей 2026-12-13): до броска «Отменить бросок» (лист вернётся, как было до нажатия),
+  // когда кубики легли — «Закрыть»; пока горсть летит, кнопка ждёт
+  const foot = document.createElement('div');
+  foot.className = 'tray-foot';
+  const footB = document.createElement('button');
+  footB.type = 'button';
+  footB.className = 'tray-foot-b';
+  foot.append(footB);
+  box.append(stage, zone, foot);
   if (opts.boost) box.classList.add('has-zone');
   layer.append(dim, box);
   app.append(layer);
@@ -66,6 +74,23 @@ export function mountTray(app, opts = {}) {
   let cur = /** @type {any} */ (null);
   /** @type {any} */
   let model = null;
+  /** отменить бросок до броска (sheet.js возвращает журнал к «до нажатия») */
+  let undo = /** @type {null | (() => void)} */ (null);
+  /** @param {'cancel'|'wait'|'close'} st */
+  const footSet = (st) => {
+    footB.dataset.st = st;
+    footB.textContent = st === 'close' ? 'Закрыть' : 'Отменить бросок';
+    footB.disabled = st === 'wait' || (st === 'cancel' && !undo);
+  };
+  footB.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (footB.dataset.st === 'close') { close(); return; }
+    if (footB.dataset.st !== 'cancel' || !tray?.holding || landed) return;
+    const u = undo;
+    undo = null;
+    close();
+    u?.();
+  });
   /** перестать слушать наклон телефона */
   let stopLean = () => {};
   const leanEnd = () => {
@@ -99,6 +124,8 @@ export function mountTray(app, opts = {}) {
   };
   // нажатие мимо лотка закрывает; по лотку — только когда кубики легли
   dim.addEventListener('click', close);
+  // палец взял кубик или нажал — бросок пошёл, отменить уже нельзя
+  cv.addEventListener('pointerdown', () => { if (open && !landed && tray?.holding) footSet('wait'); });
   cv.addEventListener('click', () => { if (landed) close(); });
   sum.addEventListener('click', () => { if (landed) close(); });
 
@@ -126,8 +153,11 @@ export function mountTray(app, opts = {}) {
     });
   };
 
-  /** @param {any[]} events @param {any} [spec] бросок для зоны усилений (sheet.js), повтор — spec.redo */
-  function show(events, spec) {
+  /**
+   * @param {any[]} events @param {any} [spec] бросок для зоны усилений (sheet.js), повтор — spec.redo
+   * @param {() => void} [cancel] отменить бросок (до броска); при повторе остаётся прежняя
+   */
+  function show(events, spec, cancel) {
     const rolls = events.filter((e) => e.t === 'roll' && e.dice?.length);
     // проверки экранов жмут броски подряд: там окно бросков выключено (tests/helpers/browser.js)
     if (!rolls.length || broken || /** @type {any} */ (globalThis).APP_TRAY_OFF) return;
@@ -161,6 +191,8 @@ export function mountTray(app, opts = {}) {
     }
     const my = ++turn;
     landed = false;
+    undo = cancel || null;
+    footSet('cancel');
     cur = spec || null;
     drawZone();
     sum.replaceChildren();
@@ -183,10 +215,12 @@ export function mountTray(app, opts = {}) {
   function afterLand(my, rolls, got, t3) {
     if (my !== turn || !got.length) return;
     landed = true;
+    undo = null;
+    footSet('close');
     leanEnd();
     if (opts.boost) drawBoostDone(zone, model);
     const spots = drawSum(rolls, got, t3);
-    hint.textContent = 'Нажми, чтобы вернуться к листу';
+    hint.textContent = '';
     t3.place(spots);
   }
 

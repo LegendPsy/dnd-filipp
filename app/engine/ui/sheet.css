@@ -1064,7 +1064,26 @@ button.mk-cnd {
 /* лоток сверху; с зоной усилений броска лоток короче на ~30% снизу (Алексей 2026-12-13: «на четверть или на треть») */
 .tray-box { --tb-h: 0px; }
 .tray-box.has-zone { --tb-h: clamp(170px, 30%, 280px); }
-.tray-stage { position: absolute; left: 0; right: 0; top: 0; bottom: var(--tb-h); }
+/* кнопка внизу (Отменить бросок / Закрыть) — своей полосой под зоной, лоток выше неё */
+.tray-box { --tb-foot: calc(58px + env(safe-area-inset-bottom)); }
+.tray-stage { position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--tb-h) + var(--tb-foot)); }
+/* под бортом лотка лист не просвечивает (полоса у нижнего края холста) */
+.has-zone > .tray-stage { background: #181220; }
+.tray-foot {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--tb-foot); box-sizing: border-box; z-index: 2;
+  display: flex; align-items: flex-start; justify-content: center; padding: 6px 12px 0; background: #181220;
+}
+.tray-foot-b {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 44px; min-width: min(240px, 70%); padding: 0 22px; border-radius: 999px;
+  border: 1px solid rgba(241, 228, 200, .45); background: rgba(255, 255, 255, .07); color: #f1e4c8;
+  font: 600 15px/1 var(--f-win-text, var(--f-text)); letter-spacing: .01em;
+  transition: opacity .15s ease, transform .08s ease;
+}
+.tray-foot-b:active:not(:disabled) { transform: scale(.97); }
+.tray-foot-b:disabled { opacity: .35; }
+.tray-foot-b[data-st="close"] { border-color: #e9d3a3; background: #e9d3a3; color: #1c1526; }
+@media (prefers-reduced-motion: reduce) { .tray-foot-b { transition: none; } }
 .tray-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
 .tray-sum { position: absolute; z-index: 1; inset: 0; pointer-events: none; visibility: hidden; }
 .tray-sum.is-shown { visibility: visible; pointer-events: auto; }
@@ -1079,8 +1098,8 @@ button.mk-cnd {
 /* Зона под лотком: что можно применить к этому броску (engine/ui/tray-boost.js). Без бликов и мигания:
    применённое горит ровно; преимущество зелёное, помеха красная (как в шторке бросков) */
 .tray-zone {
-  position: absolute; left: 0; right: 0; bottom: 0; height: var(--tb-h); box-sizing: border-box; display: none;
-  flex-direction: column; gap: 7px; padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+  position: absolute; left: 0; right: 0; bottom: var(--tb-foot); height: var(--tb-h); box-sizing: border-box; display: none;
+  flex-direction: column; gap: 7px; padding: 10px 12px 6px;
   overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
   color: #f1e4c8; font: 400 13px/1.3 var(--f-win-text, var(--f-text)); background: #181220;
   border-top: 1px solid rgba(241, 228, 200, .18);
@@ -1088,6 +1107,11 @@ button.mk-cnd {
 .has-zone > .tray-zone { display: flex; }
 .tb-calm { margin: auto 0; text-align: center; font-size: 14px; opacity: .85; }
 .tb-note { margin: 0; font-size: 12px; opacity: .7; }
+/* «После броска можно»: тихая ячейка, как пассивные заклинания — затемнённая, пунктир */
+.tb-after { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 6px 9px; border: 1px dashed rgba(239, 231, 216, .24); border-radius: 9px; background: rgba(0, 0, 0, .22); }
+.tb-after-h { margin: 0; font-size: 11.5px; opacity: .65; }
+.tb-after-r { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.tb-after-n { font-size: 13px; opacity: .9; }
 .tb-no { margin: 0; min-height: 0; font-size: 12.5px; color: #f0b9a8; }
 .tb-no:empty { display: none; }
 .tb-mode { display: flex; align-items: center; gap: 5px; flex: none; }
