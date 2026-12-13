@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '9c71d827b03a';
+const VERSION = 'cf8041e90fb6';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -94,7 +94,7 @@ const FILES = {
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "6803d40834aa74ba",
+ "engine/shell/version.js": "01758df6a7c491be",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -142,7 +142,7 @@ const FILES = {
  "engine/ui/tips.js": "fcd872a3975c22a7",
  "engine/ui/tray-boost.js": "993deb73b8098e41",
  "engine/ui/tray.js": "d4f3ccd3b12f8668",
- "engine/ui/windows.css": "0395036b18a22ec0",
+ "engine/ui/windows.css": "c019bb526340285a",
  "engine/ui/words.js": "4e64dacf00c8f9de",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",

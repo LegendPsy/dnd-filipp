@@ -114,7 +114,7 @@ test('разметка: кнопки видов урона в «Ранили» �
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   assert.equal(await waitReady(page), '1');
-  await page.locator('button', { hasText: 'ранили' }).first().click();
+  await page.locator('.hero-top .vit-hp').first().click();
   await page.waitForSelector('.drawer-layer.is-open');
   const chips = await page.locator('.ft-types .ft-chip').evaluateAll((a) => a.map((b) => `${/** @type {HTMLElement} */ (b).dataset.dmg}:${b.classList.contains('mk-tag')}:${!!b.querySelector('svg.mk-g')}`));
   assert.equal(chips.length, 13);
