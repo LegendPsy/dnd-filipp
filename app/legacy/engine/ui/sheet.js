@@ -24,6 +24,7 @@ import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 import { fitLabels } from './tabs/parts.js';
+import { mountTabOrder } from './tab-order.js';
 export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter, top: (_ctx) => ({}) },
     { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: (_ctx) => ({}) },
@@ -35,7 +36,7 @@ export const TABS = [
     { id: 'party', n: 'Партия', icon: 'tab-party', mount: (pane, ctx) => ctx.partyTab(pane), top: (_ctx) => ({}) },
 ];
 export function mountSheet(root, opts) {
-    var _a;
+    var _a, _b;
     enablePress(document);
     const rules = opts.rules;
     let j = journal(opts.hero);
@@ -82,6 +83,7 @@ export function mountSheet(root, opts) {
         tabBtns[t.id] = b;
         bar.append(b);
     }
+    const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: (_a = opts.party) === null || _a === void 0 ? void 0 : _a.kv });
     const refit = fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
         const t = (n.parentElement);
         return t.hidden ? Infinity : t.clientWidth - 4;
@@ -134,7 +136,7 @@ export function mountSheet(root, opts) {
     app.dataset.side = '1';
     const party = mountParty(app, ctx, opts.party);
     ctx.partyTab = (pane) => party.mountTab(pane);
-    const magic = mountMagic(app, ctx, { kv: (_a = opts.party) === null || _a === void 0 ? void 0 : _a.kv });
+    const magic = mountMagic(app, ctx, { kv: (_b = opts.party) === null || _b === void 0 ? void 0 : _b.kv });
     mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
     const shownTab = (t, inFight) => {
         var _a, _b, _c;
@@ -271,7 +273,7 @@ export function mountSheet(root, opts) {
         return b;
     }
     draw();
-    return { redraw: draw, side, party, magic, get journal() { return j; } };
+    return { redraw: draw, side, party, magic, tabOrder, get journal() { return j; } };
 }
 function drawHead(head, hero, sheet, rules, onLevel) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
