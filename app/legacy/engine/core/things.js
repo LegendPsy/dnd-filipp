@@ -209,7 +209,7 @@ export function itemUnpack(c, cmd) {
 const HANDS = { main: ['main', 'both'], off: ['off', 'both', 'shield'], shield: ['off', 'both', 'shield'], both: ['main', 'off', 'both', 'shield'] };
 const clash = (slot) => { var _a; return (_a = HANDS[slot]) !== null && _a !== void 0 ? _a : (slot === 'worn' ? [] : [slot]); };
 export function itemWear(c, cmd) {
-    var _a, _b;
+    var _a, _b, _c;
     const it = itemOf(c, cmd.uid);
     if (!D.EQ_SLOTS.includes(cmd.slot))
         c.no('bad', 'Такого места на герое нет');
@@ -229,6 +229,19 @@ export function itemWear(c, cmd) {
         c.no('fight', 'Доспех надевается минуты: в бою не успеть. Закончи бой', { go: 'fight.end' });
     if (c.fight && cmd.slot === 'shield')
         c.spend('action');
+    if (((_b = it.n) !== null && _b !== void 0 ? _b : 1) > 1) {
+        const bag = c.h.bag;
+        const rest = { ...structuredClone(it), uid: newUid(bag.items.map((x) => x.uid), 'i') };
+        rest.n = it.n - 1;
+        if (rest.n === 1)
+            delete rest.n;
+        delete rest.eq;
+        delete rest.att;
+        delete it.n;
+        bag.items.splice(bag.items.indexOf(it) + 1, 0, rest);
+        c.emit('item.split', { uid: it.uid, to: rest.uid });
+        c.out.rest = rest.uid;
+    }
     const off = c.h.bag.items.filter((x) => x !== it && x.eq !== undefined
         && (clash(cmd.slot).includes(x.eq) || (cmd.slot !== 'worn' && clash(x.eq).includes(cmd.slot))));
     for (const x of off)
@@ -240,7 +253,7 @@ export function itemWear(c, cmd) {
     it.eq = cmd.slot;
     delete it.in;
     c.emit('item.on', { uid: it.uid, slot: cmd.slot });
-    if (((_b = curseOf(rec)) === null || _b === void 0 ? void 0 : _b.on) === 'wear' && !it.hid)
+    if (((_c = curseOf(rec)) === null || _c === void 0 ? void 0 : _c.on) === 'wear' && !it.hid)
         curseOn(c, it);
     c.dirty();
 }

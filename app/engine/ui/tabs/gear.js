@@ -329,6 +329,10 @@ function heldBlock(ctx, it, run, named, again = () => {}) {
   if (bad) blk.append(el('p', 'drawer-text gr-bad', bad.text));
   const atk = attackLine(ctx, it);
   if (atk) blk.append(el('p', 'drawer-text gr-atk', atk[0].toUpperCase() + atk.slice(1)));
+  // бой двумя оружиями: бьёт ли вторая рука бонусным действием, а если нет — что сделать
+  const row = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.uid === it.uid);
+  if (row?.hand === 'off') blk.append(el('p', 'drawer-text gr-twf', `Бой двумя оружиями: после атаки основной рукой этим оружием можно ударить бонусным действием${row.offNoMod ? ', к урону без прибавки характеристики' : ''}.`));
+  else if (row?.twfNo) blk.append(el('p', 'drawer-text gr-twf', row.twfNo));
   blk.append(facts(ctx, it, rec));
   if (rec?.cat === 'focus') say(blk, FOCUS_WORDS[rec.focus] || '');
   textBlock(blk, it, rec);
