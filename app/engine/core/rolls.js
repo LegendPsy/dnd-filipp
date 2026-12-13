@@ -107,11 +107,15 @@ export function rollInfo(sheet, q) {
     case 'init': mod = sheet.init; break;
     case 'attack': mod = q.attack?.hit ?? 0; break;
   }
+  // прибавки костями (Благословение к4, Указание к4, Порча −к4): ядро бросает их вместе с к20
+  const dice = plusKeys(q).flatMap((k) => bag.get(k, ctx, sheet.hpOk)).filter((/** @type {any} */ e) => isDiceF(e.v)).map((/** @type {any} */ e) => ({ f: String(e.v), k: e.k, src: e.src }));
   // наименьшее на к20 («Надёжный талант» и подобное): roll.min.<бросок>
   let min = 0;
   for (const k of keys) for (const e of bag.get(`roll.min.${k}`, { ...ctx, prof: profOf(sheet, q) }, sheet.hpOk)) min = Math.max(min, sheet.valueOf(e));
   return {
     keys,
+    plus: plusKeys(q),
+    dice,
     mod,
     adv: mode,
     why: { adv, dis, noadv },
@@ -121,6 +125,34 @@ export function rollInfo(sheet, q) {
     reroll1: !!sheet.flags?.reroll1,
     crit: q.kind === 'attack' ? q.attack?.crit ?? sheet.crit : 20,
   };
+}
+
+/** Формула с костями («1d4», «-1d6»): такую прибавку бросают, а не складывают в лист. @param {any} v */
+export function isDiceF(v) {
+  return typeof v === 'string' && /(\d|\))\s*d\s*(\d|\()/.test(v);
+}
+
+/**
+ * Ключи прибавок к броску (save.all, check.dex, skill.stealth, atk.all …) — те же, что лист складывает в число броска.
+ * @param {RollQuery} q
+ * @returns {string[]}
+ */
+export function plusKeys(q) {
+  switch (q.kind) {
+    case 'save': return ['save.all', `save.${q.ab}`];
+    case 'conc': return ['save.all', 'save.con'];
+    case 'death': return ['save.all'];
+    case 'check': return ['check.all', `check.${q.ab}`];
+    case 'skill': return ['check.all', `check.${D.SKILLS[q.skill || '']?.ab}`, `skill.${q.skill}`];
+    case 'init': return ['check.all', 'check.dex', 'init'];
+    case 'attack': {
+      const a = q.attack || {};
+      const kind = a.kind === 'spell' ? 'spell' : 'weapon';
+      const range = q.range ?? a.range;
+      return ['atk.all', `atk.${kind}`, ...(range ? [`atk.${range}`, `atk.${range}-${kind}`] : []), ...(a.kind === 'unarmed' ? ['atk.unarmed'] : [])];
+    }
+  }
+  return [];
 }
 
 /** Есть ли владение в этом броске (для условий prof). @param {any} sheet @param {RollQuery} q */

@@ -54,7 +54,7 @@ export const fighter = {
         { id: 'extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 'step(clvl, 5:2, 11:3, 20:4)' }] },
         {
             id: 'indomitable', n: 'Упорный', en: 'Indomitable',
-            acts: [{ id: 'indomitable', n: 'Упорный', cost: 'free', when: 'fail-save', use: { n: 'step(clvl, 9:1, 13:2, 17:3)', on: 'long' }, note: 'переброс командой reroll с via: indomitable; новый бросок берётся всегда' }],
+            acts: [{ id: 'indomitable', n: 'Упорный', hook: 'reroll-fail', cost: 'free', when: 'fail-save', use: { n: 'step(clvl, 9:1, 13:2, 17:3)', on: 'long' }, note: 'переброс командой reroll с via: indomitable; новый бросок берётся всегда' }],
         },
     ],
     sub: { n: 'Воинский архетип', at: 3 },

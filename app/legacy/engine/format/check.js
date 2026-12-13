@@ -487,8 +487,37 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'pick', 'them', 'foeAdv', 'hit']))
         return;
+    if (e.foeAdv !== undefined && e.foeAdv !== true)
+        r.add(path + '.foeAdv', 'только true');
+    if (e.hit !== undefined && e.hit !== true)
+        r.add(path + '.hit', 'только true');
+    if (e.once !== undefined && e.once !== true)
+        r.add(path + '.once', 'только true');
+    if (e.them !== undefined && e.them !== true)
+        r.add(path + '.them', 'только true');
+    if (e.pick !== undefined) {
+        if (!Array.isArray(e.pick) || e.pick.length < 2)
+            r.add(path + '.pick', 'ждал список из двух и больше вариантов');
+        else {
+            const seen = new Set();
+            e.pick.forEach((w, i) => {
+                const p = `${path}.pick[${i}]`;
+                if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note']))
+                    return;
+                for (const c of w.cond || [])
+                    oneOf(r, p + '.cond', c, D.CONDITIONS, 'состояние');
+                if (!ID.test(w.id))
+                    r.add(p + '.id', `id «${w.id}» не по форме`);
+                if (seen.has(w.id))
+                    r.add(p + '.id', `вариант «${w.id}» повторяется`);
+                seen.add(w.id);
+                if (w.mods !== undefined)
+                    mods(r, p + '.mods', w.mods, ctx);
+            });
+        }
+    }
     if (e.id !== undefined && !ID.test(e.id))
         r.add(path + '.id', `id «${e.id}» не по форме`);
     if (e.dur !== undefined)

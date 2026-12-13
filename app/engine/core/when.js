@@ -44,6 +44,9 @@ export function triggersOf(ev, atk) {
   if (ev.t === 'damage' && ev.type && ELEMENTAL.includes(ev.type)) set.add('damage-elemental');
   if (ev.t === 'my-hit' && ev.crit) set.add('crit');
   if (ev.t === 'miss' && kind.has('spell')) set.add('spell-miss');
+  // провал — это и просто проверка или спасбросок: умения «к любой проверке» (Непревзойдённый навык) тоже к месту
+  if (ev.t === 'fail-check') set.add('check').add('check-or-save');
+  if (ev.t === 'fail-save') set.add('save').add('check-or-save');
   return set;
 }
 

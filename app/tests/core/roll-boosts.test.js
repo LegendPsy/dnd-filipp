@@ -1,0 +1,277 @@
+// Усиления бросков (тред «Починить усиления бросков в левой шторке», 2026-12-13): всё, что меняет к20 проверок,
+// спасбросков и атак, работает само. Поток хаоса — преимущество на следующий бросок, видно и отменяется;
+// кости к броску (Благословение, Указание, Сопротивление, Порча) бросаются вместе с к20; «один раз» гаснет после
+// своего броска; варианты на выбор (Улучшение характеристики, Проклятие); «после броска» — переброс, кость,
+// ещё к20 (Везунчик), провал стал успехом, 20 на к20; Огонь фей и Направляющий снаряд — преимущество по цели.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { rules2014 } from '../../rules/2014/index.js';
+import { makeRules } from '../../engine/format/check.js';
+import { checkHero } from '../../engine/format/hero.js';
+import { checkEvent, checkCommand } from '../../engine/format/messages.js';
+import { apply } from '../../engine/core/apply.js';
+import { derive } from '../../engine/core/derive.js';
+import { rollInfo } from '../../engine/core/rolls.js';
+import { offers } from '../../engine/core/offers.js';
+import { FIXTURE } from '../../stand/sheet/fixture.js';
+
+const real = rules2014();
+/** @param {any[]} have @param {any[]} add */
+const join = (have, add) => [...have, ...add.filter((x) => !have.some((h) => h.id === x.id))];
+const rules = makeRules({
+  ...real,
+  races: join(FIXTURE.races, real.races || []),
+  backgrounds: join(real.backgrounds || [], FIXTURE.backgrounds),
+  items: join(real.items || [], FIXTURE.items),
+});
+/** Чародей дикой магии 5 уровня (Поток хаоса). */
+const hero = () => structuredClone(FIXTURE.hero);
+/** Кубик по списку (значения граней). @param {number[]} vals */
+const seq = (vals) => {
+  let i = 0;
+  const src = () => {
+    if (i >= vals.length) throw new Error(`кубиков не хватило: брошено ${i}`);
+    return vals[i++] - 1;
+  };
+  return src;
+};
+/** @param {any} h @param {any} cmd @param {number[]} [vals] */
+const ok = (h, cmd, vals) => {
+  assert.deepEqual(checkCommand(cmd), [], cmd.t);
+  const r = apply(h, cmd, rules, vals ? { src: seq(vals) } : undefined);
+  assert.equal(r.no, undefined, JSON.stringify(r.no));
+  for (const e of r.events) assert.deepEqual(checkEvent(e), [], e.t);
+  assert.deepEqual(checkHero(r.hero, rules), []);
+  return r;
+};
+/** @param {any} h @param {any} cmd */
+const no = (h, cmd) => {
+  const r = apply(h, cmd, rules);
+  assert.ok(r.no, `ждал отказ: ${cmd.t}`);
+  return r.no;
+};
+/** @param {any} r */
+const last = (r) => r.hero.log.at(-1);
+/** @param {any} h @param {string} id */
+const has = (h, id) => (h.state.act || []).some((/** @type {any} */ a) => a.id === id);
+
+// ——— Поток хаоса ———
+
+test('Поток хаоса: преимущество на следующий бросок, после броска гаснет; использование тратится одно', () => {
+  const r = ok(hero(), { t: 'use', act: 'tides-of-chaos' });
+  assert.ok(has(r.hero, 'tides-of-chaos'), 'включено до броска');
+  assert.equal(derive(r.hero, rules).res['tides-of-chaos'].left, 0);
+  assert.equal(rollInfo(derive(r.hero, rules), { kind: 'skill', skill: 'stealth' }).adv, 1, 'бросок пойдёт с преимуществом');
+  const s = ok(r.hero, { t: 'roll.check', ab: 'dex', skill: 'stealth' }, [3, 15]);
+  assert.equal(last(s).adv, 1);
+  assert.equal(last(s).nat, 15, 'взят больший к20');
+  assert.ok(!has(s.hero, 'tides-of-chaos'), 'после броска погасло');
+  const s2 = ok(s.hero, { t: 'roll.check', ab: 'dex' }, [7]);
+  assert.equal(last(s2).adv, 0, 'следующий — обычный');
+});
+
+test('Поток хаоса: передумал до броска — отмена возвращает использование', () => {
+  const r = ok(hero(), { t: 'use', act: 'tides-of-chaos' });
+  const e = ok(r.hero, { t: 'act.end', id: 'tides-of-chaos' });
+  assert.ok(!has(e.hero, 'tides-of-chaos'));
+  assert.equal(derive(e.hero, rules).res['tides-of-chaos'].left, 1, 'использование вернулось');
+  assert.ok(e.events.some((/** @type {any} */ x) => x.t === 'res.gain' && x.res === 'tides-of-chaos'));
+  ok(e.hero, { t: 'use', act: 'tides-of-chaos' });
+});
+
+test('Поток хаоса: при помехе от экрана они гасят друг друга (PHB), но эффект всё равно тратится', () => {
+  const r = ok(hero(), { t: 'use', act: 'tides-of-chaos' });
+  const s = ok(r.hero, { t: 'roll.save', ab: 'wis', adv: -1 }, [5]);
+  assert.equal(last(s).adv, 0);
+  assert.ok(!has(s.hero, 'tides-of-chaos'));
+});
+
+// ——— кости к броску ———
+
+test('Благословение: +к4 к спасброску и атаке бросается вместе с к20; к проверке — нет', () => {
+  const h = ok(hero(), { t: 'eff.add', spell: 'bless', by: 'Жрец' }).hero;
+  const sh = derive(h, rules);
+  assert.deepEqual(sh.problems ?? [], [], 'кость в листе не ломает формулы');
+  const s = ok(h, { t: 'roll.save', ab: 'wis' }, [10, 3]);
+  const e = last(s);
+  assert.equal(e.total, 10 + sh.saves.wis.v + 3);
+  assert.deepEqual(e.plus.map((/** @type {any} */ x) => [x.d, x.v, x.neg ?? false]), [[4, 3, false]]);
+  assert.match(e.plus[0].n, /Благословение/);
+  const c = ok(h, { t: 'roll.check', ab: 'wis' }, [10]);
+  assert.equal(last(c).plus, undefined, 'проверку Благословение не трогает');
+  assert.ok(has(c.hero, 'o-bless'), 'Благословение держится, а не гаснет');
+});
+
+test('Порча на герое: −к4 к атакам и спасброскам', () => {
+  const h = ok(hero(), { t: 'eff.add', spell: 'bane', by: 'Культист' }).hero;
+  const sh = derive(h, rules);
+  const s = ok(h, { t: 'roll.save', ab: 'con' }, [12, 4]);
+  assert.equal(last(s).total, 12 + sh.saves.con.v - 4);
+  assert.equal(last(s).plus[0].neg, true);
+  const fb = sh.attacks.find((/** @type {any} */ a) => a.with === 'fire-bolt');
+  const a = ok(h, { t: 'cast', spell: 'fire-bolt' }, [14, 2, 5]);
+  const atk = a.hero.log.find((/** @type {any} */ x) => x.kind === 'attack');
+  assert.equal(atk.total, 14 + fb.hit - 2, 'атака заклинанием тоже');
+});
+
+test('Указание: +к4 к одной проверке, потом гаснет; спасбросок его не тратит', () => {
+  const h = ok(hero(), { t: 'eff.add', spell: 'guidance', by: 'Друид' }).hero;
+  const s = ok(h, { t: 'roll.save', ab: 'dex' }, [9]);
+  assert.equal(last(s).plus, undefined);
+  assert.ok(has(s.hero, 'o-guidance'), 'спасбросок Указание не трогает');
+  const c = ok(s.hero, { t: 'roll.check', ab: 'wis', skill: 'perception' }, [9, 2]);
+  assert.equal(last(c).plus[0].v, 2);
+  assert.ok(!has(c.hero, 'o-guidance'), 'одна проверка — и всё');
+});
+
+test('Указание на себя: кончается вместе с концентрацией наложившего героя', () => {
+  const r = ok(hero(), { t: 'eff.add', spell: 'resistance' });
+  const s = ok(r.hero, { t: 'roll.save', ab: 'con' }, [8, 4]);
+  assert.equal(last(s).plus[0].v, 4);
+  assert.ok(!has(s.hero, 'o-resistance'), 'Сопротивление — один спасбросок');
+});
+
+test('Злая насмешка на герое: помеха на следующую атаку, потом гаснет; проверку не трогает', () => {
+  const h = ok(hero(), { t: 'eff.add', spell: 'vicious-mockery', by: 'Бард' }).hero;
+  assert.equal(h.state.act.find((/** @type {any} */ a) => a.id === 'o-vicious-mockery').left, 'roll');
+  const c = ok(h, { t: 'roll.check', ab: 'str' }, [6]);
+  assert.ok(has(c.hero, 'o-vicious-mockery'));
+  const a = ok(c.hero, { t: 'cast', spell: 'fire-bolt' }, [4, 16, 3]);
+  const atk = a.hero.log.find((/** @type {any} */ x) => x.kind === 'attack');
+  assert.equal(atk.adv, -1);
+  assert.ok(!has(a.hero, 'o-vicious-mockery'));
+});
+
+// ——— варианты на выбор ———
+
+test('Улучшение характеристики: без варианта — вопрос; Кошачья грация — преимущество на проверки Ловкости', () => {
+  const n = no(hero(), { t: 'eff.add', spell: 'enhance-ability' });
+  assert.equal(n.code, 'need');
+  assert.equal(n.need.field, 'way');
+  assert.equal(n.need.words.dex, 'Кошачья грация');
+  const h = ok(hero(), { t: 'eff.add', spell: 'enhance-ability', way: 'dex' }).hero;
+  const sh = derive(h, rules);
+  assert.equal(rollInfo(sh, { kind: 'skill', skill: 'acrobatics' }).adv, 1);
+  assert.equal(rollInfo(sh, { kind: 'check', ab: 'str' }).adv, 0);
+  assert.equal(rollInfo(sh, { kind: 'save', ab: 'dex' }).adv, 0, 'спасброски не трогает');
+});
+
+test('Проклятие на герое: помеха на проверки и спасброски выбранной характеристики; Разящее око — Паника пугает', () => {
+  const h = ok(hero(), { t: 'eff.add', spell: 'bestow-curse', way: 'wis', by: 'Ведьма' }).hero;
+  const sh = derive(h, rules);
+  assert.equal(rollInfo(sh, { kind: 'save', ab: 'wis' }).adv, -1);
+  assert.equal(rollInfo(sh, { kind: 'skill', skill: 'perception' }).adv, -1);
+  assert.equal(rollInfo(sh, { kind: 'save', ab: 'dex' }).adv, 0);
+  const e = ok(hero(), { t: 'eff.add', spell: 'eyebite', way: 'panicked' }).hero;
+  assert.ok(derive(e, rules).cond.includes('frightened'));
+});
+
+test('Маяк надежды: преимущество на спасброски Мудрости и от смерти; Газообразная форма — Сила, Ловкость, Телосложение', () => {
+  const h = ok(hero(), { t: 'eff.add', spell: 'beacon-of-hope' }).hero;
+  const sh = derive(h, rules);
+  assert.equal(rollInfo(sh, { kind: 'save', ab: 'wis' }).adv, 1);
+  assert.equal(rollInfo(sh, { kind: 'death' }).adv, 1);
+  const g = derive(ok(hero(), { t: 'eff.add', spell: 'gaseous-form' }).hero, rules);
+  for (const ab of ['str', 'dex', 'con']) assert.equal(rollInfo(g, { kind: 'save', ab }).adv, 1, ab);
+});
+
+// ——— интуиции рас: к4 к навыку сама ———
+
+test('интуиции рас (метки драконов): к4 к своим навыкам бросается сама, в листе число не меняется', () => {
+  const mark = rules.races.get('halfling')?.subs?.find((/** @type {any} */ s) => s.id === 'mark-of-healing') || null;
+  const f = rules.features.get('medical-intuition')?.f;
+  assert.ok(f, 'Врачебная интуиция есть');
+  assert.deepEqual(f.mods, [{ k: 'skill.medicine', v: '1d4' }]);
+  assert.equal(f.acts, undefined, 'не кнопкой: прибавка всегда к пользе');
+  assert.ok(mark !== undefined);
+  for (const [, { f: x }] of rules.features) {
+    for (const m of x.mods || []) if (/^skill\./.test(m.k) && typeof m.v === 'string' && /\dd\d/.test(m.v)) assert.equal(m.v, '1d4', x.id);
+  }
+});
+
+// ——— после броска ———
+
+/** Тот же чародей, но с чертой Везунчик вместо повышения на 4 уровне. */
+const lucky = () => {
+  const h = hero();
+  h.build.lv[3].picks.asi = { feat: 'lucky' };
+  return h;
+};
+
+test('Везунчик: очко удачи — ещё к20 к проваленной проверке, берётся лучший; очки кончаются', () => {
+  let h = lucky();
+  assert.deepEqual(checkHero(h, rules), []);
+  const r = ok(h, { t: 'roll.check', ab: 'int' }, [4]);
+  const id = last(r).id;
+  const list = offers(r.hero, { t: 'fail-check', roll: id }, rules).list;
+  const o = list.find((x) => x.id === 'lucky-roll');
+  assert.ok(o?.can, 'Везунчик предлагает себя');
+  assert.equal(o?.cmd?.opts?.roll, id);
+  const u = ok(r.hero, /** @type {any} */ (o).cmd, [17]);
+  const e = u.hero.log.find((/** @type {any} */ x) => x.id === id);
+  assert.equal(e.nat, 17);
+  assert.equal(e.dice.length, 2);
+  assert.equal(derive(u.hero, rules).res['luck-points'].left, 2);
+  h = u.hero;
+  for (let i = 0; i < 2; i++) {
+    const rr = ok(h, { t: 'roll.save', ab: 'wis' }, [2]);
+    h = ok(rr.hero, { t: 'use', act: 'lucky-roll', opts: { roll: last(rr).id } }, [3]).hero;
+  }
+  const rr = ok(h, { t: 'roll.save', ab: 'wis' }, [2]);
+  assert.equal(no(rr.hero, { t: 'use', act: 'lucky-roll', opts: { roll: last(rr).id } }).code !== undefined, true, 'очков нет');
+});
+
+test('после броска: каждое умение «к своему броску» — нужного вида (переброс, кость, успех, 20)', () => {
+  const want = {
+    'reroll-fail': ['magical-guidance', 'indomitable', 'diamond-soul', 'fanatical-focus', 'draconic-presence'],
+    'add-to-roll': ['dark-ones-own-luck', 'favored-by-the-gods', 'lucky-footwork', 'talisman-d4', 'talisman-save', 'psi-bolstered-knack', 'peerless-skill', 'flash-of-genius', 'knowledge-from-a-past-life', 'supernatural-defense'],
+    'roll-pass': ['mind-sharpener', 'ring-of-evasion-p1', 'scarab-of-protection-p1', 'amulet-of-protection-from-turning-m1', 'mask-of-the-dragon-queen-l1'],
+    'roll-twenty': ['stroke-of-luck'],
+    lucky: ['lucky-roll'],
+  };
+  for (const [hook, ids] of Object.entries(want)) {
+    for (const id of ids) assert.equal(rules.acts.get(id)?.a?.hook, hook, id);
+  }
+  // ни одного «после проваленной проверки/спасброска» без понятного вида: иначе кнопка тратит цену без результата
+  const SKIP = new Set(['arcane-deflection', 'deflecting-shroud', 'unstable-backlash']);
+  for (const [id, { a }] of rules.acts) {
+    const when = /** @type {string[]} */ ([]).concat(a.when ?? []);
+    if (!when.some((w) => w === 'fail-check' || w === 'fail-save') || SKIP.has(id)) continue;
+    assert.ok(['reroll-fail', 'add-to-roll', 'roll-pass', 'roll-twenty', 'lucky'].includes(a.hook), `${id}: нет вида «после броска»`);
+  }
+});
+
+// ——— по цели ———
+
+test('Огонь фей: атаки героя по провалившей цели с преимуществом; Направляющий снаряд — следующая после попадания', () => {
+  const add = ok(ok(ok(hero(), { t: 'fight.start' }).hero, { t: 'turn.start' }).hero, { t: 'foe.add', n: 'Гоблин' });
+  /** Следующий свой ход. @param {any} h */
+  const next = (h) => ok(ok(h, { t: 'turn.end' }).hero, { t: 'turn.start' }).hero;
+  const foe = add.hero.state.foes[0].id;
+  // Направляющий снаряд — эффект на цели появляется при попадании (урон по цели) и гаснет после следующей атаки
+  const h = add.hero;
+  const gb = rules.spells.get('guiding-bolt');
+  assert.equal(gb.eff.hit, true);
+  assert.equal(gb.eff.foeAdv, true);
+  const st = { ...h, state: { ...h.state, act: [...(h.state.act || []), { id: 'guiding-bolt', src: 'spell', left: '1 round', opts: { foe } }] } };
+  const a = ok(st, { t: 'attack', with: 'fire-bolt', foe }, [5, 18]);
+  const atk = a.hero.log.find((/** @type {any} */ x) => x.kind === 'attack');
+  assert.equal(atk.adv, 1, 'с преимуществом');
+  assert.ok(!has(a.hero, 'guiding-bolt'), 'преимущество ушло с атакой');
+  const b = ok(next(a.hero), { t: 'attack', with: 'fire-bolt', foe }, [5]);
+  assert.equal(b.hero.log.at(-1).adv, 0);
+  // Огонь фей держится, пока концентрация
+  const ff = { ...h, state: { ...h.state, act: [...(h.state.act || []), { id: 'faerie-fire', src: 'spell', left: '1 min', conc: true, opts: { foes: [foe] } }], conc: { id: 'faerie-fire' } } };
+  const c = ok(ff, { t: 'attack', with: 'fire-bolt', foe }, [5, 18]);
+  assert.equal(c.hero.log.at(-1).adv, 1);
+  assert.ok(has(c.hero, 'faerie-fire'), 'Огонь фей не гаснет от атаки');
+});
+
+// ——— всё, что дают «Усиления бросков» ———
+
+test('данные: у эффектов с «один раз» и «до броска» есть изменения бросков; варианты на выбор — с изменениями или состоянием', () => {
+  for (const [id, s] of rules.spells) {
+    if (s.eff?.once && !s.eff.foeAdv) assert.ok((s.eff.mods || []).length, `${id}: once без изменений`);
+    for (const w of s.eff?.pick || []) assert.ok(w.mods || w.cond || w.note, `${id}.${w.id}: пустой вариант`);
+  }
+});

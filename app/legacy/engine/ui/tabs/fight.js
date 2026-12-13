@@ -642,7 +642,7 @@ function nowSheet(ctx, note) {
         },
     });
 }
-const OFTEN_ON_ME = ['bless', 'shield-of-faith', 'haste', 'aid', 'heroism', 'guidance', 'resistance', 'protection-from-evil-and-good', 'enhance-ability', 'longstrider', 'barkskin', 'mage-armor', 'warding-bond', 'bane', 'slow'];
+const OFTEN_ON_ME = ['bless', 'shield-of-faith', 'haste', 'aid', 'heroism', 'guidance', 'resistance', 'protection-from-evil-and-good', 'enhance-ability', 'longstrider', 'barkskin', 'mage-armor', 'warding-bond', 'bane', 'slow', 'beacon-of-hope', 'bestow-curse'];
 export function othersSheet(ctx, back) {
     ctx.drawer.show({
         title: 'На меня наложили', sub: 'эффект от другого',
@@ -657,7 +657,13 @@ export function othersSheet(ctx, back) {
             box.append(byLab);
             const out = el('p', 'ft-note');
             const send = (cmd) => {
-                const r = ctx.play({ t: 'eff.add', ...cmd, ...(by.value.trim() ? { by: by.value.trim() } : {}) });
+                var _a;
+                const full = { t: 'eff.add', ...cmd, ...(by.value.trim() ? { by: by.value.trim() } : {}) };
+                const r = ctx.play(full);
+                if ((_a = r.no) === null || _a === void 0 ? void 0 : _a.need) {
+                    askNeed(ctx, out, r.no, full, (c2) => send({ ...cmd, way: c2.way }));
+                    return;
+                }
                 if (r.no) {
                     out.textContent = r.no.n;
                     return;
@@ -1013,6 +1019,7 @@ export function rollsLine(ctx, r) {
     return total ? ` Урон ${total}.` : '';
 }
 export function askNeed(ctx, out, no, cmd, retry) {
+    var _a, _b;
     out.replaceChildren(el('span', '', no.n));
     const f = no.need.field;
     if (f === 'creature' && (no.need.from || []).length > 6) {
@@ -1022,7 +1029,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
     const wrap = el('div', 'ft-types');
     for (const v of no.need.from || []) {
         const b = btn('ft-chip', () => retry(withField(cmd, f, v)));
-        b.textContent = needWord(ctx, f, v);
+        b.textContent = (_b = (_a = no.need.words) === null || _a === void 0 ? void 0 : _a[v]) !== null && _b !== void 0 ? _b : needWord(ctx, f, v);
         wrap.append(b);
     }
     out.append(wrap);

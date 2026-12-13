@@ -12,6 +12,7 @@ import { derive, tierOf } from './derive.js';
 import { rollInfo } from './rolls.js';
 import { rollD20, rollDie, cryptoSource } from './dice.js';
 import { makeSubst } from './mods.js';
+import { breakConc, endAct } from './life.js';
 
 /** Сколько бросков держит журнал героя (hero.log). Экран показывает последние 7, переброс ищет здесь. */
 export const LOG_MAX = 30;
@@ -24,7 +25,7 @@ export class Refuse extends Error {
   /**
    * @param {string} code
    * @param {string} n
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[]}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>}}} [more]
    */
   constructor(code, n, more = {}) {
     super(n);
@@ -124,7 +125,7 @@ export class Ctx {
 
   /**
    * Отказ. @param {string} code @param {string} n что сделать
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[]}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>}}} [more]
    * @returns {never}
    */
   no(code, n, more) {
@@ -196,7 +197,7 @@ export class Ctx {
     this.emit('roll', {
       kind: e.kind, dice: e.dice.map((/** @type {any} */ x) => ({ ...x })), mod: e.mod, total: e.total, adv: e.adv || undefined,
       crit: e.crit || undefined, fumble: e.fumble || undefined, tags: e.tags, id: e.id, of: e.of, re: re || undefined,
-      fail: e.fail || undefined, ok: e.ok, dc: e.dc,
+      fail: e.fail || undefined, ok: e.ok, dc: e.dc, plus: e.plus?.map((/** @type {any} */ x) => ({ ...x })),
     });
   }
 
@@ -226,25 +227,70 @@ export class Ctx {
       }
     } else {
       const r = rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
-      e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod, adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+      // прибавки костями (Благословение +к4, Порча −к4) бросаются сразу после к20 и входят в бонус броска
+      const plus = this.plusDice(info.dice);
+      const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
+      e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+      if (plus.length) e.plus = plus;
       d20Total(e);
     }
     // что бросали — для истории бросков: характеристика и навык
     const ab = q.ab ?? (q.kind === 'skill' ? D.SKILLS[q.skill || '']?.ab : q.attack?.ab);
     if (ab) e.ab = ab;
     if (q.skill) e.skill = q.skill;
-    this.endOnRoll();
+    this.endOnRoll(info, !!(info.fail || o.fail));
     return this.logRoll(e);
   }
 
-  /** Эффекты «до следующего броска к20» сделали своё. */
-  endOnRoll() {
+  /**
+   * Бросить прибавки костями из rollInfo.dice. @param {Array<{f: string, src: any}>} list
+   * @returns {Array<{d: number, v: number, n: string, of: string, neg?: boolean}>}
+   */
+  plusDice(list) {
+    /** @type {any[]} */
+    const out = [];
+    for (const x of list || []) {
+      // «−1к4» (Порча): кость вычитается
+      const f = String(this.subst()(x.f)).trim();
+      const minus = f.startsWith('-');
+      const plan = toDice(minus ? f.slice(1) : f, this.vars({}));
+      for (const { n, d } of plan.dice) {
+        const neg = minus !== n < 0;
+        for (let i = 0; i < Math.abs(n); i++) out.push({ d, v: rollDie(d, this.src), n: x.src?.n || x.src?.id || '', of: x.src?.id || '', ...(neg ? { neg: true } : {}) });
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Одноразовые эффекты сделали своё. «До следующего броска» (Поток хаоса: длительность inst) и «один раз»
+   * (eff.once: Указание, Сопротивление) гаснут после первого броска, к которому они подошли: Поток хаоса — к любому к20,
+   * Указание — только к проверке; спасбросок его не тратит.
+   * @param {any} [info] rollInfo броска; без него гаснет всё «до следующего броска» @param {boolean} [failed] бросок провален сам, кубика не было
+   */
+  endOnRoll(info, failed) {
     const st = this.st;
-    const gone = (st.act || []).filter((/** @type {any} */ a) => a.left === 'roll');
+    /** @type {Set<string>} */
+    const keys = new Set();
+    if (info) {
+      for (const k of info.keys) keys.add(`adv.${k}`).add(`dis.${k}`).add(`noadv.${k}`).add(`roll.min.${k}`);
+      for (const k of info.plus || []) keys.add(k);
+    }
+    const gone = (st.act || []).filter((/** @type {any} */ a) => {
+      const rec = actRec(this.rules, a);
+      if (a.left !== 'roll' && !rec?.eff?.once) return false;
+      if (!info) return a.left === 'roll';
+      if (failed && rec?.eff?.once) return false;
+      const mods = rec?.eff?.mods || [];
+      // эффект без изменений бросков «до следующего броска» — гаснет на любом
+      if (!mods.length) return a.left === 'roll';
+      return mods.some((/** @type {any} */ m) => typeof m.k === 'string' && keys.has(m.k));
+    });
     if (!gone.length) return;
-    st.act = st.act.filter((/** @type {any} */ a) => a.left !== 'roll');
-    for (const a of gone) this.emit('act.off', { id: a.id });
-    this.dirty();
+    for (const a of gone) {
+      if (a.conc && st.conc?.id === a.id) breakConc(this, 'used');
+      else endAct(this, a);
+    }
   }
 
   /**

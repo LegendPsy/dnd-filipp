@@ -14,6 +14,7 @@ export function attackRow(sh, st, id) {
     return (form && form.attacks.find((a) => a.with === id))
         || sh.attacks.find((a) => a.uid === id) || sh.attacks.find((a) => a.with === id) || null;
 }
+export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-twenty']);
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss';
 export function offers(hero, ev, rulesIn) {
     var _a, _b, _c, _d;
@@ -94,7 +95,7 @@ export function offers(hero, ev, rulesIn) {
         const opts = {};
         if (((_c = raw.eff) === null || _c === void 0 ? void 0 : _c.foe) && foe)
             opts.foe = foe;
-        if (raw.hook === 'add-to-roll' && ev.roll)
+        if (AFTER_ROLL.has(raw.hook) && ev.roll)
             opts.roll = ev.roll;
         const paySlot = (raw.pay || []).find((p) => p.slot !== undefined);
         if (paySlot) {
@@ -232,7 +233,7 @@ export function hitPlan(hero, q, rulesIn) {
         const ctx = { ...rowCtx(row), ...foeCtx(base.st, foe) };
         const range = row.range;
         const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
-        const fa = foeAdv(base.st, foe, row);
+        const fa = foeAdv(base.st, foe, row, rules);
         const a = [...fa.adv];
         why.push(...fa.why);
         for (const h of foeMods(sh, advKeys, ctx)) {
