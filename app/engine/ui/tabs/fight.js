@@ -5,8 +5,8 @@
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need), а после события
 // говорит, что можно сейчас (offers): Щит после «по вам попали», Адское возмездие после урона, кары после попадания.
 
-import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES } from '../../format/dict.js';
-import { offers, moments } from '../../core/offers.js';
+import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS } from '../../format/dict.js';
+import { offers } from '../../core/offers.js';
 import { surgeAsk, surgeWords } from '../surge.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -18,7 +18,7 @@ import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { pinsRow } from '../pins.js';
-import { icon } from '../icons.js';
+import { icon, lineIcon } from '../icons.js';
 import { dmgMark, markHead } from '../marks.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
@@ -762,6 +762,9 @@ function nowSheet(ctx, note) {
         end.textContent = a.conc ? 'Прекратить' : 'Закончить';
         card.append(t, end);
         box.append(card);
+        // своя область с уроном (Лунный луч, Духовные стражи): существо вошло в неё или начало там ход
+        const zrec = a.src === 'spell' ? ctx.rules.spells.get(a.id) : undefined;
+        if (zrec?.zone) box.append(zoneRow(ctx, zrec, again));
       }
       for (const c of st.cond || []) {
         const card = el('div', 'ft-act');
@@ -797,6 +800,36 @@ function nowSheet(ctx, note) {
   });
 }
 
+/**
+ * Урон своей области: кто-то вошёл в неё впервые за ход или начал там ход. Ячейка и ход не тратятся.
+ * @param {any} ctx @param {any} rec @param {(n: string) => void} again
+ */
+function zoneRow(ctx, rec, again) {
+  const z = el('div', 'ft-zone');
+  z.append(el('span', '', 'Кто-то вошёл в область или начал в ней ход'));
+  /** @param {string} [save] */
+  const hit = (save) => {
+    const r = ctx.play({ t: 'zone.hit', id: rec.id, ...(save ? { save } : {}) });
+    if (r.no) { again(r.no.n); return; }
+    const o = r.out.zone;
+    again(`${rec.n}: урон ${o.total}${o.saved ? ' (спасся)' : ''}.${rollsLine(ctx, r)}`);
+  };
+  const row = el('div', 'ft-types');
+  if (rec.save) {
+    const fail = btn('ft-chip ft-chip-go', () => hit('fail'));
+    fail.textContent = 'Провалил спасбросок';
+    const ok = btn('ft-chip', () => hit('ok'));
+    ok.textContent = 'Спасся';
+    row.append(fail, ok);
+  } else {
+    const b = btn('ft-chip ft-chip-go', () => hit());
+    b.textContent = 'Урон';
+    row.append(b);
+  }
+  z.append(row);
+  return z;
+}
+
 /** Заклинания, которые чаще всего накладывают на союзника, — первыми в списке «На меня наложили». */
 const OFTEN_ON_ME = ['bless', 'shield-of-faith', 'haste', 'aid', 'heroism', 'guidance', 'resistance', 'protection-from-evil-and-good', 'enhance-ability', 'longstrider', 'barkskin', 'mage-armor', 'warding-bond', 'bane', 'slow', 'beacon-of-hope', 'bestow-curse'];
 
@@ -808,7 +841,7 @@ export function othersSheet(ctx, back) {
   ctx.drawer.show({
     title: 'На меня наложили', sub: 'эффект от другого',
     body: (/** @type {HTMLElement} */ box) => {
-      say(box, 'Выберите заклинание — лист сам поменяет цифры, как от своего. Концентрацию держит тот, кто наложил: кончилась у него — нажмите «Закончить».');
+      say(box, 'Выберите дар или заклинание — лист сам поменяет цифры, как от своего. Концентрацию держит тот, кто наложил: кончилась у него — нажмите «Закончить».');
       const byLab = el('label', 'ft-num ft-text');
       byLab.append(el('span', 'tk-field-n', 'Кто наложил (по желанию)'));
       const by = /** @type {HTMLInputElement} */ (el('input', 'ft-input'));
@@ -845,6 +878,20 @@ export function othersSheet(ctx, back) {
         }
         if (!pick.length) list.append(el('p', 'drawer-text', 'Не нашлось. Впишите эффект своими словами ниже.'));
       };
+      // дары, которые не заклинания (Вдохновение барда): кость кнопкой, лист сам прибавит её к следующему броску
+      for (const [id, g] of Object.entries(GIFTS)) {
+        const card = el('div', 'ft-act ft-gift');
+        const t = el('div', 'ft-act-t');
+        t.append(el('b', '', g.n), el('span', '', g.note));
+        const dice = el('div', 'ft-types');
+        for (const d of g.dice) {
+          const b = btn('ft-chip', () => send({ gift: id, die: d }));
+          b.textContent = `к${d}`;
+          dice.append(b);
+        }
+        card.append(t, dice);
+        box.append(card);
+      }
       find.addEventListener('input', draw);
       box.append(find, list);
       draw();
@@ -2321,9 +2368,10 @@ function readyNow(ctx) {
 /** Нижняя строка: одна кнопка «Действия» — все общие действия боя, реакции и подготовка. */
 function footRow(ctx) {
   const row = el('div', 'row ft-foot');
-  const b = btn('ft-basic', () => basicSheet(ctx));
+  const b = btn('ft-basic has-ic', () => basicSheet(ctx));
   const sign = costSign('action');
   if (sign) b.append(sign);
+  b.append(lineIcon('tab-fight', 'ft-basic-ic'));
   const t = el('span', 'ft-basic-t');
   const rd = readyNow(ctx);
   t.append(el('span', 'ft-basic-n', 'Действия'), el('span', 'ft-basic-h', rd ? `Подготовлено: ${rd.opts?.when || ''}` : 'Рывок, Отход, Захват, Подготовка и другие'));
@@ -2331,49 +2379,16 @@ function footRow(ctx) {
   if (!costOpen(ctx, 'action') && !costOpen(ctx, 'reaction')) b.classList.add('is-spent');
   if (rd) b.classList.add('is-ready');
   row.append(b);
-  // «Случилось рядом»: только если у героя есть ответ на что-то вокруг (союзника атакуют, кто-то колдует)
-  const around = moments(ctx.hero, ctx.rules);
-  if (around.length) {
-    const m = btn('ft-basic ft-around', () => aroundSheet(ctx));
-    const sign = costSign('reaction');
-    if (sign) m.append(sign);
-    const mt = el('span', 'ft-basic-t');
-    mt.append(el('span', 'ft-basic-n', 'Случилось рядом'), el('span', 'ft-basic-h', around.flatMap((x) => x.names).filter((v, i, a) => a.indexOf(v) === i).join(', ')));
-    m.append(mt, el('span', 'ft-basic-more', '›'));
-    row.append(m);
-  }
+  // «На меня наложили…» (Алексей 2026-12-13: вместо «Случилось рядом»): чужое заклинание или дар, цифры листа меняются сами
+  const m = btn('ft-basic ft-onme has-ic', () => othersSheet(ctx, () => nowSheet(ctx)));
+  m.append(lineIcon('act-on-me', 'ft-basic-ic'));
+  const mt = el('span', 'ft-basic-t');
+  mt.append(el('span', 'ft-basic-n', 'На меня наложили…'), el('span', 'ft-basic-h', 'Благословение, Вдохновение барда'));
+  m.append(mt, el('span', 'ft-basic-more', '›'));
+  row.append(m);
   row.style.setProperty('--ft-foot-n', String(row.children.length));
   if (row.children.length > 1) row.classList.add('is-two');
   return row;
-}
-
-/**
- * Шторка «Случилось рядом»: игрок называет событие, лист показывает, чем на него ответить.
- * @param {any} ctx @param {string} [t] выбранное событие @param {string} [note]
- */
-function aroundSheet(ctx, t, note) {
-  const list = moments(ctx.hero, ctx.rules);
-  ctx.drawer.show({
-    title: 'Случилось рядом', sub: 'что произошло — то и выберите',
-    body: (box) => {
-      if (note) box.append(el('p', 'ft-note', note));
-      const chips = el('div', 'ft-types');
-      for (const m of list) {
-        const b = btn('ft-chip', () => aroundSheet(ctx, m.t === t ? undefined : m.t));
-        b.textContent = m.n[0].toUpperCase() + m.n.slice(1);
-        if (m.t === t) b.classList.add('is-on');
-        chips.append(b);
-      }
-      box.append(chips);
-      if (!t) {
-        say(box, 'Здесь то, на что у вас есть ответ: реакция, умение или заклинание. Выберите событие, и лист покажет, что можно и сколько это стоит.');
-        return;
-      }
-      const o = offers(ctx.hero, { t }, ctx.rules);
-      if (!o.list.length) { say(box, 'Сейчас на это ответить нечем.'); return; }
-      offersBlock(ctx, box, { list: o.list, title: 'Можно ответить' }, (n) => aroundSheet(ctx, t, n));
-    },
-  });
 }
 
 /** Группы общих действий: по цене хода. Реакции наверху, когда ход чужой. */
@@ -2418,10 +2433,6 @@ function basicSheet(ctx, note, open) {
         }
         box.append(sec);
       }
-      // эффект от другого (идея 4): строки «Действует» может не быть, поэтому вход есть и здесь
-      const add = btn('go go-2', () => othersSheet(ctx, () => nowSheet(ctx)));
-      add.textContent = 'На меня наложили…';
-      box.append(add);
     },
   });
 }
@@ -2443,7 +2454,7 @@ function basicRow(ctx, a, on) {
   head.setAttribute('aria-expanded', String(on));
   const t = el('span', 'ft-bact-t');
   t.append(el('b', '', a.n), el('span', '', BASIC_SHORT[a.id] || ''));
-  head.append(t, el('span', 'ft-bact-arrow', '›'));
+  head.append(lineIcon(`act-${a.id}`, 'ft-bact-ic'), t, el('span', 'ft-bact-arrow', '›'));
   const body = el('div', 'ft-bact-b');
   body.append(el('p', 'drawer-text', BASIC_TEXT[a.id] || a.note || ''));
   const out = el('div', 'ft-note');

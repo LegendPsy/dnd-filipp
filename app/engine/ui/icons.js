@@ -52,6 +52,23 @@ export const LINES = {
   'int': '<path d="M3.5 6c3-1.5 6-1.5 8.5.5v13c-2.5-2-5.5-2-8.5-.5zM20.5 6c-3-1.5-6-1.5-8.5.5v13c2.5-2 5.5-2 8.5-.5z"/>',
   'wis': '<path d="M12 6.5c-3.5-3.5-8.5-1.5-8.5 3 0 5 5 9 8.5 11 3.5-2 8.5-6 8.5-11 0-4.5-5-6.5-8.5-3z"/><circle cx="9" cy="10.5" r="1.6"/><circle cx="15" cy="10.5" r="1.6"/><path d="M12 13v2"/>',
   'cha': '<path d="M4.5 5.5h7v6a3.5 3.5 0 0 1-7 0zM12.5 9.5h7v5a3.5 3.5 0 0 1-7 0z"/><path d="M6.5 13c.6.8 2.4.8 3 0M14.5 16.5c.6-.8 2.4-.8 3 0"/>',
+  // общие действия боя (шторка «Действия», 2026-12-13): одна линия, один вес, как значки вкладок
+  'act-dash': '<path d="M3 8h6M2 12h7M3 16h6"/><path d="M12 5.5l6.5 6.5-6.5 6.5M16.5 12H10"/>',
+  'act-disengage': '<circle cx="17" cy="12" r="3.2"/><path d="M11.5 12H3M6.5 8.5 3 12l3.5 3.5"/>',
+  'act-dodge': '<path d="M4 20c6.5 0 3.5-15 10.5-15H20M17 2l3 3-3 3"/><path d="M3.5 4.5l5 5"/>',
+  'act-help': '<circle cx="8" cy="8" r="2.6"/><circle cx="16" cy="8" r="2.6"/><path d="M3 19.5c.5-3.3 2.4-5 5-5 1.6 0 2.9.6 3.8 1.8M21 19.5c-.5-3.3-2.4-5-5-5-1.6 0-2.9.6-3.8 1.8M10 19.5h4"/>',
+  'act-hide': '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20 20 4"/>',
+  'act-search': '<circle cx="10.5" cy="10.5" r="5.8"/><path d="M15 15l5.5 5.5M8 9a2.8 2.8 0 0 1 2.5-1.6"/>',
+  'act-use-object': '<path d="M9.5 3h5M10.5 3v5.5L5.3 18.2A1.9 1.9 0 0 0 7 21h10a1.9 1.9 0 0 0 1.7-2.8L13.5 8.5V3"/><path d="M7.5 15h9"/>',
+  'act-stabilize': '<path d="M9.5 3.5h5v6h6v5h-6v6h-5v-6h-6v-5h6z"/>',
+  'act-ready': '<path d="M6.5 3h11M6.5 21h11M8 3v2.5c0 3 4 4 4 6.5s-4 3.5-4 6.5V21M16 3v2.5c0 3-4 4-4 6.5s4 3.5 4 6.5V21"/><path d="M10 18.5h4"/>',
+  'act-escape': '<path d="M9.8 14.2 7.6 16.4a3 3 0 0 1-4.2-4.2l2.2-2.2a3 3 0 0 1 4.2 0M14.2 9.8l2.2-2.2a3 3 0 0 1 4.2 4.2l-2.2 2.2a3 3 0 0 1-4.2 0"/><path d="M12 3.5v2.5M3.5 12H6M18 12h2.5M12 18v2.5"/>',
+  'act-grapple': '<path d="M7 12.5V7a1.5 1.5 0 0 1 3 0v4.5M10 11V5.5a1.5 1.5 0 0 1 3 0V11M13 11V6.5a1.5 1.5 0 0 1 3 0V12M16 12V9.5a1.5 1.5 0 0 1 3 0v4.5c0 4-2.6 7-6.5 7-3.3 0-5.5-2-6.6-4.6L4.3 13a1.5 1.5 0 0 1 2.5-1.6L8 13"/>',
+  'act-shove': '<path d="M2.5 12h10M9.5 8.5 13 12l-3.5 3.5"/><path d="M16.5 4v16M20.5 6.5v11"/>',
+  'act-cover-half': '<circle cx="12" cy="7.5" r="2.5"/><path d="M8 13.5c.6-2 2.1-3 4-3s3.4 1 4 3"/><path d="M3 13.5h18v7H3zM3 17h18M9 13.5V17M15 13.5V17M12 17v3.5M6 17v3.5M18 17v3.5"/>',
+  'act-cover-three': '<path d="M4 3.5h16v17H4zM4 9h16M4 15h16M12 3.5V9M8 9v6M16 9v6M12 15v5.5"/><path d="M10.5 12h3"/>',
+  'act-opportunity': '<path d="M4 20l9-9M13 11l5.5-5.5V4H17l-5.5 5.5M8.5 12.5l3 3M6.5 15.5l2 2"/><path d="M15 16.5h5.5M17 19.5h3.5"/>',
+  'act-on-me': '<circle cx="12" cy="13.5" r="2.6"/><path d="M6.5 21c.6-3 2.7-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M12 2.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM18.5 6l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5zM5.5 6l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/>',
 };
 
 /** Значок как готовый <svg>: рисованный слой и (если есть) линейный слой облика «Стекло». @param {string} id @param {string} [cls] */
@@ -65,5 +82,21 @@ export function icon(id, cls = 'ic') {
   svg.innerHTML = '<g class="ic-art">' + (ICONS[id] || '') + '</g>'
     + (line ? '<g class="ic-line" transform="scale(21.333)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + line + '</g>' : '');
   if (line) svg.classList.add('has-line');
+  return svg;
+}
+
+/** Только линейный значок (сетка 24×24): для мест, где рисованного слоя нет, — виден в любом облике. @param {string} id @param {string} [cls] */
+export function lineIcon(id, cls = 'ic-l') {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', cls);
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.6');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.innerHTML = LINES[id] || '';
   return svg;
 }

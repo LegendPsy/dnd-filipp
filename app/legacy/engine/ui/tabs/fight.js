@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/fight.js
-import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES } from '../../format/dict.js';
-import { offers, moments } from '../../core/offers.js';
+import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS } from '../../format/dict.js';
+import { offers } from '../../core/offers.js';
 import { surgeAsk, surgeWords } from '../surge.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -13,7 +13,7 @@ import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { pinsRow } from '../pins.js';
-import { icon } from '../icons.js';
+import { icon, lineIcon } from '../icons.js';
 import { dmgMark, markHead } from '../marks.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
@@ -746,6 +746,9 @@ function nowSheet(ctx, note) {
                 end.textContent = a.conc ? 'Прекратить' : 'Закончить';
                 card.append(t, end);
                 box.append(card);
+                const zrec = a.src === 'spell' ? ctx.rules.spells.get(a.id) : undefined;
+                if (zrec === null || zrec === void 0 ? void 0 : zrec.zone)
+                    box.append(zoneRow(ctx, zrec, again));
             }
             for (const c of st.cond || []) {
                 const card = el('div', 'ft-act');
@@ -780,12 +783,40 @@ function nowSheet(ctx, note) {
         },
     });
 }
+function zoneRow(ctx, rec, again) {
+    const z = el('div', 'ft-zone');
+    z.append(el('span', '', 'Кто-то вошёл в область или начал в ней ход'));
+    const hit = (save) => {
+        const r = ctx.play({ t: 'zone.hit', id: rec.id, ...(save ? { save } : {}) });
+        if (r.no) {
+            again(r.no.n);
+            return;
+        }
+        const o = r.out.zone;
+        again(`${rec.n}: урон ${o.total}${o.saved ? ' (спасся)' : ''}.${rollsLine(ctx, r)}`);
+    };
+    const row = el('div', 'ft-types');
+    if (rec.save) {
+        const fail = btn('ft-chip ft-chip-go', () => hit('fail'));
+        fail.textContent = 'Провалил спасбросок';
+        const ok = btn('ft-chip', () => hit('ok'));
+        ok.textContent = 'Спасся';
+        row.append(fail, ok);
+    }
+    else {
+        const b = btn('ft-chip ft-chip-go', () => hit());
+        b.textContent = 'Урон';
+        row.append(b);
+    }
+    z.append(row);
+    return z;
+}
 const OFTEN_ON_ME = ['bless', 'shield-of-faith', 'haste', 'aid', 'heroism', 'guidance', 'resistance', 'protection-from-evil-and-good', 'enhance-ability', 'longstrider', 'barkskin', 'mage-armor', 'warding-bond', 'bane', 'slow', 'beacon-of-hope', 'bestow-curse'];
 export function othersSheet(ctx, back) {
     ctx.drawer.show({
         title: 'На меня наложили', sub: 'эффект от другого',
         body: (box) => {
-            say(box, 'Выберите заклинание — лист сам поменяет цифры, как от своего. Концентрацию держит тот, кто наложил: кончилась у него — нажмите «Закончить».');
+            say(box, 'Выберите дар или заклинание — лист сам поменяет цифры, как от своего. Концентрацию держит тот, кто наложил: кончилась у него — нажмите «Закончить».');
             const byLab = el('label', 'ft-num ft-text');
             byLab.append(el('span', 'tk-field-n', 'Кто наложил (по желанию)'));
             const by = (el('input', 'ft-input'));
@@ -828,6 +859,19 @@ export function othersSheet(ctx, back) {
                 if (!pick.length)
                     list.append(el('p', 'drawer-text', 'Не нашлось. Впишите эффект своими словами ниже.'));
             };
+            for (const [id, g] of Object.entries(GIFTS)) {
+                const card = el('div', 'ft-act ft-gift');
+                const t = el('div', 'ft-act-t');
+                t.append(el('b', '', g.n), el('span', '', g.note));
+                const dice = el('div', 'ft-types');
+                for (const d of g.dice) {
+                    const b = btn('ft-chip', () => send({ gift: id, die: d }));
+                    b.textContent = `к${d}`;
+                    dice.append(b);
+                }
+                card.append(t, dice);
+                box.append(card);
+            }
             find.addEventListener('input', draw);
             box.append(find, list);
             draw();
@@ -2367,10 +2411,11 @@ function readyNow(ctx) {
 function footRow(ctx) {
     var _a;
     const row = el('div', 'row ft-foot');
-    const b = btn('ft-basic', () => basicSheet(ctx));
+    const b = btn('ft-basic has-ic', () => basicSheet(ctx));
     const sign = costSign('action');
     if (sign)
         b.append(sign);
+    b.append(lineIcon('tab-fight', 'ft-basic-ic'));
     const t = el('span', 'ft-basic-t');
     const rd = readyNow(ctx);
     t.append(el('span', 'ft-basic-n', 'Действия'), el('span', 'ft-basic-h', rd ? `Подготовлено: ${((_a = rd.opts) === null || _a === void 0 ? void 0 : _a.when) || ''}` : 'Рывок, Отход, Захват, Подготовка и другие'));
@@ -2380,50 +2425,16 @@ function footRow(ctx) {
     if (rd)
         b.classList.add('is-ready');
     row.append(b);
-    const around = moments(ctx.hero, ctx.rules);
-    if (around.length) {
-        const m = btn('ft-basic ft-around', () => aroundSheet(ctx));
-        const sign = costSign('reaction');
-        if (sign)
-            m.append(sign);
-        const mt = el('span', 'ft-basic-t');
-        mt.append(el('span', 'ft-basic-n', 'Случилось рядом'), el('span', 'ft-basic-h', around.flatMap((x) => x.names).filter((v, i, a) => a.indexOf(v) === i).join(', ')));
-        m.append(mt, el('span', 'ft-basic-more', '›'));
-        row.append(m);
-    }
+    const m = btn('ft-basic ft-onme has-ic', () => othersSheet(ctx, () => nowSheet(ctx)));
+    m.append(lineIcon('act-on-me', 'ft-basic-ic'));
+    const mt = el('span', 'ft-basic-t');
+    mt.append(el('span', 'ft-basic-n', 'На меня наложили…'), el('span', 'ft-basic-h', 'Благословение, Вдохновение барда'));
+    m.append(mt, el('span', 'ft-basic-more', '›'));
+    row.append(m);
     row.style.setProperty('--ft-foot-n', String(row.children.length));
     if (row.children.length > 1)
         row.classList.add('is-two');
     return row;
-}
-function aroundSheet(ctx, t, note) {
-    const list = moments(ctx.hero, ctx.rules);
-    ctx.drawer.show({
-        title: 'Случилось рядом', sub: 'что произошло — то и выберите',
-        body: (box) => {
-            if (note)
-                box.append(el('p', 'ft-note', note));
-            const chips = el('div', 'ft-types');
-            for (const m of list) {
-                const b = btn('ft-chip', () => aroundSheet(ctx, m.t === t ? undefined : m.t));
-                b.textContent = m.n[0].toUpperCase() + m.n.slice(1);
-                if (m.t === t)
-                    b.classList.add('is-on');
-                chips.append(b);
-            }
-            box.append(chips);
-            if (!t) {
-                say(box, 'Здесь то, на что у вас есть ответ: реакция, умение или заклинание. Выберите событие, и лист покажет, что можно и сколько это стоит.');
-                return;
-            }
-            const o = offers(ctx.hero, { t }, ctx.rules);
-            if (!o.list.length) {
-                say(box, 'Сейчас на это ответить нечем.');
-                return;
-            }
-            offersBlock(ctx, box, { list: o.list, title: 'Можно ответить' }, (n) => aroundSheet(ctx, t, n));
-        },
-    });
 }
 const BASIC_GROUPS = [
     { k: 'action', n: 'Действием', ids: ['dash', 'disengage', 'dodge', 'help', 'hide', 'search', 'use-object', 'stabilize', 'ready', 'escape'] },
@@ -2462,9 +2473,6 @@ function basicSheet(ctx, note, open) {
                 }
                 box.append(sec);
             }
-            const add = btn('go go-2', () => othersSheet(ctx, () => nowSheet(ctx)));
-            add.textContent = 'На меня наложили…';
-            box.append(add);
         },
     });
 }
@@ -2486,7 +2494,7 @@ function basicRow(ctx, a, on) {
     head.setAttribute('aria-expanded', String(on));
     const t = el('span', 'ft-bact-t');
     t.append(el('b', '', a.n), el('span', '', BASIC_SHORT[a.id] || ''));
-    head.append(t, el('span', 'ft-bact-arrow', '›'));
+    head.append(lineIcon(`act-${a.id}`, 'ft-bact-ic'), t, el('span', 'ft-bact-arrow', '›'));
     const body = el('div', 'ft-bact-b');
     body.append(el('p', 'drawer-text', BASIC_TEXT[a.id] || a.note || ''));
     const out = el('div', 'ft-note');

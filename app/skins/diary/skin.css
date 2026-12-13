@@ -150,9 +150,12 @@
 .skin-diary .fight .ft-now .tile-l { color: var(--c-ink); }
 /* блоки: заголовок с линией, карточки — рамки пергамента */
 .skin-diary .fight .ft-bhead > :first-child { color: var(--c-ink); }
-/* низ: «Действия боя», «Случилось рядом», «Закончить ход» (красная) */
+/* низ: «Действия боя», «На меня наложили», «Закончить ход» (красная) */
 .skin-diary .fight .ft-basic::before { background: url('img/act-basic.webp') center / contain no-repeat; }
-.skin-diary .fight .ft-around::before { background-image: url('img/hourglass.webp'); }
+/* в дневнике рисованные значки: линейный прячется, ::before виден */
+.skin-diary .fight .ft-basic-ic { display: none; }
+.skin-diary .fight .ft-basic.has-ic::before { display: block; }
+.skin-diary .fight .ft-onme::before { background-image: url('img/hourglass.webp'); }
 .skin-diary .fight .ft-end { background: var(--go-bg); border-color: rgba(60, 10, 5, .6); }
 .skin-diary .fight .ft-end::before { background-image: url('img/act-end.webp'); filter: invert(1) brightness(1.6) sepia(.3); }
 .skin-diary .fight .ft-end .ft-basic-n { color: #fbeedd; }
