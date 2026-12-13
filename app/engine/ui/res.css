@@ -1,0 +1,69 @@
+/* Знаки ресурсов (Алексей 2026-12-13): две семьи — ЦЕНА ХОДА (.cost-*) и ЗАПАСЫ (.rs-*), смысл в engine/ui/res.js.
+   Проба трёх вариантов вида: html[data-res="a|b|c"]. После выбора Алексея остаётся один. */
+:root {
+  --rs-gold: var(--c-gem, #f3d9a4);
+  --rs-slot: #8fb4ff; --rs-sorc: #c7a0ff; --rs-chaos: #ff92c6; --rs-pool: #efe6d4;
+  --rs-charge: #7ad6a6; --rs-hd: #e8695d; --rs-insp: #ffcf66;
+  --rs-act: var(--c-gem, #f3d9a4); --rs-bon: #e9a15c; --rs-rea: #8fc3ea; --rs-free: #9b93a8;
+}
+
+/* ===== А «Своя форма»: у каждого запаса своя форма, цвет тот же золотой; ромб — только действие ===== */
+[data-res="a"] .rs { clip-path: none; border-radius: 0; background: var(--rs-gold); }
+[data-res="a"] .rs-slot { width: 7px; border-radius: 2px; }
+[data-res="a"] .rs-sorc { clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); }
+[data-res="a"] .rs-chaos { background: var(--rs-chaos); clip-path: polygon(50% 0%, 59% 28%, 85% 15%, 72% 41%, 100% 50%, 72% 59%, 85% 85%, 59% 72%, 50% 100%, 41% 72%, 15% 85%, 28% 59%, 0% 50%, 28% 41%, 15% 15%, 41% 28%); }
+[data-res="a"] .rs-pool { border-radius: 50%; }
+[data-res="a"] .rs-charge { clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); }
+[data-res="a"] .rs-hd { background: var(--rs-hd); -webkit-mask: var(--rs-m-heart) center / contain no-repeat; mask: var(--rs-m-heart) center / contain no-repeat; }
+[data-res="a"] .rs-insp { background: var(--rs-insp); -webkit-mask: var(--rs-m-flame) center / contain no-repeat; mask: var(--rs-m-flame) center / contain no-repeat; }
+[data-res="a"] .rs.is-spent { opacity: .26; }
+[data-res="a"] .mg-mk-slot .mk-b, [data-res="a"] .mg-mk-slot .mk-c { display: none; }
+
+/* ===== Б «Цвет по смыслу»: цена хода — монетка со знаком; запасы — круглые камешки, у каждого запаса свой цвет ===== */
+[data-res="b"] .rs { clip-path: none; border-radius: 50%; }
+[data-res="b"] .rs-slot { background: var(--rs-slot); --rs-c: var(--rs-slot); }
+[data-res="b"] .rs-sorc { background: var(--rs-sorc); --rs-c: var(--rs-sorc); }
+[data-res="b"] .rs-chaos { background: var(--rs-chaos); --rs-c: var(--rs-chaos); }
+[data-res="b"] .rs-pool { background: var(--rs-pool); --rs-c: var(--rs-pool); }
+[data-res="b"] .rs-charge { background: var(--rs-charge); --rs-c: var(--rs-charge); }
+[data-res="b"] .rs-hd { background: var(--rs-hd); --rs-c: var(--rs-hd); }
+[data-res="b"] .rs-insp { background: var(--rs-insp); --rs-c: var(--rs-insp); }
+[data-res="b"] .rs.is-spent { opacity: 1; background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rs-c) 55%, transparent); }
+[data-res="b"] .cost:not(.mg-sp-c, [class*="ft-coin"] .cost) { position: relative; }
+[data-res="b"] .mg-sp.has-c { padding-left: 29px; }
+[data-res="b"] .cost:not([class*="ft-coin"] .cost) { width: 17px; height: 17px; vertical-align: -4px; clip-path: none; border-radius: 50%;
+  background: #3b3447; box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .22); }
+[data-res="b"] .cost:not([class*="ft-coin"] .cost)::before { content: ""; position: absolute; inset: 4px; }
+[data-res="b"] .cost-action:not([class*="ft-coin"] .cost)::before { background: var(--rs-act); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+[data-res="b"] .cost-bonus:not([class*="ft-coin"] .cost)::before { background: var(--rs-bon); clip-path: polygon(50% 4%, 100% 96%, 0 96%); }
+[data-res="b"] .cost-reaction:not([class*="ft-coin"] .cost)::before { background: var(--rs-rea); clip-path: polygon(58% 0, 14% 56%, 46% 56%, 34% 100%, 88% 38%, 54% 38%, 72% 0); inset: 3px; }
+[data-res="b"] .cost-free:not([class*="ft-coin"] .cost) { border: 0; opacity: 1; }
+[data-res="b"] .cost-free:not([class*="ft-coin"] .cost)::before { inset: 5px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--rs-free); }
+[data-res="b"] .mg-mk-slot { color: #1a171e; }
+[data-res="b"] .mg-mk-slot.is-on { color: var(--rs-slot); filter: none; }
+[data-res="b"] .mg-mk-slot .mk-a, [data-res="b"] .mg-mk-slot .mk-c { display: none; }
+
+/* ===== В «Полоса и шкала»: цена хода — цветная полоса по левому краю плитки; запасы — шкала из делений своего цвета ===== */
+[data-res="c"] .rs { clip-path: none; width: 12px; height: 5px; border-radius: 1.5px; }
+[data-res="c"] .mg-sp-m .rs { width: 9px; height: 4px; }
+[data-res="c"] .mg-pips, [data-res="c"] .pips { gap: 2px !important; }
+[data-res="c"] .rs-slot { background: var(--rs-slot); --rs-c: var(--rs-slot); }
+[data-res="c"] .rs-sorc { background: var(--rs-sorc); --rs-c: var(--rs-sorc); }
+[data-res="c"] .rs-chaos { background: var(--rs-chaos); --rs-c: var(--rs-chaos); }
+[data-res="c"] .rs-pool { background: var(--rs-pool); --rs-c: var(--rs-pool); }
+[data-res="c"] .rs-charge { background: var(--rs-charge); --rs-c: var(--rs-charge); }
+[data-res="c"] .rs-hd { background: var(--rs-hd); --rs-c: var(--rs-hd); }
+[data-res="c"] .rs-insp { background: var(--rs-insp); --rs-c: var(--rs-insp); }
+[data-res="c"] .rs.is-spent { opacity: 1; background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rs-c) 55%, transparent); }
+[data-res="c"] :is(.mg-sp, .mg-act, .mg-chip, .ft-card, .ft-tile):has(.cost-action) { border-left: 4px solid var(--rs-act) !important; }
+[data-res="c"] :is(.mg-sp, .mg-act, .mg-chip, .ft-card, .ft-tile):has(.cost-bonus) { border-left: 4px solid var(--rs-bon) !important; }
+[data-res="c"] :is(.mg-sp, .mg-act, .mg-chip, .ft-card, .ft-tile):has(.cost-reaction) { border-left: 4px solid var(--rs-rea) !important; }
+[data-res="c"] :is(.mg-sp, .mg-act, .mg-chip):has(.cost-free) { border-left: 4px solid var(--rs-free) !important; }
+[data-res="c"] .mg-mk-slot { color: #1a171e; }
+[data-res="c"] .mg-mk-slot.is-on { color: var(--rs-slot); filter: none; }
+[data-res="c"] .mg-mk-slot .mk-a, [data-res="c"] .mg-mk-slot .mk-b { display: none; }
+
+:root {
+  --rs-m-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 9.3 1.1 5.4A2.3 2.3 0 0 1 5 2.3a2.3 2.3 0 0 1 3.9 3.1Z'/%3E%3C/svg%3E");
+  --rs-m-flame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .3C6.6 2.8 8.6 4 8.6 6.4a3.6 3.6 0 0 1-7.2 0c0-1.5 1-2.5 1.7-3.5.4 1.2 1 1.7 1.5 1.7C4.2 3.2 4.4 1.7 5 .3Z'/%3E%3C/svg%3E");
+}

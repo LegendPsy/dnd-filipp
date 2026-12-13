@@ -151,7 +151,7 @@ export function chargeBlock(ctx, it, again) {
         const pips = el('span', 'pips ch-pips');
         pips.setAttribute('aria-hidden', 'true');
         for (let i = 0; i < ch.max; i++) {
-            const p = el('i', 'pip pip-gem');
+            const p = el('i', 'pip pip-gem rs rs-charge');
             if (i >= ch.left)
                 p.classList.add('is-spent');
             pips.append(p);

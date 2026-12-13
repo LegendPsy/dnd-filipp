@@ -9,6 +9,7 @@ import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic } from './magic.js';
+import './res.js';
 import { mountTray } from './tray.js';
 import { boostModel, rollQuery } from './tray-boost.js';
 import { settingsBlock } from './settings.js';
