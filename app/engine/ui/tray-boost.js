@@ -123,7 +123,7 @@ export function boostModel(rules, spec) {
     const c = payWords(rules.acts?.get?.(a.id)?.a, sh, a.id);
     return c.length ? `${a.n} (${c.join(', ')})` : a.n;
   });
-  if (inspAny && (sh.insp ?? 0) > 0) after.push('Вдохновение (переброс, тратит вдохновение)');
+  if (inspAny && (sh.insp ?? 0) > 0) after.push('Вдохновение, переброс (вдохновение)');
   return { q, items, on: spec.on, adv: spec.adv ?? spec.cmd.adv ?? 0, active, after: [...new Set(after)] };
 }
 
@@ -252,8 +252,20 @@ export function drawBoost(zone, m, act) {
   const mine = new Set(m.on.map((x) => x.n));
   const active = m.active.filter((n) => !mine.has(n));
   if (active.length) quiet.push(`Уже в броске: ${active.join(', ')}`);
-  if (m.after.length) quiet.push(`После броска можно: ${m.after.join(', ')}`);
   for (const q of quiet) zone.append(el('p', 'tb-note', q));
+  // что предложит себя после броска — отдельной тихой ячейкой (затемнённая, пунктир — как пассивные заклинания)
+  if (m.after.length) {
+    const box = el('div', 'tb-after');
+    box.append(el('p', 'tb-after-h', 'После броска можно'));
+    for (const a of m.after) {
+      const k = a.indexOf(' (');
+      const row = el('p', 'tb-after-r');
+      row.append(el('span', 'tb-after-n', k > 0 ? a.slice(0, k) : a));
+      if (k > 0) row.append(el('span', 'tb-item-c', 'тратит: ' + a.slice(k + 2, -1)));
+      box.append(row);
+    }
+    zone.append(box);
+  }
   const out = el('p', 'tb-no');
   out.setAttribute('aria-live', 'polite');
   zone.append(out);

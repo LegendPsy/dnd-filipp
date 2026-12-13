@@ -1490,7 +1490,12 @@ function hitStep(ctx, flow, a, base) {
     const insp = ctx.ui.insp && !ctx.hero.house?.rules?.insp_any ? { insp: true } : {};
     const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}), ...insp };
     // в лотке к атаке применили умение до броска — бросок прошёл заново: итог попадания новый
-    const r = ctx.play(cmd, (r2) => { ctx.redraw(); hitResult(ctx, flow, a, base, logOf(ctx, r2.out.attack?.roll)); });
+    const r = ctx.play(cmd, (r2) => {
+      ctx.redraw();
+      // «Отменить бросок» в лотке: атаки не было — шторка атаки закрывается
+      if (r2.cancelled) { ctx.drawer.hide(); return; }
+      hitResult(ctx, flow, a, base, logOf(ctx, r2.out.attack?.roll));
+    });
     if (r.no) { noLine(ctx, out, r.no, redo); return; }
     if (insp.insp) ctx.ui.insp = false;
     ctx.redraw();

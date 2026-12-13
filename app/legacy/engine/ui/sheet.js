@@ -114,7 +114,8 @@ export function mountSheet(root, opts) {
                 magic === null || magic === void 0 ? void 0 : magic.refresh();
                 if (cmd.t !== 'undo') {
                     const spec = rollQuery(cmd, sheet) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
-                    tray.show(r.events || [], spec);
+                    pending = { base: before, steps: stepsBefore, after: j, onRedo };
+                    tray.show(r.events || [], spec, cancelRoll);
                 }
             }
             return r;
@@ -188,6 +189,26 @@ export function mountSheet(root, opts) {
         else
             drawSoon(pane, t.n);
     }
+    let pending = null;
+    function cancelRoll() {
+        var _a;
+        const p = pending;
+        pending = null;
+        if (!p || j !== p.after)
+            return;
+        j = p.base;
+        steps = p.steps;
+        sheet = derive(j.hero, rules);
+        (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
+        party === null || party === void 0 ? void 0 : party.touch();
+        magic === null || magic === void 0 ? void 0 : magic.refresh();
+        if (p.onRedo)
+            p.onRedo({ no: { n: 'Бросок отменён' }, events: [], out: {}, cancelled: true });
+        else {
+            drawer.hide();
+            draw();
+        }
+    }
     function redoRoll(spec, change) {
         var _a;
         if (j !== spec.after)
@@ -223,6 +244,8 @@ export function mountSheet(root, opts) {
         (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
         party === null || party === void 0 ? void 0 : party.touch();
         magic === null || magic === void 0 ? void 0 : magic.refresh();
+        if (pending)
+            pending.after = j;
         tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true });
         if (spec.onRedo)
             spec.onRedo(r);

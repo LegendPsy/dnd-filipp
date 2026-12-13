@@ -85,10 +85,33 @@ for (const ph of PHONES.filter((p) => /SE|Pixel/.test(p.name)).slice(0, 2)) {
     // итог в шторке — бросок с двумя к20; зона говорит, что было применено
     assert.match(await page.locator('.side-out-d').innerText(), /не в счёт/);
     assert.match(await page.locator('.tray-zone').innerText(), /В этом броске: Поток хаоса/);
+    // кубики легли — внизу «Закрыть», оно закрывает окно
+    assert.equal(await page.locator('.tray-foot-b').innerText(), 'Закрыть');
+    await page.locator('.tray-foot-b').click();
+    await page.waitForFunction(() => !document.querySelector('.tray-layer.is-open'));
     assert.deepEqual(errors, []);
     await ctx.close();
   });
 }
+
+test('лоток: «Отменить бросок» до броска — Поток хаоса не потрачен, броска не было; «После броска» отдельной ячейкой', async () => {
+  const { ctx, page, errors } = await open(PHONES[0]);
+  await rollFromSide(page, 'insight');
+  assert.match(await page.locator('.tb-after').innerText(), /После броска можно[\s\S]*Волшебное указание[\s\S]*тратит: 1 · Единицы чародейства/);
+  await page.locator('.tb-item[data-key="act:tides-of-chaos"]').click();
+  await page.locator('.tb-apply').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
+  assert.equal(await page.locator('.tray-foot-b').innerText(), 'Отменить бросок');
+  await page.locator('.tray-foot-b').click();
+  await page.waitForFunction(() => !document.querySelector('.tray-layer.is-open'));
+  assert.match(await page.locator('.side-out').innerText(), /Бросок отменён/);
+  // снова тот же бросок: Поток хаоса на месте, 1 из 1
+  await page.locator('.side-r[data-skill="insight"]').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
+  assert.match(await page.locator('.tb-item[data-key="act:tides-of-chaos"]').innerText(), /1 из 1/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
 
 test('лоток: настройка выключена — наклон не катает; бросок без умений — спокойная строка', async () => {
   const ph = PHONES[0];

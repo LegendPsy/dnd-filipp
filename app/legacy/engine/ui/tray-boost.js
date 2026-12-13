@@ -92,7 +92,7 @@ export function boostModel(rules, spec) {
         return c.length ? `${a.n} (${c.join(', ')})` : a.n;
     });
     if (inspAny && ((_l = sh.insp) !== null && _l !== void 0 ? _l : 0) > 0)
-        after.push('Вдохновение (переброс, тратит вдохновение)');
+        after.push('Вдохновение, переброс (вдохновение)');
     return { q, items, on: spec.on, adv: (_o = (_m = spec.adv) !== null && _m !== void 0 ? _m : spec.cmd.adv) !== null && _o !== void 0 ? _o : 0, active, after: [...new Set(after)] };
 }
 const ECON = ({ action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' });
@@ -228,10 +228,21 @@ export function drawBoost(zone, m, act) {
     const active = m.active.filter((n) => !mine.has(n));
     if (active.length)
         quiet.push(`Уже в броске: ${active.join(', ')}`);
-    if (m.after.length)
-        quiet.push(`После броска можно: ${m.after.join(', ')}`);
     for (const q of quiet)
         zone.append(el('p', 'tb-note', q));
+    if (m.after.length) {
+        const box = el('div', 'tb-after');
+        box.append(el('p', 'tb-after-h', 'После броска можно'));
+        for (const a of m.after) {
+            const k = a.indexOf(' (');
+            const row = el('p', 'tb-after-r');
+            row.append(el('span', 'tb-after-n', k > 0 ? a.slice(0, k) : a));
+            if (k > 0)
+                row.append(el('span', 'tb-item-c', 'тратит: ' + a.slice(k + 2, -1)));
+            box.append(row);
+        }
+        zone.append(box);
+    }
     const out = el('p', 'tb-no');
     out.setAttribute('aria-live', 'polite');
     zone.append(out);
