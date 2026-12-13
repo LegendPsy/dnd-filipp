@@ -12,6 +12,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
+import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { dmgMark, markHead } from '../marks.js';
@@ -592,13 +593,7 @@ function acTile(ctx) {
     const s = ctx.sheet;
     const form = formNow(ctx);
     const acV = form ? form.ac : s.ac;
-    const ac = btn('tile ft-ac', () => ctx.drawer.show({
-        title: 'Класс доспеха', sub: `${acV}`,
-        body: (b) => {
-            say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
-            say(b, form ? `Это класс доспеха зверя «${form.n}» с вашими эффектами заклинаний.` : 'Откуда: ' + acWhy(s) + '.');
-        },
-    }));
+    const ac = btn('tile ft-ac', () => acSheet(ctx));
     ac.append(el('span', 'tile-l', 'Класс доспеха'));
     const av = el('span', 'tile-v');
     av.append(el('b', '', `${acV}`));
@@ -621,10 +616,6 @@ function deathPips(d) {
         p.append(x);
     }
     return p;
-}
-function acWhy(s) {
-    const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
-    return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
 }
 function actName(ctx, a) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
@@ -2352,7 +2343,7 @@ function moreAllSheet(ctx, list) {
         },
     });
 }
-function spellSheet(ctx, x, mode = {}) {
+export function spellSheet(ctx, x, mode = {}) {
     var _a, _b;
     const { rec, sp } = x;
     const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
@@ -2389,7 +2380,7 @@ function spellSheet(ctx, x, mode = {}) {
         },
     });
 }
-function actSheet(ctx, a, note) {
+export function actSheet(ctx, a, note) {
     if (a.item && a.spell) {
         itemSpellSheet(ctx, a, note);
         return;
@@ -2502,7 +2493,7 @@ const BASIC_GROUPS = [
     { k: 'reaction', n: 'Реакцией', ids: ['opportunity'] },
 ];
 const READY_WHAT = { attack: 'Атака', spell: 'Заклинание', move: 'Перемещение', other: 'Другое' };
-function basicSheet(ctx, note, open) {
+export function basicSheet(ctx, note, open) {
     const ts = turnState(ctx);
     const groups = ts && !ts.me ? [BASIC_GROUPS[3], ...BASIC_GROUPS.slice(0, 3)] : BASIC_GROUPS;
     ctx.drawer.show({

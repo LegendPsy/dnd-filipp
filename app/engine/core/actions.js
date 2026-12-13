@@ -2028,6 +2028,8 @@ export function use(c, cmd) {
       o2.allies = uAllies;
       if (opts.self === undefined) o2.self = false;
     }
+    // укрытие одно: встал за укрытие на три четверти — наполовину уже не считается (и наоборот), прибавки не складываются
+    if (basic && (r.id === 'cover-half' || r.id === 'cover-three')) c.st.act = (c.st.act || []).filter((/** @type {any} */ x) => !(x.src === 'basic' && x.id !== r.id && (x.id === 'cover-half' || x.id === 'cover-three')));
     addAct(c, { id: r.id, src: basic ? 'basic' : view?.item ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
   }
   // призыв умением («Гончая дурного знамения», стальной защитник): существо, иногда с временными хитами

@@ -4,7 +4,7 @@ import { signed } from '../words.js';
 import { el, btn, say, heroPic, fitLabels } from './parts.js';
 import { undoBtn, hpSheet } from './fight.js';
 import { formNow } from '../form.js';
-import { tipRow } from '../tips.js';
+import { acSheet } from './ac.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
@@ -51,14 +51,7 @@ export function heroTop(ctx, o = {}) {
 function acTile(ctx, form) {
     const s = ctx.sheet;
     const v = form ? form.ac : s.ac;
-    const ac = btn('tile vit-ac', () => ctx.drawer.show({
-        title: 'Класс доспеха', sub: `${v}`,
-        body: (b) => {
-            say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
-            say(b, form ? `Это класс доспеха зверя «${form.n}» с вашими эффектами заклинаний.` : 'Откуда: ' + acWhy(s) + '.');
-            tipRow(ctx, b, ['cover', 'crit']);
-        },
-    }));
+    const ac = btn('tile vit-ac', () => acSheet(ctx));
     ac.setAttribute('aria-label', `Класс доспеха ${v}`);
     const acv = el('span', 'tile-v');
     acv.append(el('b', '', `${v}`));
@@ -133,7 +126,7 @@ function topHelp(ctx) {
         body: (box) => {
             say(box, 'Шапка одинаковая на каждой вкладке.');
             say(box, 'Сердце с полосой — ваши хиты. Нажмите на сердце или на полосу, чтобы записать урон, лечение или временные хиты. Лист сам проверит концентрацию и спасброски от смерти.');
-            say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен.`);
+            say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
             say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
             say(box, `Имя открывает «Уровень»: там растёт герой (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}).`);
         },
