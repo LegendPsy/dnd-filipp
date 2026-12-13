@@ -4,6 +4,8 @@ import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF } from './words.js';
 import { el, btn, modeRow, rerollOffer, addOffer, diceText } from './tabs/parts.js';
 import { formNow } from './form.js';
+import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
+import { ruleTips } from '../../texts/ru/rules.js';
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'adv-roll', 'other-roll', 'check', 'save'];
 const WHEN_TEXT = ({
     'fail-check': 'после проваленной проверки', 'fail-save': 'после проваленного спасброска', 'check-or-save': 'к проверке или спасброску',
@@ -50,6 +52,14 @@ export function mountSide(app, ctx) {
     panel.append(body, float, el('i', 'side-spine'));
     layer.append(dim, panel);
     app.append(layer);
+    const info = {
+        show(spec) {
+            var _a;
+            (_a = app.querySelector(':scope > .drawer-layer .drawer')) === null || _a === void 0 ? void 0 : _a.classList.add('side-info-sheet');
+            ctx.drawer.show(spec);
+        },
+        hide() { ctx.drawer.hide(); },
+    };
     let open = false;
     const clearOut = () => { result.replaceChildren(); offer.replaceChildren(); float.classList.remove('is-on'); };
     let played = false;
@@ -61,6 +71,12 @@ export function mountSide(app, ctx) {
             played = false;
             ctx.redraw();
         }
+        const tall = app.querySelector(':scope > .drawer-layer .side-info-sheet');
+        if (tall) {
+            info.hide();
+            tall.classList.remove('side-info-sheet');
+        }
+        app.classList.remove('is-side-open');
         layer.classList.remove('is-open');
         setTimeout(() => { if (!open) {
             layer.hidden = true;
@@ -74,6 +90,7 @@ export function mountSide(app, ctx) {
         draw();
         layer.hidden = false;
         open = true;
+        app.classList.add('is-side-open');
         layout();
         (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => { if (open)
             layout(); });
@@ -173,9 +190,39 @@ export function mountSide(app, ctx) {
             b.append(nm, el('b', 'side-r-v', signed(v)));
             return b;
         };
+        const infoBtn = (label, fn) => {
+            const b = btn('side-i', fn);
+            b.textContent = 'i';
+            b.setAttribute('aria-label', label);
+            return b;
+        };
+        const infoRow = (n, text, src, prof, main) => {
+            const r = el('div', 'si-row' + (main ? ' is-main' : ''));
+            const nm = el('div', 'si-n');
+            if (prof !== undefined)
+                nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
+            nm.append(el('span', '', n));
+            const go = btn('si-go', () => { info.hide(); src.click(); });
+            go.textContent = (src.querySelector('.side-r-v')).textContent;
+            go.setAttribute('aria-label', `Бросить: ${n} ${go.textContent}`);
+            r.append(nm, go);
+            if (text)
+                r.append(el('div', 'si-t', text));
+            return r;
+        };
         const init = f ? f.mod.dex + (s.init - s.mod.dex) : s.init;
         const top = el('div', 'side-top');
-        top.append(rb('is-init', 'Инициатива', init, { t: 'roll.init' }), modeRow(ctx, () => { draw(); layout(); }));
+        const initB = rb('is-init', 'Инициатива', init, { t: 'roll.init' });
+        const initW = el('span', 'side-init');
+        initW.append(initB, infoBtn('Что такое инициатива', () => info.show({
+            title: 'Инициатива', sub: ruleTips.init.s,
+            body: (box) => {
+                for (const t of ruleTips.init.f.split('\n'))
+                    box.append(el('p', 'drawer-text', t));
+                box.append(infoRow('Бросить инициативу', '', initB, undefined, true));
+            },
+        })));
+        top.append(initW, modeRow(ctx, () => { draw(); layout(); }));
         p1.append(top);
         for (const ab of ABILITIES) {
             const box = el('section', 'side-ab');
@@ -203,6 +250,19 @@ export function mountSide(app, ctx) {
             box.style.flexGrow = String(rows);
             box.style.maxHeight = rows * 46 + 'px';
             box.append(grid);
+            const tx = abilityTexts[ab];
+            box.append(infoBtn(`Что значит ${name}`, () => info.show({
+                title: `${name} ${n.scores[ab]}`, sub: tx.lead,
+                body: (sb) => {
+                    sb.append(infoRow('Проверка', tx.chk, chk, undefined, true));
+                    sb.append(infoRow('Спасбросок', tx.sv, sv, n.saves[ab].prof ? 1 : 0));
+                    for (const b of (grid.querySelectorAll('.is-skill'))) {
+                        const id = (b.dataset.skill);
+                        sb.append(infoRow(SKILLS[id].n, skillTexts[id], b, n.skills[id].prof));
+                    }
+                    sb.append(el('p', 'si-foot', ROLLS_FOOT));
+                },
+            })));
             p1.append(box);
         }
         const poly = !!f && ((_h = (_g = ctx.rules.spells.get(f.via)) === null || _g === void 0 ? void 0 : _g.form) === null || _h === void 0 ? void 0 : _h.kind) === 'poly';

@@ -8,6 +8,8 @@ import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF } from './words.js';
 import { el, btn, modeRow, rerollOffer, addOffer, diceText } from './tabs/parts.js';
 import { formNow } from './form.js';
+import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
+import { ruleTips } from '../../texts/ru/rules.js';
 
 /** Умения «на броски» из правил: преимущество на к20, кость к броску, переброс проваленного. */
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'adv-roll', 'other-roll', 'check', 'save'];
@@ -71,6 +73,16 @@ export function mountSide(app, ctx) {
   panel.append(body, float, el('i', 'side-spine'));
   layer.append(dim, panel);
   app.append(layer);
+  // «i» блока (Алексей 2026-12-13): шторка описаний листа поверх левой шторки, оттуда же можно бросить.
+  // Шторка та же, что у листа (ctx.drawer): пока левая шторка открыта, она поднимается над ней (.is-side-open)
+  const info = {
+    /** @param {import('./drawer.js').DrawerSpec} spec */
+    show(spec) {
+      app.querySelector(':scope > .drawer-layer .drawer')?.classList.add('side-info-sheet');
+      ctx.drawer.show(spec);
+    },
+    hide() { ctx.drawer.hide(); },
+  };
 
   let open = false;
   const clearOut = () => { result.replaceChildren(); offer.replaceChildren(); float.classList.remove('is-on'); };
@@ -80,6 +92,9 @@ export function mountSide(app, ctx) {
     if (!open) return;
     open = false;
     if (played) { played = false; ctx.redraw(); }
+    const tall = app.querySelector(':scope > .drawer-layer .side-info-sheet');
+    if (tall) { info.hide(); tall.classList.remove('side-info-sheet'); }
+    app.classList.remove('is-side-open');
     layer.classList.remove('is-open');
     setTimeout(() => { if (!open) { layer.hidden = true; body.replaceChildren(); clearOut(); } }, 260);
   };
@@ -88,6 +103,7 @@ export function mountSide(app, ctx) {
     draw();
     layer.hidden = false;
     open = true;
+    app.classList.add('is-side-open');
     layout();
     document.fonts?.ready.then(() => { if (open) layout(); });
     requestAnimationFrame(() => requestAnimationFrame(() => { if (open) layer.classList.add('is-open'); }));
@@ -181,10 +197,44 @@ export function mountSide(app, ctx) {
       return b;
     };
 
+    /** Маленькое «i»: не бросает, а открывает описание. @param {string} label @param {() => void} fn */
+    const infoBtn = (label, fn) => {
+      const b = btn('side-i', fn);
+      b.textContent = 'i';
+      b.setAttribute('aria-label', label);
+      return b;
+    };
+    /**
+     * Строка шторки описаний: название, когда нужен бросок, и число — та же кнопка, что в шторке (бросает она).
+     * @param {string} n @param {string} text @param {HTMLElement} src кнопка броска в шторке
+     * @param {number} [prof] @param {boolean} [main]
+     */
+    const infoRow = (n, text, src, prof, main) => {
+      const r = el('div', 'si-row' + (main ? ' is-main' : ''));
+      const nm = el('div', 'si-n');
+      if (prof !== undefined) nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
+      nm.append(el('span', '', n));
+      const go = btn('si-go', () => { info.hide(); src.click(); });
+      go.textContent = /** @type {HTMLElement} */ (src.querySelector('.side-r-v')).textContent;
+      go.setAttribute('aria-label', `Бросить: ${n} ${go.textContent}`);
+      r.append(nm, go);
+      if (text) r.append(el('div', 'si-t', text));
+      return r;
+    };
+
     // строка наверху: Инициатива одной кнопкой и режим броска
     const init = f ? f.mod.dex + (s.init - s.mod.dex) : s.init;
     const top = el('div', 'side-top');
-    top.append(rb('is-init', 'Инициатива', init, { t: 'roll.init' }), modeRow(ctx, () => { draw(); layout(); }));
+    const initB = rb('is-init', 'Инициатива', init, { t: 'roll.init' });
+    const initW = el('span', 'side-init');
+    initW.append(initB, infoBtn('Что такое инициатива', () => info.show({
+      title: 'Инициатива', sub: ruleTips.init.s,
+      body: (box) => {
+        for (const t of ruleTips.init.f.split('\n')) box.append(el('p', 'drawer-text', t));
+        box.append(infoRow('Бросить инициативу', '', initB, undefined, true));
+      },
+    })));
+    top.append(initW, modeRow(ctx, () => { draw(); layout(); }));
     p1.append(top);
 
     for (const ab of ABILITIES) {
@@ -213,6 +263,19 @@ export function mountSide(app, ctx) {
       box.style.flexGrow = String(rows);
       box.style.maxHeight = rows * 46 + 'px';
       box.append(grid);
+      const tx = abilityTexts[ab];
+      box.append(infoBtn(`Что значит ${name}`, () => info.show({
+        title: `${name} ${n.scores[ab]}`, sub: tx.lead,
+        body: (sb) => {
+          sb.append(infoRow('Проверка', tx.chk, chk, undefined, true));
+          sb.append(infoRow('Спасбросок', tx.sv, sv, n.saves[ab].prof ? 1 : 0));
+          for (const b of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.is-skill'))) {
+            const id = /** @type {string} */ (b.dataset.skill);
+            sb.append(infoRow(SKILLS[id].n, skillTexts[id], b, n.skills[id].prof));
+          }
+          sb.append(el('p', 'si-foot', ROLLS_FOOT));
+        },
+      })));
       p1.append(box);
     }
 
