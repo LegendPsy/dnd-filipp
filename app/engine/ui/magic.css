@@ -159,3 +159,7 @@
 .mg-page:has(.mg-acts2) .mg-ft { min-height: 32px; padding: 3px 10px; font-size: 12.5px; }
 /* особенности облика зверя: тот же вид, кромка цвета акцента */
 .mg-ft.is-beast { border-style: solid; border-color: var(--c-accent); }
+/* умение со своим счётчиком внутри блока запаса (Поток хаоса): свой вид — без заливки, кромка цвета акцента,
+   счётчик слева, чтобы сразу было видно: единицы запаса оно не тратит (Алексей 2026-12-13) */
+.mg-pool-acts .mg-chip.is-own { background: none; border: 1px solid color-mix(in srgb, var(--c-accent) 55%, transparent); color: var(--c-accent); }
+.mg-pool-acts .mg-chip.is-own .mg-pips { order: -1; }
