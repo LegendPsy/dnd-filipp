@@ -11,7 +11,11 @@ import { el, btn, sayMarked } from '../tabs/parts.js';
 import { signed, plural } from '../words.js';
 import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
-import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
+import { featText } from '../../../texts/ru/features/index.js';
+import { pickText, featureText } from '../../../texts/ru/describe.js';
+import { classAboutTexts } from '../../../texts/ru/words.js';
+import { charFeatTexts } from '../../../texts/ru/feats/index.js';
+import { itemText } from '../../../texts/ru/items/index.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 const SEARCH_FROM = 14;
 const CAMP_GROUP = { world: 'Миры', adv: 'Приключения' };
@@ -219,14 +223,15 @@ export function mountCreate(root, opts) {
         return drawOptions(q);
     }
     function about(q, o) {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e;
         if (q.kind === 'class') {
             const cls = rules.classes.get(o.id);
             const feats = (((_a = cls.levels) === null || _a === void 0 ? void 0 : _a[1]) || []).map((id) => cls.feats.find((f) => f.id === id)).filter(Boolean);
             const saves = cls.saves.map((a) => D.ABILITY_NAMES[(a)]).join(' и ');
+            const t = classAboutTexts[o.id];
             return {
-                s: `Кость хитов к${cls.hd}, спасброски ${saves}.`, book: cls.book, page: cls.page,
-                parts: feats.map((f) => ({ n: f.n, ...(featText(f.id, o.id) || {}) })),
+                s: (t === null || t === void 0 ? void 0 : t.s) || `Кость хитов к${cls.hd}, спасброски ${saves}.`, f: t === null || t === void 0 ? void 0 : t.f, book: cls.book, page: cls.page,
+                parts: feats.map((f) => ({ n: f.n, ...(featureText({ id: f.id, kind: 'class', cls: o.id }) || {}) })),
             };
         }
         if (q.kind === 'sub') {
@@ -263,20 +268,21 @@ export function mountCreate(root, opts) {
                 return { s: t.s, f: t.f, book: sp.book, page: sp.page };
             }
             const ft = rules.feats.get(o.id);
-            if (ft)
-                return { book: ft.book, page: ft.page, s: ft.pre ? 'Есть требование: проверяется вместе с классом.' : undefined };
-            const own = featTexts[`${q.id}/${o.id}`] || optionTexts[o.id] || ((_d = Object.entries(featTexts).find(([k]) => k.endsWith('/' + o.id))) === null || _d === void 0 ? void 0 : _d[1]);
-            if (own)
-                return { s: own.s, f: own.f };
-            const sk = D.SKILLS[(o.id)];
-            if (sk)
-                return { s: D.ABILITY_NAMES[(sk.ab)] };
-            return {};
+            if (ft) {
+                const t = charFeatTexts[o.id];
+                return { book: ft.book, page: ft.page, s: t === null || t === void 0 ? void 0 : t.s, f: [t === null || t === void 0 ? void 0 : t.f, ft.pre ? 'Есть требование: проверяется вместе с классом.' : ''].filter(Boolean).join('\n') || undefined };
+            }
+            const own = pickText(q.id, o);
+            return own ? { s: own.s, f: own.f } : {};
+        }
+        if (q.kind === 'gear-any') {
+            const t = itemText(o.id);
+            return t ? { s: t.s, f: t.f } : {};
         }
         if (q.kind === 'gen')
             return { s: o.why };
         if (q.kind === 'camp')
-            return { s: (_f = (_e = rules.campaigns) === null || _e === void 0 ? void 0 : _e.get(o.id)) === null || _f === void 0 ? void 0 : _f.about };
+            return { s: (_e = (_d = rules.campaigns) === null || _d === void 0 ? void 0 : _d.get(o.id)) === null || _e === void 0 ? void 0 : _e.about };
         return {};
     }
     function raceParts(r, top) {
@@ -296,8 +302,6 @@ export function mountCreate(root, opts) {
                     if (p.f || p.s)
                         sayMarked(box, (p.f || p.s));
                 }
-                if (!a.f && !a.s && !(a.parts || []).length)
-                    box.append(el('p', 'drawer-text', 'Описание этого варианта ещё пишется.'));
             },
         });
     }
