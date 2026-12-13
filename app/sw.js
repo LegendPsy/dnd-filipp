@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '27aeb0bfa9ec';
+const VERSION = 'bfca7a6fe15d';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -87,11 +87,11 @@ const FILES = {
  "engine/fx/status.js": "a33141dfcbdc837d",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "edd3c6f46b13c8bb",
+ "engine/shell/loadmap.js": "2cb59cf581e599f2",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "9ca63c23dfcf8a6b",
+ "engine/shell/version.js": "99bdbe0a1fa3b0f1",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -132,7 +132,7 @@ const FILES = {
  "engine/ui/tabs/summon.js": "be0b103eb87833c5",
  "engine/ui/tabs/talk.js": "438c9e8010f4369e",
  "engine/ui/tips.js": "fcd872a3975c22a7",
- "engine/ui/tray.js": "dab45d5f5dc40f1f",
+ "engine/ui/tray.js": "2ac52474d1cb286d",
  "engine/ui/windows.css": "b7a0fc729bf86539",
  "engine/ui/words.js": "4e64dacf00c8f9de",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",

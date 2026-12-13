@@ -165,8 +165,11 @@ export function mountTray(app, opts = {}) {
     const left = Math.max(pad, inn.x0 + 6, (W - diceW - gap - textW) / 2);
     /** @type {{die: any, sx: number, sy: number}[]} */
     const spots = [];
-    // от дальнего борта: верхний кубик не залезает на борт
-    let y = Math.max(34, t3.inner().y0 + 10);
+    // столбец итогов серединой на 36% высоты лотка: ниже верха, но не в центре (Алексей 2026-12-13:
+    // «слишком высоко… пониже, но не прям в центре»); верхний кубик не залезает на борт, нижний не уходит к подсказке
+    const tall = rows.reduce((a, r) => a + Math.max(r.lines * r.step, r.row.offsetHeight) + 6, -6);
+    const top = Math.max(34, inn.y0 + 10);
+    let y = Math.max(top, Math.min(H * 0.36 - tall / 2, H - 110 - tall));
     for (const r of rows) {
       const h = Math.max(r.lines * r.step, r.row.offsetHeight);
       r.row.style.left = `${left + diceW + gap}px`;

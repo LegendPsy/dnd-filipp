@@ -134,7 +134,9 @@ export function mountTray(app, opts = {}) {
         const inn = t3.inner();
         const left = Math.max(pad, inn.x0 + 6, (W - diceW - gap - textW) / 2);
         const spots = [];
-        let y = Math.max(34, t3.inner().y0 + 10);
+        const tall = rows.reduce((a, r) => a + Math.max(r.lines * r.step, r.row.offsetHeight) + 6, -6);
+        const top = Math.max(34, inn.y0 + 10);
+        let y = Math.max(top, Math.min(H * 0.36 - tall / 2, H - 110 - tall));
         for (const r of rows) {
             const h = Math.max(r.lines * r.step, r.row.offsetHeight);
             r.row.style.left = `${left + diceW + gap}px`;
