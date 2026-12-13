@@ -517,8 +517,10 @@ export function mountMagic(app, ctx, opt = {}) {
     pages = made;
     // закладки: от трёх листов
     tabs.replaceChildren();
-    panel.classList.toggle('has-tabs', pages.length >= 3);
-    if (pages.length >= 3) {
+    // закладки от трёх листов; в «Плотно» листов мало, поэтому там уже от двух (Алексей 2026-12-13: «и в режиме плотно тоже»)
+    const withTabs = pages.length >= (dense ? 2 : 3);
+    panel.classList.toggle('has-tabs', withTabs);
+    if (withTabs) {
       pages.forEach((p, i) => {
         const t = btn('mg-tab', () => {
           if (i !== cur) { go(i); return; }

@@ -503,8 +503,9 @@ export function mountMagic(app, ctx, opt = {}) {
         }
         pages = made;
         tabs.replaceChildren();
-        panel.classList.toggle('has-tabs', pages.length >= 3);
-        if (pages.length >= 3) {
+        const withTabs = pages.length >= (dense ? 2 : 3);
+        panel.classList.toggle('has-tabs', withTabs);
+        if (withTabs) {
             pages.forEach((p, i) => {
                 const t = btn('mg-tab', () => {
                     if (i !== cur) {

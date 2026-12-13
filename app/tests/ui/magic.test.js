@@ -132,7 +132,38 @@ for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
     assert.ok(dense < n, `плотно листов меньше: ${dense} из ${n}`);
     assert.deepEqual(await overflow(page), []);
     assert.equal(await page.evaluate(() => sessionStorage.getItem('magic-layout')), 'dense');
+    // и в «Плотно» закладки видны и закрепляются
+    assert.equal(await page.locator('.mg-tab').count(), dense);
+    await page.locator('.mg-tab').nth(1).tap();
+    await page.waitForTimeout(700);
+    await page.locator('.mg-tab').nth(1).tap();
+    assert.equal(await page.locator('.mg-tab.is-pin').count(), 1);
     assert.deepEqual(errors, []);
     await ctx.close();
   });
 }
+
+test('умения и магия: «Плотно» у чародея — два листа, закладки видны и закрепляются', async () => {
+  const ph = PHONES[1];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.addInitScript(() => sessionStorage.setItem('magic-layout', 'dense'));
+  await page.goto(server.appUrl + 'stand/sheet/?tab=char');
+  await waitReady(page);
+  await openMagic(page, ph.options.viewport?.width || 360);
+  const n = await page.locator('.mg-page').count();
+  assert.ok(n >= 2, `листов ${n}`);
+  assert.equal(await page.locator('.mg-tab').count(), n);
+  await page.locator('.mg-tab').nth(n - 1).tap();
+  await page.waitForTimeout(700);
+  await page.locator('.mg-tab').nth(n - 1).tap();
+  assert.equal(await page.locator('.mg-tab.is-pin').count(), 1);
+  await swipe(page, 60, 300);
+  await page.waitForTimeout(400);
+  await openMagic(page, ph.options.viewport?.width || 360);
+  assert.equal(await pageNow(page), n - 1, 'открылась на закреплённой');
+  await page.screenshot({ path: join(OUT_DIR, `magic-dense-${ph.file}.png`) });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
