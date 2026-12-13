@@ -10,7 +10,7 @@ import { offers, moments } from '../../core/offers.js';
 import { surgeAsk, surgeWords } from '../surge.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
+import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { el, btn, say, sayMarked, modeRow, heroPic } from './parts.js';
@@ -1952,7 +1952,7 @@ function spellSheet(ctx, x, mode = {}) {
 /** Шторка умения: что делает, использовать. @param {any} ctx @param {any} a @param {string} [note] */
 function actSheet(ctx, a, note) {
   if (a.item && a.spell) { itemSpellSheet(ctx, a, note); return; }
-  const t = featText(a.id, a.src?.id) || optionTexts[a.id] || featTexts[a.src?.id];
+  const t = actText(a);
   ctx.drawer.show({
     title: actN(a), sub: [COST_WORDS[a.cost] || '', actHint(ctx, a)].filter(Boolean).join(' · '),
     body: (box) => {

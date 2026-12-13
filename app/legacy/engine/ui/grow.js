@@ -2,8 +2,8 @@
 // Исходник: engine/ui/grow.js
 import { ABILITY_NAMES, OPTIONAL, HOUSE_RULES } from '../format/dict.js';
 import { leveler } from '../create/levelup.js';
-import { featText, optionTexts } from '../../texts/ru/features/index.js';
-import { el, btn, say } from './tabs/parts.js';
+import { featureText, pickText } from '../../texts/ru/describe.js';
+import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { signed } from './words.js';
 const cache = new WeakMap();
 function lvOf(rules) {
@@ -127,7 +127,7 @@ function draftSheet(ctx, dr) {
                 news.append(el('div', 'gr-fact', f));
             for (const f of g.feats) {
                 const b = btn('cond-b gr-feat', () => featSheet(ctx, f, dr));
-                b.append(el('b', '', f.n), el('span', '', ((_a = featText(f.id, f.from)) === null || _a === void 0 ? void 0 : _a.s) || 'Нажми, чтобы прочитать'));
+                b.append(el('b', '', f.n), el('span', '', ((_a = featureText(f)) === null || _a === void 0 ? void 0 : _a.s) || ''));
                 news.append(b);
             }
             box.append(news);
@@ -165,8 +165,11 @@ function featSheet(ctx, f, dr) {
     ctx.drawer.show({
         title: f.n,
         body: (box) => {
-            const t = featText(f.id, f.from);
-            say(box, (t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || 'Текст этого умения ещё пишется.');
+            const t = featureText(f);
+            if (t)
+                sayMarked(box, t.f || t.s);
+            if (t === null || t === void 0 ? void 0 : t.up)
+                sayMarked(box, t.up);
             const back = btn('go go-2', () => draftSheet(ctx, dr));
             back.textContent = 'Назад к уровню';
             box.append(back);
@@ -247,12 +250,12 @@ function pickSheet(ctx, dr, q) {
                 else if (chosen.length < q.n)
                     chosen = [...chosen, id];
                 return chosen;
-            });
+            }, q.id);
             box.append(list, back);
         },
     });
 }
-export function optionList(options, chosen, onTap) {
+export function optionList(options, chosen, onTap, choiceId = '') {
     var _a;
     const wrap = el('div', 'gr-pickbox');
     let find = null;
@@ -275,7 +278,7 @@ export function optionList(options, chosen, onTap) {
         b.disabled = !o.ok;
         if (chosen.includes(o.id))
             b.classList.add('is-on');
-        const sub = o.lvl !== undefined ? (o.lvl ? `${o.lvl} круг` : 'заговор') : o.why || ((_a = optionTexts[o.id]) === null || _a === void 0 ? void 0 : _a.s) || '';
+        const sub = o.lvl !== undefined ? (o.lvl ? `${o.lvl} круг` : 'заговор') : o.why || ((_a = pickText(choiceId, o)) === null || _a === void 0 ? void 0 : _a.s) || '';
         b.append(el('b', '', o.n), el('span', '', o.ok ? sub : o.why || sub));
         rows.push({ b, o });
         list.append(b);
@@ -331,7 +334,7 @@ function asiSheet(ctx, dr, q) {
             box.append(done);
             if (q.feats.length) {
                 box.append(el('h3', 'gr-h', 'Или черта'));
-                box.append(optionList(q.feats, ((_a = q.value) === null || _a === void 0 ? void 0 : _a.feat) ? [q.value.feat] : [], (id) => draftSheet(ctx, L.answer(hero, dr, q.id, { feat: id }))));
+                box.append(optionList(q.feats, ((_a = q.value) === null || _a === void 0 ? void 0 : _a.feat) ? [q.value.feat] : [], (id) => draftSheet(ctx, L.answer(hero, dr, q.id, { feat: id })), 'feat'));
             }
         },
     });
