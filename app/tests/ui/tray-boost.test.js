@@ -1,6 +1,6 @@
 // Лоток бросков (Алексей 2026-12-13): снизу зона «что можно применить к этому броску», пока кубик в руке;
-// применённое тратится один раз и бросок идёт с ним (два к20 при преимуществе); наклон телефона катает кубик,
-// пока его не тронул палец; настройка «Катать кубик наклоном телефона» выключает это.
+// применённое тратится один раз и бросок идёт с ним (два к20 при преимуществе). Наклон телефона убран
+// (Алексей 2026-12-13: «не понравилось, убрать полностью»).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -31,20 +31,11 @@ async function rollFromSide(page, skill) {
   await page.locator('.tray-layer.is-open').waitFor();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
 }
-/** Наклон телефона: сначала ровно, потом на gamma градусов вправо. @param {import('playwright').Page} page @param {number} gamma */
-async function tilt(page, gamma) {
-  for (let k = 0; k < 30; k++) {
-    await page.evaluate((c) => window.dispatchEvent(Object.assign(new Event('deviceorientation'), { beta: 0, gamma: c })), k ? gamma : 0);
-    await page.waitForTimeout(25);
-  }
-}
 const trayDice = (/** @type {import('playwright').Page} */ page) => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice);
 
 /** @param {any} ph */
 async function open(ph) {
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
-  // датчик наклона «разрешён» (как после нажатия «Разрешить» на iPhone)
-  await ctx.addInitScript(() => { if (window.DeviceOrientationEvent) /** @type {any} */ (DeviceOrientationEvent).requestPermission = async () => 'granted'; });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=talk');
@@ -53,7 +44,7 @@ async function open(ph) {
 }
 
 for (const ph of PHONES.filter((p) => /SE|Pixel/.test(p.name)).slice(0, 2)) {
-  test(`лоток: ${ph.name} — зона под лотком, Поток хаоса применён до броска, наклон катает, палец выключает`, async () => {
+  test(`лоток: ${ph.name} — зона под лотком, Поток хаоса применён до броска, бросок нажатием`, async () => {
     const { ctx, page, errors } = await open(ph);
     await rollFromSide(page, 'insight');
     // лоток короче, зона снизу; в ней Поток хаоса с тем, что он даст
@@ -72,15 +63,10 @@ for (const ph of PHONES.filter((p) => /SE|Pixel/.test(p.name)).slice(0, 2)) {
     // горсть: два к20 (преимущество), использование потрачено
     await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
     assert.match(await page.locator('.tb-item.is-on').innerText(), /применено/);
-    // наклон: кубики ложатся на дно и катятся
-    await tilt(page, 40);
-    await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.leaning, null, { timeout: 3000 });
-    const rolled = await trayDice(page);
-    assert.ok(rolled.every((/** @type {any} */ d) => d.state === 'roll'), JSON.stringify(rolled));
-    // палец коснулся — наклон больше не влияет, бросок нажатием
+    // бросок нажатием, когда рука донесла второй кубик
+    await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state === 'hand').length === 2, null, { timeout: 5000 });
     const s0 = await page.evaluate(() => /** @type {any} */ (window).APP_TRAY.screenOf(0));
     await page.mouse.click(cv.x + s0[0], cv.y + s0[1]);
-    assert.equal(await page.evaluate(() => /** @type {any} */ (window).APP_TRAY.leaning), false);
     await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.length && /** @type {any} */ (window).APP_TRAY.dice.every((/** @type {any} */ d) => d.state === 'rest'), null, { timeout: 10000 });
     // итог в шторке — бросок с двумя к20; зона говорит, что было применено
     assert.match(await page.locator('.side-out-d').innerText(), /не в счёт/);
@@ -113,14 +99,10 @@ test('лоток: «Отменить бросок» до броска — Пот
   await ctx.close();
 });
 
-test('лоток: настройка выключена — наклон не катает; бросок без умений — спокойная строка', async () => {
+test('лоток: «Мастер сказал» добавляет и убирает второй к20; бросок без умений — спокойная строка', async () => {
   const ph = PHONES[0];
   const { ctx, page, errors } = await open(ph);
-  await page.evaluate(() => localStorage.setItem('app-lean', '0'));
   await rollFromSide(page, 'athletics');
-  await tilt(page, 45);
-  await page.waitForTimeout(300);
-  assert.equal(await page.evaluate(() => /** @type {any} */ (window).APP_TRAY.leaning), false);
   assert.ok((await trayDice(page)).every((/** @type {any} */ d) => d.state === 'hand'));
   // «Мастер сказал: преимущество» — в руке второй к20; «Обычно» — снова один
   const inHand = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);

@@ -11,7 +11,6 @@
 
 import { createTray3d } from '../body/dice/box3d.js';
 import { drawBoost, drawBoostDone } from './tray-boost.js';
-import { leanOn, hasSensor, mustAsk, askSensor, watchLean } from './lean-sensor.js';
 
 const KIND = /** @type {Record<string, string>} */ ({
   attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
@@ -23,7 +22,7 @@ const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
  * @param {HTMLElement} app корень листа (.sheet)
  * Снизу лотка (Алексей 2026-12-13: «нижнюю границу лотка сократили примерно на четверть или треть») — зона
  * «что можно применить к этому броску» (tray-boost.js): пока кубик в руке, умение применяется и бросок идёт
- * с ним. Пока кубик ждёт броска, наклон телефона катает его по лотку (lean-sensor.js, настройка листа).
+ * с ним.
  * @param {{history?: () => void, boost?: {model: (spec: any) => any, apply: (spec: any, change: any) => any}}} [opts]
  *   history — открыть историю бросков (кнопка под итогом); boost — что применимо к броску и как применить (sheet.js)
  * @returns {{show: (events: any[], spec?: any, cancel?: () => void) => void, close: () => void, readonly isOpen: boolean}}
@@ -91,29 +90,10 @@ export function mountTray(app, opts = {}) {
     close();
     u?.();
   });
-  /** перестать слушать наклон телефона */
-  let stopLean = () => {};
-  const leanEnd = () => {
-    stopLean();
-    stopLean = () => {};
-    tray?.lean(null);
-  };
-  /** Наклон катает кубик, пока он ждёт броска (настройка «Катать кубик наклоном телефона»). */
-  const leanStart = () => {
-    leanEnd();
-    if (!tray || !leanOn() || !hasSensor()) return;
-    const t3 = tray;
-    const go = () => { stopLean = watchLean((g) => t3.lean(g)); };
-    // iPhone: разрешение спрашивается только по нажатию — лоток открылся нажатием на бросок, это оно
-    if (mustAsk()) askSensor().then((ok) => { if (ok && open && t3.holding) go(); });
-    else go();
-  };
-
   const close = () => {
     if (!open) return;
     open = false;
     turn++;
-    leanEnd();
     layer.classList.remove('is-open');
     // окно закрылось — лоток сброшен сразу: следующее открытие начнётся с готового лотка, без уборки прежних кубиков
     setTimeout(() => {
@@ -208,7 +188,6 @@ export function mountTray(app, opts = {}) {
     // горсть лежит в руке на своём месте с первого кадра
     t3.fit();
     t3.hold({ dice, ready: true }).done.then((got) => afterLand(my, rolls, got, t3));
-    leanStart();
   }
 
   /** Горсть брошена и легла: итог, кубики к строкам, зона — что было в броске. @param {number} my @param {any[]} rolls @param {any[]} got @param {any} t3 */
@@ -217,7 +196,6 @@ export function mountTray(app, opts = {}) {
     landed = true;
     undo = null;
     footSet('close');
-    leanEnd();
     if (opts.boost) drawBoostDone(zone, model);
     const spots = drawSum(rolls, got, t3);
     hint.textContent = '';
