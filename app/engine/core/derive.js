@@ -848,12 +848,38 @@ export function derive(hero, rulesIn, opt = {}) {
   const attacks = [];
   /** Лишние кости строки атаки: поле extra есть, только когда они есть. @param {any[]} list */
   const withExtra = (list) => (list.length ? { extra: list } : {});
+  // ——— бой двумя оружиями (PHB 2014, гл. 9 «Сражение двумя оружиями») ———
+  // Действием «Атака» бьют лёгким рукопашным оружием в одной руке, тогда бонусным действием — другим лёгким рукопашным
+  // во второй руке, к урону без модификатора характеристики (кроме отрицательного). Черта «Использование двух оружий»
+  // снимает требование «лёгкое» (одноручное рукопашное). Ничего в основной руке — оружие второй руки бьёт как обычное.
+  const twfHeavy = flag('twf.heavy');
+  /** Годится для боя двумя оружиями. @param {any} x */
+  const twfFits = (x) => {
+    const pr = x.weapon.props || [];
+    return x.weapon.range === 'melee' && !pr.includes('two-handed') && (pr.includes('light') || twfHeavy);
+  };
+  const mainHeld = heldWeapons.filter((/** @type {any} */ x) => x.it.eq === 'main' || x.it.eq === 'both');
+  /** Почему оружие второй руки не бьёт бонусным действием (что сделать); '' — бьёт. @param {any} x */
+  const twfWhy = (x) => {
+    const nm = (/** @type {any} */ y) => y.rec?.n ?? y.base?.n ?? y.it.name ?? 'оружие';
+    if (x.weapon.range !== 'melee') return 'Второй удар бонусным действием бывает только оружием ближнего боя. Сейчас этим оружием бьют действием «Атака».';
+    if (!twfFits(x)) return `Для второго удара бонусным действием во второй руке нужно лёгкое оружие: кинжал, короткий меч, ручной топор. «${nm(x)}» бьёт действием «Атака». Не лёгкое можно с чертой «Использование двух оружий».`;
+    if (!mainHeld.some(twfFits)) {
+      const m = mainHeld[0];
+      if (m.it.eq === 'both') return `«${nm(m)}» держат двумя руками: второго удара нет. Возьмите его одной рукой на «Экипировке».`;
+      return m.weapon.range !== 'melee' ? `Второй удар бонусным действием бывает после атаки рукопашным оружием, а «${nm(m)}» дальнобойное. Сейчас оружием второй руки бьют действием «Атака».`
+        : `Для второго удара бонусным действием и в основной руке нужно лёгкое оружие: кинжал, короткий меч, ручной топор. Не лёгкое можно с чертой «Использование двух оружий». Сейчас оружием второй руки бьют действием «Атака».`;
+    }
+    return '';
+  };
   for (const x of items) {
     if (!x.weapon || !allowed(x.rec ?? x.base)) continue;
     const wp = x.weapon;
     const props = new Set(wp.props || []);
     const range = wp.range;
-    const hand = x.it.eq === 'off' ? 'off' : x.it.eq === 'both' ? 'both' : x.it.eq === 'main' ? 'main' : undefined;
+    // вторая рука — удар бонусным действием, только когда годится для боя двумя оружиями; иначе бьёт как основная
+    const offWhy = x.it.eq === 'off' && mainHeld.length ? twfWhy(x) : undefined;
+    const hand = x.it.eq === 'off' ? (offWhy === '' ? 'off' : 'main') : x.it.eq === 'both' ? 'both' : x.it.eq === 'main' ? 'main' : undefined;
     const opts = [range === 'ranged' ? 'dex' : 'str'];
     if (props.has('finesse')) opts.push(range === 'ranged' ? 'str' : 'dex');
     const monkArts = !!martialDie && monkWeapon(x);
@@ -902,6 +928,10 @@ export function derive(hero, rulesIn, opt = {}) {
       hit: abv + (prof ? pb : 0) + atkBonus,
       dmg: diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
       t: wp.t, ab, prof, eq: x.it.eq, hand, props: [...props],
+      // основная рука: атакой им действием «Атака» открывается второй удар; вторая рука: почему не бонусным действием
+      ...(x.it.eq === 'main' && twfFits(x) ? { twfMain: true } : {}),
+      ...(offWhy ? { twfNo: offWhy } : {}),
+      ...(offNoMod ? { offNoMod: true } : {}),
       reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
       // крит с меньшего числа может дать само оружие (Меч Каса: 19–20) — только этой атакой
       crit: Math.min(critRange, ...loc.filter((e) => e.k === 'crit.range').map(val)), critDice: sum('crit.dice', ctx) + locSum('crit.dice'),
