@@ -6,6 +6,7 @@ import { el, btn, say } from './parts.js';
 import { recOf, nameOf, facts, dice, textBlock, CAT_WORDS, FOCUS_WORDS } from './bag.js';
 import { chargeBlock, takeNote } from './charges.js';
 import { markHead } from '../marks.js';
+import { acSheet } from './ac.js';
 export const PLACES = {
     main: { n: 'Основная рука' },
     off: { n: 'Вторая рука' },
@@ -139,7 +140,7 @@ export function mountGear(pane, ctx) {
     rest.append(attuneBtn(ctx));
     box.append(rest);
 }
-function acParts(ctx) {
+export function acParts(ctx) {
     var _a, _b, _c;
     const s = ctx.sheet;
     const out = [];
@@ -166,17 +167,7 @@ function acParts(ctx) {
 function acTile(ctx) {
     const s = ctx.sheet;
     const parts = acParts(ctx);
-    const b = btn('gr-ac', () => ctx.drawer.show({
-        title: 'Класс доспеха', sub: String(s.ac),
-        body: (box) => {
-            say(box, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше. Класс доспеха считается сам от того, что надето и что в руках.');
-            const dl = el('dl', 'tk-facts');
-            for (const [k, v] of parts)
-                dl.append(el('dt', '', k), el('dd', '', v));
-            box.append(dl);
-            say(box, 'Доспех надевают минуты, поэтому в бою его не надеть и не снять. Щит берут или убирают действием.');
-        },
-    }));
+    const b = btn('gr-ac', () => acSheet(ctx));
     b.append(el('span', 'gr-ac-l', 'Класс доспеха'), el('b', 'gr-ac-v', String(s.ac)));
     b.append(el('span', 'gr-ac-h', parts.map(([k, v]) => `${k.toLowerCase()} ${v}`).join(', ')));
     return b;

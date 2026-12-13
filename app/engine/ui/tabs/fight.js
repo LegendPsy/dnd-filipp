@@ -17,6 +17,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
+import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { dmgMark, markHead } from '../marks.js';
@@ -606,13 +607,7 @@ function acTile(ctx) {
   const s = ctx.sheet;
   const form = formNow(ctx);
   const acV = form ? form.ac : s.ac;
-  const ac = btn('tile ft-ac', () => ctx.drawer.show({
-    title: 'Класс доспеха', sub: `${acV}`,
-    body: (b) => {
-      say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
-      say(b, form ? `Это класс доспеха зверя «${form.n}» с вашими эффектами заклинаний.` : 'Откуда: ' + acWhy(s) + '.');
-    },
-  }));
+  const ac = btn('tile ft-ac', () => acSheet(ctx));
   ac.append(el('span', 'tile-l', 'Класс доспеха'));
   const av = el('span', 'tile-v');
   av.append(el('b', '', `${acV}`));
@@ -627,12 +622,6 @@ function deathPips(d) {
   p.append(el('span', 'ft-death-gap'));
   for (let i = 0; i < 3; i++) { const x = el('i', 'ft-dp ft-dp-fail'); if (i < (d?.fail || 0)) x.classList.add('is-on'); p.append(x); }
   return p;
-}
-
-/** Из чего сложен класс доспеха. @param {any} s */
-function acWhy(s) {
-  const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
-  return (s.acParts || []).map((/** @type {any} */ p) => `${/** @type {any} */ (what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
 }
 
 /** Имя действующего эффекта. @param {any} ctx @param {any} a */
@@ -2331,7 +2320,7 @@ function moreAllSheet(ctx, list) {
 }
 
 /** Шторка заклинания без атаки: основа, текст, наложить. */
-function spellSheet(ctx, x, mode = {}) {
+export function spellSheet(ctx, x, mode = {}) {
   const { rec, sp } = x;
   const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
   ctx.drawer.show({
@@ -2358,7 +2347,7 @@ function spellSheet(ctx, x, mode = {}) {
 }
 
 /** Шторка умения: что делает, использовать. @param {any} ctx @param {any} a @param {string} [note] */
-function actSheet(ctx, a, note) {
+export function actSheet(ctx, a, note) {
   if (a.item && a.spell) { itemSpellSheet(ctx, a, note); return; }
   const t = actText(a);
   ctx.drawer.show({
@@ -2467,7 +2456,7 @@ const READY_WHAT = { attack: 'Атака', spell: 'Заклинание', move: 
  * Подготовленное, которое ждёт условия, — первым, с кнопкой «Сработало».
  * @param {any} ctx @param {string} [note] @param {string} [open] раскрытое действие
  */
-function basicSheet(ctx, note, open) {
+export function basicSheet(ctx, note, open) {
   const ts = turnState(ctx);
   const groups = ts && !ts.me ? [BASIC_GROUPS[3], ...BASIC_GROUPS.slice(0, 3)] : BASIC_GROUPS;
   ctx.drawer.show({
