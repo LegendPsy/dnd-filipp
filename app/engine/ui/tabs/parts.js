@@ -39,6 +39,7 @@ export function vals(cls, values, none = 'нет') {
 export function say(box, text) {
   for (const t of text.split('\n')) {
     const p = el('p', 'drawer-text');
+    p.dataset.mk = '1';
     p.append(markText(t));
     box.append(p);
   }

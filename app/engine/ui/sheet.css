@@ -262,6 +262,17 @@ button.mk-cnd {
 }
 .mk-end-h { display: block; margin-bottom: 4px; font: 600 12px/1 var(--f-text); letter-spacing: .08em; text-transform: uppercase; color: var(--mk-time); }
 .tk-facts dd .mk, .drawer-sub .mk { font-weight: 400; }
+.ft-card-h .mk { font-weight: 500; white-space: normal; }
+/* кнопки и плашки видов урона и состояний (dmgMark, condMark): тот же цвет и знак, что в описаниях */
+[data-dmg="fire"] { --mk-c: var(--mk-fire); } [data-dmg="cold"] { --mk-c: var(--mk-cold); } [data-dmg="elec"] { --mk-c: var(--mk-elec); }
+[data-dmg="acid"] { --mk-c: var(--mk-acid); } [data-dmg="poi"] { --mk-c: var(--mk-poi); } [data-dmg="snd"] { --mk-c: var(--mk-snd); }
+[data-dmg="necro"] { --mk-c: var(--mk-necro); } [data-dmg="rad"] { --mk-c: var(--mk-rad); } [data-dmg="force"] { --mk-c: var(--mk-force); }
+[data-dmg="psy"] { --mk-c: var(--mk-psy); } [data-dmg="blunt"] { --mk-c: var(--mk-blunt); } [data-dmg="pierce"] { --mk-c: var(--mk-pierce); }
+[data-dmg="slash"] { --mk-c: var(--mk-slash); } [data-dmg="roll"] { --mk-c: var(--mk-roll); }
+.mk-tag-cond { --mk-c: var(--mk-cond); }
+.mk-tag { color: var(--mk-c) !important; }
+.mk-tag > .mk-g { flex: none; }
+.ft-chip.mk-tag.is-on { border-color: var(--mk-c); background: color-mix(in srgb, var(--mk-c) 16%, transparent); }
 .tk-cast { display: grid; gap: 6px; }
 .tk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tk-chip { border: var(--frame); border-radius: 999px; padding: 7px 14px; font: 500 14px/1 var(--f-text); color: var(--c-ink); }

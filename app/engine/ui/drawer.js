@@ -3,7 +3,7 @@
 // Шапка и строки фактов (.tk-facts) получают разметку важного (marks.js); состояние в тексте нажимается
 // и открывает своё правило, «Назад» возвращает прошлую шторку.
 
-import { markHead } from './marks.js';
+import { markHead, markLive } from './marks.js';
 import { tipSheet } from './tips.js';
 
 /**
@@ -90,6 +90,8 @@ export function createDrawer(host) {
     tipSheet({ drawer: api }, t.dataset.tip, prev ? () => api.show(prev) : undefined);
   });
 
+  const markBody = markLive(body);
+
   const api = {
     /** @param {DrawerSpec} spec */
     show(spec) {
@@ -102,7 +104,7 @@ export function createDrawer(host) {
       body.scrollTop = 0;
       spec.body(body);
       markHead(sub);
-      body.querySelectorAll('.tk-facts dd').forEach(markHead);
+      markBody();
       body.scrollTop = 0;
       layer.hidden = false;
       open = true;
