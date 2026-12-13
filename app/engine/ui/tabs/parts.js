@@ -72,16 +72,21 @@ export function rollSheet(ctx, spec) {
         const b = btn('roll', () => {
           // вдохновение по книге (включено в шторке «Вдохновение»): преимущество на проверку или спасбросок, вдохновение уходит
           const insp = ctx.ui.insp && !ctx.hero.house?.rules?.insp_any && (r.cmd.t === 'roll.check' || r.cmd.t === 'roll.save') ? { insp: true } : {};
-          const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp });
+          // в лотке к броску применили умение до броска — бросок прошёл заново: итог в строке тот же
+          const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp }, (r2) => shown(r2));
           if (!res.no && insp.insp) { ctx.ui.insp = false; ctx.redraw(); }
-          const ev = res.events.find((e) => e.t === 'roll');
+          shown(res);
+        });
+        /** @param {any} res */
+        const shown = (res) => {
+          const ev = res.events.find((/** @type {any} */ e) => e.t === 'roll');
           out.replaceChildren();
           if (res.no) { out.append(el('span', 'roll-no', res.no.n)); return; }
           if (!ev) return;
           out.append(el('b', 'roll-total', String(ev.total)), el('small', 'roll-dice', diceText(ev)));
           b.classList.add('is-rolled');
           if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check') rerollOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
-        });
+        };
         const n = el('span', 'roll-n');
         if (r.prof !== undefined) n.append(el('i', 'prof prof-' + String(r.prof).replace('.', '_')));
         n.append(r.n);

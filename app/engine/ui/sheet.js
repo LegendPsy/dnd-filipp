@@ -12,6 +12,8 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic } from './magic.js';
 import { mountTray } from './tray.js';
+import { boostModel, rollQuery } from './tray-boost.js';
+import { settingsBlock } from './settings.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -31,7 +33,8 @@ import { fitLabels } from './tabs/parts.js';
  * @property {any} rules      собранные правила
  * @property {number} adv     режим броска: 1 преимущество, −1 помеха, 0 обычный
  * @property {(adv: number) => void} setAdv
- * @property {(cmd: any) => {events: any[], out: any, no?: any}} play   шаг игры через ядро
+ * @property {(cmd: any, onRedo?: (r: any) => void) => {events: any[], out: any, no?: any}} play   шаг игры через ядро;
+ *   onRedo — к броску в лотке применили умение до броска, бросок прошёл заново: показать новый итог
  * @property {ReturnType<typeof createDrawer>} drawer
  * @property {() => void} redraw
  * @property {(tab: string) => void} go       открыть другую вкладку (подсказка «что сделать» ведёт туда)
@@ -93,7 +96,12 @@ export function mountSheet(root, opts) {
   const drawer = createDrawer(app);
   // окно бросков: всякий бросок через ядро (шторка бросков, атака, урон, спасбросок…) идёт в 3D-лоток
   // «История бросков» в табличке итога лотка открывает шторку истории (ctx появится ниже)
-  const tray = mountTray(app, { history: () => historySheet(ctx) });
+  // Снизу лотка — что можно применить к этому броску, пока кубик в руке (tray-boost.js); применить = бросок заново
+  // от героя до броска, с умением (redoRoll)
+  const tray = mountTray(app, {
+    history: () => historySheet(ctx),
+    boost: { model: (spec) => boostModel(rules, spec), apply: (spec, change) => redoRoll(spec, change) },
+  });
 
   /** @type {Record<string, HTMLButtonElement>} */
   const tabBtns = {};
@@ -136,7 +144,9 @@ export function mountSheet(root, opts) {
     get adv() { return adv; },
     drawer,
     setAdv(v) { adv = v; draw(); },
-    play(cmd) {
+    play(cmd, onRedo) {
+      const before = j;
+      const stepsBefore = steps;
       const r = play(j, cmd, rules, { now: Date.now() });
       if (!r.no) {
         j = r.journal;
@@ -146,7 +156,10 @@ export function mountSheet(root, opts) {
         opts.onStep?.(j);
         party?.touch();
         magic?.refresh();
-        if (cmd.t !== 'undo') tray.show(r.events || []);
+        if (cmd.t !== 'undo') {
+          const spec = rollQuery(cmd, sheet) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
+          tray.show(r.events || [], spec);
+        }
       }
       return r;
     },
@@ -216,6 +229,44 @@ export function mountSheet(root, opts) {
   }
 
   /** «Герои»: на главную и удаление героя (удаляет только второе нажатие). */
+  /**
+   * К броску в лотке применили умение (или сняли его, или мастер сказал «с преимуществом»), пока кубик в руке:
+   * лист возвращается к герою до броска, применённое тратится, бросок идёт заново (число никто не видел).
+   * @param {any} spec бросок лотка @param {{add?: any, drop?: string, adv?: number}} change
+   */
+  function redoRoll(spec, change) {
+    if (j !== spec.after) return { no: { n: 'Бросок уже ушёл' } };
+    let on = spec.on;
+    if (change.add) on = [...on, change.add];
+    if (change.drop) on = on.filter((/** @type {any} */ x) => x.key !== change.drop);
+    const adv = change.adv !== undefined ? change.adv : spec.adv;
+    const now = Date.now();
+    let jj = spec.base;
+    const pre = on.flatMap((/** @type {any} */ x) => x.pre || []);
+    for (const p of pre) {
+      const rr = play(jj, p, rules, { now });
+      if (rr.no) return rr;
+      jj = rr.journal;
+    }
+    const cmd2 = { ...spec.cmd, ...Object.assign({}, ...on.map((/** @type {any} */ x) => x.patch || {})) };
+    if (adv !== undefined) {
+      if (adv) cmd2.adv = adv;
+      else delete cmd2.adv;
+    }
+    const r = play(jj, cmd2, rules, { now });
+    if (r.no) return r;
+    j = r.journal;
+    steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
+    sheet = derive(j.hero, rules);
+    opts.onStep?.(j);
+    party?.touch();
+    magic?.refresh();
+    tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true });
+    if (spec.onRedo) spec.onRedo(r);
+    else draw();
+    return r;
+  }
+
   function heroesBtn() {
     const b = document.createElement('button');
     b.type = 'button';
@@ -229,7 +280,7 @@ export function mountSheet(root, opts) {
         home.className = 'menu-go';
         home.textContent = 'На главную';
         home.addEventListener('click', () => opts.onHome?.());
-        box.append(home);
+        box.append(home, settingsBlock());
         if (!opts.onDelete) return;
         const del = document.createElement('button');
         del.type = 'button';
