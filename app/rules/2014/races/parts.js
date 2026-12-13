@@ -43,9 +43,13 @@ export const sp = (id, ab, o = {}) => {
 /** Заклинание раз в продолжительный отдых с 1, 3 или 5 уровня. @param {string} id @param {string} ab @param {number} at @param {number} [slot] */
 export const once = (id, ab, at, slot) => sp(id, ab, { at, slot, use: 'long' });
 
-/** «Интуиция»: к4 к проверке, когда вы бросаете её (доплата к уже сделанному броску). @param {string} id @param {string} n @param {string} en @param {string} note */
-export const d4 = (id, n, en, note) => ({
-  id, n, en, acts: [{ id, cost: 'free', roll: '1d4', hook: 'add-to-roll', note }],
+/**
+ * «Интуиция»: к4 к проверке навыка — прибавка всегда к пользе, поэтому лист бросает её сам вместе с к20
+ * (skill.<навык> = 1d4). Проверки инструментами лист не бросает — они в note.
+ * @param {string} id @param {string} n @param {string} en @param {string} note @param {string[]} skills
+ */
+export const d4 = (id, n, en, note, skills) => ({
+  id, n, en, mods: skills.map((s) => ({ k: `skill.${s}`, v: '1d4' })), note,
 });
 
 /** «+1 к двум (трём…) характеристикам на ваш выбор». @param {string} id @param {number} n @param {string[]} from */

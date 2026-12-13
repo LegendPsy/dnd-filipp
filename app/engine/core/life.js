@@ -5,7 +5,7 @@
 
 import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
-import { addAct } from './actions.js';
+import { addAct, wayOf } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 
@@ -618,6 +618,16 @@ export function endAct(c, a) {
 export function actEnd(c, cmd) {
   const a = (c.st.act || []).find((/** @type {any} */ x) => x.id === cmd.id);
   if (!a) c.no('none', 'Такого действующего эффекта нет');
+  // «до следующего броска» (Поток хаоса), а броска ещё не было: передумал — использование возвращается
+  if (a.left === 'roll' && a.src !== 'other') {
+    const rec = actRec(c.rules, a);
+    const st = c.st;
+    if (rec?.use && (st.res?.[rec.id] || 0) > 0) {
+      st.res = { ...st.res, [rec.id]: st.res[rec.id] - 1 };
+      if (!st.res[rec.id]) delete st.res[rec.id];
+      c.emit('res.gain', { res: rec.id, n: 1 });
+    }
+  }
   if (a.conc) {
     breakConc(c, 'drop');
     return;
@@ -674,11 +684,15 @@ export function effAdd(c, cmd) {
     while (others.some((/** @type {any} */ a) => a.id === `o${k}`)) k++;
     id = same ? same.id : `o${k}`;
   }
+  // вариант на выбор (Улучшение характеристики: какая характеристика; Проклятие: какая)
+  const way = sp?.eff?.pick ? wayOf(c, sp, cmd.way) : undefined;
   const dur = sp ? (sp.eff?.dur ?? sp.dur) : undefined;
-  const left = dur && dur !== 'inst' && dur !== 'disp' ? dur : undefined;
+  // «до конца следующего хода» и подобное — словами из заклинания; inst у эффекта на цели (Злая насмешка) — до броска
+  const left = dur === 'inst' && sp?.eff?.once ? 'roll' : dur && dur !== 'inst' && dur !== 'disp' ? dur : undefined;
   addAct(c, {
     id, src: 'other', spell: sp?.id, n: sp ? undefined : n, by: by || undefined, left,
     slot: sp && Number.isInteger(cmd.slot) && cmd.slot > sp.lvl ? cmd.slot : undefined,
     held: sp && (sp.conc || sp.eff?.conc) ? true : undefined,
+    ...(way ? { opts: { way } } : {}),
   });
 }

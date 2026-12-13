@@ -71,7 +71,7 @@ export const sorcerer = {
         },
         {
             id: 'magical-guidance', n: 'Волшебное указание', en: 'Magical Guidance', book: 'tce', opt: 'tce',
-            acts: [{ id: 'magical-guidance', cost: 'free', when: 'fail-check', pay: [{ res: 'sorcery-points', n: 1 }], note: 'перебросить к20 проваленной проверки, новый результат обязателен' }],
+            acts: [{ id: 'magical-guidance', hook: 'reroll-fail', cost: 'free', when: 'fail-check', pay: [{ res: 'sorcery-points', n: 1 }], note: 'перебросить к20 проваленной проверки, новый результат обязателен' }],
         },
         { id: 'sorcerous-restoration', n: 'Чародейское восстановление', en: 'Sorcerous Restoration', mods: [{ k: 'back.sorcery-points.short', v: 4 }] },
     ],

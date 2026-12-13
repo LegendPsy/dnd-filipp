@@ -159,7 +159,7 @@ export const monk = {
       // Владение всеми спасбросками; проваленный спасбросок — 1 ци, переброс, второй результат обязателен.
       id: 'diamond-soul', n: 'Алмазная душа', en: 'Diamond Soul',
       mods: ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((a) => ({ k: `save.prof.${a}` })),
-      acts: [{ id: 'diamond-soul', n: 'Переброс спасброска', cost: 'free', when: 'fail-save', pay: ki(1), note: 'перебросить проваленный спасбросок; второй результат обязателен' }],
+      acts: [{ id: 'diamond-soul', n: 'Переброс спасброска', hook: 'reroll-fail', cost: 'free', when: 'fail-save', pay: ki(1), note: 'перебросить проваленный спасбросок; второй результат обязателен' }],
     },
     { id: 'timeless-body', n: 'Безвременное тело', en: 'Timeless Body', mods: [{ k: 'immune.aging' }], note: 'не дряхлеете от старости (умереть от неё можно); не нужны еда и вода' },
     {
