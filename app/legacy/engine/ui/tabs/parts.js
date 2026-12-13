@@ -19,6 +19,17 @@ export function btn(cls, onTap) {
     b.addEventListener('click', onTap);
     return b;
 }
+export function vals(cls, values, none = 'нет') {
+    const box = el('span', ('vals ' + cls).trim());
+    if (!values.length) {
+        box.classList.add('is-empty');
+        box.append(el('span', 'val-none', none));
+        return box;
+    }
+    values.forEach((v, i) => { box.append(el('span', 'val', v)); if (i < values.length - 1)
+        box.append(el('span', 'val-sep', ', ')); });
+    return box;
+}
 export function say(box, text) {
     for (const t of text.split('\n')) {
         const p = el('p', 'drawer-text');

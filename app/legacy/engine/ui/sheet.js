@@ -29,6 +29,7 @@ export const TABS = [
     { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag },
     { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true },
     { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
+    { id: 'party', n: 'Партия', icon: 'tab-party', mount: (pane, ctx) => ctx.partyTab(pane) },
 ];
 export function mountSheet(root, opts) {
     var _a;
@@ -117,10 +118,7 @@ export function mountSheet(root, opts) {
     const side = mountSide(app, ctx);
     app.dataset.side = '1';
     const party = mountParty(app, ctx, opts.party);
-    if (opts.party)
-        ctx.party = party;
-    ctx.afterParty = () => { if (tab === 'char')
-        draw(); };
+    ctx.partyTab = (pane) => party.mountTab(pane);
     const magic = mountMagic(app, ctx, { kv: (_a = opts.party) === null || _a === void 0 ? void 0 : _a.kv });
     mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
     const shownTab = (t, inFight) => {
@@ -138,7 +136,7 @@ export function mountSheet(root, opts) {
     function draw() {
         var _a;
         sheet = derive(j.hero, rules);
-        const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear'].includes(tabNow());
+        const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party'].includes(tabNow());
         if (own)
             head.replaceChildren();
         else {

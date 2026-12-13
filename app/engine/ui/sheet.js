@@ -40,8 +40,7 @@ import { fitLabels } from './tabs/parts.js';
  * @property {boolean} canUndo
  * @property {() => void} grow            шторка «Уровень» (нажатие на имя)
  * @property {() => HTMLElement | null} [headExtra]  кнопка «Герои» для вкладки со своей шапкой («Персонаж»)
- * @property {{open: () => void, load: () => void, party: any}} [party]  шторка «Партии» для полосы на «Персонаже», если лист связан с сервером
- * @property {() => void} [afterParty]  шторка «Партии» закрылась
+ * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
  */
 
 /** Вкладки в порядке Алексея (2026-12-05): Персонаж, Общение, Бой, Инвентарь (с 2026-12-11 «Предметы»), Призванные, Экипировка. */
@@ -58,6 +57,8 @@ export const TABS = [
   { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag },
   { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true },
   { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
+  // «Партия» отдельной вкладкой внизу (Алексей 2026-12-13): своя команда с хитами, казна, общие запасы; видна и в бою
+  { id: 'party', n: 'Партия', icon: 'tab-party', mount: (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => ctx.partyTab(pane) },
 ];
 
 /**
@@ -158,9 +159,8 @@ export function mountSheet(root, opts) {
   app.dataset.side = '1';
   // правая шторка «Партия»: свайп влево на любом окне
   const party = mountParty(app, ctx, opts.party);
-  // «Партия» открывается и полосой на «Персонаже» (вариант Д, 2026-12-12); после закрытия полоса перерисовывается
-  if (opts.party) ctx.party = party;
-  ctx.afterParty = () => { if (tab === 'char') draw(); };
+  // вкладка «Партия» внизу рисует то же, что шторка
+  ctx.partyTab = (/** @type {HTMLElement} */ pane) => party.mountTab(pane);
   // правая шторка «Умения и магия» (Алексей 2026-12-12): свайп влево; раскладку игрок выбирает шестерёнкой
   const magic = mountMagic(app, ctx, { kv: opts.party?.kv });
   mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
@@ -180,7 +180,7 @@ export function mountSheet(root, opts) {
   function draw() {
     sheet = derive(j.hero, rules);
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
-    const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear'].includes(tabNow());
+    const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party'].includes(tabNow());
     if (own) head.replaceChildren();
     else {
       drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));

@@ -22,6 +22,19 @@ export function btn(cls, onTap) {
   return b;
 }
 
+/**
+ * Перечень значений (языки, владения, состояния…) — каждое значение отдельной меткой, а не сплошной строкой через запятую
+ * (Алексей 2026-12-13: белый текст через запятую сливается, глаз не находит). Пусто — тихое «нет».
+ * @param {string} cls класс обёртки (рядом ставится общий .vals) @param {string[]} values @param {string} [none]
+ */
+export function vals(cls, values, none = 'нет') {
+  const box = el('span', ('vals ' + cls).trim());
+  if (!values.length) { box.classList.add('is-empty'); box.append(el('span', 'val-none', none)); return box; }
+  // запятая между значениями невидима глазу, но остаётся для чтения вслух и копирования
+  values.forEach((v, i) => { box.append(el('span', 'val', v)); if (i < values.length - 1) box.append(el('span', 'val-sep', ', ')); });
+  return box;
+}
+
 /** Абзац описания в шторке: важное размечено (marks.js), но без плашек — это слова самого листа. @param {HTMLElement} box @param {string} text */
 export function say(box, text) {
   for (const t of text.split('\n')) {
