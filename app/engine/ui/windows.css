@@ -533,3 +533,7 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .fight .ft-under .ft-coinrow .ft-coins { width: 100%; }
 .fight .ft-under .ft-gem { width: clamp(36px, 10.5vw, 46px); }
 .fight .ft-round:empty { display: none; }
+/* число КД в середине свободного места под подписью, чуть крупнее (Алексей 2026-12-13) */
+.hero-top .ch-pic .vit-ac { justify-content: flex-start; padding: 16% 0 14% !important; }
+.hero-top .ch-pic .vit-ac .tile-v { flex: 1; align-items: center; justify-content: center; }
+.hero-top .ch-pic .vit-ac .tile-v b { font-size: clamp(16px, 5vw, 20px); }
