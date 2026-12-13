@@ -7,7 +7,7 @@ import { sellPrice, priceHint } from '../../core/things.js';
 import { icon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
-import { askNeed, noLine } from './fight.js';
+import { askNeed, noLine, concAsk } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
@@ -483,8 +483,11 @@ function useBlock(ctx, box, it, rec, show, out) {
         else if (raw.note)
             say(wrap, raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.'));
         const go = btn('go', () => {
+            let swapOk = false;
             const send = (cmd) => {
                 var _a, _b;
+                if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); }))
+                    return;
                 const r = ctx.play(cmd);
                 if (r.no) {
                     if (r.no.need) {

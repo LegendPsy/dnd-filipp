@@ -413,8 +413,12 @@ export function modeSet(c, cmd) {
   if (!m.opts.some((/** @type {any} */ x) => x.id === cmd.opt)) c.no('bad', 'Такого варианта у режима нет');
   const now = c.st.modes?.[cmd.mode];
   if (now === cmd.opt) c.no('same', 'Этот вариант уже выбран');
-  // первый выбор бесплатный; потом — тем способом, что в change (с его уровня и за его цену), иначе после отдыха
-  if (now !== undefined && m.change) {
+  // первый выбор бесплатный, после отдыха (modesOpen) — тоже; потом — тем способом, что в change (с его уровня и за его цену)
+  const open = (c.st.modesOpen || []).includes(cmd.mode);
+  if (open) {
+    c.st.modesOpen = c.st.modesOpen.filter((/** @type {string} */ id) => id !== cmd.mode);
+    if (!c.st.modesOpen.length) delete c.st.modesOpen;
+  } else if (now !== undefined && m.change) {
     const lvl = o.cls ? w.levels[o.cls] ?? 0 : Object.values(w.levels).reduce((s, k) => s + /** @type {number} */ (k), 0);
     if (m.change.at && lvl < m.change.at) c.no('later', `Сменить можно после продолжительного отдыха (так — с ${m.change.at} уровня)`, { go: 'rest.long' });
     c.spend(m.change.cost);
@@ -430,7 +434,7 @@ export function modeSet(c, cmd) {
     c.emit('use', { act: m.change.id });
     // то же бонусное действие годится на действие нового режима («Лунный феномен» при «Убывании и росте»)
     if (m.change.cost === 'bonus' && c.fight && c.st.turn.me) c.st.turn.used.mode = `${cmd.mode}=${cmd.opt}`;
-  } else if (now !== undefined) c.no('rest', 'Сменить можно после продолжительного отдыха', { go: 'rest.long' });
+  } else if (now !== undefined) c.no('rest', m.set === 'short' ? 'Сменить можно после короткого или продолжительного отдыха' : 'Сменить можно после продолжительного отдыха', { go: m.set === 'short' ? 'rest.short' : 'rest.long' });
   c.st.modes = { ...(c.st.modes || {}), [cmd.mode]: cmd.opt };
   c.emit('mode', { mode: cmd.mode, opt: cmd.opt });
   c.dirty();

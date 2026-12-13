@@ -1740,7 +1740,7 @@ export function inspAdv(c) {
     return 1;
 }
 export function use(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12;
     const sh = c.sheet();
     const st = c.st;
     const opts = cmd.opts || {};
@@ -1759,10 +1759,13 @@ export function use(c, cmd) {
         c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
     if (view && view.ok === false)
         c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : undefined });
-    alive(c);
+    if (([]).concat((_f = raw.when) !== null && _f !== void 0 ? _f : []).flatMap((w) => w.split(',')).includes('zero') && !((_g = c.st.death) === null || _g === void 0 ? void 0 : _g.dead)) {
+    }
+    else
+        alive(c);
     const scroll = raw.scroll !== undefined ? scrollPlan(c, raw, view, opts) : null;
     const stored = raw.store ? storePlan(c, raw, view, opts) : null;
-    const pickT = (((_f = raw.eff) === null || _f === void 0 ? void 0 : _f.mods) || []).find((m) => typeof m.k === 'string' && m.k.startsWith('dmg.dice.') && Array.isArray(m.t));
+    const pickT = (((_h = raw.eff) === null || _h === void 0 ? void 0 : _h.mods) || []).find((m) => typeof m.k === 'string' && m.k.startsWith('dmg.dice.') && Array.isArray(m.t));
     if (pickT && !(typeof opts.type === 'string' && pickT.t.includes(opts.type)))
         c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: pickT.t } });
     const hook = raw.hook ? HOOK_RUN[raw.hook] : null;
@@ -1772,7 +1775,7 @@ export function use(c, cmd) {
     if (alt) {
         if (!raw.payAlt)
             c.no('no-alt', `У «${name}» нет другой оплаты`);
-        const lvl = owner.cls ? (_g = sh.levels[owner.cls]) !== null && _g !== void 0 ? _g : 0 : sh.lvl;
+        const lvl = owner.cls ? (_j = sh.levels[owner.cls]) !== null && _j !== void 0 ? _j : 0 : sh.lvl;
         const at = Math.max(0, ...raw.payAlt.map((p) => { var _b; return (_b = p.at) !== null && _b !== void 0 ? _b : 0; }));
         if (lvl < at)
             c.no('alt-later', `Так платить можно с ${at} уровня`);
@@ -1780,30 +1783,30 @@ export function use(c, cmd) {
     const also = [];
     for (const id of opts.also || []) {
         const v2 = sh.acts.find((a) => a.id === id);
-        const r2 = v2 && ((_h = c.rules.acts.get(id)) === null || _h === void 0 ? void 0 : _h.a);
-        if (!r2 || !raw.combo || !r2.combo || r2.cost !== raw.cost || ((_j = v2.src) === null || _j === void 0 ? void 0 : _j.id) !== ((_k = view === null || view === void 0 ? void 0 : view.src) === null || _k === void 0 ? void 0 : _k.id))
-            c.no('combo', `«${(_l = r2 === null || r2 === void 0 ? void 0 : r2.n) !== null && _l !== void 0 ? _l : id}» вместе с «${name}» одним действием нельзя`);
+        const r2 = v2 && ((_k = c.rules.acts.get(id)) === null || _k === void 0 ? void 0 : _k.a);
+        if (!r2 || !raw.combo || !r2.combo || r2.cost !== raw.cost || ((_l = v2.src) === null || _l === void 0 ? void 0 : _l.id) !== ((_m = view === null || view === void 0 ? void 0 : view.src) === null || _m === void 0 ? void 0 : _m.id))
+            c.no('combo', `«${(_o = r2 === null || r2 === void 0 ? void 0 : r2.n) !== null && _o !== void 0 ? _o : id}» вместе с «${name}» одним действием нельзя`);
         if (id === raw.id || also.some((x) => x.raw.id === id))
             c.no('combo', 'Одно и то же дважды не берут');
         also.push({ view: v2, raw: r2 });
     }
-    (_m = hook === null || hook === void 0 ? void 0 : hook.check) === null || _m === void 0 ? void 0 : _m.call(hook, c, raw, opts);
+    (_p = hook === null || hook === void 0 ? void 0 : hook.check) === null || _p === void 0 ? void 0 : _p.call(hook, c, raw, opts);
     if (raw.form && st.form)
         c.no('form', 'Герой уже в облике. Сначала верни свой облик', { go: 'form.leave' });
     if (raw.form)
         formPick(c, raw, view, opts.creature);
-    const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: (_o = opts.slot) !== null && _o !== void 0 ? _o : 0 }, raw.id) : null;
+    const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: (_q = opts.slot) !== null && _q !== void 0 ? _q : 0 }, raw.id) : null;
     const pool = (view === null || view === void 0 ? void 0 : view.from) ? (st.act || []).find((a) => a.id === view.from) : null;
-    if (pool && /\(n\)/.test(String((_p = raw.roll) !== null && _p !== void 0 ? _p : ''))) {
-        const left = (_r = (_q = pool.opts) === null || _q === void 0 ? void 0 : _q.n) !== null && _r !== void 0 ? _r : 0;
+    if (pool && /\(n\)/.test(String((_r = raw.roll) !== null && _r !== void 0 ? _r : ''))) {
+        const left = (_t = (_s = pool.opts) === null || _s === void 0 ? void 0 : _s.n) !== null && _t !== void 0 ? _t : 0;
         if (!Number.isInteger(opts.n))
             c.no('need', 'Сколько костей щита потратить?', { need: { field: 'n', n: 'Сколько костей', from: range(1, left) } });
         if (opts.n < 1 || opts.n > left)
             c.no('bad', `В щите осталось костей: ${left}`);
     }
-    const foe = ((_s = raw.eff) === null || _s === void 0 ? void 0 : _s.foe) ? pickFoe(c, opts.foe) : undefined;
+    const foe = ((_u = raw.eff) === null || _u === void 0 ? void 0 : _u.foe) ? pickFoe(c, opts.foe) : undefined;
     const uAllies = allyTargets(c, opts, raw, tgtCap(c, raw, owner, {}));
-    const sameBonus = raw.cost === 'bonus' && c.fight && st.turn.me && ((_t = st.turn.used) === null || _t === void 0 ? void 0 : _t.mode) && raw.if === `mode:${st.turn.used.mode}`;
+    const sameBonus = raw.cost === 'bonus' && c.fight && st.turn.me && ((_v = st.turn.used) === null || _v === void 0 ? void 0 : _v.mode) && raw.if === `mode:${st.turn.used.mode}`;
     if (sameBonus)
         delete st.turn.used.mode;
     else
@@ -1812,9 +1815,9 @@ export function use(c, cmd) {
         const r = sh.res[raw.id];
         if (!r || r.left <= 0) {
             const or = raw.payAlt ? `. Или заплати: ${payText(raw.payAlt)}` : '';
-            c.no('used', `«${name}» уже использовано. Вернётся: ${onText((_u = r === null || r === void 0 ? void 0 : r.on) !== null && _u !== void 0 ? _u : raw.use.on)}${or}`, { go: onGo((_v = r === null || r === void 0 ? void 0 : r.on) !== null && _v !== void 0 ? _v : raw.use.on) });
+            c.no('used', `«${name}» уже использовано. Вернётся: ${onText((_w = r === null || r === void 0 ? void 0 : r.on) !== null && _w !== void 0 ? _w : raw.use.on)}${or}`, { go: onGo((_y = r === null || r === void 0 ? void 0 : r.on) !== null && _y !== void 0 ? _y : raw.use.on) });
         }
-        st.res = { ...(st.res || {}), [raw.id]: (((_w = st.res) === null || _w === void 0 ? void 0 : _w[raw.id]) || 0) + 1 };
+        st.res = { ...(st.res || {}), [raw.id]: (((_z = st.res) === null || _z === void 0 ? void 0 : _z[raw.id]) || 0) + 1 };
         c.emit('res.spend', { res: raw.id, n: 1 });
     }
     const paid = pay(c, alt ? raw.payAlt : raw.pay, { owner, item: view === null || view === void 0 ? void 0 : view.item, opts, name });
@@ -1828,7 +1831,8 @@ export function use(c, cmd) {
         u.grant = { n: raw.grant.n, only: raw.grant.only, by: raw.id };
         c.out.grant = { ...u.grant };
     }
-    const more = { slot: (_0 = (_z = (_y = paid.slot) !== null && _y !== void 0 ? _y : opts.slot) !== null && _z !== void 0 ? _z : pool === null || pool === void 0 ? void 0 : pool.slot) !== null && _0 !== void 0 ? _0 : 0, n: (_2 = (_1 = paid.n) !== null && _1 !== void 0 ? _1 : opts.n) !== null && _2 !== void 0 ? _2 : 0, die: (_3 = paid.die) !== null && _3 !== void 0 ? _3 : 0 };
+    const dieRes = [...(raw.pay || []), ...(raw.payAlt || [])].map((p) => { var _b; return [].concat((_b = p.res) !== null && _b !== void 0 ? _b : []); }).flat().find((id) => { var _b; return ((_b = sh.res[id]) === null || _b === void 0 ? void 0 : _b.die) !== undefined; });
+    const more = { slot: (_2 = (_1 = (_0 = paid.slot) !== null && _0 !== void 0 ? _0 : opts.slot) !== null && _1 !== void 0 ? _1 : pool === null || pool === void 0 ? void 0 : pool.slot) !== null && _2 !== void 0 ? _2 : 0, n: (_4 = (_3 = paid.n) !== null && _3 !== void 0 ? _3 : opts.n) !== null && _4 !== void 0 ? _4 : 0, die: (_5 = paid.die) !== null && _5 !== void 0 ? _5 : (dieRes ? sh.res[dieRes].die : 0) };
     const rolls = [];
     if (raw.atk && raw.hit !== undefined) {
         const range = raw.atk.startsWith('melee') ? 'melee' : 'ranged';
@@ -1839,8 +1843,10 @@ export function use(c, cmd) {
     }
     if (raw.heal) {
         const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more });
+        if (raw.healMin !== undefined && e.total < raw.healMin)
+            e.total = raw.healMin;
         rolls.push(e.id);
-        if (((_4 = raw.tgt) === null || _4 === void 0 ? void 0 : _4.self) === 'only' || opts.self)
+        if (((_6 = raw.tgt) === null || _6 === void 0 ? void 0 : _6.self) === 'only' || opts.self)
             healBy(c, e.total);
         if (uAllies.length)
             c.out.allyHeal = uAllies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
@@ -1848,16 +1854,16 @@ export function use(c, cmd) {
     if (raw.thp) {
         const e = c.dice(raw.thp, { kind: 'thp', of: raw.id, owner, more });
         rolls.push(e.id);
-        if (((_5 = raw.tgt) === null || _5 === void 0 ? void 0 : _5.self) === 'only' || opts.self)
+        if (((_7 = raw.tgt) === null || _7 === void 0 ? void 0 : _7.self) === 'only' || opts.self)
             tempBy(c, e.total);
         for (const id of uAllies)
             tempAlly(c, id, e.total);
     }
     for (const d of raw.dmg || []) {
         let t = Array.isArray(d.t) ? (d.t.includes(opts.type) ? opts.type : undefined) : c.subst()(d.t);
-        if (t === 'weapon' && ((_6 = c.hit) === null || _6 === void 0 ? void 0 : _6.t))
+        if (t === 'weapon' && ((_8 = c.hit) === null || _8 === void 0 ? void 0 : _8.t))
             t = c.hit.t;
-        rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: (((_7 = c.hit) === null || _7 === void 0 ? void 0 : _7.crit) && !d.apart) || undefined }).id);
+        rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: (((_9 = c.hit) === null || _9 === void 0 ? void 0 : _9.crit) && !d.apart) || undefined }).id);
     }
     if (raw.roll)
         rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
@@ -1865,7 +1871,7 @@ export function use(c, cmd) {
         c.out.allyCured = uAllies.map((id) => ({ ally: id, ids: cureAlly(c, id, raw.cure) }));
     else if (raw.cure)
         c.out.cured = cureConds(c, raw.cure);
-    if (pool && /\(n\)/.test(String((_8 = raw.roll) !== null && _8 !== void 0 ? _8 : ''))) {
+    if (pool && /\(n\)/.test(String((_10 = raw.roll) !== null && _10 !== void 0 ? _10 : ''))) {
         pool.opts = { ...pool.opts, n: pool.opts.n - opts.n };
         c.out.left = pool.opts.n;
         if (pool.opts.n <= 0)
@@ -1905,7 +1911,7 @@ export function use(c, cmd) {
         addAct(c, { id: r.id, src: basic ? 'basic' : (view === null || view === void 0 ? void 0 : view.item) ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
     }
     if (sumPlan)
-        summonCast(c, raw.summon, sumPlan, raw.id, owner, more, { cls: (_9 = view === null || view === void 0 ? void 0 : view.src) === null || _9 === void 0 ? void 0 : _9.cls });
+        summonCast(c, raw.summon, sumPlan, raw.id, owner, more, { cls: (_11 = view === null || view === void 0 ? void 0 : view.src) === null || _11 === void 0 ? void 0 : _11.cls });
     if ((raw.alter || []).some((a) => a.k === 'heal.reroll'))
         rerollHeal(c, opts);
     if (raw.form)
@@ -1919,7 +1925,7 @@ export function use(c, cmd) {
         scrollRun(c, raw, scroll, view, opts);
     if (stored)
         storeRun(c, raw, stored, view, opts);
-    (_10 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _10 === void 0 ? void 0 : _10.call(hook, c, raw, opts, paid);
+    (_12 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _12 === void 0 ? void 0 : _12.call(hook, c, raw, opts, paid);
     if (raw.next && pool)
         spendCharge(c, pool);
     if (c.lastOf) {
@@ -2096,7 +2102,7 @@ function ifText(c, cond) {
             const [m, o] = v.split('=');
             const md = (_b = c.rules.modes.get(m)) === null || _b === void 0 ? void 0 : _b.m;
             const on = (_e = (_c = md === null || md === void 0 ? void 0 : md.opts.find((x) => x.id === o)) === null || _c === void 0 ? void 0 : _c.n) !== null && _e !== void 0 ? _e : o;
-            return `выбери «${on}» (${((_f = md === null || md === void 0 ? void 0 : md.n) !== null && _f !== void 0 ? _f : 'режим').toLowerCase()})`;
+            return `выберите «${on}» (${((_f = md === null || md === void 0 ? void 0 : md.n) !== null && _f !== void 0 ? _f : 'режим').toLowerCase()}) в «Отдыхе»`;
         }
         if (k === 'hp' && v === 'half')
             return 'только когда хитов не больше половины';
@@ -2108,6 +2114,26 @@ function ifText(c, cond) {
             return neg ? 'верни свой облик' : 'только в облике зверя';
         if (k === 'conc')
             return neg ? 'нужна свободная концентрация' : 'только при концентрации';
+        const nm = (id) => { var _b, _c, _e, _f, _g, _h, _j, _k, _l; return `«${((_b = c.rules.spells.get(id)) === null || _b === void 0 ? void 0 : _b.n) || ((_e = (_c = c.rules.acts.get(id)) === null || _c === void 0 ? void 0 : _c.a) === null || _e === void 0 ? void 0 : _e.n) || ((_h = (_g = (_f = c.rules.items) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, id)) === null || _h === void 0 ? void 0 : _h.n) || ((_l = (_k = (_j = c.rules.creatures) === null || _j === void 0 ? void 0 : _j.get) === null || _k === void 0 ? void 0 : _k.call(_j, id)) === null || _l === void 0 ? void 0 : _l.n) || id}»`; };
+        const vals = (v || '').split('|');
+        if (k === 'act')
+            return neg ? `пока действует ${vals.map(nm).join(' или ')}, нельзя` : `сначала включите ${vals.map(nm).join(' или ')}`;
+        if (k === 'turn')
+            return v === 'own' ? (neg ? 'только не в свой ход' : 'только в свой ход') : (neg ? 'только в свой ход' : 'только в чужой ход');
+        if (k === 'foe')
+            return `${neg ? 'цель — не та' : 'выберите цель'}, на ком ${vals.map(nm).join(' или ')}`;
+        if (k === 'cond')
+            return `${neg ? 'только без состояния' : 'только в состоянии'} ${vals.map((x) => `«${D.CONDITIONS[(x)] || x}»`).join(' или ')}`;
+        if (k === 'see')
+            return 'источник состояния должен быть в поле зрения';
+        if (k === 'hp' && v === 'zero')
+            return neg ? 'только пока хитов больше 0' : 'только при 0 хитов';
+        if (k === 'with')
+            return `только этой вещью: ${vals.map(nm).join(' или ')}`;
+        if (k === 'wield') {
+            const W = ({ melee: 'рукопашное оружие в руке', ranged: 'дальнобойное оружие в руке', one: 'оружие в одной руке', two: 'оружие двумя руками', dual: 'по рукопашному оружию в каждой руке', none: 'пустые руки' });
+            return `${neg ? 'нужно не' : 'нужно'}: ${vals.map((x) => W[x] || x).join(' или ')}`;
+        }
         return ((_g = D.IF[k]) === null || _g === void 0 ? void 0 : _g.n) || t;
     }).join(', ');
 }

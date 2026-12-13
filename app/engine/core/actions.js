@@ -1749,7 +1749,10 @@ export function use(c, cmd) {
   const owner = { cls: view?.src?.cls };
   if (raw.cost === 'auto' && !c.hit) c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
   if (view && view.ok === false) c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : undefined });
-  alive(c);
+  // умения «хиты упали до 0» (Пылающее возрождение, Сила перед смертью, Душа артефакта) работают именно без сознания
+  if (/** @type {string[]} */ ([]).concat(raw.when ?? []).flatMap((w) => w.split(',')).includes('zero') && !c.st.death?.dead) {
+    // можно
+  } else alive(c);
   // свиток заклинания: какое заклинание записано и понятно ли оно герою — до оплаты (отказ ничего не стоит)
   const scroll = raw.scroll !== undefined ? scrollPlan(c, raw, view, opts) : null;
   // заклинание, сохранённое в вещи (кольцо хранения заклинаний, самоцвет, татуировка): какое — до оплаты
@@ -1819,7 +1822,9 @@ export function use(c, cmd) {
     c.out.grant = { ...u.grant };
   }
   // действие эффекта заклинания (заряд кары): круг — тот, которым наложено заклинание
-  const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? 0 };
+  // кость запаса (die): с цены, а если заплатили использованием («Психический шёпот»: первый раз бесплатно, но бросается) — с запаса другой оплаты
+  const dieRes = [...(raw.pay || []), ...(raw.payAlt || [])].map((/** @type {any} */ p) => [].concat(p.res ?? [])).flat().find((/** @type {any} */ id) => sh.res[id]?.die !== undefined);
+  const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? (dieRes ? sh.res[dieRes].die : 0) };
   /** @type {string[]} */
   const rolls = [];
   // бросок атаки вещью (зелье, склянка, граната бросается): бонус из hit, дальняя атака
@@ -1832,6 +1837,8 @@ export function use(c, cmd) {
   }
   if (raw.heal) {
     const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more });
+    // «не меньше N» (Вызов смерти: 1к8 + Телосложение, минимум 1): кости бросает ядро, предел — после броска
+    if (raw.healMin !== undefined && e.total < raw.healMin) e.total = raw.healMin;
     rolls.push(e.id);
     if (raw.tgt?.self === 'only' || opts.self) healBy(c, e.total);
     if (uAllies.length) c.out.allyHeal = uAllies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
@@ -2111,13 +2118,27 @@ function ifText(c, cond) {
       const [m, o] = v.split('=');
       const md = c.rules.modes.get(m)?.m;
       const on = md?.opts.find((/** @type {any} */ x) => x.id === o)?.n ?? o;
-      return `выбери «${on}» (${(md?.n ?? 'режим').toLowerCase()})`;
+      return `выберите «${on}» (${(md?.n ?? 'режим').toLowerCase()}) в «Отдыхе»`;
     }
     if (k === 'hp' && v === 'half') return 'только когда хитов не больше половины';
     if (k === 'armor' && v === 'none') return neg ? 'нужен доспех' : 'сними доспех';
     if (k === 'shield') return neg ? 'убери щит' : 'возьми щит';
     if (k === 'form') return neg ? 'верни свой облик' : 'только в облике зверя';
     if (k === 'conc') return neg ? 'нужна свободная концентрация' : 'только при концентрации';
+    // имя эффекта по id: «Ярость», «Сглаз», «Проклятие Ведьмовского клинка» (раньше в отказ попадало служебное «действует эффект (id)»)
+    const nm = (/** @type {string} */ id) => `«${c.rules.spells.get(id)?.n || c.rules.acts.get(id)?.a?.n || c.rules.items?.get?.(id)?.n || c.rules.creatures?.get?.(id)?.n || id}»`;
+    const vals = (v || '').split('|');
+    if (k === 'act') return neg ? `пока действует ${vals.map(nm).join(' или ')}, нельзя` : `сначала включите ${vals.map(nm).join(' или ')}`;
+    if (k === 'turn') return v === 'own' ? (neg ? 'только не в свой ход' : 'только в свой ход') : (neg ? 'только в свой ход' : 'только в чужой ход');
+    if (k === 'foe') return `${neg ? 'цель — не та' : 'выберите цель'}, на ком ${vals.map(nm).join(' или ')}`;
+    if (k === 'cond') return `${neg ? 'только без состояния' : 'только в состоянии'} ${vals.map((x) => `«${D.CONDITIONS[/** @type {keyof typeof D.CONDITIONS} */ (x)] || x}»`).join(' или ')}`;
+    if (k === 'see') return 'источник состояния должен быть в поле зрения';
+    if (k === 'hp' && v === 'zero') return neg ? 'только пока хитов больше 0' : 'только при 0 хитов';
+    if (k === 'with') return `только этой вещью: ${vals.map(nm).join(' или ')}`;
+    if (k === 'wield') {
+      const W = /** @type {Record<string, string>} */ ({ melee: 'рукопашное оружие в руке', ranged: 'дальнобойное оружие в руке', one: 'оружие в одной руке', two: 'оружие двумя руками', dual: 'по рукопашному оружию в каждой руке', none: 'пустые руки' });
+      return `${neg ? 'нужно не' : 'нужно'}: ${vals.map((x) => W[x] || x).join(' или ')}`;
+    }
     return D.IF[k]?.n || t;
   }).join(', ');
 }

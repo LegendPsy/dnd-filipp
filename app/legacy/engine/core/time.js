@@ -1,6 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/time.js
 import { actRec, durSecs, durText } from './ctx.js';
+import { walkHero } from '../format/hero.js';
+import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, healBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
@@ -199,10 +201,18 @@ export function restShort(c, cmd) {
     if (want)
         healBy(c, healed);
     recharge(c, ['short', 'rest-short']);
+    openModes(c, ['short']);
     c.emit('rest', { kind: 'short' });
 }
+function openModes(c, kinds) {
+    const w = walkHero(c.h, c.rules, new Report());
+    const ids = w.owned.flatMap((o) => (o.f.modes || []).filter((m) => { var _a; return kinds.includes((_a = m.set) !== null && _a !== void 0 ? _a : 'long'); }).map((m) => m.id));
+    if (!ids.length)
+        return;
+    c.st.modesOpen = [...new Set([...(c.st.modesOpen || []), ...ids])];
+}
 export function restLong(c, cmd) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     canRest(c);
     const st = c.st;
     tick(c, 8 * 3600);
@@ -244,8 +254,14 @@ export function restLong(c, cmd) {
     st.death = { ok: 0, fail: 0 };
     if (cmd.prep)
         st.prep = { ...(st.prep || {}), ...cmd.prep };
-    if (cmd.modes)
+    openModes(c, ['short', 'long']);
+    if (cmd.modes) {
         st.modes = { ...(st.modes || {}), ...cmd.modes };
+        if (st.modesOpen)
+            st.modesOpen = st.modesOpen.filter((id) => !(id in cmd.modes));
+        if (!((_e = st.modesOpen) === null || _e === void 0 ? void 0 : _e.length))
+            delete st.modesOpen;
+    }
     c.emit('rest', { kind: 'long' });
     c.dirty();
 }

@@ -12,6 +12,8 @@ import { resFix, timeBlock } from '../fix.js';
 import { pinsRow } from '../pins.js';
 import { tipRow } from '../tips.js';
 import { dmgMark, condMark } from '../marks.js';
+import { walkHero } from '../../format/hero.js';
+import { Report } from '../../format/check.js';
 export function mountCharacter(pane, ctx) {
     var _a, _b, _c, _d;
     const s = ctx.sheet;
@@ -276,6 +278,52 @@ const RESTS = [
     { kind: 'short', n: 'Короткий отдых', go: 'Отдохнуть час', text: 'Не меньше часа покоя. Можно бросить кости хитов и вылечиться: кость + Телосложение за каждую.' },
     { kind: 'long', n: 'Долгий отдых', go: 'Отдохнуть ночь', text: 'Не меньше 8 часов. Хиты полностью, вернётся половина костей хитов (не меньше одной), ячейки заклинаний и умения «до долгого отдыха».' },
 ];
+export function modesBlock(ctx, box) {
+    const w = walkHero(ctx.hero, ctx.rules, new Report());
+    const list = w.owned.flatMap((o) => o.f.modes || []);
+    if (!list.length)
+        return;
+    const wrap = el('div', 'rest-kind rest-modes');
+    wrap.append(el('h3', 'rest-h', 'Выбор после отдыха'));
+    const out = el('p', 'drawer-foot');
+    const draw = () => {
+        var _a;
+        wrap.querySelectorAll('.rest-mode').forEach((x) => x.remove());
+        const st = ctx.hero.state || {};
+        for (const m of list) {
+            const now = (_a = st.modes) === null || _a === void 0 ? void 0 : _a[m.id];
+            const open = now === undefined || (st.modesOpen || []).includes(m.id);
+            const part = el('div', 'rest-mode');
+            part.dataset.mode = m.id;
+            const when = m.set === 'short' ? 'после короткого или продолжительного отдыха' : 'после продолжительного отдыха';
+            part.append(el('b', '', m.n));
+            say(part, now === undefined ? 'Ещё не выбрано: выберите, иначе умения, которые от этого зависят, не работают.'
+                : open ? `Можно выбрать заново (меняется ${when}).` : `Меняется ${when}${m.change ? ` или умением «${m.change.n}»` : ''}.`);
+            const chips = el('div', 'ft-types');
+            for (const o of m.opts) {
+                const b = btn('ft-chip', () => {
+                    const r = ctx.play({ t: 'mode.set', mode: m.id, opt: o.id });
+                    out.textContent = r.no ? r.no.n : `${m.n}: ${o.n}.`;
+                    if (!r.no) {
+                        ctx.redraw();
+                        draw();
+                    }
+                });
+                b.textContent = o.n;
+                if (now === o.id) {
+                    b.classList.add('is-on');
+                    b.setAttribute('aria-pressed', 'true');
+                }
+                chips.append(b);
+            }
+            part.append(chips);
+            wrap.insertBefore(part, out);
+        }
+    };
+    wrap.append(out);
+    draw();
+    box.append(wrap);
+}
 function restBtn(ctx) {
     const b = btn('rest-b', () => ctx.drawer.show({
         title: 'Отдых', body: (box) => {
@@ -285,15 +333,19 @@ function restBtn(ctx) {
                 part.append(el('h3', 'rest-h', r.n));
                 sayMarked(part, r.text);
                 const after = (res) => {
+                    var _a, _b;
                     ctx.drawer.hide();
                     if (!res.no)
                         ctx.redraw();
+                    if (!res.no && ((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.modesOpen) === null || _b === void 0 ? void 0 : _b.length))
+                        ctx.drawer.show({ title: 'После отдыха', body: (box2) => modesBlock(ctx, box2) });
                 };
                 const go = btn('go', () => (r.kind === 'short' ? after(ctx.play({ t: 'rest.short' })) : restLongFlow(ctx, after)));
                 go.textContent = r.go;
                 part.append(go);
                 box.append(part);
             }
+            modesBlock(ctx, box);
             timeBlock(ctx, box);
             tipRow(ctx, box, ['short', 'long']);
         },
@@ -313,6 +365,28 @@ function condBtn(ctx) {
     list.textContent = on.length || s.exh ? [...on.map((id) => CONDITIONS[id]), s.exh ? `Истощение ${s.exh}` : ''].filter(Boolean).join(', ') : 'нет';
     all.append(list, el('span', 'cond-more', 'все ›'));
     return all;
+}
+const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
+function exhRow(ctx, draw) {
+    var _a;
+    const n = ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.exh) || 0;
+    const row = el('div', `cond-b cond-exh${n ? ' is-on' : ''}`);
+    const now = n ? EXH_STEPS.slice(0, n).join(', ') : 'нет. Мастер скажет, когда получить ступень';
+    row.append(condMark(el('b', '', n ? `${CONDITIONS.exhaustion}: ${n} из 6` : CONDITIONS.exhaustion)), el('span', '', n ? `Сейчас: ${now}.` : `Ступеней ${now}.`));
+    const set = (v) => { const r = ctx.play({ t: 'exh.set', n: v }); if (!r.no) {
+        ctx.redraw();
+        draw();
+    } };
+    const pm = el('div', 'cond-exh-pm');
+    const minus = btn('ft-chip', () => set(n - 1));
+    minus.textContent = 'Снять ступень';
+    minus.disabled = n <= 0;
+    const plus = btn('ft-chip ft-chip-go', () => set(n + 1));
+    plus.textContent = n === 5 ? 'Шестая ступень: смерть' : 'Ещё ступень';
+    plus.disabled = n >= 6;
+    pm.append(minus, plus);
+    row.append(pm);
+    return row;
 }
 function condSheet(ctx) {
     ctx.drawer.show({
@@ -338,6 +412,7 @@ function condSheet(ctx) {
                     b.append(condMark(el('b', '', CONDITIONS[id])), el('span', '', ((_b = conditionTexts[id]) === null || _b === void 0 ? void 0 : _b.s) || ''));
                     list.append(b);
                 }
+                list.append(exhRow(ctx, draw));
             };
             draw();
             box.append(list);

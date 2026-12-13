@@ -671,7 +671,7 @@ function nowTile(ctx) {
     return b;
 }
 function concStarts(ctx, cmd) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     if (cmd.t === 'cast' && !cmd.held) {
         const rec = ctx.rules.spells.get(cmd.spell);
         if (cmd.ready)
@@ -680,11 +680,20 @@ function concStarts(ctx, cmd) {
     }
     if (cmd.t === 'use') {
         const raw = (_a = ctx.rules.acts.get(cmd.act)) === null || _a === void 0 ? void 0 : _a.a;
-        return ((_b = raw === null || raw === void 0 ? void 0 : raw.eff) === null || _b === void 0 ? void 0 : _b.conc) ? ((_c = ctx.sheet.acts.find((x) => x.id === cmd.act)) === null || _c === void 0 ? void 0 : _c.n) || raw.n || cmd.act : '';
+        const view = ctx.sheet.acts.find((x) => x.id === cmd.act);
+        if ((_b = raw === null || raw === void 0 ? void 0 : raw.eff) === null || _b === void 0 ? void 0 : _b.conc)
+            return (view === null || view === void 0 ? void 0 : view.n) || raw.n || cmd.act;
+        let sp = raw === null || raw === void 0 ? void 0 : raw.spell;
+        if (!sp && raw && (raw.scroll !== undefined || raw.store)) {
+            const it = (((_c = ctx.hero.bag) === null || _c === void 0 ? void 0 : _c.items) || []).find((x) => x.uid === (view === null || view === void 0 ? void 0 : view.item));
+            sp = (_d = it === null || it === void 0 ? void 0 : it.sp) !== null && _d !== void 0 ? _d : (_e = cmd.opts) === null || _e === void 0 ? void 0 : _e.scroll;
+        }
+        const rec = sp ? ctx.rules.spells.get(sp) : null;
+        return (rec === null || rec === void 0 ? void 0 : rec.conc) ? rec.n || sp : '';
     }
     return '';
 }
-export function concAsk(ctx, out, cmd, go) {
+export function concAsk(ctx, out, cmd, go, back) {
     var _a;
     const st = ctx.hero.state || {};
     const nw = st.conc ? concStarts(ctx, cmd) : '';
@@ -703,7 +712,7 @@ export function concAsk(ctx, out, cmd, go) {
     box.append(el('b', 'ft-conc-q', 'Сменить концентрацию?'), row(old, 'держите сейчас · закончится', 'is-old'), el('div', 'ft-conc-arrow', '↓'), row(nw, 'новое, тоже с концентрацией', 'is-new'), el('p', 'drawer-foot', `Держать можно только одно. Сделаете «${nw}» — и «${old}» закончится.`));
     const yes = btn('go', () => { out.replaceChildren(); go(); });
     yes.textContent = `Сменить на «${nw}»`;
-    const no = btn('go go-2', () => out.replaceChildren());
+    const no = btn('go go-2', () => { out.replaceChildren(); back === null || back === void 0 ? void 0 : back(); });
     no.textContent = `Оставить «${old}»`;
     box.append(yes, no);
     out.append(box);

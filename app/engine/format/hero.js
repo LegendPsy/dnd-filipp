@@ -851,7 +851,7 @@ function abilities(r, b) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'surge', 'book', 'dice', 'foes', 'rays', 'allies'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'modesOpen', 'surge', 'book', 'dice', 'foes', 'rays', 'allies'])) return;
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
   for (const [k, v] of Object.entries(s.dice || {})) if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20)) r.add(`state.dice.${k}`, 'ждал список чисел 1–20');
   /** @param {string} p @param {any} hp */
@@ -916,6 +916,7 @@ function state(r, hero, rules, w) {
     if (!res.has(id)) r.add('state.res', `ресурса «${id}» у героя нет`);
     count(`state.res.${id}`, v);
   }
+  if (s.modesOpen !== undefined && !(Array.isArray(s.modesOpen) && s.modesOpen.every((/** @type {any} */ id) => modes.has(id)))) r.add('state.modesOpen', 'ждал список режимов героя');
   for (const [id, v] of Object.entries(s.modes || {})) {
     const m = modes.get(id);
     if (!m) r.add('state.modes', `режима «${id}» у героя нет`);

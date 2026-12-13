@@ -18,7 +18,7 @@ export const undying = {
         },
         {
             id: 'defy-death', n: 'Вызов смерти', en: 'Defy Death',
-            acts: [{ id: 'defy-death', n: 'Вызов смерти', cost: 'free', use: LONG, tgt: SELF, heal: 'max(1, 1d8 + mod.con)', note: 'после успешного спасброска от смерти или когда стабилизировали существо Уходом за умирающим' }],
+            acts: [{ id: 'defy-death', n: 'Вызов смерти', cost: 'free', use: LONG, tgt: SELF, heal: '1d8 + mod.con', healMin: 1, note: 'после успешного спасброска от смерти или когда стабилизировали существо Уходом за умирающим' }],
         },
         {
             id: 'undying-nature', n: 'Бессмертная природа', en: 'Undying Nature',

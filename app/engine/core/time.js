@@ -6,6 +6,8 @@
 // «прошло время». Эффект с отсчётом кончается, когда время вышло; состояние с длительностью — тоже.
 
 import { actRec, durSecs, durText } from './ctx.js';
+import { walkHero } from '../format/hero.js';
+import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, healBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
@@ -214,7 +216,20 @@ export function restShort(c, cmd) {
   }
   if (want) healBy(c, healed);
   recharge(c, ['short', 'rest-short']);
+  openModes(c, ['short']);
   c.emit('rest', { kind: 'short' });
+}
+
+/**
+ * После отдыха режимы, выбираемые «после короткого или продолжительного отдыха» (Фаза луны, Знамение, Сопротивление урону
+ * Исчадия, Модель доспеха…), можно выбрать заново: mode.set примет новый вариант без цены. Пока не выбрали — действует прежний.
+ * @param {Ctx} c @param {string[]} kinds какие set открываются: 'short' — коротким отдыхом, 'long' — продолжительным
+ */
+function openModes(c, kinds) {
+  const w = walkHero(c.h, c.rules, new Report());
+  const ids = w.owned.flatMap((o) => (o.f.modes || []).filter((/** @type {any} */ m) => kinds.includes(m.set ?? 'long')).map((/** @type {any} */ m) => m.id));
+  if (!ids.length) return;
+  c.st.modesOpen = [...new Set([...(c.st.modesOpen || []), ...ids])];
 }
 
 /**
@@ -263,7 +278,12 @@ export function restLong(c, cmd) {
   }
   st.death = { ok: 0, fail: 0 };
   if (cmd.prep) st.prep = { ...(st.prep || {}), ...cmd.prep };
-  if (cmd.modes) st.modes = { ...(st.modes || {}), ...cmd.modes };
+  openModes(c, ['short', 'long']);
+  if (cmd.modes) {
+    st.modes = { ...(st.modes || {}), ...cmd.modes };
+    if (st.modesOpen) st.modesOpen = st.modesOpen.filter((/** @type {string} */ id) => !(id in cmd.modes));
+    if (!st.modesOpen?.length) delete st.modesOpen;
+  }
   c.emit('rest', { kind: 'long' });
   c.dirty();
 }

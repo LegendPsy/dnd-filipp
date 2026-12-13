@@ -30,7 +30,28 @@ const tab = q.get('tab') || undefined;
 // ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
 // иначе тестовый чародей
 const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD });
-const hero = HEROES[q.get('hero') || ''] || (q.get('hero') === 'bigwiz' ? bigWizard() : q.get('hero') === 'monk20' ? monk20() : FIXTURE.hero);
+const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard });
+const hero = HEROES[q.get('hero') || ''] || MORE[q.get('hero') || '']?.() || FIXTURE.hero;
+
+/** Друидка Круга звёзд 6 уровня (ревизия механик 2026-12-13): режим «Знамение» выбирается в «Отдыхе». */
+function starsDruid() {
+  return {
+    fmt: 1, id: 'stand-stars', edition: '2014', books: 'all', who: { name: 'Лиора' },
+    build: {
+      gen: 'array', base: { str: 8, dex: 14, con: 13, int: 10, wis: 15, cha: 12 }, race: 'human', bg: 'acolyte', picks: {},
+      lv: Array.from({ length: 6 }, (_, i) => ({ cls: 'druid', hp: i ? 'avg' : 'max', ...(i === 1 ? { sub: 'circle-of-stars' } : {}), picks: {} })),
+    },
+    state: { hp: { cur: 39, temp: 0 } }, bag: { items: [] },
+  };
+}
+
+/** Волшебник с огромной книгой держит «Обнаружение магии», в сумке аметистовый магнетит, на пальце печатка Бороса (их «Изменение тяготения» и «Героизм» тоже с концентрацией). */
+function concWizard() {
+  const h = bigWizard();
+  h.state = { ...h.state, conc: { id: 'detect-magic', slot: 1 }, act: [{ id: 'detect-magic', src: 'spell', slot: 1, left: '10 min', conc: true }] };
+  h.bag.items.push({ uid: 'w4', id: 'amethyst-lodestone', att: true }, { uid: 'w5', id: 'boros-guild-signet', eq: 'ring1', att: true });
+  return h;
+}
 
 /** Монах 20 уровня, Путь открытой ладони, тифлинг: самый длинный список умений «Свободно» и особенностей (проба 2026-12-13). */
 function monk20() {
