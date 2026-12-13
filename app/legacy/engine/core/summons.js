@@ -97,7 +97,7 @@ export function summonPlan(c, sum, opts, owner, more, via) {
             return { creature: '', n: Math.max(0, Math.floor(c.num(sum.renew, owner, more))), renew: true };
         }
     }
-    const rows = sum.by ? sum.by.filter((r) => { var _a, _b; return ((_a = r.min) !== null && _a !== void 0 ? _a : 0) <= ((_b = more.slot) !== null && _b !== void 0 ? _b : 0); }) : null;
+    const rows = sum.by ? sum.by.filter((r) => { var _a, _b; return ((_a = r.min) !== null && _a !== void 0 ? _a : 0) <= ((_b = more.slot) !== null && _b !== void 0 ? _b : 0) && (r.on === undefined || c.num(r.on, owner, more) > 0); }) : null;
     let list = rows ? rows.flatMap((r) => ([]).concat(r.creature)) : sum.creature ? ([]).concat(sum.creature) : null;
     if (list)
         for (const m of sum.more || [])
@@ -545,24 +545,27 @@ export function summonSave(c, cmd) {
     c.dirty();
 }
 export function summonCheck(c, cmd) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const s = find(c, cmd.uid);
     const x = c.rules.creatures.get(s.id);
+    if (x.noCheck)
+        c.no('no-check', `«${x.n}» проверок не делает: только спасброски`);
     const skill = cmd.skill;
     if (skill !== undefined && !(skill in D.SKILLS))
         c.no('bad', 'Такого навыка нет');
     const ab = skill !== undefined ? D.SKILLS[skill].ab : cmd.ab;
     if (!D.ABILITIES.includes(ab))
         c.no('bad', 'Какая характеристика или навык?');
-    const base = Math.floor((((_b = (_a = x.ab) === null || _a === void 0 ? void 0 : _a[ab]) !== null && _b !== void 0 ? _b : 10) - 10) / 2);
-    const mod = skill !== undefined && ((_c = x.skills) === null || _c === void 0 ? void 0 : _c[skill]) !== undefined ? numOf(c, s, x.skills[skill]) + (s.pb ? c.num('pb', ownerOf(s)) : 0) : base;
-    const adv = [(_d = cmd.adv) !== null && _d !== void 0 ? _d : 0];
+    const score = s.kind === 'steed' && ab === 'int' ? Math.max(6, (_b = (_a = x.ab) === null || _a === void 0 ? void 0 : _a.int) !== null && _b !== void 0 ? _b : 10) : (_d = (_c = x.ab) === null || _c === void 0 ? void 0 : _c[ab]) !== null && _d !== void 0 ? _d : 10;
+    const base = Math.floor((score - 10) / 2);
+    const mod = skill !== undefined && ((_e = x.skills) === null || _e === void 0 ? void 0 : _e[skill]) !== undefined ? numOf(c, s, x.skills[skill]) + (s.pb ? c.num('pb', ownerOf(s)) : 0) : base;
+    const adv = [(_f = cmd.adv) !== null && _f !== void 0 ? _f : 0];
     const why = [];
     for (const t of x.traits || []) {
         for (const m of t.mods || []) {
             if (m.k !== `adv.skill-${skill}`)
                 continue;
-            const want = ((_f = (_e = /^sense:(.+)$/.exec(m.if || '')) === null || _e === void 0 ? void 0 : _e[1]) === null || _f === void 0 ? void 0 : _f.split('|')) || [];
+            const want = ((_h = (_g = /^sense:(.+)$/.exec(m.if || '')) === null || _g === void 0 ? void 0 : _g[1]) === null || _h === void 0 ? void 0 : _h.split('|')) || [];
             if (cmd.sense && want.includes(cmd.sense)) {
                 adv.push(1);
                 why.push(t.n);
@@ -804,7 +807,7 @@ function familiarOrder(c, s, how) {
 export function summonRide(c, cmd) {
     const s = find(c, cmd.uid);
     const x = c.rules.creatures.get(s.id);
-    if (s.kind !== 'steed')
+    if (s.kind !== 'steed' && !x.mount)
         c.no('not-steed', `На «${x.n}» верхом не ездят: это не скакун`);
     if (cmd.off) {
         if (!s.ride)
@@ -974,7 +977,7 @@ function dmgType(c, s, d, type) {
 }
 function rollDmg(c, s, a, o) {
     const sub = substOf(c, s);
-    const plus = (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '');
+    const plus = a.bare ? '' : (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '');
     return (a.dmg || []).map((d, i) => {
         var _a;
         return c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {

@@ -150,7 +150,6 @@ export const swarmkeeper = {
     ],
 };
 const DRAKE_DMG = ['acid', 'cold', 'fire', 'elec', 'poi'];
-const DRAKE_N = { acid: 'Кислота', cold: 'Холод', fire: 'Огонь', elec: 'Электричество', poi: 'Яд' };
 export const drakewarden = {
     id: 'drakewarden', n: 'Наездник на дрейке', en: 'Drakewarden', book: 'ftd', page: 15, cls: RANGER,
     levels: { 3: ['draconic-gift', 'drake-companion'], 7: ['bond-of-fang-and-scale'], 11: ['drakes-breath'], 15: ['perfected-bond'] },
@@ -162,12 +161,22 @@ export const drakewarden = {
         },
         {
             id: 'drake-companion', n: 'Дрейк-компаньон', en: 'Drake Companion',
-            acts: [{ id: 'drake-companion', n: 'Призвать дрейка', cost: 'action', range: 30, use: { n: 1, on: 'long' }, payAlt: [{ slot: 1 }], tags: ['summon'], note: 'при призыве выберите вид урона драконьей сущности (кислота, холод, огонь, электричество, яд); бонусным действием приказ — другое действие вместо Уклонения; блок существа (бонус мастерства в нём) появится у тредов существ' }],
+            acts: [{
+                    id: 'drake-companion', n: 'Призвать дрейка', cost: 'action', range: 30, use: { n: 1, on: 'long' }, payAlt: [{ slot: 1 }], tags: ['summon'],
+                    summon: {
+                        by: [
+                            { creature: 'drake-companion', n: 1, on: 'step(lvl.ranger, 1:1, 7:0)' },
+                            { creature: 'drake-companion-7', n: 1, on: 'step(lvl.ranger, 1:0, 7:1, 15:0)' },
+                            { creature: 'drake-companion-15', n: 1, on: 'step(lvl.ranger, 1:0, 15:1)' },
+                        ],
+                        turn: 'after-me', order: 'bonus', pb: true,
+                    },
+                    note: 'при призыве выберите вид урона драконьей сущности (кислота, холод, огонь, электричество, яд); ходит сразу после вас, сам только уклоняется; бонусным действием приказ — другое действие; новый призыв прогоняет прежнего',
+                }],
         },
         {
             id: 'bond-of-fang-and-scale', n: 'Единство клыков и чешуи', en: 'Bond of Fang and Scale',
-            choose: [{ id: 'drake-essence', n: 'Драконья сущность (сопротивление, пока дракончик призван)', from: { opts: DRAKE_DMG.map((t) => ({ id: `drake-essence-${t}`, n: DRAKE_N[t], mods: [{ k: `res.${t}`, if: 'act:drake-companion' }] })) } }],
-            note: 'сущность выбирается при каждом призыве; здесь — та, что сейчас; дракончик растёт до Среднего, летает, можно ехать верхом (верхом без полёта), укус +1к6',
+            note: 'сопротивление виду урона сущности, пока дрейк рядом (сущность выбирается при каждом призыве); дракончик растёт до Среднего, летает, можно ехать верхом (верхом без полёта), укус +1к6',
         },
         {
             id: 'drakes-breath', n: 'Дыхание дрейка', en: "Drake's Breath",

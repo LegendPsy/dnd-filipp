@@ -1,10 +1,11 @@
 // Вкладка «Призванные» (этап C7): кто сейчас рядом и кого можно призвать — на одном экране без прокрутки.
 // Сверху та же строка хода и та же строка хитов героя, что на «Бою» (концентрация держит призыв заклинанием).
 // Ниже карточки призванных: хиты, класс доспеха, ход и приказ; под ними — чем призвать (заклинания и умения).
-// Нажатие на призванного открывает его шторку: «Действовать» (приказ, атаки, действия), «Хиты», «Состояния», «Сведения».
+// Нажатие на призванного открывает его шторку: «Действовать» (приказ, атаки, действия), «Броски» (спасброски и проверки
+// через лоток), «Хиты», «Состояния», «Сведения».
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need).
 
-import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE } from '../../format/dict.js';
+import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, roman, spellFacts } from '../words.js';
@@ -153,11 +154,11 @@ function nearAllSheet(ctx, list) {
 
 // ——— шторка призванного ———
 
-/** @typedef {'act'|'hp'|'cond'|'info'} SumMode */
+/** @typedef {'act'|'roll'|'hp'|'cond'|'info'} SumMode */
 
 /**
  * Шторка призванного: четыре части переключателем, внизу «Отпустить».
- * @param {any} ctx @param {string} uid @param {{mode?: SumMode, note?: string}} [st]
+ * @param {any} ctx @param {string} uid @param {{mode?: SumMode, note?: string, adv?: number, magic?: boolean}} [st]
  */
 function sumSheet(ctx, uid, st = {}) {
   const x = sumList(ctx).find((y) => y.s.uid === uid);
@@ -175,8 +176,11 @@ function sumSheet(ctx, uid, st = {}) {
       const seg = el('div', 'row mode ft-seg');
       seg.setAttribute('role', 'tablist');
       /** @type {[SumMode, string][]} */
-      const modes = [['act', 'Действовать'], ['hp', 'Хиты'], ['cond', 'Состояния'], ['info', 'Сведения']];
-      seg.style.gridTemplateColumns = `repeat(${modes.length}, 1fr)`;
+      // создание заклинания без хитов не делает бросков: вкладки «Броски» у него нет
+      const modes = s.noHarm ? [['act', 'Действовать'], ['hp', 'Хиты'], ['cond', 'Состояния'], ['info', 'Сведения']]
+        : [['act', 'Действовать'], ['roll', 'Броски'], ['hp', 'Хиты'], ['cond', 'Состояния'], ['info', 'Сведения']];
+      // пять частей на узком телефоне: длинное «Действовать» берёт ширину по слову, остальным поровну
+      seg.style.gridTemplateColumns = `repeat(${modes.length}, minmax(min-content, 1fr))`;
       for (const [k, n] of modes) {
         const b = btn('mode-b', () => sumSheet(ctx, uid, { mode: k }));
         b.textContent = n;
@@ -190,6 +194,7 @@ function sumSheet(ctx, uid, st = {}) {
       if (st.note) box.append(el('p', 'ft-note sm-note', st.note));
       if (s.missing) { say(box, 'Этого существа нет в правилах приложения. Его можно только отпустить.'); endPart(ctx, box, x); return; }
       if (mode === 'act') actPart(ctx, box, x);
+      else if (mode === 'roll') rollPart(ctx, box, x, st);
       else if (mode === 'hp') hpPart(ctx, box, x);
       else if (mode === 'cond') condPart(ctx, box, x);
       else infoPart(ctx, box, x);
@@ -560,6 +565,100 @@ function hpPart(ctx, box, x) {
   box.append(hgo, out);
 }
 
+/** На что опирается проверка (Острые чувства). @type {Record<string,string>} */
+const SENSE_BY = { smell: 'на нюх', hear: 'на слух', sight: 'на зрение' };
+
+/**
+ * Часть «Броски»: спасброски и проверки призванного. Мастер говорит «пусть волк спасается Ловкостью» — одно нажатие,
+ * кубик катится в лотке. Ядро само учитывает состояния (парализован — провал Силы и Ловкости, отравлен — помеха),
+ * сопротивление магии и острые чувства; здесь только выбор режима и чем бросать.
+ * @param {any} ctx @param {HTMLElement} box @param {{s:any,name:string}} x @param {{adv?: number, magic?: boolean}} st
+ */
+function rollPart(ctx, box, x, st) {
+  const s = x.s;
+  const adv = st.adv ?? 0;
+  const magic = !!st.magic;
+  const again = (/** @type {string} */ note, /** @type {any} */ more = {}) => sumSheet(ctx, s.uid, { mode: 'roll', note, adv, magic, ...more });
+  // режим броска: помеха — обычный — преимущество (только для призванного, не для героя)
+  const mode = el('div', 'row mode ft-mode sm-adv');
+  mode.setAttribute('role', 'radiogroup');
+  for (const [v, n] of /** @type {[number, string][]} */ ([[-1, 'Помеха'], [0, 'Обычный'], [1, 'Преимущество']])) {
+    const b = btn('mode-b' + (v > 0 ? ' mode-adv' : v < 0 ? ' mode-dis' : ''), () => sumSheet(ctx, s.uid, { mode: 'roll', adv: v, magic }));
+    b.textContent = n;
+    b.dataset.adv = String(v);
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(adv === v));
+    if (adv === v) b.classList.add('is-on');
+    mode.append(b);
+  }
+  box.append(mode);
+  const out = el('div', 'ft-note');
+  const advOpt = adv ? { adv } : {};
+  // спасброски
+  box.append(el('h3', 'ft-h3', 'Спасбросок'));
+  if (s.props?.magicRes) {
+    const m = btn('ft-chip sm-magic' + (magic ? ' is-on' : ''), () => sumSheet(ctx, s.uid, { mode: 'roll', adv, magic: !magic }));
+    m.textContent = 'Против заклинания или магии';
+    m.setAttribute('aria-pressed', String(magic));
+    box.append(m, el('p', 'drawer-foot', 'Сопротивление магии: против заклинаний и магии спасается с преимуществом.'));
+  }
+  const saves = el('div', 'sm-rolls');
+  for (const [ab, n] of Object.entries(ABILITY_NAMES)) {
+    const b = btn('sm-roll', () => sumPlay(ctx, out, { t: 'summon.save', uid: s.uid, ab, ...advOpt, ...(magic ? { magic: true } : {}) }, (r) => {
+      const v = r.out.save;
+      again(v.auto ? `Спасбросок ${abWord(ab)}: провал сам (${(s.cond || []).map((/** @type {string} */ k) => (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)] || k).toLowerCase()).join(', ')}).`
+        : `Спасбросок ${abWord(ab)}: ${v.total}${v.adv > 0 ? ', с преимуществом' : v.adv < 0 ? ', с помехой' : ''}. Сравните со Сл, которую назовёт мастер.`);
+    }, () => again('')));
+    b.dataset.save = ab;
+    b.append(el('span', 'sm-roll-n', n), el('b', '', signed(s.saves?.[ab] ?? 0)));
+    saves.append(b);
+  }
+  box.append(saves);
+  // проверки
+  if (s.noCheck) {
+    box.append(el('p', 'drawer-foot', `${x.name} проверок не делает: только спасброски.`));
+    box.append(out);
+    return;
+  }
+  box.append(el('h3', 'ft-h3', 'Проверка'));
+  const chips = el('div', 'ft-types sm-skills');
+  /** @param {string} label @param {number} v @param {any} cmd @param {string} what @param {string} [mark] */
+  const chip = (label, v, cmd, what, mark) => {
+    const b = btn('ft-chip sm-skill', () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ...cmd, ...advOpt }, (r) => {
+      const c = r.out.check;
+      again(`${what}: ${c.total}${c.why ? ` (преимущество: ${c.why.join(', ')})` : ''}. Сравните со Сл, которую назовёт мастер.`);
+    }, () => again('')));
+    b.append(el('span', '', label), el('b', '', signed(v)));
+    if (mark) b.append(el('small', 'sm-skill-why', mark));
+    b.dataset.check = cmd.skill ?? cmd.ab;
+    if (cmd.sense) b.dataset.sense = cmd.sense;
+    chips.append(b);
+  };
+  const keen = /** @type {string[]} */ (s.keen || []);
+  const skills = Object.keys(s.skills || {});
+  // Восприятие нужно всегда, когда есть острые чувства: преимущество, если проверка полагается на это чувство
+  if (keen.length && !skills.includes('perception')) skills.unshift('perception');
+  for (const k of skills) {
+    const sk = SKILLS[/** @type {keyof typeof SKILLS} */ (k)];
+    if (!sk) continue;
+    const v = s.skills?.[k] ?? s.mod?.[sk.ab] ?? 0;
+    chip(sk.n, v, { skill: k }, sk.n);
+    if (k === 'perception') for (const sense of keen) chip(SENSE_BY[sense] || sense, v, { skill: k, sense }, `${sk.n} ${SENSE_BY[sense] || sense}`);
+  }
+  if (keen.length) box.append(el('p', 'drawer-foot', `Острые чувства: Восприятие ${keen.map((k) => SENSE_BY[k] || k).join(' или ')} — с преимуществом.`));
+  if (chips.children.length) box.append(chips);
+  const checks = el('div', 'sm-rolls');
+  for (const [ab, n] of Object.entries(ABILITY_NAMES)) {
+    const b = btn('sm-roll', () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ab, ...advOpt }, (r) => {
+      again(`Проверка ${abWord(ab)}: ${r.out.check.total}. Сравните со Сл, которую назовёт мастер.`);
+    }, () => again('')));
+    b.dataset.check = ab;
+    b.append(el('span', 'sm-roll-n', n), el('b', '', signed(s.mod?.[ab] ?? 0)));
+    checks.append(b);
+  }
+  box.append(checks, out);
+}
+
 /** «сопротивление: огонь; иммунитет: яд». @param {any} s */
 function resWords(s) {
   const w = (/** @type {string[]} */ l) => l.map((t) => dmgWord(t) || t).join(', ');
@@ -596,7 +695,7 @@ function infoPart(ctx, box, x) {
   const fact = (k, v) => { if (v) facts.append(el('dt', '', k), el('dd', '', v)); };
   /** Перечень: каждое значение отдельной меткой. @param {string} k @param {string[]} v */
   const factList = (k, v) => { if (v.length) { const dd = el('dd', ''); dd.append(vals('', v)); facts.append(el('dt', '', k), dd); } };
-  fact('Существо', s.made ? `${SIZES[/** @type {keyof typeof SIZES} */ (s.size)] || ''} создание заклинания`.trim()
+  fact('Существо', s.made ? `${SIZES[/** @type {keyof typeof SIZES} */ (s.size)] || ''} ${ctx.rules.spells.has(s.via) ? 'создание заклинания' : 'создание умения'}`.trim()
     : [SIZES[/** @type {keyof typeof SIZES} */ (s.size)], (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
   if (s.ctrl) fact('Власть', `ещё ${leftWord(s.ctrl)}; чтобы продлить, наложите заклинание снова до конца срока`);
   if (s.wild) fact('Власть', 'кончилась: он больше не слушается, но остаётся');

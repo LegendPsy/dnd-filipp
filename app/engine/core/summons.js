@@ -178,7 +178,8 @@ export function summonPlan(c, sum, opts, owner, more, via) {
     }
   }
   /** @type {any[]|null} */
-  const rows = sum.by ? sum.by.filter((/** @type {any} */ r) => (r.min ?? 0) <= (more.slot ?? 0)) : null;
+  // строка by: с круга min; on — формула от призвавшего, строка годится, когда она больше нуля (дрейк растёт с 7 и 15 уровня)
+  const rows = sum.by ? sum.by.filter((/** @type {any} */ r) => (r.min ?? 0) <= (more.slot ?? 0) && (r.on === undefined || c.num(r.on, owner, more) > 0)) : null;
   /** @type {string[]|null} */
   let list = rows ? rows.flatMap((/** @type {any} */ r) => /** @type {string[]} */ ([]).concat(r.creature)) : sum.creature ? /** @type {string[]} */ ([]).concat(sum.creature) : null;
   // облики, которые даёт умение героя (Договор цепи: бес, псевдодракон, квазит, спрайт)
@@ -662,11 +663,14 @@ export function summonSave(c, cmd) {
 export function summonCheck(c, cmd) {
   const s = find(c, cmd.uid);
   const x = c.rules.creatures.get(s.id);
+  if (x.noCheck) c.no('no-check', `«${x.n}» проверок не делает: только спасброски`);
   const skill = cmd.skill;
   if (skill !== undefined && !(skill in D.SKILLS)) c.no('bad', 'Такого навыка нет');
   const ab = skill !== undefined ? D.SKILLS[skill].ab : cmd.ab;
   if (!D.ABILITIES.includes(ab)) c.no('bad', 'Какая характеристика или навык?');
-  const base = Math.floor(((x.ab?.[ab] ?? 10) - 10) / 2);
+  // скакун Поиска скакуна: Интеллект не ниже 6 (как в листе)
+  const score = s.kind === 'steed' && ab === 'int' ? Math.max(6, x.ab?.int ?? 10) : x.ab?.[ab] ?? 10;
+  const base = Math.floor((score - 10) / 2);
   const mod = skill !== undefined && x.skills?.[skill] !== undefined ? numOf(c, s, x.skills[skill]) + (s.pb ? c.num('pb', ownerOf(s)) : 0) : base;
   const adv = [cmd.adv ?? 0];
   /** @type {string[]} */
@@ -895,7 +899,8 @@ function familiarOrder(c, s, how) {
 export function summonRide(c, cmd) {
   const s = find(c, cmd.uid);
   const x = c.rules.creatures.get(s.id);
-  if (s.kind !== 'steed') c.no('not-steed', `На «${x.n}» верхом не ездят: это не скакун`);
+  // скакун или существо, которое возит хозяина (mount: дрейк с 7 уровня)
+  if (s.kind !== 'steed' && !x.mount) c.no('not-steed', `На «${x.n}» верхом не ездят: это не скакун`);
   if (cmd.off) {
     if (!s.ride) c.no('already', 'Ты и так не верхом');
     delete s.ride;
@@ -1065,7 +1070,8 @@ function dmgType(c, s, d, type) {
 function rollDmg(c, s, a, o) {
   const sub = substOf(c, s);
   // спутник Повелителя зверей: бонус мастерства к урону (к первой части); Пляска смерти: модификатор заклинателя (add)
-  const plus = (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '');
+  // bare — без прибавок (Наполненные удары дрейка: ровно 1к6)
+  const plus = a.bare ? '' : (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '');
   return (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {
     kind: 'dmg', of: a.id, tags: [dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: o.crit,
   }).id);
