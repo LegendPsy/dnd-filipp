@@ -47,13 +47,18 @@ export function heroTop(ctx, o = {}) {
   const right = el('div', 'ch-right');
   const who = btn('ch-who who', () => ctx.grow());
   who.setAttribute('aria-label', `${ctx.hero.who?.name || 'Герой'}, ${s.lvl} уровень: открыть «Уровень»`);
-  who.append(el('div', 'ch-name who-name', ctx.hero.who?.name || 'Герой'), whoLine(ctx));
-  right.append(who, hpPlate(ctx, form));
+  who.append(el('div', 'ch-name who-name', ctx.hero.who?.name || 'Герой'));
+  // строка «уровень · раса · класс» мелко под полосой хитов (Алексей 2026-12-13), нажатие — тоже «Уровень»
+  const sub = btn('ch-subb', () => ctx.grow());
+  sub.append(whoLine(ctx));
+  right.append(who, hpPlate(ctx, form), sub);
   const more = ctx.headExtra?.();
   if (more) right.append(more);
   top.append(pic, right);
-  // имя и строка «уровень · раса · класс» целиком в одну строку: не влезают — чуть уменьшаются
-  fitLabels(right, '.ch-name, .ch-sub', '--who-fit', () => right.clientWidth - 22);
+  // имя целиком между портретом и сердцем, строка героя целиком под полосой: не влезают — чуть уменьшаются
+  const heart = () => /** @type {HTMLElement | null} */ (right.querySelector('.hp-seal'))?.offsetWidth || 0;
+  fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - heart() - 6);
+  fitLabels(right, '.ch-sub', '--sub-fit', () => right.clientWidth - heart() * .55);
   return top;
 }
 
@@ -77,7 +82,8 @@ function acTile(ctx, form) {
 }
 
 /**
- * Хиты одной кнопкой (выбор Алексея 2026-12-13, вариант А): крупное сердце, полоса с числом выходит из-под его середины.
+ * Хиты одной кнопкой (выбор Алексея 2026-12-13, вариант А, затем правка): тонкая полоса с числом, крупное сердце справа
+ * выше полосы, рядом с именем; правый край полосы спрятан под серединой сердца.
  * Нажатие на сердце или полосу — окно хитов. На нуле — ромбы спасбросков от смерти.
  * @param {any} ctx @param {any} form
  */
@@ -100,7 +106,10 @@ function hpPlate(ctx, form) {
     hint = el('span', 'hp-hint');
     hint.append(deathPips(s.death), ' спасбросок от смерти');
   }
-  b.append(el('i', 'hp-seal'), bar);
+  // сердце справа, полоса уходит под его середину (Алексей 2026-12-13: сердце справа и выше, рядом с именем)
+  const line = el('div', 'hp-line');
+  line.append(bar, el('i', 'hp-seal'));
+  b.append(line);
   if (hint) b.append(hint);
   return b;
 }
@@ -170,7 +179,9 @@ export function beingTop(c, onHp) {
   const hv = el('span', 'tile-v');
   hv.append(el('span', 'tile-l', 'Хиты'), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
   bar.append(fill, hv);
-  b.append(el('i', 'hp-seal'), bar);
+  const line = el('div', 'hp-line');
+  line.append(bar, el('i', 'hp-seal'));
+  b.append(line);
   const right = el('div', 'ch-right');
   right.append(b);
   top.append(pic, right);

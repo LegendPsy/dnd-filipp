@@ -35,13 +35,17 @@ export function heroTop(ctx, o = {}) {
     const right = el('div', 'ch-right');
     const who = btn('ch-who who', () => ctx.grow());
     who.setAttribute('aria-label', `${((_c = ctx.hero.who) === null || _c === void 0 ? void 0 : _c.name) || 'Герой'}, ${s.lvl} уровень: открыть «Уровень»`);
-    who.append(el('div', 'ch-name who-name', ((_d = ctx.hero.who) === null || _d === void 0 ? void 0 : _d.name) || 'Герой'), whoLine(ctx));
-    right.append(who, hpPlate(ctx, form));
+    who.append(el('div', 'ch-name who-name', ((_d = ctx.hero.who) === null || _d === void 0 ? void 0 : _d.name) || 'Герой'));
+    const sub = btn('ch-subb', () => ctx.grow());
+    sub.append(whoLine(ctx));
+    right.append(who, hpPlate(ctx, form), sub);
     const more = (_e = ctx.headExtra) === null || _e === void 0 ? void 0 : _e.call(ctx);
     if (more)
         right.append(more);
     top.append(pic, right);
-    fitLabels(right, '.ch-name, .ch-sub', '--who-fit', () => right.clientWidth - 22);
+    const heart = () => { var _a; return ((_a = (right.querySelector('.hp-seal'))) === null || _a === void 0 ? void 0 : _a.offsetWidth) || 0; };
+    fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - heart() - 6);
+    fitLabels(right, '.ch-sub', '--sub-fit', () => right.clientWidth - heart() * .55);
     return top;
 }
 function acTile(ctx, form) {
@@ -82,7 +86,9 @@ function hpPlate(ctx, form) {
         hint = el('span', 'hp-hint');
         hint.append(deathPips(s.death), ' спасбросок от смерти');
     }
-    b.append(el('i', 'hp-seal'), bar);
+    const line = el('div', 'hp-line');
+    line.append(bar, el('i', 'hp-seal'));
+    b.append(line);
     if (hint)
         b.append(hint);
     return b;
@@ -152,7 +158,9 @@ export function beingTop(c, onHp) {
     const hv = el('span', 'tile-v');
     hv.append(el('span', 'tile-l', 'Хиты'), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
     bar.append(fill, hv);
-    b.append(el('i', 'hp-seal'), bar);
+    const line = el('div', 'hp-line');
+    line.append(bar, el('i', 'hp-seal'));
+    b.append(line);
     const right = el('div', 'ch-right');
     right.append(b);
     top.append(pic, right);
