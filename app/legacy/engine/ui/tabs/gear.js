@@ -301,6 +301,11 @@ function heldBlock(ctx, it, run, named, again = () => { }) {
     const atk = attackLine(ctx, it);
     if (atk)
         blk.append(el('p', 'drawer-text gr-atk', atk[0].toUpperCase() + atk.slice(1)));
+    const row = (ctx.sheet.attacks || []).find((a) => a.uid === it.uid);
+    if ((row === null || row === void 0 ? void 0 : row.hand) === 'off')
+        blk.append(el('p', 'drawer-text gr-twf', `Бой двумя оружиями: после атаки основной рукой этим оружием можно ударить бонусным действием${row.offNoMod ? ', к урону без прибавки характеристики' : ''}.`));
+    else if (row === null || row === void 0 ? void 0 : row.twfNo)
+        blk.append(el('p', 'drawer-text gr-twf', row.twfNo));
     blk.append(facts(ctx, it, rec));
     if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'focus')
         say(blk, FOCUS_WORDS[rec.focus] || '');
