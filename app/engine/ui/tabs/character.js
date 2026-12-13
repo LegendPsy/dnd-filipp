@@ -7,7 +7,7 @@ import { ABILITY_NAMES, CONDITIONS, LANGS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { icon } from '../icons.js';
 import { signed, plural } from '../words.js';
-import { el, btn, say, rollSheet, fitLabels, heroPic } from './parts.js';
+import { el, btn, say, sayMarked, rollSheet, fitLabels, heroPic } from './parts.js';
 import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
@@ -304,7 +304,7 @@ function acWhy(s) {
 export function resSheet(ctx, id) {
   const r = resList(ctx.sheet, ctx.hero).find((x) => x.id === id);
   if (!r) return;
-  ctx.drawer.show({ title: r.n, sub: r.sub, body: (box) => { say(box, r.text); resFix(ctx, box, id, () => resSheet(ctx, id)); } });
+  ctx.drawer.show({ title: r.n, sub: r.sub, body: (box) => { sayMarked(box, r.text); resFix(ctx, box, id, () => resSheet(ctx, id)); } });
 }
 
 /** Ресурсы на «Персонаже». */
@@ -344,7 +344,7 @@ function restBtn(ctx) {
         const part = el('div', 'rest-kind');
         part.dataset.rest = r.kind;
         part.append(el('h3', 'rest-h', r.n));
-        say(part, r.text);
+        sayMarked(part, r.text);
         const after = (/** @type {any} */ res) => {
           ctx.drawer.hide();
           if (!res.no) ctx.redraw();
