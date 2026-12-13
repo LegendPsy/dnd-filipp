@@ -243,7 +243,8 @@ function roundLine(ctx, ts) {
   if (undone) text = `Отменено: ${undone}`;
   else if (ts) text = `${ts.round ? `Раунд ${ts.round}` : 'Бой начался'} · ${ts.me ? 'ваш ход' : 'ожидание'}`;
   else if (ctx.lastCmd?.t === 'fight.end') text = 'Бой закончен · ↶ вернёт';
-  else text = 'Бой: нажмите «Бой» внизу';
+  // вне боя подписи нет (Алексей 2026-12-13: «просто надо убрать»); бой включается вкладкой «Бой», это сказано в «?»
+  else text = '';
   line.textContent = text;
   if (ts?.me) line.classList.add('is-me');
   return line;

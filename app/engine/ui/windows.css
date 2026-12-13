@@ -63,7 +63,7 @@
 .hero-top .ch-subb .ch-sub { font-size: calc(clamp(9.5px, 2.8vw, 11.5px) * var(--sub-fit, 1)); width: max-content; padding-right: calc(var(--heart) * .55); }
 /* три плитки: значок гравюрой, подпись, число */
 .char > .vit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; min-height: 0; }
-.char > .vit .tile { flex-direction: row !important; align-items: baseline; justify-content: center; text-align: center; gap: 5px; padding: 3px 4px !important; min-height: 30px !important; }
+.char > .vit .tile { flex-direction: row !important; align-items: center; justify-content: center; text-align: center; gap: 5px; padding: 0 4px !important; min-height: 24px !important; height: 26px; }
 .char > .vit .tile-l { font: 500 calc(clamp(8px, 2.35vw, 10px) * var(--tl-fit, 1))/1.05 var(--f-text); white-space: nowrap; }
 .char > .vit .tile-v { justify-content: center; gap: 3px; }
 .char > .vit .tile-v b { font: 700 clamp(14px, 4.2vw, 17px)/1 var(--f-num); }
@@ -302,7 +302,7 @@
 @media (max-height: 700px) and (max-width: 819px) {
   .ch-pic { min-height: 104px; }
   .ch-right { gap: 3px; }
-  .char > .vit .tile { min-height: 34px !important; }
+  .char > .vit .tile { min-height: 24px !important; }
   .ch-name { font-size: clamp(20px, 6vw, 24px); }
   .char .abs { gap: 3px; }
   .char .ab { padding-top: 2px; padding-bottom: 2px; }
@@ -522,9 +522,14 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .hero-top .ch-pic .vit-ac .tile-v b { font-size: clamp(14px, 4.3vw, 17px); }
 /* «Бой» и «Призванные» (правка Алексея 2026-12-13): под шапкой строка в те же две колонки —
    «Действия» узкой кнопкой под портретом, четыре монеты хода под хитами, строка раунда под монетами */
-.fight .ft-under { flex: none; display: grid; grid-template-columns: minmax(92px, 31%) minmax(0, 1fr); gap: 8px; align-items: center; }
-.fight .ft-under .ft-basic { min-height: 40px; padding: 3px 6px; gap: 5px; justify-content: center; }
+.fight .ft-under { flex: none; display: grid; grid-template-columns: minmax(92px, 31%) minmax(0, 1fr); column-gap: 8px; row-gap: 2px; align-items: stretch; }
+.fight .ft-under .ft-coinrow { display: contents; }
+.fight .ft-under .ft-coins { grid-column: 2; grid-row: 1; }
+.fight .ft-under .ft-round { grid-column: 2; grid-row: 2; }
+.fight .ft-under > .ft-basic, .fight .ft-under > .ft-under-gap { grid-column: 1; grid-row: 1; min-height: 0; }
+.fight .ft-under .ft-basic { padding: 3px 6px; gap: 5px; justify-content: center; }
 .fight .ft-under .ft-basic-h, .fight .ft-under .ft-basic-more { display: none; }
 .fight .ft-under .ft-basic-ic { width: 20px; height: 20px; }
 .fight .ft-under .ft-coinrow .ft-coins { width: 100%; }
 .fight .ft-under .ft-gem { width: clamp(36px, 10.5vw, 46px); }
+.fight .ft-round:empty { display: none; }

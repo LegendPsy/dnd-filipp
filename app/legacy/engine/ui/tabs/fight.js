@@ -216,7 +216,7 @@ function roundLine(ctx, ts) {
     else if (((_a = ctx.lastCmd) === null || _a === void 0 ? void 0 : _a.t) === 'fight.end')
         text = 'Бой закончен · ↶ вернёт';
     else
-        text = 'Бой: нажмите «Бой» внизу';
+        text = '';
     line.textContent = text;
     if (ts === null || ts === void 0 ? void 0 : ts.me)
         line.classList.add('is-me');
