@@ -57,11 +57,14 @@ export function rollSheet(ctx, spec) {
                 const b = btn('roll', () => {
                     var _a, _b;
                     const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) && (r.cmd.t === 'roll.check' || r.cmd.t === 'roll.save') ? { insp: true } : {};
-                    const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp });
+                    const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp }, (r2) => shown(r2));
                     if (!res.no && insp.insp) {
                         ctx.ui.insp = false;
                         ctx.redraw();
                     }
+                    shown(res);
+                });
+                const shown = (res) => {
                     const ev = res.events.find((e) => e.t === 'roll');
                     out.replaceChildren();
                     if (res.no) {
@@ -74,7 +77,7 @@ export function rollSheet(ctx, spec) {
                     b.classList.add('is-rolled');
                     if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check')
                         rerollOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
-                });
+                };
                 const n = el('span', 'roll-n');
                 if (r.prof !== undefined)
                     n.append(el('i', 'prof prof-' + String(r.prof).replace('.', '_')));

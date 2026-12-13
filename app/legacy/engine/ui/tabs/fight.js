@@ -1072,14 +1072,17 @@ function deathPart(ctx, box) {
     say(box, 'В начале своего хода бросьте спасбросок от смерти: 10 и больше — успех, меньше — провал. Три успеха — вы стабильны, три провала — смерть. 20 на кубике — встаёте с 1 хитом, 1 — два провала. Урон при 0 хитов — провал, критический — два.');
     const out = el('p', 'ft-note');
     const roll = btn('go', () => {
-        const r = ctx.play({ t: 'roll.death' });
+        const shown = (r) => {
+            ctx.redraw();
+            const e = (r.events || []).find((x) => x.t === 'roll');
+            hpSheet(ctx, ctx.sheet.hp.cur > 0 ? 'hurt' : 'death', { note: e ? `Выпало ${e.total}.` : '' });
+        };
+        const r = ctx.play({ t: 'roll.death' }, shown);
         if (r.no) {
             out.textContent = r.no.n;
             return;
         }
-        ctx.redraw();
-        const e = (r.events || []).find((x) => x.t === 'roll');
-        hpSheet(ctx, ctx.sheet.hp.cur > 0 ? 'hurt' : 'death', { note: e ? `Выпало ${e.total}.` : '' });
+        shown(r);
     });
     roll.textContent = 'Спасбросок от смерти';
     const stab = btn('go go-2', () => {
@@ -1448,7 +1451,7 @@ function hitStep(ctx, flow, a, base) {
         const foe = pickedFoe(ctx);
         const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) ? { insp: true } : {};
         const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}), ...insp };
-        const r = ctx.play(cmd);
+        const r = ctx.play(cmd, (r2) => { var _a; ctx.redraw(); hitResult(ctx, flow, a, base, logOf(ctx, (_a = r2.out.attack) === null || _a === void 0 ? void 0 : _a.roll)); });
         if (r.no) {
             noLine(ctx, out, r.no, redo);
             return;

@@ -10,6 +10,8 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic } from './magic.js';
 import { mountTray } from './tray.js';
+import { boostModel, rollQuery } from './tray-boost.js';
+import { settingsBlock } from './settings.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -52,7 +54,10 @@ export function mountSheet(root, opts) {
     app.append(head, pane, bar);
     root.append(app);
     const drawer = createDrawer(app);
-    const tray = mountTray(app, { history: () => historySheet(ctx) });
+    const tray = mountTray(app, {
+        history: () => historySheet(ctx),
+        boost: { model: (spec) => boostModel(rules, spec), apply: (spec, change) => redoRoll(spec, change) },
+    });
     const tabBtns = {};
     for (const t of TABS) {
         const b = document.createElement('button');
@@ -90,8 +95,10 @@ export function mountSheet(root, opts) {
         get adv() { return adv; },
         drawer,
         setAdv(v) { adv = v; draw(); },
-        play(cmd) {
+        play(cmd, onRedo) {
             var _a;
+            const before = j;
+            const stepsBefore = steps;
             const r = play(j, cmd, rules, { now: Date.now() });
             if (!r.no) {
                 j = r.journal;
@@ -103,8 +110,10 @@ export function mountSheet(root, opts) {
                 (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
                 party === null || party === void 0 ? void 0 : party.touch();
                 magic === null || magic === void 0 ? void 0 : magic.refresh();
-                if (cmd.t !== 'undo')
-                    tray.show(r.events || []);
+                if (cmd.t !== 'undo') {
+                    const spec = rollQuery(cmd, sheet) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
+                    tray.show(r.events || [], spec);
+                }
             }
             return r;
         },
@@ -177,6 +186,48 @@ export function mountSheet(root, opts) {
         else
             drawSoon(pane, t.n);
     }
+    function redoRoll(spec, change) {
+        var _a;
+        if (j !== spec.after)
+            return { no: { n: 'Бросок уже ушёл' } };
+        let on = spec.on;
+        if (change.add)
+            on = [...on, change.add];
+        if (change.drop)
+            on = on.filter((x) => x.key !== change.drop);
+        const adv = change.adv !== undefined ? change.adv : spec.adv;
+        const now = Date.now();
+        let jj = spec.base;
+        const pre = on.flatMap((x) => x.pre || []);
+        for (const p of pre) {
+            const rr = play(jj, p, rules, { now });
+            if (rr.no)
+                return rr;
+            jj = rr.journal;
+        }
+        const cmd2 = { ...spec.cmd, ...Object.assign({}, ...on.map((x) => x.patch || {})) };
+        if (adv !== undefined) {
+            if (adv)
+                cmd2.adv = adv;
+            else
+                delete cmd2.adv;
+        }
+        const r = play(jj, cmd2, rules, { now });
+        if (r.no)
+            return r;
+        j = r.journal;
+        steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
+        sheet = derive(j.hero, rules);
+        (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
+        party === null || party === void 0 ? void 0 : party.touch();
+        magic === null || magic === void 0 ? void 0 : magic.refresh();
+        tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true });
+        if (spec.onRedo)
+            spec.onRedo(r);
+        else
+            draw();
+        return r;
+    }
     function heroesBtn() {
         const b = document.createElement('button');
         b.type = 'button';
@@ -192,7 +243,7 @@ export function mountSheet(root, opts) {
                     home.className = 'menu-go';
                     home.textContent = 'На главную';
                     home.addEventListener('click', () => { var _a; return (_a = opts.onHome) === null || _a === void 0 ? void 0 : _a.call(opts); });
-                    box.append(home);
+                    box.append(home, settingsBlock());
                     if (!opts.onDelete)
                         return;
                     const del = document.createElement('button');

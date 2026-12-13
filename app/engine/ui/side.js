@@ -202,7 +202,18 @@ export function mountSide(app, ctx) {
     const roll = (name, cmd, b) => {
       const insp = ctx.ui.insp && !ctx.hero.house?.rules?.insp_any && (cmd.t === 'roll.check' || cmd.t === 'roll.save') ? { insp: true } : {};
       const armedBefore = armedRolls(ctx).map((x) => x.id).join();
-      const res = ctx.play({ ...cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp });
+      // в лотке к броску применили умение до броска — бросок прошёл заново, итог показывается той же функцией
+      const shown = shownOf(name, cmd, b, armedBefore, insp);
+      const res = ctx.play({ ...cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp }, (r2) => shown(r2, false));
+      shown(res, true);
+    };
+    /**
+     * Итог броска в шторке (и после повтора из лотка).
+     * @param {string} name @param {any} cmd @param {HTMLElement} b0 @param {string} armedBefore @param {any} insp
+     * @returns {(res: any, first: boolean) => void}
+     */
+    const shownOf = (name, cmd, b0, armedBefore, insp) => (res, first) => {
+      let b = b0;
       // «на следующий бросок» (Поток хаоса, Указание) ушло с этим броском: переключатель и знаки у бросков — заново
       if (!res.no && armedRolls(ctx).map((x) => x.id).join() !== armedBefore) {
         ctx.redraw();
@@ -211,7 +222,7 @@ export function mountSide(app, ctx) {
         b = /** @type {HTMLElement} */ (body.querySelector(`.side-r[data-k="${keyOf(cmd)}"]`) || b);
       }
       if (!res.no) played = true;
-      if (!res.no && insp.insp) ctx.ui.insp = false;
+      if (!res.no && insp.insp && first) ctx.ui.insp = false;
       clearOut();
       for (const x of body.querySelectorAll('.is-rolled')) x.classList.remove('is-rolled');
       if (res.no) { result.append(el('span', 'roll-no', res.no.n)); float.classList.add('is-on'); return; }
