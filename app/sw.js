@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '5f08209b281e';
+const VERSION = 'cd3bd2763c64';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -90,11 +90,11 @@ const FILES = {
  "engine/fx/status.js": "e85905c2064e54b1",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "542ab8fbbdebf1d9",
+ "engine/shell/loadmap.js": "d703b2f584a2ec05",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "84c8ccc1a1e8fd52",
+ "engine/shell/version.js": "f4479589e34eff41",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -122,12 +122,13 @@ const FILES = {
  "engine/ui/prep.js": "5722741a8582b8c3",
  "engine/ui/press.js": "5487a1f4e8eb6117",
  "engine/ui/settings.js": "e4f2777216939954",
- "engine/ui/sheet.css": "bf71755a3946575b",
- "engine/ui/sheet.js": "3ca3c5cb26bdb0df",
+ "engine/ui/sheet.css": "4c8a18f0fe588aa0",
+ "engine/ui/sheet.js": "bb952c4cc02af29b",
  "engine/ui/side.js": "540c44cb69153f55",
  "engine/ui/skin.js": "a50c4e3f539fb1c4",
  "engine/ui/surge.js": "a62a1307beb99c3e",
- "engine/ui/swipe.js": "1c66b2c3b43e92df",
+ "engine/ui/swipe.js": "51ad05a0482ee9f5",
+ "engine/ui/tab-order.js": "bdd5f49f5aeadb7b",
  "engine/ui/tabs/bag.js": "5f62de92f1449e13",
  "engine/ui/tabs/character.js": "2a82345e286db7d7",
  "engine/ui/tabs/charges.js": "3cb5ace1059db933",

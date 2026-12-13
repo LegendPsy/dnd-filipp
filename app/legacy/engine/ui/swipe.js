@@ -142,6 +142,10 @@ export function mountSwipe(app, o) {
     app.addEventListener('touchmove', (e) => {
         if (!track)
             return;
+        if (app.dataset.tabEdit && !drag) {
+            track = false;
+            return;
+        }
         const p = e.touches[0];
         if (!p)
             return;
