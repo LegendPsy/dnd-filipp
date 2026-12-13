@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/fight.js
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS } from '../../format/dict.js';
-import { offers } from '../../core/offers.js';
+import { offers, selfCare } from '../../core/offers.js';
 import { surgeAsk, surgeWords } from '../surge.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -927,15 +927,48 @@ export function hpSheet(ctx, mode, st = {}) {
             box.append(seg);
             if (st.note)
                 box.append(el('p', 'ft-note', st.note));
-            if (st.after)
-                offersBlock(ctx, box, st.after, (n) => hpSheet(ctx, mode, { note: n }));
-            if (mode === 'death')
-                return deathPart(ctx, box);
-            if (mode === 'hurt')
-                return hurtPart(ctx, box, !!st.note);
-            numPart(ctx, box, mode);
+            if (st.surge)
+                box.append(surgeAsk(ctx));
+            if (st.after) {
+                const list = st.after.list.filter((o) => o.can);
+                if (list.length)
+                    offersBlock(ctx, box, { ...st.after, list }, (n) => hpSheet(ctx, mode, { note: n }));
+            }
+            const stack = el('div', 'hp-stack');
+            for (const k of [mode, ...modes.map((x) => x[0]).filter((x) => x !== mode)]) {
+                const pane = el('div', 'hp-pane');
+                pane.dataset.mode = k;
+                if (k !== mode) {
+                    pane.classList.add('hp-ghost');
+                    pane.inert = true;
+                    pane.setAttribute('aria-hidden', 'true');
+                }
+                stack.append(pane);
+                if (k === 'death')
+                    deathPart(ctx, pane);
+                else if (k === 'hurt')
+                    hurtPart(ctx, pane, k === mode && !!st.note);
+                else
+                    numPart(ctx, pane, (k));
+            }
+            box.append(stack);
+            fixHeight(box, stack);
         },
     });
+}
+function fixHeight(box, stack) {
+    const layer = (box.closest('.drawer-layer'));
+    const hidden = !!(layer === null || layer === void 0 ? void 0 : layer.hidden);
+    if (layer && hidden)
+        layer.hidden = false;
+    const h = stack.getBoundingClientRect().height;
+    if (layer && hidden)
+        layer.hidden = true;
+    if (h > 0)
+        stack.style.flexBasis = `${Math.ceil(h)}px`;
+    for (const p of [...stack.children])
+        if (p.classList.contains('hp-ghost'))
+            p.remove();
 }
 export function numField(label) {
     const lab = el('label', 'ft-num');
@@ -977,7 +1010,7 @@ function hurtPart(ctx, box, done) {
     const rawOf = (id) => { var _a; return (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a; };
     const dodgeAct = ctx.sheet.acts.find((a) => { var _a; return a.ok !== false && ((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.hook) === 'half-dmg'; });
     const halfSave = ctx.sheet.acts.some((a) => { var _a; return a.ok !== false && ([]).concat((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.when).includes('half-save'); });
-    hit.list = hit.list.filter((o) => { var _a; return ((_a = rawOf(o.id)) === null || _a === void 0 ? void 0 : _a.hook) !== 'half-dmg'; });
+    hit.list = hit.list.filter((o) => { var _a; return o.can && ((_a = rawOf(o.id)) === null || _a === void 0 ? void 0 : _a.hook) !== 'half-dmg'; });
     if (hit.list.length && !done) {
         const sec = el('div', 'ft-before');
         sec.append(el('h3', 'ft-h3', 'По вам попали? До урона можно ответить'));
@@ -1090,9 +1123,17 @@ function hurtPart(ctx, box, done) {
 function numPart(ctx, box, mode) {
     const { lab, inp } = numField(mode === 'heal' ? 'Сколько вылечили' : 'Сколько временных хитов');
     box.append(lab);
-    if (mode === 'temp')
-        say(box, 'Временные хиты тратятся первыми и не складываются: из двух источников остаётся больший.');
     const out = el('p', 'ft-note');
+    const care = selfCare(ctx.hero, mode, ctx.rules);
+    if (care.length) {
+        box.append(el('h3', 'ft-h3', mode === 'heal' ? 'Или вылечите себя сами' : 'Или дайте их себе сами'));
+        careBlock(ctx, box, care, mode, out);
+    }
+    if (mode === 'temp')
+        box.append(el('p', 'hp-rule', 'Временные хиты тратятся первыми и не складываются: остаётся больший запас.'));
+    const free = el('div', 'hp-free');
+    free.append(hpArt(mode));
+    box.append(free);
     const go = btn('go', () => {
         var _a;
         const n = Number(inp.value);
@@ -1110,8 +1151,126 @@ function numPart(ctx, box, mode) {
         hpSheet(ctx, mode, { note: mode === 'heal' ? `Вылечено ${(_a = r.out.healed) !== null && _a !== void 0 ? _a : n}. Хиты: ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}.` : `Временные хиты: ${ctx.sheet.hp.temp}.` });
     });
     go.textContent = mode === 'heal' ? 'Вылечить' : 'Получить временные хиты';
-    box.append(go, out);
+    const stick = el('div', 'ft-sticky hp-foot');
+    stick.append(go, out);
+    box.append(stick);
 }
+function careBlock(ctx, box, care, mode, out) {
+    var _a, _b;
+    const sec = el('div', 'ft-offers hp-care');
+    for (const x of care) {
+        const card = el('div', 'ft-offer');
+        card.dataset.care = x.id;
+        const t = el('div', 'ft-offer-t');
+        const n = el('b', '');
+        const sign = costSign(x.cost);
+        if (sign)
+            n.append(sign, ' ');
+        n.append(x.n);
+        t.append(n);
+        const what = mode === 'heal' ? `лечение ${dd(x.heal)}` : `временные хиты ${dd(x.thp)}`;
+        const left = x.qty ? `в сумке ${x.qty}` : x.left ? `осталось ${x.left.n} из ${x.left.max}` : '';
+        t.append(el('span', '', [what, left].filter(Boolean).join(' · ')));
+        card.append(t);
+        const btns = el('div', 'hp-care-b');
+        const add = (cmd, label) => {
+            const b = btn('ft-chip ft-chip-go', () => careRun(ctx, x, cmd, mode, out));
+            b.textContent = label;
+            btns.append(b);
+        };
+        if (((_a = x.slots) === null || _a === void 0 ? void 0 : _a.length) > 1)
+            for (const l of x.slots)
+                add({ ...x.cmd, slot: l }, roman(l));
+        else if ((_b = x.slots) === null || _b === void 0 ? void 0 : _b.length)
+            add(x.cmd, `Ячейкой ${roman(x.cmd.slot)}`);
+        else
+            add(x.cmd, x.word || 'Сделать');
+        card.append(btns);
+        sec.append(card);
+    }
+    box.append(sec);
+}
+function careRun(ctx, x, cmd, mode, out) {
+    let swapOk = false;
+    const send = (c) => {
+        var _a, _b, _c, _d;
+        if (!swapOk && concAsk(ctx, out, c, () => { swapOk = true; send(c); }))
+            return;
+        const was = { cur: ctx.sheet.hp.cur, temp: ctx.sheet.hp.temp || 0 };
+        const r = ctx.play(c);
+        if (r.no) {
+            if (r.no.need) {
+                askNeed(ctx, out, r.no, c, send);
+                return;
+            }
+            noLine(ctx, out, r.no, () => hpSheet(ctx, mode));
+            return;
+        }
+        ctx.redraw();
+        const hp = ctx.sheet.hp;
+        let note;
+        if (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.scroll) === null || _b === void 0 ? void 0 : _b.did) === 'failed')
+            note = `${x.n}: проверка не удалась, свиток сгорел впустую.`;
+        else if (mode === 'heal') {
+            const got = hp.cur - was.cur;
+            note = got > 0 ? `${x.n}: +${got} ${plural(got, 'хит', 'хита', 'хитов')}. Хиты: ${hp.cur} из ${hp.max}.` : `${x.n}: сделано. Хиты и так полные: ${hp.cur} из ${hp.max}.`;
+        }
+        else {
+            const now = hp.temp || 0;
+            note = now !== was.temp ? `${x.n}: временные хиты ${now}.` : `${x.n}: сделано. Выпало не больше, чем было: остались прежние ${now}.`;
+        }
+        hpSheet(ctx, mode, { note, surge: !!((_d = (_c = r.out) === null || _c === void 0 ? void 0 : _c.cast) === null || _d === void 0 ? void 0 : _d.surgeAsk) });
+    };
+    send(cmd);
+}
+function hpArt(mode) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', `hp-art hp-art-${mode}`);
+    svg.setAttribute('viewBox', '0 0 200 120');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = mode === 'heal' ? HEAL_ART : TEMP_ART;
+    return svg;
+}
+const HEAL_ART = `
+<defs>
+  <radialGradient id="hpGlowH" cx="50%" cy="58%" r="50%"><stop offset="0" stop-color="#ffe6a8" stop-opacity=".34"/><stop offset=".55" stop-color="#e9d58e" stop-opacity=".1"/><stop offset="1" stop-color="#e9d58e" stop-opacity="0"/></radialGradient>
+  <linearGradient id="hpLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4f0c2"/><stop offset="1" stop-color="#a9c98a"/></linearGradient>
+</defs>
+<ellipse cx="100" cy="70" rx="92" ry="52" fill="url(#hpGlowH)"/>
+<g fill="none" stroke="#d9e7b8" stroke-linecap="round" stroke-opacity=".55">
+  <path d="M100 116 C 99 96, 96 80, 101 62 S 106 34, 100 18" stroke-width="2.2"/>
+</g>
+<g fill="url(#hpLeaf)" fill-opacity=".42" stroke="#eef6d6" stroke-opacity=".5" stroke-width=".8">
+  <path d="M100 92 C 86 92, 72 84, 66 72 C 80 70, 94 78, 100 92 Z"/>
+  <path d="M101 80 C 114 80, 128 72, 134 60 C 120 58, 106 66, 101 80 Z"/>
+  <path d="M101 62 C 90 60, 80 52, 77 42 C 89 42, 98 50, 101 62 Z"/>
+  <path d="M102 48 C 112 46, 120 38, 122 29 C 112 29, 104 37, 102 48 Z"/>
+  <path d="M100 19 C 95 14, 95 7, 100 2 C 105 7, 105 14, 100 19 Z"/>
+</g>
+<g stroke="#f4f9e4" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round">
+  <path d="M98 89 L 72 73"/><path d="M103 78 L 128 61"/><path d="M99 60 L 81 44"/><path d="M104 46 L 119 31"/>
+</g>
+<g fill="#fff3cf" fill-opacity=".55">
+  <circle cx="62" cy="40" r="1.4"/><circle cx="142" cy="44" r="1.1"/><circle cx="128" cy="18" r="1"/><circle cx="74" cy="22" r="0.9"/><circle cx="150" cy="80" r="1.2"/><circle cx="52" cy="86" r="1"/>
+</g>`;
+const TEMP_ART = `
+<defs>
+  <radialGradient id="hpGlowT" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#d8ecff" stop-opacity=".22"/><stop offset=".6" stop-color="#b9d6f2" stop-opacity=".06"/><stop offset="1" stop-color="#b9d6f2" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="100" cy="60" rx="80" ry="54" fill="url(#hpGlowT)"/>
+<g fill="none" stroke="#dcecff" stroke-linecap="round">
+  <circle cx="100" cy="60" r="46" stroke-opacity=".12" stroke-width=".8"/>
+  <circle cx="100" cy="60" r="35" stroke-opacity=".22" stroke-width="1.2" stroke-dasharray="7 6"/>
+  <circle cx="100" cy="60" r="24" stroke-opacity=".3" stroke-width="1"/>
+</g>
+<path d="M100 45 C 109 48, 113 49, 113 55 C 113 64, 107 70, 100 74 C 93 70, 87 64, 87 55 C 87 49, 91 48, 100 45 Z" fill="#e6f2ff" fill-opacity=".14" stroke="#f0f7ff" stroke-opacity=".38" stroke-width=".9"/>
+<path d="M100 51 C 104 55, 106 59, 100 68 C 94 59, 96 55, 100 51 Z" fill="#f6fbff" fill-opacity=".22"/>
+<g fill="#eef6ff" fill-opacity=".35">
+  <circle cx="100" cy="14" r="1.1"/><circle cx="146" cy="60" r="1.1"/><circle cx="100" cy="106" r="1.1"/><circle cx="54" cy="60" r="1.1"/>
+  <circle cx="125" cy="31" r=".8"/><circle cx="125" cy="89" r=".8"/><circle cx="75" cy="89" r=".8"/><circle cx="75" cy="31" r=".8"/>
+</g>`;
 function deathPart(ctx, box) {
     const d = ctx.sheet.death || { ok: 0, fail: 0 };
     box.append(deathPips(d));
