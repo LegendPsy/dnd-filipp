@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'aea499228e48';
+const VERSION = 'e127c596a307';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -87,11 +87,11 @@ const FILES = {
  "engine/fx/status.js": "e85905c2064e54b1",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "a70c7d84191adb7c",
+ "engine/shell/loadmap.js": "9b8aef124af085ca",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "94dc5aa4f53b3d9f",
+ "engine/shell/version.js": "191f9da77a2326bc",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -108,8 +108,8 @@ const FILES = {
  "engine/ui/home.js": "b86a4f77bb37accd",
  "engine/ui/icons.js": "c1e67f9e78c68d78",
  "engine/ui/insp.js": "9a94cfe9b5d711a2",
- "engine/ui/magic.css": "d7ecc90966bd5b9c",
- "engine/ui/magic.js": "584fc515d82c03db",
+ "engine/ui/magic.css": "510b99a1c1a26a16",
+ "engine/ui/magic.js": "1f74bbd3b2080807",
  "engine/ui/open.js": "37f5ba15211ccf56",
  "engine/ui/party.css": "71f344b8f5e6bfc0",
  "engine/ui/party.js": "0727a12787352472",
@@ -118,7 +118,7 @@ const FILES = {
  "engine/ui/press.js": "5487a1f4e8eb6117",
  "engine/ui/sheet.css": "21801ad2aa91e0d1",
  "engine/ui/sheet.js": "7940c83c7a6444b0",
- "engine/ui/side.js": "1dc236b0570ebb3b",
+ "engine/ui/side.js": "c9e48c0258dd1873",
  "engine/ui/skin.js": "a50c4e3f539fb1c4",
  "engine/ui/surge.js": "a62a1307beb99c3e",
  "engine/ui/swipe.js": "099440aafbd94125",
@@ -579,7 +579,7 @@ const FILES = {
  "stand/sheet/druid.js": "bd8a9bbe0649570e",
  "stand/sheet/fixture.js": "b574955c3ea0dc8c",
  "stand/sheet/index.html": "0b7d99b658bc1f72",
- "stand/sheet/main.js": "3093c0aa2ffacd40",
+ "stand/sheet/main.js": "2df4215cc59827e0",
  "stand/sheet/party-fake.js": "c8ce205912bc2f58",
  "stand/sheet/wizard.js": "7abc865667798b36",
  "stand/stand.css": "b538a3d3e1571006",
