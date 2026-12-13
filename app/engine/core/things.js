@@ -233,6 +233,19 @@ export function itemWear(c, cmd) {
   if (cmd.slot === 'shield' && cat !== 'shield' && cat !== undefined) c.no('bad', 'Сюда берут только щит');
   if (c.fight && cmd.slot === 'armor') c.no('fight', 'Доспех надевается минуты: в бою не успеть. Закончи бой', { go: 'fight.end' });
   if (c.fight && cmd.slot === 'shield') c.spend('action');
+  // из стопки (два кинжала) берётся одна штука: остальные остаются в сумке новой строкой и идут во вторую руку
+  if ((it.n ?? 1) > 1) {
+    const bag = c.h.bag;
+    const rest = { ...structuredClone(it), uid: newUid(bag.items.map((/** @type {any} */ x) => x.uid), 'i') };
+    rest.n = it.n - 1;
+    if (rest.n === 1) delete rest.n;
+    delete rest.eq;
+    delete rest.att;
+    delete it.n;
+    bag.items.splice(bag.items.indexOf(it) + 1, 0, rest);
+    c.emit('item.split', { uid: it.uid, to: rest.uid });
+    c.out.rest = rest.uid;
+  }
   const off = c.h.bag.items.filter((/** @type {any} */ x) => x !== it && x.eq !== undefined
     && (clash(cmd.slot).includes(x.eq) || (cmd.slot !== 'worn' && clash(x.eq).includes(cmd.slot))));
   for (const x of off) curseLock(c, x, 'wear');

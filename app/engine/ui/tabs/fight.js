@@ -1067,6 +1067,8 @@ export function noLine(ctx, out, no, again) {
     bag: ['Открыть «Предметы»', () => ctx.go('bag')],
     'rest.long': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
     cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
+    // бой двумя оружиями: сначала атака основной рукой
+    attack: ['Атаковать основной рукой', () => { const m = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.twfMain); if (m) atkSheet(ctx, m); }],
     'form.leave': ['Вернуть свой облик', () => { const r = ctx.play({ t: 'form.leave' }); if (r.no) { out.replaceChildren(el('span', '', r.no.n)); return; } ctx.redraw(); again(); }],
   };
   const g = GO[no.go];
@@ -1094,6 +1096,8 @@ function atkCost(ctx, a) {
   // атака уже оплачена умением (Шквал ударов): без цены хода
   const g = ctx.hero.state?.turn?.used?.grant;
   if (g?.n > 0 && a.kind !== 'spell' && (g.only === 'unarmed' ? a.kind === 'unarmed' : g.only === 'weapon' || (g.only.startsWith('melee') ? a.range === 'melee' : a.range === 'ranged') && (g.only.endsWith('weapon') ? a.kind === 'weapon' : true))) return 'free';
+  // вторая рука в бою двумя оружиями — бонусное действие
+  if (a.kind === 'weapon' && a.hand === 'off') return 'bonus';
   if (a.kind !== 'spell') return 'action';
   return ctx.rules.spells.get(a.with)?.time || 'action';
 }
@@ -1142,8 +1146,32 @@ function atkCard(ctx, a) {
   const h = el('span', 'ft-card-h', held(ctx, a) ? atkLine(a) : 'не в руках');
   b.append(n, h);
   if (!held(ctx, a)) b.classList.add('is-off');
-  if (!costOpen(ctx, cost)) b.classList.add('is-spent');
+  if (!costOpen(ctx, cost) || twfWait(ctx, a)) b.classList.add('is-spent');
   return b;
+}
+
+/** Удар второй рукой ждёт атаки основной рукой (свой ход, действие «Атака» ещё не било лёгким оружием). @param {any} ctx @param {any} a */
+function twfWait(ctx, a) {
+  const t = ctx.hero.state?.turn;
+  return a.kind === 'weapon' && a.hand === 'off' && !!t?.me && !t.used?.twf;
+}
+
+/** Оружие второй руки, которым можно ударить бонусным действием прямо сейчас. @param {any} ctx */
+function twfReady(ctx) {
+  const t = ctx.hero.state?.turn;
+  if (!t?.me || !t.used?.twf || t.used?.bonus) return null;
+  return (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.kind === 'weapon' && a.hand === 'off') || null;
+}
+
+/** Кнопка «Ударить второй рукой» после атаки основной рукой. @param {any} ctx @param {HTMLElement} flow @param {any} a чем били */
+function twfNext(ctx, flow, a) {
+  if (!a?.twfMain) return;
+  const off = twfReady(ctx);
+  if (!off) return;
+  const b = btn('go go-2', () => atkSheet(ctx, off));
+  b.dataset.twf = off.uid;
+  b.textContent = `Ударить второй рукой: ${off.n}`;
+  flow.append(el('p', 'drawer-foot', 'Бонусным действием можно ударить оружием во второй руке.'), b);
 }
 
 /** Все атаки (когда не влезли). */
@@ -1186,6 +1214,7 @@ function atkSheet(ctx, a, mode = {}) {
       if (a.kind === 'weapon') {
         fact('Дальность', a.rng ? `${a.reach ? `${a.reach} футов, метнуть ` : ''}${a.rng[0]}/${a.rng[1]} футов` : `${a.reach || 5} футов`);
         fact('Свойства', (a.props || []).map((/** @type {string} */ p) => PROPS[p] || p).join(', '));
+        if (a.hand === 'off') fact('Вторая рука', `бонусным действием, после атаки основной рукой${a.offNoMod ? '; к урону без прибавки характеристики' : ''}`);
       }
       if (rec) {
         const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
@@ -1203,8 +1232,15 @@ function atkSheet(ctx, a, mode = {}) {
         box.append(out);
         return;
       }
+      if (a.twfNo) box.append(el('p', 'drawer-foot', a.twfNo));
       const flow = el('div', 'ft-flow');
       box.append(flow);
+      if (twfWait(ctx, a) && !mode.opp && !mode.ready) {
+        const out = el('p', 'ft-note');
+        noLine(ctx, out, { n: 'Второй рукой бьют бонусным действием после атаки основной рукой.', go: 'attack' }, () => {});
+        flow.append(out);
+        return;
+      }
       if (a.kind !== 'spell') return hitStep(ctx, flow, a, { with: a.uid || a.with, ...(mode.opp ? { opp: true } : {}), ...(mode.ready ? { ready: true } : {}) });
       spellStep(ctx, flow, a, rec, sp, mode);
     },
@@ -1317,6 +1353,7 @@ function hitResult(ctx, flow, a, base, roll) {
       if (!r.no && r.out.sum?.total) note = `Мимо, но ${auto.map((x) => x.n).join(', ')}: урон ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
     }
     flow.replaceChildren(el('p', 'ft-note', note));
+    if (!base.opp && !base.ready) twfNext(ctx, flow, a);
   });
   miss.textContent = 'Мимо';
   row.append(miss);
@@ -1336,7 +1373,7 @@ function byWords(by) {
 
 /**
  * После попадания: что можно добавить (кары, Скрытая атака, приёмы) и урон одним броском.
- * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number, power?: boolean}} base @param {boolean} crit
+ * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number, power?: boolean, opp?: boolean, ready?: boolean}} base @param {boolean} crit
  */
 function dmgStep(ctx, flow, a, base, crit) {
   flow.replaceChildren();
@@ -1359,6 +1396,7 @@ function dmgStep(ctx, flow, a, base, crit) {
       }
       ctx.redraw();
       dmgResult(ctx, flow, r);
+      if (!base.opp && !base.ready) twfNext(ctx, flow, a);
     };
     send(cmd);
   });
