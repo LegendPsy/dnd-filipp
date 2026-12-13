@@ -160,7 +160,7 @@ for (const ph of PHONES) {
 
 // Поток хаоса (Алексей 2026-12-13: «нажал — а режим не перевёлся на преимущество»): нажатие включает преимущество на
 // следующий бросок — переключатель горит сам, у бросков знак ▲, «Отменить» возвращает использование; бросок тратит его.
-for (const ph of [PHONES[1], PHONES[2]]) {
+for (const ph of [PHONES[0], PHONES[1], PHONES[2]]) {
   test(`шторка бросков: ${ph.name} — Поток хаоса виден на переключателе, отменяется и уходит с броском`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
@@ -199,6 +199,17 @@ for (const ph of [PHONES[1], PHONES[2]]) {
     });
     assert.ok(over <= 1, `первая страница не помещается на ${over} px`);
     await page.screenshot({ path: join(OUT_DIR, `side-tides-${ph.file}.png`) });
+    // длинное название умения не вылезает за рамку кнопки (сжимается, до двух строк)
+    const box = await page.evaluate(() => {
+      const b = /** @type {HTMLElement} */ (document.querySelector('.side-top .mode-b.is-auto'));
+      const t = /** @type {HTMLElement} */ (b.querySelector('.mode-by'));
+      t.textContent = 'Безрассудная атака дикого варвара из долины +2';
+      const r = b.getBoundingClientRect();
+      return [...b.children].map((k) => { const q = k.getBoundingClientRect(); return q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5; });
+    });
+    assert.deepEqual(box, [true, true], 'текст кнопки внутри рамки');
+    assert.ok(await page.evaluate(() => { const n = /** @type {HTMLElement} */ (document.querySelector('.side-top .mode-b.is-auto .mode-n')); return n.scrollWidth <= n.clientWidth + 1; }), 'слово «Преимущество» целиком');
+    await page.screenshot({ path: join(OUT_DIR, `side-tides-long-${ph.file}.png`), clip: { x: 0, y: 0, width: 360, height: 70 } });
     // передумал: выбрал «Обычный» — Поток хаоса снят, использование вернулось
     await page.locator('.side-top .mode-b', { hasText: 'Обычный' }).click();
     await page.waitForFunction(() => !document.querySelector('.side-top .mode-b.is-auto'));

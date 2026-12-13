@@ -231,10 +231,9 @@ export function mountSide(app, ctx) {
             const val = el('b', 'side-r-v', signed(v));
             const m = autoMark(cmd);
             if (m) {
-                const tag = el('i', 'side-r-m' + (m.adv < 0 ? ' is-dis' : ''), m.text);
-                tag.title = m.why;
                 b.dataset.adv = String(m.adv);
-                val.append(tag);
+                if (m.why)
+                    b.title = m.why;
             }
             b.append(nm, val);
             return b;
