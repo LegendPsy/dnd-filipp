@@ -19,7 +19,7 @@
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
-import { openPinned, actLabel, costSign } from './tabs/fight.js';
+import { openPinned, actLabel, costSign, spellLack } from './tabs/fight.js';
 import { resKind, resClass } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
@@ -322,6 +322,8 @@ function spellTile(ctx, x) {
     }
   }
   b.append(h);
+  // нечем наложить — плитка гаснет (Алексей 2026-12-13); нажатие откроет шторку, там «что сделать»
+  if (spellLack(ctx, rec, sp)) b.classList.add('is-spent');
   // знаки — по центру плитки по высоте, даже когда есть вторая строка (Алексей 2026-12-13)
   if (marks.childElementCount) { b.classList.add('has-m'); b.append(marks); }
   const words = [];

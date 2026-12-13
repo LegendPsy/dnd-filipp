@@ -41,3 +41,6 @@
 .fight .ft-gem[aria-pressed="true"] .ft-face { outline: 2.5px solid var(--hl-c, var(--c-gem, #f3d9a4)); outline-offset: 2px; }
 .fight .ft-gem .ft-face { border-radius: 50%; }
 .fight .ft-gem[data-gem="bonus"] { --hl-c: #e9a15c; } .fight .ft-gem[data-gem="reaction"] { --hl-c: #8fc3ea; }
+/* нечем наложить заклинание (нет ячеек нужного круга) — плитка в шторке гаснет, как карточка «Боя» */
+.mg-sp.is-spent { opacity: .5; }
+.fight[data-hl] .ft-card.is-spent:is(:has(.cost-action), :has(.cost-bonus), :has(.cost-reaction)) { opacity: .55; }

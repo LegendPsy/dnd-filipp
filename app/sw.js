@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'ed68bd6003ee';
+const VERSION = '34814c3b3d39';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -90,11 +90,11 @@ const FILES = {
  "engine/fx/status.js": "e85905c2064e54b1",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "2dde14f20f5e6b4a",
+ "engine/shell/loadmap.js": "6518d55184d7036a",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "b4500d101774215c",
+ "engine/shell/version.js": "83eb0e73634a3dd5",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -113,7 +113,7 @@ const FILES = {
  "engine/ui/insp.js": "9a94cfe9b5d711a2",
  "engine/ui/lean-sensor.js": "12b207001c4c8d0d",
  "engine/ui/magic.css": "a0a4d2645ca899df",
- "engine/ui/magic.js": "9725c2375368c78a",
+ "engine/ui/magic.js": "9af505b32ad227d5",
  "engine/ui/marks.js": "a13c492f42a41007",
  "engine/ui/open.js": "37f5ba15211ccf56",
  "engine/ui/party.css": "d7b7ba439c87eaab",
@@ -122,7 +122,7 @@ const FILES = {
  "engine/ui/prep.js": "5722741a8582b8c3",
  "engine/ui/press.js": "5487a1f4e8eb6117",
  "engine/ui/race-signs.js": "16baf909aa1f3a04",
- "engine/ui/res.css": "43527fa612d74d4b",
+ "engine/ui/res.css": "33c5d15f7353fb8b",
  "engine/ui/res.js": "6500f80f87a208cd",
  "engine/ui/settings.js": "e4f2777216939954",
  "engine/ui/sheet.css": "85b7569eb31f7fdf",
@@ -136,7 +136,7 @@ const FILES = {
  "engine/ui/tabs/character.js": "c19ef0998632ebdd",
  "engine/ui/tabs/charges.js": "4ec59d8dc96ffdd7",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
- "engine/ui/tabs/fight.js": "7fef2614f9cd417f",
+ "engine/ui/tabs/fight.js": "9caa921ab6d9e62a",
  "engine/ui/tabs/gear.js": "c2e1d02c7630956a",
  "engine/ui/tabs/parts.js": "0f1e9a004c92cc8a",
  "engine/ui/tabs/summon.js": "b7691111c57dc01a",

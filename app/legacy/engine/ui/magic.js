@@ -3,7 +3,7 @@
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
-import { openPinned, actLabel, costSign } from './tabs/fight.js';
+import { openPinned, actLabel, costSign, spellLack } from './tabs/fight.js';
 import { resKind, resClass } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
@@ -296,6 +296,8 @@ function spellTile(ctx, x) {
         }
     }
     b.append(h);
+    if (spellLack(ctx, rec, sp))
+        b.classList.add('is-spent');
     if (marks.childElementCount) {
         b.classList.add('has-m');
         b.append(marks);
