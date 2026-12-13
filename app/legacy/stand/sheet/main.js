@@ -25,7 +25,7 @@ const root = (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
 const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO });
-const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard });
+const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric });
 const hero = HEROES[q.get('hero') || ''] || ((_a = MORE[q.get('hero') || '']) === null || _a === void 0 ? void 0 : _a.call(MORE)) || FIXTURE.hero;
 function starsDruid() {
     return {
@@ -35,6 +35,16 @@ function starsDruid() {
             lv: Array.from({ length: 6 }, (_, i) => ({ cls: 'druid', hp: i ? 'avg' : 'max', ...(i === 1 ? { sub: 'circle-of-stars' } : {}), picks: {} })),
         },
         state: { hp: { cur: 39, temp: 0 } }, bag: { items: [] },
+    };
+}
+function stormCleric() {
+    return {
+        fmt: 1, id: 'stand-storm', edition: '2014', books: 'all', who: { name: 'Грета' },
+        build: {
+            gen: 'array', base: { str: 14, dex: 10, con: 13, int: 8, wis: 15, cha: 12 }, race: 'human', bg: 'acolyte', picks: {},
+            lv: Array.from({ length: 3 }, (_, i) => ({ cls: 'cleric', hp: i ? 'avg' : 'max', ...(i === 0 ? { sub: 'tempest-domain' } : {}), picks: {} })),
+        },
+        state: { hp: { cur: 24, temp: 0 } }, bag: { items: [] },
     };
 }
 function concWizard() {

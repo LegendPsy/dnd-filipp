@@ -14,9 +14,10 @@ import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
-import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply } from './foes.js';
+import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo } from './foes.js';
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
 import { lastCharge } from './things.js';
+import { retotal, healTo, rollMoved, rollsOf } from './after.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -635,29 +636,161 @@ export const HOOK_RUN = {
       c.out.roll = e.id;
     },
   },
-  // «Разрушительные заклинания»: на кости урона заклинания выпал максимум — ещё одна такая кость к урону (раз в ход)
+  // «Разрушительные заклинания»: на кости урона заклинания выпал максимум — ещё одна такая кость к урону (раз в ход).
+  // Под итогом броска экран присылает броски события (rolls): берётся первый урон заклинания с максимумом на кости
   'spell-bombardment': {
     check(c, _a, opts) {
       const log = c.h.log || [];
+      const hasMax = (/** @type {any} */ x) => x.dice.some((/** @type {any} */ d) => d.v === d.d && !d.add);
+      if (opts.roll === undefined && opts.rolls) {
+        const list = rollsOf(c, opts).filter((x) => x.kind === 'dmg' && c.rules.spells.has(x.of));
+        if (!list.length) c.no('not-this', 'Только к урону заклинания');
+        const top = list.find(hasMax);
+        if (!top) c.no('no-max', 'На костях урона нет максимума: умение не срабатывает. Оно сработает, когда на кости выпадет наибольшее число');
+        opts.roll = top.id;
+      }
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
       if (!e) c.no('need', 'К какому броску урона?', { need: { field: 'roll', n: 'Бросок урона заклинания', from: log.filter((/** @type {any} */ x) => x.kind === 'dmg' && c.rules.spells.has(x.of)).map((/** @type {any} */ x) => x.id) } });
       if (e.kind !== 'dmg' || !c.rules.spells.has(e.of)) c.no('not-this', 'Только к урону заклинания');
-      if (!e.dice.some((/** @type {any} */ x) => x.v === x.d && !x.add)) c.no('no-max', 'На костях урона нет максимума: умение не срабатывает');
+      if (!hasMax(e)) c.no('no-max', 'На костях урона нет максимума: умение не срабатывает. Оно сработает, когда на кости выпадет наибольшее число');
     },
     run(c, _a, opts) {
       const log = c.h.log || [];
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
       const top = e.dice.find((/** @type {any} */ x) => x.v === x.d && !x.add);
       const v = rollDie(top.d, c.src);
+      const was = e.total;
       e.dice.push({ d: top.d, v, add: true });
       e.total += v;
       e.re = (e.re || 0) + 1;
       c.emitRoll(e, true);
       c.h.log = [...log];
       c.out.roll = e.id;
+      c.out.after = rollMoved(c, e, was);
+    },
+  },
+  // «Разрушительный гнев» (жрец Бури): урон нужного вида (условие type: умения) — по максимуму, без броска.
+  // opts.rolls — броски события; меняются все броски этого вида в нём
+  'max-roll': {
+    check(c, a, opts) {
+      if (!opts.rolls && opts.roll === undefined) c.no('after-roll', `«${a.n || a.id}» — сразу после броска урона: нажмите его под итогом броска`);
+      const list = maxable(c, a, opts);
+      if (!list.length) {
+        const types = typesOfIf(a);
+        const fit = rollsOf(c, opts).some((x) => x.kind === 'dmg' && types.includes(x.tags?.[0]));
+        c.no(fit ? 'max' : 'not-this', fit ? 'Урон и так наибольший: менять нечего' : `«${a.n || a.id}» — только к урону: ${types.map((t) => String(D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)] || t).toLowerCase()).join(' или ')}`);
+      }
+    },
+    run(c, a, opts) {
+      const log = c.h.log || [];
+      const moved = [];
+      for (const e of maxable(c, a, opts)) {
+        const was = e.total;
+        e.dice = e.dice.map((/** @type {any} */ x) => (x.v >= x.d ? x : { ...x, v: x.d, was: x.v }));
+        e.max = true;
+        retotal(e);
+        e.re = (e.re || 0) + 1;
+        c.emitRoll(e, true);
+        moved.push(rollMoved(c, e, was));
+      }
+      c.h.log = [...log];
+      c.out.roll = moved[0]?.roll;
+      c.out.after = moved.length === 1 ? moved[0] : { ...moved[0], was: moved.reduce((s, m) => s + m.was, 0), total: moved.reduce((s, m) => s + m.total, 0), foes: moved.flatMap((m) => m.foes || []) };
+    },
+  },
+  // лишняя кость к одному броску урона или лечения заклинания (Спиритическая фокусировка, Мистическое огнестрельное оружие,
+  // Усиленная связь): кость умения (roll) бросает use, здесь она ложится в бросок события; к одному броску — один раз
+  'add-die': {
+    check(c, a, opts) {
+      const kind = afterKind(a);
+      if (!opts.rolls && opts.roll === undefined) c.no('after-roll', `«${a.n || a.id}» — сразу после броска ${kind === 'heal' ? 'лечения' : 'урона'}: нажмите его под итогом броска`);
+      const e = rollsOf(c, opts).find((x) => (kind === 'any' ? x.kind === 'dmg' || x.kind === 'heal' : x.kind === kind));
+      if (!e) c.no('not-this', `«${a.n || a.id}» — к броску ${kind === 'heal' ? 'лечения' : 'урона'} заклинания`);
+      if ((e.adds || []).includes(a.id)) c.no('once', `«${a.n || a.id}» уже прибавлено к этому броску`);
+      opts.roll = e.id;
+    },
+    run(c, a, opts) {
+      const log = c.h.log || [];
+      const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
+      const die = [...log].reverse().find((/** @type {any} */ x) => x.of === a.id && x.kind === 'die');
+      if (!e || !die) return;
+      const was = e.total;
+      e.dice = [...e.dice, ...die.dice.map((/** @type {any} */ x) => ({ ...x, add: true }))];
+      e.mod = (e.mod || 0) + (die.mod || 0);
+      e.adds = [...(e.adds || []), a.id];
+      retotal(e);
+      e.re = (e.re || 0) + 1;
+      c.emitRoll(e, true);
+      c.h.log = [...log];
+      c.out.roll = e.id;
+      c.out.after = { ...rollMoved(c, e, was), add: die.total };
+    },
+  },
+  // лишний урон отдельным броском после урона заклинания (Всплеск мощи, Сокрушительная волна): раз в ход;
+  // цель — та, по которой ушёл урон (одна — сама, несколько — спросить), урон отнимается у неё сам
+  'extra-dmg': {
+    check(c, a, opts) {
+      if (c.fight && (c.st.turn.used?.once || []).includes(a.id)) c.no('once', `«${a.n || a.id}» — раз в ход. В этот ход уже было`);
+      const foes = [...new Set(rollsOf(c, opts).flatMap((x) => (x.to?.foes || []).map((/** @type {any} */ f) => f.id)))].filter((id) => foesOf(c.st).some((f) => f.id === id && !f.down));
+      if (opts.foe === undefined && foes.length > 1) c.no('need', 'По какой цели?', { need: { field: 'foe', n: 'Цель', from: foes } });
+      if (opts.foe === undefined && foes.length === 1) opts.foe = foes[0];
+      if (opts.foe !== undefined && !foesOf(c.st).some((f) => f.id === opts.foe)) c.no('no-foe', 'Такой цели нет');
+      /** @type {any} */ (c).afterMark = (c.h.log || []).length;
+    },
+    run(c, a, opts) {
+      if (c.fight) {
+        /** @type {any} */
+        const u = (c.st.turn.used = c.st.turn.used || {});
+        u.once = [...(u.once || []), a.id];
+      }
+      const log = c.h.log || [];
+      const mine = log.slice(/** @type {any} */ (c).afterMark ?? 0).filter((/** @type {any} */ x) => x.of === a.id && x.kind === 'dmg');
+      /** @type {Record<string, number>} */
+      const by = {};
+      for (const x of mine) by[x.tags?.[0] ?? 'none'] = (by[x.tags?.[0] ?? 'none'] || 0) + x.total;
+      /** @type {any} */
+      const out = { extra: mine.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.total, 0), by };
+      if (opts.foe !== undefined && out.extra) {
+        delete c.out.hurt;
+        out.foes = [hurtFoe(c, opts.foe, by)];
+        markTo(c, mine.map((/** @type {any} */ x) => x.id), [{ id: opts.foe }]);
+      }
+      c.out.after = out;
+    },
+  },
+  // «Мрачная жатва» (школа Некромантии): заклинание 1 круга и выше убило существо — хиты 2 × круг, некромантия — 3 × круг
+  'grim-harvest': {
+    check(c, a, opts) {
+      if (!Number.isInteger(opts.lvl) || opts.lvl < 1 || !opts.spell) c.no('after-roll', `«${a.n || a.id}» — после урона заклинанием 1 круга и выше: нажмите её под итогом броска`);
+    },
+    run(c, _a, opts) {
+      const rec = c.rules.spells.get(opts.spell);
+      const n = (rec?.school === 'necromancy' ? 3 : 2) * opts.lvl;
+      healBy(c, n);
+      c.out.after = { heal: n, healed: c.out.healed ?? 0 };
     },
   },
 };
+
+/** Виды урона из условия умения (type:elec|snd). @param {any} a @returns {string[]} */
+function typesOfIf(a) {
+  const m = String(a.if || '').match(/(?:^|& *)type:([a-z|-]+)/);
+  return m ? m[1].split('|') : [];
+}
+
+/** Броски события, которые «Разрушительный гнев» может сделать наибольшими. @param {Ctx} c @param {any} a @param {any} opts */
+function maxable(c, a, opts) {
+  const types = typesOfIf(a);
+  return rollsOf(c, opts).filter((x) => x.kind === 'dmg' && (!types.length || types.includes(x.tags?.[0])) && x.dice.some((/** @type {any} */ d) => d.v < d.d));
+}
+
+/** К какому броску умение после броска: урону, лечению или любому из двух. @param {any} a @returns {'dmg'|'heal'|'any'} */
+function afterKind(a) {
+  const w = /** @type {string[]} */ ([]).concat(a.when ?? []);
+  const heal = w.includes('heal-roll');
+  const dmg = w.some((x) => x === 'dmg-roll' || x === 'cast-dmg' || x === 'my-dmg');
+  return heal && dmg ? 'any' : heal ? 'heal' : 'dmg';
+}
 
 /**
  * Вариант эффекта на выбор (eff.pick: Улучшение характеристики — какая характеристика). Не выбран — отказ need.
@@ -1023,6 +1156,7 @@ export function cast(c, cmd) {
     rolls.push(e.id);
     if (opts.self) healBy(c, e.total);
     if (allies.length) c.out.allyHeal = allies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
+    healTo(e, opts.self ? c.out.healed ?? 0 : undefined, c.out.allyHeal);
     const back = sum('heal.back');
     if (back && !opts.self) {
       healBy(c, back);
@@ -1661,6 +1795,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
     const all = { ...by };
     for (const [t, v] of Object.entries(c.out.apart?.by || {})) all[t] = (all[t] || 0) + Number(v);
     hurtFoe(c, foe, all);
+    markTo(c, [...ids, ...apart], [{ id: foe }]);
   }
 }
 
@@ -1840,8 +1975,10 @@ export function use(c, cmd) {
     // «не меньше N» (Вызов смерти: 1к8 + Телосложение, минимум 1): кости бросает ядро, предел — после броска
     if (raw.healMin !== undefined && e.total < raw.healMin) e.total = raw.healMin;
     rolls.push(e.id);
-    if (raw.tgt?.self === 'only' || opts.self) healBy(c, e.total);
+    const selfHeal = raw.tgt?.self === 'only' || !!opts.self;
+    if (selfHeal) healBy(c, e.total);
     if (uAllies.length) c.out.allyHeal = uAllies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
+    healTo(e, selfHeal ? c.out.healed ?? 0 : undefined, c.out.allyHeal);
   }
   if (raw.thp) {
     const e = c.dice(raw.thp, { kind: 'thp', of: raw.id, owner, more });
@@ -2090,19 +2227,25 @@ function payText(list) {
  */
 function rerollHeal(c, opts) {
   const log = c.h.log || [];
-  const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
+  // под итогом броска экран присылает броски события (rolls): берётся бросок лечения из них
+  const e = opts.roll !== undefined ? log.find((/** @type {any} */ x) => x.id === opts.roll) : rollsOf(c, opts).find((x) => x.kind === 'heal');
   if (!e || e.kind !== 'heal') c.no('need', 'Какой бросок лечения перебросить?', { need: { field: 'roll', n: 'Бросок лечения', from: log.filter((/** @type {any} */ x) => x.kind === 'heal').map((/** @type {any} */ x) => x.id) } });
+  if (e.re && e.rerolledBy?.includes('heal')) c.no('once', 'Этот бросок лечения уже перебрасывали: второй раз нельзя');
   const idx = Array.isArray(opts.dice) ? opts.dice : e.dice.map((/** @type {any} */ _x, /** @type {number} */ i) => i);
+  if (!idx.length) c.no('nothing', 'Все кости лечения выпали не ниже среднего: перебрасывать нечего');
+  const was = e.total;
   for (const i of idx) {
     const old = e.dice[i];
     if (!old) c.no('bad', 'Такого кубика в броске нет');
     e.dice[i] = { d: old.d, v: rollDie(old.d, c.src), was: old.v };
   }
   e.re = (e.re || 0) + 1;
-  e.total = Math.max(0, e.dice.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.v, 0) + e.mod);
+  e.rerolledBy = [...(e.rerolledBy || []), 'heal'];
+  retotal(e);
   c.emitRoll(e, true);
   c.h.log = [...log];
   c.out.roll = e.id;
+  c.out.after = rollMoved(c, e, was);
 }
 
 /** Условия броска и заклинания: проверяются у самого броска, в «сейчас не подходит» не пишутся. */

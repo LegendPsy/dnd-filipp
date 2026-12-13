@@ -1563,6 +1563,7 @@ function dmgStep(ctx, flow, a, base, crit) {
             }
             ctx.redraw();
             dmgResult(ctx, flow, r);
+            afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
             if (!base.opp && !base.ready)
                 twfNext(ctx, flow, a);
         };
@@ -1805,6 +1806,7 @@ function raysDmg(ctx, flow, base, hits, way) {
     const box = el('div', 'ft-ray-go');
     flow.append(tally, box, out);
     const done = [];
+    const ids = [];
     const by = {};
     let total = 0;
     const pick = () => o.list.filter((x) => chosen.has(x.id)).map((x) => x.cmd);
@@ -1825,6 +1827,7 @@ function raysDmg(ctx, flow, base, hits, way) {
             ctx.redraw();
             for (const e of flow.querySelectorAll('.ft-add-o, .ft-h3, .drawer-foot'))
                 e.remove();
+            ids.push(...(r.out.dmg || []));
             (r.out.rays || []).forEach((x, k) => {
                 done.push({ ...x, i: part[k].i });
                 total += x.total;
@@ -1848,6 +1851,7 @@ function raysDmg(ctx, flow, base, hits, way) {
         box.replaceChildren();
         if (done.length >= hits.length) {
             tally.append(el('p', 'drawer-foot', 'Назовите урон мастеру.'));
+            afterRolls(ctx, tally, dmgEvent(ctx, base, ids));
             reveal(flow);
             return;
         }
@@ -1865,6 +1869,137 @@ function raysDmg(ctx, flow, base, hits, way) {
         reveal(flow);
     };
     show();
+}
+function dmgEvent(ctx, base, ids) {
+    const spell = ctx.rules.spells.has(base.with) ? base.with : undefined;
+    return { t: 'my-dmg', rolls: ids || [], with: base.with, ...(spell ? { spell } : {}), ...(spell && base.slot ? { slot: base.slot } : {}) };
+}
+function castEvents(ctx, r) {
+    var _a;
+    const c = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast;
+    if (!c)
+        return [];
+    const rolls = (c.rolls || []).map((id) => logOf(ctx, id)).filter(Boolean);
+    const more = { spell: c.spell, ...(c.slot ? { slot: c.slot } : {}) };
+    const out = [];
+    const dmg = rolls.filter((x) => x.kind === 'dmg').map((x) => x.id);
+    const heal = rolls.filter((x) => x.kind === 'heal').map((x) => x.id);
+    if (dmg.length)
+        out.push({ t: 'my-dmg', rolls: dmg, ...more });
+    if (heal.length)
+        out.push({ t: 'my-heal', rolls: heal, ...more });
+    return out;
+}
+export function afterRolls(ctx, box, ev) {
+    var _a;
+    if (!((_a = ev.rolls) === null || _a === void 0 ? void 0 : _a.length))
+        return;
+    const sec = el('div', 'ft-offers ft-after');
+    sec.dataset.after = ev.t;
+    box.append(sec);
+    const used = new Set();
+    const draw = (note) => {
+        var _a, _b;
+        sec.replaceChildren();
+        if (note)
+            sec.append(el('p', 'ft-note ft-after-done', note));
+        const list = offers(ctx.hero, ev, ctx.rules).list.filter((x) => { var _a; return !x.auto && !used.has(x.id) && ((_a = x.no) === null || _a === void 0 ? void 0 : _a.code) !== 'max'; });
+        if (!list.length)
+            return;
+        sec.append(el('h3', 'ft-h3', ev.t === 'my-heal' ? 'К этому лечению можно' : 'К этому урону можно'));
+        for (const x of list) {
+            const card = el('div', 'ft-offer');
+            card.dataset.act = x.id;
+            if (!x.can)
+                card.classList.add('is-no');
+            const t = el('div', 'ft-offer-t');
+            const n = el('b', '');
+            const sign = costSign(x.cost);
+            if (sign)
+                n.append(sign, ' ');
+            n.append(x.n);
+            t.append(n);
+            const facts = offerFacts(x);
+            if (facts)
+                t.append(el('span', '', facts));
+            if ((_a = x.ask) === null || _a === void 0 ? void 0 : _a.length)
+                t.append(el('span', 'ft-ask', `Только если ${x.ask.join('; ')}.`));
+            card.append(t);
+            const out = el('div', 'ft-note');
+            if (!x.can && x.no)
+                noLine(ctx, out, x.no, () => draw());
+            else if (x.can && ((_b = x.cmd) === null || _b === void 0 ? void 0 : _b.t)) {
+                const row = el('div', 'ft-types');
+                const go = (label, cmd) => {
+                    const b = btn('ft-chip ft-chip-go', () => send(cmd, x, out));
+                    b.textContent = label;
+                    row.append(b);
+                };
+                if (x.heal) {
+                    go('Себе', { ...x.cmd, opts: { ...(x.cmd.opts || {}), self: true } });
+                    go('Другому', x.cmd);
+                }
+                else
+                    go('Сделать', x.cmd);
+                out.append(row);
+            }
+            card.append(out);
+            sec.append(card);
+        }
+    };
+    const send = (cmd, x, out) => {
+        var _a;
+        const r = ctx.play(cmd);
+        if (r.no) {
+            if (r.no.need) {
+                askNeed(ctx, out, r.no, cmd, (c) => send(c, x, out));
+                return;
+            }
+            noLine(ctx, out, r.no, () => draw());
+            return;
+        }
+        ctx.redraw();
+        used.add(x.id);
+        const a = (_a = r.out) === null || _a === void 0 ? void 0 : _a.after;
+        const big = (box.querySelector('.ft-roll-v'));
+        if (big && (a === null || a === void 0 ? void 0 : a.total) !== undefined && ev.t === 'my-dmg' && /^\d+$/.test(big.textContent || ''))
+            big.textContent = String(Number(big.textContent) + a.total - a.was);
+        draw(afterWords(ctx, x, r, cmd));
+    };
+    draw();
+}
+function afterWords(ctx, x, r, cmd) {
+    var _a, _b, _c, _d, _e;
+    const a = (_a = r.out) === null || _a === void 0 ? void 0 : _a.after;
+    const foeN = (id) => { var _a, _b; return ((_b = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.foes) || []).find((f) => f.id === id)) === null || _b === void 0 ? void 0 : _b.n) || id; };
+    const foes = (list) => (list || []).filter((f) => f.left !== undefined).map((f) => `${foeN(f.foe)}: осталось ${f.left} хитов${f.down ? ', упал' : ''}`).join('; ');
+    const p = [];
+    if ((a === null || a === void 0 ? void 0 : a.total) !== undefined) {
+        p.push(`${x.n}: было ${a.was}, стало ${a.total}${a.add ? ` (+${a.add})` : ''}.`);
+        if (a.self)
+            p.push(a.self > 0 ? `Вам ещё ${a.self} хитов.` : `У вас на ${-a.self} хитов меньше.`);
+        const f = foes(a.foes);
+        if (f)
+            p.push(`${f}.`);
+        else if (a.total !== a.was)
+            p.push('Назовите мастеру новый итог.');
+    }
+    else if ((a === null || a === void 0 ? void 0 : a.extra) !== undefined) {
+        p.push(`${x.n}: ещё ${a.extra} (${byWords(a.by)}).`);
+        const f = foes(a.foes);
+        p.push(f ? `${f}.` : 'Назовите урон мастеру.');
+    }
+    else if ((a === null || a === void 0 ? void 0 : a.heal) !== undefined) {
+        p.push(`${x.n}: вам ${a.healed} хитов.`);
+    }
+    else {
+        const heal = (((_c = (_b = r.out) === null || _b === void 0 ? void 0 : _b.use) === null || _c === void 0 ? void 0 : _c.rolls) || []).map((id) => logOf(ctx, id)).find((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'heal');
+        if (heal)
+            p.push(((_d = cmd.opts) === null || _d === void 0 ? void 0 : _d.self) ? `${x.n}: вам ${(_e = r.out.healed) !== null && _e !== void 0 ? _e : heal.total} хитов.` : `${x.n}: лечение ${heal.total}. Назовите, кого лечите.`);
+        else
+            p.push(`${x.n}: готово.`);
+    }
+    return p.join(' ');
 }
 export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     var _a, _b, _c;
@@ -1935,6 +2070,9 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
             return;
         }
         done(r, cmd);
+        if (!mode.prep)
+            for (const ev of castEvents(ctx, r))
+                afterRolls(ctx, box, ev);
     };
     if (mode.held) {
         add('Выпустить заклинание', { t: 'cast', spell: rec.id, held: true });

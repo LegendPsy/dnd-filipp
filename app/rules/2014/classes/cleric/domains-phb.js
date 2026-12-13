@@ -152,7 +152,7 @@ export const tempestDomain = {
     {
       // бросая урон электричеством или звуком, за канал — максимум вместо броска
       id: 'destructive-wrath', n: 'Божественный канал: Разрушительный гнев', en: 'Channel Divinity: Destructive Wrath',
-      acts: [{ id: 'destructive-wrath', n: 'Разрушительный гнев', cost: 'free', pay: CHANNEL, note: 'урон электричеством или звуком по максимуму, без броска' }],
+      acts: [{ id: 'destructive-wrath', n: 'Разрушительный гнев', cost: 'free', when: 'my-dmg', if: 'type:elec|snd', pay: CHANNEL, hook: 'max-roll', note: 'урон электричеством или звуком по максимуму, без броска' }],
     },
     // нанося урон электричеством Большому или меньшему существу, можно оттолкнуть его на 10 футов
     { id: 'thunderbolt-strike', n: 'Громовой удар', en: 'Thunderbolt Strike', note: 'урон электричеством по Большому или меньшему существу — можно оттолкнуть на 10 футов от себя' },

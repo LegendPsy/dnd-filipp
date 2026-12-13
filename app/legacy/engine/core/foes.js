@@ -166,8 +166,26 @@ export function foeSet(c, cmd) {
         setDown(c, now, true);
 }
 export function hurtFoe(c, id, by, o = {}) {
-    var _a, _b, _c;
     const f = foeGet(c, id);
+    const { n, why } = hurtSum(f, by, o);
+    const out = { foe: f.id, n, ...(why.length ? { res: why } : {}) };
+    if (f.hp) {
+        const cur = Math.max(0, f.hp.cur - n);
+        c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? { ...x, hp: { ...f.hp, cur } } : x));
+        out.left = cur;
+        c.emit('foe.hp', { foe: f.id, n: -n, cur });
+        c.dirty();
+        if (cur <= 0 && !f.down) {
+            setDown(c, (foesOf(c.st).find((x) => x.id === f.id)), false);
+            out.down = true;
+        }
+    }
+    const was = c.out.hurt;
+    c.out.hurt = was && was.foe === f.id ? { ...out, n: was.n + n, ...(was.res || out.res ? { res: [...new Set([...(was.res || []), ...(out.res || [])])] } : {}) } : out;
+    return out;
+}
+export function hurtSum(f, by, o = {}) {
+    var _a, _b, _c;
     let n = 0;
     const why = [];
     for (const [t, v0] of Object.entries(by)) {
@@ -191,20 +209,24 @@ export function hurtFoe(c, id, by, o = {}) {
         }
         n += v;
     }
-    const out = { foe: f.id, n, ...(why.length ? { res: why } : {}) };
-    if (f.hp) {
-        const cur = Math.max(0, f.hp.cur - n);
-        c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? { ...x, hp: { ...f.hp, cur } } : x));
-        out.left = cur;
-        c.emit('foe.hp', { foe: f.id, n: -n, cur });
-        c.dirty();
-        if (cur <= 0 && !f.down) {
-            setDown(c, (foesOf(c.st).find((x) => x.id === f.id)), false);
-            out.down = true;
-        }
+    return { n, why };
+}
+export function foeShift(c, id, d) {
+    const f = foesOf(c.st).find((x) => x.id === id);
+    if (!f)
+        return null;
+    const out = { foe: f.id, n: d };
+    if (!f.hp || !d)
+        return out;
+    const cur = Math.min(f.hp.max, Math.max(0, f.hp.cur - d));
+    c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? { ...x, hp: { ...f.hp, cur } } : x));
+    out.left = cur;
+    c.emit('foe.hp', { foe: f.id, n: -d, cur });
+    c.dirty();
+    if (cur <= 0 && !f.down) {
+        setDown(c, (foesOf(c.st).find((x) => x.id === f.id)), false);
+        out.down = true;
     }
-    const was = c.out.hurt;
-    c.out.hurt = was && was.foe === f.id ? { ...out, n: was.n + n, ...(was.res || out.res ? { res: [...new Set([...(was.res || []), ...(out.res || [])])] } : {}) } : out;
     return out;
 }
 export function foeHurt(c, cmd) {
@@ -455,14 +477,17 @@ export function foesApply(c, rec, plan, rolls) {
     }
     const hits = [];
     if (Object.keys(by).length) {
+        const to = [];
         for (const id of plan.ids) {
             const ok = plan.ok.includes(id);
             if (ok && !rec.save.half)
                 continue;
             delete c.out.hurt;
             hits.push(hurtFoe(c, id, by, { half: ok }));
+            to.push({ id, ...(ok ? { half: true } : {}) });
         }
         delete c.out.hurt;
+        markTo(c, rolls, to);
     }
     const conds = (rec.cond || []).map((x) => (typeof x === 'string' ? x : x.id)).filter((k) => k in D.CONDITIONS);
     if (conds.length) {
@@ -477,6 +502,15 @@ export function foesApply(c, rec, plan, rolls) {
     }
     c.out.foes = { fail: plan.fail, ok: plan.ok, ...(hits.length ? { hurt: hits } : {}), ...(conds.length ? { cond: conds } : {}) };
     c.dirty();
+}
+export function markTo(c, rolls, foes) {
+    if (!foes.length)
+        return;
+    const log = c.h.log || [];
+    const ev = rolls.filter((id) => log.some((x) => x.id === id && x.kind === 'dmg'));
+    for (const e of log)
+        if (ev.includes(e.id))
+            e.to = { ...(e.to || {}), foes, ev };
 }
 export function foesEffGone(c, acts) {
     var _a, _b;

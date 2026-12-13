@@ -22,6 +22,10 @@ export function triggersOf(ev, atk) {
         set.add('check').add('check-or-save');
     if (ev.t === 'fail-save')
         set.add('save').add('check-or-save');
+    if (ev.t === 'my-dmg' && ev.spell)
+        set.add('dmg-roll').add('cast-dmg');
+    if (ev.t === 'my-heal')
+        set.add('heal-roll');
     return set;
 }
 export function whenFits(raw, trig) {

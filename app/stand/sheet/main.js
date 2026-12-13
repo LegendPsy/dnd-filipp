@@ -31,7 +31,7 @@ const tab = q.get('tab') || undefined;
 // ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
 // drake, echo — Наездник на дрейке и Рыцарь эха; иначе тестовый чародей
 const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO });
-const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard });
+const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric });
 const hero = HEROES[q.get('hero') || ''] || MORE[q.get('hero') || '']?.() || FIXTURE.hero;
 
 /** Друидка Круга звёзд 6 уровня (ревизия механик 2026-12-13): режим «Знамение» выбирается в «Отдыхе». */
@@ -43,6 +43,18 @@ function starsDruid() {
       lv: Array.from({ length: 6 }, (_, i) => ({ cls: 'druid', hp: i ? 'avg' : 'max', ...(i === 1 ? { sub: 'circle-of-stars' } : {}), picks: {} })),
     },
     state: { hp: { cur: 39, temp: 0 } }, bag: { items: [] },
+  };
+}
+
+/** Жрица Домена Бури 3 уровня (подсказки после броска, 2026-12-13): «Волна грома» и «Разрушительный гнев» под итогом урона. */
+function stormCleric() {
+  return {
+    fmt: 1, id: 'stand-storm', edition: '2014', books: 'all', who: { name: 'Грета' },
+    build: {
+      gen: 'array', base: { str: 14, dex: 10, con: 13, int: 8, wis: 15, cha: 12 }, race: 'human', bg: 'acolyte', picks: {},
+      lv: Array.from({ length: 3 }, (_, i) => ({ cls: 'cleric', hp: i ? 'avg' : 'max', ...(i === 0 ? { sub: 'tempest-domain' } : {}), picks: {} })),
+    },
+    state: { hp: { cur: 24, temp: 0 } }, bag: { items: [] },
   };
 }
 

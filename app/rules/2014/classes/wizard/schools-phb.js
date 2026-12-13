@@ -187,7 +187,7 @@ export const schoolOfNecromancy = {
     {
       // Раз в ход: убил заклинанием 1+ круга — хиты 2 × круг (3 × круг, если некромантия); не за конструктов и нежить
       id: 'grim-harvest', n: 'Мрачная жатва', en: 'Grim Harvest',
-      acts: [{ id: 'grim-harvest', n: 'Мрачная жатва', cost: 'free', when: 'cast-dmg', note: 'хиты: 2 × круг заклинания (некромантия — 3 × круг); раз в ход, когда заклинание 1+ круга убило существо; не конструкт и не нежить' }],
+      acts: [{ id: 'grim-harvest', n: 'Мрачная жатва', cost: 'free', when: 'cast-dmg', if: 'lvl:1 & target:slain', use: { n: 1, on: 'each-turn' }, hook: 'grim-harvest', note: 'хиты: 2 × круг заклинания (некромантия — 3 × круг); раз в ход, когда заклинание 1+ круга убило существо; не конструкт и не нежить' }],
     },
     savant('necromancy', 'Знаток некромантии', 'Necromancy Savant'),
     {
