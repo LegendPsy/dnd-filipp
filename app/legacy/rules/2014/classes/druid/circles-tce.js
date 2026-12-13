@@ -79,7 +79,7 @@ export const circleOfStars = {
             id: 'starry-form', n: 'Звёздный облик', en: 'Starry Form',
             acts: [
                 starry('archer', 'Лучник', { acts: [{ id: 'starry-archer-shot', n: 'Звёздная стрела', cost: 'bonus', range: 60, atk: 'ranged-spell', dmg: [{ d: STAR_DIE, t: 'rad' }], note: 'первый выстрел — в том же бонусном действии, что и вход в облик' }] }, 'дальнобойная атака заклинанием при входе и каждым следующим бонусным действием'),
-                starry('chalice', 'Чаша', { acts: [{ id: 'starry-chalice-heal', n: 'Чаша звёзд', cost: 'free', when: 'heal-roll', range: 30, tgt: { n: 1 }, heal: STAR_DIE, note: 'когда тратите ячейку на лечащее заклинание' }] }, 'лечащее заклинание ячейкой лечит ещё одно существо в 30 футах'),
+                starry('chalice', 'Чаша', { acts: [{ id: 'starry-chalice-heal', n: 'Чаша звёзд', cost: 'free', when: 'heal-roll', if: 'lvl:1', range: 30, tgt: { n: 1 }, heal: STAR_DIE, note: 'когда тратите ячейку на лечащее заклинание' }] }, 'лечащее заклинание ячейкой лечит ещё одно существо в 30 футах'),
                 starry('dragon', 'Дракон', { mods: [{ k: 'roll.min.check-int', v: 10 }, { k: 'roll.min.check-wis', v: 10 }, { k: 'roll.min.conc', v: 10 }, { k: 'speed.fly', v: 'step(clvl, 2:0, 10:20)' }, { k: 'hover', if: 'act:starry-form-dragon' }] }, 'проверки Инт и Муд и концентрация: 9 и ниже на к20 считаются 10; с 10 уровня полёт 20 футов с парением'),
             ],
             note: 'свои показатели и заклинания остаются; кончается раньше при недееспособности или смерти; яркий свет 10 футов и тусклый ещё 10',
@@ -121,7 +121,8 @@ export const circleOfWildfire = {
         {
             id: 'enhanced-bond', n: 'Усиленная связь', en: 'Enhanced Bond',
             mods: [{ k: 'dmg.dice.spell', v: '1d8', if: 'act:wildfire-spirit & type:fire', once: 'cast' }],
-            note: 'пока дух призван: +1к8 к одному броску урона огнём или лечения заклинанием; заклинание может исходить от духа (к урону огнём кость прибавляется сама, к лечению — словами)',
+            acts: [{ id: 'enhanced-bond-heal', n: 'Усиленная связь: лечение', cost: 'free', when: 'heal-roll', if: 'act:wildfire-spirit', roll: '1d8', hook: 'add-die', note: '+1к8 к одному броску лечения заклинанием, пока дух призван' }],
+            note: 'пока дух призван: +1к8 к одному броску урона огнём или лечения заклинанием; заклинание может исходить от духа (к урону огнём кость прибавляется сама, к лечению — кнопкой под итогом броска)',
         },
         {
             id: 'cauterizing-flames', n: 'Прижигающее пламя', en: 'Cauterizing Flames',

@@ -225,20 +225,7 @@ export function foeSet(c, cmd) {
  */
 export function hurtFoe(c, id, by, o = {}) {
   const f = foeGet(c, id);
-  let n = 0;
-  /** @type {string[]} */
-  const why = [];
-  for (const [t, v0] of Object.entries(by)) {
-    let v = Math.max(0, Math.floor(Number(v0) || 0));
-    // половина от спасброска — раньше сопротивления (PHB гл. 9: сопротивление и уязвимость — после всех прочих изменений)
-    if (o.half) v = Math.floor(v / 2);
-    if (f.imm?.includes(t)) { if (v) why.push(`иммунитет: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); v = 0; }
-    else {
-      if (f.res?.includes(t)) { v = Math.floor(v / 2); why.push(`сопротивление: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); }
-      if (f.vul?.includes(t)) { v *= 2; why.push(`уязвимость: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); }
-    }
-    n += v;
-  }
+  const { n, why } = hurtSum(f, by, o);
   /** @type {{foe:string, n:number, left?:number, down?:boolean, res?:string[]}} */
   const out = { foe: f.id, n, ...(why.length ? { res: why } : {}) };
   if (f.hp) {
@@ -255,6 +242,52 @@ export function hurtFoe(c, id, by, o = {}) {
   // несколько ударов одного шага по той же цели (лучи) — складываются
   const was = c.out.hurt;
   c.out.hurt = was && was.foe === f.id ? { ...out, n: was.n + n, ...(was.res || out.res ? { res: [...new Set([...(was.res || []), ...(out.res || [])])] } : {}) } : out;
+  return out;
+}
+
+/**
+ * Сколько урона по видам дойдёт до цели: половина от спасброска, потом иммунитет, сопротивление, уязвимость.
+ * @param {any} f цель @param {Record<string, number>} by @param {{half?: boolean}} [o] @returns {{n: number, why: string[]}}
+ */
+export function hurtSum(f, by, o = {}) {
+  let n = 0;
+  /** @type {string[]} */
+  const why = [];
+  for (const [t, v0] of Object.entries(by)) {
+    let v = Math.max(0, Math.floor(Number(v0) || 0));
+    // половина от спасброска — раньше сопротивления (PHB гл. 9: сопротивление и уязвимость — после всех прочих изменений)
+    if (o.half) v = Math.floor(v / 2);
+    if (f.imm?.includes(t)) { if (v) why.push(`иммунитет: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); v = 0; }
+    else {
+      if (f.res?.includes(t)) { v = Math.floor(v / 2); why.push(`сопротивление: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); }
+      if (f.vul?.includes(t)) { v *= 2; why.push(`уязвимость: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); }
+    }
+    n += v;
+  }
+  return { n, why };
+}
+
+/**
+ * Урон по цели уже отнят, а бросок потом изменился (Разрушительный гнев, лишняя кость): поправить хиты на разницу d.
+ * Цель с хитами 0 падает; разница вниз хиты возвращает, но поднятую не поднимает (это решает мастер).
+ * @param {Ctx} c @param {string} id @param {number} d насколько больше урона (меньше нуля — меньше)
+ * @returns {{foe:string, n:number, left?:number, down?:boolean} | null}
+ */
+export function foeShift(c, id, d) {
+  const f = foesOf(c.st).find((x) => x.id === id);
+  if (!f) return null;
+  /** @type {{foe:string, n:number, left?:number, down?:boolean}} */
+  const out = { foe: f.id, n: d };
+  if (!f.hp || !d) return out;
+  const cur = Math.min(f.hp.max, Math.max(0, f.hp.cur - d));
+  c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? { ...x, hp: { ...f.hp, cur } } : x));
+  out.left = cur;
+  c.emit('foe.hp', { foe: f.id, n: -d, cur });
+  c.dirty();
+  if (cur <= 0 && !f.down) {
+    setDown(c, /** @type {Foe} */ (foesOf(c.st).find((x) => x.id === f.id)), false);
+    out.down = true;
+  }
   return out;
 }
 
@@ -530,13 +563,18 @@ export function foesApply(c, rec, plan, rolls) {
   /** @type {any[]} */
   const hits = [];
   if (Object.keys(by).length) {
+    /** @type {Array<{id:string, half?:boolean}>} */
+    const to = [];
     for (const id of plan.ids) {
       const ok = plan.ok.includes(id);
       if (ok && !rec.save.half) continue;
       delete c.out.hurt;
       hits.push(hurtFoe(c, id, by, { half: ok }));
+      to.push({ id, ...(ok ? { half: true } : {}) });
     }
     delete c.out.hurt;
+    // броски помнят, по кому ушёл урон: умение после броска (Разрушительный гнев) поправит хиты целей само
+    markTo(c, rolls, to);
   }
   const conds = (rec.cond || []).map((/** @type {any} */ x) => (typeof x === 'string' ? x : x.id)).filter((/** @type {string} */ k) => k in D.CONDITIONS);
   if (conds.length) {
@@ -550,6 +588,17 @@ export function foesApply(c, rec, plan, rolls) {
   }
   c.out.foes = { fail: plan.fail, ok: plan.ok, ...(hits.length ? { hurt: hits } : {}), ...(conds.length ? { cond: conds } : {}) };
   c.dirty();
+}
+
+/**
+ * Записать на брошенный урон, по каким целям он ушёл (to.foes) и какие броски шли вместе (to.ev).
+ * @param {Ctx} c @param {string[]} rolls @param {Array<{id:string, half?:boolean}>} foes
+ */
+export function markTo(c, rolls, foes) {
+  if (!foes.length) return;
+  const log = c.h.log || [];
+  const ev = rolls.filter((id) => log.some((/** @type {any} */ x) => x.id === id && x.kind === 'dmg'));
+  for (const e of log) if (ev.includes(e.id)) e.to = { ...(e.to || {}), foes, ev };
 }
 
 /**

@@ -15,7 +15,7 @@ export const warMagic = {
             id: 'power-surge', n: 'Всплеск мощи', en: 'Power Surge',
             res: [{ id: 'power-surge', n: 'Магические всплески', max: 'max(1, mod.int)', on: 'never' }],
             mods: [{ k: 'back.power-surge.long', v: 1 }, { k: 'back.power-surge.short-empty', v: 1 }],
-            acts: [{ id: 'power-surge', n: 'Всплеск мощи', cost: 'free', when: 'cast-dmg', pay: [{ res: 'power-surge' }], dmg: [{ d: 'clvl / 2', t: 'force' }], note: 'раз в ход, урон заклинанием волшебника' }],
+            acts: [{ id: 'power-surge', n: 'Всплеск мощи', cost: 'free', when: 'cast-dmg', if: 'cls:wizard', pay: [{ res: 'power-surge' }], hook: 'extra-dmg', dmg: [{ d: 'clvl / 2', t: 'force' }], note: 'раз в ход, урон заклинанием волшебника' }],
             note: 'всплеск за успешные «Рассеивание магии» и «Контрзаклинание» — вручную (res.set); после продолжительного отдыха всплеск ровно один',
         },
         { id: 'durable-magic', n: 'Стойкая магия', en: 'Durable Magic', mods: [{ k: 'ac', v: 2, if: 'conc' }, { k: 'save.all', v: 2, if: 'conc' }] },

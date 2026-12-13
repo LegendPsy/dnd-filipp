@@ -7,6 +7,7 @@ import { rulesOf } from './apply.js';
 import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods } from './when.js';
 import { foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
+import { lowDice } from './after.js';
 export function attackRow(sh, st, id) {
     if (!id)
         return null;
@@ -16,21 +17,33 @@ export function attackRow(sh, st, id) {
 }
 export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-twenty']);
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss';
+export const AFTER_ROLLED = (t) => t === 'my-dmg' || t === 'my-heal';
 export function offers(hero, ev, rulesIn) {
     var _a, _b, _c, _d;
     const rules = rulesOf(rulesIn);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
     const sub = base.subst();
-    const row = OWN_ATTACK(ev.t) ? attackRow(sh, base.st, ev.with) : null;
-    const castRec = ev.t === 'cast' && ev.spell ? rules.spells.get(ev.spell) : null;
+    const after = AFTER_ROLLED(ev.t);
+    const row = OWN_ATTACK(ev.t) || (after && !ev.spell) ? attackRow(sh, base.st, ev.with) : null;
+    const castRec = (ev.t === 'cast' || after) && ev.spell ? rules.spells.get(ev.spell) : null;
     const ctx = row ? rowCtx(row) : castRec ? castCtx(castRec, sh, ev) : { atk: ev.atk ? new Set(ev.atk) : undefined, type: ev.type ? [ev.type] : undefined };
+    const rolled = after ? (ev.rolls || []).map((id) => (hero.log || []).find((x) => x.id === id)).filter(Boolean) : [];
+    if (after) {
+        const types = [...new Set(rolled.filter((x) => x.kind === 'dmg').map((x) => { var _a; return (_a = x.tags) === null || _a === void 0 ? void 0 : _a[0]; }).filter(Boolean))];
+        if (ev.t === 'my-dmg')
+            ctx.type = types.length ? types : ctx.type;
+        else {
+            ctx.type = [];
+            ctx.has = new Set(['heal']);
+        }
+    }
     const foe = ev.foe !== undefined && foesOf(base.st).some((x) => x.id === ev.foe) ? ev.foe : undefined;
     if (foe)
         Object.assign(ctx, foeCtx(base.st, foe));
     const nameOf = (id) => { var _a, _b, _c; return ((_a = rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n) || ((_c = (_b = rules.acts.get(id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n) || id; };
     const trig = triggersOf(ev, ctx.atk);
-    if (castRec) {
+    if (castRec && ev.t === 'cast') {
         if (castRec.dmg)
             trig.add('cast-dmg');
         if (castRec.save)
@@ -68,7 +81,9 @@ export function offers(hero, ev, rulesIn) {
         const raw = ((_a = rules.acts.get(view.id)) === null || _a === void 0 ? void 0 : _a.a) || view;
         if (!whenFits(raw, trig))
             continue;
-        if (castRec && (raw.alter || raw.cost === 'auto'))
+        if ((castRec || after) && raw.cost === 'auto')
+            continue;
+        if (ev.t === 'cast' && raw.alter)
             continue;
         if (view.ok === false)
             continue;
@@ -97,6 +112,8 @@ export function offers(hero, ev, rulesIn) {
             opts.foe = foe;
         if (AFTER_ROLL.has(raw.hook) && ev.roll)
             opts.roll = ev.roll;
+        if (after)
+            Object.assign(opts, afterOpts(raw, ev, rolled));
         const paySlot = (raw.pay || []).find((p) => p.slot !== undefined);
         if (paySlot) {
             const sl = free(paySlot.slot === 'any' ? 1 : paySlot.slot);
@@ -106,6 +123,10 @@ export function offers(hero, ev, rulesIn) {
         }
         if (raw.cost === 'auto') {
             o.auto = true;
+        }
+        else if (after && opts.dice && !opts.dice.length) {
+            o.can = false;
+            o.no = { code: 'nothing', n: 'Все кости лечения выпали не ниже среднего: перебрасывать нечего' };
         }
         else if (paySlot && !((_d = o.slots) === null || _d === void 0 ? void 0 : _d.length)) {
             o.can = false;
@@ -119,7 +140,7 @@ export function offers(hero, ev, rulesIn) {
         list.push(o);
     }
     const spellSeen = new Set();
-    for (const s of castRec ? [] : sh.spells) {
+    for (const s of castRec || after ? [] : sh.spells) {
         if (spellSeen.has(s.id))
             continue;
         const rec = rules.spells.get(s.id);
@@ -192,6 +213,21 @@ export function moments(hero, rulesIn) {
     if (zones.length)
         list.push({ t: 'zone', n: 'существо вошло в вашу область или начало в ней ход', names: zones.map((a) => rules.spells.get(a.id).n), zone: zones.map((a) => a.id) });
     return list;
+}
+function afterOpts(raw, ev, rolled) {
+    const o = { rolls: rolled.map((x) => x.id) };
+    if (ev.spell)
+        o.spell = ev.spell;
+    if (ev.slot)
+        o.lvl = ev.slot;
+    if ((raw.alter || []).some((a) => a.k === 'heal.reroll')) {
+        const e = rolled.find((x) => x.kind === 'heal');
+        if (e) {
+            o.roll = e.id;
+            o.dice = lowDice(e);
+        }
+    }
+    return o;
 }
 export function triggerText(t) {
     return D.TRIGGERS[t] || t;

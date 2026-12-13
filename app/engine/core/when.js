@@ -23,7 +23,8 @@ export const ELEMENTAL = ['acid', 'cold', 'fire', 'elec', 'snd'];
  * @property {string} [foe]       цель боя (state.foes), если игрок её назвал: по кому попал (my-hit) или кто бьёт (hit, attacked)
  * @property {string} [roll]      (attack, miss, fail-save, fail-check) бросок к20 из журнала: к нему прибавляют кость (add-to-roll)
  * @property {string} [spell]     (cast) какое заклинание герой только что наложил
- * @property {number} [slot]      (cast) какой ячейкой
+ * @property {number} [slot]      (cast, my-dmg, my-heal) какой ячейкой
+ * @property {string[]} [rolls]   (my-dmg, my-heal) броски урона или лечения в журнале, к которым ищут умения
  */
 
 /** Слова «когда» умения или заклинания списком. @param {any} raw @returns {string[]} */
@@ -47,6 +48,9 @@ export function triggersOf(ev, atk) {
   // провал — это и просто проверка или спасбросок: умения «к любой проверке» (Непревзойдённый навык) тоже к месту
   if (ev.t === 'fail-check') set.add('check').add('check-or-save');
   if (ev.t === 'fail-save') set.add('save').add('check-or-save');
+  // бросок урона уже брошен: своим заклинанием — это и «урон заклинания» (Разрушительные заклинания, Всплеск мощи)
+  if (ev.t === 'my-dmg' && ev.spell) set.add('dmg-roll').add('cast-dmg');
+  if (ev.t === 'my-heal') set.add('heal-roll');
   return set;
 }
 

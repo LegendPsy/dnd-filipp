@@ -145,6 +145,20 @@ export function healAlly(c, id, n) {
   return cur - hp.cur;
 }
 
+/**
+ * Поправить хиты союзника на d (лечение уже легло, а бросок потом изменился: «Усиленное лечение», лишняя кость).
+ * Хиты не записаны или связь живая — ничего. @param {C} c @param {string} id @param {number} d @returns {number} на сколько изменились
+ */
+export function shiftAlly(c, id, d) {
+  const a = alliesOf(c.st).find((x) => x.id === id);
+  if (!a?.hp || a.live || !d) return 0;
+  const hp = a.hp;
+  const cur = Math.min(hp.max, Math.max(0, hp.cur + d));
+  put(c, a.id, (x) => ({ ...x, hp: { ...hp, cur } }));
+  c.emit('ally.hp', { ally: a.id, n: cur - hp.cur, cur });
+  return cur - hp.cur;
+}
+
 /** Временные хиты союзнику: берётся большее (временные хиты не складываются). @param {C} c @param {string} id @param {number} n */
 export function tempAlly(c, id, n) {
   const a = allyGet(c, id);

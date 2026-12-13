@@ -41,7 +41,7 @@ export const divineSoul = {
       id: 'empowered-healing', n: 'Усиленное лечение', en: 'Empowered Healing',
       acts: [{
         id: 'empowered-healing', cost: 'free', when: 'heal-roll', range: 5, use: { n: 1, on: 'each-turn' },
-        pay: [{ res: 'sorcery-points', n: 1 }], alter: [{ k: 'heal.reroll', v: 'any' }],
+        pay: [{ res: 'sorcery-points', n: 1 }], alter: [{ k: 'heal.reroll', v: 'any' }], note: 'перебрасываются кости ниже среднего, новое выпавшее берётся всегда; раз в ход',
       }],
     },
     {

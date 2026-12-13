@@ -143,7 +143,7 @@ export const spirits = {
         { id: 'guiding-whispers', n: 'Направляющий шёпот', en: 'Guiding Whispers', spells: [{ id: 'guidance', how: 'known', cls: BARD }], note: 'у вас «Указание» с дальностью 60 футов' },
         {
             id: 'spiritual-focus', n: 'Спиритическая фокусировка', en: 'Spiritual Focus',
-            acts: [{ id: 'spiritual-focus', n: 'Спиритическая фокусировка', cost: 'free', at: 6, when: ['dmg-roll', 'heal-roll'], if: 'cls:bard', roll: '1d6', note: 'заклинание барда через духовный фокус; выпавшее — к одному броску урона или лечения' }],
+            acts: [{ id: 'spiritual-focus', n: 'Спиритическая фокусировка', cost: 'free', at: 6, when: ['dmg-roll', 'heal-roll'], if: 'cls:bard', roll: '1d6', hook: 'add-die', note: 'заклинание барда через духовный фокус; выпавшее — к одному броску урона или лечения' }],
             note: 'фокус: свеча, хрустальный шар, череп, доска для спиритических сеансов, колода таро',
         },
         {
