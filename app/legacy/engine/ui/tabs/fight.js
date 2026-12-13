@@ -45,7 +45,9 @@ export function mountFight(pane, ctx) {
     const fr = formRow(ctx);
     if (fr)
         main.append(fr);
-    main.append(nowTile(ctx));
+    const now = nowTile(ctx);
+    if (now)
+        main.append(now);
     const side = el('div', 'ft-side');
     const atk = attacksBlock(ctx);
     const more = moreBlock(ctx);
@@ -484,7 +486,7 @@ function foeSheet(ctx, id, note) {
 }
 export function vitRow(ctx) {
     const row = el('div', 'row ft-vit');
-    row.append(hpTile(ctx), acTile(ctx), nowTile(ctx));
+    row.append(hpTile(ctx), acTile(ctx), nowTile(ctx) || el('span', 'ft-now-gap'));
     return row;
 }
 function hpTile(ctx) {
@@ -561,25 +563,79 @@ function actName(ctx, a) {
         return ((_e = BASIC_ACTS.find((x) => x.id === a.id)) === null || _e === void 0 ? void 0 : _e.n) || a.id;
     return ((_f = ctx.sheet.acts.find((x) => x.id === a.id)) === null || _f === void 0 ? void 0 : _f.n) || ((_h = (_g = ctx.rules.acts.get(a.id)) === null || _g === void 0 ? void 0 : _g.a) === null || _h === void 0 ? void 0 : _h.n) || a.id;
 }
+function concRings() {
+    const r = el('span', 'ft-conc-g');
+    r.setAttribute('aria-hidden', 'true');
+    r.innerHTML = '<svg viewBox="0 0 24 24"><circle class="r1" cx="12" cy="12" r="8.5"/><circle class="r2" cx="12" cy="12" r="4.5"/><circle class="r3" cx="12" cy="12" r="1.2"/></svg>';
+    return r;
+}
+function concName(ctx) {
+    const st = ctx.hero.state || {};
+    if (!st.conc)
+        return '';
+    const concAct = (st.act || []).find((a) => a.conc);
+    return actName(ctx, concAct || { id: st.conc.id, src: st.conc.src || 'spell' });
+}
 function nowTile(ctx) {
     const st = ctx.hero.state || {};
     const acts = st.act || [];
     const conds = (st.cond || []).map((c) => CONDITIONS[(c.id)]).filter(Boolean);
-    const b = btn('tile ft-now', () => nowSheet(ctx));
-    b.append(el('span', 'tile-l', st.conc ? 'Концентрация' : 'Действует'));
-    const concAct = acts.find((a) => a.conc);
-    const names = [...(st.conc ? [actName(ctx, concAct || { id: st.conc.id, src: st.conc.src || 'spell' })] : []), ...acts.filter((a) => !a.conc).map((a) => actName(ctx, a)), ...conds];
-    const v = el('span', 'ft-now-v', names.length ? names[0] : 'ничего');
+    const names = [...(st.conc ? [concName(ctx)] : []), ...acts.filter((a) => !a.conc).map((a) => actName(ctx, a)), ...conds];
     if (!names.length)
-        v.classList.add('is-none');
-    b.append(v);
-    if (names.length > 1)
-        b.append(el('span', 'ft-now-h', `и ещё ${names.length - 1}`));
-    if (st.conc)
+        return null;
+    const b = btn('tile ft-now', () => nowSheet(ctx));
+    if (st.conc) {
         b.classList.add('is-conc');
+        b.append(concRings(), el('span', 'ft-now-v', `Держу: ${names[0]}`));
+    }
+    else {
+        b.append(el('span', 'tile-l', 'Действует'), el('span', 'ft-now-v', names[0]));
+    }
+    if (names.length > 1)
+        b.append(el('span', 'ft-now-h', `+${names.length - 1}`));
     if (conds.length)
         b.classList.add('is-cond');
     return b;
+}
+function concStarts(ctx, cmd) {
+    var _a, _b, _c;
+    if (cmd.t === 'cast' && !cmd.held) {
+        const rec = ctx.rules.spells.get(cmd.spell);
+        if (cmd.ready)
+            return `Подготовка: ${(rec === null || rec === void 0 ? void 0 : rec.n) || cmd.spell}`;
+        return (rec === null || rec === void 0 ? void 0 : rec.conc) ? rec.n || cmd.spell : '';
+    }
+    if (cmd.t === 'use') {
+        const raw = (_a = ctx.rules.acts.get(cmd.act)) === null || _a === void 0 ? void 0 : _a.a;
+        return ((_b = raw === null || raw === void 0 ? void 0 : raw.eff) === null || _b === void 0 ? void 0 : _b.conc) ? ((_c = ctx.sheet.acts.find((x) => x.id === cmd.act)) === null || _c === void 0 ? void 0 : _c.n) || raw.n || cmd.act : '';
+    }
+    return '';
+}
+export function concAsk(ctx, out, cmd, go) {
+    var _a;
+    const st = ctx.hero.state || {};
+    const nw = st.conc ? concStarts(ctx, cmd) : '';
+    if (!nw)
+        return false;
+    const old = concName(ctx);
+    out.replaceChildren();
+    const box = el('div', 'ft-conc-ask');
+    const row = (n, h, cls) => {
+        const r = el('div', `ft-conc-row ${cls}`);
+        const t = el('div', 'ft-conc-t');
+        t.append(el('b', '', n), el('span', '', h));
+        r.append(concRings(), t);
+        return r;
+    };
+    box.append(el('b', 'ft-conc-q', 'Сменить концентрацию?'), row(old, 'держите сейчас · закончится', 'is-old'), el('div', 'ft-conc-arrow', '↓'), row(nw, 'новое, тоже с концентрацией', 'is-new'), el('p', 'drawer-foot', `Держать можно только одно. Сделаете «${nw}» — и «${old}» закончится.`));
+    const yes = btn('go', () => { out.replaceChildren(); go(); });
+    yes.textContent = `Сменить на «${nw}»`;
+    const no = btn('go go-2', () => out.replaceChildren());
+    no.textContent = `Оставить «${old}»`;
+    box.append(yes, no);
+    out.append(box);
+    (_a = box.scrollIntoView) === null || _a === void 0 ? void 0 : _a.call(box, { block: 'nearest' });
+    return true;
 }
 function nowSheet(ctx, note) {
     const st = ctx.hero.state || {};
@@ -594,7 +650,7 @@ function nowSheet(ctx, note) {
             if (!acts.length && !(st.cond || []).length)
                 say(box, 'Сейчас на вас ничего не действует. Заклинания с длительностью и состояния появятся здесь.');
             if (st.conc)
-                say(box, 'Концентрация: одно заклинание за раз. Получили урон — лист сам бросит спасбросок Телосложения (Сл 10 или половина урона, если больше). Новое заклинание с концентрацией прервёт старое.');
+                say(box, 'Концентрация: одно заклинание за раз. Получили урон — лист сам бросит спасбросок Телосложения (Сл 10 или половина урона, если больше). Новое заклинание с концентрацией сменит старое: лист сначала спросит.');
             for (const a of acts) {
                 const card = el('div', 'ft-act');
                 const foe = ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.foe) ? (_b = (st.foes || []).find((f) => f.id === a.opts.foe)) === null || _b === void 0 ? void 0 : _b.n : '';
@@ -1768,9 +1824,12 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         go.textContent = label;
         wrap.append(go);
     };
+    let swapOk = false;
     const send = (c1) => {
         var _a, _b, _c, _d, _e;
         const c0 = more ? { ...c1, ...more() } : mode.prep ? { ...c1, ready: mode.prep } : c1;
+        if (!swapOk && concAsk(ctx, out, c0, () => { swapOk = true; send(c1); }))
+            return;
         const c00 = foes.length && ((_a = c0.opts) === null || _a === void 0 ? void 0 : _a.foes) === undefined ? { ...c0, opts: { ...(c0.opts || {}), foes: [...foes] } } : c0;
         const c = by && ((_b = c00.opts) === null || _b === void 0 ? void 0 : _b.by) === undefined ? { ...c00, opts: { ...(c00.opts || {}), by } } : c00;
         const foe = pickedFoe(ctx);
@@ -2022,7 +2081,10 @@ function actSheet(ctx, a, note) {
             if (t === null || t === void 0 ? void 0 : t.up)
                 sayMarked(box, t.up);
             const out = el('div', 'ft-note');
+            let swapOk = false;
             const send = (c) => {
+                if (!swapOk && concAsk(ctx, out, c, () => { swapOk = true; send(c); }))
+                    return;
                 const r = ctx.play(c);
                 if (r.no) {
                     if (r.no.need) {
@@ -2194,6 +2256,9 @@ function basicSheet(ctx, note, open) {
                 }
                 box.append(sec);
             }
+            const add = btn('go go-2', () => othersSheet(ctx, () => nowSheet(ctx)));
+            add.textContent = 'На меня наложили…';
+            box.append(add);
         },
     });
 }

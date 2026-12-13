@@ -66,7 +66,9 @@ export function mountFight(pane, ctx) {
   main.append(pinsRow(ctx, 'ft-pins'));
   const fr = formRow(ctx);
   if (fr) main.append(fr);
-  main.append(nowTile(ctx));
+  // «Действует» — только когда что-то действует (выбор Алексея 2026-12-13, вариант А): пустая строка место не занимает
+  const now = nowTile(ctx);
+  if (now) main.append(now);
   const side = el('div', 'ft-side');
   const atk = attacksBlock(ctx);
   const more = moreBlock(ctx);
@@ -488,7 +490,7 @@ function foeSheet(ctx, id, note) {
 /** Хиты, класс доспеха и «действует сейчас». */
 export function vitRow(ctx) {
   const row = el('div', 'row ft-vit');
-  row.append(hpTile(ctx), acTile(ctx), nowTile(ctx));
+  row.append(hpTile(ctx), acTile(ctx), nowTile(ctx) || el('span', 'ft-now-gap'));
   return row;
 }
 
@@ -560,23 +562,91 @@ function actName(ctx, a) {
   return ctx.sheet.acts.find((/** @type {any} */ x) => x.id === a.id)?.n || ctx.rules.acts.get(a.id)?.a?.n || a.id;
 }
 
-/** Плитка «Действует»: концентрация, эффекты на себе и на целях, состояния. */
+/** Три кольца концентрации, которые медленно дышат (один тихий живой элемент, без мигания). */
+function concRings() {
+  const r = el('span', 'ft-conc-g');
+  r.setAttribute('aria-hidden', 'true');
+  r.innerHTML = '<svg viewBox="0 0 24 24"><circle class="r1" cx="12" cy="12" r="8.5"/><circle class="r2" cx="12" cy="12" r="4.5"/><circle class="r3" cx="12" cy="12" r="1.2"/></svg>';
+  return r;
+}
+
+/** Что держится концентрацией, по-русски. @param {any} ctx */
+function concName(ctx) {
+  const st = ctx.hero.state || {};
+  if (!st.conc) return '';
+  const concAct = (st.act || []).find((/** @type {any} */ a) => a.conc);
+  return actName(ctx, concAct || { id: st.conc.id, src: st.conc.src || 'spell' });
+}
+
+/** Строка «Действует»: концентрация (кольца дышат), эффекты на себе и на целях, состояния.
+ * Ничего не действует — строки нет (null). @returns {HTMLElement | null} */
 function nowTile(ctx) {
   const st = ctx.hero.state || {};
   /** @type {any[]} */
   const acts = st.act || [];
   const conds = (st.cond || []).map((/** @type {any} */ c) => CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)]).filter(Boolean);
+  const names = [...(st.conc ? [concName(ctx)] : []), ...acts.filter((a) => !a.conc).map((a) => actName(ctx, a)), ...conds];
+  if (!names.length) return null;
   const b = btn('tile ft-now', () => nowSheet(ctx));
-  b.append(el('span', 'tile-l', st.conc ? 'Концентрация' : 'Действует'));
-  const concAct = acts.find((a) => a.conc);
-  const names = [...(st.conc ? [actName(ctx, concAct || { id: st.conc.id, src: st.conc.src || 'spell' })] : []), ...acts.filter((a) => !a.conc).map((a) => actName(ctx, a)), ...conds];
-  const v = el('span', 'ft-now-v', names.length ? names[0] : 'ничего');
-  if (!names.length) v.classList.add('is-none');
-  b.append(v);
-  if (names.length > 1) b.append(el('span', 'ft-now-h', `и ещё ${names.length - 1}`));
-  if (st.conc) b.classList.add('is-conc');
+  if (st.conc) {
+    b.classList.add('is-conc');
+    b.append(concRings(), el('span', 'ft-now-v', `Держу: ${names[0]}`));
+  } else {
+    b.append(el('span', 'tile-l', 'Действует'), el('span', 'ft-now-v', names[0]));
+  }
+  if (names.length > 1) b.append(el('span', 'ft-now-h', `+${names.length - 1}`));
   if (conds.length) b.classList.add('is-cond');
   return b;
+}
+
+/** Что начнёт концентрацию эта команда: название или ''. @param {any} ctx @param {any} cmd */
+function concStarts(ctx, cmd) {
+  if (cmd.t === 'cast' && !cmd.held) {
+    const rec = ctx.rules.spells.get(cmd.spell);
+    if (cmd.ready) return `Подготовка: ${rec?.n || cmd.spell}`;
+    return rec?.conc ? rec.n || cmd.spell : '';
+  }
+  if (cmd.t === 'use') {
+    const raw = ctx.rules.acts.get(cmd.act)?.a;
+    return raw?.eff?.conc ? ctx.sheet.acts.find((/** @type {any} */ x) => x.id === cmd.act)?.n || raw.n || cmd.act : '';
+  }
+  return '';
+}
+
+/**
+ * Держать можно одно: если команда начнёт новую концентрацию, а старая держится, — спросить прямо в шторке.
+ * Возвращает true, когда вопрос показан (команду пока не выполнять); «Сменить» вызовет go().
+ * @param {any} ctx @param {HTMLElement} out куда поставить вопрос @param {any} cmd @param {() => void} go
+ */
+export function concAsk(ctx, out, cmd, go) {
+  const st = ctx.hero.state || {};
+  const nw = st.conc ? concStarts(ctx, cmd) : '';
+  if (!nw) return false;
+  const old = concName(ctx);
+  out.replaceChildren();
+  const box = el('div', 'ft-conc-ask');
+  const row = (/** @type {string} */ n, /** @type {string} */ h, /** @type {string} */ cls) => {
+    const r = el('div', `ft-conc-row ${cls}`);
+    const t = el('div', 'ft-conc-t');
+    t.append(el('b', '', n), el('span', '', h));
+    r.append(concRings(), t);
+    return r;
+  };
+  box.append(
+    el('b', 'ft-conc-q', 'Сменить концентрацию?'),
+    row(old, 'держите сейчас · закончится', 'is-old'),
+    el('div', 'ft-conc-arrow', '↓'),
+    row(nw, 'новое, тоже с концентрацией', 'is-new'),
+    el('p', 'drawer-foot', `Держать можно только одно. Сделаете «${nw}» — и «${old}» закончится.`),
+  );
+  const yes = btn('go', () => { out.replaceChildren(); go(); });
+  yes.textContent = `Сменить на «${nw}»`;
+  const no = btn('go go-2', () => out.replaceChildren());
+  no.textContent = `Оставить «${old}»`;
+  box.append(yes, no);
+  out.append(box);
+  box.scrollIntoView?.({ block: 'nearest' });
+  return true;
 }
 
 /** Шторка «Действует»: закончить эффект, прекратить концентрацию, встать, снять состояние. @param {any} ctx @param {string} [note] */
@@ -590,7 +660,7 @@ function nowSheet(ctx, note) {
       /** @type {any[]} */
       const acts = st.act || [];
       if (!acts.length && !(st.cond || []).length) say(box, 'Сейчас на вас ничего не действует. Заклинания с длительностью и состояния появятся здесь.');
-      if (st.conc) say(box, 'Концентрация: одно заклинание за раз. Получили урон — лист сам бросит спасбросок Телосложения (Сл 10 или половина урона, если больше). Новое заклинание с концентрацией прервёт старое.');
+      if (st.conc) say(box, 'Концентрация: одно заклинание за раз. Получили урон — лист сам бросит спасбросок Телосложения (Сл 10 или половина урона, если больше). Новое заклинание с концентрацией сменит старое: лист сначала спросит.');
       for (const a of acts) {
         const card = el('div', 'ft-act');
         const foe = a.opts?.foe ? (st.foes || []).find((/** @type {any} */ f) => f.id === a.opts.foe)?.n : '';
@@ -1732,8 +1802,10 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     go.textContent = label;
     wrap.append(go);
   };
+  let swapOk = false; // смену концентрации уже подтвердили — повторный вопрос ядра не спрашивает снова
   const send = (/** @type {any} */ c1) => {
     const c0 = more ? { ...c1, ...more() } : mode.prep ? { ...c1, ready: mode.prep } : c1;
+    if (!swapOk && concAsk(ctx, out, c0, () => { swapOk = true; send(c1); })) return;
     const c00 = foes.length && c0.opts?.foes === undefined ? { ...c0, opts: { ...(c0.opts || {}), foes: [...foes] } } : c0;
     const c = by && c00.opts?.by === undefined ? { ...c00, opts: { ...(c00.opts || {}), by } } : c00;
     const foe = pickedFoe(ctx);
@@ -1960,7 +2032,9 @@ function actSheet(ctx, a, note) {
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (a.note) say(box, a.note);
       if (t?.up) sayMarked(box, t.up);
       const out = el('div', 'ft-note');
+      let swapOk = false;
       const send = (/** @type {any} */ c) => {
+        if (!swapOk && concAsk(ctx, out, c, () => { swapOk = true; send(c); })) return;
         const r = ctx.play(c);
         if (r.no) {
           if (r.no.need) { askNeed(ctx, out, r.no, c, send); return; }
@@ -2127,6 +2201,10 @@ function basicSheet(ctx, note, open) {
         }
         box.append(sec);
       }
+      // эффект от другого (идея 4): строки «Действует» может не быть, поэтому вход есть и здесь
+      const add = btn('go go-2', () => othersSheet(ctx, () => nowSheet(ctx)));
+      add.textContent = 'На меня наложили…';
+      box.append(add);
     },
   });
 }
