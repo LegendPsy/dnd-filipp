@@ -23,7 +23,17 @@ const root = (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
 const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD });
-const hero = HEROES[q.get('hero') || ''] || (q.get('hero') === 'bigwiz' ? bigWizard() : FIXTURE.hero);
+const hero = HEROES[q.get('hero') || ''] || (q.get('hero') === 'bigwiz' ? bigWizard() : q.get('hero') === 'monk20' ? monk20() : FIXTURE.hero);
+function monk20() {
+    return {
+        fmt: 1, id: 'stand-monk20', edition: '2014', books: 'all', who: { name: 'Сайра' },
+        build: {
+            gen: 'array', base: { str: 10, dex: 15, con: 13, int: 8, wis: 14, cha: 12 }, race: 'tiefling', bg: 'acolyte', picks: {},
+            lv: Array.from({ length: 20 }, (_, i) => ({ cls: 'monk', hp: i ? 'avg' : 'max', ...(i === 2 ? { sub: 'way-of-the-open-hand' } : {}), picks: {} })),
+        },
+        state: {}, bag: { items: [] },
+    };
+}
 function bigWizard() {
     const h = (structuredClone(WIZARD));
     const all = [...rules2014().spells].filter((x) => { var _a; return ((_a = x.lists) === null || _a === void 0 ? void 0 : _a.includes('wizard')) && x.lvl >= 1 && x.lvl <= 2; }).map((x) => x.id);
