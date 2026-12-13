@@ -1092,12 +1092,25 @@ button.mk-cnd {
 .mode-b.is-auto { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 .mode-by { display: block; font: 500 9.5px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
 
-/* Режим, включённый умением (Поток хаоса и т.п.): горит ярко и ровно, чтобы про него не забыть. Без мигания. */
+/* Преимущество зелёное, помеха красная (Алексей: так понятнее). Выбрано рукой — мягко, включено умением — ярко и ровно, без мигания. */
+:root { --adv-ink: #8fe0a0; --adv-bg: rgba(90, 200, 120, .16); --adv-line: rgba(120, 220, 150, .6);
+  --dis-ink: #ff9a8f; --dis-bg: rgba(230, 90, 80, .16); --dis-line: rgba(240, 120, 110, .6); }
+.sheet .mode-b.mode-adv.is-on, .mode-b.mode-adv.is-on { background: var(--adv-bg); color: var(--adv-ink) !important; box-shadow: inset 0 0 0 1px var(--adv-line); }
+.sheet .mode-b.mode-dis.is-on, .mode-b.mode-dis.is-on { background: var(--dis-bg); color: var(--dis-ink) !important; box-shadow: inset 0 0 0 1px var(--dis-line); }
 .sheet .mode-wrap .mode-b.is-auto, .mode-wrap .mode-b.is-auto {
-  background: var(--boost-auto-bg, linear-gradient(180deg, #f6e2b5, #e9c47e));
-  color: var(--boost-auto-ink, #2a2330) !important;
-  font-weight: 700 !important;
-  box-shadow: var(--boost-auto-glow, 0 0 0 1px rgba(255, 236, 190, .9), 0 0 14px rgba(243, 200, 120, .65), 0 0 28px rgba(243, 200, 120, .3));
-  border-radius: 10px;
+  min-width: 0; overflow: hidden; padding: 3px 4px; border-radius: 10px; font-weight: 700 !important;
+  color: #10261a !important; background: linear-gradient(180deg, #a9f0b6, #5fcf7e);
+  box-shadow: 0 0 0 1px rgba(190, 255, 205, .9), 0 0 14px rgba(90, 210, 120, .6), 0 0 26px rgba(90, 210, 120, .28);
 }
-.mode-wrap .mode-b.is-auto .mode-by { color: var(--boost-auto-ink, #2a2330); opacity: .8; font-weight: 600; }
+.sheet .mode-wrap .mode-b.mode-dis.is-auto, .mode-wrap .mode-b.mode-dis.is-auto {
+  color: #2e0f0c !important; background: linear-gradient(180deg, #ffb3a8, #e9695c);
+  box-shadow: 0 0 0 1px rgba(255, 200, 190, .9), 0 0 14px rgba(230, 90, 80, .6), 0 0 26px rgba(230, 90, 80, .28);
+}
+/* слово режима всегда целиком: кнопка — контейнер, шрифт по её ширине (не больше 12 px) */
+.mode-wrap .mode-b.is-auto { container-type: inline-size; padding-left: 2px; padding-right: 2px; }
+.mode-b.is-auto .mode-n { display: block; max-width: 100%; white-space: nowrap; font-size: min(12px, 12.6cqw); letter-spacing: -0.01em; }
+.mode-wrap .mode-b.is-auto .mode-by {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center;
+  font: 600 clamp(8.5px, 2.5vw, 9.5px)/1.1 var(--f-text); color: inherit; opacity: .85;
+}

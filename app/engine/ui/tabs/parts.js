@@ -230,7 +230,7 @@ export function modeRow(ctx, redo, o = {}) {
   };
   // по шкале: хуже — обычно — лучше (образец «Дневника странника»)
   for (const [v, n] of /** @type {[number, string][]} */ ([[-1, 'Помеха'], [0, 'Обычный'], [1, 'Преимущество']])) {
-    const b = btn('mode-b', () => {
+    const b = btn('mode-b' + (v > 0 ? ' mode-adv' : v < 0 ? ' mode-dis' : ''), () => {
       // своё «преимущество на следующий бросок» включено, а выбран другой режим — передумал: снять
       if (auto > 0 && v < 1) drop((a) => a.own && a.adv > 0);
       ctx.setAdv(v);
@@ -245,7 +245,14 @@ export function modeRow(ctx, redo, o = {}) {
     if (on) b.classList.add('is-on');
     if (on && auto === v && v !== 0 && !ctx.adv) {
       b.classList.add('is-auto');
-      if (o.compact) b.append(el('small', 'mode-by', by.map((a) => a.n).join(', ')));
+      if (o.compact) {
+        // длинные или несколько названий: первое целиком (до двух строк), остальные числом
+        const names = by.map((a) => a.n);
+        const tag = el('small', 'mode-by', names[0] + (names.length > 1 ? ` +${names.length - 1}` : ''));
+        tag.title = names.join(', ');
+        b.textContent = '';
+        b.append(el('span', 'mode-n', n), tag);
+      }
     }
     mode.append(b);
   }

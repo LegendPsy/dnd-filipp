@@ -199,7 +199,7 @@ export function modeRow(ctx, redo, o = {}) {
             ctx.redraw();
     };
     for (const [v, n] of ([[-1, 'Помеха'], [0, 'Обычный'], [1, 'Преимущество']])) {
-        const b = btn('mode-b', () => {
+        const b = btn('mode-b' + (v > 0 ? ' mode-adv' : v < 0 ? ' mode-dis' : ''), () => {
             if (auto > 0 && v < 1)
                 drop((a) => a.own && a.adv > 0);
             ctx.setAdv(v);
@@ -214,8 +214,13 @@ export function modeRow(ctx, redo, o = {}) {
             b.classList.add('is-on');
         if (on && auto === v && v !== 0 && !ctx.adv) {
             b.classList.add('is-auto');
-            if (o.compact)
-                b.append(el('small', 'mode-by', by.map((a) => a.n).join(', ')));
+            if (o.compact) {
+                const names = by.map((a) => a.n);
+                const tag = el('small', 'mode-by', names[0] + (names.length > 1 ? ` +${names.length - 1}` : ''));
+                tag.title = names.join(', ');
+                b.textContent = '';
+                b.append(el('span', 'mode-n', n), tag);
+            }
         }
         mode.append(b);
     }
