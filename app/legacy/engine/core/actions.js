@@ -2046,6 +2046,8 @@ export function use(c, cmd) {
             if (opts.self === undefined)
                 o2.self = false;
         }
+        if (basic && (r.id === 'cover-half' || r.id === 'cover-three'))
+            c.st.act = (c.st.act || []).filter((x) => !(x.src === 'basic' && x.id !== r.id && (x.id === 'cover-half' || x.id === 'cover-three')));
         addAct(c, { id: r.id, src: basic ? 'basic' : (view === null || view === void 0 ? void 0 : view.item) ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
     }
     if (sumPlan)
