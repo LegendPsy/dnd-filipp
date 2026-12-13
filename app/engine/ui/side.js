@@ -236,14 +236,10 @@ export function mountSide(app, ctx) {
       if (prof !== undefined) nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
       nm.append(el('span', 'side-r-t', label));
       const val = el('b', 'side-r-v', signed(v));
-      // бросок пойдёт с преимуществом, помехой или костью сам (Ярость, Благословение, Поток хаоса): знак мелко у числа
+      // бросок пойдёт с преимуществом, помехой или костью сам: на кнопке знак не рисуем (Алексей: «грязно»),
+      // ярко горит сам переключатель режима; здесь только пометка для подсказки и проверок
       const m = autoMark(cmd);
-      if (m) {
-        const tag = el('i', 'side-r-m' + (m.adv < 0 ? ' is-dis' : ''), m.text);
-        tag.title = m.why;
-        b.dataset.adv = String(m.adv);
-        val.append(tag);
-      }
+      if (m) { b.dataset.adv = String(m.adv); if (m.why) b.title = m.why; }
       b.append(nm, val);
       return b;
     };
