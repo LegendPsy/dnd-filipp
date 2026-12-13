@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/parts.js
-import { parseMarkup } from '../../../texts/markup.js';
+import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
@@ -19,30 +19,14 @@ export function btn(cls, onTap) {
     return b;
 }
 export function say(box, text) {
-    for (const p of text.split('\n'))
-        box.append(el('p', 'drawer-text', p));
+    for (const t of text.split('\n')) {
+        const p = el('p', 'drawer-text');
+        p.append(markText(t));
+        box.append(p);
+    }
 }
 export function sayMarked(box, text) {
-    var _a;
-    for (const para of text.split('\n')) {
-        const p = el('p', 'drawer-text');
-        const ends = [];
-        for (const piece of parseMarkup(para)) {
-            if (piece.kind === 'text')
-                p.append(piece.text);
-            else if (piece.kind === 'e')
-                ends.push(el('p', 'drawer-text mk-e', piece.text));
-            else {
-                const m = el('span', 'mk-' + piece.kind, piece.text);
-                if (piece.type)
-                    m.dataset.dmg = piece.type;
-                p.append(m);
-            }
-        }
-        if ((_a = p.textContent) === null || _a === void 0 ? void 0 : _a.trim())
-            box.append(p);
-        box.append(...ends);
-    }
+    markInto(box, text);
 }
 export function rollSheet(ctx, spec) {
     var _a, _b;

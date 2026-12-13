@@ -551,3 +551,12 @@
 .skin-diary .tray-sum-v { color: #2c1c10; }
 .skin-diary .tray-sum-d, .skin-diary .tray-sum-n { color: #5e4836; }
 .skin-diary .ic-line { display: none; }
+
+/* разметка важного на пергаменте: те же цвета видов, но тёмными чернилами */
+.skin-diary {
+  --mk-fire: #b4480f; --mk-cold: #2a6f96; --mk-elec: #5a3fb0; --mk-acid: #4f7d12; --mk-poi: #2f7a2a; --mk-snd: #8c3a9c;
+  --mk-necro: #4d5c2e; --mk-rad: #9a6a06; --mk-force: #6a3ab0; --mk-psy: #b0306f; --mk-blunt: #7a5528; --mk-pierce: #3e5f74;
+  --mk-slash: #a3372a; --mk-roll: #8b4a1e; --mk-heal: #2f7d3c;
+  --mk-atk: #8b2a1e; --mk-save: #5a2f8a; --mk-bonus: #b0560f; --mk-react: #1f6a9c;
+  --mk-time: #2b6e62; --mk-place: #6a4e22; --mk-adv: #2f7d2a; --mk-dis: #a3372a; --mk-cond: #5a3f9c;
+}

@@ -1,5 +1,10 @@
 // Шторка снизу: подробности поверх экрана, текущее занятие не сбрасывается.
 // Закрывается нажатием на затемнение, кнопкой «Закрыть» и жестом вниз по самой шторке.
+// Шапка и строки фактов (.tk-facts) получают разметку важного (marks.js); состояние в тексте нажимается
+// и открывает своё правило, «Назад» возвращает прошлую шторку.
+
+import { markHead } from './marks.js';
+import { tipSheet } from './tips.js';
 
 /**
  * @typedef {{ title: string, sub?: string, body: (box: HTMLElement) => void }} DrawerSpec
@@ -44,6 +49,8 @@ export function createDrawer(host) {
   host.append(layer);
 
   let open = false;
+  /** @type {DrawerSpec|null} */
+  let last = null;
   const hide = () => {
     if (!open) return;
     open = false;
@@ -75,15 +82,27 @@ export function createDrawer(host) {
   sheet.addEventListener('pointerup', end);
   sheet.addEventListener('pointercancel', end);
 
-  return {
+  // состояние в тексте: нажатие открывает его правило, «Назад» — прошлую шторку
+  body.addEventListener('click', (e) => {
+    const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip]')) : null;
+    if (!t || !t.dataset.tip) return;
+    const prev = last;
+    tipSheet({ drawer: api }, t.dataset.tip, prev ? () => api.show(prev) : undefined);
+  });
+
+  const api = {
     /** @param {DrawerSpec} spec */
     show(spec) {
+      last = spec;
       title.textContent = spec.title;
       sub.textContent = spec.sub || '';
       sub.hidden = !spec.sub;
+      delete sub.dataset.mk;
       body.replaceChildren();
       body.scrollTop = 0;
       spec.body(body);
+      markHead(sub);
+      body.querySelectorAll('.tk-facts dd').forEach(markHead);
       body.scrollTop = 0;
       layer.hidden = false;
       open = true;
@@ -93,4 +112,5 @@ export function createDrawer(host) {
     hide,
     get open() { return open; },
   };
+  return api;
 }
