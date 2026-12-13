@@ -71,7 +71,7 @@ export const monsterSlayer = {
         },
         {
             id: 'supernatural-defense', n: 'Сверхъестественная защита', en: 'Supernatural Defense',
-            acts: [{ id: 'supernatural-defense', n: 'Сверхъестественная защита', cost: 'free', when: 'save', if: 'act:slayers-prey & foe:slayers-prey', roll: '1d6', note: 'прибавить к каждому спасброску, который заставляет делать цель Добычи убийцы, и к проверке, чтобы вырваться из её захвата' }],
+            acts: [{ id: 'supernatural-defense', n: 'Сверхъестественная защита', hook: 'add-to-roll', cost: 'free', when: 'save', if: 'act:slayers-prey & foe:slayers-prey', roll: '1d6', note: 'прибавить к каждому спасброску, который заставляет делать цель Добычи убийцы, и к проверке, чтобы вырваться из её захвата' }],
         },
         {
             id: 'magic-users-nemesis', n: 'Враг заклинателя', en: "Magic-User's Nemesis",

@@ -210,6 +210,10 @@ export const HOOKS = {
     'harness-divine-power': 'Обуздание божественной силы (жрец, «Котёл Таши»): вернуть одну потраченную ячейку круга не выше половины бонуса мастерства (вверх); opts.slot — какой круг',
     'pact-restore': 'Таинственный мастер (колдун 20 уровня): за минуту вернуть все потраченные ячейки магии договора; раз до продолжительного отдыха',
     'escape-grapple': 'Высвободиться из захвата: Атлетика или Акробатика против Атлетики схватившего; ничья — захват держится',
+    'reroll-fail': 'перебросить проваленный к20 (Упорный, Алмазная душа, Волшебное указание): экран предлагает переброс под броском, сам переброс — reroll {via}',
+    lucky: 'Везунчик: очко удачи — ещё один к20 к своему броску из журнала (opts.roll), берётся лучший',
+    'roll-pass': 'проваленный спасбросок из журнала (opts.roll) становится успешным (Кольцо уклонения, Легендарное сопротивление)',
+    'roll-twenty': 'Удача плута: к20 проваленной проверки из журнала (opts.roll) считается 20; промах становится попаданием',
     contest: 'Захват или толчок: Атлетика против Атлетики или Акробатики цели (opts.vs — её итог, говорит мастер); ничья — не вышло; базовые — вместо одной атаки действия Атака',
 };
 export const CANTRIP_TIERS = [1, 5, 11, 17];
@@ -557,7 +561,7 @@ export const COMMANDS = {
     'item.uncurse': { n: 'проклятие снято', f: { uid: 'str', how: 'str?' } },
     'item.put': { n: 'положить во вместилище или достать', f: { uid: 'str', into: 'str?' } },
     pin: { n: 'закрепить наверху листа', f: { k: 'str', id: 'str', on: 'bool' } },
-    'eff.add': { n: 'на героя наложили эффект', f: { spell: 'id?', n: 'str?', by: 'str?', slot: 'int?' } },
+    'eff.add': { n: 'на героя наложили эффект', f: { spell: 'id?', n: 'str?', by: 'str?', slot: 'int?', way: 'id?' } },
     'money.add': { n: 'деньги', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
     'form.enter': { n: 'принять облик', f: { creature: 'id', via: 'id' } },
     'form.leave': { n: 'вернуть свой облик', f: {} },
@@ -604,7 +608,7 @@ export const COMMANDS = {
     undo: { n: 'отменить последнее действие', f: {} },
 };
 export const EVENTS = {
-    roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?' } },
+    roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?' } },
     'hp.hit': { n: 'получен урон', f: { n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?' } },
     'hp.heal': { n: 'хиты восстановлены', f: { n: 'int' } },
     'hp.temp': { n: 'временные хиты', f: { n: 'int' } },

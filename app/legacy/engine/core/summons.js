@@ -6,6 +6,7 @@ import { makeSubst } from './mods.js';
 import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
+import { endAct } from './life.js';
 const TURN_DEFAULT = 'after-me';
 const ORDER_DEFAULT = 'none';
 const NO_ACT = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'];
@@ -1003,14 +1004,16 @@ function atkAdv(c, s, x, a, cmd) {
         adv.push(-1);
     if (conds.includes('invisible'))
         adv.push(1);
+    let usedAdv = [];
     const melee = String(a.atk).startsWith('melee');
     const foe = cmd.foe !== undefined ? foesOf(c.st).find((f) => f.id === cmd.foe) : null;
     if (cmd.foe !== undefined && !foe)
         c.no('none', 'Такой цели нет на поле боя');
     if (foe) {
-        const fa = foeAdv(c.st, foe.id, { range: melee ? 'melee' : 'ranged' });
+        const fa = foeAdv(c.st, foe.id, { range: melee ? 'melee' : 'ranged' }, c.rules);
         adv.push(...fa.adv);
         why.push(...fa.why);
+        usedAdv = fa.used || [];
     }
     const tags = foe ? ((_b = foeTags(c.st, foe.id)) === null || _b === void 0 ? void 0 : _b.tags) || [] : [];
     for (const t of x.traits || []) {
@@ -1041,7 +1044,7 @@ function atkAdv(c, s, x, a, cmd) {
     }
     const up = adv.some((v) => v > 0);
     const down = adv.some((v) => v < 0);
-    return { how: up && down ? 0 : up ? 1 : down ? -1 : 0, why, ask };
+    return { how: up && down ? 0 : up ? 1 : down ? -1 : 0, why, ask, used: usedAdv };
 }
 export function summonAttack(c, cmd) {
     var _a, _b, _c, _d;
@@ -1090,8 +1093,11 @@ export function summonAttack(c, cmd) {
     if (s.kind === 'familiar')
         delete s.atkOk;
     const hit = numOf(c, s, a.hit) + (s.pb ? c.num('pb', ownerOf(s)) : 0) + (s.add !== undefined ? numOf(c, s, s.add) : 0);
-    const { how, why, ask } = atkAdv(c, s, x, a, cmd);
+    const { how, why, ask, used } = atkAdv(c, s, x, a, cmd);
     const r = rollD20({ adv: how }, c.src);
+    for (const u of used)
+        if ((c.st.act || []).includes(u))
+            endAct(c, u);
     const e = { kind: 'attack', dice: r.dice.map((v) => ({ d: 20, v })), mod: hit, adv: how, crit20: 20, of: a.id, tags: [s.uid] };
     d20Total(e);
     c.logRoll(e);

@@ -546,7 +546,9 @@ export const HOOK_RUN = {
             if (!e || e.nat === undefined)
                 c.no('none', 'Такого броска к20 в журнале нет');
             const when = ([]).concat((_c = a.when) !== null && _c !== void 0 ? _c : []);
-            const fits = (when.includes('fail-save') && e.kind === 'save' && e.ok !== true) || (when.includes('fail-check') && (e.kind === 'check' || e.kind === 'skill') && e.ok !== true)
+            const isCheck = e.kind === 'check' || e.kind === 'skill';
+            const fits = (when.includes('fail-save') && e.kind === 'save' && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
+                || ((when.includes('check') || when.includes('check-or-save')) && isCheck) || ((when.includes('save') || when.includes('check-or-save')) && e.kind === 'save')
                 || ((when.includes('miss') || when.includes('attack')) && e.kind === 'attack') || when.includes('other-roll');
             if (!fits)
                 c.no('not-this', when.includes('fail-save') ? 'Это умение — к проваленному спасброску или промаху атакой' : 'Это умение к такому броску не подходит');
@@ -560,6 +562,84 @@ export const HOOK_RUN = {
             e.mod += (opts.sign === -1 ? -1 : 1) * die.total;
             e.re = (e.re || 0) + 1;
             d20Total(e);
+            c.emitRoll(e, true);
+            c.h.log = [...log];
+            c.out.roll = e.id;
+        },
+    },
+    'reroll-fail': {},
+    lucky: {
+        check(c, _a, opts) {
+            if (opts.roll === undefined)
+                c.no('need', 'К какому броску?', { need: { field: 'roll', n: 'Бросок к20', from: (c.h.log || []).filter((x) => x.nat !== undefined).slice(-3).map((x) => x.id) } });
+            const e = (c.h.log || []).find((x) => x.id === opts.roll);
+            if (!e || e.nat === undefined || !e.dice.length)
+                c.no('none', 'Такого броска к20 в журнале нет');
+        },
+        run(c, _a, opts) {
+            const log = c.h.log || [];
+            const e = log.find((x) => x.id === opts.roll);
+            e.dice.push({ d: 20, v: rollDie(20, c.src) });
+            e.adv = 1;
+            e.luck = true;
+            e.re = (e.re || 0) + 1;
+            d20Total(e);
+            c.emitRoll(e, true);
+            c.h.log = [...log];
+            c.out.roll = e.id;
+        },
+    },
+    'roll-pass': {
+        check(c, a, opts) {
+            if (opts.roll === undefined)
+                return;
+            const e = (c.h.log || []).find((x) => x.id === opts.roll);
+            if (!e || e.nat === undefined)
+                c.no('none', 'Такого броска к20 в журнале нет');
+            if (e.kind !== 'save')
+                c.no('not-this', `«${a.n || a.id}» — только к спасброску`);
+            if (e.ok === true)
+                c.no('not-this', 'Спасбросок и так успешен');
+        },
+        run(c, _a, opts) {
+            if (opts.roll === undefined)
+                return;
+            const log = c.h.log || [];
+            const e = log.find((x) => x.id === opts.roll);
+            e.ok = true;
+            e.pass = true;
+            e.re = (e.re || 0) + 1;
+            c.emitRoll(e, true);
+            c.h.log = [...log];
+            c.out.roll = e.id;
+        },
+    },
+    'roll-twenty': {
+        check(c, _a, opts) {
+            if (opts.roll === undefined)
+                return;
+            const e = (c.h.log || []).find((x) => x.id === opts.roll);
+            if (!e || e.nat === undefined || !e.dice.length)
+                c.no('none', 'Такого броска к20 в журнале нет');
+        },
+        run(c, _a, opts) {
+            if (opts.roll === undefined)
+                return;
+            const log = c.h.log || [];
+            const e = log.find((x) => x.id === opts.roll);
+            e.dice = [{ d: 20, v: 20, was: e.nat }];
+            e.adv = 0;
+            e.re = (e.re || 0) + 1;
+            const crit = e.crit20;
+            if (e.kind !== 'attack')
+                delete e.crit20;
+            d20Total(e);
+            if (e.kind === 'attack') {
+                e.crit = undefined;
+                c.out.hit = true;
+            }
+            if (crit !== undefined)
+                e.crit20 = crit;
             c.emitRoll(e, true);
             c.h.log = [...log];
             c.out.roll = e.id;
@@ -590,6 +670,13 @@ export const HOOK_RUN = {
         },
     },
 };
+export function wayOf(c, rec, way) {
+    const list = rec.eff.pick;
+    if (!list.some((w) => w.id === way)) {
+        c.no('need', `«${rec.n}»: какой вариант?`, { need: { field: 'way', n: 'Вариант', from: list.map((w) => w.id), words: Object.fromEntries(list.map((w) => [w.id, w.n])) } });
+    }
+    return way;
+}
 const SPELL_HOOKS = new Set(['chaos-bolt', 'absorb-elements']);
 function durBySlot(eff, slot) {
     if (!(eff === null || eff === void 0 ? void 0 : eff.durUp))
@@ -602,7 +689,7 @@ function durBySlot(eff, slot) {
     return best;
 }
 export function cast(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25;
     if (cmd.held)
         return castHeld(c, cmd);
     const rules = c.rules;
@@ -885,9 +972,11 @@ export function cast(c, cmd) {
         addAct(c, { id: rec.id, src: 'spell', slot, left: '1 round', opts: { res: [opts.type] } });
         c.out.later = `к первой рукопашной атаке до конца следующего хода +${slot}к6 ${D.DAMAGE[opts.type].toLowerCase()}`;
     }
-    else if (rec.eff || (dur !== 'inst' && durSecs(dur) !== null) || rec.conc) {
+    else if ((rec.eff || (dur !== 'inst' && durSecs(dur) !== null) || rec.conc) && !(((_15 = rec.eff) === null || _15 === void 0 ? void 0 : _15.them) && !opts.self && !conc) && !(((_16 = rec.eff) === null || _16 === void 0 ? void 0 : _16.hit) && !conc)) {
         const a = { id: rec.id, src: 'spell', slot: slot || undefined, left: dur === 'inst' ? undefined : dur, conc: conc || undefined };
         const o2 = {};
+        if (((_17 = rec.eff) === null || _17 === void 0 ? void 0 : _17.pick) && opts.self)
+            (o2).way = wayOf(c, rec, opts.way);
         if (opts.self !== undefined)
             (o2).self = !!opts.self;
         if (entry === null || entry === void 0 ? void 0 : entry.cls)
@@ -971,13 +1060,13 @@ export function cast(c, cmd) {
     const auto = [];
     if (!surge) {
         for (const view of sh.acts) {
-            const raw = (_15 = rules.acts.get(view.id)) === null || _15 === void 0 ? void 0 : _15.a;
-            if (!raw || raw.cost !== 'auto' || !([]).concat((_16 = raw.when) !== null && _16 !== void 0 ? _16 : []).includes('cast') || view.ok === false || !fits(raw.if))
+            const raw = (_18 = rules.acts.get(view.id)) === null || _18 === void 0 ? void 0 : _18.a;
+            if (!raw || raw.cost !== 'auto' || !([]).concat((_19 = raw.when) !== null && _19 !== void 0 ? _19 : []).includes('cast') || view.ok === false || !fits(raw.if))
                 continue;
             c.emit('use', { act: raw.id });
             for (const d of raw.dmg || []) {
-                const t = Array.isArray(d.t) ? (d.t.includes((_17 = opts.type) !== null && _17 !== void 0 ? _17 : oneType) ? ((_18 = opts.type) !== null && _18 !== void 0 ? _18 : oneType) : (_19 = d.t.find((x) => types.includes(x))) !== null && _19 !== void 0 ? _19 : d.t[0]) : c.subst()(d.t);
-                rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: [t], owner: { cls: (_20 = view.src) === null || _20 === void 0 ? void 0 : _20.cls } }).id);
+                const t = Array.isArray(d.t) ? (d.t.includes((_20 = opts.type) !== null && _20 !== void 0 ? _20 : oneType) ? ((_21 = opts.type) !== null && _21 !== void 0 ? _21 : oneType) : (_22 = d.t.find((x) => types.includes(x))) !== null && _22 !== void 0 ? _22 : d.t[0]) : c.subst()(d.t);
+                rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: [t], owner: { cls: (_23 = view.src) === null || _23 === void 0 ? void 0 : _23.cls } }).id);
             }
             auto.push(raw.id);
         }
@@ -989,14 +1078,14 @@ export function cast(c, cmd) {
         endOn(c, 'cast-save');
     if (rec.dmg && !rec.atk)
         endOn(c, 'cast-dmg');
-    const out = { spell: rec.id, slot, via, rolls, alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry === null || entry === void 0 ? void 0 : entry.dc, save: (_21 = rec.save) === null || _21 === void 0 ? void 0 : _21.ab };
+    const out = { spell: rec.id, slot, via, rolls, alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry === null || entry === void 0 ? void 0 : entry.dc, save: (_24 = rec.save) === null || _24 === void 0 ? void 0 : _24.ab };
     if (auto.length)
         out.auto = auto;
     if (st.rays)
         out.rays = st.rays.n;
     if (maxDmg)
         out.max = true;
-    if (!surge && rec.lvl >= 1 && (entry === null || entry === void 0 ? void 0 : entry.cls) === 'sorcerer' && ((_22 = sh.hooks) === null || _22 === void 0 ? void 0 : _22['wild-surge']))
+    if (!surge && rec.lvl >= 1 && (entry === null || entry === void 0 ? void 0 : entry.cls) === 'sorcerer' && ((_25 = sh.hooks) === null || _25 === void 0 ? void 0 : _25['wild-surge']))
         out.surgeAsk = true;
     c.out.cast = out;
 }
@@ -1305,6 +1394,7 @@ export function attack(c, cmd) {
         const adv = [(_h = cmd.adv) !== null && _h !== void 0 ? _h : 0];
         if (cmd.insp)
             adv.push(inspAdv(c));
+        let used = [];
         let q = row;
         if (foeRec) {
             const fctx = { ...rowCtx(row), ...foeCtx(st, foeRec.id) };
@@ -1318,12 +1408,13 @@ export function attack(c, cmd) {
             const crit = foeMods(sh, ['crit.range'], fctx).map((x) => sh.valueOf(x));
             if (crit.length)
                 q = { ...row, crit: Math.min((_j = row.crit) !== null && _j !== void 0 ? _j : 20, ...crit) };
-            const fa = foeAdv(st, foeRec.id, row);
+            const fa = foeAdv(st, foeRec.id, row, c.rules);
             adv.push(...fa.adv);
             if (fa.why.length)
                 c.out.foeAdv = fa.why;
             if (fa.critNear)
                 c.out.critNear = true;
+            used = fa.used || [];
         }
         if (cmd.power) {
             if (!row.power)
@@ -1331,6 +1422,9 @@ export function attack(c, cmd) {
             q = { ...q, hit: q.hit - 5 };
         }
         const e = c.d20({ kind: 'attack', attack: q }, { adv, of: row.with, tags: cmd.tags });
+        for (const a of used)
+            if ((st.act || []).includes(a))
+                endAct(c, a);
         c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
         endOn(c, 'attack');
         return;
@@ -1446,7 +1540,7 @@ export function attack(c, cmd) {
     afterHit(c, row, crit, ids, cmd.add, foeRec === null || foeRec === void 0 ? void 0 : foeRec.id);
 }
 function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const sh = c.sheet();
     const ctx = { ...rowCtx(row), ...(foe ? foeCtx(c.st, foe) : {}) };
     const trig = triggersOf({ t: ev, crit }, ctx.atk);
@@ -1547,6 +1641,9 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
         if (plus.length)
             c.out.plus = plus;
     }
+    const hitRec = row.kind === 'spell' && ev === 'my-hit' ? c.rules.spells.get(row.with) : undefined;
+    if (((_l = hitRec === null || hitRec === void 0 ? void 0 : hitRec.eff) === null || _l === void 0 ? void 0 : _l.hit) && foe)
+        addAct(c, { id: hitRec.id, src: 'spell', left: hitRec.eff.dur, opts: { foe } });
     c.out.dmg = ids;
     if (adds.length)
         c.out.adds = adds;
@@ -1558,7 +1655,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
             const e = (c.h.log || []).find((x) => x.id === id);
             if (!e)
                 continue;
-            const t = (_m = (_l = e.tags) === null || _l === void 0 ? void 0 : _l[0]) !== null && _m !== void 0 ? _m : 'none';
+            const t = (_o = (_m = e.tags) === null || _m === void 0 ? void 0 : _m[0]) !== null && _o !== void 0 ? _o : 'none';
             aby[t] = (aby[t] || 0) + e.total;
             atotal += e.total;
         }
@@ -1566,7 +1663,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
     }
     if (foe && (total > 0 || c.out.apart)) {
         const all = { ...by };
-        for (const [t, v] of Object.entries(((_o = c.out.apart) === null || _o === void 0 ? void 0 : _o.by) || {}))
+        for (const [t, v] of Object.entries(((_p = c.out.apart) === null || _p === void 0 ? void 0 : _p.by) || {}))
             all[t] = (all[t] || 0) + Number(v);
         hurtFoe(c, foe, all);
     }

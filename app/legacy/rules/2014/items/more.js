@@ -121,7 +121,7 @@ put('accounting-and-valuation-of-all-things', [{ k: 'spell.atk', v: 3 }, { k: 's
 put('mantle-of-spell-resistance', [{ k: 'adv.save', if: 'vs:spell' }]);
 put('ring-of-spell-turning', [{ k: 'adv.save', if: 'vs:spell-me' }]);
 put('amulet-of-protection-from-turning', [{ k: 'adv.save', if: 'vs:turn-undead' }], {
-    acts: [act('amulet-of-protection-from-turning', 'Выстоять', 'free', { when: 'fail-save', use: { n: 3, on: 'dawn' }, note: 'проваленный спасбросок против изгнания нежити становится успешным' })],
+    acts: [act('amulet-of-protection-from-turning', 'Выстоять', 'free', { when: 'fail-save', hook: 'roll-pass', use: { n: 3, on: 'dawn' }, note: 'проваленный спасбросок против изгнания нежити становится успешным' })],
 });
 put('necklace-of-adaptation', [{ k: 'breathe.water' }, { k: 'adv.save', if: 'vs:gas' }]);
 put('bracers-of-celerity', [

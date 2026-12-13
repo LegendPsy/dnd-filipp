@@ -2,7 +2,7 @@
 // Исходник: engine/core/life.js
 import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
-import { addAct } from './actions.js';
+import { addAct, wayOf } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 export function breakConc(c, why) {
@@ -540,9 +540,20 @@ export function endAct(c, a) {
     c.dirty();
 }
 export function actEnd(c, cmd) {
+    var _a;
     const a = (c.st.act || []).find((x) => x.id === cmd.id);
     if (!a)
         c.no('none', 'Такого действующего эффекта нет');
+    if (a.left === 'roll' && a.src !== 'other') {
+        const rec = actRec(c.rules, a);
+        const st = c.st;
+        if ((rec === null || rec === void 0 ? void 0 : rec.use) && (((_a = st.res) === null || _a === void 0 ? void 0 : _a[rec.id]) || 0) > 0) {
+            st.res = { ...st.res, [rec.id]: st.res[rec.id] - 1 };
+            if (!st.res[rec.id])
+                delete st.res[rec.id];
+            c.emit('res.gain', { res: rec.id, n: 1 });
+        }
+    }
     if (a.conc) {
         breakConc(c, 'drop');
         return;
@@ -570,7 +581,7 @@ export function endOn(c, trigger) {
 }
 const EFF_N_MAX = 60;
 export function effAdd(c, cmd) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     const sp = cmd.spell !== undefined ? c.rules.spells.get(cmd.spell) : undefined;
     if (cmd.spell !== undefined && !sp)
         c.no('none', 'Такого заклинания нет в правилах. Впиши эффект своими словами');
@@ -592,11 +603,13 @@ export function effAdd(c, cmd) {
             k++;
         id = same ? same.id : `o${k}`;
     }
-    const dur = sp ? ((_b = (_a = sp.eff) === null || _a === void 0 ? void 0 : _a.dur) !== null && _b !== void 0 ? _b : sp.dur) : undefined;
-    const left = dur && dur !== 'inst' && dur !== 'disp' ? dur : undefined;
+    const way = ((_a = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _a === void 0 ? void 0 : _a.pick) ? wayOf(c, sp, cmd.way) : undefined;
+    const dur = sp ? ((_c = (_b = sp.eff) === null || _b === void 0 ? void 0 : _b.dur) !== null && _c !== void 0 ? _c : sp.dur) : undefined;
+    const left = dur === 'inst' && ((_d = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _d === void 0 ? void 0 : _d.once) ? 'roll' : dur && dur !== 'inst' && dur !== 'disp' ? dur : undefined;
     addAct(c, {
         id, src: 'other', spell: sp === null || sp === void 0 ? void 0 : sp.id, n: sp ? undefined : n, by: by || undefined, left,
         slot: sp && Number.isInteger(cmd.slot) && cmd.slot > sp.lvl ? cmd.slot : undefined,
-        held: sp && (sp.conc || ((_c = sp.eff) === null || _c === void 0 ? void 0 : _c.conc)) ? true : undefined,
+        held: sp && (sp.conc || ((_e = sp.eff) === null || _e === void 0 ? void 0 : _e.conc)) ? true : undefined,
+        ...(way ? { opts: { way } } : {}),
     });
 }
