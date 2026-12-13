@@ -61,3 +61,26 @@ test('знаки ресурсов: у каждого вида запаса св�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('подсветка по цене хода: монета подсвечивает то, что её тратит, ещё раз — снимает; описания не открывает', async () => {
+  const ph = PHONES[1];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  for (const k of ['action', 'bonus', 'reaction']) {
+    await page.locator(`.ft-gem[data-gem="${k}"]`).tap();
+    await page.waitForTimeout(250);
+    assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'описание не открылось');
+    assert.equal(await page.locator('.fight').getAttribute('data-hl'), k);
+    assert.equal(await page.locator(`.ft-gem[data-gem="${k}"]`).getAttribute('aria-pressed'), 'true');
+    const lit = await page.$$eval('.fight .ft-card', (cs, k) => cs.filter((c) => getComputedStyle(c).opacity === '1').map((c) => !!c.querySelector('.cost-' + k)), k);
+    assert.ok(lit.length > 0 && lit.every(Boolean), `${k}: светятся только карточки с этой ценой`);
+  }
+  await page.locator('.ft-gem[data-gem="reaction"]').tap();
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('.fight[data-hl]').count(), 0, 'второе нажатие снимает подсветку');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

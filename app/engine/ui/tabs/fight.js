@@ -79,6 +79,7 @@ export function mountFight(pane, ctx) {
   box.append(main, side, foot);
   // Сколько карточек влезает, решает высота экрана: лишние уходят в «ещё N · все ›». Страница не прокручивается.
   fitBlocks(side, [atk, more]);
+  if (ctx.ui.hl) box.dataset.hl = ctx.ui.hl;
 }
 
 // ——— ход, справка, отмена ———
@@ -130,8 +131,10 @@ export function fightCoins(ctx, acts = true) {
   const prev = ctx.ui.coins || (ctx.ui.coins = {});
   for (const k of ['action', 'bonus', 'reaction']) {
     const back = !!ts && !/** @type {any} */ (ts)[k];
-    const g = coin(prev, k, back, () => turnSheet(ctx), costSign(k), costSign(k));
-    g.setAttribute('aria-label', `${COST_WORDS[k]}: ${back ? 'потрачено' : 'есть'}`);
+    // нажатие подсвечивает всё на экране, что тратит эту часть хода (Алексей 2026-12-13), ещё раз — снимает
+    const g = coin(prev, k, back, () => costLight(ctx, g, k), costSign(k), costSign(k));
+    g.setAttribute('aria-label', `${COST_WORDS[k]}: ${back ? 'потрачено' : 'есть'}. Нажмите — подсветить, что его тратит`);
+    g.setAttribute('aria-pressed', String(ctx.ui.hl === k));
     gems.append(g);
   }
   gems.append(turnCoin(ctx, ts, prev));
@@ -141,6 +144,19 @@ export function fightCoins(ctx, acts = true) {
   const row = el('div', 'ft-under');
   row.append(acts ? actsBtn(ctx) : el('span', 'ft-under-gap'), coins);
   return row;
+}
+
+/** Подсветка по цене хода: экран «Боя» (или «Призванных») выделяет карточки, которые тратят эту часть хода,
+ * остальные отходят в тень. Помнится между перерисовками (ctx.ui.hl). @param {any} ctx @param {HTMLElement} g @param {string} k */
+function costLight(ctx, g, k) {
+  ctx.ui.hl = ctx.ui.hl === k ? '' : k;
+  const box = /** @type {HTMLElement | null} */ (g.closest('.fight'));
+  if (!box) return;
+  if (ctx.ui.hl) box.dataset.hl = ctx.ui.hl; else delete box.dataset.hl;
+  for (const c of box.querySelectorAll('.ft-gem[data-gem]')) {
+    const gem = /** @type {HTMLElement} */ (c);
+    if (gem.dataset.gem !== 'turn') gem.setAttribute('aria-pressed', String(gem.dataset.gem === ctx.ui.hl));
+  }
 }
 
 /*

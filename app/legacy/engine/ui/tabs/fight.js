@@ -57,6 +57,8 @@ export function mountFight(pane, ctx) {
     const foot = footRow(ctx);
     box.append(main, side, foot);
     fitBlocks(side, [atk, more]);
+    if (ctx.ui.hl)
+        box.dataset.hl = ctx.ui.hl;
 }
 function turnState(ctx) {
     var _a;
@@ -100,8 +102,9 @@ export function fightCoins(ctx, acts = true) {
     const prev = ctx.ui.coins || (ctx.ui.coins = {});
     for (const k of ['action', 'bonus', 'reaction']) {
         const back = !!ts && !(ts)[k];
-        const g = coin(prev, k, back, () => turnSheet(ctx), costSign(k), costSign(k));
-        g.setAttribute('aria-label', `${COST_WORDS[k]}: ${back ? 'потрачено' : 'есть'}`);
+        const g = coin(prev, k, back, () => costLight(ctx, g, k), costSign(k), costSign(k));
+        g.setAttribute('aria-label', `${COST_WORDS[k]}: ${back ? 'потрачено' : 'есть'}. Нажмите — подсветить, что его тратит`);
+        g.setAttribute('aria-pressed', String(ctx.ui.hl === k));
         gems.append(g);
     }
     gems.append(turnCoin(ctx, ts, prev));
@@ -110,6 +113,21 @@ export function fightCoins(ctx, acts = true) {
     const row = el('div', 'ft-under');
     row.append(acts ? actsBtn(ctx) : el('span', 'ft-under-gap'), coins);
     return row;
+}
+function costLight(ctx, g, k) {
+    ctx.ui.hl = ctx.ui.hl === k ? '' : k;
+    const box = (g.closest('.fight'));
+    if (!box)
+        return;
+    if (ctx.ui.hl)
+        box.dataset.hl = ctx.ui.hl;
+    else
+        delete box.dataset.hl;
+    for (const c of box.querySelectorAll('.ft-gem[data-gem]')) {
+        const gem = (c);
+        if (gem.dataset.gem !== 'turn')
+            gem.setAttribute('aria-pressed', String(gem.dataset.gem === ctx.ui.hl));
+    }
 }
 function coin(prev, k, back, onTap, front, backFace) {
     const g = btn('ft-gem', onTap);

@@ -30,6 +30,8 @@ export function mountSummon(pane, ctx) {
     side.append(near.block, call.block);
     box.append(main, side);
     fitBlocks(side, [near, call]);
+    if (ctx.ui.hl)
+        box.dataset.hl = ctx.ui.hl;
 }
 function sumList(ctx) {
     const all = ctx.sheet.sum || [];
