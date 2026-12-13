@@ -67,7 +67,7 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     // главное видно сразу: ход, «+ враг», хиты, класс доспеха, атаки, заклинания, действия боя
     // ничего не действует — строки «Действует» нет, её место отдано карточкам (выбор Алексея 2026-12-13)
     assert.equal(await page.locator('.ft-now').count(), 0, 'пустой строки «Действует» нет');
-    for (const sel of ['.ft-turn-coin', '.ft-help', '.ft-undo', '.ft-round', '.ft-hp', '.ft-ac', '.ft-atk .ft-card', '.ft-more .ft-card', '.ft-basic']) {
+    for (const sel of ['.ft-turn-coin', '.ft-help', '.ft-undo', '.vit-hp', '.vit-ac', '.ft-atk .ft-card', '.ft-more .ft-card', '.ft-basic']) {
       assert.ok(await page.isVisible(sel), `видно: ${sel}`);
     }
     // место не пустует: на любом телефоне не меньше двух рядов атак и двух рядов заклинаний (с «ещё N»)
@@ -75,8 +75,8 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     assert.ok(await page.locator('.ft-more .ft-card').count() >= 4, 'заклинания и умения: два ряда');
     // у чародея первыми атаками — заговор и заклинания, оружие не в руках уходит назад
     assert.equal(await page.getAttribute('.ft-atk .ft-card >> nth=0', 'data-atk'), 'fire-bolt');
-    // подсказка вне боя читается целиком, без многоточия
-    assert.ok(await page.evaluate(() => { const h = /** @type {HTMLElement} */ (document.querySelector('.ft-round')); return h.scrollWidth <= h.clientWidth + 1; }), 'подсказка «Нажмите «Бой» внизу» целиком');
+    // вне боя подписи под монетами нет (Алексей 2026-12-13: «просто надо убрать»)
+    assert.equal(await page.isVisible('.ft-round'), false, 'подписи вне боя нет');
     await page.screenshot({ path: join(OUT_DIR, `fight-${phone.file}.png`) });
     // в бою (второе нажатие на «Бой»): вкладка «В бою» влезает, экран не прокручивается
     await page.click('.tab[data-tab="fight"]');
@@ -114,7 +114,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
 
   // Бой включается вторым нажатием на вкладку «Бой»: отдельной кнопки нет, кубик не бросается, сразу «Раунд 1 · ваш ход»
   assert.equal(await page.locator('button:has-text("Начать бой")').count(), 0, 'кнопки «Начать бой» нет');
-  assert.match(String(await page.textContent('.ft-round')), /нажмите «Бой» внизу/);
+  assert.equal(String(await page.textContent('.ft-round')), '');
   assert.equal(await page.textContent('.tab[data-tab="fight"] .tab-n'), 'Бой');
   await page.tap('.tab[data-tab="fight"]');
   assert.match(String(await page.textContent('.ft-round')), /Раунд 1.*ваш ход/);
@@ -156,7 +156,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.equal(await page.locator('.ft-gem[data-gem="action"].is-spent').count(), 1);
 
   // Меня ранили: 9 огнём, у тифлинга сопротивление огню — 4; хиты 32 → 28
-  await page.tap('.ft-hp');
+  await page.tap('.vit-hp');
   await page.fill('.drawer .ft-input-n', '9');
   await page.tap('.drawer .ft-chip[data-t="fire"]');
   await page.tap('.drawer .go:has-text("Записать урон")');
@@ -164,12 +164,12 @@ test('бой: ход, цели, атака заклинанием, меня ра
   // после урона ядро предлагает ответ: Адское возмездие (раз до отдыха, реакция)
   assert.ok(await page.isVisible('.drawer .ft-offer:has-text("Адское возмездие")'));
   await closeDrawer();
-  assert.equal(await page.textContent('.ft-hp .tile-v b'), '28');
+  assert.equal(await page.textContent('.vit-hp .tile-v b'), '28');
 
   // Отменить: хиты снова 32
   await page.tap('.ft-undo');
   assert.match(String(await page.textContent('.ft-round')), /Отменено: урон 9/);
-  assert.equal(await page.textContent('.ft-hp .tile-v b'), '32');
+  assert.equal(await page.textContent('.vit-hp .tile-v b'), '32');
 
   assert.deepEqual(await overflow(page), []);
 

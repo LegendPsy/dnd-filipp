@@ -18,21 +18,22 @@ import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
-import { mountFight, toggleFight } from './tabs/fight.js';
+import { mountFight, toggleFight, fightTop } from './tabs/fight.js';
+import { heroTop } from './tabs/top.js';
 import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 import { fitLabels } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
 export const TABS = [
-    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
-    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true },
-    { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
+    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter, top: (_ctx) => ({}) },
+    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: (_ctx) => ({}) },
+    { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
-    { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag },
-    { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true },
-    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
-    { id: 'party', n: 'Партия', icon: 'tab-party', mount: (pane, ctx) => ctx.partyTab(pane) },
+    { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag, top: (_ctx) => ({}) },
+    { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true, top: fightTop },
+    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear, top: (_ctx) => ({}) },
+    { id: 'party', n: 'Партия', icon: 'tab-party', mount: (pane, ctx) => ctx.partyTab(pane), top: (_ctx) => ({}) },
 ];
 export function mountSheet(root, opts) {
     var _a, _b;
@@ -184,6 +185,8 @@ export function mountSheet(root, opts) {
         app.dataset.tab = t.id;
         head.hidden = own;
         pane.replaceChildren();
+        if (t.top)
+            pane.append(heroTop(ctx, t.top(ctx)));
         if (t.mount)
             t.mount(pane, ctx);
         else

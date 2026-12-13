@@ -4,7 +4,7 @@ import { ABILITY_NAMES, CONDITIONS, LANGS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { icon } from '../icons.js';
 import { signed, plural } from '../words.js';
-import { el, btn, say, sayMarked, vals, rollSheet, fitLabels, heroPic } from './parts.js';
+import { el, btn, say, sayMarked, vals, rollSheet, fitLabels } from './parts.js';
 import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
@@ -15,65 +15,15 @@ import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
 import { Report } from '../../format/check.js';
 export function mountCharacter(pane, ctx) {
-    var _a, _b, _c, _d;
+    var _a;
     const s = ctx.sheet;
     const grid = el('div', 'char');
     pane.append(grid);
-    const top = el('div', 'row ch-top');
-    const pic = heroPic(ctx);
-    const ac = btn('tile vit-ac', () => ctx.drawer.show({
-        title: 'Класс доспеха', sub: `${s.ac}`,
-        body: (b) => {
-            say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
-            say(b, 'Откуда: ' + acWhy(s));
-            tipRow(ctx, b, ['cover', 'crit']);
-        },
-    }));
-    ac.setAttribute('aria-label', `Класс доспеха ${s.ac}`);
-    const acv = el('span', 'tile-v');
-    acv.append(el('b', '', `${s.ac}`));
-    ac.append(el('span', 'tile-l', 'Класс доспеха'), acv);
-    pic.append(ac);
-    const right = el('div', 'ch-right');
-    const who = btn('ch-who who', () => ctx.grow());
-    who.setAttribute('aria-label', `${((_a = ctx.hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой'}, ${s.lvl} уровень: открыть «Уровень»`);
-    who.append(el('div', 'ch-name who-name', ((_b = ctx.hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой'), whoLine(ctx));
-    const hp = s.hp;
-    const hpTile = btn('tile vit-hp', () => ctx.drawer.show({
-        title: 'Хиты', sub: `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
-        body: (b) => say(b, 'Сколько урона вы выдержите. На нуле вы падаете без сознания и бросаете спасброски от смерти.\nВременные хиты тратятся первыми и не складываются: из двух источников остаётся больший.'),
-    }));
-    const bar = el('div', 'hp-bar');
-    const fill = el('div', 'hp-fill');
-    fill.style.width = `${Math.max(0, Math.min(1, hp.cur / hp.max)) * 100}%`;
-    const hv = el('span', 'tile-v');
-    hv.append(el('span', 'tile-l', 'Хиты'), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
-    bar.append(fill, hv);
-    hpTile.append(el('i', 'hp-seal'), bar);
-    const vit = el('div', 'vit');
-    vit.append(tile('vit-init', 'Инициатива', signed(s.init), '', () => rollSheet(ctx, {
-        title: 'Инициатива', sub: signed(s.init),
-        text: 'В начале боя каждый бросает к20 с этой прибавкой: у кого больше, тот ходит раньше. Это проверка Ловкости.',
-        rows: [{ n: 'Бросить инициативу', v: s.init, cmd: { t: 'roll.init' } }],
-    })), tile('vit-speed', 'Скорость', `${s.speed.walk}`, plural(s.speed.walk, 'фут', 'фута', 'футов'), () => ctx.drawer.show({
-        title: 'Скорость', sub: `${s.speed.walk} ${plural(s.speed.walk, 'фут', 'фута', 'футов')}`,
-        body: (b) => say(b, 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.'),
-    })), tile('vit-pb', 'Бонус мастерства', signed(s.pb), '', () => ctx.drawer.show({
-        title: 'Бонус мастерства', sub: signed(s.pb),
-        body: (b) => say(b, 'Прибавляется ко всему, чем вы владеете: навыкам, спасброскам, оружию и заклинаниям. Растёт с уровнем.'),
-    })));
-    right.append(who, hpTile, vit);
-    const extra = (_c = ctx.headExtra) === null || _c === void 0 ? void 0 : _c.call(ctx);
-    if (extra)
-        right.append(extra);
-    top.append(pic, right);
-    grid.append(top);
+    grid.append(vitRow(ctx));
     grid.append(pinsRow(ctx, 'ch-pins'));
-    fitLabels(right, '.ch-name, .ch-sub', '--who-fit', () => right.clientWidth - 22);
-    fitLabels(vit, '.tile-l', '--tl-fit', (n) => (n.parentElement).clientWidth - 4);
     grid.append(quietCard(ctx));
     const res = el('div', 'row res');
-    const sc = (_d = s.spellcasting) === null || _d === void 0 ? void 0 : _d[0];
+    const sc = (_a = s.spellcasting) === null || _a === void 0 ? void 0 : _a[0];
     if (sc) {
         const m = btn('chip mag', () => ctx.drawer.show({
             title: 'Заклинания', sub: `сложность ${sc.dc} · атака ${signed(sc.atk)}`,
@@ -126,6 +76,23 @@ export function mountCharacter(pane, ctx) {
     rest.append(restBtn(ctx), condBtn(ctx));
     grid.append(rest);
 }
+function vitRow(ctx) {
+    const s = ctx.sheet;
+    const vit = el('div', 'vit');
+    vit.append(tile('vit-init', 'Инициатива', signed(s.init), '', () => rollSheet(ctx, {
+        title: 'Инициатива', sub: signed(s.init),
+        text: 'В начале боя каждый бросает к20 с этой прибавкой: у кого больше, тот ходит раньше. Это проверка Ловкости.',
+        rows: [{ n: 'Бросить инициативу', v: s.init, cmd: { t: 'roll.init' } }],
+    })), tile('vit-speed', 'Скорость', `${s.speed.walk}`, plural(s.speed.walk, 'фут', 'фута', 'футов'), () => ctx.drawer.show({
+        title: 'Скорость', sub: `${s.speed.walk} ${plural(s.speed.walk, 'фут', 'фута', 'футов')}`,
+        body: (b) => say(b, 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.'),
+    })), tile('vit-pb', 'Бонус мастерства', signed(s.pb), '', () => ctx.drawer.show({
+        title: 'Бонус мастерства', sub: signed(s.pb),
+        body: (b) => say(b, 'Прибавляется ко всему, чем вы владеете: навыкам, спасброскам, оружию и заклинаниям. Растёт с уровнем.'),
+    })));
+    fitLabels(vit, '.tile-l', '--tl-fit', (n) => (n.parentElement).clientWidth - 4);
+    return vit;
+}
 export function pipsOf(r) {
     const pips = el('div', 'pips');
     for (let i = 0; i < r.max; i++) {
@@ -135,23 +102,6 @@ export function pipsOf(r) {
         pips.append(p);
     }
     return pips;
-}
-function whoLine(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
-    const { hero, sheet, rules } = ctx;
-    const parts = [];
-    const race = (_b = (_a = rules.races) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = hero.build) === null || _c === void 0 ? void 0 : _c.race);
-    if (race === null || race === void 0 ? void 0 : race.n)
-        parts.push(race.n);
-    for (const [cls] of Object.entries(sheet.levels || {})) {
-        const c = (_e = (_d = rules.classes) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, cls);
-        const sub = (_g = (_f = rules.subclasses) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, (_h = sheet.subs) === null || _h === void 0 ? void 0 : _h[cls]);
-        parts.push([c === null || c === void 0 ? void 0 : c.n, sub === null || sub === void 0 ? void 0 : sub.n].filter(Boolean).join(', '));
-    }
-    const line = el('div', 'ch-sub who-sub');
-    const form = ((_j = hero.state) === null || _j === void 0 ? void 0 : _j.form) ? (_l = (_k = rules.creatures) === null || _k === void 0 ? void 0 : _k.get) === null || _l === void 0 ? void 0 : _l.call(_k, hero.state.form.id) : null;
-    line.append(el('span', 'who-lvl', `${sheet.lvl} уровень`), ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
-    return line;
 }
 function quietCard(ctx) {
     var _a, _b, _c;
@@ -240,10 +190,6 @@ function chip(label, value, onTap) {
     const b = btn('chip', onTap);
     b.append(el('b', 'chip-v', value), el('span', 'chip-l', label));
     return b;
-}
-function acWhy(s) {
-    const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
-    return (s.acParts || []).map((p) => `${(what)[p.what] || p.what} ${p.v}`).join(', ') || `${s.ac}`;
 }
 export function resSheet(ctx, id) {
     const r = resList(ctx.sheet, ctx.hero).find((x) => x.id === id);

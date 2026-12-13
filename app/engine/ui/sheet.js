@@ -20,7 +20,8 @@ import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
-import { mountFight, toggleFight } from './tabs/fight.js';
+import { mountFight, toggleFight, fightTop } from './tabs/fight.js';
+import { heroTop } from './tabs/top.js';
 import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
@@ -53,16 +54,19 @@ import { mountTabOrder } from './tab-order.js';
 // код вкладки живёт; стенд открывает её с ?archive=1.
 // «Призванные» (Алексей 2026-12-12): sum — вкладка видна, только пока у героя есть хоть одно призванное существо;
 // последнее умерло, ушло или призыв кончился — вкладка убирается, открытая сменяется «Боем».
+// top — что вкладка кладёт в общую шапку героя (tabs/top.js: портрет с кнопками по углам, имя, сердце хитов; Алексей 2026-12-13:
+// «наверху всегда одинаково, всё остальное пускай меняется»): шапка одна и та же, вкладка даёт только свою справку «?». Нет top — шапки нет (архивное «Поле боя»).
+/** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, calm?: boolean, fight?: boolean, archived?: boolean, sum?: boolean}[]} */
 export const TABS = [
-  { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter },
-  { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true },
-  { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight },
+  { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter, top: (/** @type {any} */ _ctx) => ({}) },
+  { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: (/** @type {any} */ _ctx) => ({}) },
+  { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
-  { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag },
-  { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true },
-  { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear },
+  { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag, top: (/** @type {any} */ _ctx) => ({}) },
+  { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true, top: fightTop },
+  { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear, top: (/** @type {any} */ _ctx) => ({}) },
   // «Партия» отдельной вкладкой внизу (Алексей 2026-12-13): своя команда с хитами, казна, общие запасы; видна и в бою
-  { id: 'party', n: 'Партия', icon: 'tab-party', mount: (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => ctx.partyTab(pane) },
+  { id: 'party', n: 'Партия', icon: 'tab-party', mount: (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => ctx.partyTab(pane), top: (/** @type {any} */ _ctx) => ({}) },
 ];
 
 /**
@@ -229,6 +233,7 @@ export function mountSheet(root, opts) {
     app.dataset.tab = t.id;
     head.hidden = own;
     pane.replaceChildren();
+    if (t.top) pane.append(heroTop(ctx, t.top(ctx)));
     if (t.mount) t.mount(pane, ctx);
     else drawSoon(pane, t.n);
   }

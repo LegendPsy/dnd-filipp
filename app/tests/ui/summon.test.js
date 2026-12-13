@@ -56,7 +56,7 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     assert.equal(await waitReady(page), '1');
     await settle(page);
     assert.deepEqual(await overflow(page), []);
-    for (const sel of ['.ft-turn-coin', '.ft-hp', '.sm-card[data-uid="s1"]', '.sm-card[data-uid="s2"]', '.sm-call .ft-card']) {
+    for (const sel of ['.ft-turn-coin', '.vit-hp', '.sm-card[data-uid="s1"]', '.sm-card[data-uid="s2"]', '.sm-call .ft-card']) {
       assert.ok(await page.isVisible(sel), `видно: ${sel}`);
     }
     assert.match(String(await page.textContent('.sm-card[data-uid="s1"]')), /Дух зверя.*30\/30.*КД 13/);

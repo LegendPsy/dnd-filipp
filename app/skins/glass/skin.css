@@ -63,8 +63,8 @@
 /* ── Общие детали ── */
 /* сбросы фона у кнопок-надписей (как в общей раскладке) */
 .skin-glass .ch-pic .vit-ac { box-shadow: none; }
-.skin-glass .char .ch-who { background: none; }
-.skin-glass .char .vit-hp { background: none !important; box-shadow: none !important; }
+.skin-glass .hero-top .ch-who { background: none; }
+.skin-glass .hero-top .vit-hp { background: none !important; box-shadow: none !important; }
 .skin-glass .char .ab-skl .prof, .skin-glass .ab-save .prof { background: transparent; }
 .skin-glass .talk .tk-skills { background: none; box-shadow: none; }
 .skin-glass .talk .tk-row .prof { background: transparent; }
@@ -135,7 +135,7 @@
 .skin-glass .char .abs { --fs-skl: clamp(10.5px, 2.95vw, 12px); }
 .skin-glass .ch-pic { border-radius: 12px; background: var(--card-bg); box-shadow: var(--card-shadow); }
 .skin-glass .ch-mono { color: rgba(243, 217, 164, .55); font-family: var(--f-title); }
-.skin-glass .ch-right .vit .tile { background: var(--card-bg); }
+.skin-glass .char > .vit .tile { background: var(--card-bg); }
 .skin-glass .char .ab { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
 .skin-glass .char .ab-sk { border-left: 1px solid var(--c-line); }
 .skin-glass .ab-save, .skin-glass .char .ab-skl.is-prof b { color: var(--c-accent); }
@@ -158,9 +158,9 @@
 
 /* ── «Бой» ── */
 /* отмена и «?» — как в листах Филиппа и Арадии: латунное кольцо, золотая стрелка; нечего отменять — бледнеет */
-.skin-glass .ft-head .ft-undo, .skin-glass .ft-head .ft-help { border-radius: 50%; background: rgba(233, 189, 108, .12); border: 1.5px solid #e9bd6c; box-shadow: 0 0 10px rgba(233, 189, 108, .3); color: #f6ce80 !important; }
-.skin-glass .ft-head .ft-help b { color: #f6ce80; font: 700 17px/1 var(--f-num); }
-.skin-glass .ft-head .ft-undo.is-quiet { opacity: .3; box-shadow: none; }
+.skin-glass .ft-head .ft-undo, .skin-glass .hero-top .ft-undo, .skin-glass .ft-head .ft-help, .skin-glass .hero-top .ft-help { border-radius: 50%; background: rgba(233, 189, 108, .12); border: 1.5px solid #e9bd6c; box-shadow: 0 0 10px rgba(233, 189, 108, .3); color: #f6ce80 !important; }
+.skin-glass .ft-head .ft-help b, .skin-glass .hero-top .ft-help b { color: #f6ce80; font: 700 17px/1 var(--f-num); }
+.skin-glass .ft-head .ft-undo.is-quiet, .skin-glass .hero-top .ft-undo.is-quiet { opacity: .3; box-shadow: none; }
 .skin-glass .fight .ft-hp { background: none !important; box-shadow: none !important; }
 .skin-glass .fight .ft-turn, .skin-glass .fight .ft-help { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 12px; }
 .skin-glass .fight .ft-turn.is-idle .ft-turn-n { color: var(--c-accent); }
@@ -263,3 +263,5 @@
 
 /* бой идёт: вкладка «Бой» ровно красная, открыта она или нет */
 .skin-glass .tabbar .tab.is-war, .skin-glass .tabbar .tab.is-war.is-on { background: linear-gradient(180deg, rgba(206, 64, 44, .62), rgba(128, 30, 22, .5)); box-shadow: inset 0 0 0 1.5px rgba(255, 146, 116, .85); color: #ffe1d2; }
+/* шапка героя: сердце хитов во всю свою клетку (вариант А, Алексей 2026-12-13) */
+.skin-glass .hero-top .hp-seal { -webkit-mask-size: 100% auto; mask-size: 100% auto; }

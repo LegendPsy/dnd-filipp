@@ -1,0 +1,168 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/tabs/top.js
+import { signed } from '../words.js';
+import { el, btn, say, heroPic, fitLabels } from './parts.js';
+import { undoBtn, hpSheet } from './fight.js';
+import { formNow } from '../form.js';
+import { tipRow } from '../tips.js';
+export function acWhy(s) {
+    const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
+    return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
+}
+export function heroTop(ctx, o = {}) {
+    var _a, _b, _c, _d, _e;
+    const s = ctx.sheet;
+    const form = formNow(ctx);
+    const top = el('div', 'hero-top ch-top');
+    if (form)
+        top.classList.add('is-form');
+    let pic;
+    if (form) {
+        pic = el('div', `ch-pic ft-beast bst-${((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id) || ''}`);
+        pic.append(el('span', 'ch-mono ft-beast-l', (form.n || '?').charAt(0).toUpperCase()));
+        const me = heroPic(ctx);
+        me.classList.add('ft-me');
+        me.append(el('span', 'ft-me-hp', `${s.hp.cur} из ${s.hp.max}`));
+        me.setAttribute('aria-label', `Свои хиты ${s.hp.cur} из ${s.hp.max}`);
+        pic.append(me);
+    }
+    else
+        pic = heroPic(ctx);
+    const help = btn('ft-ic ft-help', () => (o.help ? o.help() : topHelp(ctx)));
+    help.setAttribute('aria-label', 'Справка');
+    help.append(el('b', '', '?'));
+    pic.append(acTile(ctx, form), undoBtn(ctx), help);
+    const right = el('div', 'ch-right');
+    const who = btn('ch-who who', () => ctx.grow());
+    who.setAttribute('aria-label', `${((_c = ctx.hero.who) === null || _c === void 0 ? void 0 : _c.name) || 'Герой'}, ${s.lvl} уровень: открыть «Уровень»`);
+    who.append(el('div', 'ch-name who-name', ((_d = ctx.hero.who) === null || _d === void 0 ? void 0 : _d.name) || 'Герой'));
+    const sub = btn('ch-subb', () => ctx.grow());
+    sub.append(whoLine(ctx));
+    right.append(who, hpPlate(ctx, form), sub);
+    const more = (_e = ctx.headExtra) === null || _e === void 0 ? void 0 : _e.call(ctx);
+    if (more)
+        right.append(more);
+    top.append(pic, right);
+    const heart = () => { var _a; return ((_a = (right.querySelector('.hp-seal'))) === null || _a === void 0 ? void 0 : _a.offsetWidth) || 0; };
+    fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - heart() - 6);
+    fitLabels(right, '.ch-sub', '--sub-fit', () => right.clientWidth - heart() * .55);
+    return top;
+}
+function acTile(ctx, form) {
+    const s = ctx.sheet;
+    const v = form ? form.ac : s.ac;
+    const ac = btn('tile vit-ac', () => ctx.drawer.show({
+        title: 'Класс доспеха', sub: `${v}`,
+        body: (b) => {
+            say(b, 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
+            say(b, form ? `Это класс доспеха зверя «${form.n}» с вашими эффектами заклинаний.` : 'Откуда: ' + acWhy(s) + '.');
+            tipRow(ctx, b, ['cover', 'crit']);
+        },
+    }));
+    ac.setAttribute('aria-label', `Класс доспеха ${v}`);
+    const acv = el('span', 'tile-v');
+    acv.append(el('b', '', `${v}`));
+    ac.append(el('span', 'tile-l', 'Класс доспеха'), acv);
+    return ac;
+}
+function hpPlate(ctx, form) {
+    const s = ctx.sheet;
+    const hp = form ? form.hp : s.hp;
+    const b = btn('tile vit-hp', () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death'));
+    b.setAttribute('aria-label', `${form ? 'Хиты зверя' : 'Хиты'} ${hp.cur} из ${hp.max}: ранили или вылечили`);
+    const bar = el('div', 'hp-bar');
+    const fill = el('div', 'hp-fill');
+    fill.style.width = `${Math.max(0, Math.min(1, hp.cur / hp.max)) * 100}%`;
+    const hv = el('span', 'tile-v');
+    hv.append(el('span', 'tile-l', form ? 'Хиты зверя' : 'Хиты'), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
+    bar.append(fill, hv);
+    let hint = null;
+    if (hp.cur > 0) {
+        if (form)
+            hint = el('span', 'hp-hint', `свои ${s.hp.cur} / ${s.hp.max}`);
+    }
+    else {
+        b.classList.add('is-zero');
+        hint = el('span', 'hp-hint');
+        hint.append(deathPips(s.death), ' спасбросок от смерти');
+    }
+    const line = el('div', 'hp-line');
+    line.append(bar, el('i', 'hp-seal'));
+    b.append(line);
+    if (hint)
+        b.append(hint);
+    return b;
+}
+function deathPips(d) {
+    const p = el('span', 'ft-death');
+    for (let i = 0; i < 3; i++) {
+        const x = el('i', 'ft-dp ft-dp-ok');
+        if (i < ((d === null || d === void 0 ? void 0 : d.ok) || 0))
+            x.classList.add('is-on');
+        p.append(x);
+    }
+    p.append(el('span', 'ft-death-gap'));
+    for (let i = 0; i < 3; i++) {
+        const x = el('i', 'ft-dp ft-dp-fail');
+        if (i < ((d === null || d === void 0 ? void 0 : d.fail) || 0))
+            x.classList.add('is-on');
+        p.append(x);
+    }
+    return p;
+}
+function whoLine(ctx) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    const { hero, sheet, rules } = ctx;
+    const parts = [];
+    const race = (_b = (_a = rules.races) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = hero.build) === null || _c === void 0 ? void 0 : _c.race);
+    if (race === null || race === void 0 ? void 0 : race.n)
+        parts.push(race.n);
+    for (const [cls] of Object.entries(sheet.levels || {})) {
+        const c = (_e = (_d = rules.classes) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, cls);
+        const sub = (_g = (_f = rules.subclasses) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, (_h = sheet.subs) === null || _h === void 0 ? void 0 : _h[cls]);
+        parts.push([c === null || c === void 0 ? void 0 : c.n, sub === null || sub === void 0 ? void 0 : sub.n].filter(Boolean).join(', '));
+    }
+    const line = el('div', 'ch-sub who-sub');
+    const form = ((_j = hero.state) === null || _j === void 0 ? void 0 : _j.form) ? (_l = (_k = rules.creatures) === null || _k === void 0 ? void 0 : _k.get) === null || _l === void 0 ? void 0 : _l.call(_k, hero.state.form.id) : null;
+    line.append(el('span', 'who-lvl', `${sheet.lvl} уровень`), ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
+    return line;
+}
+function topHelp(ctx) {
+    ctx.drawer.show({
+        title: 'Шапка героя', sub: 'справка',
+        body: (box) => {
+            say(box, 'Шапка одинаковая на каждой вкладке.');
+            say(box, 'Сердце с полосой — ваши хиты. Нажмите на сердце или на полосу, чтобы записать урон, лечение или временные хиты. Лист сам проверит концентрацию и спасброски от смерти.');
+            say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен.`);
+            say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
+            say(box, `Имя открывает «Уровень»: там растёт герой (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}).`);
+        },
+    });
+}
+export function beingTop(c, onHp) {
+    const top = el('div', 'hero-top ch-top is-being');
+    const pic = el('div', `ch-pic ft-beast bst-${c.id}`);
+    pic.append(el('span', 'ch-mono ft-beast-l', (c.n || '?').trim().charAt(0).toUpperCase()));
+    const ac = el('div', 'tile vit-ac');
+    ac.setAttribute('aria-label', `Класс доспеха ${c.ac}`);
+    const acv = el('span', 'tile-v');
+    acv.append(el('b', '', `${c.ac}`));
+    ac.append(el('span', 'tile-l', 'Класс доспеха'), acv);
+    pic.append(ac);
+    const hp = c.hp;
+    const b = btn('tile vit-hp', onHp);
+    b.setAttribute('aria-label', `Хиты ${hp.cur} из ${hp.max}: ранили или вылечили`);
+    const bar = el('div', 'hp-bar');
+    const fill = el('div', 'hp-fill');
+    fill.style.width = `${Math.max(0, Math.min(1, hp.cur / hp.max)) * 100}%`;
+    const hv = el('span', 'tile-v');
+    hv.append(el('span', 'tile-l', 'Хиты'), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
+    bar.append(fill, hv);
+    const line = el('div', 'hp-line');
+    line.append(bar, el('i', 'hp-seal'));
+    b.append(line);
+    const right = el('div', 'ch-right');
+    right.append(b);
+    top.append(pic, right);
+    return top;
+}

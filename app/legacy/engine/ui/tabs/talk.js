@@ -16,22 +16,16 @@ const ALIGN_WHY = ({
     ce: 'Действует по прихоти, жестоко и не думая о других.',
 });
 export function mountTalk(pane, ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const s = ctx.sheet;
     const hero = ctx.hero;
     const box = el('div', 'talk role');
     pane.append(box);
     const race = (_b = (_a = ctx.rules.races) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = hero.build) === null || _c === void 0 ? void 0 : _c.race);
     const bg = (_e = (_d = ctx.rules.backgrounds) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, (_f = hero.build) === null || _f === void 0 ? void 0 : _f.bg);
-    const top = el('div', 'tk-top');
-    const right = el('div', 'tk-top-r');
-    right.append(el('div', 'ch-name', ((_g = hero.who) === null || _g === void 0 ? void 0 : _g.name) || 'Герой'), el('div', 'who-sub', [race === null || race === void 0 ? void 0 : race.n, bg === null || bg === void 0 ? void 0 : bg.n].filter(Boolean).join(' · ')));
-    top.append(heroPic(ctx), right);
-    box.append(top);
-    fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - 22);
     const origin = el('section', 'ch-card rp-origin');
     origin.append(el('h2', 'ch-h', 'Откуда я'));
-    for (const [n, t] of ([[race === null || race === void 0 ? void 0 : race.n, raceTexts[(_h = hero.build) === null || _h === void 0 ? void 0 : _h.race]], [bg === null || bg === void 0 ? void 0 : bg.n, backgroundTexts[(_j = hero.build) === null || _j === void 0 ? void 0 : _j.bg]]])) {
+    for (const [n, t] of ([[race === null || race === void 0 ? void 0 : race.n, raceTexts[(_g = hero.build) === null || _g === void 0 ? void 0 : _g.race]], [bg === null || bg === void 0 ? void 0 : bg.n, backgroundTexts[(_h = hero.build) === null || _h === void 0 ? void 0 : _h.bg]]])) {
         if (!n || !(t === null || t === void 0 ? void 0 : t.s))
             continue;
         const b = btn('ch-pr rp-or', () => ctx.drawer.show({ title: n, body: (x) => sayMarked(x, t.f || t.s) }));
@@ -40,7 +34,7 @@ export function mountTalk(pane, ctx) {
     }
     if (origin.childElementCount > 1)
         box.append(origin);
-    const al = (_k = hero.who) === null || _k === void 0 ? void 0 : _k.align;
+    const al = (_j = hero.who) === null || _j === void 0 ? void 0 : _j.align;
     if (al && ALIGN_WHY[al]) {
         const b = btn('ch-card rp-btn rp-align', () => ctx.drawer.show({
             title: ALIGNMENTS[al],
@@ -57,7 +51,7 @@ export function mountTalk(pane, ctx) {
     for (const [k, n] of Object.entries(ABOUT)) {
         const r = el('div', 'ch-pr');
         r.dataset.about = k;
-        r.append(el('span', 'ch-pr-n', n), el('span', 'ch-pr-v' + (((_l = who.about) === null || _l === void 0 ? void 0 : _l[k]) ? '' : ' is-empty'), ((_m = who.about) === null || _m === void 0 ? void 0 : _m[k]) || 'впишите'));
+        r.append(el('span', 'ch-pr-n', n), el('span', 'ch-pr-v' + (((_k = who.about) === null || _k === void 0 ? void 0 : _k[k]) ? '' : ' is-empty'), ((_l = who.about) === null || _l === void 0 ? void 0 : _l[k]) || 'впишите'));
         about.append(r);
     }
     box.append(about);

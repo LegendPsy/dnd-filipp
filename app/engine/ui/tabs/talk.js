@@ -31,15 +31,9 @@ export function mountTalk(pane, ctx) {
   const box = el('div', 'talk role');
   pane.append(box);
 
-  // 1. Шапка: портрет, имя, раса · предыстория
+  // 1. Шапку героя (портрет, имя, хиты) рисует лист над вкладкой (tabs/top.js)
   const race = ctx.rules.races?.get?.(hero.build?.race);
   const bg = ctx.rules.backgrounds?.get?.(hero.build?.bg);
-  const top = el('div', 'tk-top');
-  const right = el('div', 'tk-top-r');
-  right.append(el('div', 'ch-name', hero.who?.name || 'Герой'), el('div', 'who-sub', [race?.n, bg?.n].filter(Boolean).join(' · ')));
-  top.append(heroPic(ctx), right);
-  box.append(top);
-  fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - 22);
 
   // 2. Откуда я: раса и предыстория одной фразой; полный текст по нажатию
   const origin = el('section', 'ch-card rp-origin');

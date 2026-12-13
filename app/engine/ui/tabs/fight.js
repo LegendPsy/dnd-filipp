@@ -61,9 +61,9 @@ export function mountFight(pane, ctx) {
   if (formNow(ctx)) box.classList.add('is-form');
   pane.append(box);
   const main = el('div', 'ft-main');
-  // шапка листа боя (образец 3-бой-итог-3): портрет со щитом и отменой, хиты сердцем, раунд, монеты хода.
+  // шапку героя (портрет, имя, хиты) рисует лист над вкладкой; здесь под ней монеты хода и строка раунда.
   // Строки целей здесь нет: цели живут на «Поле боя» (слова Алексея 2026-12-11).
-  main.append(fightHead(ctx));
+  main.append(fightCoins(ctx));
   // любимое (идея 1): та же строка, что на «Персонаже»
   main.append(pinsRow(ctx, 'ft-pins'));
   const fr = formRow(ctx);
@@ -117,30 +117,14 @@ export function costSign(cost) {
   return s;
 }
 
-/** Шапка окна «Бой»: портрет («?» и отмена на левых углах, щит класса доспеха справа), хиты, четыре монеты в ряд
- * (действие, бонусное, реакция и монета хода: мечи — ваш ход, песочные часы — ожидание) и тихая строка раунда. @param {any} ctx */
-export function fightHead(ctx) {
+/** Справка «?» в общей шапке героя на «Бое» и «Призванных». @param {any} ctx */
+export const fightTop = (ctx) => ({ help: () => helpSheet(ctx) });
+
+/** Под общей шапкой героя: четыре монеты в ряд (действие, бонусное, реакция и монета хода: мечи — ваш ход,
+ * песочные часы — ожидание) и тихая строка раунда; слева под портретом «Действия». «Призванные» показывают то же.
+ * @param {any} ctx @param {boolean} [acts] кнопка «Действия» под портретом */
+export function fightCoins(ctx, acts = true) {
   const ts = turnState(ctx);
-  const top = el('div', 'ft-head');
-  // в облике зверя (образец 8-облик-зверя-Б): на месте портрета рисунок зверя, свой портрет медальоном со своими хитами
-  const form = formNow(ctx);
-  const fid = form ? ctx.hero.state?.form?.id : '';
-  const pic = form ? el('div', `ch-pic ft-beast bst-${fid}`) : heroPic(ctx);
-  if (form) {
-    // рисунка зверя может не быть: тогда буква зверя, рисунок (если есть) ложится поверх фоном
-    pic.append(el('span', 'ch-mono ft-beast-l', (form.n || '?').charAt(0).toUpperCase()));
-    top.classList.add('is-form');
-    const me = heroPic(ctx);
-    me.classList.add('ft-me');
-    me.append(el('span', 'ft-me-hp', `${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}`));
-    me.setAttribute('aria-label', `Свои хиты ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}`);
-    pic.append(me);
-  }
-  const help = btn('ft-ic ft-help', () => helpSheet(ctx));
-  help.setAttribute('aria-label', 'Справка: как устроен бой');
-  help.append(el('b', '', '?'));
-  pic.append(acTile(ctx), undoBtn(ctx), help);
-  const r = el('div', 'ft-head-r');
   // монеты: лицо со знаком — можно; потрачено — монета переворачивается на сторону «потрачено» (знак выбит тускло)
   const gems = el('div', 'ft-gems ft-coins');
   const prev = ctx.ui.coins || (ctx.ui.coins = {});
@@ -151,9 +135,12 @@ export function fightHead(ctx) {
     gems.append(g);
   }
   gems.append(turnCoin(ctx, ts, prev));
-  r.append(hpTile(ctx), gems, roundLine(ctx, ts));
-  top.append(pic, r);
-  return top;
+  const coins = el('div', 'ft-coinrow');
+  coins.append(gems, roundLine(ctx, ts));
+  // под портретом «Действия» узкой кнопкой (на «Бое»), под хитами монеты — те же две колонки, что у шапки
+  const row = el('div', 'ft-under');
+  row.append(acts ? actsBtn(ctx) : el('span', 'ft-under-gap'), coins);
+  return row;
 }
 
 /*
@@ -232,7 +219,7 @@ function hourglass() {
 }
 
 /** Отмена как в листах Филиппа и Арадии: круглая кнопка со стрелкой назад, одно нажатие возвращает последний шаг. @param {any} ctx */
-function undoBtn(ctx) {
+export function undoBtn(ctx) {
   const b = btn('ft-ic ft-undo', () => {
     if (!ctx.canUndo) { undoSheet(ctx); return; }
     const name = stepName(ctx, ctx.lastCmd);
@@ -256,7 +243,8 @@ function roundLine(ctx, ts) {
   if (undone) text = `Отменено: ${undone}`;
   else if (ts) text = `${ts.round ? `Раунд ${ts.round}` : 'Бой начался'} · ${ts.me ? 'ваш ход' : 'ожидание'}`;
   else if (ctx.lastCmd?.t === 'fight.end') text = 'Бой закончен · ↶ вернёт';
-  else text = 'Бой: нажмите «Бой» внизу';
+  // вне боя подписи нет (Алексей 2026-12-13: «просто надо убрать»); бой включается вкладкой «Бой», это сказано в «?»
+  else text = '';
   line.textContent = text;
   if (ts?.me) line.classList.add('is-me');
   return line;
@@ -933,7 +921,7 @@ export const logOf = (ctx, id) => (ctx.hero.log || []).find((/** @type {any} */ 
  * Шторка хитов: «Меня ранили», «Меня вылечили», «Временные хиты»; при 0 хитов — спасброски от смерти.
  * @param {any} ctx @param {'hurt'|'heal'|'temp'|'death'} mode @param {{note?: string, after?: any}} [st]
  */
-function hpSheet(ctx, mode, st = {}) {
+export function hpSheet(ctx, mode, st = {}) {
   const s = ctx.sheet;
   const hp = s.hp;
   ctx.drawer.show({
@@ -2377,7 +2365,21 @@ function readyNow(ctx) {
 
 /** Нижняя строка: одна кнопка «Действия» — все общие действия боя, реакции и подготовка. */
 function footRow(ctx) {
+  // «Действия» стоят под портретом (actsBtn, Алексей 2026-12-13), внизу — только «На меня наложили…»
   const row = el('div', 'row ft-foot');
+  // «На меня наложили…» (Алексей 2026-12-13: вместо «Случилось рядом»): чужое заклинание или дар, цифры листа меняются сами
+  const m = btn('ft-basic ft-onme has-ic', () => othersSheet(ctx, () => nowSheet(ctx)));
+  m.append(lineIcon('act-on-me', 'ft-basic-ic'));
+  const mt = el('span', 'ft-basic-t');
+  mt.append(el('span', 'ft-basic-n', 'На меня наложили…'), el('span', 'ft-basic-h', 'Благословение, Вдохновение барда'));
+  m.append(mt, el('span', 'ft-basic-more', '›'));
+  row.append(m);
+  row.style.setProperty('--ft-foot-n', String(row.children.length));
+  return row;
+}
+
+/** Кнопка «Действия»: все общие действия боя в одной шторке. @param {any} ctx */
+function actsBtn(ctx) {
   const b = btn('ft-basic has-ic', () => basicSheet(ctx));
   const sign = costSign('action');
   if (sign) b.append(sign);
@@ -2388,17 +2390,7 @@ function footRow(ctx) {
   b.append(t, el('span', 'ft-basic-more', 'все ›'));
   if (!costOpen(ctx, 'action') && !costOpen(ctx, 'reaction')) b.classList.add('is-spent');
   if (rd) b.classList.add('is-ready');
-  row.append(b);
-  // «На меня наложили…» (Алексей 2026-12-13: вместо «Случилось рядом»): чужое заклинание или дар, цифры листа меняются сами
-  const m = btn('ft-basic ft-onme has-ic', () => othersSheet(ctx, () => nowSheet(ctx)));
-  m.append(lineIcon('act-on-me', 'ft-basic-ic'));
-  const mt = el('span', 'ft-basic-t');
-  mt.append(el('span', 'ft-basic-n', 'На меня наложили…'), el('span', 'ft-basic-h', 'Благословение, Вдохновение барда'));
-  m.append(mt, el('span', 'ft-basic-more', '›'));
-  row.append(m);
-  row.style.setProperty('--ft-foot-n', String(row.children.length));
-  if (row.children.length > 1) row.classList.add('is-two');
-  return row;
+  return b;
 }
 
 /** Группы общих действий: по цене хода. Реакции наверху, когда ход чужой. */

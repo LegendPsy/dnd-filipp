@@ -33,6 +33,8 @@ export const PARTS = {
   'motes-stand': ['tests/body/motes-stand.test.js'],
   // 3D-лоток бросков: настоящий WebGL на четырёх телефонах, ~3 минуты; в «rest» он вытеснял её за 15 минут
   tray: ['tests/ui/tray.test.js', 'tests/ui/tray-boost.test.js'],
+  // шторки, вкладки, создание: ~3 минуты; без них «rest» упирался в 15 минут (2026-12-13)
+  'ui-drawers': ['tests/ui/side.test.js', 'tests/ui/swipe-drag.test.js', 'tests/ui/tab-order.test.js', 'tests/ui/magic.test.js', 'tests/ui/create.test.js'],
 };
 export const REST = 'rest';
 
