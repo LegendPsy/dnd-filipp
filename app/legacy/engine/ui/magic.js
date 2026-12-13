@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/magic.js
 import { el, btn, say, sayMarked } from './tabs/parts.js';
+import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign } from './tabs/fight.js';
 import { featTexts, featText, optionTexts } from '../../texts/ru/features/index.js';
@@ -42,7 +43,7 @@ function pips(left, max, kind = 'pip-stone') {
     return box;
 }
 export function magicOf(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const s = ctx.sheet;
     const rules = ctx.rules;
     const acts = (s.acts || []);
@@ -91,11 +92,30 @@ export function magicOf(ctx) {
     book.sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
     const srcIds = new Set(acts.map((a) => { var _a; return (_a = a.src) === null || _a === void 0 ? void 0 : _a.id; }));
     const feats = (s.feats || []).filter((f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
-    return {
+    const out = {
         pools: [...pools.values()], solo, items: [...items.values()], book, feats,
         spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
         slots: (s.slots || []).filter((x) => x.max > 0), pact: s.pact,
+        form: null,
     };
+    const f = formNow(ctx);
+    if (!f)
+        return out;
+    const poly = ((_j = (_h = rules.spells.get(f.via)) === null || _h === void 0 ? void 0 : _h.form) === null || _j === void 0 ? void 0 : _j.kind) === 'poly';
+    out.form = { n: f.n, poly, cast: !!((_k = s.flags) === null || _k === void 0 ? void 0 : _k.castForm) && !poly };
+    if (!out.form.cast) {
+        out.spells = [];
+        out.book = [];
+    }
+    if (poly) {
+        out.pools = [];
+        out.solo = [];
+        out.feats = [];
+        out.items = [];
+    }
+    const beast = (((_l = rules.creatures.get(f.id)) === null || _l === void 0 ? void 0 : _l.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
+    out.feats = [...beast, ...out.feats];
+    return out;
 }
 function byKind(ctx, m) {
     const out = [];
@@ -297,7 +317,7 @@ function itemCard(ctx, x) {
 function featChip(ctx, f) {
     const b = btn('mg-ft', () => {
         const t = featText(f.id, f.from) || featTexts[f.id] || optionTexts[f.id];
-        ctx.drawer.show({ title: f.n, sub: 'работает само', body: (box) => { if (t === null || t === void 0 ? void 0 : t.f)
+        ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : 'работает само', body: (box) => { if (t === null || t === void 0 ? void 0 : t.f)
                 sayMarked(box, t.f);
             else if (t === null || t === void 0 ? void 0 : t.s)
                 sayMarked(box, t.s);
@@ -305,6 +325,8 @@ function featChip(ctx, f) {
                 say(box, f.note || 'Описание появится позже.'); } });
     });
     b.dataset.feat = f.id;
+    if (f.beast)
+        b.classList.add('is-beast');
     b.textContent = f.n;
     return b;
 }
@@ -399,6 +421,10 @@ export function mountMagic(app, ctx, opt = {}) {
         const lay = opt.variant || layoutOf();
         const secs = lay === 'cost' ? byCost(ctx, m) : byKind(ctx, m);
         const dense = lay === 'dense';
+        if (m.form && secs[0]) {
+            const back = m.form.poly ? 'Свои умения и заклинания вернутся вместе с твоим обликом.' : m.form.cast ? '' : 'Заклинания вернутся вместе с твоим обликом.';
+            secs[0].note = [`В облике: ${m.form.n}.`, back, secs[0].note || ''].filter(Boolean).join(' ');
+        }
         panel.dataset.layout = lay;
         body.replaceChildren();
         const made = [];

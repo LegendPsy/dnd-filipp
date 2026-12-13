@@ -119,7 +119,7 @@ export function mountSide(app, ctx) {
         panel.dataset.fit = '1';
     };
     function draw() {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e, _f, _g, _h;
         const s = ctx.sheet;
         const f = formNow(ctx);
         const n = f ? f : s;
@@ -205,7 +205,8 @@ export function mountSide(app, ctx) {
             box.append(grid);
             p1.append(box);
         }
-        const acts = rollActs(ctx.rules, s);
+        const poly = !!f && ((_h = (_g = ctx.rules.spells.get(f.via)) === null || _g === void 0 ? void 0 : _g.form) === null || _h === void 0 ? void 0 : _h.kind) === 'poly';
+        const acts = poly ? [] : rollActs(ctx.rules, s);
         if (acts.length) {
             const boost = el('section', 'side-boost');
             const hd = el('div', 'side-bh');

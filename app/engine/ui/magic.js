@@ -17,6 +17,7 @@
 // Выбор помнит телефон (kv 'magic-layout').
 
 import { el, btn, say, sayMarked } from './tabs/parts.js';
+import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign } from './tabs/fight.js';
 import { featTexts, featText, optionTexts } from '../../texts/ru/features/index.js';
@@ -123,11 +124,25 @@ export function magicOf(ctx) {
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
   const feats = (s.feats || []).filter((/** @type {any} */ f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
-  return {
+  const out = {
     pools: [...pools.values()], solo, items: [...items.values()], book, feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
     slots: (s.slots || []).filter((/** @type {any} */ x) => x.max > 0), pact: s.pact,
+    /** @type {{n: string, poly: boolean, cast: boolean} | null} */
+    form: null,
   };
+  // облик зверя (Алексей 2026-12-13: шторка под то, что доступно в облике). Дикий облик (PHB 2014): умения класса
+  // и расы остаются, заклинания не накладываются, пока нет «Заклинаний зверя» (флаг cast.form); особенности зверя
+  // добавляются. Превращение и Истинный полиморф: остаётся только существо, всё своё уходит до возвращения облика.
+  const f = formNow(ctx);
+  if (!f) return out;
+  const poly = rules.spells.get(f.via)?.form?.kind === 'poly';
+  out.form = { n: f.n, poly, cast: !!s.flags?.castForm && !poly };
+  if (!out.form.cast) { out.spells = []; out.book = []; }
+  if (poly) { out.pools = []; out.solo = []; out.feats = []; out.items = []; }
+  const beast = (rules.creatures.get(f.id)?.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
+  out.feats = [...beast, ...out.feats];
+  return out;
 }
 
 /**
@@ -329,9 +344,10 @@ function itemCard(ctx, x) {
 function featChip(ctx, f) {
   const b = btn('mg-ft', () => {
     const t = featText(f.id, f.from) || featTexts[f.id] || optionTexts[f.id];
-    ctx.drawer.show({ title: f.n, sub: 'работает само', body: (box) => { if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else say(box, f.note || 'Описание появится позже.'); } });
+    ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : 'работает само', body: (box) => { if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else say(box, f.note || 'Описание появится позже.'); } });
   });
   b.dataset.feat = f.id;
+  if (f.beast) b.classList.add('is-beast');
   b.textContent = f.n;
   return b;
 }
@@ -426,6 +442,11 @@ export function mountMagic(app, ctx, opt = {}) {
     const lay = opt.variant || layoutOf();
     const secs = lay === 'cost' ? byCost(ctx, m) : byKind(ctx, m);
     const dense = lay === 'dense';
+    // в облике: первой строкой — чей это лист и что вернётся вместе со своим обликом
+    if (m.form && secs[0]) {
+      const back = m.form.poly ? 'Свои умения и заклинания вернутся вместе с твоим обликом.' : m.form.cast ? '' : 'Заклинания вернутся вместе с твоим обликом.';
+      secs[0].note = [`В облике: ${m.form.n}.`, back, secs[0].note || ''].filter(Boolean).join(' ');
+    }
     panel.dataset.layout = lay;
     body.replaceChildren();
     /** @type {Array<{key: string, tab: string, el: HTMLElement, parts: string[]}>} */

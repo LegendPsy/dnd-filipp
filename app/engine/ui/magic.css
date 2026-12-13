@@ -141,3 +141,5 @@
 .mg-acts2 .mg-act-t b { font-size: 13px; line-height: 1.12; }
 .mg-page:has(.mg-acts2) .mg-chips { gap: 5px; }
 .mg-page:has(.mg-acts2) .mg-ft { min-height: 32px; padding: 3px 10px; font-size: 12.5px; }
+/* особенности облика зверя: тот же вид, кромка цвета акцента */
+.mg-ft.is-beast { border-style: solid; border-color: var(--c-accent); }

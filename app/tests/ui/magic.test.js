@@ -169,3 +169,44 @@ test('умения и магия: «Плотно» у чародея — два 
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('умения и магия в облике зверя: заклинаний нет, особенности зверя есть, вышла из облика — всё вернулось', async () => {
+  const ph = PHONES[1];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?hero=druid&tab=fight');
+  await waitReady(page);
+  const w = ph.options.viewport?.width || 360;
+  await openMagic(page, w);
+  const spellsBefore = await page.locator('.mg-sp').count();
+  assert.ok(spellsBefore > 0, 'у друида есть заклинания');
+  await swipe(page, 60, 300);
+  await page.waitForTimeout(400);
+  await page.click('.fm-go');
+  await page.fill('.gr-find', 'медведь');
+  await page.click('.fm-c[data-creature="black-bear"]');
+  await page.click('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await openMagic(page, w);
+  assert.equal(await page.locator('.mg-sp').count(), 0, 'в Диком облике заклинания не накладываются');
+  assert.equal(await page.locator('.mg-bk').count(), 0);
+  assert.match(String(await page.locator('.mg-page').first().locator('.mg-note').textContent()), /В облике: Чёрный медведь\. Заклинания вернутся/);
+  assert.ok(await page.locator('.mg-ft.is-beast').count() > 0, 'особенности зверя');
+  // умения класса остаются (Дикий облик сам — умение друида)
+  assert.ok(await page.locator('.mg-act, .mg-chip').count() > 0);
+  assert.deepEqual(await overflow(page), []);
+  await page.screenshot({ path: join(OUT_DIR, `magic-form-${ph.file}.png`) });
+  await swipe(page, 60, 300);
+  await page.waitForTimeout(400);
+  // вернуть свой облик — заклинания снова на месте
+  await page.click('.fm-row');
+  await page.locator('.drawer-layer.is-open').waitFor();
+  await page.click('.drawer .go:has-text("Вернуть свой облик")');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await openMagic(page, w);
+  assert.equal(await page.locator('.mg-sp').count(), spellsBefore);
+  assert.equal(await page.locator('.mg-ft.is-beast').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
