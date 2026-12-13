@@ -23,6 +23,15 @@
 /* ── «Персонаж»: шапка страницы ── */
 .char { gap: var(--gap); --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
 .ch-top { grid-template-columns: minmax(92px, 31%) minmax(0, 1fr); gap: 8px; min-height: 0; }
+/* шапка героя одинаковая на всех вкладках (tabs/top.js): своя сетка, чтобы не зависеть от раскладки вкладки */
+.hero-top { flex: none; display: grid; grid-template-columns: minmax(92px, 31%) minmax(0, 1fr); gap: 8px; min-height: 0; --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
+.hero-top .ch-pic { min-height: 96px; }
+.hero-top .ft-help { position: absolute; left: -8px; top: -6px; width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; z-index: 2; }
+.hero-top .ft-beast { min-height: 96px; }
+.hero-top .ft-me { position: absolute; right: -6px; top: -6px; width: 38px; height: 38px; min-height: 0; margin: 0; border-radius: 50%; overflow: visible; }
+.hero-top .ft-me .ch-face { border-radius: 50%; }
+.hero-top .ft-me .ch-mono { font-size: 18px; margin: 0; }
+.hero-top .vit-hp.is-zero .hp-hint { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .ch-pic { position: relative; min-height: 0; border-radius: 3px; display: grid; place-items: center; overflow: visible; margin-bottom: 4px; }
 .ch-face { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; position: absolute; inset: 0; }
 .ch-mono { font: 700 clamp(44px, 14vw, 60px)/1 var(--f-title); margin-bottom: 18px; }
@@ -31,26 +40,28 @@
 .ch-pic .vit-ac .tile-l { font: 500 clamp(6.5px, 1.9vw, 8px)/1.05 var(--f-text); text-align: center; width: 64%; }
 .ch-pic .vit-ac .tile-v b { font: 700 clamp(17px, 5.2vw, 22px)/1 var(--f-num); }
 .ch-right { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.char .ch-who { appearance: none; border: 0; padding: 0 22px 0 0; text-align: left; min-width: 0; overflow: hidden; }
-.char .ch-name { font: 700 calc(clamp(19px, 6vw, 25px) * var(--who-fit, 1))/1.15 var(--f-title); white-space: nowrap; }
-.char .ch-name, .char .ch-sub { width: max-content; max-width: none; }
+.hero-top .ch-who { appearance: none; border: 0; padding: 0 22px 0 0; text-align: left; min-width: 0; overflow: hidden; }
+.hero-top .ch-name { font: 700 calc(clamp(19px, 6vw, 25px) * var(--who-fit, 1))/1.15 var(--f-title); white-space: nowrap; }
+.hero-top .ch-name, .hero-top .ch-sub { width: max-content; max-width: none; }
 .ch-sub { font: 400 calc(clamp(9.5px, 2.8vw, 11.5px) * var(--who-fit, 1))/1.2 var(--f-text); margin-top: 1px; white-space: nowrap; }
-/* хиты: сургучное сердце и полоса в бронзовой рамке, число внутри */
-.char .vit-hp { position: relative; display: flex !important; flex-direction: row !important; align-items: center; padding: 0 !important; min-height: 24px; border: 0 !important; }
-.char .hp-seal { position: relative; z-index: 1; flex: none; width: 31px; height: 28px; margin-right: -11px; }
-.char .vit-hp .hp-bar { position: relative; flex: 1; height: 22px; margin: 0; border-radius: 2px; overflow: hidden; }
-.char .vit-hp .hp-fill { position: absolute; inset: 3px auto 3px 3px; max-width: calc(100% - 6px); border-radius: 1px; }
-.char .vit-hp .tile-v { position: relative; height: 100%; justify-content: center; align-items: center; gap: 5px; padding-left: 12px; }
-.char .vit-hp .tile-v .tile-l { font: 500 12px/1 var(--f-text); }
-.char .vit-hp .tile-v b { font: 700 15px/1 var(--f-num); }
-.char .vit-hp .tile-v small { font: 500 12px/1 var(--f-num); }
+/* хиты (Алексей 2026-12-13, вариант А «как щит»): крупное сердце высотой почти со щит, полоса выходит из-под его середины —
+   её левый край спрятан под сердцем и нигде не выступает. Сердце и полоса — одна кнопка: нажатие открывает окно хитов. */
+.hero-top .vit-hp { --heart: clamp(58px, 17.5vw, 70px); position: relative; display: grid !important; grid-template-columns: var(--heart) minmax(0, 1fr); grid-template-rows: var(--heart) auto; align-items: center; padding: 0 !important; min-height: 0; border: 0 !important; }
+.hero-top .hp-seal { grid-area: 1 / 1; align-self: center; position: relative; z-index: 1; width: var(--heart); height: var(--heart); }
+.hero-top .vit-hp .hp-bar { grid-area: 1 / 2; position: relative; height: calc(var(--heart) * .44); margin: calc(var(--heart) * .04) 0 0 calc(var(--heart) * -.5); border-radius: 2px; overflow: hidden; }
+.hero-top .vit-hp .hp-fill { position: absolute; inset: 3px auto 3px 3px; max-width: calc(100% - 6px); border-radius: 1px; }
+.hero-top .vit-hp .tile-v { position: relative; height: 100%; justify-content: center; align-items: center; gap: 5px; padding-left: calc(var(--heart) * .5); }
+.hero-top .vit-hp .tile-v .tile-l { font: 500 14px/1 var(--f-text); }
+.hero-top .vit-hp .tile-v b { font: 700 21px/1 var(--f-num); }
+.hero-top .vit-hp .tile-v small { font: 500 14px/1 var(--f-num); }
+.hero-top .vit-hp .hp-hint { grid-column: 2; margin-top: -6px; font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); text-align: center; white-space: nowrap; }
 /* три плитки: значок гравюрой, подпись, число */
-.ch-right .vit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; flex: 1; min-height: 0; }
-.ch-right .vit .tile { align-items: center; justify-content: center; text-align: center; gap: 1px; padding: 19px 2px 2px; flex-direction: column-reverse !important; min-height: 0; }
-.ch-right .vit .tile-l { font: 500 calc(clamp(8px, 2.35vw, 10px) * var(--tl-fit, 1))/1.05 var(--f-text); white-space: nowrap; }
-.ch-right .vit .tile-v { justify-content: center; gap: 3px; }
-.ch-right .vit .tile-v b { font: 700 clamp(14px, 4.2vw, 17px)/1 var(--f-num); }
-.ch-right .vit .tile-v small { font: 500 clamp(9px, 2.6vw, 11px)/1 var(--f-text); }
+.char > .vit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; min-height: 0; }
+.char > .vit .tile { align-items: center; justify-content: center; text-align: center; gap: 1px; padding: 19px 2px 2px; flex-direction: column-reverse !important; min-height: 0; }
+.char > .vit .tile-l { font: 500 calc(clamp(8px, 2.35vw, 10px) * var(--tl-fit, 1))/1.05 var(--f-text); white-space: nowrap; }
+.char > .vit .tile-v { justify-content: center; gap: 3px; }
+.char > .vit .tile-v b { font: 700 clamp(14px, 4.2vw, 17px)/1 var(--f-num); }
+.char > .vit .tile-v small { font: 500 clamp(9px, 2.6vw, 11px)/1 var(--f-text); }
 .ch-right .head-menu { align-self: flex-end; }
 /* ── шесть характеристик строками реестра ── */
 .char .abs { --fs-skl: clamp(10px, 2.62vw, 11px); grid-template-columns: 1fr; grid-template-rows: repeat(6, minmax(0, auto)); gap: 3px; min-height: 0; }
@@ -143,7 +154,7 @@
 .ft-head .ft-ac .tile-l { font: 500 clamp(6.5px, 1.8vw, 7.5px)/1.05 var(--f-text); text-align: center; width: 64%; }
 .ft-head .ft-ac .tile-v b { font: 700 clamp(16px, 5vw, 21px)/1 var(--f-num); }
 /* отмена: медный кружок со стрелкой на левом нижнем углу портрета, зеркально щиту */
-.ft-head .ft-undo { position: absolute; left: -8px; bottom: -6px; width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; }
+.ft-head .ft-undo, .hero-top .ft-undo { position: absolute; left: -8px; bottom: -6px; width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; }
 .ft-head-r { min-width: 0; display: flex; flex-direction: column; gap: 5px; padding-right: 14px; }
 .fight .ft-hp { display: grid !important; grid-template-columns: 31px minmax(0, 1fr); grid-template-rows: 24px auto; align-items: center; padding: 0 !important; min-height: 0; gap: 1px 0; border: 0 !important; }
 .fight .ft-heart { grid-area: 1 / 1; z-index: 1; width: 31px; height: 28px; margin-right: -11px; }
@@ -200,7 +211,7 @@
 @media (prefers-reduced-motion: reduce) { .fight .ft-coin-in.flip-to-back, .fight .ft-coin-in.flip-to-front { animation: none; } }
 /* «?» на левом верхнем углу портрета, зеркально отмене внизу */
 .ft-head .ft-help { position: absolute; left: -8px; top: -6px; width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; z-index: 2; }
-.ft-head .ft-undo svg { width: 19px; height: 19px; display: block; }
+.ft-head .ft-undo svg, .hero-top .ft-undo svg { width: 19px; height: 19px; display: block; }
 /* тихая строка раунда под монетами */
 .fight .ft-round { margin: 0; text-align: center; font: 500 clamp(11px, 3.3vw, 13px)/1.15 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fight .ft-round.is-me { color: var(--c-accent); }
@@ -285,7 +296,7 @@
 @media (max-height: 700px) and (max-width: 819px) {
   .ch-pic { min-height: 104px; }
   .ch-right { gap: 3px; }
-  .ch-right .vit .tile { min-height: 54px; }
+  .char > .vit .tile { min-height: 54px; }
   .ch-name { font-size: clamp(20px, 6vw, 24px); }
   .char .abs { gap: 3px; }
   .char .ab { padding-top: 2px; padding-bottom: 2px; }
@@ -484,3 +495,11 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
   .ch-q { min-height: 20px; }
   .ch-pr { font-size: 12px; line-height: 1.22; }
 }
+/* «Бой» и «Призванные»: монеты хода и строка раунда под общей шапкой героя */
+.fight .ft-coinrow { flex: none; display: flex; flex-direction: column; gap: 2px; }
+.fight .ft-coinrow .ft-coins { width: min(100%, 300px); margin: 0 auto; }
+/* шапка призванного в его шторке: знак существа со щитом и хиты сердцем, без имени (оно заголовком шторки) */
+.drawer .hero-top.is-being { margin: 0 0 8px; }
+.hero-top.is-being .ch-pic { min-height: 0; height: calc(clamp(58px, 17.5vw, 70px) + 6px); }
+.hero-top.is-being .ch-right { justify-content: center; }
+.hero-top.is-being .ft-beast-l { font-size: 34px; margin: 0; }

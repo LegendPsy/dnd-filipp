@@ -67,7 +67,7 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     // главное видно сразу: ход, «+ враг», хиты, класс доспеха, атаки, заклинания, действия боя
     // ничего не действует — строки «Действует» нет, её место отдано карточкам (выбор Алексея 2026-12-13)
     assert.equal(await page.locator('.ft-now').count(), 0, 'пустой строки «Действует» нет');
-    for (const sel of ['.ft-turn-coin', '.ft-help', '.ft-undo', '.ft-round', '.ft-hp', '.ft-ac', '.ft-atk .ft-card', '.ft-more .ft-card', '.ft-basic']) {
+    for (const sel of ['.ft-turn-coin', '.ft-help', '.ft-undo', '.ft-round', '.vit-hp', '.vit-ac', '.ft-atk .ft-card', '.ft-more .ft-card', '.ft-basic']) {
       assert.ok(await page.isVisible(sel), `видно: ${sel}`);
     }
     // место не пустует: на любом телефоне не меньше двух рядов атак и двух рядов заклинаний (с «ещё N»)
@@ -156,7 +156,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.equal(await page.locator('.ft-gem[data-gem="action"].is-spent').count(), 1);
 
   // Меня ранили: 9 огнём, у тифлинга сопротивление огню — 4; хиты 32 → 28
-  await page.tap('.ft-hp');
+  await page.tap('.vit-hp');
   await page.fill('.drawer .ft-input-n', '9');
   await page.tap('.drawer .ft-chip[data-t="fire"]');
   await page.tap('.drawer .go:has-text("Записать урон")');
@@ -164,12 +164,12 @@ test('бой: ход, цели, атака заклинанием, меня ра
   // после урона ядро предлагает ответ: Адское возмездие (раз до отдыха, реакция)
   assert.ok(await page.isVisible('.drawer .ft-offer:has-text("Адское возмездие")'));
   await closeDrawer();
-  assert.equal(await page.textContent('.ft-hp .tile-v b'), '28');
+  assert.equal(await page.textContent('.vit-hp .tile-v b'), '28');
 
   // Отменить: хиты снова 32
   await page.tap('.ft-undo');
   assert.match(String(await page.textContent('.ft-round')), /Отменено: урон 9/);
-  assert.equal(await page.textContent('.ft-hp .tile-v b'), '32');
+  assert.equal(await page.textContent('.vit-hp .tile-v b'), '32');
 
   assert.deepEqual(await overflow(page), []);
 

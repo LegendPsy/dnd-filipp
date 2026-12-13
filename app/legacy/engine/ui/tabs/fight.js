@@ -42,7 +42,7 @@ export function mountFight(pane, ctx) {
         box.classList.add('is-form');
     pane.append(box);
     const main = el('div', 'ft-main');
-    main.append(fightHead(ctx));
+    main.append(fightCoins(ctx));
     main.append(pinsRow(ctx, 'ft-pins'));
     const fr = formRow(ctx);
     if (fr)
@@ -93,27 +93,9 @@ export function costSign(cost) {
     s.title = COST_WORDS[cost];
     return s;
 }
-export function fightHead(ctx) {
-    var _a, _b;
+export const fightTop = (ctx) => ({ help: () => helpSheet(ctx) });
+export function fightCoins(ctx) {
     const ts = turnState(ctx);
-    const top = el('div', 'ft-head');
-    const form = formNow(ctx);
-    const fid = form ? (_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id : '';
-    const pic = form ? el('div', `ch-pic ft-beast bst-${fid}`) : heroPic(ctx);
-    if (form) {
-        pic.append(el('span', 'ch-mono ft-beast-l', (form.n || '?').charAt(0).toUpperCase()));
-        top.classList.add('is-form');
-        const me = heroPic(ctx);
-        me.classList.add('ft-me');
-        me.append(el('span', 'ft-me-hp', `${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}`));
-        me.setAttribute('aria-label', `Свои хиты ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}`);
-        pic.append(me);
-    }
-    const help = btn('ft-ic ft-help', () => helpSheet(ctx));
-    help.setAttribute('aria-label', 'Справка: как устроен бой');
-    help.append(el('b', '', '?'));
-    pic.append(acTile(ctx), undoBtn(ctx), help);
-    const r = el('div', 'ft-head-r');
     const gems = el('div', 'ft-gems ft-coins');
     const prev = ctx.ui.coins || (ctx.ui.coins = {});
     for (const k of ['action', 'bonus', 'reaction']) {
@@ -123,9 +105,9 @@ export function fightHead(ctx) {
         gems.append(g);
     }
     gems.append(turnCoin(ctx, ts, prev));
-    r.append(hpTile(ctx), gems, roundLine(ctx, ts));
-    top.append(pic, r);
-    return top;
+    const row = el('div', 'ft-coinrow');
+    row.append(gems, roundLine(ctx, ts));
+    return row;
 }
 function coin(prev, k, back, onTap, front, backFace) {
     const g = btn('ft-gem', onTap);
@@ -200,7 +182,7 @@ function hourglass() {
         + '<path fill="currentColor" d="M9.6 19.6c.6-1.9 1.6-2.8 2.4-3.3.8.5 1.8 1.4 2.4 3.3z"/>';
     return svg;
 }
-function undoBtn(ctx) {
+export function undoBtn(ctx) {
     const b = btn('ft-ic ft-undo', () => {
         if (!ctx.canUndo) {
             undoSheet(ctx);
@@ -901,7 +883,7 @@ export function d20Text(r) {
     return `${used.join(', ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}`;
 }
 export const logOf = (ctx, id) => (ctx.hero.log || []).find((x) => x.id === id);
-function hpSheet(ctx, mode, st = {}) {
+export function hpSheet(ctx, mode, st = {}) {
     const s = ctx.sheet;
     const hp = s.hp;
     ctx.drawer.show({

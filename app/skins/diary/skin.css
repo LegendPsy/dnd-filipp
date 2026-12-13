@@ -26,24 +26,24 @@
 .skin-diary .ch-pic .vit-ac { box-shadow: none; background: url('img/shield.webp') center / contain no-repeat; color: #f3e6cc; filter: drop-shadow(0 2px 2px rgba(30, 15, 5, .45)); }
 .skin-diary .ch-pic .vit-ac .tile-l { color: #e9dcc0; }
 .skin-diary .ch-pic .vit-ac .tile-v b { color: #fff4de; }
-.skin-diary .char .ch-who { background: none; }
-.skin-diary .char .ch-name { color: var(--c-ink); }
+.skin-diary .hero-top .ch-who { background: none; }
+.skin-diary .hero-top .ch-name { color: var(--c-ink); }
 .skin-diary .ch-sub { color: var(--c-ink-soft); }
 /* хиты: сургучное сердце и полоса в бронзовой рамке, число внутри */
-.skin-diary .char .vit-hp { background: none !important; box-shadow: none !important; }
-.skin-diary .char .hp-seal { background: url('img/seal-heart.webp') center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(40, 10, 5, .45)); }
-.skin-diary .char .vit-hp .hp-bar { background: var(--hp-track); box-shadow: inset 0 0 0 2px #7a5a33, inset 0 0 0 3px rgba(20, 10, 5, .6); }
-.skin-diary .char .vit-hp .hp-fill { background: var(--c-hp); }
-.skin-diary .char .vit-hp .tile-v { color: #fbeedd; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
-.skin-diary .char .vit-hp .tile-v .tile-l { color: #f4e2c6; }
-.skin-diary .char .vit-hp .tile-v b { color: #fff5e3; }
-.skin-diary .char .vit-hp .tile-v small { color: #f4e2c6; }
+.skin-diary .hero-top .vit-hp { background: none !important; box-shadow: none !important; }
+.skin-diary .hero-top .hp-seal { background: url('img/seal-heart.webp') center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(40, 10, 5, .45)); }
+.skin-diary .hero-top .vit-hp .hp-bar { background: var(--hp-track); box-shadow: inset 0 0 0 2px #7a5a33, inset 0 0 0 3px rgba(20, 10, 5, .6); }
+.skin-diary .hero-top .vit-hp .hp-fill { background: var(--c-hp); }
+.skin-diary .hero-top .vit-hp .tile-v { color: #fbeedd; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
+.skin-diary .hero-top .vit-hp .tile-v .tile-l { color: #f4e2c6; }
+.skin-diary .hero-top .vit-hp .tile-v b { color: #fff5e3; }
+.skin-diary .hero-top .vit-hp .tile-v small { color: #f4e2c6; }
 /* три плитки: значок гравюрой, подпись, число */
-.skin-diary .ch-right .vit .tile { background: url('img/init.webp') center 3px / auto 16px no-repeat, var(--card-bg); }
-.skin-diary .ch-right .vit .tile { background-blend-mode: normal; }
-.skin-diary .ch-right .vit-speed { background-image: url('img/speed.webp'), var(--card-bg) !important; }
-.skin-diary .ch-right .vit-pb { background-image: url('img/pb.webp'), var(--card-bg) !important; }
-.skin-diary .ch-right .vit .tile-l { color: var(--c-ink-soft); }
+.skin-diary .char > .vit .tile { background: url('img/init.webp') center 3px / auto 16px no-repeat, var(--card-bg); }
+.skin-diary .char > .vit .tile { background-blend-mode: normal; }
+.skin-diary .char > .vit-speed { background-image: url('img/speed.webp'), var(--card-bg) !important; }
+.skin-diary .char > .vit-pb { background-image: url('img/pb.webp'), var(--card-bg) !important; }
+.skin-diary .char > .vit .tile-l { color: var(--c-ink-soft); }
 /* ── шесть характеристик строками реестра ── */
 .skin-diary .char .ab { background: var(--card-bg); }
 .skin-diary .ab-score { background: url('img/seal.webp') center / contain no-repeat; color: #fbecd5; text-shadow: 0 1px 1px rgba(40, 8, 4, .7); filter: drop-shadow(0 1px 1px rgba(60, 15, 8, .35)); }
@@ -122,8 +122,8 @@
 .skin-diary .ft-head .ft-ac .tile-l { color: #e9dcc0; }
 .skin-diary .ft-head .ft-ac .tile-v b { color: #fff4de; }
 /* отмена: медный кружок со стрелкой на левом нижнем углу портрета, зеркально щиту */
-.skin-diary .ft-head .ft-undo { box-shadow: none; background: url('img/undo.webp') center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(30, 15, 5, .45)); }
-.skin-diary .ft-head .ft-undo.is-quiet { opacity: .55; }
+.skin-diary .ft-head .ft-undo, .skin-diary .hero-top .ft-undo { box-shadow: none; background: url('img/undo.webp') center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(30, 15, 5, .45)); }
+.skin-diary .ft-head .ft-undo.is-quiet, .skin-diary .hero-top .ft-undo.is-quiet { opacity: .55; }
 .skin-diary .fight .ft-hp { background: none !important; box-shadow: none !important; }
 .skin-diary .fight .ft-heart { background: url('img/seal-heart.webp') center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(40, 10, 5, .45)); }
 .skin-diary .fight .ft-hp .hp-bar { background: var(--hp-track); box-shadow: inset 0 0 0 2px #7a5a33, inset 0 0 0 3px rgba(20, 10, 5, .6); }

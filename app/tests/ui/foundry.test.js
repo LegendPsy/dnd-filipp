@@ -124,7 +124,7 @@ test('бой: «На меня наложили» Благословение и �
   // меня ранили огнём
   await page.locator('.drawer-close').click();
   await page.waitForTimeout(350);
-  await page.locator('.ft-hp').click();
+  await page.locator('.vit-hp').click();
   await page.locator('.drawer .ft-chip[data-t="fire"]').click();
   assert.match(await page.locator('.drawer .ft-def').innerText(), /Сопротивление к виду «огонь» \(Адское сопротивление\): урон вдвое меньше/);
   assert.equal(await page.locator('.drawer .ft-chip[data-t="fire"]').getAttribute('data-def'), 'res');

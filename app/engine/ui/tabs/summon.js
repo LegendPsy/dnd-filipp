@@ -12,8 +12,9 @@ import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, vals } from './parts.js';
 import { dice } from './bag.js';
 import { dmgMark, condMark } from '../marks.js';
+import { beingTop } from './top.js';
 import {
-  fightHead, fitBlocks, askNeed, askThen, noLine, modeRow, costSign, costOpen, castButtons, numField,
+  fightCoins, fitBlocks, askNeed, askThen, noLine, modeRow, costSign, costOpen, castButtons, numField,
   logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT,
 } from './fight.js';
 
@@ -42,8 +43,8 @@ export function mountSummon(pane, ctx) {
   const box = el('div', 'fight summon');
   pane.append(box);
   const main = el('div', 'ft-main');
-  // шапка та же, что у «Боя»: портрет со щитом и отменой, хиты, раунд, монеты хода
-  main.append(fightHead(ctx));
+  // шапку героя рисует лист над вкладкой; под ней те же монеты хода и строка раунда, что у «Боя»
+  main.append(fightCoins(ctx));
   const side = el('div', 'ft-side');
   const near = nearBlock(ctx);
   const call = callBlock(ctx);
@@ -173,6 +174,8 @@ function sumSheet(ctx, uid, st = {}) {
     title: x.name,
     sub: [`хиты ${s.hp.cur} из ${s.hp.max}${s.hp.temp ? `, временные ${s.hp.temp}` : ''}`, `КД ${s.ac}`, via && `${via}${s.slot ? `, ${roman(s.slot)} круг` : ''}`].filter(Boolean).join(' · '),
     body: (box) => {
+      // та же шапка, что у героя: знак существа со щитом КД, хиты сердцем; нажатие на хиты — вкладка «Хиты»
+      if (!s.missing) box.append(beingTop({ id: s.id, n: x.name, hp: s.hp, ac: s.ac }, () => sumSheet(ctx, uid, { mode: 'hp' })));
       const seg = el('div', 'row mode ft-seg');
       seg.setAttribute('role', 'tablist');
       /** @type {[SumMode, string][]} */

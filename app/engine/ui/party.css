@@ -152,3 +152,5 @@
 .skin-diary .party-in { background: rgba(255, 249, 232, .6); }
 
 @media (prefers-reduced-motion: reduce) { .party, .party-dim { transition: none; } }
+/* вкладка «Партия» под общей шапкой героя: занимает остаток окна, а не всю высоту */
+.sheet-pane > .hero-top + .party-tab { height: auto; padding-top: 8px; }
