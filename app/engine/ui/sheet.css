@@ -1098,7 +1098,7 @@ button.mk-cnd {
 .sheet .mode-b.mode-adv.is-on, .mode-b.mode-adv.is-on { background: var(--adv-bg); color: var(--adv-ink) !important; box-shadow: inset 0 0 0 1px var(--adv-line); }
 .sheet .mode-b.mode-dis.is-on, .mode-b.mode-dis.is-on { background: var(--dis-bg); color: var(--dis-ink) !important; box-shadow: inset 0 0 0 1px var(--dis-line); }
 .sheet .mode-wrap .mode-b.is-auto, .mode-wrap .mode-b.is-auto {
-  min-width: 0; overflow: hidden; padding: 3px 4px; border-radius: 10px; font-weight: 700 !important;
+  min-width: 0; overflow: hidden; padding: 2px 4px; gap: 0; border-radius: 10px; font-weight: 700 !important;
   color: #10261a !important; background: linear-gradient(180deg, #a9f0b6, #5fcf7e);
   box-shadow: 0 0 0 1px rgba(190, 255, 205, .9), 0 0 14px rgba(90, 210, 120, .6), 0 0 26px rgba(90, 210, 120, .28);
 }
@@ -1108,9 +1108,11 @@ button.mk-cnd {
 }
 /* слово режима всегда целиком: кнопка — контейнер, шрифт по её ширине (не больше 12 px) */
 .mode-wrap .mode-b.is-auto { container-type: inline-size; padding-left: 2px; padding-right: 2px; }
-.mode-b.is-auto .mode-n { display: block; max-width: 100%; white-space: nowrap; font-size: min(12px, 12.6cqw); letter-spacing: -0.01em; }
+.mode-b.is-auto .mode-n { display: block; max-width: 100%; white-space: nowrap; font-size: min(12px, 12.6cqw); line-height: 1.05; letter-spacing: -0.01em; }
 .mode-wrap .mode-b.is-auto .mode-by {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center;
-  font: 600 clamp(8.5px, 2.5vw, 9.5px)/1.1 var(--f-text); color: inherit; opacity: .85;
+  font: 600 clamp(8.5px, 2.5vw, 9.5px)/1.1 var(--f-text); color: inherit;
+  /* бирка «кто включил»: тёмная плашка внутри кнопки, отдельно от слова режима */
+  margin-top: 1px; padding: 0 5px; border-radius: 5px; background: rgba(0, 0, 0, .2); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
 }
