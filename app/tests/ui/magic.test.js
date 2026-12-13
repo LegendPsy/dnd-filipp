@@ -98,9 +98,21 @@ for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
     const off = await page.$$eval('.mg-tab', (ts) => ts.filter((t) => t.getBoundingClientRect().bottom > innerHeight + 0.5).length);
     assert.equal(off, 0);
     // переход по закладке, закрепление повторным нажатием
+    // по пути к дальнему листу промежуточные закладки не загораются (Алексей 2026-12-13: «перемигивают»)
+    await page.evaluate(() => {
+      const w = /** @type {any} */ (window);
+      w.__lit = [];
+      w.__mo = new MutationObserver((ms) => ms.forEach((m) => {
+        const t = /** @type {HTMLElement} */ (m.target);
+        if (t.classList.contains('is-on')) w.__lit.push([...(t.parentElement?.children || [])].indexOf(t));
+      }));
+      document.querySelectorAll('.mg-tab').forEach((t) => w.__mo.observe(t, { attributes: true, attributeFilter: ['class'] }));
+    });
     await page.locator('.mg-tab').nth(4).tap();
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(1000);
     assert.equal(await pageNow(page), 4);
+    const lit = await page.evaluate(() => { const w = /** @type {any} */ (window); w.__mo.disconnect(); return [...new Set(w.__lit)]; });
+    assert.deepEqual(lit, [4], `загорались закладки ${lit}`);
     await page.locator('.mg-tab').nth(4).tap();
     assert.equal(await page.locator('.mg-tab.is-pin').count(), 1);
     await page.screenshot({ path: join(OUT_DIR, `magic-book-${ph.file}.png`) });
