@@ -90,7 +90,9 @@ for (const [hk, h0] of Object.entries(two)) {
 
 // 3. слова when, о которых экран не спрашивает; команды, которых экран не посылает
 const ASKED = new Set([...AROUND, 'turn-start', 'turn-end', 'hit', 'hit-melee', 'damage', 'damage-elemental', 'zero', 'attack', 'miss', 'spell-miss',
-  'my-hit', 'crit', 'fail-save', 'fail-check', 'check', 'save', 'check-or-save', 'cast', 'cast-dmg', 'cast-save', 'rest-long', 'rest-short']);
+  'my-hit', 'crit', 'fail-save', 'fail-check', 'check', 'save', 'check-or-save', 'cast', 'cast-dmg', 'cast-save', 'rest-long', 'rest-short',
+  // под итогом броска урона или лечения (afterRolls на «Бое»)
+  'my-dmg', 'dmg-roll', 'my-heal', 'heal-roll']);
 /** @type {Record<string, string[]>} */
 const silent = {};
 /** @param {any[]} list @param {string} src */

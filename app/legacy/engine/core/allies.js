@@ -112,6 +112,16 @@ export function healAlly(c, id, n) {
     c.emit('ally.hp', { ally: a.id, n: cur - hp.cur, cur });
     return cur - hp.cur;
 }
+export function shiftAlly(c, id, d) {
+    const a = alliesOf(c.st).find((x) => x.id === id);
+    if (!(a === null || a === void 0 ? void 0 : a.hp) || a.live || !d)
+        return 0;
+    const hp = a.hp;
+    const cur = Math.min(hp.max, Math.max(0, hp.cur + d));
+    put(c, a.id, (x) => ({ ...x, hp: { ...hp, cur } }));
+    c.emit('ally.hp', { ally: a.id, n: cur - hp.cur, cur });
+    return cur - hp.cur;
+}
 export function tempAlly(c, id, n) {
     const a = allyGet(c, id);
     notLive(c, a);

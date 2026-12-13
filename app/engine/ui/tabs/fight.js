@@ -1556,6 +1556,7 @@ function dmgStep(ctx, flow, a, base, crit) {
       }
       ctx.redraw();
       dmgResult(ctx, flow, r);
+      afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
       if (!base.opp && !base.ready) twfNext(ctx, flow, a);
     };
     send(cmd);
@@ -1784,6 +1785,8 @@ function raysDmg(ctx, flow, base, hits, way) {
   flow.append(tally, box, out);
   /** @type {any[]} */
   const done = [];
+  /** @type {string[]} */
+  const ids = [];
   /** @type {Record<string, number>} */
   const by = {};
   let total = 0;
@@ -1803,6 +1806,7 @@ function raysDmg(ctx, flow, base, hits, way) {
       ctx.redraw();
       // добавки выбраны и потрачены: переключатели больше не нужны
       for (const e of flow.querySelectorAll('.ft-add-o, .ft-h3, .drawer-foot')) e.remove();
+      ids.push(...(r.out.dmg || []));
       (r.out.rays || []).forEach((/** @type {any} */ x, /** @type {number} */ k) => {
         done.push({ ...x, i: part[k].i });
         total += x.total;
@@ -1824,6 +1828,7 @@ function raysDmg(ctx, flow, base, hits, way) {
     box.replaceChildren();
     if (done.length >= hits.length) {
       tally.append(el('p', 'drawer-foot', 'Назовите урон мастеру.'));
+      afterRolls(ctx, tally, dmgEvent(ctx, base, ids));
       reveal(flow);
       return;
     }
@@ -1840,6 +1845,138 @@ function raysDmg(ctx, flow, base, hits, way) {
     reveal(flow);
   };
   show();
+}
+
+// ——— после броска урона или лечения ———
+
+/**
+ * Событие «урон брошен» для подсказок под итогом: атакой оружием или заклинанием с броском атаки.
+ * @param {any} ctx @param {any} base {with, slot?} @param {string[]|undefined} ids броски урона в журнале
+ */
+function dmgEvent(ctx, base, ids) {
+  const spell = ctx.rules.spells.has(base.with) ? base.with : undefined;
+  return { t: 'my-dmg', rolls: ids || [], with: base.with, ...(spell ? { spell } : {}), ...(spell && base.slot ? { slot: base.slot } : {}) };
+}
+
+/**
+ * События после наложения: урон заклинания со спасброском и лечение — по отдельности (у каждого свои умения).
+ * @param {any} ctx @param {any} r ответ ядра на cast @returns {any[]}
+ */
+function castEvents(ctx, r) {
+  const c = r.out?.cast;
+  if (!c) return [];
+  const rolls = (c.rolls || []).map((/** @type {string} */ id) => logOf(ctx, id)).filter(Boolean);
+  const more = { spell: c.spell, ...(c.slot ? { slot: c.slot } : {}) };
+  /** @type {any[]} */
+  const out = [];
+  const dmg = rolls.filter((/** @type {any} */ x) => x.kind === 'dmg').map((/** @type {any} */ x) => x.id);
+  const heal = rolls.filter((/** @type {any} */ x) => x.kind === 'heal').map((/** @type {any} */ x) => x.id);
+  if (dmg.length) out.push({ t: 'my-dmg', rolls: dmg, ...more });
+  if (heal.length) out.push({ t: 'my-heal', rolls: heal, ...more });
+  return out;
+}
+
+/**
+ * Под итогом броска урона или лечения: умения, которые меняют этот бросок, кнопкой. Нажал — ядро тратит ресурс, меняет бросок
+ * и само поправляет хиты целей и героя; строка «было → стало». Нельзя — что сделать (и кнопка туда, где это решается).
+ * @param {any} ctx @param {HTMLElement} box @param {any} ev {t: 'my-dmg'|'my-heal', rolls, spell?, slot?, with?}
+ */
+export function afterRolls(ctx, box, ev) {
+  if (!ev.rolls?.length) return;
+  const sec = el('div', 'ft-offers ft-after');
+  sec.dataset.after = ev.t;
+  box.append(sec);
+  /** @type {Set<string>} уже нажатые здесь: второй раз к тому же броску их не показываем */
+  const used = new Set();
+  /** @param {string} [note] */
+  const draw = (note) => {
+    sec.replaceChildren();
+    if (note) sec.append(el('p', 'ft-note ft-after-done', note));
+    // «и так наибольший» и уже нажатое здесь — менять нечего, не показываем
+    const list = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => !x.auto && !used.has(x.id) && x.no?.code !== 'max');
+    if (!list.length) return;
+    sec.append(el('h3', 'ft-h3', ev.t === 'my-heal' ? 'К этому лечению можно' : 'К этому урону можно'));
+    for (const x of list) {
+      const card = el('div', 'ft-offer');
+      card.dataset.act = x.id;
+      if (!x.can) card.classList.add('is-no');
+      const t = el('div', 'ft-offer-t');
+      const n = el('b', '');
+      const sign = costSign(x.cost);
+      if (sign) n.append(sign, ' ');
+      n.append(x.n);
+      t.append(n);
+      const facts = offerFacts(x);
+      if (facts) t.append(el('span', '', facts));
+      if (x.ask?.length) t.append(el('span', 'ft-ask', `Только если ${x.ask.join('; ')}.`));
+      card.append(t);
+      const out = el('div', 'ft-note');
+      if (!x.can && x.no) noLine(ctx, out, x.no, () => draw());
+      else if (x.can && x.cmd?.t) {
+        const row = el('div', 'ft-types');
+        /** @param {string} label @param {any} cmd */
+        const go = (label, cmd) => {
+          const b = btn('ft-chip ft-chip-go', () => send(cmd, x, out));
+          b.textContent = label;
+          row.append(b);
+        };
+        // лишнее лечение отдельным броском (Чаша звёзд): себе или другому — его хиты назовёте вслух
+        if (x.heal) {
+          go('Себе', { ...x.cmd, opts: { ...(x.cmd.opts || {}), self: true } });
+          go('Другому', x.cmd);
+        } else go('Сделать', x.cmd);
+        out.append(row);
+      }
+      card.append(out);
+      sec.append(card);
+    }
+  };
+  /** @param {any} cmd @param {any} x @param {HTMLElement} out */
+  const send = (cmd, x, out) => {
+    const r = ctx.play(cmd);
+    if (r.no) {
+      if (r.no.need) { askNeed(ctx, out, r.no, cmd, (c) => send(c, x, out)); return; }
+      noLine(ctx, out, r.no, () => draw());
+      return;
+    }
+    ctx.redraw();
+    used.add(x.id);
+    // крупное число итога над подсказками — новое
+    const a = r.out?.after;
+    const big = /** @type {HTMLElement|null} */ (box.querySelector('.ft-roll-v'));
+    if (big && a?.total !== undefined && ev.t === 'my-dmg' && /^\d+$/.test(big.textContent || '')) big.textContent = String(Number(big.textContent) + a.total - a.was);
+    draw(afterWords(ctx, x, r, cmd));
+  };
+  draw();
+}
+
+/**
+ * Что изменилось после умения под броском — одной строкой.
+ * @param {any} ctx @param {any} x предложение @param {any} r ответ ядра @param {any} cmd
+ */
+function afterWords(ctx, x, r, cmd) {
+  const a = r.out?.after;
+  const foeN = (/** @type {string} */ id) => (ctx.hero.state?.foes || []).find((/** @type {any} */ f) => f.id === id)?.n || id;
+  const foes = (/** @type {any[]} */ list) => (list || []).filter((f) => f.left !== undefined).map((f) => `${foeN(f.foe)}: осталось ${f.left} хитов${f.down ? ', упал' : ''}`).join('; ');
+  const p = [];
+  if (a?.total !== undefined) {
+    p.push(`${x.n}: было ${a.was}, стало ${a.total}${a.add ? ` (+${a.add})` : ''}.`);
+    if (a.self) p.push(a.self > 0 ? `Вам ещё ${a.self} хитов.` : `У вас на ${-a.self} хитов меньше.`);
+    const f = foes(a.foes);
+    if (f) p.push(`${f}.`);
+    else if (a.total !== a.was) p.push('Назовите мастеру новый итог.');
+  } else if (a?.extra !== undefined) {
+    p.push(`${x.n}: ещё ${a.extra} (${byWords(a.by)}).`);
+    const f = foes(a.foes);
+    p.push(f ? `${f}.` : 'Назовите урон мастеру.');
+  } else if (a?.heal !== undefined) {
+    p.push(`${x.n}: вам ${a.healed} хитов.`);
+  } else {
+    const heal = (r.out?.use?.rolls || []).map((/** @type {string} */ id) => logOf(ctx, id)).find((/** @type {any} */ e) => e?.kind === 'heal');
+    if (heal) p.push(cmd.opts?.self ? `${x.n}: вам ${r.out.healed ?? heal.total} хитов.` : `${x.n}: лечение ${heal.total}. Назовите, кого лечите.`);
+    else p.push(`${x.n}: готово.`);
+  }
+  return p.join(' ');
 }
 
 /**
@@ -1911,6 +2048,8 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     // заклинание наложено, кубик решил, сколько придёт (Призыв низших демонов): теперь — кого
     if (r.out?.ask) { wrap.replaceChildren(); askThen(ctx, out, r.out.ask, done); return; }
     done(r, cmd);
+    // под итогом урона или лечения — умения, которые меняют этот бросок (Разрушительный гнев, Усиленное лечение)
+    if (!mode.prep) for (const ev of castEvents(ctx, r)) afterRolls(ctx, box, ev);
   };
   // выпустить подготовленное: одна кнопка, ячейка уже потрачена
   if (mode.held) { add('Выпустить заклинание', { t: 'cast', spell: rec.id, held: true }); return; }
