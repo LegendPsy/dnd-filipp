@@ -20,7 +20,7 @@ import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign } from './tabs/fight.js';
-import { featTexts, featText, optionTexts } from '../../texts/ru/features/index.js';
+import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 
@@ -343,8 +343,8 @@ function itemCard(ctx, x) {
 /** Особенность без кнопки: имя; нажатие — что даёт. @param {any} ctx @param {any} f */
 function featChip(ctx, f) {
   const b = btn('mg-ft', () => {
-    const t = featText(f.id, f.from) || featTexts[f.id] || optionTexts[f.id];
-    ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : 'работает само', body: (box) => { if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else say(box, f.note || 'Описание появится позже.'); } });
+    const t = f.beast && f.note ? /** @type {{s: string, f?: string, up?: string}} */ ({ s: f.note }) : featureText(f);
+    ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : 'работает само', body: (box) => { if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
   });
   b.dataset.feat = f.id;
   if (f.beast) b.classList.add('is-beast');

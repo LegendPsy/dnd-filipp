@@ -4,7 +4,7 @@ import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign } from './tabs/fight.js';
-import { featTexts, featText, optionTexts } from '../../texts/ru/features/index.js';
+import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
@@ -316,13 +316,14 @@ function itemCard(ctx, x) {
 }
 function featChip(ctx, f) {
     const b = btn('mg-ft', () => {
-        const t = featText(f.id, f.from) || featTexts[f.id] || optionTexts[f.id];
+        const t = f.beast && f.note ? ({ s: f.note }) : featureText(f);
         ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : 'работает само', body: (box) => { if (t === null || t === void 0 ? void 0 : t.f)
                 sayMarked(box, t.f);
             else if (t === null || t === void 0 ? void 0 : t.s)
                 sayMarked(box, t.s);
-            else
-                say(box, f.note || 'Описание появится позже.'); } });
+            else if (f.note)
+                say(box, f.note); if (t === null || t === void 0 ? void 0 : t.up)
+                sayMarked(box, t.up); } });
     });
     b.dataset.feat = f.id;
     if (f.beast)

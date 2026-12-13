@@ -33,7 +33,7 @@ test('100 заклинаний волшебника: по кругам 1, 6, 10,
 test('кости урона на своём круге и выше', () => {
   /** id → [круг, на нём, круг выше, ещё выше] @type {Record<string, [number, string, string, string]>} */
   const want = {
-    'frost-fingers': [1, '2к8', '3к8', '4к8'], 'melfs-acid-arrow': [2, '4к4', '6к4', '8к4'], 'glyph-of-warding': [3, '5к8', '6к8', '7к8'],
+    'frost-fingers': [1, '2к8', '3к8', '4к8'], 'melfs-acid-arrow': [2, '4к4', '5к4', '6к4'], 'glyph-of-warding': [3, '5к8', '6к8', '7к8'],
     'life-transference': [3, '4к8', '5к8', '6к8'], 'phantasmal-killer': [4, '4к10', '5к10', '6к10'], 'wall-of-ice': [6, '10к6', '12к6', '14к6'],
   };
   for (const [id, [l, a, b, c]] of Object.entries(want)) {

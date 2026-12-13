@@ -18,7 +18,11 @@ import { el, btn, sayMarked } from '../tabs/parts.js';
 import { signed, plural } from '../words.js';
 import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
-import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
+import { featText } from '../../../texts/ru/features/index.js';
+import { pickText, featureText } from '../../../texts/ru/describe.js';
+import { classAboutTexts } from '../../../texts/ru/words.js';
+import { charFeatTexts } from '../../../texts/ru/feats/index.js';
+import { itemText } from '../../../texts/ru/items/index.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 
 /** Сколько вариантов, чтобы появился поиск по названию. */
@@ -244,9 +248,10 @@ export function mountCreate(root, opts) {
       const cls = rules.classes.get(o.id);
       const feats = (cls.levels?.[1] || []).map((/** @type {string} */ id) => cls.feats.find((/** @type {any} */ f) => f.id === id)).filter(Boolean);
       const saves = cls.saves.map((/** @type {string} */ a) => D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)]).join(' и ');
+      const t = classAboutTexts[o.id];
       return {
-        s: `Кость хитов к${cls.hd}, спасброски ${saves}.`, book: cls.book, page: cls.page,
-        parts: feats.map((/** @type {any} */ f) => ({ n: f.n, ...(featText(f.id, o.id) || {}) })),
+        s: t?.s || `Кость хитов к${cls.hd}, спасброски ${saves}.`, f: t?.f, book: cls.book, page: cls.page,
+        parts: feats.map((/** @type {any} */ f) => ({ n: f.n, ...(featureText({ id: f.id, kind: 'class', cls: o.id }) || {}) })),
       };
     }
     if (q.kind === 'sub') {
@@ -282,13 +287,14 @@ export function mountCreate(root, opts) {
         return { s: t.s, f: t.f, book: sp.book, page: sp.page };
       }
       const ft = rules.feats.get(o.id);
-      if (ft) return { book: ft.book, page: ft.page, s: ft.pre ? 'Есть требование: проверяется вместе с классом.' : undefined };
-      const own = featTexts[`${q.id}/${o.id}`] || optionTexts[o.id] || Object.entries(featTexts).find(([k]) => k.endsWith('/' + o.id))?.[1];
-      if (own) return { s: own.s, f: own.f };
-      const sk = D.SKILLS[/** @type {keyof typeof D.SKILLS} */ (o.id)];
-      if (sk) return { s: D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (sk.ab)] };
-      return {};
+      if (ft) {
+        const t = charFeatTexts[o.id];
+        return { book: ft.book, page: ft.page, s: t?.s, f: [t?.f, ft.pre ? 'Есть требование: проверяется вместе с классом.' : ''].filter(Boolean).join('\n') || undefined };
+      }
+      const own = pickText(q.id, o);
+      return own ? { s: own.s, f: own.f } : {};
     }
+    if (q.kind === 'gear-any') { const t = itemText(o.id); return t ? { s: t.s, f: t.f } : {}; }
     if (q.kind === 'gen') return { s: o.why };
     if (q.kind === 'camp') return { s: rules.campaigns?.get(o.id)?.about };
     return {};
@@ -311,7 +317,6 @@ export function mountCreate(root, opts) {
           box.append(el('h3', 'mk-part', p.n));
           if (p.f || p.s) sayMarked(box, /** @type {string} */ (p.f || p.s));
         }
-        if (!a.f && !a.s && !(a.parts || []).length) box.append(el('p', 'drawer-text', 'Описание этого варианта ещё пишется.'));
       },
     });
   }
