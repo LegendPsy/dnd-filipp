@@ -174,8 +174,7 @@ test('партия: нет связи — понятная строка; «Пр�
 test('«Поле боя» в архиве: в бою кнопки нет, с ?archive=1 стенд показывает', async () => {
   const page = await browser.newPage(PHONES[3].options);
   await open(page, 'tab=fight');
-  const start = page.locator('.ft-start, button:has-text("Начать бой")').first();
-  if (await start.count()) await start.click();
+  await page.click('.tab[data-tab="fight"]'); // уже на «Бое»: второе нажатие включает бой
   await page.waitForTimeout(200);
   assert.equal(await page.locator('.tab[data-tab="field"]:not([hidden])').count(), 0);
   await page.close();
