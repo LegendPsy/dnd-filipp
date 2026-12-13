@@ -440,15 +440,36 @@ export function mountMagic(app, ctx, opt = {}) {
   };
   dim.addEventListener('click', close);
   addEventListener('resize', () => { if (open) build(); });
-  body.addEventListener('scroll', () => {
+  // Перелёт по закладке: пока лист едет к цели, промежуточные листы закладки не подсвечивают
+  // (иначе закладки перемигивают по очереди). Палец на листе снимает перелёт сразу.
+  let aim = -1;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let aimT;
+  const land = () => { aim = -1; clearTimeout(aimT); };
+  const sync = () => {
     const i = Math.round(body.scrollTop / Math.max(1, body.clientHeight));
     if (i !== cur) { cur = i; mark(); }
+  };
+  body.addEventListener('scroll', () => {
+    if (aim >= 0) {
+      if (Math.abs(body.scrollTop - aim * body.clientHeight) < 2) land();
+      return;
+    }
+    sync();
   }, { passive: true });
+  body.addEventListener('scrollend', () => { if (aim >= 0) { land(); sync(); } });
+  body.addEventListener('pointerdown', land, { passive: true });
 
   /** @param {number} i @param {boolean} [smooth] */
   function go(i, smooth = true) {
     cur = Math.max(0, Math.min(pages.length - 1, i));
-    body.scrollTo({ top: cur * body.clientHeight, behavior: smooth ? 'smooth' : 'instant' });
+    const top = cur * body.clientHeight;
+    land();
+    if (smooth && Math.abs(body.scrollTop - top) >= 2) {
+      aim = cur;
+      aimT = setTimeout(() => { land(); sync(); }, 900);
+    }
+    body.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
     mark();
   }
   function mark() {
