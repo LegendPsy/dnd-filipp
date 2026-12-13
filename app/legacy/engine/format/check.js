@@ -719,8 +719,10 @@ function doPart(r, path, o, ctx) {
         if (!s.creature && !s.from && !s.by)
             r.add(path + '.summon', 'нужно creature, from или by');
         (s.by || []).forEach((row, i) => {
-            if (!shape(r, `${path}.summon.by[${i}]`, row, ['creature', 'n'], ['min']))
+            if (!shape(r, `${path}.summon.by[${i}]`, row, ['creature', 'n'], ['min', 'on']))
                 return;
+            if (row.on !== undefined)
+                num(r, `${path}.summon.by[${i}].on`, row.on, ctx, { dice: false });
             for (const c of [].concat(row.creature))
                 ctx.needCreature(r, `${path}.summon.by[${i}]`, c);
             num(r, `${path}.summon.by[${i}].n`, row.n, ctx, { dice: false });
@@ -805,7 +807,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'crit', 'healMin', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'crit', 'healMin', ...DO_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon'];
 function act(r, path, a, ctx) {
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
@@ -1729,7 +1731,7 @@ function itemRec(r, x, ctx) {
             r.add(path + '.curse.lock', 'вещь «при себе» не надевают');
     }
 }
-const CREATURE_FIELDS = [...BASE, 'size', 'type', 'sub', 'align', 'ac', 'acNote', 'hp', 'hpAvg', 'hd', 'speed', 'ab', 'saves', 'skills', 'res', 'imm', 'vuln', 'cimm', 'senses', 'langs', 'cr', 'xp', 'pb', 'traits', 'actions', 'bonus', 'reactions', 'legendary', 'choose', 'noHarm', 'made'];
+const CREATURE_FIELDS = [...BASE, 'size', 'type', 'sub', 'align', 'ac', 'acNote', 'hp', 'hpAvg', 'hd', 'speed', 'ab', 'saves', 'skills', 'res', 'imm', 'vuln', 'cimm', 'senses', 'langs', 'cr', 'xp', 'pb', 'traits', 'actions', 'bonus', 'reactions', 'legendary', 'choose', 'noHarm', 'made', 'share', 'mount', 'noCheck'];
 function creatureProp(r, path, p, x, ctx) {
     if (!isObj(p) || Object.keys(p).length !== 1) {
         r.add(path, 'одно свойство: {nm} | {magicRes} | {magicAtk} | {fort} | {charge} | {burst} | {frenzy} | {heat}');
@@ -1904,6 +1906,20 @@ function creatureRec(r, x, ctx) {
         r.add(path + '.noHarm', 'только true');
     if (x.made !== undefined && x.made !== true)
         r.add(path + '.made', 'только true');
+    if (x.mount !== undefined && x.mount !== true)
+        r.add(path + '.mount', 'только true: возит хозяина верхом');
+    if (x.noCheck !== undefined && x.noCheck !== true)
+        r.add(path + '.noCheck', 'только true: проверок не делает');
+    if (x.share !== undefined && shape(r, path + '.share', x.share, ['res'], [])) {
+        for (const v of ctx.expandAny(r, `${path}.share.res`, x.share.res))
+            for (const d of Array.isArray(v) ? v : [v])
+                oneOf(r, `${path}.share.res`, d, D.DAMAGE, 'вид урона');
+    }
+    for (const k of ['actions', 'bonus', 'reactions']) {
+        for (const a of x[k] || [])
+            if (a.bare !== undefined && a.bare !== true)
+                r.add(`${path}.${k}.${a.id}.bare`, 'только true: урон без прибавок призванного');
+    }
     (x.traits || []).forEach((f, i) => {
         const { prop, ...rest } = f;
         feature(r, `${path}.traits[${i}]`, rest, ctx);

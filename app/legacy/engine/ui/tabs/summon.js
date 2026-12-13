@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/summon.js
-import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE } from '../../format/dict.js';
+import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, roman, spellFacts } from '../words.js';
@@ -149,8 +149,9 @@ function sumSheet(ctx, uid, st = {}) {
         body: (box) => {
             const seg = el('div', 'row mode ft-seg');
             seg.setAttribute('role', 'tablist');
-            const modes = [['act', 'Действовать'], ['hp', 'Хиты'], ['cond', 'Состояния'], ['info', 'Сведения']];
-            seg.style.gridTemplateColumns = `repeat(${modes.length}, 1fr)`;
+            const modes = s.noHarm ? [['act', 'Действовать'], ['hp', 'Хиты'], ['cond', 'Состояния'], ['info', 'Сведения']]
+                : [['act', 'Действовать'], ['roll', 'Броски'], ['hp', 'Хиты'], ['cond', 'Состояния'], ['info', 'Сведения']];
+            seg.style.gridTemplateColumns = `repeat(${modes.length}, minmax(min-content, 1fr))`;
             for (const [k, n] of modes) {
                 const b = btn('mode-b', () => sumSheet(ctx, uid, { mode: k }));
                 b.textContent = n;
@@ -171,6 +172,8 @@ function sumSheet(ctx, uid, st = {}) {
             }
             if (mode === 'act')
                 actPart(ctx, box, x);
+            else if (mode === 'roll')
+                rollPart(ctx, box, x, st);
             else if (mode === 'hp')
                 hpPart(ctx, box, x);
             else if (mode === 'cond')
@@ -529,6 +532,97 @@ function hpPart(ctx, box, x) {
     hgo.textContent = 'Записать лечение';
     box.append(hgo, out);
 }
+const SENSE_BY = { smell: 'на нюх', hear: 'на слух', sight: 'на зрение' };
+function rollPart(ctx, box, x, st) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    const s = x.s;
+    const adv = (_a = st.adv) !== null && _a !== void 0 ? _a : 0;
+    const magic = !!st.magic;
+    const again = (note, more = {}) => sumSheet(ctx, s.uid, { mode: 'roll', note, adv, magic, ...more });
+    const mode = el('div', 'row mode ft-mode sm-adv');
+    mode.setAttribute('role', 'radiogroup');
+    for (const [v, n] of ([[-1, 'Помеха'], [0, 'Обычный'], [1, 'Преимущество']])) {
+        const b = btn('mode-b' + (v > 0 ? ' mode-adv' : v < 0 ? ' mode-dis' : ''), () => sumSheet(ctx, s.uid, { mode: 'roll', adv: v, magic }));
+        b.textContent = n;
+        b.dataset.adv = String(v);
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(adv === v));
+        if (adv === v)
+            b.classList.add('is-on');
+        mode.append(b);
+    }
+    box.append(mode);
+    const out = el('div', 'ft-note');
+    const advOpt = adv ? { adv } : {};
+    box.append(el('h3', 'ft-h3', 'Спасбросок'));
+    if ((_b = s.props) === null || _b === void 0 ? void 0 : _b.magicRes) {
+        const m = btn('ft-chip sm-magic' + (magic ? ' is-on' : ''), () => sumSheet(ctx, s.uid, { mode: 'roll', adv, magic: !magic }));
+        m.textContent = 'Против заклинания или магии';
+        m.setAttribute('aria-pressed', String(magic));
+        box.append(m, el('p', 'drawer-foot', 'Сопротивление магии: против заклинаний и магии спасается с преимуществом.'));
+    }
+    const saves = el('div', 'sm-rolls');
+    for (const [ab, n] of Object.entries(ABILITY_NAMES)) {
+        const b = btn('sm-roll', () => sumPlay(ctx, out, { t: 'summon.save', uid: s.uid, ab, ...advOpt, ...(magic ? { magic: true } : {}) }, (r) => {
+            const v = r.out.save;
+            again(v.auto ? `Спасбросок ${abWord(ab)}: провал сам (${(s.cond || []).map((k) => (CONDITIONS[(k)] || k).toLowerCase()).join(', ')}).`
+                : `Спасбросок ${abWord(ab)}: ${v.total}${v.adv > 0 ? ', с преимуществом' : v.adv < 0 ? ', с помехой' : ''}. Сравните со Сл, которую назовёт мастер.`);
+        }, () => again('')));
+        b.dataset.save = ab;
+        b.append(el('span', 'sm-roll-n', n), el('b', '', signed((_d = (_c = s.saves) === null || _c === void 0 ? void 0 : _c[ab]) !== null && _d !== void 0 ? _d : 0)));
+        saves.append(b);
+    }
+    box.append(saves);
+    if (s.noCheck) {
+        box.append(el('p', 'drawer-foot', `${x.name} проверок не делает: только спасброски.`));
+        box.append(out);
+        return;
+    }
+    box.append(el('h3', 'ft-h3', 'Проверка'));
+    const chips = el('div', 'ft-types sm-skills');
+    const chip = (label, v, cmd, what, mark) => {
+        var _a;
+        const b = btn('ft-chip sm-skill', () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ...cmd, ...advOpt }, (r) => {
+            const c = r.out.check;
+            again(`${what}: ${c.total}${c.why ? ` (преимущество: ${c.why.join(', ')})` : ''}. Сравните со Сл, которую назовёт мастер.`);
+        }, () => again('')));
+        b.append(el('span', '', label), el('b', '', signed(v)));
+        if (mark)
+            b.append(el('small', 'sm-skill-why', mark));
+        b.dataset.check = (_a = cmd.skill) !== null && _a !== void 0 ? _a : cmd.ab;
+        if (cmd.sense)
+            b.dataset.sense = cmd.sense;
+        chips.append(b);
+    };
+    const keen = (s.keen || []);
+    const skills = Object.keys(s.skills || {});
+    if (keen.length && !skills.includes('perception'))
+        skills.unshift('perception');
+    for (const k of skills) {
+        const sk = SKILLS[(k)];
+        if (!sk)
+            continue;
+        const v = (_h = (_f = (_e = s.skills) === null || _e === void 0 ? void 0 : _e[k]) !== null && _f !== void 0 ? _f : (_g = s.mod) === null || _g === void 0 ? void 0 : _g[sk.ab]) !== null && _h !== void 0 ? _h : 0;
+        chip(sk.n, v, { skill: k }, sk.n);
+        if (k === 'perception')
+            for (const sense of keen)
+                chip(SENSE_BY[sense] || sense, v, { skill: k, sense }, `${sk.n} ${SENSE_BY[sense] || sense}`);
+    }
+    if (keen.length)
+        box.append(el('p', 'drawer-foot', `Острые чувства: Восприятие ${keen.map((k) => SENSE_BY[k] || k).join(' или ')} — с преимуществом.`));
+    if (chips.children.length)
+        box.append(chips);
+    const checks = el('div', 'sm-rolls');
+    for (const [ab, n] of Object.entries(ABILITY_NAMES)) {
+        const b = btn('sm-roll', () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ab, ...advOpt }, (r) => {
+            again(`Проверка ${abWord(ab)}: ${r.out.check.total}. Сравните со Сл, которую назовёт мастер.`);
+        }, () => again('')));
+        b.dataset.check = ab;
+        b.append(el('span', 'sm-roll-n', n), el('b', '', signed((_k = (_j = s.mod) === null || _j === void 0 ? void 0 : _j[ab]) !== null && _k !== void 0 ? _k : 0)));
+        checks.append(b);
+    }
+    box.append(checks, out);
+}
 function resWords(s) {
     const w = (l) => l.map((t) => dmgWord(t) || t).join(', ');
     return [s.res.length && `сопротивление: ${w(s.res)}`, s.imm.length && `иммунитет: ${w(s.imm)}`, s.vuln.length && `уязвимость: ${w(s.vuln)}`].filter(Boolean).join('; ');
@@ -566,7 +660,7 @@ function infoPart(ctx, box, x) {
         dd.append(vals('', v));
         facts.append(el('dt', '', k), dd);
     } };
-    fact('Существо', s.made ? `${SIZES[(s.size)] || ''} создание заклинания`.trim()
+    fact('Существо', s.made ? `${SIZES[(s.size)] || ''} ${ctx.rules.spells.has(s.via) ? 'создание заклинания' : 'создание умения'}`.trim()
         : [SIZES[(s.size)], (CREATURE_TYPES[(s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
     if (s.ctrl)
         fact('Власть', `ещё ${leftWord(s.ctrl)}; чтобы продлить, наложите заклинание снова до конца срока`);

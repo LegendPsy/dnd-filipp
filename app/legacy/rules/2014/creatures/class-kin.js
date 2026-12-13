@@ -1,0 +1,61 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: rules/2014/creatures/class-kin.js
+const ESSENCE = (['acid', 'cold', 'fire', 'elec', 'poi']);
+const ESSENCE_N = { acid: 'Кислота', cold: 'Холод', fire: 'Огонь', elec: 'Электричество', poi: 'Яд' };
+function drake(lv) {
+    const ch = `drake-essence-${lv}`;
+    const t = `$${ch}.t`;
+    const size = lv >= 15 ? 'large' : lv >= 7 ? 'medium' : 'small';
+    const bite = [{ d: '1d6', t: 'pierce' }];
+    if (lv >= 7)
+        bite.push({ d: lv >= 15 ? '2d6' : '1d6', t });
+    return {
+        id: lv === 3 ? 'drake-companion' : `drake-companion-${lv}`, n: 'Дрейк', en: 'Drake Companion', book: 'ftd',
+        size, type: 'dragon', align: 'none',
+        ac: 14, acNote: 'природный доспех', hp: '5 + 5 * lvl.ranger', hd: '(lvl.ranger)d10',
+        speed: lv >= 7 ? { walk: 40, fly: 40 } : { walk: 40 },
+        ab: { str: 16, dex: 12, con: 15, int: 8, wis: 14, cha: 8 },
+        saves: { dex: 1, wis: 2 },
+        imm: `$${ch}.imm`,
+        senses: { darkvision: 60, pp: 12 }, langs: ['draconic'], cr: null, pb: 'pb',
+        ...(lv >= 7 ? { mount: true, share: { res: t } } : {}),
+        choose: [{
+                id: ch, n: 'Драконья сущность',
+                from: { opts: ESSENCE.map((k) => ({ id: `drake${lv}-${k}`, n: ESSENCE_N[k], data: { t: k, imm: [k] } })) },
+            }],
+        traits: [
+            { id: `drake${lv}-essence`, n: 'Драконья сущность', note: 'вид урона выбирается при каждом призыве: от него иммунитет дрейка и урон его Наполненных ударов' },
+            ...(lv >= 7 ? [{
+                    id: `drake${lv}-bond`, n: 'Единство клыков и чешуи',
+                    note: lv >= 15
+                        ? 'Большой; летает и с вами верхом; укус бьёт ещё 2к6 урона сущности; вы сопротивляетесь урону сущности, пока он рядом'
+                        : 'Средний; летает со скоростью ходьбы; может везти вас верхом, но тогда не летает; укус бьёт ещё 1к6 урона сущности; вы сопротивляетесь урону сущности, пока он рядом',
+                }] : []),
+        ],
+        actions: [{ id: `drake${lv}-bite`, n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 3, reach: 5, dmg: bite }],
+        reactions: [{
+                id: `drake${lv}-infused`, n: 'Наполненные удары', cost: 'reaction', when: 'my-hit', bare: true, dmg: [{ d: '1d6', t }],
+                note: 'другое существо в 30 футах от дрейка, которое он видит, попало оружием: цель получает ещё 1к6 урона сущности',
+            }],
+        note: 'понимает драконий; ходит сразу после вас; сам только уклоняется, другое действие — по вашему приказу бонусным действием',
+    };
+}
+const ALL_COND = ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious'];
+export const classKin = [
+    drake(3), drake(7), drake(15),
+    {
+        id: 'echo', n: 'Эхо', en: 'Echo', book: 'egw', size: 'medium', type: 'construct', align: 'none', made: true,
+        ac: '14 + pb', hp: '1', speed: { walk: 30 },
+        ab: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+        saves: { str: 'save.str', dex: 'save.dex', con: 'save.con', int: 'save.int', wis: 'save.wis', cha: 'save.cha' },
+        cimm: ALL_COND, senses: { pp: 10 }, cr: null, noCheck: true,
+        traits: [
+            { id: 'echo-image', n: 'Ваша тень', note: 'полупрозрачный серый образ вас самих, вашего размера; занимает своё место' },
+            { id: 'echo-saves', n: 'Спасброски как у вас', note: 'спасается с вашими бонусами; проверок не делает' },
+            { id: 'echo-move', n: 'Движется по вашей воле', note: 'в ваш ход без действия сдвигается до 30 футов в любую сторону' },
+            { id: 'echo-far', n: 'Привязано к вам', note: 'исчезает, если в конце вашего хода оно дальше 30 футов от вас; любой урон его уничтожает' },
+            { id: 'echo-strike', n: 'Удар с места эха', note: 'атаки действием Атака можно делать с его места; бонусным действием поменяться с ним местами; провоцированная атака — с его места' },
+        ],
+        note: 'исчезает, когда вы его отпускаете, создаёте новое или становитесь недееспособны',
+    },
+];

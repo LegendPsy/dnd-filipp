@@ -291,6 +291,15 @@ export function derive(hero, rulesIn, opt = {}) {
     if (!Array.isArray(a.opts?.res)) continue;
     addMods(a.opts.res.map((/** @type {string} */ t) => ({ k: `res.${t}` })), { kind: a.src === 'spell' ? 'spell' : 'act', id: a.id, n: rules.spells.get(a.id)?.n, slot: a.slot });
   }
+  // призванный делится защитой с хозяином (дрейк Наездника на дрейке: сопротивление виду урона его сущности, пока он рядом)
+  for (const s of st.sum || []) {
+    const x = rules.creatures.get(s.id);
+    if (!x?.share?.res) continue;
+    const sub = makeSubst(rules, new Map(Object.entries(s.pick || {}).map(([k, v]) => [k, [String(v)]]))).sub;
+    const got = sub(x.share.res);
+    const types = (Array.isArray(got) ? got : [got]).filter((/** @type {any} */ t) => typeof t === 'string' && !t.startsWith('$'));
+    addMods(types.map((/** @type {string} */ t) => ({ k: `res.${t}` })), { kind: 'act', id: s.via, n: x.n });
+  }
   if (Array.isArray(hero.over)) addMods(hero.over.map((/** @type {any} */ { note, ...m }) => m), { kind: 'over', id: 'over', n: 'Правка листа' });
 
   // ——— переменные формул ———
@@ -323,11 +332,13 @@ export function derive(hero, rulesIn, opt = {}) {
     if (name === 'die') return ow.die;
     if (name === 'hp.max') return hpMaxNow;
     if (name === 'attuned') return (hero.bag?.items || []).filter((/** @type {any} */ x) => x.att).length;
-    const m = /^(mod|score|col|lvl|speed|x|spell)\.(.+)$/.exec(name);
+    const m = /^(mod|score|save|col|lvl|speed|x|spell)\.(.+)$/.exec(name);
     if (!m) return undefined;
     switch (m[1]) {
       case 'mod': return mod[m[2]];
       case 'score': return scores[m[2]];
+      // бонус спасброска героя (эхо Рыцаря эха): спасброски считаются раньше призванных
+      case 'save': return saves[m[2]]?.v;
       case 'lvl': return w.levels[m[2]] ?? 0;
       case 'col': return ow.cls ? rules.classes.get(ow.cls)?.cols?.[m[2]]?.[ownerLvl(ow) - 1] : undefined;
       case 'speed': return speedNow[m[2]] ?? 0;
@@ -1297,7 +1308,8 @@ function summonSheet(s, rules, varsFor, problems) {
     for (const a of x[k] || []) {
       if (a.multi) continue;
       const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : a.cost;
-      const extra = (plus ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '');
+      // bare — урон без прибавок призванного (Наполненные удары дрейка: ровно 1к6)
+      const extra = a.bare ? '' : (plus ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '');
       const dmg = (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => ({ d: dice(extra && i === 0 ? `${d.d}${extra}` : d.d), t: sub(d.t) }));
       if (a.atk) {
         attacks.push({
@@ -1327,6 +1339,10 @@ function summonSheet(s, rules, varsFor, problems) {
     ac: (num(x.ac) ?? 10) + plus, acNote: x.acNote,
     hp: { max: hpMax, cur: s.hp.cur, temp: s.hp.temp || 0 },
     speed: x.speed, scores, mod, saves, skills, senses, langs: x.langs || [],
+    // острые чувства: на что опирается проверка Восприятия с преимуществом (нюх, слух, зрение)
+    keen: [...new Set((x.traits || []).flatMap((/** @type {any} */ t) => (t.mods || []).filter((/** @type {any} */ m) => m.k === 'adv.skill-perception')
+      .flatMap((/** @type {any} */ m) => /^sense:(.+)$/.exec(m.if || '')?.[1]?.split('|') || [])))],
+    mount: !!x.mount, noCheck: !!x.noCheck,
     res: list(x.res), imm: list(x.imm), vuln: list(x.vuln), cimm: x.cimm || [],
     cond: s.cond || [],
     traits: (x.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note, ...(t.prop ? { prop: Object.keys(t.prop)[0] } : {}) })),

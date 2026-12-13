@@ -7,6 +7,7 @@ import { FIXTURE } from './fixture.js';
 import { DRUID } from './druid.js';
 import { RANGER, PALADIN, FAMILIAR } from './companions.js';
 import { WIZARD } from './wizard.js';
+import { DRAKE, ECHO } from './kin.js';
 import { makeParty } from '../../engine/store/party.js';
 import { fakePartyServer } from './party-fake.js';
 
@@ -28,8 +29,8 @@ const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
 // ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
-// иначе тестовый чародей
-const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD });
+// drake, echo — Наездник на дрейке и Рыцарь эха; иначе тестовый чародей
+const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO });
 const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard });
 const hero = HEROES[q.get('hero') || ''] || MORE[q.get('hero') || '']?.() || FIXTURE.hero;
 

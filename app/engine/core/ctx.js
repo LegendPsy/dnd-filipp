@@ -154,11 +154,12 @@ export class Ctx {
         case 'spell.dc': return owner.ab ? 8 + sh.pb + sh.mod[owner.ab] : cast?.dc;
         case 'spell.atk': return owner.ab ? sh.pb + sh.mod[owner.ab] : cast?.atk;
       }
-      const m = /^(mod|score|lvl|col|speed|x)\.(.+)$/.exec(name);
+      const m = /^(mod|score|save|lvl|col|speed|x)\.(.+)$/.exec(name);
       if (!m) return undefined;
       switch (m[1]) {
         case 'mod': return sh.mod[m[2]];
         case 'score': return sh.scores[m[2]];
+        case 'save': return sh.saves[m[2]]?.v;
         case 'lvl': return sh.levels[m[2]] ?? 0;
         case 'col': return owner.cls ? this.rules.classes.get(owner.cls)?.cols?.[m[2]]?.[clvl - 1] : undefined;
         case 'speed': return sh.speed[m[2]] ?? 0;

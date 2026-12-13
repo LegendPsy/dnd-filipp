@@ -90,7 +90,7 @@ export class Ctx {
         const clvl = owner.cls ? (_a = sh.levels[owner.cls]) !== null && _a !== void 0 ? _a : 0 : sh.lvl;
         const cast = (owner.cls && sh.spellcasting.find((c) => c.cls === owner.cls)) || sh.spellcasting[0];
         return (name) => {
-            var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+            var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
             if (name in more)
                 return more[name];
             switch (name) {
@@ -105,16 +105,17 @@ export class Ctx {
                 case 'spell.dc': return owner.ab ? 8 + sh.pb + sh.mod[owner.ab] : cast === null || cast === void 0 ? void 0 : cast.dc;
                 case 'spell.atk': return owner.ab ? sh.pb + sh.mod[owner.ab] : cast === null || cast === void 0 ? void 0 : cast.atk;
             }
-            const m = /^(mod|score|lvl|col|speed|x)\.(.+)$/.exec(name);
+            const m = /^(mod|score|save|lvl|col|speed|x)\.(.+)$/.exec(name);
             if (!m)
                 return undefined;
             switch (m[1]) {
                 case 'mod': return sh.mod[m[2]];
                 case 'score': return sh.scores[m[2]];
-                case 'lvl': return (_d = sh.levels[m[2]]) !== null && _d !== void 0 ? _d : 0;
-                case 'col': return owner.cls ? (_g = (_f = (_e = this.rules.classes.get(owner.cls)) === null || _e === void 0 ? void 0 : _e.cols) === null || _f === void 0 ? void 0 : _f[m[2]]) === null || _g === void 0 ? void 0 : _g[clvl - 1] : undefined;
-                case 'speed': return (_h = sh.speed[m[2]]) !== null && _h !== void 0 ? _h : 0;
-                case 'x': return (_j = sh.x[m[2]]) !== null && _j !== void 0 ? _j : 0;
+                case 'save': return (_d = sh.saves[m[2]]) === null || _d === void 0 ? void 0 : _d.v;
+                case 'lvl': return (_e = sh.levels[m[2]]) !== null && _e !== void 0 ? _e : 0;
+                case 'col': return owner.cls ? (_h = (_g = (_f = this.rules.classes.get(owner.cls)) === null || _f === void 0 ? void 0 : _f.cols) === null || _g === void 0 ? void 0 : _g[m[2]]) === null || _h === void 0 ? void 0 : _h[clvl - 1] : undefined;
+                case 'speed': return (_j = sh.speed[m[2]]) !== null && _j !== void 0 ? _j : 0;
+                case 'x': return (_k = sh.x[m[2]]) !== null && _k !== void 0 ? _k : 0;
             }
             return undefined;
         };

@@ -29,7 +29,11 @@ export const echoKnight = {
             id: 'manifest-echo', n: 'Манифест эха', en: 'Manifest Echo',
             mods: [{ k: 'x.echo_ac', v: '14 + pb' }],
             acts: [
-                { id: 'manifest-echo', n: 'Призвать эхо', cost: 'bonus', range: 15, note: 'эхо: КД 14 + бонус мастерства, 1 хит, иммунитет к состояниям; новое эхо прогоняет старое' },
+                {
+                    id: 'manifest-echo', n: 'Призвать эхо', cost: 'bonus', range: 15,
+                    summon: { creature: 'echo', n: 'step(lvl.fighter, 1:1, 18:2)', turn: 'my-turn' },
+                    note: 'эхо: КД 14 + бонус мастерства, 1 хит, иммунитет к состояниям, спасброски как у вас; новое эхо прогоняет старое',
+                },
                 { id: 'echo-swap', n: 'Поменяться с эхом', cost: 'bonus', note: 'телепорт на место эха за 15 футов перемещения, на любом расстоянии' },
                 { id: 'echo-opportunity', n: 'Провоцированная атака от эха', cost: 'reaction', when: 'enemy-leaves', note: 'существо в 5 футах от эха отходит от него на 5 футов и больше' },
             ],

@@ -755,6 +755,18 @@ button.mk-cnd {
 .sm-turn .go { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .sm-turn .go.is-spent { opacity: .55; }
 .ft-chip.is-spent { opacity: .5; }
+/* «Броски» призванного: шесть спасбросков и шесть проверок по три в ряд, полные названия */
+.sm-rolls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 0 0 4px; }
+.sm-roll { appearance: none; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 44px; padding: 5px 8px; border: var(--frame); border-radius: var(--r-card); background: var(--mode-bg); color: var(--c-ink); text-align: left; }
+.sm-roll-n { font: 400 clamp(11px, 3.3vw, 13px)/1.1 var(--f-text); color: var(--c-ink-soft); max-width: 100%; white-space: nowrap; }
+.sm-roll b { font: 600 16px/1 var(--f-num); color: var(--c-ink); }
+.sm-roll:active, .sm-skill:active { transform: translateY(1px); }
+.sm-skills { margin-bottom: 6px; }
+.sm-skill { gap: 6px; }
+.sm-skill b { font-family: var(--f-num); }
+.sm-skill-why { color: var(--c-ink-soft); }
+.sm-adv { margin-bottom: 2px; }
+.sm-magic { margin-bottom: 2px; }
 .sm-abs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 10px 0; }
 .sm-ab { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border: var(--frame); border-radius: var(--r-card); background: var(--mode-bg); }
 .sm-ab-n { font: 400 11px/1 var(--f-text); color: var(--c-ink-soft); }

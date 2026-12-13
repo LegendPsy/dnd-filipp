@@ -8,6 +8,7 @@ import { FIXTURE } from './fixture.js';
 import { DRUID } from './druid.js';
 import { RANGER, PALADIN, FAMILIAR } from './companions.js';
 import { WIZARD } from './wizard.js';
+import { DRAKE, ECHO } from './kin.js';
 import { makeParty } from '../../engine/store/party.js';
 import { fakePartyServer } from './party-fake.js';
 function standRules() {
@@ -23,7 +24,7 @@ function standRules() {
 const root = (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
-const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD });
+const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO });
 const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard });
 const hero = HEROES[q.get('hero') || ''] || ((_a = MORE[q.get('hero') || '']) === null || _a === void 0 ? void 0 : _a.call(MORE)) || FIXTURE.hero;
 function starsDruid() {
