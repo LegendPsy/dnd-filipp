@@ -7,6 +7,7 @@ import { rollDie } from '../engine/core/dice.js';
 import { seeded } from '../engine/body/rand.js';
 import { acidSplash } from './proba/acid-splash.js';
 import { throwChalk } from './proba/chalk.js';
+import { mountTrayDmg } from './tray-dmg.js';
 const q = new URLSearchParams(location.search);
 const clock = q.get('clock') === 'virtual' ? virtualClock() : realClock();
 const seed = q.has('seed') ? Number(q.get('seed')) : undefined;
@@ -27,7 +28,7 @@ const strikes = createStrikes(scene, { dice, gl: q.get('gl') !== '0' });
             tune[k] = true;
 }
 let power = 3;
-const segs = (document.querySelectorAll('.seg'));
+const segs = (document.querySelectorAll('.seg[data-power]'));
 function showPower() {
     for (const s of segs)
         s.setAttribute('aria-checked', String(Number(s.dataset.power) === power));
@@ -69,10 +70,18 @@ function setMode(m) {
     for (const b of modes)
         b.setAttribute('aria-selected', String(b.dataset.mode === m));
     for (const p of panes)
-        p.hidden = p.dataset.pane !== (m === 'carry' ? 'dmg' : m);
+        p.hidden = !(p.dataset.pane === m || (p.dataset.pane === 'dmg' && (m === 'carry' || m === 'tray')));
+    if (m === 'tray') {
+        dice.clear();
+        trayDmg.show();
+    }
+    else
+        trayDmg.hide();
     status.textContent = m === 'dice' ? 'Нажми: удар · Проведи: толчок · Держи: тянет' : m === 'world' ? toolHint() : kindHint();
 }
 function kindHint() {
+    if (mode === 'tray')
+        return `Нажми на вид урона: летит ${trayCount} к${traySides} · «Все» — смесь видов`;
     return mode === 'carry' ? `Нажми на вид урона: летит к8 этого вида` : `${DAMAGE[kind].name} · нажми на панель или проведи пальцем`;
 }
 function setKind(k) {
@@ -82,6 +91,42 @@ function setKind(k) {
 }
 for (const b of modes)
     b.addEventListener('click', () => setMode((b.dataset.mode)));
+const trayDmg = mountTrayDmg({ scene, root, board, dice });
+let traySides = 8;
+let trayText = '';
+let trayCount = 1;
+const tSides = (document.querySelectorAll('.tsides'));
+const tCount = (document.querySelectorAll('.tcount'));
+function showTray() {
+    for (const b of tSides)
+        b.setAttribute('aria-checked', String(Number(b.dataset.sides) === traySides));
+    for (const b of tCount)
+        b.setAttribute('aria-checked', String(Number(b.dataset.count) === trayCount));
+    if (mode === 'tray')
+        status.textContent = kindHint();
+}
+for (const b of tSides)
+    b.addEventListener('click', () => ((traySides = Number(b.dataset.sides)), showTray()));
+for (const b of tCount)
+    b.addEventListener('click', () => ((trayCount = Number(b.dataset.count)), showTray()));
+const btnTAll = (document.getElementById('tall'));
+btnTAll.addEventListener('click', () => {
+    const on = btnTAll.getAttribute('aria-pressed') !== 'true';
+    btnTAll.setAttribute('aria-pressed', String(on));
+    trayDmg.all = on;
+});
+showTray();
+function trayThrow(k) {
+    const name = k === 'mix' ? 'смесь видов' : DAMAGE[k].name;
+    const label = `${trayCount} к${traySides}, ${name}`;
+    status.textContent = trayText = label;
+    trayDmg.throw(k, traySides, trayCount).then((v) => {
+        trayText = `${label}: ${v} · кубик можно взять пальцем и бросить`;
+        if (mode === 'tray')
+            status.textContent = trayText;
+    });
+}
+(window).__trayDmg = { api: trayDmg, throw: trayThrow, set: (s, n) => ((traySides = s), (trayCount = n), showTray()), mode: setMode };
 for (const b of kindBtns) {
     const K = DAMAGE[String(b.dataset.kind)];
     b.style.setProperty('--k', K.glow.join(', '));
@@ -90,6 +135,8 @@ for (const b of kindBtns) {
         setKind(K.id);
         if (mode === 'carry')
             throwSet([8], b, 'one', `к8, ${K.name}`, K.id);
+        else if (mode === 'tray')
+            trayThrow(K.id);
         else if (!world.awake)
             status.textContent = kindHint();
     });
@@ -135,6 +182,10 @@ let running = false;
 btnAll.addEventListener('click', () => {
     if (running)
         return;
+    if (mode === 'tray') {
+        trayThrow('mix');
+        return;
+    }
     if (mode === 'carry') {
         running = true;
         btnAll.setAttribute('aria-pressed', 'true');
@@ -152,7 +203,7 @@ btnAll.addEventListener('click', () => {
     }
     running = true;
     btnAll.setAttribute('aria-pressed', 'true');
-    const spots = world.bodies.filter((b) => b.kind === 'card');
+    const spots = world.bodies.filter((b) => b.kind === 'card' && b.rect.w > 0);
     DAMAGE_ORDER.forEach((k, i) => {
         world.after(i * 1250, () => {
             setKind(k);
@@ -259,6 +310,11 @@ world.on('wake', () => {
 });
 world.on('sleep', (s) => {
     const sec = (s.ms / 1000).toFixed(2).replace('.', ',');
+    if (mode === 'tray') {
+        if (trayText)
+            status.textContent = trayText;
+        return;
+    }
     if (strikeText) {
         status.textContent = `${strikeText}: всё угасло и встало на место за ${sec} с`;
         strikeText = '';
@@ -272,7 +328,7 @@ const HOLD_MS = 320;
 const MOVE_PX = 12;
 let touch = null;
 root.addEventListener('pointerdown', (e) => {
-    if (touch)
+    if (touch || mode === 'tray')
         return;
     root.setPointerCapture(e.pointerId);
     const p = scene.toLocal(e.clientX, e.clientY);

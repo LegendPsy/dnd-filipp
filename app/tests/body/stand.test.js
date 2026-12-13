@@ -104,7 +104,8 @@ for (const phone of PHONES) {
       assert.ok(l.deckInside, 'пульт вылез за экран');
       assert.ok(l.bodiesInside, 'тело вылезло за экран');
       assert.ok(l.tabsFit, 'надпись вкладки не помещается');
-      assert.equal(l.count, 1 + 1 + 1 + 1 + 6 + 7 + 4, 'не все тела на месте');
+      // + 12 плиток дна лотка (вкладка «В лотке», спрятаны до неё)
+      assert.equal(l.count, 1 + 1 + 1 + 1 + 6 + 7 + 4 + 12, 'не все тела на месте');
     }
     await page.screenshot({ path: join(OUT_DIR, `stand-${phone.file}.png`) });
     assert.deepEqual(errors, [], 'ошибки на странице');
