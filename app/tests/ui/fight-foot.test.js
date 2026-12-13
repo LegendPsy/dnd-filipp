@@ -42,7 +42,7 @@ for (const ph of PHONES) {
     assert.equal(withIcon, rows, 'у каждой строки нарисован значок');
     assert.equal(await page.locator('.drawer .go', { hasText: 'На меня наложили' }).count(), 0, 'вход теперь снаружи');
     // полоса прокрутки не занимает места и не видна
-    const bars = await page.evaluate(() => [...document.querySelectorAll('.drawer *')].filter((e) => e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflowY !== 'visible' && e.offsetWidth - e.clientWidth - parseFloat(getComputedStyle(e).borderLeftWidth) - parseFloat(getComputedStyle(e).borderRightWidth) > 0.5).length);
+    const bars = await page.evaluate(() => [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.drawer *'))].filter((e) => e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflowY !== 'visible' && e.offsetWidth - e.clientWidth - parseFloat(getComputedStyle(e).borderLeftWidth) - parseFloat(getComputedStyle(e).borderRightWidth) > 0.5).length);
     assert.equal(bars, 0);
     await page.screenshot({ path: join(OUT_DIR, `fight-actions-${ph.file}.png`) });
     assert.deepEqual(errors, []);
