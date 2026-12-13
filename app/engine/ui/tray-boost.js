@@ -16,6 +16,8 @@ import { AFTER_ROLL } from '../core/offers.js';
 import { actText } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el, btn } from './tabs/parts.js';
+import { plural } from './words.js';
+import { RECHARGE_NAMES } from '../format/dict.js';
 import { rollActs } from './side.js';
 
 /** Броски к20, к которым можно что-то применить до броска. */
@@ -45,6 +47,8 @@ export function rollQuery(cmd, sheet) {
  * @property {string} n        название
  * @property {string} what     что даст этому броску: «преимущество», «+к4»
  * @property {string} [left]   сколько осталось: «1 из 1»
+ * @property {string} [back]   когда вернётся: «Продолжительный отдых»
+ * @property {string[]} [cost] что потратится: «бонусное действие», «1 единица чародейства» (то, что реально списала проба)
  * @property {string} text     описание
  * @property {any[]} [pre]     команды до броска (умение тратится)
  * @property {Record<string, any>} [patch]  что меняется в самом броске (вдохновение)
@@ -79,7 +83,7 @@ export function boostModel(rules, spec) {
   // вдохновение по книге: преимущество к атаке, спасброску или проверке (по правилу мастера — переброс после броска)
   const inspAny = !!hero.house?.rules?.insp_any;
   if (!inspAny && (sh.insp ?? 0) > 0 && ['check', 'skill', 'save', 'attack'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
-    items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
+    items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
   }
 
   // умения и вещи: каждое примеряется на копии героя
@@ -96,12 +100,15 @@ export function boostModel(rules, spec) {
     if (sig(i1) === s0) continue;
     const res = sh.res?.[a.res || a.id];
     const item = a.src?.kind === 'item';
+    const cost = costOf(def, sh, derive(r.journal.hero, rules), hero, r.journal.hero, a.res || a.id);
     const t = actText(a);
     items.push({
       key: 'act:' + a.id,
       n: (item ? a.src.n : def.n) || def.n || a.n || a.src?.n || a.id,
       what: whatOf(info, i1),
       left: res?.left !== undefined ? `${res.left}${res.max ? ` из ${res.max}` : ''}` : undefined,
+      cost,
+      back: res?.on ? [res.on].flat().map((/** @type {string} */ w) => /** @type {any} */ (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
       text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
       pre: [cmd],
     });
@@ -111,9 +118,79 @@ export function boostModel(rules, spec) {
   const active = [...new Set([...info.why.adv, ...info.why.dis, ...info.dice].map((/** @type {any} */ x) => x.src?.n || x.src?.id).filter(Boolean))];
   // предложат себя после броска (переброс провала, Везунчик) — здесь только названием
   const WHEN = /** @type {Record<string, string[]>} */ ({ check: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], skill: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], save: ['после проваленного спасброска', 'к проверке или спасброску', 'к спасброску'] });
-  const after = rollActs(rules, sh).filter((a) => !a.now && (WHEN[q.kind] || []).includes(a.when) && a.left !== 0).map((a) => a.n);
-  if (inspAny && (sh.insp ?? 0) > 0) after.push('Вдохновение (переброс)');
+  // и у них видно, что потратят (Волшебное указание — единица чародейства)
+  const after = rollActs(rules, sh).filter((a) => !a.now && (WHEN[q.kind] || []).includes(a.when) && a.left !== 0).map((a) => {
+    const c = payWords(rules.acts?.get?.(a.id)?.a, sh, a.id);
+    return c.length ? `${a.n} (${c.join(', ')})` : a.n;
+  });
+  if (inspAny && (sh.insp ?? 0) > 0) after.push('Вдохновение (переброс, тратит вдохновение)');
   return { q, items, on: spec.on, adv: spec.adv ?? spec.cmd.adv ?? 0, active, after: [...new Set(after)] };
+}
+
+const ECON = /** @type {Record<string, string>} */ ({ action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' });
+
+/**
+ * Что потратит умение: ход (действие, бонусное, реакция) и всё, что проба реально списала —
+ * использования, очки, ячейки, заряды, сами вещи (зелье, свиток), хиты, кости хитов.
+ * Считается по разнице «до» и «после» пробы, поэтому совпадает с тем, что спишет «Применить».
+ * @param {any} def @param {any} sh @param {any} sh2 @param {any} h @param {any} h2 @param {string} own ресурс самого умения
+ * @returns {string[]}
+ */
+export function costOf(def, sh, sh2, h, h2, own) {
+  /** @type {string[]} */
+  const out = [];
+  if (ECON[def.cost]) out.push(ECON[def.cost]);
+  for (const [id, r] of Object.entries(sh.res || {})) {
+    const d = (/** @type {any} */ (r).left ?? 0) - (sh2.res?.[id]?.left ?? 0);
+    if (!(d > 0)) continue;
+    const rr = /** @type {any} */ (r);
+    if (id === own) out.push(`${d} ${plural(d, 'использование', 'использования', 'использований')}`);
+    else out.push(`${d} · ${rr.n || id}`);
+  }
+  const lv = (/** @type {any} */ s) => (s.slots || []).map((/** @type {any} */ x) => x.left);
+  const s0 = lv(sh), s1 = lv(sh2);
+  (sh.slots || []).forEach((/** @type {any} */ x, /** @type {number} */ k) => {
+    const d = s0[k] - (s1[k] ?? 0);
+    if (d > 0) out.push(`${d > 1 ? d + ' ' : ''}${plural(d, 'ячейка', 'ячейки', 'ячеек')} ${x.lvl} круга`);
+  });
+  for (const [uid, c] of Object.entries(sh.charges || {})) {
+    const d = (/** @type {any} */ (c).left ?? 0) - (sh2.charges?.[uid]?.left ?? 0);
+    if (d > 0) out.push(`${d} ${plural(d, 'заряд', 'заряда', 'зарядов')}`);
+  }
+  const bag = (/** @type {any} */ x) => new Map((x.bag?.items || []).map((/** @type {any} */ i) => [i.uid, i.n ?? 1]));
+  const b0 = bag(h), b1 = bag(h2);
+  for (const [uid, n] of b0) {
+    const d = n - (b1.get(uid) ?? 0);
+    if (d > 0) out.push(`вещь расходуется${b1.has(uid) ? `, останется ${b1.get(uid)}` : ', это последняя'}`);
+  }
+  const hp = (h.state?.hp?.cur ?? 0) - (h2.state?.hp?.cur ?? 0);
+  if (hp > 0) out.push(`${hp} ${plural(hp, 'хит', 'хита', 'хитов')}`);
+  return [...new Set(out)];
+}
+
+/**
+ * Цена по описанию умения (без пробы): для того, что предложит себя после броска.
+ * @param {any} def @param {any} sh @param {string} own @returns {string[]}
+ */
+export function payWords(def, sh, own) {
+  if (!def) return [];
+  /** @type {string[]} */
+  const out = [];
+  if (ECON[def.cost]) out.push(ECON[def.cost]);
+  if (sh.res?.[def.res || own]?.max !== undefined) out.push('1 использование');
+  for (const p of def.pay || []) {
+    const n = typeof p.n === 'number' ? p.n : typeof p.charges === 'number' ? p.charges : typeof p.hp === 'number' ? p.hp : undefined;
+    if (p.res && !Array.isArray(p.res)) {
+      const r = sh.res?.[p.res];
+      if (r?.free) continue;
+      out.push(`${n ?? ''}${n !== undefined ? ' · ' : ''}${r?.n || p.res}`);
+    } else if (p.slot !== undefined) out.push(p.slot === 'any' ? 'ячейка' : `ячейка ${p.slot} круга`);
+    else if (p.charges !== undefined) out.push(n !== undefined ? `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}` : 'заряды');
+    else if (p.item !== undefined) out.push('вещь расходуется');
+    else if (p.hd !== undefined) out.push('кость хитов');
+    else if (p.hp !== undefined) out.push(n !== undefined ? `${n} ${plural(n, 'хит', 'хита', 'хитов')}` : 'хиты');
+  }
+  return [...new Set(out)];
 }
 
 /** Что умение меняет в броске, коротко. @param {any} a было @param {any} b стало */
@@ -192,6 +269,7 @@ export function drawBoost(zone, m, act) {
     top.append(el('b', 'tb-item-n', it.n));
     if (it.left && !on) top.append(el('span', 'tb-item-left', it.left));
     b.append(top, el('span', 'tb-item-w', on ? `применено · ${it.what}` : it.what));
+    if (it.cost?.length) b.append(el('span', 'tb-item-c', (on ? 'потрачено: ' : 'тратит: ') + it.cost.join(', ')));
     return b;
   }
 
@@ -202,6 +280,7 @@ export function drawBoost(zone, m, act) {
     const head = el('div', 'tb-desc-h');
     head.append(el('b', 'tb-desc-n', it.n), el('span', 'tb-desc-w', it.what + (it.left && !on ? ` · осталось ${it.left}` : '')));
     const body = el('div', 'tb-desc-t');
+    if (it.cost?.length) body.append(el('p', 'tb-desc-c', (on ? 'Потрачено: ' : 'Тратит: ') + it.cost.join(', ') + (on ? '. «Отменить» вернёт.' : '.') + (it.back && !on ? ` Вернётся: ${it.back.toLowerCase()}.` : '')));
     for (const line of String(it.text || '').split('\n').filter(Boolean)) body.append(el('p', '', line.replace(/\{[a-z]+\|([^}]*)\}/g, '$1')));
     const row = el('div', 'tb-desc-go');
     const no = el('p', 'tb-no');

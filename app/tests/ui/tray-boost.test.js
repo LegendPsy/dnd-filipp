@@ -63,10 +63,11 @@ for (const ph of PHONES.filter((p) => /SE|Pixel/.test(p.name)).slice(0, 2)) {
     assert.ok(zone.height >= vh * 0.2 && zone.height <= vh * 0.36, `зона ${zone.height} из ${vh}`);
     assert.ok(cv.y + cv.height <= zone.y + 1, 'лоток над зоной');
     const item = page.locator('.tb-item[data-key="act:tides-of-chaos"]');
-    assert.match(await item.innerText(), /Поток хаоса[\s\S]*преимущество/);
+    assert.match(await item.innerText(), /Поток хаоса[\s\S]*преимущество[\s\S]*тратит: 1 использование/);
     // нажатие — описание и «Применить»
     await item.click();
     assert.ok((await page.locator('.tb-desc-t').innerText()).length > 20, 'есть описание');
+    assert.match(await page.locator('.tb-desc-c').innerText(), /Тратит: 1 использование\. Вернётся: продолжительный отдых/);
     await page.locator('.tb-apply').click();
     // горсть: два к20 (преимущество), использование потрачено
     await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
@@ -98,6 +99,13 @@ test('лоток: настройка выключена — наклон не к
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => /** @type {any} */ (window).APP_TRAY.leaning), false);
   assert.ok((await trayDice(page)).every((/** @type {any} */ d) => d.state === 'hand'));
+  // «Мастер сказал: преимущество» — в руке второй к20; «Обычно» — снова один
+  const inHand = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);
+  await page.locator('.tb-mode-b.is-adv').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
+  await page.locator('.tb-mode-b:not(.is-adv):not(.is-dis)').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 1, null, { timeout: 5000 });
+  assert.equal(await inHand(), 1);
   // урон и прочие броски не к20: в зоне одна строка
   await page.evaluate(() => /** @type {any} */ (window).APP_TRAY_WIN.show([{ t: 'roll', kind: 'dmg', total: 4, mod: 0, dice: [{ d: 6, v: 4 }] }]));
   await page.waitForTimeout(200);

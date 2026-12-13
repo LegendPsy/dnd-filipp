@@ -1089,6 +1089,9 @@ button.mk-cnd {
 .tb-item-n { min-width: 0; font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
 .tb-item-left { flex: none; font-size: 11.5px; opacity: .7; }
 .tb-item-w { font-size: 12px; opacity: .8; }
+/* цена: что потратится (ход, использования, очки, ячейки, заряды, сама вещь) — видно сразу, не мелким серым */
+.tb-item-c { font-size: 11.5px; color: #f0c27a; overflow-wrap: anywhere; }
+.tb-desc-t .tb-desc-c { color: #f0c27a; font-weight: 600; }
 .tray-zone .tb-item.is-on { border-color: #7fc48a; background: rgba(90, 170, 105, .2); }
 .tray-zone.is-desc { gap: 6px; }
 .tb-desc-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex: none; }
