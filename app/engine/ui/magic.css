@@ -10,6 +10,8 @@
   display: flex; background: var(--drawer-bg); box-shadow: -8px 0 26px rgba(0, 0, 0, .45);
 }
 .mg-layer.is-open .mg-dim { opacity: 1; }
+/* за краем экрана шторка продолжается: упор при тяге дальше (swipe.js) не открывает щель */
+.mg::after { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: 40px; background: inherit; pointer-events: none; }
 .mg-layer.is-open .mg { transform: none; }
 .mg-spine { flex: none; width: 6px; }
 .mg-body {

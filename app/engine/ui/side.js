@@ -96,9 +96,33 @@ export function mountSide(app, ctx) {
     if (tall) { info.hide(); tall.classList.remove('side-info-sheet'); }
     app.classList.remove('is-side-open');
     layer.classList.remove('is-open');
-    setTimeout(() => { if (!open) { layer.hidden = true; body.replaceChildren(); clearOut(); } }, 260);
+    setTimeout(() => { if (!open && !peeked) { layer.hidden = true; body.replaceChildren(); clearOut(); } }, 260);
+  };
+  /** Палец ведёт закрытую шторку (swipe.js): содержимое готово, слой виден, шторка ещё за краем. */
+  let peeked = false;
+  const prep = () => {
+    if (open || peeked) return;
+    peeked = true;
+    clearOut();
+    draw();
+    layer.hidden = false;
+    layout();
+    document.fonts?.ready.then(() => { if (peeked) layout(); });
+  };
+  const unprep = () => {
+    if (!peeked || open) return;
+    peeked = false;
+    layer.hidden = true; body.replaceChildren(); clearOut();
   };
   const show = () => {
+    if (peeked) {
+      // уже выглядывает за пальцем: только сменить состояние в этом же кадре, переход идёт от места пальца
+      peeked = false;
+      open = true;
+      app.classList.add('is-side-open');
+      layer.classList.add('is-open');
+      return;
+    }
     clearOut();
     draw();
     layer.hidden = false;
@@ -334,5 +358,5 @@ export function mountSide(app, ctx) {
     }
   }
 
-  return { open: show, close, get isOpen() { return open; } };
+  return { open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep };
 }
