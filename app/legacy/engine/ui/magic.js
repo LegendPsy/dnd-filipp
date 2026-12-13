@@ -289,9 +289,11 @@ function spellTile(ctx, x) {
                 marks.append(pips(r.left, r.max));
         }
     }
-    if (marks.childElementCount)
-        h.append(marks);
     b.append(h);
+    if (marks.childElementCount) {
+        b.classList.add('has-m');
+        b.append(marks);
+    }
     const words = [];
     if (!c)
         words.push(spellFacts(rec).time || '');

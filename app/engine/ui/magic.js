@@ -318,8 +318,9 @@ function spellTile(ctx, x) {
       } else marks.append(pips(r.left, r.max));
     }
   }
-  if (marks.childElementCount) h.append(marks);
   b.append(h);
+  // знаки — по центру плитки по высоте, даже когда есть вторая строка (Алексей 2026-12-13)
+  if (marks.childElementCount) { b.classList.add('has-m'); b.append(marks); }
   const words = [];
   if (!c) words.push(spellFacts(rec).time || '');
   if (rec.conc) words.push('концентрация');
