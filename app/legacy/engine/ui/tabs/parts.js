@@ -2,8 +2,9 @@
 // Исходник: engine/ui/tabs/parts.js
 import { parseMarkup } from '../../../texts/markup.js';
 import { signed } from '../words.js';
-import { offers } from '../../core/offers.js';
+import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
+import { actRec } from '../../core/ctx.js';
 export function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls)
@@ -88,8 +89,6 @@ export function rollSheet(ctx, spec) {
                     b.classList.add('is-rolled');
                     if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check')
                         rerollOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
-                    if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check')
-                        addOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
                 });
                 const n = el('span', 'roll-n');
                 if (r.prof !== undefined)
@@ -110,48 +109,45 @@ export function rollSheet(ctx, spec) {
     });
 }
 export function rerollOffer(ctx, box, roll, t = 'fail-save') {
-    var _a, _b;
+    var _a, _b, _c, _d, _e, _f;
     box.replaceChildren();
-    const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => { var _a, _b; return o.kind === 'act' && o.can && o.cost === 'free' && !((_b = (_a = o.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll); });
-    for (const o of list) {
-        const left = (_b = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[o.id]) === null || _b === void 0 ? void 0 : _b.left;
+    for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
+        if (o.kind !== 'act' || !o.can)
+            continue;
+        const hook = (_b = (_a = ctx.rules.acts.get(o.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook;
+        const re = hook === 'reroll-fail';
+        if (!re && !(AFTER_ROLL.has(hook) && ((_d = (_c = o.cmd) === null || _c === void 0 ? void 0 : _c.opts) === null || _d === void 0 ? void 0 : _d.roll) === roll))
+            continue;
+        const left = (_f = (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[o.id]) === null || _f === void 0 ? void 0 : _f.left;
+        const more = left !== undefined ? ` (осталось ${left})` : '';
         const b = btn('cond-b rr-go', () => {
-            var _a;
-            const r = ctx.play({ t: 'reroll', roll, via: o.id });
-            if (r.no) {
-                box.replaceChildren(el('p', 'roll-no', r.no.n));
-                return;
-            }
-            const e = (ctx.hero.log || []).find((x) => x.id === roll);
-            ctx.redraw();
-            box.replaceChildren(el('p', 'gr-note', `${o.n}: новый бросок ${(_a = e === null || e === void 0 ? void 0 : e.total) !== null && _a !== void 0 ? _a : ''} (${e ? diceText(e) : ''}). Берётся он, даже если хуже.`));
-        });
-        b.textContent = `Провалили? ${o.n}: перебросить${left !== undefined ? ` (осталось ${left})` : ''}`;
-        box.append(b);
-    }
-}
-export function addOffer(ctx, box, roll, t) {
-    const list = offers(ctx.hero, { t, roll }, ctx.rules).list.filter((o) => { var _a, _b; return o.can && ((_b = (_a = o.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll) === roll; });
-    for (const o of list) {
-        const b = btn('cond-b rr-go', () => {
-            var _a;
-            const r = ctx.play(o.cmd);
+            const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : o.cmd);
             if (r.no) {
                 b.replaceWith(el('p', 'roll-no', r.no.n));
                 return;
             }
             const e = (ctx.hero.log || []).find((x) => x.id === roll);
             ctx.redraw();
-            b.replaceWith(el('p', 'gr-note', `${o.n}: теперь ${(_a = e === null || e === void 0 ? void 0 : e.total) !== null && _a !== void 0 ? _a : ''}.`));
+            const now = e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : '';
+            b.replaceWith(el('p', 'gr-note', re ? `${o.n}: новый бросок ${now}. Берётся он, даже если хуже.` : `${o.n}: теперь ${now}.`));
         });
-        b.textContent = `Провалили? ${o.n}: прибавить кость`;
+        b.textContent = re ? `Провалили? ${o.n}: перебросить${more}`
+            : hook === 'lucky' ? `${o.n}: ещё к20, возьмётся лучший${more}`
+                : hook === 'roll-pass' ? `Провалили? ${o.n}: считать успехом${more}`
+                    : hook === 'roll-twenty' ? `Провалили? ${o.n}: на к20 считать 20${more}`
+                        : `${o.n}: прибавить ${rollWord(o.roll)}${more}`;
         box.append(b);
     }
+}
+function rollWord(f) {
+    const s = String(f !== null && f !== void 0 ? f : '').replace(/(\d*)d(?=\d|\()/g, (_m, n) => `${n === '1' ? '' : n}к`).replace(/\s+/g, ' ').trim();
+    return /^\d+$/.test(s) ? `+${s}` : s || 'кость';
 }
 export function diceText(ev) {
     const used = ev.dice.filter((d) => !d.off).map((d) => d.v);
     const off = ev.dice.filter((d) => d.off).map((d) => d.v);
-    return `к20: ${used.join(', ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}`;
+    const plus = (ev.plus || []).map((p) => `${p.n || 'кость'} ${p.neg ? '−' : '+'}${p.v}`);
+    return `к20: ${used.join(', ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}${plus.length ? `; ${plus.join(', ')}` : ''}`;
 }
 export function fitLabels(box, sel, name, room) {
     var _a, _b;
@@ -186,19 +182,74 @@ export function fitLabels(box, sel, name, room) {
     addEventListener('resize', fit);
     return fit;
 }
-export function modeRow(ctx, redo) {
+export function armedRolls(ctx) {
+    var _a, _b, _c, _d;
+    const out = [];
+    for (const a of ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []) {
+        const rec = actRec(ctx.rules, a);
+        if (!(rec === null || rec === void 0 ? void 0 : rec.eff) || (a.left !== 'roll' && !rec.eff.once))
+            continue;
+        const mods = rec.eff.mods || [];
+        const adv = mods.some((m) => /^adv\./.test(m.k)) ? 1 : mods.some((m) => /^dis\./.test(m.k)) ? -1 : 0;
+        const dice = mods.find((m) => typeof m.v === 'string' && /d\d/.test(m.v));
+        const roll = (k) => /^adv\.d20|^dis\.d20/.test(k) ? 'бросок к20' : /attack|^atk/.test(k) ? 'атаку' : /save/.test(k) ? 'спасбросок' : 'проверку';
+        const k = ((_b = (dice || mods[0])) === null || _b === void 0 ? void 0 : _b.k) || 'adv.d20';
+        const sign = dice ? `${String(dice.v).startsWith('-') ? '−' : '+'}${String(dice.v).replace(/^-/, '').replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')}` : '';
+        const what = dice ? `${sign} к следующему: ${roll(k)}` : `${adv > 0 ? 'преимущество' : 'помеха'} на ${roll(k) === 'бросок к20' ? 'следующий бросок' : `следующ${roll(k) === 'атаку' ? 'ую атаку' : roll(k) === 'спасбросок' ? 'ий спасбросок' : 'ую проверку'}`}`;
+        const view = (((_c = ctx.sheet) === null || _c === void 0 ? void 0 : _c.acts) || []).find((x) => x.id === a.id);
+        out.push({ id: a.id, n: rec.n || (view === null || view === void 0 ? void 0 : view.n) || ((_d = view === null || view === void 0 ? void 0 : view.src) === null || _d === void 0 ? void 0 : _d.n) || a.id, adv, what, own: a.src !== 'other' });
+    }
+    return out;
+}
+export function modeRow(ctx, redo, o = {}) {
+    const wrap = el('div', 'mode-wrap');
     const mode = el('div', 'row mode ft-mode');
     mode.setAttribute('role', 'radiogroup');
+    const armed = armedRolls(ctx);
+    const auto = armed.reduce((s, a) => (a.adv && !s ? a.adv : s), 0);
+    const drop = (which) => {
+        let did = false;
+        for (const a of armed.filter(which))
+            did = !ctx.play({ t: 'act.end', id: a.id }).no || did;
+        if (did)
+            ctx.redraw();
+    };
     for (const [v, n] of ([[-1, 'Помеха'], [0, 'Обычный'], [1, 'Преимущество']])) {
-        const b = btn('mode-b', () => { ctx.setAdv(v); redo(); });
+        const b = btn('mode-b', () => {
+            if (auto > 0 && v < 1)
+                drop((a) => a.own && a.adv > 0);
+            ctx.setAdv(v);
+            redo();
+        });
         b.textContent = n;
         b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', String(ctx.adv === v));
-        if (ctx.adv === v)
+        const by = armed.filter((a) => a.adv === v && v !== 0);
+        const on = ctx.adv ? ctx.adv === v : auto ? auto === v : v === 0;
+        b.setAttribute('aria-checked', String(on));
+        if (on)
             b.classList.add('is-on');
+        if (on && auto === v && v !== 0 && !ctx.adv) {
+            b.classList.add('is-auto');
+            if (o.compact)
+                b.append(el('small', 'mode-by', by.map((a) => a.n).join(', ')));
+        }
         mode.append(b);
     }
-    return mode;
+    wrap.append(mode);
+    if (o.compact)
+        return wrap;
+    for (const a of armed) {
+        const line = el('div', 'mode-armed');
+        line.dataset.act = a.id;
+        line.append(el('b', '', a.n), el('span', '', a.what));
+        if (a.own) {
+            const x = btn('mode-x', () => { drop((y) => y.id === a.id); redo(); });
+            x.textContent = 'Отменить';
+            line.append(x);
+        }
+        wrap.append(line);
+    }
+    return wrap;
 }
 export function heroPic(ctx) {
     var _a, _b;

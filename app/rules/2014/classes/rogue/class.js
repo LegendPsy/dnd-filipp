@@ -130,7 +130,7 @@ export const rogue = {
       // Промах атакой по цели в пределах дальности — попадание; или провал проверки характеристики — на к20 считается 20.
       // Раз до короткого или продолжительного отдыха.
       id: 'stroke-of-luck', n: 'Удача', en: 'Stroke of Luck',
-      acts: [{ id: 'stroke-of-luck', n: 'Удача', cost: 'free', when: ['miss', 'fail-check'], use: { n: 1, on: 'short' }, note: 'промах становится попаданием, или проваленная проверка — 20 на к20' }],
+      acts: [{ id: 'stroke-of-luck', n: 'Удача', hook: 'roll-twenty', cost: 'free', when: ['miss', 'fail-check'], use: { n: 1, on: 'short' }, note: 'промах становится попаданием, или проваленная проверка — 20 на к20' }],
     },
   ],
   sub: { n: 'Архетип плута', at: 3 },

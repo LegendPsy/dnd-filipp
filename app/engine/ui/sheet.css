@@ -960,15 +960,14 @@
 .tray-layer.is-open .tray-dim { opacity: 1; }
 .tray-layer.is-open .tray-box { transform: none; opacity: 1; }
 .tray-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
-.tray-sum {
-  position: absolute; z-index: 1; top: 34px; left: 50%; transform: translateX(-50%); pointer-events: none;
-  min-height: 64px; display: flex; flex-direction: column; justify-content: center; gap: 2px; visibility: hidden;
-}
+.tray-sum { position: absolute; z-index: 1; inset: 0; pointer-events: none; visibility: hidden; }
 .tray-sum.is-shown { visibility: visible; pointer-events: auto; }
-.tray-sum-r { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+/* строка итога: место ставит tray.js (слева от неё лягут её кубики); текст не переносится по словам */
+.tray-sum-r { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; white-space: nowrap; }
+.tray-sum-t { display: flex; align-items: baseline; gap: 8px; }
 .tray-sum-n { font-size: 14px; }
 .tray-sum-v { font-size: 34px; line-height: 1; }
-.tray-sum-d { font-size: 13px; }
+.tray-sum-d { font-size: 13px; opacity: .85; white-space: normal; }
 .tray-hint { position: absolute; z-index: 1; left: 0; right: 0; bottom: 34px; pointer-events: none; margin: 0; font-size: 14px; text-align: center; color: #f1e4c8; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
 
 /* ── Удобства по образцу Foundry (2026-12-12): любимое, история бросков, подсказки правил, защита при уроне, вместилища ── */
@@ -1042,3 +1041,27 @@
 /* Вместилища: вещь внутри — со сдвигом под вместилищем */
 .bg-it.is-in { margin-left: calc(14px * var(--in-depth, 1)); width: calc(100% - 14px * var(--in-depth, 1)); }
 .bg-boxes { margin-top: 2px; }
+
+/* Включено «на следующий бросок» (Поток хаоса, Указание): строка под переключателем режима, «Отменить» рядом.
+   Обёртка не мешает раскладке: её строки встают прямо в родителя. */
+.mode-wrap { display: contents; }
+.mode-b.is-auto { box-shadow: var(--mode-on-shadow), inset 0 0 0 1px var(--boost-line, rgba(243, 217, 164, .55)); }
+.mode-armed {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; min-width: 0; margin: 4px 0 0; padding: 4px 6px 4px 10px;
+  border: 1px solid var(--boost-line, rgba(243, 217, 164, .40)); border-radius: var(--r-card); background: var(--card-bg);
+  font: 500 12.5px/1.2 var(--f-text); color: var(--c-ink);
+}
+.mode-armed b { font-weight: 600; }
+.mode-armed span { color: var(--c-ink-soft); flex: 1 1 auto; min-width: 0; }
+.mode-x { appearance: none; margin-left: auto; min-height: 28px; padding: 2px 10px; border: var(--frame); border-radius: 999px; background: none; color: var(--c-accent); font: 600 12px/1 var(--f-text); }
+.side-top { flex-wrap: wrap; }
+.side-top .mode-armed { flex: 1 1 100%; margin: 0; padding: 2px 3px 2px 8px; font-size: 12px; }
+.side-top .mode-x { min-height: 24px; padding: 2px 8px; font-size: 11.5px; }
+/* Бросок пойдёт с преимуществом, помехой или костью (Ярость, Благословение, доспех без владения): знак у числа */
+/* знак мелко справа сверху от числа, как степень: ▲ преимущество, ▼ помеха, +к4 кость */
+.side-r-m { display: inline-block; margin-left: 1px; vertical-align: top; font: 700 8px/1 var(--f-text); font-style: normal; color: var(--c-accent); white-space: nowrap; }
+.side-r-m.is-dis { color: var(--c-ink-soft); }
+.side-act.is-armed { border-style: solid; border-width: 2px; background: var(--mode-on-bg); }
+/* Имя умения, которое включило режим (Поток хаоса), — мелко под словом в самой кнопке */
+.mode-b.is-auto { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.mode-by { display: block; font: 500 9.5px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }

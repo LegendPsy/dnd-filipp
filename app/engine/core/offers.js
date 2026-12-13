@@ -50,6 +50,9 @@ export function attackRow(sh, st, id) {
     || sh.attacks.find((/** @type {any} */ a) => a.uid === id) || sh.attacks.find((/** @type {any} */ a) => a.with === id) || null;
 }
 
+/** Умения, которые меняют уже сделанный бросок из журнала (opts.roll): кость, ещё к20, успех, 20 на к20. */
+export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-twenty']);
+
 /** Своя атака героя в событии (my-hit, attack, miss). @param {string} t */
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss';
 
@@ -136,7 +139,8 @@ export function offers(hero, ev, rulesIn) {
     // умение кладёт отметку на цель (Предпочтительный противник): цель события — она и есть
     if (raw.eff?.foe && foe) opts.foe = foe;
     // кость к уже сделанному броску (Направляемый удар, Любимчик богов): к броску события
-    if (raw.hook === 'add-to-roll' && ev.roll) opts.roll = ev.roll;
+    // и другие «после броска»: ещё к20 (Везунчик), провал стал успехом, к20 считается 20
+    if (AFTER_ROLL.has(raw.hook) && ev.roll) opts.roll = ev.roll;
     const paySlot = (raw.pay || []).find((/** @type {any} */ p) => p.slot !== undefined);
     if (paySlot) {
       const sl = free(paySlot.slot === 'any' ? 1 : paySlot.slot);
@@ -294,7 +298,7 @@ export function hitPlan(hero, q, rulesIn) {
     const ctx = { ...rowCtx(row), ...foeCtx(base.st, foe) };
     const range = row.range;
     const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
-    const fa = foeAdv(base.st, foe, row);
+    const fa = foeAdv(base.st, foe, row, rules);
     const a = [...fa.adv];
     why.push(...fa.why);
     for (const h of foeMods(sh, advKeys, ctx)) { a.push(1); why.push(`${h.src.n || nameOfSrc(rules, h.src.id)}: преимущество`); }

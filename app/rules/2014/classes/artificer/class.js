@@ -106,7 +106,7 @@ export const artificer = {
     {
       // Реакцией: вы или видимое существо в 30 футах делает проверку характеристики или спасбросок — прибавить ваш Интеллект.
       id: 'flash-of-genius', n: 'Проблеск гениальности', en: 'Flash of Genius',
-      acts: [{ id: 'flash-of-genius', n: 'Проблеск гениальности', cost: 'reaction', when: 'check-or-save', use: { n: 'max(1, mod.int)', on: 'long' }, range: 30, note: 'к броску прибавляется модификатор Интеллекта' }],
+      acts: [{ id: 'flash-of-genius', n: 'Проблеск гениальности', roll: 'max(1, mod.int)', hook: 'add-to-roll', cost: 'reaction', when: 'check-or-save', use: { n: 'max(1, mod.int)', on: 'long' }, range: 30, note: 'к броску прибавляется модификатор Интеллекта' }],
     },
     // Настройка до четырёх вещей; обычные и необычные волшебные вещи — четверть времени и половина золота.
     { id: 'magic-item-adept', n: 'Эксперт в обращении с магическими предметами', en: 'Magic Item Adept', mods: [{ k: 'x.attune', v: 4 }], note: 'обычную и необычную волшебную вещь создаёте за четверть времени и половину золота' },

@@ -45,6 +45,7 @@ import { makeSubst } from './mods.js';
 import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
+import { endAct } from './life.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -1087,7 +1088,7 @@ function byType(c, ids) {
  * Преимущество и помеха атаки призванного: его состояния, состояния цели боя (foe), общие свойства и умения
  * (Тактика стаи — союзник рядом: near; Кровавое бешенство — у цели хитов меньше максимума; «цель испугана»).
  * @param {Ctx} c @param {any} s @param {any} x @param {any} a @param {any} cmd
- * @returns {{how: number, why: string[], ask: string[]}}
+ * @returns {{how: number, why: string[], ask: string[], used: any[]}}
  */
 function atkAdv(c, s, x, a, cmd) {
   const conds = s.cond || [];
@@ -1098,14 +1099,18 @@ function atkAdv(c, s, x, a, cmd) {
   const ask = [];
   if (conds.some((/** @type {string} */ k) => ATK_DIS.includes(k))) adv.push(-1);
   if (conds.includes('invisible')) adv.push(1);
+  /** @type {any[]} */
+  let usedAdv = [];
   const melee = String(a.atk).startsWith('melee');
   /** @type {any} */
   const foe = cmd.foe !== undefined ? foesOf(c.st).find((/** @type {any} */ f) => f.id === cmd.foe) : null;
   if (cmd.foe !== undefined && !foe) c.no('none', 'Такой цели нет на поле боя');
   if (foe) {
-    const fa = foeAdv(c.st, foe.id, { range: melee ? 'melee' : 'ranged' });
+    // Огонь фей и Направляющий снаряд героя помогают и его призванным
+    const fa = foeAdv(c.st, foe.id, { range: melee ? 'melee' : 'ranged' }, c.rules);
     adv.push(...fa.adv);
     why.push(...fa.why);
+    usedAdv = fa.used || [];
   }
   const tags = foe ? foeTags(c.st, foe.id)?.tags || [] : [];
   for (const t of x.traits || []) {
@@ -1124,7 +1129,7 @@ function atkAdv(c, s, x, a, cmd) {
   if (propsOf(x).frenzy && melee && foe?.hp && foe.hp.cur < foe.hp.max) { adv.push(1); why.push('Кровавое бешенство: цель ранена'); }
   const up = adv.some((v) => v > 0);
   const down = adv.some((v) => v < 0);
-  return { how: up && down ? 0 : up ? 1 : down ? -1 : 0, why, ask };
+  return { how: up && down ? 0 : up ? 1 : down ? -1 : 0, why, ask, used: usedAdv };
 }
 
 /**
@@ -1174,8 +1179,9 @@ export function summonAttack(c, cmd) {
   spendSum(c, s, x, a, { react });
   if (s.kind === 'familiar') delete s.atkOk;
   const hit = numOf(c, s, a.hit) + (s.pb ? c.num('pb', ownerOf(s)) : 0) + (s.add !== undefined ? numOf(c, s, s.add) : 0);
-  const { how, why, ask } = atkAdv(c, s, x, a, cmd);
+  const { how, why, ask, used } = atkAdv(c, s, x, a, cmd);
   const r = rollD20({ adv: how }, c.src);
+  for (const u of used) if ((c.st.act || []).includes(u)) endAct(c, u);
   /** @type {any} */
   const e = { kind: 'attack', dice: r.dice.map((v) => ({ d: 20, v })), mod: hit, adv: how, crit20: 20, of: a.id, tags: [s.uid] };
   d20Total(e);
