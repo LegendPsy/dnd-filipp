@@ -13,7 +13,6 @@ import { mountSwipe } from './swipe.js';
 import { mountMagic } from './magic.js';
 import { mountTray } from './tray.js';
 import { boostModel, rollQuery } from './tray-boost.js';
-import { settingsBlock } from './settings.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -312,7 +311,7 @@ export function mountSheet(root, opts) {
         home.className = 'menu-go';
         home.textContent = 'На главную';
         home.addEventListener('click', () => opts.onHome?.());
-        box.append(home, settingsBlock());
+        box.append(home);
         if (!opts.onDelete) return;
         const del = document.createElement('button');
         del.type = 'button';

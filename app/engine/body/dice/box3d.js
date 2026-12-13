@@ -58,7 +58,6 @@ import { SHAPES, shapeFor, splitD100 } from './shapes.js';
 import { Planner, poseAt, quatToMat, matToQuat, matMul, axisAngle, downFace, DT, REC } from './sim.js';
 import { DEFAULT_PALETTE } from './draw.js';
 import { rollDie } from '../../core/dice.js';
-import { createLean } from './lean.js';
 
 /** @typedef {import('./shapes.js').Shape} Shape */
 /** @typedef {import('./sim.js').Plan} Plan */
@@ -116,10 +115,9 @@ const HEFT = {
  * @property {Shape} shape
  * @property {number} r
  * @property {number} value
- * @property {'wait'|'fly'|'rest'|'hand'|'out'|'in'|'move'|'roll'} state  roll — лежит на дне и катается наклоном телефона (lean.js)
+ * @property {'wait'|'fly'|'rest'|'hand'|'out'|'in'|'move'} state
  * @property {number} x @property {number} y @property {number} z
  * @property {Float64Array} M         поворот (3×3 по строкам)
- * @property {any} [lb]               тело на живом дне (lean.js), пока кубик катает наклон
  * @property {number} zRest
  * @property {Flight3|null} fl
  * @property {number} fi
@@ -672,11 +670,10 @@ export function createTray3d(canvas, opts = {}) {
   function gather() {
     if (held) {
       // прежние кубики в руке так и не брошены: рука уносит их обратно через ближний борт
-      for (const d of held.dice) if (d.state === 'hand' || d.state === 'in' || d.state === 'roll') d.state = 'rest';
+      for (const d of held.dice) if (d.state === 'hand' || d.state === 'in') d.state = 'rest';
       held.resolve([]);
       held = null;
     }
-    lean = null;
     for (const d of dice) {
       if (d.state !== 'rest') continue;
       d.state = 'out';
@@ -845,7 +842,7 @@ export function createTray3d(canvas, opts = {}) {
     /** @type {(d: Die3[]) => void} */
     let resolve = () => {};
     const done = /** @type {Promise<Die3[]>} */ (new Promise((r) => (resolve = r)));
-    held = { dice: made, resolve, t0: clockMs, still: false };
+    held = { dice: made, resolve };
     wake();
     return { done };
   }
@@ -903,14 +900,11 @@ export function createTray3d(canvas, opts = {}) {
       const ax = norm([rand() - 0.5, 1, rand() * 0.4]);
       d.out = { t: 0, x0: d.x, y0: d.y, z0: d.z, x1: d.x + (rand() - 0.5) * 30, y1: A.y1 + T + d.r * 3 + 40, z1: H + d.r + 30, M0: Float64Array.from(d.M), ax };
     }
-    // кто катался наклоном, остаётся лежать, где лежит: живое дно соберётся заново
-    lean = null;
-    for (const d of next) if (d.state === 'roll') d.state = 'hand', d.hand = { tx: d.x, ty: d.y, vx: 0, vy: 0, vz: 0, w: [0, 0, 0] };
     h.resolve([]);
     /** @type {(d: Die3[]) => void} */
     let resolve = () => {};
     const done = /** @type {Promise<Die3[]>} */ (new Promise((r) => (resolve = r)));
-    held = { dice: next, resolve, t0: h.t0, still: h.still };
+    held = { dice: next, resolve };
     wake();
     return { done };
   }
@@ -1078,56 +1072,8 @@ export function createTray3d(canvas, opts = {}) {
   // ───────────── палец ─────────────
   /** @type {{d: Die3, id: number, trail: {x: number, y: number, t: number}[]}|null} */
   let grip = null;
-  /** горсть в руке (hold); still — палец коснулся, наклон телефона её больше не катает
-   * @type {{dice: Die3[], resolve: (d: Die3[]) => void, t0: number, still: boolean}|null} */
+  /** горсть в руке (hold) @type {{dice: Die3[], resolve: (d: Die3[]) => void}|null} */
   let held = null;
-  /** куда тянет тяжесть при наклоне телефона (единичный вектор в осях лотка) или null */
-  /** @type {number[]|null} */
-  let leanG = null;
-  /** живое дно для горсти, которую катает наклон @type {ReturnType<typeof createLean>|null} */
-  let lean = null;
-
-  /**
-   * Наклон катает горсть, пока она ждёт броска и палец её не трогал (Алексей 2026-12-13: «когда начинаешь
-   * держать кубик или нажимаешь — ориентация выключается»). Кубик в руке ложится на дно: только что открытый
-   * лоток — сразу лежащим, позже — рука опускает его, и он падает на ближнюю грань.
-   * @param {number} dt
-   */
-  function stepLean(dt) {
-    if (!leanG || !held || held.still || group || grip) return false;
-    if (!lean) lean = createLean(A);
-    for (const d of held.dice) {
-      if (d.state !== 'hand') continue;
-      const b = lean.add({ shape: d.shape, r: d.r, x: d.x, y: d.y, z: d.z, M: d.M }, clockMs - held.t0 > 250);
-      d.state = 'roll';
-      d.hand = null;
-      d.lb = b;
-    }
-    const gz = Math.min(-0.2, leanG[2]);
-    const moving = lean.step(dt, [leanG[0] * GRAV, leanG[1] * GRAV, gz * GRAV]);
-    for (const d of held.dice) {
-      const b = d.lb;
-      if (d.state !== 'roll' || !b) continue;
-      d.x = b.x;
-      d.y = b.y;
-      d.z = b.z;
-      d.M = b.M;
-    }
-    return moving;
-  }
-
-  /** Палец взял горсть, которая лежала на дне: кубики снова в руке, наклон больше не при чём. */
-  function liftFromLean() {
-    if (!held) return;
-    for (const d of held.dice) {
-      if (d.state !== 'roll') continue;
-      const b = d.lb;
-      d.state = 'hand';
-      d.hand = { tx: d.x, ty: d.y, vx: b?.vx ?? 0, vy: b?.vy ?? 0, vz: 0, w: [0, 0, 0] };
-      d.lb = null;
-    }
-    lean = null;
-  }
   /** палец ведёт горсть @type {{id: number, fx: number, fy: number, off: number[][], moved: number}|null} */
   let group = null;
   let clockMs = 0;
@@ -1159,10 +1105,7 @@ export function createTray3d(canvas, opts = {}) {
   canvas.addEventListener('pointerdown', (e) => {
     if (grip || group) return;
     const [sx, sy] = local(e);
-    if (held && held.dice.every((d) => d.state === 'hand' || d.state === 'roll')) {
-      // палец коснулся — наклон телефона больше не катает кубики (до конца этого броска): бросок решает палец
-      held.still = true;
-      liftFromLean();
+    if (held && held.dice.every((d) => d.state === 'hand')) {
       // кубики в руке: палец ведёт всю горсть, каждый кубик держит своё место в горсти
       e.preventDefault();
       canvas.setPointerCapture?.(e.pointerId);
@@ -1446,7 +1389,6 @@ export function createTray3d(canvas, opts = {}) {
         fl.resolve(fl.dice);
       } else moving = true;
     }
-    if (stepLean(dt)) moving = true;
     const inHand = dice.filter((d) => d.state === 'hand');
     if (inHand.length) {
       // пружина руки устойчива только мелкими шагами: долгий кадр (слабый телефон) делится на шаги ≤ 1/120 с;
@@ -1820,7 +1762,6 @@ export function createTray3d(canvas, opts = {}) {
       }
       group = null;
       grip = null;
-      lean = null;
       for (const fl of flights) fl.resolve([]);
       flights.length = 0;
       for (const d of dice) d.mv?.done();
@@ -1862,19 +1803,6 @@ export function createTray3d(canvas, opts = {}) {
     /** Горсть в руке ждёт броска. */
     get holding() {
       return !!held;
-    },
-    /**
-     * Наклон телефона (lean.js): куда тянет тяжесть в осях лотка — единичный вектор [x вправо, y к игроку, z вверх]
-     * относительно того, как телефон держали, когда лоток открылся; null — датчика нет или наклон выключен.
-     * @param {number[]|null} g
-     */
-    lean(g) {
-      leanG = g && g.length === 3 ? g : null;
-      if (leanG) wake();
-    },
-    /** Кубики катаются наклоном (для проверок). */
-    get leaning() {
-      return !!lean && dice.some((d) => d.state === 'roll');
     },
     get busy() {
       return flights.length > 0 || dice.some((d) => d.state === 'hand' || d.state === 'out' || d.state === 'move');

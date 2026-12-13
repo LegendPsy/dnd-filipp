@@ -2,7 +2,6 @@
 // Исходник: engine/ui/tray.js
 import { createTray3d } from '../body/dice/box3d.js';
 import { drawBoost, drawBoostDone } from './tray-boost.js';
-import { leanOn, hasSensor, mustAsk, askSensor, watchLean } from './lean-sensor.js';
 const KIND = ({
     attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
     init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
@@ -67,30 +66,11 @@ export function mountTray(app, opts = {}) {
         close();
         u === null || u === void 0 ? void 0 : u();
     });
-    let stopLean = () => { };
-    const leanEnd = () => {
-        stopLean();
-        stopLean = () => { };
-        tray === null || tray === void 0 ? void 0 : tray.lean(null);
-    };
-    const leanStart = () => {
-        leanEnd();
-        if (!tray || !leanOn() || !hasSensor())
-            return;
-        const t3 = tray;
-        const go = () => { stopLean = watchLean((g) => t3.lean(g)); };
-        if (mustAsk())
-            askSensor().then((ok) => { if (ok && open && t3.holding)
-                go(); });
-        else
-            go();
-    };
     const close = () => {
         if (!open)
             return;
         open = false;
         turn++;
-        leanEnd();
         layer.classList.remove('is-open');
         setTimeout(() => {
             if (open)
@@ -177,7 +157,6 @@ export function mountTray(app, opts = {}) {
         }
         t3.fit();
         t3.hold({ dice, ready: true }).done.then((got) => afterLand(my, rolls, got, t3));
-        leanStart();
     }
     function afterLand(my, rolls, got, t3) {
         if (my !== turn || !got.length)
@@ -185,7 +164,6 @@ export function mountTray(app, opts = {}) {
         landed = true;
         undo = null;
         footSet('close');
-        leanEnd();
         if (opts.boost)
             drawBoostDone(zone, model);
         const spots = drawSum(rolls, got, t3);

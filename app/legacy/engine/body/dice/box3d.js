@@ -4,7 +4,6 @@ import { SHAPES, shapeFor, splitD100 } from './shapes.js';
 import { Planner, poseAt, quatToMat, matToQuat, matMul, axisAngle, downFace, DT, REC } from './sim.js';
 import { DEFAULT_PALETTE } from './draw.js';
 import { rollDie } from '../../core/dice.js';
-import { createLean } from './lean.js';
 const FPS = 1 / (DT * REC);
 const HAND_Z = 44;
 const PRE = 0.09;
@@ -493,12 +492,11 @@ export function createTray3d(canvas, opts = {}) {
     function gather() {
         if (held) {
             for (const d of held.dice)
-                if (d.state === 'hand' || d.state === 'in' || d.state === 'roll')
+                if (d.state === 'hand' || d.state === 'in')
                     d.state = 'rest';
             held.resolve([]);
             held = null;
         }
-        lean = null;
         for (const d of dice) {
             if (d.state !== 'rest')
                 continue;
@@ -636,7 +634,7 @@ export function createTray3d(canvas, opts = {}) {
         dice.push(...made);
         let resolve = () => { };
         const done = (new Promise((r) => (resolve = r)));
-        held = { dice: made, resolve, t0: clockMs, still: false };
+        held = { dice: made, resolve };
         wake();
         return { done };
     }
@@ -687,14 +685,10 @@ export function createTray3d(canvas, opts = {}) {
             const ax = norm([rand() - 0.5, 1, rand() * 0.4]);
             d.out = { t: 0, x0: d.x, y0: d.y, z0: d.z, x1: d.x + (rand() - 0.5) * 30, y1: A.y1 + T + d.r * 3 + 40, z1: H + d.r + 30, M0: Float64Array.from(d.M), ax };
         }
-        lean = null;
-        for (const d of next)
-            if (d.state === 'roll')
-                d.state = 'hand', d.hand = { tx: d.x, ty: d.y, vx: 0, vy: 0, vz: 0, w: [0, 0, 0] };
         h.resolve([]);
         let resolve = () => { };
         const done = (new Promise((r) => (resolve = r)));
-        held = { dice: next, resolve, t0: h.t0, still: h.still };
+        held = { dice: next, resolve };
         wake();
         return { done };
     }
@@ -823,48 +817,6 @@ export function createTray3d(canvas, opts = {}) {
     }
     let grip = null;
     let held = null;
-    let leanG = null;
-    let lean = null;
-    function stepLean(dt) {
-        if (!leanG || !held || held.still || group || grip)
-            return false;
-        if (!lean)
-            lean = createLean(A);
-        for (const d of held.dice) {
-            if (d.state !== 'hand')
-                continue;
-            const b = lean.add({ shape: d.shape, r: d.r, x: d.x, y: d.y, z: d.z, M: d.M }, clockMs - held.t0 > 250);
-            d.state = 'roll';
-            d.hand = null;
-            d.lb = b;
-        }
-        const gz = Math.min(-0.2, leanG[2]);
-        const moving = lean.step(dt, [leanG[0] * GRAV, leanG[1] * GRAV, gz * GRAV]);
-        for (const d of held.dice) {
-            const b = d.lb;
-            if (d.state !== 'roll' || !b)
-                continue;
-            d.x = b.x;
-            d.y = b.y;
-            d.z = b.z;
-            d.M = b.M;
-        }
-        return moving;
-    }
-    function liftFromLean() {
-        var _a, _b;
-        if (!held)
-            return;
-        for (const d of held.dice) {
-            if (d.state !== 'roll')
-                continue;
-            const b = d.lb;
-            d.state = 'hand';
-            d.hand = { tx: d.x, ty: d.y, vx: (_a = b === null || b === void 0 ? void 0 : b.vx) !== null && _a !== void 0 ? _a : 0, vy: (_b = b === null || b === void 0 ? void 0 : b.vy) !== null && _b !== void 0 ? _b : 0, vz: 0, w: [0, 0, 0] };
-            d.lb = null;
-        }
-        lean = null;
-    }
     let group = null;
     let clockMs = 0;
     function pick(sx, sy) {
@@ -893,9 +845,7 @@ export function createTray3d(canvas, opts = {}) {
         if (grip || group)
             return;
         const [sx, sy] = local(e);
-        if (held && held.dice.every((d) => d.state === 'hand' || d.state === 'roll')) {
-            held.still = true;
-            liftFromLean();
+        if (held && held.dice.every((d) => d.state === 'hand')) {
             e.preventDefault();
             (_a = canvas.setPointerCapture) === null || _a === void 0 ? void 0 : _a.call(canvas, e.pointerId);
             const f = screenToWorld(sx, sy, handZ(held.dice[0]));
@@ -1167,8 +1117,6 @@ export function createTray3d(canvas, opts = {}) {
             else
                 moving = true;
         }
-        if (stepLean(dt))
-            moving = true;
         const inHand = dice.filter((d) => d.state === 'hand');
         if (inHand.length) {
             for (let left = dt; left > 1e-6; left -= 1 / 120) {
@@ -1531,7 +1479,6 @@ export function createTray3d(canvas, opts = {}) {
             }
             group = null;
             grip = null;
-            lean = null;
             for (const fl of flights)
                 fl.resolve([]);
             flights.length = 0;
@@ -1569,14 +1516,6 @@ export function createTray3d(canvas, opts = {}) {
         },
         get holding() {
             return !!held;
-        },
-        lean(g) {
-            leanG = g && g.length === 3 ? g : null;
-            if (leanG)
-                wake();
-        },
-        get leaning() {
-            return !!lean && dice.some((d) => d.state === 'roll');
         },
         get busy() {
             return flights.length > 0 || dice.some((d) => d.state === 'hand' || d.state === 'out' || d.state === 'move');
