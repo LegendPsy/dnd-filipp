@@ -31,6 +31,8 @@ export const PARTS = {
   'damage-dice': ['tests/body/damage-dice.test.js'],
   'dice-carry': ['tests/body/dice-carry.test.js'],
   'motes-stand': ['tests/body/motes-stand.test.js'],
+  // 3D-лоток бросков: настоящий WebGL на четырёх телефонах, ~3 минуты; в «rest» он вытеснял её за 15 минут
+  tray: ['tests/ui/tray.test.js'],
 };
 export const REST = 'rest';
 
