@@ -263,6 +263,8 @@ button.mk-cnd {
 .mk-end-h { display: block; margin-bottom: 4px; font: 600 12px/1 var(--f-text); letter-spacing: .08em; text-transform: uppercase; color: var(--mk-time); }
 .tk-facts dd .mk, .drawer-sub .mk { font-weight: 400; }
 .ft-card-h .mk { font-weight: 500; white-space: normal; }
+/* на карточках «Боя» только цвет урона: подчёркивание сложности и попадания в тесной строке налезает на соседнюю (Алексей 2026-12-13) */
+.ft-card-h .mk-r { text-decoration: none; color: inherit; font-weight: inherit; }
 /* кнопки и плашки видов урона и состояний (dmgMark, condMark): тот же цвет и знак, что в описаниях */
 [data-dmg="fire"] { --mk-c: var(--mk-fire); } [data-dmg="cold"] { --mk-c: var(--mk-cold); } [data-dmg="elec"] { --mk-c: var(--mk-elec); }
 [data-dmg="acid"] { --mk-c: var(--mk-acid); } [data-dmg="poi"] { --mk-c: var(--mk-poi); } [data-dmg="snd"] { --mk-c: var(--mk-snd); }
