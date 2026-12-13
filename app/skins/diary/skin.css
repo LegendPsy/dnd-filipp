@@ -547,7 +547,8 @@
 .skin-diary .side.is-form .side-form { background: url('img/claws.webp') right 40px center / 24px auto no-repeat; }
 .skin-diary .side.is-form .side-sub { color: #8b2a1e; }
 /* Окно бросков: итог на бумажной табличке, подпись светлым по столу */
-.skin-diary .tray-sum { background: url('img/plaque.webp') center / 100% 100% no-repeat; color: #3c2a1a; }
+.skin-diary .tray-sum { color: #3c2a1a; }
+.skin-diary .tray-sum-r { padding: 6px 18px 7px; background: url('img/plaque.webp') center / 100% 100% no-repeat; }
 .skin-diary .tray-sum-v { color: #2c1c10; }
 .skin-diary .tray-sum-d, .skin-diary .tray-sum-n { color: #5e4836; }
 .skin-diary .ic-line { display: none; }
