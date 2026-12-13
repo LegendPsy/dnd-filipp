@@ -4,7 +4,7 @@ import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE } from '..
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, roman, spellFacts } from '../words.js';
-import { el, btn, say, sayMarked } from './parts.js';
+import { el, btn, say, sayMarked, vals } from './parts.js';
 import { dice } from './bag.js';
 import { fightHead, fitBlocks, askNeed, askThen, noLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, } from './fight.js';
 const TURN_WORDS = {
@@ -558,6 +558,11 @@ function infoPart(ctx, box, x) {
     const facts = el('dl', 'tk-facts');
     const fact = (k, v) => { if (v)
         facts.append(el('dt', '', k), el('dd', '', v)); };
+    const factList = (k, v) => { if (v.length) {
+        const dd = el('dd', '');
+        dd.append(vals('', v));
+        facts.append(el('dt', '', k), dd);
+    } };
     fact('Существо', s.made ? `${SIZES[(s.size)] || ''} создание заклинания`.trim()
         : [SIZES[(s.size)], (CREATURE_TYPES[(s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
     if (s.ctrl)
@@ -570,10 +575,9 @@ function infoPart(ctx, box, x) {
     fact('Ход', cap(TURN_WORDS[s.turn] || ''));
     fact('Приказ', cap(ORDER_WORDS[s.order] || ''));
     fact('Защита', cap(resWords(s)));
-    if (s.cimm.length)
-        fact('Не бывает', s.cimm.map((k) => (CONDITIONS[(k)] || k).toLowerCase()).join(', '));
+    factList('Не бывает', s.cimm.map((k) => (CONDITIONS[(k)] || k).toLowerCase()));
     fact('Чувства', Object.entries(s.senses || {}).map(([k, v]) => (k === 'pp' ? `пассивное Восприятие ${v}` : `${SENSE_WORDS[k] || k} ${v} футов`)).join(', '));
-    fact('Языки', (s.langs || []).map((l) => LANGS[(l)] || l).join(', '));
+    factList('Языки', (s.langs || []).map((l) => LANGS[(l)] || l));
     box.append(facts);
     const ab = el('div', 'sm-abs');
     for (const [k, n] of [['str', 'Сил'], ['dex', 'Лов'], ['con', 'Тел'], ['int', 'Инт'], ['wis', 'Мдр'], ['cha', 'Хар']]) {

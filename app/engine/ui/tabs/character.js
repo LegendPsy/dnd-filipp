@@ -7,7 +7,7 @@ import { ABILITY_NAMES, CONDITIONS, LANGS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { icon } from '../icons.js';
 import { signed, plural } from '../words.js';
-import { el, btn, say, sayMarked, rollSheet, fitLabels, heroPic } from './parts.js';
+import { el, btn, say, sayMarked, vals, rollSheet, fitLabels, heroPic } from './parts.js';
 import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
@@ -141,9 +141,8 @@ export function mountCharacter(pane, ctx) {
   // подписи ресурсов переносятся по словам; самое длинное слово («чародейства») целиком — иначе все чуть меньше
   fitLabels(res, '.res-n', '--res-fit', (n) => n.clientWidth);
 
-  // 4б. Языки и владения, полоса «Партии».
+  // 4б. Языки и владения («Партия» с 2026-12-13 — своя вкладка внизу).
   grid.append(profsCard(ctx));
-  if (ctx.party) grid.append(partyStrip(ctx));
 
   // 5. Отдых и состояния одной строкой.
   const rest = el('div', 'row rest');
@@ -245,7 +244,7 @@ function profsCard(ctx) {
     body: (x) => {
       for (const [n, v, t] of groups) {
         x.append(el('h3', 'rest-h', n));
-        say(x, v.length ? v.join(', ') : 'нет');
+        x.append(vals('drawer-vals', v));
         x.append(el('p', 'drawer-foot', t));
       }
     },
@@ -254,25 +253,9 @@ function profsCard(ctx) {
   for (const [n, v] of groups) {
     const r = el('div', 'ch-pr');
     r.dataset.prof = n;
-    r.append(el('span', 'ch-pr-n', n), el('span', 'ch-pr-v', v.length ? v.join(', ') : 'нет'));
+    r.append(el('span', 'ch-pr-n', n), vals('ch-pr-v', v));
     b.append(r);
   }
-  return b;
-}
-
-/** Полоса «Партии»: соратники с хитами и казна одной строкой; нажатие открывает всю «Партию». @param {any} ctx */
-function partyStrip(ctx) {
-  ctx.party.load();
-  const p = ctx.party.party;
-  const b = btn('ch-card ch-party', () => ctx.party.open());
-  b.append(el('h2', 'ch-h', 'Партия'));
-  const line = el('span', 'ch-party-v');
-  if (p) {
-    const mates = (p.members || []).filter((/** @type {any} */ m) => !m.me && m.card?.n);
-    const gp = p.money?.gp || 0;
-    line.textContent = [p.name, mates.map((/** @type {any} */ m) => (m.card.hp ? `${m.card.n} ${m.card.hp[0]}/${m.card.hp[1]}` : m.card.n)).join(', '), gp ? `казна ${gp} зм` : ''].filter(Boolean).join(' · ');
-  } else line.textContent = p === null ? 'вы пока не в партии: создать или войти по коду' : 'открыть';
-  b.append(line, el('span', 'ch-party-go', '›'));
   return b;
 }
 

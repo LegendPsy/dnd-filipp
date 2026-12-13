@@ -9,7 +9,7 @@ const QUICK = ['potion-of-healing', 'potion-of-greater-healing', 'antitoxin', 'h
 const NO = ({
     code: 'Партии с таким кодом нет. Проверь шесть знаков у того, кто собрал партию.',
     full: `В этой партии уже ${PARTY_MAX} героев, больше не помещается.`,
-    hero: 'Герой ещё не сохранён на сервере. Подключись к интернету и открой шторку ещё раз.',
+    hero: 'Герой ещё не сохранён на сервере. Подключись к интернету и открой «Партию» ещё раз.',
     party: 'Ты уже не в этой партии. Войди снова по коду.',
     money: 'В казне столько нет: кто-то уже взял. Числа обновлены.',
     stock: 'В запасах столько нет: кто-то уже взял. Числа обновлены.',
@@ -33,8 +33,12 @@ export function mountParty(app, ctx, link) {
     const panel = el('aside', 'party');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Партия');
-    const body = el('div', 'party-body');
-    panel.append(el('i', 'party-spine'), body);
+    const ovBody = el('div', 'party-body');
+    panel.append(el('i', 'party-spine'), ovBody);
+    let body = ovBody;
+    let inTab = false;
+    const tabOn = () => inTab && body.isConnected;
+    const seen = () => open || tabOn();
     layer.append(dim, panel);
     app.append(layer);
     const kv = link === null || link === void 0 ? void 0 : link.kv;
@@ -79,21 +83,20 @@ export function mountParty(app, ctx, link) {
         return !r.no;
     };
     const close = () => {
-        var _a;
         if (!open)
             return;
         open = false;
         layer.classList.remove('is-open');
         setTimeout(() => { if (!open && !peeked) {
             layer.hidden = true;
-            body.replaceChildren();
+            ovBody.replaceChildren();
         } }, 260);
-        (_a = ctx.afterParty) === null || _a === void 0 ? void 0 : _a.call(ctx);
     };
     let peeked = false;
     const prep = () => {
         if (open || peeked)
             return;
+        toPanel();
         peeked = true;
         note = '';
         net = link ? 'wait' : 'ok';
@@ -105,9 +108,11 @@ export function mountParty(app, ctx, link) {
             return;
         peeked = false;
         layer.hidden = true;
-        body.replaceChildren();
+        ovBody.replaceChildren();
     };
+    const toPanel = () => { body = ovBody; inTab = false; };
     const show = () => {
+        toPanel();
         if (peeked) {
             peeked = false;
             open = true;
@@ -130,14 +135,26 @@ export function mountParty(app, ctx, link) {
             return;
         const r = await link.api.mine(link.hero, link.readonly ? undefined : card());
         take(r);
-        if (open)
+        if (seen())
             draw();
+    }
+    function mountTab(pane) {
+        const box = el('div', 'party-body party-tab');
+        pane.append(box);
+        body = box;
+        inTab = true;
+        note = '';
+        if (party === undefined || net === 'off')
+            net = link ? 'wait' : 'ok';
+        draw();
+        refresh();
     }
     async function step(ask, then) {
         if (busy || !link)
             return false;
         busy = true;
         panel.classList.add('is-busy');
+        body.classList.add('is-busy');
         let ok = false;
         try {
             ok = take(await ask(), true);
@@ -147,8 +164,9 @@ export function mountParty(app, ctx, link) {
         finally {
             busy = false;
             panel.classList.remove('is-busy');
+            body.classList.remove('is-busy');
         }
-        if (open)
+        if (seen())
             draw();
         if (ctx.drawer.open && ok)
             redrawDrawer === null || redrawDrawer === void 0 ? void 0 : redrawDrawer();
@@ -179,7 +197,7 @@ export function mountParty(app, ctx, link) {
         if (net === 'wait' && party === undefined)
             line.textContent = 'Спрашиваем сервер…';
         else if (net === 'off')
-            line.textContent = note || (party ? `Нет связи с сервером. Показано, что было в ${hhmm(at)}.` : 'Нет связи с сервером. Подключись к интернету и открой шторку ещё раз.');
+            line.textContent = note || (party ? `Нет связи с сервером. Показано, что было в ${hhmm(at)}.` : 'Нет связи с сервером. Подключись к интернету и открой «Партию» ещё раз.');
         else if (note)
             line.textContent = note;
         if (line.textContent)
@@ -502,7 +520,7 @@ export function mountParty(app, ctx, link) {
             body: (box) => {
                 const big = el('div', 'party-big', showCode(p.code));
                 box.append(big);
-                say(box, 'Скажи этот код друзьям. Они открывают своего героя, свайпают влево и нажимают «Войти по коду».');
+                say(box, 'Скажи этот код друзьям. Они открывают своего героя, внизу вкладку «Партия» и нажимают «Войти по коду».');
                 const share = btn('party-go', async () => {
                     const text = `Код нашей партии: ${showCode(p.code)}`;
                     try {
@@ -556,16 +574,9 @@ export function mountParty(app, ctx, link) {
             return;
         timer = setTimeout(() => {
             timer = null;
-            link.api.mine(link.hero, card()).then((r) => { take(r); if (open)
+            link.api.mine(link.hero, card()).then((r) => { take(r); if (seen())
                 draw(); });
         }, 4000);
     };
-    let asked = false;
-    const load = () => {
-        if (!link || party !== undefined || asked)
-            return;
-        asked = true;
-        refresh().then(() => { var _a; return (_a = ctx.afterParty) === null || _a === void 0 ? void 0 : _a.call(ctx); });
-    };
-    return { open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, load };
+    return { open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab };
 }
