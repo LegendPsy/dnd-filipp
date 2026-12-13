@@ -18,7 +18,7 @@ import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
-import { mountFight } from './tabs/fight.js';
+import { mountFight, toggleFight } from './tabs/fight.js';
 import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
@@ -107,7 +107,11 @@ export function mountSheet(root, opts) {
     lbl.className = 'tab-n';
     lbl.textContent = t.n;
     b.append(icon(t.icon, 'tab-ic'), lbl);
-    b.addEventListener('click', () => { if (tab !== t.id) { tab = t.id; draw(); } });
+    // уже на «Бое»: повторное нажатие включает бой, ещё одно выключает (отдельной кнопки «Начать бой» нет)
+    b.addEventListener('click', () => {
+      if (tab !== t.id) { tab = t.id; draw(); return; }
+      if (t.id === 'fight') toggleFight(ctx);
+    });
     tabBtns[t.id] = b;
     bar.append(b);
   }
@@ -191,6 +195,10 @@ export function mountSheet(root, opts) {
     const shown = (/** @type {any} */ t) => shownTab(t, inFight);
     if (!shown(TABS.find((x) => x.id === tab))) tab = 'fight';
     const seen = TABS.filter(shown).map((t) => t.id).join();
+    // в бою вкладка «Бой» ровно горит красным и подписана «В бою», без мигания
+    tabBtns.fight.classList.toggle('is-war', inFight);
+    /** @type {HTMLElement} */ (tabBtns.fight.querySelector('.tab-n')).textContent = inFight ? 'В бою' : 'Бой';
+    tabBtns.fight.setAttribute('aria-label', inFight ? 'Бой идёт: нажмите, чтобы закончить' : (tab === 'fight' ? 'Бой: нажмите, чтобы начать' : 'Бой'));
     for (const t of TABS) {
       tabBtns[t.id].hidden = !shown(t);
       tabBtns[t.id].classList.toggle('is-on', t.id === tab);

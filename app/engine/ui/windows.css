@@ -166,7 +166,8 @@
 .fight .ft-help { min-height: 30px; min-width: 30px; padding: 0; border-radius: 50%; border: var(--frame); }
 .fight .ft-help b { font-size: 15px; }
 .fight .ft-turn-t { white-space: nowrap; }
-.fight .ft-turn.is-idle .ft-turn-h { display: none; }
+.fight .ft-turn.is-idle .ft-turn-t { min-width: 0; max-width: 100%; }
+.fight .ft-turn.is-idle .ft-turn-h { min-width: 0; overflow: hidden; text-overflow: ellipsis; opacity: .75; }
 .sheet button.tk-slots { border: 0 !important; min-height: 0; }
 /* монеты хода: лицо со знаком — можно; потрачено — монета перевёрнута пустой стороной */
 .fight .ft-coins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; justify-items: center; }

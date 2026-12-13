@@ -27,10 +27,7 @@ after(async () => {
 
 /** Начать бой с вкладки «Бой» и перейти на «Поле боя». @param {import('playwright').Page} page */
 async function toField(page) {
-  await page.click('.ft-turn');
-  await page.click('.drawer .go:has-text("Начать бой")');
-  await page.click('.drawer-close');
-  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await page.click('.tab[data-tab="fight"]');
   await page.click('.tab[data-tab="field"]');
   await page.waitForSelector('.field');
 }
@@ -93,9 +90,7 @@ test('поле боя: только в бою, на месте «Общения�
   await page.screenshot({ path: join(OUT_DIR, 'field-flow.png') });
   // бой кончился — снова «Общение», «Поля боя» нет
   await page.click('.tab[data-tab="fight"]');
-  await page.click('.ft-turn');
-  await page.click('.drawer .go:has-text("Бой закончился")');
-  await page.click('.drawer-close');
+  await page.click('.tab[data-tab="fight"]'); // второе нажатие на «Бой» заканчивает бой
   assert.ok(await page.isVisible('.tab[data-tab="talk"]'));
   assert.ok(!(await page.isVisible('.tab[data-tab="field"]')));
   assert.deepEqual(errors, []);

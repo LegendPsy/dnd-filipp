@@ -59,10 +59,10 @@ async function open(hero, phone) {
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   };
   const fight = async () => {
-    await page.tap('.ft-turn');
-    await page.tap('.drawer .go:has-text("Начать бой")');
-    await page.tap('.drawer .go:has-text("Мой ход")');
-    await closeDrawer();
+    // с «Призванных»: на «Бой», второе нажатие включает бой и ход, обратно
+    await page.tap('.tab[data-tab="fight"]');
+    await page.tap('.tab[data-tab="fight"]');
+    await page.tap('.tab[data-tab="summon"]');
   };
   return { ctx, page, errors, closeDrawer, fight };
 }

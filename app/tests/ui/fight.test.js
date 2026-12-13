@@ -1,7 +1,8 @@
 // Вкладка «Бой» (C3) на стенде: тестовый чародей, облик «Ночь и свеча».
 //  — четыре телефона и широкий экран: ничего не прокручивается и не вылезает за край, ошибок нет;
 //    лишние карточки уходят в «ещё N · все ›», а не под край экрана;
-//  — ход: «Начать бой» бросает инициативу, «Мой ход», камни действия гаснут после атаки;
+//  — ход: второе нажатие на «Бой» включает бой без кубика (сразу «Раунд 1 · ваш ход»), ещё одно выключает, «Отменить» возвращает;
+//    камни действия гаснут после атаки;
 //  — цели боя: «+ враг» одним нажатием, выбранная светится, «0 хитов» гасит цель;
 //  — атака заклинанием: ячейка тратится, бросок попадания, «Попал», урон одной суммой;
 //  — «меня ранили» огнём: у тифлинга сопротивление (9 → 4), «Отменить» возвращает хиты.
@@ -72,7 +73,15 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     assert.ok(await page.locator('.ft-more .ft-card').count() >= 4, 'заклинания и умения: два ряда');
     // у чародея первыми атаками — заговор и заклинания, оружие не в руках уходит назад
     assert.equal(await page.getAttribute('.ft-atk .ft-card >> nth=0', 'data-atk'), 'fire-bolt');
+    // подсказка вне боя читается целиком, без многоточия
+    assert.ok(await page.evaluate(() => { const h = /** @type {HTMLElement} */ (document.querySelector('.ft-turn')); return h.scrollWidth <= h.clientWidth + 1; }), 'подсказка «Нажмите «Бой» внизу» целиком');
     await page.screenshot({ path: join(OUT_DIR, `fight-${phone.file}.png`) });
+    // в бою (второе нажатие на «Бой»): вкладка «В бою» влезает, экран не прокручивается
+    await page.click('.tab[data-tab="fight"]');
+    await settle(page);
+    assert.deepEqual(await overflow(page), []);
+    assert.equal(await page.textContent('.tab[data-tab="fight"] .tab-n'), 'В бою');
+    await page.screenshot({ path: join(OUT_DIR, `fight-war-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
   });
@@ -101,15 +110,31 @@ test('бой: ход, цели, атака заклинанием, меня ра
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   };
 
-  // Бой: начать и бросить инициативу (к20 + 2 Ловкости), потом «Мой ход» — три камня горят
-  await page.tap('.ft-turn');
-  await page.tap('.drawer .go:has-text("Начать бой")');
-  const init = Number((/Инициатива (\d+)/.exec(String(await page.textContent('.drawer .ft-note'))) || [])[1]);
-  assert.ok(init >= 3 && init <= 22, `инициатива к20 + 2, выпало ${init}`);
-  await page.tap('.drawer .go:has-text("Мой ход")');
-  await closeDrawer();
+  // Бой включается вторым нажатием на вкладку «Бой»: отдельной кнопки нет, кубик не бросается, сразу «Раунд 1 · ваш ход»
+  assert.equal(await page.locator('button:has-text("Начать бой")').count(), 0, 'кнопки «Начать бой» нет');
+  assert.match(String(await page.textContent('.ft-turn')), /Нажмите «Бой» внизу/);
+  assert.equal(await page.textContent('.tab[data-tab="fight"] .tab-n'), 'Бой');
+  await page.tap('.tab[data-tab="fight"]');
   assert.match(String(await page.textContent('.ft-turn')), /Раунд 1.*ваш ход/);
   assert.equal(await page.locator('.ft-gem.is-spent').count(), 0);
+  assert.equal(await page.textContent('.tab[data-tab="fight"] .tab-n'), 'В бою');
+  assert.ok(await page.locator('.tab[data-tab="fight"].is-war').count(), 'вкладка в бою своего вида');
+  assert.ok(!(await page.isVisible('.tab[data-tab="talk"]')), 'в бою «Отыгрыш» уходит');
+  assert.ok(!(await page.isVisible('.drawer-layer')), 'шторка не открывается');
+  assert.ok(!(await page.isVisible('.tray-layer')), 'лоток не бросал инициативу');
+  await page.screenshot({ path: join(OUT_DIR, 'fight-war-tab.png') });
+  // случайно закончил бой — «Отменить» возвращает его
+  await page.tap('.tab[data-tab="fight"]');
+  assert.match(String(await page.textContent('.ft-turn')), /Бой закончен.*↶ вернёт/);
+  assert.ok(await page.evaluate(() => { const h = /** @type {HTMLElement} */ (document.querySelector('.ft-turn')); return h.scrollWidth <= h.clientWidth + 1; }), '«Бой закончен · ↶ вернёт» целиком');
+  assert.ok(await page.isVisible('.tab[data-tab="talk"]'), 'вне боя «Отыгрыш» вернулся');
+  assert.equal(await page.locator('.tab[data-tab="fight"].is-war').count(), 0);
+  await page.tap('.ft-undo');
+  assert.match(String(await page.textContent('.drawer')), /Вернуть: конец боя/);
+  await page.tap('.drawer .go:has-text("Отменить")');
+  await closeDrawer();
+  assert.match(String(await page.textContent('.ft-turn')), /Раунд 1.*ваш ход/);
+  assert.ok(await page.locator('.tab[data-tab="fight"].is-war').count(), 'бой вернулся');
 
   // строки целей на «Бое» нет: цели живут на «Поле боя» (проверяет field.test.js)
   assert.equal(await page.locator('.fight .ft-foes').count(), 0);

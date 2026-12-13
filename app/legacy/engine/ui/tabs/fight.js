@@ -96,8 +96,8 @@ export function turnRow(ctx) {
     if (!ts) {
         pill.classList.add('is-idle');
         const t = el('span', 'ft-turn-t');
-        t.append(el('span', 'ft-turn-n', 'Начать бой'), el('span', 'ft-turn-h', 'бой не идёт'));
-        pill.append(t, el('span', 'ft-turn-go', '›'));
+        t.append(...idleHint(ctx));
+        pill.append(t);
     }
     else {
         pill.classList.toggle('is-me', ts.me);
@@ -153,7 +153,7 @@ export function fightHead(ctx) {
     const t = el('span', 'ft-turn-t');
     if (!ts) {
         pill.classList.add('is-idle');
-        t.append(el('span', 'ft-turn-n', 'Начать бой'), el('span', 'ft-turn-h', 'бой не идёт'));
+        t.append(...idleHint(ctx));
     }
     else {
         pill.classList.toggle('is-me', ts.me);
@@ -176,6 +176,32 @@ export function fightHead(ctx) {
     r.append(hpTile(ctx), line, gems);
     top.append(pic, r);
     return top;
+}
+function idleHint(ctx) {
+    var _a;
+    const after = ((_a = ctx.lastCmd) === null || _a === void 0 ? void 0 : _a.t) === 'fight.end';
+    return after ? [el('span', 'ft-turn-n', 'Бой закончен'), el('span', 'ft-turn-h', '↶ вернёт')] : [el('span', 'ft-turn-n', 'Нажмите «Бой» внизу')];
+}
+export function toggleFight(ctx) {
+    var _a;
+    ctx.drawer.hide();
+    if (turnState(ctx)) {
+        const r = ctx.play({ t: 'fight.end' });
+        ctx.redraw();
+        if (r.no)
+            turnSheet(ctx, r.no.n);
+        return;
+    }
+    const r = ctx.play({ t: 'turn.start' });
+    ctx.redraw();
+    if (r.no) {
+        turnSheet(ctx, r.no.n);
+        return;
+    }
+    const start = offers(ctx.hero, { t: 'turn-start' }, ctx.rules).list.filter((o) => !o.auto);
+    const surge = surgeWords(ctx, (_a = r.out) === null || _a === void 0 ? void 0 : _a.surge);
+    if (start.length || surge)
+        turnSheet(ctx, surge, start.length ? start : undefined);
 }
 function turnSheet(ctx, note, after) {
     const ts = turnState(ctx);
@@ -207,8 +233,8 @@ function turnSheet(ctx, note, after) {
                 box.append(b);
             };
             if (!ts) {
-                say(box, 'Когда мастер объявит бой, начните его здесь: лист начнёт считать ход. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
-                go('Начать бой и бросить инициативу', [{ t: 'fight.start' }, { t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx) + ' Назовите это число мастеру. Когда очередь дойдёт до вас, нажмите «Мой ход».');
+                say(box, 'Когда мастер объявит бой, нажмите ещё раз на «Бой» в нижнем ряду: лист начнёт считать ход, вкладка станет красной. Ещё одно нажатие закончит бой.');
+                say(box, 'Кубик инициативы сам не бросается: если бросаете сами, он в левой шторке. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
                 return;
             }
             if (ts.me) {
@@ -224,7 +250,7 @@ function turnSheet(ctx, note, after) {
             }
             if (ts.init === undefined)
                 go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), 'go go-2');
-            go('Бой закончился', [{ t: 'fight.end' }], () => 'Бой закончился. Действующие заклинания идут дальше своим временем.', 'go go-2');
+            box.append(el('p', 'drawer-foot', 'Бой закончился — ещё раз нажмите «Бой» внизу.'));
         },
     });
 }
@@ -256,7 +282,7 @@ function helpSheet(ctx) {
     });
 }
 function stepName(ctx, cmd) {
-    var _a;
+    var _a, _b, _c;
     if (!cmd)
         return 'последний шаг';
     const sp = (id) => { var _a; return (_a = ctx.rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n; };
@@ -271,6 +297,8 @@ function stepName(ctx, cmd) {
         case 'hp.temp': return `временные хиты ${cmd.n}`;
         case 'foe.add': return 'новая цель';
         case 'roll.init': return 'бросок инициативы';
+        case 'turn.start': return ((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.round) === 1 ? 'начало боя' : 'начало хода';
+        case 'fight.end': return 'конец боя';
         case 'roll.death': return 'спасбросок от смерти';
         case 'summon.hurt': return `урон ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
         case 'summon.heal': return `лечение ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
@@ -280,7 +308,7 @@ function stepName(ctx, cmd) {
         case 'summon.turn':
         case 'summon.cond':
         case 'summon.end': return `${COMMANDS[cmd.t].n}: ${sumName(ctx, cmd.uid)}`;
-        default: return ((_a = COMMANDS[cmd.t]) === null || _a === void 0 ? void 0 : _a.n) || 'последний шаг';
+        default: return ((_c = COMMANDS[cmd.t]) === null || _c === void 0 ? void 0 : _c.n) || 'последний шаг';
     }
 }
 const sumName = (ctx, uid) => { var _a; return ((_a = (ctx.sheet.sum || []).find((x) => x.uid === uid)) === null || _a === void 0 ? void 0 : _a.n) || 'призванный'; };

@@ -561,3 +561,6 @@
   --mk-atk: #8b2a1e; --mk-save: #5a2f8a; --mk-bonus: #b0560f; --mk-react: #1f6a9c;
   --mk-time: #2b6e62; --mk-place: #6a4e22; --mk-adv: #2f7d2a; --mk-dis: #a3372a; --mk-cond: #5a3f9c;
 }
+
+/* бой идёт: вкладка «Бой» красной кожей, открыта она или нет */
+.skin-diary .tabbar .tab.is-war { background-image: url('img/leather-red.webp'); color: #ffd9b8; box-shadow: inset 0 0 0 1.5px rgba(255, 140, 100, .8); }

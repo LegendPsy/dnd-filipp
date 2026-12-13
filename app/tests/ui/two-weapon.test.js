@@ -61,10 +61,7 @@ test('два кинжала: стопка делится на две руки, �
   // бой, мой ход
   await page.click('.tab[data-tab="fight"]');
   await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
-  await page.tap('.ft-turn');
-  await page.tap('.drawer .go:has-text("Начать бой")');
-  await page.tap('.drawer .go:has-text("Мой ход")');
-  await close();
+  await page.tap('.tab[data-tab=\"fight\"]'); // уже на «Бое»: повторное нажатие включает бой и ход
 
   // вторая рука: знак бонусного действия, ждёт атаки основной рукой
   const off = page.locator(`.ft-card[data-atk="${rest}"]`);

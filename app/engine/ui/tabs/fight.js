@@ -121,8 +121,8 @@ export function turnRow(ctx) {
   if (!ts) {
     pill.classList.add('is-idle');
     const t = el('span', 'ft-turn-t');
-    t.append(el('span', 'ft-turn-n', 'Начать бой'), el('span', 'ft-turn-h', 'бой не идёт'));
-    pill.append(t, el('span', 'ft-turn-go', '›'));
+    t.append(...idleHint(ctx));
+    pill.append(t);
   } else {
     pill.classList.toggle('is-me', ts.me);
     const t = el('span', 'ft-turn-t');
@@ -177,7 +177,7 @@ export function fightHead(ctx) {
   const t = el('span', 'ft-turn-t');
   if (!ts) {
     pill.classList.add('is-idle');
-    t.append(el('span', 'ft-turn-n', 'Начать бой'), el('span', 'ft-turn-h', 'бой не идёт'));
+    t.append(...idleHint(ctx));
   } else {
     pill.classList.toggle('is-me', ts.me);
     t.append(el('span', 'ft-turn-n', ts.round ? `Раунд ${ts.round}` : 'Бой начался'), el('span', 'ft-turn-h', ts.me ? 'ваш ход' : 'ходят другие'));
@@ -201,7 +201,36 @@ export function fightHead(ctx) {
   return top;
 }
 
-/** Шторка хода: начать бой, мой ход, закончить ход, бой закончился. @param {any} ctx @param {string} [note] @param {any[]} [after] что можно в начале хода */
+/** Строка хода вне боя: как включить бой; сразу после выхода — что «Отменить» вернёт его. @param {any} ctx */
+function idleHint(ctx) {
+  const after = ctx.lastCmd?.t === 'fight.end';
+  return after ? [el('span', 'ft-turn-n', 'Бой закончен'), el('span', 'ft-turn-h', '↶ вернёт')] : [el('span', 'ft-turn-n', 'Нажмите «Бой» внизу')];
+}
+
+/**
+ * Включить или выключить бой повторным нажатием на вкладку «Бой» (Алексей 2026-12-13, как в листе Филиппа):
+ * отдельной кнопки «Начать бой» нет. Вход ничего не бросает (инициативу у многих считает мастер; для своих
+ * бросков есть «Инициатива» в левой шторке) и сразу начинает ход героя «Раунд 1». Выход — одним шагом,
+ * «Отменить» его возвращает. @param {any} ctx
+ */
+export function toggleFight(ctx) {
+  ctx.drawer.hide();
+  if (turnState(ctx)) {
+    const r = ctx.play({ t: 'fight.end' });
+    ctx.redraw();
+    if (r.no) turnSheet(ctx, r.no.n);
+    return;
+  }
+  const r = ctx.play({ t: 'turn.start' });
+  ctx.redraw();
+  if (r.no) { turnSheet(ctx, r.no.n); return; }
+  // в начале хода есть что сделать (Защищённый разум, волна дикой магии) — шторка хода скажет
+  const start = offers(ctx.hero, { t: 'turn-start' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto);
+  const surge = surgeWords(ctx, r.out?.surge);
+  if (start.length || surge) turnSheet(ctx, surge, start.length ? start : undefined);
+}
+
+/** Шторка хода: мой ход, закончить ход; бой включается и выключается вкладкой «Бой». @param {any} ctx @param {string} [note] @param {any[]} [after] что можно в начале хода */
 function turnSheet(ctx, note, after) {
   const ts = turnState(ctx);
   ctx.drawer.show({
@@ -228,9 +257,8 @@ function turnSheet(ctx, note, after) {
         box.append(b);
       };
       if (!ts) {
-        say(box, 'Когда мастер объявит бой, начните его здесь: лист начнёт считать ход. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
-        go('Начать бой и бросить инициативу', [{ t: 'fight.start' }, { t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }],
-          () => initLine(ctx) + ' Назовите это число мастеру. Когда очередь дойдёт до вас, нажмите «Мой ход».');
+        say(box, 'Когда мастер объявит бой, нажмите ещё раз на «Бой» в нижнем ряду: лист начнёт считать ход, вкладка станет красной. Ещё одно нажатие закончит бой.');
+        say(box, 'Кубик инициативы сам не бросается: если бросаете сами, он в левой шторке. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
         return;
       }
       if (ts.me) {
@@ -244,7 +272,7 @@ function turnSheet(ctx, note, after) {
         go('Мой ход', [{ t: 'turn.start' }], (r) => surgeWords(ctx, r?.out?.surge));
       }
       if (ts.init === undefined) go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), 'go go-2');
-      go('Бой закончился', [{ t: 'fight.end' }], () => 'Бой закончился. Действующие заклинания идут дальше своим временем.', 'go go-2');
+      box.append(el('p', 'drawer-foot', 'Бой закончился — ещё раз нажмите «Бой» внизу.'));
     },
   });
 }
@@ -297,6 +325,8 @@ function stepName(ctx, cmd) {
     case 'hp.temp': return `временные хиты ${cmd.n}`;
     case 'foe.add': return 'новая цель';
     case 'roll.init': return 'бросок инициативы';
+    case 'turn.start': return ctx.hero.state?.turn?.round === 1 ? 'начало боя' : 'начало хода';
+    case 'fight.end': return 'конец боя';
     case 'roll.death': return 'спасбросок от смерти';
     case 'summon.hurt': return `урон ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
     case 'summon.heal': return `лечение ${cmd.n}: ${sumName(ctx, cmd.uid)}`;

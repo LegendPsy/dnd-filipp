@@ -55,10 +55,7 @@ test('Действия: подготовить заклинание, выпус�
   assert.match(String(await page.textContent('.ft-basic-n')), /^Действия$/);
 
   // бой, мой ход
-  await page.tap('.ft-turn');
-  await page.tap('.drawer .go:has-text("Начать бой")');
-  await page.tap('.drawer .go:has-text("Мой ход")');
-  await closeDrawer(page);
+  await page.tap('.tab[data-tab=\"fight\"]'); // уже на «Бое»: повторное нажатие включает бой и ход
 
   // Подготовка: условие, «Заклинание», какое и какой ячейкой
   await page.tap('.ft-basic');

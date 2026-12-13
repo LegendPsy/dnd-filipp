@@ -120,10 +120,10 @@ test('призванные: атака, урон, состояние, прика
   assert.match(String(await page.textContent('.sm-card[data-uid="s1"]')), /сбитый с ног/);
 
   // Бой: начать, мой ход; дух дикого огня ждёт приказа, приказ тратит бонусное действие
-  await page.tap('.ft-turn');
-  await page.tap('.drawer .go:has-text("Начать бой")');
-  await page.tap('.drawer .go:has-text("Мой ход")');
-  await closeDrawer();
+  // с «Призванных»: на «Бой», второе нажатие включает бой и ход, обратно
+  await page.tap('.tab[data-tab="fight"]');
+  await page.tap('.tab[data-tab="fight"]');
+  await page.tap('.tab[data-tab="summon"]');
   assert.match(String(await page.textContent('.sm-card[data-uid="s2"]')), /ждёт приказа/);
   await page.tap('.sm-card[data-uid="s2"]');
   await page.tap('.drawer .sm-turn .go');
