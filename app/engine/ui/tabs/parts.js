@@ -1,6 +1,6 @@
 // Общие детали вкладок листа: элементы, шторка с бросками, текст с разметкой важного.
 
-import { parseMarkup } from '../../../texts/markup.js';
+import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
@@ -22,32 +22,22 @@ export function btn(cls, onTap) {
   return b;
 }
 
-/** Абзац описания в шторке. @param {HTMLElement} box @param {string} text */
+/** Абзац описания в шторке: важное размечено (marks.js), но без плашек — это слова самого листа. @param {HTMLElement} box @param {string} text */
 export function say(box, text) {
-  for (const p of text.split('\n')) box.append(el('p', 'drawer-text', p));
+  for (const t of text.split('\n')) {
+    const p = el('p', 'drawer-text');
+    p.append(markText(t));
+    box.append(p);
+  }
 }
 
 /**
- * Свой текст с разметкой важного (texts/markup.js): урон, лечение и броски выделены, условие окончания — отдельной строкой.
+ * Свой текст с разметкой важного (engine/ui/marks.js): урон по видам, лечение, броски, время, длительность,
+ * дальность, область, преимущество и помеха, состояния по нажатию, цена; «Когда кончается» — плашкой под абзацем.
  * @param {HTMLElement} box @param {string} text
  */
 export function sayMarked(box, text) {
-  for (const para of text.split('\n')) {
-    const p = el('p', 'drawer-text');
-    /** @type {HTMLElement[]} */
-    const ends = [];
-    for (const piece of parseMarkup(para)) {
-      if (piece.kind === 'text') p.append(piece.text);
-      else if (piece.kind === 'e') ends.push(el('p', 'drawer-text mk-e', piece.text));
-      else {
-        const m = el('span', 'mk-' + piece.kind, piece.text);
-        if (piece.type) m.dataset.dmg = piece.type;
-        p.append(m);
-      }
-    }
-    if (p.textContent?.trim()) box.append(p);
-    box.append(...ends);
-  }
+  markInto(box, text);
 }
 
 /**

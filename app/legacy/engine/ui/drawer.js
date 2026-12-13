@@ -1,5 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/drawer.js
+import { markHead } from './marks.js';
+import { tipSheet } from './tips.js';
 export function createDrawer(host) {
     const layer = document.createElement('div');
     layer.className = 'drawer-layer';
@@ -31,6 +33,7 @@ export function createDrawer(host) {
     layer.append(dim, sheet);
     host.append(layer);
     let open = false;
+    let last = null;
     const hide = () => {
         if (!open)
             return;
@@ -73,14 +76,25 @@ export function createDrawer(host) {
     };
     sheet.addEventListener('pointerup', end);
     sheet.addEventListener('pointercancel', end);
-    return {
+    body.addEventListener('click', (e) => {
+        const t = e.target instanceof Element ? (e.target.closest('[data-tip]')) : null;
+        if (!t || !t.dataset.tip)
+            return;
+        const prev = last;
+        tipSheet({ drawer: api }, t.dataset.tip, prev ? () => api.show(prev) : undefined);
+    });
+    const api = {
         show(spec) {
+            last = spec;
             title.textContent = spec.title;
             sub.textContent = spec.sub || '';
             sub.hidden = !spec.sub;
+            delete sub.dataset.mk;
             body.replaceChildren();
             body.scrollTop = 0;
             spec.body(body);
+            markHead(sub);
+            body.querySelectorAll('.tk-facts dd').forEach(markHead);
             body.scrollTop = 0;
             layer.hidden = false;
             open = true;
@@ -90,4 +104,5 @@ export function createDrawer(host) {
         hide,
         get open() { return open; },
     };
+    return api;
 }
