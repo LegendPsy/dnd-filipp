@@ -6,21 +6,27 @@
 
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF } from './words.js';
-import { el, btn, modeRow, rerollOffer, addOffer, diceText } from './tabs/parts.js';
+import { el, btn, modeRow, rerollOffer, diceText, armedRolls } from './tabs/parts.js';
+import { rollInfo } from '../core/rolls.js';
+import { AFTER_ROLL } from '../core/offers.js';
 import { formNow } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 
-/** Умения «на броски» из правил: преимущество на к20, кость к броску, переброс проваленного. */
-const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'adv-roll', 'other-roll', 'check', 'save'];
+/** Свои броски, к которым умение можно применить после броска (чужие броски — «Подчинение удачи» — в шторке не к месту). */
+const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
 const WHEN_TEXT = /** @type {Record<string, string>} */ ({
   'fail-check': 'после проваленной проверки', 'fail-save': 'после проваленного спасброска', 'check-or-save': 'к проверке или спасброску',
-  'adv-roll': 'к броску', 'other-roll': 'к чужому броску', check: 'к проверке', save: 'к спасброску',
+  check: 'к проверке', save: 'к спасброску',
 });
+/** Изменения, которые меняют к20 проверок и спасбросков: преимущество, «не ниже», прибавка (атаки — на «Бою»). */
+const NOW_MOD = /^(adv\.(d20|check|save|skill|init|death)|roll\.min\.|(save|check|skill)\.(all|str|dex|con|int|wis|cha|[a-z]+)$|init$)/;
+const NOT_NOW = /^(save|check|skill)\.(prof|exp|or|half|fail)/;
 
 /**
- * Усиления бросков героя. now: включается кнопкой сейчас (даёт преимущество); иначе само предложит себя после броска.
- * Умение вещи подписано именем вещи («Зелье скорости»), а не действием («Выпить»).
+ * Усиления бросков героя. now: включается кнопкой сейчас (преимущество, прибавка к проверкам или спасброскам);
+ * иначе — само предложит себя после броска (переброс, кость, ещё к20, провал стал успехом).
+ * Умение вещи подписано именем вещи («Зелье героизма»), а не действием («Выпить»).
  * @param {any} rules @param {any} sheet
  * @returns {Array<{id: string, n: string, when: string, left?: number, max?: number, now: boolean, item: boolean}>}
  */
@@ -28,15 +34,16 @@ export function rollActs(rules, sheet) {
   const out = [];
   for (const a of sheet.acts || []) {
     const def = rules.acts?.get?.(a.id)?.a;
-    if (!def) continue;
-    const advMod = (def.eff?.mods || []).some((/** @type {any} */ m) => typeof m.k === 'string' && /^adv\.(d20|check|save|skill|init)/.test(m.k));
+    if (!def || def.cost === 'auto') continue;
+    const nowMod = (def.eff?.mods || []).some((/** @type {any} */ m) => typeof m.k === 'string' && NOW_MOD.test(m.k) && !NOT_NOW.test(m.k));
     const when = /** @type {string[]} */ ([]).concat(def.when ?? []).find((w) => ROLL_WHEN.includes(w));
-    if (!advMod && def.hook !== 'add-to-roll' && !when) continue;
+    const after = !!when && (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook));
+    if (!(nowMod && !when) && !after) continue;
     const res = sheet.res?.[a.res || a.id];
     const item = a.src?.kind === 'item';
     out.push({
-      id: a.id, n: (item ? a.src.n : def.n) || def.n || a.src?.n || a.id, when: when ? WHEN_TEXT[when] : advMod ? 'преимущество' : 'кость к броску',
-      left: res?.left, max: res?.max, now: advMod && !when, item,
+      id: a.id, n: (item ? a.src.n : def.n) || def.n || a.src?.n || a.id, when: when ? WHEN_TEXT[when] : 'к броску',
+      left: res?.left, max: res?.max, now: nowMod && !when, item,
     });
   }
   return out;
@@ -144,6 +151,9 @@ export function mountSide(app, ctx) {
     panel.dataset.fit = '1';
   };
 
+  /** Какой это бросок — чтобы найти его кнопку после перерисовки. @param {any} cmd */
+  const keyOf = (cmd) => `${cmd.t}-${cmd.ab || ''}-${cmd.skill || ''}`;
+
   function draw() {
     const s = ctx.sheet;
     const f = formNow(ctx);
@@ -167,7 +177,15 @@ export function mountSide(app, ctx) {
     /** @param {string} name @param {any} cmd @param {HTMLElement} b */
     const roll = (name, cmd, b) => {
       const insp = ctx.ui.insp && !ctx.hero.house?.rules?.insp_any && (cmd.t === 'roll.check' || cmd.t === 'roll.save') ? { insp: true } : {};
+      const armedBefore = armedRolls(ctx).map((x) => x.id).join();
       const res = ctx.play({ ...cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp });
+      // «на следующий бросок» (Поток хаоса, Указание) ушло с этим броском: переключатель и знаки у бросков — заново
+      if (!res.no && armedRolls(ctx).map((x) => x.id).join() !== armedBefore) {
+        ctx.redraw();
+        draw();
+        layout();
+        b = /** @type {HTMLElement} */ (body.querySelector(`.side-r[data-k="${keyOf(cmd)}"]`) || b);
+      }
       if (!res.no) played = true;
       if (!res.no && insp.insp) ctx.ui.insp = false;
       clearOut();
@@ -180,7 +198,6 @@ export function mountSide(app, ctx) {
       if (cmd.t === 'roll.save' || cmd.t === 'roll.check') {
         const t = cmd.t === 'roll.save' ? 'fail-save' : 'fail-check';
         rerollOffer(ctx, offer, ev.id, t);
-        addOffer(ctx, offer, ev.id, t);
       }
       float.classList.add('is-on');
     };
@@ -190,11 +207,31 @@ export function mountSide(app, ctx) {
      */
     const rb = (cls, label, v, cmd, prof, out) => {
       const b = btn('side-r ' + cls, () => roll(out || label, cmd, b));
+      b.dataset.k = keyOf(cmd);
       const nm = el('span', 'side-r-n');
       if (prof !== undefined) nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
       nm.append(el('span', 'side-r-t', label));
-      b.append(nm, el('b', 'side-r-v', signed(v)));
+      const val = el('b', 'side-r-v', signed(v));
+      // бросок пойдёт с преимуществом, помехой или костью сам (Ярость, Благословение, Поток хаоса): знак мелко у числа
+      const m = autoMark(cmd);
+      if (m) {
+        const tag = el('i', 'side-r-m' + (m.adv < 0 ? ' is-dis' : ''), m.text);
+        tag.title = m.why;
+        b.dataset.adv = String(m.adv);
+        val.append(tag);
+      }
+      b.append(nm, val);
       return b;
+    };
+    /** Что ядро само добавит к броску: преимущество или помеха и прибавки костями. @param {any} cmd */
+    const autoMark = (cmd) => {
+      const q = cmd.t === 'roll.init' ? { kind: 'init' } : cmd.t === 'roll.save' ? { kind: 'save', ab: cmd.ab }
+        : cmd.skill ? { kind: 'skill', skill: cmd.skill } : { kind: 'check', ab: cmd.ab };
+      const info = rollInfo(ctx.sheet, /** @type {any} */ (q));
+      const plus = info.dice.map((/** @type {any} */ d) => (String(d.f).startsWith('-') ? '−' : '+') + String(d.f).replace(/^-/, '').replace(/^1d/, 'к').replace(/(\d+)d/, '$1к'));
+      if (!info.adv && !plus.length) return null;
+      const names = [...info.why.adv, ...info.why.dis, ...info.dice].map((/** @type {any} */ x) => x.src?.n || x.src?.id).filter(Boolean);
+      return { adv: info.adv, text: [info.adv > 0 ? '▲' : info.adv < 0 ? '▼' : '', ...plus].filter(Boolean).join(' '), why: [...new Set(names)].join(', ') };
     };
 
     /** Маленькое «i»: не бросает, а открывает описание. @param {string} label @param {() => void} fn */
@@ -215,7 +252,7 @@ export function mountSide(app, ctx) {
       if (prof !== undefined) nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
       nm.append(el('span', '', n));
       const go = btn('si-go', () => { info.hide(); src.click(); });
-      go.textContent = /** @type {HTMLElement} */ (src.querySelector('.side-r-v')).textContent;
+      go.textContent = /** @type {HTMLElement} */ (src.querySelector('.side-r-v')).firstChild?.textContent || '';
       go.setAttribute('aria-label', `Бросить: ${n} ${go.textContent}`);
       r.append(nm, go);
       if (text) r.append(el('div', 'si-t', text));
@@ -234,7 +271,7 @@ export function mountSide(app, ctx) {
         box.append(infoRow('Бросить инициативу', '', initB, undefined, true));
       },
     })));
-    top.append(initW, modeRow(ctx, () => { draw(); layout(); }));
+    top.append(initW, modeRow(ctx, () => { draw(); layout(); }, { compact: true }));
     p1.append(top);
 
     for (const ab of ABILITIES) {
@@ -304,7 +341,20 @@ export function mountSide(app, ctx) {
         const g = el('div', 'side-pills');
         for (const a of list) {
           const left = a.left !== undefined ? `${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
-          if (a.now) {
+          const armed = a.now && armedRolls(ctx).some((x) => x.id === a.id);
+          if (armed) {
+            // включено на следующий бросок: нажатие отменяет, использование возвращается
+            const b = btn('side-act is-armed', () => {
+              ctx.play({ t: 'act.end', id: a.id });
+              ctx.redraw();
+              draw();
+              layout();
+            });
+            b.dataset.act = a.id;
+            b.setAttribute('aria-pressed', 'true');
+            b.append(el('b', '', a.n), el('span', '', 'включено · отменить'));
+            g.append(b);
+          } else if (a.now) {
             const b = btn('side-act', () => {
               const r = ctx.play({ t: 'use', act: a.id });
               if (r.no) { clearOut(); result.append(el('span', 'roll-no', r.no.n)); float.classList.add('is-on'); return; }

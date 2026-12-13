@@ -76,7 +76,7 @@ export const dwarf = {
     {
       id: 'mark-of-warding', n: 'Дварф с меткой опеки', en: 'Dwarf, Mark of Warding', book: 'erlw', asi: { int: 1 },
       feats: [
-        d4('warding-intuition', 'Интуиция надзирателя', "Warder's Intuition", 'проверка Интеллекта (Расследование) или проверка воровскими инструментами'),
+        d4('warding-intuition', 'Интуиция надзирателя', "Warder's Intuition", 'проверка Интеллекта (Расследование) или проверка воровскими инструментами', ['investigation']),
         {
           id: 'wards-and-seals', n: 'Обереги и печати', en: 'Wards and Seals',
           spells: [once('alarm', 'int', 1), once('mage-armor', 'int', 1), once('arcane-lock', 'int', 3)],
@@ -172,7 +172,7 @@ export const elf = {
     {
       id: 'mark-of-shadow', n: 'Эльф с меткой тени', en: 'Elf, Mark of Shadow', book: 'erlw', asi: { cha: 1 },
       feats: [
-        d4('cunning-intuition', 'Интуиция лукавого', 'Cunning Intuition', 'проверка Харизмы (Выступление) или Ловкости (Скрытность)'),
+        d4('cunning-intuition', 'Интуиция лукавого', 'Cunning Intuition', 'проверка Харизмы (Выступление) или Ловкости (Скрытность)', ['performance', 'stealth']),
         { id: 'shape-shadows', n: 'Очертания теней', en: 'Shape Shadows', spells: [once('invisibility', 'cha', 3)] },
         markSpells('mark-of-shadow', 'тень'),
       ],
@@ -233,7 +233,7 @@ export const halfling = {
     {
       id: 'mark-of-healing', n: 'Полурослик с меткой исцеления', en: 'Halfling, Mark of Healing', book: 'erlw', asi: { wis: 1 },
       feats: [
-        d4('medical-intuition', 'Врачебная интуиция', 'Medical Intuition', 'проверка Мудрости (Медицина) или проверка набором травника'),
+        d4('medical-intuition', 'Врачебная интуиция', 'Medical Intuition', 'проверка Мудрости (Медицина) или проверка набором травника', ['medicine']),
         { id: 'healing-touch', n: 'Исцеляющее прикосновение', en: 'Healing Touch', spells: [once('cure-wounds', 'wis', 1), once('lesser-restoration', 'wis', 3)] },
         markSpells('mark-of-healing', 'исцеление'),
       ],
@@ -241,7 +241,7 @@ export const halfling = {
     {
       id: 'mark-of-hospitality', n: 'Полурослик с меткой гостеприимства', en: 'Halfling, Mark of Hospitality', book: 'erlw', asi: { cha: 1 },
       feats: [
-        d4('ever-hospitable', 'Всегда гостеприимен', 'Ever Hospitable', 'проверка Харизмы (Убеждение) или проверка инструментами пивовара или повара'),
+        d4('ever-hospitable', 'Всегда гостеприимен', 'Ever Hospitable', 'проверка Харизмы (Убеждение) или проверка инструментами пивовара или повара', ['persuasion']),
         { id: 'innkeepers-magic', n: 'Магия трактирщика', en: "Innkeeper's Magic", spells: [once('purify-food-and-drink', 'cha', 1), once('unseen-servant', 'cha', 1)] },
         markSpells('mark-of-hospitality', 'гостеприимство'),
       ],
@@ -281,13 +281,13 @@ export const humanVariants = [
   },
   humanMark('mark-finding', 'поиска', 'Finding', { wis: 2, con: 1 }, [
     dark('mark-finding'),
-    d4('hunters-intuition', 'Интуиция охотника', "Hunter's Intuition", 'проверка Мудрости (Восприятие или Выживание)'),
+    d4('hunters-intuition', 'Интуиция охотника', "Hunter's Intuition", 'проверка Мудрости (Восприятие или Выживание)', ['perception', 'survival']),
     { id: 'finders-magic', n: 'Магия искателя', en: "Finder's Magic", spells: [once('hunters-mark', 'wis', 1), once('locate-object', 'wis', 3)] },
     markSpells('mark-finding', 'поиск'),
   ], { langs: ['common'], choose: [anyLang('human-mark-finding-language')] }),
   humanMark('mark-handling', 'ухода', 'Handling', { wis: 2 }, [
     plus('mark-handling-asi', 1, except('wis')),
-    d4('wild-intuition', 'Дикая интуиция', 'Wild Intuition', 'проверка Мудрости (Уход за животными) или Интеллекта (Природа)'),
+    d4('wild-intuition', 'Дикая интуиция', 'Wild Intuition', 'проверка Мудрости (Уход за животными) или Интеллекта (Природа)', ['animals', 'nature']),
     {
       id: 'primal-connection', n: 'Первобытная связь', en: 'Primal Connection',
       spells: [sp('animal-friendship', 'wis', { at: 1, use: 'short' }), sp('speak-with-animals', 'wis', { at: 1, use: 'short' })],
@@ -297,7 +297,7 @@ export const humanVariants = [
   ], { choose: [anyLang('human-mark-handling-language')] }),
   humanMark('mark-making', 'создания', 'Making', { int: 2 }, [
     plus('mark-making-asi', 1, except('int')),
-    d4('artisans-intuition', 'Интуиция ремесленника', "Artisan's Intuition", 'проверка Интеллекта (Магия) или проверка ремесленными инструментами'),
+    d4('artisans-intuition', 'Интуиция ремесленника', "Artisan's Intuition", 'проверка Интеллекта (Магия) или проверка ремесленными инструментами', ['arcana']),
     { id: 'spellsmith', n: 'Кузнечная магия', en: 'Spellsmith', spells: [once('magic-weapon', 'int', 1)], note: 'заклинание длится 1 час и не требует концентрации' },
     {
       id: 'makers-gift', n: 'Дар творца', en: "Maker's Gift",
@@ -307,12 +307,12 @@ export const humanVariants = [
   ], { choose: [anyLang('human-mark-making-language')] }),
   humanMark('mark-passage', 'прохода', 'Passage', { dex: 2 }, [
     plus('mark-passage-asi', 1, except('dex')),
-    d4('intuitive-motion', 'Интуитивное движение', 'Intuitive Motion', 'проверка Ловкости (Акробатика) или проверка при управлении наземным транспортом'),
+    d4('intuitive-motion', 'Интуитивное движение', 'Intuitive Motion', 'проверка Ловкости (Акробатика) или проверка при управлении наземным транспортом', ['acrobatics']),
     { id: 'magical-passage', n: 'Магический проход', en: 'Magical Passage', spells: [once('misty-step', 'dex', 1)] },
     markSpells('mark-passage', 'проход'),
   ], { speed: { walk: 35 }, choose: [anyLang('human-mark-passage-language')] }),
   humanMark('mark-sentinel', 'стража', 'Sentinel', { con: 2, wis: 1 }, [
-    d4('guardians-intuition', 'Интуиция стража', "Sentinel's Intuition", 'проверка Мудрости (Проницательность или Восприятие)'),
+    d4('guardians-intuition', 'Интуиция стража', "Sentinel's Intuition", 'проверка Мудрости (Проницательность или Восприятие)', ['insight', 'perception']),
     { id: 'guardians-shield', n: 'Щит стража', en: "Guardian's Shield", spells: [once('shield', 'wis', 1)] },
     {
       id: 'vigilant-guardian', n: 'Бдительный страж', en: 'Vigilant Guardian',
@@ -386,7 +386,7 @@ export const gnome = {
     {
       id: 'mark-of-scribing', n: 'Гном с меткой письма', en: 'Gnome, Mark of Scribing', book: 'erlw', asi: { cha: 1 },
       feats: [
-        d4('gifted-scribe', 'Талант писаря', 'Gifted Scribe', 'проверка Интеллекта (История) или проверка каллиграфическими принадлежностями'),
+        d4('gifted-scribe', 'Талант писаря', 'Gifted Scribe', 'проверка Интеллекта (История) или проверка каллиграфическими принадлежностями', ['history']),
         {
           id: 'scribes-insight', n: 'Проницательность писца', en: "Scribe's Insight",
           spells: [sp('comprehend-languages', 'int', { at: 1, use: 'short' }), sp('magic-mouth', 'int', { at: 3, use: 'short' })],
@@ -443,7 +443,7 @@ export const halfElfMarks = [
     speed: { walk: 30 }, asi: { wis: 2 }, langs: ['common', 'elvish'],
     feats: [
       dark('mark-detection'), feyAncestry('mark-detection'), plus('mark-detection-asi', 1, except('wis')),
-      d4('deductive-intuition', 'Дедуктивная интуиция', 'Deductive Intuition', 'проверка Интеллекта (Расследование) или Мудрости (Проницательность)'),
+      d4('deductive-intuition', 'Дедуктивная интуиция', 'Deductive Intuition', 'проверка Интеллекта (Расследование) или Мудрости (Проницательность)', ['investigation', 'insight']),
       {
         id: 'magical-detection', n: 'Магическое обнаружение', en: 'Magical Detection',
         spells: [once('detect-magic', 'wis', 1), once('detect-poison-and-disease', 'wis', 1), once('see-invisibility', 'wis', 3)],
@@ -457,7 +457,7 @@ export const halfElfMarks = [
     speed: { walk: 30 }, asi: { cha: 2, dex: 1 }, langs: ['common', 'elvish'],
     feats: [
       dark('mark-storm'), feyAncestry('mark-storm'),
-      d4('windwrights-intuition', 'Интуиция ветродела', "Windwright's Intuition", 'проверка Ловкости (Акробатика) или проверка инструментами навигатора'),
+      d4('windwrights-intuition', 'Интуиция ветродела', "Windwright's Intuition", 'проверка Ловкости (Акробатика) или проверка инструментами навигатора', ['acrobatics']),
       resist('storms-boon', 'Благословение бури', "Storm's Boon", 'elec'),
       { id: 'headwinds', n: 'Встречные ветра', en: 'Headwinds', spells: [once('gust-of-wind', 'cha', 3)] },
       markSpells('mark-storm', 'буря'),
@@ -486,7 +486,7 @@ export const halfOrcMark = {
   speed: { walk: 30 }, asi: { wis: 2, con: 1 }, langs: ['common', 'goblin'],
   feats: [
     dark('mark-finding-orc'),
-    d4('hunters-intuition', 'Интуиция охотника', "Hunter's Intuition", 'проверка Мудрости (Восприятие или Выживание)'),
+    d4('hunters-intuition', 'Интуиция охотника', "Hunter's Intuition", 'проверка Мудрости (Восприятие или Выживание)', ['perception', 'survival']),
     { id: 'finders-magic', n: 'Магия искателя', en: "Finder's Magic", spells: [once('hunters-mark', 'wis', 1), once('locate-object', 'wis', 3)] },
     markSpells('mark-finding', 'поиск'),
   ],

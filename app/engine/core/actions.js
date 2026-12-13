@@ -546,7 +546,9 @@ export const HOOK_RUN = {
       if (!e || e.nat === undefined) c.no('none', 'Такого броска к20 в журнале нет');
       const when = /** @type {string[]} */ ([]).concat(a.when ?? []);
       // Сл не названа (ok не записан) — провал решает игрок: ядро не мешает прибавить
-      const fits = (when.includes('fail-save') && e.kind === 'save' && e.ok !== true) || (when.includes('fail-check') && (e.kind === 'check' || e.kind === 'skill') && e.ok !== true)
+      const isCheck = e.kind === 'check' || e.kind === 'skill';
+      const fits = (when.includes('fail-save') && e.kind === 'save' && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
+        || ((when.includes('check') || when.includes('check-or-save')) && isCheck) || ((when.includes('save') || when.includes('check-or-save')) && e.kind === 'save')
         || ((when.includes('miss') || when.includes('attack')) && e.kind === 'attack') || when.includes('other-roll');
       if (!fits) c.no('not-this', when.includes('fail-save') ? 'Это умение — к проваленному спасброску или промаху атакой' : 'Это умение к такому броску не подходит');
     },
@@ -558,6 +560,76 @@ export const HOOK_RUN = {
       e.mod += (opts.sign === -1 ? -1 : 1) * die.total;
       e.re = (e.re || 0) + 1;
       d20Total(e);
+      c.emitRoll(e, true);
+      c.h.log = [...log];
+      c.out.roll = e.id;
+    },
+  },
+  // перебросить проваленный к20 (Упорный, Алмазная душа, Волшебное указание): сам переброс — команда reroll {via};
+  // эта метка только говорит экрану, что умение — переброс
+  'reroll-fail': {},
+  // Везунчик (PHB): очко удачи — ещё один к20 к своей проверке, спасброску или атаке; берётся лучший из всех
+  lucky: {
+    check(c, _a, opts) {
+      if (opts.roll === undefined) c.no('need', 'К какому броску?', { need: { field: 'roll', n: 'Бросок к20', from: (c.h.log || []).filter((/** @type {any} */ x) => x.nat !== undefined).slice(-3).map((/** @type {any} */ x) => x.id) } });
+      const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll);
+      if (!e || e.nat === undefined || !e.dice.length) c.no('none', 'Такого броска к20 в журнале нет');
+    },
+    run(c, _a, opts) {
+      const log = c.h.log || [];
+      const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
+      e.dice.push({ d: 20, v: rollDie(20, c.src) });
+      // свой бросок: из всех к20 берётся наибольший (и при помехе — правило Везунчика)
+      e.adv = 1;
+      e.luck = true;
+      e.re = (e.re || 0) + 1;
+      d20Total(e);
+      c.emitRoll(e, true);
+      c.h.log = [...log];
+      c.out.roll = e.id;
+    },
+  },
+  // проваленный спасбросок становится успешным (Кольцо уклонения, Маска королевы драконов, Обострить разум)
+  'roll-pass': {
+    check(c, a, opts) {
+      if (opts.roll === undefined) return;
+      const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll);
+      if (!e || e.nat === undefined) c.no('none', 'Такого броска к20 в журнале нет');
+      if (e.kind !== 'save') c.no('not-this', `«${a.n || a.id}» — только к спасброску`);
+      if (e.ok === true) c.no('not-this', 'Спасбросок и так успешен');
+    },
+    run(c, _a, opts) {
+      if (opts.roll === undefined) return;
+      const log = c.h.log || [];
+      const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
+      e.ok = true;
+      e.pass = true;
+      e.re = (e.re || 0) + 1;
+      c.emitRoll(e, true);
+      c.h.log = [...log];
+      c.out.roll = e.id;
+    },
+  },
+  // Удача плута (20 уровень): проваленная проверка — на к20 считается 20
+  'roll-twenty': {
+    check(c, _a, opts) {
+      if (opts.roll === undefined) return;
+      const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll);
+      if (!e || e.nat === undefined || !e.dice.length) c.no('none', 'Такого броска к20 в журнале нет');
+    },
+    run(c, _a, opts) {
+      if (opts.roll === undefined) return;
+      const log = c.h.log || [];
+      const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
+      e.dice = [{ d: 20, v: 20, was: e.nat }];
+      e.adv = 0;
+      e.re = (e.re || 0) + 1;
+      // 20 на к20 проверки — не критическое попадание; у атаки «промах становится попаданием» говорит итог
+      const crit = e.crit20;
+      if (e.kind !== 'attack') delete e.crit20;
+      d20Total(e);
+      if (e.kind === 'attack') { e.crit = undefined; c.out.hit = true; }
+      if (crit !== undefined) e.crit20 = crit;
       c.emitRoll(e, true);
       c.h.log = [...log];
       c.out.roll = e.id;
@@ -586,6 +658,18 @@ export const HOOK_RUN = {
     },
   },
 };
+
+/**
+ * Вариант эффекта на выбор (eff.pick: Улучшение характеристики — какая характеристика). Не выбран — отказ need.
+ * @param {Ctx} c @param {any} rec заклинание или умение с eff.pick @param {any} way
+ */
+export function wayOf(c, rec, way) {
+  const list = rec.eff.pick;
+  if (!list.some((/** @type {any} */ w) => w.id === way)) {
+    c.no('need', `«${rec.n}»: какой вариант?`, { need: { field: 'way', n: 'Вариант', from: list.map((/** @type {any} */ w) => w.id), words: Object.fromEntries(list.map((/** @type {any} */ w) => [w.id, w.n])) } });
+  }
+  return way;
+}
 
 /** Особые механики заклинаний, которые ядро умеет: вид урона по броску (Снаряд хаоса), Поглощение стихий. */
 const SPELL_HOOKS = new Set(['chaos-bolt', 'absorb-elements']);
@@ -880,10 +964,13 @@ export function cast(c, cmd) {
     if (!opts.type || !D.DAMAGE[opts.type]) c.no('need', 'Какой вид урона поглотить?', { need: { field: 'type', n: 'Вид урона', from: ['acid', 'cold', 'fire', 'elec', 'snd'] } });
     addAct(c, { id: rec.id, src: 'spell', slot, left: '1 round', opts: { res: [opts.type] } });
     c.out.later = `к первой рукопашной атаке до конца следующего хода +${slot}к6 ${D.DAMAGE[opts.type].toLowerCase()}`;
-  } else if (rec.eff || (dur !== 'inst' && durSecs(dur) !== null) || rec.conc) {
+  } else if ((rec.eff || (dur !== 'inst' && durSecs(dur) !== null) || rec.conc) && !(rec.eff?.them && !opts.self && !conc) && !(rec.eff?.hit && !conc)) {
+    // эффект на цели (Расщепление разума): наложивший его у себя не держит — разве что наложил на себя
     /** @type {any} */
     const a = { id: rec.id, src: 'spell', slot: slot || undefined, left: dur === 'inst' ? undefined : dur, conc: conc || undefined };
     const o2 = {};
+    // вариант на выбор (Улучшение характеристики): спрашивается, когда эффект на самом герое
+    if (rec.eff?.pick && opts.self) /** @type {any} */ (o2).way = wayOf(c, rec, opts.way);
     if (opts.self !== undefined) /** @type {any} */ (o2).self = !!opts.self;
     if (entry?.cls) /** @type {any} */ (o2).cls = entry.cls;
     if (pickT) /** @type {any} */ (o2).type = opts.type;
@@ -1291,6 +1378,8 @@ export function attack(c, cmd) {
     }
     const adv = [cmd.adv ?? 0];
     if (cmd.insp) adv.push(inspAdv(c));
+    /** @type {any[]} */
+    let used = [];
     // по отмеченной цели: преимущество (Клятва вражды), крит с меньшего числа (Проклятие Ведьмовского клинка)
     let q = row;
     if (foeRec) {
@@ -1303,10 +1392,12 @@ export function attack(c, cmd) {
       const crit = foeMods(sh, ['crit.range'], fctx).map((/** @type {any} */ x) => sh.valueOf(x));
       if (crit.length) q = { ...row, crit: Math.min(row.crit ?? 20, ...crit) };
       // состояния цели (Поле боя): сбита с ног, опутана, невидима — преимущество или помеха сами
-      const fa = foeAdv(st, foeRec.id, row);
+      const fa = foeAdv(st, foeRec.id, row, c.rules);
       adv.push(...fa.adv);
       if (fa.why.length) c.out.foeAdv = fa.why;
       if (fa.critNear) c.out.critNear = true;
+      // одноразовое «следующая атака по цели с преимуществом» (Направляющий снаряд) уходит с этой атакой
+      used = fa.used || [];
     }
     // −5 к атаке ради +10 к урону (Мастер большого оружия, Меткий стрелок): тот же power и в команде урона
     if (cmd.power) {
@@ -1314,6 +1405,7 @@ export function attack(c, cmd) {
       q = { ...q, hit: q.hit - 5 };
     }
     const e = c.d20({ kind: 'attack', attack: q }, { adv, of: row.with, tags: cmd.tags });
+    for (const a of used) if ((st.act || []).includes(a)) endAct(c, a);
     c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
     endOn(c, 'attack'); // невидимость и подобное кончаются на атаке
     return;
@@ -1535,6 +1627,9 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
     }
     if (plus.length) c.out.plus = plus;
   }
+  // заклинание с эффектом «при попадании» (Направляющий снаряд): эффект ложится на цель только сейчас
+  const hitRec = row.kind === 'spell' && ev === 'my-hit' ? c.rules.spells.get(row.with) : undefined;
+  if (hitRec?.eff?.hit && foe) addAct(c, { id: hitRec.id, src: 'spell', left: hitRec.eff.dur, opts: { foe } });
   c.out.dmg = ids;
   if (adds.length) c.out.adds = adds;
   c.out.sum = { total, by };

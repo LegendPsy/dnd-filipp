@@ -374,13 +374,25 @@ export function foeTags(st, id) {
  * Преимущество и помеха атаки по цели из её состояний (PHB, приложение А): ослеплена, опутана, парализована, окаменела,
  * ошеломлена, без сознания — преимущество; сбита с ног — рукопашной преимущество, дальнобойной помеха; невидима — помеха.
  * Парализованная и бессознательная: попадание с 5 футов — критическое (подсказка, расстояние говорит игрок).
- * @param {any} st @param {string} id @param {any} row строка атаки @returns {{adv: number[], why: string[], critNear?: boolean}}
+ * Эффекты героя «атаки по цели с преимуществом» (eff.foeAdv: Огонь фей на провалившей спасбросок, Направляющий снаряд
+ * после попадания) — тоже здесь; out.used — одноразовые из них (гаснут после этой атаки).
+ * @param {any} st @param {string} id @param {any} row строка атаки @param {any} [rules]
+ * @returns {{adv: number[], why: string[], critNear?: boolean, used?: any[]}}
  */
-export function foeAdv(st, id, row) {
+export function foeAdv(st, id, row, rules) {
   const f = foesOf(st).find((x) => x.id === id);
-  /** @type {{adv: number[], why: string[], critNear?: boolean}} */
+  /** @type {{adv: number[], why: string[], critNear?: boolean, used?: any[]}} */
   const out = { adv: [], why: [] };
   if (!f) return out;
+  if (rules) {
+    for (const a of st.act || []) {
+      const rec = actRec(rules, a);
+      if (!rec?.eff?.foeAdv || !(a.opts?.foe === id || (a.opts?.foes || []).includes(id))) continue;
+      out.adv.push(1);
+      out.why.push(`${rec.n}: преимущество`);
+      if (rec.eff.once) (out.used = out.used || []).push(a);
+    }
+  }
   const name = (/** @type {string} */ k) => D.CONDITIONS[/** @type {keyof typeof D.CONDITIONS} */ (k)].toLowerCase();
   for (const k of f.cond || []) {
     if (['blinded', 'paralyzed', 'petrified', 'restrained', 'stunned', 'unconscious'].includes(k)) { out.adv.push(1); out.why.push(`цель ${name(k)}: преимущество`); }
