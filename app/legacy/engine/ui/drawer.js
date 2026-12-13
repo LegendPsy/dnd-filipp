@@ -49,8 +49,11 @@ export function createDrawer(host) {
     close.addEventListener('click', hide);
     let y0 = 0, dy = 0, drag = false;
     sheet.addEventListener('pointerdown', (e) => {
-        if (body.scrollTop > 0 && e.target instanceof Node && body.contains(e.target))
-            return;
+        if (e.target instanceof Node && body.contains(e.target)) {
+            for (let n = (e.target); n && n !== sheet; n = n.parentNode)
+                if (n instanceof HTMLElement && n.scrollTop > 0)
+                    return;
+        }
         drag = true;
         y0 = e.clientY;
         dy = 0;

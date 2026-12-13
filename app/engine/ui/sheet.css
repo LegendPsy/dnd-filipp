@@ -771,6 +771,24 @@ button.mk-cnd {
 .ft-turn-go { font: 500 22px/1 var(--f-text); color: var(--c-accent); }
 /* кнопка «Записать урон» видна всегда, даже когда видов урона много и шторка прокручена */
 .ft-sticky { position: sticky; bottom: -1px; padding: 2px 0 4px; background: var(--drawer-bg); background-attachment: fixed; }
+/* окно хитов: все вкладки одной высоты (по самой высокой), кнопка внизу на одном месте, тихий рисунок на свободном месте.
+   Не влезает в шторку (низкий экран) — вкладка прокручивается внутри себя, а высота у всех всё равно одна. */
+.drawer-body:has(> .hp-stack) { display: flex; flex-direction: column; overflow: hidden; }
+.drawer-body:has(> .hp-stack) > :not(.hp-stack) { flex: none; }
+.hp-stack { display: grid; grid-template-rows: minmax(0, 1fr); flex: 1 1 auto; min-height: 0; }
+.hp-pane { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.hp-ghost { visibility: hidden; pointer-events: none; }
+.hp-pane > .ft-sticky { margin-top: auto; }
+.hp-free { flex: 1 0 auto; min-height: 0; position: relative; overflow: hidden; container-type: size; }
+.hp-art { position: absolute; left: 0; top: 50%; width: 100%; height: min(calc(100% - 12px), 190px); transform: translateY(-50%); pointer-events: none; }
+@container (max-height: 54px) { .hp-art { display: none; } }
+.hp-rule { margin: 6px 0 0; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
+.hp-care { gap: 5px; }
+.hp-care .ft-offer { min-height: 44px; padding: 5px 6px 5px 12px; gap: 8px; }
+.hp-care .ft-offer-t b { font-size: 14.5px; }
+.hp-care-b { display: flex; gap: 5px; flex: none; }
+.hp-care-b .ft-chip { min-height: 36px; padding: 6px 12px; }
+.ft-def { font-size: 13px; line-height: 1.35; color: var(--c-ink-soft); margin: 2px 0 4px; }
 .ft-types .ft-chip { min-height: 36px; padding: 6px 11px; font-size: 13.5px !important; }
 
 /* ── «Призванные» (C7): тот же каркас, что у «Боя»: ход, хиты героя, кто рядом, чем призвать ── */

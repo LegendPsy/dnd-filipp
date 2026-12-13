@@ -18,6 +18,8 @@ import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods } from './when.
 import { foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
+import { diceText } from './derive.js';
+import { toDice } from '../format/formula.js';
 
 /**
  * Одно предложение.
@@ -35,6 +37,7 @@ import { lowDice } from './after.js';
  * @property {any} [save]         спасбросок {ab, dc}
  * @property {string} [roll]      кость, которую бросают и называют вслух
  * @property {string} [heal]
+ * @property {string} [thp]       временные хиты (selfCare)
  * @property {number[]} [slots]   какими ячейками можно (младшая — первой)
  * @property {string} [note]
  * @property {any} [cmd]          что прислать ядру: команда use / cast; после попадания — запись для attack {add}
@@ -360,4 +363,120 @@ export function hitPlan(hero, q, rulesIn) {
 /** Имя умения или заклинания по id. @param {any} rules @param {string} id */
 function nameOfSrc(rules, id) {
   return rules.spells.get(id)?.n || rules.acts.get(id)?.a?.n || id;
+}
+
+/**
+ * Что герой может сделать для себя сам прямо сейчас: лечение (kind 'heal') или временные хиты (kind 'temp').
+ * Заклинания героя, умения (класса, расы, черт), вещи (зелья, свитки, вещи с зарядами и заклинаниями).
+ * Только то, на что ЕСТЬ ресурс (Алексей 2026-12-13: «нет ячейки — его нет в списке»): каждая строка проверена пробным
+ * запуском той же команды на копии героя; отказ — строки нет вовсе. need (какой костью, сколько единиц) — остаётся,
+ * команда спросит при нажатии. Срабатывающее само и ответы на события (when) сюда не входят: это не «сделать для себя».
+ * @param {any} hero @param {'heal'|'temp'} kind @param {any} rulesIn
+ * @returns {Offer[]} slots — все круги, которыми можно (кнопка на каждый); cmd — команда для младшего
+ */
+export function selfCare(hero, kind, rulesIn) {
+  const rules = rulesOf(rulesIn);
+  const base = new Ctx(hero, rules, { src: () => 0 });
+  const sh = base.sheet();
+  const field = kind === 'heal' ? 'heal' : 'thp';
+  const slotLvls = (/** @type {number} */ min) => {
+    const s = sh.slots.filter((/** @type {any} */ x) => x.lvl >= min && x.left > 0).map((/** @type {any} */ x) => x.lvl);
+    return [...new Set(s)];
+  };
+  /** @param {(c: Ctx) => void} fn @returns {Refuse|null} */
+  const dry = (fn) => {
+    const c = new Ctx(hero, rules, { src: () => 0 });
+    c._sheet = sh;
+    try {
+      fn(c);
+      return null;
+    } catch (err) {
+      if (err instanceof Refuse) return err;
+      throw err;
+    }
+  };
+  /** Пройдёт ли команда: да, или да с вопросом (need). @param {Refuse|null} r */
+  const ok = (r) => !r || (r.code === 'need' && !!r.need && (r.need.from === undefined || r.need.from.length > 0));
+  /** Заклинание годится себе: лечит или даёт временные хиты, не призыв, не облик, не область вокруг. @param {any} rec */
+  const fits = (rec) => !!rec && !!rec[field] && !rec.summon && !rec.form && !rec.zone && !rec.when && rec.tgt?.self !== 'no';
+  const sub = base.subst();
+  /** Кости формулы строкой для владельца и круга: '1d8 + 3'. @param {string} f @param {any} owner @param {any} [more] */
+  const diceAt = (f, owner, more) => {
+    try {
+      return diceText(toDice(sub(f), base.vars(owner, more)));
+    } catch {
+      return f;
+    }
+  };
+  /** @type {Offer[]} */
+  const list = [];
+  const seen = new Set();
+  for (const s of sh.spells) {
+    if (seen.has(s.id)) continue;
+    const rec = rules.spells.get(s.id);
+    if (!fits(rec)) continue;
+    seen.add(s.id);
+    /** @type {any} */
+    const cmd = { t: 'cast', spell: rec.id, opts: { self: true } };
+    /** @type {Offer} */
+    const o = { id: rec.id, kind: 'spell', n: rec.n, cost: rec.time, can: true };
+    const owner = { cls: s.cls, ab: !s.cls ? s.ab : undefined };
+    if (rec.lvl > 0) {
+      // ячейки: каждую годную проверяем отдельно (без ячейки — заговор, бесплатный раз, ячейка договора — решает сама команда)
+      const sl = slotLvls(rec.lvl).filter((lvl) => ok(dry((c) => cast(c, { ...cmd, slot: lvl }))));
+      if (sl.length) {
+        o.slots = sl;
+        cmd.slot = sl[0];
+      } else if (!ok(dry((c) => cast(c, cmd)))) continue;
+    } else if (!ok(dry((c) => cast(c, cmd)))) continue;
+    // числа — для младшей ячейки, а у каждой ячейки свои (byLvl)
+    // Ученик жизни и похожие (heal.spell): прибавка к лечению заклинанием — как в самом накладывании
+    const hctx = { spell: true, spellId: rec.id, cls: s.cls, lvl: rec.lvl, school: rec.school, has: new Set(['heal']) };
+    const plus = (/** @type {number} */ slot) => (kind !== 'heal' ? 0 : sh.changes.get('heal.spell', hctx, sh.hpOk)
+      .reduce((/** @type {number} */ a, /** @type {any} */ x) => a + (x.v === undefined ? 1 : Number(base.num(x.v, owner, { slot })) || 0), 0));
+    const at = (/** @type {number} */ slot) => {
+      const t = diceAt(rec[field], owner, { slot });
+      const p = plus(slot);
+      if (!p) return t;
+      const m = /^(.*\S)\s*\+\s*(\d+)$/.exec(t);
+      return m ? `${m[1]} + ${Number(m[2]) + p}` : `${t} + ${p}`;
+    };
+    /** @type {any} */ (o)[field] = at(cmd.slot ?? rec.lvl);
+    if (o.slots && o.slots.length > 1) /** @type {any} */ (o).byLvl = Object.fromEntries(o.slots.map((l) => [l, at(l)]));
+    o.cmd = cmd;
+    list.push(o);
+  }
+  const bag = hero.bag?.items || [];
+  for (const view of sh.acts) {
+    if (seen.has(view.id) || view.ok === false) continue;
+    const raw = rules.acts.get(view.id)?.a || view;
+    if (raw.cost === 'auto' || raw.when) continue;
+    // откуда лечение: само умение, заклинание из вещи или умения, свиток с записанным заклинанием
+    const it = view.item ? bag.find((/** @type {any} */ x) => x.uid === view.item) : null;
+    const spellId = raw.spell ?? (raw.scroll !== undefined || raw.store ? it?.sp : undefined);
+    const rec = spellId ? rules.spells.get(spellId) : null;
+    const fromSpell = !view[field] && !raw[field] && fits(rec);
+    const how = view[field] ?? raw[field] ?? (fromSpell ? diceAt(rec[field], {}, { slot: view.slot ?? rec.lvl }) : undefined);
+    if (!how) continue;
+    if (!raw[field] && raw.tgt?.self === 'no') continue;
+    seen.add(view.id);
+    const cmd = { t: 'use', act: view.id, opts: { self: true } };
+    if (!ok(dry((c) => use(c, cmd)))) continue;
+    // имя: у вещи — сама вещь («Зелье лечения»), у заклинания из вещи — заклинание и вещь, у свитка — «Свиток: заклинание»
+    const itemN = view.item ? view.src?.n : undefined;
+    const n = rec && (raw.scroll !== undefined || raw.store) ? `${raw.scroll !== undefined ? 'Свиток' : itemN}: ${rec.n}`
+      : rec && itemN ? `${rec.n} (${itemN})` : itemN || raw.n || view.n || view.src?.n || view.id;
+    /** @type {any} */
+    const o = { id: view.id, kind: 'act', n, cost: raw.cost, can: true, cmd, [field]: String(how) };
+    if (view.item) {
+      o.item = view.item;
+      // кнопка вещи своим словом: «Выпить», «Принять дозу», «Прочитать»; у заклинания из вещи — «Сделать»
+      if (raw.n && (!rec || raw.scroll !== undefined)) o.word = raw.n;
+      const n = Number(it?.n ?? 1);
+      if (n > 1) o.qty = n;
+    }
+    if (view.res && sh.res?.[view.res]) o.left = { n: sh.res[view.res].left, max: sh.res[view.res].max };
+    list.push(o);
+  }
+  return list;
 }

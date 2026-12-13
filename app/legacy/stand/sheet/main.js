@@ -25,7 +25,7 @@ const root = (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
 const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO });
-const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric });
+const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric });
 const hero = HEROES[q.get('hero') || ''] || ((_a = MORE[q.get('hero') || '']) === null || _a === void 0 ? void 0 : _a.call(MORE)) || FIXTURE.hero;
 function starsDruid() {
     return {
@@ -45,6 +45,17 @@ function stormCleric() {
             lv: Array.from({ length: 3 }, (_, i) => ({ cls: 'cleric', hp: i ? 'avg' : 'max', ...(i === 0 ? { sub: 'tempest-domain' } : {}), picks: {} })),
         },
         state: { hp: { cur: 24, temp: 0 } }, bag: { items: [] },
+    };
+}
+function lifeCleric() {
+    return {
+        fmt: 1, id: 'stand-life', edition: '2014', books: 'all', who: { name: 'Мирра' },
+        build: {
+            gen: 'array', base: { str: 14, dex: 10, con: 13, int: 8, wis: 15, cha: 12 }, race: 'human', bg: 'acolyte', picks: {},
+            lv: Array.from({ length: 3 }, (_, i) => ({ cls: 'cleric', hp: i ? 'avg' : 'max', ...(i === 0 ? { sub: 'life-domain' } : {}), picks: {} })),
+        },
+        state: { hp: { cur: 9, temp: 0 }, prep: { cleric: ['cure-wounds', 'healing-word', 'bless', 'guiding-bolt'] } },
+        bag: { items: [{ uid: 'l1', id: 'potion-of-healing', n: 2 }, { uid: 'l2', id: 'spell-scroll-1st-level', sp: 'cure-wounds' }, { uid: 'l3', id: 'potion-of-heroism' }] },
     };
 }
 function concWizard() {

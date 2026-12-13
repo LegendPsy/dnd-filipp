@@ -31,7 +31,7 @@ const tab = q.get('tab') || undefined;
 // ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
 // drake, echo — Наездник на дрейке и Рыцарь эха; иначе тестовый чародей
 const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO });
-const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric });
+const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric });
 const hero = HEROES[q.get('hero') || ''] || MORE[q.get('hero') || '']?.() || FIXTURE.hero;
 
 /** Друидка Круга звёзд 6 уровня (ревизия механик 2026-12-13): режим «Знамение» выбирается в «Отдыхе». */
@@ -55,6 +55,19 @@ function stormCleric() {
       lv: Array.from({ length: 3 }, (_, i) => ({ cls: 'cleric', hp: i ? 'avg' : 'max', ...(i === 0 ? { sub: 'tempest-domain' } : {}), picks: {} })),
     },
     state: { hp: { cur: 24, temp: 0 } }, bag: { items: [] },
+  };
+}
+
+/** Жрица Домена Жизни 3 уровня, ранена (окно хитов, 2026-12-13): лечение заклинаниями, «Сохранение жизни», зелья, свиток. */
+function lifeCleric() {
+  return {
+    fmt: 1, id: 'stand-life', edition: '2014', books: 'all', who: { name: 'Мирра' },
+    build: {
+      gen: 'array', base: { str: 14, dex: 10, con: 13, int: 8, wis: 15, cha: 12 }, race: 'human', bg: 'acolyte', picks: {},
+      lv: Array.from({ length: 3 }, (_, i) => ({ cls: 'cleric', hp: i ? 'avg' : 'max', ...(i === 0 ? { sub: 'life-domain' } : {}), picks: {} })),
+    },
+    state: { hp: { cur: 9, temp: 0 }, prep: { cleric: ['cure-wounds', 'healing-word', 'bless', 'guiding-bolt'] } },
+    bag: { items: [{ uid: 'l1', id: 'potion-of-healing', n: 2 }, { uid: 'l2', id: 'spell-scroll-1st-level', sp: 'cure-wounds' }, { uid: 'l3', id: 'potion-of-heroism' }] },
   };
 }
 

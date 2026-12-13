@@ -64,7 +64,10 @@ export function createDrawer(host) {
   // Жест вниз по шторке: тянется за пальцем, отпустил ниже трети — закрылась.
   let y0 = 0, dy = 0, drag = false;
   sheet.addEventListener('pointerdown', (e) => {
-    if (body.scrollTop > 0 && e.target instanceof Node && body.contains(e.target)) return;
+    // прокрученный список (сама шторка или вкладка внутри неё) — палец листает его, а не тянет шторку
+    if (e.target instanceof Node && body.contains(e.target)) {
+      for (let n = /** @type {Node|null} */ (e.target); n && n !== sheet; n = n.parentNode) if (n instanceof HTMLElement && n.scrollTop > 0) return;
+    }
     drag = true; y0 = e.clientY; dy = 0;
   });
   sheet.addEventListener('pointermove', (e) => {
