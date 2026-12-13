@@ -4,6 +4,7 @@ import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign } from './tabs/fight.js';
+import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
@@ -43,7 +44,7 @@ function pips(left, max, kind = 'pip-stone') {
     return box;
 }
 export function magicOf(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const s = ctx.sheet;
     const rules = ctx.rules;
     const acts = (s.acts || []);
@@ -53,33 +54,41 @@ export function magicOf(ctx) {
     for (const [id, r] of Object.entries(s.res || {})) {
         if (own.has(id) || spellRes.has(id))
             continue;
-        pools.set(id, { id, n: r.n || ((_a = r.src) === null || _a === void 0 ? void 0 : _a.n) || id, left: r.left, max: r.max, acts: [], src: (_b = r.src) === null || _b === void 0 ? void 0 : _b.id });
+        pools.set(id, { id, n: r.n || ((_a = r.src) === null || _a === void 0 ? void 0 : _a.n) || id, left: r.left, max: r.max, acts: [], src: (_b = r.src) === null || _b === void 0 ? void 0 : _b.id, cls: (_c = r.src) === null || _c === void 0 ? void 0 : _c.cls });
     }
     const solo = [];
     const items = new Map();
     for (const a of acts) {
-        if (((_c = a.src) === null || _c === void 0 ? void 0 : _c.kind) === 'item') {
+        if (((_d = a.src) === null || _d === void 0 ? void 0 : _d.kind) === 'item') {
             const uid = a.item || a.src.uid;
-            const it = (((_d = ctx.hero.bag) === null || _d === void 0 ? void 0 : _d.items) || []).find((x) => x.uid === uid);
+            const it = (((_e = ctx.hero.bag) === null || _e === void 0 ? void 0 : _e.items) || []).find((x) => x.uid === uid);
             if (!items.has(uid))
-                items.set(uid, { uid, n: it ? nameOf(ctx, it) : a.src.n, acts: [], ch: (_e = s.charges) === null || _e === void 0 ? void 0 : _e[uid] });
-            (_f = items.get(uid)) === null || _f === void 0 ? void 0 : _f.acts.push(a);
+                items.set(uid, { uid, n: it ? nameOf(ctx, it) : a.src.n, acts: [], ch: (_f = s.charges) === null || _f === void 0 ? void 0 : _f[uid] });
+            (_g = items.get(uid)) === null || _g === void 0 ? void 0 : _g.acts.push(a);
             continue;
         }
         const pay = (a.pay || []).find((p) => p.res && pools.has(p.res));
         const kin = [...pools.values()].find((p) => { var _a; return p.src && p.src === ((_a = a.src) === null || _a === void 0 ? void 0 : _a.id); });
         if (pay)
-            (_g = pools.get(pay.res)) === null || _g === void 0 ? void 0 : _g.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null });
+            (_h = pools.get(pay.res)) === null || _h === void 0 ? void 0 : _h.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null });
         else if (kin)
             kin.acts.push({ a, price: null });
-        else
-            solo.push(a);
+        else {
+            const mate = ((_j = a.src) === null || _j === void 0 ? void 0 : _j.cls) && [...pools.values()].find((p) => p.cls === a.src.cls);
+            if (mate)
+                mate.acts.push({ a, price: null, own: true });
+            else
+                solo.push(a);
+        }
     }
     const spells = new Map();
     for (const sp of s.spells || []) {
         const rec = rules.spells.get(sp.id);
-        if (rec && !spells.has(sp.id))
-            spells.set(sp.id, { rec, sp });
+        if (!rec)
+            continue;
+        if (!spells.has(sp.id))
+            spells.set(sp.id, { rec, sp, srcs: [] });
+        (_k = spells.get(sp.id)) === null || _k === void 0 ? void 0 : _k.srcs.push(sp);
     }
     const book = [];
     for (const [cls, list] of Object.entries(s.book || {})) {
@@ -92,6 +101,8 @@ export function magicOf(ctx) {
     book.sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
     const srcIds = new Set(acts.map((a) => { var _a; return (_a = a.src) === null || _a === void 0 ? void 0 : _a.id; }));
     const feats = (s.feats || []).filter((f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
+    for (const p of pools.values())
+        p.acts.sort((x, y) => Number(!!x.own) - Number(!!y.own));
     const out = {
         pools: [...pools.values()], solo, items: [...items.values()], book, feats,
         spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
@@ -101,8 +112,8 @@ export function magicOf(ctx) {
     const f = formNow(ctx);
     if (!f)
         return out;
-    const poly = ((_j = (_h = rules.spells.get(f.via)) === null || _h === void 0 ? void 0 : _h.form) === null || _j === void 0 ? void 0 : _j.kind) === 'poly';
-    out.form = { n: f.n, poly, cast: !!((_k = s.flags) === null || _k === void 0 ? void 0 : _k.castForm) && !poly };
+    const poly = ((_m = (_l = rules.spells.get(f.via)) === null || _l === void 0 ? void 0 : _l.form) === null || _m === void 0 ? void 0 : _m.kind) === 'poly';
+    out.form = { n: f.n, poly, cast: !!((_o = s.flags) === null || _o === void 0 ? void 0 : _o.castForm) && !poly };
     if (!out.form.cast) {
         out.spells = [];
         out.book = [];
@@ -113,7 +124,7 @@ export function magicOf(ctx) {
         out.feats = [];
         out.items = [];
     }
-    const beast = (((_l = rules.creatures.get(f.id)) === null || _l === void 0 ? void 0 : _l.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
+    const beast = (((_p = rules.creatures.get(f.id)) === null || _p === void 0 ? void 0 : _p.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
     out.feats = [...beast, ...out.feats];
     return out;
 }
@@ -123,7 +134,7 @@ function byKind(ctx, m) {
     for (const p of m.pools)
         actGroups.push({ grid: 'mg-one', tiles: [poolCard(ctx, p)] });
     if (m.solo.length)
-        actGroups.push({ grid: 'mg-one', tiles: m.solo.map((a) => actRow(ctx, a)) });
+        actGroups.push({ grid: 'mg-two mg-acts2', tiles: m.solo.map((a) => actRow(ctx, a)) });
     if (actGroups.length)
         out.push({ key: 'acts', title: 'Умения', tab: 'Умения', kind: 'acts', groups: actGroups });
     if (m.spells.length)
@@ -149,7 +160,7 @@ function byCost(ctx, m) {
             continue;
         const groups = [];
         if (ac.length)
-            groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: c === 'free' && feats.length ? 'mg-two mg-acts2' : 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
+            groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: 'mg-two mg-acts2', tiles: ac.map((a) => actRow(ctx, a, true)) });
         groups.push(...circleGroups(ctx, m, sp));
         if (feats.length)
             groups.push({ head: () => el('div', 'mg-ch', 'Особенности — работают сами'), grid: 'mg-chips', tiles: feats.map((f) => featChip(ctx, f)) });
@@ -192,20 +203,21 @@ function circleGroups(ctx, m, list) {
                     h.append(el('small', '', 'без ячеек'));
                 return h;
             },
-            grid: 'mg-two', tab: lvl ? roman(lvl) : 'Заговоры',
+            grid: 'mg-sps', tab: lvl ? roman(lvl) : 'Заговоры',
             tiles: list.filter((x) => x.rec.lvl === lvl).map((x) => spellTile(ctx, x)),
         });
     }
     return groups;
 }
 function poolCard(ctx, p) {
+    var _a;
     const card = el('section', 'mg-pool');
     const h = el('div', 'mg-pool-h');
     h.append(el('b', '', p.n), pips(p.left, p.max));
     card.append(h);
     if (p.acts.length) {
         const list = el('div', 'mg-pool-acts');
-        for (const { a, price } of p.acts) {
+        for (const { a, price, own } of p.acts) {
             const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }));
             b.dataset.act = a.id;
             const c = costSign(a.cost);
@@ -214,6 +226,11 @@ function poolCard(ctx, p) {
             b.append(el('span', '', actLabel(a)));
             if (price)
                 b.append(el('em', '', String(price)));
+            const r = own ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res || a.id] : null;
+            if (r) {
+                b.classList.add('is-own');
+                b.append(pips(r.left, r.max));
+            }
             list.append(b);
         }
         card.append(list);
@@ -238,29 +255,61 @@ function actRow(ctx, a, from) {
     return b;
 }
 function spellTile(ctx, x) {
-    var _a;
+    var _a, _b, _c, _d;
     const { rec, sp } = x;
     const b = btn('mg-sp', () => openPinned(ctx, { k: 'spell', id: rec.id }));
     b.dataset.spell = rec.id;
-    b.append(el('b', 'mg-sp-n', rec.n));
-    const tags = el('span', 'mg-sp-t');
+    const h = el('span', 'mg-sp-h');
     const c = costSign(rec.time);
-    if (c)
-        tags.append(c);
+    if (c) {
+        c.classList.add('mg-sp-c');
+        b.classList.add('has-c');
+        b.append(c);
+    }
+    h.append(el('b', 'mg-sp-n', rec.n));
+    const srcs = ((_a = x.srcs) === null || _a === void 0 ? void 0 : _a.length) ? x.srcs : [sp];
+    const marks = el('span', 'mg-sp-m');
+    if (rec.lvl) {
+        if (srcs.some((s) => s.how !== 'innate')) {
+            const s = ctx.sheet;
+            const on = (s.slots || []).some((y) => y.lvl >= rec.lvl && y.left > 0) || (((_b = s.pact) === null || _b === void 0 ? void 0 : _b.left) > 0 && s.pact.lvl >= rec.lvl);
+            const m = el('i', 'mg-mk mg-mk-slot' + (on ? ' is-on' : ''));
+            m.innerHTML = SLOT_SIGN;
+            m.title = on ? 'Можно ячейкой' : 'Ячеек этого круга не осталось';
+            marks.append(m);
+        }
+        for (const s of srcs.filter((y) => y.how === 'innate' && y.res)) {
+            const r = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[s.res];
+            if (!r)
+                continue;
+            if (s.from === 'race') {
+                const m = el('i', 'mg-mk mg-mk-race' + (r.left > 0 ? ' is-on' : ''));
+                m.innerHTML = raceGlyph((_d = ctx.hero.build) === null || _d === void 0 ? void 0 : _d.race);
+                m.title = r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
+                marks.append(m);
+            }
+            else
+                marks.append(pips(r.left, r.max));
+        }
+    }
+    b.append(h);
+    if (marks.childElementCount) {
+        b.classList.add('has-m');
+        b.append(marks);
+    }
     const words = [];
+    if (!c)
+        words.push(spellFacts(rec).time || '');
     if (rec.conc)
         words.push('концентрация');
     if (rec.ritual)
         words.push('ритуал');
-    if (!c)
-        words.unshift(spellFacts(rec).time || '');
-    tags.append(el('span', '', words.filter(Boolean).join(' · ')));
-    const r = sp.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[sp.res] : null;
-    if (r)
-        tags.append(pips(r.left, r.max));
-    b.append(tags);
+    const w = words.filter(Boolean).join(' · ');
+    if (w)
+        b.append(el('span', 'mg-sp-t', w));
     return b;
 }
+const SLOT_SIGN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 4.2 15.8 10 10 15.8 4.2 10z" fill="currentColor"/></svg>';
 function bookRow(ctx, b, lvl) {
     const { rec } = b;
     const row = btn('mg-bk' + (rec.ritual ? ' is-ritual' : ''), () => bookSheet(ctx, rec));

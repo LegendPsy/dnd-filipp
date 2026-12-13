@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'cf8041e90fb6';
+const VERSION = '4268c7b8d8d4';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -59,7 +59,7 @@ const FILES = {
  "engine/core/allies.js": "5b598f73d8515bf7",
  "engine/core/apply.js": "3d6430b2cf9e19c7",
  "engine/core/ctx.js": "c21f3dc606dc0a65",
- "engine/core/derive.js": "c06c09be4fbd34b1",
+ "engine/core/derive.js": "e5806a72b2fcdb0b",
  "engine/core/dice.js": "118a118257861784",
  "engine/core/foes.js": "ee9a87943af1cdbf",
  "engine/core/gifts.js": "dc4d5994d9c37961",
@@ -90,11 +90,11 @@ const FILES = {
  "engine/fx/status.js": "e85905c2064e54b1",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "c69333b99f851f6c",
+ "engine/shell/loadmap.js": "8bf8ddaffc92df5a",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "01758df6a7c491be",
+ "engine/shell/version.js": "536477ba2156de98",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -112,8 +112,8 @@ const FILES = {
  "engine/ui/icons.js": "c876e84056ecaa70",
  "engine/ui/insp.js": "9a94cfe9b5d711a2",
  "engine/ui/lean-sensor.js": "12b207001c4c8d0d",
- "engine/ui/magic.css": "eb4aa1f7634415ab",
- "engine/ui/magic.js": "862ce2294e264965",
+ "engine/ui/magic.css": "a0a4d2645ca899df",
+ "engine/ui/magic.js": "8dc9113b34cc237a",
  "engine/ui/marks.js": "a13c492f42a41007",
  "engine/ui/open.js": "37f5ba15211ccf56",
  "engine/ui/party.css": "d7b7ba439c87eaab",
@@ -121,6 +121,7 @@ const FILES = {
  "engine/ui/pins.js": "8cfc8329d7a46c24",
  "engine/ui/prep.js": "5722741a8582b8c3",
  "engine/ui/press.js": "5487a1f4e8eb6117",
+ "engine/ui/race-signs.js": "16baf909aa1f3a04",
  "engine/ui/settings.js": "e4f2777216939954",
  "engine/ui/sheet.css": "a08a004aab73322a",
  "engine/ui/sheet.js": "682e3ba083e709b5",
@@ -133,7 +134,7 @@ const FILES = {
  "engine/ui/tabs/character.js": "f1b450d782d00df2",
  "engine/ui/tabs/charges.js": "3cb5ace1059db933",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
- "engine/ui/tabs/fight.js": "31be6a600b14fb84",
+ "engine/ui/tabs/fight.js": "8d0d7050d0932fd1",
  "engine/ui/tabs/gear.js": "c2e1d02c7630956a",
  "engine/ui/tabs/parts.js": "0f1e9a004c92cc8a",
  "engine/ui/tabs/summon.js": "7160957efa80ed09",
