@@ -1,7 +1,7 @@
 // Правая шторка «Умения и магия» (Алексей 2026-12-12/13): свайп влево открывает, вправо закрывает. Листы высотой
 // в экран, ничего не вылезает; от трёх листов закладки, повторное нажатие по открытой закрепляет (шторка открывается
 // на ней), ещё раз — снимает. Шестерёнка слева вверху: три раскладки (по цене хода — по умолчанию, по видам, плотно).
-// Умения без кнопки — последним листом «Особенности». Волшебник с огромной книгой (?hero=bigwiz): книга продолжается на нескольких листах.
+// Умения без кнопки: в «По цене хода» на листе «Свободно», в остальных — последним листом «Особенности». Волшебник с огромной книгой (?hero=bigwiz): книга продолжается на нескольких листах.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -44,7 +44,7 @@ const overflow = (page) => page.$$eval('.mg-page', (ps) => ps.filter((p) => p.sc
 const pageNow = (page) => page.locator('.mg-body').evaluate((b) => Math.round(b.scrollTop / b.clientHeight));
 
 for (const ph of PHONES) {
-  test(`умения и магия: ${ph.name} — по цене хода, ничего не вылезает, особенности последними`, async () => {
+  test(`умения и магия: ${ph.name} — по цене хода, ничего не вылезает, особенности на «Свободно»`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
@@ -56,7 +56,9 @@ for (const ph of PHONES) {
     const titles = await page.$$eval('.mg-page .mg-title', (hs) => hs.map((h) => h.textContent));
     assert.deepEqual(titles.slice(0, 3), ['Действием', 'Бонусным действием', 'Реакцией']);
     assert.ok(titles.includes('Предметы'));
-    assert.equal(titles[titles.length - 1], 'Особенности', 'умения без кнопки — последним листом');
+    // особенности — на листе «Свободно» (по смыслу то же), отдельного листа нет
+    assert.ok(!titles.includes('Особенности'));
+    assert.ok(await page.locator('.mg-page:has(.mg-title:text-is("Без траты действия")) .mg-ft').count() > 0, 'особенности на листе «Свободно»');
     assert.deepEqual(await overflow(page), []);
     // Щит — реакция, Туманный шаг — бонусное
     assert.equal(await page.locator('.mg-page:has(.mg-title:text-is("Реакцией")) .mg-sp[data-spell="shield"]').count(), 1);
@@ -132,7 +134,79 @@ for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
     assert.ok(dense < n, `плотно листов меньше: ${dense} из ${n}`);
     assert.deepEqual(await overflow(page), []);
     assert.equal(await page.evaluate(() => sessionStorage.getItem('magic-layout')), 'dense');
+    // и в «Плотно» закладки видны и закрепляются
+    assert.equal(await page.locator('.mg-tab').count(), dense);
+    await page.locator('.mg-tab').nth(1).tap();
+    await page.waitForTimeout(700);
+    await page.locator('.mg-tab').nth(1).tap();
+    assert.equal(await page.locator('.mg-tab.is-pin').count(), 1);
     assert.deepEqual(errors, []);
     await ctx.close();
   });
 }
+
+test('умения и магия: «Плотно» у чародея — два листа, закладки видны и закрепляются', async () => {
+  const ph = PHONES[1];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.addInitScript(() => sessionStorage.setItem('magic-layout', 'dense'));
+  await page.goto(server.appUrl + 'stand/sheet/?tab=char');
+  await waitReady(page);
+  await openMagic(page, ph.options.viewport?.width || 360);
+  const n = await page.locator('.mg-page').count();
+  assert.ok(n >= 2, `листов ${n}`);
+  assert.equal(await page.locator('.mg-tab').count(), n);
+  await page.locator('.mg-tab').nth(n - 1).tap();
+  await page.waitForTimeout(700);
+  await page.locator('.mg-tab').nth(n - 1).tap();
+  assert.equal(await page.locator('.mg-tab.is-pin').count(), 1);
+  await swipe(page, 60, 300);
+  await page.waitForTimeout(400);
+  await openMagic(page, ph.options.viewport?.width || 360);
+  assert.equal(await pageNow(page), n - 1, 'открылась на закреплённой');
+  await page.screenshot({ path: join(OUT_DIR, `magic-dense-${ph.file}.png`) });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('умения и магия в облике зверя: заклинаний нет, особенности зверя есть, вышла из облика — всё вернулось', async () => {
+  const ph = PHONES[1];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?hero=druid&tab=fight');
+  await waitReady(page);
+  const w = ph.options.viewport?.width || 360;
+  await openMagic(page, w);
+  const spellsBefore = await page.locator('.mg-sp').count();
+  assert.ok(spellsBefore > 0, 'у друида есть заклинания');
+  await swipe(page, 60, 300);
+  await page.waitForTimeout(400);
+  await page.click('.fm-go');
+  await page.fill('.gr-find', 'медведь');
+  await page.click('.fm-c[data-creature="black-bear"]');
+  await page.click('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await openMagic(page, w);
+  assert.equal(await page.locator('.mg-sp').count(), 0, 'в Диком облике заклинания не накладываются');
+  assert.equal(await page.locator('.mg-bk').count(), 0);
+  assert.match(String(await page.locator('.mg-page').first().locator('.mg-note').textContent()), /В облике: Чёрный медведь\. Заклинания вернутся/);
+  assert.ok(await page.locator('.mg-ft.is-beast').count() > 0, 'особенности зверя');
+  // умения класса остаются (Дикий облик сам — умение друида)
+  assert.ok(await page.locator('.mg-act, .mg-chip').count() > 0);
+  assert.deepEqual(await overflow(page), []);
+  await page.screenshot({ path: join(OUT_DIR, `magic-form-${ph.file}.png`) });
+  await swipe(page, 60, 300);
+  await page.waitForTimeout(400);
+  // вернуть свой облик — заклинания снова на месте
+  await page.click('.fm-row');
+  await page.locator('.drawer-layer.is-open').waitFor();
+  await page.click('.drawer .go:has-text("Вернуть свой облик")');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await openMagic(page, w);
+  assert.equal(await page.locator('.mg-sp').count(), spellsBefore);
+  assert.equal(await page.locator('.mg-ft.is-beast').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

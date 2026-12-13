@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/magic.js
 import { el, btn, say, sayMarked } from './tabs/parts.js';
+import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign } from './tabs/fight.js';
 import { featTexts, featText, optionTexts } from '../../texts/ru/features/index.js';
@@ -8,7 +9,7 @@ import { nameOf, itemSheet } from './tabs/bag.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 export const LAYOUTS = [
-    { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно», «Вне боя», потом предметы, книга и особенности. Удобно в бою: сразу видно, на что хватит хода.' },
+    { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно» (там же особенности), «Вне боя», потом предметы и книга. Удобно в бою: сразу видно, на что хватит хода.' },
     { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид со своего листа. Закладки у всех героев одинаковые.' },
     { id: 'dense', n: 'Плотно', s: 'Те же виды подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
 ];
@@ -42,7 +43,7 @@ function pips(left, max, kind = 'pip-stone') {
     return box;
 }
 export function magicOf(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const s = ctx.sheet;
     const rules = ctx.rules;
     const acts = (s.acts || []);
@@ -91,11 +92,30 @@ export function magicOf(ctx) {
     book.sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
     const srcIds = new Set(acts.map((a) => { var _a; return (_a = a.src) === null || _a === void 0 ? void 0 : _a.id; }));
     const feats = (s.feats || []).filter((f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
-    return {
+    const out = {
         pools: [...pools.values()], solo, items: [...items.values()], book, feats,
         spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
         slots: (s.slots || []).filter((x) => x.max > 0), pact: s.pact,
+        form: null,
     };
+    const f = formNow(ctx);
+    if (!f)
+        return out;
+    const poly = ((_j = (_h = rules.spells.get(f.via)) === null || _h === void 0 ? void 0 : _h.form) === null || _j === void 0 ? void 0 : _j.kind) === 'poly';
+    out.form = { n: f.n, poly, cast: !!((_k = s.flags) === null || _k === void 0 ? void 0 : _k.castForm) && !poly };
+    if (!out.form.cast) {
+        out.spells = [];
+        out.book = [];
+    }
+    if (poly) {
+        out.pools = [];
+        out.solo = [];
+        out.feats = [];
+        out.items = [];
+    }
+    const beast = (((_l = rules.creatures.get(f.id)) === null || _l === void 0 ? void 0 : _l.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
+    out.feats = [...beast, ...out.feats];
+    return out;
 }
 function byKind(ctx, m) {
     const out = [];
@@ -124,20 +144,21 @@ function byCost(ctx, m) {
     for (const c of ['action', 'bonus', 'reaction', 'free', 'long']) {
         const sp = m.spells.filter((x) => spellCost(x.rec) === c);
         const ac = allActs.filter((a) => (a.cost || 'free') === c);
-        if (!sp.length && !ac.length)
+        const feats = c === 'free' ? m.feats : [];
+        if (!sp.length && !ac.length && !feats.length)
             continue;
         const groups = [];
         if (ac.length)
-            groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
+            groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: c === 'free' && feats.length ? 'mg-two mg-acts2' : 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
         groups.push(...circleGroups(ctx, m, sp));
+        if (feats.length)
+            groups.push({ head: () => el('div', 'mg-ch', 'Особенности — работают сами'), grid: 'mg-chips', tiles: feats.map((f) => featChip(ctx, f)) });
         out.push({ key: c, title: T[c], tab: TAB[c], kind: 'cost', groups });
     }
     if (m.items.length)
         out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
     if (m.book.length)
         out.push(bookSection(ctx, m));
-    if (m.feats.length)
-        out.push(featSection(ctx, m));
     return out;
 }
 function featSection(ctx, m) {
@@ -296,7 +317,7 @@ function itemCard(ctx, x) {
 function featChip(ctx, f) {
     const b = btn('mg-ft', () => {
         const t = featText(f.id, f.from) || featTexts[f.id] || optionTexts[f.id];
-        ctx.drawer.show({ title: f.n, sub: 'работает само', body: (box) => { if (t === null || t === void 0 ? void 0 : t.f)
+        ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : 'работает само', body: (box) => { if (t === null || t === void 0 ? void 0 : t.f)
                 sayMarked(box, t.f);
             else if (t === null || t === void 0 ? void 0 : t.s)
                 sayMarked(box, t.s);
@@ -304,6 +325,8 @@ function featChip(ctx, f) {
                 say(box, f.note || 'Описание появится позже.'); } });
     });
     b.dataset.feat = f.id;
+    if (f.beast)
+        b.classList.add('is-beast');
     b.textContent = f.n;
     return b;
 }
@@ -398,6 +421,10 @@ export function mountMagic(app, ctx, opt = {}) {
         const lay = opt.variant || layoutOf();
         const secs = lay === 'cost' ? byCost(ctx, m) : byKind(ctx, m);
         const dense = lay === 'dense';
+        if (m.form && secs[0]) {
+            const back = m.form.poly ? 'Свои умения и заклинания вернутся вместе с твоим обликом.' : m.form.cast ? '' : 'Заклинания вернутся вместе с твоим обликом.';
+            secs[0].note = [`В облике: ${m.form.n}.`, back, secs[0].note || ''].filter(Boolean).join(' ');
+        }
         panel.dataset.layout = lay;
         body.replaceChildren();
         const made = [];
@@ -503,8 +530,9 @@ export function mountMagic(app, ctx, opt = {}) {
         }
         pages = made;
         tabs.replaceChildren();
-        panel.classList.toggle('has-tabs', pages.length >= 3);
-        if (pages.length >= 3) {
+        const withTabs = pages.length >= (dense ? 2 : 3);
+        panel.classList.toggle('has-tabs', withTabs);
+        if (withTabs) {
             pages.forEach((p, i) => {
                 const t = btn('mg-tab', () => {
                     if (i !== cur) {

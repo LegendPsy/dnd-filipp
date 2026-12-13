@@ -280,7 +280,9 @@ export function mountSide(app, ctx) {
     }
 
     // усиления бросков: свой вид; «сейчас» — кнопкой, «после провала» — пунктиром, предложат себя сами под броском
-    const acts = rollActs(ctx.rules, s);
+    // Превращение и Истинный полиморф: свои умения уходят до возвращения облика
+    const poly = !!f && ctx.rules.spells.get(f.via)?.form?.kind === 'poly';
+    const acts = poly ? [] : rollActs(ctx.rules, s);
     if (acts.length) {
       const boost = el('section', 'side-boost');
       const hd = el('div', 'side-bh');
