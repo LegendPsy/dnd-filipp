@@ -63,19 +63,20 @@ for (const phone of PHONES) {
     const errors = watchErrors(page);
     await page.goto(url);
     assert.equal(await waitReady(page), '1');
-    await page.waitForSelector('.ch-party .ch-party-v:not(:text("открыть"))');
     assert.deepEqual(await overflow(page), []);
     const tabs = await page.$$eval('.tab:not([hidden])', (els) => els.map((e) => e.getAttribute('aria-label'))); // «Поле боя» — только в бою
-    assert.deepEqual(tabs, ['Персонаж', 'Отыгрыш', 'Бой', 'Предметы', 'Экипировка']); // «Призванные» — только когда кто-то призван
+    assert.deepEqual(tabs, ['Персонаж', 'Отыгрыш', 'Бой', 'Предметы', 'Экипировка', 'Партия']); // «Призванные» — только когда кто-то призван
     const bar = await page.$eval('.tabbar', (e) => e.getBoundingClientRect().bottom);
     assert.ok(bar >= (await page.evaluate(() => innerHeight)) - 1, 'вкладки внизу экрана');
     // бросков на «Персонаже» нет: они в левой шторке
     assert.equal(await page.$$eval('.ab, .ab-skl', (e) => e.length), 0);
     assert.deepEqual(await quiet(page), QUIET);
-    assert.equal(await page.textContent('.ch-profs [data-prof="Языки"] .ch-pr-v'), 'Общий, Инфернальный');
+    // перечни — каждое значение отдельной меткой, а не сплошной строкой через запятую (Алексей 2026-12-13)
+    assert.deepEqual(await page.$$eval('.ch-profs [data-prof="Языки"] .val', (e) => e.map((x) => x.textContent)), ['Общий', 'Инфернальный']);
+    assert.deepEqual(await page.$$eval('.ch-profs [data-prof="Оружие"] .val', (e) => e.map((x) => x.textContent)), ['Боевой посох', 'Дротик', 'Кинжал', 'Арбалет, лёгкий', 'Праща']);
+    assert.equal(await page.textContent('.ch-profs [data-prof="Языки"] .vals'), 'Общий, Инфернальный', 'вслух читается через запятую');
+    assert.equal(await page.locator('.ch-party').count(), 0, '«Партия» — своя вкладка, полосы на «Персонаже» нет');
     assert.equal(await page.textContent('.res-b[data-res="hd6"] .res-n'), 'Кости хитов к6');
-    // полоса «Партии»: соратники с хитами, без себя, и казна
-    assert.equal(await page.textContent('.ch-party-v'), 'Ночные странники · Ивеля 21/38, Брун 44/44, Тиса 0/27 · казна 137 зм');
     await page.screenshot({ path: join(OUT_DIR, `sheet-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -98,7 +99,7 @@ test('лист: широкий экран — вкладки сверху с п�
   await ctx.close();
 });
 
-test('лист: число сначала объясняет, партия открывается полосой, состояние меняет лист', async () => {
+test('лист: число сначала объясняет, «Партия» — вкладка внизу, состояние меняет лист', async () => {
   const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
   const ctx = await browser.newContext(phone.options);
   const page = await ctx.newPage();
@@ -121,13 +122,14 @@ test('лист: число сначала объясняет, партия от�
   await page.tap('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 
-  // полоса «Партии» открывает «Партию»
-  await page.tap('.ch-party');
-  await page.locator('.party-layer.is-open').waitFor();
-  await page.locator('.party-m').first().waitFor();
-  assert.equal(await page.locator('.party-m').count(), 4);
-  await page.tap('.party-dim', { position: { x: 5, y: 300 } });
-  await page.locator('.party-layer').waitFor({ state: 'hidden' });
+  // вкладка «Партия» внизу: соратники с хитами, казна, запасы; прокрутка только вверх-вниз
+  await page.tap('.tab[data-tab="party"]');
+  await page.locator('.party-tab .party-m').first().waitFor();
+  assert.equal(await page.locator('.party-tab .party-m').count(), 4);
+  assert.match(String(await page.textContent('.party-tab')), /Общая казна/);
+  assert.equal(await page.locator('.party-tab').evaluate((e) => e.scrollWidth <= e.clientWidth + 1), true);
+  await page.tap('.tab[data-tab="char"]');
+  await page.waitForSelector('.ch-profs');
 
   // Состояние одним нажатием: Парализованный → скорость 0 и строка состояний его показывает
   await page.tap('.cond-all');

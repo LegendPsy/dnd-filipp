@@ -6,7 +6,7 @@
 import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceTexts } from '../../../texts/ru/races/index.js';
-import { el, btn, say, sayMarked, fitLabels, heroPic } from './parts.js';
+import { el, btn, say, sayMarked, vals, fitLabels, heroPic } from './parts.js';
 
 /** Мировоззрение простыми словами: как герой обычно поступает (свои слова по правилам 2014). */
 const ALIGN_WHY = /** @type {Record<string, string>} */ ({
@@ -89,7 +89,7 @@ export function mountTalk(pane, ctx) {
     title: 'Языки', sub: langs.join(', '),
     body: (x) => say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».'),
   }));
-  lg.append(el('span', 'rp-btn-n', 'Языки'), el('span', 'rp-btn-v', langs.join(', ')));
+  lg.append(el('span', 'rp-btn-n', 'Языки'), vals('rp-btn-v', langs));
   two.append(lie, lg);
   box.append(two);
 

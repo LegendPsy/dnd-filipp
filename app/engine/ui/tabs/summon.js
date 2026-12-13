@@ -8,7 +8,7 @@ import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE } from '..
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
 import { signed, roman, spellFacts } from '../words.js';
-import { el, btn, say, sayMarked } from './parts.js';
+import { el, btn, say, sayMarked, vals } from './parts.js';
 import { dice } from './bag.js';
 import {
   fightHead, fitBlocks, askNeed, askThen, noLine, modeRow, costSign, costOpen, castButtons, numField,
@@ -591,6 +591,8 @@ function infoPart(ctx, box, x) {
   const facts = el('dl', 'tk-facts');
   /** @param {string} k @param {string} v */
   const fact = (k, v) => { if (v) facts.append(el('dt', '', k), el('dd', '', v)); };
+  /** Перечень: каждое значение отдельной меткой. @param {string} k @param {string[]} v */
+  const factList = (k, v) => { if (v.length) { const dd = el('dd', ''); dd.append(vals('', v)); facts.append(el('dt', '', k), dd); } };
   fact('Существо', s.made ? `${SIZES[/** @type {keyof typeof SIZES} */ (s.size)] || ''} создание заклинания`.trim()
     : [SIZES[/** @type {keyof typeof SIZES} */ (s.size)], (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
   if (s.ctrl) fact('Власть', `ещё ${leftWord(s.ctrl)}; чтобы продлить, наложите заклинание снова до конца срока`);
@@ -601,9 +603,9 @@ function infoPart(ctx, box, x) {
   fact('Ход', cap(TURN_WORDS[s.turn] || ''));
   fact('Приказ', cap(ORDER_WORDS[s.order] || ''));
   fact('Защита', cap(resWords(s)));
-  if (s.cimm.length) fact('Не бывает', s.cimm.map((/** @type {string} */ k) => (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)] || k).toLowerCase()).join(', '));
+  factList('Не бывает', s.cimm.map((/** @type {string} */ k) => (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)] || k).toLowerCase()));
   fact('Чувства', Object.entries(s.senses || {}).map(([k, v]) => (k === 'pp' ? `пассивное Восприятие ${v}` : `${SENSE_WORDS[k] || k} ${v} футов`)).join(', '));
-  fact('Языки', (s.langs || []).map((/** @type {string} */ l) => LANGS[/** @type {keyof typeof LANGS} */ (l)] || l).join(', '));
+  factList('Языки', (s.langs || []).map((/** @type {string} */ l) => LANGS[/** @type {keyof typeof LANGS} */ (l)] || l));
   box.append(facts);
   const ab = el('div', 'sm-abs');
   for (const [k, n] of [['str', 'Сил'], ['dex', 'Лов'], ['con', 'Тел'], ['int', 'Инт'], ['wis', 'Мдр'], ['cha', 'Хар']]) {

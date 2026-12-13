@@ -18,8 +18,10 @@
   padding: calc(var(--safe-t) + 12px) calc(var(--safe-r) + 12px) calc(var(--safe-b) + 16px) 6px;
   display: flex; flex-direction: column; gap: 10px;
 }
-.party.is-busy .party-body button { pointer-events: none; }
-.party.is-busy .party-body { opacity: .85; }
+.party.is-busy .party-body button, .party-body.is-busy button { pointer-events: none; }
+.party.is-busy .party-body, .party-body.is-busy { opacity: .85; }
+/* вкладка «Партия» внизу листа (2026-12-13): то же содержимое на весь экран вкладки, прокрутка только вверх-вниз */
+.party-tab { flex: 1; min-height: 0; height: 100%; padding: calc(var(--safe-t) + 10px) calc(var(--safe-r) + 12px) 12px calc(var(--safe-l) + 12px); }
 
 .party-head { display: flex; align-items: center; gap: 10px; }
 .party-t { flex: 1; min-width: 0; }
