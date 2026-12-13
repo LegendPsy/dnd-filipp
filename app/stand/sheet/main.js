@@ -35,7 +35,7 @@ const hero = HEROES[q.get('hero') || ''] || (q.get('hero') === 'bigwiz' ? bigWiz
 /** Волшебник с огромной книгой (правая шторка, проба 2026-12-12): все заклинания волшебника 1–2 круга переписаны
  * из свитков, палочка с зарядами, сапоги, зелья. */
 function bigWizard() {
-  const h = structuredClone(WIZARD);
+  const h = /** @type {any} */ (structuredClone(WIZARD));
   const all = [...rules2014().spells].filter((x) => x.lists?.includes('wizard') && x.lvl >= 1 && x.lvl <= 2).map((x) => x.id);
   h.state = { ...h.state, book: { wizard: all }, prep: { wizard: ['shield', 'magic-missile', 'mage-armor', 'misty-step', 'detect-magic', 'find-familiar'] } };
   h.bag.items.push({ uid: 'w1', id: 'wand-of-magic-missiles', eq: 'main' }, { uid: 'w2', id: 'boots-of-speed', eq: 'feet', att: true }, { uid: 'w3', id: 'potion-of-healing', n: 2 });

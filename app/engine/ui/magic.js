@@ -1,6 +1,6 @@
 // @ts-check
 // Правая шторка «Умения и магия» (Алексей 2026-12-12): всё, что герой может применить, — заклинания, умения класса,
-// расы и черт с их запасами, способности и заряды вещей; в конце особенности без кнопки (каждому умению один дом).
+// расы и черт с их запасами, способности и заряды вещей. Умения без кнопки (тёмное зрение и подобное) сюда не идут.
 // Свайп влево открывает, вправо закрывает (жест общий: swipe.js).
 //
 // Система универсальная: любой класс раскладывается одними и теми же разделами, у каждого раздела свой вид:
@@ -9,22 +9,41 @@
 //   «Заклинания»   — по кругам: шапка круга с ячейками-ромбами, плитки заклинаний в две колонки;
 //   «Книга»        — то, что записано в книге, но не подготовлено: строки, ритуалы видно сразу;
 //   «Предметы»     — вещь и её способности, заряды камешками;
-//   «Особенности»  — умения без кнопки, именами; нажатие показывает, что они дают.
 // Раздел не влез на экран — продолжается на следующем листе. Листы листаются одним движением (прилипание прокрутки),
 // от трёх листов справа встают закладки, как в тетради: нажатие — перейти; нажатие по открытой — закрепить
 // (шторка потом открывается на ней), ещё раз — снять.
-// Вариант раскладки (проба для Алексея): 'kind' — по видам, каждый с нового листа (А); 'dense' — по видам подряд,
-// меньше листов (В); 'cost' — по цене хода (Б).
+// Раскладку игрок выбирает сам шестерёнкой слева вверху (Алексей 2026-12-13): 'cost' — по цене хода (как платишь
+// в бою; по умолчанию), 'kind' — по видам, каждый с нового листа, 'dense' — по видам подряд, меньше листов.
+// Выбор помнит телефон (kv 'magic-layout').
 
 import { el, btn, say, sayMarked } from './tabs/parts.js';
-import { roman, plural, spellFacts } from './words.js';
-import { openPinned, actLabel, costSign, COST_WORDS } from './tabs/fight.js';
+import { roman, spellFacts } from './words.js';
+import { openPinned, actLabel, costSign } from './tabs/fight.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
-import { featTexts, featText, optionTexts } from '../../texts/ru/features/index.js';
 
-/** Умения «выбора при росте» — сами ничего не делают, их суть уже разложена по другим умениям. */
-const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
+/** Раскладки на выбор: как называются и что дают. */
+export const LAYOUTS = [
+  { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно», «Вне боя», потом предметы и книга. Удобно в бою: сразу видно, на что хватит хода.' },
+  { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы — каждый вид со своего листа. Закладки у всех героев одинаковые.' },
+  { id: 'dense', n: 'Плотно', s: 'Те же виды подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
+];
+const LAYOUT_KEY = 'magic-layout';
+
+/** Значок шестерёнки (настройка). */
+function gearIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'mg-gear-ic');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('fill', 'currentColor');
+  path.setAttribute('fill-rule', 'evenodd');
+  path.setAttribute('d', 'M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z');
+  svg.append(path);
+  return svg;
+}
 
 /** Цена заклинания по времени наложения: действие, бонусное, реакция; дольше — «вне боя». @param {any} rec */
 const spellCost = (rec) => (['action', 'bonus', 'reaction'].includes(rec.time) ? rec.time : 'long');
@@ -97,10 +116,8 @@ export function magicOf(ctx) {
     }
   }
   book.sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
-  const srcIds = new Set(acts.map((a) => a.src?.id));
-  const feats = (s.feats || []).filter((/** @type {any} */ f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
   return {
-    pools: [...pools.values()], solo, items: [...items.values()], feats, book,
+    pools: [...pools.values()], solo, items: [...items.values()], book,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
     slots: (s.slots || []).filter((/** @type {any} */ x) => x.max > 0), pact: s.pact,
   };
@@ -123,7 +140,6 @@ function byKind(ctx, m) {
   if (m.spells.length) out.push({ key: 'spells', title: 'Заклинания', tab: 'Заклинания', kind: 'spells', groups: circleGroups(ctx, m, m.spells) });
   if (m.book.length) out.push(bookSection(ctx, m));
   if (m.items.length) out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
-  if (m.feats.length) out.push({ key: 'feats', title: 'Особенности', tab: 'Особенности', kind: 'feats', note: 'Работают сами, без кнопки.', groups: [{ grid: 'mg-chips', tiles: m.feats.map((f) => featChip(ctx, f)) }] });
   return out;
 }
 
@@ -133,19 +149,20 @@ function byCost(ctx, m) {
   const out = [];
   const T = /** @type {Record<string, string>} */ ({ action: 'Действием', bonus: 'Бонусным действием', reaction: 'Реакцией', free: 'Без траты действия', long: 'Вне боя' });
   const TAB = /** @type {Record<string, string>} */ ({ action: 'Действие', bonus: 'Бонусное', reaction: 'Реакция', free: 'Свободно', long: 'Вне боя' });
-  const allActs = [...m.solo, ...m.pools.flatMap((p) => p.acts.map((x) => x.a)), ...m.items.flatMap((x) => x.acts)];
+  // вещи — свой лист (Алексей 2026-12-13: действие, бонусное, реакция, предметы)
+  const allActs = [...m.solo, ...m.pools.flatMap((p) => p.acts.map((x) => x.a))];
   for (const c of ['action', 'bonus', 'reaction', 'free', 'long']) {
     const sp = m.spells.filter((x) => spellCost(x.rec) === c);
     const ac = allActs.filter((a) => (a.cost || 'free') === c);
     if (!sp.length && !ac.length) continue;
     /** @type {Group[]} */
     const groups = [];
-    if (ac.length) groups.push({ head: () => el('div', 'mg-ch', 'Умения и вещи'), grid: 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
+    if (ac.length) groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
     groups.push(...circleGroups(ctx, m, sp));
     out.push({ key: c, title: T[c], tab: TAB[c], kind: 'cost', groups });
   }
+  if (m.items.length) out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
   if (m.book.length) out.push(bookSection(ctx, m));
-  if (m.feats.length) out.push({ key: 'feats', title: 'Особенности', tab: 'Особенности', kind: 'feats', note: 'Работают сами, без кнопки.', groups: [{ grid: 'mg-chips', tiles: m.feats.map((f) => featChip(ctx, f)) }] });
   return out;
 }
 
@@ -291,20 +308,9 @@ function itemCard(ctx, x) {
   return card;
 }
 
-/** Особенность без кнопки: имя; нажатие — что даёт. @param {any} ctx @param {any} f */
-function featChip(ctx, f) {
-  const b = btn('mg-ft', () => {
-    const t = featText(f.id, f.from) || featTexts[f.id] || optionTexts[f.id];
-    ctx.drawer.show({ title: f.n, sub: 'работает само', body: (box) => { if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else say(box, f.note || 'Описание появится позже.'); } });
-  });
-  b.dataset.feat = f.id;
-  b.textContent = f.n;
-  return b;
-}
-
 /**
  * Подключить шторку. opt.kv — где помнить закреплённую закладку; opt.variant — 'kind' (А) или 'cost' (Б).
- * @param {HTMLElement} app @param {any} ctx @param {{kv?: Storage, variant?: string}} [opt]
+ * @param {HTMLElement} app @param {any} ctx @param {{kv?: {getItem: (k: string) => string | null, setItem: (k: string, v: string) => void, removeItem: (k: string) => void}, variant?: string}} [opt]
  */
 export function mountMagic(app, ctx, opt = {}) {
   const kv = opt.kv || sessionStorage;
@@ -315,9 +321,31 @@ export function mountMagic(app, ctx, opt = {}) {
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Умения и магия');
   const body = el('div', 'mg-body');
+  const layoutOf = () => { const v = kv.getItem(LAYOUT_KEY); return LAYOUTS.some((x) => x.id === v) ? /** @type {string} */ (v) : 'cost'; };
+  // шестерёнка слева вверху: как разложить листы
+  const gear = btn('mg-gear', () => ctx.drawer.show({
+    title: 'Как разложить листы', sub: 'можно поменять в любой момент',
+    body: (box) => {
+      const list = el('div', 'mg-lays');
+      for (const l of LAYOUTS) {
+        const b = btn('mg-lay' + (l.id === layoutOf() ? ' is-on' : ''), () => {
+          kv.setItem(LAYOUT_KEY, l.id);
+          ctx.drawer.hide();
+          build();
+          go(Math.max(0, pages.findIndex((p) => p.key === kv.getItem(pinKey()))), false);
+        });
+        b.dataset.layout = l.id;
+        b.append(el('b', '', l.n), el('span', '', l.s));
+        list.append(b);
+      }
+      box.append(list);
+    },
+  }));
+  gear.setAttribute('aria-label', 'Как разложить листы');
+  gear.append(gearIcon());
   const tabs = el('nav', 'mg-tabs');
   tabs.setAttribute('aria-label', 'Листы');
-  panel.append(el('i', 'mg-spine'), body, tabs);
+  panel.append(el('i', 'mg-spine'), body, tabs, gear);
   layer.append(dim, panel);
   app.append(layer);
   const pinKey = () => `magic-pin:${ctx.hero.id || 'hero'}`;
@@ -367,8 +395,10 @@ export function mountMagic(app, ctx, opt = {}) {
   /** Разложить разделы по листам высотой в экран: не влезло — продолжение на следующем. */
   function build() {
     const m = magicOf(ctx);
-    const secs = opt.variant === 'cost' ? byCost(ctx, m) : byKind(ctx, m);
-    const dense = opt.variant === 'dense';
+    const lay = opt.variant || layoutOf();
+    const secs = lay === 'cost' ? byCost(ctx, m) : byKind(ctx, m);
+    const dense = lay === 'dense';
+    panel.dataset.layout = lay;
     body.replaceChildren();
     /** @type {Array<{key: string, tab: string, el: HTMLElement, parts: string[]}>} */
     const made = [];
@@ -496,7 +526,7 @@ export function mountMagic(app, ctx, opt = {}) {
     const ts = /** @type {HTMLElement[]} */ ([...tabs.querySelectorAll('.mg-tab')]);
     const cs = getComputedStyle(tabs);
     const room = tabs.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 3 * (ts.length - 1);
-    const num = 28; // номер и поля
+    const num = 34; // номер и поля (= min-height закладки)
     const need = ts.map((t) => num + /** @type {HTMLElement} */ (t.querySelector('.mg-tab-t')).offsetHeight + 6);
     const hide = new Set();
     const total = () => need.reduce((a, n, i) => a + (hide.has(i) ? num : n), 0);

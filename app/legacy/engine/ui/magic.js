@@ -1,0 +1,538 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/magic.js
+import { el, btn, say, sayMarked } from './tabs/parts.js';
+import { roman, spellFacts } from './words.js';
+import { openPinned, actLabel, costSign } from './tabs/fight.js';
+import { nameOf, itemSheet } from './tabs/bag.js';
+import { spellTexts } from '../../texts/ru/spells/index.js';
+export const LAYOUTS = [
+    { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно», «Вне боя», потом предметы и книга. Удобно в бою: сразу видно, на что хватит хода.' },
+    { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы — каждый вид со своего листа. Закладки у всех героев одинаковые.' },
+    { id: 'dense', n: 'Плотно', s: 'Те же виды подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
+];
+const LAYOUT_KEY = 'magic-layout';
+function gearIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'mg-gear-ic');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('fill', 'currentColor');
+    path.setAttribute('fill-rule', 'evenodd');
+    path.setAttribute('d', 'M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z');
+    svg.append(path);
+    return svg;
+}
+const spellCost = (rec) => (['action', 'bonus', 'reaction'].includes(rec.time) ? rec.time : 'long');
+function pips(left, max, kind = 'pip-stone') {
+    const box = el('span', 'mg-pips');
+    if (max > 10) {
+        box.append(el('b', 'mg-num', `${left}`), el('span', 'mg-of', ` из ${max}`));
+        return box;
+    }
+    for (let i = 0; i < max; i++) {
+        const p = el('i', `pip ${kind}`);
+        if (i >= left)
+            p.classList.add('is-spent');
+        box.append(p);
+    }
+    return box;
+}
+export function magicOf(ctx) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const s = ctx.sheet;
+    const rules = ctx.rules;
+    const acts = (s.acts || []);
+    const own = new Set(acts.map((a) => a.res || a.id));
+    const spellRes = new Set((s.spells || []).map((x) => x.res).filter(Boolean));
+    const pools = new Map();
+    for (const [id, r] of Object.entries(s.res || {})) {
+        if (own.has(id) || spellRes.has(id))
+            continue;
+        pools.set(id, { id, n: r.n || ((_a = r.src) === null || _a === void 0 ? void 0 : _a.n) || id, left: r.left, max: r.max, acts: [], src: (_b = r.src) === null || _b === void 0 ? void 0 : _b.id });
+    }
+    const solo = [];
+    const items = new Map();
+    for (const a of acts) {
+        if (((_c = a.src) === null || _c === void 0 ? void 0 : _c.kind) === 'item') {
+            const uid = a.item || a.src.uid;
+            const it = (((_d = ctx.hero.bag) === null || _d === void 0 ? void 0 : _d.items) || []).find((x) => x.uid === uid);
+            if (!items.has(uid))
+                items.set(uid, { uid, n: it ? nameOf(ctx, it) : a.src.n, acts: [], ch: (_e = s.charges) === null || _e === void 0 ? void 0 : _e[uid] });
+            (_f = items.get(uid)) === null || _f === void 0 ? void 0 : _f.acts.push(a);
+            continue;
+        }
+        const pay = (a.pay || []).find((p) => p.res && pools.has(p.res));
+        const kin = [...pools.values()].find((p) => { var _a; return p.src && p.src === ((_a = a.src) === null || _a === void 0 ? void 0 : _a.id); });
+        if (pay)
+            (_g = pools.get(pay.res)) === null || _g === void 0 ? void 0 : _g.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null });
+        else if (kin)
+            kin.acts.push({ a, price: null });
+        else
+            solo.push(a);
+    }
+    const spells = new Map();
+    for (const sp of s.spells || []) {
+        const rec = rules.spells.get(sp.id);
+        if (rec && !spells.has(sp.id))
+            spells.set(sp.id, { rec, sp });
+    }
+    const book = [];
+    for (const [cls, list] of Object.entries(s.book || {})) {
+        for (const id of (list)) {
+            const rec = rules.spells.get(id);
+            if (rec && !spells.has(id) && !book.some((b) => b.rec.id === id))
+                book.push({ rec, cls });
+        }
+    }
+    book.sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
+    return {
+        pools: [...pools.values()], solo, items: [...items.values()], book,
+        spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
+        slots: (s.slots || []).filter((x) => x.max > 0), pact: s.pact,
+    };
+}
+function byKind(ctx, m) {
+    const out = [];
+    const actGroups = [];
+    for (const p of m.pools)
+        actGroups.push({ grid: 'mg-one', tiles: [poolCard(ctx, p)] });
+    if (m.solo.length)
+        actGroups.push({ grid: 'mg-one', tiles: m.solo.map((a) => actRow(ctx, a)) });
+    if (actGroups.length)
+        out.push({ key: 'acts', title: 'Умения', tab: 'Умения', kind: 'acts', groups: actGroups });
+    if (m.spells.length)
+        out.push({ key: 'spells', title: 'Заклинания', tab: 'Заклинания', kind: 'spells', groups: circleGroups(ctx, m, m.spells) });
+    if (m.book.length)
+        out.push(bookSection(ctx, m));
+    if (m.items.length)
+        out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
+    return out;
+}
+function byCost(ctx, m) {
+    const out = [];
+    const T = ({ action: 'Действием', bonus: 'Бонусным действием', reaction: 'Реакцией', free: 'Без траты действия', long: 'Вне боя' });
+    const TAB = ({ action: 'Действие', bonus: 'Бонусное', reaction: 'Реакция', free: 'Свободно', long: 'Вне боя' });
+    const allActs = [...m.solo, ...m.pools.flatMap((p) => p.acts.map((x) => x.a))];
+    for (const c of ['action', 'bonus', 'reaction', 'free', 'long']) {
+        const sp = m.spells.filter((x) => spellCost(x.rec) === c);
+        const ac = allActs.filter((a) => (a.cost || 'free') === c);
+        if (!sp.length && !ac.length)
+            continue;
+        const groups = [];
+        if (ac.length)
+            groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
+        groups.push(...circleGroups(ctx, m, sp));
+        out.push({ key: c, title: T[c], tab: TAB[c], kind: 'cost', groups });
+    }
+    if (m.items.length)
+        out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
+    if (m.book.length)
+        out.push(bookSection(ctx, m));
+    return out;
+}
+function bookSection(ctx, m) {
+    const groups = [];
+    for (const lvl of [...new Set(m.book.map((b) => b.rec.lvl))]) {
+        groups.push({
+            head: () => el('div', 'mg-ch mg-ch-book', `${roman(lvl)} круг`),
+            grid: 'mg-two', tab: roman(lvl),
+            tiles: m.book.filter((b) => b.rec.lvl === lvl).map((b) => bookRow(ctx, b)),
+        });
+    }
+    return { key: 'book', title: 'Книга заклинаний', tab: 'Книга', kind: 'book', groups, note: `Записаны, но не подготовлены: ${m.book.length}. Ритуалы можно наложить прямо из книги.` };
+}
+function circleGroups(ctx, m, list) {
+    const groups = [];
+    for (const lvl of [...new Set(list.map((x) => x.rec.lvl))]) {
+        const slot = m.slots.find((x) => x.lvl === lvl);
+        groups.push({
+            head: () => {
+                var _a;
+                const h = el('div', 'mg-ch');
+                h.append(el('span', '', lvl ? `${roman(lvl)} круг` : 'Заговоры'));
+                if (lvl && slot)
+                    h.append(pips(slot.left, slot.max, 'pip-gem'));
+                else if (lvl && ((_a = m.pact) === null || _a === void 0 ? void 0 : _a.max))
+                    h.append(pips(m.pact.left, m.pact.max, 'pip-gem'));
+                else if (!lvl)
+                    h.append(el('small', '', 'без ячеек'));
+                return h;
+            },
+            grid: 'mg-two', tab: lvl ? roman(lvl) : 'Заговоры',
+            tiles: list.filter((x) => x.rec.lvl === lvl).map((x) => spellTile(ctx, x)),
+        });
+    }
+    return groups;
+}
+function poolCard(ctx, p) {
+    const card = el('section', 'mg-pool');
+    const h = el('div', 'mg-pool-h');
+    h.append(el('b', '', p.n), pips(p.left, p.max));
+    card.append(h);
+    if (p.acts.length) {
+        const list = el('div', 'mg-pool-acts');
+        for (const { a, price } of p.acts) {
+            const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }));
+            b.dataset.act = a.id;
+            const c = costSign(a.cost);
+            if (c)
+                b.append(c);
+            b.append(el('span', '', actLabel(a)));
+            if (price)
+                b.append(el('em', '', String(price)));
+            list.append(b);
+        }
+        card.append(list);
+    }
+    return card;
+}
+function actRow(ctx, a, from) {
+    var _a, _b, _c;
+    const b = btn('mg-act', () => openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (box) => say(box, a.note || '') }));
+    b.dataset.act = a.id;
+    const c = costSign(a.cost);
+    b.append(c || el('i', 'cost cost-free'));
+    const t = el('span', 'mg-act-t');
+    const item = ((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'item';
+    t.append(el('b', '', item && a.spell ? (((_b = ctx.rules.spells.get(a.spell)) === null || _b === void 0 ? void 0 : _b.n) || actLabel(a)) : actLabel(a)));
+    if (from && item)
+        t.append(el('small', '', a.src.n));
+    b.append(t);
+    const r = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res || a.id];
+    if (r)
+        b.append(pips(r.left, r.max));
+    return b;
+}
+function spellTile(ctx, x) {
+    var _a;
+    const { rec, sp } = x;
+    const b = btn('mg-sp', () => openPinned(ctx, { k: 'spell', id: rec.id }));
+    b.dataset.spell = rec.id;
+    b.append(el('b', 'mg-sp-n', rec.n));
+    const tags = el('span', 'mg-sp-t');
+    const c = costSign(rec.time);
+    if (c)
+        tags.append(c);
+    const words = [];
+    if (rec.conc)
+        words.push('концентрация');
+    if (rec.ritual)
+        words.push('ритуал');
+    if (!c)
+        words.unshift(spellFacts(rec).time || '');
+    tags.append(el('span', '', words.filter(Boolean).join(' · ')));
+    const r = sp.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[sp.res] : null;
+    if (r)
+        tags.append(pips(r.left, r.max));
+    b.append(tags);
+    return b;
+}
+function bookRow(ctx, b, lvl) {
+    const { rec } = b;
+    const row = btn('mg-bk' + (rec.ritual ? ' is-ritual' : ''), () => bookSheet(ctx, rec));
+    row.dataset.spell = rec.id;
+    if (lvl)
+        row.append(el('i', 'mg-bk-l', roman(rec.lvl)));
+    row.append(el('span', '', rec.n));
+    if (rec.ritual)
+        row.append(el('small', '', 'ритуал'));
+    return row;
+}
+function bookSheet(ctx, rec) {
+    const f = spellFacts(rec);
+    const t = spellTexts[rec.id];
+    ctx.drawer.show({
+        title: rec.n, sub: [`${roman(rec.lvl)} круг`, 'в книге, не подготовлено', rec.ritual ? 'ритуал' : ''].filter(Boolean).join(' · '),
+        body: (box) => {
+            const facts = el('dl', 'tk-facts');
+            for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]])
+                if (v)
+                    facts.append(el('dt', '', k), el('dd', '', v));
+            box.append(facts);
+            if (t === null || t === void 0 ? void 0 : t.f)
+                sayMarked(box, t.f);
+            else if (t === null || t === void 0 ? void 0 : t.s)
+                sayMarked(box, t.s);
+            if (t === null || t === void 0 ? void 0 : t.up)
+                sayMarked(box, t.up);
+            say(box, rec.ritual ? 'Можно наложить ритуалом прямо из книги: на 10 минут дольше, ячейка не тратится. Подготовить — после продолжительного отдыха.' : 'Подготовить его можно после продолжительного отдыха.');
+        },
+    });
+}
+function itemCard(ctx, x) {
+    var _a;
+    const card = el('section', 'mg-item');
+    const h = btn('mg-item-h', () => itemSheet(ctx, x.uid));
+    h.append(el('b', '', x.n));
+    if (x.ch)
+        h.append(pips(x.ch.left, x.ch.max, 'pip-gem'));
+    card.append(h);
+    const list = el('div', 'mg-pool-acts');
+    for (const a of x.acts) {
+        const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid));
+        b.dataset.act = a.id;
+        const c = costSign(a.cost);
+        if (c)
+            b.append(c);
+        b.append(el('span', '', a.spell ? (((_a = ctx.rules.spells.get(a.spell)) === null || _a === void 0 ? void 0 : _a.n) || actLabel(a)) : actLabel(a)));
+        list.append(b);
+    }
+    card.append(list);
+    return card;
+}
+export function mountMagic(app, ctx, opt = {}) {
+    const kv = opt.kv || sessionStorage;
+    const layer = el('div', 'mg-layer');
+    layer.hidden = true;
+    const dim = el('div', 'mg-dim');
+    const panel = el('aside', 'mg');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Умения и магия');
+    const body = el('div', 'mg-body');
+    const layoutOf = () => { const v = kv.getItem(LAYOUT_KEY); return LAYOUTS.some((x) => x.id === v) ? (v) : 'cost'; };
+    const gear = btn('mg-gear', () => ctx.drawer.show({
+        title: 'Как разложить листы', sub: 'можно поменять в любой момент',
+        body: (box) => {
+            const list = el('div', 'mg-lays');
+            for (const l of LAYOUTS) {
+                const b = btn('mg-lay' + (l.id === layoutOf() ? ' is-on' : ''), () => {
+                    kv.setItem(LAYOUT_KEY, l.id);
+                    ctx.drawer.hide();
+                    build();
+                    go(Math.max(0, pages.findIndex((p) => p.key === kv.getItem(pinKey()))), false);
+                });
+                b.dataset.layout = l.id;
+                b.append(el('b', '', l.n), el('span', '', l.s));
+                list.append(b);
+            }
+            box.append(list);
+        },
+    }));
+    gear.setAttribute('aria-label', 'Как разложить листы');
+    gear.append(gearIcon());
+    const tabs = el('nav', 'mg-tabs');
+    tabs.setAttribute('aria-label', 'Листы');
+    panel.append(el('i', 'mg-spine'), body, tabs, gear);
+    layer.append(dim, panel);
+    app.append(layer);
+    const pinKey = () => `magic-pin:${ctx.hero.id || 'hero'}`;
+    let open = false;
+    let pages = [];
+    let cur = 0;
+    const close = () => {
+        if (!open)
+            return;
+        open = false;
+        layer.classList.remove('is-open');
+        setTimeout(() => { if (!open)
+            layer.hidden = true; }, 260);
+    };
+    const show = () => {
+        var _a;
+        layer.hidden = false;
+        open = true;
+        build();
+        const pin = kv.getItem(pinKey());
+        const at = pin ? pages.findIndex((p) => p.key === pin) : -1;
+        go(at < 0 ? 0 : at, false);
+        (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => { var _a; if (open) {
+            const k = (_a = pages[cur]) === null || _a === void 0 ? void 0 : _a.key;
+            build();
+            go(Math.max(0, pages.findIndex((p) => p.key === k)), false);
+        } });
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (open)
+            layer.classList.add('is-open'); }));
+    };
+    dim.addEventListener('click', close);
+    addEventListener('resize', () => { if (open)
+        build(); });
+    body.addEventListener('scroll', () => {
+        const i = Math.round(body.scrollTop / Math.max(1, body.clientHeight));
+        if (i !== cur) {
+            cur = i;
+            mark();
+        }
+    }, { passive: true });
+    function go(i, smooth = true) {
+        cur = Math.max(0, Math.min(pages.length - 1, i));
+        body.scrollTo({ top: cur * body.clientHeight, behavior: smooth ? 'smooth' : 'instant' });
+        mark();
+    }
+    function mark() {
+        const pin = kv.getItem(pinKey());
+        tabs.querySelectorAll('.mg-tab').forEach((t, i) => {
+            var _a;
+            t.classList.toggle('is-on', i === cur);
+            t.classList.toggle('is-pin', ((_a = pages[i]) === null || _a === void 0 ? void 0 : _a.key) === pin);
+        });
+    }
+    function build() {
+        const m = magicOf(ctx);
+        const lay = opt.variant || layoutOf();
+        const secs = lay === 'cost' ? byCost(ctx, m) : byKind(ctx, m);
+        const dense = lay === 'dense';
+        panel.dataset.layout = lay;
+        body.replaceChildren();
+        const made = [];
+        if (!secs.length) {
+            const p = el('div', 'mg-page');
+            p.append(el('h2', 'mg-title', 'Умения и магия'), el('p', 'mg-note', 'У героя пока нет заклинаний и умений с кнопкой. Они появятся здесь сами, когда герой их получит.'));
+            body.append(p);
+            made.push({ key: 'none', tab: '', el: p, parts: [] });
+        }
+        for (const sec of secs) {
+            let part = 0;
+            let lvls = [];
+            let names = new Map();
+            const label = () => {
+                var _a, _b;
+                const pg = made[made.length - 1];
+                let t = sec.tab;
+                if (sec.kind === 'spells' && lvls.length)
+                    t = lvls.length > 1 ? `${lvls[0] === 'Заговоры' ? '0' : lvls[0]}–${lvls[lvls.length - 1]}` : lvls[0];
+                if (sec.kind === 'book' && lvls.length) {
+                    const one = names.get(lvls[0]) || [];
+                    t = lvls.length > 1 ? `Книга ${lvls[0]}–${lvls[lvls.length - 1]}` : `${lvls[0]} ${((_a = one[0]) === null || _a === void 0 ? void 0 : _a[0]) || ''}–${((_b = one[one.length - 1]) === null || _b === void 0 ? void 0 : _b[0]) || ''}`;
+                }
+                pg.parts[pg.parts.length - 1] = t;
+                pg.tab = pg.parts[0];
+            };
+            const title = () => {
+                const h = el('div', 'mg-ph');
+                h.append(el('h2', 'mg-title', sec.title + (part ? ' · дальше' : '')));
+                return h;
+            };
+            const newPage = (share = false) => {
+                lvls = [];
+                names = new Map();
+                const lastPg = made[made.length - 1];
+                if (share && lastPg && lastPg.key !== 'none') {
+                    const h = title();
+                    h.classList.add('is-next');
+                    const note = !part && sec.note ? el('p', 'mg-note', sec.note) : null;
+                    lastPg.el.append(h);
+                    if (note)
+                        lastPg.el.append(note);
+                    if (used(lastPg.el) <= lastPg.el.clientHeight - 60) {
+                        lastPg.parts.push(sec.tab);
+                        part++;
+                        return lastPg.el;
+                    }
+                    h.remove();
+                    note === null || note === void 0 ? void 0 : note.remove();
+                }
+                const p = el('div', 'mg-page');
+                p.dataset.kind = sec.kind;
+                p.append(title());
+                if (!part && sec.note)
+                    p.append(el('p', 'mg-note', sec.note));
+                body.append(p);
+                made.push({ key: `${sec.key}:${part}`, tab: sec.tab, el: p, parts: [sec.tab] });
+                part++;
+                return p;
+            };
+            let page = newPage(dense);
+            const over = () => page.scrollHeight > page.clientHeight + 1;
+            for (const g of sec.groups) {
+                const mk = (cont) => {
+                    const box = el('div', 'mg-group');
+                    if (g.head) {
+                        const hd = g.head();
+                        if (cont)
+                            hd.classList.add('is-cont');
+                        box.append(hd);
+                    }
+                    const grid = el('div', `mg-grid ${g.grid}`);
+                    box.append(grid);
+                    page.append(box);
+                    if (g.tab && !lvls.includes(g.tab))
+                        lvls.push(g.tab);
+                    return { box, grid };
+                };
+                let { box, grid } = mk(false);
+                for (const t of g.tiles) {
+                    grid.append(t);
+                    const nm = () => { if (g.tab)
+                        names.set(g.tab, [...(names.get(g.tab) || []), t.textContent || '']); };
+                    if (!over()) {
+                        nm();
+                        continue;
+                    }
+                    t.remove();
+                    const started = grid.children.length > 0;
+                    if (!started) {
+                        box.remove();
+                        if (g.tab)
+                            lvls = lvls.filter((x) => x !== g.tab);
+                    }
+                    label();
+                    page = newPage();
+                    ({ box, grid } = mk(started));
+                    grid.append(t);
+                    nm();
+                }
+            }
+            label();
+        }
+        pages = made;
+        tabs.replaceChildren();
+        panel.classList.toggle('has-tabs', pages.length >= 3);
+        if (pages.length >= 3) {
+            pages.forEach((p, i) => {
+                const t = btn('mg-tab', () => {
+                    if (i !== cur) {
+                        go(i);
+                        return;
+                    }
+                    if (kv.getItem(pinKey()) === p.key)
+                        kv.removeItem(pinKey());
+                    else
+                        kv.setItem(pinKey(), p.key);
+                    mark();
+                });
+                t.dataset.page = p.key;
+                t.setAttribute('aria-label', `${p.tab}, лист ${i + 1}`);
+                t.append(el('b', 'mg-tab-n', String(i + 1)), el('span', 'mg-tab-t', p.tab));
+                tabs.append(t);
+            });
+            fitTabs();
+        }
+        mark();
+    }
+    function used(p) {
+        const last = (p.lastElementChild);
+        if (!last)
+            return 0;
+        return last.getBoundingClientRect().bottom - p.getBoundingClientRect().top + parseFloat(getComputedStyle(p).paddingBottom);
+    }
+    function fitTabs() {
+        const ts = ([...tabs.querySelectorAll('.mg-tab')]);
+        const cs = getComputedStyle(tabs);
+        const room = tabs.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 3 * (ts.length - 1);
+        const num = 34;
+        const need = ts.map((t) => num + (t.querySelector('.mg-tab-t')).offsetHeight + 6);
+        const hide = new Set();
+        const total = () => need.reduce((a, n, i) => a + (hide.has(i) ? num : n), 0);
+        while (total() > room && hide.size < ts.length) {
+            let k = -1;
+            need.forEach((n, i) => { if (!hide.has(i) && (k < 0 || n > need[k]))
+                k = i; });
+            hide.add(k);
+        }
+        const extra = Math.max(0, (room - total()) / ts.length);
+        ts.forEach((t, i) => {
+            t.classList.toggle('is-short', hide.has(i));
+            t.style.flex = `0 0 ${Math.min(150, (hide.has(i) ? num : need[i]) + extra)}px`;
+        });
+    }
+    return {
+        open: show, close, get isOpen() { return open; },
+        refresh() { var _a; if (open) {
+            const k = (_a = pages[cur]) === null || _a === void 0 ? void 0 : _a.key;
+            build();
+            go(Math.max(0, pages.findIndex((p) => p.key === k)), false);
+        } },
+    };
+}
