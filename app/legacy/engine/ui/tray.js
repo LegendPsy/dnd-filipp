@@ -28,7 +28,13 @@ export function mountTray(app, opts = {}) {
     const zone = document.createElement('section');
     zone.className = 'tray-zone';
     zone.setAttribute('aria-label', 'Что можно применить к броску');
-    box.append(stage, zone);
+    const foot = document.createElement('div');
+    foot.className = 'tray-foot';
+    const footB = document.createElement('button');
+    footB.type = 'button';
+    footB.className = 'tray-foot-b';
+    foot.append(footB);
+    box.append(stage, zone, foot);
     if (opts.boost)
         box.classList.add('has-zone');
     layer.append(dim, box);
@@ -42,6 +48,25 @@ export function mountTray(app, opts = {}) {
     let turn = 0;
     let cur = (null);
     let model = null;
+    let undo = (null);
+    const footSet = (st) => {
+        footB.dataset.st = st;
+        footB.textContent = st === 'close' ? 'Закрыть' : 'Отменить бросок';
+        footB.disabled = st === 'wait' || (st === 'cancel' && !undo);
+    };
+    footB.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (footB.dataset.st === 'close') {
+            close();
+            return;
+        }
+        if (footB.dataset.st !== 'cancel' || !(tray === null || tray === void 0 ? void 0 : tray.holding) || landed)
+            return;
+        const u = undo;
+        undo = null;
+        close();
+        u === null || u === void 0 ? void 0 : u();
+    });
     let stopLean = () => { };
     const leanEnd = () => {
         stopLean();
@@ -75,6 +100,8 @@ export function mountTray(app, opts = {}) {
         }, 240);
     };
     dim.addEventListener('click', close);
+    cv.addEventListener('pointerdown', () => { if (open && !landed && (tray === null || tray === void 0 ? void 0 : tray.holding))
+        footSet('wait'); });
     cv.addEventListener('click', () => { if (landed)
         close(); });
     sum.addEventListener('click', () => { if (landed)
@@ -101,7 +128,7 @@ export function mountTray(app, opts = {}) {
             mode: (v) => applyNow({ adv: v }),
         });
     };
-    function show(events, spec) {
+    function show(events, spec, cancel) {
         var _a;
         const rolls = events.filter((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
         if (!rolls.length || broken || (globalThis).APP_TRAY_OFF)
@@ -134,6 +161,8 @@ export function mountTray(app, opts = {}) {
         }
         const my = ++turn;
         landed = false;
+        undo = cancel || null;
+        footSet('cancel');
         cur = spec || null;
         drawZone();
         sum.replaceChildren();
@@ -154,11 +183,13 @@ export function mountTray(app, opts = {}) {
         if (my !== turn || !got.length)
             return;
         landed = true;
+        undo = null;
+        footSet('close');
         leanEnd();
         if (opts.boost)
             drawBoostDone(zone, model);
         const spots = drawSum(rolls, got, t3);
-        hint.textContent = 'Нажми, чтобы вернуться к листу';
+        hint.textContent = '';
         t3.place(spots);
     }
     function drawSum(rolls, got, t3) {

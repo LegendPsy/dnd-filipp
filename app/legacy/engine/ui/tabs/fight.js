@@ -1479,7 +1479,15 @@ function hitStep(ctx, flow, a, base) {
         const foe = pickedFoe(ctx);
         const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) ? { insp: true } : {};
         const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}), ...insp };
-        const r = ctx.play(cmd, (r2) => { var _a; ctx.redraw(); hitResult(ctx, flow, a, base, logOf(ctx, (_a = r2.out.attack) === null || _a === void 0 ? void 0 : _a.roll)); });
+        const r = ctx.play(cmd, (r2) => {
+            var _a;
+            ctx.redraw();
+            if (r2.cancelled) {
+                ctx.drawer.hide();
+                return;
+            }
+            hitResult(ctx, flow, a, base, logOf(ctx, (_a = r2.out.attack) === null || _a === void 0 ? void 0 : _a.roll));
+        });
         if (r.no) {
             noLine(ctx, out, r.no, redo);
             return;

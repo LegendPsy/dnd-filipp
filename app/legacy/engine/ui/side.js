@@ -197,7 +197,7 @@ export function mountSide(app, ctx) {
         };
         const shownOf = (name, cmd, b0, armedBefore, insp) => (res, first) => {
             let b = b0;
-            if (!res.no && armedRolls(ctx).map((x) => x.id).join() !== armedBefore) {
+            if (res.cancelled || (!res.no && armedRolls(ctx).map((x) => x.id).join() !== armedBefore)) {
                 ctx.redraw();
                 draw();
                 layout();
@@ -207,6 +207,8 @@ export function mountSide(app, ctx) {
                 played = true;
             if (!res.no && insp.insp && first)
                 ctx.ui.insp = false;
+            if (res.cancelled && insp.insp)
+                ctx.ui.insp = true;
             clearOut();
             for (const x of body.querySelectorAll('.is-rolled'))
                 x.classList.remove('is-rolled');

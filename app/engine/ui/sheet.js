@@ -166,7 +166,8 @@ export function mountSheet(root, opts) {
         magic?.refresh();
         if (cmd.t !== 'undo') {
           const spec = rollQuery(cmd, sheet) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
-          tray.show(r.events || [], spec);
+          pending = { base: before, steps: stepsBefore, after: j, onRedo };
+          tray.show(r.events || [], spec, cancelRoll);
         }
       }
       return r;
@@ -243,6 +244,27 @@ export function mountSheet(root, opts) {
    * лист возвращается к герою до броска, применённое тратится, бросок идёт заново (число никто не видел).
    * @param {any} spec бросок лотка @param {{add?: any, drop?: string, adv?: number}} change
    */
+  /** @type {{base: any, steps: any[], after: any, onRedo?: (r: any) => void} | null} последний бросок в лотке — для «Отменить бросок» */
+  let pending = null;
+
+  /**
+   * «Отменить бросок» в лотке, пока кубик в руке: лист возвращается к герою до нажатия (применённые умения
+   * тоже не потрачены). Вызывающий получает итог-отказ «Бросок отменён» и перерисовывается; без него — шторка закрывается.
+   */
+  function cancelRoll() {
+    const p = pending;
+    pending = null;
+    if (!p || j !== p.after) return;
+    j = p.base;
+    steps = p.steps;
+    sheet = derive(j.hero, rules);
+    opts.onStep?.(j);
+    party?.touch();
+    magic?.refresh();
+    if (p.onRedo) p.onRedo({ no: { n: 'Бросок отменён' }, events: [], out: {}, cancelled: true });
+    else { drawer.hide(); draw(); }
+  }
+
   function redoRoll(spec, change) {
     if (j !== spec.after) return { no: { n: 'Бросок уже ушёл' } };
     let on = spec.on;
@@ -270,6 +292,7 @@ export function mountSheet(root, opts) {
     opts.onStep?.(j);
     party?.touch();
     magic?.refresh();
+    if (pending) pending.after = j;
     tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true });
     if (spec.onRedo) spec.onRedo(r);
     else draw();
