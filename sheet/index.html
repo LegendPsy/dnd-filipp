@@ -7021,18 +7021,18 @@ function undoSnap(){const o=Object.assign({},S);delete o.log;delete o.d20s;retur
 function undoStore(){try{sessionStorage.setItem(undoKey(),JSON.stringify({base:UNDO.base,st:UNDO.st}))}catch(e){}}
 function undoInit(){if(UNDO)return;UNDO={st:[],base:undoSnap(),open:false,armed:false,busy:false};
  try{const u=JSON.parse(sessionStorage.getItem(undoKey()));if(u&&u.base===UNDO.base&&Array.isArray(u.st))UNDO.st=u.st.slice(-40)}catch(e){}
- document.addEventListener('pointerdown',e=>{if(!UNDO)return;UNDO.armed=true;if(!(e.target.closest&&e.target.closest('#uBack')))UNDO.open=false},true);
- document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#uBack');if(!b)return;e.preventDefault();e.stopImmediatePropagation();undoDo(b)},true);
+ document.addEventListener('pointerdown',e=>{if(!UNDO)return;UNDO.armed=true;if(!(e.target.closest&&e.target.closest('.uback')))UNDO.open=false},true);
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.uback');if(!b)return;e.preventDefault();e.stopImmediatePropagation();undoDo(b)},true);
  undoBtn()}
 function undoNote(){if(!UNDO||UNDO.busy)return;let s;try{s=undoSnap()}catch(e){return}if(s===UNDO.base)return;
  if(UNDO.armed&&!UNDO.open){UNDO.st.push(UNDO.base);if(UNDO.st.length>40)UNDO.st.shift();UNDO.open=true}
  UNDO.base=s;undoStore();undoBtn()}
-function undoBtn(){const b=document.getElementById('uBack');if(b)b.classList.toggle('off',!(UNDO&&UNDO.st.length))}
+function undoBtn(){document.querySelectorAll('.uback').forEach(b=>b.classList.toggle('off',!(UNDO&&UNDO.st.length)))}
 function undoVis(){return[...document.querySelectorAll('.page')].filter(p=>p.getClientRects().length)}
 /* снимок видимого: путь элемента → текст, класс */
 function undoGrab(){const m=new Map(),H=innerHeight,W=innerWidth;
  undoVis().forEach(p=>{const walk=(el,path)=>{const ch=el.children;
-   if(el.id==='uBack')return;if(el!==p){const r=el.getBoundingClientRect();if(r.width&&r.height&&r.bottom>0&&r.top<H&&r.right>0&&r.left<W){
+   if(el.classList&&el.classList.contains('uback'))return;if(el!==p){const r=el.getBoundingClientRect();if(r.width&&r.height&&r.bottom>0&&r.top<H&&r.right>0&&r.left<W){
      const tn=[...el.childNodes].filter(n=>n.nodeType===3&&n.nodeValue.trim());m.set(path,{el,t:tn.length===1?tn[0].nodeValue.trim():null,c:el.className&&el.className.baseVal==null?String(el.className).replace(/\b(fl|cool|tw|urBack|urTick|urNum)\b/g,'').trim():'',st:el.getAttribute('style')||''})}}
    for(let i=0;i<ch.length&&i<400;i++)walk(ch[i],path+'/'+i)};walk(p,p.id)});return m}
 function undoDo(b){if(!UNDO)return;
@@ -7161,7 +7161,7 @@ function ispRestore(I){if(!I||!I.pre)return;I.touch.forEach(k=>{if(I.pre[k]===un
 function ispTrack(I,fn){const a=ispSnap();fn();const b=ispSnap();ispDiff(a,b).forEach(k=>I.touch.add(k))}
 const ISP_NOTE=' · вдохновение';
 /* журнал: при пересчёте последняя запись заменяется */
-const _ispLog=pushLog;pushLog=function(l,t){if(ISP.re){S.log[0]={l:l+ISP_NOTE,t};save();renderLog();return}return _ispLog.apply(this,arguments)};
+const _ispLog=pushLog;pushLog=function(l,t){if(ISP.re){S.log[0]={l:l+(ISP.note||ISP_NOTE),t};save();renderLog();return}return _ispLog.apply(this,arguments)};
 /* ---------- к20 ---------- */
 const _ispShow=showRes;
 showRes=function(){
@@ -7270,6 +7270,8 @@ function ispApply(i,old,nv){const I=cur.isp;I.was=[old,nv];
   if(D.spec.s===100){D.old[0]=old;D.rolls[0]=nv;D.faces=[{s:10,v:String(Math.floor((nv%100)/10)*10).padStart(2,'0')},{s:10,v:String(nv%10)}]}
   else{D.old[i]=old;D.rolls[i]=nv;D.faces[i]={s:D.spec.s,v:String(nv)}}
   ISP.re=1;try{ispTrack(I,()=>diceRes(1))}finally{ISP.re=0}I.touch.delete('log');ispPop();setTimeout(()=>busy=false,150)}}
+window.__isp={go:ispGo,dice:ispDice,jump:ispJump,restore:ispRestore,off:ispOff,
+ reshow(note){const I=cur&&cur.isp;if(!I)return;ISP.re=1;ISP.note=note||null;try{ispTrack(I,()=>showRes())}finally{ISP.re=0;ISP.note=null}I.touch.delete('log');ispPop()}};
 function ispPop(){const res=$('res');res.classList.add('on');save();renderAll();
  const t=res.querySelector('.tot');if(t&&!RM)t.animate([{transform:'scale(1.35)',color:'#fff4d6',textShadow:'0 0 22px rgba(255,236,190,.9)'},{transform:'none'}],{duration:480,easing:'cubic-bezier(.3,1.5,.5,1)'});vib([12,20,30])}
 /* ---------- нажатия в окне броска (раньше основного обработчика) ---------- */
@@ -8242,7 +8244,7 @@ function playAsk(){if(PLAY!=='ask'){playPill();return}
   playSet(b.dataset.pa);playDirty=false;playPill();vib(b.dataset.pa==='game'?[12,40,12]:10);
   setTimeout(()=>{o.classList.add('go');setTimeout(()=>o.remove(),650)},110)})}
 playAsk();
-const BUILD='2026-12-13-127';
+const BUILD='2026-12-13-128';
 /* ===== Журнал: шторка сверху. Данные добавляются в JOURNAL.party ({n:'Имя',r:'роль',t:'текст'}) ===== */
 const JOURNAL={count:5,party:[{n:'Бард'},{n:'Колдун'},{n:'Друид'},{n:'Плут'}]};
 function renderJr(){const h=JOURNAL.party.map(x=>`<div class="jhero"><b>${esc(x.n)}</b>${x.r?`<small>${esc(x.r)}</small>`:''}${x.t?`<p>${esc(x.t)}</p>`:''}</div>`).join('')||`<div class="jempty"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h6v1h1v3h-1v1h-1v1H9v1H7v-1H6V8H5V7H4V4h1zM7 12h2v1H7zm0 2h2v1H7z"/></svg></div>`;
@@ -8478,6 +8480,291 @@ if(typeof openInfo==='function'){const _mo=openInfo;openInfo=function(){const r=
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hook);else hook();
  setTimeout(hook,1500);
  window.__line3={saveOf:saveOf,keep:keep,TRIG:TRIG,line3:line3};
+})();
+/* =====================================================================
+   УДОБНЫЕ БРОСКИ ЗА СТОЛОМ (2026-12-13, просьба Алексея: «окно сбрасывается
+   когда не надо, нет отмены, Везунчик сделан плохо, мало возможностей
+   отдельно повлиять на кубы»)
+   1. Окно броска закрывается ТОЛЬКО кнопкой «Закрыть». Касание мимо ничего
+      не делает (раньше любое касание мимо кнопки закрывало окно, и терялись
+      лучи Палящего луча, кнопка урона).
+   2. Внизу окна «Отменить бросок»: всё как до нажатия, которое открыло окно
+      (ячейка, очки, хиты, запись в журнале). Отмена есть и в шапке вкладок.
+   3. Зона «Что применить к броску»: Везунчик, Вдохновение, Усиленное, у
+      каждого видно, что тратит.
+   4. Касание любого кубика открывает его меню: что можно сделать именно с ним.
+   5. Везунчик по книге: новый к20 ложится рядом, засчитываешь любой из всех
+      к20 (и при помехе тоже). У каждого луча Палящего луча свой Везунчик и
+      вдохновение. Везунчик против атаки врага по тебе.
+   Физика броска Везунчика: очко удачи тратится касанием; из точки касания
+   вылетает новый к20, летит дугой, переворачиваясь через рёбра, бьётся о стол
+   рядом с прежним кубиком (сплющивается, светлая пыль), прежний кубик
+   вздрагивает от удара. Выбранный кубик переезжает на место главного,
+   отброшенные остаются лежать тусклыми. Без звука, вибрации и мигания.
+   ===================================================================== */
+(function(){
+const CSS=`.res .hint{display:none}
+.res .apz{margin:12px auto 0;max-width:36ch;padding:8px 10px 10px;border:1px dashed rgba(233,189,108,.4);border-radius:14px;background:rgba(20,12,22,.6);text-align:left}
+.res .apt{font:italic 500 15px "Cormorant Garamond",serif;color:#cbbfae;margin:0 2px 6px}
+.res .apl{display:grid;gap:6px}
+.res .apb,.dmenu button{display:block;width:100%;text-align:left;border:1px solid rgba(233,189,108,.55);border-radius:12px;padding:7px 12px;background:rgba(233,189,108,.08);color:#f3e6cf;font:inherit;cursor:pointer}
+.res .apb b,.dmenu button b{display:block;font:700 17px/1.15 "Cormorant Garamond",serif;color:var(--gold2)}
+.res .apb span,.dmenu button span{display:block;font-size:13.5px;line-height:1.3;opacity:.88}
+.res .apb em,.dmenu button em,.res .apz .cost{display:block;font-style:normal;font-size:12.5px;line-height:1.3;color:#f0a35a;margin-top:1px}
+.res .apn,.dmenu .dmn{font-size:13.5px;line-height:1.35;color:#cbbfae}
+.res .apz .emp{justify-content:flex-start;margin-top:8px}.res .apz .emp .cost{width:100%}
+.res .apz .apq{color:var(--paper);font-size:14.5px;margin:2px 2px 8px}
+.res .apz .apno{border-style:dashed;opacity:.85}
+#rfoot{position:absolute;left:16px;right:16px;bottom:calc(var(--gap,0px) + 12px);z-index:4;display:flex;gap:8px;justify-content:center;margin:0 auto;max-width:36ch}
+#rfoot button{flex:1;border-radius:999px;padding:9px 12px;font-size:15px;white-space:nowrap;border:1px solid rgba(203,191,174,.4);color:#e8dcc8;background:rgba(20,12,22,.88);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#rfoot button.main{border-color:rgba(233,189,108,.65);color:var(--gold2)}
+#rfoot svg{width:16px;height:16px;flex:none}
+.res.rscroll{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.dmenu{position:absolute;z-index:8;width:min(290px,calc(100vw - 24px));padding:10px;border:1px solid rgba(233,189,108,.6);border-radius:14px;background:rgba(18,11,20,.97);display:grid;gap:6px;text-align:left}
+.dmenu .dmt{font:700 19px "Cormorant Garamond",serif;color:#fff;padding:0 2px}
+#roll>*:not(.res):not(#rfoot):not(.dmenu){translate:0 var(--lift,0px);transition:translate .32s cubic-bezier(.3,.7,.3,1)}
+#roll .gone{opacity:.28!important;filter:grayscale(.6)}
+#roll .dieL{opacity:1}
+.res .rays button{flex-wrap:wrap;padding:5px 10px}.res .rays button>span:not(.rx):not(.rxp){flex:1 1 auto;min-width:0}.res .rays{max-width:38ch}.res .rays{gap:5px;margin-top:8px}
+.res .rays .rx{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto;flex:none}
+.res .rays .rxb{font-size:12px;line-height:1.15;padding:3px 7px;border:1px solid rgba(233,189,108,.55);border-radius:999px;color:var(--gold2);background:rgba(233,189,108,.1);white-space:nowrap}
+.res .rays .rxp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;width:100%;padding-left:28px;font-size:13px;color:#f3e6cf}
+.res .rays .rxp [data-rpick]{min-width:34px;padding:3px 9px;border:1px solid rgba(233,189,108,.7);border-radius:9px;font:700 17px/1.2 "Cormorant Garamond",serif;color:#fff;background:rgba(90,42,74,.55);text-align:center}
+.res .rcost{font-size:12.5px;color:#f0a35a;margin-top:4px}
+@media (max-height:700px){.res .apb span{display:none}.res .apb{padding:6px 12px}.res .apz{margin-top:8px}.res .apz .cost{font-size:12px}}`;
+{const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st)}
+const UNDO_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+const ISP=()=>window.__isp||null;
+const luckLeft=()=>S.luck.max-S.luck.used;
+const roll20=()=>{const v=FORCE20?20:r(20);if(!FORCE20){if(!S.d20s||S.d20s.length!==20)S.d20s=Array(20).fill(0);S.d20s[v-1]++}return v};
+/* окно своего к20 (атака, проверка, спасбросок) */
+const dWin=()=>!!(cur&&cur.spec&&!cur.dice&&!cur.foe&&cur.isp&&cur.isp.raw);
+const inspOk=()=>!!(S.insp&&cur&&cur.isp&&!cur.isp.done&&ISP()&&ISP().dice().length);
+const rayWin=()=>!!(rayPend&&rayPend.els&&$('res').querySelector('.rays'));
+
+/* ---------- отметка «как было до нажатия» для «Отменить бросок» ---------- */
+let PRE=null,MARK=null,wasOn=false;
+document.addEventListener('pointerdown',()=>{if($('roll').classList.contains('on'))return;
+ try{PRE={t:Date.now(),base:undoSnap(),len:UNDO?UNDO.st.length:0,log:JSON.stringify(S.log||[])}}catch(e){PRE=null}},true);
+new MutationObserver(()=>{const on=$('roll').classList.contains('on');
+ if(on&&!wasOn){MARK=PRE&&Date.now()-PRE.t<1500?PRE:{base:undoSnap(),len:UNDO?UNDO.st.length:0,log:JSON.stringify(S.log||[])}}
+ if(!on){MARK=null;closeMenu();setLift(0);document.querySelectorAll('#roll .dieL').forEach(e=>e.remove())}
+ wasOn=on}).observe($('roll'),{attributes:true,attributeFilter:['class']});
+
+function rclose(){const c=cur;if(c&&c.spec&&c.spec.commit&&!c.done){c.done=1;c.spec.commit(c.final)}
+ closeMenu();$('roll').classList.remove('on');critClear()}
+function rcancel(){const M=MARK;closeMenu();
+ if(M){const prev=JSON.parse(M.base);prev.log=JSON.parse(M.log);if(S.d20s!==undefined)prev.d20s=S.d20s;
+  if(UNDO)UNDO.busy=true;
+  try{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,prev);rayPend=null;twinPend=null;save();renderAll()}catch(e){console.error(e)}
+  if(UNDO){UNDO.busy=false;UNDO.st.length=Math.min(UNDO.st.length,M.len);UNDO.base=undoSnap();UNDO.open=false;undoStore();undoBtn()}}
+ cur=null;busy=false;$('roll').classList.remove('on');critClear();
+ const b=[...document.querySelectorAll('.uback')].find(x=>x.getClientRects().length);if(b){b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin')}}
+
+/* ---------- окно: убрать «нажми мимо», добавить зону и кнопки ---------- */
+let deco=false;
+const resObs=new MutationObserver(()=>{if(deco)return;deco=true;try{decorate()}catch(e){console.error(e)}resObs.takeRecords();deco=false});
+resObs.observe($('res'),{childList:true});
+function rfoot(){let f=$('rfoot');if(!f){f=document.createElement('div');f.id='rfoot';f.className='rfoot';
+  f.innerHTML=`<button data-rundo>${UNDO_SVG}Отменить бросок</button><button class="main" data-rclose>Закрыть</button>`;$('roll').appendChild(f)}return f}
+function decorate(){const res=$('res'),F=rfoot();if(!res.childElementCount){F.style.display='none';setLift(0);return}F.style.display='';
+ res.querySelectorAll('.hint').forEach(h=>h.remove());
+ res.querySelectorAll('[data-luck]').forEach(b=>{const p=b.parentElement;b.remove();if(p&&p.classList.contains('acts')&&!p.children.length)p.remove()});
+ res.querySelectorAll('.ispa').forEach(e=>e.remove());
+ const emp=res.querySelector('.emp');
+ res.querySelectorAll('.apz').forEach(e=>{if(emp&&e.contains(emp))res.appendChild(emp);e.remove()});
+ if(cur&&cur.isp&&cur.isp.done)cur.ispPick=false;
+ const items=[];
+ if(cur&&cur.ispPick&&inspOk()){
+  items.push(`<div class="apq">Коснись кубика, который перебросить вдохновением</div><button class="apb apno" data-ispno><b>Не тратить</b></button>`)}
+ else if(!(cur&&cur.lkPick)&&!res.querySelector('.rays')){
+  if(dWin()&&!cur.spec.noLuck&&!cur.lkDone)items.push(luckLeft()>0?`<button class="apb" data-luck><b>Везунчик</b><span>ещё один к20 рядом, засчитаешь любой</span><em>тратит 1 очко удачи · осталось ${luckLeft()} из ${S.luck.max}</em></button>`:`<div class="apn">Везунчик: очки удачи вернёт долгий отдых</div>`);
+  if(inspOk())items.push(`<button class="apb" data-isp><b>Вдохновение</b><span>перебросить один кубик, остаётся новое число</span><em>тратит вдохновение от мастера</em></button>`)}
+ const empAct=emp&&empLive();
+ if(items.length||empAct){const z=document.createElement('div');z.className='apz';
+  const many=dWin()?cur.isp.raw.length>0:!!(cur&&cur.ds);
+  z.innerHTML=`<div class="apt">Что применить к броску${many&&!(cur&&cur.ispPick)?' · или коснись кубика':''}</div><div class="apl">${items.join('')}</div>`;
+  if(emp){z.appendChild(emp);if(empAct&&!emp.querySelector('.cost')){const c=document.createElement('span');c.className='cost';c.textContent='Усиленное тратит 1 единицу чародейства на все отмеченные кубики';emp.appendChild(c)}}
+  res.appendChild(z)}
+ fitRes()}
+/* окно не уходит за низ экрана: сначала приподнять, потом прокрутка внутри */
+function fitRes(){const res=$('res'),F=rfoot(),ov=$('roll');res.style.transition='none';res.style.maxHeight='';res.style.top='';res.classList.remove('rscroll');
+ try{fitRes0(res,F,ov)}finally{void res.offsetWidth;res.style.transition=''}}
+function fitRes0(res,F,ov){
+ const L0=parseFloat(ov.style.getPropertyValue('--lift'))||0,lim=F.getBoundingClientRect().top-8,off=res.classList.contains('on')?0:10;
+ const R=res.getBoundingClientRect(),natTop=R.top-off,H=res.scrollHeight;
+ /* кубики над окном: где они лежат без подъёма */
+ let dTop=1e9,dBot=0;ov.querySelectorAll('#die,.die2,.dieM').forEach(d=>{if(!d.innerHTML||!d.getClientRects().length)return;const q=d.getBoundingClientRect();if(!q.width||q.top-L0>natTop)return;dTop=Math.min(dTop,q.top-L0);dBot=Math.max(dBot,q.bottom-L0)});
+ if(natTop+H<=lim){setLift(0);return}
+ let tp;
+ if(document.getElementById('cfx')){tp=natTop;setLift(0)}/* во время пламени крита кубик не двигаем: пламя нарисовано вокруг него */
+ else if(dBot===0){tp=Math.max(14,lim-H);setLift(0)}
+ else{const lift=Math.max(0,Math.min(dBot+4+H-lim,dTop-12));setLift(-lift);tp=Math.min(natTop,dBot+4)-lift}
+ res.style.top=tp+'px';if(tp+H>lim){res.style.maxHeight=Math.max(150,lim-tp)+'px';res.classList.add('rscroll')}}
+function setLift(v){$('roll').style.setProperty('--lift',v+'px')}
+addEventListener('resize',()=>{if($('roll').classList.contains('on'))fitRes()});
+
+/* ---------- меню кубика ---------- */
+function closeMenu(){document.querySelectorAll('#roll .dmenu').forEach(m=>m.remove())}
+function openMenu(el,title,opts,none){closeMenu();const m=document.createElement('div');m.className='dmenu';
+ m.innerHTML=`<div class="dmt">${title}</div>${opts.length?opts.join(''):`<div class="dmn">${none||'К этому кубику сейчас нечего применить.'}</div>`}`;
+ $('roll').appendChild(m);const q=el.getBoundingClientRect(),mw=m.offsetWidth,mh=m.offsetHeight,W=innerWidth,H=innerHeight;
+ let top=q.bottom+8;if(top+mh>H-10)top=Math.max(10,q.top-mh-8);
+ m.style.left=Math.max(12,Math.min(W-mw-12,q.left+q.width/2-mw/2))+'px';m.style.top=top+'px';
+ if(!RM)m.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:160,easing:'ease-out'})}
+const luckOpt=()=>luckLeft()>0?`<button data-dm="luck"><b>Везунчик: ещё к20 рядом</b><span>потом засчитаешь любой из кубиков</span><em>тратит 1 очко удачи · осталось ${luckLeft()}</em></button>`:'';
+const inspOpt=a=>`<button data-dm="${a}"><b>Вдохновение: перебросить этот кубик</b><span>останется новое число, даже если меньше</span><em>тратит вдохновение от мастера</em></button>`;
+function whyNone(){const w=[];if(luckLeft()<1)w.push('Очки Везунчика вернёт долгий отдых.');if(!S.insp)w.push('Вдохновение даёт мастер, тогда его можно потратить на любой кубик.');return w.join(' ')||'К этому кубику сейчас нечего применить.'}
+function dieTap(el){const ov=$('roll');
+ if(cur&&cur.lkPick){const j=lkIndex(el);if(j>=0)luckPick(j);return true}
+ if(rayPend&&$('res').querySelector('.rays')){const t=rayPend;if(!t.els)return true;
+  for(let i=0;i<t.res.length;i++){const x=t.res[i];if(x.lk&&x.lk.el===el){rayPick(i,rayVals(x).length-1);return true}}
+  const j=t.els.indexOf(el);if(j<0)return true;const {i,k}=t.map[j],x=t.res[i];
+  if(x.lk){rayPick(i,k);return true}
+  const o=[];if(!x.lkDone)o.push(luckOpt().replace('data-dm="luck"',`data-dm="rluck:${i}"`));
+  if(S.insp&&!t.ispDone)o.push(inspOpt(`risp:${i}:${k}`));
+  openMenu(el,`Луч ${i+1}: к20 ${k?x.other:x.die}${x.other!=null&&k?' (второй)':''}`,o.filter(Boolean),x.lkDone&&!S.insp?'Везунчик у этого луча уже потрачен. '+(S.insp?'':'Вдохновение даёт мастер.'):whyNone());return true}
+ if(dWin()){const I=cur.isp,idx=el.id==='die'?0:1,v=I.raw[idx];if(v==null)return true;
+  const o=[];if(!cur.spec.noLuck&&!cur.lkDone)o.push(luckOpt());if(inspOk())o.push(inspOpt('isp:'+idx));
+  openMenu(el,`к20: ${v}${idx?' (второй кубик)':''}`,o.filter(Boolean),cur.spec.noLuck&&!S.insp?'Этот бросок по правилам не перебрасывается Везунчиком. Вдохновение даёт мастер.':cur.lkDone&&!inspOk()?'Везунчик на этот бросок уже потрачен.':whyNone());return true}
+ if(cur&&cur.ds){const D=cur.ds,i=[...ov.querySelectorAll('.dieM')].indexOf(el);if(i<0)return true;
+  if(!inspOk()&&empLive())return false;/* как раньше: касание сразу отмечает кубик для Усиленного */
+  const o=[];if(inspOk())o.push(inspOpt('isp:'+i));
+  if(empLive())o.push(`<button data-dm="emp:${i}"><b>${D.sel.includes(i)?'Усиленное: снять отметку':'Усиленное: отметить для переброса'}</b><span>все отмеченные перебросятся вместе</span><em>тратит 1 единицу чародейства на все</em></button>`);
+  const v=D.spec.s===100?D.rolls[0]:D.rolls[i];
+  openMenu(el,`к${D.spec.s}: ${v}`,o,S.insp?'Вдохновение на этот бросок уже потрачено.':'Вдохновение даёт мастер, тогда его можно потратить на любой кубик.');return true}
+ return false}
+function doMenu(a){const [w,x,y]=a.split(':');
+ if(w==='luck')return luckGo();
+ if(w==='isp'){const I=ISP();if(I)I.go(+x);return}
+ if(w==='emp')return empSel(+x);
+ if(w==='rluck')return rayLuck(+x);
+ if(w==='risp')return rayIsp(+x,+y)}
+function ispStart(){const I=ISP();if(!I||!inspOk())return;const L=I.dice();if(L.length===1)return I.go(0);
+ cur.ispPick=true;L.forEach(d=>d.el&&d.el.classList.add('ispc'));decorate()}
+
+/* ---------- полёт нового к20 (Везунчик) ---------- */
+function luckThrow(src,tg,v,done){busy=true;const ov=$('roll'),el=document.createElement('div');el.className='die2 dieL';
+ el.style.width=el.style.height=tg.sz+'px';el.style.margin=`-${tg.sz/2}px 0 0 -${tg.sz/2}px`;el.style.left=tg.x+'px';el.style.top=tg.y+'px';
+ const face=n=>tg.m?dieSvgS(20,n):dieSvg(n,'n');el.innerHTML=face(r(20));ov.appendChild(el);
+ const sv=()=>el.firstElementChild,dx=src.x-tg.x,dy=src.y-tg.y,arc=Math.min(170,innerHeight*.2),spin=(dx>0?-1:1)*360*2,dur=RM?1:720,t0=performance.now();let edge=-1,hit=0;
+ const nb=[...ov.querySelectorAll('#die,.die2:not(.dieL),.dieM')].filter(d=>!d.classList.contains('gone'));
+ function f(t){const k=Math.min(1,(t-t0)/dur);let x,y,sc,sq=1;
+  if(k<.62){const q=k/.62;x=dx*(1-q);y=dy*(1-q)-Math.sin(Math.PI*q)*arc;sc=.5+.5*q}
+  else{const q=(k-.62)/.38;x=0;y=-14*Math.sin(Math.PI*q)*(1-q);sc=1}
+  if(k>.6&&k<.68)sq=.82;
+  const rot=spin*(1-Math.pow(1-k,2.4));el.style.transform=`translate(${x}px,${y}px)`;const s=sv();if(s)s.style.transform=`rotate(${rot}deg) scale(${sc/sq*.98+.02},${sc*sq})`;
+  const e=Math.floor(Math.abs(rot)/70);if(e!==edge){edge=e;el.innerHTML=face(Math.abs(spin)-Math.abs(rot)<70?v:r(20));const s2=sv();if(s2)s2.style.transform=`rotate(${rot}deg) scale(${sc})`}
+  if(!hit&&k>=.62){hit=1;dust(tg.x,tg.y+tg.sz*.42,false);
+   const me=el.getBoundingClientRect();nb.forEach(d=>{const q=d.getBoundingClientRect(),s3=d.firstElementChild;if(!s3||RM)return;const dir=q.left+q.width/2>me.left+me.width/2?1:-1,dist=Math.hypot(q.left-me.left,q.top-me.top),p=Math.max(0,1-dist/320);if(p<=0)return;
+    s3.animate([{transform:'none'},{transform:`translateX(${dir*5*p}px) rotate(${dir*3*p}deg)`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.3,1.4,.5,1)'})})}
+  if(k<1)requestAnimationFrame(f);else{el.style.transform='';el.innerHTML=face(v);busy=false;done(el)}}
+ requestAnimationFrame(f)}
+/* выбранный кубик переезжает на место главного, главный ложится на его место */
+function swapDice(a,b,fa,fb,done){if(RM||!a||!b){if(a)a.innerHTML=fa;if(b)b.innerHTML=fb;done&&done();return}
+ const A=a.getBoundingClientRect(),B=b.getBoundingClientRect(),sa=a.firstElementChild,sb=b.firstElementChild;busy=true;
+ const ax=B.left+B.width/2-(A.left+A.width/2),ay=B.top+B.height/2-(A.top+A.height/2),k=B.width/A.width;
+ const o={duration:300,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'};
+ const p1=sa.animate([{transform:'none'},{transform:`translate(${ax}px,${ay}px) scale(${k})`}],o),p2=sb.animate([{transform:'none'},{transform:`translate(${-ax}px,${-ay}px) scale(${1/k})`}],o);
+ p2.onfinish=()=>{p1.cancel();p2.cancel();a.innerHTML=fa;b.innerHTML=fb;busy=false;done&&done()}}
+
+/* ---------- Везунчик в окне своего к20 ---------- */
+function luckGo(){if(!dWin()||cur.lkDone||cur.lkPick||cur.spec.noLuck||luckLeft()<1||busy)return;
+ S.luck.used++;const v=roll20();save();renderFate();renderFight();
+ const I=cur.isp;cur.lkPick={vals:[...I.raw,v]};const W=innerWidth,H=innerHeight;
+ $('res').classList.remove('on');
+ const src=typeof tapPt!=='undefined'&&tapPt?tapPt:{x:W/2,y:H*.85};
+ luckThrow(src,{x:W/2-92,y:H/2-80-40,sz:68},v,el=>{cur.lkPick.el=el;luckAsk()})}
+function luckAsk(){const sp=cur.spec,P=cur.lkPick,b=cur.bonus,n=P.vals.length,best=Math.max(...P.vals),res=$('res');
+ const nm=j=>j===n-1?'Везунчик':n>2?(j===0?(cur.m==='dis'?'с помехой':'засчитан'):'второй'):'прежний';
+ res.innerHTML=`<div class="lbl">${esc(sp.label)} · Везунчик</div><div class="br">Выбери, какой к20 засчитать. Можно коснуться самого кубика</div><div class="pick">${P.vals.map((v,j)=>`<button data-lkpick="${j}" class="${v===best?'best':''}">${nm(j)}<b>${v+b}</b></button>`).join('')}</div>`;
+ res.classList.add('on')}
+function lkIndex(el){const P=cur.lkPick;if(!P)return -1;if(el===P.el)return P.vals.length-1;if(el.id==='die')return 0;if(el.classList.contains('die2'))return P.vals.length>2?1:-1;return -1}
+function luckPick(j){const P=cur.lkPick,I=cur.isp,X=ISP();if(!P||!I||!X||busy)return;const v=P.vals[j],old=I.raw[0];
+ X.restore(I);cur.used=v;cur.other=null;cur.m='norm';I.raw=[v];I.note0=(I.note0?I.note0+' · ':'')+'Везунчик';cur.spec.note=I.note0;cur.lkDone=1;cur.lkPick=null;
+ const ov=$('roll'),die=$('die'),d2=ov.querySelector('.die2:not(.dieL)'),chosen=j===0?die:j===P.vals.length-1?P.el:d2;
+ const fin=()=>{[d2,P.el].forEach(e=>e&&e.classList.add('gone'));die.style.filter=v===20&&!cur.spec.noCrit?'drop-shadow(0 0 26px #f6d58e)':v===1?'drop-shadow(0 0 18px #b3233a) grayscale(.5)':'';
+  const go=()=>X.reshow(' · Везунчик');
+  if(v===20&&old!==20&&!cur.spec.noCrit&&!RM&&typeof critFx==='function'){busy=true;critFx(innerWidth/2,innerHeight/2-80,()=>{go();const t=$('res').querySelector('.tot');if(t)t.classList.add('gold');setTimeout(()=>busy=false,250)});return}
+  go()};
+ $('res').classList.remove('on');
+ if(chosen===die)return fin();
+ const cs=chosen.classList.contains('dieL')?v:P.vals[1];
+ swapDice(chosen,die,dieSvg(old,'n'),dieSvg(v,'n'),fin)}
+
+/* ---------- Везунчик против атаки врага ---------- */
+const _act=act;act=function(a){if(a!=='luckFoe')return _act.apply(this,arguments);
+ if(luckLeft()<1||busy)return;closeDrawer();S.luck.used++;const v=roll20();save();renderAll();
+ lastPt=typeof tapPt!=='undefined'&&tapPt?tapPt:null;cur={dice:true,foe:1,spec:{noCrit:1,bonus:[],label:'Везунчик'}};
+ throwDie(20,v,null,'n',()=>{$('res').innerHTML=`<div class="lbl">Враг атакует тебя · Везунчик</div><div class="tot">${v}</div><div class="br">Это твой к20 удачи. Мастер называет к20 врага, а ты выбираешь, какой из двух кубиков засчитать врагу. Тебе выгоднее меньший</div>`;$('res').classList.add('on');pushLog('Везунчик против атаки врага',v)})};
+{const _li=INFO.luck;INFO.luck=()=>{const o=_li();
+ o.body=String(o.body).replace(/<div class="how">[\s\S]*?<\/div>/,`<div class="how">В приложении: в окне броска к20 есть «Везунчик» с ценой, или коснись кубика. Новый к20 ложится рядом, засчитываешь любой из кубиков, даже при помехе. У Палящего луча свой Везунчик у каждого луча. Против атаки врага кнопка ниже. Очки вернёт долгий отдых.</div>`);
+ o.acts=`<button data-act="luckFoe" ${luckLeft()<1?'disabled':''}>Враг атакует меня: бросить к20 удачи</button><button class="ghost" data-act="luckBack" ${S.luck.used?'':'disabled'}>Вернуть одно очко</button>`;return o}}
+
+/* ---------- Палящий луч: Везунчик и вдохновение у каждого луча ---------- */
+const _rayAll=rayAll;rayAll=function(){const t=rayPend;const r0=_rayAll.apply(this,arguments);
+ if(t&&t===rayPend){t.map=[];t.res.forEach((x,i)=>{t.map.push({i,k:0});if(x.other!=null)t.map.push({i,k:1})});t.els=[...$('roll').querySelectorAll('.dieM')]}return r0};
+const rayVals=x=>[x.die,...(x.other!=null?[x.other]:[]),...(x.lk?[x.lk.v]:[])];
+const rayEl=(t,i,k)=>t.els&&t.els[t.map.findIndex(m=>m.i===i&&m.k===k)];
+const _raySum=raySum;raySum=function(){const r0=_raySum.apply(this,arguments);const t=rayPend;if(!t||!t.els)return r0;
+ const res=$('res'),L=luckLeft();let any=0;
+ t.res.forEach((x,i)=>{const row=res.querySelector(`[data-rhit="${i}"]`);if(!row)return;
+  if(x.lk){const vals=rayVals(x),b=x.total-x.die;row.insertAdjacentHTML('beforeend',`<span class="rxp">Везунчик: оставь ${vals.map((v,j)=>`<span data-rpick="${i}:${j}">${v+b}</span>`).join('')}</span>`);return}
+  const c=[];if(!x.lkDone&&L>0)c.push(`<span class="rxb" data-rluck="${i}">Везунчик</span>`);if(S.insp&&!t.ispDone)c.push(`<span class="rxb" data-risp="${i}">Вдохновение</span>`);
+  if(c.length){any=1;row.insertAdjacentHTML('beforeend',`<span class="rx">${c.join('')}</span>`)}});
+ if(any){const n=res.querySelector('.rays');n.insertAdjacentHTML('afterend',`<div class="rcost">${L>0?`Везунчик: 1 очко удачи, осталось ${L}`:''}${L>0&&S.insp&&!t.ispDone?' · ':''}${S.insp&&!t.ispDone?'Вдохновение: тратит вдохновение':''}</div>`)}
+ return r0};
+function rayLog(t){const g=atkSpec(t.k,t.c).dmg;if(S.log[0]&&String(S.log[0].l).indexOf(g.n)===0){S.log[0].t=t.res.map(x=>x.total).join(' · ');save();renderLog()}}
+function rayFix(t,i){const x=t.res[i];if(x.die===20)t.hit[i]=true;else if(x.die===1)t.hit[i]=false}
+function rayLuck(i){const t=rayPend;if(!t||!t.els||busy)return;const x=t.res[i];if(!x||x.lk||x.lkDone||luckLeft()<1)return;
+ S.luck.used++;const v=roll20();save();renderFate();renderFight();
+ const el=rayEl(t,i,0);if(!el)return;const sz=Math.round(el._sz*.8),ty=Math.max(sz*.6+10,el._y-el._sz*.95);
+ $('res').classList.remove('on');
+ luckThrow(typeof tapPt!=='undefined'&&tapPt?tapPt:{x:el._x,y:innerHeight*.85},{x:el._x,y:ty,sz,m:1},v,d=>{x.lk={v,el:d};raySum()})}
+function rayPick(i,j){const t=rayPend,x=t&&t.res[i];if(!x||!x.lk||busy)return;const vals=rayVals(x),v=vals[j],b=x.total-x.die,old=x.die,lkEl=x.lk.el;
+ const e0=rayEl(t,i,0),e1=x.other!=null?rayEl(t,i,1):null,chosen=j===0?e0:j===vals.length-1?lkEl:e1;
+ x.die=v;x.other=null;x.m='norm';x.total=v+b;x.lkDone=1;x.lk=null;x.note=(x.note?x.note+' · ':'')+'Везунчик';rayFix(t,i);
+ if(e1)t.map=t.map.filter(m=>!(m.i===i&&m.k===1));
+ rayLog(t);
+ const fin=()=>{[e1,lkEl].forEach(e=>e&&e.classList.add('gone'));raySum()};
+ if(chosen===e0||!e0)return fin();
+ swapDice(chosen,e0,dieSvgS(20,old),dieSvgS(20,v),fin)}
+function rayIsp(i,k){const t=rayPend,X=ISP();if(!t||!t.els||!X||busy||!S.insp||t.ispDone)return;const x=t.res[i],el=rayEl(t,i,k);if(!x||!el)return;
+ t.ispDone=1;S.insp=0;const nv=roll20();save();renderAll();
+ const apply=()=>{const vals=[x.die,x.other];vals[k]=nv;const b=x.total-x.die;
+  if(x.other!=null){if(x.m==='adv'){x.die=Math.max(vals[0],vals[1]);x.other=Math.min(vals[0],vals[1])}else if(x.m==='dis'){x.die=Math.min(vals[0],vals[1]);x.other=Math.max(vals[0],vals[1])}else{x.die=vals[0];x.other=vals[1]}}else x.die=nv;
+  x.total=x.die+b;x.note=(x.note?x.note+' · ':'')+'вдохновение';rayFix(t,i);
+  const e0=rayEl(t,i,0),e1=rayEl(t,i,1);if(e0)e0.innerHTML=dieSvgS(20,x.die);if(e1&&x.other!=null)e1.innerHTML=dieSvgS(20,x.other);
+  rayLog(t);busy=false;raySum()};
+ $('res').classList.remove('on');busy=true;const q=el.getBoundingClientRect(),go=()=>X.jump(el,{s:20},0,nv,()=>setTimeout(apply,120));
+ if(RM)return apply();if(window.istarStrike)window.istarStrike(q.left+q.width/2,q.top+q.height*.42,go);else go()}
+
+/* ---------- все нажатия в окне броска (раньше старых обработчиков) ---------- */
+document.addEventListener('click',e=>{const roll=$('roll'),T=e.target;if(!roll.classList.contains('on')||!roll.contains(T))return;
+ const stop=()=>{e.stopImmediatePropagation();e.preventDefault()};
+ if(busy){stop();return}
+ const m=roll.querySelector('.dmenu');
+ if(m){const b=T.closest('[data-dm]');stop();closeMenu();if(b&&m.contains(b))doMenu(b.dataset.dm);return}
+ if(T.closest('[data-rclose]')){stop();return rclose()}
+ if(T.closest('[data-rundo]')){stop();return rcancel()}
+ if(T.closest('[data-luck]')){stop();return luckGo()}
+ const lp=T.closest('[data-lkpick]');if(lp){stop();return luckPick(+lp.dataset.lkpick)}
+ if(T.closest('[data-isp]')){stop();return ispStart()}
+ if(T.closest('[data-ispno]')){stop();cur.ispPick=false;const X=ISP();if(X)X.off();return decorate()}
+ const rl=T.closest('[data-rluck]');if(rl){stop();return rayLuck(+rl.dataset.rluck)}
+ const ri=T.closest('[data-risp]');if(ri){stop();return rayIsp(+ri.dataset.risp,0)}
+ const rp=T.closest('[data-rpick]');if(rp){stop();const [i,j]=rp.dataset.rpick.split(':').map(Number);return rayPick(i,j)}
+ if(T.closest('.ispc'))return;
+ const die=T.closest('#die,.die2,.dieM');
+ if(die&&die.innerHTML&&$('res').classList.contains('on')){if(die.classList.contains('gone')){stop();return}if(dieTap(die))stop();return}
+ if(T.closest('.res button')||T.closest('.chips span'))return;
+ stop()},true);
+
+/* ---------- кнопка отмены в шапке всех вкладок ---------- */
+['p-social','p-inv','p-equip','p-sum'].forEach(id=>{const h=document.querySelector('#'+id+' .shead');if(!h||h.querySelector('.uback'))return;
+ const b=document.createElement('button');b.className='bang hq uback'+(UNDO&&UNDO.st.length?'':' off');b.setAttribute('aria-label','Отменить последнее действие');b.innerHTML=UNDO_SVG;
+ const nx=[...h.children].find(c=>c.tagName==='BUTTON');if(nx){h.insertBefore(b,nx);nx.style.marginLeft='6px'}else h.appendChild(b)});
+undoBtn();
 })();
 </script>
 </body>
