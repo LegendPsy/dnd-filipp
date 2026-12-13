@@ -13,6 +13,7 @@ import { rollInfo } from './rolls.js';
 import { rollD20, rollDie, cryptoSource } from './dice.js';
 import { makeSubst } from './mods.js';
 import { breakConc, endAct } from './life.js';
+import { giftRec } from './gifts.js';
 
 /** Сколько бросков держит журнал героя (hero.log). Экран показывает последние 7, переброс ищет здесь. */
 export const LOG_MAX = 30;
@@ -57,7 +58,7 @@ export function durText(s) {
 /** Где лежит запись действующего эффекта: заклинание, умение, вещь, общее действие. @param {any} rules @param {any} a */
 export function actRec(rules, a) {
   if (a.src === 'spell') return rules.spells.get(a.id);
-  if (a.src === 'other') return a.spell ? rules.spells.get(a.spell) : undefined;
+  if (a.src === 'other') return a.spell ? rules.spells.get(a.spell) : a.gift ? giftRec(a) : undefined;
   if (a.src === 'basic') return D.BASIC_ACTS.find((x) => x.id === a.id);
   return rules.acts.get(a.id)?.a;
 }

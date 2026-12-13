@@ -5,6 +5,7 @@ import { actRec } from './ctx.js';
 import { addAct, wayOf } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
+import { GIFTS } from './gifts.js';
 export function breakConc(c, why) {
     const st = c.st;
     if (!st.conc)
@@ -582,6 +583,18 @@ export function endOn(c, trigger) {
 const EFF_N_MAX = 60;
 export function effAdd(c, cmd) {
     var _a, _b, _c, _d, _e;
+    if (cmd.gift !== undefined) {
+        const g = GIFTS[cmd.gift];
+        if (!g)
+            c.no('none', 'Такого дара нет. Впиши эффект своими словами');
+        if (!g.dice.includes(Number(cmd.die)))
+            c.no('need', 'Какая кость?', { need: { field: 'die', n: 'Кость', from: g.dice } });
+        const gby = cmd.by === undefined ? '' : String(cmd.by).trim();
+        if (gby.length > EFF_N_MAX)
+            c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
+        addAct(c, { id: `o-${cmd.gift}`, src: 'other', gift: cmd.gift, die: Number(cmd.die), n: `${g.n} (к${Number(cmd.die)})`, by: gby || undefined, left: g.dur });
+        return;
+    }
     const sp = cmd.spell !== undefined ? c.rules.spells.get(cmd.spell) : undefined;
     if (cmd.spell !== undefined && !sp)
         c.no('none', 'Такого заклинания нет в правилах. Впиши эффект своими словами');
