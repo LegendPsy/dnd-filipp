@@ -311,9 +311,7 @@ function spellTile(ctx, x) {
     return b;
 }
 const SLOT_SIGN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/>'
-    + '<rect class="mk-a" x="7.4" y="5" width="5.2" height="10" rx="1.4" fill="currentColor"/>'
-    + '<circle class="mk-b" cx="10" cy="10" r="4.4" fill="currentColor"/>'
-    + '<rect class="mk-c" x="4.6" y="8" width="10.8" height="4" rx="1.2" fill="currentColor"/></svg>';
+    + '<rect x="7.4" y="5" width="5.2" height="10" rx="1.4" fill="currentColor"/></svg>';
 function bookRow(ctx, b, lvl) {
     const { rec } = b;
     const row = btn('mg-bk' + (rec.ritual ? ' is-ritual' : ''), () => bookSheet(ctx, rec));
