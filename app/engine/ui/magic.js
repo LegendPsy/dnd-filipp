@@ -28,7 +28,7 @@ const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|a
 
 /** Раскладки на выбор: как называются и что дают. */
 export const LAYOUTS = [
-  { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно», «Вне боя», потом предметы, книга и особенности. Удобно в бою: сразу видно, на что хватит хода.' },
+  { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно» (там же особенности), «Вне боя», потом предметы и книга. Удобно в бою: сразу видно, на что хватит хода.' },
   { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид со своего листа. Закладки у всех героев одинаковые.' },
   { id: 'dense', n: 'Плотно', s: 'Те же виды подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
 ];
@@ -162,16 +162,19 @@ function byCost(ctx, m) {
   for (const c of ['action', 'bonus', 'reaction', 'free', 'long']) {
     const sp = m.spells.filter((x) => spellCost(x.rec) === c);
     const ac = allActs.filter((a) => (a.cost || 'free') === c);
-    if (!sp.length && !ac.length) continue;
+    // «Свободно» вбирает и особенности (Алексей 2026-12-13: по смыслу то же — без траты действия)
+    const feats = c === 'free' ? m.feats : [];
+    if (!sp.length && !ac.length && !feats.length) continue;
     /** @type {Group[]} */
     const groups = [];
-    if (ac.length) groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
+    // «Свободно» с особенностями плотнее: умения в две колонки, чтобы и монах 20 уровня поместился на один лист
+    if (ac.length) groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: c === 'free' && feats.length ? 'mg-two mg-acts2' : 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
     groups.push(...circleGroups(ctx, m, sp));
+    if (feats.length) groups.push({ head: () => el('div', 'mg-ch', 'Особенности — работают сами'), grid: 'mg-chips', tiles: feats.map((f) => featChip(ctx, f)) });
     out.push({ key: c, title: T[c], tab: TAB[c], kind: 'cost', groups });
   }
   if (m.items.length) out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
   if (m.book.length) out.push(bookSection(ctx, m));
-  if (m.feats.length) out.push(featSection(ctx, m));
   return out;
 }
 

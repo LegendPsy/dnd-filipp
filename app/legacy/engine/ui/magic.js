@@ -8,7 +8,7 @@ import { nameOf, itemSheet } from './tabs/bag.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 export const LAYOUTS = [
-    { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно», «Вне боя», потом предметы, книга и особенности. Удобно в бою: сразу видно, на что хватит хода.' },
+    { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно» (там же особенности), «Вне боя», потом предметы и книга. Удобно в бою: сразу видно, на что хватит хода.' },
     { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид со своего листа. Закладки у всех героев одинаковые.' },
     { id: 'dense', n: 'Плотно', s: 'Те же виды подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
 ];
@@ -124,20 +124,21 @@ function byCost(ctx, m) {
     for (const c of ['action', 'bonus', 'reaction', 'free', 'long']) {
         const sp = m.spells.filter((x) => spellCost(x.rec) === c);
         const ac = allActs.filter((a) => (a.cost || 'free') === c);
-        if (!sp.length && !ac.length)
+        const feats = c === 'free' ? m.feats : [];
+        if (!sp.length && !ac.length && !feats.length)
             continue;
         const groups = [];
         if (ac.length)
-            groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
+            groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: c === 'free' && feats.length ? 'mg-two mg-acts2' : 'mg-one', tiles: ac.map((a) => actRow(ctx, a, true)) });
         groups.push(...circleGroups(ctx, m, sp));
+        if (feats.length)
+            groups.push({ head: () => el('div', 'mg-ch', 'Особенности — работают сами'), grid: 'mg-chips', tiles: feats.map((f) => featChip(ctx, f)) });
         out.push({ key: c, title: T[c], tab: TAB[c], kind: 'cost', groups });
     }
     if (m.items.length)
         out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
     if (m.book.length)
         out.push(bookSection(ctx, m));
-    if (m.feats.length)
-        out.push(featSection(ctx, m));
     return out;
 }
 function featSection(ctx, m) {
