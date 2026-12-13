@@ -57,8 +57,8 @@ test('весь список жреца книг 2014 есть в правила�
 test('лечение и урон на своём круге и выше', () => {
   /** id → [формула, круг, на нём, круг выше, ещё выше] @type {Record<string, [string, number, string, string, string]>} */
   const heal = {
-    'healing-word': ['heal', 1, '1к4', '2к4', '3к4'], 'prayer-of-healing': ['heal', 2, '2к8', '4к8', '6к8'], 'mass-healing-word': ['heal', 3, '1к4', '2к4', '3к4'],
-    'mass-cure-wounds': ['heal', 5, '3к8', '6к8', '9к8'],
+    'healing-word': ['heal', 1, '1к4', '2к4', '3к4'], 'prayer-of-healing': ['heal', 2, '2к8', '3к8', '4к8'], 'mass-healing-word': ['heal', 3, '1к4', '2к4', '3к4'],
+    'mass-cure-wounds': ['heal', 5, '3к8', '4к8', '5к8'],
   };
   for (const [id, [k, l, a, b, c]] of Object.entries(heal)) {
     const f = byId(id)[k];
@@ -70,7 +70,7 @@ test('лечение и урон на своём круге и выше', () => 
   assert.equal(evaluate(byId('mass-heal').heal, {}), 700);
   /** @type {Record<string, [number, string, string, string]>} */
   const dmg = {
-    'heat-metal': [2, '2к8', '4к8', '6к8'], moonbeam: [2, '2к10', '3к10', '4к10'], 'call-lightning': [3, '3к10', '4к10', '5к10'],
+    'heat-metal': [2, '2к8', '3к8', '4к8'], moonbeam: [2, '2к10', '3к10', '4к10'], 'call-lightning': [3, '3к10', '4к10', '5к10'],
   };
   for (const [id, [l, a, b, c]] of Object.entries(dmg)) {
     const f = byId(id).dmg[0].d;

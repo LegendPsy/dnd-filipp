@@ -6,7 +6,7 @@
 
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { featTexts, featText, optionTexts } from '../../../texts/ru/features/index.js';
+import { actText } from '../../../texts/ru/describe.js';
 import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, vals } from './parts.js';
 import { dice } from './bag.js';
@@ -757,7 +757,7 @@ function callSpellSheet(ctx, x) {
 
 /** Шторка умения призыва. @param {any} ctx @param {any} a */
 function callActSheet(ctx, a) {
-  const t = featText(a.id, a.src?.id) || optionTexts[a.id] || featTexts[a.src?.id];
+  const t = actText(a);
   ctx.drawer.show({
     title: a.n, sub: COST_WORDS[a.cost] || '',
     body: (box) => {
