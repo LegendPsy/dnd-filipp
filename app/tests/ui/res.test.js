@@ -61,3 +61,58 @@ test('знаки ресурсов: у каждого вида запаса св�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('подсветка по цене хода: монета подсвечивает то, что её тратит, ещё раз — снимает; описания не открывает', async () => {
+  const ph = PHONES[1];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  for (const k of ['action', 'bonus', 'reaction']) {
+    await page.locator(`.ft-gem[data-gem="${k}"]`).tap();
+    await page.waitForTimeout(250);
+    assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'описание не открылось');
+    assert.equal(await page.locator('.fight').getAttribute('data-hl'), k);
+    assert.equal(await page.locator(`.ft-gem[data-gem="${k}"]`).getAttribute('aria-pressed'), 'true');
+    const lit = await page.$$eval('.fight .ft-card', (cs, k) => cs.filter((c) => getComputedStyle(c).opacity === '1').map((c) => !!c.querySelector('.cost-' + k)), k);
+    assert.ok(lit.length > 0 && lit.every(Boolean), `${k}: светятся только карточки с этой ценой`);
+  }
+  await page.locator('.ft-gem[data-gem="reaction"]').tap();
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('.fight[data-hl]').count(), 0, 'второе нажатие снимает подсветку');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('нет ячеек нужного круга: заклинание гаснет, по нажатию — что сделать', async () => {
+  const ph = PHONES[3];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  const card = page.locator('.ft-card[data-atk="fireball"]');
+  assert.equal(await card.count(), 1, 'Огненный шар на экране');
+  assert.equal(await card.evaluate((c) => c.classList.contains('is-spent')), false, 'пока ячейки есть — светится');
+  // тратим обе ячейки III круга вручную
+  await page.locator('button.tk-slots').first().click();
+  await page.locator('.drawer-layer.is-open').waitFor();
+  const row = page.locator('.drawer .fx-row').nth(2);
+  assert.match(await row.locator('.fx-mid').textContent() || '', /осталось 2 из 2/);
+  await row.locator('.fx-b').first().click();
+  await page.waitForTimeout(250);
+  await page.locator('.drawer .fx-row').nth(2).locator('.fx-b').first().click();
+  await page.waitForTimeout(250);
+  await page.click('.drawer-close');
+  await page.waitForTimeout(400);
+  assert.equal(await card.evaluate((c) => c.classList.contains('is-spent')), true, 'ячеек нет — карточка погасла');
+  await card.click();
+  await page.locator('.drawer-layer.is-open').waitFor();
+  const lack = page.locator('.drawer .ft-lack');
+  assert.match(await lack.textContent() || '', /Ячеек III круга не осталось/);
+  assert.match(await lack.textContent() || '', /единиц чародейства/, 'чародею подсказано сделать ячейку из единиц');
+  assert.equal(await page.locator('.drawer .ft-lack .ft-chip-go').count(), 1, 'кнопка туда, где это решается');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

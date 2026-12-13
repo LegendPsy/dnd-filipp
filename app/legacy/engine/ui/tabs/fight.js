@@ -57,6 +57,8 @@ export function mountFight(pane, ctx) {
     const foot = footRow(ctx);
     box.append(main, side, foot);
     fitBlocks(side, [atk, more]);
+    if (ctx.ui.hl)
+        box.dataset.hl = ctx.ui.hl;
 }
 function turnState(ctx) {
     var _a;
@@ -100,8 +102,9 @@ export function fightCoins(ctx, acts = true) {
     const prev = ctx.ui.coins || (ctx.ui.coins = {});
     for (const k of ['action', 'bonus', 'reaction']) {
         const back = !!ts && !(ts)[k];
-        const g = coin(prev, k, back, () => turnSheet(ctx), costSign(k), costSign(k));
-        g.setAttribute('aria-label', `${COST_WORDS[k]}: ${back ? 'потрачено' : 'есть'}`);
+        const g = coin(prev, k, back, () => costLight(ctx, g, k), costSign(k), costSign(k));
+        g.setAttribute('aria-label', `${COST_WORDS[k]}: ${back ? 'потрачено' : 'есть'}. Нажмите — подсветить, что его тратит`);
+        g.setAttribute('aria-pressed', String(ctx.ui.hl === k));
         gems.append(g);
     }
     gems.append(turnCoin(ctx, ts, prev));
@@ -110,6 +113,21 @@ export function fightCoins(ctx, acts = true) {
     const row = el('div', 'ft-under');
     row.append(acts ? actsBtn(ctx) : el('span', 'ft-under-gap'), coins);
     return row;
+}
+function costLight(ctx, g, k) {
+    ctx.ui.hl = ctx.ui.hl === k ? '' : k;
+    const box = (g.closest('.fight'));
+    if (!box)
+        return;
+    if (ctx.ui.hl)
+        box.dataset.hl = ctx.ui.hl;
+    else
+        delete box.dataset.hl;
+    for (const c of box.querySelectorAll('.ft-gem[data-gem]')) {
+        const gem = (c);
+        if (gem.dataset.gem !== 'turn')
+            gem.setAttribute('aria-pressed', String(gem.dataset.gem === ctx.ui.hl));
+    }
 }
 function coin(prev, k, back, onTap, front, backFace) {
     const g = btn('ft-gem', onTap);
@@ -1254,6 +1272,34 @@ function pickWord(ctx, id, v) {
     }
     return DAMAGE[(v)] || String(v);
 }
+const POINTS_FOR_SLOT = ({ 1: 2, 2: 3, 3: 5, 4: 6, 5: 7 });
+export function spellLack(ctx, rec, sp) {
+    var _a, _b, _c, _d;
+    if (!(rec === null || rec === void 0 ? void 0 : rec.lvl))
+        return null;
+    const s = ctx.sheet;
+    const all = (s.spells || []).filter((x) => x.id === rec.id);
+    const mine = all.length ? all : sp ? [sp] : [];
+    if (!mine.length)
+        return null;
+    if (mine.some((x) => { var _a, _b; return x.how === 'innate' && (!x.res || ((_b = (_a = s.res) === null || _a === void 0 ? void 0 : _a[x.res]) === null || _b === void 0 ? void 0 : _b.left) > 0); }))
+        return null;
+    const bySlot = mine.some((x) => x.how !== 'innate');
+    if (bySlot && ((s.slots || []).some((y) => y.lvl >= rec.lvl && y.left > 0) || (((_a = s.pact) === null || _a === void 0 ? void 0 : _a.left) > 0 && s.pact.lvl >= rec.lvl)))
+        return null;
+    if (!bySlot)
+        return { n: 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».', go: 'rest.long' };
+    const top = Math.max(0, ...(s.slots || []).filter((y) => y.max > 0).map((y) => y.lvl), ((_b = s.pact) === null || _b === void 0 ? void 0 : _b.lvl) || 0);
+    const pts = (_c = s.res) === null || _c === void 0 ? void 0 : _c['sorcery-points'];
+    const need = POINTS_FOR_SLOT[rec.lvl];
+    const make = need && pts && pts.left >= need && (s.acts || []).some((a) => a.id === 'points-to-slot');
+    const back = ((_d = s.pact) === null || _d === void 0 ? void 0 : _d.max) && !(s.slots || []).some((y) => y.max > 0) ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
+    return {
+        n: `Ячеек ${roman(rec.lvl)} круга${rec.lvl < top ? ' и выше' : ''} не осталось. `
+            + (make ? `Сделайте ячейку из ${need} единиц чародейства бонусным действием или дождитесь отдыха: ячейки вернутся ${back}.` : `Ячейки вернутся ${back} на «Персонаже».`),
+        go: make ? 'slot.make' : 'rest.long',
+    };
+}
 export function noLine(ctx, out, no, again) {
     out.replaceChildren(el('span', '', no.n));
     const GO = {
@@ -1263,6 +1309,8 @@ export function noLine(ctx, out, no, again) {
         'item.wear': ['Открыть «Экипировку»', () => ctx.go('gear')],
         bag: ['Открыть «Предметы»', () => ctx.go('bag')],
         'rest.long': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
+        'slot.make': ['Единицы чародейства в ячейку', () => { const a = (ctx.sheet.acts || []).find((x) => x.id === 'points-to-slot'); if (a)
+                actSheet(ctx, a); }],
         cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
         attack: ['Атаковать основной рукой', () => { const m = (ctx.sheet.attacks || []).find((a) => a.twfMain); if (m)
                 atkSheet(ctx, m); }],
@@ -1346,6 +1394,8 @@ function atkCard(ctx, a) {
     if (!held(ctx, a))
         b.classList.add('is-off');
     if (!costOpen(ctx, cost) || twfWait(ctx, a))
+        b.classList.add('is-spent');
+    if (a.kind === 'spell' && spellLack(ctx, ctx.rules.spells.get(a.with)))
         b.classList.add('is-spent');
     return b;
 }
@@ -1443,6 +1493,13 @@ function atkSheet(ctx, a, mode = {}) {
                 const out = el('p', 'ft-note');
                 noLine(ctx, out, { n: 'Второй рукой бьют бонусным действием после атаки основной рукой.', go: 'attack' }, () => { });
                 flow.append(out);
+                return;
+            }
+            const lack = a.kind === 'spell' && !mode.held ? spellLack(ctx, rec, sp) : null;
+            if (lack) {
+                const out = el('p', 'ft-note ft-lack');
+                noLine(ctx, out, lack, () => { });
+                box.prepend(out);
                 return;
             }
             if (a.kind !== 'spell')
@@ -2135,8 +2192,12 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
             add(`${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга · осталось ${sl.left}`, { t: 'cast', spell: rec.id, slot: sl.lvl });
         }
     }
-    if (!wrap.childElementCount)
-        wrap.append(el('p', 'drawer-foot', freeRes && !bySlot ? 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».' : 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».'));
+    if (!wrap.childElementCount) {
+        const lack = spellLack(ctx, rec, sp) || { n: freeRes && !bySlot ? 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».' : 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».', go: 'rest.long' };
+        const out = el('p', 'ft-note ft-lack');
+        noLine(ctx, out, lack, () => { });
+        wrap.append(out);
+    }
 }
 export function askThen(ctx, out, ask, done) {
     const send = (c) => {
@@ -2274,6 +2335,8 @@ function moreCard(ctx, x) {
             b.classList.add('is-spent');
     }
     if (!costOpen(ctx, x.cost))
+        b.classList.add('is-spent');
+    if (x.kind === 'spell' && spellLack(ctx, x.rec, x.sp))
         b.classList.add('is-spent');
     return b;
 }
