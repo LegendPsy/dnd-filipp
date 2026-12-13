@@ -23,7 +23,14 @@ const root = (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
 const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD });
-const hero = HEROES[q.get('hero') || ''] || FIXTURE.hero;
+const hero = HEROES[q.get('hero') || ''] || (q.get('hero') === 'bigwiz' ? bigWizard() : FIXTURE.hero);
+function bigWizard() {
+    const h = (structuredClone(WIZARD));
+    const all = [...rules2014().spells].filter((x) => { var _a; return ((_a = x.lists) === null || _a === void 0 ? void 0 : _a.includes('wizard')) && x.lvl >= 1 && x.lvl <= 2; }).map((x) => x.id);
+    h.state = { ...h.state, book: { wizard: all }, prep: { wizard: ['shield', 'magic-missile', 'mage-armor', 'misty-step', 'detect-magic', 'find-familiar'] } };
+    h.bag.items.push({ uid: 'w1', id: 'wand-of-magic-missiles', eq: 'main' }, { uid: 'w2', id: 'boots-of-speed', eq: 'feet', att: true }, { uid: 'w3', id: 'potion-of-healing', n: 2 });
+    return h;
+}
 const ME = 'f'.repeat(32);
 const ago = (m) => new Date(Date.now() - m * 60000).toISOString();
 const SEED = {
@@ -51,5 +58,5 @@ const pq = q.get('party');
 const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : SEED, off: pq === 'off' });
 (window).partyServer = fake;
 const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage };
-mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive') });
+mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive'), right: q.get('right') || 'magic' });
 document.documentElement.dataset.ready = '1';

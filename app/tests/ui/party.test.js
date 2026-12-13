@@ -31,7 +31,8 @@ const swipe = (page, x0, x1, y0 = 400, y1 = y0) => page.evaluate(([x0, x1, y0, y
 
 /** @param {import('playwright').Page} page @param {string} [q] */
 async function open(page, q = 'tab=char') {
-  await page.goto(server.appUrl + 'stand/sheet/?' + q);
+  // правая шторка теперь «Умения и магия»; старую «Партию» свайпом стенд даёт с right=party
+  await page.goto(server.appUrl + 'stand/sheet/?right=party&' + q);
   await waitReady(page);
 }
 
