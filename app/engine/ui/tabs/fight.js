@@ -686,7 +686,16 @@ function concStarts(ctx, cmd) {
   }
   if (cmd.t === 'use') {
     const raw = ctx.rules.acts.get(cmd.act)?.a;
-    return raw?.eff?.conc ? ctx.sheet.acts.find((/** @type {any} */ x) => x.id === cmd.act)?.n || raw.n || cmd.act : '';
+    const view = ctx.sheet.acts.find((/** @type {any} */ x) => x.id === cmd.act);
+    if (raw?.eff?.conc) return view?.n || raw.n || cmd.act;
+    // заклинание из вещи (жезл, посох, кольцо), со свитка или из кольца хранения: концентрацию решает само заклинание
+    let sp = raw?.spell;
+    if (!sp && raw && (raw.scroll !== undefined || raw.store)) {
+      const it = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === view?.item);
+      sp = it?.sp ?? cmd.opts?.scroll;
+    }
+    const rec = sp ? ctx.rules.spells.get(sp) : null;
+    return rec?.conc ? rec.n || sp : '';
   }
   return '';
 }
@@ -695,8 +704,9 @@ function concStarts(ctx, cmd) {
  * Держать можно одно: если команда начнёт новую концентрацию, а старая держится, — спросить прямо в шторке.
  * Возвращает true, когда вопрос показан (команду пока не выполнять); «Сменить» вызовет go().
  * @param {any} ctx @param {HTMLElement} out куда поставить вопрос @param {any} cmd @param {() => void} go
+ * @param {() => void} [back] после «Оставить» вернуть, что было на месте вопроса (по умолчанию пусто)
  */
-export function concAsk(ctx, out, cmd, go) {
+export function concAsk(ctx, out, cmd, go, back) {
   const st = ctx.hero.state || {};
   const nw = st.conc ? concStarts(ctx, cmd) : '';
   if (!nw) return false;
@@ -719,7 +729,7 @@ export function concAsk(ctx, out, cmd, go) {
   );
   const yes = btn('go', () => { out.replaceChildren(); go(); });
   yes.textContent = `Сменить на «${nw}»`;
-  const no = btn('go go-2', () => out.replaceChildren());
+  const no = btn('go go-2', () => { out.replaceChildren(); back?.(); });
   no.textContent = `Оставить «${old}»`;
   box.append(yes, no);
   out.append(box);

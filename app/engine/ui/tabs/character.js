@@ -15,6 +15,8 @@ import { resFix, timeBlock } from '../fix.js';
 import { pinsRow } from '../pins.js';
 import { tipRow } from '../tips.js';
 import { dmgMark, condMark } from '../marks.js';
+import { walkHero } from '../../format/hero.js';
+import { Report } from '../../format/check.js';
 
 /**
  * @param {HTMLElement} pane
@@ -322,6 +324,51 @@ const RESTS = [
   { kind: 'long', n: 'Долгий отдых', go: 'Отдохнуть ночь', text: 'Не меньше 8 часов. Хиты полностью, вернётся половина костей хитов (не меньше одной), ячейки заклинаний и умения «до долгого отдыха».' },
 ];
 
+/**
+ * Режимы, которые выбирают после отдыха (Фаза луны, Знамение, Сопротивление урону Исчадия, Модель доспеха, Звериная душа,
+ * Выбранное оружие монаха): от выбранного варианта зависят умения, без выбора они не работают. Первый выбор — в любой момент,
+ * дальше — после отдыха (ядро помнит, какие режимы открылись) или ценой, что сказана в умении.
+ * @param {any} ctx @param {HTMLElement} box
+ */
+export function modesBlock(ctx, box) {
+  const w = walkHero(ctx.hero, ctx.rules, new Report());
+  const list = w.owned.flatMap((o) => o.f.modes || []);
+  if (!list.length) return;
+  const wrap = el('div', 'rest-kind rest-modes');
+  wrap.append(el('h3', 'rest-h', 'Выбор после отдыха'));
+  const out = el('p', 'drawer-foot');
+  const draw = () => {
+    wrap.querySelectorAll('.rest-mode').forEach((x) => x.remove());
+    const st = ctx.hero.state || {};
+    for (const m of list) {
+      const now = st.modes?.[m.id];
+      const open = now === undefined || (st.modesOpen || []).includes(m.id);
+      const part = el('div', 'rest-mode');
+      part.dataset.mode = m.id;
+      const when = m.set === 'short' ? 'после короткого или продолжительного отдыха' : 'после продолжительного отдыха';
+      part.append(el('b', '', m.n));
+      say(part, now === undefined ? 'Ещё не выбрано: выберите, иначе умения, которые от этого зависят, не работают.'
+        : open ? `Можно выбрать заново (меняется ${when}).` : `Меняется ${when}${m.change ? ` или умением «${m.change.n}»` : ''}.`);
+      const chips = el('div', 'ft-types');
+      for (const o of m.opts) {
+        const b = btn('ft-chip', () => {
+          const r = ctx.play({ t: 'mode.set', mode: m.id, opt: o.id });
+          out.textContent = r.no ? r.no.n : `${m.n}: ${o.n}.`;
+          if (!r.no) { ctx.redraw(); draw(); }
+        });
+        b.textContent = o.n;
+        if (now === o.id) { b.classList.add('is-on'); b.setAttribute('aria-pressed', 'true'); }
+        chips.append(b);
+      }
+      part.append(chips);
+      wrap.insertBefore(part, out);
+    }
+  };
+  wrap.append(out);
+  draw();
+  box.append(wrap);
+}
+
 /** Кнопка отдыха: шторка с обоими видами, сначала описание, сам отдых — кнопкой под ним. */
 function restBtn(ctx) {
   const b = btn('rest-b', () => ctx.drawer.show({
@@ -334,12 +381,15 @@ function restBtn(ctx) {
         const after = (/** @type {any} */ res) => {
           ctx.drawer.hide();
           if (!res.no) ctx.redraw();
+          // отдых открыл режимы (Фаза луны, Знамение…): сразу спросить, что выбрать
+          if (!res.no && ctx.hero.state?.modesOpen?.length) ctx.drawer.show({ title: 'После отдыха', body: (/** @type {HTMLElement} */ box2) => modesBlock(ctx, box2) });
         };
         const go = btn('go', () => (r.kind === 'short' ? after(ctx.play({ t: 'rest.short' })) : restLongFlow(ctx, after)));
         go.textContent = r.go;
         part.append(go);
         box.append(part);
       }
+      modesBlock(ctx, box);
       timeBlock(ctx, box);
       tipRow(ctx, box, ['short', 'long']);
     },
@@ -361,6 +411,31 @@ function condBtn(ctx) {
   return all;
 }
 
+/** Что даёт каждая ступень истощения (PHB): эффекты складываются. */
+const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
+
+/**
+ * Истощение ступенями 0–6 (exh.set): мастер говорит «ещё ступень», продолжительный отдых с едой снимает одну — лист сам.
+ * @param {any} ctx @param {() => void} draw
+ */
+function exhRow(ctx, draw) {
+  const n = ctx.hero.state?.exh || 0;
+  const row = el('div', `cond-b cond-exh${n ? ' is-on' : ''}`);
+  const now = n ? EXH_STEPS.slice(0, n).join(', ') : 'нет. Мастер скажет, когда получить ступень';
+  row.append(condMark(el('b', '', n ? `${CONDITIONS.exhaustion}: ${n} из 6` : CONDITIONS.exhaustion)), el('span', '', n ? `Сейчас: ${now}.` : `Ступеней ${now}.`));
+  const set = (/** @type {number} */ v) => { const r = ctx.play({ t: 'exh.set', n: v }); if (!r.no) { ctx.redraw(); draw(); } };
+  const pm = el('div', 'cond-exh-pm');
+  const minus = btn('ft-chip', () => set(n - 1));
+  minus.textContent = 'Снять ступень';
+  minus.disabled = n <= 0;
+  const plus = btn('ft-chip ft-chip-go', () => set(n + 1));
+  plus.textContent = n === 5 ? 'Шестая ступень: смерть' : 'Ещё ступень';
+  plus.disabled = n >= 6;
+  pm.append(minus, plus);
+  row.append(pm);
+  return row;
+}
+
 /** Шторка всех состояний: одно нажатие включает и выключает, порядок не меняется. */
 function condSheet(ctx) {
   ctx.drawer.show({
@@ -380,6 +455,7 @@ function condSheet(ctx) {
           b.append(condMark(el('b', '', CONDITIONS[id])), el('span', '', conditionTexts[id]?.s || ''));
           list.append(b);
         }
+        list.append(exhRow(ctx, draw));
       };
       draw();
       box.append(list);

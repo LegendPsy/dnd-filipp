@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: stand/sheet/main.js
+var _a;
 import { rules2014 } from '../../rules/2014/index.js';
 import { makeRules } from '../../engine/format/check.js';
 import { mountSheet } from '../../engine/ui/sheet.js';
@@ -23,7 +24,24 @@ const root = (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
 const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD });
-const hero = HEROES[q.get('hero') || ''] || (q.get('hero') === 'bigwiz' ? bigWizard() : q.get('hero') === 'monk20' ? monk20() : FIXTURE.hero);
+const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard });
+const hero = HEROES[q.get('hero') || ''] || ((_a = MORE[q.get('hero') || '']) === null || _a === void 0 ? void 0 : _a.call(MORE)) || FIXTURE.hero;
+function starsDruid() {
+    return {
+        fmt: 1, id: 'stand-stars', edition: '2014', books: 'all', who: { name: 'Лиора' },
+        build: {
+            gen: 'array', base: { str: 8, dex: 14, con: 13, int: 10, wis: 15, cha: 12 }, race: 'human', bg: 'acolyte', picks: {},
+            lv: Array.from({ length: 6 }, (_, i) => ({ cls: 'druid', hp: i ? 'avg' : 'max', ...(i === 1 ? { sub: 'circle-of-stars' } : {}), picks: {} })),
+        },
+        state: { hp: { cur: 39, temp: 0 } }, bag: { items: [] },
+    };
+}
+function concWizard() {
+    const h = bigWizard();
+    h.state = { ...h.state, conc: { id: 'detect-magic', slot: 1 }, act: [{ id: 'detect-magic', src: 'spell', slot: 1, left: '10 min', conc: true }] };
+    h.bag.items.push({ uid: 'w4', id: 'amethyst-lodestone', att: true }, { uid: 'w5', id: 'boros-guild-signet', eq: 'ring1', att: true });
+    return h;
+}
 function monk20() {
     return {
         fmt: 1, id: 'stand-monk20', edition: '2014', books: 'all', who: { name: 'Сайра' },

@@ -338,6 +338,7 @@ button.mk-cnd {
 .cond-b b { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
 .cond-b span { font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .cond-b.is-on { border-color: var(--c-accent); background: var(--cond-on-bg); }
+.cond-exh-pm { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 
 /* ── «Инвентарь» (C5): верх на месте, список вещей прокручивается сам ── */
 .bag { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }

@@ -425,7 +425,13 @@ export function modeSet(c, cmd) {
     const now = (_a = c.st.modes) === null || _a === void 0 ? void 0 : _a[cmd.mode];
     if (now === cmd.opt)
         c.no('same', 'Этот вариант уже выбран');
-    if (now !== undefined && m.change) {
+    const open = (c.st.modesOpen || []).includes(cmd.mode);
+    if (open) {
+        c.st.modesOpen = c.st.modesOpen.filter((id) => id !== cmd.mode);
+        if (!c.st.modesOpen.length)
+            delete c.st.modesOpen;
+    }
+    else if (now !== undefined && m.change) {
         const lvl = o.cls ? (_b = w.levels[o.cls]) !== null && _b !== void 0 ? _b : 0 : Object.values(w.levels).reduce((s, k) => s + (k), 0);
         if (m.change.at && lvl < m.change.at)
             c.no('later', `Сменить можно после продолжительного отдыха (так — с ${m.change.at} уровня)`, { go: 'rest.long' });
@@ -446,7 +452,7 @@ export function modeSet(c, cmd) {
             c.st.turn.used.mode = `${cmd.mode}=${cmd.opt}`;
     }
     else if (now !== undefined)
-        c.no('rest', 'Сменить можно после продолжительного отдыха', { go: 'rest.long' });
+        c.no('rest', m.set === 'short' ? 'Сменить можно после короткого или продолжительного отдыха' : 'Сменить можно после продолжительного отдыха', { go: m.set === 'short' ? 'rest.short' : 'rest.long' });
     c.st.modes = { ...(c.st.modes || {}), [cmd.mode]: cmd.opt };
     c.emit('mode', { mode: cmd.mode, opt: cmd.opt });
     c.dirty();

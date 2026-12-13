@@ -670,13 +670,14 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'crit', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'crit', 'healMin', ...DO_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon'];
 
 /** @param {Report} r @param {string} path @param {any} a @param {Ctx} ctx */
 function act(r, path, a, ctx) {
   if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS)) return;
+  if (a.healMin !== undefined && !(Number.isInteger(a.healMin) && a.heal !== undefined)) r.add(`${path}.healMin`, 'целое, только вместе с heal');
   // grant — умение даёт атаки, которые уже оплачены его ценой (Шквал ударов: два безоружных удара)
   if (a.grant !== undefined && shape(r, path + '.grant', a.grant, ['n', 'only'], [])) {
     if (!(isInt(a.grant.n) && a.grant.n > 0)) r.add(path + '.grant.n', 'сколько атак: целое больше 0');
