@@ -215,7 +215,7 @@ function bookSection(ctx, m) {
   const groups = [];
   for (const lvl of [...new Set(m.book.map((b) => b.rec.lvl))]) {
     groups.push({
-      head: () => el('div', 'mg-ch mg-ch-book', `${roman(lvl)} круг`),
+      head: () => { const h = el('div', 'mg-ch mg-ch-book'); h.append(el('i', 'tk-lvl', roman(lvl)), el('span', '', ' круг')); return h; },
       grid: 'mg-two', tab: roman(lvl),
       tiles: m.book.filter((b) => b.rec.lvl === lvl).map((b) => bookRow(ctx, b)),
     });
@@ -232,7 +232,8 @@ function circleGroups(ctx, m, list) {
     groups.push({
       head: () => {
         const h = el('div', 'mg-ch');
-        h.append(el('span', '', lvl ? `${roman(lvl)} круг` : 'Заговоры'));
+        if (lvl) h.append(el('i', 'tk-lvl', roman(lvl)));
+        h.append(el('span', '', lvl ? ' круг' : 'Заговоры'));
         if (lvl && slot) h.append(pips(slot.left, slot.max, 'pip-gem ' + resClass('slot')));
         else if (lvl && m.pact?.max) h.append(pips(m.pact.left, m.pact.max, 'pip-gem ' + resClass('slot')));
         else if (!lvl) h.append(el('small', '', 'без ячеек'));
