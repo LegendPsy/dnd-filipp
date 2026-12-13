@@ -117,3 +117,43 @@ test('шторка бросков в облике зверя: числа зве�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// «i» на блоке (Алексей 2026-12-13): описание всех бросков блока одним экраном, без прокрутки; бросок прямо оттуда
+for (const ph of PHONES) {
+  test(`шторка бросков: ${ph.name} — «i» блока описывает броски и бросает`, async () => {
+    const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(server.appUrl + 'stand/sheet/?tab=talk');
+    await waitReady(page);
+    await swipe(page, 40, 260);
+    await page.locator('.side[data-fit="1"]').waitFor();
+    assert.equal(await page.locator('.side-ab .side-i').count(), 6, 'по одному «i» на характеристику');
+    assert.equal(await page.locator('.side-init .side-i').count(), 1, '«i» у инициативы');
+    const rows = { str: 3, dex: 5, con: 2, int: 7, wis: 7, cha: 6 };
+    for (const [ab, n] of Object.entries(rows)) {
+      await page.locator(`.side-ab[data-ab="${ab}"] .side-i`).click();
+      const sheet = page.locator('.drawer-layer.is-open');
+      await sheet.waitFor();
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator('.si-row').count(), n, `${ab}: проверка, спасбросок и навыки`);
+      assert.equal(await page.locator('.si-t').evaluateAll((els) => els.filter((e) => !e.textContent?.trim()).length), 0, `${ab}: у каждой строки есть текст`);
+      const over = await page.locator('.drawer-layer.is-open .drawer-body').evaluate((e) => e.scrollHeight - e.clientHeight);
+      assert.ok(over <= 1, `${ab}: без прокрутки (лишнее ${over}px)`);
+      if (ab === 'wis') await page.screenshot({ path: join(OUT_DIR, `side-info-${ph.name.replace(/\W+/g, '-')}.png`) });
+      await page.locator('.drawer-layer.is-open .drawer-close').click();
+      await page.waitForTimeout(300);
+    }
+    // «i» само не бросает
+    assert.equal((await page.locator('.side-out').innerText()).trim(), '');
+    await page.locator('.side-ab[data-ab="wis"] .side-i').click();
+    await page.locator('.drawer-layer.is-open').waitFor();
+    await page.locator('.si-row:has-text("Медицина") .si-go').click();
+    assert.match(await page.locator('.side-out').innerText(), /Медицина\s*\d+/);
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'описание закрылось, виден итог');
+    assert.equal(await page.locator('.side-r[data-skill="medicine"].is-rolled').count(), 1);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
