@@ -855,6 +855,33 @@
 .side.is-two .side-p2 { display: flex; min-height: 100%; padding: 6px 0 calc(var(--safe-b) + 12px); }
 .side-top { display: flex; gap: 6px; align-items: center; }
 .side-top .side-r.is-init { flex: none; min-height: 32px; gap: 6px; padding: 2px 7px; }
+/* «i» (Алексей 2026-12-13): одно на блок характеристики и одно у инициативы; не бросает, а открывает описание.
+   Сам кружок маленький, место для пальца больше него (::before) */
+.side-init { position: relative; flex: none; display: flex; }
+.side-ab { position: relative; }
+.side-i {
+  appearance: none; position: absolute; z-index: 2; top: -6px; right: -4px; width: 17px; height: 17px; padding: 0;
+  border-radius: 50%; border: 1px solid var(--side-i-line, rgba(239, 231, 216, .35)); background: var(--side-i-bg, #2b2535);
+  display: grid; place-items: center; font: italic 600 10px/1 Georgia, serif !important; text-align: center; color: var(--side-i-ink, rgba(239, 231, 216, .72)) !important;
+}
+.side-i::before { content: ''; position: absolute; inset: -9px -3px -9px -9px; } /* вправо не шире отступа шторки, иначе она листается вбок */
+.side-init .side-i { top: -7px; right: -7px; }
+/* пока левая шторка открыта, шторка листа выезжает над ней */
+.is-side-open > .drawer-layer { z-index: 22; }
+/* шторка описаний: выше обычной, чтобы самый большой блок (5 навыков) влез без прокрутки на iPhone SE */
+.drawer.side-info-sheet { max-height: calc(100% - var(--safe-t) - 10px); padding-top: 6px; }
+.side-info-sheet .drawer-title { font-size: 21px; }
+.side-info-sheet .drawer-sub { font-size: 13px; }
+.si-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 5px 0; border-top: 1px solid var(--c-line); }
+.si-n { display: flex; align-items: center; gap: 6px; font: 600 14px/1.2 var(--f-text); color: var(--c-ink); }
+.si-n .prof { width: 7px; height: 7px; border-width: 1px; }
+.si-row.is-main .si-n { font: var(--w-title) 15px/1.2 var(--f-title); }
+.si-t { grid-column: 1; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.si-go {
+  appearance: none; grid-row: 1 / 3; grid-column: 2; min-width: 52px; min-height: 34px; padding: 0 8px; border-radius: var(--r-card);
+  border: var(--frame-strong); background: var(--mode-on-bg); color: var(--c-accent) !important; font: var(--w-num) 15px/1 var(--f-num) !important;
+}
+.si-foot { margin: 6px 0 0; font: 400 12px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .side-top .mode { flex: 1; min-width: 0; padding: 2px; display: grid; grid-template-columns: auto auto 1fr; }
 .side-top .mode-b { min-height: 26px; padding: 4px; font-size: 12px !important; }
 .side-form { display: flex; align-items: center; gap: 8px; }
