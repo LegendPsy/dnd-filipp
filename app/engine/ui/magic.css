@@ -124,7 +124,7 @@
   position: absolute; z-index: 2; top: calc(var(--safe-t) + 6px); left: 8px; width: 34px; height: 34px; display: grid; place-items: center;
   appearance: none; padding: 0; border: var(--frame); border-radius: 50%; background: var(--card-bg); color: var(--c-ink-soft);
 }
-.mg-gear-ic { width: 20px; height: 20px; }
+.mg-gear-ic { width: 22px; height: 22px; }
 .mg-ph { padding-left: 40px; min-height: 30px; align-items: center; }
 .mg-ph.is-next { padding-left: 0; }
 .mg-lays { display: flex; flex-direction: column; gap: 8px; }

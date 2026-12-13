@@ -3,11 +3,13 @@
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign } from './tabs/fight.js';
+import { featTexts, featText, optionTexts } from '../../texts/ru/features/index.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
+const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 export const LAYOUTS = [
-    { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно», «Вне боя», потом предметы и книга. Удобно в бою: сразу видно, на что хватит хода.' },
-    { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы — каждый вид со своего листа. Закладки у всех героев одинаковые.' },
+    { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно», «Вне боя», потом предметы, книга и особенности. Удобно в бою: сразу видно, на что хватит хода.' },
+    { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид со своего листа. Закладки у всех героев одинаковые.' },
     { id: 'dense', n: 'Плотно', s: 'Те же виды подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
 ];
 const LAYOUT_KEY = 'magic-layout';
@@ -20,7 +22,7 @@ function gearIcon() {
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('fill', 'currentColor');
     path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('d', 'M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z');
+    path.setAttribute('d', 'M20.16 9.29 L22.93 9.56 L22.93 14.44 L20.16 14.71 L19.69 15.86 L21.46 18.00 L18.00 21.46 L15.86 19.69 L14.71 20.16 L14.44 22.93 L9.56 22.93 L9.29 20.16 L8.14 19.69 L6.00 21.46 L2.54 18.00 L4.31 15.86 L3.84 14.71 L1.07 14.44 L1.07 9.56 L3.84 9.29 L4.31 8.14 L2.54 6.00 L6.00 2.54 L8.14 4.31 L9.29 3.84 L9.56 1.07 L14.44 1.07 L14.71 3.84 L15.86 4.31 L18.00 2.54 L21.46 6.00 L19.69 8.14Z M15.6 12a3.6 3.6 0 1 0-7.2 0 3.6 3.6 0 1 0 7.2 0z');
     svg.append(path);
     return svg;
 }
@@ -87,8 +89,10 @@ export function magicOf(ctx) {
         }
     }
     book.sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
+    const srcIds = new Set(acts.map((a) => { var _a; return (_a = a.src) === null || _a === void 0 ? void 0 : _a.id; }));
+    const feats = (s.feats || []).filter((f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
     return {
-        pools: [...pools.values()], solo, items: [...items.values()], book,
+        pools: [...pools.values()], solo, items: [...items.values()], book, feats,
         spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
         slots: (s.slots || []).filter((x) => x.max > 0), pact: s.pact,
     };
@@ -108,6 +112,8 @@ function byKind(ctx, m) {
         out.push(bookSection(ctx, m));
     if (m.items.length)
         out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
+    if (m.feats.length)
+        out.push(featSection(ctx, m));
     return out;
 }
 function byCost(ctx, m) {
@@ -130,7 +136,12 @@ function byCost(ctx, m) {
         out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
     if (m.book.length)
         out.push(bookSection(ctx, m));
+    if (m.feats.length)
+        out.push(featSection(ctx, m));
     return out;
+}
+function featSection(ctx, m) {
+    return { key: 'feats', title: 'Особенности', tab: 'Особенности', kind: 'feats', note: 'Работают сами, без кнопки.', groups: [{ grid: 'mg-chips', tiles: m.feats.map((f) => featChip(ctx, f)) }] };
 }
 function bookSection(ctx, m) {
     const groups = [];
@@ -281,6 +292,20 @@ function itemCard(ctx, x) {
     }
     card.append(list);
     return card;
+}
+function featChip(ctx, f) {
+    const b = btn('mg-ft', () => {
+        const t = featText(f.id, f.from) || featTexts[f.id] || optionTexts[f.id];
+        ctx.drawer.show({ title: f.n, sub: 'работает само', body: (box) => { if (t === null || t === void 0 ? void 0 : t.f)
+                sayMarked(box, t.f);
+            else if (t === null || t === void 0 ? void 0 : t.s)
+                sayMarked(box, t.s);
+            else
+                say(box, f.note || 'Описание появится позже.'); } });
+    });
+    b.dataset.feat = f.id;
+    b.textContent = f.n;
+    return b;
 }
 export function mountMagic(app, ctx, opt = {}) {
     const kv = opt.kv || sessionStorage;

@@ -1,7 +1,7 @@
 // Правая шторка «Умения и магия» (Алексей 2026-12-12/13): свайп влево открывает, вправо закрывает. Листы высотой
 // в экран, ничего не вылезает; от трёх листов закладки, повторное нажатие по открытой закрепляет (шторка открывается
 // на ней), ещё раз — снимает. Шестерёнка слева вверху: три раскладки (по цене хода — по умолчанию, по видам, плотно).
-// Умений без кнопки здесь нет. Волшебник с огромной книгой (?hero=bigwiz): книга продолжается на нескольких листах.
+// Умения без кнопки — последним листом «Особенности». Волшебник с огромной книгой (?hero=bigwiz): книга продолжается на нескольких листах.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -44,7 +44,7 @@ const overflow = (page) => page.$$eval('.mg-page', (ps) => ps.filter((p) => p.sc
 const pageNow = (page) => page.locator('.mg-body').evaluate((b) => Math.round(b.scrollTop / b.clientHeight));
 
 for (const ph of PHONES) {
-  test(`умения и магия: ${ph.name} — по цене хода, ничего не вылезает, без пассивных`, async () => {
+  test(`умения и магия: ${ph.name} — по цене хода, ничего не вылезает, особенности последними`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
@@ -56,7 +56,7 @@ for (const ph of PHONES) {
     const titles = await page.$$eval('.mg-page .mg-title', (hs) => hs.map((h) => h.textContent));
     assert.deepEqual(titles.slice(0, 3), ['Действием', 'Бонусным действием', 'Реакцией']);
     assert.ok(titles.includes('Предметы'));
-    assert.ok(!titles.some((t) => /Особенност/.test(String(t))), 'пассивных умений в шторке нет');
+    assert.equal(titles[titles.length - 1], 'Особенности', 'умения без кнопки — последним листом');
     assert.deepEqual(await overflow(page), []);
     // Щит — реакция, Туманный шаг — бонусное
     assert.equal(await page.locator('.mg-page:has(.mg-title:text-is("Реакцией")) .mg-sp[data-spell="shield"]').count(), 1);
