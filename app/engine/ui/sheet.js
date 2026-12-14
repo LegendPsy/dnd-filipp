@@ -119,7 +119,7 @@ export function mountSheet(root, opts) {
     lbl.className = 'tab-n';
     lbl.textContent = t.n;
     b.append(icon(t.icon, 'tab-ic'), lbl);
-    // уже на «Бое»: повторное нажатие включает бой, ещё одно выключает (отдельной кнопки «Начать бой» нет)
+    // уже на «Бое»: повторное нажатие включает бой, ещё одно выключает (вне боя «Начать бой» есть и в шторке монеты хода)
     b.addEventListener('click', () => {
       if (tab !== t.id) { tab = t.id; draw(); return; }
       if (t.id === 'fight') toggleFight(ctx);
