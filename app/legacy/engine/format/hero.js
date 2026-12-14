@@ -784,7 +784,7 @@ export function heroPlan(hero, rules) {
     return walkHero(hero, rules, new Report()).plan;
 }
 export function checkHero(hero, rules) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     const r = new Report();
     if (!shape(r, 'hero', hero, ['fmt', 'id', 'edition', 'books', 'who', 'build', 'state', 'bag'], ['prefs', 'house', 'over', 'log', 'camp']))
         return r.errs;
@@ -835,9 +835,21 @@ export function checkHero(hero, rules) {
         if (!Array.isArray(ids) || ids.length > 18 || ids.some((x) => typeof x !== 'string' || !x))
             r.add('hero.prefs.onMe', 'свои плитки «На меня наложили» — список до 18 id');
     }
+    if (((_d = hero.prefs) === null || _d === void 0 ? void 0 : _d.fight) !== undefined) {
+        const f = hero.prefs.fight;
+        if (!isObj(f))
+            r.add('hero.prefs.fight', 'плитки «Боя» — запись по полям');
+        else
+            for (const [k, ids] of Object.entries(f)) {
+                if (!['action', 'bonus', 'reaction', 'cls'].includes(k))
+                    r.add(`hero.prefs.fight.${k}`, 'поле: action, bonus, reaction, cls');
+                else if (!Array.isArray(ids) || ids.length > 24 || ids.some((x) => typeof x !== 'string' || !x))
+                    r.add(`hero.prefs.fight.${k}`, 'список до 24 ключей плиток');
+            }
+    }
     if (hero.prefs !== undefined && !isObj(hero.prefs))
         r.add('hero.prefs', 'привычки — запись');
-    else if (((_d = hero.prefs) === null || _d === void 0 ? void 0 : _d.pins) !== undefined) {
+    else if (((_e = hero.prefs) === null || _e === void 0 ? void 0 : _e.pins) !== undefined) {
         const pins = hero.prefs.pins;
         if (!Array.isArray(pins) || pins.length > 6)
             r.add('hero.prefs.pins', 'любимые — список до 6');

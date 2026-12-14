@@ -102,6 +102,7 @@ export const ANSWER = {
   pin: { how: 'number' },
   // закреплённая плитка «На меня наложили»: ответ — булавка на плитке и её место в шторке, без эффекта
   'onme.pin': { how: 'number' },
+  'fight.pick': { how: 'number' },
   money: { how: 'number' },
   cost: { how: 'number' },
   insp: { how: 'number' },

@@ -96,25 +96,41 @@ test('знаки ресурсов: у каждого вида запаса св�
   await ctx.close();
 });
 
-test('подсветка по цене хода: монета подсвечивает то, что её тратит, ещё раз — снимает; описания не открывает', async () => {
+test('монета поля открывает выбор плиток: убрать с «Боя», вернуть, «Само»; знак класса — так же', async () => {
   const ph = PHONES[1];
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
-  for (const k of ['action', 'bonus', 'reaction']) {
-    await page.locator(`.ft-gem[data-gem="${k}"]`).tap();
-    await page.waitForTimeout(250);
-    assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'описание не открылось');
-    assert.equal(await page.locator('.fight').getAttribute('data-hl'), k);
-    assert.equal(await page.locator(`.ft-gem[data-gem="${k}"]`).getAttribute('aria-pressed'), 'true');
-    const lit = await page.$$eval('.fight .ft-card', (cs, k) => cs.filter((c) => getComputedStyle(c).opacity === '1').map((c) => !!c.querySelector('.cost-' + k)), k);
-    assert.ok(lit.length > 0 && lit.every(Boolean), `${k}: светятся только карточки с этой ценой`);
-  }
-  await page.locator('.ft-gem[data-gem="reaction"]').tap();
+  const react = page.locator('.ft-field[data-field="reaction"] .ft-card');
+  const before = await react.count();
+  assert.ok(before > 0, 'в реакции есть плитки');
+  await page.locator('.ft-field[data-field="reaction"] .ft-fcoin').tap();
+  await page.locator('.drawer-layer.is-open .ft-pick-slot').first().waitFor();
+  assert.equal(await page.locator('.drawer .ft-pick-slot.is-on').count(), before, 'сверху — то, что сейчас на «Бое»');
+  // убрать первую плитку
+  const key = await page.locator('.drawer .ft-pick-slot.is-on').first().getAttribute('data-key');
+  await page.locator('.drawer .ft-pick-slot.is-on').first().tap();
   await page.waitForTimeout(250);
-  assert.equal(await page.locator('.fight[data-hl]').count(), 0, 'второе нажатие снимает подсветку');
+  assert.equal(await page.locator(`.drawer .ft-pick-slot[data-key="${key}"]`).count(), 0, 'место освободилось');
+  assert.equal(await react.count(), before - 1, 'на «Бое» плитки нет');
+  // поставить обратно из списка
+  await page.locator(`.drawer .ft-pick-it[data-key="${key}"]`).tap();
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator(`.drawer .ft-pick-slot[data-key="${key}"]`).count(), 1, 'встала на свободное место');
+  // «Само» — поле снова заполняется само
+  await page.locator('.drawer .go', { hasText: 'Само' }).tap();
+  await page.waitForTimeout(250);
+  assert.equal(await react.count(), before);
+  await page.locator('.drawer-layer.is-open .drawer-x, .drawer-layer.is-open button:has-text("Закрыть")').first().tap();
+  await page.waitForTimeout(400);
+  // знак класса: не монета, не переворачивается, открывает такой же выбор
+  const mark = page.locator('.ft-cls .ft-cls-mark');
+  assert.equal(await mark.count(), 1);
+  assert.equal(await page.locator('.ft-cls .ft-gem').count(), 0, 'у блока класса нет монеты');
+  await mark.tap();
+  await page.locator('.drawer-layer.is-open .ft-pick-it').first().waitFor();
   assert.deepEqual(errors, []);
   await ctx.close();
 });

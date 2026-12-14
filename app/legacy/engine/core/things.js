@@ -857,6 +857,35 @@ export function onMePin(c, cmd) {
         delete c.h.prefs;
     c.emit('onme.pin', { id, on: !!cmd.on });
 }
+export const FIGHT_FIELDS = ['action', 'bonus', 'reaction', 'cls'];
+export const FIGHT_PICK_MAX = 24;
+export function fightPick(c, cmd) {
+    if (!FIGHT_FIELDS.includes(cmd.field))
+        c.no('bad', `Поле: ${FIGHT_FIELDS.join(', ')}`);
+    const auto = cmd.list === undefined;
+    const list = cmd.list || [];
+    if (!Array.isArray(list) || list.some((x) => typeof x !== 'string' || !x))
+        c.no('bad', 'Плитки — список ключей');
+    if (new Set(list).size !== list.length)
+        c.no('bad', 'Плитка в списке дважды');
+    if (list.length > FIGHT_PICK_MAX)
+        c.no('full', `В поле не больше ${FIGHT_PICK_MAX} плиток`);
+    const prefs = { ...(c.h.prefs || {}) };
+    const fight = { ...(prefs.fight || {}) };
+    if (auto)
+        delete fight[cmd.field];
+    else
+        fight[cmd.field] = [...list];
+    if (Object.keys(fight).length)
+        prefs.fight = fight;
+    else
+        delete prefs.fight;
+    if (Object.keys(prefs).length)
+        c.h.prefs = prefs;
+    else
+        delete c.h.prefs;
+    c.emit('fight.pick', { field: cmd.field, n: list.length });
+}
 export const PINS_MAX = 6;
 export const PIN_KINDS = ['act', 'spell', 'atk', 'item', 'skill', 'save'];
 export function pinSet(c, cmd) {

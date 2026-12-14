@@ -817,6 +817,14 @@ export function checkHero(hero, rules) {
     const ids = hero.prefs.onMe;
     if (!Array.isArray(ids) || ids.length > 18 || ids.some((x) => typeof x !== 'string' || !x)) r.add('hero.prefs.onMe', 'свои плитки «На меня наложили» — список до 18 id');
   }
+  if (hero.prefs?.fight !== undefined) {
+    const f = hero.prefs.fight;
+    if (!isObj(f)) r.add('hero.prefs.fight', 'плитки «Боя» — запись по полям');
+    else for (const [k, ids] of Object.entries(f)) {
+      if (!['action', 'bonus', 'reaction', 'cls'].includes(k)) r.add(`hero.prefs.fight.${k}`, 'поле: action, bonus, reaction, cls');
+      else if (!Array.isArray(ids) || ids.length > 24 || ids.some((x) => typeof x !== 'string' || !x)) r.add(`hero.prefs.fight.${k}`, 'список до 24 ключей плиток');
+    }
+  }
   if (hero.prefs !== undefined && !isObj(hero.prefs)) r.add('hero.prefs', 'привычки — запись');
   else if (hero.prefs?.pins !== undefined) {
     const pins = hero.prefs.pins;
