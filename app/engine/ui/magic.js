@@ -90,7 +90,7 @@ export function magicOf(ctx) {
   }
   /** @type {any[]} */
   const solo = [];
-  /** @type {Map<string, {uid: string, n: string, acts: any[], ch?: any}>} */
+  /** @type {Map<string, {uid: string, n: string, acts: any[], ch?: any, q?: number}>} */
   const items = new Map();
   for (const a of acts) {
     if (a.src?.kind === 'item') {
@@ -99,7 +99,10 @@ export function magicOf(ctx) {
       const uid = a.item || a.src.uid;
       const it = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === uid);
       if (!items.has(uid)) items.set(uid, { uid, n: it ? nameOf(ctx, it) : a.src.n, acts: [], ch: s.charges?.[uid] });
-      items.get(uid)?.acts.push(a);
+      const x = items.get(uid);
+      x?.acts.push(a);
+      // расходник (кнопка тратит штуку самой вещи): сколько штук, рядом с названием, а не на кнопке (Алексей 2026-12-14)
+      if (x && it && spendsSelf(a)) x.q = it.n ?? 1;
       continue;
     }
     // умение тратит запас или идёт из того же умения, что и запас (Источник магии: ячейка ↔ единицы)
@@ -282,7 +285,10 @@ function actRow(ctx, a, from) {
   const t = el('span', 'mg-act-t');
   const item = a.src?.kind === 'item';
   t.append(el('b', '', item && a.spell ? (ctx.rules.spells.get(a.spell)?.n || actLabel(a)) : actLabel(a)));
-  if (from && item) t.append(el('small', '', a.src.n));
+  if (from && item) {
+    const it = spendsSelf(a) ? (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === (a.item || a.src.uid)) : undefined;
+    t.append(el('small', '', it ? `${a.src.n} · ${it.n ?? 1}` : a.src.n));
+  }
   b.append(t);
   const r = ctx.sheet.res?.[a.res || a.id];
   if (r) b.append(pips(r.left, r.max, 'pip-stone ' + resClass(resKind(a.res || a.id))));
@@ -368,11 +374,21 @@ function bookSheet(ctx, rec) {
   });
 }
 
-/** Карточка вещи: имя, заряды, способности. @param {any} ctx @param {{uid: string, n: string, acts: any[], ch?: any}} x */
+/** Кнопка тратит штуку самой вещи (зелье, свиток, болт). @param {any} a */
+export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.item !== undefined);
+
+/** Имя вещи и сколько штук: «Арбалетные болты · 19». @param {string} n @param {number} [q] */
+export function nameCount(n, q) {
+  const b = el('b', '', n);
+  if (q !== undefined) b.append(el('span', 'mg-q', ` · ${q}`));
+  return b;
+}
+
+/** Карточка вещи: имя (у расходника — сколько штук), заряды, способности. @param {any} ctx @param {{uid: string, n: string, acts: any[], ch?: any, q?: number}} x */
 function itemCard(ctx, x) {
   const card = el('section', 'mg-item');
   const h = btn('mg-item-h', () => itemSheet(ctx, x.uid));
-  h.append(el('b', '', x.n));
+  h.append(nameCount(x.n, x.q));
   if (x.ch) h.append(pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')));
   card.append(h);
   const list = el('div', 'mg-pool-acts');
@@ -436,6 +452,7 @@ export function mountMagic(app, ctx, opt = {}) {
   gear.setAttribute('aria-label', 'Как разложить листы');
   gear.append(gearIcon());
   const tabs = el('nav', 'mg-tabs');
+  tabs.dataset.rowFree = 'открытая закладка-лента длиннее остальных (выбор Алексея 2026-12-14)';
   tabs.setAttribute('aria-label', 'Листы');
   panel.append(el('i', 'mg-spine'), body, tabs, gear);
   layer.append(dim, panel);

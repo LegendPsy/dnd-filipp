@@ -345,9 +345,9 @@ export function mountParty(app, ctx, link) {
     sec.append(el('h3', 'party-h', 'Общие запасы'));
     if (!p.stock.length) sec.append(el('p', 'party-empty', 'Пока пусто. Положите сюда зелья, факелы, верёвку — то, чем пользуется вся партия.'));
     for (const x of p.stock) {
-      const row = el('div', 'party-it');
+      const row = el('div', 'party-it ctl-row');
       row.dataset.k = x.k;
-      const nm = btn('party-it-n', () => stockSheet(x.k));
+      const nm = btn('party-it-n ctl-grow', () => stockSheet(x.k));
       nm.append(el('span', '', x.name), el('b', '', `× ${x.n}`));
       row.append(nm);
       if (!link?.readonly) {
@@ -509,7 +509,7 @@ export function mountParty(app, ctx, link) {
           list.append(b);
         }
         box.append(list);
-        const own = el('div', 'party-own');
+        const own = el('div', 'party-own ctl-row');
         const inp = /** @type {HTMLInputElement} */ (el('input', 'party-in'));
         inp.placeholder = 'Своё название';
         inp.maxLength = 60;
@@ -553,7 +553,7 @@ export function mountParty(app, ctx, link) {
         box.append(share);
         if (link?.readonly) return;
         box.append(el('h3', 'party-h', 'Название партии'));
-        const own = el('div', 'party-own');
+        const own = el('div', 'party-own ctl-row');
         const inp = /** @type {HTMLInputElement} */ (el('input', 'party-in'));
         inp.value = p.name;
         inp.maxLength = 40;

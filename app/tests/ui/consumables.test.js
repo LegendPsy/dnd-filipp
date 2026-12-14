@@ -39,3 +39,34 @@ test(`зелье лечения пьётся кнопкой и уходит из
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// Алексей 2026-12-14: в правой шторке, лист «Предметы», у расходника число штук рядом с названием, а не на кнопке
+// «Использовать» (иначе кажется, что тратятся все разом).
+test('правая шторка: у расходника число штук рядом с названием, кнопка «Использовать» без числа', async () => {
+  const ph = PHONES[2];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  const w = ph.options.viewport?.width || 390;
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  assert.equal(await waitReady(page), '1');
+  await page.evaluate(([x0, x1]) => {
+    const t = /** @type {Element} */ (document.elementFromPoint(x0, 400));
+    const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: 400 });
+    t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(x0)], changedTouches: [at(x0)] }));
+    t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(x1)] }));
+  }, [w - 40, w - 260]);
+  await page.locator('.mg-layer.is-open').waitFor();
+  const card = page.locator('.mg-item', { hasText: 'Арбалетные болты' }).first();
+  assert.equal((await card.locator('.mg-item-h b').innerText()).replace(/\s+/g, ' ').trim(), 'Арбалетные болты · 20');
+  for (const t of await card.locator('.mg-chip').allInnerTexts()) assert.doesNotMatch(t, /\d/, 'на кнопке нет числа');
+  // потратили один — число меньше
+  await card.locator('.mg-chip').first().click();
+  const use = page.locator('.drawer-body .go', { hasText: 'Использовать' }).first();
+  if (await use.count()) await use.click();
+  await page.click('.drawer-close').catch(() => {});
+  await page.waitForTimeout(300);
+  assert.match(await page.locator('.mg-item', { hasText: 'Арбалетные болты' }).first().locator('.mg-item-h b').innerText(), /· 19$/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

@@ -49,7 +49,7 @@
   appearance: none; border: 0; min-height: 48px; padding: 10px 14px; border-radius: 999px;
   background: var(--go-bg); color: var(--go-ink); font: 700 15.5px/1.2 var(--f-text); text-align: center;
 }
-.party-own { display: flex; gap: 8px; align-items: stretch; margin-top: 6px; }
+.party-own { margin-top: 6px; }
 .party-own .party-in { flex: 1; min-width: 0; }
 .party-own .party-go { flex: none; }
 
@@ -113,7 +113,7 @@
 .party-stock { gap: 6px; padding: 10px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }
 .party-stock .party-h { margin: 0; }
 .party-empty { margin: 0; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
-.party-it { display: flex; align-items: center; gap: 6px; }
+.party-it { gap: 6px; }
 .party-it-n {
   appearance: none; flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 6px 10px; border: var(--frame); border-radius: var(--r-card); background: none; color: var(--c-ink); text-align: left;

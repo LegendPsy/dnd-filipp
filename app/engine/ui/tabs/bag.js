@@ -979,7 +979,7 @@ function priceBlock(ctx, box, it, show, out) {
   const rec0 = it.id !== undefined ? ctx.rules.items.get(it.id) : undefined;
   const hint = !it.hid && it.price === undefined ? priceHint(rec0) : undefined;
   if (hint) say(wrap, `Ориентир по книге мастера: ${hint.to === null ? `от ${num(hint.from)} зм` : `${num(hint.from)}–${num(hint.to)} зм`}${hint.half ? ' (расходуемая вещь стоит вдвое меньше обычной)' : ''}. Это совет, настоящую цену называет мастер или торговец.`);
-  const row = el('div', 'bg-price');
+  const row = el('div', 'bg-price ctl-row');
   const gp = /** @type {HTMLInputElement} */ (el('input', 'bg-find bg-price-in'));
   gp.type = 'number';
   gp.inputMode = 'decimal';

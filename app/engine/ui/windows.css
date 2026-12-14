@@ -538,3 +538,11 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .hero-top .ch-pic .vit-ac { justify-content: flex-start; padding: 16% 0 14% !important; }
 .hero-top .ch-pic .vit-ac .tile-v { flex: 1; align-items: center; justify-content: center; }
 .hero-top .ch-pic .vit-ac .tile-v b { font-size: clamp(16px, 5vw, 20px); }
+
+/* ── Ряд из поля и кнопок (Алексей 2026-12-14: «кнопка съехала ниже поля»): все детали ряда одной высоты и на одной линии.
+   Свои отступы сверху и снизу у детали в ряду не действуют, отступ даёт сам ряд. Поле тянется, кнопки по своей ширине.
+   Проверка tests/ui/rows.test.js падает, если в каком-то ряду кнопки или поля стоят неровно. ── */
+.ctl-row { display: flex; align-items: stretch; gap: 8px; }
+.ctl-row > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+.ctl-row.ctl-row > :is(input, select, textarea, .ctl-grow) { flex: 1 1 0; min-width: 0; width: 0; }
+.ctl-row.ctl-row > :is(button, a) { flex: none; width: auto; }

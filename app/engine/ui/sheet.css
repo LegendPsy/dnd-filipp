@@ -683,7 +683,7 @@ button.mk-cnd {
 }
 .ft-input-n { font: 600 22px/1 var(--f-num); }
 .ft-input:focus { outline: none; border-color: var(--c-accent); }
-.ft-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; margin: 12px 0 4px; }
+.ft-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: stretch; margin: 12px 0 4px; }
 .ft-name > .tk-field-n { grid-column: 1 / -1; }
 .ft-offers { display: grid; gap: 6px; }
 .ft-offer { display: flex; align-items: center; gap: 10px; padding: 8px 12px; min-height: 48px; box-shadow: none; width: 100%; text-align: left; }
@@ -862,8 +862,7 @@ button.mk-cnd {
 /* Инвентарь: находки, цена и продажа (этап И2–И3) */
 .bg-study .tk-chips { margin: 2px 0 4px; }
 .bg-pick-short { max-height: 40vh; }
-.bg-price { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
-.bg-price-in { min-width: 0; }
+.bg-price .go { padding-inline: 16px; }
 
 /* лучи заклинания (Палящий луч): выбор «все сразу / по одному», список бросков, урон по лучам */
 .ft-way { display: grid; gap: 4px; margin-top: 8px; }
@@ -1236,9 +1235,10 @@ button.tb-after-r { appearance: none; padding: 2px 0; border: 0; background: non
 .sheet .pin-v { flex: none; font: var(--w-num) 12.5px/1 var(--f-num); color: var(--c-accent); }
 .sheet .pin.is-gone { opacity: .5; border-style: dashed; }
 .sheet .pin-add {
-  grid-column: 4; grid-row: 1 / span 2; justify-content: center; padding: 0; min-height: 0;
+  grid-column: 4; grid-row: 1; justify-content: center; padding: 0; min-height: 0;
   color: var(--c-ink-soft); background: none; box-shadow: none; border-style: dashed; font: 500 16px/1 var(--f-text);
 }
+.sheet .pins:has(> .pin:nth-child(4):not(.pin-add)) .pin-add { grid-row: 1 / span 2; } /* одна строка плиток — «+» ровно в её высоту */
 .sheet .pin-add.is-empty { grid-column: 1 / -1; grid-row: auto; min-height: 26px; font-size: 12.5px; }
 /* Низкие телефоны (iPhone SE, iPhone 14): плитки ниже и мельче, чтобы все навыки под характеристиками оставались видны */
 @media (max-height: 760px) and (max-width: 819px) {
