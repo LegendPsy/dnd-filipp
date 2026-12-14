@@ -1,0 +1,34 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/samples.js
+import { listLocal } from '../store/local.js';
+export const SAMPLES = ({
+    wiz20: { n: 'Тестовый волшебник 20 уровня', load: async () => (await import('../../samples/wiz20.js')).WIZ20 },
+});
+const keyOf = (name) => 'app-sample:' + name;
+export function sampleId(name, kv) {
+    let id = null;
+    try {
+        id = kv.getItem(keyOf(name));
+    }
+    catch (_a) { }
+    if (!id)
+        return null;
+    return listLocal((kv)).some((h) => h.id === id) ? id : null;
+}
+export async function makeSample(name, env) {
+    const s = SAMPLES[name];
+    if (!s)
+        return null;
+    const have = sampleId(name, env.kv);
+    if (have)
+        return have;
+    const { createHero } = await import('../store/session.js');
+    const sess = createHero(await s.load(), env);
+    await sess.flush().catch(() => { });
+    sess.close();
+    try {
+        env.kv.setItem(keyOf(name), sess.id);
+    }
+    catch (_a) { }
+    return sess.id;
+}
