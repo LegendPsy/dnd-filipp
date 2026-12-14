@@ -14,7 +14,7 @@ import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer } from './parts.js';
+import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
@@ -2736,6 +2736,12 @@ export function basicSheet(ctx, note, open) {
       }
       wrap.append(grid);
       box.append(wrap);
+      // длинное слово («Провоцированная») не влезло в плитку — все имена чуть меньше, одним размером
+      fitLabels(grid, '.ft-bact-t b', '--bt-fit', (n) => {
+        const h = /** @type {HTMLElement} */ (n.closest('.ft-bact-h'));
+        const cs = getComputedStyle(h);
+        return h.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      });
     },
   });
 }
@@ -2758,7 +2764,6 @@ function basicTile(ctx, a) {
   const card = el('div', 'ft-bact');
   card.dataset.basic = a.id;
   card.dataset.cost = cost;
-  if (a.n.split(' ').some((w) => w.length > 12)) card.classList.add('is-long');
   const head = btn('ft-bact-h', () => basicSheet(ctx, undefined, a.id));
   head.setAttribute('aria-expanded', 'false');
   const t = el('span', 'ft-bact-t');

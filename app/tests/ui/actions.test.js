@@ -113,6 +113,7 @@ for (const phone of PHONES) {
     assert.equal(await page.locator('.ft-under .ft-basic svg').count(), 0);
     assert.equal(String(await page.textContent('.ft-under .ft-basic-n')), 'Общие действия');
     await page.tap('.ft-basic');
+    await page.waitForSelector('.drawer .ft-bgroups[data-fit="1"]', { state: 'attached' });
     await page.waitForTimeout(400);
     assert.equal(await sideways(page), false);
     // все плитки видны целиком без прокрутки, даже на iPhone SE (Алексей 2026-12-14)

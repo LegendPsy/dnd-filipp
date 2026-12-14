@@ -766,8 +766,7 @@ button.mk-cnd {
 .ft-acts .ft-bact-h > .cost { display: none; }
 .ft-acts .ft-bact-ic { width: 22px; height: 22px; }
 .ft-acts .ft-bact-t { flex: none; justify-items: center; gap: 1px; }
-.ft-acts .ft-bact-t b { font: 600 13px/1.15 var(--f-text); hyphens: manual; }
-.ft-acts .ft-bact.is-long .ft-bact-t b { font-size: min(13px, 3.05vw); letter-spacing: -.01em; }
+.ft-acts .ft-bact-t b { font: 600 calc(13px * var(--bt-fit, 1))/1.15 var(--f-text); hyphens: manual; }
 .ft-acts .ft-bact-t span { font: 400 11px/1.2 var(--f-text); }
 .ft-acts .ft-bact.is-spent { opacity: .45; }
 /* группы по смыслу делят ряды по числу плиток (3 плитки в ряду) */
