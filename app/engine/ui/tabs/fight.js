@@ -2710,7 +2710,7 @@ export function basicSheet(ctx, note, open) {
 /** Строка-подсказка цветов края (вариант В). */
 function costLegend() {
   const row = el('div', 'ft-legend');
-  for (const [k, n] of [['action', 'действие'], ['attack', 'вместо атаки'], ['reaction', 'реакция'], ['free', 'бесплатно']]) {
+  for (const [k, n] of [['action', 'действие'], ['reaction', 'реакция'], ['free', 'бесплатно']]) {
     const s = el('span', 'ft-legend-i');
     s.dataset.cost = k;
     s.textContent = n;
@@ -2731,8 +2731,10 @@ function basicTile(ctx, a, view) {
   const t = el('span', 'ft-bact-t');
   t.append(el('b', '', a.n));
   if (view === 'b') t.append(el('span', '', BASIC_SHORT[a.id] || ''));
-  head.append(lineIcon(`act-${a.id}`, 'ft-bact-ic'), t);
   const c = cost === 'attack' ? 'action' : cost;
+  const sign = costSign(c);
+  if (sign) head.append(sign);
+  head.append(lineIcon(`act-${a.id}`, 'ft-bact-ic'), t);
   if ((c === 'action' || c === 'reaction') && !costOpen(ctx, c)) card.classList.add('is-spent');
   card.append(head);
   return card;
