@@ -84,6 +84,9 @@ test('знаки ресурсов: у каждого вида запаса св�
     (document.querySelector('.sheet') || document.body).append(s);
     const c = getComputedStyle(s).color.match(/\d+/g)?.map(Number) || []; s.remove(); return c;
   });
+  const free = await page.$$eval('.mg-act:has(> .cost-free)', (bs) => bs.map((b) => getComputedStyle(/** @type {Element} */ (b.querySelector('.cost-free'))).display));
+  assert.ok(free.length > 0, 'есть умения, которые не тратят ход');
+  for (const d of free) assert.equal(d, 'none', 'не тратит ход — пустого кружка нет, рамка обычная');
   assert.ok(word[0] > word[1] && word[2] > word[1] && word[0] > 150, `«реакция» аметистовая, а не голубая: ${word}`);
   assert.deepEqual(errors, []);
   await ctx.close();

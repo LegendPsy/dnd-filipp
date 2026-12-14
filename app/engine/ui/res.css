@@ -74,3 +74,6 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 /* в строке ячеек «Боя» квадратики чуть меньше, чтобы все круги стояли в одну строку рядом с заголовком */
 .tk-slots .pip.rs-slot { width: 8px; height: 8px; }
 .tk-slots { column-gap: 9px; } .tk-slots .tk-slot { gap: 4px; }
+/* НЕ ТРАТИТ ХОД (Алексей 2026-12-14, выбран «без знака»): пустого кружка нет, обычная бесцветная рамка —
+   раз цвет рамки и есть цена хода, бесцветная значит «ход не тратит» (двойную отверг: заговоров много) */
+.mg-act > .cost-free { display: none !important; }
