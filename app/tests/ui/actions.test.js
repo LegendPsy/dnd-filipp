@@ -133,3 +133,28 @@ for (const phone of PHONES) {
     await ctx.close();
   });
 }
+
+// «Сделать», которое ничего не делает, — бред (Алексей 2026-12-14): Поиск, Засада, Первая помощь, Захват, Толчок —
+// кнопки бросков прямо в описании; нажатие тратит действие и бросает нужный навык, итог виден в строке.
+test('Общие действия: в описании Поиска и Засады — кнопки бросков навыков, бросок идёт', async () => {
+  const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
+  const ctx = await browser.newContext(phone.options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url);
+  await waitReady(page);
+  await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
+  await page.tap('.ft-basic');
+  await page.tap('.drawer .ft-bact[data-basic="search"] .ft-bact-h');
+  assert.deepEqual(await page.locator('.drawer .ft-brolls .roll').evaluateAll((l) => l.map((e) => /** @type {HTMLElement} */ (e).dataset.skill)), ['perception', 'investigation']);
+  assert.equal(await page.locator('.drawer .ft-bact .go', { hasText: /^Сделать$/ }).count(), 0, 'пустого «Сделать» нет');
+  await page.tap('.drawer .ft-brolls .roll[data-skill="perception"]');
+  assert.match(String(await page.textContent('.drawer .ft-brolls .roll[data-skill="perception"] .roll-total')), /^\d+$/);
+  assert.match(String(await page.textContent('.drawer .ft-bact > .ft-bact-b > .ft-note')), /мастеру/);
+  await page.tap('.drawer .ft-acts-back');
+  await page.tap('.drawer .ft-bact[data-basic="stabilize"] .ft-bact-h');
+  await page.tap('.drawer .ft-brolls .roll[data-skill="medicine"]');
+  assert.match(String(await page.textContent('.drawer .ft-bact > .ft-bact-b > .ft-note')), /стабилизировано|Меньше 10/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
