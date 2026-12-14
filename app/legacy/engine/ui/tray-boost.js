@@ -29,7 +29,7 @@ export function rollQuery(cmd, sheet) {
     return { kind: k };
 }
 export function boostModel(rules, spec) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const sh0 = derive(spec.base.hero, rules);
     const q = rollQuery(spec.cmd, sh0);
     if (!q)
@@ -82,6 +82,7 @@ export function boostModel(rules, spec) {
             back: (res === null || res === void 0 ? void 0 : res.on) ? [res.on].flat().map((w) => (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
             text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
             pre: [cmd],
+            dir: Math.sign(i1.adv - info.adv),
         });
     }
     const active = [...new Set([...info.why.adv, ...info.why.dis, ...info.dice].map((x) => { var _a, _b; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.n) || ((_b = x.src) === null || _b === void 0 ? void 0 : _b.id); }).filter(Boolean))];
@@ -93,7 +94,16 @@ export function boostModel(rules, spec) {
     });
     if (inspAny && ((_l = sh.insp) !== null && _l !== void 0 ? _l : 0) > 0)
         after.push('Вдохновение, переброс (вдохновение)');
-    return { q, items, on: spec.on, adv: (_o = (_m = spec.adv) !== null && _m !== void 0 ? _m : spec.cmd.adv) !== null && _o !== void 0 ? _o : 0, active, after: [...new Set(after)] };
+    const adv = (_o = (_m = spec.adv) !== null && _m !== void 0 ? _m : spec.cmd.adv) !== null && _o !== void 0 ? _o : 0;
+    const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || adv > 0 || !!patch.insp;
+    const disAny = info.why.dis.length > 0 || adv < 0;
+    const eff = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
+    const src = eff > 0 ? info.why.adv : eff < 0 ? info.why.dis : [];
+    const by = [...new Set([...src.map((x) => { var _a; return (_a = x.src) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean), ...(eff > 0 && patch.insp ? ['Вдохновение'] : [])])];
+    const armedOwn = (((_p = spec.base.hero.state) === null || _p === void 0 ? void 0 : _p.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
+    const armedDir = (id) => (info.why.adv.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? 1 : info.why.dis.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? -1 : 0);
+    const armedL = armedOwn.map((a) => { var _a, _b, _c, _d; return ({ id: a.id, n: ((_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || a.id, dir: armedDir(a.id) }); }).filter((a) => a.dir);
+    return { q, items, on: spec.on, adv, eff, by, armed: armedL, active, after: [...new Set(after)] };
 }
 const ECON = ({ action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' });
 export function costOf(def, sh, sh2, h, h2, own) {
@@ -189,6 +199,7 @@ function whatOf(a, b) {
     return out.join(', ') || 'меняет бросок';
 }
 export function drawBoost(zone, m, act) {
+    var _a, _b;
     zone.replaceChildren();
     zone.classList.remove('is-desc');
     if (!m) {
@@ -198,25 +209,37 @@ export function drawBoost(zone, m, act) {
     const mode = el('div', 'tb-mode');
     mode.setAttribute('role', 'radiogroup');
     mode.setAttribute('aria-label', 'Мастер сказал');
+    const eff = (_a = m.eff) !== null && _a !== void 0 ? _a : m.adv;
     for (const [v, n] of ([[-1, 'Помеха'], [0, 'Обычно'], [1, 'Преимущество']])) {
         const b = btn('tb-mode-b' + (v > 0 ? ' is-adv' : v < 0 ? ' is-dis' : ''), () => {
-            if (m.adv === v)
+            if (eff === v && m.adv === v)
                 return;
-            const no = act.mode(v);
+            const clash = (d) => !!d && d !== v;
+            const drop = m.on.filter((it) => clash(it.dir)).map((it) => it.key);
+            const end = (m.armed || []).filter((a) => clash(a.dir)).map((a) => a.id);
+            const no = act.mode(v, { drop, end });
             if (no)
                 say(no);
         });
-        b.textContent = n;
         b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', String(m.adv === v));
-        if (m.adv === v)
+        b.setAttribute('aria-checked', String(eff === v));
+        if (eff === v)
             b.classList.add('is-on');
+        if (eff === v && v !== 0 && m.adv !== v && ((_b = m.by) === null || _b === void 0 ? void 0 : _b.length)) {
+            b.classList.add('is-auto');
+            const tag = el('small', 'tb-mode-by', m.by[0] + (m.by.length > 1 ? ` +${m.by.length - 1}` : ''));
+            tag.title = m.by.join(', ');
+            b.append(el('span', 'tb-mode-n', n), tag);
+        }
+        else
+            b.textContent = n;
         mode.append(b);
     }
     zone.append(el('p', 'tb-mode-l', 'Мастер сказал'), mode);
     const list = el('div', 'tb-list');
     for (const it of m.on)
-        list.append(card(it, true));
+        if (!it.hide)
+            list.append(card(it, true));
     for (const it of m.items)
         list.append(card(it, false));
     if (list.children.length)
@@ -288,6 +311,6 @@ export function drawBoost(zone, m, act) {
 export function drawBoostDone(zone, m) {
     zone.replaceChildren();
     zone.classList.remove('is-desc');
-    const used = [...((m === null || m === void 0 ? void 0 : m.on) || []).map((x) => x.n), ...(m && m.adv ? [m.adv > 0 ? 'преимущество от мастера' : 'помеха от мастера'] : [])];
+    const used = [...((m === null || m === void 0 ? void 0 : m.on) || []).filter((x) => !x.hide).map((x) => x.n), ...(m && m.adv ? [m.adv > 0 ? 'преимущество от мастера' : 'помеха от мастера'] : [])];
     zone.append(el('p', 'tb-calm', used.length ? `В этом броске: ${used.join(', ')}` : 'Бросок сделан'));
 }

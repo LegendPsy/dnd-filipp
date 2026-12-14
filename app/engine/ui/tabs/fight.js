@@ -14,7 +14,7 @@ import { surgeAsk, surgeWords } from '../surge.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
-import { signed, plural, roman, spellFacts } from '../words.js';
+import { signed, plural, roman, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
@@ -760,7 +760,7 @@ function nowSheet(ctx, note) {
         const t = el('div', 'ft-act-t');
         const wayN = a.src === 'other' && a.opts?.way && a.spell ? onMeEff(ctx.rules.spells.get(a.spell)).pick?.find((/** @type {any} */ w) => w.id === a.opts.way)?.n : '';
         const other = a.src === 'other' ? [wayN ? `выбрано: ${wayN}` : '', a.by ? `наложил ${a.by}` : 'наложил другой', a.held ? 'концентрацию держит он' : ''] : [];
-        t.append(el('b', '', actName(ctx, a)), el('span', '', [...other, a.conc ? 'концентрация' : '', a.left ? `осталось ${spanWords(a.left)}` : '', foe ? `на цели «${foe}»` : ''].filter(Boolean).join(' · ')));
+        t.append(el('b', '', actName(ctx, a)), el('span', '', [...other, a.conc ? 'концентрация' : '', a.left ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : ''].filter(Boolean).join(' · ')));
         // что это делает с вами — словами (то, что лист не считает сам, тоже видно)
         if (a.src === 'other' && (a.spell || a.gift)) {
           const what = a.spell ? onMeNote(ctx.rules.spells.get(a.spell)) : /** @type {any} */ (GIFTS)[a.gift]?.note;
@@ -850,7 +850,7 @@ function onMeTags(sp) {
   if (on.cond) return `состояние: ${on.cond.map((/** @type {any} */ c) => (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)] || c.id).toLowerCase()).join(', ')}`;
   if (sp.form && !on.eff) return 'облик';
   const eff = onMeEff(sp);
-  return [sp.conc || eff.conc ? 'концентрация у наложившего' : '', eff.dur && eff.dur !== 'inst' && eff.dur !== 'special' ? spanWords(eff.dur) : ''].filter(Boolean).join(' · ');
+  return [sp.conc || eff.conc ? 'концентрация у наложившего' : '', eff.dur && eff.dur !== 'inst' && eff.dur !== 'special' ? span(eff.dur) : ''].filter(Boolean).join(' · ');
 }
 
 /** Поиск без регистра и «ё». @param {string} t */
@@ -1035,14 +1035,8 @@ function onMeDetail(ctx, r, back) {
   });
 }
 
-/** '1 round', '10 min', 'upto 1 h' словами. @param {string} t */
-function spanWords(t) {
-  const m = /^(\d+) (round|min|h)$/.exec(String(t));
-  if (!m) return String(t);
-  const n = Number(m[1]);
-  const w = m[2] === 'round' ? plural(n, 'раунд', 'раунда', 'раундов') : m[2] === 'min' ? plural(n, 'минута', 'минуты', 'минут') : plural(n, 'час', 'часа', 'часов');
-  return `${n} ${w}`;
-}
+/** «осталось 1 час» или срок-слово без «осталось» («до следующего броска»). @param {string} t */
+const leftWords = (t) => (SPAN_WORDS[t] ? SPAN_WORDS[t] : `осталось ${span(t)}`);
 
 // ——— меня ранили, вылечили, спасброски от смерти ———
 

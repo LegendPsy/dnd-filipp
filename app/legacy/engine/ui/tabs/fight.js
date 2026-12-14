@@ -9,7 +9,7 @@ import { surgeAsk, surgeWords } from '../surge.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
-import { signed, plural, roman, spellFacts } from '../words.js';
+import { signed, plural, roman, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
@@ -738,7 +738,7 @@ function nowSheet(ctx, note) {
                 const t = el('div', 'ft-act-t');
                 const wayN = a.src === 'other' && ((_c = a.opts) === null || _c === void 0 ? void 0 : _c.way) && a.spell ? (_e = (_d = onMeEff(ctx.rules.spells.get(a.spell)).pick) === null || _d === void 0 ? void 0 : _d.find((w) => w.id === a.opts.way)) === null || _e === void 0 ? void 0 : _e.n : '';
                 const other = a.src === 'other' ? [wayN ? `выбрано: ${wayN}` : '', a.by ? `наложил ${a.by}` : 'наложил другой', a.held ? 'концентрацию держит он' : ''] : [];
-                t.append(el('b', '', actName(ctx, a)), el('span', '', [...other, a.conc ? 'концентрация' : '', a.left ? `осталось ${spanWords(a.left)}` : '', foe ? `на цели «${foe}»` : ''].filter(Boolean).join(' · ')));
+                t.append(el('b', '', actName(ctx, a)), el('span', '', [...other, a.conc ? 'концентрация' : '', a.left ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : ''].filter(Boolean).join(' · ')));
                 if (a.src === 'other' && (a.spell || a.gift)) {
                     const what = a.spell ? onMeNote(ctx.rules.spells.get(a.spell)) : (_f = (GIFTS)[a.gift]) === null || _f === void 0 ? void 0 : _f.note;
                     if (what)
@@ -829,7 +829,7 @@ function onMeTags(sp) {
     if (sp.form && !on.eff)
         return 'облик';
     const eff = onMeEff(sp);
-    return [sp.conc || eff.conc ? 'концентрация у наложившего' : '', eff.dur && eff.dur !== 'inst' && eff.dur !== 'special' ? spanWords(eff.dur) : ''].filter(Boolean).join(' · ');
+    return [sp.conc || eff.conc ? 'концентрация у наложившего' : '', eff.dur && eff.dur !== 'inst' && eff.dur !== 'special' ? span(eff.dur) : ''].filter(Boolean).join(' · ');
 }
 const fold = (t) => String(t || '').toLowerCase().replace(/ё/g, 'е');
 const ONME_A = { guard: 3, roll: 6, hp: 3, move: 3, foe: 3 };
@@ -1019,14 +1019,7 @@ function onMeDetail(ctx, r, back) {
         },
     });
 }
-function spanWords(t) {
-    const m = /^(\d+) (round|min|h)$/.exec(String(t));
-    if (!m)
-        return String(t);
-    const n = Number(m[1]);
-    const w = m[2] === 'round' ? plural(n, 'раунд', 'раунда', 'раундов') : m[2] === 'min' ? plural(n, 'минута', 'минуты', 'минут') : plural(n, 'час', 'часа', 'часов');
-    return `${n} ${w}`;
-}
+const leftWords = (t) => (SPAN_WORDS[t] ? SPAN_WORDS[t] : `осталось ${span(t)}`);
 export function d20Text(r) {
     const used = r.dice.filter((d) => !d.off).map((d) => d.v);
     const off = r.dice.filter((d) => d.off).map((d) => d.v);

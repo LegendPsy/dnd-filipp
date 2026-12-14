@@ -98,16 +98,19 @@ export function makeRules(b) {
     const xvars = new Set();
     const groups = new Map();
     const tables = new Map();
-    const scanActs = (list, owner) => {
+    const spellN = new Map((b.spells || []).map((s) => [s.id, s.n]));
+    const nameOf = (a, ownN) => { var _a, _b; return (_b = (_a = a.n) !== null && _a !== void 0 ? _a : (a.spell && spellN.get(a.spell))) !== null && _b !== void 0 ? _b : ownN; };
+    const scanActs = (list, owner, ownN) => {
         var _a;
         for (const a of list || []) {
             if (!a || typeof a.id !== 'string')
                 continue;
+            const n = nameOf(a, ownN);
             if (!acts.has(a.id))
-                acts.set(a.id, { a, owner });
+                acts.set(a.id, { a: a.n || !n ? a : { ...a, n }, owner });
             if (a.use && !resources.has(a.id))
-                resources.set(a.id, { r: { id: a.id, n: a.n, max: a.use.n, on: a.use.on }, owner });
-            scanActs((_a = a.eff) === null || _a === void 0 ? void 0 : _a.acts, owner);
+                resources.set(a.id, { r: { id: a.id, n, max: a.use.n, on: a.use.on }, owner });
+            scanActs((_a = a.eff) === null || _a === void 0 ? void 0 : _a.acts, owner, n);
         }
     };
     const scanMods = (mods) => {
@@ -130,8 +133,8 @@ export function makeRules(b) {
         for (const m of f.modes || [])
             if (m && !modes.has(m.id))
                 modes.set(m.id, { m, owner });
-        scanActs(f.acts, owner);
-        scanActs((_a = f.table) === null || _a === void 0 ? void 0 : _a.rows, owner);
+        scanActs(f.acts, owner, f.n);
+        scanActs((_a = f.table) === null || _a === void 0 ? void 0 : _a.rows, owner, f.n);
         if (f.table && !tables.has(f.table.id))
             tables.set(f.table.id, { t: f.table, owner });
         scanMods(f.mods);
@@ -148,15 +151,15 @@ export function makeRules(b) {
         (_a = groups.get(o.grp)) === null || _a === void 0 ? void 0 : _a.push(o.id);
     }
     for (const s of b.spells || []) {
-        scanActs((_b = s.eff) === null || _b === void 0 ? void 0 : _b.acts, { kind: 'spell', id: s.id });
+        scanActs((_b = s.eff) === null || _b === void 0 ? void 0 : _b.acts, { kind: 'spell', id: s.id }, s.n);
         scanMods((_c = s.eff) === null || _c === void 0 ? void 0 : _c.mods);
         scanMods((_e = (_d = s.on) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.mods);
     }
     for (const c of b.creatures || [])
         for (const k of ['actions', 'bonus', 'reactions'])
-            scanActs(c[k], { kind: 'creature', id: c.id });
+            scanActs(c[k], { kind: 'creature', id: c.id }, c.n);
     for (const i of b.items || [])
-        scanActs(i.acts, { kind: 'item', id: i.id });
+        scanActs(i.acts, { kind: 'item', id: i.id }, i.n);
     return {
         edition: b.edition,
         bundle: b,

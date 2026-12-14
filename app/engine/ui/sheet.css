@@ -1188,6 +1188,10 @@ button.mk-cnd {
 .tray-zone .tb-mode-b.is-on { border-color: rgba(241, 228, 200, .8); background: rgba(241, 228, 200, .14); }
 .tray-zone .tb-mode-b.is-adv.is-on { border-color: #7fc48a; background: rgba(90, 170, 105, .28); }
 .tray-zone .tb-mode-b.is-dis.is-on { border-color: #e08a7c; background: rgba(200, 80, 66, .28); }
+/* режим дало умение (Поток хаоса): горит сам, имя умения мелко под словом, не вылезает за рамку */
+.tray-zone .tb-mode-b.is-auto { flex-direction: column; gap: 1px; container-type: inline-size; padding-left: 2px; padding-right: 2px; }
+.tb-mode-n { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; font-size: min(12.5px, 12.6cqw); }
+.tb-mode-by { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; font: 500 9.5px/1.05 var(--f-text); opacity: .8; white-space: normal; overflow: hidden; overflow-wrap: anywhere; }
 .tb-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .tray-zone .tb-item {
   appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; min-width: 0;
