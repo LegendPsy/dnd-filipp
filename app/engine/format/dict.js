@@ -745,6 +745,7 @@ export const COMMANDS = {
   // любимые наверху листа (идея 1): k — act | spell | atk | item | skill | save; on — закрепить или убрать
   pin: { n: 'закрепить наверху листа', f: { k: 'str', id: 'str', on: 'bool' } },
   'onme.pin': { n: 'закрепить плитку в «На меня наложили»', f: { id: 'str', on: 'bool' } },
+  'fight.pick': { n: 'выбрать плитки поля «Боя»', f: { field: 'str', list: 'list?' } },
   // эффект от другого (идея 4): spell — заклинание из правил (цифры листа меняются сами), n — своими словами, by — кто наложил
   'eff.add': { n: 'на героя наложили эффект', f: { spell: 'id?', gift: 'id?', die: 'int?', n: 'str?', by: 'str?', slot: 'int?', way: 'id?', creature: 'id?', num: 'int?' } },
   'money.add': { n: 'деньги', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
@@ -897,6 +898,7 @@ export const EVENTS = {
   'item.put': { n: 'вещь переложена', f: { uid: 'str', into: 'str?', from: 'str?' } },
   pin: { n: 'закреплено наверху листа или убрано', f: { k: 'str', id: 'str', on: 'bool' } },
   'onme.pin': { n: 'плитка «На меня наложили» закреплена или откреплена', f: { id: 'str', on: 'bool' } },
+  'fight.pick': { n: 'выбраны плитки поля «Боя»', f: { field: 'str', n: 'int' } },
   money: { n: 'деньги изменились', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
   cost: { n: 'потрачено время хода', f: { what: 'str' } },
   insp: { n: 'вдохновение', f: { n: 'int' } },
