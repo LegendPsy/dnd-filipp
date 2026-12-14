@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, tapInMagic, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -73,10 +73,11 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     await closeDrawer(page);
     // «Бой»: карточка заклинания палочки
     await page.click('.tab[data-tab="fight"]');
-    await page.waitForSelector('.ft-more');
+    await page.waitForSelector('.ft-fields[data-fit="1"]', { state: 'attached' });
+    // поместилась на «Бое» — с плитки; нет — из правой шторки (в поле действия плитки «ещё» нет)
     const card = page.locator('.ft-card[data-act="wand-of-fireballs-cast-fireball"]');
-    if (!(await card.count())) await page.click('.ft-more .ft-more-b');
-    await page.click('[data-act="wand-of-fireballs-cast-fireball"]');
+    if (await card.count()) await card.click();
+    else await tapInMagic(page, { css: '[data-act="wand-of-fireballs-cast-fireball"]' });
     await page.waitForSelector('.drawer-layer.is-open');
     const sheet = await page.textContent('.drawer-layer') || '';
     assert.match(sheet, /Волшебная палочка огненных шаров/);

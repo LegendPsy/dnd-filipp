@@ -3,7 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, tapInMagic } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -84,10 +84,14 @@ test('знаки ресурсов: у каждого вида запаса св�
     (document.querySelector('.sheet') || document.body).append(s);
     const c = getComputedStyle(s).color.match(/\d+/g)?.map(Number) || []; s.remove(); return c;
   });
+  assert.ok(word[0] > word[1] && word[2] > word[1] && word[0] > 150, `«реакция» аметистовая, а не голубая: ${word}`);
+  // умение без траты хода (у варвара «Безрассудная атака»): пустого кружка нет, рамка обычная
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight&hero=berserk');
+  await waitReady(page);
+  await tapInMagic(page, 'Безрассудная атака').catch(() => {});
   const free = await page.$$eval('.mg-act:has(> .cost-free)', (bs) => bs.map((b) => getComputedStyle(/** @type {Element} */ (b.querySelector('.cost-free'))).display));
   assert.ok(free.length > 0, 'есть умения, которые не тратят ход');
   for (const d of free) assert.equal(d, 'none', 'не тратит ход — пустого кружка нет, рамка обычная');
-  assert.ok(word[0] > word[1] && word[2] > word[1] && word[0] > 150, `«реакция» аметистовая, а не голубая: ${word}`);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

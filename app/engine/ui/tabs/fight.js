@@ -3815,6 +3815,8 @@ export function fitFields(side, f) {
     if (g) side.style.setProperty('--ft-grow', g + 'px');
     side.dataset.fit = '1';
   };
+  // сразу, если колонка уже на странице (перерисовка после хода не показывает пустых полей ни кадра), и ещё раз после кадра
+  if (side.isConnected) fit();
   requestAnimationFrame(fit);
   document.fonts?.ready?.then(() => requestAnimationFrame(fit));
   addEventListener('resize', fit);

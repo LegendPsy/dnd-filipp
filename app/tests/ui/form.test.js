@@ -38,7 +38,7 @@ test('Дикий облик: стать волком, бить укусом, у�
   assert.match(await page.locator('.fm-row').textContent() || '', /В облике: Волк/);
   assert.match(await page.locator('.vit-hp').textContent() || '', /Хиты зверя.*11/);
   assert.match(await page.locator('.vit-ac').textContent() || '', /13/);
-  const atk = await page.locator('.ft-atk .ft-card').allTextContents();
+  const atk = await page.locator('.ft-field[data-field="action"] .ft-card').allTextContents();
   assert.ok(atk.some((t) => /Укус/.test(t)), 'атака зверя');
   await page.screenshot({ path: join(OUT_DIR, 'form-1-wolf.png') });
 

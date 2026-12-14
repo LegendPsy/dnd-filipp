@@ -114,3 +114,24 @@ export async function showMagic(loc) {
   });
   if (moved) await loc.page().waitForTimeout(450);
 }
+
+/**
+ * Открыть правую шторку «Умения и магия» свайпом влево и нажать в ней то, где есть текст n (нужный раздел
+ * откроется сам). Так проверки находят то, что не поместилось на «Бое»: в поле действия плитки «ещё» нет
+ * (Алексей 2026-12-14), всё остальное — в правой шторке. n — текст кнопки, или {css} — селектор внутри шторки.
+ * @param {import('playwright').Page} page @param {string | RegExp | {css: string}} n
+ */
+export async function tapInMagic(page, n) {
+  await page.evaluate(() => {
+    const y = innerHeight / 2, x0 = innerWidth - 30, x1 = innerWidth * 0.3;
+    const t = /** @type {Element} */ (document.elementFromPoint(x0, y));
+    const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: y });
+    t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(x0)], changedTouches: [at(x0)] }));
+    t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(x1)] }));
+  });
+  await page.locator('.mg-layer.is-open').waitFor();
+  await page.waitForTimeout(400);
+  const loc = (typeof n === 'object' && 'css' in n ? page.locator('.mg ' + n.css) : page.locator('.mg button', { hasText: n })).first();
+  await showMagic(loc);
+  await loc.click();
+}

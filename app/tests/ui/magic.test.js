@@ -1,12 +1,12 @@
 // Правая шторка «Умения и магия» (Алексей 2026-12-12/13): свайп влево открывает, вправо закрывает. Листы высотой
 // в экран, ничего не вылезает; ленты снизу — разделы, закладки справа — листы раздела (круги), группа не рвётся;
 // повторное нажатие по открытой закрепляет, ещё раз — снимает. Шестерёнка слева вверху: три раскладки (по цене хода — по умолчанию, по видам, плотно).
-// Умения без кнопки: в «По цене хода» на листе «Свободно», в остальных — последним листом «Особенности». Волшебник с огромной книгой (?hero=bigwiz): книга продолжается на нескольких листах.
+// Раскладки «По цене хода» нет (Алексей 2026-12-14: по цене хода — экран «Бой»), по умолчанию «По видам». Умения без кнопки — последним листом «Особенности». Волшебник с огромной книгой (?hero=bigwiz): книга продолжается на нескольких листах.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, showMagic, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -42,7 +42,7 @@ const overflow = (page) => page.$$eval('.mg-page', (ps) => ps.filter((p) => p.sc
 
 
 for (const ph of PHONES) {
-  test(`умения и магия: ${ph.name} — по цене хода, ничего не вылезает, особенности на «Свободно»`, async () => {
+  test(`умения и магия: ${ph.name} — по видам (по умолчанию), ничего не вылезает, особенности последним листом`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
@@ -50,19 +50,19 @@ for (const ph of PHONES) {
     await waitReady(page);
     const w = ph.options.viewport?.width || 360;
     await openMagic(page, w);
-    assert.equal(await page.locator('.mg').getAttribute('data-layout'), 'cost');
+    assert.equal(await page.locator('.mg').getAttribute('data-layout'), 'kind');
     const titles = await page.$$eval('.mg-page .mg-title', (hs) => hs.map((h) => h.textContent));
-    assert.deepEqual(titles.slice(0, 3), ['Действием', 'Бонусным действием', 'Реакцией']);
+    assert.equal(titles[0], 'Умения');
+    for (const t of ['Действием', 'Бонусным действием', 'Реакцией', 'Без траты действия', 'Вне боя']) assert.ok(!titles.includes(t), `раздела «${t}» нет`);
     assert.ok(titles.includes('Предметы'));
-    // особенности — на листе «Свободно» (по смыслу то же), отдельного листа нет
-    assert.ok(!titles.includes('Особенности'));
-    assert.ok(await page.locator('.mg-page:has(.mg-title:text-is("Без траты действия")) .mg-ft').count() > 0, 'особенности на листе «Свободно»');
+    assert.equal(titles[titles.length - 1], 'Особенности');
     assert.deepEqual(await overflow(page), []);
-    // Щит — реакция, Туманный шаг — бонусное
-    assert.equal(await page.locator('.mg-page:has(.mg-title:text-is("Реакцией")) .mg-sp[data-spell="shield"]').count(), 1);
-    assert.equal(await page.locator('.mg-page:has(.mg-title:text-is("Бонусным действием")) .mg-sp[data-spell="misty-step"]').count(), 1);
+    // цена хода видна на плитках: Щит — реакция, Туманный шаг — бонусное
+    assert.equal(await page.locator('.mg-sp[data-spell="shield"]:has(.cost-reaction)').count(), 1);
+    assert.equal(await page.locator('.mg-sp[data-spell="misty-step"]:has(.cost-bonus)').count(), 1);
     await page.screenshot({ path: join(OUT_DIR, `magic-${ph.file}.png`) });
     // нажатие по заклинанию — сначала описание
+    await showMagic(page.locator('.mg-sp[data-spell="fireball"]'));
     await page.locator('.mg-sp[data-spell="fireball"]').tap();
     await page.locator('.drawer-layer.is-open').waitFor();
     assert.match(String(await page.textContent('.drawer')), /Огненный шар/);
@@ -121,7 +121,7 @@ for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
     });
     assert.ok(tb.below && tb.row === 1 && tb.inside && tb.icons && tb.labels, JSON.stringify(tb));
     assert.ok(tb.wide >= 28, `лента уже пальца: ${tb.wide}`);
-    assert.equal(await secNow(page), 'action');
+    assert.equal(await secNow(page), 'acts');
     // лента «Книга»: раздел уезжает вбок, справа закладки кругов
     await page.locator('.mg-tab[data-page="book"]').tap();
     await page.waitForTimeout(500);
@@ -161,7 +161,7 @@ for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
     await page.waitForTimeout(400);
     await openMagic(page, w);
     // раздел не закреплён — шторка открывается на первом; книга — сразу на закреплённом круге
-    assert.equal(await secNow(page), 'action');
+    assert.equal(await secNow(page), 'acts');
     await page.locator('.mg-tab[data-page="book"]').tap();
     await page.waitForTimeout(500);
     assert.equal(await pageIn(page, 'book'), far, 'книга открылась на закреплённом круге');
@@ -184,12 +184,13 @@ for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
     assert.match(String(await page.textContent('.drawer')), /в книге, не подготовлено/);
     await page.tap('.drawer-close');
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-    // шестерёнка: три раскладки, выбор запоминается
+    // шестерёнка: две раскладки (по цене хода больше нет), выбор запоминается
     const total = await page.locator('.mg-page').count();
     await page.locator('.mg-gear').tap();
     await page.locator('.drawer-layer.is-open').waitFor();
-    assert.equal(await page.locator('.mg-lay').count(), 3);
-    assert.equal(await page.locator('.mg-lay.is-on').getAttribute('data-layout'), 'cost');
+    assert.equal(await page.locator('.mg-lay').count(), 2);
+    assert.equal(await page.locator('.mg-lay[data-layout="cost"]').count(), 0);
+    assert.equal(await page.locator('.mg-lay.is-on').getAttribute('data-layout'), 'kind');
     await page.locator('.mg-lay[data-layout="kind"]').tap();
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });
     assert.equal(await page.locator('.mg').getAttribute('data-layout'), 'kind');
