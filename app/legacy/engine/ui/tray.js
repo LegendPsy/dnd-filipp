@@ -105,7 +105,7 @@ export function mountTray(app, opts = {}) {
         drawBoost(zone, model, {
             apply: (it) => applyNow({ add: it }),
             drop: (key) => applyNow({ drop: key }),
-            mode: (v) => applyNow({ adv: v }),
+            mode: (v, o) => applyNow({ adv: v, drop: o === null || o === void 0 ? void 0 : o.drop, end: o === null || o === void 0 ? void 0 : o.end }),
         });
     };
     function show(events, spec, cancel) {

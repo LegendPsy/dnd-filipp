@@ -19,7 +19,17 @@ export const ABILITY_OF = {
 export function roman(n) {
     return ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][n] || String(n);
 }
+export const SPAN_WORDS = ({
+    roll: 'до следующего броска',
+    'next-turn-end': 'до конца следующего хода',
+    disp: 'пока не рассеют',
+    special: 'по-разному',
+    inst: 'мгновенно',
+});
 export function span(t) {
+    t = String(t !== null && t !== void 0 ? t : '');
+    if (SPAN_WORDS[t])
+        return SPAN_WORDS[t];
     const up = t.startsWith('upto ');
     const m = /^(\d+) (min|h|d|round)$/.exec(up ? t.slice(5) : t);
     if (!m)

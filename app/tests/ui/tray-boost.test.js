@@ -142,3 +142,43 @@ test('лоток: «После броска можно» — название н
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('лоток: применил Поток хаоса — «Мастер сказал» сам горит «Преимущество» с именем умения; «Обычно» снимает его', async () => {
+  const { ctx, page, errors } = await open(PHONES[0]);
+  await rollFromSide(page, 'insight');
+  assert.equal(await page.locator('.tb-mode-b.is-on').innerText(), 'Обычно');
+  await page.locator('.tb-item[data-key="act:tides-of-chaos"]').click();
+  await page.locator('.tb-apply').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
+  // горит то, с чем бросок пойдёт на самом деле (Алексей 2026-12-14: «включил поток хаоса, а на преимущество не переключилось»)
+  await page.locator('.tb-mode-b.is-adv.is-on.is-auto').waitFor();
+  assert.match(await page.locator('.tb-mode-b.is-on .tb-mode-by').innerText(), /Поток хаоса/);
+  // имя умения не вылезает за кнопку
+  const fits = await page.locator('.tb-mode-b.is-on').evaluate((b) => [...b.children].every((k) => k.getBoundingClientRect().right <= b.getBoundingClientRect().right + 1));
+  assert.ok(fits, 'имя внутри кнопки');
+  // «Обычно» — передумал: умение снято (вернулось), в руке снова один к20
+  await page.locator('.tb-mode-b:not(.is-adv):not(.is-dis)').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 1, null, { timeout: 5000 });
+  assert.equal(await page.locator('.tb-mode-b.is-on').innerText(), 'Обычно');
+  assert.match(await page.locator('.tb-item[data-key="act:tides-of-chaos"]').innerText(), /1 из 1/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('лоток: Поток хаоса включён заранее в шторке — в лотке сразу горит «Преимущество»', async () => {
+  const { ctx, page, errors } = await open(PHONES[3]);
+  await rollFromSide(page, 'insight');
+  await page.locator('.tray-foot-b').click();
+  await page.waitForFunction(() => !document.querySelector('.tray-layer.is-open'));
+  const pill = page.locator('.side-act[data-act="tides-of-chaos"]');
+  if (!(await pill.isVisible())) await page.locator('.side-go').click();
+  await pill.click();
+  await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').waitFor();
+  if (await page.locator('.side-go').isVisible() && await page.locator('.side-body.is-p2').count()) await page.locator('.side-go').click();
+  await page.locator('.side-r[data-skill="insight"]').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
+  await page.locator('.tb-mode-b.is-adv.is-on').waitFor();
+  assert.match(await page.locator('.tb-mode-b.is-on').innerText(), /Преимущество[\s\S]*Поток хаоса/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
