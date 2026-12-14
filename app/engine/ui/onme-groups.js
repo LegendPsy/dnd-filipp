@@ -76,3 +76,30 @@ export function onMeGroup(x, gift) {
   if (ms.some((k) => /^(speed|breathe|sense)/.test(k))) return 'move';
   return '';
 }
+
+/** Сколько частых плиток видно в каждой группе без своих (вместе 18, как в «Общих действиях»). @type {Record<string,number>} */
+export const ONME_A = { guard: 3, roll: 6, hp: 3, move: 3, foe: 3 };
+/** Своя плитка, которую не отнести ни к одной группе, встаёт сюда. */
+export const ONME_OTHER = { k: 'other', n: 'Другое', ic: 'act-on-me', ids: /** @type {string[]} */ ([]) };
+
+/**
+ * Что видно без поиска (Алексей 2026-12-14): свои закреплённые плитки встают в свою группу первыми, всего плиток
+ * не больше 18. Лишняя частая уходит из той же группы (правая нижняя); в группе частых не осталось — из самой нижней
+ * группы, где частые ещё есть. Закрепил 18 — видно только своё.
+ * @param {{id: string, k: string}[]} pins закреплённые по порядку, k — группа (onMeGroup, '' — «Другое»)
+ * @returns {{g: any, ids: string[], pinned: string[]}[]} группы по порядку, пустые убраны
+ */
+export function onMeLayout(pins) {
+  const TOTAL = Object.values(ONME_A).reduce((a, b) => a + b, 0);
+  const pinned = new Set(pins.map((p) => p.id));
+  const rows = [...ONME_GROUPS, ONME_OTHER].map((g) => ({
+    g,
+    pinned: pins.filter((p) => (p.k || 'other') === g.k).map((p) => p.id),
+    often: g.ids.filter((id) => !pinned.has(id)).slice(0, ONME_A[g.k] || 0),
+  }));
+  let total = rows.reduce((a, r) => a + r.pinned.length + r.often.length, 0);
+  // каждая закреплённая вытесняет правую нижнюю плитку своей группы; остаток — снизу вверх
+  for (const r of rows) for (let n = r.pinned.length; n > 0 && total > TOTAL && r.often.length; n--) { r.often.pop(); total--; }
+  for (const r of [...rows].reverse()) while (total > TOTAL && r.often.length) { r.often.pop(); total--; }
+  return rows.map((r) => ({ g: r.g, ids: [...r.pinned, ...r.often], pinned: r.pinned })).filter((r) => r.ids.length);
+}

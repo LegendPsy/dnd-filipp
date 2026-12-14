@@ -784,7 +784,7 @@ export function heroPlan(hero, rules) {
     return walkHero(hero, rules, new Report()).plan;
 }
 export function checkHero(hero, rules) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const r = new Report();
     if (!shape(r, 'hero', hero, ['fmt', 'id', 'edition', 'books', 'who', 'build', 'state', 'bag'], ['prefs', 'house', 'over', 'log', 'camp']))
         return r.errs;
@@ -830,9 +830,14 @@ export function checkHero(hero, rules) {
     }
     if (hero.log !== undefined && !Array.isArray(hero.log))
         r.add('hero.log', 'журнал — список');
+    if (((_c = hero.prefs) === null || _c === void 0 ? void 0 : _c.onMe) !== undefined) {
+        const ids = hero.prefs.onMe;
+        if (!Array.isArray(ids) || ids.length > 18 || ids.some((x) => typeof x !== 'string' || !x))
+            r.add('hero.prefs.onMe', 'свои плитки «На меня наложили» — список до 18 id');
+    }
     if (hero.prefs !== undefined && !isObj(hero.prefs))
         r.add('hero.prefs', 'привычки — запись');
-    else if (((_c = hero.prefs) === null || _c === void 0 ? void 0 : _c.pins) !== undefined) {
+    else if (((_d = hero.prefs) === null || _d === void 0 ? void 0 : _d.pins) !== undefined) {
         const pins = hero.prefs.pins;
         if (!Array.isArray(pins) || pins.length > 6)
             r.add('hero.prefs.pins', 'любимые — список до 6');

@@ -194,6 +194,7 @@ const RUN = {
     'item.uncurse': things.itemUncurse,
     'item.put': things.itemPut,
     pin: things.pinSet,
+    'onme.pin': things.onMePin,
     'eff.add': life.effAdd,
     'money.add': things.moneyAdd,
     'book.copy': things.bookCopy,
