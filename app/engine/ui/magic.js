@@ -300,7 +300,7 @@ function spellTile(ctx, x) {
   // знак цены — по центру плитки по высоте, как и знаки справа (Алексей 2026-12-13)
   if (c) { c.classList.add('mg-sp-c'); b.classList.add('has-c'); b.append(c); }
   h.append(el('b', 'mg-sp-n', rec.n));
-  // откуда можно наложить (Алексей 2026-12-13, вариант А): знак расы — бесплатный раз, гнездо — ячейкой.
+  // откуда можно наложить (Алексей 2026-12-13, вариант А): знак расы — бесплатный раз, квадратик ячейки — ячейкой.
   // Горит — можно потратить, выгравировано — потрачено. Свои разы не от расы (черта, подкласс) — камешками, как раньше.
   const srcs = x.srcs?.length ? x.srcs : [sp];
   const marks = el('span', 'mg-sp-m');
@@ -309,7 +309,8 @@ function spellTile(ctx, x) {
       const s = ctx.sheet;
       const on = (s.slots || []).some((/** @type {any} */ y) => y.lvl >= rec.lvl && y.left > 0) || (s.pact?.left > 0 && s.pact.lvl >= rec.lvl);
       const m = el('i', 'mg-mk mg-mk-slot' + (on ? ' is-on' : ''));
-      m.innerHTML = SLOT_SIGN;
+      // знак — та же ячейка, что в шапке круга (Алексей 2026-12-14: кружок вокруг путал)
+      m.append(el('i', 'pip rs rs-slot' + (on ? '' : ' is-spent')));
       m.title = on ? 'Можно ячейкой' : 'Ячеек этого круга не осталось';
       marks.append(m);
     }
@@ -338,10 +339,6 @@ function spellTile(ctx, x) {
   return b;
 }
 
-/** Гнездо с камнем: «можно ячейкой». */
-const SLOT_SIGN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/>'
-  // внутри гнезда — та же ячейка, что в шапке круга (engine/ui/res.css)
-  + '<rect x="6.2" y="6.2" width="7.6" height="7.6" rx="1.6" fill="currentColor"/></svg>';
 
 /** Строка книги: имя, ритуал. @param {any} ctx @param {{rec: any}} b @param {boolean} [lvl] показать круг */
 function bookRow(ctx, b, lvl) {
