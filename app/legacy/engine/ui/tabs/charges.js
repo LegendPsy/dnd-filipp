@@ -3,6 +3,7 @@
 import { evaluate } from '../../format/formula.js';
 import { plural, roman } from '../words.js';
 import { el, btn } from './parts.js';
+import { costPips } from '../res.js';
 import { askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet } from './fight.js';
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
 const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -94,7 +95,11 @@ export function castFlow(ctx, a, out, done) {
         const wrap = el('div', 'ft-types');
         for (let n = p.min; n <= p.max; n++) {
             const b = btn('ft-chip', () => send({ t: 'use', act: a.id, opts: { n } }));
-            b.textContent = `${chargesWord(n)} · ${roman(slotAt(a, n, lvl))} круг`;
+            b.append(chargesWord(n));
+            const cp = costPips('charge', n);
+            if (cp)
+                b.append(cp);
+            b.append(` · ${roman(slotAt(a, n, lvl))} круг`);
             if (n > left) {
                 b.disabled = true;
                 b.classList.add('is-spent');

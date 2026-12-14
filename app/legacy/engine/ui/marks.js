@@ -3,6 +3,7 @@
 import { parseMarkup } from '../../texts/markup.js';
 import { conditionTexts } from '../../texts/ru/features/conditions.js';
 import { ruleTips } from '../../texts/ru/rules.js';
+import { costPips, kindOfWords } from './res.js';
 let lookup = () => undefined;
 export function setDescIndex(fn) { lookup = fn; }
 const L = 'а-яёА-ЯЁ';
@@ -130,9 +131,26 @@ R.push(['rl:check', 'проверк[а-яё]*\\s+(?:характеристик[�
 R.push(['rl:attack', 'бросок\\s+атаки|атак[а-яё]*\\s+(?:оружием|заклинанием)']);
 R.push(['rl:attune', 'настро(?:йк[а-яё]*|иться|ившись|ены?|ен[а-яё]+)(?=\\s+на)']);
 R.push(['cost', '\\d{1,3}(?:[\\s\\u00a0]\\d{3})*\\s+(?:зм|см|мм|пм|эм|золот[а-яё]*)(?:\\s*,?\\s*(?:(?:он|она|оно|которые|который)\\s+)?(?:не\\s+)?(?:тратится|тратятся|расходуется|расходуются))?']);
-R.push(['cost', `(?:${NUM}\\s+)?(?:единиц[а-яё]*\\s+чародейства|очк(?:о|а|ов)\\s+ци|заряд(?:а|ов)?)|ячейк[а-яё]*\\s+(?:\\d+|${NW}|[IVX]+)\\s+круга(?:\\s+(?:или\\s+)?выше)?(?:\\s+(?:не\\s+)?(?:тратится|расходуется))?|(?:не\\s+)?(?:тратится|тратятся|расходуется|расходуются)`]);
+R.push(['cost', `(?:${NUM}\\s+)?(?:единиц[а-яё]*\\s+чародейства|очк(?:о|а|ов)\\s+ци|заряд(?:а|ов)?|кост(?:ь|и|ей)\\s+хитов)|ячейк[а-яё]*\\s+(?:\\d+|${NW}|[IVX]+)\\s+круга(?:\\s+(?:или\\s+)?выше)?(?:\\s+(?:не\\s+)?(?:тратится|расходуется))?|(?:не\\s+)?(?:тратится|тратятся|расходуется|расходуются)`]);
 const RX = new RegExp(`${B}(?:${R.map(([, p]) => `(${p})`).join('|')})${E}`, 'gi');
 const AREA_OF = (w) => /^(куб|квадрат|стен)/i.test(w) ? 'cube' : /^конус/i.test(w) ? 'cone' : /^лини/i.test(w) ? 'line' : /^цилиндр/i.test(w) ? 'cyl' : 'sphere';
+const NUMW = [['одн', 1], ['дв', 2], ['тр', 3], ['четыр', 4], ['пят', 5], ['шест', 6], ['сем', 7], ['восьм', 8], ['восем', 8], ['девят', 9], ['десят', 10]];
+function countIn(t) {
+    if (/ячейк/i.test(t))
+        return 1;
+    const d = /^\s*(\d+)/.exec(t);
+    if (d)
+        return Number(d[1]);
+    const w = /^\s*([а-яё]+)\s/i.exec(t);
+    if (w) {
+        const hit = NUMW.find(([p]) => w[1].toLowerCase().startsWith(p));
+        if (hit)
+            return Number(hit[1]);
+    }
+    if (/^\s*(?:единиц[уа]|очко|заряд|кость)(?![а-яё])/i.test(t))
+        return 1;
+    return 0;
+}
 function span(cls, text, lead) {
     const s = document.createElement('span');
     s.className = 'mk ' + cls;
@@ -207,7 +225,17 @@ function wrap0(k, v, txt, o) {
         case 'touch': return span('mk-dist', txt, glyph('touch'));
         case 'adv': return span('mk-adv', txt);
         case 'dis': return span('mk-dis', txt);
-        case 'cost': return span('mk-cost', txt, /\d/.test(txt) && /зм|см|мм|пм|эм|золот/.test(txt) ? glyph('coin') : undefined);
+        case 'cost': {
+            if (/\d/.test(txt) && /зм|см|мм|пм|эм|золот/.test(txt))
+                return span('mk-cost', txt, glyph('coin'));
+            const n = span('mk-cost', txt);
+            const kind = kindOfWords(txt);
+            const k = kind && countIn(txt);
+            const pips = k ? costPips(kind, k) : null;
+            if (pips)
+                n.append(pips);
+            return n;
+        }
         case 'c': {
             if (o.noTip === v || o.self === 'cond:' + v || !conditionTexts[v])
                 return span('mk-cnd0', txt);

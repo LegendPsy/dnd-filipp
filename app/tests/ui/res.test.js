@@ -146,3 +146,47 @@ test('нет ячеек нужного круга: заклинание гасн
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('цена в запасе знаками: «тратит 2» — две звёздочки, в описании рядом со словами тоже', async () => {
+  const ph = PHONES[1];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.addInitScript(() => sessionStorage.setItem('magic-layout', 'kind'));
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  await page.evaluate(() => {
+    const t = /** @type {Element} */ (document.elementFromPoint(335, 400));
+    const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: 400 });
+    t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(335)], changedTouches: [at(335)] }));
+    t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(115)] }));
+  });
+  await page.locator('.mg-layer.is-open').waitFor();
+  // правая шторка: умения запаса — цена знаками самого запаса, цифр-кружков нет
+  const chips = await page.$$eval('.mg-pool .mg-chip', (bs) => bs.map((b) => ({
+    t: b.textContent || '', n: b.querySelectorAll('.rs-cost .pip.rs-sorc').length, em: b.querySelectorAll('em').length,
+  })));
+  const by = (/** @type {string} */ s) => chips.find((c) => c.t.includes(s));
+  assert.equal(by('Ускоренное')?.n, 2, 'Ускоренное заклинание — две звёздочки');
+  assert.equal(by('Волшебное указание')?.n, 1, 'Волшебное указание — одна звёздочка');
+  assert.equal(chips.filter((c) => c.em).length, 0, 'цены цифрой в кружке нет');
+  // описания: рядом со словами столько знаков, сколько сказано
+  const n = await page.evaluate(async (/** @type {string} */ url) => {
+    const { markText } = await import(url);
+    const count = (/** @type {string} */ s, /** @type {string} */ k) => {
+      const box = document.createElement('div'); box.append(markText(s)); return box.querySelectorAll('.rs-cost .pip.rs-' + k).length;
+    };
+    return {
+      one: count('заплатите 1 единицу чародейства и перебросьте', 'sorc'),
+      two: count('потратив две единицы чародейства', 'sorc'),
+      word: count('потратьте единицу чародейства', 'sorc'),
+      charges: count('тратит 3 заряда', 'charge'),
+      hd: count('потратить одну кость хитов', 'hd'),
+      none: count('кости хитов восстанавливаются', 'hd'),
+      slot: count('тратит ячейку 2 круга', 'slot'),
+    };
+  }, server.appUrl + 'engine/ui/marks.js');
+  assert.deepEqual(n, { one: 1, two: 2, word: 1, charges: 3, hd: 1, none: 0, slot: 1 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
