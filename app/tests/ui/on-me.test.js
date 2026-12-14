@@ -55,6 +55,20 @@ for (const ph of PHONES) {
     await page.locator('.drawer .ft-find').fill('сгла');
     const h1 = await page.locator('.drawer').evaluate((d) => d.getBoundingClientRect().height);
     assert.ok(Math.abs(h1 - h0) <= 1, `шторка сменила высоту при поиске: ${h0} → ${h1}`);
+    // много найденного — шторка не растёт, найденное листается внутри, поиск виден (Алексей 2026-12-14)
+    await page.locator('.drawer .ft-find').fill('б');
+    const big = await page.locator('.drawer').evaluate((d) => {
+      const b = /** @type {HTMLElement} */ (d.querySelector('.drawer-body'));
+      b.scrollTop = b.scrollHeight;
+      const f = /** @type {HTMLElement} */ (d.querySelector('.ft-find')).getBoundingClientRect();
+      const r = b.getBoundingClientRect();
+      return { h: d.getBoundingClientRect().height, scroll: b.scrollHeight > b.clientHeight + 1, findIn: f.top >= r.top - 1 && f.bottom <= r.bottom + 1 };
+    });
+    assert.ok(Math.abs(big.h - h0) <= 1, `шторка выросла при поиске: ${h0} → ${big.h}`);
+    assert.ok(big.scroll, 'много найденного листается внутри шторки');
+    assert.ok(big.findIn, 'поле поиска видно, когда найденное пролистано');
+    if (ph.file === 'iphone-se') await page.screenshot({ path: join(OUT_DIR, 'onme-search-many.png') });
+    await page.locator('.drawer .ft-find').fill('сгла');
     if (ph.file === 'iphone-se') await page.screenshot({ path: join(OUT_DIR, 'onme-search-short.png') });
     const hex = page.locator('.drawer .ft-bact[data-onme="hex"]');
     assert.equal(await hex.getAttribute('data-kind'), 'foe');
