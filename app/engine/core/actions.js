@@ -1411,7 +1411,7 @@ export function ready(c, cmd) {
 /** ready.go: подготовленное перемещение или другое действие случилось — реакция. @param {Ctx} c */
 export function readyGo(c) {
   const a = readyAct(c);
-  if (!a) c.no('none', 'Подготовленного действия нет. Подготовь его в свой ход: «Действия» → «Подготовка»');
+  if (!a) c.no('none', 'Подготовленного действия нет. Подготовь его в свой ход: «Общие действия» → «Подготовка»');
   if (a.opts?.k === 'spell') c.no('bad', 'Подготовлено заклинание: выпусти его кнопкой «Выпустить»');
   if (a.opts?.k === 'attack') c.no('bad', 'Подготовлена атака: выбери, чем бьёшь, и брось');
   alive(c);
@@ -1431,7 +1431,7 @@ function castHeld(c, cmd) {
   const a = readyAct(c);
   const rec = c.rules.spells.get(cmd.spell);
   if (!rec) c.no('unknown', 'Такого заклинания нет в правилах');
-  if (!a || a.opts?.k !== 'spell' || a.opts.spell !== rec.id) c.no('no-ready', `«${rec.n}» не подготовлено. Подготовь его в свой ход: «Действия» → «Подготовка»`);
+  if (!a || a.opts?.k !== 'spell' || a.opts.spell !== rec.id) c.no('no-ready', `«${rec.n}» не подготовлено. Подготовь его в свой ход: «Общие действия» → «Подготовка»`);
   if (cmd.ready !== undefined || cmd.slot !== undefined || (cmd.meta || []).length) c.no('bad', 'Подготовленное заклинание выпускают как есть: ячейка уже потрачена');
   alive(c);
   if (c.fight) c.spend('reaction');
@@ -1487,7 +1487,7 @@ export function attack(c, cmd) {
       if (row.kind === 'spell') c.no('opp-spell', 'Заклинание так не бросают: подготовь его в «Действиях» или наложи как обычно');
       if (cmd.opp && row.range !== 'melee') c.no('opp-melee', 'Провоцированная атака только рукопашная: выбери оружие ближнего боя или удар без оружия');
       const held = cmd.ready ? readyAct(c) : null;
-      if (cmd.ready && held?.opts?.k !== 'attack') c.no('no-ready', 'Подготовленной атаки нет. Подготовь её действием в свой ход: «Действия» → «Подготовка»');
+      if (cmd.ready && held?.opts?.k !== 'attack') c.no('no-ready', 'Подготовленной атаки нет. Подготовь её действием в свой ход: «Общие действия» → «Подготовка»');
       if (c.fight) c.spend('reaction');
       if (held) endAct(c, held);
       if (cmd.opp) {

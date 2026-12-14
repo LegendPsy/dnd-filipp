@@ -2586,7 +2586,7 @@ function readyNow(ctx) {
   return (ctx.hero.state?.act || []).find((/** @type {any} */ a) => a.id === 'ready' && a.src === 'basic') || null;
 }
 
-/** Нижняя строка: одна кнопка «Действия» — все общие действия боя, реакции и подготовка. */
+/** Нижняя строка: одна кнопка «Общие действия» — все общие действия боя, реакции и подготовка. */
 function footRow(ctx) {
   // «Действия» стоят под портретом (actsBtn, Алексей 2026-12-13), внизу — только «На меня наложили…»
   const row = el('div', 'row ft-foot');
@@ -2601,7 +2601,7 @@ function footRow(ctx) {
   return row;
 }
 
-/** Кнопка «Действия»: все общие действия боя в одной шторке. @param {any} ctx */
+/** Кнопка «Общие действия» (без значка: мечи — знак монеты хода): все общие действия боя в одной шторке. @param {any} ctx */
 function actsBtn(ctx) {
   const b = btn('ft-basic has-ic', () => basicSheet(ctx));
   const sign = costSign('action');
@@ -2615,14 +2615,8 @@ function actsBtn(ctx) {
   return b;
 }
 
-/** Группы общих действий: по цене хода. Реакции наверху, когда ход чужой. */
-const BASIC_GROUPS = [
-  { k: 'action', n: 'Действием', ids: ['dash', 'disengage', 'dodge', 'help', 'hide', 'search', 'use-object', 'stabilize', 'ready', 'escape'] },
-  { k: 'attack', n: 'Вместо одной атаки', ids: ['grapple', 'shove'] },
-  { k: 'reaction', n: 'Реакцией', ids: ['opportunity'] },
-  { k: 'free', n: 'Без траты действия', ids: ['cover-half', 'cover-three'] },
-];
-/** Вариант В: группы по смыслу (чего хочется), цена хода — цветом края плитки. */
+/** Группы общих действий по смыслу — чего хочется (Алексей 2026-12-14, вариант В); цена хода — цветом рамки плитки.
+ * Реакции наверху, когда ход чужой. Плитки по 3 в ряд; группы делят ряд по числу плиток. */
 const BASIC_MEANING = [
   { k: 'guard', n: 'Защититься', ids: ['dodge', 'cover-half', 'cover-three'] },
   { k: 'move', n: 'Двигаться', ids: ['dash', 'disengage'] },
@@ -2641,12 +2635,6 @@ const BASIC_COST_WORDS = { action: 'тратит действие', attack: 'в�
 /** Что сделать по подготовке словами. @type {Record<string,string>} */
 const READY_WHAT = { attack: 'Атака', spell: 'Заклинание', move: 'Перемещение', other: 'Другое' };
 
-/** Какой вид шторки показать (проба трёх вариантов). @param {any} ctx */
-function actsView(ctx) {
-  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('acts') : null;
-  return q === 'b' || q === 'c' ? q : ctx.ui.actsView || 'a';
-}
-
 /**
  * Шторка «Общие действия»: все общие действия боя плитками, без прокрутки. Нажатие на плитку открывает,
  * что это, и кнопку «Сделать» на месте плиток («‹ Все действия» — назад). Провоцированная атака — выбор
@@ -2656,7 +2644,6 @@ function actsView(ctx) {
 export function basicSheet(ctx, note, open) {
   const ts = turnState(ctx);
   const theirs = !!ts && !ts.me;
-  const view = actsView(ctx);
   const a0 = open ? BASIC_ACTS.find((x) => x.id === open) : null;
   if (a0) {
     ctx.drawer.show({
@@ -2671,16 +2658,15 @@ export function basicSheet(ctx, note, open) {
     });
     return;
   }
-  let groups = view === 'c' ? BASIC_MEANING : BASIC_GROUPS;
+  let groups = BASIC_MEANING;
   if (theirs) groups = [...groups.filter((g) => g.k === 'reaction'), ...groups.filter((g) => g.k !== 'reaction')];
   const grappled = (ctx.sheet.cond || []).includes('grappled');
   ctx.drawer.show({
     title: 'Общие действия',
-    sub: theirs ? 'сейчас чужой ход: реакции наверху' : view === 'a' ? 'нажмите, чтобы узнать, что это' : '',
+    sub: theirs ? 'сейчас чужой ход: реакции наверху' : '',
     body: (box) => {
       const wrap = el('div', 'ft-acts');
-      wrap.dataset.view = view;
-      if (view === 'c' && !theirs) wrap.append(costLegend());
+      wrap.append(costLegend());
       if (note) wrap.append(el('p', 'ft-note', note));
       const rd = readyNow(ctx);
       if (rd) wrap.append(readyCard(ctx, rd));
@@ -2696,7 +2682,7 @@ export function basicSheet(ctx, note, open) {
         const tiles = el('div', 'ft-btiles');
         for (const id of ids) {
           const a = BASIC_ACTS.find((x) => x.id === id);
-          if (a) tiles.append(basicTile(ctx, a, view));
+          if (a) tiles.append(basicTile(ctx, a));
         }
         sec.append(h, tiles);
         grid.append(sec);
@@ -2707,7 +2693,7 @@ export function basicSheet(ctx, note, open) {
   });
 }
 
-/** Строка-подсказка цветов края (вариант В). */
+/** Строка-подсказка: какая рамка что тратит. */
 function costLegend() {
   const row = el('div', 'ft-legend');
   for (const [k, n] of [['action', 'действие'], ['reaction', 'реакция'], ['free', 'бесплатно']]) {
@@ -2719,8 +2705,8 @@ function costLegend() {
   return row;
 }
 
-/** Плитка общего действия: значок и имя (в варианте Б ещё короткое «зачем»). @param {any} ctx @param {any} a @param {string} view */
-function basicTile(ctx, a, view) {
+/** Плитка общего действия: значок и имя; нажатие — описание. @param {any} ctx @param {any} a */
+function basicTile(ctx, a) {
   const cost = BASIC_COST[a.id] || 'action';
   const card = el('div', 'ft-bact');
   card.dataset.basic = a.id;
@@ -2730,7 +2716,6 @@ function basicTile(ctx, a, view) {
   head.setAttribute('aria-expanded', 'false');
   const t = el('span', 'ft-bact-t');
   t.append(el('b', '', a.n));
-  if (view === 'b') t.append(el('span', '', BASIC_SHORT[a.id] || ''));
   const c = cost === 'attack' ? 'action' : cost;
   const sign = costSign(c);
   if (sign) head.append(sign);
@@ -2772,25 +2757,6 @@ function basicRow(ctx, a, on) {
   card.append(body);
   return card;
 }
-
-/** Коротко, зачем действие (строка под именем). @type {Record<string,string>} */
-const BASIC_SHORT = {
-  dash: 'пройти ещё столько же',
-  disengage: 'уйти, не провоцируя атак',
-  dodge: 'атаки по вам с помехой',
-  help: 'союзнику преимущество',
-  hide: 'спрятаться: Скрытность',
-  search: 'искать: Восприятие или Анализ',
-  'use-object': 'достать или применить предмет',
-  stabilize: 'Медицина Сл 10 у того, кто с 0 хитов',
-  ready: 'сделать позже, когда что-то случится',
-  escape: 'вырваться из захвата',
-  grapple: 'схватить: скорость цели 0',
-  shove: 'сбить с ног или оттолкнуть',
-  'cover-half': '+2 к КД и спасброскам Ловкости',
-  'cover-three': '+5 к КД и спасброскам Ловкости',
-  opportunity: 'враг уходит от вас: удар вдогонку',
-};
 
 /** Что вышло после «Сделать». @param {any} a @param {any} r */
 function basicDone(a, r) {

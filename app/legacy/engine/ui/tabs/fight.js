@@ -2634,10 +2634,9 @@ function actsBtn(ctx) {
     const sign = costSign('action');
     if (sign)
         b.append(sign);
-    b.append(lineIcon('tab-fight', 'ft-basic-ic'));
     const t = el('span', 'ft-basic-t');
     const rd = readyNow(ctx);
-    t.append(el('span', 'ft-basic-n', 'Действия'), el('span', 'ft-basic-h', rd ? `Подготовлено: ${((_a = rd.opts) === null || _a === void 0 ? void 0 : _a.when) || ''}` : 'Рывок, Отход, Захват, Подготовка и другие'));
+    t.append(el('span', 'ft-basic-n', 'Общие действия'), el('span', 'ft-basic-h', rd ? `Подготовлено: ${((_a = rd.opts) === null || _a === void 0 ? void 0 : _a.when) || ''}` : 'Рывок, Отход, Захват, Подготовка и другие'));
     b.append(t, el('span', 'ft-basic-more', 'все ›'));
     if (!costOpen(ctx, 'action') && !costOpen(ctx, 'reaction'))
         b.classList.add('is-spent');
@@ -2645,67 +2644,114 @@ function actsBtn(ctx) {
         b.classList.add('is-ready');
     return b;
 }
-const BASIC_GROUPS = [
-    { k: 'action', n: 'Действием', ids: ['dash', 'disengage', 'dodge', 'help', 'hide', 'search', 'use-object', 'stabilize', 'ready', 'escape'] },
-    { k: 'attack', n: 'Вместо одной атаки', ids: ['grapple', 'shove'] },
-    { k: 'free', n: 'Без траты действия', ids: ['cover-half', 'cover-three'] },
+const BASIC_MEANING = [
+    { k: 'guard', n: 'Защититься', ids: ['dodge', 'cover-half', 'cover-three'] },
+    { k: 'move', n: 'Двигаться', ids: ['dash', 'disengage'] },
+    { k: 'wait', n: 'Ждать', ids: ['ready'] },
+    { k: 'wrestle', n: 'Бороться', ids: ['grapple', 'shove', 'escape'] },
     { k: 'reaction', n: 'Реакцией', ids: ['opportunity'] },
+    { k: 'aid', n: 'Помочь', ids: ['help', 'stabilize'] },
+    { k: 'item', n: 'Предмет', ids: ['use-object'] },
+    { k: 'look', n: 'Спрятаться и искать', ids: ['hide', 'search'] },
 ];
+const BASIC_COST = { grapple: 'attack', shove: 'attack', 'cover-half': 'free', 'cover-three': 'free', opportunity: 'reaction' };
+const BASIC_COST_WORDS = { action: 'тратит действие', attack: 'вместо одной атаки действия «Атака»', free: 'ничего не тратит', reaction: 'тратит реакцию' };
 const READY_WHAT = { attack: 'Атака', spell: 'Заклинание', move: 'Перемещение', other: 'Другое' };
 export function basicSheet(ctx, note, open) {
     const ts = turnState(ctx);
-    const groups = ts && !ts.me ? [BASIC_GROUPS[3], ...BASIC_GROUPS.slice(0, 3)] : BASIC_GROUPS;
+    const theirs = !!ts && !ts.me;
+    const a0 = open ? BASIC_ACTS.find((x) => x.id === open) : null;
+    if (a0) {
+        ctx.drawer.show({
+            title: a0.n, sub: BASIC_COST_WORDS[BASIC_COST[a0.id] || 'action'],
+            body: (box) => {
+                const wrap = el('div', 'ft-acts is-detail');
+                const back = btn('ft-acts-back', () => basicSheet(ctx));
+                back.textContent = '‹ Все действия';
+                wrap.append(back, basicRow(ctx, a0, true));
+                box.append(wrap);
+            },
+        });
+        return;
+    }
+    let groups = BASIC_MEANING;
+    if (theirs)
+        groups = [...groups.filter((g) => g.k === 'reaction'), ...groups.filter((g) => g.k !== 'reaction')];
+    const grappled = (ctx.sheet.cond || []).includes('grappled');
     ctx.drawer.show({
-        title: 'Действия', sub: ts && !ts.me ? 'сейчас чужой ход: реакции наверху' : 'нажмите, чтобы узнать, что это',
+        title: 'Общие действия',
+        sub: theirs ? 'сейчас чужой ход: реакции наверху' : '',
         body: (box) => {
+            const wrap = el('div', 'ft-acts');
+            wrap.append(costLegend());
             if (note)
-                box.append(el('p', 'ft-note', note));
+                wrap.append(el('p', 'ft-note', note));
             const rd = readyNow(ctx);
             if (rd)
-                box.append(readyCard(ctx, rd));
+                wrap.append(readyCard(ctx, rd));
+            const grid = el('div', 'ft-bgroups');
             for (const g of groups) {
+                const ids = g.ids.filter((id) => id !== 'escape' || grappled);
+                if (!ids.length)
+                    continue;
                 const sec = el('div', 'ft-bgroup');
                 sec.dataset.group = g.k;
+                sec.style.setProperty('--n', String(ids.length));
                 const h = el('div', 'ft-bgroup-h');
-                const sign = costSign(g.k);
-                if (sign)
-                    h.append(sign);
                 h.append(el('span', '', g.n));
-                sec.append(h);
-                for (const id of g.ids) {
+                const tiles = el('div', 'ft-btiles');
+                for (const id of ids) {
                     const a = BASIC_ACTS.find((x) => x.id === id);
-                    if (!a)
-                        continue;
-                    if (id === 'escape' && !(ctx.sheet.cond || []).includes('grappled'))
-                        continue;
-                    sec.append(basicRow(ctx, a, open === id));
+                    if (a)
+                        tiles.append(basicTile(ctx, a));
                 }
-                box.append(sec);
+                sec.append(h, tiles);
+                grid.append(sec);
             }
+            wrap.append(grid);
+            box.append(wrap);
         },
     });
+}
+function costLegend() {
+    const row = el('div', 'ft-legend');
+    for (const [k, n] of [['action', 'действие'], ['reaction', 'реакция'], ['free', 'бесплатно']]) {
+        const s = el('span', 'ft-legend-i');
+        s.dataset.cost = k;
+        s.textContent = n;
+        row.append(s);
+    }
+    return row;
+}
+function basicTile(ctx, a) {
+    const cost = BASIC_COST[a.id] || 'action';
+    const card = el('div', 'ft-bact');
+    card.dataset.basic = a.id;
+    card.dataset.cost = cost;
+    if (a.n.split(' ').some((w) => w.length > 12))
+        card.classList.add('is-long');
+    const head = btn('ft-bact-h', () => basicSheet(ctx, undefined, a.id));
+    head.setAttribute('aria-expanded', 'false');
+    const t = el('span', 'ft-bact-t');
+    t.append(el('b', '', a.n));
+    const c = cost === 'attack' ? 'action' : cost;
+    const sign = costSign(c);
+    if (sign)
+        head.append(sign);
+    head.append(lineIcon(`act-${a.id}`, 'ft-bact-ic'), t);
+    if ((c === 'action' || c === 'reaction') && !costOpen(ctx, c))
+        card.classList.add('is-spent');
+    card.append(head);
+    return card;
 }
 function basicRow(ctx, a, on) {
     const card = el('div', 'ft-bact');
     card.dataset.basic = a.id;
-    const head = btn('ft-bact-h', () => {
-        var _a, _b, _c;
-        const was = card.classList.contains('is-open');
-        for (const x of (((_b = (_a = card.parentElement) === null || _a === void 0 ? void 0 : _a.parentElement) === null || _b === void 0 ? void 0 : _b.querySelectorAll('.ft-bact.is-open')) || [])) {
-            x.classList.remove('is-open');
-            (_c = x.querySelector('.ft-bact-h')) === null || _c === void 0 ? void 0 : _c.setAttribute('aria-expanded', 'false');
-        }
-        card.classList.toggle('is-open', !was);
-        head.setAttribute('aria-expanded', String(!was));
-        if (!was)
-            requestAnimationFrame(() => { var _a; return (_a = card.scrollIntoView) === null || _a === void 0 ? void 0 : _a.call(card, { block: 'nearest' }); });
-    });
-    head.setAttribute('aria-expanded', String(on));
-    const t = el('span', 'ft-bact-t');
-    t.append(el('b', '', a.n), el('span', '', BASIC_SHORT[a.id] || ''));
-    head.append(lineIcon(`act-${a.id}`, 'ft-bact-ic'), t, el('span', 'ft-bact-arrow', '›'));
+    card.dataset.cost = BASIC_COST[a.id] || 'action';
     const body = el('div', 'ft-bact-b');
-    body.append(el('p', 'drawer-text', BASIC_TEXT[a.id] || a.note || ''));
+    const top = el('div', 'ft-bact-top');
+    top.append(lineIcon(`act-${a.id}`, 'ft-bact-ic'), el('p', 'drawer-text', BASIC_TEXT[a.id] || a.note || ''));
+    body.append(top);
     const out = el('div', 'ft-note');
     if (a.id === 'opportunity')
         oppBody(ctx, body, out);
@@ -2732,26 +2778,9 @@ function basicRow(ctx, a, on) {
     body.append(out);
     if (on)
         card.classList.add('is-open');
-    card.append(head, body);
+    card.append(body);
     return card;
 }
-const BASIC_SHORT = {
-    dash: 'пройти ещё столько же',
-    disengage: 'уйти, не провоцируя атак',
-    dodge: 'атаки по вам с помехой',
-    help: 'союзнику преимущество',
-    hide: 'спрятаться: Скрытность',
-    search: 'искать: Восприятие или Анализ',
-    'use-object': 'достать или применить предмет',
-    stabilize: 'Медицина Сл 10 у того, кто с 0 хитов',
-    ready: 'сделать позже, когда что-то случится',
-    escape: 'вырваться из захвата',
-    grapple: 'схватить: скорость цели 0',
-    shove: 'сбить с ног или оттолкнуть',
-    'cover-half': '+2 к КД и спасброскам Ловкости',
-    'cover-three': '+5 к КД и спасброскам Ловкости',
-    opportunity: 'враг уходит от вас: удар вдогонку',
-};
 function basicDone(a, r) {
     const esc = r.out.escape;
     const ct = r.out.contest;
