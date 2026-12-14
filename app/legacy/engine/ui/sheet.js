@@ -10,7 +10,7 @@ import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
-import { mountMagic } from './magic.js';
+import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
 import { boostModel, rollQuery } from './tray-boost.js';
 import { historySheet } from './history.js';
@@ -20,7 +20,7 @@ import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
 import { mountFight, toggleFight, fightTop } from './tabs/fight.js';
-import { heroTop } from './tabs/top.js';
+import { heroTop, settingsSheet } from './tabs/top.js';
 import { helpTop } from './tabs/help.js';
 import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
@@ -133,7 +133,7 @@ export function mountSheet(root, opts) {
         get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
         get canUndo() { return j.past.length > 0; },
         grow: () => growSheet(ctx),
-        headExtra: () => (opts.onHome ? heroesBtn() : null),
+        home: () => (opts.onHome ? opts.onHome() : location.assign(new URL('../../', import.meta.url).href)),
     };
     drawer.bind(ctx);
     bindDesc(ctx);
@@ -172,8 +172,7 @@ export function mountSheet(root, opts) {
             head.replaceChildren();
         else {
             drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
-            if (opts.onHome)
-                head.append(heroesBtn());
+            head.append(gearBtn());
         }
         const inFight = !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn);
         const shown = (t) => shownTab(t, inFight);
@@ -273,43 +272,13 @@ export function mountSheet(root, opts) {
             draw();
         return r;
     }
-    function heroesBtn() {
+    function gearBtn() {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'head-menu';
-        b.textContent = 'Герои';
-        b.addEventListener('click', () => {
-            var _a;
-            return drawer.show({
-                title: ((_a = j.hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой',
-                body: (box) => {
-                    const home = document.createElement('button');
-                    home.type = 'button';
-                    home.className = 'menu-go';
-                    home.textContent = 'На главную';
-                    home.addEventListener('click', () => { var _a; return (_a = opts.onHome) === null || _a === void 0 ? void 0 : _a.call(opts); });
-                    box.append(home);
-                    if (!opts.onDelete)
-                        return;
-                    const del = document.createElement('button');
-                    del.type = 'button';
-                    del.className = 'menu-del';
-                    del.textContent = 'Удалить героя';
-                    let armed = false;
-                    del.addEventListener('click', () => {
-                        var _a;
-                        if (!armed) {
-                            armed = true;
-                            del.classList.add('is-armed');
-                            del.textContent = 'Нажми ещё раз: герой удалится с телефона и с сервера';
-                            return;
-                        }
-                        (_a = opts.onDelete) === null || _a === void 0 ? void 0 : _a.call(opts);
-                    });
-                    box.append(del);
-                },
-            });
-        });
+        b.className = 'head-menu head-gear';
+        b.setAttribute('aria-label', 'Настройки');
+        b.append(gearIcon());
+        b.addEventListener('click', () => settingsSheet(ctx));
         return b;
     }
     draw();

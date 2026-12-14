@@ -12,7 +12,7 @@ import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
-import { mountMagic } from './magic.js';
+import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
 import { boostModel, rollQuery } from './tray-boost.js';
 import { historySheet } from './history.js';
@@ -22,7 +22,7 @@ import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
 import { mountFight, toggleFight, fightTop } from './tabs/fight.js';
-import { heroTop } from './tabs/top.js';
+import { heroTop, settingsSheet } from './tabs/top.js';
 import { helpTop } from './tabs/help.js';
 import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
@@ -46,7 +46,7 @@ import { mountTabOrder } from './tab-order.js';
  * @property {any} lastCmd    последний шаг, который можно отменить (null — неизвестен или отменять нечего)
  * @property {boolean} canUndo
  * @property {() => void} grow            шторка «Уровень» (нажатие на имя)
- * @property {() => HTMLElement | null} [headExtra]  кнопка «Герои» для вкладки со своей шапкой («Персонаж»)
+ * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
  */
 
@@ -75,8 +75,9 @@ export const TABS = [
 /**
  * @param {HTMLElement} root <main id="app">
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
- *           onHome?: () => void, onDelete?: () => void, archive?: boolean,
- *           party?: Parameters<typeof mountParty>[2], right?: string }} opts  onHome/onDelete — кнопка «Герои» в шапке (в самом приложении);
+ *           onHome?: () => void, archive?: boolean,
+ *           party?: Parameters<typeof mountParty>[2], right?: string }} opts  onHome — «Выйти в начальное меню» в шторке
+ *   «Настройки» (шестерёнка на портрете; в самом приложении);
  *   archive — показать и архивные вкладки (стенд); party — связь с партией на сервере (правая шторка)
  */
 export function mountSheet(root, opts) {
@@ -181,7 +182,9 @@ export function mountSheet(root, opts) {
     get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
     get canUndo() { return j.past.length > 0; },
     grow: () => growSheet(ctx),
-    headExtra: () => (opts.onHome ? heroesBtn() : null),
+    // «Выйти в начальное меню» из шторки «Настройки» (шестерёнка на портрете): в приложении копия уходит на сервер,
+    // на стенде просто главная приложения
+    home: () => (opts.onHome ? opts.onHome() : location.assign(new URL('../../', import.meta.url).href)),
   };
   // справка по нажатию (desc.js): названия в тексте узнаются, шторка знает лист
   drawer.bind(ctx);
@@ -223,7 +226,7 @@ export function mountSheet(root, opts) {
     if (own) head.replaceChildren();
     else {
       drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
-      if (opts.onHome) head.append(heroesBtn());
+      head.append(gearBtn());
     }
     // бой идёт — без «Общения»; призванных нет — без «Призванных»; открытая вкладка, которая ушла, сменяется «Боем»
     const inFight = !!j.hero.state?.turn;
@@ -315,38 +318,14 @@ export function mountSheet(root, opts) {
     return r;
   }
 
-  function heroesBtn() {
+  /** Шестерёнка «Настройки» в старой шапке страницы (вкладкам без общей шапки героя). */
+  function gearBtn() {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'head-menu';
-    b.textContent = 'Герои';
-    b.addEventListener('click', () => drawer.show({
-      title: j.hero.who?.name || 'Герой',
-      body: (box) => {
-        const home = document.createElement('button');
-        home.type = 'button';
-        home.className = 'menu-go';
-        home.textContent = 'На главную';
-        home.addEventListener('click', () => opts.onHome?.());
-        box.append(home);
-        if (!opts.onDelete) return;
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'menu-del';
-        del.textContent = 'Удалить героя';
-        let armed = false;
-        del.addEventListener('click', () => {
-          if (!armed) {
-            armed = true;
-            del.classList.add('is-armed');
-            del.textContent = 'Нажми ещё раз: герой удалится с телефона и с сервера';
-            return;
-          }
-          opts.onDelete?.();
-        });
-        box.append(del);
-      },
-    }));
+    b.className = 'head-menu head-gear';
+    b.setAttribute('aria-label', 'Настройки');
+    b.append(gearIcon());
+    b.addEventListener('click', () => settingsSheet(ctx));
     return b;
   }
 

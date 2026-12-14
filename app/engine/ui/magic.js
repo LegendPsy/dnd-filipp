@@ -38,8 +38,8 @@ export const LAYOUTS = [
 ];
 const LAYOUT_KEY = 'magic-layout';
 
-/** Значок шестерёнки (настройка). */
-function gearIcon() {
+/** Значок шестерёнки (настройка): здесь и на портрете шапки героя. */
+export function gearIcon() {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');

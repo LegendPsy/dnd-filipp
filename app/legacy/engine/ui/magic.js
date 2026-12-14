@@ -17,7 +17,7 @@ export const LAYOUTS = [
     { id: 'dense', n: 'Плотно', s: 'Те же виды подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
 ];
 const LAYOUT_KEY = 'magic-layout';
-function gearIcon() {
+export function gearIcon() {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');

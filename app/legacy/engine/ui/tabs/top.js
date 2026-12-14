@@ -5,12 +5,13 @@ import { el, btn, say, heroPic, fitLabels } from './parts.js';
 import { undoBtn, hpSheet } from './fight.js';
 import { formNow } from '../form.js';
 import { acSheet } from './ac.js';
+import { gearIcon } from '../magic.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
 }
 export function heroTop(ctx, o = {}) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d;
     const s = ctx.sheet;
     const form = formNow(ctx);
     const top = el('div', 'hero-top ch-top');
@@ -20,18 +21,16 @@ export function heroTop(ctx, o = {}) {
     if (form) {
         pic = el('div', `ch-pic ft-beast bst-${((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id) || ''}`);
         pic.append(el('span', 'ch-mono ft-beast-l', (form.n || '?').charAt(0).toUpperCase()));
-        const me = heroPic(ctx);
-        me.classList.add('ft-me');
-        me.append(el('span', 'ft-me-hp', `${s.hp.cur} из ${s.hp.max}`));
-        me.setAttribute('aria-label', `Свои хиты ${s.hp.cur} из ${s.hp.max}`);
-        pic.append(me);
     }
     else
         pic = heroPic(ctx);
     const help = btn('ft-ic ft-help', () => (o.help ? o.help() : topHelp(ctx)));
     help.setAttribute('aria-label', 'Справка');
     help.append(el('b', '', '?'));
-    pic.append(acTile(ctx, form), undoBtn(ctx), help);
+    const gear = btn('ft-ic ft-gear', () => settingsSheet(ctx));
+    gear.setAttribute('aria-label', 'Настройки');
+    gear.append(gearIcon());
+    pic.append(acTile(ctx, form), undoBtn(ctx), help, gear);
     const right = el('div', 'ch-right');
     const who = btn('ch-who who', () => ctx.grow());
     who.setAttribute('aria-label', `${((_c = ctx.hero.who) === null || _c === void 0 ? void 0 : _c.name) || 'Герой'}, ${s.lvl} уровень: открыть «Уровень»`);
@@ -39,9 +38,6 @@ export function heroTop(ctx, o = {}) {
     const sub = btn('ch-subb', () => ctx.grow());
     sub.append(whoLine(ctx));
     right.append(who, hpPlate(ctx, form), sub);
-    const more = (_e = ctx.headExtra) === null || _e === void 0 ? void 0 : _e.call(ctx);
-    if (more)
-        right.append(more);
     top.append(pic, right);
     const heart = () => { var _a; return ((_a = (right.querySelector('.hp-seal'))) === null || _a === void 0 ? void 0 : _a.offsetWidth) || 0; };
     fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - heart() - 6);
@@ -71,8 +67,13 @@ function hpPlate(ctx, form) {
     bar.append(fill, hv);
     let hint = null;
     if (hp.cur > 0) {
-        if (form)
-            hint = el('span', 'hp-hint', `свои ${s.hp.cur} / ${s.hp.max}`);
+        if (form) {
+            hint = el('span', 'hp-hint is-me');
+            const me = heroPic(ctx);
+            me.classList.add('ft-me');
+            me.setAttribute('aria-hidden', 'true');
+            hint.append(me, `свои ${s.hp.cur} / ${s.hp.max}`);
+        }
     }
     else {
         b.classList.add('is-zero');
@@ -120,6 +121,16 @@ function whoLine(ctx) {
     line.append(el('span', 'who-lvl', `${sheet.lvl} уровень`), ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
     return line;
 }
+export function settingsSheet(ctx) {
+    ctx.drawer.show({
+        title: 'Настройки',
+        body: (box) => {
+            const out = btn('menu-go set-home', () => ctx.home());
+            out.textContent = 'Выйти в начальное меню';
+            box.append(out);
+        },
+    });
+}
 function topHelp(ctx) {
     ctx.drawer.show({
         title: 'Шапка героя', sub: 'справка',
@@ -127,6 +138,7 @@ function topHelp(ctx) {
             say(box, 'Шапка одинаковая на каждой вкладке.');
             say(box, 'Сердце с полосой — ваши хиты. Нажмите на сердце или на полосу, чтобы записать урон, лечение или временные хиты. Лист сам проверит концентрацию и спасброски от смерти.');
             say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
+            say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там выход в начальное меню.');
             say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
             say(box, `Имя открывает «Уровень»: там растёт герой (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}).`);
         },
