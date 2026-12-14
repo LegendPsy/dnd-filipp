@@ -19,20 +19,21 @@ import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
 import { mountFight, toggleFight, fightTop } from './tabs/fight.js';
 import { heroTop } from './tabs/top.js';
+import { helpTop } from './tabs/help.js';
 import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 import { fitLabels } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
 export const TABS = [
-    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter, top: (_ctx) => ({}) },
-    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: (_ctx) => ({}) },
+    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter, top: helpTop('char') },
+    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: helpTop('talk') },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
-    { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag, top: (_ctx) => ({}) },
-    { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true, top: fightTop },
-    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear, top: (_ctx) => ({}) },
-    { id: 'party', n: 'Партия', icon: 'tab-party', mount: (pane, ctx) => ctx.partyTab(pane), top: (_ctx) => ({}) },
+    { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag, top: helpTop('bag') },
+    { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true, top: helpTop('summon') },
+    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear, top: helpTop('gear') },
+    { id: 'party', n: 'Партия', icon: 'tab-party', mount: (pane, ctx) => ctx.partyTab(pane), top: helpTop('party') },
 ];
 export function mountSheet(root, opts) {
     var _a, _b;
