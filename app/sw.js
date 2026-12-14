@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'eff190a5410e';
+const VERSION = '3fda6df772a7';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -96,7 +96,7 @@ const FILES = {
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "c01386641ace0965",
+ "engine/shell/version.js": "d8f7957fcb1ae04e",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -309,7 +309,7 @@ const FILES = {
  "rules/2014/spells/on-me.js": "8309a998b43a46ff",
  "samples/wiz20.js": "6d720156c423d7be",
  "skins/base/emblem.svg": "6eb69eeb093beeec",
- "skins/base/skin.css": "5ee6108e4a1bcdaf",
+ "skins/base/skin.css": "95c2828e1f6e831f",
  "skins/diary/beasts/air-elemental.webp": "36f6835847f12d7b",
  "skins/diary/beasts/allosaurus.webp": "6bdaa05c1dd9ff2a",
  "skins/diary/beasts/ankylosaurus.webp": "bf0d844599346033",
