@@ -308,3 +308,53 @@ test('лоток: горсть, прижатая пальцем к борту, �
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('лоток: кубик, унесённый к строке итога, лотка не касается — ни дрожи доски, ни пыли (все виды и горсть)', async () => {
+  // Алексей 2026-12-14: «после перемещения он как будто бы снова ударяется о лоток, и снова тряска… это всё уже в воздухе»
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/tray3d/?clock=manual&seed=11');
+  await page.waitForFunction(() => /** @type {any} */ (window).tray);
+  const sets = [[20], [20, 20], [20, 12, 10, 8, 6, 4, 100]];
+  for (const set of sets) {
+    const res = await page.evaluate(async (sides) => {
+      const t = /** @type {any} */ (window).tray;
+      t.clear();
+      let got = /** @type {any[]|null} */ (null);
+      t.throw({ dice: sides.map((n, i) => ({ sides: n, value: 1 + ((i * 3 + 5) % n) })) }).done.then((/** @type {any[]} */ g) => (got = g));
+      for (let i = 0; i < 150 && !got; i++) { t.advance(100); await null; }
+      // дрожь от броска улеглась, пыль осела: дальше доска должна стоять
+      for (let i = 0; i < 100 && (t.shake.z !== 0 || t.shake.dust !== 0); i++) t.advance(100);
+      const before = t.dice.map((/** @type {any} */ d) => d.shown);
+      const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('tray'));
+      const w = cv.getBoundingClientRect().width;
+      // места у «строк» в верхней части лотка, подальше от того, где легли
+      const spots = (got ?? []).map((d, i) => ({ die: d, sx: w * 0.25 + (i % 4) * 34, sy: 70 + Math.floor(i / 4) * 34 }));
+      let done = false;
+      t.place(spots).then(() => (done = true));
+      let maxZ = 0, moved = false, dust = 0, high = 0;
+      for (let i = 0; i < 300 && !done; i++) {
+        t.advance(1000 / 30);
+        await null;
+        maxZ = Math.max(maxZ, Math.abs(t.shake.z), Math.abs(t.shake.x), Math.abs(t.shake.y));
+        dust = Math.max(dust, t.shake.dust);
+        if (t.dice.some((/** @type {any} */ d) => d.state === 'move')) moved = true;
+        for (const d of t.dice) high = Math.max(high, d.z);
+      }
+      for (let i = 0; i < 10; i++) {
+        t.advance(1000 / 30);
+        maxZ = Math.max(maxZ, Math.abs(t.shake.z));
+        dust = Math.max(dust, t.shake.dust);
+      }
+      return { done, moved, maxZ, dust, high, before, after: t.dice.map((/** @type {any} */ d) => d.shown), rest: t.dice.every((/** @type {any} */ d) => d.state === 'rest') };
+    }, set);
+    const name = set.map((n) => 'к' + n).join('+');
+    assert.ok(res.done && res.moved && res.rest, name + ': кубики унесены и легли ' + JSON.stringify(res));
+    assert.equal(res.maxZ, 0, name + ': доска не дрогнула ' + JSON.stringify(res));
+    assert.equal(res.dust, 0, name + ': пыли нет ' + JSON.stringify(res));
+    assert.deepEqual(res.after, res.before, name + ': грани те же');
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
