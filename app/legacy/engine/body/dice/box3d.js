@@ -528,12 +528,9 @@ export function createTray3d(canvas, opts = {}) {
                 dur: 0.44 + 0.16 * Math.min(1, dist / 320),
                 x0: d.x, y0: d.y, x1: g.x, y1: g.y, z0: d.zRest,
                 lift: d.r * 1.7,
-                drop: d.r * 0.32,
-                vz: 0,
                 M0: Float64Array.from(d.M),
                 ax: dist > 1e-3 ? -(g.y - d.y) / dist : 0,
                 ay: dist > 1e-3 ? (g.x - d.x) / dist : 0,
-                fell: false,
                 done: () => done(undefined),
             };
         }))).then(() => { });
@@ -541,49 +538,32 @@ export function createTray3d(canvas, opts = {}) {
         return all;
     }
     function stepMove(d, dt) {
-        var _a;
         const m = (d.mv);
         m.t += dt;
         if (m.t < 0)
             return;
         const u = Math.min(1, m.t / m.dur);
-        if (!m.fell) {
-            const a = clamp((u - 0.12) / 0.74, 0, 1);
-            const e = a * a * a * (a * (a * 6 - 15) + 10);
-            d.x = m.x0 + (m.x1 - m.x0) * e;
-            d.y = m.y0 + (m.y1 - m.y0) * e;
-            const up = smooth(u / 0.24);
-            const down = smooth((u - 0.74) / 0.26);
-            const top = m.z0 + m.lift;
-            const low = m.z0 + m.drop;
-            d.z = u < 0.74 ? m.z0 + (top - m.z0) * up : top + (low - top) * down;
-            const acc = (a > 0 && a < 1 ? 60 * a * (1 - a) * (1 - 2 * a) : 0) / (0.74 * 0.74);
-            const dist = Math.hypot(m.x1 - m.x0, m.y1 - m.y0);
-            const tilt = clamp((acc * dist) / (m.dur * m.dur) * 0.00007, -0.12, 0.12);
-            d.M = Math.abs(tilt) > 1e-5 ? matMul(axisAngle(m.ax, m.ay, 0, tilt), m.M0) : Float64Array.from(m.M0);
-            if (u >= 1) {
-                m.fell = true;
-                d.M = Float64Array.from(m.M0);
-            }
+        const a = clamp((u - 0.12) / 0.74, 0, 1);
+        const e = a * a * a * (a * (a * 6 - 15) + 10);
+        d.x = m.x0 + (m.x1 - m.x0) * e;
+        d.y = m.y0 + (m.y1 - m.y0) * e;
+        const up = smooth(u / 0.24);
+        const down = smooth((u - 0.74) / 0.26);
+        const top = m.z0 + m.lift;
+        d.z = u < 0.74 ? m.z0 + (top - m.z0) * up : top + (m.z0 - top) * down;
+        const acc = (a > 0 && a < 1 ? 60 * a * (1 - a) * (1 - 2 * a) : 0) / (0.74 * 0.74);
+        const dist = Math.hypot(m.x1 - m.x0, m.y1 - m.y0);
+        const tilt = clamp((acc * dist) / (m.dur * m.dur) * 0.00007, -0.12, 0.12);
+        d.M = Math.abs(tilt) > 1e-5 ? matMul(axisAngle(m.ax, m.ay, 0, tilt), m.M0) : Float64Array.from(m.M0);
+        if (u < 1)
             return;
-        }
-        m.vz -= GRAV * dt;
-        d.z += m.vz * dt;
-        if (d.z > m.z0)
-            return;
-        const v = -m.vz;
-        d.z = m.z0;
-        d.zRest = m.z0;
+        d.M = Float64Array.from(m.M0);
         d.x = m.x1;
         d.y = m.y1;
+        d.z = m.z0;
+        d.zRest = m.z0;
         d.state = 'rest';
         d.mv = null;
-        const hf = (_a = HEFT[d.shape.id]) !== null && _a !== void 0 ? _a : { shake: 0, dust: 0 };
-        const k = clamp((v - 150) / 1400, 0, 1);
-        if (k > 0 && hf.shake > 0) {
-            jolt.vz -= 2000 * k * (d.r / r0()) * hf.shake;
-            jolt.on = true;
-        }
         m.done();
     }
     function hold(o) {
