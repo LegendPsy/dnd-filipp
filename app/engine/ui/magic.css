@@ -122,7 +122,7 @@
 .mg-tabs { display: none; }
 .mg.has-tabs .mg-tabs {
   flex: 0 0 100%; height: var(--mg-tabs-h); box-sizing: border-box; display: flex; justify-content: center; align-items: flex-start; gap: 4px;
-  padding: 0 calc(var(--safe-r) + 8px) var(--safe-b) 10px; border-top: 1px solid var(--side-ab-line, rgba(239, 231, 216, .14));
+  padding: 0 calc(var(--safe-r) + 6px) var(--safe-b) 6px; border-top: 1px solid var(--side-ab-line, rgba(239, 231, 216, .14));
 }
 .mg-tab {
   appearance: none; position: relative; flex: 1 1 0; min-width: 0; max-width: 60px; height: 44px; padding: 0;
@@ -163,7 +163,7 @@
 .mg .mg-tab.is-on {
   background: linear-gradient(90deg, rgba(0, 0, 0, .2), transparent 22%, transparent 78%, rgba(0, 0, 0, .2)), linear-gradient(180deg, #5a4a66, #43384f);
 }
-.mg .mg-tabs { gap: 7px; }
+.mg .mg-tabs { gap: 5px; }
 
 @media (prefers-reduced-motion: reduce) { .mg, .mg-dim, .mg-tab { transition: none; } }
 
