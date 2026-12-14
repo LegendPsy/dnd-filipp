@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'f13186651962';
+const VERSION = '96680a73a55b';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -92,11 +92,11 @@ const FILES = {
  "engine/fx/status.js": "e85905c2064e54b1",
  "engine/shell/boot.js": "79bdbf8535cc4d85",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "17912da38ba36fe5",
+ "engine/shell/loadmap.js": "29d9e2c5caaa66c5",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "989d4a0b539cabfe",
+ "engine/shell/version.js": "dbf435c0a7845a3a",
  "engine/shell/viewport.js": "f6b1cff15f6b8b87",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -118,7 +118,7 @@ const FILES = {
  "engine/ui/magic-tabs.js": "393fa0b4423b67a9",
  "engine/ui/magic.css": "3bc6fe2ff74c875a",
  "engine/ui/magic.js": "35277f51503fec89",
- "engine/ui/marks.js": "c190278d2a12030f",
+ "engine/ui/marks.js": "9cb755266aa63344",
  "engine/ui/onme-groups.js": "3804427647a6eda3",
  "engine/ui/open.js": "b52e01c55319b2ed",
  "engine/ui/party.css": "6df0413ec86024a3",
@@ -735,7 +735,7 @@ const FILES = {
  "texts/ru/races/phb-b.js": "cd27f1e3d7396f4b",
  "texts/ru/races/vgm.js": "827843933b96c9d9",
  "texts/ru/rolls.js": "217b60acf7f4befc",
- "texts/ru/rules.js": "36ffd8181162f405",
+ "texts/ru/rules.js": "443cf6232482b72a",
  "texts/ru/spells/cantrips.js": "4d563b9f6997bf4e",
  "texts/ru/spells/index.js": "8ae29d469e4ef867",
  "texts/ru/spells/level1.js": "e1fdcd64e259ae18",

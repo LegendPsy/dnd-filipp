@@ -44,6 +44,11 @@ const scan = async ({ url, only }) => {
     if (p.closest('button, [data-desc], [data-tip], [role=button], a, label, select, input, h2, h3, .drawer-head, [hidden], .tray-layer[hidden]')) continue;
     res.push(`«${s}» (${ref}) в <${p.tagName.toLowerCase()} class="${p.className}">`);
   }
+  // подсвеченное слово (marks.js) тоже должно открываться (Алексей 2026-12-14: «единицы чародейства», «с помехой»)
+  for (const e of root.querySelectorAll('.mk')) {
+    if (e.closest('button, [data-desc], [data-tip], [hidden]') || e.matches('.mk-cnd0')) continue;
+    res.push(`подсвечено, но не нажимается: «${(e.textContent || '').trim()}» <span class="${e.className}">`);
+  }
   return res;
 };
 
@@ -106,5 +111,39 @@ test('названия с описанием нажимаются: лоток б
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
   bad.push(...(await page.evaluate(scan, { url, only: '.tray-zone' })).map((x) => `лоток: ${x}`));
   assert.deepEqual(bad, []);
+  await ctx.close();
+});
+
+// Все тексты словаря (умения, варианты, состояния, заклинания, черты, правила, расы, предыстории): каждое подсвеченное
+// слово открывает объяснение — вид урона, правило, запас. Ловит дыры там, куда обход вкладок не дойдёт.
+test('подсвеченное в любом тексте нажимается', async () => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  assert.equal(await waitReady(page), '1');
+  const out = await page.evaluate(async (base) => {
+    const mk = await import(base + 'engine/ui/marks.js');
+    const mods = await Promise.all(['texts/ru/features/index.js', 'texts/ru/spells/index.js', 'texts/ru/rules.js', 'texts/ru/feats/index.js',
+      'texts/ru/races/index.js', 'texts/ru/backgrounds/index.js', 'texts/ru/picks.js', 'texts/ru/words.js'].map((f) => import(base + f)));
+    /** @type {string[]} */
+    const texts = [];
+    /** @param {unknown} v @param {number} d */
+    const add = (v, d) => {
+      if (typeof v === 'string') texts.push(v);
+      else if (v && typeof v === 'object' && d < 3) for (const x of Object.values(v)) add(x, d + 1);
+    };
+    for (const m of mods) for (const v of Object.values(m)) if (v && typeof v === 'object') add(v, 0);
+    const box = document.createElement('div');
+    for (const t of texts) mk.markInto(box, t);
+    /** @type {Record<string, string>} */
+    const bad = {};
+    for (const e of box.querySelectorAll('.mk')) {
+      if (e.closest('[data-desc], [data-tip]') || e.matches('.mk-cnd0')) continue;
+      bad[e.className] ||= (e.textContent || '').trim();
+    }
+    return { n: texts.length, bad };
+  }, server.appUrl);
+  assert.ok(out.n > 3000, 'тексты нашлись: ' + out.n);
+  assert.deepEqual(out.bad, {}, 'подсвечено, но не нажимается (вид разметки: пример)');
   await ctx.close();
 });
