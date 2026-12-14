@@ -3,6 +3,7 @@
 import { currentSkin } from './skin.js';
 import { listLocal } from '../store/local.js';
 import { enablePress } from './press.js';
+import { SAMPLES, sampleId } from './samples.js';
 export const DRAFT_KEY = 'app-create-draft';
 export function mountHome(root, ctx) {
     root.replaceChildren();
@@ -74,6 +75,15 @@ export function mountHome(root, ctx) {
             list.append(row);
         }
         col.append(list);
+    }
+    const tests = kv ? Object.entries(SAMPLES).filter(([k]) => !sampleId(k, kv)) : [];
+    if (tests.length) {
+        const box = document.createElement('nav');
+        box.className = 'home-samples';
+        box.setAttribute('aria-label', 'Тестовые герои');
+        for (const [k, s] of tests)
+            box.append(link('home-sample', s.n, '?sample=' + k));
+        col.append(box);
     }
     const version = document.createElement('div');
     version.className = 'version';

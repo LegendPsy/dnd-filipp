@@ -2,9 +2,10 @@
 //   …/app/            главная (герой не выбран)
 //   …/app/?h=<id>     открыть героя с этим id
 //   …/app/?make=1     создание нового героя
+//   …/app/?sample=wiz20  тестовый герой: сохранить копию и открыть (engine/ui/samples.js)
 
 /**
- * @typedef {{ heroId: string | null, make?: boolean }} Route
+ * @typedef {{ heroId: string | null, make?: boolean, sample?: string | null }} Route
  */
 
 /**
@@ -15,5 +16,7 @@ export function readRoute(loc) {
   const h = new URLSearchParams(loc.search).get('h');
   const heroId = h && /^[a-z0-9_-]{1,64}$/i.test(h) ? h : null;
   const make = new URLSearchParams(loc.search).get('make') === '1';
-  return { heroId, make };
+  const sm = new URLSearchParams(loc.search).get('sample');
+  const sample = sm && /^[a-z0-9]{1,20}$/.test(sm) ? sm : null;
+  return { heroId, make, sample };
 }
