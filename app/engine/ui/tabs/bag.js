@@ -659,7 +659,11 @@ export function textBlock(box, it, rec) {
 
 /** Шторка вещи: что это, число, кнопки. */
 export function itemSheet(ctx, uid) {
+  // первый показ ложится поверх открытой шторки («Любимое» → вещь → «Назад»), обновления заменяют страницу
+  let first = true;
   const show = () => {
+    const page = first ? ctx.drawer.push : ctx.drawer.show;
+    first = false;
     const it = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === uid);
     // вещь только что использована целиком: покажем, что вышло, а не закроем шторку молча
     if (!it && USED?.uid === uid) {
@@ -670,7 +674,7 @@ export function itemSheet(ctx, uid) {
     }
     if (!it) { ctx.drawer.hide(); return; }
     const rec = recOf(ctx, it);
-    ctx.drawer.show({
+    page({
       title: nameOf(ctx, it),
       sub: [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
       body: (box) => {
@@ -793,7 +797,7 @@ function boxBlock(ctx, box, it, rec, show, out) {
   }
   if (row.children.length) {
     box.append(el('h3', 'ft-h3', it.in !== undefined ? 'Где лежит' : 'Положить во вместилище'), row);
-    tipRow(ctx, box, ['box'], show);
+    tipRow(ctx, box, ['box']);
   }
 }
 
@@ -1022,7 +1026,7 @@ export const normFind = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е'
 
 const COLLATOR = new Intl.Collator('ru');
 
-/** Условия последнего поиска (для «Назад к списку»). @type {{q: string, cat: string, rarity: string, attune: string, book: string, price: string} | null} */
+/** Условия последнего поиска (addSheet с keep). @type {{q: string, cat: string, rarity: string, attune: string, book: string, price: string} | null} */
 let LAST_FIND = null;
 
 /**
@@ -1110,7 +1114,8 @@ function pickHint(ctx, r, q) {
 
 /** Шторка «Добавить вещь»: поиск по русскому и английскому имени, вид, редкость, настройка, книга, цена, своя вещь. */
 function addSheet(ctx, keep = false) {
-  // «Назад к списку» из вещи возвращает те же условия поиска; новое открытие начинает с чистого
+  // keep — те же условия поиска, что в прошлый раз; новое открытие начинает с чистого
+  // (из вещи «Назад» возвращает сам список как был: шторка откладывает его целиком)
   const f = keep && LAST_FIND ? { ...LAST_FIND } : { q: '', cat: '', rarity: '', attune: '', book: '', price: '' };
   LAST_FIND = f;
   const idx = findIndex(ctx.rules.items);
@@ -1247,7 +1252,7 @@ function pickSheet(ctx, rec, baseId) {
   if (rec.base && baseId === undefined) return baseSheet(ctx, rec);
   const n = rec.qty > 1 ? rec.qty : 1;
   const extra = baseId !== undefined ? { base: baseId } : {};
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: rec.n,
     sub: CAT_WORDS[rec.cat] || '',
     body: (box) => {
@@ -1278,9 +1283,7 @@ function pickSheet(ctx, rec, baseId) {
         box.append(buy);
         if (!plan) box.append(el('p', 'drawer-foot', `Денег на это нет: в кошельке ${num(inCopper(ctx.hero.bag?.money) / 100)} в золоте. Если вещь у вас уже есть, нажмите «Положить в сумку».`));
       }
-      const back = btn('go go-soft', () => addSheet(ctx, true));
-      back.textContent = 'Назад к списку';
-      box.append(put, out, back);
+      box.append(put, out);
     },
   });
 }
@@ -1291,7 +1294,7 @@ function baseSheet(ctx, rec) {
   const of = rec.base.of ? rec.base.of.map((/** @type {string} */ id) => ctx.rules.items.get(id)).filter(Boolean)
     : all.filter((b) => !b.magic && b.cat === rec.base.cat);
   if (of.length === 1) return pickSheet(ctx, rec, of[0].id);
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: rec.n,
     sub: 'из чего она?',
     body: (box) => {
@@ -1303,9 +1306,7 @@ function baseSheet(ctx, rec) {
         row.append(el('span', 'bg-pick-n', b.n), el('small', 'bg-pick-h', CAT_WORDS[b.cat] || ''));
         list.append(row);
       }
-      const back = btn('go go-soft', () => addSheet(ctx, true));
-      back.textContent = 'Назад к списку';
-      box.append(list, back);
+      box.append(list);
     },
   });
 }

@@ -268,8 +268,8 @@ function roundLine(ctx, ts) {
 }
 
 /**
- * Включить или выключить бой повторным нажатием на вкладку «Бой» (Алексей 2026-12-13, как в листе Филиппа):
- * отдельной кнопки «Начать бой» нет. Вход ничего не бросает (инициативу у многих считает мастер; для своих
+ * Включить или выключить бой повторным нажатием на вкладку «Бой» (Алексей 2026-12-13, как в листе Филиппа);
+ * вне боя то же делает кнопка «Начать бой» в шторке монеты хода (Алексей 2026-12-14). Вход ничего не бросает (инициативу у многих считает мастер; для своих
  * бросков есть «Инициатива» в левой шторке) и сразу начинает ход героя «Раунд 1». Выход — одним шагом,
  * «Отменить» его возвращает. @param {any} ctx
  */
@@ -284,7 +284,7 @@ export function toggleFight(ctx) {
   myTurn(ctx);
 }
 
-/** Шторка хода: мой ход, закончить ход; бой включается и выключается вкладкой «Бой». @param {any} ctx @param {string} [note] @param {any[]} [after] что можно в начале хода */
+/** Шторка хода: мой ход, закончить ход; вне боя — «Начать бой»; выключается бой вкладкой «Бой». @param {any} ctx @param {string} [note] @param {any[]} [after] что можно в начале хода */
 function turnSheet(ctx, note, after) {
   const ts = turnState(ctx);
   ctx.drawer.show({
@@ -311,7 +311,11 @@ function turnSheet(ctx, note, after) {
         box.append(b);
       };
       if (!ts) {
-        say(box, 'Когда мастер объявит бой, нажмите ещё раз на «Бой» в нижнем ряду: лист начнёт считать ход, вкладка станет красной. Ещё одно нажатие закончит бой.');
+        // «Начать бой» прямо здесь (Алексей 2026-12-14: «чтобы можно было и там, и тут»): то же, что второе нажатие на вкладку
+        const start = btn('go', () => toggleFight(ctx));
+        start.textContent = 'Начать бой';
+        box.append(start);
+        say(box, 'Когда мастер объявит бой, нажмите «Начать бой» здесь или ещё раз «Бой» в нижнем ряду: лист начнёт считать ход, вкладка станет красной. Ещё одно нажатие на «Бой» внизу закончит бой.');
         say(box, 'Кубик инициативы сам не бросается: если бросаете сами, он в левой шторке. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
         return;
       }
@@ -356,7 +360,7 @@ function helpSheet(ctx) {
       }
       box.append(legend);
       say(box, 'Монета переворачивается стороной «потрачено», когда действие потрачено. Тусклая карточка всё равно нажимается: шторка скажет, что сделать.');
-      say(box, 'Бой начинается и заканчивается нажатием на вкладку «Бой» внизу, когда она уже открыта. Четвёртая монета — ход: горят мечи — ваш ход, нажмите, когда закончили; песочные часы — ходят другие, нажмите, когда очередь дойдёт до вас. «↶» одним нажатием возвращает последний шаг.');
+      say(box, 'Бой начинается и заканчивается нажатием на вкладку «Бой» внизу, когда она уже открыта; начать можно и кнопкой «Начать бой» в шторке четвёртой монеты. Четвёртая монета — ход: горят мечи — ваш ход, нажмите, когда закончили; песочные часы — ходят другие, нажмите, когда очередь дойдёт до вас. «↶» одним нажатием возвращает последний шаг.');
       say(box, 'Атака: «Бросить атаку», назовите число мастеру. Он скажет «попал» или «мимо»; после попадания лист сам предложит, что можно добавить к урону, и бросит урон одним разом.');
       say(box, 'Цели: «+ враг» добавляет цель одним нажатием, по нажатию на неё можно назвать её по-своему. Выбранная цель светится: атаки и метки (Сглаз, Метка охотника) идут по ней. Упала цель — отметьте это в её шторке, метку можно перенести.');
       say(box, 'Хиты: нажмите, чтобы записать урон или лечение. Лист сам проверит концентрацию и спасброски от смерти и скажет, чем можно ответить.');
@@ -500,13 +504,17 @@ function allFoesSheet(ctx) {
   });
 }
 
-/** Шторка цели: метки, перенос, «0 хитов», «ушла из боя», имя. @param {any} ctx @param {string} id @param {string} [note] */
-function foeSheet(ctx, id, note) {
+/**
+ * Шторка цели: метки, перенос, «0 хитов», «ушла из боя», имя. Из списка целей ложится поверх него («Назад»);
+ * обновление после дела (fresh) заменяет страницу: имя могло смениться.
+ * @param {any} ctx @param {string} id @param {string} [note] @param {boolean} [fresh]
+ */
+function foeSheet(ctx, id, note, fresh) {
   const f = (ctx.hero.state?.foes || []).find((/** @type {any} */ x) => x.id === id);
   if (!f) { ctx.drawer.hide(); return; }
   const marks = marksOn(ctx, f.id);
-  const again = (/** @type {string} */ n) => { ctx.redraw(); foeSheet(ctx, id, n); };
-  ctx.drawer.show({
+  const again = (/** @type {string} */ n) => { ctx.redraw(); foeSheet(ctx, id, n, true); };
+  ctx.drawer[fresh ? 'show' : 'push']({
     title: f.n, sub: f.down ? 'у цели 0 хитов' : 'цель боя',
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
@@ -788,7 +796,7 @@ function nowSheet(ctx, note) {
       const all = btn('go go-2', () => ctx.go('char'));
       all.textContent = 'Все состояния — на «Персонаже»';
       box.append(add, all);
-      tipRow(ctx, box, ['conc'], () => nowSheet(ctx));
+      tipRow(ctx, box, ['conc']);
     },
   });
 }
@@ -831,7 +839,7 @@ const OFTEN_ON_ME = ['bless', 'shield-of-faith', 'haste', 'aid', 'heroism', 'gui
  * @param {any} ctx @param {() => void} back
  */
 export function othersSheet(ctx, back) {
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: 'На меня наложили', sub: 'эффект от другого',
     body: (/** @type {HTMLElement} */ box) => {
       say(box, 'Выберите дар или заклинание — лист сам поменяет цифры, как от своего. Концентрацию держит тот, кто наложил: кончилась у него — нажмите «Закончить».');
@@ -1124,7 +1132,7 @@ function hurtPart(ctx, box, done) {
     if (sh.hp.cur <= 0) after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto));
     hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
   };
-  tipRow(ctx, box, ['res', 'temp', 'conc', 'zero'], () => hpSheet(ctx, 'hurt'));
+  tipRow(ctx, box, ['res', 'temp', 'conc', 'zero']);
   const go = btn('go', () => send());
   go.textContent = 'Записать урон';
   const stick = el('div', 'ft-sticky');
@@ -1615,7 +1623,7 @@ function atkSheet(ctx, a, mode = {}) {
     a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака',
     COST_WORDS[cost] || '', rec?.conc ? 'концентрация' : '',
   ].filter(Boolean).join(' · ');
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: name, sub,
     body: (box) => {
       const facts = el('dl', 'tk-facts');
@@ -2500,7 +2508,7 @@ function moreAllSheet(ctx, list) {
 export function spellSheet(ctx, x, mode = {}) {
   const { rec, sp } = x;
   const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: rec.n, sub: [mode.held ? 'подготовленное заклинание' : '', rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', mode.held ? COST_WORDS.reaction : COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
     body: (box) => {
       const facts = el('dl', 'tk-facts');
@@ -2527,7 +2535,7 @@ export function spellSheet(ctx, x, mode = {}) {
 export function actSheet(ctx, a, note) {
   if (a.item && a.spell) { itemSpellSheet(ctx, a, note); return; }
   const t = actText(a);
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: actN(a), sub: [COST_WORDS[a.cost] || '', actHint(ctx, a)].filter(Boolean).join(' · '),
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
@@ -2557,7 +2565,7 @@ export function actSheet(ctx, a, note) {
 function itemSpellSheet(ctx, a, note) {
   const rec = ctx.rules.spells.get(a.spell);
   const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: a.n, sub: [a.src?.n, COST_WORDS[a.cost] || f.time].filter(Boolean).join(' · '),
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
