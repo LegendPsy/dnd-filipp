@@ -565,12 +565,14 @@ function doPart(r, path, o, ctx) {
   if (o.atk !== undefined) oneOf(r, path + '.atk', o.atk, D.ATTACKS, 'вид атаки');
   if (o.hit !== undefined) num(r, path + '.hit', o.hit, ctx, { dice: false });
   if (o.reach !== undefined && !(isInt(o.reach) && o.reach > 0)) r.add(path + '.reach', 'футы');
-  if (o.save !== undefined && shape(r, path + '.save', o.save, ['ab'], ['dc', 'half', 'full'])) {
-    for (const a of ctx.expand(r, path + '.save.ab', o.save.ab)) oneOf(r, path + '.save.ab', a, D.ABILITY_NAMES, 'характеристика');
+  if (o.save !== undefined && shape(r, path + '.save', o.save, ['ab'], ['dc', 'half', 'full', 'fail'])) {
+    // список характеристик — цель выбирает свою («Вор заклинаний»: заклинательной характеристикой)
+    for (const a of [].concat(o.save.ab).flatMap((/** @type {any} */ x) => ctx.expand(r, path + '.save.ab', x))) oneOf(r, path + '.save.ab', a, D.ABILITY_NAMES, 'характеристика');
     if (o.save.dc !== undefined && o.save.dc !== 'spell') num(r, path + '.save.dc', o.save.dc, ctx, { dice: false });
     if (o.save.half !== undefined && typeof o.save.half !== 'boolean') r.add(path + '.save.half', 'да/нет');
     if (o.save.full !== undefined && o.save.full !== true) r.add(path + '.save.full', 'только true');
     if (o.save.half && o.save.full) r.add(path + '.save', 'half и full вместе нельзя');
+    if (o.save.fail !== undefined && !(typeof o.save.fail === 'string' && o.save.fail)) r.add(path + '.save.fail', 'что случится при провале, словами');
   }
   if (o.dmg !== undefined) {
     if (!Array.isArray(o.dmg) || !o.dmg.length) r.add(path + '.dmg', 'ждал список частей урона');
@@ -672,7 +674,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'check', 'crit', 'healMin', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'check', 'crit', 'healMin', 'table', ...DO_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon'];
 
@@ -713,6 +715,23 @@ function act(r, path, a, ctx) {
   if (a.if !== undefined) cond(r, path + '.if', a.if, ctx);
   if (a.combo !== undefined && typeof a.combo !== 'boolean') r.add(path + '.combo', 'да/нет');
   if (a.recharge !== undefined && !(isInt(a.recharge) && a.recharge >= 2 && a.recharge <= 6)) r.add(path + '.recharge', 'перезарядка: 2–6');
+  // таблица по броску (Палочка чудес к100, Додекаэдр к12): строки [от, до, что], подряд от 1 до наибольшего на кости
+  if (a.table !== undefined) {
+    const top = /^1d(\d+)$/.exec(String(a.roll ?? ''));
+    if (!top) r.add(path + '.table', 'таблица — только вместе с roll одной костью (1d100, 1d12…)');
+    else if (!Array.isArray(a.table) || !a.table.length) r.add(path + '.table', 'ждал строки [от, до, что]');
+    else {
+      let next = 1;
+      for (const [i, row] of a.table.entries()) {
+        // четвёртое — кнопка действия, которое открывает эта строка (Палочка чудес: выпал «Огненный шар»)
+        if (!Array.isArray(row) || row.length < 3 || row.length > 4 || !isInt(row[0]) || !isInt(row[1]) || typeof row[2] !== 'string' || !row[2] || (row.length === 4 && typeof row[3] !== 'string')) { r.add(`${path}.table[${i}]`, 'строка [от, до, что] или [от, до, что, действие]'); return; }
+        if (row[3] && !ctx.rules.acts.get(row[3])) r.add(`${path}.table[${i}]`, `действия «${row[3]}» нет`);
+        if (row[0] !== next || row[1] < row[0]) r.add(`${path}.table[${i}]`, `ждал строку от ${next}`);
+        next = row[1] + 1;
+      }
+      if (next !== Number(top[1]) + 1) r.add(path + '.table', `таблица должна кончаться на ${top[1]}`);
+    }
+  }
   if (a.multi !== undefined) {
     for (const m of a.multi) if (shape(r, path + '.multi', m, ['a', 'n'], [])) num(r, path + '.multi.n', m.n, ctx);
   }

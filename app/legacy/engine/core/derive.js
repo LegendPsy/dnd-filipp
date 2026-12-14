@@ -1016,7 +1016,7 @@ export function derive(hero, rulesIn, opt = {}) {
             out.save = {
                 ab: subst(a.save.ab),
                 dc: later ? null : a.save.dc === undefined || a.save.dc === 'spell' ? (_a = c === null || c === void 0 ? void 0 : c.dc) !== null && _a !== void 0 ? _a : (_b = Object.values(casting)[0]) === null || _b === void 0 ? void 0 : _b.dc : calc(a.save.dc, ow),
-                half: a.save.half, ...(later ? { dcF: a.save.dc } : {}),
+                half: a.save.half, ...(a.save.full ? { full: true } : {}), ...(a.save.fail ? { fail: a.save.fail } : {}), ...(later ? { dcF: a.save.dc } : {}),
             };
         }
         const byN = (f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((p) => p.n === 'n');

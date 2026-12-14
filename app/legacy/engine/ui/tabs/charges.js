@@ -8,7 +8,7 @@ const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 
 const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const chargesWord = (n) => `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}`;
 export function itemSpells(ctx, uid) {
-    return (ctx.sheet.acts || []).filter((a) => a.item === uid && a.spell);
+    return (ctx.sheet.acts || []).filter((a) => a.item === uid && a.spell && a.ok !== false);
 }
 const nPay = (a) => (a.pay || []).find((p) => p.charges === 'n');
 export function spellCost(ctx, a) {

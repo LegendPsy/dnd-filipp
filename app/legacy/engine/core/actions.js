@@ -5,7 +5,7 @@ import { average } from '../format/formula.js';
 import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES } from './derive.js';
-import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
+import { breakConc, condOff, damage, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
@@ -1024,9 +1024,18 @@ export function cast(c, cmd) {
             c.no('none', 'Такого умения к заклинанию у героя нет');
         if (view.ok === false || !fits(raw.if))
             c.no('with-if', `«${(_0 = (_y = raw.n) !== null && _y !== void 0 ? _y : (_z = view.src) === null || _z === void 0 ? void 0 : _z.n) !== null && _0 !== void 0 ? _0 : id}» к этому заклинанию не подходит`);
-        for (const al of raw.alter || [])
+        for (const al of raw.alter || []) {
             if (al.k === 'cost.down')
                 costDown += Number(al.v) || 0;
+            else if (al.k === 'time')
+                time = al.v;
+            else if (al.k === 'dur')
+                durMul = Number(al.v) || 1;
+            else if (al.k === 'dmg.max')
+                maxDmg = true;
+            else
+                alters.push({ k: al.k, v: typeof al.v === 'string' ? safeNum(c, al.v) : al.v, from: raw.id });
+        }
         withActs.push({ view, raw });
     }
     if (costDown && !metaActs.length)
@@ -1066,6 +1075,8 @@ export function cast(c, cmd) {
         }
     }
     for (const { raw, view } of withActs) {
+        if (raw.use)
+            useWith(c, sh, raw, view, slot);
         pay(c, raw.pay, { owner: { cls: (_9 = view.src) === null || _9 === void 0 ? void 0 : _9.cls }, opts: { slot }, name: raw.id });
         c.emit('use', { act: raw.id });
         if (raw.eff)
@@ -1310,6 +1321,22 @@ function safeNum(c, f) {
     catch (_b) {
         return f;
     }
+}
+function useWith(c, sh, raw, view, slot) {
+    var _b, _c, _e, _f, _g, _h, _j;
+    const st = c.st;
+    const k = ((_b = st.res) === null || _b === void 0 ? void 0 : _b[raw.id]) || 0;
+    const r = sh.res[raw.id];
+    if (raw.hook === 'overchannel' && k >= 1) {
+        const e = c.dice(`${(k + 1) * slot}d12`, { kind: 'dmg', of: raw.id, tags: ['necro'], owner: { cls: (_c = view.src) === null || _c === void 0 ? void 0 : _c.cls } });
+        damage(c, { n: e.total });
+        c.out.selfHurt = { n: e.total, roll: e.id, by: raw.id };
+    }
+    else if (!r || r.left <= 0) {
+        c.no('used', `«${(_g = (_e = raw.n) !== null && _e !== void 0 ? _e : (_f = view.src) === null || _f === void 0 ? void 0 : _f.n) !== null && _g !== void 0 ? _g : raw.id}» уже использовано. Вернётся: ${onText((_h = r === null || r === void 0 ? void 0 : r.on) !== null && _h !== void 0 ? _h : raw.use.on)}`, { go: onGo((_j = r === null || r === void 0 ? void 0 : r.on) !== null && _j !== void 0 ? _j : raw.use.on) });
+    }
+    st.res = { ...(st.res || {}), [raw.id]: k + 1 };
+    c.emit('res.spend', { res: raw.id, n: 1 });
 }
 function castFits(c, cond, rec, has, time, slot) {
     return cond.split(' & ').every((raw) => {
@@ -1970,12 +1997,19 @@ export function use(c, cmd) {
     const dieRes = [...(raw.pay || []), ...(raw.payAlt || [])].map((p) => { var _b; return [].concat((_b = p.res) !== null && _b !== void 0 ? _b : []); }).flat().find((id) => { var _b; return ((_b = sh.res[id]) === null || _b === void 0 ? void 0 : _b.die) !== undefined; });
     const more = { slot: (_2 = (_1 = (_0 = paid.slot) !== null && _0 !== void 0 ? _0 : opts.slot) !== null && _1 !== void 0 ? _1 : pool === null || pool === void 0 ? void 0 : pool.slot) !== null && _2 !== void 0 ? _2 : 0, n: (_4 = (_3 = paid.n) !== null && _3 !== void 0 ? _3 : opts.n) !== null && _4 !== void 0 ? _4 : 0, die: (_5 = paid.die) !== null && _5 !== void 0 ? _5 : (dieRes ? sh.res[dieRes].die : 0) };
     const rolls = [];
+    const atkN = raw.atk && raw.hit !== undefined && raw.rep !== undefined ? Math.max(1, c.num(raw.rep, owner, more)) : 1;
     if (raw.atk && raw.hit !== undefined) {
         const range = raw.atk.startsWith('melee') ? 'melee' : 'ranged';
         const row = { kind: 'item', with: raw.id, range, hit: c.num(raw.hit, owner, more), crit: sh.crit };
-        const e = c.d20({ kind: 'attack', attack: row }, { of: raw.id, adv: opts.adv });
-        rolls.push(e.id);
-        c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble };
+        for (let i = 0; i < atkN; i++) {
+            const e = c.d20({ kind: 'attack', attack: row }, { of: raw.id, adv: opts.adv });
+            rolls.push(e.id);
+            const one = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble };
+            if (!i)
+                c.out.attack = one;
+            if (atkN > 1)
+                (c.out.attacks = c.out.attacks || []).push(one);
+        }
     }
     if (raw.heal) {
         const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more });
@@ -1997,12 +2031,13 @@ export function use(c, cmd) {
         for (const id of uAllies)
             tempAlly(c, id, e.total);
     }
-    for (const d of raw.dmg || []) {
-        let t = Array.isArray(d.t) ? (d.t.includes(opts.type) ? opts.type : undefined) : c.subst()(d.t);
-        if (t === 'weapon' && ((_9 = c.hit) === null || _9 === void 0 ? void 0 : _9.t))
-            t = c.hit.t;
-        rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: (((_10 = c.hit) === null || _10 === void 0 ? void 0 : _10.crit) && !d.apart) || undefined }).id);
-    }
+    for (let i = 0; i < atkN; i++)
+        for (const d of raw.dmg || []) {
+            let t = Array.isArray(d.t) ? (d.t.includes(opts.type) ? opts.type : undefined) : c.subst()(d.t);
+            if (t === 'weapon' && ((_9 = c.hit) === null || _9 === void 0 ? void 0 : _9.t))
+                t = c.hit.t;
+            rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: (((_10 = c.hit) === null || _10 === void 0 ? void 0 : _10.crit) && !d.apart) || undefined }).id);
+        }
     if (raw.roll)
         rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
     if (raw.cure && uAllies.length)

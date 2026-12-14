@@ -25,7 +25,7 @@ const root = (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
 const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO });
-const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker });
+const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker });
 const hero = HEROES[q.get('hero') || ''] || ((_a = MORE[q.get('hero') || '']) === null || _a === void 0 ? void 0 : _a.call(MORE)) || FIXTURE.hero;
 function swashRogue() {
     return {
@@ -35,6 +35,17 @@ function swashRogue() {
             lv: Array.from({ length: 13 }, (_, i) => ({ cls: 'rogue', hp: i ? 'avg' : 'max', ...(i === 2 ? { sub: 'swashbuckler' } : {}), picks: {} })),
         },
         state: { hp: { cur: 80, temp: 0 } }, bag: { items: [{ uid: 's1', id: 'rapier', eq: 'main' }, { uid: 's2', id: 'wand-of-fear', eq: 'off', att: true }, { uid: 's3', id: 'amulet-of-the-planes', eq: 'neck', att: true }] },
+    };
+}
+function evoker() {
+    return {
+        fmt: 1, id: 'stand-evoker', edition: '2014', books: 'all', who: { name: 'Ирма' },
+        build: {
+            gen: 'array', base: { str: 8, dex: 14, con: 14, int: 15, wis: 12, cha: 10 }, race: 'human', bg: 'acolyte', picks: {},
+            lv: Array.from({ length: 14 }, (_, i) => ({ cls: 'wizard', hp: i ? 'avg' : 'max', ...(i === 1 ? { sub: 'school-of-evocation' } : {}), picks: {} })),
+        },
+        state: { hp: { cur: 80, temp: 0 }, book: { wizard: ['magic-missile', 'mage-armor', 'burning-hands', 'shield'] }, prep: { wizard: ['magic-missile', 'mage-armor', 'burning-hands', 'shield'] } },
+        bag: { items: [{ uid: 'e1', id: 'quarterstaff' }, { uid: 'e2', id: 'wand-of-wonder', eq: 'off', att: true }, { uid: 'e3', id: 'tentacle-rod', eq: 'main', att: true }] },
     };
 }
 function berserker() {

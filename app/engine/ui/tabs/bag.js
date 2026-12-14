@@ -12,7 +12,7 @@ import { sellPrice, priceHint } from '../../core/things.js';
 import { icon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
-import { askNeed, noLine, concAsk, saveWords, actSheet } from './fight.js';
+import { askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
@@ -468,9 +468,13 @@ function usedWords(ctx, a, r) {
   const thp = rolls.find((/** @type {any} */ x) => x.kind === 'thp');
   if (thp) bits.push(`Временных хитов: ${thp.total}.`);
   const atk = r.out?.attack;
-  if (atk) bits.push(`Бросок атаки: ${atk.total}.`);
   const dmg = rolls.filter((/** @type {any} */ x) => x.kind === 'dmg');
-  if (dmg.length) bits.push(`Урон: ${dmg.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.total, 0)}.`);
+  // несколько атак или бросок по таблице — словами, как в описании умения
+  if (r.out?.attacks?.length > 1 || ctx.rules.acts?.get?.(r.out?.use?.act)?.a?.table) bits.push(actRollWords(ctx, r).trim());
+  else {
+    if (atk) bits.push(`Бросок атаки: ${atk.total}.`);
+    if (dmg.length) bits.push(`Урон: ${dmg.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.total, 0)}.`);
+  }
   if (a.save) bits.push(saveWords(ctx, a, r));
   if (r.out?.cured?.length) bits.push(`Снято: ${r.out.cured.map((/** @type {string} */ id) => CONDITIONS[id] || id).join(', ')}.`);
   if (r.out?.durRoll) bits.push(`Длится ${r.out.durRoll.total} ${{ h: plural(r.out.durRoll.total, 'час', 'часа', 'часов'), min: plural(r.out.durRoll.total, 'минуту', 'минуты', 'минут'), d: plural(r.out.durRoll.total, 'день', 'дня', 'дней') }[/** @type {'h'} */ (r.out.durRoll.unit)] || r.out.durRoll.unit}.`);

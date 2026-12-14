@@ -19,7 +19,7 @@ export const chargesWord = (n) => `${n} ${plural(n, 'заряд', 'заряда'
 
 /** Заклинания вещи, которые герой может наложить сейчас. @param {any} ctx @param {string} uid */
 export function itemSpells(ctx, uid) {
-  return (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === uid && a.spell);
+  return (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === uid && a.spell && a.ok !== false);
 }
 
 /** Цена заклинания из вещи: заряды «n» — от и до. @param {any} a */

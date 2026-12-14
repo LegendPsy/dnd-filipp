@@ -10,7 +10,7 @@ import { average } from '../format/formula.js';
 import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES } from './derive.js';
-import { breakConc, condOff, endAct, endOn, healBy, tempBy } from './life.js';
+import { breakConc, condOff, damage, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
@@ -1006,7 +1006,14 @@ export function cast(c, cmd) {
     const raw = view && rules.acts.get(id)?.a;
     if (!raw || !/** @type {string[]} */ ([]).concat(raw.when).includes('cast')) c.no('none', 'Такого умения к заклинанию у героя нет');
     if (view.ok === false || !fits(raw.if)) c.no('with-if', `«${raw.n ?? view.src?.n ?? id}» к этому заклинанию не подходит`);
-    for (const al of raw.alter || []) if (al.k === 'cost.down') costDown += Number(al.v) || 0;
+    for (const al of raw.alter || []) {
+      if (al.k === 'cost.down') costDown += Number(al.v) || 0;
+      // остальное меняет само заклинание, как метамагия (Перегрузка — урон по максимуму, Построение заклинаний — защищённые)
+      else if (al.k === 'time') time = al.v;
+      else if (al.k === 'dur') durMul = Number(al.v) || 1;
+      else if (al.k === 'dmg.max') maxDmg = true;
+      else alters.push({ k: al.k, v: typeof al.v === 'string' ? safeNum(c, al.v) : al.v, from: raw.id });
+    }
     withActs.push({ view, raw });
   }
   if (costDown && !metaActs.length) c.no('with-meta', 'Скидка — на метамагию: сначала выбери вариант метамагии');
@@ -1056,6 +1063,7 @@ export function cast(c, cmd) {
 
   // умения «при накладывании» платят первыми (их скидка идёт на метамагию)
   for (const { raw, view } of withActs) {
+    if (raw.use) useWith(c, sh, raw, view, slot);
     pay(c, raw.pay, { owner: { cls: view.src?.cls }, opts: { slot }, name: raw.id });
     c.emit('use', { act: raw.id });
     if (raw.eff) addAct(c, { id: raw.id, src: 'act', left: raw.eff.dur, opts: { self: true } });
@@ -1313,6 +1321,28 @@ function safeNum(c, f) {
  * Условия, которые ядро не знает (освещение, цель), не мешают — их показывает экран.
  * @param {Ctx} c @param {string} cond @param {any} rec @param {Set<any>} has @param {string} time @param {number} slot
  */
+/**
+ * Использование умения «к заклинанию» (opts.with) с запасом раз: тратит раз или, у Перегрузки, ранит героя.
+ * @param {Ctx} c @param {any} sh @param {any} raw @param {any} view @param {number} slot
+ */
+function useWith(c, sh, raw, view, slot) {
+  const st = c.st;
+  const k = st.res?.[raw.id] || 0;
+  const r = sh.res[raw.id];
+  // Перегрузка: первый раз до долгого отдыха бесплатно, дальше можно, но каждый раз — некротический урон себе,
+  // 2к12 за круг заклинания во второй раз и на 1к12 за круг больше в каждый следующий; сопротивление не уменьшает
+  if (raw.hook === 'overchannel' && k >= 1) {
+    const e = c.dice(`${(k + 1) * slot}d12`, { kind: 'dmg', of: raw.id, tags: ['necro'], owner: { cls: view.src?.cls } });
+    damage(c, { n: e.total });
+    c.out.selfHurt = { n: e.total, roll: e.id, by: raw.id };
+  } else if (!r || r.left <= 0) {
+    c.no('used', `«${raw.n ?? view.src?.n ?? raw.id}» уже использовано. Вернётся: ${onText(r?.on ?? raw.use.on)}`, { go: onGo(r?.on ?? raw.use.on) });
+  }
+  st.res = { ...(st.res || {}), [raw.id]: k + 1 };
+  c.emit('res.spend', { res: raw.id, n: 1 });
+}
+
+/** @param {Ctx} c @param {string} cond @param {any} rec @param {Set<string>} has @param {string} time @param {number} slot */
 function castFits(c, cond, rec, has, time, slot) {
   return cond.split(' & ').every((raw) => {
     const t = raw.trim();
@@ -1963,12 +1993,18 @@ export function use(c, cmd) {
   /** @type {string[]} */
   const rolls = [];
   // бросок атаки вещью (зелье, склянка, граната бросается): бонус из hit, дальняя атака
+  // несколько атак одним нажатием (rep: Щупальце-жезл — три щупальца, Два луча сияющего солнца): у каждой свой урон
+  const atkN = raw.atk && raw.hit !== undefined && raw.rep !== undefined ? Math.max(1, c.num(raw.rep, owner, more)) : 1;
   if (raw.atk && raw.hit !== undefined) {
     const range = raw.atk.startsWith('melee') ? 'melee' : 'ranged';
     const row = { kind: 'item', with: raw.id, range, hit: c.num(raw.hit, owner, more), crit: sh.crit };
-    const e = c.d20({ kind: 'attack', attack: row }, { of: raw.id, adv: opts.adv });
-    rolls.push(e.id);
-    c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble };
+    for (let i = 0; i < atkN; i++) {
+      const e = c.d20({ kind: 'attack', attack: row }, { of: raw.id, adv: opts.adv });
+      rolls.push(e.id);
+      const one = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble };
+      if (!i) c.out.attack = one;
+      if (atkN > 1) (c.out.attacks = c.out.attacks || []).push(one);
+    }
   }
   if (raw.heal) {
     const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more });
@@ -1986,7 +2022,7 @@ export function use(c, cmd) {
     if (raw.tgt?.self === 'only' || opts.self) tempBy(c, e.total);
     for (const id of uAllies) tempAlly(c, id, e.total);
   }
-  for (const d of raw.dmg || []) {
+  for (let i = 0; i < atkN; i++) for (const d of raw.dmg || []) {
     let t = Array.isArray(d.t) ? (d.t.includes(opts.type) ? opts.type : undefined) : c.subst()(d.t);
     // добавка после попадания: урон «как у оружия» — вид урона этой атаки; на крите кости удваиваются (PHB гл. 9)
     if (t === 'weapon' && c.hit?.t) t = c.hit.t;
