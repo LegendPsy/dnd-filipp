@@ -1526,11 +1526,22 @@ export function noLine(ctx, out, no, again) {
     'form.leave': ['Вернуть свой облик', () => { const r = ctx.play({ t: 'form.leave' }); if (r.no) { out.replaceChildren(el('span', '', r.no.n)); return; } ctx.redraw(); again(); }],
   };
   const g = GO[no.go];
-  if (g) {
-    const b = btn('ft-chip ft-chip-go', g[1]);
-    b.textContent = g[0];
-    out.append(b);
-  }
+  if (g) fixLine(out, no.n, g[0], g[1]);
+}
+
+/**
+ * «Что сделать» (завет 9): слова отказа и под ними кнопка туда, где это решается. Одна деталь на всё приложение
+ * (Алексей 2026-12-14: серый овал посреди текста не вписывается в шторки).
+ * @param {HTMLElement} out @param {string} say @param {string} label @param {() => void} fn
+ */
+export function fixLine(out, say, label, fn) {
+  const box = el('span', 'fix');
+  const b = btn('ft-chip ft-chip-go fix-go', fn);
+  b.append(el('span', 'fix-t', label), el('span', 'fix-to'));
+  box.append(el('span', 'fix-say', say), b);
+  out.replaceChildren(box);
+  // кнопка видна сразу: шторка докручивается до неё сама, если низ ушёл за край
+  requestAnimationFrame(() => { if (box.isConnected) box.scrollIntoView({ block: 'nearest' }); });
 }
 
 // ——— атаки ———

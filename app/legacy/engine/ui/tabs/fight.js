@@ -1519,11 +1519,17 @@ export function noLine(ctx, out, no, again) {
             } ctx.redraw(); again(); }],
     };
     const g = GO[no.go];
-    if (g) {
-        const b = btn('ft-chip ft-chip-go', g[1]);
-        b.textContent = g[0];
-        out.append(b);
-    }
+    if (g)
+        fixLine(out, no.n, g[0], g[1]);
+}
+export function fixLine(out, say, label, fn) {
+    const box = el('span', 'fix');
+    const b = btn('ft-chip ft-chip-go fix-go', fn);
+    b.append(el('span', 'fix-t', label), el('span', 'fix-to'));
+    box.append(el('span', 'fix-say', say), b);
+    out.replaceChildren(box);
+    requestAnimationFrame(() => { if (box.isConnected)
+        box.scrollIntoView({ block: 'nearest' }); });
 }
 function atkLine(a) {
     const p = [];
