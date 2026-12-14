@@ -85,8 +85,7 @@ export function mountSide(app, ctx) {
   const info = {
     /** @param {import('./drawer.js').DrawerSpec} spec */
     show(spec) {
-      app.querySelector(':scope > .drawer-layer .drawer')?.classList.add('side-info-sheet');
-      ctx.drawer.show(spec);
+      ctx.drawer.show({ ...spec, cls: 'side-info-sheet' });
     },
     hide() { ctx.drawer.hide(); },
   };
@@ -100,7 +99,7 @@ export function mountSide(app, ctx) {
     open = false;
     if (played) { played = false; ctx.redraw(); }
     const tall = app.querySelector(':scope > .drawer-layer .side-info-sheet');
-    if (tall) { info.hide(); tall.classList.remove('side-info-sheet'); }
+    if (tall) info.hide();
     app.classList.remove('is-side-open');
     layer.classList.remove('is-open');
     setTimeout(() => { if (!open && !peeked) { layer.hidden = true; body.replaceChildren(); clearOut(); } }, 260);

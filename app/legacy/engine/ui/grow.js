@@ -232,7 +232,7 @@ function pickSheet(ctx, dr, q) {
     if (q.kind === 'swap')
         return swapSheet(ctx, dr, q);
     let chosen = q.value === undefined || q.value === null ? [] : Array.isArray(q.value) ? [...q.value] : [q.value];
-    ctx.drawer.show({
+    ctx.drawer.push({
         title: q.title, sub: q.n > 1 ? `выбери ${q.n}` : 'выбери один',
         body: (box) => {
             const back = btn('go go-2', () => draftSheet(ctx, L.answer(hero, dr, q.id, q.n === 1 ? chosen[0] : chosen)));
@@ -296,7 +296,7 @@ function asiSheet(ctx, dr, q) {
     const L = lvOf(ctx.rules);
     const hero = ctx.hero;
     let ab = ((_a = q.value) === null || _a === void 0 ? void 0 : _a.ab) ? { ...q.value.ab } : {};
-    ctx.drawer.show({
+    ctx.drawer.push({
         title: q.title, sub: '+2 одной или по +1 двум',
         body: (box) => {
             var _a;
@@ -339,7 +339,7 @@ function asiSheet(ctx, dr, q) {
 function plusSheet(ctx, dr, q) {
     const L = lvOf(ctx.rules);
     let picked = q.value ? Object.keys(q.value) : [];
-    ctx.drawer.show({
+    ctx.drawer.push({
         title: q.title, sub: q.n > 1 ? `+1 к ${q.n}` : '+1 к одной',
         body: (box) => {
             const list = optionList(q.options.map((o) => ({ ...o, why: `сейчас ${o.v}` })), picked, (id) => {
@@ -359,7 +359,7 @@ function swapSheet(ctx, dr, q) {
     const L = lvOf(ctx.rules);
     const hero = ctx.hero;
     const out = (_a = q.value) === null || _a === void 0 ? void 0 : _a.out;
-    ctx.drawer.show({
+    ctx.drawer.push({
         title: `Заменить: ${q.title}`, sub: out ? 'на что заменить' : 'что убрать',
         body: (box) => {
             var _a;

@@ -24,32 +24,27 @@ import { markHead, markLive } from './marks.js';
 import { tipSheet } from './tips.js';
 
 /**
- * @typedef {{ title: string, sub?: string, body: (box: HTMLElement) => void }} DrawerSpec
+ * @typedef {{ title: string, sub?: string, cls?: string, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, высокая шторка описаний над левой шторкой)
  */
 
 /**
- * Как выглядит стопка (пробы для выбора, 2026-12-14): a — карты стопкой (край с названием), b — корешки
- * (полоска с названием во всю ширину), c — глубина (лист отодвинут назад, виден только край).
- * peek — сколько точек выглядывает каждая карточка, narrow — на сколько уже каждая следующая, shade — тень.
+ * Вид стопки (выбор Алексея 2026-12-14: А «Стопка карт» из трёх проб — карты / корешки / глубина):
+ * каждая карточка сзади выглядывает краем с названием (PEEK точек), каждая следующая чуть уже и темнее.
  */
-const LOOKS = {
-  a: { peek: 46, narrow: 0.045, shade: 0.42, shadeStep: 0.12 },
-  b: { peek: 34, narrow: 0, shade: 0.34, shadeStep: 0.08 },
-  c: { peek: 12, narrow: 0.06, shade: 0.55, shadeStep: 0.1 },
-};
+const PEEK = 46;
+const NARROW = 0.045;
+const SHADE = 0.42;
+const SHADE_STEP = 0.12;
 /** Сколько карточек сзади видно; глубже лежат, но прячутся за последней видной. */
 const SHOW_BEHIND = 3;
 /** Сколько точек раздела остаётся видно над стопкой: туда можно нажать и закрыть всё. */
 const KEEP_SECTION = 64;
 
-/** @param {HTMLElement} host слой экрана, поверх которого выезжает шторка @param {{ stack?: string }} [opts] */
-export function createDrawer(host, opts = {}) {
-  const look = LOOKS[/** @type {'a'|'b'|'c'} */ (opts.stack)] ? /** @type {'a'|'b'|'c'} */ (opts.stack) : 'a';
-  const L = LOOKS[look];
+/** @param {HTMLElement} host слой экрана, поверх которого выезжает шторка */
+export function createDrawer(host) {
 
   const layer = document.createElement('div');
   layer.className = 'drawer-layer';
-  layer.dataset.stack = look;
   layer.hidden = true;
 
   const dim = document.createElement('div');
@@ -58,7 +53,8 @@ export function createDrawer(host, opts = {}) {
   host.append(layer);
 
   /**
-   * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, spec: DrawerSpec|null, markBody: () => void }} Page
+   * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null,
+   *   markBody: () => void, saved: Node[]|null, top: number }} Page
    */
   /** Стопка: последняя — верхняя (открытая). @type {Page[]} */
   const pages = [];
@@ -98,7 +94,7 @@ export function createDrawer(host, opts = {}) {
     shade.className = 'drawer-shade';
     sec.append(grip, head, body, shade);
     /** @type {Page} */
-    const page = { sec, title, sub, body, spec: null, markBody: markLive(body) };
+    const page = { sec, title, sub, body, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0 };
 
     close.addEventListener('click', hide);
     shade.addEventListener('click', () => { const i = pages.indexOf(page); if (i >= 0 && i < pages.length - 1) goTo(i); });
@@ -141,14 +137,73 @@ export function createDrawer(host, opts = {}) {
     return page;
   };
 
+  /**
+   * Карточка уходит из «открытых»: её части меняют имена drawer… на dghost… (вид тот же), чтобы поиск
+   * .drawer-title, .drawer-close, .drawer-body и проверки находили только верхнюю. @param {Page} p @param {boolean} on
+   */
+  const rename = (p, on) => {
+    for (const n of [...p.parts, ...p.body.querySelectorAll(':scope > .drawer-back, :scope > .dghost-back')]) {
+      const [a, b] = on ? ['drawer', 'dghost'] : ['dghost', 'drawer'];
+      for (const c of [...n.classList]) if (c === a || c.startsWith(`${a}-`)) n.classList.replace(c, b + c.slice(a.length));
+    }
+  };
+  /**
+   * Сменить содержимое карточки так, чтобы её верхний край не прыгнул (карточка стоит от низа экрана,
+   * высота меняется): сдвиг гасится тут же, без движения; дальше раскладка ведёт её плавно. @param {Page} p @param {() => void} fn
+   */
+  const keepTop = (p, fn) => {
+    const was = p.sec.getBoundingClientRect().top;
+    fn();
+    if (!p.sec.classList.contains('is-in')) return;
+    p.sec.style.transition = 'none';
+    const gy = parseFloat(p.sec.style.getPropertyValue('--gy')) || 0;
+    p.sec.style.setProperty('--gy', `${gy + was - p.sec.getBoundingClientRect().top}px`);
+    void p.sec.offsetHeight;
+    p.sec.style.transition = '';
+  };
+  /** Карточка ложится под верхнюю: содержимое откладывается целиком (его закрывает верхняя), видна шапка. @param {Page} p */
+  const sink = (p) => {
+    if (p.saved || p.sec.classList.contains('dghost')) return;
+    keepTop(p, () => rename(p, true));
+    // содержимое уходит, когда верхняя уже легла сверху и закрыла его (иначе оно пропало бы на глазах)
+    setTimeout(() => {
+      if (p.saved || !p.sec.classList.contains('dghost') || !pages.includes(p)) return;
+      keepTop(p, () => {
+        p.top = p.body.scrollTop;
+        p.saved = [...p.body.childNodes];
+        p.body.replaceChildren();
+      });
+    }, 340);
+  };
+  /** Карточка снова верхняя: всё как оставили. @param {Page} p */
+  const lift = (p) => {
+    if (!p.saved && !p.sec.classList.contains('dghost')) return;
+    const saved = p.saved;
+    p.saved = null;
+    keepTop(p, () => {
+      if (saved) p.body.replaceChildren(...saved);
+      rename(p, false);
+      if (saved) p.body.scrollTop = p.top;
+    });
+  };
+
   /** Карточка уходит: падает вниз за край и пропадает из DOM. @param {Page} p */
   const drop = (p) => {
     ro?.unobserve(p.sec);
-    p.sec.classList.remove('is-in');
-    p.sec.classList.add('is-out');
-    p.sec.style.setProperty('--gy', '0px');
-    p.sec.style.setProperty('--gs', '1');
-    setTimeout(() => p.sec.remove(), 300);
+    const sec = p.sec;
+    // откуда падает: где карточка сейчас (в том числе посреди движения)
+    const from = getComputedStyle(sec).transform;
+    if (!p.sec.classList.contains('dghost')) rename(p, true); // падает вместе со своим содержимым, но уже не «шторка»
+    // падающая уходит в конец слоя: в DOM первой остаётся новая верхняя (querySelector находит её)
+    layer.append(sec);
+    sec.classList.remove('is-in', 'is-behind');
+    sec.classList.add('is-out');
+    sec.setAttribute('aria-hidden', 'true');
+    const to = getComputedStyle(sec).transform;
+    if (typeof sec.animate === 'function' && from && from !== 'none') {
+      sec.animate([{ transform: from }, { transform: to }], { duration: 260, easing: 'cubic-bezier(.45, 0, .85, .45)' });
+    }
+    setTimeout(() => sec.remove(), 280);
   };
 
   /** Кнопка «Назад» внизу страницы, когда есть куда вернуться. @param {Page} p */
@@ -164,6 +219,8 @@ export function createDrawer(host, opts = {}) {
 
   /** @param {Page} p @param {DrawerSpec} spec */
   const render = (p, spec) => {
+    if (p.spec?.cls) p.sec.classList.remove(p.spec.cls);
+    if (spec.cls) p.sec.classList.add(spec.cls);
     p.spec = spec;
     p.title.textContent = spec.title;
     p.sub.textContent = spec.sub || '';
@@ -188,8 +245,9 @@ export function createDrawer(host, opts = {}) {
     const behind = Math.min(SHOW_BEHIND, pages.length - 1);
     layer.classList.toggle('has-stack', behind > 0);
     t.sec.style.maxHeight = behind
-      ? `calc(min(78%, 100% - var(--safe-t, 0px) - ${KEEP_SECTION + behind * L.peek}px))`
+      ? `calc(min(78%, 100% - var(--safe-t, 0px) - ${KEEP_SECTION + behind * PEEK}px))`
       : '';
+    lift(t);
     t.sec.removeAttribute('aria-hidden');
     t.sec.classList.remove('is-behind');
     t.sec.style.setProperty('--shade', '0');
@@ -202,14 +260,15 @@ export function createDrawer(host, opts = {}) {
     for (let i = pages.length - 2; i >= 0; i--) {
       const p = pages[i];
       const k = Math.min(pages.length - 1 - i, SHOW_BEHIND); // 1 — сразу под верхней
+      sink(p);
       p.sec.classList.add('is-behind');
       p.sec.setAttribute('aria-hidden', 'true');
       p.sec.style.zIndex = String(10 + i + 1);
       const h = p.sec.offsetHeight;
       // верх этой карточки = верх верхней − k полосок
-      p.sec.style.setProperty('--gy', `${h - hTop - L.peek * k}px`);
-      p.sec.style.setProperty('--gs', String(1 - L.narrow * k));
-      p.sec.style.setProperty('--shade', String(Math.min(0.8, L.shade + L.shadeStep * (k - 1))));
+      p.sec.style.setProperty('--gy', `${h - hTop - PEEK * k}px`);
+      p.sec.style.setProperty('--gs', String(1 - NARROW * k));
+      p.sec.style.setProperty('--shade', String(Math.min(0.8, SHADE + SHADE_STEP * (k - 1))));
     }
   };
 
@@ -246,25 +305,18 @@ export function createDrawer(host, opts = {}) {
     layout();
   }
 
-  /** Убрать из стопки карточки под верхней, начиная с i (устарели): без падения, они и так за ней. @param {number} i */
-  const cutBehind = (i) => {
-    const t = top();
-    for (const p of pages.splice(i, pages.length - 1 - i)) { ro?.unobserve(p.sec); p.sec.remove(); }
-    // «Назад» на верхней больше некуда — убрать кнопку
-    if (pages.length === 1) t.body.querySelector(':scope > .drawer-back')?.remove();
-  };
-
   const api = {
     /** Заменить открытую страницу (или открыть шторку). @param {DrawerSpec} spec */
     show(spec) {
       if (!open) {
         for (const p of pages) p.sec.remove();
         pages.length = 0;
-        for (const s of layer.querySelectorAll(':scope > .drawer')) s.remove();
+        for (const s of layer.querySelectorAll(':scope > .drawer, :scope > .dghost')) s.remove();
       }
       // вернулись к шторке из стопки другой дорогой (после дела, «Назад к списку») — всё до неё уже не нужно
+      // (карточки над ней падают, она выходит вперёд обновлённой)
       const at = pages.slice(0, -1).findIndex((p) => p.spec?.title === spec.title);
-      if (at >= 0) cutBehind(at);
+      if (at >= 0) goTo(at);
       let p = top();
       const fresh = !p;
       if (!p) { p = mkPage(); pages.push(p); }
@@ -279,6 +331,7 @@ export function createDrawer(host, opts = {}) {
     push(spec) {
       const t = top();
       if (!open || !t || t.spec?.title === spec.title || pages.some((p) => p.spec?.title === spec.title)) { api.show(spec); return; }
+      sink(t); // прошлая сразу перестаёт быть «шторкой»: поиск и нажатия видят только новую
       const p = mkPage();
       pages.push(p);
       render(p, spec);

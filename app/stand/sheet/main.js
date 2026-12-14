@@ -166,5 +166,5 @@ const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : S
 /** @type {any} */ (window).partyServer = fake;
 const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage };
 // правая шторка: ?right=party — старая «Партия» (стенд); раскладка «Умений и магии» — шестерёнкой в шторке
-mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive'), right: q.get('right') || 'magic', stack: q.get('stack') || undefined });
+mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive'), right: q.get('right') || 'magic' });
 document.documentElement.dataset.ready = '1';

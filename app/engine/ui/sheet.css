@@ -302,7 +302,7 @@ button.mk-cnd {
 /* ── шторка ── */
 .drawer-layer { position: absolute; inset: 0; z-index: 20; }
 .drawer-dim { position: absolute; inset: 0; background: var(--dim); opacity: 0; transition: opacity .22s ease; }
-.drawer {
+.drawer, .dghost {
   position: absolute; left: 0; right: 0; bottom: 0;
   max-height: 78%;
   display: flex; flex-direction: column;
@@ -318,26 +318,21 @@ button.mk-cnd {
 .drawer-layer.is-open .drawer-dim { opacity: 1; }
 /* Стопка шторок (drawer.js): каждая страница — карточка. --gy/--gs ставит раскладка стопки: карточка сзади
    выше на полоску, чуть уже (сжатие от верхнего края) и в тени верхней. Снятая падает вниз с ускорением. */
-.drawer { transform-origin: 50% 0; }
-.drawer.is-in { transform: translateY(var(--gy, 0px)) scale(var(--gs, 1)); }
-.drawer.is-out { transform: translateY(105%); transition: transform .26s cubic-bezier(.45, 0, .85, .45); pointer-events: none; }
+.drawer, .dghost { transform-origin: 50% 0; }
+.drawer.is-in, .dghost.is-in { transform: translateY(var(--gy, 0px)) scale(var(--gs, 1)); }
+.dghost.is-out { transform: translateY(105%); transition: none; pointer-events: none; z-index: 40 !important; }
 .drawer-shade {
   position: absolute; inset: 0; border-radius: inherit; background: rgb(8, 6, 12); opacity: var(--shade, 0);
   transition: opacity .3s ease; pointer-events: none;
 }
-.drawer.is-behind .drawer-shade { pointer-events: auto; cursor: pointer; }
-.drawer.is-behind .drawer-close { visibility: hidden; }
-/* b «Корешки»: сзади видна только полоска с названием во всю ширину */
-.drawer-layer[data-stack="b"] .drawer.is-behind .drawer-grip { visibility: hidden; height: 0; margin: 0; }
-.drawer-layer[data-stack="b"] .drawer.is-behind { padding-top: 8px; }
-.drawer-layer[data-stack="b"] .drawer.is-behind .drawer-title { font-size: 16px; }
-.drawer-layer[data-stack="b"] .drawer.is-behind .drawer-sub { display: none; }
-.drawer-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--c-line-strong); margin: 2px auto 8px; flex: none; }
-.drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex: none; margin-bottom: 6px; }
-.drawer-title { margin: 0; font: var(--w-title) 24px/1.1 var(--f-title); color: var(--c-ink); letter-spacing: var(--ls-title); }
-.drawer-sub { font: 400 14px/1.3 var(--f-text); color: var(--c-ink-soft); margin-top: 3px; }
-.drawer-close { appearance: none; border: var(--frame); background: none; border-radius: 999px; padding: 8px 14px; font: 500 14px/1 var(--f-text) !important; color: var(--c-ink-soft) !important; flex: none; }
-.drawer-body { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; min-height: 0; }
+.dghost.is-behind .drawer-shade { pointer-events: auto; cursor: pointer; }
+.dghost-close { visibility: hidden; }
+.drawer-grip, .dghost-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--c-line-strong); margin: 2px auto 8px; flex: none; }
+.drawer-head, .dghost-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex: none; margin-bottom: 6px; }
+.drawer-title, .dghost-title { margin: 0; font: var(--w-title) 24px/1.1 var(--f-title); color: var(--c-ink); letter-spacing: var(--ls-title); }
+.drawer-sub, .dghost-sub { font: 400 14px/1.3 var(--f-text); color: var(--c-ink-soft); margin-top: 3px; }
+.drawer-close, .dghost-close { appearance: none; border: var(--frame); background: none; border-radius: 999px; padding: 8px 14px; font: 500 14px/1 var(--f-text) !important; color: var(--c-ink-soft) !important; flex: none; }
+.drawer-body, .dghost-body { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; min-height: 0; }
 .drawer-text { margin: 0 0 8px; font: 400 15px/1.45 var(--f-text); color: var(--c-ink); }
 .drawer-foot { margin: 10px 0 0; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
 
@@ -491,9 +486,9 @@ button.mk-cnd {
   .tk-side { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
   .bag { display: grid; grid-template-columns: 1fr 1.25fr; grid-template-rows: minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
   .bg-top { align-content: start; }
-  .drawer { left: 50%; right: auto; width: min(560px, 100%); transform: translate(-50%, 105%); }
-  .drawer.is-in { transform: translate(-50%, var(--gy, 0px)) scale(var(--gs, 1)); }
-  .drawer.is-out { transform: translate(-50%, 105%); }
+  .drawer, .dghost { left: 50%; right: auto; width: min(560px, 100%); transform: translate(-50%, 105%); }
+  .drawer.is-in, .dghost.is-in { transform: translate(-50%, var(--gy, 0px)) scale(var(--gs, 1)); }
+  .dghost.is-out { transform: translate(-50%, 105%); }
 }
 
 /* ── «Экипировка» (C5): класс доспеха, руки, тело, украшения — всё на одном экране ── */

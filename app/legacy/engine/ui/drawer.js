@@ -2,164 +2,309 @@
 // Исходник: engine/ui/drawer.js
 import { markHead, markLive } from './marks.js';
 import { tipSheet } from './tips.js';
+const PEEK = 46;
+const NARROW = 0.045;
+const SHADE = 0.42;
+const SHADE_STEP = 0.12;
+const SHOW_BEHIND = 3;
+const KEEP_SECTION = 64;
 export function createDrawer(host) {
     const layer = document.createElement('div');
     layer.className = 'drawer-layer';
     layer.hidden = true;
     const dim = document.createElement('div');
     dim.className = 'drawer-dim';
-    const sheet = document.createElement('section');
-    sheet.className = 'drawer';
-    sheet.setAttribute('role', 'dialog');
-    sheet.setAttribute('aria-modal', 'true');
-    const grip = document.createElement('div');
-    grip.className = 'drawer-grip';
-    const head = document.createElement('header');
-    head.className = 'drawer-head';
-    const title = document.createElement('h2');
-    title.className = 'drawer-title';
-    const sub = document.createElement('div');
-    sub.className = 'drawer-sub';
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'drawer-close';
-    close.textContent = 'Закрыть';
-    const titles = document.createElement('div');
-    titles.append(title, sub);
-    head.append(titles, close);
-    const body = document.createElement('div');
-    body.className = 'drawer-body';
-    sheet.append(grip, head, body);
-    layer.append(dim, sheet);
+    layer.append(dim);
     host.append(layer);
+    const pages = [];
     let open = false;
-    const stack = [];
-    let cur = null;
-    const hide = () => {
-        stack.length = 0;
-        if (!open)
-            return;
-        open = false;
-        layer.classList.remove('is-open');
-        sheet.style.transform = '';
-        setTimeout(() => { if (!open) {
-            layer.hidden = true;
-            body.replaceChildren();
-        } }, 260);
-    };
-    dim.addEventListener('click', hide);
-    close.addEventListener('click', hide);
-    let y0 = 0, dy = 0, drag = false;
-    sheet.addEventListener('pointerdown', (e) => {
-        if (e.target instanceof Node && body.contains(e.target)) {
-            for (let n = (e.target); n && n !== sheet; n = n.parentNode)
-                if (n instanceof HTMLElement && n.scrollTop > 0)
-                    return;
-        }
-        drag = true;
-        y0 = e.clientY;
-        dy = 0;
-    });
-    sheet.addEventListener('pointermove', (e) => {
-        if (!drag)
-            return;
-        dy = Math.max(0, e.clientY - y0);
-        if (dy > 6) {
-            sheet.style.transition = 'none';
-            sheet.style.transform = `translateY(${dy}px)`;
-        }
-    });
-    const end = () => {
-        if (!drag)
-            return;
-        drag = false;
-        sheet.style.transition = '';
-        if (dy > sheet.offsetHeight / 3)
-            hide();
-        else
-            sheet.style.transform = '';
-    };
-    sheet.addEventListener('pointerup', end);
-    sheet.addEventListener('pointercancel', end);
-    body.addEventListener('click', (e) => {
-        const t = e.target instanceof Element ? (e.target.closest('[data-tip]')) : null;
-        if (!t || !t.dataset.tip)
-            return;
-        tipSheet({ drawer: api }, t.dataset.tip);
-    });
-    const markBody = markLive(body);
-    const save = () => {
-        if (!open || !cur)
-            return;
-        stack.push({
-            spec: cur, title: title.textContent || '', sub: [...sub.childNodes], subHidden: sub.hidden, subMk: sub.dataset.mk,
-            top: body.scrollTop, nodes: [...body.childNodes],
+    let hideTimer = 0;
+    let owner = null;
+    const top = () => pages[pages.length - 1];
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
+    const mkPage = () => {
+        const sec = document.createElement('section');
+        sec.className = 'drawer';
+        sec.setAttribute('role', 'dialog');
+        sec.setAttribute('aria-modal', 'true');
+        const grip = document.createElement('div');
+        grip.className = 'drawer-grip';
+        const head = document.createElement('header');
+        head.className = 'drawer-head';
+        const title = document.createElement('h2');
+        title.className = 'drawer-title';
+        const sub = document.createElement('div');
+        sub.className = 'drawer-sub';
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'drawer-close';
+        close.textContent = 'Закрыть';
+        const titles = document.createElement('div');
+        titles.append(title, sub);
+        head.append(titles, close);
+        const body = document.createElement('div');
+        body.className = 'drawer-body';
+        const shade = document.createElement('div');
+        shade.className = 'drawer-shade';
+        sec.append(grip, head, body, shade);
+        const page = { sec, title, sub, body, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0 };
+        close.addEventListener('click', hide);
+        shade.addEventListener('click', () => { const i = pages.indexOf(page); if (i >= 0 && i < pages.length - 1)
+            goTo(i); });
+        let y0 = 0, dy = 0, drag = false;
+        sec.addEventListener('pointerdown', (e) => {
+            if (page !== top())
+                return;
+            if (e.target instanceof Node && body.contains(e.target)) {
+                for (let n = (e.target); n && n !== sec; n = n.parentNode)
+                    if (n instanceof HTMLElement && n.scrollTop > 0)
+                        return;
+            }
+            drag = true;
+            y0 = e.clientY;
+            dy = 0;
         });
-        body.replaceChildren();
+        sec.addEventListener('pointermove', (e) => {
+            if (!drag)
+                return;
+            dy = Math.max(0, e.clientY - y0);
+            if (dy > 6) {
+                sec.style.transition = 'none';
+                sec.style.setProperty('--gy', `${dy}px`);
+            }
+        });
+        const end = () => {
+            if (!drag)
+                return;
+            drag = false;
+            sec.style.transition = '';
+            if (dy > sec.offsetHeight / 3)
+                api.back();
+            else
+                sec.style.setProperty('--gy', '0px');
+        };
+        sec.addEventListener('pointerup', end);
+        sec.addEventListener('pointercancel', end);
+        body.addEventListener('click', (e) => {
+            const t = e.target instanceof Element ? (e.target.closest('[data-tip]')) : null;
+            if (!t || !t.dataset.tip)
+                return;
+            tipSheet({ drawer: api }, t.dataset.tip);
+        });
+        dim.after(sec);
+        ro === null || ro === void 0 ? void 0 : ro.observe(sec);
+        return page;
     };
-    const backBtn = () => {
-        if (!stack.length)
+    const rename = (p, on) => {
+        for (const n of [...p.parts, ...p.body.querySelectorAll(':scope > .drawer-back, :scope > .dghost-back')]) {
+            const [a, b] = on ? ['drawer', 'dghost'] : ['dghost', 'drawer'];
+            for (const c of [...n.classList])
+                if (c === a || c.startsWith(`${a}-`))
+                    n.classList.replace(c, b + c.slice(a.length));
+        }
+    };
+    const keepTop = (p, fn) => {
+        const was = p.sec.getBoundingClientRect().top;
+        fn();
+        if (!p.sec.classList.contains('is-in'))
+            return;
+        p.sec.style.transition = 'none';
+        const gy = parseFloat(p.sec.style.getPropertyValue('--gy')) || 0;
+        p.sec.style.setProperty('--gy', `${gy + was - p.sec.getBoundingClientRect().top}px`);
+        void p.sec.offsetHeight;
+        p.sec.style.transition = '';
+    };
+    const sink = (p) => {
+        if (p.saved || p.sec.classList.contains('dghost'))
+            return;
+        keepTop(p, () => rename(p, true));
+        setTimeout(() => {
+            if (p.saved || !p.sec.classList.contains('dghost') || !pages.includes(p))
+                return;
+            keepTop(p, () => {
+                p.top = p.body.scrollTop;
+                p.saved = [...p.body.childNodes];
+                p.body.replaceChildren();
+            });
+        }, 340);
+    };
+    const lift = (p) => {
+        if (!p.saved && !p.sec.classList.contains('dghost'))
+            return;
+        const saved = p.saved;
+        p.saved = null;
+        keepTop(p, () => {
+            if (saved)
+                p.body.replaceChildren(...saved);
+            rename(p, false);
+            if (saved)
+                p.body.scrollTop = p.top;
+        });
+    };
+    const drop = (p) => {
+        ro === null || ro === void 0 ? void 0 : ro.unobserve(p.sec);
+        const sec = p.sec;
+        const from = getComputedStyle(sec).transform;
+        if (!p.sec.classList.contains('dghost'))
+            rename(p, true);
+        layer.append(sec);
+        sec.classList.remove('is-in', 'is-behind');
+        sec.classList.add('is-out');
+        sec.setAttribute('aria-hidden', 'true');
+        const to = getComputedStyle(sec).transform;
+        if (typeof sec.animate === 'function' && from && from !== 'none') {
+            sec.animate([{ transform: from }, { transform: to }], { duration: 260, easing: 'cubic-bezier(.45, 0, .85, .45)' });
+        }
+        setTimeout(() => sec.remove(), 280);
+    };
+    const backBtn = (p) => {
+        if (pages.length < 2)
             return;
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'go go-2 drawer-back';
         b.textContent = 'Назад';
         b.addEventListener('click', () => api.back());
-        body.append(b);
+        p.body.append(b);
     };
-    const render = (spec) => {
-        cur = spec;
-        title.textContent = spec.title;
-        sub.textContent = spec.sub || '';
-        sub.hidden = !spec.sub;
-        delete sub.dataset.mk;
-        body.replaceChildren();
-        body.scrollTop = 0;
-        spec.body(body);
-        backBtn();
-        markHead(sub);
-        markBody();
-        body.scrollTop = 0;
+    const render = (p, spec) => {
+        var _a;
+        if ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.cls)
+            p.sec.classList.remove(p.spec.cls);
+        if (spec.cls)
+            p.sec.classList.add(spec.cls);
+        p.spec = spec;
+        p.title.textContent = spec.title;
+        p.sub.textContent = spec.sub || '';
+        p.sub.hidden = !spec.sub;
+        delete p.sub.dataset.mk;
+        p.body.replaceChildren();
+        p.body.scrollTop = 0;
+        spec.body(p.body);
+        backBtn(p);
+        markHead(p.sub);
+        p.markBody();
+        p.body.scrollTop = 0;
+    };
+    const layout = () => {
+        if (!pages.length)
+            return;
+        const t = top();
+        const behind = Math.min(SHOW_BEHIND, pages.length - 1);
+        layer.classList.toggle('has-stack', behind > 0);
+        t.sec.style.maxHeight = behind
+            ? `calc(min(78%, 100% - var(--safe-t, 0px) - ${KEEP_SECTION + behind * PEEK}px))`
+            : '';
+        lift(t);
+        t.sec.removeAttribute('aria-hidden');
+        t.sec.classList.remove('is-behind');
+        t.sec.style.setProperty('--shade', '0');
+        t.sec.style.zIndex = String(10 + pages.length);
+        if (!t.sec.classList.contains('is-out') && t.sec.classList.contains('is-in')) {
+            t.sec.style.setProperty('--gy', '0px');
+            t.sec.style.setProperty('--gs', '1');
+        }
+        const hTop = t.sec.offsetHeight;
+        for (let i = pages.length - 2; i >= 0; i--) {
+            const p = pages[i];
+            const k = Math.min(pages.length - 1 - i, SHOW_BEHIND);
+            sink(p);
+            p.sec.classList.add('is-behind');
+            p.sec.setAttribute('aria-hidden', 'true');
+            p.sec.style.zIndex = String(10 + i + 1);
+            const h = p.sec.offsetHeight;
+            p.sec.style.setProperty('--gy', `${h - hTop - PEEK * k}px`);
+            p.sec.style.setProperty('--gs', String(1 - NARROW * k));
+            p.sec.style.setProperty('--shade', String(Math.min(0.8, SHADE + SHADE_STEP * (k - 1))));
+        }
+    };
+    const rise = (p) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (!open || !pages.includes(p))
+                return;
+            p.sec.classList.add('is-in');
+            layout();
+        }));
+    };
+    const openLayer = () => {
+        clearTimeout(hideTimer);
         layer.hidden = false;
         open = true;
         requestAnimationFrame(() => requestAnimationFrame(() => { if (open)
             layer.classList.add('is-open'); }));
     };
+    function hide() {
+        if (!open) {
+            pages.length = 0;
+            return;
+        }
+        open = false;
+        layer.classList.remove('is-open', 'has-stack');
+        for (const p of pages)
+            drop(p);
+        pages.length = 0;
+        clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(() => { if (!open)
+            layer.hidden = true; }, 300);
+    }
+    dim.addEventListener('click', hide);
+    function goTo(i) {
+        while (pages.length > i + 1)
+            drop((pages.pop()));
+        layout();
+    }
     const api = {
         show(spec) {
-            if (!open)
-                stack.length = 0;
-            const at = stack.findIndex((p) => p.title === spec.title);
+            if (!open) {
+                for (const p of pages)
+                    p.sec.remove();
+                pages.length = 0;
+                for (const s of layer.querySelectorAll(':scope > .drawer, :scope > .dghost'))
+                    s.remove();
+            }
+            const at = pages.slice(0, -1).findIndex((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; });
             if (at >= 0)
-                stack.length = at;
-            render(spec);
+                goTo(at);
+            let p = top();
+            const fresh = !p;
+            if (!p) {
+                p = mkPage();
+                pages.push(p);
+            }
+            render(p, spec);
+            if (fresh) {
+                openLayer();
+                rise(p);
+            }
+            else
+                layout();
         },
         push(spec) {
-            if (!open || (cur === null || cur === void 0 ? void 0 : cur.title) === spec.title || stack.some((p) => p.title === spec.title)) {
+            var _a;
+            const t = top();
+            if (!open || !t || ((_a = t.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title || pages.some((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; })) {
                 api.show(spec);
                 return;
             }
-            save();
-            render(spec);
+            sink(t);
+            const p = mkPage();
+            pages.push(p);
+            render(p, spec);
+            rise(p);
         },
         back() {
-            const p = stack.pop();
-            if (!p) {
+            if (pages.length < 2) {
                 hide();
                 return;
             }
-            cur = p.spec;
-            title.textContent = p.title;
-            sub.replaceChildren(...p.sub);
-            sub.hidden = p.subHidden;
-            if (p.subMk === undefined)
-                delete sub.dataset.mk;
-            else
-                sub.dataset.mk = p.subMk;
-            body.replaceChildren(...p.nodes);
-            body.scrollTop = p.top;
+            goTo(pages.length - 2);
         },
-        get depth() { return stack.length; },
+        goTo(i) { if (i >= 0 && i < pages.length - 1)
+            goTo(i); },
+        bind(ctx) { owner = ctx; },
+        get owner() { return owner; },
+        get title() { var _a; return open && ((_a = top()) === null || _a === void 0 ? void 0 : _a.spec) ? (top().spec).title : ''; },
+        get depth() { return Math.max(0, pages.length - 1); },
         hide,
         get open() { return open; },
     };
