@@ -10,8 +10,9 @@
 //   «Книга»        — то, что записано в книге, но не подготовлено: строки, ритуалы видно сразу;
 //   «Предметы»     — вещь и её способности, заряды камешками;
 // Снизу ленты разделов, справа закладки листов раздела; группы не рвутся (подробно — у mountMagic).
-// Раскладку игрок выбирает сам шестерёнкой слева вверху (Алексей 2026-12-13): 'cost' — по цене хода (как платишь
-// в бою; по умолчанию), 'kind' — по видам, каждый с нового листа, 'dense' — по видам подряд, меньше листов.
+// Раскладку игрок выбирает сам шестерёнкой слева вверху (Алексей 2026-12-13): 'kind' — по видам, каждый с нового
+// листа (по умолчанию), 'dense' — по видам подряд, меньше листов. Раскладки «По цене хода» больше нет (Алексей
+// 2026-12-14): по цене хода разложен экран «Бой», а шторка — всё, что умеет герой, по смыслу; цена видна на плитках.
 // Выбор помнит телефон (kv 'magic-layout').
 
 import { el, btn, say, sayMarked } from './tabs/parts.js';
@@ -30,7 +31,6 @@ const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|a
 
 /** Раскладки на выбор: как называются и что дают. */
 export const LAYOUTS = [
-  { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно» (там же особенности), «Вне боя», потом предметы и книга. Удобно в бою: сразу видно, на что хватит хода.' },
   { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид своим разделом. Ленты внизу у всех героев одинаковые.' },
   { id: 'dense', n: 'Плотно', s: 'Все виды одним разделом подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
 ];
@@ -51,8 +51,6 @@ export function gearIcon() {
   return svg;
 }
 
-/** Цена заклинания по времени наложения: действие, бонусное, реакция; дольше — «вне боя». @param {any} rec */
-const spellCost = (rec) => (['action', 'bonus', 'reaction'].includes(rec.time) ? rec.time : 'long');
 
 /** Камешки запаса: до 10 — камешками, больше — числом. @param {number} left @param {number} max @param {string} [kind] */
 function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
@@ -178,33 +176,6 @@ function byKind(ctx, m) {
   if (m.book.length) out.push(bookSection(ctx, m));
   if (m.items.length) out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
   if (m.feats.length) out.push(featSection(ctx, m));
-  return out;
-}
-
-/** Разделы по цене хода (вариант Б): что можно сделать действием, бонусным, реакцией, вне боя. @param {any} ctx @param {ReturnType<typeof magicOf>} m @returns {Section[]} */
-function byCost(ctx, m) {
-  /** @type {Section[]} */
-  const out = [];
-  const T = /** @type {Record<string, string>} */ ({ action: 'Действием', bonus: 'Бонусным действием', reaction: 'Реакцией', free: 'Без траты действия', long: 'Вне боя' });
-  const TAB = /** @type {Record<string, string>} */ ({ action: 'Действие', bonus: 'Бонусное', reaction: 'Реакция', free: 'Свободно', long: 'Вне боя' });
-  // вещи — свой лист (Алексей 2026-12-13: действие, бонусное, реакция, предметы)
-  const allActs = [...m.solo, ...m.pools.flatMap((p) => p.acts.map((x) => x.a))];
-  for (const c of ['action', 'bonus', 'reaction', 'free', 'long']) {
-    const sp = m.spells.filter((x) => spellCost(x.rec) === c);
-    const ac = allActs.filter((a) => (a.cost || 'free') === c);
-    // «Свободно» вбирает и особенности (Алексей 2026-12-13: по смыслу то же — без траты действия)
-    const feats = c === 'free' ? m.feats : [];
-    if (!sp.length && !ac.length && !feats.length) continue;
-    /** @type {Group[]} */
-    const groups = [];
-    // «Свободно» с особенностями плотнее: умения в две колонки, чтобы и монах 20 уровня поместился на один лист
-    if (ac.length) groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: 'mg-two mg-acts2', tiles: ac.map((a) => actRow(ctx, a, true)) });
-    groups.push(...circleGroups(ctx, m, sp));
-    if (feats.length) groups.push({ head: () => el('div', 'mg-ch', 'Особенности — работают сами'), grid: 'mg-chips', tiles: feats.map((f) => featChip(ctx, f)) });
-    out.push({ key: c, title: T[c], tab: TAB[c], kind: 'cost', groups });
-  }
-  if (m.items.length) out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
-  if (m.book.length) out.push(bookSection(ctx, m));
   return out;
 }
 
@@ -417,7 +388,7 @@ function featChip(ctx, f) {
 }
 
 /**
- * Подключить шторку. opt.kv — где помнить закрепы и раскладку; opt.variant — раскладка без шестерёнки ('cost' | 'kind' | 'dense').
+ * Подключить шторку. opt.kv — где помнить закрепы и раскладку; opt.variant — раскладка без шестерёнки ('kind' | 'dense').
  *
  * Устройство (Алексей 2026-12-14, макет «правая-шторка-листы»):
  *   — ленты снизу = РАЗДЕЛЫ; переключаются только нажатием, раздел уезжает влево или вправо;
@@ -440,7 +411,7 @@ export function mountMagic(app, ctx, opt = {}) {
   const view = el('div', 'mg-view');
   const track = el('div', 'mg-track');
   view.append(track);
-  const layoutOf = () => { const v = kv.getItem(LAYOUT_KEY); return LAYOUTS.some((x) => x.id === v) ? /** @type {string} */ (v) : 'cost'; };
+  const layoutOf = () => { const v = kv.getItem(LAYOUT_KEY); return LAYOUTS.some((x) => x.id === v) ? /** @type {string} */ (v) : 'kind'; };
   // шестерёнка слева вверху: как разложить листы
   const gear = btn('mg-gear', () => ctx.drawer.show({
     title: 'Как разложить листы', sub: 'можно поменять в любой момент',
@@ -600,7 +571,7 @@ export function mountMagic(app, ctx, opt = {}) {
     const m = magicOf(ctx);
     const lay = opt.variant || layoutOf();
     panel.dataset.layout = lay;
-    let list = lay === 'cost' ? byCost(ctx, m) : byKind(ctx, m);
+    let list = byKind(ctx, m);
     // в облике: первой строкой — чей это лист и что вернётся вместе со своим обликом
     if (m.form && list[0]) {
       const back = m.form.poly ? 'Свои умения и заклинания вернутся вместе с твоим обликом.' : m.form.cast ? '' : 'Заклинания вернутся вместе с твоим обликом.';

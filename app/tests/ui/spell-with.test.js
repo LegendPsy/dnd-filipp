@@ -5,7 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, showMagic } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, showMagic, tapInMagic } from '../helpers/browser.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -100,8 +100,7 @@ test('вещи с таблицами: Палочка чудес — строка
   const open = async (/** @type {string} */ n) => {
     const card = page.locator('.ft-card', { hasText: n }).first();
     if (await card.count()) { await card.click(); return; }
-    await page.locator('.ft-card', { hasText: 'ещё' }).first().click();
-    await page.locator('.drawer :is(.ft-card, button)', { hasText: n }).first().click();
+    await tapInMagic(page, n);
   };
   await open('Случайное чудо');
   const go = page.locator('.drawer .go', { hasText: 'Использовать' }).first();

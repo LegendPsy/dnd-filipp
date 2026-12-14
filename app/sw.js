@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '5e4f9fdd85fd';
+const VERSION = 'eff190a5410e';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -92,11 +92,11 @@ const FILES = {
  "engine/fx/status.js": "ba892ba510a75a5c",
  "engine/shell/boot.js": "79bdbf8535cc4d85",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "13c5e946565e8c0f",
+ "engine/shell/loadmap.js": "ebd3773bc0fef1ee",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "78a60c96412dd377",
+ "engine/shell/version.js": "c01386641ace0965",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -117,7 +117,7 @@ const FILES = {
  "engine/ui/insp.js": "9a94cfe9b5d711a2",
  "engine/ui/magic-tabs.js": "393fa0b4423b67a9",
  "engine/ui/magic.css": "3bc6fe2ff74c875a",
- "engine/ui/magic.js": "35277f51503fec89",
+ "engine/ui/magic.js": "90136d937625a4e0",
  "engine/ui/marks.js": "9cb755266aa63344",
  "engine/ui/onme-groups.js": "42de565806a7b6c6",
  "engine/ui/open.js": "b52e01c55319b2ed",
@@ -142,7 +142,7 @@ const FILES = {
  "engine/ui/tabs/character.js": "fc56e6f38812f7b2",
  "engine/ui/tabs/charges.js": "8221fba941ccbd3b",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
- "engine/ui/tabs/fight.js": "b788a8e04e4ef92b",
+ "engine/ui/tabs/fight.js": "7fc5ceecf7f16bb5",
  "engine/ui/tabs/gear.js": "696cb04d3d1b940e",
  "engine/ui/tabs/help.js": "79c948f58f2e60e0",
  "engine/ui/tabs/parts.js": "8723ede47c70e8dd",
@@ -152,7 +152,7 @@ const FILES = {
  "engine/ui/tips.js": "38f4ab87bb32f6b9",
  "engine/ui/tray-boost.js": "7c54140071330a19",
  "engine/ui/tray.js": "2c5240d082a6030c",
- "engine/ui/windows.css": "8e0269706ce9a075",
+ "engine/ui/windows.css": "4d7be7e827607659",
  "engine/ui/words.js": "021f69a23893f9af",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",

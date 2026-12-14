@@ -12,7 +12,6 @@ import { tabIcon } from './magic-tabs.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 export const LAYOUTS = [
-    { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно» (там же особенности), «Вне боя», потом предметы и книга. Удобно в бою: сразу видно, на что хватит хода.' },
     { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид своим разделом. Ленты внизу у всех героев одинаковые.' },
     { id: 'dense', n: 'Плотно', s: 'Все виды одним разделом подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
 ];
@@ -30,7 +29,6 @@ export function gearIcon() {
     svg.append(path);
     return svg;
 }
-const spellCost = (rec) => (['action', 'bonus', 'reaction'].includes(rec.time) ? rec.time : 'long');
 function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
     const box = el('span', 'mg-pips');
     if (max > 10) {
@@ -152,31 +150,6 @@ function byKind(ctx, m) {
         out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
     if (m.feats.length)
         out.push(featSection(ctx, m));
-    return out;
-}
-function byCost(ctx, m) {
-    const out = [];
-    const T = ({ action: 'Действием', bonus: 'Бонусным действием', reaction: 'Реакцией', free: 'Без траты действия', long: 'Вне боя' });
-    const TAB = ({ action: 'Действие', bonus: 'Бонусное', reaction: 'Реакция', free: 'Свободно', long: 'Вне боя' });
-    const allActs = [...m.solo, ...m.pools.flatMap((p) => p.acts.map((x) => x.a))];
-    for (const c of ['action', 'bonus', 'reaction', 'free', 'long']) {
-        const sp = m.spells.filter((x) => spellCost(x.rec) === c);
-        const ac = allActs.filter((a) => (a.cost || 'free') === c);
-        const feats = c === 'free' ? m.feats : [];
-        if (!sp.length && !ac.length && !feats.length)
-            continue;
-        const groups = [];
-        if (ac.length)
-            groups.push({ head: () => el('div', 'mg-ch', 'Умения'), grid: 'mg-two mg-acts2', tiles: ac.map((a) => actRow(ctx, a, true)) });
-        groups.push(...circleGroups(ctx, m, sp));
-        if (feats.length)
-            groups.push({ head: () => el('div', 'mg-ch', 'Особенности — работают сами'), grid: 'mg-chips', tiles: feats.map((f) => featChip(ctx, f)) });
-        out.push({ key: c, title: T[c], tab: TAB[c], kind: 'cost', groups });
-    }
-    if (m.items.length)
-        out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
-    if (m.book.length)
-        out.push(bookSection(ctx, m));
     return out;
 }
 function featSection(ctx, m) {
@@ -411,7 +384,7 @@ export function mountMagic(app, ctx, opt = {}) {
     const view = el('div', 'mg-view');
     const track = el('div', 'mg-track');
     view.append(track);
-    const layoutOf = () => { const v = kv.getItem(LAYOUT_KEY); return LAYOUTS.some((x) => x.id === v) ? (v) : 'cost'; };
+    const layoutOf = () => { const v = kv.getItem(LAYOUT_KEY); return LAYOUTS.some((x) => x.id === v) ? (v) : 'kind'; };
     const gear = btn('mg-gear', () => ctx.drawer.show({
         title: 'Как разложить листы', sub: 'можно поменять в любой момент',
         body: (box) => {
@@ -558,7 +531,7 @@ export function mountMagic(app, ctx, opt = {}) {
         const m = magicOf(ctx);
         const lay = opt.variant || layoutOf();
         panel.dataset.layout = lay;
-        let list = lay === 'cost' ? byCost(ctx, m) : byKind(ctx, m);
+        let list = byKind(ctx, m);
         if (m.form && list[0]) {
             const back = m.form.poly ? 'Свои умения и заклинания вернутся вместе с твоим обликом.' : m.form.cast ? '' : 'Заклинания вернутся вместе с твоим обликом.';
             list[0].note = [`В облике: ${m.form.n}.`, back, list[0].note || ''].filter(Boolean).join(' ');

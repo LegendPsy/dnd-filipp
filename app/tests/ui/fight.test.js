@@ -10,7 +10,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, tapInMagic } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -33,7 +33,7 @@ const overflow = (page) => page.evaluate(() => {
   const bad = [];
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
-  for (const e of document.querySelectorAll('.sheet-pane, .fight, .ft-top, .ft-round, .ft-gem, .ft-ic, .ft-foes, .ft-foe, .ft-vit, .tile, .ft-side, .ft-block, .ft-grid, .ft-card, .ft-foot, .ft-basic, .tab')) {
+  for (const e of document.querySelectorAll('.sheet-pane, .fight, .ft-top3, .ft-field, .ft-pair, .ft-cls, .ft-round, .ft-gem, .ft-ic, .ft-foes, .ft-foe, .ft-vit, .tile, .ft-side, .ft-block, .ft-grid, .ft-card, .ft-foot, .ft-basic, .tab')) {
     if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
@@ -67,14 +67,23 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     // главное видно сразу: ход, «+ враг», хиты, класс доспеха, атаки, заклинания, действия боя
     // ничего не действует — строки «Действует» нет, её место отдано карточкам (выбор Алексея 2026-12-13)
     assert.equal(await page.locator('.ft-now').count(), 0, 'пустой строки «Действует» нет');
-    for (const sel of ['.ft-turn-coin', '.ft-help', '.ft-undo', '.vit-hp', '.vit-ac', '.ft-atk .ft-card', '.ft-more .ft-card', '.ft-basic']) {
+    for (const sel of ['.ft-turn-coin', '.ft-help', '.ft-undo', '.vit-hp', '.vit-ac', '.ft-field[data-field="action"] .ft-card', '.ft-field[data-field="bonus"] .ft-card', '.ft-field[data-field="reaction"] .ft-card', '.ft-cls .ft-card', '.ft-basic']) {
       assert.ok(await page.isVisible(sel), `видно: ${sel}`);
     }
-    // место не пустует: на любом телефоне не меньше двух рядов атак и двух рядов заклинаний (с «ещё N»)
-    assert.ok(await page.locator('.ft-atk .ft-card').count() >= 4, 'атаки: два ряда');
-    assert.ok(await page.locator('.ft-more .ft-card').count() >= 4, 'заклинания и умения: два ряда');
-    // у чародея первыми атаками — заговор и заклинания, оружие не в руках уходит назад
-    assert.equal(await page.getAttribute('.ft-atk .ft-card >> nth=0', 'data-atk'), 'fire-bolt');
+    // новый «Бой» (Алексей 2026-12-14): у каждой цены своё поле, монета в левом верхнем углу своего поля
+    for (const k of ['action', 'bonus', 'reaction']) assert.equal(await page.locator(`.ft-field[data-field="${k}"] > .ft-gem[data-gem="${k}"]`).count(), 1, `монета ${k} в своём поле`);
+    // поле действия — не меньше двух рядов и без плитки «ещё» (Алексей 2026-12-14: каждое место — рабочая плитка)
+    assert.ok(await page.locator('.ft-field[data-field="action"] .ft-card').count() >= 4, 'действие: два ряда');
+    assert.equal(await page.locator('.ft-field[data-field="action"] .ft-more-b').count(), 0, 'в поле действия нет «ещё»');
+    // у чародея первыми атаками — заговор и заклинания, оружие не в руках и удар без оружия уходят назад
+    assert.equal(await page.getAttribute('.ft-field[data-field="action"] .ft-card >> nth=0', 'data-atk'), 'fire-bolt');
+    // плитки полей ровно друг под другом: левые и правые края колонок совпадают во всех полях
+    const cols = await page.evaluate(() => {
+      const xs = (/** @type {string} */ q) => [...document.querySelectorAll(q)].map((c) => c.getBoundingClientRect()).map((r) => [Math.round(r.left), Math.round(r.right)]);
+      return { a: xs('.ft-field[data-field="action"] .ft-card'), o: xs('.ft-pair .ft-card, .ft-cls .ft-card') };
+    });
+    const edges = new Set(cols.a.flat());
+    for (const [l, r] of cols.o) assert.ok([...edges].some((e) => Math.abs(e - l) <= 1) && [...edges].some((e) => Math.abs(e - r) <= 1), `плитка ${l}–${r} не на краях колонок ${[...edges]}`);
     // вне боя подписи под монетами нет (Алексей 2026-12-13: «просто надо убрать»)
     assert.equal(await page.isVisible('.ft-round'), false, 'подписи вне боя нет');
     await page.screenshot({ path: join(OUT_DIR, `fight-${phone.file}.png`) });
@@ -150,8 +159,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.equal(await page.locator('.fight .ft-foes').count(), 0);
 
   // Снаряд хаоса ячейкой I круга: бросок атаки +7, «Попал», урон одной суммой (2к8 + 1к6: 3–22)
-  await page.tap('.ft-atk .ft-card[data-atk="chaos-bolt"], .ft-more-b');
-  if (await page.isVisible('.drawer .ft-card[data-atk="chaos-bolt"]')) await page.tap('.drawer .ft-card[data-atk="chaos-bolt"]');
+  await page.tap('.ft-fields .ft-card[data-atk="chaos-bolt"]');
   await page.tap('.drawer .go:has-text("Ячейкой I круга")');
   const hit = Number(await page.textContent('.drawer .ft-roll-v'));
   assert.ok(hit >= 8 && hit <= 27, `атака к20 + 7, выпало ${hit}`);
@@ -161,7 +169,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.ok(dmg >= 3 && dmg <= 44, `урон 2к8 + 1к6 (крит вдвое), выпало ${dmg}`);
   await closeDrawer();
   // ячейка I круга потрачена, действие потрачено: камень действия погас
-  assert.equal(await page.locator('.ft-more .tk-slot >> nth=0 >> .pip.is-spent').count(), 1);
+  assert.equal(await page.locator('.ft-cls .tk-slot >> nth=0 >> .pip.is-spent').count(), 1);
   assert.equal(await page.locator('.ft-gem[data-gem="action"].is-spent').count(), 1);
 
   // Меня ранили: 9 огнём, у тифлинга сопротивление огню — 4; хиты 32 → 28
@@ -224,8 +232,9 @@ test('бой: Палящий луч — лучи по одному, отмети
   await waitReady(page);
   await settle(page);
   const open = async () => {
-    await page.tap('.ft-atk .ft-card[data-atk="scorching-ray"], .ft-more-b');
-    if (await page.isVisible('.drawer .ft-card[data-atk="scorching-ray"]')) await page.tap('.drawer .ft-card[data-atk="scorching-ray"]');
+    // не поместился на «Бое» — из правой шторки (в поле действия плитки «ещё» нет)
+    if (await page.isVisible('.ft-fields .ft-card[data-atk="scorching-ray"]')) await page.tap('.ft-fields .ft-card[data-atk="scorching-ray"]');
+    else await tapInMagic(page, 'Палящий луч');
   };
   const closeDrawer = async () => {
     await page.tap('.drawer-close');
@@ -284,7 +293,8 @@ test('бой: концентрация — строка с кольцами, с�
   assert.deepEqual(await overflow(page), []);
   await page.screenshot({ path: join(OUT_DIR, 'fight-conc-line.png') });
   // новое с концентрацией: сначала вопрос, «Оставить» ничего не меняет
-  await page.locator('.ft-more .ft-card', { hasText: 'Указание' }).click();
+  const guide = page.locator('.ft-fields .ft-card', { hasText: 'Указание' });
+  if (await guide.count()) await guide.click(); else await tapInMagic(page, 'Указание');
   await page.locator('.drawer .go', { hasText: 'Наложить' }).click();
   const ask = page.locator('.drawer .ft-conc-ask');
   await ask.waitFor();

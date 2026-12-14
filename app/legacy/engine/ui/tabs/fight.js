@@ -19,6 +19,7 @@ import { descLink, actRef, nameNode, onName } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
+import { resKind, resClass, costPips } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
@@ -42,28 +43,211 @@ export const BASIC_TEXT = {
     'cover-three': 'Вы на три четверти за преградой: бойница, толстый ствол дерева. +5 к классу доспеха и спасброскам Ловкости, пока стоите за ней.',
 };
 export function mountFight(pane, ctx) {
-    const box = el('div', 'fight');
+    var _a;
+    const box = el('div', 'fight ft-new');
     if (formNow(ctx))
         box.classList.add('is-form');
     pane.append(box);
     const main = el('div', 'ft-main');
-    main.append(fightCoins(ctx));
-    main.append(pinsRow(ctx, 'ft-pins'));
+    main.append(topRow(ctx));
+    if ((((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || []).length)
+        main.append(pinsRow(ctx, 'ft-pins'));
     const fr = formRow(ctx);
     if (fr)
         main.append(fr);
-    const now = nowTile(ctx);
-    if (now)
-        main.append(now);
-    const side = el('div', 'ft-side');
-    const atk = attacksBlock(ctx);
-    const more = moreBlock(ctx);
-    side.append(atk.block, more.block);
-    const foot = footRow(ctx);
-    box.append(main, side, foot);
-    fitBlocks(side, [atk, more]);
+    const side = el('div', 'ft-side ft-fields');
+    const f = fieldsOf(ctx);
+    side.append(f.action.field, f.pair, ...(f.cls ? [f.cls.field] : []));
+    box.append(main, side, footRow(ctx));
+    fitFields(side, f);
     if (ctx.ui.hl)
         box.dataset.hl = ctx.ui.hl;
+}
+function topRow(ctx) {
+    const ts = turnState(ctx);
+    const prev = ctx.ui.coins || (ctx.ui.coins = {});
+    const row = el('div', 'ft-top3');
+    const now = nowTile(ctx);
+    row.append(actsBtn(ctx), turnCoin(ctx, ts, prev), now || roundLine(ctx, ts));
+    return row;
+}
+const FIELD_WORDS = { action: 'Действием', bonus: 'Бонусным действием', reaction: 'Реакцией' };
+function fieldsOf(ctx) {
+    const by = { action: [], bonus: [], reaction: [] };
+    const put = (cost, rank, make) => (by[cost === 'bonus' || cost === 'reaction' ? cost : 'action']).push({ cost, rank, make });
+    const atks = attackList(ctx);
+    const armed = atks.some((a) => a.kind === 'weapon' && held(ctx, a));
+    const other = armed || atks.some((a) => a.kind === 'spell');
+    const fist = (a) => (!armed && /d/.test(a.dmg || '')) || !other ? 0 : 4;
+    for (const a of atks)
+        put(atkCost(ctx, a), a.kind === 'weapon' ? (held(ctx, a) ? 0 : 5) : a.kind === 'spell' ? 1 : fist(a), () => atkCard(ctx, a));
+    const acts = [];
+    for (const x of moreList(ctx)) {
+        if (x.kind === 'act' && !x.act.item) {
+            acts.push(x.act);
+            continue;
+        }
+        put(x.cost, x.kind === 'spell' ? 2 : 3, () => moreCard(ctx, x));
+    }
+    for (const k of Object.keys(by))
+        by[k].sort((x, y) => x.rank - y.rank);
+    const ts = turnState(ctx);
+    const prev = ctx.ui.coins || (ctx.ui.coins = {});
+    const mk = (k) => costField(ctx, k, by[k], ts, prev);
+    const action = mk('action'), bonus = mk('bonus'), reaction = mk('reaction');
+    const shared = by.bonus.length <= 1 && by.reaction.length <= 1;
+    const pair = el('div', shared ? 'ft-pair is-shared' : 'ft-pair');
+    pair.append(bonus.field, reaction.field);
+    if (shared) {
+        bonus.cols = 1;
+        reaction.cols = 1;
+    }
+    const cls = clsBlock(ctx, acts);
+    for (const x of [bonus, reaction]) {
+        if (x.items.length)
+            continue;
+        const there = acts.filter((a) => a.cost === x.kind).map(actN);
+        x.empty = there.length ? `внизу: ${there.join(', ')}` : x.kind === 'reaction' ? 'в «Общих действиях»' : 'нет';
+    }
+    return { action, bonus, reaction, pair, shared, cls };
+}
+function costField(ctx, k, list, ts, prev) {
+    const field = el('section', `ft-field is-${k}`);
+    field.dataset.field = k;
+    const back = !!ts && !ts[k];
+    const g = coin(prev, k, back, () => costLight(ctx, g, k), costSign(k), costSign(k));
+    g.classList.add('ft-fcoin');
+    g.setAttribute('aria-label', `${COST_WORDS[k]}: ${back ? 'потрачено' : 'есть'}. Нажмите — подсветить, что его тратит`);
+    g.setAttribute('aria-pressed', String(ctx.ui.hl === k));
+    const grid = el('div', 'ft-grid');
+    field.append(g, grid);
+    if (!list.length)
+        field.classList.add('is-empty');
+    return {
+        field, grid, cols: 2, kind: k, full: k === 'action',
+        items: list.map((x) => x.make),
+        more: () => fieldAllSheet(ctx, k, list),
+        empty: k === 'action' ? 'Атак нет: возьмите оружие на «Экипировке».' : 'нет',
+    };
+}
+function fieldAllSheet(ctx, k, list) {
+    ctx.drawer.show({
+        title: FIELD_WORDS[k], sub: `${list.length} в бою`,
+        body: (box) => {
+            const g = el('div', 'tk-list');
+            for (const x of list)
+                g.append(x.make());
+            box.append(g);
+        },
+    });
+}
+function clsTitle(ctx) {
+    var _a, _b, _c, _d;
+    const { hero, sheet, rules } = ctx;
+    const parts = Object.keys(sheet.levels || {}).map((c, i) => {
+        var _a, _b, _c;
+        const n = ((_c = (_b = (_a = rules.classes) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, c)) === null || _c === void 0 ? void 0 : _c.n) || c;
+        return i ? n.toLowerCase() : n;
+    });
+    const race = (_d = (_b = (_a = rules.races) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = hero.build) === null || _c === void 0 ? void 0 : _c.race)) === null || _d === void 0 ? void 0 : _d.n;
+    if (race)
+        parts.push(parts.length ? race.toLowerCase() : race);
+    return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}` : parts[0] || 'Умения';
+}
+function clsBlock(ctx, acts) {
+    const s = ctx.sheet;
+    const slots = (s.slots || []).filter((x) => x.max > 0);
+    const pools = [...new Set(acts.flatMap((a) => (a.pay || []).map((p) => p.res)).filter((id) => { var _a; return id && ((_a = s.res) === null || _a === void 0 ? void 0 : _a[id]); }))];
+    if (!acts.length && !slots.length && !pools.length)
+        return null;
+    const field = el('section', 'ft-cls');
+    const head = el('div', 'ft-cls-h');
+    head.append(el('h2', 'ft-cls-t', clsTitle(ctx)));
+    const res = el('span', 'ft-cls-res');
+    if (slots.length) {
+        const row = btn('tk-slots', () => slotsSheet(ctx));
+        row.setAttribute('aria-label', 'Ячейки заклинаний');
+        for (const x of slots) {
+            const g = el('span', 'tk-slot');
+            g.append(el('b', '', roman(x.lvl)));
+            const pips = el('span', 'pips');
+            for (let i = 0; i < x.max; i++) {
+                const p = el('i', 'pip pip-gem rs rs-slot');
+                if (i >= x.left)
+                    p.classList.add('is-spent');
+                pips.append(p);
+            }
+            g.append(pips);
+            row.append(g);
+        }
+        res.append(row);
+    }
+    for (const id of pools) {
+        const r = s.res[id];
+        const user = acts.find((a) => (a.pay || []).some((p) => p.res === id));
+        const b = btn('ft-cls-pool', () => user && actSheet(ctx, user));
+        b.dataset.res = id;
+        b.setAttribute('aria-label', `${r.n || id}: ${r.left} из ${r.max}`);
+        b.append(resPips(r.left, r.max, resKind(id)));
+        res.append(b);
+    }
+    head.append(res);
+    const grid = el('div', 'ft-grid ft-cls-grid');
+    field.append(head, grid);
+    return {
+        field, grid, cols: 2, kind: 'cls',
+        items: acts.map((a) => () => clsChip(ctx, a)),
+        more: () => clsAllSheet(ctx, acts),
+        empty: '',
+    };
+}
+function resPips(left, max, kind) {
+    const box = el('span', 'ft-pips');
+    if (max > 8) {
+        box.append(el('i', `pip ${resClass(kind)}`), el('b', 'ft-pips-n', `${left}`), el('small', '', `/${max}`));
+        return box;
+    }
+    for (let i = 0; i < max; i++) {
+        const p = el('i', `pip ${resClass(kind)}`);
+        if (i >= left)
+            p.classList.add('is-spent');
+        box.append(p);
+    }
+    return box;
+}
+function clsChip(ctx, a) {
+    var _a;
+    const b = btn('ft-card ft-cl', () => actSheet(ctx, a));
+    b.dataset.act = a.id;
+    const n = el('span', 'ft-card-n');
+    const sign = costSign(a.cost);
+    if (sign)
+        n.append(sign);
+    n.append(el('span', 'ft-card-nm', actN(a)));
+    const own = a.res && !(a.pay || []).some((p) => p.res === a.res) ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
+    if (own)
+        n.append(resPips(own.left, own.max, resKind(a.res)));
+    else {
+        const pay = (a.pay || []).find((p) => p.res && typeof p.n === 'number');
+        const cp = pay ? costPips(resKind(pay.res), pay.n) : null;
+        if (cp)
+            n.append(cp);
+    }
+    b.append(n);
+    if ((own && !own.left) || !costOpen(ctx, a.cost))
+        b.classList.add('is-spent');
+    return b;
+}
+function clsAllSheet(ctx, acts) {
+    ctx.drawer.show({
+        title: clsTitle(ctx), sub: 'умения для боя',
+        body: (box) => {
+            const g = el('div', 'tk-list');
+            for (const a of acts)
+                g.append(clsChip(ctx, a));
+            box.append(g);
+        },
+    });
 }
 function turnState(ctx) {
     var _a;
@@ -3607,6 +3791,96 @@ export function fitBlocks(side, blocks) {
             side.style.setProperty('--ft-grow', grow + 'px');
         side.dataset.fit = '1';
     };
+    requestAnimationFrame(fit);
+    (_b = (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready) === null || _b === void 0 ? void 0 : _b.then(() => requestAnimationFrame(fit));
+    addEventListener('resize', fit);
+}
+export function fitFields(side, f) {
+    var _a, _b;
+    const blocks = [f.action, f.bonus, f.reaction, ...(f.cls ? [f.cls] : [])];
+    const fill = (b, rows) => {
+        b.grid.replaceChildren();
+        const cap = rows * b.cols;
+        const n = b.items.length;
+        const shown = n <= cap ? n : b.full ? cap : Math.max(0, cap - 1);
+        for (let i = 0; i < shown; i++)
+            b.grid.append(b.items[i]());
+        if (shown < n && !b.full) {
+            const m = btn('ft-card ft-more-b', b.more);
+            m.append(el('span', 'ft-card-nm', `ещё ${n - shown}`), el('span', 'ft-card-h', 'все ›'));
+            b.grid.append(m);
+        }
+        if (!n && b.empty)
+            b.grid.append(el('p', 'ft-empty', b.empty));
+        b.rows = rows;
+    };
+    const need = (b) => Math.max(1, Math.ceil(b.items.length / b.cols));
+    const over = () => side.scrollHeight > side.clientHeight + 0.5;
+    const grow = (b, to) => {
+        while (b.rows < Math.min(to, need(b))) {
+            fill(b, b.rows + 1);
+            if (over()) {
+                fill(b, b.rows - 1);
+                return false;
+            }
+        }
+        return true;
+    };
+    const fit = () => {
+        if (!side.isConnected) {
+            removeEventListener('resize', fit);
+            return;
+        }
+        delete side.dataset.fit;
+        side.style.removeProperty('--ft-grow');
+        for (const b of blocks)
+            fill(b, 1);
+        if (f.cls) {
+            const h = (f.cls.field.querySelector('.ft-cls-h'));
+            f.cls.field.classList.remove('is-tight');
+            const res = (h.querySelector('.ft-cls-res'));
+            const t = (h.children[0]);
+            if ((res === null || res === void 0 ? void 0 : res.childElementCount) && res.offsetTop > t.offsetTop + 4)
+                f.cls.field.classList.add('is-tight');
+        }
+        side.classList.remove('is-dense');
+        if (!grow(f.action, 2)) {
+            side.classList.add('is-dense');
+            grow(f.action, 2);
+        }
+        if (f.cls)
+            grow(f.cls, 2);
+        grow(f.action, Infinity);
+        if (f.cls && f.action.rows < 2 && need(f.action) > 1) {
+            const was = { rows: f.cls.rows, tight: f.cls.field.classList.contains('is-tight') };
+            fill(f.cls, 1);
+            if (!grow(f.action, 2)) {
+                side.classList.add('is-dense');
+                f.cls.field.classList.add('is-tight');
+                if (!grow(f.action, 2)) {
+                    f.cls.field.classList.toggle('is-tight', was.tight);
+                    grow(f.cls, was.rows);
+                }
+            }
+        }
+        if (!f.shared) {
+            grow(f.bonus, Infinity);
+            grow(f.reaction, Infinity);
+        }
+        if (f.cls && blocks.every((b) => b === f.cls || b.rows >= need(b)))
+            grow(f.cls, Infinity);
+        for (const b of [f.cls, f.reaction, f.bonus, f.action])
+            while (b && b.rows > 1 && over())
+                fill(b, b.rows - 1);
+        const last = (side.lastElementChild);
+        const left = side.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
+        const g = Math.max(0, Math.min(60, Math.floor((left - 1) / f.action.rows)));
+        if (g)
+            side.style.setProperty('--ft-grow', g + 'px');
+        side.dataset.fit = '1';
+    };
+    if (side.isConnected)
+        fit();
     requestAnimationFrame(fit);
     (_b = (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready) === null || _b === void 0 ? void 0 : _b.then(() => requestAnimationFrame(fit));
     addEventListener('resize', fit);
