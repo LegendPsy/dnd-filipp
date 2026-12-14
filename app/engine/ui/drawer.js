@@ -1,7 +1,13 @@
 // Шторка снизу: подробности поверх экрана, текущее занятие не сбрасывается.
 // Закрывается нажатием на затемнение, кнопкой «Закрыть» и жестом вниз по самой шторке.
 // Шапка и строки фактов (.tk-facts) получают разметку важного (marks.js); состояние в тексте нажимается
-// и открывает своё правило, «Назад» возвращает прошлую шторку.
+// и открывает своё правило.
+// История (Алексей 2026-12-14: «Назад» должен вести ровно на шаг назад): push открывает новую страницу
+// поверх, а прошлую откладывает целиком, как она есть (раскрытые строки, выпавшие кубики, набранное,
+// прокрутка). Кнопка «Назад» внизу (back) возвращает именно её, без пересборки. show заменяет страницу
+// и шаг назад не добавляет; push той же страницы (обновилась после дела) тоже заменяет; если show или push
+// открывают шторку, которая уже лежит в истории (то же название),
+// история срезается до неё, чтобы «Назад» не вёл на устаревшее. Закрытие шторки историю очищает.
 
 import { markHead, markLive } from './marks.js';
 import { tipSheet } from './tips.js';
@@ -49,9 +55,13 @@ export function createDrawer(host) {
   host.append(layer);
 
   let open = false;
+  /** @typedef {{ spec: DrawerSpec, title: string, sub: Node[], subHidden: boolean, subMk: string|undefined, nodes: Node[], top: number }} Page */
+  /** Отложенные страницы: последняя — та, куда ведёт «Назад». @type {Page[]} */
+  const stack = [];
   /** @type {DrawerSpec|null} */
-  let last = null;
+  let cur = null;
   const hide = () => {
+    stack.length = 0;
     if (!open) return;
     open = false;
     layer.classList.remove('is-open');
@@ -85,35 +95,89 @@ export function createDrawer(host) {
   sheet.addEventListener('pointerup', end);
   sheet.addEventListener('pointercancel', end);
 
-  // состояние в тексте: нажатие открывает его правило, «Назад» — прошлую шторку
+  // состояние в тексте: нажатие открывает его правило, «Назад» — ровно та страница, где нажали
   body.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip]')) : null;
     if (!t || !t.dataset.tip) return;
-    const prev = last;
-    tipSheet({ drawer: api }, t.dataset.tip, prev ? () => api.show(prev) : undefined);
+    tipSheet({ drawer: api }, t.dataset.tip);
   });
 
   const markBody = markLive(body);
 
+  /** Отложить открытую страницу целиком (узлы уходят из шторки, но живут: обработчики и набранное целы). */
+  const save = () => {
+    if (!open || !cur) return;
+    stack.push({
+      spec: cur, title: title.textContent || '', sub: [...sub.childNodes], subHidden: sub.hidden, subMk: sub.dataset.mk,
+      top: body.scrollTop, nodes: [...body.childNodes],
+    });
+    body.replaceChildren();
+  };
+
+  /** Кнопка «Назад» внизу страницы, когда есть куда вернуться. */
+  const backBtn = () => {
+    if (!stack.length) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'go go-2 drawer-back';
+    b.textContent = 'Назад';
+    b.addEventListener('click', () => api.back());
+    body.append(b);
+  };
+
+  /** @param {DrawerSpec} spec */
+  const render = (spec) => {
+    cur = spec;
+    title.textContent = spec.title;
+    sub.textContent = spec.sub || '';
+    sub.hidden = !spec.sub;
+    delete sub.dataset.mk;
+    body.replaceChildren();
+    body.scrollTop = 0;
+    spec.body(body);
+    backBtn();
+    markHead(sub);
+    markBody();
+    body.scrollTop = 0;
+    layer.hidden = false;
+    open = true;
+    // кадр, чтобы шторка выехала, а не появилась сразу
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (open) layer.classList.add('is-open'); }));
+  };
+
   const api = {
-    /** @param {DrawerSpec} spec */
+    /** Заменить открытую страницу (или открыть шторку). @param {DrawerSpec} spec */
     show(spec) {
-      last = spec;
-      title.textContent = spec.title;
-      sub.textContent = spec.sub || '';
-      sub.hidden = !spec.sub;
-      delete sub.dataset.mk;
-      body.replaceChildren();
-      body.scrollTop = 0;
-      spec.body(body);
-      markHead(sub);
-      markBody();
-      body.scrollTop = 0;
-      layer.hidden = false;
-      open = true;
-      // кадр, чтобы шторка выехала, а не появилась сразу
-      requestAnimationFrame(() => requestAnimationFrame(() => { if (open) layer.classList.add('is-open'); }));
+      if (!open) stack.length = 0;
+      // вернулись к шторке из истории другой дорогой (после дела, «Назад к списку») — история до неё уже не нужна
+      const at = stack.findIndex((p) => p.title === spec.title);
+      if (at >= 0) stack.length = at;
+      render(spec);
     },
+    /**
+     * Открыть страницу поверх: прошлая откладывается как есть, «Назад» вернёт её. Та же страница
+     * (обновилась после дела) или уже лежащая в истории — как show, без лишнего шага.
+     * @param {DrawerSpec} spec
+     */
+    push(spec) {
+      if (!open || cur?.title === spec.title || stack.some((p) => p.title === spec.title)) { api.show(spec); return; }
+      save();
+      render(spec);
+    },
+    /** Ровно на шаг назад: прошлая страница такой, какой её оставили. Некуда — шторка закрывается. */
+    back() {
+      const p = stack.pop();
+      if (!p) { hide(); return; }
+      cur = p.spec;
+      title.textContent = p.title;
+      sub.replaceChildren(...p.sub);
+      sub.hidden = p.subHidden;
+      if (p.subMk === undefined) delete sub.dataset.mk; else sub.dataset.mk = p.subMk;
+      body.replaceChildren(...p.nodes);
+      body.scrollTop = p.top;
+    },
+    /** Сколько шагов назад можно сделать. */
+    get depth() { return stack.length; },
     hide,
     get open() { return open; },
   };

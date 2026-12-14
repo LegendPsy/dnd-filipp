@@ -99,7 +99,7 @@ export function rollSheet(ctx, spec) {
       if (spec.foot) box.append(el('p', 'drawer-foot', spec.foot));
       spec.more?.(box);
       // подсказка правила (идея 2): что такое преимущество и помеха, проверка и спасбросок
-      if (spec.mode) tipRow(ctx, box, ['adv', 'd20'], () => rollSheet(ctx, spec));
+      if (spec.mode) tipRow(ctx, box, ['adv', 'd20']);
     },
   });
 }
