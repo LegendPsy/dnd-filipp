@@ -14,7 +14,7 @@ import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, say, sayMarked, modeRow, heroPic } from './parts.js';
+import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
@@ -2635,7 +2635,7 @@ function readyNow(ctx) {
   return (ctx.hero.state?.act || []).find((/** @type {any} */ a) => a.id === 'ready' && a.src === 'basic') || null;
 }
 
-/** Нижняя строка: одна кнопка «Действия» — все общие действия боя, реакции и подготовка. */
+/** Нижняя строка: одна кнопка «Общие действия» — все общие действия боя, реакции и подготовка. */
 function footRow(ctx) {
   // «Действия» стоят под портретом (actsBtn, Алексей 2026-12-13), внизу — только «На меня наложили…»
   const row = el('div', 'row ft-foot');
@@ -2650,90 +2650,147 @@ function footRow(ctx) {
   return row;
 }
 
-/** Кнопка «Действия»: все общие действия боя в одной шторке. @param {any} ctx */
+/** Кнопка «Общие действия» (без значка: мечи — знак монеты хода): все общие действия боя в одной шторке. @param {any} ctx */
 function actsBtn(ctx) {
   const b = btn('ft-basic has-ic', () => basicSheet(ctx));
   const sign = costSign('action');
   if (sign) b.append(sign);
-  b.append(lineIcon('tab-fight', 'ft-basic-ic'));
   const t = el('span', 'ft-basic-t');
   const rd = readyNow(ctx);
-  t.append(el('span', 'ft-basic-n', 'Действия'), el('span', 'ft-basic-h', rd ? `Подготовлено: ${rd.opts?.when || ''}` : 'Рывок, Отход, Захват, Подготовка и другие'));
+  t.append(el('span', 'ft-basic-n', 'Общие действия'), el('span', 'ft-basic-h', rd ? `Подготовлено: ${rd.opts?.when || ''}` : 'Рывок, Отход, Захват, Подготовка и другие'));
   b.append(t, el('span', 'ft-basic-more', 'все ›'));
   if (!costOpen(ctx, 'action') && !costOpen(ctx, 'reaction')) b.classList.add('is-spent');
   if (rd) b.classList.add('is-ready');
   return b;
 }
 
-/** Группы общих действий: по цене хода. Реакции наверху, когда ход чужой. */
-const BASIC_GROUPS = [
-  { k: 'action', n: 'Действием', ids: ['dash', 'disengage', 'dodge', 'help', 'hide', 'search', 'use-object', 'stabilize', 'ready', 'escape'] },
-  { k: 'attack', n: 'Вместо одной атаки', ids: ['grapple', 'shove'] },
-  { k: 'free', n: 'Без траты действия', ids: ['cover-half', 'cover-three'] },
+/** Группы общих действий по смыслу — чего хочется (Алексей 2026-12-14, вариант В); цена хода — цветом рамки плитки.
+ * Реакции наверху, когда ход чужой. Плитки по 3 в ряд; группы делят ряд по числу плиток. */
+const BASIC_MEANING = [
+  { k: 'guard', n: 'Защититься', ids: ['dodge', 'cover-half', 'cover-three'] },
+  { k: 'move', n: 'Двигаться', ids: ['dash', 'disengage'] },
+  { k: 'wait', n: 'Ждать', ids: ['ready'] },
+  { k: 'wrestle', n: 'Бороться', ids: ['grapple', 'shove', 'escape'] },
   { k: 'reaction', n: 'Реакцией', ids: ['opportunity'] },
+  { k: 'aid', n: 'Помочь', ids: ['help', 'stabilize'] },
+  { k: 'item', n: 'Предмет', ids: ['use-object'] },
+  { k: 'look', n: 'Спрятаться и искать', ids: ['hide', 'search'] },
 ];
+/** Цена плитки: цвет края. @type {Record<string,string>} */
+const BASIC_COST = { grapple: 'attack', shove: 'attack', 'cover-half': 'free', 'cover-three': 'free', opportunity: 'reaction' };
+/** Слова цены в описании. @type {Record<string,string>} */
+const BASIC_COST_WORDS = { action: 'тратит действие', attack: 'вместо одной атаки действия «Атака»', free: 'ничего не тратит', reaction: 'тратит реакцию' };
 
 /** Что сделать по подготовке словами. @type {Record<string,string>} */
 const READY_WHAT = { attack: 'Атака', spell: 'Заклинание', move: 'Перемещение', other: 'Другое' };
 
 /**
- * Шторка «Действия»: все общие действия боя списком по цене хода. Нажатие на строку раскрывает, что это,
- * и кнопку «Сделать»; провоцированная атака — выбор рукопашной атаки, подготовка — условие и что сделать.
- * Подготовленное, которое ждёт условия, — первым, с кнопкой «Сработало».
+ * Шторка «Общие действия»: все общие действия боя плитками, без прокрутки. Нажатие на плитку открывает,
+ * что это, и кнопку «Сделать» на месте плиток («‹ Все действия» — назад). Провоцированная атака — выбор
+ * рукопашной атаки, подготовка — условие и что сделать. Подготовленное, которое ждёт условия, — первым.
  * @param {any} ctx @param {string} [note] @param {string} [open] раскрытое действие
  */
 export function basicSheet(ctx, note, open) {
   const ts = turnState(ctx);
-  const groups = ts && !ts.me ? [BASIC_GROUPS[3], ...BASIC_GROUPS.slice(0, 3)] : BASIC_GROUPS;
+  const theirs = !!ts && !ts.me;
+  const a0 = open ? BASIC_ACTS.find((x) => x.id === open) : null;
+  if (a0) {
+    // страница описания ложится поверх плиток: «Назад» шторки возвращает к ним (drawer.push)
+    ctx.drawer.push({
+      title: a0.n, sub: BASIC_COST_WORDS[BASIC_COST[a0.id] || 'action'],
+      body: (box) => {
+        const wrap = el('div', 'ft-acts is-detail');
+        wrap.append(basicRow(ctx, a0, true));
+        box.append(wrap);
+      },
+    });
+    return;
+  }
+  let groups = BASIC_MEANING;
+  if (theirs) groups = [...groups.filter((g) => g.k === 'reaction'), ...groups.filter((g) => g.k !== 'reaction')];
+  const grappled = (ctx.sheet.cond || []).includes('grappled');
   ctx.drawer.show({
-    title: 'Действия', sub: ts && !ts.me ? 'сейчас чужой ход: реакции наверху' : 'нажмите, чтобы узнать, что это',
+    title: 'Общие действия',
+    sub: theirs ? 'сейчас чужой ход: реакции наверху' : '',
     body: (box) => {
-      if (note) box.append(el('p', 'ft-note', note));
+      const wrap = el('div', 'ft-acts');
+      wrap.append(costLegend());
+      if (note) wrap.append(el('p', 'ft-note', note));
       const rd = readyNow(ctx);
-      if (rd) box.append(readyCard(ctx, rd));
+      if (rd) wrap.append(readyCard(ctx, rd));
+      const grid = el('div', 'ft-bgroups');
       for (const g of groups) {
+        const ids = g.ids.filter((id) => id !== 'escape' || grappled);
+        if (!ids.length) continue;
         const sec = el('div', 'ft-bgroup');
         sec.dataset.group = g.k;
+        sec.style.setProperty('--n', String(ids.length));
         const h = el('div', 'ft-bgroup-h');
-        const sign = costSign(g.k);
-        if (sign) h.append(sign);
         h.append(el('span', '', g.n));
-        sec.append(h);
-        for (const id of g.ids) {
+        const tiles = el('div', 'ft-btiles');
+        for (const id of ids) {
           const a = BASIC_ACTS.find((x) => x.id === id);
-          if (!a) continue;
-          if (id === 'escape' && !(ctx.sheet.cond || []).includes('grappled')) continue;
-          sec.append(basicRow(ctx, a, open === id));
+          if (a) tiles.append(basicTile(ctx, a));
         }
-        box.append(sec);
+        sec.append(h, tiles);
+        grid.append(sec);
       }
+      wrap.append(grid);
+      box.append(wrap);
+      // длинное слово («Провоцированная») не влезло в плитку — все имена чуть меньше, одним размером
+      fitLabels(grid, '.ft-bact-t b', '--bt-fit', (n) => {
+        const h = /** @type {HTMLElement} */ (n.closest('.ft-bact-h'));
+        const cs = getComputedStyle(h);
+        return h.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      });
     },
   });
 }
 
-/** Строка действия: имя и короткое «зачем»; раскрывается описанием и кнопкой. @param {any} ctx @param {any} a @param {boolean} on */
+/** Строка-подсказка: какая рамка что тратит. */
+function costLegend() {
+  const row = el('div', 'ft-legend');
+  for (const [k, n] of [['action', 'действие'], ['reaction', 'реакция'], ['free', 'бесплатно']]) {
+    const s = el('span', 'ft-legend-i');
+    s.dataset.cost = k;
+    s.textContent = n;
+    row.append(s);
+  }
+  return row;
+}
+
+/** Плитка общего действия: значок и имя; нажатие — описание. @param {any} ctx @param {any} a */
+function basicTile(ctx, a) {
+  const cost = BASIC_COST[a.id] || 'action';
+  const card = el('div', 'ft-bact');
+  card.dataset.basic = a.id;
+  card.dataset.cost = cost;
+  const head = btn('ft-bact-h', () => basicSheet(ctx, undefined, a.id));
+  head.setAttribute('aria-expanded', 'false');
+  const t = el('span', 'ft-bact-t');
+  t.append(el('b', '', a.n));
+  const c = cost === 'attack' ? 'action' : cost;
+  const sign = costSign(c);
+  if (sign) head.append(sign);
+  head.append(lineIcon(`act-${a.id}`, 'ft-bact-ic'), t);
+  if ((c === 'action' || c === 'reaction') && !costOpen(ctx, c)) card.classList.add('is-spent');
+  card.append(head);
+  return card;
+}
+
+/** Раскрытое действие: описание и кнопка. @param {any} ctx @param {any} a @param {boolean} on */
 function basicRow(ctx, a, on) {
   const card = el('div', 'ft-bact');
   card.dataset.basic = a.id;
-  const head = btn('ft-bact-h', () => {
-    const was = card.classList.contains('is-open');
-    for (const x of /** @type {NodeListOf<HTMLElement>} */ (card.parentElement?.parentElement?.querySelectorAll('.ft-bact.is-open') || [])) {
-      x.classList.remove('is-open');
-      x.querySelector('.ft-bact-h')?.setAttribute('aria-expanded', 'false');
-    }
-    card.classList.toggle('is-open', !was);
-    head.setAttribute('aria-expanded', String(!was));
-    if (!was) requestAnimationFrame(() => card.scrollIntoView?.({ block: 'nearest' }));
-  });
-  head.setAttribute('aria-expanded', String(on));
-  const t = el('span', 'ft-bact-t');
-  t.append(el('b', '', a.n), el('span', '', BASIC_SHORT[a.id] || ''));
-  head.append(lineIcon(`act-${a.id}`, 'ft-bact-ic'), t, el('span', 'ft-bact-arrow', '›'));
+  card.dataset.cost = BASIC_COST[a.id] || 'action';
   const body = el('div', 'ft-bact-b');
-  body.append(el('p', 'drawer-text', BASIC_TEXT[a.id] || a.note || ''));
+  const top = el('div', 'ft-bact-top');
+  top.append(lineIcon(`act-${a.id}`, 'ft-bact-ic'), el('p', 'drawer-text', BASIC_TEXT[a.id] || a.note || ''));
+  body.append(top);
   const out = el('div', 'ft-note');
   if (a.id === 'opportunity') oppBody(ctx, body, out);
   else if (a.id === 'ready') readyBody(ctx, body, out);
+  else if (BASIC_ROLLS[a.id]) basicRolls(ctx, a, body, out);
   else {
     const send = (/** @type {any} */ c) => {
       const r = ctx.play(c);
@@ -2746,33 +2803,104 @@ function basicRow(ctx, a, on) {
       basicSheet(ctx, basicDone(a, r));
     };
     const go = btn('go', () => send({ t: 'use', act: a.id }));
-    go.textContent = 'Сделать';
+    go.textContent = BASIC_GO[a.id] || a.n;
     body.append(go);
+    // предмет выбирается в сумке: зелья, свитки и вещи с кнопкой тратят свою цену сами
+    if (a.id === 'use-object') {
+      const bag = btn('go go-2', () => { ctx.drawer.hide(); ctx.go('bag'); });
+      bag.textContent = 'Открыть сумку';
+      body.append(bag);
+    }
   }
   body.append(out);
   if (on) card.classList.add('is-open');
-  card.append(head, body);
+  card.append(body);
   return card;
 }
 
-/** Коротко, зачем действие (строка под именем). @type {Record<string,string>} */
-const BASIC_SHORT = {
-  dash: 'пройти ещё столько же',
-  disengage: 'уйти, не провоцируя атак',
-  dodge: 'атаки по вам с помехой',
-  help: 'союзнику преимущество',
-  hide: 'спрятаться: Скрытность',
-  search: 'искать: Восприятие или Анализ',
-  'use-object': 'достать или применить предмет',
-  stabilize: 'Медицина Сл 10 у того, кто с 0 хитов',
-  ready: 'сделать позже, когда что-то случится',
-  escape: 'вырваться из захвата',
-  grapple: 'схватить: скорость цели 0',
-  shove: 'сбить с ног или оттолкнуть',
-  'cover-half': '+2 к КД и спасброскам Ловкости',
-  'cover-three': '+5 к КД и спасброскам Ловкости',
-  opportunity: 'враг уходит от вас: удар вдогонку',
+/** Надпись кнопки — что именно случится (Алексей 2026-12-14: «Сделать», которое ничего не делает, — бред). @type {Record<string,string>} */
+const BASIC_GO = {
+  dash: 'Рывок: скорость вдвое на этот ход',
+  disengage: 'Отойти без провоцированных атак',
+  dodge: 'Уклоняться до начала своего хода',
+  help: 'Помочь: тратит действие',
+  'use-object': 'Потратить действие на предмет',
+  'cover-half': 'Встать за укрытие: +2 к КД',
+  'cover-three': 'Встать за укрытие: +5 к КД',
 };
+
+/** Действия, которые на деле — бросок: кнопка сразу бросает нужный навык (и тратит цену действия). */
+const BASIC_ROLLS = /** @type {Record<string, {skills: string[], dc?: number, contest?: boolean}>} */ ({
+  search: { skills: ['perception', 'investigation'] },
+  hide: { skills: ['stealth'] },
+  stabilize: { skills: ['medicine'], dc: 10 },
+  grapple: { skills: ['athletics'], contest: true },
+  shove: { skills: ['athletics'], contest: true },
+  escape: { skills: ['athletics', 'acrobatics'] },
+});
+
+/**
+ * Кнопки бросков прямо в описании: «Восприятие +5», «Анализ +3». Нажатие тратит цену действия и бросает
+ * через лоток (захват, толчок, высвобождение бросает само ядро). Итог — в строке кнопки, под ним — что дальше.
+ * @param {any} ctx @param {any} a @param {HTMLElement} body @param {HTMLElement} out
+ */
+function basicRolls(ctx, a, body, out) {
+  const spec = BASIC_ROLLS[a.id];
+  const list = el('div', 'rolls ft-brolls');
+  const foot = el('div', 'rr-box');
+  const sk = formNow(ctx) && ctx.sheet.form?.skills ? ctx.sheet.form.skills : ctx.sheet.skills;
+  for (const id of spec.skills) {
+    const k = sk?.[id] || { v: 0, prof: 0 };
+    const name = /** @type {any} */ (SKILLS)[id]?.n || id;
+    const res = el('span', 'roll-out');
+    const b = btn('roll', () => {
+      out.replaceChildren();
+      /** @param {any} r */
+      const shown = (r) => {
+        if (r.no) {
+          if (r.no.need) { askNeed(ctx, out, r.no, cmd, (c2) => { const r2 = ctx.play(c2); if (!r2.no) { ctx.redraw(); shown(r2); } else noLine(ctx, out, r2.no, () => basicSheet(ctx, undefined, a.id)); }); return; }
+          noLine(ctx, out, r.no, () => basicSheet(ctx, undefined, a.id));
+          return;
+        }
+        const ev = (r.events || []).find((/** @type {any} */ e) => e.t === 'roll');
+        if (!ev) return;
+        res.replaceChildren(el('b', 'roll-total', String(ev.total)));
+        b.classList.add('is-rolled');
+        out.textContent = rollAfter(a, r, ev);
+        rerollOffer(ctx, foot, ev.id, 'fail-check');
+      };
+      // захват, толчок и высвобождение бросает ядро в самом действии; остальное — цена действия, потом проверка
+      /** @type {any} */
+      let cmd = { t: 'use', act: a.id, ...(a.id === 'escape' ? { opts: { skill: id } } : {}) };
+      if (spec.contest || a.id === 'escape') {
+        const r = ctx.play(cmd);
+        if (!r.no) ctx.redraw();
+        shown(r);
+        return;
+      }
+      const used = ctx.play(cmd);
+      if (used.no) { shown(used); return; }
+      cmd = { t: 'roll.check', ab: /** @type {any} */ (SKILLS)[id]?.ab, skill: id, ...(ctx.adv ? { adv: ctx.adv } : {}) };
+      const r = ctx.play(cmd, (r2) => shown(r2));
+      ctx.redraw();
+      shown(r);
+    });
+    b.dataset.skill = id;
+    const n = el('span', 'roll-n');
+    n.append(el('i', 'prof prof-' + String(k.prof || 0).replace('.', '_')), name);
+    b.append(n, el('b', 'roll-v', signed(k.v || 0)), res);
+    list.append(b);
+  }
+  body.append(list, foot);
+}
+
+/** Что дальше после броска действия. @param {any} a @param {any} r @param {any} ev */
+function rollAfter(a, r, ev) {
+  if (a.id === 'grapple' || a.id === 'shove' || a.id === 'escape') return basicDone(a, r);
+  if (a.id === 'stabilize') return ev.total >= 10 ? 'Успех: существо стабилизировано, больше не бросает спасброски от смерти.' : 'Меньше 10: не вышло. Можно попробовать снова следующим действием.';
+  if (a.id === 'hide') return 'Назовите итог мастеру: он сравнит с внимательностью врагов.';
+  return 'Назовите итог мастеру: он скажет, что вы нашли.';
+}
 
 /** Что вышло после «Сделать». @param {any} a @param {any} r */
 function basicDone(a, r) {
@@ -2783,8 +2911,7 @@ function basicDone(a, r) {
     return `${what}: Атлетика ${ct.total}.${ct.won === true ? (ct.kind === 'grapple' ? ' Цель схвачена: её скорость 0, пока держите.' : ct.how === 'prone' ? ' Цель сбита с ног.' : ' Цель отлетела на 5 футов.') : ct.won === false ? ' Не вышло.' : ' Цель бросает Атлетику или Акробатику: у вас больше — вышло, ничья — нет.'}`;
   }
   if (esc) return `Высвободиться: выпало ${esc.total}.${esc.won === true ? ' Вы свободны.' : esc.won === false ? ' Захват держится.' : ` ${esc.n || ''}`}`;
-  const tail = { hide: ' Бросьте Скрытность на «Персонаже» (Ловкость).', search: ' Бросьте Восприятие или Анализ на «Персонаже».', stabilize: ' Бросьте Медицину на «Персонаже» (Мудрость): 10 и больше — стабилизировано.' };
-  return `${a.n}: готово.${/** @type {any} */ (tail)[a.id] || ''}`;
+  return `${a.n}: готово.`;
 }
 
 /** Атаки, которыми можно ударить реакцией: рукопашные (провоцированная) или любые оружием (подготовленная). @param {any} ctx @param {boolean} melee */

@@ -33,7 +33,7 @@ export const scag = [
         gold: '10 gp', feats: [feat('watchers-eye', 'Намётанный глаз', TALK)],
     },
     {
-        ...b, id: 'city-watch-investigator', n: 'Сыщик', en: 'Investigator (City Watch)', note: 'Разновидность городского стражника: навык Расследование вместо Атлетики',
+        ...b, id: 'city-watch-investigator', n: 'Сыщик', en: 'Investigator (City Watch)', note: 'Разновидность городского стражника: навык Анализ вместо Атлетики',
         skills: ['investigation', 'insight'], choose: [langAny('city-watch-investigator-langs', 2)],
         equip: [named('Униформа вашего подразделения со знаками отличия'), named('Рожок, которым можно позвать на помощь'), { id: 'manacles' }, { id: 'pouch' }],
         gold: '10 gp', feats: [feat('watchers-eye-investigator', 'Намётанный глаз', TALK)],

@@ -52,7 +52,7 @@ test('Действия: подготовить заклинание, выпус�
   await page.goto(url);
   await waitReady(page);
   await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
-  assert.match(String(await page.textContent('.ft-basic-n')), /^Действия$/);
+  assert.match(String(await page.textContent('.ft-basic-n')), /^Общие действия$/);
 
   // бой, мой ход
   await page.tap('.tab[data-tab=\"fight\"]'); // уже на «Бое»: повторное нажатие включает бой и ход
@@ -103,20 +103,59 @@ test('Действия: подготовить заклинание, выпус�
 });
 
 for (const phone of PHONES) {
-  test(`Действия: ${phone.name} — шторка без прокрутки вбок, каждая строка нажимается`, async () => {
+  test(`Общие действия: ${phone.name} — всё без прокрутки, каждая плитка нажимается`, async () => {
     const ctx = await browser.newContext(phone.options);
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     await page.goto(url);
     await waitReady(page);
+    // на кнопке нет значка (мечи — знак монеты хода), имя «Общие действия»
+    assert.equal(await page.locator('.ft-under .ft-basic svg').count(), 0);
+    assert.equal(String(await page.textContent('.ft-under .ft-basic-n')), 'Общие действия');
     await page.tap('.ft-basic');
+    await page.waitForSelector('.drawer .ft-bgroups[data-fit="1"]', { state: 'attached' });
+    await page.waitForTimeout(400);
     assert.equal(await sideways(page), false);
-    for (const id of ['dash', 'grapple', 'cover-half', 'opportunity', 'ready']) {
+    // все плитки видны целиком без прокрутки, даже на iPhone SE (Алексей 2026-12-14)
+    const fit = await page.evaluate(() => { const b = /** @type {HTMLElement} */ (document.querySelector('.drawer-body')); return b.scrollHeight - b.clientHeight; });
+    assert.ok(fit <= 1, `шторка прокручивается на ${fit} точек`);
+    const vh = page.viewportSize()?.height || 0;
+    for (const id of ['dash', 'grapple', 'cover-half', 'opportunity', 'ready', 'search']) {
       const h = page.locator(`.drawer .ft-bact[data-basic="${id}"] .ft-bact-h`);
       const box = await h.boundingBox();
-      assert.ok(box && box.height >= 44, `${id}: строка не ниже 44 точек`);
+      assert.ok(box && box.height >= 44, `${id}: плитка не ниже 44 точек`);
+      assert.ok(box && box.y + box.height <= vh, `${id}: плитка на экране`);
     }
+    // текст плитки не вылезает за рамку
+    const over = await page.evaluate(() => [...document.querySelectorAll('.drawer .ft-bact-h')].filter((b) => { const r = b.getBoundingClientRect(); const q = /** @type {HTMLElement} */ (b.querySelector('b')).getBoundingClientRect(); return q.right > r.right + 0.5 || q.left < r.left - 0.5; }).length);
+    assert.equal(over, 0);
+    await page.screenshot({ path: join(OUT_DIR, `actions-tiles-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
   });
 }
+
+// «Сделать», которое ничего не делает, — бред (Алексей 2026-12-14): Поиск, Засада, Первая помощь, Захват, Толчок —
+// кнопки бросков прямо в описании; нажатие тратит действие и бросает нужный навык, итог виден в строке.
+test('Общие действия: в описании Поиска и Засады — кнопки бросков навыков, бросок идёт', async () => {
+  const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
+  const ctx = await browser.newContext(phone.options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url);
+  await waitReady(page);
+  await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
+  await page.tap('.ft-basic');
+  await page.tap('.drawer .ft-bact[data-basic="search"] .ft-bact-h');
+  assert.deepEqual(await page.locator('.drawer .ft-brolls .roll').evaluateAll((l) => l.map((e) => /** @type {HTMLElement} */ (e).dataset.skill)), ['perception', 'investigation']);
+  assert.equal(await page.locator('.drawer .ft-bact .go', { hasText: /^Сделать$/ }).count(), 0, 'пустого «Сделать» нет');
+  await page.tap('.drawer .ft-brolls .roll[data-skill="perception"]');
+  assert.match(String(await page.textContent('.drawer .ft-brolls .roll[data-skill="perception"] .roll-total')), /^\d+$/);
+  assert.match(String(await page.textContent('.drawer .ft-bact > .ft-bact-b > .ft-note')), /мастеру/);
+  await page.tap('.drawer .drawer-back');
+  await page.tap('.drawer .ft-bact[data-basic="stabilize"] .ft-bact-h');
+  await page.tap('.drawer .ft-brolls .roll[data-skill="medicine"]');
+  assert.match(String(await page.textContent('.drawer .ft-bact > .ft-bact-b > .ft-note')), /стабилизировано|Меньше 10/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

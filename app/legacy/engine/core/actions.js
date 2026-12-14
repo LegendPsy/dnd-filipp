@@ -1410,7 +1410,7 @@ export function readyGo(c) {
     var _b, _c, _e, _f;
     const a = readyAct(c);
     if (!a)
-        c.no('none', 'Подготовленного действия нет. Подготовь его в свой ход: «Действия» → «Подготовка»');
+        c.no('none', 'Подготовленного действия нет. Подготовь его в свой ход: «Общие действия» → «Подготовка»');
     if (((_b = a.opts) === null || _b === void 0 ? void 0 : _b.k) === 'spell')
         c.no('bad', 'Подготовлено заклинание: выпусти его кнопкой «Выпустить»');
     if (((_c = a.opts) === null || _c === void 0 ? void 0 : _c.k) === 'attack')
@@ -1429,7 +1429,7 @@ function castHeld(c, cmd) {
     if (!rec)
         c.no('unknown', 'Такого заклинания нет в правилах');
     if (!a || ((_b = a.opts) === null || _b === void 0 ? void 0 : _b.k) !== 'spell' || a.opts.spell !== rec.id)
-        c.no('no-ready', `«${rec.n}» не подготовлено. Подготовь его в свой ход: «Действия» → «Подготовка»`);
+        c.no('no-ready', `«${rec.n}» не подготовлено. Подготовь его в свой ход: «Общие действия» → «Подготовка»`);
     if (cmd.ready !== undefined || cmd.slot !== undefined || (cmd.meta || []).length)
         c.no('bad', 'Подготовленное заклинание выпускают как есть: ячейка уже потрачена');
     alive(c);
@@ -1491,7 +1491,7 @@ export function attack(c, cmd) {
                 c.no('opp-melee', 'Провоцированная атака только рукопашная: выбери оружие ближнего боя или удар без оружия');
             const held = cmd.ready ? readyAct(c) : null;
             if (cmd.ready && ((_f = held === null || held === void 0 ? void 0 : held.opts) === null || _f === void 0 ? void 0 : _f.k) !== 'attack')
-                c.no('no-ready', 'Подготовленной атаки нет. Подготовь её действием в свой ход: «Действия» → «Подготовка»');
+                c.no('no-ready', 'Подготовленной атаки нет. Подготовь её действием в свой ход: «Общие действия» → «Подготовка»');
             if (c.fight)
                 c.spend('reaction');
             if (held)
