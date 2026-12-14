@@ -77,3 +77,8 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 /* НЕ ТРАТИТ ХОД (Алексей 2026-12-14, выбран «без знака»): пустого кружка нет, обычная бесцветная рамка —
    раз цвет рамки и есть цена хода, бесцветная значит «ход не тратит» (двойную отверг: заговоров много) */
 .mg-act > .cost-free { display: none !important; }
+/* ЦЕНА В ЗАПАСЕ ЗНАКАМИ (Алексей 2026-12-14): «тратит 2 единицы» — две звёздочки того же вида, что у героя */
+.rs-cost { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; vertical-align: -1px; flex: none; }
+.rs-cost .pip { width: 9px; height: 9px; display: inline-block; }
+.rs-cost[data-per]::after { content: attr(data-per); font: 600 11px/1 var(--f-text); color: var(--c-ink-soft); margin-left: 3px; white-space: nowrap; }
+.mg-chip .rs-cost { margin-left: auto; }
