@@ -748,6 +748,59 @@ button.mk-cnd {
 .ft-bact-b .drawer-text { margin-top: 0; }
 .ft-bact-b .go { margin-top: 10px; }
 .ft-bact-b .ft-input { width: 100%; margin-top: 6px; font: 400 16px/1.2 var(--f-text); }
+/* «Общие действия» (Алексей 2026-12-14): всё плитками без прокрутки даже на iPhone SE; цена хода — цветом края
+   плитки (действие золото, вместо атаки золото пунктиром, реакция синий, бесплатно серый); нажатие — описание на месте плиток. */
+.drawer:has(.ft-acts) { max-height: calc(100% - var(--safe-t, 0px) - 10px); }
+.drawer-body:has(> .ft-acts) { overflow-x: hidden; }
+.ft-acts { --ca: var(--c-gem, #f3d9a4); --cr: #8fc3ea; --cf: rgba(239, 230, 212, .35); --gap-t: 6px; }
+.ft-acts .ft-bgroups { display: flex; flex-wrap: wrap; column-gap: var(--gap-t); row-gap: 2px; }
+.ft-acts .ft-bgroup { margin: 0; flex: 1 1 100%; min-width: 0; }
+.ft-acts .ft-bgroup-h { margin: 6px 0 4px; font-size: 11px; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft-acts .ft-btiles { display: grid; gap: var(--gap-t); grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); }
+.ft-acts .ft-bact { border: 0; }
+.ft-acts .ft-bact[data-cost] > .ft-bact-h { --edge: var(--ca); }
+.ft-acts .ft-bact[data-cost="reaction"] > .ft-bact-h { --edge: var(--cr); }
+.ft-acts .ft-bact[data-cost="free"] > .ft-bact-h { --edge: var(--cf); }
+.ft-acts .ft-bact-h { position: relative; width: 100%; height: 100%; min-height: 58px; display: grid; justify-items: center; align-content: center; gap: 3px;
+  padding: 6px 3px 5px 6px; text-align: center; border-radius: 10px; background: var(--card-bg); border: var(--frame); box-shadow: inset 3px 0 0 var(--edge); }
+.ft-acts .ft-bact[data-cost="attack"] > .ft-bact-h { box-shadow: none; }
+.ft-acts .ft-bact[data-cost="attack"] > .ft-bact-h::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 10px 0 0 10px;
+  background: repeating-linear-gradient(var(--ca) 0 5px, transparent 5px 9px); }
+.ft-acts .ft-bact-ic { width: 22px; height: 22px; }
+.ft-acts .ft-bact-t { flex: none; justify-items: center; gap: 1px; }
+.ft-acts .ft-bact-t b { font: 600 13px/1.15 var(--f-text); hyphens: manual; }
+.ft-acts .ft-bact.is-long .ft-bact-t b { font-size: min(13px, 3.05vw); letter-spacing: -.01em; }
+.ft-acts .ft-bact-t span { font: 400 11px/1.2 var(--f-text); }
+.ft-acts .ft-bact.is-spent { opacity: .45; }
+/* А: по цене хода, три в ряд; маленькие группы встают рядом в одну строку */
+.ft-acts[data-view="a"] .ft-bgroup:is([data-group="attack"], [data-group="reaction"]) { flex: var(--n) 1 0; }
+.ft-acts[data-view="a"] .ft-bgroup:is([data-group="attack"], [data-group="reaction"]) .ft-btiles { --cols: var(--n); }
+.ft-acts[data-view="a"] .ft-bgroup[data-group="free"] .ft-btiles { --cols: 2; }
+/* Б: списком в две колонки, значок слева, под именем «зачем» */
+.ft-acts[data-view="b"] .ft-btiles { --cols: 2; }
+.ft-acts[data-view="b"] .ft-bact-h { display: flex; justify-items: start; align-items: center; text-align: left; gap: 7px; min-height: 46px; padding: 4px 5px 4px 8px; }
+.ft-acts[data-view="b"] .ft-bact-t span { font-size: 10.5px; line-height: 1.15; }
+.ft-acts[data-view="b"] .ft-bact-t { flex: 1; justify-items: start; }
+.ft-acts[data-view="b"] .ft-bact-t span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* В: по смыслу; группы делят ряды по числу плиток (3 плитки в ряду) */
+.ft-acts[data-view="c"] .ft-bgroup { flex: 0 0 calc((100% - 2 * var(--gap-t)) * var(--n) / 3 + (var(--n) - 1) * var(--gap-t)); }
+.ft-acts[data-view="c"] .ft-btiles { --cols: var(--n); }
+.ft-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 2px; font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.ft-legend-i { display: inline-flex; align-items: center; gap: 5px; }
+.ft-legend-i::before { content: ''; width: 3px; height: 13px; border-radius: 1px; background: var(--ca); }
+.ft-legend-i[data-cost="reaction"]::before { background: var(--cr); }
+.ft-legend-i[data-cost="free"]::before { background: var(--cf); }
+.ft-legend-i[data-cost="attack"]::before { background: repeating-linear-gradient(var(--ca) 0 3px, transparent 3px 5px); }
+/* раскрытое действие: на месте плиток */
+.ft-acts-back { appearance: none; background: none; border: 0; padding: 4px 0 8px; font: 500 14px/1 var(--f-text); color: var(--c-accent); }
+.ft-acts.is-detail .ft-bact-b { display: block; }
+.ft-bact-top { display: flex; gap: 10px; align-items: flex-start; }
+.ft-bact-top .ft-bact-ic { width: 28px; height: 28px; margin-top: 1px; }
+@media (max-height: 700px) {
+  .ft-acts .ft-bact-h { min-height: 52px; padding-top: 4px; padding-bottom: 4px; gap: 2px; }
+  .ft-acts[data-view="b"] .ft-bact-h { min-height: 42px; }
+  .ft-acts .ft-bgroup-h { margin: 4px 0 3px; }
+}
 /* подготовленное ждёт условия: первым в шторке */
 .ft-ready { display: grid; gap: 4px; padding: 10px 12px; margin: 4px 0 8px; border: 1px solid var(--c-accent); border-radius: var(--r, 10px); background: var(--cond-on-bg); }
 .ft-ready b { font: 600 16px/1.2 var(--f-text); color: var(--c-ink); }
