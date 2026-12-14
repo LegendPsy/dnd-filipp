@@ -10,6 +10,7 @@ import { rollD20, rollDie, cryptoSource } from './dice.js';
 import { makeSubst } from './mods.js';
 import { breakConc, endAct } from './life.js';
 import { giftRec } from './gifts.js';
+import { otherRec } from './onme.js';
 export const LOG_MAX = 30;
 export class Refuse extends Error {
     constructor(code, n, more = {}) {
@@ -38,7 +39,7 @@ export function actRec(rules, a) {
     if (a.src === 'spell')
         return rules.spells.get(a.id);
     if (a.src === 'other')
-        return a.spell ? rules.spells.get(a.spell) : a.gift ? giftRec(a) : undefined;
+        return a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a) : undefined;
     if (a.src === 'basic')
         return D.BASIC_ACTS.find((x) => x.id === a.id);
     return (_a = rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a;
