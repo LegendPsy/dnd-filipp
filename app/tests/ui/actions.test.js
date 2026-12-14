@@ -151,7 +151,7 @@ test('Общие действия: в описании Поиска и Заса�
   await page.tap('.drawer .ft-brolls .roll[data-skill="perception"]');
   assert.match(String(await page.textContent('.drawer .ft-brolls .roll[data-skill="perception"] .roll-total')), /^\d+$/);
   assert.match(String(await page.textContent('.drawer .ft-bact > .ft-bact-b > .ft-note')), /мастеру/);
-  await page.tap('.drawer .ft-acts-back');
+  await page.tap('.drawer .drawer-back');
   await page.tap('.drawer .ft-bact[data-basic="stabilize"] .ft-bact-h');
   await page.tap('.drawer .ft-brolls .roll[data-skill="medicine"]');
   assert.match(String(await page.textContent('.drawer .ft-bact > .ft-bact-b > .ft-note')), /стабилизировано|Меньше 10/);

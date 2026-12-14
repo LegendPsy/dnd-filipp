@@ -778,7 +778,6 @@ button.mk-cnd {
 .ft-legend-i[data-cost="reaction"] { border-color: var(--cr); }
 .ft-legend-i[data-cost="free"] { border: var(--frame); }
 /* раскрытое действие: на месте плиток */
-.ft-acts-back { appearance: none; background: none; border: 0; padding: 4px 0 8px; font: 500 14px/1 var(--f-text); color: var(--c-accent); }
 .ft-acts.is-detail .ft-bact-b { display: block; }
 .ft-bact-top { display: flex; gap: 10px; align-items: flex-start; }
 .ft-bact-top .ft-bact-ic { width: 28px; height: 28px; margin-top: 1px; }

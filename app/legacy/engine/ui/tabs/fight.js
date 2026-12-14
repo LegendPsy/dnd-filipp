@@ -2665,13 +2665,11 @@ export function basicSheet(ctx, note, open) {
     const theirs = !!ts && !ts.me;
     const a0 = open ? BASIC_ACTS.find((x) => x.id === open) : null;
     if (a0) {
-        ctx.drawer.show({
+        ctx.drawer.push({
             title: a0.n, sub: BASIC_COST_WORDS[BASIC_COST[a0.id] || 'action'],
             body: (box) => {
                 const wrap = el('div', 'ft-acts is-detail');
-                const back = btn('ft-acts-back', () => basicSheet(ctx));
-                back.textContent = '‹ Все действия';
-                wrap.append(back, basicRow(ctx, a0, true));
+                wrap.append(basicRow(ctx, a0, true));
                 box.append(wrap);
             },
         });
