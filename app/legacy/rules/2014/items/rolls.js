@@ -55,7 +55,7 @@ export const ITEM_ROLLS = {
     'lesser-hammock-of-worlds-b1': { roll: '1d8' },
     'well-of-many-worlds-b1': { roll: '1d8' },
     ...Object.fromEntries(['darkness', 'detect-thoughts', 'enlarge-reduce', 'faerie-fire', 'fireball', 'gust-of-wind', 'invisibility', 'lightning-bolt', 'slow', 'stinking-cloud']
-        .map((sp) => [`wand-of-wonder-cast-${sp}`, { cost: 'free', pay: [], dc: 15, if: 'act:wand-of-wonder-p1' }])),
+        .map((sp) => [`wand-of-wonder-cast-${sp}`, { cost: 'free', pay: undefined, dc: 15, if: 'act:wand-of-wonder-p1' }])),
     'wand-of-wonder-p1': {
         roll: '1d100', eff: { dur: '1 round' },
         table: [

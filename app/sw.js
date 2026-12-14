@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '004c3849555e';
+const VERSION = '905b512f4a2e';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -92,11 +92,11 @@ const FILES = {
  "engine/fx/status.js": "e85905c2064e54b1",
  "engine/shell/boot.js": "c2eb364834ef37e4",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "35350269bfe33120",
+ "engine/shell/loadmap.js": "832d439c7a6898f6",
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "9998967ced976345",
+ "engine/shell/version.js": "7745b91ddcd33703",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -266,7 +266,7 @@ const FILES = {
  "rules/2014/items/magic.js": "a491930b5f269de5",
  "rules/2014/items/more.js": "47b94684ac1706e7",
  "rules/2014/items/packs.js": "89cd304cb58a6c2a",
- "rules/2014/items/rolls.js": "9fa0700352e51b2d",
+ "rules/2014/items/rolls.js": "edd55876edc208d5",
  "rules/2014/items/special.js": "ff895644ab14f618",
  "rules/2014/items/tools.js": "6a434eb114195320",
  "rules/2014/items/treasure.js": "82c96cb88b9f19ce",

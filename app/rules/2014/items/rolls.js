@@ -73,7 +73,7 @@ export const ITEM_ROLLS = {
   // Палочка чудес: заряд и действие тратит «Случайное чудо»; выпало заклинание — его кнопка открывается на этот раунд,
   // бесплатно (отдельно заклинания палочки не выбрать: по правилам эффект только случайный)
   ...Object.fromEntries(['darkness', 'detect-thoughts', 'enlarge-reduce', 'faerie-fire', 'fireball', 'gust-of-wind', 'invisibility', 'lightning-bolt', 'slow', 'stinking-cloud']
-    .map((sp) => [`wand-of-wonder-cast-${sp}`, { cost: 'free', pay: [], dc: 15, if: 'act:wand-of-wonder-p1' }])),
+    .map((sp) => [`wand-of-wonder-cast-${sp}`, { cost: 'free', pay: undefined, dc: 15, if: 'act:wand-of-wonder-p1' }])),
   'wand-of-wonder-p1': {
     roll: '1d100', eff: { dur: '1 round' },
     table: [
