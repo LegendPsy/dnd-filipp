@@ -1,0 +1,50 @@
+// «?» на портрете объясняет открытый раздел (Алексей 2026-12-14), а не шапку:
+//  — на каждой видимой вкладке «?» открывает справку с названием этой вкладки;
+//  — у «Боя» своя справка «Как устроен бой»;
+//  — текст справки не вылезает по ширине на маленьком телефоне, ошибок страницы нет.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { HELP } from '../../engine/ui/tabs/help.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+
+before(async () => {
+  server = await startServer();
+  browser = await launch();
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+test('справка «?» по открытой вкладке', async () => {
+  for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+    const page = await (await browser.newContext({ viewport: vp, hasTouch: true })).newPage();
+    const errors = watchErrors(page);
+    await page.goto(server.appUrl + 'stand/sheet/?tab=char');
+    await waitReady(page);
+    const ids = await page.locator('.tabbar .tab:not([hidden])').evaluateAll((bs) => bs.map((b) => /** @type {HTMLElement} */ (b).dataset.tab));
+    assert.ok(ids.length >= 5, `вкладок видно: ${ids.join(', ')}`);
+    for (const id of ids) {
+      await page.click(`.tabbar .tab[data-tab="${id}"]`);
+      await page.waitForTimeout(150);
+      await page.click('.hero-top .ft-help');
+      const want = id === 'fight' ? 'Как устроен бой' : HELP[/** @type {string} */ (id)]?.title;
+      assert.ok(want, `для вкладки ${id} есть справка`);
+      await page.locator('.drawer-title', { hasText: want }).waitFor();
+      await page.waitForTimeout(300);
+      assert.notEqual(await page.locator('.drawer-title').first().textContent(), 'Шапка героя', `${id}: справка шапки вместо раздела`);
+      const over = await page.locator('.drawer').evaluate((d) => d.scrollWidth - d.clientWidth);
+      assert.ok(over <= 1, `${id} ${vp.width}: справка шире экрана на ${over}`);
+      if (vp.width === 390) await page.screenshot({ path: join(OUT_DIR, `tab-help-${id}.png`) });
+      await page.click('.drawer-close');
+      await page.waitForTimeout(350);
+    }
+    assert.deepEqual(errors, []);
+    await page.context().close();
+  }
+});
