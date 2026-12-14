@@ -998,18 +998,20 @@ function state(r, hero, rules, w) {
   let concActs = 0;
   for (const [j, a] of (s.act || []).entries()) {
     const p = `state.act[${j}]`;
-    if (!shape(r, p, a, ['id', 'src'], ['slot', 'left', 'conc', 'opts', 'spell', 'n', 'by', 'held', 'gift', 'die'])) continue;
+    if (!shape(r, p, a, ['id', 'src'], ['slot', 'left', 'conc', 'opts', 'spell', 'n', 'by', 'held', 'gift', 'die', 'num'])) continue;
     // эффект от другого (eff.add): заклинание из правил или название своими словами; концентрацию держит не герой
     if (a.src === 'other') {
       if (a.spell !== undefined && !rules.spells.has(a.spell)) r.add(p, `заклинания «${a.spell}» нет`);
       if (a.spell === undefined && !(typeof a.n === 'string' && a.n.trim())) r.add(p, 'эффект от другого: spell или n');
       if (a.conc) r.add(p, 'концентрацию эффекта от другого держит не герой: conc не ставится');
       if (a.gift !== undefined && !(a.gift in D.GIFTS)) r.add(`${p}.gift`, `дара «${a.gift}» нет (dict.GIFTS)`);
-      if (a.gift !== undefined && !D.GIFTS[a.gift]?.dice.includes(a.die)) r.add(`${p}.die`, 'кость дара: из dict.GIFTS');
-      if (a.gift === undefined && a.die !== undefined) r.add(`${p}.die`, 'кость только у дара (gift)');
+      const g = a.gift !== undefined ? /** @type {any} */ (D.GIFTS)[a.gift] : undefined;
+      if (g && (g.dice ? !g.dice.includes(a.die) : a.die !== undefined)) r.add(`${p}.die`, 'кость дара: из dict.GIFTS');
+      if (g && (g.nums ? !g.nums.includes(a.num) : a.num !== undefined)) r.add(`${p}.num`, 'число дара: из dict.GIFTS');
+      if (a.gift === undefined && (a.die !== undefined || a.num !== undefined)) r.add(`${p}.die`, 'кость и число только у дара (gift)');
       continue;
     }
-    for (const k of ['spell', 'n', 'by', 'held', 'gift', 'die']) if (a[k] !== undefined) r.add(`${p}.${k}`, "только у эффекта от другого (src 'other')");
+    for (const k of ['spell', 'n', 'by', 'held', 'gift', 'die', 'num']) if (a[k] !== undefined) r.add(`${p}.${k}`, "только у эффекта от другого (src 'other')");
     if (a.src === 'spell' && !rules.spells.has(a.id)) r.add(p, `заклинания «${a.id}» нет`);
     else if (a.src === 'act' && !acts.has(a.id)) r.add(p, `умения «${a.id}» у героя нет`);
     else if (a.src === 'item' && !rules.acts.has(a.id)) r.add(p, `действия вещи «${a.id}» нет`);
@@ -1034,7 +1036,7 @@ function state(r, hero, rules, w) {
       r.add('state.surge.rolls', 'одно или два выпавших на кости таблицы');
     }
   }
-  if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left'])) {
+  if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left', 'by'])) {
     if (!rules.creatures.has(s.form.id)) r.add('state.form', `существа «${s.form.id}» нет`);
     if (!acts.has(s.form.via) && !rules.spells.has(s.form.via)) r.add('state.form.via', `«${s.form.via}» — у героя нет такого умения или заклинания`);
     hpOk('state.form.hp', s.form.hp);

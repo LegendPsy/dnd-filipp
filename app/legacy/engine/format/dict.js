@@ -414,6 +414,7 @@ export const TAGS = {
     infusion: 'вливание изобретателя: вещь с ним — волшебная; одновременно не больше столбца «Вещи с вливанием»',
     tinkering: 'Магический мастеровой изобретателя: свойство крошечного предмета',
     chosen: 'существо, выбранное заклинанием',
+    'not-caster': 'любое существо, кроме того, кто наложил на вас заклинание (Вызов на дуэль)',
     blinded: 'ослепление', deafened: 'глухота', stunned: 'ошеломление',
     dying: 'существо с 0 хитов',
     slain: 'существо убито этим заклинанием (не конструкт и не нежить)',
@@ -570,7 +571,7 @@ export const COMMANDS = {
     'item.uncurse': { n: 'проклятие снято', f: { uid: 'str', how: 'str?' } },
     'item.put': { n: 'положить во вместилище или достать', f: { uid: 'str', into: 'str?' } },
     pin: { n: 'закрепить наверху листа', f: { k: 'str', id: 'str', on: 'bool' } },
-    'eff.add': { n: 'на героя наложили эффект', f: { spell: 'id?', gift: 'id?', die: 'int?', n: 'str?', by: 'str?', slot: 'int?', way: 'id?' } },
+    'eff.add': { n: 'на героя наложили эффект', f: { spell: 'id?', gift: 'id?', die: 'int?', n: 'str?', by: 'str?', slot: 'int?', way: 'id?', creature: 'id?', num: 'int?' } },
     'money.add': { n: 'деньги', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
     'form.enter': { n: 'принять облик', f: { creature: 'id', via: 'id' } },
     'form.leave': { n: 'вернуть свой облик', f: {} },
@@ -734,9 +735,4 @@ export const BASIC_ACTS = [
     { id: 'cover-half', n: 'Укрытие наполовину', cost: 'free', eff: { dur: 'special', mods: [{ k: 'ac', v: 2 }, { k: 'save.dex', v: 2 }] }, note: 'низкая стена, мебель, другое существо: +2 к КД и спасброскам Ловкости' },
     { id: 'cover-three', n: 'Укрытие на три четверти', cost: 'free', eff: { dur: 'special', mods: [{ k: 'ac', v: 5 }, { k: 'save.dex', v: 5 }] }, note: 'бойница, толстый ствол: +5 к КД и спасброскам Ловкости' },
 ];
-export const GIFTS = {
-    'bardic-inspiration': {
-        n: 'Вдохновение барда', dur: '10 min', dice: [6, 8, 10, 12], keys: ['atk.all', 'check.all', 'save.all'],
-        note: 'кость барда: один раз за 10 минут прибавить к проверке, атаке или спасброску',
-    },
-};
+export { GIFTS } from './gifts.js';

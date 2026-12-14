@@ -2328,7 +2328,7 @@ function enterForm(c, raw, view, id) {
  * Показатель опасности не выше уровня героя; вид существа — по заклинанию.
  * @param {Ctx} c @param {any} rec @param {string} [id]
  */
-function spellFormPick(c, rec, id) {
+export function spellFormPick(c, rec, id) {
   if (c.st.form) c.no('form', 'Герой уже в облике. Сначала верни свой облик', { go: 'form.leave' });
   const f = rec.form;
   const max = Number(c.num(f.cr, { kind: 'spell', id: rec.id })) || 0;
@@ -2345,7 +2345,7 @@ function spellFormPick(c, rec, id) {
 }
 
 /** @param {Ctx} c @param {any} rec @param {string} id */
-function spellFormEnter(c, rec, id) {
+export function spellFormEnter(c, rec, id) {
   const x = c.rules.creatures.get(id);
   const hp = x.hpAvg ?? Math.floor(average(x.hp, () => 0));
   c.st.form = { id, via: rec.id, hp: { cur: hp, temp: 0 } };

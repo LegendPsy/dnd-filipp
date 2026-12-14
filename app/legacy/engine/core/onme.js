@@ -1,0 +1,31 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/core/onme.js
+export function onMeEff(sp) {
+    var _a, _b;
+    const on = sp === null || sp === void 0 ? void 0 : sp.on;
+    if (on === null || on === void 0 ? void 0 : on.eff)
+        return { dur: (_b = (_a = sp.eff) === null || _a === void 0 ? void 0 : _a.dur) !== null && _b !== void 0 ? _b : sp.dur, ...(sp.conc ? { conc: true } : {}), ...on.eff };
+    if ((sp === null || sp === void 0 ? void 0 : sp.eff) && !sp.eff.foe && !(on === null || on === void 0 ? void 0 : on.keep))
+        return sp.eff;
+    return { dur: sp === null || sp === void 0 ? void 0 : sp.dur, ...((sp === null || sp === void 0 ? void 0 : sp.conc) ? { conc: true } : {}) };
+}
+export function otherRec(sp) {
+    return sp ? { ...sp, eff: onMeEff(sp) } : undefined;
+}
+export function onMeOk(sp) {
+    var _a;
+    if (!sp || ((_a = sp.on) === null || _a === void 0 ? void 0 : _a.skip))
+        return false;
+    if (sp.on)
+        return true;
+    if (sp.range === 'self')
+        return false;
+    return !!((sp.eff && !sp.eff.foe) || sp.form);
+}
+export function onMeSpells(rules) {
+    return [...rules.spells.values()].filter(onMeOk);
+}
+export function onMeNote(sp) {
+    var _a;
+    return ((_a = sp === null || sp === void 0 ? void 0 : sp.on) === null || _a === void 0 ? void 0 : _a.note) || (sp === null || sp === void 0 ? void 0 : sp.note) || '';
+}

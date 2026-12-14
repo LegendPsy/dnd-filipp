@@ -2,10 +2,11 @@
 // Исходник: engine/core/life.js
 import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
-import { addAct, wayOf } from './actions.js';
+import { addAct, wayOf, spellFormPick, spellFormEnter } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
-import { GIFTS } from './gifts.js';
+import { GIFTS, giftName } from './gifts.js';
+import { onMeOk, otherRec } from './onme.js';
 export function breakConc(c, why) {
     const st = c.st;
     if (!st.conc)
@@ -210,6 +211,14 @@ function hurt(c, n, crit, hit = {}) {
         return;
     }
     const over = n - before;
+    const ward = (st.act || []).find((a) => { var _a, _b; return a.src === 'other' && a.spell && ((_b = (_a = c.rules.spells.get(a.spell)) === null || _a === void 0 ? void 0 : _a.on) === null || _b === void 0 ? void 0 : _b.keep); });
+    if (ward) {
+        hp.cur = 1;
+        endAct(c, ward);
+        c.out.kept = ward.spell;
+        c.dirty();
+        return;
+    }
     if (over >= max) {
         hp.cur = 0;
         return die(c, 'massive');
@@ -582,27 +591,61 @@ export function endOn(c, trigger) {
 }
 const EFF_N_MAX = 60;
 export function effAdd(c, cmd) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g;
     if (cmd.gift !== undefined) {
-        const g = GIFTS[cmd.gift];
+        const g = (GIFTS)[cmd.gift];
         if (!g)
-            c.no('none', 'Такого дара нет. Впиши эффект своими словами');
-        if (!g.dice.includes(Number(cmd.die)))
-            c.no('need', 'Какая кость?', { need: { field: 'die', n: 'Кость', from: g.dice } });
+            c.no('none', 'Такого дара нет. Найди его по названию');
         const gby = cmd.by === undefined ? '' : String(cmd.by).trim();
         if (gby.length > EFF_N_MAX)
             c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
-        addAct(c, { id: `o-${cmd.gift}`, src: 'other', gift: cmd.gift, die: Number(cmd.die), n: `${g.n} (к${Number(cmd.die)})`, by: gby || undefined, left: g.dur });
+        if (g.go)
+            c.no('go', g.note, { go: g.go === 'temp' ? 'hp.temp' : 'hp.heal' });
+        if (g.cond) {
+            for (const x of g.cond)
+                condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: gby || g.n });
+            return;
+        }
+        if (g.dur === 'inst' && !g.mods && !g.dice && !g.nums)
+            c.no('info', g.note);
+        if (g.dice && !g.dice.includes(Number(cmd.die)))
+            c.no('need', 'Какая кость?', { need: { field: 'die', n: 'Кость', from: g.dice } });
+        if (g.nums && !g.nums.includes(Number(cmd.num)))
+            c.no('need', 'Какое число?', { need: { field: 'num', n: 'Число', from: g.nums } });
+        addAct(c, {
+            id: `o-${cmd.gift}`, src: 'other', gift: cmd.gift, n: giftName(g, cmd), by: gby || undefined,
+            ...(g.dice ? { die: Number(cmd.die) } : {}), ...(g.nums ? { num: Number(cmd.num) } : {}),
+            ...(g.dur && g.dur !== 'inst' ? { left: g.dur } : {}),
+        });
         return;
     }
-    const sp = cmd.spell !== undefined ? c.rules.spells.get(cmd.spell) : undefined;
-    if (cmd.spell !== undefined && !sp)
-        c.no('none', 'Такого заклинания нет в правилах. Впиши эффект своими словами');
+    const raw = cmd.spell !== undefined ? c.rules.spells.get(cmd.spell) : undefined;
+    if (cmd.spell !== undefined && !raw)
+        c.no('none', 'Такого заклинания нет в правилах. Найди его по названию');
+    if (raw && !onMeOk(raw))
+        c.no('self', `«${raw.n}» действует только на того, кто его наложил`);
+    if ((_a = raw === null || raw === void 0 ? void 0 : raw.on) === null || _a === void 0 ? void 0 : _a.go)
+        c.no('go', raw.on.note, { go: raw.on.go === 'cure' ? 'cond' : 'hp.heal' });
+    const n0 = cmd.by === undefined ? '' : String(cmd.by).trim();
+    if (n0.length > EFF_N_MAX)
+        c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
+    if ((_b = raw === null || raw === void 0 ? void 0 : raw.on) === null || _b === void 0 ? void 0 : _b.cond) {
+        for (const x of raw.on.cond)
+            condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: n0 || raw.n });
+        return;
+    }
+    if ((raw === null || raw === void 0 ? void 0 : raw.form) && raw.range !== 'self') {
+        spellFormPick(c, raw, cmd.creature);
+        spellFormEnter(c, raw, cmd.creature);
+        c.st.form.by = n0 || 'другой';
+        return;
+    }
+    const sp = otherRec(raw);
     const n = cmd.n === undefined ? '' : String(cmd.n).trim();
-    const by = cmd.by === undefined ? '' : String(cmd.by).trim();
+    const by = n0;
     if (!sp && !n)
-        c.no('bad', 'Выбери заклинание или впиши, что на тебя наложили');
-    if (n.length > EFF_N_MAX || by.length > EFF_N_MAX)
+        c.no('bad', 'Найди заклинание по названию');
+    if (n.length > EFF_N_MAX)
         c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
     const st = c.st;
     const others = (st.act || []).filter((a) => a.src === 'other');
@@ -616,13 +659,13 @@ export function effAdd(c, cmd) {
             k++;
         id = same ? same.id : `o${k}`;
     }
-    const way = ((_a = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _a === void 0 ? void 0 : _a.pick) ? wayOf(c, sp, cmd.way) : undefined;
-    const dur = sp ? ((_c = (_b = sp.eff) === null || _b === void 0 ? void 0 : _b.dur) !== null && _c !== void 0 ? _c : sp.dur) : undefined;
-    const left = dur === 'inst' && ((_d = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _d === void 0 ? void 0 : _d.once) ? 'roll' : dur && dur !== 'inst' && dur !== 'disp' ? dur : undefined;
+    const way = ((_c = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _c === void 0 ? void 0 : _c.pick) ? wayOf(c, sp, cmd.way) : undefined;
+    const dur = sp ? ((_e = (_d = sp.eff) === null || _d === void 0 ? void 0 : _d.dur) !== null && _e !== void 0 ? _e : sp.dur) : undefined;
+    const left = dur === 'inst' && ((_f = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _f === void 0 ? void 0 : _f.once) ? 'roll' : dur && dur !== 'inst' && dur !== 'disp' ? dur : undefined;
     addAct(c, {
         id, src: 'other', spell: sp === null || sp === void 0 ? void 0 : sp.id, n: sp ? undefined : n, by: by || undefined, left,
         slot: sp && Number.isInteger(cmd.slot) && cmd.slot > sp.lvl ? cmd.slot : undefined,
-        held: sp && (sp.conc || ((_e = sp.eff) === null || _e === void 0 ? void 0 : _e.conc)) ? true : undefined,
+        held: sp && (sp.conc || ((_g = sp.eff) === null || _g === void 0 ? void 0 : _g.conc)) ? true : undefined,
         ...(way ? { opts: { way } } : {}),
     });
 }
