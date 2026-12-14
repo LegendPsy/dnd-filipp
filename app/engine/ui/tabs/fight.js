@@ -751,8 +751,8 @@ function nowSheet(ctx, note) {
         const other = a.src === 'other' ? [wayN ? `выбрано: ${wayN}` : '', a.by ? `наложил ${a.by}` : 'наложил другой', a.held ? 'концентрацию держит он' : ''] : [];
         t.append(el('b', '', actName(ctx, a)), el('span', '', [...other, a.conc ? 'концентрация' : '', a.left ? `осталось ${spanWords(a.left)}` : '', foe ? `на цели «${foe}»` : ''].filter(Boolean).join(' · ')));
         // что это делает с вами — словами (то, что лист не считает сам, тоже видно)
-        if (a.src === 'other' && a.spell) {
-          const what = onMeNote(ctx.rules.spells.get(a.spell));
+        if (a.src === 'other' && (a.spell || a.gift)) {
+          const what = a.spell ? onMeNote(ctx.rules.spells.get(a.spell)) : /** @type {any} */ (GIFTS)[a.gift]?.note;
           if (what) t.append(el('small', 'ft-other-what', what));
         }
         const end = btn('ft-chip', () => {
@@ -831,6 +831,9 @@ function zoneRow(ctx, rec, again) {
 }
 
 /** Заклинания, которые чаще всего накладывают на союзника, — первыми в списке «На меня наложили». */
+/** Дары, которые видны без поиска. */
+const OFTEN_GIFTS = ['bardic-inspiration', 'aura-of-protection', 'help'];
+
 const OFTEN_ON_ME = ['bless', 'shield-of-faith', 'haste', 'aid', 'heroism', 'guidance', 'resistance', 'protection-from-evil-and-good', 'enhance-ability', 'longstrider', 'barkskin', 'mage-armor', 'warding-bond', 'bane', 'slow', 'beacon-of-hope', 'bestow-curse', 'hold-person', 'death-ward'];
 
 /** Подпись заклинания в списке: что это и сколько длится. @param {any} sp */
@@ -871,7 +874,7 @@ export function othersSheet(ctx, back) {
         const full = { t: 'eff.add', ...cmd, ...(by.value.trim() ? { by: by.value.trim() } : {}) };
         const r = ctx.play(full);
         // вариант на выбор (какая характеристика, какой зверь) — кнопками, нажатие повторяет
-        if (r.no?.need) { askNeed(ctx, out, r.no, full, (c2) => send({ ...cmd, ...(c2.way ? { way: c2.way } : {}), ...(c2.creature ? { creature: c2.creature } : {}), ...(c2.die ? { die: c2.die } : {}) })); return; }
+        if (r.no?.need) { askNeed(ctx, out, r.no, full, (c2) => send({ ...cmd, ...(c2.way ? { way: c2.way } : {}), ...(c2.creature ? { creature: c2.creature } : {}), ...(c2.die ? { die: c2.die } : {}), ...(c2.num ? { num: c2.num } : {}) })); return; }
         if (r.no) { out.textContent = r.no.n; return; }
         ctx.redraw();
         back();
@@ -891,11 +894,12 @@ export function othersSheet(ctx, back) {
       const draw = () => {
         list.replaceChildren();
         const q = fold(find.value.trim());
-        const gifts = Object.entries(GIFTS).filter(([, g]) => !q || fold(g.n).includes(q));
+        /** @type {[string, any][]} */
+        const gifts = Object.entries(GIFTS).filter(([id, g]) => (q ? fold(g.n).includes(q) || fold(g.who).includes(q) : OFTEN_GIFTS.includes(id)));
         const spells = q
           ? all.filter((sp) => fold(sp.n).includes(q) || fold(sp.en).includes(q)).sort((x, y) => Number(!fold(x.n).startsWith(q)) - Number(!fold(y.n).startsWith(q)) || x.lvl - y.lvl).slice(0, 40)
           : OFTEN_ON_ME.map((id) => ctx.rules.spells.get(id)).filter((sp) => sp && all.includes(sp));
-        for (const [id, g] of q ? gifts : []) list.append(giftCard(id, g));
+        for (const [id, g] of gifts) list.append(giftCard(id, g));
         for (const sp of spells) {
           const b = btn('ft-act ft-other', () => pick(sp));
           b.append(el('b', '', sp.n), el('span', '', onMeTags(sp)));
@@ -903,23 +907,31 @@ export function othersSheet(ctx, back) {
           if (note) b.append(el('small', 'ft-other-what', note));
           list.append(b);
         }
-        if (!q) for (const [id, g] of gifts) list.append(giftCard(id, g));
-        if (!spells.length && !gifts.length) list.append(el('p', 'drawer-text', 'Не нашлось. Проверьте название: можно искать по части слова.'));
-        else if (!q) list.append(el('p', 'drawer-text', `Здесь самое частое. Всего в списке ${all.length + Object.keys(GIFTS).length}: начните вводить название.`));
+        if (!spells.length && !gifts.length) list.append(el('p', 'drawer-text', 'Не нашлось. Проверьте название: можно искать по части слова или по классу («паладин»).'));
+        else if (!q) list.append(el('p', 'drawer-text', `Здесь самое частое. Всего в списке ${all.length + Object.keys(GIFTS).length}: начните вводить название или класс.`));
       };
-      // дары, которые не заклинания (Вдохновение барда): кость кнопкой, лист сам прибавит её к следующему броску
+      // дары, которые не заклинания (Вдохновение барда, Аура защиты): кость или число кнопкой, остальное одним нажатием
       /** @param {string} id @param {any} g */
       const giftCard = (id, g) => {
         const card = el('div', 'ft-act ft-gift');
         const t = el('div', 'ft-act-t');
-        t.append(el('b', '', g.n), el('span', '', g.note));
-        const dice = el('div', 'ft-types');
-        for (const d of g.dice) {
+        t.append(el('b', '', g.n), el('span', '', g.who), el('small', 'ft-other-what', g.note));
+        const row = el('div', 'ft-types');
+        const goTo = () => { if (g.go === 'temp') hpSheet(ctx, 'temp', { note: `${g.n}: ${g.note}` }); else hpSheet(ctx, 'heal', { note: `${g.n}: ${g.note}` }); };
+        if (g.dice) for (const d of g.dice) {
           const b = btn('ft-chip', () => send({ gift: id, die: d }));
-          b.textContent = `к${d}`;
-          dice.append(b);
+          b.textContent = `${g.sign === -1 ? '−' : ''}к${d}`;
+          row.append(b);
+        } else if (g.nums) for (const v of g.nums) {
+          const b = btn('ft-chip', () => send({ gift: id, num: v }));
+          b.textContent = `${g.sign === -1 ? '−' : '+'}${v}`;
+          row.append(b);
+        } else {
+          const b = btn('ft-chip', () => (g.go ? goTo() : send({ gift: id })));
+          b.textContent = g.go ? (g.go === 'temp' ? 'Вписать временные хиты' : 'Вписать лечение') : 'На меня';
+          row.append(b);
         }
-        card.append(t, dice);
+        card.append(t, row);
         return card;
       };
       find.addEventListener('input', draw);

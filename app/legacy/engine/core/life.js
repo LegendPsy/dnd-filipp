@@ -5,7 +5,7 @@ import { actRec } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
-import { GIFTS } from './gifts.js';
+import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
 export function breakConc(c, why) {
     const st = c.st;
@@ -593,15 +593,30 @@ const EFF_N_MAX = 60;
 export function effAdd(c, cmd) {
     var _a, _b, _c, _d, _e, _f, _g;
     if (cmd.gift !== undefined) {
-        const g = GIFTS[cmd.gift];
+        const g = (GIFTS)[cmd.gift];
         if (!g)
-            c.no('none', 'Такого дара нет. Впиши эффект своими словами');
-        if (!g.dice.includes(Number(cmd.die)))
-            c.no('need', 'Какая кость?', { need: { field: 'die', n: 'Кость', from: g.dice } });
+            c.no('none', 'Такого дара нет. Найди его по названию');
         const gby = cmd.by === undefined ? '' : String(cmd.by).trim();
         if (gby.length > EFF_N_MAX)
             c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
-        addAct(c, { id: `o-${cmd.gift}`, src: 'other', gift: cmd.gift, die: Number(cmd.die), n: `${g.n} (к${Number(cmd.die)})`, by: gby || undefined, left: g.dur });
+        if (g.go)
+            c.no('go', g.note, { go: g.go === 'temp' ? 'hp.temp' : 'hp.heal' });
+        if (g.cond) {
+            for (const x of g.cond)
+                condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: gby || g.n });
+            return;
+        }
+        if (g.dur === 'inst' && !g.mods && !g.dice && !g.nums)
+            c.no('info', g.note);
+        if (g.dice && !g.dice.includes(Number(cmd.die)))
+            c.no('need', 'Какая кость?', { need: { field: 'die', n: 'Кость', from: g.dice } });
+        if (g.nums && !g.nums.includes(Number(cmd.num)))
+            c.no('need', 'Какое число?', { need: { field: 'num', n: 'Число', from: g.nums } });
+        addAct(c, {
+            id: `o-${cmd.gift}`, src: 'other', gift: cmd.gift, n: giftName(g, cmd), by: gby || undefined,
+            ...(g.dice ? { die: Number(cmd.die) } : {}), ...(g.nums ? { num: Number(cmd.num) } : {}),
+            ...(g.dur && g.dur !== 'inst' ? { left: g.dur } : {}),
+        });
         return;
     }
     const raw = cmd.spell !== undefined ? c.rules.spells.get(cmd.spell) : undefined;

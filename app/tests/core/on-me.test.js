@@ -126,3 +126,44 @@ test('эффект только словами (Языки): запись в «�
   const a = h.state.act.find((/** @type {any} */ x) => x.id === 'o-tongues');
   assert.equal(a.left, '1 h');
 });
+
+// ——— дары: умения классов и «Помощь» ———
+import { GIFTS } from '../../engine/format/dict.js';
+
+test('дары: у каждого есть кто и что делает; каждый, что можно наложить, накладывается без ошибок листа', () => {
+  assert.ok(Object.keys(GIFTS).length >= 50, `даров ${Object.keys(GIFTS).length}`);
+  for (const [id, g] of Object.entries(GIFTS)) {
+    assert.ok(g.n && g.who && g.note, id);
+    if (g.go || (g.dur === 'inst' && !g.mods && !g.dice && !g.nums && !g.cond)) continue;
+    const r = ok(hero(), { t: 'eff.add', gift: id, ...(g.dice ? { die: g.dice[0] } : {}), ...(g.nums ? { num: g.nums[0] } : {}) });
+    assert.deepEqual(derive(r.hero, rules).problems, [], id);
+  }
+});
+
+test('Аура защиты +3: ко всем спасброскам +3, пока не сняли; без числа — вопрос', () => {
+  assert.equal(no(hero(), { t: 'eff.add', gift: 'aura-of-protection' }).need.field, 'num');
+  const s0 = derive(hero(), rules);
+  const h = ok(hero(), { t: 'eff.add', gift: 'aura-of-protection', num: 3, by: 'Паладин' }).hero;
+  const s = derive(h, rules);
+  assert.equal(s.saves.wis.v, s0.saves.wis.v + 3);
+  assert.equal(h.state.act.find((/** @type {any} */ a) => a.id === 'o-aura-of-protection').n, 'Аура защиты (+3)');
+});
+
+test('Аура отваги — иммунитет к испугу; Оглушающий удар — состояние; Наложение рук — в окно хитов; Знамение — подсказка', () => {
+  const h = ok(hero(), { t: 'eff.add', gift: 'aura-of-courage' }).hero;
+  assert.ok(derive(h, rules).defense.cimm.includes('frightened'));
+  const s = ok(hero(), { t: 'eff.add', gift: 'stunning-strike', by: 'Монах' }).hero;
+  assert.ok(s.state.cond.some((/** @type {any} */ c) => c.id === 'stunned'));
+  assert.equal(no(hero(), { t: 'eff.add', gift: 'lay-on-hands' }).go, 'hp.heal');
+  assert.equal(no(hero(), { t: 'eff.add', gift: 'rally' }).go, 'hp.temp');
+  assert.equal(no(hero(), { t: 'eff.add', gift: 'portent' }).code, 'info');
+});
+
+test('Острые слова к8: кость вычитается из следующей атаки и гаснет', () => {
+  const h = ok(hero(), { t: 'eff.add', gift: 'cutting-words', die: 8 }).hero;
+  const a = h.state.act.find((/** @type {any} */ x) => x.id === 'o-cutting-words');
+  assert.equal(a.n, 'Острые слова (−к8)');
+  const r = apply(h, { t: 'cast', spell: 'fire-bolt' }, rules);
+  assert.equal(r.no, undefined);
+  assert.ok(!(r.hero.state.act || []).some((/** @type {any} */ x) => x.id === 'o-cutting-words'), 'после атаки погасло');
+});

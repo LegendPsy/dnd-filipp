@@ -66,3 +66,20 @@ test('«На меня наложили»: Лечение ран ведёт в «
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('«На меня наложили»: поиск по классу «паладин» — Аура защиты +3 одним нажатием', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  await page.locator('.ft-onme').click();
+  await page.locator('.drawer .ft-find').fill('паладин');
+  const aura = page.locator('.drawer .ft-gift', { hasText: 'Аура защиты' });
+  assert.match(await aura.innerText(), /модификатор его Харизмы/);
+  await page.screenshot({ path: join(OUT_DIR, 'onme-paladin.png') });
+  await aura.locator('.ft-chip', { hasText: '+3' }).click();
+  await page.locator('.drawer .ft-act', { hasText: 'Аура защиты (+3)' }).waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

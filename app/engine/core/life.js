@@ -8,7 +8,7 @@ import { actRec } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
-import { GIFTS } from './gifts.js';
+import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -681,13 +681,27 @@ const EFF_N_MAX = 60;
 export function effAdd(c, cmd) {
   // дар, не заклинание (Вдохновение барда от другого героя): кость, раз к броску, срок дара
   if (cmd.gift !== undefined) {
-    const g = GIFTS[cmd.gift];
-    if (!g) c.no('none', 'Такого дара нет. Впиши эффект своими словами');
-    if (!g.dice.includes(Number(cmd.die))) c.no('need', 'Какая кость?', { need: { field: 'die', n: 'Кость', from: g.dice } });
+    const g = /** @type {any} */ (GIFTS)[cmd.gift];
+    if (!g) c.no('none', 'Такого дара нет. Найди его по названию');
     const gby = cmd.by === undefined ? '' : String(cmd.by).trim();
     if (gby.length > EFF_N_MAX) c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
-    // у существа только одна кость Вдохновения барда: новая заменяет прежнюю
-    addAct(c, { id: `o-${cmd.gift}`, src: 'other', gift: cmd.gift, die: Number(cmd.die), n: `${g.n} (к${Number(cmd.die)})`, by: gby || undefined, left: g.dur });
+    // мгновенное (лечение, временные хиты) — в окне хитов
+    if (g.go) c.no('go', g.note, { go: g.go === 'temp' ? 'hp.temp' : 'hp.heal' });
+    // только состояния (Оглушающий удар): в «Состояниях», кто наложил — по названию
+    if (g.cond) {
+      for (const x of g.cond) condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: gby || g.n });
+      return;
+    }
+    // мгновенное без цифр (Знамение, Духовный щит): записывать нечего — подсказка, что сделать
+    if (g.dur === 'inst' && !g.mods && !g.dice && !g.nums) c.no('info', g.note);
+    if (g.dice && !g.dice.includes(Number(cmd.die))) c.no('need', 'Какая кость?', { need: { field: 'die', n: 'Кость', from: g.dice } });
+    if (g.nums && !g.nums.includes(Number(cmd.num))) c.no('need', 'Какое число?', { need: { field: 'num', n: 'Число', from: g.nums } });
+    // у существа один такой дар за раз: новый заменяет прежний (одна кость Вдохновения барда)
+    addAct(c, {
+      id: `o-${cmd.gift}`, src: 'other', gift: cmd.gift, n: giftName(g, cmd), by: gby || undefined,
+      ...(g.dice ? { die: Number(cmd.die) } : {}), ...(g.nums ? { num: Number(cmd.num) } : {}),
+      ...(g.dur && g.dur !== 'inst' ? { left: g.dur } : {}),
+    });
     return;
   }
   const raw = cmd.spell !== undefined ? c.rules.spells.get(cmd.spell) : undefined;

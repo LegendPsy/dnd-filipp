@@ -719,7 +719,7 @@ function nowSheet(ctx, note) {
     ctx.drawer.show({
         title: 'Действует сейчас',
         body: (box) => {
-            var _a, _b, _c, _d, _e;
+            var _a, _b, _c, _d, _e, _f;
             if (note)
                 box.append(el('p', 'ft-note', note));
             const acts = st.act || [];
@@ -734,8 +734,8 @@ function nowSheet(ctx, note) {
                 const wayN = a.src === 'other' && ((_c = a.opts) === null || _c === void 0 ? void 0 : _c.way) && a.spell ? (_e = (_d = onMeEff(ctx.rules.spells.get(a.spell)).pick) === null || _d === void 0 ? void 0 : _d.find((w) => w.id === a.opts.way)) === null || _e === void 0 ? void 0 : _e.n : '';
                 const other = a.src === 'other' ? [wayN ? `выбрано: ${wayN}` : '', a.by ? `наложил ${a.by}` : 'наложил другой', a.held ? 'концентрацию держит он' : ''] : [];
                 t.append(el('b', '', actName(ctx, a)), el('span', '', [...other, a.conc ? 'концентрация' : '', a.left ? `осталось ${spanWords(a.left)}` : '', foe ? `на цели «${foe}»` : ''].filter(Boolean).join(' · ')));
-                if (a.src === 'other' && a.spell) {
-                    const what = onMeNote(ctx.rules.spells.get(a.spell));
+                if (a.src === 'other' && (a.spell || a.gift)) {
+                    const what = a.spell ? onMeNote(ctx.rules.spells.get(a.spell)) : (_f = (GIFTS)[a.gift]) === null || _f === void 0 ? void 0 : _f.note;
                     if (what)
                         t.append(el('small', 'ft-other-what', what));
                 }
@@ -811,6 +811,7 @@ function zoneRow(ctx, rec, again) {
     z.append(row);
     return z;
 }
+const OFTEN_GIFTS = ['bardic-inspiration', 'aura-of-protection', 'help'];
 const OFTEN_ON_ME = ['bless', 'shield-of-faith', 'haste', 'aid', 'heroism', 'guidance', 'resistance', 'protection-from-evil-and-good', 'enhance-ability', 'longstrider', 'barkskin', 'mage-armor', 'warding-bond', 'bane', 'slow', 'beacon-of-hope', 'bestow-curse', 'hold-person', 'death-ward'];
 function onMeTags(sp) {
     const on = sp.on || {};
@@ -846,7 +847,7 @@ export function othersSheet(ctx, back) {
                 const full = { t: 'eff.add', ...cmd, ...(by.value.trim() ? { by: by.value.trim() } : {}) };
                 const r = ctx.play(full);
                 if ((_a = r.no) === null || _a === void 0 ? void 0 : _a.need) {
-                    askNeed(ctx, out, r.no, full, (c2) => send({ ...cmd, ...(c2.way ? { way: c2.way } : {}), ...(c2.creature ? { creature: c2.creature } : {}), ...(c2.die ? { die: c2.die } : {}) }));
+                    askNeed(ctx, out, r.no, full, (c2) => send({ ...cmd, ...(c2.way ? { way: c2.way } : {}), ...(c2.creature ? { creature: c2.creature } : {}), ...(c2.die ? { die: c2.die } : {}), ...(c2.num ? { num: c2.num } : {}) }));
                     return;
                 }
                 if (r.no) {
@@ -877,11 +878,11 @@ export function othersSheet(ctx, back) {
             const draw = () => {
                 list.replaceChildren();
                 const q = fold(find.value.trim());
-                const gifts = Object.entries(GIFTS).filter(([, g]) => !q || fold(g.n).includes(q));
+                const gifts = Object.entries(GIFTS).filter(([id, g]) => (q ? fold(g.n).includes(q) || fold(g.who).includes(q) : OFTEN_GIFTS.includes(id)));
                 const spells = q
                     ? all.filter((sp) => fold(sp.n).includes(q) || fold(sp.en).includes(q)).sort((x, y) => Number(!fold(x.n).startsWith(q)) - Number(!fold(y.n).startsWith(q)) || x.lvl - y.lvl).slice(0, 40)
                     : OFTEN_ON_ME.map((id) => ctx.rules.spells.get(id)).filter((sp) => sp && all.includes(sp));
-                for (const [id, g] of q ? gifts : [])
+                for (const [id, g] of gifts)
                     list.append(giftCard(id, g));
                 for (const sp of spells) {
                     const b = btn('ft-act ft-other', () => pick(sp));
@@ -891,25 +892,38 @@ export function othersSheet(ctx, back) {
                         b.append(el('small', 'ft-other-what', note));
                     list.append(b);
                 }
-                if (!q)
-                    for (const [id, g] of gifts)
-                        list.append(giftCard(id, g));
                 if (!spells.length && !gifts.length)
-                    list.append(el('p', 'drawer-text', 'Не нашлось. Проверьте название: можно искать по части слова.'));
+                    list.append(el('p', 'drawer-text', 'Не нашлось. Проверьте название: можно искать по части слова или по классу («паладин»).'));
                 else if (!q)
-                    list.append(el('p', 'drawer-text', `Здесь самое частое. Всего в списке ${all.length + Object.keys(GIFTS).length}: начните вводить название.`));
+                    list.append(el('p', 'drawer-text', `Здесь самое частое. Всего в списке ${all.length + Object.keys(GIFTS).length}: начните вводить название или класс.`));
             };
             const giftCard = (id, g) => {
                 const card = el('div', 'ft-act ft-gift');
                 const t = el('div', 'ft-act-t');
-                t.append(el('b', '', g.n), el('span', '', g.note));
-                const dice = el('div', 'ft-types');
-                for (const d of g.dice) {
-                    const b = btn('ft-chip', () => send({ gift: id, die: d }));
-                    b.textContent = `к${d}`;
-                    dice.append(b);
+                t.append(el('b', '', g.n), el('span', '', g.who), el('small', 'ft-other-what', g.note));
+                const row = el('div', 'ft-types');
+                const goTo = () => { if (g.go === 'temp')
+                    hpSheet(ctx, 'temp', { note: `${g.n}: ${g.note}` });
+                else
+                    hpSheet(ctx, 'heal', { note: `${g.n}: ${g.note}` }); };
+                if (g.dice)
+                    for (const d of g.dice) {
+                        const b = btn('ft-chip', () => send({ gift: id, die: d }));
+                        b.textContent = `${g.sign === -1 ? '−' : ''}к${d}`;
+                        row.append(b);
+                    }
+                else if (g.nums)
+                    for (const v of g.nums) {
+                        const b = btn('ft-chip', () => send({ gift: id, num: v }));
+                        b.textContent = `${g.sign === -1 ? '−' : '+'}${v}`;
+                        row.append(b);
+                    }
+                else {
+                    const b = btn('ft-chip', () => (g.go ? goTo() : send({ gift: id })));
+                    b.textContent = g.go ? (g.go === 'temp' ? 'Вписать временные хиты' : 'Вписать лечение') : 'На меня';
+                    row.append(b);
                 }
-                card.append(t, dice);
+                card.append(t, row);
                 return card;
             };
             find.addEventListener('input', draw);
