@@ -1340,23 +1340,9 @@ button.mk-cnd {
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 /* «Что сделать» (завет 9): слова отказа и под ними кнопка туда, где это решается — engine/ui/tabs/fight.js fixLine.
-   Пробные облики на выбор Алексея: html[data-fix="a|b|c"] (2026-12-14). */
-.fix { display: grid; gap: 10px; }
-.fix-say { display: block; }
-.fix-go.ft-chip { margin: 0; }
-.fix-ic, .fix-to { display: none; }
-
-/* А — «Записка на полях»: золотая черта слева, внутри небольшая квадратная кнопка со стрелкой */
-[data-fix="a"] .fix { gap: 10px; padding: 10px 12px 12px 14px; border-left: 3px solid var(--c-accent); border-radius: 4px; background: rgba(243, 217, 164, .06); }
-[data-fix="a"] .fix-say { font-size: 14.5px; color: var(--c-ink); }
-[data-fix="a"] .fix-go.ft-chip { justify-self: start; border-radius: 6px; min-height: 40px; padding: 8px 12px; gap: 8px; background: rgba(243, 217, 164, .1); border: 1px solid var(--c-line-strong); box-shadow: none; }
-[data-fix="a"] .fix-to { display: block; width: 14px; height: 10px; background: currentColor; clip-path: polygon(0 40%, 62% 40%, 62% 0, 100% 50%, 62% 100%, 62% 60%, 0 60%); }
-
-/* Б — «Строка-переход»: плашка во всю ширину, как «На меня наложили…»: значок, слова, уголок вправо */
-[data-fix="b"] .fix-go.ft-chip { display: flex; width: 100%; justify-content: flex-start; gap: 12px; min-height: 52px; padding: 8px 14px; border-radius: 10px; text-align: left !important; font-size: 15px !important; color: var(--c-ink) !important; border: var(--frame-strong); }
-[data-fix="b"] .fix-t { flex: 1; }
-[data-fix="b"] .fix-ic { display: block; flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--c-line-strong); background: radial-gradient(circle, var(--c-accent) 0 3px, transparent 3.5px); }
-[data-fix="b"] .fix-to { display: block; flex: none; width: 9px; height: 9px; border: solid var(--c-accent); border-width: 2px 2px 0 0; transform: rotate(45deg); margin-right: 4px; }
-
-/* В — «Вторая кнопка»: под текстом во всю ширину, той же высоты и формы, что «Использовать», но только рамкой */
-[data-fix="c"] .fix-go.ft-chip { width: 100%; min-height: 48px; border-radius: var(--r-card); background: none; box-shadow: none; border: 1.5px solid var(--c-accent); font: 600 15.5px/1.15 var(--f-text) !important; }
+   Облик «Записка на полях» (выбор Алексея 2026-12-14 из трёх): золотая черта слева, внутри небольшая
+   квадратная кнопка со стрелкой. Не овал и не посреди фразы. */
+.fix { display: grid; gap: 10px; padding: 10px 12px 12px 14px; border-left: 3px solid var(--c-accent); border-radius: 4px; background: rgba(243, 217, 164, .06); }
+.fix-say { display: block; font-size: 14.5px; color: var(--c-ink); }
+.fix-go.ft-chip { justify-self: start; margin: 0; border-radius: 6px; min-height: 40px; padding: 8px 12px; gap: 8px; background: rgba(243, 217, 164, .1); border: 1px solid var(--c-line-strong); box-shadow: none; text-align: left !important; }
+.fix-to { display: block; flex: none; width: 14px; height: 10px; background: currentColor; clip-path: polygon(0 40%, 62% 40%, 62% 0, 100% 50%, 62% 100%, 62% 60%, 0 60%); }

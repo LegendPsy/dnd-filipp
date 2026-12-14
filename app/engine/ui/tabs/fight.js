@@ -1543,7 +1543,7 @@ export function noLine(ctx, out, no, again) {
 export function fixLine(out, say, label, fn) {
   const box = el('span', 'fix');
   const b = btn('ft-chip ft-chip-go fix-go', fn);
-  b.append(el('span', 'fix-ic'), el('span', 'fix-t', label), el('span', 'fix-to'));
+  b.append(el('span', 'fix-t', label), el('span', 'fix-to'));
   box.append(el('span', 'fix-say', say), b);
   out.replaceChildren(box);
   // кнопка видна сразу: шторка докручивается до неё сама, если низ ушёл за край
