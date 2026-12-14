@@ -10,7 +10,7 @@
 //   «Книга»        — то, что записано в книге, но не подготовлено: строки, ритуалы видно сразу;
 //   «Предметы»     — вещь и её способности, заряды камешками;
 // Раздел не влез на экран — продолжается на следующем листе. Листы листаются одним движением (прилипание прокрутки),
-// от трёх листов справа встают закладки, как в тетради: нажатие — перейти; нажатие по открытой — закрепить
+// от трёх листов снизу висят закладки со знаком листа (Алексей 2026-12-14): нажатие — перейти; нажатие по открытой — закрепить
 // (шторка потом открывается на ней), ещё раз — снять.
 // Раскладку игрок выбирает сам шестерёнкой слева вверху (Алексей 2026-12-13): 'cost' — по цене хода (как платишь
 // в бою; по умолчанию), 'kind' — по видам, каждый с нового листа, 'dense' — по видам подряд, меньше листов.
@@ -24,6 +24,7 @@ import { resKind, resClass } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
+import { tabIcon } from './magic-tabs.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 
 /** Умения «выбора при росте» — сами ничего не делают, их суть уже разложена по другим умениям. */
@@ -636,6 +637,10 @@ export function mountMagic(app, ctx, opt = {}) {
     const withTabs = pages.length >= (dense ? 2 : 3);
     panel.classList.toggle('has-tabs', withTabs);
     if (withTabs) {
+      // сколько листов у каждого раздела: продолжение помечается маленькой цифрой под знаком
+      const sk = (/** @type {{key: string}} */ p) => p.key.split(':')[0];
+      const many = new Map();
+      for (const p of pages) many.set(sk(p), (many.get(sk(p)) || 0) + 1);
       pages.forEach((p, i) => {
         const t = btn('mg-tab', () => {
           if (i !== cur) { go(i); return; }
@@ -644,11 +649,21 @@ export function mountMagic(app, ctx, opt = {}) {
           mark();
         });
         t.dataset.page = p.key;
-        t.setAttribute('aria-label', `${p.tab}, лист ${i + 1}`);
-        t.append(el('b', 'mg-tab-n', String(i + 1)), el('span', 'mg-tab-t', p.tab));
+        const k = sk(p);
+        t.dataset.ic = k;
+        const name = /** @type {HTMLElement | null} */ (p.el.querySelector('.mg-title'))?.textContent || p.tab;
+        t.setAttribute('aria-label', `${name}, лист ${i + 1}`);
+        t.title = name;
+        // под знаком: круги (заклинания, книга) или номер продолжения
+        let sub = '';
+        if (k === 'book' || k === 'spells') sub = p.tab.replace(/^Книга\s*/, '').split(' ')[0].replace('Заговоры', '0');
+        else if ((many.get(k) || 0) > 1) sub = String(Number(p.key.split(':')[1] || 0) + 1);
+        const face = el('span', 'mg-tab-f');
+        face.append(tabIcon(k));
+        t.append(face);
+        if (sub) t.append(el('b', 'mg-tab-n', sub));
         tabs.append(t);
       });
-      fitTabs();
     }
     mark();
   }
@@ -658,30 +673,6 @@ export function mountMagic(app, ctx, opt = {}) {
     const last = /** @type {HTMLElement | null} */ (p.lastElementChild);
     if (!last) return 0;
     return last.getBoundingClientRect().bottom - p.getBoundingClientRect().top + parseFloat(getComputedStyle(p).paddingBottom);
-  }
-
-  /**
-   * Высота закладок по их подписям: каждой сколько нужно, остаток поровну. Не хватает места на все —
-   * у самых длинных подпись прячется (остаётся номер листа; слова не режем).
-   */
-  function fitTabs() {
-    const ts = /** @type {HTMLElement[]} */ ([...tabs.querySelectorAll('.mg-tab')]);
-    const cs = getComputedStyle(tabs);
-    const room = tabs.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 3 * (ts.length - 1);
-    const num = 34; // номер и поля (= min-height закладки)
-    const need = ts.map((t) => num + /** @type {HTMLElement} */ (t.querySelector('.mg-tab-t')).offsetHeight + 6);
-    const hide = new Set();
-    const total = () => need.reduce((a, n, i) => a + (hide.has(i) ? num : n), 0);
-    while (total() > room && hide.size < ts.length) {
-      let k = -1;
-      need.forEach((n, i) => { if (!hide.has(i) && (k < 0 || n > need[k])) k = i; });
-      hide.add(k);
-    }
-    const extra = Math.max(0, (room - total()) / ts.length);
-    ts.forEach((t, i) => {
-      t.classList.toggle('is-short', hide.has(i));
-      t.style.flex = `0 0 ${Math.min(150, (hide.has(i) ? num : need[i]) + extra)}px`;
-    });
   }
 
   return {

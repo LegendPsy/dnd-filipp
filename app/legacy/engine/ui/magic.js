@@ -8,6 +8,7 @@ import { resKind, resClass } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
+import { tabIcon } from './magic-tabs.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 export const LAYOUTS = [
@@ -634,7 +635,12 @@ export function mountMagic(app, ctx, opt = {}) {
         const withTabs = pages.length >= (dense ? 2 : 3);
         panel.classList.toggle('has-tabs', withTabs);
         if (withTabs) {
+            const sk = (p) => p.key.split(':')[0];
+            const many = new Map();
+            for (const p of pages)
+                many.set(sk(p), (many.get(sk(p)) || 0) + 1);
             pages.forEach((p, i) => {
+                var _a;
                 const t = btn('mg-tab', () => {
                     if (i !== cur) {
                         go(i);
@@ -647,11 +653,23 @@ export function mountMagic(app, ctx, opt = {}) {
                     mark();
                 });
                 t.dataset.page = p.key;
-                t.setAttribute('aria-label', `${p.tab}, лист ${i + 1}`);
-                t.append(el('b', 'mg-tab-n', String(i + 1)), el('span', 'mg-tab-t', p.tab));
+                const k = sk(p);
+                t.dataset.ic = k;
+                const name = ((_a = (p.el.querySelector('.mg-title'))) === null || _a === void 0 ? void 0 : _a.textContent) || p.tab;
+                t.setAttribute('aria-label', `${name}, лист ${i + 1}`);
+                t.title = name;
+                let sub = '';
+                if (k === 'book' || k === 'spells')
+                    sub = p.tab.replace(/^Книга\s*/, '').split(' ')[0].replace('Заговоры', '0');
+                else if ((many.get(k) || 0) > 1)
+                    sub = String(Number(p.key.split(':')[1] || 0) + 1);
+                const face = el('span', 'mg-tab-f');
+                face.append(tabIcon(k));
+                t.append(face);
+                if (sub)
+                    t.append(el('b', 'mg-tab-n', sub));
                 tabs.append(t);
             });
-            fitTabs();
         }
         mark();
     }
@@ -660,26 +678,6 @@ export function mountMagic(app, ctx, opt = {}) {
         if (!last)
             return 0;
         return last.getBoundingClientRect().bottom - p.getBoundingClientRect().top + parseFloat(getComputedStyle(p).paddingBottom);
-    }
-    function fitTabs() {
-        const ts = ([...tabs.querySelectorAll('.mg-tab')]);
-        const cs = getComputedStyle(tabs);
-        const room = tabs.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 3 * (ts.length - 1);
-        const num = 34;
-        const need = ts.map((t) => num + (t.querySelector('.mg-tab-t')).offsetHeight + 6);
-        const hide = new Set();
-        const total = () => need.reduce((a, n, i) => a + (hide.has(i) ? num : n), 0);
-        while (total() > room && hide.size < ts.length) {
-            let k = -1;
-            need.forEach((n, i) => { if (!hide.has(i) && (k < 0 || n > need[k]))
-                k = i; });
-            hide.add(k);
-        }
-        const extra = Math.max(0, (room - total()) / ts.length);
-        ts.forEach((t, i) => {
-            t.classList.toggle('is-short', hide.has(i));
-            t.style.flex = `0 0 ${Math.min(150, (hide.has(i) ? num : need[i]) + extra)}px`;
-        });
     }
     return {
         open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep,

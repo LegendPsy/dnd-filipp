@@ -112,30 +112,60 @@
   background: none; color: var(--c-ink); font: 500 13px/1.15 var(--f-text);
 }
 
-/* закладки: колонка у правого края, как ярлычки тетради; открытая выступает, закреплённая — с печатью */
+/* ЗАКЛАДКИ СНИЗУ (Алексей 2026-12-14: «справа неудобно»): от нижнего края листа свисают закладки со знаком листа
+   вместо подписи (монета цены хода, ячейки, склянка, книга…). Открытая свисает ниже, закреплённая — с красной печатью.
+   Вид — тканевые ленты с вырезом «ласточкин хвост» (выбор Алексея 2026-12-14 из трёх: ленты, ярлычки картотеки, прошитые язычки). */
+.mg.has-tabs { flex-wrap: wrap; align-content: stretch; }
+.mg.has-tabs .mg-body { height: calc(100% - var(--mg-tabs-h)); }
+.mg { --mg-tabs-h: calc(var(--safe-b) + 58px); }
+.mg.has-tabs .mg-page { padding-bottom: 6px; }
 .mg-tabs { display: none; }
 .mg.has-tabs .mg-tabs {
-  flex: none; width: calc(var(--safe-r) + 30px); display: flex; flex-direction: column; gap: 3px;
-  padding: calc(var(--safe-t) + 8px) var(--safe-r) calc(var(--safe-b) + 10px) 0;
+  flex: 0 0 100%; height: var(--mg-tabs-h); box-sizing: border-box; display: flex; justify-content: center; align-items: flex-start; gap: 4px;
+  padding: 0 calc(var(--safe-r) + 6px) var(--safe-b) 6px; border-top: 1px solid var(--side-ab-line, rgba(239, 231, 216, .14));
 }
 .mg-tab {
-  appearance: none; position: relative; flex: 1 1 auto; min-height: 34px; max-height: 150px; display: grid; justify-items: center; align-items: start; overflow: hidden;
-  border: var(--frame); border-right: 0; border-radius: 8px 0 0 8px; background: var(--card-bg); color: var(--c-ink-soft);
-  transform: translateX(5px); transition: transform .16s ease, background-color .16s ease;
+  appearance: none; position: relative; flex: 1 1 0; min-width: 0; max-width: 60px; height: 44px; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; padding-top: 7px;
+  border: 0; background: none; color: var(--c-ink-soft); font: inherit;
+  transition: height .16s ease, background-color .16s ease;
 }
-.mg-tab-t { min-height: 0; writing-mode: vertical-rl; transform: rotate(180deg); font: 600 10.5px/1 var(--f-text); letter-spacing: .01em; white-space: nowrap; }
-.mg-tab.is-on { transform: none; background: var(--mode-on-bg); border: var(--frame-strong); border-right: 0; color: var(--c-ink); }
+.mg-tab.is-on { height: 54px; color: var(--c-ink); }
+.mg-tab-f { display: grid; place-items: center; width: 24px; height: 24px; }
+.mg-tab-n { font: var(--w-num) 10.5px/1 var(--f-num); color: var(--c-ink-soft); }
+.mg-tab.is-on .mg-tab-n { color: var(--c-accent); }
+.mg-ic svg { display: block; width: 21px; height: 21px; }
+.mg-tab:not(.is-on) .mg-ic, .mg-tab:not(.is-on) .mg-coin, .mg-tab:not(.is-on) .mg-slots { opacity: .62; }
+/* монета цены хода: как монеты «Боя» — тёмная монета, обод и знак цветом цены */
+.mg-coin { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--coin-bg, #3a3248); box-shadow: inset 0 0 0 2px var(--cost-e, var(--c-ink-soft)); }
+.mg-coin-s { display: block; width: 9px; height: 9px; background: var(--cost-e); }
+.mg-coin[data-c="action"] { --cost-e: var(--cost-act); } .mg-coin[data-c="action"] .mg-coin-s { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.mg-coin[data-c="bonus"] { --cost-e: var(--cost-bon); } .mg-coin[data-c="bonus"] .mg-coin-s { clip-path: polygon(50% 4%, 100% 96%, 0 96%); }
+.mg-coin[data-c="reaction"] { --cost-e: var(--cost-rea); } .mg-coin[data-c="reaction"] .mg-coin-s { width: 10px; height: 11px; clip-path: polygon(58% 0, 14% 56%, 46% 56%, 34% 100%, 88% 38%, 54% 38%, 72% 0); }
+.mg-coin[data-c="free"] { --cost-e: rgba(239, 231, 216, .45); } .mg-coin[data-c="free"] .mg-coin-s { background: none; border: 1.5px solid rgba(239, 231, 216, .6); border-radius: 50%; box-sizing: border-box; }
+/* заклинания: четыре ячейки-квадратика */
+.mg-slots { display: grid; grid-template-columns: 8px 8px; gap: 3px; }
+.mg-slots .pip { width: 8px; height: 8px; }
+/* закреплённая: красная печать в углу */
 .mg-tab.is-pin::after {
-  content: ''; position: absolute; top: 4px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%;
+  content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #e8836b, #a3352a 70%); box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
 }
-.mg-tab.is-pin .mg-tab-t { margin-top: 10px; }
+
+/* ленты: тканевые ленточки свисают из книги, конец вырезан «ласточкиным хвостом» */
+.mg .mg-tab {
+  background: linear-gradient(90deg, rgba(0, 0, 0, .22), transparent 22%, transparent 78%, rgba(0, 0, 0, .22)), linear-gradient(180deg, #3b3349, #2d2739);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%); max-width: 42px; height: 48px;
+}
+.mg { --mg-tabs-h: calc(var(--safe-b) + 62px); }
+.mg .mg-tab.is-on { height: 58px; }
+.mg .mg-tab.is-on {
+  background: linear-gradient(90deg, rgba(0, 0, 0, .2), transparent 22%, transparent 78%, rgba(0, 0, 0, .2)), linear-gradient(180deg, #5a4a66, #43384f);
+}
+.mg .mg-tabs { gap: 5px; }
+
 @media (prefers-reduced-motion: reduce) { .mg, .mg-dim, .mg-tab { transition: none; } }
-.mg-tab { grid-template-rows: auto 1fr; gap: 3px; padding: 5px 0; }
-.mg-tab-n { font: var(--w-num) 13px/1 var(--f-num); color: var(--c-accent); }
-.mg-tab.is-pin .mg-tab-n { margin-top: 10px; }
-.mg-tab.is-pin .mg-tab-t { margin-top: 0; }
-.mg-tab.is-short .mg-tab-t { visibility: hidden; }
 
 /* шестерёнка слева вверху: выбор раскладки листов */
 .mg-gear {
