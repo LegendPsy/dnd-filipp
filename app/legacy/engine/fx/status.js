@@ -71,6 +71,7 @@ export const ANSWER = {
     'item.uncurse': { how: 'number' },
     'item.put': { how: 'number' },
     pin: { how: 'number' },
+    'onme.pin': { how: 'number' },
     money: { how: 'number' },
     cost: { how: 'number' },
     insp: { how: 'number' },

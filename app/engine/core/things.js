@@ -814,6 +814,37 @@ export function lastCharge(c, uid) {
   c.dirty();
 }
 
+// ——— свои плитки «На меня наложили» (Алексей 2026-12-14) ———
+
+/** Сколько своих плиток держит «На меня наложили»: столько же, сколько видно частых без поиска. */
+export const ONME_PINS_MAX = 18;
+
+/**
+ * onme.pin {id, on}: закрепить плитку (заклинание или дар) в «На меня наложили» или открепить. Привычка игрока: prefs.onMe.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function onMePin(c, cmd) {
+  const id = String(cmd.id ?? '');
+  if (!id) c.no('bad', 'Что закрепить: id');
+  const prefs = { ...(c.h.prefs || {}) };
+  /** @type {string[]} */
+  const ids = [...(prefs.onMe || [])];
+  const at = ids.indexOf(id);
+  if (cmd.on) {
+    if (at >= 0) c.no('same', 'Уже закреплено');
+    if (ids.length >= ONME_PINS_MAX) c.no('full', `Закреплено уже ${ONME_PINS_MAX}: удержите закреплённую плитку, чтобы открепить`);
+    ids.push(id);
+  } else {
+    if (at < 0) c.no('none', 'Это не закреплено');
+    ids.splice(at, 1);
+  }
+  if (ids.length) prefs.onMe = ids;
+  else delete prefs.onMe;
+  if (Object.keys(prefs).length) c.h.prefs = prefs;
+  else delete c.h.prefs;
+  c.emit('onme.pin', { id, on: !!cmd.on });
+}
+
 // ——— любимые наверху листа (идея 1 из сравнения с Foundry) ———
 
 /** Сколько любимых держит лист: одна строка плиток на первом экране. */
