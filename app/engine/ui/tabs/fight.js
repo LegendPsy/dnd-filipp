@@ -3888,7 +3888,7 @@ export function fitBlocks(side, blocks) {
  *  2. не влезло — блок класса уступает по ряду (не меньше одного), потом действие (до двух рядов, потом до одного);
  *  3. место осталось — сначала ещё ряд действию (+2 плитки), потом бонусному, потом реакции, и так по кругу,
  *     пока есть что показать;
- *  4. лишняя высота делает плитки поля действия выше (не больше чем на 60 точек), пустой полосы нет.
+ *  4. плитка всегда высотой в две строки: плиток мало — поле сжимается, свободное место остаётся внизу.
  * Сколько мест вышло у поля, помнит ctx.ui.cap — его показывает окно монеты. Пересчёт после шрифтов и при повороте.
  * @param {HTMLElement} side
  * @param {{action: Field, bonus: Field, reaction: Field, shared: boolean, cls: Field | null}} f
@@ -3938,11 +3938,7 @@ export function fitFields(side, f, ui) {
     const order = f.shared ? [f.action] : [f.action, f.bonus, f.reaction];
     let grew = true;
     while (grew) { grew = false; for (const b of order) if (more(b)) grew = true; }
-    // свободная высота под последним блоком (scrollHeight не меньше высоты колонки, поэтому меряем сами блоки)
-    const last = /** @type {HTMLElement} */ (side.lastElementChild);
-    const left = side.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
-    const g = Math.max(0, Math.min(60, Math.floor((left - 1) / (f.action.rows || 1))));
-    if (g) side.style.setProperty('--ft-grow', g + 'px');
+    // плитки не растут в высоту (Алексей 2026-12-14): плиток мало — поле меньше, остаток места просто свободен
     if (ui) ui.cap = Object.fromEntries(blocks.map((b) => [b.kind, (b.rows || 1) * b.cols]));
     side.dataset.fit = '1';
   };

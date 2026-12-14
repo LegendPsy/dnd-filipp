@@ -3980,11 +3980,6 @@ export function fitFields(side, f, ui) {
                 if (more(b))
                     grew = true;
         }
-        const last = (side.lastElementChild);
-        const left = side.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
-        const g = Math.max(0, Math.min(60, Math.floor((left - 1) / (f.action.rows || 1))));
-        if (g)
-            side.style.setProperty('--ft-grow', g + 'px');
         if (ui)
             ui.cap = Object.fromEntries(blocks.map((b) => [b.kind, (b.rows || 1) * b.cols]));
         side.dataset.fit = '1';
