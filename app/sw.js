@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '96680a73a55b';
+const VERSION = '53f2a399af29';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -92,12 +92,12 @@ const FILES = {
  "engine/fx/status.js": "e85905c2064e54b1",
  "engine/shell/boot.js": "79bdbf8535cc4d85",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "29d9e2c5caaa66c5",
+ "engine/shell/loadmap.js": "06e6e45f1fe4956e",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "dbf435c0a7845a3a",
- "engine/shell/viewport.js": "f6b1cff15f6b8b87",
+ "engine/shell/version.js": "5dc10c0ba7e05b4d",
+ "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -309,7 +309,7 @@ const FILES = {
  "rules/2014/spells/on-me.js": "8309a998b43a46ff",
  "samples/wiz20.js": "6d720156c423d7be",
  "skins/base/emblem.svg": "6eb69eeb093beeec",
- "skins/base/skin.css": "140863eac9fdbb8b",
+ "skins/base/skin.css": "5ee6108e4a1bcdaf",
  "skins/diary/beasts/air-elemental.webp": "36f6835847f12d7b",
  "skins/diary/beasts/allosaurus.webp": "6bdaa05c1dd9ff2a",
  "skins/diary/beasts/ankylosaurus.webp": "bf0d844599346033",

@@ -3,6 +3,8 @@
 // Весь интерфейс уезжает вверх, вкладки висят выше края, внизу пустая тёмная полоса. Это держится и после перехода
 // на другую страницу (главная → герой). Лечение: когда клавиатуры нет, а высота меньше экрана, на один кадр убираем
 // и возвращаем корень страницы — iOS заново меряет экран. В обычном браузере и на Android ничего не делаем.
+// На iOS 26 одного этого мало (главное меню так и оставалось короче): там окно короче, пока сам документ ниже экрана,
+// поэтому в skins/base/skin.css документ с экрана «Домой» растёт до полного экрана (min-height html).
 
 /**
  * @param {HTMLElement} root <main id="app">
@@ -27,6 +29,8 @@ export function keepFullHeight(root, win = globalThis.window) {
     if (!standalone || typing()) return false;
     max = Math.max(max, win.innerHeight);
     const want = Math.max(max, full());
+    // клавиатура могла прокрутить сам документ — после неё он всегда в начале (экран без прокрутки)
+    if (win.scrollY || win.document?.scrollingElement?.scrollTop) win.scrollTo?.(0, 0);
     if (want - win.innerHeight <= 4) return false;
     // корень на один кадр убран: iOS пересчитывает высоту видимой части
     const keep = [...root.querySelectorAll('*')].filter((e) => e.scrollTop).map((e) => /** @type {[Element, number]} */ ([e, e.scrollTop]));

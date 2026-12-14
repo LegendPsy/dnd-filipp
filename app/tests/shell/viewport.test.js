@@ -34,3 +34,17 @@ test('полная высота, браузер, клавиатура откры
     assert.deepEqual(f.shows, []);
   }
 });
+
+test('после клавиатуры документ прокручен — возвращается в начало', () => {
+  const f = fake({ standalone: true, inner: 926 });
+  let to = /** @type {number[]|null} */ (null);
+  f.win.scrollY = 40; f.win.scrollTo = (/** @type {number} */ x, /** @type {number} */ y) => { to = [x, y]; };
+  keepFullHeight(f.root, f.win).check();
+  assert.deepEqual(to, [0, 0]);
+});
+
+test('iOS 26: документ с экрана «Домой» растёт до полного экрана (skin.css)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../../skins/base/skin.css', import.meta.url), 'utf8');
+  assert.match(css, /@media \(display-mode: standalone\)\s*\{\s*html\s*\{\s*min-height:\s*min\(100lvh,\s*calc\(100% \+ var\(--safe-t\)\)\)/);
+});
