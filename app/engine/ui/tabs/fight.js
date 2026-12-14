@@ -24,6 +24,7 @@ import { descLink, actRef, nameNode, onName } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
+import { resKind, resClass, costPips } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
@@ -62,29 +63,221 @@ export const BASIC_TEXT = {
  * @param {import('../sheet.js').SheetCtx} ctx
  */
 export function mountFight(pane, ctx) {
-  const box = el('div', 'fight');
+  const box = el('div', 'fight ft-new');
   if (formNow(ctx)) box.classList.add('is-form');
   pane.append(box);
+  // новый «Бой» (Алексей 2026-12-14, макет «монеты в углах»): сверху «Общие действия», монета хода и строка
+  // раунда (при концентрации — «Держу: …»); дальше поле действия, поля бонусного и реакции (монета в левом верхнем
+  // углу своего поля), внизу умения класса и расы. Всё, что умеет герой, по смыслу — в правой шторке.
   const main = el('div', 'ft-main');
-  // шапку героя (портрет, имя, хиты) рисует лист над вкладкой; здесь под ней монеты хода и строка раунда.
-  // Строки целей здесь нет: цели живут на «Поле боя» (слова Алексея 2026-12-11).
-  main.append(fightCoins(ctx));
-  // любимое (идея 1): та же строка, что на «Персонаже»
-  main.append(pinsRow(ctx, 'ft-pins'));
+  main.append(topRow(ctx));
+  // любимое (идея 1): только когда что-то закреплено — пустую строку «Закрепить» показывает «Персонаж»
+  if ((ctx.hero.prefs?.pins || []).length) main.append(pinsRow(ctx, 'ft-pins'));
   const fr = formRow(ctx);
   if (fr) main.append(fr);
-  // «Действует» — только когда что-то действует (выбор Алексея 2026-12-13, вариант А): пустая строка место не занимает
-  const now = nowTile(ctx);
-  if (now) main.append(now);
-  const side = el('div', 'ft-side');
-  const atk = attacksBlock(ctx);
-  const more = moreBlock(ctx);
-  side.append(atk.block, more.block);
-  const foot = footRow(ctx);
-  box.append(main, side, foot);
-  // Сколько карточек влезает, решает высота экрана: лишние уходят в «ещё N · все ›». Страница не прокручивается.
-  fitBlocks(side, [atk, more]);
+  const side = el('div', 'ft-side ft-fields');
+  const f = fieldsOf(ctx);
+  side.append(f.action.field, f.pair, ...(f.cls ? [f.cls.field] : []));
+  box.append(main, side, footRow(ctx));
+  // Сколько плиток влезает, решает высота экрана (fitFields): лишние уходят в «ещё N · все ›». Страница не прокручивается.
+  fitFields(side, f);
   if (ctx.ui.hl) box.dataset.hl = ctx.ui.hl;
+}
+
+// ——— поля по цене хода и блок класса ———
+
+/** Верхний ряд «Боя»: «Общие действия», монета хода, справа «Раунд N · ваш ход» или то, что держится и действует. @param {any} ctx */
+function topRow(ctx) {
+  const ts = turnState(ctx);
+  const prev = ctx.ui.coins || (ctx.ui.coins = {});
+  const row = el('div', 'ft-top3');
+  const now = nowTile(ctx);
+  row.append(actsBtn(ctx), turnCoin(ctx, ts, prev), now || roundLine(ctx, ts));
+  return row;
+}
+
+/** Подписи полей. @type {Record<string, string>} */
+const FIELD_WORDS = { action: 'Действием', bonus: 'Бонусным действием', reaction: 'Реакцией' };
+
+/**
+ * Поля «Боя»: атаки, заклинания для боя и кнопки вещей — по цене хода (действие, бонусное, реакция);
+ * умения класса и расы — своим блоком внизу. Каждое поле со своей монетой в левом верхнем углу.
+ * @param {any} ctx
+ */
+function fieldsOf(ctx) {
+  /** @type {Record<string, {cost: string, rank: number, make: () => HTMLElement}[]>} */
+  const by = { action: [], bonus: [], reaction: [] };
+  const put = (/** @type {string} */ cost, /** @type {number} */ rank, /** @type {() => HTMLElement} */ make) => (by[cost === 'bonus' || cost === 'reaction' ? cost : 'action']).push({ cost, rank, make });
+  // порядок важен: в поле действия «ещё N» нет, что не влезло — в правой шторке. Первым то, чем бьют чаще:
+  // оружие в руках (без оружия — удар без оружия), атаки заклинаниями, прочие заклинания боя, вещи; оружие не в руках — последним
+  const atks = attackList(ctx);
+  // удар без оружия первым — только когда больше нечем бить (монах с пустыми руками), иначе он в конце
+  // (у монаха удар без оружия с костью — Боевые искусства — первый, если в руках нет оружия)
+  const armed = atks.some((a) => a.kind === 'weapon' && held(ctx, a));
+  const other = armed || atks.some((a) => a.kind === 'spell');
+  const fist = (/** @type {any} */ a) => (!armed && /d/.test(a.dmg || '')) || !other ? 0 : 4;
+  for (const a of atks) put(atkCost(ctx, a), a.kind === 'weapon' ? (held(ctx, a) ? 0 : 5) : a.kind === 'spell' ? 1 : fist(a), () => atkCard(ctx, a));
+  /** @type {any[]} */
+  const acts = [];
+  for (const x of moreList(ctx)) {
+    if (x.kind === 'act' && !x.act.item) { acts.push(x.act); continue; }
+    put(x.cost, x.kind === 'spell' ? 2 : 3, () => moreCard(ctx, x));
+  }
+  for (const k of Object.keys(by)) by[k].sort((x, y) => x.rank - y.rank);
+  const ts = turnState(ctx);
+  const prev = ctx.ui.coins || (ctx.ui.coins = {});
+  const mk = (/** @type {string} */ k) => costField(ctx, k, by[k], ts, prev);
+  const action = mk('action'), bonus = mk('bonus'), reaction = mk('reaction');
+  // бонусное и реакция делят строку, если у каждого не больше одной плитки (Алексей 2026-12-14); иначе — каждое своей строкой
+  const shared = by.bonus.length <= 1 && by.reaction.length <= 1;
+  const pair = el('div', shared ? 'ft-pair is-shared' : 'ft-pair');
+  pair.append(bonus.field, reaction.field);
+  if (shared) { bonus.cols = 1; reaction.cols = 1; }
+  const cls = clsBlock(ctx, acts);
+  // пустое поле говорит, где его цена всё же тратится: «внизу: Ярость» (умения класса живут в блоке класса)
+  for (const x of [bonus, reaction]) {
+    if (x.items.length) continue;
+    const there = acts.filter((a) => a.cost === x.kind).map(actN);
+    x.empty = there.length ? `внизу: ${there.join(', ')}` : x.kind === 'reaction' ? 'в «Общих действиях»' : 'нет';
+  }
+  return { action, bonus, reaction, pair, shared, cls };
+}
+
+/**
+ * Поле одной цены хода: тонкая рамка и лёгкая заливка своего цвета, монета в левом верхнем углу (нажатие подсвечивает,
+ * что её тратит), плитки в сетке. Пустое поле остаётся маленьким — монета видна всегда: по ней видно, потрачено ли.
+ * @param {any} ctx @param {string} k @param {{cost: string, make: () => HTMLElement}[]} list @param {any} ts @param {Record<string,string>} prev
+ */
+function costField(ctx, k, list, ts, prev) {
+  const field = el('section', `ft-field is-${k}`);
+  field.dataset.field = k;
+  const back = !!ts && !ts[k];
+  const g = coin(prev, k, back, () => costLight(ctx, g, k), costSign(k), costSign(k));
+  g.classList.add('ft-fcoin');
+  g.setAttribute('aria-label', `${COST_WORDS[k]}: ${back ? 'потрачено' : 'есть'}. Нажмите — подсветить, что его тратит`);
+  g.setAttribute('aria-pressed', String(ctx.ui.hl === k));
+  const grid = el('div', 'ft-grid');
+  field.append(g, grid);
+  if (!list.length) field.classList.add('is-empty');
+  return {
+    field, grid, cols: 2, kind: k, full: k === 'action',
+    items: list.map((x) => x.make),
+    more: () => fieldAllSheet(ctx, k, list),
+    empty: k === 'action' ? 'Атак нет: возьмите оружие на «Экипировке».' : 'нет',
+  };
+}
+
+/** Всё одного поля, когда не влезло. @param {any} ctx @param {string} k @param {{make: () => HTMLElement}[]} list */
+function fieldAllSheet(ctx, k, list) {
+  ctx.drawer.show({
+    title: FIELD_WORDS[k], sub: `${list.length} в бою`,
+    body: (box) => {
+      const g = el('div', 'tk-list');
+      for (const x of list) g.append(x.make());
+      box.append(g);
+    },
+  });
+}
+
+/** «Чародей и тифлинг»: классы и раса героя. @param {any} ctx */
+function clsTitle(ctx) {
+  const { hero, sheet, rules } = ctx;
+  const parts = Object.keys(sheet.levels || {}).map((c, i) => {
+    const n = rules.classes?.get?.(c)?.n || c;
+    return i ? n.toLowerCase() : n;
+  });
+  const race = rules.races?.get?.(hero.build?.race)?.n;
+  if (race) parts.push(parts.length ? race.toLowerCase() : race);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}` : parts[0] || 'Умения';
+}
+
+/**
+ * Блок класса и расы внизу «Боя»: умения, которыми герой управляет собой (Поток хаоса, ячейки ↔ единицы, Ярость,
+ * Второе дыхание, расовое). Шапка — классы и раса, справа ячейки заклинаний и общие запасы (единицы чародейства, ци).
+ * Нет ни умений, ни ячеек — блока нет.
+ * @param {any} ctx @param {any[]} acts
+ */
+function clsBlock(ctx, acts) {
+  const s = ctx.sheet;
+  const slots = (s.slots || []).filter((/** @type {any} */ x) => x.max > 0);
+  // общий запас — тот, что тратят умения (pay); свой счётчик умения (Поток хаоса) — на его плитке
+  const pools = [...new Set(acts.flatMap((a) => (a.pay || []).map((/** @type {any} */ p) => p.res)).filter((id) => id && s.res?.[id]))];
+  if (!acts.length && !slots.length && !pools.length) return null;
+  const field = el('section', 'ft-cls');
+  const head = el('div', 'ft-cls-h');
+  head.append(el('h2', 'ft-cls-t', clsTitle(ctx)));
+  const res = el('span', 'ft-cls-res');
+  if (slots.length) {
+    const row = btn('tk-slots', () => slotsSheet(ctx));
+    row.setAttribute('aria-label', 'Ячейки заклинаний');
+    for (const x of slots) {
+      const g = el('span', 'tk-slot');
+      g.append(el('b', '', roman(x.lvl)));
+      const pips = el('span', 'pips');
+      for (let i = 0; i < x.max; i++) { const p = el('i', 'pip pip-gem rs rs-slot'); if (i >= x.left) p.classList.add('is-spent'); pips.append(p); }
+      g.append(pips);
+      row.append(g);
+    }
+    res.append(row);
+  }
+  for (const id of pools) {
+    const r = s.res[id];
+    const user = acts.find((a) => (a.pay || []).some((/** @type {any} */ p) => p.res === id));
+    const b = btn('ft-cls-pool', () => user && actSheet(ctx, user));
+    b.dataset.res = id;
+    b.setAttribute('aria-label', `${r.n || id}: ${r.left} из ${r.max}`);
+    b.append(resPips(r.left, r.max, resKind(id)));
+    res.append(b);
+  }
+  head.append(res);
+  const grid = el('div', 'ft-grid ft-cls-grid');
+  field.append(head, grid);
+  return {
+    field, grid, cols: 2, kind: 'cls',
+    items: acts.map((a) => () => clsChip(ctx, a)),
+    more: () => clsAllSheet(ctx, acts),
+    empty: '',
+  };
+}
+
+/** Камешки запаса: больше 8 — числом. @param {number} left @param {number} max @param {string} kind */
+function resPips(left, max, kind) {
+  const box = el('span', 'ft-pips');
+  if (max > 8) { box.append(el('i', `pip ${resClass(kind)}`), el('b', 'ft-pips-n', `${left}`), el('small', '', `/${max}`)); return box; }
+  for (let i = 0; i < max; i++) { const p = el('i', `pip ${resClass(kind)}`); if (i >= left) p.classList.add('is-spent'); box.append(p); }
+  return box;
+}
+
+/** Плитка умения класса или расы: рамка цвета цены хода, имя, свой счётчик (Поток хаоса) или цена запасом. @param {any} ctx @param {any} a */
+function clsChip(ctx, a) {
+  const b = btn('ft-card ft-cl', () => actSheet(ctx, a));
+  b.dataset.act = a.id;
+  const n = el('span', 'ft-card-n');
+  const sign = costSign(a.cost);
+  if (sign) n.append(sign);
+  n.append(el('span', 'ft-card-nm', actN(a)));
+  const own = a.res && !(a.pay || []).some((/** @type {any} */ p) => p.res === a.res) ? ctx.sheet.res?.[a.res] : null;
+  if (own) n.append(resPips(own.left, own.max, resKind(a.res)));
+  else {
+    const pay = (a.pay || []).find((/** @type {any} */ p) => p.res && typeof p.n === 'number');
+    const cp = pay ? costPips(resKind(pay.res), pay.n) : null;
+    if (cp) n.append(cp);
+  }
+  b.append(n);
+  if ((own && !own.left) || !costOpen(ctx, a.cost)) b.classList.add('is-spent');
+  return b;
+}
+
+/** Все умения класса и расы. @param {any} ctx @param {any[]} acts */
+function clsAllSheet(ctx, acts) {
+  ctx.drawer.show({
+    title: clsTitle(ctx), sub: 'умения для боя',
+    body: (box) => {
+      const g = el('div', 'tk-list');
+      for (const a of acts) g.append(clsChip(ctx, a));
+      box.append(g);
+    },
+  });
 }
 
 // ——— ход, справка, отмена ———
@@ -3538,6 +3731,88 @@ export function fitBlocks(side, blocks) {
     const n = rows.reduce((a, b) => a + b, 0);
     const grow = Math.max(0, Math.min(24, Math.floor((left - 1) / n)));
     if (grow) side.style.setProperty('--ft-grow', grow + 'px');
+    side.dataset.fit = '1';
+  };
+  requestAnimationFrame(fit);
+  document.fonts?.ready?.then(() => requestAnimationFrame(fit));
+  addEventListener('resize', fit);
+}
+
+/**
+ * Подстройка «Боя» под любой телефон и любой лист (Алексей 2026-12-14: «универсальные правила»). Плитки — сеткой
+ * по 2 (у бонусного и реакции в общей строке — по 1). Правила по порядку:
+ *  1. каждое поле и блок класса — минимум по ряду; пустое поле — только монета и тихая строка;
+ *  2. полю действия — второй ряд (если есть что показать);
+ *  3. блоку класса — второй ряд (на низком экране он остаётся в один ряд с «ещё N ›»);
+ *  4. остаток — полю действия ряд за рядом, потом бонусному и реакции, пока есть что показать; когда они видны
+ *     целиком — блоку класса ряд за рядом; два ряда действия важнее второго ряда класса;
+ *  5. не влезло — по ряду убирается с конца (блок класса, бонусное и реакция, поле действия), но не меньше ряда;
+ *  6. лишняя высота делает плитки поля действия выше (не больше чем на 60 точек), пустой полосы нет.
+ * Не влезшее уходит в «ещё N · все ›» своего поля. Пересчёт после шрифтов и при повороте экрана.
+ * @param {HTMLElement} side
+ * @param {{action: any, bonus: any, reaction: any, shared: boolean, cls: any}} f
+ */
+export function fitFields(side, f) {
+  /** @type {any[]} */
+  const blocks = [f.action, f.bonus, f.reaction, ...(f.cls ? [f.cls] : [])];
+  const fill = (/** @type {any} */ b, /** @type {number} */ rows) => {
+    b.grid.replaceChildren();
+    const cap = rows * b.cols;
+    const n = b.items.length;
+    // в поле действия плитки «ещё N» нет (Алексей 2026-12-14): каждое место — рабочая плитка; остальное в правой шторке
+    const shown = n <= cap ? n : b.full ? cap : Math.max(0, cap - 1);
+    for (let i = 0; i < shown; i++) b.grid.append(b.items[i]());
+    if (shown < n && !b.full) {
+      const m = btn('ft-card ft-more-b', b.more);
+      m.append(el('span', 'ft-card-nm', `ещё ${n - shown}`), el('span', 'ft-card-h', 'все ›'));
+      b.grid.append(m);
+    }
+    if (!n && b.empty) b.grid.append(el('p', 'ft-empty', b.empty));
+    b.rows = rows;
+  };
+  const need = (/** @type {any} */ b) => Math.max(1, Math.ceil(b.items.length / b.cols));
+  const over = () => side.scrollHeight > side.clientHeight + 0.5;
+  /** Попробовать дать блоку ещё ряд; не влезло — вернуть. @param {any} b @param {number} to */
+  const grow = (b, to) => {
+    while (b.rows < Math.min(to, need(b))) {
+      fill(b, b.rows + 1);
+      if (over()) { fill(b, b.rows - 1); return false; }
+    }
+    return true;
+  };
+  const fit = () => {
+    if (!side.isConnected) { removeEventListener('resize', fit); return; }
+    delete side.dataset.fit;
+    side.style.removeProperty('--ft-grow');
+    for (const b of blocks) fill(b, 1);
+    // шапка блока класса в одну строку: не помещаются имя и запасы — остаются запасы (имя видно на вкладке и в шапке героя)
+    if (f.cls) {
+      const h = /** @type {HTMLElement} */ (f.cls.field.querySelector('.ft-cls-h'));
+      f.cls.field.classList.remove('is-tight');
+      const res = /** @type {HTMLElement | null} */ (h.querySelector('.ft-cls-res'));
+      const t = /** @type {HTMLElement} */ (h.children[0]);
+      if (res?.childElementCount && res.offsetTop > t.offsetTop + 4) f.cls.field.classList.add('is-tight');
+    }
+    // полю действия два ряда; не влезают — подписи плиток в одну строку (тесный экран), и ещё раз
+    side.classList.remove('is-dense');
+    if (!grow(f.action, 2)) { side.classList.add('is-dense'); grow(f.action, 2); }
+    if (f.cls) grow(f.cls, 2);
+    grow(f.action, Infinity);
+    // два ряда действия важнее второго ряда класса: не вышло — блок класса в ряд («ещё N ›») и ещё попытка
+    if (f.cls && f.action.rows < 2 && need(f.action) > 1 && f.cls.rows > 1) {
+      fill(f.cls, 1);
+      if (!grow(f.action, 2)) fill(f.cls, 2);
+    }
+    if (!f.shared) { grow(f.bonus, Infinity); grow(f.reaction, Infinity); }
+    // всё остальное уже видно целиком и место есть (большой телефон) — блоку класса больше двух рядов
+    if (f.cls && blocks.every((b) => b === f.cls || b.rows >= need(b))) grow(f.cls, Infinity);
+    // всё по ряду и всё равно не влезло (очень низкий экран): по ряду с конца — без этого правила плитки ушли бы под край
+    for (const b of [f.cls, f.reaction, f.bonus, f.action]) while (b && b.rows > 1 && over()) fill(b, b.rows - 1);
+    // свободная высота под последним блоком (scrollHeight не меньше высоты колонки, поэтому меряем сами блоки)
+    const last = /** @type {HTMLElement} */ (side.lastElementChild);
+    const left = side.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
+    const g = Math.max(0, Math.min(60, Math.floor((left - 1) / f.action.rows)));
+    if (g) side.style.setProperty('--ft-grow', g + 'px');
     side.dataset.fit = '1';
   };
   requestAnimationFrame(fit);
