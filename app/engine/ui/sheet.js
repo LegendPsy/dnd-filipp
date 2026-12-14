@@ -74,7 +74,7 @@ export const TABS = [
  * @param {HTMLElement} root <main id="app">
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
  *           onHome?: () => void, onDelete?: () => void, archive?: boolean,
- *           party?: Parameters<typeof mountParty>[2], right?: string }} opts  onHome/onDelete — кнопка «Герои» в шапке (в самом приложении);
+ *           party?: Parameters<typeof mountParty>[2], right?: string, stack?: string }} opts  onHome/onDelete — кнопка «Герои» в шапке (в самом приложении);
  *   archive — показать и архивные вкладки (стенд); party — связь с партией на сервере (правая шторка)
  */
 export function mountSheet(root, opts) {
@@ -99,7 +99,7 @@ export function mountSheet(root, opts) {
   app.append(head, pane, bar);
   root.append(app);
 
-  const drawer = createDrawer(app);
+  const drawer = createDrawer(app, { stack: opts.stack });
   // окно бросков: всякий бросок через ядро (шторка бросков, атака, урон, спасбросок…) идёт в 3D-лоток
   // «История бросков» в табличке итога лотка открывает шторку истории (ctx появится ниже)
   // Снизу лотка — что можно применить к этому броску, пока кубик в руке (tray-boost.js); применить = бросок заново

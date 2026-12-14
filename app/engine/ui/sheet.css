@@ -316,7 +316,22 @@ button.mk-cnd {
   touch-action: pan-y;
 }
 .drawer-layer.is-open .drawer-dim { opacity: 1; }
-.drawer-layer.is-open .drawer { transform: none; }
+/* Стопка шторок (drawer.js): каждая страница — карточка. --gy/--gs ставит раскладка стопки: карточка сзади
+   выше на полоску, чуть уже (сжатие от верхнего края) и в тени верхней. Снятая падает вниз с ускорением. */
+.drawer { transform-origin: 50% 0; }
+.drawer.is-in { transform: translateY(var(--gy, 0px)) scale(var(--gs, 1)); }
+.drawer.is-out { transform: translateY(105%); transition: transform .26s cubic-bezier(.45, 0, .85, .45); pointer-events: none; }
+.drawer-shade {
+  position: absolute; inset: 0; border-radius: inherit; background: rgb(8, 6, 12); opacity: var(--shade, 0);
+  transition: opacity .3s ease; pointer-events: none;
+}
+.drawer.is-behind .drawer-shade { pointer-events: auto; cursor: pointer; }
+.drawer.is-behind .drawer-close { visibility: hidden; }
+/* b «Корешки»: сзади видна только полоска с названием во всю ширину */
+.drawer-layer[data-stack="b"] .drawer.is-behind .drawer-grip { visibility: hidden; height: 0; margin: 0; }
+.drawer-layer[data-stack="b"] .drawer.is-behind { padding-top: 8px; }
+.drawer-layer[data-stack="b"] .drawer.is-behind .drawer-title { font-size: 16px; }
+.drawer-layer[data-stack="b"] .drawer.is-behind .drawer-sub { display: none; }
 .drawer-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--c-line-strong); margin: 2px auto 8px; flex: none; }
 .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex: none; margin-bottom: 6px; }
 .drawer-title { margin: 0; font: var(--w-title) 24px/1.1 var(--f-title); color: var(--c-ink); letter-spacing: var(--ls-title); }
@@ -477,7 +492,8 @@ button.mk-cnd {
   .bag { display: grid; grid-template-columns: 1fr 1.25fr; grid-template-rows: minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
   .bg-top { align-content: start; }
   .drawer { left: 50%; right: auto; width: min(560px, 100%); transform: translate(-50%, 105%); }
-  .drawer-layer.is-open .drawer { transform: translate(-50%, 0); }
+  .drawer.is-in { transform: translate(-50%, var(--gy, 0px)) scale(var(--gs, 1)); }
+  .drawer.is-out { transform: translate(-50%, 105%); }
 }
 
 /* ── «Экипировка» (C5): класс доспеха, руки, тело, украшения — всё на одном экране ── */
