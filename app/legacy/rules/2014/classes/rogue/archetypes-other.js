@@ -8,7 +8,7 @@ export const inquisitive = {
         { id: 'ear-for-deceit', n: 'Слух на обман', en: 'Ear for Deceit', mods: [{ k: 'roll.min.skill-insight', v: 8, if: 'vs:lie' }] },
         {
             id: 'eye-for-detail', n: 'Внимательный взгляд', en: 'Eye for Detail',
-            acts: [{ id: 'eye-for-detail', n: 'Внимательный взгляд', cost: 'bonus', note: 'Восприятие — заметить спрятанное существо или предмет; Расследование — найти или разгадать улики' }],
+            acts: [{ id: 'eye-for-detail', n: 'Внимательный взгляд', cost: 'bonus', note: 'Восприятие — заметить спрятанное существо или предмет; Анализ — найти или разгадать улики' }],
         },
         {
             id: 'insightful-fighting', n: 'Проницательный бой', en: 'Insightful Fighting',

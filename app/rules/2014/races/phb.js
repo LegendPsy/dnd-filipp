@@ -76,7 +76,7 @@ export const dwarf = {
     {
       id: 'mark-of-warding', n: 'Дварф с меткой опеки', en: 'Dwarf, Mark of Warding', book: 'erlw', asi: { int: 1 },
       feats: [
-        d4('warding-intuition', 'Интуиция надзирателя', "Warder's Intuition", 'проверка Интеллекта (Расследование) или проверка воровскими инструментами', ['investigation']),
+        d4('warding-intuition', 'Интуиция надзирателя', "Warder's Intuition", 'проверка Интеллекта (Анализ) или проверка воровскими инструментами', ['investigation']),
         {
           id: 'wards-and-seals', n: 'Обереги и печати', en: 'Wards and Seals',
           spells: [once('alarm', 'int', 1), once('mage-armor', 'int', 1), once('arcane-lock', 'int', 3)],
@@ -443,7 +443,7 @@ export const halfElfMarks = [
     speed: { walk: 30 }, asi: { wis: 2 }, langs: ['common', 'elvish'],
     feats: [
       dark('mark-detection'), feyAncestry('mark-detection'), plus('mark-detection-asi', 1, except('wis')),
-      d4('deductive-intuition', 'Дедуктивная интуиция', 'Deductive Intuition', 'проверка Интеллекта (Расследование) или Мудрости (Проницательность)', ['investigation', 'insight']),
+      d4('deductive-intuition', 'Дедуктивная интуиция', 'Deductive Intuition', 'проверка Интеллекта (Анализ) или Мудрости (Проницательность)', ['investigation', 'insight']),
       {
         id: 'magical-detection', n: 'Магическое обнаружение', en: 'Magical Detection',
         spells: [once('detect-magic', 'wis', 1), once('detect-poison-and-disease', 'wis', 1), once('see-invisibility', 'wis', 3)],

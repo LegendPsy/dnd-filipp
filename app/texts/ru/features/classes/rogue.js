@@ -8,7 +8,7 @@ import { rogueSub2Texts } from './rogue-sub2.js';
 /** Компетентность: короткие записи вариантов (ключ «rogue-expertise/вариант»). */
 const EXPERTISE = {
   athletics: 'Атлетика', acrobatics: 'Акробатика', sleight: 'Ловкость рук', stealth: 'Скрытность', arcana: 'Магия',
-  history: 'История', investigation: 'Расследование', nature: 'Природа', religion: 'Религия', animals: 'Уход за животными',
+  history: 'История', investigation: 'Анализ', nature: 'Природа', religion: 'Религия', animals: 'Уход за животными',
   insight: 'Проницательность', medicine: 'Медицина', perception: 'Восприятие', survival: 'Выживание', deception: 'Обман',
   intimidation: 'Запугивание', performance: 'Выступление', persuasion: 'Убеждение',
 };

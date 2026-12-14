@@ -24,7 +24,7 @@ const SE = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
 /** @param {import('playwright').Page} page */
 const title = (page) => page.textContent('.drawer-title');
 
-test('Действия → Первая помощь → «без сознания» → правило в правиле → «Назад» по шагу', async () => {
+test('Общие действия → Первая помощь → «без сознания» → правило в правиле → «Назад» по шагу', async () => {
   const ctx = await browser.newContext(SE.options);
   const page = await ctx.newPage();
   const errors = watchErrors(page);
@@ -52,11 +52,13 @@ test('Действия → Первая помощь → «без сознани
   await page.tap('.drawer-back');
   assert.equal(await title(page), 'Бессознательный');
   await page.tap('.drawer-back');
-  assert.equal(await title(page), 'Действия');
-  // та же страница: «Первая помощь» раскрыта, прокрутка там же, «Назад» больше нет
+  // плитка открывает описание своей страницей (drawer.push): «Назад» ведёт на неё, «Первая помощь» раскрыта, прокрутка там же
+  assert.equal(await title(page), 'Первая помощь');
   assert.equal(await row.evaluate((e) => e.classList.contains('is-open')), true, '«Первая помощь» осталась раскрытой');
   const top2 = await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.drawer-body')).scrollTop);
   assert.ok(Math.abs(top2 - top) <= 1, `прокрутка ${top} → ${top2}`);
+  await page.tap('.drawer-back');
+  assert.equal(await title(page), 'Общие действия');
   assert.equal(await page.locator('.drawer-back').count(), 0);
   await page.screenshot({ path: join(OUT_DIR, 'drawer-back-4-home.png') });
 
