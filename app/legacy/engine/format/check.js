@@ -88,7 +88,7 @@ function collectChoices(b) {
     return { map: out, dup };
 }
 export function makeRules(b) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     const byId = (list) => new Map((list || []).map((x) => [x.id, x]));
     const choices = collectChoices(b);
     const features = new Map();
@@ -150,6 +150,7 @@ export function makeRules(b) {
     for (const s of b.spells || []) {
         scanActs((_b = s.eff) === null || _b === void 0 ? void 0 : _b.acts, { kind: 'spell', id: s.id });
         scanMods((_c = s.eff) === null || _c === void 0 ? void 0 : _c.mods);
+        scanMods((_e = (_d = s.on) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.mods);
     }
     for (const c of b.creatures || [])
         for (const k of ['actions', 'bonus', 'reactions'])
@@ -1505,7 +1506,38 @@ function backgroundRec(r, x, ctx) {
     (x.feats || []).forEach((f, i) => feature(r, `${path}.feats[${i}] ${f.id}`, f, ctx));
     (x.alt || []).forEach((f, i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', ...DO_FIELDS];
+const ON_GO = ['heal', 'cure', 'revive'];
+function onMeRec(r, path, o, ctx) {
+    if ((o === null || o === void 0 ? void 0 : o.skip) === true) {
+        shape(r, path, o, ['skip'], []);
+        return;
+    }
+    if (!shape(r, path, o, ['note'], ['eff', 'cond', 'go', 'keep']))
+        return;
+    if (!(typeof o.note === 'string' && o.note.length > 5))
+        r.add(path + '.note', 'что это делает с вами, словами');
+    if ([o.eff, o.cond, o.go, o.keep].filter((x) => x !== undefined).length > 1)
+        r.add(path, 'eff, cond, go и keep вместе нельзя');
+    if (o.go !== undefined && !ON_GO.includes(o.go))
+        r.add(path + '.go', `go: ${ON_GO.join(', ')}`);
+    if (o.keep !== undefined && o.keep !== true)
+        r.add(path + '.keep', 'только true');
+    if (o.eff !== undefined)
+        effect(r, path + '.eff', o.eff, ctx);
+    if (o.cond !== undefined) {
+        if (!Array.isArray(o.cond) || !o.cond.length)
+            r.add(path + '.cond', 'ждал список состояний');
+        else
+            o.cond.forEach((c, i) => {
+                if (!shape(r, `${path}.cond[${i}]`, c, ['id'], ['dur']))
+                    return;
+                oneOf(r, `${path}.cond[${i}].id`, c.id, D.CONDITIONS, 'состояние');
+                if (c.dur !== undefined)
+                    dur(r, `${path}.cond[${i}].dur`, c.dur);
+            });
+    }
+}
 function spellRec(r, s, ctx) {
     const path = `spell ${s.id}`;
     if (!shape(r, path, s, ['id', 'n', 'book', 'lvl', 'school', 'time', 'comp', 'dur', 'lists'], SPELL_FIELDS))
@@ -1556,6 +1588,8 @@ function spellRec(r, s, ctx) {
     for (const w of s.where || [])
         oneOf(r, path + '.where', w, ['fight', 'talk', 'road'], 'где показывать');
     doPart(r, path, s, ctx);
+    if (s.on !== undefined)
+        onMeRec(r, path + '.on', s.on, ctx);
 }
 const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'when', 'mods', 'acts', 'spells', 'base', 'sell', 'curse', 'sp', 'holds', 'box'];
 function itemRec(r, x, ctx) {

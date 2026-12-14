@@ -138,6 +138,7 @@ export function makeRules(b) {
   for (const s of b.spells || []) {
     scanActs(s.eff?.acts, { kind: 'spell', id: s.id });
     scanMods(s.eff?.mods);
+    scanMods(s.on?.eff?.mods);
   }
   for (const c of b.creatures || []) for (const k of ['actions', 'bonus', 'reactions']) scanActs(c[k], { kind: 'creature', id: c.id });
   // действия вещей: заклинания из посоха, жезла, кольца (И4б)
@@ -1206,7 +1207,29 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', ...DO_FIELDS];
+
+/** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
+const ON_GO = ['heal', 'cure', 'revive'];
+
+/** @param {Report} r @param {string} path @param {any} o @param {Ctx} ctx */
+function onMeRec(r, path, o, ctx) {
+  if (o?.skip === true) { shape(r, path, o, ['skip'], []); return; }
+  if (!shape(r, path, o, ['note'], ['eff', 'cond', 'go', 'keep'])) return;
+  if (!(typeof o.note === 'string' && o.note.length > 5)) r.add(path + '.note', 'что это делает с вами, словами');
+  if ([o.eff, o.cond, o.go, o.keep].filter((x) => x !== undefined).length > 1) r.add(path, 'eff, cond, go и keep вместе нельзя');
+  if (o.go !== undefined && !ON_GO.includes(o.go)) r.add(path + '.go', `go: ${ON_GO.join(', ')}`);
+  if (o.keep !== undefined && o.keep !== true) r.add(path + '.keep', 'только true');
+  if (o.eff !== undefined) effect(r, path + '.eff', o.eff, ctx);
+  if (o.cond !== undefined) {
+    if (!Array.isArray(o.cond) || !o.cond.length) r.add(path + '.cond', 'ждал список состояний');
+    else o.cond.forEach((/** @type {any} */ c, /** @type {number} */ i) => {
+      if (!shape(r, `${path}.cond[${i}]`, c, ['id'], ['dur'])) return;
+      oneOf(r, `${path}.cond[${i}].id`, c.id, D.CONDITIONS, 'состояние');
+      if (c.dur !== undefined) dur(r, `${path}.cond[${i}].dur`, c.dur);
+    });
+  }
+}
 
 /** @param {Report} r @param {any} s @param {Ctx} ctx */
 function spellRec(r, s, ctx) {
@@ -1240,6 +1263,7 @@ function spellRec(r, s, ctx) {
   for (const l of s.listsOpt || []) oneOf(r, path + '.listsOpt', l, D.CLASS_IDS, 'класс');
   for (const w of s.where || []) oneOf(r, path + '.where', w, ['fight', 'talk', 'road'], 'где показывать');
   doPart(r, path, s, ctx);
+  if (s.on !== undefined) onMeRec(r, path + '.on', s.on, ctx);
   // рост с ячейкой: формула на круге заклинания должна давать книжное значение — проверяется в тестах данных
 }
 

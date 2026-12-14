@@ -10,4 +10,6 @@ import { level6 } from './level6.js';
 import { level7 } from './level7.js';
 import { level8 } from './level8.js';
 import { level9 } from './level9.js';
-export const spells = [...cantrips, ...level1, ...level2, ...level3, ...level4, ...level5, ...level6, ...level7, ...level8, ...level9];
+import { onMe } from './on-me.js';
+export const spells = [...cantrips, ...level1, ...level2, ...level3, ...level4, ...level5, ...level6, ...level7, ...level8, ...level9]
+    .map((s) => (onMe[s.id] ? { ...s, on: onMe[s.id] } : s));

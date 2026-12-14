@@ -1034,7 +1034,7 @@ function state(r, hero, rules, w) {
       r.add('state.surge.rolls', 'одно или два выпавших на кости таблицы');
     }
   }
-  if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left'])) {
+  if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left', 'by'])) {
     if (!rules.creatures.has(s.form.id)) r.add('state.form', `существа «${s.form.id}» нет`);
     if (!acts.has(s.form.via) && !rules.spells.has(s.form.via)) r.add('state.form.via', `«${s.form.via}» — у героя нет такого умения или заклинания`);
     hpOk('state.form.hp', s.form.hp);

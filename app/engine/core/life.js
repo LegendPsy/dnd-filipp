@@ -5,10 +5,11 @@
 
 import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
-import { addAct, wayOf } from './actions.js';
+import { addAct, wayOf, spellFormPick, spellFormEnter } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS } from './gifts.js';
+import { onMeOk, otherRec } from './onme.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -245,6 +246,15 @@ function hurt(c, n, crit, hit = {}) {
     return;
   }
   const over = n - before;
+  // Защита от смерти, наложенная другим: вместо 0 остаётся 1 хит (и вместо мгновенной смерти), защита кончается
+  const ward = (st.act || []).find((/** @type {any} */ a) => a.src === 'other' && a.spell && c.rules.spells.get(a.spell)?.on?.keep);
+  if (ward) {
+    hp.cur = 1;
+    endAct(c, ward);
+    c.out.kept = ward.spell;
+    c.dirty();
+    return;
+  }
   if (over >= max) {
     hp.cur = 0;
     return die(c, 'massive');
@@ -680,12 +690,31 @@ export function effAdd(c, cmd) {
     addAct(c, { id: `o-${cmd.gift}`, src: 'other', gift: cmd.gift, die: Number(cmd.die), n: `${g.n} (к${Number(cmd.die)})`, by: gby || undefined, left: g.dur });
     return;
   }
-  const sp = cmd.spell !== undefined ? c.rules.spells.get(cmd.spell) : undefined;
-  if (cmd.spell !== undefined && !sp) c.no('none', 'Такого заклинания нет в правилах. Впиши эффект своими словами');
+  const raw = cmd.spell !== undefined ? c.rules.spells.get(cmd.spell) : undefined;
+  if (cmd.spell !== undefined && !raw) c.no('none', 'Такого заклинания нет в правилах. Найди его по названию');
+  if (raw && !onMeOk(raw)) c.no('self', `«${raw.n}» действует только на того, кто его наложил`);
+  // мгновенное: лечение, снятие, возвращение к жизни — делается в своём окне
+  if (raw?.on?.go) c.no('go', raw.on.note, { go: raw.on.go === 'cure' ? 'cond' : 'hp.heal' });
+  const n0 = cmd.by === undefined ? '' : String(cmd.by).trim();
+  if (n0.length > EFF_N_MAX) c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
+  // заклинание только накладывает состояния (Удержание личности): они включаются в «Состояниях», кто наложил — по названию
+  if (raw?.on?.cond) {
+    for (const x of raw.on.cond) condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: n0 || raw.n });
+    return;
+  }
+  // облик на другого (Превращение): в кого — спросит лист; облик уходит, когда его снимут или кончатся хиты облика
+  if (raw?.form && raw.range !== 'self') {
+    spellFormPick(c, raw, cmd.creature);
+    spellFormEnter(c, raw, cmd.creature);
+    // облик наложил другой: концентрацию держит он (кончилась — «Вернуть свой облик»)
+    c.st.form.by = n0 || 'другой';
+    return;
+  }
+  const sp = otherRec(raw);
   const n = cmd.n === undefined ? '' : String(cmd.n).trim();
-  const by = cmd.by === undefined ? '' : String(cmd.by).trim();
-  if (!sp && !n) c.no('bad', 'Выбери заклинание или впиши, что на тебя наложили');
-  if (n.length > EFF_N_MAX || by.length > EFF_N_MAX) c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
+  const by = n0;
+  if (!sp && !n) c.no('bad', 'Найди заклинание по названию');
+  if (n.length > EFF_N_MAX) c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
   const st = c.st;
   const others = (st.act || []).filter((/** @type {any} */ a) => a.src === 'other');
   let id;
