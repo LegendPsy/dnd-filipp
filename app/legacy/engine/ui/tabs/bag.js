@@ -7,7 +7,7 @@ import { sellPrice, priceHint } from '../../core/things.js';
 import { icon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
-import { askNeed, noLine, concAsk, saveWords, actSheet } from './fight.js';
+import { askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
@@ -421,7 +421,7 @@ function tagOf(ctx, it, rec) {
 export const dice = (d) => String(d).replace(/d/g, 'к');
 let USED = null;
 function usedWords(ctx, a, r) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0;
     const log = (id) => (ctx.hero.log || []).find((x) => x.id === id);
     const rolls = (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.use) === null || _b === void 0 ? void 0 : _b.rolls) || []).map(log).filter(Boolean);
     const raw = ((_c = ctx.rules.acts.get(a.id)) === null || _c === void 0 ? void 0 : _c.a) || a;
@@ -443,18 +443,22 @@ function usedWords(ctx, a, r) {
     if (thp)
         bits.push(`Временных хитов: ${thp.total}.`);
     const atk = (_o = r.out) === null || _o === void 0 ? void 0 : _o.attack;
-    if (atk)
-        bits.push(`Бросок атаки: ${atk.total}.`);
     const dmg = rolls.filter((x) => x.kind === 'dmg');
-    if (dmg.length)
-        bits.push(`Урон: ${dmg.reduce((s, x) => s + x.total, 0)}.`);
+    if (((_q = (_p = r.out) === null || _p === void 0 ? void 0 : _p.attacks) === null || _q === void 0 ? void 0 : _q.length) > 1 || ((_w = (_v = (_s = (_r = ctx.rules.acts) === null || _r === void 0 ? void 0 : _r.get) === null || _s === void 0 ? void 0 : _s.call(_r, (_u = (_t = r.out) === null || _t === void 0 ? void 0 : _t.use) === null || _u === void 0 ? void 0 : _u.act)) === null || _v === void 0 ? void 0 : _v.a) === null || _w === void 0 ? void 0 : _w.table))
+        bits.push(actRollWords(ctx, r).trim());
+    else {
+        if (atk)
+            bits.push(`Бросок атаки: ${atk.total}.`);
+        if (dmg.length)
+            bits.push(`Урон: ${dmg.reduce((s, x) => s + x.total, 0)}.`);
+    }
     if (a.save)
         bits.push(saveWords(ctx, a, r));
-    if ((_q = (_p = r.out) === null || _p === void 0 ? void 0 : _p.cured) === null || _q === void 0 ? void 0 : _q.length)
+    if ((_y = (_x = r.out) === null || _x === void 0 ? void 0 : _x.cured) === null || _y === void 0 ? void 0 : _y.length)
         bits.push(`Снято: ${r.out.cured.map((id) => CONDITIONS[id] || id).join(', ')}.`);
-    if ((_r = r.out) === null || _r === void 0 ? void 0 : _r.durRoll)
+    if ((_z = r.out) === null || _z === void 0 ? void 0 : _z.durRoll)
         bits.push(`Длится ${r.out.durRoll.total} ${{ h: plural(r.out.durRoll.total, 'час', 'часа', 'часов'), min: plural(r.out.durRoll.total, 'минуту', 'минуты', 'минут'), d: plural(r.out.durRoll.total, 'день', 'дня', 'дней') }[(r.out.durRoll.unit)] || r.out.durRoll.unit}.`);
-    else if (((_s = raw.eff) === null || _s === void 0 ? void 0 : _s.dur) && raw.eff.dur !== 'disp')
+    else if (((_0 = raw.eff) === null || _0 === void 0 ? void 0 : _0.dur) && raw.eff.dur !== 'disp')
         bits.push(`Действует: ${span(raw.eff.dur)}.`);
     if (raw.note && !sc)
         bits.push(raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.'));

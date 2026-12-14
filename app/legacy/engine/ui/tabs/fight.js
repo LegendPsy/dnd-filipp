@@ -3,6 +3,7 @@
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { offers, selfCare } from '../../core/offers.js';
+import { apply } from '../../core/apply.js';
 import { surgeAsk, surgeWords } from '../surge.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -1965,17 +1966,24 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
         const atkRoll = atkRolls[0];
         const surge = !!((_b = r.out.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk);
         const n = ((_c = r.out.cast) === null || _c === void 0 ? void 0 : _c.rays) || atkRolls.length;
+        const ww = withWords(ctx, r, cmd);
         if (n > 1) {
             raysStep(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, atkRolls, surge);
+            if (ww)
+                flow.append(el('p', 'ft-note act-with', ww));
             return;
         }
         if (atkRoll) {
             hitResult(ctx, flow, a, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, atkRoll);
+            if (ww)
+                flow.append(el('p', 'ft-note act-with', ww));
             if (surge)
                 flow.append(surgeAsk(ctx));
             return;
         }
         flow.replaceChildren();
+        if (ww)
+            flow.append(el('p', 'ft-note act-with', ww));
         const dmg = ids.map((id) => logOf(ctx, id)).filter((x) => (x === null || x === void 0 ? void 0 : x.kind) === 'dmg');
         if (dmg.length) {
             const total = dmg.reduce((s, x) => s + x.total, 0);
@@ -2315,6 +2323,82 @@ function afterWords(ctx, x, r, cmd) {
     }
     return p.join(' ');
 }
+export function withList(ctx, rec) {
+    var _a, _b;
+    const list = [];
+    const seen = new Set();
+    for (const v of ctx.sheet.acts || []) {
+        if (seen.has(v.id))
+            continue;
+        const raw = (_a = ctx.rules.acts.get(v.id)) === null || _a === void 0 ? void 0 : _a.a;
+        if (!(raw === null || raw === void 0 ? void 0 : raw.alter))
+            continue;
+        const meta = v.id.startsWith('mm-');
+        if (!meta && !([]).concat(raw.when || []).includes('cast'))
+            continue;
+        seen.add(v.id);
+        const key = meta ? v.id.slice(3) : v.id;
+        const cmd = { t: 'cast', spell: rec.id, ...(rec.lvl ? { slot: rec.lvl } : {}), ...(meta ? { meta: [key] } : { opts: { with: [v.id] } }) };
+        let no;
+        try {
+            no = apply(ctx.hero, cmd, ctx.rules, { src: () => 0 }).no;
+        }
+        catch (_c) {
+            continue;
+        }
+        if (no && ['meta-if', 'meta-atk', 'with-if', 'none'].includes(no.code))
+            continue;
+        const p = (raw.pay || []).find((x) => x.res === 'sorcery-points');
+        const cost = p ? (typeof p.n === 'number' ? `${p.n} ${plural(p.n, 'единица', 'единицы', 'единиц')}` : 'единица за круг') : raw.hook === 'overchannel' && ctx.sheet.res[v.id] && ctx.sheet.res[v.id].left <= 0 ? 'ранит вас' : '';
+        list.push({ id: key, n: raw.n || ((_b = v.src) === null || _b === void 0 ? void 0 : _b.n) || v.id, cost, meta });
+    }
+    return list;
+}
+function withWords(ctx, r, cmd) {
+    var _a, _b, _c, _d, _e, _f;
+    const names = [...(cmd.meta || []).map((m) => `mm-${m}`), ...(((_a = cmd.opts) === null || _a === void 0 ? void 0 : _a.with) || [])]
+        .map((id) => { var _a, _b, _c, _d; return ((_b = (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.n) || ((_d = (_c = ctx.sheet.acts.find((v) => v.id === id)) === null || _c === void 0 ? void 0 : _c.src) === null || _d === void 0 ? void 0 : _d.n) || id; });
+    if (!names.length)
+        return '';
+    const p = [`${names.join(', ')}${((_c = (_b = r.out) === null || _b === void 0 ? void 0 : _b.cast) === null || _c === void 0 ? void 0 : _c.max) ? ': урон по максимуму' : ''}.`];
+    const h = (_d = r.out) === null || _d === void 0 ? void 0 : _d.selfHurt;
+    if (h)
+        p.push(`${((_f = (_e = ctx.rules.acts.get(h.by)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.n) || h.by} ранила вас: ${h.n} некротического урона, сопротивление не помогает. Хиты уже уменьшены.`);
+    return p.join(' ');
+}
+function withChips(ctx, box, rec) {
+    const list = withList(ctx, rec);
+    if (!list.length)
+        return null;
+    const on = new Set();
+    box.append(el('p', 'drawer-foot', 'Изменить заклинание (по желанию):'));
+    const row = el('div', 'ft-types ft-with');
+    for (const x of list) {
+        const chip = btn('ft-chip', () => {
+            const was = on.has(x);
+            if (was)
+                on.delete(x);
+            else
+                on.add(x);
+            chip.classList.toggle('is-on', !was);
+            chip.setAttribute('aria-pressed', String(!was));
+        });
+        chip.dataset.with = x.id;
+        chip.textContent = x.cost ? `${x.n} · ${x.cost}` : x.n;
+        chip.setAttribute('aria-pressed', 'false');
+        row.append(chip);
+    }
+    box.append(row);
+    return () => ({ meta: [...on].filter((x) => x.meta).map((x) => x.id), with: [...on].filter((x) => !x.meta).map((x) => x.id) });
+}
+function withPicked(cmd, p) {
+    let c = cmd;
+    if (p.meta.length)
+        c = { ...c, meta: p.meta };
+    if (p.with.length)
+        c = { ...c, opts: { ...(c.opts || {}), with: p.with } };
+    return c;
+}
 export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     var _a, _b, _c;
     const wrap = el('div', 'tk-cast');
@@ -2351,6 +2435,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         }
         box.append(row);
     }
+    const picks = mode.held ? null : withChips(ctx, box, rec);
     box.append(wrap, out);
     const add = (label, cmd) => {
         const go = btn('go', () => send(cmd));
@@ -2360,7 +2445,8 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     let swapOk = false;
     const send = (c1) => {
         var _a, _b, _c, _d, _e;
-        const c0 = more ? { ...c1, ...more() } : mode.prep ? { ...c1, ready: mode.prep } : c1;
+        const cx = picks ? withPicked(c1, picks()) : c1;
+        const c0 = more ? { ...cx, ...more() } : mode.prep ? { ...cx, ready: mode.prep } : cx;
         if (!swapOk && concAsk(ctx, out, c0, () => { swapOk = true; send(c1); }))
             return;
         const c00 = foes.length && ((_a = c0.opts) === null || _a === void 0 ? void 0 : _a.foes) === undefined ? { ...c0, opts: { ...(c0.opts || {}), foes: [...foes] } } : c0;
@@ -2471,6 +2557,8 @@ function moreList(ctx) {
     out.sort((x, y) => x.rec.lvl - y.rec.lvl || x.rec.n.localeCompare(y.rec.n, 'ru'));
     for (const a of ctx.sheet.acts || []) {
         if (((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'option' || a.when || a.cost === 'auto' || !a.cost || seen.has(a.id))
+            continue;
+        if (a.item && a.ok === false)
             continue;
         if (!['action', 'bonus', 'reaction', 'free'].includes(a.cost))
             continue;
@@ -2654,8 +2742,19 @@ export function actSheet(ctx, a, note, done) {
                 }
                 actSheet(ctx, a, `${actN(a)}: готово.${actRollWords(ctx, r)}`, r);
             };
+            const next = done ? tableNext(ctx, done) : null;
+            if (next) {
+                const b = btn('go', () => actSheet(ctx, next));
+                b.textContent = `${actN(next)}: наложить (заряд уже потрачен)`;
+                box.append(b);
+                return;
+            }
             if (def.check) {
                 actChecks(ctx, box, a, def.check, send, out);
+                return;
+            }
+            if (def.alter && (a.id.startsWith('mm-') || ([]).concat(def.when || []).includes('cast'))) {
+                box.append(el('p', 'drawer-foot act-with', 'Отмечается на самом заклинании: откройте заклинание и включите это умение над кнопками «Наложить». Цена спишется вместе с заклинанием.'));
                 return;
             }
             const go = btn('go', () => send({ t: 'use', act: a.id }));
@@ -2666,7 +2765,7 @@ export function actSheet(ctx, a, note, done) {
 }
 const ROLL_KIND = { dmg: 'Урон', heal: 'Лечение', thp: 'Временные хиты', die: 'Выпало', attack: 'Атака' };
 export function actRollWords(ctx, r) {
-    var _a, _b;
+    var _a, _b, _c;
     const ids = (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.use) === null || _b === void 0 ? void 0 : _b.rolls) || []);
     if (!ids.length)
         return rollsLine(ctx, r);
@@ -2680,8 +2779,37 @@ export function actRollWords(ctx, r) {
             continue;
         sum[k] = (sum[k] || 0) + e.total;
     }
+    const atks = (_c = r.out) === null || _c === void 0 ? void 0 : _c.attacks;
+    if ((atks === null || atks === void 0 ? void 0 : atks.length) > 1) {
+        const dmg = ids.map((id) => logOf(ctx, id)).filter((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'dmg');
+        const per = dmg.length % atks.length ? 0 : dmg.length / atks.length;
+        const line = atks.map((a, i) => `${a.total}${a.crit ? ' (крит)' : ''}${per ? ` → урон ${dmg.slice(i * per, i * per + per).reduce((n, e) => n + e.total, 0)}` : ''}`).join('; ');
+        delete sum.attack;
+        delete sum.dmg;
+        return ` Атаки: ${line}. Урон — только у попавших.` + Object.entries(sum).map(([k, v]) => ` ${ROLL_KIND[k]} ${v}.`).join('') + tableWords(ctx, r);
+    }
     const parts = Object.entries(sum).map(([k, v]) => ` ${ROLL_KIND[k]} ${v}.`);
-    return parts.join('') + rollsLine(ctx, { out: { cast: r.out.cast, dmg: r.out.dmg } });
+    return parts.join('') + tableWords(ctx, r) + rollsLine(ctx, { out: { cast: r.out.cast, dmg: r.out.dmg } });
+}
+export function tableWords(ctx, r) {
+    const row = tableRow(ctx, r);
+    return row ? ` По таблице: ${row[2]}.` : '';
+}
+function tableNext(ctx, r) {
+    var _a;
+    const id = (_a = tableRow(ctx, r)) === null || _a === void 0 ? void 0 : _a[3];
+    return id ? (ctx.sheet.acts || []).find((a) => a.id === id) || null : null;
+}
+function tableRow(ctx, r) {
+    var _a, _b, _c, _d, _e;
+    const id = (_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.use) === null || _b === void 0 ? void 0 : _b.act;
+    const def = id ? (_e = (_d = (_c = ctx.rules.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, id)) === null || _e === void 0 ? void 0 : _e.a : null;
+    if (!(def === null || def === void 0 ? void 0 : def.table))
+        return null;
+    const die = (r.out.use.rolls || []).map((x) => logOf(ctx, x)).find((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'die');
+    if (!die)
+        return null;
+    return def.table.find((t) => die.total >= t[0] && die.total <= t[1]) || null;
 }
 export function saveWords(ctx, a, done) {
     var _a, _b, _c, _d, _e, _f;
@@ -2689,13 +2817,16 @@ export function saveWords(ctx, a, done) {
     if (!s)
         return '';
     const abs = ([]).concat(s.ab || []);
-    const ab = abs.map((x) => AB_SAVE[(x)] || x).join(' или ');
+    const ab = abs.length > 2 ? 'той характеристикой, которой колдует' : abs.map((x) => AB_SAVE[(x)] || x).join(' или ');
     const dc = (_a = s.dc) !== null && _a !== void 0 ? _a : (_d = (_c = (_b = done === null || done === void 0 ? void 0 : done.out) === null || _b === void 0 ? void 0 : _b.use) === null || _c === void 0 ? void 0 : _c.save) === null || _d === void 0 ? void 0 : _d.dc;
     const head = `Цель бросает спасбросок ${ab}${dc != null ? `, Сл ${dc}` : ', Сл считается в момент действия'}.`;
     const dmg = (((_f = (_e = done === null || done === void 0 ? void 0 : done.out) === null || _e === void 0 ? void 0 : _e.use) === null || _f === void 0 ? void 0 : _f.rolls) || []).map((id) => logOf(ctx, id)).filter((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'dmg').reduce((n, e) => n + e.total, 0);
+    const fail = s.fail ? ` Провалила — ${s.fail}.` : '';
     if (!dmg)
-        return head + (s.half ? ' При успехе урон вдвое меньше.' : '') + ' Назовите Сл мастеру.';
-    return `${head} Провалила — ${dmg} урона, спаслась — ${s.half ? Math.floor(dmg / 2) : 0}.`;
+        return head + (s.half ? ' При успехе урон вдвое меньше.' : '') + fail + ' Назовите Сл мастеру.';
+    if (s.full)
+        return s.fail ? `${head}${fail} Спаслась — ${dmg} урона.` : `${head} Урон ${dmg} проходит в любом случае, провал добавляет то, что в описании.`;
+    return `${head} Провалила — ${dmg} урона${s.fail ? ` и ${s.fail}` : ''}, спаслась — ${s.half ? Math.floor(dmg / 2) : 0}.`;
 }
 function actAfter(ctx, box, a, r) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;

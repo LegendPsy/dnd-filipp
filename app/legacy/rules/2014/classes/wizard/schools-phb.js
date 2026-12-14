@@ -105,7 +105,7 @@ export const schoolOfEvocation = {
         },
         {
             id: 'overchannel', n: 'Перегрузка', en: 'Overchannel',
-            acts: [{ id: 'overchannel', n: 'Перегрузка', cost: 'free', when: 'cast', alter: [{ k: 'dmg.max', v: 1 }], note: 'заклинание волшебника 1–5 круга с уроном; второй и дальше раз до продолжительного отдыха — некротический урон себе' }],
+            acts: [{ id: 'overchannel', n: 'Перегрузка', cost: 'free', when: 'cast', if: 'has:dmg & lvl:1 & !lvl:6 & cls:wizard', use: { n: 1, on: 'long' }, hook: 'overchannel', alter: [{ k: 'dmg.max', v: 1 }], note: 'заклинание волшебника 1–5 круга с уроном; второй и дальше раз до продолжительного отдыха — некротический урон себе' }],
         },
     ],
 };

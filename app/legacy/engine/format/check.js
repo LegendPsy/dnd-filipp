@@ -633,8 +633,8 @@ function doPart(r, path, o, ctx) {
         num(r, path + '.hit', o.hit, ctx, { dice: false });
     if (o.reach !== undefined && !(isInt(o.reach) && o.reach > 0))
         r.add(path + '.reach', 'футы');
-    if (o.save !== undefined && shape(r, path + '.save', o.save, ['ab'], ['dc', 'half', 'full'])) {
-        for (const a of ctx.expand(r, path + '.save.ab', o.save.ab))
+    if (o.save !== undefined && shape(r, path + '.save', o.save, ['ab'], ['dc', 'half', 'full', 'fail'])) {
+        for (const a of [].concat(o.save.ab).flatMap((x) => ctx.expand(r, path + '.save.ab', x)))
             oneOf(r, path + '.save.ab', a, D.ABILITY_NAMES, 'характеристика');
         if (o.save.dc !== undefined && o.save.dc !== 'spell')
             num(r, path + '.save.dc', o.save.dc, ctx, { dice: false });
@@ -644,6 +644,8 @@ function doPart(r, path, o, ctx) {
             r.add(path + '.save.full', 'только true');
         if (o.save.half && o.save.full)
             r.add(path + '.save', 'half и full вместе нельзя');
+        if (o.save.fail !== undefined && !(typeof o.save.fail === 'string' && o.save.fail))
+            r.add(path + '.save.fail', 'что случится при провале, словами');
     }
     if (o.dmg !== undefined) {
         if (!Array.isArray(o.dmg) || !o.dmg.length)
@@ -808,9 +810,10 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'check', 'crit', 'healMin', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'check', 'crit', 'healMin', 'table', ...DO_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon'];
 function act(r, path, a, ctx) {
+    var _a;
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
         return;
     if (a.healMin !== undefined && !(Number.isInteger(a.healMin) && a.heal !== undefined))
@@ -864,6 +867,29 @@ function act(r, path, a, ctx) {
         r.add(path + '.combo', 'да/нет');
     if (a.recharge !== undefined && !(isInt(a.recharge) && a.recharge >= 2 && a.recharge <= 6))
         r.add(path + '.recharge', 'перезарядка: 2–6');
+    if (a.table !== undefined) {
+        const top = /^1d(\d+)$/.exec(String((_a = a.roll) !== null && _a !== void 0 ? _a : ''));
+        if (!top)
+            r.add(path + '.table', 'таблица — только вместе с roll одной костью (1d100, 1d12…)');
+        else if (!Array.isArray(a.table) || !a.table.length)
+            r.add(path + '.table', 'ждал строки [от, до, что]');
+        else {
+            let next = 1;
+            for (const [i, row] of a.table.entries()) {
+                if (!Array.isArray(row) || row.length < 3 || row.length > 4 || !isInt(row[0]) || !isInt(row[1]) || typeof row[2] !== 'string' || !row[2] || (row.length === 4 && typeof row[3] !== 'string')) {
+                    r.add(`${path}.table[${i}]`, 'строка [от, до, что] или [от, до, что, действие]');
+                    return;
+                }
+                if (row[3] && !ctx.rules.acts.get(row[3]))
+                    r.add(`${path}.table[${i}]`, `действия «${row[3]}» нет`);
+                if (row[0] !== next || row[1] < row[0])
+                    r.add(`${path}.table[${i}]`, `ждал строку от ${next}`);
+                next = row[1] + 1;
+            }
+            if (next !== Number(top[1]) + 1)
+                r.add(path + '.table', `таблица должна кончаться на ${top[1]}`);
+        }
+    }
     if (a.multi !== undefined) {
         for (const m of a.multi)
             if (shape(r, path + '.multi', m, ['a', 'n'], []))

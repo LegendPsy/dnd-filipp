@@ -36,7 +36,7 @@ export const openHand = {
       id: 'quivering-palm', n: 'Дрожащая ладонь', en: 'Quivering Palm',
       acts: [
         { id: 'quivering-palm', n: 'Дрожащая ладонь', cost: 'free', if: 'atk:unarmed', when: 'my-hit', pay: ki(3), eff: { id: 'quivering-palm', dur: 'special' }, note: 'после попадания безоружным ударом; вибрации держатся столько дней, каков уровень монаха; одна цель за раз; оборвать безвредно — без действия' },
-        { id: 'quivering-palm-end', n: 'Дрожащая ладонь: оборвать', cost: 'action', if: 'act:quivering-palm', save: { ab: 'con', dc: KI_DC, full: true }, dmg: [{ d: '10d10', t: 'necro' }], note: 'вы и цель на одном плане; провал — у цели 0 хитов, успех — 10к10 некротической энергии' },
+        { id: 'quivering-palm-end', n: 'Дрожащая ладонь: оборвать', cost: 'action', if: 'act:quivering-palm', save: { ab: 'con', dc: KI_DC, full: true, fail: 'у цели 0 хитов' }, dmg: [{ d: '10d10', t: 'necro' }], note: 'вы и цель на одном плане; провал — у цели 0 хитов, успех — 10к10 некротической энергии' },
       ],
     },
   ],

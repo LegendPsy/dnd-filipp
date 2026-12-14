@@ -1065,7 +1065,7 @@ export function derive(hero, rulesIn, opt = {}) {
       out.save = {
         ab: subst(a.save.ab),
         dc: later ? null : a.save.dc === undefined || a.save.dc === 'spell' ? c?.dc ?? Object.values(casting)[0]?.dc : calc(a.save.dc, ow),
-        half: a.save.half, ...(later ? { dcF: a.save.dc } : {}),
+        half: a.save.half, ...(a.save.full ? { full: true } : {}), ...(a.save.fail ? { fail: a.save.fail } : {}), ...(later ? { dcF: a.save.dc } : {}),
       };
     }
     // формула от потраченного «n» («Бальзам Летнего двора»: столько к6, сколько костей потрачено) считается в момент действия

@@ -93,6 +93,8 @@ export function magicOf(ctx) {
   const items = new Map();
   for (const a of acts) {
     if (a.src?.kind === 'item') {
+      // кнопка, которую открывает другая кнопка вещи (заклинание, выпавшее Палочке чудес), — только пока открыта
+      if (a.ok === false) continue;
       const uid = a.item || a.src.uid;
       const it = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === uid);
       if (!items.has(uid)) items.set(uid, { uid, n: it ? nameOf(ctx, it) : a.src.n, acts: [], ch: s.charges?.[uid] });

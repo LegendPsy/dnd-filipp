@@ -163,7 +163,7 @@ test('Громовая кара: 2к6 звуком и спасбросок Си�
   const hit = run(h, [{ t: 'attack', with: 'longsword', mode: 'dmg' }], [5, 6, 2]);
   assert.deepEqual(hit.out.sum, { total: 5 + k + 8, by: { slash: 5 + k, snd: 8 } });
   const dc = derive(h, rules).spells.find((/** @type {any} */ s) => s.id === 'thunderous-smite').dc;
-  assert.deepEqual(hit.out.adds[0].save, { ab: 'str', dc, half: undefined });
+  assert.deepEqual(hit.out.adds[0].save, { ab: 'str', dc, half: undefined, full: true });
   assert.equal(hit.out.adds[0].spent, 'end');
   assert.equal(hit.hero.state.conc, null);
   assert.equal(actOf(hit.hero, 'thunderous-smite'), undefined);

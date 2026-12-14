@@ -61,6 +61,8 @@ export function magicOf(ctx) {
     const items = new Map();
     for (const a of acts) {
         if (((_d = a.src) === null || _d === void 0 ? void 0 : _d.kind) === 'item') {
+            if (a.ok === false)
+                continue;
             const uid = a.item || a.src.uid;
             const it = (((_e = ctx.hero.bag) === null || _e === void 0 ? void 0 : _e.items) || []).find((x) => x.uid === uid);
             if (!items.has(uid))
