@@ -42,6 +42,79 @@ const SHOW_BEHIND = 3;
 const KEEP_SECTION = 64;
 
 /** @param {HTMLElement} host слой экрана, поверх которого выезжает шторка */
+/** Прокручиваемые по вертикали блоки от места касания до карточки (сама шторка, вкладка внутри неё). @param {Node} t @param {HTMLElement} sec */
+const scrollersOf = (t, sec) => {
+  /** @type {HTMLElement[]} */
+  const out = [];
+  for (let n = /** @type {Node|null} */ (t); n && n !== sec; n = n.parentNode) {
+    if (n instanceof HTMLElement && n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) out.push(n);
+  }
+  return out;
+};
+/** Всё долистано до самого верха. @param {HTMLElement[]} list */
+const atTop = (list) => list.every((n) => n.scrollTop <= 0.5);
+
+/** Числа жеста (как у боковых шторок, swipe.js): порог, смах, доля хода. */
+const PULL = { SLOP: 8, FLICK: 0.5, FLICK_MIN: 28, SHARE: 1 / 3, WINDOW: 90 };
+
+/**
+ * Жест «потянуть шторку вниз» пальцем, с передачей от прокрутки: пока текст не у верха, палец листает его;
+ * долистал и тянет дальше вниз — едет вся карточка, ровно на столько, на сколько ушёл палец после упора.
+ * @param {HTMLElement} sec @param {() => boolean} isTop @param {() => void} close
+ */
+const mkPull = (sec, isTop, close) => {
+  let on = false, dir = '', x0 = 0, y0 = 0, last = 0, gy = 0;
+  /** @type {HTMLElement[]} */
+  let list = [];
+  /** @type {{ t: number, y: number }[]} */
+  let trail = [];
+  const set = (v) => { gy = v; sec.style.transition = 'none'; sec.style.setProperty('--gy', `${v}px`); };
+  return {
+    /** @param {TouchEvent} e */
+    start(e) {
+      on = false;
+      if (e.touches.length !== 1 || !isTop() || !(e.target instanceof Element)) return;
+      // свои жесты внутри (лоток, ползунки, холсты) шторку не тянут
+      if (e.target.closest('canvas, input[type="range"], [data-nopull]')) return;
+      const p = e.touches[0];
+      on = true; dir = ''; x0 = p.clientX; y0 = last = p.clientY; gy = 0; trail = [];
+      list = scrollersOf(e.target, sec);
+    },
+    /** @param {TouchEvent} e */
+    move(e) {
+      if (!on || e.touches.length !== 1) return;
+      const p = e.touches[0];
+      if (!dir) {
+        const dx = p.clientX - x0, dy = p.clientY - y0;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < PULL.SLOP) return;
+        dir = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        if (dir === 'x') { on = false; return; }
+      }
+      const step = p.clientY - last;
+      last = p.clientY;
+      if (e.defaultPrevented) return; // палец уже занят чем-то внутри
+      if (gy > 0 || (step > 0 && atTop(list))) {
+        if (e.cancelable) e.preventDefault(); // текст стоит, едет карточка
+        set(Math.max(0, gy + step));
+        const now = e.timeStamp;
+        trail.push({ t: now, y: p.clientY });
+        while (trail.length > 2 && now - trail[0].t > PULL.WINDOW) trail.shift();
+      }
+    },
+    end() {
+      if (!on) return;
+      on = false;
+      if (gy <= 0) return;
+      const a = trail[0], b = trail[trail.length - 1];
+      const v = a && b && b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0;
+      sec.style.transition = '';
+      if (gy > sec.offsetHeight * PULL.SHARE || (v >= PULL.FLICK && gy >= PULL.FLICK_MIN)) close();
+      else sec.style.setProperty('--gy', '0px');
+      gy = 0;
+    },
+  };
+};
+
 export function createDrawer(host) {
 
   const layer = document.createElement('div');
@@ -108,14 +181,20 @@ export function createDrawer(host) {
     }, true);
     shade.addEventListener('click', () => { const i = pages.indexOf(page); if (i >= 0 && i < pages.length - 1) goTo(i); });
 
-    // Жест вниз по верхней карточке: тянется за пальцем, отпустил ниже трети — снята (шаг назад).
+    // Жест вниз по верхней карточке: тянется за пальцем, отпустил ниже трети или смахнул — снята (шаг назад).
+    // Алексей 2026-12-14: как в шторках iOS — если текст долистан до верха, тот же жест вниз дальше
+    // подхватывает саму шторку (а не оттягивает текст резинкой); повёл обратно вверх — шторка встаёт
+    // на место и текст снова листается. Пальцем — касания (iOS отменяет pointer-события, когда листает сам),
+    // мышью — pointer.
+    const pull = mkPull(sec, () => page === top(), () => api.back());
+    sec.addEventListener('touchstart', pull.start, { passive: true });
+    sec.addEventListener('touchmove', pull.move, { passive: false });
+    sec.addEventListener('touchend', pull.end);
+    sec.addEventListener('touchcancel', pull.end);
     let y0 = 0, dy = 0, drag = false;
     sec.addEventListener('pointerdown', (e) => {
-      if (page !== top()) return;
-      // прокрученный список (сама шторка или вкладка внутри неё) — палец листает его, а не тянет шторку
-      if (e.target instanceof Node && body.contains(e.target)) {
-        for (let n = /** @type {Node|null} */ (e.target); n && n !== sec; n = n.parentNode) if (n instanceof HTMLElement && n.scrollTop > 0) return;
-      }
+      if (e.pointerType !== 'mouse' || page !== top()) return;
+      if (e.target instanceof Node && !atTop(scrollersOf(e.target, sec))) return;
       drag = true; y0 = e.clientY; dy = 0;
     });
     sec.addEventListener('pointermove', (e) => {

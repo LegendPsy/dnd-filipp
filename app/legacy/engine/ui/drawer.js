@@ -9,6 +9,82 @@ const SHADE = 0.42;
 const SHADE_STEP = 0.12;
 const SHOW_BEHIND = 3;
 const KEEP_SECTION = 64;
+const scrollersOf = (t, sec) => {
+    const out = [];
+    for (let n = (t); n && n !== sec; n = n.parentNode) {
+        if (n instanceof HTMLElement && n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY))
+            out.push(n);
+    }
+    return out;
+};
+const atTop = (list) => list.every((n) => n.scrollTop <= 0.5);
+const PULL = { SLOP: 8, FLICK: 0.5, FLICK_MIN: 28, SHARE: 1 / 3, WINDOW: 90 };
+const mkPull = (sec, isTop, close) => {
+    let on = false, dir = '', x0 = 0, y0 = 0, last = 0, gy = 0;
+    let list = [];
+    let trail = [];
+    const set = (v) => { gy = v; sec.style.transition = 'none'; sec.style.setProperty('--gy', `${v}px`); };
+    return {
+        start(e) {
+            on = false;
+            if (e.touches.length !== 1 || !isTop() || !(e.target instanceof Element))
+                return;
+            if (e.target.closest('canvas, input[type="range"], [data-nopull]'))
+                return;
+            const p = e.touches[0];
+            on = true;
+            dir = '';
+            x0 = p.clientX;
+            y0 = last = p.clientY;
+            gy = 0;
+            trail = [];
+            list = scrollersOf(e.target, sec);
+        },
+        move(e) {
+            if (!on || e.touches.length !== 1)
+                return;
+            const p = e.touches[0];
+            if (!dir) {
+                const dx = p.clientX - x0, dy = p.clientY - y0;
+                if (Math.max(Math.abs(dx), Math.abs(dy)) < PULL.SLOP)
+                    return;
+                dir = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+                if (dir === 'x') {
+                    on = false;
+                    return;
+                }
+            }
+            const step = p.clientY - last;
+            last = p.clientY;
+            if (e.defaultPrevented)
+                return;
+            if (gy > 0 || (step > 0 && atTop(list))) {
+                if (e.cancelable)
+                    e.preventDefault();
+                set(Math.max(0, gy + step));
+                const now = e.timeStamp;
+                trail.push({ t: now, y: p.clientY });
+                while (trail.length > 2 && now - trail[0].t > PULL.WINDOW)
+                    trail.shift();
+            }
+        },
+        end() {
+            if (!on)
+                return;
+            on = false;
+            if (gy <= 0)
+                return;
+            const a = trail[0], b = trail[trail.length - 1];
+            const v = a && b && b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0;
+            sec.style.transition = '';
+            if (gy > sec.offsetHeight * PULL.SHARE || (v >= PULL.FLICK && gy >= PULL.FLICK_MIN))
+                close();
+            else
+                sec.style.setProperty('--gy', '0px');
+            gy = 0;
+        },
+    };
+};
 export function createDrawer(host) {
     const layer = document.createElement('div');
     layer.className = 'drawer-layer';
@@ -59,15 +135,17 @@ export function createDrawer(host) {
         }, true);
         shade.addEventListener('click', () => { const i = pages.indexOf(page); if (i >= 0 && i < pages.length - 1)
             goTo(i); });
+        const pull = mkPull(sec, () => page === top(), () => api.back());
+        sec.addEventListener('touchstart', pull.start, { passive: true });
+        sec.addEventListener('touchmove', pull.move, { passive: false });
+        sec.addEventListener('touchend', pull.end);
+        sec.addEventListener('touchcancel', pull.end);
         let y0 = 0, dy = 0, drag = false;
         sec.addEventListener('pointerdown', (e) => {
-            if (page !== top())
+            if (e.pointerType !== 'mouse' || page !== top())
                 return;
-            if (e.target instanceof Node && body.contains(e.target)) {
-                for (let n = (e.target); n && n !== sec; n = n.parentNode)
-                    if (n instanceof HTMLElement && n.scrollTop > 0)
-                        return;
-            }
+            if (e.target instanceof Node && !atTop(scrollersOf(e.target, sec)))
+                return;
             drag = true;
             y0 = e.clientY;
             dy = 0;
