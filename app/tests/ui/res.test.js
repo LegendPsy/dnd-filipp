@@ -78,6 +78,13 @@ test('знаки ресурсов: у каждого вида запаса св�
   assert.ok(edge.border.action.length, 'есть кнопки с золотой рамкой');
   const costColors = Object.values(edge.coin);
   assert.equal(all.filter((p) => costColors.includes(p.bg)).length, 0, 'ни один запас не носит цвет цены хода');
+  // слово «реакция» в описаниях — того же аметиста, что рамка реакции (Алексей 2026-12-14: осталось голубым)
+  const word = await page.evaluate(() => {
+    const s = document.createElement('span'); s.className = 'mk-time mk-tr'; s.textContent = 'реакция';
+    (document.querySelector('.sheet') || document.body).append(s);
+    const c = getComputedStyle(s).color.match(/\d+/g)?.map(Number) || []; s.remove(); return c;
+  });
+  assert.ok(word[0] > word[1] && word[2] > word[1] && word[0] > 150, `«реакция» аметистовая, а не голубая: ${word}`);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

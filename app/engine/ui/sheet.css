@@ -571,7 +571,7 @@ button.mk-cnd {
 /* знаки цены: ромб — действие, треугольник — бонусное, молния — реакция */
 .cost { display: inline-block; flex: none; width: 11px; height: 11px; vertical-align: -1px; font-style: normal; }
 .cost-action { background: var(--c-gem); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-.cost-bonus { background: #e9a15c; clip-path: polygon(50% 4%, 100% 96%, 0 96%); }
+.cost-bonus { background: var(--cost-bon, #e9a15c); clip-path: polygon(50% 4%, 100% 96%, 0 96%); }
 .cost-reaction { background: #b06bff; clip-path: polygon(58% 0, 14% 56%, 46% 56%, 34% 100%, 88% 38%, 54% 38%, 72% 0); }
 
 .ft-top { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--gap); }
@@ -753,7 +753,7 @@ button.mk-cnd {
    голубой — реакция, без цвета — бесплатно. Нажатие — описание на месте плиток. */
 .drawer:has(.ft-acts) { max-height: calc(100% - var(--safe-t, 0px) - 10px); }
 .drawer-body:has(> .ft-acts) { overflow-x: hidden; }
-.ft-acts { --ca: var(--cost-act, var(--c-gem, #f3d9a4)); --cr: var(--cost-rea, #8fc3ea); --gap-t: 6px; }
+.ft-acts { --ca: var(--cost-act, var(--c-gem, #f3d9a4)); --cr: var(--cost-rea, #b06bff); --gap-t: 6px; }
 .ft-acts .ft-bgroups { display: flex; flex-wrap: wrap; column-gap: var(--gap-t); row-gap: 2px; }
 .ft-acts .ft-bgroup { margin: 0; flex: 1 1 100%; min-width: 0; }
 .ft-acts .ft-bgroup-h { margin: 6px 0 4px; font-size: 11px; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

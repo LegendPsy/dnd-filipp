@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '905b512f4a2e';
+const VERSION = '34207b33adfd';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -96,7 +96,7 @@ const FILES = {
  "engine/shell/route.js": "bea7f69065fef8f7",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "7745b91ddcd33703",
+ "engine/shell/version.js": "bdc3f376f006042f",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -125,7 +125,7 @@ const FILES = {
  "engine/ui/race-signs.js": "16baf909aa1f3a04",
  "engine/ui/res.css": "ef1648eada7f8d25",
  "engine/ui/res.js": "6500f80f87a208cd",
- "engine/ui/sheet.css": "1fe846de61fd9a3a",
+ "engine/ui/sheet.css": "da47a1328542f327",
  "engine/ui/sheet.js": "7ac78a25abe97f23",
  "engine/ui/side.js": "564ba30a3a2f52d8",
  "engine/ui/skin.js": "a50c4e3f539fb1c4",
@@ -300,7 +300,7 @@ const FILES = {
  "rules/2014/spells/level9.js": "5910b3fceb5a3373",
  "rules/2014/spells/on-me.js": "8309a998b43a46ff",
  "skins/base/emblem.svg": "6eb69eeb093beeec",
- "skins/base/skin.css": "94ef08911f71f005",
+ "skins/base/skin.css": "20a1df4dde1ace23",
  "skins/diary/beasts/air-elemental.webp": "36f6835847f12d7b",
  "skins/diary/beasts/allosaurus.webp": "6bdaa05c1dd9ff2a",
  "skins/diary/beasts/ankylosaurus.webp": "bf0d844599346033",
@@ -569,7 +569,7 @@ const FILES = {
  "skins/diary/make/rc-verdan.webp": "34a5b9ebe4799f0b",
  "skins/diary/make/rc-warforged.webp": "9ac5b1e76e1618fd",
  "skins/diary/make/rc-yuan-ti-pureblood.webp": "23bbe3b09c59ca1d",
- "skins/diary/skin.css": "567e6896a9ded18b",
+ "skins/diary/skin.css": "43d0b024dd28ead1",
  "skins/fonts/alegreya-sans-400-cyrillic.woff2": "76bb1525eb77bc51",
  "skins/fonts/alegreya-sans-400-latin.woff2": "b2a5a35a2563a2f9",
  "skins/fonts/alegreya-sans-500-cyrillic.woff2": "0c34b19185217346",
