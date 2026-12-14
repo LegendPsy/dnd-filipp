@@ -14,7 +14,7 @@ import { dice } from './bag.js';
 import { dmgMark, condMark } from '../marks.js';
 import { beingTop } from './top.js';
 import {
-  fightCoins, fitBlocks, askNeed, askThen, noLine, modeRow, costSign, costOpen, castButtons, numField,
+  fightCoins, fitBlocks, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField,
   logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT,
 } from './fight.js';
 
@@ -225,10 +225,7 @@ function sumPlay(ctx, out, cmd, done, again) {
       };
       const h = HERE[r.no.go];
       if (!h) { noLine(ctx, out, r.no, again); return; }
-      out.replaceChildren(el('span', '', r.no.n));
-      const b = btn('ft-chip ft-chip-go', () => { h[1](); ctx.redraw(); });
-      b.textContent = h[0];
-      out.append(b);
+      fixLine(out, r.no.n, h[0], () => { h[1](); ctx.redraw(); });
       return;
     }
     ctx.redraw();
