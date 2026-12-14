@@ -24,7 +24,7 @@ import { resKind, resClass } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
-import { tabIcon, tabsLook } from './magic-tabs.js';
+import { tabIcon } from './magic-tabs.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 
 /** Умения «выбора при росте» — сами ничего не делают, их суть уже разложена по другим умениям. */
@@ -440,7 +440,6 @@ export function mountMagic(app, ctx, opt = {}) {
   gear.append(gearIcon());
   const tabs = el('nav', 'mg-tabs');
   tabs.setAttribute('aria-label', 'Листы');
-  panel.dataset.tabs = tabsLook();
   panel.append(el('i', 'mg-spine'), body, tabs, gear);
   layer.append(dim, panel);
   app.append(layer);

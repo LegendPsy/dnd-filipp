@@ -35,10 +35,3 @@ export function tabIcon(key) {
   w.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${LINES[key] || LINES.none}</svg>`;
   return w;
 }
-
-/** Вид закладок: a — ленты, b — ярлычки картотеки, c — прошитые язычки с медальоном (проба ?mgtabs=). */
-export function tabsLook() {
-  let v = '';
-  try { v = new URLSearchParams(globalThis.location?.search || '').get('mgtabs') || ''; } catch { /* нет адреса */ }
-  return ['a', 'b', 'c'].includes(v) ? v : 'a';
-}
