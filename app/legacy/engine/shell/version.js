@@ -1,3 +1,3 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/shell/version.js
-export const VERSION = '6976ee11539f';
+export const VERSION = '0a84f52c993e';

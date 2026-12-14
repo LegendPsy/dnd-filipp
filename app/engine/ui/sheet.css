@@ -1338,3 +1338,11 @@ button.mk-cnd {
 /* полосы прокрутки не видны нигде (Алексей 2026-12-13: «просто листаешь и всё»); прокрутка пальцем, колесом и клавишами как была */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* «Что сделать» (завет 9): слова отказа и под ними кнопка туда, где это решается — engine/ui/tabs/fight.js fixLine.
+   Облик «Записка на полях» (выбор Алексея 2026-12-14 из трёх): золотая черта слева, внутри небольшая
+   квадратная кнопка со стрелкой. Не овал и не посреди фразы. */
+.fix { display: grid; gap: 10px; padding: 10px 12px 12px 14px; border-left: 3px solid var(--c-accent); border-radius: 4px; background: rgba(243, 217, 164, .06); }
+.fix-say { display: block; font-size: 14.5px; color: var(--c-ink); }
+.fix-go.ft-chip { justify-self: start; margin: 0; border-radius: 6px; min-height: 40px; padding: 8px 12px; gap: 8px; background: rgba(243, 217, 164, .1); border: 1px solid var(--c-line-strong); box-shadow: none; text-align: left !important; }
+.fix-to { display: block; flex: none; width: 14px; height: 10px; background: currentColor; clip-path: polygon(0 40%, 62% 40%, 62% 0, 100% 50%, 62% 100%, 62% 60%, 0 60%); }
