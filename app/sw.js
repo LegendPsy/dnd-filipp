@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'c2aec8070301';
+const VERSION = '6c40d2931276';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -96,7 +96,7 @@ const FILES = {
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "025a6311ed6e5239",
+ "engine/shell/version.js": "24ce8e6110acd4f9",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -158,7 +158,7 @@ const FILES = {
  "icons/icon-192.png": "300857dcd46e4a01",
  "icons/icon-512.png": "7c993cd075fa9904",
  "icons/icon-maskable-512.png": "5553d8d3cee53dfd",
- "index.html": "9476a4464aff45a8",
+ "index.html": "10acf277f47b66c4",
  "manifest.webmanifest": "329816e664b7ff2e",
  "pc-desc.png": "a21c1bad6a3f0785",
  "pc-pool.png": "8015ab1e5ff810f4",

@@ -56,3 +56,9 @@ test('iOS 26: под часами всегда ровная непрозрачн
   assert.ok(m, 'полоса body::before есть');
   for (const rule of [/position:\s*fixed/, /top:\s*0/, /height:\s*var\(--safe-t\)/, /background:\s*var\(--c-bg\)/, /pointer-events:\s*none/, /z-index:\s*2147483646/]) assert.match(m[1], rule);
 });
+
+test('iOS 26: строка часов не прозрачная — без black-translucent, как у стенда (index.html)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /<meta[^>]+apple-mobile-web-app-status-bar-style/);
+});
