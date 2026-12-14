@@ -27,8 +27,8 @@
 .pip.rs-hd { clip-path: none; background: var(--rs-hd); -webkit-mask: var(--rs-m-heart) center / contain no-repeat; mask: var(--rs-m-heart) center / contain no-repeat; }
 .pip.rs-insp { clip-path: none; background: var(--rs-insp); -webkit-mask: var(--rs-m-flame) center / contain no-repeat; mask: var(--rs-m-flame) center / contain no-repeat; }
 .pip.rs.is-spent { opacity: .26; }
-/* гнездо «можно ячейкой» на плитке заклинания: внутри та же синяя ячейка */
-.mg-mk-slot.is-on { color: var(--rs-slot); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--rs-slot) 50%, transparent)); }
+/* «можно ячейкой» на плитке заклинания — та же ячейка-квадратик (без гнезда, Алексей 2026-12-14); потрачено — тускло */
+.mg-mk-slot, .mg-mk-slot.is-on { filter: none; }
 /* круг заклинания (Алексей 2026-12-13): римская цифра — того же синего цвета и той же подачи, что ячейки:
    синяя цифра в тонкой синей рамке везде (плитки «Боя», строка ячеек, шапки кругов в шторке, «Отыгрыш») */
 .tk-lvl, .tk-slot b, .skin-glass .talk .tk-lvl, .skin-diary .talk .tk-lvl, .talk .tk-lvl {

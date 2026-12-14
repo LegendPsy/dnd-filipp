@@ -279,7 +279,7 @@ function spellTile(ctx, x) {
             const s = ctx.sheet;
             const on = (s.slots || []).some((y) => y.lvl >= rec.lvl && y.left > 0) || (((_b = s.pact) === null || _b === void 0 ? void 0 : _b.left) > 0 && s.pact.lvl >= rec.lvl);
             const m = el('i', 'mg-mk mg-mk-slot' + (on ? ' is-on' : ''));
-            m.innerHTML = SLOT_SIGN;
+            m.append(el('i', 'pip rs rs-slot' + (on ? '' : ' is-spent')));
             m.title = on ? 'Можно ячейкой' : 'Ячеек этого круга не осталось';
             marks.append(m);
         }
@@ -316,8 +316,6 @@ function spellTile(ctx, x) {
         b.append(el('span', 'mg-sp-t', w));
     return b;
 }
-const SLOT_SIGN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/>'
-    + '<rect x="6.2" y="6.2" width="7.6" height="7.6" rx="1.6" fill="currentColor"/></svg>';
 function bookRow(ctx, b, lvl) {
     const { rec } = b;
     const row = btn('mg-bk' + (rec.ritual ? ' is-ritual' : ''), () => bookSheet(ctx, rec));

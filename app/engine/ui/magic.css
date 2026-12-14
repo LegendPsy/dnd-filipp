@@ -91,7 +91,7 @@
 .mg-mk { display: block; line-height: 0; font-style: normal; color: #1a171e; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .14)) drop-shadow(0 -1px 0 rgba(0, 0, 0, .6)); }
 .mg-mk svg { display: block; }
 .mg-mk-race svg { width: 15px; height: 15px; }
-.mg-mk-slot svg { width: 12px; height: 12px; }
+.mg-mk-slot .pip { width: 9px; height: 9px; }
 .mg-mk.is-on { color: var(--c-accent); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c-accent) 55%, transparent)); }
 .mg-sp-t { font: 400 11.5px/1.1 var(--f-text); color: var(--c-ink-soft); }
 /* книга: строки потише; ритуал виден сразу */
