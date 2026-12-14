@@ -826,6 +826,37 @@ export function lastCharge(c, uid) {
     }
     c.dirty();
 }
+export const ONME_PINS_MAX = 18;
+export function onMePin(c, cmd) {
+    var _a;
+    const id = String((_a = cmd.id) !== null && _a !== void 0 ? _a : '');
+    if (!id)
+        c.no('bad', 'Что закрепить: id');
+    const prefs = { ...(c.h.prefs || {}) };
+    const ids = [...(prefs.onMe || [])];
+    const at = ids.indexOf(id);
+    if (cmd.on) {
+        if (at >= 0)
+            c.no('same', 'Уже закреплено');
+        if (ids.length >= ONME_PINS_MAX)
+            c.no('full', `Закреплено уже ${ONME_PINS_MAX}: удержите закреплённую плитку, чтобы открепить`);
+        ids.push(id);
+    }
+    else {
+        if (at < 0)
+            c.no('none', 'Это не закреплено');
+        ids.splice(at, 1);
+    }
+    if (ids.length)
+        prefs.onMe = ids;
+    else
+        delete prefs.onMe;
+    if (Object.keys(prefs).length)
+        c.h.prefs = prefs;
+    else
+        delete c.h.prefs;
+    c.emit('onme.pin', { id, on: !!cmd.on });
+}
 export const PINS_MAX = 6;
 export const PIN_KINDS = ['act', 'spell', 'atk', 'item', 'skill', 'save'];
 export function pinSet(c, cmd) {

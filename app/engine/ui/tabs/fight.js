@@ -7,7 +7,7 @@
 
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
-import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup } from '../onme-groups.js';
+import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare } from '../../core/offers.js';
 import { apply } from '../../core/apply.js';
 import { surgeAsk, surgeWords } from '../surge.js';
@@ -1054,8 +1054,21 @@ function onMeTags(sp) {
 /** Поиск без регистра и «ё». @param {string} t */
 const fold = (t) => String(t || '').toLowerCase().replace(/ё/g, 'е');
 
-/** Сколько плиток группы видно без поиска (вместе 18, как в «Общих действиях»; Алексей 2026-12-14 выбрал «группы рядом»). @type {Record<string,number>} */
-const ONME_A = { guard: 3, roll: 6, hp: 3, move: 3, foe: 3 };
+
+/**
+ * Долгое нажатие (как перестановка вкладок, 480 мс): палец сдвинулся — это прокрутка, не удержание.
+ * @param {HTMLElement} b @param {() => void} fn
+ */
+function holdToPin(b, fn) {
+  let t = 0, x0 = 0, y0 = 0;
+  const stop = () => { clearTimeout(t); t = 0; };
+  b.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; stop(); t = window.setTimeout(() => { t = 0; fn(); }, 480); });
+  b.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
+  b.addEventListener('pointerup', stop);
+  b.addEventListener('pointercancel', stop);
+  b.addEventListener('pointerleave', stop);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 
 /** Запись по id: заклинание или дар. @param {any} ctx @param {string} id */
 function onMeRec(ctx, id) {
@@ -1090,16 +1103,31 @@ export function othersSheet(ctx, back) {
         const card = el('div', 'ft-bact');
         card.dataset.onme = r.id;
         card.dataset.kind = k || 'other';
-        const head = btn('ft-bact-h', () => onMeDetail(ctx, r, back));
+        const head = btn('ft-bact-h', () => { if (held) { held = false; return; } onMeDetail(ctx, r, back); });
+        head.addEventListener('pointerdown', () => { held = false; });
+        holdToPin(head, () => { held = true; pinToggle(r.id); });
         const t = el('span', 'ft-bact-t');
         t.append(el('b', '', r.n));
         if (short) t.append(el('span', '', ONME_SHORT[r.id] || (r.g ? giftShort(r.g) : onMeTagShort(r.sp))));
         const g = ONME_GROUPS.find((x) => x.k === k);
         head.append(lineIcon(ONME_ICON[r.id] || g?.ic || 'act-on-me', 'ft-bact-ic'), t);
+        if (pins.includes(r.id)) { card.classList.add('is-pin'); head.append(lineIcon('on-pin', 'ft-onme-pin')); }
         if (onMeActive(ctx, r.id)) { card.classList.add('is-on'); const on = el('span', 'ft-onme-on', '✓'); on.title = 'действует'; on.setAttribute('aria-label', 'действует'); head.append(on); }
         card.append(head);
         return card;
       };
+      /** Свои закреплённые (prefs.onMe). @type {string[]} */
+      let pins = [...(ctx.hero.prefs?.onMe || [])];
+      let held = false; // долгое нажатие сработало: отпускание — не «открыть»
+      /** Закрепить или открепить плитку долгим нажатием (Алексей 2026-12-14); значок на плитке, порядок как закрепляли. @param {string} id */
+      const pinToggle = (id) => {
+        const r = ctx.play({ t: 'onme.pin', id, on: !pins.includes(id) });
+        if (r.no) { hint(r.no.n); return; }
+        pins = [...(ctx.hero.prefs?.onMe || [])];
+        draw();
+      };
+      let hintText = '';
+      const hint = (/** @type {string} */ t) => { hintText = t; draw(); hintText = ''; };
       /** @param {any} g @param {string[]} ids @param {boolean} short */
       const group = (g, ids, short) => {
         const sec = el('div', 'ft-bgroup');
@@ -1136,12 +1164,16 @@ export function othersSheet(ctx, back) {
           sec.append(tiles);
           grid.append(sec);
           if (!found.length) area.append(el('p', 'drawer-text', 'Не нашлось. Можно искать по части слова или по классу («паладин»).'));
-          else area.append(el('p', 'ft-onme-hint', found.length > 30 ? `Нашлось ${found.length}, видно 30: уточните название.` : `Нашлось: ${found.length}. Красные — против вас.`));
+          else area.append(el('p', 'ft-onme-hint', hintText || (found.length > 30 ? `Нашлось ${found.length}, видно 30: уточните название.` : `Нашлось: ${found.length}. Красные — против вас. Удержите плитку — закрепится.`)));
           area.append(grid);
         } else {
           // записка: здесь только частое, остальное — поиском (Алексей 2026-12-14)
-          area.append(el('p', 'ft-onme-hint', 'Здесь самое частое. Нужное начните вводить — оно появится такой же плиткой.'));
-          for (const g of ONME_GROUPS) grid.append(group(g, g.ids.slice(0, ONME_A[g.k] || 3), false));
+          // записка: здесь частое и своё, остальное — поиском; удержание закрепляет (Алексей 2026-12-14)
+          area.append(el('p', 'ft-onme-hint', hintText || (pins.length
+            ? 'Здесь ваши закреплённые (с булавкой) и частое. Удержите плитку — закрепить или открепить.'
+            : 'Здесь самое частое. Нужное найдите поиском; удержите плитку — закрепится здесь.')));
+          const lay = onMeLayout(pins.map((id) => { const r = onMeRec(ctx, id); return { id, k: r ? onMeGroup(r.g ? { id, ...r.g } : r.sp, !!r.g) : '' }; }));
+          for (const x of lay) grid.append(group(x.g, x.ids, false));
           area.append(grid);
         }
         fit(grid);

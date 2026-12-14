@@ -1401,3 +1401,7 @@ button.mk-name {
 .ft-onme-go { margin: 4px 0; }
 /* поиск «На меня наложили» остаётся наверху, когда найденное листается внутри шторки (высота при поиске закреплена) */
 .ft-onme-t .ft-find { position: sticky; top: 0; z-index: 2; background: #1c1922; box-shadow: 0 -8px 0 #1c1922, 0 8px 10px -6px rgba(0, 0, 0, .7); }
+/* свои закреплённые плитки «На меня наложили» (удержание): булавка в левом верхнем углу; удержание без меню телефона */
+.ft-onme-t .ft-bact-h { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.ft-onme-pin { position: absolute; top: 4px; left: 4px; width: 14px; height: 14px; color: var(--ca); }
+.ft-onme-t .ft-bact.is-pin .ft-bact-h { border-style: solid; border-width: 1.5px; }

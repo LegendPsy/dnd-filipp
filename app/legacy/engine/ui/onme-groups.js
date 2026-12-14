@@ -67,3 +67,26 @@ export function onMeGroup(x, gift) {
         return 'move';
     return '';
 }
+export const ONME_A = { guard: 3, roll: 6, hp: 3, move: 3, foe: 3 };
+export const ONME_OTHER = { k: 'other', n: 'Другое', ic: 'act-on-me', ids: ([]) };
+export function onMeLayout(pins) {
+    const TOTAL = Object.values(ONME_A).reduce((a, b) => a + b, 0);
+    const pinned = new Set(pins.map((p) => p.id));
+    const rows = [...ONME_GROUPS, ONME_OTHER].map((g) => ({
+        g,
+        pinned: pins.filter((p) => (p.k || 'other') === g.k).map((p) => p.id),
+        often: g.ids.filter((id) => !pinned.has(id)).slice(0, ONME_A[g.k] || 0),
+    }));
+    let total = rows.reduce((a, r) => a + r.pinned.length + r.often.length, 0);
+    for (const r of rows)
+        for (let n = r.pinned.length; n > 0 && total > TOTAL && r.often.length; n--) {
+            r.often.pop();
+            total--;
+        }
+    for (const r of [...rows].reverse())
+        while (total > TOTAL && r.often.length) {
+            r.often.pop();
+            total--;
+        }
+    return rows.map((r) => ({ g: r.g, ids: [...r.pinned, ...r.often], pinned: r.pinned })).filter((r) => r.ids.length);
+}

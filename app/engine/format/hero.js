@@ -813,6 +813,10 @@ export function checkHero(hero, rules) {
     })));
   }
   if (hero.log !== undefined && !Array.isArray(hero.log)) r.add('hero.log', 'журнал — список');
+  if (hero.prefs?.onMe !== undefined) {
+    const ids = hero.prefs.onMe;
+    if (!Array.isArray(ids) || ids.length > 18 || ids.some((x) => typeof x !== 'string' || !x)) r.add('hero.prefs.onMe', 'свои плитки «На меня наложили» — список до 18 id');
+  }
   if (hero.prefs !== undefined && !isObj(hero.prefs)) r.add('hero.prefs', 'привычки — запись');
   else if (hero.prefs?.pins !== undefined) {
     const pins = hero.prefs.pins;
