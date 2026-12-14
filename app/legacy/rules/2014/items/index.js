@@ -15,6 +15,7 @@ import { campaignItems } from './campaign.js';
 import { MORE } from './more.js';
 import { LAST } from './last.js';
 import { BOXES } from './boxes.js';
+import { withRolls } from './rolls.js';
 const withUse = (list) => list.map((it) => {
     if (it.sp && it.acts)
         return it;
@@ -100,4 +101,4 @@ const withSpecial = (list) => list.map((it) => {
 });
 const withBox = (list) => list.map((it) => (BOXES[it.id] ? { ...it, box: BOXES[it.id] } : it));
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
-export const items = withBox(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])));
+export const items = withRolls(withBox(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))));

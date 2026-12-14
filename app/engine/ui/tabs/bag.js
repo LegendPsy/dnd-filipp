@@ -12,7 +12,7 @@ import { sellPrice, priceHint } from '../../core/things.js';
 import { icon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
-import { askNeed, noLine, concAsk } from './fight.js';
+import { askNeed, noLine, concAsk, saveWords, actSheet } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
@@ -471,6 +471,7 @@ function usedWords(ctx, a, r) {
   if (atk) bits.push(`Бросок атаки: ${atk.total}.`);
   const dmg = rolls.filter((/** @type {any} */ x) => x.kind === 'dmg');
   if (dmg.length) bits.push(`Урон: ${dmg.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.total, 0)}.`);
+  if (a.save) bits.push(saveWords(ctx, a, r));
   if (r.out?.cured?.length) bits.push(`Снято: ${r.out.cured.map((/** @type {string} */ id) => CONDITIONS[id] || id).join(', ')}.`);
   if (r.out?.durRoll) bits.push(`Длится ${r.out.durRoll.total} ${{ h: plural(r.out.durRoll.total, 'час', 'часа', 'часов'), min: plural(r.out.durRoll.total, 'минуту', 'минуты', 'минут'), d: plural(r.out.durRoll.total, 'день', 'дня', 'дней') }[/** @type {'h'} */ (r.out.durRoll.unit)] || r.out.durRoll.unit}.`);
   else if (raw.eff?.dur && raw.eff.dur !== 'disp') bits.push(`Действует: ${span(raw.eff.dur)}.`);
@@ -504,7 +505,11 @@ function useBlock(ctx, box, it, rec, show, out) {
       const sp = ctx.rules.spells.get(it.sp);
       say(wrap, `На свитке записано: «${sp?.n ?? it.sp}». Читать можно, если заклинание есть в списке вашего класса.`);
     } else if (raw.note) say(wrap, raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.'));
+    const sv = saveWords(ctx, a);
+    if (sv) wrap.append(el('p', 'drawer-foot act-save', sv));
     const go = btn('go', () => {
+      // проверка героя или атаки за цену вещи — в шторке умения, там кнопки бросков
+      if (raw.check || raw.grant) { actSheet(ctx, a); return; }
       let swapOk = false; // смену концентрации уже подтвердили — второй раз не спрашивать
       /** @param {any} cmd */
       const send = (cmd) => {

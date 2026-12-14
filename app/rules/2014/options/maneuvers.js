@@ -84,7 +84,7 @@ export const maneuvers = [
   }),
   // «Котёл Таши»
   man('ambush', 'Засада', 'Ambush', {
-    cost: 'free', roll: DIE, note: 'прибавь к проверке Ловкости (Скрытность) или к инициативе; не когда недееспособен',
+    cost: 'free', roll: DIE, check: { skill: 'stealth' }, note: 'прибавь к проверке Ловкости (Скрытность) или к инициативе; не когда недееспособен',
   }, { book: 'tce', page: 42 }),
   man('bait-and-switch', 'Подмена', 'Bait and Switch', {
     cost: 'free', roll: DIE,
@@ -94,7 +94,7 @@ export const maneuvers = [
     cost: 'reaction', when: 'enter-reach', atk: 'melee-weapon', dmg: DMG, note: 'атака тем рукопашным оружием, что в руках; кость к урону, если попал',
   }, { book: 'tce', page: 42 }),
   man('commanding-presence', 'Властное присутствие', 'Commanding Presence', {
-    cost: 'free', roll: DIE, note: 'прибавь к проверке Харизмы (Запугивание, Выступление или Убеждение)',
+    cost: 'free', roll: DIE, check: { skill: ['intimidation', 'performance', 'persuasion'] }, note: 'прибавь к проверке Харизмы (Запугивание, Выступление или Убеждение)',
   }, { book: 'tce', page: 42 }),
   man('grappling-strike', 'Удар с захватом', 'Grappling Strike', {
     cost: 'bonus', if: 'atk:melee & turn:own', when: 'my-hit', roll: DIE, note: 'сразу после попадания рукопашной атакой в свой ход: попытка захвата, кость к проверке Силы (Атлетика)',
@@ -103,6 +103,6 @@ export const maneuvers = [
     cost: 'bonus', atk: 'ranged-weapon', dmg: DMG, note: 'метательным оружием, его можно выхватить этой же атакой; кость к урону, если попал',
   }, { book: 'tce', page: 42 }),
   man('tactical-assessment', 'Тактическая оценка', 'Tactical Assessment', {
-    cost: 'free', roll: DIE, note: 'прибавь к проверке Интеллекта (Анализ или История) или Мудрости (Проницательность)',
+    cost: 'free', roll: DIE, check: { skill: ['investigation', 'history', 'insight'] }, note: 'прибавь к проверке Интеллекта (Анализ или История) или Мудрости (Проницательность)',
   }, { book: 'tce', page: 42 }),
 ];

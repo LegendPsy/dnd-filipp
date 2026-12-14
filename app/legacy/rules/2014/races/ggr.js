@@ -133,7 +133,7 @@ export const centaur = {
     feats: [
         {
             id: 'charge', n: 'Разбег', en: 'Charge',
-            acts: [{ id: 'charge', cost: 'bonus', note: 'после того как вы переместились хотя бы на 30 футов к цели и попали по ней рукопашной атакой оружием: ещё одна атака копытами' }],
+            acts: [{ id: 'charge', cost: 'bonus', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d4 + mod.str', t: 'blunt' }], note: 'после того как вы переместились хотя бы на 30 футов к цели и попали по ней рукопашной атакой оружием: ещё одна атака копытами' }],
         },
         { id: 'hooves', n: 'Копыта', en: 'Hooves', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.blunt' }], note: 'безоружный удар копытами: дробящий урон 1к4 + мод. Силы' },
         { id: 'equine-build', n: 'Лошадиное телосложение', en: 'Equine Build', mods: [{ k: 'carry.mul', v: 2 }], note: 'лазание руками и ногами стоит 4 дополнительных фута за фут вместо 1' },

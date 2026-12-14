@@ -60,7 +60,7 @@ export const phb = [
     note: 'очко удачи: ещё один к20 к своей атаке, проверке или спасброску (можно после броска, до итога), выбираете, какой к20 оставить; или к20 против атаки по вам — выбираете, какой оставить атакующему' },
   { id: 'mage-slayer', n: 'Убийца магов', en: 'Mage Slayer', book: 'phb', page: 168,
     mods: [{ k: 'adv.save', if: 'vs:spell & near:5' }],
-    acts: [{ id: 'mage-slayer-strike', cost: 'reaction', when: 'see-cast', range: 5, note: 'существо в 5 футах накладывает заклинание: рукопашная атака оружием по нему' }],
+    acts: [{ id: 'mage-slayer-strike', cost: 'reaction', when: 'see-cast', range: 5, grant: { n: 1, only: 'melee-weapon' }, note: 'существо в 5 футах накладывает заклинание: рукопашная атака оружием по нему' }],
     note: 'существо, которое вы раните, пока оно держит концентрацию, спасается за неё с помехой' },
   {
     id: 'magic-initiate', n: 'Посвящённый в магию', en: 'Magic Initiate', book: 'phb', page: 168,
@@ -97,7 +97,7 @@ export const phb = [
     mods: [{ k: 'passive.perception', v: 5 }, { k: 'passive.investigation', v: 5 }],
     note: 'читаете по губам, если видите рот говорящего на понятном вам языке' },
   { id: 'polearm-master', n: 'Мастер древкового оружия', en: 'Polearm Master', book: 'phb', page: 168,
-    acts: [{ id: 'polearm-master-butt', cost: 'bonus', dmg: [{ d: '1d4', t: 'blunt' }], note: 'после действия Атака только глефой, алебардой, боевым посохом или копьём: удар другим концом той же характеристикой' }],
+    acts: [{ id: 'polearm-master-butt', cost: 'bonus', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d4 + mod.str', t: 'blunt' }], note: 'после действия Атака только глефой, алебардой, боевым посохом или копьём: удар другим концом той же характеристикой' }],
     note: 'с глефой, алебардой, пикой, боевым посохом или копьём существа провоцируют атаку, входя в вашу досягаемость' },
   { id: 'resilient', n: 'Устойчивый', en: 'Resilient', book: 'phb', page: 168, asi: half(...AB6),
     mods: [{ k: 'save.prof.$resilient' }] },

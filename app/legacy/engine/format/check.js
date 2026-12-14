@@ -808,13 +808,30 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'crit', 'healMin', ...DO_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'check', 'crit', 'healMin', ...DO_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon'];
 function act(r, path, a, ctx) {
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
         return;
     if (a.healMin !== undefined && !(Number.isInteger(a.healMin) && a.heal !== undefined))
         r.add(`${path}.healMin`, 'целое, только вместе с heal');
+    if (a.check !== undefined && shape(r, path + '.check', a.check, ['skill'], ['vs', 'adv', 'dc'])) {
+        for (const k of ['skill', 'vs']) {
+            if (a.check[k] === undefined)
+                continue;
+            const ids = [].concat(a.check[k]);
+            if (!ids.length)
+                r.add(`${path}.check.${k}`, 'хотя бы один навык');
+            for (const id of ids)
+                oneOf(r, `${path}.check.${k}`, id, [...Object.keys(D.SKILLS), ...D.ABILITIES], 'навык или характеристика');
+        }
+        if (a.check.adv !== undefined && a.check.adv !== true)
+            r.add(path + '.check.adv', 'только true');
+        if (a.check.dc !== undefined && !(isInt(a.check.dc) && a.check.dc > 0))
+            r.add(path + '.check.dc', 'Сл: целое больше 0');
+        if (a.check.dc !== undefined && a.check.vs !== undefined)
+            r.add(path + '.check', 'либо Сл, либо проверка цели');
+    }
     if (a.grant !== undefined && shape(r, path + '.grant', a.grant, ['n', 'only'], [])) {
         if (!(isInt(a.grant.n) && a.grant.n > 0))
             r.add(path + '.grant.n', 'сколько атак: целое больше 0');

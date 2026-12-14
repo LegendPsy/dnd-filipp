@@ -12,7 +12,7 @@ export const inquisitive = {
         },
         {
             id: 'insightful-fighting', n: 'Проницательный бой', en: 'Insightful Fighting',
-            acts: [{ id: 'insightful-fighting', n: 'Проницательный бой', cost: 'bonus', tgt: { n: 1 }, eff: { id: 'insightful-fighting', dur: '1 min' }, note: 'Проницательность против Обмана цели; успех — Скрытая атака по ней без преимущества (но не с помехой); кончается, если сработает на другой цели' }],
+            acts: [{ id: 'insightful-fighting', n: 'Проницательный бой', cost: 'bonus', check: { skill: 'insight', vs: 'deception' }, tgt: { n: 1 }, eff: { id: 'insightful-fighting', dur: '1 min' }, note: 'Проницательность против Обмана цели; успех — Скрытая атака по ней без преимущества (но не с помехой); кончается, если сработает на другой цели' }],
         },
         { id: 'steady-eye', n: 'Неторопливый взгляд', en: 'Steady Eye', mods: [{ k: 'adv.skill-perception', if: 'moved:half' }, { k: 'adv.skill-investigation', if: 'moved:half' }] },
         {
@@ -96,11 +96,11 @@ export const swashbuckler = {
         },
         {
             id: 'panache', n: 'Щегольство', en: 'Panache',
-            acts: [{ id: 'panache', n: 'Щегольство', cost: 'action', tgt: { n: 1 }, eff: { id: 'panache', dur: '1 min' }, note: 'Убеждение против Проницательности; враждебная цель — помеха на атаки не по вам, без провоцированных атак не по вам (кончается, если её атакуют союзники или вы дальше 60 футов); не враждебная — очарована, пока ей не навредят' }],
+            acts: [{ id: 'panache', n: 'Щегольство', cost: 'action', check: { skill: 'persuasion', vs: 'insight' }, tgt: { n: 1 }, eff: { id: 'panache', dur: '1 min' }, note: 'Убеждение против Проницательности; враждебная цель — помеха на атаки не по вам, без провоцированных атак не по вам (кончается, если её атакуют союзники или вы дальше 60 футов); не враждебная — очарована, пока ей не навредят' }],
         },
         {
             id: 'elegant-maneuver', n: 'Элегантный манёвр', en: 'Elegant Maneuver',
-            acts: [{ id: 'elegant-maneuver', n: 'Элегантный манёвр', cost: 'bonus', eff: { id: 'elegant-maneuver', dur: 'special', end: 'turn-end', mods: [{ k: 'adv.skill-acrobatics' }, { k: 'adv.skill-athletics' }] }, note: 'только на следующую такую проверку' }],
+            acts: [{ id: 'elegant-maneuver', n: 'Элегантный манёвр', cost: 'bonus', check: { skill: ['acrobatics', 'athletics'] }, eff: { id: 'elegant-maneuver', dur: 'special', end: 'turn-end', mods: [{ k: 'adv.skill-acrobatics' }, { k: 'adv.skill-athletics' }] }, note: 'только на следующую такую проверку' }],
         },
         {
             id: 'master-duelist', n: 'Мастер дуэлянт', en: 'Master Duelist',

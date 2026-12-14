@@ -25,8 +25,28 @@ const root = (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
 const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO });
-const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric });
+const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker });
 const hero = HEROES[q.get('hero') || ''] || ((_a = MORE[q.get('hero') || '']) === null || _a === void 0 ? void 0 : _a.call(MORE)) || FIXTURE.hero;
+function swashRogue() {
+    return {
+        fmt: 1, id: 'stand-swash', edition: '2014', books: 'all', who: { name: 'Вэл' },
+        build: {
+            gen: 'array', base: { str: 10, dex: 15, con: 13, int: 12, wis: 8, cha: 14 }, race: 'human', bg: 'acolyte', picks: {},
+            lv: Array.from({ length: 13 }, (_, i) => ({ cls: 'rogue', hp: i ? 'avg' : 'max', ...(i === 2 ? { sub: 'swashbuckler' } : {}), picks: {} })),
+        },
+        state: { hp: { cur: 80, temp: 0 } }, bag: { items: [{ uid: 's1', id: 'rapier', eq: 'main' }, { uid: 's2', id: 'wand-of-fear', eq: 'off', att: true }, { uid: 's3', id: 'amulet-of-the-planes', eq: 'neck', att: true }] },
+    };
+}
+function berserker() {
+    return {
+        fmt: 1, id: 'stand-berserk', edition: '2014', books: 'all', who: { name: 'Торг' },
+        build: {
+            gen: 'array', base: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 }, race: 'human', bg: 'acolyte', picks: {},
+            lv: Array.from({ length: 14 }, (_, i) => ({ cls: 'barbarian', hp: i ? 'avg' : 'max', ...(i === 2 ? { sub: 'berserker' } : {}), picks: {} })),
+        },
+        state: { hp: { cur: 120, temp: 0 } }, bag: { items: [{ uid: 'b1', id: 'greataxe', eq: 'both' }] },
+    };
+}
 function starsDruid() {
     return {
         fmt: 1, id: 'stand-stars', edition: '2014', books: 'all', who: { name: 'Лиора' },

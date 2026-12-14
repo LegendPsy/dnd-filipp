@@ -36,7 +36,7 @@ const ORDERS = 'рыцарь состоит только в одном орде�
 export const other = [
     { id: 'gift-of-the-chromatic-dragon', n: 'Дар цветного дракона', en: 'Gift of the Chromatic Dragon', book: 'ftd', page: 17,
         acts: [
-            { id: 'chromatic-infusion', cost: 'bonus', range: 'touch', use: { n: 1, on: 'long' }, note: 'простое или воинское оружие на минуту наносит при попадании ещё 1к4 урона выбранного вида: кислота, холод, огонь, электричество или яд' },
+            { id: 'chromatic-infusion', cost: 'bonus', range: 'touch', use: { n: 1, on: 'long' }, eff: { id: 'chromatic-infusion', dur: '1 min', mods: [{ k: 'dmg.dice.weapon', v: '1d4', t: ['acid', 'cold', 'fire', 'elec', 'poi'] }] }, note: 'простое или воинское оружие на минуту наносит при попадании ещё 1к4 урона выбранного вида: кислота, холод, огонь, электричество или яд' },
             pbUses('reactive-resistance', 'reaction', { when: 'damage', note: 'урон кислотой, холодом, огнём, электричеством или ядом: сопротивление этому урону' }),
         ] },
     { id: 'gift-of-the-gem-dragon', n: 'Дар самоцветного дракона', en: 'Gift of the Gem Dragon', book: 'ftd', page: 17, asi: half('int', 'wis', 'cha'),
@@ -111,7 +111,7 @@ export const other = [
         acts: [pbUses('stone-throw', 'bonus', { range: 60, atk: 'ranged-spell', hit: 'pb + mod.$keenness-of-the-stone-giant', dmg: [{ d: '1d10', t: 'force' }], save: { ab: 'str', dc: giantDc('keenness-of-the-stone-giant'), full: true }, cond: [{ id: 'prone' }], note: 'нужен камень; при провале спасброска цель сбита с ног' })],
         note: 'если тёмное зрение уже есть, его дальность +60 футов' },
     { id: 'soul-of-the-storm-giant', n: 'Душа штормового великана', en: 'Soul of the Storm Giant', book: 'bgg', page: 19, pre: { lvl: 4, has: ['giant-strike-storm'] }, asi: half('str', 'wis', 'cha'),
-        acts: [pbUses('maelstrom-aura', 'bonus', { eff: { id: 'maelstrom-aura', dur: '1 round', mods: [{ k: 'res.elec' }, { k: 'res.snd' }, { k: 'dis.attacked' }] }, note: 'аура 10 футов до начала следующего хода или пока вы не недееспособны; существо, начавшее ход в ауре, — спасбросок Силы (Сл 8 + бонус мастерства + поднятая характеристика) или половина скорости' })] },
+        acts: [pbUses('maelstrom-aura', 'bonus', { save: { ab: 'str', dc: '8 + pb + mod.con' }, eff: { id: 'maelstrom-aura', dur: '1 round', mods: [{ k: 'res.elec' }, { k: 'res.snd' }, { k: 'dis.attacked' }] }, note: 'аура 10 футов до начала следующего хода или пока вы не недееспособны; существо, начавшее ход в ауре, — спасбросок Силы (Сл 8 + бонус мастерства + поднятая характеристика) или половина скорости' })] },
     { id: 'vigor-of-the-hill-giant', n: 'Стойкость холмового великана', en: 'Vigor of the Hill Giant', book: 'bgg', page: 19, pre: { lvl: 4, has: ['giant-strike-hill'] }, asi: half('str', 'con', 'wis'),
         acts: [{ id: 'bulwark', cost: 'reaction', when: 'pushed', note: 'эффект сдвигает вас на 5 футов и больше или сбивает с ног: вы остаётесь на месте и на ногах' }],
         note: 'съев еду на коротком отдыхе и потратив кости хитов, восстанавливаете ещё модификатор Телосложения + бонус мастерства' },
