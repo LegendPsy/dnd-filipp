@@ -60,6 +60,13 @@ html, body {
   touch-action: manipulation;
 }
 
+/* iOS 26 с экрана «Домой» (Алексей 2026-12-14, главное меню после клавиатуры): пока документ ниже экрана, iOS держит
+   окно короче на высоту строки часов, и всё уезжает вверх с тёмной полосой внизу. Документ ростом с экран — iOS сам
+   возвращает окну полную высоту. Потолок 100lvh: в браузере и на Android документ не растёт. См. engine/shell/viewport.js. */
+@media (display-mode: standalone) {
+  html { min-height: min(100lvh, calc(100% + var(--safe-t))); }
+}
+
 #app {
   position: fixed;
   inset: 0;

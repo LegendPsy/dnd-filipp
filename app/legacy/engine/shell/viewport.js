@@ -16,10 +16,13 @@ export function keepFullHeight(root, win = globalThis.window) {
         return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable);
     };
     function check() {
+        var _a, _b, _c;
         if (!standalone || typing())
             return false;
         max = Math.max(max, win.innerHeight);
         const want = Math.max(max, full());
+        if (win.scrollY || ((_b = (_a = win.document) === null || _a === void 0 ? void 0 : _a.scrollingElement) === null || _b === void 0 ? void 0 : _b.scrollTop))
+            (_c = win.scrollTo) === null || _c === void 0 ? void 0 : _c.call(win, 0, 0);
         if (want - win.innerHeight <= 4)
             return false;
         const keep = [...root.querySelectorAll('*')].filter((e) => e.scrollTop).map((e) => ([e, e.scrollTop]));
