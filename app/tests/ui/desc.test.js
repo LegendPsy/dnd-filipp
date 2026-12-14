@@ -32,8 +32,8 @@ test('«Действует сейчас»: название наложенног
 
   // на меня наложили Благословение
   await page.locator('.ft-onme').click();
-  await page.locator('.drawer .ft-find').fill('благословение');
-  await page.locator('.drawer .ft-other', { hasText: 'Благословение' }).first().click();
+  await page.locator('.drawer .ft-bact[data-onme="bless"] .ft-bact-h').click();
+  await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
   const card = page.locator('.drawer .ft-act', { hasText: 'Благословение' }).first();
   await card.waitFor();
   assert.equal(await title(page), 'Действует сейчас');
@@ -60,7 +60,7 @@ test('«Действует сейчас»: название наложенног
   }
   await page.tap('.drawer-back');
   assert.equal(await title(page), 'Действует сейчас');
-  assert.equal(await page.locator('.drawer-back').count(), 0);
+  // дальше «Назад» ведёт туда, откуда пришли в «Действует сейчас» (это уже не справка)
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -72,8 +72,8 @@ test('состояние на герое в «Действует сейчас» 
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   assert.equal(await waitReady(page), '1');
   await page.locator('.ft-onme').click();
-  await page.locator('.drawer .ft-find').fill('удержание л');
-  await page.locator('.drawer .ft-other', { hasText: 'Удержание личности' }).click();
+  await page.locator('.drawer .ft-bact[data-onme="hold-person"] .ft-bact-h').click();
+  await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
   const card = page.locator('.drawer .ft-act', { hasText: 'Парализованный' });
   await card.waitFor();
   await card.locator('.desc-link').click();
