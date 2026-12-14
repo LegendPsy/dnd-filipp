@@ -10,6 +10,12 @@ async function start() {
     if (await applyWaitingUpdate())
         return;
     const route = readRoute(location);
+    if (route.sample) {
+        const [{ makeSample }, { makeCloud }] = await Promise.all([import('../ui/samples.js'), import('../store/cloud.js')]);
+        const id = await makeSample(route.sample, { kv: localStorage, tab: sessionStorage, cloud: makeCloud() });
+        location.replace(id ? '?h=' + id : location.pathname);
+        return;
+    }
     if (route.make) {
         const { openMake } = await import('../ui/open.js');
         openMake(root);

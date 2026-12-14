@@ -1,0 +1,99 @@
+// Тестовый волшебник 20 уровня (просьба Алексея 2026-12-14): samples/wiz20.js.
+//  — запись проходит проверку правил целиком (выборы всех 20 уровней, книга, вещи, настройка);
+//  — на главной кнопка «Тестовый волшебник 20 уровня»: нажатие сохраняет копию как обычного героя и открывает его лист,
+//    на главной он в списке героев, кнопка пропадает; удалил героя — кнопка снова на месте;
+//  — все вкладки и обе шторки открываются без ошибок страницы. Сервер в проверке отключён.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { rules2014 } from '../../rules/2014/index.js';
+import { makeRules } from '../../engine/format/check.js';
+import { checkHero } from '../../engine/format/hero.js';
+import { derive } from '../../engine/core/derive.js';
+import { WIZ20 } from '../../samples/wiz20.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+
+before(async () => {
+  server = await startServer();
+  browser = await launch();
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+test('тестовый волшебник: 20 уровень, проверка правил чистая, хиты полные, вся книга', () => {
+  const rules = makeRules(rules2014());
+  assert.deepEqual(checkHero(WIZ20, rules), []);
+  assert.equal(WIZ20.build.lv.length, 20);
+  const s = derive(WIZ20, rules);
+  assert.equal(s.hp.cur, s.hp.max);
+  const all = [...rules2014().spells].filter((x) => x.lists?.includes('wizard') && x.lvl >= 1).length;
+  const book = WIZ20.state.book.wizard.length + WIZ20.build.lv.reduce((n, l) => n + (l.picks['wizard-spellbook']?.length || 0), 0);
+  assert.equal(book, all);
+  assert.ok(WIZ20.bag.items.length >= 30);
+});
+
+/** Жест пальцем по листу. @param {import('playwright').Page} page */
+const swipe = (page, x0, x1, y0 = 400) => page.evaluate(([x0, x1, y0]) => {
+  const t = /** @type {Element} */ (document.elementFromPoint(x0, y0));
+  const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: y0 });
+  t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(x0)], changedTouches: [at(x0)] }));
+  t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(x1)] }));
+}, [x0, x1, y0]);
+
+test('главная: кнопка тестового волшебника сохраняет его героем телефона и открывает лист', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await ctx.route(/supabase\.co/, (r) => r.abort());
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl);
+  await waitReady(page);
+  await page.locator('.home-sample', { hasText: 'Тестовый волшебник 20 уровня' }).click();
+  await page.waitForURL(/\?h=[0-9a-f]{32}$/);
+  await waitReady(page);
+  // новый герой открывается в режиме «Играю», без вопроса
+  await page.locator('.who-name').waitFor();
+  assert.equal(await page.locator('.who-name').textContent(), 'Тестовый волшебник');
+  const id = new URL(page.url()).searchParams.get('h');
+
+  await page.goto(server.appUrl);
+  await waitReady(page);
+  assert.equal(await page.locator('.home-hero').first().textContent(), 'Тестовый волшебник');
+  assert.equal(await page.locator('.home-sample').count(), 0);
+  // адрес ?sample=wiz20 ещё раз — та же копия, второй не появляется
+  await page.goto(server.appUrl + '?sample=wiz20');
+  await page.waitForURL(/\?h=[0-9a-f]{32}$/);
+  assert.equal(new URL(page.url()).searchParams.get('h'), id);
+  await page.goto(server.appUrl);
+  await waitReady(page);
+  assert.equal(await page.locator('.home-hero').count(), 1);
+  // удалить со второго нажатия — кнопка возвращается
+  await page.click('.home-del');
+  await page.click('.home-del');
+  await page.locator('.home-sample').waitFor();
+  assert.equal(await page.locator('.home-hero').count(), 0);
+  // сервер в проверке отключён: его отказы не ошибки листа
+  assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []);
+});
+
+test('тестовый волшебник на стенде: все вкладки и обе шторки без ошибок', async () => {
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })).newPage();
+  const errors = watchErrors(page);
+  for (const tab of ['char', 'talk', 'fight', 'bag', 'summon', 'gear', 'party']) {
+    await page.goto(server.appUrl + `stand/sheet/?hero=wiz20&tab=${tab}`);
+    await waitReady(page);
+    await page.locator('.sheet-pane').first().waitFor();
+  }
+  await page.goto(server.appUrl + 'stand/sheet/?hero=wiz20&tab=fight');
+  await waitReady(page);
+  await swipe(page, 350, 130);
+  await page.locator('.mg-layer.is-open').waitFor();
+  const titles = await page.$$eval('.mg-page .mg-title', (hs) => hs.map((h) => h.textContent));
+  assert.ok(titles.includes('Книга заклинаний'));
+  assert.ok(titles.includes('Предметы'));
+  assert.deepEqual(errors, []);
+});

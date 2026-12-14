@@ -4,6 +4,7 @@
 import { currentSkin } from './skin.js';
 import { listLocal } from '../store/local.js';
 import { enablePress } from './press.js';
+import { SAMPLES, sampleId } from './samples.js';
 
 /** Ключ черновика создания на телефоне (общий с экраном создания). */
 export const DRAFT_KEY = 'app-create-draft';
@@ -92,6 +93,15 @@ export function mountHome(root, ctx) {
     col.append(list);
   }
 
+  // тестовые герои для проверки окон (engine/ui/samples.js): кнопка, пока копии нет среди героев телефона
+  const tests = kv ? Object.entries(SAMPLES).filter(([k]) => !sampleId(k, kv)) : [];
+  if (tests.length) {
+    const box = document.createElement('nav');
+    box.className = 'home-samples';
+    box.setAttribute('aria-label', 'Тестовые герои');
+    for (const [k, s] of tests) box.append(link('home-sample', s.n, '?sample=' + k));
+    col.append(box);
+  }
 
   const version = document.createElement('div');
   version.className = 'version';
