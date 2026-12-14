@@ -6,6 +6,7 @@
 
 import { el, btn, say } from './tabs/parts.js';
 import { coins, num } from './words.js';
+import { descNames } from './desc.js';
 import { normCode, showCode, cardOf, PARTY_KEY, PARTY_MAX } from '../store/party.js';
 
 /** Монеты казны по старшинству. */
@@ -301,7 +302,17 @@ export function mountParty(app, ctx, link) {
       const tags = [...(down && !(c.cond || []).includes('Бессознательный') ? ['Без сознания'] : []), ...(c.form ? [`В облике: ${c.form}`] : []), ...(c.conc ? ['Концентрация'] : []), ...(c.cond || [])];
       if (tags.length) {
         const tg = el('div', 'party-tags');
-        for (const x of tags) tg.append(el('span', 'party-tag', x));
+        for (const x of tags) {
+          // состояние и концентрация нажимаются: правило открывается шторкой листа (справка, desc.js)
+          const ref = x === 'Без сознания' ? 'cond:unconscious' : descNames().get(x.toLowerCase());
+          const t = el(ref ? 'button' : 'span', 'party-tag', x);
+          if (ref) {
+            /** @type {HTMLButtonElement} */ (t).type = 'button';
+            if (ref.startsWith('cond:')) t.dataset.tip = ref.slice(5); else t.dataset.desc = ref;
+            t.classList.add('mk-desc');
+          }
+          tg.append(t);
+        }
         txt.append(tg);
       }
       if (!m.me && m.at && Date.now() - Date.parse(m.at) > 10 * 60000) txt.append(el('div', 'party-m-at', `обновлялся ${ago(m.at)}`));

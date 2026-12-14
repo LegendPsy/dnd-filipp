@@ -4,6 +4,7 @@ import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
+import { nameNode } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
 
 /** @param {string} tag @param {string} [cls] @param {string} [text] */
@@ -14,7 +15,7 @@ export function el(tag, cls, text) {
   return e;
 }
 
-/** @param {string} cls @param {() => void} onTap */
+/** @param {string} cls @param {(e: MouseEvent) => void} onTap */
 export function btn(cls, onTap) {
   const b = /** @type {HTMLButtonElement} */ (el('button', cls));
   b.type = 'button';
@@ -31,7 +32,12 @@ export function vals(cls, values, none = 'нет') {
   const box = el('span', ('vals ' + cls).trim());
   if (!values.length) { box.classList.add('is-empty'); box.append(el('span', 'val-none', none)); return box; }
   // запятая между значениями невидима глазу, но остаётся для чтения вслух и копирования
-  values.forEach((v, i) => { box.append(el('span', 'val', v)); if (i < values.length - 1) box.append(el('span', 'val-sep', ', ')); });
+  // значение с описанием (язык, инструмент, оружие, навык) нажимается: справка шторкой (desc.js)
+  values.forEach((v, i) => {
+    const n = nameNode(v, 'val');
+    box.append(n instanceof HTMLElement ? n : el('span', 'val', v));
+    if (i < values.length - 1) box.append(el('span', 'val-sep', ', '));
+  });
   return box;
 }
 
@@ -48,10 +54,10 @@ export function say(box, text) {
 /**
  * Свой текст с разметкой важного (engine/ui/marks.js): урон по видам, лечение, броски, время, длительность,
  * дальность, область, преимущество и помеха, состояния по нажатию, цена; «Когда кончается» — плашкой под абзацем.
- * @param {HTMLElement} box @param {string} text
+ * @param {HTMLElement} box @param {string} text @param {import('../marks.js').Opts} [o] self — ссылка открытой страницы (её название не нажимается)
  */
-export function sayMarked(box, text) {
-  markInto(box, text);
+export function sayMarked(box, text, o) {
+  markInto(box, text, o);
 }
 
 /**

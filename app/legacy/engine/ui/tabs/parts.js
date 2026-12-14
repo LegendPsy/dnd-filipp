@@ -4,6 +4,7 @@ import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
+import { nameNode } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
 export function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -26,8 +27,12 @@ export function vals(cls, values, none = 'нет') {
         box.append(el('span', 'val-none', none));
         return box;
     }
-    values.forEach((v, i) => { box.append(el('span', 'val', v)); if (i < values.length - 1)
-        box.append(el('span', 'val-sep', ', ')); });
+    values.forEach((v, i) => {
+        const n = nameNode(v, 'val');
+        box.append(n instanceof HTMLElement ? n : el('span', 'val', v));
+        if (i < values.length - 1)
+            box.append(el('span', 'val-sep', ', '));
+    });
     return box;
 }
 export function say(box, text) {
@@ -38,8 +43,8 @@ export function say(box, text) {
         box.append(p);
     }
 }
-export function sayMarked(box, text) {
-    markInto(box, text);
+export function sayMarked(box, text, o) {
+    markInto(box, text, o);
 }
 export function rollSheet(ctx, spec) {
     var _a, _b;

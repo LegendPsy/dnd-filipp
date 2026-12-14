@@ -16,6 +16,7 @@ import { askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './f
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
+import { descLink } from '../desc.js';
 
 /** Группы списка: что на себе, потом по смыслу. */
 const GROUPS = [
@@ -327,7 +328,7 @@ function compSheet(ctx) {
         row.dataset.spell = x.rec.id;
         row.classList.toggle('is-have', !!x.have);
         const t = el('div', 'bg-crow-t');
-        t.append(el('b', '', x.rec.n), el('span', '', compWords(x.rec)),
+        t.append(descLink(ctx, x.rec.n, 'spell:' + x.rec.id), el('span', '', compWords(x.rec)),
           el('small', '', x.rec.mat.eat ? 'заклинание его расходует: после наложения нужен новый' : 'заклинание его не тратит'));
         row.append(t);
         if (x.have) row.append(el('span', 'bg-crow-ok', (x.have.n ?? 1) > 1 ? `в сумке: ${x.have.n}` : 'в сумке'));

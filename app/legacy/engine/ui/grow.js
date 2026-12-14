@@ -5,6 +5,7 @@ import { leveler } from '../create/levelup.js';
 import { featureText, pickText } from '../../texts/ru/describe.js';
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { signed } from './words.js';
+import { descLink } from './desc.js';
 const cache = new WeakMap();
 function lvOf(rules) {
     let L = cache.get(rules);
@@ -34,7 +35,7 @@ export function growSheet(ctx, note) {
                 const c = ctx.rules.classes.get(cls);
                 const sub = ctx.rules.subclasses.get((_a = s.subs) === null || _a === void 0 ? void 0 : _a[cls]);
                 const row = el('div', 'gr-class');
-                row.append(el('b', '', (c === null || c === void 0 ? void 0 : c.n) || cls), el('span', '', [`${k} уровень`, sub === null || sub === void 0 ? void 0 : sub.n].filter(Boolean).join(' · ')));
+                row.append(descLink(ctx, (c === null || c === void 0 ? void 0 : c.n) || cls, 'cls:' + cls), el('span', '', [`${k} уровень`, sub === null || sub === void 0 ? void 0 : sub.n].filter(Boolean).join(' · ')));
                 list.append(row);
             }
             box.append(list);
