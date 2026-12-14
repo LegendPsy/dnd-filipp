@@ -212,14 +212,18 @@ export function mountSheet(root, opts) {
         }
     }
     function redoRoll(spec, change) {
-        var _a;
+        var _a, _b;
         if (j !== spec.after)
             return { no: { n: 'Бросок уже ушёл' } };
         let on = spec.on;
         if (change.add)
             on = [...on, change.add];
-        if (change.drop)
-            on = on.filter((x) => x.key !== change.drop);
+        const drops = [(_a = change.drop) !== null && _a !== void 0 ? _a : []].flat();
+        if (drops.length)
+            on = on.filter((x) => !drops.includes(x.key));
+        for (const id of change.end || [])
+            if (!on.some((x) => x.key === 'end:' + id))
+                on = [...on, { key: 'end:' + id, n: '', what: '', text: '', hide: true, pre: [{ t: 'act.end', id }] }];
         const adv = change.adv !== undefined ? change.adv : spec.adv;
         const now = Date.now();
         let jj = spec.base;
@@ -243,7 +247,7 @@ export function mountSheet(root, opts) {
         j = r.journal;
         steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
         sheet = derive(j.hero, rules);
-        (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
+        (_b = opts.onStep) === null || _b === void 0 ? void 0 : _b.call(opts, j);
         party === null || party === void 0 ? void 0 : party.touch();
         magic === null || magic === void 0 ? void 0 : magic.refresh();
         if (pending)

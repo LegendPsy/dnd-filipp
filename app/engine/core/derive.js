@@ -1036,7 +1036,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const acts = [];
   /** @param {any} a @param {Owner} ow */
   const actView = (a, ow) => {
-    const out = /** @type {any} */ ({ id: a.id, n: a.n, cost: a.cost, when: a.when, src: ow, hook: a.hook });
+    const out = /** @type {any} */ ({ id: a.id, n: a.n ?? rules.acts.get(a.id)?.a?.n, cost: a.cost, when: a.when, src: ow, hook: a.hook });
     // цена — ячейка на выбор: числа показываются для самой младшей подходящей, экран пересчитает под выбранную
     const paySlot = (a.pay || []).find((/** @type {any} */ p) => p.slot !== undefined);
     if (paySlot) {

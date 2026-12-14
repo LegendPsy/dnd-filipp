@@ -52,13 +52,15 @@ export function rollQuery(cmd, sheet) {
  * @property {string} text     описание
  * @property {any[]} [pre]     команды до броска (умение тратится)
  * @property {Record<string, any>} [patch]  что меняется в самом броске (вдохновение)
+ * @property {number} [dir]    1 — даёт преимущество, −1 — помеху (переключатель «Мастер сказал» горит по нему)
+ * @property {boolean} [hide]  служебный пункт (снять включённое заранее «на следующий бросок»): карточкой не рисуется
  */
 
 /**
  * Список для лотка.
  * @param {any} rules
  * @param {{cmd: any, base: any, on: BoostItem[], adv?: number}} spec  base — журнал до броска; on — уже применённое в лотке
- * @returns {{q: any, items: BoostItem[], on: BoostItem[], adv: number, active: string[], after: string[]}|null}
+ * @returns {{q: any, items: BoostItem[], on: BoostItem[], adv: number, eff: number, by: string[], armed: {id: string, n: string, dir: number}[], active: string[], after: string[]}|null}
  */
 export function boostModel(rules, spec) {
   const sh0 = derive(spec.base.hero, rules);
@@ -111,6 +113,7 @@ export function boostModel(rules, spec) {
       back: res?.on ? [res.on].flat().map((/** @type {string} */ w) => /** @type {any} */ (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
       text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
       pre: [cmd],
+      dir: Math.sign(i1.adv - info.adv),
     });
   }
 
@@ -124,7 +127,20 @@ export function boostModel(rules, spec) {
     return c.length ? `${a.n} (${c.join(', ')})` : a.n;
   });
   if (inspAny && (sh.insp ?? 0) > 0) after.push('Вдохновение, переброс (вдохновение)');
-  return { q, items, on: spec.on, adv: spec.adv ?? spec.cmd.adv ?? 0, active, after: [...new Set(after)] };
+  // каким на самом деле пойдёт бросок: слово мастера вместе с умениями (как ядро, ctx.d20): есть и то и другое — обычный.
+  // Переключатель «Мастер сказал» горит по нему (Алексей 2026-12-14: «включил Поток хаоса, а на преимущество не переключилось»).
+  const adv = spec.adv ?? spec.cmd.adv ?? 0;
+  const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || adv > 0 || !!patch.insp;
+  const disAny = info.why.dis.length > 0 || adv < 0;
+  const eff = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
+  const src = eff > 0 ? info.why.adv : eff < 0 ? info.why.dis : [];
+  const by = [...new Set([...src.map((/** @type {any} */ x) => x.src?.n).filter(Boolean), ...(eff > 0 && patch.insp ? ['Вдохновение'] : [])])];
+  // своё, включённое заранее «на следующий бросок» (Поток хаоса из левой шторки; не то, что применено в самом лотке):
+  // другой режим в лотке его снимает
+  const armedOwn = (spec.base.hero.state?.act || []).filter((/** @type {any} */ a) => a.src !== 'other' && (a.left === 'roll' || rules.acts?.get?.(a.id)?.a?.eff?.once));
+  const armedDir = (/** @type {string} */ id) => (info.why.adv.some((/** @type {any} */ x) => x.src?.id === id) ? 1 : info.why.dis.some((/** @type {any} */ x) => x.src?.id === id) ? -1 : 0);
+  const armedL = armedOwn.map((/** @type {any} */ a) => ({ id: a.id, n: rules.acts?.get?.(a.id)?.a?.n || a.id, dir: armedDir(a.id) })).filter((/** @type {any} */ a) => a.dir);
+  return { q, items, on: spec.on, adv, eff, by, armed: armedL, active, after: [...new Set(after)] };
 }
 
 const ECON = /** @type {Record<string, string>} */ ({ action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' });
@@ -214,7 +230,7 @@ function whatOf(a, b) {
  * Нарисовать зону под лотком.
  * @param {HTMLElement} zone
  * @param {ReturnType<typeof boostModel>} m  null — бросок не к20
- * @param {{apply: (it: BoostItem) => string|void, drop: (key: string) => string|void, mode: (v: number) => string|void}} act
+ * @param {{apply: (it: BoostItem) => string|void, drop: (key: string) => string|void, mode: (v: number, o?: {drop?: string[], end?: string[]}) => string|void}} act
  *   каждый возвращает текст отказа, если не вышло
  */
 export function drawBoost(zone, m, act) {
@@ -229,22 +245,34 @@ export function drawBoost(zone, m, act) {
   mode.setAttribute('role', 'radiogroup');
   mode.setAttribute('aria-label', 'Мастер сказал');
 
+  // горит то, каким бросок пойдёт на самом деле (слово мастера вместе с применёнными умениями);
+  // если режим дало умение, его имя мелко в самой кнопке. Выбрал другой режим — умение, которое ему мешает, снимается
+  // (использование вернётся), как в левой шторке.
+  const eff = m.eff ?? m.adv;
   for (const [v, n] of /** @type {[number, string][]} */ ([[-1, 'Помеха'], [0, 'Обычно'], [1, 'Преимущество']])) {
     const b = btn('tb-mode-b' + (v > 0 ? ' is-adv' : v < 0 ? ' is-dis' : ''), () => {
-      if (m.adv === v) return;
-      const no = act.mode(v);
+      if (eff === v && m.adv === v) return;
+      const clash = (/** @type {number|undefined} */ d) => !!d && d !== v;
+      const drop = m.on.filter((it) => clash(it.dir)).map((it) => it.key);
+      const end = (m.armed || []).filter((a) => clash(a.dir)).map((a) => a.id);
+      const no = act.mode(v, { drop, end });
       if (no) say(no);
     });
-    b.textContent = n;
     b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(m.adv === v));
-    if (m.adv === v) b.classList.add('is-on');
+    b.setAttribute('aria-checked', String(eff === v));
+    if (eff === v) b.classList.add('is-on');
+    if (eff === v && v !== 0 && m.adv !== v && m.by?.length) {
+      b.classList.add('is-auto');
+      const tag = el('small', 'tb-mode-by', m.by[0] + (m.by.length > 1 ? ` +${m.by.length - 1}` : ''));
+      tag.title = m.by.join(', ');
+      b.append(el('span', 'tb-mode-n', n), tag);
+    } else b.textContent = n;
     mode.append(b);
   }
   zone.append(el('p', 'tb-mode-l', 'Мастер сказал'), mode);
 
   const list = el('div', 'tb-list');
-  for (const it of m.on) list.append(card(it, true));
+  for (const it of m.on) if (!it.hide) list.append(card(it, true));
   for (const it of m.items) list.append(card(it, false));
   if (list.children.length) zone.append(list);
   else zone.append(el('p', 'tb-calm', 'Умений и вещей, которые меняют этот бросок, сейчас нет'));
@@ -315,6 +343,6 @@ export function drawBoost(zone, m, act) {
 export function drawBoostDone(zone, m) {
   zone.replaceChildren();
   zone.classList.remove('is-desc');
-  const used = [...(m?.on || []).map((x) => x.n), ...(m && m.adv ? [m.adv > 0 ? 'преимущество от мастера' : 'помеха от мастера'] : [])];
+  const used = [...(m?.on || []).filter((x) => !x.hide).map((x) => x.n), ...(m && m.adv ? [m.adv > 0 ? 'преимущество от мастера' : 'помеха от мастера'] : [])];
   zone.append(el('p', 'tb-calm', used.length ? `В этом броске: ${used.join(', ')}` : 'Бросок сделан'));
 }

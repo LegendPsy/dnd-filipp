@@ -268,7 +268,10 @@ export function mountSheet(root, opts) {
     if (j !== spec.after) return { no: { n: 'Бросок уже ушёл' } };
     let on = spec.on;
     if (change.add) on = [...on, change.add];
-    if (change.drop) on = on.filter((/** @type {any} */ x) => x.key !== change.drop);
+    const drops = [change.drop ?? []].flat();
+    if (drops.length) on = on.filter((/** @type {any} */ x) => !drops.includes(x.key));
+    // снять включённое заранее «на следующий бросок» (Поток хаоса из шторки): служебный пункт до броска, использование вернётся
+    for (const id of change.end || []) if (!on.some((/** @type {any} */ x) => x.key === 'end:' + id)) on = [...on, { key: 'end:' + id, n: '', what: '', text: '', hide: true, pre: [{ t: 'act.end', id }] }];
     const adv = change.adv !== undefined ? change.adv : spec.adv;
     const now = Date.now();
     let jj = spec.base;
