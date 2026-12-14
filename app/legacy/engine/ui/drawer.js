@@ -48,14 +48,14 @@ export function createDrawer(host) {
         const shade = document.createElement('div');
         shade.className = 'drawer-shade';
         sec.append(grip, head, body, shade);
-        const page = { sec, title, sub, body, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
+        const page = { sec, title, sub, body, close, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
         close.addEventListener('click', hide);
         body.addEventListener('input', (e) => {
             const t = e.target;
-            if (!(t instanceof HTMLInputElement) || !t.matches('input[type="search"], .ft-find'))
+            if (!(t instanceof HTMLInputElement) || !t.matches('.ft-onme-t .ft-find'))
                 return;
-            if (!sec.style.minHeight)
-                sec.style.minHeight = `${Math.round(sec.getBoundingClientRect().height)}px`;
+            if (!sec.style.height)
+                sec.style.height = `${Math.round(sec.getBoundingClientRect().height)}px`;
         }, true);
         shade.addEventListener('click', () => { const i = pages.indexOf(page); if (i >= 0 && i < pages.length - 1)
             goTo(i); });
@@ -135,8 +135,8 @@ export function createDrawer(host) {
             keepTop(p, () => {
                 p.top = p.body.scrollTop;
                 p.saved = [...p.body.childNodes];
-                p.lock = p.sec.style.minHeight;
-                p.sec.style.minHeight = '';
+                p.lock = p.sec.style.height;
+                p.sec.style.height = '';
                 p.body.replaceChildren();
             });
         }, 340);
@@ -148,7 +148,7 @@ export function createDrawer(host) {
         p.saved = null;
         keepTop(p, () => {
             if (saved) {
-                p.sec.style.minHeight = p.lock;
+                p.sec.style.height = p.lock;
                 p.lock = '';
                 p.body.replaceChildren(...saved);
             }
@@ -194,7 +194,7 @@ export function createDrawer(host) {
         p.sub.textContent = spec.sub || '';
         p.sub.hidden = !spec.sub;
         delete p.sub.dataset.mk;
-        p.sec.style.minHeight = '';
+        p.sec.style.height = '';
         p.lock = '';
         p.body.replaceChildren();
         p.body.scrollTop = 0;
@@ -214,6 +214,7 @@ export function createDrawer(host) {
             ? `calc(min(78%, 100% - var(--safe-t, 0px) - ${KEEP_SECTION + behind * PEEK}px))`
             : '';
         lift(t);
+        t.close.textContent = pages.length > 1 ? 'Закрыть все' : 'Закрыть';
         t.sec.removeAttribute('aria-hidden');
         t.sec.classList.remove('is-behind');
         t.sec.style.setProperty('--shade', '0');
