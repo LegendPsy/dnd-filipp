@@ -142,7 +142,7 @@ function draftSheet(ctx, dr) {
       if (slotsLine) facts.push(slotsLine);
       for (const f of facts) news.append(el('div', 'gr-fact', f));
       for (const f of g.feats) {
-        const b = btn('cond-b gr-feat', () => featSheet(ctx, f, dr));
+        const b = btn('cond-b gr-feat', () => featSheet(ctx, f));
         b.append(el('b', '', f.n), el('span', '', featureText(f)?.s || ''));
         news.append(b);
       }
@@ -178,17 +178,14 @@ function slotsDiff(a, b) {
   return parts.length ? `Ячейки: ${parts.join(', ')}` : '';
 }
 
-/** Текст нового умения; назад — к черновику. @param {any} ctx @param {any} f @param {any} dr */
-function featSheet(ctx, f, dr) {
-  ctx.drawer.show({
+/** Текст нового умения поверх черновика: «Назад» возвращает черновик как был. @param {any} ctx @param {any} f */
+function featSheet(ctx, f) {
+  ctx.drawer.push({
     title: f.n,
     body: (/** @type {HTMLElement} */ box) => {
       const t = featureText(f);
       if (t) sayMarked(box, t.f || t.s);
       if (t?.up) sayMarked(box, t.up);
-      const back = btn('go go-2', () => draftSheet(ctx, dr));
-      back.textContent = 'Назад к уровню';
-      box.append(back);
     },
   });
 }
