@@ -125,6 +125,8 @@ function vitRow(ctx) {
 /** Камешки ресурса: сколько осталось. @param {{pip: string, max: number, left: number, id?: string}} r */
 export function pipsOf(r) {
   const pips = el('div', 'pips');
+  // больше десяти знаков (кости хитов на высоких уровнях) — в два ряда, иначе вылезают за плитку (айфон, 2026-12-14)
+  if (r.max > 10) { pips.classList.add('is-many'); pips.style.setProperty('--cols', `${Math.ceil(r.max / 2)}`); }
   for (let i = 0; i < r.max; i++) {
     const p = el('i', 'pip pip-' + r.pip + ' ' + resClass(resKind(r.id)));
     if (i >= r.left) p.classList.add('is-spent');
