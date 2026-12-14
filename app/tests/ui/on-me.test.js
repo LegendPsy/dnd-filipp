@@ -34,7 +34,7 @@ for (const ph of PHONES) {
     await page.locator('.ft-onme').click();
     await page.locator('.drawer .ft-find').waitFor();
     await page.waitForTimeout(400); // шторка доехала
-    assert.match(await page.locator('.drawer .ft-onme-hint').innerText(), /самое частое.*начните вводить/);
+    assert.match(await page.locator('.drawer .ft-onme-hint').innerText(), /самое частое.*поиском.*удержите/);
     assert.equal(await page.locator('.drawer .ft-bgroup').count(), 5);
     assert.equal(await page.locator('.drawer .ft-bact').count(), 18);
     const box = await page.evaluate(() => {
@@ -126,6 +126,48 @@ test('«На меня наложили»: поиск по классу «пал�
   await page.screenshot({ path: join(OUT_DIR, 'onme-paladin.png') });
   await page.locator('.drawer .ft-onme-go .ft-chip', { hasText: '+3' }).click();
   await page.locator('.drawer .ft-act', { hasText: 'Аура защиты (+3)' }).waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/** Удержать плитку (как пальцем, 600 мс). @param {import('playwright').Page} page @param {string} id */
+const hold = async (page, id) => {
+  const h = tile(page, id);
+  const b = await h.boundingBox();
+  if (!b) throw new Error(`нет плитки ${id}`);
+  const at = { clientX: b.x + b.width / 2, clientY: b.y + b.height / 2, pointerType: 'touch', isPrimary: true, bubbles: true };
+  await h.dispatchEvent('pointerdown', at);
+  await page.waitForTimeout(600);
+  await h.dispatchEvent('pointerup', at).catch(() => {}); // плитка уже перерисована
+};
+
+test('«На меня наложили»: удержание закрепляет плитку в её группе, частая уходит, всего 18; удержание снова — открепляет', async () => {
+  const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  await page.locator('.ft-onme').click();
+  await page.locator('.drawer .ft-find').fill('подводн');
+  await hold(page, 'water-breathing');
+  assert.equal(await page.locator('.drawer .ft-bact[data-onme="water-breathing"].is-pin .ft-onme-pin').count(), 1, 'значок закреплённой');
+  assert.match(await page.locator('.drawer').innerText(), /Нашлось/, 'удержание не открыло плитку');
+  await page.locator('.drawer .ft-find').fill('');
+  const move = page.locator('.drawer .ft-bgroup[data-group="move"] .ft-bact');
+  assert.deepEqual(await move.evaluateAll((xs) => xs.map((x) => x.getAttribute('data-onme'))), ['water-breathing', 'haste', 'longstrider']);
+  assert.equal(await page.locator('.drawer .ft-bact').count(), 18);
+  assert.match(await page.locator('.drawer .ft-onme-hint').innerText(), /закреплённые/);
+  const over = await page.evaluate(() => { const b = /** @type {HTMLElement} */ (document.querySelector('.drawer-body')); return b.scrollHeight - b.clientHeight; });
+  assert.ok(over <= 1, `шторка прокручивается на ${over}`);
+  await page.screenshot({ path: join(OUT_DIR, 'onme-pinned.png') });
+  // обычное нажатие после удержания открывает плитку
+  await tile(page, 'haste').click();
+  await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).waitFor();
+  await page.locator('.drawer .drawer-back').click();
+  // открепить
+  await hold(page, 'water-breathing');
+  assert.equal(await page.locator('.drawer .ft-bact[data-onme="water-breathing"]').count(), 0);
+  assert.deepEqual(await move.evaluateAll((xs) => xs.map((x) => x.getAttribute('data-onme'))), ['haste', 'longstrider', 'fly']);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
