@@ -1,7 +1,7 @@
 // Запуск приложения. Первое, что выполняется на телефоне.
 // 1. Если на телефоне уже ждёт скачанная новая версия, включаем её и перезапускаемся
 //    (до того, как что-то показали: игрок видит сразу новое, без уведомлений).
-// 2. Узнаём по адресу, что открыть: главную, создание (?make=1) или героя (?h=…).
+// 2. Узнаём по адресу, что открыть: главную, создание (?make=1), героя (?h=…) или тестового героя (?sample=…).
 // 3. Показываем экран.
 import { VERSION } from './version.js';
 import { applyWaitingUpdate, registerWorker } from './update.js';
@@ -14,6 +14,13 @@ async function start() {
   if (await applyWaitingUpdate()) return; // страница сейчас перезагрузится
 
   const route = readRoute(location);
+  if (route.sample) {
+    // тестовый герой: копия сохраняется как обычный герой, дальше открывается его лист
+    const [{ makeSample }, { makeCloud }] = await Promise.all([import('../ui/samples.js'), import('../store/cloud.js')]);
+    const id = await makeSample(route.sample, { kv: localStorage, tab: sessionStorage, cloud: makeCloud() });
+    location.replace(id ? '?h=' + id : location.pathname);
+    return;
+  }
   if (route.make) {
     const { openMake } = await import('../ui/open.js');
     openMake(root);

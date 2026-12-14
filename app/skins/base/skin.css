@@ -175,4 +175,11 @@ html, body {
   background: rgba(255, 236, 200, .04);
   transition: transform .32s cubic-bezier(.34, 1.56, .64, 1);
 }
+.home-samples { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.home-sample {
+  display: block; padding: 10px 16px; border-radius: var(--r-card); border: 1px dashed rgba(255, 236, 200, .28);
+  color: var(--c-ink-soft); text-decoration: none; text-align: center; font: 600 15px/1.2 'Alegreya Sans', var(--f-text);
+  transition: transform .32s cubic-bezier(.34, 1.56, .64, 1);
+}
+.home-sample.is-down { transform: scale(.96); transition: transform .06s ease-out; }
 .home-go.is-down, .home-hero.is-down { transform: scale(.96); transition: transform .06s ease-out; }

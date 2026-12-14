@@ -8,6 +8,7 @@ import { DRUID } from './druid.js';
 import { RANGER, PALADIN, FAMILIAR } from './companions.js';
 import { WIZARD } from './wizard.js';
 import { DRAKE, ECHO } from './kin.js';
+import { WIZ20 } from '../../samples/wiz20.js';
 import { makeParty } from '../../engine/store/party.js';
 import { fakePartyServer } from './party-fake.js';
 
@@ -29,8 +30,8 @@ const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
 // ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
-// drake, echo — Наездник на дрейке и Рыцарь эха; иначе тестовый чародей
-const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO });
+// drake, echo — Наездник на дрейке и Рыцарь эха; wiz20 — тестовый волшебник 20 уровня (samples/); иначе тестовый чародей
+const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO, wiz20: WIZ20 });
 const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker });
 const hero = HEROES[q.get('hero') || ''] || MORE[q.get('hero') || '']?.() || FIXTURE.hero;
 
