@@ -48,8 +48,15 @@ export function createDrawer(host) {
         const shade = document.createElement('div');
         shade.className = 'drawer-shade';
         sec.append(grip, head, body, shade);
-        const page = { sec, title, sub, body, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0 };
+        const page = { sec, title, sub, body, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
         close.addEventListener('click', hide);
+        body.addEventListener('input', (e) => {
+            const t = e.target;
+            if (!(t instanceof HTMLInputElement) || !t.matches('input[type="search"], .ft-find'))
+                return;
+            if (!sec.style.minHeight)
+                sec.style.minHeight = `${Math.round(sec.getBoundingClientRect().height)}px`;
+        }, true);
         shade.addEventListener('click', () => { const i = pages.indexOf(page); if (i >= 0 && i < pages.length - 1)
             goTo(i); });
         let y0 = 0, dy = 0, drag = false;
@@ -128,6 +135,8 @@ export function createDrawer(host) {
             keepTop(p, () => {
                 p.top = p.body.scrollTop;
                 p.saved = [...p.body.childNodes];
+                p.lock = p.sec.style.minHeight;
+                p.sec.style.minHeight = '';
                 p.body.replaceChildren();
             });
         }, 340);
@@ -138,8 +147,11 @@ export function createDrawer(host) {
         const saved = p.saved;
         p.saved = null;
         keepTop(p, () => {
-            if (saved)
+            if (saved) {
+                p.sec.style.minHeight = p.lock;
+                p.lock = '';
                 p.body.replaceChildren(...saved);
+            }
             rename(p, false);
             if (saved)
                 p.body.scrollTop = p.top;
@@ -182,6 +194,8 @@ export function createDrawer(host) {
         p.sub.textContent = spec.sub || '';
         p.sub.hidden = !spec.sub;
         delete p.sub.dataset.mk;
+        p.sec.style.minHeight = '';
+        p.lock = '';
         p.body.replaceChildren();
         p.body.scrollTop = 0;
         spec.body(p.body);
