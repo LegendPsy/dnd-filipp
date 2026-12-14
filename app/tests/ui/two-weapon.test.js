@@ -67,8 +67,10 @@ test('два кинжала: стопка делится на две руки, �
   const off = page.locator(`.ft-card[data-atk="${rest}"]`);
   // после включения боя лист перерисовался: карточки раскладываются заново в следующем кадре
   await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
-  await page.waitForSelector(`.ft-card[data-atk="${rest}"] .cost-bonus`);
+  // знака на кнопке не видно — цену хода показывает оранжевая рамка (Алексей 2026-12-14); знак остаётся в разметке
+  await page.waitForSelector(`.ft-card[data-atk="${rest}"] .cost-bonus`, { state: 'attached' });
   assert.equal(await off.locator('.cost-bonus').count(), 1);
+  assert.equal(await off.evaluate((e) => getComputedStyle(e).borderTopColor), 'rgb(233, 161, 92)', 'рамка бонусного — оранжевая');
   assert.match(String(await off.getAttribute('class')), /is-spent/);
   await off.tap();
   assert.match(await page.textContent('.drawer-body') || '', /после атаки основной рукой/);

@@ -338,7 +338,7 @@ function spellTile(ctx, x) {
 /** Гнездо с камнем: «можно ячейкой». */
 const SLOT_SIGN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4"/>'
   // внутри гнезда — та же ячейка, что в шапке круга (engine/ui/res.css)
-  + '<rect x="7.4" y="5" width="5.2" height="10" rx="1.4" fill="currentColor"/></svg>';
+  + '<rect x="6.2" y="6.2" width="7.6" height="7.6" rx="1.6" fill="currentColor"/></svg>';
 
 /** Строка книги: имя, ритуал. @param {any} ctx @param {{rec: any}} b @param {boolean} [lvl] показать круг */
 function bookRow(ctx, b, lvl) {
