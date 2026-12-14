@@ -97,6 +97,16 @@ for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
     // закладки целиком на экране
     const off = await page.$$eval('.mg-tab', (ts) => ts.filter((t) => t.getBoundingClientRect().bottom > innerHeight + 0.5).length);
     assert.equal(off, 0);
+    // закладки снизу в один ряд, под листами, целиком по ширине; вместо подписи — знак (Алексей 2026-12-14)
+    const tb = await page.evaluate(() => {
+      const body = /** @type {HTMLElement} */ (document.querySelector('.mg-body')).getBoundingClientRect();
+      const ts = [...document.querySelectorAll('.mg-tab')].map((t) => ({ r: t.getBoundingClientRect(), ic: !!t.querySelector('.mg-tab-f > *'), txt: (t.querySelector('.mg-tab-n')?.textContent || '').length, label: t.getAttribute('aria-label') }));
+      return { below: ts.every((t) => t.r.top >= body.bottom - 1), row: new Set(ts.map((t) => Math.round(t.r.top))).size, inside: ts.every((t) => t.r.left >= 0 && t.r.right <= innerWidth + 0.5),
+        icons: ts.every((t) => t.ic), short: ts.every((t) => t.txt <= 6), labels: ts.every((t) => !!t.label), wide: Math.min(...ts.map((t) => t.r.width)) };
+    });
+    assert.ok(tb.below && tb.row === 1 && tb.inside, JSON.stringify(tb));
+    assert.ok(tb.icons && tb.short && tb.labels, JSON.stringify(tb));
+    assert.ok(tb.wide >= 28, `закладка уже пальца: ${tb.wide}`);
     // переход по закладке, закрепление повторным нажатием
     // по пути к дальнему листу промежуточные закладки не загораются (Алексей 2026-12-13: «перемигивают»)
     await page.evaluate(() => {
