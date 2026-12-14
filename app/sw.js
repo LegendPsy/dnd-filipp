@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '48ca496938ef';
+const VERSION = '3f9dde6ad4a4';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -92,11 +92,11 @@ const FILES = {
  "engine/fx/status.js": "e85905c2064e54b1",
  "engine/shell/boot.js": "79bdbf8535cc4d85",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "19dad0e59bb979f0",
+ "engine/shell/loadmap.js": "4459d97d7414a87a",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "977338bb05df1319",
+ "engine/shell/version.js": "57742c8fa738a215",
  "engine/shell/viewport.js": "f6b1cff15f6b8b87",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -107,7 +107,7 @@ const FILES = {
  "engine/ui/create/make.css": "33b76be5884514f6",
  "engine/ui/create/make.js": "fee4ce4e425e0a0c",
  "engine/ui/desc.js": "0e21a75c9fa33a09",
- "engine/ui/drawer.js": "a0b8c331d342a0af",
+ "engine/ui/drawer.js": "78539e16b0b21735",
  "engine/ui/fix.js": "46172935fbb46d11",
  "engine/ui/form.js": "5c2fd7bccd964385",
  "engine/ui/grow.js": "2d269a4c4da887db",
