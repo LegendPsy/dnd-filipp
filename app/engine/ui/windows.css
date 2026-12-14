@@ -605,7 +605,7 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-new .ft-pair .ft-card { min-height: 46px; }
 
 .ft-cls { position: relative; flex: none; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 5px var(--fpr) 7px var(--fpl); border: 1px solid var(--c-line); border-radius: 14px; background: color-mix(in srgb, var(--c-ink) 3%, transparent); }
-.ft-cls-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-height: 22px; padding: 0 4px 0 22px; }
+.ft-cls-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-height: 22px; padding: 0 4px 0 42px; }
 .ft-cls.is-tight .ft-cls-t { display: none; }
 .ft-cls-t { margin: 0; min-width: 0; font: var(--w-title) clamp(14px, 4vw, 16px)/1.15 var(--f-title); letter-spacing: var(--ls-title); color: var(--c-ink); }
 .ft-cls-res { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
@@ -644,8 +644,12 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-new .ft-fields .ft-card-h .mk { white-space: nowrap; }
 .ft-new .ft-fields .ft-card-nm { flex: 1 1 auto; }
 .ft-new .ft-fields .ft-card-n > :not(.ft-card-nm) { flex: none; }
-.sheet .ft-cls-mark { position: absolute; left: -8px; top: -8px; width: 28px; height: 28px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 8px; color: var(--c-ink); background: var(--c-bg, #1c1824); border: 1px solid color-mix(in srgb, var(--c-ink) 40%, transparent); box-shadow: none; }
-.ft-cls-mark .ft-cls-ic { width: 17px; height: 17px; }
+.sheet .ft-cls-mark { position: absolute; left: -6px; top: -16px; width: 56px; height: 44px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+/* два знака одного размера, как две карты веером от угла: сзади класс, спереди раса */
+.ft-fan { position: absolute; left: 12px; top: 8px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: var(--c-ink); background: var(--c-bg, #1c1824); border: 1.5px solid color-mix(in srgb, var(--c-ink) 45%, transparent); box-shadow: 0 2px 4px rgba(0, 0, 0, .45); transform-origin: 50% 150%; }
+.ft-fan.is-cls { transform: rotate(-16deg); }
+.ft-fan.is-race { transform: rotate(16deg); }
+.ft-fan svg { width: 19px; height: 19px; }
 .ft-cls-mark::after { content: ''; position: absolute; inset: -8px; }
 /* окно монеты: места на «Бое» сверху, все варианты ниже */
 .ft-pick-slots { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 6px; margin: 4px 0 10px; }
