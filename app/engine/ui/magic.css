@@ -51,6 +51,7 @@
 }
 .mg-pool-h, .mg-item-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mg-pool-h b, .mg-item-h b { font: var(--w-title) 15.5px/1.15 var(--f-title); color: var(--c-ink); }
+.mg-q { font-family: var(--f-text); font-weight: 600; color: var(--c-accent); white-space: nowrap; }
 .mg-item-h { appearance: none; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
 .mg-pool-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 /* умения запаса по два в строку, длинное имя переносится на вторую строку (Алексей 2026-12-13: место не тратить зря) */

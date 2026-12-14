@@ -694,7 +694,7 @@ button.mk-cnd {
 }
 .ft-input-n { font: 600 22px/1 var(--f-num); }
 .ft-input:focus { outline: none; border-color: var(--c-accent); }
-.ft-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; margin: 12px 0 4px; }
+.ft-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: stretch; margin: 12px 0 4px; }
 .ft-name > .tk-field-n { grid-column: 1 / -1; }
 .ft-offers { display: grid; gap: 6px; }
 .ft-offer { display: flex; align-items: center; gap: 10px; padding: 8px 12px; min-height: 48px; box-shadow: none; width: 100%; text-align: left; }
@@ -873,8 +873,7 @@ button.mk-cnd {
 /* Инвентарь: находки, цена и продажа (этап И2–И3) */
 .bg-study .tk-chips { margin: 2px 0 4px; }
 .bg-pick-short { max-height: 40vh; }
-.bg-price { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
-.bg-price-in { min-width: 0; }
+.bg-price .go { padding-inline: 16px; }
 
 /* лучи заклинания (Палящий луч): выбор «все сразу / по одному», список бросков, урон по лучам */
 .ft-way { display: grid; gap: 4px; margin-top: 8px; }
@@ -1199,6 +1198,10 @@ button.mk-cnd {
 .tray-zone .tb-mode-b.is-on { border-color: rgba(241, 228, 200, .8); background: rgba(241, 228, 200, .14); }
 .tray-zone .tb-mode-b.is-adv.is-on { border-color: #7fc48a; background: rgba(90, 170, 105, .28); }
 .tray-zone .tb-mode-b.is-dis.is-on { border-color: #e08a7c; background: rgba(200, 80, 66, .28); }
+/* режим дало умение (Поток хаоса): горит сам, имя умения мелко под словом, не вылезает за рамку */
+.tray-zone .tb-mode-b.is-auto { flex-direction: column; gap: 1px; container-type: inline-size; padding-left: 2px; padding-right: 2px; }
+.tb-mode-n { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; font-size: min(12.5px, 12.6cqw); }
+.tb-mode-by { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; font: 500 9.5px/1.05 var(--f-text); opacity: .8; white-space: normal; overflow: hidden; overflow-wrap: anywhere; }
 .tb-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .tray-zone .tb-item {
   appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; min-width: 0;
@@ -1239,9 +1242,10 @@ button.mk-cnd {
 .sheet .pin-v { flex: none; font: var(--w-num) 12.5px/1 var(--f-num); color: var(--c-accent); }
 .sheet .pin.is-gone { opacity: .5; border-style: dashed; }
 .sheet .pin-add {
-  grid-column: 4; grid-row: 1 / span 2; justify-content: center; padding: 0; min-height: 0;
+  grid-column: 4; grid-row: 1; justify-content: center; padding: 0; min-height: 0;
   color: var(--c-ink-soft); background: none; box-shadow: none; border-style: dashed; font: 500 16px/1 var(--f-text);
 }
+.sheet .pins:has(> .pin:nth-child(4):not(.pin-add)) .pin-add { grid-row: 1 / span 2; } /* одна строка плиток — «+» ровно в её высоту */
 .sheet .pin-add.is-empty { grid-column: 1 / -1; grid-row: auto; min-height: 26px; font-size: 12.5px; }
 /* Низкие телефоны (iPhone SE, iPhone 14): плитки ниже и мельче, чтобы все навыки под характеристиками оставались видны */
 @media (max-height: 760px) and (max-width: 819px) {

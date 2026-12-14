@@ -27,8 +27,19 @@ export function roman(n) {
   return ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][n] || String(n);
 }
 
+/** Сроки-слова ядра (не числом) — по-русски. Экран никогда не показывает внутреннее слово. */
+export const SPAN_WORDS = /** @type {Record<string, string>} */ ({
+  roll: 'до следующего броска',
+  'next-turn-end': 'до конца следующего хода',
+  disp: 'пока не рассеют',
+  special: 'по-разному',
+  inst: 'мгновенно',
+});
+
 /** «1 min», «upto 1 h», «10 min» → «1 минута», «до 1 часа», «10 минут». @param {string} t */
 export function span(t) {
+  t = String(t ?? '');
+  if (SPAN_WORDS[t]) return SPAN_WORDS[t];
   const up = t.startsWith('upto ');
   const m = /^(\d+) (min|h|d|round)$/.exec(up ? t.slice(5) : t);
   if (!m) return t;

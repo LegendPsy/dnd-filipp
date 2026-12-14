@@ -102,13 +102,21 @@ export function makeRules(b) {
   const groups = new Map();
   /** Таблицы на кости (Волна дикой магии). @type {Map<string, {t:any, owner:any}>} */
   const tables = new Map();
-  /** @param {any[]|undefined} list @param {any} owner */
-  const scanActs = (list, owner) => {
+  const spellN = new Map((b.spells || []).map((/** @type {any} */ s) => [s.id, s.n]));
+  /**
+   * Имя действия для экрана: своё, иначе имя заклинания, которое оно накладывает, иначе имя умения, вещи или
+   * заклинания-хозяина («Поток хаоса» — действие умения «Поток хаоса» без своего n). Экран не должен видеть id.
+   * @param {any} a @param {string|undefined} ownN
+   */
+  const nameOf = (a, ownN) => a.n ?? (a.spell && spellN.get(a.spell)) ?? ownN;
+  /** @param {any[]|undefined} list @param {any} owner @param {string} [ownN] имя хозяина */
+  const scanActs = (list, owner, ownN) => {
     for (const a of list || []) {
       if (!a || typeof a.id !== 'string') continue;
-      if (!acts.has(a.id)) acts.set(a.id, { a, owner });
-      if (a.use && !resources.has(a.id)) resources.set(a.id, { r: { id: a.id, n: a.n, max: a.use.n, on: a.use.on }, owner });
-      scanActs(a.eff?.acts, owner);
+      const n = nameOf(a, ownN);
+      if (!acts.has(a.id)) acts.set(a.id, { a: a.n || !n ? a : { ...a, n }, owner });
+      if (a.use && !resources.has(a.id)) resources.set(a.id, { r: { id: a.id, n, max: a.use.n, on: a.use.on }, owner });
+      scanActs(a.eff?.acts, owner, n);
     }
   };
   /** @param {any[]|undefined} mods */
@@ -123,8 +131,8 @@ export function makeRules(b) {
     for (const r of f.res || []) if (r && !resources.has(r.id)) resources.set(r.id, { r, owner });
     for (const g of f.spells || []) if (g?.use && !resources.has(g.id)) resources.set(g.id, { r: { id: g.id, max: g.use.n, on: g.use.on }, owner });
     for (const m of f.modes || []) if (m && !modes.has(m.id)) modes.set(m.id, { m, owner });
-    scanActs(f.acts, owner);
-    scanActs(f.table?.rows, owner);
+    scanActs(f.acts, owner, f.n);
+    scanActs(f.table?.rows, owner, f.n);
     if (f.table && !tables.has(f.table.id)) tables.set(f.table.id, { t: f.table, owner });
     scanMods(f.mods);
     for (const a of [...(f.acts || []), ...(f.table?.rows || [])]) scanMods(a.eff?.mods);
@@ -136,13 +144,13 @@ export function makeRules(b) {
     groups.get(o.grp)?.push(o.id);
   }
   for (const s of b.spells || []) {
-    scanActs(s.eff?.acts, { kind: 'spell', id: s.id });
+    scanActs(s.eff?.acts, { kind: 'spell', id: s.id }, s.n);
     scanMods(s.eff?.mods);
     scanMods(s.on?.eff?.mods);
   }
-  for (const c of b.creatures || []) for (const k of ['actions', 'bonus', 'reactions']) scanActs(c[k], { kind: 'creature', id: c.id });
+  for (const c of b.creatures || []) for (const k of ['actions', 'bonus', 'reactions']) scanActs(c[k], { kind: 'creature', id: c.id }, c.n);
   // действия вещей: заклинания из посоха, жезла, кольца (И4б)
-  for (const i of b.items || []) scanActs(i.acts, { kind: 'item', id: i.id });
+  for (const i of b.items || []) scanActs(i.acts, { kind: 'item', id: i.id }, i.n);
   return {
     edition: b.edition,
     bundle: b,

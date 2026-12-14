@@ -987,8 +987,8 @@ export function derive(hero, rulesIn, opt = {}) {
     const attacksPerAction = Math.max(1, (_76 = most('attacks')) !== null && _76 !== void 0 ? _76 : 1);
     const acts = [];
     const actView = (a, ow) => {
-        var _a, _b, _c;
-        const out = ({ id: a.id, n: a.n, cost: a.cost, when: a.when, src: ow, hook: a.hook });
+        var _a, _b, _c, _d, _e, _f;
+        const out = ({ id: a.id, n: (_a = a.n) !== null && _a !== void 0 ? _a : (_c = (_b = rules.acts.get(a.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n, cost: a.cost, when: a.when, src: ow, hook: a.hook });
         const paySlot = (a.pay || []).find((p) => p.slot !== undefined);
         if (paySlot) {
             ow = { ...ow, slot: typeof paySlot.slot === 'number' ? paySlot.slot : 1 };
@@ -1015,7 +1015,7 @@ export function derive(hero, rulesIn, opt = {}) {
             const later = typeof a.save.dc === 'string' && /\b(dmg|n|used)\b/.test(a.save.dc);
             out.save = {
                 ab: subst(a.save.ab),
-                dc: later ? null : a.save.dc === undefined || a.save.dc === 'spell' ? (_a = c === null || c === void 0 ? void 0 : c.dc) !== null && _a !== void 0 ? _a : (_b = Object.values(casting)[0]) === null || _b === void 0 ? void 0 : _b.dc : calc(a.save.dc, ow),
+                dc: later ? null : a.save.dc === undefined || a.save.dc === 'spell' ? (_d = c === null || c === void 0 ? void 0 : c.dc) !== null && _d !== void 0 ? _d : (_e = Object.values(casting)[0]) === null || _e === void 0 ? void 0 : _e.dc : calc(a.save.dc, ow),
                 half: a.save.half, ...(a.save.full ? { full: true } : {}), ...(a.save.fail ? { fail: a.save.fail } : {}), ...(later ? { dcF: a.save.dc } : {}),
             };
         }
@@ -1030,7 +1030,7 @@ export function derive(hero, rulesIn, opt = {}) {
             try {
                 out.roll = diceText(toDice(subst(a.roll), varsFor(ow)));
             }
-            catch (_d) {
+            catch (_g) {
                 out.roll = null;
             }
         }
@@ -1040,7 +1040,7 @@ export function derive(hero, rulesIn, opt = {}) {
             out.range = a.range;
         if (a.form) {
             const f = a.form;
-            out.form = { kind: f.kind, type: (_c = f.from) === null || _c === void 0 ? void 0 : _c.type, cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
+            out.form = { kind: f.kind, type: (_f = f.from) === null || _f === void 0 ? void 0 : _f.type, cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
         }
         if (a.spell)
             out.spell = a.spell;
