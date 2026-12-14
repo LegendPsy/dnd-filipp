@@ -97,6 +97,10 @@ function vitRow(ctx) {
 }
 export function pipsOf(r) {
     const pips = el('div', 'pips');
+    if (r.max > 10) {
+        pips.classList.add('is-many');
+        pips.style.setProperty('--cols', `${Math.ceil(r.max / 2)}`);
+    }
     for (let i = 0; i < r.max; i++) {
         const p = el('i', 'pip pip-' + r.pip + ' ' + resClass(resKind(r.id)));
         if (i >= r.left)
