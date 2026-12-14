@@ -16,6 +16,7 @@ import { campaignItems } from './campaign.js';
 import { MORE } from './more.js';
 import { LAST } from './last.js';
 import { BOXES } from './boxes.js';
+import { withRolls } from './rolls.js';
 
 /**
  * Расходники (этап И8): действия «выпить», «прочесть», «применить» из use.js ложатся на записи вещей. Зелье, свиток или боеприпас,
@@ -108,4 +109,4 @@ const withBox = (list) => list.map((it) => (BOXES[it.id] ? { ...it, box: BOXES[i
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
 
 /** @type {any[]} */
-export const items = withBox(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])));
+export const items = withRolls(withBox(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))));

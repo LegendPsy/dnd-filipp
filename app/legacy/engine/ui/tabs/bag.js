@@ -7,7 +7,7 @@ import { sellPrice, priceHint } from '../../core/things.js';
 import { icon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
-import { askNeed, noLine, concAsk } from './fight.js';
+import { askNeed, noLine, concAsk, saveWords, actSheet } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
@@ -448,6 +448,8 @@ function usedWords(ctx, a, r) {
     const dmg = rolls.filter((x) => x.kind === 'dmg');
     if (dmg.length)
         bits.push(`Урон: ${dmg.reduce((s, x) => s + x.total, 0)}.`);
+    if (a.save)
+        bits.push(saveWords(ctx, a, r));
     if ((_q = (_p = r.out) === null || _p === void 0 ? void 0 : _p.cured) === null || _q === void 0 ? void 0 : _q.length)
         bits.push(`Снято: ${r.out.cured.map((id) => CONDITIONS[id] || id).join(', ')}.`);
     if ((_r = r.out) === null || _r === void 0 ? void 0 : _r.durRoll)
@@ -482,7 +484,14 @@ function useBlock(ctx, box, it, rec, show, out) {
         }
         else if (raw.note)
             say(wrap, raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.'));
+        const sv = saveWords(ctx, a);
+        if (sv)
+            wrap.append(el('p', 'drawer-foot act-save', sv));
         const go = btn('go', () => {
+            if (raw.check || raw.grant) {
+                actSheet(ctx, a);
+                return;
+            }
             let swapOk = false;
             const send = (cmd) => {
                 var _a, _b;

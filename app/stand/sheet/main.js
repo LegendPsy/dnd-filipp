@@ -31,8 +31,32 @@ const tab = q.get('tab') || undefined;
 // ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
 // drake, echo — Наездник на дрейке и Рыцарь эха; иначе тестовый чародей
 const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO });
-const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric });
+const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker });
 const hero = HEROES[q.get('hero') || ''] || MORE[q.get('hero') || '']?.() || FIXTURE.hero;
+
+/** Плут-дуэлянт 13 уровня (броски в умениях, 2026-12-14): «Щегольство» — Убеждение против Проницательности, «Элегантный манёвр». */
+function swashRogue() {
+  return {
+    fmt: 1, id: 'stand-swash', edition: '2014', books: 'all', who: { name: 'Вэл' },
+    build: {
+      gen: 'array', base: { str: 10, dex: 15, con: 13, int: 12, wis: 8, cha: 14 }, race: 'human', bg: 'acolyte', picks: {},
+      lv: Array.from({ length: 13 }, (_, i) => ({ cls: 'rogue', hp: i ? 'avg' : 'max', ...(i === 2 ? { sub: 'swashbuckler' } : {}), picks: {} })),
+    },
+    state: { hp: { cur: 80, temp: 0 } }, bag: { items: [{ uid: 's1', id: 'rapier', eq: 'main' }, { uid: 's2', id: 'wand-of-fear', eq: 'off', att: true }, { uid: 's3', id: 'amulet-of-the-planes', eq: 'neck', att: true }] },
+  };
+}
+
+/** Варвар-берсерк 14 уровня (броски в умениях, 2026-12-14): «Ответный удар» реакцией — кнопки рукопашных атак. */
+function berserker() {
+  return {
+    fmt: 1, id: 'stand-berserk', edition: '2014', books: 'all', who: { name: 'Торг' },
+    build: {
+      gen: 'array', base: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 }, race: 'human', bg: 'acolyte', picks: {},
+      lv: Array.from({ length: 14 }, (_, i) => ({ cls: 'barbarian', hp: i ? 'avg' : 'max', ...(i === 2 ? { sub: 'berserker' } : {}), picks: {} })),
+    },
+    state: { hp: { cur: 120, temp: 0 } }, bag: { items: [{ uid: 'b1', id: 'greataxe', eq: 'both' }] },
+  };
+}
 
 /** Друидка Круга звёзд 6 уровня (ревизия механик 2026-12-13): режим «Знамение» выбирается в «Отдыхе». */
 function starsDruid() {

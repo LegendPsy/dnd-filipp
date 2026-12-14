@@ -3,7 +3,7 @@
 import { evaluate } from '../../format/formula.js';
 import { plural, roman } from '../words.js';
 import { el, btn } from './parts.js';
-import { askNeed, noLine, rollsLine, concAsk } from './fight.js';
+import { askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet } from './fight.js';
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
 const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const chargesWord = (n) => `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}`;
@@ -220,9 +220,16 @@ export function chargeBlock(ctx, it, again) {
             card.append(el('p', 'drawer-text ch-spell-f', [spellCost(ctx, a), COST_WORDS[raw.cost] || ''].filter(Boolean).join(' · ')));
             if (raw.note)
                 card.append(el('p', 'drawer-text', raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.')));
+            const sv = saveWords(ctx, a);
+            if (sv)
+                card.append(el('p', 'drawer-foot act-save', sv));
             let swapOk = false;
             const go = btn('ft-chip ft-chip-go', () => {
                 var _a;
+                if (raw.check || raw.grant) {
+                    actSheet(ctx, a);
+                    return;
+                }
                 const cmd = { t: 'use', act: a.id };
                 if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; go.click(); }))
                     return;
@@ -231,9 +238,9 @@ export function chargeBlock(ctx, it, again) {
                     noLine(ctx, out, r.no, again);
                     return;
                 }
-                after(r, [`${a.n}: сделано.${rollsLine(ctx, r)}`, lastWords((_a = r.out) === null || _a === void 0 ? void 0 : _a.last)].filter(Boolean).join(' '));
+                after(r, [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', lastWords((_a = r.out) === null || _a === void 0 ? void 0 : _a.last)].filter(Boolean).join(' '));
             });
-            go.textContent = 'Использовать';
+            go.textContent = raw.check ? 'Бросить проверку' : 'Использовать';
             if (!spellReady(ctx, a))
                 go.classList.add('is-spent');
             card.append(go);

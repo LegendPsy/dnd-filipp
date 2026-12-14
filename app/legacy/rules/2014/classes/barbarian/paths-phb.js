@@ -11,7 +11,7 @@ export const berserker = {
             id: 'frenzy', n: 'Бешенство', en: 'Frenzy',
             acts: [{
                     id: 'frenzy', n: 'Бешенство', cost: 'free', if: RAGING,
-                    eff: { id: 'frenzy', dur: '1 min', end: 'zero', acts: [{ id: 'frenzy-attack', n: 'Атака в бешенстве', cost: 'bonus', note: 'одна рукопашная атака оружием; со следующего хода после начала бешенства' }] },
+                    eff: { id: 'frenzy', dur: '1 min', end: 'zero', acts: [{ id: 'frenzy-attack', n: 'Атака в бешенстве', cost: 'bonus', grant: { n: 1, only: 'melee-weapon' }, note: 'одна рукопашная атака оружием; со следующего хода после начала бешенства' }] },
                     note: 'только когда впадаете в Ярость; когда Ярость кончится — одна степень истощения (поставить вручную)',
                 }],
         },
@@ -26,7 +26,7 @@ export const berserker = {
         },
         {
             id: 'retaliation', n: 'Ответный удар', en: 'Retaliation',
-            acts: [{ id: 'retaliation', n: 'Ответный удар', cost: 'reaction', when: 'damage', note: 'урон от существа в 5 футах; рукопашная атака оружием по нему' }],
+            acts: [{ id: 'retaliation', n: 'Ответный удар', cost: 'reaction', when: 'damage', grant: { n: 1, only: 'melee-weapon' }, note: 'урон от существа в 5 футах; рукопашная атака оружием по нему' }],
         },
     ],
 };

@@ -26,7 +26,7 @@ export const oathbreaker = {
             id: 'dread-lord', n: 'Повелитель ужаса', en: 'Dread Lord',
             acts: [{
                     id: 'dread-lord', n: 'Повелитель ужаса', cost: 'action', use: LONG, range: 'self', area: { shape: 'emanation', size: 30 }, dmg: [{ d: '4d10', t: 'psy' }],
-                    eff: { id: 'dread-lord', dur: '1 min', acts: [{ id: 'dread-lord-shadows', n: 'Удар теней', cost: 'bonus', range: 30, atk: 'melee-spell', dmg: [{ d: '3d10 + mod.cha', t: 'necro' }] }] },
+                    eff: { id: 'dread-lord', dur: '1 min', acts: [{ id: 'dread-lord-shadows', n: 'Удар теней', cost: 'bonus', range: 30, atk: 'melee-spell', hit: 'pb + mod.cha', dmg: [{ d: '3d10 + mod.cha', t: 'necro' }] }] },
                     note: '4к10 — испуганному вами врагу, что начинает ход в ауре; яркий свет в ауре тусклый; по вам и выбранным в ауре полагающиеся на зрение атакуют с помехой',
                 }],
         },
@@ -132,7 +132,7 @@ export const glory = {
         },
         {
             id: 'glorious-defense', n: 'Славная защита', en: 'Glorious Defense',
-            acts: [{ id: 'glorious-defense', n: 'Славная защита', cost: 'reaction', when: ['hit', 'ally-hit'], range: 10, use: { n: 'max(1, mod.cha)', on: 'long' }, roll: 'max(1, mod.cha)', note: 'прибавка к КД цели против этой атаки; промах — атака оружием по атакующему той же реакцией' }],
+            acts: [{ id: 'glorious-defense', n: 'Славная защита', cost: 'reaction', when: ['hit', 'ally-hit'], range: 10, use: { n: 'max(1, mod.cha)', on: 'long' }, roll: 'max(1, mod.cha)', grant: { n: 1, only: 'weapon' }, note: 'прибавка к КД цели против этой атаки; промах — атака оружием по атакующему той же реакцией' }],
         },
         {
             id: 'living-legend', n: 'Живая легенда', en: 'Living Legend',

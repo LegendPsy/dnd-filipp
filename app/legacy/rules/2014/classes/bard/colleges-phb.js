@@ -32,7 +32,7 @@ export const valor = {
         { id: 'valor-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
         {
             id: 'battle-magic', n: 'Боевая магия', en: 'Battle Magic',
-            acts: [{ id: 'battle-magic', n: 'Боевая магия', cost: 'bonus', if: 'turn:own', note: 'одна атака оружием, если в этот ход вы действием наложили заклинание барда' }],
+            acts: [{ id: 'battle-magic', n: 'Боевая магия', cost: 'bonus', if: 'turn:own', grant: { n: 1, only: 'weapon' }, note: 'одна атака оружием, если в этот ход вы действием наложили заклинание барда' }],
         },
     ],
 };

@@ -5,7 +5,7 @@
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need), а после события
 // говорит, что можно сейчас (offers): Щит после «по вам попали», Адское возмездие после урона, кары после попадания.
 
-import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS } from '../../format/dict.js';
+import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES } from '../../format/dict.js';
 import { offers, selfCare } from '../../core/offers.js';
 import { surgeAsk, surgeWords } from '../surge.js';
 import { slotsSheet } from '../fix.js';
@@ -13,7 +13,7 @@ import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, spellFacts } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, say, sayMarked, modeRow, heroPic } from './parts.js';
+import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
@@ -1516,6 +1516,17 @@ function atkCost(ctx, a) {
   return ctx.rules.spells.get(a.with)?.time || 'action';
 }
 
+/** Подходит ли атака под оплаченные умением (grant.only). @param {string} only @param {any} a */
+function grantOk(only, a) {
+  // то же, что grantFits в ядре (core/actions.js)
+  if (only === 'unarmed') return a.kind === 'unarmed';
+  if (only === 'weapon') return a.kind === 'weapon' || a.kind === 'unarmed';
+  if (only === 'melee') return a.range === 'melee' && (a.kind === 'weapon' || a.kind === 'unarmed');
+  if (only === 'melee-weapon') return a.range === 'melee' && a.kind === 'weapon';
+  if (only === 'ranged-weapon') return a.range === 'ranged' && a.kind === 'weapon';
+  return false;
+}
+
 /** Оружие в руках? @param {any} ctx @param {any} a */
 function held(ctx, a) {
   if (a.kind !== 'weapon') return true;
@@ -2527,34 +2538,191 @@ export function spellSheet(ctx, x, mode = {}) {
   });
 }
 
-/** Шторка умения: что делает, использовать. @param {any} ctx @param {any} a @param {string} [note] */
-export function actSheet(ctx, a, note) {
+/**
+ * Шторка умения: что делает, использовать. Кнопка делает то, что требует текст (Алексей 2026-12-14: «кнопка,
+ * которая ничего не делает, — бред»): проверка навыка — кнопками навыков, атака — кнопками атак за цену умения,
+ * спасбросок цели — строкой со Сл, кости — в лоток с итогом здесь же.
+ * @param {any} ctx @param {any} a @param {string} [note] @param {any} [done] ответ ядра на прошлое нажатие
+ */
+export function actSheet(ctx, a, note, done) {
   if (a.item && a.spell) { itemSpellSheet(ctx, a, note); return; }
   const t = actText(a);
+  const def = ctx.rules.acts?.get?.(a.id)?.a || {};
   ctx.drawer.show({
-    title: actN(a), sub: [COST_WORDS[a.cost] || '', actHint(ctx, a)].filter(Boolean).join(' · '),
+    title: actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', actHint(ctx, a)])].filter(Boolean).join(' · '),
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (a.note) say(box, a.note);
       if (t?.up) sayMarked(box, t.up);
+      const sv = saveWords(ctx, a, done);
+      if (sv) box.append(el('p', 'drawer-foot act-save', sv));
+      // атака оплачена: дальше — выбрать, чем бить; вторая кнопка «Использовать» тут только запутает
+      if (done && actAfter(ctx, box, a, done)) return;
       const out = el('div', 'ft-note');
       let swapOk = false;
-      const send = (/** @type {any} */ c) => {
-        if (!swapOk && concAsk(ctx, out, c, () => { swapOk = true; send(c); })) return;
+      /** @param {any} c @param {(r: any) => void} [then] */
+      const send = (c, then) => {
+        if (!swapOk && concAsk(ctx, out, c, () => { swapOk = true; send(c, then); })) return;
         const r = ctx.play(c);
         if (r.no) {
-          if (r.no.need) { askNeed(ctx, out, r.no, c, send); return; }
+          if (r.no.need) { askNeed(ctx, out, r.no, c, (c2) => send(c2, then)); return; }
           noLine(ctx, out, r.no, () => actSheet(ctx, a));
           return;
         }
         ctx.redraw();
-        actSheet(ctx, a, `${actN(a)}: готово.${rollsLine(ctx, r)}`);
+        if (then) { then(r); return; }
+        actSheet(ctx, a, `${actN(a)}: готово.${actRollWords(ctx, r)}`, r);
       };
+      if (def.check) { actChecks(ctx, box, a, def.check, send, out); return; }
       const go = btn('go', () => send({ t: 'use', act: a.id }));
-      go.textContent = 'Использовать';
+      go.textContent = def.grant ? 'Использовать и атаковать' : 'Использовать';
       box.append(go, out);
     },
   });
+}
+
+/** Слова итога броска по виду. @type {Record<string, string>} */
+const ROLL_KIND = { dmg: 'Урон', heal: 'Лечение', thp: 'Временные хиты', die: 'Выпало', attack: 'Атака' };
+
+/**
+ * Итог бросков умения словами: «Урон 9. Выпало 4.» (урон заклинания из вещи — как раньше).
+ * @param {any} ctx @param {any} r
+ */
+export function actRollWords(ctx, r) {
+  const ids = /** @type {string[]} */ (r.out?.use?.rolls || []);
+  if (!ids.length) return rollsLine(ctx, r);
+  /** @type {Record<string, number>} */
+  const sum = {};
+  for (const id of ids) {
+    const e = logOf(ctx, id);
+    if (!e) continue;
+    const k = e.kind === 'attack' ? 'attack' : e.kind;
+    if (!ROLL_KIND[k]) continue;
+    sum[k] = (sum[k] || 0) + e.total;
+  }
+  const parts = Object.entries(sum).map(([k, v]) => ` ${ROLL_KIND[k]} ${v}.`);
+  return parts.join('') + rollsLine(ctx, { out: { cast: r.out.cast, dmg: r.out.dmg } });
+}
+
+/**
+ * Спасбросок цели словами со Сл: «Цель бросает спасбросок Мудрости, Сл 14». После броска урона — сколько при провале и при успехе.
+ * @param {any} ctx @param {any} a вид умения из листа (save: {ab, dc, half, dcF}) @param {any} [done]
+ */
+export function saveWords(ctx, a, done) {
+  const s = a.save;
+  if (!s) return '';
+  const abs = /** @type {string[]} */ ([]).concat(s.ab || []);
+  const ab = abs.map((x) => AB_SAVE[/** @type {keyof typeof AB_SAVE} */ (x)] || x).join(' или ');
+  const dc = s.dc ?? done?.out?.use?.save?.dc;
+  const head = `Цель бросает спасбросок ${ab}${dc != null ? `, Сл ${dc}` : ', Сл считается в момент действия'}.`;
+  const dmg = (done?.out?.use?.rolls || []).map((/** @type {string} */ id) => logOf(ctx, id)).filter((/** @type {any} */ e) => e?.kind === 'dmg').reduce((/** @type {number} */ n, /** @type {any} */ e) => n + e.total, 0);
+  if (!dmg) return head + (s.half ? ' При успехе урон вдвое меньше.' : '') + ' Назовите Сл мастеру.';
+  return `${head} Провалила — ${dmg} урона, спаслась — ${s.half ? Math.floor(dmg / 2) : 0}.`;
+}
+
+/**
+ * После нажатия: атаки, которые умение оплатило (Шквал ударов, Ответный удар), — сразу кнопками здесь же.
+ * @param {any} ctx @param {HTMLElement} box @param {any} a @param {any} r @returns {boolean} показаны ли атаки
+ */
+function actAfter(ctx, box, a, r) {
+  // вне боя цену хода не считают (ядро оплату атак не ведёт): кнопки всё равно здесь, по тому, какими атаками можно
+  const def = ctx.rules.acts?.get?.(a.id)?.a;
+  const g = r.out?.grant || (!ctx.hero.state?.turn && def?.grant);
+  if (!g) return false;
+  const fit = attackList(ctx).filter((x) => held(ctx, x) && x.kind !== 'spell' && grantOk(g.only, x));
+  if (!fit.length) return false;
+  const n = ctx.hero.state?.turn?.used?.grant?.n ?? g.n;
+  box.append(el('p', 'drawer-foot', n > 1 ? `Оплачено атак: ${n}. Выберите, чем бить:` : 'Атака оплачена. Выберите, чем бить:'));
+  const list = el('div', 'tk-list act-atks');
+  for (const x of fit) list.append(atkCard(ctx, x));
+  box.append(list);
+  return true;
+}
+
+/**
+ * Кнопки проверок умения (check: {skill: [навыки], vs?: [навыки цели], adv?: true}). Нажатие тратит цену умения и бросает
+ * проверку через лоток. Состязание: после броска — «Победил» (эффект остаётся) или «Не вышло» (эффект снимается, цена потрачена).
+ * @param {any} ctx @param {HTMLElement} box @param {any} a @param {any} spec @param {(c: any, then?: (r: any) => void) => void} send @param {HTMLElement} out
+ */
+function actChecks(ctx, box, a, spec, send, out) {
+  const vs = /** @type {string[]} */ ([]).concat(spec.vs || []);
+  if (vs.length) box.append(el('p', 'drawer-foot', `Против проверки цели: ${vs.map((id) => skillName(id)).join(' или ')}. Мастер бросает за неё.`));
+  if (spec.adv) box.append(el('p', 'drawer-foot', 'Проверка идёт с преимуществом.'));
+  if (spec.dc) box.append(el('p', 'drawer-foot', `Нужно ${spec.dc} или больше.`));
+  const list = el('div', 'rolls ft-brolls act-rolls');
+  const foot = el('div', 'rr-box');
+  const sk = formNow(ctx) && ctx.sheet.form?.skills ? ctx.sheet.form.skills : ctx.sheet.skills;
+  for (const id of /** @type {string[]} */ ([]).concat(spec.skill)) {
+    // проверка характеристики без навыка (Интеллект Сл 15): число — из проверок листа
+    const isAb = /** @type {readonly string[]} */ (ABILITIES).includes(id);
+    const k = isAb ? { v: (formNow(ctx) && ctx.sheet.form?.checks?.[id]) ?? ctx.sheet.checks?.[id] ?? 0, prof: 0 } : sk?.[id] || { v: 0, prof: 0 };
+    const res = el('span', 'roll-out');
+    const b = btn('roll', () => {
+      out.replaceChildren();
+      // кость умения (приём «Засада»: кость превосходства к Скрытности) прибавляется к итогу проверки
+      let die = 0;
+      /** @param {any} r */
+      const shown = (r) => {
+        const ev = logOf(ctx, r.out?.roll);
+        if (!ev) return;
+        const total = ev.total + die;
+        res.replaceChildren(el('b', 'roll-total', String(total)));
+        b.classList.add('is-rolled');
+        for (const x of list.querySelectorAll('button')) if (x !== b) /** @type {HTMLButtonElement} */ (x).disabled = true;
+        rerollOffer(ctx, foot, ev.id, 'fail-check');
+        const plus = die ? ` (проверка ${ev.total} и кость ${die})` : '';
+        if (vs.length) contestAsk(ctx, out, a, total, plus);
+        else if (spec.dc) out.textContent = total >= spec.dc ? `Успех: ${total}${plus}, нужно было ${spec.dc}.` : `Провал: ${total}${plus}, нужно было ${spec.dc}.`;
+        else out.textContent = `Назовите итог мастеру: ${total}${plus}.`;
+      };
+      send({ t: 'use', act: a.id }, (r0) => {
+        die = (r0.out?.use?.rolls || []).map((/** @type {string} */ id) => logOf(ctx, id)).filter((/** @type {any} */ e) => e?.kind === 'die').reduce((/** @type {number} */ n, /** @type {any} */ e) => n + e.total, 0);
+        /** @type {any} */
+        const adv = spec.adv ? Math.max(1, ctx.adv || 0) : ctx.adv;
+        const cmd = isAb ? { t: 'roll.check', ab: id, ...(adv ? { adv } : {}) } : { t: 'roll.check', ab: /** @type {any} */ (SKILLS)[id]?.ab, skill: id, ...(adv ? { adv } : {}) };
+        const r = ctx.play(cmd, (r2) => shown(r2));
+        ctx.redraw();
+        if (!r.no) shown(r); else noLine(ctx, out, r.no, () => actSheet(ctx, a));
+      });
+    });
+    b.dataset.skill = id;
+    const n = el('span', 'roll-n');
+    n.append(el('i', 'prof prof-' + String(k.prof || 0).replace('.', '_')), skillName(id));
+    b.append(n, el('b', 'roll-v', signed(k.v || 0)), res);
+    list.append(b);
+  }
+  box.append(list, foot);
+  // кость без проверки (кость приёма к инициативе): та же цена, только кость
+  if (ctx.rules.acts?.get?.(a.id)?.a?.roll) {
+    const only = btn('go go-2', () => send({ t: 'use', act: a.id }));
+    only.textContent = 'Только бросить кость';
+    box.append(only);
+  }
+  box.append(out);
+}
+
+/** Имя навыка или проверки характеристики («Проверка Интеллекта»). @param {string} id */
+const skillName = (id) => /** @type {any} */ (SKILLS)[id]?.n || (AB_CHECK[/** @type {keyof typeof AB_CHECK} */ (id)] ? `Проверка ${AB_CHECK[/** @type {keyof typeof AB_CHECK} */ (id)]}` : id);
+/** Характеристика в родительном падеже — то же, что у спасбросков. */
+const AB_CHECK = AB_SAVE;
+
+/**
+ * Состязание: мастер сравнил итоги. «Победил» — эффект умения остаётся; «Не вышло» — эффект снимается.
+ * @param {any} ctx @param {HTMLElement} out @param {any} a @param {number} total @param {string} [plus]
+ */
+function contestAsk(ctx, out, a, total, plus = '') {
+  out.replaceChildren(el('span', '', `Ваш итог ${total}${plus}. Мастер сравнит с проверкой цели. Кто выше?`));
+  const row = el('div', 'ft-types');
+  const win = btn('ft-chip', () => out.replaceChildren(el('span', '', 'Победа: умение действует.')));
+  win.textContent = 'Победил';
+  const lose = btn('ft-chip', () => {
+    const on = (ctx.hero.state?.act || []).find((/** @type {any} */ x) => x.id === a.id);
+    if (on) { ctx.play({ t: 'act.end', id: a.id }); ctx.redraw(); }
+    out.replaceChildren(el('span', '', 'Не вышло: умение не подействовало, цена потрачена.'));
+  });
+  lose.textContent = 'Не вышло';
+  row.append(win, lose);
+  out.append(row);
 }
 
 /** Шторка заклинания из вещи: из какой вещи, цена, Сл, текст заклинания, кнопки наложения. @param {any} ctx @param {any} a @param {string} [note] */

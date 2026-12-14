@@ -111,7 +111,7 @@ export const monsterSlayer = {
     {
       // Цель Добычи убийцы заставила делать спасбросок — реакцией атака оружием по ней до спасброска; попали — спасбросок успешен.
       id: 'slayers-counter', n: 'Контратака убийцы', en: "Slayer's Counter",
-      acts: [{ id: 'slayers-counter', n: 'Контратака убийцы', cost: 'reaction', when: 'save', if: 'act:slayers-prey & foe:slayers-prey', note: 'когда цель Добычи убийцы заставляет вас делать спасбросок: атака оружием по ней до броска; попали — спасбросок сам успешен' }],
+      acts: [{ id: 'slayers-counter', n: 'Контратака убийцы', cost: 'reaction', when: 'save', if: 'act:slayers-prey & foe:slayers-prey', grant: { n: 1, only: 'weapon' }, note: 'когда цель Добычи убийцы заставляет вас делать спасбросок: атака оружием по ней до броска; попали — спасбросок сам успешен' }],
     },
   ],
 };
