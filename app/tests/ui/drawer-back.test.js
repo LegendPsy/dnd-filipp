@@ -148,6 +148,7 @@ for (const ph of PHONES.filter((p) => ['iphone-se', 'pixel-7'].includes(p.file))
     assert.ok(geo[0].shade === 0 && geo[1].shade > 0.3 && geo[2].shade > geo[1].shade, 'сзади темнее');
     assert.ok(geo[2].top >= 60, 'над стопкой виден кусок раздела');
     assert.equal(await page.locator('.drawer').count(), 1, '«шторка» одна — верхняя; задние только видны');
+    assert.equal(await page.locator('.drawer-close').innerText(), 'Закрыть все', 'в стопке кнопка закрывает все');
     await page.screenshot({ path: join(OUT_DIR, `drawer-stack-${ph.file}.png`) });
 
     // нажатие на край «Состояний»: всё сверху снято, «Состояния» впереди
@@ -156,6 +157,7 @@ for (const ph of PHONES.filter((p) => ['iphone-se', 'pixel-7'].includes(p.file))
     await page.waitForTimeout(400);
     assert.equal(await page.locator('.drawer-layer > :is(.drawer, .dghost)').count(), 1, 'упавшие ушли');
     assert.equal(await page.locator('.dghost.is-behind').count(), 0);
+    assert.equal(await page.locator('.drawer-close').innerText(), 'Закрыть', 'одна шторка — просто «Закрыть»');
 
     // снова глубже и нажатие на раздел над стопкой: закрылось всё
     await tip('poisoned');
