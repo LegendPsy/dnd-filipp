@@ -283,9 +283,10 @@ export function mountParty(app, ctx, link) {
                 const tg = el('div', 'party-tags');
                 for (const x of tags) {
                     const ref = x === 'Без сознания' ? 'cond:unconscious' : descNames().get(x.toLowerCase());
-                    const t = el(ref ? 'button' : 'span', 'party-tag', x);
+                    const t = el('span', 'party-tag', x);
                     if (ref) {
-                        (t).type = 'button';
+                        t.setAttribute('role', 'button');
+                        t.tabIndex = 0;
                         if (ref.startsWith('cond:'))
                             t.dataset.tip = ref.slice(5);
                         else

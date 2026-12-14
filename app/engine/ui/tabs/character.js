@@ -210,7 +210,7 @@ function profsCard(ctx) {
   for (const [n, v] of groups) {
     const r = el('div', 'ch-pr');
     r.dataset.prof = n;
-    r.append(el('span', 'ch-pr-n', n), vals('ch-pr-v', v));
+    r.append(el('span', 'ch-pr-n', n), vals('ch-pr-v', v, 'нет', false));
     b.append(r);
   }
   return b;

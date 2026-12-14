@@ -20,7 +20,7 @@ export function btn(cls, onTap) {
     b.addEventListener('click', onTap);
     return b;
 }
-export function vals(cls, values, none = 'нет') {
+export function vals(cls, values, none = 'нет', links = true) {
     const box = el('span', ('vals ' + cls).trim());
     if (!values.length) {
         box.classList.add('is-empty');
@@ -28,7 +28,7 @@ export function vals(cls, values, none = 'нет') {
         return box;
     }
     values.forEach((v, i) => {
-        const n = nameNode(v, 'val');
+        const n = links ? nameNode(v, 'val') : null;
         box.append(n instanceof HTMLElement ? n : el('span', 'val', v));
         if (i < values.length - 1)
             box.append(el('span', 'val-sep', ', '));

@@ -305,9 +305,10 @@ export function mountParty(app, ctx, link) {
         for (const x of tags) {
           // состояние и концентрация нажимаются: правило открывается шторкой листа (справка, desc.js)
           const ref = x === 'Без сознания' ? 'cond:unconscious' : descNames().get(x.toLowerCase());
-          const t = el(ref ? 'button' : 'span', 'party-tag', x);
+          const t = el('span', 'party-tag', x);
           if (ref) {
-            /** @type {HTMLButtonElement} */ (t).type = 'button';
+            t.setAttribute('role', 'button');
+            t.tabIndex = 0;
             if (ref.startsWith('cond:')) t.dataset.tip = ref.slice(5); else t.dataset.desc = ref;
             t.classList.add('mk-desc');
           }

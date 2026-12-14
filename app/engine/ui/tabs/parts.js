@@ -26,15 +26,15 @@ export function btn(cls, onTap) {
 /**
  * Перечень значений (языки, владения, состояния…) — каждое значение отдельной меткой, а не сплошной строкой через запятую
  * (Алексей 2026-12-13: белый текст через запятую сливается, глаз не находит). Пусто — тихое «нет».
- * @param {string} cls класс обёртки (рядом ставится общий .vals) @param {string[]} values @param {string} [none]
+ * @param {string} cls класс обёртки (рядом ставится общий .vals) @param {string[]} values @param {string} [none] @param {boolean} [links] значение с описанием нажимается (внутри другой кнопки — false)
  */
-export function vals(cls, values, none = 'нет') {
+export function vals(cls, values, none = 'нет', links = true) {
   const box = el('span', ('vals ' + cls).trim());
   if (!values.length) { box.classList.add('is-empty'); box.append(el('span', 'val-none', none)); return box; }
   // запятая между значениями невидима глазу, но остаётся для чтения вслух и копирования
   // значение с описанием (язык, инструмент, оружие, навык) нажимается: справка шторкой (desc.js)
   values.forEach((v, i) => {
-    const n = nameNode(v, 'val');
+    const n = links ? nameNode(v, 'val') : null;
     box.append(n instanceof HTMLElement ? n : el('span', 'val', v));
     if (i < values.length - 1) box.append(el('span', 'val-sep', ', '));
   });
