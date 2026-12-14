@@ -148,6 +148,10 @@ test('«На меня наложили»: удержание закрепляе�
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
   await page.locator('.ft-onme').click();
+  await page.locator('.drawer .ft-find').waitFor();
+  // высоту шторки поиск закрепляет с первой буквы: мерить надо доехавшую и с загруженными шрифтами (на медленной машине иначе мала на строку)
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(400);
   await page.locator('.drawer .ft-find').fill('подводн');
   await hold(page, 'water-breathing');
   assert.equal(await page.locator('.drawer .ft-bact[data-onme="water-breathing"].is-pin .ft-onme-pin').count(), 1, 'значок закреплённой');
