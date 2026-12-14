@@ -1,5 +1,5 @@
 /* ── правая шторка «Умения и магия» (engine/ui/magic.js): выезжает справа свайпом влево ──
-   Листы высотой в экран листаются одним движением; от трёх листов справа закладки, как в тетради.
+   Снизу ленты разделов, справа закладки листов раздела; листы высотой в экран листаются одним движением.
    Цвета из переменных облика (стекло, дневник). */
 .mg-layer { position: absolute; inset: 0; z-index: 19; }
 .mg-layer[hidden] { display: none; }
@@ -14,6 +14,11 @@
 .mg::after { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: 40px; background: inherit; pointer-events: none; }
 .mg-layer.is-open .mg { transform: none; }
 .mg-spine { flex: none; width: 6px; }
+/* разделы стоят рядом, лента снизу сдвигает их вбок (Алексей 2026-12-14: только нажатием, лист уезжает влево или вправо) */
+.mg-view { position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; overflow: clip; }
+.mg-track { display: flex; height: 100%; transition: transform .3s cubic-bezier(.2, .9, .3, 1); }
+.mg-track.is-still { transition: none; }
+.mg-sec { flex: 0 0 100%; min-width: 0; height: 100%; display: flex; }
 .mg-body {
   flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
   scroll-snap-type: y mandatory; scrollbar-width: none;
@@ -23,7 +28,7 @@
   height: 100%; box-sizing: border-box; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always;
   display: flex; flex-direction: column; gap: 6px; padding: calc(var(--safe-t) + 8px) 8px calc(var(--safe-b) + 10px) 4px;
 }
-.mg:not(.has-tabs) .mg-page { padding-right: calc(var(--safe-r) + 10px); }
+.mg-sec:not(.has-r) .mg-page { padding-right: calc(var(--safe-r) + 10px); }
 /* лист кончается чертой: видно, что ниже следующий */
 .mg-page + .mg-page { border-top: 1px solid var(--side-ab-line, rgba(239, 231, 216, .10)); }
 .mg-ph { display: flex; align-items: baseline; gap: 8px; }
@@ -117,7 +122,7 @@
    вместо подписи (монета цены хода, ячейки, склянка, книга…). Открытая свисает ниже, закреплённая — с красной печатью.
    Вид — тканевые ленты с вырезом «ласточкин хвост» (выбор Алексея 2026-12-14 из трёх: ленты, ярлычки картотеки, прошитые язычки). */
 .mg.has-tabs { flex-wrap: wrap; align-content: stretch; }
-.mg.has-tabs .mg-body { height: calc(100% - var(--mg-tabs-h)); }
+.mg.has-tabs .mg-view { height: calc(100% - var(--mg-tabs-h)); }
 .mg { --mg-tabs-h: calc(var(--safe-b) + 58px); }
 .mg.has-tabs .mg-page { padding-bottom: 6px; }
 .mg-tabs { display: none; }
@@ -166,7 +171,40 @@
 }
 .mg .mg-tabs { gap: 5px; }
 
-@media (prefers-reduced-motion: reduce) { .mg, .mg-dim, .mg-tab { transition: none; } }
+/* ЗАКЛАДКИ ЛИСТОВ СПРАВА (Алексей 2026-12-14): у раздела больше одного листа — на правом краю закладки с диапазоном
+   кругов на листе («Заг–I», «II–III»), круг больше листа — «III» с «1/2». Мягкие, как плитки заклинаний: та же заливка
+   и рамка; открытая — светлее, с тёплой кромкой и тихим свечением (не кислотная). Закреплённая — красная печать. */
+.mg-rtabs {
+  flex: none; width: 30px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+  padding: calc(var(--safe-t) + 8px) var(--safe-r) 8px 0; box-sizing: border-box; overflow: hidden;
+}
+.mg-rt {
+  appearance: none; position: relative; flex: 0 1 74px; min-height: 30px; width: 26px; padding: 6px 0; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border: var(--frame); border-right: 0; border-radius: 10px 0 0 10px; background: var(--card-bg); color: var(--c-ink-soft); font: inherit;
+  transition: width .16s ease, background-color .16s ease, color .16s ease;
+}
+.mg-rt-t { display: flex; flex-direction: column; align-items: center; gap: 1px; max-width: 100%; font: var(--w-title) 12.5px/1.05 var(--f-title); }
+.mg-rt-t span { max-width: 24px; white-space: nowrap; overflow: hidden; letter-spacing: -.02em; }
+.mg-rt-t .mg-rt-d { font-size: 10px; line-height: .8; opacity: .7; }
+.mg-rt-p { font: 600 9.5px/1 var(--f-text); color: var(--c-ink-soft); }
+.mg-rt.is-on {
+  width: 30px; color: var(--c-ink); border: var(--frame-strong); border-right: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c-accent) 16%, transparent), transparent 85%), var(--card-bg);
+  box-shadow: -2px 0 10px color-mix(in srgb, var(--c-accent) 14%, transparent);
+}
+.mg-rt.is-on .mg-rt-p { color: var(--c-accent); }
+.mg-rt.is-pin::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e8836b, #a3352a 70%); box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}
+.mg-sec.has-r .mg-page { padding-right: 4px; }
+/* «Плотно»: имя вида едет вместе с первой группой; лист без заголовка оставляет место шестерёнке */
+.mg-kindh { display: flex; flex-direction: column; gap: 6px; }
+.mg-page.is-bare > .mg-group:first-child .mg-ph.is-next { margin-top: 0; padding-top: 0; border-top: 0; padding-left: 40px; }
+.mg-page.is-bare > .mg-group:first-child:not(:has(.mg-kindh)) { margin-top: 34px; }
+
+@media (prefers-reduced-motion: reduce) { .mg, .mg-dim, .mg-tab, .mg-track, .mg-rt { transition: none; } }
 
 /* шестерёнка слева вверху: выбор раскладки листов */
 .mg-gear {

@@ -1,6 +1,6 @@
 // Правая шторка «Умения и магия» (Алексей 2026-12-12/13): свайп влево открывает, вправо закрывает. Листы высотой
-// в экран, ничего не вылезает; от трёх листов закладки, повторное нажатие по открытой закрепляет (шторка открывается
-// на ней), ещё раз — снимает. Шестерёнка слева вверху: три раскладки (по цене хода — по умолчанию, по видам, плотно).
+// в экран, ничего не вылезает; ленты снизу — разделы, закладки справа — листы раздела (круги), группа не рвётся;
+// повторное нажатие по открытой закрепляет, ещё раз — снимает. Шестерёнка слева вверху: три раскладки (по цене хода — по умолчанию, по видам, плотно).
 // Умения без кнопки: в «По цене хода» на листе «Свободно», в остальных — последним листом «Особенности». Волшебник с огромной книгой (?hero=bigwiz): книга продолжается на нескольких листах.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,8 +40,6 @@ async function openMagic(page, w) {
 const overflow = (page) => page.$$eval('.mg-page', (ps) => ps.filter((p) => p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)
   .map((p) => p.querySelector('.mg-title')?.textContent));
 
-/** Номер открытого листа. @param {import('playwright').Page} page */
-const pageNow = (page) => page.locator('.mg-body').evaluate((b) => Math.round(b.scrollTop / b.clientHeight));
 
 for (const ph of PHONES) {
   test(`умения и магия: ${ph.name} — по цене хода, ничего не вылезает, особенности на «Свободно»`, async () => {
@@ -80,8 +78,28 @@ for (const ph of PHONES) {
   });
 }
 
+/** Открытый раздел (лента снизу). @param {import('playwright').Page} page */
+const secNow = (page) => page.evaluate(() => {
+  const v = /** @type {HTMLElement} */ (document.querySelector('.mg-view')).getBoundingClientRect();
+  return [...document.querySelectorAll('.mg-sec')].find((s) => Math.abs(s.getBoundingClientRect().left - v.left) < 2)?.getAttribute('data-sec');
+});
+/** Номер открытого листа в разделе. @param {import('playwright').Page} page @param {string} sec */
+const pageIn = (page, sec) => page.locator(`.mg-sec[data-sec="${sec}"] .mg-body`).evaluate((b) => Math.round(b.scrollTop / b.clientHeight));
+
+/** Группа не рвётся (Алексей 2026-12-14): продолжение группы бывает только у группы, которая занимала весь прошлый лист. @param {import('playwright').Page} page */
+const torn = (page) => page.$$eval('.mg-page', (ps) => {
+  const bad = [];
+  for (let i = 1; i < ps.length; i++) {
+    const cont = ps[i].querySelector('.mg-group')?.querySelector(':scope > .is-cont');
+    if (!cont || ps[i].parentElement !== ps[i - 1].parentElement) continue;
+    const prev = ps[i - 1].querySelectorAll('.mg-group');
+    if (prev.length !== 1) bad.push(`${ps[i - 1].querySelector('.mg-title')?.textContent} → лист ${i}`);
+  }
+  return bad;
+});
+
 for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
-  test(`умения и магия: ${ph.name} — книга волшебника, закладки, закрепление, шестерёнка`, async () => {
+  test(`умения и магия: ${ph.name} — ленты разделов, закладки кругов справа, закрепы, шестерёнка`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
@@ -89,26 +107,37 @@ for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
     await waitReady(page);
     const w = ph.options.viewport?.width || 360;
     await openMagic(page, w);
-    const n = await page.locator('.mg-page').count();
-    assert.ok(n >= 6, `листов ${n}`);
-    assert.equal(await page.locator('.mg-tab').count(), n, 'закладка на каждый лист');
-    assert.ok(await page.locator('.mg-page[data-kind="book"]').count() >= 3, 'книга на нескольких листах');
+    const secs = await page.locator('.mg-sec').count();
+    assert.ok(secs >= 5, `разделов ${secs}`);
+    assert.equal(await page.locator('.mg-tab').count(), secs, 'лента на каждый раздел');
     assert.deepEqual(await overflow(page), []);
-    // закладки целиком на экране
-    const off = await page.$$eval('.mg-tab', (ts) => ts.filter((t) => t.getBoundingClientRect().bottom > innerHeight + 0.5).length);
-    assert.equal(off, 0);
-    // закладки снизу в один ряд, под листами, целиком по ширине; вместо подписи — знак (Алексей 2026-12-14)
+    assert.deepEqual(await torn(page), []);
+    // ленты снизу в один ряд, под листами, целиком по ширине; вместо подписи — знак
     const tb = await page.evaluate(() => {
-      const body = /** @type {HTMLElement} */ (document.querySelector('.mg-body')).getBoundingClientRect();
-      const ts = [...document.querySelectorAll('.mg-tab')].map((t) => ({ r: t.getBoundingClientRect(), ic: !!t.querySelector('.mg-tab-f > *'), txt: (t.querySelector('.mg-tab-n')?.textContent || '').length, label: t.getAttribute('aria-label') }));
-      return { below: ts.every((t) => t.r.top >= body.bottom - 1), row: new Set(ts.map((t) => Math.round(t.r.top))).size, inside: ts.every((t) => t.r.left >= 0 && t.r.right <= innerWidth + 0.5),
-        icons: ts.every((t) => t.ic), short: ts.every((t) => t.txt <= 6), labels: ts.every((t) => !!t.label), wide: Math.min(...ts.map((t) => t.r.width)) };
+      const view = /** @type {HTMLElement} */ (document.querySelector('.mg-view')).getBoundingClientRect();
+      const ts = [...document.querySelectorAll('.mg-tab')].map((t) => ({ r: t.getBoundingClientRect(), ic: !!t.querySelector('.mg-tab-f > *'), label: t.getAttribute('aria-label') }));
+      return { below: ts.every((t) => t.r.top >= view.bottom - 1), row: new Set(ts.map((t) => Math.round(t.r.top))).size, inside: ts.every((t) => t.r.left >= 0 && t.r.right <= innerWidth + 0.5 && t.r.bottom <= innerHeight + 0.5),
+        icons: ts.every((t) => t.ic), labels: ts.every((t) => !!t.label), wide: Math.min(...ts.map((t) => t.r.width)) };
     });
-    assert.ok(tb.below && tb.row === 1 && tb.inside, JSON.stringify(tb));
-    assert.ok(tb.icons && tb.short && tb.labels, JSON.stringify(tb));
-    assert.ok(tb.wide >= 28, `закладка уже пальца: ${tb.wide}`);
-    // переход по закладке, закрепление повторным нажатием
-    // по пути к дальнему листу промежуточные закладки не загораются (Алексей 2026-12-13: «перемигивают»)
+    assert.ok(tb.below && tb.row === 1 && tb.inside && tb.icons && tb.labels, JSON.stringify(tb));
+    assert.ok(tb.wide >= 28, `лента уже пальца: ${tb.wide}`);
+    assert.equal(await secNow(page), 'action');
+    // лента «Книга»: раздел уезжает вбок, справа закладки кругов
+    await page.locator('.mg-tab[data-page="book"]').tap();
+    await page.waitForTimeout(500);
+    assert.equal(await secNow(page), 'book');
+    const book = page.locator('.mg-sec[data-sec="book"]');
+    const n = await book.locator('.mg-page').count();
+    assert.ok(n >= 3, `книга на ${n} листах`);
+    assert.equal(await book.locator('.mg-rt').count(), n, 'закладка справа на каждый лист');
+    // подписи — круги («I», «II»), большой круг по частям «1/2»; закладки целиком в листе и не уже 24 точек
+    const rts = await book.locator('.mg-rt').evaluateAll((ts) => ts.map((t) => ({ t: t.querySelector('.mg-rt-t')?.textContent, p: t.querySelector('.mg-rt-p')?.textContent || '', r: t.getBoundingClientRect() })));
+    assert.ok(rts.every((x) => /^(Заг|[IVX]+)(–(Заг|[IVX]+))?$/.test(String(x.t))), JSON.stringify(rts.map((x) => x.t)));
+    assert.ok(rts.some((x) => /^\d\/\d$/.test(x.p)), 'часть круга подписана');
+    assert.ok(await book.locator('.mg-group > .is-cont').count() > 0, 'большой круг продолжается на следующем листе');
+    const vb = await page.locator('.mg-view').evaluate((v) => v.getBoundingClientRect().bottom);
+    assert.ok(rts.every((x) => x.r.bottom <= vb + 0.5 && x.r.right <= w + 0.5 && x.r.width >= 24 && x.r.height >= 30), JSON.stringify(rts.map((x) => x.r)));
+    // перелёт по правой закладке: промежуточные не загораются
     await page.evaluate(() => {
       const w = /** @type {any} */ (window);
       w.__lit = [];
@@ -116,30 +145,47 @@ for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
         const t = /** @type {HTMLElement} */ (m.target);
         if (t.classList.contains('is-on')) w.__lit.push([...(t.parentElement?.children || [])].indexOf(t));
       }));
-      document.querySelectorAll('.mg-tab').forEach((t) => w.__mo.observe(t, { attributes: true, attributeFilter: ['class'] }));
+      document.querySelectorAll('.mg-sec[data-sec="book"] .mg-rt').forEach((t) => w.__mo.observe(t, { attributes: true, attributeFilter: ['class'] }));
     });
-    await page.locator('.mg-tab').nth(4).tap();
+    const far = n - 1;
+    await book.locator('.mg-rt').nth(far).tap();
     await page.waitForTimeout(1000);
-    assert.equal(await pageNow(page), 4);
+    assert.equal(await pageIn(page, 'book'), far);
     const lit = await page.evaluate(() => { const w = /** @type {any} */ (window); w.__mo.disconnect(); return [...new Set(w.__lit)]; });
-    assert.deepEqual(lit, [4], `загорались закладки ${lit}`);
-    await page.locator('.mg-tab').nth(4).tap();
-    assert.equal(await page.locator('.mg-tab.is-pin').count(), 1);
+    assert.deepEqual(lit, [far], `загорались закладки ${lit}`);
+    // закреп круга: нажатие по открытой правой закладке
+    await book.locator('.mg-rt').nth(far).tap();
+    assert.equal(await book.locator('.mg-rt.is-pin').count(), 1);
     await page.screenshot({ path: join(OUT_DIR, `magic-book-${ph.file}.png`) });
     await swipe(page, 60, 300);
     await page.waitForTimeout(400);
     await openMagic(page, w);
-    assert.equal(await pageNow(page), 4, 'открылась на закреплённой');
-    // ещё раз по закреплённой — снять
-    await page.locator('.mg-tab').nth(4).tap();
+    // раздел не закреплён — шторка открывается на первом; книга — сразу на закреплённом круге
+    assert.equal(await secNow(page), 'action');
+    await page.locator('.mg-tab[data-page="book"]').tap();
+    await page.waitForTimeout(500);
+    assert.equal(await pageIn(page, 'book'), far, 'книга открылась на закреплённом круге');
+    // закреп раздела: нажатие по открытой ленте — шторка открывается на книге, на закреплённом круге
+    await page.locator('.mg-tab[data-page="book"]').tap();
+    assert.equal(await page.locator('.mg-tab.is-pin').count(), 1);
+    await swipe(page, 60, 300);
+    await page.waitForTimeout(400);
+    await openMagic(page, w);
+    assert.equal(await secNow(page), 'book');
+    assert.equal(await pageIn(page, 'book'), far);
+    // ещё раз — снять оба
+    await page.locator('.mg-tab[data-page="book"]').tap();
     assert.equal(await page.locator('.mg-tab.is-pin').count(), 0);
+    await book.locator('.mg-rt').nth(far).tap();
+    assert.equal(await book.locator('.mg-rt.is-pin').count(), 0);
     // описание заклинания из книги
-    await page.locator('.mg-bk').first().tap();
+    await book.locator('.mg-bk').first().tap();
     await page.locator('.drawer-layer.is-open').waitFor();
     assert.match(String(await page.textContent('.drawer')), /в книге, не подготовлено/);
     await page.tap('.drawer-close');
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });
     // шестерёнка: три раскладки, выбор запоминается
+    const total = await page.locator('.mg-page').count();
     await page.locator('.mg-gear').tap();
     await page.locator('.drawer-layer.is-open').waitFor();
     assert.equal(await page.locator('.mg-lay').count(), 3);
@@ -149,25 +195,29 @@ for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
     assert.equal(await page.locator('.mg').getAttribute('data-layout'), 'kind');
     assert.equal(await page.locator('.mg-page .mg-title').first().textContent(), 'Умения');
     assert.deepEqual(await overflow(page), []);
+    assert.deepEqual(await torn(page), []);
     await page.locator('.mg-gear').tap();
     await page.locator('.mg-lay[data-layout="dense"]').tap();
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+    // «Плотно»: один раздел, лент нет, листы с закладками справа
+    assert.equal(await page.locator('.mg-sec').count(), 1);
+    assert.equal(await page.locator('.mg-tab').count(), 0);
     const dense = await page.locator('.mg-page').count();
-    assert.ok(dense < n, `плотно листов меньше: ${dense} из ${n}`);
+    assert.ok(dense < total, `плотно листов меньше: ${dense} из ${total}`);
+    assert.equal(await page.locator('.mg-rt').count(), dense);
     assert.deepEqual(await overflow(page), []);
+    assert.deepEqual(await torn(page), []);
     assert.equal(await page.evaluate(() => sessionStorage.getItem('magic-layout')), 'dense');
-    // и в «Плотно» закладки видны и закрепляются
-    assert.equal(await page.locator('.mg-tab').count(), dense);
-    await page.locator('.mg-tab').nth(1).tap();
+    await page.locator('.mg-rt').nth(1).tap();
     await page.waitForTimeout(700);
-    await page.locator('.mg-tab').nth(1).tap();
-    assert.equal(await page.locator('.mg-tab.is-pin').count(), 1);
+    await page.locator('.mg-rt').nth(1).tap();
+    assert.equal(await page.locator('.mg-rt.is-pin').count(), 1);
     assert.deepEqual(errors, []);
     await ctx.close();
   });
 }
 
-test('умения и магия: «Плотно» у чародея — два листа, закладки видны и закрепляются', async () => {
+test('умения и магия: «Плотно» у чародея — один раздел без лент, закреп листа работает', async () => {
   const ph = PHONES[1];
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
   const page = await ctx.newPage();
@@ -176,17 +226,21 @@ test('умения и магия: «Плотно» у чародея — два 
   await page.goto(server.appUrl + 'stand/sheet/?tab=char');
   await waitReady(page);
   await openMagic(page, ph.options.viewport?.width || 360);
+  assert.equal(await page.locator('.mg-sec').count(), 1);
+  assert.equal(await page.locator('.mg-tab').count(), 0);
   const n = await page.locator('.mg-page').count();
-  assert.ok(n >= 2, `листов ${n}`);
-  assert.equal(await page.locator('.mg-tab').count(), n);
-  await page.locator('.mg-tab').nth(n - 1).tap();
-  await page.waitForTimeout(700);
-  await page.locator('.mg-tab').nth(n - 1).tap();
-  assert.equal(await page.locator('.mg-tab.is-pin').count(), 1);
-  await swipe(page, 60, 300);
-  await page.waitForTimeout(400);
-  await openMagic(page, ph.options.viewport?.width || 360);
-  assert.equal(await pageNow(page), n - 1, 'открылась на закреплённой');
+  assert.equal(await page.locator('.mg-rt').count(), n > 1 ? n : 0, 'справа закладки, только если листов больше одного');
+  assert.deepEqual(await overflow(page), []);
+  if (n > 1) {
+    await page.locator('.mg-rt').nth(n - 1).tap();
+    await page.waitForTimeout(700);
+    await page.locator('.mg-rt').nth(n - 1).tap();
+    assert.equal(await page.locator('.mg-rt.is-pin').count(), 1);
+    await swipe(page, 60, 300);
+    await page.waitForTimeout(400);
+    await openMagic(page, ph.options.viewport?.width || 360);
+    assert.equal(await pageIn(page, 'all'), n - 1, 'открылась на закреплённом листе');
+  }
   await page.screenshot({ path: join(OUT_DIR, `magic-dense-${ph.file}.png`) });
   assert.deepEqual(errors, []);
   await ctx.close();

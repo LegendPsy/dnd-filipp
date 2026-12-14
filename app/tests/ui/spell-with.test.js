@@ -5,7 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, showMagic } from '../helpers/browser.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -60,6 +60,7 @@ test('описание варианта метамагии в правой шт�
   }, [350, 130, 400]);
   await page.locator('.mg-layer.is-open').waitFor();
   const card = page.locator('.mg-layer :is(.mg-act, .mg-chip, button)', { hasText: 'Ускоренное' }).first();
+  await showMagic(card);
   await card.scrollIntoViewIfNeeded();
   await card.click();
   const d = page.locator('.drawer');

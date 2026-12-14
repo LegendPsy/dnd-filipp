@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, showMagic } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -58,6 +58,7 @@ test('правая шторка: у расходника число штук р�
   }, [w - 40, w - 260]);
   await page.locator('.mg-layer.is-open').waitFor();
   const card = page.locator('.mg-item', { hasText: 'Арбалетные болты' }).first();
+  await showMagic(card);
   assert.equal((await card.locator('.mg-item-h b').innerText()).replace(/\s+/g, ' ').trim(), 'Арбалетные болты · 20');
   for (const t of await card.locator('.mg-chip').allInnerTexts()) assert.doesNotMatch(t, /\d/, 'на кнопке нет числа');
   // потратили один — число меньше
