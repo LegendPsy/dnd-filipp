@@ -94,7 +94,7 @@ test('разметка: свои тексты без меток тоже раз�
     const { markInto } = await import(new URL('../../engine/ui/marks.js', document.baseURI).href);
     const box = document.createElement('div');
     markInto(box, 'Бонусным действием вы получаете сопротивление к урону огнём на 1 минуту; атаки по вам с помехой. Ячейка 2 круга тратится. Существо в сфере радиусом 20 футов получает 3к6 колющего урона. Эффект кончается, если вы теряете концентрацию.');
-    return [...box.querySelectorAll('.mk, .mk-end')].map((e) => e.className.replace(/^mk /, '') + '|' + e.textContent);
+    return [...box.querySelectorAll('.mk, .mk-end')].map((e) => e.className.replace(/^mk /, '').replace(' mk-desc', '') + '|' + e.textContent);
   });
   assert.deepEqual(got, [
     'mk-time mk-tb|Бонусным действием',

@@ -119,6 +119,30 @@ test('лоток: «Мастер сказал» добавляет и убира
   await ctx.close();
 });
 
+test('лоток: «После броска можно» — название нажимается, описание в зоне, слово в нём — ещё шаг, «Назад» по шагу', async () => {
+  const { ctx, page, errors } = await open(PHONES[0]);
+  await rollFromSide(page, 'insight');
+  const row = page.locator('.tb-after button.tb-after-r', { hasText: 'Волшебное указание' });
+  await row.click();
+  await page.waitForFunction(() => document.querySelector('.tb-desc-n')?.textContent === 'Волшебное указание');
+  assert.match(await page.locator('.tb-desc-t').innerText(), /к20|кость|переброс|бросок/i, 'описание умения');
+  // в описании «Потока хаоса» (из списка) слово-правило открывается здесь же
+  await page.locator('.tb-read-back').click();
+  assert.equal(await page.locator('.tb-after').count(), 1, '«Назад» вернул зону как была');
+  await page.locator('.tb-item[data-key="act:tides-of-chaos"]').click();
+  const link = page.locator('.tb-desc-t [data-desc]').first();
+  assert.ok(await link.count(), 'в описании есть нажимаемое слово');
+  const name = await link.innerText();
+  await link.click();
+  await page.waitForFunction((n) => document.querySelector('.tb-desc-n')?.textContent !== 'Поток хаоса', name);
+  assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'шторка под лотком не открылась');
+  await page.locator('.tb-read-back').click();
+  assert.equal(await page.locator('.tb-desc-n').innerText(), 'Поток хаоса');
+  assert.equal(await page.locator('.tb-apply').count(), 1, 'кнопка «Применить» на месте');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('лоток: применил Поток хаоса — «Мастер сказал» сам горит «Преимущество» с именем умения; «Обычно» снимает его', async () => {
   const { ctx, page, errors } = await open(PHONES[0]);
   await rollFromSide(page, 'insight');

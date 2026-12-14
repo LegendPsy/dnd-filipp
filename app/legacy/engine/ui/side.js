@@ -8,6 +8,7 @@ import { AFTER_ROLL } from '../core/offers.js';
 import { formNow } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
+import { hasDesc } from './desc.js';
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
 const WHEN_TEXT = ({
     'fail-check': 'после проваленной проверки', 'fail-save': 'после проваленного спасброска', 'check-or-save': 'к проверке или спасброску',
@@ -392,6 +393,12 @@ export function mountSide(app, ctx) {
                     else {
                         const p = el('div', 'side-act is-info');
                         p.dataset.act = a.id;
+                        if (hasDesc(ctx, 'act:' + a.id)) {
+                            p.dataset.desc = 'act:' + a.id;
+                            p.setAttribute('role', 'button');
+                            p.tabIndex = 0;
+                            p.classList.add('is-read');
+                        }
                         p.append(el('b', '', a.n), el('span', '', `${a.when}${left ? ` · ${left}` : ''}`));
                         g.append(p);
                     }

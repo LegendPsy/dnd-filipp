@@ -2,6 +2,7 @@
 // Исходник: engine/ui/drawer.js
 import { markHead, markLive } from './marks.js';
 import { tipSheet } from './tips.js';
+import { descSheet } from './desc.js';
 export function createDrawer(host) {
     const layer = document.createElement('div');
     layer.className = 'drawer-layer';
@@ -81,11 +82,15 @@ export function createDrawer(host) {
     };
     sheet.addEventListener('pointerup', end);
     sheet.addEventListener('pointercancel', end);
+    let owner = null;
     body.addEventListener('click', (e) => {
-        const t = e.target instanceof Element ? (e.target.closest('[data-tip]')) : null;
-        if (!t || !t.dataset.tip)
+        const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc]')) : null;
+        if (!t)
             return;
-        tipSheet({ drawer: api }, t.dataset.tip);
+        if (t.dataset.tip)
+            tipSheet({ drawer: api }, t.dataset.tip);
+        else if (t.dataset.desc)
+            descSheet(owner || { drawer: api }, t.dataset.desc);
     });
     const markBody = markLive(body);
     const save = () => {
@@ -159,6 +164,8 @@ export function createDrawer(host) {
             body.replaceChildren(...p.nodes);
             body.scrollTop = p.top;
         },
+        bind(ctx) { owner = ctx; },
+        get title() { return open && cur ? cur.title : ''; },
         get depth() { return stack.length; },
         hide,
         get open() { return open; },

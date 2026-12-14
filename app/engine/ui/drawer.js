@@ -11,6 +11,7 @@
 
 import { markHead, markLive } from './marks.js';
 import { tipSheet } from './tips.js';
+import { descSheet } from './desc.js';
 
 /**
  * @typedef {{ title: string, sub?: string, body: (box: HTMLElement) => void }} DrawerSpec
@@ -95,11 +96,14 @@ export function createDrawer(host) {
   sheet.addEventListener('pointerup', end);
   sheet.addEventListener('pointercancel', end);
 
-  // состояние в тексте: нажатие открывает его правило, «Назад» — ровно та страница, где нажали
+  /** Лист, к которому привязана шторка (bind): справке нужны его правила. @type {any} */
+  let owner = null;
+  // состояние или другое название в тексте: нажатие открывает его описание, «Назад» — ровно та страница, где нажали
   body.addEventListener('click', (e) => {
-    const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip]')) : null;
-    if (!t || !t.dataset.tip) return;
-    tipSheet({ drawer: api }, t.dataset.tip);
+    const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip], [data-desc]')) : null;
+    if (!t) return;
+    if (t.dataset.tip) tipSheet({ drawer: api }, t.dataset.tip);
+    else if (t.dataset.desc) descSheet(owner || { drawer: api }, t.dataset.desc);
   });
 
   const markBody = markLive(body);
@@ -176,6 +180,10 @@ export function createDrawer(host) {
       body.replaceChildren(...p.nodes);
       body.scrollTop = p.top;
     },
+    /** Привязать к листу: справка по названиям берёт из него правила. @param {any} ctx */
+    bind(ctx) { owner = ctx; },
+    /** Название открытой страницы. */
+    get title() { return open && cur ? cur.title : ''; },
     /** Сколько шагов назад можно сделать. */
     get depth() { return stack.length; },
     hide,

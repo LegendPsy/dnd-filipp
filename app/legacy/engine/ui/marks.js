@@ -2,6 +2,9 @@
 // Исходник: engine/ui/marks.js
 import { parseMarkup } from '../../texts/markup.js';
 import { conditionTexts } from '../../texts/ru/features/conditions.js';
+import { ruleTips } from '../../texts/ru/rules.js';
+let lookup = () => undefined;
+export function setDescIndex(fn) { lookup = fn; }
 const L = 'а-яёА-ЯЁ';
 const B = `(^|[^${L}\\w])`;
 const E = `(?![${L}])`;
@@ -87,6 +90,7 @@ const CN = {
     restrained: 'опутан[а-яё]*', stunned: 'ошеломл[её]н[а-яё]*', unconscious: 'без\\s+сознания|бессознательн[а-яё]*', exhaustion: 'истощени[а-яё]*',
 };
 const R = [];
+R.push(['q', '«[^«»\\n]{2,60}»']);
 R.push(['dlist', `(?:${DN_ANY})(?:(?:\\s*,\\s*|\\s+или\\s+|\\s+и\\s+)(?:${DN_ANY})){2,}`]);
 R.push(['dmg', `(?:${DICE})\\s+(?:урона\\s+)?(?:${TYPE_ANY})(?:\\s+урон[а-яё]*)?`]);
 R.push(['res', `(?:сопротивлени|уязвимост|иммунитет|невосприимчив)[а-яё]*\\s+(?:к\\s+)?(?:урону\\s+)?(?:${TYPE_ANY})(?:\\s+урону)?`]);
@@ -113,6 +117,18 @@ R.push(['adv', '(?:с\\s+)?преимуществ(?:ом|о|а|у)']);
 R.push(['dis', '(?:с\\s+)?помех(?:ой|а|у|и)']);
 for (const [k, p] of Object.entries(CN))
     R.push(['c:' + k, p]);
+R.push(['rl:opportunity', '(?:атак[а-яё]*\\s+по\\s+возможности|провоцированн[а-яё]*\\s+атак[а-яё]*)']);
+R.push(['rl:crit', 'критическ[а-яё]*\\s+(?:попадани[а-яё]*|удар[а-яё]*)']);
+R.push(['rl:short', 'коротк(?:ий|ого|ом|ому)\\s+отдых[а-яё]*']);
+R.push(['rl:long', '(?:продолжительн|долг)(?:ий|ого|ом|ому)\\s+отдых[а-яё]*']);
+R.push(['rl:temp', 'временн(?:ые|ых|ым|ыми)\\s+хит(?:ы|ов|ам|ами)']);
+R.push(['rl:init', 'инициатив[а-яё]*']);
+R.push(['rl:ritual', 'ритуал(?:ом|а|ы|ов|е)?']);
+R.push(['rl:zero', 'спасбросо?к[а-яё]*\\s+от\\s+смерти']);
+R.push(['rl:save', 'спасбросо?к[а-яё]*']);
+R.push(['rl:check', 'проверк[а-яё]*\\s+(?:характеристик[а-яё]*|' + AB + ')']);
+R.push(['rl:attack', 'бросок\\s+атаки|атак[а-яё]*\\s+(?:оружием|заклинанием)']);
+R.push(['rl:attune', 'настро(?:йк[а-яё]*|иться|ившись|ены?|ен[а-яё]+)(?=\\s+на)']);
 R.push(['cost', '\\d{1,3}(?:[\\s\\u00a0]\\d{3})*\\s+(?:зм|см|мм|пм|эм|золот[а-яё]*)(?:\\s*,?\\s*(?:(?:он|она|оно|которые|который)\\s+)?(?:не\\s+)?(?:тратится|тратятся|расходуется|расходуются))?']);
 R.push(['cost', `(?:${NUM}\\s+)?(?:единиц[а-яё]*\\s+чародейства|очк(?:о|а|ов)\\s+ци|заряд(?:а|ов)?)|ячейк[а-яё]*\\s+(?:\\d+|${NW}|[IVX]+)\\s+круга(?:\\s+(?:или\\s+)?выше)?(?:\\s+(?:не\\s+)?(?:тратится|расходуется))?|(?:не\\s+)?(?:тратится|тратятся|расходуется|расходуются)`]);
 const RX = new RegExp(`${B}(?:${R.map(([, p]) => `(${p})`).join('|')})${E}`, 'gi');
@@ -137,7 +153,26 @@ function typeIn(txt) {
 }
 function wrap(kind, txt, o) {
     const [k, v] = kind.split(':');
+    const n = wrap0(k, v, txt, o);
+    const rule = k === 'rl' ? v
+        : k === 'dur' && /отдых/i.test(txt) ? (/коротк/i.test(txt) ? 'short' : 'long')
+            : k === 'heal' && /временн/i.test(txt) ? 'temp'
+                : k === 'cost' && /ячейк/i.test(txt) ? 'slots'
+                    : RULE_OF[k];
+    if (rule && n instanceof HTMLElement && !o.head && ruleTips[rule] && o.self !== 'rule:' + rule)
+        linkDesc(n, 'rule:' + rule);
+    return n;
+}
+const RULE_OF = { conc: 'conc', adv: 'adv', dis: 'adv', res: 'res', tr: 'reaction', atk: 'attack', save: 'save', ta: 'action', tb: 'action', heal: '' };
+function linkDesc(n, ref) {
+    n.dataset.desc = ref;
+    n.classList.add('mk-desc');
+    n.setAttribute('role', 'button');
+    n.tabIndex = 0;
+}
+function wrap0(k, v, txt, o) {
     switch (k) {
+        case 'rl': return span('mk-rl', txt);
         case 'dlist': {
             const f = document.createDocumentFragment();
             let last = 0;
@@ -174,7 +209,7 @@ function wrap(kind, txt, o) {
         case 'dis': return span('mk-dis', txt);
         case 'cost': return span('mk-cost', txt, /\d/.test(txt) && /зм|см|мм|пм|эм|золот/.test(txt) ? glyph('coin') : undefined);
         case 'c': {
-            if (o.noTip === v || !conditionTexts[v])
+            if (o.noTip === v || o.self === 'cond:' + v || !conditionTexts[v])
                 return span('mk-cnd0', txt);
             const b = document.createElement('button');
             b.type = 'button';
@@ -185,6 +220,34 @@ function wrap(kind, txt, o) {
         }
     }
     return document.createTextNode(txt);
+}
+function quoted(txt, o) {
+    if (o.head)
+        return null;
+    const name = txt.slice(1, -1);
+    const ref = lookup(name);
+    if (!ref || ref === o.self)
+        return null;
+    const f = document.createDocumentFragment();
+    if (ref.startsWith('cond:')) {
+        const id = ref.slice(5);
+        if (o.noTip === id)
+            return null;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mk mk-cnd';
+        b.dataset.tip = id;
+        b.textContent = name;
+        f.append('«', b, '»');
+        return f;
+    }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mk mk-desc mk-name';
+    b.dataset.desc = ref;
+    b.textContent = name;
+    f.append('«', b, '»');
+    return f;
 }
 export function markText(s, o = {}) {
     const f = document.createDocumentFragment();
@@ -201,9 +264,21 @@ export function markText(s, o = {}) {
         let gi = 2;
         while (gi < m.length && m[gi] === undefined)
             gi++;
+        const kind = R[gi - 2][0];
+        let node = null;
+        if (kind === 'q') {
+            node = quoted(w, o);
+            if (!node) {
+                const f2 = document.createDocumentFragment();
+                const end = at + w.length;
+                f2.append('«', markText(w.slice(1, -1), o), '»');
+                RX.lastIndex = end;
+                node = f2;
+            }
+        }
         if (at > last)
             f.append(s.slice(last, at));
-        f.append(wrap(R[gi - 2][0], w, o));
+        f.append(node || wrap(kind, w, o));
         last = at + w.length;
     }
     if (last < s.length)

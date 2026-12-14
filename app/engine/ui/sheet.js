@@ -7,6 +7,8 @@ import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
+import { bindDesc, descSheet } from './desc.js';
+import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
@@ -181,6 +183,16 @@ export function mountSheet(root, opts) {
     grow: () => growSheet(ctx),
     headExtra: () => (opts.onHome ? heroesBtn() : null),
   };
+  // справка по нажатию (desc.js): названия в тексте узнаются, шторка знает лист
+  drawer.bind(ctx);
+  bindDesc(ctx);
+  // название или состояние вне шторки (на вкладке, в боковых шторках): описание открывается шторкой листа
+  app.addEventListener('click', (e) => {
+    const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip], [data-desc]')) : null;
+    if (!t || t.closest('.drawer-layer')) return;
+    if (t.dataset.tip) tipSheet(ctx, t.dataset.tip);
+    else if (t.dataset.desc) descSheet(ctx, t.dataset.desc);
+  });
   // левая шторка «Все броски»: свайп вправо на любом окне
   const side = mountSide(app, ctx);
   app.dataset.side = '1';

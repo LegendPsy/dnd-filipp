@@ -83,7 +83,7 @@ export function mountTalk(pane, ctx) {
     title: 'Языки', sub: langs.join(', '),
     body: (x) => say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».'),
   }));
-  lg.append(el('span', 'rp-btn-n', 'Языки'), vals('rp-btn-v', langs));
+  lg.append(el('span', 'rp-btn-n', 'Языки'), vals('rp-btn-v', langs, 'нет', false));
   two.append(lie, lg);
   box.append(two);
 

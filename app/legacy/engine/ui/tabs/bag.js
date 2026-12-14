@@ -11,6 +11,7 @@ import { askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './f
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
+import { descLink } from '../desc.js';
 const GROUPS = [
     { id: 'on', n: 'На себе и в руках' },
     { id: 'comp', n: 'Компоненты заклинаний' },
@@ -285,7 +286,7 @@ function compSheet(ctx) {
                 row.dataset.spell = x.rec.id;
                 row.classList.toggle('is-have', !!x.have);
                 const t = el('div', 'bg-crow-t');
-                t.append(el('b', '', x.rec.n), el('span', '', compWords(x.rec)), el('small', '', x.rec.mat.eat ? 'заклинание его расходует: после наложения нужен новый' : 'заклинание его не тратит'));
+                t.append(descLink(ctx, x.rec.n, 'spell:' + x.rec.id), el('span', '', compWords(x.rec)), el('small', '', x.rec.mat.eat ? 'заклинание его расходует: после наложения нужен новый' : 'заклинание его не тратит'));
                 row.append(t);
                 if (x.have)
                     row.append(el('span', 'bg-crow-ok', ((_a = x.have.n) !== null && _a !== void 0 ? _a : 1) > 1 ? `в сумке: ${x.have.n}` : 'в сумке'));
