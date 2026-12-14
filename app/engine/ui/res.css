@@ -3,14 +3,17 @@
    У каждого запаса СВОЯ ФОРМА и СВОЙ ЦВЕТ, ромбом запас не бывает никогда (ромб — только действие).
    Потрачено — тот же знак тускло. Новый вид запаса: добавить в resKind (res.js) и сюда цвет с формой. */
 :root {
-  --rs-slot: #8fb4ff; --rs-sorc: #c7a0ff; --rs-chaos: #ff92c6; --rs-pool: #efe6d4;
-  --rs-charge: #7ad6a6; --rs-hd: #e8695d; --rs-insp: #ffcf66;
+  --rs-slot: #45e0ff; --rs-sorc: #b8f04a; --rs-chaos: #ff92c6; --rs-pool: #efe6d4;
+  --rs-charge: #7ad6a6; --rs-hd: #e8695d; --rs-insp: #f4f1ff;
   --rs-m-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 9.3 1.1 5.4A2.3 2.3 0 0 1 5 2.3a2.3 2.3 0 0 1 3.9 3.1Z'/%3E%3C/svg%3E");
   --rs-m-flame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .3C6.6 2.8 8.6 4 8.6 6.4a3.6 3.6 0 0 1-7.2 0c0-1.5 1-2.5 1.7-3.5.4 1.2 1 1.7 1.5 1.7C4.2 3.2 4.4 1.7 5 .3Z'/%3E%3C/svg%3E");
 }
-/* ячейка — синяя «ячейка»-прямоугольник */
-.pip.rs-slot { clip-path: none; width: 7px; border-radius: 2px; background: var(--rs-slot); }
-/* единицы чародейства — фиолетовая четырёхлучевая звезда */
+/* ячейка (Алексей 2026-12-14 по своему образцу): бирюзовый квадратик со скруглёнными углами и ровным свечением
+   (свет постоянный, не мигает); потрачена — тусклая, без свечения */
+.pip.rs-slot { clip-path: none; border-radius: 2px; background: var(--rs-slot);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--rs-slot) 70%, transparent), inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.pip.rs-slot.is-spent { box-shadow: none; }
+/* единицы чародейства — салатовая четырёхлучевая звезда (сиреневый ушёл: аметист теперь у реакции) */
 .pip.rs-sorc { clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); background: var(--rs-sorc); }
 /* Поток хаоса — розовая восьмилучевая звезда */
 .pip.rs-chaos { clip-path: polygon(50% 0%, 59% 28%, 85% 15%, 72% 41%, 100% 50%, 72% 59%, 85% 85%, 59% 72%, 50% 100%, 41% 72%, 15% 85%, 28% 59%, 0% 50%, 28% 41%, 15% 15%, 41% 28%); background: var(--rs-chaos); }
@@ -18,7 +21,7 @@
 .pip.rs-pool { clip-path: none; border-radius: 50%; background: var(--rs-pool); }
 /* заряды вещей — зелёный шестиугольник */
 .pip.rs-charge { clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); background: var(--rs-charge); }
-/* кости хитов — красное сердце, вдохновение — жёлтый огонёк */
+/* кости хитов — красное сердце, вдохновение — белый огонёк */
 .pip.rs-hd { clip-path: none; background: var(--rs-hd); -webkit-mask: var(--rs-m-heart) center / contain no-repeat; mask: var(--rs-m-heart) center / contain no-repeat; }
 .pip.rs-insp { clip-path: none; background: var(--rs-insp); -webkit-mask: var(--rs-m-flame) center / contain no-repeat; mask: var(--rs-m-flame) center / contain no-repeat; }
 .pip.rs.is-spent { opacity: .26; }
@@ -35,12 +38,37 @@
 .fight[data-hl] :is(.ft-card, .pin, .ft-basic, .ft-offer) { transition: opacity .18s ease; }
 .fight[data-hl] :is(.ft-card, .pin:not(.pin-add), .ft-basic, .ft-offer) { opacity: .3; }
 .fight[data-hl] .pin-add { opacity: .3; }
-.fight[data-hl="action"] :is(.ft-card, .pin, .ft-basic, .ft-offer):has(.cost-action) { opacity: 1; box-shadow: inset 0 0 0 2px var(--c-gem, #f3d9a4); }
-.fight[data-hl="bonus"] :is(.ft-card, .pin, .ft-basic, .ft-offer):has(.cost-bonus) { opacity: 1; box-shadow: inset 0 0 0 2px #e9a15c; }
-.fight[data-hl="reaction"] :is(.ft-card, .pin, .ft-basic, .ft-offer):has(.cost-reaction) { opacity: 1; box-shadow: inset 0 0 0 2px #8fc3ea; }
+.fight[data-hl="action"] :is(.ft-card, .pin, .ft-basic, .ft-offer):has(.cost-action) { opacity: 1; box-shadow: inset 0 0 0 2px var(--cost-act); }
+.fight[data-hl="bonus"] :is(.ft-card, .pin, .ft-basic, .ft-offer):has(.cost-bonus) { opacity: 1; box-shadow: inset 0 0 0 2px var(--cost-bon); }
+.fight[data-hl="reaction"] :is(.ft-card, .pin, .ft-basic, .ft-offer):has(.cost-reaction) { opacity: 1; box-shadow: inset 0 0 0 2px var(--cost-rea); }
 .fight .ft-gem[aria-pressed="true"] .ft-face { outline: 2.5px solid var(--hl-c, var(--c-gem, #f3d9a4)); outline-offset: 2px; }
 .fight .ft-gem .ft-face { border-radius: 50%; }
-.fight .ft-gem[data-gem="bonus"] { --hl-c: #e9a15c; } .fight .ft-gem[data-gem="reaction"] { --hl-c: #8fc3ea; }
+.fight .ft-gem[data-gem="bonus"] { --hl-c: var(--cost-bon); } .fight .ft-gem[data-gem="reaction"] { --hl-c: var(--cost-rea); }
 /* нечем наложить заклинание (нет ячеек нужного круга) — плитка в шторке гаснет, как карточка «Боя» */
 .mg-sp.is-spent { opacity: .5; }
 .fight[data-hl] .ft-card.is-spent:is(:has(.cost-action), :has(.cost-bonus), :has(.cost-reaction)) { opacity: .55; }
+/* КРАЙ КНОПКИ ЦВЕТОМ ЦЕНЫ ХОДА (Алексей 2026-12-14, выбрана «рамка целиком»): ромба, треугольника и молнии на кнопках
+   больше нет — вся рамка кнопки окрашена: золото — действие, оранжевый — бонусное, аметист — реакция (была голубой; голубое/бирюзовое — ячейки).
+   Эти три цвета принадлежат только цене хода: ни один запас их не носит (вдохновение белое, Поток хаоса розовый).
+   Знак остаётся в разметке (по нему работают подсветка и проверки), но не виден. Монеты хода знак сохраняют и получают обод. */
+:root { --cost-act: var(--c-gem, #f3d9a4); --cost-bon: #e9a15c; --cost-rea: #b06bff; }
+.cost-action { background: var(--cost-act); } .cost-bonus { background: var(--cost-bon); } .cost-reaction { background: var(--cost-rea); }
+button:not(.ft-gem):has(.cost-action) { --cost-e: var(--cost-act); }
+button:not(.ft-gem):has(.cost-bonus) { --cost-e: var(--cost-bon); }
+button:not(.ft-gem):has(.cost-reaction) { --cost-e: var(--cost-rea); }
+button:not(.ft-gem):is(:has(.cost-action), :has(.cost-bonus), :has(.cost-reaction)) { border: 1.5px solid var(--cost-e) !important; }
+button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
+.mg-sp.has-c { padding-left: 12px; }
+/* в тексте описаний: слово «действием» / «бонусным действием» / «реакцией» в тонкой рамке того же цвета */
+.mk-ta, .mk-tb, .mk-tr { border: 1px solid var(--cost-e); border-radius: 4px; padding: 0 3px; }
+.mk-ta { --cost-e: var(--cost-act); } .mk-tb { --cost-e: var(--cost-bon); } .mk-tr { --cost-e: var(--cost-rea); }
+:is(.mk-ta, .mk-tb, .mk-tr) > .cost { display: none; }
+/* монеты хода: обод того же цвета (у лицевой стороны) */
+.ft-gem[data-gem="action"] { --cost-e: var(--cost-act); } .ft-gem[data-gem="bonus"] { --cost-e: var(--cost-bon); } .ft-gem[data-gem="reaction"] { --cost-e: var(--cost-rea); }
+.ft-gem .ft-face.is-front { box-shadow: inset 0 0 0 2.5px var(--cost-e) !important; }
+/* свой счётчик умения класса (Поток хаоса) — розовая кромка, а не золотая: золото теперь только у действия */
+.mg-pool-acts .mg-chip.is-own { border-color: color-mix(in srgb, var(--rs-chaos) 70%, transparent) !important; color: var(--rs-chaos) !important; }
+.mg-pool-acts .mg-chip.is-own::before { background: var(--rs-chaos) !important; }
+/* в строке ячеек «Боя» квадратики чуть меньше, чтобы все круги стояли в одну строку рядом с заголовком */
+.tk-slots .pip.rs-slot { width: 8px; height: 8px; }
+.tk-slots { column-gap: 9px; } .tk-slots .tk-slot { gap: 4px; }

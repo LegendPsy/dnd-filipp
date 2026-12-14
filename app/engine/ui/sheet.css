@@ -572,7 +572,7 @@ button.mk-cnd {
 .cost { display: inline-block; flex: none; width: 11px; height: 11px; vertical-align: -1px; font-style: normal; }
 .cost-action { background: var(--c-gem); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .cost-bonus { background: #e9a15c; clip-path: polygon(50% 4%, 100% 96%, 0 96%); }
-.cost-reaction { background: #8fc3ea; clip-path: polygon(58% 0, 14% 56%, 46% 56%, 34% 100%, 88% 38%, 54% 38%, 72% 0); }
+.cost-reaction { background: #b06bff; clip-path: polygon(58% 0, 14% 56%, 46% 56%, 34% 100%, 88% 38%, 54% 38%, 72% 0); }
 
 .ft-top { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--gap); }
 .ft-turn { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; min-height: 46px; }
@@ -1242,6 +1242,7 @@ button.mk-cnd {
 .ft-other { appearance: none; width: 100%; display: grid; gap: 2px; text-align: left; background: none; border-top: 0; border-left: 0; border-right: 0; color: var(--c-ink); font: inherit; }
 .ft-other b { font: 600 15px/1.2 var(--f-text); }
 .ft-other span { font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.ft-other-what, .ft-act-t .ft-other-what { display: block; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); opacity: .85; }
 .ft-others { display: flex; flex-direction: column; margin-top: 4px; }
 .ft-text .ft-input { font: 400 16px/1.2 var(--f-text); }
 .ft-find { margin-top: 8px; font: 400 16px/1.2 var(--f-text); }

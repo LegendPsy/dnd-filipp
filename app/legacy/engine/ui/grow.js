@@ -126,7 +126,7 @@ function draftSheet(ctx, dr) {
             for (const f of facts)
                 news.append(el('div', 'gr-fact', f));
             for (const f of g.feats) {
-                const b = btn('cond-b gr-feat', () => featSheet(ctx, f, dr));
+                const b = btn('cond-b gr-feat', () => featSheet(ctx, f));
                 b.append(el('b', '', f.n), el('span', '', ((_a = featureText(f)) === null || _a === void 0 ? void 0 : _a.s) || ''));
                 news.append(b);
             }
@@ -161,8 +161,8 @@ function slotsDiff(a, b) {
             parts.push(`${i + 1} круг: ${a[i] || 0} → ${b[i]}`);
     return parts.length ? `Ячейки: ${parts.join(', ')}` : '';
 }
-function featSheet(ctx, f, dr) {
-    ctx.drawer.show({
+function featSheet(ctx, f) {
+    ctx.drawer.push({
         title: f.n,
         body: (box) => {
             const t = featureText(f);
@@ -170,9 +170,6 @@ function featSheet(ctx, f, dr) {
                 sayMarked(box, t.f || t.s);
             if (t === null || t === void 0 ? void 0 : t.up)
                 sayMarked(box, t.up);
-            const back = btn('go go-2', () => draftSheet(ctx, dr));
-            back.textContent = 'Назад к уровню';
-            box.append(back);
         },
     });
 }

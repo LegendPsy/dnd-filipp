@@ -2321,7 +2321,7 @@ function enterForm(c, raw, view, id) {
     c.emit('form.in', { creature: id });
     c.dirty();
 }
-function spellFormPick(c, rec, id) {
+export function spellFormPick(c, rec, id) {
     var _b, _c, _e;
     if (c.st.form)
         c.no('form', 'Герой уже в облике. Сначала верни свой облик', { go: 'form.leave' });
@@ -2341,7 +2341,7 @@ function spellFormPick(c, rec, id) {
     if (((_e = x.cr) !== null && _e !== void 0 ? _e : 0) > max)
         c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${max} (ваш уровень)`);
 }
-function spellFormEnter(c, rec, id) {
+export function spellFormEnter(c, rec, id) {
     var _b;
     const x = c.rules.creatures.get(id);
     const hp = (_b = x.hpAvg) !== null && _b !== void 0 ? _b : Math.floor(average(x.hp, () => 0));

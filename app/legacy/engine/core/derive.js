@@ -5,6 +5,7 @@ import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
+import { otherRec } from './onme.js';
 import { giftRec } from './gifts.js';
 import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
 export const abMod = (score) => Math.floor((score - 10) / 2);
@@ -128,7 +129,7 @@ export function derive(hero, rulesIn, opt = {}) {
     for (const a of st.act || []) {
         actIds.add(a.id);
         if (a.src === 'other') {
-            const sp = a.spell ? rules.spells.get(a.spell) : a.gift ? giftRec(a) : undefined;
+            const sp = a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a) : undefined;
             if (sp === null || sp === void 0 ? void 0 : sp.eff)
                 selfEff.push({ a, rec: sp, eff: sp.eff, owner: { kind: 'spell', id: sp.id, n: `${sp.n}${a.by ? ` (${a.by})` : ''}`, slot: (_g = a.slot) !== null && _g !== void 0 ? _g : sp.lvl } });
             continue;

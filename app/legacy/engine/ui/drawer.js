@@ -33,8 +33,10 @@ export function createDrawer(host) {
     layer.append(dim, sheet);
     host.append(layer);
     let open = false;
-    let last = null;
+    const stack = [];
+    let cur = null;
     const hide = () => {
+        stack.length = 0;
         if (!open)
             return;
         open = false;
@@ -83,28 +85,81 @@ export function createDrawer(host) {
         const t = e.target instanceof Element ? (e.target.closest('[data-tip]')) : null;
         if (!t || !t.dataset.tip)
             return;
-        const prev = last;
-        tipSheet({ drawer: api }, t.dataset.tip, prev ? () => api.show(prev) : undefined);
+        tipSheet({ drawer: api }, t.dataset.tip);
     });
     const markBody = markLive(body);
+    const save = () => {
+        if (!open || !cur)
+            return;
+        stack.push({
+            spec: cur, title: title.textContent || '', sub: [...sub.childNodes], subHidden: sub.hidden, subMk: sub.dataset.mk,
+            top: body.scrollTop, nodes: [...body.childNodes],
+        });
+        body.replaceChildren();
+    };
+    const backBtn = () => {
+        if (!stack.length)
+            return;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'go go-2 drawer-back';
+        b.textContent = 'Назад';
+        b.addEventListener('click', () => api.back());
+        body.append(b);
+    };
+    const render = (spec) => {
+        cur = spec;
+        title.textContent = spec.title;
+        sub.textContent = spec.sub || '';
+        sub.hidden = !spec.sub;
+        delete sub.dataset.mk;
+        body.replaceChildren();
+        body.scrollTop = 0;
+        spec.body(body);
+        backBtn();
+        markHead(sub);
+        markBody();
+        body.scrollTop = 0;
+        layer.hidden = false;
+        open = true;
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (open)
+            layer.classList.add('is-open'); }));
+    };
     const api = {
         show(spec) {
-            last = spec;
-            title.textContent = spec.title;
-            sub.textContent = spec.sub || '';
-            sub.hidden = !spec.sub;
-            delete sub.dataset.mk;
-            body.replaceChildren();
-            body.scrollTop = 0;
-            spec.body(body);
-            markHead(sub);
-            markBody();
-            body.scrollTop = 0;
-            layer.hidden = false;
-            open = true;
-            requestAnimationFrame(() => requestAnimationFrame(() => { if (open)
-                layer.classList.add('is-open'); }));
+            if (!open)
+                stack.length = 0;
+            const at = stack.findIndex((p) => p.title === spec.title);
+            if (at >= 0)
+                stack.length = at;
+            render(spec);
         },
+        push(spec) {
+            if (!open || (cur === null || cur === void 0 ? void 0 : cur.title) === spec.title || stack.some((p) => p.title === spec.title)) {
+                api.show(spec);
+                return;
+            }
+            save();
+            render(spec);
+        },
+        back() {
+            const p = stack.pop();
+            if (!p) {
+                hide();
+                return;
+            }
+            cur = p.spec;
+            title.textContent = p.title;
+            sub.replaceChildren(...p.sub);
+            sub.hidden = p.subHidden;
+            if (p.subMk === undefined)
+                delete sub.dataset.mk;
+            else
+                sub.dataset.mk = p.subMk;
+            body.replaceChildren(...p.nodes);
+            body.scrollTop = p.top;
+        },
+        get depth() { return stack.length; },
         hide,
         get open() { return open; },
     };

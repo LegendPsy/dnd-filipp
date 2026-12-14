@@ -641,8 +641,11 @@ export function textBlock(box, it, rec) {
     box.append(wrap);
 }
 export function itemSheet(ctx, uid) {
+    let first = true;
     const show = () => {
         var _a;
+        const page = first ? ctx.drawer.push : ctx.drawer.show;
+        first = false;
         const it = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).find((x) => x.uid === uid);
         if (!it && (USED === null || USED === void 0 ? void 0 : USED.uid) === uid) {
             const u = (USED);
@@ -655,7 +658,7 @@ export function itemSheet(ctx, uid) {
             return;
         }
         const rec = recOf(ctx, it);
-        ctx.drawer.show({
+        page({
             title: nameOf(ctx, it),
             sub: [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
             body: (box) => {
@@ -794,7 +797,7 @@ function boxBlock(ctx, box, it, rec, show, out) {
     }
     if (row.children.length) {
         box.append(el('h3', 'ft-h3', it.in !== undefined ? 'Где лежит' : 'Положить во вместилище'), row);
-        tipRow(ctx, box, ['box'], show);
+        tipRow(ctx, box, ['box']);
     }
 }
 export function facts(ctx, it, rec) {
@@ -1255,7 +1258,7 @@ function pickSheet(ctx, rec, baseId) {
         return baseSheet(ctx, rec);
     const n = rec.qty > 1 ? rec.qty : 1;
     const extra = baseId !== undefined ? { base: baseId } : {};
-    ctx.drawer.show({
+    ctx.drawer.push({
         title: rec.n,
         sub: CAT_WORDS[rec.cat] || '',
         body: (box) => {
@@ -1295,9 +1298,7 @@ function pickSheet(ctx, rec, baseId) {
                 if (!plan)
                     box.append(el('p', 'drawer-foot', `Денег на это нет: в кошельке ${num(inCopper((_b = ctx.hero.bag) === null || _b === void 0 ? void 0 : _b.money) / 100)} в золоте. Если вещь у вас уже есть, нажмите «Положить в сумку».`));
             }
-            const back = btn('go go-soft', () => addSheet(ctx, true));
-            back.textContent = 'Назад к списку';
-            box.append(put, out, back);
+            box.append(put, out);
         },
     });
 }
@@ -1307,7 +1308,7 @@ function baseSheet(ctx, rec) {
         : all.filter((b) => !b.magic && b.cat === rec.base.cat);
     if (of.length === 1)
         return pickSheet(ctx, rec, of[0].id);
-    ctx.drawer.show({
+    ctx.drawer.push({
         title: rec.n,
         sub: 'из чего она?',
         body: (box) => {
@@ -1319,9 +1320,7 @@ function baseSheet(ctx, rec) {
                 row.append(el('span', 'bg-pick-n', b.n), el('small', 'bg-pick-h', CAT_WORDS[b.cat] || ''));
                 list.append(row);
             }
-            const back = btn('go go-soft', () => addSheet(ctx, true));
-            back.textContent = 'Назад к списку';
-            box.append(list, back);
+            box.append(list);
         },
     });
 }
