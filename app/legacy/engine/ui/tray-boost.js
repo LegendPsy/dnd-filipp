@@ -10,6 +10,9 @@ import { el, btn } from './tabs/parts.js';
 import { plural } from './words.js';
 import { RECHARGE_NAMES } from '../format/dict.js';
 import { rollActs } from './side.js';
+import { markInto } from './marks.js';
+import { descOf } from './desc.js';
+import { tipOf } from './tips.js';
 const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack' });
 export function rollQuery(cmd, sheet) {
     var _a, _b;
@@ -87,13 +90,21 @@ export function boostModel(rules, spec) {
     }
     const active = [...new Set([...info.why.adv, ...info.why.dis, ...info.dice].map((x) => { var _a, _b; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.n) || ((_b = x.src) === null || _b === void 0 ? void 0 : _b.id); }).filter(Boolean))];
     const WHEN = ({ check: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], skill: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], save: ['после проваленного спасброска', 'к проверке или спасброску', 'к спасброску'] });
+    const afterInfo = [];
     const after = rollActs(rules, sh).filter((a) => !a.now && (WHEN[q.kind] || []).includes(a.when) && a.left !== 0).map((a) => {
-        var _a, _b, _c;
+        var _a, _b, _c, _d, _e, _f, _g;
         const c = payWords((_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a, sh, a.id);
+        const view = (sh.acts || []).find((x) => x.id === a.id);
+        const t = view ? actText(view) : undefined;
+        afterInfo.push({ n: a.n, cost: c.join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (((_g = (_f = (_e = (_d = rules.acts) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, a.id)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.note) || '') });
         return c.length ? `${a.n} (${c.join(', ')})` : a.n;
     });
-    if (inspAny && ((_l = sh.insp) !== null && _l !== void 0 ? _l : 0) > 0)
+    if (inspAny && ((_l = sh.insp) !== null && _l !== void 0 ? _l : 0) > 0) {
         after.push('Вдохновение, переброс (вдохновение)');
+        afterInfo.push({ n: 'Вдохновение, переброс', cost: 'вдохновение', text: ruleTips.insp.f });
+    }
+    const seen = new Set();
+    const info2 = afterInfo.filter((x) => !seen.has(x.n) && seen.add(x.n));
     const adv = (_o = (_m = spec.adv) !== null && _m !== void 0 ? _m : spec.cmd.adv) !== null && _o !== void 0 ? _o : 0;
     const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || adv > 0 || !!patch.insp;
     const disAny = info.why.dis.length > 0 || adv < 0;
@@ -103,7 +114,7 @@ export function boostModel(rules, spec) {
     const armedOwn = (((_p = spec.base.hero.state) === null || _p === void 0 ? void 0 : _p.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
     const armedDir = (id) => (info.why.adv.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? 1 : info.why.dis.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? -1 : 0);
     const armedL = armedOwn.map((a) => { var _a, _b, _c, _d; return ({ id: a.id, n: ((_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || a.id, dir: armedDir(a.id) }); }).filter((a) => a.dir);
-    return { q, items, on: spec.on, adv, eff, by, armed: armedL, active, after: [...new Set(after)] };
+    return { q, items, on: spec.on, adv, eff, by, armed: armedL, active, after: [...new Set(after)], afterInfo: info2, rules };
 }
 const ECON = ({ action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' });
 export function costOf(def, sh, sh2, h, h2, own) {
@@ -200,6 +211,8 @@ function whatOf(a, b) {
 }
 export function drawBoost(zone, m, act) {
     var _a, _b;
+    if (m)
+        readLinks(zone, m.rules);
     zone.replaceChildren();
     zone.classList.remove('is-desc');
     if (!m) {
@@ -256,12 +269,11 @@ export function drawBoost(zone, m, act) {
     if (m.after.length) {
         const box = el('div', 'tb-after');
         box.append(el('p', 'tb-after-h', 'После броска можно'));
-        for (const a of m.after) {
-            const k = a.indexOf(' (');
-            const row = el('p', 'tb-after-r');
-            row.append(el('span', 'tb-after-n', k > 0 ? a.slice(0, k) : a));
-            if (k > 0)
-                row.append(el('span', 'tb-item-c', 'тратит: ' + a.slice(k + 2, -1)));
+        for (const a of m.afterInfo || m.after.map((x) => ({ n: x, cost: '', text: '' }))) {
+            const row = btn('tb-after-r', () => read(zone, { title: a.n, sub: a.cost ? `после броска · тратит: ${a.cost}` : 'после броска', text: a.text || 'Предложит себя после броска.' }, m.rules));
+            row.append(el('span', 'tb-after-n', a.n));
+            if (a.cost)
+                row.append(el('span', 'tb-item-c', 'тратит: ' + a.cost));
             box.append(row);
         }
         zone.append(box);
@@ -292,8 +304,7 @@ export function drawBoost(zone, m, act) {
         const body = el('div', 'tb-desc-t');
         if ((_a = it.cost) === null || _a === void 0 ? void 0 : _a.length)
             body.append(el('p', 'tb-desc-c', (on ? 'Потрачено: ' : 'Тратит: ') + it.cost.join(', ') + (on ? '. «Отменить» вернёт.' : '.') + (it.back && !on ? ` Вернётся: ${it.back.toLowerCase()}.` : '')));
-        for (const line of String(it.text || '').split('\n').filter(Boolean))
-            body.append(el('p', '', line.replace(/\{[a-z]+\|([^}]*)\}/g, '$1')));
+        markInto(body, String(it.text || ''));
         const row = el('div', 'tb-desc-go');
         const no = el('p', 'tb-no');
         const back = btn('tb-back', () => drawBoost(zone, m, act));
@@ -313,4 +324,41 @@ export function drawBoostDone(zone, m) {
     zone.classList.remove('is-desc');
     const used = [...((m === null || m === void 0 ? void 0 : m.on) || []).filter((x) => !x.hide).map((x) => x.n), ...(m && m.adv ? [m.adv > 0 ? 'преимущество от мастера' : 'помеха от мастера'] : [])];
     zone.append(el('p', 'tb-calm', used.length ? `В этом броске: ${used.join(', ')}` : 'Бросок сделан'));
+}
+export function read(zone, d, rules) {
+    readLinks(zone, rules);
+    const prev = [...zone.childNodes];
+    const wasDesc = zone.classList.contains('is-desc');
+    zone.replaceChildren();
+    zone.classList.add('is-desc');
+    const head = el('div', 'tb-desc-h');
+    head.append(el('b', 'tb-desc-n', d.title));
+    if (d.sub)
+        head.append(el('span', 'tb-desc-w', d.sub));
+    const body = el('div', 'tb-desc-t');
+    markInto(body, d.text, d.ref ? { self: d.ref } : {});
+    const row = el('div', 'tb-desc-go');
+    const back = btn('tb-back tb-read-back', () => {
+        zone.replaceChildren(...prev);
+        zone.classList.toggle('is-desc', wasDesc);
+    });
+    back.textContent = 'Назад';
+    row.append(back);
+    zone.append(head, body, row);
+    zone.scrollTop = 0;
+}
+function readLinks(zone, rules) {
+    if (zone.dataset.read)
+        return;
+    zone.dataset.read = '1';
+    zone.addEventListener('click', (e) => {
+        const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc]')) : null;
+        if (!t)
+            return;
+        e.stopPropagation();
+        const ref = t.dataset.tip ? 'cond:' + t.dataset.tip : String(t.dataset.desc);
+        const d = descOf({ rules }, ref) || (t.dataset.tip && tipOf(t.dataset.tip) ? { title: (tipOf(t.dataset.tip)).n, sub: '', text: (tipOf(t.dataset.tip)).f } : undefined);
+        if (d)
+            read(zone, { title: d.title, sub: d.sub, text: d.text, ref }, rules);
+    });
 }

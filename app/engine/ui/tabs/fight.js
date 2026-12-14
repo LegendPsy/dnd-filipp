@@ -20,6 +20,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels } fro
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
+import { descLink, actRef, nameNode, onName } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
@@ -359,7 +360,10 @@ function helpSheet(ctx) {
       // цвет рамки кнопки = цена хода (знаков на кнопках нет, Алексей 2026-12-14)
       for (const [k, w, t] of [['ta', 'Действие', ': одно за ход. Атака, заклинание, Рывок, Уклонение.'], ['tb', 'Бонусное действие', ': одно за ход, только если умение или заклинание его даёт.'], ['tr', 'Реакция', ': одна до начала вашего следующего хода, можно и в чужой ход.']]) {
         const r = el('p', 'drawer-text ft-leg');
-        r.append(el('span', 'mk-time mk-' + k, w), t);
+        const ws = el('span', 'mk-time mk-desc mk-' + k, w);
+        ws.dataset.desc = k === 'tr' ? 'rule:reaction' : 'rule:action';
+        ws.setAttribute('role', 'button');
+        r.append(ws, t);
         legend.append(r);
       }
       box.append(legend);
@@ -760,7 +764,8 @@ function nowSheet(ctx, note) {
         const t = el('div', 'ft-act-t');
         const wayN = a.src === 'other' && a.opts?.way && a.spell ? onMeEff(ctx.rules.spells.get(a.spell)).pick?.find((/** @type {any} */ w) => w.id === a.opts.way)?.n : '';
         const other = a.src === 'other' ? [wayN ? `выбрано: ${wayN}` : '', a.by ? `наложил ${a.by}` : 'наложил другой', a.held ? 'концентрацию держит он' : ''] : [];
-        t.append(el('b', '', actName(ctx, a)), el('span', '', [...other, a.conc ? 'концентрация' : '', a.left ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : ''].filter(Boolean).join(' · ')));
+        // название нажимается: полное описание отдельной страницей, «Назад» сюда (Алексей 2026-12-14)
+        t.append(descLink(ctx, actName(ctx, a), actRef(ctx, a)), el('span', '', [...other, a.conc ? 'концентрация' : '', a.left ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : ''].filter(Boolean).join(' · ')));
         // что это делает с вами — словами (то, что лист не считает сам, тоже видно)
         if (a.src === 'other' && (a.spell || a.gift)) {
           const what = a.spell ? onMeNote(ctx.rules.spells.get(a.spell)) : /** @type {any} */ (GIFTS)[a.gift]?.note;
@@ -780,7 +785,7 @@ function nowSheet(ctx, note) {
       for (const c of st.cond || []) {
         const card = el('div', 'ft-act');
         const t = el('div', 'ft-act-t');
-        t.append(el('b', '', CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)] || c.id), el('span', '', 'состояние'));
+        t.append(descLink(ctx, CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)] || c.id, 'cond:' + c.id), el('span', '', 'состояние'));
         card.append(t);
         if (c.id === 'prone') {
           const up = btn('ft-chip', () => {
@@ -1306,7 +1311,7 @@ function careBlock(ctx, box, care, mode, out) {
     const n = el('b', '');
     const sign = costSign(x.cost);
     if (sign) n.append(sign, ' ');
-    n.append(x.n);
+    n.append(nameNode(x.n));
     t.append(n);
     const what = mode === 'heal' ? `лечение ${dd(x.heal)}` : `временные хиты ${dd(x.thp)}`;
     const left = x.qty ? `в сумке ${x.qty}` : x.left ? `осталось ${x.left.n} из ${x.left.max}` : '';
@@ -1463,7 +1468,7 @@ function offersBlock(ctx, box, o, done, bare) {
     const n = el('b', '');
     const sign = costSign(x.cost);
     if (sign) n.append(sign, ' ');
-    n.append(x.n);
+    n.append(nameNode(x.n));
     t.append(n);
     const facts = offerFacts(x);
     if (facts) t.append(el('span', '', facts));
@@ -1988,8 +1993,8 @@ function addPicker(flow, o) {
   if (o.list.length || o.plus?.length) {
     flow.append(el('h3', 'ft-h3', 'После попадания можно добавить'));
     for (const x of o.list) {
-      const card = btn('ft-offer ft-add-o', () => {
-        if (!x.can || x.auto) return;
+      const card = btn('ft-offer ft-add-o', (e) => {
+        if (onName(e) || !x.can || x.auto) return;
         if (chosen.has(x.id)) chosen.delete(x.id); else chosen.add(x.id);
         card.classList.toggle('is-on', chosen.has(x.id));
         card.setAttribute('aria-pressed', String(chosen.has(x.id)));
@@ -2001,7 +2006,7 @@ function addPicker(flow, o) {
       const n = el('b', '');
       const sign = costSign(x.cost);
       if (sign) n.append(sign, ' ');
-      n.append(x.n);
+      n.append(nameNode(x.n, '', true));
       t.append(n);
       const f = offerFacts(x);
       if (f) t.append(el('span', '', f));
@@ -2320,7 +2325,7 @@ export function afterRolls(ctx, box, ev) {
       const n = el('b', '');
       const sign = costSign(x.cost);
       if (sign) n.append(sign, ' ');
-      n.append(x.n);
+      n.append(nameNode(x.n));
       t.append(n);
       const facts = offerFacts(x);
       if (facts) t.append(el('span', '', facts));
@@ -3154,6 +3159,9 @@ function costLegend() {
     const s = el('span', 'ft-legend-i');
     s.dataset.cost = k;
     s.textContent = n;
+    // нажатие — правило: что такое действие и реакция (справка)
+    const rule = k === 'action' ? 'action' : k === 'reaction' ? 'reaction' : '';
+    if (rule) { s.dataset.desc = 'rule:' + rule; s.setAttribute('role', 'button'); s.classList.add('mk-desc'); }
     row.append(s);
   }
   return row;

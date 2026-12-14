@@ -12,6 +12,7 @@ import { AFTER_ROLL } from '../core/offers.js';
 import { formNow } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
+import { hasDesc } from './desc.js';
 
 /** Свои броски, к которым умение можно применить после броска (чужие броски — «Подчинение удачи» — в шторке не к месту). */
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
@@ -85,8 +86,7 @@ export function mountSide(app, ctx) {
   const info = {
     /** @param {import('./drawer.js').DrawerSpec} spec */
     show(spec) {
-      app.querySelector(':scope > .drawer-layer .drawer')?.classList.add('side-info-sheet');
-      ctx.drawer.show(spec);
+      ctx.drawer.show({ ...spec, cls: 'side-info-sheet' });
     },
     hide() { ctx.drawer.hide(); },
   };
@@ -100,7 +100,7 @@ export function mountSide(app, ctx) {
     open = false;
     if (played) { played = false; ctx.redraw(); }
     const tall = app.querySelector(':scope > .drawer-layer .side-info-sheet');
-    if (tall) { info.hide(); tall.classList.remove('side-info-sheet'); }
+    if (tall) info.hide();
     app.classList.remove('is-side-open');
     layer.classList.remove('is-open');
     setTimeout(() => { if (!open && !peeked) { layer.hidden = true; body.replaceChildren(); clearOut(); } }, 260);
@@ -401,8 +401,15 @@ export function mountSide(app, ctx) {
             if (a.left === 0) b.disabled = true;
             g.append(b);
           } else {
+            // само не применяется — нажатие открывает описание умения (справка шторкой листа, «Назад» сюда)
             const p = el('div', 'side-act is-info');
             p.dataset.act = a.id;
+            if (hasDesc(ctx, 'act:' + a.id)) {
+              p.dataset.desc = 'act:' + a.id;
+              p.setAttribute('role', 'button');
+              p.tabIndex = 0;
+              p.classList.add('is-read');
+            }
             p.append(el('b', '', a.n), el('span', '', `${a.when}${left ? ` · ${left}` : ''}`));
             g.append(p);
           }

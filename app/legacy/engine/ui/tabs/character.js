@@ -15,6 +15,7 @@ import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
 import { resKind, resClass } from '../res.js';
 import { Report } from '../../format/check.js';
+import { nameNode, onName } from '../desc.js';
 export function mountCharacter(pane, ctx) {
     var _a;
     const s = ctx.sheet;
@@ -172,7 +173,7 @@ function profsCard(ctx) {
     for (const [n, v] of groups) {
         const r = el('div', 'ch-pr');
         r.dataset.prof = n;
-        r.append(el('span', 'ch-pr-n', n), vals('ch-pr-v', v));
+        r.append(el('span', 'ch-pr-n', n), vals('ch-pr-v', v, 'нет', false));
         b.append(r);
     }
     return b;
@@ -277,7 +278,9 @@ function restBtn(ctx) {
             for (const r of RESTS) {
                 const part = el('div', 'rest-kind');
                 part.dataset.rest = r.kind;
-                part.append(el('h3', 'rest-h', r.n));
+                const rh = el('h3', 'rest-h');
+                rh.append(nameNode(r.n));
+                part.append(rh);
                 sayMarked(part, r.text);
                 const after = (res) => {
                     var _a, _b;
@@ -319,7 +322,10 @@ function exhRow(ctx, draw) {
     const n = ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.exh) || 0;
     const row = el('div', `cond-b cond-exh${n ? ' is-on' : ''}`);
     const now = n ? EXH_STEPS.slice(0, n).join(', ') : 'нет. Мастер скажет, когда получить ступень';
-    row.append(condMark(el('b', '', n ? `${CONDITIONS.exhaustion}: ${n} из 6` : CONDITIONS.exhaustion)), el('span', '', n ? `Сейчас: ${now}.` : `Ступеней ${now}.`));
+    const nm = condMark(el('b', 'mk-desc', n ? `${CONDITIONS.exhaustion}: ${n} из 6` : CONDITIONS.exhaustion));
+    nm.dataset.tip = 'exhaustion';
+    nm.setAttribute('role', 'button');
+    row.append(nm, el('span', '', n ? `Сейчас: ${now}.` : `Ступеней ${now}.`));
     const set = (v) => { const r = ctx.play({ t: 'exh.set', n: v }); if (!r.no) {
         ctx.redraw();
         draw();
@@ -347,7 +353,9 @@ function condSheet(ctx) {
                 for (const id of Object.keys(CONDITIONS)) {
                     if (id === 'exhaustion')
                         continue;
-                    const b = btn('cond-b', () => {
+                    const b = btn('cond-b', (e) => {
+                        if (onName(e))
+                            return;
                         const r = ctx.play({ t: on.has(id) ? 'cond.off' : 'cond.on', id });
                         if (!r.no) {
                             ctx.redraw();
@@ -356,7 +364,10 @@ function condSheet(ctx) {
                     });
                     if (on.has(id))
                         b.classList.add('is-on');
-                    b.append(condMark(el('b', '', CONDITIONS[id])), el('span', '', ((_b = conditionTexts[id]) === null || _b === void 0 ? void 0 : _b.s) || ''));
+                    const nm = condMark(el('b', 'mk-desc', CONDITIONS[id]));
+                    nm.dataset.tip = id;
+                    nm.setAttribute('role', 'button');
+                    b.append(nm, el('span', '', ((_b = conditionTexts[id]) === null || _b === void 0 ? void 0 : _b.s) || ''));
                     list.append(b);
                 }
                 list.append(exhRow(ctx, draw));

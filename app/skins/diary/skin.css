@@ -180,7 +180,7 @@
 .skin-diary .fd-atk, .skin-diary .fd-offer { background: rgba(255, 248, 228, .35); }
 .skin-diary .fd-atk-hit { background: url('img/seal.webp') center / contain no-repeat; color: #fbecd5; text-shadow: 0 1px 1px rgba(40, 8, 4, .7); }
 /* ── шторка снизу: лист бумаги ── */
-.skin-diary .drawer { background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
+.skin-diary .drawer, .skin-diary .dghost { background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
 .skin-diary .mode-b.is-on { color: var(--mode-on-ink) !important; }
 /* ── Широкий экран (≥820): стол без картинки, страница дневника по центру (ширина телефона), вкладки над ней ── */
 @media (min-width: 820px) {

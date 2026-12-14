@@ -8,6 +8,7 @@ import { leveler } from '../create/levelup.js';
 import { featureText, pickText } from '../../texts/ru/describe.js';
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { signed } from './words.js';
+import { descLink } from './desc.js';
 
 /** Механика повышения одна на правила (вопросы считаются пробными проходами формата — их не повторяем зря). */
 const cache = new WeakMap();
@@ -44,7 +45,7 @@ export function growSheet(ctx, note) {
         const c = ctx.rules.classes.get(cls);
         const sub = ctx.rules.subclasses.get(s.subs?.[cls]);
         const row = el('div', 'gr-class');
-        row.append(el('b', '', c?.n || cls), el('span', '', [`${k} уровень`, sub?.n].filter(Boolean).join(' · ')));
+        row.append(descLink(ctx, c?.n || cls, 'cls:' + cls), el('span', '', [`${k} уровень`, sub?.n].filter(Boolean).join(' · ')));
         list.append(row);
       }
       box.append(list);
@@ -250,7 +251,7 @@ function pickSheet(ctx, dr, q) {
   if (q.kind === 'swap') return swapSheet(ctx, dr, q);
   /** @type {string[]} */
   let chosen = q.value === undefined || q.value === null ? [] : Array.isArray(q.value) ? [...q.value] : [q.value];
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: q.title, sub: q.n > 1 ? `выбери ${q.n}` : 'выбери один',
     body: (box) => {
       const back = btn('go go-2', () => draftSheet(ctx, L.answer(hero, dr, q.id, q.n === 1 ? chosen[0] : chosen)));
@@ -319,7 +320,7 @@ function asiSheet(ctx, dr, q) {
   const hero = ctx.hero;
   /** @type {Record<string, number>} */
   let ab = q.value?.ab ? { ...q.value.ab } : {};
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: q.title, sub: '+2 одной или по +1 двум',
     body: (box) => {
       say(box, 'Нажми на характеристику: +1, ещё раз +2, ещё раз сброс. Выше 20 подняться нельзя.');
@@ -359,7 +360,7 @@ function asiSheet(ctx, dr, q) {
 function plusSheet(ctx, dr, q) {
   const L = lvOf(ctx.rules);
   let picked = q.value ? Object.keys(q.value) : [];
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: q.title, sub: q.n > 1 ? `+1 к ${q.n}` : '+1 к одной',
     body: (/** @type {HTMLElement} */ box) => {
       const list = optionList(q.options.map((/** @type {any} */ o) => ({ ...o, why: `сейчас ${o.v}` })), picked, (id) => {
@@ -379,7 +380,7 @@ function swapSheet(ctx, dr, q) {
   const L = lvOf(ctx.rules);
   const hero = ctx.hero;
   const out = q.value?.out;
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: `Заменить: ${q.title}`, sub: out ? 'на что заменить' : 'что убрать',
     body: (box) => {
       say(box, out ? 'Выбери новое вместо убранного.' : 'На новом уровне можно заменить одно из выбранного раньше. Это необязательно.');

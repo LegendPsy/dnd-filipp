@@ -114,3 +114,56 @@ test('шторка: push кладёт поверх, back ровно на шаг,
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// Стопка (Алексей 2026-12-14, выбран вид А «Стопка карт»): прошлая шторка видна сзади затемнённым краем с названием;
+// нажатие на неё переводит к ней (всё сверху снимается), нажатие на видимый раздел закрывает всю стопку.
+for (const ph of PHONES.filter((p) => ['iphone-se', 'pixel-7'].includes(p.file))) {
+  test(`стопка шторок: ${ph.name} — сзади видно прошлые, нажатие на них и на раздел`, async () => {
+    const ctx = await browser.newContext(ph.options);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(server.appUrl + 'stand/sheet/?tab=char');
+    assert.equal(await waitReady(page), '1');
+    await page.tap('.cond-all');
+    await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Состояния');
+    /** открыть правило из текста шторки, как нажатие на слово-состояние @param {string} k */
+    const tip = (k) => page.evaluate((k) => {
+      const s = document.createElement('span');
+      s.dataset.tip = k;
+      document.querySelector('.drawer-body')?.append(s);
+      s.click();
+    }, k);
+    await tip('poisoned');
+    await tip('incapacitated');
+    await page.waitForTimeout(450);
+    const geo = await page.evaluate(() => [...document.querySelectorAll('.drawer-layer > :is(.drawer, .dghost):not(.is-out)')].map((s) => {
+      const r = s.getBoundingClientRect();
+      return { t: s.querySelector('.drawer-title, .dghost-title')?.textContent, top: r.top, w: r.width, behind: s.classList.contains('is-behind'), shade: +getComputedStyle(/** @type {Element} */ (s.querySelector('.drawer-shade'))).opacity };
+    }));
+    // верхняя первой в DOM, под ней «Отравленный», ниже «Состояния»
+    assert.deepEqual(geo.map((g) => g.t), ['Недееспособный', 'Отравленный', 'Состояния']);
+    assert.equal(geo[0].behind, false);
+    assert.ok(geo[1].top < geo[0].top - 30 && geo[2].top < geo[1].top - 30, `край с названием выглядывает: ${geo.map((g) => Math.round(g.top))}`);
+    assert.ok(geo[1].w < geo[0].w && geo[2].w < geo[1].w, 'каждая сзади уже');
+    assert.ok(geo[0].shade === 0 && geo[1].shade > 0.3 && geo[2].shade > geo[1].shade, 'сзади темнее');
+    assert.ok(geo[2].top >= 60, 'над стопкой виден кусок раздела');
+    assert.equal(await page.locator('.drawer').count(), 1, '«шторка» одна — верхняя; задние только видны');
+    await page.screenshot({ path: join(OUT_DIR, `drawer-stack-${ph.file}.png`) });
+
+    // нажатие на край «Состояний»: всё сверху снято, «Состояния» впереди
+    await page.mouse.click((ph.options.viewport?.width ?? 375) / 2, geo[2].top + 14);
+    await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Состояния');
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('.drawer-layer > :is(.drawer, .dghost)').count(), 1, 'упавшие ушли');
+    assert.equal(await page.locator('.dghost.is-behind').count(), 0);
+
+    // снова глубже и нажатие на раздел над стопкой: закрылось всё
+    await tip('poisoned');
+    await page.waitForTimeout(400);
+    await page.mouse.click((ph.options.viewport?.width ?? 375) / 2, 30);
+    await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+    assert.equal(await page.locator('.drawer-layer > :is(.drawer, .dghost)').count(), 0);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
