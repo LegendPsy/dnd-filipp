@@ -13,6 +13,7 @@
 import { parseMarkup } from '../../texts/markup.js';
 import { conditionTexts } from '../../texts/ru/features/conditions.js';
 import { ruleTips } from '../../texts/ru/rules.js';
+import { damageTexts } from '../../texts/ru/words.js';
 import { costPips, kindOfWords } from './res.js';
 
 // Справка по нажатию (desc.js, 2026-12-14): «Название в кавычках», у которого есть описание, нажимается.
@@ -218,19 +219,49 @@ function typeIn(txt) {
  */
 function wrap(kind, txt, o) {
   const [k, v] = kind.split(':');
-  const n = wrap0(k, v, txt, o);
-  // правило игры под словом: нажатие открывает его (не в шапке и не на странице самого правила)
+  return linkOf(k, v, txt, wrap0(k, v, txt, o), o);
+}
+
+/**
+ * Размеченное слово открывает своё объяснение: вид урона, правило, запас.
+ * @param {string} k @param {string} v @param {string} txt @param {Node} n @param {Opts} o @returns {Node}
+ */
+function linkOf(k, v, txt, n, o) {
+  // слово открывает своё правило (не на странице самого этого правила)
   const rule = k === 'rl' ? v
     : k === 'dur' && /отдых/i.test(txt) ? (/коротк/i.test(txt) ? 'short' : 'long')
       : k === 'heal' && /временн/i.test(txt) ? 'temp'
-        : k === 'cost' && /ячейк/i.test(txt) ? 'slots'
-          : RULE_OF[k];
-  if (rule && n instanceof HTMLElement && !o.head && ruleTips[rule] && o.self !== 'rule:' + rule) linkDesc(n, 'rule:' + rule);
+        : k === 'cost' ? costRule(txt)
+          : k === 'touch' ? (/себя/i.test(txt) ? 'self' : 'touch')
+            : RULE_OF[k];
+  if (!(n instanceof HTMLElement) || (o.head && !o.link)) return n;
+  // вид урона открывает свой вид («огнём» → Огонь), общий урон и лечение — правило
+  if (k === 'dmg' || k === 'res') {
+    const t = n.dataset.dmg || typeIn(txt);
+    if (k === 'dmg' && t && t !== 'roll' && o.self !== 'dmg:' + t && lookupDmg(t)) { linkDesc(n, 'dmg:' + t); return n; }
+  }
+  if (rule && ruleTips[rule] && o.self !== 'rule:' + rule) linkDesc(n, 'rule:' + rule);
   return n;
 }
 
+/** Какое правило объясняет цену: запас по словам, деньги, «тратится». @param {string} txt */
+function costRule(txt) {
+  if (/ячейк/i.test(txt)) return 'slots';
+  if (/\d/.test(txt) && /зм|см|мм|пм|эм|золот/.test(txt)) return 'money';
+  const kind = kindOfWords(txt);
+  if (kind) return COST_RULE[kind] || '';
+  if (/трат|расходу/i.test(txt)) return 'comp';
+  return '';
+}
+
+/** Запас из res.js → правило. @type {Record<string, string>} */
+const COST_RULE = { sorc: 'sorc', charge: 'charges', hd: 'hd', pool: 'ki', slot: 'slots' };
+
+/** Есть ли текст вида урона (без словаря листа — по словарю слов). @param {string} t */
+function lookupDmg(t) { return !!damageTexts[t]; }
+
 /** Какой вид разметки каким правилом объясняется. @type {Record<string, string>} */
-const RULE_OF = { conc: 'conc', adv: 'adv', dis: 'adv', res: 'res', tr: 'reaction', atk: 'attack', save: 'save', ta: 'action', tb: 'action', heal: '' };
+const RULE_OF = { conc: 'conc', adv: 'adv', dis: 'adv', res: 'res', tr: 'reaction', atk: 'attack', save: 'save', ta: 'action', tb: 'action', heal: 'heal', dmg: 'damage', area: 'area', dist: 'range', dur: 'dur', inst: 'inst' };
 
 /** Сделать узел нажимаемым: откроет описание по ссылке. @param {HTMLElement} n @param {string} ref */
 function linkDesc(n, ref) {
@@ -252,7 +283,9 @@ function wrap0(k, v, txt, o) {
         const at = m.index + m[1].length;
         const w = m[0].slice(m[1].length);
         if (at > last) f.append(txt.slice(last, at));
-        f.append(span('mk-t mk-' + DN[i][0], w));
+        const t = span('mk-t mk-' + DN[i][0], w);
+        if (!o.head && damageTexts[DN[i][0]] && o.self !== 'dmg:' + DN[i][0]) linkDesc(t, 'dmg:' + DN[i][0]);
+        f.append(t);
         last = at + w.length;
       }
       f.append(txt.slice(last));
@@ -297,7 +330,7 @@ function wrap0(k, v, txt, o) {
   return document.createTextNode(txt);
 }
 
-/** @typedef {{ head?: boolean, noTip?: string, self?: string }} Opts  head — шапка (там помечается и «мгновенно»); noTip — состояние, чьё правило уже открыто; self — ссылка открытой страницы справки (desc.js): её название не нажимается */
+/** @typedef {{ head?: boolean, link?: boolean, noTip?: string, self?: string }} Opts  link — в шапке шторки слова открывают правила (в карточках-кнопках нет); head — шапка (там помечается и «мгновенно»); noTip — состояние, чьё правило уже открыто; self — ссылка открытой страницы справки (desc.js): её название не нажимается */
 
 /**
  * «Название» в кавычках → нажимаемое название (кавычки остаются снаружи). Не знаем такого — null.
@@ -421,9 +454,12 @@ export function markInto(box, text, o = {}) {
         const next = pieces[i + 1];
         const tail = next?.kind === 'text' ? TAIL.exec(next.text) : null;
         if (tail && next) { t += tail[1]; next.text = next.text.slice(tail[1].length); }
-        p.append(dmgSpan(piece.type && piece.type !== 'roll' ? piece.type : typeIn(t) || 'roll', t));
-      } else if (piece.kind === 'h') p.append(span('mk-h', piece.text, glyph('heal')));
-      else if (piece.kind === 'r') p.append(span('mk-r ' + (/атак|к20/i.test(piece.text) ? 'mk-atk' : 'mk-save'), piece.text));
+        p.append(linkOf('dmg', '', t, dmgSpan(piece.type && piece.type !== 'roll' ? piece.type : typeIn(t) || 'roll', t), o));
+      } else if (piece.kind === 'h') p.append(linkOf('heal', '', piece.text, span('mk-h', piece.text, glyph('heal')), o));
+      else if (piece.kind === 'r') {
+        const atk = /атак|к20/i.test(piece.text);
+        p.append(linkOf(atk ? 'atk' : 'save', '', piece.text, span('mk-r ' + (atk ? 'mk-atk' : 'mk-save'), piece.text), o));
+      }
     }
     if (p.textContent?.trim()) box.append(p);
     box.append(...ends);
@@ -446,26 +482,32 @@ export function markHead(root) {
   /** @type {Text[]} */
   const ns = [];
   while (w.nextNode()) ns.push(/** @type {Text} */ (w.currentNode));
+  // в шторке (шапка, факты) слова открывают правила; на карточках «Боя» нажатие — сама карточка
+  const link = !!/** @type {HTMLElement} */ (root).closest?.('.drawer') && !/** @type {HTMLElement} */ (root).closest('.ft-card, button, [role=button]');
   for (const n of ns) {
     // в шапке «действие» само по себе и есть цена хода
     const s = n.nodeValue || '';
     const f = new RegExp(`^\\s*(?:${DICE})\\s*$`).test(s) ? (() => { const x = document.createDocumentFragment(); x.append(dmgSpan('roll', s.trim())); return x; })()
       : /^\s*действие\s*$/i.test(s) ? (() => { const x = document.createDocumentFragment(); x.append(span('mk-time mk-ta', s.trim(), costGlyph('action'))); return x; })()
-      : markHeadLine(s);
+      : markHeadLine(s, link);
     n.replaceWith(f);
   }
   return root;
 }
 
 /** Строка шапки «I круг · действие · концентрация»: каждое звено отдельно. @param {string} s */
-function markHeadLine(s) {
+/** В шапке шторки слово тоже открывает своё правило. @param {HTMLElement} n @param {string|false} rule */
+function headLink(n, rule) { if (rule && ruleTips[rule]) linkDesc(n, 'rule:' + rule); return n; }
+
+/** @param {string} s @param {boolean} link — слова открывают свои правила (шапка шторки, а не карточка-кнопка) */
+function markHeadLine(s, link) {
   const f = document.createDocumentFragment();
   s.split(/(\s·\s)/).forEach((part) => {
     if (/^\s·\s$/.test(part)) { f.append(part); return; }
-    if (/^действие$/i.test(part.trim())) { f.append(span('mk-time mk-ta', part, costGlyph('action'))); return; }
-    if (/^реакция$/i.test(part.trim())) { f.append(span('mk-time mk-tr', part, costGlyph('reaction'))); return; }
-    if (/^концентрация$/i.test(part.trim())) { f.append(span('mk-dur mk-conc', part, glyph('conc'))); return; }
-    f.append(markText(part, { head: true }));
+    if (/^действие$/i.test(part.trim())) { f.append(headLink(span('mk-time mk-ta', part, costGlyph('action')), link && 'action')); return; }
+    if (/^реакция$/i.test(part.trim())) { f.append(headLink(span('mk-time mk-tr', part, costGlyph('reaction')), link && 'reaction')); return; }
+    if (/^концентрация$/i.test(part.trim())) { f.append(headLink(span('mk-dur mk-conc', part, glyph('conc')), link && 'conc')); return; }
+    f.append(markText(part, { head: true, link }));
   });
   return f;
 }

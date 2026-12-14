@@ -3,6 +3,7 @@
 import { parseMarkup } from '../../texts/markup.js';
 import { conditionTexts } from '../../texts/ru/features/conditions.js';
 import { ruleTips } from '../../texts/ru/rules.js';
+import { damageTexts } from '../../texts/ru/words.js';
 import { costPips, kindOfWords } from './res.js';
 let lookup = () => undefined;
 export function setDescIndex(fn) { lookup = fn; }
@@ -171,17 +172,43 @@ function typeIn(txt) {
 }
 function wrap(kind, txt, o) {
     const [k, v] = kind.split(':');
-    const n = wrap0(k, v, txt, o);
+    return linkOf(k, v, txt, wrap0(k, v, txt, o), o);
+}
+function linkOf(k, v, txt, n, o) {
     const rule = k === 'rl' ? v
         : k === 'dur' && /отдых/i.test(txt) ? (/коротк/i.test(txt) ? 'short' : 'long')
             : k === 'heal' && /временн/i.test(txt) ? 'temp'
-                : k === 'cost' && /ячейк/i.test(txt) ? 'slots'
-                    : RULE_OF[k];
-    if (rule && n instanceof HTMLElement && !o.head && ruleTips[rule] && o.self !== 'rule:' + rule)
+                : k === 'cost' ? costRule(txt)
+                    : k === 'touch' ? (/себя/i.test(txt) ? 'self' : 'touch')
+                        : RULE_OF[k];
+    if (!(n instanceof HTMLElement) || (o.head && !o.link))
+        return n;
+    if (k === 'dmg' || k === 'res') {
+        const t = n.dataset.dmg || typeIn(txt);
+        if (k === 'dmg' && t && t !== 'roll' && o.self !== 'dmg:' + t && lookupDmg(t)) {
+            linkDesc(n, 'dmg:' + t);
+            return n;
+        }
+    }
+    if (rule && ruleTips[rule] && o.self !== 'rule:' + rule)
         linkDesc(n, 'rule:' + rule);
     return n;
 }
-const RULE_OF = { conc: 'conc', adv: 'adv', dis: 'adv', res: 'res', tr: 'reaction', atk: 'attack', save: 'save', ta: 'action', tb: 'action', heal: '' };
+function costRule(txt) {
+    if (/ячейк/i.test(txt))
+        return 'slots';
+    if (/\d/.test(txt) && /зм|см|мм|пм|эм|золот/.test(txt))
+        return 'money';
+    const kind = kindOfWords(txt);
+    if (kind)
+        return COST_RULE[kind] || '';
+    if (/трат|расходу/i.test(txt))
+        return 'comp';
+    return '';
+}
+const COST_RULE = { sorc: 'sorc', charge: 'charges', hd: 'hd', pool: 'ki', slot: 'slots' };
+function lookupDmg(t) { return !!damageTexts[t]; }
+const RULE_OF = { conc: 'conc', adv: 'adv', dis: 'adv', res: 'res', tr: 'reaction', atk: 'attack', save: 'save', ta: 'action', tb: 'action', heal: 'heal', dmg: 'damage', area: 'area', dist: 'range', dur: 'dur', inst: 'inst' };
 function linkDesc(n, ref) {
     n.dataset.desc = ref;
     n.classList.add('mk-desc');
@@ -200,7 +227,10 @@ function wrap0(k, v, txt, o) {
                 const w = m[0].slice(m[1].length);
                 if (at > last)
                     f.append(txt.slice(last, at));
-                f.append(span('mk-t mk-' + DN[i][0], w));
+                const t = span('mk-t mk-' + DN[i][0], w);
+                if (!o.head && damageTexts[DN[i][0]] && o.self !== 'dmg:' + DN[i][0])
+                    linkDesc(t, 'dmg:' + DN[i][0]);
+                f.append(t);
                 last = at + w.length;
             }
             f.append(txt.slice(last));
@@ -362,12 +392,14 @@ export function markInto(box, text, o = {}) {
                     t += tail[1];
                     next.text = next.text.slice(tail[1].length);
                 }
-                p.append(dmgSpan(piece.type && piece.type !== 'roll' ? piece.type : typeIn(t) || 'roll', t));
+                p.append(linkOf('dmg', '', t, dmgSpan(piece.type && piece.type !== 'roll' ? piece.type : typeIn(t) || 'roll', t), o));
             }
             else if (piece.kind === 'h')
-                p.append(span('mk-h', piece.text, glyph('heal')));
-            else if (piece.kind === 'r')
-                p.append(span('mk-r ' + (/атак|к20/i.test(piece.text) ? 'mk-atk' : 'mk-save'), piece.text));
+                p.append(linkOf('heal', '', piece.text, span('mk-h', piece.text, glyph('heal')), o));
+            else if (piece.kind === 'r') {
+                const atk = /атак|к20/i.test(piece.text);
+                p.append(linkOf(atk ? 'atk' : 'save', '', piece.text, span('mk-r ' + (atk ? 'mk-atk' : 'mk-save'), piece.text), o));
+            }
         }
         if ((_a = p.textContent) === null || _a === void 0 ? void 0 : _a.trim())
             box.append(p);
@@ -375,6 +407,7 @@ export function markInto(box, text, o = {}) {
     }
 }
 export function markHead(root) {
+    var _a, _b;
     if (!root || (root).dataset.mk)
         return root;
     (root).dataset.mk = '1';
@@ -384,16 +417,19 @@ export function markHead(root) {
     const ns = [];
     while (w.nextNode())
         ns.push((w.currentNode));
+    const link = !!((_b = (_a = (root)).closest) === null || _b === void 0 ? void 0 : _b.call(_a, '.drawer')) && !(root).closest('.ft-card, button, [role=button]');
     for (const n of ns) {
         const s = n.nodeValue || '';
         const f = new RegExp(`^\\s*(?:${DICE})\\s*$`).test(s) ? (() => { const x = document.createDocumentFragment(); x.append(dmgSpan('roll', s.trim())); return x; })()
             : /^\s*действие\s*$/i.test(s) ? (() => { const x = document.createDocumentFragment(); x.append(span('mk-time mk-ta', s.trim(), costGlyph('action'))); return x; })()
-                : markHeadLine(s);
+                : markHeadLine(s, link);
         n.replaceWith(f);
     }
     return root;
 }
-function markHeadLine(s) {
+function headLink(n, rule) { if (rule && ruleTips[rule])
+    linkDesc(n, 'rule:' + rule); return n; }
+function markHeadLine(s, link) {
     const f = document.createDocumentFragment();
     s.split(/(\s·\s)/).forEach((part) => {
         if (/^\s·\s$/.test(part)) {
@@ -401,18 +437,18 @@ function markHeadLine(s) {
             return;
         }
         if (/^действие$/i.test(part.trim())) {
-            f.append(span('mk-time mk-ta', part, costGlyph('action')));
+            f.append(headLink(span('mk-time mk-ta', part, costGlyph('action')), link && 'action'));
             return;
         }
         if (/^реакция$/i.test(part.trim())) {
-            f.append(span('mk-time mk-tr', part, costGlyph('reaction')));
+            f.append(headLink(span('mk-time mk-tr', part, costGlyph('reaction')), link && 'reaction'));
             return;
         }
         if (/^концентрация$/i.test(part.trim())) {
-            f.append(span('mk-dur mk-conc', part, glyph('conc')));
+            f.append(headLink(span('mk-dur mk-conc', part, glyph('conc')), link && 'conc'));
             return;
         }
-        f.append(markText(part, { head: true }));
+        f.append(markText(part, { head: true, link }));
     });
     return f;
 }
