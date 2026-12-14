@@ -54,7 +54,7 @@ export function createDrawer(host) {
   host.append(layer);
 
   /**
-   * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null,
+   * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, close: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null,
    *   markBody: () => void, saved: Node[]|null, top: number, lock: string }} Page
    */
   /** Стопка: последняя — верхняя (открытая). @type {Page[]} */
@@ -95,7 +95,7 @@ export function createDrawer(host) {
     shade.className = 'drawer-shade';
     sec.append(grip, head, body, shade);
     /** @type {Page} */
-    const page = { sec, title, sub, body, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
+    const page = { sec, title, sub, body, close, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
 
     close.addEventListener('click', hide);
     // Поиск не сжимает карточку (Алексей 2026-12-14: «шторка не должна менять свой размер»): с первой буквы
@@ -262,6 +262,8 @@ export function createDrawer(host) {
       ? `calc(min(78%, 100% - var(--safe-t, 0px) - ${KEEP_SECTION + behind * PEEK}px))`
       : '';
     lift(t);
+    // Алексей 2026-12-14: в стопке кнопка закрывает все шторки разом — так и подписана
+    t.close.textContent = pages.length > 1 ? 'Закрыть все' : 'Закрыть';
     t.sec.removeAttribute('aria-hidden');
     t.sec.classList.remove('is-behind');
     t.sec.style.setProperty('--shade', '0');

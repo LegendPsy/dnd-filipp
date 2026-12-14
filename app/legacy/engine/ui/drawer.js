@@ -48,7 +48,7 @@ export function createDrawer(host) {
         const shade = document.createElement('div');
         shade.className = 'drawer-shade';
         sec.append(grip, head, body, shade);
-        const page = { sec, title, sub, body, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
+        const page = { sec, title, sub, body, close, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
         close.addEventListener('click', hide);
         body.addEventListener('input', (e) => {
             const t = e.target;
@@ -214,6 +214,7 @@ export function createDrawer(host) {
             ? `calc(min(78%, 100% - var(--safe-t, 0px) - ${KEEP_SECTION + behind * PEEK}px))`
             : '';
         lift(t);
+        t.close.textContent = pages.length > 1 ? 'Закрыть все' : 'Закрыть';
         t.sec.removeAttribute('aria-hidden');
         t.sec.classList.remove('is-behind');
         t.sec.style.setProperty('--shade', '0');
