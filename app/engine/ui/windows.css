@@ -562,3 +562,12 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .hero-top .hp-hint .ft-me .ch-mono { font-size: 11px; margin: 0; }
 .sheet-head .head-gear { display: grid; place-items: center; padding: 6px; width: 36px; height: 36px; }
 .sheet-head .head-gear svg { width: 20px; height: 20px; }
+/* правка 2026-12-14 (айфон, волшебник 20 уровня): щит КД держит пропорцию щита и не вытягивается в капсулу;
+   шестерёнка и «?» не висят за краем портрета; много знаков запаса — в два ряда внутри плитки */
+.hero-top .ch-pic .vit-ac { height: auto; min-height: 0 !important; aspect-ratio: 297 / 360; padding: 0 !important; justify-content: center; }
+.hero-top .ch-pic .vit-ac .tile-v { flex: none; }
+.hero-top .ft-gear, .hero-top .ft-help { width: 30px; height: 30px; top: -4px; }
+.hero-top .ft-gear { left: -4px; }
+.hero-top .ft-help { right: -4px; }
+.char .pips.is-many { display: grid; grid-template-columns: repeat(var(--cols), 7px); gap: 2px; }
+.hero-top .ft-undo { left: -4px; bottom: -4px; width: 30px; height: 30px; }
