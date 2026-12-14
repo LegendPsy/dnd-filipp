@@ -50,8 +50,12 @@ for (const ph of PHONES) {
     assert.equal(await page.locator('.drawer .ft-bact[data-kind="foe"]').count(), 3, 'против вас — три красные');
     if (ph.file === 'iphone-se') await page.screenshot({ path: join(OUT_DIR, 'onme-tiles.png') });
 
-    // поиск: найденное такими же плитками, против вас — красной рамкой
+    // поиск: найденное такими же плитками, против вас — красной рамкой; шторка не сжимается (Алексей 2026-12-14)
+    const h0 = await page.locator('.drawer').evaluate((d) => d.getBoundingClientRect().height);
     await page.locator('.drawer .ft-find').fill('сгла');
+    const h1 = await page.locator('.drawer').evaluate((d) => d.getBoundingClientRect().height);
+    assert.ok(Math.abs(h1 - h0) <= 1, `шторка сменила высоту при поиске: ${h0} → ${h1}`);
+    if (ph.file === 'iphone-se') await page.screenshot({ path: join(OUT_DIR, 'onme-search-short.png') });
     const hex = page.locator('.drawer .ft-bact[data-onme="hex"]');
     assert.equal(await hex.getAttribute('data-kind'), 'foe');
     await page.locator('.drawer .ft-find').fill('аура');

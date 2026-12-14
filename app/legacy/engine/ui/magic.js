@@ -4,7 +4,7 @@ import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign, spellLack } from './tabs/fight.js';
-import { resKind, resClass } from './res.js';
+import { resKind, resClass, costPips } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
@@ -77,7 +77,7 @@ export function magicOf(ctx) {
         const pay = (a.pay || []).find((p) => p.res && pools.has(p.res));
         const kin = [...pools.values()].find((p) => { var _a; return p.src && p.src === ((_a = a.src) === null || _a === void 0 ? void 0 : _a.id); });
         if (pay)
-            (_h = pools.get(pay.res)) === null || _h === void 0 ? void 0 : _h.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null });
+            (_h = pools.get(pay.res)) === null || _h === void 0 ? void 0 : _h.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
         else if (kin)
             kin.acts.push({ a, price: null });
         else {
@@ -226,15 +226,16 @@ function poolCard(ctx, p) {
     card.append(h);
     if (p.acts.length) {
         const list = el('div', 'mg-pool-acts');
-        for (const { a, price, own } of p.acts) {
+        for (const { a, price, own, per } of (p.acts)) {
             const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }));
             b.dataset.act = a.id;
             const c = costSign(a.cost);
             if (c)
                 b.append(c);
             b.append(el('span', '', actLabel(a)));
-            if (price)
-                b.append(el('em', '', String(price)));
+            const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined) : null;
+            if (cp)
+                b.append(cp);
             const r = own ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res || a.id] : null;
             if (r) {
                 b.classList.add('is-own');

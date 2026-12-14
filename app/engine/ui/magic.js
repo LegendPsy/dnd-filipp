@@ -20,7 +20,7 @@ import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign, spellLack } from './tabs/fight.js';
-import { resKind, resClass } from './res.js';
+import { resKind, resClass, costPips } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
@@ -108,7 +108,7 @@ export function magicOf(ctx) {
     // умение тратит запас или идёт из того же умения, что и запас (Источник магии: ячейка ↔ единицы)
     const pay = (a.pay || []).find((/** @type {any} */ p) => p.res && pools.has(p.res));
     const kin = [...pools.values()].find((p) => p.src && p.src === a.src?.id);
-    if (pay) pools.get(pay.res)?.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null });
+    if (pay) pools.get(pay.res)?.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
     else if (kin) kin.acts.push({ a, price: null });
     else {
       // умение того же класса со своим счётчиком — в тот же блок, со своими камешками (Алексей 2026-12-13: Поток хаоса рядом с умениями чародея)
@@ -260,13 +260,15 @@ function poolCard(ctx, p) {
   card.append(h);
   if (p.acts.length) {
     const list = el('div', 'mg-pool-acts');
-    for (const { a, price, own } of p.acts) {
+    for (const { a, price, own, per } of /** @type {any[]} */ (p.acts)) {
       const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }));
       b.dataset.act = a.id;
       const c = costSign(a.cost);
       if (c) b.append(c);
       b.append(el('span', '', actLabel(a)));
-      if (price) b.append(el('em', '', String(price)));
+      // цена знаками самого запаса, а не цифрой (Алексей 2026-12-14)
+      const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined) : null;
+      if (cp) b.append(cp);
       const r = own ? ctx.sheet.res?.[a.res || a.id] : null;
       if (r) { b.classList.add('is-own'); b.append(pips(r.left, r.max, 'pip-stone ' + resClass(resKind(a.res || a.id)))); }
       list.append(b);
