@@ -42,8 +42,11 @@ async function corners(page, at) {
     const hit = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
     assert.ok(!hit, `${at}: ${names[i]} и ${names[k]} наезжают друг на друга`);
   }
-  // щит на треть меньше прежнего (было 40–48 точек в ширину)
+  // щит на треть меньше прежнего (было 40–48 точек в ширину) и держит пропорцию щита, не капсула (айфон 2026-12-14)
   assert.ok(ac.width <= 34, `${at}: ширина щита ${ac.width}`);
+  assert.ok(ac.height <= ac.width * 1.3, `${at}: щит вытянут ${ac.width}×${ac.height}`);
+  // кнопки углов не уходят за экран
+  for (const [n, b] of Object.entries(all)) assert.ok(b.x >= 0 && b.y >= 0, `${at}: ${n} за краем экрана`);
 }
 
 test('углы портрета: шестерёнка, «?», отмена, щит; настройки; облик зверя', async () => {
@@ -77,6 +80,24 @@ test('углы портрета: шестерёнка, «?», отмена, щи
     assert.equal(await page.locator('.hero-top .hp-hint .ft-me').count(), 1, 'медальон у своих хитов');
     assert.match(await page.locator('.hero-top .hp-hint').textContent() || '', /свои 38 \/ 38/);
     await page.locator('.hero-top').screenshot({ path: join(OUT_DIR, `corners-form-${vp.width}.png`) });
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+test('волшебник 20 уровня на ширине айфона: шапка и 20 костей хитов внутри плиток', async () => {
+  for (const vp of [{ width: 428, height: 926 }, { width: 375, height: 667 }]) {
+    const page = await (await browser.newContext({ viewport: vp, hasTouch: true })).newPage();
+    const errors = watchErrors(page);
+    await page.goto(server.appUrl + 'stand/sheet/?hero=wiz20&tab=char');
+    await waitReady(page);
+    await corners(page, `${vp.width}: волшебник 20`);
+    const over = await page.evaluate(() => [...document.querySelectorAll('.char .res-b')].map((b) => {
+      const r = b.getBoundingClientRect();
+      return [...b.querySelectorAll('.pip')].filter((p) => p.getBoundingClientRect().right > r.right + .5).length;
+    }).reduce((a, x) => a + x, 0));
+    assert.equal(over, 0, `${vp.width}: знаки запаса вылезли за плитку`);
+    await page.screenshot({ path: join(OUT_DIR, `corners-wiz20-${vp.width}.png`) });
     assert.deepEqual(errors, []);
     await page.close();
   }

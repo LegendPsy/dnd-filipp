@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '14c56b5571b8';
+const VERSION = '2790f0ede7ff';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -92,11 +92,11 @@ const FILES = {
  "engine/fx/status.js": "e85905c2064e54b1",
  "engine/shell/boot.js": "1ca330ca472269e5",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "2b12c8a98bf23f03",
+ "engine/shell/loadmap.js": "693397642d012f0b",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "fbaba5a6ce429e92",
+ "engine/shell/version.js": "cb0cc156087b98ce",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
@@ -106,7 +106,7 @@ const FILES = {
  "engine/ui/create/make.css": "33b76be5884514f6",
  "engine/ui/create/make.js": "fee4ce4e425e0a0c",
  "engine/ui/desc.js": "0e21a75c9fa33a09",
- "engine/ui/drawer.js": "9464c158d46da9bf",
+ "engine/ui/drawer.js": "78539e16b0b21735",
  "engine/ui/fix.js": "46172935fbb46d11",
  "engine/ui/form.js": "5c2fd7bccd964385",
  "engine/ui/grow.js": "2d269a4c4da887db",
@@ -129,7 +129,7 @@ const FILES = {
  "engine/ui/res.css": "bcc7fc1ba57264e5",
  "engine/ui/res.js": "d194b71103d93db2",
  "engine/ui/samples.js": "ae66b43b20c01bcb",
- "engine/ui/sheet.css": "263b006114c90a56",
+ "engine/ui/sheet.css": "9e6b7ae5f8cd0765",
  "engine/ui/sheet.js": "817f1b0c8258b7c8",
  "engine/ui/side.js": "5953f3122483d48f",
  "engine/ui/skin.js": "a50c4e3f539fb1c4",
@@ -138,7 +138,7 @@ const FILES = {
  "engine/ui/tab-order.js": "bdd5f49f5aeadb7b",
  "engine/ui/tabs/ac.js": "56009cc41c0f110d",
  "engine/ui/tabs/bag.js": "3c69b595a8b77a0b",
- "engine/ui/tabs/character.js": "391c5d50e1d7008e",
+ "engine/ui/tabs/character.js": "fc56e6f38812f7b2",
  "engine/ui/tabs/charges.js": "8221fba941ccbd3b",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
  "engine/ui/tabs/fight.js": "8e9eac529c9a53e0",
@@ -151,7 +151,7 @@ const FILES = {
  "engine/ui/tips.js": "38f4ab87bb32f6b9",
  "engine/ui/tray-boost.js": "7c54140071330a19",
  "engine/ui/tray.js": "2c5240d082a6030c",
- "engine/ui/windows.css": "cfec40fe4a154e30",
+ "engine/ui/windows.css": "8e0269706ce9a075",
  "engine/ui/words.js": "021f69a23893f9af",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",

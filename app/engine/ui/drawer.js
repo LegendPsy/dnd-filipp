@@ -98,13 +98,13 @@ export function createDrawer(host) {
     const page = { sec, title, sub, body, close, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
 
     close.addEventListener('click', hide);
-    // Поиск не сжимает карточку (Алексей 2026-12-14: «шторка не должна менять свой размер»): с первой буквы
-    // высота закреплена такой, какой была без поиска; пустое место под найденным — нормально. Ловим ввод в фазе
+    // Только «На меня наложили» (Алексей 2026-12-14; другие шторки с поиском не трогать). Поиск не меняет высоту карточки ни вниз, ни вверх (Алексей 2026-12-14: «не только не уменьшаться, но и не увеличиваться»): с первой буквы
+    // высота закреплена такой, какой была без поиска: мало найдено — пустое место, много — листается внутри. Ловим ввод в фазе
     // перехвата, до того как страница перерисует список, поэтому мерим ещё прежнюю высоту.
     body.addEventListener('input', (e) => {
       const t = e.target;
-      if (!(t instanceof HTMLInputElement) || !t.matches('input[type="search"], .ft-find')) return;
-      if (!sec.style.minHeight) sec.style.minHeight = `${Math.round(sec.getBoundingClientRect().height)}px`;
+      if (!(t instanceof HTMLInputElement) || !t.matches('.ft-onme-t .ft-find')) return;
+      if (!sec.style.height) sec.style.height = `${Math.round(sec.getBoundingClientRect().height)}px`;
     }, true);
     shade.addEventListener('click', () => { const i = pages.indexOf(page); if (i >= 0 && i < pages.length - 1) goTo(i); });
 
@@ -181,8 +181,8 @@ export function createDrawer(host) {
       keepTop(p, () => {
         p.top = p.body.scrollTop;
         p.saved = [...p.body.childNodes];
-        p.lock = p.sec.style.minHeight; // сзади — только полоска; высоту поиска вернёт lift
-        p.sec.style.minHeight = '';
+        p.lock = p.sec.style.height; // сзади — только полоска; высоту поиска вернёт lift
+        p.sec.style.height = '';
         p.body.replaceChildren();
       });
     }, 340);
@@ -193,7 +193,7 @@ export function createDrawer(host) {
     const saved = p.saved;
     p.saved = null;
     keepTop(p, () => {
-      if (saved) { p.sec.style.minHeight = p.lock; p.lock = ''; p.body.replaceChildren(...saved); }
+      if (saved) { p.sec.style.height = p.lock; p.lock = ''; p.body.replaceChildren(...saved); }
       rename(p, false);
       if (saved) p.body.scrollTop = p.top;
     });
@@ -238,7 +238,7 @@ export function createDrawer(host) {
     p.sub.textContent = spec.sub || '';
     p.sub.hidden = !spec.sub;
     delete p.sub.dataset.mk;
-    p.sec.style.minHeight = ''; // новое содержимое — своя высота
+    p.sec.style.height = ''; // новое содержимое — своя высота
     p.lock = '';
     p.body.replaceChildren();
     p.body.scrollTop = 0;

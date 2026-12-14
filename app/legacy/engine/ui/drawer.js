@@ -52,10 +52,10 @@ export function createDrawer(host) {
         close.addEventListener('click', hide);
         body.addEventListener('input', (e) => {
             const t = e.target;
-            if (!(t instanceof HTMLInputElement) || !t.matches('input[type="search"], .ft-find'))
+            if (!(t instanceof HTMLInputElement) || !t.matches('.ft-onme-t .ft-find'))
                 return;
-            if (!sec.style.minHeight)
-                sec.style.minHeight = `${Math.round(sec.getBoundingClientRect().height)}px`;
+            if (!sec.style.height)
+                sec.style.height = `${Math.round(sec.getBoundingClientRect().height)}px`;
         }, true);
         shade.addEventListener('click', () => { const i = pages.indexOf(page); if (i >= 0 && i < pages.length - 1)
             goTo(i); });
@@ -135,8 +135,8 @@ export function createDrawer(host) {
             keepTop(p, () => {
                 p.top = p.body.scrollTop;
                 p.saved = [...p.body.childNodes];
-                p.lock = p.sec.style.minHeight;
-                p.sec.style.minHeight = '';
+                p.lock = p.sec.style.height;
+                p.sec.style.height = '';
                 p.body.replaceChildren();
             });
         }, 340);
@@ -148,7 +148,7 @@ export function createDrawer(host) {
         p.saved = null;
         keepTop(p, () => {
             if (saved) {
-                p.sec.style.minHeight = p.lock;
+                p.sec.style.height = p.lock;
                 p.lock = '';
                 p.body.replaceChildren(...saved);
             }
@@ -194,7 +194,7 @@ export function createDrawer(host) {
         p.sub.textContent = spec.sub || '';
         p.sub.hidden = !spec.sub;
         delete p.sub.dataset.mk;
-        p.sec.style.minHeight = '';
+        p.sec.style.height = '';
         p.lock = '';
         p.body.replaceChildren();
         p.body.scrollTop = 0;
