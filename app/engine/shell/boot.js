@@ -6,12 +6,15 @@
 import { VERSION } from './version.js';
 import { applyWaitingUpdate, registerWorker } from './update.js';
 import { readRoute } from './route.js';
+import { keepFullHeight } from './viewport.js';
 
 async function start() {
   const root = document.getElementById('app');
   if (!root) throw new Error('В index.html нет <main id="app">');
 
   if (await applyWaitingUpdate()) return; // страница сейчас перезагрузится
+  // iOS на экране «Домой»: после клавиатуры страница остаётся ниже экрана — возвращаем полную высоту
+  keepFullHeight(root);
 
   const route = readRoute(location);
   if (route.sample) {

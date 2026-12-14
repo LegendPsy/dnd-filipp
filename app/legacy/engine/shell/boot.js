@@ -3,12 +3,14 @@
 import { VERSION } from './version.js';
 import { applyWaitingUpdate, registerWorker } from './update.js';
 import { readRoute } from './route.js';
+import { keepFullHeight } from './viewport.js';
 async function start() {
     const root = document.getElementById('app');
     if (!root)
         throw new Error('В index.html нет <main id="app">');
     if (await applyWaitingUpdate())
         return;
+    keepFullHeight(root);
     const route = readRoute(location);
     if (route.sample) {
         const [{ makeSample }, { makeCloud }] = await Promise.all([import('../ui/samples.js'), import('../store/cloud.js')]);
