@@ -1,6 +1,6 @@
 // «Добавить вещь» (этап И7): поиск по русскому и английскому имени, фильтры вид, редкость, настройка, книга, цена; быстрый список.
 //  — логика поиска на настоящих правилах (1600+ вещей) и скорость;
-//  — на телефоне: список порциями, счётчик, «Сбросить всё», «Назад к списку» помнит условия, страница не вылезает.
+//  — на телефоне: список порциями, счётчик, «Сбросить всё», «Назад» из вещи возвращает тот же список, страница не вылезает.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -108,11 +108,12 @@ for (const phone of PHONES) {
     assert.match(await page.textContent('.bg-fbtn') || '', /Фильтры · 3/);
     await page.screenshot({ path: join(OUT_DIR, `bag-add-filters-${phone.name.replace(/\W+/g, '_')}.png`) });
 
-    // вещь и «Назад к списку»: условия те же
+    // вещь и «Назад»: тот же список, те же условия
     await page.click('.bg-pick-r');
-    await page.waitForSelector('.drawer-body .go.go-soft');
-    await page.click('.drawer-body .go.go-soft:last-of-type');
+    await page.waitForSelector('.drawer-back');
+    await page.click('.drawer-back');
     await page.waitForSelector('.bg-sel-s', { state: 'attached' });
+    assert.equal(await page.locator('.drawer-back').count(), 0);
     assert.equal(await page.inputValue('.bg-sel-s[data-key="rarity"]'), 'legendary');
     assert.equal(await page.inputValue('.bg-sel-s[data-key="book"]'), 'dmg');
 

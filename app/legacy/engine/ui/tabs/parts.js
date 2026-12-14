@@ -92,7 +92,7 @@ export function rollSheet(ctx, spec) {
                 box.append(el('p', 'drawer-foot', spec.foot));
             (_a = spec.more) === null || _a === void 0 ? void 0 : _a.call(spec, box);
             if (spec.mode)
-                tipRow(ctx, box, ['adv', 'd20'], () => rollSheet(ctx, spec));
+                tipRow(ctx, box, ['adv', 'd20']);
         },
     });
 }

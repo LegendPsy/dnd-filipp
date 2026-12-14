@@ -94,7 +94,7 @@ export function acSheet(ctx, note) {
 function about(ctx, box) {
   const p = el('p', 'drawer-foot ac-about', 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
   box.append(p);
-  tipRow(ctx, box, ['cover', 'crit'], () => acSheet(ctx));
+  tipRow(ctx, box, ['cover', 'crit']);
 }
 
 /** Заголовок группы. @param {HTMLElement} box @param {string} n @param {string} [cost] */
@@ -175,7 +175,7 @@ function open(ctx, u) {
 /** Укрытие: что это и «Встать за укрытие» одним нажатием. @param {any} ctx @param {import('../../core/acups.js').AcUp} u */
 function coverSheet(ctx, u) {
   const a = BASIC_ACTS.find((x) => x.id === u.id);
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: u.n, sub: `класс доспеха станет ${u.ac}`,
     body: (box) => {
       say(box, /** @type {any} */ (BASIC_TEXT)[u.id] || a?.note || '');
@@ -195,7 +195,7 @@ function coverSheet(ctx, u) {
 
 /** Вещь из сумки: надеть или взять щит, настроиться. @param {any} ctx @param {import('../../core/acups.js').AcUp} u */
 function itemSheet(ctx, u) {
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: u.n, sub: `класс доспеха станет ${u.ac}`,
     body: (box) => {
       say(box, u.slot === 'shield' ? 'Щит берут в руку для щита действием; что было в этой руке, уйдёт в сумку.'

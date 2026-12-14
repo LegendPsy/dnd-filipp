@@ -86,7 +86,7 @@ export function acSheet(ctx, note) {
 function about(ctx, box) {
     const p = el('p', 'drawer-foot ac-about', 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');
     box.append(p);
-    tipRow(ctx, box, ['cover', 'crit'], () => acSheet(ctx));
+    tipRow(ctx, box, ['cover', 'crit']);
 }
 function group(box, n, cost) {
     const sec = el('div', 'ft-bgroup ac-group');
@@ -174,7 +174,7 @@ function open(ctx, u) {
 }
 function coverSheet(ctx, u) {
     const a = BASIC_ACTS.find((x) => x.id === u.id);
-    ctx.drawer.show({
+    ctx.drawer.push({
         title: u.n, sub: `класс доспеха станет ${u.ac}`,
         body: (box) => {
             say(box, (BASIC_TEXT)[u.id] || (a === null || a === void 0 ? void 0 : a.note) || '');
@@ -195,7 +195,7 @@ function coverSheet(ctx, u) {
     });
 }
 function itemSheet(ctx, u) {
-    ctx.drawer.show({
+    ctx.drawer.push({
         title: u.n, sub: `класс доспеха станет ${u.ac}`,
         body: (box) => {
             say(box, u.slot === 'shield' ? 'Щит берут в руку для щита действием; что было в этой руке, уйдёт в сумку.'
