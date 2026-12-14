@@ -48,3 +48,11 @@ test('iOS 26: документ с экрана «Домой» растёт до 
   const css = await readFile(new URL('../../skins/base/skin.css', import.meta.url), 'utf8');
   assert.match(css, /@media \(display-mode: standalone\)\s*\{\s*html\s*\{\s*min-height:\s*min\(100lvh,\s*calc\(100% \+ var\(--safe-t\)\)\)/);
 });
+
+test('iOS 26: под часами всегда ровная непрозрачная полоса поверх всего — iOS не размывает верх (skin.css)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../../skins/base/skin.css', import.meta.url), 'utf8');
+  const m = css.match(/body::before\s*\{([^}]*)\}/);
+  assert.ok(m, 'полоса body::before есть');
+  for (const rule of [/position:\s*fixed/, /top:\s*0/, /height:\s*var\(--safe-t\)/, /background:\s*var\(--c-bg\)/, /pointer-events:\s*none/, /z-index:\s*2147483646/]) assert.match(m[1], rule);
+});
