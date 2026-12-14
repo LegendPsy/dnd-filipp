@@ -2,6 +2,7 @@
 // Исходник: engine/ui/drawer.js
 import { markHead, markLive } from './marks.js';
 import { tipSheet } from './tips.js';
+import { descSheet } from './desc.js';
 const PEEK = 46;
 const NARROW = 0.045;
 const SHADE = 0.42;
@@ -86,10 +87,13 @@ export function createDrawer(host) {
         sec.addEventListener('pointerup', end);
         sec.addEventListener('pointercancel', end);
         body.addEventListener('click', (e) => {
-            const t = e.target instanceof Element ? (e.target.closest('[data-tip]')) : null;
-            if (!t || !t.dataset.tip)
+            const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc]')) : null;
+            if (!t)
                 return;
-            tipSheet({ drawer: api }, t.dataset.tip);
+            if (t.dataset.tip)
+                tipSheet({ drawer: api }, t.dataset.tip);
+            else if (t.dataset.desc)
+                descSheet(owner || { drawer: api }, t.dataset.desc);
         });
         dim.after(sec);
         ro === null || ro === void 0 ? void 0 : ro.observe(sec);

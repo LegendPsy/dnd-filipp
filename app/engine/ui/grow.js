@@ -8,6 +8,7 @@ import { leveler } from '../create/levelup.js';
 import { featureText, pickText } from '../../texts/ru/describe.js';
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { signed } from './words.js';
+import { descLink } from './desc.js';
 
 /** Механика повышения одна на правила (вопросы считаются пробными проходами формата — их не повторяем зря). */
 const cache = new WeakMap();
@@ -44,7 +45,7 @@ export function growSheet(ctx, note) {
         const c = ctx.rules.classes.get(cls);
         const sub = ctx.rules.subclasses.get(s.subs?.[cls]);
         const row = el('div', 'gr-class');
-        row.append(el('b', '', c?.n || cls), el('span', '', [`${k} уровень`, sub?.n].filter(Boolean).join(' · ')));
+        row.append(descLink(ctx, c?.n || cls, 'cls:' + cls), el('span', '', [`${k} уровень`, sub?.n].filter(Boolean).join(' · ')));
         list.append(row);
       }
       box.append(list);

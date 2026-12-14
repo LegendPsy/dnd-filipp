@@ -12,6 +12,7 @@ import { AFTER_ROLL } from '../core/offers.js';
 import { formNow } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
+import { hasDesc } from './desc.js';
 
 /** Свои броски, к которым умение можно применить после броска (чужие броски — «Подчинение удачи» — в шторке не к месту). */
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
@@ -400,8 +401,15 @@ export function mountSide(app, ctx) {
             if (a.left === 0) b.disabled = true;
             g.append(b);
           } else {
+            // само не применяется — нажатие открывает описание умения (справка шторкой листа, «Назад» сюда)
             const p = el('div', 'side-act is-info');
             p.dataset.act = a.id;
+            if (hasDesc(ctx, 'act:' + a.id)) {
+              p.dataset.desc = 'act:' + a.id;
+              p.setAttribute('role', 'button');
+              p.tabIndex = 0;
+              p.classList.add('is-read');
+            }
             p.append(el('b', '', a.n), el('span', '', `${a.when}${left ? ` · ${left}` : ''}`));
             g.append(p);
           }
