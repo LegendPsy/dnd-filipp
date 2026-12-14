@@ -58,6 +58,26 @@ test('знаки ресурсов: у каждого вида запаса св�
   assert.equal(new Set(look.values()).size, look.size, 'разные запасы выглядят по-разному');
   const act = await page.$eval('.cost-action', (e) => getComputedStyle(e).clipPath);
   assert.match(act, DIAMOND, 'действие — ромб');
+  // край кнопки цветом цены (Алексей 2026-12-14): на кнопках знаков не видно, рамка цвета монеты; цвета цены не носит ни один запас
+  const edge = await page.evaluate(() => {
+    const vis = (/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return getComputedStyle(e).display !== 'none' && r.width > 0; };
+    const signs = [...document.querySelectorAll('button:not(.ft-gem) .cost:not(.cost-free)')].filter(vis).length;
+    /** @type {Record<string, string[]>} */ const border = {};
+    for (const k of ['action', 'bonus', 'reaction']) {
+      border[k] = [...new Set([...document.querySelectorAll(`button:not(.ft-gem):has(.cost-${k})`)].map((b) => getComputedStyle(b).borderTopColor))];
+    }
+    /** @type {Record<string, string>} */ const coin = {};
+    for (const k of ['action', 'bonus', 'reaction']) { const i = document.createElement('i'); i.className = 'cost cost-' + k; document.body.append(i); coin[k] = getComputedStyle(i).backgroundColor; i.remove(); }
+    return { signs, border, coin };
+  });
+  assert.equal(edge.signs, 0, 'знаков цены на кнопках не видно');
+  for (const k of ['action', 'bonus', 'reaction']) {
+    if (!edge.border[k].length) continue;
+    assert.deepEqual(edge.border[k], [edge.coin[k]], `рамка кнопок «${k}» цвета своей монеты`);
+  }
+  assert.ok(edge.border.action.length, 'есть кнопки с золотой рамкой');
+  const costColors = Object.values(edge.coin);
+  assert.equal(all.filter((p) => costColors.includes(p.bg)).length, 0, 'ни один запас не носит цвет цены хода');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
