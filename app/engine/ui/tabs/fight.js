@@ -7,6 +7,7 @@
 
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
+import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup } from '../onme-groups.js';
 import { offers, selfCare } from '../../core/offers.js';
 import { apply } from '../../core/apply.js';
 import { surgeAsk, surgeWords } from '../surge.js';
@@ -840,12 +841,6 @@ function zoneRow(ctx, rec, again) {
   return z;
 }
 
-/** Заклинания, которые чаще всего накладывают на союзника, — первыми в списке «На меня наложили». */
-/** Дары, которые видны без поиска. */
-const OFTEN_GIFTS = ['bardic-inspiration', 'aura-of-protection', 'help'];
-
-const OFTEN_ON_ME = ['bless', 'shield-of-faith', 'haste', 'aid', 'heroism', 'guidance', 'resistance', 'protection-from-evil-and-good', 'enhance-ability', 'longstrider', 'barkskin', 'mage-armor', 'warding-bond', 'bane', 'slow', 'beacon-of-hope', 'bestow-curse', 'hold-person', 'death-ward'];
-
 /** Подпись заклинания в списке: что это и сколько длится. @param {any} sp */
 function onMeTags(sp) {
   const on = sp.on || {};
@@ -861,92 +856,181 @@ function onMeTags(sp) {
 /** Поиск без регистра и «ё». @param {string} t */
 const fold = (t) => String(t || '').toLowerCase().replace(/ё/g, 'е');
 
+/** Сколько плиток группы видно без поиска (вместе 18, как в «Общих действиях»; Алексей 2026-12-14 выбрал «группы рядом»). @type {Record<string,number>} */
+const ONME_A = { guard: 3, roll: 6, hp: 3, move: 3, foe: 3 };
+
+/** Запись по id: заклинание или дар. @param {any} ctx @param {string} id */
+function onMeRec(ctx, id) {
+  const sp = ctx.rules.spells.get(id);
+  if (sp) return { id, sp, n: sp.n };
+  const g = /** @type {any} */ (GIFTS)[id];
+  return g ? { id, g, n: g.n } : null;
+}
+
+/** Уже действует на героя? @param {any} ctx @param {string} id */
+const onMeActive = (ctx, id) => (ctx.hero.state?.act || []).some((/** @type {any} */ a) => a.src === 'other' && (a.spell === id || a.gift === id));
+
 /**
- * Шторка «На меня наложили»: всё, что на героя может наложить другой, — поиском по названию.
- * Заклинание меняет цифры листа само; состояние включается в «Состояниях»; лечение ведёт в окно хитов.
+ * Шторка «На меня наложили» плитками по смыслу (Алексей 2026-12-14: «в подобном стиле», как «Общие действия»):
+ * группы — защита, броски, хиты, движение, против вас; в каждой самое частое; остальное поиском, найденное тоже плитками.
+ * Нажатие на плитку — страница поверх: что делает с вами и кнопка «На меня» (кость, число или окно хитов).
  * @param {any} ctx @param {() => void} back
  */
 export function othersSheet(ctx, back) {
+  const all = onMeSpells(ctx.rules);
+  const total = all.length + Object.keys(GIFTS).length;
   ctx.drawer.push({
     title: 'На меня наложили', sub: 'эффект от другого',
     body: (/** @type {HTMLElement} */ box) => {
-      say(box, 'Найдите, что на вас наложили, — лист сам поменяет цифры, как от своего. Концентрацию держит тот, кто наложил: кончилась у него — нажмите «Закончить» в «Действует».');
+      const wrap = el('div', 'ft-acts ft-onme-t');
+      const find = /** @type {HTMLInputElement} */ (el('input', 'ft-input ft-find'));
+      find.placeholder = `Найти среди ${total}: название или класс`;
+      find.setAttribute('aria-label', 'Найти, что на вас наложили');
+      const area = el('div', 'ft-onme-area');
+      /** @param {any} r @param {string} k группа @param {boolean} short */
+      const tile = (r, k, short) => {
+        const card = el('div', 'ft-bact');
+        card.dataset.onme = r.id;
+        card.dataset.kind = k || 'other';
+        const head = btn('ft-bact-h', () => onMeDetail(ctx, r, back));
+        const t = el('span', 'ft-bact-t');
+        t.append(el('b', '', r.n));
+        if (short) t.append(el('span', '', ONME_SHORT[r.id] || (r.g ? giftShort(r.g) : onMeTagShort(r.sp))));
+        const g = ONME_GROUPS.find((x) => x.k === k);
+        head.append(lineIcon(ONME_ICON[r.id] || g?.ic || 'act-on-me', 'ft-bact-ic'), t);
+        if (onMeActive(ctx, r.id)) { card.classList.add('is-on'); const on = el('span', 'ft-onme-on', '✓'); on.title = 'действует'; on.setAttribute('aria-label', 'действует'); head.append(on); }
+        card.append(head);
+        return card;
+      };
+      /** @param {any} g @param {string[]} ids @param {boolean} short */
+      const group = (g, ids, short) => {
+        const sec = el('div', 'ft-bgroup');
+        sec.dataset.group = g.k;
+        sec.style.setProperty('--n', String(Math.min(3, ids.length)));
+        const h = el('div', 'ft-bgroup-h');
+        h.append(el('span', '', g.n));
+        const tiles = el('div', 'ft-btiles');
+        for (const id of ids) { const r = onMeRec(ctx, id); if (r) tiles.append(tile(r, g.k, short)); }
+        sec.append(h, tiles);
+        return sec;
+      };
+      const fit = (/** @type {HTMLElement} */ grid) => fitLabels(grid, '.ft-bact-t b', '--bt-fit', (n) => {
+        const h = /** @type {HTMLElement} */ (n.closest('.ft-bact-h'));
+        const cs = getComputedStyle(h);
+        return h.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      });
+      const draw = () => {
+        area.replaceChildren();
+        const q = fold(find.value.trim());
+        const grid = el('div', 'ft-bgroups');
+        if (q) {
+          /** @type {any[]} */
+          const found = [
+            ...Object.entries(GIFTS).filter(([, g]) => fold(g.n).includes(q) || fold(g.who).includes(q)).map(([id, g]) => ({ id, g, n: g.n })),
+            ...all.filter((sp) => fold(sp.n).includes(q) || fold(sp.en).includes(q))
+              .sort((x, y) => Number(!fold(x.n).startsWith(q)) - Number(!fold(y.n).startsWith(q)) || x.lvl - y.lvl)
+              .map((sp) => ({ id: sp.id, sp, n: sp.n })),
+          ];
+          const sec = el('div', 'ft-bgroup is-found');
+          sec.style.setProperty('--n', '3');
+          const tiles = el('div', 'ft-btiles');
+          for (const r of found.slice(0, 30)) tiles.append(tile(r, onMeGroup(r.g ? { id: r.id, ...r.g } : r.sp, !!r.g), true));
+          sec.append(tiles);
+          grid.append(sec);
+          if (!found.length) area.append(el('p', 'drawer-text', 'Не нашлось. Можно искать по части слова или по классу («паладин»).'));
+          else area.append(el('p', 'ft-onme-hint', found.length > 30 ? `Нашлось ${found.length}, видно 30: уточните название.` : `Нашлось: ${found.length}. Красные — против вас.`));
+          area.append(grid);
+        } else {
+          // записка: здесь только частое, остальное — поиском (Алексей 2026-12-14)
+          area.append(el('p', 'ft-onme-hint', 'Здесь самое частое. Нужное начните вводить — оно появится такой же плиткой.'));
+          for (const g of ONME_GROUPS) grid.append(group(g, g.ids.slice(0, ONME_A[g.k] || 3), false));
+          area.append(grid);
+        }
+        fit(grid);
+      };
+      find.addEventListener('input', draw);
+      wrap.append(find, area);
+      box.append(wrap);
+      draw();
+    },
+  });
+}
+
+/** Короткая подпись дара без своей: лечение, временные хиты или чей (класс). @param {any} g */
+function giftShort(g) {
+  if (g.go) return g.go === 'temp' ? 'врем. хиты' : 'лечение';
+  return String(g.who).split(' ')[0];
+}
+
+/** Короткая подпись найденного заклинания без своей: состояние или срок. @param {any} sp */
+function onMeTagShort(sp) {
+  const go = sp.on?.go;
+  if (go) return go === 'heal' ? 'лечение' : go === 'cure' ? 'снимает' : 'к жизни';
+  const t = onMeTags(sp);
+  return t.startsWith('состояние: ') ? t.slice(11) : t.split(' · ').pop() || '';
+}
+
+/**
+ * Страница плитки «На меня наложили»: что делает с вами, кто наложил (по желанию), кнопка «На меня».
+ * @param {any} ctx @param {any} r {id, sp?|g?, n} @param {() => void} back
+ */
+function onMeDetail(ctx, r, back) {
+  const sp = r.sp, g = r.g;
+  ctx.drawer.push({
+    title: r.n, sub: g ? g.who : onMeTags(sp),
+    body: (/** @type {HTMLElement} */ box) => {
+      const wrap = el('div', 'ft-acts is-detail ft-onme-d');
+      const k = onMeGroup(g ? { id: r.id, ...g } : sp, !!g);
+      const top = el('div', 'ft-bact-top');
+      top.append(lineIcon(ONME_ICON[r.id] || ONME_GROUPS.find((x) => x.k === k)?.ic || 'act-on-me', 'ft-bact-ic'), el('p', 'drawer-text', g ? g.note : onMeNote(sp)));
+      wrap.append(top);
+      if (onMeActive(ctx, r.id)) wrap.append(el('p', 'ft-note', 'Уже действует. Наложили снова — новое заменит прежнее.'));
       const byLab = el('label', 'ft-num ft-text');
       byLab.append(el('span', 'tk-field-n', 'Кто наложил (по желанию)'));
       const by = /** @type {HTMLInputElement} */ (el('input', 'ft-input'));
       by.maxLength = 40;
       by.placeholder = 'Жрец, паладин…';
       byLab.append(by);
-      box.append(byLab);
       const out = el('p', 'ft-note');
       /** @param {any} cmd */
       const send = (cmd) => {
         const full = { t: 'eff.add', ...cmd, ...(by.value.trim() ? { by: by.value.trim() } : {}) };
-        const r = ctx.play(full);
+        const res = ctx.play(full);
         // вариант на выбор (какая характеристика, какой зверь) — кнопками, нажатие повторяет
-        if (r.no?.need) { askNeed(ctx, out, r.no, full, (c2) => send({ ...cmd, ...(c2.way ? { way: c2.way } : {}), ...(c2.creature ? { creature: c2.creature } : {}), ...(c2.die ? { die: c2.die } : {}), ...(c2.num ? { num: c2.num } : {}) })); return; }
-        if (r.no) { out.textContent = r.no.n; return; }
+        if (res.no?.need) { askNeed(ctx, out, res.no, full, (c2) => send({ ...cmd, ...(c2.way ? { way: c2.way } : {}), ...(c2.creature ? { creature: c2.creature } : {}), ...(c2.die ? { die: c2.die } : {}), ...(c2.num ? { num: c2.num } : {}) })); return; }
+        if (res.no) { out.textContent = res.no.n; return; }
         ctx.redraw();
         back();
       };
-      /** @param {any} sp */
-      const pick = (sp) => {
-        const go = sp.on?.go;
-        if (go === 'cure') { nowSheet(ctx, sp.on.note); return; }
-        if (go) { hpSheet(ctx, 'heal', { note: `${sp.n}: ${sp.on.note}` }); return; }
-        send({ spell: sp.id });
-      };
-      const find = /** @type {HTMLInputElement} */ (el('input', 'ft-input ft-find'));
-      find.placeholder = 'Найти: заклинание или умение';
-      find.setAttribute('aria-label', 'Найти, что на вас наложили');
-      const list = el('div', 'ft-others');
-      const all = onMeSpells(ctx.rules);
-      const draw = () => {
-        list.replaceChildren();
-        const q = fold(find.value.trim());
-        /** @type {[string, any][]} */
-        const gifts = Object.entries(GIFTS).filter(([id, g]) => (q ? fold(g.n).includes(q) || fold(g.who).includes(q) : OFTEN_GIFTS.includes(id)));
-        const spells = q
-          ? all.filter((sp) => fold(sp.n).includes(q) || fold(sp.en).includes(q)).sort((x, y) => Number(!fold(x.n).startsWith(q)) - Number(!fold(y.n).startsWith(q)) || x.lvl - y.lvl).slice(0, 40)
-          : OFTEN_ON_ME.map((id) => ctx.rules.spells.get(id)).filter((sp) => sp && all.includes(sp));
-        for (const [id, g] of gifts) list.append(giftCard(id, g));
-        for (const sp of spells) {
-          const b = btn('ft-act ft-other', () => pick(sp));
-          b.append(el('b', '', sp.n), el('span', '', onMeTags(sp)));
-          const note = onMeNote(sp);
-          if (note) b.append(el('small', 'ft-other-what', note));
-          list.append(b);
+      const row = el('div', 'ft-types ft-onme-go');
+      if (g && g.dice) for (const d of g.dice) {
+        const b = btn('ft-chip', () => send({ gift: r.id, die: d }));
+        b.textContent = `${g.sign === -1 ? '−' : ''}к${d}`;
+        row.append(b);
+      } else if (g && g.nums) for (const v of g.nums) {
+        const b = btn('ft-chip', () => send({ gift: r.id, num: v }));
+        b.textContent = `${g.sign === -1 ? '−' : '+'}${v}`;
+        row.append(b);
+      }
+      const go = g ? g.go : sp.on?.go;
+      if (go === 'cure') {
+        const b = btn('go', () => nowSheet(ctx, sp.on.note));
+        b.textContent = 'Открыть «Действует»';
+        wrap.append(out, b);
+      } else if (go) {
+        const temp = go === 'temp';
+        const b = btn('go', () => hpSheet(ctx, temp ? 'temp' : 'heal', { note: `${r.n}: ${g ? g.note : sp.on.note}` }));
+        b.textContent = temp ? 'Вписать временные хиты' : 'Вписать лечение';
+        wrap.append(out, b);
+      } else {
+        if (row.children.length) { wrap.append(byLab, el('span', 'tk-field-n', g.dice ? 'Какая кость?' : 'Какое число?'), row, out); }
+        else {
+          const b = btn('go', () => send(g ? { gift: r.id } : { spell: r.id }));
+          b.textContent = 'Наложено на меня';
+          wrap.append(byLab, out, b);
         }
-        if (!spells.length && !gifts.length) list.append(el('p', 'drawer-text', 'Не нашлось. Проверьте название: можно искать по части слова или по классу («паладин»).'));
-        else if (!q) list.append(el('p', 'drawer-text', `Здесь самое частое. Всего в списке ${all.length + Object.keys(GIFTS).length}: начните вводить название или класс.`));
-      };
-      // дары, которые не заклинания (Вдохновение барда, Аура защиты): кость или число кнопкой, остальное одним нажатием
-      /** @param {string} id @param {any} g */
-      const giftCard = (id, g) => {
-        const card = el('div', 'ft-act ft-gift');
-        const t = el('div', 'ft-act-t');
-        t.append(el('b', '', g.n), el('span', '', g.who), el('small', 'ft-other-what', g.note));
-        const row = el('div', 'ft-types');
-        const goTo = () => { if (g.go === 'temp') hpSheet(ctx, 'temp', { note: `${g.n}: ${g.note}` }); else hpSheet(ctx, 'heal', { note: `${g.n}: ${g.note}` }); };
-        if (g.dice) for (const d of g.dice) {
-          const b = btn('ft-chip', () => send({ gift: id, die: d }));
-          b.textContent = `${g.sign === -1 ? '−' : ''}к${d}`;
-          row.append(b);
-        } else if (g.nums) for (const v of g.nums) {
-          const b = btn('ft-chip', () => send({ gift: id, num: v }));
-          b.textContent = `${g.sign === -1 ? '−' : '+'}${v}`;
-          row.append(b);
-        } else {
-          const b = btn('ft-chip', () => (g.go ? goTo() : send({ gift: id })));
-          b.textContent = g.go ? (g.go === 'temp' ? 'Вписать временные хиты' : 'Вписать лечение') : 'На меня';
-          row.append(b);
-        }
-        card.append(t, row);
-        return card;
-      };
-      find.addEventListener('input', draw);
-      box.append(find, out, list);
-      draw();
+      }
+      box.append(wrap);
     },
   });
 }

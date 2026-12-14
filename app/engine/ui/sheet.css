@@ -1346,3 +1346,25 @@ button.mk-cnd {
 .fix-say { display: block; font-size: 14.5px; color: var(--c-ink); }
 .fix-go.ft-chip { justify-self: start; margin: 0; border-radius: 6px; min-height: 40px; padding: 8px 12px; gap: 8px; background: rgba(243, 217, 164, .1); border: 1px solid var(--c-line-strong); box-shadow: none; text-align: left !important; }
 .fix-to { display: block; flex: none; width: 14px; height: 10px; background: currentColor; clip-path: polygon(0 40%, 62% 40%, 62% 0, 100% 50%, 62% 100%, 62% 60%, 0 60%); }
+/* «На меня наложили» плитками по смыслу (2026-12-14), как «Общие действия»: рамка — на пользу (золото) или против вас (красноватая) */
+.ft-onme-t { --cf: var(--c-warn, #e78a5f); }
+.ft-onme-t .ft-find { width: 100%; margin: 0 0 2px; font: 400 16px/1.2 var(--f-text); }
+.ft-onme-t .ft-bact-h { border: 1.5px solid color-mix(in srgb, var(--ca) 55%, transparent); }
+.ft-onme-t .ft-bact[data-kind="foe"] .ft-bact-h { border-color: color-mix(in srgb, var(--cf) 80%, transparent); }
+.ft-onme-t .ft-bact[data-kind="foe"] .ft-bact-ic { color: var(--cf); }
+.ft-onme-t .ft-bgroup[data-group="foe"] .ft-bgroup-h { color: var(--cf); }
+.ft-onme-t .ft-bact-t span { color: var(--c-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ft-onme-t .ft-bact.is-on .ft-bact-h { background: color-mix(in srgb, var(--ca) 16%, var(--card-bg)); border-color: var(--ca); }
+.ft-onme-on { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--ca); color: var(--c-bg, #121016); font: 700 10px/1 var(--f-text); }
+.ft-onme-t .is-found { flex-basis: 100%; }
+.ft-onme-t .is-found .ft-btiles { --cols: 3; }
+.ft-onme-hint { margin: 4px 0 0; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
+/* компактнее «Общих действий» (Алексей 2026-12-14: «покомпактнее», чтобы осталось место для записки) */
+.ft-onme-t { --gap-t: 5px; }
+.ft-onme-t .ft-bact-h { min-height: 50px; padding: 4px 3px; gap: 2px; }
+.ft-onme-t .ft-bact-ic { width: 19px; height: 19px; }
+.ft-onme-t .ft-bgroup-h { margin: 5px 0 3px; }
+.ft-onme-t .is-found .ft-bact-h { min-height: 62px; }
+.ft-onme-d .ft-num { display: grid; gap: 4px; margin: 10px 0 6px; }
+.ft-onme-d .go { margin-top: 10px; width: 100%; }
+.ft-onme-go { margin: 4px 0; }

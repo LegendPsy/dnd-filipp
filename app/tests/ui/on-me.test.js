@@ -1,5 +1,7 @@
-// «На меня наложили» полным списком (2026-12-14): поиск находит любое заклинание на вас, у каждого видно, что оно делает;
-// Сглаз спрашивает характеристику, Удержание личности включает состояние, лечение ведёт в окно хитов; «своими словами» нет.
+// «На меня наложили» плитками по смыслу (Алексей 2026-12-14: «группы рядом», компактно, записка о частом):
+// без поиска — 18 частых плиток в 5 группах и записка, всё без прокрутки; поиск показывает найденное такими же плитками,
+// против вас — красной рамкой. Нажатие на плитку — страница: что делает, «Кто наложил», «Наложено на меня» / кость / хиты.
+// Сглаз спрашивает характеристику, Удержание личности включает состояние, лечение ведёт в окно хитов.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -19,8 +21,11 @@ after(async () => {
   await server?.close();
 });
 
+/** @param {import('playwright').Page} page @param {string} id */
+const tile = (page, id) => page.locator(`.drawer .ft-bact[data-onme="${id}"] .ft-bact-h`);
+
 for (const ph of PHONES) {
-  test(`«На меня наложили»: ${ph.name} — поиск, что делает, Сглаз с выбором, Удержание — состояние; ширины хватает`, async () => {
+  test(`«На меня наложили»: ${ph.name} — плитки без прокрутки, одной высоты, поиск плитками, Сглаз, Удержание`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
@@ -28,39 +33,62 @@ for (const ph of PHONES) {
     await waitReady(page);
     await page.locator('.ft-onme').click();
     await page.locator('.drawer .ft-find').waitFor();
-    assert.equal(await page.locator('.drawer', { hasText: 'Или своими словами' }).count(), 0, 'поля «своими словами» нет');
-    assert.match(await page.locator('.drawer').innerText(), /Всего в списке \d{3}/);
+    await page.waitForTimeout(400); // шторка доехала
+    assert.match(await page.locator('.drawer .ft-onme-hint').innerText(), /самое частое.*начните вводить/);
+    assert.equal(await page.locator('.drawer .ft-bgroup').count(), 5);
+    assert.equal(await page.locator('.drawer .ft-bact').count(), 18);
+    const box = await page.evaluate(() => {
+      const b = /** @type {HTMLElement} */ (document.querySelector('.drawer-body'));
+      const hs = [...document.querySelectorAll('.drawer .ft-bact-h')].map((x) => Math.round(x.getBoundingClientRect().height));
+      const last = /** @type {HTMLElement} */ ([...document.querySelectorAll('.drawer .ft-bact-h')].pop());
+      return { over: b.scrollHeight - b.clientHeight, wide: b.scrollWidth - b.clientWidth, hs, bottom: last.getBoundingClientRect().bottom, vh: innerHeight };
+    });
+    assert.ok(box.over <= 1, `шторка прокручивается на ${box.over}`);
+    assert.ok(box.wide <= 1, `шторка шире экрана на ${box.wide}`);
+    assert.ok(box.bottom <= box.vh, `последняя плитка за краем экрана: ${box.bottom} > ${box.vh}`);
+    assert.equal(new Set(box.hs).size, 1, `плитки разной высоты: ${box.hs}`);
+    assert.equal(await page.locator('.drawer .ft-bact[data-kind="foe"]').count(), 3, 'против вас — три красные');
+    if (ph.file === 'iphone-se') await page.screenshot({ path: join(OUT_DIR, 'onme-tiles.png') });
+
+    // поиск: найденное такими же плитками, против вас — красной рамкой
     await page.locator('.drawer .ft-find').fill('сгла');
-    const hex = page.locator('.drawer .ft-other', { hasText: 'Сглаз' }).first();
-    assert.match(await hex.innerText(), /помеха на проверки одной характеристики/);
-    const over = await page.evaluate(() => { const d = document.querySelector('.drawer-body'); return d ? d.scrollWidth - d.clientWidth : 0; });
-    assert.ok(over <= 1, `шторка шире экрана на ${over}`);
-    if (ph === PHONES[0]) await page.screenshot({ path: join(OUT_DIR, 'onme-search.png') });
-    await hex.click();
+    const hex = page.locator('.drawer .ft-bact[data-onme="hex"]');
+    assert.equal(await hex.getAttribute('data-kind'), 'foe');
+    await page.locator('.drawer .ft-find').fill('аура');
+    assert.equal(await page.locator('.drawer .ft-bact[data-onme="holy-aura"]').getAttribute('data-kind'), 'guard', 'Священная аура на пользу');
+    assert.equal(await page.locator('.drawer .ft-bact[data-onme="aura-of-conquest"]').getAttribute('data-kind'), 'foe');
+    if (ph.file === 'iphone-se') await page.screenshot({ path: join(OUT_DIR, 'onme-search.png') });
+    await page.locator('.drawer .ft-find').fill('сгла');
+    await tile(page, 'hex').click();
+    assert.match(await page.locator('.drawer').innerText(), /помеха на проверки одной характеристики/);
+    await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
     await page.locator('.drawer .ft-chip', { hasText: 'Сила' }).click();
     const card = page.locator('.drawer .ft-act', { hasText: 'Сглаз' }).first();
     await card.waitFor();
     assert.match(await card.innerText(), /выбрано: Сила/);
-    assert.match(await card.innerText(), /помеха на проверки/);
-    if (ph === PHONES[0]) await page.screenshot({ path: join(OUT_DIR, 'onme-now.png') });
     await page.locator('.drawer .go', { hasText: 'На меня наложили' }).click();
-    await page.locator('.drawer .ft-find').fill('удержание л');
-    await page.locator('.drawer .ft-other', { hasText: 'Удержание личности' }).click();
+    await tile(page, 'hold-person').click();
+    await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
     await page.locator('.drawer .ft-act', { hasText: 'Парализованный' }).waitFor();
     assert.deepEqual(errors, []);
     await ctx.close();
   });
 }
 
-test('«На меня наложили»: Лечение ран ведёт в «Меня вылечили»', async () => {
+test('«На меня наложили»: Лечение ран ведёт в «Меня вылечили»; уже действующее с галочкой', async () => {
   const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
   await page.locator('.ft-onme').click();
+  await tile(page, 'bless').click();
+  await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
+  await page.locator('.drawer .go', { hasText: 'На меня наложили' }).click();
+  assert.equal(await page.locator('.drawer .ft-bact[data-onme="bless"].is-on .ft-onme-on').count(), 1);
   await page.locator('.drawer .ft-find').fill('лечение ран');
-  await page.locator('.drawer .ft-other', { hasText: 'Лечение ран' }).first().click();
+  await tile(page, 'cure-wounds').click();
+  await page.locator('.drawer .go', { hasText: 'Вписать лечение' }).click();
   await page.locator('.drawer .mode-b[aria-selected="true"]', { hasText: 'Вылечили' }).waitFor();
   assert.match(await page.locator('.drawer').innerText(), /Лечение ран: лечение/);
   assert.deepEqual(errors, []);
@@ -75,10 +103,10 @@ test('«На меня наложили»: поиск по классу «пал�
   await waitReady(page);
   await page.locator('.ft-onme').click();
   await page.locator('.drawer .ft-find').fill('паладин');
-  const aura = page.locator('.drawer .ft-gift', { hasText: 'Аура защиты' });
-  assert.match(await aura.innerText(), /модификатор его Харизмы/);
+  await tile(page, 'aura-of-protection').click();
+  assert.match(await page.locator('.drawer').innerText(), /модификатор его Харизмы/);
   await page.screenshot({ path: join(OUT_DIR, 'onme-paladin.png') });
-  await aura.locator('.ft-chip', { hasText: '+3' }).click();
+  await page.locator('.drawer .ft-onme-go .ft-chip', { hasText: '+3' }).click();
   await page.locator('.drawer .ft-act', { hasText: 'Аура защиты (+3)' }).waitFor();
   assert.deepEqual(errors, []);
   await ctx.close();
