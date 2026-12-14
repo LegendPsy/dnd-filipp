@@ -100,3 +100,17 @@ export async function waitWorker(page) {
   const st = await workerState(page);
   if (!st.controlled) throw new Error('После перезагрузки страницей не управляет сервис-воркер: ' + JSON.stringify(st));
 }
+
+/**
+ * Правая шторка: открыть раздел (ленту снизу), в котором лежит элемент, — разделы стоят рядом и переключаются
+ * только нажатием (Алексей 2026-12-14). @param {import('playwright').Locator} loc
+ */
+export async function showMagic(loc) {
+  const moved = await loc.evaluate((e) => {
+    const key = e.closest('.mg-sec')?.getAttribute('data-sec');
+    const tab = /** @type {HTMLElement | null} */ (document.querySelector(`.mg-tab[data-page="${key}"]:not(.is-on)`));
+    tab?.click();
+    return !!tab;
+  });
+  if (moved) await loc.page().waitForTimeout(450);
+}
