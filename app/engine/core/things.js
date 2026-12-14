@@ -845,6 +845,37 @@ export function onMePin(c, cmd) {
   c.emit('onme.pin', { id, on: !!cmd.on });
 }
 
+// ——— что держать на «Бое» (Алексей 2026-12-14): монета поля открывает выбор плиток ———
+
+/** Поля «Боя», в которых игрок сам выбирает плитки. */
+export const FIGHT_FIELDS = ['action', 'bonus', 'reaction', 'cls'];
+/** Больше плиток в поле не бывает (мест на экране меньше; выбор с запасом под большие телефоны). */
+export const FIGHT_PICK_MAX = 24;
+
+/**
+ * Свой набор плиток поля «Боя»: list — ключи плиток по порядку («atk:fire-bolt», «spell:shield», «act:rage»);
+ * пустой список или без list — поле снова заполняется само. Привычка героя: prefs.fight[field].
+ * @param {any} c @param {{field: string, list?: string[]}} cmd
+ */
+export function fightPick(c, cmd) {
+  if (!FIGHT_FIELDS.includes(cmd.field)) c.no('bad', `Поле: ${FIGHT_FIELDS.join(', ')}`);
+  // список (даже пустой) — свой выбор игрока; без списка — поле снова заполняется само
+  const auto = cmd.list === undefined;
+  const list = cmd.list || [];
+  if (!Array.isArray(list) || list.some((x) => typeof x !== 'string' || !x)) c.no('bad', 'Плитки — список ключей');
+  if (new Set(list).size !== list.length) c.no('bad', 'Плитка в списке дважды');
+  if (list.length > FIGHT_PICK_MAX) c.no('full', `В поле не больше ${FIGHT_PICK_MAX} плиток`);
+  const prefs = { ...(c.h.prefs || {}) };
+  const fight = { ...(prefs.fight || {}) };
+  if (auto) delete fight[cmd.field];
+  else fight[cmd.field] = [...list];
+  if (Object.keys(fight).length) prefs.fight = fight;
+  else delete prefs.fight;
+  if (Object.keys(prefs).length) c.h.prefs = prefs;
+  else delete c.h.prefs;
+  c.emit('fight.pick', { field: cmd.field, n: list.length });
+}
+
 // ——— любимые наверху листа (идея 1 из сравнения с Foundry) ———
 
 /** Сколько любимых держит лист: одна строка плиток на первом экране. */

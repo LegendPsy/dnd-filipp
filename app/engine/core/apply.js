@@ -216,6 +216,7 @@ const RUN = {
   'item.put': things.itemPut,
   pin: things.pinSet,
   'onme.pin': things.onMePin,
+  'fight.pick': things.fightPick,
   'eff.add': life.effAdd,
   'money.add': things.moneyAdd,
   'book.copy': things.bookCopy,

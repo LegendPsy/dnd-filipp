@@ -72,6 +72,7 @@ export const ANSWER = {
     'item.put': { how: 'number' },
     pin: { how: 'number' },
     'onme.pin': { how: 'number' },
+    'fight.pick': { how: 'number' },
     money: { how: 'number' },
     cost: { how: 'number' },
     insp: { how: 'number' },

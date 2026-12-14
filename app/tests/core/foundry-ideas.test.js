@@ -203,3 +203,18 @@ test('ноша: монеты по 50 на фунт', () => {
   assert.equal(l.coins, 15 / 50);
   assert.equal(Math.round((l.lb - l.items) * 100) / 100, 0.3);
 });
+
+test('fight.pick: свой набор плиток поля «Боя» запоминается у героя, пустой список — пустое поле, без списка — «само»', () => {
+  let h = hero();
+  h = ok(h, { t: 'fight.pick', field: 'reaction', list: ['spell:shield', 'atk:hellish-rebuke'] }).hero;
+  assert.deepEqual(h.prefs.fight.reaction, ['spell:shield', 'atk:hellish-rebuke']);
+  h = ok(h, { t: 'fight.pick', field: 'cls', list: ['act:tides-of-chaos'] }).hero;
+  assert.deepEqual(Object.keys(h.prefs.fight).sort(), ['cls', 'reaction']);
+  h = ok(h, { t: 'fight.pick', field: 'reaction', list: [] }).hero;
+  assert.deepEqual(h.prefs.fight.reaction, [], 'игрок убрал всё — поле пустое');
+  h = ok(h, { t: 'fight.pick', field: 'reaction' }).hero;
+  h = ok(h, { t: 'fight.pick', field: 'cls' }).hero;
+  assert.equal(h.prefs, undefined, 'всё само — привычки нет');
+  assert.equal(no(h, { t: 'fight.pick', field: 'free', list: ['x'] }).code, 'bad');
+  assert.equal(no(h, { t: 'fight.pick', field: 'action', list: ['a', 'a'] }).code, 'bad');
+});
