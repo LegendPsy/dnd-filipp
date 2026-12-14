@@ -40,12 +40,13 @@
 //  • Носитель: сам кубик. Его поднимают над соседями (ближе к глазу — крупнее, тень
 //    отрывается), несут; тяжёлый кубик отстаёт от руки и качается по ходу (наклон от
 //    разгона и торможения), лежащая грань при этом не меняется: число то же.
-//  • Контакт: над местом у строки рука отпускает кубик чуть выше дна; он падает
-//    и бьётся о кожу в одной точке, в один миг.
-//  • Материал: доска от тяжёлого кубика едва вздрагивает (к6 и к4 — нет), пыли нет:
-//    удар слабый, с малой высоты.
-//  • Последствие и возврат: кубик лежит у своей строки той же гранью вверх; доска
-//    успокаивается за долю секунды. Следующий бросок рука сгребает их как обычно.
+//  • Контакт: его нет. Как только кубик поднят к итогу, он уже не часть броска и лотка
+//    не касается (Алексей 2026-12-14: «после перемещения он как будто бы снова ударяется
+//    о лоток, и снова тряска… это всё происходит уже в воздухе»). Рука плавно опускает
+//    его у строки до самого дна и отпускает без падения: ни удара, ни дрожи доски, ни пыли.
+//    Пока кубик несут, дрожь доски его не трогает; лёг — снова едет с доской, как все.
+//  • Последствие и возврат: кубик лежит у своей строки той же гранью вверх. Следующий
+//    бросок рука сгребает их как обычно.
 //
 // Камера одна на всё: лоток, кубики и тени живут в одной перспективе.
 // Наклон камеры задаётся в градусах (tilt): 0 строго сверху.
@@ -127,7 +128,7 @@ const HEFT = {
  * @property {Move3|null} [mv]        рука переносит лёгший кубик к его строке итога (place)
  */
 
-/** @typedef {{t: number, dur: number, x0: number, y0: number, x1: number, y1: number, z0: number, lift: number, drop: number, vz: number, M0: Float64Array, ax: number, ay: number, fell: boolean, done: () => void}} Move3 */
+/** @typedef {{t: number, dur: number, x0: number, y0: number, x1: number, y1: number, z0: number, lift: number, M0: Float64Array, ax: number, ay: number, done: () => void}} Move3 */
 
 /** @typedef {{planner: Planner, plan: Plan|null, dice: Die3[], t: number, pre: boolean, vis?: boolean, imp: number, dust: number[], resolve: (d: Die3[]) => void}} Flight3 */
 
@@ -714,13 +715,9 @@ export function createTray3d(canvas, opts = {}) {
         x0: d.x, y0: d.y, x1: g.x, y1: g.y, z0: d.zRest,
         // над соседями: низ поднятого кубика выше верха лежащих
         lift: d.r * 1.7,
-        // рука отпускает его чуть выше дна — он падает сам
-        drop: d.r * 0.32,
-        vz: 0,
         M0: Float64Array.from(d.M),
         ax: dist > 1e-3 ? -(g.y - d.y) / dist : 0,
         ay: dist > 1e-3 ? (g.x - d.x) / dist : 0,
-        fell: false,
         done: () => done(undefined),
       };
     }))).then(() => {});
@@ -729,52 +726,39 @@ export function createTray3d(canvas, opts = {}) {
     return all;
   }
 
-  /** Перенос одним шагом (состояние 'move'). @param {Die3} d @param {number} dt */
+  /**
+   * Перенос одним шагом (состояние 'move'). Кубик в руке к итогу лотка не касается:
+   * его опускают до дна плавно, без падения — ни удара, ни дрожи доски, ни пыли.
+   * @param {Die3} d @param {number} dt
+   */
   function stepMove(d, dt) {
     const m = /** @type {Move3} */ (d.mv);
     m.t += dt;
     if (m.t < 0) return;
     const u = Math.min(1, m.t / m.dur);
-    if (!m.fell) {
-      // по горизонтали: разгон и торможение (smootherstep), пока кубик в воздухе
-      const a = clamp((u - 0.12) / 0.74, 0, 1);
-      const e = a * a * a * (a * (a * 6 - 15) + 10);
-      d.x = m.x0 + (m.x1 - m.x0) * e;
-      d.y = m.y0 + (m.y1 - m.y0) * e;
-      // вверх над соседями, держит высоту, опускает почти до дна
-      const up = smooth(u / 0.24);
-      const down = smooth((u - 0.74) / 0.26);
-      const top = m.z0 + m.lift;
-      const low = m.z0 + m.drop;
-      d.z = u < 0.74 ? m.z0 + (top - m.z0) * up : top + (low - top) * down;
-      // тяжёлый кубик качается от разгона и торможения руки: ускорение по ходу (вторая производная smootherstep)
-      const acc = (a > 0 && a < 1 ? 60 * a * (1 - a) * (1 - 2 * a) : 0) / (0.74 * 0.74);
-      const dist = Math.hypot(m.x1 - m.x0, m.y1 - m.y0);
-      const tilt = clamp((acc * dist) / (m.dur * m.dur) * 0.00007, -0.12, 0.12);
-      d.M = Math.abs(tilt) > 1e-5 ? matMul(axisAngle(m.ax, m.ay, 0, tilt), m.M0) : Float64Array.from(m.M0);
-      if (u >= 1) {
-        m.fell = true;
-        d.M = Float64Array.from(m.M0);
-      }
-      return;
-    }
-    // отпустил: кубик падает с малой высоты и бьётся о дно (одна точка, один миг)
-    m.vz -= GRAV * dt;
-    d.z += m.vz * dt;
-    if (d.z > m.z0) return;
-    const v = -m.vz;
-    d.z = m.z0;
-    d.zRest = m.z0;
+    // по горизонтали: разгон и торможение (smootherstep), пока кубик в воздухе
+    const a = clamp((u - 0.12) / 0.74, 0, 1);
+    const e = a * a * a * (a * (a * 6 - 15) + 10);
+    d.x = m.x0 + (m.x1 - m.x0) * e;
+    d.y = m.y0 + (m.y1 - m.y0) * e;
+    // вверх над соседями, держит высоту, опускает до самого дна и замирает (скорость у дна — ноль)
+    const up = smooth(u / 0.24);
+    const down = smooth((u - 0.74) / 0.26);
+    const top = m.z0 + m.lift;
+    d.z = u < 0.74 ? m.z0 + (top - m.z0) * up : top + (m.z0 - top) * down;
+    // тяжёлый кубик качается от разгона и торможения руки: ускорение по ходу (вторая производная smootherstep)
+    const acc = (a > 0 && a < 1 ? 60 * a * (1 - a) * (1 - 2 * a) : 0) / (0.74 * 0.74);
+    const dist = Math.hypot(m.x1 - m.x0, m.y1 - m.y0);
+    const tilt = clamp((acc * dist) / (m.dur * m.dur) * 0.00007, -0.12, 0.12);
+    d.M = Math.abs(tilt) > 1e-5 ? matMul(axisAngle(m.ax, m.ay, 0, tilt), m.M0) : Float64Array.from(m.M0);
+    if (u < 1) return;
+    d.M = Float64Array.from(m.M0);
     d.x = m.x1;
     d.y = m.y1;
+    d.z = m.z0;
+    d.zRest = m.z0;
     d.state = 'rest';
     d.mv = null;
-    const hf = HEFT[d.shape.id] ?? { shake: 0, dust: 0 };
-    const k = clamp((v - 150) / 1400, 0, 1);
-    if (k > 0 && hf.shake > 0) {
-      jolt.vz -= 2000 * k * (d.r / r0()) * hf.shake;
-      jolt.on = true;
-    }
     m.done();
   }
 
