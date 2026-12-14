@@ -1242,6 +1242,7 @@ button.mk-cnd {
 .ft-other { appearance: none; width: 100%; display: grid; gap: 2px; text-align: left; background: none; border-top: 0; border-left: 0; border-right: 0; color: var(--c-ink); font: inherit; }
 .ft-other b { font: 600 15px/1.2 var(--f-text); }
 .ft-other span { font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.ft-other-what, .ft-act-t .ft-other-what { display: block; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); opacity: .85; }
 .ft-others { display: flex; flex-direction: column; margin-top: 4px; }
 .ft-text .ft-input { font: 400 16px/1.2 var(--f-text); }
 .ft-find { margin-top: 8px; font: 400 16px/1.2 var(--f-text); }

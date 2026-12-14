@@ -535,6 +535,7 @@ export const TAGS = {
   infusion: 'вливание изобретателя: вещь с ним — волшебная; одновременно не больше столбца «Вещи с вливанием»',
   tinkering: 'Магический мастеровой изобретателя: свойство крошечного предмета',
   chosen: 'существо, выбранное заклинанием',
+  'not-caster': 'любое существо, кроме того, кто наложил на вас заклинание (Вызов на дуэль)',
   blinded: 'ослепление', deafened: 'глухота', stunned: 'ошеломление',
   dying: 'существо с 0 хитов',
   slain: 'существо убито этим заклинанием (не конструкт и не нежить)',
@@ -743,7 +744,7 @@ export const COMMANDS = {
   // любимые наверху листа (идея 1): k — act | spell | atk | item | skill | save; on — закрепить или убрать
   pin: { n: 'закрепить наверху листа', f: { k: 'str', id: 'str', on: 'bool' } },
   // эффект от другого (идея 4): spell — заклинание из правил (цифры листа меняются сами), n — своими словами, by — кто наложил
-  'eff.add': { n: 'на героя наложили эффект', f: { spell: 'id?', gift: 'id?', die: 'int?', n: 'str?', by: 'str?', slot: 'int?', way: 'id?' } },
+  'eff.add': { n: 'на героя наложили эффект', f: { spell: 'id?', gift: 'id?', die: 'int?', n: 'str?', by: 'str?', slot: 'int?', way: 'id?', creature: 'id?', num: 'int?' } },
   'money.add': { n: 'деньги', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
   'form.enter': { n: 'принять облик', f: { creature: 'id', via: 'id' } },
   'form.leave': { n: 'вернуть свой облик', f: {} },
@@ -976,12 +977,5 @@ export const BASIC_ACTS = [
   { id: 'cover-three', n: 'Укрытие на три четверти', cost: 'free', eff: { dur: 'special', mods: [{ k: 'ac', v: 5 }, { k: 'save.dex', v: 5 }] }, note: 'бойница, толстый ствол: +5 к КД и спасброскам Ловкости' },
 ];
 
-// Дары от других героев, не заклинания, но меняют броски (eff.add {gift, die}; ядро: core/gifts.js)
-/** @type {Record<string, {n: string, dur: string, dice: number[], keys: string[], note: string}>} */
-export const GIFTS = {
-  // PHB 2014, бард 1 уровня: кость 10 минут, раз к одной проверке характеристики, атаке или спасброску
-  'bardic-inspiration': {
-    n: 'Вдохновение барда', dur: '10 min', dice: [6, 8, 10, 12], keys: ['atk.all', 'check.all', 'save.all'],
-    note: 'кость барда: один раз за 10 минут прибавить к проверке, атаке или спасброску',
-  },
-};
+// Дары от других героев и существ, не заклинания (умения классов, «Помощь»): eff.add {gift}; данные — gifts.js
+export { GIFTS } from './gifts.js';
