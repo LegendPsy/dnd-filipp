@@ -3851,10 +3851,17 @@ export function fitFields(side, f) {
         if (f.cls)
             grow(f.cls, 2);
         grow(f.action, Infinity);
-        if (f.cls && f.action.rows < 2 && need(f.action) > 1 && f.cls.rows > 1) {
+        if (f.cls && f.action.rows < 2 && need(f.action) > 1) {
+            const was = { rows: f.cls.rows, tight: f.cls.field.classList.contains('is-tight') };
             fill(f.cls, 1);
-            if (!grow(f.action, 2))
-                fill(f.cls, 2);
+            if (!grow(f.action, 2)) {
+                side.classList.add('is-dense');
+                f.cls.field.classList.add('is-tight');
+                if (!grow(f.action, 2)) {
+                    f.cls.field.classList.toggle('is-tight', was.tight);
+                    grow(f.cls, was.rows);
+                }
+            }
         }
         if (!f.shared) {
             grow(f.bonus, Infinity);

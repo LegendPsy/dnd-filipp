@@ -3779,6 +3779,7 @@ export function fitBlocks(side, blocks) {
  *  4. остаток — полю действия ряд за рядом, потом бонусному и реакции, пока есть что показать; когда они видны
  *     целиком — блоку класса ряд за рядом; два ряда действия важнее второго ряда класса;
  *  5. не влезло — по ряду убирается с конца (блок класса, бонусное и реакция, поле действия), но не меньше ряда;
+ *  5а. действию не хватает второго ряда — имена и подписи плиток в одну строку (многоточие), потом без имени блока класса;
  *  6. лишняя высота делает плитки поля действия выше (не больше чем на 60 точек), пустой полосы нет.
  * Не влезшее уходит в «ещё N · все ›» своего поля. Пересчёт после шрифтов и при повороте экрана.
  * @param {HTMLElement} side
@@ -3830,10 +3831,19 @@ export function fitFields(side, f) {
     if (!grow(f.action, 2)) { side.classList.add('is-dense'); grow(f.action, 2); }
     if (f.cls) grow(f.cls, 2);
     grow(f.action, Infinity);
-    // два ряда действия важнее второго ряда класса: не вышло — блок класса в ряд («ещё N ›») и ещё попытка
-    if (f.cls && f.action.rows < 2 && need(f.action) > 1 && f.cls.rows > 1) {
+    // два ряда действия важнее второго ряда класса: не вышло — блок класса в ряд («ещё N ›»), плитки плотнее,
+    // без имени блока класса, и ещё попытка; совсем не вышло — как было
+    if (f.cls && f.action.rows < 2 && need(f.action) > 1) {
+      const was = { rows: f.cls.rows, tight: f.cls.field.classList.contains('is-tight') };
       fill(f.cls, 1);
-      if (!grow(f.action, 2)) fill(f.cls, 2);
+      if (!grow(f.action, 2)) {
+        side.classList.add('is-dense');
+        f.cls.field.classList.add('is-tight');
+        if (!grow(f.action, 2)) {
+          f.cls.field.classList.toggle('is-tight', was.tight);
+          grow(f.cls, was.rows);
+        }
+      }
     }
     if (!f.shared) { grow(f.bonus, Infinity); grow(f.reaction, Infinity); }
     // всё остальное уже видно целиком и место есть (большой телефон) — блоку класса больше двух рядов

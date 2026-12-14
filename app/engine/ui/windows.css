@@ -630,4 +630,7 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
   .ft-new .ft-pair .ft-card { min-height: 42px; }
 }
 /* тесный экран (fitFields): подпись плитки в одну строку, чтобы полю действия хватило двух рядов */
-.ft-fields.is-dense .ft-card-h { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft-fields.is-dense .ft-card-h, .ft-fields.is-dense .ft-card-nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft-fields.is-dense .ft-card { padding-top: 4px; padding-bottom: 4px; gap: 1px; }
+/* строка раунда переносится, а не вылезает («Бой закончен · ↶ вернёт» на узком телефоне) */
+.ft-new .ft-top3 .ft-round { white-space: normal; overflow-wrap: anywhere; }
