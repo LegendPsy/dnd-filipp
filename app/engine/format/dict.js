@@ -18,7 +18,7 @@ export const SKILLS = {
   stealth: { ab: 'dex', n: 'Скрытность' },
   arcana: { ab: 'int', n: 'Магия' },
   history: { ab: 'int', n: 'История' },
-  investigation: { ab: 'int', n: 'Расследование' },
+  investigation: { ab: 'int', n: 'Анализ' },
   nature: { ab: 'int', n: 'Природа' },
   religion: { ab: 'int', n: 'Религия' },
   animals: { ab: 'wis', n: 'Уход за животными' },
