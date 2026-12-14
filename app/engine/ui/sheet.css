@@ -1399,3 +1399,5 @@ button.mk-name {
 .ft-onme-d .ft-num { display: grid; gap: 4px; margin: 10px 0 6px; }
 .ft-onme-d .go { margin-top: 10px; width: 100%; }
 .ft-onme-go { margin: 4px 0; }
+/* поиск «На меня наложили» остаётся наверху, когда найденное листается внутри шторки (высота при поиске закреплена) */
+.ft-onme-t .ft-find { position: sticky; top: 0; z-index: 2; background: #1c1922; box-shadow: 0 -8px 0 #1c1922, 0 8px 10px -6px rgba(0, 0, 0, .7); }
