@@ -27,6 +27,8 @@ import { icon, lineIcon } from '../icons.js';
 import { resKind, resClass, costPips } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 import { evaluate } from '../../format/formula.js';
+import { raceGlyph } from '../race-signs.js';
+import { classGlyph } from '../class-signs.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -308,10 +310,12 @@ function clsBlock(ctx, acts) {
   }
   head.append(res);
   const grid = el('div', 'ft-grid ft-cls-grid');
-  // у блока класса не монета (монета переворачивается от хода), а простой знак: он от хода не зависит (Алексей 2026-12-14)
+  // у блока класса не монета (монета переворачивается от хода), а два простых знака — класса и расы — веером
+  // в углу (Алексей 2026-12-14: одного размера, наклонены от угла, «веер поуже»). Нажатие — выбор плиток
   const mark = btn('ft-cls-mark', () => pickSheet(ctx, 'cls'));
-  mark.setAttribute('aria-label', 'Класс и раса. Нажмите — выбрать, что держать на «Бое»');
-  mark.append(icon('tab-char', 'ft-cls-ic'));
+  mark.setAttribute('aria-label', `${clsTitle(ctx)}. Нажмите — выбрать, что держать на «Бое»`);
+  const card = (/** @type {string} */ k, /** @type {string} */ svg) => { const c = el('span', `ft-fan is-${k}`); c.innerHTML = svg || raceGlyph(undefined); return c; };
+  mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])), card('race', raceGlyph(ctx.hero.build?.race)));
   field.append(mark, head, grid);
   /** @type {FieldItem[]} */
   const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), make: () => clsChip(ctx, a) }));
@@ -3922,12 +3926,8 @@ export function fitFields(side, f, ui) {
     fill(f.reaction, 1);
     if (f.cls) {
       fill(f.cls, need(f.cls));
-      // шапка блока класса в одну строку: не помещаются имя и запасы — остаются запасы (имя видно в шапке героя)
-      const h = /** @type {HTMLElement} */ (f.cls.field.querySelector('.ft-cls-h'));
+      // название «Класс и раса» видно всегда (Алексей 2026-12-14); запасы не влезли в строку — уходят строкой ниже
       f.cls.field.classList.remove('is-tight');
-      const res = /** @type {HTMLElement | null} */ (h.querySelector('.ft-cls-res'));
-      const t = /** @type {HTMLElement} */ (h.children[0]);
-      if (res?.childElementCount && res.offsetTop > t.offsetTop + 4) f.cls.field.classList.add('is-tight');
     }
     // не влезло: блок класса по ряду до одного, потом действие до двух рядов, потом до одного
     while (over() && f.cls && (f.cls.rows || 1) > 1) fill(f.cls, (f.cls.rows || 1) - 1);

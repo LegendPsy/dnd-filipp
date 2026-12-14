@@ -22,6 +22,8 @@ import { icon, lineIcon } from '../icons.js';
 import { resKind, resClass, costPips } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 import { evaluate } from '../../format/formula.js';
+import { raceGlyph } from '../race-signs.js';
+import { classGlyph } from '../class-signs.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
 const dd = (d) => dice(d);
@@ -233,6 +235,7 @@ function clsTitle(ctx) {
     return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}` : parts[0] || 'Умения';
 }
 function clsBlock(ctx, acts) {
+    var _a;
     const s = ctx.sheet;
     const slots = (s.slots || []).filter((x) => x.max > 0);
     const pools = [...new Set(acts.flatMap((a) => (a.pay || []).map((p) => p.res)).filter((id) => { var _a; return id && ((_a = s.res) === null || _a === void 0 ? void 0 : _a[id]); }))];
@@ -273,8 +276,9 @@ function clsBlock(ctx, acts) {
     head.append(res);
     const grid = el('div', 'ft-grid ft-cls-grid');
     const mark = btn('ft-cls-mark', () => pickSheet(ctx, 'cls'));
-    mark.setAttribute('aria-label', 'Класс и раса. Нажмите — выбрать, что держать на «Бое»');
-    mark.append(icon('tab-char', 'ft-cls-ic'));
+    mark.setAttribute('aria-label', `${clsTitle(ctx)}. Нажмите — выбрать, что держать на «Бое»`);
+    const card = (k, svg) => { const c = el('span', `ft-fan is-${k}`); c.innerHTML = svg || raceGlyph(undefined); return c; };
+    mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])), card('race', raceGlyph((_a = ctx.hero.build) === null || _a === void 0 ? void 0 : _a.race)));
     field.append(mark, head, grid);
     const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), make: () => clsChip(ctx, a) }));
     const p = pickedOf(ctx, 'cls', all);
@@ -3957,12 +3961,7 @@ export function fitFields(side, f, ui) {
         fill(f.reaction, 1);
         if (f.cls) {
             fill(f.cls, need(f.cls));
-            const h = (f.cls.field.querySelector('.ft-cls-h'));
             f.cls.field.classList.remove('is-tight');
-            const res = (h.querySelector('.ft-cls-res'));
-            const t = (h.children[0]);
-            if ((res === null || res === void 0 ? void 0 : res.childElementCount) && res.offsetTop > t.offsetTop + 4)
-                f.cls.field.classList.add('is-tight');
         }
         while (over() && f.cls && (f.cls.rows || 1) > 1)
             fill(f.cls, (f.cls.rows || 1) - 1);
