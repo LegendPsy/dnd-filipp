@@ -114,8 +114,9 @@ test('бой: «На меня наложили» Благословение и �
   // ничего не действует — строки «Действует» нет, вход в «На меня наложили» — своя кнопка внизу «Боя»
   assert.equal(await page.locator('.ft-now').count(), 0);
   await page.locator('.ft-onme').click();
-  await page.locator('.drawer .ft-input').first().fill('Жрец');
-  await page.locator('.drawer .ft-other', { hasText: 'Благословение' }).click();
+  await page.locator('.drawer .ft-bact[data-onme="bless"] .ft-bact-h').click();
+  await page.locator('.drawer .ft-onme-d .ft-input').fill('Жрец');
+  await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
   await page.locator('.drawer .ft-act', { hasText: 'Благословение' }).waitFor();
   const card = await page.locator('.drawer .ft-act', { hasText: 'Благословение' }).innerText();
   assert.match(card, /наложил Жрец/);
