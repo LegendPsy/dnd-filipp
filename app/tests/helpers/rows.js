@@ -2,7 +2,8 @@
 // где кнопки и поля стоят бок о бок, и сообщает те, у которых верх или низ разъехались больше чем на 1,5 точки.
 // Ряд — дети одного родителя (flex в строку или grid), которые не заходят друг на друга по ширине и по высоте
 // перекрываются хотя бы наполовину. Поверх наложенные детали (position: absolute/fixed) рядом не считаются.
-// Ещё ряд .ctl-row не должен вылезать за край экрана.
+// Ещё ряд .ctl-row не должен вылезать за край экрана. Где разная высота задумана (закладки-ленты: открытая длиннее),
+// у ряда атрибут data-row-free с причиной.
 
 /** @typedef {{ parent: string, kids: string[], dt: number, db: number }} BadRow */
 
@@ -20,6 +21,7 @@ export function scanRows() {
     const s = getComputedStyle(p);
     if (!/flex|grid/.test(s.display)) continue;
     if (/flex/.test(s.display) && /column/.test(s.flexDirection)) continue;
+    if (p.closest('[data-row-free]')) continue; // разная длина задумана (data-row-free: почему)
     const kids = [...p.children].filter((k) => k.matches(CTL) && vis(k) && !/absolute|fixed/.test(getComputedStyle(k).position));
     if (kids.length < 2) continue;
     const rs = kids.map((k) => ({ k, r: k.getBoundingClientRect() }));

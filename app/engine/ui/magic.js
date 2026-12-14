@@ -452,6 +452,7 @@ export function mountMagic(app, ctx, opt = {}) {
   gear.setAttribute('aria-label', 'Как разложить листы');
   gear.append(gearIcon());
   const tabs = el('nav', 'mg-tabs');
+  tabs.dataset.rowFree = 'открытая закладка-лента длиннее остальных (выбор Алексея 2026-12-14)';
   tabs.setAttribute('aria-label', 'Листы');
   panel.append(el('i', 'mg-spine'), body, tabs, gear);
   layer.append(dim, panel);
