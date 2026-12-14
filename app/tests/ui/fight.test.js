@@ -112,8 +112,8 @@ test('бой: ход, цели, атака заклинанием, меня ра
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   };
 
-  // Бой включается вторым нажатием на вкладку «Бой»: отдельной кнопки нет, кубик не бросается, сразу «Раунд 1 · ваш ход»
-  assert.equal(await page.locator('button:has-text("Начать бой")').count(), 0, 'кнопки «Начать бой» нет');
+  // Бой включается вторым нажатием на вкладку «Бой» (или «Начать бой» в шторке монеты хода, ниже); кубик не бросается, сразу «Раунд 1 · ваш ход»
+  assert.ok(!(await page.isVisible('button:has-text("Начать бой")')), 'на самом экране кнопки «Начать бой» нет');
   assert.equal(String(await page.textContent('.ft-round')), '');
   assert.equal(await page.textContent('.tab[data-tab="fight"] .tab-n'), 'Бой');
   await page.tap('.tab[data-tab="fight"]');
@@ -132,6 +132,15 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.ok(await page.evaluate(() => { const h = /** @type {HTMLElement} */ (document.querySelector('.ft-round')); return h.scrollWidth <= h.clientWidth + 1; }), '«Бой закончен · ↶ вернёт» целиком');
   assert.ok(await page.isVisible('.tab[data-tab="talk"]'), 'вне боя «Отыгрыш» вернулся');
   assert.equal(await page.locator('.tab[data-tab="fight"].is-war').count(), 0);
+  // вне боя монета хода открывает шторку с «Начать бой»: то же, что второе нажатие на вкладку
+  await page.tap('.ft-turn-coin');
+  await page.waitForSelector('.drawer-layer', { state: 'visible' });
+  await page.tap('.drawer button:has-text("Начать бой")');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  assert.match(String(await page.textContent('.ft-round')), /Раунд 1.*ваш ход/);
+  assert.ok(await page.locator('.tab[data-tab="fight"].is-war').count(), '«Начать бой» из шторки включил бой');
+  await page.tap('.tab[data-tab="fight"]');
+  assert.match(String(await page.textContent('.ft-round')), /Бой закончен/);
   await page.tap('.ft-undo'); // одно нажатие, как в листах Филиппа и Арадии
   assert.match(String(await page.textContent('.ft-round')), /Отменено: конец боя/);
   assert.ok(await page.locator('.ft-turn-coin.is-me').count(), 'снова ваш ход');
