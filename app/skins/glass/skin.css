@@ -158,7 +158,7 @@
 
 /* ── «Бой» ── */
 /* отмена и «?» — как в листах Филиппа и Арадии: латунное кольцо, золотая стрелка; нечего отменять — бледнеет */
-.skin-glass .ft-head .ft-undo, .skin-glass .hero-top .ft-undo, .skin-glass .ft-head .ft-help, .skin-glass .hero-top .ft-help { border-radius: 50%; background: rgba(233, 189, 108, .12); border: 1.5px solid #e9bd6c; box-shadow: 0 0 10px rgba(233, 189, 108, .3); color: #f6ce80 !important; }
+.skin-glass .ft-head .ft-undo, .skin-glass .hero-top .ft-undo, .skin-glass .ft-head .ft-help, .skin-glass .hero-top .ft-help, .skin-glass .hero-top .ft-gear { border-radius: 50%; background: rgba(233, 189, 108, .12); border: 1.5px solid #e9bd6c; box-shadow: 0 0 10px rgba(233, 189, 108, .3); color: #f6ce80 !important; }
 .skin-glass .ft-head .ft-help b, .skin-glass .hero-top .ft-help b { color: #f6ce80; font: 700 17px/1 var(--f-num); }
 .skin-glass .ft-head .ft-undo.is-quiet, .skin-glass .hero-top .ft-undo.is-quiet { opacity: .3; box-shadow: none; }
 .skin-glass .fight .ft-hp { background: none !important; box-shadow: none !important; }

@@ -1,6 +1,6 @@
 // Главная приложения: «Создать героя» → девять шагов → герой сохранён на телефоне и открыт листом (?h=<код>);
-// на главной он в списке героев; без выбора «Играю / Смотрю» лист сначала спрашивает; «Герои» в шапке листа ведёт на
-// главную и удаляет героя со второго нажатия. Сервер в проверке отключён.
+// на главной он в списке героев; без выбора «Играю / Смотрю» лист сначала спрашивает; шестерёнка «Настройки» на портрете
+// ведёт на главную («Выйти в начальное меню»), на главной герой удаляется со второго нажатия. Сервер в проверке отключён.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -72,26 +72,23 @@ test('главная: создать героя, он сохранён и отк
   await page.locator('.ask-go').click();
   assert.equal(await page.locator('.who-name').textContent(), 'Мирра');
 
-  // «Герои» → «На главную»
-  await page.locator('.head-menu').click();
-  await page.locator('.menu-go').click();
+  // шестерёнка «Настройки» на портрете → «Выйти в начальное меню»
+  await page.locator('.hero-top .ft-gear').click();
+  await page.locator('.drawer-title', { hasText: 'Настройки' }).waitFor();
+  await page.waitForTimeout(400); // шторка доехала: иначе Playwright сам прокручивает экран к кнопке
+  await page.screenshot({ path: join(OUT_DIR, 'home-settings.png') });
+  await page.locator('.set-home').click();
   await page.waitForURL((u) => !u.search);
   await waitReady(page);
   assert.equal(await page.locator('.home-hero').count(), 1);
 
-  // удаление только со второго нажатия
-  await page.locator('.home-hero').first().click();
-  await waitReady(page);
-  await page.locator('.who-name').waitFor();
-  await page.locator('.head-menu').click();
-  await page.waitForTimeout(400); // шторка доехала: иначе Playwright сам прокручивает экран к кнопке
-  await page.locator('.menu-del').click();
-  assert.match(await page.locator('.menu-del').textContent() || '', /ещё раз/);
+  // удаление на главной только со второго нажатия
+  await page.locator('.home-del').first().click();
+  assert.match(await page.locator('.home-del').first().textContent() || '', /Удалить\?/);
   await page.screenshot({ path: join(OUT_DIR, 'home-delete.png') });
-  assert.equal(await page.locator('.who-name').count(), 1, 'первое нажатие ничего не удаляет');
-  await page.locator('.menu-del').click();
-  await page.waitForURL((u) => !u.search);
-  await waitReady(page);
+  assert.equal(await page.locator('.home-hero').count(), 1, 'первое нажатие ничего не удаляет');
+  await page.locator('.home-del').first().click();
+  await page.locator('.home-hero').waitFor({ state: 'detached' });
   assert.equal(await page.locator('.home-hero').count(), 0);
   assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('app-hero:')).length), 0);
 

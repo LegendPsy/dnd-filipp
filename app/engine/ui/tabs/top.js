@@ -1,15 +1,16 @@
 // Шапка героя (Алексей 2026-12-13): одинаковая наверху каждой вкладки — «Персонаж», «Отыгрыш», «Бой», «Предметы»,
-// «Призванные», «Экипировка», «Партия». Портрет с кнопками по углам («?» слева сверху, отмена слева снизу, щит класса
-// доспеха справа снизу), имя со строкой «уровень · раса · класс» и хиты одной большой кнопкой: крупное сердце и полоса,
+// «Призванные», «Экипировка», «Партия». Портрет с кнопками по углам (шестерёнка «Настройки» слева сверху, «?» справа
+// сверху, отмена слева снизу, щит класса доспеха справа снизу — Алексей 2026-12-14), имя со строкой «уровень · раса · класс» и хиты одной большой кнопкой: крупное сердце и полоса,
 // нажатие на сердце или полосу открывает «Ранили · Вылечили · Временные». Шапка одна и та же на всех вкладках
 // (вкладка даёт только свою справку «?»); своё вкладка рисует ниже. В облике зверя на месте портрета зверь, хиты и класс доспеха его,
-// свой портрет медальоном справа сверху.
+// свой портрет маленьким медальоном рядом со своими хитами под полосой (угол портрета занят «?»).
 
 import { signed } from '../words.js';
 import { el, btn, say, heroPic, fitLabels } from './parts.js';
 import { undoBtn, hpSheet } from './fight.js';
 import { formNow } from '../form.js';
 import { acSheet } from './ac.js';
+import { gearIcon } from '../magic.js';
 
 /** Из чего сложен класс доспеха. @param {any} s */
 export function acWhy(s) {
@@ -28,21 +29,20 @@ export function heroTop(ctx, o = {}) {
   const top = el('div', 'hero-top ch-top');
   if (form) top.classList.add('is-form');
 
-  // портрет (в облике — зверь, свой портрет медальоном)
+  // портрет (в облике — зверь; свой портрет медальоном у своих хитов под полосой)
   let pic;
   if (form) {
     pic = el('div', `ch-pic ft-beast bst-${ctx.hero.state?.form?.id || ''}`);
     pic.append(el('span', 'ch-mono ft-beast-l', (form.n || '?').charAt(0).toUpperCase()));
-    const me = heroPic(ctx);
-    me.classList.add('ft-me');
-    me.append(el('span', 'ft-me-hp', `${s.hp.cur} из ${s.hp.max}`));
-    me.setAttribute('aria-label', `Свои хиты ${s.hp.cur} из ${s.hp.max}`);
-    pic.append(me);
   } else pic = heroPic(ctx);
   const help = btn('ft-ic ft-help', () => (o.help ? o.help() : topHelp(ctx)));
   help.setAttribute('aria-label', 'Справка');
   help.append(el('b', '', '?'));
-  pic.append(acTile(ctx, form), undoBtn(ctx), help);
+  // шестерёнка «Настройки» слева сверху (Алексей 2026-12-14): шторка настроек
+  const gear = btn('ft-ic ft-gear', () => settingsSheet(ctx));
+  gear.setAttribute('aria-label', 'Настройки');
+  gear.append(gearIcon());
+  pic.append(acTile(ctx, form), undoBtn(ctx), help, gear);
 
   const right = el('div', 'ch-right');
   const who = btn('ch-who who', () => ctx.grow());
@@ -52,8 +52,6 @@ export function heroTop(ctx, o = {}) {
   const sub = btn('ch-subb', () => ctx.grow());
   sub.append(whoLine(ctx));
   right.append(who, hpPlate(ctx, form), sub);
-  const more = ctx.headExtra?.();
-  if (more) right.append(more);
   top.append(pic, right);
   // имя целиком между портретом и сердцем, строка героя целиком под полосой: не влезают — чуть уменьшаются
   const heart = () => /** @type {HTMLElement | null} */ (right.querySelector('.hp-seal'))?.offsetWidth || 0;
@@ -94,7 +92,16 @@ function hpPlate(ctx, form) {
   bar.append(fill, hv);
   // подпись под полосой только когда есть что сказать: свои хиты в облике зверя, спасброски от смерти на нуле
   let hint = null;
-  if (hp.cur > 0) { if (form) hint = el('span', 'hp-hint', `свои ${s.hp.cur} / ${s.hp.max}`); }
+  if (hp.cur > 0) {
+    if (form) {
+      // свои хиты в облике: маленький медальон своего портрета и число (раньше медальон стоял на углу портрета)
+      hint = el('span', 'hp-hint is-me');
+      const me = heroPic(ctx);
+      me.classList.add('ft-me');
+      me.setAttribute('aria-hidden', 'true');
+      hint.append(me, `свои ${s.hp.cur} / ${s.hp.max}`);
+    }
+  }
   else {
     b.classList.add('is-zero');
     hint = el('span', 'hp-hint');
@@ -134,6 +141,22 @@ function whoLine(ctx) {
   return line;
 }
 
+/**
+ * Шторка «Настройки» (шестерёнка на портрете, Алексей 2026-12-14). Пока одна кнопка: «Выйти в начальное меню» —
+ * на главную, где «Создать героя» и список героев. Удалить героя можно там же, на главной.
+ * @param {any} ctx
+ */
+export function settingsSheet(ctx) {
+  ctx.drawer.show({
+    title: 'Настройки',
+    body: (/** @type {HTMLElement} */ box) => {
+      const out = btn('menu-go set-home', () => ctx.home());
+      out.textContent = 'Выйти в начальное меню';
+      box.append(out);
+    },
+  });
+}
+
 /** Общая справка шапки: что где на портрете. @param {any} ctx */
 function topHelp(ctx) {
   ctx.drawer.show({
@@ -142,6 +165,7 @@ function topHelp(ctx) {
       say(box, 'Шапка одинаковая на каждой вкладке.');
       say(box, 'Сердце с полосой — ваши хиты. Нажмите на сердце или на полосу, чтобы записать урон, лечение или временные хиты. Лист сам проверит концентрацию и спасброски от смерти.');
       say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
+      say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там выход в начальное меню.');
       say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
       say(box, `Имя открывает «Уровень»: там растёт герой (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}).`);
     },

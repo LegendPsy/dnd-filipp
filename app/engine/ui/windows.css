@@ -546,3 +546,19 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ctl-row > * { margin-top: 0 !important; margin-bottom: 0 !important; }
 .ctl-row.ctl-row > :is(input, select, textarea, .ctl-grow) { flex: 1 1 0; min-width: 0; width: 0; }
 .ctl-row.ctl-row > :is(button, a) { flex: none; width: auto; }
+
+/* ── Углы портрета (Алексей 2026-12-14): шестерёнка «Настройки» слева сверху, «?» справа сверху; щит КД на треть меньше,
+   подпись «Класс доспеха» на маленьком щите не читается — щит узнаётся формой, нажатие объясняет (окно «Класс доспеха»).
+   Свой портрет в облике зверя — маленьким медальоном у своих хитов под полосой. ── */
+.hero-top .ft-help { left: auto; right: -8px; }
+.hero-top .ft-gear { position: absolute; left: -8px; top: -6px; width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; z-index: 2; border-radius: 50%; display: grid; place-items: center; }
+.hero-top .ft-gear svg { width: 20px; height: 20px; display: block; }
+.hero-top .ch-pic .vit-ac { width: clamp(30px, 8.2vw, 33px); right: -4px; bottom: -4px; padding: 10% 0 18% !important; }
+.hero-top .ch-pic .vit-ac .tile-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hero-top .ch-pic .vit-ac .tile-v b { font-size: clamp(14px, 4vw, 16px); }
+.hero-top .vit-hp .hp-hint.is-me { display: flex; align-items: center; gap: 5px; }
+.hero-top .hp-hint .ft-me { position: static; flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; border-radius: 50%; overflow: hidden; }
+.hero-top .hp-hint .ft-me .ch-face { border-radius: 50%; }
+.hero-top .hp-hint .ft-me .ch-mono { font-size: 11px; margin: 0; }
+.sheet-head .head-gear { display: grid; place-items: center; padding: 6px; width: 36px; height: 36px; }
+.sheet-head .head-gear svg { width: 20px; height: 20px; }
