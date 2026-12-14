@@ -13,8 +13,8 @@ import { spellTexts } from '../../texts/ru/spells/index.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 export const LAYOUTS = [
     { id: 'cost', n: 'По цене хода', s: 'Листы «Действием», «Бонусным действием», «Реакцией», «Свободно» (там же особенности), «Вне боя», потом предметы и книга. Удобно в бою: сразу видно, на что хватит хода.' },
-    { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид со своего листа. Закладки у всех героев одинаковые.' },
-    { id: 'dense', n: 'Плотно', s: 'Те же виды подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
+    { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид своим разделом. Ленты внизу у всех героев одинаковые.' },
+    { id: 'dense', n: 'Плотно', s: 'Все виды одним разделом подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
 ];
 const LAYOUT_KEY = 'magic-layout';
 export function gearIcon() {
@@ -408,7 +408,9 @@ export function mountMagic(app, ctx, opt = {}) {
     const panel = el('aside', 'mg');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Умения и магия');
-    const body = el('div', 'mg-body');
+    const view = el('div', 'mg-view');
+    const track = el('div', 'mg-track');
+    view.append(track);
     const layoutOf = () => { const v = kv.getItem(LAYOUT_KEY); return LAYOUTS.some((x) => x.id === v) ? (v) : 'cost'; };
     const gear = btn('mg-gear', () => ctx.drawer.show({
         title: 'Как разложить листы', sub: 'можно поменять в любой момент',
@@ -419,7 +421,7 @@ export function mountMagic(app, ctx, opt = {}) {
                     kv.setItem(LAYOUT_KEY, l.id);
                     ctx.drawer.hide();
                     build();
-                    go(Math.max(0, pages.findIndex((p) => p.key === kv.getItem(pinKey()))), false);
+                    start();
                 });
                 b.dataset.layout = l.id;
                 b.append(el('b', '', l.n), el('span', '', l.s));
@@ -432,13 +434,15 @@ export function mountMagic(app, ctx, opt = {}) {
     gear.append(gearIcon());
     const tabs = el('nav', 'mg-tabs');
     tabs.dataset.rowFree = 'открытая закладка-лента длиннее остальных (выбор Алексея 2026-12-14)';
-    tabs.setAttribute('aria-label', 'Листы');
-    panel.append(el('i', 'mg-spine'), body, tabs, gear);
+    tabs.setAttribute('aria-label', 'Разделы');
+    panel.append(el('i', 'mg-spine'), view, tabs, gear);
     layer.append(dim, panel);
     app.append(layer);
-    const pinKey = () => `magic-pin:${ctx.hero.id || 'hero'}`;
+    const hid = () => ctx.hero.id || 'hero';
+    const pinKey = () => `magic-pin:${hid()}`;
+    const pagePinKey = (sec) => `magic-pin-page:${hid()}:${sec}`;
     let open = false;
-    let pages = [];
+    let secs = [];
     let cur = 0;
     const close = () => {
         if (!open)
@@ -455,9 +459,7 @@ export function mountMagic(app, ctx, opt = {}) {
         peeked = true;
         layer.hidden = false;
         build();
-        const pin = kv.getItem(pinKey());
-        const at = pin ? pages.findIndex((p) => p.key === pin) : -1;
-        go(at < 0 ? 0 : at, false);
+        start();
     };
     const unprep = () => {
         if (!peeked || open)
@@ -476,229 +478,292 @@ export function mountMagic(app, ctx, opt = {}) {
         layer.hidden = false;
         open = true;
         build();
-        const pin = kv.getItem(pinKey());
-        const at = pin ? pages.findIndex((p) => p.key === pin) : -1;
-        go(at < 0 ? 0 : at, false);
-        (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => { var _a; if (open) {
-            const k = (_a = pages[cur]) === null || _a === void 0 ? void 0 : _a.key;
-            build();
-            go(Math.max(0, pages.findIndex((p) => p.key === k)), false);
-        } });
+        start();
+        (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => { if (open)
+            keep(); });
         requestAnimationFrame(() => requestAnimationFrame(() => { if (open)
             layer.classList.add('is-open'); }));
     };
     dim.addEventListener('click', close);
     addEventListener('resize', () => { if (open)
-        build(); });
-    let aim = -1;
-    let aimT;
-    const land = () => { aim = -1; clearTimeout(aimT); };
-    const sync = () => {
-        const i = Math.round(body.scrollTop / Math.max(1, body.clientHeight));
-        if (i !== cur) {
-            cur = i;
+        keep(); });
+    function start() {
+        const pin = (kv.getItem(pinKey()) || '').split(':')[0];
+        const at = secs.findIndex((s) => s.key === pin);
+        goSec(at < 0 ? 0 : at, false);
+    }
+    function keep() {
+        var _a, _b, _c;
+        const k = (_a = secs[cur]) === null || _a === void 0 ? void 0 : _a.key;
+        const a = (_c = (_b = secs[cur]) === null || _b === void 0 ? void 0 : _b.pages[secs[cur].cur]) === null || _c === void 0 ? void 0 : _c.anchor;
+        build();
+        const i = Math.max(0, secs.findIndex((s) => s.key === k));
+        goSec(i, false, a);
+    }
+    const pageOf = (s, anchor) => (anchor ? s.pages.findIndex((p) => p.anchor === anchor || p.tags.includes(anchor)) : -1);
+    function goSec(i, smooth = true, anchor) {
+        cur = Math.max(0, Math.min(secs.length - 1, i));
+        track.classList.toggle('is-still', !smooth);
+        track.style.transform = `translateX(${-cur * 100}%)`;
+        const s = secs[cur];
+        if (s) {
+            let at = pageOf(s, anchor);
+            if (at < 0)
+                at = pageOf(s, kv.getItem(pagePinKey(s.key)));
+            goPage(s, at < 0 ? 0 : at, false);
+        }
+        if (!smooth)
+            requestAnimationFrame(() => track.classList.remove('is-still'));
+        mark();
+    }
+    function goPage(s, i, smooth = true) {
+        s.cur = Math.max(0, Math.min(s.pages.length - 1, i));
+        const top = s.cur * s.body.clientHeight;
+        land(s);
+        if (smooth && Math.abs(s.body.scrollTop - top) >= 2) {
+            s.aim = s.cur;
+            s.aimT = setTimeout(() => { land(s); sync(s); }, 900);
+        }
+        s.body.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
+        mark();
+    }
+    const land = (s) => { s.aim = -1; clearTimeout(s.aimT); };
+    const sync = (s) => {
+        const i = Math.round(s.body.scrollTop / Math.max(1, s.body.clientHeight));
+        if (i !== s.cur) {
+            s.cur = i;
             mark();
         }
     };
-    body.addEventListener('scroll', () => {
-        if (aim >= 0) {
-            if (Math.abs(body.scrollTop - aim * body.clientHeight) < 2)
-                land();
-            return;
-        }
-        sync();
-    }, { passive: true });
-    body.addEventListener('scrollend', () => { if (aim >= 0) {
-        land();
-        sync();
-    } });
-    body.addEventListener('pointerdown', land, { passive: true });
-    function go(i, smooth = true) {
-        cur = Math.max(0, Math.min(pages.length - 1, i));
-        const top = cur * body.clientHeight;
-        land();
-        if (smooth && Math.abs(body.scrollTop - top) >= 2) {
-            aim = cur;
-            aimT = setTimeout(() => { land(); sync(); }, 900);
-        }
-        body.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
-        mark();
-    }
     function mark() {
-        const pin = kv.getItem(pinKey());
+        const pin = (kv.getItem(pinKey()) || '').split(':')[0];
         tabs.querySelectorAll('.mg-tab').forEach((t, i) => {
             var _a;
             t.classList.toggle('is-on', i === cur);
-            t.classList.toggle('is-pin', ((_a = pages[i]) === null || _a === void 0 ? void 0 : _a.key) === pin);
+            t.classList.toggle('is-pin', ((_a = secs[i]) === null || _a === void 0 ? void 0 : _a.key) === pin);
         });
+        for (const s of secs) {
+            if (!s.rtabs)
+                continue;
+            const pp = kv.getItem(pagePinKey(s.key));
+            s.rtabs.querySelectorAll('.mg-rt').forEach((t, i) => {
+                var _a;
+                t.classList.toggle('is-on', i === s.cur);
+                t.classList.toggle('is-pin', !!pp && ((_a = s.pages[i]) === null || _a === void 0 ? void 0 : _a.anchor) === pp);
+            });
+        }
+        secs.forEach((s, i) => s.el.toggleAttribute('inert', i !== cur));
     }
-    function build() {
+    function sections() {
         const m = magicOf(ctx);
         const lay = opt.variant || layoutOf();
-        const secs = lay === 'cost' ? byCost(ctx, m) : byKind(ctx, m);
-        const dense = lay === 'dense';
-        if (m.form && secs[0]) {
-            const back = m.form.poly ? 'Свои умения и заклинания вернутся вместе с твоим обликом.' : m.form.cast ? '' : 'Заклинания вернутся вместе с твоим обликом.';
-            secs[0].note = [`В облике: ${m.form.n}.`, back, secs[0].note || ''].filter(Boolean).join(' ');
-        }
         panel.dataset.layout = lay;
-        body.replaceChildren();
-        const made = [];
-        if (!secs.length) {
-            const p = el('div', 'mg-page');
-            p.append(el('h2', 'mg-title', 'Умения и магия'), el('p', 'mg-note', 'У героя пока нет заклинаний и умений с кнопкой. Они появятся здесь сами, когда герой их получит.'));
-            body.append(p);
-            made.push({ key: 'none', tab: '', el: p, parts: [] });
+        let list = lay === 'cost' ? byCost(ctx, m) : byKind(ctx, m);
+        if (m.form && list[0]) {
+            const back = m.form.poly ? 'Свои умения и заклинания вернутся вместе с твоим обликом.' : m.form.cast ? '' : 'Заклинания вернутся вместе с твоим обликом.';
+            list[0].note = [`В облике: ${m.form.n}.`, back, list[0].note || ''].filter(Boolean).join(' ');
         }
-        for (const sec of secs) {
-            let part = 0;
-            let lvls = [];
-            let names = new Map();
-            const label = () => {
-                var _a, _b;
-                const pg = made[made.length - 1];
-                let t = sec.tab;
-                if (sec.kind === 'spells' && lvls.length)
-                    t = lvls.length > 1 ? `${lvls[0] === 'Заговоры' ? '0' : lvls[0]}–${lvls[lvls.length - 1]}` : lvls[0];
-                if (sec.kind === 'book' && lvls.length) {
-                    const one = names.get(lvls[0]) || [];
-                    t = lvls.length > 1 ? `Книга ${lvls[0]}–${lvls[lvls.length - 1]}` : `${lvls[0]} ${((_a = one[0]) === null || _a === void 0 ? void 0 : _a[0]) || ''}–${((_b = one[one.length - 1]) === null || _b === void 0 ? void 0 : _b[0]) || ''}`;
+        if (lay === 'dense' && list.length) {
+            const groups = [];
+            list.forEach((sec, si) => sec.groups.forEach((g, gi) => {
+                if (gi) {
+                    groups.push(g);
+                    return;
                 }
-                pg.parts[pg.parts.length - 1] = t;
-                pg.tab = pg.parts[0];
-            };
-            const title = () => {
-                const h = el('div', 'mg-ph');
-                h.append(el('h2', 'mg-title', sec.title + (part ? ' · дальше' : '')));
-                return h;
-            };
-            const newPage = (share = false) => {
-                lvls = [];
-                names = new Map();
-                const lastPg = made[made.length - 1];
-                if (share && lastPg && lastPg.key !== 'none') {
-                    const h = title();
-                    h.classList.add('is-next');
-                    const note = !part && sec.note ? el('p', 'mg-note', sec.note) : null;
-                    lastPg.el.append(h);
-                    if (note)
-                        lastPg.el.append(note);
-                    if (used(lastPg.el) <= lastPg.el.clientHeight - 60) {
-                        lastPg.parts.push(sec.tab);
-                        part++;
-                        return lastPg.el;
-                    }
-                    h.remove();
-                    note === null || note === void 0 ? void 0 : note.remove();
-                }
-                const p = el('div', 'mg-page');
-                p.dataset.kind = sec.kind;
-                p.append(title());
-                if (!part && sec.note)
-                    p.append(el('p', 'mg-note', sec.note));
-                body.append(p);
-                made.push({ key: `${sec.key}:${part}`, tab: sec.tab, el: p, parts: [sec.tab] });
-                part++;
-                return p;
-            };
-            let page = newPage(dense);
-            const over = () => page.scrollHeight > page.clientHeight + 1;
-            for (const g of sec.groups) {
-                const mk = (cont) => {
-                    const box = el('div', 'mg-group');
-                    if (g.head) {
-                        const hd = g.head();
-                        if (cont)
-                            hd.classList.add('is-cont');
-                        box.append(hd);
-                    }
-                    const grid = el('div', `mg-grid ${g.grid}`);
-                    box.append(grid);
-                    page.append(box);
-                    if (g.tab && !lvls.includes(g.tab))
-                        lvls.push(g.tab);
-                    return { box, grid };
-                };
-                let { box, grid } = mk(false);
-                for (const t of g.tiles) {
-                    grid.append(t);
-                    const nm = () => { if (g.tab)
-                        names.set(g.tab, [...(names.get(g.tab) || []), t.textContent || '']); };
-                    if (!over()) {
-                        nm();
-                        continue;
-                    }
-                    t.remove();
-                    const started = grid.children.length > 0;
-                    if (!started) {
-                        box.remove();
-                        if (g.tab)
-                            lvls = lvls.filter((x) => x !== g.tab);
-                    }
-                    label();
-                    page = newPage();
-                    ({ box, grid } = mk(started));
-                    grid.append(t);
-                    nm();
-                }
+                groups.push({ ...g, head: () => {
+                        const w = el('div', 'mg-kindh');
+                        const h = el('div', 'mg-ph' + (si ? ' is-next' : ''));
+                        h.append(el('h2', 'mg-title', sec.title));
+                        w.append(h);
+                        if (sec.note)
+                            w.append(el('p', 'mg-note', sec.note));
+                        if (g.head)
+                            w.append(g.head());
+                        return w;
+                    } });
+            }));
+            list = [{ key: 'all', title: '', tab: 'Всё', kind: 'all', groups }];
+        }
+        return list;
+    }
+    function build() {
+        const list = sections();
+        track.replaceChildren();
+        secs = [];
+        if (!list.length) {
+            const s = newSec({ key: 'none', title: 'Умения и магия', tab: '', kind: 'none', groups: [] });
+            const p = s.pages[0].el;
+            p.append(el('p', 'mg-note', 'У героя пока нет заклинаний и умений с кнопкой. Они появятся здесь сами, когда герой их получит.'));
+        }
+        for (const sec of list) {
+            let s = newSec(sec);
+            if (s.pages.length > 1) {
+                secs.pop();
+                s.el.remove();
+                s = newSec(sec, true);
             }
-            label();
         }
-        pages = made;
         tabs.replaceChildren();
-        const withTabs = pages.length >= (dense ? 2 : 3);
-        panel.classList.toggle('has-tabs', withTabs);
-        if (withTabs) {
-            const sk = (p) => p.key.split(':')[0];
-            const many = new Map();
-            for (const p of pages)
-                many.set(sk(p), (many.get(sk(p)) || 0) + 1);
-            pages.forEach((p, i) => {
-                var _a;
+        panel.classList.toggle('has-tabs', secs.length > 1);
+        if (secs.length > 1) {
+            secs.forEach((s, i) => {
                 const t = btn('mg-tab', () => {
                     if (i !== cur) {
-                        go(i);
+                        goSec(i);
                         return;
                     }
-                    if (kv.getItem(pinKey()) === p.key)
+                    if ((kv.getItem(pinKey()) || '').split(':')[0] === s.key)
                         kv.removeItem(pinKey());
                     else
-                        kv.setItem(pinKey(), p.key);
+                        kv.setItem(pinKey(), s.key);
                     mark();
                 });
-                t.dataset.page = p.key;
-                const k = sk(p);
-                t.dataset.ic = k;
-                const name = ((_a = (p.el.querySelector('.mg-title'))) === null || _a === void 0 ? void 0 : _a.textContent) || p.tab;
-                t.setAttribute('aria-label', `${name}, лист ${i + 1}`);
-                t.title = name;
-                let sub = '';
-                if (k === 'book' || k === 'spells')
-                    sub = p.tab.replace(/^Книга\s*/, '').split(' ')[0].replace('Заговоры', '0');
-                else if ((many.get(k) || 0) > 1)
-                    sub = String(Number(p.key.split(':')[1] || 0) + 1);
+                t.dataset.page = s.key;
+                t.dataset.ic = s.key;
+                t.setAttribute('aria-label', s.title);
+                t.title = s.title;
                 const face = el('span', 'mg-tab-f');
-                face.append(tabIcon(k));
+                face.append(tabIcon(s.key));
                 t.append(face);
-                if (sub)
-                    t.append(el('b', 'mg-tab-n', sub));
                 tabs.append(t);
             });
         }
-        mark();
     }
-    function used(p) {
-        const last = (p.lastElementChild);
-        if (!last)
-            return 0;
-        return last.getBoundingClientRect().bottom - p.getBoundingClientRect().top + parseFloat(getComputedStyle(p).paddingBottom);
+    function newSec(sec, withR = false) {
+        const box = el('section', 'mg-sec');
+        box.dataset.sec = sec.key;
+        const body = el('div', 'mg-body');
+        box.append(body);
+        const rtabs = withR ? el('nav', 'mg-rtabs') : null;
+        if (rtabs) {
+            rtabs.setAttribute('aria-label', 'Листы раздела');
+            box.append(rtabs);
+            box.classList.add('has-r');
+        }
+        track.append(box);
+        const s = { key: sec.key, title: sec.title || 'Умения и магия', el: box, body, rtabs, pages: [], cur: 0, aim: -1 };
+        secs.push(s);
+        const newPage = () => {
+            const p = el('div', 'mg-page');
+            p.dataset.kind = sec.kind;
+            const n = s.pages.length;
+            if (sec.title) {
+                const h = el('div', 'mg-ph');
+                h.append(el('h2', 'mg-title', sec.title + (n ? ' · дальше' : '')));
+                p.append(h);
+            }
+            else
+                p.classList.add('is-bare');
+            if (!n && sec.note)
+                p.append(el('p', 'mg-note', sec.note));
+            body.append(p);
+            const pg = { el: p, tags: [], anchor: '' };
+            s.pages.push(pg);
+            return pg;
+        };
+        let page = newPage();
+        const over = () => page.el.scrollHeight > page.el.clientHeight + 1;
+        const mk = (g, cont) => {
+            const gb = el('div', 'mg-group');
+            if (g.head) {
+                const hd = g.head();
+                if (cont)
+                    hd.classList.add('is-cont');
+                gb.append(hd);
+            }
+            const grid = el('div', `mg-grid ${g.grid}`);
+            gb.append(grid);
+            page.el.append(gb);
+            return { gb, grid };
+        };
+        const tagOn = (pg, tag) => { if (tag && !pg.tags.includes(tag))
+            pg.tags.push(tag); };
+        sec.groups.forEach((g, gi) => {
+            const tag = g.tab || `#${gi}`;
+            let { gb, grid } = mk(g, false);
+            grid.append(...g.tiles);
+            if (!over()) {
+                tagOn(page, tag);
+                return;
+            }
+            if (page.el.querySelectorAll('.mg-group').length > 1) {
+                gb.remove();
+                page = newPage();
+                page.el.append(gb);
+                if (!over()) {
+                    tagOn(page, tag);
+                    return;
+                }
+            }
+            grid.replaceChildren();
+            const parts = [page];
+            for (const t of g.tiles) {
+                grid.append(t);
+                if (!over() || grid.children.length === 1)
+                    continue;
+                t.remove();
+                page = newPage();
+                parts.push(page);
+                ({ gb, grid } = mk(g, true));
+                grid.append(t);
+            }
+            parts.forEach((pg, k) => {
+                tagOn(pg, tag);
+                if (parts.length > 1)
+                    pg.part = { tag, k: k + 1, n: parts.length };
+            });
+        });
+        for (const pg of s.pages)
+            pg.anchor = pg.part && pg.tags[0] === pg.part.tag ? `${pg.part.tag}@${pg.part.k}` : (pg.tags[0] || '');
+        s.pages.forEach((pg, i) => { if (!pg.anchor)
+            pg.anchor = `@${i}`; });
+        body.addEventListener('scroll', () => {
+            if (s.aim >= 0) {
+                if (Math.abs(body.scrollTop - s.aim * body.clientHeight) < 2)
+                    land(s);
+                return;
+            }
+            sync(s);
+        }, { passive: true });
+        body.addEventListener('scrollend', () => { if (s.aim >= 0) {
+            land(s);
+            sync(s);
+        } });
+        body.addEventListener('pointerdown', () => land(s), { passive: true });
+        if (rtabs)
+            s.pages.forEach((pg, i) => rtabs.append(rtab(s, pg, i)));
+        return s;
+    }
+    function rtab(s, pg, i) {
+        const circles = pg.tags.filter((t) => !t.startsWith('#')).map((t) => (t === 'Заговоры' ? 'Заг' : t));
+        const label = circles.length ? (circles.length > 1 ? `${circles[0]}–${circles[circles.length - 1]}` : circles[0]) : String(i + 1);
+        const part = pg.part && circles.length ? `${pg.part.k}/${pg.part.n}` : '';
+        const t = btn('mg-rt', () => {
+            if (i !== s.cur) {
+                goPage(s, i);
+                return;
+            }
+            const k = pagePinKey(s.key);
+            if (kv.getItem(k) === pg.anchor)
+                kv.removeItem(k);
+            else
+                kv.setItem(k, pg.anchor);
+            mark();
+        });
+        t.dataset.anchor = pg.anchor;
+        t.setAttribute('aria-label', `${circles.length ? (circles.length > 1 ? `круги ${label}` : label === 'Заг' ? 'заговоры' : `${label} круг`) : `лист ${label}`}${part ? `, часть ${part}` : ''}`);
+        const words = el('b', 'mg-rt-t');
+        const ends = circles.length > 1 ? [circles[0], '–', circles[circles.length - 1]] : [label];
+        for (const w of ends)
+            words.append(el('span', w === '–' ? 'mg-rt-d' : '', w));
+        t.append(words);
+        if (part)
+            t.append(el('small', 'mg-rt-p', part));
+        return t;
     }
     return {
         open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep,
-        refresh() { var _a; if (open) {
-            const k = (_a = pages[cur]) === null || _a === void 0 ? void 0 : _a.key;
-            build();
-            go(Math.max(0, pages.findIndex((p) => p.key === k)), false);
-        } },
+        refresh() { if (open)
+            keep(); },
     };
 }
