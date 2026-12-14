@@ -2,7 +2,8 @@
 // Подсказки правил по нажатию (идея 2 из сравнения с Foundry, 2026-12-12).
 // tipSheet — шторка с правилом целиком; tipLink — слово с тонким подчёркиванием, нажатие открывает шторку;
 // tipRow — строка «Правило: …» внизу любой шторки. Тексты: texts/ru/rules.js, состояния — features/conditions.js.
-// Шторка правила не теряет то, что было открыто: «Назад» возвращает прошлую шторку (spec.back).
+// Шторка правила открывается поверх (drawer.push): то, что было открыто, откладывается как есть,
+// и «Назад» возвращает ровно туда, где нажали (раскрытая строка, выпавший кубик, прокрутка).
 
 import { CONDITIONS } from '../format/dict.js';
 import { ruleTips } from '../../texts/ru/rules.js';
@@ -18,45 +19,38 @@ export function tipOf(key) {
 }
 
 /**
- * Шторка правила. back — что открыть по «Назад» (прошлая шторка), если подсказку открыли из неё.
- * @param {any} ctx @param {string} key @param {() => void} [back]
+ * Шторка правила. Открыта из другой шторки — ложится поверх неё, и внизу появляется «Назад».
+ * @param {any} ctx @param {string} key
  */
-export function tipSheet(ctx, key, back) {
+export function tipSheet(ctx, key) {
   const t = tipOf(key);
   if (!t) return;
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: t.n, sub: 'правило',
-    body: (/** @type {HTMLElement} */ box) => {
-      sayMarked(box, t.f);
-      if (back) {
-        const b = btn('go go-2', back);
-        b.textContent = 'Назад';
-        box.append(b);
-      }
-    },
+    body: (/** @type {HTMLElement} */ box) => sayMarked(box, t.f),
   });
 }
 
 /**
  * Слово-подсказка внутри текста: нажатие открывает правило.
- * @param {any} ctx @param {string} key @param {string} [label] @param {() => void} [back]
+ * @param {any} ctx @param {string} key @param {string} [label]
  */
-export function tipLink(ctx, key, label, back) {
+export function tipLink(ctx, key, label) {
   const t = tipOf(key);
-  const b = btn('tip-link', () => tipSheet(ctx, key, back));
+  const b = btn('tip-link', () => tipSheet(ctx, key));
   b.textContent = label ?? t?.n ?? key;
   return b;
 }
 
 /**
  * Строка внизу шторки: «Правило: Концентрация · Временные хиты» — каждое слово открывает своё правило.
- * @param {any} ctx @param {HTMLElement} box @param {string[]} keys @param {() => void} [back]
+ * @param {any} ctx @param {HTMLElement} box @param {string[]} keys
  */
-export function tipRow(ctx, box, keys, back) {
+export function tipRow(ctx, box, keys) {
   const known = keys.filter((k) => tipOf(k));
   if (!known.length) return;
   const row = el('p', 'tip-row');
   row.append(el('span', 'tip-row-l', known.length > 1 ? 'Правила:' : 'Правило:'));
-  for (const k of known) row.append(' ', tipLink(ctx, k, undefined, back));
+  for (const k of known) row.append(' ', tipLink(ctx, k));
   box.append(row);
 }

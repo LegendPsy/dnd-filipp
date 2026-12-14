@@ -79,6 +79,8 @@ test('разметка: состояние по нажатию, «Назад», 
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Очарованный');
   await page.locator('.drawer-body .go', { hasText: 'Назад' }).click();
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Огненный снаряд');
+  // вернулась та же страница, а не собранная заново: дописанный текст на месте
+  assert.equal(await body.locator('.mk-end .mk-end-h').last().textContent(), 'Когда кончается');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
