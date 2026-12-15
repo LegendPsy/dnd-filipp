@@ -229,12 +229,21 @@ export class Ctx {
         e.ok = false;
       }
     } else {
-      const r = rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
+      // Знамение на свой бросок: число выбрано заранее и встаёт вместо к20 (преимущество и помеха уже не важны)
+      const fate = info.fate ? (this.st.act || []).find((/** @type {any} */ a) => a.id === 'portent-self' && a.opts?.v !== undefined) : undefined;
+      const r = fate ? { dice: [fate.opts.v] } : rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
       // прибавки костями (Благословение +к4, Порча −к4) бросаются сразу после к20 и входят в бонус броска
       const plus = this.plusDice(info.dice);
       const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
-      e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+      e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate ? 0 : adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+      if (fate) e.fate = true;
       if (plus.length) e.plus = plus;
+      // Везунчик, включённый до броска: ещё один к20, из всех берётся наибольший (и при помехе — правило Везунчика)
+      if (info.luck && !fate) {
+        e.dice.push({ d: 20, v: rollDie(20, this.src) });
+        e.adv = 1;
+        e.luck = true;
+      }
       d20Total(e);
     }
     // что бросали — для истории бросков: характеристика и навык
@@ -276,7 +285,7 @@ export class Ctx {
     /** @type {Set<string>} */
     const keys = new Set();
     if (info) {
-      for (const k of info.keys) keys.add(`adv.${k}`).add(`dis.${k}`).add(`noadv.${k}`).add(`roll.min.${k}`);
+      for (const k of info.keys) keys.add(`adv.${k}`).add(`dis.${k}`).add(`noadv.${k}`).add(`roll.min.${k}`).add(`luck.${k}`).add(`fate.${k}`);
       for (const k of info.plus || []) keys.add(k);
     }
     const gone = (st.act || []).filter((/** @type {any} */ a) => {

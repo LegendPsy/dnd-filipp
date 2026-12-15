@@ -167,12 +167,20 @@ export class Ctx {
             }
         }
         else {
-            const r = rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
+            const fate = info.fate ? (this.st.act || []).find((a) => { var _a; return a.id === 'portent-self' && ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.v) !== undefined; }) : undefined;
+            const r = fate ? { dice: [fate.opts.v] } : rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
             const plus = this.plusDice(info.dice);
             const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
-            e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+            e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate ? 0 : adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+            if (fate)
+                e.fate = true;
             if (plus.length)
                 e.plus = plus;
+            if (info.luck && !fate) {
+                e.dice.push({ d: 20, v: rollDie(20, this.src) });
+                e.adv = 1;
+                e.luck = true;
+            }
             d20Total(e);
         }
         const ab = (_d = q.ab) !== null && _d !== void 0 ? _d : (q.kind === 'skill' ? (_e = D.SKILLS[q.skill || '']) === null || _e === void 0 ? void 0 : _e.ab : (_f = q.attack) === null || _f === void 0 ? void 0 : _f.ab);
@@ -204,7 +212,7 @@ export class Ctx {
         const keys = new Set();
         if (info) {
             for (const k of info.keys)
-                keys.add(`adv.${k}`).add(`dis.${k}`).add(`noadv.${k}`).add(`roll.min.${k}`);
+                keys.add(`adv.${k}`).add(`dis.${k}`).add(`noadv.${k}`).add(`roll.min.${k}`).add(`luck.${k}`).add(`fate.${k}`);
             for (const k of info.plus || [])
                 keys.add(k);
         }

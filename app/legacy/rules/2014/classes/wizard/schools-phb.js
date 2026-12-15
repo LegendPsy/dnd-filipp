@@ -55,6 +55,7 @@ export const schoolOfDivination = {
             acts: [
                 { id: 'portent-roll', n: 'Бросить знамения', cost: 'free', when: 'rest-long', hook: 'portent', note: 'после продолжительного отдыха; прежние числа пропадают' },
                 { id: 'portent', n: 'Знамение', cost: 'free', when: 'other-roll', hook: 'portent', note: 'до броска, раз в ход; бросок атаки, спасбросок или проверка — свои или видимого существа' },
+                { id: 'portent-self', n: 'Знамение', cost: 'free', hook: 'portent', eff: { dur: 'inst', mods: [{ k: 'fate.d20' }] }, note: 'до своего броска: к20 следующей атаки, проверки или спасброска заменяется выбранным числом знамения' },
             ],
         },
         { id: 'expert-divination', n: 'Эксперт прорицания', en: 'Expert Divination', note: 'после прорицания 2+ круга ячейкой вернуть потраченную ячейку ниже его круга, не выше 5 (slot.set)' },

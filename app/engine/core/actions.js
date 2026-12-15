@@ -263,6 +263,7 @@ export const HOOK_RUN = {
       const r = c.sheet().res.portent;
       if (!r) c.no('none', 'У героя нет знамений');
       if (a.id === 'portent-roll') return;
+      if (a.id === 'portent-self' && (c.st.act || []).some((/** @type {any} */ x) => x.id === 'portent-self')) c.no('once', 'Знамение уже ждёт вашего броска. Сначала бросьте или отмените его');
       const have = c.st.dice?.portent || [];
       if (!have.length) c.no('empty', 'Знамений нет: они появятся после продолжительного отдыха', { go: 'rest.long' });
       if (!have.includes(opts.v)) c.no('need', 'Какое знамение взять?', { need: { field: 'v', n: 'Число знамения', from: [...new Set(have)] } });
@@ -285,6 +286,8 @@ export const HOOK_RUN = {
         have.splice(have.indexOf(opts.v), 1);
         st.dice = { ...st.dice, portent: have };
         c.out.v = opts.v;
+        // своё знамение: число ждёт следующего своего к20 (эффект «до броска» уже добавлен)
+        if (a.id === 'portent-self') st.act = (st.act || []).map((/** @type {any} */ x) => (x.id === 'portent-self' ? { ...x, opts: { ...(x.opts || {}), v: opts.v } } : x));
       }
       c.dirty();
     },

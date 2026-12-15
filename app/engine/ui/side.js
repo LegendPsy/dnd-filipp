@@ -14,6 +14,7 @@ import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
 import { resPipsEl } from './res.js';
+import { askNeed, concAsk } from './tabs/fight.js';
 
 /** Свои броски, к которым умение можно применить после броска (чужие броски — «Подчинение удачи» — в шторке не к месту). */
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
@@ -21,34 +22,140 @@ const WHEN_TEXT = /** @type {Record<string, string>} */ ({
   'fail-check': 'после проваленной проверки', 'fail-save': 'после проваленного спасброска', 'check-or-save': 'к проверке или спасброску',
   check: 'к проверке', save: 'к спасброску',
 });
-/** Изменения, которые меняют к20 проверок и спасбросков: преимущество, «не ниже», прибавка (атаки — на «Бою»). */
-const NOW_MOD = /^(adv\.(d20|check|save|skill|init|death)|roll\.min\.|(save|check|skill)\.(all|str|dex|con|int|wis|cha|[a-z]+)$|init$)/;
-const NOT_NOW = /^(save|check|skill)\.(prof|exp|or|half|fail)/;
+/** Изменения, которые меняют к20 своих проверок и спасбросков: преимущество, «не ниже», прибавка, ещё к20, знамение (атаки — на «Бою»). */
+const NOW_MOD = /^(adv\.(d20|check|save|skill|init|death)|roll\.min\.|luck\.|fate\.|(save|check|skill)\.(all|str|dex|con|int|wis|cha|[a-z-]+)$|(save|check|skill)\.(prof|exp|or)\.[a-z-]+$|ab\.(str|dex|con|int|wis|cha)(\.min)?$|init$)/;
+const NOT_NOW = /^(save|check|skill)\.(half|fail)/;
+
+/** Все изменения эффекта, вместе с вариантами на выбор (Усиление характеристики: у каждого варианта свои). @param {any} eff */
+export const effMods = (eff) => /** @type {any[]} */ ([...(eff?.mods || []), ...(eff?.pick || []).flatMap((/** @type {any} */ p) => p.mods || [])]);
 
 /**
- * Усиления бросков героя. now: включается кнопкой сейчас (преимущество, прибавка к проверкам или спасброскам);
- * иначе — само предложит себя после броска (переброс, кость, ещё к20, провал стал успехом).
- * Умение вещи подписано именем вещи («Зелье героизма»), а не действием («Выпить»).
- * @param {any} rules @param {any} sheet
- * @returns {Array<{id: string, n: string, when: string, left?: number, max?: number, now: boolean, item: boolean, res?: string}>}
+ * Помогает ли эффект своему броску к20 проверки или спасброска (минусы — Порча, Проклятие — не помогают;
+ * эффект на чужих — eff.them, на цель атаки — eff.hit/eff.foe — не свой).
+ * Один признак на шторку, лоток и проверку полноты (tests/core/boost-audit.test.js).
+ * @param {any} eff
  */
-export function rollActs(rules, sheet) {
+export function helpsOwnRoll(eff) {
+  if (!eff || eff.them || eff.hit || eff.foe) return false;
+  return effMods(eff).some((m) => typeof m.k === 'string' && NOW_MOD.test(m.k) && !NOT_NOW.test(m.k) && !String(m.v ?? '').trim().startsWith('-'));
+}
+
+/** Ячейка, которой заклинание наложится по нажатию: самая дешёвая из подходящих. @param {any} sheet @param {number} lvl */
+function cheapSlot(sheet, lvl) {
+  const s = (sheet.slots || []).filter((/** @type {any} */ y) => y.lvl >= lvl && y.left > 0).map((/** @type {any} */ y) => y.lvl);
+  return s.length ? Math.min(...s) : undefined;
+}
+
+/**
+ * @typedef {{id: string, n: string, when: string, left?: number, max?: number, now: boolean, item: boolean, res?: string,
+ *   kind: 'act'|'spell'|'portent', spell?: string, lvl?: number, cmd?: any, nums?: number[], conc?: boolean, on?: boolean, lack?: string}} RollAct
+ */
+
+/**
+ * Всё, что герой может применить к своим броскам (тред «Включать усиления бросков одним нажатием», 2026-12-15).
+ * Раньше сюда попадали только умения и вещи с готовым эффектом; заклинания и умения со своей механикой (Знамение)
+ * не собирались вовсе — их не было в шторке. Теперь три источника:
+ * • умения и вещи: эффект помогает броску (helpsOwnRoll) — now, нажатие включает; Знамение — числом;
+ * • заклинания, которые герой может наложить сейчас (sheet.spells), с таким эффектом — now, нажатие накладывает на себя;
+ * • «после броска» (переброс, кость, ещё к20, провал стал успехом) — само предложит себя под броском.
+ * Умение вещи подписано именем вещи («Зелье героизма»), а не действием («Выпить»).
+ * @param {any} rules @param {any} sheet @param {any} [hero] герой (числа знамений, что уже действует)
+ * @returns {RollAct[]}
+ */
+export function rollActs(rules, sheet, hero) {
+  /** @type {RollAct[]} */
   const out = [];
+  const st = hero?.state || {};
+  const on = new Set((st.act || []).map((/** @type {any} */ a) => a.id));
   for (const a of sheet.acts || []) {
     const def = rules.acts?.get?.(a.id)?.a;
-    if (!def || def.cost === 'auto') continue;
-    const nowMod = (def.eff?.mods || []).some((/** @type {any} */ m) => typeof m.k === 'string' && NOW_MOD.test(m.k) && !NOT_NOW.test(m.k));
+    // auto — само, без нажатия; special — многодневное (изучить книгу): это не усиление броска
+    if (!def || def.cost === 'auto' || def.cost === 'special') continue;
+    const res = sheet.res?.[a.res || a.id];
+    const item = a.src?.kind === 'item';
+    const n = (item ? a.src.n : def.n) || def.n || a.src?.n || a.id;
+    const base = { id: a.id, n, left: res?.left, max: res?.max, item, res: res ? a.res || a.id : undefined };
+    // Знамение школы Прорицания: своё число вместо к20 следующего броска
+    if (def.hook === 'portent' && a.id === 'portent-self') {
+      out.push({ ...base, kind: 'portent', when: 'к броску', now: true, nums: [...(st.dice?.portent || [])] });
+      continue;
+    }
+    const nowMod = helpsOwnRoll(def.eff);
     const when = /** @type {string[]} */ ([]).concat(def.when ?? []).find((w) => ROLL_WHEN.includes(w));
     const after = !!when && (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook));
     if (!(nowMod && !when) && !after) continue;
-    const res = sheet.res?.[a.res || a.id];
-    const item = a.src?.kind === 'item';
-    out.push({
-      id: a.id, n: (item ? a.src.n : def.n) || def.n || a.src?.n || a.id, when: when ? WHEN_TEXT[when] : 'к броску',
-      left: res?.left, max: res?.max, now: nowMod && !when, item, res: res ? a.res || a.id : undefined,
-    });
+    out.push({ ...base, kind: 'act', when: when ? WHEN_TEXT[when] : 'к броску', now: nowMod && !when, cmd: { t: 'use', act: a.id } });
+  }
+  // заклинания, которые можно наложить сейчас и которые помогают своему броску (Указание, Благословение, Ускорение…)
+  const seen = new Set();
+  for (const sp of sheet.spells || []) {
+    if (seen.has(sp.id)) continue;
+    const rec = rules.spells?.get?.(sp.id);
+    if (!rec || !helpsOwnRoll(rec.eff)) continue;
+    seen.add(sp.id);
+    const mine = (sheet.spells || []).filter((/** @type {any} */ x) => x.id === sp.id);
+    const free = mine.find((/** @type {any} */ x) => x.how === 'innate' && (!x.res || sheet.res?.[x.res]?.left > 0));
+    const bySlot = mine.some((/** @type {any} */ x) => x.how !== 'innate');
+    const slot = rec.lvl && !free && bySlot ? cheapSlot(sheet, rec.lvl) : undefined;
+    /** @type {any} */
+    const cmd = { t: 'cast', spell: rec.id, opts: { self: true } };
+    if (free?.res && rec.lvl) Object.assign(cmd, { via: 'res', res: free.res });
+    else if (slot) cmd.slot = slot;
+    const lack = rec.lvl && !free && !slot ? 'нет ячеек' : undefined;
+    out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(rec.eff?.conc || rec.conc), on: on.has(rec.id), lack });
+  }
+  // уже действует и помогает броскам, а кнопки нет: зелье выпито (вещи в сумке больше нет), заклинание наложил союзник
+  for (const a of st.act || []) {
+    if (a.left === 'roll' || out.some((x) => x.id === a.id || x.spell === a.id)) continue;
+    const spell = a.src === 'spell' || (a.src === 'other' && a.spell) ? rules.spells?.get?.(a.spell || a.id) : undefined;
+    const r = spell ? undefined : rules.acts?.get?.(a.id);
+    const eff = spell ? spell.eff : r?.a?.eff;
+    if (!helpsOwnRoll(eff)) continue;
+    const n = spell?.n || (r?.owner?.kind === 'item' ? rules.items?.get?.(r.owner.id)?.n : r?.a?.n) || a.id;
+    out.push({ id: a.id, n, kind: spell ? 'spell' : 'act', spell: spell?.id, when: 'к броску', now: true, item: r?.owner?.kind === 'item', on: true });
   }
   return out;
+}
+
+/** Цена заклинания по нажатию: заговор, бесплатный раз или ячейка (самая дешёвая), концентрация. @param {RollAct} a */
+function spellPrice(a) {
+  const c = a.cmd || {};
+  const what = !a.lvl ? 'заговор' : c.via === 'res' ? 'бесплатно' : c.slot ? `ячейка ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][c.slot]}` : '';
+  return [what, a.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
+}
+
+const AB_GEN = /** @type {Record<string, string>} */ ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
+/** Что изменение делает с броском — словами. @param {any} m */
+function modWords(m) {
+  const k = String(m.k);
+  const ab = (/** @type {string} */ x) => AB_GEN[x] ? ` ${AB_GEN[x]}` : '';
+  const v = String(m.v ?? '').replace(/^1d/, 'к').replace(/(\d+)d/, '$1к');
+  let r;
+  if ((r = /^adv\.(d20|check|save|skill|init|death)[.-]?(.*)$/.exec(k))) {
+    const what = { d20: 'следующий бросок к20', check: 'проверки', save: 'спасброски', skill: 'проверки навыка', init: 'инициативу', death: 'спасброски от смерти' }[r[1]];
+    return `преимущество на ${what}${ab(r[2])}`;
+  }
+  if (/^luck\./.test(k)) return 'ещё один к20, берётся наибольший';
+  if (/^fate\./.test(k)) return 'к20 заменяется числом знамения';
+  if (/^roll\.min\./.test(k)) return `на к20 не меньше ${m.v}`;
+  if ((r = /^(save|check)\.(all|[a-z]+)$/.exec(k))) return `+${v} к ${r[1] === 'save' ? 'спасброскам' : 'проверкам'}${r[2] === 'all' ? '' : ab(r[2])}`;
+  if (/^skill\./.test(k)) return `+${v} к навыку`;
+  if (k === 'init') return `+${v} к инициативе`;
+  if ((r = /^ab\.([a-z]+)\.min$/.exec(k))) return `${({ str: 'Сила', dex: 'Ловкость', con: 'Телосложение', int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' })[r[1]] || r[1]} не меньше ${m.v}`;
+  if ((r = /^ab\.([a-z]+)$/.exec(k))) return `+${m.v} к${ab(r[1])}`;
+  return '';
+}
+
+/** Описание усиления одной строкой: заметка правил или слова по эффекту. @param {any} ctx @param {RollAct} a */
+function boostText(ctx, a) {
+  if (a.kind === 'portent') return 'Числа знамений брошены после долгого отдыха. Нажмите число: оно встанет вместо к20 вашей следующей атаки, проверки или спасброска.';
+  if (!a.now) return `Применяется к уже выпавшему: ${a.when}. Появится под броском само.`;
+  const rec = a.spell ? ctx.rules.spells.get(a.spell) : ctx.rules.acts?.get?.(a.id)?.a;
+  const words = [...new Set(effMods(rec?.eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))].join('; ');
+  const note = a.spell ? '' : rec?.note || '';
+  const price = a.kind === 'spell' ? spellPrice(a) : '';
+  const main = (note || words).replace(/^./, (c) => c.toUpperCase()).replace(/([^.])$/, '$1.');
+  return [main, price ? `Цена: ${price}.` : ''].filter(Boolean).join(' ');
 }
 
 /**
@@ -353,7 +460,10 @@ export function mountSide(app, ctx) {
     // усиления бросков: свой вид; «сейчас» — кнопкой, «после провала» — пунктиром, предложат себя сами под броском
     // Превращение и Истинный полиморф: свои умения уходят до возвращения облика
     const poly = !!f && ctx.rules.spells.get(f.via)?.form?.kind === 'poly';
-    const acts = poly ? [] : rollActs(ctx.rules, s);
+    const all = poly ? [] : rollActs(ctx.rules, s, ctx.hero);
+    // «после броска» с тем же запасом, что у кнопки «сейчас» (Везунчик: очко удачи и до, и после броска) — одной кнопкой
+    const nowN = new Set(all.filter((a) => a.now && a.kind === 'act').map((a) => a.n));
+    const acts = all.filter((a) => a.now || !nowN.has(a.n));
     if (acts.length) {
       const boost = el('section', 'side-boost');
       const hd = el('div', 'side-bh');
@@ -369,59 +479,107 @@ export function mountSide(app, ctx) {
         /** @type {HTMLElement} */ (body.querySelector('.side-p2')).scrollIntoView({ behavior: 'smooth' });
       });
       boost.append(hd);
+      // описания отдельно (Алексей 2026-12-15: усиление включается нажатием, как бросок навыка; почитать — через «i»)
+      boost.append(infoBtn('Что делают усиления бросков', () => info.show({
+        title: 'Усиления бросков', sub: 'Нажатие на усиление сразу его включает. Ниже — что делает каждое; название открывает полное описание.',
+        body: (sb) => {
+          for (const a of acts) {
+            const r = el('div', 'si-row');
+            const nm = el('div', 'si-n');
+            const ref = a.spell ? 'spell:' + a.spell : 'act:' + a.id;
+            const t = el('span', hasDesc(ctx, ref) ? 'mk-desc' : '', a.n);
+            if (hasDesc(ctx, ref)) { t.dataset.desc = ref; t.setAttribute('role', 'button'); t.tabIndex = 0; }
+            nm.append(t);
+            r.append(nm, el('div', 'si-t', boostText(ctx, a)));
+            sb.append(r);
+          }
+        },
+      })));
+      /** Нажали: сыграть команду; нужен выбор (вариант заклинания) — кнопки выбора над шторкой. @param {any} cmd */
+      const fire = (cmd) => {
+        const r = ctx.play(cmd);
+        if (r.no) {
+          clearOut();
+          if (r.no.need) askNeed(ctx, result, r.no, cmd, (c2) => { clearOut(); fire(c2); });
+          else result.append(el('span', 'roll-no', r.no.n));
+          float.classList.add('is-on');
+          return;
+        }
+        played = true;
+        ctx.redraw();
+        draw();
+        layout();
+      };
+      /** Заклинание с концентрацией, а герой уже держит другое: сначала спросить. @param {any} cmd */
+      const cast = (cmd) => {
+        clearOut();
+        if (concAsk(ctx, result, cmd, () => { clearOut(); fire(cmd); }, clearOut)) { float.classList.add('is-on'); return; }
+        fire(cmd);
+      };
+      const armedIds = new Map(armedRolls(ctx).map((x) => [x.id, x]));
       /** @param {string} title @param {typeof acts} list */
       const group = (title, list) => {
         if (!list.length) return;
         const g = el('div', 'side-pills');
         for (const a of list) {
           const left = a.left !== undefined ? `${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
-          const armed = a.now && armedRolls(ctx).some((x) => x.id === a.id);
-          if (armed) {
-            // включено на следующий бросок: нажатие отменяет, использование возвращается
-            const b = btn('side-act is-armed', () => {
-              ctx.play({ t: 'act.end', id: a.id });
-              ctx.redraw();
-              draw();
-              layout();
-            });
+          const rr = a.res ? ctx.sheet.res?.[a.res] : null;
+          const armedAct = a.now && a.kind !== 'spell' ? (ctx.hero.state?.act || []).find((/** @type {any} */ x) => x.id === a.id && x.left === 'roll') : null;
+          if (armedAct || (a.now && armedIds.has(a.id))) {
+            // включено на следующий бросок: нажатие отменяет, использование (очко, число знамения) возвращается
+            const b = btn('side-act is-armed', () => fire({ t: 'act.end', id: a.id }));
             b.dataset.act = a.id;
             b.setAttribute('aria-pressed', 'true');
-            b.append(el('b', '', a.n), el('span', '', 'включено · отменить'));
+            const v = armedAct?.opts?.v;
+            b.append(el('b', '', a.n), el('span', '', v !== undefined ? `к20 = ${v} · отменить` : 'включено · отменить'));
             g.append(b);
+          } else if (a.kind === 'portent') {
+            // Знамение: каждое число — своя кнопка; нажатие ставит его вместо к20 следующего броска
+            const p = el('div', 'side-act is-nums');
+            p.dataset.act = a.id;
+            p.append(el('b', '', a.n));
+            if (!a.nums?.length) p.append(el('span', '', 'после долгого отдыха'));
+            for (const v of a.nums || []) {
+              const b = btn('side-num', () => fire({ t: 'use', act: a.id, opts: { v } }));
+              b.textContent = String(v);
+              b.setAttribute('aria-label', `Знамение ${v}: вместо к20 следующего броска`);
+              p.append(b);
+            }
+            g.append(p);
+          } else if (a.now && (a.on || (a.kind === 'act' && (ctx.hero.state?.act || []).some((/** @type {any} */ x) => x.id === a.id)))) {
+            // уже действует (выпито зелье, наложено заклинание): видно, что работает; нажатие — описание
+            const p = el('div', 'side-act is-on');
+            p.dataset.act = a.id;
+            const ref = a.spell ? 'spell:' + a.spell : 'act:' + a.id;
+            if (hasDesc(ctx, ref)) { p.dataset.desc = ref; p.setAttribute('role', 'button'); p.tabIndex = 0; }
+            p.append(el('b', '', a.n), el('span', '', 'действует'));
+            g.append(p);
           } else if (a.now) {
-            const b = btn('side-act', () => {
-              const r = ctx.play({ t: 'use', act: a.id });
-              if (r.no) { clearOut(); result.append(el('span', 'roll-no', r.no.n)); float.classList.add('is-on'); return; }
-              ctx.redraw();
-              draw();
-              layout();
-            });
+            const b = btn('side-act', () => (a.kind === 'spell' ? cast(a.cmd) : fire(a.cmd)));
             b.dataset.act = a.id;
             b.append(el('b', '', a.n));
-            const rr = a.res ? ctx.sheet.res?.[a.res] : null;
-            if (rr && a.res) b.append(resPipsEl(a.res, rr));
+            if (a.kind === 'spell') b.append(el('span', '', a.lack || spellPrice(a)));
+            else if (rr && a.res) b.append(resPipsEl(a.res, rr));
             else if (left) b.append(el('span', '', left));
-            if (a.left === 0) b.disabled = true;
+            if (a.left === 0 || a.lack) b.disabled = true;
             g.append(b);
           } else {
-            // само не применяется — нажатие открывает описание умения (справка шторкой листа, «Назад» сюда)
-            const p = el('div', 'side-act is-info');
+            // применяется только к уже выпавшему: нажатие говорит, что сделать (бросить), оно само появится под броском
+            const p = btn('side-act is-info', () => {
+              clearOut();
+              result.append(el('span', '', `Сначала бросьте: если ${a.when.replace(/^после /, '').replace(/^к /, 'это ')} провалится, «${a.n}» появится под броском.`));
+              float.classList.add('is-on');
+            });
             p.dataset.act = a.id;
-            if (hasDesc(ctx, 'act:' + a.id)) {
-              p.dataset.desc = 'act:' + a.id;
-              p.setAttribute('role', 'button');
-              p.tabIndex = 0;
-              p.classList.add('is-read');
-            }
-            const rq = a.res ? ctx.sheet.res?.[a.res] : null;
-            p.append(el('b', '', a.n), el('span', '', `${a.when}${left && !rq ? ` · ${left}` : ''}`));
-            if (rq && a.res) p.append(resPipsEl(a.res, rq));
+            p.append(el('b', '', a.n), el('span', '', `${a.when}${left && !rr ? ` · ${left}` : ''}`));
+            if (rr && a.res) p.append(resPipsEl(a.res, rr));
             g.append(p);
           }
         }
         boost.append(el('div', 'side-lab', title), g);
       };
-      group('Умения', acts.filter((a) => a.now && !a.item));
+      group('Умения', acts.filter((a) => a.now && !a.item && a.kind !== 'spell'));
+      group('Заклинания на себя', acts.filter((a) => a.kind === 'spell'));
       group('Предметы', acts.filter((a) => a.now && a.item));
       group('Сами предложат себя после броска', acts.filter((a) => !a.now));
       boost.dataset.now = String(nNow);
