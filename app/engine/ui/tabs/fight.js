@@ -1879,7 +1879,7 @@ export function spellLack(ctx, rec, sp) {
   const mine = all.length ? all : sp ? [sp] : [];
   if (!mine.length) return null;
   if (mine.some((/** @type {any} */ x) => x.how === 'innate' && (!x.res || s.res?.[x.res]?.left > 0))) return null;
-  const bySlot = mine.some((/** @type {any} */ x) => x.how !== 'innate');
+  const bySlot = mine.some((/** @type {any} */ x) => x.how !== 'innate' || x.slots);
   if (bySlot && ((s.slots || []).some((/** @type {any} */ y) => y.lvl >= rec.lvl && y.left > 0) || (s.pact?.left > 0 && s.pact.lvl >= rec.lvl))) return null;
   if (!bySlot) return { n: 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».', go: 'rest.long' };
   const top = Math.max(0, ...(s.slots || []).filter((/** @type {any} */ y) => y.max > 0).map((/** @type {any} */ y) => y.lvl), s.pact?.lvl || 0);
@@ -2904,22 +2904,47 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   const mine = all.length ? all : sp ? [sp] : [];
   const frees = mine.filter((/** @type {any} */ x) => x.how === 'innate' && x.res);
   const freeRes = frees[0];
-  const bySlot = mine.some((/** @type {any} */ x) => x.how !== 'innate');
-  if (!rec.lvl || mine.some((/** @type {any} */ x) => x.how === 'innate' && !x.res)) add(verb, { t: 'cast', spell: rec.id });
+  const bySlot = mine.some((/** @type {any} */ x) => x.how !== 'innate' || x.slots);
+  /** чьё это: имя черты/умения/расы по x.by (Затронутый феями, Мастерство заклинателя) @param {any} x */
+  const whoseN = (x) => (ctx.sheet.feats || []).find((/** @type {any} */ f) => f.id === x.by || f.ch === x.by || String(x.by).startsWith(f.id + '-'))?.n || '';
+  // ЧЕМ НАЛОЖИТЬ (Алексей 2026-12-15): каждый способ — своя плитка-кнопка со значком того, что тратится.
+  // Свой запас (черта, раса) — его значок, имя источника и когда вернётся; без ячейки — так и сказано;
+  // ячейки — плитка на круг: римская цифра и квадратики (осталось из всех).
+  if (!rec.lvl) add(verb, { t: 'cast', spell: rec.id });
   else {
-    // свой бесплатный раз у каждого источника (раса, черта): кнопка на каждый, с именем источника, если их больше одного
+    const pick = el('div', 'slot-pick');
+    pick.append(el('p', 'slot-pick-t', mode.prep ? 'У вашего героя: чем подготовить' : 'У вашего героя: чем наложить'));
+    /** @param {Element} mark @param {string} t @param {string} sub @param {any} cmd @param {boolean} [off] */
+    const way = (mark, t, sub, cmd, off) => pick.append(useTile(mark, t, sub, () => send(cmd), off));
+    for (const x of mine.filter((/** @type {any} */ x) => x.how === 'innate' && !x.res)) {
+      const n = whoseN(x);
+      way(el('i', 'way-inf', '∞'), `Без ячейки${n ? ' · ' + n : ''}`, 'сколько угодно раз, своим кругом', { t: 'cast', spell: rec.id }, false);
+    }
     for (const f of frees) {
       const r = ctx.sheet.res[f.res];
-      if (!r?.left) continue;
-      const whose = frees.length > 1 && r.src?.n ? ` · ${r.src.n}` : '';
-      add(`${verb} бесплатно (${(Array.isArray(r.on) ? r.on : [r.on]).includes('short') ? 'раз до короткого отдыха' : 'раз до долгого отдыха'})${whose}`, { t: 'cast', spell: rec.id, via: 'res', res: f.res });
+      if (!r) continue;
+      const n = r.src?.n || whoseN(f);
+      way(resPipsEl(f.res, r), `Бесплатно${n ? ' · ' + n : ''}`, r.left ? `Свой запас, не ячейка: осталось ${r.left} из ${r.max}. ${backWords(r)}` : `Потрачено. ${backWords(r)}`, { t: 'cast', spell: rec.id, via: 'res', res: f.res });
     }
-  }
-  if (rec.lvl && bySlot) {
-    for (const sl of ctx.sheet.slots || []) {
-      if (sl.lvl < rec.lvl || !sl.left) continue;
-      add(`${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга · осталось ${sl.left}`, { t: 'cast', spell: rec.id, slot: sl.lvl });
+    const ok = bySlot ? (ctx.sheet.slots || []).filter((/** @type {any} */ x) => x.max > 0 && x.lvl >= rec.lvl) : [];
+    if (ok.some((/** @type {any} */ x) => x.left)) {
+      if (pick.childElementCount > 1) pick.append(el('p', 'slot-pick-t', 'Ячейкой заклинания'));
+      const grid = el('div', 'slot-tiles');
+      for (const sl of ok) {
+        const t = btn('slot-tile', () => send({ t: 'cast', spell: rec.id, slot: sl.lvl }));
+        t.dataset.lvl = String(sl.lvl);
+        t.setAttribute('aria-label', `${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга, осталось ${sl.left} из ${sl.max}`);
+        if (!sl.left) t.disabled = true;
+        const pips = el('span', 'pips');
+        for (let i = 0; i < sl.max; i++) { const p = el('i', 'pip rs rs-slot'); if (i >= sl.left) p.classList.add('is-spent'); pips.append(p); }
+        t.append(el('b', 'tk-lvl', roman(sl.lvl)), pips);
+        grid.append(t);
+      }
+      pick.append(grid);
     }
+    // нечем наложить совсем (всё потрачено): блока нет, ниже строка «что сделать»
+    const can = mine.some((/** @type {any} */ x) => x.how === 'innate' && !x.res) || frees.some((/** @type {any} */ f) => ctx.sheet.res[f.res]?.left > 0) || ok.some((/** @type {any} */ x) => x.left);
+    if (can) wrap.append(pick);
   }
   if (!wrap.childElementCount) {
     const lack = spellLack(ctx, rec, sp) || { n: freeRes && !bySlot ? 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».' : 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».', go: 'rest.long' };
@@ -3092,6 +3117,41 @@ function moreAllSheet(ctx, list) {
   });
 }
 
+/**
+ * Плитка-кнопка «чем платим»: слева значок того, что тратится, справа что это и когда вернётся (Алексей 2026-12-15).
+ * Одна для заклинаний (бесплатный раз, без ячейки) и умений с запасом.
+ * @param {Element} mark @param {string} t @param {string} sub @param {() => void} onTap @param {boolean} [off]
+ */
+export function useTile(mark, t, sub, onTap, off) {
+  const b = btn('way-tile', onTap);
+  if (off) b.disabled = true;
+  const m = el('span', 'way-mark'); m.append(mark);
+  const tx = el('span', 'way-tx'); tx.append(el('b', '', t), el('small', '', sub));
+  b.append(m, tx);
+  return b;
+}
+
+/** Когда запас вернётся, словами. @param {any} r */
+export function backWords(r) {
+  const on = [].concat(r.on || []);
+  if (on.includes('short')) return 'Вернётся после короткого или долгого отдыха.';
+  if (on.includes('long') || on.includes('dawn')) return 'Вернётся после долгого отдыха.';
+  return '';
+}
+
+/** Что тратит умение из запасов героя: [{id, r, n}] (свой счётчик умения и цена в общем запасе). @param {any} ctx @param {any} a */
+function spendOf(ctx, a) {
+  const res = ctx.sheet.res || {};
+  /** @type {{id: string, r: any, n: number}[]} */
+  const out = [];
+  if (a.res && res[a.res]) out.push({ id: a.res, r: res[a.res], n: 1 });
+  for (const p of a.pay || []) {
+    const id = [p.res].flat().find((/** @type {string} */ x) => x && res[x]);
+    if (id && typeof p.n === 'number' && !out.some((x) => x.id === id)) out.push({ id, r: res[id], n: p.n });
+  }
+  return out;
+}
+
 /** Шторка заклинания без атаки: основа, текст, наложить. */
 export function spellSheet(ctx, x, mode = {}) {
   const { rec, sp } = x;
@@ -3169,8 +3229,22 @@ export function actSheet(ctx, a, note, done) {
         box.append(el('p', 'drawer-foot act-with', 'Отмечается на самом заклинании: откройте заклинание и включите это умение над кнопками «Наложить». Цена спишется вместе с заклинанием.'));
         return;
       }
+      const label = def.grant ? 'Использовать и атаковать' : 'Использовать';
+      // ЧТО ПОТРАТИТСЯ (Алексей 2026-12-15): кнопка со значком запаса и словами — это запас, сколько осталось,
+      // сколько уйдёт за нажатие и когда вернётся. Понятно с первого взгляда, без додумывания.
+      const costs = spendOf(ctx, a);
+      if (costs.length) {
+        const c = costs[0];
+        const tail = costs.slice(1).map((x) => ` · и ещё ${x.n} из «${x.r.n || 'запаса'}»`).join('');
+        const tile = useTile(resPipsEl(c.id, c.r), label,
+          c.r.left ? `Это запас «${c.r.n || actN(a)}»: осталось ${c.r.left} из ${c.r.max}. Нажмёте — потратится ${c.n}${tail}. ${backWords(c.r)}` : `Запас «${c.r.n || actN(a)}» потрачен. ${backWords(c.r)}`,
+          () => send({ t: 'use', act: a.id }));
+        // потраченный запас не гасим: нажатие покажет, что сделать (вернуть отдыхом)
+        box.append(tile, out);
+        return;
+      }
       const go = btn('go', () => send({ t: 'use', act: a.id }));
-      go.textContent = def.grant ? 'Использовать и атаковать' : 'Использовать';
+      go.textContent = label;
       box.append(go, out);
     },
   });

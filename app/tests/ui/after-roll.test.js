@@ -25,7 +25,7 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     await page.goto(server.appUrl + 'stand/sheet/?hero=storm&tab=fight');
     await waitReady(page);
     await page.locator('.ft-card', { hasText: 'Волна грома' }).first().click();
-    await page.locator('.drawer .go', { hasText: 'Ячейкой I круга' }).first().click();
+    await page.locator('.drawer .slot-tile[data-lvl="1"]').click();
     const sec = page.locator('.drawer .ft-after[data-after="my-dmg"]');
     await sec.waitFor({ state: 'attached' });
     const card = sec.locator('.ft-offer[data-act="destructive-wrath"]');

@@ -102,3 +102,28 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 .rs-left .pip { display: inline-block; width: 10px; height: 10px; }
 .rs-left .pip.rs.rs-ic { width: 12px; height: 12px; }
 .rs-left b { font: 600 12px/1 var(--f-num, inherit); margin-left: 2px; }
+/* ВЫБОР ЯЧЕЙКИ ПЛИТКАМИ (Алексей 2026-12-15): вместо столбца больших кнопок «Ячейкой N круга» — плитка на круг:
+   римская цифра и ячейки-квадратики (сколько осталось из всех). Плитка — кнопка; пустой круг тускло, не нажимается. */
+.slot-pick { margin-top: 12px; }
+.slot-pick-t { margin: 0 0 6px; font: 500 13px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.slot-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.slot-tile { appearance: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  min-height: 58px; padding: 8px 4px; border-radius: 12px; cursor: pointer;
+  background: color-mix(in srgb, var(--rs-slot) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rs-slot) 40%, transparent); }
+.slot-tile .tk-lvl { font-size: 15px; padding: 3px 6px; }
+.slot-tile .pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.slot-tile .pip.rs-slot { width: 9px; height: 9px; display: inline-block; }
+.slot-tile:active { transform: translateY(1px); background: color-mix(in srgb, var(--rs-slot) 16%, transparent); }
+.slot-tile:disabled { opacity: .4; cursor: default; }
+/* способ наложить не ячейкой: широкая плитка — слева значок того, что тратится, справа чьё это и когда вернётся */
+.way-tile { appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 8px; padding: 9px 12px;
+  border-radius: 12px; cursor: pointer; text-align: left; background: color-mix(in srgb, #e3c27e 8%, transparent); border: 1.5px solid color-mix(in srgb, #e3c27e 60%, transparent); }
+.way-tile:active { transform: translateY(1px); }
+.way-tile:disabled { opacity: .45; cursor: default; }
+.way-mark { flex: none; min-width: 30px; display: flex; justify-content: center; }
+.way-mark .rs-left { margin: 0; gap: 4px; } .way-mark .rs-left .pip.rs, .way-mark .rs-left .pip.rs.rs-ic { width: 22px; height: 22px; display: inline-block; }
+.way-inf { font: 600 20px/1 var(--f-num); font-style: normal; color: var(--c-ink-soft); }
+.way-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.way-tx b { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
+.way-tx small { font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }

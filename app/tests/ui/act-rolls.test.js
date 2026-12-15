@@ -58,12 +58,12 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     await waitReady(page);
     for (const n of ['Ярость', 'Бешенство']) {
       await page.locator('.ft-card', { hasText: n }).first().click();
-      await page.locator('.drawer .go', { hasText: 'Использовать' }).click();
+      await page.locator('.drawer :is(.go, .way-tile)', { hasText: 'Использовать' }).click();
       await page.locator('.drawer .ft-note', { hasText: 'готово' }).first().waitFor();
       await page.locator('.drawer-close').first().click();
     }
     await page.locator('.ft-card', { hasText: 'Атака в бешенстве' }).first().click();
-    const go = page.locator('.drawer .go', { hasText: 'Использовать и атаковать' });
+    const go = page.locator('.drawer :is(.go, .way-tile)', { hasText: 'Использовать и атаковать' });
     await fits(go, w);
     await go.click();
     const atk = page.locator('.drawer .act-atks .ft-card', { hasText: 'Секира' });

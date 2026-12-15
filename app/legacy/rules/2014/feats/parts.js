@@ -11,11 +11,11 @@ export const abPick = (id, from = MENTAL) => ({
     id, n: 'Характеристика заклинаний',
     from: { opts: from.map((a) => ({ id: `${id}-${a}`, n: (ABILITY_NAMES)[a], data: { ab: a } })) },
 });
-export const sp = (id, ab, use) => ({ id, how: 'innate', ab, ...(use ? { use: { n: 1, on: use } } : {}) });
+export const sp = (id, ab, use, slots) => ({ id, how: 'innate', ab, ...(use ? { use: { n: 1, on: use } } : {}), ...(slots ? { slots: true } : {}) });
 export const cantrip = (id, ab) => ({ id, how: 'known', ...(ab ? { ab } : {}) });
 export const spellPick = (id, n, spells, o = {}) => ({
     id, n, from: { spells }, ...(o.count && o.count > 1 ? { count: o.count } : {}),
-    ...(o.ab ? { ab: o.ab } : {}), ...(o.use ? { use: { n: 1, on: o.use } } : {}),
+    ...(o.ab ? { ab: o.ab } : {}), ...(o.use ? { use: { n: 1, on: o.use } } : {}), ...(o.slots ? { slots: true } : {}),
 });
 export const CASTER_CLASSES = [
     ['bard', 'Бард', 'cha'], ['cleric', 'Жрец', 'wis'], ['druid', 'Друид', 'wis'],

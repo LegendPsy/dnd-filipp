@@ -43,7 +43,7 @@ export const other = [
         acts: [pbUses('telekinetic-reprisal', 'reaction', { when: 'damage', range: 10, save: { ab: 'str', dc: '8 + pb + mod.$gift-of-the-gem-dragon', half: true }, dmg: [{ d: '2d8', t: 'force' }], note: 'урон от существа в 10 футах: при провале оно ещё отталкивается на 10 футов' })] },
     { id: 'gift-of-the-metallic-dragon', n: 'Дар металлического дракона', en: 'Gift of the Metallic Dragon', book: 'ftd', page: 17,
         choose: [abPick('gift-of-the-metallic-dragon-ab')],
-        spells: [sp('cure-wounds', '$gift-of-the-metallic-dragon-ab.ab', 'long')],
+        spells: [sp('cure-wounds', '$gift-of-the-metallic-dragon-ab.ab', 'long', true)],
         acts: [pbUses('protective-wings', 'reaction', { when: 'ally-hit', range: 5, note: 'по вам или существу в 5 футах попала атака: +бонус мастерства к КД цели против этой атаки' })] },
     { id: 'aberrant-dragonmark', n: 'Искажённая метка дракона', en: 'Aberrant Dragonmark', book: 'erlw', page: 52, asi: half('con'),
         choose: [
@@ -69,7 +69,7 @@ export const other = [
                         id: `strixhaven-${id}`, n,
                         choose: [
                             spellPick(`strixhaven-${id}-cantrips`, 'Два заговора факультета', { ids: cantrips, lvl: [0] }, { count: 2, ab: '$strixhaven-initiate-ab.ab' }),
-                            spellPick(`strixhaven-${id}-spell`, 'Заклинание 1 круга', { lists, lvl: [1] }, { ab: '$strixhaven-initiate-ab.ab', use: 'long' }),
+                            spellPick(`strixhaven-${id}-spell`, 'Заклинание 1 круга', { lists, lvl: [1] }, { ab: '$strixhaven-initiate-ab.ab', use: 'long', slots: true }),
                         ],
                     })),
                 },
@@ -118,9 +118,9 @@ export const other = [
     { id: 'rune-shaper', n: 'Ваятель рун', en: 'Rune Shaper', book: 'bgg', page: 18, pre: { or: [{ cast: true }, { bg: ['rune-carver'] }] },
         choose: [
             abPick('rune-shaper-ab'),
-            spellPick('rune-shaper-runes', 'Руна', { ids: RUNE_SPELLS, lvl: [1] }, { ab: '$rune-shaper-ab.ab', use: 'long' }),
+            spellPick('rune-shaper-runes', 'Руна', { ids: RUNE_SPELLS, lvl: [1] }, { ab: '$rune-shaper-ab.ab', use: 'long', slots: true }),
         ],
-        spells: [sp('comprehend-languages', '$rune-shaper-ab.ab', 'long')],
+        spells: [sp('comprehend-languages', '$rune-shaper-ab.ab', 'long', true)],
         note: 'рун известно: половина бонуса мастерства вниз (с 9 уровня две, с 17 — три); после продолжительного отдыха руны наносятся на предметы, их заклинания известны до следующего отдыха; руной без ячейки и материальных компонентов — раз за отдых; каждый новый уровень — можно заменить руну' },
     {
         id: 'initiate-of-high-sorcery', n: 'Посвящённый в Высшее волшебство', en: 'Initiate of High Sorcery', book: 'dsotdq', page: 32,
@@ -133,7 +133,7 @@ export const other = [
                 from: {
                     opts: MOONS.map(([id, n, en, ids]) => ({
                         id: `high-sorcery-${id}`, n, en,
-                        choose: [spellPick(`high-sorcery-${id}-spells`, 'Два заклинания луны', { ids, lvl: [1] }, { count: 2, ab: HIGH_SORCERY_AB, use: 'long' })],
+                        choose: [spellPick(`high-sorcery-${id}-spells`, 'Два заклинания луны', { ids, lvl: [1] }, { count: 2, ab: HIGH_SORCERY_AB, use: 'long', slots: true })],
                     })),
                 },
             },
@@ -148,7 +148,7 @@ export const other = [
             { id: 'protective-ward', cost: 'reaction', when: 'ally-hit', range: 30, pay: [{ slot: 1 }], note: 'вы или существо в 30 футах получает урон: потратить ячейку — урон уменьшается на к6 за каждый круг ячейки + модификатор характеристики заклинаний' }],
     ].map(([color, n, en, page, moon, school, act]) => ({
         id: `adept-of-the-${color}-robes`, n, en, book: 'dsotdq', page, pre: { lvl: 4, has: [`high-sorcery-${moon}`] },
-        choose: [spellPick(`adept-of-the-${color}-robes-spell`, 'Заклинание 2 круга', { lists: ALL_LISTS, lvl: [2], school }, { ab: HIGH_SORCERY_AB, use: 'long' })],
+        choose: [spellPick(`adept-of-the-${color}-robes-spell`, 'Заклинание 2 круга', { lists: ALL_LISTS, lvl: [2], school }, { ab: HIGH_SORCERY_AB, use: 'long', slots: true })],
         acts: [act],
     })),
     {
@@ -161,12 +161,12 @@ export const other = [
                 from: {
                     opts: [['good', 'Доброе', 'cleric'], ['neutral', 'Нейтральное', 'druid'], ['evil', 'Злое', 'warlock']].map(([id, n, list]) => ({
                         id: `divinely-favored-${id}`, n,
-                        choose: [spellPick(`divinely-favored-${id}-spell`, 'Заклинание 1 круга', { lists: [list], lvl: [1] }, { ab: '$divinely-favored-ab.ab', use: 'long' })],
+                        choose: [spellPick(`divinely-favored-${id}-spell`, 'Заклинание 1 круга', { lists: [list], lvl: [1] }, { ab: '$divinely-favored-ab.ab', use: 'long', slots: true })],
                     })),
                 },
             },
         ],
-        spells: [sp('augury', '$divinely-favored-ab.ab', 'long')],
+        spells: [sp('augury', '$divinely-favored-ab.ab', 'long', true)],
         note: 'священный символ — фокусировка для заклинаний на выбранной характеристике',
     },
     { id: 'squire-of-solamnia', n: 'Оруженосец рыцаря Соламнии', en: 'Squire of Solamnia', book: 'dsotdq', page: 34,
