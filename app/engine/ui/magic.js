@@ -19,7 +19,7 @@ import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign, spellLack } from './tabs/fight.js';
-import { resKind, resClass, costPips } from './res.js';
+import { resKind, resClass, resLook, costPips } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
@@ -225,7 +225,7 @@ function circleGroups(ctx, m, list) {
 function poolCard(ctx, p) {
   const card = el('section', 'mg-pool');
   const h = el('div', 'mg-pool-h');
-  h.append(el('b', '', p.n), pips(p.left, p.max, 'pip-stone ' + resClass(resKind(p.id))));
+  h.append(el('b', '', p.n), pips(p.left, p.max, 'pip-stone ' + resLook(p.id, ctx.sheet.res?.[p.id]?.src)));
   card.append(h);
   if (p.acts.length) {
     const list = el('div', 'mg-pool-acts');
@@ -236,10 +236,10 @@ function poolCard(ctx, p) {
       if (c) b.append(c);
       b.append(el('span', '', actLabel(a)));
       // цена знаками самого запаса, а не цифрой (Алексей 2026-12-14)
-      const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined) : null;
+      const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined, p.id, ctx.sheet.res?.[p.id]?.src) : null;
       if (cp) b.append(cp);
       const r = own ? ctx.sheet.res?.[a.res || a.id] : null;
-      if (r) { b.classList.add('is-own'); b.append(pips(r.left, r.max, 'pip-stone ' + resClass(resKind(a.res || a.id)))); }
+      if (r) { b.classList.add('is-own'); b.append(pips(r.left, r.max, 'pip-stone ' + resLook(a.res || a.id, r.src))); }
       list.append(b);
     }
     card.append(list);
@@ -262,7 +262,7 @@ function actRow(ctx, a, from) {
   }
   b.append(t);
   const r = ctx.sheet.res?.[a.res || a.id];
-  if (r) b.append(pips(r.left, r.max, 'pip-stone ' + resClass(resKind(a.res || a.id))));
+  if (r) b.append(pips(r.left, r.max, 'pip-stone ' + resLook(a.res || a.id, r.src)));
   return b;
 }
 
@@ -299,7 +299,7 @@ function spellTile(ctx, x) {
         m.innerHTML = raceGlyph(ctx.hero.build?.race);
         m.title = r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
         marks.append(m);
-      } else marks.append(pips(r.left, r.max));
+      } else marks.append(pips(r.left, r.max, 'pip-stone ' + resLook(s.res, r.src)));
     }
   }
   b.append(h);

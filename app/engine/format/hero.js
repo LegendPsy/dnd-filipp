@@ -916,9 +916,10 @@ function state(r, hero, rules, w) {
   };
   for (const o of w.owned) {
     for (const x of o.f.res || []) res.add(x.id);
-    for (const g of o.f.spells || []) if (g.use) res.add(g.id); // врождённое заклинание с ограничением: ресурс по id заклинания
+    // врождённое заклинание с ограничением: ресурс по id заклинания; второй источник того же заклинания — «id@источник»
+    for (const g of o.f.spells || []) if (g.use) res.add(g.id).add(`${g.id}@${o.f.id}`);
     // выбранное заклинание с ограничением (черты, «Фирменные заклинания»): ресурс по id заклинания
-    for (const ch of o.f.choose || []) if (ch.use && ch.from?.spells) for (const id of w.picked.get(ch.id) || []) res.add(id);
+    for (const ch of o.f.choose || []) if (ch.use && ch.from?.spells) for (const id of w.picked.get(ch.id) || []) res.add(id).add(`${id}@${o.f.id}`);
     for (const m of o.f.modes || []) modes.set(m.id, m);
     scan(o.f.acts);
     scan(o.f.table?.rows);

@@ -920,7 +920,8 @@ export function cast(c, cmd) {
                     c.no('bad', `Ячейка нужна не ниже ${rec.lvl} круга`);
                 break;
             case 'res': {
-                entry = mine.find((s) => s.res);
+                const withRes = mine.filter((s) => s.res);
+                entry = cmd.res ? withRes.find((s) => s.res === cmd.res) : withRes.find((s) => { var _b; return ((_b = sh.res[s.res]) === null || _b === void 0 ? void 0 : _b.left) > 0; }) || withRes[0];
                 if (!entry)
                     c.no('bad', `«${rec.n}» так не накладывается`);
                 const r = sh.res[entry.res];

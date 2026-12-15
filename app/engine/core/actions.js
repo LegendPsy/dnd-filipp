@@ -811,7 +811,8 @@ const SPELL_HOOKS = new Set(['chaos-bolt', 'absorb-elements']);
 
 /**
  * cast {spell, slot?, via?, meta?, opts?}.
- * via: 'slot' — ячейкой (по умолчанию для известных и подготовленных), 'res' — врождённое с ограничением (раса),
+ * via: 'slot' — ячейкой (по умолчанию для известных и подготовленных), 'res' — врождённое с ограничением (раса;
+ * res: id запаса, если источников несколько),
  * 'ritual' — ритуалом (без ячейки, +10 минут, не в бою), 'free' — заговор или врождённое без ограничения.
  * opts: self (наложено на себя), type (вид урона на выбор), comp (uid вещи-компонента с ценой), res (виды урона).
  * @param {Ctx} c @param {any} cmd
@@ -913,7 +914,10 @@ export function cast(c, cmd) {
         if (!(Number.isInteger(slot) && slot >= rec.lvl && slot <= 9)) c.no('bad', `Ячейка нужна не ниже ${rec.lvl} круга`);
         break;
       case 'res': {
-        entry = mine.find((/** @type {any} */ s) => s.res);
+        // источников «раз до отдыха» может быть несколько (раса и черта) — у каждого свой счёт;
+        // cmd.res выбирает, какой тратить, иначе первый, где ещё остался раз
+        const withRes = mine.filter((/** @type {any} */ s) => s.res);
+        entry = cmd.res ? withRes.find((/** @type {any} */ s) => s.res === cmd.res) : withRes.find((/** @type {any} */ s) => sh.res[s.res]?.left > 0) || withRes[0];
         if (!entry) c.no('bad', `«${rec.n}» так не накладывается`);
         const r = sh.res[entry.res];
         if (!r || r.left <= 0) c.no('used', `«${rec.n}» уже наложено. Вернётся: ${onText(r?.on)}`, { go: onGo(r?.on) });

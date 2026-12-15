@@ -19,7 +19,7 @@ import { descLink, actRef, nameNode, onName } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
-import { resKind, resClass, costPips } from '../res.js';
+import { resKind, resLook, costPips } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 import { evaluate } from '../../format/formula.js';
 import { raceGlyph } from '../race-signs.js';
@@ -270,7 +270,7 @@ function clsBlock(ctx, acts) {
         const b = btn('ft-cls-pool', () => user && actSheet(ctx, user));
         b.dataset.res = id;
         b.setAttribute('aria-label', `${r.n || id}: ${r.left} из ${r.max}`);
-        b.append(resPips(r.left, r.max, resKind(id)));
+        b.append(resPips(r.left, r.max, resLook(id, r.src)));
         res.append(b);
     }
     head.append(res);
@@ -284,14 +284,14 @@ function clsBlock(ctx, acts) {
     const p = pickedOf(ctx, 'cls', all);
     return { field, grid, cols: 2, kind: 'cls', items: p.items, all, picked: p.picked, empty: '' };
 }
-function resPips(left, max, kind) {
+function resPips(left, max, look) {
     const box = el('span', 'ft-pips');
     if (max > 8) {
-        box.append(el('i', `pip ${resClass(kind)}`), el('b', 'ft-pips-n', `${left}`), el('small', '', `/${max}`));
+        box.append(el('i', `pip ${look}`), el('b', 'ft-pips-n', `${left}`), el('small', '', `/${max}`));
         return box;
     }
     for (let i = 0; i < max; i++) {
-        const p = el('i', `pip ${resClass(kind)}`);
+        const p = el('i', `pip ${look}`);
         if (i >= left)
             p.classList.add('is-spent');
         box.append(p);
@@ -299,7 +299,7 @@ function resPips(left, max, kind) {
     return box;
 }
 function clsChip(ctx, a) {
-    var _a;
+    var _a, _b, _c;
     const b = btn('ft-card ft-cl', () => actSheet(ctx, a));
     b.dataset.act = a.id;
     const n = el('span', 'ft-card-n');
@@ -309,10 +309,10 @@ function clsChip(ctx, a) {
     n.append(el('span', 'ft-card-nm', actN(a)));
     const own = a.res && !(a.pay || []).some((p) => p.res === a.res) ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
     if (own)
-        n.append(resPips(own.left, own.max, resKind(a.res)));
+        n.append(resPips(own.left, own.max, resLook(a.res, own.src)));
     else {
         const pay = (a.pay || []).find((p) => p.res && typeof p.n === 'number');
-        const cp = pay ? costPips(resKind(pay.res), pay.n) : null;
+        const cp = pay ? costPips(resKind(pay.res), pay.n, undefined, pay.res, (_c = (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[pay.res]) === null || _c === void 0 ? void 0 : _c.src) : null;
         if (cp)
             n.append(cp);
     }
@@ -2917,13 +2917,19 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const verb = mode.prep ? 'Подготовить' : 'Наложить';
     const all = (ctx.sheet.spells || []).filter((x) => x.id === rec.id);
     const mine = all.length ? all : sp ? [sp] : [];
-    const freeRes = mine.find((x) => x.how === 'innate' && x.res);
+    const frees = mine.filter((x) => x.how === 'innate' && x.res);
+    const freeRes = frees[0];
     const bySlot = mine.some((x) => x.how !== 'innate');
     if (!rec.lvl || mine.some((x) => x.how === 'innate' && !x.res))
         add(verb, { t: 'cast', spell: rec.id });
-    else if (freeRes) {
-        if ((_c = ctx.sheet.res[freeRes.res]) === null || _c === void 0 ? void 0 : _c.left)
-            add(`${verb} бесплатно (раз до долгого отдыха)`, { t: 'cast', spell: rec.id, via: 'res' });
+    else {
+        for (const f of frees) {
+            const r = ctx.sheet.res[f.res];
+            if (!(r === null || r === void 0 ? void 0 : r.left))
+                continue;
+            const whose = frees.length > 1 && ((_c = r.src) === null || _c === void 0 ? void 0 : _c.n) ? ` · ${r.src.n}` : '';
+            add(`${verb} бесплатно (${(Array.isArray(r.on) ? r.on : [r.on]).includes('short') ? 'раз до короткого отдыха' : 'раз до долгого отдыха'})${whose}`, { t: 'cast', spell: rec.id, via: 'res', res: f.res });
+        }
     }
     if (rec.lvl && bySlot) {
         for (const sl of ctx.sheet.slots || []) {

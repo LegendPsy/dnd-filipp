@@ -4,7 +4,7 @@ import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, costSign, spellLack } from './tabs/fight.js';
-import { resKind, resClass, costPips } from './res.js';
+import { resKind, resClass, resLook, costPips } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
@@ -192,10 +192,10 @@ function circleGroups(ctx, m, list) {
     return groups;
 }
 function poolCard(ctx, p) {
-    var _a;
+    var _a, _b, _c, _d, _e;
     const card = el('section', 'mg-pool');
     const h = el('div', 'mg-pool-h');
-    h.append(el('b', '', p.n), pips(p.left, p.max, 'pip-stone ' + resClass(resKind(p.id))));
+    h.append(el('b', '', p.n), pips(p.left, p.max, 'pip-stone ' + resLook(p.id, (_b = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[p.id]) === null || _b === void 0 ? void 0 : _b.src)));
     card.append(h);
     if (p.acts.length) {
         const list = el('div', 'mg-pool-acts');
@@ -206,13 +206,13 @@ function poolCard(ctx, p) {
             if (c)
                 b.append(c);
             b.append(el('span', '', actLabel(a)));
-            const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined) : null;
+            const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined, p.id, (_d = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[p.id]) === null || _d === void 0 ? void 0 : _d.src) : null;
             if (cp)
                 b.append(cp);
-            const r = own ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res || a.id] : null;
+            const r = own ? (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[a.res || a.id] : null;
             if (r) {
                 b.classList.add('is-own');
-                b.append(pips(r.left, r.max, 'pip-stone ' + resClass(resKind(a.res || a.id))));
+                b.append(pips(r.left, r.max, 'pip-stone ' + resLook(a.res || a.id, r.src)));
             }
             list.append(b);
         }
@@ -236,7 +236,7 @@ function actRow(ctx, a, from) {
     b.append(t);
     const r = (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[a.res || a.id];
     if (r)
-        b.append(pips(r.left, r.max, 'pip-stone ' + resClass(resKind(a.res || a.id))));
+        b.append(pips(r.left, r.max, 'pip-stone ' + resLook(a.res || a.id, r.src)));
     return b;
 }
 function spellTile(ctx, x) {
@@ -274,7 +274,7 @@ function spellTile(ctx, x) {
                 marks.append(m);
             }
             else
-                marks.append(pips(r.left, r.max));
+                marks.append(pips(r.left, r.max, 'pip-stone ' + resLook(s.res, r.src)));
         }
     }
     b.append(h);

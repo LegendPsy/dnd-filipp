@@ -14,7 +14,7 @@ after(async () => { await browser?.close(); await server?.close(); });
 /** Камешки на экране: вид, форма, цвет. @param {import('playwright').Page} page */
 const pipsNow = (page) => page.$$eval('.pip', (ps) => ps.filter((p) => p.getClientRects().length).map((p) => {
   const cs = getComputedStyle(p);
-  return { kind: [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor, r: cs.borderRadius, w: cs.width };
+  return { kind: [...p.classList].find((c) => /^rs-k\d/.test(c)) || [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor + cs.backgroundImage, r: cs.borderRadius, w: cs.width };
 }));
 const DIAMOND = /polygon\(50% 0(%|px)?, 100% 50%, 50% 100%, 0(%|px)? 50%\)/;
 
@@ -40,7 +40,7 @@ test('знаки ресурсов: у каждого вида запаса св�
   await page.waitForTimeout(400);
   all.push(...await page.$$eval('.mg .pip', (ps) => ps.map((p) => {
     const cs = getComputedStyle(p);
-    return { kind: [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor, r: cs.borderRadius, w: cs.width };
+    return { kind: [...p.classList].find((c) => /^rs-k\d/.test(c)) || [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor + cs.backgroundImage, r: cs.borderRadius, w: cs.width };
   })));
   assert.ok(all.length > 10, 'камешки нашлись');
   const bare = all.filter((p) => !p.kind);
@@ -54,7 +54,9 @@ test('знаки ресурсов: у каждого вида запаса св�
     else look.set(p.kind, l);
   }
   const kinds = [...look.keys()];
-  assert.ok(['rs-slot', 'rs-sorc', 'rs-chaos'].every((k) => kinds.includes(k)), `видны ячейки, единицы и Поток хаоса: ${kinds}`);
+  // свой значок у каждого запаса (Алексей 2026-12-15): единицы чародейства и Поток хаоса — со своим рисунком (rs-k*)
+  assert.ok(kinds.includes('rs-slot') && kinds.filter((k) => /^rs-k\d/.test(k)).length >= 2, `видны ячейки и значки запасов: ${kinds}`);
+  assert.ok(all.filter((p) => /^rs-k\d/.test(p.kind)).every((p) => /data:image\/svg/.test(p.mask)), 'у значка запаса свой рисунок');
   assert.equal(new Set(look.values()).size, look.size, 'разные запасы выглядят по-разному');
   const act = await page.$eval('.cost-action', (e) => getComputedStyle(e).clipPath);
   assert.match(act, DIAMOND, 'действие — ромб');
@@ -77,7 +79,7 @@ test('знаки ресурсов: у каждого вида запаса св�
   }
   assert.ok(edge.border.action.length, 'есть кнопки с золотой рамкой');
   const costColors = Object.values(edge.coin);
-  assert.equal(all.filter((p) => costColors.includes(p.bg)).length, 0, 'ни один запас не носит цвет цены хода');
+  assert.equal(all.filter((p) => costColors.some((c) => p.bg.includes(c))).length, 0, 'ни один запас не носит цвет цены хода');
   // слово «реакция» в описаниях — того же аметиста, что рамка реакции (Алексей 2026-12-14: осталось голубым)
   const word = await page.evaluate(() => {
     const s = document.createElement('span'); s.className = 'mk-time mk-tr'; s.textContent = 'реакция';

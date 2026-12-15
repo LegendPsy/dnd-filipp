@@ -952,11 +952,11 @@ function state(r, hero, rules, w) {
             res.add(x.id);
         for (const g of o.f.spells || [])
             if (g.use)
-                res.add(g.id);
+                res.add(g.id).add(`${g.id}@${o.f.id}`);
         for (const ch of o.f.choose || [])
             if (ch.use && ((_e = ch.from) === null || _e === void 0 ? void 0 : _e.spells))
                 for (const id of w.picked.get(ch.id) || [])
-                    res.add(id);
+                    res.add(id).add(`${id}@${o.f.id}`);
         for (const m of o.f.modes || [])
             modes.set(m.id, m);
         scan(o.f.acts);
