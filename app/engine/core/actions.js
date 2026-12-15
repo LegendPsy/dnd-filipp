@@ -18,6 +18,7 @@ import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, 
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
 import { lastCharge } from './things.js';
 import { retotal, healTo, rollMoved, rollsOf } from './after.js';
+import { otherRec } from './onme.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -1047,6 +1048,9 @@ export function cast(c, cmd) {
   // облик заклинанием на себя (Превращение, Изменение формы): в кого — до оплаты
   // заклинание облика на другого или на себя — спросить (облик другого существа ведёт мастер)
   if (rec.form && !surge && !c.viaAct && !ready && rec.range !== 'self' && opts.self === undefined) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
+  // вариант на выбор у эффекта на цели (Улучшение характеристики, Защита от энергии): на себя — спросим вариант,
+  // и цифры героя поменяются; без ответа «на кого» вариант не узнать, и эффект на себе молча пропал бы
+  if (!rec.form && !surge && !c.viaAct && !ready && rec.range !== 'self' && opts.self === undefined && (rec.eff?.pick || (!rec.eff && rec.on?.eff?.pick)) && !rec.eff?.them) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
   const formSelf = !!rec.form && !surge && !ready && (rec.range === 'self' || opts.self === true);
   if (formSelf) spellFormPick(c, rec, opts.creature);
 
@@ -1122,7 +1126,9 @@ export function cast(c, cmd) {
     const a = { id: rec.id, src: 'spell', slot: slot || undefined, left: dur === 'inst' ? undefined : dur, conc: conc || undefined };
     const o2 = {};
     // вариант на выбор (Улучшение характеристики): спрашивается, когда эффект на самом герое
-    if (rec.eff?.pick && opts.self) /** @type {any} */ (o2).way = wayOf(c, rec, opts.way);
+    // на себя без своего эффекта заклинателя — эффект цели (Защита от энергии: какой вид урона)
+    const selfRec = !rec.eff && rec.on?.eff && opts.self ? otherRec(rec) : rec;
+    if (selfRec.eff?.pick && opts.self) /** @type {any} */ (o2).way = wayOf(c, selfRec, opts.way);
     if (opts.self !== undefined) /** @type {any} */ (o2).self = !!opts.self;
     if (entry?.cls) /** @type {any} */ (o2).cls = entry.cls;
     if (pickT) /** @type {any} */ (o2).type = opts.type;
