@@ -2905,21 +2905,52 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   const frees = mine.filter((/** @type {any} */ x) => x.how === 'innate' && x.res);
   const freeRes = frees[0];
   const bySlot = mine.some((/** @type {any} */ x) => x.how !== 'innate');
-  if (!rec.lvl || mine.some((/** @type {any} */ x) => x.how === 'innate' && !x.res)) add(verb, { t: 'cast', spell: rec.id });
+  /** чьё это: имя черты/умения/расы по x.by (Затронутый феями, Мастерство заклинателя) @param {any} x */
+  const whoseN = (x) => (ctx.sheet.feats || []).find((/** @type {any} */ f) => f.id === x.by || f.ch === x.by || String(x.by).startsWith(f.id + '-'))?.n || '';
+  // ЧЕМ НАЛОЖИТЬ (Алексей 2026-12-15): каждый способ — своя плитка-кнопка со значком того, что тратится.
+  // Свой запас (черта, раса) — его значок, имя источника и когда вернётся; без ячейки — так и сказано;
+  // ячейки — плитка на круг: римская цифра и квадратики (осталось из всех).
+  if (!rec.lvl) add(verb, { t: 'cast', spell: rec.id });
   else {
-    // свой бесплатный раз у каждого источника (раса, черта): кнопка на каждый, с именем источника, если их больше одного
+    const pick = el('div', 'slot-pick');
+    pick.append(el('p', 'slot-pick-t', mode.prep ? 'У вашего героя: чем подготовить' : 'У вашего героя: чем наложить'));
+    /** @param {Element} mark @param {string} t @param {string} sub @param {any} cmd @param {boolean} off */
+    const way = (mark, t, sub, cmd, off) => {
+      const b = btn('way-tile', () => send(cmd));
+      if (off) b.disabled = true;
+      const m = el('span', 'way-mark'); m.append(mark);
+      const tx = el('span', 'way-tx'); tx.append(el('b', '', t), el('small', '', sub));
+      b.append(m, tx);
+      pick.append(b);
+    };
+    for (const x of mine.filter((/** @type {any} */ x) => x.how === 'innate' && !x.res)) {
+      const n = whoseN(x);
+      way(el('i', 'way-inf', '∞'), `Без ячейки${n ? ' · ' + n : ''}`, 'сколько угодно раз, своим кругом', { t: 'cast', spell: rec.id }, false);
+    }
     for (const f of frees) {
       const r = ctx.sheet.res[f.res];
-      if (!r?.left) continue;
-      const whose = frees.length > 1 && r.src?.n ? ` · ${r.src.n}` : '';
-      add(`${verb} бесплатно (${(Array.isArray(r.on) ? r.on : [r.on]).includes('short') ? 'раз до короткого отдыха' : 'раз до долгого отдыха'})${whose}`, { t: 'cast', spell: rec.id, via: 'res', res: f.res });
+      if (!r) continue;
+      const back = (Array.isArray(r.on) ? r.on : [r.on]).includes('short') ? 'короткого' : 'долгого';
+      const n = r.src?.n || whoseN(f);
+      way(resPipsEl(f.res, r), `Бесплатно${n ? ' · ' + n : ''}`, r.left ? `свой запас, не ячейка · вернётся после ${back} отдыха` : `потрачено · вернётся после ${back} отдыха`, { t: 'cast', spell: rec.id, via: 'res', res: f.res }, !r.left);
     }
-  }
-  if (rec.lvl && bySlot) {
-    for (const sl of ctx.sheet.slots || []) {
-      if (sl.lvl < rec.lvl || !sl.left) continue;
-      add(`${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга · осталось ${sl.left}`, { t: 'cast', spell: rec.id, slot: sl.lvl });
+    const ok = bySlot ? (ctx.sheet.slots || []).filter((/** @type {any} */ x) => x.max > 0 && x.lvl >= rec.lvl) : [];
+    if (ok.some((/** @type {any} */ x) => x.left)) {
+      if (pick.childElementCount > 1) pick.append(el('p', 'slot-pick-t', 'Ячейкой заклинания'));
+      const grid = el('div', 'slot-tiles');
+      for (const sl of ok) {
+        const t = btn('slot-tile', () => send({ t: 'cast', spell: rec.id, slot: sl.lvl }));
+        t.dataset.lvl = String(sl.lvl);
+        t.setAttribute('aria-label', `${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга, осталось ${sl.left} из ${sl.max}`);
+        if (!sl.left) t.disabled = true;
+        const pips = el('span', 'pips');
+        for (let i = 0; i < sl.max; i++) { const p = el('i', 'pip rs rs-slot'); if (i >= sl.left) p.classList.add('is-spent'); pips.append(p); }
+        t.append(el('b', 'tk-lvl', roman(sl.lvl)), pips);
+        grid.append(t);
+      }
+      pick.append(grid);
     }
+    if (pick.querySelector('button:not(:disabled)')) wrap.append(pick);
   }
   if (!wrap.childElementCount) {
     const lack = spellLack(ctx, rec, sp) || { n: freeRes && !bySlot ? 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».' : 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».', go: 'rest.long' };
