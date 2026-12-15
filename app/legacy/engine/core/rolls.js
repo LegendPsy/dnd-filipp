@@ -40,7 +40,7 @@ function ctxOf(q) {
     return { ab: q.ab, ...(q.ctx || {}) };
 }
 export function rollInfo(sheet, q) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     const bag = sheet.changes;
     const keys = rollKeys(q);
     const ctx = ctxOf(q);
@@ -48,13 +48,16 @@ export function rollInfo(sheet, q) {
     const adv = found('adv');
     const dis = found('dis');
     const noadv = found('noadv');
-    const advOn = adv.length > 0 && noadv.length === 0;
-    const mode = (advOn ? 1 : 0) - (dis.length ? 1 : 0);
     const hints = sheet.hints.filter((h) => {
+        var _a;
+        if (((_a = h.roll) === null || _a === void 0 ? void 0 : _a.length) && !fitsRoll(h, ctx))
+            return false;
         const m = /^(adv|dis|noadv|roll\.min|save|check|skill|atk)\.(.+)$/.exec(h.k);
         if (!m)
             return false;
         if (m[1] === 'adv' || m[1] === 'dis' || m[1] === 'noadv')
+            return keys.includes(m[2]);
+        if (m[1] === 'roll.min')
             return keys.includes(m[2]);
         if (q.kind === 'save' || q.kind === 'conc' || q.kind === 'death')
             return m[1] === 'save' && (m[2] === 'all' || m[2] === (q.kind === 'conc' ? 'con' : q.ab));
@@ -64,6 +67,19 @@ export function rollInfo(sheet, q) {
             return m[1] === 'check' && (m[2] === 'all' || (m[2] === 'fail' && q.kind === 'check') || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`);
         return false;
     });
+    const yes = new Set((q.yes || []).map((x) => x.trim()));
+    const on = hints.filter((h) => { var _a; return ((_a = h.ask) === null || _a === void 0 ? void 0 : _a.length) && h.ask.every((a) => yes.has(a.trim())); });
+    for (const h of on) {
+        const k = h.k.split('.')[0];
+        if (k === 'adv')
+            adv.push({ roll: h.k.slice(4), src: h.src, yes: true });
+        else if (k === 'dis')
+            dis.push({ roll: h.k.slice(4), src: h.src, yes: true });
+        else if (k === 'noadv')
+            noadv.push({ roll: h.k.slice(6), src: h.src, yes: true });
+    }
+    const advOn = adv.length > 0 && noadv.length === 0;
+    const mode = (advOn ? 1 : 0) - (dis.length ? 1 : 0);
     let mod = 0;
     let fail = false;
     switch (q.kind) {
@@ -93,11 +109,32 @@ export function rollInfo(sheet, q) {
             mod = (_h = (_g = q.attack) === null || _g === void 0 ? void 0 : _g.hit) !== null && _h !== void 0 ? _h : 0;
             break;
     }
-    const dice = plusKeys(q).flatMap((k) => bag.get(k, ctx, sheet.hpOk)).filter((e) => isDiceF(e.v)).map((e) => ({ f: String(e.v), k: e.k, src: e.src }));
+    const yesDice = [];
+    for (const h of on) {
+        if (/^(adv|dis|noadv|roll\.min)\./.test(h.k))
+            continue;
+        if (h.k === 'check.fail') {
+            fail = true;
+            continue;
+        }
+        if (h.k.startsWith('check.exp.')) {
+            if (q.kind === 'skill' && ((_j = sheet.skills[q.skill || '']) === null || _j === void 0 ? void 0 : _j.prof) === 1)
+                mod += sheet.pb;
+            continue;
+        }
+        if (isDiceF(h.v))
+            yesDice.push({ f: String(h.v), k: h.k, src: h.src });
+        else
+            mod += sheet.valueOf(h);
+    }
+    const dice = plusKeys(q).flatMap((k) => bag.get(k, ctx, sheet.hpOk)).filter((e) => isDiceF(e.v)).map((e) => ({ f: String(e.v), k: e.k, src: e.src })).concat(yesDice);
     let min = 0;
     for (const k of keys)
         for (const e of bag.get(`roll.min.${k}`, { ...ctx, prof: profOf(sheet, q) }, sheet.hpOk))
             min = Math.max(min, sheet.valueOf(e));
+    for (const h of on)
+        if (h.k.startsWith('roll.min.'))
+            min = Math.max(min, sheet.valueOf(h));
     const luck = keys.some((k) => bag.get(`luck.${k}`, ctx, sheet.hpOk).length > 0);
     const fate = keys.some((k) => bag.get(`fate.${k}`, ctx, sheet.hpOk).length > 0);
     return {
@@ -110,10 +147,11 @@ export function rollInfo(sheet, q) {
         adv: mode,
         why: { adv, dis, noadv },
         hints,
+        yes: on,
         fail,
         min,
-        reroll1: !!((_j = sheet.flags) === null || _j === void 0 ? void 0 : _j.reroll1),
-        crit: q.kind === 'attack' ? (_l = (_k = q.attack) === null || _k === void 0 ? void 0 : _k.crit) !== null && _l !== void 0 ? _l : sheet.crit : 20,
+        reroll1: !!((_k = sheet.flags) === null || _k === void 0 ? void 0 : _k.reroll1),
+        crit: q.kind === 'attack' ? (_m = (_l = q.attack) === null || _l === void 0 ? void 0 : _l.crit) !== null && _m !== void 0 ? _m : sheet.crit : 20,
     };
 }
 export function isDiceF(v) {

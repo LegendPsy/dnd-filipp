@@ -1213,6 +1213,19 @@ button.tb-after-r { appearance: none; padding: 2px 0; border: 0; background: non
 .tray-zone .tb-mode-b.is-auto { flex-direction: column; gap: 1px; container-type: inline-size; padding-left: 2px; padding-right: 2px; }
 .tb-mode-n { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; font-size: min(12.5px, 12.6cqw); }
 .tb-mode-by { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; font: 500 9.5px/1.05 var(--f-text); opacity: .8; white-space: normal; overflow: hidden; overflow-wrap: anywhere; }
+/* вопросы лотка (Алексей 2026-12-15): «Против: заклинания?» — Да / Нет; «Да» — бросок заново с прибавкой */
+.tb-asks { flex: none; display: flex; flex-direction: column; gap: 5px; }
+.tb-ask { display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 9px; border: 1px solid rgba(241, 228, 200, .35); border-radius: 9px; background: rgba(255, 255, 255, .05); }
+.tb-ask.is-yes { border-color: #7fc48a; background: rgba(90, 170, 105, .16); }
+.tb-ask-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tb-ask-q { font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+.tb-ask-w { font-size: 11.5px; opacity: .78; overflow-wrap: anywhere; }
+.tray-zone .tb-ask-b {
+  appearance: none; flex: none; min-width: 48px; min-height: 36px; padding: 0 8px; border-radius: 8px;
+  border: 1px solid rgba(241, 228, 200, .35); background: none; color: inherit; font: 600 13.5px/1 var(--f-win-text, var(--f-text));
+}
+.tray-zone .tb-ask-yes.is-on { border-color: #7fc48a; background: rgba(90, 170, 105, .32); }
+.tray-zone .tb-ask-yes.is-dis.is-on { border-color: #e08a7c; background: rgba(200, 80, 66, .3); }
 .tb-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .tray-zone .tb-item {
   appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; min-width: 0;

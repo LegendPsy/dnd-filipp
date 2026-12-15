@@ -672,9 +672,9 @@ export const FUNCS = ['max', 'min', 'floor', 'ceil', 'abs', 'step'];
  */
 export const COMMANDS = {
   // sense — проверка полагается на зрение или слух ('sight' | 'hear'): ослеплённый или оглохший проваливает её сам
-  'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tags: 'list?', adv: 'int?', insp: 'bool?', sense: 'str?' } },
-  'roll.save': { n: 'спасбросок', f: { ab: 'ab', tags: 'list?', adv: 'int?', dc: 'int?', insp: 'bool?' } },
-  'roll.init': { n: 'инициатива', f: { adv: 'int?' } },
+  'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tags: 'list?', adv: 'int?', insp: 'bool?', sense: 'str?', yes: 'list?' } },
+  'roll.save': { n: 'спасбросок', f: { ab: 'ab', tags: 'list?', adv: 'int?', dc: 'int?', insp: 'bool?', yes: 'list?' } },
+  'roll.init': { n: 'инициатива', f: { adv: 'int?', yes: 'list?' } },
   'roll.death': { n: 'спасбросок от смерти', f: {} },
   'roll.free': { n: 'просто бросок костей', f: { dice: 'str' } },
   // mode: 'hit' (по умолчанию) — бросок атаки; 'dmg' — урон после попадания; 'crit' — урон критического попадания.
@@ -687,7 +687,7 @@ export const COMMANDS = {
   //   само (Сглаз), — к каждому; out.rays — урон каждого. from — номер первого луча шага (урон по очереди: 1, 2…).
   // power — −5 к атаке и +10 к урону (строка атаки с power: Мастер большого оружия, Меткий стрелок); ставится и в бросок, и в урон.
   // savage — раз в ход кости урона оружия бросаются дважды, берётся больший итог (строка с savage: Дикий атакующий).
-  attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', add: 'list?', foe: 'str?', ray: 'bool?', rays: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?' } },
+  attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', add: 'list?', foe: 'str?', ray: 'bool?', rays: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?', yes: 'list?' } },
   reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
   // one — заклинание с несколькими лучами (Палящий луч): атаки не бросаются сразу, каждый луч — attack {ray: true}
   // ready — подготовить заклинание (Подготовка): условие словами; ячейка тратится сейчас, заклинание держится концентрацией.

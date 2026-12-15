@@ -23,6 +23,7 @@ import { rollActs } from './side.js';
 import { markInto } from './marks.js';
 import { descOf } from './desc.js';
 import { tipOf } from './tips.js';
+import { condsText } from '../core/when.js';
 
 /** Броски к20, к которым можно что-то применить до броска. */
 const KIND_OF = /** @type {Record<string, string>} */ ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack' });
@@ -59,18 +60,31 @@ export function rollQuery(cmd, sheet) {
  * @property {Record<string, any>} [patch]  что меняется в самом броске (вдохновение)
  * @property {number} [dir]    1 — даёт преимущество, −1 — помеху (переключатель «Мастер сказал» горит по нему)
  * @property {boolean} [hide]  служебный пункт (снять включённое заранее «на следующий бросок»): карточкой не рисуется
+ * @property {string} [ask]    вопрос игроку «Против: яд?» — прибавка с условием, которое знает только он (patch.yes); рисуется строкой «Да / Нет»
+ * @property {string} [from]   у вопроса: чьё это (Мантия архимага)
  */
+
+/** Ответ «Нет» на вопрос лотка: помнится, пока этот бросок в руке (база броска — тот же журнал). */
+const NOS = /** @type {WeakMap<object, Set<string>>} */ (new WeakMap());
+
+/** Условия, подтверждённые в лотке: из всех применённых пунктов вместе. @param {Array<{patch?: Record<string, any>}>} on @param {any} [cmd] */
+export function yesOf(on, cmd) {
+  return [...new Set([...(cmd?.yes || []), ...on.flatMap((x) => x.patch?.yes || [])])];
+}
 
 /**
  * Список для лотка.
  * @param {any} rules
  * @param {{cmd: any, base: any, on: BoostItem[], adv?: number}} spec  base — журнал до броска; on — уже применённое в лотке
- * @returns {{q: any, items: BoostItem[], on: BoostItem[], adv: number, eff: number, by: string[], armed: {id: string, n: string, dir: number}[], active: string[], after: string[], afterInfo: Array<{n: string, cost: string, text: string}>, rules: any}|null}
+ * @returns {{q: any, items: BoostItem[], asks: BoostItem[], no: Set<string>, on: BoostItem[], adv: number, eff: number, by: string[], armed: {id: string, n: string, dir: number}[], active: string[], after: string[], afterInfo: Array<{n: string, cost: string, text: string}>, rules: any}|null}
  */
 export function boostModel(rules, spec) {
   const sh0 = derive(spec.base.hero, rules);
-  const q = rollQuery(spec.cmd, sh0);
-  if (!q) return null;
+  const q0 = rollQuery(spec.cmd, sh0);
+  if (!q0) return null;
+  // условия, на которые игрок уже ответил «Да» (бросок идёт с ними)
+  const yes = yesOf(spec.on, spec.cmd);
+  const q = yes.length ? { ...q0, yes } : q0;
   // герой с уже применённым в лотке
   let jj = spec.base;
   for (const it of spec.on) for (const p of it.pre || []) {
@@ -123,6 +137,47 @@ export function boostModel(rules, spec) {
     });
   }
 
+  // вопросы: прибавки с условием, которое знает только игрок (Мантия архимага — «против заклинания?», дварф — «против яда?»).
+  // Алексей 2026-12-15: «когда уже на экране лоток, с кубиком… задать вопрос… "да" или "нет". Чтобы уже бросок прошёл
+  // с преимуществом или без» — и так для всех подобных. «Да» = бросок заново с этим условием (ядро: roll.* yes).
+  /** @type {BoostItem[]} */
+  const asks = [];
+  const onKeysAll = new Set(spec.on.map((x) => x.key));
+  /** @type {Map<string, any[]>} */
+  const groups = new Map();
+  for (const h of info.hints) {
+    if (!h.ask?.length || h.k === 'check.fail') continue;
+    const g = `yes:${h.src?.kind || ''}:${h.src?.id || h.src?.n || ''}:${h.k}`;
+    const list = groups.get(g) || [];
+    list.push(h);
+    groups.set(g, list);
+  }
+  for (const [key, hs] of groups) {
+    if (onKeysAll.has(key)) continue;
+    const words = [...new Set(hs.flatMap((h) => h.ask.map((/** @type {string} */ a) => a.trim())))];
+    const i1 = rollInfo(sh, { ...q, yes: [...yes, ...words] });
+    if (sig(i1) === s0) continue;
+    // «против заклинания» и «против магии» у одной вещи — одним вопросом: «Против: заклинания или магия?»
+    const vs = words.every((w) => w.startsWith('vs:') && !w.includes('&')) && hs.every((h) => h.ask.length === 1);
+    const phrase = vs
+      ? condsText([`vs:${[...new Set(words.flatMap((w) => w.slice(3).split('|')))].join('|')}`])[0]
+      : [...new Set(hs.map((h) => condsText(h.ask).join(' и ')))].join(' или ');
+    const from = hs[0].src?.n || hs[0].src?.id || '';
+    const what = whatOf(info, i1);
+    asks.push({
+      key,
+      n: from,
+      ask: phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
+      from,
+      what,
+      text: `${from}: ${what}, если ${phrase}. Это знает только игрок (или скажет мастер), поэтому лист спрашивает.`,
+      patch: { yes: words },
+      dir: Math.sign(i1.adv - info.adv),
+    });
+  }
+  let no = NOS.get(spec.base);
+  if (!no) NOS.set(spec.base, (no = new Set()));
+
   // уже действует на этот бросок (Благословение от союзника, Поток хаоса, включённый в шторке)
   const active = [...new Set([...info.why.adv, ...info.why.dis, ...info.dice].map((/** @type {any} */ x) => x.src?.n || x.src?.id).filter(Boolean))];
   // предложат себя после броска (переброс провала, Везунчик) — здесь только названием
@@ -157,7 +212,7 @@ export function boostModel(rules, spec) {
   const armedOwn = (spec.base.hero.state?.act || []).filter((/** @type {any} */ a) => a.src !== 'other' && (a.left === 'roll' || rules.acts?.get?.(a.id)?.a?.eff?.once));
   const armedDir = (/** @type {string} */ id) => (info.why.adv.some((/** @type {any} */ x) => x.src?.id === id) ? 1 : info.why.dis.some((/** @type {any} */ x) => x.src?.id === id) ? -1 : 0);
   const armedL = armedOwn.map((/** @type {any} */ a) => ({ id: a.id, n: rules.acts?.get?.(a.id)?.a?.n || a.id, dir: armedDir(a.id) })).filter((/** @type {any} */ a) => a.dir);
-  return { q, items, on: spec.on, adv, eff, by, armed: armedL, active, after: [...new Set(after)], afterInfo: info2, rules };
+  return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, after: [...new Set(after)], afterInfo: info2, rules };
 }
 
 const ECON = /** @type {Record<string, string>} */ ({ action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' });
@@ -289,11 +344,20 @@ export function drawBoost(zone, m, act) {
   }
   zone.append(el('p', 'tb-mode-l', 'Мастер сказал'), mode);
 
+  // вопросы «Да / Нет»: сначала те, на которые уже ответили «Да» (бросок идёт с ними), потом новые
+  const asksOn = m.on.filter((it) => it.ask);
+  const asksNew = (m.asks || []).filter((it) => !m.no?.has(it.key));
+  if (asksOn.length || asksNew.length) {
+    const box = el('div', 'tb-asks');
+    for (const it of [...asksOn, ...asksNew]) box.append(askRow(it, asksOn.includes(it)));
+    zone.append(box);
+  }
+
   const list = el('div', 'tb-list');
-  for (const it of m.on) if (!it.hide) list.append(card(it, true));
+  for (const it of m.on) if (!it.hide && !it.ask) list.append(card(it, true));
   for (const it of m.items) list.append(card(it, false));
   if (list.children.length) zone.append(list);
-  else zone.append(el('p', 'tb-calm', 'Умений и вещей, которые меняют этот бросок, сейчас нет'));
+  else if (!asksOn.length && !asksNew.length) zone.append(el('p', 'tb-calm', 'Умений и вещей, которые меняют этот бросок, сейчас нет'));
   const quiet = [];
   const mine = new Set(m.on.map((x) => x.n));
   const active = m.active.filter((n) => !mine.has(n));
@@ -318,6 +382,33 @@ export function drawBoost(zone, m, act) {
 
   /** @param {string} t */
   function say(t) { out.textContent = t; }
+
+  /** Вопрос лотка: «Против: заклинания?» — Да / Нет. @param {BoostItem} it @param {boolean} on ответили «Да» */
+  function askRow(it, on) {
+    const row = el('div', 'tb-ask' + (on ? ' is-yes' : ''));
+    row.dataset.key = it.key;
+    const t = el('div', 'tb-ask-t');
+    t.append(el('b', 'tb-ask-q', it.ask || it.n), el('span', 'tb-ask-w', `${it.from || it.n}: ${it.what}`));
+    const yes = btn('tb-ask-b tb-ask-yes' + (on ? ' is-on' : '') + (it.dir && it.dir < 0 ? ' is-dis' : ''), () => {
+      if (on) return;
+      const r = act.apply(it);
+      if (r) say(r);
+    });
+    yes.textContent = 'Да';
+    yes.setAttribute('aria-pressed', String(on));
+    const nope = btn('tb-ask-b tb-ask-no', () => {
+      if (on) {
+        const r = act.drop(it.key);
+        if (r) say(r);
+        return;
+      }
+      m?.no?.add(it.key);
+      drawBoost(zone, m, act);
+    });
+    nope.textContent = 'Нет';
+    row.append(t, yes, nope);
+    return row;
+  }
 
   /** @param {BoostItem} it @param {boolean} on */
   function card(it, on) {
@@ -363,7 +454,7 @@ export function drawBoost(zone, m, act) {
 export function drawBoostDone(zone, m) {
   zone.replaceChildren();
   zone.classList.remove('is-desc');
-  const used = [...(m?.on || []).filter((x) => !x.hide).map((x) => x.n), ...(m && m.adv ? [m.adv > 0 ? 'преимущество от мастера' : 'помеха от мастера'] : [])];
+  const used = [...(m?.on || []).filter((x) => !x.hide).map((x) => (x.ask ? `${x.from} (${x.ask.replace(/\?$/, '').toLowerCase()})` : x.n)), ...(m && m.adv ? [m.adv > 0 ? 'преимущество от мастера' : 'помеха от мастера'] : [])];
   zone.append(el('p', 'tb-calm', used.length ? `В этом броске: ${used.join(', ')}` : 'Бросок сделан'));
 }
 

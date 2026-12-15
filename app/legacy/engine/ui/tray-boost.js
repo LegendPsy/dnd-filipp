@@ -14,6 +14,7 @@ import { rollActs } from './side.js';
 import { markInto } from './marks.js';
 import { descOf } from './desc.js';
 import { tipOf } from './tips.js';
+import { condsText } from '../core/when.js';
 const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack' });
 export function rollQuery(cmd, sheet) {
     var _a, _b;
@@ -32,12 +33,18 @@ export function rollQuery(cmd, sheet) {
     }
     return { kind: k };
 }
+const NOS = (new WeakMap());
+export function yesOf(on, cmd) {
+    return [...new Set([...((cmd === null || cmd === void 0 ? void 0 : cmd.yes) || []), ...on.flatMap((x) => { var _a; return ((_a = x.patch) === null || _a === void 0 ? void 0 : _a.yes) || []; })])];
+}
 export function boostModel(rules, spec) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v;
     const sh0 = derive(spec.base.hero, rules);
-    const q = rollQuery(spec.cmd, sh0);
-    if (!q)
+    const q0 = rollQuery(spec.cmd, sh0);
+    if (!q0)
         return null;
+    const yes = yesOf(spec.on, spec.cmd);
+    const q = yes.length ? { ...q0, yes } : q0;
     let jj = spec.base;
     for (const it of spec.on)
         for (const p of it.pre || []) {
@@ -90,6 +97,44 @@ export function boostModel(rules, spec) {
             dir: Math.sign(i1.adv - info.adv),
         });
     }
+    const asks = [];
+    const onKeysAll = new Set(spec.on.map((x) => x.key));
+    const groups = new Map();
+    for (const h of info.hints) {
+        if (!((_l = h.ask) === null || _l === void 0 ? void 0 : _l.length) || h.k === 'check.fail')
+            continue;
+        const g = `yes:${((_m = h.src) === null || _m === void 0 ? void 0 : _m.kind) || ''}:${((_o = h.src) === null || _o === void 0 ? void 0 : _o.id) || ((_p = h.src) === null || _p === void 0 ? void 0 : _p.n) || ''}:${h.k}`;
+        const list = groups.get(g) || [];
+        list.push(h);
+        groups.set(g, list);
+    }
+    for (const [key, hs] of groups) {
+        if (onKeysAll.has(key))
+            continue;
+        const words = [...new Set(hs.flatMap((h) => h.ask.map((a) => a.trim())))];
+        const i1 = rollInfo(sh, { ...q, yes: [...yes, ...words] });
+        if (sig(i1) === s0)
+            continue;
+        const vs = words.every((w) => w.startsWith('vs:') && !w.includes('&')) && hs.every((h) => h.ask.length === 1);
+        const phrase = vs
+            ? condsText([`vs:${[...new Set(words.flatMap((w) => w.slice(3).split('|')))].join('|')}`])[0]
+            : [...new Set(hs.map((h) => condsText(h.ask).join(' и ')))].join(' или ');
+        const from = ((_q = hs[0].src) === null || _q === void 0 ? void 0 : _q.n) || ((_r = hs[0].src) === null || _r === void 0 ? void 0 : _r.id) || '';
+        const what = whatOf(info, i1);
+        asks.push({
+            key,
+            n: from,
+            ask: phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
+            from,
+            what,
+            text: `${from}: ${what}, если ${phrase}. Это знает только игрок (или скажет мастер), поэтому лист спрашивает.`,
+            patch: { yes: words },
+            dir: Math.sign(i1.adv - info.adv),
+        });
+    }
+    let no = NOS.get(spec.base);
+    if (!no)
+        NOS.set(spec.base, (no = new Set()));
     const active = [...new Set([...info.why.adv, ...info.why.dis, ...info.dice].map((x) => { var _a, _b; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.n) || ((_b = x.src) === null || _b === void 0 ? void 0 : _b.id); }).filter(Boolean))];
     const WHEN = ({ check: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], skill: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], save: ['после проваленного спасброска', 'к проверке или спасброску', 'к спасброску'] });
     const afterInfo = [];
@@ -101,22 +146,22 @@ export function boostModel(rules, spec) {
         afterInfo.push({ n: a.n, cost: c.join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (((_g = (_f = (_e = (_d = rules.acts) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, a.id)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.note) || '') });
         return c.length ? `${a.n} (${c.join(', ')})` : a.n;
     });
-    if (inspAny && ((_l = sh.insp) !== null && _l !== void 0 ? _l : 0) > 0) {
+    if (inspAny && ((_s = sh.insp) !== null && _s !== void 0 ? _s : 0) > 0) {
         after.push('Вдохновение, переброс (вдохновение)');
         afterInfo.push({ n: 'Вдохновение, переброс', cost: 'вдохновение', text: ruleTips.insp.f });
     }
     const seen = new Set();
     const info2 = afterInfo.filter((x) => !seen.has(x.n) && seen.add(x.n));
-    const adv = (_o = (_m = spec.adv) !== null && _m !== void 0 ? _m : spec.cmd.adv) !== null && _o !== void 0 ? _o : 0;
+    const adv = (_u = (_t = spec.adv) !== null && _t !== void 0 ? _t : spec.cmd.adv) !== null && _u !== void 0 ? _u : 0;
     const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || adv > 0 || !!patch.insp;
     const disAny = info.why.dis.length > 0 || adv < 0;
     const eff = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
     const src = eff > 0 ? info.why.adv : eff < 0 ? info.why.dis : [];
     const by = [...new Set([...src.map((x) => { var _a; return (_a = x.src) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean), ...(eff > 0 && patch.insp ? ['Вдохновение'] : [])])];
-    const armedOwn = (((_p = spec.base.hero.state) === null || _p === void 0 ? void 0 : _p.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
+    const armedOwn = (((_v = spec.base.hero.state) === null || _v === void 0 ? void 0 : _v.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
     const armedDir = (id) => (info.why.adv.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? 1 : info.why.dis.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? -1 : 0);
     const armedL = armedOwn.map((a) => { var _a, _b, _c, _d; return ({ id: a.id, n: ((_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || a.id, dir: armedDir(a.id) }); }).filter((a) => a.dir);
-    return { q, items, on: spec.on, adv, eff, by, armed: armedL, active, after: [...new Set(after)], afterInfo: info2, rules };
+    return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, after: [...new Set(after)], afterInfo: info2, rules };
 }
 const ECON = ({ action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' });
 export function costOf(def, sh, sh2, h, h2, own) {
@@ -251,15 +296,23 @@ export function drawBoost(zone, m, act) {
         mode.append(b);
     }
     zone.append(el('p', 'tb-mode-l', 'Мастер сказал'), mode);
+    const asksOn = m.on.filter((it) => it.ask);
+    const asksNew = (m.asks || []).filter((it) => { var _a; return !((_a = m.no) === null || _a === void 0 ? void 0 : _a.has(it.key)); });
+    if (asksOn.length || asksNew.length) {
+        const box = el('div', 'tb-asks');
+        for (const it of [...asksOn, ...asksNew])
+            box.append(askRow(it, asksOn.includes(it)));
+        zone.append(box);
+    }
     const list = el('div', 'tb-list');
     for (const it of m.on)
-        if (!it.hide)
+        if (!it.hide && !it.ask)
             list.append(card(it, true));
     for (const it of m.items)
         list.append(card(it, false));
     if (list.children.length)
         zone.append(list);
-    else
+    else if (!asksOn.length && !asksNew.length)
         zone.append(el('p', 'tb-calm', 'Умений и вещей, которые меняют этот бросок, сейчас нет'));
     const quiet = [];
     const mine = new Set(m.on.map((x) => x.n));
@@ -284,6 +337,35 @@ export function drawBoost(zone, m, act) {
     out.setAttribute('aria-live', 'polite');
     zone.append(out);
     function say(t) { out.textContent = t; }
+    function askRow(it, on) {
+        const row = el('div', 'tb-ask' + (on ? ' is-yes' : ''));
+        row.dataset.key = it.key;
+        const t = el('div', 'tb-ask-t');
+        t.append(el('b', 'tb-ask-q', it.ask || it.n), el('span', 'tb-ask-w', `${it.from || it.n}: ${it.what}`));
+        const yes = btn('tb-ask-b tb-ask-yes' + (on ? ' is-on' : '') + (it.dir && it.dir < 0 ? ' is-dis' : ''), () => {
+            if (on)
+                return;
+            const r = act.apply(it);
+            if (r)
+                say(r);
+        });
+        yes.textContent = 'Да';
+        yes.setAttribute('aria-pressed', String(on));
+        const nope = btn('tb-ask-b tb-ask-no', () => {
+            var _a;
+            if (on) {
+                const r = act.drop(it.key);
+                if (r)
+                    say(r);
+                return;
+            }
+            (_a = m === null || m === void 0 ? void 0 : m.no) === null || _a === void 0 ? void 0 : _a.add(it.key);
+            drawBoost(zone, m, act);
+        });
+        nope.textContent = 'Нет';
+        row.append(t, yes, nope);
+        return row;
+    }
     function card(it, on) {
         var _a;
         const b = btn('tb-item' + (on ? ' is-on' : ''), () => desc(it, on));
@@ -326,7 +408,7 @@ export function drawBoost(zone, m, act) {
 export function drawBoostDone(zone, m) {
     zone.replaceChildren();
     zone.classList.remove('is-desc');
-    const used = [...((m === null || m === void 0 ? void 0 : m.on) || []).filter((x) => !x.hide).map((x) => x.n), ...(m && m.adv ? [m.adv > 0 ? 'преимущество от мастера' : 'помеха от мастера'] : [])];
+    const used = [...((m === null || m === void 0 ? void 0 : m.on) || []).filter((x) => !x.hide).map((x) => (x.ask ? `${x.from} (${x.ask.replace(/\?$/, '').toLowerCase()})` : x.n)), ...(m && m.adv ? [m.adv > 0 ? 'преимущество от мастера' : 'помеха от мастера'] : [])];
     zone.append(el('p', 'tb-calm', used.length ? `В этом броске: ${used.join(', ')}` : 'Бросок сделан'));
 }
 export function read(zone, d, rules) {
