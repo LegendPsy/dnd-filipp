@@ -1,5 +1,6 @@
 // Общие детали вкладок листа: элементы, шторка с бросками, текст с разметкой важного.
 
+import { resPipsEl } from '../res.js';
 import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
@@ -124,8 +125,9 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
     const hook = ctx.rules.acts.get(o.id)?.a?.hook;
     const re = hook === 'reroll-fail';
     if (!re && !(AFTER_ROLL.has(hook) && o.cmd?.opts?.roll === roll)) continue;
-    const left = ctx.sheet.res?.[o.id]?.left;
-    const more = left !== undefined ? ` (осталось ${left})` : '';
+    const rid = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === o.id)?.res || o.id;
+    const rr = ctx.sheet.res?.[rid];
+    const more = '';
     const b = btn('cond-b rr-go', () => {
       const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : o.cmd);
       if (r.no) { b.replaceWith(el('p', 'roll-no', r.no.n)); return; }
@@ -139,6 +141,7 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
         : hook === 'roll-pass' ? `Провалили? ${o.n}: считать успехом${more}`
           : hook === 'roll-twenty' ? `Провалили? ${o.n}: на к20 считать 20${more}`
             : `${o.n}: прибавить ${rollWord(o.roll)}${more}`;
+    if (rr) b.append(resPipsEl(rid, rr));
     box.append(b);
   }
 }

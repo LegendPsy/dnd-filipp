@@ -76,6 +76,9 @@ function ruleFor(key) {
 export function resLook(id = '', src) {
   const kind = resKind(id);
   if (kind === 'hd' || kind === 'charge') return resClass(kind);
+  // свой раз у вещи (Жемчужина силы «Вернуть ячейку»): знак заряда вещи, как у её зарядов, — значок запаса не нужен,
+  // вещь и так подписана своим именем
+  if (/** @type {any} */ (src)?.kind === 'item') return resClass('charge');
   const key = iconKey(id, src);
   return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}`;
 }
@@ -113,4 +116,25 @@ export function kindOfWords(t) {
   if (/кост[а-яё]*\s+хит/i.test(t)) return 'hd';
   if (/очк[а-яё]*\s+ци(?![а-яё])/i.test(t)) return 'ki';
   return '';
+}
+
+/**
+ * Камешки запаса рядом со словами («осталось 2 из 3» значками): тот же значок, что везде у героя.
+ * Больше 8 — один значок и число. id — ключ в sheet.res, r — сама запись (left, max, src).
+ * @param {string} id @param {{left: number, max: number, src?: any}} r @returns {HTMLElement}
+ */
+export function resPipsEl(id, r) {
+  const box = document.createElement('span');
+  box.className = 'rs-left';
+  box.setAttribute('aria-label', `осталось ${r.left} из ${r.max}`);
+  const look = resLook(id, r.src);
+  const pip = (/** @type {boolean} */ spent) => { const p = document.createElement('i'); p.className = `pip ${look}${spent ? ' is-spent' : ''}`; return p; };
+  if (r.max > 8) {
+    const n = document.createElement('b');
+    n.textContent = `${r.left}/${r.max}`;
+    box.append(pip(r.left <= 0), n);
+    return box;
+  }
+  for (let i = 0; i < r.max; i++) box.append(pip(i >= r.left));
+  return box;
 }

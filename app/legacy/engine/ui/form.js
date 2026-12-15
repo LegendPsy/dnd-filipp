@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/form.js
+import { resPipsEl } from './res.js';
 import { ABILITY_NAMES, ABILITIES } from '../format/dict.js';
 import { el, btn, say } from './tabs/parts.js';
 import { signed, plural } from './words.js';
@@ -34,7 +35,7 @@ function leftText(ctx) {
     return `осталось ${r} ${plural(r, 'раунд', 'раунда', 'раундов')}`;
 }
 export function formRow(ctx) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     const f = formNow(ctx);
     if (!f) {
         const act = (ctx.sheet.acts || []).find((a) => a.form);
@@ -42,7 +43,10 @@ export function formRow(ctx) {
             return null;
         const r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[((_c = (_b = act.pay) === null || _b === void 0 ? void 0 : _b[0]) === null || _c === void 0 ? void 0 : _c.res) || act.id];
         const b = btn('fm-row fm-go', () => enterSheet(ctx, act));
-        b.append(el('b', 'fm-n', `${act.n}: стать зверем`), el('span', 'fm-h', r ? `${r.left} из ${r.max} ›` : '›'));
+        b.append(el('b', 'fm-n', `${act.n}: стать зверем`));
+        if (r)
+            b.append(resPipsEl(((_e = (_d = act.pay) === null || _d === void 0 ? void 0 : _d[0]) === null || _e === void 0 ? void 0 : _e.res) || act.id, r));
+        b.append(el('span', 'fm-h', '›'));
         return b;
     }
     const b = btn('fm-row', () => formSheet(ctx));
@@ -96,11 +100,11 @@ export function formSheet(ctx, note) {
     });
 }
 export function enterSheet(ctx, act) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     const r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[((_c = (_b = act.pay) === null || _b === void 0 ? void 0 : _b[0]) === null || _c === void 0 ? void 0 : _c.res) || act.id];
     const fm = act.form || {};
     ctx.drawer.show({
-        title: act.n, sub: r ? `осталось ${r.left} из ${r.max}` : '',
+        title: act.n, pips: r ? { id: ((_e = (_d = act.pay) === null || _d === void 0 ? void 0 : _d[0]) === null || _e === void 0 ? void 0 : _e.res) || act.id, r } : null,
         body: (box) => {
             var _a;
             const limits = [`опасность до ${crText(fm.cr)}`, fm.swim ? 'можно плавающих' : 'без плавающих', fm.fly ? 'можно летающих' : 'без летающих'];

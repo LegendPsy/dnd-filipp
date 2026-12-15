@@ -21,11 +21,12 @@
 // падает вниз с ускорением и уходит за край. Ничего не мигает и не исчезает на месте.
 
 import { markHead, markLive } from './marks.js';
+import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
 
 /**
- * @typedef {{ title: string, sub?: string, cls?: string, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, высокая шторка описаний над левой шторкой)
+ * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, высокая шторка описаний над левой шторкой)
  */
 
 /**
@@ -315,7 +316,7 @@ export function createDrawer(host) {
     p.spec = spec;
     p.title.textContent = spec.title;
     p.sub.textContent = spec.sub || '';
-    p.sub.hidden = !spec.sub;
+    p.sub.hidden = !spec.sub && !spec.pips;
     delete p.sub.dataset.mk;
     p.sec.style.height = ''; // новое содержимое — своя высота
     p.lock = '';
@@ -324,6 +325,7 @@ export function createDrawer(host) {
     spec.body(p.body);
     backBtn(p);
     markHead(p.sub);
+    if (spec.pips) p.sub.append(resPipsEl(spec.pips.id, spec.pips.r)); // остаток запаса значками, не словами
     p.markBody();
     p.body.scrollTop = 0;
   };

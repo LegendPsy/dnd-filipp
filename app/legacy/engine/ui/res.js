@@ -52,9 +52,12 @@ function ruleFor(key) {
     return `rs-k${i}`;
 }
 export function resLook(id = '', src) {
+    var _a;
     const kind = resKind(id);
     if (kind === 'hd' || kind === 'charge')
         return resClass(kind);
+    if (((_a = (src)) === null || _a === void 0 ? void 0 : _a.kind) === 'item')
+        return resClass('charge');
     const key = iconKey(id, src);
     return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}`;
 }
@@ -88,4 +91,20 @@ export function kindOfWords(t) {
     if (/очк[а-яё]*\s+ци(?![а-яё])/i.test(t))
         return 'ki';
     return '';
+}
+export function resPipsEl(id, r) {
+    const box = document.createElement('span');
+    box.className = 'rs-left';
+    box.setAttribute('aria-label', `осталось ${r.left} из ${r.max}`);
+    const look = resLook(id, r.src);
+    const pip = (spent) => { const p = document.createElement('i'); p.className = `pip ${look}${spent ? ' is-spent' : ''}`; return p; };
+    if (r.max > 8) {
+        const n = document.createElement('b');
+        n.textContent = `${r.left}/${r.max}`;
+        box.append(pip(r.left <= 0), n);
+        return box;
+    }
+    for (let i = 0; i < r.max; i++)
+        box.append(pip(i >= r.left));
+    return box;
 }

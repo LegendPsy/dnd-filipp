@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/ac.js
+import { resPipsEl } from '../res.js';
 import { BASIC_ACTS } from '../../format/dict.js';
 import { acUps } from '../../core/acups.js';
 import { signed, roman } from '../words.js';
@@ -107,16 +108,19 @@ function hintOf(ctx, u) {
         u.kind === 'spell' ? (u.lvl ? `${roman(u.lvl)} круг` : 'заговор') : '',
         w || '',
         u.conc ? 'концентрация' : '',
-        r ? (r.left ? `осталось ${r.left} из ${r.max}` : 'потрачено, вернётся после отдыха') : '',
+        r && !r.left ? 'потрачено, вернётся после отдыха' : '',
         u.note || '',
     ].filter(Boolean).join(' · ');
 }
 function upRow(ctx, u) {
-    var _a, _b;
+    var _a, _b, _c, _d, _e;
     const r = btn('ac-up', () => open(ctx, u));
     r.dataset.up = `${u.kind}:${u.id}`;
     const t = el('span', 'ac-up-t');
     t.append(el('b', '', u.n), el('span', '', hintOf(ctx, u)));
+    const rr = ((_a = u.act) === null || _a === void 0 ? void 0 : _a.res) ? (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[u.act.res] : null;
+    if (rr && ((_c = u.act) === null || _c === void 0 ? void 0 : _c.res))
+        t.append(resPipsEl(u.act.res, rr));
     const v = el('span', 'ac-up-v');
     if (u.ac !== null && u.ac !== undefined) {
         v.append(el('b', '', `${u.ac}`), el('small', '', signed(u.ac - ctx.sheet.ac)));
@@ -129,7 +133,7 @@ function upRow(ctx, u) {
     else
         v.classList.add('is-none');
     r.append(t, v, el('span', 'ft-bact-arrow', '›'));
-    const r0 = ((_a = u.act) === null || _a === void 0 ? void 0 : _a.res) ? (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[u.act.res] : null;
+    const r0 = ((_d = u.act) === null || _d === void 0 ? void 0 : _d.res) ? (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[u.act.res] : null;
     if ((u.cost && u.cost !== 'out' && !costOpen(ctx, u.cost)) || (u.kind === 'spell' && u.sp && spellLack(ctx, ctx.rules.spells.get(u.id), u.sp)) || (r0 && !r0.left))
         r.classList.add('is-spent');
     return r;

@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/drawer.js
 import { markHead, markLive } from './marks.js';
+import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
 const PEEK = 46;
@@ -270,7 +271,7 @@ export function createDrawer(host) {
         p.spec = spec;
         p.title.textContent = spec.title;
         p.sub.textContent = spec.sub || '';
-        p.sub.hidden = !spec.sub;
+        p.sub.hidden = !spec.sub && !spec.pips;
         delete p.sub.dataset.mk;
         p.sec.style.height = '';
         p.lock = '';
@@ -279,6 +280,8 @@ export function createDrawer(host) {
         spec.body(p.body);
         backBtn(p);
         markHead(p.sub);
+        if (spec.pips)
+            p.sub.append(resPipsEl(spec.pips.id, spec.pips.r));
         p.markBody();
         p.body.scrollTop = 0;
     };

@@ -2,7 +2,9 @@
 // Исходник: engine/ui/fix.js
 import { el, btn } from './tabs/parts.js';
 import { roman } from './words.js';
-function stepRow(ctx, label, v, send, out, again) {
+import { resPipsEl } from './res.js';
+function stepRow(ctx, label, v, send, out, again, id) {
+    var _a;
     const row = el('div', 'fx-row');
     const minus = btn('cond-b fx-b', () => go(v.used + 1));
     minus.textContent = '−';
@@ -14,6 +16,8 @@ function stepRow(ctx, label, v, send, out, again) {
     plus.disabled = v.used <= 0;
     const mid = el('span', 'fx-mid');
     mid.append(el('b', '', label), el('span', '', ` осталось ${v.left} из ${v.max}`));
+    if (id && ((_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[id]))
+        mid.append(resPipsEl(id, ctx.sheet.res[id]));
     row.append(minus, mid, plus);
     function go(used) {
         const r = send(used);
@@ -48,7 +52,7 @@ export function resFix(ctx, box, id, again) {
     if (!r || r.free)
         return;
     const out = el('p', 'gr-todo');
-    box.append(el('h3', 'gr-h', 'Поправить вручную'), stepRow(ctx, '', { left: r.left, max: r.max, used: r.used }, (used) => ctx.play({ t: 'res.set', res: id, used }), out, again), out);
+    box.append(el('h3', 'gr-h', 'Поправить вручную'), stepRow(ctx, '', { left: r.left, max: r.max, used: r.used }, (used) => ctx.play({ t: 'res.set', res: id, used }), out, again, id), out);
 }
 const SPANS = [[1, '1 минута'], [10, '10 минут'], [60, '1 час'], [480, '8 часов']];
 export function timeBlock(ctx, box) {

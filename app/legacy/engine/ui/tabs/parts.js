@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/parts.js
+import { resPipsEl } from '../res.js';
 import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
@@ -111,8 +112,9 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
         const re = hook === 'reroll-fail';
         if (!re && !(AFTER_ROLL.has(hook) && ((_d = (_c = o.cmd) === null || _c === void 0 ? void 0 : _c.opts) === null || _d === void 0 ? void 0 : _d.roll) === roll))
             continue;
-        const left = (_f = (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[o.id]) === null || _f === void 0 ? void 0 : _f.left;
-        const more = left !== undefined ? ` (осталось ${left})` : '';
+        const rid = ((_e = (ctx.sheet.acts || []).find((a) => a.id === o.id)) === null || _e === void 0 ? void 0 : _e.res) || o.id;
+        const rr = (_f = ctx.sheet.res) === null || _f === void 0 ? void 0 : _f[rid];
+        const more = '';
         const b = btn('cond-b rr-go', () => {
             const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : o.cmd);
             if (r.no) {
@@ -129,6 +131,8 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
                 : hook === 'roll-pass' ? `Провалили? ${o.n}: считать успехом${more}`
                     : hook === 'roll-twenty' ? `Провалили? ${o.n}: на к20 считать 20${more}`
                         : `${o.n}: прибавить ${rollWord(o.roll)}${more}`;
+        if (rr)
+            b.append(resPipsEl(rid, rr));
         box.append(b);
     }
 }

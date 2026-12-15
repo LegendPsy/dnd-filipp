@@ -19,7 +19,7 @@ import { descLink, actRef, nameNode, onName } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
-import { resKind, resLook, costPips } from '../res.js';
+import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 import { evaluate } from '../../format/formula.js';
 import { raceGlyph } from '../race-signs.js';
@@ -3049,7 +3049,7 @@ function actHint(ctx, a) {
     }
     const r = a.res ? (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res] : null;
     if (r)
-        return r.left ? `осталось ${r.left} из ${r.max}` : 'потрачено, вернётся после отдыха';
+        return r.left ? '' : 'потрачено, вернётся после отдыха';
     const pay = (a.pay || [])[0];
     if ((pay === null || pay === void 0 ? void 0 : pay.res) === 'sorcery-points')
         return 'за единицы чародейства';
@@ -3078,8 +3078,10 @@ function moreCard(ctx, x) {
         b.dataset.act = x.act.id;
         n.append(el('span', 'ft-card-nm', actN(x.act)));
         const sp = x.act.spell ? ctx.rules.spells.get(x.act.spell) : null;
-        b.append(n, el('span', 'ft-card-h', (sp && spellGist(ctx, sp)) || actHint(ctx, x.act)));
         const r = x.act.res ? (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[x.act.res] : null;
+        if (r)
+            n.append(resPipsEl(x.act.res, r));
+        b.append(n, el('span', 'ft-card-h', (sp && spellGist(ctx, sp)) || (r ? (r.left ? COST_WORDS[x.act.cost] || '' : 'потрачено, вернётся после отдыха') : actHint(ctx, x.act))));
         if ((r && !r.left) || (x.act.item && x.act.spell && !spellReady(ctx, x.act)))
             b.classList.add('is-spent');
     }
@@ -3139,7 +3141,7 @@ export function spellSheet(ctx, x, mode = {}) {
     });
 }
 export function actSheet(ctx, a, note, done) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     if (a.item && a.spell) {
         itemSpellSheet(ctx, a, note);
         return;
@@ -3148,6 +3150,7 @@ export function actSheet(ctx, a, note, done) {
     const def = ((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || {};
     ctx.drawer.push({
         title: actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', actHint(ctx, a)])].filter(Boolean).join(' · '),
+        pips: a.res && ((_d = ctx.sheet.res) === null || _d === void 0 ? void 0 : _d[a.res]) && !(a.item && a.spell) ? { id: a.res, r: ctx.sheet.res[a.res] } : null,
         body: (box) => {
             if (note)
                 box.append(el('p', 'ft-note', note));
