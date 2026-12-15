@@ -931,7 +931,7 @@ function actList(r, path, list, ctx) {
     list.forEach((a, i) => act(r, `${path}[${i}]`, a, ctx));
 }
 function grant(r, path, g, ctx) {
-    if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual']))
+    if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots']))
         return;
     ctx.needSpell(r, path + '.id', g.id);
     oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list', 'book'], 'как получено');
@@ -954,6 +954,8 @@ function grant(r, path, g, ctx) {
         r.add(path + '.ritual', 'только true');
     if (g.pact !== undefined && (g.pact !== true || g.use === undefined))
         r.add(path + '.pact', 'только true и вместе с use');
+    if (g.slots !== undefined && (g.slots !== true || g.use === undefined))
+        r.add(path + '.slots', 'только true и вместе с use');
     if (g.if !== undefined)
         cond(r, path + '.if', g.if, ctx);
     if (g.alter !== undefined)
@@ -969,7 +971,7 @@ function grant(r, path, g, ctx) {
 }
 function choice(r, path, c, ctx) {
     var _a, _b, _c;
-    if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how']))
+    if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots']))
         return;
     if (c.n !== undefined && typeof c.n !== 'string')
         r.add(path + '.n', 'имя строкой');

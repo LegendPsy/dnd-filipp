@@ -867,7 +867,7 @@ export function cast(c, cmd) {
     if (pickT && !(typeof opts.type === 'string' && pickT.t.includes(opts.type)))
         c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: pickT.t } });
     const mine = sh.spells.filter((s) => s.id === rec.id);
-    const classOwn = (s) => s.how !== 'innate';
+    const classOwn = (s) => s.how !== 'innate' || !!s.slots;
     let entry = null;
     let slot = rec.lvl;
     let via = cmd.via;
@@ -908,7 +908,9 @@ export function cast(c, cmd) {
             c.no('not-known', `«${rec.n}» нет среди заклинаний героя`);
         }
         const pactOwn = (s) => { var _b; return classOwn(s) && ((_b = castOf(rules, s.cls, sh.subs[s.cls])) === null || _b === void 0 ? void 0 : _b.slots) === 'pact'; };
-        via = via || (rec.lvl === 0 ? 'free' : mine.some(pactOwn) ? 'pact' : mine.some(classOwn) ? 'slot' : mine.some((s) => s.res) ? 'res' : 'free');
+        const hasRes = mine.some((s) => s.res);
+        const freeLeft = mine.some((s) => { var _b; return s.res && ((_b = sh.res[s.res]) === null || _b === void 0 ? void 0 : _b.left) > 0; });
+        via = via || (rec.lvl === 0 ? 'free' : mine.some(pactOwn) ? 'pact' : mine.some((s) => s.how !== 'innate') ? 'slot' : freeLeft ? 'res' : mine.some(classOwn) ? 'slot' : hasRes ? 'res' : 'free');
         switch (via) {
             case 'free':
                 entry = mine.find((s) => rec.lvl === 0 || (s.how === 'innate' && !s.res));

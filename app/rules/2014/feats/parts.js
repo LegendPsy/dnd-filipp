@@ -29,19 +29,20 @@ export const abPick = (id, from = MENTAL) => ({
  * Заклинание черты. Без use — по желанию (заговор или «неограниченно»); use 'long'/'short' — раз за отдых без ячейки
  * (ячейками своего класса его тоже можно накладывать, если они есть).
  * @param {string} id @param {string} ab характеристика или подстановка ('$fey-touched') @param {'long'|'short'} [use]
+ * @param {boolean} [slots] по книге его можно накладывать и ячейками героя («Затронутый феями»: You can also cast these spells using spell slots)
  */
-export const sp = (id, ab, use) => /** @type {any} */ ({ id, how: 'innate', ab, ...(use ? { use: { n: 1, on: use } } : {}) });
+export const sp = (id, ab, use, slots) => /** @type {any} */ ({ id, how: 'innate', ab, ...(use ? { use: { n: 1, on: use } } : {}), ...(slots ? { slots: true } : {}) });
 
 /** Заговор, который черта даёт выучить (известен, без ограничений). @param {string} id @param {string} [ab] */
 export const cantrip = (id, ab) => /** @type {any} */ ({ id, how: 'known', ...(ab ? { ab } : {}) });
 
 /**
  * Выбор заклинаний черты.
- * @param {string} id @param {string} n @param {any} spells from.spells @param {{count?:number, ab?:string, use?:'long'|'short'}} [o]
+ * @param {string} id @param {string} n @param {any} spells from.spells @param {{count?:number, ab?:string, use?:'long'|'short', slots?:boolean}} [o]
  */
 export const spellPick = (id, n, spells, o = {}) => /** @type {any} */ ({
   id, n, from: { spells }, ...(o.count && o.count > 1 ? { count: o.count } : {}),
-  ...(o.ab ? { ab: o.ab } : {}), ...(o.use ? { use: { n: 1, on: o.use } } : {}),
+  ...(o.ab ? { ab: o.ab } : {}), ...(o.use ? { use: { n: 1, on: o.use } } : {}), ...(o.slots ? { slots: true } : {}),
 });
 
 /** Классы для «Посвящённого в магию», «Ритуального заклинателя», «Снайпера заклинаний»: список и характеристика. */

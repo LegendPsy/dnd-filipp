@@ -39,7 +39,7 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     await fits(chip, w);
     assert.match(await chip.textContent() || '', /Ускоренное заклинание · 2 единицы/);
     await chip.click();
-    await d.locator('.go', { hasText: 'Ячейкой I круга' }).first().click();
+    await d.locator('.slot-tile[data-lvl="1"]').click();
     await d.locator('.act-with').waitFor();
     assert.match(await d.locator('.act-with').textContent() || '', /Ускоренное заклинание/);
     assert.deepEqual(errors, []);
@@ -80,7 +80,7 @@ test('волшебник Воплощения: Перегрузка — урон
     const d = page.locator('.drawer');
     const chip = d.locator('.ft-with .ft-chip[data-with="overchannel"]');
     await chip.click();
-    await d.locator('.go', { hasText: 'Ячейкой I круга' }).first().click();
+    await d.locator('.slot-tile[data-lvl="1"]').click();
     await d.locator('.act-with').waitFor();
     const t = await d.locator('.act-with').textContent() || '';
     assert.match(t, /Перегрузка: урон по максимуму/);
