@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'c083b40e3d07';
+const VERSION = '9fcd7461e9ca';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -92,11 +92,11 @@ const FILES = {
  "engine/fx/status.js": "e720c24231a4f63e",
  "engine/shell/boot.js": "79bdbf8535cc4d85",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "5c497ec1f454ecf5",
+ "engine/shell/loadmap.js": "0b9356104fd2b98a",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "93491cbf884c4bc5",
+ "engine/shell/version.js": "b591fee121f68931",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -128,9 +128,9 @@ const FILES = {
  "engine/ui/prep.js": "5722741a8582b8c3",
  "engine/ui/press.js": "5487a1f4e8eb6117",
  "engine/ui/race-signs.js": "16baf909aa1f3a04",
- "engine/ui/res-icons.js": "64546cbb9f890b65",
+ "engine/ui/res-icons.js": "0e2f1fad1db5c5e7",
  "engine/ui/res.css": "4d5e66e0ba50116f",
- "engine/ui/res.js": "5a4f878b408cf108",
+ "engine/ui/res.js": "e14e269a805f7a51",
  "engine/ui/samples.js": "ae66b43b20c01bcb",
  "engine/ui/sheet.css": "8c6644487d4e1a34",
  "engine/ui/sheet.js": "817f1b0c8258b7c8",
@@ -144,7 +144,7 @@ const FILES = {
  "engine/ui/tabs/character.js": "ea94cda0fb328eae",
  "engine/ui/tabs/charges.js": "8221fba941ccbd3b",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
- "engine/ui/tabs/fight.js": "90a3f1359cbec9f4",
+ "engine/ui/tabs/fight.js": "211e0cce642b79f3",
  "engine/ui/tabs/gear.js": "696cb04d3d1b940e",
  "engine/ui/tabs/help.js": "79c948f58f2e60e0",
  "engine/ui/tabs/parts.js": "fca885d926f67936",
@@ -154,7 +154,7 @@ const FILES = {
  "engine/ui/tips.js": "38f4ab87bb32f6b9",
  "engine/ui/tray-boost.js": "685dc8c67a351ecc",
  "engine/ui/tray.js": "2c5240d082a6030c",
- "engine/ui/windows.css": "6a41ab6f83e2f8c2",
+ "engine/ui/windows.css": "79b88e0c239858e1",
  "engine/ui/words.js": "021f69a23893f9af",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",

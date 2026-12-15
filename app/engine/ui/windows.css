@@ -645,11 +645,13 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-new .ft-fields .ft-card-nm { flex: 1 1 auto; }
 .ft-new .ft-fields .ft-card-n > :not(.ft-card-nm) { flex: none; }
 .sheet .ft-cls-mark { position: absolute; left: -6px; top: -16px; width: 56px; height: 44px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-/* два знака одного размера, как две карты веером от угла: сзади класс, спереди раса */
-.ft-fan { position: absolute; left: 12px; top: 8px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: var(--c-ink); background: var(--c-bg, #1c1824); border: 1.5px solid color-mix(in srgb, var(--c-ink) 45%, transparent); box-shadow: 0 2px 4px rgba(0, 0, 0, .45); transform-origin: 50% 150%; }
-.ft-fan.is-cls { transform: rotate(-16deg); }
-.ft-fan.is-race { transform: rotate(16deg); }
-.ft-fan svg { width: 19px; height: 19px; }
+/* один знак класса в углу: скруглённый квадрат с выделкой монеты хода — матовый переход, тонкий обод цвета чернил,
+   знак приглушённый, как на монете; стоит на углу блока, как монеты (Алексей 2026-12-15: «чётче и ярче монет, а должны быть похожи») */
+.ft-fan { position: absolute; left: -2px; top: 8px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px;
+  color: color-mix(in srgb, var(--c-ink) 72%, transparent);
+  background: var(--coin-bg, radial-gradient(circle at 36% 30%, #554868, #2e2639 72%));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-ink) 30%, transparent), inset 0 1px 0 rgba(255, 244, 220, .12), 0 2px 4px rgba(0, 0, 0, .4); }
+.ft-fan svg { width: 18px; height: 18px; }
 .ft-cls-mark::after { content: ''; position: absolute; inset: -8px; }
 /* окно монеты: места на «Бое» сверху, все варианты ниже */
 .ft-pick-slots { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 6px; margin: 4px 0 10px; }

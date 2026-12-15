@@ -235,7 +235,6 @@ function clsTitle(ctx) {
     return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}` : parts[0] || 'Умения';
 }
 function clsBlock(ctx, acts) {
-    var _a;
     const s = ctx.sheet;
     const slots = (s.slots || []).filter((x) => x.max > 0);
     const pools = [...new Set(acts.flatMap((a) => (a.pay || []).map((p) => p.res)).filter((id) => { var _a; return id && ((_a = s.res) === null || _a === void 0 ? void 0 : _a[id]); }))];
@@ -278,7 +277,7 @@ function clsBlock(ctx, acts) {
     const mark = btn('ft-cls-mark', () => pickSheet(ctx, 'cls'));
     mark.setAttribute('aria-label', `${clsTitle(ctx)}. Нажмите — выбрать, что держать на «Бое»`);
     const card = (k, svg) => { const c = el('span', `ft-fan is-${k}`); c.innerHTML = svg || raceGlyph(undefined); return c; };
-    mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])), card('race', raceGlyph((_a = ctx.hero.build) === null || _a === void 0 ? void 0 : _a.race)));
+    mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])));
     field.append(mark, head, grid);
     const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), make: () => clsChip(ctx, a) }));
     const p = pickedOf(ctx, 'cls', all);
