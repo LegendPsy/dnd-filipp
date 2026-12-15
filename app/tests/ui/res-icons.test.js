@@ -67,13 +67,15 @@ test('два разных запаса никогда не делят рисун
   for (const [k, [g]] of Object.entries(ICON)) {
     // один запас — id до «|» (Божественный канал жреца и паладина — один id, один общий счёт)
     const id = k.startsWith('*|') ? k : k.split('|')[0];
-    if (!byGlyph.has(g)) byGlyph.set(g, new Set());
-    /** @type {Set<string>} */ (byGlyph.get(g)).add(id);
+    // сравниваем сам рисунок, а не имя: два имени с одинаковым рисунком — тот же значок
+    const body = GLYPH[g];
+    if (!byGlyph.has(body)) byGlyph.set(body, new Set());
+    /** @type {Set<string>} */ (byGlyph.get(body)).add(id);
   }
   const bad = [];
-  for (const [g, ids] of byGlyph) {
+  for (const ids of byGlyph.values()) {
     const list = [...ids];
-    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (!mayShare(list[i], list[j])) bad.push(`${g}: ${list[i]} и ${list[j]}`);
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (!mayShare(list[i], list[j])) bad.push(`${list[i]} и ${list[j]}`);
   }
   assert.deepEqual(bad, []);
 });
@@ -84,4 +86,13 @@ test('одно заклинание от двух источников — ра�
   const fey = iconKey('misty-step@fey-touched', { id: 'fey-touched' });
   assert.ok(gith && fey, `значки найдены: ${gith}, ${fey}`);
   assert.notEqual(ICON[gith][0], ICON[fey][0]);
+});
+
+test('рисунок в своём поле: «@» — 512, «#» — 256, без знака — 24 (иначе значок выйдет точкой)', () => {
+  for (const [g, body] of Object.entries(GLYPH)) {
+    const v = body[0] === '@' ? 512 : body[0] === '#' ? 256 : 24;
+    const nums = body.match(/-?\d*\.?\d+/g)?.map(Number) || [];
+    const big = Math.max(0, ...nums.map(Math.abs));
+    assert.ok(big > v / 8, `${g}: рисунок слишком мелкий для поля ${v} — не тот знак в начале?`);
+  }
 });

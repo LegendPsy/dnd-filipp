@@ -56,9 +56,9 @@ function ruleFor(key) {
   made.add(i);
   const [g, a, b] = ICON[key];
   const body = GLYPH[g] || '';
-  const big = body[0] === '@';
-  const v = big ? 512 : 24;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v} ${v}">${big ? body.slice(1) : body}</svg>`;
+  // Поле рисунка по первому знаку: «@» — 512 (game-icons), «#» — 256 (Phosphor), иначе 24 (свои и mdi).
+  const v = body[0] === '@' ? 512 : body[0] === '#' ? 256 : 24;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v} ${v}">${v === 24 ? body : body.slice(1)}</svg>`;
   if (!sheet) {
     const st = document.createElement('style');
     st.id = 'rs-icons';
