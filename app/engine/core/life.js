@@ -633,10 +633,16 @@ export function actEnd(c, cmd) {
   if (a.left === 'roll' && a.src !== 'other') {
     const rec = actRec(c.rules, a);
     const st = c.st;
-    if (rec?.use && (st.res?.[rec.id] || 0) > 0) {
-      st.res = { ...st.res, [rec.id]: st.res[rec.id] - 1 };
-      if (!st.res[rec.id]) delete st.res[rec.id];
-      c.emit('res.gain', { res: rec.id, n: 1 });
+    // что вернуть: своё использование (Поток хаоса) или очко из цены (Везунчик — очко удачи)
+    const back = rec?.use ? rec.id : [].concat(rec?.pay || []).map((/** @type {any} */ p) => p.res).find((/** @type {any} */ r) => typeof r === 'string');
+    if (back && (st.res?.[back] || 0) > 0) {
+      st.res = { ...st.res, [back]: st.res[back] - 1 };
+      if (!st.res[back]) delete st.res[back];
+      c.emit('res.gain', { res: back, n: 1 });
+    }
+    // своё знамение: число возвращается к остальным
+    if (a.id === 'portent-self' && a.opts?.v !== undefined) {
+      st.dice = { ...(st.dice || {}), portent: [...(st.dice?.portent || []), a.opts.v] };
     }
   }
   if (a.conc) {

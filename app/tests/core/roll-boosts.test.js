@@ -14,6 +14,7 @@ import { derive } from '../../engine/core/derive.js';
 import { rollInfo } from '../../engine/core/rolls.js';
 import { offers } from '../../engine/core/offers.js';
 import { FIXTURE } from '../../stand/sheet/fixture.js';
+import { WIZ20 } from '../../samples/wiz20.js';
 
 const real = rules2014();
 /** @param {any[]} have @param {any[]} add */
@@ -289,4 +290,33 @@ test('данные: у эффектов с «один раз» и «до бро�
     if (s.eff?.once && !s.eff.foeAdv) assert.ok((s.eff.mods || []).length, `${id}: once без изменений`);
     for (const w of s.eff?.pick || []) assert.ok(w.mods || w.cond || w.note, `${id}.${w.id}: пустой вариант`);
   }
+});
+
+// ——— До броска одним нажатием (тред «Включать усиления бросков одним нажатием», 2026-12-15) ———
+const wiz = () => structuredClone(WIZ20);
+
+test('Везунчик до броска: очко удачи — ещё один к20, берётся наибольший; отмена возвращает очко', () => {
+  const r = ok(wiz(), { t: 'use', act: 'lucky-pre' });
+  assert.equal(derive(r.hero, rules).res['luck-points'].left, 2);
+  assert.ok(has(r.hero, 'lucky-pre'));
+  const s = ok(r.hero, { t: 'roll.save', ab: 'wis' }, [4, 17]);
+  assert.equal(last(s).nat, 17, 'взят наибольший из двух');
+  assert.equal(last(s).luck, true);
+  assert.ok(!has(s.hero, 'lucky-pre'), 'после броска погас');
+  const e = ok(ok(s.hero, { t: 'use', act: 'lucky-pre' }).hero, { t: 'act.end', id: 'lucky-pre' });
+  assert.equal(derive(e.hero, rules).res['luck-points'].left, 2, 'очко вернулось');
+});
+
+test('Знамение на свой бросок: выбранное число встаёт вместо к20; отмена возвращает число', () => {
+  const h = wiz();
+  assert.equal(no(h, { t: 'use', act: 'portent-self' }).code, 'need', 'спрашивает, какое число');
+  const r = ok(h, { t: 'use', act: 'portent-self', opts: { v: 17 } });
+  assert.deepEqual(r.hero.state.dice.portent, [4, 12]);
+  assert.equal(no(r.hero, { t: 'use', act: 'portent-self', opts: { v: 4 } }).code, 'once');
+  const s = ok(r.hero, { t: 'roll.check', ab: 'str', skill: 'athletics' }, []);
+  assert.equal(last(s).nat, 17);
+  assert.equal(last(s).fate, true);
+  assert.ok(!has(s.hero, 'portent-self'));
+  const e = ok(ok(s.hero, { t: 'use', act: 'portent-self', opts: { v: 4 } }).hero, { t: 'act.end', id: 'portent-self' });
+  assert.deepEqual([...e.hero.state.dice.portent].sort((a, b) => a - b), [4, 12], 'число вернулось');
 });
