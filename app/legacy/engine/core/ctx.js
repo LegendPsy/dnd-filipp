@@ -149,15 +149,17 @@ export class Ctx {
         });
     }
     d20(q, o = {}) {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e, _f, _g;
         const sh = this.sheet();
+        if ((_a = o.yes) === null || _a === void 0 ? void 0 : _a.length)
+            q = { ...q, yes: [...(q.yes || []), ...o.yes] };
         const info = rollInfo(sh, q);
-        const extra = ([]).concat((_a = o.adv) !== null && _a !== void 0 ? _a : []);
+        const extra = ([]).concat((_b = o.adv) !== null && _b !== void 0 ? _b : []);
         const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || extra.some((x) => x > 0);
         const disAny = info.why.dis.length > 0 || extra.some((x) => x < 0);
         const adv = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
-        const mod = (_b = o.mod) !== null && _b !== void 0 ? _b : info.mod;
-        const kind = (_c = o.kind) !== null && _c !== void 0 ? _c : q.kind;
+        const mod = (_c = o.mod) !== null && _c !== void 0 ? _c : info.mod;
+        const kind = (_d = o.kind) !== null && _d !== void 0 ? _d : q.kind;
         let e;
         if (info.fail || o.fail) {
             e = { kind, dice: [], mod, total: 0, fail: true, of: o.of, tags: o.tags };
@@ -183,7 +185,7 @@ export class Ctx {
             }
             d20Total(e);
         }
-        const ab = (_d = q.ab) !== null && _d !== void 0 ? _d : (q.kind === 'skill' ? (_e = D.SKILLS[q.skill || '']) === null || _e === void 0 ? void 0 : _e.ab : (_f = q.attack) === null || _f === void 0 ? void 0 : _f.ab);
+        const ab = (_e = q.ab) !== null && _e !== void 0 ? _e : (q.kind === 'skill' ? (_f = D.SKILLS[q.skill || '']) === null || _f === void 0 ? void 0 : _f.ab : (_g = q.attack) === null || _g === void 0 ? void 0 : _g.ab);
         if (ab)
             e.ab = ab;
         if (q.skill)

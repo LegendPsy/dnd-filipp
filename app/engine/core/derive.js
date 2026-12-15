@@ -1223,7 +1223,7 @@ export function derive(hero, rulesIn, opt = {}) {
     carry: Math.floor(scores.str * 15 * mul('carry.mul')),
     hdHealMul: mul('hd.heal.mul'),
     warn,
-    hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, src: e.src })),
+    hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, roll: e.roll, src: e.src })),
     house: hero.house?.rules ?? {},
     form: /** @type {any} */ (null),
     problems,

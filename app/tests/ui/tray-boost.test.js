@@ -182,3 +182,41 @@ test('лоток: Поток хаоса включён заранее в што�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// Вопрос в лотке (Алексей 2026-12-15): прибавка с условием, которое знает только игрок, спрашивается до броска —
+// «Против: заклинания? Да / Нет». «Да» — тот же бросок заново с преимуществом (два к20), «Нет» снова его снимает.
+test('лоток: волшебник 20 — Мантия архимага спрашивает «против заклинания?», «Да» даёт два к20', async () => {
+  const ph = /** @type {any} */ (PHONES.find((p) => /SE/.test(p.name)));
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?hero=wiz20&tab=talk');
+  await waitReady(page);
+  await page.evaluate(() => {
+    const t = /** @type {Element} */ (document.elementFromPoint(40, 400));
+    const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: 400 });
+    t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(40)], changedTouches: [at(40)] }));
+    t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(260)] }));
+  });
+  await page.locator('.side-layer.is-open').waitFor();
+  await page.locator('.side-ab[data-ab="wis"] .is-save').click();
+  await page.locator('.tray-layer.is-open').waitFor();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
+  const row = page.locator('.tb-ask').filter({ hasText: 'Мантия архимага' });
+  assert.match(await row.innerText(), /Против: заклинания[\s\S]*\?[\s\S]*преимущество/);
+  const live = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);
+  assert.equal(await live(), 1);
+  await row.locator('.tb-ask-yes').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
+  const on = page.locator('.tb-ask.is-yes');
+  assert.match(await on.innerText(), /Мантия архимага/);
+  assert.equal(await page.locator('.tb-mode-b.is-on').getAttribute('class').then((c) => /is-adv/.test(String(c))), true, 'горит «Преимущество»');
+  // «Нет» снимает: снова один к20
+  await on.locator('.tb-ask-no').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 1, null, { timeout: 5000 });
+  // «Нет» на вопрос без ответа — строка уходит, бросок не меняется
+  await page.locator('.tb-ask').filter({ hasText: 'Мантия архимага' }).locator('.tb-ask-no').click();
+  assert.equal(await page.locator('.tb-ask').filter({ hasText: 'Мантия архимага' }).count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

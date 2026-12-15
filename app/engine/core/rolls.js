@@ -20,6 +20,7 @@ import { fitsRoll } from './mods.js';
  * @property {'melee'|'ranged'} [range]  для атаки
  * @property {any} [attack]      строка листа sheet.attacks (для атаки: бонус и условия оружия)
  * @property {import('./mods.js').RollCtx} [ctx]  что ещё известно о броске
+ * @property {string[]} [yes]    условия, которые игрок подтвердил в лотке («против: яд» — да): слова ask из sheet.hints
  */
 
 /**
@@ -81,19 +82,31 @@ export function rollInfo(sheet, q) {
   const adv = found('adv');
   const dis = found('dis');
   const noadv = found('noadv');
-  const advOn = adv.length > 0 && noadv.length === 0;
-  const mode = (advOn ? 1 : 0) - (dis.length ? 1 : 0);
   /** Подсказки: изменения с условием, которое ядро не знает (против очарования, в 5 футах…). */
   const hints = sheet.hints.filter((/** @type {any} */ h) => {
+    if (h.roll?.length && !fitsRoll(h, ctx)) return false;
     const m = /^(adv|dis|noadv|roll\.min|save|check|skill|atk)\.(.+)$/.exec(h.k);
     if (!m) return false;
     if (m[1] === 'adv' || m[1] === 'dis' || m[1] === 'noadv') return keys.includes(m[2]);
+    if (m[1] === 'roll.min') return keys.includes(m[2]);
     if (q.kind === 'save' || q.kind === 'conc' || q.kind === 'death') return m[1] === 'save' && (m[2] === 'all' || m[2] === (q.kind === 'conc' ? 'con' : q.ab));
     // check.fail с условием (проверка, что полагается на зрение, — у ослеплённого) — подсказка к любой проверке
     if (q.kind === 'skill') return (m[1] === 'skill' && m[2] === q.skill) || (m[1] === 'check' && (m[2] === 'all' || m[2] === 'fail' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`));
     if (q.kind === 'check' || q.kind === 'init') return m[1] === 'check' && (m[2] === 'all' || (m[2] === 'fail' && q.kind === 'check') || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`);
     return false;
   });
+  // условия, которые игрок подтвердил в лотке («Против яда? — Да»): такие подсказки работают в этом броске как обычные
+  // изменения (Алексей 2026-12-15: «задать вопрос… чтобы уже бросок прошёл с преимуществом или без»)
+  const yes = new Set((q.yes || []).map((x) => x.trim()));
+  const on = hints.filter((/** @type {any} */ h) => h.ask?.length && h.ask.every((/** @type {string} */ a) => yes.has(a.trim())));
+  for (const h of on) {
+    const k = h.k.split('.')[0];
+    if (k === 'adv') adv.push({ roll: h.k.slice(4), src: h.src, yes: true });
+    else if (k === 'dis') dis.push({ roll: h.k.slice(4), src: h.src, yes: true });
+    else if (k === 'noadv') noadv.push({ roll: h.k.slice(6), src: h.src, yes: true });
+  }
+  const advOn = adv.length > 0 && noadv.length === 0;
+  const mode = (advOn ? 1 : 0) - (dis.length ? 1 : 0);
 
   /** @type {number} */
   let mod = 0;
@@ -107,11 +120,26 @@ export function rollInfo(sheet, q) {
     case 'init': mod = sheet.init; break;
     case 'attack': mod = q.attack?.hit ?? 0; break;
   }
+  // подтверждённые подсказки-числа: «+2 к спасброскам против яда», «экспертиза к проверкам Харизмы с драконами»
+  /** @type {any[]} */
+  const yesDice = [];
+  for (const h of on) {
+    if (/^(adv|dis|noadv|roll\.min)\./.test(h.k)) continue;
+    if (h.k === 'check.fail') { fail = true; continue; }
+    if (h.k.startsWith('check.exp.')) {
+      // экспертиза: владение удваивается — прибавляется ещё один бонус мастерства, если навыком владеют (и не уже вдвойне)
+      if (q.kind === 'skill' && sheet.skills[q.skill || '']?.prof === 1) mod += sheet.pb;
+      continue;
+    }
+    if (isDiceF(h.v)) yesDice.push({ f: String(h.v), k: h.k, src: h.src });
+    else mod += sheet.valueOf(h);
+  }
   // прибавки костями (Благословение к4, Указание к4, Порча −к4): ядро бросает их вместе с к20
-  const dice = plusKeys(q).flatMap((k) => bag.get(k, ctx, sheet.hpOk)).filter((/** @type {any} */ e) => isDiceF(e.v)).map((/** @type {any} */ e) => ({ f: String(e.v), k: e.k, src: e.src }));
+  const dice = plusKeys(q).flatMap((k) => bag.get(k, ctx, sheet.hpOk)).filter((/** @type {any} */ e) => isDiceF(e.v)).map((/** @type {any} */ e) => ({ f: String(e.v), k: e.k, src: e.src })).concat(yesDice);
   // наименьшее на к20 («Надёжный талант» и подобное): roll.min.<бросок>
   let min = 0;
   for (const k of keys) for (const e of bag.get(`roll.min.${k}`, { ...ctx, prof: profOf(sheet, q) }, sheet.hpOk)) min = Math.max(min, sheet.valueOf(e));
+  for (const h of on) if (h.k.startsWith('roll.min.')) min = Math.max(min, sheet.valueOf(h));
   // Везунчик до броска (luck.<бросок>): ещё один к20, берётся наибольший; Знамение на свой бросок (fate.<бросок>): к20 заменён
   const luck = keys.some((k) => bag.get(`luck.${k}`, ctx, sheet.hpOk).length > 0);
   const fate = keys.some((k) => bag.get(`fate.${k}`, ctx, sheet.hpOk).length > 0);
@@ -125,6 +153,7 @@ export function rollInfo(sheet, q) {
     adv: mode,
     why: { adv, dis, noadv },
     hints,
+    yes: on,
     fail,
     min,
     reroll1: !!sheet.flags?.reroll1,

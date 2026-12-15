@@ -1603,7 +1603,7 @@ export function attack(c, cmd) {
                 c.no('no-power', powerWhy(c, row));
             q = { ...q, hit: q.hit - 5 };
         }
-        const e = c.d20({ kind: 'attack', attack: q }, { adv, of: row.with, tags: cmd.tags });
+        const e = c.d20({ kind: 'attack', attack: q }, { adv, of: row.with, tags: cmd.tags, yes: cmd.yes });
         for (const a of used)
             if ((st.act || []).includes(a))
                 endAct(c, a);

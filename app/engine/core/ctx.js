@@ -208,11 +208,13 @@ export class Ctx {
    * Бросок к20 по правилам: бонус, преимущество и помеха (rollInfo), «не ниже», переброс единицы.
    * Эффекты «до следующего броска» (Поток хаоса) гаснут сразу после броска.
    * @param {import('./rolls.js').RollQuery} q
-   * @param {{adv?: number|number[], of?: string, dc?: number, tags?: string[], mod?: number, kind?: string, fail?: boolean}} [o]
-   *   adv — ещё источники от экрана (цель сбита с ног…, вдохновение): 1 или −1, можно списком; mod — свой бонус вместо листа (облик зверя)
+   * @param {{adv?: number|number[], of?: string, dc?: number, tags?: string[], mod?: number, kind?: string, fail?: boolean, yes?: string[]}} [o]
+   *   adv — ещё источники от экрана (цель сбита с ног…, вдохновение): 1 или −1, можно списком; mod — свой бонус вместо листа (облик зверя);
+   *   yes — условия, которые игрок подтвердил в лотке («против: яд» — да)
    */
   d20(q, o = {}) {
     const sh = this.sheet();
+    if (o.yes?.length) q = { ...q, yes: [...(q.yes || []), ...o.yes] };
     const info = rollInfo(sh, q);
     const extra = /** @type {number[]} */ ([]).concat(o.adv ?? []);
     const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || extra.some((x) => x > 0);

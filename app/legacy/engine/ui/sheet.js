@@ -12,7 +12,7 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
-import { boostModel, rollQuery } from './tray-boost.js';
+import { boostModel, rollQuery, yesOf } from './tray-boost.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -248,6 +248,11 @@ export function mountSheet(root, opts) {
             jj = rr.journal;
         }
         const cmd2 = { ...spec.cmd, ...Object.assign({}, ...on.map((x) => x.patch || {})) };
+        const yes = yesOf(on, spec.cmd);
+        if (yes.length)
+            cmd2.yes = yes;
+        else
+            delete cmd2.yes;
         if (adv !== undefined) {
             if (adv)
                 cmd2.adv = adv;

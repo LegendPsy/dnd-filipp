@@ -1172,7 +1172,7 @@ export function derive(hero, rulesIn, opt = {}) {
         carry: Math.floor(scores.str * 15 * mul('carry.mul')),
         hdHealMul: mul('hd.heal.mul'),
         warn,
-        hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, src: e.src })),
+        hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, roll: e.roll, src: e.src })),
         house: (_86 = (_85 = hero.house) === null || _85 === void 0 ? void 0 : _85.rules) !== null && _86 !== void 0 ? _86 : {},
         form: (null),
         problems,

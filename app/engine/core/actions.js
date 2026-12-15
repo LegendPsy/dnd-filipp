@@ -1595,7 +1595,7 @@ export function attack(c, cmd) {
       if (!row.power) c.no('no-power', powerWhy(c, row));
       q = { ...q, hit: q.hit - 5 };
     }
-    const e = c.d20({ kind: 'attack', attack: q }, { adv, of: row.with, tags: cmd.tags });
+    const e = c.d20({ kind: 'attack', attack: q }, { adv, of: row.with, tags: cmd.tags, yes: cmd.yes });
     for (const a of used) if ((st.act || []).includes(a)) endAct(c, a);
     c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
     endOn(c, 'attack'); // невидимость и подобное кончаются на атаке
