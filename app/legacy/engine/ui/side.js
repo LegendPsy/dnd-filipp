@@ -10,33 +10,127 @@ import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
 import { resPipsEl } from './res.js';
+import { askNeed, concAsk } from './tabs/fight.js';
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
 const WHEN_TEXT = ({
     'fail-check': 'после проваленной проверки', 'fail-save': 'после проваленного спасброска', 'check-or-save': 'к проверке или спасброску',
     check: 'к проверке', save: 'к спасброску',
 });
-const NOW_MOD = /^(adv\.(d20|check|save|skill|init|death)|roll\.min\.|(save|check|skill)\.(all|str|dex|con|int|wis|cha|[a-z]+)$|init$)/;
-const NOT_NOW = /^(save|check|skill)\.(prof|exp|or|half|fail)/;
-export function rollActs(rules, sheet) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+const NOW_MOD = /^(adv\.(d20|check|save|skill|init|death)|roll\.min\.|luck\.|fate\.|(save|check|skill)\.(all|str|dex|con|int|wis|cha|[a-z-]+)$|(save|check|skill)\.(prof|exp|or)\.[a-z-]+$|ab\.(str|dex|con|int|wis|cha)(\.min)?$|init$)/;
+const NOT_NOW = /^(save|check|skill)\.(half|fail)/;
+export const effMods = (eff) => ([...((eff === null || eff === void 0 ? void 0 : eff.mods) || []), ...((eff === null || eff === void 0 ? void 0 : eff.pick) || []).flatMap((p) => p.mods || [])]);
+export function helpsOwnRoll(eff) {
+    if (!eff || eff.them || eff.hit || eff.foe)
+        return false;
+    return effMods(eff).some((m) => { var _a; return typeof m.k === 'string' && NOW_MOD.test(m.k) && !NOT_NOW.test(m.k) && !String((_a = m.v) !== null && _a !== void 0 ? _a : '').trim().startsWith('-'); });
+}
+function cheapSlot(sheet, lvl) {
+    const s = (sheet.slots || []).filter((y) => y.lvl >= lvl && y.left > 0).map((y) => y.lvl);
+    return s.length ? Math.min(...s) : undefined;
+}
+export function rollActs(rules, sheet, hero) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
     const out = [];
+    const st = (hero === null || hero === void 0 ? void 0 : hero.state) || {};
+    const on = new Set((st.act || []).map((a) => a.id));
     for (const a of sheet.acts || []) {
         const def = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
-        if (!def || def.cost === 'auto')
+        if (!def || def.cost === 'auto' || def.cost === 'special')
             continue;
-        const nowMod = (((_d = def.eff) === null || _d === void 0 ? void 0 : _d.mods) || []).some((m) => typeof m.k === 'string' && NOW_MOD.test(m.k) && !NOT_NOW.test(m.k));
-        const when = ([]).concat((_e = def.when) !== null && _e !== void 0 ? _e : []).find((w) => ROLL_WHEN.includes(w));
+        const res = (_d = sheet.res) === null || _d === void 0 ? void 0 : _d[a.res || a.id];
+        const item = ((_e = a.src) === null || _e === void 0 ? void 0 : _e.kind) === 'item';
+        const n = (item ? a.src.n : def.n) || def.n || ((_f = a.src) === null || _f === void 0 ? void 0 : _f.n) || a.id;
+        const base = { id: a.id, n, left: res === null || res === void 0 ? void 0 : res.left, max: res === null || res === void 0 ? void 0 : res.max, item, res: res ? a.res || a.id : undefined };
+        if (def.hook === 'portent' && a.id === 'portent-self') {
+            out.push({ ...base, kind: 'portent', when: 'к броску', now: true, nums: [...(((_g = st.dice) === null || _g === void 0 ? void 0 : _g.portent) || [])] });
+            continue;
+        }
+        const nowMod = helpsOwnRoll(def.eff);
+        const when = ([]).concat((_h = def.when) !== null && _h !== void 0 ? _h : []).find((w) => ROLL_WHEN.includes(w));
         const after = !!when && (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook));
         if (!(nowMod && !when) && !after)
             continue;
-        const res = (_f = sheet.res) === null || _f === void 0 ? void 0 : _f[a.res || a.id];
-        const item = ((_g = a.src) === null || _g === void 0 ? void 0 : _g.kind) === 'item';
-        out.push({
-            id: a.id, n: (item ? a.src.n : def.n) || def.n || ((_h = a.src) === null || _h === void 0 ? void 0 : _h.n) || a.id, when: when ? WHEN_TEXT[when] : 'к броску',
-            left: res === null || res === void 0 ? void 0 : res.left, max: res === null || res === void 0 ? void 0 : res.max, now: nowMod && !when, item, res: res ? a.res || a.id : undefined,
-        });
+        out.push({ ...base, kind: 'act', when: when ? WHEN_TEXT[when] : 'к броску', now: nowMod && !when, cmd: { t: 'use', act: a.id } });
+    }
+    const seen = new Set();
+    for (const sp of sheet.spells || []) {
+        if (seen.has(sp.id))
+            continue;
+        const rec = (_k = (_j = rules.spells) === null || _j === void 0 ? void 0 : _j.get) === null || _k === void 0 ? void 0 : _k.call(_j, sp.id);
+        if (!rec || !helpsOwnRoll(rec.eff))
+            continue;
+        seen.add(sp.id);
+        const mine = (sheet.spells || []).filter((x) => x.id === sp.id);
+        const free = mine.find((x) => { var _a, _b; return x.how === 'innate' && (!x.res || ((_b = (_a = sheet.res) === null || _a === void 0 ? void 0 : _a[x.res]) === null || _b === void 0 ? void 0 : _b.left) > 0); });
+        const bySlot = mine.some((x) => x.how !== 'innate');
+        const slot = rec.lvl && !free && bySlot ? cheapSlot(sheet, rec.lvl) : undefined;
+        const cmd = { t: 'cast', spell: rec.id, opts: { self: true } };
+        if ((free === null || free === void 0 ? void 0 : free.res) && rec.lvl)
+            Object.assign(cmd, { via: 'res', res: free.res });
+        else if (slot)
+            cmd.slot = slot;
+        const lack = rec.lvl && !free && !slot ? 'нет ячеек' : undefined;
+        out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(((_l = rec.eff) === null || _l === void 0 ? void 0 : _l.conc) || rec.conc), on: on.has(rec.id), lack });
+    }
+    for (const a of st.act || []) {
+        if (a.left === 'roll' || out.some((x) => x.id === a.id || x.spell === a.id))
+            continue;
+        const spell = a.src === 'spell' || (a.src === 'other' && a.spell) ? (_o = (_m = rules.spells) === null || _m === void 0 ? void 0 : _m.get) === null || _o === void 0 ? void 0 : _o.call(_m, a.spell || a.id) : undefined;
+        const r = spell ? undefined : (_q = (_p = rules.acts) === null || _p === void 0 ? void 0 : _p.get) === null || _q === void 0 ? void 0 : _q.call(_p, a.id);
+        const eff = spell ? spell.eff : (_r = r === null || r === void 0 ? void 0 : r.a) === null || _r === void 0 ? void 0 : _r.eff;
+        if (!helpsOwnRoll(eff))
+            continue;
+        const n = (spell === null || spell === void 0 ? void 0 : spell.n) || (((_s = r === null || r === void 0 ? void 0 : r.owner) === null || _s === void 0 ? void 0 : _s.kind) === 'item' ? (_v = (_u = (_t = rules.items) === null || _t === void 0 ? void 0 : _t.get) === null || _u === void 0 ? void 0 : _u.call(_t, r.owner.id)) === null || _v === void 0 ? void 0 : _v.n : (_w = r === null || r === void 0 ? void 0 : r.a) === null || _w === void 0 ? void 0 : _w.n) || a.id;
+        out.push({ id: a.id, n, kind: spell ? 'spell' : 'act', spell: spell === null || spell === void 0 ? void 0 : spell.id, when: 'к броску', now: true, item: ((_x = r === null || r === void 0 ? void 0 : r.owner) === null || _x === void 0 ? void 0 : _x.kind) === 'item', on: true });
     }
     return out;
+}
+function spellPrice(a) {
+    const c = a.cmd || {};
+    const what = !a.lvl ? 'заговор' : c.via === 'res' ? 'бесплатно' : c.slot ? `ячейка ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][c.slot]}` : '';
+    return [what, a.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
+}
+const AB_GEN = ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
+function modWords(m) {
+    var _a;
+    const k = String(m.k);
+    const ab = (x) => AB_GEN[x] ? ` ${AB_GEN[x]}` : '';
+    const v = String((_a = m.v) !== null && _a !== void 0 ? _a : '').replace(/^1d/, 'к').replace(/(\d+)d/, '$1к');
+    let r;
+    if ((r = /^adv\.(d20|check|save|skill|init|death)[.-]?(.*)$/.exec(k))) {
+        const what = { d20: 'следующий бросок к20', check: 'проверки', save: 'спасброски', skill: 'проверки навыка', init: 'инициативу', death: 'спасброски от смерти' }[r[1]];
+        return `преимущество на ${what}${ab(r[2])}`;
+    }
+    if (/^luck\./.test(k))
+        return 'ещё один к20, берётся наибольший';
+    if (/^fate\./.test(k))
+        return 'к20 заменяется числом знамения';
+    if (/^roll\.min\./.test(k))
+        return `на к20 не меньше ${m.v}`;
+    if ((r = /^(save|check)\.(all|[a-z]+)$/.exec(k)))
+        return `+${v} к ${r[1] === 'save' ? 'спасброскам' : 'проверкам'}${r[2] === 'all' ? '' : ab(r[2])}`;
+    if (/^skill\./.test(k))
+        return `+${v} к навыку`;
+    if (k === 'init')
+        return `+${v} к инициативе`;
+    if ((r = /^ab\.([a-z]+)\.min$/.exec(k)))
+        return `${({ str: 'Сила', dex: 'Ловкость', con: 'Телосложение', int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' })[r[1]] || r[1]} не меньше ${m.v}`;
+    if ((r = /^ab\.([a-z]+)$/.exec(k)))
+        return `+${m.v} к${ab(r[1])}`;
+    return '';
+}
+function boostText(ctx, a) {
+    var _a, _b, _c;
+    if (a.kind === 'portent')
+        return 'Числа знамений брошены после долгого отдыха. Нажмите число: оно встанет вместо к20 вашей следующей атаки, проверки или спасброска.';
+    if (!a.now)
+        return `Применяется к уже выпавшему: ${a.when}. Появится под броском само.`;
+    const rec = a.spell ? ctx.rules.spells.get(a.spell) : (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
+    const words = [...new Set(effMods(rec === null || rec === void 0 ? void 0 : rec.eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))].join('; ');
+    const note = a.spell ? '' : (rec === null || rec === void 0 ? void 0 : rec.note) || '';
+    const price = a.kind === 'spell' ? spellPrice(a) : '';
+    const main = (note || words).replace(/^./, (c) => c.toUpperCase()).replace(/([^.])$/, '$1.');
+    return [main, price ? `Цена: ${price}.` : ''].filter(Boolean).join(' ');
 }
 export function mountSide(app, ctx) {
     const layer = el('div', 'side-layer');
@@ -330,7 +424,9 @@ export function mountSide(app, ctx) {
             p1.append(box);
         }
         const poly = !!f && ((_h = (_g = ctx.rules.spells.get(f.via)) === null || _g === void 0 ? void 0 : _g.form) === null || _h === void 0 ? void 0 : _h.kind) === 'poly';
-        const acts = poly ? [] : rollActs(ctx.rules, s);
+        const all = poly ? [] : rollActs(ctx.rules, s, ctx.hero);
+        const nowN = new Set(all.filter((a) => a.now && a.kind === 'act').map((a) => a.n));
+        const acts = all.filter((a) => a.now || !nowN.has(a.n));
         if (acts.length) {
             const boost = el('section', 'side-boost');
             const hd = el('div', 'side-bh');
@@ -347,69 +443,124 @@ export function mountSide(app, ctx) {
                 (body.querySelector('.side-p2')).scrollIntoView({ behavior: 'smooth' });
             });
             boost.append(hd);
+            boost.append(infoBtn('Что делают усиления бросков', () => info.show({
+                title: 'Усиления бросков', sub: 'Нажатие на усиление сразу его включает. Ниже — что делает каждое; название открывает полное описание.',
+                body: (sb) => {
+                    for (const a of acts) {
+                        const r = el('div', 'si-row');
+                        const nm = el('div', 'si-n');
+                        const ref = a.spell ? 'spell:' + a.spell : 'act:' + a.id;
+                        const t = el('span', hasDesc(ctx, ref) ? 'mk-desc' : '', a.n);
+                        if (hasDesc(ctx, ref)) {
+                            t.dataset.desc = ref;
+                            t.setAttribute('role', 'button');
+                            t.tabIndex = 0;
+                        }
+                        nm.append(t);
+                        r.append(nm, el('div', 'si-t', boostText(ctx, a)));
+                        sb.append(r);
+                    }
+                },
+            })));
+            const fire = (cmd) => {
+                const r = ctx.play(cmd);
+                if (r.no) {
+                    clearOut();
+                    if (r.no.need)
+                        askNeed(ctx, result, r.no, cmd, (c2) => { clearOut(); fire(c2); });
+                    else
+                        result.append(el('span', 'roll-no', r.no.n));
+                    float.classList.add('is-on');
+                    return;
+                }
+                played = true;
+                ctx.redraw();
+                draw();
+                layout();
+            };
+            const cast = (cmd) => {
+                clearOut();
+                if (concAsk(ctx, result, cmd, () => { clearOut(); fire(cmd); }, clearOut)) {
+                    float.classList.add('is-on');
+                    return;
+                }
+                fire(cmd);
+            };
+            const armedIds = new Map(armedRolls(ctx).map((x) => [x.id, x]));
             const group = (title, list) => {
-                var _a, _b;
+                var _a, _b, _c, _d, _e;
                 if (!list.length)
                     return;
                 const g = el('div', 'side-pills');
                 for (const a of list) {
                     const left = a.left !== undefined ? `${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
-                    const armed = a.now && armedRolls(ctx).some((x) => x.id === a.id);
-                    if (armed) {
-                        const b = btn('side-act is-armed', () => {
-                            ctx.play({ t: 'act.end', id: a.id });
-                            ctx.redraw();
-                            draw();
-                            layout();
-                        });
+                    const rr = a.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
+                    const armedAct = a.now && a.kind !== 'spell' ? (((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).find((x) => x.id === a.id && x.left === 'roll') : null;
+                    if (armedAct || (a.now && armedIds.has(a.id))) {
+                        const b = btn('side-act is-armed', () => fire({ t: 'act.end', id: a.id }));
                         b.dataset.act = a.id;
                         b.setAttribute('aria-pressed', 'true');
-                        b.append(el('b', '', a.n), el('span', '', 'включено · отменить'));
+                        const v = (_c = armedAct === null || armedAct === void 0 ? void 0 : armedAct.opts) === null || _c === void 0 ? void 0 : _c.v;
+                        b.append(el('b', '', a.n), el('span', '', v !== undefined ? `к20 = ${v} · отменить` : 'включено · отменить'));
                         g.append(b);
                     }
+                    else if (a.kind === 'portent') {
+                        const p = el('div', 'side-act is-nums');
+                        p.dataset.act = a.id;
+                        p.append(el('b', '', a.n));
+                        if (!((_d = a.nums) === null || _d === void 0 ? void 0 : _d.length))
+                            p.append(el('span', '', 'после долгого отдыха'));
+                        for (const v of a.nums || []) {
+                            const b = btn('side-num', () => fire({ t: 'use', act: a.id, opts: { v } }));
+                            b.textContent = String(v);
+                            b.setAttribute('aria-label', `Знамение ${v}: вместо к20 следующего броска`);
+                            p.append(b);
+                        }
+                        g.append(p);
+                    }
+                    else if (a.now && (a.on || (a.kind === 'act' && (((_e = ctx.hero.state) === null || _e === void 0 ? void 0 : _e.act) || []).some((x) => x.id === a.id)))) {
+                        const p = el('div', 'side-act is-on');
+                        p.dataset.act = a.id;
+                        const ref = a.spell ? 'spell:' + a.spell : 'act:' + a.id;
+                        if (hasDesc(ctx, ref)) {
+                            p.dataset.desc = ref;
+                            p.setAttribute('role', 'button');
+                            p.tabIndex = 0;
+                        }
+                        p.append(el('b', '', a.n), el('span', '', 'действует'));
+                        g.append(p);
+                    }
                     else if (a.now) {
-                        const b = btn('side-act', () => {
-                            const r = ctx.play({ t: 'use', act: a.id });
-                            if (r.no) {
-                                clearOut();
-                                result.append(el('span', 'roll-no', r.no.n));
-                                float.classList.add('is-on');
-                                return;
-                            }
-                            ctx.redraw();
-                            draw();
-                            layout();
-                        });
+                        const b = btn('side-act', () => (a.kind === 'spell' ? cast(a.cmd) : fire(a.cmd)));
                         b.dataset.act = a.id;
                         b.append(el('b', '', a.n));
-                        const rr = a.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
-                        if (rr && a.res)
+                        if (a.kind === 'spell')
+                            b.append(el('span', '', a.lack || spellPrice(a)));
+                        else if (rr && a.res)
                             b.append(resPipsEl(a.res, rr));
                         else if (left)
                             b.append(el('span', '', left));
-                        if (a.left === 0)
+                        if (a.left === 0 || a.lack)
                             b.disabled = true;
                         g.append(b);
                     }
                     else {
-                        const p = el('div', 'side-act is-info');
+                        const p = btn('side-act is-info', () => {
+                            clearOut();
+                            result.append(el('span', '', `Сначала бросьте: если ${a.when.replace(/^после /, '').replace(/^к /, 'это ')} провалится, «${a.n}» появится под броском.`));
+                            float.classList.add('is-on');
+                        });
                         p.dataset.act = a.id;
-                        if (hasDesc(ctx, 'act:' + a.id)) {
-                            p.dataset.desc = 'act:' + a.id;
-                            p.setAttribute('role', 'button');
-                            p.tabIndex = 0;
-                            p.classList.add('is-read');
-                        }
-                        const rq = a.res ? (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[a.res] : null;
-                        p.append(el('b', '', a.n), el('span', '', `${a.when}${left && !rq ? ` · ${left}` : ''}`));
-                        if (rq && a.res)
-                            p.append(resPipsEl(a.res, rq));
+                        p.append(el('b', '', a.n), el('span', '', `${a.when}${left && !rr ? ` · ${left}` : ''}`));
+                        if (rr && a.res)
+                            p.append(resPipsEl(a.res, rr));
                         g.append(p);
                     }
                 }
                 boost.append(el('div', 'side-lab', title), g);
             };
-            group('Умения', acts.filter((a) => a.now && !a.item));
+            group('Умения', acts.filter((a) => a.now && !a.item && a.kind !== 'spell'));
+            group('Заклинания на себя', acts.filter((a) => a.kind === 'spell'));
             group('Предметы', acts.filter((a) => a.now && a.item));
             group('Сами предложат себя после броска', acts.filter((a) => !a.now));
             boost.dataset.now = String(nNow);

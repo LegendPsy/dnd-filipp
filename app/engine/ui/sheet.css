@@ -1125,6 +1125,13 @@ button.mk-cnd {
 .side-act.is-info span { padding: 0; background: none; color: var(--c-ink-soft); font-weight: 400; font-size: 12px; }
 .side-act.is-read { cursor: pointer; } .side-act.is-read b { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .22em; }
 .side-act:disabled { opacity: .5; }
+/* «i» усилений — как у блоков характеристик; Знамение — числа кнопками; уже действует — ровно, без рамки-кнопки */
+.side-boost { position: relative; }
+.side-boost > .side-i { top: -6px; right: -4px; }
+.side-act.is-nums { gap: 6px; padding-right: 6px; }
+.side-num { appearance: none; min-width: 34px; height: 28px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--side-i-line, rgba(239, 231, 216, .35)); background: var(--mode-on-bg); color: var(--c-ink); font: 700 14px/1 var(--f-text); }
+.side-act.is-on { border-style: solid; background: none; cursor: pointer; }
+.side-act.is-on span { background: none; color: var(--c-ink-soft); }
 @media (prefers-reduced-motion: reduce) { .side, .side-dim { transition: none; } }
 
 /* Окно бросков: 3D-лоток поверх листа (engine/ui/tray.js) */

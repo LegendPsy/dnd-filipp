@@ -550,18 +550,22 @@ export function endAct(c, a) {
     c.dirty();
 }
 export function actEnd(c, cmd) {
-    var _a;
+    var _a, _b, _c;
     const a = (c.st.act || []).find((x) => x.id === cmd.id);
     if (!a)
         c.no('none', 'Такого действующего эффекта нет');
     if (a.left === 'roll' && a.src !== 'other') {
         const rec = actRec(c.rules, a);
         const st = c.st;
-        if ((rec === null || rec === void 0 ? void 0 : rec.use) && (((_a = st.res) === null || _a === void 0 ? void 0 : _a[rec.id]) || 0) > 0) {
-            st.res = { ...st.res, [rec.id]: st.res[rec.id] - 1 };
-            if (!st.res[rec.id])
-                delete st.res[rec.id];
-            c.emit('res.gain', { res: rec.id, n: 1 });
+        const back = (rec === null || rec === void 0 ? void 0 : rec.use) ? rec.id : [].concat((rec === null || rec === void 0 ? void 0 : rec.pay) || []).map((p) => p.res).find((r) => typeof r === 'string');
+        if (back && (((_a = st.res) === null || _a === void 0 ? void 0 : _a[back]) || 0) > 0) {
+            st.res = { ...st.res, [back]: st.res[back] - 1 };
+            if (!st.res[back])
+                delete st.res[back];
+            c.emit('res.gain', { res: back, n: 1 });
+        }
+        if (a.id === 'portent-self' && ((_b = a.opts) === null || _b === void 0 ? void 0 : _b.v) !== undefined) {
+            st.dice = { ...(st.dice || {}), portent: [...(((_c = st.dice) === null || _c === void 0 ? void 0 : _c.portent) || []), a.opts.v] };
         }
     }
     if (a.conc) {

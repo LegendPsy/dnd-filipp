@@ -98,8 +98,12 @@ export function rollInfo(sheet, q) {
     for (const k of keys)
         for (const e of bag.get(`roll.min.${k}`, { ...ctx, prof: profOf(sheet, q) }, sheet.hpOk))
             min = Math.max(min, sheet.valueOf(e));
+    const luck = keys.some((k) => bag.get(`luck.${k}`, ctx, sheet.hpOk).length > 0);
+    const fate = keys.some((k) => bag.get(`fate.${k}`, ctx, sheet.hpOk).length > 0);
     return {
         keys,
+        luck,
+        fate,
         plus: plusKeys(q),
         dice,
         mod,

@@ -231,6 +231,8 @@ export const HOOK_RUN = {
                 c.no('none', 'У героя нет знамений');
             if (a.id === 'portent-roll')
                 return;
+            if (a.id === 'portent-self' && (c.st.act || []).some((x) => x.id === 'portent-self'))
+                c.no('once', 'Знамение уже ждёт вашего броска. Сначала бросьте или отмените его');
             const have = ((_b = c.st.dice) === null || _b === void 0 ? void 0 : _b.portent) || [];
             if (!have.length)
                 c.no('empty', 'Знамений нет: они появятся после продолжительного отдыха', { go: 'rest.long' });
@@ -256,6 +258,8 @@ export const HOOK_RUN = {
                 have.splice(have.indexOf(opts.v), 1);
                 st.dice = { ...st.dice, portent: have };
                 c.out.v = opts.v;
+                if (a.id === 'portent-self')
+                    st.act = (st.act || []).map((x) => (x.id === 'portent-self' ? { ...x, opts: { ...(x.opts || {}), v: opts.v } } : x));
             }
             c.dirty();
         },
