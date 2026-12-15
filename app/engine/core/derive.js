@@ -16,7 +16,7 @@ import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
-import { otherRec } from './onme.js';
+import { otherRec, onMeEff } from './onme.js';
 import { giftRec } from './gifts.js';
 import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
 
@@ -181,7 +181,10 @@ export function derive(hero, rulesIn, opt = {}) {
     if (a.src === 'spell') {
       const sp = rules.spells.get(a.id);
       if (sp?.eff?.id) actIds.add(sp.eff.id);
-      if (sp?.eff && onSelf(sp, a)) selfEff.push({ a, rec: sp, eff: sp.eff, owner: { kind: 'spell', id: sp.id, n: sp.n, slot: a.slot ?? sp.lvl, cls: a.opts?.cls, ...(a.opts?.type ? { type: a.opts.type } : {}) } });
+      // у заклинания нет своего эффекта заклинателя, но есть эффект цели (Защита от зла и добра, Защита от энергии,
+      // Свобода перемещения): наложил на себя — эффект цели на самом герое
+      const eff = sp?.eff || (sp?.on?.eff ? onMeEff(sp) : undefined);
+      if (eff && onSelf(sp, a)) selfEff.push({ a, rec: sp, eff, owner: { kind: 'spell', id: sp.id, n: sp.n, slot: a.slot ?? sp.lvl, cls: a.opts?.cls, ...(a.opts?.type ? { type: a.opts.type } : {}) } });
     } else {
       const basic = a.src === 'basic' ? D.BASIC_ACTS.find((x) => x.id === a.id) : undefined;
       const found = basic ? { a: basic, owner: /** @type {Owner} */ ({ kind: 'act', id: basic.id, n: basic.n }) } : myActs.get(a.id) || (a.src === 'item' ? (() => {

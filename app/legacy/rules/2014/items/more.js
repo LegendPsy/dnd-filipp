@@ -174,3 +174,4 @@ put('horn-of-valhalla-bronze', [], { acts: [act('horn-of-valhalla-bronze', 'Пр
 put('horn-of-valhalla-iron', [], { acts: [act('horn-of-valhalla-iron', 'Протрубить', 'action', { note: '5к4 + 5 духов-берсерков на час; нужно владение всем воинским оружием, иначе они нападают на вас; снова — через 7 дней' })] });
 put('horn-of-the-endless-maze', [], { acts: [act('horn-of-the-endless-maze', 'Протрубить', 'action', { note: '3к4 + 3 духов-минотавров (берсерки) на час; нужно владение всем простым оружием, иначе они нападают на вас; снова — через 7 дней' })] });
 put('robe-of-serpents', [], { acts: [act('robe-of-serpents', 'Змея с мантии', 'bonus', { note: 'одна вышитая змея становится гигантской ядовитой змеёй рядом с вами, ходит в вашу инициативу и нападает на врагов; час или до 0 хитов; назад не возвращается' })] });
+put('robe-of-the-archmagi', [{ k: 'ac.calc', v: '15 + mod.dex', if: 'armor:none' }, { k: 'adv.save', if: 'vs:spell' }, { k: 'adv.save', if: 'vs:magic' }]);
