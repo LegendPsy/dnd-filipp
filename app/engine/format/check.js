@@ -771,7 +771,7 @@ function actList(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} g @param {Ctx} ctx */
 function grant(r, path, g, ctx) {
-  if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual'])) return;
+  if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots'])) return;
   ctx.needSpell(r, path + '.id', g.id);
   // book — записано в книгу заклинаний класса (волшебник): накладывается, только когда подготовлено (или ритуалом)
   oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list', 'book'], 'как получено');
@@ -786,6 +786,8 @@ function grant(r, path, g, ctx) {
   // ritual — это заклинание можно ещё и ритуалом, даже если класс ритуалов не накладывает (Договор цепи: Поиск фамильяра)
   if (g.ritual !== undefined && g.ritual !== true) r.add(path + '.ritual', 'только true');
   if (g.pact !== undefined && (g.pact !== true || g.use === undefined)) r.add(path + '.pact', 'только true и вместе с use');
+  // slots — по книге можно и ячейками героя («Затронутый феями»): кроме бесплатного раза use
+  if (g.slots !== undefined && (g.slots !== true || g.use === undefined)) r.add(path + '.slots', 'только true и вместе с use');
   if (g.if !== undefined) cond(r, path + '.if', g.if, ctx);
   if (g.alter !== undefined) alters(r, path + '.alter', g.alter, ctx);
   if (g.swap !== undefined && g.how !== 'known' && g.how !== 'prepared') r.add(path + '.swap', 'заменять можно только известное или подготовленное заклинание');
@@ -797,7 +799,7 @@ function grant(r, path, g, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} c @param {Ctx} ctx */
 function choice(r, path, c, ctx) {
-  if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how'])) return;
+  if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots'])) return;
   if (c.n !== undefined && typeof c.n !== 'string') r.add(path + '.n', 'имя строкой');
   if (!ID.test(c.id)) r.add(path + '.id', `id «${c.id}» не по форме`);
   if (c.count !== undefined) {

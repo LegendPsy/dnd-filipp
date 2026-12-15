@@ -106,12 +106,12 @@ test('фамильяр: без атак; карман; Лечение ран ч�
   await page.tap('.drawer .ft-by');
   assert.equal(await page.getAttribute('.drawer .ft-by', 'aria-pressed'), 'true');
   await page.screenshot({ path: join(OUT_DIR, 'companion-familiar-touch.png') });
-  await page.tap('.drawer .tk-cast .go >> nth=0');
+  await page.tap('.drawer .tk-cast :is(.go, .way-tile, .slot-tile:not(:disabled)) >> nth=0');
   if (await page.isVisible('.drawer-close')) await closeDrawer();
   // второй раз в этом раунде нельзя: реакция фамильяра потрачена — «что сделать» прямо в шторке
   await page.tap('.ft-card[data-spell="cure-wounds"]');
   await page.tap('.drawer .ft-by');
-  await page.tap('.drawer .tk-cast .go >> nth=0');
+  await page.tap('.drawer .tk-cast :is(.go, .way-tile, .slot-tile:not(:disabled)) >> nth=0');
   assert.match(String(await page.textContent('.drawer .ft-note')), /Реакция фамильяра уже потрачена/);
   assert.deepEqual(errors, []);
   await ctx.close();

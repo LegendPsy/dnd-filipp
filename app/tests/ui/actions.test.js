@@ -67,7 +67,7 @@ test('Действия: подготовить заклинание, выпус�
   const spell = String(await first.getAttribute('data-spell'));
   await first.tap();
   await page.screenshot({ path: join(OUT_DIR, 'actions-2-ready.png') });
-  await page.locator('.drawer .ft-bact[data-basic="ready"] .tk-cast .go').first().tap();
+  await page.locator('.drawer .ft-bact[data-basic="ready"] .tk-cast :is(.go, .way-tile, .slot-tile:not(:disabled))').first().tap();
   // шторка показывает подготовленное первым; на кнопке «Действия» — условие
   assert.match(String(await page.textContent('.drawer .ft-ready')), /орки войдут в дверь/);
   assert.equal(await sideways(page), false);
