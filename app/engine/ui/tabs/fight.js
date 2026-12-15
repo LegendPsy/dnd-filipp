@@ -24,7 +24,7 @@ import { descLink, actRef, nameNode, onName } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
-import { resKind, resLook, costPips } from '../res.js';
+import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 import { evaluate } from '../../format/formula.js';
 import { raceGlyph } from '../race-signs.js';
@@ -3039,7 +3039,7 @@ function actHint(ctx, a) {
     return [a.src?.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? `осталось ${ch.left}` : ''].filter(Boolean).join(' · ');
   }
   const r = a.res ? ctx.sheet.res?.[a.res] : null;
-  if (r) return r.left ? `осталось ${r.left} из ${r.max}` : 'потрачено, вернётся после отдыха';
+  if (r) return r.left ? '' : 'потрачено, вернётся после отдыха'; // сколько осталось — значками (resPipsEl)
   const pay = (a.pay || [])[0];
   if (pay?.res === 'sorcery-points') return 'за единицы чародейства';
   if (pay?.slot !== undefined) return 'за ячейку';
@@ -3065,8 +3065,10 @@ function moreCard(ctx, x) {
     b.dataset.act = x.act.id;
     n.append(el('span', 'ft-card-nm', actN(x.act)));
     const sp = x.act.spell ? ctx.rules.spells.get(x.act.spell) : null;
-    b.append(n, el('span', 'ft-card-h', (sp && spellGist(ctx, sp)) || actHint(ctx, x.act)));
     const r = x.act.res ? ctx.sheet.res?.[x.act.res] : null;
+    // остаток — значками запаса рядом с именем, а не словами «осталось N из M»
+    if (r) n.append(resPipsEl(x.act.res, r));
+    b.append(n, el('span', 'ft-card-h', (sp && spellGist(ctx, sp)) || (r ? (r.left ? COST_WORDS[x.act.cost] || '' : 'потрачено, вернётся после отдыха') : actHint(ctx, x.act))));
     if ((r && !r.left) || (x.act.item && x.act.spell && !spellReady(ctx, x.act))) b.classList.add('is-spent');
   }
   if (!costOpen(ctx, x.cost)) b.classList.add('is-spent');
@@ -3128,6 +3130,7 @@ export function actSheet(ctx, a, note, done) {
   const def = ctx.rules.acts?.get?.(a.id)?.a || {};
   ctx.drawer.push({
     title: actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', actHint(ctx, a)])].filter(Boolean).join(' · '),
+    pips: a.res && ctx.sheet.res?.[a.res] && !(a.item && a.spell) ? { id: a.res, r: ctx.sheet.res[a.res] } : null,
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (a.note) say(box, a.note);

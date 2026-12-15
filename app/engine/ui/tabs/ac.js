@@ -4,6 +4,7 @@
 // заклинания, умения или вещи, где пункт применяется (ячейка, реакция, концентрация считаются там же, ядром).
 // Описание КД и правила укрытия — внизу. Без эффектов и всплывающих уведомлений.
 
+import { resPipsEl } from '../res.js';
 import { BASIC_ACTS } from '../../format/dict.js';
 import { acUps } from '../../core/acups.js';
 import { signed, roman } from '../words.js';
@@ -117,7 +118,7 @@ function hintOf(ctx, u) {
     u.kind === 'spell' ? (u.lvl ? `${roman(u.lvl)} круг` : 'заговор') : '',
     w || '',
     u.conc ? 'концентрация' : '',
-    r ? (r.left ? `осталось ${r.left} из ${r.max}` : 'потрачено, вернётся после отдыха') : '',
+    r && !r.left ? 'потрачено, вернётся после отдыха' : '',
     u.note || '',
   ].filter(Boolean).join(' · ');
 }
@@ -128,6 +129,8 @@ function upRow(ctx, u) {
   r.dataset.up = `${u.kind}:${u.id}`;
   const t = el('span', 'ac-up-t');
   t.append(el('b', '', u.n), el('span', '', hintOf(ctx, u)));
+  const rr = u.act?.res ? ctx.sheet.res?.[u.act.res] : null;
+  if (rr && u.act?.res) t.append(resPipsEl(u.act.res, rr));
   const v = el('span', 'ac-up-v');
   if (u.ac !== null && u.ac !== undefined) {
     v.append(el('b', '', `${u.ac}`), el('small', '', signed(u.ac - ctx.sheet.ac)));

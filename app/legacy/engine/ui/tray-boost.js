@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tray-boost.js
+import { resPipsEl } from './res.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
@@ -81,6 +82,7 @@ export function boostModel(rules, spec) {
             n: (item ? a.src.n : def.n) || def.n || a.n || ((_k = a.src) === null || _k === void 0 ? void 0 : _k.n) || a.id,
             what: whatOf(info, i1),
             left: (res === null || res === void 0 ? void 0 : res.left) !== undefined ? `${res.left}${res.max ? ` из ${res.max}` : ''}` : undefined,
+            res: res ? { id: a.res || a.id, r: res } : undefined,
             cost,
             back: (res === null || res === void 0 ? void 0 : res.on) ? [res.on].flat().map((w) => (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
             text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
@@ -288,7 +290,9 @@ export function drawBoost(zone, m, act) {
         b.dataset.key = it.key;
         const top = el('span', 'tb-item-t');
         top.append(el('b', 'tb-item-n', it.n));
-        if (it.left && !on)
+        if (it.res && !on)
+            top.append(resPipsEl(it.res.id, it.res.r));
+        else if (it.left && !on)
             top.append(el('span', 'tb-item-left', it.left));
         b.append(top, el('span', 'tb-item-w', on ? `применено · ${it.what}` : it.what));
         if ((_a = it.cost) === null || _a === void 0 ? void 0 : _a.length)

@@ -5,6 +5,7 @@
 // через лоток), «Хиты», «Состояния», «Сведения».
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need).
 
+import { resPipsEl } from '../res.js';
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
@@ -794,7 +795,8 @@ function callCard(ctx, x) {
     const pr = pay?.res ? ctx.sheet.res?.[pay.res] : null;
     const left = r || pr;
     const who = whoComes(ctx, ctx.rules.acts.get(x.act.id)?.a?.summon);
-    b.append(n, el('span', 'ft-card-h', [who !== x.act.n.toLowerCase() ? who : '', left ? `осталось ${left.left} из ${left.max}` : ''].filter(Boolean).join(' · ')));
+    if (left) n.append(resPipsEl(r ? x.act.res : pay.res, left));
+    b.append(n, el('span', 'ft-card-h', who !== x.act.n.toLowerCase() ? who : ''));
     if (left && !left.left) b.classList.add('is-spent');
   }
   if (!costOpen(ctx, x.cost)) b.classList.add('is-spent');

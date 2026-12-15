@@ -3,6 +3,7 @@
 // Выбор зверя — список с поиском по имени, показателем опасности, хитами и движением (вопрос ядра need: creature).
 // Экран ничего не считает: облик ведёт ядро (form.enter через умение, form.leave), лист зверя — derive (sheet.form).
 
+import { resPipsEl } from './res.js';
 import { ABILITY_NAMES, ABILITIES } from '../format/dict.js';
 import { el, btn, say } from './tabs/parts.js';
 import { signed, plural } from './words.js';
@@ -51,7 +52,9 @@ export function formRow(ctx) {
     if (!act) return null;
     const r = ctx.sheet.res?.[act.pay?.[0]?.res || act.id];
     const b = btn('fm-row fm-go', () => enterSheet(ctx, act));
-    b.append(el('b', 'fm-n', `${act.n}: стать зверем`), el('span', 'fm-h', r ? `${r.left} из ${r.max} ›` : '›'));
+    b.append(el('b', 'fm-n', `${act.n}: стать зверем`));
+    if (r) b.append(resPipsEl(act.pay?.[0]?.res || act.id, r));
+    b.append(el('span', 'fm-h', '›'));
     return b;
   }
   const b = btn('fm-row', () => formSheet(ctx));
@@ -112,7 +115,7 @@ export function enterSheet(ctx, act) {
   const r = ctx.sheet.res?.[act.pay?.[0]?.res || act.id];
   const fm = act.form || {};
   ctx.drawer.show({
-    title: act.n, sub: r ? `осталось ${r.left} из ${r.max}` : '',
+    title: act.n, pips: r ? { id: act.pay?.[0]?.res || act.id, r } : null,
     body: (box) => {
       const limits = [`опасность до ${crText(fm.cr)}`, fm.swim ? 'можно плавающих' : 'без плавающих', fm.fly ? 'можно летающих' : 'без летающих'];
       if (fm.hours) limits.push(`на ${fm.hours} ${plural(fm.hours, 'час', 'часа', 'часов')}`);

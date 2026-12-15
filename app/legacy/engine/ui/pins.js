@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/pins.js
+import { resPipsEl } from './res.js';
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, roman } from './words.js';
 import { el, btn, say, rollSheet } from './tabs/parts.js';
@@ -28,7 +29,7 @@ export function pinView(ctx, p) {
         case 'act': {
             const a = s.acts.find((x) => x.id === p.id);
             const r = a ? (_a = s.res) === null || _a === void 0 ? void 0 : _a[a.res || a.id] : undefined;
-            return { n: a ? actLabel(a) : 'Умение', v: r ? `${r.left}/${r.max}` : '', ok: !!a };
+            return { n: a ? actLabel(a) : 'Умение', v: '', ok: !!a, res: r ? { id: a.res || a.id, r } : undefined };
         }
         case 'item': {
             const it = (((_b = ctx.hero.bag) === null || _b === void 0 ? void 0 : _b.items) || []).find((x) => x.uid === p.id);
@@ -70,6 +71,8 @@ export function pinsRow(ctx, cls = '') {
         b.append(el('span', 'pin-n', v.n));
         if (v.v)
             b.append(el('b', 'pin-v', v.v));
+        if (v.res)
+            b.append(resPipsEl(v.res.id, v.res.r));
         row.append(b);
     }
     const add = btn(pins.length ? 'pin pin-add' : 'pin pin-add is-empty', () => pinsSheet(ctx));

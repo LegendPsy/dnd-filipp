@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/summon.js
+import { resPipsEl } from '../res.js';
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
@@ -760,7 +761,9 @@ function callCard(ctx, x) {
         const pr = (pay === null || pay === void 0 ? void 0 : pay.res) ? (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[pay.res] : null;
         const left = r || pr;
         const who = whoComes(ctx, (_d = (_c = ctx.rules.acts.get(x.act.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.summon);
-        b.append(n, el('span', 'ft-card-h', [who !== x.act.n.toLowerCase() ? who : '', left ? `осталось ${left.left} из ${left.max}` : ''].filter(Boolean).join(' · ')));
+        if (left)
+            n.append(resPipsEl(r ? x.act.res : pay.res, left));
+        b.append(n, el('span', 'ft-card-h', who !== x.act.n.toLowerCase() ? who : ''));
         if (left && !left.left)
             b.classList.add('is-spent');
     }

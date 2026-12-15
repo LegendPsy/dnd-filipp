@@ -4,6 +4,7 @@
 // Нажатие на плитку открывает то же, что карточка «Боя» (сначала понять, потом нажать); навык и спасбросок — шторка броска.
 // Закрепить и убрать — шторка «Любимые» (плитка «+»). Хранится привычкой героя: prefs.pins (команда ядра pin).
 
+import { resPipsEl } from './res.js';
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, roman } from './words.js';
 import { el, btn, say, rollSheet } from './tabs/parts.js';
@@ -19,7 +20,7 @@ const MAX = 6;
 /**
  * Что закреплено, словами для плитки: имя, маленькое число справа (бонус, круг, сколько штук), есть ли сейчас.
  * @param {any} ctx @param {{k: string, id: string}} p
- * @returns {{n: string, v: string, ok: boolean}}
+ * @returns {{n: string, v: string, ok: boolean, res?: {id: string, r: any}}}
  */
 export function pinView(ctx, p) {
   const s = ctx.sheet;
@@ -41,7 +42,7 @@ export function pinView(ctx, p) {
     case 'act': {
       const a = s.acts.find((/** @type {any} */ x) => x.id === p.id);
       const r = a ? s.res?.[a.res || a.id] : undefined;
-      return { n: a ? actLabel(a) : 'Умение', v: r ? `${r.left}/${r.max}` : '', ok: !!a };
+      return { n: a ? actLabel(a) : 'Умение', v: '', ok: !!a, res: r ? { id: a.res || a.id, r } : undefined };
     }
     case 'item': {
       const it = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === p.id);
@@ -86,6 +87,7 @@ export function pinsRow(ctx, cls = '') {
     if (!v.ok) b.classList.add('is-gone');
     b.append(el('span', 'pin-n', v.n));
     if (v.v) b.append(el('b', 'pin-v', v.v));
+    if (v.res) b.append(resPipsEl(v.res.id, v.res.r));
     row.append(b);
   }
   const add = btn(pins.length ? 'pin pin-add' : 'pin pin-add is-empty', () => pinsSheet(ctx));

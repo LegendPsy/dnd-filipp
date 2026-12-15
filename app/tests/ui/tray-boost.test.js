@@ -94,7 +94,7 @@ test('лоток: «Отменить бросок» до броска — Пот
   // снова тот же бросок: Поток хаоса на месте, 1 из 1
   await page.locator('.side-r[data-skill="insight"]').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
-  assert.match(await page.locator('.tb-item[data-key="act:tides-of-chaos"]').innerText(), /1 из 1/);
+  assert.equal(await page.locator('.tb-item[data-key="act:tides-of-chaos"] .rs-left').getAttribute('aria-label'), 'осталось 1 из 1');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -160,7 +160,7 @@ test('лоток: применил Поток хаоса — «Мастер ск
   await page.locator('.tb-mode-b:not(.is-adv):not(.is-dis)').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 1, null, { timeout: 5000 });
   assert.equal(await page.locator('.tb-mode-b.is-on').innerText(), 'Обычно');
-  assert.match(await page.locator('.tb-item[data-key="act:tides-of-chaos"]').innerText(), /1 из 1/);
+  assert.equal(await page.locator('.tb-item[data-key="act:tides-of-chaos"] .rs-left').getAttribute('aria-label'), 'осталось 1 из 1');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

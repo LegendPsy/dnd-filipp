@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/bag.js
+import { resPipsEl } from '../res.js';
 import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
@@ -524,8 +525,10 @@ function useBlock(ctx, box, it, rec, show, out) {
             go.classList.add('is-spent');
         wrap.append(go);
         const left = a.res !== undefined ? (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[a.res] : null;
-        if (left)
+        if (left) {
             say(wrap, `Применений: осталось ${left.left} из ${left.max}.`);
+            (wrap.lastElementChild).append(resPipsEl(a.res, left));
+        }
     }
     box.append(wrap);
 }

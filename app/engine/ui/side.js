@@ -13,6 +13,7 @@ import { formNow } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
+import { resPipsEl } from './res.js';
 
 /** Свои броски, к которым умение можно применить после броска (чужие броски — «Подчинение удачи» — в шторке не к месту). */
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
@@ -29,7 +30,7 @@ const NOT_NOW = /^(save|check|skill)\.(prof|exp|or|half|fail)/;
  * иначе — само предложит себя после броска (переброс, кость, ещё к20, провал стал успехом).
  * Умение вещи подписано именем вещи («Зелье героизма»), а не действием («Выпить»).
  * @param {any} rules @param {any} sheet
- * @returns {Array<{id: string, n: string, when: string, left?: number, max?: number, now: boolean, item: boolean}>}
+ * @returns {Array<{id: string, n: string, when: string, left?: number, max?: number, now: boolean, item: boolean, res?: string}>}
  */
 export function rollActs(rules, sheet) {
   const out = [];
@@ -44,7 +45,7 @@ export function rollActs(rules, sheet) {
     const item = a.src?.kind === 'item';
     out.push({
       id: a.id, n: (item ? a.src.n : def.n) || def.n || a.src?.n || a.id, when: when ? WHEN_TEXT[when] : 'к броску',
-      left: res?.left, max: res?.max, now: nowMod && !when, item,
+      left: res?.left, max: res?.max, now: nowMod && !when, item, res: res ? a.res || a.id : undefined,
     });
   }
   return out;
@@ -397,7 +398,9 @@ export function mountSide(app, ctx) {
             });
             b.dataset.act = a.id;
             b.append(el('b', '', a.n));
-            if (left) b.append(el('span', '', left));
+            const rr = a.res ? ctx.sheet.res?.[a.res] : null;
+            if (rr && a.res) b.append(resPipsEl(a.res, rr));
+            else if (left) b.append(el('span', '', left));
             if (a.left === 0) b.disabled = true;
             g.append(b);
           } else {
@@ -410,7 +413,9 @@ export function mountSide(app, ctx) {
               p.tabIndex = 0;
               p.classList.add('is-read');
             }
-            p.append(el('b', '', a.n), el('span', '', `${a.when}${left ? ` · ${left}` : ''}`));
+            const rq = a.res ? ctx.sheet.res?.[a.res] : null;
+            p.append(el('b', '', a.n), el('span', '', `${a.when}${left && !rq ? ` · ${left}` : ''}`));
+            if (rq && a.res) p.append(resPipsEl(a.res, rq));
             g.append(p);
           }
         }

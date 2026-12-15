@@ -5,13 +5,15 @@
 
 import { el, btn } from './tabs/parts.js';
 import { roman } from './words.js';
+import { resPipsEl } from './res.js';
 
 /**
  * Строка «−  осталось X из Y  +». −: потратить одну, +: вернуть одну.
  * @param {any} ctx @param {string} label @param {{left:number, max:number, used:number}} v
  * @param {(used:number) => any} send @param {HTMLElement} out @param {() => void} again
+ * @param {string} [id] запас героя — тогда остаток его значками
  */
-function stepRow(ctx, label, v, send, out, again) {
+function stepRow(ctx, label, v, send, out, again, id) {
   const row = el('div', 'fx-row');
   const minus = btn('cond-b fx-b', () => go(v.used + 1));
   minus.textContent = '−';
@@ -23,6 +25,7 @@ function stepRow(ctx, label, v, send, out, again) {
   plus.disabled = v.used <= 0;
   const mid = el('span', 'fx-mid');
   mid.append(el('b', '', label), el('span', '', ` осталось ${v.left} из ${v.max}`));
+  if (id && ctx.sheet.res?.[id]) mid.append(resPipsEl(id, ctx.sheet.res[id]));
   row.append(minus, mid, plus);
   /** @param {number} used */
   function go(used) {
@@ -63,7 +66,7 @@ export function resFix(ctx, box, id, again) {
   if (!r || r.free) return;
   const out = el('p', 'gr-todo');
   box.append(el('h3', 'gr-h', 'Поправить вручную'),
-    stepRow(ctx, '', { left: r.left, max: r.max, used: r.used }, (used) => ctx.play({ t: 'res.set', res: id, used }), out, again), out);
+    stepRow(ctx, '', { left: r.left, max: r.max, used: r.used }, (used) => ctx.play({ t: 'res.set', res: id, used }), out, again, id), out);
 }
 
 /** Сколько минут: кнопки. */

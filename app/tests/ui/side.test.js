@@ -215,7 +215,7 @@ for (const ph of [PHONES[0], PHONES[1], PHONES[2]]) {
     await page.waitForFunction(() => !document.querySelector('.side-top .mode-b.is-auto'));
     assert.equal(await on(), 'Обычный');
     await open2();
-    assert.match(await pill.innerText(), /1 из 1/);
+    assert.equal(await pill.locator('.rs-left').getAttribute('aria-label'), 'осталось 1 из 1', 'остаток значками');
     // снова включил и бросил: преимущество в броске, потом всё как было
     await pill.click();
     await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').waitFor();
@@ -226,7 +226,7 @@ for (const ph of [PHONES[0], PHONES[1], PHONES[2]]) {
     assert.equal(await on(), 'Обычный');
     assert.equal(await page.locator('.side-r[data-adv="1"]').count(), 0);
     await open2();
-    assert.match(await pill.innerText(), /0 из 1/);
+    assert.equal(await pill.locator('.rs-left').getAttribute('aria-label'), 'осталось 0 из 1');
     assert.deepEqual(errors, []);
     await ctx.close();
   });

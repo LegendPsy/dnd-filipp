@@ -97,3 +97,8 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 /* значки крупнее старых камешков: в узкой плитке шторки камешки не теснят имя умения, а переносятся вторым рядом */
 .mg-act > .mg-pips:has(.rs-ic) { flex: none; max-width: 40%; justify-content: flex-end; gap: 2px; }
 .mg-act > .mg-pips .pip.rs.rs-ic { width: 12px; height: 12px; }
+/* «осталось N из M» значками (resPipsEl): в подписях, строках правки, лотке, левой шторке */
+.rs-left { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; vertical-align: -2px; margin-left: 4px; flex: none; }
+.rs-left .pip { display: inline-block; width: 10px; height: 10px; }
+.rs-left .pip.rs.rs-ic { width: 12px; height: 12px; }
+.rs-left b { font: 600 12px/1 var(--f-num, inherit); margin-left: 2px; }

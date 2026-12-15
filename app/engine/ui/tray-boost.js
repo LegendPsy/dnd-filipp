@@ -9,6 +9,7 @@
 // Что подходит именно к этому броску, ядро решает само: каждое умение примеряется на копии героя, и если от него
 // у этого броска меняется преимущество, помеха, прибавка костью или наименьшее на к20, оно в списке.
 
+import { resPipsEl } from './res.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
@@ -50,6 +51,7 @@ export function rollQuery(cmd, sheet) {
  * @property {string} n        название
  * @property {string} what     что даст этому броску: «преимущество», «+к4»
  * @property {string} [left]   сколько осталось: «1 из 1»
+ * @property {{id: string, r: any}} [res]  свой запас умения: остаток рисуется его значками
  * @property {string} [back]   когда вернётся: «Продолжительный отдых»
  * @property {string[]} [cost] что потратится: «бонусное действие», «1 единица чародейства» (то, что реально списала проба)
  * @property {string} text     описание
@@ -112,6 +114,7 @@ export function boostModel(rules, spec) {
       n: (item ? a.src.n : def.n) || def.n || a.n || a.src?.n || a.id,
       what: whatOf(info, i1),
       left: res?.left !== undefined ? `${res.left}${res.max ? ` из ${res.max}` : ''}` : undefined,
+      res: res ? { id: a.res || a.id, r: res } : undefined,
       cost,
       back: res?.on ? [res.on].flat().map((/** @type {string} */ w) => /** @type {any} */ (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
       text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
@@ -322,7 +325,8 @@ export function drawBoost(zone, m, act) {
     b.dataset.key = it.key;
     const top = el('span', 'tb-item-t');
     top.append(el('b', 'tb-item-n', it.n));
-    if (it.left && !on) top.append(el('span', 'tb-item-left', it.left));
+    if (it.res && !on) top.append(resPipsEl(it.res.id, it.res.r));
+    else if (it.left && !on) top.append(el('span', 'tb-item-left', it.left));
     b.append(top, el('span', 'tb-item-w', on ? `применено · ${it.what}` : it.what));
     if (it.cost?.length) b.append(el('span', 'tb-item-c', (on ? 'потрачено: ' : 'тратит: ') + it.cost.join(', ')));
     return b;

@@ -9,6 +9,7 @@ import { formNow } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
+import { resPipsEl } from './res.js';
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
 const WHEN_TEXT = ({
     'fail-check': 'после проваленной проверки', 'fail-save': 'после проваленного спасброска', 'check-or-save': 'к проверке или спасброску',
@@ -32,7 +33,7 @@ export function rollActs(rules, sheet) {
         const item = ((_g = a.src) === null || _g === void 0 ? void 0 : _g.kind) === 'item';
         out.push({
             id: a.id, n: (item ? a.src.n : def.n) || def.n || ((_h = a.src) === null || _h === void 0 ? void 0 : _h.n) || a.id, when: when ? WHEN_TEXT[when] : 'к броску',
-            left: res === null || res === void 0 ? void 0 : res.left, max: res === null || res === void 0 ? void 0 : res.max, now: nowMod && !when, item,
+            left: res === null || res === void 0 ? void 0 : res.left, max: res === null || res === void 0 ? void 0 : res.max, now: nowMod && !when, item, res: res ? a.res || a.id : undefined,
         });
     }
     return out;
@@ -347,6 +348,7 @@ export function mountSide(app, ctx) {
             });
             boost.append(hd);
             const group = (title, list) => {
+                var _a, _b;
                 if (!list.length)
                     return;
                 const g = el('div', 'side-pills');
@@ -380,7 +382,10 @@ export function mountSide(app, ctx) {
                         });
                         b.dataset.act = a.id;
                         b.append(el('b', '', a.n));
-                        if (left)
+                        const rr = a.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
+                        if (rr && a.res)
+                            b.append(resPipsEl(a.res, rr));
+                        else if (left)
                             b.append(el('span', '', left));
                         if (a.left === 0)
                             b.disabled = true;
@@ -395,7 +400,10 @@ export function mountSide(app, ctx) {
                             p.tabIndex = 0;
                             p.classList.add('is-read');
                         }
-                        p.append(el('b', '', a.n), el('span', '', `${a.when}${left ? ` · ${left}` : ''}`));
+                        const rq = a.res ? (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[a.res] : null;
+                        p.append(el('b', '', a.n), el('span', '', `${a.when}${left && !rq ? ` · ${left}` : ''}`));
+                        if (rq && a.res)
+                            p.append(resPipsEl(a.res, rq));
                         g.append(p);
                     }
                 }
