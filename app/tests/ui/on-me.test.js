@@ -157,6 +157,9 @@ test('«На меня наложили»: удержание закрепляе�
   assert.deepEqual(await move.evaluateAll((xs) => xs.map((x) => x.getAttribute('data-onme'))), ['water-breathing', 'haste', 'longstrider']);
   assert.equal(await page.locator('.drawer .ft-bact').count(), 18);
   assert.match(await page.locator('.drawer .ft-onme-hint').innerText(), /закреплённые/);
+  // подписи плиток ужимаются после кадра и загрузки шрифта (fitLabels ставит data-fit): мерить после этого,
+  // иначе на медленной машине (GitHub) мерится сетка с ещё не ужатыми подписями — «прокручивается на 24»
+  await page.locator('.drawer .ft-bgroups[data-fit="1"]').waitFor();
   const over = await page.evaluate(() => { const b = /** @type {HTMLElement} */ (document.querySelector('.drawer-body')); return b.scrollHeight - b.clientHeight; });
   assert.ok(over <= 1, `шторка прокручивается на ${over}`);
   await page.screenshot({ path: join(OUT_DIR, 'onme-pinned.png') });
