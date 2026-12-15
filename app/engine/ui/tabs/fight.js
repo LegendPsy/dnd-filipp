@@ -310,12 +310,13 @@ function clsBlock(ctx, acts) {
   }
   head.append(res);
   const grid = el('div', 'ft-grid ft-cls-grid');
-  // у блока класса не монета (монета переворачивается от хода), а два простых знака — класса и расы — веером
-  // в углу (Алексей 2026-12-14: одного размера, наклонены от угла, «веер поуже»). Нажатие — выбор плиток
+  // у блока класса не монета (монета переворачивается от хода), а знак класса в углу — один, скруглённый квадрат
+  // той же матовой выделки, что монеты хода (Алексей 2026-12-15; раньше было два знака веером — класс и раса).
+  // Нажатие — выбор плиток
   const mark = btn('ft-cls-mark', () => pickSheet(ctx, 'cls'));
   mark.setAttribute('aria-label', `${clsTitle(ctx)}. Нажмите — выбрать, что держать на «Бое»`);
   const card = (/** @type {string} */ k, /** @type {string} */ svg) => { const c = el('span', `ft-fan is-${k}`); c.innerHTML = svg || raceGlyph(undefined); return c; };
-  mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])), card('race', raceGlyph(ctx.hero.build?.race)));
+  mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])));
   field.append(mark, head, grid);
   /** @type {FieldItem[]} */
   const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), make: () => clsChip(ctx, a) }));
