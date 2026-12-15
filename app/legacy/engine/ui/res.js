@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/res.js
+import { ICON, GLYPH, COLORS } from './res-icons.js';
 export function resKind(id = '') {
     if (id === 'sorcery-points')
         return 'sorc';
@@ -9,10 +10,56 @@ export function resKind(id = '') {
         return 'insp';
     if (/^hd\d*$/.test(id))
         return 'hd';
+    if (/-charges$/.test(id))
+        return 'charge';
     return 'pool';
 }
+export function iconKey(id = '', src) {
+    if (!id)
+        return null;
+    const base = id.split('@')[0];
+    const fid = (src === null || src === void 0 ? void 0 : src.id) || id.split('@')[1];
+    if (fid && ICON[`${base}|${fid}`])
+        return `${base}|${fid}`;
+    if (fid && ICON[`*|${fid}`])
+        return `*|${fid}`;
+    if (ICON[base])
+        return base;
+    const any = Object.keys(ICON).find((k) => k.startsWith(base + '|'));
+    return any !== null && any !== void 0 ? any : null;
+}
+const KEYS = Object.keys(ICON);
+const IDX = new Map(KEYS.map((k, i) => [k, i]));
+const made = new Set();
+let sheet = null;
+function ruleFor(key) {
+    const i = (IDX.get(key));
+    if (made.has(i) || typeof document === 'undefined')
+        return `rs-k${i}`;
+    made.add(i);
+    const [g, a, b] = ICON[key];
+    const body = GLYPH[g] || '';
+    const big = body[0] === '@';
+    const v = big ? 512 : 24;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v} ${v}">${big ? body.slice(1) : body}</svg>`;
+    if (!sheet) {
+        const st = document.createElement('style');
+        st.id = 'rs-icons';
+        document.head.append(st);
+        sheet = st.sheet;
+    }
+    sheet === null || sheet === void 0 ? void 0 : sheet.insertRule(`.rs-k${i}{--rs-m:url("data:image/svg+xml,${encodeURIComponent(svg)}");--rs-a:${COLORS[a]};--rs-b:${COLORS[b]}}`, sheet.cssRules.length);
+    return `rs-k${i}`;
+}
+export function resLook(id = '', src) {
+    const kind = resKind(id);
+    if (kind === 'hd' || kind === 'charge')
+        return resClass(kind);
+    const key = iconKey(id, src);
+    return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}`;
+}
 export const resClass = (kind) => `rs rs-${kind}`;
-export function costPips(kind, n, per) {
+export function costPips(kind, n, per, id, src) {
     const k = Math.floor(n) || 0;
     if (!per && (k < 1 || k > 6))
         return null;
@@ -23,11 +70,12 @@ export function costPips(kind, n, per) {
         s.dataset.per = per;
     for (let i = 0; i < (per ? 1 : k); i++) {
         const p = document.createElement('i');
-        p.className = 'pip ' + resClass(kind);
+        p.className = 'pip ' + (id || KIND_ID[kind] ? resLook(id || KIND_ID[kind], src) : resClass(kind));
         s.append(p);
     }
     return s;
 }
+const KIND_ID = { sorc: 'sorcery-points', chaos: 'tides-of-chaos', insp: 'insp', ki: 'ki' };
 export function kindOfWords(t) {
     if (/чародейства/i.test(t))
         return 'sorc';
@@ -38,6 +86,6 @@ export function kindOfWords(t) {
     if (/кост[а-яё]*\s+хит/i.test(t))
         return 'hd';
     if (/очк[а-яё]*\s+ци(?![а-яё])/i.test(t))
-        return 'pool';
+        return 'ki';
     return '';
 }

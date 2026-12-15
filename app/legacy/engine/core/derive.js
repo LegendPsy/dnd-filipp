@@ -704,12 +704,18 @@ export function derive(hero, rulesIn, opt = {}) {
             book[sc.cls] = list;
     }
     const spells = new Map();
+    const useOwner = new Map();
+    const useKey = (id, fid) => {
+        if (!useOwner.has(id))
+            useOwner.set(id, fid);
+        return useOwner.get(id) === fid ? id : `${id}@${fid}`;
+    };
     const addSpell = (id, info) => {
-        var _a;
+        var _a, _b;
         const rec = rules.spells.get(id);
         if (!rec || !allowed(rec))
             return;
-        const key = `${id}|${(_a = info.cls) !== null && _a !== void 0 ? _a : ''}|${info.how}`;
+        const key = `${id}|${(_a = info.cls) !== null && _a !== void 0 ? _a : ''}|${info.how}|${(_b = info.res) !== null && _b !== void 0 ? _b : ''}`;
         if (spells.has(key))
             return;
         spells.set(key, { id, lvl: rec.lvl, school: rec.school, ...info });
@@ -728,7 +734,7 @@ export function derive(hero, rulesIn, opt = {}) {
                 if (ch.how === 'prepared' && !ch.use)
                     continue;
                 const innate = !lvl0 && (ch.use || ch.how === 'innate');
-                addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? id : undefined, from: o.kind });
+                addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind });
             }
         }
         const ow = ownerOf(o);
@@ -740,7 +746,7 @@ export function derive(hero, rulesIn, opt = {}) {
             if (g.if && !splitIf(g.if, sctx, subst))
                 continue;
             const id = (_50 = (_49 = w.gswap.get(o.f.id)) === null || _49 === void 0 ? void 0 : _49.get(g.id)) !== null && _50 !== void 0 ? _50 : g.id;
-            const info = { cls: (_51 = g.cls) !== null && _51 !== void 0 ? _51 : (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab !== undefined ? (_52 = subst(g.ab)) !== null && _52 !== void 0 ? _52 : undefined : undefined, slot: g.slot, res: g.use ? g.id : undefined, from: o.kind };
+            const info = { cls: (_51 = g.cls) !== null && _51 !== void 0 ? _51 : (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab !== undefined ? (_52 = subst(g.ab)) !== null && _52 !== void 0 ? _52 : undefined : undefined, slot: g.slot, res: g.use ? useKey(g.id, o.f.id) : undefined, from: o.kind };
             if (g.pact)
                 info.pact = true;
             if (g.ritual)
@@ -788,13 +794,13 @@ export function derive(hero, rulesIn, opt = {}) {
             addRes(r.id, r.max, r.on, ow, r.die, r.n, r.roll);
         for (const g of o.f.spells || [])
             if (g.use && !(g.at && ownerLvl(ow) < g.at))
-                addRes(g.id, g.use.n, g.use.on, ow, undefined, (_53 = rules.spells.get(g.id)) === null || _53 === void 0 ? void 0 : _53.n);
+                addRes(useKey(g.id, o.f.id), g.use.n, g.use.on, ow, undefined, (_53 = rules.spells.get(g.id)) === null || _53 === void 0 ? void 0 : _53.n);
         for (const ch of o.f.choose || []) {
             if (!ch.use || !((_54 = ch.from) === null || _54 === void 0 ? void 0 : _54.spells))
                 continue;
             for (const id of w.picked.get(ch.id) || [])
                 if ((_55 = rules.spells.get(id)) === null || _55 === void 0 ? void 0 : _55.lvl)
-                    addRes(id, ch.use.n, ch.use.on, ow, undefined, (_56 = rules.spells.get(id)) === null || _56 === void 0 ? void 0 : _56.n);
+                    addRes(useKey(id, o.f.id), ch.use.n, ch.use.on, ow, undefined, (_56 = rules.spells.get(id)) === null || _56 === void 0 ? void 0 : _56.n);
         }
         const actsRes = (list) => {
             var _a;

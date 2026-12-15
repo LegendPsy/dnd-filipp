@@ -206,7 +206,7 @@ function costRule(txt) {
         return 'comp';
     return '';
 }
-const COST_RULE = { sorc: 'sorc', charge: 'charges', hd: 'hd', pool: 'ki', slot: 'slots' };
+const COST_RULE = { sorc: 'sorc', charge: 'charges', hd: 'hd', ki: 'ki', slot: 'slots' };
 function lookupDmg(t) { return !!damageTexts[t]; }
 const RULE_OF = { conc: 'conc', adv: 'adv', dis: 'adv', res: 'res', tr: 'reaction', atk: 'attack', save: 'save', ta: 'action', tb: 'action', heal: 'heal', dmg: 'damage', area: 'area', dist: 'range', dur: 'dur', inst: 'inst' };
 function linkDesc(n, ref) {

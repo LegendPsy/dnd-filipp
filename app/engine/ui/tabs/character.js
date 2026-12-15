@@ -16,7 +16,7 @@ import { pinsRow } from '../pins.js';
 import { tipRow } from '../tips.js';
 import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
-import { resKind, resClass } from '../res.js';
+import { resLook } from '../res.js';
 import { Report } from '../../format/check.js';
 import { nameNode, onName } from '../desc.js';
 
@@ -128,7 +128,7 @@ export function pipsOf(r) {
   // больше десяти знаков (кости хитов на высоких уровнях) — в два ряда, иначе вылезают за плитку (айфон, 2026-12-14)
   if (r.max > 10) { pips.classList.add('is-many'); pips.style.setProperty('--cols', `${Math.ceil(r.max / 2)}`); }
   for (let i = 0; i < r.max; i++) {
-    const p = el('i', 'pip pip-' + r.pip + ' ' + resClass(resKind(r.id)));
+    const p = el('i', 'pip pip-' + r.pip + ' ' + resLook(r.id));
     if (i >= r.left) p.classList.add('is-spent');
     pips.append(p);
   }

@@ -8,6 +8,11 @@
 //   rs-charge заряды вещей
 //   rs-hd     кости хитов
 //   rs-insp   вдохновение
+// СВОЙ ЗНАЧОК У КАЖДОГО ЗАПАСА (Алексей 2026-12-15): ЗНАЧОК = КАКОЙ ЗАПАС, ЦВЕТ = ОТКУДА. Таблица — res-icons.js,
+// камешек получает класс rs-ic и rs-k<номер>: рисунок маской, цвет — круглый переход от середины к краю.
+// Ячейки (бирюзовые квадратики), кости хитов (сердце) и заряды вещей (шестиугольник) остаются своими знаками.
+
+import { ICON, GLYPH, COLORS } from './res-icons.js';
 
 /** Вид запаса по его id в sheet.res. @param {string} [id] */
 export function resKind(id = '') {
@@ -15,7 +20,64 @@ export function resKind(id = '') {
   if (id === 'tides-of-chaos') return 'chaos';
   if (id === 'insp') return 'insp';
   if (/^hd\d*$/.test(id)) return 'hd';
+  if (/-charges$/.test(id)) return 'charge';
   return 'pool';
+}
+
+/**
+ * Ключ значка запаса в res-icons.js. id — как в sheet.res (второй источник того же заклинания — «id@источник»),
+ * src — sheet.res[id].src (откуда запас: умение расы, черта, подкласс). Нет значка — null (рисуется вид запаса).
+ * @param {string} [id] @param {{id?: string}} [src] @returns {string|null}
+ */
+export function iconKey(id = '', src) {
+  if (!id) return null;
+  const base = id.split('@')[0];
+  const fid = src?.id || id.split('@')[1];
+  if (fid && ICON[`${base}|${fid}`]) return `${base}|${fid}`;
+  if (fid && ICON[`*|${fid}`]) return `*|${fid}`;
+  if (ICON[base]) return base;
+  // источник не известен: заклинание с несколькими источниками — первый
+  const any = Object.keys(ICON).find((k) => k.startsWith(base + '|'));
+  return any ?? null;
+}
+
+const KEYS = Object.keys(ICON);
+/** @type {Map<string, number>} */
+const IDX = new Map(KEYS.map((k, i) => [k, i]));
+/** @type {Set<number>} */
+const made = new Set();
+/** @type {CSSStyleSheet|null} */
+let sheet = null;
+
+/** Правило CSS значка (рисунок и цвета) — в общий лист стилей, один раз на значок. @param {string} key */
+function ruleFor(key) {
+  const i = /** @type {number} */ (IDX.get(key));
+  if (made.has(i) || typeof document === 'undefined') return `rs-k${i}`;
+  made.add(i);
+  const [g, a, b] = ICON[key];
+  const body = GLYPH[g] || '';
+  const big = body[0] === '@';
+  const v = big ? 512 : 24;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v} ${v}">${big ? body.slice(1) : body}</svg>`;
+  if (!sheet) {
+    const st = document.createElement('style');
+    st.id = 'rs-icons';
+    document.head.append(st);
+    sheet = st.sheet;
+  }
+  sheet?.insertRule(`.rs-k${i}{--rs-m:url("data:image/svg+xml,${encodeURIComponent(svg)}");--rs-a:${COLORS[a]};--rs-b:${COLORS[b]}}`, sheet.cssRules.length);
+  return `rs-k${i}`;
+}
+
+/**
+ * Классы камешка запаса по его id: вид запаса и, если у запаса есть свой значок, сам значок.
+ * @param {string} [id] @param {{id?: string}} [src] откуда запас (sheet.res[id].src)
+ */
+export function resLook(id = '', src) {
+  const kind = resKind(id);
+  if (kind === 'hd' || kind === 'charge') return resClass(kind);
+  const key = iconKey(id, src);
+  return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}`;
 }
 
 /** Классы камешка запаса. @param {string} kind */
@@ -26,18 +88,22 @@ export const resClass = (kind) => `rs rs-${kind}`;
  * как они выглядят у героя (2 единицы чародейства = две салатовые звёздочки). Больше 6 знаков не рисуем
  * (столько на глаз не сосчитать — остаётся число словами). Подпись вроде «за круг» — через CSS, не в тексте.
  * @param {string} kind вид запаса (resKind) @param {number} n сколько тратится @param {string} [per] цена «за круг» и т.п.
+ * @param {string} [id] id запаса — тогда знак его собственный (res-icons.js) @param {{id?: string}} [src]
  * @returns {HTMLElement | null}
  */
-export function costPips(kind, n, per) {
+export function costPips(kind, n, per, id, src) {
   const k = Math.floor(n) || 0;
   if (!per && (k < 1 || k > 6)) return null;
   const s = document.createElement('span');
   s.className = 'rs-cost';
   s.setAttribute('aria-hidden', 'true');
   if (per) s.dataset.per = per;
-  for (let i = 0; i < (per ? 1 : k); i++) { const p = document.createElement('i'); p.className = 'pip ' + resClass(kind); s.append(p); }
+  for (let i = 0; i < (per ? 1 : k); i++) { const p = document.createElement('i'); p.className = 'pip ' + (id || KIND_ID[kind] ? resLook(id || KIND_ID[kind], src) : resClass(kind)); s.append(p); }
   return s;
 }
+
+/** Запас по умолчанию для вида из слов описания. @type {Record<string, string>} */
+const KIND_ID = { sorc: 'sorcery-points', chaos: 'tides-of-chaos', insp: 'insp', ki: 'ki' };
 
 /** Вид запаса по словам описания («единицу чародейства», «очко ци», «заряд», «ячейку 2 круга», «кость хитов»). @param {string} t */
 export function kindOfWords(t) {
@@ -45,6 +111,6 @@ export function kindOfWords(t) {
   if (/ячейк/i.test(t)) return 'slot';
   if (/заряд/i.test(t)) return 'charge';
   if (/кост[а-яё]*\s+хит/i.test(t)) return 'hd';
-  if (/очк[а-яё]*\s+ци(?![а-яё])/i.test(t)) return 'pool';
+  if (/очк[а-яё]*\s+ци(?![а-яё])/i.test(t)) return 'ki';
   return '';
 }

@@ -24,7 +24,7 @@ import { descLink, actRef, nameNode, onName } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
-import { resKind, resClass, costPips } from '../res.js';
+import { resKind, resLook, costPips } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 import { evaluate } from '../../format/formula.js';
 import { raceGlyph } from '../race-signs.js';
@@ -305,7 +305,7 @@ function clsBlock(ctx, acts) {
     const b = btn('ft-cls-pool', () => user && actSheet(ctx, user));
     b.dataset.res = id;
     b.setAttribute('aria-label', `${r.n || id}: ${r.left} из ${r.max}`);
-    b.append(resPips(r.left, r.max, resKind(id)));
+    b.append(resPips(r.left, r.max, resLook(id, r.src)));
     res.append(b);
   }
   head.append(res);
@@ -323,11 +323,11 @@ function clsBlock(ctx, acts) {
   return { field, grid, cols: 2, kind: 'cls', items: p.items, all, picked: p.picked, empty: '' };
 }
 
-/** Камешки запаса: больше 8 — числом. @param {number} left @param {number} max @param {string} kind */
-function resPips(left, max, kind) {
+/** Камешки запаса: больше 8 — числом. @param {number} left @param {number} max @param {string} look классы знака (resLook) */
+function resPips(left, max, look) {
   const box = el('span', 'ft-pips');
-  if (max > 8) { box.append(el('i', `pip ${resClass(kind)}`), el('b', 'ft-pips-n', `${left}`), el('small', '', `/${max}`)); return box; }
-  for (let i = 0; i < max; i++) { const p = el('i', `pip ${resClass(kind)}`); if (i >= left) p.classList.add('is-spent'); box.append(p); }
+  if (max > 8) { box.append(el('i', `pip ${look}`), el('b', 'ft-pips-n', `${left}`), el('small', '', `/${max}`)); return box; }
+  for (let i = 0; i < max; i++) { const p = el('i', `pip ${look}`); if (i >= left) p.classList.add('is-spent'); box.append(p); }
   return box;
 }
 
@@ -340,10 +340,10 @@ function clsChip(ctx, a) {
   if (sign) n.append(sign);
   n.append(el('span', 'ft-card-nm', actN(a)));
   const own = a.res && !(a.pay || []).some((/** @type {any} */ p) => p.res === a.res) ? ctx.sheet.res?.[a.res] : null;
-  if (own) n.append(resPips(own.left, own.max, resKind(a.res)));
+  if (own) n.append(resPips(own.left, own.max, resLook(a.res, own.src)));
   else {
     const pay = (a.pay || []).find((/** @type {any} */ p) => p.res && typeof p.n === 'number');
-    const cp = pay ? costPips(resKind(pay.res), pay.n) : null;
+    const cp = pay ? costPips(resKind(pay.res), pay.n, undefined, pay.res, ctx.sheet.res?.[pay.res]?.src) : null;
     if (cp) n.append(cp);
   }
   b.append(n);
@@ -2901,11 +2901,18 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   // у заклинания может быть несколько источников (раса даёт бесплатный раз, класс — ячейками): кнопка на каждый
   const all = (ctx.sheet.spells || []).filter((/** @type {any} */ x) => x.id === rec.id);
   const mine = all.length ? all : sp ? [sp] : [];
-  const freeRes = mine.find((/** @type {any} */ x) => x.how === 'innate' && x.res);
+  const frees = mine.filter((/** @type {any} */ x) => x.how === 'innate' && x.res);
+  const freeRes = frees[0];
   const bySlot = mine.some((/** @type {any} */ x) => x.how !== 'innate');
   if (!rec.lvl || mine.some((/** @type {any} */ x) => x.how === 'innate' && !x.res)) add(verb, { t: 'cast', spell: rec.id });
-  else if (freeRes) {
-    if (ctx.sheet.res[freeRes.res]?.left) add(`${verb} бесплатно (раз до долгого отдыха)`, { t: 'cast', spell: rec.id, via: 'res' });
+  else {
+    // свой бесплатный раз у каждого источника (раса, черта): кнопка на каждый, с именем источника, если их больше одного
+    for (const f of frees) {
+      const r = ctx.sheet.res[f.res];
+      if (!r?.left) continue;
+      const whose = frees.length > 1 && r.src?.n ? ` · ${r.src.n}` : '';
+      add(`${verb} бесплатно (${(Array.isArray(r.on) ? r.on : [r.on]).includes('short') ? 'раз до короткого отдыха' : 'раз до долгого отдыха'})${whose}`, { t: 'cast', spell: rec.id, via: 'res', res: f.res });
+    }
   }
   if (rec.lvl && bySlot) {
     for (const sl of ctx.sheet.slots || []) {

@@ -82,3 +82,18 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 .rs-cost .pip { width: 9px; height: 9px; display: inline-block; }
 .rs-cost[data-per]::after { content: attr(data-per); font: 600 11px/1 var(--f-text); color: var(--c-ink-soft); margin-left: 3px; white-space: nowrap; }
 .mg-chip .rs-cost { margin-left: auto; }
+/* СВОЙ ЗНАЧОК У КАЖДОГО ЗАПАСА (Алексей 2026-12-15): ЗНАЧОК = КАКОЙ ЗАПАС, ЦВЕТ = ОТКУДА. Рисунок — маской (--rs-m),
+   цвет — круглый переход: середина --rs-a (подкласс или класс) к краю --rs-b. Рисунок и цвета ставит res.js (rs-k<номер>).
+   Свечение не мигает; потрачено — тот же знак тускло. Рисунку нужен размер: камешек со значком не мельче 13 точек. */
+.pip.rs.rs-ic { clip-path: none; border-radius: 0; box-shadow: none;
+  background: radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%);
+  -webkit-mask: var(--rs-m) center / contain no-repeat; mask: var(--rs-m) center / contain no-repeat;
+  width: 13px; height: 13px; }
+.rs-cost .pip.rs.rs-ic { width: 12px; height: 12px; }
+.char .pip.rs.rs-ic { width: 11px; height: 11px; }
+.mg-sp-m .mg-pips .pip.rs.rs-ic { width: 11px; height: 11px; }
+.char .pips.is-many:has(.rs-ic) { grid-template-columns: repeat(var(--cols), 9px); }
+.char .pips.is-many .pip.rs.rs-ic { width: 9px; height: 9px; }
+/* значки крупнее старых камешков: в узкой плитке шторки камешки не теснят имя умения, а переносятся вторым рядом */
+.mg-act > .mg-pips:has(.rs-ic) { flex: none; max-width: 40%; justify-content: flex-end; gap: 2px; }
+.mg-act > .mg-pips .pip.rs.rs-ic { width: 12px; height: 12px; }

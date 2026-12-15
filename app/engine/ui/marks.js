@@ -255,7 +255,7 @@ function costRule(txt) {
 }
 
 /** Запас из res.js → правило. @type {Record<string, string>} */
-const COST_RULE = { sorc: 'sorc', charge: 'charges', hd: 'hd', pool: 'ki', slot: 'slots' };
+const COST_RULE = { sorc: 'sorc', charge: 'charges', hd: 'hd', ki: 'ki', slot: 'slots' };
 
 /** Есть ли текст вида урона (без словаря листа — по словарю слов). @param {string} t */
 function lookupDmg(t) { return !!damageTexts[t]; }

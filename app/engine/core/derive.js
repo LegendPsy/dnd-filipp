@@ -746,11 +746,20 @@ export function derive(hero, rulesIn, opt = {}) {
   // ——— заклинания героя ———
   /** @type {Map<string, any>} */
   const spells = new Map();
+  // Одно заклинание «раз до отдыха» от двух источников (раса и черта) — два разных запаса, у каждого свой счёт.
+  // Первый источник держит простое имя (старые сохранения не ломаются), следующие — «имя@источник».
+  /** @type {Map<string, string>} */
+  const useOwner = new Map();
+  /** @param {string} id @param {string} fid */
+  const useKey = (id, fid) => {
+    if (!useOwner.has(id)) useOwner.set(id, fid);
+    return useOwner.get(id) === fid ? id : `${id}@${fid}`;
+  };
   /** @param {string} id @param {any} info */
   const addSpell = (id, info) => {
     const rec = rules.spells.get(id);
     if (!rec || !allowed(rec)) return;
-    const key = `${id}|${info.cls ?? ''}|${info.how}`;
+    const key = `${id}|${info.cls ?? ''}|${info.how}|${info.res ?? ''}`;
     if (spells.has(key)) return;
     spells.set(key, { id, lvl: rec.lvl, school: rec.school, ...info });
   };
@@ -768,7 +777,7 @@ export function derive(hero, rulesIn, opt = {}) {
         if (ch.how === 'prepared' && !ch.use) continue;
         // innate без use: без ячейки на своём круге сколько угодно («Мастерство заклинаний»)
         const innate = !lvl0 && (ch.use || ch.how === 'innate');
-        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? id : undefined, from: o.kind });
+        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind });
       }
     }
     const ow = ownerOf(o);
@@ -778,7 +787,7 @@ export function derive(hero, rulesIn, opt = {}) {
       if (g.if && !splitIf(g.if, sctx, subst)) continue;
       const id = w.gswap.get(o.f.id)?.get(g.id) ?? g.id;
       /** @type {any} */
-      const info = { cls: g.cls ?? (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab !== undefined ? subst(g.ab) ?? undefined : undefined, slot: g.slot, res: g.use ? g.id : undefined, from: o.kind };
+      const info = { cls: g.cls ?? (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab !== undefined ? subst(g.ab) ?? undefined : undefined, slot: g.slot, res: g.use ? useKey(g.id, o.f.id) : undefined, from: o.kind };
       if (g.pact) info.pact = true;
       if (g.ritual) info.ritual = true;
       // другая оплата (за единицы чародейства) и как она меняет заклинание: «Глаза тьмы», «Псионическое чародейство»
@@ -816,10 +825,10 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const o of owned) {
     const ow = ownerOf(o);
     for (const r of o.f.res || []) addRes(r.id, r.max, r.on, ow, r.die, r.n, r.roll);
-    for (const g of o.f.spells || []) if (g.use && !(g.at && ownerLvl(ow) < g.at)) addRes(g.id, g.use.n, g.use.on, ow, undefined, rules.spells.get(g.id)?.n);
+    for (const g of o.f.spells || []) if (g.use && !(g.at && ownerLvl(ow) < g.at)) addRes(useKey(g.id, o.f.id), g.use.n, g.use.on, ow, undefined, rules.spells.get(g.id)?.n);
     for (const ch of o.f.choose || []) {
       if (!ch.use || !ch.from?.spells) continue;
-      for (const id of w.picked.get(ch.id) || []) if (rules.spells.get(id)?.lvl) addRes(id, ch.use.n, ch.use.on, ow, undefined, rules.spells.get(id)?.n);
+      for (const id of w.picked.get(ch.id) || []) if (rules.spells.get(id)?.lvl) addRes(useKey(id, o.f.id), ch.use.n, ch.use.on, ow, undefined, rules.spells.get(id)?.n);
     }
     /** @param {any[]|undefined} list */
     const actsRes = (list) => {
