@@ -160,7 +160,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
 
   // Снаряд хаоса ячейкой I круга: бросок атаки +7, «Попал», урон одной суммой (2к8 + 1к6: 3–22)
   await page.tap('.ft-fields .ft-card[data-atk="chaos-bolt"]');
-  await page.tap('.drawer .go:has-text("Ячейкой I круга")');
+  await page.tap('.drawer .slot-tile[data-lvl="1"]');
   const hit = Number(await page.textContent('.drawer .ft-roll-v'));
   assert.ok(hit >= 8 && hit <= 27, `атака к20 + 7, выпало ${hit}`);
   if (await page.isVisible('.drawer .go:has-text("Попал")')) await page.tap('.drawer .go:has-text("Попал")');
@@ -244,7 +244,7 @@ test('бой: Палящий луч — лучи по одному, отмети
   // по одному: ячейка тратится, лучи бросаются по кнопке, после каждого — отметка «попал»
   await open();
   await page.tap('.drawer .mode-b[data-way="one"]');
-  await page.tap('.drawer .go:has-text("Ячейкой II круга")');
+  await page.tap('.drawer .slot-tile[data-lvl="2"]');
   assert.match(String(await page.textContent('.drawer .ft-h3')), /брошено 0 из 3/);
   for (let k = 1; k <= 3; k++) await page.tap(`.drawer .go:has-text("Бросить луч ${k} из 3")`);
   assert.equal(await page.locator('.drawer .ft-ray').count(), 3);
@@ -266,7 +266,7 @@ test('бой: Палящий луч — лучи по одному, отмети
   // все сразу (выбор запомнился «по одному» — переключаем): три броска сразу, все попали, урон разом
   await open();
   await page.tap('.drawer .mode-b[data-way="all"]');
-  await page.tap('.drawer .go:has-text("Ячейкой II круга")');
+  await page.tap('.drawer .slot-tile[data-lvl="2"]');
   assert.equal(await page.locator('.drawer .ft-ray').count(), 3);
   for (let k = 1; k <= 3; k++) await page.tap(`.drawer .ft-ray[data-ray="${k}"]`);
   await page.tap('.drawer .go:has-text("Урон 3 лучей разом")');

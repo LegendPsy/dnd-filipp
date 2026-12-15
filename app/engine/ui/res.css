@@ -118,7 +118,7 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 .slot-tile:disabled { opacity: .4; cursor: default; }
 /* способ наложить не ячейкой: широкая плитка — слева значок того, что тратится, справа чьё это и когда вернётся */
 .way-tile { appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 8px; padding: 9px 12px;
-  border-radius: 12px; cursor: pointer; text-align: left; background: rgba(255,255,255,.035); border: 1px solid var(--c-line, rgba(255,255,255,.18)); }
+  border-radius: 12px; cursor: pointer; text-align: left; background: color-mix(in srgb, #e3c27e 8%, transparent); border: 1.5px solid color-mix(in srgb, #e3c27e 60%, transparent); }
 .way-tile:active { transform: translateY(1px); }
 .way-tile:disabled { opacity: .45; cursor: default; }
 .way-mark { flex: none; min-width: 30px; display: flex; justify-content: center; }

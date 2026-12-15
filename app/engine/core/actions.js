@@ -859,7 +859,8 @@ export function cast(c, cmd) {
   if (pickT && !(typeof opts.type === 'string' && pickT.t.includes(opts.type))) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: pickT.t } });
 
   const mine = sh.spells.filter((/** @type {any} */ s) => s.id === rec.id);
-  const classOwn = (/** @type {any} */ s) => s.how !== 'innate';
+  // своё заклинание класса или врождённое, которое по книге можно и ячейками («Затронутый феями»)
+  const classOwn = (/** @type {any} */ s) => s.how !== 'innate' || !!s.slots;
   /** @type {any} */
   let entry = null;
   let slot = rec.lvl;
@@ -900,7 +901,10 @@ export function cast(c, cmd) {
     }
     // заклинание класса с магией договора (колдун) по умолчанию — ячейкой договора
     const pactOwn = (/** @type {any} */ s) => classOwn(s) && castOf(rules, s.cls, sh.subs[s.cls])?.slots === 'pact';
-    via = via || (rec.lvl === 0 ? 'free' : mine.some(pactOwn) ? 'pact' : mine.some(classOwn) ? 'slot' : mine.some((/** @type {any} */ s) => s.res) ? 'res' : 'free');
+    // врождённое «и ячейками тоже» без выбора: сначала бесплатный раз, пока он есть, потом ячейка
+    const hasRes = mine.some((/** @type {any} */ s) => s.res);
+    const freeLeft = mine.some((/** @type {any} */ s) => s.res && sh.res[s.res]?.left > 0);
+    via = via || (rec.lvl === 0 ? 'free' : mine.some(pactOwn) ? 'pact' : mine.some((/** @type {any} */ s) => s.how !== 'innate') ? 'slot' : freeLeft ? 'res' : mine.some(classOwn) ? 'slot' : hasRes ? 'res' : 'free');
     switch (via) {
       case 'free':
         entry = mine.find((/** @type {any} */ s) => rec.lvl === 0 || (s.how === 'innate' && !s.res));
