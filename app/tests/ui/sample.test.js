@@ -12,6 +12,7 @@ import { makeRules } from '../../engine/format/check.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { derive } from '../../engine/core/derive.js';
 import { WIZ20 } from '../../samples/wiz20.js';
+import { TEMBEL } from '../../samples/tembel.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -35,6 +36,18 @@ test('тестовый волшебник: 20 уровень, проверка �
   const book = WIZ20.state.book.wizard.length + WIZ20.build.lv.reduce((n, l) => n + (l.picks['wizard-spellbook']?.length || 0), 0);
   assert.equal(book, all);
   assert.ok(WIZ20.bag.items.length >= 30);
+});
+
+test('Тембель: варвар 3 уровня, проверка правил чистая, хиты полные, секира в руках', () => {
+  const rules = makeRules(rules2014());
+  assert.deepEqual(checkHero(TEMBEL, rules), []);
+  assert.equal(TEMBEL.build.lv.length, 3);
+  const s = derive(TEMBEL, rules);
+  assert.equal(s.hp.max, 32);
+  assert.equal(s.hp.cur, s.hp.max);
+  assert.equal(s.ac, 14);
+  assert.equal(s.scores.str, 17);
+  assert.ok(s.attacks.some((a) => a.with === 'greataxe' && a.eq === 'both'));
 });
 
 /** Жест пальцем по листу. @param {import('playwright').Page} page */
@@ -63,7 +76,8 @@ test('главная: кнопка тестового волшебника со�
   await page.goto(server.appUrl);
   await waitReady(page);
   assert.equal(await page.locator('.home-hero').first().textContent(), 'Тестовый волшебник');
-  assert.equal(await page.locator('.home-sample').count(), 0);
+  assert.equal(await page.locator('.home-sample', { hasText: 'Тестовый волшебник' }).count(), 0);
+  assert.equal(await page.locator('.home-sample', { hasText: 'Тембель' }).count(), 1);
   // адрес ?sample=wiz20 ещё раз — та же копия, второй не появляется
   await page.goto(server.appUrl + '?sample=wiz20');
   await page.waitForURL(/\?h=[0-9a-f]{32}$/);
@@ -74,7 +88,7 @@ test('главная: кнопка тестового волшебника со�
   // удалить со второго нажатия — кнопка возвращается
   await page.click('.home-del');
   await page.click('.home-del');
-  await page.locator('.home-sample').waitFor();
+  await page.locator('.home-sample', { hasText: 'Тестовый волшебник' }).waitFor();
   assert.equal(await page.locator('.home-hero').count(), 0);
   // сервер в проверке отключён: его отказы не ошибки листа
   assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []);
