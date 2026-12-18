@@ -36,7 +36,7 @@ function get(src, id) {
 }
 const BASIC_N = (Object.fromEntries((BASIC_ACTS || []).map((b) => [b.id, b.n])));
 export function descOf(ctx, ref) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     const [k, a = '', b = ''] = String(ref).split(':');
     const R = (ctx === null || ctx === void 0 ? void 0 : ctx.rules) || {};
     switch (k) {
@@ -82,7 +82,7 @@ export function descOf(ctx, ref) {
         case 'cf': {
             const owner = get(R.classes, a) || get(R.subclasses, a);
             const f = ((owner === null || owner === void 0 ? void 0 : owner.feats) || []).find((x) => x.id === b);
-            const t = featureText({ id: b, cls: (owner === null || owner === void 0 ? void 0 : owner.cls) || a, from: a });
+            const t = (get(R.subclasses, a) ? featureText({ id: b, from: a }) : undefined) || featureText({ id: b, cls: (owner === null || owner === void 0 ? void 0 : owner.cls) || a, from: a });
             return t ? { title: (f === null || f === void 0 ? void 0 : f.n) || b, sub: (owner === null || owner === void 0 ? void 0 : owner.n) || 'умение', text: full(t).join('\n') } : undefined;
         }
         case 'rf': {
@@ -135,6 +135,14 @@ export function descOf(ctx, ref) {
             const t = damageTexts[a];
             const n = (DAMAGE)[a];
             return t && n ? { title: n, sub: 'вид урона', text: full(t).join('\n') } : undefined;
+        }
+        case 'own': {
+            const f = (((_d = ctx === null || ctx === void 0 ? void 0 : ctx.sheet) === null || _d === void 0 ? void 0 : _d.feats) || []).find((x) => x.id === b && x.kind === a) || (((_e = ctx === null || ctx === void 0 ? void 0 : ctx.sheet) === null || _e === void 0 ? void 0 : _e.feats) || []).find((x) => x.id === b);
+            const t = featureText(f || { id: b, kind: a });
+            if (!t)
+                return undefined;
+            const owner = f && (get(R.subclasses, f.from) || get(R.classes, f.cls || f.from) || get(R.races, String(f.from || '').split('/')[0]));
+            return { title: (f === null || f === void 0 ? void 0 : f.n) || b, sub: (owner === null || owner === void 0 ? void 0 : owner.n) || OWN_SUB[a] || 'умение', text: full(t).join('\n') };
         }
         case 'basic': {
             const t = (BASIC_TEXT)[a];
@@ -291,5 +299,65 @@ export function actRef(ctx, a) {
     if (v === null || v === void 0 ? void 0 : v.spell)
         return 'spell:' + v.spell;
     return 'act:' + a.id;
+}
+const OWN_SUB = ({ race: 'раса', bg: 'предыстория', feat: 'черта', option: 'умение', common: 'умение', class: 'умение класса', subclass: 'умение подкласса' });
+export function srcRef(ctx, src) {
+    var _a, _b, _c;
+    if (!(src === null || src === void 0 ? void 0 : src.id))
+        return undefined;
+    const id = String(src.id);
+    const R = (ctx === null || ctx === void 0 ? void 0 : ctx.rules) || {};
+    switch (src.kind) {
+        case 'item':
+        case 'armor': return 'item:' + id;
+        case 'spell': return 'spell:' + id;
+        case 'cond': return 'cond:' + id;
+        case 'act': {
+            if (BASIC_N[id])
+                return 'basic:' + id;
+            if ((((_a = ctx === null || ctx === void 0 ? void 0 : ctx.sheet) === null || _a === void 0 ? void 0 : _a.acts) || []).some((x) => x.id === id))
+                return 'act:' + id;
+            if (get(R.spells, id))
+                return 'spell:' + id;
+            if ((GIFTS)[id])
+                return 'gift:' + id;
+            return 'act:' + id;
+        }
+        case 'over':
+        case 'creature': return undefined;
+        case 'subclass': {
+            const sub = src.cls && ((_c = (_b = ctx === null || ctx === void 0 ? void 0 : ctx.sheet) === null || _b === void 0 ? void 0 : _b.subs) === null || _c === void 0 ? void 0 : _c[src.cls]);
+            return sub ? `cf:${sub}:${id}` : `own:subclass:${id}`;
+        }
+        default: return `own:${src.kind}:${id}`;
+    }
+}
+export const srcPlain = (src) => (src === null || src === void 0 ? void 0 : src.kind) === 'over' || (src === null || src === void 0 ? void 0 : src.kind) === 'creature';
+export function srcLinks(ctx, srcs) {
+    const out = document.createDocumentFragment();
+    const seen = new Set();
+    for (const s of srcs || []) {
+        const n = (s === null || s === void 0 ? void 0 : s.n) || (s === null || s === void 0 ? void 0 : s.id);
+        if (!n || seen.has(n))
+            continue;
+        if (seen.size)
+            out.append(', ');
+        seen.add(n);
+        const link = descLink(ctx, n, srcRef(ctx, s), 'src-link');
+        if (!link.dataset.desc) {
+            link.classList.add('src-plain');
+            link.dataset.kind = s.kind || '';
+        }
+        out.append(link);
+    }
+    return out;
+}
+export function fromLine(ctx, srcs, lead = 'Откуда: ') {
+    if (!(srcs === null || srcs === void 0 ? void 0 : srcs.length))
+        return null;
+    const p = document.createElement('p');
+    p.className = 'drawer-text src-of';
+    p.append(lead, srcLinks(ctx, srcs), '.');
+    return p;
 }
 export const onName = (e) => !!(e && e.target instanceof Element && e.target.closest('[data-desc], [data-tip]'));

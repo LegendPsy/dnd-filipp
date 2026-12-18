@@ -21,7 +21,7 @@ import { plural } from './words.js';
 import { RECHARGE_NAMES } from '../format/dict.js';
 import { rollActs } from './side.js';
 import { markInto } from './marks.js';
-import { descOf } from './desc.js';
+import { descOf, srcLinks } from './desc.js';
 import { tipOf } from './tips.js';
 import { condsText } from '../core/when.js';
 
@@ -62,6 +62,7 @@ export function rollQuery(cmd, sheet) {
  * @property {boolean} [hide]  служебный пункт (снять включённое заранее «на следующий бросок»): карточкой не рисуется
  * @property {string} [ask]    вопрос игроку «Против: яд?» — прибавка с условием, которое знает только он (patch.yes); рисуется строкой «Да / Нет»
  * @property {string} [from]   у вопроса: чьё это (Мантия архимага)
+ * @property {any} [src]      у вопроса: источник целиком (вид и id) — имя нажимается, описание в зоне лотка
  */
 
 /** Ответ «Нет» на вопрос лотка: помнится, пока этот бросок в руке (база броска — тот же журнал). */
@@ -76,7 +77,7 @@ export function yesOf(on, cmd) {
  * Список для лотка.
  * @param {any} rules
  * @param {{cmd: any, base: any, on: BoostItem[], adv?: number}} spec  base — журнал до броска; on — уже применённое в лотке
- * @returns {{q: any, items: BoostItem[], asks: BoostItem[], no: Set<string>, on: BoostItem[], adv: number, eff: number, by: string[], armed: {id: string, n: string, dir: number}[], active: string[], after: string[], afterInfo: Array<{n: string, cost: string, text: string}>, rules: any}|null}
+ * @returns {{q: any, items: BoostItem[], asks: BoostItem[], no: Set<string>, on: BoostItem[], adv: number, eff: number, by: string[], armed: {id: string, n: string, dir: number}[], active: string[], activeSrc: any[], after: string[], afterInfo: Array<{n: string, cost: string, text: string}>, rules: any, sheet: any}|null}
  */
 export function boostModel(rules, spec) {
   const sh0 = derive(spec.base.hero, rules);
@@ -171,6 +172,7 @@ export function boostModel(rules, spec) {
       n: from,
       ask: phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
       from,
+      src: hs[0].src,
       what,
       text: `${from}: ${what}, если ${phrase}. Это знает только игрок (или скажет мастер), поэтому лист спрашивает.`,
       patch: { yes: words },
@@ -182,6 +184,10 @@ export function boostModel(rules, spec) {
 
   // уже действует на этот бросок (Благословение от союзника, Поток хаоса, включённый в шторке)
   const active = [...new Set([...info.why.adv, ...info.why.dis, ...info.dice].map((/** @type {any} */ x) => x.src?.n || x.src?.id).filter(Boolean))];
+  // те же источники целиком: имя в «Уже в броске» нажимается и открывает описание (Алексей 2026-12-18)
+  /** @type {Map<string, any>} */
+  const activeSrc = new Map();
+  for (const x of [...info.why.adv, ...info.why.dis, ...info.dice]) if (x.src && (x.src.n || x.src.id) && !activeSrc.has(x.src.n || x.src.id)) activeSrc.set(x.src.n || x.src.id, x.src);
   // предложат себя после броска (переброс провала, Везунчик) — здесь только названием
   const WHEN = /** @type {Record<string, string[]>} */ ({ check: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], skill: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], save: ['после проваленного спасброска', 'к проверке или спасброску', 'к спасброску'] });
   // и у них видно, что потратят (Волшебное указание — единица чародейства)
@@ -214,7 +220,7 @@ export function boostModel(rules, spec) {
   const armedOwn = (spec.base.hero.state?.act || []).filter((/** @type {any} */ a) => a.src !== 'other' && (a.left === 'roll' || rules.acts?.get?.(a.id)?.a?.eff?.once));
   const armedDir = (/** @type {string} */ id) => (info.why.adv.some((/** @type {any} */ x) => x.src?.id === id) ? 1 : info.why.dis.some((/** @type {any} */ x) => x.src?.id === id) ? -1 : 0);
   const armedL = armedOwn.map((/** @type {any} */ a) => ({ id: a.id, n: rules.acts?.get?.(a.id)?.a?.n || a.id, dir: armedDir(a.id) })).filter((/** @type {any} */ a) => a.dir);
-  return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, after: [...new Set(after)], afterInfo: info2, rules };
+  return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(after)], afterInfo: info2, rules, sheet: sh };
 }
 
 const ECON = /** @type {Record<string, string>} */ ({ action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' });
@@ -308,7 +314,7 @@ function whatOf(a, b) {
  *   каждый возвращает текст отказа, если не вышло
  */
 export function drawBoost(zone, m, act) {
-  if (m) readLinks(zone, m.rules);
+  if (m) { readLinks(zone, m.rules); ZONE_CTX.set(zone, { rules: m.rules, sheet: m.sheet }); }
   zone.replaceChildren();
   zone.classList.remove('is-desc');
   if (!m) {
@@ -360,11 +366,14 @@ export function drawBoost(zone, m, act) {
   for (const it of m.items) list.append(card(it, false));
   if (list.children.length) zone.append(list);
   else if (!asksOn.length && !asksNew.length) zone.append(el('p', 'tb-calm', 'Умений и вещей, которые меняют этот бросок, сейчас нет'));
-  const quiet = [];
   const mine = new Set(m.on.map((x) => x.n));
-  const active = m.active.filter((n) => !mine.has(n));
-  if (active.length) quiet.push(`Уже в броске: ${active.join(', ')}`);
-  for (const q of quiet) zone.append(el('p', 'tb-note', q));
+  const active = (m.activeSrc || []).filter((x) => !mine.has(x.n || x.id));
+  if (active.length) {
+    // источники нажимаются: описание здесь же, в зоне лотка (Алексей 2026-12-18)
+    const p = el('p', 'tb-note src-of');
+    p.append('Уже в броске: ', srcLinks(ZONE_CTX.get(zone) || { rules: m.rules }, active));
+    zone.append(p);
+  }
   // что предложит себя после броска — отдельной тихой ячейкой (затемнённая, пунктир — как пассивные заклинания)
   if (m.after.length) {
     const box = el('div', 'tb-after');
@@ -390,7 +399,11 @@ export function drawBoost(zone, m, act) {
     const row = el('div', 'tb-ask' + (on ? ' is-yes' : ''));
     row.dataset.key = it.key;
     const t = el('div', 'tb-ask-t');
-    t.append(el('b', 'tb-ask-q', it.ask || it.n), el('span', 'tb-ask-w', `${it.from || it.n}: ${it.what}`));
+    const w = el('span', 'tb-ask-w');
+    // чьё это (Мантия архимага) нажимается: описание вещи или умения в зоне лотка
+    if (it.src) w.append(srcLinks(ZONE_CTX.get(zone) || { rules: m?.rules }, [it.src]), `: ${it.what}`);
+    else w.textContent = `${it.from || it.n}: ${it.what}`;
+    t.append(el('b', 'tb-ask-q', it.ask || it.n), w);
     const yes = btn('tb-ask-b tb-ask-yes' + (on ? ' is-on' : '') + (it.dir && it.dir < 0 ? ' is-dis' : ''), () => {
       if (on) return;
       const r = act.apply(it);
@@ -487,6 +500,9 @@ export function read(zone, d, rules) {
   zone.scrollTop = 0;
 }
 
+/** Лист героя для справки в зоне лотка: источник «own:…» ищется среди умений героя. @type {WeakMap<HTMLElement, {rules: any, sheet: any}>} */
+const ZONE_CTX = new WeakMap();
+
 /** Нажатие на слово в тексте зоны: описание открывается в зоне же. @param {HTMLElement} zone @param {any} rules */
 function readLinks(zone, rules) {
   if (zone.dataset.read) return;
@@ -496,7 +512,7 @@ function readLinks(zone, rules) {
     if (!t) return;
     e.stopPropagation();
     const ref = t.dataset.tip ? 'cond:' + t.dataset.tip : String(t.dataset.desc);
-    const d = descOf({ rules }, ref) || (t.dataset.tip && tipOf(t.dataset.tip) ? { title: /** @type {any} */ (tipOf(t.dataset.tip)).n, sub: '', text: /** @type {any} */ (tipOf(t.dataset.tip)).f } : undefined);
+    const d = descOf(ZONE_CTX.get(zone) || { rules }, ref) || (t.dataset.tip && tipOf(t.dataset.tip) ? { title: /** @type {any} */ (tipOf(t.dataset.tip)).n, sub: '', text: /** @type {any} */ (tipOf(t.dataset.tip)).f } : undefined);
     if (d) read(zone, { title: d.title, sub: d.sub, text: d.text, ref }, rules);
   });
 }

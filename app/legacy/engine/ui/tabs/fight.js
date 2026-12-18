@@ -17,7 +17,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels } fro
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
-import { descLink, actRef, nameNode, onName } from '../desc.js';
+import { descLink, actRef, nameNode, onName, srcLinks } from '../desc.js';
 import { acSheet } from './ac.js';
 import { placesOf } from './gear.js';
 import { pinsRow } from '../pins.js';
@@ -1394,8 +1394,11 @@ export function hpSheet(ctx, mode, st = {}) {
                 seg.append(b);
             }
             box.append(seg);
-            if (st.note)
-                box.append(el('p', 'ft-note', st.note));
+            if (st.note) {
+                const p = el('p', 'ft-note');
+                defenseInto(ctx, p, st.note);
+                box.append(p);
+            }
             if (st.surge)
                 box.append(surgeAsk(ctx));
             if (st.after) {
@@ -1457,7 +1460,7 @@ export function defenseWords(sheet, what, when) {
     const from = (k) => {
         var _a, _b;
         const f = ((_b = (_a = sheet.defense) === null || _a === void 0 ? void 0 : _a.from) === null || _b === void 0 ? void 0 : _b[`${k}.${type}`]) || (when === 'after' ? what.from : []) || [];
-        return f.length ? ` (${f.join(', ')})` : '';
+        return f.length ? ` (${DEF_MARK}${k}.${type}${DEF_MARK})` : '';
     };
     const HOW = { imm: 'урона не будет', res: 'урон вдвое меньше', vuln: 'урон вдвое больше' };
     const NAME = { imm: 'Иммунитет', res: 'Сопротивление', vuln: 'Уязвимость' };
@@ -1472,6 +1475,24 @@ export function defenseWords(sheet, what, when) {
     if (list.includes('vuln'))
         return `${NAME.vuln} к виду «${word}»${from('vuln')}: ${when === 'after' ? 'урон удвоен' : HOW.vuln}.`;
     return `К виду «${word}» особой защиты нет: урон как есть.`;
+}
+const DEF_MARK = '\u0001';
+export function defenseInto(ctx, box, text) {
+    const bits = String(text).split(DEF_MARK);
+    box.replaceChildren();
+    bits.forEach((b, i) => {
+        var _a, _b, _c, _d, _e, _f;
+        if (!(i % 2)) {
+            if (b)
+                box.append(b);
+            return;
+        }
+        const src = (_c = (_b = (_a = ctx.sheet) === null || _a === void 0 ? void 0 : _a.defense) === null || _b === void 0 ? void 0 : _b.src) === null || _c === void 0 ? void 0 : _c[b];
+        if (src === null || src === void 0 ? void 0 : src.length)
+            box.append(srcLinks(ctx, src));
+        else
+            box.append((((_f = (_e = (_d = ctx.sheet) === null || _d === void 0 ? void 0 : _d.defense) === null || _e === void 0 ? void 0 : _e.from) === null || _f === void 0 ? void 0 : _f[b]) || []).join(', '));
+    });
 }
 function hurtPart(ctx, box, done) {
     var _a;
@@ -1492,7 +1513,7 @@ function hurtPart(ctx, box, done) {
     const types = el('div', 'ft-types');
     let type;
     const defNote = el('p', 'drawer-text ft-def');
-    const showDef = () => { defNote.textContent = type ? defenseWords(ctx.sheet, type, 'before') : 'Вид урона важен для сопротивлений: не помните — не выбирайте.'; };
+    const showDef = () => defenseInto(ctx, defNote, type ? defenseWords(ctx.sheet, type, 'before') : 'Вид урона важен для сопротивлений: не помните — не выбирайте.');
     for (const [k, n] of Object.entries(DAMAGE)) {
         const b = btn('ft-chip', () => {
             type = type === k ? undefined : k;

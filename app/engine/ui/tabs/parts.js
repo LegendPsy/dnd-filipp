@@ -5,7 +5,7 @@ import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
-import { nameNode } from '../desc.js';
+import { nameNode, descLink, actRef } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
 
 /** @param {string} tag @param {string} [cls] @param {string} [text] */
@@ -228,7 +228,7 @@ export function fitLabels(box, sel, name, room) {
  * Включённое «на следующий бросок»: Поток хаоса (преимущество), Указание (+к4 к проверке), Сопротивление (+к4 к спасброску),
  * Злая насмешка на герое (помеха на атаку). Эффекты героя с длительностью «до броска» (inst) или «один раз» (eff.once).
  * @param {any} ctx
- * @returns {Array<{id: string, n: string, adv: number, what: string, own: boolean}>}
+ * @returns {Array<{id: string, n: string, adv: number, what: string, own: boolean, ref?: string}>}
  */
 export function armedRolls(ctx) {
   /** @type {any[]} */
@@ -245,7 +245,7 @@ export function armedRolls(ctx) {
     const what = dice ? `${sign} к следующему: ${roll(k)}` : `${adv > 0 ? 'преимущество' : 'помеха'} на ${roll(k) === 'бросок к20' ? 'следующий бросок' : `следующ${roll(k) === 'атаку' ? 'ую атаку' : roll(k) === 'спасбросок' ? 'ий спасбросок' : 'ую проверку'}`}`;
     // имя умения: у действия его может не быть — тогда имя умения-хозяина из листа (Поток хаоса)
     const view = (ctx.sheet?.acts || []).find((/** @type {any} */ x) => x.id === a.id);
-    out.push({ id: a.id, n: rec.n || view?.n || view?.src?.n || a.id, adv, what, own: a.src !== 'other' });
+    out.push({ id: a.id, n: rec.n || view?.n || view?.src?.n || a.id, adv, what, own: a.src !== 'other', ref: actRef(ctx, a) });
   }
   return out;
 }
@@ -309,7 +309,7 @@ export function modeRow(ctx, redo, o = {}) {
   for (const a of armed) {
     const line = el('div', 'mode-armed');
     line.dataset.act = a.id;
-    line.append(el('b', '', a.n), el('span', '', a.what));
+    line.append(descLink(ctx, a.n, a.ref), el('span', '', a.what));
     if (a.own) {
       const x = btn('mode-x', () => { drop((y) => y.id === a.id); redo(); });
       x.textContent = 'Отменить';

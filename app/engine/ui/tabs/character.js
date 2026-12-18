@@ -18,7 +18,7 @@ import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
 import { resLook } from '../res.js';
 import { Report } from '../../format/check.js';
-import { nameNode, onName } from '../desc.js';
+import { nameNode, onName, fromLine } from '../desc.js';
 
 /**
  * @param {HTMLElement} pane
@@ -141,9 +141,9 @@ function quietCard(ctx) {
   const box = el('section', 'ch-card ch-quiet');
   box.append(el('h2', 'ch-h', 'Без броска'));
   const list = el('div', 'ch-qgrid');
-  /** @param {string} n @param {string} v @param {string} title @param {string} text @param {string} [dmg] вид урона: цвет и знак */
-  const add = (n, v, title, text, dmg) => {
-    const b = btn('ch-q', () => ctx.drawer.show({ title, sub: v, body: (x) => say(x, text) }));
+  /** @param {string} n @param {string} v @param {string} title @param {string} text @param {string} [dmg] вид урона: цвет и знак @param {any[]} [srcs] откуда: каждый источник нажимается */
+  const add = (n, v, title, text, dmg, srcs) => {
+    const b = btn('ch-q', () => ctx.drawer.show({ title, sub: v, body: (x) => { say(x, text); const f = fromLine(ctx, srcs || []); if (f) x.append(f); } }));
     const val = el('b', 'ch-q-v', v);
     b.append(el('span', 'ch-q-n', n), el('i', 'ab-dot'), val);
     if (dmg) dmgMark(val, dmg);
@@ -162,12 +162,11 @@ function quietCard(ctx) {
   }
   for (const d of s.defense?.res || []) {
     const n = DAMAGE[d] || d;
-    const from = (s.defense.from?.['res.' + d] || []).join(', ');
-    add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, `Урон этого вида по вам уменьшается вдвое.${from ? `\nОткуда: ${from}.` : ''}`, d);
+    add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, 'Урон этого вида по вам уменьшается вдвое.', d, s.defense.src?.['res.' + d]);
   }
   for (const d of s.defense?.imm || []) {
     const n = DAMAGE[d] || d;
-    add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d);
+    add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d, s.defense.src?.['imm.' + d]);
   }
   box.append(list);
   return box;
