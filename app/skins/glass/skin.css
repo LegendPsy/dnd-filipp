@@ -265,3 +265,5 @@
 .skin-glass .tabbar .tab.is-war, .skin-glass .tabbar .tab.is-war.is-on { background: linear-gradient(180deg, rgba(206, 64, 44, .62), rgba(128, 30, 22, .5)); box-shadow: inset 0 0 0 1.5px rgba(255, 146, 116, .85); color: #ffe1d2; }
 /* шапка героя: сердце хитов во всю свою клетку (вариант А, Алексей 2026-12-13) */
 .skin-glass .hero-top .hp-seal { -webkit-mask-size: 100% auto; mask-size: 100% auto; }
+/* сердце хитов наполняется по хитам (2026-12-18): ниже уровня — полный цвет, выше — бледное */
+.skin-glass .hero-top .hp-seal { background: linear-gradient(to top, #e7a29a var(--hp-fill, 100%), rgba(231, 162, 154, .2) var(--hp-fill, 100%)); }

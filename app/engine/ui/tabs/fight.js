@@ -77,6 +77,8 @@ export function mountFight(pane, ctx) {
   // углу своего поля), внизу умения класса и расы. Всё, что умеет герой, по смыслу — в правой шторке.
   const main = el('div', 'ft-main');
   main.append(topRow(ctx));
+  const down = downRow(ctx);
+  if (down) { main.append(down); box.classList.add('is-down'); }
   // любимое (идея 1): только когда что-то закреплено — пустую строку «Закрепить» показывает «Персонаж»
   if ((ctx.hero.prefs?.pins || []).length) main.append(pinsRow(ctx, 'ft-pins'));
   const fr = formRow(ctx);
@@ -98,8 +100,39 @@ function topRow(ctx) {
   const prev = ctx.ui.coins || (ctx.ui.coins = {});
   const row = el('div', 'ft-top3');
   const now = nowTile(ctx);
+  // вне боя вместо тусклой монеты — явная кнопка «Начать бой» (Алексей 2026-12-18, шаг 2 доделки); в бою — монета хода
+  if (!ts) {
+    const start = btn('ft-start', () => toggleFight(ctx));
+    start.append(icon('tab-fight', 'ft-swords'), el('span', 'ft-start-t', 'Начать бой'));
+    start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
+    // справа то, что действует, или тихая строка «Бой закончен · ↶ вернёт» / «Отменено: …»; нечего сказать — кнопка шире
+    const said = now || roundLine(ctx, ts);
+    if (!now && !said.textContent) { start.classList.add('is-wide'); row.append(actsBtn(ctx), start); return row; }
+    row.append(actsBtn(ctx), start, said);
+    return row;
+  }
   row.append(actsBtn(ctx), turnCoin(ctx, ts, prev), now || roundLine(ctx, ts));
   return row;
+}
+
+/**
+ * 0 хитов (Алексей 2026-12-18, шаг 2 доделки): «Бой» прямо говорит, что сейчас можно — только спасбросок от смерти;
+ * плитки ниже гаснут. Нажатие — окно спасбросков. В облике зверя хиты свои у зверя — строки нет.
+ * @param {any} ctx @returns {HTMLElement | null}
+ */
+function downRow(ctx) {
+  if (formNow(ctx) || (ctx.sheet.hp?.cur ?? 1) > 0) return null;
+  const d = ctx.sheet.death || { ok: 0, fail: 0 };
+  const b = btn('ft-down', () => hpSheet(ctx, 'death'));
+  const tx = el('span', 'ft-down-tx');
+  const [t, sub] = d.dead
+    ? ['Герой погиб', 'Ошибка — нажмите «Отменить» на портрете']
+    : d.stable
+      ? ['0 хитов · вы стабильны', 'Бросать не нужно: очнётесь, когда вылечат, или через 1к4 часа']
+      : ['0 хитов · вы без сознания', 'В свой ход только спасбросок от смерти. Нажмите, чтобы бросить'];
+  tx.append(el('b', 'ft-down-t', t), el('span', 'ft-down-h', sub));
+  b.append(tx, deathPips(d));
+  return b;
 }
 
 /** Подписи полей. @type {Record<string, string>} */
@@ -126,7 +159,9 @@ function fieldsOf(ctx) {
   const atks = attackList(ctx);
   const armed = atks.some((a) => a.kind === 'weapon' && held(ctx, a));
   const other = armed || atks.some((a) => a.kind === 'spell');
-  const fist = (/** @type {any} */ a) => (!armed && /d/.test(a.dmg || '')) || !other ? 0 : 4;
+  // удар без оружия первым только у монаха без оружия в руках (кость Боевых искусств) или когда больше бить нечем;
+  // у героя с оружием (пусть и не в руках) или магией — после них (шаг 2 доделки: у жреца с булавой был первым)
+  const fist = (/** @type {any} */ a) => (!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4;
   for (const a of atks) {
     const n = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with;
     put({ key: `atk:${a.uid || a.with}`, cost: atkCost(ctx, a), rank: a.kind === 'weapon' ? (held(ctx, a) ? 0 : 5) : a.kind === 'spell' ? 1 : fist(a), n, make: () => atkCard(ctx, a) });
@@ -151,10 +186,17 @@ function fieldsOf(ctx) {
   if (shared) { bonus.cols = 1; reaction.cols = 1; }
   const cls = clsBlock(ctx, acts);
   // пустое поле говорит, где его цена всё же тратится: «внизу: Ярость» (умения класса живут в блоке класса)
+  // (Алексей 2026-12-18, шаг 2 доделки: «внизу: Звёздный о…», «в «Общих действиях»», «нет» непонятны) — словами целиком;
+  // у пустой реакции рабочая плитка «Провоцированная атака»: она есть у каждого героя
   for (const x of [bonus, reaction]) {
     if (x.items.length) continue;
     const there = acts.filter((a) => a.cost === x.kind).map(actN);
-    x.empty = there.length ? `внизу: ${there.join(', ')}` : x.kind === 'reaction' ? 'в «Общих действиях»' : 'нет';
+    if (x.kind === 'reaction' && !x.picked) {
+      x.items = [{ key: 'basic:opportunity', cost: 'reaction', rank: 9, n: 'Провоцированная атака', make: () => oppCard(ctx) }];
+      x.field.classList.remove('is-empty');
+      continue;
+    }
+    x.empty = there.length ? `${x.kind === 'bonus' ? 'Бонусные' : 'Реакции'} — в умениях ниже` : x.kind === 'bonus' ? 'Бонусных действий нет' : 'Реакций нет';
   }
   return { action, bonus, reaction, pair, shared, cls };
 }
@@ -287,7 +329,8 @@ function clsBlock(ctx, acts) {
   const field = el('section', 'ft-cls');
   field.dataset.field = 'cls';
   const head = el('div', 'ft-cls-h');
-  head.append(el('h2', 'ft-cls-t', clsTitle(ctx)));
+  // «Жрец и полуэльф» новичку непонятно (шаг 2 доделки): что это за блок — словами; чьи умения — знак в углу и шторка
+  head.append(el('h2', 'ft-cls-t', 'Умения класса и расы'));
   const res = el('span', 'ft-cls-res');
   if (slots.length) {
     const row = btn('tk-slots', () => slotsSheet(ctx));
@@ -327,10 +370,10 @@ function clsBlock(ctx, acts) {
   return { field, grid, cols: 2, kind: 'cls', items: p.items, all, picked: p.picked, empty: '' };
 }
 
-/** Камешки запаса: больше 8 — числом. @param {number} left @param {number} max @param {string} look классы знака (resLook) */
-function resPips(left, max, look) {
+/** Камешки запаса: больше many (8) — числом. @param {number} left @param {number} max @param {string} look классы знака (resLook) @param {number} [many] */
+function resPips(left, max, look, many = 8) {
   const box = el('span', 'ft-pips');
-  if (max > 8) { box.append(el('i', `pip ${look}`), el('b', 'ft-pips-n', `${left}`), el('small', '', `/${max}`)); return box; }
+  if (max > many) { box.append(el('i', `pip ${look}`), el('b', 'ft-pips-n', `${left}`), el('small', '', `/${max}`)); return box; }
   for (let i = 0; i < max; i++) { const p = el('i', `pip ${look}`); if (i >= left) p.classList.add('is-spent'); box.append(p); }
   return box;
 }
@@ -344,7 +387,8 @@ function clsChip(ctx, a) {
   if (sign) n.append(sign);
   n.append(el('span', 'ft-card-nm', actN(a)));
   const own = a.res && !(a.pay || []).some((/** @type {any} */ p) => p.res === a.res) ? ctx.sheet.res?.[a.res] : null;
-  if (own) n.append(resPips(own.left, own.max, resLook(a.res, own.src)));
+  // на плитке в полэкрана рядом с именем больше четырёх камешков не помещается (Ярость 5 у варвара 14 уровня) — числом
+  if (own) n.append(resPips(own.left, own.max, resLook(a.res, own.src), 4));
   else {
     const pay = (a.pay || []).find((/** @type {any} */ p) => p.res && typeof p.n === 'number');
     const cp = pay ? costPips(resKind(pay.res), pay.n, undefined, pay.res, ctx.sheet.res?.[pay.res]?.src) : null;
@@ -463,7 +507,7 @@ function coin(prev, k, back, onTap, front, backFace) {
   return g;
 }
 
-/** Монета хода: вне боя тусклые мечи (бой включается вкладкой «Бой»); ваш ход — мечи горят, нажал — ход окончен,
+/** Монета хода (только в бою; вне боя на её месте кнопка «Начать бой»): ваш ход — мечи горят, нажал — ход окончен,
  * монета переворачивается песочными часами (ожидание); нажал на часы — снова ваш ход. @param {any} ctx @param {any} ts @param {Record<string,string>} prev */
 function turnCoin(ctx, ts, prev) {
   const g = coin(prev, 'turn', !!ts && !ts.me, () => turnTap(ctx), icon('tab-fight', 'ft-swords'), hourglass());
@@ -646,7 +690,7 @@ function helpSheet(ctx) {
       }
       box.append(legend);
       say(box, 'Рамка кнопки того же цвета, что монета: золотая тратит действие, оранжевая бонусное, аметистовая реакцию. Монета переворачивается стороной «потрачено», когда действие потрачено. Тусклая карточка всё равно нажимается: шторка скажет, что сделать.');
-      say(box, 'Бой начинается и заканчивается нажатием на вкладку «Бой» внизу, когда она уже открыта; начать можно и кнопкой «Начать бой» в шторке четвёртой монеты. Четвёртая монета — ход: горят мечи — ваш ход, нажмите, когда закончили; песочные часы — ходят другие, нажмите, когда очередь дойдёт до вас. «↶» одним нажатием возвращает последний шаг.');
+      say(box, 'Бой начинается золотой кнопкой «Начать бой» наверху или нажатием на вкладку «Бой» внизу, когда она уже открыта; заканчивается ещё одним нажатием на вкладку. В бою на месте кнопки монета хода: горят мечи — ваш ход, нажмите, когда закончили; песочные часы — ходят другие, нажмите, когда очередь дойдёт до вас. «↶» одним нажатием возвращает последний шаг.');
       say(box, 'Атака: «Бросить атаку», назовите число мастеру. Он скажет «попал» или «мимо»; после попадания лист сам предложит, что можно добавить к урону, и бросит урон одним разом.');
       say(box, 'Цели: «+ враг» добавляет цель одним нажатием, по нажатию на неё можно назвать её по-своему. Выбранная цель светится: атаки и метки (Сглаз, Метка охотника) идут по ней. Упала цель — отметьте это в её шторке, метку можно перенести.');
       say(box, 'Хиты: нажмите, чтобы записать урон или лечение. Лист сам проверит концентрацию и спасброски от смерти и скажет, чем можно ответить.');
@@ -3099,6 +3143,8 @@ function moreList(ctx) {
     if (a.src?.kind === 'option' || a.when || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
     // кнопка вещи, которую открывает другая (заклинание, выпавшее Палочке чудес), — только пока открыта
     if (a.item && a.ok === false) continue;
+    // боеприпасы тратит атака оружием — карточки «Использовать» без имени на «Бое» нет (шаг 2 доделки)
+    if (ammoAct(ctx, a)) continue;
     if (!['action', 'bonus', 'reaction', 'free'].includes(a.cost)) continue;
     // заклинание из вещи — в бою, только если оно для боя (Свет из шара — нет)
     if (a.item && a.spell && !fightSpell(ctx.rules.spells.get(a.spell) || {})) continue;
@@ -3135,7 +3181,19 @@ function moreBlock(ctx) {
 }
 
 /** Имя умения. @param {any} a */
-const actN = (a) => a.n || a.src?.n || a.id;
+const actN = (a) => (itemVerb(a) ? a.src.n : a.n || a.src?.n || a.id);
+
+/**
+ * Кнопка вещи, названная глаголом («Выпить», «Прочесть», «Использовать»): на плитке имя вещи, глагол в подписи
+ * (Алексей 2026-12-18, шаг 2 доделки: «Выпить · действие» не говорит, что за зелье). Иначе ''.
+ * @param {any} a
+ */
+function itemVerb(a) {
+  return a?.item && !a.spell && a.src?.kind === 'item' && a.src.n && /^(Выпить|Прочесть|Использовать|Применить|Съесть|Нанести)$/.test(a.n || '') ? a.n : '';
+}
+
+/** Боеприпас (болты, стрелы): тратится атакой оружия, отдельной плитки на «Бое» у него нет. @param {any} ctx @param {any} a */
+const ammoAct = (ctx, a) => !!a.item && ctx.rules.items?.get?.(a.src?.id)?.cat === 'ammo';
 
 /** Подпись умения: ресурс и сколько осталось. @param {any} ctx @param {any} a */
 function actHint(ctx, a) {
@@ -3174,11 +3232,27 @@ function moreCard(ctx, x) {
     const r = x.act.res ? ctx.sheet.res?.[x.act.res] : null;
     // остаток — значками запаса рядом с именем, а не словами «осталось N из M»
     if (r) n.append(resPipsEl(x.act.res, r));
-    b.append(n, el('span', 'ft-card-h', (sp && spellGist(ctx, sp)) || (r ? (r.left ? COST_WORDS[x.act.cost] || '' : 'потрачено, вернётся после отдыха') : actHint(ctx, x.act))));
+    const verb = itemVerb(x.act);
+    const heal = x.act.heal ? `лечение ${dd(x.act.heal)}` : '';
+    b.append(n, el('span', 'ft-card-h', verb ? [verb.toLowerCase(), heal].filter(Boolean).join(' · ')
+      : (sp && spellGist(ctx, sp)) || (r ? (r.left ? COST_WORDS[x.act.cost] || '' : 'потрачено, вернётся после отдыха') : actHint(ctx, x.act))));
     if ((r && !r.left) || (x.act.item && x.act.spell && !spellReady(ctx, x.act))) b.classList.add('is-spent');
   }
   if (!costOpen(ctx, x.cost)) b.classList.add('is-spent');
   if (x.kind === 'spell' && spellLack(ctx, x.rec, x.sp)) b.classList.add('is-spent');
+  return b;
+}
+
+/** Плитка «Провоцированная атака» в пустом поле реакции: открывает её описание с кнопкой атаки (общие действия). @param {any} ctx */
+function oppCard(ctx) {
+  const b = btn('ft-card', () => basicSheet(ctx, undefined, 'opportunity'));
+  b.dataset.basic = 'opportunity';
+  const n = el('span', 'ft-card-n');
+  const sign = costSign('reaction');
+  if (sign) n.append(sign);
+  n.append(el('span', 'ft-card-nm', 'Провоцированная атака'));
+  b.append(n, el('span', 'ft-card-h', 'враг уходит от вас'));
+  if (!costOpen(ctx, 'reaction')) b.classList.add('is-spent');
   return b;
 }
 
@@ -4061,13 +4135,38 @@ export function fitBlocks(side, blocks) {
 }
 
 /**
+ * Имя плитки целиком (Алексей 2026-12-18, шаг 2 доделки): имя переносится по словам в две строки; если одно слово
+ * шире плитки («Направляющий») или имени мало двух строк («Звёздный облик: Лучник» рядом с запасом), шрифт этой плитки
+ * уменьшается по полточки до 12; дальше поля плитки уже, третья строка и до 11; слово рвётся только в самом крайнем случае.
+ * @param {HTMLElement} grid
+ */
+function wholeWords(grid) {
+  for (const nm of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-nm'))) {
+    nm.style.removeProperty('font-size');
+    nm.closest('.ft-card')?.classList.remove('is-snug', 'is-break');
+    const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 0.5;
+    if (!cut()) continue;
+    let size = parseFloat(getComputedStyle(nm).fontSize) || 14;
+    while (cut() && size - 0.5 >= 12) { size -= 0.5; nm.style.fontSize = `${size}px`; }
+    // и на 12 не влезло («Ячейка в единицы чародейства» на узком телефоне): у плитки поля по бокам уже, имени — третья строка
+    if (!cut()) continue;
+    nm.closest('.ft-card')?.classList.add('is-snug');
+    nm.style.removeProperty('font-size');
+    size = parseFloat(getComputedStyle(nm).fontSize) || 14;
+    while (cut() && size - 0.5 >= 11) { size -= 0.5; nm.style.fontSize = `${size}px`; }
+    // совсем крайний случай (шрифт телефона шире нашего): слово переносится, но не обрезается
+    if (cut()) nm.closest('.ft-card')?.classList.add('is-break');
+  }
+}
+
+/**
  * Подстройка «Боя» под любой телефон и любой лист (Алексей 2026-12-14). Плитки сеткой по 2 (у бонусного и реакции
  * в общей строке — по 1), каждая ровно в две строки. Плитки «ещё N» нет: что не влезло — выбирается монетой поля.
  *  1. основа: действию 3 ряда (6 плиток), бонусному и реакции по ряду (по 2), блоку класса — всё остальное;
  *  2. не влезло — блок класса уступает по ряду (не меньше одного), потом действие (до двух рядов, потом до одного);
  *  3. место осталось — сначала ещё ряд действию (+2 плитки), потом бонусному, потом реакции, и так по кругу,
  *     пока есть что показать;
- *  4. плитка всегда высотой в две строки: плиток мало — поле сжимается, свободное место остаётся внизу.
+ *  4. плитки не растут: плиток мало — поле сжимается, свободное место остаётся внизу; длинное имя — в две строки (wholeWords).
  * Сколько мест вышло у поля, помнит ctx.ui.cap — его показывает окно монеты. Пересчёт после шрифтов и при повороте.
  * @param {HTMLElement} side
  * @param {{action: Field, bonus: Field, reaction: Field, shared: boolean, cls: Field | null}} f
@@ -4082,6 +4181,7 @@ export function fitFields(side, f, ui) {
     for (let i = 0; i < shown; i++) b.grid.append(b.items[i].make());
     if (!b.items.length && b.empty) b.grid.append(el('p', 'ft-empty', b.empty));
     b.rows = rows;
+    wholeWords(b.grid);
   };
   const need = (/** @type {Field} */ b) => Math.max(1, Math.ceil(b.items.length / b.cols));
   const over = () => side.scrollHeight > side.clientHeight + 0.5;

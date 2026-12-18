@@ -56,6 +56,11 @@ export function mountFight(pane, ctx) {
     pane.append(box);
     const main = el('div', 'ft-main');
     main.append(topRow(ctx));
+    const down = downRow(ctx);
+    if (down) {
+        main.append(down);
+        box.classList.add('is-down');
+    }
     if ((((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || []).length)
         main.append(pinsRow(ctx, 'ft-pins'));
     const fr = formRow(ctx);
@@ -74,8 +79,37 @@ function topRow(ctx) {
     const prev = ctx.ui.coins || (ctx.ui.coins = {});
     const row = el('div', 'ft-top3');
     const now = nowTile(ctx);
+    if (!ts) {
+        const start = btn('ft-start', () => toggleFight(ctx));
+        start.append(icon('tab-fight', 'ft-swords'), el('span', 'ft-start-t', 'Начать бой'));
+        start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
+        const said = now || roundLine(ctx, ts);
+        if (!now && !said.textContent) {
+            start.classList.add('is-wide');
+            row.append(actsBtn(ctx), start);
+            return row;
+        }
+        row.append(actsBtn(ctx), start, said);
+        return row;
+    }
     row.append(actsBtn(ctx), turnCoin(ctx, ts, prev), now || roundLine(ctx, ts));
     return row;
+}
+function downRow(ctx) {
+    var _a, _b;
+    if (formNow(ctx) || ((_b = (_a = ctx.sheet.hp) === null || _a === void 0 ? void 0 : _a.cur) !== null && _b !== void 0 ? _b : 1) > 0)
+        return null;
+    const d = ctx.sheet.death || { ok: 0, fail: 0 };
+    const b = btn('ft-down', () => hpSheet(ctx, 'death'));
+    const tx = el('span', 'ft-down-tx');
+    const [t, sub] = d.dead
+        ? ['Герой погиб', 'Ошибка — нажмите «Отменить» на портрете']
+        : d.stable
+            ? ['0 хитов · вы стабильны', 'Бросать не нужно: очнётесь, когда вылечат, или через 1к4 часа']
+            : ['0 хитов · вы без сознания', 'В свой ход только спасбросок от смерти. Нажмите, чтобы бросить'];
+    tx.append(el('b', 'ft-down-t', t), el('span', 'ft-down-h', sub));
+    b.append(tx, deathPips(d));
+    return b;
 }
 const FIELD_WORDS = { action: 'Действием', bonus: 'Бонусным действием', reaction: 'Реакцией', cls: 'Класс и раса' };
 function fieldsOf(ctx) {
@@ -85,7 +119,7 @@ function fieldsOf(ctx) {
     const atks = attackList(ctx);
     const armed = atks.some((a) => a.kind === 'weapon' && held(ctx, a));
     const other = armed || atks.some((a) => a.kind === 'spell');
-    const fist = (a) => (!armed && /d/.test(a.dmg || '')) || !other ? 0 : 4;
+    const fist = (a) => (!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4;
     for (const a of atks) {
         const n = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with;
         put({ key: `atk:${a.uid || a.with}`, cost: atkCost(ctx, a), rank: a.kind === 'weapon' ? (held(ctx, a) ? 0 : 5) : a.kind === 'spell' ? 1 : fist(a), n, make: () => atkCard(ctx, a) });
@@ -118,7 +152,12 @@ function fieldsOf(ctx) {
         if (x.items.length)
             continue;
         const there = acts.filter((a) => a.cost === x.kind).map(actN);
-        x.empty = there.length ? `внизу: ${there.join(', ')}` : x.kind === 'reaction' ? 'в «Общих действиях»' : 'нет';
+        if (x.kind === 'reaction' && !x.picked) {
+            x.items = [{ key: 'basic:opportunity', cost: 'reaction', rank: 9, n: 'Провоцированная атака', make: () => oppCard(ctx) }];
+            x.field.classList.remove('is-empty');
+            continue;
+        }
+        x.empty = there.length ? `${x.kind === 'bonus' ? 'Бонусные' : 'Реакции'} — в умениях ниже` : x.kind === 'bonus' ? 'Бонусных действий нет' : 'Реакций нет';
     }
     return { action, bonus, reaction, pair, shared, cls };
 }
@@ -246,7 +285,7 @@ function clsBlock(ctx, acts) {
     const field = el('section', 'ft-cls');
     field.dataset.field = 'cls';
     const head = el('div', 'ft-cls-h');
-    head.append(el('h2', 'ft-cls-t', clsTitle(ctx)));
+    head.append(el('h2', 'ft-cls-t', 'Умения класса и расы'));
     const res = el('span', 'ft-cls-res');
     if (slots.length) {
         const row = btn('tk-slots', () => slotsSheet(ctx));
@@ -286,9 +325,9 @@ function clsBlock(ctx, acts) {
     const p = pickedOf(ctx, 'cls', all);
     return { field, grid, cols: 2, kind: 'cls', items: p.items, all, picked: p.picked, empty: '' };
 }
-function resPips(left, max, look) {
+function resPips(left, max, look, many = 8) {
     const box = el('span', 'ft-pips');
-    if (max > 8) {
+    if (max > many) {
         box.append(el('i', `pip ${look}`), el('b', 'ft-pips-n', `${left}`), el('small', '', `/${max}`));
         return box;
     }
@@ -311,7 +350,7 @@ function clsChip(ctx, a) {
     n.append(el('span', 'ft-card-nm', actN(a)));
     const own = a.res && !(a.pay || []).some((p) => p.res === a.res) ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
     if (own)
-        n.append(resPips(own.left, own.max, resLook(a.res, own.src)));
+        n.append(resPips(own.left, own.max, resLook(a.res, own.src), 4));
     else {
         const pay = (a.pay || []).find((p) => p.res && typeof p.n === 'number');
         const cp = pay ? costPips(resKind(pay.res), pay.n, undefined, pay.res, (_c = (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[pay.res]) === null || _c === void 0 ? void 0 : _c.src) : null;
@@ -598,7 +637,7 @@ function helpSheet(ctx) {
             }
             box.append(legend);
             say(box, 'Рамка кнопки того же цвета, что монета: золотая тратит действие, оранжевая бонусное, аметистовая реакцию. Монета переворачивается стороной «потрачено», когда действие потрачено. Тусклая карточка всё равно нажимается: шторка скажет, что сделать.');
-            say(box, 'Бой начинается и заканчивается нажатием на вкладку «Бой» внизу, когда она уже открыта; начать можно и кнопкой «Начать бой» в шторке четвёртой монеты. Четвёртая монета — ход: горят мечи — ваш ход, нажмите, когда закончили; песочные часы — ходят другие, нажмите, когда очередь дойдёт до вас. «↶» одним нажатием возвращает последний шаг.');
+            say(box, 'Бой начинается золотой кнопкой «Начать бой» наверху или нажатием на вкладку «Бой» внизу, когда она уже открыта; заканчивается ещё одним нажатием на вкладку. В бою на месте кнопки монета хода: горят мечи — ваш ход, нажмите, когда закончили; песочные часы — ходят другие, нажмите, когда очередь дойдёт до вас. «↶» одним нажатием возвращает последний шаг.');
             say(box, 'Атака: «Бросить атаку», назовите число мастеру. Он скажет «попал» или «мимо»; после попадания лист сам предложит, что можно добавить к урону, и бросит урон одним разом.');
             say(box, 'Цели: «+ враг» добавляет цель одним нажатием, по нажатию на неё можно назвать её по-своему. Выбранная цель светится: атаки и метки (Сглаз, Метка охотника) идут по ней. Упала цель — отметьте это в её шторке, метку можно перенести.');
             say(box, 'Хиты: нажмите, чтобы записать урон или лечение. Лист сам проверит концентрацию и спасброски от смерти и скажет, чем можно ответить.');
@@ -3100,6 +3139,8 @@ function moreList(ctx) {
             continue;
         if (a.item && a.ok === false)
             continue;
+        if (ammoAct(ctx, a))
+            continue;
         if (!['action', 'bonus', 'reaction', 'free'].includes(a.cost))
             continue;
         if (a.item && a.spell && !fightSpell(ctx.rules.spells.get(a.spell) || {}))
@@ -3138,7 +3179,12 @@ function moreBlock(ctx) {
     const list = moreList(ctx);
     return { block, grid, items: list.map((x) => () => moreCard(ctx, x)), more: () => moreAllSheet(ctx, list) };
 }
-const actN = (a) => { var _a; return a.n || ((_a = a.src) === null || _a === void 0 ? void 0 : _a.n) || a.id; };
+const actN = (a) => { var _a; return (itemVerb(a) ? a.src.n : a.n || ((_a = a.src) === null || _a === void 0 ? void 0 : _a.n) || a.id); };
+function itemVerb(a) {
+    var _a;
+    return (a === null || a === void 0 ? void 0 : a.item) && !a.spell && ((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'item' && a.src.n && /^(Выпить|Прочесть|Использовать|Применить|Съесть|Нанести)$/.test(a.n || '') ? a.n : '';
+}
+const ammoAct = (ctx, a) => { var _a, _b, _c, _d; return !!a.item && ((_d = (_b = (_a = ctx.rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = a.src) === null || _c === void 0 ? void 0 : _c.id)) === null || _d === void 0 ? void 0 : _d.cat) === 'ammo'; };
 function actHint(ctx, a) {
     var _a, _b, _c;
     if (a.item && a.spell) {
@@ -3179,13 +3225,29 @@ function moreCard(ctx, x) {
         const r = x.act.res ? (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[x.act.res] : null;
         if (r)
             n.append(resPipsEl(x.act.res, r));
-        b.append(n, el('span', 'ft-card-h', (sp && spellGist(ctx, sp)) || (r ? (r.left ? COST_WORDS[x.act.cost] || '' : 'потрачено, вернётся после отдыха') : actHint(ctx, x.act))));
+        const verb = itemVerb(x.act);
+        const heal = x.act.heal ? `лечение ${dd(x.act.heal)}` : '';
+        b.append(n, el('span', 'ft-card-h', verb ? [verb.toLowerCase(), heal].filter(Boolean).join(' · ')
+            : (sp && spellGist(ctx, sp)) || (r ? (r.left ? COST_WORDS[x.act.cost] || '' : 'потрачено, вернётся после отдыха') : actHint(ctx, x.act))));
         if ((r && !r.left) || (x.act.item && x.act.spell && !spellReady(ctx, x.act)))
             b.classList.add('is-spent');
     }
     if (!costOpen(ctx, x.cost))
         b.classList.add('is-spent');
     if (x.kind === 'spell' && spellLack(ctx, x.rec, x.sp))
+        b.classList.add('is-spent');
+    return b;
+}
+function oppCard(ctx) {
+    const b = btn('ft-card', () => basicSheet(ctx, undefined, 'opportunity'));
+    b.dataset.basic = 'opportunity';
+    const n = el('span', 'ft-card-n');
+    const sign = costSign('reaction');
+    if (sign)
+        n.append(sign);
+    n.append(el('span', 'ft-card-nm', 'Провоцированная атака'));
+    b.append(n, el('span', 'ft-card-h', 'враг уходит от вас'));
+    if (!costOpen(ctx, 'reaction'))
         b.classList.add('is-spent');
     return b;
 }
@@ -4078,6 +4140,32 @@ export function fitBlocks(side, blocks) {
     (_b = (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready) === null || _b === void 0 ? void 0 : _b.then(() => requestAnimationFrame(fit));
     addEventListener('resize', fit);
 }
+function wholeWords(grid) {
+    var _a, _b, _c;
+    for (const nm of (grid.querySelectorAll('.ft-card-nm'))) {
+        nm.style.removeProperty('font-size');
+        (_a = nm.closest('.ft-card')) === null || _a === void 0 ? void 0 : _a.classList.remove('is-snug', 'is-break');
+        const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 0.5;
+        if (!cut())
+            continue;
+        let size = parseFloat(getComputedStyle(nm).fontSize) || 14;
+        while (cut() && size - 0.5 >= 12) {
+            size -= 0.5;
+            nm.style.fontSize = `${size}px`;
+        }
+        if (!cut())
+            continue;
+        (_b = nm.closest('.ft-card')) === null || _b === void 0 ? void 0 : _b.classList.add('is-snug');
+        nm.style.removeProperty('font-size');
+        size = parseFloat(getComputedStyle(nm).fontSize) || 14;
+        while (cut() && size - 0.5 >= 11) {
+            size -= 0.5;
+            nm.style.fontSize = `${size}px`;
+        }
+        if (cut())
+            (_c = nm.closest('.ft-card')) === null || _c === void 0 ? void 0 : _c.classList.add('is-break');
+    }
+}
 export function fitFields(side, f, ui) {
     var _a, _b;
     const blocks = [f.action, f.bonus, f.reaction, ...(f.cls ? [f.cls] : [])];
@@ -4089,6 +4177,7 @@ export function fitFields(side, f, ui) {
         if (!b.items.length && b.empty)
             b.grid.append(el('p', 'ft-empty', b.empty));
         b.rows = rows;
+        wholeWords(b.grid);
     };
     const need = (b) => Math.max(1, Math.ceil(b.items.length / b.cols));
     const over = () => side.scrollHeight > side.clientHeight + 0.5;

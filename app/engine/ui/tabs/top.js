@@ -110,7 +110,7 @@ function hpPlate(ctx, form) {
   }
   // сердце справа, полоса уходит под его середину (Алексей 2026-12-13: сердце справа и выше, рядом с именем)
   const line = el('div', 'hp-line');
-  line.append(bar, el('i', 'hp-seal'));
+  line.append(bar, hpSeal(hp));
   b.append(line);
   if (hint) b.append(hint);
   return b;
@@ -283,10 +283,22 @@ export function beingTop(c, onHp) {
   hv.append(el('span', 'tile-l', 'Хиты'), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
   bar.append(fill, hv);
   const line = el('div', 'hp-line');
-  line.append(bar, el('i', 'hp-seal'));
+  line.append(bar, hpSeal(hp));
   b.append(line);
   const right = el('div', 'ch-right');
   right.append(b);
   top.append(pic, right);
   return top;
+}
+
+/**
+ * Сердце хитов наполняется по хитам (Алексей 2026-12-18, шаг 2 доделки: было одинаковым при 10, 1 и 0): уровень
+ * снизу вверх — доля хитов (--hp-fill), выше уровня сердце бледное. Ноль — пустое. @param {{cur: number, max: number}} hp
+ */
+function hpSeal(hp) {
+  const i = el('i', 'hp-seal');
+  const f = hp.max > 0 ? Math.max(0, Math.min(1, hp.cur / hp.max)) : 1;
+  i.style.setProperty('--hp-fill', `${Math.round(f * 100)}%`);
+  if (hp.cur <= 0) i.classList.add('is-empty');
+  return i;
 }
