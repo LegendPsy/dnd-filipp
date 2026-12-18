@@ -720,3 +720,37 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .we-btns { display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .we-btns .go { width: 100%; min-height: 44px; }
 .we-btns .go.go-soft { background: none; }
+
+/* «Отыгрыш»: свои записи игрока по категориям (Алексей 2026-12-18) — плитки как у заклинаний, текст по нажатию */
+.rp-notes { display: flex; flex-direction: column; gap: 4px; }
+.rp-notes .rp-hrow { flex: none; align-items: center; margin: 0; }
+.rp-add { appearance: none; min-height: 32px; padding: 4px 12px; border: var(--frame); border-radius: 999px; background: var(--card-bg); color: var(--c-accent); font: 600 13px/1 var(--f-text); }
+.rp-cats { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding-bottom: 2px; }
+.rp-cat { display: flex; flex-direction: column; gap: 3px; }
+.rp-cat-h { display: flex; align-items: center; gap: 6px; min-height: 30px; }
+.rp-cat-n { flex: 0 1 auto; min-width: 0; margin: 0; font: 700 13.5px/1.15 var(--f-title); color: var(--c-accent); overflow-wrap: anywhere; }
+.rp-cat-c { flex: none; font: 400 11.5px/1 var(--f-text); color: var(--c-ink-soft); }
+.rp-cat-add { appearance: none; flex: none; margin-left: auto; width: 32px; height: 30px; padding: 0; border: var(--frame); border-radius: var(--r-card); background: none; color: var(--c-accent); font: 600 18px/1 var(--f-text); }
+.rp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.rp-tile {
+  appearance: none; display: flex; align-items: center; min-height: 38px; min-width: 0; padding: 4px 9px;
+  border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); color: var(--c-ink); font: inherit; text-align: left;
+}
+.rp-tile-n { min-width: 0; font: 600 13px/1.15 var(--f-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.rp-empty { appearance: none; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 10px 12px; border: 1px dashed var(--c-line-strong); border-radius: var(--r-card); background: none; color: var(--c-ink); text-align: left; font: inherit; }
+.rp-empty b { font: 600 15px/1.1 var(--f-text); color: var(--c-accent); }
+.rp-empty span { font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.rp-note-t { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rp-note-t.is-empty { font-style: italic; opacity: .75; }
+.rp-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rp-acts .go { margin-top: 10px; }
+.rp-del { background: none !important; border: var(--frame-strong) !important; color: var(--c-ink) !important; }
+.rp-del.is-ask { background: var(--c-warn) !important; color: var(--go-ink) !important; border-color: transparent !important; }
+.rp-form .tk-field { display: flex; flex-direction: column; gap: 4px; }
+.rp-in { min-height: 44px; }
+.rp-cat-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.rp-cat-chips .ft-chip.is-on { border-color: var(--c-accent); color: var(--c-accent); }
+.rp-form .rp-notes-ta { min-height: 28vh; }
+.tk-langs.rp-btn { flex: none; display: flex; flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 8px; min-height: 36px; }
+/* «Персонаж», «Без броска»: длинные строки (сопротивления, грузоподъёмность) — во всю ширину */
+.ch-q.is-wide { grid-column: 1 / -1; }

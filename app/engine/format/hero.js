@@ -792,8 +792,20 @@ export function checkHero(hero, rules) {
   if (typeof hero.id !== 'string' || !hero.id) r.add('hero.id', 'нет id');
   if (hero.edition !== '2014') r.add('hero.edition', 'редакция только 2014');
   if (hero.books !== 'all' && !(Array.isArray(hero.books) && hero.books.length && hero.books.every((/** @type {string} */ x) => x in D.BOOKS))) r.add('hero.books', "'all' или список книг из dict.BOOKS");
-  if (shape(r, 'hero.who', hero.who, ['name'], ['portrait', 'align', 'look', 'about']) && (typeof hero.who.name !== 'string' || !hero.who.name.trim())) r.add('hero.who.name', 'нет имени');
+  if (shape(r, 'hero.who', hero.who, ['name'], ['portrait', 'align', 'look', 'about', 'notes']) && (typeof hero.who.name !== 'string' || !hero.who.name.trim())) r.add('hero.who.name', 'нет имени');
   if (hero.who?.align !== undefined && !(hero.who.align in D.ALIGNMENTS)) r.add('hero.who.align', 'мировоззрение из dict.ALIGNMENTS');
+  if (hero.who?.notes !== undefined) {
+    const ns = hero.who.notes;
+    if (!Array.isArray(ns)) r.add('hero.who.notes', 'свои записи — список');
+    else {
+      const ids = new Set();
+      for (const x of ns) {
+        if (!isObj(x) || ['id', 'cat', 'n', 't'].some((k) => typeof x[k] !== 'string') || !x.id || !x.cat.trim() || !x.n.trim()) r.add('hero.who.notes', 'запись: id, категория, название и текст строками');
+        else if (ids.has(x.id)) r.add('hero.who.notes', `id записи «${x.id}» дважды`);
+        else ids.add(x.id);
+      }
+    }
+  }
   if (hero.house !== undefined && shape(r, 'hero.house', hero.house, [], ['opt', 'rules'])) {
     for (const [k, v] of Object.entries(hero.house.opt || {})) if (!(k in D.OPTIONAL) || typeof v !== 'boolean') r.add('hero.house.opt', `«${k}» — нет такого необязательного правила или не да/нет`);
     for (const k of Object.keys(hero.house.rules || {})) if (!(k in D.HOUSE_RULES)) r.add('hero.house.rules', `домашнего правила «${k}» нет в dict.HOUSE_RULES`);
