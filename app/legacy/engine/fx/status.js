@@ -78,6 +78,8 @@ export const ANSWER = {
     insp: { how: 'number' },
     'who.about': { how: 'number' },
     'who.set': { how: 'number' },
+    'note.set': { how: 'number' },
+    'note.del': { how: 'number' },
     house: { how: 'number' },
     'book.copy': { how: 'number' },
     'foe.add': { how: 'number' },

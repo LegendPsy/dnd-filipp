@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/character.js
-import { ABILITY_NAMES, CONDITIONS, LANGS, DAMAGE } from '../../format/dict.js';
+import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { icon } from '../icons.js';
 import { signed, plural } from '../words.js';
@@ -110,13 +110,13 @@ export function pipsOf(r) {
     return pips;
 }
 function quietCard(ctx) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const s = ctx.sheet;
     const box = el('section', 'ch-card ch-quiet');
     box.append(el('h2', 'ch-h', 'Без броска'));
     const list = el('div', 'ch-qgrid');
     const add = (n, v, title, text, dmg, srcs) => {
-        const b = btn('ch-q', () => ctx.drawer.show({ title, sub: v, body: (x) => { say(x, text); const f = fromLine(ctx, srcs || []); if (f)
+        const b = btn('ch-q' + (WIDE.has(n) ? ' is-wide' : ''), () => ctx.drawer.show({ title, sub: v, body: (x) => { say(x, text); const f = fromLine(ctx, srcs || []); if (f)
                 x.append(f); } }));
         const val = el('b', 'ch-q-v', v);
         b.append(el('span', 'ch-q-n', n), el('i', 'ab-dot'), val);
@@ -141,10 +141,32 @@ function quietCard(ctx) {
         const n = DAMAGE[d] || d;
         add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d, (_d = s.defense.src) === null || _d === void 0 ? void 0 : _d['imm.' + d]);
     }
+    for (const d of ((_e = s.defense) === null || _e === void 0 ? void 0 : _e.vuln) || []) {
+        const n = DAMAGE[d] || d;
+        add('Уязвимость', n, `Уязвимость: ${n.toLowerCase()}`, 'Урон этого вида по вам удваивается.', d, (_f = s.defense.src) === null || _f === void 0 ? void 0 : _f['vuln.' + d]);
+    }
+    for (const c of ((_g = s.defense) === null || _g === void 0 ? void 0 : _g.cimm) || []) {
+        add('Иммунитет', CONDITIONS[c] || c, `Иммунитет к состоянию: ${(CONDITIONS[c] || c).toLowerCase()}`, 'Это состояние на вас не действует: что бы ни случилось, оно не включается.');
+    }
+    for (const [k, v] of Object.entries(s.speed || {})) {
+        if (k === 'walk' || !SPEED_N[k] || !v)
+            continue;
+        add(SPEED_N[k], `${v} фт`, `Скорость: ${SPEED_N[k].toLowerCase()}`, `${SPEED_TEXT[k]} За ход до ${v} ${plural(v, 'фута', 'футов', 'футов')}.`);
+    }
+    if (s.carry)
+        add('Грузоподъёмность', `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, 'Грузоподъёмность', `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${(_j = (_h = s.scores) === null || _h === void 0 ? void 0 : _h.str) !== null && _j !== void 0 ? _j : ''} × 15${s.carry !== ((_l = (_k = s.scores) === null || _k === void 0 ? void 0 : _k.str) !== null && _l !== void 0 ? _l : 0) * 15 ? ', с поправкой на размер и умения' : ''}.`);
     box.append(list);
     return box;
 }
 const tail = (pas, v) => (pas - 10 - v ? `, прочее ${signed(pas - 10 - v)}` : '');
+const WIDE = new Set(['Сопротивление', 'Иммунитет', 'Уязвимость', 'Грузоподъёмность']);
+const SPEED_N = ({ fly: 'Полёт', swim: 'Плавание', climb: 'Лазание', burrow: 'Копание' });
+const SPEED_TEXT = ({
+    fly: 'Летаете с этой скоростью.',
+    swim: 'Плывёте с этой скоростью, без лишней траты движения в воде.',
+    climb: 'Лазаете с этой скоростью, без лишней траты движения.',
+    burrow: 'Прокапываете ход в земле с этой скоростью.',
+});
 const SENSES = ({ darkvision: 'Тёмное зрение', blindsight: 'Слепое зрение', tremorsense: 'Чувство вибрации', truesight: 'Истинное зрение' });
 const SENSE_TEXT = ({
     darkvision: 'Тусклый свет для вас как яркий, а тьма как тусклый свет. Цвета в темноте не различаете, только оттенки серого.',
@@ -158,13 +180,12 @@ function profsCard(ctx) {
     const s = ctx.sheet;
     const name = (id) => { var _a, _b, _c; return PROF_CAT[id] || ((_c = (_b = (_a = ctx.rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)) === null || _c === void 0 ? void 0 : _c.n) || id; };
     const groups = ([
-        ['Языки', (s.langs || []).map((id) => LANGS[id] || id), 'Говорите, читаете и пишете. Без общего языка поймёт только магия.'],
         ['Инструменты', (((_a = s.prof) === null || _a === void 0 ? void 0 : _a.tools) || []).map(name), 'К проверке с этим инструментом прибавляется бонус мастерства.'],
         ['Оружие', (((_b = s.prof) === null || _b === void 0 ? void 0 : _b.weapons) || []).map(name), 'К атаке этим оружием прибавляется бонус мастерства.'],
         ['Доспехи', (((_c = s.prof) === null || _c === void 0 ? void 0 : _c.armor) || []).map(name), 'В этих доспехах нет помехи на броски и можно колдовать.'],
     ]);
     const b = btn('ch-card ch-profs', () => ctx.drawer.show({
-        title: 'Языки и владения',
+        title: 'Владения',
         body: (x) => {
             for (const [n, v, t] of groups) {
                 x.append(el('h3', 'rest-h', n));
@@ -173,7 +194,7 @@ function profsCard(ctx) {
             }
         },
     }));
-    b.append(el('h2', 'ch-h', 'Языки и владения'));
+    b.append(el('h2', 'ch-h', 'Владения'));
     for (const [n, v] of groups) {
         const r = el('div', 'ch-pr');
         r.dataset.prof = n;

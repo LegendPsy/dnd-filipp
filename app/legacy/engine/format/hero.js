@@ -784,7 +784,7 @@ export function heroPlan(hero, rules) {
     return walkHero(hero, rules, new Report()).plan;
 }
 export function checkHero(hero, rules) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
     const r = new Report();
     if (!shape(r, 'hero', hero, ['fmt', 'id', 'edition', 'books', 'who', 'build', 'state', 'bag'], ['prefs', 'house', 'over', 'log', 'camp']))
         return r.errs;
@@ -798,10 +798,26 @@ export function checkHero(hero, rules) {
         r.add('hero.edition', 'редакция только 2014');
     if (hero.books !== 'all' && !(Array.isArray(hero.books) && hero.books.length && hero.books.every((x) => x in D.BOOKS)))
         r.add('hero.books', "'all' или список книг из dict.BOOKS");
-    if (shape(r, 'hero.who', hero.who, ['name'], ['portrait', 'align', 'look', 'about']) && (typeof hero.who.name !== 'string' || !hero.who.name.trim()))
+    if (shape(r, 'hero.who', hero.who, ['name'], ['portrait', 'align', 'look', 'about', 'notes']) && (typeof hero.who.name !== 'string' || !hero.who.name.trim()))
         r.add('hero.who.name', 'нет имени');
     if (((_b = hero.who) === null || _b === void 0 ? void 0 : _b.align) !== undefined && !(hero.who.align in D.ALIGNMENTS))
         r.add('hero.who.align', 'мировоззрение из dict.ALIGNMENTS');
+    if (((_c = hero.who) === null || _c === void 0 ? void 0 : _c.notes) !== undefined) {
+        const ns = hero.who.notes;
+        if (!Array.isArray(ns))
+            r.add('hero.who.notes', 'свои записи — список');
+        else {
+            const ids = new Set();
+            for (const x of ns) {
+                if (!isObj(x) || ['id', 'cat', 'n', 't'].some((k) => typeof x[k] !== 'string') || !x.id || !x.cat.trim() || !x.n.trim())
+                    r.add('hero.who.notes', 'запись: id, категория, название и текст строками');
+                else if (ids.has(x.id))
+                    r.add('hero.who.notes', `id записи «${x.id}» дважды`);
+                else
+                    ids.add(x.id);
+            }
+        }
+    }
     if (hero.house !== undefined && shape(r, 'hero.house', hero.house, [], ['opt', 'rules'])) {
         for (const [k, v] of Object.entries(hero.house.opt || {}))
             if (!(k in D.OPTIONAL) || typeof v !== 'boolean')
@@ -830,12 +846,12 @@ export function checkHero(hero, rules) {
     }
     if (hero.log !== undefined && !Array.isArray(hero.log))
         r.add('hero.log', 'журнал — список');
-    if (((_c = hero.prefs) === null || _c === void 0 ? void 0 : _c.onMe) !== undefined) {
+    if (((_d = hero.prefs) === null || _d === void 0 ? void 0 : _d.onMe) !== undefined) {
         const ids = hero.prefs.onMe;
         if (!Array.isArray(ids) || ids.length > 18 || ids.some((x) => typeof x !== 'string' || !x))
             r.add('hero.prefs.onMe', 'свои плитки «На меня наложили» — список до 18 id');
     }
-    if (((_d = hero.prefs) === null || _d === void 0 ? void 0 : _d.fight) !== undefined) {
+    if (((_e = hero.prefs) === null || _e === void 0 ? void 0 : _e.fight) !== undefined) {
         const f = hero.prefs.fight;
         if (!isObj(f))
             r.add('hero.prefs.fight', 'плитки «Боя» — запись по полям');
@@ -849,7 +865,7 @@ export function checkHero(hero, rules) {
     }
     if (hero.prefs !== undefined && !isObj(hero.prefs))
         r.add('hero.prefs', 'привычки — запись');
-    else if (((_e = hero.prefs) === null || _e === void 0 ? void 0 : _e.pins) !== undefined) {
+    else if (((_f = hero.prefs) === null || _f === void 0 ? void 0 : _f.pins) !== undefined) {
         const pins = hero.prefs.pins;
         if (!Array.isArray(pins) || pins.length > 6)
             r.add('hero.prefs.pins', 'любимые — список до 6');
