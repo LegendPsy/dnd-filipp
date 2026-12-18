@@ -53,6 +53,12 @@ export async function openSheet(root, id) {
         mountSheet(root, {
             hero: s.journal.hero, rules, onStep: (j) => s.commit(j),
             party: { api: makeParty(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage },
+            save: {
+                id: s.id,
+                link: () => s.link(location.origin + location.pathname),
+                status: () => s.status(),
+                flush: () => s.flush(),
+            },
             onHome: () => {
                 s.flush().catch(() => { }).finally(() => location.assign(location.pathname));
             },
