@@ -18,7 +18,11 @@ import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
 import { campaignOf, campAllows } from './campaign.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
-import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice } from './equip.js';
+import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
+import { prepPlan } from './prep.js';
+
+/** Какое оружие советовать из «любого»: по пользе новичку, одноручное раньше. */
+const GEAR_PREF = ['longsword', 'warhammer', 'rapier', 'mace', 'spear', 'handaxe', 'shortsword', 'quarterstaff', 'light-crossbow'];
 
 /** Отчёт для пробного прохода формата (ошибки нужны, только чтобы понять, годится ли вариант). */
 class Sink {
@@ -44,7 +48,7 @@ class Sink {
  *   gen: string|null, base: Record<string, number>|null, rolls: Array<{dice:number[], drop:number, total:number}>|null,
  *   picks0: Record<string, any>, picks1: Record<string, any>,
  *   gear: {mode: 'kit'|'gold'|null, pick: Record<string, any>, gold: {dice:number[], gp:number}|null},
- *   name: string, portrait: string|null, vibe: boolean|null
+ *   name: string, portrait: string|null, vibe?: boolean|null, prep?: Record<string, string[]>
  * }} Draft
  */
 
@@ -463,6 +467,23 @@ export function creator(bundle, opt = {}) {
     }
     // 7 магия
     qs.push(...picksOf('magic'));
+    // заклинания на первый день у готовящих классов (жрец, друид, волшебник, изобретатель): иначе новый герой
+    // начинает с «подготовлено 0» и готовит только после «Отдохнуть ночь»
+    for (const p of prepPlans(dr)) {
+      const n = Math.min(p.max, p.options.length);
+      if (n < 1) continue;
+      const v = asList(dr.prep?.[p.cls]);
+      push({
+        id: `prep:${p.cls}`, step: 'magic', kind: 'pick', title: 'Заклинания на первый день', n, value: v.length ? v : undefined,
+        rec: prepAdvice(p, n), need: true, done: v.length === n,
+        options: p.options.map((o) => ({ id: o.id, n: o.n, lvl: o.lvl, ok: true })),
+        todo: v.length === n ? undefined : n - v.length === 1 ? 'Выбери ещё одно заклинание.' : `Выбери ещё ${n - v.length}.`,
+        about: [
+          `${p.n} каждое утро выбирает, какие заклинания готовы на день; утром после долгого отдыха выбор можно поменять.`,
+          p.always.length ? `Всегда готовы и в счёт не идут: ${p.always.map((s) => s.n).join(', ')}.` : '',
+        ].filter(Boolean).join(' '),
+      });
+    }
     // 8 снаряжение
     if (cls) {
       push({
@@ -478,7 +499,7 @@ export function creator(bundle, opt = {}) {
             const v = dr.gear.pick[g.id];
             push({
               id: g.id, step: 'gear', kind: g.kind === 'or' ? 'gear-or' : 'gear-any', title: g.kind === 'or' ? 'Что из этого' : 'Какую вещь', n: 1,
-              value: v, rec: g.options[0]?.id ?? null, need: true, options: g.options.map((o) => ({ ...o, ok: true })),
+              value: v, rec: gearRec(g), need: true, options: g.options.map((o) => ({ ...o, ok: true })),
               todo: g.options.length ? undefined : 'Таких вещей пока нет в правилах приложения.',
             });
           }
@@ -494,13 +515,34 @@ export function creator(bundle, opt = {}) {
     // 9 имя
     push({ id: 'name', step: 'name', kind: 'text', title: 'Имя', n: 1, value: dr.name, rec: null, need: true, options: [] });
     push({ id: 'portrait', step: 'name', kind: 'portrait', title: 'Портрет', n: 1, value: dr.portrait, rec: null, need: false, options: [] });
-    push({
-      id: 'vibe', step: 'name', kind: 'yesno', title: 'Вибрация на ударах и бросках', n: 1, value: dr.vibe, rec: true, need: true,
-      options: [{ id: 'yes', n: 'Да', ok: true }, { id: 'no', n: 'Нет', ok: true }],
-    });
 
     for (const q of qs) if (!q.done && !q.todo && q.need) q.todo = q.n > 1 && q.kind !== 'scores' ? `Выбери ${q.n}.` : 'Выбери ответ.';
     return qs;
+  };
+
+  /** Совет для «любое оружие»: одноручное, которое идёт со щитом (иначе первым по алфавиту выходила алебарда). @param {any} g */
+  const gearRec = (g) => {
+    const ids = g.options.map((/** @type {any} */ o) => o.id);
+    if (g.kind !== 'or') for (const w of GEAR_PREF) if (ids.includes(w)) return w;
+    return ids[0] ?? null;
+  };
+
+  // ——— заклинания на первый день ———
+  /** Готовящие классы черновика (пусто, пока класс не выбран или лист не считается). @param {Draft} dr */
+  const prepPlans = (dr) => {
+    if (!dr.cls) return [];
+    try {
+      return prepPlan(heroOf(dr), rules);
+    } catch {
+      return [];
+    }
+  };
+  /** Совет: сначала заклинания из quick[класс].prep по порядку, недостающее — по списку. @param {any} p @param {number} n */
+  const prepAdvice = (p, n) => {
+    const ids = p.options.map((/** @type {any} */ o) => o.id);
+    const want = (quick[p.cls]?.prep || []).filter((/** @type {string} */ x) => ids.includes(x));
+    const rest = ids.filter((/** @type {string} */ x) => !want.includes(x));
+    return [...want, ...rest].slice(0, n);
   };
 
   // ——— ответы ———
@@ -508,7 +550,7 @@ export function creator(bundle, opt = {}) {
   const start = (o = {}) => ({
     v: 1, books: o.books || 'all', house: o.house || {}, camp: o.camp && rules.campaigns?.has(o.camp) ? o.camp : null,
     cls: null, sub: null, race: null, rsub: null, bg: null, gen: null, base: null, rolls: null,
-    picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, vibe: null,
+    picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, prep: {},
   });
 
   /** Ответ выбора, которого в мире героя нет (черта, заклинание, вариант группы). @param {Draft} dr @param {any} d Due @param {any} id */
@@ -576,6 +618,20 @@ export function creator(bundle, opt = {}) {
       }
     }
     for (const k of Object.keys(dr.gear.pick)) if (!live.has(k)) delete dr.gear.pick[k];
+    // заклинания на первый день: другой класс, другая книга, меньше лимит — лишнее снимается
+    if (dr.prep && Object.keys(dr.prep).length) {
+      const plans = prepPlans(dr);
+      /** @type {Record<string, string[]>} */
+      const keep = {};
+      for (const [k, list] of Object.entries(dr.prep)) {
+        const p = plans.find((x) => x.cls === k);
+        if (!p) continue;
+        const ok = new Set(p.options.map((o) => o.id));
+        const v = asList(list).filter((x) => ok.has(x)).slice(0, p.max);
+        if (v.length) keep[k] = v;
+      }
+      dr.prep = keep;
+    }
     return dr;
   };
 
@@ -651,7 +707,7 @@ export function creator(bundle, opt = {}) {
       case 'gear-mode': dr.gear.mode = none ? null : value; break;
       case 'name': dr.name = String(value ?? '').trim().slice(0, 60); break;
       case 'portrait': dr.portrait = none ? null : String(value); break;
-      case 'vibe': dr.vibe = none ? null : value === true || value === 'yes'; break;
+      case 'vibe': break; // старый вопрос про вибрацию (вибрации в приложении нет, 2026-12-12): ответ не нужен
       case 'gold': throw new Error('золото не выбирают, его бросают: roll(d, "gold")');
       default:
         if (id.startsWith('plus:') && featChoice(dr, id.slice(5))) {
@@ -671,6 +727,15 @@ export function creator(bundle, opt = {}) {
           if (none) delete dr.gear.pick[id];
           else dr.gear.pick[id] = String(value);
           for (const k of Object.keys(dr.gear.pick)) if (k.startsWith(id + '.')) delete dr.gear.pick[k];
+        } else if (id.startsWith('prep:')) {
+          const cls = id.slice(5);
+          const p = prepPlans(dr).find((x) => x.cls === cls);
+          if (!p) throw new Error(`вопроса «${id}» сейчас нет`);
+          const ok = new Set(p.options.map((o) => o.id));
+          const list = [...new Set(asList(value))].filter((x) => ok.has(x)).slice(0, p.max);
+          dr.prep = { ...(dr.prep || {}) };
+          if (none || !list.length) delete dr.prep[cls];
+          else dr.prep[cls] = list;
         } else if (id === 'dup-skill') {
           if (none) delete dr.picks0[id];
           else dr.picks0[id] = asList(value);
@@ -760,20 +825,33 @@ export function creator(bundle, opt = {}) {
       }
       for (const [k, v] of Object.entries(parseMoney(bg?.gold))) money[k] = (money[k] || 0) + v;
     }
+    handsFor(items, rules, cls);
     hero.bag = { items, money };
-    hero.prefs = { vibe: !!dr.vibe };
     const sheet = derive(hero, rules);
     hero.state = { hp: { cur: sheet.hp.max, temp: 0 } };
+    /** @type {Record<string, string[]>} */
+    const prep = {};
+    for (const p of prepPlans(dr)) {
+      const ok = new Set(p.options.map((o) => o.id));
+      const v = asList(dr.prep?.[p.cls]).filter((x) => ok.has(x)).slice(0, p.max);
+      if (v.length) prep[p.cls] = v;
+    }
+    if (Object.keys(prep).length) hero.state.prep = prep;
     return { hero, problems: checkHero(hero, rules) };
   };
 
   /**
    * Лист по черновику, как он есть сейчас (для экранов: итог характеристик с прибавками расы, хиты, класс доспеха).
-   * Черновик неполный — лист может не посчитаться: тогда null.
-   * @param {Draft} dr
+   * Черновик неполный — лист может не посчитаться: тогда null. full — готовый герой с вещами (когда все ответы есть).
+   * @param {Draft} dr @param {{full?: boolean}} [o]
    */
-  const preview = (dr) => {
+  const preview = (dr, o = {}) => {
     try {
+      // итог создания: с вещами (доспех, щит, оружие в руках), чтобы класс доспеха совпал с листом
+      if (o.full) {
+        const f = finish(dr);
+        if (f.hero) return derive(f.hero, rules);
+      }
       return derive(heroOf(dr), rules);
     } catch {
       return null;

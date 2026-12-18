@@ -221,6 +221,7 @@ const RUN = {
     'house.set': things.houseSet,
     'mode.set': things.modeSet,
     'who.about': things.whoAbout,
+    'who.set': things.whoSet,
     surge: surge.surge,
     'surge.pick': surge.pick,
     'foe.add': foes.foeAdd,

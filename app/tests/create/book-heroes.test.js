@@ -59,7 +59,7 @@ const NAME_VIBE = /** @type {Array<[string, any]>} */ ([['name', 'Проба'], 
 // 1st-level spells shield and magic missile.»
 test('Б0 «Быстрое создание» чародея: советы совпадают с книгой', () => {
   const q = quick.sorcerer;
-  assert.deepEqual(q.ab.slice(0, 2), ['cha', 'con']);
+  assert.deepEqual((q.ab || []).slice(0, 2), ['cha', 'con']);
   assert.equal(q.bg, 'hermit');
   assert.deepEqual(sorted(q.spells || []), sorted(['light', 'prestidigitation', 'ray-of-frost', 'shocking-grasp', 'shield', 'magic-missile']));
   // каждый совет существует в правилах и годится чародею
@@ -110,7 +110,8 @@ test('Б1 человек-отшельник, драконья кровь, «Бы
   assert.deepEqual(s.slots.map((/** @type {any} */ x) => [x.lvl, x.max]), [[1, 2]]);
   assert.deepEqual(hero.bag.money, { gp: 5 });
   // лёгкий арбалет + 20 болтов, мешочек с компонентами, набор исследователя подземелий, два кинжала; отшельник
-  assert.deepEqual(bag(hero), sorted(['light-crossbow', 'bolt×20', 'component-pouch', 'dungeoneers-pack', 'dagger×2',
+  // (кинжалы двумя строками: один сразу в руке, второй в сумке)
+  assert.deepEqual(bag(hero), sorted(['light-crossbow', 'bolt×20', 'component-pouch', 'dungeoneers-pack', 'dagger', 'dagger',
     'Контейнер для свитков с молитвами и изысканиями', 'blanket', 'common-clothes', 'herbalism-kit']));
 });
 
