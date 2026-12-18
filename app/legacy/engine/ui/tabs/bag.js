@@ -137,6 +137,18 @@ function shelfBar(ctx, scroll) {
     }
     return bar;
 }
+export function softBreaks(text) {
+    const V = /[аеёиоуыэюяaeiou]/i;
+    return text.replace(/[А-Яа-яЁё]{9,}/g, (w) => {
+        let out = '';
+        for (let i = 0; i < w.length; i++) {
+            if (i >= 3 && w.length - i >= 3 && V.test(w[i - 1]) && !V.test(w[i]) && V.test(w[i + 1]) && !/[ьъй]/i.test(w[i]))
+                out += '\u00AD';
+            out += w[i];
+        }
+        return out;
+    });
+}
 const HAND = 4;
 function handRow(ctx, many) {
     var _a, _b, _c, _d;
@@ -156,7 +168,7 @@ function handRow(ctx, many) {
         const rec = recOf(ctx, it);
         const b = btn('bg-hand-t', () => itemSheet(ctx, it.uid));
         b.dataset.uid = it.uid;
-        b.append(el('i', 'bg-ic it-' + iconOf(it, rec)), el('span', 'bg-hand-n', rowName(ctx, it)));
+        b.append(el('i', 'bg-ic it-' + iconOf(it, rec)), el('span', 'bg-hand-n', softBreaks(rowName(ctx, it))));
         const ch = (_c = ctx.sheet.charges) === null || _c === void 0 ? void 0 : _c[it.uid];
         if (((_d = it.n) !== null && _d !== void 0 ? _d : 1) > 1)
             b.append(el('b', 'bg-hand-q', num(it.n)));

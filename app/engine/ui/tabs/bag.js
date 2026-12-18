@@ -167,6 +167,23 @@ function shelfBar(ctx, scroll) {
   return bar;
 }
 
+/**
+ * Мягкие переносы в длинных словах для узкой плитки: «Арба-летные», а не «Арбалетны е». Перенос — только по слогу
+ * (гласная, согласная, гласная), не ближе трёх букв к краю; дефис виден, лишь когда слово правда не влезло.
+ * @param {string} text
+ */
+export function softBreaks(text) {
+  const V = /[аеёиоуыэюяaeiou]/i;
+  return text.replace(/[А-Яа-яЁё]{9,}/g, (w) => {
+    let out = '';
+    for (let i = 0; i < w.length; i++) {
+      if (i >= 3 && w.length - i >= 3 && V.test(w[i - 1]) && !V.test(w[i]) && V.test(w[i + 1]) && !/[ьъй]/i.test(w[i])) out += '\u00AD';
+      out += w[i];
+    }
+    return out;
+  });
+}
+
 /** Сколько вещей стоит «Под рукой» одной строкой. */
 const HAND = 4;
 
@@ -193,7 +210,7 @@ function handRow(ctx, many) {
     const rec = recOf(ctx, it);
     const b = btn('bg-hand-t', () => itemSheet(ctx, it.uid));
     b.dataset.uid = it.uid;
-    b.append(el('i', 'bg-ic it-' + iconOf(it, rec)), el('span', 'bg-hand-n', rowName(ctx, it)));
+    b.append(el('i', 'bg-ic it-' + iconOf(it, rec)), el('span', 'bg-hand-n', softBreaks(rowName(ctx, it))));
     const ch = ctx.sheet.charges?.[it.uid];
     if ((it.n ?? 1) > 1) b.append(el('b', 'bg-hand-q', num(it.n)));
     else if (ch?.max) b.append(el('b', 'bg-hand-q', `${ch.left}/${ch.max}`));
