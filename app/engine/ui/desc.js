@@ -5,7 +5,8 @@
 //
 // Ссылка — строка «вид:id»: spell:bless, cond:prone, rule:conc, gift:bardic-inspiration, feat:actor (черта),
 // opt:careful (вариант выбора), cf:<класс>:<id> (умение класса/подкласса), race:<раса>, rf:<раса>:<id> (черта расы),
-// bg:<предыстория>, cls:<класс>, sub:<подкласс>, item:<вещь>, act:<действие листа>, basic:<общее действие>.
+// bg:<предыстория>, cls:<класс>, sub:<подкласс>, item:<вещь>, act:<действие листа>, basic:<общее действие>,
+// own:<вид>:<id> (умение героя по хозяину изменения из ядра: откуда сопротивление, прибавка, преимущество — srcRef).
 //
 // descLink — кнопка-название, descSheet — страница описания, descIndex — словарь «название → ссылка» для
 // разметки текста (marks.js сам находит «Название в кавычках» и правила вроде концентрации).
@@ -99,7 +100,8 @@ export function descOf(ctx, ref) {
       // умение класса или подкласса: a — класс или подкласс, b — id умения
       const owner = get(R.classes, a) || get(R.subclasses, a);
       const f = (owner?.feats || []).find((/** @type {any} */ x) => x.id === b);
-      const t = featureText({ id: b, cls: owner?.cls || a, from: a });
+      // у подкласса сначала его собственный текст: одинаковый id у разных подклассов значит разное (Психические клинки)
+      const t = (get(R.subclasses, a) ? featureText({ id: b, from: a }) : undefined) || featureText({ id: b, cls: owner?.cls || a, from: a });
       return t ? { title: f?.n || b, sub: owner?.n || 'умение', text: full(t).join('\n') } : undefined;
     }
     case 'rf': {
@@ -152,6 +154,14 @@ export function descOf(ctx, ref) {
       const t = damageTexts[a];
       const n = /** @type {Record<string,string>} */ (DAMAGE)[a];
       return t && n ? { title: n, sub: 'вид урона', text: full(t).join('\n') } : undefined;
+    }
+    case 'own': {
+      // умение героя по хозяину изменения из ядра (Owner: kind и id): «Откуда: Медведь» — тотем, а не зверь
+      const f = (ctx?.sheet?.feats || []).find((/** @type {any} */ x) => x.id === b && x.kind === a) || (ctx?.sheet?.feats || []).find((/** @type {any} */ x) => x.id === b);
+      const t = featureText(f || { id: b, kind: a });
+      if (!t) return undefined;
+      const owner = f && (get(R.subclasses, f.from) || get(R.classes, f.cls || f.from) || get(R.races, String(f.from || '').split('/')[0]));
+      return { title: f?.n || b, sub: owner?.n || OWN_SUB[a] || 'умение', text: full(t).join('\n') };
     }
     case 'basic': {
       const t = /** @type {Record<string,string>} */ (BASIC_TEXT)[a];
@@ -301,6 +311,76 @@ export function actRef(ctx, a) {
   const v = (ctx.sheet?.acts || []).find((/** @type {any} */ x) => x.id === a.id);
   if (v?.spell) return 'spell:' + v.spell;
   return 'act:' + a.id;
+}
+
+/** Подпись вида умения, когда хозяина не нашлось. */
+const OWN_SUB = /** @type {Record<string, string>} */ ({ race: 'раса', bg: 'предыстория', feat: 'черта', option: 'умение', common: 'умение', class: 'умение класса', subclass: 'умение подкласса' });
+
+/**
+ * Ссылка на источник: хозяин изменения из ядра (Owner {kind, id, n}) — откуда сопротивление, прибавка к КД, преимущество.
+ * Правило (Алексей 2026-12-18: «хочу нажать на этого медведя и почитать, что это»): любой источник нажимается.
+ * Правка листа и призванный своего описания не имеют — undefined.
+ * @param {any} ctx @param {any} src
+ * @returns {string|undefined}
+ */
+export function srcRef(ctx, src) {
+  if (!src?.id) return undefined;
+  const id = String(src.id);
+  const R = ctx?.rules || {};
+  switch (src.kind) {
+    case 'item': case 'armor': return 'item:' + id;
+    case 'spell': return 'spell:' + id;
+    case 'cond': return 'cond:' + id;
+    case 'act': {
+      if (BASIC_N[id]) return 'basic:' + id;
+      if ((ctx?.sheet?.acts || []).some((/** @type {any} */ x) => x.id === id)) return 'act:' + id;
+      if (get(R.spells, id)) return 'spell:' + id;
+      if (/** @type {any} */ (GIFTS)[id]) return 'gift:' + id;
+      return 'act:' + id;
+    }
+    case 'over': case 'creature': return undefined;
+    case 'subclass': {
+      const sub = src.cls && ctx?.sheet?.subs?.[src.cls];
+      return sub ? `cf:${sub}:${id}` : `own:subclass:${id}`;
+    }
+    default: return `own:${src.kind}:${id}`;
+  }
+}
+
+/** Источник без описания по своей природе (правка листа вручную, призванный): простым текстом. @param {any} src */
+export const srcPlain = (src) => src?.kind === 'over' || src?.kind === 'creature';
+
+/**
+ * Источники через запятую, каждый нажимается и открывает своё описание.
+ * @param {any} ctx @param {any[]} srcs хозяева из ядра (Owner)
+ * @returns {DocumentFragment}
+ */
+export function srcLinks(ctx, srcs) {
+  const out = document.createDocumentFragment();
+  const seen = new Set();
+  for (const s of srcs || []) {
+    const n = s?.n || s?.id;
+    if (!n || seen.has(n)) continue;
+    if (seen.size) out.append(', ');
+    seen.add(n);
+    const link = descLink(ctx, n, srcRef(ctx, s), 'src-link');
+    if (!link.dataset.desc) { link.classList.add('src-plain'); link.dataset.kind = s.kind || ''; }
+    out.append(link);
+  }
+  return out;
+}
+
+/**
+ * Строка «Откуда: Медведь, Кольцо защиты.» — каждое имя нажимается. Нет источников — null.
+ * @param {any} ctx @param {any[]} srcs @param {string} [lead]
+ * @returns {HTMLElement|null}
+ */
+export function fromLine(ctx, srcs, lead = 'Откуда: ') {
+  if (!srcs?.length) return null;
+  const p = document.createElement('p');
+  p.className = 'drawer-text src-of';
+  p.append(lead, srcLinks(ctx, srcs), '.');
+  return p;
 }
 
 /** Нажали на название внутри кнопки-хозяина: хозяин своё не делает, откроется справка. @param {Event} [e] */

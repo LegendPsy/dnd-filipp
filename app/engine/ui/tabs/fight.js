@@ -5,6 +5,7 @@
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need), а после события
 // говорит, что можно сейчас (offers): Щит после «по вам попали», Адское возмездие после урона, кары после попадания.
 
+import { rollMeaning } from '../roll-meaning.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
@@ -21,7 +22,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels } fro
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
-import { descLink, actRef, nameNode, onName } from '../desc.js';
+import { descLink, actRef, nameNode, onName, srcLinks } from '../desc.js';
 import { acSheet } from './ac.js';
 import { placesOf } from './gear.js';
 import { pinsRow } from '../pins.js';
@@ -1434,7 +1435,7 @@ export function hpSheet(ctx, mode, st = {}) {
         seg.append(b);
       }
       box.append(seg);
-      if (st.note) box.append(el('p', 'ft-note', st.note));
+      if (st.note) { const p = el('p', 'ft-note'); defenseInto(ctx, p, st.note); box.append(p); }
       if (st.surge) box.append(surgeAsk(ctx));
       // «что можно сейчас» — только то, что можно сделать (Алексей 2026-12-13: «если что-то можешь сделать»)
       if (st.after) {
@@ -1498,9 +1499,10 @@ export function numField(label) {
 export function defenseWords(sheet, what, when) {
   const type = when === 'before' ? what : what.type;
   const word = dmgWord(type);
+  // источники ставятся меткой ключа (DEF_MARK res.fire DEF_MARK): defenseInto делает каждое имя нажимаемым (Алексей 2026-12-18)
   const from = (/** @type {string} */ k) => {
     const f = sheet.defense?.from?.[`${k}.${type}`] || (when === 'after' ? what.from : []) || [];
-    return f.length ? ` (${f.join(', ')})` : '';
+    return f.length ? ` (${DEF_MARK}${k}.${type}${DEF_MARK})` : '';
   };
   const HOW = { imm: 'урона не будет', res: 'урон вдвое меньше', vuln: 'урон вдвое больше' };
   const NAME = { imm: 'Иммунитет', res: 'Сопротивление', vuln: 'Уязвимость' };
@@ -1511,6 +1513,24 @@ export function defenseWords(sheet, what, when) {
   if (list.includes('res')) return `${NAME.res} к виду «${word}»${from('res')}: ${when === 'after' ? 'урон уменьшен вдвое' : HOW.res}.`;
   if (list.includes('vuln')) return `${NAME.vuln} к виду «${word}»${from('vuln')}: ${when === 'after' ? 'урон удвоен' : HOW.vuln}.`;
   return `К виду «${word}» особой защиты нет: урон как есть.`;
+}
+
+/** Метка источников защиты внутри строки defenseWords. */
+const DEF_MARK = '\u0001';
+
+/**
+ * Вписать строку с защитой (defenseWords) в элемент: источники в скобках — нажимаемые названия с описанием.
+ * @param {any} ctx @param {HTMLElement} box @param {string} text
+ */
+export function defenseInto(ctx, box, text) {
+  const bits = String(text).split(DEF_MARK);
+  box.replaceChildren();
+  bits.forEach((b, i) => {
+    if (!(i % 2)) { if (b) box.append(b); return; }
+    const src = ctx.sheet?.defense?.src?.[b];
+    if (src?.length) box.append(srcLinks(ctx, src));
+    else box.append((ctx.sheet?.defense?.from?.[b] || []).join(', '));
+  });
 }
 
 /** @param {any} ctx @param {HTMLElement} box @param {boolean} [done] урон уже записан: «до урона» не показываем */
@@ -1537,7 +1557,7 @@ function hurtPart(ctx, box, done) {
   let type;
   // защита героя к выбранному виду: заранее видно, что лист учтёт (идея 5 из сравнения с Foundry)
   const defNote = el('p', 'drawer-text ft-def');
-  const showDef = () => { defNote.textContent = type ? defenseWords(ctx.sheet, type, 'before') : 'Вид урона важен для сопротивлений: не помните — не выбирайте.'; };
+  const showDef = () => defenseInto(ctx, defNote, type ? defenseWords(ctx.sheet, type, 'before') : 'Вид урона важен для сопротивлений: не помните — не выбирайте.');
   for (const [k, n] of Object.entries(DAMAGE)) {
     const b = btn('ft-chip', () => {
       type = type === k ? undefined : k;
@@ -1604,11 +1624,15 @@ function hurtPart(ctx, box, done) {
     else if (dex) { if ((r.out.taken ?? n) === 0) parts.push('Спасбросок удался: урона нет.'); }
     else if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
     else if ((r.out.taken ?? n) < n) parts.push('Часть урона поглотили временные хиты.');
+    // урон записан как есть, отвечать нечем: окно закрывается само (проверка 2026-12-18), хиты видны в шапке;
+    // итог спасброска концентрации показал лоток. Защита, уклонение, временные хиты — остаёмся и объясняем
+    const plain = parts.length === 1;
     if (r.out.conc) parts.push(r.out.conc.ok ? `Концентрация удержана (спасбросок ${logOf(ctx, r.out.conc.roll)?.total ?? ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${logOf(ctx, r.out.conc.roll)?.total ?? ''}, нужно ${r.out.conc.dc}).`);
-    if (sh.hp.cur <= 0) parts.push('Хиты на нуле: вы без сознания. В начале каждого своего хода — спасбросок от смерти.');
+    // на нуле объяснение спасбросков от смерти уже в самой вкладке «При смерти» — второй раз не пишем
     const after = offers(ctx.hero, { t: 'damage', n: r.out.taken ?? n, ...(type ? { type } : {}) }, ctx.rules);
     // хиты на нуле: Сила перед смертью, Некротическая оболочка, Пылающее возрождение (само — уже сработало)
     if (sh.hp.cur <= 0) after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto));
+    if (plain && sh.hp.cur > 0 && !after.list.some((/** @type {any} */ o) => o.can)) { ctx.drawer.hide(); return; }
     hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
   };
   tipRow(ctx, box, ['res', 'temp', 'conc', 'zero']);
@@ -1788,7 +1812,9 @@ function deathPart(ctx, box) {
     const shown = (r) => {
       ctx.redraw();
       const e = (r.events || []).find((/** @type {any} */ x) => x.t === 'roll');
-      hpSheet(ctx, ctx.sheet.hp.cur > 0 ? 'hurt' : 'death', { note: e ? `Выпало ${e.total}.` : '' });
+      // смысл итога словами, как под числом в лотке: «Успех, 1 из 3»
+      const m = e ? rollMeaning(e, r.events || []) : '';
+      hpSheet(ctx, ctx.sheet.hp.cur > 0 ? 'hurt' : 'death', { note: e ? `Выпало ${e.total}${m ? `: ${m.charAt(0).toLowerCase()}${m.slice(1)}` : ''}.` : '' });
     };
     const r = ctx.play({ t: 'roll.death' }, shown);
     if (r.no) { out.textContent = r.no.n; return; }
@@ -2327,21 +2353,25 @@ function toggleCard(title, note, on, set) {
 function hitResult(ctx, flow, a, base, roll) {
   flow.replaceChildren();
   const res = el('div', 'ft-roll');
-  res.append(el('b', 'ft-roll-v', `${roll?.total ?? '?'}`), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+  res.append(rollAt(el('b', 'ft-roll-v', `${roll?.total ?? '?'}`), roll?.id), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
   flow.append(res);
   if (roll?.crit) {
     flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
-    const c = btn('go', () => dmgStep(ctx, flow, a, base, true));
+    const c = btn('go', () => dmgStep(ctx, flow, a, base, true, true));
     c.textContent = 'Бросить урон крита';
     flow.append(c);
     reveal(flow);
+    // ответ прямо в лотке (Алексей 2026-12-18, вариант В): кубики урона рука вносит в тот же лоток
+    ctx.trayAsk?.([{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
     return;
   }
   if (roll?.fumble) flow.append(el('p', 'ft-note', '1 на кубике: промах, что бы ни было.'));
   else flow.append(el('p', 'ft-note', 'Назовите число мастеру. Что он скажет?'));
+  let preHere = false;
   // к броску атаки, пока итог не объявлен (Направляемый удар, Точная атака, Убийца врагов)
   if (roll && !roll.fumble) {
     const pre = offers(ctx.hero, { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto);
+    preHere = pre.length > 0;
     if (pre.length) offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {
       hitResult(ctx, flow, a, base, logOf(ctx, roll.id));
       flow.prepend(el('p', 'ft-note', n));
@@ -2349,7 +2379,8 @@ function hitResult(ctx, flow, a, base, roll) {
   }
   const row = el('div', 'ft-two');
   if (!roll?.fumble) {
-    const hit = btn('go', () => dmgStep(ctx, flow, a, base, false));
+    // «Попал» сразу бросает урон, если добавить нечего (проверка 2026-12-18: 8 нажатий на атаку)
+    const hit = btn('go', () => dmgStep(ctx, flow, a, base, false, true));
     hit.textContent = 'Попал';
     row.append(hit);
   }
@@ -2371,6 +2402,20 @@ function hitResult(ctx, flow, a, base, roll) {
   row.append(miss);
   flow.append(row);
   reveal(flow);
+  // «Попал / Мимо» прямо в лотке (Алексей 2026-12-18, вариант В: «если там ещё будут броски костей, смысла закрывать
+  // нету»). Есть что сделать до ответа мастера (Направляемый удар…) или 1 на кубике — лоток уходит, решают в шторке
+  const hitB = /** @type {HTMLButtonElement|null} */ (row.querySelector('.go:not(.go-2)'));
+  if (hitB && !preHere) ctx.trayAsk?.([{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
+}
+
+/**
+ * Место числа броска в шторке: лоток, уходя, переносит туда своё число (tray.js, вариант Б).
+ * @param {HTMLElement} node @param {string|string[]|undefined} ids номера бросков в журнале
+ */
+export function rollAt(node, ids) {
+  const list = /** @type {string[]} */ ([]).concat(ids || []).filter(Boolean);
+  if (list.length) node.dataset.rollAt = list.join(' ');
+  return node;
 }
 
 /** Показать итог в шторке: длинный текст заклинания не должен прятать кнопки «попал / мимо». @param {HTMLElement} flow */
@@ -2385,9 +2430,11 @@ function byWords(by) {
 
 /**
  * После попадания: что можно добавить (кары, Скрытая атака, приёмы) и урон одним броском.
+ * quick — после «Попал»: если выбирать нечего (ни кар, ни приёмов, ни Дикого атакующего), урон бросается сразу.
  * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number, power?: boolean, opp?: boolean, ready?: boolean}} base @param {boolean} crit
+ * @param {boolean} [quick]
  */
-function dmgStep(ctx, flow, a, base, crit) {
+function dmgStep(ctx, flow, a, base, crit, quick) {
   flow.replaceChildren();
   const foe = pickedFoe(ctx);
   const o = offers(ctx.hero, { t: 'my-hit', with: base.with, crit, ...(foe ? { foe } : {}) }, ctx.rules);
@@ -2416,6 +2463,7 @@ function dmgStep(ctx, flow, a, base, crit) {
   go.textContent = crit ? 'Бросить урон крита' : 'Бросить урон';
   flow.append(go, out);
   reveal(flow);
+  if (quick && !a.savage && !o.list.some((x) => x.can && !x.auto)) go.click();
 }
 
 /**
@@ -2460,7 +2508,7 @@ function dmgResult(ctx, flow, r) {
   flow.replaceChildren();
   const sum = r.out.sum || { total: 0, by: {} };
   const res = el('div', 'ft-roll');
-  res.append(el('b', 'ft-roll-v', `${sum.total}`), el('span', '', byWords(sum.by)));
+  res.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.id)), el('span', '', byWords(sum.by)));
   flow.append(res);
   if (r.out.chaos) flow.append(el('p', 'drawer-foot', `Снаряд хаоса: вид урона выбран из выпавшего (${r.out.chaos.types.map(dmgWord).join(' или ')})${r.out.chaos.leap ? '. Выпал дубль: снаряд перескакивает на новую цель' : ''}.`));
   if (r.out.apart?.total) flow.append(el('p', 'ft-note', `Отдельно: ${r.out.apart.total} (${byWords(r.out.apart.by)}) — по цели и тем, кто рядом, со спасброском.`));
@@ -2506,7 +2554,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
     if (dmg.length) {
       const total = dmg.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.total, 0);
       const res = el('div', 'ft-roll');
-      res.append(el('b', 'ft-roll-v', `${total}`), el('span', '', dmg.length > 1 ? dmg.map((/** @type {any} */ x) => x.total).join(' + ') : dmgWord(dmg[0].tags?.[0])));
+      res.append(rollAt(el('b', 'ft-roll-v', `${total}`), dmg.map((/** @type {any} */ x) => x.id)), el('span', '', dmg.length > 1 ? dmg.map((/** @type {any} */ x) => x.total).join(' + ') : dmgWord(dmg[0].tags?.[0])));
       flow.append(res);
     }
     flow.append(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.`,

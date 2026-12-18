@@ -13,6 +13,7 @@ import { costSign, costOpen, spellLack, spellSheet, actSheet, basicSheet, others
 import { acParts } from './gear.js';
 import { formNow } from '../form.js';
 import { tipRow } from '../tips.js';
+import { descLink, srcRef } from '../desc.js';
 
 /** Группы по цене хода: реакция первой (по вам попали — решать сразу). */
 const GROUPS = [
@@ -48,7 +49,8 @@ export function acSheet(ctx, note) {
       const parts = acParts(ctx);
       if (parts.length) {
         const dl = el('dl', 'tk-facts ac-now');
-        for (const [k, x] of parts) dl.append(el('dt', '', k), el('dd', '', x));
+        // источник числа нажимается: доспех, щит, умение (Алексей 2026-12-18: «откуда — и почитать»)
+        for (const [k, x, ref] of parts) { const dt = el('dt', ''); dt.append(descLink(ctx, k, ref, 'src-link')); dl.append(dt, el('dd', '', x)); }
         box.append(dl);
       }
       const { ups } = acUps(ctx.hero, ctx.rules, s);
@@ -73,7 +75,7 @@ export function acSheet(ctx, note) {
         for (const u of when) {
           const r = el('div', 'ac-up ac-when');
           const t = el('span', 'ac-up-t');
-          t.append(el('b', '', u.n), el('span', '', u.note || ''));
+          t.append(descLink(ctx, u.n, srcRef(ctx, u.src), 'src-link'), el('span', '', u.note || ''));
           r.append(t, el('span', 'ac-up-v ac-up-plus', u.plus ? signed(u.plus) : ''));
           sec.append(r);
         }
@@ -150,7 +152,7 @@ function upRow(ctx, u) {
 function onRow(ctx, u) {
   const r = el('div', 'ft-act ac-on');
   const t = el('div', 'ft-act-t');
-  t.append(el('b', '', u.n), el('span', '', u.conc ? 'концентрация' : 'действует'));
+  t.append(descLink(ctx, u.n, upRef(u), 'src-link'), el('span', '', u.conc ? 'концентрация' : 'действует'));
   const st = ctx.hero.state || {};
   const a = (st.act || []).find((/** @type {any} */ x) => x.id === u.id || x.spell === u.id || x.id === u.act?.spell);
   r.append(t);
@@ -164,6 +166,14 @@ function onRow(ctx, u) {
     r.append(end);
   }
   return r;
+}
+
+/** Ссылка на описание пункта (что уже действует): заклинание, общее действие, умение, вещь. @param {import('../../core/acups.js').AcUp} u */
+function upRef(u) {
+  if (u.kind === 'spell' || (u.kind === 'hard' && u.sp)) return 'spell:' + u.id;
+  if (u.kind === 'basic' || u.id === 'dodge') return 'basic:' + u.id;
+  if (u.act) return u.act.spell ? 'spell:' + u.act.spell : 'act:' + u.act.id;
+  return undefined;
 }
 
 /** Нажатие на пункт: шторка, где он применяется. @param {any} ctx @param {import('../../core/acups.js').AcUp} u */

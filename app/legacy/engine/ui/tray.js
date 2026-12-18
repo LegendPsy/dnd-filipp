@@ -2,10 +2,14 @@
 // Исходник: engine/ui/tray.js
 import { createTray3d } from '../body/dice/box3d.js';
 import { drawBoost, drawBoostDone } from './tray-boost.js';
+import { rollMeaning } from './roll-meaning.js';
 const KIND = ({
     attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
     init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
 });
+const READ_MS = 900;
+const FLY_MS = 420;
+const SINK_MS = 460;
 const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
 export function mountTray(app, opts = {}) {
     const layer = document.createElement('div');
@@ -32,12 +36,20 @@ export function mountTray(app, opts = {}) {
     const footB = document.createElement('button');
     footB.type = 'button';
     footB.className = 'tray-foot-b';
-    foot.append(footB);
+    const askRow = document.createElement('div');
+    askRow.className = 'tray-foot-ask';
+    askRow.hidden = true;
+    foot.append(footB, askRow);
     box.append(stage, zone, foot);
     if (opts.boost)
         box.classList.add('has-zone');
     layer.append(dim, box);
-    app.append(layer);
+    const hideSt = document.createElement('style');
+    const hideNums = (rolls) => {
+        const ids = rolls.map((e) => e.id).filter((id) => /^[\w-]+$/.test(String(id)));
+        hideSt.textContent = ids.length ? `${ids.map((id) => `[data-roll-at~="${id}"]`).join(', ')} { visibility: hidden; }` : '';
+    };
+    app.append(layer, hideSt);
     for (const t of ['touchstart', 'touchmove', 'touchend'])
         layer.addEventListener(t, (e) => e.stopPropagation());
     let tray = null;
@@ -48,10 +60,37 @@ export function mountTray(app, opts = {}) {
     let cur = (null);
     let model = null;
     let undo = (null);
+    let evs = ([]);
+    let pressed = false;
+    let leaveT = 0;
+    let answers = (null);
     const footSet = (st) => {
         footB.dataset.st = st;
         footB.textContent = st === 'close' ? 'Закрыть' : 'Отменить бросок';
         footB.disabled = st === 'wait' || (st === 'cancel' && !undo);
+        const asking = st === 'close' && !!(answers === null || answers === void 0 ? void 0 : answers.length);
+        footB.hidden = asking;
+        askRow.hidden = !asking;
+        askRow.replaceChildren();
+        if (!asking)
+            return;
+        for (const a of (answers)) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'tray-foot-b' + (a.main ? ' is-main' : '');
+            b.textContent = a.n;
+            b.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                const t0 = turn;
+                answers = null;
+                a.go();
+                if (turn === t0 && open) {
+                    flyRows();
+                    close(true);
+                }
+            });
+            askRow.append(b);
+        }
     };
     footB.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -66,26 +105,93 @@ export function mountTray(app, opts = {}) {
         close();
         u === null || u === void 0 ? void 0 : u();
     });
-    const close = () => {
+    const close = (sink = false) => {
         if (!open)
             return;
         open = false;
         turn++;
+        clearTimeout(leaveT);
+        hideSt.textContent = '';
+        answers = null;
+        if (sink)
+            layer.classList.add('is-sinking');
         layer.classList.remove('is-open');
         setTimeout(() => {
             if (open)
                 return;
             layer.hidden = true;
+            layer.classList.remove('is-sinking');
             tray === null || tray === void 0 ? void 0 : tray.clear();
-        }, 240);
+        }, sink ? SINK_MS + 20 : 240);
     };
-    dim.addEventListener('click', close);
+    dim.addEventListener('click', () => close());
     cv.addEventListener('pointerdown', () => { if (open && !landed && (tray === null || tray === void 0 ? void 0 : tray.holding))
         footSet('wait'); });
     cv.addEventListener('click', () => { if (landed)
         close(); });
     sum.addEventListener('click', () => { if (landed)
         close(); });
+    box.addEventListener('pointerdown', () => { pressed = true; });
+    for (const t of ['pointerup', 'pointercancel']) {
+        box.addEventListener(t, () => {
+            pressed = false;
+            if (leaveT === -1)
+                leaveT = window.setTimeout(leave, 350);
+        });
+    }
+    function leave() {
+        if (!open || !landed)
+            return;
+        if (pressed) {
+            leaveT = -1;
+            return;
+        }
+        leaveT = 0;
+        flyRows();
+        close(true);
+    }
+    function flyRows() {
+        if (matchMedia === null || matchMedia === void 0 ? void 0 : matchMedia('(prefers-reduced-motion: reduce)').matches)
+            return;
+        const ar = app.getBoundingClientRect();
+        for (const row of ([...sum.querySelectorAll('.tray-sum-r')])) {
+            const ids = (row.dataset.ids || '').split(' ').filter(Boolean);
+            const v = (row.querySelector('.tray-sum-v'));
+            if (!v || !ids.length)
+                continue;
+            const to = (ids.map((id) => app.querySelector(`[data-roll-at~="${id}"]`)).find(Boolean) || null);
+            if (!to || to.closest('[hidden], [inert]'))
+                continue;
+            const a = v.getBoundingClientRect();
+            const b = to.getBoundingClientRect();
+            if (!b.height || b.bottom < ar.top || b.top > ar.bottom)
+                continue;
+            const fly = (v.cloneNode(true));
+            fly.className = 'tray-fly';
+            fly.textContent = to.textContent;
+            const cs = getComputedStyle(to);
+            Object.assign(fly.style, {
+                left: `${b.left - ar.left}px`, top: `${b.top - ar.top}px`, width: `${b.width}px`, height: `${b.height}px`,
+                font: cs.font, color: cs.color, lineHeight: cs.lineHeight, textAlign: cs.textAlign,
+            });
+            app.append(fly);
+            const k = a.height / b.height || 1;
+            const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+            const dy = a.top + a.height / 2 - (b.top + b.height / 2);
+            to.style.visibility = 'hidden';
+            v.style.visibility = 'hidden';
+            const an = fly.animate([
+                { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 1 },
+                { transform: `translate(${dx * 0.85}px, ${dy * 0.85 - 6}px) scale(${k * 1.06})`, opacity: 1, offset: 0.18 },
+                { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+            ], { duration: FLY_MS, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+            const land = () => {
+                to.style.visibility = '';
+                fly.remove();
+            };
+            an.finished.then(land, land);
+        }
+    }
     const applyNow = (change) => {
         var _a;
         if (!(tray === null || tray === void 0 ? void 0 : tray.holding) || landed)
@@ -132,6 +238,8 @@ export function mountTray(app, opts = {}) {
         }
         const t3 = tray;
         const dice = rolls.flatMap((e) => e.dice.map((d) => ({ sides: d.d, value: d.v })));
+        evs = events;
+        hideNums(rolls);
         if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && t3.holding && !landed) {
             const my = ++turn;
             cur = spec;
@@ -141,6 +249,10 @@ export function mountTray(app, opts = {}) {
         }
         const my = ++turn;
         landed = false;
+        clearTimeout(leaveT);
+        leaveT = 0;
+        layer.classList.remove('is-sinking');
+        answers = null;
         undo = cancel || null;
         footSet('cancel');
         cur = spec || null;
@@ -168,7 +280,11 @@ export function mountTray(app, opts = {}) {
             drawBoostDone(zone, model);
         const spots = drawSum(rolls, got, t3);
         hint.textContent = '';
-        t3.place(spots);
+        t3.place(spots).then(() => {
+            if (my !== turn || answers || (globalThis).APP_TRAY_STAY)
+                return;
+            leaveT = window.setTimeout(leave, READ_MS);
+        });
     }
     function drawSum(rolls, got, t3) {
         var _a;
@@ -191,7 +307,13 @@ export function mountTray(app, opts = {}) {
             if (name && rolls.length > 1)
                 top.append(Object.assign(document.createElement('span'), { className: 'tray-sum-n', textContent: name }));
             top.append(Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(e.total) }));
-            row.append(top, Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
+            if (e.id)
+                row.dataset.ids = e.id;
+            row.append(top);
+            const m = rollMeaning(e, evs);
+            if (m && !(rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m)))
+                row.append(Object.assign(document.createElement('span'), { className: 'tray-sum-m', textContent: m }));
+            row.append(Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
             sum.append(row);
             const rs = Math.max(8, ...groups[i].map((d) => t3.restR(d) * (d.shape.rCol || 1)));
             return { row, g: groups[i], step: rs * 2.05 + 6, per: 1, lines: 1 };
@@ -238,7 +360,14 @@ export function mountTray(app, opts = {}) {
         }
         return spots;
     }
-    const api = { show, close, get isOpen() { return open; } };
+    function ask(list) {
+        if (!open)
+            return;
+        answers = (list === null || list === void 0 ? void 0 : list.length) ? list : null;
+        if (landed)
+            footSet('close');
+    }
+    const api = { show, close, ask, get isOpen() { return open; } };
     (globalThis).APP_TRAY_WIN = api;
     return api;
 }

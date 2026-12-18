@@ -10,7 +10,7 @@ import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
 import { resPipsEl } from './res.js';
-import { askNeed, concAsk } from './tabs/fight.js';
+import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
 const WHEN_TEXT = ({
     'fail-check': 'после проваленной проверки', 'fail-save': 'после проваленного спасброска', 'check-or-save': 'к проверке или спасброску',
@@ -313,7 +313,7 @@ export function mountSide(app, ctx) {
             if (!ev)
                 return;
             b.classList.add('is-rolled');
-            result.append(el('span', 'side-out-n', name), el('b', 'side-out-v', String(ev.total)), el('small', 'side-out-d', diceText(ev)));
+            result.append(el('span', 'side-out-n', name), rollAt(el('b', 'side-out-v', String(ev.total)), ev.id), el('small', 'side-out-d', diceText(ev)));
             if (cmd.t === 'roll.save' || cmd.t === 'roll.check') {
                 const t = cmd.t === 'roll.save' ? 'fail-save' : 'fail-check';
                 rerollOffer(ctx, offer, ev.id, t);

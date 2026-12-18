@@ -123,6 +123,7 @@ export function mountSheet(root, opts) {
             }
             return r;
         },
+        trayAsk: (list) => tray.ask(list),
         redraw: () => draw(),
         go(id) { if (TABS.some((t) => t.id === id)) {
             tab = id;

@@ -851,7 +851,8 @@ export const EVENTS = {
   'hp.heal': { n: 'хиты восстановлены', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
   'hp.zero': { n: 'хиты упали до 0', f: {} },
-  'death.save': { n: 'спасбросок от смерти', f: { ok: 'bool', v: 'int' } },
+  // okN/failN — сколько успехов и провалов стало после броска (итог под числом в лотке); up — 20: встал с 1 хитом
+  'death.save': { n: 'спасбросок от смерти', f: { ok: 'bool', v: 'int', okN: 'int?', failN: 'int?', up: 'bool?' } },
   'death.stable': { n: 'стабилизирован', f: {} },
   'death.dead': { n: 'смерть', f: {} },
   'slot.spend': { n: 'потрачена ячейка', f: { lvl: 'int', extra: 'bool?' } },

@@ -11,6 +11,7 @@ import { recOf, nameOf, facts, dice, textBlock, CAT_WORDS, FOCUS_WORDS } from '.
 import { chargeBlock, takeNote } from './charges.js';
 import { markHead } from '../marks.js';
 import { acSheet } from './ac.js';
+import { srcRef } from '../desc.js';
 
 /** Места на герое: подпись и как зовётся в шторке. @type {Record<string, {n: string, long?: string}>} */
 export const PLACES = {
@@ -169,18 +170,19 @@ export function mountGear(pane, ctx) {
 /** Из чего сложен класс доспеха, по частям словами. @param {any} ctx */
 export function acParts(ctx) {
   const s = ctx.sheet;
-  /** @type {Array<[string, string]>} */
+  /** @type {Array<[string, string, string?]>} третье — ссылка на описание источника (desc.js): доспех, щит, умение, заклинание */
   const out = [];
   for (const p of s.acParts || []) {
     const it = p.src?.uid ? (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === p.src.uid) : undefined;
     const name = it ? nameOf(ctx, it) : p.src?.n;
+    const ref = it ? ((it.id ?? it.base) ? 'item:' + (it.id ?? it.base) : undefined) : srcRef(ctx, p.src);
     if (p.what === 'unarmored') out.push(['Без доспеха', `10 + Ловкость ${signed(p.v - 10)}`]);
-    else if (p.what === 'armor') out.push([name || 'Доспех', String(p.v)]);
+    else if (p.what === 'armor') out.push([name || 'Доспех', String(p.v), ref]);
     else if (p.what === 'dex') out.push(['Ловкость', signed(p.v)]);
-    else if (p.what === 'shield') out.push([name || 'Щит', signed(p.v)]);
-    else if (p.what === 'calc') out.push([name || 'Своё умение', String(p.v)]);
+    else if (p.what === 'shield') out.push([name || 'Щит', signed(p.v), ref]);
+    else if (p.what === 'calc') out.push([name || 'Своё умение', String(p.v), ref]);
     else if (p.what === 'min') out.push(['Не меньше', String(p.v)]);
-    else out.push([name || 'Ещё', signed(p.v)]);
+    else out.push([name || 'Ещё', signed(p.v), ref]);
   }
   return out;
 }

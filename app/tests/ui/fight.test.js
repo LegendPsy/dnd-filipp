@@ -164,8 +164,10 @@ test('бой: ход, цели, атака заклинанием, меня ра
   await page.tap('.drawer .slot-tile[data-lvl="1"]');
   const hit = Number(await page.textContent('.drawer .ft-roll-v'));
   assert.ok(hit >= 8 && hit <= 27, `атака к20 + 7, выпало ${hit}`);
+  // «Попал» сразу бросает урон, если добавить к нему нечего (2026-12-18); крит — кнопкой урона крита
   if (await page.isVisible('.drawer .go:has-text("Попал")')) await page.tap('.drawer .go:has-text("Попал")');
-  await page.tap('.drawer .go:has-text("Бросить урон")');
+  else await page.tap('.drawer .go:has-text("Бросить урон крита")');
+  if (await page.isVisible('.drawer .go:has-text("Бросить урон")')) await page.tap('.drawer .go:has-text("Бросить урон")');
   const dmg = Number(await page.textContent('.drawer .ft-roll-v'));
   assert.ok(dmg >= 3 && dmg <= 44, `урон 2к8 + 1к6 (крит вдвое), выпало ${dmg}`);
   await closeDrawer();

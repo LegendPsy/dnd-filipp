@@ -68,6 +68,7 @@ const IF_WORDS = {
  * @property {string} [slot] куда надеть вещь
  * @property {boolean} [attune] вещи нужна настройка
  * @property {boolean} [worn] вещь уже надета (нужна только настройка)
+ * @property {{kind: string, id: string, n?: string}} [src] умение героя (пункт «when»): экран открывает его описание
  */
 
 /**
@@ -196,7 +197,7 @@ export function acUps(hero, rules, sheet = derive(hero, rules)) {
     for (const m of raw?.mods || []) {
       if (!m || m.k !== 'ac' || !m.if || counted.has(f.id) || seen.has(`f:${f.id}`)) continue;
       seen.add(`f:${f.id}`);
-      ups.push({ kind: 'when', id: f.id, n: f.n, ac: null, plus: typeof m.v === 'number' ? m.v : undefined, note: IF_WORDS[m.if] || 'при особом условии' });
+      ups.push({ kind: 'when', id: f.id, n: f.n, src: { kind: f.kind, id: f.id, n: f.n }, ac: null, plus: typeof m.v === 'number' ? m.v : undefined, note: IF_WORDS[m.if] || 'при особом условии' });
     }
   }
   // стиль боя и черты лежат в выборах героя: их записи — в правилах вариантов

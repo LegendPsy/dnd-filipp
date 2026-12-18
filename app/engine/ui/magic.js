@@ -25,6 +25,7 @@ import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { tabIcon } from './magic-tabs.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
+import { srcRef, hasDesc, onName } from './desc.js';
 
 /** Умения «выбора при росте» — сами ничего не делают, их суть уже разложена по другим умениям. */
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
@@ -247,9 +248,20 @@ function poolCard(ctx, p) {
   return card;
 }
 
+/** Имя источника внутри кнопки: нажимаемое слово (кнопка-хозяин пропускает нажатие, onName). @param {any} ctx @param {any} src */
+function srcName(ctx, src) {
+  const ref = srcRef(ctx, src);
+  if (!ref || !hasDesc(ctx, ref)) return document.createTextNode(src?.n || '');
+  const w = el('span', 'desc-link src-link', src.n || '');
+  w.setAttribute('role', 'button');
+  w.tabIndex = 0;
+  w.dataset.desc = ref;
+  return w;
+}
+
 /** Строка умения: цена, имя, свой счётчик. @param {any} ctx @param {any} a @param {boolean} [from] подписать, откуда */
 function actRow(ctx, a, from) {
-  const b = btn('mg-act', () => openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (box) => say(box, a.note || '') }));
+  const b = btn('mg-act', (e) => { if (onName(e)) return; openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (box) => say(box, a.note || '') }); });
   b.dataset.act = a.id;
   const c = costSign(a.cost);
   b.append(c || el('i', 'cost cost-free'));
@@ -258,7 +270,10 @@ function actRow(ctx, a, from) {
   t.append(el('b', '', item && a.spell ? (ctx.rules.spells.get(a.spell)?.n || actLabel(a)) : actLabel(a)));
   if (from && item) {
     const it = spendsSelf(a) ? (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === (a.item || a.src.uid)) : undefined;
-    t.append(el('small', '', it ? `${a.src.n} · ${it.n ?? 1}` : a.src.n));
+    // вещь-источник нажимается сама: её описание (Алексей 2026-12-18)
+    const sm = el('small', '');
+    sm.append(srcName(ctx, a.src), it ? ` · ${it.n ?? 1}` : '');
+    t.append(sm);
   }
   b.append(t);
   const r = ctx.sheet.res?.[a.res || a.id];

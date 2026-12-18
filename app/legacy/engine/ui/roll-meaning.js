@@ -1,0 +1,45 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/roll-meaning.js
+export function rollMeaning(e, events) {
+    var _a, _b, _c, _d, _e;
+    const after = events.slice(events.indexOf(e) + 1);
+    const next = (t) => after.find((x) => x.t === t);
+    switch (e.kind) {
+        case 'death': {
+            const s = next('death.save');
+            if (!s)
+                return '';
+            if (s.up)
+                return '20: вы приходите в себя с 1 хитом';
+            if (next('death.dead'))
+                return 'Третий провал: герой погиб';
+            if (next('death.stable'))
+                return 'Третий успех: вы стабильны';
+            if (s.ok)
+                return `Успех, ${(_a = s.okN) !== null && _a !== void 0 ? _a : 1} из 3`;
+            return s.v === 1 ? `1 на кубике: два провала, ${(_b = s.failN) !== null && _b !== void 0 ? _b : 2} из 3` : `Провал, ${(_c = s.failN) !== null && _c !== void 0 ? _c : 1} из 3`;
+        }
+        case 'conc': {
+            const c = next('conc.check');
+            const ok = c ? c.ok : e.ok;
+            if (ok === undefined)
+                return '';
+            return ok ? `Сл ${(_d = c === null || c === void 0 ? void 0 : c.dc) !== null && _d !== void 0 ? _d : e.dc}: концентрация удержана` : `Сл ${(_e = c === null || c === void 0 ? void 0 : c.dc) !== null && _e !== void 0 ? _e : e.dc}: концентрация потеряна`;
+        }
+        case 'attack':
+            if (e.crit)
+                return 'Критическое попадание';
+            if (e.fumble)
+                return '1 на кубике: промах';
+            return 'Назовите число мастеру: попали или нет';
+        case 'init':
+            return 'Назовите мастеру: это ваша инициатива';
+        case 'dmg':
+            return 'Назовите урон мастеру';
+    }
+    if (e.fail)
+        return 'Провал сам, без броска';
+    if (e.dc !== undefined && e.ok !== undefined)
+        return `Сл ${e.dc}: ${e.ok ? 'успех' : 'провал'}`;
+    return '';
+}

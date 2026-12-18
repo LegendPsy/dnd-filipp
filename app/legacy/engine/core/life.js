@@ -90,7 +90,8 @@ export function damage(c, cmd) {
     c.out.taken = n;
     if (type && (res || (sh.defense.res.includes(type) && sh.defense.vuln.includes(type)))) {
         const from = (k) => { var _a; return ((_a = sh.defense.from) === null || _a === void 0 ? void 0 : _a[`${k}.${type}`]) || []; };
-        c.out.def = res ? { k: res, type, from: from(res) } : { k: 'both', type, from: [...from('res'), ...from('vuln')] };
+        const src = (k) => { var _a; return ((_a = sh.defense.src) === null || _a === void 0 ? void 0 : _a[`${k}.${type}`]) || []; };
+        c.out.def = res ? { k: res, type, from: from(res), src: src(res) } : { k: 'both', type, from: [...from('res'), ...from('vuln')], src: [...src('res'), ...src('vuln')] };
     }
     if (n <= 0)
         return;
@@ -312,7 +313,7 @@ export function deathOutcome(c, nat, total, fail) {
     const st = c.st;
     const d = (st.death = { ok: (_b = (_a = st.death) === null || _a === void 0 ? void 0 : _a.ok) !== null && _b !== void 0 ? _b : 0, fail: (_d = (_c = st.death) === null || _c === void 0 ? void 0 : _c.fail) !== null && _d !== void 0 ? _d : 0 });
     if (!fail && nat === 20) {
-        c.emit('death.save', { ok: true, v: 20 });
+        c.emit('death.save', { ok: true, v: 20, up: true });
         revive(c, 1);
         return;
     }
@@ -321,7 +322,7 @@ export function deathOutcome(c, nat, total, fail) {
         d.ok++;
     else
         d.fail = Math.min(3, d.fail + (nat === 1 ? 2 : 1));
-    c.emit('death.save', { ok, v: nat });
+    c.emit('death.save', { ok, v: nat, okN: d.ok, failN: d.fail });
     if (d.fail >= 3)
         die(c, 'fails');
     else if (d.ok >= 3) {

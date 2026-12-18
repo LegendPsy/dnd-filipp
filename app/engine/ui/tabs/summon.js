@@ -9,6 +9,7 @@ import { resPipsEl } from '../res.js';
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
+import { descLink, srcRef } from '../desc.js';
 import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, vals } from './parts.js';
 import { dice } from './bag.js';
@@ -16,7 +17,7 @@ import { dmgMark, condMark } from '../marks.js';
 import { beingTop } from './top.js';
 import {
   fightCoins, fitBlocks, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField,
-  logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT,
+  logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt,
 } from './fight.js';
 
 /** Когда ходит призванный. @type {Record<string,string>} */
@@ -356,7 +357,7 @@ function atkRow(ctx, x, a) {
 function hitResult(ctx, flow, x, a, roll, at) {
   flow.replaceChildren();
   const res = el('div', 'ft-roll');
-  res.append(el('b', 'ft-roll-v', `${at?.total ?? roll?.total ?? '?'}`), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+  res.append(rollAt(el('b', 'ft-roll-v', `${at?.total ?? roll?.total ?? '?'}`), roll?.id), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
   flow.append(res);
   const dmgGo = (/** @type {boolean} */ crit) => {
     const out = el('div', 'ft-note');
@@ -364,7 +365,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
       const sum = sumRolls(ctx, r.out.rolls);
       flow.replaceChildren();
       const d = el('div', 'ft-roll');
-      d.append(el('b', 'ft-roll-v', `${sum.total}`), el('span', '', byWords(sum.by)));
+      d.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), r.out.rolls), el('span', '', byWords(sum.by)));
       flow.append(d, el('p', 'drawer-foot', 'Назовите урон мастеру.'));
     }, () => {});
     flow.append(out);
@@ -374,6 +375,8 @@ function hitResult(ctx, flow, x, a, roll, at) {
     const c = btn('go', () => dmgGo(true));
     c.textContent = 'Бросить урон крита';
     flow.append(c);
+    // ответ прямо в лотке (Алексей 2026-12-18, вариант В)
+    ctx.trayAsk?.([{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
     return;
   }
   flow.append(el('p', 'ft-note', at?.fumble ? '1 на кубике: промах, что бы ни было.' : 'Назовите число мастеру. Что он скажет?'));
@@ -387,6 +390,8 @@ function hitResult(ctx, flow, x, a, roll, at) {
   miss.textContent = 'Мимо';
   two.append(miss);
   flow.append(two);
+  const hitB = /** @type {HTMLButtonElement|null} */ (two.querySelector('.go:not(.go-2)'));
+  if (hitB) ctx.trayAsk?.([{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
 
 /** Строка действия призванного без броска атаки: спасбросок, урон, лечение. @param {any} ctx @param {{s:any,name:string}} x @param {any} a */
@@ -699,6 +704,13 @@ function infoPart(ctx, box, x) {
   const factList = (k, v) => { if (v.length) { const dd = el('dd', ''); dd.append(vals('', v)); facts.append(el('dt', '', k), dd); } };
   fact('Существо', s.made ? `${SIZES[/** @type {keyof typeof SIZES} */ (s.size)] || ''} ${ctx.rules.spells.has(s.via) ? 'создание заклинания' : 'создание умения'}`.trim()
     : [SIZES[/** @type {keyof typeof SIZES} */ (s.size)], (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
+  // чем призван: нажимается, описание заклинания или умения (Алексей 2026-12-18: источник всегда можно почитать)
+  const viaN = ctx.rules.spells.get(s.via)?.n || ctx.sheet.acts.find((/** @type {any} */ a) => a.id === s.via)?.n || ctx.rules.acts.get(s.via)?.a?.n;
+  if (viaN) {
+    const dd = el('dd', '');
+    dd.append(descLink(ctx, viaN, srcRef(ctx, { kind: ctx.rules.spells.has(s.via) ? 'spell' : 'act', id: s.via }), 'src-link'));
+    facts.append(el('dt', '', 'Призван'), dd);
+  }
   if (s.ctrl) fact('Власть', `ещё ${leftWord(s.ctrl)}; чтобы продлить, наложите заклинание снова до конца срока`);
   if (s.wild) fact('Власть', 'кончилась: он больше не слушается, но остаётся');
   fact('Класс доспеха', `${s.ac}${s.acNote ? ` (${s.acNote})` : ''}`);

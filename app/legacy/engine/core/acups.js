@@ -154,7 +154,7 @@ export function acUps(hero, rules, sheet = derive(hero, rules)) {
             if (!m || m.k !== 'ac' || !m.if || counted.has(f.id) || seen.has(`f:${f.id}`))
                 continue;
             seen.add(`f:${f.id}`);
-            ups.push({ kind: 'when', id: f.id, n: f.n, ac: null, plus: typeof m.v === 'number' ? m.v : undefined, note: IF_WORDS[m.if] || 'при особом условии' });
+            ups.push({ kind: 'when', id: f.id, n: f.n, src: { kind: f.kind, id: f.id, n: f.n }, ac: null, plus: typeof m.v === 'number' ? m.v : undefined, note: IF_WORDS[m.if] || 'при особом условии' });
         }
     }
     return { now, ups };

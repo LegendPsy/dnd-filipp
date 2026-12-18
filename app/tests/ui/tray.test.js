@@ -44,8 +44,8 @@ for (const ph of PHONES) {
     await waitReady(page);
     await rollAthletics(page);
     await page.locator('.tray-layer.is-open').waitFor();
-    // ядро уже бросило: число в строке шторки
-    const core = Number((await page.locator('.side-out-v').first().innerText()).match(/\d+/)?.[0]);
+    // ядро уже бросило: число в строке шторки (пока кубик в лотке, оно спрятано — берём текст, а не видимое)
+    const core = Number((await page.locator('.side-out-v').first().textContent())?.match(/\d+/)?.[0]);
     // горсть внесена и висит в руке
     await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.dice.every((/** @type {any} */ d) => d.state === 'hand'), null, { timeout: 8000 });
     const held = await trayDice(page);
