@@ -682,3 +682,8 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* имя не влезло и на 12 точках (wholeWords): поля плитки по бокам уже, имени можно третью строку */
 .ft-new .ft-fields .ft-card.is-snug { padding-left: 6px; padding-right: 6px; }
 .ft-new .ft-fields .ft-card.is-snug .ft-card-nm { -webkit-line-clamp: 3; line-clamp: 3; }
+/* «Начать бой» рядом с тем, что действует (концентрация вне боя): без значка мечей, слова в две строки — строке «Держу: …» хватает места */
+.ft-new .ft-top3 .ft-start:not(.is-wide) { padding: 4px 8px; }
+.ft-new .ft-top3 .ft-start:not(.is-wide) .ft-swords { display: none; }
+.ft-new .ft-top3 .ft-start:not(.is-wide) .ft-start-t { white-space: normal; width: min-content; text-align: center; font-size: clamp(13px, 3.7vw, 15px); }
+.ft-new .ft-top3 .ft-now-v { white-space: normal; text-overflow: clip; }
