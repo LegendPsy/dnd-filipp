@@ -114,7 +114,8 @@ export function damage(c, cmd) {
   // что сработало из защиты и откуда: экран пишет «Сопротивление огню (Тифлинг): урон вдвое меньше»
   if (type && (res || (sh.defense.res.includes(type) && sh.defense.vuln.includes(type)))) {
     const from = (/** @type {string} */ k) => sh.defense.from?.[`${k}.${type}`] || [];
-    c.out.def = res ? { k: res, type, from: from(res) } : { k: 'both', type, from: [...from('res'), ...from('vuln')] };
+    const src = (/** @type {string} */ k) => sh.defense.src?.[`${k}.${type}`] || [];
+    c.out.def = res ? { k: res, type, from: from(res), src: src(res) } : { k: 'both', type, from: [...from('res'), ...from('vuln')], src: [...src('res'), ...src('vuln')] };
   }
   if (n <= 0) return;
 

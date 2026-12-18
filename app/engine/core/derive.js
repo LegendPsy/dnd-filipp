@@ -1153,12 +1153,18 @@ export function derive(hero, rulesIn, opt = {}) {
     ignoreRes: DMG.filter((t) => flag(`ignore.res.${t}`)),
     /** Откуда защита: 'res.fire' → имена источников (раса, умение, вещь, заклинание). Для подсказки «Меня ранили». @type {Record<string, string[]>} */
     from: {},
+    /** Те же источники целиком (вид и id): экран делает каждый нажимаемым, с описанием (Алексей 2026-12-18). @type {Record<string, Owner[]>} */
+    src: {},
   };
   for (const pre of ['res', 'imm', 'vuln']) {
     for (const t of /** @type {string[]} */ (/** @type {any} */ (defense)[pre])) {
-      const names = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))]
-        .map((e) => e.src?.n || e.src?.id).filter(Boolean);
+      const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))];
+      const names = es.map((e) => e.src?.n || e.src?.id).filter(Boolean);
       defense.from[`${pre}.${t}`] = [...new Set(names)];
+      /** @type {Map<string, Owner>} */
+      const srcs = new Map();
+      for (const e of es) if (e.src && (e.src.n || e.src.id)) srcs.set(e.src.n || e.src.id, e.src);
+      defense.src[`${pre}.${t}`] = [...srcs.values()];
     }
   }
   /** @type {Record<string, boolean>} */

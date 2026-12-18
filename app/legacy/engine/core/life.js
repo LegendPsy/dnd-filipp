@@ -90,7 +90,8 @@ export function damage(c, cmd) {
     c.out.taken = n;
     if (type && (res || (sh.defense.res.includes(type) && sh.defense.vuln.includes(type)))) {
         const from = (k) => { var _a; return ((_a = sh.defense.from) === null || _a === void 0 ? void 0 : _a[`${k}.${type}`]) || []; };
-        c.out.def = res ? { k: res, type, from: from(res) } : { k: 'both', type, from: [...from('res'), ...from('vuln')] };
+        const src = (k) => { var _a; return ((_a = sh.defense.src) === null || _a === void 0 ? void 0 : _a[`${k}.${type}`]) || []; };
+        c.out.def = res ? { k: res, type, from: from(res), src: src(res) } : { k: 'both', type, from: [...from('res'), ...from('vuln')], src: [...src('res'), ...src('vuln')] };
     }
     if (n <= 0)
         return;

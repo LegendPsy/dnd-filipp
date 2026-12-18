@@ -38,11 +38,17 @@ const scan = async ({ url, only }) => {
     const n = /** @type {Text} */ (w.currentNode);
     const s = (n.nodeValue || '').trim();
     if (!s) continue;
-    const ref = idx.get(s.toLowerCase());
-    if (!ref) continue;
     const p = /** @type {HTMLElement} */ (n.parentElement);
     if (p.closest('button, [data-desc], [data-tip], [role=button], a, label, select, input, h2, h3, .drawer-head, [hidden], .tray-layer[hidden]')) continue;
-    res.push(`«${s}» (${ref}) в <${p.tagName.toLowerCase()} class="${p.className}">`);
+    const ref = idx.get(s.toLowerCase());
+    if (ref) { res.push(`«${s}» (${ref}) в <${p.tagName.toLowerCase()} class="${p.className}">`); continue; }
+    // источник внутри строки: «Откуда: Медведь.», «(Адское сопротивление)» — каждое имя должно нажиматься (2026-12-18)
+    if (/(?:^|\s)(?:Откуда|Источник|Даёт|Дает|Уже в броске)\s*:\s*[А-ЯЁA-Z]/.test(s)) res.push(`источник простым текстом: «${s.slice(0, 60)}» в <${p.tagName.toLowerCase()} class="${p.className}">`);
+  }
+  // источник без описания: srcLinks (desc.js) метит его src-plain; без описания по природе только правка листа и призванный
+  for (const e of root.querySelectorAll('.src-plain')) {
+    if (e.closest('[hidden]') || ['over', 'creature'].includes(/** @type {HTMLElement} */ (e).dataset.kind || '')) continue;
+    res.push(`источник без описания: «${(e.textContent || '').trim()}»`);
   }
   // подсвеченное слово (marks.js) тоже должно открываться (Алексей 2026-12-14: «единицы чародейства», «с помехой»)
   for (const e of root.querySelectorAll('.mk')) {
@@ -59,10 +65,13 @@ const scan = async ({ url, only }) => {
 async function walkTab(page, where, bad) {
   const url = server.appUrl + 'engine/ui/desc.js';
   for (const x of await page.evaluate(scan, { url })) bad.push(`${where}: ${x}`);
+  // первые кнопки вкладки и все плитки, где лист пишет «Откуда» (Без броска: сопротивления, чувства — 2026-12-18)
   const btns = page.locator('.sheet-pane button:visible');
+  const quiet = page.locator('.sheet-pane .ch-q:visible');
   const n = Math.min(await btns.count(), 10);
-  for (let i = 0; i < n; i++) {
-    const b = btns.nth(i);
+  const all = [...Array(n).keys()].map((i) => btns.nth(i));
+  for (let i = 0; i < await quiet.count(); i++) all.push(quiet.nth(i));
+  for (const b of all) {
     const lbl = ((await b.innerText().catch(() => '')) || '').replace(/\s+/g, ' ').slice(0, 30);
     await b.click({ timeout: 600, noWaitAfter: true }).catch(() => {});
     await page.waitForTimeout(60);

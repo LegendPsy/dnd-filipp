@@ -22,7 +22,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels } fro
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
-import { descLink, actRef, nameNode, onName } from '../desc.js';
+import { descLink, actRef, nameNode, onName, srcLinks } from '../desc.js';
 import { acSheet } from './ac.js';
 import { placesOf } from './gear.js';
 import { pinsRow } from '../pins.js';
@@ -1435,7 +1435,7 @@ export function hpSheet(ctx, mode, st = {}) {
         seg.append(b);
       }
       box.append(seg);
-      if (st.note) box.append(el('p', 'ft-note', st.note));
+      if (st.note) { const p = el('p', 'ft-note'); defenseInto(ctx, p, st.note); box.append(p); }
       if (st.surge) box.append(surgeAsk(ctx));
       // «что можно сейчас» — только то, что можно сделать (Алексей 2026-12-13: «если что-то можешь сделать»)
       if (st.after) {
@@ -1499,9 +1499,10 @@ export function numField(label) {
 export function defenseWords(sheet, what, when) {
   const type = when === 'before' ? what : what.type;
   const word = dmgWord(type);
+  // источники ставятся меткой ключа (DEF_MARK res.fire DEF_MARK): defenseInto делает каждое имя нажимаемым (Алексей 2026-12-18)
   const from = (/** @type {string} */ k) => {
     const f = sheet.defense?.from?.[`${k}.${type}`] || (when === 'after' ? what.from : []) || [];
-    return f.length ? ` (${f.join(', ')})` : '';
+    return f.length ? ` (${DEF_MARK}${k}.${type}${DEF_MARK})` : '';
   };
   const HOW = { imm: 'урона не будет', res: 'урон вдвое меньше', vuln: 'урон вдвое больше' };
   const NAME = { imm: 'Иммунитет', res: 'Сопротивление', vuln: 'Уязвимость' };
@@ -1512,6 +1513,24 @@ export function defenseWords(sheet, what, when) {
   if (list.includes('res')) return `${NAME.res} к виду «${word}»${from('res')}: ${when === 'after' ? 'урон уменьшен вдвое' : HOW.res}.`;
   if (list.includes('vuln')) return `${NAME.vuln} к виду «${word}»${from('vuln')}: ${when === 'after' ? 'урон удвоен' : HOW.vuln}.`;
   return `К виду «${word}» особой защиты нет: урон как есть.`;
+}
+
+/** Метка источников защиты внутри строки defenseWords. */
+const DEF_MARK = '\u0001';
+
+/**
+ * Вписать строку с защитой (defenseWords) в элемент: источники в скобках — нажимаемые названия с описанием.
+ * @param {any} ctx @param {HTMLElement} box @param {string} text
+ */
+export function defenseInto(ctx, box, text) {
+  const bits = String(text).split(DEF_MARK);
+  box.replaceChildren();
+  bits.forEach((b, i) => {
+    if (!(i % 2)) { if (b) box.append(b); return; }
+    const src = ctx.sheet?.defense?.src?.[b];
+    if (src?.length) box.append(srcLinks(ctx, src));
+    else box.append((ctx.sheet?.defense?.from?.[b] || []).join(', '));
+  });
 }
 
 /** @param {any} ctx @param {HTMLElement} box @param {boolean} [done] урон уже записан: «до урона» не показываем */
@@ -1538,7 +1557,7 @@ function hurtPart(ctx, box, done) {
   let type;
   // защита героя к выбранному виду: заранее видно, что лист учтёт (идея 5 из сравнения с Foundry)
   const defNote = el('p', 'drawer-text ft-def');
-  const showDef = () => { defNote.textContent = type ? defenseWords(ctx.sheet, type, 'before') : 'Вид урона важен для сопротивлений: не помните — не выбирайте.'; };
+  const showDef = () => defenseInto(ctx, defNote, type ? defenseWords(ctx.sheet, type, 'before') : 'Вид урона важен для сопротивлений: не помните — не выбирайте.');
   for (const [k, n] of Object.entries(DAMAGE)) {
     const b = btn('ft-chip', () => {
       type = type === k ? undefined : k;
