@@ -54,8 +54,9 @@ export function castWays(sh, rules, id) {
             const at = Math.max(0, ...alt.payAlt.map((p) => { var _a; return (_a = p.at) !== null && _a !== void 0 ? _a : 0; }));
             const p = alt.payAlt[0] || {};
             const r = p.res ? (_f = sh.res) === null || _f === void 0 ? void 0 : _f[p.res] : null;
-            out.push({ via: 'alt', n: (r === null || r === void 0 ? void 0 : r.n) ? `за ${String(r.n).toLowerCase()}` : 'другой ценой', from: fromName(sh, alt), res: p.res, price: typeof p.n === 'number' ? p.n : undefined,
-                left: r === null || r === void 0 ? void 0 : r.left, max: r === null || r === void 0 ? void 0 : r.max, cmd: { t: 'cast', spell: id, via: 'alt' }, ok: ((_h = (_g = sh.levels) === null || _g === void 0 ? void 0 : _g[alt.cls]) !== null && _h !== void 0 ? _h : 0) >= at && (!r || r.left >= (typeof p.n === 'number' ? p.n : 1)) });
+            const price = typeof p.n === 'number' ? p.n : p.n === 'slot' ? rec.lvl : undefined;
+            out.push({ via: 'alt', n: (r === null || r === void 0 ? void 0 : r.n) ? `за ${String(r.n).toLowerCase()}` : 'другой ценой', from: fromName(sh, alt), res: p.res, price, at: at || undefined,
+                left: r === null || r === void 0 ? void 0 : r.left, max: r === null || r === void 0 ? void 0 : r.max, cmd: { t: 'cast', spell: id, via: 'alt' }, ok: ((_h = (_g = sh.levels) === null || _g === void 0 ? void 0 : _g[alt.cls]) !== null && _h !== void 0 ? _h : 0) >= at && (!r || r.left >= (price !== null && price !== void 0 ? price : 1)) });
         }
     }
     if (rec.ritual) {
