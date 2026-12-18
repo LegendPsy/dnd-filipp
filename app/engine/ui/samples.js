@@ -8,6 +8,7 @@ import { listLocal } from '../store/local.js';
 /** Имя для кнопки → загрузка записи героя. */
 export const SAMPLES = /** @type {Record<string, {n: string, load: () => Promise<any>}>} */ ({
   wiz20: { n: 'Тестовый волшебник 20 уровня', load: async () => (await import('../../samples/wiz20.js')).WIZ20 },
+  tembel: { n: 'Тембель, варвар 3 уровня', load: async () => (await import('../../samples/tembel.js')).TEMBEL },
 });
 
 /** Ключ на телефоне: какой код получила копия тестового героя. @param {string} name */
