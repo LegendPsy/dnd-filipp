@@ -9,6 +9,7 @@ import { createDrawer } from '../drawer.js';
 import { enablePress } from '../press.js';
 import { el, btn, sayMarked } from '../tabs/parts.js';
 import { signed, plural } from '../words.js';
+import { shrink } from '../portrait.js';
 import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { featText } from '../../../texts/ru/features/index.js';
@@ -149,6 +150,8 @@ export function mountCreate(root, opts) {
             if (cnt)
                 sub.append(el('span', 'mk-count', cnt));
             head.append(sub);
+            if (q.about)
+                head.append(el('p', 'mk-about', q.about));
         }
     }
     function subTitle(q) {
@@ -637,7 +640,7 @@ export function mountCreate(root, opts) {
     }
     function drawDone(st) {
         var _a, _b, _c, _d;
-        const sheet = c.preview(d);
+        const sheet = c.preview(d, { full: st.ready });
         const box = el('div', 'mk-done');
         const card = el('div', 'mk-card');
         const race = rules.races.get(d.race);
@@ -679,21 +682,4 @@ export function mountCreate(root, opts) {
         get cur() { return cur; },
         redraw: draw,
     };
-}
-async function shrink(f, size) {
-    try {
-        const bmp = await createImageBitmap(f);
-        const k = Math.min(1, size / Math.max(bmp.width, bmp.height));
-        const cv = document.createElement('canvas');
-        cv.width = Math.round(bmp.width * k);
-        cv.height = Math.round(bmp.height * k);
-        const g = cv.getContext('2d');
-        if (!g)
-            return null;
-        g.drawImage(bmp, 0, 0, cv.width, cv.height);
-        return cv.toDataURL('image/webp', 0.85);
-    }
-    catch (_a) {
-        return null;
-    }
 }

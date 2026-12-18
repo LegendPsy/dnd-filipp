@@ -712,3 +712,11 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-new .ft-top3 .ft-start:not(.is-wide) .ft-start-t { white-space: normal; width: min-content; text-align: center; font-size: clamp(13px, 3.7vw, 15px); }
 .ft-new .ft-top3 .ft-now-v { white-space: normal; text-overflow: clip; }
 .ft-new .ft-fields .ft-card.is-break .ft-card-nm { overflow-wrap: anywhere; }
+/* «Имя и портрет» (Настройки): поле имени, портрет слева, кнопки справа */
+.we-input { width: 100%; min-height: 48px; font: 500 17px/1.2 var(--f-text); }
+.we-row { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
+.we-pic { width: 96px; height: 96px; flex: none; margin: 0; border: var(--frame-strong); border-radius: 6px; overflow: hidden; }
+.we-pic .ch-mono { margin: 0; font-size: 44px; }
+.we-btns { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.we-btns .go { width: 100%; min-height: 44px; }
+.we-btns .go.go-soft { background: none; }

@@ -18,6 +18,7 @@ import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { descLink, actRef, nameNode, onName } from '../desc.js';
 import { acSheet } from './ac.js';
+import { placesOf } from './gear.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl } from '../res.js';
@@ -2054,6 +2055,24 @@ function grantOk(only, a) {
         return a.range === 'ranged' && a.kind === 'weapon';
     return false;
 }
+function handSlot(ctx, uid) {
+    var _a;
+    const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
+    const it = items.find((x) => x.uid === uid);
+    if (!it)
+        return null;
+    const can = placesOf(ctx, it).filter((s) => ['main', 'off', 'both'].includes(s));
+    if (!can.length)
+        return null;
+    const busy = (slots) => items.filter((x) => x !== it && slots.includes(x.eq));
+    const CLASH = { main: ['main', 'both'], off: ['off', 'both', 'shield'], both: ['main', 'off', 'both', 'shield'] };
+    const pick = can.length === 1 ? can[0]
+        : can.includes('main') && !busy(CLASH.main).length ? 'main'
+            : can.includes('off') && !busy(CLASH.off).length ? 'off'
+                : can.includes('main') ? 'main' : can[0];
+    const names = busy(CLASH[pick]).map((x) => { var _a, _b; return ((_b = ctx.rules.items.get((_a = x.id) !== null && _a !== void 0 ? _a : x.base)) === null || _b === void 0 ? void 0 : _b.n) || x.name || ''; }).filter(Boolean);
+    return { slot: pick, off: names.join(', ') };
+}
 function held(ctx, a) {
     var _a;
     if (a.kind !== 'weapon')
@@ -2186,7 +2205,23 @@ function atkSheet(ctx, a, mode = {}) {
             }
             if (!held(ctx, a)) {
                 const out = el('p', 'ft-note');
-                noLine(ctx, out, { n: `«${name}» не в руках. Возьмите в руки на «Экипировке»: так и атака, и класс доспеха посчитаются верно.`, go: 'item.wear' }, () => { });
+                const slot = handSlot(ctx, a.uid);
+                if (!slot) {
+                    noLine(ctx, out, { n: `«${name}» не в руках. Возьмите в руки на «Экипировке»: так и атака, и класс доспеха посчитаются верно.`, go: 'item.wear' }, () => { });
+                    box.append(out);
+                    return;
+                }
+                fixLine(out, `«${name}» сейчас не в руках.${slot.off ? ` Из рук уйдёт в сумку: ${slot.off}.` : ''}`, slot.slot === 'both' ? 'Взять в обе руки' : 'Взять в руку', () => {
+                    const r = ctx.play({ t: 'item.wear', uid: a.uid, slot: slot.slot });
+                    if (r.no) {
+                        out.replaceChildren(el('span', '', r.no.n));
+                        return;
+                    }
+                    ctx.redraw();
+                    const now = (ctx.sheet.attacks || []).find((x) => x.uid === a.uid);
+                    if (now)
+                        atkSheet(ctx, now, mode);
+                });
                 box.append(out);
                 return;
             }

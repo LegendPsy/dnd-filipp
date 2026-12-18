@@ -404,6 +404,35 @@ export function whoAbout(c, cmd) {
   c.emit('who.about', { k: cmd.k });
 }
 
+/** Самый большой портрет в знаках (картинка уменьшена экраном до 384 точек, webp; с запасом). */
+const PORTRAIT_MAX = 400_000;
+
+/**
+ * who.set {name?, portrait?}: поменять имя или портрет после создания (имя не пустое, до 60 знаков;
+ * портрет — картинка data:image/…, пустая строка убирает портрет). @param {Ctx} c @param {any} cmd
+ */
+export function whoSet(c, cmd) {
+  const who = { ...c.h.who };
+  if (cmd.name === undefined && cmd.portrait === undefined) c.no('bad', 'Напиши новое имя или выбери картинку');
+  if (cmd.name !== undefined) {
+    const n = String(cmd.name).trim();
+    if (!n) c.no('empty', 'Напиши имя героя');
+    if (n.length > 60) c.no('long', `Сократи имя до 60 знаков: сейчас ${n.length}`);
+    who.name = n;
+  }
+  if (cmd.portrait !== undefined) {
+    const p = String(cmd.portrait);
+    if (!p) delete who.portrait;
+    else {
+      if (!/^data:image\/(webp|png|jpeg);base64,/.test(p)) c.no('bad', 'Выбери картинку с телефона');
+      if (p.length > PORTRAIT_MAX) c.no('long', 'Картинка слишком большая: выбери другую');
+      who.portrait = p;
+    }
+  }
+  c.h.who = who;
+  c.emit('who.set', { name: cmd.name !== undefined, portrait: cmd.portrait !== undefined });
+}
+
 /** mode.set {mode, opt}: выбрать режим (фаза луны). Смена в бою стоит, как сказано в режиме. @param {Ctx} c @param {any} cmd */
 export function modeSet(c, cmd) {
   const w = walkHero(c.h, c.rules, new Report());

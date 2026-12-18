@@ -54,7 +54,8 @@ test('мир и девять шагов героя; в начале спраши
   assert.equal(STEPS[0].id, 'world');
   const d = C.start();
   const ids = C.questions(d).map((x) => x.id);
-  assert.deepEqual(ids, ['camp', 'class', 'race', 'gen', 'bg', 'name', 'portrait', 'vibe']);
+  // вопроса про вибрацию нет: вибрации в приложении нет (2026-12-12, проверка 2026-12-18)
+  assert.deepEqual(ids, ['camp', 'class', 'race', 'gen', 'bg', 'name', 'portrait']);
   const st = C.status(d);
   assert.equal(st.ready, false);
   assert.equal(st.next?.id, 'camp');
@@ -87,9 +88,11 @@ test('чародей по советам «Быстрого создания»: 
   // снаряжение по первому варианту каждого выбора + отшельник, 5 зм
   assert.deepEqual(hero.bag.money, { gp: 5 });
   assert.ok(hero.bag.items.some((/** @type {any} */ x) => x.id === 'light-crossbow'));
-  assert.ok(hero.bag.items.some((/** @type {any} */ x) => x.id === 'dagger' && x.n === 2));
+  // стартовое оружие сразу в руке: из стопки двух кинжалов один в основной руке, второй в сумке (вторая рука свободна для жестов)
+  assert.ok(hero.bag.items.some((/** @type {any} */ x) => x.id === 'dagger' && x.eq === 'main' && !x.n));
+  assert.ok(hero.bag.items.some((/** @type {any} */ x) => x.id === 'dagger' && x.eq === undefined && !x.n));
   assert.ok(hero.bag.items.some((/** @type {any} */ x) => x.id === 'herbalism-kit'));
-  assert.equal(hero.prefs.vibe, true);
+  assert.equal(hero.prefs, undefined);
 });
 
 test('шаги «Источник силы» и «Магия»: у воина их нет, у чародея есть', () => {
