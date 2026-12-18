@@ -16,6 +16,7 @@ import { MORE } from './more.js';
 import { LAST } from './last.js';
 import { BOXES } from './boxes.js';
 import { withRolls } from './rolls.js';
+import { ADV } from './adv.js';
 const withUse = (list) => list.map((it) => {
     if (it.sp && it.acts)
         return it;
@@ -100,5 +101,45 @@ const withSpecial = (list) => list.map((it) => {
     return out;
 });
 const withBox = (list) => list.map((it) => (BOXES[it.id] ? { ...it, box: BOXES[it.id] } : it));
+const withAdv = (list) => list.map((it) => {
+    const a = ADV[it.id];
+    if (!a)
+        return it;
+    const out = { ...it };
+    let mods = [...(it.mods || [])];
+    if (a.drop)
+        mods = mods.filter((m) => { var _a; return !((_a = a.drop) === null || _a === void 0 ? void 0 : _a.includes(m.k)); });
+    if (a.mods)
+        mods = [...mods, ...a.mods];
+    if (mods.length)
+        out.mods = mods;
+    else
+        delete out.mods;
+    let acts = (it.acts || []).filter((x) => { var _a; return !((_a = a.dropActs) === null || _a === void 0 ? void 0 : _a.includes(x.id)); });
+    if (a.patch) {
+        for (const id of Object.keys(a.patch))
+            if (!acts.some((x) => x.id === id))
+                throw new Error(`adv.js: у вещи ${it.id} нет кнопки ${id}`);
+        acts = acts.map((x) => {
+            var _a, _b;
+            const p = (_a = a.patch) === null || _a === void 0 ? void 0 : _a[x.id];
+            if (!p)
+                return x;
+            const eff = p.eff ? { ...(x.eff || {}), ...p.eff, mods: [...(((_b = x.eff) === null || _b === void 0 ? void 0 : _b.mods) || []), ...(p.eff.mods || [])] } : x.eff;
+            return { ...x, ...(eff ? { eff } : {}), ...(p.note ? { note: p.note } : {}) };
+        });
+    }
+    if (a.acts)
+        acts = [...acts, ...a.acts];
+    if (acts.length)
+        out.acts = acts;
+    else
+        delete out.acts;
+    if (a.when)
+        out.when = a.when;
+    else if (!out.when && (out.mods || out.acts))
+        out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
+    return out;
+});
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
-export const items = withRolls(withBox(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))));
+export const items = withRolls(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))));

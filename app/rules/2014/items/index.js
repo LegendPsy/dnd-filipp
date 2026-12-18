@@ -17,6 +17,7 @@ import { MORE } from './more.js';
 import { LAST } from './last.js';
 import { BOXES } from './boxes.js';
 import { withRolls } from './rolls.js';
+import { ADV } from './adv.js';
 
 /**
  * Расходники (этап И8): действия «выпить», «прочесть», «применить» из use.js ложатся на записи вещей. Зелье, свиток или боеприпас,
@@ -105,8 +106,38 @@ const withSpecial = (list) => list.map((it) => {
  */
 const withBox = (list) => list.map((it) => (BOXES[it.id] ? { ...it, box: BOXES[it.id] } : it));
 
+/**
+ * Преимущество от вещей (adv.js): изменения листа, новые кнопки и дописки к готовым кнопкам (eff, note).
+ * Идёт после withSpecial и withUse, чтобы дописать и к их кнопкам (зелья, свойства на зарядах).
+ * @param {any[]} list @returns {any[]}
+ */
+const withAdv = (list) => list.map((it) => {
+  const a = ADV[it.id];
+  if (!a) return it;
+  const out = { ...it };
+  let mods = [...(it.mods || [])];
+  if (a.drop) mods = mods.filter((/** @type {any} */ m) => !a.drop?.includes(m.k));
+  if (a.mods) mods = [...mods, ...a.mods];
+  if (mods.length) out.mods = mods; else delete out.mods;
+  let acts = (it.acts || []).filter((/** @type {any} */ x) => !a.dropActs?.includes(x.id));
+  if (a.patch) {
+    for (const id of Object.keys(a.patch)) if (!acts.some((/** @type {any} */ x) => x.id === id)) throw new Error(`adv.js: у вещи ${it.id} нет кнопки ${id}`);
+    acts = acts.map((/** @type {any} */ x) => {
+      const p = a.patch?.[x.id];
+      if (!p) return x;
+      const eff = p.eff ? { ...(x.eff || {}), ...p.eff, mods: [...(x.eff?.mods || []), ...(p.eff.mods || [])] } : x.eff;
+      return { ...x, ...(eff ? { eff } : {}), ...(p.note ? { note: p.note } : {}) };
+    });
+  }
+  if (a.acts) acts = [...acts, ...a.acts];
+  if (acts.length) out.acts = acts; else delete out.acts;
+  if (a.when) out.when = a.when;
+  else if (!out.when && (out.mods || out.acts)) out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
+  return out;
+});
+
 /** Обычное снаряжение книги игрока (E4) без вещей этапа И. @type {any[]} */
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
 
 /** @type {any[]} */
-export const items = withRolls(withBox(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))));
+export const items = withRolls(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))));
