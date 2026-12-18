@@ -4106,10 +4106,10 @@ export function fitBlocks(side, blocks) {
     addEventListener('resize', fit);
 }
 function wholeWords(grid) {
-    var _a, _b;
+    var _a, _b, _c;
     for (const nm of (grid.querySelectorAll('.ft-card-nm'))) {
         nm.style.removeProperty('font-size');
-        (_a = nm.closest('.ft-card')) === null || _a === void 0 ? void 0 : _a.classList.remove('is-snug');
+        (_a = nm.closest('.ft-card')) === null || _a === void 0 ? void 0 : _a.classList.remove('is-snug', 'is-break');
         const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 0.5;
         if (!cut())
             continue;
@@ -4123,10 +4123,12 @@ function wholeWords(grid) {
         (_b = nm.closest('.ft-card')) === null || _b === void 0 ? void 0 : _b.classList.add('is-snug');
         nm.style.removeProperty('font-size');
         size = parseFloat(getComputedStyle(nm).fontSize) || 14;
-        while (cut() && size - 0.5 >= 12) {
+        while (cut() && size - 0.5 >= 11) {
             size -= 0.5;
             nm.style.fontSize = `${size}px`;
         }
+        if (cut())
+            (_c = nm.closest('.ft-card')) === null || _c === void 0 ? void 0 : _c.classList.add('is-break');
     }
 }
 export function fitFields(side, f, ui) {

@@ -711,3 +711,4 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-new .ft-top3 .ft-start:not(.is-wide) .ft-swords { display: none; }
 .ft-new .ft-top3 .ft-start:not(.is-wide) .ft-start-t { white-space: normal; width: min-content; text-align: center; font-size: clamp(13px, 3.7vw, 15px); }
 .ft-new .ft-top3 .ft-now-v { white-space: normal; text-overflow: clip; }
+.ft-new .ft-fields .ft-card.is-break .ft-card-nm { overflow-wrap: anywhere; }

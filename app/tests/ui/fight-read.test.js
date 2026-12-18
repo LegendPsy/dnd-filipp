@@ -46,9 +46,9 @@ for (const phone of PHONES) {
     for (const hero of ['', 'stars', 'life', 'berserk', 'wiz20']) {
       const { page, errors } = await open(phone.options, hero);
       assert.deepEqual(await clipped(page), [], `${hero || 'чародей'}: имена целиком`);
-      // шрифт имени не меньше 12 точек, даже когда длинное слово ужато
-      const small = await page.evaluate(() => [...document.querySelectorAll('.ft-side .ft-card-nm')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.textContent));
-      assert.deepEqual(small, [], `${hero || 'чародей'}: имя не мельче 12`);
+      // шрифт имени не меньше 11 точек (шаг 5 доделки), даже когда длинное слово ужато
+      const small = await page.evaluate(() => [...document.querySelectorAll('.ft-side .ft-card-nm')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.textContent));
+      assert.deepEqual(small, [], `${hero || 'чародей'}: имя не мельче 11`);
       // непонятных подписей нет
       const words = await page.evaluate(() => [...document.querySelectorAll('.ft-side .ft-empty')].map((e) => e.textContent));
       for (const w of words) assert.ok(!/^внизу|^нет$|Общих действиях/.test(String(w)), `понятная подпись: ${w}`);

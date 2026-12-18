@@ -4101,13 +4101,13 @@ export function fitBlocks(side, blocks) {
 /**
  * Имя плитки целиком (Алексей 2026-12-18, шаг 2 доделки): имя переносится по словам в две строки; если одно слово
  * шире плитки («Направляющий») или имени мало двух строк («Звёздный облик: Лучник» рядом с запасом), шрифт этой плитки
- * уменьшается по полточки, но не меньше 12 — слово не рвётся.
+ * уменьшается по полточки до 12; дальше поля плитки уже, третья строка и до 11; слово рвётся только в самом крайнем случае.
  * @param {HTMLElement} grid
  */
 function wholeWords(grid) {
   for (const nm of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-nm'))) {
     nm.style.removeProperty('font-size');
-    nm.closest('.ft-card')?.classList.remove('is-snug');
+    nm.closest('.ft-card')?.classList.remove('is-snug', 'is-break');
     const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 0.5;
     if (!cut()) continue;
     let size = parseFloat(getComputedStyle(nm).fontSize) || 14;
@@ -4117,7 +4117,9 @@ function wholeWords(grid) {
     nm.closest('.ft-card')?.classList.add('is-snug');
     nm.style.removeProperty('font-size');
     size = parseFloat(getComputedStyle(nm).fontSize) || 14;
-    while (cut() && size - 0.5 >= 12) { size -= 0.5; nm.style.fontSize = `${size}px`; }
+    while (cut() && size - 0.5 >= 11) { size -= 0.5; nm.style.fontSize = `${size}px`; }
+    // совсем крайний случай (шрифт телефона шире нашего): слово переносится, но не обрезается
+    if (cut()) nm.closest('.ft-card')?.classList.add('is-break');
   }
 }
 
