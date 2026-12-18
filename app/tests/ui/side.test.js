@@ -185,7 +185,17 @@ for (const ph of [PHONES[0], PHONES[1], PHONES[2]]) {
     const on = async () => (await page.locator('.side-top .mode-b.is-on').innerText()).split('\n')[0];
     assert.equal(await on(), 'Обычный');
     await open2();
+    // усиление сначала читается: нажатие открывает окно, ничего не включает; «Закрыть» — без последствий
     await pill.click();
+    await page.locator('.si-no').waitFor();
+    assert.equal(await page.locator('.side-act.is-armed').count(), 0, 'пока не нажато «Включить», усиление не включено');
+    assert.match(await page.locator('.side-info-sheet').innerText(), /Включить/);
+    await page.locator('.si-no').click();
+    await page.waitForFunction(() => !document.querySelector('.side-info-sheet'));
+    assert.equal(await page.locator('.side-act.is-armed').count(), 0, 'после «Закрыть» ничего не включилось');
+    assert.equal(await page.locator('.side-r.is-rolled').count(), 0, 'броска не было');
+    await pill.click();
+    await page.locator('.si-do').click();
     await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').waitFor();
     await back1();
     assert.equal(await on(), 'Преимущество', 'переключатель горит сам');
@@ -218,6 +228,7 @@ for (const ph of [PHONES[0], PHONES[1], PHONES[2]]) {
     assert.equal(await pill.locator('.rs-left').getAttribute('aria-label'), 'осталось 1 из 1', 'остаток значками');
     // снова включил и бросил: преимущество в броске, потом всё как было
     await pill.click();
+    await page.locator('.si-do').click();
     await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').waitFor();
     await back1();
     await page.locator('.side-r[data-skill="stealth"]').click();
