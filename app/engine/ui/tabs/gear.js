@@ -68,6 +68,8 @@ export function placesOf(ctx, it) {
     default:
       if (rec.id === 'signet-ring') return ['ring1', 'ring2'];
       if (WORN.has(rec.id)) return ['worn'];
+      // волшебная вещь без своего места (татуировка, рюкзак с аэростатом, колода): носят на себе или держат в руке
+      if (rec.magic && rec.cat === 'wondrous') return ['worn', 'main', 'off'];
       return ['main', 'off'];
   }
 }

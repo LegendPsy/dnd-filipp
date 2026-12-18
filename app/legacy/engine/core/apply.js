@@ -175,7 +175,7 @@ const RUN = {
     'rest.long': time.restLong,
     'fight.start': (c, cmd) => time.fightStart(c, cmd),
     'fight.end': (c) => time.fightEnd(c),
-    'turn.start': (c) => time.turnStart(c),
+    'turn.start': (c, cmd) => time.turnStart(c, cmd),
     'turn.end': (c) => time.turnEnd(c),
     'time.pass': time.timePass,
     'item.add': things.itemAdd,

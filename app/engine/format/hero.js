@@ -925,6 +925,8 @@ function state(r, hero, rules, w) {
     scan(o.f.table?.rows);
   }
   for (const it of hero.bag?.items || []) scan(rules.items.get(it.id)?.acts);
+  // действия внутри эффекта заклинания (Рывок «Поспешного отступления»): их свой эффект может пережить само заклинание до конца хода
+  for (const sp of rules.spells.values()) if (sp.eff?.acts?.some((/** @type {any} */ x) => x.eff)) scan(sp.eff.acts);
   for (const [id, v] of Object.entries(s.res || {})) {
     if (!res.has(id)) r.add('state.res', `ресурса «${id}» у героя нет`);
     count(`state.res.${id}`, v);
@@ -1087,7 +1089,7 @@ function state(r, hero, rules, w) {
     if (!(isInt(g.n) && g.n > 0)) r.add(p + '.n', 'сколько — целое больше 0');
   }
   // бой: round — сколько своих ходов начато (0 — бой начался, свой ход ещё не пришёл), me — сейчас свой ход, used — что потрачено в ходу
-  if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me', 'surp']) && !(isInt(s.turn.round) && s.turn.round >= 0)) r.add('state.turn.round', 'раунд с 0');
+  if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me', 'surp', 'second', 'was']) && !(isInt(s.turn.round) && s.turn.round >= 0)) r.add('state.turn.round', 'раунд с 0');
   // книга заклинаний: что переписано в игре (свитки, чужие книги) — заклинание списка класса, круг, который класс может готовить
   for (const [cid, list] of Object.entries(s.book || {})) {
     const p = `state.book.${cid}`;

@@ -255,6 +255,14 @@ function spendHd(c, n) {
  * @type {Record<string, {check?: (c:Ctx, a:any, opts:any) => void, run?: (c:Ctx, a:any, opts:any, paid:any) => void}>}
  */
 export const HOOK_RUN = {
+  // Пылающее возрождение (Круг дикого огня, TCE): дух уходит с 0 хитов — эффект «Дух дикого огня» кончается, призванный исчезает;
+  // лечение и «сразу встаёте» (cure prone) — данными умения
+  'blazing-revival': {
+    run(c) {
+      const a = (c.st.act || []).find((/** @type {any} */ x) => x.id === 'wildfire-spirit' || actRec(c.rules, x)?.eff?.id === 'wildfire-spirit');
+      if (a) endAct(c, a);
+    },
+  },
   // Знамение школы Прорицания (PHB 2014): portent-roll — после продолжительного отдыха бросить к20 по числу знамений
   // (ресурс portent: 2, с 14 уровня 3), прежние пропадают; числа лежат в state.dice.portent.
   // portent — заменить бросок (свой или видимого существа, до броска, раз в ход) одним из чисел: opts.v; число уходит.
@@ -1054,12 +1062,20 @@ export function cast(c, cmd) {
   const formSelf = !!rec.form && !surge && !ready && (rec.range === 'self' || opts.self === true);
   if (formSelf) spellFormPick(c, rec, opts.creature);
 
+  // заклинание-удар бьёт оружием в руке: без него ячейку и действие не тратим
+  if (rec.grant && !ready) {
+    const inHand = new Set((c.h.bag?.items || []).filter((/** @type {any} */ x) => ['main', 'off', 'both'].includes(x.eq)).map((/** @type {any} */ x) => x.uid));
+    if (!sh.attacks.some((/** @type {any} */ a) => a.uid !== undefined && inHand.has(a.uid) && grantFits(rec.grant.only, a))) {
+      c.no('need-weapon', `«${rec.n}» бьёт рукопашным оружием: возьмите его в руку в «Экипировке»`, { go: 'item.wear' });
+    }
+  }
   // время хода
   if (!c.viaAct && via !== 'ritual') c.spend(time, { spell: { lvl: rec.lvl, time } });
 
   // компонент с ценой: вещь должна быть в сумке; золото не списывается (правило мастера и книга),
   // вещь тратится, только если заклинание её расходует
-  if (rec.mat?.gp && !c.viaAct) {
+  // у заклинания-удара (Громовой клинок) компонент — само оружие в руке: его проверяет атака
+  if (rec.mat?.gp && !c.viaAct && !rec.grant) {
     const items = c.h.bag?.items || [];
     // вещь, отмеченная компонентом этого заклинания, берётся сама; иначе игрок выбирает в сумке
     const uid = opts.comp ?? items.find((/** @type {any} */ x) => x.comp === rec.id)?.uid;
@@ -1128,7 +1144,8 @@ export function cast(c, cmd) {
     // вариант на выбор (Улучшение характеристики): спрашивается, когда эффект на самом герое
     // на себя без своего эффекта заклинателя — эффект цели (Защита от энергии: какой вид урона)
     const selfRec = !rec.eff && rec.on?.eff && opts.self ? otherRec(rec) : rec;
-    if (selfRec.eff?.pick && opts.self) /** @type {any} */ (o2).way = wayOf(c, selfRec, opts.way);
+    // заклинание только на себя (Смена обличья, Заимствованные знания) спрашивает вариант всегда
+    if (selfRec.eff?.pick && (opts.self || rec.range === 'self')) /** @type {any} */ (o2).way = wayOf(c, selfRec, opts.way);
     if (opts.self !== undefined) /** @type {any} */ (o2).self = !!opts.self;
     if (entry?.cls) /** @type {any} */ (o2).cls = entry.cls;
     if (pickT) /** @type {any} */ (o2).type = opts.type;
@@ -1218,14 +1235,22 @@ export function cast(c, cmd) {
 
   if (group) foesApply(c, rec, group, rolls);
 
+  // заклинание-удар (Громовой клинок, Клинок зелёного пламени): накладывание оплатило атаку оружием — она идёт без своей цены хода
+  if (rec.grant && c.fight && !ready) {
+    /** @type {any} */
+    const u = (st.turn.used = st.turn.used || {});
+    u.grant = { n: rec.grant.n, only: rec.grant.only, by: rec.id };
+  }
+
   // эффекты, которые кончаются на заклинании (невидимость), и одноразовые изменения (следующее со спасброском, с уроном)
-  endOn(c, 'cast');
+  endOn(c, 'cast', rec.id);
   if (rec.save) endOn(c, 'cast-save');
   if (rec.dmg && !rec.atk) endOn(c, 'cast-dmg');
 
   /** @type {any} */
   const out = { spell: rec.id, slot, via, rolls, alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry?.dc, save: rec.save?.ab };
   if (auto.length) out.auto = auto;
+  if (rec.grant && !ready) out.grant = { n: rec.grant.n, only: rec.grant.only };
   if (st.rays) out.rays = st.rays.n;
   if (maxDmg) out.max = true;
   // волна дикой магии: мастер может попросить к20 (заклинание чародея 1 круга и выше, раз в ход)
@@ -1801,6 +1826,8 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
     if (!e) continue;
     const t = e.tags?.[0] ?? wt ?? 'none';
     const n = halves.has(id) ? Math.floor(e.total / 2) : e.total;
+    // кость, которой на этой ступени ещё нет (Громовой клинок до 5 уровня: 0к8), не показывается видом урона с нулём
+    if (!n && !(t in by) && !e.dice?.length && !e.mod) continue;
     by[t] = (by[t] || 0) + n;
     total += n;
   }

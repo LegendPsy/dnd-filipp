@@ -5,6 +5,7 @@ import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare } from '../../core/offers.js';
 import { apply } from '../../core/apply.js';
+import { secondWhy as secondWhyCore } from '../../core/time.js';
 import { surgeAsk, surgeWords } from '../surge.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -320,6 +321,9 @@ function clsChip(ctx, a) {
         b.classList.add('is-spent');
     return b;
 }
+function secondWhy(ctx) {
+    return secondWhyCore(({ st: ctx.hero.state || {}, sheet: () => ctx.sheet }));
+}
 function turnState(ctx) {
     var _a;
     const t = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn;
@@ -558,6 +562,10 @@ function turnSheet(ctx, note, after) {
             else {
                 say(box, 'Ходят другие. Реакцией можно ответить на чужое действие: например, Щитом, когда по вам попали. Когда очередь дойдёт до вас, нажмите «Мой ход».');
                 go('Мой ход', [{ t: 'turn.start' }], (r) => { var _a; return surgeWords(ctx, (_a = r === null || r === void 0 ? void 0 : r.out) === null || _a === void 0 ? void 0 : _a.surge); });
+                if (!secondWhy(ctx)) {
+                    say(box, `Воровские рефлексы: в первом раунде у вас ещё один ход${ts.init !== undefined ? `, на инициативе ${ts.init - 10}` : ', на инициативе − 10'}. Когда до него дойдёт очередь, нажмите «Второй ход».`);
+                    go('Второй ход', [{ t: 'turn.start', second: true }], undefined, 'go go-2');
+                }
             }
             if (ts.init === undefined)
                 go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), 'go go-2');
@@ -3188,11 +3196,13 @@ export function spellSheet(ctx, x, mode = {}) {
             if (fl)
                 flow.append(el('p', 'drawer-foot', fl));
             castButtons(ctx, flow, rec, sp, (r, cmd) => {
-                var _a, _b;
+                var _a, _b, _c;
                 const slot = (_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.slot;
                 flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${mode.held ? 'выпущено' : 'наложено'}${slot ? `, ${mode.held ? '' : 'ячейка '}${roman(slot)} круг${mode.held ? '' : 'а'}` : ''}.${rollsLine(ctx, r)}`));
                 if ((_b = r.out.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk)
                     flow.append(surgeAsk(ctx));
+                if ((_c = r.out.cast) === null || _c === void 0 ? void 0 : _c.grant)
+                    grantAtks(ctx, flow, r.out.cast.grant);
             }, undefined, mode);
         },
     });
@@ -3341,15 +3351,19 @@ export function saveWords(ctx, a, done) {
     return `${head} Провалила — ${dmg} урона${s.fail ? ` и ${s.fail}` : ''}, спаслась — ${s.half ? Math.floor(dmg / 2) : 0}.`;
 }
 function actAfter(ctx, box, a, r) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c, _d, _e;
     const def = (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
     const g = ((_d = r.out) === null || _d === void 0 ? void 0 : _d.grant) || (!((_e = ctx.hero.state) === null || _e === void 0 ? void 0 : _e.turn) && (def === null || def === void 0 ? void 0 : def.grant));
     if (!g)
         return false;
+    return grantAtks(ctx, box, g);
+}
+function grantAtks(ctx, box, g) {
+    var _a, _b, _c, _d, _e;
     const fit = attackList(ctx).filter((x) => held(ctx, x) && x.kind !== 'spell' && grantOk(g.only, x));
     if (!fit.length)
         return false;
-    const n = (_k = (_j = (_h = (_g = (_f = ctx.hero.state) === null || _f === void 0 ? void 0 : _f.turn) === null || _g === void 0 ? void 0 : _g.used) === null || _h === void 0 ? void 0 : _h.grant) === null || _j === void 0 ? void 0 : _j.n) !== null && _k !== void 0 ? _k : g.n;
+    const n = (_e = (_d = (_c = (_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.used) === null || _c === void 0 ? void 0 : _c.grant) === null || _d === void 0 ? void 0 : _d.n) !== null && _e !== void 0 ? _e : g.n;
     box.append(el('p', 'drawer-foot', n > 1 ? `Оплачено атак: ${n}. Выберите, чем бить:` : 'Атака оплачена. Выберите, чем бить:'));
     const list = el('div', 'tk-list act-atks');
     for (const x of fit)

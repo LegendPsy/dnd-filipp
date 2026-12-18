@@ -183,7 +183,7 @@ export const circleOfWildfire = {
     {
       // Хиты упали до 0 и вы не умерли сразу, дух в 120 футах: хиты духа — 0, вы получаете половину своего максимума и встаёте.
       id: 'blazing-revival', n: 'Пылающее возрождение', en: 'Blazing Revival',
-      acts: [{ id: 'blazing-revival', n: 'Пылающее возрождение', cost: 'free', when: 'zero', if: 'act:wildfire-spirit', use: { n: 1, on: 'long' }, tgt: { self: 'only' }, heal: 'hp.max / 2', note: 'дух должен быть в 120 футах; он исчезает (0 хитов); вы сразу встаёте' }],
+      acts: [{ id: 'blazing-revival', n: 'Пылающее возрождение', cost: 'free', when: 'zero', if: 'act:wildfire-spirit', use: { n: 1, on: 'long' }, tgt: { self: 'only' }, heal: 'hp.max / 2', cure: ['prone'], hook: 'blazing-revival', note: 'дух должен быть в 120 футах; он исчезает (0 хитов); вы сразу встаёте' }],
     },
   ],
 };
