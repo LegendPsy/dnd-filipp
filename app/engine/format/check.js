@@ -1248,7 +1248,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', ...DO_FIELDS];
 
 /** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
 const ON_GO = ['heal', 'cure', 'revive'];
@@ -1305,6 +1305,11 @@ function spellRec(r, s, ctx) {
   for (const w of s.where || []) oneOf(r, path + '.where', w, ['fight', 'talk', 'road'], 'где показывать');
   doPart(r, path, s, ctx);
   if (s.on !== undefined) onMeRec(r, path + '.on', s.on, ctx);
+  // заклинание-удар (Громовой клинок): накладывание само оплачивает атаку оружием, она идёт без своей цены хода
+  if (s.grant !== undefined && shape(r, path + '.grant', s.grant, ['n', 'only'], [])) {
+    if (!(isInt(s.grant.n) && s.grant.n > 0)) r.add(path + '.grant.n', 'сколько атак: целое больше 0');
+    oneOf(r, path + '.grant.only', s.grant.only, GRANT_ONLY, 'какими атаками');
+  }
   // рост с ячейкой: формула на круге заклинания должна давать книжное значение — проверяется в тестах данных
 }
 

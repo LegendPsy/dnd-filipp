@@ -165,6 +165,12 @@ export function derive(hero, rulesIn, opt = {}) {
     scanActs(o.f.table?.rows, ownerOf(o)); // строки таблицы на кости (волна): их эффекты на герое ищутся здесь
   }
   for (const x of items) if (itemOn(x)) scanActs(x.rec?.acts, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n });
+  // действия внутри эффекта наложенного заклинания (Рывок «Поспешного отступления»): их свой эффект ищется здесь
+  for (const a of st.act || []) {
+    if (a.src !== 'spell') continue;
+    const sp = rules.spells.get(a.id);
+    if (sp?.eff?.acts) scanActs(sp.eff.acts, { kind: 'spell', id: sp.id, n: sp.n });
+  }
 
   /** @type {Array<{a:any, rec:any, eff:any, owner:Owner}>} эффекты на самом герое */
   const selfEff = [];

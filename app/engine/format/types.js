@@ -355,10 +355,12 @@ export {};
  *   lists: Id[], listsOpt?: Id[],
  *   where?: Array<'fight'|'talk'|'road'>,
  *   zone?: true|'cast',
+ *   grant?: {n:number, only:string},
  *   on?: {note?: string, eff?: Effect, cond?: Array<{id: Id, dur?: Dur}>, go?: 'heal'|'cure'|'revive', keep?: true, skip?: true}
  * }} Spell
  *   zone — область с уроном каждый ход (Лунный луч, Духовные стражи): урон бросается командой zone.hit, когда существо входит
  *          или начинает ход внутри; true — при накладывании не бросается, 'cast' — бросается и при накладывании (Огненная стена)
+ *   grant — заклинание-удар (Громовой клинок, Клинок зелёного пламени): накладывание оплачивает атаку оружием, она идёт без своей цены хода
  */
 
 /**

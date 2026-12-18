@@ -123,13 +123,25 @@ export function fightEnd(c) {
  * turn.start: мой ход. Новый раунд (6 секунд): отсчёт длительностей, реакция возвращается,
  * эффекты «до начала вашего следующего хода» (Щит) кончаются, ресурсы «каждый ход» возвращаются.
  * Без боя — бой начинается сам.
- * @param {Ctx} c
+ * second — второй ход в первом раунде (Воровские рефлексы, PHB стр. 97: на инициативе − 10; не если застигнут врасплох):
+ * раунд тот же, время не идёт, ход и бонусное действие новые.
+ * @param {Ctx} c @param {any} [cmd]
  */
-export function turnStart(c) {
+export function turnStart(c, cmd = {}) {
   const st = c.st;
   if (!st.turn) fightStart(c);
   if (st.turn.me) c.no('already', 'Твой ход уже идёт. Закончи его кнопкой хода', { go: 'turn.end' });
-  st.turn = { ...st.turn, round: st.turn.round + 1, me: true, used: {} };
+  if (cmd.second) {
+    const why = secondWhy(c);
+    if (why) c.no('no-second', why);
+    st.turn = { ...st.turn, me: true, used: {}, second: true };
+    c.emit('turn', { phase: 'start', round: st.turn.round });
+    recharge(c, ['turn', 'each-turn']);
+    return;
+  }
+  // был ли первый ход застигнутым врасплох: второго хода тогда нет
+  const was = st.turn.surp ? { was: 'surp' } : {};
+  st.turn = { ...st.turn, round: st.turn.round + 1, me: true, used: {}, ...was };
   if (st.turn.surp) c.out.surp = true; // застигнут врасплох: этот ход пропускается
   c.emit('turn', { phase: 'start', round: st.turn.round });
   if (st.turn.round > 1) tick(c, 6);
@@ -152,6 +164,19 @@ export function turnStart(c) {
     c.emit('death.stable');
     c.dirty();
   }
+}
+
+/**
+ * Почему второго хода нет; пусто — можно. Только у Вора с Воровскими рефлексами, только в первом раунде после первого хода.
+ * @param {Ctx} c @returns {string}
+ */
+export function secondWhy(c) {
+  const t = c.st.turn;
+  if (!c.sheet().feats.some((/** @type {any} */ f) => f.id === 'thiefs-reflexes')) return 'Второй ход в первом раунде даёт умение Вора «Воровские рефлексы» (17 уровень)';
+  if (!t || t.round !== 1 || t.me) return 'Второй ход — только в первом раунде боя, после вашего первого хода';
+  if (t.second) return 'Второй ход в этом бою уже был';
+  if (t.was === 'surp') return 'Вас застали врасплох: второго хода в этом бою нет';
+  return '';
 }
 
 /** turn.end: ход окончен, ожидание. Реакция не возвращается до своего хода. @param {Ctx} c */

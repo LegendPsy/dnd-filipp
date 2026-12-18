@@ -10,6 +10,7 @@ import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare } from '../../core/offers.js';
 import { apply } from '../../core/apply.js';
+import { secondWhy as secondWhyCore } from '../../core/time.js';
 import { surgeAsk, surgeWords } from '../surge.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -355,6 +356,11 @@ function clsChip(ctx, a) {
 
 // ——— ход, справка, отмена ———
 
+/** Почему второго хода Вора нет (ядро решает; пусто — можно). @param {any} ctx */
+function secondWhy(ctx) {
+  return secondWhyCore(/** @type {any} */ ({ st: ctx.hero.state || {}, sheet: () => ctx.sheet }));
+}
+
 /** Что потрачено в ходу и что ещё можно. @param {any} ctx */
 function turnState(ctx) {
   const t = ctx.hero.state?.turn;
@@ -598,6 +604,11 @@ function turnSheet(ctx, note, after) {
       } else {
         say(box, 'Ходят другие. Реакцией можно ответить на чужое действие: например, Щитом, когда по вам попали. Когда очередь дойдёт до вас, нажмите «Мой ход».');
         go('Мой ход', [{ t: 'turn.start' }], (r) => surgeWords(ctx, r?.out?.surge));
+        // Воровские рефлексы: в первом раунде второй ход на инициативе − 10
+        if (!secondWhy(ctx)) {
+          say(box, `Воровские рефлексы: в первом раунде у вас ещё один ход${ts.init !== undefined ? `, на инициативе ${ts.init - 10}` : ', на инициативе − 10'}. Когда до него дойдёт очередь, нажмите «Второй ход».`);
+          go('Второй ход', [{ t: 'turn.start', second: true }], undefined, 'go go-2');
+        }
       }
       if (ts.init === undefined) go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), 'go go-2');
       box.append(el('p', 'drawer-foot', 'Бой закончился — ещё раз нажмите «Бой» внизу.'));
@@ -3207,6 +3218,8 @@ export function spellSheet(ctx, x, mode = {}) {
         const slot = r.out.cast?.slot;
         flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${mode.held ? 'выпущено' : 'наложено'}${slot ? `, ${mode.held ? '' : 'ячейка '}${roman(slot)} круг${mode.held ? '' : 'а'}` : ''}.${rollsLine(ctx, r)}`));
         if (r.out.cast?.surgeAsk) flow.append(surgeAsk(ctx));
+        // заклинание-удар (Громовой клинок, Клинок зелёного пламени): атака оружием входит в накладывание — сразу кнопками
+        if (r.out.cast?.grant) grantAtks(ctx, flow, r.out.cast.grant);
       }, undefined, mode);
     },
   });
@@ -3369,6 +3382,14 @@ function actAfter(ctx, box, a, r) {
   const def = ctx.rules.acts?.get?.(a.id)?.a;
   const g = r.out?.grant || (!ctx.hero.state?.turn && def?.grant);
   if (!g) return false;
+  return grantAtks(ctx, box, g);
+}
+
+/**
+ * Атаки, уже оплаченные умением или заклинанием-ударом (Громовой клинок), — кнопками: чем бить.
+ * @param {any} ctx @param {HTMLElement} box @param {{n:number, only:string}} g @returns {boolean} показаны ли атаки
+ */
+function grantAtks(ctx, box, g) {
   const fit = attackList(ctx).filter((x) => held(ctx, x) && x.kind !== 'spell' && grantOk(g.only, x));
   if (!fit.length) return false;
   const n = ctx.hero.state?.turn?.used?.grant?.n ?? g.n;

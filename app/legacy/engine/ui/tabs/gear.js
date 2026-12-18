@@ -62,6 +62,8 @@ export function placesOf(ctx, it) {
                 return ['ring1', 'ring2'];
             if (WORN.has(rec.id))
                 return ['worn'];
+            if (rec.magic && rec.cat === 'wondrous')
+                return ['worn', 'main', 'off'];
             return ['main', 'off'];
     }
 }

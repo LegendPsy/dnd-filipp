@@ -93,9 +93,15 @@ test('Умения «хиты упали до 0» работают без соз
   assert.equal(h.state.hp.cur, 0);
   // обычное умение без сознания нельзя
   assert.equal(play(h, { t: 'use', act: 'wild-shape' }).no?.code, 'zero');
+  assert.ok((h.state.sum || []).length, 'дух дикого огня рядом');
+  h = { ...h, state: { ...h.state, cond: [...(h.state.cond || []), { id: 'prone' }] } };
   const r = play(h, { t: 'use', act: 'blazing-revival' });
   assert.equal(r.no, undefined);
   assert.equal(r.hero.state.hp.cur, Math.floor(derive(h, rules).hp.max / 2));
+  // сразу встаёте, а дух отдаёт себя: эффект кончился, призванного нет
+  assert.ok(!(r.hero.state.cond || []).some((/** @type {any} */ x) => x.id === 'prone'), 'не сбит с ног');
+  assert.ok(!(r.hero.state.act || []).some((/** @type {any} */ x) => x.id === 'wildfire-spirit'));
+  assert.equal((r.hero.state.sum || []).length, 0);
 });
 
 test('Отказ «сейчас не подходит» говорит по-человечески: имя эффекта, а не служебное слово', () => {

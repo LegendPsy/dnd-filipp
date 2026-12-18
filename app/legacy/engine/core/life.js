@@ -579,9 +579,11 @@ export function concDrop(c) {
         c.no('none', 'Концентрации сейчас нет');
     breakConc(c, 'drop');
 }
-export function endOn(c, trigger) {
+export function endOn(c, trigger, keep) {
     var _a;
     for (const a of [...(c.st.act || [])]) {
+        if (keep && a.id === keep && a.src === 'spell')
+            continue;
         const rec = actRec(c.rules, a);
         const end = (_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.end;
         const list = Array.isArray(end) ? end : end ? [end] : [];
