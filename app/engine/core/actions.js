@@ -271,6 +271,11 @@ export const HOOK_RUN = {
       const r = c.sheet().res.portent;
       if (!r) c.no('none', 'У героя нет знамений');
       if (a.id === 'portent-roll') return;
+      // заменить уже брошенный к20 из журнала (кнопка под броском): бросок должен быть к20
+      if (a.id === 'portent' && opts.roll !== undefined) {
+        const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll);
+        if (!e || e.nat === undefined || !e.dice.length) c.no('none', 'Такого броска к20 в журнале нет');
+      }
       if (a.id === 'portent-self' && (c.st.act || []).some((/** @type {any} */ x) => x.id === 'portent-self')) c.no('once', 'Знамение уже ждёт вашего броска. Сначала бросьте или отмените его');
       const have = c.st.dice?.portent || [];
       if (!have.length) c.no('empty', 'Знамений нет: они появятся после продолжительного отдыха', { go: 'rest.long' });
@@ -294,6 +299,19 @@ export const HOOK_RUN = {
         have.splice(have.indexOf(opts.v), 1);
         st.dice = { ...st.dice, portent: have };
         c.out.v = opts.v;
+        if (a.id === 'portent' && opts.roll !== undefined) {
+          // число знамения встаёт вместо к20 (было — в was); преимущество и помеха уже не важны
+          const log = c.h.log || [];
+          const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
+          e.dice = [{ d: 20, v: opts.v, was: e.nat }];
+          e.adv = 0;
+          e.fate = true;
+          e.re = (e.re || 0) + 1;
+          d20Total(e);
+          c.emitRoll(e, true);
+          c.h.log = [...log];
+          c.out.roll = e.id;
+        }
         // своё знамение: число ждёт следующего своего к20 (эффект «до броска» уже добавлен)
         if (a.id === 'portent-self') st.act = (st.act || []).map((/** @type {any} */ x) => (x.id === 'portent-self' ? { ...x, opts: { ...(x.opts || {}), v: opts.v } } : x));
       }

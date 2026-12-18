@@ -144,6 +144,33 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
     if (rr) b.append(resPipsEl(rid, rr));
     box.append(b);
   }
+  portentOffer(ctx, box, roll);
+}
+
+/**
+ * Знамение школы Прорицания под броском: каждое число, что осталось после долгого отдыха, — своя кнопка «Заменить Знамением».
+ * Число встаёт вместо к20 этого броска (было — запоминается) и уходит из запаса.
+ * @param {any} ctx @param {HTMLElement} box @param {string} roll
+ */
+function portentOffer(ctx, box, roll) {
+  const nums = ctx.hero.state?.dice?.portent || [];
+  const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+  if (!nums.length || !e || e.nat === undefined || !(ctx.sheet.acts || []).some((/** @type {any} */ a) => a.id === 'portent')) return;
+  const row = el('div', 'rr-portent');
+  row.append(el('span', 'rr-portent-h', 'Заменить Знамением'));
+  for (const v of [...new Set(nums)]) {
+    const b = btn('cond-b rr-go rr-num', () => {
+      const r = ctx.play({ t: 'use', act: 'portent', opts: { v, roll } });
+      if (r.no) { row.replaceWith(el('p', 'roll-no', r.no.n)); return; }
+      const now = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+      ctx.redraw();
+      row.replaceWith(el('p', 'gr-note', `Знамение: к20 стал ${v}. Итог ${now?.total ?? ''}.`));
+    });
+    b.textContent = String(v);
+    b.setAttribute('aria-label', `Заменить Знамением: к20 станет ${v}`);
+    row.append(b);
+  }
+  box.append(row);
 }
 
 /** «к4», «+3» — что прибавит умение. @param {any} f */
