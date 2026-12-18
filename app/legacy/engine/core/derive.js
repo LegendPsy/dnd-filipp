@@ -1107,12 +1107,18 @@ export function derive(hero, rulesIn, opt = {}) {
         immune: Object.keys(D.TAGS).filter((t) => flag(`immune.${t}`)),
         ignoreRes: DMG.filter((t) => flag(`ignore.res.${t}`)),
         from: {},
+        src: {},
     };
     for (const pre of ['res', 'imm', 'vuln']) {
         for (const t of ((defense)[pre])) {
-            const names = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))]
-                .map((e) => { var _a, _b; return ((_a = e.src) === null || _a === void 0 ? void 0 : _a.n) || ((_b = e.src) === null || _b === void 0 ? void 0 : _b.id); }).filter(Boolean);
+            const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))];
+            const names = es.map((e) => { var _a, _b; return ((_a = e.src) === null || _a === void 0 ? void 0 : _a.n) || ((_b = e.src) === null || _b === void 0 ? void 0 : _b.id); }).filter(Boolean);
             defense.from[`${pre}.${t}`] = [...new Set(names)];
+            const srcs = new Map();
+            for (const e of es)
+                if (e.src && (e.src.n || e.src.id))
+                    srcs.set(e.src.n || e.src.id, e.src);
+            defense.src[`${pre}.${t}`] = [...srcs.values()];
         }
     }
     const no = {};

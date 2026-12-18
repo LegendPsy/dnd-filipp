@@ -10,6 +10,7 @@ import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { tabIcon } from './magic-tabs.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
+import { srcRef, hasDesc, onName } from './desc.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 export const LAYOUTS = [
     { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид своим разделом. Ленты внизу у всех героев одинаковые.' },
@@ -220,9 +221,20 @@ function poolCard(ctx, p) {
     }
     return card;
 }
+function srcName(ctx, src) {
+    const ref = srcRef(ctx, src);
+    if (!ref || !hasDesc(ctx, ref))
+        return document.createTextNode((src === null || src === void 0 ? void 0 : src.n) || '');
+    const w = el('span', 'desc-link src-link', src.n || '');
+    w.setAttribute('role', 'button');
+    w.tabIndex = 0;
+    w.dataset.desc = ref;
+    return w;
+}
 function actRow(ctx, a, from) {
     var _a, _b, _c, _d, _e;
-    const b = btn('mg-act', () => openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (box) => say(box, a.note || '') }));
+    const b = btn('mg-act', (e) => { if (onName(e))
+        return; openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (box) => say(box, a.note || '') }); });
     b.dataset.act = a.id;
     const c = costSign(a.cost);
     b.append(c || el('i', 'cost cost-free'));
@@ -231,7 +243,9 @@ function actRow(ctx, a, from) {
     t.append(el('b', '', item && a.spell ? (((_b = ctx.rules.spells.get(a.spell)) === null || _b === void 0 ? void 0 : _b.n) || actLabel(a)) : actLabel(a)));
     if (from && item) {
         const it = spendsSelf(a) ? (((_c = ctx.hero.bag) === null || _c === void 0 ? void 0 : _c.items) || []).find((x) => x.uid === (a.item || a.src.uid)) : undefined;
-        t.append(el('small', '', it ? `${a.src.n} · ${(_d = it.n) !== null && _d !== void 0 ? _d : 1}` : a.src.n));
+        const sm = el('small', '');
+        sm.append(srcName(ctx, a.src), it ? ` · ${(_d = it.n) !== null && _d !== void 0 ? _d : 1}` : '');
+        t.append(sm);
     }
     b.append(t);
     const r = (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[a.res || a.id];

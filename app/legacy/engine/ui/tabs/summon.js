@@ -4,6 +4,7 @@ import { resPipsEl } from '../res.js';
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
+import { descLink, srcRef } from '../desc.js';
 import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, vals } from './parts.js';
 import { dice } from './bag.js';
@@ -657,7 +658,7 @@ function condPart(ctx, box, x) {
     box.append(wrap, out);
 }
 function infoPart(ctx, box, x) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const s = x.s;
     const facts = el('dl', 'tk-facts');
     const fact = (k, v) => { if (v)
@@ -669,6 +670,12 @@ function infoPart(ctx, box, x) {
     } };
     fact('Существо', s.made ? `${SIZES[(s.size)] || ''} ${ctx.rules.spells.has(s.via) ? 'создание заклинания' : 'создание умения'}`.trim()
         : [SIZES[(s.size)], (CREATURE_TYPES[(s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
+    const viaN = ((_a = ctx.rules.spells.get(s.via)) === null || _a === void 0 ? void 0 : _a.n) || ((_b = ctx.sheet.acts.find((a) => a.id === s.via)) === null || _b === void 0 ? void 0 : _b.n) || ((_d = (_c = ctx.rules.acts.get(s.via)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n);
+    if (viaN) {
+        const dd = el('dd', '');
+        dd.append(descLink(ctx, viaN, srcRef(ctx, { kind: ctx.rules.spells.has(s.via) ? 'spell' : 'act', id: s.via }), 'src-link'));
+        facts.append(el('dt', '', 'Призван'), dd);
+    }
     if (s.ctrl)
         fact('Власть', `ещё ${leftWord(s.ctrl)}; чтобы продлить, наложите заклинание снова до конца срока`);
     if (s.wild)
@@ -686,7 +693,7 @@ function infoPart(ctx, box, x) {
     const ab = el('div', 'sm-abs');
     for (const [k, n] of [['str', 'Сил'], ['dex', 'Лов'], ['con', 'Тел'], ['int', 'Инт'], ['wis', 'Мдр'], ['cha', 'Хар']]) {
         const c = el('div', 'sm-ab');
-        c.append(el('span', 'sm-ab-n', n), el('b', '', `${(_b = (_a = s.scores) === null || _a === void 0 ? void 0 : _a[k]) !== null && _b !== void 0 ? _b : '—'}`), el('small', '', `спас ${signed((_d = (_c = s.saves) === null || _c === void 0 ? void 0 : _c[k]) !== null && _d !== void 0 ? _d : 0)}`));
+        c.append(el('span', 'sm-ab-n', n), el('b', '', `${(_f = (_e = s.scores) === null || _e === void 0 ? void 0 : _e[k]) !== null && _f !== void 0 ? _f : '—'}`), el('small', '', `спас ${signed((_h = (_g = s.saves) === null || _g === void 0 ? void 0 : _g[k]) !== null && _h !== void 0 ? _h : 0)}`));
         ab.append(c);
     }
     box.append(ab);

@@ -9,6 +9,7 @@ import { resPipsEl } from '../res.js';
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
+import { descLink, srcRef } from '../desc.js';
 import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, vals } from './parts.js';
 import { dice } from './bag.js';
@@ -703,6 +704,13 @@ function infoPart(ctx, box, x) {
   const factList = (k, v) => { if (v.length) { const dd = el('dd', ''); dd.append(vals('', v)); facts.append(el('dt', '', k), dd); } };
   fact('Существо', s.made ? `${SIZES[/** @type {keyof typeof SIZES} */ (s.size)] || ''} ${ctx.rules.spells.has(s.via) ? 'создание заклинания' : 'создание умения'}`.trim()
     : [SIZES[/** @type {keyof typeof SIZES} */ (s.size)], (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
+  // чем призван: нажимается, описание заклинания или умения (Алексей 2026-12-18: источник всегда можно почитать)
+  const viaN = ctx.rules.spells.get(s.via)?.n || ctx.sheet.acts.find((/** @type {any} */ a) => a.id === s.via)?.n || ctx.rules.acts.get(s.via)?.a?.n;
+  if (viaN) {
+    const dd = el('dd', '');
+    dd.append(descLink(ctx, viaN, srcRef(ctx, { kind: ctx.rules.spells.has(s.via) ? 'spell' : 'act', id: s.via }), 'src-link'));
+    facts.append(el('dt', '', 'Призван'), dd);
+  }
   if (s.ctrl) fact('Власть', `ещё ${leftWord(s.ctrl)}; чтобы продлить, наложите заклинание снова до конца срока`);
   if (s.wild) fact('Власть', 'кончилась: он больше не слушается, но остаётся');
   fact('Класс доспеха', `${s.ac}${s.acNote ? ` (${s.acNote})` : ''}`);

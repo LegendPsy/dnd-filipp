@@ -15,7 +15,7 @@ import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
 import { resLook } from '../res.js';
 import { Report } from '../../format/check.js';
-import { nameNode, onName } from '../desc.js';
+import { nameNode, onName, fromLine } from '../desc.js';
 export function mountCharacter(pane, ctx) {
     var _a;
     const s = ctx.sheet;
@@ -110,13 +110,14 @@ export function pipsOf(r) {
     return pips;
 }
 function quietCard(ctx) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const s = ctx.sheet;
     const box = el('section', 'ch-card ch-quiet');
     box.append(el('h2', 'ch-h', 'Без броска'));
     const list = el('div', 'ch-qgrid');
-    const add = (n, v, title, text, dmg) => {
-        const b = btn('ch-q', () => ctx.drawer.show({ title, sub: v, body: (x) => say(x, text) }));
+    const add = (n, v, title, text, dmg, srcs) => {
+        const b = btn('ch-q', () => ctx.drawer.show({ title, sub: v, body: (x) => { say(x, text); const f = fromLine(ctx, srcs || []); if (f)
+                x.append(f); } }));
         const val = el('b', 'ch-q-v', v);
         b.append(el('span', 'ch-q-n', n), el('i', 'ab-dot'), val);
         if (dmg)
@@ -134,12 +135,11 @@ function quietCard(ctx) {
     }
     for (const d of ((_a = s.defense) === null || _a === void 0 ? void 0 : _a.res) || []) {
         const n = DAMAGE[d] || d;
-        const from = (((_b = s.defense.from) === null || _b === void 0 ? void 0 : _b['res.' + d]) || []).join(', ');
-        add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, `Урон этого вида по вам уменьшается вдвое.${from ? `\nОткуда: ${from}.` : ''}`, d);
+        add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, 'Урон этого вида по вам уменьшается вдвое.', d, (_b = s.defense.src) === null || _b === void 0 ? void 0 : _b['res.' + d]);
     }
     for (const d of ((_c = s.defense) === null || _c === void 0 ? void 0 : _c.imm) || []) {
         const n = DAMAGE[d] || d;
-        add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d);
+        add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d, (_d = s.defense.src) === null || _d === void 0 ? void 0 : _d['imm.' + d]);
     }
     box.append(list);
     return box;
