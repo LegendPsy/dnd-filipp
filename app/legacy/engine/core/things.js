@@ -413,6 +413,34 @@ export function whoAbout(c, cmd) {
         delete c.h.who.about;
     c.emit('who.about', { k: cmd.k });
 }
+const PORTRAIT_MAX = 400000;
+export function whoSet(c, cmd) {
+    const who = { ...c.h.who };
+    if (cmd.name === undefined && cmd.portrait === undefined)
+        c.no('bad', 'Напиши новое имя или выбери картинку');
+    if (cmd.name !== undefined) {
+        const n = String(cmd.name).trim();
+        if (!n)
+            c.no('empty', 'Напиши имя героя');
+        if (n.length > 60)
+            c.no('long', `Сократи имя до 60 знаков: сейчас ${n.length}`);
+        who.name = n;
+    }
+    if (cmd.portrait !== undefined) {
+        const p = String(cmd.portrait);
+        if (!p)
+            delete who.portrait;
+        else {
+            if (!/^data:image\/(webp|png|jpeg);base64,/.test(p))
+                c.no('bad', 'Выбери картинку с телефона');
+            if (p.length > PORTRAIT_MAX)
+                c.no('long', 'Картинка слишком большая: выбери другую');
+            who.portrait = p;
+        }
+    }
+    c.h.who = who;
+    c.emit('who.set', { name: cmd.name !== undefined, portrait: cmd.portrait !== undefined });
+}
 export function modeSet(c, cmd) {
     var _a, _b, _c, _d, _e;
     const w = walkHero(c.h, c.rules, new Report());

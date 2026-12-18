@@ -139,3 +139,56 @@ export function rollGold(f, src = cryptoSource) {
   });
   return { dice, gp };
 }
+
+/** Средний урон кости «1d8» / «2d6». @param {string|undefined} d */
+const avgDice = (d) => {
+  const m = /^(\d+)d(\d+)/.exec(d || '');
+  return m ? (+m[1] * (+m[2] + 1)) / 2 : 0;
+};
+
+/**
+ * Стартовое оружие сразу в руке (проверка 2026-12-18: «Булава: не в руках» у нового жреца).
+ * Основная рука: оружие, которым класс владеет, рукопашное раньше дальнобойного, с большим уроном; со щитом — не двуручное.
+ * Двуручное держат обеими руками. Без щита и при лёгком оружии в основной руке второе лёгкое рукопашное идёт во вторую руку
+ * (как бой двумя оружиями), кроме заклинателей с 1 уровня: им вторая рука нужна для жестов. Из стопки (два ручных топора) в руку берётся одна штука, остальные остаются в сумке.
+ * Меняет items на месте.
+ * @param {any[]} items вещи нового героя (uid g1, g2, …) @param {any} rules собранные правила @param {any} cls класс
+ */
+export function handsFor(items, rules, cls) {
+  const profs = cls?.prof?.weapons || [];
+  const shield = items.some((x) => x.eq === 'shield');
+  /** @param {any} it */
+  const recOf = (it) => (it.id ? rules.items.get(it.id) : null);
+  /** @param {any} w */
+  const can = (w) => profs.includes(w.weapon.cat) || profs.includes(w.id);
+  const weapons = items.map((it) => ({ it, rec: recOf(it) })).filter((x) => x.rec?.cat === 'weapon' && x.rec.weapon && x.it.eq === undefined);
+  /** @param {any} x */
+  const score = (x) => (can(x.rec) ? 1000 : 0) + (x.rec.weapon.range === 'melee' ? 100 : 0) + avgDice(x.rec.weapon.d);
+  const two = (/** @type {any} */ x) => (x.rec.weapon.props || []).includes('two-handed');
+  const pool = weapons.filter((x) => !(shield && two(x))).sort((a, b) => score(b) - score(a));
+  const main = pool[0];
+  if (!main) return items;
+  /** Взять одну штуку из стопки в руку. @param {any} it @param {string} slot */
+  const take = (it, slot) => {
+    if ((it.n ?? 1) > 1) {
+      const rest = { ...structuredClone(it), uid: `g${items.length + 1}` };
+      rest.n = it.n - 1;
+      if (rest.n === 1) delete rest.n;
+      delete it.n;
+      items.splice(items.indexOf(it) + 1, 0, rest);
+    }
+    it.eq = slot;
+  };
+  take(main.it, two(main) ? 'both' : 'main');
+  const light = (/** @type {any} */ x) => (x.rec.weapon.props || []).includes('light') && x.rec.weapon.range === 'melee';
+  // заклинателю с 1 уровня вторая рука нужна свободной (жесты заклинаний): ему второе оружие не берём
+  const castsNow = !!cls?.cast && (cls.cast.from ?? 1) <= 1;
+  if (!shield && !castsNow && !two(main) && light(main) && can(main.rec)) {
+    // вторая лёгкая: другая строка или остаток той же стопки
+    const off = items.map((it) => ({ it, rec: recOf(it) }))
+      .filter((x) => x.it.eq === undefined && x.rec?.cat === 'weapon' && x.rec.weapon && light(x) && can(x.rec))
+      .sort((a, b) => avgDice(b.rec.weapon.d) - avgDice(a.rec.weapon.d))[0];
+    if (off) take(off.it, 'off');
+  }
+  return items;
+}

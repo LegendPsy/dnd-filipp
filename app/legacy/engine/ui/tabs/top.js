@@ -6,6 +6,7 @@ import { undoBtn, hpSheet } from './fight.js';
 import { formNow } from '../form.js';
 import { acSheet } from './ac.js';
 import { gearIcon } from '../magic.js';
+import { whoEditSheet } from '../who-edit.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
@@ -125,9 +126,11 @@ export function settingsSheet(ctx) {
     ctx.drawer.show({
         title: 'Настройки',
         body: (box) => {
+            const who = btn('menu-go set-who', () => whoEditSheet(ctx));
+            who.textContent = 'Имя и портрет';
             const out = btn('menu-go set-home', () => ctx.home());
             out.textContent = 'Выйти в начальное меню';
-            box.append(out);
+            box.append(who, out);
         },
     });
 }
@@ -138,7 +141,7 @@ function topHelp(ctx) {
             say(box, 'Шапка одинаковая на каждой вкладке.');
             say(box, 'Сердце с полосой — ваши хиты. Нажмите на сердце или на полосу, чтобы записать урон, лечение или временные хиты. Лист сам проверит концентрацию и спасброски от смерти.');
             say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
-            say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там выход в начальное меню.');
+            say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там можно поменять имя и портрет и выйти в начальное меню.');
             say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
             say(box, `Имя открывает «Уровень»: там растёт герой (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}).`);
         },

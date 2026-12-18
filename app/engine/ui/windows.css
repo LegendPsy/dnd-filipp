@@ -664,3 +664,12 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-pick-it { border-style: solid; }
 .ft-pick-it.is-on { opacity: .55; }
 .ft-pick-m { flex: none; font-size: 11px; color: var(--c-ink-soft); }
+
+/* «Имя и портрет» (Настройки): поле имени, портрет слева, кнопки справа */
+.we-input { width: 100%; min-height: 48px; font: 500 17px/1.2 var(--f-text); }
+.we-row { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
+.we-pic { width: 96px; height: 96px; flex: none; margin: 0; border: var(--frame-strong); border-radius: 6px; overflow: hidden; }
+.we-pic .ch-mono { margin: 0; font-size: 44px; }
+.we-btns { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.we-btns .go { width: 100%; min-height: 44px; }
+.we-btns .go.go-soft { background: none; }

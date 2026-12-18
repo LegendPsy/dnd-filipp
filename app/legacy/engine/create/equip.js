@@ -121,3 +121,44 @@ export function rollGold(f, src = cryptoSource) {
     });
     return { dice, gp };
 }
+const avgDice = (d) => {
+    const m = /^(\d+)d(\d+)/.exec(d || '');
+    return m ? (+m[1] * (+m[2] + 1)) / 2 : 0;
+};
+export function handsFor(items, rules, cls) {
+    var _a, _b;
+    const profs = ((_a = cls === null || cls === void 0 ? void 0 : cls.prof) === null || _a === void 0 ? void 0 : _a.weapons) || [];
+    const shield = items.some((x) => x.eq === 'shield');
+    const recOf = (it) => (it.id ? rules.items.get(it.id) : null);
+    const can = (w) => profs.includes(w.weapon.cat) || profs.includes(w.id);
+    const weapons = items.map((it) => ({ it, rec: recOf(it) })).filter((x) => { var _a; return ((_a = x.rec) === null || _a === void 0 ? void 0 : _a.cat) === 'weapon' && x.rec.weapon && x.it.eq === undefined; });
+    const score = (x) => (can(x.rec) ? 1000 : 0) + (x.rec.weapon.range === 'melee' ? 100 : 0) + avgDice(x.rec.weapon.d);
+    const two = (x) => (x.rec.weapon.props || []).includes('two-handed');
+    const pool = weapons.filter((x) => !(shield && two(x))).sort((a, b) => score(b) - score(a));
+    const main = pool[0];
+    if (!main)
+        return items;
+    const take = (it, slot) => {
+        var _a;
+        if (((_a = it.n) !== null && _a !== void 0 ? _a : 1) > 1) {
+            const rest = { ...structuredClone(it), uid: `g${items.length + 1}` };
+            rest.n = it.n - 1;
+            if (rest.n === 1)
+                delete rest.n;
+            delete it.n;
+            items.splice(items.indexOf(it) + 1, 0, rest);
+        }
+        it.eq = slot;
+    };
+    take(main.it, two(main) ? 'both' : 'main');
+    const light = (x) => (x.rec.weapon.props || []).includes('light') && x.rec.weapon.range === 'melee';
+    const castsNow = !!(cls === null || cls === void 0 ? void 0 : cls.cast) && ((_b = cls.cast.from) !== null && _b !== void 0 ? _b : 1) <= 1;
+    if (!shield && !castsNow && !two(main) && light(main) && can(main.rec)) {
+        const off = items.map((it) => ({ it, rec: recOf(it) }))
+            .filter((x) => { var _a; return x.it.eq === undefined && ((_a = x.rec) === null || _a === void 0 ? void 0 : _a.cat) === 'weapon' && x.rec.weapon && light(x) && can(x.rec); })
+            .sort((a, b) => avgDice(b.rec.weapon.d) - avgDice(a.rec.weapon.d))[0];
+        if (off)
+            take(off.it, 'off');
+    }
+    return items;
+}

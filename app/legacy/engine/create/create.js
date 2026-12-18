@@ -8,7 +8,9 @@ import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
 import { campaignOf, campAllows } from './campaign.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
-import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice } from './equip.js';
+import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
+import { prepPlan } from './prep.js';
+const GEAR_PREF = ['longsword', 'warhammer', 'rapier', 'mace', 'spear', 'handaxe', 'shortsword', 'quarterstaff', 'light-crossbow'];
 class Sink {
     constructor() {
         this.errs = [];
@@ -305,7 +307,7 @@ export function creator(bundle, opt = {}) {
         };
     };
     const questions = (dr) => {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e;
         const qs = [];
         const push = (q) => qs.push({ done: q.value !== undefined && q.value !== null && q.value !== '', ...q });
         const cls = dr.cls ? rules.classes.get(dr.cls) : null;
@@ -399,6 +401,22 @@ export function creator(bundle, opt = {}) {
             });
         }
         qs.push(...picksOf('magic'));
+        for (const p of prepPlans(dr)) {
+            const n = Math.min(p.max, p.options.length);
+            if (n < 1)
+                continue;
+            const v = asList((_e = dr.prep) === null || _e === void 0 ? void 0 : _e[p.cls]);
+            push({
+                id: `prep:${p.cls}`, step: 'magic', kind: 'pick', title: 'Заклинания на первый день', n, value: v.length ? v : undefined,
+                rec: prepAdvice(p, n), need: true, done: v.length === n,
+                options: p.options.map((o) => ({ id: o.id, n: o.n, lvl: o.lvl, ok: true })),
+                todo: v.length === n ? undefined : n - v.length === 1 ? 'Выбери ещё одно заклинание.' : `Выбери ещё ${n - v.length}.`,
+                about: [
+                    `${p.n} каждое утро выбирает, какие заклинания готовы на день; утром после долгого отдыха выбор можно поменять.`,
+                    p.always.length ? `Всегда готовы и в счёт не идут: ${p.always.map((s) => s.n).join(', ')}.` : '',
+                ].filter(Boolean).join(' '),
+            });
+        }
         if (cls) {
             push({
                 id: 'gear-mode', step: 'gear', kind: 'gear-mode', title: 'Снаряжение', n: 1, value: dr.gear.mode, rec: 'kit', need: true,
@@ -413,7 +431,7 @@ export function creator(bundle, opt = {}) {
                         const v = dr.gear.pick[g.id];
                         push({
                             id: g.id, step: 'gear', kind: g.kind === 'or' ? 'gear-or' : 'gear-any', title: g.kind === 'or' ? 'Что из этого' : 'Какую вещь', n: 1,
-                            value: v, rec: (_f = (_e = g.options[0]) === null || _e === void 0 ? void 0 : _e.id) !== null && _f !== void 0 ? _f : null, need: true, options: g.options.map((o) => ({ ...o, ok: true })),
+                            value: v, rec: gearRec(g), need: true, options: g.options.map((o) => ({ ...o, ok: true })),
                             todo: g.options.length ? undefined : 'Таких вещей пока нет в правилах приложения.',
                         });
                     }
@@ -428,21 +446,43 @@ export function creator(bundle, opt = {}) {
         }
         push({ id: 'name', step: 'name', kind: 'text', title: 'Имя', n: 1, value: dr.name, rec: null, need: true, options: [] });
         push({ id: 'portrait', step: 'name', kind: 'portrait', title: 'Портрет', n: 1, value: dr.portrait, rec: null, need: false, options: [] });
-        push({
-            id: 'vibe', step: 'name', kind: 'yesno', title: 'Вибрация на ударах и бросках', n: 1, value: dr.vibe, rec: true, need: true,
-            options: [{ id: 'yes', n: 'Да', ok: true }, { id: 'no', n: 'Нет', ok: true }],
-        });
         for (const q of qs)
             if (!q.done && !q.todo && q.need)
                 q.todo = q.n > 1 && q.kind !== 'scores' ? `Выбери ${q.n}.` : 'Выбери ответ.';
         return qs;
+    };
+    const gearRec = (g) => {
+        var _a;
+        const ids = g.options.map((o) => o.id);
+        if (g.kind !== 'or')
+            for (const w of GEAR_PREF)
+                if (ids.includes(w))
+                    return w;
+        return (_a = ids[0]) !== null && _a !== void 0 ? _a : null;
+    };
+    const prepPlans = (dr) => {
+        if (!dr.cls)
+            return [];
+        try {
+            return prepPlan(heroOf(dr), rules);
+        }
+        catch (_a) {
+            return [];
+        }
+    };
+    const prepAdvice = (p, n) => {
+        var _a;
+        const ids = p.options.map((o) => o.id);
+        const want = (((_a = quick[p.cls]) === null || _a === void 0 ? void 0 : _a.prep) || []).filter((x) => ids.includes(x));
+        const rest = ids.filter((x) => !want.includes(x));
+        return [...want, ...rest].slice(0, n);
     };
     const start = (o = {}) => {
         var _a;
         return ({
             v: 1, books: o.books || 'all', house: o.house || {}, camp: o.camp && ((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.has(o.camp)) ? o.camp : null,
             cls: null, sub: null, race: null, rsub: null, bg: null, gen: null, base: null, rolls: null,
-            picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, vibe: null,
+            picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, prep: {},
         });
     };
     const hiddenPick = (dr, d, id) => {
@@ -513,6 +553,20 @@ export function creator(bundle, opt = {}) {
         for (const k of Object.keys(dr.gear.pick))
             if (!live.has(k))
                 delete dr.gear.pick[k];
+        if (dr.prep && Object.keys(dr.prep).length) {
+            const plans = prepPlans(dr);
+            const keep = {};
+            for (const [k, list] of Object.entries(dr.prep)) {
+                const p = plans.find((x) => x.cls === k);
+                if (!p)
+                    continue;
+                const ok = new Set(p.options.map((o) => o.id));
+                const v = asList(list).filter((x) => ok.has(x)).slice(0, p.max);
+                if (v.length)
+                    keep[k] = v;
+            }
+            dr.prep = keep;
+        }
         return dr;
     };
     const featChoice = (dr, id) => {
@@ -599,9 +653,7 @@ export function creator(bundle, opt = {}) {
             case 'portrait':
                 dr.portrait = none ? null : String(value);
                 break;
-            case 'vibe':
-                dr.vibe = none ? null : value === true || value === 'yes';
-                break;
+            case 'vibe': break;
             case 'gold': throw new Error('золото не выбирают, его бросают: roll(d, "gold")');
             default:
                 if (id.startsWith('plus:') && featChoice(dr, id.slice(5))) {
@@ -632,6 +684,19 @@ export function creator(bundle, opt = {}) {
                     for (const k of Object.keys(dr.gear.pick))
                         if (k.startsWith(id + '.'))
                             delete dr.gear.pick[k];
+                }
+                else if (id.startsWith('prep:')) {
+                    const cls = id.slice(5);
+                    const p = prepPlans(dr).find((x) => x.cls === cls);
+                    if (!p)
+                        throw new Error(`вопроса «${id}» сейчас нет`);
+                    const ok = new Set(p.options.map((o) => o.id));
+                    const list = [...new Set(asList(value))].filter((x) => ok.has(x)).slice(0, p.max);
+                    dr.prep = { ...(dr.prep || {}) };
+                    if (none || !list.length)
+                        delete dr.prep[cls];
+                    else
+                        dr.prep[cls] = list;
                 }
                 else if (id === 'dup-skill') {
                     if (none)
@@ -687,7 +752,7 @@ export function creator(bundle, opt = {}) {
         return { steps, next, ready: !next };
     };
     const finish = (dr) => {
-        var _a, _b;
+        var _a, _b, _c;
         const st = status(dr);
         if (!st.ready) {
             const qs = questions(dr).filter((q) => q.need && !q.done);
@@ -718,14 +783,28 @@ export function creator(bundle, opt = {}) {
             for (const [k, v] of Object.entries(parseMoney(bg === null || bg === void 0 ? void 0 : bg.gold)))
                 money[k] = (money[k] || 0) + v;
         }
+        handsFor(items, rules, cls);
         hero.bag = { items, money };
-        hero.prefs = { vibe: !!dr.vibe };
         const sheet = derive(hero, rules);
         hero.state = { hp: { cur: sheet.hp.max, temp: 0 } };
+        const prep = {};
+        for (const p of prepPlans(dr)) {
+            const ok = new Set(p.options.map((o) => o.id));
+            const v = asList((_c = dr.prep) === null || _c === void 0 ? void 0 : _c[p.cls]).filter((x) => ok.has(x)).slice(0, p.max);
+            if (v.length)
+                prep[p.cls] = v;
+        }
+        if (Object.keys(prep).length)
+            hero.state.prep = prep;
         return { hero, problems: checkHero(hero, rules) };
     };
-    const preview = (dr) => {
+    const preview = (dr, o = {}) => {
         try {
+            if (o.full) {
+                const f = finish(dr);
+                if (f.hero)
+                    return derive(f.hero, rules);
+            }
             return derive(heroOf(dr), rules);
         }
         catch (_a) {

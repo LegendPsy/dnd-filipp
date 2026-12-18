@@ -77,6 +77,7 @@ export const ANSWER = {
     cost: { how: 'number' },
     insp: { how: 'number' },
     'who.about': { how: 'number' },
+    'who.set': { how: 'number' },
     house: { how: 'number' },
     'book.copy': { how: 'number' },
     'foe.add': { how: 'number' },

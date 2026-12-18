@@ -34,6 +34,7 @@
 .mk-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .mk-sub-n { font: 500 16px/1.25 var(--f-text); color: var(--c-accent); }
 .mk-count { font: 500 14px/1.2 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
+.mk-about { margin: 4px 0 0; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
 
 /* ── середина ── */
 .mk-body {
