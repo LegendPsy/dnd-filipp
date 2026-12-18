@@ -5,7 +5,7 @@ import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
-import { icon } from '../icons.js';
+import { icon, lineIcon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
 import { askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './fight.js';
@@ -14,15 +14,14 @@ import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { descLink } from '../desc.js';
 const GROUPS = [
-    { id: 'on', n: 'На себе и в руках' },
-    { id: 'comp', n: 'Компоненты заклинаний' },
-    { id: 'weapon', n: 'Оружие и боеприпасы' },
-    { id: 'armor', n: 'Доспехи' },
-    { id: 'magic', n: 'Магия' },
-    { id: 'treasure', n: 'Сокровища' },
-    { id: 'tool', n: 'Инструменты' },
-    { id: 'gear', n: 'Снаряжение' },
+    { id: 'use', n: 'Расходное', c: 'Расходное' },
+    { id: 'magic', n: 'Волшебное', c: 'Волшебное' },
+    { id: 'arms', n: 'Оружие и доспехи', c: 'Оружие' },
+    { id: 'treasure', n: 'Ценности и находки', c: 'Ценности' },
+    { id: 'other', n: 'Прочее', c: 'Прочее' },
 ];
+const SHELF_FROM = 8;
+const VIEW = { hero: '', shelf: 'all', q: '' };
 export const SLOT_WORDS = {
     armor: 'надет', shield: 'в руке', main: 'в основной руке', off: 'во второй руке', both: 'в обеих руках',
     head: 'на голове', neck: 'на шее', cloak: 'на плечах', belt: 'на поясе', hands: 'на руках', feet: 'на ногах',
@@ -68,24 +67,148 @@ export function mountBag(pane, ctx) {
     var _a;
     const box = el('div', 'bag');
     pane.append(box);
+    if (VIEW.hero !== ctx.hero.id)
+        Object.assign(VIEW, { hero: ctx.hero.id, shelf: 'all', q: '' });
     const top = el('div', 'bg-top');
     const sums = el('div', 'row bg-sums');
     const add = btn('bg-add', () => addSheet(ctx));
     add.append(el('span', 'bg-add-plus', '+'), el('span', 'bg-add-t', 'Положить находку'));
-    sums.append(moneyTile(ctx), add);
-    top.append(el('h2', 'bg-plaque', 'Предметы'), sums, loadTile(ctx));
+    const purse = el('div', 'bg-purse-card');
+    purse.append(moneyTile(ctx), loadTile(ctx));
+    sums.append(purse, add);
+    top.append(sums);
     const need = compNeeds(ctx);
-    if (need.length)
+    if (need.some((x) => !x.have))
         top.append(compTile(ctx, need));
+    const many = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).length >= SHELF_FROM;
+    const hand = handRow(ctx, many);
+    if (hand)
+        top.append(hand);
     box.append(top);
     const list = el('section', 'bg-list');
-    const head = el('div', 'bg-lhead');
-    const count = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).length;
-    head.append(el('h2', 'bg-title', `В сумке · ${count} ${plural(count, 'вещь', 'вещи', 'вещей')}`));
     const scroll = el('div', 'bg-scroll');
+    if (many)
+        list.append(shelfBar(ctx, scroll));
+    else
+        Object.assign(VIEW, { shelf: 'all', q: '' });
     fillList(ctx, scroll);
-    list.append(head, scroll);
+    list.append(scroll);
     box.append(list);
+}
+function shelfBar(ctx, scroll) {
+    var _a;
+    const bar = el('div', 'bg-shelves');
+    const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
+    const refill = () => { scroll.replaceChildren(); scroll.scrollTop = 0; fillList(ctx, scroll); };
+    const look = el('label', 'bg-look');
+    look.append(lineIcon('act-search', 'bg-look-ic'));
+    const inp = (el('input', 'bg-q'));
+    inp.type = 'search';
+    inp.placeholder = 'Найти';
+    inp.setAttribute('aria-label', 'Найти в сумке');
+    inp.value = VIEW.q;
+    inp.addEventListener('input', () => { VIEW.q = inp.value; bar.classList.toggle('has-q', !!VIEW.q.trim()); refill(); });
+    look.append(inp);
+    bar.append(look);
+    bar.classList.toggle('has-q', !!VIEW.q.trim());
+    const counts = new Map(GROUPS.map((g) => [g.id, 0]));
+    for (const it of items)
+        counts.set(shelfOf(ctx, it), (counts.get(shelfOf(ctx, it)) || 0) + 1);
+    const chips = [];
+    for (const g of [{ id: 'all', n: 'Все', c: 'Все' }, ...GROUPS]) {
+        const n = g.id === 'all' ? items.length : counts.get(g.id) || 0;
+        if (!n)
+            continue;
+        const b = btn('bg-shelf', () => {
+            VIEW.shelf = g.id;
+            for (const c of chips) {
+                c.classList.toggle('is-on', c === b);
+                c.setAttribute('aria-pressed', String(c === b));
+            }
+            refill();
+        });
+        b.dataset.shelf = g.id;
+        b.classList.toggle('is-on', VIEW.shelf === g.id);
+        b.setAttribute('aria-pressed', String(VIEW.shelf === g.id));
+        b.append(el('span', 'bg-shelf-n', g.c), el('b', 'bg-shelf-q', num(n)));
+        b.setAttribute('aria-label', `${g.n}: ${n}`);
+        chips.push(b);
+        bar.append(b);
+    }
+    return bar;
+}
+const HAND = 4;
+function handRow(ctx, many) {
+    var _a, _b, _c, _d;
+    const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
+    const mine = (((_b = ctx.hero.prefs) === null || _b === void 0 ? void 0 : _b.pins) || []).filter((p) => p.k === 'item')
+        .map((p) => items.find((x) => x.uid === p.id)).filter(Boolean);
+    if (!mine.length) {
+        if (!many)
+            return null;
+        const b = btn('bg-hand-add is-empty', () => handSheet(ctx));
+        b.append(el('span', 'bg-hand-star', '☆'), el('span', '', 'Закрепить вещи под рукой'));
+        return b;
+    }
+    const row = el('div', 'bg-hand');
+    row.setAttribute('aria-label', 'Под рукой');
+    for (const it of mine.slice(0, HAND)) {
+        const rec = recOf(ctx, it);
+        const b = btn('bg-hand-t', () => itemSheet(ctx, it.uid));
+        b.dataset.uid = it.uid;
+        b.append(el('i', 'bg-ic it-' + iconOf(it, rec)), el('span', 'bg-hand-n', rowName(ctx, it)));
+        const ch = (_c = ctx.sheet.charges) === null || _c === void 0 ? void 0 : _c[it.uid];
+        if (((_d = it.n) !== null && _d !== void 0 ? _d : 1) > 1)
+            b.append(el('b', 'bg-hand-q', num(it.n)));
+        else if (ch === null || ch === void 0 ? void 0 : ch.max)
+            b.append(el('b', 'bg-hand-q', `${ch.left}/${ch.max}`));
+        row.append(b);
+    }
+    if (mine.length < HAND) {
+        const more = btn('bg-hand-add', () => handSheet(ctx));
+        more.setAttribute('aria-label', 'Закрепить вещь под рукой');
+        more.append(el('span', 'bg-hand-star', '+'));
+        row.append(more);
+    }
+    return row;
+}
+function handSheet(ctx) {
+    ctx.drawer.show({
+        title: 'Под рукой',
+        sub: 'закреплённые вещи',
+        body: (box) => {
+            var _a, _b;
+            const pins = ((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || [];
+            say(box, `Нажмите на вещь, чтобы она стояла сверху в «Предметах» и в строке «Любимое» на «Персонаже» и в «Бою». Здесь видно ${HAND}, всего любимых бывает до 6. Нажмите ещё раз, чтобы убрать.`);
+            const out = el('p', 'ft-note');
+            const items = ((_b = ctx.hero.bag) === null || _b === void 0 ? void 0 : _b.items) || [];
+            for (const g of GROUPS) {
+                const mine = items.filter((it) => shelfOf(ctx, it) === g.id).sort((a, b) => COLLATOR.compare(rowName(ctx, a), rowName(ctx, b)));
+                if (!mine.length)
+                    continue;
+                box.append(el('h3', 'ft-h3', g.n));
+                const wrap = el('div', 'ft-types bg-hand-pick');
+                for (const it of mine) {
+                    const on = pins.some((p) => p.k === 'item' && p.id === it.uid);
+                    const b = btn('ft-chip', () => {
+                        const r = ctx.play({ t: 'pin', k: 'item', id: it.uid, on: !on });
+                        if (r.no) {
+                            out.textContent = r.no.n;
+                            return;
+                        }
+                        ctx.redraw();
+                        handSheet(ctx);
+                    });
+                    b.dataset.uid = it.uid;
+                    b.classList.toggle('is-on', on);
+                    b.textContent = rowName(ctx, it);
+                    wrap.append(b);
+                }
+                box.append(wrap);
+            }
+            box.append(out);
+        },
+    });
 }
 export const recOf = (ctx, it) => (it.id !== undefined ? ctx.rules.items.get(it.id) : undefined);
 export const nameOf = (ctx, it) => {
@@ -113,24 +236,22 @@ function weightOf(ctx, it) {
 export function carried(ctx) {
     return loadOf(ctx.hero, ctx.rules).lb;
 }
-function groupOf(ctx, it) {
-    var _a;
-    if (it.eq !== undefined)
-        return 'on';
-    if (it.comp !== undefined)
-        return 'comp';
-    const cat = (_a = recOf(ctx, it)) === null || _a === void 0 ? void 0 : _a.cat;
-    if (cat === 'weapon' || cat === 'ammo')
-        return 'weapon';
-    if (cat === 'armor' || cat === 'shield')
-        return 'armor';
-    if (['focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous'].includes(cat))
+function shelfOf(ctx, it) {
+    if (it.hid)
+        return 'treasure';
+    const rec = recOf(ctx, it);
+    const cat = rec === null || rec === void 0 ? void 0 : rec.cat;
+    if (cat === 'potion' || cat === 'scroll' || cat === 'ammo')
+        return 'use';
+    if (cat === 'weapon' || cat === 'armor' || cat === 'shield')
+        return 'arms';
+    if (['ring', 'wand', 'rod', 'staff', 'wondrous'].includes(cat))
         return 'magic';
     if (['gem', 'art', 'trade', 'trinket'].includes(cat))
         return 'treasure';
-    if (cat === 'tool')
-        return 'tool';
-    return 'gear';
+    if (((rec === null || rec === void 0 ? void 0 : rec.acts) || []).some((a) => (a.pay || []).some((p) => p.item)))
+        return 'use';
+    return 'other';
 }
 const inCopper = (money) => Object.entries(money || {}).reduce((s, [k, v]) => s + v * ((COINS)[k] || 0), 0);
 function moneyTile(ctx) {
@@ -139,16 +260,16 @@ function moneyTile(ctx) {
     const b = btn('bg-sum bg-money', () => moneySheet(ctx));
     b.setAttribute('aria-label', 'Деньги');
     b.append(el('i', 'bg-purse'));
-    for (const [k, n] of [['gp', 'Золото'], ['sp', 'Серебро'], ['cp', 'Медь']]) {
+    const NAMES = ({ gp: 'Золото', pp: 'Платина', ep: 'Электрум', sp: 'Серебро', cp: 'Медь' });
+    for (const k of ['gp', 'pp', 'ep', 'sp', 'cp']) {
+        if (k !== 'gp' && !money[k])
+            continue;
         const c = el('span', 'bg-cn bg-cn-' + k);
         const t = el('span', 'bg-cn-t');
-        t.append(el('small', '', n), el('b', '', num(money[k] || 0)));
+        t.append(el('small', '', NAMES[k]), el('b', '', num(money[k] || 0)));
         c.append(el('i', 'bg-cn-ic'), t);
         b.append(c);
     }
-    const rest = ['pp', 'ep'].filter((k) => money[k]).map((k) => coins(money[k], k));
-    if (rest.length)
-        b.append(el('span', 'bg-sum-h', rest.join(', ')));
     return b;
 }
 function moneySheet(ctx) {
@@ -271,7 +392,7 @@ function compTile(ctx, need) {
     b.classList.toggle('is-missing', got < need.length);
     b.append(icon('points', 'bg-comp-ic'));
     const t = el('span', 'bg-comp-t');
-    t.append(el('span', 'bg-comp-n', 'Компоненты заклинаний'), el('span', 'bg-comp-v', got === need.length ? `все ${need.length} в сумке` : `в сумке ${got} из ${need.length}: нажмите, чтобы положить`));
+    t.append(el('span', 'bg-comp-n', 'Компоненты заклинаний'), el('span', 'bg-comp-v', got === need.length ? `все ${need.length} в сумке` : `в сумке ${got} из ${need.length}, положить`));
     b.append(t);
     return b;
 }
@@ -323,6 +444,11 @@ function compSheet(ctx) {
     });
     show();
 }
+function matches(ctx, it, q) {
+    const rec = recOf(ctx, it);
+    const hay = normFind([rowName(ctx, it), tagOf(ctx, it, rec), it.hid ? '' : (rec === null || rec === void 0 ? void 0 : rec.en) || ''].join(' '));
+    return normFind(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+}
 function fillList(ctx, scroll) {
     var _a;
     const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
@@ -330,8 +456,11 @@ function fillList(ctx, scroll) {
         scroll.append(el('p', 'bg-empty', 'Сумка пуста. Нажмите «Положить находку».'));
         return;
     }
+    const q = VIEW.q.trim();
+    const flat = VIEW.shelf !== 'all' || !!q;
     const byUid = new Set(items.map((x) => x.uid));
-    const top = items.filter((it) => it.in === undefined || !byUid.has(it.in));
+    const top = flat ? items : items.filter((it) => it.in === undefined || !byUid.has(it.in));
+    const order = (a, b) => (a.eq === undefined ? 1 : 0) - (b.eq === undefined ? 1 : 0) || COLLATOR.compare(rowName(ctx, a), rowName(ctx, b));
     const put = (sec, it, depth) => {
         const row = itemRow(ctx, it);
         if (depth) {
@@ -339,42 +468,65 @@ function fillList(ctx, scroll) {
             row.style.setProperty('--in-depth', String(Math.min(depth, 3)));
         }
         sec.append(row);
-        for (const x of items)
-            if (x.in === it.uid && x !== it)
-                put(sec, x, depth + 1);
+        if (flat)
+            return;
+        for (const x of items.filter((x) => x.in === it.uid && x !== it).sort(order))
+            put(sec, x, depth + 1);
     };
+    let shown = 0;
     for (const g of GROUPS) {
-        const mine = top.filter((it) => groupOf(ctx, it) === g.id);
+        if (!q && VIEW.shelf !== 'all' && VIEW.shelf !== g.id)
+            continue;
+        const mine = top.filter((it) => shelfOf(ctx, it) === g.id && (!q || matches(ctx, it, q))).sort(order);
         if (!mine.length)
             continue;
+        shown += mine.length;
         const sec = el('div', 'bg-group');
         sec.dataset.group = g.id;
-        sec.append(el('h3', 'bg-gname', g.n));
+        const h = el('h3', 'bg-gname', g.n);
+        h.append(el('small', 'bg-gname-q', num(mine.length)));
+        sec.append(h);
         for (const it of mine)
             put(sec, it, 0);
         scroll.append(sec);
     }
+    if (!shown)
+        scroll.append(el('p', 'bg-empty', q ? `В сумке нет «${q}». Если вещь новая, нажмите «Положить находку».` : 'Здесь пусто.'));
+}
+function rowName(ctx, it) {
+    const rec = recOf(ctx, it);
+    if (!it.hid && (rec === null || rec === void 0 ? void 0 : rec.cat) === 'scroll' && it.sp !== undefined) {
+        const sp = ctx.rules.spells.get(it.sp);
+        if (sp)
+            return `Свиток: ${sp.n}`;
+    }
+    return nameOf(ctx, it);
 }
 function itemRow(ctx, it) {
-    var _a;
+    var _a, _b;
     const rec = recOf(ctx, it);
     const b = btn('bg-it', () => itemSheet(ctx, it.uid));
     b.dataset.uid = it.uid;
     b.append(el('i', 'bg-ic it-' + iconOf(it, rec)));
     const t = el('span', 'bg-it-t');
-    t.append(el('span', 'bg-it-n', nameOf(ctx, it)));
+    t.append(el('span', 'bg-it-n', rowName(ctx, it)));
     const tag = tagOf(ctx, it, rec);
     if (tag)
         t.append(el('span', 'bg-it-h', tag));
+    if (it.eq !== undefined)
+        b.classList.add('is-on');
     b.append(t);
     const side = el('span', 'bg-it-side');
-    side.append(el('b', 'bg-it-q', num((_a = it.n) !== null && _a !== void 0 ? _a : 1)));
+    const ch = !it.hid ? (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[it.uid] : undefined;
+    if (ch === null || ch === void 0 ? void 0 : ch.max)
+        side.append(resPipsEl(`${it.uid}-charges`, ch));
+    const n = (_b = it.n) !== null && _b !== void 0 ? _b : 1;
+    if (n > 1 || it.hid)
+        side.append(el('b', 'bg-it-q', num(n)));
     if (it.hid)
         b.classList.add('is-hid');
-    const w = weightOf(ctx, it);
-    if (w)
-        side.append(el('small', 'bg-it-w', pounds(w)));
-    b.append(side);
+    if (side.children.length)
+        b.append(side);
     return b;
 }
 function iconOf(it, rec) {
@@ -390,11 +542,13 @@ function iconOf(it, rec) {
     return (k)[rec.cat] || 'pack';
 }
 function tagOf(ctx, it, rec) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     if (it.hid)
         return it.mg === true ? 'волшебная, не изучено' : it.mg === false ? 'не волшебная, не изучено' : 'не изучено';
     if (it.eq !== undefined)
-        return SLOT_WORDS[it.eq] || 'надето';
+        return [SLOT_WORDS[it.eq] || 'надето', it.att ? 'настроено' : ''].filter(Boolean).join(' · ');
+    if (it.att)
+        return 'настроено';
     if (it.comp !== undefined)
         return `для «${(_b = (_a = ctx.rules.spells.get(it.comp)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : it.comp}»`;
     if (rec === null || rec === void 0 ? void 0 : rec.box) {
@@ -408,6 +562,11 @@ function tagOf(ctx, it, rec) {
         if (box)
             return `в «${nameOf(ctx, box)}»`;
     }
+    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'scroll' && it.sp !== undefined)
+        return ((_d = /\(([^)]+)\)/.exec(rec.n)) === null || _d === void 0 ? void 0 : _d[1]) || 'свиток заклинания';
+    const heal = (_e = ((rec === null || rec === void 0 ? void 0 : rec.acts) || []).find((a) => a.heal && (a.pay || []).some((p) => p.item))) === null || _e === void 0 ? void 0 : _e.heal;
+    if (heal)
+        return `лечит ${dice(heal)} хитов`;
     if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'pack')
         return `${rec.contains.length} ${plural(rec.contains.length, 'вещь', 'вещи', 'вещей')} внутри: нажмите, чтобы разобрать`;
     if (rec === null || rec === void 0 ? void 0 : rec.weapon)
@@ -670,7 +829,7 @@ export function itemSheet(ctx, uid) {
             title: nameOf(ctx, it),
             sub: [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
             body: (box) => {
-                var _a, _b;
+                var _a, _b, _c;
                 if (it.found)
                     say(box, `Нашли как «${it.found}».`);
                 box.append(facts(ctx, it, rec));
@@ -733,6 +892,21 @@ export function itemSheet(ctx, uid) {
                     off.textContent = 'Снять и убрать в сумку';
                     box.append(off);
                 }
+                if (!it.hid) {
+                    const on = (((_b = ctx.hero.prefs) === null || _b === void 0 ? void 0 : _b.pins) || []).some((p) => p.k === 'item' && p.id === uid);
+                    const pin = btn('go go-soft bg-pin', () => {
+                        const r = ctx.play({ t: 'pin', k: 'item', id: uid, on: !on });
+                        if (r.no) {
+                            out.textContent = r.no.n;
+                            return;
+                        }
+                        ctx.redraw();
+                        show();
+                    });
+                    pin.classList.toggle('is-on', on);
+                    pin.textContent = on ? '★ Под рукой: убрать' : '☆ Закрепить под рукой';
+                    box.append(pin);
+                }
                 boxBlock(ctx, box, it, rec, show, out);
                 if (!it.hid)
                     curseBlock(ctx, box, it, rec, show, out);
@@ -758,7 +932,7 @@ export function itemSheet(ctx, uid) {
                     ctx.redraw();
                     ctx.drawer.hide();
                 });
-                drop.textContent = ((_b = it.n) !== null && _b !== void 0 ? _b : 1) > 1 ? 'Выбросить все' : 'Выбросить';
+                drop.textContent = ((_c = it.n) !== null && _c !== void 0 ? _c : 1) > 1 ? 'Выбросить все' : 'Выбросить';
                 box.append(drop, out);
             },
         });

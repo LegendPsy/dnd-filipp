@@ -32,7 +32,7 @@ const tab = q.get('tab') || undefined;
 // ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
 // drake, echo — Наездник на дрейке и Рыцарь эха; wiz20 — тестовый волшебник 20 уровня (samples/); иначе тестовый чародей
 const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO, wiz20: WIZ20 });
-const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker });
+const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker, hoard });
 const hero = HEROES[q.get('hero') || ''] || MORE[q.get('hero') || '']?.() || FIXTURE.hero;
 
 /** Плут-дуэлянт 13 уровня (броски в умениях, 2026-12-14): «Щегольство» — Убеждение против Проницательности, «Элегантный манёвр». */
@@ -169,3 +169,11 @@ const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'v
 // правая шторка: ?right=party — старая «Партия» (стенд); раскладка «Умений и магии» — шестерёнкой в шторке
 mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive'), right: q.get('right') || 'magic' });
 document.documentElement.dataset.ready = '1';
+
+/** Большая сумка (тред «Предметы», 2026-12-18): волшебник 20 уровня с 37 вещами, под рукой два зелья, свиток и болты. */
+function hoard() {
+  const h = /** @type {any} */ (structuredClone(WIZ20));
+  h.id = 'stand-hoard';
+  h.prefs = { ...(h.prefs || {}), pins: [{ k: 'item', id: 'z19' }, { k: 'item', id: 'z20' }, { k: 'item', id: 'z29' }, { k: 'item', id: 'z31' }] };
+  return h;
+}

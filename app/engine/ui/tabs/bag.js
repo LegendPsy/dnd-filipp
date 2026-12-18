@@ -10,7 +10,7 @@ import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
-import { icon } from '../icons.js';
+import { icon, lineIcon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
 import { askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './fight.js';
@@ -19,17 +19,23 @@ import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { descLink } from '../desc.js';
 
-/** Группы списка: что на себе, потом по смыслу. */
+/**
+ * Полки (вариант А «Полки с фильтром», 2026-12-18): вещь лежит на полке своего вида, надетое — там же, с золотой точкой.
+ * Когда вещей много, сверху вкладки полок с числом вещей и лупа: одним нажатием остаётся нужное.
+ */
 const GROUPS = [
-  { id: 'on', n: 'На себе и в руках' },
-  { id: 'comp', n: 'Компоненты заклинаний' },
-  { id: 'weapon', n: 'Оружие и боеприпасы' },
-  { id: 'armor', n: 'Доспехи' },
-  { id: 'magic', n: 'Магия' },
-  { id: 'treasure', n: 'Сокровища' },
-  { id: 'tool', n: 'Инструменты' },
-  { id: 'gear', n: 'Снаряжение' },
+  { id: 'use', n: 'Расходное', c: 'Расходное' },
+  { id: 'magic', n: 'Волшебное', c: 'Волшебное' },
+  { id: 'arms', n: 'Оружие и доспехи', c: 'Оружие' },
+  { id: 'treasure', n: 'Ценности и находки', c: 'Ценности' },
+  { id: 'other', n: 'Прочее', c: 'Прочее' },
 ];
+
+/** С какого числа вещей появляются вкладки полок и лупа: пока вещей мало, хватает списка. */
+const SHELF_FROM = 8;
+
+/** Что выбрано на вкладке (полка, поиск); держится, пока открыт тот же герой. */
+const VIEW = { hero: '', shelf: 'all', q: '' };
 
 /** Где вещь на герое — словами. @type {Record<string,string>} */
 export const SLOT_WORDS = {
@@ -93,26 +99,150 @@ export const FOCUS_WORDS = {
 export function mountBag(pane, ctx) {
   const box = el('div', 'bag');
   pane.append(box);
+  if (VIEW.hero !== ctx.hero.id) Object.assign(VIEW, { hero: ctx.hero.id, shelf: 'all', q: '' });
 
-  // образец 6-предметы-итог: табличка, кошелёк с монетами и «Положить находку», ниже груз тонкой строкой
+  // сверху одна строка: кошелёк с грузом под ним и «Положить находку»; компоненты — только когда чего-то нет
   const top = el('div', 'bg-top');
   const sums = el('div', 'row bg-sums');
   const add = btn('bg-add', () => addSheet(ctx));
   add.append(el('span', 'bg-add-plus', '+'), el('span', 'bg-add-t', 'Положить находку'));
-  sums.append(moneyTile(ctx), add);
-  top.append(el('h2', 'bg-plaque', 'Предметы'), sums, loadTile(ctx));
+  const purse = el('div', 'bg-purse-card');
+  purse.append(moneyTile(ctx), loadTile(ctx));
+  sums.append(purse, add);
+  top.append(sums);
   const need = compNeeds(ctx);
-  if (need.length) top.append(compTile(ctx, need));
+  if (need.some((x) => !x.have)) top.append(compTile(ctx, need));
+  const many = (ctx.hero.bag?.items || []).length >= SHELF_FROM;
+  const hand = handRow(ctx, many);
+  if (hand) top.append(hand);
   box.append(top);
 
   const list = el('section', 'bg-list');
-  const head = el('div', 'bg-lhead');
-  const count = (ctx.hero.bag?.items || []).length;
-  head.append(el('h2', 'bg-title', `В сумке · ${count} ${plural(count, 'вещь', 'вещи', 'вещей')}`));
   const scroll = el('div', 'bg-scroll');
+  if (many) list.append(shelfBar(ctx, scroll));
+  else Object.assign(VIEW, { shelf: 'all', q: '' });
   fillList(ctx, scroll);
-  list.append(head, scroll);
+  list.append(scroll);
   box.append(list);
+}
+
+/** Поиск (всегда на виду) и вкладки полок с числом вещей. Поиск ищет по всей сумке, какая бы полка ни была выбрана. @param {any} ctx @param {HTMLElement} scroll */
+function shelfBar(ctx, scroll) {
+  const bar = el('div', 'bg-shelves');
+  const items = ctx.hero.bag?.items || [];
+  const refill = () => { scroll.replaceChildren(); scroll.scrollTop = 0; fillList(ctx, scroll); };
+  const look = el('label', 'bg-look');
+  look.append(lineIcon('act-search', 'bg-look-ic'));
+  const inp = /** @type {HTMLInputElement} */ (el('input', 'bg-q'));
+  inp.type = 'search';
+  inp.placeholder = 'Найти';
+  inp.setAttribute('aria-label', 'Найти в сумке');
+  inp.value = VIEW.q;
+  inp.addEventListener('input', () => { VIEW.q = inp.value; bar.classList.toggle('has-q', !!VIEW.q.trim()); refill(); });
+  look.append(inp);
+  bar.append(look);
+  // пока что-то ищется, ищется по всей сумке: выбранная полка не подсвечена
+  bar.classList.toggle('has-q', !!VIEW.q.trim());
+  const counts = new Map(GROUPS.map((g) => [g.id, 0]));
+  for (const it of items) counts.set(shelfOf(ctx, it), (counts.get(shelfOf(ctx, it)) || 0) + 1);
+  /** @type {HTMLElement[]} */
+  const chips = [];
+  for (const g of [{ id: 'all', n: 'Все', c: 'Все' }, ...GROUPS]) {
+    const n = g.id === 'all' ? items.length : counts.get(g.id) || 0;
+    if (!n) continue;
+    const b = btn('bg-shelf', () => {
+      VIEW.shelf = g.id;
+      for (const c of chips) { c.classList.toggle('is-on', c === b); c.setAttribute('aria-pressed', String(c === b)); }
+      refill();
+    });
+    b.dataset.shelf = g.id;
+    b.classList.toggle('is-on', VIEW.shelf === g.id);
+    b.setAttribute('aria-pressed', String(VIEW.shelf === g.id));
+    // на вкладке коротко («Оружие»), заголовок полки в списке целиком («Оружие и доспехи»)
+    b.append(el('span', 'bg-shelf-n', g.c), el('b', 'bg-shelf-q', num(n)));
+    b.setAttribute('aria-label', `${g.n}: ${n}`);
+    chips.push(b);
+    bar.append(b);
+  }
+  return bar;
+}
+
+/** Сколько вещей стоит «Под рукой» одной строкой. */
+const HAND = 4;
+
+/**
+ * «Под рукой» (Алексей 2026-12-18: полки, поиск и закреплённое вместе): закреплённые вещи плитками над полками.
+ * Это те же любимые, что в строке «Любимое» на «Персонаже» и в «Бою» (prefs.pins, вид item): закрепил зелье здесь —
+ * оно и в бою под рукой. Пусто — одна тонкая кнопка, если вещей много; мало вещей — ничего.
+ * @param {any} ctx @param {boolean} many
+ */
+function handRow(ctx, many) {
+  /** @type {any[]} */
+  const items = ctx.hero.bag?.items || [];
+  const mine = (ctx.hero.prefs?.pins || []).filter((/** @type {any} */ p) => p.k === 'item')
+    .map((/** @type {any} */ p) => items.find((x) => x.uid === p.id)).filter(Boolean);
+  if (!mine.length) {
+    if (!many) return null;
+    const b = btn('bg-hand-add is-empty', () => handSheet(ctx));
+    b.append(el('span', 'bg-hand-star', '☆'), el('span', '', 'Закрепить вещи под рукой'));
+    return b;
+  }
+  const row = el('div', 'bg-hand');
+  row.setAttribute('aria-label', 'Под рукой');
+  for (const it of mine.slice(0, HAND)) {
+    const rec = recOf(ctx, it);
+    const b = btn('bg-hand-t', () => itemSheet(ctx, it.uid));
+    b.dataset.uid = it.uid;
+    b.append(el('i', 'bg-ic it-' + iconOf(it, rec)), el('span', 'bg-hand-n', rowName(ctx, it)));
+    const ch = ctx.sheet.charges?.[it.uid];
+    if ((it.n ?? 1) > 1) b.append(el('b', 'bg-hand-q', num(it.n)));
+    else if (ch?.max) b.append(el('b', 'bg-hand-q', `${ch.left}/${ch.max}`));
+    row.append(b);
+  }
+  if (mine.length < HAND) {
+    const more = btn('bg-hand-add', () => handSheet(ctx));
+    more.setAttribute('aria-label', 'Закрепить вещь под рукой');
+    more.append(el('span', 'bg-hand-star', '+'));
+    row.append(more);
+  }
+  return row;
+}
+
+/** Шторка «Под рукой»: вещи сумки кнопками по полкам; нажатие закрепляет, повторное убирает. */
+function handSheet(ctx) {
+  ctx.drawer.show({
+    title: 'Под рукой',
+    sub: 'закреплённые вещи',
+    body: (/** @type {HTMLElement} */ box) => {
+      /** @type {Array<{k: string, id: string}>} */
+      const pins = ctx.hero.prefs?.pins || [];
+      say(box, `Нажмите на вещь, чтобы она стояла сверху в «Предметах» и в строке «Любимое» на «Персонаже» и в «Бою». Здесь видно ${HAND}, всего любимых бывает до 6. Нажмите ещё раз, чтобы убрать.`);
+      const out = el('p', 'ft-note');
+      /** @type {any[]} */
+      const items = ctx.hero.bag?.items || [];
+      for (const g of GROUPS) {
+        const mine = items.filter((it) => shelfOf(ctx, it) === g.id).sort((a, b) => COLLATOR.compare(rowName(ctx, a), rowName(ctx, b)));
+        if (!mine.length) continue;
+        box.append(el('h3', 'ft-h3', g.n));
+        const wrap = el('div', 'ft-types bg-hand-pick');
+        for (const it of mine) {
+          const on = pins.some((p) => p.k === 'item' && p.id === it.uid);
+          const b = btn('ft-chip', () => {
+            const r = ctx.play({ t: 'pin', k: 'item', id: it.uid, on: !on });
+            if (r.no) { out.textContent = r.no.n; return; }
+            ctx.redraw();
+            handSheet(ctx);
+          });
+          b.dataset.uid = it.uid;
+          b.classList.toggle('is-on', on);
+          b.textContent = rowName(ctx, it);
+          wrap.append(b);
+        }
+        box.append(wrap);
+      }
+      box.append(out);
+    },
+  });
 }
 
 // ——— вещи: запись правил, вес, группа ———
@@ -148,17 +278,18 @@ export function carried(ctx) {
   return loadOf(ctx.hero, ctx.rules).lb;
 }
 
-/** В какую группу списка. @param {any} ctx @param {any} it */
-function groupOf(ctx, it) {
-  if (it.eq !== undefined) return 'on';
-  if (it.comp !== undefined) return 'comp';
-  const cat = recOf(ctx, it)?.cat;
-  if (cat === 'weapon' || cat === 'ammo') return 'weapon';
-  if (cat === 'armor' || cat === 'shield') return 'armor';
-  if (['focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous'].includes(cat)) return 'magic';
+/** На какой полке вещь. Не изученная находка — в «Ценностях и находках»: что это, пока неизвестно. @param {any} ctx @param {any} it */
+function shelfOf(ctx, it) {
+  if (it.hid) return 'treasure';
+  const rec = recOf(ctx, it);
+  const cat = rec?.cat;
+  if (cat === 'potion' || cat === 'scroll' || cat === 'ammo') return 'use';
+  if (cat === 'weapon' || cat === 'armor' || cat === 'shield') return 'arms';
+  if (['ring', 'wand', 'rod', 'staff', 'wondrous'].includes(cat)) return 'magic';
   if (['gem', 'art', 'trade', 'trinket'].includes(cat)) return 'treasure';
-  if (cat === 'tool') return 'tool';
-  return 'gear';
+  // фляга алхимического огня, яд, противоядие: тратится при использовании
+  if ((rec?.acts || []).some((/** @type {any} */ a) => (a.pay || []).some((/** @type {any} */ p) => p.item))) return 'use';
+  return 'other';
 }
 
 // ——— деньги ———
@@ -166,22 +297,22 @@ function groupOf(ctx, it) {
 /** Деньги в медных. @param {Record<string, number>} money */
 const inCopper = (money) => Object.entries(money || {}).reduce((s, [k, v]) => s + v * (/** @type {any} */ (COINS)[k] || 0), 0);
 
-/** Плитка «Деньги»: золото крупно, остальные монеты строкой. */
+/** Плитка «Деньги»: монеты, которые есть (золото всегда); все пять меняются в шторке. */
 function moneyTile(ctx) {
   const money = ctx.hero.bag?.money || {};
   const b = btn('bg-sum bg-money', () => moneySheet(ctx));
   b.setAttribute('aria-label', 'Деньги');
   b.append(el('i', 'bg-purse'));
-  // золото, серебро, медь монетами; платина и электрум, если есть, строкой под ними
-  for (const [k, n] of [['gp', 'Золото'], ['sp', 'Серебро'], ['cp', 'Медь']]) {
+  const NAMES = /** @type {Record<string,string>} */ ({ gp: 'Золото', pp: 'Платина', ep: 'Электрум', sp: 'Серебро', cp: 'Медь' });
+  // золото первым (его ищут глазами), остальные — если они есть
+  for (const k of ['gp', 'pp', 'ep', 'sp', 'cp']) {
+    if (k !== 'gp' && !money[k]) continue;
     const c = el('span', 'bg-cn bg-cn-' + k);
     const t = el('span', 'bg-cn-t');
-    t.append(el('small', '', n), el('b', '', num(money[k] || 0)));
+    t.append(el('small', '', NAMES[k]), el('b', '', num(money[k] || 0)));
     c.append(el('i', 'bg-cn-ic'), t);
     b.append(c);
   }
-  const rest = ['pp', 'ep'].filter((k) => money[k]).map((k) => coins(money[k], k));
-  if (rest.length) b.append(el('span', 'bg-sum-h', rest.join(', ')));
   return b;
 }
 
@@ -312,7 +443,7 @@ function compTile(ctx, need) {
   b.append(icon('points', 'bg-comp-ic'));
   const t = el('span', 'bg-comp-t');
   t.append(el('span', 'bg-comp-n', 'Компоненты заклинаний'),
-    el('span', 'bg-comp-v', got === need.length ? `все ${need.length} в сумке` : `в сумке ${got} из ${need.length}: нажмите, чтобы положить`));
+    el('span', 'bg-comp-v', got === need.length ? `все ${need.length} в сумке` : `в сумке ${got} из ${need.length}, положить`));
   b.append(t);
   return b;
 }
@@ -361,35 +492,64 @@ function compSheet(ctx) {
 
 // ——— список ———
 
-/** Список по группам. */
+/** Подходит ли вещь под поиск: по названию, подписи и английскому имени. @param {any} ctx @param {any} it @param {string} q */
+function matches(ctx, it, q) {
+  const rec = recOf(ctx, it);
+  const hay = normFind([rowName(ctx, it), tagOf(ctx, it, rec), it.hid ? '' : rec?.en || ''].join(' '));
+  return normFind(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+}
+
+/** Список по полкам. Вкладка полки или поиск оставляют только подходящее. */
 function fillList(ctx, scroll) {
   const items = ctx.hero.bag?.items || [];
   if (!items.length) {
     scroll.append(el('p', 'bg-empty', 'Сумка пуста. Нажмите «Положить находку».'));
     return;
   }
-  // вещь во вместилище показывается под ним, со сдвигом (идея 8); вместилища, которого нет, не бывает (ядро снимает in)
+  const q = VIEW.q.trim();
+  const flat = VIEW.shelf !== 'all' || !!q;
+  // вещь во вместилище показывается под ним, со сдвигом (идея 8); при отборе — сама по себе, с подписью, где лежит
   const byUid = new Set(items.map((/** @type {any} */ x) => x.uid));
-  const top = items.filter((/** @type {any} */ it) => it.in === undefined || !byUid.has(it.in));
+  const top = flat ? items : items.filter((/** @type {any} */ it) => it.in === undefined || !byUid.has(it.in));
+  // на полке сначала надетое и что в руках, потом по названию
+  /** @param {any} a @param {any} b */
+  const order = (a, b) => (a.eq === undefined ? 1 : 0) - (b.eq === undefined ? 1 : 0) || COLLATOR.compare(rowName(ctx, a), rowName(ctx, b));
   /** @param {HTMLElement} sec @param {any} it @param {number} depth */
   const put = (sec, it, depth) => {
     const row = itemRow(ctx, it);
     if (depth) { row.classList.add('is-in'); row.style.setProperty('--in-depth', String(Math.min(depth, 3))); }
     sec.append(row);
-    for (const x of items) if (x.in === it.uid && x !== it) put(sec, x, depth + 1);
+    if (flat) return;
+    for (const x of items.filter((/** @type {any} */ x) => x.in === it.uid && x !== it).sort(order)) put(sec, x, depth + 1);
   };
+  let shown = 0;
   for (const g of GROUPS) {
-    const mine = top.filter((/** @type {any} */ it) => groupOf(ctx, it) === g.id);
+    if (!q && VIEW.shelf !== 'all' && VIEW.shelf !== g.id) continue;
+    const mine = top.filter((/** @type {any} */ it) => shelfOf(ctx, it) === g.id && (!q || matches(ctx, it, q))).sort(order);
     if (!mine.length) continue;
+    shown += mine.length;
     const sec = el('div', 'bg-group');
     sec.dataset.group = g.id;
-    sec.append(el('h3', 'bg-gname', g.n));
+    const h = el('h3', 'bg-gname', g.n);
+    h.append(el('small', 'bg-gname-q', num(mine.length)));
+    sec.append(h);
     for (const it of mine) put(sec, it, 0);
     scroll.append(sec);
   }
+  if (!shown) scroll.append(el('p', 'bg-empty', q ? `В сумке нет «${q}». Если вещь новая, нажмите «Положить находку».` : 'Здесь пусто.'));
 }
 
-/** Строка вещи: название целиком, где она или что внутри, число и вес. */
+/** Название в списке: у свитка сразу его заклинание («Свиток: Огненный шар»), круг — подписью. @param {any} ctx @param {any} it */
+function rowName(ctx, it) {
+  const rec = recOf(ctx, it);
+  if (!it.hid && rec?.cat === 'scroll' && it.sp !== undefined) {
+    const sp = ctx.rules.spells.get(it.sp);
+    if (sp) return `Свиток: ${sp.n}`;
+  }
+  return nameOf(ctx, it);
+}
+
+/** Строка вещи: значок, название целиком, подпись (где она, что даёт), сколько штук и заряды. */
 function itemRow(ctx, it) {
   const rec = recOf(ctx, it);
   const b = btn('bg-it', () => itemSheet(ctx, it.uid));
@@ -397,16 +557,19 @@ function itemRow(ctx, it) {
   // общий значок по виду вещи (один на все мечи, один на все зелья): отдельных рисунков вещей нет
   b.append(el('i', 'bg-ic it-' + iconOf(it, rec)));
   const t = el('span', 'bg-it-t');
-  t.append(el('span', 'bg-it-n', nameOf(ctx, it)));
+  t.append(el('span', 'bg-it-n', rowName(ctx, it)));
   const tag = tagOf(ctx, it, rec);
   if (tag) t.append(el('span', 'bg-it-h', tag));
+  if (it.eq !== undefined) b.classList.add('is-on');
   b.append(t);
   const side = el('span', 'bg-it-side');
-  side.append(el('b', 'bg-it-q', num(it.n ?? 1)));
+  const ch = !it.hid ? ctx.sheet.charges?.[it.uid] : undefined;
+  if (ch?.max) side.append(resPipsEl(`${it.uid}-charges`, ch));
+  // одна штука — числа нет: так сразу видно, чего много; у находки — печать «?»
+  const n = it.n ?? 1;
+  if (n > 1 || it.hid) side.append(el('b', 'bg-it-q', num(n)));
   if (it.hid) b.classList.add('is-hid');
-  const w = weightOf(ctx, it);
-  if (w) side.append(el('small', 'bg-it-w', pounds(w)));
-  b.append(side);
+  if (side.children.length) b.append(side);
   return b;
 }
 
@@ -423,7 +586,8 @@ function iconOf(it, rec) {
 /** Короткая подпись под названием. @param {any} ctx @param {any} it @param {any} rec */
 function tagOf(ctx, it, rec) {
   if (it.hid) return it.mg === true ? 'волшебная, не изучено' : it.mg === false ? 'не волшебная, не изучено' : 'не изучено';
-  if (it.eq !== undefined) return SLOT_WORDS[it.eq] || 'надето';
+  if (it.eq !== undefined) return [SLOT_WORDS[it.eq] || 'надето', it.att ? 'настроено' : ''].filter(Boolean).join(' · ');
+  if (it.att) return 'настроено';
   if (it.comp !== undefined) return `для «${ctx.rules.spells.get(it.comp)?.n ?? it.comp}»`;
   if (rec?.box) {
     const b = loadOf(ctx.hero, ctx.rules).boxes[it.uid];
@@ -434,6 +598,9 @@ function tagOf(ctx, it, rec) {
     const box = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === it.in);
     if (box) return `в «${nameOf(ctx, box)}»`;
   }
+  if (rec?.cat === 'scroll' && it.sp !== undefined) return /\(([^)]+)\)/.exec(rec.n)?.[1] || 'свиток заклинания';
+  const heal = (rec?.acts || []).find((/** @type {any} */ a) => a.heal && (a.pay || []).some((/** @type {any} */ p) => p.item))?.heal;
+  if (heal) return `лечит ${dice(heal)} хитов`;
   if (rec?.cat === 'pack') return `${rec.contains.length} ${plural(rec.contains.length, 'вещь', 'вещи', 'вещей')} внутри: нажмите, чтобы разобрать`;
   if (rec?.weapon) return `${dice(rec.weapon.d)} ${(DAMAGE[rec.weapon.t] || '').toLowerCase()}`;
   if (rec?.armor && rec.cat === 'armor') return `Класс Доспеха ${rec.armor.ac}${rec.armor.dex === true ? ' + Ловкость' : rec.armor.dex ? ' + Ловкость, не больше 2' : ''}`;
@@ -740,6 +907,19 @@ export function itemSheet(ctx, uid) {
           });
           off.textContent = 'Снять и убрать в сумку';
           box.append(off);
+        }
+
+        // под рукой: закрепить сверху «Предметов» и в «Любимом»
+        if (!it.hid) {
+          const on = (ctx.hero.prefs?.pins || []).some((/** @type {any} */ p) => p.k === 'item' && p.id === uid);
+          const pin = btn('go go-soft bg-pin', () => {
+            const r = ctx.play({ t: 'pin', k: 'item', id: uid, on: !on });
+            if (r.no) { out.textContent = r.no.n; return; }
+            ctx.redraw(); show();
+          });
+          pin.classList.toggle('is-on', on);
+          pin.textContent = on ? '★ Под рукой: убрать' : '☆ Закрепить под рукой';
+          box.append(pin);
         }
 
         boxBlock(ctx, box, it, rec, show, out);

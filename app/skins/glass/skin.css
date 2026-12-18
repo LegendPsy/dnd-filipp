@@ -192,6 +192,8 @@
 .skin-glass .bg-cn-ic { border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25), inset 0 -2px 3px rgba(0, 0, 0, .35); }
 .skin-glass .bg-cn-gp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #f6dc9a, #b98a38 75%); }
 .skin-glass .bg-cn-sp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #eef0f4, #8e95a3 75%); }
+.skin-glass .bg-cn-pp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #eef4ff, #8fa6c9 75%); }
+.skin-glass .bg-cn-ep .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #f1eccb, #a8a070 75%); }
 .skin-glass .bg-cn-cp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #f0b38c, #9a5a34 75%); }
 .skin-glass .bg-cn-t small { color: var(--c-ink-soft); }
 .skin-glass .bg-add { background: var(--card-bg); box-shadow: inset 0 0 0 1px rgba(243, 217, 164, .4); color: var(--c-accent) !important; border-radius: 12px; }
