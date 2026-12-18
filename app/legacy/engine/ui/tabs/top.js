@@ -81,7 +81,7 @@ function hpPlate(ctx, form) {
         hint.append(deathPips(s.death), ' спасбросок от смерти');
     }
     const line = el('div', 'hp-line');
-    line.append(bar, el('i', 'hp-seal'));
+    line.append(bar, hpSeal(hp));
     b.append(line);
     if (hint)
         b.append(hint);
@@ -164,10 +164,18 @@ export function beingTop(c, onHp) {
     hv.append(el('span', 'tile-l', 'Хиты'), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
     bar.append(fill, hv);
     const line = el('div', 'hp-line');
-    line.append(bar, el('i', 'hp-seal'));
+    line.append(bar, hpSeal(hp));
     b.append(line);
     const right = el('div', 'ch-right');
     right.append(b);
     top.append(pic, right);
     return top;
+}
+function hpSeal(hp) {
+    const i = el('i', 'hp-seal');
+    const f = hp.max > 0 ? Math.max(0, Math.min(1, hp.cur / hp.max)) : 1;
+    i.style.setProperty('--hp-fill', `${Math.round(f * 100)}%`);
+    if (hp.cur <= 0)
+        i.classList.add('is-empty');
+    return i;
 }
