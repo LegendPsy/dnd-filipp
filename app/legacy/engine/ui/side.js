@@ -486,6 +486,40 @@ export function mountSide(app, ctx) {
                 }
                 fire(cmd);
             };
+            const readBoost = (a, o = {}) => info.show({
+                title: a.n, sub: a.when,
+                body: (sb) => {
+                    sb.append(el('p', 'drawer-text', boostText(ctx, a)));
+                    const ref = a.spell ? 'spell:' + a.spell : 'act:' + a.id;
+                    if (hasDesc(ctx, ref)) {
+                        const t = el('span', 'mk-desc', 'Описание полностью');
+                        t.dataset.desc = ref;
+                        t.setAttribute('role', 'button');
+                        t.tabIndex = 0;
+                        const p = el('p', 'drawer-text');
+                        p.append(t);
+                        sb.append(p);
+                    }
+                    if (o.why)
+                        sb.append(el('p', 'si-foot', o.why));
+                    const row = el('div', 'si-acts');
+                    for (const v of o.nums || []) {
+                        const b = btn('si-do', () => { info.hide(); fire({ t: 'use', act: a.id, opts: { v } }); });
+                        b.textContent = `Поставить ${v}`;
+                        row.append(b);
+                    }
+                    if (o.go && o.run && !o.nums) {
+                        const run = o.run;
+                        const b = btn('si-do', () => { info.hide(); run(); });
+                        b.textContent = o.go;
+                        row.append(b);
+                    }
+                    const no = btn('si-no', () => info.hide());
+                    no.textContent = 'Закрыть';
+                    row.append(no);
+                    sb.append(row);
+                },
+            });
             const armedIds = new Map(armedRolls(ctx).map((x) => [x.id, x]));
             const group = (title, list) => {
                 var _a, _b, _c, _d, _e;
@@ -497,7 +531,7 @@ export function mountSide(app, ctx) {
                     const rr = a.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
                     const armedAct = a.now && a.kind !== 'spell' ? (((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).find((x) => x.id === a.id && x.left === 'roll') : null;
                     if (armedAct || (a.now && armedIds.has(a.id))) {
-                        const b = btn('side-act is-armed', () => fire({ t: 'act.end', id: a.id }));
+                        const b = btn('side-act is-armed', () => readBoost(a, { go: 'Отключить', run: () => fire({ t: 'act.end', id: a.id }) }));
                         b.dataset.act = a.id;
                         b.setAttribute('aria-pressed', 'true');
                         const v = (_c = armedAct === null || armedAct === void 0 ? void 0 : armedAct.opts) === null || _c === void 0 ? void 0 : _c.v;
@@ -505,33 +539,23 @@ export function mountSide(app, ctx) {
                         g.append(b);
                     }
                     else if (a.kind === 'portent') {
-                        const p = el('div', 'side-act is-nums');
+                        const p = btn('side-act is-nums', () => readBoost(a, { nums: a.nums || [] }));
                         p.dataset.act = a.id;
                         p.append(el('b', '', a.n));
                         if (!((_d = a.nums) === null || _d === void 0 ? void 0 : _d.length))
                             p.append(el('span', '', 'после долгого отдыха'));
-                        for (const v of a.nums || []) {
-                            const b = btn('side-num', () => fire({ t: 'use', act: a.id, opts: { v } }));
-                            b.textContent = String(v);
-                            b.setAttribute('aria-label', `Знамение ${v}: вместо к20 следующего броска`);
-                            p.append(b);
-                        }
+                        else
+                            p.append(el('span', 'side-nums', a.nums.join(' · ')));
                         g.append(p);
                     }
                     else if (a.now && (a.on || (a.kind === 'act' && (((_e = ctx.hero.state) === null || _e === void 0 ? void 0 : _e.act) || []).some((x) => x.id === a.id)))) {
-                        const p = el('div', 'side-act is-on');
+                        const p = btn('side-act is-on', () => readBoost(a));
                         p.dataset.act = a.id;
-                        const ref = a.spell ? 'spell:' + a.spell : 'act:' + a.id;
-                        if (hasDesc(ctx, ref)) {
-                            p.dataset.desc = ref;
-                            p.setAttribute('role', 'button');
-                            p.tabIndex = 0;
-                        }
                         p.append(el('b', '', a.n), el('span', '', 'действует'));
                         g.append(p);
                     }
                     else if (a.now) {
-                        const b = btn('side-act', () => (a.kind === 'spell' ? cast(a.cmd) : fire(a.cmd)));
+                        const b = btn('side-act', () => readBoost(a, { go: 'Включить', run: () => (a.kind === 'spell' ? cast(a.cmd) : fire(a.cmd)), why: a.lack || (a.left === 0 ? 'Запас кончился.' : '') }));
                         b.dataset.act = a.id;
                         b.append(el('b', '', a.n));
                         if (a.kind === 'spell')
@@ -541,15 +565,11 @@ export function mountSide(app, ctx) {
                         else if (left)
                             b.append(el('span', '', left));
                         if (a.left === 0 || a.lack)
-                            b.disabled = true;
+                            b.classList.add('is-empty');
                         g.append(b);
                     }
                     else {
-                        const p = btn('side-act is-info', () => {
-                            clearOut();
-                            result.append(el('span', '', `Сначала бросьте: если ${a.when.replace(/^после /, '').replace(/^к /, 'это ')} провалится, «${a.n}» появится под броском.`));
-                            float.classList.add('is-on');
-                        });
+                        const p = btn('side-act is-info', () => readBoost(a));
                         p.dataset.act = a.id;
                         p.append(el('b', '', a.n), el('span', '', `${a.when}${left && !rr ? ` · ${left}` : ''}`));
                         if (rr && a.res)
