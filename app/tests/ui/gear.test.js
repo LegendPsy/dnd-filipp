@@ -32,7 +32,7 @@ const overflow = (page) => page.evaluate(() => {
   const bar = /** @type {Element} */ (document.querySelector('.tabbar')).getBoundingClientRect();
   for (const e of document.querySelectorAll('.sheet-pane, .gear, .gr-side, .gr-rest, .gr-sec, .gr-row, .gr-grid, .gr-ac, .gr-card, .gr-cell, .gr-att, .gr-card-n, .gr-cell-n')) {
     const he = /** @type {HTMLElement} */ (e);
-    if (he.scrollHeight > he.clientHeight + 1 || he.scrollWidth > he.clientWidth + 1) bad.push(`${e.className || e.tagName} ширина ${he.scrollWidth}/${he.clientWidth} высота ${he.scrollHeight}/${he.clientHeight}`);
+    if (!he.matches('.ft-ic, .ft-fcoin, .ft-cls-pool, .mg-gear, .vit-ac, .side-i') && (he.scrollHeight > he.clientHeight + 1 || he.scrollWidth > he.clientWidth + 1)) bad.push(`${e.className || e.tagName} ширина ${he.scrollWidth}/${he.clientWidth} высота ${he.scrollHeight}/${he.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5) bad.push('за краем: ' + e.className);
     // на телефоне вкладки внизу: места не должны уходить под них

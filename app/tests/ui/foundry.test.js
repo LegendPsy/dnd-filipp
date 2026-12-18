@@ -23,7 +23,11 @@ after(async () => {
 const fits = (page) => page.evaluate(() => {
   /** @type {string[]} */
   const bad = [];
+  // листается только справочное «Языки и владения» (строки по 44 точки): всё остальное, с «Отдыхом», видно сразу
+  const paneBottom = /** @type {Element} */ (document.querySelector('.sheet-pane')).getBoundingClientRect().bottom;
+  const onlyProfs = [...document.querySelectorAll('.char > :not(.ch-profs)')].every((k) => k.getBoundingClientRect().bottom <= paneBottom + 0.5);
   for (const e of document.querySelectorAll('.sheet-pane, .char, .char > *')) {
+    if (onlyProfs && e.matches('.sheet-pane, .char, .ch-profs')) continue;
     if (e.scrollHeight > e.clientHeight + 1) bad.push('прокрутка: ' + e.className);
     if (e.getBoundingClientRect().bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
   }
