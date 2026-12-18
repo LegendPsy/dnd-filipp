@@ -39,6 +39,8 @@ import { mountTabOrder } from './tab-order.js';
  * @property {(adv: number) => void} setAdv
  * @property {(cmd: any, onRedo?: (r: any) => void) => {events: any[], out: any, no?: any}} play   шаг игры через ядро;
  *   onRedo — к броску в лотке применили умение до броска, бросок прошёл заново: показать новый итог
+ * @property {(list: {n: string, main?: boolean, go: () => void}[] | null) => void} trayAsk  что спросить в лотке после броска
+ *   (кнопки вместо «Закрыть», Алексей 2026-12-18: «Попал / Мимо» прямо в лотке); зовут сразу после play
  * @property {ReturnType<typeof createDrawer>} drawer
  * @property {() => void} redraw
  * @property {(tab: string) => void} go       открыть другую вкладку (подсказка «что сделать» ведёт туда)
@@ -178,6 +180,7 @@ export function mountSheet(root, opts) {
       }
       return r;
     },
+    trayAsk: (list) => tray.ask(list),
     redraw: () => draw(),
     go(id) { if (TABS.some((t) => t.id === id)) { tab = id; drawer.hide(); draw(); } },
     ui,

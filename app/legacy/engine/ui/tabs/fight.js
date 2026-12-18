@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/fight.js
+import { rollMeaning } from '../roll-meaning.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
@@ -1572,13 +1573,16 @@ function hurtPart(ctx, box, done) {
             parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
         else if (((_c = r.out.taken) !== null && _c !== void 0 ? _c : n) < n)
             parts.push('Часть урона поглотили временные хиты.');
+        const plain = parts.length === 1;
         if (r.out.conc)
             parts.push(r.out.conc.ok ? `Концентрация удержана (спасбросок ${(_e = (_d = logOf(ctx, r.out.conc.roll)) === null || _d === void 0 ? void 0 : _d.total) !== null && _e !== void 0 ? _e : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_g = (_f = logOf(ctx, r.out.conc.roll)) === null || _f === void 0 ? void 0 : _f.total) !== null && _g !== void 0 ? _g : ''}, нужно ${r.out.conc.dc}).`);
-        if (sh.hp.cur <= 0)
-            parts.push('Хиты на нуле: вы без сознания. В начале каждого своего хода — спасбросок от смерти.');
         const after = offers(ctx.hero, { t: 'damage', n: (_h = r.out.taken) !== null && _h !== void 0 ? _h : n, ...(type ? { type } : {}) }, ctx.rules);
         if (sh.hp.cur <= 0)
             after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((o) => !o.auto));
+        if (plain && sh.hp.cur > 0 && !after.list.some((o) => o.can)) {
+            ctx.drawer.hide();
+            return;
+        }
         hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
     };
     tipRow(ctx, box, ['res', 'temp', 'conc', 'zero']);
@@ -1748,7 +1752,8 @@ function deathPart(ctx, box) {
         const shown = (r) => {
             ctx.redraw();
             const e = (r.events || []).find((x) => x.t === 'roll');
-            hpSheet(ctx, ctx.sheet.hp.cur > 0 ? 'hurt' : 'death', { note: e ? `Выпало ${e.total}.` : '' });
+            const m = e ? rollMeaning(e, r.events || []) : '';
+            hpSheet(ctx, ctx.sheet.hp.cur > 0 ? 'hurt' : 'death', { note: e ? `Выпало ${e.total}${m ? `: ${m.charAt(0).toLowerCase()}${m.slice(1)}` : ''}.` : '' });
         };
         const r = ctx.play({ t: 'roll.death' }, shown);
         if (r.no) {
@@ -2317,25 +2322,28 @@ function toggleCard(title, note, on, set) {
     return card;
 }
 function hitResult(ctx, flow, a, base, roll) {
-    var _a;
+    var _a, _b, _c;
     flow.replaceChildren();
     const res = el('div', 'ft-roll');
-    res.append(el('b', 'ft-roll-v', `${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+    res.append(rollAt(el('b', 'ft-roll-v', `${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
     flow.append(res);
     if (roll === null || roll === void 0 ? void 0 : roll.crit) {
         flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
-        const c = btn('go', () => dmgStep(ctx, flow, a, base, true));
+        const c = btn('go', () => dmgStep(ctx, flow, a, base, true, true));
         c.textContent = 'Бросить урон крита';
         flow.append(c);
         reveal(flow);
+        (_b = ctx.trayAsk) === null || _b === void 0 ? void 0 : _b.call(ctx, [{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
         return;
     }
     if (roll === null || roll === void 0 ? void 0 : roll.fumble)
         flow.append(el('p', 'ft-note', '1 на кубике: промах, что бы ни было.'));
     else
         flow.append(el('p', 'ft-note', 'Назовите число мастеру. Что он скажет?'));
+    let preHere = false;
     if (roll && !roll.fumble) {
         const pre = offers(ctx.hero, { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) }, ctx.rules).list.filter((o) => !o.auto);
+        preHere = pre.length > 0;
         if (pre.length)
             offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {
                 hitResult(ctx, flow, a, base, logOf(ctx, roll.id));
@@ -2344,7 +2352,7 @@ function hitResult(ctx, flow, a, base, roll) {
     }
     const row = el('div', 'ft-two');
     if (!(roll === null || roll === void 0 ? void 0 : roll.fumble)) {
-        const hit = btn('go', () => dmgStep(ctx, flow, a, base, false));
+        const hit = btn('go', () => dmgStep(ctx, flow, a, base, false, true));
         hit.textContent = 'Попал';
         row.append(hit);
     }
@@ -2368,6 +2376,15 @@ function hitResult(ctx, flow, a, base, roll) {
     row.append(miss);
     flow.append(row);
     reveal(flow);
+    const hitB = (row.querySelector('.go:not(.go-2)'));
+    if (hitB && !preHere)
+        (_c = ctx.trayAsk) === null || _c === void 0 ? void 0 : _c.call(ctx, [{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
+}
+export function rollAt(node, ids) {
+    const list = ([]).concat(ids || []).filter(Boolean);
+    if (list.length)
+        node.dataset.rollAt = list.join(' ');
+    return node;
 }
 function reveal(flow) {
     requestAnimationFrame(() => { var _a, _b; return (_b = (_a = flow.lastElementChild) === null || _a === void 0 ? void 0 : _a.scrollIntoView) === null || _b === void 0 ? void 0 : _b.call(_a, { block: 'nearest' }); });
@@ -2375,7 +2392,7 @@ function reveal(flow) {
 function byWords(by) {
     return Object.entries(by || {}).map(([t, v]) => `${dmgWord(t) || 'урон'} ${v}`).join(', ');
 }
-function dmgStep(ctx, flow, a, base, crit) {
+function dmgStep(ctx, flow, a, base, crit, quick) {
     flow.replaceChildren();
     const foe = pickedFoe(ctx);
     const o = offers(ctx.hero, { t: 'my-hit', with: base.with, crit, ...(foe ? { foe } : {}) }, ctx.rules);
@@ -2408,6 +2425,8 @@ function dmgStep(ctx, flow, a, base, crit) {
     go.textContent = crit ? 'Бросить урон крита' : 'Бросить урон';
     flow.append(go, out);
     reveal(flow);
+    if (quick && !a.savage && !o.list.some((x) => x.can && !x.auto))
+        go.click();
 }
 function addPicker(flow, o) {
     var _a, _b;
@@ -2457,7 +2476,7 @@ function dmgResult(ctx, flow, r) {
     flow.replaceChildren();
     const sum = r.out.sum || { total: 0, by: {} };
     const res = el('div', 'ft-roll');
-    res.append(el('b', 'ft-roll-v', `${sum.total}`), el('span', '', byWords(sum.by)));
+    res.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), (r.events || []).filter((e) => e.t === 'roll').map((e) => e.id)), el('span', '', byWords(sum.by)));
     flow.append(res);
     if (r.out.chaos)
         flow.append(el('p', 'drawer-foot', `Снаряд хаоса: вид урона выбран из выпавшего (${r.out.chaos.types.map(dmgWord).join(' или ')})${r.out.chaos.leap ? '. Выпал дубль: снаряд перескакивает на новую цель' : ''}.`));
@@ -2509,7 +2528,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
         if (dmg.length) {
             const total = dmg.reduce((s, x) => s + x.total, 0);
             const res = el('div', 'ft-roll');
-            res.append(el('b', 'ft-roll-v', `${total}`), el('span', '', dmg.length > 1 ? dmg.map((x) => x.total).join(' + ') : dmgWord((_d = dmg[0].tags) === null || _d === void 0 ? void 0 : _d[0])));
+            res.append(rollAt(el('b', 'ft-roll-v', `${total}`), dmg.map((x) => x.id)), el('span', '', dmg.length > 1 ? dmg.map((x) => x.total).join(' + ') : dmgWord((_d = dmg[0].tags) === null || _d === void 0 ? void 0 : _d[0])));
             flow.append(res);
         }
         flow.append(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.`,
