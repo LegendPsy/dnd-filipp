@@ -22,6 +22,7 @@ import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
+import { castWays } from '../../core/gather.js';
 import { evaluate } from '../../format/formula.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
@@ -1860,7 +1861,7 @@ function pickWord(ctx, id, v) {
 }
 const POINTS_FOR_SLOT = ({ 1: 2, 2: 3, 3: 5, 4: 6, 5: 7 });
 export function spellLack(ctx, rec, sp) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f;
     if (!(rec === null || rec === void 0 ? void 0 : rec.lvl))
         return null;
     const s = ctx.sheet;
@@ -1868,18 +1869,21 @@ export function spellLack(ctx, rec, sp) {
     const mine = all.length ? all : sp ? [sp] : [];
     if (!mine.length)
         return null;
+    const inFight = !!((_b = (_a = ctx.hero) === null || _a === void 0 ? void 0 : _a.state) === null || _b === void 0 ? void 0 : _b.turn);
+    if (castWays(s, ctx.rules, rec.id).some((w) => w.ok && !(w.via === 'ritual' && inFight)))
+        return null;
     if (mine.some((x) => { var _a, _b; return x.how === 'innate' && (!x.res || ((_b = (_a = s.res) === null || _a === void 0 ? void 0 : _a[x.res]) === null || _b === void 0 ? void 0 : _b.left) > 0); }))
         return null;
     const bySlot = mine.some((x) => x.how !== 'innate' || x.slots);
-    if (bySlot && ((s.slots || []).some((y) => y.lvl >= rec.lvl && y.left > 0) || (((_a = s.pact) === null || _a === void 0 ? void 0 : _a.left) > 0 && s.pact.lvl >= rec.lvl)))
+    if (bySlot && ((s.slots || []).some((y) => y.lvl >= rec.lvl && y.left > 0) || (((_c = s.pact) === null || _c === void 0 ? void 0 : _c.left) > 0 && s.pact.lvl >= rec.lvl)))
         return null;
     if (!bySlot)
         return { n: 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».', go: 'rest.long' };
-    const top = Math.max(0, ...(s.slots || []).filter((y) => y.max > 0).map((y) => y.lvl), ((_b = s.pact) === null || _b === void 0 ? void 0 : _b.lvl) || 0);
-    const pts = (_c = s.res) === null || _c === void 0 ? void 0 : _c['sorcery-points'];
+    const top = Math.max(0, ...(s.slots || []).filter((y) => y.max > 0).map((y) => y.lvl), ((_d = s.pact) === null || _d === void 0 ? void 0 : _d.lvl) || 0);
+    const pts = (_e = s.res) === null || _e === void 0 ? void 0 : _e['sorcery-points'];
     const need = POINTS_FOR_SLOT[rec.lvl];
     const make = need && pts && pts.left >= need && (s.acts || []).some((a) => a.id === 'points-to-slot');
-    const back = ((_d = s.pact) === null || _d === void 0 ? void 0 : _d.max) && !(s.slots || []).some((y) => y.max > 0) ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
+    const back = ((_f = s.pact) === null || _f === void 0 ? void 0 : _f.max) && !(s.slots || []).some((y) => y.max > 0) ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
     return {
         n: `Ячеек ${roman(rec.lvl)} круга${rec.lvl < top ? ' и выше' : ''} не осталось. `
             + (make ? `Сделайте ячейку из ${need} единиц чародейства бонусным действием или дождитесь отдыха: ячейки вернутся ${back}.` : `Ячейки вернутся ${back} на «Персонаже».`),
@@ -2843,7 +2847,7 @@ function withPicked(cmd, p) {
     return c;
 }
 export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     const wrap = el('div', 'tk-cast');
     const out = el('div', 'ft-note');
     const fam = mode.prep ? null : touchFamiliar(ctx, rec);
@@ -2897,7 +2901,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         const foe = pickedFoe(ctx);
         const eff = (_c = rec.eff) === null || _c === void 0 ? void 0 : _c.foe;
         const cmd = eff && foe && !((_d = c.opts) === null || _d === void 0 ? void 0 : _d.foe) ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
-        const r = ctx.play(cmd);
+        const r = ctx.play(cmd.act ? { t: 'use', act: cmd.act, opts: { spell: cmd.opts } } : cmd);
         if (r.no) {
             if (r.no.need) {
                 askNeed(ctx, out, r.no, cmd, send);
@@ -2922,36 +2926,50 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         return;
     }
     const verb = mode.prep ? 'Подготовить' : 'Наложить';
-    const all = (ctx.sheet.spells || []).filter((x) => x.id === rec.id);
-    const mine = all.length ? all : sp ? [sp] : [];
-    const frees = mine.filter((x) => x.how === 'innate' && x.res);
-    const freeRes = frees[0];
-    const bySlot = mine.some((x) => x.how !== 'innate' || x.slots);
-    const whoseN = (x) => { var _a; return ((_a = (ctx.sheet.feats || []).find((f) => f.id === x.by || f.ch === x.by || String(x.by).startsWith(f.id + '-'))) === null || _a === void 0 ? void 0 : _a.n) || ''; };
-    if (!rec.lvl)
-        add(verb, { t: 'cast', spell: rec.id });
+    const sh = ctx.sheet;
+    const inFight = !!((_c = ctx.hero.state) === null || _c === void 0 ? void 0 : _c.turn);
+    const ways = castWays(sh, ctx.rules, rec.id).filter((w) => {
+        var _a, _b;
+        return !(mode.prep && (w.via === 'act' || w.via === 'ritual' || w.via === 'alt'))
+            && !(w.via === 'ritual' && inFight)
+            && !(w.via === 'alt' && !w.ok && ((_a = w.left) !== null && _a !== void 0 ? _a : 0) >= ((_b = w.price) !== null && _b !== void 0 ? _b : 1));
+    });
+    if (!rec.lvl) {
+        if (ways.length || sp)
+            add(verb, ((_d = ways.find((w) => w.via === 'free')) === null || _d === void 0 ? void 0 : _d.cmd) || { t: 'cast', spell: rec.id });
+    }
     else {
         const pick = el('div', 'slot-pick');
         pick.append(el('p', 'slot-pick-t', mode.prep ? 'У вашего героя: чем подготовить' : 'У вашего героя: чем наложить'));
         const way = (mark, t, sub, cmd, off) => pick.append(useTile(mark, t, sub, () => send(cmd), off));
-        for (const x of mine.filter((x) => x.how === 'innate' && !x.res)) {
-            const n = whoseN(x);
-            way(el('i', 'way-inf', '∞'), `Без ячейки${n ? ' · ' + n : ''}`, 'сколько угодно раз, своим кругом', { t: 'cast', spell: rec.id }, false);
-        }
-        for (const f of frees) {
-            const r = ctx.sheet.res[f.res];
+        const waysOf = (v) => ways.filter((w) => w.via === v);
+        const from = (w) => (w.from ? ' · ' + w.from : '');
+        for (const w of waysOf('free'))
+            way(el('i', 'way-inf', '∞'), `Без ячейки${from(w)}`, 'сколько угодно раз, своим кругом', w.cmd, false);
+        for (const w of waysOf('res')) {
+            const r = (_e = sh.res) === null || _e === void 0 ? void 0 : _e[(w.res)];
             if (!r)
                 continue;
-            const n = ((_c = r.src) === null || _c === void 0 ? void 0 : _c.n) || whoseN(f);
-            way(resPipsEl(f.res, r), `Бесплатно${n ? ' · ' + n : ''}`, r.left ? `Свой запас, не ячейка: осталось ${r.left} из ${r.max}. ${backWords(r)}` : `Потрачено. ${backWords(r)}`, { t: 'cast', spell: rec.id, via: 'res', res: f.res });
+            const n = ((_f = r.src) === null || _f === void 0 ? void 0 : _f.n) || w.from || '';
+            way(resPipsEl((w.res), r), `Бесплатно${n ? ' · ' + n : ''}`, r.left ? `Свой запас, не ячейка: осталось ${r.left} из ${r.max}. ${backWords(r)}` : `Потрачено. ${backWords(r)}`, w.cmd);
         }
-        const ok = bySlot ? (ctx.sheet.slots || []).filter((x) => x.max > 0 && x.lvl >= rec.lvl) : [];
+        for (const w of waysOf('pact')) {
+            way(resPipsEl((w.res), { left: (_g = w.left) !== null && _g !== void 0 ? _g : 0, max: (_h = w.max) !== null && _h !== void 0 ? _h : 0 }), `Ячейкой договора · ${roman((_j = w.lvl) !== null && _j !== void 0 ? _j : rec.lvl)} круг`, w.left ? `Осталось ${w.left} из ${w.max}. Вернётся после короткого или долгого отдыха.` : 'Потрачено. Вернётся после короткого или долгого отдыха.', w.cmd);
+        }
+        for (const w of waysOf('alt')) {
+            const r = w.res ? (_k = sh.res) === null || _k === void 0 ? void 0 : _k[w.res] : null;
+            const mark = (w.price && costPips(resKind(w.res || ''), w.price, undefined, w.res, r === null || r === void 0 ? void 0 : r.src)) || el('i', 'way-inf', '✦');
+            const nw = String(w.n).replace(/^за /, '');
+            way(mark, `Вместо ячейки · ${nw}`, `${w.price ? `Потратится ${w.price}. ` : ''}${r ? `Осталось ${r.left} из ${r.max}. ${backWords(r)}` : ''}${w.from ? ` Это даёт «${w.from}».` : ''}`.trim(), w.cmd);
+        }
+        const slotWay = waysOf('slot')[0];
+        const ok = slotWay ? (sh.slots || []).filter((x) => x.max > 0 && x.lvl >= rec.lvl) : [];
         if (ok.some((x) => x.left)) {
             if (pick.childElementCount > 1)
                 pick.append(el('p', 'slot-pick-t', 'Ячейкой заклинания'));
             const grid = el('div', 'slot-tiles');
             for (const sl of ok) {
-                const t = btn('slot-tile', () => send({ t: 'cast', spell: rec.id, slot: sl.lvl }));
+                const t = btn('slot-tile', () => send({ ...slotWay.cmd, slot: sl.lvl }));
                 t.dataset.lvl = String(sl.lvl);
                 t.setAttribute('aria-label', `${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга, осталось ${sl.left} из ${sl.max}`);
                 if (!sl.left)
@@ -2968,12 +2986,23 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
             }
             pick.append(grid);
         }
-        const can = mine.some((x) => x.how === 'innate' && !x.res) || frees.some((f) => { var _a; return ((_a = ctx.sheet.res[f.res]) === null || _a === void 0 ? void 0 : _a.left) > 0; }) || ok.some((x) => x.left);
-        if (can)
+        const acts = waysOf('act');
+        if (acts.length && pick.childElementCount > 1)
+            pick.append(el('p', 'slot-pick-t', 'Вещью'));
+        for (const w of acts) {
+            const mark = (w.price && costPips('charge', w.price)) || el('i', 'way-inf', '◆');
+            const left = w.left !== undefined ? ` Осталось ${w.left} из ${w.max}.` : '';
+            const sub = w.price ? `Потратится ${w.price} ${plural(w.price, 'заряд', 'заряда', 'зарядов')} вещи.${left}` : `Свойство вещи.${left}`;
+            way(mark, String(w.n), sub, { t: 'cast', spell: rec.id, act: (w.cmd).act });
+        }
+        for (const w of waysOf('ritual'))
+            way(el('i', 'way-inf', '◷'), w.n === 'ритуалом' ? 'Ритуалом' : 'Ритуалом из книги', 'Без ячейки, но на 10 минут дольше.', w.cmd);
+        if (ways.some((w) => w.ok && (w.via !== 'slot' || ok.some((x) => x.left))))
             wrap.append(pick);
     }
     if (!wrap.childElementCount) {
-        const lack = spellLack(ctx, rec, sp) || { n: freeRes && !bySlot ? 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».' : 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».', go: 'rest.long' };
+        const resOnly = ways.length > 0 && ways.every((w) => w.via === 'res');
+        const lack = spellLack(ctx, rec, sp) || { n: resOnly ? 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».' : 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».', go: 'rest.long' };
         const out = el('p', 'ft-note ft-lack');
         noLine(ctx, out, lack, () => { });
         wrap.append(out);
