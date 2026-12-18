@@ -1138,7 +1138,7 @@ button.mk-cnd {
 .side-act.is-info { flex-direction: column; align-items: flex-start; gap: 1px; padding: 4px 10px; border-radius: 12px; border-style: dashed; background: none; }
 .side-act.is-info span { padding: 0; background: none; color: var(--c-ink-soft); font-weight: 400; font-size: 12px; }
 .side-act.is-read { cursor: pointer; } .side-act.is-read b { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .22em; }
-.side-act:disabled { opacity: .5; }
+.side-act:disabled, .side-act.is-empty { opacity: .5; }
 /* «i» усилений — как у блоков характеристик; Знамение — числа кнопками; уже действует — ровно, без рамки-кнопки */
 .side-boost { position: relative; }
 .side-boost > .side-i { top: -6px; right: -4px; }
@@ -1454,3 +1454,9 @@ button.mk-name {
 .ft-onme-t .ft-bact-h { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .ft-onme-pin { position: absolute; top: 4px; left: 4px; width: 14px; height: 14px; color: var(--ca); }
 .ft-onme-t .ft-bact.is-pin .ft-bact-h { border-style: solid; border-width: 1.5px; }
+
+/* окно усиления: прочитать, потом «Включить» или «Закрыть» (Алексей 2026-12-18) */
+.si-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.si-do, .si-no { appearance: none; flex: 1 1 120px; min-height: 44px; padding: 0 14px; border-radius: var(--r-card); font: 600 15px/1 var(--f-text); }
+.si-do { border: var(--frame-strong); background: var(--mode-on-bg); color: var(--c-accent); }
+.si-no { border: 1px solid var(--c-line); background: none; color: var(--c-ink); }
