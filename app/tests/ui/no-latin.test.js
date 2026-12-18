@@ -107,6 +107,7 @@ test('нет латиницы: включённый «Поток хаоса» в
   const pill = page.locator('.side-act[data-act="tides-of-chaos"]');
   if (!(await pill.isVisible())) await page.locator('.side-go').click();
   await pill.click();
+  await page.locator('.si-do').click();
   await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').waitFor();
   const bad = await latin(page, 'шторка бросков');
   await page.keyboard.press('Escape');
