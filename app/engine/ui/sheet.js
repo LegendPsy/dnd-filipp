@@ -47,6 +47,7 @@ import { mountTabOrder } from './tab-order.js';
  * @property {boolean} canUndo
  * @property {() => void} grow            шторка «Уровень» (нажатие на имя)
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
+ * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
  */
 
@@ -75,9 +76,10 @@ export const TABS = [
 /**
  * @param {HTMLElement} root <main id="app">
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
- *           onHome?: () => void, archive?: boolean,
+ *           onHome?: () => void, archive?: boolean, save?: import('./tabs/top.js').SaveInfo,
  *           party?: Parameters<typeof mountParty>[2], right?: string }} opts  onHome — «Выйти в начальное меню» в шторке
- *   «Настройки» (шестерёнка на портрете; в самом приложении);
+ *   «Настройки» (шестерёнка на портрете; в самом приложении); save — где сохранён герой и ссылка для переноса
+ *   на другой телефон (блок «Перенос на другой телефон» в «Настройках»; на стенде нет);
  *   archive — показать и архивные вкладки (стенд); party — связь с партией на сервере (правая шторка)
  */
 export function mountSheet(root, opts) {
@@ -184,6 +186,7 @@ export function mountSheet(root, opts) {
     grow: () => growSheet(ctx),
     // «Выйти в начальное меню» из шторки «Настройки» (шестерёнка на портрете): в приложении копия уходит на сервер,
     // на стенде просто главная приложения
+    save: opts.save,
     home: () => (opts.onHome ? opts.onHome() : location.assign(new URL('../../', import.meta.url).href)),
   };
   // справка по нажатию (desc.js): названия в тексте узнаются, шторка знает лист

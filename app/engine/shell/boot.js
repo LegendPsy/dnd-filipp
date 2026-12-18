@@ -31,7 +31,10 @@ async function start() {
     const { openSheet } = await import('../ui/open.js');
     if (!(await openSheet(root, route.heroId))) {
       const { mountHome } = await import('../ui/home.js');
-      mountHome(root, { version: VERSION, route, note: 'Этого героя нет на телефоне. Открой ссылку ещё раз, когда будет сеть: он придёт с сервера.' });
+      mountHome(root, {
+        version: VERSION, route, code: route.heroId,
+        note: 'Этого героя нет на телефоне, и с сервера он не пришёл. Проверьте код или откройте ещё раз, когда будет интернет.',
+      });
     }
   } else {
     const { mountHome } = await import('../ui/home.js');
