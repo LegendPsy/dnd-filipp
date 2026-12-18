@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '0aa5d7c19101';
+const VERSION = '219d9ea1d28e';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -84,7 +84,7 @@ const FILES = {
  "engine/create/scores.js": "10b78fcf38b64fcc",
  "engine/create/steps.js": "f58a892b2394226f",
  "engine/format/check.js": "09fcec8145fd9566",
- "engine/format/dict.js": "a7170f4d2aeb2021",
+ "engine/format/dict.js": "a698bcb9c97664ba",
  "engine/format/formula.js": "49c9b798bdd8850a",
  "engine/format/gifts.js": "7fd84470ea68f77a",
  "engine/format/hero.js": "707906fbd6fc178e",
@@ -93,11 +93,11 @@ const FILES = {
  "engine/fx/status.js": "e720c24231a4f63e",
  "engine/shell/boot.js": "79bdbf8535cc4d85",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "97370cb516e602d5",
+ "engine/shell/loadmap.js": "e1cca5b63dfb41c3",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "18560bfff89388f5",
+ "engine/shell/version.js": "3fed6d89f501ce5c",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -266,13 +266,14 @@ const FILES = {
  "rules/2014/feats/tce.js": "6b69fc192480934b",
  "rules/2014/feats/xge.js": "9dba4b8f4bd680c6",
  "rules/2014/index.js": "14bf2dd5dcf018fb",
+ "rules/2014/items/adv.js": "663baaee1319790e",
  "rules/2014/items/armor.js": "5f016482b4b70fea",
  "rules/2014/items/boxes.js": "356f71919e88eb0e",
  "rules/2014/items/buttons.js": "4170f8f977b56323",
  "rules/2014/items/campaign.js": "cef220890cf771b9",
  "rules/2014/items/gear-more.js": "a7495307e0677f7c",
  "rules/2014/items/gear.js": "13a5932e630a7239",
- "rules/2014/items/index.js": "dca2b6e0dd80b62b",
+ "rules/2014/items/index.js": "85db3e48d6476d70",
  "rules/2014/items/last.js": "121c772877b3087a",
  "rules/2014/items/magic.js": "a491930b5f269de5",
  "rules/2014/items/more.js": "a33b7651be131b8d",
