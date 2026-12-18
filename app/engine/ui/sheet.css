@@ -953,6 +953,9 @@ button.mk-cnd {
 .fx-time { margin-top: 14px; }
 .sheet .ft-dodge { display: block; width: 100%; margin-top: 10px; text-align: center; }
 .sheet .rr-go { display: block; width: 100%; margin-top: 8px; text-align: center; }
+.sheet .rr-portent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.sheet .rr-portent-h { flex: 1 0 100%; font-weight: 600; }
+.sheet .rr-portent .rr-go.rr-num { width: auto; min-width: 52px; margin-top: 0; flex: 0 0 auto; }
 
 /* ── «Поле боя» (только в бою): враги медальонами сверху, записка о выбранном, союзники снизу ── */
 .tab[hidden] { display: none; }

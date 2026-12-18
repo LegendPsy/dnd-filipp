@@ -234,7 +234,7 @@ function openModes(c, kinds) {
     c.st.modesOpen = [...new Set([...(c.st.modesOpen || []), ...ids])];
 }
 export function restLong(c, cmd) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g;
     canRest(c);
     const st = c.st;
     tick(c, 8 * 3600);
@@ -283,6 +283,20 @@ export function restLong(c, cmd) {
             st.modesOpen = st.modesOpen.filter((id) => !(id in cmd.modes));
         if (!((_e = st.modesOpen) === null || _e === void 0 ? void 0 : _e.length))
             delete st.modesOpen;
+    }
+    const pr = (_f = sh.res) === null || _f === void 0 ? void 0 : _f.portent;
+    if (pr === null || pr === void 0 ? void 0 : pr.max) {
+        const vals = [];
+        for (let i = 0; i < pr.max; i++)
+            vals.push(c.dice('1d20', { kind: 'die', of: 'portent' }).total);
+        st.dice = { ...(st.dice || {}), portent: vals };
+        st.act = (st.act || []).filter((a) => a.id !== 'portent-self');
+        if (!st.act.length)
+            delete st.act;
+        if ((_g = st.res) === null || _g === void 0 ? void 0 : _g.portent) {
+            st.res = { ...st.res };
+            delete st.res.portent;
+        }
     }
     c.emit('rest', { kind: 'long' });
     c.dirty();

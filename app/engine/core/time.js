@@ -309,6 +309,19 @@ export function restLong(c, cmd) {
     if (st.modesOpen) st.modesOpen = st.modesOpen.filter((/** @type {string} */ id) => !(id in cmd.modes));
     if (!st.modesOpen?.length) delete st.modesOpen;
   }
+  // Знамение школы Прорицания: после продолжительного отдыха числа бросаются сами, прежние пропадают
+  const pr = sh.res?.portent;
+  if (pr?.max) {
+    const vals = [];
+    for (let i = 0; i < pr.max; i++) vals.push(c.dice('1d20', { kind: 'die', of: 'portent' }).total);
+    st.dice = { ...(st.dice || {}), portent: vals };
+    st.act = (st.act || []).filter((/** @type {any} */ a) => a.id !== 'portent-self');
+    if (!st.act.length) delete st.act;
+    if (st.res?.portent) {
+      st.res = { ...st.res };
+      delete st.res.portent;
+    }
+  }
   c.emit('rest', { kind: 'long' });
   c.dirty();
 }

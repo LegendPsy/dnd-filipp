@@ -239,6 +239,11 @@ export const HOOK_RUN = {
                 c.no('none', 'У героя нет знамений');
             if (a.id === 'portent-roll')
                 return;
+            if (a.id === 'portent' && opts.roll !== undefined) {
+                const e = (c.h.log || []).find((x) => x.id === opts.roll);
+                if (!e || e.nat === undefined || !e.dice.length)
+                    c.no('none', 'Такого броска к20 в журнале нет');
+            }
             if (a.id === 'portent-self' && (c.st.act || []).some((x) => x.id === 'portent-self'))
                 c.no('once', 'Знамение уже ждёт вашего броска. Сначала бросьте или отмените его');
             const have = ((_b = c.st.dice) === null || _b === void 0 ? void 0 : _b.portent) || [];
@@ -266,6 +271,18 @@ export const HOOK_RUN = {
                 have.splice(have.indexOf(opts.v), 1);
                 st.dice = { ...st.dice, portent: have };
                 c.out.v = opts.v;
+                if (a.id === 'portent' && opts.roll !== undefined) {
+                    const log = c.h.log || [];
+                    const e = log.find((x) => x.id === opts.roll);
+                    e.dice = [{ d: 20, v: opts.v, was: e.nat }];
+                    e.adv = 0;
+                    e.fate = true;
+                    e.re = (e.re || 0) + 1;
+                    d20Total(e);
+                    c.emitRoll(e, true);
+                    c.h.log = [...log];
+                    c.out.roll = e.id;
+                }
                 if (a.id === 'portent-self')
                     st.act = (st.act || []).map((x) => (x.id === 'portent-self' ? { ...x, opts: { ...(x.opts || {}), v: opts.v } } : x));
             }

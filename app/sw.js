@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '928f3812a51d';
+const VERSION = 'b25c68fefeea';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -53,7 +53,7 @@ const FILES = {
  "engine/body/scene.js": "7b3fc6deeb18df59",
  "engine/body/strike.js": "98b965d38176b977",
  "engine/body/world.js": "9ead2e78ee85959d",
- "engine/core/actions.js": "87dc95c40ea96078",
+ "engine/core/actions.js": "9c2a5c46cb30b9d9",
  "engine/core/acups.js": "002e00a8d4ecd1c0",
  "engine/core/after.js": "7d6eb13d4de3c30a",
  "engine/core/allies.js": "5b598f73d8515bf7",
@@ -74,7 +74,7 @@ const FILES = {
  "engine/core/summons.js": "431984b9e7876238",
  "engine/core/surge.js": "fa7a52d36af400bc",
  "engine/core/things.js": "428cae6e4c68648b",
- "engine/core/time.js": "0d9c80debaee476d",
+ "engine/core/time.js": "8018df9665a78d21",
  "engine/core/when.js": "5c37b7b8dce1f2b3",
  "engine/create/campaign.js": "057fb92a7e955191",
  "engine/create/create.js": "e930b4f5bf80c55b",
@@ -93,11 +93,11 @@ const FILES = {
  "engine/fx/status.js": "e720c24231a4f63e",
  "engine/shell/boot.js": "79bdbf8535cc4d85",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "37b7ca892bdaa0f1",
+ "engine/shell/loadmap.js": "8731fe195fd0ec29",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "6660ad974f4206b1",
+ "engine/shell/version.js": "1918b62241810eba",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -133,7 +133,7 @@ const FILES = {
  "engine/ui/res.css": "6dc14eb725c4a11e",
  "engine/ui/res.js": "e14e269a805f7a51",
  "engine/ui/samples.js": "d308931b43f54a9a",
- "engine/ui/sheet.css": "93ef5152b5cea6df",
+ "engine/ui/sheet.css": "6a154e7f6420793c",
  "engine/ui/sheet.js": "6c0637bc5b0048af",
  "engine/ui/side.js": "88289b9338a1ef1e",
  "engine/ui/skin.js": "a50c4e3f539fb1c4",
@@ -148,7 +148,7 @@ const FILES = {
  "engine/ui/tabs/fight.js": "e4ac5c6551acca22",
  "engine/ui/tabs/gear.js": "ac1eb8bc141f8ef7",
  "engine/ui/tabs/help.js": "79c948f58f2e60e0",
- "engine/ui/tabs/parts.js": "fca885d926f67936",
+ "engine/ui/tabs/parts.js": "765a52989f776ded",
  "engine/ui/tabs/summon.js": "6f2b31ee7b8b65a6",
  "engine/ui/tabs/talk.js": "31f47d2b807da5b4",
  "engine/ui/tabs/top.js": "eaaf7c8d89ec58b5",

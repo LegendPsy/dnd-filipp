@@ -135,6 +135,33 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
             b.append(resPipsEl(rid, rr));
         box.append(b);
     }
+    portentOffer(ctx, box, roll);
+}
+function portentOffer(ctx, box, roll) {
+    var _a, _b;
+    const nums = ((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.dice) === null || _b === void 0 ? void 0 : _b.portent) || [];
+    const e = (ctx.hero.log || []).find((x) => x.id === roll);
+    if (!nums.length || !e || e.nat === undefined || !(ctx.sheet.acts || []).some((a) => a.id === 'portent'))
+        return;
+    const row = el('div', 'rr-portent');
+    row.append(el('span', 'rr-portent-h', 'Заменить Знамением'));
+    for (const v of [...new Set(nums)]) {
+        const b = btn('cond-b rr-go rr-num', () => {
+            var _a;
+            const r = ctx.play({ t: 'use', act: 'portent', opts: { v, roll } });
+            if (r.no) {
+                row.replaceWith(el('p', 'roll-no', r.no.n));
+                return;
+            }
+            const now = (ctx.hero.log || []).find((x) => x.id === roll);
+            ctx.redraw();
+            row.replaceWith(el('p', 'gr-note', `Знамение: к20 стал ${v}. Итог ${(_a = now === null || now === void 0 ? void 0 : now.total) !== null && _a !== void 0 ? _a : ''}.`));
+        });
+        b.textContent = String(v);
+        b.setAttribute('aria-label', `Заменить Знамением: к20 станет ${v}`);
+        row.append(b);
+    }
+    box.append(row);
 }
 function rollWord(f) {
     const s = String(f !== null && f !== void 0 ? f : '').replace(/(\d*)d(?=\d|\()/g, (_m, n) => `${n === '1' ? '' : n}к`).replace(/\s+/g, ' ').trim();
