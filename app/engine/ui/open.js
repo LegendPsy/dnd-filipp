@@ -60,6 +60,13 @@ export async function openSheet(root, id) {
       hero: s.journal.hero, rules, onStep: (j) => s.commit(j),
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем
       party: { api: makeParty(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage },
+      // «Настройки» → «Перенос на другой телефон»: ссылка и код героя, сохранён ли он на сервере
+      save: {
+        id: s.id,
+        link: () => s.link(location.origin + location.pathname),
+        status: () => s.status(),
+        flush: () => s.flush(),
+      },
       onHome: () => {
         // копия на сервер уходит сейчас, потом главная
         s.flush().catch(() => {}).finally(() => location.assign(location.pathname));

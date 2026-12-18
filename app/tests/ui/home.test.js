@@ -56,7 +56,8 @@ test('главная: создать героя, он сохранён и отк
   await page.goto(server.appUrl);
   await waitReady(page);
   assert.equal(await page.locator('.home-go').textContent(), 'Создать героя');
-  assert.equal(await page.locator('.home-hero').first().textContent(), 'Мирра');
+  assert.equal(await page.locator('.home-hero .home-name').first().textContent(), 'Мирра');
+  assert.match(await page.locator('.home-hero .home-sub').first().textContent() || '', /^1 уровень · \S/);
   await page.screenshot({ path: join(OUT_DIR, 'home-heroes.png') });
 
   // режим «Играю» забыт: лист сначала спрашивает
@@ -77,6 +78,11 @@ test('главная: создать героя, он сохранён и отк
   await page.locator('.drawer-title', { hasText: 'Настройки' }).waitFor();
   await page.waitForTimeout(400); // шторка доехала: иначе Playwright сам прокручивает экран к кнопке
   await page.screenshot({ path: join(OUT_DIR, 'home-settings.png') });
+  // в «Настройках» видно, где сохранён герой, и код для переноса на другой телефон (сервер отключён: ждёт сети)
+  assert.match(await page.locator('.set-status').textContent() || '', /уйдёт само/);
+  const code = (await page.locator('.set-code').textContent() || '').replace(/ /g, '');
+  assert.equal(code, new URL(heroUrl).searchParams.get('h'));
+  assert.match(await page.locator('.set-link').textContent() || '', new RegExp('\\?h=' + code + '$'));
   await page.locator('.set-home').click();
   await page.waitForURL((u) => !u.search);
   await waitReady(page);
@@ -100,10 +106,24 @@ test('главная: создать героя, он сохранён и отк
   await waitReady(page);
   assert.equal(await page.locator('.home-go').textContent(), 'Продолжить создание героя');
 
-  // нет героя с таким кодом: главная говорит, что сделать
+  // нет героя с таким кодом: главная говорит, что сделать, поле кода открыто с ним
   await page.goto(server.appUrl + '?h=' + '0'.repeat(32));
   await waitReady(page);
-  assert.match(await page.locator('.home-note').textContent() || '', /когда будет сеть/);
+  assert.match(await page.locator('.home-note').textContent() || '', /Проверьте код/);
+  assert.equal(await page.locator('.home-open-in').inputValue(), '0'.repeat(32));
+
+  // «Открыть героя по ссылке или коду»: неверный код — подсказка, код группами — открывает героя
+  await page.goto(server.appUrl);
+  await waitReady(page);
+  assert.equal(await page.locator('.home-open-in').isVisible(), false);
+  await page.locator('.home-open-go').click();
+  await page.locator('.home-open-in').fill('12345');
+  await page.locator('.home-open-ok').click();
+  assert.match(await page.locator('.home-open-hint').textContent() || '', /32 знака/);
+  await page.screenshot({ path: join(OUT_DIR, 'home-open-code.png') });
+  await page.locator('.home-open-in').fill('abcd ef01 2345 6789 abcd ef01 2345 6789');
+  await page.locator('.home-open-ok').click();
+  await page.waitForURL(/\?h=abcdef0123456789abcdef0123456789$/);
   assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []);
   await ctx.close();
 });

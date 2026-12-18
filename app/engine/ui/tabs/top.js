@@ -142,19 +142,101 @@ function whoLine(ctx) {
 }
 
 /**
- * Шторка «Настройки» (шестерёнка на портрете, Алексей 2026-12-14). Пока одна кнопка: «Выйти в начальное меню» —
- * на главную, где «Создать героя» и список героев. Удалить героя можно там же, на главной.
+ * Где сохранён герой и как перенести его на другой телефон (шаг 4 доделки, 2026-12-18).
+ * @typedef {Object} SaveInfo
+ * @property {string} id                 код героя (он же ключ на сервере)
+ * @property {() => string} link         ссылка, которая открывает героя на другом телефоне
+ * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'none'}} status
+ * @property {() => Promise<void>} flush отправить на сервер сейчас
+ */
+
+/** Код героя группами по четыре знака: так его легче прочитать и набрать. @param {string} id */
+export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
+
+/** Что сказать о сохранении. @param {'same' | 'waiting' | 'none'} st */
+export function saveWords(st) {
+  if (st === 'same') return 'Сохранено на сервере. Герой не потеряется, даже если с телефоном что-то случится.';
+  if (st === 'waiting') return 'Сохранено на этом телефоне. На сервер уйдёт само, как только появится интернет.';
+  return 'Этот герой хранится только на этом телефоне, на сервер он не уходит.';
+}
+
+/**
+ * Шторка «Настройки» (шестерёнка на портрете, Алексей 2026-12-14): где сохранён герой и перенос на другой телефон
+ * (ссылка и код), «Выйти в начальное меню» — на главную, где «Создать героя» и список героев.
  * @param {any} ctx
  */
 export function settingsSheet(ctx) {
   ctx.drawer.show({
     title: 'Настройки',
     body: (/** @type {HTMLElement} */ box) => {
+      /** @type {SaveInfo | undefined} */
+      const save = ctx.save;
+      if (save) box.append(saveBlock(save));
       const out = btn('menu-go set-home', () => ctx.home());
       out.textContent = 'Выйти в начальное меню';
       box.append(out);
     },
   });
+}
+
+/** Блок «Сохранение» и «Перенос на другой телефон». @param {SaveInfo} save */
+function saveBlock(save) {
+  const wrap = el('div', 'set-save');
+  const line = el('p', 'set-status');
+  const paint = () => {
+    const st = save.status().server;
+    line.dataset.st = st;
+    line.replaceChildren(el('i', 'set-dot'), el('span', '', saveWords(st)));
+  };
+  paint();
+  wrap.append(el('h3', 'set-h', 'Сохранение'), line);
+  const st = save.status().server;
+  // ждёт сети: пробуем отправить сейчас и сразу пишем, что вышло
+  if (st === 'waiting') save.flush().catch(() => {}).finally(() => { if (line.isConnected) paint(); });
+  if (st === 'none') return wrap;
+
+  wrap.append(el('h3', 'set-h', 'Перенос на другой телефон'));
+  say(wrap, 'Откройте эту ссылку на другом телефоне, и герой появится там со всем, что с ним было. Нужен интернет.');
+  const link = save.link();
+  const share = btn('set-btn set-share', async () => {
+    const nav = /** @type {any} */ (globalThis.navigator);
+    if (nav?.share) {
+      try {
+        await nav.share({ title: 'Герой', url: link });
+        return;
+      } catch (e) {
+        if (/** @type {any} */ (e)?.name === 'AbortError') return; // передумали отправлять
+      }
+    }
+    done(share, await copy(link), 'Ссылка скопирована', 'Скопируйте ссылку ниже');
+  });
+  share.textContent = 'Отправить ссылку на героя';
+  const url = el('div', 'set-link', link);
+  wrap.append(share, url);
+
+  say(wrap, 'Или наберите код героя на главной другого телефона: «Открыть героя по ссылке или коду».');
+  const code = el('div', 'set-code', codeGroups(save.id));
+  code.setAttribute('aria-label', 'Код героя');
+  const cp = btn('set-btn set-copy', async () => done(cp, await copy(save.id), 'Код скопирован', 'Перепишите код выше'));
+  cp.textContent = 'Скопировать код';
+  wrap.append(code, cp);
+  say(wrap, 'Играйте за раз с одного телефона. Если меняли героя на двух сразу, останется тот, где играли, а другой вариант сохранится на сервере, и его можно вернуть.');
+  return wrap;
+}
+
+/** Скопировать текст. @param {string} t @returns {Promise<boolean>} */
+async function copy(t) {
+  try {
+    await globalThis.navigator.clipboard.writeText(t);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Ответ на нажатие прямо на кнопке (без всплывающих уведомлений), до закрытия шторки. @param {HTMLElement} b @param {boolean} ok @param {string} yes @param {string} no */
+function done(b, ok, yes, no) {
+  b.textContent = ok ? yes : no;
 }
 
 /** Общая справка шапки: что где на портрете. @param {any} ctx */
@@ -165,7 +247,7 @@ function topHelp(ctx) {
       say(box, 'Шапка одинаковая на каждой вкладке.');
       say(box, 'Сердце с полосой — ваши хиты. Нажмите на сердце или на полосу, чтобы записать урон, лечение или временные хиты. Лист сам проверит концентрацию и спасброски от смерти.');
       say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
-      say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там выход в начальное меню.');
+      say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там видно, сохранён ли герой на сервере, ссылка и код, чтобы открыть его на другом телефоне, и выход в начальное меню.');
       say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
       say(box, `Имя открывает «Уровень»: там растёт герой (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}).`);
     },

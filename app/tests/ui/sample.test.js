@@ -65,6 +65,9 @@ test('главная: кнопка тестового волшебника со�
   const errors = watchErrors(page);
   await page.goto(server.appUrl);
   await waitReady(page);
+  // тестовые герои свёрнуты в строку «Тестовые герои» внизу главной
+  assert.equal(await page.locator('.home-sample').first().isVisible(), false);
+  await page.locator('.home-tests-t').click();
   await page.locator('.home-sample', { hasText: 'Тестовый волшебник 20 уровня' }).click();
   await page.waitForURL(/\?h=[0-9a-f]{32}$/);
   await waitReady(page);
@@ -75,7 +78,8 @@ test('главная: кнопка тестового волшебника со�
 
   await page.goto(server.appUrl);
   await waitReady(page);
-  assert.equal(await page.locator('.home-hero').first().textContent(), 'Тестовый волшебник');
+  assert.equal(await page.locator('.home-hero .home-name').first().textContent(), 'Тестовый волшебник');
+  assert.equal(await page.locator('.home-hero .home-sub').first().textContent(), '20 уровень · Волшебник');
   assert.equal(await page.locator('.home-sample', { hasText: 'Тестовый волшебник' }).count(), 0);
   assert.equal(await page.locator('.home-sample', { hasText: 'Тембель' }).count(), 1);
   // адрес ?sample=wiz20 ещё раз — та же копия, второй не появляется
@@ -88,7 +92,7 @@ test('главная: кнопка тестового волшебника со�
   // удалить со второго нажатия — кнопка возвращается
   await page.click('.home-del');
   await page.click('.home-del');
-  await page.locator('.home-sample', { hasText: 'Тестовый волшебник' }).waitFor();
+  await page.locator('.home-sample', { hasText: 'Тестовый волшебник' }).waitFor({ state: 'attached' });
   assert.equal(await page.locator('.home-hero').count(), 0);
   // сервер в проверке отключён: его отказы не ошибки листа
   assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []);
