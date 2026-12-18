@@ -161,7 +161,7 @@ export function mountGear(pane, ctx) {
   box.append(stage);
 
   const rest = el('div', 'gr-rest');
-  rest.append(attuneBtn(ctx));
+  rest.append(readyBtn(ctx), attuneBtn(ctx));
   box.append(rest);
 }
 
@@ -355,6 +355,58 @@ function heldBlock(ctx, it, run, named, again = () => {}) {
   acts.append(off);
   blk.append(acts);
   return blk;
+}
+
+// ——— оружие наготове ———
+
+/**
+ * Кнопка «Оружие наготове: N» (Алексей 2026-12-18): «Экипировка» — что у героя под рукой к бою, а не только что в руках.
+ * Отмеченное оружие «Бой» показывает целиком (ударить, метнуть, второй рукой) и берёт в руку само, без траты хода.
+ */
+function readyBtn(ctx) {
+  const ws = () => (ctx.sheet.attacks || []).filter((/** @type {any} */ a) => a.kind === 'weapon');
+  const b = btn('gr-att gr-rdy', () => readySheet(ctx));
+  const n = ws().filter((/** @type {any} */ a) => a.ready || a.away).length;
+  b.append(el('span', 'gr-att-n', 'Оружие наготове'), el('span', 'gr-att-v', `${n} из ${ws().length}`));
+  b.setAttribute('aria-label', `Оружие наготове: ${n} из ${ws().length}`);
+  return b;
+}
+
+/** Шторка «Оружие наготове»: всё оружие из сумки, отметка — показывать на «Бое». @param {any} ctx */
+function readySheet(ctx) {
+  const show = () => ctx.drawer.show({
+    title: 'Оружие наготове', sub: 'что показывать на «Бое»',
+    body: (box) => {
+      say(box, 'Отметьте оружие, которым будете биться. На «Бое» оно всё видно: ударить, метнуть, ударить второй рукой. В руку оно берётся само при атаке, менять оружие ход не тратит.');
+      const list = el('div', 'gr-rdy-list');
+      const out = el('p', 'drawer-foot gr-out');
+      const ws = (ctx.sheet.attacks || []).filter((/** @type {any} */ a) => a.kind === 'weapon');
+      if (!ws.length) say(box, 'Оружия в сумке нет. Добавьте его на вкладке «Предметы».');
+      for (const a of ws) {
+        const on = !!(a.ready || a.away);
+        const r = btn('ft-offer ft-add-o gr-rdy-r', () => {
+          const res = ctx.play({ t: 'item.ready', uid: a.uid, on: !on });
+          if (res.no) { out.textContent = res.no.n; return; }
+          ctx.redraw();
+          show();
+        });
+        r.dataset.uid = a.uid;
+        r.setAttribute('aria-pressed', String(on));
+        if (on) r.classList.add('is-on');
+        const it = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === a.uid);
+        const t = el('span', 'ft-offer-t');
+        t.append(el('b', '', `${a.n}${(it?.n ?? 1) > 1 ? ` × ${it.n}` : ''}`), el('span', '', [
+          `${dice(a.dmg).replace(/ - /g, ' − ')} ${(DAMAGE[a.t] || '').toLowerCase()}`,
+          a.throw && !a.throw.impro ? `метнуть ${a.throw.rng[0]}/${a.throw.rng[1]} футов` : '',
+          a.away ? 'брошено, лежит' : a.eq ? `сейчас: ${(PLACES[a.eq]?.n || '').toLowerCase()}` : '',
+        ].filter(Boolean).join(' · ')));
+        r.append(el('i', 'ft-tick'), t);
+        list.append(r);
+      }
+      box.append(list, out);
+    },
+  });
+  show();
 }
 
 // ——— настройка ———

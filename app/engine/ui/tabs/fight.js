@@ -24,7 +24,6 @@ import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { descLink, actRef, nameNode, onName, srcLinks } from '../desc.js';
 import { acSheet } from './ac.js';
-import { placesOf } from './gear.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl } from '../res.js';
@@ -2092,28 +2091,6 @@ function grantOk(only, a) {
   return false;
 }
 
-/**
- * Куда взять оружие одним нажатием: двуручное — в обе руки; иначе в свободную основную, затем в свободную вторую
- * (лёгкое при свободной основной не встаёт во вторую), иначе в основную вместо того, что там. off — что уйдёт из рук.
- * @param {any} ctx @param {string} uid @returns {{slot: string, off: string} | null}
- */
-function handSlot(ctx, uid) {
-  const items = ctx.hero.bag?.items || [];
-  const it = items.find((/** @type {any} */ x) => x.uid === uid);
-  if (!it) return null;
-  const can = placesOf(ctx, it).filter((s) => ['main', 'off', 'both'].includes(s));
-  if (!can.length) return null;
-  const busy = (/** @type {string[]} */ slots) => items.filter((/** @type {any} */ x) => x !== it && slots.includes(x.eq));
-  /** @type {Record<string, string[]>} */
-  const CLASH = { main: ['main', 'both'], off: ['off', 'both', 'shield'], both: ['main', 'off', 'both', 'shield'] };
-  const pick = can.length === 1 ? can[0]
-    : can.includes('main') && !busy(CLASH.main).length ? 'main'
-    : can.includes('off') && !busy(CLASH.off).length ? 'off'
-    : can.includes('main') ? 'main' : can[0];
-  const names = busy(CLASH[pick]).map((/** @type {any} */ x) => ctx.rules.items.get(x.id ?? x.base)?.n || x.name || '').filter(Boolean);
-  return { slot: pick, off: names.join(', ') };
-}
-
 /** Оружие в руках? @param {any} ctx @param {any} a */
 function held(ctx, a) {
   if (a.kind !== 'weapon') return true;
@@ -2127,9 +2104,25 @@ function attackList(ctx) {
   const form = formNow(ctx);
   if (form) return form.attacks;
   /** @type {any[]} */
-  const all = ctx.sheet.attacks || [];
-  const rank = (/** @type {any} */ a) => (a.kind === 'weapon' ? (held(ctx, a) ? 0 : 2) : a.kind === 'spell' ? 1 : 3);
-  return all.map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || (x.a.lvl || 0) - (y.a.lvl || 0) || x.i - y.i).map((x) => x.a);
+  // оружие — только наготове («Экипировка» — список подготовленного, Алексей 2026-12-18) и брошенное (поднять)
+  const all = (ctx.sheet.attacks || []).filter((/** @type {any} */ a) => a.kind !== 'weapon' || a.ready || a.away);
+  const rank = (/** @type {any} */ a) => (a.kind === 'weapon' ? (a.away ? 3 : held(ctx, a) ? 0 : 2) : a.kind === 'spell' ? 1 : 4);
+  const sorted = all.map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || (x.a.lvl || 0) - (y.a.lvl || 0) || x.i - y.i).map((x) => x.a);
+  // одно и то же оружие одной карточкой: топор в руке и запасной наготове — карточка того, что в руке;
+  // брошенные одного вида — одной карточкой «лежит»
+  const seen = new Set();
+  return sorted.filter((a) => {
+    if (a.kind !== 'weapon') return true;
+    const k = `${a.away ? 'away:' : ''}${a.with}`;
+    if (seen.has(k) && !(a.eq && !a.away)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/** Брошенное оружие того же вида, что эта строка: лежит. @param {any} ctx @param {any} a */
+function awayLike(ctx, a) {
+  return (ctx.sheet.attacks || []).filter((/** @type {any} */ x) => x.kind === 'weapon' && x.away && x.with === a.with);
 }
 
 /** Блок «Атаки». */
@@ -2156,10 +2149,12 @@ function atkCard(ctx, a) {
   if (a.kind === 'spell' && a.lvl) n.append(el('i', 'tk-lvl', roman(a.lvl)));
   n.append(el('span', 'ft-card-nm', a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with));
   // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
-  const h = el('span', 'ft-card-h', held(ctx, a) ? atkDmg(a) || atkLine(a) : 'не в руках');
+  // наготове, но не в руке — тоже урон: в руку возьмётся само при атаке; брошенное лежит
+  const lie = a.away ? awayLike(ctx, a).length : 0;
+  const h = el('span', 'ft-card-h', a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a));
   markHead(h);
   b.append(n, h);
-  if (!held(ctx, a)) b.classList.add('is-off');
+  if (a.away) b.classList.add('is-off');
   if (!costOpen(ctx, cost) || twfWait(ctx, a)) b.classList.add('is-spent');
   // нечем наложить (ячеек нужного круга нет) — карточка гаснет; нажатие скажет, что сделать
   if (a.kind === 'spell' && spellLack(ctx, ctx.rules.spells.get(a.with))) b.classList.add('is-spent');
@@ -2172,22 +2167,34 @@ function twfWait(ctx, a) {
   return a.kind === 'weapon' && a.hand === 'off' && !!t?.me && !t.used?.twf;
 }
 
-/** Оружие второй руки, которым можно ударить бонусным действием прямо сейчас. @param {any} ctx */
+/**
+ * Чем можно ударить второй рукой бонусным действием прямо сейчас: оружие во второй руке или лёгкое наготове
+ * (в руку возьмётся само). По одному на название.
+ * @param {any} ctx @returns {any[]}
+ */
 function twfReady(ctx) {
   const t = ctx.hero.state?.turn;
-  if (!t?.me || !t.used?.twf || t.used?.bonus) return null;
-  return (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.kind === 'weapon' && a.hand === 'off') || null;
+  if (!t?.me || !t.used?.twf || t.used?.bonus) return [];
+  const seen = new Set();
+  return (ctx.sheet.attacks || []).filter((/** @type {any} */ a) => a.kind === 'weapon' && !a.away
+    && ((a.hand === 'off' && a.eq) || (a.twfOff && a.ready && !a.eq))).sort((x, y) => (y.eq ? 1 : 0) - (x.eq ? 1 : 0))
+    .filter((/** @type {any} */ a) => !seen.has(a.n) && seen.add(a.n));
 }
 
-/** Кнопка «Ударить второй рукой» после атаки основной рукой. @param {any} ctx @param {HTMLElement} flow @param {any} a чем били */
+/** Кнопки «Второй рукой: …» после атаки лёгким оружием основной рукой. @param {any} ctx @param {HTMLElement} flow @param {any} a чем били */
 function twfNext(ctx, flow, a) {
-  if (!a?.twfMain) return;
-  const off = twfReady(ctx);
-  if (!off) return;
-  const b = btn('go go-2', () => atkSheet(ctx, off));
-  b.dataset.twf = off.uid;
-  b.textContent = `Ударить второй рукой: ${off.n}`;
-  flow.append(el('p', 'drawer-foot', 'Бонусным действием можно ударить оружием во второй руке.'), b);
+  // в руку оружие могло взяться само при этой атаке — рука по свежему листу
+  const now = (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.uid === a?.uid) || a;
+  if (!now?.twfMain) return;
+  const list = twfReady(ctx);
+  if (!list.length) return;
+  flow.append(el('p', 'drawer-foot', 'Бонусным действием можно ударить лёгким оружием во второй руке: вблизи или метнуть.'));
+  for (const off of list) {
+    const b = btn('go go-2', () => atkSheet(ctx, off, { off: true }));
+    b.dataset.twf = off.uid;
+    b.textContent = `Второй рукой: ${off.n}`;
+    flow.append(b);
+  }
 }
 
 /** Все атаки (когда не влезли). */
@@ -2210,73 +2217,118 @@ function atkAllSheet(ctx, list) {
 function atkSheet(ctx, a, mode = {}) {
   const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
   const sp = rec ? ctx.sheet.spells.find((/** @type {any} */ x) => x.id === rec.id) : null;
-  // провоцированная, подготовленная атака и выпуск подготовленного заклинания — реакцией
-  const cost = mode.opp || mode.ready || mode.held ? 'reaction' : atkCost(ctx, a);
+  // провоцированная, подготовленная атака и выпуск подготовленного заклинания — реакцией; вторая рука — бонусным
+  const cost = mode.opp || mode.ready || mode.held ? 'reaction' : mode.off ? 'bonus' : atkCost(ctx, a);
   const name = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || rec?.n || a.with;
+  // оружие можно и метнуть (метательное — по своей дистанции, остальное рукопашное — как подручный предмет);
+  // провоцированная атака бывает только рукопашной
+  const canThrow = a.kind === 'weapon' && !!a.throw && !mode.opp && !a.away;
   const sub = [
-    mode.opp ? 'провоцированная атака' : mode.ready ? 'подготовленная атака' : mode.held ? 'подготовленное заклинание' : '',
-    a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака',
-    COST_WORDS[cost] || '', rec?.conc ? 'концентрация' : '',
+    a.away ? 'брошено' : mode.opp ? 'провоцированная атака' : mode.ready ? 'подготовленная атака' : mode.held ? 'подготовленное заклинание' : mode.off ? 'вторая рука' : '',
+    a.away ? '' : a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : canThrow ? (a.throw.impro ? 'ударить или бросить' : 'ударить или метнуть') : a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака',
+    a.away ? '' : COST_WORDS[cost] || '', rec?.conc ? 'концентрация' : '',
   ].filter(Boolean).join(' · ');
+  /** как бьём оружием: вблизи (hit) или бросок (throw); метательное по умолчанию — как выбрали в прошлый раз */
+  let how = canThrow && ctx.ui.how?.[a.uid] === 'throw' ? 'throw' : 'hit';
   ctx.drawer.push({
     title: name, sub,
     body: (box) => {
-      const facts = el('dl', 'tk-facts');
-      /** @param {string} k @param {string} v */
-      const fact = (k, v) => { if (v) facts.append(el('dt', '', k), el('dd', '', v)); };
-      if (a.hit !== undefined) fact('Попадание', `${signed(a.hit)} к к20`);
-      if (a.dc) fact('Спасбросок', `${AB_SAVE[a.save] || a.save}, Сл ${a.dc}${a.half ? ', при успехе половина' : ''}`);
-      if (a.dmg) fact('Урон', `${a.rep ? a.rep + ' × ' : ''}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}${(a.extra || []).map((/** @type {any} */ x) => ` + ${dd(x.d)} ${dmgWord(x.t)} (${x.n || ''})`).join('')}`);
-      if (a.kind === 'weapon') {
-        fact('Дальность', a.rng ? `${a.reach ? `${a.reach} футов, метнуть ` : ''}${a.rng[0]}/${a.rng[1]} футов` : `${a.reach || 5} футов`);
-        fact('Свойства', (a.props || []).map((/** @type {string} */ p) => PROPS[p] || p).join(', '));
-        if (a.hand === 'off') fact('Вторая рука', `бонусным действием, после атаки основной рукой${a.offNoMod ? '; к урону без прибавки характеристики' : ''}`);
-      }
-      if (rec) {
-        const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
-        fact('Время', f.time); fact('Дальность', f.range); fact('Длительность', f.dur); fact('Компоненты', f.comp);
-      }
-      box.append(facts);
-      if (rec) {
-        const t = spellTexts[rec.id];
-        if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
-        if (t?.up) sayMarked(box, t.up);
-      }
-      if (!held(ctx, a)) {
-        // одним нажатием в руку, без похода в «Экипировку» (проверка 2026-12-18); куда — решает handSlot, снимает лишнее ядро
-        const out = el('p', 'ft-note');
-        const slot = handSlot(ctx, a.uid);
-        if (!slot) {
-          noLine(ctx, out, { n: `«${name}» не в руках. Возьмите в руки на «Экипировке»: так и атака, и класс доспеха посчитаются верно.`, go: 'item.wear' }, () => {});
-          box.append(out);
+      const draw = () => {
+        box.replaceChildren();
+        if (a.kind === 'weapon' && a.away) return awayPart(ctx, box, a, mode);
+        const thr = how === 'throw';
+        const x = thr ? { ...a, ...a.throw, range: 'ranged', extra: a.throw.extra } : a;
+        if (canThrow) box.append(howRow(a, how, (k) => { how = k; (ctx.ui.how = ctx.ui.how || {})[a.uid] = k; draw(); }));
+        const facts = el('dl', 'tk-facts');
+        /** @param {string} k @param {string} v */
+        const fact = (k, v) => { if (v) facts.append(el('dt', '', k), el('dd', '', v)); };
+        if (x.hit !== undefined) fact('Попадание', `${signed(x.hit)} к к20`);
+        if (x.dc) fact('Спасбросок', `${AB_SAVE[x.save] || x.save}, Сл ${x.dc}${x.half ? ', при успехе половина' : ''}`);
+        if (x.dmg) fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((/** @type {any} */ e) => ` + ${dd(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
+        if (a.kind === 'weapon') {
+          if (thr) fact('Дальность', `${x.rng[0]} футов, до ${x.rng[1]} футов с помехой`);
+          else fact('Дальность', a.range === 'ranged' && a.rng ? `${a.rng[0]} футов, до ${a.rng[1]} футов с помехой` : `${a.reach || 5} футов`);
+          fact('Свойства', (a.props || []).map((/** @type {string} */ p) => PROPS[p] || p).join(', '));
+          if (a.hand === 'off' || mode.off) fact('Вторая рука', `бонусным действием, после атаки лёгким оружием основной рукой${a.offNoMod || mode.off ? '; к урону без прибавки характеристики' : ''}`);
+        }
+        if (rec) {
+          const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ y) => y.with === rec.id)?.far);
+          fact('Время', f.time); fact('Дальность', f.range); fact('Длительность', f.dur); fact('Компоненты', f.comp);
+        }
+        box.append(facts);
+        if (thr) box.append(el('p', 'drawer-foot', throwWords(ctx, a)));
+        else if (a.kind === 'weapon' && !held(ctx, a)) box.append(el('p', 'drawer-foot', `«${name}» возьмётся в руку само при атаке: менять оружие ход не тратит.`));
+        if (rec) {
+          const t = spellTexts[rec.id];
+          if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
+          if (t?.up) sayMarked(box, t.up);
+        }
+        if (a.twfNo && !mode.off) box.append(el('p', 'drawer-foot', a.twfNo));
+        const flow = el('div', 'ft-flow');
+        box.append(flow);
+        if (twfWait(ctx, a) && !mode.opp && !mode.ready) {
+          const out = el('p', 'ft-note');
+          noLine(ctx, out, { n: 'Второй рукой бьют бонусным действием после атаки основной рукой.', go: 'attack' }, () => {});
+          flow.append(out);
           return;
         }
-        fixLine(out, `«${name}» сейчас не в руках.${slot.off ? ` Из рук уйдёт в сумку: ${slot.off}.` : ''}`, slot.slot === 'both' ? 'Взять в обе руки' : 'Взять в руку', () => {
-          const r = ctx.play({ t: 'item.wear', uid: a.uid, slot: slot.slot });
-          if (r.no) { out.replaceChildren(el('span', '', r.no.n)); return; }
-          ctx.redraw();
-          const now = (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.uid === a.uid);
-          if (now) atkSheet(ctx, now, mode);
-        });
-        box.append(out);
-        return;
-      }
-      if (a.twfNo) box.append(el('p', 'drawer-foot', a.twfNo));
-      const flow = el('div', 'ft-flow');
-      box.append(flow);
-      if (twfWait(ctx, a) && !mode.opp && !mode.ready) {
-        const out = el('p', 'ft-note');
-        noLine(ctx, out, { n: 'Второй рукой бьют бонусным действием после атаки основной рукой.', go: 'attack' }, () => {});
-        flow.append(out);
-        return;
-      }
-      const lack = a.kind === 'spell' && !mode.held ? spellLack(ctx, rec, sp) : null;
-      // что сделать — сразу под шапкой, не под длинным описанием
-      if (lack) { const out = el('p', 'ft-note ft-lack'); noLine(ctx, out, lack, () => {}); box.prepend(out); return; }
-      if (a.kind !== 'spell') return hitStep(ctx, flow, a, { with: a.uid || a.with, ...(mode.opp ? { opp: true } : {}), ...(mode.ready ? { ready: true } : {}) });
-      spellStep(ctx, flow, a, rec, sp, mode);
+        const lack = a.kind === 'spell' && !mode.held ? spellLack(ctx, rec, sp) : null;
+        // что сделать — сразу под шапкой, не под длинным описанием
+        if (lack) { const out = el('p', 'ft-note ft-lack'); noLine(ctx, out, lack, () => {}); box.prepend(out); return; }
+        if (a.kind !== 'spell') {
+          return hitStep(ctx, flow, x, { with: a.uid || a.with, ...(thr ? { throw: true } : {}), ...(mode.off ? { off: true } : {}), ...(mode.opp ? { opp: true } : {}), ...(mode.ready ? { ready: true } : {}) });
+        }
+        spellStep(ctx, flow, a, rec, sp, mode);
+      };
+      draw();
     },
   });
+}
+
+/** «Ударить / Метнуть» вверху шторки оружия. @param {any} a @param {string} how @param {(k: string) => void} set */
+function howRow(a, how, set) {
+  const row = el('div', 'ft-types ft-how');
+  for (const [k, n] of [['hit', a.range === 'ranged' ? 'Выстрелить' : 'Ударить вблизи'], ['throw', a.throw.impro ? 'Бросить как подручный предмет' : 'Метнуть']]) {
+    const b = btn('ft-chip', () => set(k));
+    b.dataset.how = k;
+    b.textContent = n;
+    b.classList.toggle('is-on', how === k);
+    b.setAttribute('aria-pressed', String(how === k));
+    row.append(b);
+  }
+  return row;
+}
+
+/** Что значит бросок этим оружием — словами, без догадок игрока. @param {any} ctx @param {any} a */
+function throwWords(ctx, a) {
+  const t = a.throw;
+  const AB = { str: 'Силой', dex: 'Ловкостью' };
+  const p = [];
+  if (t.impro) {
+    p.push(`У «${a.n}» нет свойства «метательное»: брошенное, оно бьёт как подручный предмет — урон 1к4, дальность 20 футов (до 60 с помехой), бросок Ловкостью${t.prof ? '' : ', без бонуса мастерства'}.`);
+    if ((a.props || []).includes('two-handed')) p.push('Двуручное оружие и бросают двумя руками.');
+  } else p.push(`Метнуть — дальнобойная атака ${AB[/** @type {'str'|'dex'} */ (t.ab)] || ''} той же прибавкой, что вблизи.`.replace('  ', ' '));
+  p.push('Брошенное лежит там, куда упало: чтобы поднять, нажмите на его карточку.');
+  // ярость: атака любая продлевает ярость, а урон ярости — только к рукопашной атаке Силой
+  if ((ctx.hero.state?.act || []).some((/** @type {any} */ x) => x.id === 'rage')) p.push('Ярость: бросок — тоже атака, ярость он продлевает; урон ярости к нему не прибавляется, он только к рукопашной атаке Силой.');
+  return p.join(' ');
+}
+
+/** Брошенное оружие лежит: поднять (всё брошенное этого вида разом). @param {any} ctx @param {HTMLElement} box @param {any} a @param {any} mode */
+function awayPart(ctx, box, a, mode) {
+  const out = el('p', 'ft-note');
+  const all = awayLike(ctx, a);
+  fixLine(out, `${all.length > 1 ? `Брошено ${all.length} шт.: лежат` : 'Брошено и лежит'} там, куда упало. Подойдите и поднимите: взять предмет — бесплатное дело раз в ход.`, all.length > 1 ? 'Поднять все' : 'Поднять', () => {
+    for (const x of all) {
+      const r = ctx.play({ t: 'item.pick', uid: x.uid });
+      if (r.no) { out.replaceChildren(el('span', '', r.no.n)); return; }
+    }
+    ctx.redraw();
+    const now = (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.uid === a.uid);
+    ctx.drawer.hide();
+    if (now) atkSheet(ctx, now, mode);
+  });
+  box.append(out);
 }
 
 /** Режим броска прямо в шторке — общий, из parts.js (его же берут другие вкладки отсюда). */

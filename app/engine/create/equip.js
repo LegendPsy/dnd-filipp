@@ -190,5 +190,7 @@ export function handsFor(items, rules, cls) {
       .sort((a, b) => avgDice(b.rec.weapon.d) - avgDice(a.rec.weapon.d))[0];
     if (off) take(off.it, 'off');
   }
+  // всё остальное оружие из стартового набора — наготове (Алексей 2026-12-18): «Бой» показывает его и берёт в руку сам
+  for (const x of items) if (x.eq === undefined && recOf(x)?.cat === 'weapon') x.rdy = true;
   return items;
 }

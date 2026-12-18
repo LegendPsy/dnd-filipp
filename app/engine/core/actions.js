@@ -13,10 +13,10 @@ import { PACT_RES } from './derive.js';
 import { breakConc, condOff, damage, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
-import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
+import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } from './when.js';
 import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo } from './foes.js';
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
-import { lastCharge } from './things.js';
+import { lastCharge, itemWear, itemAway } from './things.js';
 import { retotal, healTo, rollMoved, rollsOf } from './after.js';
 import { otherRec } from './onme.js';
 
@@ -1538,13 +1538,54 @@ function castHeld(c, cmd) {
 }
 
 /**
- * attack {with, mode?, adv?, tags?, slot?, type?, insp?}: mode 'hit' — бросок атаки (тратит атаку из действия «Атака»,
+ * В какую руку взять оружие перед атакой; undefined — брать не нужно. Оружие наготове (и любое из сумки) берётся само,
+ * без траты хода: «Экипировка» — список подготовленного, а не руки (Алексей 2026-12-18). По правилам взять или убрать
+ * оружие — бесплатное взаимодействие с предметом раз в ход; приложение этим не мешает.
+ * Вторая рука (бой двумя оружиями): по просьбе (attack {off}) или когда действие «Атака» уже ударило лёгким оружием,
+ * его атаки кончились, а бонусное действие свободно. Двуручное — в обе руки; универсальное — в обе, если вторая свободна.
+ * @param {Ctx} c @param {any} row строка оружия @param {any} cmd
+ */
+function handFor(c, row, cmd) {
+  const items = c.h.bag?.items || [];
+  const it = items.find((/** @type {any} */ x) => x.uid === row.uid);
+  if (!it) return undefined;
+  const props = row.props || [];
+  const t = c.fight ? c.st.turn : null;
+  const shield = items.some((/** @type {any} */ x) => x.eq === 'shield');
+  const twfOpen = !!t?.me && !!t.used?.twf && !(t.used?.atk > 0) && !t.used?.bonus;
+  if (cmd.off || (!row.eq && twfOpen && row.twfOff && !cmd.opp && !cmd.ready)) {
+    if (row.hand === 'off' && row.eq) return undefined;
+    if (t?.me && !t.used?.twf) {
+      const m = c.sheet().attacks.find((/** @type {any} */ a) => a.twfMain);
+      c.no('twf-first', `Второй рукой бьют бонусным действием после атаки лёгким оружием основной рукой (действием «Атака»). ${m ? `Сначала атакуйте «${m.n}»` : 'Сначала атакуйте лёгким оружием: кинжалом, коротким мечом, ручным топором'}`, { go: 'attack' });
+    }
+    if (!row.twfOff) c.no('twf-light', `Второй рукой бьют лёгким рукопашным оружием: кинжал, короткий меч, ручной топор. «${row.n}» бьёт действием «Атака»`, { go: 'attack' });
+    if (shield) c.no('twf-shield', 'Во второй руке щит: второго оружия не взять. Уберите щит на «Экипировке» (в бою это действие)', { go: 'item.off' });
+    return 'off';
+  }
+  if (row.eq) {
+    // вторая рука, а основная пуста (её оружие брошено) и удар второй рукой не открыт — бьёт как основная
+    const mainNow = items.some((/** @type {any} */ x) => x !== it && (x.eq === 'main' || x.eq === 'both') && c.rules.items.get(x.id ?? x.base)?.cat === 'weapon');
+    if (row.hand === 'off' && !mainNow && !(t?.me && t.used?.twf)) return 'main';
+    return undefined;
+  }
+  if (props.includes('two-handed')) {
+    if (shield) c.no('two-shield', `«${row.n}» держат двумя руками, а во второй руке щит. Уберите щит на «Экипировке» (в бою это действие)`, { go: 'item.off' });
+    return 'both';
+  }
+  if (props.includes('versatile') && !shield && !items.some((/** @type {any} */ x) => x !== it && x.eq === 'off') && !cmd.throw) return 'both';
+  return 'main';
+}
+
+/**
+ * attack {with, mode?, adv?, tags?, slot?, type?, insp?, throw?, off?}: throw — метнуть оружие (метательное — по его
+ * дистанции, без «метательного» — как импровизированное 1к4), оно уходит из руки и лежит до item.pick; off — второй рукой: mode 'hit' — бросок атаки (тратит атаку из действия «Атака»,
  * второй рукой — бонусное действие, в чужой ход — реакция); 'dmg' — урон после попадания; 'crit' — урон критического
  * попадания (кости вдвое, «Свирепые атаки» добавляют кость оружия).
  * @param {Ctx} c @param {any} cmd
  */
 export function attack(c, cmd) {
-  const sh = c.sheet();
+  let sh = c.sheet();
   const st = c.st;
   const mode = cmd.mode || 'hit';
   if (!['hit', 'dmg', 'crit', 'miss'].includes(mode)) c.no('bad', "Вид атаки: 'hit', 'dmg', 'crit' или 'miss'");
@@ -1557,10 +1598,23 @@ export function attack(c, cmd) {
   // цель боя: по ней решаются отметки (Сглаз, Клятва вражды); её имя — для «очарованный не бьёт очаровавшего»
   const foeRec = cmd.foe !== undefined ? foesOf(st).find((x) => x.id === cmd.foe) : undefined;
   if (cmd.foe !== undefined && !foeRec) c.no('no-foe', 'Такой цели нет. Добавь её кнопкой «+ враг»', { go: 'foe.add' });
+  if (cmd.throw && row.kind === 'weapon' && !row.throw) c.no('no-throw', `«${row.n}» стреляет, а не метается: атакуйте им как обычно`);
+  if (cmd.throw && row.kind !== 'weapon') c.no('bad', 'Метают только оружие');
   if (mode === 'hit') {
     alive(c);
     charmedBy(c, cmd.vs ?? foeRec?.n);
-    if (row.kind === 'weapon' && !row.eq) c.no('not-held', `«${row.n}» не в руках. Возьми его в руки`, { go: 'item.wear' });
+    if (row.kind === 'weapon') {
+      if (row.away) c.no('away', `«${row.n}» брошен и лежит. Поднимите его`, { go: 'item.pick' });
+      // оружие наготове берётся в руку само, без траты хода (Алексей 2026-12-18: смена оружия не мешает атаке)
+      const slot = handFor(c, row, cmd);
+      if (slot) {
+        itemWear(c, { uid: row.uid, slot });
+        sh = c.sheet();
+        row = sh.attacks.find((/** @type {any} */ a) => a.uid === row.uid);
+        c.out.took = { uid: row.uid, slot };
+      }
+    }
+    if (cmd.throw) row = throwRow(row);
     // следующий луч уже наложенного заклинания (cast {one: true}): цена заплачена при накладывании
     const ray = !!cmd.ray;
     if (ray) {
@@ -1642,8 +1696,12 @@ export function attack(c, cmd) {
     for (const a of used) if ((st.act || []).includes(a)) endAct(c, a);
     c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
     endOn(c, 'attack'); // невидимость и подобное кончаются на атаке
+    // брошенное уходит из руки и лежит, пока не поднимут
+    if (cmd.throw) itemAway(c, row.uid);
     return;
   }
+  // урон и промах броска: оружие брошено (лежит) — числа броска; лежащим иначе не бьют
+  if ((cmd.throw || row.away) && row.throw) row = throwRow(row);
   // промах (сказал мастер): срабатывают заряды «при промахе» (Стрела-молния — половина урона), урона оружия нет
   if (mode === 'miss') {
     afterHit(c, row, false, [], cmd.add, foeRec?.id, 'miss');

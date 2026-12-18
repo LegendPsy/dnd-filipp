@@ -4,7 +4,7 @@ import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
 import { cast, use } from './actions.js';
 import { rulesOf } from './apply.js';
-import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods } from './when.js';
+import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
 import { foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
@@ -27,7 +27,8 @@ export function offers(hero, ev, rulesIn) {
     const sh = base.sheet();
     const sub = base.subst();
     const after = AFTER_ROLLED(ev.t);
-    const row = OWN_ATTACK(ev.t) || (after && !ev.spell) ? attackRow(sh, base.st, ev.with) : null;
+    const row0 = OWN_ATTACK(ev.t) || (after && !ev.spell) ? attackRow(sh, base.st, ev.with) : null;
+    const row = row0 && (ev.throw || row0.away) && row0.throw ? throwRow(row0) : row0;
     const castRec = (ev.t === 'cast' || after) && ev.spell ? rules.spells.get(ev.spell) : null;
     const ctx = row ? rowCtx(row) : castRec ? castCtx(castRec, sh, ev) : { atk: ev.atk ? new Set(ev.atk) : undefined, type: ev.type ? [ev.type] : undefined };
     const rolled = after ? (ev.rolls || []).map((id) => (hero.log || []).find((x) => x.id === id)).filter(Boolean) : [];

@@ -70,7 +70,8 @@ export const TEMBEL = {
             {
                 "uid": "g2",
                 "id": "handaxe",
-                "n": 2
+                "n": 2,
+                "rdy": true
             },
             {
                 "uid": "g3",
@@ -79,7 +80,8 @@ export const TEMBEL = {
             {
                 "uid": "g4",
                 "id": "javelin",
-                "n": 4
+                "n": 4,
+                "rdy": true
             },
             {
                 "uid": "g5",

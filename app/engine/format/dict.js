@@ -379,6 +379,7 @@ export const MODS = [
   ['dmg.die.min', 'max', 'кость урона ниже числа считается этим числом'],
   ['dmg.taken', 'add', 'прибавка к полученному урону (минус — урон меньше)'],
   ['dmg.offhand.mod', 'flag', 'к урону второй рукой прибавляется модификатор характеристики'],
+  ['improvised.prof', 'flag', 'владение импровизированным оружием (Драчун): бонус мастерства к броску подручным и брошенной без «метательного» вещью'],
   ['twf.heavy', 'flag', 'бой двумя оружиями и не лёгким одноручным рукопашным оружием (Использование двух оружий)'],
   ['weapon.ab', 'calc', 'модификатор для атак и урона оружием (берётся лучший)'],
   ['weapon.die', 'max', 'кость урона оружия не меньше (к8: 8)'],
@@ -463,7 +464,7 @@ export const IF = {
   shield: { kind: 'core', values: null, n: 'держит щит' },
   wield: { kind: 'core', values: ['melee', 'ranged', 'one', 'two', 'dual', 'none'], n: 'что в руках (dual — рукопашное оружие в каждой руке)' },
   weapon: { kind: 'core', values: WEAPON_PROPS, n: 'свойство оружия этой атаки' },
-  atk: { kind: 'core', values: ['melee', 'ranged', 'weapon', 'spell', 'unarmed'], n: 'вид этой атаки' },
+  atk: { kind: 'core', values: ['melee', 'ranged', 'weapon', 'spell', 'unarmed', 'throw'], n: 'вид этой атаки (throw — метнули рукопашное оружие)' },
   ab: { kind: 'core', values: [...ABILITIES], n: 'характеристика этого броска' },
   spell: { kind: 'core', values: null, n: 'это заклинание (spell:id — именно это заклинание)' },
   cls: { kind: 'core', values: 'any', n: 'заклинание этого класса' },
@@ -697,7 +698,7 @@ export const COMMANDS = {
   //   само (Сглаз), — к каждому; out.rays — урон каждого. from — номер первого луча шага (урон по очереди: 1, 2…).
   // power — −5 к атаке и +10 к урону (строка атаки с power: Мастер большого оружия, Меткий стрелок); ставится и в бросок, и в урон.
   // savage — раз в ход кости урона оружия бросаются дважды, берётся больший итог (строка с savage: Дикий атакующий).
-  attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', add: 'list?', foe: 'str?', ray: 'bool?', rays: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?', yes: 'list?' } },
+  attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', add: 'list?', foe: 'str?', ray: 'bool?', rays: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?', yes: 'list?', throw: 'bool?', off: 'bool?' } },
   reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
   // one — заклинание с несколькими лучами (Палящий луч): атаки не бросаются сразу, каждый луч — attack {ray: true}
   // ready — подготовить заклинание (Подготовка): условие словами; ячейка тратится сейчас, заклинание держится концентрацией.
@@ -747,6 +748,10 @@ export const COMMANDS = {
   'item.drop': { n: 'выбросить вещь', f: { uid: 'str', n: 'int?' } },
   'item.wear': { n: 'надеть или взять в руки', f: { uid: 'str', slot: 'str' } },
   'item.off': { n: 'снять', f: { uid: 'str' } },
+  // оружие к бою (Алексей 2026-12-18): «Экипировка» — список подготовленного, «Бой» показывает его и берёт в руку сам
+  'item.ready': { n: 'подготовить оружие к бою', f: { uid: 'str', on: 'bool' } },
+  // поднять брошенное оружие (метнули — оно лежит, пока не поднимут)
+  'item.pick': { n: 'поднять брошенное', f: { uid: 'str' } },
   'item.attune': { n: 'настроиться на вещь', f: { uid: 'str', on: 'bool' } },
   // заряды вещи вручную (И4б): n больше 0 — потрачено (свойство вещи без кнопки), меньше 0 — вернулось (решил мастер)
   'item.charges': { n: 'заряды вещи', f: { uid: 'str', n: 'int' } },
@@ -874,6 +879,9 @@ export const EVENTS = {
   'item.off': { n: 'вещь снята', f: { uid: 'str' } },
   // из стопки взята одна штука отдельной строкой (to — новая строка), например кинжал из двух во вторую руку
   'item.split': { n: 'одна штука из стопки', f: { uid: 'str', to: 'str' } },
+  'item.ready': { n: 'оружие подготовлено к бою или убрано', f: { uid: 'str', on: 'bool' } },
+  'item.away': { n: 'оружие брошено и лежит', f: { uid: 'str' } },
+  'item.pick': { n: 'брошенное поднято', f: { uid: 'str' } },
   'form.in': { n: 'принят облик', f: { creature: 'id' } },
   'form.out': { n: 'свой облик', f: { over: 'int?' } },
   'summon.in': { n: 'призван', f: { uid: 'str', creature: 'id' } },
