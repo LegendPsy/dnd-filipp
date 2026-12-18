@@ -2342,13 +2342,17 @@ function hitResult(ctx, flow, a, base, roll) {
     c.textContent = 'Бросить урон крита';
     flow.append(c);
     reveal(flow);
+    // ответ прямо в лотке (Алексей 2026-12-18, вариант В): кубики урона рука вносит в тот же лоток
+    ctx.trayAsk?.([{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
     return;
   }
   if (roll?.fumble) flow.append(el('p', 'ft-note', '1 на кубике: промах, что бы ни было.'));
   else flow.append(el('p', 'ft-note', 'Назовите число мастеру. Что он скажет?'));
+  let preHere = false;
   // к броску атаки, пока итог не объявлен (Направляемый удар, Точная атака, Убийца врагов)
   if (roll && !roll.fumble) {
     const pre = offers(ctx.hero, { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto);
+    preHere = pre.length > 0;
     if (pre.length) offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {
       hitResult(ctx, flow, a, base, logOf(ctx, roll.id));
       flow.prepend(el('p', 'ft-note', n));
@@ -2379,6 +2383,10 @@ function hitResult(ctx, flow, a, base, roll) {
   row.append(miss);
   flow.append(row);
   reveal(flow);
+  // «Попал / Мимо» прямо в лотке (Алексей 2026-12-18, вариант В: «если там ещё будут броски костей, смысла закрывать
+  // нету»). Есть что сделать до ответа мастера (Направляемый удар…) или 1 на кубике — лоток уходит, решают в шторке
+  const hitB = /** @type {HTMLButtonElement|null} */ (row.querySelector('.go:not(.go-2)'));
+  if (hitB && !preHere) ctx.trayAsk?.([{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
 
 /**

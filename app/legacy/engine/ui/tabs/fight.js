@@ -2322,7 +2322,7 @@ function toggleCard(title, note, on, set) {
     return card;
 }
 function hitResult(ctx, flow, a, base, roll) {
-    var _a;
+    var _a, _b, _c;
     flow.replaceChildren();
     const res = el('div', 'ft-roll');
     res.append(rollAt(el('b', 'ft-roll-v', `${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
@@ -2333,14 +2333,17 @@ function hitResult(ctx, flow, a, base, roll) {
         c.textContent = 'Бросить урон крита';
         flow.append(c);
         reveal(flow);
+        (_b = ctx.trayAsk) === null || _b === void 0 ? void 0 : _b.call(ctx, [{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
         return;
     }
     if (roll === null || roll === void 0 ? void 0 : roll.fumble)
         flow.append(el('p', 'ft-note', '1 на кубике: промах, что бы ни было.'));
     else
         flow.append(el('p', 'ft-note', 'Назовите число мастеру. Что он скажет?'));
+    let preHere = false;
     if (roll && !roll.fumble) {
         const pre = offers(ctx.hero, { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) }, ctx.rules).list.filter((o) => !o.auto);
+        preHere = pre.length > 0;
         if (pre.length)
             offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {
                 hitResult(ctx, flow, a, base, logOf(ctx, roll.id));
@@ -2373,6 +2376,9 @@ function hitResult(ctx, flow, a, base, roll) {
     row.append(miss);
     flow.append(row);
     reveal(flow);
+    const hitB = (row.querySelector('.go:not(.go-2)'));
+    if (hitB && !preHere)
+        (_c = ctx.trayAsk) === null || _c === void 0 ? void 0 : _c.call(ctx, [{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
 export function rollAt(node, ids) {
     const list = ([]).concat(ids || []).filter(Boolean);

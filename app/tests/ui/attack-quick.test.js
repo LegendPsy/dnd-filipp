@@ -1,6 +1,7 @@
 // Бросок короче (проверка 2026-12-18, шаг 3): атака оружием без «Закрыть» и без лишнего «Бросить урон».
-// Карточка → «Бросить атаку» → бросок в лотке → лоток уходит сам, число переезжает в шторку → «Попал» →
-// урон сразу в лотке → лоток уходит сам, урон в шторке. Под числом в лотке — что оно значит.
+// Карточка → «Бросить атаку» → бросок в лотке → лоток стоит и спрашивает «Попал / Мимо» (вариант В, выбор Алексея) →
+// «Попал» → рука вносит кубики урона в тот же лоток → бросок → лоток уходит сам, урон переезжает в шторку.
+// Под числом в лотке — что оно значит.
 // Спасбросок от смерти: под числом «Успех, 1 из 3», без вопроса «Против: очарование?».
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -64,20 +65,24 @@ for (const ph of [PHONES[0], PHONES[2]]) {
     await throwDice(page); taps++;
     assert.match(await page.locator('.tray-sum-m').first().innerText(), /мастеру/);
     const inTray = (await page.locator('.tray-sum-v').first().innerText()).trim();
+    // лоток стоит и спрашивает: «Попал» и «Мимо» внизу вместо «Закрыть»
+    const ask = page.locator('.tray-foot-ask .tray-foot-b');
+    await ask.first().waitFor();
+    assert.deepEqual(await ask.allInnerTexts(), ['Попал', 'Мимо']);
+    assert.equal(await page.locator('.tray-foot > .tray-foot-b').isVisible(), false, '«Закрыть» нет');
     await page.screenshot({ path: join(OUT_DIR, `attack-quick-tray-${ph.file}.png`) });
-    // лоток уходит сам: число переезжает на своё место в шторке
-    await page.waitForSelector('.tray-fly', { state: 'attached', timeout: 8000 });
-    await gone(page);
-    await page.waitForSelector('.tray-fly', { state: 'detached' });
-    const v = page.locator('.drawer .ft-roll-v');
-    assert.equal((await v.innerText()).trim(), inTray, 'в шторке то же число');
-    assert.equal(await v.evaluate((n) => getComputedStyle(n).visibility), 'visible', 'число на месте видно');
-    // 4: «Попал» — урон бросается сразу, без «Бросить урон»
-    await page.locator('.drawer .go', { hasText: 'Попал' }).click(); taps++;
+    assert.equal(inTray.length > 0, true);
+    // 4: «Попал» в лотке — рука вносит кубики урона в тот же лоток
+    await ask.first().click(); taps++;
+    assert.ok(await page.locator('.tray-layer.is-open').count(), 'лоток не закрывался');
     // 5: бросок урона
     await throwDice(page); taps++;
     assert.match(await page.locator('.tray-sum-m').last().innerText(), /урон мастеру/);
+    // урон — последний бросок: лоток уходит сам, число переезжает в шторку
+    await page.waitForSelector('.tray-fly', { state: 'attached', timeout: 8000 });
     await gone(page);
+    await page.waitForSelector('.tray-fly', { state: 'detached' });
+    assert.equal(await page.locator('.drawer .ft-roll-v').evaluate((n) => getComputedStyle(n).visibility), 'visible', 'число на месте видно');
     assert.match(await page.locator('.drawer').innerText(), /Назовите урон мастеру/);
     assert.ok(Number(await page.locator('.drawer .ft-roll-v').innerText()) > 0, 'урон в шторке');
     assert.equal(taps, 5, 'было 8: карточка, атака, лоток, «Закрыть», «Попал», «Бросить урон», лоток, «Закрыть»');
@@ -87,7 +92,7 @@ for (const ph of [PHONES[0], PHONES[2]]) {
   });
 }
 
-test('лоток не уходит, пока палец на нём; нажатие закрывает сразу', async () => {
+test('«Мимо» в лотке: лоток уходит, в шторке «Мимо.»; пока не ответил — лоток ждёт', async () => {
   const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
   await midDice(ctx);
   const page = await ctx.newPage();
@@ -97,15 +102,11 @@ test('лоток не уходит, пока палец на нём; нажат�
   await page.locator('.ft-fields .ft-card[data-atk]').first().click();
   await page.locator('.drawer .go', { hasText: 'Бросить атаку' }).click();
   await throwDice(page);
-  // палец лёг на лоток и держит
-  const box = /** @type {any} */ (await page.locator('.tray-cv').boundingBox());
-  await page.mouse.move(box.x + 30, box.y + 30);
-  await page.mouse.down();
   await page.waitForTimeout(3500);
-  assert.ok(await page.locator('.tray-layer.is-open').count(), 'держит — лоток на месте');
-  await page.mouse.up();
-  // отпустил по лотку — это нажатие и закрывает окно
+  assert.ok(await page.locator('.tray-layer.is-open').count(), 'ждёт ответа — лоток на месте');
+  await page.locator('.tray-foot-ask .tray-foot-b', { hasText: 'Мимо' }).click();
   await gone(page);
+  assert.match(await page.locator('.drawer').innerText(), /Мимо\./);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

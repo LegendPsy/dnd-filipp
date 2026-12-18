@@ -36,7 +36,10 @@ export function mountTray(app, opts = {}) {
     const footB = document.createElement('button');
     footB.type = 'button';
     footB.className = 'tray-foot-b';
-    foot.append(footB);
+    const askRow = document.createElement('div');
+    askRow.className = 'tray-foot-ask';
+    askRow.hidden = true;
+    foot.append(footB, askRow);
     box.append(stage, zone, foot);
     if (opts.boost)
         box.classList.add('has-zone');
@@ -60,10 +63,34 @@ export function mountTray(app, opts = {}) {
     let evs = ([]);
     let pressed = false;
     let leaveT = 0;
+    let answers = (null);
     const footSet = (st) => {
         footB.dataset.st = st;
         footB.textContent = st === 'close' ? 'Закрыть' : 'Отменить бросок';
         footB.disabled = st === 'wait' || (st === 'cancel' && !undo);
+        const asking = st === 'close' && !!(answers === null || answers === void 0 ? void 0 : answers.length);
+        footB.hidden = asking;
+        askRow.hidden = !asking;
+        askRow.replaceChildren();
+        if (!asking)
+            return;
+        for (const a of (answers)) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'tray-foot-b' + (a.main ? ' is-main' : '');
+            b.textContent = a.n;
+            b.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                const t0 = turn;
+                answers = null;
+                a.go();
+                if (turn === t0 && open) {
+                    flyRows();
+                    close(true);
+                }
+            });
+            askRow.append(b);
+        }
     };
     footB.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -85,6 +112,7 @@ export function mountTray(app, opts = {}) {
         turn++;
         clearTimeout(leaveT);
         hideSt.textContent = '';
+        answers = null;
         if (sink)
             layer.classList.add('is-sinking');
         layer.classList.remove('is-open');
@@ -224,6 +252,7 @@ export function mountTray(app, opts = {}) {
         clearTimeout(leaveT);
         leaveT = 0;
         layer.classList.remove('is-sinking');
+        answers = null;
         undo = cancel || null;
         footSet('cancel');
         cur = spec || null;
@@ -252,7 +281,7 @@ export function mountTray(app, opts = {}) {
         const spots = drawSum(rolls, got, t3);
         hint.textContent = '';
         t3.place(spots).then(() => {
-            if (my !== turn || (globalThis).APP_TRAY_STAY)
+            if (my !== turn || answers || (globalThis).APP_TRAY_STAY)
                 return;
             leaveT = window.setTimeout(leave, READ_MS);
         });
@@ -331,7 +360,14 @@ export function mountTray(app, opts = {}) {
         }
         return spots;
     }
-    const api = { show, close, get isOpen() { return open; } };
+    function ask(list) {
+        if (!open)
+            return;
+        answers = (list === null || list === void 0 ? void 0 : list.length) ? list : null;
+        if (landed)
+            footSet('close');
+    }
+    const api = { show, close, ask, get isOpen() { return open; } };
     (globalThis).APP_TRAY_WIN = api;
     return api;
 }

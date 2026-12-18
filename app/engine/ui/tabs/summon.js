@@ -374,6 +374,8 @@ function hitResult(ctx, flow, x, a, roll, at) {
     const c = btn('go', () => dmgGo(true));
     c.textContent = 'Бросить урон крита';
     flow.append(c);
+    // ответ прямо в лотке (Алексей 2026-12-18, вариант В)
+    ctx.trayAsk?.([{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
     return;
   }
   flow.append(el('p', 'ft-note', at?.fumble ? '1 на кубике: промах, что бы ни было.' : 'Назовите число мастеру. Что он скажет?'));
@@ -387,6 +389,8 @@ function hitResult(ctx, flow, x, a, roll, at) {
   miss.textContent = 'Мимо';
   two.append(miss);
   flow.append(two);
+  const hitB = /** @type {HTMLButtonElement|null} */ (two.querySelector('.go:not(.go-2)'));
+  if (hitB) ctx.trayAsk?.([{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
 
 /** Строка действия призванного без броска атаки: спасбросок, урон, лечение. @param {any} ctx @param {{s:any,name:string}} x @param {any} a */

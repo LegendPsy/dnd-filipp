@@ -1181,6 +1181,12 @@ button.mk-cnd {
 .tray-foot-b:active:not(:disabled) { transform: scale(.97); }
 .tray-foot-b:disabled { opacity: .35; }
 .tray-foot-b[data-st="close"] { border-color: #e9d3a3; background: #e9d3a3; color: #1c1526; }
+/* ответ в лотке: «Попал» (главная, светлая) и «Мимо» в один ряд, поровну */
+.tray-foot-b[hidden] { display: none; }
+.tray-foot-ask { display: flex; gap: 10px; width: 100%; max-width: 420px; }
+.tray-foot-ask[hidden] { display: none; }
+.tray-foot-ask .tray-foot-b { flex: 1 1 0; min-width: 0; padding: 0 12px; }
+.tray-foot-ask .tray-foot-b.is-main { border-color: #e9d3a3; background: #e9d3a3; color: #1c1526; }
 @media (prefers-reduced-motion: reduce) { .tray-foot-b { transition: none; } }
 .tray-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
 .tray-sum { position: absolute; z-index: 1; inset: 0; pointer-events: none; visibility: hidden; }

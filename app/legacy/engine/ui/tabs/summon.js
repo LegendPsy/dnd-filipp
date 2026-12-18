@@ -334,7 +334,7 @@ function atkRow(ctx, x, a) {
     return row;
 }
 function hitResult(ctx, flow, x, a, roll, at) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     flow.replaceChildren();
     const res = el('div', 'ft-roll');
     res.append(rollAt(el('b', 'ft-roll-v', `${(_b = (_a = at === null || at === void 0 ? void 0 : at.total) !== null && _a !== void 0 ? _a : roll === null || roll === void 0 ? void 0 : roll.total) !== null && _b !== void 0 ? _b : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
@@ -355,6 +355,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
         const c = btn('go', () => dmgGo(true));
         c.textContent = 'Бросить урон крита';
         flow.append(c);
+        (_c = ctx.trayAsk) === null || _c === void 0 ? void 0 : _c.call(ctx, [{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
         return;
     }
     flow.append(el('p', 'ft-note', (at === null || at === void 0 ? void 0 : at.fumble) ? '1 на кубике: промах, что бы ни было.' : 'Назовите число мастеру. Что он скажет?'));
@@ -368,6 +369,9 @@ function hitResult(ctx, flow, x, a, roll, at) {
     miss.textContent = 'Мимо';
     two.append(miss);
     flow.append(two);
+    const hitB = (two.querySelector('.go:not(.go-2)'));
+    if (hitB)
+        (_d = ctx.trayAsk) === null || _d === void 0 ? void 0 : _d.call(ctx, [{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
 function useRow(ctx, x, a) {
     const row = el('div', 'ft-bact sm-use');

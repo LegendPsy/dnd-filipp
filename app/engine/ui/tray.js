@@ -30,7 +30,7 @@ const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
  * с ним.
  * @param {{history?: () => void, boost?: {model: (spec: any) => any, apply: (spec: any, change: any) => any}}} [opts]
  *   history — открыть историю бросков (кнопка под итогом); boost — что применимо к броску и как применить (sheet.js)
- * @returns {{show: (events: any[], spec?: any, cancel?: () => void) => void, close: () => void, readonly isOpen: boolean}}
+ * @returns {{show: (events: any[], spec?: any, cancel?: () => void) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void, readonly isOpen: boolean}}
  */
 export function mountTray(app, opts = {}) {
   const layer = document.createElement('div');
@@ -60,7 +60,12 @@ export function mountTray(app, opts = {}) {
   const footB = document.createElement('button');
   footB.type = 'button';
   footB.className = 'tray-foot-b';
-  foot.append(footB);
+  // ответ прямо в лотке (Алексей 2026-12-18, вариант В: «лоток не уходит… а спрашивает… если там ещё будут броски
+  // костей, смысла закрывать нету»): вместо «Закрыть» — кнопки следующего шага от вызывающего («Попал / Мимо»)
+  const askRow = document.createElement('div');
+  askRow.className = 'tray-foot-ask';
+  askRow.hidden = true;
+  foot.append(footB, askRow);
   box.append(stage, zone, foot);
   if (opts.boost) box.classList.add('has-zone');
   layer.append(dim, box);
@@ -94,11 +99,33 @@ export function mountTray(app, opts = {}) {
   let pressed = false;
   /** уход ждёт: таймер паузы на прочтение */
   let leaveT = 0;
+  /** кнопки ответа в лотке для этого броска (ask); нет — лоток уходит сам */
+  let answers = /** @type {null | {n: string, main?: boolean, go: () => void}[]} */ (null);
   /** @param {'cancel'|'wait'|'close'} st */
   const footSet = (st) => {
     footB.dataset.st = st;
     footB.textContent = st === 'close' ? 'Закрыть' : 'Отменить бросок';
     footB.disabled = st === 'wait' || (st === 'cancel' && !undo);
+    const asking = st === 'close' && !!answers?.length;
+    footB.hidden = asking;
+    askRow.hidden = !asking;
+    askRow.replaceChildren();
+    if (!asking) return;
+    for (const a of /** @type {any[]} */ (answers)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tray-foot-b' + (a.main ? ' is-main' : '');
+      b.textContent = a.n;
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const t0 = turn;
+        answers = null;
+        a.go();
+        // ответ начал новый бросок — рука вносит кубики в этот же лоток; нет — лоток уходит, число в шторку
+        if (turn === t0 && open) { flyRows(); close(true); }
+      });
+      askRow.append(b);
+    }
   };
   footB.addEventListener('click', (ev) => {
     ev.stopPropagation();
@@ -115,6 +142,7 @@ export function mountTray(app, opts = {}) {
     turn++;
     clearTimeout(leaveT);
     hideSt.textContent = '';
+    answers = null;
     // уход сам (Алексей 2026-12-18, вариант Б): лоток опускается вниз с весом, а не тает на месте
     if (sink) layer.classList.add('is-sinking');
     layer.classList.remove('is-open');
@@ -272,6 +300,7 @@ export function mountTray(app, opts = {}) {
     clearTimeout(leaveT);
     leaveT = 0;
     layer.classList.remove('is-sinking');
+    answers = null;
     undo = cancel || null;
     footSet('cancel');
     cur = spec || null;
@@ -300,9 +329,10 @@ export function mountTray(app, opts = {}) {
     if (opts.boost) drawBoostDone(zone, model);
     const spots = drawSum(rolls, got, t3);
     hint.textContent = '';
-    // кубики разложены — пауза на прочтение, и лоток уходит сам (проверки экранов держат его открытым: APP_TRAY_STAY)
+    // кубики разложены — пауза на прочтение, и лоток уходит сам (проверки экранов держат его открытым: APP_TRAY_STAY);
+    // есть вопрос («Попал / Мимо») — лоток стоит и ждёт ответа
     t3.place(spots).then(() => {
-      if (my !== turn || /** @type {any} */ (globalThis).APP_TRAY_STAY) return;
+      if (my !== turn || answers || /** @type {any} */ (globalThis).APP_TRAY_STAY) return;
       leaveT = window.setTimeout(leave, READ_MS);
     });
   }
@@ -398,7 +428,17 @@ export function mountTray(app, opts = {}) {
     return spots;
   }
 
-  const api = { show, close, get isOpen() { return open; } };
+  /**
+   * Что спросить в лотке после этого броска (зовут сразу после ctx.play): кнопки вместо «Закрыть»; пустой — уйдёт сам.
+   * @param {{n: string, main?: boolean, go: () => void}[] | null} list
+   */
+  function ask(list) {
+    if (!open) return;
+    answers = list?.length ? list : null;
+    if (landed) footSet('close');
+  }
+
+  const api = { show, close, ask, get isOpen() { return open; } };
   // для проверок и записи видео: показать бросок без листа
   /** @type {any} */ (globalThis).APP_TRAY_WIN = api;
   return api;
