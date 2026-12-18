@@ -24,7 +24,8 @@ import { PACT_RES } from './derive.js';
  * @property {string} [res]      id запаса (бесплатный раз, единицы)
  * @property {number} [left]     сколько осталось (запас, ячейки, заряды)
  * @property {number} [max]
- * @property {number} [price]    сколько зарядов тратит вещь
+ * @property {number} [price]    сколько зарядов тратит вещь (или единиц за alt)
+ * @property {number} [at]       alt: с какого уровня класса так можно платить
  * @property {boolean} [ok]      можно прямо сейчас (есть ячейка, остался раз, хватает зарядов)
  */
 
@@ -87,8 +88,10 @@ export function castWays(sh, rules, id) {
       const at = Math.max(0, ...alt.payAlt.map((/** @type {any} */ p) => p.at ?? 0));
       const p = alt.payAlt[0] || {};
       const r = p.res ? sh.res?.[p.res] : null;
-      out.push({ via: 'alt', n: r?.n ? `за ${String(r.n).toLowerCase()}` : 'другой ценой', from: fromName(sh, alt), res: p.res, price: typeof p.n === 'number' ? p.n : undefined,
-        left: r?.left, max: r?.max, cmd: { t: 'cast', spell: id, via: 'alt' }, ok: (sh.levels?.[alt.cls] ?? 0) >= at && (!r || r.left >= (typeof p.n === 'number' ? p.n : 1)) });
+      // цена числом или «по кругу заклинания» (n: 'slot' — Псионическое чародейство: столько единиц, какой круг)
+      const price = typeof p.n === 'number' ? p.n : p.n === 'slot' ? rec.lvl : undefined;
+      out.push({ via: 'alt', n: r?.n ? `за ${String(r.n).toLowerCase()}` : 'другой ценой', from: fromName(sh, alt), res: p.res, price, at: at || undefined,
+        left: r?.left, max: r?.max, cmd: { t: 'cast', spell: id, via: 'alt' }, ok: (sh.levels?.[alt.cls] ?? 0) >= at && (!r || r.left >= (price ?? 1)) });
     }
   }
   // ритуалом: класс накладывает ритуалы (известное или подготовленное), волшебник — прямо из книги
