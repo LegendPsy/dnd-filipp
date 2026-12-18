@@ -46,7 +46,7 @@ test('разметка: «Снаряд хаоса» — урон, перечен
   assert.equal(await body.locator('.drawer-text .mk-atk').first().textContent(), 'бросьте атаку заклинанием на расстоянии');
   assert.equal(await body.locator('.mk-d').filter({ hasText: '2к8 + 1к6' }).count(), 2, 'урон и в фактах, и в тексте');
   const kinds = await body.locator('.drawer-text .mk-t').evaluateAll((a) => a.map((e) => e.className.replace('mk mk-t mk-', '').replace(' mk-desc', '')));
-  assert.deepEqual(kinds, ['snd', 'acid', 'fire', 'psy', 'force', 'cold', 'elec', 'poi']);
+  assert.deepEqual(kinds, ['acid', 'cold', 'fire', 'force', 'elec', 'poi', 'psy', 'snd']);
   assert.equal(await body.locator('.drawer-text .mk-t[data-desc="dmg:fire"]').count(), 1, 'вид урона в перечне открывает свой вид');
   assert.equal(await page.locator('.drawer-sub .mk-ta .cost-action').count(), 1, 'в шапке ромб действия');
   assert.equal(await body.locator('.tk-facts .mk-dur', { hasText: 'мгновенно' }).count(), 1);
