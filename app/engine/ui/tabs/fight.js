@@ -26,6 +26,7 @@ import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
+import { castWays } from '../../core/gather.js';
 import { evaluate } from '../../format/formula.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
@@ -1870,7 +1871,7 @@ const POINTS_FOR_SLOT = /** @type {Record<number, number>} */ ({ 1: 2, 2: 3, 3: 
 
 /**
  * Есть ли чем наложить заклинание прямо сейчас (Алексей 2026-12-13: «ячеек 3 круга не осталось, а заклинание ещё светится»).
- * null — есть чем (ячейка нужного круга или выше, ячейка договора, бесплатный раз); иначе {n, go}: что сделать, чтобы стало можно.
+ * null — есть чем (любой способ из castWays: ячейка, договор, бесплатный раз, единицы, вещь); иначе {n, go}: что сделать, чтобы стало можно.
  * @param {any} ctx @param {any} rec @param {any} [sp] */
 export function spellLack(ctx, rec, sp) {
   if (!rec?.lvl) return null;
@@ -1878,6 +1879,10 @@ export function spellLack(ctx, rec, sp) {
   const all = (s.spells || []).filter((/** @type {any} */ x) => x.id === rec.id);
   const mine = all.length ? all : sp ? [sp] : [];
   if (!mine.length) return null;
+  // есть чем по общему списку способов (бесплатный раз, ячейка, договор, единицы чародейства, вещь) — заклинание живое;
+  // ритуал в бою не в счёт
+  const inFight = !!ctx.hero?.state?.turn;
+  if (castWays(s, ctx.rules, rec.id).some((w) => w.ok && !(w.via === 'ritual' && inFight))) return null;
   if (mine.some((/** @type {any} */ x) => x.how === 'innate' && (!x.res || s.res?.[x.res]?.left > 0))) return null;
   const bySlot = mine.some((/** @type {any} */ x) => x.how !== 'innate' || x.slots);
   if (bySlot && ((s.slots || []).some((/** @type {any} */ y) => y.lvl >= rec.lvl && y.left > 0) || (s.pact?.left > 0 && s.pact.lvl >= rec.lvl))) return null;
@@ -2883,7 +2888,8 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const foe = pickedFoe(ctx);
     const eff = rec.eff?.foe;
     const cmd = eff && foe && !c.opts?.foe ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
-    const r = ctx.play(cmd);
+    // заклинание вещью (посох, палочка): ядру — кнопка вещи, опции заклинания внутри
+    const r = ctx.play(cmd.act ? { t: 'use', act: cmd.act, opts: { spell: cmd.opts } } : cmd);
     if (r.no) {
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, send); return; }
       noLine(ctx, out, r.no, () => {});
@@ -2899,39 +2905,55 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   // выпустить подготовленное: одна кнопка, ячейка уже потрачена
   if (mode.held) { add('Выпустить заклинание', { t: 'cast', spell: rec.id, held: true }); return; }
   const verb = mode.prep ? 'Подготовить' : 'Наложить';
-  // у заклинания может быть несколько источников (раса даёт бесплатный раз, класс — ячейками): кнопка на каждый
-  const all = (ctx.sheet.spells || []).filter((/** @type {any} */ x) => x.id === rec.id);
-  const mine = all.length ? all : sp ? [sp] : [];
-  const frees = mine.filter((/** @type {any} */ x) => x.how === 'innate' && x.res);
-  const freeRes = frees[0];
-  const bySlot = mine.some((/** @type {any} */ x) => x.how !== 'innate' || x.slots);
-  /** чьё это: имя черты/умения/расы по x.by (Затронутый феями, Мастерство заклинателя) @param {any} x */
-  const whoseN = (x) => (ctx.sheet.feats || []).find((/** @type {any} */ f) => f.id === x.by || f.ch === x.by || String(x.by).startsWith(f.id + '-'))?.n || '';
   // ЧЕМ НАЛОЖИТЬ (Алексей 2026-12-15): каждый способ — своя плитка-кнопка со значком того, что тратится.
-  // Свой запас (черта, раса) — его значок, имя источника и когда вернётся; без ячейки — так и сказано;
-  // ячейки — плитка на круг: римская цифра и квадратики (осталось из всех).
-  if (!rec.lvl) add(verb, { t: 'cast', spell: rec.id });
-  else {
+  // Способы берутся из общего списка ядра castWays (engine/core/gather.js) — тот же список видит вся программа,
+  // поэтому здесь не теряются бесплатный раз от черты или расы, ячейка договора, единицы чародейства, посох и ритуал.
+  const sh = ctx.sheet;
+  const inFight = !!ctx.hero.state?.turn;
+  const ways = castWays(sh, ctx.rules, rec.id).filter((w) =>
+    // подготовить по условию можно только своё заклинание одним действием: без вещи и без ритуала
+    !(mode.prep && (w.via === 'act' || w.via === 'ritual' || w.via === 'alt'))
+    // ритуал идёт на 10 минут дольше: в бою его не предлагаем
+    && !(w.via === 'ritual' && inFight)
+    // другая цена, до которой герой ещё не дорос (с 6 уровня), — не способ
+    && !(w.via === 'alt' && !w.ok && (w.left ?? 0) >= (w.price ?? 1)));
+  if (!rec.lvl) {
+    if (ways.length || sp) add(verb, ways.find((w) => w.via === 'free')?.cmd || { t: 'cast', spell: rec.id });
+  } else {
     const pick = el('div', 'slot-pick');
     pick.append(el('p', 'slot-pick-t', mode.prep ? 'У вашего героя: чем подготовить' : 'У вашего героя: чем наложить'));
     /** @param {Element} mark @param {string} t @param {string} sub @param {any} cmd @param {boolean} [off] */
     const way = (mark, t, sub, cmd, off) => pick.append(useTile(mark, t, sub, () => send(cmd), off));
-    for (const x of mine.filter((/** @type {any} */ x) => x.how === 'innate' && !x.res)) {
-      const n = whoseN(x);
-      way(el('i', 'way-inf', '∞'), `Без ячейки${n ? ' · ' + n : ''}`, 'сколько угодно раз, своим кругом', { t: 'cast', spell: rec.id }, false);
-    }
-    for (const f of frees) {
-      const r = ctx.sheet.res[f.res];
+    const waysOf = (/** @type {string} */ v) => ways.filter((w) => w.via === v);
+    const from = (/** @type {any} */ w) => (w.from ? ' · ' + w.from : '');
+    // сначала то, что ничего не стоит: без ячейки, бесплатный раз
+    for (const w of waysOf('free')) way(el('i', 'way-inf', '∞'), `Без ячейки${from(w)}`, 'сколько угодно раз, своим кругом', w.cmd, false);
+    for (const w of waysOf('res')) {
+      const r = sh.res?.[/** @type {string} */ (w.res)];
       if (!r) continue;
-      const n = r.src?.n || whoseN(f);
-      way(resPipsEl(f.res, r), `Бесплатно${n ? ' · ' + n : ''}`, r.left ? `Свой запас, не ячейка: осталось ${r.left} из ${r.max}. ${backWords(r)}` : `Потрачено. ${backWords(r)}`, { t: 'cast', spell: rec.id, via: 'res', res: f.res });
+      const n = r.src?.n || w.from || '';
+      way(resPipsEl(/** @type {string} */ (w.res), r), `Бесплатно${n ? ' · ' + n : ''}`, r.left ? `Свой запас, не ячейка: осталось ${r.left} из ${r.max}. ${backWords(r)}` : `Потрачено. ${backWords(r)}`, w.cmd);
     }
-    const ok = bySlot ? (ctx.sheet.slots || []).filter((/** @type {any} */ x) => x.max > 0 && x.lvl >= rec.lvl) : [];
+    // ячейка договора (колдун): круг всегда круг договора, возвращается коротким отдыхом
+    for (const w of waysOf('pact')) {
+      way(resPipsEl(/** @type {string} */ (w.res), { left: w.left ?? 0, max: w.max ?? 0 }), `Ячейкой договора · ${roman(w.lvl ?? rec.lvl)} круг`,
+        w.left ? `Осталось ${w.left} из ${w.max}. Вернётся после короткого или долгого отдыха.` : 'Потрачено. Вернётся после короткого или долгого отдыха.', w.cmd);
+    }
+    // за единицы чародейства и подобное: столько знаков, сколько тратится
+    for (const w of waysOf('alt')) {
+      const r = w.res ? sh.res?.[w.res] : null;
+      const mark = (w.price && costPips(resKind(w.res || ''), w.price, undefined, w.res, r?.src)) || el('i', 'way-inf', '✦');
+      const nw = String(w.n).replace(/^за /, '');
+      way(mark, `Вместо ячейки · ${nw}`, `${w.price ? `Потратится ${w.price}. ` : ''}${r ? `Осталось ${r.left} из ${r.max}. ${backWords(r)}` : ''}${w.from ? ` Это даёт «${w.from}».` : ''}`.trim(), w.cmd);
+    }
+    // ячейки — плитка на круг: римская цифра и квадратики (осталось из всех)
+    const slotWay = waysOf('slot')[0];
+    const ok = slotWay ? (sh.slots || []).filter((/** @type {any} */ x) => x.max > 0 && x.lvl >= rec.lvl) : [];
     if (ok.some((/** @type {any} */ x) => x.left)) {
       if (pick.childElementCount > 1) pick.append(el('p', 'slot-pick-t', 'Ячейкой заклинания'));
       const grid = el('div', 'slot-tiles');
       for (const sl of ok) {
-        const t = btn('slot-tile', () => send({ t: 'cast', spell: rec.id, slot: sl.lvl }));
+        const t = btn('slot-tile', () => send({ ...slotWay.cmd, slot: sl.lvl }));
         t.dataset.lvl = String(sl.lvl);
         t.setAttribute('aria-label', `${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга, осталось ${sl.left} из ${sl.max}`);
         if (!sl.left) t.disabled = true;
@@ -2942,12 +2964,23 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
       }
       pick.append(grid);
     }
+    // вещью: посох, палочка, кольцо — заряды вещи
+    const acts = waysOf('act');
+    if (acts.length && pick.childElementCount > 1) pick.append(el('p', 'slot-pick-t', 'Вещью'));
+    for (const w of acts) {
+      const mark = (w.price && costPips('charge', w.price)) || el('i', 'way-inf', '◆');
+      const left = w.left !== undefined ? ` Осталось ${w.left} из ${w.max}.` : '';
+      const sub = w.price ? `Потратится ${w.price} ${plural(w.price, 'заряд', 'заряда', 'зарядов')} вещи.${left}` : `Свойство вещи.${left}`;
+      way(mark, String(w.n), sub, { t: 'cast', spell: rec.id, act: /** @type {any} */ (w.cmd).act });
+    }
+    // ритуалом: без ячейки, на 10 минут дольше (в бою не предлагается)
+    for (const w of waysOf('ritual')) way(el('i', 'way-inf', '◷'), w.n === 'ритуалом' ? 'Ритуалом' : 'Ритуалом из книги', 'Без ячейки, но на 10 минут дольше.', w.cmd);
     // нечем наложить совсем (всё потрачено): блока нет, ниже строка «что сделать»
-    const can = mine.some((/** @type {any} */ x) => x.how === 'innate' && !x.res) || frees.some((/** @type {any} */ f) => ctx.sheet.res[f.res]?.left > 0) || ok.some((/** @type {any} */ x) => x.left);
-    if (can) wrap.append(pick);
+    if (ways.some((w) => w.ok && (w.via !== 'slot' || ok.some((/** @type {any} */ x) => x.left)))) wrap.append(pick);
   }
   if (!wrap.childElementCount) {
-    const lack = spellLack(ctx, rec, sp) || { n: freeRes && !bySlot ? 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».' : 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».', go: 'rest.long' };
+    const resOnly = ways.length > 0 && ways.every((w) => w.via === 'res');
+    const lack = spellLack(ctx, rec, sp) || { n: resOnly ? 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».' : 'Ячеек нужного круга не осталось. Они вернутся после долгого отдыха на «Персонаже».', go: 'rest.long' };
     const out = el('p', 'ft-note ft-lack');
     noLine(ctx, out, lack, () => {});
     wrap.append(out);
