@@ -367,14 +367,14 @@ export function deathOutcome(c, nat, total, fail) {
   /** @type {any} */
   const d = (st.death = { ok: st.death?.ok ?? 0, fail: st.death?.fail ?? 0 });
   if (!fail && nat === 20) {
-    c.emit('death.save', { ok: true, v: 20 });
+    c.emit('death.save', { ok: true, v: 20, up: true });
     revive(c, 1);
     return;
   }
   const ok = !fail && total >= 10;
   if (ok) d.ok++;
   else d.fail = Math.min(3, d.fail + (nat === 1 ? 2 : 1));
-  c.emit('death.save', { ok, v: nat });
+  c.emit('death.save', { ok, v: nat, okN: d.ok, failN: d.fail });
   if (d.fail >= 3) die(c, 'fails');
   else if (d.ok >= 3) {
     d.stable = true;

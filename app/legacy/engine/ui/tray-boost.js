@@ -103,6 +103,8 @@ export function boostModel(rules, spec) {
     for (const h of info.hints) {
         if (!((_l = h.ask) === null || _l === void 0 ? void 0 : _l.length) || h.k === 'check.fail')
             continue;
+        if (q.kind === 'death')
+            continue;
         const g = `yes:${((_m = h.src) === null || _m === void 0 ? void 0 : _m.kind) || ''}:${((_o = h.src) === null || _o === void 0 ? void 0 : _o.id) || ((_p = h.src) === null || _p === void 0 ? void 0 : _p.n) || ''}:${h.k}`;
         const list = groups.get(g) || [];
         list.push(h);

@@ -9,7 +9,7 @@ import { el, btn, say, sayMarked, vals } from './parts.js';
 import { dice } from './bag.js';
 import { dmgMark, condMark } from '../marks.js';
 import { beingTop } from './top.js';
-import { fightCoins, fitBlocks, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, } from './fight.js';
+import { fightCoins, fitBlocks, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt, } from './fight.js';
 const TURN_WORDS = {
     'after-me': 'ходит сразу после вас',
     'own-init': 'ходит в свою очередь инициативы',
@@ -337,7 +337,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
     var _a, _b;
     flow.replaceChildren();
     const res = el('div', 'ft-roll');
-    res.append(el('b', 'ft-roll-v', `${(_b = (_a = at === null || at === void 0 ? void 0 : at.total) !== null && _a !== void 0 ? _a : roll === null || roll === void 0 ? void 0 : roll.total) !== null && _b !== void 0 ? _b : '?'}`), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+    res.append(rollAt(el('b', 'ft-roll-v', `${(_b = (_a = at === null || at === void 0 ? void 0 : at.total) !== null && _a !== void 0 ? _a : roll === null || roll === void 0 ? void 0 : roll.total) !== null && _b !== void 0 ? _b : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
     flow.append(res);
     const dmgGo = (crit) => {
         const out = el('div', 'ft-note');
@@ -345,7 +345,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
             const sum = sumRolls(ctx, r.out.rolls);
             flow.replaceChildren();
             const d = el('div', 'ft-roll');
-            d.append(el('b', 'ft-roll-v', `${sum.total}`), el('span', '', byWords(sum.by)));
+            d.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), r.out.rolls), el('span', '', byWords(sum.by)));
             flow.append(d, el('p', 'drawer-foot', 'Назовите урон мастеру.'));
         }, () => { });
         flow.append(out);

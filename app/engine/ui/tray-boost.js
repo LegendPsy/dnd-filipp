@@ -147,6 +147,8 @@ export function boostModel(rules, spec) {
   const groups = new Map();
   for (const h of info.hints) {
     if (!h.ask?.length || h.k === 'check.fail') continue;
+    // спасбросок от смерти ни против чего не бросают: «Против: очарование?» к нему не относится (проверка 2026-12-18)
+    if (q.kind === 'death') continue;
     const g = `yes:${h.src?.kind || ''}:${h.src?.id || h.src?.n || ''}:${h.k}`;
     const list = groups.get(g) || [];
     list.push(h);

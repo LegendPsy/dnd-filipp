@@ -11,11 +11,16 @@
 
 import { createTray3d } from '../body/dice/box3d.js';
 import { drawBoost, drawBoostDone } from './tray-boost.js';
+import { rollMeaning } from './roll-meaning.js';
 
 const KIND = /** @type {Record<string, string>} */ ({
   attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
   init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
 });
+/** пауза на прочтение итога, после того как кубики разложены; полёт числа в шторку; спуск лотка (мс) */
+const READ_MS = 900;
+const FLY_MS = 420;
+const SINK_MS = 460;
 const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
 
 /**
@@ -59,7 +64,15 @@ export function mountTray(app, opts = {}) {
   box.append(stage, zone, foot);
   if (opts.boost) box.classList.add('has-zone');
   layer.append(dim, box);
-  app.append(layer);
+  // пока кубики в лотке, их число в шторке под ним спрятано: шторка рисует итог сразу, а под затемнением
+  // он читался раньше броска. Уходя, лоток переносит число туда (flyRows) или просто открывает его
+  const hideSt = document.createElement('style');
+  /** @param {any[]} rolls */
+  const hideNums = (rolls) => {
+    const ids = rolls.map((e) => e.id).filter((id) => /^[\w-]+$/.test(String(id)));
+    hideSt.textContent = ids.length ? `${ids.map((id) => `[data-roll-at~="${id}"]`).join(', ')} { visibility: hidden; }` : '';
+  };
+  app.append(layer, hideSt);
   // жесты окна не уходят в лист (шторки, прокрутка)
   for (const t of ['touchstart', 'touchmove', 'touchend']) layer.addEventListener(t, (e) => e.stopPropagation());
 
@@ -75,6 +88,12 @@ export function mountTray(app, opts = {}) {
   let model = null;
   /** отменить бросок до броска (sheet.js возвращает журнал к «до нажатия») */
   let undo = /** @type {null | (() => void)} */ (null);
+  /** все события команды: по ним итог получает смысл под числом (roll-meaning.js) */
+  let evs = /** @type {any[]} */ ([]);
+  /** палец лежит на лотке: игрок разглядывает — лоток не уходит, пока не отпустит */
+  let pressed = false;
+  /** уход ждёт: таймер паузы на прочтение */
+  let leaveT = 0;
   /** @param {'cancel'|'wait'|'close'} st */
   const footSet = (st) => {
     footB.dataset.st = st;
@@ -90,24 +109,101 @@ export function mountTray(app, opts = {}) {
     close();
     u?.();
   });
-  const close = () => {
+  const close = (sink = false) => {
     if (!open) return;
     open = false;
     turn++;
+    clearTimeout(leaveT);
+    hideSt.textContent = '';
+    // уход сам (Алексей 2026-12-18, вариант Б): лоток опускается вниз с весом, а не тает на месте
+    if (sink) layer.classList.add('is-sinking');
     layer.classList.remove('is-open');
     // окно закрылось — лоток сброшен сразу: следующее открытие начнётся с готового лотка, без уборки прежних кубиков
     setTimeout(() => {
       if (open) return;
       layer.hidden = true;
+      layer.classList.remove('is-sinking');
       tray?.clear();
-    }, 240);
+    }, sink ? SINK_MS + 20 : 240);
   };
   // нажатие мимо лотка закрывает; по лотку — только когда кубики легли
-  dim.addEventListener('click', close);
+  dim.addEventListener('click', () => close());
   // палец взял кубик или нажал — бросок пошёл, отменить уже нельзя
   cv.addEventListener('pointerdown', () => { if (open && !landed && tray?.holding) footSet('wait'); });
   cv.addEventListener('click', () => { if (landed) close(); });
   sum.addEventListener('click', () => { if (landed) close(); });
+  // палец на лотке после броска — разглядывает: уход ждёт, пока палец не отпустит
+  box.addEventListener('pointerdown', () => { pressed = true; });
+  for (const t of ['pointerup', 'pointercancel']) {
+    box.addEventListener(t, () => {
+      pressed = false;
+      if (leaveT === -1) leaveT = window.setTimeout(leave, 350);
+    });
+  }
+
+  /**
+   * Лоток уходит сам (проверка 2026-12-18: атака занимала 8 нажатий, два из них — «Закрыть»). Сценарий:
+   *  • Причина: кубики легли, рука разложила их к строкам, итог прочитан (пауза).
+   *  • Носитель: табличка с числом. Если в шторке под лотком для этого броска есть место (data-roll-at),
+   *    число отрывается от дна лотка и переезжает туда, крупное уменьшается до размера строки шторки.
+   *  • Контакт: число садится на своё место в шторке; в этот миг место в шторке и есть это число.
+   *  • Последствие: лоток с кубиками опускается вниз, разгоняясь, как поставленный на руку и унесённый;
+   *    затемнение уходит, под ним шторка с тем же числом и следующим шагом («Попал / Мимо»).
+   *  • Возврат: лоток пуст и спрятан, лист как был, плюс число на своём месте.
+   * Места нет — лоток просто опускается. Нажатие по лотку или мимо закрывает сразу, как раньше.
+   */
+  function leave() {
+    if (!open || !landed) return;
+    if (pressed) { leaveT = -1; return; }
+    leaveT = 0;
+    flyRows();
+    close(true);
+  }
+
+  /** Числа строк итога переезжают на свои места в шторке (если они там есть и видны). */
+  function flyRows() {
+    if (matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const ar = app.getBoundingClientRect();
+    for (const row of /** @type {HTMLElement[]} */ ([...sum.querySelectorAll('.tray-sum-r')])) {
+      const ids = (row.dataset.ids || '').split(' ').filter(Boolean);
+      const v = /** @type {HTMLElement|null} */ (row.querySelector('.tray-sum-v'));
+      if (!v || !ids.length) continue;
+      const to = /** @type {HTMLElement|null} */ (ids.map((id) => app.querySelector(`[data-roll-at~="${id}"]`)).find(Boolean) || null);
+      if (!to || to.closest('[hidden], [inert]')) continue;
+      const a = v.getBoundingClientRect();
+      const b = to.getBoundingClientRect();
+      // место за краем экрана или нулевое — не летим
+      if (!b.height || b.bottom < ar.top || b.top > ar.bottom) continue;
+      const fly = /** @type {HTMLElement} */ (v.cloneNode(true));
+      fly.className = 'tray-fly';
+      // число в полёте — то же, что в шторке (итог урона по нескольким строкам садится суммой)
+      fly.textContent = to.textContent;
+      const cs = getComputedStyle(to);
+      Object.assign(fly.style, {
+        left: `${b.left - ar.left}px`, top: `${b.top - ar.top}px`, width: `${b.width}px`, height: `${b.height}px`,
+        font: cs.font, color: cs.color, lineHeight: cs.lineHeight, textAlign: cs.textAlign,
+      });
+      app.append(fly);
+      // старт: там, где число лежало на дне лотка, и того же размера
+      const k = a.height / b.height || 1;
+      const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+      const dy = a.top + a.height / 2 - (b.top + b.height / 2);
+      to.style.visibility = 'hidden';
+      // число поднято со дна лотка — на дне его больше нет (иначе два числа сразу)
+      v.style.visibility = 'hidden';
+      // поднять со дна (чуть крупнее), перенести, опустить на место без отскока: скорость у места — ноль
+      const an = fly.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 1 },
+        { transform: `translate(${dx * 0.85}px, ${dy * 0.85 - 6}px) scale(${k * 1.06})`, opacity: 1, offset: 0.18 },
+        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      ], { duration: FLY_MS, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+      const land = () => {
+        to.style.visibility = '';
+        fly.remove();
+      };
+      an.finished.then(land, land);
+    }
+  }
 
   /**
    * Что можно применить к броску, пока кубик в руке. change: {add: пункт} | {drop: ключ} | {adv: −1/0/1}.
@@ -161,6 +257,8 @@ export function mountTray(app, opts = {}) {
     }
     const t3 = tray;
     const dice = rolls.flatMap((e) => e.dice.map((/** @type {any} */ d) => ({ sides: d.d, value: d.v })));
+    evs = events;
+    hideNums(rolls);
     // к ещё не брошенному кубику применили умение: та же горсть, новые числа, лишние/новые кубики рукой
     if (spec?.redo && open && t3.holding && !landed) {
       const my = ++turn;
@@ -171,6 +269,9 @@ export function mountTray(app, opts = {}) {
     }
     const my = ++turn;
     landed = false;
+    clearTimeout(leaveT);
+    leaveT = 0;
+    layer.classList.remove('is-sinking');
     undo = cancel || null;
     footSet('cancel');
     cur = spec || null;
@@ -199,7 +300,11 @@ export function mountTray(app, opts = {}) {
     if (opts.boost) drawBoostDone(zone, model);
     const spots = drawSum(rolls, got, t3);
     hint.textContent = '';
-    t3.place(spots);
+    // кубики разложены — пауза на прочтение, и лоток уходит сам (проверки экранов держат его открытым: APP_TRAY_STAY)
+    t3.place(spots).then(() => {
+      if (my !== turn || /** @type {any} */ (globalThis).APP_TRAY_STAY) return;
+      leaveT = window.setTimeout(leave, READ_MS);
+    });
   }
 
   /**
@@ -229,7 +334,12 @@ export function mountTray(app, opts = {}) {
       const name = KIND[e.kind] || '';
       if (name && rolls.length > 1) top.append(Object.assign(document.createElement('span'), { className: 'tray-sum-n', textContent: name }));
       top.append(Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(e.total) }));
-      row.append(top, Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
+      if (e.id) row.dataset.ids = e.id;
+      row.append(top);
+      // что значит число — сразу под ним (одинаковое у нескольких строк урона — только у последней)
+      const m = rollMeaning(e, evs);
+      if (m && !(rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m))) row.append(Object.assign(document.createElement('span'), { className: 'tray-sum-m', textContent: m }));
+      row.append(Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
       sum.append(row);
       // место под кубики: шаг чуть больше кубика, чтобы лёгшие не касались
       // (по силуэту сверху: кубик к6 у́же своего радиуса, к20 почти круглый)
