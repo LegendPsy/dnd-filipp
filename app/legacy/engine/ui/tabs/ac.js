@@ -9,6 +9,7 @@ import { costSign, costOpen, spellLack, spellSheet, actSheet, basicSheet, others
 import { acParts } from './gear.js';
 import { formNow } from '../form.js';
 import { tipRow } from '../tips.js';
+import { descLink, srcRef } from '../desc.js';
 const GROUPS = [
     { k: 'reaction', n: 'Реакцией' },
     { k: 'free', n: 'Без траты действия' },
@@ -35,8 +36,11 @@ export function acSheet(ctx, note) {
             const parts = acParts(ctx);
             if (parts.length) {
                 const dl = el('dl', 'tk-facts ac-now');
-                for (const [k, x] of parts)
-                    dl.append(el('dt', '', k), el('dd', '', x));
+                for (const [k, x, ref] of parts) {
+                    const dt = el('dt', '');
+                    dt.append(descLink(ctx, k, ref, 'src-link'));
+                    dl.append(dt, el('dd', '', x));
+                }
                 box.append(dl);
             }
             const { ups } = acUps(ctx.hero, ctx.rules, s);
@@ -66,7 +70,7 @@ export function acSheet(ctx, note) {
                 for (const u of when) {
                     const r = el('div', 'ac-up ac-when');
                     const t = el('span', 'ac-up-t');
-                    t.append(el('b', '', u.n), el('span', '', u.note || ''));
+                    t.append(descLink(ctx, u.n, srcRef(ctx, u.src), 'src-link'), el('span', '', u.note || ''));
                     r.append(t, el('span', 'ac-up-v ac-up-plus', u.plus ? signed(u.plus) : ''));
                     sec.append(r);
                 }
@@ -141,7 +145,7 @@ function upRow(ctx, u) {
 function onRow(ctx, u) {
     const r = el('div', 'ft-act ac-on');
     const t = el('div', 'ft-act-t');
-    t.append(el('b', '', u.n), el('span', '', u.conc ? 'концентрация' : 'действует'));
+    t.append(descLink(ctx, u.n, upRef(u), 'src-link'), el('span', '', u.conc ? 'концентрация' : 'действует'));
     const st = ctx.hero.state || {};
     const a = (st.act || []).find((x) => { var _a; return x.id === u.id || x.spell === u.id || x.id === ((_a = u.act) === null || _a === void 0 ? void 0 : _a.spell); });
     r.append(t);
@@ -155,6 +159,15 @@ function onRow(ctx, u) {
         r.append(end);
     }
     return r;
+}
+function upRef(u) {
+    if (u.kind === 'spell' || (u.kind === 'hard' && u.sp))
+        return 'spell:' + u.id;
+    if (u.kind === 'basic' || u.id === 'dodge')
+        return 'basic:' + u.id;
+    if (u.act)
+        return u.act.spell ? 'spell:' + u.act.spell : 'act:' + u.act.id;
+    return undefined;
 }
 function open(ctx, u) {
     if (u.kind === 'spell' || (u.kind === 'hard' && u.sp)) {

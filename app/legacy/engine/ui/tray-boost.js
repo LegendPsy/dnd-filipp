@@ -12,7 +12,7 @@ import { plural } from './words.js';
 import { RECHARGE_NAMES } from '../format/dict.js';
 import { rollActs } from './side.js';
 import { markInto } from './marks.js';
-import { descOf } from './desc.js';
+import { descOf, srcLinks } from './desc.js';
 import { tipOf } from './tips.js';
 import { condsText } from '../core/when.js';
 const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack' });
@@ -128,6 +128,7 @@ export function boostModel(rules, spec) {
             n: from,
             ask: phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
             from,
+            src: hs[0].src,
             what,
             text: `${from}: ${what}, если ${phrase}. Это знает только игрок (или скажет мастер), поэтому лист спрашивает.`,
             patch: { yes: words },
@@ -138,6 +139,10 @@ export function boostModel(rules, spec) {
     if (!no)
         NOS.set(spec.base, (no = new Set()));
     const active = [...new Set([...info.why.adv, ...info.why.dis, ...info.dice].map((x) => { var _a, _b; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.n) || ((_b = x.src) === null || _b === void 0 ? void 0 : _b.id); }).filter(Boolean))];
+    const activeSrc = new Map();
+    for (const x of [...info.why.adv, ...info.why.dis, ...info.dice])
+        if (x.src && (x.src.n || x.src.id) && !activeSrc.has(x.src.n || x.src.id))
+            activeSrc.set(x.src.n || x.src.id, x.src);
     const WHEN = ({ check: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], skill: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], save: ['после проваленного спасброска', 'к проверке или спасброску', 'к спасброску'] });
     const afterInfo = [];
     const after = rollActs(rules, sh).filter((a) => !a.now && (WHEN[q.kind] || []).includes(a.when) && a.left !== 0).map((a) => {
@@ -163,7 +168,7 @@ export function boostModel(rules, spec) {
     const armedOwn = (((_v = spec.base.hero.state) === null || _v === void 0 ? void 0 : _v.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
     const armedDir = (id) => (info.why.adv.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? 1 : info.why.dis.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? -1 : 0);
     const armedL = armedOwn.map((a) => { var _a, _b, _c, _d; return ({ id: a.id, n: ((_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || a.id, dir: armedDir(a.id) }); }).filter((a) => a.dir);
-    return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, after: [...new Set(after)], afterInfo: info2, rules };
+    return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(after)], afterInfo: info2, rules, sheet: sh };
 }
 const ECON = ({ action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' });
 export function costOf(def, sh, sh2, h, h2, own) {
@@ -260,8 +265,10 @@ function whatOf(a, b) {
 }
 export function drawBoost(zone, m, act) {
     var _a, _b;
-    if (m)
+    if (m) {
         readLinks(zone, m.rules);
+        ZONE_CTX.set(zone, { rules: m.rules, sheet: m.sheet });
+    }
     zone.replaceChildren();
     zone.classList.remove('is-desc');
     if (!m) {
@@ -316,13 +323,13 @@ export function drawBoost(zone, m, act) {
         zone.append(list);
     else if (!asksOn.length && !asksNew.length)
         zone.append(el('p', 'tb-calm', 'Умений и вещей, которые меняют этот бросок, сейчас нет'));
-    const quiet = [];
     const mine = new Set(m.on.map((x) => x.n));
-    const active = m.active.filter((n) => !mine.has(n));
-    if (active.length)
-        quiet.push(`Уже в броске: ${active.join(', ')}`);
-    for (const q of quiet)
-        zone.append(el('p', 'tb-note', q));
+    const active = (m.activeSrc || []).filter((x) => !mine.has(x.n || x.id));
+    if (active.length) {
+        const p = el('p', 'tb-note src-of');
+        p.append('Уже в броске: ', srcLinks(ZONE_CTX.get(zone) || { rules: m.rules }, active));
+        zone.append(p);
+    }
     if (m.after.length) {
         const box = el('div', 'tb-after');
         box.append(el('p', 'tb-after-h', 'После броска можно'));
@@ -343,7 +350,12 @@ export function drawBoost(zone, m, act) {
         const row = el('div', 'tb-ask' + (on ? ' is-yes' : ''));
         row.dataset.key = it.key;
         const t = el('div', 'tb-ask-t');
-        t.append(el('b', 'tb-ask-q', it.ask || it.n), el('span', 'tb-ask-w', `${it.from || it.n}: ${it.what}`));
+        const w = el('span', 'tb-ask-w');
+        if (it.src)
+            w.append(srcLinks(ZONE_CTX.get(zone) || { rules: m === null || m === void 0 ? void 0 : m.rules }, [it.src]), `: ${it.what}`);
+        else
+            w.textContent = `${it.from || it.n}: ${it.what}`;
+        t.append(el('b', 'tb-ask-q', it.ask || it.n), w);
         const yes = btn('tb-ask-b tb-ask-yes' + (on ? ' is-on' : '') + (it.dir && it.dir < 0 ? ' is-dis' : ''), () => {
             if (on)
                 return;
@@ -435,6 +447,7 @@ export function read(zone, d, rules) {
     zone.append(head, body, row);
     zone.scrollTop = 0;
 }
+const ZONE_CTX = new WeakMap();
 function readLinks(zone, rules) {
     if (zone.dataset.read)
         return;
@@ -445,7 +458,7 @@ function readLinks(zone, rules) {
             return;
         e.stopPropagation();
         const ref = t.dataset.tip ? 'cond:' + t.dataset.tip : String(t.dataset.desc);
-        const d = descOf({ rules }, ref) || (t.dataset.tip && tipOf(t.dataset.tip) ? { title: (tipOf(t.dataset.tip)).n, sub: '', text: (tipOf(t.dataset.tip)).f } : undefined);
+        const d = descOf(ZONE_CTX.get(zone) || { rules }, ref) || (t.dataset.tip && tipOf(t.dataset.tip) ? { title: (tipOf(t.dataset.tip)).n, sub: '', text: (tipOf(t.dataset.tip)).f } : undefined);
         if (d)
             read(zone, { title: d.title, sub: d.sub, text: d.text, ref }, rules);
     });

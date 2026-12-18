@@ -5,7 +5,7 @@ import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
-import { nameNode } from '../desc.js';
+import { nameNode, descLink, actRef } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
 export function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -221,7 +221,7 @@ export function armedRolls(ctx) {
         const sign = dice ? `${String(dice.v).startsWith('-') ? '−' : '+'}${String(dice.v).replace(/^-/, '').replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')}` : '';
         const what = dice ? `${sign} к следующему: ${roll(k)}` : `${adv > 0 ? 'преимущество' : 'помеха'} на ${roll(k) === 'бросок к20' ? 'следующий бросок' : `следующ${roll(k) === 'атаку' ? 'ую атаку' : roll(k) === 'спасбросок' ? 'ий спасбросок' : 'ую проверку'}`}`;
         const view = (((_c = ctx.sheet) === null || _c === void 0 ? void 0 : _c.acts) || []).find((x) => x.id === a.id);
-        out.push({ id: a.id, n: rec.n || (view === null || view === void 0 ? void 0 : view.n) || ((_d = view === null || view === void 0 ? void 0 : view.src) === null || _d === void 0 ? void 0 : _d.n) || a.id, adv, what, own: a.src !== 'other' });
+        out.push({ id: a.id, n: rec.n || (view === null || view === void 0 ? void 0 : view.n) || ((_d = view === null || view === void 0 ? void 0 : view.src) === null || _d === void 0 ? void 0 : _d.n) || a.id, adv, what, own: a.src !== 'other', ref: actRef(ctx, a) });
     }
     return out;
 }
@@ -278,7 +278,7 @@ export function modeRow(ctx, redo, o = {}) {
     for (const a of armed) {
         const line = el('div', 'mode-armed');
         line.dataset.act = a.id;
-        line.append(el('b', '', a.n), el('span', '', a.what));
+        line.append(descLink(ctx, a.n, a.ref), el('span', '', a.what));
         if (a.own) {
             const x = btn('mode-x', () => { drop((y) => y.id === a.id); redo(); });
             x.textContent = 'Отменить';
