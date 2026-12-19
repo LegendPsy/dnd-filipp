@@ -73,7 +73,7 @@ export const maneuvers = [
     cost: 'bonus', thp: `${DIE} + mod.cha`, note: 'союзник, который видит или слышит, получает временные хиты',
   }),
   man('riposte', 'Ответный удар', 'Riposte', {
-    cost: 'reaction', when: 'missed-me', atk: 'melee-weapon', dmg: DMG, note: 'кость к урону, если попал',
+    cost: 'reaction', when: 'missed-me', grant: { n: 1, only: 'melee-weapon', dmg: DMG }, note: 'кость к урону, если попал',
   }),
   man('sweeping-attack', 'Широкий удар', 'Sweeping Attack', {
     cost: 'free', if: 'atk:melee & atk:weapon', when: 'my-hit', dmg: [{ d: DIE, t: 'weapon' }],
@@ -91,7 +91,7 @@ export const maneuvers = [
     note: 'в свой ход, за 5 футов перемещения: меняешься местами с согласным существом в 5 футах, без провоцированных атак; выпавшее — к КД тебе или ему до начала твоего хода',
   }, { book: 'tce', page: 42 }),
   man('brace', 'Встречный удар', 'Brace', {
-    cost: 'reaction', when: 'enter-reach', atk: 'melee-weapon', dmg: DMG, note: 'атака тем рукопашным оружием, что в руках; кость к урону, если попал',
+    cost: 'reaction', when: 'enter-reach', grant: { n: 1, only: 'melee-weapon', dmg: DMG }, note: 'атака тем рукопашным оружием, что в руках; кость к урону, если попал',
   }, { book: 'tce', page: 42 }),
   man('commanding-presence', 'Властное присутствие', 'Commanding Presence', {
     cost: 'free', roll: DIE, check: { skill: ['intimidation', 'performance', 'persuasion'] }, note: 'прибавь к проверке Харизмы (Запугивание, Выступление или Убеждение)',
@@ -100,7 +100,7 @@ export const maneuvers = [
     cost: 'bonus', if: 'atk:melee & turn:own', when: 'my-hit', roll: DIE, note: 'сразу после попадания рукопашной атакой в свой ход: попытка захвата, кость к проверке Силы (Атлетика)',
   }, { book: 'tce', page: 42 }),
   man('quick-toss', 'Быстрый бросок', 'Quick Toss', {
-    cost: 'bonus', atk: 'ranged-weapon', dmg: DMG, note: 'метательным оружием, его можно выхватить этой же атакой; кость к урону, если попал',
+    cost: 'bonus', grant: { n: 1, only: 'thrown', dmg: DMG }, note: 'метательным оружием, его можно выхватить этой же атакой; кость к урону, если попал',
   }, { book: 'tce', page: 42 }),
   man('tactical-assessment', 'Тактическая оценка', 'Tactical Assessment', {
     cost: 'free', roll: DIE, check: { skill: ['investigation', 'history', 'insight'] }, note: 'прибавь к проверке Интеллекта (Анализ или История) или Мудрости (Проницательность)',

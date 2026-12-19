@@ -429,7 +429,7 @@ export const ICON = {
     "unleash-incarnation": ["gEcho", 93, 10],
     "unseen-servant|innkeepers-magic": ["gs_gloves", 7, 8],
     "unwavering-strike": ["target", 44, 10],
-    "vampiric-bite": ["gi_vampire_dracula", 7, 8],
+    "vampiric-bite-drain": ["gi_vampire_dracula", 7, 8],
     "vigilant-guardian": ["gs_guards", 7, 8],
     "violent-attraction": ["portal", 65, 5],
     "visions-of-the-past": ["gs_backward_time", 24, 83],

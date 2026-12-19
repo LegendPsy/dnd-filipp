@@ -84,6 +84,8 @@ const STAR_DIE = '(step(clvl, 2:1, 10:2))d8 + mod.wis';
 /** @param {'archer'|'chalice'|'dragon'} kind @param {string} n @param {any} effMore @param {string} note */
 const starry = (kind, n, effMore, note) => ({
   id: `${STARRY}-${kind}`, n: `Звёздный облик: ${n}`, cost: 'bonus', pay: [{ res: 'wild-shape' }], tgt: { self: 'only' },
+  // Лучник: первый выстрел — в том же бонусном действии, что и вход в облик (TCE)
+  ...(kind === 'archer' ? { then: 'starry-archer-shot' } : {}),
   eff: { id: `${STARRY}-${kind}`, dur: '10 min', tags: ['light'], ...effMore }, note,
 });
 

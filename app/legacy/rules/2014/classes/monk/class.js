@@ -79,12 +79,12 @@ export const monk = {
             id: 'deflect-missiles', n: 'Отражение снарядов', en: 'Deflect Missiles',
             acts: [
                 { id: 'deflect-missiles', n: 'Отражение снарядов', cost: 'reaction', if: 'atk:ranged & atk:weapon', when: 'hit', roll: '1d10 + mod.dex + clvl', note: 'только от дальнобойной атаки оружием; урон меньше на выпавшее' },
-                { id: 'deflect-missiles-throw', n: 'Бросок пойманного снаряда', cost: 'free', pay: ki(1), atk: 'ranged-weapon', range: 60, note: 'той же реакцией, если урон уменьшен до 0 и снаряд пойман; дальность 20/60, с владением, как оружие монаха' },
+                { id: 'deflect-missiles-throw', n: 'Бросок пойманного снаряда', cost: 'free', pay: ki(1), atk: 'ranged-weapon', rng: [20, 60], dmg: [{ d: '1d(x.martial)', t: 'pierce' }], note: 'той же реакцией, если урон уменьшен до 0 и снаряд пойман; дальность 20/60, с владением, как оружие монаха' },
             ],
         },
         {
             id: 'ki-fueled-attack', n: 'Атака, наделённая ци', en: 'Ki-Fueled Attack', book: 'tce', opt: 'tce',
-            acts: [{ id: 'ki-fueled-attack', n: 'Атака, наделённая ци', cost: 'bonus', if: 'turn:own', atk: 'melee-weapon', grant: { n: 1, only: 'melee' }, note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
+            acts: [{ id: 'ki-fueled-attack', n: 'Атака, наделённая ци', cost: 'bonus', if: 'turn:own', grant: { n: 1, only: 'melee' }, note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
         },
         { id: 'slow-fall', n: 'Медленное падение', en: 'Slow Fall', acts: [{ id: 'slow-fall', n: 'Медленное падение', cost: 'reaction', when: 'fall', roll: '5 * clvl', note: 'урон от падения меньше на это число' }] },
         {

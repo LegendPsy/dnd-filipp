@@ -72,7 +72,7 @@ export const shadow = {
     {
       // По существу в 5 футах попал кто-то другой — реакцией рукопашная атака по нему.
       id: 'opportunist', n: 'Оппортунист', en: 'Opportunist',
-      acts: [{ id: 'opportunist', n: 'Оппортунист', cost: 'reaction', when: 'ally-hit', atk: 'melee-weapon', note: 'по существу в 5 футах от вас попал атакой кто-то другой — рукопашная атака по нему' }],
+      acts: [{ id: 'opportunist', n: 'Оппортунист', cost: 'reaction', when: 'ally-hit', grant: { n: 1, only: 'melee' }, note: 'по существу в 5 футах от вас попал атакой кто-то другой — рукопашная атака по нему' }],
     },
   ],
 };

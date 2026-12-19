@@ -56,12 +56,12 @@ export const hunter = {
         {
           // Действием дальнобойная атака по любому числу существ в 10 футах от точки в пределах дальности оружия; снаряд на каждую цель.
           id: 'volley', n: 'Залп', en: 'Volley',
-          acts: [{ id: 'volley', n: 'Залп', cost: 'action', area: { shape: 'sphere', size: 10 }, atk: 'ranged-weapon', note: 'по отдельному броску атаки на каждую цель; на каждую — свой снаряд' }],
+          acts: [{ id: 'volley', n: 'Залп', cost: 'action', area: { shape: 'sphere', size: 10 }, grant: { n: 'n', only: 'ranged-weapon' }, note: 'по отдельному броску атаки на каждую цель; на каждую — свой снаряд' }],
         },
         {
           // Действием рукопашная атака по любому числу существ в 5 футах, отдельный бросок на каждую.
           id: 'whirlwind-attack', n: 'Вихревая атака', en: 'Whirlwind Attack',
-          acts: [{ id: 'whirlwind-attack', n: 'Вихревая атака', cost: 'action', area: { shape: 'emanation', size: 5 }, atk: 'melee-weapon', note: 'по отдельному броску атаки на каждое существо в 5 футах' }],
+          acts: [{ id: 'whirlwind-attack', n: 'Вихревая атака', cost: 'action', area: { shape: 'emanation', size: 5 }, grant: { n: 'n', only: 'melee' }, note: 'по отдельному броску атаки на каждое существо в 5 футах' }],
         },
       ])],
     },

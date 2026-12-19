@@ -279,6 +279,7 @@ test('Клинок души: кости вдвое больше бонуса м�
     assert.equal(r.hero.state.res['soulknife-energy'], 1);
   }
   const { hero } = at('soulknife', 3);
-  const sides = ['psychic-blade', 'psychic-blade-bonus'].map((act) => dmgRolls(run(hero, [{ t: 'use', act }], [3])).map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => x.d)));
+  // клинок — настоящая атака (тред «Умения-атаки»): к20, потом урон после «попал»
+  const sides = ['psychic-blade', 'psychic-blade-bonus'].map((w) => dmgRolls(run(hero, [{ t: 'attack', with: w, mode: 'dmg' }], [3])).map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => x.d)));
   assert.deepEqual(sides, [[[6]], [[4]]]);
 });

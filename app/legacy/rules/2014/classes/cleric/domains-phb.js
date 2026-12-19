@@ -153,7 +153,7 @@ export const warDomain = {
         { id: 'war-bonus-proficiencies', n: 'Дополнительные владения', en: 'Bonus Proficiencies', mods: [{ k: 'prof.weapon.martial' }, ...HEAVY] },
         {
             id: 'war-priest', n: 'Боевой священник', en: 'War Priest',
-            acts: [{ id: 'war-priest', n: 'Боевой священник', cost: 'bonus', use: WIS_USES, atk: 'melee-weapon', note: 'одна атака оружием, если в этот ход было действие Атака' }],
+            acts: [{ id: 'war-priest', n: 'Боевой священник', cost: 'bonus', if: 'turn:own', use: WIS_USES, grant: { n: 1, only: 'weapon' }, note: 'одна атака оружием, если в этот ход было действие Атака' }],
         },
         {
             id: 'guided-strike', n: 'Божественный канал: Направленный удар', en: 'Channel Divinity: Guided Strike',
