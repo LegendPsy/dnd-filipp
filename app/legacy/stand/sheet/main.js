@@ -26,7 +26,7 @@ const root = (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
 const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO, wiz20: WIZ20 });
-const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker });
+const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker, hoard });
 const hero = HEROES[q.get('hero') || ''] || ((_a = MORE[q.get('hero') || '']) === null || _a === void 0 ? void 0 : _a.call(MORE)) || FIXTURE.hero;
 function swashRogue() {
     return {
@@ -142,3 +142,9 @@ const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : S
 const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage };
 mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive'), right: q.get('right') || 'magic' });
 document.documentElement.dataset.ready = '1';
+function hoard() {
+    const h = (structuredClone(WIZ20));
+    h.id = 'stand-hoard';
+    h.prefs = { ...(h.prefs || {}), pins: [{ k: 'item', id: 'z19' }, { k: 'item', id: 'z20' }, { k: 'item', id: 'z29' }, { k: 'item', id: 'z31' }] };
+    return h;
+}
