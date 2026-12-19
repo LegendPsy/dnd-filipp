@@ -4464,12 +4464,6 @@ function wholeWords(grid) {
         const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 0.5;
         if (!cut())
             continue;
-        const cl = nm.closest('.ft-cl');
-        if (cl && cl.querySelector('.ft-card-n > :not(.ft-card-nm)')) {
-            cl.classList.add('is-wrap');
-            if (!cut())
-                continue;
-        }
         let size = parseFloat(getComputedStyle(nm).fontSize) || 14;
         while (cut() && size - 0.5 >= 12) {
             size -= 0.5;
@@ -4483,6 +4477,16 @@ function wholeWords(grid) {
         while (cut() && size - 0.5 >= 11) {
             size -= 0.5;
             nm.style.fontSize = `${size}px`;
+        }
+        const cl = nm.closest('.ft-cl');
+        if (cut() && cl && cl.querySelector('.ft-card-n > :not(.ft-card-nm)')) {
+            cl.classList.add('is-wrap');
+            nm.style.removeProperty('font-size');
+            size = parseFloat(getComputedStyle(nm).fontSize) || 14;
+            while (cut() && size - 0.5 >= 11) {
+                size -= 0.5;
+                nm.style.fontSize = `${size}px`;
+            }
         }
         if (cut())
             (_c = nm.closest('.ft-card')) === null || _c === void 0 ? void 0 : _c.classList.add('is-break');
