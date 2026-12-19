@@ -121,7 +121,7 @@ export const other = [
         opts: STRIKES.map(([id, n, en, d, t, save, cond, note]) => ({
           id: `giant-strike-${id}`, n, en,
           acts: [pbUses(`giant-strike-${id}-use`, 'free', {
-            when: 'attack', dmg: [{ d, t }],
+            when: 'my-hit', if: 'atk:weapon & !weapon:ammunition', dmg: [{ d, t }],
             ...(save ? { save: { ab: save, dc: '8 + pb + max(mod.str, mod.con)', full: true } } : {}),
             ...(cond ? { cond: [{ id: cond }] } : {}),
             note: `раз в ход при попадании рукопашной атакой оружием или метательным оружием${note ? `; ${note}` : ''}`,

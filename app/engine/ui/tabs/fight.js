@@ -10,7 +10,7 @@ import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
-import { offers, selfCare } from '../../core/offers.js';
+import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
 import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
@@ -2611,23 +2611,33 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
       if (!r.no && r.out.sum?.total) note = `Мимо, но ${auto.map((x) => x.n).join(', ')}: урон ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
     }
     flow.replaceChildren(el('p', 'ft-note', note));
-    // после промаха, пока ход не пошёл дальше: переброс атаки («Ищущее заклинание» — только атака заклинанием)
-    const again = roll && !afterMiss ? missOffers.list.filter((x) => !x.auto && x.can && ctx.rules.acts.get(x.id)?.a?.hook === 'reroll-fail') : [];
+    // после промаха, пока ход не пошёл дальше: переброс («Ищущее заклинание» — только атака заклинанием, «Безошибочная
+    // точность») и прибавка к этому броску (Удача, Сосредоточенное прицеливание, Любимчик богов)
+    const hookOf = (/** @type {any} */ x) => ctx.rules.acts.get(x.id)?.a?.hook;
+    const again = roll && !afterMiss ? missOffers.list.filter((x) => !x.auto && x.can && (hookOf(x) === 'reroll-fail' || (AFTER_ROLL.has(hookOf(x)) && x.cmd?.opts?.roll === roll.id))) : [];
     if (again.length) {
       flow.append(el('p', 'ft-note', 'После промаха можно'));
       for (const o of again) {
+        const re = hookOf(o) === 'reroll-fail';
+        const no = el('div', 'ft-note');
         const b = btn('ft-offer ft-add-o', () => {
-          const r = ctx.play({ t: 'reroll', roll: roll.id, via: o.id });
-          if (r.no) { const no = el('div', 'ft-note'); b.after(no); noLine(ctx, no, r.no, () => no.remove()); return; }
-          ctx.redraw();
-          hitResult(ctx, flow, a, base, logOf(ctx, roll.id), true);
-          flow.prepend(el('p', 'ft-note', `${o.n}: к20 брошен заново, берётся новый бросок.`));
+          const send = (/** @type {any} */ cmd) => {
+            const r = ctx.play(cmd);
+            if (r.no) {
+              if (r.no.need) askNeed(ctx, no, r.no, cmd, send); else noLine(ctx, no, r.no, () => no.replaceChildren());
+              return;
+            }
+            ctx.redraw();
+            hitResult(ctx, flow, a, base, logOf(ctx, roll.id), true);
+            flow.prepend(el('p', 'ft-note', re ? `${o.n}: к20 брошен заново, берётся новый бросок.` : `${o.n}: бросок изменён.`));
+          };
+          send(re ? { t: 'reroll', roll: roll.id, via: o.id } : { t: 'use', act: o.id, opts: o.cmd.opts });
         });
         b.dataset.again = o.id;
         const t = el('span', 'ft-offer-t');
-        t.append(el('b', '', `${o.n}: перебросить к20`), el('span', '', o.note || ''));
+        t.append(el('b', '', re ? `${o.n}: перебросить к20` : o.n), el('span', '', o.note || ''));
         b.append(t);
-        flow.append(b);
+        flow.append(b, no);
       }
     }
     if (!base.opp && !base.ready) twfNext(ctx, flow, a);

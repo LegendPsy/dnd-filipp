@@ -84,7 +84,7 @@ export const kensei = {
         },
         {
             id: 'unerring-accuracy', n: 'Безошибочная точность', en: 'Unerring Accuracy',
-            acts: [{ id: 'unerring-accuracy', n: 'Безошибочная точность', cost: 'free', when: 'miss', if: 'turn:own', use: { n: 1, on: 'turn' }, note: 'перебросить промах атакой оружием монаха' }],
+            acts: [{ id: 'unerring-accuracy', n: 'Безошибочная точность', cost: 'free', when: 'miss', if: 'turn:own & atk:weapon & !atk:unarmed', use: { n: 1, on: 'turn' }, hook: 'reroll-fail', note: 'перебросить промах атакой оружием монаха' }],
         },
     ],
 };

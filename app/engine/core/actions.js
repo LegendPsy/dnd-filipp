@@ -1213,9 +1213,9 @@ export function cast(c, cmd) {
   // прошлые лучи, которые не успели бросить, уходят вместе с новым заклинанием
   delete st.rays;
   if (rec.atk) {
-    const fixedRow = entry?.fixed && entry.atk !== undefined ? { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: entry.atk, crit: sh.crit, lvl: rec.lvl } : null;
+    const fixedRow = entry?.fixed && entry.atk !== undefined ? { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: entry.atk, crit: sh.critSpell ?? 20, lvl: rec.lvl } : null;
     const row = fixedRow || sh.attacks.find((/** @type {any} */ a) => a.kind === 'spell' && a.with === rec.id) ||
-      { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: c.num('spell.atk', owner), crit: sh.crit, cls: entry?.cls, lvl: rec.lvl };
+      { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: c.num('spell.atk', owner), crit: sh.critSpell ?? 20, cls: entry?.cls, lvl: rec.lvl };
     // несколько лучей «по одному» (Палящий луч, Мистический заряд): атаки бросаются потом командой attack {ray: true}
     if (cmd.one && rep > 1) {
       st.rays = { spell: rec.id, left: rep, n: rep, ...(slot ? { slot } : {}) };

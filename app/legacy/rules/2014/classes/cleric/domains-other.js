@@ -122,7 +122,7 @@ export const orderDomain = {
         divineStrike('order', 'psy'),
         {
             id: 'orders-wrath', n: 'Гнев порядка', en: "Order's Wrath",
-            acts: [{ id: 'orders-wrath', n: 'Гнев порядка', cost: 'free', when: 'my-hit', if: 'turn:own', use: { n: 1, on: 'turn' }, dmg: [{ d: '2d8', t: 'psy' }], note: 'после урона Божественным ударом в свой ход цель проклята до начала вашего следующего хода: следующий союзник, попавший по ней атакой, наносит +2к8; проклятие снимается' }],
+            acts: [{ id: 'orders-wrath', n: 'Гнев порядка', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', use: { n: 1, on: 'turn' }, dmg: [{ d: '2d8', t: 'psy' }], note: 'после урона Божественным ударом в свой ход цель проклята до начала вашего следующего хода: следующий союзник, попавший по ней атакой, наносит +2к8; проклятие снимается' }],
         },
     ],
 };
