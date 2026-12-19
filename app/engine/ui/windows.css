@@ -939,3 +939,10 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* плашка «Действует» в верхнем ряду «Боя»: без концентрации пустое место под кольца не держим — слову нужна ширина
    («Бессознательный» рвался посреди слова; обход 2026-12-19). Длинное слово переносится по слогу (parts.js soft). */
 .ft-new .ft-top3 .ft-now:not(.is-conc)::before { display: none; }
+
+/* Закрепление удержанием («Предметы»): значок булавки на строке и один раз светлое кольцо на закреплённой вещи */
+.sheet .bg-it-pin { width: 16px; height: 16px; color: var(--c-accent); flex: none; }
+.sheet .bg-it.just-pin, .sheet .bg-hand-t.just-pin { animation: bg-just-pin .7s ease-out 1; }
+@keyframes bg-just-pin { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-accent) 70%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
+@media (prefers-reduced-motion: reduce) { .sheet .bg-it.just-pin, .sheet .bg-hand-t.just-pin { animation: none; } }
+.sheet .bg-it, .sheet .bg-hand-t { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
