@@ -10,6 +10,7 @@ import { RANGER, PALADIN, FAMILIAR } from './companions.js';
 import { WIZARD } from './wizard.js';
 import { DRAKE, ECHO } from './kin.js';
 import { WIZ20 } from '../../samples/wiz20.js';
+import { ART20 } from '../../samples/art20.js';
 import { makeParty } from '../../engine/store/party.js';
 import { fakePartyServer } from './party-fake.js';
 function standRules() {
@@ -25,7 +26,7 @@ function standRules() {
 const root = (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
-const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO, wiz20: WIZ20 });
+const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO, wiz20: WIZ20, art20: ART20 });
 const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker, hoard });
 const hero = (globalThis).APP_STAND_HERO || HEROES[q.get('hero') || ''] || ((_a = MORE[q.get('hero') || '']) === null || _a === void 0 ? void 0 : _a.call(MORE)) || FIXTURE.hero;
 function swashRogue() {

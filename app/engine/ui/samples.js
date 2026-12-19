@@ -5,11 +5,12 @@
 
 import { listLocal } from '../store/local.js';
 
-/** Имя для кнопки → загрузка записи героя. */
-export const SAMPLES = /** @type {Record<string, {n: string, load: () => Promise<any>}>} */ ({
-  wiz20: { n: 'Тестовый волшебник 20 уровня', load: async () => (await import('../../samples/wiz20.js')).WIZ20 },
-  sorc5: { n: 'Тестовый чародей 5 уровня', load: async () => (await import('../../samples/sorc5.js')).SORC5 },
-  tembel: { n: 'Тембель, варвар 3 уровня', load: async () => (await import('../../samples/tembel.js')).TEMBEL },
+/** Имя → подпись кнопки (n), имя и строка «уровень · подкласс» для окна «Готовые герои», главный класс (значок), загрузка. */
+export const SAMPLES = /** @type {Record<string, {n: string, name: string, line: string, cls: string, load: () => Promise<any>}>} */ ({
+  wiz20: { n: 'Тестовый волшебник 20 уровня', name: 'Тестовый волшебник', line: '20 уровень · Волшебник', cls: 'wizard', load: async () => (await import('../../samples/wiz20.js')).WIZ20 },
+  art20: { n: 'Тестовый изобретатель 20 уровня', name: 'Тестовый изобретатель', line: '20 уровень · Изобретатель', cls: 'artificer', load: async () => (await import('../../samples/art20.js')).ART20 },
+  sorc5: { n: 'Тестовый чародей 5 уровня', name: 'Тестовый чародей', line: '5 уровень · Чародей', cls: 'sorcerer', load: async () => (await import('../../samples/sorc5.js')).SORC5 },
+  tembel: { n: 'Тембель, варвар 3 уровня', name: 'Тембель', line: '3 уровень · Варвар', cls: 'barbarian', load: async () => (await import('../../samples/tembel.js')).TEMBEL },
 });
 
 /** Ключ на телефоне: какой код получила копия тестового героя. @param {string} name */
