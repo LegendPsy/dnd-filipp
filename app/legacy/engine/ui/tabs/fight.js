@@ -6,6 +6,7 @@ import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
+import { attackItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
 import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
@@ -2507,13 +2508,13 @@ function hitStep(ctx, flow, a, base) {
         const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) ? { insp: true } : {};
         const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}), ...insp };
         const r = ctx.play(cmd, (r2) => {
-            var _a;
+            var _a, _b;
             ctx.redraw();
             if (r2.cancelled) {
                 ctx.drawer.hide();
                 return;
             }
-            hitResult(ctx, flow, a, base, logOf(ctx, (_a = r2.out.attack) === null || _a === void 0 ? void 0 : _a.roll));
+            hitResult(ctx, flow, a, base, logOf(ctx, (_b = (_a = r2.out.attack) === null || _a === void 0 ? void 0 : _a.roll) !== null && _b !== void 0 ? _b : r2.out.roll));
         });
         if (r.no) {
             noLine(ctx, out, r.no, redo);
@@ -2547,7 +2548,7 @@ function toggleCard(title, note, on, set) {
     return card;
 }
 function hitResult(ctx, flow, a, base, roll, afterMiss) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     flow.replaceChildren();
     const res = el('div', 'ft-roll');
     res.append(rollAt(el('b', 'ft-roll-v', `${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
@@ -2567,9 +2568,11 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         flow.append(el('p', 'ft-note', 'Назовите число мастеру. Что он скажет?'));
     let preHere = false;
     if (roll && !roll.fumble) {
-        const pre = offers(ctx.hero, { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) }, ctx.rules).list.filter((o) => !o.auto);
-        preHere = pre.length > 0;
-        if (pre.length)
+        const ev = { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) };
+        const pre = offers(ctx.hero, ev, ctx.rules).list.filter((o) => !o.auto);
+        const inTray = pre.length > 0 && !!((_c = ctx.trayMore) === null || _c === void 0 ? void 0 : _c.call(ctx, roll.id, () => attackItems(ctx, ev)));
+        preHere = pre.length > 0 && !inTray;
+        if (preHere)
             offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {
                 hitResult(ctx, flow, a, base, logOf(ctx, roll.id));
                 flow.prepend(el('p', 'ft-note', n));
@@ -2633,7 +2636,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     reveal(flow);
     const hitB = (row.querySelector('.go:not(.go-2)'));
     if (hitB && !preHere)
-        (_c = ctx.trayAsk) === null || _c === void 0 ? void 0 : _c.call(ctx, [{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
+        (_d = ctx.trayAsk) === null || _d === void 0 ? void 0 : _d.call(ctx, [{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
 export function rollAt(node, ids) {
     const list = ([]).concat(ids || []).filter(Boolean);

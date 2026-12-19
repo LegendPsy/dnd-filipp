@@ -11,6 +11,7 @@ import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
+import { attackItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
 import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
@@ -2530,7 +2531,8 @@ function hitStep(ctx, flow, a, base) {
       ctx.redraw();
       // «Отменить бросок» в лотке: атаки не было — шторка атаки закрывается
       if (r2.cancelled) { ctx.drawer.hide(); return; }
-      hitResult(ctx, flow, a, base, logOf(ctx, r2.out.attack?.roll));
+      // «Можно ещё» в лотке (Точная атака…) поменяло этот же бросок: номер в out.roll
+      hitResult(ctx, flow, a, base, logOf(ctx, r2.out.attack?.roll ?? r2.out.roll));
     });
     if (r.no) { noLine(ctx, out, r.no, redo); return; }
     if (insp.insp) ctx.ui.insp = false;
@@ -2585,9 +2587,13 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
   let preHere = false;
   // к броску атаки, пока итог не объявлен (Направляемый удар, Точная атака, Убийца врагов)
   if (roll && !roll.fumble) {
-    const pre = offers(ctx.hero, { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto);
-    preHere = pre.length > 0;
-    if (pre.length) offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {
+    const ev = { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) };
+    const pre = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto);
+    // лоток открыт с этим броском — предложения в нём, до «Попал / Мимо»; закрыли — больше ничего
+    // (Алексей 2026-12-19: «когда уже закрылся лоток с кубом, уже не надо больше ничего»)
+    const inTray = pre.length > 0 && !!ctx.trayMore?.(roll.id, () => attackItems(ctx, ev));
+    preHere = pre.length > 0 && !inTray;
+    if (preHere) offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {
       hitResult(ctx, flow, a, base, logOf(ctx, roll.id));
       flow.prepend(el('p', 'ft-note', n));
     });
