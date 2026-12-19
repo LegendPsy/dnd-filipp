@@ -510,6 +510,58 @@ export function whoSet(c, cmd) {
     c.h.who = who;
     c.emit('who.set', { name: cmd.name !== undefined, portrait: cmd.portrait !== undefined });
 }
+export const NOTE_LIM = { cat: 40, n: 80, t: 3000, count: 300 };
+export function noteSet(c, cmd) {
+    var _a, _b, _c, _d;
+    const cat = String((_a = cmd.cat) !== null && _a !== void 0 ? _a : '').trim().replace(/\s+/g, ' ');
+    const n = String((_b = cmd.n) !== null && _b !== void 0 ? _b : '').trim().replace(/\s+/g, ' ');
+    const t = String((_c = cmd.text) !== null && _c !== void 0 ? _c : '').trim();
+    if (!cat)
+        c.no('empty', 'Выбери категорию или напиши новую');
+    if (!n)
+        c.no('empty', 'Напиши название записи');
+    if (cat.length > NOTE_LIM.cat)
+        c.no('long', `Сократи категорию до ${NOTE_LIM.cat} знаков: сейчас ${cat.length}`);
+    if (n.length > NOTE_LIM.n)
+        c.no('long', `Сократи название до ${NOTE_LIM.n} знаков: сейчас ${n.length}`);
+    if (t.length > NOTE_LIM.t)
+        c.no('long', `Сократи текст до ${NOTE_LIM.t} знаков: сейчас ${t.length}`);
+    const list = [...(c.h.who.notes || [])];
+    let id = cmd.id;
+    if (id) {
+        const i = list.findIndex((x) => x.id === id);
+        if (i < 0)
+            c.no('none', 'Такой записи нет: возможно, её уже удалили');
+        list[i] = { id, cat, n, t };
+    }
+    else {
+        if (list.length >= NOTE_LIM.count)
+            c.no('many', `Записей уже ${NOTE_LIM.count}: удалите ненужные, чтобы добавить новую`);
+        id = newUid(list.map((x) => x.id), 'n');
+        list.push({ id, cat, n, t });
+    }
+    const who = { ...c.h.who, notes: list };
+    if (cmd.old && ((_d = who.about) === null || _d === void 0 ? void 0 : _d.notes) !== undefined) {
+        const { notes: _, ...about } = who.about;
+        if (Object.keys(about).length)
+            who.about = about;
+        else
+            delete who.about;
+    }
+    c.h.who = who;
+    c.emit('note.set', { id, new: !cmd.id });
+}
+export function noteDel(c, cmd) {
+    const list = c.h.who.notes || [];
+    if (!list.some((x) => x.id === cmd.id))
+        c.no('none', 'Такой записи нет: возможно, её уже удалили');
+    const rest = list.filter((x) => x.id !== cmd.id);
+    const who = { ...c.h.who, notes: rest };
+    if (!rest.length)
+        delete who.notes;
+    c.h.who = who;
+    c.emit('note.del', { id: cmd.id });
+}
 export function modeSet(c, cmd) {
     var _a, _b, _c, _d, _e;
     const w = walkHero(c.h, c.rules, new Report());
