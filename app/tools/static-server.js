@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, normalize, extname } from 'node:path';
 import { APP_DIR } from './files.js';
+import { STAND_PAGES } from './stand-pages.js';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -49,6 +50,12 @@ export async function startServer(opts = {}) {
         }
         file = join(file, 'index.html');
         st = await stat(file).catch(() => null);
+      }
+      // страницы стендов есть только здесь, на сайте их нет (tools/stand-pages.js); файл на диске главнее
+      const standPage = !st && file.startsWith(join(root, 'app') + '/') ? STAND_PAGES[file.slice(join(root, 'app').length + 1).split('\\').join('/')] : undefined;
+      if (standPage != null) {
+        res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'max-age=600' });
+        return res.end(standPage);
       }
       if (!st) {
         res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });

@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { startServer } from '../helpers/server.js';
+import { STAND_PAGES } from '../../tools/stand-pages.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { legacyOnDisk } from '../../tools/legacy.js';
@@ -103,7 +104,7 @@ test('start.js написан по-старому (его должен поня�
 
 test('страницы приложения грузят код только через start.js', () => {
   for (const page of ['index.html', 'stand/index.html']) {
-    const html = readFileSync(join(APP, page), 'utf8');
+    const html = STAND_PAGES[page] ?? readFileSync(join(APP, page), 'utf8');
     assert.doesNotMatch(html, /<script[^>]+type="module"/, `${page}: модуль подключён напрямую, старый телефон его не поймёт`);
     assert.match(html, /<script src="[./]*engine\/shell\/start\.js" data-main="[^"]+"><\/script>/, `${page}: нет start.js`);
   }

@@ -5,10 +5,11 @@
 // страница (её data-main и всё, что он импортирует, до конца цепочки) и сколько они весят.
 // Отдельно для основного кода и для запасной копии старых телефонов (legacy/).
 import ts from 'typescript';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { APP_DIR, listAppFiles, readAppFile } from './files.js';
 import { LEGACY_DIR } from './legacy.js';
+import { STAND_PAGES } from './stand-pages.js';
 
 export const LOADMAP = 'engine/shell/loadmap.js';
 
@@ -37,6 +38,11 @@ export function pagesOf(dir = APP_DIR) {
   for (const p of listAppFiles(dir).filter((p) => p.endsWith('.html'))) {
     const m = /<script src="[^"]*start\.js" data-main="([^"]+)"/.exec(readFileSync(join(dir, p), 'utf8'));
     if (m) out[p] = m[1];
+  }
+  // страницы стендов для проверок живут не на диске, а в tools/stand-pages.js
+  for (const [p, html] of Object.entries(STAND_PAGES)) {
+    const m = /<script src="[^"]*start\.js" data-main="([^"]+)"/.exec(html);
+    if (m && !out[p] && existsSync(join(dir, m[1]))) out[p] = m[1];
   }
   return out;
 }

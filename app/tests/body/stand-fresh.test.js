@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { startServer } from '../helpers/server.js';
+import { STAND_PAGES } from '../../tools/stand-pages.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
@@ -47,10 +48,11 @@ test('после обновления сайта стенд берёт и нов
     }
     assert.ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'стенд не под сервис-воркером');
 
-    // «вышло обновление»: меняются и страница, и код стенда
+    // «вышло обновление»: меняются и страница, и код стенда (страница стенда есть только у сервера проверок,
+    // новая версия кладётся файлом, а файл на диске сервер отдаёт первым)
     const html = join(root, 'app/stand/index.html');
     const js = join(root, 'app/stand/stand.js');
-    writeFileSync(html, readFileSync(html, 'utf8').replace('<main class="stand">', '<main class="stand" data-v="2">'));
+    writeFileSync(html, STAND_PAGES['stand/index.html'].replace('<main class="stand">', '<main class="stand" data-v="2">'));
     writeFileSync(js, readFileSync(js, 'utf8') + '\nwindow.__v = 2;\n');
 
     // открыть стенд снова, как с телефона (в пределах тех же 10 минут)

@@ -3,6 +3,7 @@
 import { listLocal } from '../store/local.js';
 export const SAMPLES = ({
     wiz20: { n: 'Тестовый волшебник 20 уровня', load: async () => (await import('../../samples/wiz20.js')).WIZ20 },
+    sorc5: { n: 'Тестовый чародей 5 уровня', load: async () => (await import('../../samples/sorc5.js')).SORC5 },
     tembel: { n: 'Тембель, варвар 3 уровня', load: async () => (await import('../../samples/tembel.js')).TEMBEL },
 });
 const keyOf = (name) => 'app-sample:' + name;
