@@ -774,14 +774,21 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* три плитки «Инициатива / Скорость / Бонус мастерства»: подпись над числом, а не в строку (в строку 11-точечная подпись не встаёт в треть экрана) */
 .char > .vit .tile { flex-direction: column !important; gap: 0; height: auto; min-height: 44px !important; padding: 3px 4px !important; }
 .char > .vit .tile-v { gap: 3px; align-items: baseline; }
-/* «Без броска»: три колонки, подпись над числом (две колонки по 44 точки съедали полэкрана): пять–шесть чисел в двух строках */
-.ch-qgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 6px; row-gap: 0; }
-.sheet .ch-q { flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; min-height: 44px; }
+/* «Без броска» (переделка 2026-12-19, Алексей: «выглядит не как всё остальное, несимметрично»): каждое число — своя ячейка
+   с тонкой рамкой, как плитки «Инициатива / Скорость / Бонус мастерства», только внутри карточки. Подпись сверху, число под ней,
+   все ячейки одной высоты; ряды поровну и на всю ширину (evenRows в character.js задаёт, сколько колонок берёт ячейка). */
+.ch-qgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin-top: 4px; }
+.sheet .ch-q {
+  flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; min-height: 44px;
+  padding: 4px 4px 5px; border-radius: 8px; background: rgba(255, 255, 255, .035); box-shadow: inset 0 0 0 1px var(--c-line);
+}
 .ch-q .ab-dot { display: none; }
-.ch-q-n { font-size: 12px; color: var(--c-ink-soft); white-space: normal; line-height: 1.1; }
+.ch-q-n { font: 400 12px/1.1 var(--f-text); color: var(--c-ink-soft); white-space: normal; }
+.sheet .ch-q-v { font: 600 17px/1.05 var(--f-num); color: var(--c-accent); white-space: normal; }
 .ch-q:nth-child(odd):last-child { grid-column: auto; }
 .ch-q.is-all { grid-column: 1 / -1; }
-@media (max-width: 370px) { .ch-q-n { font-size: 11px; } }
+.sheet .ch-q.is-all .ch-q-v { font-size: 15px; }
+@media (max-width: 370px) { .ch-q-n { font-size: 11px; } .sheet .ch-q-v { font-size: 15.5px; } }
 /* «Языки и владения» — справочное, уходит вниз: на низком телефоне листается оно, а «Отдых» и «Состояния» видны сразу */
 .char > .ch-profs { order: 9; }
 /* «Персонаж» на низких телефонах не вмещает 44-точечные строки: плитки не сжимаются в ноль (было flex-shrink 1), лист листается вверх-вниз */
