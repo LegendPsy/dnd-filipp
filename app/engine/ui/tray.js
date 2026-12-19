@@ -12,7 +12,7 @@
 import { createTray3d } from '../body/dice/box3d.js';
 import { drawBoost, drawBoostDone } from './tray-boost.js';
 import { rollMeaning } from './roll-meaning.js';
-import { DAMAGE } from '../format/dict.js';
+import { explainRoll, explainShort } from './roll-explain.js';
 
 const KIND = /** @type {Record<string, string>} */ ({
   attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
@@ -312,7 +312,10 @@ export function mountTray(app, opts = {}) {
     landed = true;
     undo = null;
     footSet('close');
-    if (opts.boost) drawBoostDone(zone, model);
+    if (opts.boost) {
+      drawBoostDone(zone, model);
+      drawWhy(zone, rolls);
+    }
     const spots = drawSum(rolls, got, t3);
     hint.textContent = '';
     // кубики разложены — лоток стоит и ждёт нажатия («Закрыть» или ответ на вопрос)
@@ -338,23 +341,19 @@ export function mountTray(app, opts = {}) {
     });
     const W = cv.clientWidth;
     const H = cv.clientHeight;
-    // несколько бросков урона (оружие и кара, Скрытая атака): под ними общий итог — его и называть мастеру
-    const many = rolls.length > 1 && rolls.every((e) => e.kind === 'dmg');
     const rows = rolls.map((e, i) => {
       const row = document.createElement('div');
       row.className = 'tray-sum-r';
       const top = document.createElement('div');
       top.className = 'tray-sum-t';
-      // несколько строк урона — подписаны видом урона («Рубящий 8», «Излучение 15»)
-      const kindW = many && e.tags?.[0] ? String(/** @type {any} */ (DAMAGE)[e.tags[0]] || '') : '';
-      const name = kindW || KIND[e.kind] || '';
+      const name = KIND[e.kind] || '';
       if (name && rolls.length > 1) top.append(Object.assign(document.createElement('span'), { className: 'tray-sum-n', textContent: name }));
       top.append(Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(e.total) }));
       if (e.id) row.dataset.ids = e.id;
       row.append(top);
       // что значит число — сразу под ним (одинаковое у нескольких строк урона — только у последней)
       const m = rollMeaning(e, evs);
-      if (m && !many && !(rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m))) row.append(Object.assign(document.createElement('span'), { className: 'tray-sum-m', textContent: m }));
+      if (m && !(rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m))) row.append(Object.assign(document.createElement('span'), { className: 'tray-sum-m', textContent: m }));
       row.append(Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
       sum.append(row);
       // место под кубики: шаг чуть больше кубика, чтобы лёгшие не касались
@@ -362,18 +361,6 @@ export function mountTray(app, opts = {}) {
       const rs = Math.max(8, ...groups[i].map((/** @type {any} */ d) => t3.restR(d) * (d.shape.rCol || 1)));
       return { row, g: groups[i], step: rs * 2.05 + 6, per: 1, lines: 1 };
     });
-    if (many) {
-      const all = document.createElement('div');
-      all.className = 'tray-sum-all';
-      const t = document.createElement('div');
-      t.className = 'tray-sum-t';
-      t.append(Object.assign(document.createElement('span'), { className: 'tray-sum-n', textContent: 'Всего' }),
-        Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(rolls.reduce((a, e) => a + e.total, 0)) }));
-      all.append(t);
-      const m = rollMeaning(rolls[rolls.length - 1], evs);
-      if (m) all.append(Object.assign(document.createElement('span'), { className: 'tray-sum-m', textContent: m }));
-      sum.append(all);
-    }
     sum.classList.add('is-shown');
     // ширина колонки кубиков — по самой широкой строке, но не больше половины лотка
     const pad = 22;
@@ -393,8 +380,7 @@ export function mountTray(app, opts = {}) {
     const spots = [];
     // столбец итогов серединой на 36% высоты лотка: ниже верха, но не в центре (Алексей 2026-12-13:
     // «слишком высоко… пониже, но не прям в центре»); верхний кубик не залезает на борт, нижний не уходит к подсказке
-    const allEl = /** @type {HTMLElement|null} */ (sum.querySelector('.tray-sum-all'));
-    const tall = rows.reduce((a, r) => a + Math.max(r.lines * r.step, r.row.offsetHeight) + 6, -6) + (allEl ? allEl.offsetHeight + 10 : 0);
+    const tall = rows.reduce((a, r) => a + Math.max(r.lines * r.step, r.row.offsetHeight) + 6, -6);
     const top = Math.max(34, inn.y0 + 10);
     let y = Math.max(top, Math.min(H * 0.36 - tall / 2, H - 110 - tall));
     for (const r of rows) {
@@ -412,11 +398,6 @@ export function mountTray(app, opts = {}) {
         if (sy + r.step / 2 < H - 90) spots.push({ die: d, sx: x0 + (n % r.per) * r.step + r.step / 2, sy });
       });
       y += h + 6;
-    }
-    if (allEl) {
-      allEl.style.left = `${left + diceW + gap}px`;
-      allEl.style.maxWidth = `${Math.max(120, inn.x1 - 8 - (left + diceW + gap))}px`;
-      allEl.style.top = `${y + 4}px`;
     }
     // история бросков: маленькая кнопка под окном (идея 3), поверх раскладки, чтобы лоток не сдвигался;
     // окно закрывается, открывается шторка
@@ -446,6 +427,48 @@ export function mountTray(app, opts = {}) {
   // для проверок и записи видео: показать бросок без листа
   /** @type {any} */ (globalThis).APP_TRAY_WIN = api;
   return api;
+}
+
+/**
+ * Откуда число — в зоне под лотком, когда кубики легли (Алексей 2026-12-19: «выпало 9, а 3 не в счёт — почему?
+ * +17 — а откуда эти 17? …у нас очень много свободного места здесь, можно всё расписать»): кубики и почему какой-то
+ * не в счёт, каждая прибавка с источником, сложение целиком. Бросков много и всё не влезает — у каждого сложение
+ * с подписями слагаемых («10 + 4 (Сила) + 3 (мастерство) = 17»).
+ * @param {HTMLElement} zone @param {any[]} rolls
+ */
+function drawWhy(zone, rolls) {
+  const box = document.createElement('div');
+  box.className = 'tray-why';
+  /** @param {boolean} short */
+  const fill = (short) => {
+    box.replaceChildren();
+    for (const e of rolls) {
+      const lines = short ? explainShort(e) : explainRoll(e);
+      if (!lines.length) continue;
+      const r = document.createElement('div');
+      r.className = 'tray-why-r';
+      if (e.id) r.dataset.ids = e.id;
+      const h = document.createElement('b');
+      h.className = 'tray-why-h';
+      h.textContent = `${rolls.length > 1 && KIND[e.kind] ? `${KIND[e.kind]} ${e.total}` : `Откуда ${e.total}`}`;
+      r.append(h);
+      lines.forEach((t, n) => {
+        const l = document.createElement('span');
+        l.className = t.startsWith('Итого') ? 'tray-why-l is-total' : n === 0 ? 'tray-why-l is-dice' : 'tray-why-l';
+        l.textContent = t;
+        r.append(l);
+      });
+      box.append(r);
+    }
+  };
+  fill(false);
+  if (!box.childElementCount) return;
+  zone.classList.add('has-why');
+  zone.prepend(box);
+  if (zone.scrollHeight > zone.clientHeight + 1 && rolls.length > 1) {
+    fill(true);
+    box.classList.add('is-short');
+  }
 }
 
 /** «12 и 7 (7 не в счёт) + 3» @param {any} e */

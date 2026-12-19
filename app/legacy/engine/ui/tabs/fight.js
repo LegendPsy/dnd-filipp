@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/fight.js
 import { rollMeaning } from '../roll-meaning.js';
+import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
@@ -2475,7 +2476,7 @@ function hitResult(ctx, flow, a, base, roll) {
     var _a, _b, _c;
     flow.replaceChildren();
     const res = el('div', 'ft-roll');
-    res.append(rollAt(el('b', 'ft-roll-v', `${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+    res.append(rollAt(el('b', 'ft-roll-v', `${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
     flow.append(res);
     if (roll === null || roll === void 0 ? void 0 : roll.crit) {
         flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
@@ -2751,7 +2752,7 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
             if (roll === null || roll === void 0 ? void 0 : roll.fumble)
                 card.classList.add('is-no');
             const t = el('span', 'ft-offer-t');
-            t.append(el('b', '', `Луч ${i + 1}: ${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+            t.append(el('b', '', `Луч ${i + 1}: ${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
             if (roll === null || roll === void 0 ? void 0 : roll.crit)
                 t.append(el('span', 'ft-ask', '20 на кубике: критическое попадание, кости урона вдвое.'));
             if (roll === null || roll === void 0 ? void 0 : roll.fumble)

@@ -1570,7 +1570,7 @@ function handFor(c, row, cmd) {
     return 'main';
 }
 export function attack(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
     let sh = c.sheet();
     const st = c.st;
     const mode = cmd.mode || 'hit';
@@ -1673,6 +1673,7 @@ export function attack(c, cmd) {
         const adv = [(_j = cmd.adv) !== null && _j !== void 0 ? _j : 0];
         if (cmd.insp)
             adv.push(inspAdv(c));
+        const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(cmd.insp ? [{ d: adv[adv.length - 1], n: 'вдохновение' }] : [])];
         let used = [];
         let q = row;
         if (foeRec) {
@@ -1680,17 +1681,24 @@ export function attack(c, cmd) {
             const range = row.range;
             const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
             const disKeys = advKeys.map((k) => k.replace('adv.', 'dis.'));
-            if (foeMods(sh, advKeys, fctx).length)
+            const fAdv = foeMods(sh, advKeys, fctx);
+            const fDis = foeMods(sh, disKeys, fctx);
+            if (fAdv.length)
                 adv.push(1);
-            if (foeMods(sh, disKeys, fctx).length)
+            if (fDis.length)
                 adv.push(-1);
+            for (const x of fAdv)
+                advBy.push({ d: 1, n: `${((_k = x.src) === null || _k === void 0 ? void 0 : _k.n) || 'отметка'} на цели` });
+            for (const x of fDis)
+                advBy.push({ d: -1, n: `${((_l = x.src) === null || _l === void 0 ? void 0 : _l.n) || 'отметка'} на цели` });
             const crit = foeMods(sh, ['crit.range'], fctx).map((x) => sh.valueOf(x));
             if (crit.length)
-                q = { ...row, crit: Math.min((_k = row.crit) !== null && _k !== void 0 ? _k : 20, ...crit) };
+                q = { ...row, crit: Math.min((_m = row.crit) !== null && _m !== void 0 ? _m : 20, ...crit) };
             const fa = foeAdv(st, foeRec.id, row, c.rules);
             adv.push(...fa.adv);
             if (fa.why.length)
                 c.out.foeAdv = fa.why;
+            fa.adv.forEach((d, i) => advBy.push({ d, n: (fa.why[i] || 'состояние цели').replace(/: (преимущество|помеха)$/, '') }));
             if (fa.critNear)
                 c.out.critNear = true;
             used = fa.used || [];
@@ -1700,7 +1708,7 @@ export function attack(c, cmd) {
                 c.no('no-power', powerWhy(c, row));
             q = { ...q, hit: q.hit - 5 };
         }
-        const e = c.d20({ kind: 'attack', attack: q }, { adv, of: row.with, tags: cmd.tags, yes: cmd.yes });
+        const e = c.d20({ kind: 'attack', attack: q }, { adv, advBy, of: row.with, tags: cmd.tags, yes: cmd.yes, add: cmd.power ? [{ n: 'мощный удар: −5 к попаданию ради +10 к урону', v: -5 }] : undefined });
         for (const a of used)
             if ((st.act || []).includes(a))
                 endAct(c, a);
@@ -1721,7 +1729,7 @@ export function attack(c, cmd) {
             c.no('bad', 'Урон по лучам бросают только у заклинания с лучами: откройте заклинание и бросьте урон там');
         if (!Array.isArray(cmd.rays) || !cmd.rays.length || cmd.rays.some((x) => typeof x !== 'boolean'))
             c.no('bad', 'Отметьте, какие лучи попали и какие из них критические');
-        const from = (_l = cmd.from) !== null && _l !== void 0 ? _l : 0;
+        const from = (_o = cmd.from) !== null && _o !== void 0 ? _o : 0;
         if (!Number.isInteger(from) || from < 0)
             c.no('bad', 'Выберите луч, с которого бросать урон');
         const all = { dmg: ([]), adds: ([]), by: ({}), total: 0 };
@@ -1767,7 +1775,7 @@ export function attack(c, cmd) {
     if (row.kind === 'spell') {
         const rec = c.rules.spells.get(row.with);
         const entry = sh.spells.find((s) => s.id === row.with && s.cls === row.cls) || sh.spells.find((s) => s.id === row.with);
-        const slot = (_m = cmd.slot) !== null && _m !== void 0 ? _m : rec.lvl;
+        const slot = (_p = cmd.slot) !== null && _p !== void 0 ? _p : rec.lvl;
         const max = (st.act || []).some((a) => { var _b, _c; return (((_c = (_b = actRec(c.rules, a)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.alter) || []).some((al) => al.k === 'dmg.max'); });
         const more = [];
         const ri = (c).rayIdx || 0;
@@ -1775,16 +1783,16 @@ export function attack(c, cmd) {
         ids.push(...more);
         if (max && !((c).keepMax))
             endOn(c, 'cast-dmg');
-        if ((_o = cmd.meta) === null || _o === void 0 ? void 0 : _o.length) {
+        if ((_q = cmd.meta) === null || _q === void 0 ? void 0 : _q.length) {
             if (cmd.meta.length > 1 || cmd.meta[0] !== 'empowered')
                 c.no('meta-dmg', 'При броске урона можно добавить только Усиленное заклинание');
             const view = sh.acts.find((a) => a.id === 'mm-empowered');
-            const raw = view && ((_p = c.rules.acts.get(view.id)) === null || _p === void 0 ? void 0 : _p.a);
+            const raw = view && ((_r = c.rules.acts.get(view.id)) === null || _r === void 0 ? void 0 : _r.a);
             if (!raw)
                 c.no('none', 'Такого варианта метамагии у героя нет');
             if (max)
                 c.no('meta-max', 'Урон и так по максимуму: перебрасывать нечего');
-            pay(c, raw.pay, { owner: { cls: (_q = view.src) === null || _q === void 0 ? void 0 : _q.cls }, opts: { slot }, name: raw.id });
+            pay(c, raw.pay, { owner: { cls: (_s = view.src) === null || _s === void 0 ? void 0 : _s.cls }, opts: { slot }, name: raw.id });
             c.emit('use', { act: raw.id });
             const al = (raw.alter || []).find((a) => a.k === 'dmg.reroll');
             c.out.empowered = empower(c, ids, Number(safeNum(c, al.v)) || 1);
@@ -1807,7 +1815,17 @@ export function attack(c, cmd) {
             u.savage = true;
         }
     }
-    const wo = { kind: 'dmg', of: row.with, tags: t ? [t] : undefined, crit, critDice: crit ? row.critDice || 0 : 0, reroll: rer.length ? Math.max(...rer) : undefined, plus: cmd.power ? 10 : 0 };
+    const abDmg = row.ab && sh.mod[row.ab] !== undefined ? (row.offNoMod ? Math.min(0, sh.mod[row.ab]) : sh.mod[row.ab]) : 0;
+    const AB_OF = ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
+    const dNamed = row.kind === 'creature' ? [] : ['all', 'weapon', row.range, `${row.range}-weapon`].filter(Boolean)
+        .flatMap((k) => sh.changes.get(`dmg.${k}`, ctx, sh.hpOk)).filter((x) => typeof x.v !== 'string' || !/d/.test(x.v))
+        .map((x) => { var _b; return ({ n: ((_b = x.src) === null || _b === void 0 ? void 0 : _b.n) || 'прибавка к урону', v: sh.valueOf(x) }); }).filter((x) => x.v);
+    const dParts = [
+        ...(abDmg ? [{ n: `модификатор ${AB_OF[row.ab] || row.ab}`, v: abDmg }] : []),
+        ...dNamed,
+        ...(cmd.power ? [{ n: 'мощный удар', v: 10 }] : []),
+    ];
+    const wo = { kind: 'dmg', of: row.with, tags: t ? [t] : undefined, crit, critDice: crit ? row.critDice || 0 : 0, reroll: rer.length ? Math.max(...rer) : undefined, plus: cmd.power ? 10 : 0, parts: dParts, partsRest: row.kind === 'weapon' && row.n ? `бонус самого оружия «${row.n}»` : undefined };
     let e = c.dice(row.dmg, wo);
     if (cmd.savage) {
         const e2 = c.dice(row.dmg, wo);
