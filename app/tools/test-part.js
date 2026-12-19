@@ -38,6 +38,8 @@ export const PARTS = {
   // экраны «Боя», сумки, хитов и обход всех экранов на латиницу (~2 минуты одна она): «rest» снова упирался в 15 минут (2026-12-14)
   // стенд, замер скорости, обновление, старые телефоны (~2 минуты): «rest» снова упирался в 15 минут (2026-12-15)
   'shell-perf': ['tests/body/perf.test.js', 'tests/body/stand.test.js', 'tests/body/dice-stand.test.js', 'tests/shell/update.test.js', 'tests/shell/old-phones.test.js'],
+  // броски из листа, описания, строки, «Бой» читается, вытягивание шторки (~4 минуты): «rest» упёрся в 15 минут (2026-12-19)
+  'ui-rolls': ['tests/ui/attack-quick.test.js', 'tests/ui/desc-audit.test.js', 'tests/ui/rows.test.js', 'tests/ui/fight-read.test.js', 'tests/ui/sheet.test.js', 'tests/ui/drawer-pull.test.js', 'tests/ui/summon-rolls.test.js'],
   'ui-screens': ['tests/ui/no-latin.test.js', 'tests/ui/fight.test.js', 'tests/ui/fight-foot.test.js', 'tests/ui/bag.test.js', 'tests/ui/on-me.test.js', 'tests/ui/hp-sheet.test.js', 'tests/ui/actions.test.js'],
 };
 export const REST = 'rest';
