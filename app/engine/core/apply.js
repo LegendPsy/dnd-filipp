@@ -196,6 +196,7 @@ const RUN = {
   'hp.heal': life.heal,
   'hp.temp': life.temp,
   'death.stable': (c) => life.stabilize(c),
+  'death.revive': life.raise,
   'conc.drop': (c) => life.concDrop(c),
   'act.end': life.actEnd,
   'cond.on': life.condOn,
