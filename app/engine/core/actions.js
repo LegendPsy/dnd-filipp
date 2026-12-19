@@ -1424,7 +1424,7 @@ function safeNum(c, f) {
  */
 export function spellHas(rec) {
   const has = new Set();
-  if (rec.save || rec.saveLater) has.add('save');
+  if (rec.save || rec.saveLater || rec.later?.save) has.add('save');
   if (rec.atk) has.add('atk');
   if (rec.dmg) has.add('dmg');
   if (rec.heal) has.add('heal');
