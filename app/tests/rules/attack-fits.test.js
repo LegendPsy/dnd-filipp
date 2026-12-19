@@ -96,3 +96,16 @@ test('Стрельба (+2): дальнобойное оружие, включа
   const fit = (/** @type {string} */ k) => ROWS[k].atk.has('ranged') && ROWS[k].atk.has('weapon') && fitIf(m.if, ROWS[k]).ok;
   assert.deepEqual(ALL.filter(fit).sort(), ['crossbow', 'dart', 'longbow', 'shortbow']);
 });
+
+// ——— реакции на урон: вид урона и повод по книге ———
+
+test('реакции на урон: вид урона и повод по книге', () => {
+  const act = (/** @type {string} */ id) => rules.acts.get(id)?.a;
+  const fits = (/** @type {string} */ id, /** @type {string} */ type) => fitIf(String(act(id).if).split('&').map((s) => s.trim()).filter((s) => s.startsWith('type:')).join(' & '), { type: [type] }).ok;
+  // Дар хроматического дракона: кислота, холод, огонь, электричество, яд
+  assert.deepEqual(['acid', 'cold', 'fire', 'elec', 'poi', 'snd', 'force', 'slash'].filter((t) => fits('reactive-resistance', t)), ['acid', 'cold', 'fire', 'elec', 'poi']);
+  // Астральное «я»: кислота, холод, огонь, силовое поле, электричество, звук
+  assert.deepEqual(['acid', 'cold', 'fire', 'elec', 'poi', 'snd', 'force', 'slash'].filter((t) => fits('deflect-energy', t)), ['acid', 'cold', 'fire', 'elec', 'snd', 'force']);
+  // «получает урон» — любой урон, не только попадание атакой
+  for (const id of ['protective-ward', 'soothe-pain']) assert.deepEqual([].concat(act(id).when), ['damage', 'ally-damage'], id);
+});

@@ -59,7 +59,7 @@ export const other = [
   { id: 'gift-of-the-chromatic-dragon', n: 'Дар цветного дракона', en: 'Gift of the Chromatic Dragon', book: 'ftd', page: 17,
     acts: [
       { id: 'chromatic-infusion', cost: 'bonus', range: 'touch', use: { n: 1, on: 'long' }, eff: { id: 'chromatic-infusion', dur: '1 min', mods: [{ k: 'dmg.dice.weapon', v: '1d4', t: ['acid', 'cold', 'fire', 'elec', 'poi'] }] }, note: 'простое или воинское оружие на минуту наносит при попадании ещё 1к4 урона выбранного вида: кислота, холод, огонь, электричество или яд' },
-      pbUses('reactive-resistance', 'reaction', { when: 'damage', note: 'урон кислотой, холодом, огнём, электричеством или ядом: сопротивление этому урону' }),
+      pbUses('reactive-resistance', 'reaction', { when: 'damage', if: 'type:acid|cold|fire|elec|poi', note: 'урон кислотой, холодом, огнём, электричеством или ядом: сопротивление этому урону' }),
     ] },
   { id: 'gift-of-the-gem-dragon', n: 'Дар самоцветного дракона', en: 'Gift of the Gem Dragon', book: 'ftd', page: 17, asi: half('int', 'wis', 'cha'),
     acts: [pbUses('telekinetic-reprisal', 'reaction', { when: 'damage', range: 10, save: { ab: 'str', dc: '8 + pb + mod.$gift-of-the-gem-dragon', half: true }, dmg: [{ d: '2d8', t: 'force' }], note: 'урон от существа в 10 футах: при провале оно ещё отталкивается на 10 футов' })] },
@@ -179,7 +179,7 @@ export const other = [
     ['red', 'Адепт Красных одежд', 'Adept of the Red Robes', 32, 'lunitari', ['illusion', 'transmutation'],
       pbUses('magical-balance', 'free', { note: 'на к20 атаки или проверки выпало 9 или меньше: считать выпавшее 10' })],
     ['white', 'Адепт Белых одежд', 'Adept of the White Robes', 32, 'solinari', ['abjuration', 'divination'],
-      { id: 'protective-ward', cost: 'reaction', when: 'ally-hit', range: 30, pay: [{ slot: 1 }], note: 'вы или существо в 30 футах получает урон: потратить ячейку — урон уменьшается на к6 за каждый круг ячейки + модификатор характеристики заклинаний' }],
+      { id: 'protective-ward', cost: 'reaction', when: ['damage', 'ally-damage'], range: 30, pay: [{ slot: 1 }], note: 'вы или существо в 30 футах получает урон: потратить ячейку — урон уменьшается на к6 за каждый круг ячейки + модификатор характеристики заклинаний' }],
   ].map(([color, n, en, page, moon, school, act]) => ({
     id: `adept-of-the-${color}-robes`, n, en, book: 'dsotdq', page, pre: { lvl: 4, has: [`high-sorcery-${moon}`] },
     choose: [spellPick(`adept-of-the-${color}-robes-spell`, 'Заклинание 2 круга', { lists: ALL_LISTS, lvl: [2], school }, { ab: HIGH_SORCERY_AB, use: 'long', slots: true })],
@@ -243,7 +243,7 @@ export const other = [
     spells: [sp('misty-step', SCION_AB, 'long'), sp('tongues', SCION_AB, 'long')],
     note: '«Языки» этой чертой — без материальных компонентов' },
   { id: 'righteous-heritor', n: 'Праведный наследник', en: 'Righteous Heritor', book: 'sato', page: 11, pre: { lvl: 4, has: ['scion-good'] }, asi: half(...AB6),
-    acts: [pbUses('soothe-pain', 'reaction', { when: 'ally-hit', range: 30, roll: '1d10 + pb', note: 'вы или существо в 30 футах получает урон: урон меньше на выпавшее' })] },
+    acts: [pbUses('soothe-pain', 'reaction', { when: ['damage', 'ally-damage'], range: 30, roll: '1d10 + pb', note: 'вы или существо в 30 футах получает урон: урон меньше на выпавшее' })] },
   { id: 'planar-wanderer', n: 'Планарный странник', en: 'Planar Wanderer', book: 'sato', page: 11, pre: { lvl: 4, has: ['scion-of-the-outer-planes'] },
     choose: [{ id: 'planar-adaptation', n: 'Сопротивление до следующего продолжительного отдыха', from: { dmg: ['acid', 'cold', 'fire'] }, swap: 'long' }],
     mods: [{ k: 'res.$planar-adaptation' }],

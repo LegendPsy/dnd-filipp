@@ -78,7 +78,7 @@ export const orderOfScribes = {
             id: 'manifest-mind', n: 'Пробуждение разума', en: 'Manifest Mind',
             acts: [
                 { id: 'manifest-mind', n: 'Проявить разум', cost: 'bonus', range: 60, use: { n: 1, on: 'long' }, payAlt: [{ slot: 'any' }], note: 'пропадает дальше 300 футов, от «Рассеивания магии», если книга уничтожена' },
-                { id: 'manifest-mind-cast', n: 'Заклинание из места разума', cost: 'free', when: 'cast', use: { n: 'pb', on: 'long' }, note: 'заклинание волшебника в свой ход — как из места духа книги' },
+                { id: 'manifest-mind-cast', n: 'Заклинание из места разума', cost: 'free', when: 'cast', if: 'cls:wizard', use: { n: 'pb', on: 'long' }, note: 'заклинание волшебника в свой ход — как из места духа книги' },
             ],
         },
         {
@@ -108,7 +108,7 @@ export const chronurgyMagic = {
         },
         {
             id: 'arcane-abeyance', n: 'Сжатие магии', en: 'Arcane Abeyance',
-            acts: [{ id: 'arcane-abeyance', n: 'Сжатие магии', cost: 'free', when: 'cast', use: { n: 1, on: 'short' }, note: 'ячейка 4 круга и ниже; бусина держится 1 час' }],
+            acts: [{ id: 'arcane-abeyance', n: 'Сжатие магии', cost: 'free', when: 'cast', if: 'lvl:1 & !lvl:5', use: { n: 1, on: 'short' }, note: 'ячейка 4 круга и ниже; бусина держится 1 час' }],
         },
         {
             id: 'convergent-future', n: 'Вероятное будущее', en: 'Convergent Future',
