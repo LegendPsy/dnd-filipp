@@ -3,8 +3,10 @@
 //    (до того, как что-то показали: игрок видит сразу новое, без уведомлений).
 // 2. Узнаём по адресу, что открыть: главную, создание (?make=1), героя (?h=…) или тестового героя (?sample=…).
 // 3. Показываем экран.
+// 4. Следим за возвращениями в приложение и подтягиваем новую версию (fresh.js).
 import { VERSION } from './version.js';
 import { applyWaitingUpdate, registerWorker } from './update.js';
+import { watchFresh } from './fresh.js';
 import { readRoute } from './route.js';
 import { keepFullHeight } from './viewport.js';
 
@@ -43,6 +45,8 @@ async function start() {
 
   document.documentElement.dataset.ready = '1';
   registerWorker();
+  // приложение снова на экране (айфон будит его из памяти): спросить сервер и подтянуть новую версию
+  watchFresh({ make: !!route.make });
 }
 
 start().catch((err) => {
