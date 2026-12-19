@@ -20,6 +20,7 @@ import {
   fightCoins, fitBlocks, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField,
   logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt,
 } from './fight.js';
+import { actsOf } from '../drawer.js';
 
 /** Когда ходит призванный. @type {Record<string,string>} */
 const TURN_WORDS = {
@@ -857,7 +858,7 @@ function callSpellSheet(ctx, x) {
       if (t?.up) sayMarked(box, t.up);
       if (rec.conc) box.append(el('p', 'drawer-foot', rec.summon?.loose?.stay ? 'Пока держится концентрация, призванные рядом. Прервётся раньше срока — вышедший из-под контроля останется ещё на время.' : 'Пока держится концентрация, призванные рядом. Прервётся концентрация — они уйдут.'));
       const flow = el('div', 'ft-flow');
-      box.append(flow);
+      actsOf(box).append(flow); // чем наложить — сверху под названием (полоса действий шторки)
       // заклинание уже наложено, кубик брошен, а кого призвать — ещё не выбрано (Призыв низших демонов)
       const got = ctx.hero.state?.sumRoll?.[rec.id];
       if (got) {
@@ -896,7 +897,7 @@ function callActSheet(ctx, a) {
       };
       const go = btn('go', () => send({ t: 'use', act: a.id }));
       go.textContent = 'Призвать';
-      box.append(go, out);
+      actsOf(box).append(go, out);
     },
   });
 }
