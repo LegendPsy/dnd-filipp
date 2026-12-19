@@ -231,6 +231,7 @@ function spendHd(c, n) {
         }
     }
 }
+const REGAIN_ONE = { 'psi-replenish': 'psionic-energy', 'psionic-recover': 'soulknife-energy' };
 export const HOOK_RUN = {
     'blazing-revival': {
         run(c) {
@@ -411,6 +412,22 @@ export const HOOK_RUN = {
     'half-dmg': {
         check(c, a) {
             c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
+        },
+    },
+    'regain-one': {
+        check(c, a) {
+            var _b;
+            const res = REGAIN_ONE[a.id];
+            if (!(((_b = c.st.res) === null || _b === void 0 ? void 0 : _b[res]) > 0))
+                c.no('full', 'Все кости на месте: возвращать нечего');
+        },
+        run(c, a) {
+            const res = REGAIN_ONE[a.id];
+            c.st.res[res] -= 1;
+            if (!c.st.res[res])
+                delete c.st.res[res];
+            c.emit('res.gain', { res, n: 1 });
+            c.dirty();
         },
     },
     'action-surge': {
