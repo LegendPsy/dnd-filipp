@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '2981dd099901';
+const VERSION = 'e9fb93de8174';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -101,7 +101,7 @@ const FILES = {
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "80e6ef70d2933f98",
+ "engine/shell/version.js": "716c4c298f680087",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -123,7 +123,7 @@ const FILES = {
  "engine/ui/icons.js": "172d956031113888",
  "engine/ui/insp.js": "878a122c28ec1439",
  "engine/ui/magic-tabs.js": "393fa0b4423b67a9",
- "engine/ui/magic.css": "d67c3ff898488b99",
+ "engine/ui/magic.css": "a12e8b85fd6ebe72",
  "engine/ui/magic.js": "f32148fd1140fc11",
  "engine/ui/marks.js": "81b02ffb2045fe36",
  "engine/ui/onme-groups.js": "42de565806a7b6c6",
