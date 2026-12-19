@@ -1198,6 +1198,91 @@ export function derive(hero, rulesIn, opt = {}) {
   const hooks = {};
   for (const o of owned) if (o.f.hook && !(o.f.hook in hooks)) hooks[o.f.hook] = o.f.id;
 
+  // ——— умения-атаки: настоящие атаки (PHB 2014, гл. 9 «Сражение», «Совершение атаки») ———
+  // Психический клинок, когти и укус Пути зверя, шипы доспеха, Звёздная стрела, щупальце, силовая баллиста: бросок к20,
+  // «попал / мимо», крит, добавки после попадания (Скрытая атака, Ярость, кары) — как у оружия и заговора. Оружейная атака:
+  // характеристика как у оружия (фехтовальное — Сила или Ловкость), бонус мастерства, прибавки к атаке и урону оружием;
+  // атака заклинанием от умения — бонус атаки заклинанием того класса, урон по формуле умения.
+  // Своя прибавка к попаданию (hit) у умения класса, расы или черты (Луч сияющего солнца, Метатель молний) — тоже строка
+  // атаки, с этой прибавкой; у вещей и заклинаний hit остаётся броском одним нажатием (склянка с кислотой).
+  for (const v of acts) {
+    const a = rules.acts.get(v.id)?.a;
+    if (!a?.atk || !a.dmg?.length || a.cost === 'auto') continue;
+    if (a.hit !== undefined && (!v.src || ['item', 'spell', 'creature'].includes(v.src.kind))) continue;
+    const ow = /** @type {Owner} */ (v.src);
+    // формула попадания своя: характеристика — из неё (Метатель молний: Интеллект); урон уже с модификатором
+    const own = a.hit !== undefined;
+    const ownAb = own ? /mod\.(str|dex|con|int|wis|cha)\b/.exec(String(a.hit))?.[1] : undefined;
+    const range = a.atk.startsWith('melee') ? 'melee' : 'ranged';
+    const spellAtk = a.atk.endsWith('-spell');
+    const props = new Set(/** @type {string[]} */ (a.props || []));
+    const tOf = (/** @type {any} */ d) => (Array.isArray(d.t) ? d.t[0] : subst(d.t));
+    const t = tOf(a.dmg[0]);
+    const keys = spellAtk ? ['all', range, `${range}-spell`] : ['all', 'weapon', range, `${range}-weapon`];
+    /** @type {any} */
+    const row = { with: v.id, act: v.id, kind: 'act', n: v.n, src: v.src, cost: a.cost, range, t, props: [...props], magic: !!a.magic };
+    if (spellAtk) row.spell = true;
+    if (v.ok === false) row.ok = false;
+    if (a.follows) row.follows = a.follows;
+    if (a.moreAtk) row.moreAtk = a.moreAtk;
+    // несколько атак одной ценой (Два луча сияющего солнца): вторая — без новой оплаты
+    if (a.rep !== undefined) row.rep = calc(a.rep, ow) ?? 1;
+    if (range === 'melee') row.reach = a.reach ?? 5;
+    const rng = a.rng ?? (range === 'ranged' && typeof a.range === 'number' ? [a.range, a.range] : undefined);
+    if (rng && range === 'ranged') row.rng = rng;
+    /** Остальные части урона умения — отдельными бросками своего вида. @param {RollCtx} c */
+    const rest = (c) => a.dmg.slice(1).map((/** @type {any} */ d) => ({ d: dice(d.d, ow), t: tOf(d), from: v.id, n: v.n })).filter((/** @type {any} */ x) => x.d).concat(extraDice(keys, c));
+    if (spellAtk) {
+      const cst = (ow.cls && casting[ow.cls]) || Object.values(casting)[0];
+      /** @type {RollCtx} */
+      const ctx = { atk: new Set(['spell', range]), weapon: new Set(), type: [t], with: v.id };
+      // прибавки к атакам заклинаниями (жезл боевого мага) — как у заклинаний: spell.atk; у класса они уже в его бонусе
+      row.hit = own ? (calc(a.hit, ow) ?? 0) + sum('spell.atk', { spell: true, cls: ow.cls }) : cst ? cst.atk : pb;
+      if (own ? ownAb : cst) row.ab = own ? ownAb : cst.ab;
+      row.dmg = dice(a.dmg[0].d, ow, undefined, keys.reduce((s2, k) => s2 + sum(`dmg.${k}`, ctx), 0));
+      row.prof = true;
+      row.crit = critOf(ctx);
+      row.critDice = 0;
+      Object.assign(row, withExtra(rest(ctx)));
+    } else {
+      // характеристика оружия: рукопашное — Сила, дальнобойное — Ловкость, фехтовальное — большая из двух
+      const opts = [range === 'ranged' ? 'dex' : 'str'];
+      if (props.has('finesse')) opts.push(range === 'ranged' ? 'str' : 'dex');
+      const ab = ownAb ?? opts.reduce((best, x) => (mod[x] > mod[best] ? x : best), opts[0]);
+      // у умения-оружия владение есть всегда: «вы владеете» (клинок, рукавица) или простое оружие класса (природное оружие)
+      const prof = true;
+      /** @param {string} rg @param {string[]} ks @returns {RollCtx} */
+      const ctxOf = (rg, ks) => ({ atk: new Set(['weapon', rg, ...(ks.includes('throw') ? ['throw'] : [])]), weapon: props, ab, prof, type: [t], with: v.id });
+      const ctx = ctxOf(range, []);
+      const plus = (/** @type {string} */ k, /** @type {string[]} */ ks, /** @type {RollCtx} */ c) => ks.reduce((s2, x) => s2 + sum(`${k}.${x}`, c), 0);
+      row.ab = ab;
+      row.prof = prof;
+      const abHit = own ? calc(a.hit, ow) ?? 0 : mod[ab] + pb;
+      const abDmg = own ? 0 : mod[ab];
+      row.hit = abHit + plus('atk', keys, ctx);
+      row.dmg = dice(a.dmg[0].d, ow, undefined, abDmg + plus('dmg', keys, ctx));
+      row.crit = critOf(ctx);
+      row.critDice = sum('crit.dice', ctx);
+      row.magic = row.magic || flag('atk.magic', ctx);
+      Object.assign(row, withExtra(rest(ctx)));
+      if (flag('power.attack', ctx)) row.power = true;
+      if (range === 'melee' && flag('dmg.savage', ctx)) row.savage = true;
+      // метательное (Психический клинок, рукавица доспеха): дальнобойная атака той же характеристикой, дистанция умения
+      if (range === 'melee' && props.has('thrown') && a.rng) {
+        const tk = ['all', 'weapon', 'ranged', 'ranged-weapon'];
+        const tctx = ctxOf('ranged', ['throw']);
+        row.throw = {
+          ab, prof, rng: a.rng, hit: abHit + plus('atk', tk, tctx),
+          dmg: dice(a.dmg[0].d, ow, undefined, abDmg + plus('dmg', tk, tctx)),
+          crit: critOf(tctx), critDice: sum('crit.dice', tctx), ...withExtra(rest(tctx)),
+          ...(flag('power.attack', tctx) ? { power: true } : {}),
+        };
+      }
+    }
+    v.row = true;
+    attacks.push(row);
+  }
+
   // ——— защита ———
   const DMG = Object.keys(D.DAMAGE);
   /** @param {string} pre */
