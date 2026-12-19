@@ -1201,7 +1201,7 @@ function bag(r, hero, rules, attMax = 3) {
   let att = 0;
   g.items.forEach((/** @type {any} */ it, /** @type {number} */ j) => {
     const p = `bag.items[${j}]`;
-    if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp', 'hid', 'mg', 'price', 'found', 'sp', 'cu'])) return;
+    if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp', 'hid', 'mg', 'price', 'found', 'sp', 'cu', 'rdy', 'away'])) return;
     if (it.hid !== undefined && it.hid !== true) r.add(p + '.hid', 'true: находка не изучена');
     if (it.cu !== undefined && it.cu !== true) r.add(p + '.cu', 'true: проклятие вещи сработало');
     if (it.mg !== undefined && typeof it.mg !== 'boolean') r.add(p + '.mg', 'волшебная: да/нет');

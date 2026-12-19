@@ -126,7 +126,7 @@ const avgDice = (d) => {
     return m ? (+m[1] * (+m[2] + 1)) / 2 : 0;
 };
 export function handsFor(items, rules, cls) {
-    var _a, _b;
+    var _a, _b, _c;
     const profs = ((_a = cls === null || cls === void 0 ? void 0 : cls.prof) === null || _a === void 0 ? void 0 : _a.weapons) || [];
     const shield = items.some((x) => x.eq === 'shield');
     const recOf = (it) => (it.id ? rules.items.get(it.id) : null);
@@ -160,5 +160,8 @@ export function handsFor(items, rules, cls) {
         if (off)
             take(off.it, 'off');
     }
+    for (const x of items)
+        if (x.eq === undefined && ((_c = recOf(x)) === null || _c === void 0 ? void 0 : _c.cat) === 'weapon')
+            x.rdy = true;
     return items;
 }

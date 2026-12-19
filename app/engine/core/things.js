@@ -223,6 +223,7 @@ const clash = (slot) => HANDS[slot] ?? (slot === 'worn' ? [] : [slot]);
  */
 export function itemWear(c, cmd) {
   const it = itemOf(c, cmd.uid);
+  readyInit(c);
   if (!D.EQ_SLOTS.includes(cmd.slot)) c.no('bad', 'Такого места на герое нет');
   const rec = c.rules.items.get(it.id ?? it.base);
   const cat = rec?.cat;
@@ -251,9 +252,12 @@ export function itemWear(c, cmd) {
   for (const x of off) curseLock(c, x, 'wear');
   for (const x of off) {
     delete x.eq;
+    // оружие, ушедшее из рук, остаётся подготовленным к бою: «Бой» по-прежнему его показывает
+    if (c.rules.items.get(x.id ?? x.base)?.cat === 'weapon') x.rdy = true;
     c.emit('item.off', { uid: x.uid });
   }
   it.eq = cmd.slot;
+  delete it.away;
   delete it.in;
   c.emit('item.on', { uid: it.uid, slot: cmd.slot });
   // проклятие «как наденешь» (демонический доспех, шлем твердолобости): срабатывает сразу
@@ -270,6 +274,80 @@ export function itemOff(c, cmd) {
   if (c.fight && it.eq === 'shield') c.spend('action');
   delete it.eq;
   c.emit('item.off', { uid: it.uid });
+  c.dirty();
+}
+
+/**
+ * item.ready {uid, on}: оружие подготовлено к бою (Алексей 2026-12-18: «Экипировка» — что у меня наготове, а не что в руках).
+ * Подготовленного может быть сколько угодно; «Бой» показывает его и при атаке берёт в руку сам, без траты хода.
+ * Убрать из подготовленного — и из рук тоже.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function itemReady(c, cmd) {
+  const it = itemOf(c, cmd.uid);
+  if (c.rules.items.get(it.id ?? it.base)?.cat !== 'weapon') c.no('bad', 'К бою готовят оружие. Другие вещи берут в руки на «Экипировке»');
+  readyInit(c);
+  if (cmd.on) it.rdy = true;
+  else {
+    if (['main', 'off', 'both'].includes(it.eq)) {
+      curseLock(c, it, 'wear');
+      delete it.eq;
+      c.emit('item.off', { uid: it.uid });
+    }
+    it.rdy = false;
+  }
+  c.emit('item.ready', { uid: it.uid, on: !!cmd.on });
+  c.dirty();
+}
+
+/**
+ * Герой из времени до списка подготовленного (ни у одного оружия нет rdy): «Бой» показывал всё оружие — так и записать,
+ * прежде чем что-то менять. Дальше новое оружие (находки) наготове только по отметке.
+ * @param {Ctx} c
+ */
+export function readyInit(c) {
+  const ws = (c.h.bag?.items || []).filter((/** @type {any} */ x) => c.rules.items.get(x.id ?? x.base)?.cat === 'weapon');
+  if (ws.some((/** @type {any} */ x) => x.rdy !== undefined)) return;
+  for (const x of ws) if (!x.eq) x.rdy = true;
+}
+
+/** item.pick {uid}: поднять брошенное оружие — оно снова наготове (в руку возьмётся при атаке). @param {Ctx} c @param {any} cmd */
+export function itemPick(c, cmd) {
+  const it = itemOf(c, cmd.uid);
+  if (!it.away) c.no('none', 'Это оружие не брошено: оно у вас');
+  delete it.away;
+  it.rdy = true;
+  c.emit('item.pick', { uid: it.uid });
+  c.dirty();
+}
+
+/**
+ * Брошенное оружие уходит из руки и лежит, пока его не поднимут (item.pick). Из стопки уходит одна штука.
+ * @param {Ctx} c @param {string} uid
+ */
+export function itemAway(c, uid) {
+  const it = itemOf(c, uid);
+  readyInit(c);
+  const bag = c.h.bag;
+  if ((it.n ?? 1) > 1) {
+    const one = { ...structuredClone(it), uid: newUid(bag.items.map((/** @type {any} */ x) => x.uid), 'i') };
+    delete one.n;
+    delete one.eq;
+    delete one.att;
+    one.away = 'bag';
+    it.n -= 1;
+    if (it.n === 1) delete it.n;
+    bag.items.splice(bag.items.indexOf(it) + 1, 0, one);
+    c.emit('item.split', { uid: it.uid, to: one.uid });
+    c.emit('item.away', { uid: one.uid });
+    c.out.away = one.uid;
+  } else {
+    it.away = it.eq ?? 'bag';
+    delete it.eq;
+    it.rdy = true;
+    c.emit('item.away', { uid: it.uid });
+    c.out.away = it.uid;
+  }
   c.dirty();
 }
 

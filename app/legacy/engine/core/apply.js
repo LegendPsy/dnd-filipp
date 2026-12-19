@@ -184,6 +184,8 @@ const RUN = {
     'item.unpack': things.itemUnpack,
     'item.wear': things.itemWear,
     'item.off': things.itemOff,
+    'item.ready': things.itemReady,
+    'item.pick': things.itemPick,
     'item.attune': things.itemAttune,
     'item.study': things.itemStudy,
     'item.write': things.itemWrite,

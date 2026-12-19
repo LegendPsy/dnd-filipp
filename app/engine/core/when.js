@@ -16,6 +16,7 @@ export const ELEMENTAL = ['acid', 'cold', 'fire', 'elec', 'snd'];
  * @typedef {Object} FightEvent
  * @property {string} t           слово из dict.TRIGGERS: hit, attacked, damage, my-hit, miss, attack, fail-save, zero, see-cast …
  * @property {string} [with]      (my-hit, attack, miss) какой атакой героя: id из листа (attacks[].with или uid)
+ * @property {boolean} [throw]    (my-hit, attack, miss) оружие метнули (attack {throw: true})
  * @property {boolean} [crit]     (my-hit) критическое попадание
  * @property {string[]} [atk]     (hit, attacked, missed-me) вид чужой атаки, если игрок его знает: melee, ranged, weapon, spell
  * @property {string} [type]      (damage) вид урона
@@ -60,6 +61,16 @@ export function whenFits(raw, trig) {
 }
 
 /**
+ * Строка атаки для броска этим оружием (attack {throw: true}): дальнобойная атака со своими числами из row.throw.
+ * Импровизированный бросок (секира) — без свойств оружия. Рука (вторая — бонусное действие) остаётся.
+ * @param {any} row строка атаки оружием
+ */
+export function throwRow(row) {
+  const t = row.throw;
+  return { ...row, ...t, range: 'ranged', reach: undefined, thrown: true, props: t.impro ? [] : row.props, power: t.power, extra: t.extra, savage: undefined };
+}
+
+/**
  * Что известно о броске атаки из строки листа (attacks[] или облик): для слов условия «бросок».
  * Знаем всё: full = true. Для чужой атаки (по герою попали) знаем только то, что сказал игрок (atk).
  * @param {any} row строка атаки листа
@@ -74,6 +85,7 @@ export function rowCtx(row) {
   }
   const atk = new Set(['weapon', row.range].filter(Boolean));
   if (row.kind === 'unarmed') atk.add('unarmed');
+  if (row.thrown) atk.add('throw');
   return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, with: row.with };
 }
 
@@ -165,7 +177,7 @@ export function foeMods(sh, keys, ctx) {
 }
 
 const ATK_WORDS = /** @type {Record<string, string>} */ ({
-  melee: 'рукопашная', ranged: 'дальнобойная', weapon: 'оружием', spell: 'заклинанием', unarmed: 'безоружный удар',
+  melee: 'рукопашная', ranged: 'дальнобойная', weapon: 'оружием', spell: 'заклинанием', unarmed: 'безоружный удар', throw: 'брошенным рукопашным оружием',
 });
 const PROP_WORDS = /** @type {Record<string, string>} */ ({
   finesse: 'фехтовальное оружие', ammunition: 'стрелковое оружие (лук, арбалет, праща)', thrown: 'метательное оружие',
