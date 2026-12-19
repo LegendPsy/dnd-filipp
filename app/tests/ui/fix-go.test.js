@@ -50,7 +50,7 @@ for (const ph of [PHONES[1], PHONES[3]]) {
       return { radius: parseFloat(cs.borderTopLeftRadius), line: getComputedStyle(box).borderLeftWidth, below: r.top >= s.bottom - 1, h: r.height, top: r.top, bottom: r.bottom, vh: innerHeight };
     });
     assert.ok(look.radius <= 8, `кнопка квадратная, а не овал (скругление ${look.radius})`);
-    assert.equal(look.line, '3px', 'золотая черта слева у записки');
+    assert.equal(look.line, '3px', 'красная черта слева у записки');
     assert.ok(look.below, 'кнопка под словами, а не посреди фразы');
     assert.ok(look.h >= 40, 'под палец не меньше 40 px');
     assert.ok(look.top >= 0 && look.bottom <= look.vh, 'кнопка видна без прокрутки');

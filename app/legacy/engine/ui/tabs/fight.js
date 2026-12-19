@@ -16,7 +16,7 @@ import { SPELL_GIST } from '../../../texts/ru/spells/gist.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft } from './parts.js';
+import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
@@ -178,7 +178,6 @@ function fieldsOf(ctx) {
     }
     return { action, bonus, reaction, pair, shared, cls };
 }
-const PICK_BASE = { action: 6, bonus: 2, reaction: 2 };
 function pickedOf(ctx, k, all) {
     var _a, _b;
     const keys = (_b = (_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.fight) === null || _b === void 0 ? void 0 : _b[k];
@@ -204,74 +203,71 @@ function costField(ctx, k, all, ts, prev) {
         field.classList.add('is-empty');
     return { field, grid, cols: 2, kind: k, items: p.items, all, picked: p.picked, empty: k === 'action' ? 'Атак нет: возьмите оружие на «Экипировке».' : 'нет' };
 }
-function pickSheet(ctx, k, note) {
-    var _a;
+function pickSheet(ctx, k, note, want) {
+    var _a, _b;
     const f = fieldsOf(ctx);
     const fld = k === 'cls' ? f.cls : (f)[k];
     if (!fld)
         return;
-    const cap = Math.max(1, ((_a = ctx.ui.cap) === null || _a === void 0 ? void 0 : _a[k]) || 0, PICK_BASE[k] || fld.cols);
-    const on = fld.items.slice(0, cap).map((x) => x.key);
-    const save = (list) => {
+    const shown = Math.min(fld.items.length, (_b = (_a = ctx.ui.shown) === null || _a === void 0 ? void 0 : _a[k]) !== null && _b !== void 0 ? _b : fld.items.length);
+    const on = fld.items.slice(0, shown).map((x) => x.key);
+    const lost = fld.picked ? fld.items.slice(shown) : [];
+    if (!note && lost.length) {
+        note = `${lost.map((x) => `«${x.n}»`).join(', ')} не ${lost.length > 1 ? 'помещаются' : 'помещается'} на «Бое». Нажмите на плитку с номером, и «${lost[0].n}» встанет на её место.`;
+        want = lost[0].key;
+    }
+    const wantIt = want ? fld.all.find((y) => y.key === want) : undefined;
+    const save = (list, add = undefined) => {
+        var _a;
         const r = ctx.play(list ? { t: 'fight.pick', field: k, list } : { t: 'fight.pick', field: k });
         if (r.no) {
             pickSheet(ctx, k, r.no.n);
             return;
         }
         ctx.redraw();
+        const now = (_a = ctx.ui.shown) === null || _a === void 0 ? void 0 : _a[k];
+        if (list && add && now !== undefined && list.length > now) {
+            ctx.play({ t: 'undo' });
+            ctx.redraw();
+            pickSheet(ctx, k, `На «Бое» здесь видно только ${now}. Нажмите на плитку с номером, и «${add.n}» встанет на её место.`, add.key);
+            return;
+        }
         pickSheet(ctx, k);
     };
     ctx.drawer.show({
-        title: `${FIELD_WORDS[k]} на «Бое»`, sub: `мест на экране: ${cap} · занято ${on.length}`,
+        title: `${FIELD_WORDS[k]} на «Бое»`, sub: `на «Бое» ${on.length} из ${fld.all.length}`,
         body: (box) => {
             if (note)
-                box.append(el('p', 'ft-note', note));
-            box.append(el('p', 'drawer-foot', 'Нажмите на вариант, чтобы поставить его на свободное место; на место сверху — чтобы освободить.'));
-            const slots = el('div', 'ft-pick-slots');
-            slots.style.setProperty('--cols', String(Math.min(2, fld.cols === 1 ? 2 : fld.cols)));
-            for (let i = 0; i < cap; i++) {
-                const key = on[i];
-                const x = fld.all.find((y) => y.key === key);
-                const b = btn(x ? 'ft-pick-slot is-on' : 'ft-pick-slot', () => { if (x)
-                    save(on.filter((y) => y !== key)); });
-                b.dataset.slot = String(i);
-                if (x)
-                    b.dataset.key = x.key;
-                b.append(el('span', 'ft-pick-n', x ? x.n : 'свободно'));
-                if (x) {
-                    const c = costSign(x.cost);
-                    if (c)
-                        b.prepend(c);
-                    b.append(el('span', 'ft-pick-x', '×'));
-                }
-                slots.append(b);
-            }
-            box.append(el('h3', 'ft-h3', 'Сейчас на «Бое»'), slots);
-            box.append(el('h3', 'ft-h3', 'Можно поставить'));
-            const list = el('div', 'ft-pick-list');
+                box.append(warnNote(note));
+            else
+                box.append(el('p', 'drawer-foot', 'Плитки с номером стоят на «Бое». Нажмите на плитку, чтобы поставить её или убрать.'));
+            const grid = el('div', 'ft-pick-grid');
             for (const x of fld.all) {
-                const isOn = on.includes(x.key);
-                const b = btn(isOn ? 'ft-pick-it is-on' : 'ft-pick-it', () => {
+                const at = on.indexOf(x.key);
+                const isOn = at >= 0;
+                const b = btn(`ft-pick-it${isOn ? ' is-on' : ''}${wantIt && x.key === want ? ' is-want' : ''}`, () => {
+                    if (wantIt && isOn) {
+                        save(on.map((y) => (y === x.key ? wantIt.key : y)), wantIt);
+                        return;
+                    }
                     if (isOn) {
                         save(on.filter((y) => y !== x.key));
                         return;
                     }
-                    if (on.length >= cap) {
-                        pickSheet(ctx, k, 'Свободных мест нет: нажмите на плитку сверху, чтобы освободить место.');
+                    if (wantIt && x.key === want) {
+                        pickSheet(ctx, k);
                         return;
                     }
-                    save([...on, x.key]);
+                    save([...on, x.key], x);
                 });
                 b.dataset.key = x.key;
-                const c = costSign(x.cost);
-                if (c)
-                    b.append(c);
-                b.append(el('span', 'ft-pick-n', x.n), el('span', 'ft-pick-m', isOn ? 'на «Бое»' : ''));
-                list.append(b);
+                b.append(el('span', 'ft-pick-no', isOn ? String(at + 1) : '+'), el('span', 'ft-pick-n', x.n));
+                b.setAttribute('aria-pressed', String(isOn));
+                grid.append(b);
             }
             if (!fld.all.length)
-                list.append(el('p', 'ft-empty', 'Сюда пока нечего поставить.'));
-            box.append(list);
+                grid.append(el('p', 'ft-empty', 'Сюда пока нечего поставить.'));
+            box.append(grid);
             if (fld.picked) {
                 const reset = btn('go go-2', () => save(undefined));
                 reset.textContent = 'Само: заполнять по порядку';
@@ -4540,14 +4536,7 @@ export function fitFields(side, f, ui) {
                     if (h)
                         b.grid.append(h);
                 }
-                let k = i;
-                while (k > 0 && b.items[k - 1].g === g)
-                    k--;
-                const last = i + 1 >= shown || b.items[i + 1].g !== g;
-                const t = b.items[i].make();
-                if (last && (i - k) % 2 === 0)
-                    t.classList.add('is-wide');
-                b.grid.append(t);
+                b.grid.append(b.items[i].make());
             }
         }
         else
@@ -4556,6 +4545,7 @@ export function fitFields(side, f, ui) {
         if (!b.items.length && b.empty)
             b.grid.append(el('p', 'ft-empty', b.empty));
         b.rows = rows;
+        b.shown = shown;
         wholeWords(b.grid);
     };
     const need = (b) => Math.max(1, b.head ? groupRows(b.items, b.items.length) : Math.ceil(b.items.length / b.cols));
@@ -4604,8 +4594,10 @@ export function fitFields(side, f, ui) {
                 if (more(b))
                     grew = true;
         }
-        if (ui)
+        if (ui) {
             ui.cap = Object.fromEntries(blocks.map((b) => [b.kind, (b.rows || 1) * b.cols]));
+            ui.shown = Object.fromEntries(blocks.map((b) => [b.kind, b.shown || 0]));
+        }
         side.dataset.fit = '1';
     };
     if (side.isConnected)
