@@ -10,8 +10,8 @@ mkdirSync(OUT_DIR, { recursive: true });
 /**
  * Браузер проверок. Окно бросков (3D-лоток, engine/ui/tray.js) встаёт поверх листа после каждого броска;
  * проверки экранов жмут броски подряд, поэтому лоток в них выключен (APP_TRAY_OFF). Свои проверки лотка:
- * launch({ tray: true }). Лоток сам уходит после броска (2026-12-18); в старых проверках лотка он стоит,
- * пока его не закроют (APP_TRAY_STAY), проверка ухода — launch({ tray: true, leave: true }).
+ * launch({ tray: true }). После броска лоток ждёт нажатия «Закрыть» или ответа (Алексей 2026-12-19);
+ * APP_TRAY_STAY остался безвредным флагом старых проверок, проверка ухода — launch({ tray: true, leave: true }).
  * @param {{tray?: boolean, leave?: boolean}} [o]
  */
 export async function launch(o = {}) {

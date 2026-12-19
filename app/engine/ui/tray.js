@@ -17,8 +17,7 @@ const KIND = /** @type {Record<string, string>} */ ({
   attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
   init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
 });
-/** пауза на прочтение итога, после того как кубики разложены; полёт числа в шторку; спуск лотка (мс) */
-const READ_MS = 900;
+/** полёт числа в шторку; спуск лотка (мс) */
 const FLY_MS = 420;
 const SINK_MS = 460;
 const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
@@ -95,11 +94,7 @@ export function mountTray(app, opts = {}) {
   let undo = /** @type {null | (() => void)} */ (null);
   /** все события команды: по ним итог получает смысл под числом (roll-meaning.js) */
   let evs = /** @type {any[]} */ ([]);
-  /** палец лежит на лотке: игрок разглядывает — лоток не уходит, пока не отпустит */
-  let pressed = false;
-  /** уход ждёт: таймер паузы на прочтение */
-  let leaveT = 0;
-  /** кнопки ответа в лотке для этого броска (ask); нет — лоток уходит сам */
+  /** кнопки ответа в лотке для этого броска (ask); нет — светлое «Закрыть» */
   let answers = /** @type {null | {n: string, main?: boolean, go: () => void}[]} */ (null);
   /** @param {'cancel'|'wait'|'close'} st */
   const footSet = (st) => {
@@ -129,7 +124,7 @@ export function mountTray(app, opts = {}) {
   };
   footB.addEventListener('click', (ev) => {
     ev.stopPropagation();
-    if (footB.dataset.st === 'close') { close(); return; }
+    if (footB.dataset.st === 'close') { leave(); return; }
     if (footB.dataset.st !== 'cancel' || !tray?.holding || landed) return;
     const u = undo;
     undo = null;
@@ -140,7 +135,6 @@ export function mountTray(app, opts = {}) {
     if (!open) return;
     open = false;
     turn++;
-    clearTimeout(leaveT);
     hideSt.textContent = '';
     answers = null;
     // уход сам (Алексей 2026-12-18, вариант Б): лоток опускается вниз с весом, а не тает на месте
@@ -155,35 +149,26 @@ export function mountTray(app, opts = {}) {
     }, sink ? SINK_MS + 20 : 240);
   };
   // нажатие мимо лотка закрывает; по лотку — только когда кубики легли
-  dim.addEventListener('click', () => close());
+  dim.addEventListener('click', () => { if (landed) leave(); else close(); });
   // палец взял кубик или нажал — бросок пошёл, отменить уже нельзя
   cv.addEventListener('pointerdown', () => { if (open && !landed && tray?.holding) footSet('wait'); });
-  cv.addEventListener('click', () => { if (landed) close(); });
-  sum.addEventListener('click', () => { if (landed) close(); });
-  // палец на лотке после броска — разглядывает: уход ждёт, пока палец не отпустит
-  box.addEventListener('pointerdown', () => { pressed = true; });
-  for (const t of ['pointerup', 'pointercancel']) {
-    box.addEventListener(t, () => {
-      pressed = false;
-      if (leaveT === -1) leaveT = window.setTimeout(leave, 350);
-    });
-  }
+  cv.addEventListener('click', () => { if (landed) leave(); });
+  sum.addEventListener('click', () => { if (landed) leave(); });
 
   /**
-   * Лоток уходит сам (проверка 2026-12-18: атака занимала 8 нажатий, два из них — «Закрыть»). Сценарий:
-   *  • Причина: кубики легли, рука разложила их к строкам, итог прочитан (пауза).
+   * Лоток уходит по нажатию (Алексей 2026-12-19: броски без вопроса «ждут нажатия»; сам через секунду не уходит).
+   * Вопрос («Попал / Мимо») — уход по ответу. Сценарий:
+   *  • Причина: кубики легли, итог прочитан, игрок нажал «Закрыть», по лотку или мимо него.
    *  • Носитель: табличка с числом. Если в шторке под лотком для этого броска есть место (data-roll-at),
    *    число отрывается от дна лотка и переезжает туда, крупное уменьшается до размера строки шторки.
    *  • Контакт: число садится на своё место в шторке; в этот миг место в шторке и есть это число.
    *  • Последствие: лоток с кубиками опускается вниз, разгоняясь, как поставленный на руку и унесённый;
    *    затемнение уходит, под ним шторка с тем же числом и следующим шагом («Попал / Мимо»).
    *  • Возврат: лоток пуст и спрятан, лист как был, плюс число на своём месте.
-   * Места нет — лоток просто опускается. Нажатие по лотку или мимо закрывает сразу, как раньше.
+   * Места нет — лоток просто опускается.
    */
   function leave() {
     if (!open || !landed) return;
-    if (pressed) { leaveT = -1; return; }
-    leaveT = 0;
     flyRows();
     close(true);
   }
@@ -299,8 +284,6 @@ export function mountTray(app, opts = {}) {
     }
     const my = ++turn;
     landed = false;
-    clearTimeout(leaveT);
-    leaveT = 0;
     layer.classList.remove('is-sinking');
     answers = null;
     undo = cancel || null;
@@ -331,12 +314,8 @@ export function mountTray(app, opts = {}) {
     if (opts.boost) drawBoostDone(zone, model);
     const spots = drawSum(rolls, got, t3);
     hint.textContent = '';
-    // кубики разложены — пауза на прочтение, и лоток уходит сам (проверки экранов держат его открытым: APP_TRAY_STAY);
-    // есть вопрос («Попал / Мимо») — лоток стоит и ждёт ответа
-    t3.place(spots).then(() => {
-      if (my !== turn || answers || /** @type {any} */ (globalThis).APP_TRAY_STAY) return;
-      leaveT = window.setTimeout(leave, READ_MS);
-    });
+    // кубики разложены — лоток стоит и ждёт нажатия («Закрыть» или ответ на вопрос)
+    t3.place(spots);
   }
 
   /**
