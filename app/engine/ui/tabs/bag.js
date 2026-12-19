@@ -18,6 +18,7 @@ import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { descLink } from '../desc.js';
+import { actsOf } from '../drawer.js';
 
 /**
  * Полки (вариант А «Полки с фильтром», 2026-12-18): вещь лежит на полке своего вида, надетое — там же, с золотой точкой.
@@ -724,6 +725,8 @@ function useBlock(ctx, box, it, rec, show, out) {
   }
   if (!acts.length) return;
   const wrap = el('div', 'bg-own bg-use');
+  // кнопки использования — сверху под названием (полоса действий шторки); пояснения остаются в тексте
+  const top = actsOf(box);
   for (const a of acts) {
     const raw = ctx.rules.acts.get(a.id)?.a || a;
     if (raw.scroll !== undefined && !it.sp) {
@@ -759,11 +762,11 @@ function useBlock(ctx, box, it, rec, show, out) {
     go.dataset.act = a.id;
     go.textContent = a.n || 'Использовать';
     if (a.res !== undefined && ctx.sheet.res?.[a.res]?.left === 0) go.classList.add('is-spent');
-    wrap.append(go);
+    top.append(go);
     const left = a.res !== undefined ? ctx.sheet.res?.[a.res] : null;
-    if (left) { say(wrap, `Применений: осталось ${left.left} из ${left.max}.`); /** @type {HTMLElement} */ (wrap.lastElementChild).append(resPipsEl(a.res, left)); }
+    if (left) { const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: осталось ${left.left} из ${left.max}.`); p.append(resPipsEl(a.res, left)); top.append(p); }
   }
-  box.append(wrap);
+  if (wrap.childNodes.length) box.append(wrap);
 }
 
 /**
@@ -998,7 +1001,9 @@ export function itemSheet(ctx, uid) {
           ctx.drawer.hide();
         });
         drop.textContent = (it.n ?? 1) > 1 ? 'Выбросить все' : 'Выбросить';
-        box.append(drop, out);
+        box.append(drop);
+        // что ответили кнопки — сверху, где его видно при любой прокрутке
+        actsOf(box).append(out);
       },
     });
   };
@@ -1527,12 +1532,15 @@ function pickSheet(ctx, rec, baseId) {
         buy.disabled = !payPlan(ctx.hero.bag?.money || {}, cost);
       });
       buy.textContent = `Купить за ${costWords(rec.cost)}`;
+      // купить и положить — сверху под названием (полоса действий шторки)
+      const top = actsOf(box);
       if (cost) {
         buy.disabled = !plan;
-        box.append(buy);
-        if (!plan) box.append(el('p', 'drawer-foot', `Денег на это нет: в кошельке ${num(inCopper(ctx.hero.bag?.money) / 100)} в золоте. Если вещь у вас уже есть, нажмите «Положить в сумку».`));
+        top.append(buy);
       }
-      box.append(put, out);
+      top.append(put);
+      if (cost && !plan) top.append(el('p', 'drawer-foot', `Денег на это нет: в кошельке ${num(inCopper(ctx.hero.bag?.money) / 100)} в золоте. Если вещь у вас уже есть, нажмите «Положить в сумку».`));
+      top.append(out);
     },
   });
 }

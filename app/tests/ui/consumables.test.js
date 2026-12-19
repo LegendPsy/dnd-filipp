@@ -15,7 +15,7 @@ const addItem = async (page, q, id) => {
   await page.click('.bg-add');
   await page.fill('.bg-find', q);
   await page.click(`.bg-pick-r[data-id="${id}"]`);
-  await page.click('.drawer-body .go.go-soft');
+  await page.click('.drawer .go.go-soft');
   await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
@@ -31,7 +31,7 @@ test(`зелье лечения пьётся кнопкой и уходит из
   await page.waitForSelector('.bag');
   await addItem(page, 'зелье лечения', 'potion-of-healing');
   await page.click('.bg-it >> text=Зелье лечения');
-  await page.click('.bg-use .go[data-act="potion-of-healing-use"]');
+  await page.click('.drawer-acts .go[data-act="potion-of-healing-use"]');
   await page.waitForSelector('.drawer-body');
   assert.match(await page.textContent('.drawer-body') || '', /Вы восстановили \d+/);
   assert.equal(await page.locator('.bg-it >> text=Зелье лечения').count(), 0);
@@ -65,7 +65,7 @@ test('правая шторка: у расходника число штук р�
   assert.equal(await card.locator('.mg-item-a').count(), 0, 'подпись кнопки не повторяет имя');
   // потратили один — число меньше
   await card.click();
-  const use = page.locator('.drawer-body .go', { hasText: 'Использовать' }).first();
+  const use = page.locator('.drawer .go', { hasText: 'Использовать' }).first();
   if (await use.count()) await use.click();
   await page.click('.drawer-close').catch(() => {});
   await page.waitForTimeout(300);

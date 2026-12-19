@@ -32,6 +32,7 @@ import { evaluate } from '../../format/formula.js';
 import { tierOf } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
+import { actsOf } from '../drawer.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
 const dd = (d) => dice(d);
@@ -2357,15 +2358,17 @@ function atkSheet(ctx, a, mode = {}) {
     ctx.drawer.push({
         title: name, sub,
         body: (box) => {
+            const top = actsOf(box);
             const draw = () => {
                 var _a, _b;
                 box.replaceChildren();
+                top.replaceChildren();
                 if (a.kind === 'weapon' && a.away)
                     return awayPart(ctx, box, a, mode);
                 const thr = how === 'throw';
                 const x = thr ? { ...a, ...a.throw, range: 'ranged', extra: a.throw.extra } : a;
                 if (canThrow)
-                    box.append(howRow(a, how, (k) => { how = k; (ctx.ui.how = ctx.ui.how || {})[a.uid] = k; draw(); }));
+                    top.append(howRow(a, how, (k) => { how = k; (ctx.ui.how = ctx.ui.how || {})[a.uid] = k; draw(); }));
                 const facts = el('dl', 'tk-facts');
                 const fact = (k, v) => { if (v)
                     facts.append(el('dt', '', k), el('dd', '', v)); };
@@ -2408,7 +2411,7 @@ function atkSheet(ctx, a, mode = {}) {
                 if (a.twfNo && !mode.off)
                     box.append(el('p', 'drawer-foot', a.twfNo));
                 const flow = el('div', 'ft-flow');
-                box.append(flow);
+                top.append(flow);
                 if (twfWait(ctx, a) && !mode.opp && !mode.ready) {
                     const out = el('p', 'ft-note');
                     noLine(ctx, out, { n: 'Второй рукой бьют бонусным действием после атаки основной рукой.', go: 'attack' }, () => { });
@@ -2419,7 +2422,7 @@ function atkSheet(ctx, a, mode = {}) {
                 if (lack) {
                     const out = el('p', 'ft-note ft-lack');
                     noLine(ctx, out, lack, () => { });
-                    box.prepend(out);
+                    top.prepend(out);
                     return;
                 }
                 if (a.kind !== 'spell') {
@@ -3629,7 +3632,7 @@ export function spellSheet(ctx, x, mode = {}) {
             if (t === null || t === void 0 ? void 0 : t.up)
                 sayMarked(box, t.up);
             const flow = el('div', 'ft-flow');
-            box.append(flow);
+            actsOf(box).append(flow);
             const fl = ((_a = rec.eff) === null || _a === void 0 ? void 0 : _a.foe) ? foeLine(ctx) : '';
             if (fl)
                 flow.append(el('p', 'drawer-foot', fl));
@@ -3673,7 +3676,8 @@ export function actSheet(ctx, a, note, done) {
             const sv = saveWords(ctx, a, done);
             if (sv)
                 box.append(el('p', 'drawer-foot act-save', sv));
-            if (done && actAfter(ctx, box, a, done))
+            const top = actsOf(box);
+            if (done && actAfter(ctx, top, a, done))
                 return;
             const out = el('div', 'ft-note');
             let swapOk = false;
@@ -3700,17 +3704,17 @@ export function actSheet(ctx, a, note, done) {
             if (next) {
                 const b = btn('go', () => actSheet(ctx, next));
                 b.textContent = `${actN(next)}: наложить (заряд уже потрачен)`;
-                box.append(b);
+                top.append(b);
                 return;
             }
             if (def.cost === 'auto' || a.cost === 'auto') {
                 const p = el('p', 'drawer-foot auto-note');
                 p.append(autoMark(), ' ', autoWords(ctx, a));
-                box.append(p);
+                top.append(p);
                 return;
             }
             if (def.check) {
-                actChecks(ctx, box, a, def.check, send, out);
+                actChecks(ctx, top, a, def.check, send, out);
                 return;
             }
             if (def.alter && (a.id.startsWith('mm-') || ([]).concat(def.when || []).includes('cast'))) {
@@ -3722,13 +3726,13 @@ export function actSheet(ctx, a, note, done) {
             if (costs.length) {
                 const c = costs[0];
                 const tail = costs.slice(1).map((x) => ` · и ещё ${x.n} из «${x.r.n || 'запаса'}»`).join('');
-                const tile = useTile(resPipsEl(c.id, c.r), label, c.r.left ? `Это запас «${c.r.n || actN(a)}»: осталось ${c.r.left} из ${c.r.max}. Нажмёте — потратится ${c.n}${tail}. ${backWords(c.r)}` : `Запас «${c.r.n || actN(a)}» потрачен. ${backWords(c.r)}`, () => send({ t: 'use', act: a.id }));
-                box.append(tile, out);
+                const tile = useTile(resPipsEl(c.id, c.r), label, c.r.left ? `Запас «${c.r.n || actN(a)}»: осталось ${c.r.left} из ${c.r.max}, уйдёт ${c.n}${tail}. ${backWords(c.r)}` : `Запас «${c.r.n || actN(a)}» потрачен. ${backWords(c.r)}`, () => send({ t: 'use', act: a.id }));
+                top.append(tile, out);
                 return;
             }
             const go = btn('go', () => send({ t: 'use', act: a.id }));
             go.textContent = label;
-            box.append(go, out);
+            top.append(go, out);
         },
     });
 }
@@ -3928,7 +3932,7 @@ function itemSpellSheet(ctx, a, note) {
             else if (t === null || t === void 0 ? void 0 : t.s)
                 sayMarked(box, t.s);
             const out = el('div', 'ft-note');
-            box.append(out);
+            actsOf(box).append(out);
             castFlow(ctx, a, out, (r) => {
                 ctx.redraw();
                 itemSpellSheet(ctx, a, castWords(ctx, a, r));
