@@ -137,6 +137,11 @@ for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
     assert.ok(await book.locator('.mg-group > .is-cont').count() > 0, 'большой круг продолжается на следующем листе');
     const vb = await page.locator('.mg-view').evaluate((v) => v.getBoundingClientRect().bottom);
     assert.ok(rts.every((x) => x.r.bottom <= vb + 0.5 && x.r.right <= w + 0.5 && x.r.width >= 24 && x.r.height >= 30), JSON.stringify(rts.map((x) => x.r)));
+    // закладки листов начинаются под монетами-фильтрами: в правом верхнем углу пустой квадрат (Алексей 2026-12-19, «по сетке»)
+    const coinsBottom = await page.locator('.mg-fcoin').first().evaluate((c) => c.getBoundingClientRect().bottom);
+    const coinsRight = await page.locator('.mg-fcoin').last().evaluate((c) => c.getBoundingClientRect().right);
+    assert.ok(rts[0].r.top >= coinsBottom + 6 && rts[0].r.top <= coinsBottom + 14, `первая закладка ${rts[0].r.top}, низ монет ${coinsBottom}`);
+    assert.ok(coinsRight <= rts[0].r.left + 0.5, `монеты левее закладок: ${coinsRight} / ${rts[0].r.left}`);
     // перелёт по правой закладке: промежуточные не загораются
     await page.evaluate(() => {
       const w = /** @type {any} */ (window);
