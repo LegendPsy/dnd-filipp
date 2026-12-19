@@ -138,19 +138,35 @@ test('лист: число сначала объясняет, «Партия» �
   await page.tap('.tab[data-tab="char"]');
   await page.waitForSelector('.ch-profs');
 
-  // Состояние одним нажатием: Парализованный → скорость 0 и строка состояний его показывает
+  // Состояния плитками: отметка — черновик, на героя идёт только по «Применить»
   await page.tap('.cond-all');
-  await page.tap('.cond-b:has-text("Парализованный")');
-  await page.tap('.cond-b:has-text("Отравленный")');
+  await page.tap('.cond-tile[data-cond="paralyzed"]');
+  await page.tap('.cond-tile[data-cond="poisoned"]');
+  assert.equal(await page.textContent('.vit-speed .tile-v b'), '30');
+  assert.match(String(await page.textContent('.cond-sum')), /Включится: Парализованный, Отравленный/);
+  assert.equal(await page.locator('.cond-tile.is-changed').count(), 2);
+  assert.deepEqual(await overflow(page), []);
+  await page.tap('.cond-apply');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   assert.equal(await page.textContent('.vit-speed .tile-v b'), '0');
   assert.match(String(await page.textContent('.cond-on')), /Парализованный, Отравленный/);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   assert.deepEqual(await overflow(page), []);
-  await page.tap('.cond-b:has-text("Отравленный")');
-  await page.tap('.cond-b:has-text("Парализованный")');
-  assert.equal(await page.textContent('.vit-speed .tile-v b'), '30');
+  // закрыли без «Применить» — ничего не поменялось
+  await page.tap('.cond-all');
+  await page.tap('.cond-tile[data-cond="poisoned"]');
   await page.tap('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  assert.match(String(await page.textContent('.cond-on')), /Отравленный/);
+  await page.tap('.cond-all');
+  assert.equal(await page.getAttribute('.cond-tile[data-cond="poisoned"]', 'aria-pressed'), 'true');
+  await page.tap('.cond-tile[data-cond="poisoned"]');
+  await page.tap('.cond-tile[data-cond="paralyzed"]');
+  assert.match(String(await page.textContent('.cond-sum')), /Снимется: Парализованный, Отравленный/);
+  await page.tap('.cond-apply');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  assert.equal(await page.textContent('.vit-speed .tile-v b'), '30');
+  assert.equal(String(await page.textContent('.cond-on')), 'нет');
 
   // Отдых: одна кнопка, в шторке оба вида с описанием и своей кнопкой
   await page.tap('.rest-b');
