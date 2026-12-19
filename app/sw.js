@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '6384e8f88e73';
+const VERSION = '5fe1016e2773';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -94,11 +94,11 @@ const FILES = {
  "engine/fx/status.js": "d1bc484510647f0e",
  "engine/shell/boot.js": "2c93c2760839ac9b",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "ebd8c99ef7906bea",
+ "engine/shell/loadmap.js": "9f6ed75e20ca6166",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "6a5202db09657ab7",
+ "engine/shell/version.js": "eedfebe3cfb8ea93",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -148,11 +148,11 @@ const FILES = {
  "engine/ui/swipe.js": "51ad05a0482ee9f5",
  "engine/ui/tab-order.js": "bdd5f49f5aeadb7b",
  "engine/ui/tabs/ac.js": "ad49c1bedd798d95",
- "engine/ui/tabs/bag.js": "af90e56122b44551",
+ "engine/ui/tabs/bag.js": "41a9fc55040422ce",
  "engine/ui/tabs/character.js": "1a8b76f0e7fc2398",
  "engine/ui/tabs/charges.js": "8761e5f5484d10a7",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
- "engine/ui/tabs/fight.js": "d3efe5605907924d",
+ "engine/ui/tabs/fight.js": "9ddc504afdc3aa1a",
  "engine/ui/tabs/gear.js": "1f48d9b8d654ab7d",
  "engine/ui/tabs/help.js": "b8102eff01d1e507",
  "engine/ui/tabs/parts.js": "408c5032c808b113",
@@ -163,7 +163,7 @@ const FILES = {
  "engine/ui/tray-boost.js": "602a36f12f5de84f",
  "engine/ui/tray.js": "d6d916f64a3a0060",
  "engine/ui/who-edit.js": "c4c0109fb5e0913b",
- "engine/ui/windows.css": "b1c8be6c5b8dfbbf",
+ "engine/ui/windows.css": "cf57ab878fa39e36",
  "engine/ui/words.js": "021f69a23893f9af",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
