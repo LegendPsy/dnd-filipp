@@ -172,7 +172,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.ok(dmg >= 3 && dmg <= 44, `урон 2к8 + 1к6 (крит вдвое), выпало ${dmg}`);
   await closeDrawer();
   // ячейка I круга потрачена, действие потрачено: камень действия погас
-  assert.equal(await page.locator('.ft-cls .tk-slot >> nth=0 >> .pip.is-spent').count(), 1);
+  assert.equal(await page.locator('.ft-slotbar .tk-slot >> nth=0 >> .pip.is-spent').count(), 1);
   assert.equal(await page.locator('.ft-gem[data-gem="action"].is-spent').count(), 1);
 
   // Меня ранили: 9 огнём, у тифлинга сопротивление огню — 4; хиты 32 → 28
