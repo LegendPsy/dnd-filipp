@@ -24,6 +24,8 @@ import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
 import { condsText } from '../core/when.js';
+import { spendable, spendName } from '../core/spend.js';
+import { GIFTS } from '../format/dict.js';
 
 /** Броски к20, к которым можно что-то применить до броска. */
 const KIND_OF = /** @type {Record<string, string>} */ ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack' });
@@ -67,6 +69,7 @@ export function rollQuery(cmd, sheet) {
  * @property {string} [from]   у вопроса: чьё это (Мантия архимага)
  * @property {any} [src]      у вопроса: источник целиком (вид и id) — имя нажимается, описание в зоне лотка
  * @property {any} [osrc]     у умения: его хозяин (Owner) — в описании «откуда это» (вид, цепочка, уровень)
+ * @property {boolean} [spend] кость, которую игрок тратит сам (Вдохновение барда): «Добавить» вместо «Применить»
  */
 
 /** Ответ «Нет» на вопрос лотка: помнится, пока этот бросок в руке (база броска — тот же журнал). */
@@ -144,6 +147,28 @@ export function boostModel(rules, spec) {
     });
   }
 
+  // кости, которые герой тратит сам (Вдохновение барда, Указание, зелье преимущества; eff.spend): по книге игрок решает,
+  // к какому броску их добавить, — здесь «Добавить», бросок пойдёт с ними, и эффект уйдёт (тред 2026-12-19)
+  for (const { a, rec } of spendable(rules, hero.state)) {
+    if (onKeys.has('spend:' + a.id)) continue;
+    const cmd = { t: 'eff.spend', id: a.id };
+    const r = play(jj, cmd, rules, {});
+    if (r.no) continue;
+    const i1 = rollInfo(derive(r.journal.hero, rules), q);
+    if (sig(i1) === s0) continue;
+    const n = spendName(a, rec, rules);
+    items.push({
+      key: 'spend:' + a.id,
+      n,
+      what: whatOf(info, i1),
+      ...(rec.eff.once ? { cost: [n] } : {}),
+      text: [a.by ? `Наложил: ${a.by}.` : '', giftOrSpellText(rules, a)].filter(Boolean).join('\n'),
+      pre: [cmd],
+      dir: Math.sign(i1.adv - info.adv),
+      spend: true,
+    });
+  }
+
   // вопросы: прибавки с условием, которое знает только игрок (Мантия архимага — «против заклинания?», дварф — «против яда?»).
   // Алексей 2026-12-15: «когда уже на экране лоток, с кубиком… задать вопрос… "да" или "нет". Чтобы уже бросок прошёл
   // с преимуществом или без» — и так для всех подобных. «Да» = бросок заново с этим условием (ядро: roll.* yes).
@@ -207,6 +232,12 @@ export function boostModel(rules, spec) {
     afterInfo.push({ n: a.n, cost: c.join(', '), src: view?.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (rules.acts?.get?.(a.id)?.a?.note || '') });
     return c.length ? `${a.n} (${c.join(', ')})` : a.n;
   });
+  // кость «потрачу сам» можно прибавить и после броска, пока мастер не объявил итог (Вдохновение барда, Указание)
+  for (const it of items) {
+    if (!it.spend || it.dir) continue;
+    after.push(it.n);
+    afterInfo.push({ n: it.n, cost: (it.cost || []).join(', '), text: `${it.text}\nМожно добавить и после броска, пока мастер не объявил итог: кнопка будет под броском.` });
+  }
   if (inspAny && (sh.insp ?? 0) > 0) {
     after.push('Вдохновение, переброс (вдохновение)');
     afterInfo.push({ n: 'Вдохновение, переброс', cost: 'вдохновение', text: ruleTips.insp.f });
@@ -227,6 +258,15 @@ export function boostModel(rules, spec) {
   const armedDir = (/** @type {string} */ id) => (info.why.adv.some((/** @type {any} */ x) => x.src?.id === id) ? 1 : info.why.dis.some((/** @type {any} */ x) => x.src?.id === id) ? -1 : 0);
   const armedL = armedOwn.map((/** @type {any} */ a) => ({ id: a.id, n: rules.acts?.get?.(a.id)?.a?.n || a.id, dir: armedDir(a.id) })).filter((/** @type {any} */ a) => a.dir);
   return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(after)], afterInfo: info2, rules, sheet: sh };
+}
+
+/** Описание кости «потрачу сам»: дар (что он делает с вами) или заклинание. @param {any} rules @param {any} a */
+function giftOrSpellText(rules, a) {
+  const g = a.gift ? /** @type {any} */ (GIFTS)[a.gift] : undefined;
+  if (g) return g.note.charAt(0).toUpperCase() + g.note.slice(1) + '.';
+  const sp = rules.spells?.get?.(a.spell || a.id);
+  if (sp?.note) return sp.note.charAt(0).toUpperCase() + sp.note.slice(1) + '.';
+  return rules.acts?.get?.(a.id)?.a?.note || '';
 }
 
 /** Кости строкой: «2к6 + 3». @param {any} e событие броска */
@@ -570,7 +610,7 @@ export function drawBoost(zone, m, act) {
       const r = on ? act.drop(it.key) : act.apply(it);
       if (r) no.textContent = r;
     });
-    go.textContent = on ? 'Отменить' : 'Применить';
+    go.textContent = on ? 'Отменить' : it.spend ? 'Добавить' : 'Применить';
     row.append(back, go);
     zone.append(head, body, no, row);
   }

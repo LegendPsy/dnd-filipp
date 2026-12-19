@@ -456,12 +456,14 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'pick', 'them', 'foeAdv', 'hit'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'them', 'foeAdv', 'hit'])) return;
   // атаки героя по целям эффекта (opts.foe, opts.foes) — с преимуществом (Огонь фей); hit — эффект ложится на цель только при попадании (Направляющий снаряд)
   if (e.foeAdv !== undefined && e.foeAdv !== true) r.add(path + '.foeAdv', 'только true');
   if (e.hit !== undefined && e.hit !== true) r.add(path + '.hit', 'только true');
   // один раз: эффект гаснет после первого броска, к которому подошли его изменения (Указание — одна проверка)
   if (e.once !== undefined && e.once !== true) r.add(path + '.once', 'только true');
+  // тратит сам игрок (Вдохновение барда, Указание): к броску, который выберет, до или после к20 — не включается сам (core/spend.js)
+  if (e.spend !== undefined && e.spend !== true) r.add(path + '.spend', 'только true');
   // эффект живёт на цели (Порча, Расщепление разума): наложивший его не держит, если наложил не на себя
   if (e.them !== undefined && e.them !== true) r.add(path + '.them', 'только true');
   // вариант на выбор при наложении (Улучшение характеристики: какая характеристика): opts.way

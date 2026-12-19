@@ -20,12 +20,13 @@ import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
 import { diceText } from './derive.js';
 import { toDice } from '../format/formula.js';
+import { spendable, spendMods, spendName, effSpend } from './spend.js';
 
 /**
  * Одно предложение.
  * @typedef {Object} Offer
  * @property {string} id          умение (acts[].id) или заклинание
- * @property {'act'|'spell'} kind
+ * @property {'act'|'spell'|'spend'} kind
  * @property {string} n           имя
  * @property {string} cost        цена хода: reaction, bonus, free, auto …
  * @property {boolean} can        можно прямо сейчас
@@ -185,6 +186,20 @@ export function offers(hero, ev, rulesIn) {
     const optsOut = Object.keys(opts).length ? { opts } : {};
     // после своего попадания или промаха — запись для attack {add}, иначе — команда use
     o.cmd = ev.t === 'my-hit' || ev.t === 'miss' ? { act: view.id, ...optsOut } : { t: 'use', act: view.id, ...optsOut };
+    list.push(o);
+  }
+
+  // ——— кости, которые герой тратит сам (Вдохновение барда, Указание; eff.spend): к броску события, пока не объявлен итог ———
+  const spendRolls = ev.roll !== undefined ? [(hero.log || []).find((/** @type {any} */ x) => x.id === ev.roll)].filter(Boolean) : ev.t === 'my-dmg' ? rolled : [];
+  for (const { a, rec } of spendRolls.length ? spendable(rules, base.st) : []) {
+    const e = spendRolls.find((/** @type {any} */ x) => spendMods(rec.eff, x, sh).length);
+    if (!e) continue;
+    const mods = spendMods(rec.eff, e, sh);
+    const n = spendName(a, rec, rules);
+    /** @type {Offer} */
+    const o = { id: a.id, kind: 'spend', n, cost: 'free', can: true, roll: mods.map((m) => String(m.v)).join(' + '), note: rec.eff.once ? 'прибавится к этому броску, эффект уйдёт' : 'прибавится к этому броску' };
+    o.cmd = { t: 'eff.spend', id: a.id, roll: e.id };
+    judge(o, dry((c) => effSpend(c, o.cmd)));
     list.push(o);
   }
 
