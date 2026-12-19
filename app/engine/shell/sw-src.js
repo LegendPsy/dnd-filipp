@@ -67,7 +67,25 @@ sw.addEventListener('activate', (event) => {
 sw.addEventListener('message', (event) => {
   if (event.data === 'activate') sw.skipWaiting();
   if (event.data === 'version' && event.source) event.source.postMessage({ version: VERSION });
+  // какая версия на сервере (строка «Обновить» на главной, engine/shell/fresh.js); спрашивает воркер,
+  // чтобы без интернета страница не сыпала ошибками в журнал
+  if (event.data === 'server-version' && event.source) {
+    const to = event.source;
+    event.waitUntil(serverVersion().then((v) => to.postMessage({ serverVersion: v })));
+  }
 });
+
+/** Версия sw.js на сервере и когда его выложили. */
+async function serverVersion() {
+  try {
+    const res = await fetch(SCOPE + 'sw.js?fresh=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return null;
+    const m = /const VERSION = '([0-9a-f]+)'/.exec(await res.text());
+    return m ? { version: m[1], at: res.headers.get('last-modified') } : null;
+  } catch {
+    return null;
+  }
+}
 
 sw.addEventListener('fetch', (event) => {
   const req = event.request;

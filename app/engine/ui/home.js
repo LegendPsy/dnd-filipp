@@ -9,6 +9,7 @@ import { listLocal, readLocal } from '../store/local.js';
 import { enablePress } from './press.js';
 import { SAMPLES, sampleId } from './samples.js';
 import { classGlyph } from './class-signs.js';
+import { askFresh } from '../shell/fresh.js';
 
 /** Ключ черновика создания на телефоне (общий с экраном создания). */
 export const DRAFT_KEY = 'app-create-draft';
@@ -114,6 +115,7 @@ export function mountHome(root, ctx) {
   ready.setAttribute('aria-label', `Готовые герои: ${shelf.count}`);
   ready.addEventListener('click', () => shelf.open(true));
   col.append(ready);
+  col.append(freshRow());
 
   const version = document.createElement('div');
   version.className = 'version';
@@ -122,6 +124,35 @@ export function mountHome(root, ctx) {
   panel.append(col, version, shelf.el);
   root.append(panel);
   if (ctx.code || ctx.shelf) shelf.open(false);
+}
+
+/**
+ * Строка «какая версия» с кнопкой «Обновить» (Алексей 2026-12-19: часто открывалась старая).
+ * Сама проверяет при показе главной; кнопка проверяет ещё раз и включает новую.
+ */
+function freshRow() {
+  const row = document.createElement('div');
+  row.className = 'home-fresh';
+  const text = document.createElement('p');
+  text.className = 'home-fresh-t';
+  text.setAttribute('aria-live', 'polite');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'home-fresh-b';
+  btn.dataset.press = '';
+  btn.textContent = 'Обновить';
+  row.append(text, btn);
+  /** @param {{ state: string, text: string }} s */
+  const show = (s) => {
+    row.dataset.state = s.state;
+    text.textContent = s.text;
+    btn.disabled = s.state === 'checking' || s.state === 'old';
+    btn.textContent = s.state === 'fresh' ? 'Проверить ещё раз' : 'Обновить';
+  };
+  const run = () => { askFresh(show).catch(() => show({ state: 'offline', text: 'Не вышло проверить. Нажмите «Обновить» ещё раз.' })); };
+  btn.addEventListener('click', run);
+  run();
+  return row;
 }
 
 /** Ссылка-кнопка с отдачей под пальцем. @param {string} cls @param {string} text @param {string} href */
