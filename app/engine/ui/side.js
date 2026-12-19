@@ -16,6 +16,15 @@ import { hasDesc } from './desc.js';
 import { resPipsEl } from './res.js';
 import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 
+/** Мягкие переносы в длинных словах: в узкой кнопке «Проница-тельность» встаёт в две строки, а не вылезает. */
+const SOFT = {
+  Проницательность: 'Проница\u00ADтельность', Внимательность: 'Внима\u00ADтельность', Телосложение: 'Тело\u00ADсложение',
+  Запугивание: 'Запуги\u00ADвание', Выступление: 'Высту\u00ADпление', Акробатика: 'Акроба\u00ADтика', Спасбросок: 'Спас\u00ADбросок',
+  Скрытность: 'Скрыт\u00ADность', Интеллект: 'Интел\u00ADлект', Харизма: 'Хариз\u00ADма', животными: 'живот\u00ADными',
+};
+/** @param {string} s */
+const soft = (s) => s.split(' ').map((w) => /** @type {Record<string,string>} */ (SOFT)[w] || w).join(' ');
+
 /** Свои броски, к которым умение можно применить после броска (чужие броски — «Подчинение удачи» — в шторке не к месту). */
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
 const WHEN_TEXT = /** @type {Record<string, string>} */ ({
@@ -251,17 +260,22 @@ export function mountSide(app, ctx) {
   addEventListener('resize', () => { if (open) layout(); });
   body.addEventListener('scroll', () => body.classList.toggle('is-p2', body.scrollTop > 40), { passive: true });
 
-  /** Длинное название навыка («Проницательность») уменьшается само, пока не встанет рядом с числом; слова не режем. */
+  /**
+   * Три кнопки в ряд (Алексей 2026-12-19: все броски на первом листе, кнопки под палец): название сверху, число справа внизу.
+   * Длинное название переносится по слогам (мягкий перенос) и уменьшается само, но не мельче 11 точек; слова не режем.
+   */
   const fit = () => {
-    for (const b of /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('.side-r'))) {
+    for (const b of /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('.side-r:not(.is-init)'))) {
       const t = /** @type {HTMLElement} */ (b.querySelector('.side-r-t'));
-      const v = /** @type {HTMLElement} */ (b.querySelector('.side-r-v'));
       t.style.fontSize = '';
       b.classList.remove('is-wide');
-      const over = () => t.getBoundingClientRect().right > v.getBoundingClientRect().left - 3;
+      const over = () => {
+        const r = b.getBoundingClientRect(), n = t.getBoundingClientRect();
+        return n.right > r.right - 2 || n.bottom > r.bottom - 1;
+      };
       let px = parseFloat(getComputedStyle(t).fontSize);
       while (over() && px > 11) { px -= 0.5; t.style.fontSize = px + 'px'; }
-      // не встало и мелким шрифтом — кнопка во всю ширину блока, шрифт обычный
+      // не встало и мелким шрифтом — кнопка на две доли ряда, шрифт обычный
       if (over()) { t.style.fontSize = ''; b.classList.add('is-wide'); }
     }
   };
@@ -272,6 +286,8 @@ export function mountSide(app, ctx) {
     panel.classList.remove('is-two');
     body.classList.remove('is-p2');
     body.scrollTop = 0;
+    // блоки, ушедшие на вторую страницу при прошлом замере (другой шрифт, поворот экрана), — обратно на первую
+    if (p1 && p2) for (const ab of [...p2.querySelectorAll(':scope > .side-ab')]) p1.append(ab);
     if (boost && p1) p1.append(boost);
     fit();
     if (boost && p2 && body.scrollHeight > body.clientHeight + 1) {
@@ -302,14 +318,15 @@ export function mountSide(app, ctx) {
     const p2 = el('div', 'side-page side-p2');
     body.append(p1, p2);
 
-    // в облике зверя — строка облика: числа и броски зверя
+    // в облике зверя — имя облика в верхней строке: числа и броски зверя
+    /** @type {HTMLElement|null} */
+    let formHead = null;
     if (f) {
-      const fh = el('div', 'side-form');
+      const fh = formHead = el('div', 'side-form');
       fh.append(el('i', `side-pic bst-${ctx.hero.state?.form?.id}`));
       const t = el('div', 'side-t');
-      t.append(el('b', 'side-title', f.n), el('span', 'side-sub', 'броски зверя; за себя — выйти из облика в окне «Бой»'));
+      t.append(el('b', 'side-title', f.n), el('span', 'side-sub', 'броски зверя'));
       fh.append(t);
-      p1.append(fh);
     }
 
     /** @param {string} name @param {any} cmd @param {HTMLElement} b */
@@ -361,13 +378,14 @@ export function mountSide(app, ctx) {
       b.dataset.k = keyOf(cmd);
       const nm = el('span', 'side-r-n');
       if (prof !== undefined) nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
-      nm.append(el('span', 'side-r-t', label));
+      nm.append(el('span', 'side-r-t', soft(label)));
       const val = el('b', 'side-r-v', signed(v));
       // бросок пойдёт с преимуществом, помехой или костью сам: на кнопке знак не рисуем (Алексей: «грязно»),
       // ярко горит сам переключатель режима; здесь только пометка для подсказки и проверок
       const m = autoMark(cmd);
       if (m) { b.dataset.adv = String(m.adv); if (m.why) b.title = m.why; }
-      b.append(nm, val);
+      // число идёт первым: оно прижато вправо-вниз, название обтекает его (вторая строка короче на ширину числа)
+      b.append(val, nm);
       return b;
     };
     /** Что ядро само добавит к броску: преимущество или помеха и прибавки костями. @param {any} cmd */
@@ -418,7 +436,8 @@ export function mountSide(app, ctx) {
         box.append(infoRow('Бросить инициативу', '', initB, undefined, true));
       },
     })));
-    top.append(initW, modeRow(ctx, () => { draw(); layout(); }, { compact: true }));
+    // в облике зверя наверху имя зверя, а Инициатива встаёт в блок Ловкости на пустое место: все броски остаются на первой странице
+    top.append(formHead || initW, modeRow(ctx, () => { draw(); layout(); }, { compact: true }));
     p1.append(top);
 
     for (const ab of ABILITIES) {
@@ -442,10 +461,11 @@ export function mountSide(app, ctx) {
         b.setAttribute('aria-label', `${x.n} (${ABILITY_OF[ab]}) ${signed(k.v)}`);
         grid.append(b);
       }
+      if (f && ab === 'dex') grid.append(initB);
       // свободное место делится между блоками по числу строк: кнопки ровно выше на любом телефоне
-      const rows = Math.ceil(grid.children.length / 2);
+      const rows = Math.ceil(grid.children.length / 3);
       box.style.flexGrow = String(rows);
-      box.style.maxHeight = rows * 50 + 'px';
+      box.style.maxHeight = rows * 56 + 'px';
       box.append(grid);
       const tx = abilityTexts[ab];
       box.append(infoBtn(`Что значит ${name}`, () => info.show({
@@ -457,6 +477,7 @@ export function mountSide(app, ctx) {
             const id = /** @type {string} */ (b.dataset.skill);
             sb.append(infoRow(SKILLS[id].n, skillTexts[id], b, n.skills[id].prof));
           }
+          if (f && ab === 'dex') sb.append(infoRow('Инициатива', ruleTips.init.s, initB));
           sb.append(el('p', 'si-foot', ROLLS_FOOT));
         },
       })));

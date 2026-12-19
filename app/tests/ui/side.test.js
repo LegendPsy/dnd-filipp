@@ -28,11 +28,12 @@ const swipe = (page, x0, x1, y0 = 400, y1 = y0) => page.evaluate(([x0, x1, y0, y
   t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(x1, y1)] }));
 }, [x0, x1, y0, y1]);
 
-/** Подписи кнопок не заходят на числа. @param {import('playwright').Page} page */
+/** Подписи кнопок не заходят на числа и не вылезают из кнопки (название может идти в две строки: проверяем каждую строку). @param {import('playwright').Page} page */
 const overlaps = (page) => page.evaluate(() => [...document.querySelectorAll('.side-r')].filter((b) => {
-  const t = /** @type {Element} */ (b.querySelector('.side-r-t')).getBoundingClientRect();
   const v = /** @type {Element} */ (b.querySelector('.side-r-v')).getBoundingClientRect();
-  return t.right > v.left - 1 || t.bottom > b.getBoundingClientRect().bottom + 1;
+  const r = b.getBoundingClientRect();
+  return [.../** @type {Element} */ (b.querySelector('.side-r-t')).getClientRects()].some((t) =>
+    (t.right > v.left - 1 && t.left < v.right && t.bottom > v.top + 1 && t.top < v.bottom - 1) || t.bottom > r.bottom + 1 || t.right > r.right + 1);
 }).map((b) => b.textContent));
 
 for (const ph of PHONES) {
@@ -61,16 +62,18 @@ for (const ph of PHONES) {
       return { over: low - p1.getBoundingClientRect().bottom, pages: /** @type {HTMLElement} */ (document.querySelector('.side')).dataset.pages };
     });
     assert.ok(page1.over <= 1, `первая страница не помещается на ${page1.over} px`);
+    // ВСЕ броски на первой странице на любом телефоне (Алексей 2026-12-19): на вторую уходят только усиления
+    assert.equal(await page.locator('.side-p1 > .side-ab').count(), 6, 'все шесть блоков характеристик на первой странице');
+    assert.equal(await page.locator('.side-p2 .side-ab').count(), 0, 'на второй странице только усиления');
+    // кнопки бросков под палец: не ниже 42 точек, щель между рядами закрыта невидимой зоной (проверка touch.test)
+    const lowBtn = await page.evaluate(() => Math.min(...[...document.querySelectorAll('.side-p1 .side-r')].map((b) => b.getBoundingClientRect().height)));
+    assert.ok(lowBtn >= 41.5, `кнопка броска ниже 42 точек: ${lowBtn}`);
     // усиления бросков: на одной странице под бросками или на второй, тогда шапка выглядывает снизу и открывает её
     if (page1.pages === '2') {
       assert.equal(await page.locator('.side-p2 .side-boost').count(), 1);
-      // строки по 44 точки (шаг 5 доделки): на низком телефоне часть блоков характеристик уходит на вторую страницу вместе с усилениями.
-      // Снизу первой страницы тогда выглядывает начало второй; к усилениям листают вверх пальцем, обратно — кнопкой в шапке усилений
-      const movedBlocks = await page.locator('.side-p2 .side-ab').count();
-      const peek = await (movedBlocks ? page.locator('.side-p2 .side-ab').first() : page.locator('.side-bh')).boundingBox();
-      assert.ok(peek && peek.y + 20 < (ph.options.viewport?.height ?? 0), 'начало второй страницы видно снизу');
-      if (movedBlocks) await page.locator('.side-body').evaluate((e) => e.scrollTo({ top: e.scrollHeight }));
-      else await page.locator('.side-go').click();
+      const peek = await page.locator('.side-bh').boundingBox();
+      assert.ok(peek && peek.y + 20 < (ph.options.viewport?.height ?? 0), 'шапка усилений видна снизу');
+      await page.locator('.side-go').click();
       await page.waitForFunction(() => /** @type {Element} */ (document.querySelector('.side-body')).classList.contains('is-p2'));
       await page.locator('.side-go').click();
       await page.waitForFunction(() => !(/** @type {Element} */ (document.querySelector('.side-body')).classList.contains('is-p2')));
@@ -89,8 +92,8 @@ for (const ph of PHONES) {
   });
 }
 
-test('шторка бросков в облике зверя: числа зверя и вид шторки облика', async () => {
-  const ctx = await browser.newContext({ ...PHONES[2].options, hasTouch: true });
+for (const ph of PHONES) test(`шторка бросков в облике зверя: ${ph.name} — числа зверя, все броски на первой странице`, async () => {
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=druid&tab=fight');
@@ -112,12 +115,15 @@ test('шторка бросков в облике зверя: числа зве�
   await page.locator('.side-layer.is-open').waitFor();
   assert.equal(await page.locator('.side.is-form').count(), 1);
   assert.equal((await page.locator('.side-title').textContent())?.trim(), 'Чёрный медведь');
+  // и в облике все броски на первой странице
+  await page.locator('.side[data-fit="1"]').waitFor();
+  assert.equal(await page.locator('.side-p1 > .side-ab').count(), 6, 'в облике все шесть блоков на первой странице');
   // Сила зверя (15), не своя; Мудрость своя
   assert.equal(await page.locator('.side-ab[data-ab="str"] .is-check').getAttribute('data-score'), '15');
   assert.notEqual(strBefore, '15');
   await page.locator('.side-r[data-skill="athletics"]').click();
   assert.match(await page.locator('.side-out').innerText(), /Атлетика\s*\d+/);
-  await page.screenshot({ path: join(OUT_DIR, 'side-form.png') });
+  await page.screenshot({ path: join(OUT_DIR, `side-form-${ph.file}.png`) });
   assert.deepEqual(errors, []);
   await ctx.close();
 });
