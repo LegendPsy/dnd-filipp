@@ -10,7 +10,7 @@
 // между бросками он ничего не рисует. Нет WebGL2 (старый телефон) — окна нет, итог как раньше в строке.
 
 import { createTray3d } from '../body/dice/box3d.js';
-import { drawBoost, drawBoostDone } from './tray-boost.js';
+import { drawBoost, drawBoostDone, drawAfter } from './tray-boost.js';
 import { rollMeaning } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
@@ -29,9 +29,15 @@ const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
  * Снизу лотка (Алексей 2026-12-13: «нижнюю границу лотка сократили примерно на четверть или треть») — зона
  * «что можно применить к этому броску» (tray-boost.js): пока кубик в руке, умение применяется и бросок идёт
  * с ним.
- * @param {{history?: () => void, boost?: {model: (spec: any) => any, apply: (spec: any, change: any) => any}}} [opts]
- *   history — открыть историю бросков (кнопка под итогом); boost — что применимо к броску и как применить (sheet.js)
- * @returns {{show: (events: any[], spec?: any, cancel?: () => void) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void, readonly isOpen: boolean}}
+ * Когда кубики легли, в той же зоне — «Можно ещё к этому броску» (Алексей 2026-12-19: «должно предлагаться… когда ты
+ * бросил, появился результат, и перед тем, как закрыть окно… А потом, когда уже закрылся лоток с кубом, уже не надо
+ * больше ничего»): Везунчик, переброс, кость к итогу, Знамение. Итог пересчитывается на поле лотка (again), новый
+ * кубик (переброс, Везунчик, кость умения) бросает палец; после закрытия лотка ничего не предлагается.
+ * @param {{history?: () => void, boost?: {model: (spec: any) => any, apply: (spec: any, change: any) => any, play?: (cmd: any) => any}}} [opts]
+ *   history — открыть историю бросков (кнопка под итогом); boost — что применимо к броску и как применить (sheet.js),
+ *   play — сделать шаг «после броска» (ядро; его ответ придёт сюда же через again)
+ * @returns {{show: (events: any[], spec?: any, cancel?: () => void) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void,
+ *   more: (roll: string, list: () => any[]) => boolean, again: (events: any[]) => boolean, readonly isOpen: boolean}}
  */
 export function mountTray(app, opts = {}) {
   const layer = document.createElement('div');
@@ -96,6 +102,15 @@ export function mountTray(app, opts = {}) {
   let undo = /** @type {null | (() => void)} */ (null);
   /** все события команды: по ним итог получает смысл под числом (roll-meaning.js) */
   let evs = /** @type {any[]} */ ([]);
+  /** броски, чей итог сейчас на поле лотка, и их кубики (после «Можно ещё» итог пересчитывается здесь же) */
+  let curRolls = /** @type {any[]} */ ([]);
+  let curGroups = /** @type {any[][]} */ ([]);
+  /** что ещё можно сделать с этим броском, когда кубики легли (Везунчик, переброс…): список считается заново */
+  let moreFn = /** @type {null | (() => any[])} */ (null);
+  /** нажатый пункт «Можно ещё» бросает новый кубик (переброс, Везунчик, кость умения) */
+  let moreThrow = false;
+  /** что из «Можно ещё» уже применено к этому броску: второй раз к тому же броску не предлагается */
+  let moreUsed = /** @type {Set<string>} */ (new Set());
   /** кнопки ответа в лотке для этого броска (ask); нет — светлое «Закрыть» */
   let answers = /** @type {null | {n: string, main?: boolean, go: () => void}[]} */ (null);
   /** @param {'cancel'|'wait'|'close'} st */
@@ -280,6 +295,7 @@ export function mountTray(app, opts = {}) {
     if (spec?.redo && open && t3.holding && !landed) {
       const my = ++turn;
       cur = spec;
+      curRolls = rolls;
       drawZone();
       t3.hold({ dice, keep: true }).done.then((got) => afterLand(my, rolls, got, t3));
       return;
@@ -288,6 +304,10 @@ export function mountTray(app, opts = {}) {
     landed = false;
     layer.classList.remove('is-sinking');
     answers = null;
+    moreFn = null;
+    moreUsed = new Set();
+    curRolls = rolls;
+    curGroups = [];
     undo = cancel || null;
     footSet('cancel');
     cur = spec || null;
@@ -307,20 +327,116 @@ export function mountTray(app, opts = {}) {
     t3.hold({ dice, ready: true }).done.then((got) => afterLand(my, rolls, got, t3));
   }
 
-  /** Горсть брошена и легла: итог, кубики к строкам, зона — что было в броске. @param {number} my @param {any[]} rolls @param {any[]} got @param {any} t3 */
-  function afterLand(my, rolls, got, t3) {
+  /**
+   * Горсть брошена и легла: итог, кубики к строкам, зона — что было в броске.
+   * @param {number} my @param {any[]} rolls @param {any[]} got @param {any} t3 @param {any[][]} [groups] кубики по строкам, если не по порядку
+   */
+  function afterLand(my, rolls, got, t3, groups) {
     if (my !== turn || !got.length) return;
     landed = true;
     undo = null;
     footSet('close');
-    if (opts.boost) {
-      drawBoostDone(zone, model);
-      drawWhy(zone, rolls);
-    }
-    const spots = drawSum(rolls, got, t3);
+    curRolls = rolls;
+    drawDone();
+    const spots = drawSum(rolls, got, t3, groups);
     hint.textContent = '';
     // кубики разложены — лоток стоит и ждёт нажатия («Закрыть» или ответ на вопрос)
     t3.place(spots);
+  }
+
+  /** Зона, когда кубики легли: что ещё можно с этим броском (сверху), что было в броске, откуда число. */
+  function drawDone() {
+    if (!opts.boost) return;
+    drawBoostDone(zone, model);
+    drawWhy(zone, curRolls);
+    if (!moreFn) return;
+    let list = /** @type {any[]} */ ([]);
+    try {
+      list = moreFn().filter((it) => !moreUsed.has(it.key));
+    } catch {
+      list = [];
+    }
+    drawAfter(zone, list, (it) => {
+      if (!open || !landed) return 'Лоток уже закрыт';
+      moreThrow = !!it.throw;
+      // к этому броску — один раз (до шага: лоток перерисует зону ещё внутри него)
+      moreUsed.add(it.key);
+      const r = opts.boost?.play?.(it.cmd);
+      moreThrow = false;
+      if (!r || r.no) moreUsed.delete(it.key);
+      if (!r) return 'Сейчас нельзя';
+      if (r.no) return r.no.n;
+      // шаг прошёл, но итог броска не поменялся (ядро не прислало бросок) — список заново (запас, «уже использовано»)
+      if (landed) drawDone();
+      return undefined;
+    });
+  }
+
+  /**
+   * Что можно сделать с броском, когда кубики легли (зовут сразу после ctx.play, как ask). Лоток не открыт
+   * или в нём другой бросок — false: вызывающий покажет это по-старому, у себя.
+   * @param {string} roll номер броска в журнале @param {() => any[]} list
+   */
+  function more(roll, list) {
+    if (!open || !opts.boost || !curRolls.some((e) => e.id === roll)) return false;
+    moreFn = list;
+    if (landed) drawDone();
+    return true;
+  }
+
+  /**
+   * Ядро поменяло бросок, который лежит на поле лотка (Везунчик, переброс, кость к итогу, Знамение): итог
+   * пересчитывается здесь же. Новые кубики (переброс, ещё к20, кость умения) рука кладёт в лоток, палец бросает,
+   * прежние рука убирает — их числа остаются в строке под итогом («к20: 7, 15 (7 не в счёт)»). Число просто
+   * встало (Знамение, «считать 20», +5) — кубики лежат, меняется только итог. Не этот бросок — false.
+   * @param {any[]} events
+   */
+  function again(events) {
+    if (!open || !landed || !tray) return false;
+    const ids = new Set(curRolls.map((e) => e.id));
+    const re = events.filter((e) => e.t === 'roll' && e.re && ids.has(e.id));
+    if (!re.length) return false;
+    const t3 = tray;
+    const was = new Map(curRolls.map((e) => [e.id, e]));
+    const rolls = curRolls.map((e) => re.find((x) => x.id === e.id) || e);
+    /** @type {{sides: number, value: number}[]} */
+    const fresh = [];
+    if (moreThrow) {
+      for (const e of re) {
+        const old = was.get(e.id);
+        e.dice.forEach((/** @type {any} */ d, /** @type {number} */ i) => {
+          const o = old?.dice?.[i];
+          if (!o || o.v !== d.v || o.d !== d.d) fresh.push({ sides: d.d, value: d.v });
+        });
+      }
+      // кость умения к итогу (Любимчик богов) — свой бросок рядом
+      for (const e of events) if (e.t === 'roll' && !e.re && e.dice?.length) fresh.push(...e.dice.map((/** @type {any} */ d) => ({ sides: d.d, value: d.v })));
+    }
+    evs = events;
+    hideNums(rolls);
+    if (!fresh.length) {
+      curRolls = rolls;
+      drawDone();
+      drawSum(rolls, [], t3, curGroups);
+      return true;
+    }
+    const my = ++turn;
+    landed = false;
+    footSet('wait');
+    sum.replaceChildren();
+    sum.classList.remove('is-shown');
+    box.querySelector('.tray-hist')?.remove();
+    zone.replaceChildren();
+    zone.classList.remove('is-desc', 'has-why');
+    zone.append(Object.assign(document.createElement('p'), { className: 'tb-calm', textContent: fresh.length > 1 ? 'Бросьте новые кубики' : `Бросьте новый к${fresh[0].sides}` }));
+    hint.textContent = 'Смахните кубик пальцем или просто нажмите';
+    t3.hold({ dice: fresh, ready: true }).done.then((got) => {
+      if (my !== turn || !got.length) return;
+      // новые кубики — у строки изменённого броска
+      const changed = new Set(re.map((e) => e.id));
+      afterLand(my, rolls, got, t3, rolls.map((e) => (changed.has(e.id) && e === rolls.find((x) => changed.has(x.id)) ? got : [])));
+    });
+    return true;
   }
 
   /**
@@ -328,18 +444,20 @@ export function mountTray(app, opts = {}) {
    * Строка: слева её кубики (много — в несколько рядов), справа название и число крупно, под ними
    * что легло. Всё одной колонкой у верха лотка, по середине.
    * @param {any[]} rolls @param {any[]} got кубики лотка в порядке бросков @param {any} t3
+   * @param {any[][]} [given] кубики по строкам (после «Можно ещё»: новые кубики у изменённой строки)
    * @returns {{die: any, sx: number, sy: number}[]}
    */
-  function drawSum(rolls, got, t3) {
+  function drawSum(rolls, got, t3, given) {
     sum.replaceChildren();
     // какие кубики лотка у какой строки (к100 — два кубика: десятки и единицы)
     let k = 0;
-    const groups = rolls.map((e) => {
+    const groups = given || rolls.map((e) => {
       const n = e.dice.reduce((/** @type {number} */ a, /** @type {any} */ d) => a + (d.d === 100 ? 2 : 1), 0);
       const g = got.slice(k, k + n);
       k += n;
       return g;
     });
+    curGroups = groups;
     const W = cv.clientWidth;
     const H = cv.clientHeight;
     // несколько бросков урона (оружие и кара, Скрытая атака): под ними общий итог — его и называть мастеру
@@ -446,7 +564,7 @@ export function mountTray(app, opts = {}) {
     if (landed) footSet('close');
   }
 
-  const api = { show, close, ask, get isOpen() { return open; } };
+  const api = { show, close, ask, more, again, get isOpen() { return open; } };
   // для проверок и записи видео: показать бросок без листа
   /** @type {any} */ (globalThis).APP_TRAY_WIN = api;
   return api;

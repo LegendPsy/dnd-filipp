@@ -13,7 +13,7 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
-import { boostModel, rollQuery, yesOf } from './tray-boost.js';
+import { boostModel, rollQuery, yesOf, afterItems } from './tray-boost.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -61,7 +61,15 @@ export function mountSheet(root, opts) {
     const drawer = createDrawer(app);
     const tray = mountTray(app, {
         history: () => historySheet(ctx),
-        boost: { model: (spec) => boostModel(rules, spec), apply: (spec, change) => redoRoll(spec, change) },
+        boost: {
+            model: (spec) => boostModel(rules, spec), apply: (spec, change) => redoRoll(spec, change),
+            play: (cmd) => {
+                const r = ctx.play(cmd);
+                if (!r.no)
+                    draw();
+                return r;
+            },
+        },
     });
     const tabBtns = {};
     for (const t of TABS) {
@@ -102,7 +110,7 @@ export function mountSheet(root, opts) {
         drawer,
         setAdv(v) { adv = v; draw(); },
         play(cmd, onRedo) {
-            var _a;
+            var _a, _b;
             const before = j;
             const stepsBefore = steps;
             const r = play(j, cmd, rules, { now: Date.now() });
@@ -116,7 +124,12 @@ export function mountSheet(root, opts) {
                 (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
                 party === null || party === void 0 ? void 0 : party.touch();
                 magic === null || magic === void 0 ? void 0 : magic.refresh();
-                if (cmd.t !== 'undo') {
+                if (cmd.t !== 'undo' && tray.again(r.events || [])) {
+                    if (pending)
+                        pending.after = j;
+                    (_b = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _b === void 0 ? void 0 : _b.call(pending, { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
+                }
+                else if (cmd.t !== 'undo') {
                     const spec = rollQuery(cmd, sheet) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
                     pending = { base: before, steps: stepsBefore, after: j, onRedo };
                     tray.show(r.events || [], spec, cancelRoll);
@@ -129,6 +142,7 @@ export function mountSheet(root, opts) {
             return r;
         },
         trayAsk: (list) => tray.ask(list),
+        trayMore: (roll, t) => tray.more(roll, () => afterItems(ctx, roll, t)),
         redraw: () => draw(),
         go(id) { if (TABS.some((t) => t.id === id)) {
             tab = id;

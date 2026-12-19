@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tray.js
 import { createTray3d } from '../body/dice/box3d.js';
-import { drawBoost, drawBoostDone } from './tray-boost.js';
+import { drawBoost, drawBoostDone, drawAfter } from './tray-boost.js';
 import { rollMeaning } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
@@ -62,6 +62,11 @@ export function mountTray(app, opts = {}) {
     let model = null;
     let undo = (null);
     let evs = ([]);
+    let curRolls = ([]);
+    let curGroups = ([]);
+    let moreFn = (null);
+    let moreThrow = false;
+    let moreUsed = (new Set());
     let answers = (null);
     const footSet = (st) => {
         footB.dataset.st = st;
@@ -232,6 +237,7 @@ export function mountTray(app, opts = {}) {
         if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && t3.holding && !landed) {
             const my = ++turn;
             cur = spec;
+            curRolls = rolls;
             drawZone();
             t3.hold({ dice, keep: true }).done.then((got) => afterLand(my, rolls, got, t3));
             return;
@@ -240,6 +246,10 @@ export function mountTray(app, opts = {}) {
         landed = false;
         layer.classList.remove('is-sinking');
         answers = null;
+        moreFn = null;
+        moreUsed = new Set();
+        curRolls = rolls;
+        curGroups = [];
         undo = cancel || null;
         footSet('cancel');
         cur = spec || null;
@@ -257,30 +267,122 @@ export function mountTray(app, opts = {}) {
         t3.fit();
         t3.hold({ dice, ready: true }).done.then((got) => afterLand(my, rolls, got, t3));
     }
-    function afterLand(my, rolls, got, t3) {
+    function afterLand(my, rolls, got, t3, groups) {
         if (my !== turn || !got.length)
             return;
         landed = true;
         undo = null;
         footSet('close');
-        if (opts.boost) {
-            drawBoostDone(zone, model);
-            drawWhy(zone, rolls);
-        }
-        const spots = drawSum(rolls, got, t3);
+        curRolls = rolls;
+        drawDone();
+        const spots = drawSum(rolls, got, t3, groups);
         hint.textContent = '';
         t3.place(spots);
     }
-    function drawSum(rolls, got, t3) {
+    function drawDone() {
+        if (!opts.boost)
+            return;
+        drawBoostDone(zone, model);
+        drawWhy(zone, curRolls);
+        if (!moreFn)
+            return;
+        let list = ([]);
+        try {
+            list = moreFn().filter((it) => !moreUsed.has(it.key));
+        }
+        catch (_a) {
+            list = [];
+        }
+        drawAfter(zone, list, (it) => {
+            var _a, _b;
+            if (!open || !landed)
+                return 'Лоток уже закрыт';
+            moreThrow = !!it.throw;
+            moreUsed.add(it.key);
+            const r = (_b = (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.play) === null || _b === void 0 ? void 0 : _b.call(_a, it.cmd);
+            moreThrow = false;
+            if (!r || r.no)
+                moreUsed.delete(it.key);
+            if (!r)
+                return 'Сейчас нельзя';
+            if (r.no)
+                return r.no.n;
+            if (landed)
+                drawDone();
+            return undefined;
+        });
+    }
+    function more(roll, list) {
+        if (!open || !opts.boost || !curRolls.some((e) => e.id === roll))
+            return false;
+        moreFn = list;
+        if (landed)
+            drawDone();
+        return true;
+    }
+    function again(events) {
+        var _a, _b;
+        if (!open || !landed || !tray)
+            return false;
+        const ids = new Set(curRolls.map((e) => e.id));
+        const re = events.filter((e) => e.t === 'roll' && e.re && ids.has(e.id));
+        if (!re.length)
+            return false;
+        const t3 = tray;
+        const was = new Map(curRolls.map((e) => [e.id, e]));
+        const rolls = curRolls.map((e) => re.find((x) => x.id === e.id) || e);
+        const fresh = [];
+        if (moreThrow) {
+            for (const e of re) {
+                const old = was.get(e.id);
+                e.dice.forEach((d, i) => {
+                    var _a;
+                    const o = (_a = old === null || old === void 0 ? void 0 : old.dice) === null || _a === void 0 ? void 0 : _a[i];
+                    if (!o || o.v !== d.v || o.d !== d.d)
+                        fresh.push({ sides: d.d, value: d.v });
+                });
+            }
+            for (const e of events)
+                if (e.t === 'roll' && !e.re && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length))
+                    fresh.push(...e.dice.map((d) => ({ sides: d.d, value: d.v })));
+        }
+        evs = events;
+        hideNums(rolls);
+        if (!fresh.length) {
+            curRolls = rolls;
+            drawDone();
+            drawSum(rolls, [], t3, curGroups);
+            return true;
+        }
+        const my = ++turn;
+        landed = false;
+        footSet('wait');
+        sum.replaceChildren();
+        sum.classList.remove('is-shown');
+        (_b = box.querySelector('.tray-hist')) === null || _b === void 0 ? void 0 : _b.remove();
+        zone.replaceChildren();
+        zone.classList.remove('is-desc', 'has-why');
+        zone.append(Object.assign(document.createElement('p'), { className: 'tb-calm', textContent: fresh.length > 1 ? 'Бросьте новые кубики' : `Бросьте новый к${fresh[0].sides}` }));
+        hint.textContent = 'Смахните кубик пальцем или просто нажмите';
+        t3.hold({ dice: fresh, ready: true }).done.then((got) => {
+            if (my !== turn || !got.length)
+                return;
+            const changed = new Set(re.map((e) => e.id));
+            afterLand(my, rolls, got, t3, rolls.map((e) => (changed.has(e.id) && e === rolls.find((x) => changed.has(x.id)) ? got : [])));
+        });
+        return true;
+    }
+    function drawSum(rolls, got, t3, given) {
         var _a;
         sum.replaceChildren();
         let k = 0;
-        const groups = rolls.map((e) => {
+        const groups = given || rolls.map((e) => {
             const n = e.dice.reduce((a, d) => a + (d.d === 100 ? 2 : 1), 0);
             const g = got.slice(k, k + n);
             k += n;
             return g;
         });
+        curGroups = groups;
         const W = cv.clientWidth;
         const H = cv.clientHeight;
         const many = rolls.length > 1 && rolls.every((e) => e.kind === 'dmg');
@@ -373,7 +475,7 @@ export function mountTray(app, opts = {}) {
         if (landed)
             footSet('close');
     }
-    const api = { show, close, ask, get isOpen() { return open; } };
+    const api = { show, close, ask, more, again, get isOpen() { return open; } };
     (globalThis).APP_TRAY_WIN = api;
     return api;
 }

@@ -104,8 +104,10 @@ export function rollSheet(ctx, spec) {
     });
 }
 export function rerollOffer(ctx, box, roll, t = 'fail-save') {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     box.replaceChildren();
+    if ((_a = ctx.trayMore) === null || _a === void 0 ? void 0 : _a.call(ctx, roll, t))
+        return;
     for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
         if (o.kind === 'spend' && o.can) {
             const b = btn('cond-b rr-go rr-spend', () => {
@@ -124,12 +126,12 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
         }
         if (o.kind !== 'act' || !o.can)
             continue;
-        const hook = (_b = (_a = ctx.rules.acts.get(o.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook;
+        const hook = (_c = (_b = ctx.rules.acts.get(o.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.hook;
         const re = hook === 'reroll-fail';
-        if (!re && !(AFTER_ROLL.has(hook) && ((_d = (_c = o.cmd) === null || _c === void 0 ? void 0 : _c.opts) === null || _d === void 0 ? void 0 : _d.roll) === roll))
+        if (!re && !(AFTER_ROLL.has(hook) && ((_e = (_d = o.cmd) === null || _d === void 0 ? void 0 : _d.opts) === null || _e === void 0 ? void 0 : _e.roll) === roll))
             continue;
-        const rid = ((_e = (ctx.sheet.acts || []).find((a) => a.id === o.id)) === null || _e === void 0 ? void 0 : _e.res) || o.id;
-        const rr = (_f = ctx.sheet.res) === null || _f === void 0 ? void 0 : _f[rid];
+        const rid = ((_f = (ctx.sheet.acts || []).find((a) => a.id === o.id)) === null || _f === void 0 ? void 0 : _f.res) || o.id;
+        const rr = (_g = ctx.sheet.res) === null || _g === void 0 ? void 0 : _g[rid];
         const more = '';
         const b = btn('cond-b rr-go', () => {
             const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : o.cmd);
