@@ -166,7 +166,7 @@ test('партия: нет связи — понятная строка; «Пр�
   await page.locator('.party-m').first().waitFor();
   assert.equal(await page.locator('.party-take').count(), 0);
   assert.equal(await page.locator('.party-add').count(), 0);
-  assert.match(await page.locator('.party-body').innerText(), /Ты просто смотришь лист/);
+  assert.match(await page.locator('.party-body').innerText(), /Вы просто смотрите лист/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

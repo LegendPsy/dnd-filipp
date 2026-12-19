@@ -12,7 +12,8 @@ import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout }
 import { offers, selfCare } from '../../core/offers.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
-import { surgeAsk, surgeWords } from '../surge.js';
+import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
+import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
@@ -2024,29 +2025,63 @@ export function noLine(ctx, out, no, again) {
   const GO = {
     'turn.end': ['Закончить ход', () => step({ t: 'turn.end' })],
     'turn.start': ['Мой ход', () => step({ t: 'turn.start' })],
-    'fight.end': ['Бой закончился', () => step({ t: 'fight.end' })],
+    // вернётся с новой инициативой: бой идёт — закончить его; боя нет — начать новый
+    'fight.end': ctx.hero.state?.turn ? ['Бой закончился', () => step({ t: 'fight.end' })] : ['Начать бой', () => toggleFight(ctx)],
+    'fight.start': ['Начать бой', () => toggleFight(ctx)],
+    fight: ['Открыть «Бой»', () => ctx.go('fight')],
     'item.wear': ['Открыть «Экипировку»', () => ctx.go('gear')],
+    'item.off': ['Открыть «Экипировку»', () => ctx.go('gear')],
     bag: ['Открыть «Предметы»', () => ctx.go('bag')],
+    'item.add': ['Открыть «Предметы»', () => ctx.go('bag')],
+    'money.add': ['Открыть «Предметы»: деньги', () => ctx.go('bag')],
     'rest.long': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
+    'rest.short': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
+    'mode.set': ['Открыть «Персонаж»: отдых и выбор', () => ctx.go('char')],
+    char: ['Открыть «Персонаж»', () => ctx.go('char')],
+    talk: ['Открыть «Отыгрыш»', () => ctx.go(ctx.hero.state?.turn ? 'char' : 'talk')],
+    grow: ['Открыть «Уровень»', () => ctx.grow()],
     'slot.make': ['Единицы чародейства в ячейку', () => { const a = (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === 'points-to-slot'); if (a) actSheet(ctx, a); }],
+    // другая ячейка: заклинание откроется заново, круг выбирается там
+    slot: ['Выбрать другую ячейку', () => again()],
+    cast: ['Открыть заклинания', () => { ctx.drawer.hide(); ctx.openMagic?.(); }],
+    surge: ['Открыть «Волну дикой магии»', () => surgeSheet(ctx)],
     cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
+    onme: ['Открыть «Действует сейчас»', () => nowSheet(ctx)],
+    conc: ['Закончить концентрацию', () => step({ t: 'conc.drop' })],
     // бой двумя оружиями: сначала атака основной рукой
-    attack: ['Атаковать основной рукой', () => { const m = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.twfMain); if (m) atkSheet(ctx, m); }],
+    attack: ['Атаковать основной рукой', () => { const m = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.twfMain); if (m) atkSheet(ctx, m); else ctx.go('fight'); }],
     'hp.heal': ['Открыть «Хиты»: лечение', () => hpSheet(ctx, 'heal')],
     'hp.damage': ['Открыть «Меня ранили»', () => hpSheet(ctx, 'hurt')],
     'roll.death': ['Открыть спасброски от смерти', () => hpSheet(ctx, 'death')],
-    'item.off': ['Открыть «Экипировку»', () => ctx.go('gear')],
-    'item.add': ['Открыть «Предметы»', () => ctx.go('bag')],
-    'money.add': ['Открыть «Предметы»: деньги', () => ctx.go('bag')],
-    'fight.start': ['Начать бой', () => toggleFight(ctx)],
     'form.leave': ['Вернуть свой облик', () => { const r = ctx.play({ t: 'form.leave' }); if (r.no) { out.replaceChildren(el('span', '', r.no.n)); return; } ctx.redraw(); again(); }],
+    foe: ['Открыть цели боя', () => allFoesSheet(ctx)],
+    'foe.add': ['Открыть цели боя', () => allFoesSheet(ctx)],
+    party: ['Открыть «Партию»', () => ctx.go('party')],
+    summon: ['Открыть «Призванных»', () => ctx.go((ctx.hero.state?.sum?.length ?? 0) > 0 ? 'summon' : 'fight')],
+    'summon.order': ['Открыть «Призванных»', () => ctx.go('summon')],
+    'summon.turn': ['Открыть «Призванных»', () => ctx.go('summon')],
+    'summon.cond': ['Открыть «Призванных»', () => ctx.go('summon')],
+    'summon.attack': ['Открыть «Призванных»', () => ctx.go('summon')],
+    'summon.away': ['Открыть «Призванных»', () => ctx.go('summon')],
   };
-  GO['mode.set'] = ['Открыть «Персонаж»: отдых и выбор', () => ctx.go('char')];
+  // облик зверя: открыть умение, которое превращает (Дикий облик и подобные)
+  const shape = (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.form);
+  GO['form.take'] = shape ? [`Открыть «${actN(shape)}»`, () => actSheet(ctx, shape)] : ['Открыть «Бой»', () => ctx.go('fight')];
+  // отменить последний шаг (герой погиб от ошибки нажатия и т. п.)
+  GO.undo = ctx.canUndo ? ['Отменить последний шаг', () => step({ t: 'undo' })] : ['Выбрать другое', () => close()];
+  // выбрать другое: записка закрывается, можно нажать другое или исправить ввод
+  GO.again = ['Выбрать другое', () => close()];
   // «сначала включите „Ярость“»: кнопка открывает само это умение
   const need = typeof no.go === 'string' && no.go.startsWith('act:') ? (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === no.go.slice(4)) : null;
   if (need) GO[no.go] = [`Открыть «${actN(need)}»`, () => actSheet(ctx, need)];
-  const g = GO[no.go];
-  if (g) fixLine(out, no.n, g[0], g[1]);
+  // старые слова ядра, которые значат то же (core/go.js GO_SAME); неизвестное — «Выбрать другое», без кнопки отказ не остаётся
+  const g = GO[no.go] || GO[GO_SAME[no.go]] || GO.again;
+  fixLine(out, no.n, g[0], g[1]);
+  /** закрыть записку: выехавшая шторкой «Сначала вот что» снимается, записка внутри шторки убирается */
+  function close() {
+    if (out.classList.contains('refuse-note')) ctx.drawer.back();
+    else out.replaceChildren();
+  }
 }
 
 /**

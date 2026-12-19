@@ -41,7 +41,7 @@ test('item.n: убавить и прибавить число, ниже одно
   assert.equal(item(c.hero, 't3').n, undefined, 'одна штука — без числа');
   const no = apply(c.hero, { t: 'item.n', uid: 't3', n: 0 }, rules);
   assert.equal(no.no?.code, 'bad');
-  assert.match(String(no.no?.n), /выбрось/);
+  assert.match(String(no.no?.n), /выбросьте/);
 });
 
 test('item.unpack: набор путешественника раскладывается на вещи, вес не теряется', () => {

@@ -1266,7 +1266,7 @@ function state(r, hero, rules, w) {
                 if (!sp)
                     r.add(p, `заклинания «${id}» нет`);
                 else if (!book.has(id))
-                    r.add(p, `«${id}» нет в книге заклинаний: сначала перепиши его (book.copy)`);
+                    r.add(p, `«${id}» нет в книге заклинаний: сначала перепишите его (book.copy)`);
                 else if (sp.lvl < 1 || sp.lvl > max)
                     r.add(p, `«${id}» ${sp.lvl} круга, а готовить можно 1–${max}`);
             }

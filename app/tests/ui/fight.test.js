@@ -201,7 +201,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.equal(await page.locator('.drawer .ft-bact[data-basic="dodge"] .go').isVisible(), false, 'описание свёрнуто');
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-bact-h');
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .go');
-  assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="dodge"] .ft-note')), /Закончи ход/);
+  assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="dodge"] .ft-note')), /Закончите ход/);
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-chip-go:has-text("Закончить ход")');
   assert.match(String(await page.textContent('.ft-round')), /ожидание/);
   assert.ok(await page.locator('.ft-turn-coin.is-spent').count(), 'монета хода перевёрнута песочными часами');

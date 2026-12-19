@@ -191,8 +191,8 @@ export function creator(bundle, opt = {}) {
     const race = dr.race ? rules.races.get(dr.race) : null;
     const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
     const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
-    for (const l of [...(race?.langs || []), ...(rsub?.langs || [])]) had.set(l, `уже знаешь: ${race.n}`);
-    for (const l of bg?.langs || []) had.set(l, `уже знаешь: ${bg.n}`);
+    for (const l of [...(race?.langs || []), ...(rsub?.langs || [])]) had.set(l, `уже знаете: ${race.n}`);
+    for (const l of bg?.langs || []) had.set(l, `уже знаете: ${bg.n}`);
     const { d0, d1 } = dues(dr);
     for (const d of [...d0, ...d1]) {
       if (!d.from?.langs || d.id === skip) continue;
@@ -269,7 +269,7 @@ export function creator(bundle, opt = {}) {
   /** @param {'any'|string[]} list */
   const candidatesOfFeats = (list) => [...rules.feats.values()].filter((x) => list === 'any' || list.includes(x.id)).length;
   /** Закрыть вариант, которому нужны ещё не внесённые черты. @param {Option} o @param {any} rec @returns {Option} */
-  const noFeat = (o, rec) => (o.ok && wantsFeat(rec) ? { ...o, ok: false, why: 'Черты ещё не внесены в приложение: выбери другой вариант, этот откроется вместе с ними.' } : o);
+  const noFeat = (o, rec) => (o.ok && wantsFeat(rec) ? { ...o, ok: false, why: 'Черты ещё не внесены в приложение: выберите другой вариант, этот откроется вместе с ними.' } : o);
   /** Хранить: один — строкой, несколько — списком. @param {any} d @param {string[]} list */
   const store = (d, list) => (d.n === 1 ? list[0] : list);
 
@@ -338,7 +338,7 @@ export function creator(bundle, opt = {}) {
     return {
       id: d.id, step: stepOf(d), kind: 'pick', title: titleOf(d), n: d.n, options: opts, value,
       rec: advise(dr, d, opts), need: true, done: have === d.n,
-      todo: have === d.n ? undefined : d.n - have === 1 ? 'Выбери ещё один вариант.' : `Выбери ещё ${d.n - have}.`,
+      todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
     };
   };
 
@@ -440,7 +440,7 @@ export function creator(bundle, opt = {}) {
       push({
         id: 'scores', step: 'abilities', kind: 'scores', title: 'Характеристики', n: 6, value: dr.base, rec, need: true,
         options: D.ABILITIES.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true })),
-        done: !prob, todo: prob || undefined, about: dr.gen === 'roll' && !dr.rolls ? 'Брось кубики.' : undefined,
+        done: !prob, todo: prob || undefined, about: dr.gen === 'roll' && !dr.rolls ? 'Бросьте кубики.' : undefined,
       });
     }
     // 5 прошлое
@@ -477,7 +477,7 @@ export function creator(bundle, opt = {}) {
         id: `prep:${p.cls}`, step: 'magic', kind: 'pick', title: 'Заклинания на первый день', n, value: v.length ? v : undefined,
         rec: prepAdvice(p, n), need: true, done: v.length === n,
         options: p.options.map((o) => ({ id: o.id, n: o.n, lvl: o.lvl, ok: true })),
-        todo: v.length === n ? undefined : n - v.length === 1 ? 'Выбери ещё одно заклинание.' : `Выбери ещё ${n - v.length}.`,
+        todo: v.length === n ? undefined : n - v.length === 1 ? 'Выберите ещё одно заклинание.' : `Выберите ещё ${n - v.length}.`,
         about: [
           `${p.n} каждое утро выбирает, какие заклинания готовы на день; утром после долгого отдыха выбор можно поменять.`,
           p.always.length ? `Всегда готовы и в счёт не идут: ${p.always.map((s) => s.n).join(', ')}.` : '',
@@ -508,7 +508,7 @@ export function creator(bundle, opt = {}) {
       if (dr.gear.mode === 'gold') {
         push({
           id: 'gold', step: 'gear', kind: 'gold', title: 'Начальное золото', n: 1, value: dr.gear.gold, rec: null, need: true, options: [],
-          todo: dr.gear.gold ? undefined : 'Брось кубики золота.',
+          todo: dr.gear.gold ? undefined : 'Бросьте кубики золота.',
         });
       }
     }
@@ -516,7 +516,7 @@ export function creator(bundle, opt = {}) {
     push({ id: 'name', step: 'name', kind: 'text', title: 'Имя', n: 1, value: dr.name, rec: null, need: true, options: [] });
     push({ id: 'portrait', step: 'name', kind: 'portrait', title: 'Портрет', n: 1, value: dr.portrait, rec: null, need: false, options: [] });
 
-    for (const q of qs) if (!q.done && !q.todo && q.need) q.todo = q.n > 1 && q.kind !== 'scores' ? `Выбери ${q.n}.` : 'Выбери ответ.';
+    for (const q of qs) if (!q.done && !q.todo && q.need) q.todo = q.n > 1 && q.kind !== 'scores' ? `Выберите ${q.n}.` : 'Выберите ответ.';
     return qs;
   };
 
@@ -799,7 +799,7 @@ export function creator(bundle, opt = {}) {
     const st = status(dr);
     if (!st.ready) {
       const qs = questions(dr).filter((q) => q.need && !q.done);
-      return { hero: null, problems: qs.map((q) => `${q.title}: ${q.todo || 'выбери ответ'}`) };
+      return { hero: null, problems: qs.map((q) => `${q.title}: ${q.todo || 'выберите ответ'}`) };
     }
     const hero = heroOf(dr, true);
     const cls = rules.classes.get(/** @type {string} */ (dr.cls));

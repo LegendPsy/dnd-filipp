@@ -170,7 +170,7 @@ test('создание: пока черт нет в правилах, вариа
   for (const id of ['human-variant', 'custom-lineage']) {
     const o = opts.find((/** @type {any} */ x) => x.id === id);
     assert.equal(o?.ok, false, id);
-    assert.match(o?.why || '', /выбери другой/);
+    assert.match(o?.why || '', /выберите другой/);
   }
   assert.equal(opts.find((/** @type {any} */ x) => x.id === 'kobold')?.ok, true);
 });

@@ -49,7 +49,7 @@ export function growSheet(ctx, note) {
         list.append(row);
       }
       box.append(list);
-      say(box, 'Новый уровень даёт мастер. Хиты, умения, ячейки и бонус мастерства лист посчитает сам; выбрать нужно только то, что решаешь ты.');
+      say(box, 'Новый уровень даёт мастер. Хиты, умения, ячейки и бонус мастерства лист посчитает сам; выбрать нужно только то, что решаете вы.');
 
       const up = btn('go', () => levelFlow(ctx));
       up.textContent = s.lvl >= 20 ? 'Уровень 20: дальше расти некуда' : `Взять ${s.lvl + 1} уровень`;
@@ -62,7 +62,7 @@ export function growSheet(ctx, note) {
           if (!armed) {
             armed = true;
             down.classList.add('is-armed');
-            down.textContent = 'Нажми ещё раз: последний уровень уйдёт со всеми его выборами';
+            down.textContent = 'Нажмите ещё раз: последний уровень уйдёт со всеми его выборами';
             return;
           }
           const r = ctx.play({ t: 'level.down' });
@@ -156,7 +156,7 @@ function draftSheet(ctx, dr) {
 
       const fin = L.finish(hero, dr);
       const left = qs.filter((q) => q.need && !q.done);
-      if (left.length) box.append(el('p', 'gr-todo', `${left[0].title}: ${left[0].todo || 'выбери ответ.'}`));
+      if (left.length) box.append(el('p', 'gr-todo', `${left[0].title}: ${left[0].todo || 'выберите ответ.'}`));
       else if (fin.problems.length) box.append(el('p', 'gr-todo', fin.problems[0]));
       const go = btn('go', () => {
         const r = ctx.play({ t: 'level.up', entry: fin.entry });
@@ -220,7 +220,7 @@ function qCard(ctx, dr, q) {
     return card;
   }
   const b = btn('cond-b gr-pick', () => pickSheet(ctx, dr, q));
-  b.append(el('b', '', answerText(ctx, q) || (q.kind === 'swap' ? 'Не менять' : 'Выбрать')), el('span', '', q.need && !q.done ? q.todo || 'Выбери ответ.' : 'Изменить ›'));
+  b.append(el('b', '', answerText(ctx, q) || (q.kind === 'swap' ? 'Не менять' : 'Выбрать')), el('span', '', q.need && !q.done ? q.todo || 'Выберите ответ.' : 'Изменить ›'));
   card.append(b);
   return card;
 }
@@ -252,7 +252,7 @@ function pickSheet(ctx, dr, q) {
   /** @type {string[]} */
   let chosen = q.value === undefined || q.value === null ? [] : Array.isArray(q.value) ? [...q.value] : [q.value];
   ctx.drawer.push({
-    title: q.title, sub: q.n > 1 ? `выбери ${q.n}` : 'выбери один',
+    title: q.title, sub: q.n > 1 ? `выберите ${q.n}` : 'выберите один',
     body: (box) => {
       const back = btn('go go-2', () => draftSheet(ctx, L.answer(hero, dr, q.id, q.n === 1 ? chosen[0] : chosen)));
       back.textContent = q.n > 1 ? 'Готово' : 'Назад к уровню';
@@ -323,7 +323,7 @@ function asiSheet(ctx, dr, q) {
   ctx.drawer.push({
     title: q.title, sub: '+2 одной или по +1 двум',
     body: (box) => {
-      say(box, 'Нажми на характеристику: +1, ещё раз +2, ещё раз сброс. Выше 20 подняться нельзя.');
+      say(box, 'Нажмите на характеристику: +1, ещё раз +2, ещё раз сброс. Выше 20 подняться нельзя.');
       const list = el('div', 'gr-list');
       const draw = () => {
         list.replaceChildren();
@@ -383,7 +383,7 @@ function swapSheet(ctx, dr, q) {
   ctx.drawer.push({
     title: `Заменить: ${q.title}`, sub: out ? 'на что заменить' : 'что убрать',
     body: (box) => {
-      say(box, out ? 'Выбери новое вместо убранного.' : 'На новом уровне можно заменить одно из выбранного раньше. Это необязательно.');
+      say(box, out ? 'Выберите новое вместо убранного.' : 'На новом уровне можно заменить одно из выбранного раньше. Это необязательно.');
       if (!out) {
         box.append(optionList(q.from, [], (id) => draftSheet(ctx, L.answer(hero, dr, q.id, { out: id }))));
       } else {

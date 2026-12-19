@@ -70,7 +70,7 @@ function copySheet(ctx, sc, back) {
     ctx.drawer.show({
         title: 'Переписать в книгу', sub: 'из чужой книги или по слову мастера',
         body: (box) => {
-            say(box, 'Выбери заклинание. Золото уходит на чернила и редкие составы, время — на разбор чужих записей.');
+            say(box, 'Выберите заклинание. Золото уходит на чернила и редкие составы, время — на разбор чужих записей.');
             const go = btn('go', () => {
                 if (!pick)
                     return;
@@ -88,7 +88,7 @@ function copySheet(ctx, sc, back) {
                 const sp = pick ? ctx.rules.spells.get(pick) : null;
                 const c = sp ? costOf(ctx, sp) : null;
                 go.disabled = !sp;
-                go.textContent = sp && c ? `Переписать «${sp.n}»: ${free ? 'без золота' : `${c.gp} зм`}, ${hours(c.h)}` : 'Сначала выбери заклинание';
+                go.textContent = sp && c ? `Переписать «${sp.n}»: ${free ? 'без золота' : `${c.gp} зм`}, ${hours(c.h)}` : 'Сначала выберите заклинание';
             };
             const freeB = btn('cond-b gr-rule', () => {
                 free = !free;

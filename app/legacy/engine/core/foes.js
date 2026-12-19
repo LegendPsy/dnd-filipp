@@ -21,7 +21,7 @@ export function foeCtx(st, id) {
 function foeGet(c, id) {
     const f = foesOf(c.st).find((x) => x.id === id);
     if (!f)
-        c.no('no-foe', 'Такой цели нет. Добавь её кнопкой «+ враг»', { go: 'foe.add' });
+        c.no('no-foe', 'Такой цели нет. Добавьте её кнопкой «+ враг»', { go: 'foe.add' });
     return f;
 }
 function nextId(st) {
@@ -54,10 +54,10 @@ export function pickFoe(c, want) {
         return foeNew(c).id;
     if (want !== undefined) {
         if (typeof want !== 'string')
-            c.no('bad', 'Цель — id из списка целей боя или «new»');
+            c.no('bad', 'Выберите цель из списка целей боя или добавьте новую');
         const f = foeGet(c, want);
         if (f.down)
-            c.no('foe-down', `У «${f.n}» 0 хитов: выбери другую цель`, { go: 'foe' });
+            c.no('foe-down', `У «${f.n}» 0 хитов: выберите другую цель`, { go: 'foe' });
         return f.id;
     }
     const up = foesOf(st).filter((x) => !x.down);
@@ -120,7 +120,7 @@ export function foeAdd(c, cmd) {
             c.no('bad', `Список целей: от 1 до ${BATCH}`);
         for (const x of cmd.list) {
             if (!x || typeof x !== 'object')
-                c.no('bad', 'Цель в списке — {n?, hp?, ac?, kind?}');
+                c.no('bad', 'Впишите цель: имя, хиты, класс доспеха');
             made.push(foeNew(c, x.n, tidy(foeFields(c, { ...x, surp: (_a = x.surp) !== null && _a !== void 0 ? _a : cmd.surp }))));
         }
     }
@@ -233,7 +233,7 @@ export function foeHurt(c, cmd) {
     let by;
     if (cmd.by !== undefined) {
         if (!cmd.by || typeof cmd.by !== 'object' || Object.entries(cmd.by).some(([t, v]) => !(t in D.DAMAGE || t === 'none') || !Number.isInteger(v) || (v) < 0))
-            c.no('bad', 'by — урон по видам {вид: число}');
+            c.no('bad', 'Впишите урон числом по каждому виду');
         by = cmd.by;
     }
     else {
@@ -246,7 +246,7 @@ export function foeHurt(c, cmd) {
 export function foeHeal(c, cmd) {
     const f = foeGet(c, cmd.foe);
     if (!f.hp)
-        c.no('no-hp', `Хиты «${f.n}» не записаны. Запиши их в шторке цели`, { go: 'foe.set' });
+        c.no('no-hp', `Хиты «${f.n}» не записаны. Запишите их в шторке цели`, { go: 'foe.set' });
     if (!Number.isInteger(cmd.n) || cmd.n < 0)
         c.no('bad', 'Лечение — целое число не меньше 0');
     const cur = Math.min(f.hp.max, f.hp.cur + cmd.n);
@@ -273,9 +273,9 @@ export function foeName(c, cmd) {
     const f = foeGet(c, cmd.foe);
     const n = String((_a = cmd.n) !== null && _a !== void 0 ? _a : '').trim().slice(0, 40);
     if (!n)
-        c.no('bad', 'Напиши имя цели');
+        c.no('bad', 'Напишите имя цели');
     if (foesOf(c.st).some((x) => x.id !== f.id && x.n === n))
-        c.no('taken', `«${n}» уже есть. Добавь номер или примету`);
+        c.no('taken', `«${n}» уже есть. Добавьте номер или примету`);
     c.st.foes = foesOf(c.st).map((x) => (x.id === f.id ? { ...x, n } : x));
     c.emit('foe.name', { foe: f.id, n });
     c.dirty();
@@ -380,7 +380,7 @@ export function foeOff(c, cmd) {
     const f = foeGet(c, cmd.foe);
     const on = marksOn(c, f.id);
     if (on.length) {
-        c.no('marked', `На «${f.n}» ещё ${on.map(({ a }) => `«${markName(c, a)}»`).join(', ')}. Перенеси метку или закончи эффект`, { go: 'act.end' });
+        c.no('marked', `На «${f.n}» ещё ${on.map(({ a }) => `«${markName(c, a)}»`).join(', ')}. Перенесите метку или закончите эффект`, { go: 'act.end' });
     }
     c.st.foes = foesOf(c.st).filter((x) => x.id !== f.id);
     if (!c.st.foes.length)
@@ -400,7 +400,7 @@ export function markMove(c, cmd) {
         c.no('no-move', `«${name}» на другую цель не переносится`);
     const was = foesOf(st).find((x) => x.id === a.opts.foe);
     if (was && !was.down)
-        c.no('foe-up', `Перенести «${name}» можно, когда у «${was.n}» 0 хитов. Отметь, что цель упала`, { go: 'foe.down' });
+        c.no('foe-up', `Перенести «${name}» можно, когда у «${was.n}» 0 хитов. Отметьте, что цель упала`, { go: 'foe.down' });
     if (c.fight && st.turn.me && a.opts.r === st.turn.round)
         c.no('same-turn', `«${name}» переносится в следующий свой ход`, { go: 'turn.end' });
     const foe = pickFoe(c, cmd.foe);
@@ -447,14 +447,14 @@ export function foesPlan(c, rec, opts, cap, dc) {
     if (!rec.save || rec.atk)
         c.no('bad', `У «${rec.n}» нет спасброска: цели называют для заклинаний со спасброском`);
     if ((_a = rec.eff) === null || _a === void 0 ? void 0 : _a.foe)
-        c.no('bad', `«${rec.n}» кладёт метку на одну цель: выбери её как обычно`);
+        c.no('bad', `«${rec.n}» кладёт метку на одну цель: выберите её как обычно`);
     const ids = [...new Set(([]).concat(opts.foes))];
     if (!ids.length)
-        c.no('bad', 'Назови хотя бы одну цель');
+        c.no('bad', 'Назовите хотя бы одну цель');
     for (const id of ids)
         foeGet(c, id);
     if (ids.length > cap)
-        c.no('too-many', `Целей у «${rec.n}» не больше ${cap}. Убери лишние`);
+        c.no('too-many', `Целей у «${rec.n}» не больше ${cap}. Уберите лишние`);
     const GEN = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
     for (const id of ids) {
         const v = (_b = opts.saves) === null || _b === void 0 ? void 0 : _b[id];

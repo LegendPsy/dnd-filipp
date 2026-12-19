@@ -34,10 +34,10 @@ const needsN = (row) => typeof row.heal === 'string' && /\bn\b/.test(row.heal);
  */
 export function surge(c, cmd) {
   const how = cmd.how ?? 'd20';
-  if (how !== 'd20' && how !== 'table') c.no('bad', "Как бросать: 'd20' или 'table'");
-  if (c.st.death?.dead) c.no('dead', 'Герой мёртв');
+  if (how !== 'd20' && how !== 'table') c.no('bad', 'Выберите, что бросать: к20 на волну или таблицу волны');
+  if (c.st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   const t = tableOf(c);
-  if (c.st.surge) c.no('wait', 'Прошлая волна ждёт: выбери, какой бросок взять', { go: 'surge.pick' });
+  if (c.st.surge) c.no('wait', 'Прошлая волна ждёт: выберите, какой бросок взять', { go: 'surge.pick' });
   if (how === 'table') {
     const tides = c.sheet().res['tides-of-chaos'];
     if (tides && tides.used === 0) c.no('tides', '«Поток хаоса» не потрачен: так волну не вызывают. Мастер просит к20', { go: 'surge' });

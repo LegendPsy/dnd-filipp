@@ -220,7 +220,7 @@ export function leveler(rules) {
     const sh = derive(hero, R);
     /** @type {Map<string, string>} */
     const had = new Map();
-    for (const [k, v] of Object.entries(sh.skills || {})) if (/** @type {any} */ (v).prof >= 1) had.set(k, 'уже владеешь');
+    for (const [k, v] of Object.entries(sh.skills || {})) if (/** @type {any} */ (v).prof >= 1) had.set(k, 'уже владеете');
     return had;
   };
 
@@ -245,7 +245,7 @@ export function leveler(rules) {
     const have = asList(value).length;
     return {
       id: d.id, kind: 'pick', title: titleOf(d), n: d.n, options: opts, value, rec: null, need: true, done: have === d.n,
-      todo: have === d.n ? undefined : d.n - have === 1 ? 'Выбери ещё один вариант.' : `Выбери ещё ${d.n - have}.`,
+      todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
     };
   };
 
@@ -281,7 +281,7 @@ export function leveler(rules) {
       id: d.id, kind: 'asi', title: 'Увеличение характеристик', n: 2, value: v, rec: null, need: true, done,
       options: D.ABILITIES.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: scores[a] < cap[a], v: scores[a], why: scores[a] >= cap[a] ? `Уже ${cap[a]}: выше нельзя.` : undefined })),
       cap, feats,
-      todo: done ? undefined : v?.feat ? 'Выбери, какую характеристику поднимает черта.' : opt(hero, 'feats') ? 'Раздай +2 (одной +2 или двум по +1) или выбери черту.' : 'Раздай +2: одной характеристике +2 или двум по +1.',
+      todo: done ? undefined : v?.feat ? 'Выберите, какую характеристику поднимает черта.' : opt(hero, 'feats') ? 'Раздай +2 (одной +2 или двум по +1) или выберите черту.' : 'Раздай +2: одной характеристике +2 или двум по +1.',
     };
   };
 
@@ -296,7 +296,7 @@ export function leveler(rules) {
       id: `plus:${d.id}`, kind: 'plus', title: f.n, n: f.asi.n, value: v, rec: null, need: true,
       options: f.asi.from.map((/** @type {string} */ a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: scores[a] < cap[a], v: scores[a] })),
       done: !!v && Object.keys(v).length === f.asi.n,
-      todo: v && Object.keys(v).length === f.asi.n ? undefined : 'Выбери, что поднимает черта.',
+      todo: v && Object.keys(v).length === f.asi.n ? undefined : 'Выберите, что поднимает черта.',
     };
   };
 
@@ -328,7 +328,7 @@ export function leveler(rules) {
         value: sw || null, done: !sw || (!!sw.out && !!sw.in),
         from: had.map((x) => ({ id: x, n: nameOf(ch.c.from, x), ok: true })),
         options: cands.filter((c) => !bad.has(c.id)).map((c) => ({ ...c, ok: true })),
-        todo: sw && !sw.in ? 'Выбери, на что заменить.' : undefined,
+        todo: sw && !sw.in ? 'Выберите, на что заменить.' : undefined,
       });
     }
     return out;
@@ -360,14 +360,14 @@ export function leveler(rules) {
         { id: 'avg', n: `Среднее: ${avg}`, ok: true, v: avg },
         { id: 'roll', n: dr.roll ? `Выпало: ${dr.roll}` : `Бросить к${cls.hd}`, ok: !onlyAvg, why: onlyAvg ? 'Мастер велел брать среднее.' : undefined, v: dr.roll ?? undefined },
       ],
-      todo: dr.hp === null ? 'Возьми среднее или брось кость.' : undefined,
+      todo: dr.hp === null ? 'Возьмите среднее или бросьте кость.' : undefined,
     });
     // подкласс
     if (k === cls.sub.at) {
       qs.push({
         id: 'sub', kind: 'sub', title: cls.sub.n, n: 1, value: dr.sub, rec: null, need: true, done: !!dr.sub,
         options: [...R.subclasses.values()].filter((s) => s.cls === cls.id && allowed(hero, s)).map((s) => ({ id: s.id, n: s.n, ok: true })),
-        todo: dr.sub ? undefined : 'Выбери, куда растёт твой класс.',
+        todo: dr.sub ? undefined : 'Выберите, куда растёт ваш класс.',
       });
       if (!dr.sub) return qs; // выборы подкласса появятся после выбора
     }
@@ -491,7 +491,7 @@ export function leveler(rules) {
     const qs = questions(hero, dr);
     const left = qs.filter((x) => x.need && !x.done);
     const entry = entryOf(dr);
-    const problems = left.length ? left.map((x) => `${x.title}: ${x.todo || 'выбери ответ'}`) : checkHero(withLevel(hero, dr), R).filter((e) => e.startsWith(`build.lv[${hero.build.lv.length}]`) || !checkHero(hero, R).includes(e));
+    const problems = left.length ? left.map((x) => `${x.title}: ${x.todo || 'выберите ответ'}`) : checkHero(withLevel(hero, dr), R).filter((e) => e.startsWith(`build.lv[${hero.build.lv.length}]`) || !checkHero(hero, R).includes(e));
     return { entry, problems };
   };
 

@@ -1170,10 +1170,10 @@ function priceBlock(ctx, box, it, show, out) {
   wrap.append(el('span', 'tk-field-n', 'Цена и продажа'));
   const sp = sellPrice(ctx.rules, it);
   const many = (it.n ?? 1) > 1;
-  if (sp.why === 'ask') say(wrap, 'Сколько за неё дадут, скажет мастер или торговец. Впиши цену за штуку в золотых.');
+  if (sp.why === 'ask') say(wrap, 'Сколько за неё дадут, скажет мастер или торговец. Впишите цену за штуку в золотых.');
   else if (sp.why === 'price') say(wrap, `Мастер назвал цену: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}.`);
   else if (sp.why === 'full') say(wrap, `Камни, украшения, искусство и товары продаются за полную цену: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}.`);
-  else say(wrap, `Снаряжение продаётся за половину цены: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}. Если торговец даёт другую цену, впиши её.`);
+  else say(wrap, `Снаряжение продаётся за половину цены: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}. Если торговец даёт другую цену, впишите её.`);
   const rec0 = it.id !== undefined ? ctx.rules.items.get(it.id) : undefined;
   const hint = !it.hid && it.price === undefined ? priceHint(rec0) : undefined;
   if (hint) say(wrap, `Ориентир по книге мастера: ${hint.to === null ? `от ${num(hint.from)} зм` : `${num(hint.from)}–${num(hint.to)} зм`}${hint.half ? ' (расходуемая вещь стоит вдвое меньше обычной)' : ''}. Это совет, настоящую цену называет мастер или торговец.`);
@@ -1508,7 +1508,7 @@ function baseSheet(ctx, rec) {
     title: rec.n,
     sub: 'из чего она?',
     body: (box) => {
-      say(box, `Это волшебная вещь поверх обычной: ${{ weapon: 'выбери оружие', armor: 'выбери доспех', shield: 'это щит', ammo: 'выбери боеприпасы', focus: 'выбери фокусировку' }[/** @type {'weapon'} */ (rec.base.cat)] || 'выбери основу'}.`);
+      say(box, `Это волшебная вещь поверх обычной: ${{ weapon: 'выберите оружие', armor: 'выберите доспех', shield: 'это щит', ammo: 'выберите боеприпасы', focus: 'выберите фокусировку' }[/** @type {'weapon'} */ (rec.base.cat)] || 'выберите основу'}.`);
       const list = el('div', 'bg-pick');
       for (const b of of.sort((/** @type {any} */ a, /** @type {any} */ c) => a.n.localeCompare(c.n, 'ru'))) {
         const row = btn('bg-pick-r', () => pickSheet(ctx, rec, b.id));

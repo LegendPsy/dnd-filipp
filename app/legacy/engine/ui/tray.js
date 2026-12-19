@@ -245,7 +245,7 @@ export function mountTray(app, opts = {}) {
         sum.replaceChildren();
         sum.classList.remove('is-shown');
         (_a = box.querySelector('.tray-hist')) === null || _a === void 0 ? void 0 : _a.remove();
-        hint.textContent = 'Смахни кубики пальцем или просто нажми';
+        hint.textContent = 'Смахните кубики пальцем или просто нажмите';
         layer.hidden = false;
         if (!open) {
             open = true;

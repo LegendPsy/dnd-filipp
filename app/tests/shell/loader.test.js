@@ -190,7 +190,7 @@ test('совсем нет сети для кода: написано, что с�
     // start.js перезагрузит страницу один раз сам; не помогло — экран говорит, что сделать
     const again = page.locator('#boot .boot-again');
     await again.waitFor({ state: 'visible', timeout: 15000 });
-    assert.match((await page.textContent('#boot .boot-line')) ?? '', /Проверь интернет и нажми «Загрузить снова»/);
+    assert.match((await page.textContent('#boot .boot-line')) ?? '', /Проверьте интернет и нажмите «Загрузить снова»/);
     assert.equal(await page.getAttribute('html', 'data-loaded'), null, 'экран убран, хотя ничего не загрузилось');
     await page.screenshot({ path: join(OUT_DIR, 'loader-error.png') });
     broken = false;

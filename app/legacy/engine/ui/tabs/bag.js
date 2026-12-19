@@ -1171,13 +1171,13 @@ function priceBlock(ctx, box, it, show, out) {
     const sp = sellPrice(ctx.rules, it);
     const many = ((_a = it.n) !== null && _a !== void 0 ? _a : 1) > 1;
     if (sp.why === 'ask')
-        say(wrap, 'Сколько за неё дадут, скажет мастер или торговец. Впиши цену за штуку в золотых.');
+        say(wrap, 'Сколько за неё дадут, скажет мастер или торговец. Впишите цену за штуку в золотых.');
     else if (sp.why === 'price')
         say(wrap, `Мастер назвал цену: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}.`);
     else if (sp.why === 'full')
         say(wrap, `Камни, украшения, искусство и товары продаются за полную цену: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}.`);
     else
-        say(wrap, `Снаряжение продаётся за половину цены: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}. Если торговец даёт другую цену, впиши её.`);
+        say(wrap, `Снаряжение продаётся за половину цены: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}. Если торговец даёт другую цену, впишите её.`);
     const rec0 = it.id !== undefined ? ctx.rules.items.get(it.id) : undefined;
     const hint = !it.hid && it.price === undefined ? priceHint(rec0) : undefined;
     if (hint)
@@ -1507,7 +1507,7 @@ function baseSheet(ctx, rec) {
         title: rec.n,
         sub: 'из чего она?',
         body: (box) => {
-            say(box, `Это волшебная вещь поверх обычной: ${{ weapon: 'выбери оружие', armor: 'выбери доспех', shield: 'это щит', ammo: 'выбери боеприпасы', focus: 'выбери фокусировку' }[(rec.base.cat)] || 'выбери основу'}.`);
+            say(box, `Это волшебная вещь поверх обычной: ${{ weapon: 'выберите оружие', armor: 'выберите доспех', shield: 'это щит', ammo: 'выберите боеприпасы', focus: 'выберите фокусировку' }[(rec.base.cat)] || 'выберите основу'}.`);
             const list = el('div', 'bg-pick');
             for (const b of of.sort((a, c) => a.n.localeCompare(c.n, 'ru'))) {
                 const row = btn('bg-pick-r', () => pickSheet(ctx, rec, b.id));

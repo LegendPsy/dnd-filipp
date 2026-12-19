@@ -59,7 +59,7 @@ test('новый уровень: шапка → «Уровень» → хиты,
 
   const down = page.locator('.drawer .go:has-text("Отменить 6 уровень")');
   await down.click();
-  assert.match(await page.locator('.drawer .go.is-armed').textContent() || '', /Нажми ещё раз/);
+  assert.match(await page.locator('.drawer .go.is-armed').textContent() || '', /Нажмите ещё раз/);
   assert.match(await page.locator('.who-lvl').textContent() || '', /^6 уровень/, 'первое нажатие ничего не отменяет');
   await page.locator('.drawer .go.is-armed').click();
   await drawer(page, 'Уровень');

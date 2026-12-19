@@ -93,7 +93,7 @@ export function summonPlan(c, sum, opts, owner, more, via) {
         }
         if (opts.renew === true) {
             if (!mine.length)
-                c.no('none', 'Продлевать некого: сейчас под твоей властью никого нет. Подними новых');
+                c.no('none', 'Продлевать некого: сейчас под вашей властью никого нет. Поднимите новых');
             return { creature: '', n: Math.max(0, Math.floor(c.num(sum.renew, owner, more))), renew: true };
         }
     }
@@ -117,7 +117,7 @@ export function summonPlan(c, sum, opts, owner, more, via) {
         const x = rules.creatures.get(id);
         if (!x)
             c.no('unknown', 'Такого существа нет в правилах');
-        c.no('bad-creature', `«${x.n}» этим заклинанием не призвать. Выбери из списка`, { need: { field: 'creature', n: 'Существо', from } });
+        c.no('bad-creature', `«${x.n}» этим заклинанием не призвать. Выберите из списка`, { need: { field: 'creature', n: 'Существо', from } });
     }
     const x = rules.creatures.get(id);
     let n = sum.n !== undefined ? c.num(sum.n, owner, more) : 1;
@@ -282,7 +282,7 @@ export function summonAdd(c, cmd) {
         c.no('none', 'Призвать можно только своим заклинанием или умением');
     const raw = (_a = rec === null || rec === void 0 ? void 0 : rec.summon) !== null && _a !== void 0 ? _a : (_c = (_b = c.rules.acts.get(cmd.via)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.summon;
     if (!raw && !((rec === null || rec === void 0 ? void 0 : rec.tags) || []).includes('summon'))
-        c.no('none', `«${(_d = rec === null || rec === void 0 ? void 0 : rec.n) !== null && _d !== void 0 ? _d : act === null || act === void 0 ? void 0 : act.n}» никого не призывает. Выбери заклинание или умение призыва`);
+        c.no('none', `«${(_d = rec === null || rec === void 0 ? void 0 : rec.n) !== null && _d !== void 0 ? _d : act === null || act === void 0 ? void 0 : act.n}» никого не призывает. Выберите заклинание или умение призыва`);
     if (raw === null || raw === void 0 ? void 0 : raw.roll) {
         rolledAdd(c, cmd, raw);
         return;
@@ -306,7 +306,7 @@ function rolledAdd(c, cmd, raw) {
     var _a;
     const got = (_a = c.st.sumRoll) === null || _a === void 0 ? void 0 : _a[cmd.via];
     if (!got)
-        c.no('no-roll', 'Сначала наложи заклинание: кубик решит, сколько их придёт', { go: 'cast' });
+        c.no('no-roll', 'Сначала наложите заклинание: кубик решит, сколько их придёт', { go: 'cast' });
     const from = fromList(c, raw, got.cr);
     if (!cmd.creature || !from.includes(cmd.creature)) {
         c.no('need', `Выпало ${got.d}: нужен один вид с показателем опасности не выше ${crWord(got.cr)}`, { need: { field: 'creature', n: 'Существо', from } });
@@ -403,7 +403,7 @@ export function summonLoose(c, cmd) {
     const s = find(c, cmd.uid);
     const rule = looseRule(c, s.via);
     if (!rule)
-        c.no('no-loose', 'Этот призванный всегда слушается тебя');
+        c.no('no-loose', 'Этот призванный всегда слушается вас');
     if (rule.start)
         c.no('always', 'Он враждебен всем с самого призыва');
     for (const o of c.st.sum) {
@@ -539,7 +539,7 @@ export function summonSave(c, cmd) {
     const s = find(c, cmd.uid);
     const x = c.rules.creatures.get(s.id);
     if (!D.ABILITIES.includes(cmd.ab))
-        c.no('bad', 'Какая характеристика: str, dex, con, int, wis, cha');
+        c.no('bad', 'Выберите характеристику: Сила, Ловкость, Телосложение, Интеллект, Мудрость или Харизма');
     const e = sumSave(c, s, x, cmd.ab, cmd.dc, { magic: !!cmd.magic, adv: cmd.adv });
     c.out.save = { roll: e.id, total: e.total, ...(e.ok !== undefined ? { ok: !!e.ok } : {}), ...(e.fail ? { auto: true } : {}), ...(e.adv ? { adv: e.adv } : {}) };
     c.dirty();
@@ -706,13 +706,13 @@ export function summonsOnTurn(c, phase) {
 export function summonTurn(c, cmd) {
     const s = find(c, cmd.uid);
     if (!c.fight)
-        c.no('no-fight', 'Ход бывает только в бою. Начни бой', { go: 'fight.start' });
+        c.no('no-fight', 'Ход бывает только в бою. Начните бой', { go: 'fight.start' });
     if (turnOf(s) === 'after-me')
-        c.no('after-me', 'Он ходит сам, сразу после тебя. Закончи свой ход', { go: 'turn.end' });
+        c.no('after-me', 'Он ходит сам, сразу после вас. Закончите свой ход', { go: 'turn.end' });
     if (turnOf(s) === 'my-turn')
-        c.no('my-turn', 'Он действует в твой ход. Начни свой ход', { go: 'turn.start' });
+        c.no('my-turn', 'Он действует в ваш ход. Начните свой ход', { go: 'turn.start' });
     if (c.st.turn.me)
-        c.no('my-turn-now', 'Сейчас твой ход. Закончи его, потом ход призванных', { go: 'turn.end' });
+        c.no('my-turn-now', 'Сейчас ваш ход. Закончите его, потом ход призванных', { go: 'turn.end' });
     for (const o of c.st.sum)
         if (o.via === s.via && turnOf(o) === 'own-init')
             startOwnTurn(c, o);
@@ -733,11 +733,11 @@ export function summonOrder(c, cmd) {
     const s = find(c, cmd.uid);
     const how = cmd.how;
     if (how !== undefined && !(how in D.SUMMON_HOW))
-        c.no('bad', 'Приказ: обычный, «forgo» или «bonus»');
+        c.no('bad', 'Выберите приказ: обычный, вместо своей атаки или бонусным действием');
     if (s.away)
-        c.no('away', 'Фамильяр в кармане. Сначала позови его', { go: 'summon.away' });
+        c.no('away', 'Фамильяр в кармане. Сначала позовите его', { go: 'summon.away' });
     if (c.fight && !c.st.turn.me)
-        c.no('not-my-turn', 'Приказ отдают в свой ход. Нажми «Мой ход», когда очередь дойдёт до тебя', { go: 'turn.start' });
+        c.no('not-my-turn', 'Приказ отдают в свой ход. Нажмите «Мой ход», когда очередь дойдёт до вас', { go: 'turn.start' });
     if (s.loose)
         c.no('loose', 'Он вышел из-под контроля и не слушается приказов. Что он делает, решает мастер');
     if (s.kind === 'familiar') {
@@ -746,12 +746,12 @@ export function summonOrder(c, cmd) {
     }
     const order = orderOf(s);
     if (order === 'none')
-        c.no('no-order', s.ride ? 'Под тобой он слушается сам: Рывок, Отход или Уклонение' : 'Ему не нужен приказ: он слушается сам');
+        c.no('no-order', s.ride ? 'Под вами он слушается сам: Рывок, Отход или Уклонение' : 'Ему не нужен приказ: он слушается сам');
     if (how === 'bonus' && !(order === 'action' && hasFeat(c, 'exceptional-training'))) {
-        c.no('no-how', 'Бонусным действием приказывают с Исключительной дрессировкой (следопыт 7 уровня). Отдай приказ действием');
+        c.no('no-how', 'Бонусным действием приказывают с Исключительной дрессировкой (следопыт 7 уровня). Отдайте приказ действием');
     }
     if (how === 'forgo' && !(s.kind === 'companion' && order === 'bonus'))
-        c.no('no-how', 'Вместо своей атаки этому призванному не приказывают. Отдай обычный приказ');
+        c.no('no-how', 'Вместо своей атаки этому призванному не приказывают. Отдайте обычный приказ');
     if (c.fight) {
         if (s.ord || (turnOf(s) === 'my-turn' && s.go))
             c.no('already', 'Приказ в этом ходу уже отдан');
@@ -789,7 +789,7 @@ function familiarOrder(c, s, how) {
     }
     else {
         c.no('no-order', s.chain
-            ? 'Фамильяр слушается сам. Чтобы он атаковал, откажись от одной своей атаки'
+            ? 'Фамильяр слушается сам. Чтобы он атаковал, откажитесь от одной своей атаки'
             : 'Фамильяр слушается сам и не атакует: он помогает, разведывает и передаёт заклинания касанием');
     }
     if (s.atkOk)
@@ -811,16 +811,16 @@ export function summonRide(c, cmd) {
         c.no('not-steed', `На «${x.n}» верхом не ездят: это не скакун`);
     if (cmd.off) {
         if (!s.ride)
-            c.no('already', 'Ты и так не верхом');
+            c.no('already', 'Вы и так не верхом');
         delete s.ride;
         delete s.on;
         delete s.used;
     }
     else {
         if (s.ride)
-            c.no('already', 'Ты уже верхом');
+            c.no('already', 'Вы уже верхом');
         if ((s.cond || []).some((k) => NO_ACT.includes(k)))
-            c.no('incapacitated', `«${x.n}» сейчас не может везти. Сними состояние, когда оно закончится`, { go: 'summon.cond' });
+            c.no('incapacitated', `«${x.n}» сейчас не может везти. Снимите состояние, когда оно закончится`, { go: 'summon.cond' });
         s.ride = true;
         for (const k of ['ord', 'go', 'lim'])
             delete s[k];
@@ -842,7 +842,7 @@ export function summonAway(c, cmd) {
         c.no('already', s.away ? 'Фамильяр уже в кармане' : 'Фамильяр уже рядом');
     if (c.fight) {
         if (!c.st.turn.me)
-            c.no('not-my-turn', 'Это делают в свой ход. Нажми «Мой ход»', { go: 'turn.start' });
+            c.no('not-my-turn', 'Это делают в свой ход. Нажмите «Мой ход»', { go: 'turn.start' });
         c.spend('action');
     }
     if (cmd.off)
@@ -863,9 +863,9 @@ export function touchBy(c, rec, uid) {
     if (rec.range !== 'touch')
         c.no('not-touch', `У «${rec.n}» дальность не «касание»: фамильяр передаёт только такие заклинания`);
     if (s.away)
-        c.no('away', 'Фамильяр в кармане. Сначала позови его', { go: 'summon.away' });
+        c.no('away', 'Фамильяр в кармане. Сначала позовите его', { go: 'summon.away' });
     if ((s.cond || []).some((k) => NO_ACT.includes(k)))
-        c.no('incapacitated', `«${x.n}» сейчас не может действовать. Наложи заклинание сам`);
+        c.no('incapacitated', `«${x.n}» сейчас не может действовать. Наложите заклинание сам`);
     if (c.fight) {
         const u = (s.used = s.used || {});
         if (u.reaction)
@@ -890,11 +890,11 @@ function spendSum(c, s, x, a, o) {
     var _a, _b;
     const name = x.n;
     if (s.away)
-        c.no('away', `«${name}» в кармане. Сначала позови его`, { go: 'summon.away' });
+        c.no('away', `«${name}» в кармане. Сначала позовите его`, { go: 'summon.away' });
     if ((s.cond || []).some((k) => NO_ACT.includes(k)))
-        c.no('incapacitated', `«${name}» сейчас не может действовать. Сними состояние, когда оно закончится`, { go: 'summon.cond' });
+        c.no('incapacitated', `«${name}» сейчас не может действовать. Снимите состояние, когда оно закончится`, { go: 'summon.cond' });
     if (s.ride && !o.react && !(o.basic && ['dash', 'disengage', 'dodge'].includes(a.id))) {
-        c.no('ride', `Пока ты верхом, «${name}» только бежит, отходит или уклоняется. Спешься, чтобы он действовал сам`, { go: 'summon.ride' });
+        c.no('ride', `Пока вы верхом, «${name}» только бежит, отходит или уклоняется. Спешьтесь, чтобы он действовал сам`, { go: 'summon.ride' });
     }
     if (!c.fight)
         return;
@@ -911,19 +911,19 @@ function spendSum(c, s, x, a, o) {
     if (!s.on) {
         const t = turnOf(s);
         if (t === 'after-me')
-            c.no('wait', `«${name}» ходит сразу после тебя. Закончи свой ход`, { go: 'turn.end' });
+            c.no('wait', `«${name}» ходит сразу после вас. Закончите свой ход`, { go: 'turn.end' });
         if (t === 'my-turn')
-            c.no('wait', `«${name}» действует в твой ход. Начни свой ход`, { go: 'turn.start' });
-        c.no('wait', `Сейчас не его ход. Когда придёт очередь призванных, нажми «Их ход»`, { go: 'summon.turn' });
+            c.no('wait', `«${name}» действует в ваш ход. Начните свой ход`, { go: 'turn.start' });
+        c.no('wait', `Сейчас не его ход. Когда придёт очередь призванных, нажмите «Их ход»`, { go: 'summon.turn' });
     }
     if (orderOf(s) !== 'none' && !s.go && !(o.basic && a.id === 'dodge')) {
-        c.no('order', `Сначала прикажи «${name}» (${orderOf(s) === 'bonus' ? 'бонусное действие' : 'действие'}). Без приказа он только уклоняется`, { go: 'summon.order' });
+        c.no('order', `Сначала прикажите «${name}» (${orderOf(s) === 'bonus' ? 'бонусное действие' : 'действие'}). Без приказа он только уклоняется`, { go: 'summon.order' });
     }
     if (s.go && s.lim === 'move' && !(o.basic && ['dash', 'disengage', 'help', 'dodge'].includes(a.id))) {
-        c.no('order-move', `Приказ бонусным действием: «${name}» бежит, отходит или помогает. Чтобы он атаковал, прикажи действием`, { go: 'summon.order' });
+        c.no('order-move', `Приказ бонусным действием: «${name}» бежит, отходит или помогает. Чтобы он атаковал, прикажите действием`, { go: 'summon.order' });
     }
     if (s.go && s.lim === 'attack' && !a.atk && !a.multi && !(o.basic && a.id === 'dodge')) {
-        c.no('order-attack', `Вместо твоей атаки «${name}» только атакует. Для другого действия прикажи бонусным действием`, { go: 'summon.order' });
+        c.no('order-attack', `Вместо вашей атаки «${name}» только атакует. Для другого действия прикажите бонусным действием`, { go: 'summon.order' });
     }
     if (cost === 'bonus') {
         if (u.bonus)
@@ -1085,9 +1085,9 @@ export function summonAttack(c, cmd) {
     let react = !!cmd.react;
     if (s.kind === 'familiar') {
         if (s.away)
-            c.no('away', `«${x.n}» в кармане. Сначала позови его`, { go: 'summon.away' });
+            c.no('away', `«${x.n}» в кармане. Сначала позовите его`, { go: 'summon.away' });
         if (!s.atkOk) {
-            c.no('no-attack', s.chain || s.invest ? 'Фамильяр атакует только по приказу. Отдай приказ' : 'Фамильяр не атакует: он помогает, разведывает и передаёт заклинания касанием', s.chain || s.invest ? { go: 'summon.order' } : {});
+            c.no('no-attack', s.chain || s.invest ? 'Фамильяр атакует только по приказу. Отдайте приказ' : 'Фамильяр не атакует: он помогает, разведывает и передаёт заклинания касанием', s.chain || s.invest ? { go: 'summon.order' } : {});
         }
         if (s.atkOk === 'react')
             react = true;
@@ -1127,7 +1127,7 @@ export function summonUse(c, cmd) {
     if (!basic && a.atk)
         c.no('bad', 'Это атака: бросок атаки', { go: 'summon.attack' });
     if (!basic && a.multi)
-        c.no('bad', 'Мультиатака — это несколько атак: бросай каждую', { go: 'summon.attack' });
+        c.no('bad', 'Мультиатака — это несколько атак: бросайте каждую', { go: 'summon.attack' });
     spendSum(c, s, x, a, { basic: !!basic });
     if (!basic)
         payUses(c, s, a);

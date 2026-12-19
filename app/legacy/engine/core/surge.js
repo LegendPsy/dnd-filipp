@@ -17,12 +17,12 @@ export function surge(c, cmd) {
     var _a, _b;
     const how = (_a = cmd.how) !== null && _a !== void 0 ? _a : 'd20';
     if (how !== 'd20' && how !== 'table')
-        c.no('bad', "Как бросать: 'd20' или 'table'");
+        c.no('bad', 'Выберите, что бросать: к20 на волну или таблицу волны');
     if ((_b = c.st.death) === null || _b === void 0 ? void 0 : _b.dead)
-        c.no('dead', 'Герой мёртв');
+        c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
     const t = tableOf(c);
     if (c.st.surge)
-        c.no('wait', 'Прошлая волна ждёт: выбери, какой бросок взять', { go: 'surge.pick' });
+        c.no('wait', 'Прошлая волна ждёт: выберите, какой бросок взять', { go: 'surge.pick' });
     if (how === 'table') {
         const tides = c.sheet().res['tides-of-chaos'];
         if (tides && tides.used === 0)

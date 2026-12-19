@@ -130,7 +130,7 @@ export function fightEnd(c) {
 export function turnStart(c, cmd = {}) {
   const st = c.st;
   if (!st.turn) fightStart(c);
-  if (st.turn.me) c.no('already', 'Твой ход уже идёт. Закончи его кнопкой хода', { go: 'turn.end' });
+  if (st.turn.me) c.no('already', 'Ваш ход уже идёт. Закончите его кнопкой хода', { go: 'turn.end' });
   if (cmd.second) {
     const why = secondWhy(c);
     if (why) c.no('no-second', why);
@@ -183,7 +183,7 @@ export function secondWhy(c) {
 export function turnEnd(c) {
   const st = c.st;
   if (!st.turn) c.no('none', 'Боя сейчас нет');
-  if (!st.turn.me) c.no('not-my-turn', 'Сейчас не твой ход');
+  if (!st.turn.me) c.no('not-my-turn', 'Сейчас не ваш ход');
   const round = st.turn.round;
   st.turn = { ...st.turn, me: false, used: st.turn.used?.reaction ? { reaction: 1 } : {} };
   delete st.turn.surp; // первый ход прошёл: внезапность кончилась, реакция снова есть
@@ -198,7 +198,7 @@ export function turnEnd(c) {
 
 /** time.pass {min}: прошло время вне боя. @param {Ctx} c @param {any} cmd */
 export function timePass(c, cmd) {
-  if (c.st.turn) c.no('fight', 'В бою время идёт ходами. Закончи бой, потом отмечай время', { go: 'fight.end' });
+  if (c.st.turn) c.no('fight', 'В бою время идёт ходами. Закончите бой, потом отмечайте время', { go: 'fight.end' });
   if (!(cmd.min > 0)) c.no('bad', 'Сколько минут прошло: число больше 0');
   tick(c, cmd.min * 60);
 }
@@ -207,9 +207,9 @@ export function timePass(c, cmd) {
 
 /** Нельзя отдыхать в бою и без сознания. @param {Ctx} c */
 function canRest(c) {
-  if (c.st.turn) c.no('fight', 'В бою не отдохнуть. Сначала закончи бой', { go: 'fight.end' });
-  if (c.st.death?.dead) c.no('dead', 'Герой мёртв');
-  if ((c.st.hp.cur ?? 1) <= 0) c.no('zero', 'Отдых даёт силы, только если хитов хотя бы 1. Сначала вылечи героя', { go: 'hp.heal' });
+  if (c.st.turn) c.no('fight', 'В бою не отдохнуть. Сначала закончите бой', { go: 'fight.end' });
+  if (c.st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
+  if ((c.st.hp.cur ?? 1) <= 0) c.no('zero', 'Отдых даёт силы, только если хитов хотя бы 1. Сначала вылечите героя', { go: 'hp.heal' });
 }
 
 /**
@@ -223,7 +223,7 @@ export function restShort(c, cmd) {
   const sh = c.sheet();
   const left = Object.entries(sh.hd).map(([d, v]) => ({ d: Number(d), left: /** @type {any} */ (v).max - /** @type {any} */ (v).used })).sort((a, b) => b.d - a.d);
   const have = left.reduce((s, x) => s + x.left, 0);
-  if (want < 0 || want > have) c.no('no-hd', have ? `Костей хитов осталось ${have}: потрать не больше` : 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
+  if (want < 0 || want > have) c.no('no-hd', have ? `Костей хитов осталось ${have}: потратьте не больше` : 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
   tick(c, 3600);
   let healed = 0;
   let need = want;

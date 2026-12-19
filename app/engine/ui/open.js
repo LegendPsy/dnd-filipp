@@ -79,7 +79,7 @@ export async function openSheet(root, id) {
     root.classList.add('is-sheet');
     const box = el('div', 'sheet ask');
     const card = el('div', 'ask-card');
-    card.append(el('h1', 'ask-q', s.journal.hero.who?.name || 'Герой'), el('p', 'ask-s', 'Ты сейчас играешь на сессии или просто смотришь лист? Когда смотришь, нажатия не сохраняются.'));
+    card.append(el('h1', 'ask-q', s.journal.hero.who?.name || 'Герой'), el('p', 'ask-s', 'Вы сейчас играете на сессии или просто смотрите лист? Когда смотрите, нажатия не сохраняются.'));
     const play = btn('ask-go', () => { s.choose('play'); show(); });
     play.textContent = 'Играю на сессии';
     const look = btn('ask-look', () => { s.choose('view'); show(); });

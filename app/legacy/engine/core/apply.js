@@ -5,6 +5,7 @@ import { checkHero } from '../format/hero.js';
 import { makeRules } from '../format/check.js';
 import { rollDie } from './dice.js';
 import { Ctx, Refuse, d20Total } from './ctx.js';
+import { goFor } from './go.js';
 import * as life from './life.js';
 import * as time from './time.js';
 import * as act from './actions.js';
@@ -61,7 +62,7 @@ function rollFree(c, cmd) {
         e = c.dice(cmd.dice, { kind: 'free' });
     }
     catch (_a) {
-        c.no('bad', 'Не понял кости. Пример: 2d6 + 3');
+        c.no('bad', 'Впишите кости так: 2d6 + 3');
     }
     c.out.roll = e.id;
 }
@@ -92,7 +93,7 @@ function reroll(c, cmd) {
     if (cmd.via === 'insp') {
         const st = c.st;
         if (!((_b = (_a = c.h.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any))
-            c.no('book', 'По книге вдохновение даёт преимущество: включи его перед броском');
+            c.no('book', 'По книге вдохновение даёт преимущество: включите его перед броском');
         if (!(st.insp > 0))
             c.no('no-insp', 'Вдохновения нет. Его даёт мастер');
         st.insp--;
@@ -261,12 +262,12 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     const rules = rulesOf(rulesIn);
     const bad = checkCommand(cmd);
     if (bad.length)
-        return { hero, events: [], out: {}, no: { code: 'bad', n: bad[0] } };
+        return { hero, events: [], out: {}, no: { code: 'bad', n: bad[0], go: 'again' } };
     if (cmd.t === 'undo')
-        return { hero, events: [], out: {}, no: { code: 'journal', n: 'Отмена идёт через журнал шагов (journal.js)' } };
+        return { hero, events: [], out: {}, no: { code: 'journal', n: 'Отмена идёт через журнал шагов (journal.js)', go: 'undo' } };
     const run = RUN[cmd.t];
     if (!run)
-        return { hero, events: [], out: {}, no: { code: 'later', n: `Команду «${cmd.t}» ядро ещё не умеет` } };
+        return { hero, events: [], out: {}, no: { code: 'later', n: `Команду «${cmd.t}» ядро ещё не умеет`, go: 'again' } };
     const c = new Ctx(hero, rules, env);
     try {
         run(c, cmd);
@@ -275,20 +276,22 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     }
     catch (err) {
         if (err instanceof Refuse)
-            return { hero, events: [], out: {}, no: refusal(err) };
+            return { hero, events: [], out: {}, no: refusal(err, cmd, c) };
         throw err;
     }
     const before = new Set(checkHero(hero, rules));
     const after = checkHero(c.h, rules).filter((e) => !before.has(e));
     if (after.length)
-        return { hero, events: [], out: {}, no: { code: 'invalid', n: `Так нельзя: ${after[0]}` } };
+        return { hero, events: [], out: {}, no: { code: 'invalid', n: `Так нельзя: ${after[0]}`, go: 'again' } };
     return { hero: c.h, events: c.events, out: c.out };
 }
-function refusal(err) {
+function refusal(err, cmd, c) {
     const no = { code: err.code, n: err.n };
-    if (err.go)
-        no.go = err.go;
     if (err.need)
         no.need = err.need;
+    else if (err.go)
+        no.go = err.go;
+    else
+        no.go = goFor(err.code, cmd, { fight: c.st.turn });
     return no;
 }
