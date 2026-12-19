@@ -4,6 +4,7 @@ import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF } from './words.js';
 import { el, btn, modeRow, rerollOffer, diceText, armedRolls } from './tabs/parts.js';
 import { rollInfo } from '../core/rolls.js';
+import { inspReroll } from '../core/derive.js';
 import { explainTap } from './roll-explain.js';
 import { AFTER_ROLL } from '../core/offers.js';
 import { formNow } from './form.js';
@@ -297,8 +298,7 @@ export function mountSide(app, ctx) {
             fh.append(t);
         }
         const roll = (name, cmd, b) => {
-            var _a, _b;
-            const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) && (cmd.t === 'roll.check' || cmd.t === 'roll.save') ? { insp: true } : {};
+            const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) && (cmd.t === 'roll.check' || cmd.t === 'roll.save') ? { insp: true } : {};
             const armedBefore = armedRolls(ctx).map((x) => x.id).join();
             const shown = shownOf(name, cmd, b, armedBefore, insp);
             const res = ctx.play({ ...cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp }, (r2) => shown(r2, false));

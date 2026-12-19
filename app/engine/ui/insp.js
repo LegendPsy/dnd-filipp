@@ -4,6 +4,7 @@
 
 import { SKILLS, ABILITY_NAMES } from '../format/dict.js';
 import { el, btn, say } from './tabs/parts.js';
+import { inspReroll } from '../core/derive.js';
 
 /** Вид броска словами. @type {Record<string, string>} */
 const KIND = {
@@ -34,13 +35,13 @@ function diceLine(e) {
  */
 export function inspSheet(ctx, note) {
   const n = ctx.hero.state?.insp || 0;
-  const any = !!ctx.hero.house?.rules?.insp_any;
+  const any = inspReroll(ctx.hero, ctx.rules);
   ctx.drawer.show({
     title: 'Вдохновение', sub: n ? 'есть' : 'нет',
     body: (box) => {
       if (note) box.append(el('p', 'gr-note', note));
       say(box, any
-        ? 'Даёт мастер за хорошую игру. По правилу вашего мастера: после любого броска можно перебросить один его кубик. Новое выпавшее берётся, даже если хуже.'
+        ? `Даёт мастер за хорошую игру. ${ctx.hero.house?.rules?.insp_any ? 'По правилу вашего мастера: после' : 'После'} любого броска можно перебросить один его кубик. Новое выпавшее берётся, даже если хуже.`
         : 'Даёт мастер за хорошую игру. Можно бросить с преимуществом одну атаку, проверку или спасбросок: включите «С вдохновением» здесь, потом бросайте.');
       const out = el('p', 'gr-todo');
       if (!n) {

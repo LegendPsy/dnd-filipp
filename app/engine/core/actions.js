@@ -9,7 +9,7 @@ import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
-import { PACT_RES } from './derive.js';
+import { PACT_RES, inspReroll } from './derive.js';
 import { breakConc, condOff, damage, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
@@ -364,13 +364,15 @@ export const HOOK_RUN = {
       c.dirty();
     },
   },
-  // Высвободиться из захвата (PHB 2014, «Захват»): действием Сила (Атлетика) или Ловкость (Акробатика)
-  // против Силы (Атлетики) схватившего. opts.skill — чем вырываться; opts.vs — итог схватившего (говорит мастер).
-  // Победа — только больше: при ничьей всё остаётся как было. Без opts.vs бросок идёт, решает мастер (cond.off).
+  // Высвободиться из захвата (rules.play.grapple; 2014 — состязание): действием навыком из play.grapple.skills
+  // (Атлетика или Акробатика) против Силы (Атлетики) схватившего. opts.skill — чем вырываться; opts.vs — итог
+  // схватившего (говорит мастер). Победа — только больше: при ничьей всё остаётся как было. Без opts.vs бросок идёт,
+  // решает мастер (cond.off).
   'escape-grapple': {
     check(c, a, opts) {
       if (!c.sheet().cond.includes('grappled')) c.no('none', 'Герой не схвачен: вырываться не из чего');
-      if (opts.skill !== 'athletics' && opts.skill !== 'acrobatics') c.no('need', 'Чем вырываться?', { need: { field: 'skill', n: 'Навык', from: ['athletics', 'acrobatics'] } });
+      const skills = c.rules.play.grapple.skills;
+      if (!skills.includes(opts.skill)) c.no('need', 'Чем вырываться?', { need: { field: 'skill', n: 'Навык', from: [...skills] } });
       if (opts.vs !== undefined && !Number.isInteger(opts.vs)) c.no('bad', 'Итог схватившего — целое число');
     },
     run(c, a, opts) {
@@ -2099,12 +2101,12 @@ function multiCount(c, form) {
 }
 
 /**
- * Вдохновение по книге: преимущество на этот бросок (до броска). По правилу мастера (insp_any) — переброс после.
+ * Вдохновение по книге: преимущество на этот бросок (до броска). Переброс (inspReroll) — после броска.
  * @param {Ctx} c @returns {number}
  */
 export function inspAdv(c) {
   const st = c.st;
-  if (c.h.house?.rules?.insp_any) c.no('insp-reroll', 'У мастера вдохновение — переброс: бросьте, потом перебросьте любой кубик', { go: 'reroll' });
+  if (inspReroll(c.h, c.rules)) c.no('insp-reroll', c.h.house?.rules?.insp_any ? 'У мастера вдохновение — переброс: бросьте, потом перебросьте любой кубик' : 'Вдохновение — переброс: бросьте, потом перебросьте любой кубик', { go: 'reroll' });
   if (!(st.insp > 0)) c.no('no-insp', 'Вдохновения нет. Его даёт мастер');
   st.insp--;
   c.emit('insp', { n: st.insp });
