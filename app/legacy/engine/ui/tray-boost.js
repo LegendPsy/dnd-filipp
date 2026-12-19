@@ -15,6 +15,8 @@ import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
 import { condsText } from '../core/when.js';
+import { spendable, spendName } from '../core/spend.js';
+import { GIFTS } from '../format/dict.js';
 const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack' });
 export function rollQuery(cmd, sheet) {
     var _a, _b;
@@ -98,6 +100,28 @@ export function boostModel(rules, spec) {
             osrc: a.src,
         });
     }
+    for (const { a, rec } of spendable(rules, hero.state)) {
+        if (onKeys.has('spend:' + a.id))
+            continue;
+        const cmd = { t: 'eff.spend', id: a.id };
+        const r = play(jj, cmd, rules, {});
+        if (r.no)
+            continue;
+        const i1 = rollInfo(derive(r.journal.hero, rules), q);
+        if (sig(i1) === s0)
+            continue;
+        const n = spendName(a, rec, rules);
+        items.push({
+            key: 'spend:' + a.id,
+            n,
+            what: whatOf(info, i1),
+            ...(rec.eff.once ? { cost: [n] } : {}),
+            text: [a.by ? `Наложил: ${a.by}.` : '', giftOrSpellText(rules, a)].filter(Boolean).join('\n'),
+            pre: [cmd],
+            dir: Math.sign(i1.adv - info.adv),
+            spend: true,
+        });
+    }
     const asks = [];
     const onKeysAll = new Set(spec.on.map((x) => x.key));
     const groups = new Map();
@@ -154,6 +178,12 @@ export function boostModel(rules, spec) {
         afterInfo.push({ n: a.n, cost: c.join(', '), src: view === null || view === void 0 ? void 0 : view.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (((_g = (_f = (_e = (_d = rules.acts) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, a.id)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.note) || '') });
         return c.length ? `${a.n} (${c.join(', ')})` : a.n;
     });
+    for (const it of items) {
+        if (!it.spend || it.dir)
+            continue;
+        after.push(it.n);
+        afterInfo.push({ n: it.n, cost: (it.cost || []).join(', '), text: `${it.text}\nМожно добавить и после броска, пока мастер не объявил итог: кнопка будет под броском.` });
+    }
     if (inspAny && ((_s = sh.insp) !== null && _s !== void 0 ? _s : 0) > 0) {
         after.push('Вдохновение, переброс (вдохновение)');
         afterInfo.push({ n: 'Вдохновение, переброс', cost: 'вдохновение', text: ruleTips.insp.f });
@@ -170,6 +200,16 @@ export function boostModel(rules, spec) {
     const armedDir = (id) => (info.why.adv.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? 1 : info.why.dis.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? -1 : 0);
     const armedL = armedOwn.map((a) => { var _a, _b, _c, _d; return ({ id: a.id, n: ((_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || a.id, dir: armedDir(a.id) }); }).filter((a) => a.dir);
     return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(after)], afterInfo: info2, rules, sheet: sh };
+}
+function giftOrSpellText(rules, a) {
+    var _a, _b, _c, _d, _e, _f;
+    const g = a.gift ? (GIFTS)[a.gift] : undefined;
+    if (g)
+        return g.note.charAt(0).toUpperCase() + g.note.slice(1) + '.';
+    const sp = (_b = (_a = rules.spells) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.spell || a.id);
+    if (sp === null || sp === void 0 ? void 0 : sp.note)
+        return sp.note.charAt(0).toUpperCase() + sp.note.slice(1) + '.';
+    return ((_f = (_e = (_d = (_c = rules.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, a.id)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.note) || '';
 }
 const ECON = ({ action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' });
 export function costOf(def, sh, sh2, h, h2, own) {
@@ -419,7 +459,7 @@ export function drawBoost(zone, m, act) {
             if (r)
                 no.textContent = r;
         });
-        go.textContent = on ? 'Отменить' : 'Применить';
+        go.textContent = on ? 'Отменить' : it.spend ? 'Добавить' : 'Применить';
         row.append(back, go);
         zone.append(head, body, no, row);
     }

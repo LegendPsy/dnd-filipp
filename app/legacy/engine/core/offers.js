@@ -10,6 +10,7 @@ import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
 import { diceText } from './derive.js';
 import { toDice } from '../format/formula.js';
+import { spendable, spendMods, spendName, effSpend } from './spend.js';
 export function attackRow(sh, st, id) {
     if (!id)
         return null;
@@ -140,6 +141,18 @@ export function offers(hero, ev, rulesIn) {
         }
         const optsOut = Object.keys(opts).length ? { opts } : {};
         o.cmd = ev.t === 'my-hit' || ev.t === 'miss' ? { act: view.id, ...optsOut } : { t: 'use', act: view.id, ...optsOut };
+        list.push(o);
+    }
+    const spendRolls = ev.roll !== undefined ? [(hero.log || []).find((x) => x.id === ev.roll)].filter(Boolean) : ev.t === 'my-dmg' ? rolled : [];
+    for (const { a, rec } of spendRolls.length ? spendable(rules, base.st) : []) {
+        const e = spendRolls.find((x) => spendMods(rec.eff, x, sh).length);
+        if (!e)
+            continue;
+        const mods = spendMods(rec.eff, e, sh);
+        const n = spendName(a, rec, rules);
+        const o = { id: a.id, kind: 'spend', n, cost: 'free', can: true, roll: mods.map((m) => String(m.v)).join(' + '), note: rec.eff.once ? 'прибавится к этому броску, эффект уйдёт' : 'прибавится к этому броску' };
+        o.cmd = { t: 'eff.spend', id: a.id, roll: e.id };
+        judge(o, dry((c) => effSpend(c, o.cmd)));
         list.push(o);
     }
     const spellSeen = new Set();

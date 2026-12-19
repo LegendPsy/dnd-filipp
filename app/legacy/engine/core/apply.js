@@ -7,6 +7,7 @@ import { rollDie } from './dice.js';
 import { Ctx, Refuse, d20Total } from './ctx.js';
 import { goFor } from './go.js';
 import * as life from './life.js';
+import * as spend from './spend.js';
 import * as time from './time.js';
 import * as act from './actions.js';
 import * as things from './things.js';
@@ -204,6 +205,7 @@ const RUN = {
     'onme.pin': things.onMePin,
     'fight.pick': things.fightPick,
     'eff.add': life.effAdd,
+    'eff.spend': spend.effSpend,
     'money.add': things.moneyAdd,
     'book.copy': things.bookCopy,
     'form.enter': act.formEnter,

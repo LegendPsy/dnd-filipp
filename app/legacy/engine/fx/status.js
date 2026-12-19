@@ -31,6 +31,7 @@ export const ANSWER = {
     'conc.break': { how: 'number', later: true },
     'act.on': { how: 'number', later: true },
     'act.off': { how: 'number' },
+    'act.go': { how: 'number' },
     'cond.on': { how: 'number', later: true },
     'cond.off': { how: 'number' },
     exh: { how: 'number', later: true },

@@ -300,6 +300,8 @@ export class Ctx {
     }
     const gone = (st.act || []).filter((/** @type {any} */ a) => {
       const rec = actRec(this.rules, a);
+      // кость «потрачу сам», которую на этот бросок не тратили, ждёт дальше (core/spend.js)
+      if (rec?.eff?.spend && !a.go) return false;
       if (a.left !== 'roll' && !rec?.eff?.once) return false;
       if (!info) return a.left === 'roll';
       if (failed && rec?.eff?.once) return false;
@@ -308,6 +310,15 @@ export class Ctx {
       if (!mods.length) return a.left === 'roll';
       return mods.some((/** @type {any} */ m) => typeof m.k === 'string' && keys.has(m.k));
     });
+    // повторяемая кость «потрачу сам» (Ободряющая связь: раз в ход) после броска снова ждёт нажатия
+    if (info && (st.act || []).some((/** @type {any} */ a) => a.go)) {
+      st.act = st.act.map((/** @type {any} */ a) => {
+        if (!a.go || actRec(this.rules, a)?.eff?.once) return a;
+        const { go, ...rest } = a;
+        return rest;
+      });
+      this.dirty();
+    }
     if (!gone.length) return;
     for (const a of gone) {
       if (a.conc && st.conc?.id === a.id) breakConc(this, 'used');

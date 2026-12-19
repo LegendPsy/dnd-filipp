@@ -159,11 +159,18 @@ test('Аура отваги — иммунитет к испугу; Оглуша
   assert.equal(no(hero(), { t: 'eff.add', gift: 'portent' }).code, 'info');
 });
 
-test('Острые слова к8: кость вычитается из следующей атаки и гаснет', () => {
+test('Острые слова к8: бард вычитает кость, когда решит (обычно после броска), потом гаснет', () => {
   const h = ok(hero(), { t: 'eff.add', gift: 'cutting-words', die: 8 }).hero;
   const a = h.state.act.find((/** @type {any} */ x) => x.id === 'o-cutting-words');
   assert.equal(a.n, 'Острые слова (−к8)');
   const r = apply(h, { t: 'cast', spell: 'fire-bolt' }, rules);
   assert.equal(r.no, undefined);
-  assert.ok(!(r.hero.state.act || []).some((/** @type {any} */ x) => x.id === 'o-cutting-words'), 'после атаки погасло');
+  assert.ok((r.hero.state.act || []).some((/** @type {any} */ x) => x.id === 'o-cutting-words'), 'сама на атаку не встала');
+  const atk = r.hero.log.find((/** @type {any} */ x) => x.kind === 'attack');
+  const s = apply(r.hero, { t: 'eff.spend', id: 'o-cutting-words', roll: atk.id }, rules);
+  assert.equal(s.no, undefined);
+  const e = s.hero.log.find((/** @type {any} */ x) => x.id === atk.id);
+  assert.equal(e.plus.at(-1).neg, true, 'кость вычтена');
+  assert.ok(e.total < atk.total);
+  assert.ok(!(s.hero.state.act || []).some((/** @type {any} */ x) => x.id === 'o-cutting-words'), 'после траты погасло');
 });

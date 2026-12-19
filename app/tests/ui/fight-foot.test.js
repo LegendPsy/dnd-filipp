@@ -51,7 +51,7 @@ for (const ph of PHONES) {
   });
 }
 
-test('«На меня наложили»: Вдохновение барда к8 — кость прибавится к следующему броску', async () => {
+test('«На меня наложили»: Вдохновение барда к8 — кость ждёт, игрок потратит её сам', async () => {
   const ph = PHONES[1];
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
   const page = await ctx.newPage();
