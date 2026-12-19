@@ -966,3 +966,6 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .sheet .ft-cls .ft-card.ft-cl .ft-card-n { flex-wrap: nowrap; }
 .sheet .ft-cls .ft-card.ft-cl .ft-card-nm { flex: 1 1 auto; overflow-wrap: normal; }
 .ft-cls.is-tight { padding-top: 2px; padding-bottom: 4px; }
+/* название не влезло рядом с запасом (wholeWords, is-wrap): камешки строкой под названием, название на всю ширину */
+.sheet .ft-cls .ft-card.ft-cl.is-wrap .ft-card-n { flex-wrap: wrap; }
+.sheet .ft-cls .ft-card.ft-cl.is-wrap .ft-card-nm { flex: 0 0 100%; }

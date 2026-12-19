@@ -4474,9 +4474,12 @@ export function fitHints(grid) {
 function wholeWords(grid) {
   for (const nm of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-nm'))) {
     nm.style.removeProperty('font-size');
-    nm.closest('.ft-card')?.classList.remove('is-snug', 'is-break');
+    nm.closest('.ft-card')?.classList.remove('is-snug', 'is-break', 'is-wrap');
     const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 0.5;
     if (!cut()) continue;
+    // плитка умения со своим запасом: не влезло рядом с камешками — камешки уходят строкой под название
+    const cl = nm.closest('.ft-cl');
+    if (cl && cl.querySelector('.ft-card-n > :not(.ft-card-nm)')) { cl.classList.add('is-wrap'); if (!cut()) continue; }
     let size = parseFloat(getComputedStyle(nm).fontSize) || 14;
     while (cut() && size - 0.5 >= 12) { size -= 0.5; nm.style.fontSize = `${size}px`; }
     // и на 12 не влезло («Ячейка в единицы чародейства» на узком телефоне): у плитки поля по бокам уже, имени — третья строка
