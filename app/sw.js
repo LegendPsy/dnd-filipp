@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '2089c475faa3';
+const VERSION = '99a5c0d5f262';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -93,11 +93,11 @@ const FILES = {
  "engine/fx/status.js": "7cfc421c0f238c5e",
  "engine/shell/boot.js": "2c93c2760839ac9b",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "4e75ee3fdac66aa2",
+ "engine/shell/loadmap.js": "7dd54b559e762a7e",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "db271db1bffd6d00",
+ "engine/shell/version.js": "e539d6c5c3ea8852",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -143,7 +143,7 @@ const FILES = {
  "engine/ui/swipe.js": "51ad05a0482ee9f5",
  "engine/ui/tab-order.js": "bdd5f49f5aeadb7b",
  "engine/ui/tabs/ac.js": "ad49c1bedd798d95",
- "engine/ui/tabs/bag.js": "91e04fb102da2926",
+ "engine/ui/tabs/bag.js": "24c9e91e7eb10b37",
  "engine/ui/tabs/character.js": "065338c153a458b5",
  "engine/ui/tabs/charges.js": "8221fba941ccbd3b",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
@@ -158,7 +158,7 @@ const FILES = {
  "engine/ui/tray-boost.js": "c5ff32f386c86aae",
  "engine/ui/tray.js": "f2907a284d5ad8a4",
  "engine/ui/who-edit.js": "c4c0109fb5e0913b",
- "engine/ui/windows.css": "1d9036729dddb781",
+ "engine/ui/windows.css": "42562e72cf7e00e9",
  "engine/ui/words.js": "021f69a23893f9af",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -602,7 +602,7 @@ const FILES = {
  "skins/fonts/literata.css": "87b3f6faeff2ed2d",
  "skins/fonts/lora-cyrillic.woff2": "c57d9ca3bd42e6bc",
  "skins/fonts/lora-latin.woff2": "ddb8c66035104e23",
- "skins/glass/skin.css": "a0b4c089ae932a75",
+ "skins/glass/skin.css": "361866a601da7a55",
  "stand/create/index.html": "dafd02aa1b05c17c",
  "stand/create/main.js": "9ed93d280cc03508",
  "stand/index.html": "17b868263f4c8c1f",
@@ -614,7 +614,7 @@ const FILES = {
  "stand/sheet/fixture.js": "b574955c3ea0dc8c",
  "stand/sheet/index.html": "234805ac288197b7",
  "stand/sheet/kin.js": "9d39a88f67a47b9e",
- "stand/sheet/main.js": "7f5789cae2e0bdf4",
+ "stand/sheet/main.js": "07ba66cd6fcadecf",
  "stand/sheet/party-fake.js": "c8ce205912bc2f58",
  "stand/sheet/wizard.js": "7abc865667798b36",
  "stand/stand.css": "b538a3d3e1571006",
