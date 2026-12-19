@@ -473,7 +473,7 @@ export function walkHero(hero, rules, r) {
                 if (!(rec === null || rec === void 0 ? void 0 : rec.id) || rec.school !== undefined || rec.cr !== undefined)
                     continue;
                 const isFeat = rules.feats.get(rec.id) === rec;
-                owned.push({ f: rec, kind: isFeat ? 'feat' : 'option', id: rec.id, cls: isFeat ? undefined : at.cls, k0: at.k, ch: d.id });
+                owned.push({ f: rec, kind: isFeat ? 'feat' : 'option', id: rec.id, cls: isFeat ? undefined : at.cls, k0: at.k, ch: d.id, ...(at.cls ? { by: at.cls } : {}) });
                 for (const c of rec.choose || []) {
                     const n = dueCount(c, at.k, at.k, true, at.cls);
                     if (n > 0)
