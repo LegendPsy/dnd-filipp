@@ -12,6 +12,7 @@
 import { createTray3d } from '../body/dice/box3d.js';
 import { drawBoost, drawBoostDone } from './tray-boost.js';
 import { rollMeaning } from './roll-meaning.js';
+import { DAMAGE } from '../format/dict.js';
 
 const KIND = /** @type {Record<string, string>} */ ({
   attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
@@ -337,19 +338,23 @@ export function mountTray(app, opts = {}) {
     });
     const W = cv.clientWidth;
     const H = cv.clientHeight;
+    // несколько бросков урона (оружие и кара, Скрытая атака): под ними общий итог — его и называть мастеру
+    const many = rolls.length > 1 && rolls.every((e) => e.kind === 'dmg');
     const rows = rolls.map((e, i) => {
       const row = document.createElement('div');
       row.className = 'tray-sum-r';
       const top = document.createElement('div');
       top.className = 'tray-sum-t';
-      const name = KIND[e.kind] || '';
+      // несколько строк урона — подписаны видом урона («Рубящий 8», «Излучение 15»)
+      const kindW = many && e.tags?.[0] ? String(/** @type {any} */ (DAMAGE)[e.tags[0]] || '') : '';
+      const name = kindW || KIND[e.kind] || '';
       if (name && rolls.length > 1) top.append(Object.assign(document.createElement('span'), { className: 'tray-sum-n', textContent: name }));
       top.append(Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(e.total) }));
       if (e.id) row.dataset.ids = e.id;
       row.append(top);
       // что значит число — сразу под ним (одинаковое у нескольких строк урона — только у последней)
       const m = rollMeaning(e, evs);
-      if (m && !(rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m))) row.append(Object.assign(document.createElement('span'), { className: 'tray-sum-m', textContent: m }));
+      if (m && !many && !(rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m))) row.append(Object.assign(document.createElement('span'), { className: 'tray-sum-m', textContent: m }));
       row.append(Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
       sum.append(row);
       // место под кубики: шаг чуть больше кубика, чтобы лёгшие не касались
@@ -357,6 +362,18 @@ export function mountTray(app, opts = {}) {
       const rs = Math.max(8, ...groups[i].map((/** @type {any} */ d) => t3.restR(d) * (d.shape.rCol || 1)));
       return { row, g: groups[i], step: rs * 2.05 + 6, per: 1, lines: 1 };
     });
+    if (many) {
+      const all = document.createElement('div');
+      all.className = 'tray-sum-all';
+      const t = document.createElement('div');
+      t.className = 'tray-sum-t';
+      t.append(Object.assign(document.createElement('span'), { className: 'tray-sum-n', textContent: 'Всего' }),
+        Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(rolls.reduce((a, e) => a + e.total, 0)) }));
+      all.append(t);
+      const m = rollMeaning(rolls[rolls.length - 1], evs);
+      if (m) all.append(Object.assign(document.createElement('span'), { className: 'tray-sum-m', textContent: m }));
+      sum.append(all);
+    }
     sum.classList.add('is-shown');
     // ширина колонки кубиков — по самой широкой строке, но не больше половины лотка
     const pad = 22;
@@ -376,7 +393,8 @@ export function mountTray(app, opts = {}) {
     const spots = [];
     // столбец итогов серединой на 36% высоты лотка: ниже верха, но не в центре (Алексей 2026-12-13:
     // «слишком высоко… пониже, но не прям в центре»); верхний кубик не залезает на борт, нижний не уходит к подсказке
-    const tall = rows.reduce((a, r) => a + Math.max(r.lines * r.step, r.row.offsetHeight) + 6, -6);
+    const allEl = /** @type {HTMLElement|null} */ (sum.querySelector('.tray-sum-all'));
+    const tall = rows.reduce((a, r) => a + Math.max(r.lines * r.step, r.row.offsetHeight) + 6, -6) + (allEl ? allEl.offsetHeight + 10 : 0);
     const top = Math.max(34, inn.y0 + 10);
     let y = Math.max(top, Math.min(H * 0.36 - tall / 2, H - 110 - tall));
     for (const r of rows) {
@@ -394,6 +412,11 @@ export function mountTray(app, opts = {}) {
         if (sy + r.step / 2 < H - 90) spots.push({ die: d, sx: x0 + (n % r.per) * r.step + r.step / 2, sy });
       });
       y += h + 6;
+    }
+    if (allEl) {
+      allEl.style.left = `${left + diceW + gap}px`;
+      allEl.style.maxWidth = `${Math.max(120, inn.x1 - 8 - (left + diceW + gap))}px`;
+      allEl.style.top = `${y + 4}px`;
     }
     // история бросков: маленькая кнопка под окном (идея 3), поверх раскладки, чтобы лоток не сдвигался;
     // окно закрывается, открывается шторка

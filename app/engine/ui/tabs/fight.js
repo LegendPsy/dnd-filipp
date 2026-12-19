@@ -2590,24 +2590,37 @@ function dmgStep(ctx, flow, a, base, crit, quick) {
   const go = btn('go', () => {
     const add = o.list.filter((x) => chosen.has(x.id)).map((x) => x.cmd);
     const cmd = { t: 'attack', ...base, mode: crit ? 'crit' : 'dmg', ...(foe ? { foe } : {}), ...(add.length ? { add } : {}), ...(savage ? { savage: true } : {}) };
+    const shown = (/** @type {any} */ r) => {
+      dmgResult(ctx, flow, r);
+      afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
+      if (!base.opp && !base.ready) twfNext(ctx, flow, a);
+    };
     const send = (/** @type {any} */ c) => {
-      const r = ctx.play(c);
+      // в лотке к урону добавили кару или Скрытую атаку, пока кубики в руке: урон брошен заново
+      const r = ctx.play(c, (/** @type {any} */ r2) => {
+        ctx.redraw();
+        // «Отменить бросок» в лотке: урона не было — снова выбор в шторке
+        if (r2.cancelled) { dmgStep(ctx, flow, a, base, crit); return; }
+        shown(r2);
+      });
       if (r.no) {
         if (r.no.need) { askNeed(ctx, out, r.no, c, send); return; }
         noLine(ctx, out, r.no, () => dmgStep(ctx, flow, a, base, crit));
         return;
       }
       ctx.redraw();
-      dmgResult(ctx, flow, r);
-      afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
-      if (!base.opp && !base.ready) twfNext(ctx, flow, a);
+      shown(r);
     };
     send(cmd);
   });
   go.textContent = crit ? 'Бросить урон крита' : 'Бросить урон';
   flow.append(go, out);
   reveal(flow);
-  if (quick && !a.savage && !o.list.some((x) => x.can && !x.auto)) go.click();
+  // «Попал» в лотке: урон сразу в тот же лоток, добавки (кары, Скрытая атака, Дикий атакующий) выбираются там же,
+  // пока кубики в руке (Алексей 2026-12-19: «чтобы не было промежуточного момента, что лоток закрывается и открывается»).
+  // Без лотка (проверки экранов) — как раньше: есть что выбрать — выбор в шторке
+  const tray = !(/** @type {any} */ (globalThis).APP_TRAY_OFF);
+  if (quick && (tray || (!a.savage && !o.list.some((x) => x.can && !x.auto)))) go.click();
 }
 
 /**

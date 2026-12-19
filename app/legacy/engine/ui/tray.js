@@ -3,6 +3,7 @@
 import { createTray3d } from '../body/dice/box3d.js';
 import { drawBoost, drawBoostDone } from './tray-boost.js';
 import { rollMeaning } from './roll-meaning.js';
+import { DAMAGE } from '../format/dict.js';
 const KIND = ({
     attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
     init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
@@ -279,12 +280,15 @@ export function mountTray(app, opts = {}) {
         });
         const W = cv.clientWidth;
         const H = cv.clientHeight;
+        const many = rolls.length > 1 && rolls.every((e) => e.kind === 'dmg');
         const rows = rolls.map((e, i) => {
+            var _a;
             const row = document.createElement('div');
             row.className = 'tray-sum-r';
             const top = document.createElement('div');
             top.className = 'tray-sum-t';
-            const name = KIND[e.kind] || '';
+            const kindW = many && ((_a = e.tags) === null || _a === void 0 ? void 0 : _a[0]) ? String((DAMAGE)[e.tags[0]] || '') : '';
+            const name = kindW || KIND[e.kind] || '';
             if (name && rolls.length > 1)
                 top.append(Object.assign(document.createElement('span'), { className: 'tray-sum-n', textContent: name }));
             top.append(Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(e.total) }));
@@ -292,13 +296,25 @@ export function mountTray(app, opts = {}) {
                 row.dataset.ids = e.id;
             row.append(top);
             const m = rollMeaning(e, evs);
-            if (m && !(rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m)))
+            if (m && !many && !(rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m)))
                 row.append(Object.assign(document.createElement('span'), { className: 'tray-sum-m', textContent: m }));
             row.append(Object.assign(document.createElement('small'), { className: 'tray-sum-d', textContent: diceLine(e) }));
             sum.append(row);
             const rs = Math.max(8, ...groups[i].map((d) => t3.restR(d) * (d.shape.rCol || 1)));
             return { row, g: groups[i], step: rs * 2.05 + 6, per: 1, lines: 1 };
         });
+        if (many) {
+            const all = document.createElement('div');
+            all.className = 'tray-sum-all';
+            const t = document.createElement('div');
+            t.className = 'tray-sum-t';
+            t.append(Object.assign(document.createElement('span'), { className: 'tray-sum-n', textContent: 'Всего' }), Object.assign(document.createElement('b'), { className: 'tray-sum-v', textContent: String(rolls.reduce((a, e) => a + e.total, 0)) }));
+            all.append(t);
+            const m = rollMeaning(rolls[rolls.length - 1], evs);
+            if (m)
+                all.append(Object.assign(document.createElement('span'), { className: 'tray-sum-m', textContent: m }));
+            sum.append(all);
+        }
         sum.classList.add('is-shown');
         const pad = 22;
         const maxDice = W * 0.5;
@@ -313,7 +329,8 @@ export function mountTray(app, opts = {}) {
         const inn = t3.inner();
         const left = Math.max(pad, inn.x0 + 6, (W - diceW - gap - textW) / 2);
         const spots = [];
-        const tall = rows.reduce((a, r) => a + Math.max(r.lines * r.step, r.row.offsetHeight) + 6, -6);
+        const allEl = (sum.querySelector('.tray-sum-all'));
+        const tall = rows.reduce((a, r) => a + Math.max(r.lines * r.step, r.row.offsetHeight) + 6, -6) + (allEl ? allEl.offsetHeight + 10 : 0);
         const top = Math.max(34, inn.y0 + 10);
         let y = Math.max(top, Math.min(H * 0.36 - tall / 2, H - 110 - tall));
         for (const r of rows) {
@@ -329,6 +346,11 @@ export function mountTray(app, opts = {}) {
                     spots.push({ die: d, sx: x0 + (n % r.per) * r.step + r.step / 2, sy });
             });
             y += h + 6;
+        }
+        if (allEl) {
+            allEl.style.left = `${left + diceW + gap}px`;
+            allEl.style.maxWidth = `${Math.max(120, inn.x1 - 8 - (left + diceW + gap))}px`;
+            allEl.style.top = `${y + 4}px`;
         }
         (_a = box.querySelector('.tray-hist')) === null || _a === void 0 ? void 0 : _a.remove();
         if (opts.history) {
