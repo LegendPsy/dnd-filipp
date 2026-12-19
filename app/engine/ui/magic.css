@@ -58,6 +58,8 @@
 .mg-pool-h b, .mg-item-h b { font: var(--w-title) 15.5px/1.15 var(--f-title); color: var(--c-ink); }
 .mg-q { font-family: var(--f-text); font-weight: 600; color: var(--c-accent); white-space: nowrap; }
 .mg-item-h { appearance: none; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
+/* запас без кнопок: шапка открывает описание (что это и как им пользоваться) */
+.mg-pool-h.is-read { appearance: none; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 /* «Предметы» плиткой в две колонки (Алексей 2026-12-19: «занимают огромное пространство»): вещь с одной кнопкой —
    одна плитка «имя · штук», нажатие сразу открывает действие; вещь с несколькими кнопками — во всю ширину */
 .mg-items .mg-item-many { grid-column: 1 / -1; }
