@@ -48,7 +48,7 @@ test('волшебник 20: Огненный шар и Туманный шаг 
   await openSpell(page, 'fireball');
   await page.locator('.drawer .tk-cast .slot-pick').waitFor();
   const fb = await tiles(page);
-  assert.ok(fb.some((t) => /^Бесплатно · Фирменное заклинание/.test(t)), fb.join(' | '));
+  assert.ok(fb.some((t) => /^Своим запасом · Фирменное заклинание/.test(t)), fb.join(' | '));
   assert.ok(fb.includes('Посох силы'), fb.join(' | '));
   assert.ok(await page.locator('.drawer .tk-cast .slot-tile[data-lvl="3"]').count() === 1);
   await page.locator('.drawer .tk-cast').scrollIntoViewIfNeeded();
@@ -71,9 +71,24 @@ test('волшебник 20: Огненный шар и Туманный шаг 
   await page.locator('.drawer .tk-cast .slot-pick').waitFor();
   const ms = await tiles(page);
   assert.ok(ms.some((t) => /^Без ячейки · Мастерство заклинателя/.test(t)), ms.join(' | '));
-  assert.ok(ms.some((t) => /^Бесплатно · /.test(t)), ms.join(' | '));
+  // Алексей 2026-12-19: слова «Бесплатно» нет, сказано точно, что не тратится ячейка заклинаний; круг без усиления
+  const full = await page.locator('.drawer .tk-cast .way-tile').allTextContents();
+  assert.ok(full.some((t) => /^Своим запасом · Затронутый феями.*Ячейка заклинаний не тратится, тратится раз в день от черты/.test(t)), full.join(' | '));
+  assert.ok(full.some((t) => /только II кругом: усилить нельзя/.test(t)), full.join(' | '));
+  assert.ok(!full.some((t) => /Бесплатно|своим кругом/.test(t)), full.join(' | '));
   await page.locator('.drawer .tk-cast').scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(OUT_DIR, 'cast-ways-misty.png') });
+  // «Затронутый феями» тоже нажимается
+  assert.equal(await page.locator('.drawer .tk-cast .way-tile [data-desc]', { hasText: 'Затронутый феями' }).count(), 1);
+  // нажатие на «Мастерство заклинателя» внутри плитки открывает описание умения, заклинание не накладывается
+  const mastery = page.locator('.drawer .tk-cast .way-tile [data-desc]', { hasText: 'Мастерство заклинателя' });
+  assert.equal(await mastery.count(), 1);
+  await mastery.click();
+  await page.waitForTimeout(400);
+  const top = String(await page.locator('.drawer').last().textContent());
+  assert.match(top, /Мастерство заклинателя/, top.slice(0, 300));
+  assert.doesNotMatch(top, /У вашего героя: чем наложить/, top.slice(0, 300));
+  await page.screenshot({ path: join(OUT_DIR, 'cast-ways-mastery-desc.png') });
   assert.deepEqual(errors, []);
   await ctx.close();
 });

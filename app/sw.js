@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '59a404706c69';
+const VERSION = 'aef6214c41e1';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -94,11 +94,11 @@ const FILES = {
  "engine/fx/status.js": "d1bc484510647f0e",
  "engine/shell/boot.js": "2c93c2760839ac9b",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "9334393fecff187c",
+ "engine/shell/loadmap.js": "ce50d2b6ee402a45",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "aa4d238d953ba49d",
+ "engine/shell/version.js": "c7d6b67e3f9ec30b",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -149,7 +149,7 @@ const FILES = {
  "engine/ui/tabs/character.js": "ac21dbc6a5cee86a",
  "engine/ui/tabs/charges.js": "8761e5f5484d10a7",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
- "engine/ui/tabs/fight.js": "a9e4bfccd1b0baec",
+ "engine/ui/tabs/fight.js": "411a952bba70944a",
  "engine/ui/tabs/gear.js": "1f48d9b8d654ab7d",
  "engine/ui/tabs/help.js": "851a7012dbe85604",
  "engine/ui/tabs/parts.js": "077ae2d285b0037e",
