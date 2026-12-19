@@ -291,3 +291,24 @@ test('умения и магия в облике зверя: заклинани�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('умения и магия: пустых карточек запаса нет — «Внушение»/«Послание» вещей не висят без кнопок, пустой запас открывает описание', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?hero=art20&tab=fight');
+  await waitReady(page);
+  await openMagic(page, PHONES[0].options.viewport?.width || 360);
+  const pools = await page.$$eval('.mg-pool', (ps) => ps.map((p) => ({ n: p.querySelector('.mg-pool-h b')?.textContent, acts: p.querySelectorAll('.mg-chip').length, read: !!p.querySelector('.mg-pool-h.is-read') })));
+  for (const n of ['Внушение', 'Послание']) assert.ok(!pools.some((p) => p.n === n), `карточки «${n}» без кнопок нет`);
+  // любая карточка запаса либо с кнопками, либо сама открывает описание
+  for (const p of pools) assert.ok(p.acts || p.read, `«${p.n}»: есть кнопки или описание`);
+  const store = page.locator('.mg-pool-h.is-read', { hasText: 'Хранящий заклинания предмет' });
+  // заклинание в хранилище не выбрано — кнопки нет, шапка открывает описание
+  assert.equal(await store.count(), 1);
+  await showMagic(store);
+  await store.click();
+  await page.locator('.drawer-layer.is-open .drawer', { hasText: 'Хранящий заклинания предмет' }).first().waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
