@@ -38,6 +38,7 @@ import { evaluate } from '../../format/formula.js';
 import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
+import { actsOf } from '../drawer.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -2402,12 +2403,15 @@ function atkSheet(ctx, a, mode = {}) {
   ctx.drawer.push({
     title: name, sub,
     body: (box) => {
+      // как бить и кнопки броска — сверху под названием (полоса действий шторки), описание листается под ними
+      const top = actsOf(box);
       const draw = () => {
         box.replaceChildren();
+        top.replaceChildren();
         if (a.kind === 'weapon' && a.away) return awayPart(ctx, box, a, mode);
         const thr = how === 'throw';
         const x = thr ? { ...a, ...a.throw, range: 'ranged', extra: a.throw.extra } : a;
-        if (canThrow) box.append(howRow(a, how, (k) => { how = k; (ctx.ui.how = ctx.ui.how || {})[a.uid] = k; draw(); }));
+        if (canThrow) top.append(howRow(a, how, (k) => { how = k; (ctx.ui.how = ctx.ui.how || {})[a.uid] = k; draw(); }));
         const facts = el('dl', 'tk-facts');
         /** @param {string} k @param {string} v */
         const fact = (k, v) => { if (v) facts.append(el('dt', '', k), el('dd', '', v)); };
@@ -2445,7 +2449,7 @@ function atkSheet(ctx, a, mode = {}) {
         }
         if (a.twfNo && !mode.off) box.append(el('p', 'drawer-foot', a.twfNo));
         const flow = el('div', 'ft-flow');
-        box.append(flow);
+        top.append(flow);
         if (twfWait(ctx, a) && !mode.opp && !mode.ready) {
           const out = el('p', 'ft-note');
           noLine(ctx, out, { n: 'Второй рукой бьют бонусным действием после атаки основной рукой.', go: 'attack' }, () => {});
@@ -2454,7 +2458,7 @@ function atkSheet(ctx, a, mode = {}) {
         }
         const lack = a.kind === 'spell' && !mode.held ? spellLack(ctx, rec, sp) : null;
         // что сделать — сразу под шапкой, не под длинным описанием
-        if (lack) { const out = el('p', 'ft-note ft-lack'); noLine(ctx, out, lack, () => {}); box.prepend(out); return; }
+        if (lack) { const out = el('p', 'ft-note ft-lack'); noLine(ctx, out, lack, () => {}); top.prepend(out); return; }
         if (a.kind !== 'spell') {
           return hitStep(ctx, flow, x, { with: a.uid || a.with, ...(thr ? { throw: true } : {}), ...(mode.off ? { off: true } : {}), ...(mode.opp ? { opp: true } : {}), ...(mode.ready ? { ready: true } : {}) });
         }
@@ -3675,7 +3679,7 @@ export function spellSheet(ctx, x, mode = {}) {
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
       if (t?.up) sayMarked(box, t.up);
       const flow = el('div', 'ft-flow');
-      box.append(flow);
+      actsOf(box).append(flow); // чем наложить — сверху, под названием (полоса действий шторки)
       const fl = rec.eff?.foe ? foeLine(ctx) : '';
       if (fl) flow.append(el('p', 'drawer-foot', fl));
       castButtons(ctx, flow, rec, sp, (r, cmd) => {
@@ -3714,8 +3718,10 @@ export function actSheet(ctx, a, note, done) {
       if (t?.up) sayMarked(box, t.up);
       const sv = saveWords(ctx, a, done);
       if (sv) box.append(el('p', 'drawer-foot act-save', sv));
+      // кнопки и то, что они ответили, — сверху под названием (полоса действий шторки), текст листается под ними
+      const top = actsOf(box);
       // атака оплачена: дальше — выбрать, чем бить; вторая кнопка «Использовать» тут только запутает
-      if (done && actAfter(ctx, box, a, done)) return;
+      if (done && actAfter(ctx, top, a, done)) return;
       const out = el('div', 'ft-note');
       let swapOk = false;
       /** @param {any} c @param {(r: any) => void} [then] */
@@ -3736,17 +3742,17 @@ export function actSheet(ctx, a, note, done) {
       if (next) {
         const b = btn('go', () => actSheet(ctx, next));
         b.textContent = `${actN(next)}: наложить (заряд уже потрачен)`;
-        box.append(b);
+        top.append(b);
         return;
       }
       // СРАБАТЫВАЕТ САМО (Алексей 2026-12-19): кнопки нет, только пометка, когда это случится
       if (def.cost === 'auto' || a.cost === 'auto') {
         const p = el('p', 'drawer-foot auto-note');
         p.append(autoMark(), ' ', autoWords(ctx, a));
-        box.append(p);
+        top.append(p);
         return;
       }
-      if (def.check) { actChecks(ctx, box, a, def.check, send, out); return; }
+      if (def.check) { actChecks(ctx, top, a, def.check, send, out); return; }
       // меняет само заклинание (метамагия, Перегрузка): кнопка здесь ничего бы не изменила — выбирается на заклинании
       if (def.alter && (a.id.startsWith('mm-') || /** @type {string[]} */ ([]).concat(def.when || []).includes('cast'))) {
         box.append(el('p', 'drawer-foot act-with', 'Отмечается на самом заклинании: откройте заклинание и включите это умение над кнопками «Наложить». Цена спишется вместе с заклинанием.'));
@@ -3760,15 +3766,15 @@ export function actSheet(ctx, a, note, done) {
         const c = costs[0];
         const tail = costs.slice(1).map((x) => ` · и ещё ${x.n} из «${x.r.n || 'запаса'}»`).join('');
         const tile = useTile(resPipsEl(c.id, c.r), label,
-          c.r.left ? `Это запас «${c.r.n || actN(a)}»: осталось ${c.r.left} из ${c.r.max}. Нажмёте — потратится ${c.n}${tail}. ${backWords(c.r)}` : `Запас «${c.r.n || actN(a)}» потрачен. ${backWords(c.r)}`,
+          c.r.left ? `Запас «${c.r.n || actN(a)}»: осталось ${c.r.left} из ${c.r.max}, уйдёт ${c.n}${tail}. ${backWords(c.r)}` : `Запас «${c.r.n || actN(a)}» потрачен. ${backWords(c.r)}`,
           () => send({ t: 'use', act: a.id }));
         // потраченный запас не гасим: нажатие покажет, что сделать (вернуть отдыхом)
-        box.append(tile, out);
+        top.append(tile, out);
         return;
       }
       const go = btn('go', () => send({ t: 'use', act: a.id }));
       go.textContent = label;
-      box.append(go, out);
+      top.append(go, out);
     },
   });
 }
@@ -3989,7 +3995,7 @@ function itemSpellSheet(ctx, a, note) {
       const t = spellTexts[rec.id];
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
       const out = el('div', 'ft-note');
-      box.append(out);
+      actsOf(box).append(out);
       castFlow(ctx, a, out, (r) => {
         ctx.redraw();
         itemSpellSheet(ctx, a, castWords(ctx, a, r));
