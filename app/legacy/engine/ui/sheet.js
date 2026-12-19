@@ -260,6 +260,9 @@ export function mountSheet(root, opts) {
             jj = rr.journal;
         }
         const cmd2 = { ...spec.cmd, ...Object.assign({}, ...on.map((x) => x.patch || {})) };
+        const adds = [...(spec.cmd.add || []), ...on.flatMap((x) => { var _a; return ((_a = x.patch) === null || _a === void 0 ? void 0 : _a.add) || []; })];
+        if (adds.length)
+            cmd2.add = adds;
         const yes = yesOf(on, spec.cmd);
         if (yes.length)
             cmd2.yes = yes;

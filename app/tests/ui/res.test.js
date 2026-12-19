@@ -61,12 +61,13 @@ test('знаки ресурсов: у каждого вида запаса св�
   const act = await page.$eval('.cost-action', (e) => getComputedStyle(e).clipPath);
   assert.match(act, DIAMOND, 'действие — ромб');
   // край кнопки цветом цены (Алексей 2026-12-14): на кнопках знаков не видно, рамка цвета монеты; цвета цены не носит ни один запас
+  // монеты-фильтры правой шторки (Алексей 2026-12-19) — монеты, как на «Бое»: знак на них виден
   const edge = await page.evaluate(() => {
     const vis = (/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return getComputedStyle(e).display !== 'none' && r.width > 0; };
-    const signs = [...document.querySelectorAll('button:not(.ft-gem) .cost:not(.cost-free)')].filter(vis).length;
+    const signs = [...document.querySelectorAll('button:not(.ft-gem):not(.mg-fcoin) .cost:not(.cost-free)')].filter(vis).length;
     /** @type {Record<string, string[]>} */ const border = {};
     for (const k of ['action', 'bonus', 'reaction']) {
-      border[k] = [...new Set([...document.querySelectorAll(`button:not(.ft-gem):has(.cost-${k})`)].map((b) => getComputedStyle(b).borderTopColor))];
+      border[k] = [...new Set([...document.querySelectorAll(`button:not(.ft-gem):not(.mg-fcoin):has(.cost-${k})`)].map((b) => getComputedStyle(b).borderTopColor))];
     }
     /** @type {Record<string, string>} */ const coin = {};
     for (const k of ['action', 'bonus', 'reaction']) { const i = document.createElement('i'); i.className = 'cost cost-' + k; document.body.append(i); coin[k] = getComputedStyle(i).backgroundColor; i.remove(); }

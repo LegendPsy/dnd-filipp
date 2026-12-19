@@ -198,8 +198,14 @@ function saveBlock(save) {
   if (st === 'waiting') save.flush().catch(() => {}).finally(() => { if (line.isConnected) paint(); });
   if (st === 'none') return wrap;
 
-  wrap.append(el('h3', 'set-h', 'Перенос на другой телефон'));
-  say(wrap, 'Откройте эту ссылку на другом телефоне, и герой появится там со всем, что с ним было. Нужен интернет.');
+  // перенос свёрнут: нужен редко, а места в «Настройках» занимает много (решение Алексея 2026-12-19)
+  const fold = document.createElement('details');
+  fold.className = 'set-fold';
+  fold.append(el('summary', 'set-fold-t', 'Перенос на другой телефон'));
+  const body = el('div', 'set-fold-body');
+  fold.append(body);
+  wrap.append(fold);
+  say(body, 'Откройте эту ссылку на другом телефоне, и герой появится там со всем, что с ним было. Нужен интернет.');
   const link = save.link();
   const share = btn('set-btn set-share', async () => {
     const nav = /** @type {any} */ (globalThis.navigator);
@@ -215,15 +221,15 @@ function saveBlock(save) {
   });
   share.textContent = 'Отправить ссылку на героя';
   const url = el('div', 'set-link', link);
-  wrap.append(share, url);
+  body.append(share, url);
 
-  say(wrap, 'Или наберите код героя на главной другого телефона: «Открыть героя по ссылке или коду».');
+  say(body, 'Или наберите код героя на главной другого телефона: «Открыть героя по ссылке или коду».');
   const code = el('div', 'set-code', codeGroups(save.id));
   code.setAttribute('aria-label', 'Код героя');
   const cp = btn('set-btn set-copy', async () => done(cp, await copy(save.id), 'Код скопирован', 'Перепишите код выше'));
   cp.textContent = 'Скопировать код';
-  wrap.append(code, cp);
-  say(wrap, 'Играйте за раз с одного телефона. Если меняли героя на двух сразу, останется тот, где играли, а другой вариант сохранится на сервере, и его можно вернуть.');
+  body.append(code, cp);
+  say(body, 'Играйте за раз с одного телефона. Если меняли героя на двух сразу, останется тот, где играли, а другой вариант сохранится на сервере, и его можно вернуть.');
   return wrap;
 }
 

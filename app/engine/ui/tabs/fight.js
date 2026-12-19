@@ -27,7 +27,7 @@ import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
-import { pinsRow } from '../pins.js';
+import { pinsRow, pinsSheet } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
@@ -83,7 +83,8 @@ export function mountFight(pane, ctx) {
   main.append(topRow(ctx));
   const down = downRow(ctx);
   if (down) { main.append(down); box.classList.add('is-down'); }
-  // любимое (идея 1): только когда что-то закреплено — пустую строку «Закрепить» показывает «Персонаж»
+  // любимое (идея 1): строка «Любимое» живёт только здесь (Алексей 2026-12-19: на «Персонаже» закреплять нечего);
+  // пока ничего не закреплено, строки нет — закрепить можно звёздочкой справа от «Начать бой» (topRow), ряд плиток не теряется
   if ((ctx.hero.prefs?.pins || []).length) main.append(pinsRow(ctx, 'ft-pins'));
   const fr = formRow(ctx);
   if (fr) main.append(fr);
@@ -111,8 +112,17 @@ function topRow(ctx) {
     start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
     // справа то, что действует, или тихая строка «Бой закончен · ↶ вернёт» / «Отменено: …»; нечего сказать — кнопка шире
     const said = now || roundLine(ctx, ts);
-    if (!now && !said.textContent) { start.classList.add('is-wide'); row.append(actsBtn(ctx), start); return row; }
+    // ничего не закреплено: звёздочка «Закрепить любимое» в конце ряда (строки «Любимое» на «Персонаже» больше нет, 2026-12-19)
+    const star = (ctx.hero.prefs?.pins || []).length ? null : btn('ft-pin-add', () => pinsSheet(ctx));
+    if (star) {
+      star.append(el('span', 'ft-pin-add-ic', '☆'));
+      star.setAttribute('aria-label', 'Закрепить любимое');
+      star.title = 'Закрепить любимое';
+      row.classList.add('has-star');
+    }
+    if (!now && !said.textContent) { start.classList.add('is-wide'); row.append(actsBtn(ctx), start); if (star) row.append(star); return row; }
     row.append(actsBtn(ctx), start, said);
+    if (star) row.append(star);
     return row;
   }
   row.append(actsBtn(ctx), turnCoin(ctx, ts, prev), now || roundLine(ctx, ts));
@@ -2591,24 +2601,37 @@ function dmgStep(ctx, flow, a, base, crit, quick) {
   const go = btn('go', () => {
     const add = o.list.filter((x) => chosen.has(x.id)).map((x) => x.cmd);
     const cmd = { t: 'attack', ...base, mode: crit ? 'crit' : 'dmg', ...(foe ? { foe } : {}), ...(add.length ? { add } : {}), ...(savage ? { savage: true } : {}) };
+    const shown = (/** @type {any} */ r) => {
+      dmgResult(ctx, flow, r);
+      afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
+      if (!base.opp && !base.ready) twfNext(ctx, flow, a);
+    };
     const send = (/** @type {any} */ c) => {
-      const r = ctx.play(c);
+      // в лотке к урону добавили кару или Скрытую атаку, пока кубики в руке: урон брошен заново
+      const r = ctx.play(c, (/** @type {any} */ r2) => {
+        ctx.redraw();
+        // «Отменить бросок» в лотке: урона не было — снова выбор в шторке
+        if (r2.cancelled) { dmgStep(ctx, flow, a, base, crit); return; }
+        shown(r2);
+      });
       if (r.no) {
         if (r.no.need) { askNeed(ctx, out, r.no, c, send); return; }
         noLine(ctx, out, r.no, () => dmgStep(ctx, flow, a, base, crit));
         return;
       }
       ctx.redraw();
-      dmgResult(ctx, flow, r);
-      afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
-      if (!base.opp && !base.ready) twfNext(ctx, flow, a);
+      shown(r);
     };
     send(cmd);
   });
   go.textContent = crit ? 'Бросить урон крита' : 'Бросить урон';
   flow.append(go, out);
   reveal(flow);
-  if (quick && !a.savage && !o.list.some((x) => x.can && !x.auto)) go.click();
+  // «Попал» в лотке: урон сразу в тот же лоток, добавки (кары, Скрытая атака, Дикий атакующий) выбираются там же,
+  // пока кубики в руке (Алексей 2026-12-19: «чтобы не было промежуточного момента, что лоток закрывается и открывается»).
+  // Без лотка (проверки экранов) — как раньше: есть что выбрать — выбор в шторке
+  const tray = !(/** @type {any} */ (globalThis).APP_TRAY_OFF);
+  if (quick && (tray || (!a.savage && !o.list.some((x) => x.can && !x.auto)))) go.click();
 }
 
 /**
