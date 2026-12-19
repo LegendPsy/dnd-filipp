@@ -105,7 +105,10 @@ export const lizardfolk = {
         { id: 'natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.calc', v: '13 + mod.dex' }], note: 'КД 13 + мод. Ловкости без доспеха или если он даёт меньше; щит прибавляется как обычно' },
         {
             id: 'hungry-jaws', n: 'Голодная пасть', en: 'Hungry Jaws',
-            acts: [{ id: 'hungry-jaws', cost: 'bonus', use: { n: 1, on: ['short', 'long'] }, atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d6 + mod.str', t: 'pierce' }], thp: 'max(1, mod.con)', note: 'особая атака укусом; если нанесла урон, вы получаете временные хиты, равные модификатору Телосложения (минимум 1)' }],
+            acts: [
+                { id: 'hungry-jaws', cost: 'bonus', use: { n: 1, on: ['short', 'long'] }, atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d6 + mod.str', t: 'pierce' }], note: 'особая атака укусом; если попала — временные хиты, равные модификатору Телосложения (минимум 1)' },
+                { id: 'hungry-jaws-thp', n: 'Голодная пасть: временные хиты', cost: 'free', when: 'my-hit', if: 'with:hungry-jaws', tgt: { self: 'only' }, thp: 'max(1, mod.con)', note: 'укус Голодной пасти попал' },
+            ],
         },
     ],
     choose: [{ id: 'hunters-lore', n: 'Знания охотника', from: { skills: ['perception', 'survival', 'nature', 'stealth', 'animals'] }, count: 2 }],

@@ -58,9 +58,11 @@ export function rollKeys(q) {
 function ctxOf(q) {
   if (q.kind === 'attack' && q.attack) {
     const a = q.attack;
-    const atk = new Set([a.range, a.kind === 'spell' ? 'spell' : 'weapon']);
+    // умение-атака заклинанием (Звёздная стрела) — атака заклинанием, но не заклинание
+    const atk = new Set([a.range, a.kind === 'spell' || (a.kind === 'act' && a.spell) ? 'spell' : 'weapon']);
     if (a.kind === 'unarmed') atk.add('unarmed');
-    return { atk, ab: a.ab, weapon: new Set(a.props || []), prof: a.prof, spell: a.kind === 'spell', spellId: a.kind === 'spell' ? a.with : undefined, cls: a.cls, lvl: a.lvl, ...(q.ctx || {}) };
+    if (a.thrown) atk.add('throw');
+    return { atk, ab: a.ab, weapon: new Set(a.props || []), prof: a.prof, spell: a.kind === 'spell', spellId: a.kind === 'spell' ? a.with : undefined, cls: a.cls, lvl: a.lvl, ...(a.with !== undefined && a.kind !== 'spell' ? { with: a.with } : {}), ...(q.ctx || {}) };
   }
   if (q.kind === 'skill') return { ab: D.SKILLS[q.skill || '']?.ab, ...(q.ctx || {}) };
   if (q.kind === 'init') return { ab: 'dex', ...(q.ctx || {}) };
@@ -180,7 +182,8 @@ export function modParts(sheet, q, info) {
   /** @param {string} n @param {number} v @param {string} [k] */
   const put = (n, v, k) => { if (v) out.push(k ? { n, v, k } : { n, v }); };
   // атака заклинанием: характеристика заклинателя этого класса (у строки атаки её нет)
-  const spellAtk = q.kind === 'attack' && q.attack?.kind === 'spell';
+  const actSpell = q.kind === 'attack' && q.attack?.kind === 'act' && !!q.attack?.spell;
+  const spellAtk = (q.kind === 'attack' && q.attack?.kind === 'spell') || actSpell;
   const spell = spellAtk ? (sheet.spells || []).find((/** @type {any} */ x) => x.id === q.attack.with && (!q.attack.cls || x.cls === q.attack.cls)) : undefined;
   const ab = q.kind === 'attack' ? q.attack?.ab ?? spell?.ab : ctx.ab;
   const abv = ab && sheet.mod?.[ab] !== undefined ? sheet.mod[ab] : undefined;
@@ -194,7 +197,7 @@ export function modParts(sheet, q, info) {
     if (p === 2) put(`бонус мастерства ×2 (компетентность: ${pb} + ${pb})`, pb * 2, 'pb');
     else if (p === 1) put('бонус мастерства (владение навыком)', pb, 'pb');
   } else if (spellAtk) {
-    if (spell?.ab) put('бонус мастерства', pb, 'pb');
+    if (spell?.ab || actSpell) put('бонус мастерства', pb, 'pb');
   } else if (q.kind === 'attack') {
     if (q.attack?.prof) put(q.attack?.kind === 'spell' ? 'бонус мастерства' : 'бонус мастерства (владение оружием)', pb, 'pb');
   }

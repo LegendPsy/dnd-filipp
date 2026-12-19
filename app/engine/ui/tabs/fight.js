@@ -13,6 +13,7 @@ import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout }
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
 import { attackItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
+import { grantFits } from '../../core/actions.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
 import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
 import { GO_SAME } from '../../core/go.js';
@@ -182,7 +183,7 @@ function fieldsOf(ctx) {
   const fist = (/** @type {any} */ a) => (!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4;
   for (const a of atks) {
     const n = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with;
-    put({ key: `atk:${a.uid || a.with}`, cost: atkCost(ctx, a), rank: a.kind === 'weapon' ? (held(ctx, a) ? 0 : 5) : a.kind === 'spell' ? 1 : fist(a), n, make: () => atkCard(ctx, a) });
+    put({ key: `atk:${a.uid || a.with}`, cost: atkCost(ctx, a), rank: a.kind === 'weapon' ? (held(ctx, a) ? 0 : 5) : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a), n, make: () => atkCard(ctx, a) });
   }
   /** @type {any[]} */
   const acts = [];
@@ -2240,7 +2241,12 @@ export function spellGist(ctx, rec) {
 function atkCost(ctx, a) {
   // атака уже оплачена умением (Шквал ударов): без цены хода
   const g = ctx.hero.state?.turn?.used?.grant;
-  if (g?.n > 0 && a.kind !== 'spell' && (g.only === 'unarmed' ? a.kind === 'unarmed' : g.only === 'weapon' || (g.only.startsWith('melee') ? a.range === 'melee' : a.range === 'ranged') && (g.only.endsWith('weapon') ? a.kind === 'weapon' : true))) return 'free';
+  if (g?.n > 0 && a.kind !== 'spell' && grantOk(g.only, a)) return 'free';
+  // умение-атака: своя цена хода («действие» — одна из атак действия «Атака»); вторая той же ценой (два луча) — без цены
+  if (a.kind === 'act') {
+    const again = ctx.hero.state?.turn?.used?.again;
+    return again?.with === a.with && again.n > 0 ? 'free' : a.cost || 'action';
+  }
   // вторая рука в бою двумя оружиями — бонусное действие
   if (a.kind === 'weapon' && a.hand === 'off') return 'bonus';
   if (a.kind !== 'spell') return 'action';
@@ -2249,13 +2255,9 @@ function atkCost(ctx, a) {
 
 /** Подходит ли атака под оплаченные умением (grant.only). @param {string} only @param {any} a */
 function grantOk(only, a) {
-  // то же, что grantFits в ядре (core/actions.js)
-  if (only === 'unarmed') return a.kind === 'unarmed';
-  if (only === 'weapon') return a.kind === 'weapon' || a.kind === 'unarmed';
-  if (only === 'melee') return a.range === 'melee' && (a.kind === 'weapon' || a.kind === 'unarmed');
-  if (only === 'melee-weapon') return a.range === 'melee' && a.kind === 'weapon';
-  if (only === 'ranged-weapon') return a.range === 'ranged' && a.kind === 'weapon';
-  return false;
+  // то же, что grantFits в ядре (core/actions.js); метательным — и оружием, которое можно метнуть (метнут при атаке)
+  if (only === 'thrown') return a.kind === 'weapon' && ((a.range === 'ranged' && (a.props || []).includes('thrown')) || (!!a.throw && !a.throw.impro));
+  return grantFits(only, a);
 }
 
 /** Оружие в руках? @param {any} ctx @param {any} a */
@@ -2272,8 +2274,9 @@ function attackList(ctx) {
   if (form) return form.attacks;
   /** @type {any[]} */
   // оружие — только наготове («Экипировка» — список подготовленного, Алексей 2026-12-18) и брошенное (поднять)
-  const all = (ctx.sheet.attacks || []).filter((/** @type {any} */ a) => a.kind !== 'weapon' || a.ready || a.away);
-  const rank = (/** @type {any} */ a) => (a.kind === 'weapon' ? (a.away ? 3 : held(ctx, a) ? 0 : 2) : a.kind === 'spell' ? 1 : 4);
+  // умение-атака (Психический клинок, когти в облике зверя, Звёздная стрела) — пока его условие выполнено (Ярость, облик)
+  const all = (ctx.sheet.attacks || []).filter((/** @type {any} */ a) => (a.kind !== 'weapon' || a.ready || a.away) && !(a.kind === 'act' && a.ok === false));
+  const rank = (/** @type {any} */ a) => (a.kind === 'weapon' ? (a.away ? 3 : held(ctx, a) ? 0 : 2) : a.kind === 'spell' || a.kind === 'act' ? 1 : 4);
   const sorted = all.map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || (x.a.lvl || 0) - (y.a.lvl || 0) || x.i - y.i).map((x) => x.a);
   // одно и то же оружие одной карточкой: топор в руке и запасной наготове — карточка того, что в руке;
   // брошенные одного вида — одной карточкой «лежит»
@@ -2389,10 +2392,10 @@ function atkSheet(ctx, a, mode = {}) {
   const name = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || rec?.n || a.with;
   // оружие можно и метнуть (метательное — по своей дистанции, остальное рукопашное — как подручный предмет);
   // провоцированная атака бывает только рукопашной
-  const canThrow = a.kind === 'weapon' && !!a.throw && !mode.opp && !a.away;
+  const canThrow = (a.kind === 'weapon' || a.kind === 'act') && !!a.throw && !mode.opp && !a.away;
   const sub = [
     a.away ? 'брошено' : mode.opp ? 'провоцированная атака' : mode.ready ? 'подготовленная атака' : mode.held ? 'подготовленное заклинание' : mode.off ? 'вторая рука' : '',
-    a.away ? '' : a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : canThrow ? (a.throw.impro ? 'рукопашная атака, можно бросить' : 'рукопашная атака, можно метнуть') : a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака',
+    a.away ? '' : a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : canThrow ? (a.throw.impro ? 'рукопашная атака, можно бросить' : 'рукопашная атака, можно метнуть') : `${a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака'}${a.kind === 'act' && a.spell ? ' заклинанием' : ''}`,
     a.away ? '' : COST_WORDS[cost] || '', rec?.conc ? 'концентрация' : '',
   ].filter(Boolean).join(' · ');
   /** как бьём оружием: вблизи (hit) или бросок (throw); метательное по умолчанию — как выбрали в прошлый раз */
@@ -2415,6 +2418,11 @@ function atkSheet(ctx, a, mode = {}) {
         if (x.hit !== undefined) fact('Попадание', `${signed(x.hit)} к к20`);
         if (x.dc) fact('Спасбросок', `${AB_SAVE[x.save] || x.save}, Сл ${x.dc}${x.half ? ', при успехе половина' : ''}`);
         if (x.dmg) fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((/** @type {any} */ e) => ` + ${dd(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
+        if (a.kind === 'act') {
+          if (thr || a.range === 'ranged') fact('Дальность', x.rng ? (x.rng[0] === x.rng[1] ? `${x.rng[0]} футов` : `${x.rng[0]} футов, до ${x.rng[1]} футов с помехой`) : '');
+          else fact('Дальность', `${a.reach || 5} футов`);
+          fact('Свойства', (a.props || []).map((/** @type {string} */ p) => PROPS[p] || p).join(', '));
+        }
         if (a.kind === 'weapon') {
           if (thr) fact('Дальность', `${x.rng[0]} футов, до ${x.rng[1]} футов с помехой`);
           else fact('Дальность', a.range === 'ranged' && a.rng ? `${a.rng[0]} футов, до ${a.rng[1]} футов с помехой` : `${a.reach || 5} футов`);
@@ -2426,8 +2434,14 @@ function atkSheet(ctx, a, mode = {}) {
           fact('Время', f.time); fact('Дальность', f.range); fact('Длительность', f.dur); fact('Компоненты', f.comp);
         }
         box.append(facts);
-        if (thr) box.append(el('p', 'drawer-foot', throwWords(ctx, a)));
+        if (thr && a.kind === 'weapon') box.append(el('p', 'drawer-foot', throwWords(ctx, a)));
         else if (a.kind === 'weapon' && !held(ctx, a)) box.append(el('p', 'drawer-foot', `«${name}» возьмётся в руку само при атаке: менять оружие ход не тратит.`));
+        // умение-атака: его описание (своё или заметка), откуда оно
+        if (a.kind === 'act') {
+          const view = (ctx.sheet.acts || []).find((/** @type {any} */ v) => v.id === a.act);
+          const t = view ? actText(view) : null;
+          if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (view?.note || ctx.rules.acts?.get?.(a.act)?.a?.note) say(box, view?.note || ctx.rules.acts.get(a.act).a.note);
+        }
         if (rec) {
           const t = spellTexts[rec.id];
           if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
@@ -3479,6 +3493,8 @@ function moreList(ctx) {
   for (const a of ctx.sheet.acts || []) {
     // метамагия выбирается при накладывании; «когда случится» — ядро предложит само после события; «само» — не нажимается
     if (a.src?.kind === 'option' || a.when || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
+    // умение-атака — карточкой среди атак
+    if (a.row) continue;
     // кнопка вещи, которую открывает другая (заклинание, выпавшее Палочке чудес), — только пока открыта
     if (a.item && a.ok === false) continue;
     // боеприпасы тратит атака оружием — карточки «Использовать» без имени на «Бое» нет (шаг 2 доделки)
@@ -3685,6 +3701,9 @@ export function spellSheet(ctx, x, mode = {}) {
  */
 export function actSheet(ctx, a, note, done) {
   if (a.item && a.spell) { itemSpellSheet(ctx, a, note); return; }
+  // умение-атака (Психический клинок): шторка атаки — к20, «попал / мимо», урон с добавками
+  const asRow = a.row && !done ? (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.kind === 'act' && x.act === a.id) : null;
+  if (asRow) { atkSheet(ctx, asRow); return; }
   const t = actText(a);
   const def = ctx.rules.acts?.get?.(a.id)?.a || {};
   ctx.drawer.push({
@@ -3844,6 +3863,15 @@ export function saveWords(ctx, a, done) {
 function actAfter(ctx, box, a, r) {
   // вне боя цену хода не считают (ядро оплату атак не ведёт): кнопки всё равно здесь, по тому, какими атаками можно
   const def = ctx.rules.acts?.get?.(a.id)?.a;
+  // в ту же цену атака умением (вход в облик Лучника и первый выстрел): её карточка здесь же
+  const then = r.out?.then ? (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.kind === 'act' && x.act === r.out.then) : null;
+  if (then) {
+    box.append(el('p', 'drawer-foot', 'Атака этим же действием уже оплачена:'));
+    const list = el('div', 'tk-list act-atks');
+    list.append(atkCard(ctx, then));
+    box.append(list);
+    return true;
+  }
   const g = r.out?.grant || (!ctx.hero.state?.turn && def?.grant);
   if (!g) return false;
   return grantAtks(ctx, box, g);
