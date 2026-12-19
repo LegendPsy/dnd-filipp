@@ -108,7 +108,7 @@
   color: var(--c-ink-soft); font: 500 12.5px/1.12 var(--f-text); text-align: left;
 }
 .mg-bk span { flex: 1; min-width: 0; }
-.mg-bk small { flex: none; font: 600 10.5px/1 var(--f-text); color: var(--c-accent); }
+.mg-bk small { flex: none; font: 600 11px/1 var(--f-text); color: var(--c-accent); }
 .mg-bk.is-ritual { color: var(--c-ink); border-style: solid; }
 .mg-bk-l { flex: none; font: var(--w-num) 11px/1 var(--f-num); font-style: normal; color: var(--c-accent); min-width: 16px; }
 
@@ -162,7 +162,7 @@
 /* ленты: тканевые ленточки свисают из книги, конец вырезан «ласточкиным хвостом» */
 .mg .mg-tab {
   background: linear-gradient(90deg, rgba(0, 0, 0, .22), transparent 22%, transparent 78%, rgba(0, 0, 0, .22)), linear-gradient(180deg, #3b3349, #2d2739);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%); max-width: 42px; height: 48px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%); max-width: 44px; height: 48px;
 }
 .mg { --mg-tabs-h: calc(var(--safe-b) + 62px); }
 .mg .mg-tab.is-on { height: 58px; }
@@ -186,8 +186,8 @@
 }
 .mg-rt-t { display: flex; flex-direction: column; align-items: center; gap: 1px; max-width: 100%; font: var(--w-title) 12.5px/1.05 var(--f-title); }
 .mg-rt-t span { max-width: 24px; white-space: nowrap; overflow: hidden; letter-spacing: -.02em; }
-.mg-rt-t .mg-rt-d { font-size: 10px; line-height: .8; opacity: .7; }
-.mg-rt-p { font: 600 9.5px/1 var(--f-text); color: var(--c-ink-soft); }
+.mg-rt-t .mg-rt-d { font-size: 11px; line-height: .8; opacity: .7; }
+.mg-rt-p { font: 600 11px/1 var(--f-text); color: var(--c-ink-soft); }
 .mg-rt.is-on {
   width: 30px; color: var(--c-ink); border: var(--frame-strong); border-right: 0;
   background: linear-gradient(90deg, color-mix(in srgb, var(--c-accent) 16%, transparent), transparent 85%), var(--card-bg);

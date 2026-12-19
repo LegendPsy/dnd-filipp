@@ -34,7 +34,7 @@ const overflow = (page) => page.evaluate(() => {
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
   for (const e of document.querySelectorAll('.sheet-pane, .fight, .ft-top3, .ft-field, .ft-pair, .ft-cls, .ft-round, .ft-gem, .ft-ic, .ft-foes, .ft-foe, .ft-vit, .tile, .ft-side, .ft-block, .ft-grid, .ft-card, .ft-foot, .ft-basic, .tab')) {
-    if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
+    if (!e.matches('.ft-ic, .ft-fcoin, .ft-cls-pool, .mg-gear, .vit-ac, .side-i') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
   }

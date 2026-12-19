@@ -109,8 +109,13 @@ export function pipsOf(r) {
     }
     return pips;
 }
+const DMG_SHORT = { elec: 'Электр.', necro: 'Некрот.', psy: 'Психич.', force: 'Силовое' };
+const DMG_OF = {
+    blunt: 'дробящего', pierce: 'колющего', slash: 'рубящего', fire: 'огня', cold: 'холода', elec: 'электричества', snd: 'звука',
+    acid: 'кислоты', poi: 'яда', necro: 'некротического', rad: 'излучения', psy: 'психического', force: 'силового',
+};
 function quietCard(ctx) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     const s = ctx.sheet;
     const box = el('section', 'ch-card ch-quiet');
     box.append(el('h2', 'ch-h', 'Без броска'));
@@ -123,6 +128,7 @@ function quietCard(ctx) {
         if (dmg)
             dmgMark(val, dmg);
         list.append(b);
+        return b;
     };
     add('Восприятие', `${s.passive.perception}`, 'Пассивное восприятие', `Замечаете без броска: спрятавшегося врага, ловушку, тихие шаги. Мастер сравнивает с этим числом Скрытность противника.\nОткуда: 10 + Восприятие ${signed(s.skills.perception.v)}${tail(s.passive.perception, s.skills.perception.v)}.`);
     add('Чутьё на ложь', `${s.passive.insight}`, 'Пассивная проницательность', `Когда вы не ищете ложь нарочно, мастер сравнивает с этим числом Обман собеседника: если его Обман ниже, вы замечаете неладное.\nОткуда: 10 + Проницательность ${signed(s.skills.insight.v)}${tail(s.passive.insight, s.skills.insight.v)}.`);
@@ -133,13 +139,27 @@ function quietCard(ctx) {
             continue;
         add(n, `${v} фт`, n, `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.`);
     }
-    for (const d of ((_a = s.defense) === null || _a === void 0 ? void 0 : _a.res) || []) {
-        const n = DAMAGE[d] || d;
-        add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, 'Урон этого вида по вам уменьшается вдвое.', d, (_b = s.defense.src) === null || _b === void 0 ? void 0 : _b['res.' + d]);
+    const res = (((_a = s.defense) === null || _a === void 0 ? void 0 : _a.res) || []);
+    const kinds = Object.keys(DAMAGE);
+    const rest = kinds.filter((d) => { var _a; return !res.includes(d) && !(((_a = s.defense) === null || _a === void 0 ? void 0 : _a.imm) || []).includes(d); });
+    if (res.length >= 10 && rest.length && rest.length <= 3) {
+        const seen = new Map();
+        for (const d of res)
+            for (const x of ((_b = s.defense.src) === null || _b === void 0 ? void 0 : _b['res.' + d]) || [])
+                seen.set(JSON.stringify(x), x);
+        const srcs = [...seen.values()];
+        const what = rest.map((d) => DMG_OF[d]).join(', ');
+        add('Сопр.', `всё, кроме ${what}`, `Сопротивление: всё, кроме ${what}`, `Урон всех видов, кроме ${what}, по вам уменьшается вдвое.`, undefined, srcs).classList.add('is-all');
     }
-    for (const d of ((_c = s.defense) === null || _c === void 0 ? void 0 : _c.imm) || []) {
+    else {
+        for (const d of res) {
+            const n = DAMAGE[d] || d;
+            add('Сопр.', DMG_SHORT[d] || n, `Сопротивление: ${n.toLowerCase()}`, 'Урон этого вида по вам уменьшается вдвое.', d, (_c = s.defense.src) === null || _c === void 0 ? void 0 : _c['res.' + d]);
+        }
+    }
+    for (const d of ((_d = s.defense) === null || _d === void 0 ? void 0 : _d.imm) || []) {
         const n = DAMAGE[d] || d;
-        add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d, (_d = s.defense.src) === null || _d === void 0 ? void 0 : _d['imm.' + d]);
+        add('Иммун.', DMG_SHORT[d] || n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d, (_e = s.defense.src) === null || _e === void 0 ? void 0 : _e['imm.' + d]);
     }
     box.append(list);
     return box;

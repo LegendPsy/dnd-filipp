@@ -256,6 +256,11 @@ export function mountSide(app, ctx) {
             panel.classList.add('is-two');
             p2.append(boost);
             fit();
+            const blocks = p1 ? [...p1.querySelectorAll('.side-ab')] : [];
+            while (p1 && blocks.length > 1 && p1.scrollHeight > p1.clientHeight + 1) {
+                p2.insertBefore((blocks.pop()), p2.firstChild);
+                fit();
+            }
         }
         panel.dataset.pages = panel.classList.contains('is-two') ? '2' : '1';
         panel.dataset.fit = '1';
@@ -406,7 +411,7 @@ export function mountSide(app, ctx) {
             }
             const rows = Math.ceil(grid.children.length / 2);
             box.style.flexGrow = String(rows);
-            box.style.maxHeight = rows * 46 + 'px';
+            box.style.maxHeight = rows * 50 + 'px';
             box.append(grid);
             const tx = abilityTexts[ab];
             box.append(infoBtn(`Что значит ${name}`, () => info.show({
