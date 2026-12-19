@@ -1068,7 +1068,7 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .char > .vit.ch-abs .tile-v b { font-size: 17px; }
 
 /* «Держу: …» рядом с «Начать бой» и звездой получал 6 точек на 360-точечном телефоне (обход окон, 2026-12-19):
-   вне боя строка удержания встаёт своей строкой под кнопками, «Начать бой» занимает её место */
-.ft-new .ft-top3:has(> .ft-start):has(> .ft-now) > .ft-now { grid-column: 1 / -1; grid-row: 2; margin-top: 6px; }
-.ft-new .ft-top3:has(> .ft-start):has(> .ft-now) > .ft-start { grid-column: 2 / -1; }
-.ft-new .ft-top3.has-star:has(> .ft-start):has(> .ft-now) > .ft-start { grid-column: 2 / 4; }
+   вне боя строка удержания заклинания (концентрация, названия длинные) встаёт своей строкой под кнопками, «Начать бой» занимает её место */
+.ft-new .ft-top3:has(> .ft-start):has(> .ft-now.is-conc) > .ft-now { grid-column: 1 / -1; grid-row: 2; margin-top: 6px; }
+.ft-new .ft-top3:has(> .ft-start):has(> .ft-now.is-conc) > .ft-start { grid-column: 2 / -1; }
+.ft-new .ft-top3.has-star:has(> .ft-start):has(> .ft-now.is-conc) > .ft-start { grid-column: 2 / 4; }
