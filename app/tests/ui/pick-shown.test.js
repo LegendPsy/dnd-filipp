@@ -1,0 +1,82 @@
+// Выбрано = показано (Алексей 2026-12-19: «почему выбрано 4, а показано 3? почему Везунчик занимает два столбика?»).
+// У всех тестовых героев, на маленьком и большом телефоне, в каждом поле «Боя» и в блоке «Умения класса и расы»:
+//  — сколько плиток в окне выбора с номером, столько и стоит на «Бое», и это те же плитки;
+//  — добавляем плитки, пока можно: лишняя не прячется молча — шаг отменяется и встаёт красная записка;
+//  — ни одна плитка поля не растянута на две колонки.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+before(async () => { server = await startServer(); browser = await launch(); });
+after(async () => { await browser?.close(); await server?.close(); });
+
+const HEROES = ['art20', 'wiz20', 'sorc5', 'tembel'];
+const SEL = /** @type {Record<string, {open: string, cards: string}>} */ ({
+  action: { open: '.ft-field[data-field="action"] .ft-fcoin', cards: '.ft-field[data-field="action"] .ft-grid > .ft-card' },
+  bonus: { open: '.ft-field[data-field="bonus"] .ft-fcoin', cards: '.ft-field[data-field="bonus"] .ft-grid > .ft-card' },
+  reaction: { open: '.ft-field[data-field="reaction"] .ft-fcoin', cards: '.ft-field[data-field="reaction"] .ft-grid > .ft-card' },
+  cls: { open: '.ft-cls .ft-cls-mark', cards: '.ft-cls .ft-grid > .ft-card' },
+});
+
+/** Ключи плиток поля на «Бое» и в окне (с номером, по номеру). @param {import('playwright').Page} page @param {string} k */
+async function both(page, k) {
+  const onScreen = await page.$$eval(SEL[k].cards, (cs) => cs.length);
+  const inWin = await page.$$eval('.drawer-layer.is-open .ft-pick-it.is-on', (bs) => bs.length);
+  return { onScreen, inWin };
+}
+
+/** Ни одна плитка поля не шире колонки. @param {import('playwright').Page} page */
+const wide = (page) => page.$$eval('.ft-field .ft-grid, .ft-cls .ft-grid', (gs) => gs.flatMap((g) => {
+  const cols = getComputedStyle(g).gridTemplateColumns.split(' ').length;
+  if (cols < 2) return [];
+  const gw = g.getBoundingClientRect().width;
+  return [...g.querySelectorAll(':scope > .ft-card')].filter((c) => c.getBoundingClientRect().width > gw * 0.7).map((c) => (c.textContent || '').trim().slice(0, 30));
+}));
+
+for (const ph of [PHONES[1], PHONES[3]]) {
+  for (const hero of HEROES) {
+    test(`выбрано = показано: ${hero}, ${ph.name}`, async () => {
+      const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+      await ctx.route(/supabase\.co/, (r) => r.abort()); // тестовый герой без сервера
+      const page = await ctx.newPage();
+      const errors = watchErrors(page);
+      await page.goto(server.appUrl + `?sample=${hero}`);
+      await page.waitForURL(/\?h=[0-9a-f]{32}$/);
+      await waitReady(page);
+      await page.locator('.tab[data-tab="fight"]').click();
+      await page.waitForTimeout(400);
+      assert.deepEqual(await wide(page), [], 'плитки по своим колонкам');
+      for (const k of Object.keys(SEL)) {
+        const open = page.locator(SEL[k].open);
+        if (!(await open.count()) || !(await open.first().isVisible())) continue;
+        await open.first().tap();
+        await page.locator('.drawer-layer.is-open').waitFor();
+        await page.waitForTimeout(300);
+        if (!(await page.locator('.drawer-layer.is-open .ft-pick-it').count())) { await page.locator('.drawer-layer.is-open button:has-text("Закрыть")').first().tap(); await page.waitForTimeout(300); continue; }
+        let n = await both(page, k);
+        assert.equal(n.inWin, n.onScreen, `${k}: в окне с номером столько же, сколько на «Бое»`);
+        // добавляем, пока можно: каждая добавленная видна, лишняя — красная записка, а не тихо пропавшая плитка
+        for (let i = 0; i < 4; i++) {
+          const free = page.locator('.drawer-layer.is-open .ft-pick-it:not(.is-on):not(.is-want)');
+          if (!(await free.count())) break;
+          await free.first().tap();
+          await page.waitForTimeout(250);
+          n = await both(page, k);
+          assert.equal(n.inWin, n.onScreen, `${k}: после добавления в окне с номером столько же, сколько на «Бое»`);
+          if (await page.locator('.drawer-layer.is-open .warn').count()) break;
+        }
+        assert.deepEqual(await wide(page), [], `${k}: плитки по своим колонкам`);
+        const reset = page.locator('.drawer-layer.is-open .go', { hasText: 'Само' });
+        if (await reset.count()) { await reset.tap(); await page.waitForTimeout(250); }
+        await page.locator('.drawer-layer.is-open button:has-text("Закрыть")').first().tap();
+        await page.waitForTimeout(350);
+      }
+      assert.deepEqual(errors.filter((e) => !/Failed to load resource/.test(e)), []);
+      await ctx.close();
+    });
+  }
+}

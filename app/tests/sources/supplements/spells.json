@@ -1,0 +1,5711 @@
+[
+ {
+  "id": "blade-ward",
+  "en": "Blade Ward",
+  "ru": "Защита от оружия",
+  "book": "phb",
+  "page": 218,
+  "lvl": 0,
+  "school": "abjuration",
+  "time": "action",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 round",
+  "conc": false,
+  "atk": null,
+  "url": "https://dnd.su/spells/101-blade-ward/",
+  "quote": {
+   "en": "You extend your hand and trace a sigil of warding …",
+   "ru": "Вы получаете до конца своего следующего хода сопротивление дробящему, колющему и рубящему"
+  }
+ },
+ {
+  "id": "booming-blade",
+  "en": "Booming Blade",
+  "ru": "Громовой клинок",
+  "book": "tce",
+  "page": 106,
+  "lvl": 0,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "SM",
+  "ritual": false,
+  "dur": "1 round",
+  "conc": false,
+  "matCost": 10,
+  "matConsumed": false,
+  "atk": "weapon-melee",
+  "dmg": [
+   "snd"
+  ],
+  "area": [
+   "ST"
+  ],
+  "limits": [
+   "If the target willingly moves 5 feet or more before …"
+  ],
+  "url": "https://dnd.su/spells/458-booming-blade/",
+  "quote": {
+   "en": "You brandish the weapon used in the spell's casting and …",
+   "ru": "Вы взмахиваете оружием, выбранным в качестве материального компонента, и совершаете им рукопашную"
+  }
+ },
+ {
+  "id": "control-flames",
+  "en": "Control Flames",
+  "ru": "Власть над огнём",
+  "book": "xge",
+  "page": 152,
+  "lvl": 0,
+  "school": "transmutation",
+  "time": "action",
+  "range": 60,
+  "comp": "S",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "area": [
+   "C"
+  ],
+  "sight": true,
+  "limits": [
+   "… choose nonmagical flame that you can see within range and that …"
+  ],
+  "url": "https://dnd.su/spells/374-control-flames/",
+  "quote": {
+   "en": "You choose nonmagical flame that you can see within range …",
+   "ru": "Вы выбираете немагическое пламя, которое вы можете видеть в пределах дистанции и"
+  }
+ },
+ {
+  "id": "create-bonfire",
+  "en": "Create Bonfire",
+  "ru": "Сотворение костра",
+  "book": "xge",
+  "page": 152,
+  "lvl": 0,
+  "school": "conjuration",
+  "time": "action",
+  "range": 60,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "fire"
+  ],
+  "area": [
+   "C"
+  ],
+  "sight": true,
+  "limits": [
+   "… bonfire on ground that you can see within range.",
+   "… in its area that aren't being worn or carried."
+  ],
+  "url": "https://dnd.su/spells/410-create-bonfire/",
+  "quote": {
+   "en": "You create a bonfire on ground that you can see …",
+   "ru": "Все существа, оказавшиеся в этом пространстве в момент накладывания заклинания, должны преуспеть"
+  }
+ },
+ {
+  "id": "friends",
+  "en": "Friends",
+  "ru": "Дружба",
+  "book": "phb",
+  "page": 244,
+  "lvl": 0,
+  "school": "enchantment",
+  "time": "action",
+  "range": "self",
+  "comp": "SM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "area": [
+   "ST"
+  ],
+  "limits": [
+   "… of your choice that isn't hostile toward you."
+  ],
+  "url": "https://dnd.su/spells/71-friends/",
+  "quote": {
+   "en": "For the duration, you have advantage on all Charisma checks …",
+   "ru": "Пока заклинание активно, вы совершаете с преимуществом все проверки Харизмы, направленные на"
+  }
+ },
+ {
+  "id": "frostbite",
+  "en": "Frostbite",
+  "ru": "Обморожение",
+  "book": "xge",
+  "page": 156,
+  "lvl": 0,
+  "school": "evocation",
+  "time": "action",
+  "range": 60,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "cold"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… on one creature that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/396-frostbite/",
+  "quote": {
+   "en": "You cause numbing frost to form on one creature that …",
+   "ru": "Цель должна совершить спасбросок Телосложения."
+  }
+ },
+ {
+  "id": "green-flame-blade",
+  "en": "Green-Flame Blade",
+  "ru": "Клинок зелёного пламени",
+  "book": "tce",
+  "page": 107,
+  "lvl": 0,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "SM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "matCost": 10,
+  "matConsumed": false,
+  "atk": "weapon-melee",
+  "dmg": [
+   "fire"
+  ],
+  "area": [
+   "MT",
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… of your choice that you can see within 5 feet of …"
+  ],
+  "url": "https://dnd.su/spells/459-green-flame-blade/",
+  "quote": {
+   "en": "You brandish the weapon used in the spell's casting and …",
+   "ru": "Вы взмахиваете оружием, выбранным в качестве материального компонента, и совершаете им рукопашную"
+  }
+ },
+ {
+  "id": "gust",
+  "en": "Gust",
+  "ru": "Шквал",
+  "book": "xge",
+  "page": 157,
+  "lvl": 0,
+  "school": "transmutation",
+  "time": "action",
+  "range": 30,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "str"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… effects at a point you can see within range: One Medium …",
+   "It isn't pushed with enough force to cause …"
+  ],
+  "url": "https://dnd.su/spells/415-gust/",
+  "quote": {
+   "en": "You seize the air and compel it to create one …",
+   "ru": "Вы контролируете окружающий воздух и можете создать один из нижеперечисленных эффектов в"
+  }
+ },
+ {
+  "id": "infestation",
+  "en": "Infestation",
+  "ru": "Нашествие",
+  "book": "xge",
+  "page": 158,
+  "lvl": 0,
+  "school": "conjuration",
+  "time": "action",
+  "range": 30,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "poi"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… momentarily on one creature you can see within range.",
+   "This movement doesn't provoke opportunity attacks, and if the …"
+  ],
+  "url": "https://dnd.su/spells/456-infestation/",
+  "quote": {
+   "en": "You cause a cloud of mites, fleas, and other parasites …",
+   "ru": "Цель должна преуспеть в спасброске Телосложения, иначе получит 1к6 урона ядом и"
+  }
+ },
+ {
+  "id": "lightning-lure",
+  "en": "Lightning Lure",
+  "ru": "Лассо молнии",
+  "book": "tce",
+  "page": 107,
+  "lvl": 0,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "str"
+  ],
+  "dmg": [
+   "elec"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… of your choice that you can see within 15 feet of …"
+  ],
+  "url": "https://dnd.su/spells/460-lightning-lure/",
+  "quote": {
+   "en": "You create a lash of lightning energy that strikes at …",
+   "ru": "Цель должна преуспеть в спасброске Силы, иначе будет притянута на 10 футов"
+  }
+ },
+ {
+  "id": "mind-sliver",
+  "en": "Mind Sliver",
+  "ru": "Расщепление разума",
+  "book": "tce",
+  "page": 108,
+  "lvl": 0,
+  "school": "enchantment",
+  "time": "action",
+  "range": 60,
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 round",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "int"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… mind of one creature you can see within range."
+  ],
+  "url": "https://dnd.su/spells/3050-mind-sliver/",
+  "quote": {
+   "en": "You drive a disorienting spike of psychic energy into the …",
+   "ru": "Цель должна преуспеть в спасброске Интеллекта, иначе получит 1к6 урона психической энергией"
+  }
+ },
+ {
+  "id": "mold-earth",
+  "en": "Mold Earth",
+  "ru": "Лепка земли",
+  "book": "xge",
+  "page": 162,
+  "lvl": 0,
+  "school": "transmutation",
+  "time": "action",
+  "range": 30,
+  "comp": "S",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "area": [
+   "C"
+  ],
+  "sight": true,
+  "limits": [
+   "… dirt or stone that you can see within range and that …",
+   "This movement doesn't involve enough force to cause damage."
+  ],
+  "url": "https://dnd.su/spells/389-mold-earth/",
+  "quote": {
+   "en": "You choose a portion of dirt or stone that you …",
+   "ru": "Выберите область земли или камня, видимую в пределах дистанции и помещающуюся в"
+  }
+ },
+ {
+  "id": "shape-water",
+  "en": "Shape Water",
+  "ru": "Формование воды",
+  "book": "xge",
+  "page": 164,
+  "lvl": 0,
+  "school": "transmutation",
+  "time": "action",
+  "range": 30,
+  "comp": "S",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "area": [
+   "C"
+  ],
+  "sight": true,
+  "limits": [
+   "… area of water that you can see within range and that …",
+   "This movement doesn't have enough force to cause damage."
+  ],
+  "url": "https://dnd.su/spells/414-shape-water/",
+  "quote": {
+   "en": "You choose an area of water that you can see …",
+   "ru": "Выберите область воды, которую вы видите в пределах дистанции, и которая помещается"
+  }
+ },
+ {
+  "id": "thorn-whip",
+  "en": "Thorn Whip",
+  "ru": "Терновый кнут",
+  "book": "phb",
+  "page": 282,
+  "lvl": 0,
+  "school": "transmutation",
+  "time": "action",
+  "range": 30,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": "melee-spell",
+  "dmg": [
+   "pierce"
+  ],
+  "area": [
+   "ST"
+  ],
+  "url": "https://dnd.su/spells/348-thorn-whip/",
+  "quote": {
+   "en": "You create a long, vine-like whip covered in thorns that …",
+   "ru": "Совершите рукопашную атаку заклинанием по цели."
+  }
+ },
+ {
+  "id": "sword-burst",
+  "en": "Sword Burst",
+  "ru": "Вспышка мечей",
+  "book": "tce",
+  "page": 115,
+  "lvl": 0,
+  "school": "conjuration",
+  "time": "action",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "force"
+  ],
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/461-sword-burst/",
+  "quote": {
+   "en": "You create a momentary circle of spectral blades that sweep …",
+   "ru": "Все остальные существа в пределах 5 футов от вас должны преуспеть в"
+  }
+ },
+ {
+  "id": "thunderclap",
+  "en": "Thunderclap",
+  "ru": "Раскат грома",
+  "book": "xge",
+  "page": 168,
+  "lvl": 0,
+  "school": "evocation",
+  "time": "action",
+  "range": 5,
+  "comp": "S",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "snd"
+  ],
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/407-thunderclap/",
+  "quote": {
+   "en": "You create a burst of thunderous sound that can be …",
+   "ru": "Все существа кроме вас в пределах дистанции должны совершить спасбросок Телосложения."
+  }
+ },
+ {
+  "id": "toll-the-dead",
+  "en": "Toll the Dead",
+  "ru": "Погребальный звон",
+  "book": "xge",
+  "page": 169,
+  "lvl": 0,
+  "school": "necromancy",
+  "time": "action",
+  "range": 60,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "dmg": [
+   "necro"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… point at one creature you can see within range, and the …"
+  ],
+  "url": "https://dnd.su/spells/457-toll-the-dead/",
+  "quote": {
+   "en": "You point at one creature you can see within range …",
+   "ru": "Цель должна преуспеть в спасброске Мудрости, иначе получит 1к8 урона некротической энергией."
+  }
+ },
+ {
+  "id": "word-of-radiance",
+  "en": "Word of Radiance",
+  "ru": "Слово сияния",
+  "book": "xge",
+  "page": 171,
+  "lvl": 0,
+  "school": "evocation",
+  "time": "action",
+  "range": 5,
+  "comp": "VM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "rad"
+  ],
+  "area": [
+   "MT"
+  ],
+  "sight": true,
+  "limits": [
+   "… of your choice that you can see within range must succeed …"
+  ],
+  "url": "https://dnd.su/spells/455-word-of-radiance/",
+  "quote": {
+   "en": "You utter a divine word, and burning radiance erupts from …",
+   "ru": "Каждое существо по вашему выбору, которое вы можете видеть в пределах дистанции"
+  }
+ },
+ {
+  "id": "magic-stone",
+  "en": "Magic Stone",
+  "ru": "Волшебный камень",
+  "book": "xge",
+  "page": 160,
+  "lvl": 0,
+  "school": "transmutation",
+  "time": "bonus",
+  "range": "touch",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": false,
+  "atk": "ranged-spell",
+  "dmg": [
+   "blunt"
+  ],
+  "area": [
+   "ST"
+  ],
+  "url": "https://dnd.su/spells/378-magic-stone/",
+  "quote": {
+   "en": "You touch one to three pebbles and imbue them with …",
+   "ru": "Вы или кто-либо ещё можете совершить дальнобойную атаку заклинанием, кинув один из"
+  }
+ },
+ {
+  "id": "absorb-elements",
+  "en": "Absorb Elements",
+  "ru": "Поглощение стихий",
+  "book": "xge",
+  "page": 150,
+  "lvl": 1,
+  "school": "abjuration",
+  "time": "reaction",
+  "when": "which you take when you take acid, cold, fire, lightning, or thunder damage",
+  "range": "self",
+  "comp": "S",
+  "ritual": false,
+  "dur": "1 round",
+  "conc": false,
+  "atk": null,
+  "url": "https://dnd.su/spells/401-absorb-elements/",
+  "quote": {
+   "en": "The spell captures some of the incoming energy, lessening its …",
+   "ru": "Заклинание поглощает часть энергии, направленной на вас, ослабляя эффект и запасая эту"
+  }
+ },
+ {
+  "id": "arms-of-hadar",
+  "en": "Arms of Hadar",
+  "ru": "Руки Хадара",
+  "book": "phb",
+  "page": 215,
+  "lvl": 1,
+  "school": "conjuration",
+  "time": "action",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "str"
+  ],
+  "dmg": [
+   "necro"
+  ],
+  "area": [
+   "S"
+  ],
+  "limits": [
+   "… 2d6 necrotic damage and can't take reactions until its next turn."
+  ],
+  "url": "https://dnd.su/spells/305-arms-of-hadar/",
+  "quote": {
+   "en": "You invoke the power of Hadar, the Dark Hunger.",
+   "ru": "Все существа в этой области должны совершить спасбросок Силы."
+  }
+ },
+ {
+  "id": "catapult",
+  "en": "Catapult",
+  "ru": "Катапульта",
+  "book": "xge",
+  "page": 150,
+  "lvl": 1,
+  "school": "transmutation",
+  "time": "action",
+  "range": 60,
+  "comp": "S",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "area": [
+   "ST"
+  ],
+  "limits": [
+   "… pounds within range that isn't being worn or carried."
+  ],
+  "url": "https://dnd.su/spells/386-catapult/",
+  "quote": {
+   "en": "Choose one object weighing 1 to 5 pounds within range …",
+   "ru": "Если предмет ударяется о существо, оно должно совершить спасбросок Ловкости."
+  }
+ },
+ {
+  "id": "chaos-bolt",
+  "en": "Chaos Bolt",
+  "ru": "Снаряд хаоса",
+  "book": "xge",
+  "page": 151,
+  "lvl": 1,
+  "school": "evocation",
+  "time": "action",
+  "range": 120,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": "ranged-spell",
+  "dmg": [
+   "acid",
+   "cold",
+   "fire",
+   "force",
+   "elec",
+   "poi",
+   "psy",
+   "snd"
+  ],
+  "area": [
+   "ST"
+  ],
+  "url": "https://dnd.su/spells/464-chaos-bolt/",
+  "quote": {
+   "en": "You hurl an undulating, warbling mass of chaotic energy at …",
+   "ru": "Совершите дальнобойную атаку заклинанием по существу."
+  }
+ },
+ {
+  "id": "chromatic-orb",
+  "en": "Chromatic Orb",
+  "ru": "Цветной шарик",
+  "book": "phb",
+  "page": 221,
+  "lvl": 1,
+  "school": "evocation",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "matCost": 5000,
+  "matConsumed": false,
+  "atk": "ranged-spell",
+  "dmg": [
+   "acid",
+   "cold",
+   "fire",
+   "elec",
+   "poi",
+   "snd"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… at a creature that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/86-chromatic-orb/",
+  "quote": {
+   "en": "You hurl a 4-inch-diameter sphere of energy at a creature …",
+   "ru": "Выберите звук, кислоту, огонь, холод, электричество или яд при создании сферы, а"
+  }
+ },
+ {
+  "id": "dissonant-whispers",
+  "en": "Dissonant Whispers",
+  "ru": "Диссонирующий шёпот",
+  "book": "phb",
+  "page": 234,
+  "lvl": 1,
+  "school": "enchantment",
+  "time": "action",
+  "range": 60,
+  "comp": "V",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "area": [
+   "ST"
+  ],
+  "limits": [
+   "The creature doesn't move into obviously dangerous ground, such …",
+   "… as much damage and doesn't have to move away.",
+   "A deafened creature automatically succeeds on the save."
+  ],
+  "url": "https://dnd.su/spells/56-dissonant-whispers/",
+  "quote": {
+   "en": "You whisper a discordant melody that only one creature of …",
+   "ru": "Цель должна совершить спасбросок Мудрости."
+  }
+ },
+ {
+  "id": "distort-value",
+  "en": "Distort Value",
+  "ru": "Искажение цены",
+  "book": "ai",
+  "page": 75,
+  "lvl": 1,
+  "school": "illusion",
+  "time": "1 min",
+  "range": "touch",
+  "comp": "V",
+  "ritual": false,
+  "dur": "8 h",
+  "conc": false,
+  "atk": null,
+  "url": "https://dnd.su/spells/2018-distort-value/",
+  "quote": {
+   "en": "Do you need to squeeze a few more gold pieces …",
+   "ru": "Вам нужно выжать ещё несколько золотых из торговца, которому вы пытаетесь продать"
+  }
+ },
+ {
+  "id": "earth-tremor",
+  "en": "Earth Tremor",
+  "ru": "Дрожь земли",
+  "book": "xge",
+  "page": 155,
+  "lvl": 1,
+  "school": "evocation",
+  "time": "action",
+  "range": 10,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "cond": [
+   "prone"
+  ],
+  "area": [
+   "R"
+  ],
+  "url": "https://dnd.su/spells/379-earth-tremor/",
+  "quote": {
+   "en": "You cause a tremor in the ground within range.",
+   "ru": "Все существа, кроме вас, в этой области должны совершить спасбросок Ловкости."
+  }
+ },
+ {
+  "id": "ice-knife",
+  "en": "Ice Knife",
+  "ru": "Ледяной кинжал",
+  "book": "xge",
+  "page": 157,
+  "lvl": 1,
+  "school": "conjuration",
+  "time": "action",
+  "range": 60,
+  "comp": "SM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": "ranged-spell",
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "cold",
+   "pierce"
+  ],
+  "area": [
+   "ST"
+  ],
+  "url": "https://dnd.su/spells/388-ice-knife/",
+  "quote": {
+   "en": "You create a shard of ice and fling it at …",
+   "ru": "Совершите по цели дальнобойную атаку заклинанием."
+  }
+ },
+ {
+  "id": "ray-of-sickness",
+  "en": "Ray of Sickness",
+  "ru": "Луч болезни",
+  "book": "phb",
+  "page": 271,
+  "lvl": 1,
+  "school": "necromancy",
+  "time": "action",
+  "range": 60,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": "ranged-spell",
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "poi"
+  ],
+  "cond": [
+   "poisoned"
+  ],
+  "area": [
+   "ST"
+  ],
+  "url": "https://dnd.su/spells/147-ray-of-sickness/",
+  "quote": {
+   "en": "A ray of sickening greenish energy lashes out toward a …",
+   "ru": "Совершите дальнобойную атаку заклинанием по цели."
+  }
+ },
+ {
+  "id": "silvery-barbs",
+  "en": "Silvery Barbs",
+  "ru": "Искусная острота",
+  "book": "scc",
+  "page": 38,
+  "lvl": 1,
+  "school": "enchantment",
+  "time": "reaction",
+  "when": "which you take when a creature you can see within 60 feet of yourself succeeds on an attack roll, an …",
+  "range": 60,
+  "comp": "V",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… choose a different creature you can see within range (you can …"
+  ],
+  "url": "https://dnd.su/spells/3946-silvery-barbs/",
+  "quote": {
+   "en": "You magically distract the triggering creature and turn its momentary …",
+   "ru": "Выбранное существо совершит с преимуществом следующий бросок атаки, проверку характеристики или спасбросок"
+  }
+ },
+ {
+  "id": "tashas-caustic-brew",
+  "en": "Caustic Brew",
+  "ru": "Едкое варево",
+  "book": "tce",
+  "page": 115,
+  "lvl": 1,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "acid"
+  ],
+  "url": "https://dnd.su/spells/3047-tashas-caustic-brew/",
+  "quote": {
+   "en": "A stream of acid emanates from you in a line …",
+   "ru": "Каждое существо, находящееся на этой линии должно преуспеть в спасброске Ловкости, иначе"
+  }
+ },
+ {
+  "id": "witch-bolt",
+  "en": "Witch Bolt",
+  "ru": "Ведьмин снаряд",
+  "book": "phb",
+  "page": 289,
+  "lvl": 1,
+  "school": "evocation",
+  "time": "action",
+  "range": 30,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": "ranged-spell",
+  "dmg": [
+   "elec"
+  ],
+  "area": [
+   "ST"
+  ],
+  "url": "https://dnd.su/spells/15-witch-bolt/",
+  "quote": {
+   "en": "A beam of crackling, blue energy lances out toward a …",
+   "ru": "Совершите дальнобойную атаку заклинанием по этому существу."
+  }
+ },
+ {
+  "id": "armor-of-agathys",
+  "en": "Armor of Agathys",
+  "ru": "Доспех Агатиса",
+  "book": "phb",
+  "page": 215,
+  "lvl": 1,
+  "school": "abjuration",
+  "time": "action",
+  "range": "self",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": false,
+  "atk": null,
+  "dmg": [
+   "cold"
+  ],
+  "url": "https://dnd.su/spells/59-armor-of-agathys/",
+  "quote": {
+   "en": "A protective magical force surrounds you, manifesting as a spectral …",
+   "ru": "Если существо попадает по вам рукопашной атакой, пока у вас есть эти"
+  }
+ },
+ {
+  "id": "hex",
+  "en": "Hex",
+  "ru": "Сглаз",
+  "book": "phb",
+  "page": 251,
+  "lvl": 1,
+  "school": "enchantment",
+  "time": "bonus",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "dmg": [
+   "necro"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… on a creature that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/312-hex/",
+  "quote": {
+   "en": "You place a curse on a creature that you can …",
+   "ru": "Пока заклинание активно, вы наносите цели дополнительно 1к6 урона некротической энергией каждый"
+  }
+ },
+ {
+  "id": "searing-smite",
+  "en": "Searing Smite",
+  "ru": "Палящая кара",
+  "book": "phb",
+  "page": 274,
+  "lvl": 1,
+  "school": "evocation",
+  "time": "bonus",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "fire"
+  ],
+  "limits": [
+   "… spell ends, the target must make a Constitution saving throw."
+  ],
+  "url": "https://dnd.su/spells/224-searing-smite/",
+  "quote": {
+   "en": "The next time you hit a creature with a melee …",
+   "ru": "Когда вы в следующий раз попадёте по существу рукопашной атакой оружием, пока"
+  }
+ },
+ {
+  "id": "cause-fear",
+  "en": "Cause Fear",
+  "ru": "Вызов страха",
+  "book": "xge",
+  "page": 151,
+  "lvl": 1,
+  "school": "necromancy",
+  "time": "action",
+  "range": 60,
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "cond": [
+   "frightened"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… mortality in one creature you can see within range.",
+   "A construct or an undead is immune to …",
+   "The target must succeed on a Wisdom saving throw …"
+  ],
+  "url": "https://dnd.su/spells/462-cause-fear/",
+  "quote": {
+   "en": "You awaken the sense of mortality in one creature you …",
+   "ru": "Цель должна преуспеть в спасброске Мудрости, иначе становится испуганной вами пока заклинание"
+  }
+ },
+ {
+  "id": "frost-fingers",
+  "en": "Frost Fingers",
+  "ru": "Ледяные пальцы",
+  "book": "idrotf",
+  "page": 318,
+  "lvl": 1,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "cold"
+  ],
+  "area": [
+   "N"
+  ],
+  "limits": [
+   "… in the area that aren't being worn or carried."
+  ],
+  "url": "https://dnd.su/spells/3022-frost-fingers/",
+  "quote": {
+   "en": "Freezing cold blasts from your fingertips in a 15-foot cone.",
+   "ru": "Каждое существо в этой области должно совершить спасбросок Телосложения, получая 2к8 урона"
+  }
+ },
+ {
+  "id": "jims-magic-missile",
+  "en": "Aimed missile",
+  "ru": "Выверенная стрела",
+  "book": "ai",
+  "page": 76,
+  "lvl": 1,
+  "school": "evocation",
+  "time": "action",
+  "range": 120,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": "ranged-spell",
+  "dmg": [
+   "force"
+  ],
+  "area": [
+   "MT",
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… of your choice that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/2341-jims-magic-missile/",
+  "quote": {
+   "en": "Any apprentice wizard can cast a boring old magic missile.",
+   "ru": "Совершите дальнобойную атаку заклинанием для каждого дротика."
+  }
+ },
+ {
+  "id": "snare",
+  "en": "Snare",
+  "ru": "Силок",
+  "book": "xge",
+  "page": 165,
+  "lvl": 1,
+  "school": "abjuration",
+  "time": "1 min",
+  "range": "touch",
+  "comp": "SM",
+  "ritual": false,
+  "dur": "8 h",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "cond": [
+   "restrained"
+  ],
+  "area": [
+   "ST"
+  ],
+  "url": "https://dnd.su/spells/463-snare/",
+  "quote": {
+   "en": "As you cast this spell, you use the rope to …",
+   "ru": "Это существо должно преуспеть в спасброске Ловкости, иначе будет волшебным образом поднято"
+  },
+  "dndsuDiff": {
+   "comp": "VSM"
+  }
+ },
+ {
+  "id": "ceremony",
+  "en": "Ceremony",
+  "ru": "Церемония",
+  "book": "xge",
+  "page": 151,
+  "lvl": 1,
+  "school": "abjuration",
+  "time": "1 h",
+  "range": "touch",
+  "comp": "VSM",
+  "ritual": true,
+  "dur": "inst",
+  "conc": false,
+  "matCost": 2500,
+  "matConsumed": true,
+  "atk": null,
+  "area": [
+   "ST"
+  ],
+  "limits": [
+   "You touch one willing creature whose alignment has changed, and …",
+   "… 7 days, the target can't become undead by any means short …",
+   "You touch adult humanoids willing to be bonded together in marriage."
+  ],
+  "url": "https://dnd.su/spells/465-ceremony/",
+  "quote": {
+   "en": "You perform a special religious ceremony that is infused with …",
+   "ru": "На следующие 24 часа, каждый раз, когда цель совершает спасбросок, она может"
+  }
+ },
+ {
+  "id": "wrathful-smite",
+  "en": "Wrathful Smite",
+  "ru": "Гневная кара",
+  "book": "phb",
+  "page": 289,
+  "lvl": 1,
+  "school": "evocation",
+  "time": "bonus",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "cond": [
+   "frightened"
+  ],
+  "limits": [
+   "… is a creature, it must make a Wisdom saving throw or …"
+  ],
+  "url": "https://dnd.su/spells/46-wrathful-smite/",
+  "quote": {
+   "en": "The next time you hit with a melee weapon attack …",
+   "ru": "В следующий раз, когда вы попадёте рукопашной атакой оружием, пока активно это"
+  }
+ },
+ {
+  "id": "compelled-duel",
+  "en": "Compelled Duel",
+  "ru": "Вызов на дуэль",
+  "book": "phb",
+  "page": 224,
+  "lvl": 1,
+  "school": "enchantment",
+  "time": "bonus",
+  "range": 30,
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "One creature that you can see within range must make …",
+   "… other than you, and must make a Wisdom saving throw each …"
+  ],
+  "url": "https://dnd.su/spells/37-compelled-duel/",
+  "quote": {
+   "en": "You attempt to compel a creature into a duel.",
+   "ru": "Одно существо, которое вы видите в пределах дистанции, должно совершить спасбросок Мудрости."
+  }
+ },
+ {
+  "id": "ensnaring-strike",
+  "en": "Ensnaring Strike",
+  "ru": "Опутывающий удар",
+  "book": "phb",
+  "page": 237,
+  "lvl": 1,
+  "school": "conjuration",
+  "time": "bonus",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "str"
+  ],
+  "dmg": [
+   "pierce"
+  ],
+  "cond": [
+   "restrained"
+  ],
+  "limits": [
+   "… impact, and the target must succeed on a Strength saving throw …"
+  ],
+  "url": "https://dnd.su/spells/212-ensnaring-strike/",
+  "quote": {
+   "en": "The next time you hit a creature with a weapon …",
+   "ru": "Когда вы в следующий раз попадёте по существу атакой оружием, пока заклинание"
+  }
+ },
+ {
+  "id": "thunderous-smite",
+  "en": "Thunderous Smite",
+  "ru": "Громовая кара",
+  "book": "phb",
+  "page": 282,
+  "lvl": 1,
+  "school": "evocation",
+  "time": "bonus",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "str"
+  ],
+  "dmg": [
+   "snd"
+  ],
+  "cond": [
+   "prone"
+  ],
+  "url": "https://dnd.su/spells/52-thunderous-smite/",
+  "quote": {
+   "en": "The first time you hit with a melee weapon attack …",
+   "ru": "В первый раз, когда вы попадаете рукопашной атакой оружием, пока заклинание активно"
+  }
+ },
+ {
+  "id": "hail-of-thorns",
+  "en": "Hail of Thorns",
+  "ru": "Град шипов",
+  "book": "phb",
+  "page": 249,
+  "lvl": 1,
+  "school": "conjuration",
+  "time": "bonus",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "pierce"
+  ],
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/50-hail-of-thorns/",
+  "quote": {
+   "en": "The next time you hit a creature with a ranged …",
+   "ru": "В следующий раз, когда вы попадёте по существу дальнобойной атакой оружием, пока"
+  }
+ },
+ {
+  "id": "beast-bond",
+  "en": "Beast Bond",
+  "ru": "Звериные узы",
+  "book": "xge",
+  "page": 150,
+  "lvl": 1,
+  "school": "divination",
+  "time": "action",
+  "range": "touch",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "cond": [
+   "charmed"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… feet of you that you can see."
+  ],
+  "url": "https://dnd.su/spells/382-beast-bond/",
+  "quote": {
+   "en": "You establish a telepathic link with one beast you touch …",
+   "ru": "Пока связь активна, Зверь совершает с преимуществом броски атаки против любого существа"
+  }
+ },
+ {
+  "id": "zephyr-strike",
+  "en": "Zephyr Strike",
+  "ru": "Удар Зефира",
+  "book": "xge",
+  "page": 171,
+  "lvl": 1,
+  "school": "transmutation",
+  "time": "bonus",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "dmg": [
+   "force"
+  ],
+  "limits": [
+   "… spell ends, your movement doesn't provoke opportunity attacks."
+  ],
+  "url": "https://dnd.su/spells/466-zephyr-strike/",
+  "quote": {
+   "en": "You move like the wind.",
+   "ru": "Пока действует заклинание, ваше движение не вызывает провоцированных атак."
+  }
+ },
+ {
+  "id": "aganazzars-scorcher",
+  "en": "Scorching line",
+  "ru": "Жгучая полоса",
+  "book": "xge",
+  "page": 150,
+  "lvl": 2,
+  "school": "evocation",
+  "time": "action",
+  "range": 30,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "fire"
+  ],
+  "area": [
+   "L"
+  ],
+  "url": "https://dnd.su/spells/397-aganazzars-scorcher/",
+  "quote": {
+   "en": "A line of roaring flame 30 feet long and 5 …",
+   "ru": "Все существа в области действия должны совершить спасбросок Ловкости, получая 3к8 урона"
+  }
+ },
+ {
+  "id": "air-bubble",
+  "en": "Air Bubble",
+  "ru": "Воздушный пузырь",
+  "book": "aag",
+  "page": 22,
+  "lvl": 2,
+  "school": "conjuration",
+  "time": "action",
+  "range": 60,
+  "comp": "S",
+  "ritual": false,
+  "dur": "24 h",
+  "conc": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… the head of a willing creature you can see within range."
+  ],
+  "url": "https://dnd.su/spells/4760-air-bubble/",
+  "quote": {
+   "en": "You create a spectral globe around the head of a …",
+   "ru": "Вы создаёте призрачный шар вокруг головы согласного существа, которого вы можете видеть"
+  }
+ },
+ {
+  "id": "cloud-of-daggers",
+  "en": "Cloud of Daggers",
+  "ru": "Облако кинжалов",
+  "book": "phb",
+  "page": 222,
+  "lvl": 2,
+  "school": "conjuration",
+  "time": "action",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "dmg": [
+   "slash"
+  ],
+  "area": [
+   "C"
+  ],
+  "url": "https://dnd.su/spells/190-cloud-of-daggers/",
+  "quote": {
+   "en": "You fill the air with spinning daggers in a cube …",
+   "ru": "Вы заполняете воздух крутящимися кинжалами в кубе с длиной ребра 5 футов"
+  }
+ },
+ {
+  "id": "crown-of-madness",
+  "en": "Crown of Madness",
+  "ru": "Корона безумия",
+  "book": "phb",
+  "page": 229,
+  "lvl": 2,
+  "school": "enchantment",
+  "time": "action",
+  "range": 120,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "cond": [
+   "charmed"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… of your choice that you can see within range must succeed …",
+   "… your subsequent turns, you must use your action to maintain control …"
+  ],
+  "url": "https://dnd.su/spells/134-crown-of-madness/",
+  "quote": {
+   "en": "One humanoid of your choice that you can see within …",
+   "ru": "Один Гуманоид на ваш выбор, видимый вами в пределах дистанции, должен преуспеть"
+  }
+ },
+ {
+  "id": "dragons-breath",
+  "en": "Dragon's Breath",
+  "ru": "Дыхание дракона",
+  "book": "xge",
+  "page": 154,
+  "lvl": 2,
+  "school": "transmutation",
+  "time": "bonus",
+  "range": "touch",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "acid",
+   "cold",
+   "fire",
+   "elec",
+   "poi"
+  ],
+  "area": [
+   "N",
+   "ST"
+  ],
+  "limits": [
+   "You touch one willing creature and imbue it with the …"
+  ],
+  "url": "https://dnd.su/spells/467-dragons-breath/",
+  "quote": {
+   "en": "You touch one willing creature and imbue it with the …",
+   "ru": "Каждое существо в области должно совершить спасбросок Ловкости, получая 3к6 урона выбранного"
+  }
+ },
+ {
+  "id": "dust-devil",
+  "en": "Dust Devil",
+  "ru": "Пылевой вихрь",
+  "book": "xge",
+  "page": 154,
+  "lvl": 2,
+  "school": "conjuration",
+  "time": "action",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "str"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "sight": true,
+  "limits": [
+   "… cube of air that you can see within range.",
+   "… as much damage and isn't pushed."
+  ],
+  "url": "https://dnd.su/spells/406-dust-devil/",
+  "quote": {
+   "en": "Choose an unoccupied 5-foot cube of air that you can …",
+   "ru": "Все существа, которые заканчивают свой ход в пределах 5 футов от пылевого"
+  }
+ },
+ {
+  "id": "earthbind",
+  "en": "Earthbind",
+  "ru": "Узы земли",
+  "book": "xge",
+  "page": 154,
+  "lvl": 2,
+  "school": "transmutation",
+  "time": "action",
+  "range": 300,
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "str"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "Choose one creature you can see within range."
+  ],
+  "url": "https://dnd.su/spells/413-earthbind/",
+  "quote": {
+   "en": "Choose one creature you can see within range.",
+   "ru": "Цель должна преуспеть в спасброске Силы, иначе её скорость полёта (если есть)"
+  }
+ },
+ {
+  "id": "kinetic-jaunt",
+  "en": "Kinetic Jaunt",
+  "ru": "Увлекательная прогулка",
+  "book": "scc",
+  "page": 37,
+  "lvl": 2,
+  "school": "transmutation",
+  "time": "bonus",
+  "range": "self",
+  "comp": "S",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "dmg": [
+   "force"
+  ],
+  "limits": [
+   "… another creature, and it doesn't count as difficult terrain."
+  ],
+  "url": "https://dnd.su/spells/3939-kinetic-jaunt/",
+  "quote": {
+   "en": "You magically empower your movement with dance-like steps, giving yourself …",
+   "ru": "Вы не провоцируете атаки."
+  }
+ },
+ {
+  "id": "maximilians-earthen-grasp",
+  "en": "Earthen grasp",
+  "ru": "Земляная хватка",
+  "book": "xge",
+  "page": 161,
+  "lvl": 2,
+  "school": "transmutation",
+  "time": "action",
+  "range": 30,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "str"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "cond": [
+   "restrained"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… on the ground that you can see within range.",
+   "… reaches for one creature you can see within 5 feet of …"
+  ],
+  "url": "https://dnd.su/spells/383-maximilians-earthen-grasp/",
+  "quote": {
+   "en": "You choose a 5-foot-square unoccupied space on the ground that …",
+   "ru": "Цель должна совершить спасбросок Силы."
+  }
+ },
+ {
+  "id": "mind-spike",
+  "en": "Mind Spike",
+  "ru": "Пронзание разума",
+  "book": "xge",
+  "page": 162,
+  "lvl": 2,
+  "school": "divination",
+  "time": "action",
+  "range": 60,
+  "comp": "S",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… mind of one creature you can see within range.",
+   "… the spell ends, but only while the two of you are …",
+   "… this knowledge, the target can't become hidden from you, and if …"
+  ],
+  "url": "https://dnd.su/spells/469-mind-spike/",
+  "quote": {
+   "en": "You reach into the mind of one creature you can …",
+   "ru": "Цель должна совершить спасбросок Мудрости, получая 3к8 урона психической энергией при провале"
+  }
+ },
+ {
+  "id": "nathairs-mischief",
+  "en": "Sorcerous mischief",
+  "ru": "Колдовское озорство",
+  "book": "ftd",
+  "page": 20,
+  "lvl": 2,
+  "school": "illusion",
+  "time": "action",
+  "range": 60,
+  "comp": "SM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex",
+   "wis"
+  ],
+  "sight": true,
+  "limits": [
+   "… fill a 20-foot cube you can see within range with fey …"
+  ],
+  "url": "https://dnd.su/spells/3816-nathairs-mischief/",
+  "quote": {
+   "en": "You fill a 20-foot cube you can see within range …",
+   "ru": "Озорной порыв к4 Эффект 1 Запах яблочного пирога наполняет воздух и каждое"
+  },
+  "dndsuDiff": {
+   "comp": "VM"
+  }
+ },
+ {
+  "id": "phantasmal-force",
+  "en": "Phantasmal Force",
+  "ru": "Воображаемая сила",
+  "book": "phb",
+  "page": 264,
+  "lvl": 2,
+  "school": "illusion",
+  "time": "action",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "int"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "sight": true,
+  "limits": [
+   "… of a creature that you can see within range.",
+   "This spell has no effect on undead or constructs."
+  ],
+  "url": "https://dnd.su/spells/31-phantasmal-force/",
+  "quote": {
+   "en": "You craft an illusion that takes root in the mind …",
+   "ru": "Цель должна совершить спасбросок Интеллекта."
+  }
+ },
+ {
+  "id": "pyrotechnics",
+  "en": "Pyrotechnics",
+  "ru": "Пиротехника",
+  "book": "xge",
+  "page": 163,
+  "lvl": 2,
+  "school": "transmutation",
+  "time": "action",
+  "range": 60,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "cond": [
+   "blinded"
+  ],
+  "area": [
+   "C",
+   "S"
+  ],
+  "sight": true,
+  "limits": [
+   "… of nonmagical flame that you can see and that fits within …"
+  ],
+  "url": "https://dnd.su/spells/400-pyrotechnics/",
+  "quote": {
+   "en": "Choose an area of nonmagical flame that you can see …",
+   "ru": "Все существа в пределах 10 футов от области должны преуспеть в спасброске"
+  }
+ },
+ {
+  "id": "rimes-binding-ice",
+  "en": "Binding ice",
+  "ru": "Сковывающий лёд",
+  "book": "ftd",
+  "page": 21,
+  "lvl": 2,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "SM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "cold"
+  ],
+  "area": [
+   "N"
+  ],
+  "limits": [
+   "… as much damage and isn't hindered by ice."
+  ],
+  "url": "https://dnd.su/spells/3818-rimes-binding-ice/",
+  "quote": {
+   "en": "A burst of cold energy emanates from you in a …",
+   "ru": "Каждое существо в этой области должно совершить спасбросок Телосложения."
+  }
+ },
+ {
+  "id": "shadow-blade",
+  "en": "Shadow Blade",
+  "ru": "Теневой клинок",
+  "book": "xge",
+  "page": 164,
+  "lvl": 2,
+  "school": "illusion",
+  "time": "bonus",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "dmg": [
+   "psy"
+  ],
+  "url": "https://dnd.su/spells/470-shadow-blade/",
+  "quote": {
+   "en": "You weave together threads of shadow to create a sword …",
+   "ru": "Кроме того, когда вы используете меч для атаки цели, которая находится в"
+  }
+ },
+ {
+  "id": "snillocs-snowball-swarm",
+  "en": "Snowball swarm",
+  "ru": "Снежный шквал",
+  "book": "xge",
+  "page": 165,
+  "lvl": 2,
+  "school": "evocation",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "cold"
+  ],
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/409-snillocs-snowball-swarm/",
+  "quote": {
+   "en": "A flurry of magic snowballs erupts from a point you …",
+   "ru": "Все существа в сфере с радиусом 5 футов и центром в выбранной"
+  }
+ },
+ {
+  "id": "spray-of-cards",
+  "en": "Spray of Cards",
+  "ru": "Разбрасывание карт",
+  "book": "bmt",
+  "page": 50,
+  "lvl": 2,
+  "school": "conjuration",
+  "time": "action",
+  "range": "self",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "force"
+  ],
+  "cond": [
+   "blinded"
+  ],
+  "url": "https://dnd.su/spells/4664-spray-of-cards/",
+  "quote": {
+   "en": "You spray a 15-foot cone of spectral cards.",
+   "ru": "Каждое существо в этой области должно совершить спасбросок Ловкости."
+  }
+ },
+ {
+  "id": "tashas-mind-whip",
+  "en": "Mind whip",
+  "ru": "Психическая плеть",
+  "book": "tce",
+  "page": 115,
+  "lvl": 2,
+  "school": "enchantment",
+  "time": "action",
+  "range": 90,
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 round",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "int"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… out at one creature you can see within range.",
+   "… psychic damage, and it can't take a reaction until the end …"
+  ],
+  "url": "https://dnd.su/spells/3053-tashas-mind-whip/",
+  "quote": {
+   "en": "You psychically lash out at one creature you can see …",
+   "ru": "Цель должна совершить спасбросок Интеллекта."
+  }
+ },
+ {
+  "id": "vortex-warp",
+  "en": "Vortex Warp",
+  "ru": "Вихрь искривления",
+  "book": "scc",
+  "page": 38,
+  "lvl": 2,
+  "school": "conjuration",
+  "time": "action",
+  "range": 90,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "sight": true,
+  "limits": [
+   "… space around another creature you can see within range.",
+   "The target must succeed on a Constitution saving throw …"
+  ],
+  "url": "https://dnd.su/spells/3947-vortex-warp/",
+  "quote": {
+   "en": "You magically twist space around another creature you can see …",
+   "ru": "Цель должна преуспеть в спасброске Телосложения (цель может добровольно провалить), иначе будет"
+  }
+ },
+ {
+  "id": "warding-wind",
+  "en": "Warding Wind",
+  "ru": "Защитный ветер",
+  "book": "xge",
+  "page": 170,
+  "lvl": 2,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "cond": [
+   "deafened"
+  ],
+  "url": "https://dnd.su/spells/381-warding-wind/",
+  "quote": {
+   "en": "A strong wind (20 miles per hour) blows around you …",
+   "ru": "Броски атаки для атак дальнобойным оружием совершаются с помехой, если атака исходит"
+  }
+ },
+ {
+  "id": "warp-sense",
+  "en": "Warp Sense",
+  "ru": "Чувство искажения",
+  "book": "sato",
+  "page": 12,
+  "lvl": 2,
+  "school": "divination",
+  "time": "action",
+  "range": "self",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "limits": [
+   "… you learn nothing and can't study that portal again using this …"
+  ],
+  "url": "https://dnd.su/spells/6579-warp-sense/",
+  "quote": {
+   "en": "For the duration, you sense the presence of portals, even …",
+   "ru": "На время действия вы ощущаете присутствие порталов, даже неактивных, в пределах 30"
+  }
+ },
+ {
+  "id": "wither-and-bloom",
+  "en": "Wither and Bloom",
+  "ru": "Увядание и цветение",
+  "book": "scc",
+  "page": 38,
+  "lvl": 2,
+  "school": "necromancy",
+  "time": "action",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "necro"
+  ],
+  "url": "https://dnd.su/spells/3948-wither-and-bloom/",
+  "quote": {
+   "en": "You invoke both death and life upon a 10-foot-radius sphere …",
+   "ru": "Каждое существо по вашему выбору в этой области должно совершить спасбросок Телосложения"
+  }
+ },
+ {
+  "id": "borrowed-knowledge",
+  "en": "Borrowed Knowledge",
+  "ru": "Заимствованные знания",
+  "book": "scc",
+  "page": 37,
+  "lvl": 2,
+  "school": "divination",
+  "time": "action",
+  "range": "self",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": false,
+  "matCost": 2500,
+  "matConsumed": false,
+  "atk": null,
+  "limits": [
+   "The spell ends early if you cast it again."
+  ],
+  "url": "https://dnd.su/spells/3938-borrowed-knowledge/",
+  "quote": {
+   "en": "You draw on knowledge from spirits of the past.",
+   "ru": "Вы черпаете знания у духов прошлого."
+  }
+ },
+ {
+  "id": "flock-of-familiars",
+  "en": "Flock of Familiars",
+  "ru": "Стая фамильяров",
+  "book": "llk",
+  "page": 57,
+  "lvl": 2,
+  "school": "conjuration",
+  "time": "1 min",
+  "range": "touch",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "url": "https://dnd.su/spells/3847-flock-of-familiars/",
+  "quote": {
+   "en": "You temporarily summon three familiars—spirits that take animal forms of …",
+   "ru": "Вы временно призываете трёх фамильяров — духов, которые принимают вид животных по"
+  }
+ },
+ {
+  "id": "gift-of-gab",
+  "en": "Gift of Gab",
+  "ru": "Подарок болтуна",
+  "book": "ai",
+  "page": 76,
+  "lvl": 2,
+  "school": "enchantment",
+  "time": "reaction",
+  "when": "which you take when you speak to another creature",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "area": [
+   "MT"
+  ],
+  "url": "https://dnd.su/spells/1922-gift-of-gab/",
+  "quote": {
+   "en": "I have since learned that most of his talents involve …"
+  },
+  "dndsuDiff": {
+   "comp": "VSM"
+  }
+ },
+ {
+  "id": "jims-glowing-coin",
+  "en": "Glowing coin",
+  "ru": "Светящаяся монета",
+  "book": "ai",
+  "page": 76,
+  "lvl": 2,
+  "school": "enchantment",
+  "time": "action",
+  "range": 60,
+  "comp": "SM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "area": [
+   "MT"
+  ],
+  "sight": true,
+  "limits": [
+   "… of your choice that you can see within 30 feet of …"
+  ],
+  "url": "https://dnd.su/spells/2340-jims-glowing-coin/",
+  "quote": {
+   "en": "When you cast the spell, you hurl the coin that …",
+   "ru": "Каждое существо по вашему выбору, которое вы можете видеть в пределах 30"
+  }
+ },
+ {
+  "id": "skywrite",
+  "en": "Skywrite",
+  "ru": "Небесные письмена",
+  "book": "xge",
+  "page": 165,
+  "lvl": 2,
+  "school": "transmutation",
+  "time": "action",
+  "range": "sight",
+  "comp": "VS",
+  "ritual": true,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… part of the sky you can see."
+  ],
+  "url": "https://dnd.su/spells/391-skywrite/",
+  "quote": {
+   "en": "You cause up to ten words to form in a …",
+   "ru": "В указанной вами части неба, которую вы можете видеть, возникает до десяти"
+  }
+ },
+ {
+  "id": "beast-sense",
+  "en": "Beast Sense",
+  "ru": "Животные чувства",
+  "book": "phb",
+  "page": 217,
+  "lvl": 2,
+  "school": "divination",
+  "time": "action",
+  "range": "touch",
+  "comp": "S",
+  "ritual": true,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "area": [
+   "ST"
+  ],
+  "limits": [
+   "You touch a willing beast."
+  ],
+  "url": "https://dnd.su/spells/76-beast-sense/",
+  "quote": {
+   "en": "You touch a willing beast.",
+   "ru": "Вы касаетесь согласного Зверя."
+  }
+ },
+ {
+  "id": "cordon-of-arrows",
+  "en": "Cordon of Arrows",
+  "ru": "Завеса стрел",
+  "book": "phb",
+  "page": 228,
+  "lvl": 2,
+  "school": "transmutation",
+  "time": "action",
+  "range": 5,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "8 h",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "pierce"
+  ],
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/81-cordon-of-arrows/",
+  "quote": {
+   "en": "You plant four pieces of nonmagical ammunition—arrow or crossbow bolt—in …",
+   "ru": "Пока заклинание активно, каждый раз, когда другое существо кроме вас впервые за"
+  }
+ },
+ {
+  "id": "healing-spirit",
+  "en": "Healing Spirit",
+  "ru": "Исцеляющий дух",
+  "book": "xge",
+  "page": 157,
+  "lvl": 2,
+  "school": "conjuration",
+  "time": "bonus",
+  "range": 60,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "area": [
+   "C"
+  ],
+  "sight": true,
+  "limits": [
+   "… is a 5-foot cube you can see within range.",
+   "… you or a creature you can see moves into the spirit's …",
+   "The spirit can't heal constructs or undead."
+  ],
+  "url": "https://dnd.su/spells/468-healing-spirit/",
+  "quote": {
+   "en": "You call forth a nature spirit to soothe the wounded.",
+   "ru": "Вы вызываете дух природы, чтобы унять боль раненых."
+  }
+ },
+ {
+  "id": "summon-beast",
+  "en": "Summon Beast",
+  "ru": "Призыв духа зверя",
+  "book": "tce",
+  "page": 109,
+  "lvl": 2,
+  "school": "conjuration",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "matCost": 20000,
+  "matConsumed": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… an unoccupied space that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/3063-summon-beast/",
+  "quote": {
+   "en": "You call forth a bestial spirit.",
+   "ru": "Вы призываете духа зверя [bestial spirit]."
+  }
+ },
+ {
+  "id": "fortunes-favor",
+  "en": "Fortune's Favor",
+  "ru": "Благословение удачи",
+  "book": "egw",
+  "page": 186,
+  "lvl": 2,
+  "school": "divination",
+  "time": "1 min",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": false,
+  "matCost": 10000,
+  "matConsumed": true,
+  "atk": null,
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… to yourself or one willing creature you can see within range."
+  ],
+  "url": "https://dnd.su/spells/2445-fortunes-favor/",
+  "quote": {
+   "en": "You impart latent luck to yourself or one willing creature …",
+   "ru": "Когда выбранное существо совершает бросок атаки, проверку характеристики или спасбросок до окончания"
+  }
+ },
+ {
+  "id": "antagonize",
+  "en": "Antagonize",
+  "ru": "Враждебность",
+  "book": "bmt",
+  "page": 50,
+  "lvl": 3,
+  "school": "enchantment",
+  "time": "action",
+  "range": 30,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "sight": true,
+  "limits": [
+   "… 4d4 psychic damage and must immediately use its reaction to make …",
+   "If the target can't make this attack (for example, because …"
+  ],
+  "url": "https://dnd.su/spells/4660-antagonize/",
+  "quote": {
+   "en": "You whisper magical words that antagonize one creature of your …",
+   "ru": "Цель должна преуспеть в спасброске Мудрости."
+  }
+ },
+ {
+  "id": "ashardalons-stride",
+  "en": "Fiery stride",
+  "ru": "Огненная поступь",
+  "book": "ftd",
+  "page": 19,
+  "lvl": 3,
+  "school": "transmutation",
+  "time": "bonus",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "dmg": [
+   "fire"
+  ],
+  "limits": [
+   "… 20 feet and moving doesn't provoke opportunity attacks.",
+   "… or an object that isn't being worn or carried, it takes …"
+  ],
+  "url": "https://dnd.su/spells/3813-ashardalons-stride/",
+  "quote": {
+   "en": "The billowing flames of a dragon blast from your feet …",
+   "ru": "Пока заклинание активно, ваша скорость ходьбы увеличивается на 20 футов, и ваше"
+  }
+ },
+ {
+  "id": "catnap",
+  "en": "Catnap",
+  "ru": "Дрёма",
+  "book": "xge",
+  "page": 151,
+  "lvl": 3,
+  "school": "enchantment",
+  "time": "action",
+  "range": 30,
+  "comp": "SM",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": false,
+  "atk": null,
+  "cond": [
+   "unconscious"
+  ],
+  "area": [
+   "MT"
+  ],
+  "sight": true,
+  "limits": [
+   "… and up to three willing creatures of your choice that you …",
+   "… short rest, and it can't be affected by this spell again …"
+  ],
+  "url": "https://dnd.su/spells/472-catnap/",
+  "quote": {
+   "en": "You make a calming gesture, and up to three willing …",
+   "ru": "Вы делаете успокаивающий жест, и до трёх согласных существ по вашему выбору"
+  }
+ },
+ {
+  "id": "enemies-abound",
+  "en": "Enemies Abound",
+  "ru": "Изобилие врагов",
+  "book": "xge",
+  "page": 155,
+  "lvl": 3,
+  "school": "enchantment",
+  "time": "action",
+  "range": 120,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "int"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… mind of one creature you can see and force it to …",
+   "A creature automatically succeeds if it is immune to …"
+  ],
+  "url": "https://dnd.su/spells/473-enemies-abound/",
+  "quote": {
+   "en": "You reach into the mind of one creature you can …",
+   "ru": "Вы достигаете сознания одного существа, которое вы можете видеть, и заставляете его"
+  }
+ },
+ {
+  "id": "erupting-earth",
+  "en": "Erupting Earth",
+  "ru": "Извержение земли",
+  "book": "xge",
+  "page": 155,
+  "lvl": 3,
+  "school": "transmutation",
+  "time": "action",
+  "range": 120,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "area": [
+   "C"
+  ],
+  "sight": true,
+  "limits": [
+   "Choose a point you can see on the ground within …"
+  ],
+  "url": "https://dnd.su/spells/384-erupting-earth/",
+  "quote": {
+   "en": "Choose a point you can see on the ground within …",
+   "ru": "Все существа в кубе с длиной ребра 20 футов с центром на"
+  }
+ },
+ {
+  "id": "flame-arrows",
+  "en": "Flame Arrows",
+  "ru": "Пылающие стрелы",
+  "book": "xge",
+  "page": 156,
+  "lvl": 3,
+  "school": "transmutation",
+  "time": "action",
+  "range": "touch",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "dmg": [
+   "fire"
+  ],
+  "url": "https://dnd.su/spells/405-flame-arrows/",
+  "quote": {
+   "en": "You touch a quiver containing arrows or bolts.",
+   "ru": "Когда дальнобойная атака оружием с использованием боеприпаса, вынутого из этого колчана, попадает"
+  }
+ },
+ {
+  "id": "hunger-of-hadar",
+  "en": "Hunger of Hadar",
+  "ru": "Голод Хадара",
+  "book": "phb",
+  "page": 251,
+  "lvl": 3,
+  "school": "conjuration",
+  "time": "action",
+  "range": 150,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "acid",
+   "cold"
+  ],
+  "cond": [
+   "blinded"
+  ],
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/47-hunger-of-hadar/",
+  "quote": {
+   "en": "You open a gateway to the dark between the stars …",
+   "ru": "Все существа, оканчивающие ход в этой местности, должны преуспеть в спасброске Ловкости"
+  }
+ },
+ {
+  "id": "incite-greed",
+  "en": "Incite Greed",
+  "ru": "Спровоцированная жадность",
+  "book": "ai",
+  "page": 76,
+  "lvl": 3,
+  "school": "enchantment",
+  "time": "action",
+  "range": 30,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "matCost": 5000,
+  "matConsumed": false,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "cond": [
+   "charmed"
+  ],
+  "area": [
+   "MT"
+  ],
+  "sight": true,
+  "limits": [
+   "Each target must succeed on a Wisdom saving throw …",
+   "… feet of you, it cannot move, but simply stares greedily at …"
+  ],
+  "url": "https://dnd.su/spells/1923-incite-greed/",
+  "quote": {
+   "en": "When you cast this spell, you present the gem used …",
+   "ru": "Каждая цель должна преуспеть в спасброске Мудрости, иначе станет очарованной вами до"
+  }
+ },
+ {
+  "id": "intellect-fortress",
+  "en": "Intellect Fortress",
+  "ru": "Крепость интеллекта",
+  "book": "tce",
+  "page": 107,
+  "lvl": 3,
+  "school": "abjuration",
+  "time": "action",
+  "range": 30,
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… duration, you or one willing creature you can see within range …"
+  ],
+  "url": "https://dnd.su/spells/3049-intellect-fortress/",
+  "quote": {
+   "en": "For the duration, you or one willing creature you can …",
+   "ru": "В течение длительности заклинания вы или одно согласное существо, которое вы можете"
+  }
+ },
+ {
+  "id": "melfs-minute-meteors",
+  "en": "Minute meteors",
+  "ru": "Малые метеоры",
+  "book": "xge",
+  "page": 161,
+  "lvl": 3,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "fire"
+  ],
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/390-melfs-minute-meteors/",
+  "quote": {
+   "en": "You create six tiny meteors in your space.",
+   "ru": "Все существа в пределах 5 футов от точки взрыва должны совершить спасбросок"
+  }
+ },
+ {
+  "id": "thunder-step",
+  "en": "Thunder Step",
+  "ru": "Громовой шаг",
+  "book": "xge",
+  "page": 168,
+  "lvl": 3,
+  "school": "conjuration",
+  "time": "action",
+  "range": 90,
+  "comp": "V",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "snd"
+  ],
+  "area": [
+   "S"
+  ],
+  "sight": true,
+  "limits": [
+   "… to an unoccupied space you can see within range.",
+   "… long as their weight doesn't exceed what you can carry.",
+   "… can also teleport one willing creature of your size or smaller …"
+  ],
+  "url": "https://dnd.su/spells/471-thunder-step/",
+  "quote": {
+   "en": "You teleport yourself to an unoccupied space you can see …",
+   "ru": "Сразу после того, как вы исчезли, раздается раскат грома, и каждое существо"
+  }
+ },
+ {
+  "id": "tidal-wave",
+  "en": "Tidal Wave",
+  "ru": "Приливная волна",
+  "book": "xge",
+  "page": 168,
+  "lvl": 3,
+  "school": "conjuration",
+  "time": "action",
+  "range": 120,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "cond": [
+   "prone"
+  ],
+  "area": [
+   "W"
+  ],
+  "limits": [
+   "… as much damage and isn't knocked prone."
+  ],
+  "url": "https://dnd.su/spells/403-tidal-wave/",
+  "quote": {
+   "en": "You conjure up a wave of water that crashes down …",
+   "ru": "Все существа в этой области должны совершить спасбросок Ловкости."
+  }
+ },
+ {
+  "id": "wall-of-water",
+  "en": "Wall of Water",
+  "ru": "Водяная стена",
+  "book": "xge",
+  "page": 170,
+  "lvl": 3,
+  "school": "evocation",
+  "time": "action",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "area": [
+   "W"
+  ],
+  "sight": true,
+  "limits": [
+   "… ground at a point you can see within range.",
+   "… destroyed, the wall's water doesn't fill it."
+  ],
+  "url": "https://dnd.su/spells/376-wall-of-water/",
+  "quote": {
+   "en": "You create a wall of water on the ground at …",
+   "ru": "Все атаки дальнобойным оружием, траектория которых проходит через пространство стены, совершаются с"
+  }
+ },
+ {
+  "id": "aura-of-vitality",
+  "en": "Aura of Vitality",
+  "ru": "Аура живучести",
+  "book": "phb",
+  "page": 216,
+  "lvl": 3,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/3-aura-of-vitality/",
+  "quote": {
+   "en": "Healing energy radiates from you in an aura with a …",
+   "ru": "От вас исходит аура живительной энергии с радиусом 30 футов."
+  }
+ },
+ {
+  "id": "fast-friends",
+  "en": "Fast Friends",
+  "ru": "Быстрые друзья",
+  "book": "ai",
+  "page": 75,
+  "lvl": 3,
+  "school": "enchantment",
+  "time": "action",
+  "range": 30,
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "cond": [
+   "charmed"
+  ],
+  "area": [
+   "MT",
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… something gets done, you can't rely on vague promises, sworn oaths, …"
+  ],
+  "url": "https://dnd.su/spells/1921-fast-friends/",
+  "quote": {
+   "en": "When you need to make sure something gets done, you …",
+   "ru": "Существо должно преуспеть в спасброске Мудрости, иначе станет очарованным вами, пока заклинание"
+  }
+ },
+ {
+  "id": "feign-death",
+  "en": "Feign Death",
+  "ru": "Притворная смерть",
+  "book": "phb",
+  "page": 240,
+  "lvl": 3,
+  "school": "necromancy",
+  "time": "action",
+  "range": "touch",
+  "comp": "VSM",
+  "ritual": true,
+  "dur": "1 h",
+  "conc": false,
+  "atk": null,
+  "cond": [
+   "blinded",
+   "incapacitated"
+  ],
+  "area": [
+   "ST"
+  ],
+  "limits": [
+   "You touch a willing creature and put it into a …"
+  ],
+  "url": "https://dnd.su/spells/280-feign-death/",
+  "quote": {
+   "en": "You touch a willing creature and put it into a …",
+   "ru": "Вы касаетесь согласного существа и погружаете его в каталептическое состояние, неотличимое от"
+  }
+ },
+ {
+  "id": "galders-tower",
+  "en": "Portal tower",
+  "ru": "Башня-портал",
+  "book": "llk",
+  "page": 57,
+  "lvl": 3,
+  "school": "conjuration",
+  "time": "10 min",
+  "range": 30,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "24 h",
+  "conc": false,
+  "atk": null,
+  "url": "https://dnd.su/spells/3849-galders-tower/",
+  "quote": {
+   "en": "You conjure a two-story tower made of stone, wood, or …",
+   "ru": "Вы создаёте двухэтажную башню из камня, дерева или подобных прочных материалов."
+  }
+ },
+ {
+  "id": "life-transference",
+  "en": "Life Transference",
+  "ru": "Передача жизни",
+  "book": "xge",
+  "page": 160,
+  "lvl": 3,
+  "school": "necromancy",
+  "time": "action",
+  "range": 30,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "dmg": [
+   "necro"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… 4d8 necrotic damage, which can't be reduced in any way, and …"
+  ],
+  "url": "https://dnd.su/spells/475-life-transference/",
+  "quote": {
+   "en": "You sacrifice some of your health to mend another creature's …",
+   "ru": "Вы жертвуете своим здоровьем, чтобы излечить травмы другого существа."
+  }
+ },
+ {
+  "id": "spirit-shroud",
+  "en": "Spirit Shroud",
+  "ru": "Покров духа",
+  "book": "tce",
+  "page": 108,
+  "lvl": 3,
+  "school": "necromancy",
+  "time": "bonus",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "dmg": [
+   "rad",
+   "necro",
+   "cold"
+  ],
+  "sight": true,
+  "limits": [
+   "… that takes this damage can't regain hit points until the start …",
+   "… of your choice that you can see that starts its turn …"
+  ],
+  "url": "https://dnd.su/spells/3051-spirit-shroud/",
+  "quote": {
+   "en": "You call forth spirits of the dead, which flit around …",
+   "ru": "До окончания действия заклинания любая ваша атака наносит дополнительно 1к8 урона, если"
+  }
+ },
+ {
+  "id": "summon-fey",
+  "en": "Summon Fey",
+  "ru": "Призыв духа феи",
+  "book": "tce",
+  "page": 112,
+  "lvl": 3,
+  "school": "conjuration",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "matCost": 30000,
+  "matConsumed": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… an unoccupied space that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/3070-summon-fey/",
+  "quote": {
+   "en": "You call forth a fey spirit.",
+   "ru": "Вы призываете духа феи [fey spirit]."
+  }
+ },
+ {
+  "id": "summon-lesser-demons",
+  "en": "Summon Lesser Demons",
+  "ru": "Призыв низших демонов",
+  "book": "xge",
+  "page": 167,
+  "lvl": 3,
+  "school": "conjuration",
+  "time": "action",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… choose the unoccupied spaces you can see within range where they …",
+   "… lasts, the summoned demons can't cross the circle or harm it, …"
+  ],
+  "url": "https://dnd.su/spells/2202-summon-lesser-demons/",
+  "quote": {
+   "en": "You utter foul words, summoning demons from the chaos of …",
+   "ru": "Демоны преследуют и атакуют ближайших не-демонов в меру своих способностей."
+  }
+ },
+ {
+  "id": "summon-shadowspawn",
+  "en": "Summon Shadowspawn",
+  "ru": "Призыв теневого духа",
+  "book": "tce",
+  "page": 113,
+  "lvl": 3,
+  "school": "conjuration",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "matCost": 30000,
+  "matConsumed": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… an unoccupied space that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/3069-summon-shadowspawn/",
+  "quote": {
+   "en": "You call forth a shadowy spirit.",
+   "ru": "Вы призываете духа тени [shadow spirit]."
+  }
+ },
+ {
+  "id": "summon-undead",
+  "en": "Summon Undead",
+  "ru": "Призыв духа нежити",
+  "book": "tce",
+  "page": 114,
+  "lvl": 3,
+  "school": "necromancy",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "matCost": 30000,
+  "matConsumed": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… an unoccupied space that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/3067-summon-undead/",
+  "quote": {
+   "en": "You call forth an undead spirit.",
+   "ru": "Вы призываете духа нежити [undead spirit]."
+  }
+ },
+ {
+  "id": "tiny-servant",
+  "en": "Tiny Servant",
+  "ru": "Крошечный слуга",
+  "book": "xge",
+  "page": 168,
+  "lvl": 3,
+  "school": "transmutation",
+  "time": "1 min",
+  "range": "touch",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "8 h",
+  "conc": false,
+  "atk": null,
+  "limits": [
+   "… Tiny, nonmagical object that isn't attached to another object or a …",
+   "… no commands, the servant does nothing other than defend itself against …"
+  ],
+  "url": "https://dnd.su/spells/474-tiny-servant/",
+  "quote": {
+   "en": "You touch one Tiny, nonmagical object that isn't attached to …",
+   "ru": "Вы прикасаетесь к одному Крошечному немагическому объекту, который не прикреплен к другому"
+  }
+ },
+ {
+  "id": "wall-of-sand",
+  "en": "Wall of Sand",
+  "ru": "Песчаная стена",
+  "book": "xge",
+  "page": 170,
+  "lvl": 3,
+  "school": "evocation",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "cond": [
+   "blinded"
+  ],
+  "area": [
+   "W"
+  ],
+  "sight": true,
+  "limits": [
+   "… ground at a point you can see within range."
+  ],
+  "url": "https://dnd.su/spells/399-wall-of-sand/",
+  "quote": {
+   "en": "You create a wall of swirling sand on the ground …",
+   "ru": "Вы создаёте стену из кружащегося песка в видимой точке на земле в"
+  }
+ },
+ {
+  "id": "crusaders-mantle",
+  "en": "Crusader's Mantle",
+  "ru": "Мантия крестоносца",
+  "book": "phb",
+  "page": 230,
+  "lvl": 3,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "dmg": [
+   "rad"
+  ],
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/156-crusaders-mantle/",
+  "quote": {
+   "en": "Holy power radiates from you in an aura with a …",
+   "ru": "Находясь в ауре, все невраждебные существа (включая вас) при попадании атакой оружием"
+  }
+ },
+ {
+  "id": "elemental-weapon",
+  "en": "Elemental Weapon",
+  "ru": "Стихийное оружие",
+  "book": "phb",
+  "page": 237,
+  "lvl": 3,
+  "school": "transmutation",
+  "time": "action",
+  "range": "touch",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "dmg": [
+   "acid",
+   "cold",
+   "fire",
+   "elec",
+   "snd"
+  ],
+  "url": "https://dnd.su/spells/339-elemental-weapon/",
+  "quote": {
+   "en": "A nonmagical weapon you touch becomes a magic weapon.",
+   "ru": "Пока заклинание активно, оружие получает бонус +1 к броскам атаки и при"
+  }
+ },
+ {
+  "id": "motivational-speech",
+  "en": "Motivational Speech",
+  "ru": "Мотивационная речь",
+  "book": "ai",
+  "page": 77,
+  "lvl": 3,
+  "school": "enchantment",
+  "time": "1 min",
+  "range": 60,
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": false,
+  "atk": null,
+  "area": [
+   "MT"
+  ],
+  "sight": true,
+  "url": "https://dnd.su/spells/2344-motivational-speech/",
+  "quote": {
+   "en": "What does Omin see in him, anyway?",
+   "ru": "На время действия заклинания, каждое замотивированное существо получает 5 временных хитов и"
+  }
+ },
+ {
+  "id": "blinding-smite",
+  "en": "Blinding Smite",
+  "ru": "Ослепляющая кара",
+  "book": "phb",
+  "page": 219,
+  "lvl": 3,
+  "school": "evocation",
+  "time": "bonus",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "rad"
+  ],
+  "cond": [
+   "blinded"
+  ],
+  "limits": [
+   "Additionally, the target must succeed on a Constitution saving throw …"
+  ],
+  "url": "https://dnd.su/spells/213-blinding-smite/",
+  "quote": {
+   "en": "The next time you hit a creature with a melee …",
+   "ru": "Когда вы в следующий раз попадёте по существу рукопашной атакой оружием, пока"
+  }
+ },
+ {
+  "id": "conjure-barrage",
+  "en": "Conjure Barrage",
+  "ru": "Призыв шквала",
+  "book": "phb",
+  "page": 225,
+  "lvl": 3,
+  "school": "conjuration",
+  "time": "action",
+  "range": "self",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "area": [
+   "N"
+  ],
+  "url": "https://dnd.su/spells/268-conjure-barrage/",
+  "quote": {
+   "en": "You throw a nonmagical weapon or fire a piece of …",
+   "ru": "Все существа в 60-футовом конусе должны совершить спасбросок Ловкости."
+  }
+ },
+ {
+  "id": "lightning-arrow",
+  "en": "Lightning Arrow",
+  "ru": "Стрела-молния",
+  "book": "phb",
+  "page": 255,
+  "lvl": 3,
+  "school": "transmutation",
+  "time": "bonus",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "elec"
+  ],
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/174-lightning-arrow/",
+  "quote": {
+   "en": "The next time you make a ranged weapon attack during …",
+   "ru": "В следующий раз, когда вы совершите дальнобойную атаку оружием, пока активно это"
+  }
+ },
+ {
+  "id": "pulse-wave",
+  "en": "Pulse Wave",
+  "ru": "Импульсная волна",
+  "book": "egw",
+  "page": 188,
+  "lvl": 3,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "force"
+  ],
+  "area": [
+   "N"
+  ],
+  "url": "https://dnd.su/spells/2448-pulse-wave/",
+  "quote": {
+   "en": "You create intense pressure, unleash it in a 30-foot cone …",
+   "ru": "Каждое существо в пределах конуса должно совершить спасбросок Телосложения, получая 6к6 урона"
+  }
+ },
+ {
+  "id": "charm-monster",
+  "en": "Charm Monster",
+  "ru": "Очарование чудовища",
+  "book": "xge",
+  "page": 151,
+  "lvl": 4,
+  "school": "enchantment",
+  "time": "action",
+  "range": 30,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "cond": [
+   "charmed"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… to charm a creature you can see within range."
+  ],
+  "url": "https://dnd.su/spells/479-charm-monster/",
+  "quote": {
+   "en": "You attempt to charm a creature you can see within …",
+   "ru": "Оно должно совершить спасбросок Мудрости."
+  }
+ },
+ {
+  "id": "gate-seal",
+  "en": "Gate Seal",
+  "ru": "Запечатывание врат",
+  "book": "sato",
+  "page": 12,
+  "lvl": 4,
+  "school": "abjuration",
+  "time": "1 min",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "24 h",
+  "conc": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… in a 30-foot cube you can see within range.",
+   "… area, portals close and can't be opened for the duration."
+  ],
+  "url": "https://dnd.su/spells/6578-gate-seal/",
+  "quote": {
+   "en": "You fortify the fabric of the planes in a 30-foot …",
+   "ru": "Вы укрепляете ткань плана в 30-футовом кубе, который вы можете видеть в"
+  }
+ },
+ {
+  "id": "raulothims-psychic-lance",
+  "en": "Psychic Lance",
+  "ru": "Психическое копьё",
+  "book": "ftd",
+  "page": 21,
+  "lvl": 4,
+  "school": "enchantment",
+  "time": "action",
+  "range": 120,
+  "comp": "V",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "int"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "cond": [
+   "incapacitated"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… at a creature that you can see within range.",
+   "… target even if you can't see it.",
+   "If the named target isn't within range, the lance dissipates without …"
+  ],
+  "url": "https://dnd.su/spells/3817-raulothims-psychic-lance/",
+  "quote": {
+   "en": "You unleash a shimmering lance of psychic power from your …",
+   "ru": "Цель должна совершить спасбросок Интеллекта."
+  }
+ },
+ {
+  "id": "sickening-radiance",
+  "en": "Sickening Radiance",
+  "ru": "Болезненное сияние",
+  "book": "xge",
+  "page": 164,
+  "lvl": 4,
+  "school": "evocation",
+  "time": "action",
+  "range": 120,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "rad"
+  ],
+  "cond": [
+   "exhaustion"
+  ],
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/477-sickening-radiance/",
+  "quote": {
+   "en": "Dim, greenish light spreads within a 30-foot-radius sphere centered on …",
+   "ru": "Если существо впервые за раунд входит в область заклинания или начинает в"
+  }
+ },
+ {
+  "id": "spirit-of-death",
+  "en": "Spirit of Death",
+  "ru": "Дух смерти",
+  "book": "bmt",
+  "page": 50,
+  "lvl": 4,
+  "school": "necromancy",
+  "time": "action",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "matCost": 40000,
+  "matConsumed": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… in an unoccupied space you can see within range and uses …"
+  ],
+  "url": "https://dnd.su/spells/4663-spirit-of-death/",
+  "quote": {
+   "en": "You call forth a spirit that embodies death.",
+   "ru": "Вы вызываете дух, воплощающий саму смерть."
+  }
+ },
+ {
+  "id": "storm-sphere",
+  "en": "Storm Sphere",
+  "ru": "Сфера бури",
+  "book": "xge",
+  "page": 166,
+  "lvl": 4,
+  "school": "evocation",
+  "time": "action",
+  "range": 150,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": "ranged-spell",
+  "save": [
+   "str"
+  ],
+  "dmg": [
+   "blunt",
+   "elec"
+  ],
+  "area": [
+   "S",
+   "ST"
+  ],
+  "url": "https://dnd.su/spells/411-storm-sphere/",
+  "quote": {
+   "en": "A 20-foot-radius sphere of whirling air springs into existence, centered …",
+   "ru": "Все существа, оказавшиеся внутри сферы в момент появления или оканчивающие свой ход"
+  }
+ },
+ {
+  "id": "summon-aberration",
+  "en": "Summon Aberration",
+  "ru": "Призыв духа аберрации",
+  "book": "tce",
+  "page": 109,
+  "lvl": 4,
+  "school": "conjuration",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "matCost": 40000,
+  "matConsumed": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… an unoccupied space that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/3062-summon-aberration/",
+  "quote": {
+   "en": "You call forth an aberrant spirit.",
+   "ru": "Вы призываете духа аберрации [aberrant spirit]."
+  }
+ },
+ {
+  "id": "summon-construct",
+  "en": "Summon Construct",
+  "ru": "Призыв духа конструкта",
+  "book": "tce",
+  "page": 111,
+  "lvl": 4,
+  "school": "conjuration",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "matCost": 40000,
+  "matConsumed": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… an unoccupied space that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/3065-summon-construct/",
+  "quote": {
+   "en": "You call forth the spirit of a construct.",
+   "ru": "Вы призываете духа конструкта [construct spirit]."
+  }
+ },
+ {
+  "id": "vitriolic-sphere",
+  "en": "Vitriolic Sphere",
+  "ru": "Едкий шар",
+  "book": "xge",
+  "page": 170,
+  "lvl": 4,
+  "school": "evocation",
+  "time": "action",
+  "range": 150,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "acid"
+  ],
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/380-vitriolic-sphere/",
+  "quote": {
+   "en": "You point at a location within range, and a glowing …",
+   "ru": "Все существа в этой области должны совершить спасбросок Ловкости."
+  }
+ },
+ {
+  "id": "watery-sphere",
+  "en": "Watery Sphere",
+  "ru": "Водяная сфера",
+  "book": "xge",
+  "page": 170,
+  "lvl": 4,
+  "school": "conjuration",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "str"
+  ],
+  "cond": [
+   "prone",
+   "restrained"
+  ],
+  "area": [
+   "S"
+  ],
+  "sight": true,
+  "limits": [
+   "… radius at a point you can see within range."
+  ],
+  "url": "https://dnd.su/spells/377-watery-sphere/",
+  "quote": {
+   "en": "You conjure up a sphere of water with a 5-foot …",
+   "ru": "Все существа, оказавшиеся внутри сферы, должны совершить спасбросок Силы."
+  }
+ },
+ {
+  "id": "elemental-bane",
+  "en": "Elemental Bane",
+  "ru": "Проклятие стихий",
+  "book": "xge",
+  "page": 155,
+  "lvl": 4,
+  "school": "transmutation",
+  "time": "action",
+  "range": 90,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "acid",
+   "cold",
+   "fire",
+   "elec",
+   "snd"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "Choose one creature you can see within range, and choose …"
+  ],
+  "url": "https://dnd.su/spells/404-elemental-bane/",
+  "quote": {
+   "en": "Choose one creature you can see within range, and choose …",
+   "ru": "Цель должна преуспеть в спасброске Телосложения, иначе будет подвержена эффекту заклинания в"
+  }
+ },
+ {
+  "id": "galders-speedy-courier",
+  "en": "Speedy courier",
+  "ru": "Быстрый курьер",
+  "book": "llk",
+  "page": 57,
+  "lvl": 4,
+  "school": "conjuration",
+  "time": "action",
+  "range": 10,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": false,
+  "matCost": 2500,
+  "matConsumed": true,
+  "atk": null,
+  "limits": [
+   "… is formless, nearly transparent, immune to all damage, and cannot interact …"
+  ],
+  "url": "https://dnd.su/spells/3848-galders-speedy-courier/",
+  "quote": {
+   "en": "You summon a Small air elemental to a spot within …",
+   "ru": "Вы вызываете Маленького воздушного Элементаля в точке в пределах дистанции."
+  }
+ },
+ {
+  "id": "summon-elemental",
+  "en": "Summon Elemental",
+  "ru": "Призыв духа стихии",
+  "book": "tce",
+  "page": 111,
+  "lvl": 4,
+  "school": "conjuration",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "matCost": 40000,
+  "matConsumed": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… an unoccupied space that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/3068-summon-elemental/",
+  "quote": {
+   "en": "You call forth an elemental spirit.",
+   "ru": "Вы призываете духа стихии [elemental spirit]."
+  }
+ },
+ {
+  "id": "summon-greater-demon",
+  "en": "Summon Greater Demon",
+  "ru": "Призыв высшего демона",
+  "book": "xge",
+  "page": 166,
+  "lvl": 4,
+  "school": "conjuration",
+  "time": "action",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "cha"
+  ],
+  "sight": true,
+  "limits": [
+   "… in an unoccupied space you can see within range, and the …",
+   "… duration, an uncontrolled demon doesn't disappear for 1d6 rounds if it …",
+   "… lasts, the summoned demon can't cross the circle or harm it, …"
+  ],
+  "url": "https://dnd.su/spells/481-summon-greater-demon/",
+  "quote": {
+   "en": "You utter foul words, summoning one demon from the chaos …",
+   "ru": "Если вы не даёте никаких команд, демон тратит свой ход, атакуя любое"
+  }
+ },
+ {
+  "id": "aura-of-life",
+  "en": "Aura of Life",
+  "ru": "Аура жизни",
+  "book": "phb",
+  "page": 216,
+  "lvl": 4,
+  "school": "abjuration",
+  "time": "action",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "area": [
+   "S"
+  ],
+  "limits": [
+   "… its hit point maximum can't be reduced."
+  ],
+  "url": "https://dnd.su/spells/4-aura-of-life/",
+  "quote": {
+   "en": "Life-preserving energy radiates from you in an aura with a …",
+   "ru": "От вас исходит защищающая жизнь аура с радиусом 30 футов."
+  }
+ },
+ {
+  "id": "aura-of-purity",
+  "en": "Aura of Purity",
+  "ru": "Аура очищения",
+  "book": "phb",
+  "page": 216,
+  "lvl": 4,
+  "school": "abjuration",
+  "time": "action",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "area": [
+   "S"
+  ],
+  "limits": [
+   "… the aura (including you) can't become diseased, has resistance to poison …"
+  ],
+  "url": "https://dnd.su/spells/5-aura-of-purity/",
+  "quote": {
+   "en": "Purifying energy radiates from you in an aura with a …",
+   "ru": "Все невраждебные существа в ауре (включая вас) не могут заболеть, имеют сопротивление"
+  }
+ },
+ {
+  "id": "grasping-vine",
+  "en": "Grasping Vine",
+  "ru": "Хватающая лоза",
+  "book": "phb",
+  "page": 246,
+  "lvl": 4,
+  "school": "conjuration",
+  "time": "bonus",
+  "range": 30,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… of your choice that you can see within range.",
+   "… feet of it that you can see."
+  ],
+  "url": "https://dnd.su/spells/85-grasping-vine/",
+  "quote": {
+   "en": "You conjure a vine that sprouts from the ground in …",
+   "ru": "Это существо должно преуспеть в спасброске Ловкости, иначе его подтянет на 20"
+  }
+ },
+ {
+  "id": "staggering-smite",
+  "en": "Staggering Smite",
+  "ru": "Ошеломляющая кара",
+  "book": "phb",
+  "page": 278,
+  "lvl": 4,
+  "school": "evocation",
+  "time": "bonus",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "limits": [
+   "… and ability checks, and can't take reactions, until the end of …"
+  ],
+  "url": "https://dnd.su/spells/200-staggering-smite/",
+  "quote": {
+   "en": "The next time you hit a creature with a melee …",
+   "ru": "В следующий раз, когда вы попадёте по существу рукопашной атакой оружием, пока"
+  }
+ },
+ {
+  "id": "shadow-of-moil",
+  "en": "Shadow of the Pit",
+  "ru": "Тень преисподней",
+  "book": "xge",
+  "page": 164,
+  "lvl": 4,
+  "school": "necromancy",
+  "time": "action",
+  "range": "self",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "matCost": 15000,
+  "matConsumed": false,
+  "atk": null,
+  "dmg": [
+   "necro"
+  ],
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/478-shadow-of-moil/",
+  "quote": {
+   "en": "Flame-like shadows wreathe your body until the spell ends, causing …",
+   "ru": "Кроме того, всякий раз, когда существо, находящееся в пределах 10 футов от"
+  }
+ },
+ {
+  "id": "find-greater-steed",
+  "en": "Find Greater Steed",
+  "ru": "Поиск высшего скакуна",
+  "book": "xge",
+  "page": 156,
+  "lvl": 4,
+  "school": "conjuration",
+  "time": "10 min",
+  "range": 30,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "limits": [
+   "You can't have more than one mount bonded …"
+  ],
+  "url": "https://dnd.su/spells/480-find-greater-steed/",
+  "quote": {
+   "en": "You summon a spirit that assumes the form of a …",
+   "ru": "Вы призываете духа, который принимает форму верного величественного скакуна."
+  }
+ },
+ {
+  "id": "guardian-of-nature",
+  "en": "Guardian of Nature",
+  "ru": "Страж природы",
+  "book": "xge",
+  "page": 157,
+  "lvl": 4,
+  "school": "transmutation",
+  "time": "bonus",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "dmg": [
+   "force"
+  ],
+  "url": "https://dnd.su/spells/482-guardian-of-nature/",
+  "quote": {
+   "en": "A nature spirit answers your call and transforms you into …",
+   "ru": "Вы совершаете броски атаки, основанные на Силе, с преимуществом."
+  }
+ },
+ {
+  "id": "gravity-sinkhole",
+  "en": "Gravity Sinkhole",
+  "ru": "Гравитационная воронка",
+  "book": "egw",
+  "page": 187,
+  "lvl": 4,
+  "school": "evocation",
+  "time": "action",
+  "range": 120,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "force"
+  ],
+  "area": [
+   "S"
+  ],
+  "sight": true,
+  "limits": [
+   "… forms at a point you can see within range and tugs …",
+   "… as much damage and isn't pulled."
+  ],
+  "url": "https://dnd.su/spells/2449-gravity-sinkhole/",
+  "quote": {
+   "en": "A 20-foot-radius sphere of crushing force forms at a point …",
+   "ru": "Каждое существо в области сферы должно совершить спасбросок Телосложения."
+  }
+ },
+ {
+  "id": "control-winds",
+  "en": "Control Winds",
+  "ru": "Власть над ветрами",
+  "book": "xge",
+  "page": 152,
+  "lvl": 5,
+  "school": "transmutation",
+  "time": "action",
+  "range": 300,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "str"
+  ],
+  "cond": [
+   "prone"
+  ],
+  "area": [
+   "C"
+  ],
+  "sight": true,
+  "limits": [
+   "… a 100-foot cube that you can see within range.",
+   "… for the spell's duration, unless you use your action on a …"
+  ],
+  "url": "https://dnd.su/spells/373-control-winds/",
+  "quote": {
+   "en": "You take control of the air in a 100-foot cube …",
+   "ru": "Если ветер умеренный или сильный, то дальнобойные атаки оружием, траектория которых входит"
+  }
+ },
+ {
+  "id": "enervation",
+  "en": "Enervation",
+  "ru": "Обессиливание",
+  "book": "xge",
+  "page": 155,
+  "lvl": 5,
+  "school": "necromancy",
+  "time": "action",
+  "range": 60,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "necro"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… you, touching a creature you can see within range to drain …",
+   "… of your turns to automatically deal 4d8 necrotic damage to the …"
+  ],
+  "url": "https://dnd.su/spells/486-enervation/",
+  "quote": {
+   "en": "A tendril of inky darkness reaches out from you, touching …",
+   "ru": "Цель должна совершить спасбросок Ловкости."
+  }
+ },
+ {
+  "id": "far-step",
+  "en": "Far Step",
+  "ru": "Далёкий шаг",
+  "book": "xge",
+  "page": 155,
+  "lvl": 5,
+  "school": "conjuration",
+  "time": "bonus",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… to an unoccupied space you can see."
+  ],
+  "url": "https://dnd.su/spells/484-far-step/",
+  "quote": {
+   "en": "You teleport up to 60 feet to an unoccupied space …",
+   "ru": "Вы телепортируетесь до 60 футов в свободное пространство, видимое вами."
+  }
+ },
+ {
+  "id": "immolation",
+  "en": "Immolation",
+  "ru": "Испепеление",
+  "book": "xge",
+  "page": 158,
+  "lvl": 5,
+  "school": "evocation",
+  "time": "action",
+  "range": 90,
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "fire"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "Flames wreathe one creature you can see within range.",
+   "These magical flames can't be extinguished by nonmagical means."
+  ],
+  "url": "https://dnd.su/spells/385-immolation/",
+  "quote": {
+   "en": "Flames wreathe one creature you can see within range.",
+   "ru": "Цель должна совершить спасбросок Ловкости."
+  }
+ },
+ {
+  "id": "skill-empowerment",
+  "en": "Skill Empowerment",
+  "ru": "Усиление навыка",
+  "book": "xge",
+  "page": 165,
+  "lvl": 5,
+  "school": "transmutation",
+  "time": "action",
+  "range": "touch",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "area": [
+   "ST"
+  ],
+  "limits": [
+   "You touch one willing creature and give it expertise in …",
+   "You must choose a skill in which the …"
+  ],
+  "url": "https://dnd.su/spells/494-skill-empowerment/",
+  "quote": {
+   "en": "Your magic deepens a creature's understanding of its own talent.",
+   "ru": "Ваша магия углубляет понимание существом собственного таланта."
+  }
+ },
+ {
+  "id": "summon-draconic-spirit",
+  "en": "Summon Draconic Spirit",
+  "ru": "Призыв духа дракона",
+  "book": "ftd",
+  "page": 21,
+  "lvl": 5,
+  "school": "conjuration",
+  "time": "action",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "matCost": 50000,
+  "matConsumed": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "sight": true,
+  "limits": [
+   "… an unoccupied space that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/3819-summon-draconic-spirit/",
+  "quote": {
+   "en": "You call forth a draconic spirit.",
+   "ru": "Вы призываете духа дракона."
+  }
+ },
+ {
+  "id": "synaptic-static",
+  "en": "Synaptic Static",
+  "ru": "Синаптический разряд",
+  "book": "xge",
+  "page": 167,
+  "lvl": 5,
+  "school": "enchantment",
+  "time": "action",
+  "range": 120,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "int",
+   "con"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "area": [
+   "S"
+  ],
+  "limits": [
+   "… of 2 or lower can't be affected by this spell."
+  ],
+  "url": "https://dnd.su/spells/491-synaptic-static/",
+  "quote": {
+   "en": "You choose a point within range and cause psychic energy …",
+   "ru": "Каждое существо в сфере с радиусом 20 футов с центром в этой"
+  }
+ },
+ {
+  "id": "wall-of-light",
+  "en": "Wall of Light",
+  "ru": "Стена света",
+  "book": "xge",
+  "page": 170,
+  "lvl": 5,
+  "school": "evocation",
+  "time": "action",
+  "range": 120,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": "ranged-spell",
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "rad"
+  ],
+  "cond": [
+   "blinded"
+  ],
+  "area": [
+   "ST",
+   "W"
+  ],
+  "sight": true,
+  "limits": [
+   "… as much damage and isn't blinded.",
+   "… wall at one creature you can see within 60 feet of …"
+  ],
+  "url": "https://dnd.su/spells/492-wall-of-light/",
+  "quote": {
+   "en": "A shimmering wall of bright light appears at a point …",
+   "ru": "Когда стена появляется, каждое существо в её области должно сделать спасбросок Телосложения."
+  }
+ },
+ {
+  "id": "circle-of-power",
+  "en": "Circle of Power",
+  "ru": "Круг силы",
+  "book": "phb",
+  "page": 221,
+  "lvl": 5,
+  "school": "abjuration",
+  "time": "action",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "area": [
+   "S"
+  ],
+  "url": "https://dnd.su/spells/135-circle-of-power/",
+  "quote": {
+   "en": "Divine energy radiates from you, distorting and diffusing magical energy …",
+   "ru": "Все дружественные существа в этой области (включая вас) получают преимущество к спасброскам"
+  }
+ },
+ {
+  "id": "create-spelljamming-helm",
+  "en": "Create Spelljamming Helm",
+  "ru": "Создание штурвала звёздного корабля",
+  "book": "aag",
+  "page": 22,
+  "lvl": 5,
+  "school": "transmutation",
+  "time": "action",
+  "range": "touch",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "matCost": 500000,
+  "matConsumed": true,
+  "atk": null,
+  "quote": {
+   "en": "Holding the rod used in the casting of the spell …"
+  }
+ },
+ {
+  "id": "danse-macabre",
+  "en": "Danse Macabre",
+  "ru": "Пляска смерти",
+  "book": "xge",
+  "page": 153,
+  "lvl": 5,
+  "school": "necromancy",
+  "time": "action",
+  "range": 60,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… Small or Medium corpses you can see within range."
+  ],
+  "url": "https://dnd.su/spells/487-danse-macabre/",
+  "quote": {
+   "en": "Threads of dark power leap from your fingers to pierce …",
+   "ru": "Вы решаете, становится ли он зомби [zombie] или скелетом [skeleton], и он"
+  }
+ },
+ {
+  "id": "dawn",
+  "en": "Dawn",
+  "ru": "Рассвет",
+  "book": "xge",
+  "page": 153,
+  "lvl": 5,
+  "school": "evocation",
+  "time": "action",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "matCost": 10000,
+  "matConsumed": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "rad"
+  ],
+  "area": [
+   "Y"
+  ],
+  "url": "https://dnd.su/spells/489-dawn/",
+  "quote": {
+   "en": "The light of dawn shines down on a location you …",
+   "ru": "Когда этот цилиндр появляется, каждое существо в нём должно совершить спасбросок Телосложения"
+  }
+ },
+ {
+  "id": "infernal-calling",
+  "en": "Infernal Calling",
+  "ru": "Адский зов",
+  "book": "xge",
+  "page": 158,
+  "lvl": 5,
+  "school": "conjuration",
+  "time": "1 min",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "matCost": 99900,
+  "matConsumed": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… an unoccupied space that you can see within range.",
+   "… fails, the devil becomes immune to your verbal commands for the …",
+   "… full duration, the devil doesn't disappear if it has become immune …"
+  ],
+  "url": "https://dnd.su/spells/485-infernal-calling/",
+  "quote": {
+   "en": "Uttering a dark incantation, you summon a devil from the …",
+   "ru": "Дьявол может атаковать вас, если считает, что может победить, или он попытается"
+  }
+ },
+ {
+  "id": "negative-energy-flood",
+  "en": "Negative Energy Flood",
+  "ru": "Поток отрицательной энергии",
+  "book": "xge",
+  "page": 163,
+  "lvl": 5,
+  "school": "necromancy",
+  "time": "action",
+  "range": 60,
+  "comp": "VM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "necro"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… energy at one creature you can see within range.",
+   "Unless the target is undead, it must …",
+   "If you target an undead with this spell, the target doesn't …"
+  ],
+  "url": "https://dnd.su/spells/488-negative-energy-flood/",
+  "quote": {
+   "en": "You send ribbons of negative energy at one creature you …",
+   "ru": "Если цель не является Нежитью, она должна совершить спасбросок Телосложения, получая 5к12"
+  },
+  "dndsuDiff": {
+   "comp": "VSM"
+  }
+ },
+ {
+  "id": "steel-wind-strike",
+  "en": "Steel Wind Strike",
+  "ru": "Удар стального ветра",
+  "book": "xge",
+  "page": 166,
+  "lvl": 5,
+  "school": "conjuration",
+  "time": "action",
+  "range": 30,
+  "comp": "SM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "matCost": 10,
+  "matConsumed": false,
+  "atk": "melee-spell",
+  "dmg": [
+   "force"
+  ],
+  "area": [
+   "MT"
+  ],
+  "sight": true,
+  "limits": [
+   "… up to five creatures you can see within range.",
+   "… to an unoccupied space you can see within 5 feet of …"
+  ],
+  "url": "https://dnd.su/spells/493-steel-wind-strike/",
+  "quote": {
+   "en": "You flourish the weapon used in the casting and then …",
+   "ru": "Совершите рукопашную атаку заклинанием по каждой цели."
+  }
+ },
+ {
+  "id": "transmute-rock",
+  "en": "Transmute Rock",
+  "ru": "Превращение камня",
+  "book": "xge",
+  "page": 169,
+  "lvl": 5,
+  "school": "transmutation",
+  "time": "action",
+  "range": 120,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "disp",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "str",
+   "dex"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "cond": [
+   "restrained"
+  ],
+  "area": [
+   "C"
+  ],
+  "sight": true,
+  "limits": [
+   "… stone or mud that you can see that fits within a …",
+   "… points, and it is immune to poison and psychic damage."
+  ],
+  "url": "https://dnd.su/spells/402-transmute-rock/",
+  "quote": {
+   "en": "You choose an area of stone or mud that you …",
+   "ru": "Все существа, стоявшие в этой области в момент накладывания заклинания, должны совершить"
+  }
+ },
+ {
+  "id": "destructive-wave",
+  "en": "Destructive Wave",
+  "ru": "Разрушительная волна",
+  "book": "phb",
+  "page": 231,
+  "lvl": 5,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "necro",
+   "rad",
+   "snd"
+  ],
+  "cond": [
+   "prone"
+  ],
+  "area": [
+   "MT",
+   "S"
+  ],
+  "limits": [
+   "… as much damage and isn't knocked prone."
+  ],
+  "url": "https://dnd.su/spells/296-destructive-wave/",
+  "quote": {
+   "en": "You strike the ground, creating a burst of divine energy …",
+   "ru": "Все существа, выбранные вами в пределах 30 футов, должны преуспеть в спасброске"
+  }
+ },
+ {
+  "id": "holy-weapon",
+  "en": "Holy Weapon",
+  "ru": "Священное оружие",
+  "book": "xge",
+  "page": 157,
+  "lvl": 5,
+  "school": "evocation",
+  "time": "bonus",
+  "range": "touch",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "rad"
+  ],
+  "cond": [
+   "blinded"
+  ],
+  "area": [
+   "MT"
+  ],
+  "sight": true,
+  "limits": [
+   "If the weapon isn't already a magic weapon, it becomes …",
+   "… of your choice that you can see within 30 feet of …",
+   "… as much damage and isn't blinded."
+  ],
+  "url": "https://dnd.su/spells/490-holy-weapon/",
+  "quote": {
+   "en": "You imbue a weapon you touch with holy power.",
+   "ru": "Кроме того, атаки, совершенные этим оружием, наносят дополнительно 2к8 урона излучением при"
+  }
+ },
+ {
+  "id": "summon-celestial",
+  "en": "Summon Celestial",
+  "ru": "Призыв духа небожителя",
+  "book": "tce",
+  "page": 110,
+  "lvl": 5,
+  "school": "conjuration",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "matCost": 50000,
+  "matConsumed": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… an unoccupied space that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/3066-summon-celestial/",
+  "quote": {
+   "en": "You call forth a celestial spirit.",
+   "ru": "Ваш выбор определяет атаку существа в блоке статистики."
+  }
+ },
+ {
+  "id": "banishing-smite",
+  "en": "Banishing Smite",
+  "ru": "Изгоняющая кара",
+  "book": "phb",
+  "page": 216,
+  "lvl": 5,
+  "school": "abjuration",
+  "time": "bonus",
+  "range": "self",
+  "comp": "V",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "dmg": [
+   "force"
+  ],
+  "cond": [
+   "incapacitated"
+  ],
+  "url": "https://dnd.su/spells/117-banishing-smite/",
+  "quote": {
+   "en": "The next time you hit a creature with a weapon …",
+   "ru": "В следующий раз, когда вы попадёте по существу атакой оружием, пока активно"
+  }
+ },
+ {
+  "id": "conjure-volley",
+  "en": "Conjure Volley",
+  "ru": "Призыв залпа",
+  "book": "phb",
+  "page": 226,
+  "lvl": 5,
+  "school": "conjuration",
+  "time": "action",
+  "range": 150,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "area": [
+   "Y"
+  ],
+  "url": "https://dnd.su/spells/269-conjure-volley/",
+  "quote": {
+   "en": "You fire a piece of nonmagical ammunition from a ranged …",
+   "ru": "Все существа в цилиндре с радиусом 40 футов и высотой 20 футов"
+  }
+ },
+ {
+  "id": "swift-quiver",
+  "en": "Swift Quiver",
+  "ru": "Быстрый колчан",
+  "book": "phb",
+  "page": 279,
+  "lvl": 5,
+  "school": "transmutation",
+  "time": "bonus",
+  "range": "touch",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "url": "https://dnd.su/spells/14-swift-quiver/",
+  "quote": {
+   "en": "You transmute your quiver so it produces an endless supply …",
+   "ru": "Пока заклинание активно, вы в каждом своём ходу можете бонусным действием совершить"
+  }
+ },
+ {
+  "id": "wrath-of-nature",
+  "en": "Wrath of Nature",
+  "ru": "Гнев природы",
+  "book": "xge",
+  "page": 171,
+  "lvl": 5,
+  "school": "evocation",
+  "time": "action",
+  "range": 120,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": "ranged-spell",
+  "save": [
+   "dex",
+   "str"
+  ],
+  "dmg": [
+   "blunt",
+   "slash"
+  ],
+  "cond": [
+   "prone",
+   "restrained"
+  ],
+  "area": [
+   "C",
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "Choose a point you can see within range.",
+   "… ground in the cube must succeed on a Strength saving throw …",
+   "… launch at a creature you can see in the cube."
+  ],
+  "url": "https://dnd.su/spells/483-wrath-of-nature/",
+  "quote": {
+   "en": "You call out to the spirits of nature to rouse …",
+   "ru": "В начале каждого вашего хода каждый из ваших врагов в пределах 10"
+  }
+ },
+ {
+  "id": "arcane-gate",
+  "en": "Arcane Gate",
+  "ru": "Магические врата",
+  "book": "phb",
+  "page": 214,
+  "lvl": 6,
+  "school": "conjuration",
+  "time": "action",
+  "range": 500,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… on the ground that you can see, one point within 10 …",
+   "… from the nonportal side has no effect."
+  ],
+  "url": "https://dnd.su/spells/150-arcane-gate/",
+  "quote": {
+   "en": "You create linked teleportation portals that remain open for the …",
+   "ru": "Вы создаёте связанные порталы для телепортации, остающиеся открытыми на время длительности."
+  }
+ },
+ {
+  "id": "fizbans-platinum-shield",
+  "en": "Platinum Shield",
+  "ru": "Платиновый щит",
+  "book": "ftd",
+  "page": 20,
+  "lvl": 6,
+  "school": "abjuration",
+  "time": "bonus",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "matCost": 50000,
+  "matConsumed": false,
+  "atk": null,
+  "url": "https://dnd.su/spells/3815-fizbans-platinum-shield/",
+  "quote": {
+   "en": "You create a field of silvery light that surrounds a …",
+   "ru": "Если существо попадает под действие эффекта, который позволяет ему совершить спасбросок Ловкости"
+  }
+ },
+ {
+  "id": "investiture-of-flame",
+  "en": "Investiture of Flame",
+  "ru": "Облачение огня",
+  "book": "xge",
+  "page": 159,
+  "lvl": 6,
+  "school": "transmutation",
+  "time": "action",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "fire"
+  ],
+  "area": [
+   "L"
+  ],
+  "limits": [
+   "… following benefits: You are immune to fire damage and have resistance …"
+  ],
+  "url": "https://dnd.su/spells/395-investiture-of-flame/",
+  "quote": {
+   "en": "Flames race across your body, shedding bright light in a …",
+   "ru": "Все существа в этой линии должны совершить спасбросок Ловкости, получая 4к8 урона"
+  }
+ },
+ {
+  "id": "investiture-of-ice",
+  "en": "Investiture of Ice",
+  "ru": "Облачение льда",
+  "book": "xge",
+  "page": 159,
+  "lvl": 6,
+  "school": "transmutation",
+  "time": "action",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "cold"
+  ],
+  "area": [
+   "N",
+   "S"
+  ],
+  "limits": [
+   "… following benefits: You are immune to cold damage and have resistance …"
+  ],
+  "url": "https://dnd.su/spells/394-investiture-of-ice/",
+  "quote": {
+   "en": "You can move across difficult terrain created by ice or …",
+   "ru": "Все существа в конусе должны совершить спасбросок Телосложения, получая 4к6 урона холодом"
+  }
+ },
+ {
+  "id": "investiture-of-stone",
+  "en": "Investiture of Stone",
+  "ru": "Облачение камня",
+  "book": "xge",
+  "page": 159,
+  "lvl": 6,
+  "school": "transmutation",
+  "time": "action",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "cond": [
+   "prone",
+   "stunned"
+  ],
+  "area": [
+   "S"
+  ],
+  "limits": [
+   "… destabilizing it, but you can't end your movement there."
+  ],
+  "url": "https://dnd.su/spells/393-investiture-of-stone/",
+  "quote": {
+   "en": "Until the spell ends, bits of rock spread across your …",
+   "ru": "Другие существа в этой области должны преуспеть в спасброске Ловкости, иначе будут"
+  }
+ },
+ {
+  "id": "investiture-of-wind",
+  "en": "Investiture of Wind",
+  "ru": "Облачение ветра",
+  "book": "xge",
+  "page": 160,
+  "lvl": 6,
+  "school": "transmutation",
+  "time": "action",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "area": [
+   "C"
+  ],
+  "sight": true,
+  "limits": [
+   "… spell ends, you fall, unless you can somehow prevent it.",
+   "… centered on a point you can see within 60 feet of …"
+  ],
+  "url": "https://dnd.su/spells/392-investiture-of-wind/",
+  "quote": {
+   "en": "Until the spell ends, wind whirls around you, and you …",
+   "ru": "Пока действует заклинание, вас окружает ветер, и вы получаете следующие преимущества: Дальнобойные"
+  }
+ },
+ {
+  "id": "mental-prison",
+  "en": "Mental Prison",
+  "ru": "Ментальная тюрьма",
+  "book": "xge",
+  "page": 161,
+  "lvl": 6,
+  "school": "illusion",
+  "time": "action",
+  "range": 60,
+  "comp": "S",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "int"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "One creature you can see within range must make …",
+   "The target succeeds automatically if it is immune to being …",
+   "… illusion takes, the target can't see or hear anything beyond it …"
+  ],
+  "url": "https://dnd.su/spells/496-mental-prison/",
+  "quote": {
+   "en": "You attempt to bind a creature within an illusory cell …",
+   "ru": "Существо, которое вы можете видеть в пределах дистанции, должно совершить спасбросок Интеллекта."
+  }
+ },
+ {
+  "id": "scatter",
+  "en": "Scatter",
+  "ru": "Раскидывание",
+  "book": "xge",
+  "page": 164,
+  "lvl": 6,
+  "school": "conjuration",
+  "time": "action",
+  "range": 30,
+  "comp": "V",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "area": [
+   "MT"
+  ],
+  "sight": true,
+  "limits": [
+   "… of your choice that you can see within range.",
+   "An unwilling creature must succeed on a Wisdom saving …",
+   "… an unoccupied space that you can see within 120 feet of …"
+  ],
+  "url": "https://dnd.su/spells/497-scatter/",
+  "quote": {
+   "en": "The air quivers around up to five creatures of your …",
+   "ru": "Несогласное существо должно преуспеть в спасброске Мудрости, чтобы противостоять этому заклинанию."
+  }
+ },
+ {
+  "id": "tashas-otherworldly-guise",
+  "en": "Otherworldly Guise",
+  "ru": "Потусторонний облик",
+  "book": "tce",
+  "page": 116,
+  "lvl": 6,
+  "school": "transmutation",
+  "time": "bonus",
+  "range": "self",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "matCost": 50000,
+  "matConsumed": false,
+  "atk": null,
+  "limits": [
+   "… spell ends: You are immune to fire and poison damage (Lower …",
+   "You are immune to the poisoned condition (Lower Planes) …"
+  ],
+  "url": "https://dnd.su/spells/3052-tashas-otherworldly-guise/",
+  "quote": {
+   "en": "Uttering an incantation, you draw on the magic of the …",
+   "ru": "Все ваши атаки оружием считаются магическими, и, когда вы совершаете атаку оружием"
+  }
+ },
+ {
+  "id": "create-homunculus",
+  "en": "Create Homunculus",
+  "ru": "Создание гомункула",
+  "book": "xge",
+  "page": 152,
+  "lvl": 6,
+  "school": "transmutation",
+  "time": "1 h",
+  "range": "touch",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "matCost": 100000,
+  "matConsumed": true,
+  "atk": null,
+  "limits": [
+   "… 2d4 piercing damage that can't be reduced in any way.",
+   "… your hit point maximum can't be removed by any means before …"
+  ],
+  "url": "https://dnd.su/spells/499-create-homunculus/",
+  "quote": {
+   "en": "While speaking an intricate incantation, you cut yourself with a …",
+   "ru": "Произнося замысловатое заклинание, вы режете себя кинжалом, украшенным драгоценными камнями, и получаете"
+  }
+ },
+ {
+  "id": "soul-cage",
+  "en": "Soul Cage",
+  "ru": "Клетка душ",
+  "book": "xge",
+  "page": 165,
+  "lvl": 6,
+  "school": "necromancy",
+  "time": "reaction",
+  "when": "which you take when a humanoid you can see within 60 feet of you dies",
+  "range": 60,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "8 h",
+  "conc": false,
+  "matCost": 10000,
+  "matConsumed": false,
+  "atk": null,
+  "limits": [
+   "… humanoid it came from can't be revived."
+  ],
+  "url": "https://dnd.su/spells/495-soul-cage/",
+  "quote": {
+   "en": "This spell snatches the soul of a humanoid as it …",
+   "ru": "Вы можете бонусным действием усилить себя жизненным опытом души, чтобы совершить свой"
+  }
+ },
+ {
+  "id": "summon-fiend",
+  "en": "Summon Fiend",
+  "ru": "Призыв духа исчадия",
+  "book": "tce",
+  "page": 112,
+  "lvl": 6,
+  "school": "conjuration",
+  "time": "action",
+  "range": 90,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "matCost": 60000,
+  "matConsumed": false,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… an unoccupied space that you can see within range."
+  ],
+  "url": "https://dnd.su/spells/3064-summon-fiend/",
+  "quote": {
+   "en": "You call forth a fiendish spirit.",
+   "ru": "Вы призываете духа исчадия [fiendish spirit]."
+  }
+ },
+ {
+  "id": "tensers-transformation",
+  "en": "Warrior's transformation",
+  "ru": "Боевое преображение",
+  "book": "xge",
+  "page": 168,
+  "lvl": 6,
+  "school": "transmutation",
+  "time": "action",
+  "range": "self",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "force"
+  ],
+  "cond": [
+   "exhaustion"
+  ],
+  "limits": [
+   "… the spell ends, you can't cast spells, and you gain the …",
+   "… the spell ends, you must succeed on a 15 Constitution saving …"
+  ],
+  "url": "https://dnd.su/spells/500-tensers-transformation/",
+  "quote": {
+   "en": "You endow yourself with endurance and martial prowess fueled by …",
+   "ru": "Вы совершаете с преимуществом все броски атаки простым или воинским оружием."
+  }
+ },
+ {
+  "id": "crown-of-stars",
+  "en": "Crown of Stars",
+  "ru": "Корона звёзд",
+  "book": "xge",
+  "page": 152,
+  "lvl": 7,
+  "school": "evocation",
+  "time": "action",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": false,
+  "atk": "ranged-spell",
+  "dmg": [
+   "rad"
+  ],
+  "area": [
+   "ST"
+  ],
+  "limits": [
+   "The spell ends early if you expend the last …"
+  ],
+  "url": "https://dnd.su/spells/501-crown-of-stars/",
+  "quote": {
+   "en": "Seven star-like motes of light appear and orbit your head …",
+   "ru": "Если вы так делаете, совершите дальнобойную атаку заклинанием."
+  }
+ },
+ {
+  "id": "draconic-transformation",
+  "en": "Draconic Transformation",
+  "ru": "Драконоподобное превращение",
+  "book": "ftd",
+  "page": 19,
+  "lvl": 7,
+  "school": "transmutation",
+  "time": "bonus",
+  "range": "self",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "matCost": 50000,
+  "matConsumed": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "force"
+  ],
+  "sight": true,
+  "limits": [
+   "… effectively see anything that isn't behind Cover, even if you're blinded …",
+   "Moreover, you can see an invisible creature, unless …"
+  ],
+  "url": "https://dnd.su/spells/3814-draconic-transformation/",
+  "quote": {
+   "en": "With a roar, you draw on the magic of dragons …",
+   "ru": "Каждое существо в этой области должно совершить спасбросок Ловкости, получая 6к8 урона"
+  }
+ },
+ {
+  "id": "dream-of-the-blue-veil",
+  "en": "Dream of the Blue Veil",
+  "ru": "Сон синей вуали",
+  "book": "tce",
+  "page": 106,
+  "lvl": 7,
+  "school": "conjuration",
+  "time": "10 min",
+  "range": 20,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "6 h",
+  "conc": false,
+  "atk": null,
+  "cond": [
+   "unconscious"
+  ],
+  "limits": [
+   "… and up to eight willing creatures within range fall unconscious for …",
+   "The spell ends early on a creature if that …"
+  ],
+  "url": "https://dnd.su/spells/3054-dream-of-the-blue-veil/",
+  "quote": {
+   "en": "You and up to eight willing creatures within range fall …",
+   "ru": "После того, как Первый Мир был расколот великим катаклизмом, что породило следующие"
+  }
+ },
+ {
+  "id": "power-word-pain",
+  "en": "Power Word Pain",
+  "ru": "Слово силы: боль",
+  "book": "xge",
+  "page": 163,
+  "lvl": 7,
+  "school": "enchantment",
+  "time": "action",
+  "range": 60,
+  "comp": "V",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "area": [
+   "ST"
+  ],
+  "sight": true,
+  "limits": [
+   "… to assail one creature you can see within range.",
+   "Otherwise, the spell has no effect on it.",
+   "A target is also unaffected if it is immune to being …"
+  ],
+  "url": "https://dnd.su/spells/502-power-word-pain/",
+  "quote": {
+   "en": "You speak a word of power that causes waves of …",
+   "ru": "Цель также совершает с помехой все броски атаки, проверки характеристик и спасброски"
+  }
+ },
+ {
+  "id": "whirlwind",
+  "en": "Whirlwind",
+  "ru": "Смерч",
+  "book": "xge",
+  "page": 171,
+  "lvl": 7,
+  "school": "evocation",
+  "time": "action",
+  "range": 300,
+  "comp": "VM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "dex",
+   "str"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "cond": [
+   "restrained"
+  ],
+  "area": [
+   "Y"
+  ],
+  "sight": true,
+  "limits": [
+   "… to a point that you can see on the ground within …",
+   "… or smaller objects that aren't secured to anything and that aren't …",
+   "… that fails the save must succeed on a Strength saving throw …"
+  ],
+  "url": "https://dnd.su/spells/408-whirlwind/",
+  "quote": {
+   "en": "A whirlwind howls down to a point that you can …",
+   "ru": "Существо должно совершить спасбросок Ловкости в момент, когда в первый раз за"
+  },
+  "dndsuDiff": {
+   "comp": "SM"
+  }
+ },
+ {
+  "id": "create-magen",
+  "en": "Create Magen",
+  "ru": "Создание магена",
+  "book": "idrotf",
+  "page": 318,
+  "lvl": 7,
+  "school": "transmutation",
+  "time": "1 h",
+  "range": "touch",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "matCost": 50000,
+  "matConsumed": true,
+  "atk": null,
+  "area": [
+   "ST"
+  ],
+  "url": "https://dnd.su/spells/3023-create-magen/",
+  "quote": {
+   "en": "While casting the spell, you place a vial of quicksilver …",
+   "ru": "Накладывая заклинание, вы помещаете флакон ртути в грудь человеческой куклы в натуральную"
+  }
+ },
+ {
+  "id": "temple-of-the-gods",
+  "en": "Temple of the Gods",
+  "ru": "Храм богов",
+  "book": "xge",
+  "page": 167,
+  "lvl": 7,
+  "school": "conjuration",
+  "time": "1 h",
+  "range": 120,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "24 h",
+  "conc": false,
+  "matCost": 500,
+  "matConsumed": false,
+  "atk": null,
+  "save": [
+   "cha"
+  ],
+  "sight": true,
+  "limits": [
+   "… into existence on ground you can see within range.",
+   "… a failed save, it can't enter the temple for 24 hours.",
+   "… created by divination spells can't appear inside the temple, and creatures …"
+  ],
+  "url": "https://dnd.su/spells/503-temple-of-the-gods/",
+  "quote": {
+   "en": "You cause a temple to shimmer into existence on ground …",
+   "ru": "Если существо выбранного типа пытается войти в храм, оно должно совершить спасбросок"
+  }
+ },
+ {
+  "id": "abi-dalzims-horrid-wilting",
+  "en": "Horrid wilting",
+  "ru": "Ужасное увядание",
+  "book": "xge",
+  "page": 150,
+  "lvl": 8,
+  "school": "necromancy",
+  "time": "action",
+  "range": 150,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "necro"
+  ],
+  "area": [
+   "C"
+  ],
+  "limits": [
+   "Constructs and undead aren't affected, and plants …",
+   "… in the area that aren't creatures, such as trees and shrubs, …"
+  ],
+  "url": "https://dnd.su/spells/412-abi-dalzims-horrid-wilting/",
+  "quote": {
+   "en": "You draw the moisture from every creature in a 30-foot …",
+   "ru": "Каждое существо в этой области должно совершить спасбросок Телосложения."
+  }
+ },
+ {
+  "id": "illusory-dragon",
+  "en": "Illusory Dragon",
+  "ru": "Иллюзорный дракон",
+  "book": "xge",
+  "page": 157,
+  "lvl": 8,
+  "school": "illusion",
+  "time": "action",
+  "range": 120,
+  "comp": "S",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "wis",
+   "int"
+  ],
+  "dmg": [
+   "acid",
+   "cold",
+   "fire",
+   "elec",
+   "necro",
+   "poi"
+  ],
+  "cond": [
+   "frightened"
+  ],
+  "area": [
+   "N"
+  ],
+  "sight": true,
+  "limits": [
+   "… an unoccupied space that you can see within range.",
+   "… a location where it doesn't have line of sight to the …",
+   "… but attacks miss it automatically, it succeeds on all saving throws, …"
+  ],
+  "url": "https://dnd.su/spells/504-illusory-dragon/",
+  "quote": {
+   "en": "By gathering threads of shadow material from the Shadowfell, you …",
+   "ru": "Когда иллюзия появляется, каждый враг, который может её видеть, должен преуспеть в"
+  }
+ },
+ {
+  "id": "maddening-darkness",
+  "en": "Maddening Darkness",
+  "ru": "Сводящая с ума тьма",
+  "book": "xge",
+  "page": 160,
+  "lvl": 8,
+  "school": "evocation",
+  "time": "action",
+  "range": 150,
+  "comp": "VM",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "area": [
+   "S"
+  ],
+  "limits": [
+   "A creature with darkvision can't see through this darkness.",
+   "… 8th level or lower, can't illuminate the area."
+  ],
+  "url": "https://dnd.su/spells/506-maddening-darkness/",
+  "quote": {
+   "en": "Magical darkness spreads from a point you choose within range …",
+   "ru": "Всякий раз, когда существо начинает свой ход в сфере, оно должно совершить"
+  },
+  "dndsuDiff": {
+   "comp": "VSM"
+  }
+ },
+ {
+  "id": "mighty-fortress",
+  "en": "Mighty Fortress",
+  "ru": "Могучая крепость",
+  "book": "xge",
+  "page": 161,
+  "lvl": 8,
+  "school": "conjuration",
+  "time": "1 min",
+  "range": "1 mi",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "matCost": 50000,
+  "matConsumed": true,
+  "atk": null,
+  "sight": true,
+  "limits": [
+   "… of your choice that you can see within range.",
+   "It is immune to poison and psychic damage."
+  ],
+  "url": "https://dnd.su/spells/505-mighty-fortress/",
+  "quote": {
+   "en": "A fortress of stone erupts from a square area of …",
+   "ru": "Каменная крепость вырывается из квадратного участка земли, который вы можете видеть в"
+  }
+ },
+ {
+  "id": "telepathy",
+  "en": "Telepathy",
+  "ru": "Телепатия",
+  "book": "phb",
+  "page": 281,
+  "lvl": 8,
+  "school": "evocation",
+  "time": "action",
+  "range": "unlimited",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "24 h",
+  "conc": false,
+  "atk": null,
+  "area": [
+   "ST"
+  ],
+  "limits": [
+   "… between yourself and a willing creature with which you are familiar."
+  ],
+  "url": "https://dnd.su/spells/345-telepathy/",
+  "quote": {
+   "en": "You create a telepathic link between yourself and a willing …",
+   "ru": "Вы создаёте телепатическую связь между собой и знакомым согласным существом."
+  }
+ },
+ {
+  "id": "tsunami",
+  "en": "Tsunami",
+  "ru": "Цунами",
+  "book": "phb",
+  "page": 284,
+  "lvl": 8,
+  "school": "conjuration",
+  "time": "1 min",
+  "range": "sight",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "6 round",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "str"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "area": [
+   "W"
+  ],
+  "limits": [
+   "… fails the check, it can't move."
+  ],
+  "url": "https://dnd.su/spells/84-tsunami/",
+  "quote": {
+   "en": "A wall of water springs into existence at a point …",
+   "ru": "Когда стена появляется, все существа в её области должны совершить спасбросок Силы."
+  }
+ },
+ {
+  "id": "blade-of-disaster",
+  "en": "Blade of Disaster",
+  "ru": "Клинок разрушения",
+  "book": "tce",
+  "page": 106,
+  "lvl": 9,
+  "school": "conjuration",
+  "time": "bonus",
+  "range": 60,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": "melee-spell",
+  "dmg": [
+   "force"
+  ],
+  "area": [
+   "MT"
+  ],
+  "sight": true,
+  "limits": [
+   "… in an unoccupied space you can see within range.",
+   "… to an unoccupied space you can see and then make up …"
+  ],
+  "url": "https://dnd.su/spells/3048-blade-of-disaster/",
+  "quote": {
+   "en": "You create a blade-shaped planar rift about 3 feet long …",
+   "ru": "Когда вы накладываете это заклинание, то можете совершить до двух рукопашных атак"
+  }
+ },
+ {
+  "id": "mass-polymorph",
+  "en": "Mass Polymorph",
+  "ru": "Множественное превращение",
+  "book": "xge",
+  "page": 160,
+  "lvl": 9,
+  "school": "transmutation",
+  "time": "action",
+  "range": 120,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 h",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "wis"
+  ],
+  "area": [
+   "MT"
+  ],
+  "sight": true,
+  "limits": [
+   "… of your choice that you can see within range.",
+   "An unwilling target must succeed on a Wisdom saving …",
+   "An unwilling shapechanger automatically succeeds on the save."
+  ],
+  "url": "https://dnd.su/spells/507-mass-polymorph/",
+  "quote": {
+   "en": "You transform up to ten creatures of your choice that …",
+   "ru": "Несогласная цель должна преуспеть в спасброске Мудрости, чтобы противостоять преображению."
+  }
+ },
+ {
+  "id": "psychic-scream",
+  "en": "Psychic Scream",
+  "ru": "Психический крик",
+  "book": "xge",
+  "page": 163,
+  "lvl": 9,
+  "school": "enchantment",
+  "time": "action",
+  "range": 90,
+  "comp": "S",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "int"
+  ],
+  "dmg": [
+   "psy"
+  ],
+  "cond": [
+   "stunned"
+  ],
+  "area": [
+   "MT"
+  ],
+  "sight": true,
+  "limits": [
+   "… of your choice that you can see within range.",
+   "… as much damage and isn't stunned."
+  ],
+  "url": "https://dnd.su/spells/509-psychic-scream/",
+  "quote": {
+   "en": "You unleash the power of your mind to blast the …",
+   "ru": "Каждая цель должна совершить спасбросок Интеллекта."
+  }
+ },
+ {
+  "id": "invulnerability",
+  "en": "Invulnerability",
+  "ru": "Неуязвимость",
+  "book": "xge",
+  "page": 160,
+  "lvl": 9,
+  "school": "abjuration",
+  "time": "action",
+  "range": "self",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "10 min",
+  "conc": true,
+  "matCost": 50000,
+  "matConsumed": true,
+  "atk": null,
+  "limits": [
+   "You are immune to all damage until the spell …"
+  ],
+  "url": "https://dnd.su/spells/508-invulnerability/",
+  "quote": {
+   "en": "You are immune to all damage until the spell ends.",
+   "ru": "Вы обладаете иммунитетом ко всему урону, пока заклинание активно."
+  }
+ },
+ {
+  "id": "power-word-heal",
+  "en": "Power Word Heal",
+  "ru": "Слово силы: исцеление",
+  "book": "phb",
+  "page": 266,
+  "lvl": 9,
+  "school": "evocation",
+  "time": "action",
+  "range": "touch",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "area": [
+   "ST"
+  ],
+  "limits": [
+   "This spell has no effect on undead or constructs."
+  ],
+  "url": "https://dnd.su/spells/320-power-word-heal/",
+  "quote": {
+   "en": "A wave of healing energy washes over the creature you …",
+   "ru": "Волна целительной энергии окутывает существо, которого вы касаетесь."
+  }
+ }
+]
