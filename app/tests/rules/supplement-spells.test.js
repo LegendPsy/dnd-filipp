@@ -27,25 +27,8 @@ const KNOWN = {
   'conjure-barrage': { dmg: 'ok: урон вида оружия или боеприпаса, в оригинале вид не назван' },
   'conjure-volley': { dmg: 'ok: урон вида оружия или боеприпаса, в оригинале вид не назван' },
   'create-homunculus': { dmg: 'ok: колющий урон от пореза при накладывании (2к4), в метках оригинала не отмечен' },
-  'armor-of-agathys': { dmg: 'todo: урон холодом атакующему записан словами' },
-  'kinetic-jaunt': { dmg: 'todo: урон силовым полем при проходе сквозь существо записан словами' },
-  'phantasmal-force': { dmg: 'todo: урон психической энергией от иллюзии записан словами' },
-  'flame-arrows': { dmg: 'todo: +1к6 огнём у боеприпасов из колчана записан словами' },
-  'crusaders-mantle': { dmg: 'todo: +1к4 излучением союзникам в ауре записан словами' },
-  'elemental-weapon': { dmg: 'todo: +1к4 урона выбранного вида оружию записан словами' },
-  'elemental-bane': { dmg: 'todo: +2к6 урона выбранного вида записан словами' },
-  'shadow-of-moil': { dmg: 'todo: 2к8 некротической энергией атакующему записан словами' },
-  'transmute-rock': { save: 'todo: спасбросок Силы и урон дробящий при обрушении записаны словами', dmg: 'todo: см. save' },
-  'holy-weapon': { save: 'todo: вспышка с Телосложением и излучением записана словами', dmg: 'todo: см. save' },
-  'tensers-transformation': { save: 'todo: Телосложение в конце, урон силовым полем записаны словами', dmg: 'todo: см. save' },
-  'control-winds': { save: 'todo: спасбросок Силы у восходящего потока записан словами' },
-  'summon-draconic-spirit': { save: 'todo: спасбросок Ловкости у дыхания духа в существе, не в заклинании' },
+  'summon-draconic-spirit': { save: 'ok: спасбросок Ловкости у дыхания духа — в записи существа, заклинание само его не вынуждает' },
   'synaptic-static': { save: 'ok: спасбросок Телосложения не у цели, а за концентрацию (вычитается к6), записан в эффекте' },
-  'whirlwind': { save: 'todo: второй спасбросок (Сила) у затянутого в смерч записан словами' },
-  'illusory-dragon': { save: 'todo: спасбросок Интеллекта от дыхания записан словами' },
-  'power-word-pain': { save: 'todo: спасбросок Телосложения в конце хода цели записан словами' },
-  'nathairs-mischief': { save: 'todo: спасброски Ловкости и Мудрости у эффектов таблицы к4 записаны словами' },
-  'wrath-of-nature': { atk: 'todo: дальнобойная атака заклинанием камнями записана словами', save: 'todo: спасбросок Ловкости корней и Силы деревьев записаны словами' },
 };
 
 /** Заклинания, которых на dnd.su нет (книга не переведена) или страница не скачалась. */
@@ -57,6 +40,8 @@ const deep = (o, acc) => {
   if (!o || typeof o !== 'object') return acc;
   for (const [k, v] of Object.entries(o)) {
     if (k === 'dmg' && Array.isArray(v)) for (const d of v) if (d && d.t) for (const t of [].concat(d.t)) if (t !== 'roll') acc.dmg.add(t);
+    // лишняя кость урона оружию от эффекта заклинания (Пылающие стрелы, Священное оружие): mods dmg.dice.* с видом урона
+    if (k === 'mods' && Array.isArray(v)) for (const m of v) if (m && String(m.k).startsWith('dmg.dice') && m.t) for (const t of [].concat(m.t)) acc.dmg.add(t);
     if (k === 'save' && v && v.ab) for (const a of [].concat(v.ab)) acc.save.add(a);
     if (k === 'atk' && typeof v === 'string') acc.atk.add(v);
     deep(v, acc);

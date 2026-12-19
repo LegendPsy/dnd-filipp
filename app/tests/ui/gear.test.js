@@ -66,7 +66,7 @@ const put = async (page, q, id) => {
   await page.click('.bg-add');
   await page.fill('.bg-find', q);
   await page.click(`.bg-pick-r[data-id="${id}"]`);
-  await page.click('.drawer-body .go.go-soft');
+  await page.click('.drawer .go.go-soft');
   await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });

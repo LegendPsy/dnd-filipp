@@ -44,7 +44,7 @@ export function yesOf(on, cmd) {
     return [...new Set([...((cmd === null || cmd === void 0 ? void 0 : cmd.yes) || []), ...on.flatMap((x) => { var _a; return ((_a = x.patch) === null || _a === void 0 ? void 0 : _a.yes) || []; })])];
 }
 export function boostModel(rules, spec) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u;
     const sh0 = derive(spec.base.hero, rules);
     const q0 = rollQuery(spec.cmd, sh0);
     if (!q0)
@@ -68,15 +68,15 @@ export function boostModel(rules, spec) {
     const onKeys = new Set(spec.on.map((x) => x.key));
     const patch = Object.assign({}, ...spec.on.map((x) => x.patch || {}));
     const items = [];
-    const inspAny = !!((_b = (_a = hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any);
-    if (!inspAny && ((_c = sh.insp) !== null && _c !== void 0 ? _c : 0) > 0 && ['check', 'skill', 'save', 'attack'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
+    const inspAny = !!sh.inspReroll;
+    if (!inspAny && ((_a = sh.insp) !== null && _a !== void 0 ? _a : 0) > 0 && ['check', 'skill', 'save', 'attack'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
         items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
     }
-    const armed = new Set((((_d = hero.state) === null || _d === void 0 ? void 0 : _d.act) || []).map((a) => a.id));
+    const armed = new Set((((_b = hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).map((a) => a.id));
     for (const a of sh.acts || []) {
         if (onKeys.has('act:' + a.id) || armed.has(a.id))
             continue;
-        const def = (_g = (_f = (_e = rules.acts) === null || _e === void 0 ? void 0 : _e.get) === null || _f === void 0 ? void 0 : _f.call(_e, a.id)) === null || _g === void 0 ? void 0 : _g.a;
+        const def = (_e = (_d = (_c = rules.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, a.id)) === null || _e === void 0 ? void 0 : _e.a;
         if (!def || def.cost === 'auto' || !def.eff)
             continue;
         if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook))
@@ -88,13 +88,13 @@ export function boostModel(rules, spec) {
         const i1 = rollInfo(derive(r.journal.hero, rules), q);
         if (sig(i1) === s0)
             continue;
-        const res = (_h = sh.res) === null || _h === void 0 ? void 0 : _h[a.res || a.id];
-        const item = ((_j = a.src) === null || _j === void 0 ? void 0 : _j.kind) === 'item';
+        const res = (_f = sh.res) === null || _f === void 0 ? void 0 : _f[a.res || a.id];
+        const item = ((_g = a.src) === null || _g === void 0 ? void 0 : _g.kind) === 'item';
         const cost = costOf(def, sh, derive(r.journal.hero, rules), hero, r.journal.hero, a.res || a.id);
         const t = actText(a);
         items.push({
             key: 'act:' + a.id,
-            n: (item ? a.src.n : def.n) || def.n || a.n || ((_k = a.src) === null || _k === void 0 ? void 0 : _k.n) || a.id,
+            n: (item ? a.src.n : def.n) || def.n || a.n || ((_h = a.src) === null || _h === void 0 ? void 0 : _h.n) || a.id,
             what: whatOf(info, i1),
             left: (res === null || res === void 0 ? void 0 : res.left) !== undefined ? `${res.left}${res.max ? ` из ${res.max}` : ''}` : undefined,
             res: res ? { id: a.res || a.id, r: res } : undefined,
@@ -132,11 +132,11 @@ export function boostModel(rules, spec) {
     const onKeysAll = new Set(spec.on.map((x) => x.key));
     const groups = new Map();
     for (const h of info.hints) {
-        if (!((_l = h.ask) === null || _l === void 0 ? void 0 : _l.length) || h.k === 'check.fail')
+        if (!((_j = h.ask) === null || _j === void 0 ? void 0 : _j.length) || h.k === 'check.fail')
             continue;
         if (q.kind === 'death')
             continue;
-        const g = `yes:${((_o = h.src) === null || _o === void 0 ? void 0 : _o.kind) || ''}:${((_p = h.src) === null || _p === void 0 ? void 0 : _p.id) || ((_q = h.src) === null || _q === void 0 ? void 0 : _q.n) || ''}:${h.k}`;
+        const g = `yes:${((_k = h.src) === null || _k === void 0 ? void 0 : _k.kind) || ''}:${((_l = h.src) === null || _l === void 0 ? void 0 : _l.id) || ((_o = h.src) === null || _o === void 0 ? void 0 : _o.n) || ''}:${h.k}`;
         const list = groups.get(g) || [];
         list.push(h);
         groups.set(g, list);
@@ -152,7 +152,7 @@ export function boostModel(rules, spec) {
         const phrase = vs
             ? condsText([`vs:${[...new Set(words.flatMap((w) => w.slice(3).split('|')))].join('|')}`])[0]
             : [...new Set(hs.map((h) => condsText(h.ask).join(' и ')))].join(' или ');
-        const from = ((_r = hs[0].src) === null || _r === void 0 ? void 0 : _r.n) || ((_s = hs[0].src) === null || _s === void 0 ? void 0 : _s.id) || '';
+        const from = ((_p = hs[0].src) === null || _p === void 0 ? void 0 : _p.n) || ((_q = hs[0].src) === null || _q === void 0 ? void 0 : _q.id) || '';
         const what = whatOf(info, i1);
         asks.push({
             key,
@@ -190,19 +190,19 @@ export function boostModel(rules, spec) {
         after.push(it.n);
         afterInfo.push({ n: it.n, cost: (it.cost || []).join(', '), text: `${it.text}\nМожно добавить и после броска, пока мастер не объявил итог: кнопка будет под броском.` });
     }
-    if (inspAny && ((_t = sh.insp) !== null && _t !== void 0 ? _t : 0) > 0) {
+    if (inspAny && ((_r = sh.insp) !== null && _r !== void 0 ? _r : 0) > 0) {
         after.push('Вдохновение, переброс (вдохновение)');
         afterInfo.push({ n: 'Вдохновение, переброс', cost: 'вдохновение', text: ruleTips.insp.f });
     }
     const seen = new Set();
     const info2 = afterInfo.filter((x) => !seen.has(x.n) && seen.add(x.n));
-    const adv = (_v = (_u = spec.adv) !== null && _u !== void 0 ? _u : spec.cmd.adv) !== null && _v !== void 0 ? _v : 0;
+    const adv = (_t = (_s = spec.adv) !== null && _s !== void 0 ? _s : spec.cmd.adv) !== null && _t !== void 0 ? _t : 0;
     const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || adv > 0 || !!patch.insp;
     const disAny = info.why.dis.length > 0 || adv < 0;
     const eff = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
     const src = eff > 0 ? info.why.adv : eff < 0 ? info.why.dis : [];
     const by = [...new Set([...src.map((x) => { var _a; return (_a = x.src) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean), ...(eff > 0 && patch.insp ? ['Вдохновение'] : [])])];
-    const armedOwn = (((_w = spec.base.hero.state) === null || _w === void 0 ? void 0 : _w.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
+    const armedOwn = (((_u = spec.base.hero.state) === null || _u === void 0 ? void 0 : _u.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
     const armedDir = (id) => (info.why.adv.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? 1 : info.why.dis.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? -1 : 0);
     const armedL = armedOwn.map((a) => { var _a, _b, _c, _d; return ({ id: a.id, n: ((_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || a.id, dir: armedDir(a.id) }); }).filter((a) => a.dir);
     return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(after)], afterInfo: info2, rules, sheet: sh };

@@ -17,6 +17,7 @@ import { acSheet } from './ac.js';
 import { srcRef, descLink } from '../desc.js';
 import { featuresAt } from '../../format/hero.js';
 import { naturalSlot, wornKind, kindAt, SLOT_KIND } from '../../core/wear.js';
+import { actsOf } from '../drawer.js';
 
 /** Места на герое: подпись и как зовётся в шторке. @type {Record<string, {n: string, long?: string}>} */
 export const PLACES = {
@@ -604,7 +605,8 @@ function placeSheet(ctx, card) {
         const gone = takeNote(undefined, here.map((/** @type {any} */ x) => x.uid));
         if (gone) box.append(el('p', 'ft-note', gone));
         if (!here.length) say(box, placeWords(card));
-        for (const it of here) box.append(heldBlock(ctx, it, run, here.length > 1, show));
+        // одна вещь на месте: заряды, заклинания и свойства вещи — сверху под названием (полоса действий шторки)
+        for (const it of here) box.append(heldBlock(ctx, it, run, here.length > 1, show, here.length === 1 ? actsOf(box) : null));
 
         // что можно взять или надеть сюда
         const can = (ctx.hero.bag?.items || []).filter((/** @type {any} */ x) => !here.includes(x) && target(placesOf(ctx, x), card, ctx, x));
@@ -648,7 +650,7 @@ function hintFor(ctx, it, card) {
  * @param {any} ctx @param {any} it @param {(cmd: any) => boolean} run @param {boolean} named несколько вещей на месте: у каждой своё название
  * @param {() => void} [again] перерисовать шторку (после заряда или заклинания из вещи)
  */
-function heldBlock(ctx, it, run, named, again = () => {}) {
+function heldBlock(ctx, it, run, named, again = () => {}, top = /** @type {HTMLElement|null} */ (null)) {
   const rec = recOf(ctx, it);
   const blk = el('div', 'gr-held');
   blk.dataset.uid = it.uid;
@@ -666,7 +668,7 @@ function heldBlock(ctx, it, run, named, again = () => {}) {
   if (rec?.cat === 'focus') say(blk, FOCUS_WORDS[rec.focus] || '');
   textBlock(blk, it, rec);
   const chb = chargeBlock(ctx, it, again);
-  if (chb) blk.append(chb);
+  if (chb) (top || blk).append(chb);
 
   const acts = el('div', 'gr-acts');
   // универсальное оружие: одной или двумя руками

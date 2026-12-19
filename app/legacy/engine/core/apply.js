@@ -6,6 +6,7 @@ import { makeRules } from '../format/check.js';
 import { rollDie } from './dice.js';
 import { Ctx, Refuse, d20Total } from './ctx.js';
 import { goFor } from './go.js';
+import { inspReroll } from './derive.js';
 import * as life from './life.js';
 import * as spend from './spend.js';
 import * as time from './time.js';
@@ -72,7 +73,7 @@ function rollFree(c, cmd) {
     c.out.roll = e.id;
 }
 function reroll(c, cmd) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d;
     const log = c.h.log || [];
     const e = log.find((x) => x.id === cmd.roll);
     if (!e)
@@ -97,7 +98,7 @@ function reroll(c, cmd) {
         c.no('hd', 'Кости хитов отдыха не перебрасываются');
     if (cmd.via === 'insp') {
         const st = c.st;
-        if (!((_b = (_a = c.h.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any))
+        if (!inspReroll(c.h, c.rules))
             c.no('book', 'По книге вдохновение даёт преимущество: включите его перед броском');
         if (!(st.insp > 0))
             c.no('no-insp', 'Вдохновения нет. Его даёт мастер');
@@ -115,7 +116,7 @@ function reroll(c, cmd) {
         c.viaReroll = false;
     }
     const old = e.dice[i];
-    const adv = isD20 && cmd.via !== 'insp' && ((_d = (_c = c.rules.acts.get(cmd.via)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.advReroll);
+    const adv = isD20 && cmd.via !== 'insp' && ((_b = (_a = c.rules.acts.get(cmd.via)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.advReroll);
     const nv = adv ? Math.max(rollDie(old.d, c.src), rollDie(old.d, c.src)) : rollDie(old.d, c.src);
     e.dice[i] = { d: old.d, v: nv, was: old.v };
     e.re = (e.re || 0) + 1;
@@ -127,7 +128,7 @@ function reroll(c, cmd) {
     }
     c.emitRoll(e, true);
     c.out.roll = e.id;
-    if (((_e = e.then) === null || _e === void 0 ? void 0 : _e.k) === 'conc') {
+    if (((_c = e.then) === null || _c === void 0 ? void 0 : _c.k) === 'conc') {
         const st = c.st;
         if (!e.then.lost && !e.ok)
             e.then.lost = life.breakConc(c, 'damage');
@@ -145,7 +146,7 @@ function reroll(c, cmd) {
         }
         c.emit('conc.check', { dc: e.dc, ok: !!e.ok });
     }
-    else if (((_f = e.then) === null || _f === void 0 ? void 0 : _f.k) === 'death') {
+    else if (((_d = e.then) === null || _d === void 0 ? void 0 : _d.k) === 'death') {
         const st = c.st;
         const b = e.then.before;
         const unc = (st.cond || []).some((x) => x.id === 'unconscious');

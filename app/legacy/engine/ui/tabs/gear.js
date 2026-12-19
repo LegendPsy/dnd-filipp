@@ -10,6 +10,7 @@ import { acSheet } from './ac.js';
 import { srcRef, descLink } from '../desc.js';
 import { featuresAt } from '../../format/hero.js';
 import { naturalSlot, wornKind, kindAt, SLOT_KIND } from '../../core/wear.js';
+import { actsOf } from '../drawer.js';
 export const PLACES = {
     main: { n: 'Основная рука' },
     off: { n: 'Вторая рука' },
@@ -548,7 +549,7 @@ function placeSheet(ctx, card) {
                 if (!here.length)
                     say(box, placeWords(card));
                 for (const it of here)
-                    box.append(heldBlock(ctx, it, run, here.length > 1, show));
+                    box.append(heldBlock(ctx, it, run, here.length > 1, show, here.length === 1 ? actsOf(box) : null));
                 const can = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => !here.includes(x) && target(placesOf(ctx, x), card, ctx, x));
                 const pick = el('div', 'gr-pick');
                 if (can.length) {
@@ -583,7 +584,7 @@ function hintFor(ctx, it, card) {
     }
     return hintOf(ctx, it);
 }
-function heldBlock(ctx, it, run, named, again = () => { }) {
+function heldBlock(ctx, it, run, named, again = () => { }, top = (null)) {
     var _a;
     const rec = recOf(ctx, it);
     const blk = el('div', 'gr-held');
@@ -607,7 +608,7 @@ function heldBlock(ctx, it, run, named, again = () => { }) {
     textBlock(blk, it, rec);
     const chb = chargeBlock(ctx, it, again);
     if (chb)
-        blk.append(chb);
+        (top || blk).append(chb);
     const acts = el('div', 'gr-acts');
     const can = placesOf(ctx, it);
     if ((rec === null || rec === void 0 ? void 0 : rec.weapon) && can.includes('both') && can.includes('main')) {
