@@ -192,7 +192,7 @@ function byKind(ctx, m) {
   if (actGroups.length) out.push({ key: 'acts', title: 'Умения', tab: 'Умения', kind: 'acts', groups: actGroups });
   if (m.spells.length) out.push({ key: 'spells', title: 'Заклинания', tab: 'Заклинания', kind: 'spells', groups: circleGroups(ctx, m, m.spells) });
   if (m.book.length) out.push(bookSection(ctx, m));
-  if (m.items.length) out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
+  if (m.items.length) out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-two mg-items', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
   if (m.feats.length) out.push(featSection(ctx, m));
   return out;
 }
@@ -393,9 +393,36 @@ export function nameCount(n, q) {
   return b;
 }
 
-/** Карточка вещи: имя (у расходника — сколько штук), заряды, способности. @param {any} ctx @param {{uid: string, n: string, acts: any[], ch?: any, q?: number}} x */
+/** Подпись кнопки вещи: заклинание из вещи — его имя. @param {any} ctx @param {any} a */
+const itemActName = (ctx, a) => (a.spell ? (ctx.rules.spells.get(a.spell)?.n || actLabel(a)) : actLabel(a));
+
+/**
+ * Вещь плиткой (Алексей 2026-12-19: «всё в 2 столбика аккуратной плиткой»): у вещи с одной кнопкой одна плитка —
+ * имя и число штук, нажатие сразу открывает действие; подпись кнопки второй строкой, только если она не повторяет имя
+ * («Сапоги скорости» → «Щёлкнуть каблуками»). Вещь с несколькими кнопками — карточкой во всю ширину, кнопки по две.
+ * @param {any} ctx @param {{uid: string, n: string, acts: any[], ch?: any, q?: number}} x
+ */
 function itemCard(ctx, x) {
-  const card = el('section', 'mg-item');
+  if (x.acts.length === 1) {
+    const a = x.acts[0];
+    const t = btn('mg-item mg-item-one', () => openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid));
+    t.dataset.act = a.id;
+    const c = costSign(a.cost);
+    if (c) t.append(c);
+    const body = el('span', 'mg-item-t');
+    const h = el('span', 'mg-item-h');
+    // «(1 круг)» не рвётся по строкам
+    h.append(nameCount(x.n.replace(/(\d) (круг)/g, '$1\u00a0$2'), x.q));
+    body.append(h);
+    const an = itemActName(ctx, a);
+    const same = an.toLowerCase().replace(/ё/g, 'е') === x.n.toLowerCase().replace(/ё/g, 'е');
+    if (!same) body.append(el('small', 'mg-item-a', an));
+    // заряды строкой под именем: справа они теснили имя в узкой плитке
+    if (x.ch) body.append(pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')));
+    t.append(body);
+    return t;
+  }
+  const card = el('section', 'mg-item mg-item-many');
   const h = btn('mg-item-h', () => itemSheet(ctx, x.uid));
   h.append(nameCount(x.n, x.q));
   if (x.ch) h.append(pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')));
@@ -406,7 +433,7 @@ function itemCard(ctx, x) {
     b.dataset.act = a.id;
     const c = costSign(a.cost);
     if (c) b.append(c);
-    b.append(el('span', '', a.spell ? (ctx.rules.spells.get(a.spell)?.n || actLabel(a)) : actLabel(a)));
+    b.append(el('span', '', itemActName(ctx, a)));
     list.append(b);
   }
   card.append(list);

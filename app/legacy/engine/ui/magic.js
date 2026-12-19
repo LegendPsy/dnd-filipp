@@ -162,7 +162,7 @@ function byKind(ctx, m) {
     if (m.book.length)
         out.push(bookSection(ctx, m));
     if (m.items.length)
-        out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
+        out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-two mg-items', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
     if (m.feats.length)
         out.push(featSection(ctx, m));
     return out;
@@ -373,9 +373,29 @@ export function nameCount(n, q) {
         b.append(el('span', 'mg-q', ` · ${q}`));
     return b;
 }
+const itemActName = (ctx, a) => { var _a; return (a.spell ? (((_a = ctx.rules.spells.get(a.spell)) === null || _a === void 0 ? void 0 : _a.n) || actLabel(a)) : actLabel(a)); };
 function itemCard(ctx, x) {
-    var _a;
-    const card = el('section', 'mg-item');
+    if (x.acts.length === 1) {
+        const a = x.acts[0];
+        const t = btn('mg-item mg-item-one', () => openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid));
+        t.dataset.act = a.id;
+        const c = costSign(a.cost);
+        if (c)
+            t.append(c);
+        const body = el('span', 'mg-item-t');
+        const h = el('span', 'mg-item-h');
+        h.append(nameCount(x.n.replace(/(\d) (круг)/g, '$1\u00a0$2'), x.q));
+        body.append(h);
+        const an = itemActName(ctx, a);
+        const same = an.toLowerCase().replace(/ё/g, 'е') === x.n.toLowerCase().replace(/ё/g, 'е');
+        if (!same)
+            body.append(el('small', 'mg-item-a', an));
+        if (x.ch)
+            body.append(pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')));
+        t.append(body);
+        return t;
+    }
+    const card = el('section', 'mg-item mg-item-many');
     const h = btn('mg-item-h', () => itemSheet(ctx, x.uid));
     h.append(nameCount(x.n, x.q));
     if (x.ch)
@@ -388,7 +408,7 @@ function itemCard(ctx, x) {
         const c = costSign(a.cost);
         if (c)
             b.append(c);
-        b.append(el('span', '', a.spell ? (((_a = ctx.rules.spells.get(a.spell)) === null || _a === void 0 ? void 0 : _a.n) || actLabel(a)) : actLabel(a)));
+        b.append(el('span', '', itemActName(ctx, a)));
         list.append(b);
     }
     card.append(list);

@@ -58,6 +58,19 @@
 .mg-pool-h b, .mg-item-h b { font: var(--w-title) 15.5px/1.15 var(--f-title); color: var(--c-ink); }
 .mg-q { font-family: var(--f-text); font-weight: 600; color: var(--c-accent); white-space: nowrap; }
 .mg-item-h { appearance: none; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
+/* «Предметы» плиткой в две колонки (Алексей 2026-12-19: «занимают огромное пространство»): вещь с одной кнопкой —
+   одна плитка «имя · штук», нажатие сразу открывает действие; вещь с несколькими кнопками — во всю ширину */
+.mg-items .mg-item-many { grid-column: 1 / -1; }
+.mg-items .mg-item-many .mg-item-h b { font-size: 14.5px; }
+.mg-item.mg-item-one {
+  appearance: none; flex-direction: row; align-items: center; gap: 6px; min-height: 44px; min-width: 0; padding: 4px 8px;
+  border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); color: var(--c-ink); font: inherit; text-align: left;
+}
+.mg-item-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.mg-item-one .mg-item-h { display: block; }
+.mg-item-one .mg-item-h b { font: 600 13px/1.15 var(--f-text); color: var(--c-ink); overflow-wrap: break-word; }
+.mg-item-a { font: 400 11.5px/1.15 var(--f-text); color: var(--c-ink-soft); overflow-wrap: break-word; }
+.mg-item-t > .mg-pips { margin-top: 2px; }
 .mg-pool-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 /* умения запаса по два в строку, длинное имя переносится на вторую строку (Алексей 2026-12-13: место не тратить зря) */
 .mg-pool-acts .mg-chip { min-width: 0; min-height: 34px; padding: 3px 7px; gap: 5px; border-radius: var(--r-card); font-size: 12px; line-height: 1.12; }
