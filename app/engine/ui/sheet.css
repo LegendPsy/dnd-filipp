@@ -1526,9 +1526,9 @@ button.mk-name {
 
 /* окно усиления: прочитать, потом «Включить» или «Закрыть» (Алексей 2026-12-18) */
 .si-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.si-do, .si-no { appearance: none; flex: 1 1 120px; min-height: 44px; padding: 0 14px; border-radius: var(--r-card); font: 600 15px/1 var(--f-text); }
+/* «Закрыть» у окна усиления одно, в шапке (2026-12-19) */
+.si-do { appearance: none; flex: 1 1 120px; min-height: 44px; padding: 0 14px; border-radius: var(--r-card); font: 600 15px/1 var(--f-text); }
 .si-do { border: var(--frame-strong); background: var(--mode-on-bg); color: var(--c-accent); }
-.si-no { border: 1px solid var(--c-line); background: none; color: var(--c-ink); }
 
 /* То, что мешает шагу, загорается ровной рамкой в ответ на нажатие и горит, пока шаг не получится (refuse.js, 2026-12-19).
    Неподвижно: ничего не мигает по таймеру. */

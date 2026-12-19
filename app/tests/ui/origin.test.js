@@ -38,7 +38,8 @@ test('Тембель: у медведя-тотема видно, что это, 
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   await page.click('.tab[data-tab="char"]');
 
-  await page.locator('.ch-q', { hasText: 'кроме психического' }).first().click();
+  // сопротивления медведя — плитка «Сопротивление» с метками видов (2026-12-19: без «всё, кроме …»)
+  await page.locator('.ch-qdef[data-def="Сопротивление"]').click();
   const from = page.locator('.drawer-layer.is-open .src-of').first();
   await from.waitFor();
   await from.locator('[data-desc]', { hasText: 'Медведь' }).click();

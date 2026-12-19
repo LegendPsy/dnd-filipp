@@ -121,14 +121,21 @@ test('тексты вещей: на «Экипировке» у надетой �
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=gear');
   await waitReady(page);
-  await page.waitForSelector('[data-place]');
-  // первая занятая ячейка с вещью из правил
-  const ids = await page.evaluate(() => [...document.querySelectorAll('[data-place]')].map((e) => /** @type {HTMLElement} */ (e).dataset.place));
+  await page.waitForSelector('.gq-kind');
+  // первая занятая разновидность вида с вещью из правил (вид → шторка вида → место)
   let shown = false;
-  for (const card of ids) {
-    await page.click(`[data-place="${card}"]`);
+  for (const kind of ['clothes', 'jewel', 'bags', 'protect']) {
+    await page.click(`[data-kind="${kind}"]`);
     await page.waitForSelector('.drawer-layer.is-open');
-    if (await page.$('.gr-held .bg-text')) { shown = true; break; }
+    const ids = await page.$$eval('.gq-place:not(:has(.gq-put))', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.place));
+    for (const card of ids) {
+      await page.click(`.gq-place[data-place="${card}"]`);
+      await page.waitForSelector('.gr-held, .gr-pick');
+      if (await page.$('.gr-held .bg-text')) { shown = true; break; }
+      await page.locator('.drawer-back:visible').first().click();
+      await page.waitForSelector('.gq-place');
+    }
+    if (shown) break;
     await page.click('.drawer-close');
     await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   }

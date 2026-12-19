@@ -22,7 +22,7 @@ import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
-import { pinsRow } from '../pins.js';
+import { pinsRow, pinsSheet } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
@@ -79,6 +79,7 @@ export function mountFight(pane, ctx) {
         box.dataset.hl = ctx.ui.hl;
 }
 function topRow(ctx) {
+    var _a;
     const ts = turnState(ctx);
     const prev = ctx.ui.coins || (ctx.ui.coins = {});
     const row = el('div', 'ft-top3');
@@ -88,12 +89,23 @@ function topRow(ctx) {
         start.append(icon('tab-fight', 'ft-swords'), el('span', 'ft-start-t', 'Начать бой'));
         start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
         const said = now || roundLine(ctx, ts);
+        const star = (((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || []).length ? null : btn('ft-pin-add', () => pinsSheet(ctx));
+        if (star) {
+            star.append(el('span', 'ft-pin-add-ic', '☆'));
+            star.setAttribute('aria-label', 'Закрепить любимое');
+            star.title = 'Закрепить любимое';
+            row.classList.add('has-star');
+        }
         if (!now && !said.textContent) {
             start.classList.add('is-wide');
             row.append(actsBtn(ctx), start);
+            if (star)
+                row.append(star);
             return row;
         }
         row.append(actsBtn(ctx), start, said);
+        if (star)
+            row.append(star);
         return row;
     }
     row.append(actsBtn(ctx), turnCoin(ctx, ts, prev), now || roundLine(ctx, ts));

@@ -44,7 +44,8 @@ export function scanTouch(/** @type {{minFont:number,minTap:number}} */ o) {
     const r = e.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     if (!hit(e, cx, cy)) continue; // закрыта другой деталью (шторкой, окном): сейчас не нажимается
-    if (e.tagName === 'A' && getComputedStyle(e).display === 'inline') continue;
+    // ссылка внутри строки текста (тег a или нажимаемое слово описания): по правилам доступности размер ей не нужен
+    if (getComputedStyle(e).display === 'inline' && (e.tagName === 'A' || e.tagName === 'SPAN')) continue;
     // как далеко от каждого края нажатие ещё достаётся кнопке (шаг 1 точка, не дальше 44)
     const reach = (/** @type {number} */ dx, /** @type {number} */ dy, /** @type {number} */ x0, /** @type {number} */ y0) => {
       let d = 0;
