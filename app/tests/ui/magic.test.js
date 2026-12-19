@@ -184,22 +184,26 @@ for (const ph of PHONES.filter((p) => /SE|14/.test(p.name))) {
     assert.match(String(await page.textContent('.drawer')), /в книге, не подготовлено/);
     await page.tap('.drawer-close');
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-    // шестерёнка: две раскладки (по цене хода больше нет), выбор запоминается
+    // монета раскладки (Алексей 2026-12-19: вместо шестерёнки): нажал — перевернулась и сменила раскладку, выбор запоминается
     const total = await page.locator('.mg-page').count();
-    await page.locator('.mg-gear').tap();
-    await page.locator('.drawer-layer.is-open').waitFor();
-    assert.equal(await page.locator('.mg-lay').count(), 2);
-    assert.equal(await page.locator('.mg-lay[data-layout="cost"]').count(), 0);
-    assert.equal(await page.locator('.mg-lay.is-on').getAttribute('data-layout'), 'kind');
-    await page.locator('.mg-lay[data-layout="kind"]').tap();
-    await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+    assert.equal(await page.locator('.mg-gear').count(), 0, 'шестерёнки больше нет');
+    assert.equal(await page.locator('.mg-laycoin').getAttribute('data-layout'), 'kind');
     assert.equal(await page.locator('.mg').getAttribute('data-layout'), 'kind');
     assert.equal(await page.locator('.mg-page .mg-title').first().textContent(), 'Умения');
     assert.deepEqual(await overflow(page), []);
     assert.deepEqual(await torn(page), []);
-    await page.locator('.mg-gear').tap();
-    await page.locator('.mg-lay[data-layout="dense"]').tap();
-    await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+    // монеты-фильтры: нажал «Бонусное» — тратящее бонусное ярко, остальное в тень; ещё раз — как было
+    await page.locator('.mg-fcoin[data-c="bonus"]').tap();
+    assert.equal(await page.locator('.mg').getAttribute('data-hl'), 'bonus');
+    assert.equal(await page.locator('.mg-fcoin[data-c="bonus"]').getAttribute('aria-pressed'), 'true');
+    const litA = await page.evaluate(() => [...document.querySelectorAll('.mg-sec:not([inert]) :is(.mg-chip, .mg-act, .mg-sp, .mg-bk, .mg-item-one)')].map((b) => ({ on: !!b.querySelector('.cost-bonus'), o: Number(getComputedStyle(b).opacity) })));
+    await page.waitForTimeout(300);
+    const lit2 = await page.evaluate(() => [...document.querySelectorAll('.mg-sec:not([inert]) :is(.mg-chip, .mg-act, .mg-sp, .mg-bk, .mg-item-one)')].map((b) => ({ on: !!b.querySelector('.cost-bonus'), o: Number(getComputedStyle(b).opacity) })));
+    assert.ok(litA.length && lit2.every((x) => (x.on ? x.o === 1 : x.o < 0.5)), 'бонусное ярко, остальное в тени');
+    await page.locator('.mg-fcoin[data-c="bonus"]').tap();
+    assert.equal(await page.locator('.mg').getAttribute('data-hl'), null);
+    await page.locator('.mg-laycoin').tap();
+    assert.equal(await page.locator('.mg-laycoin').getAttribute('data-layout'), 'dense');
     // «Плотно»: один раздел, лент нет, листы с закладками справа
     assert.equal(await page.locator('.mg-sec').count(), 1);
     assert.equal(await page.locator('.mg-tab').count(), 0);
