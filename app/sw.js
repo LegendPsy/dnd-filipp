@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '85f6cd34db83';
+const VERSION = '2089c475faa3';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -93,11 +93,11 @@ const FILES = {
  "engine/fx/status.js": "7cfc421c0f238c5e",
  "engine/shell/boot.js": "2c93c2760839ac9b",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "85e5ef48bf07ff28",
+ "engine/shell/loadmap.js": "4e75ee3fdac66aa2",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "9c97f9dc5d1c40bf",
+ "engine/shell/version.js": "db271db1bffd6d00",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -120,7 +120,7 @@ const FILES = {
  "engine/ui/magic-tabs.js": "393fa0b4423b67a9",
  "engine/ui/magic.css": "3bc6fe2ff74c875a",
  "engine/ui/magic.js": "ff5c042d817bea12",
- "engine/ui/marks.js": "29bccdf9f6cbc570",
+ "engine/ui/marks.js": "eab32d1d6aeafb38",
  "engine/ui/onme-groups.js": "42de565806a7b6c6",
  "engine/ui/open.js": "66dba8780008e142",
  "engine/ui/party.css": "6df0413ec86024a3",
@@ -147,7 +147,7 @@ const FILES = {
  "engine/ui/tabs/character.js": "065338c153a458b5",
  "engine/ui/tabs/charges.js": "8221fba941ccbd3b",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
- "engine/ui/tabs/fight.js": "9f2086eeeffe3d47",
+ "engine/ui/tabs/fight.js": "b5460c73e8c740a5",
  "engine/ui/tabs/gear.js": "b0320418cf05182c",
  "engine/ui/tabs/help.js": "79c948f58f2e60e0",
  "engine/ui/tabs/parts.js": "85249e73dbad38bb",
@@ -660,7 +660,7 @@ const FILES = {
  "texts/ru/features/classes/wizard-schools.js": "e328b938895c8c46",
  "texts/ru/features/classes/wizard-traditions.js": "597b55bd6f180ecf",
  "texts/ru/features/classes/wizard.js": "e75396d3dd388570",
- "texts/ru/features/conditions.js": "800d035bb6135977",
+ "texts/ru/features/conditions.js": "b896655dd0003d80",
  "texts/ru/features/index.js": "aacbf2bbcbc98b03",
  "texts/ru/features/metamagic.js": "e1a375908ff3feb4",
  "texts/ru/features/options/arcane-shots.js": "71956398fcfe1fb9",
@@ -743,8 +743,8 @@ const FILES = {
  "texts/ru/races/phb-a.js": "17599c1fb66629fb",
  "texts/ru/races/phb-b.js": "7da9a365f529dbd2",
  "texts/ru/races/vgm.js": "b7ea189a7355e748",
- "texts/ru/rolls.js": "217b60acf7f4befc",
- "texts/ru/rules.js": "443cf6232482b72a",
+ "texts/ru/rolls.js": "6af973402e492476",
+ "texts/ru/rules.js": "244121a6774e5e1b",
  "texts/ru/spells/cantrips.js": "127e8fe737832e1c",
  "texts/ru/spells/index.js": "8ae29d469e4ef867",
  "texts/ru/spells/level1.js": "251227207871e6a9",
@@ -766,7 +766,7 @@ const FILES = {
  "texts/ru/spells/more-7.js": "ca162590b91336e7",
  "texts/ru/spells/more-8.js": "70b7a98ef5ff8962",
  "texts/ru/spells/more-9.js": "34640d0f82655986",
- "texts/ru/words.js": "1f098dcdfa6b08a0",
+ "texts/ru/words.js": "5823f7d36c6484ca",
  "texts/types.js": "3d37201e4c519e5a"
 };
 
