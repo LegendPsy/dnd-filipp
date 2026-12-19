@@ -164,6 +164,11 @@ R.push(['rl:ritual', 'ритуал(?:ом|а|ы|ов|е)?']);
 R.push(['rl:zero', 'спасбросо?к[а-яё]*\\s+от\\s+смерти']);
 R.push(['rl:save', 'спасбросо?к[а-яё]*']);
 R.push(['rl:check', 'проверк[а-яё]*\\s+(?:характеристик[а-яё]*|' + AB + ')']);
+R.push(['rl:melee', 'рукопашн[а-яё]*\\s+атак[а-яё]*']);
+R.push(['rl:rangedatk', 'дальнобойн[а-яё]*\\s+атак[а-яё]*']);
+R.push(['rl:thrown', 'метательн[а-яё]*\\s+оружи[а-яё]*']);
+R.push(['rl:unarmed', 'безоружн[а-яё]*\\s+(?:удар|атак)[а-яё]*']);
+R.push(['rl:improv', '(?:подручн|импровизированн)[а-яё]*\\s+оружи[а-яё]*']);
 R.push(['rl:attack', 'бросок\\s+атаки|атак[а-яё]*\\s+(?:оружием|заклинанием)']);
 R.push(['rl:attune', 'настро(?:йк[а-яё]*|иться|ившись|ены?|ен[а-яё]+)(?=\\s+на)']);
 R.push(['cost', '\\d{1,3}(?:[\\s\\u00a0]\\d{3})*\\s+(?:зм|см|мм|пм|эм|золот[а-яё]*)(?:\\s*,?\\s*(?:(?:он|она|оно|которые|который)\\s+)?(?:не\\s+)?(?:тратится|тратятся|расходуется|расходуются))?']);
@@ -228,7 +233,8 @@ function wrap(kind, txt, o) {
  */
 function linkOf(k, v, txt, n, o) {
   // слово открывает своё правило (не на странице самого этого правила)
-  const rule = k === 'rl' ? v
+  const rule = k === 'rl' ? (v === 'attack' ? atkRule(txt) : v)
+    : k === 'atk' ? atkRule(txt)
     : k === 'dur' && /отдых/i.test(txt) ? (/коротк/i.test(txt) ? 'short' : 'long')
       : k === 'heal' && /временн/i.test(txt) ? 'temp'
         : k === 'cost' ? costRule(txt)
@@ -242,6 +248,16 @@ function linkOf(k, v, txt, n, o) {
   }
   if (rule && ruleTips[rule] && o.self !== 'rule:' + rule) linkDesc(n, 'rule:' + rule);
   return n;
+}
+
+/** Какое правило объясняет слова об атаке: вид атаки точнее общего «броска атаки». @param {string} txt */
+function atkRule(txt) {
+  if (/метательн/i.test(txt)) return 'thrown';
+  if (/рукопашн/i.test(txt)) return 'melee';
+  if (/дальнобойн/i.test(txt)) return 'rangedatk';
+  if (/оружием/i.test(txt)) return 'weaponatk';
+  if (/заклинанием/i.test(txt)) return 'spellatk';
+  return 'attack';
 }
 
 /** Какое правило объясняет цену: запас по словам, деньги, «тратится». @param {string} txt */

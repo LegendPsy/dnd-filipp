@@ -129,6 +129,11 @@ R.push(['rl:ritual', 'ритуал(?:ом|а|ы|ов|е)?']);
 R.push(['rl:zero', 'спасбросо?к[а-яё]*\\s+от\\s+смерти']);
 R.push(['rl:save', 'спасбросо?к[а-яё]*']);
 R.push(['rl:check', 'проверк[а-яё]*\\s+(?:характеристик[а-яё]*|' + AB + ')']);
+R.push(['rl:melee', 'рукопашн[а-яё]*\\s+атак[а-яё]*']);
+R.push(['rl:rangedatk', 'дальнобойн[а-яё]*\\s+атак[а-яё]*']);
+R.push(['rl:thrown', 'метательн[а-яё]*\\s+оружи[а-яё]*']);
+R.push(['rl:unarmed', 'безоружн[а-яё]*\\s+(?:удар|атак)[а-яё]*']);
+R.push(['rl:improv', '(?:подручн|импровизированн)[а-яё]*\\s+оружи[а-яё]*']);
 R.push(['rl:attack', 'бросок\\s+атаки|атак[а-яё]*\\s+(?:оружием|заклинанием)']);
 R.push(['rl:attune', 'настро(?:йк[а-яё]*|иться|ившись|ены?|ен[а-яё]+)(?=\\s+на)']);
 R.push(['cost', '\\d{1,3}(?:[\\s\\u00a0]\\d{3})*\\s+(?:зм|см|мм|пм|эм|золот[а-яё]*)(?:\\s*,?\\s*(?:(?:он|она|оно|которые|который)\\s+)?(?:не\\s+)?(?:тратится|тратятся|расходуется|расходуются))?']);
@@ -175,12 +180,13 @@ function wrap(kind, txt, o) {
     return linkOf(k, v, txt, wrap0(k, v, txt, o), o);
 }
 function linkOf(k, v, txt, n, o) {
-    const rule = k === 'rl' ? v
-        : k === 'dur' && /отдых/i.test(txt) ? (/коротк/i.test(txt) ? 'short' : 'long')
-            : k === 'heal' && /временн/i.test(txt) ? 'temp'
-                : k === 'cost' ? costRule(txt)
-                    : k === 'touch' ? (/себя/i.test(txt) ? 'self' : 'touch')
-                        : RULE_OF[k];
+    const rule = k === 'rl' ? (v === 'attack' ? atkRule(txt) : v)
+        : k === 'atk' ? atkRule(txt)
+            : k === 'dur' && /отдых/i.test(txt) ? (/коротк/i.test(txt) ? 'short' : 'long')
+                : k === 'heal' && /временн/i.test(txt) ? 'temp'
+                    : k === 'cost' ? costRule(txt)
+                        : k === 'touch' ? (/себя/i.test(txt) ? 'self' : 'touch')
+                            : RULE_OF[k];
     if (!(n instanceof HTMLElement) || (o.head && !o.link))
         return n;
     if (k === 'dmg' || k === 'res') {
@@ -193,6 +199,19 @@ function linkOf(k, v, txt, n, o) {
     if (rule && ruleTips[rule] && o.self !== 'rule:' + rule)
         linkDesc(n, 'rule:' + rule);
     return n;
+}
+function atkRule(txt) {
+    if (/метательн/i.test(txt))
+        return 'thrown';
+    if (/рукопашн/i.test(txt))
+        return 'melee';
+    if (/дальнобойн/i.test(txt))
+        return 'rangedatk';
+    if (/оружием/i.test(txt))
+        return 'weaponatk';
+    if (/заклинанием/i.test(txt))
+        return 'spellatk';
+    return 'attack';
 }
 function costRule(txt) {
     if (/ячейк/i.test(txt))
