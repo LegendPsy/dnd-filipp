@@ -7,6 +7,7 @@ import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
 import { nameNode, descLink, actRef } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
+import { inspReroll } from '../../core/derive.js';
 import { explainTap } from '../roll-explain.js';
 
 /** @param {string} tag @param {string} [cls] @param {string} [text] */
@@ -69,7 +70,7 @@ export function sayMarked(box, text, o) {
  *   mode — режим броска строкой в шторке; more — что ещё показать под бросками
  */
 export function rollSheet(ctx, spec) {
-  const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !ctx.hero.house?.rules?.insp_any ? 'с вдохновением' : ''].filter(Boolean).join(', ');
+  const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? 'с вдохновением' : ''].filter(Boolean).join(', ');
   ctx.drawer.show({
     title: spec.title, sub: [spec.sub, mode].filter(Boolean).join(' · '),
     body: (box) => {
@@ -79,7 +80,7 @@ export function rollSheet(ctx, spec) {
       for (const r of spec.rows) {
         const b = btn('roll', () => {
           // вдохновение по книге (включено в шторке «Вдохновение»): преимущество на проверку или спасбросок, вдохновение уходит
-          const insp = ctx.ui.insp && !ctx.hero.house?.rules?.insp_any && (r.cmd.t === 'roll.check' || r.cmd.t === 'roll.save') ? { insp: true } : {};
+          const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) && (r.cmd.t === 'roll.check' || r.cmd.t === 'roll.save') ? { insp: true } : {};
           // в лотке к броску применили умение до броска — бросок прошёл заново: итог в строке тот же
           const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp }, (r2) => shown(r2));
           if (!res.no && insp.insp) { ctx.ui.insp = false; ctx.redraw(); }
