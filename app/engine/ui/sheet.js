@@ -315,6 +315,9 @@ export function mountSheet(root, opts) {
       jj = rr.journal;
     }
     const cmd2 = { ...spec.cmd, ...Object.assign({}, ...on.map((/** @type {any} */ x) => x.patch || {})) };
+    // добавки к урону (кары, Скрытая атака) складываются, а не перекрывают друг друга
+    const adds = [...(spec.cmd.add || []), ...on.flatMap((/** @type {any} */ x) => x.patch?.add || [])];
+    if (adds.length) cmd2.add = adds;
     // ответы «Да» на вопросы лотка складываются, а не перекрывают друг друга
     const yes = yesOf(on, spec.cmd);
     if (yes.length) cmd2.yes = yes;

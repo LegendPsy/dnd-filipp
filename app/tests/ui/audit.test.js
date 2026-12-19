@@ -26,7 +26,8 @@ test('заклинание из кольца при чужой концентр�
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=conc&tab=gear');
   await waitReady(page);
-  await page.click('[data-place="ring1"]');
+  await page.click('[data-kind="jewel"]');
+  await page.click('.gq-place[data-place="ring1"]');
   await page.locator('.ch-spell .ft-chip-go, .ch-spell .ft-chip', { hasText: 'Наложить' }).first().click();
   await page.locator('.ft-conc-ask').waitFor();
   const ask = await page.locator('.ft-conc-ask').innerText();
