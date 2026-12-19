@@ -1,4 +1,11 @@
-<!doctype html>
+// Страницы стендов только для автопроверок и инструментов разработки (решение Алексея 2026-12-19:
+// в приложении остаётся только то, куда попадаешь из главного меню). На сайте этих страниц нет:
+// их отдаёт лишь маленький сервер проверок (tools/static-server.js) по прежним адресам app/stand/…,
+// код стендов (stand/**/*.js) лежит на месте. Тестовые герои для телефона: engine/ui/samples.js.
+
+/** Путь страницы от app/ → её текст. */
+export const STAND_PAGES = /** @type {Record<string, string>} */ ({
+  "stand/index.html": `<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
@@ -158,3 +165,87 @@
   </main>
 </body>
 </html>
+`,
+  "stand/sheet/index.html": `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#121016">
+  <title>Стенд листа героя</title>
+  <link rel="stylesheet" href="../../skins/base/skin.css">
+  <link rel="stylesheet" href="../../engine/ui/sheet.css">
+  <link rel="stylesheet" href="../../engine/ui/windows.css">
+  <link rel="stylesheet" href="../../skins/glass/skin.css">
+  <link rel="stylesheet" href="../../engine/ui/party.css">
+  <link rel="stylesheet" href="../../engine/ui/magic.css">
+  <link rel="stylesheet" href="../../engine/ui/res.css">
+  <link rel="stylesheet" href="../../skins/diary/skin.css">
+  <script src="../../engine/shell/loadmap.js"></script>
+  <script src="../../engine/shell/loader.js"></script>
+  <script src="../../engine/shell/start.js" data-main="stand/sheet/main.js"></script>
+</head>
+<body>
+  <script>window.appLoading && appLoading.mount()</script>
+  <main id="app"></main>
+</body>
+</html>
+`,
+  "stand/create/index.html": `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#121016">
+  <title>Стенд создания героя</title>
+  <link rel="stylesheet" href="../../skins/base/skin.css">
+  <link rel="stylesheet" href="../../engine/ui/sheet.css">
+  <link rel="stylesheet" href="../../engine/ui/windows.css">
+  <link rel="stylesheet" href="../../skins/glass/skin.css">
+  <link rel="stylesheet" href="../../skins/diary/skin.css">
+  <link rel="stylesheet" href="../../engine/ui/create/make.css">
+  <script src="../../engine/shell/loadmap.js"></script>
+  <script src="../../engine/shell/loader.js"></script>
+  <script src="../../engine/shell/start.js" data-main="stand/create/main.js"></script>
+</head>
+<body>
+  <script>window.appLoading && appLoading.mount()</script>
+  <main id="app"></main>
+</body>
+</html>
+`,
+  "stand/tray3d/index.html": `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#2a1d14">
+  <title>Лоток для бросков (проба 3D)</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #2a1d14 url(../../skins/diary/img/desk.webp) center / cover; color: #f3e6cc; font: 16px/1.3 Literata, Georgia, serif; overscroll-behavior: none; }
+    body { display: flex; flex-direction: column; align-items: stretch; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); box-sizing: border-box; gap: 10px; }
+    #tray { flex: 1 1 auto; min-height: 0; width: 100%; border-radius: 10px; touch-action: none; display: block; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    button { font: inherit; color: #3a2414; background: #ead7b0; border: 1px solid #8a5a32; border-radius: 9px; padding: 9px 14px; min-width: 64px; }
+    button.on { background: #c98d4e; color: #fff6e6; }
+    #status { text-align: center; font-size: 14px; min-height: 18px; opacity: .85; }
+  </style>
+</head>
+<body>
+  <canvas id="tray"></canvas>
+  <div id="status">Возьми лежащий кубик пальцем, потряси и швырни</div>
+  <div class="row" id="throws">
+    <button data-d="20">к20</button>
+    <button data-d="6,6">2к6</button>
+    <button data-d="4,6,8,10,12,20">набор</button>
+    <button data-d="100">к100</button>
+  </div>
+  <div class="row" id="tilts">
+    <button data-t="0">сверху 0°</button>
+    <button data-t="9">наклон 9°</button>
+  </div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
+`,
+});
