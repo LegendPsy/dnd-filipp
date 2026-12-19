@@ -216,8 +216,8 @@ export const soulknife = {
       // 1к6 + модификатор атаки психической энергией; исчезает после атаки. Потом бонусным действием второй клинок, 1к4.
       id: 'psychic-blades', n: 'Психические клинки', en: 'Psychic Blades',
       acts: [
-        { id: 'psychic-blade', n: 'Психический клинок', cost: 'action', atk: 'melee-weapon', range: 60, dmg: [{ d: '1d6 + max(mod.str, mod.dex)', t: 'psy' }], note: 'в действии Атака, свободной рукой; фехтовальный и метательный (60 футов); можно Скрытую атаку' },
-        { id: 'psychic-blade-bonus', n: 'Второй психический клинок', cost: 'bonus', atk: 'melee-weapon', range: 60, dmg: [{ d: '1d4 + max(mod.str, mod.dex)', t: 'psy' }], note: 'после атаки первым клинком, другая рука свободна' },
+        { id: 'psychic-blade', n: 'Психический клинок', cost: 'action', atk: 'melee-weapon', props: ['finesse', 'thrown'], reach: 5, rng: [60, 60], dmg: [{ d: '1d6', t: 'psy' }], note: 'в действии Атака, свободной рукой; фехтовальный и метательный (60 футов); можно Скрытую атаку' },
+        { id: 'psychic-blade-bonus', n: 'Второй психический клинок', cost: 'bonus', if: 'turn:own', follows: 'psychic-blade', atk: 'melee-weapon', props: ['finesse', 'thrown'], reach: 5, rng: [60, 60], dmg: [{ d: '1d4', t: 'psy' }], note: 'после атаки первым клинком, другая рука свободна' },
       ],
     },
     {

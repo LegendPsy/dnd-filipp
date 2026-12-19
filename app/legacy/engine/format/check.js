@@ -357,7 +357,7 @@ function cond(r, path, v, ctx) {
                     r.add(path, `класса «${val}» нет`);
                 if (key === 'with')
                     for (const id of val.split('|'))
-                        ctx.needItem(r, path, id);
+                        ctx.needWith(r, path, id);
                 continue;
             }
             for (const x of val.split('|'))
@@ -621,6 +621,7 @@ function tags(r, path, t) {
             r.add(path + '.tags', `слова «${x}» нет в dict.TAGS`);
 }
 export const SWAPS = ['level', 'learn', 'asi', 'asi-tce', 'long', 'never'];
+const ATK_ROW_FIELDS = ['props', 'rng', 'follows', 'moreAtk', 'magic'];
 const DO_FIELDS = ['range', 'area', 'tgt', 'atk', 'hit', 'reach', 'save', 'dmg', 'heal', 'thp', 'roll', 'cond', 'eff', 'summon', 'form', 'rep', 'spell', 'slot', 'alter', 'hook', 'cure'];
 function doPart(r, path, o, ctx) {
     if (o.range !== undefined)
@@ -816,8 +817,8 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'check', 'crit', 'healMin', 'table', ...DO_FIELDS];
-export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon'];
+const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 function act(r, path, a, ctx) {
     var _a;
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
@@ -841,10 +842,37 @@ function act(r, path, a, ctx) {
         if (a.check.dc !== undefined && a.check.vs !== undefined)
             r.add(path + '.check', 'либо Сл, либо проверка цели');
     }
-    if (a.grant !== undefined && shape(r, path + '.grant', a.grant, ['n', 'only'], [])) {
-        if (!(isInt(a.grant.n) && a.grant.n > 0))
-            r.add(path + '.grant.n', 'сколько атак: целое больше 0');
+    if (a.grant !== undefined && shape(r, path + '.grant', a.grant, ['n', 'only'], ['adv', 'dmg'])) {
+        if (!((isInt(a.grant.n) && a.grant.n > 0) || a.grant.n === 'n'))
+            r.add(path + '.grant.n', 'сколько атак: целое больше 0 или n (решает игрок)');
         oneOf(r, path + '.grant.only', a.grant.only, GRANT_ONLY, 'какими атаками');
+        if (a.grant.adv !== undefined && a.grant.adv !== true)
+            r.add(path + '.grant.adv', 'только true');
+        if (a.grant.dmg !== undefined)
+            doPart(r, path + '.grant', { dmg: a.grant.dmg }, ctx);
+    }
+    if (a.then !== undefined) {
+        if (!(typeof a.then === 'string' && ID.test(a.then)))
+            r.add(path + '.then', 'id умения-атаки');
+        else
+            ctx.later(() => { var _a; const t = (_a = ctx.rules.acts.get(a.then)) === null || _a === void 0 ? void 0 : _a.a; if (!(t === null || t === void 0 ? void 0 : t.atk))
+                r.add(path + '.then', `умения-атаки «${a.then}» нет`); });
+    }
+    if (ATK_ROW_FIELDS.some((k) => a[k] !== undefined)) {
+        if (!a.atk)
+            r.add(path, 'props, rng, follows, moreAtk, magic — только у умения-атаки (atk)');
+        for (const p of a.props || [])
+            oneOf(r, path + '.props', p, D.WEAPON_PROPS, 'свойство оружия');
+        if (a.props !== undefined && !Array.isArray(a.props))
+            r.add(path + '.props', 'список свойств');
+        if (a.rng !== undefined && !(Array.isArray(a.rng) && a.rng.length === 2 && isInt(a.rng[0]) && isInt(a.rng[1]) && a.rng[0] > 0 && a.rng[0] <= a.rng[1]))
+            r.add(path + '.rng', '[нормальная, максимальная]');
+        if (a.follows !== undefined && !(typeof a.follows === 'string' && ID.test(a.follows)))
+            r.add(path + '.follows', 'id умения-атаки');
+        if (a.moreAtk !== undefined && !(isInt(a.moreAtk) && a.moreAtk > 0))
+            r.add(path + '.moreAtk', 'целое больше 0');
+        if (a.magic !== undefined && a.magic !== true)
+            r.add(path + '.magic', 'только true');
     }
     if (a.ab !== undefined && !a.spell)
         r.add(path + '.ab', 'ab у действия — только вместе со spell');
@@ -1344,6 +1372,18 @@ class Ctx {
                 r.add(path, `вещи «${id}» нет`);
             else if (cat && it.cat !== cat)
                 r.add(path, `«${id}» — не ${cat}, а ${it.cat}`);
+        });
+    }
+    needWith(r, path, id) {
+        this.later(() => {
+            var _a;
+            if (this.rules.items.get(id))
+                return;
+            const a = (_a = this.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a;
+            if (!a)
+                r.add(path, `вещи «${id}» нет`);
+            else if (!a.atk)
+                r.add(path, `«${id}» — умение без атаки, им не бьют`);
         });
     }
     needClass(r, path, id) {

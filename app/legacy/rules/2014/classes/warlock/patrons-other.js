@@ -98,8 +98,8 @@ export const fathomless = {
         {
             id: 'tentacle-of-the-deeps', n: 'Щупальце глубин', en: 'Tentacle of the Deeps',
             acts: [
-                { id: 'tentacle-of-the-deeps', n: 'Щупальце глубин', cost: 'bonus', use: PB_LONG, range: 60, atk: 'melee-spell', dmg: [{ d: '(step(clvl, 1:1, 10:2))d8', t: 'cold' }], eff: { id: 'tentacle-of-the-deeps', dur: '1 min' }, note: 'атака по существу в 10 футах от щупальца; попадание — скорость цели −10 футов до начала вашего хода' },
-                { id: 'tentacle-strike', n: 'Щупальце: сдвинуть и ударить', cost: 'bonus', if: 'act:tentacle-of-the-deeps', atk: 'melee-spell', dmg: [{ d: '(step(clvl, 1:1, 10:2))d8', t: 'cold' }], note: 'сдвинуть щупальце до 30 футов и атаковать снова' },
+                { id: 'tentacle-of-the-deeps', n: 'Щупальце глубин', cost: 'bonus', use: PB_LONG, range: 60, reach: 10, atk: 'melee-spell', dmg: [{ d: '(step(clvl, 1:1, 10:2))d8', t: 'cold' }], eff: { id: 'tentacle-of-the-deeps', dur: '1 min' }, note: 'атака по существу в 10 футах от щупальца; попадание — скорость цели −10 футов до начала вашего хода' },
+                { id: 'tentacle-strike', n: 'Щупальце: сдвинуть и ударить', cost: 'bonus', if: 'act:tentacle-of-the-deeps', reach: 10, atk: 'melee-spell', dmg: [{ d: '(step(clvl, 1:1, 10:2))d8', t: 'cold' }], note: 'сдвинуть щупальце до 30 футов и атаковать снова' },
             ],
         },
         { id: 'gift-of-the-sea', n: 'Дар моря', en: 'Gift of the Sea', mods: [{ k: 'speed.swim', v: 40 }, { k: 'breathe.water' }] },
