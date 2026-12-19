@@ -906,7 +906,10 @@ export function derive(hero, rulesIn, opt = {}) {
     const pr = x.weapon.props || [];
     return x.weapon.range === 'melee' && !pr.includes('two-handed') && (pr.includes('light') || twfHeavy);
   };
-  const mainHeld = heldWeapons.filter((/** @type {any} */ x) => x.it.eq === 'main' || x.it.eq === 'both');
+  // рука вещи: где держат, а брошенное (away) — откуда бросили: урон второй руки без модификатора и после броска
+  const eqOf = (/** @type {any} */ x) => x.it.eq ?? (x.it.away && x.it.away !== 'bag' ? x.it.away : undefined);
+  // брошенное оружие основной руки ещё открывает удар второй рукой в этот ход (метнули топор — бьют вторым)
+  const mainHeld = items.filter((/** @type {any} */ x) => x.weapon && (eqOf(x) === 'main' || eqOf(x) === 'both'));
   /** Почему оружие второй руки не бьёт бонусным действием (что сделать); '' — бьёт. @param {any} x */
   const twfWhy = (x) => {
     const nm = (/** @type {any} */ y) => y.rec?.n ?? y.base?.n ?? y.it.name ?? 'оружие';
@@ -920,14 +923,17 @@ export function derive(hero, rulesIn, opt = {}) {
     }
     return '';
   };
+  // герой из времени до списка подготовленного (ни у одного оружия нет rdy): наготове всё оружие, как «Бой» и показывал
+  const oldReady = !items.some((/** @type {any} */ x) => x.weapon && x.it.rdy !== undefined);
   for (const x of items) {
     if (!x.weapon || !allowed(x.rec ?? x.base)) continue;
     const wp = x.weapon;
     const props = new Set(wp.props || []);
     const range = wp.range;
     // вторая рука — удар бонусным действием, только когда годится для боя двумя оружиями; иначе бьёт как основная
-    const offWhy = x.it.eq === 'off' && mainHeld.length ? twfWhy(x) : undefined;
-    const hand = x.it.eq === 'off' ? (offWhy === '' ? 'off' : 'main') : x.it.eq === 'both' ? 'both' : x.it.eq === 'main' ? 'main' : undefined;
+    const xeq = eqOf(x);
+    const offWhy = xeq === 'off' && mainHeld.length ? twfWhy(x) : undefined;
+    const hand = xeq === 'off' ? (offWhy === '' ? 'off' : 'main') : xeq === 'both' ? 'both' : xeq === 'main' ? 'main' : undefined;
     const opts = [range === 'ranged' ? 'dex' : 'str'];
     if (props.has('finesse')) opts.push(range === 'ranged' ? 'str' : 'dex');
     const monkArts = !!martialDie && monkWeapon(x);
@@ -971,13 +977,55 @@ export function derive(hero, rulesIn, opt = {}) {
     if (monkArts && martialDie && die.dice.length === 1 && die.dice[0].n === 1 && die.dice[0].d < martialDie) die = { dice: [{ n: 1, d: martialDie }], k: die.k };
     const offNoMod = hand === 'off' && !flag('dmg.offhand.mod');
     const abDmg = offNoMod ? Math.min(0, abv) : abv;
+    // ——— бросок этим оружием (PHB 2014, гл. 5 «Оружие»: «Метательное», «Импровизированное оружие») ———
+    // метательное рукопашное: дальнобойная атака той же характеристикой, что вблизи (ручной топор — Сила, кинжал —
+    // Сила или Ловкость), дистанция оружия, кость оружия одной рукой. Рукопашное без «метательного» (секира) — как
+    // импровизированное: 1к4, дистанция 20/60, без бонуса мастерства (если нет владения импровизированным), характеристика
+    // дальнобойной атаки — Ловкость. Бросок — дальнобойная атака: ярость, Дуэлянт и прочее «рукопашное» к нему не идут.
+    /** @type {any} */
+    let thr;
+    if (range === 'melee') {
+      const impro = !props.has('thrown');
+      const tAb = impro ? 'dex' : ab === 'spell' ? opts.reduce((best, a) => (mod[a] > mod[best] ? a : best), opts[0]) : ab;
+      const tProf = impro ? flag('improvised.prof') : prof;
+      const tKeys = ['all', 'weapon', 'ranged', 'ranged-weapon'];
+      /** @type {RollCtx} */
+      const tctx = { atk: new Set(['weapon', 'ranged', 'throw']), weapon: impro ? new Set() : props, ab: tAb, prof: tProf, type: [wp.t], with: x.it.id ?? x.it.base, ...(x.it.base !== undefined ? { base: x.it.base } : {}) };
+      const tPlus = (/** @type {string} */ k) => [k, ...tKeys.map((t) => `${k}.${t}`)];
+      // своё у вещи (+1 волшебного оружия) — когда метают оружием как оружием
+      const tLoc = (/** @type {string} */ k) => (impro ? 0 : loc.filter((e) => tPlus(k).includes(e.k)).reduce((s, e) => s + val(e), 0));
+      let tDie = toDice(impro ? '1d4' : wp.d, {});
+      if (!impro && monkArts && martialDie && tDie.dice.length === 1 && tDie.dice[0].n === 1 && tDie.dice[0].d < martialDie) tDie = { dice: [{ n: 1, d: martialDie }], k: tDie.k };
+      const tAbv = mod[tAb];
+      const tAbDmg = offNoMod ? Math.min(0, tAbv) : tAbv;
+      const tLocExtra = impro ? [] : loc.filter((e) => /^dmg\.dice\./.test(e.k) && tPlus('dmg.dice').includes(e.k) && fitsRoll(e, tctx)).map((e) => {
+        const d = dice(e.v, e.src);
+        const t = Array.isArray(e.t) ? undefined : e.t ?? wp.t;
+        return d ? { d, ...(t ? { t } : {}), from: e.src.id, ...(e.src.n ? { n: e.src.n } : {}) } : null;
+      }).filter(Boolean);
+      thr = {
+        impro, ab: tAb, prof: tProf, rng: impro ? [20, 60] : wp.rng,
+        hit: tAbv + (tProf ? pb : 0) + tKeys.reduce((s, t) => s + sum(`atk.${t}`, tctx), 0) + tLoc('atk'),
+        dmg: diceText({ dice: tDie.dice, k: tDie.k + tAbDmg + tKeys.reduce((s, t) => s + sum(`dmg.${t}`, tctx), 0) + tLoc('dmg') }),
+        crit: Math.min(critRange, ...(impro ? [] : loc.filter((e) => e.k === 'crit.range').map(val))), critDice: sum('crit.dice', tctx) + (impro ? 0 : locSum('crit.dice')),
+        ...withExtra([...extraDice(tKeys, tctx), ...tLocExtra]),
+        ...(flag('power.attack', tctx) ? { power: true } : {}),
+      };
+    }
     attacks.push({
       with: x.it.id ?? x.it.base ?? x.it.uid, uid: x.it.uid, n: x.rec?.n ?? x.it.name, kind: 'weapon', range,
       hit: abv + (prof ? pb : 0) + atkBonus,
       dmg: diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
       t: wp.t, ab, prof, eq: x.it.eq, hand, props: [...props],
+      // подготовлено к бою (в руках или отмечено на «Экипировке»): такое оружие «Бой» показывает и берёт в руку само
+      ...(x.it.eq || x.it.rdy || (oldReady && x.it.rdy === undefined) ? { ready: true } : {}),
+      // брошено и лежит (откуда: main, off, both или bag): поднять кнопкой
+      ...(x.it.away ? { away: x.it.away } : {}),
+      // годится для удара второй рукой бонусным действием (лёгкое рукопашное или с чертой «Использование двух оружий»)
+      ...(xeq !== 'main' && xeq !== 'both' && twfFits(x) ? { twfOff: true } : {}),
+      ...(thr ? { throw: thr } : {}),
       // основная рука: атакой им действием «Атака» открывается второй удар; вторая рука: почему не бонусным действием
-      ...(x.it.eq === 'main' && twfFits(x) ? { twfMain: true } : {}),
+      ...(xeq === 'main' && twfFits(x) ? { twfMain: true } : {}),
       ...(offWhy ? { twfNo: offWhy } : {}),
       ...(offNoMod ? { offNoMod: true } : {}),
       reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
