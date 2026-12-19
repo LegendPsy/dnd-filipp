@@ -173,7 +173,12 @@ export function standInBundle() {
     races: paper.races, backgrounds: paper.backgrounds, feats: paper.feats,
     // бумажные вещи главнее; из настоящих — только тех, которых на бумаге нет: оружие (владение Песни клинка) и снаряжение волшебника
     items: [...paper.items, ...real.items.filter((/** @type {any} */ x) => (x.cat === 'weapon' || x.cat === 'ammo' || x.cat === 'tool' || ['scholars-pack', 'spellbook', 'priests-pack', 'scale-mail', 'studded-leather-armor', 'quiver', 'dungeoneers-pack', 'leather-armor', 'thieves-tools', 'burglars-pack', 'explorers-pack', 'disguise-kit', 'poisoners-kit', 'forgery-kit', 'diplomats-pack', 'entertainers-pack'].includes(x.id)) && !paper.items.some((/** @type {any} */ p) => p.id === x.id))
-      .map((/** @type {any} */ x) => { const { contains, ...rest } = x; return rest; })],
+      .map((/** @type {any} */ x) => {
+        const { contains, ...rest } = x;
+        // расы и предыстории здесь бумажные: ограничения настройки по ним сверять не с чем
+        if (rest.magic?.by?.race || rest.magic?.by?.bg) { const { race, bg, ...by } = rest.magic.by; const { by: _, ...m } = rest.magic; rest.magic = Object.keys(by).length ? { ...m, by } : m; }
+        return rest;
+      })],
     // бумажные существа главнее (на них посчитаны сценарии), настоящие — те, которых на бумаге нет
     creatures: [...paper.creatures, ...real.creatures.filter((/** @type {any} */ x) => !paper.creatures.some((/** @type {any} */ p) => p.id === x.id)), ...laterCreatures()],
     spells: mergeSpells(real.spells, paper.spells, surgeSpells(), druidLaterSpells(), fixtureSpells()),
