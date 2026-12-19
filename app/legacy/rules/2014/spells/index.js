@@ -11,5 +11,7 @@ import { level7 } from './level7.js';
 import { level8 } from './level8.js';
 import { level9 } from './level9.js';
 import { onMe } from './on-me.js';
+import { twin } from './twin.js';
 export const spells = [...cantrips, ...level1, ...level2, ...level3, ...level4, ...level5, ...level6, ...level7, ...level8, ...level9]
-    .map((s) => (onMe[s.id] ? { ...s, on: onMe[s.id] } : s));
+    .map((s) => (onMe[s.id] ? { ...s, on: onMe[s.id] } : s))
+    .map((s) => (twin[s.id] !== undefined ? { ...s, twin: twin[s.id] } : s));
