@@ -491,7 +491,7 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'pick', 'them', 'foeAdv', 'hit']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'them', 'foeAdv', 'hit']))
         return;
     if (e.foeAdv !== undefined && e.foeAdv !== true)
         r.add(path + '.foeAdv', 'только true');
@@ -499,6 +499,8 @@ function effect(r, path, e, ctx) {
         r.add(path + '.hit', 'только true');
     if (e.once !== undefined && e.once !== true)
         r.add(path + '.once', 'только true');
+    if (e.spend !== undefined && e.spend !== true)
+        r.add(path + '.spend', 'только true');
     if (e.them !== undefined && e.them !== true)
         r.add(path + '.them', 'только true');
     if (e.pick !== undefined) {

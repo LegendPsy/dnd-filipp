@@ -10,9 +10,11 @@
 //   cond                     — включает состояния в «Состояниях»;
 //   go: 'heal' | 'temp'      — мгновенное: впишите хиты в «Меня вылечили» или «Временные».
 // once — эффект гаснет после первого подходящего броска (у кости — всегда, если не сказано once: false).
+// spend — игрок тратит сам, когда решит (до или после к20, пока итог не объявлен): лист не включает его сам,
+//         а предлагает в лотке и под броском (core/spend.js). По книге так у Вдохновения барда и подобных.
 // Изменения можно смешивать: mods с dice или nums.
 
-/** @typedef {{n: string, who: string, dur: string, note: string, dice?: number[], nums?: number[], keys?: string[], sign?: -1, once?: boolean, mods?: Array<{k: string, v?: number|string, if?: string}>, cond?: Array<{id: string, dur?: string}>, go?: 'heal'|'temp'}} Gift */
+/** @typedef {{n: string, who: string, dur: string, note: string, dice?: number[], nums?: number[], keys?: string[], sign?: -1, once?: boolean, spend?: boolean, mods?: Array<{k: string, v?: number|string, if?: string}>, cond?: Array<{id: string, dur?: string}>, go?: 'heal'|'temp'}} Gift */
 
 const DIE = [6, 8, 10, 12];
 const MOD = [1, 2, 3, 4, 5];
@@ -24,9 +26,9 @@ export const GIFTS = {
   help: { n: 'Помощь', who: 'любой союзник: действие «Помощь»', dur: '1 round', once: true, mods: [{ k: 'adv.check' }, { k: 'adv.skill' }, { k: 'adv.attack' }], note: 'преимущество на следующую проверку или на первую атаку по цели, которую отвлёк помощник' },
 
   // ——— бард ———
-  'bardic-inspiration': { n: 'Вдохновение барда', who: 'бард', dur: '10 min', dice: DIE, keys: ROLLS, note: 'кость барда: один раз за 10 минут прибавить к проверке, атаке или спасброску' },
-  'combat-inspiration': { n: 'Боевое вдохновение', who: 'бард Коллегии доблести', dur: '10 min', dice: DIE, keys: [...ROLLS, 'dmg.dice.weapon'], note: 'кость барда: к проверке, атаке, спасброску или к урону оружием; можно и к КД против одной атаки — прибавьте сами' },
-  'cutting-words': { n: 'Острые слова', who: 'бард Коллегии знаний (враг)', dur: '1 round', dice: DIE, sign: -1, keys: ['atk.all', 'check.all'], note: 'бард вычитает свою кость из вашей атаки или проверки (из урона — вычтите сами)' },
+  'bardic-inspiration': { n: 'Вдохновение барда', who: 'бард', dur: '10 min', spend: true, dice: DIE, keys: ROLLS, note: 'кость барда: один раз за 10 минут прибавить к проверке, атаке или спасброску на ваш выбор, можно после броска к20, пока мастер не объявил итог' },
+  'combat-inspiration': { n: 'Боевое вдохновение', who: 'бард Коллегии доблести', dur: '10 min', spend: true, dice: DIE, keys: [...ROLLS, 'dmg.dice.weapon'], note: 'кость барда: к проверке, атаке, спасброску (можно после броска) или к урону оружием, который только что бросили; можно и к КД против одной атаки — прибавьте сами' },
+  'cutting-words': { n: 'Острые слова', who: 'бард Коллегии знаний (враг)', dur: '1 round', spend: true, dice: DIE, sign: -1, keys: ['atk.all', 'check.all'], note: 'бард реакцией вычитает свою кость из вашей атаки или проверки, обычно уже после броска, до объявления итога (из урона — вычтите сами)' },
   'unsettling-words': { n: 'Тревожные слова', who: 'бард Коллегии духов (враг)', dur: '1 round', dice: DIE, sign: -1, keys: ['save.all'], note: 'вычтите кость барда из следующего спасброска до начала его следующего хода' },
   countercharm: { n: 'Контрочарование', who: 'бард', dur: '1 round', mods: [{ k: 'adv.save', if: 'vs:charmed|frightened' }], note: 'пока вы слышите барда в 30 футах: преимущество на спасброски от испуга и очарования' },
   'mantle-of-inspiration': { n: 'Мантия вдохновения', who: 'бард Коллегии очарования', dur: 'inst', go: 'temp', note: 'временные хиты и реакцией переместиться без провоцированных атак — впишите хиты во «Временные»' },
@@ -44,10 +46,10 @@ export const GIFTS = {
   'lay-on-hands': { n: 'Наложение рук', who: 'паладин', dur: 'inst', go: 'heal', note: 'хиты из запаса паладина — впишите в «Меня вылечили»; или снята одна болезнь или яд' },
 
   // ——— жрец ———
-  'emboldening-bond': { n: 'Ободряющая связь', who: 'жрец Домена покоя', dur: '10 min', dice: [4], keys: ROLLS, once: false, note: 'пока вы в 30 футах от другого связанного: раз в ход прибавьте 1к4 к атаке, проверке или спасброску' },
+  'emboldening-bond': { n: 'Ободряющая связь', who: 'жрец Домена покоя', dur: '10 min', spend: true, dice: [4], keys: ROLLS, once: false, note: 'пока вы в 30 футах от другого связанного: раз в ход прибавьте 1к4 к атаке, проверке или спасброску' },
   'twilight-sanctuary': { n: 'Сумеречное святилище', who: 'жрец Домена сумерек', dur: 'inst', go: 'temp', note: 'в конце хода в свете жреца: временные хиты 1к6 + его уровень (или снято очарование и испуг)' },
   'eyes-of-night': { n: 'Ночное зрение', who: 'жрец Домена сумерек', dur: '1 h', mods: [{ k: 'sense.darkvision', v: 300 }], note: 'тёмное зрение на 300 футов' },
-  'war-gods-blessing': { n: 'Благословение бога войны', who: 'жрец Домена войны', dur: '1 round', once: true, mods: [{ k: 'atk.all', v: 10 }], note: '+10 к одной атаке' },
+  'war-gods-blessing': { n: 'Благословение бога войны', who: 'жрец Домена войны', dur: '1 round', once: true, spend: true, mods: [{ k: 'atk.all', v: 10 }], note: '+10 к одной атаке: жрец решает после броска, пока не объявлен итог' },
   'warding-flare': { n: 'Защитная вспышка', who: 'жрец Домена света', dur: '1 round', once: true, mods: [{ k: 'dis.attacked' }], note: 'вспышка слепит того, кто атакует вас: его атака с помехой' },
   'path-to-the-grave': { n: 'Путь к могиле', who: 'жрец Домена упокоения (враг)', dur: '1 round', mods: [{ k: 'vuln.all' }], note: 'следующая атака по вам до конца следующего хода жреца — урон удвоен (уязвимость)' },
   'sentinel-at-deaths-door': { n: 'Страж у врат смерти', who: 'жрец Домена упокоения', dur: 'inst', note: 'критическое попадание по вам стало обычным' },
@@ -71,7 +73,7 @@ export const GIFTS = {
   'stunning-strike': { n: 'Оглушающий удар', who: 'монах (враг)', dur: 'inst', cond: [{ id: 'stunned', dur: 'next-turn-end' }], note: 'вы ошеломлены до конца следующего хода монаха' },
 
   // ——— изобретатель ———
-  'flash-of-genius': { n: 'Вспышка гениальности', who: 'изобретатель', dur: '1 round', once: true, nums: MOD, keys: ['check.all', 'save.all'], note: 'к проверке или спасброску модификатор Интеллекта изобретателя' },
+  'flash-of-genius': { n: 'Вспышка гениальности', who: 'изобретатель', dur: '1 round', once: true, spend: true, nums: MOD, keys: ['check.all', 'save.all'], note: 'к проверке или спасброску модификатор Интеллекта изобретателя' },
   'elixir-healing': { n: 'Эликсир: лечение', who: 'изобретатель Алхимик', dur: 'inst', go: 'heal', note: 'выпили: 2к4 + Интеллект алхимика — впишите в «Меня вылечили»' },
   'elixir-swiftness': { n: 'Эликсир: стремительность', who: 'изобретатель Алхимик', dur: '1 h', mods: [{ k: 'speed.walk.add', v: 10 }], note: 'скорость +10 футов на час' },
   'elixir-resilience': { n: 'Эликсир: стойкость', who: 'изобретатель Алхимик', dur: '10 min', mods: [{ k: 'ac', v: 1 }], note: '+1 к КД на 10 минут' },
