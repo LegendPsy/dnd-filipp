@@ -8,7 +8,7 @@
 | Папка | Документ | Правила | Статус |
 |---|---|---|---|
 | `5.2.1/` | System Reference Document 5.2.1 | 2024 года | лежит, сверено с официальным PDF 2026-12-19 |
-| `5.1/` | System Reference Document 5.1 | 2014 года | ещё не положено |
+| `5.1/` | System Reference Document 5.1 (CC-BY) | 2014 года | лежит, переведено из официального PDF и сверено с ним 2026-12-19 |
 
 На телефон база не скачивается (`tools/files.js`, папка `srd` в `SKIP_DIRS`): это справочник для
 сборки и проверок.
@@ -62,14 +62,38 @@ node tools/srd-index.js <версия> --check     # 5. всё сходится
 
 ## Для 5.1 (правила 2014)
 
-Официальный PDF версии CC-BY (2023) лежит в общей папке проекта
-`/mnt/project-files/движок/srd/SRD_CC_v5.1.pdf`. Известные открытые markdown-версии с ним
-слово в слово не сходятся: `BTMorton/dnd-5e-srd` сделан по старой версии 2016 года (OGL: ссылки на
-главы, списки подклассов, описания существ, которых в версии CC нет), `gabrielrega/cc-srd5`
-правлен автором (замены названий, добавленные ссылки и списки классов у заклинаний). Для 5.1 нужен
-свой перевод PDF в markdown со сверкой этим же инструментом.
+Готовых markdown-версий, совпадающих с официальным PDF версии CC-BY (2023), нет: `BTMorton/dnd-5e-srd`
+сделан по старой версии 2016 года (OGL: ссылки на главы, списки подклассов, описания существ, которых
+в версии CC нет), `gabrielrega/cc-srd5` правлен автором (замены названий, добавленные ссылки и списки
+классов у заклинаний). Поэтому 5.1 переведён из самого PDF своим инструментом:
+
+```sh
+# PDF: /mnt/project-files/движок/srd/SRD_CC_v5.1.pdf (адрес и сумма в 5.1/SOURCE.json)
+python3 -I tools/srd-pdf-to-md.py SRD_CC_v5.1.pdf srd/5.1     # нужен pdfplumber
+node tools/srd-index.js 5.1 --sums                             # суммы -> SOURCE.json
+node tools/srd-index.js 5.1
+pdftotext -x 0 -y 0 -W 612 -H 740 SRD_CC_v5.1.pdf /tmp/srd.txt  # без колонтитула
+python3 -I tools/srd-pdf-check.py /tmp/srd.txt srd/5.1
+python3 -I tools/srd-pdf-check.py /tmp/srd.txt srd/5.1 --case
+python3 -I tools/srd-pdf-check.py /tmp/srd.txt srd/5.1 --reverse --keep-numbers
+```
+
+Как устроены главы 5.1: 18 файлов по главам PDF (`races.md`, `classes.md`, `spellcasting.md`,
+`spells.md`, `conditions.md`, `monsters-A-Z.md` и др.). Уровень заголовка взят из шрифта PDF, поэтому
+у заклинаний и существ это `####`, у «Actions» существа `#####`. Свойства существа идут абзацами
+`**Armor Class** 17 (natural armor)`, характеристики таблицей `| STR | DEX | … |`, умения и действия
+`***Name.*** текст`. Что в 5.1 оформлено иначе, чем в PDF, записано в `5.1/SOURCE.json`
+(`pdf_check.differences`).
+
+Важно для правил: тексты заклинаний в 5.1 с маленькой буквы в названиях внутри текста
+(_fireball_), урон строчными (`8d6 fire damage`), а в 5.2.1 с большой (`8d6 Fire damage`).
 
 ## Атрибуция
+
+This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of
+the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The
+SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at
+https://creativecommons.org/licenses/by/4.0/legalcode.
 
 This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the
 Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative
