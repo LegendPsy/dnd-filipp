@@ -42,7 +42,17 @@ const SHOW_BEHIND = 3;
 /** Сколько точек раздела остаётся видно над стопкой: туда можно нажать и закрыть всё. */
 const KEEP_SECTION = 64;
 
-/** @param {HTMLElement} host слой экрана, поверх которого выезжает шторка */
+/**
+ * Полоса действий шторки, в которой лежит текст box: кнопки «Использовать», «Наложить», «Бросить атаку», «Выпить»…
+ * стоят сверху под названием и не уезжают с прокруткой. Вне шторки (вкладка, проверка) — сам box.
+ * @param {HTMLElement} box
+ */
+export function actsOf(box) {
+  const sec = box.closest('.drawer, .dghost');
+  const bar = sec && /** @type {HTMLElement|null} */ (sec.querySelector(':scope > .drawer-acts, :scope > .dghost-acts'));
+  return bar || box;
+}
+
 /** Прокручиваемые по вертикали блоки от места касания до карточки (сама шторка, вкладка внутри неё). @param {Node} t @param {HTMLElement} sec */
 const scrollersOf = (t, sec) => {
   /** @type {HTMLElement[]} */
@@ -128,7 +138,7 @@ export function createDrawer(host) {
   host.append(layer);
 
   /**
-   * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, close: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null,
+   * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, acts: HTMLElement, close: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null,
    *   markBody: () => void, saved: Node[]|null, top: number, lock: string }} Page
    */
   /** Стопка: последняя — верхняя (открытая). @type {Page[]} */
@@ -162,14 +172,19 @@ export function createDrawer(host) {
     const titles = document.createElement('div');
     titles.append(title, sub);
     head.append(titles, close);
+    // ПОЛОСА ДЕЙСТВИЙ (Алексей 2026-12-19: «кнопка использовать в самом низу скролла… лучше, чтобы она всегда была
+    // сверху вне зависимости от скролла, и тогда её можно делать не такой большой»): под шапкой, не прокручивается
+    // с текстом; описание листается под ней. Шторка кладёт сюда кнопки через actsOf(box). Пустая — не видна.
+    const acts = document.createElement('div');
+    acts.className = 'drawer-acts';
     const body = document.createElement('div');
     body.className = 'drawer-body';
     // тень верхней карточки: пока эта сзади, она темнее и вся ловит нажатие «перейти сюда»
     const shade = document.createElement('div');
     shade.className = 'drawer-shade';
-    sec.append(grip, head, body, shade);
+    sec.append(grip, head, acts, body, shade);
     /** @type {Page} */
-    const page = { sec, title, sub, body, close, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
+    const page = { sec, title, sub, body, acts, close, parts: [sec, grip, head, title, sub, close, acts, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
 
     close.addEventListener('click', hide);
     // Только «На меня наложили» (Алексей 2026-12-14; другие шторки с поиском не трогать). Поиск не меняет высоту карточки ни вниз, ни вверх (Алексей 2026-12-14: «не только не уменьшаться, но и не увеличиваться»): с первой буквы
@@ -322,6 +337,7 @@ export function createDrawer(host) {
     p.sec.style.height = ''; // новое содержимое — своя высота
     p.lock = '';
     p.body.replaceChildren();
+    p.acts.replaceChildren();
     p.body.scrollTop = 0;
     spec.body(p.body);
     backBtn(p);

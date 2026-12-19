@@ -13,6 +13,7 @@ import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { descLink } from '../desc.js';
+import { actsOf } from '../drawer.js';
 const GROUPS = [
     { id: 'use', n: 'Расходное', c: 'Расходное' },
     { id: 'magic', n: 'Волшебное', c: 'Волшебное' },
@@ -694,6 +695,7 @@ function useBlock(ctx, box, it, rec, show, out) {
     if (!acts.length)
         return;
     const wrap = el('div', 'bg-own bg-use');
+    const top = actsOf(box);
     for (const a of acts) {
         const raw = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a;
         if (raw.scroll !== undefined && !it.sp) {
@@ -739,14 +741,16 @@ function useBlock(ctx, box, it, rec, show, out) {
         go.textContent = a.n || 'Использовать';
         if (a.res !== undefined && ((_d = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res]) === null || _d === void 0 ? void 0 : _d.left) === 0)
             go.classList.add('is-spent');
-        wrap.append(go);
+        top.append(go);
         const left = a.res !== undefined ? (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[a.res] : null;
         if (left) {
-            say(wrap, `Применений: осталось ${left.left} из ${left.max}.`);
-            (wrap.lastElementChild).append(resPipsEl(a.res, left));
+            const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: осталось ${left.left} из ${left.max}.`);
+            p.append(resPipsEl(a.res, left));
+            top.append(p);
         }
     }
-    box.append(wrap);
+    if (wrap.childNodes.length)
+        box.append(wrap);
 }
 function scrollPicker(ctx, wrap, it, raw, show, out) {
     const lvl = raw.scroll;
@@ -990,7 +994,8 @@ export function itemSheet(ctx, uid) {
                     ctx.drawer.hide();
                 });
                 drop.textContent = ((_c = it.n) !== null && _c !== void 0 ? _c : 1) > 1 ? 'Выбросить все' : 'Выбросить';
-                box.append(drop, out);
+                box.append(drop);
+                actsOf(box).append(out);
             },
         });
     };
@@ -1532,13 +1537,15 @@ function pickSheet(ctx, rec, baseId) {
                 buy.disabled = !payPlan(((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) || {}, cost);
             });
             buy.textContent = `Купить за ${costWords(rec.cost)}`;
+            const top = actsOf(box);
             if (cost) {
                 buy.disabled = !plan;
-                box.append(buy);
-                if (!plan)
-                    box.append(el('p', 'drawer-foot', `Денег на это нет: в кошельке ${num(inCopper((_b = ctx.hero.bag) === null || _b === void 0 ? void 0 : _b.money) / 100)} в золоте. Если вещь у вас уже есть, нажмите «Положить в сумку».`));
+                top.append(buy);
             }
-            box.append(put, out);
+            top.append(put);
+            if (cost && !plan)
+                top.append(el('p', 'drawer-foot', `Денег на это нет: в кошельке ${num(inCopper((_b = ctx.hero.bag) === null || _b === void 0 ? void 0 : _b.money) / 100)} в золоте. Если вещь у вас уже есть, нажмите «Положить в сумку».`));
+            top.append(out);
         },
     });
 }

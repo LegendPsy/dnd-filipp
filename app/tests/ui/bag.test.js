@@ -116,7 +116,7 @@ test('инвентарь: шторка вещи, число, набор, пок�
   await page.waitForSelector('.drawer-layer.is-open');
   assert.match(await page.textContent('.drawer-body') || '', /Внутри.*Факел × 10/);
   const load0 = await page.textContent('.bg-load b');
-  await page.click('.drawer-body .go:not(.go-soft)');
+  await page.click('.drawer .go:not(.go-soft)');
   await page.waitForSelector('.bg-it[data-uid="t5"]', { state: 'detached' });
   assert.ok(await page.$('.bg-it-n >> text=Рюкзак'));
   assert.equal(await page.textContent('.bg-load b'), load0, 'вес тот же');
@@ -126,7 +126,7 @@ test('инвентарь: шторка вещи, число, набор, пок�
   await page.fill('.bg-find', 'верёвка шёлк');
   await page.click('.bg-pick-r[data-id="silk-rope"]');
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent?.startsWith('Верёвка'));
-  await page.click('.drawer-body .go:not(.go-soft)');
+  await page.click('.drawer .go:not(.go-soft)');
   await page.waitForFunction(() => document.querySelector('.bg-money b')?.textContent === '5');
   await page.click('.drawer-close');
   assert.ok(await page.$('.bg-it-n >> text=Верёвка, шёлковая (50 футов)'));
@@ -183,7 +183,7 @@ test('инвентарь: находка «не изучено», опознан
   await page.click('.bg-pick-r[data-id="rapier"]');
   await page.waitForFunction(() => /Основа.*Рапира/.test(document.querySelector('.drawer-body')?.textContent || ''));
   assert.match(await page.textContent('.drawer-body') || '', /Урон.*1к8/);
-  await page.click('.drawer-body .go.go-soft');
+  await page.click('.drawer .go.go-soft');
   await page.click('.drawer-close');
   assert.ok(await page.$('.bg-it-n >> text=Оружие +1: рапира'));
   await page.screenshot({ path: join(OUT_DIR, 'bag-find-sold.png') });
