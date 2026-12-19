@@ -172,7 +172,7 @@ export function createDrawer(host) {
         };
         sec.addEventListener('pointerup', end);
         sec.addEventListener('pointercancel', end);
-        body.addEventListener('click', (e) => {
+        sec.addEventListener('click', (e) => {
             const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc]')) : null;
             if (!t)
                 return;

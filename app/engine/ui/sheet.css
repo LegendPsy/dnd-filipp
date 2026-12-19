@@ -1426,7 +1426,7 @@ button.mk-name {
    квадратная кнопка со стрелкой. Не овал и не посреди фразы. */
 .fix { display: grid; gap: 10px; padding: 10px 12px 12px 14px; border-left: 3px solid var(--c-accent); border-radius: 4px; background: rgba(243, 217, 164, .06); }
 .fix-say { display: block; font-size: 14.5px; color: var(--c-ink); }
-.fix-go.ft-chip { justify-self: start; margin: 0; border-radius: 6px; min-height: 40px; padding: 8px 12px; gap: 8px; background: rgba(243, 217, 164, .1); border: 1px solid var(--c-line-strong); box-shadow: none; text-align: left !important; }
+.fix-go.ft-chip { justify-self: start; margin: 0; border-radius: 6px; min-height: 44px; padding: 8px 12px; gap: 8px; background: rgba(243, 217, 164, .1); border: 1px solid var(--c-line-strong); box-shadow: none; text-align: left !important; }
 .fix-to { display: block; flex: none; width: 14px; height: 10px; background: currentColor; clip-path: polygon(0 40%, 62% 40%, 62% 0, 100% 50%, 62% 100%, 62% 60%, 0 60%); }
 /* «На меня наложили» плитками по смыслу (2026-12-14), как «Общие действия»: рамка — на пользу (золото) или против вас (красноватая) */
 .ft-onme-t { --cf: var(--c-warn, #e78a5f); }
@@ -1462,3 +1462,12 @@ button.mk-name {
 .si-do, .si-no { appearance: none; flex: 1 1 120px; min-height: 44px; padding: 0 14px; border-radius: var(--r-card); font: 600 15px/1 var(--f-text); }
 .si-do { border: var(--frame-strong); background: var(--mode-on-bg); color: var(--c-accent); }
 .si-no { border: 1px solid var(--c-line); background: none; color: var(--c-ink); }
+
+/* То, что мешает шагу, загорается ровной рамкой в ответ на нажатие и горит, пока шаг не получится (refuse.js, 2026-12-19).
+   Неподвижно: ничего не мигает по таймеру. */
+.sheet[data-blocker="fight"] .tab[data-tab="fight"],
+.sheet[data-blocker="turn"] .ft-turn-coin,
+.sheet[data-blocker="hp"] .vit-hp,
+.sheet[data-blocker="cond"] .cond-all,
+.sheet[data-blocker="form"] .ft-form-back { outline: 2px solid var(--c-warn, #e78a5f); outline-offset: 2px; box-shadow: 0 0 14px 2px color-mix(in srgb, var(--c-warn, #e78a5f) 55%, transparent); }
+.refuse-note { margin: 0; }

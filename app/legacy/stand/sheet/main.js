@@ -27,7 +27,7 @@ const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
 const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO, wiz20: WIZ20 });
 const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker, hoard });
-const hero = HEROES[q.get('hero') || ''] || ((_a = MORE[q.get('hero') || '']) === null || _a === void 0 ? void 0 : _a.call(MORE)) || FIXTURE.hero;
+const hero = (globalThis).APP_STAND_HERO || HEROES[q.get('hero') || ''] || ((_a = MORE[q.get('hero') || '']) === null || _a === void 0 ? void 0 : _a.call(MORE)) || FIXTURE.hero;
 function swashRogue() {
     return {
         fmt: 1, id: 'stand-swash', edition: '2014', books: 'all', who: { name: 'Вэл' },
@@ -140,7 +140,7 @@ const pq = q.get('party');
 const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : SEED, off: pq === 'off' });
 (window).partyServer = fake;
 const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage };
-mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive'), right: q.get('right') || 'magic' });
+(window).APP_SHEET = mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive'), right: q.get('right') || 'magic' });
 document.documentElement.dataset.ready = '1';
 function hoard() {
     const h = (structuredClone(WIZ20));

@@ -3,6 +3,7 @@
 import { skinClass } from './skin.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
+import { mountRefuse } from './refuse.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
 import { bindDesc, descSheet } from './desc.js';
@@ -120,6 +121,10 @@ export function mountSheet(root, opts) {
                     pending = { base: before, steps: stepsBefore, after: j, onRedo };
                     tray.show(r.events || [], spec, cancelRoll);
                 }
+                app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
+            }
+            else {
+                app.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd, no: r.no } }));
             }
             return r;
         },
@@ -139,6 +144,7 @@ export function mountSheet(root, opts) {
     };
     drawer.bind(ctx);
     bindDesc(ctx);
+    mountRefuse(app, ctx);
     app.addEventListener('click', (e) => {
         const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc]')) : null;
         if (!t || t.closest('.drawer-layer'))

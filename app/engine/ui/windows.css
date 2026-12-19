@@ -871,3 +871,28 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* «Закрыть» у окна: вид прежний, палец попадает — невидимая зона до 44 точек по высоте (правило «под палец», tests/ui/touch.test.js) */
 .drawer-close { position: relative; }
 .drawer-close::after { content: ''; position: absolute; inset: -8px 0; }
+
+/* Обход 2026-12-19 (708 тестовых героев на 360 точках): нажимаемое не меньше 44 у любого героя, не только у героя стенда */
+.sheet :is(.mg-act, .mg-sp, .side-act, .fix-go.ft-chip) { min-height: 44px; }
+.sheet .mg-acts2 .mg-act { min-height: 44px; }
+.sheet button.tk-slots { min-width: 44px; }
+.ft-new .ft-top3 .ft-turn-coin { min-width: 44px; min-height: 44px; }
+.char .res-b { min-width: 44px; }
+/* ряд ячеек не уходит за край: с 7 кругами (11+ уровень) на узком телефоне круги переносятся на вторую строку */
+.sheet .ft-cls-res { justify-content: flex-end; min-width: 0; max-width: 100%; }
+.sheet .ft-cls-res .tk-slots { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; min-width: 44px; }
+/* запас двузначным числом («17/17») помещается в свою кнопку */
+.sheet .ft-cls-pool .ft-pips { flex-wrap: nowrap; white-space: nowrap; }
+.sheet .ft-cls-pool { width: auto; flex: none; padding-left: 2px; padding-right: 2px; }
+/* название первой плитки поля не заезжает под монету хода (без значка круга оно начиналось прямо под ней) */
+.fight .ft-field > .ft-grid > .ft-card:first-child .ft-card-n { padding-left: 7px; }
+/* строка «Дикий облик: стать зверем»: слова по середине высоты, а не прижаты к верху */
+.fight .fm-row { align-items: center; }
+/* название умения с запасом не рвётся посреди слова («Божестве-нное чувство»): значки запаса уходят под название */
+.sheet .ft-cls .ft-card.ft-cl .ft-card-n { flex-wrap: wrap; row-gap: 2px; }
+.sheet .ft-cls .ft-card.ft-cl .ft-card-nm { flex: 0 0 auto; min-width: 0; max-width: 100%; overflow-wrap: break-word; }
+/* в правой шторке название плитки запаса тоже не режется на полслове */
+.sheet .mg-pool-acts .mg-chip { flex-wrap: wrap; }
+.sheet .mg-pool-acts .mg-chip > span:not(.mg-pips):not(.rs-cost) { min-width: min-content; }
+/* длинное владение («Инструменты резчика по дереву») переносится, а не режется */
+.sheet .ch-profs .val { white-space: normal; overflow-wrap: break-word; }

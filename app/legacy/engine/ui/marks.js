@@ -426,7 +426,7 @@ export function markInto(box, text, o = {}) {
     }
 }
 export function markHead(root) {
-    var _a, _b;
+    var _a, _b, _c, _d, _e;
     if (!root || (root).dataset.mk)
         return root;
     (root).dataset.mk = '1';
@@ -440,9 +440,17 @@ export function markHead(root) {
     for (const n of ns) {
         const s = n.nodeValue || '';
         const f = new RegExp(`^\\s*(?:${DICE})\\s*$`).test(s) ? (() => { const x = document.createDocumentFragment(); x.append(dmgSpan('roll', s.trim())); return x; })()
-            : /^\s*действие\s*$/i.test(s) ? (() => { const x = document.createDocumentFragment(); x.append(span('mk-time mk-ta', s.trim(), costGlyph('action'))); return x; })()
+            : /^\s*действие\s*$/i.test(s) ? (() => { const x = document.createDocumentFragment(); x.append(headLink(span('mk-time mk-ta', s.trim(), costGlyph('action')), link && 'action')); return x; })()
                 : markHeadLine(s, link);
         n.replaceWith(f);
+    }
+    if (((_d = (_c = (root)).closest) === null || _d === void 0 ? void 0 : _d.call(_c, 'button, [role=button]')) || ((_e = (root).classList) === null || _e === void 0 ? void 0 : _e.contains('ft-card-h'))) {
+        for (const b of (root).querySelectorAll('button.mk')) {
+            const sp = document.createElement('span');
+            sp.className = b.classList.contains('mk-cnd') ? 'mk mk-cnd0' : b.className;
+            sp.textContent = b.textContent;
+            b.replaceWith(sp);
+        }
     }
     return root;
 }

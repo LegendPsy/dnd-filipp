@@ -20,6 +20,8 @@ import { walkHero } from '../../format/hero.js';
 import { resLook } from '../res.js';
 import { Report } from '../../format/check.js';
 import { nameNode, onName, fromLine } from '../desc.js';
+import { apply } from '../../core/apply.js';
+import { noLine } from './fight.js';
 
 /**
  * @param {HTMLElement} pane
@@ -365,7 +367,10 @@ export function modesBlock(ctx, box) {
 
 /** Кнопка отдыха: шторка с обоими видами, сначала описание, сам отдых — кнопкой под ним. */
 function restBtn(ctx) {
-  const b = btn('rest-b', () => ctx.drawer.show({
+  /** @param {string} [kind] @param {any} [no] отказ ядра на этот вид отдыха */
+  const again = (kind, no) => open(kind ? { kind, no } : undefined);
+  /** @param {{kind: string, no: any}} [note] */
+  const open = (note) => ctx.drawer.show({
     title: 'Отдых', body: (box) => {
       for (const r of RESTS) {
         const part = el('div', 'rest-kind');
@@ -374,7 +379,10 @@ function restBtn(ctx) {
         rh.append(nameNode(r.n));
         part.append(rh);
         sayMarked(part, r.text);
+        // слова «что сделать», если отдохнуть сейчас не выйдет (бой, 0 хитов): записка на месте кнопки, шторка остаётся
+        const out = el('div', 'ft-note rest-no');
         const after = (/** @type {any} */ res) => {
+          if (res.no) { ctx.redraw(); again(r.kind, res.no); return; }
           ctx.drawer.hide();
           if (!res.no) ctx.redraw();
           // отдых открыл режимы (Фаза луны, Знамение…): сразу спросить, что выбрать
@@ -382,14 +390,17 @@ function restBtn(ctx) {
         };
         const go = btn('go', () => (r.kind === 'short' ? after(ctx.play({ t: 'rest.short' })) : restLongFlow(ctx, after)));
         go.textContent = r.go;
-        part.append(go);
+        // отдых невозможен уже сейчас — говорим до нажатия (проба шага без записи: ядро отвечает, лист не меняется)
+        const no = (note?.kind === r.kind && note.no) || apply(ctx.hero, { t: r.kind === 'short' ? 'rest.short' : 'rest.long' }, ctx.rules).no;
+        if (no && ['fight', 'zero', 'dead'].includes(no.code)) { noLine(ctx, out, no, () => again()); part.append(out); } else part.append(go, out);
         box.append(part);
       }
       modesBlock(ctx, box);
       timeBlock(ctx, box);
       tipRow(ctx, box, ['short', 'long']);
     },
-  }));
+  });
+  const b = btn('rest-b', () => open());
   b.append(icon('rest-long', 'rest-ic'), el('span', '', 'Отдых'));
   return b;
 }
