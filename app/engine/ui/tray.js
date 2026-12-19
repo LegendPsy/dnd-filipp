@@ -37,7 +37,7 @@ const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
  *   history — открыть историю бросков (кнопка под итогом); boost — что применимо к броску и как применить (sheet.js),
  *   play — сделать шаг «после броска» (ядро; его ответ придёт сюда же через again)
  * @returns {{show: (events: any[], spec?: any, cancel?: () => void) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void,
- *   more: (roll: string, list: () => any[]) => boolean, again: (events: any[]) => boolean, readonly isOpen: boolean}}
+ *   more: (roll: string, list: () => any[], stay?: boolean) => boolean, again: (events: any[]) => boolean, readonly isOpen: boolean}}
  */
 export function mountTray(app, opts = {}) {
   const layer = document.createElement('div');
@@ -113,6 +113,8 @@ export function mountTray(app, opts = {}) {
   let moreUsed = /** @type {Set<string>} */ (new Set());
   /** кнопки ответа в лотке для этого броска (ask); нет — светлое «Закрыть» */
   let answers = /** @type {null | {n: string, main?: boolean, go: () => void}[]} */ (null);
+  /** ответ только что попросил лоток остаться открытым (more … stay) */
+  let keep = false;
   /** @param {'cancel'|'wait'|'close'} st */
   const footSet = (st) => {
     footB.dataset.st = st;
@@ -132,9 +134,11 @@ export function mountTray(app, opts = {}) {
         ev.stopPropagation();
         const t0 = turn;
         answers = null;
+        keep = false;
         a.go();
-        // ответ начал новый бросок — рука вносит кубики в этот же лоток; нет — лоток уходит, число в шторку
-        if (turn === t0 && open) { flyRows(); close(true); }
+        // ответ начал новый бросок — рука вносит кубики в этот же лоток; нет — лоток уходит, число в шторку.
+        // «Мимо» с умениями «после промаха» (more … stay) оставляет лоток: их кнопки в зоне, внизу светлое «Закрыть»
+        if (turn === t0 && open && keep) { keep = false; footSet('close'); } else if (turn === t0 && open) { flyRows(); close(true); }
       });
       askRow.append(b);
     }
@@ -366,6 +370,8 @@ export function mountTray(app, opts = {}) {
       if (!r || r.no) moreUsed.delete(it.key);
       if (!r) return 'Сейчас нельзя';
       if (r.no) return r.no.n;
+      // ещё одна атака (Странствующая стрела): лоток закрывается, шторка открывает новый бросок
+      if (it.then) { close(); it.then(); return undefined; }
       // шаг прошёл, но итог броска не поменялся (ядро не прислало бросок) — список заново (запас, «уже использовано»)
       if (landed) drawDone();
       return undefined;
@@ -376,10 +382,12 @@ export function mountTray(app, opts = {}) {
    * Что можно сделать с броском, когда кубики легли (зовут сразу после ctx.play, как ask). Лоток не открыт
    * или в нём другой бросок — false: вызывающий покажет это по-старому, у себя.
    * @param {string} roll номер броска в журнале @param {() => any[]} list
+   * @param {boolean} [stay] ответ «Мимо» не закрывает лоток: после промаха в нём ждут умения «после промаха»
    */
-  function more(roll, list) {
+  function more(roll, list, stay = false) {
     if (!open || !opts.boost || !curRolls.some((e) => e.id === roll)) return false;
     moreFn = list;
+    if (stay) keep = true;
     if (landed) drawDone();
     return true;
   }

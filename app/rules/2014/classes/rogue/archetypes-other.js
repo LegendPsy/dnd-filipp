@@ -143,7 +143,7 @@ export const swashbuckler = {
     {
       // Промахнулись атакой — перебросить с преимуществом; раз до короткого или продолжительного отдыха.
       id: 'master-duelist', n: 'Мастер дуэлянт', en: 'Master Duelist',
-      acts: [{ id: 'master-duelist', n: 'Мастер дуэлянт', cost: 'free', when: 'miss', use: { n: 1, on: 'short' }, note: 'бросок атаки заново, с преимуществом' }],
+      acts: [{ id: 'master-duelist', n: 'Мастер дуэлянт', cost: 'free', when: 'miss', hook: 'reroll-fail', advReroll: true, use: { n: 1, on: 'short' }, note: 'бросок атаки заново, с преимуществом' }],
     },
   ],
 };

@@ -141,7 +141,10 @@ function reroll(c, cmd) {
     c.viaReroll = false;
   }
   const old = e.dice[i];
-  e.dice[i] = { d: old.d, v: rollDie(old.d, c.src), was: old.v };
+  // Мастер дуэлянт: переброс с преимуществом, берётся лучший из двух новых к20
+  const adv = isD20 && cmd.via !== 'insp' && c.rules.acts.get(cmd.via)?.a?.advReroll;
+  const nv = adv ? Math.max(rollDie(old.d, c.src), rollDie(old.d, c.src)) : rollDie(old.d, c.src);
+  e.dice[i] = { d: old.d, v: nv, was: old.v };
   e.re = (e.re || 0) + 1;
   if (isD20) d20Total(e);
   else {

@@ -72,7 +72,7 @@ function rollFree(c, cmd) {
     c.out.roll = e.id;
 }
 function reroll(c, cmd) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f;
     const log = c.h.log || [];
     const e = log.find((x) => x.id === cmd.roll);
     if (!e)
@@ -115,7 +115,9 @@ function reroll(c, cmd) {
         c.viaReroll = false;
     }
     const old = e.dice[i];
-    e.dice[i] = { d: old.d, v: rollDie(old.d, c.src), was: old.v };
+    const adv = isD20 && cmd.via !== 'insp' && ((_d = (_c = c.rules.acts.get(cmd.via)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.advReroll);
+    const nv = adv ? Math.max(rollDie(old.d, c.src), rollDie(old.d, c.src)) : rollDie(old.d, c.src);
+    e.dice[i] = { d: old.d, v: nv, was: old.v };
     e.re = (e.re || 0) + 1;
     if (isD20)
         d20Total(e);
@@ -125,7 +127,7 @@ function reroll(c, cmd) {
     }
     c.emitRoll(e, true);
     c.out.roll = e.id;
-    if (((_c = e.then) === null || _c === void 0 ? void 0 : _c.k) === 'conc') {
+    if (((_e = e.then) === null || _e === void 0 ? void 0 : _e.k) === 'conc') {
         const st = c.st;
         if (!e.then.lost && !e.ok)
             e.then.lost = life.breakConc(c, 'damage');
@@ -143,7 +145,7 @@ function reroll(c, cmd) {
         }
         c.emit('conc.check', { dc: e.dc, ok: !!e.ok });
     }
-    else if (((_d = e.then) === null || _d === void 0 ? void 0 : _d.k) === 'death') {
+    else if (((_f = e.then) === null || _f === void 0 ? void 0 : _f.k) === 'death') {
         const st = c.st;
         const b = e.then.before;
         const unc = (st.cond || []).some((x) => x.id === 'unconscious');
