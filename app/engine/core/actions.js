@@ -1165,8 +1165,8 @@ export function cast(c, cmd) {
   c.emit('cast', { spell: rec.id, slot, school: rec.school, type: oneType });
 
   // концентрация и действующий эффект; заклинание волны без концентрации и на всю длительность
-  const dur = scaleDur(durBySlot(rec.eff, slot) ?? rec.eff?.dur ?? rec.dur, durMul);
-  const conc = rec.conc && !surge;
+  const dur = c.viaAct?.dur ?? scaleDur(durBySlot(rec.eff, slot) ?? rec.eff?.dur ?? rec.dur, durMul);
+  const conc = rec.conc && !surge && !c.viaAct?.noConc;
   if (conc) startConc(c, rec.id, slot || undefined);
   if (rec.hook === 'absorb-elements') {
     if (!opts.type || !D.DAMAGE[opts.type]) c.no('need', 'Какой вид урона поглотить?', { need: { field: 'type', n: 'Вид урона', from: ['acid', 'cold', 'fire', 'elec', 'snd'] } });
@@ -2307,7 +2307,8 @@ export function use(c, cmd) {
   if (raw.form) enterForm(c, raw, view, opts.creature);
   if (raw.spell) {
     // заклинание из вещи: своя Сл и атака вещи (dc, hit), иначе — героя
-    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, dc: raw.dc, atk: raw.hit };
+    // вещь может держать заклинание без концентрации (noConc) и со своей длительностью (spellDur): «Стена огня на минуту без концентрации»
+    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur };
     cast(c, { t: 'cast', spell: raw.spell, opts: opts.spell });
     c.viaAct = null;
   }

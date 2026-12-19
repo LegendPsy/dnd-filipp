@@ -250,6 +250,7 @@ export function derive(hero, rulesIn, opt = {}) {
     // чей ход: экран может сказать явно; иначе — из боя героя (state.turn.me)
     turn: opt.turn ?? (st.turn ? (st.turn.me ? 'own' : 'other') : undefined),
     see,
+    race: new Set([b.race, b.sub ? `${b.race}-${b.sub}` : ''].filter(Boolean)),
   };
 
   // ——— сбор изменений ———
@@ -637,10 +638,16 @@ export function derive(hero, rulesIn, opt = {}) {
       if (v !== undefined) senses[m[1]] = v;
     }
   }
-  // «тёмное зрение на 60 футов, а если оно уже есть — +60» (очки ночи): ключ sense.<чувство>.or
+  // «тёмное зрение на 60 футов, а если оно уже есть — +60» (очки ночи): ключ sense.<чувство>.or;
+  // «60 футов, а если уже есть — +30» (пространственная петля): .or 30 и .else 30 — .else добавляется, только если чувства не было
+  const hadSense = new Set(Object.keys(senses));
   for (const k of bag.keys('sense.')) {
     const m = /^sense\.([a-z]+)\.or$/.exec(k);
     if (m) senses[m[1]] = (senses[m[1]] ?? 0) + sum(k);
+  }
+  for (const k of bag.keys('sense.')) {
+    const m = /^sense\.([a-z]+)\.else$/.exec(k);
+    if (m && !hadSense.has(m[1])) senses[m[1]] = (senses[m[1]] ?? 0) + sum(k);
   }
   for (const k of bag.keys('sense.')) {
     const m = /^sense\.([a-z]+)\.add$/.exec(k);

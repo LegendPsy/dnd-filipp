@@ -120,6 +120,7 @@ export function parseToken(raw) {
  * @property {Record<string,string>} modes
  * @property {string|undefined} turn  own | other | не знаем
  * @property {Set<string>} [see]     состояния, источник которых в поле зрения
+ * @property {Set<string>} [race]    раса героя и раса-разновидность (dwarf, dwarf-mark-of-warding)
  */
 
 /**
@@ -147,6 +148,7 @@ export function stateToken(t, s) {
       break;
     case 'turn': ok = s.turn === undefined ? undefined : t.vals.includes(s.turn); break;
     case 'see': ok = t.vals.some((v) => !!s.see?.has(v)); break;
+    case 'race': ok = s.race ? t.vals.some((v) => !!s.race?.has(v)) : undefined; break;
     default: return undefined;
   }
   return ok === undefined ? undefined : t.neg ? !ok : ok;

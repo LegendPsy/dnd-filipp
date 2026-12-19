@@ -137,7 +137,7 @@ export function keyFits(k, q, keys) {
   m = /^(save|check|skill)\.(.+)$/.exec(k);
   if (!m) return false;
   const ab = q.kind === 'conc' ? 'con' : q.kind === 'init' ? 'dex' : q.kind === 'skill' ? keys.find((x) => x.startsWith('check-'))?.slice(6) : q.ab;
-  if (m[1] === 'save') return (q.kind === 'save' || q.kind === 'conc' || q.kind === 'death') && (m[2] === 'all' || m[2] === ab);
+  if (m[1] === 'save') return (q.kind === 'save' || q.kind === 'conc' || q.kind === 'death') && (m[2] === 'all' || m[2] === ab || (m[2] === 'death' && q.kind === 'death'));
   if (m[1] === 'check') return (q.kind === 'check' || q.kind === 'skill' || q.kind === 'init') && (m[2] === 'all' || m[2] === ab);
   return q.kind === 'skill' && m[2] === q.skill;
 }
