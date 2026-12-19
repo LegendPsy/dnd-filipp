@@ -109,7 +109,7 @@ put('nether-scroll-of-azumar', [], {
 });
 
 // ——— кнопки: преимущество на время или на один бросок ———
-put('potion-of-advantage', [], { patch: { 'potion-of-advantage-use': { eff: { dur: '1 h', once: true, mods: ANY }, note: 'в течение часа одна атака, проверка или спасбросок по вашему выбору — с преимуществом' } } });
+put('potion-of-advantage', [], { patch: { 'potion-of-advantage-use': { eff: { dur: '1 h', once: true, spend: true, mods: ANY }, note: 'в течение часа одна атака, проверка или спасбросок по вашему выбору — с преимуществом' } } });
 put('potion-of-polychromy', [], { patch: { 'potion-of-polychromy-use': { eff: { mods: [A('skill-stealth', 'vs:camouflage')] } } } });
 put('perfume-of-bewitching', [], { patch: { 'perfume-of-bewitching-use': { eff: { mods: [A('skill-deception', 'near:5'), A('skill-persuasion', 'near:5')] } } } });
 put('cursed-luckstone', [], {
@@ -117,7 +117,7 @@ put('cursed-luckstone', [], {
   acts: [act('cursed-luckstone', 'Удача камня', 'free', { use: DAWN, eff: { dur: 'inst', once: true, mods: [A('check')] }, note: 'следующая проверка характеристики — с преимуществом; потом две проверки подряд с помехой (проклятие)' })],
 });
 put('gloves-of-soul-catching', [], {
-  acts: [act('gloves-of-soul-catching', 'Поймать душу', 'free', { when: 'my-hit', eff: { dur: '1 round', once: true, mods: ANY }, note: 'после попадания безоружным ударом: +2к10 урона силовым полем; вместо лечения на столько же — преимущество на один бросок до конца вашего следующего хода' })],
+  acts: [act('gloves-of-soul-catching', 'Поймать душу', 'free', { when: 'my-hit', eff: { dur: '1 round', once: true, spend: true, mods: ANY }, note: 'после попадания безоружным ударом: +2к10 урона силовым полем; вместо лечения на столько же — преимущество на один бросок до конца вашего следующего хода' })],
 });
 put('obviators-lenses', [], { patch: { 'obviators-lenses-b2': { eff: { dur: 'inst', once: true, mods: [A('attack', 'atk:weapon')] } } } });
 put('ring-of-puzzlers-wit', [], { patch: { 'ring-of-puzzlers-wit-p1': { eff: { dur: 'inst', once: true, mods: [A('check-int')] } } } });

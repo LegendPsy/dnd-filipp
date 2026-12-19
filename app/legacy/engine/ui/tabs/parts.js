@@ -107,6 +107,21 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
     var _a, _b, _c, _d, _e, _f;
     box.replaceChildren();
     for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
+        if (o.kind === 'spend' && o.can) {
+            const b = btn('cond-b rr-go rr-spend', () => {
+                const r = ctx.play(o.cmd);
+                if (r.no) {
+                    b.replaceWith(el('p', 'roll-no', r.no.n));
+                    return;
+                }
+                const e = (ctx.hero.log || []).find((x) => x.id === roll);
+                ctx.redraw();
+                b.replaceWith(el('p', 'gr-note', `${o.n}: теперь ${e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : ''}.`));
+            });
+            b.textContent = String(o.roll).startsWith('-') ? `Вычесть: ${o.n} ${rollWord(String(o.roll).slice(1))}` : `Добавить: ${o.n} ${rollWord(o.roll)}`;
+            box.append(b);
+            continue;
+        }
         if (o.kind !== 'act' || !o.can)
             continue;
         const hook = (_b = (_a = ctx.rules.acts.get(o.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook;
@@ -213,6 +228,8 @@ export function armedRolls(ctx) {
     for (const a of ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []) {
         const rec = actRec(ctx.rules, a);
         if (!(rec === null || rec === void 0 ? void 0 : rec.eff) || (a.left !== 'roll' && !rec.eff.once))
+            continue;
+        if (rec.eff.spend && !a.go)
             continue;
         const mods = rec.eff.mods || [];
         const adv = mods.some((m) => /^adv\./.test(m.k)) ? 1 : mods.some((m) => /^dis\./.test(m.k)) ? -1 : 0;
