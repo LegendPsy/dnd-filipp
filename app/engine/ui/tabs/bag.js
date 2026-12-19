@@ -677,7 +677,7 @@ function usedWords(ctx, a, r) {
 function useBlock(ctx, box, it, rec, show, out) {
   const all = (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === it.uid && !a.spell);
   // свойства «по событию» (удар посохом с зарядом, реакция кольца) экран «Бой» предложит сам, когда событие случится
-  const auto = all.filter((/** @type {any} */ a) => (ctx.rules.acts.get(a.id)?.a || a).when);
+  const auto = all.filter((/** @type {any} */ a) => { const r = ctx.rules.acts.get(a.id)?.a || a; return r.when || r.cost === 'auto'; });
   const acts = all.filter((/** @type {any} */ a) => !auto.includes(a));
   if (auto.length) {
     const names = [...new Set(auto.map((/** @type {any} */ a) => (ctx.rules.acts.get(a.id)?.a || a).n.replace(/: \d.*$/, '')))];

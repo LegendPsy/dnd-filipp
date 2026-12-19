@@ -18,7 +18,7 @@
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
-import { openPinned, actLabel, costSign, spellLack } from './tabs/fight.js';
+import { openPinned, actLabel, costSign, spellLack, isAuto, autoMark } from './tabs/fight.js';
 import { resKind, resClass, resLook, costPips } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
@@ -249,9 +249,12 @@ function poolCard(ctx, p) {
     for (const { a, price, own, per } of /** @type {any[]} */ (p.acts)) {
       const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }));
       b.dataset.act = a.id;
-      const c = costSign(a.cost);
+      const auto = isAuto(ctx, a);
+      const c = auto ? null : costSign(a.cost);
       if (c) b.append(c);
       b.append(el('span', '', drawerLabel(a)));
+      // срабатывает само: пометка вместо цены, плитка открывает только описание
+      if (auto) { b.classList.add('is-auto'); b.append(autoMark()); }
       // цена знаками самого запаса, а не цифрой (Алексей 2026-12-14)
       const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined, p.id, ctx.sheet.res?.[p.id]?.src) : null;
       if (cp) b.append(cp);
@@ -279,8 +282,10 @@ function srcName(ctx, src) {
 function actRow(ctx, a, from) {
   const b = btn('mg-act', (e) => { if (onName(e)) return; openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (box) => say(box, a.note || '') }); });
   b.dataset.act = a.id;
-  const c = costSign(a.cost);
+  const auto = isAuto(ctx, a);
+  const c = auto ? null : costSign(a.cost);
   b.append(c || el('i', 'cost cost-free'));
+  if (auto) b.classList.add('is-auto');
   const t = el('span', 'mg-act-t');
   const item = a.src?.kind === 'item';
   t.append(el('b', '', item && a.spell ? (ctx.rules.spells.get(a.spell)?.n || actLabel(a)) : drawerLabel(a)));
@@ -294,6 +299,7 @@ function actRow(ctx, a, from) {
   b.append(t);
   const r = ctx.sheet.res?.[a.res || a.id];
   if (r) b.append(pips(r.left, r.max, 'pip-stone ' + resLook(a.res || a.id, r.src)));
+  if (auto) b.append(autoMark());
   return b;
 }
 

@@ -6,7 +6,7 @@
 // говорит, что можно сейчас (offers): Щит после «по вам попали», Адское возмездие после урона, кары после попадания.
 
 import { rollMeaning } from '../roll-meaning.js';
-import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES } from '../../format/dict.js';
+import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare } from '../../core/offers.js';
@@ -438,6 +438,28 @@ export function costSign(cost) {
   s.setAttribute('aria-label', COST_WORDS[cost]);
   s.title = COST_WORDS[cost];
   return s;
+}
+
+/** Умение срабатывает само (cost 'auto'): нажимать нечего, ядро откажет «нажимать не нужно». @param {any} ctx @param {any} a */
+export const isAuto = (ctx, a) => (ctx.rules.acts?.get?.(a.id)?.a || a).cost === 'auto';
+
+/** Пометка «само» на плитке умения вместо знака цены (Алексей 2026-12-19: не кнопкой). */
+export function autoMark() {
+  const m = el('em', 'auto-mark', 'само');
+  m.title = 'Срабатывает само, нажимать не нужно';
+  return m;
+}
+
+/**
+ * Когда умение «само» срабатывает, словами: «Срабатывает само: вы попали атакой по существу.»
+ * @param {any} ctx @param {any} a
+ */
+export function autoWords(ctx, a) {
+  const raw = ctx.rules.acts?.get?.(a.id)?.a || a;
+  const when = /** @type {string[]} */ ([]).concat(raw.when ?? []).flatMap((w) => String(w).split(','))
+    .map((w) => /** @type {Record<string, string>} */ (TRIGGERS)[w.trim()]).filter(Boolean)
+    .map((w) => w.replace(/ \([^)]*\)$/, ''));
+  return when.length ? `Срабатывает само: ${[...new Set(when)].join('; или ')}. Нажимать ничего не нужно.` : 'Срабатывает само. Нажимать ничего не нужно.';
 }
 
 /** Справка «?» в общей шапке героя на «Бое» и «Призванных». @param {any} ctx */
@@ -3503,6 +3525,13 @@ export function actSheet(ctx, a, note, done) {
         const b = btn('go', () => actSheet(ctx, next));
         b.textContent = `${actN(next)}: наложить (заряд уже потрачен)`;
         box.append(b);
+        return;
+      }
+      // СРАБАТЫВАЕТ САМО (Алексей 2026-12-19): кнопки нет, только пометка, когда это случится
+      if (def.cost === 'auto' || a.cost === 'auto') {
+        const p = el('p', 'drawer-foot auto-note');
+        p.append(autoMark(), ' ', autoWords(ctx, a));
+        box.append(p);
         return;
       }
       if (def.check) { actChecks(ctx, box, a, def.check, send, out); return; }

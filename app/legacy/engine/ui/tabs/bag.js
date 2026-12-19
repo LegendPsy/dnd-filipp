@@ -640,7 +640,7 @@ function usedWords(ctx, a, r) {
 function useBlock(ctx, box, it, rec, show, out) {
     var _a, _b, _c, _d, _e;
     const all = (ctx.sheet.acts || []).filter((a) => a.item === it.uid && !a.spell);
-    const auto = all.filter((a) => { var _a; return (((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).when; });
+    const auto = all.filter((a) => { var _a; const r = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a; return r.when || r.cost === 'auto'; });
     const acts = all.filter((a) => !auto.includes(a));
     if (auto.length) {
         const names = [...new Set(auto.map((a) => { var _a; return (((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).n.replace(/: \d.*$/, ''); }))];
