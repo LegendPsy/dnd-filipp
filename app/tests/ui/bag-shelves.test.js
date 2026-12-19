@@ -109,3 +109,47 @@ test('большая сумка: вкладка полки, поиск по вс
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('закрепить и открепить удержанием строки: короткое нажатие открывает шторку, удержание — нет; лимит 6 даёт записку', async () => {
+  const ctx = await browser.newContext(PHONES[3].options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url);
+  await waitReady(page);
+  await page.waitForSelector('.bg-shelves');
+  /** @param {string} sel */
+  const hold = async (sel) => {
+    await page.locator(sel).scrollIntoViewIfNeeded();
+    const r = /** @type {any} */ (await (await page.$(sel))?.boundingBox());
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(650);
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+  };
+  const pins = () => page.$$eval('.bg-hand-t', (els) => els.length);
+  const before4 = await pins();
+  assert.equal(before4, 4);
+  // удержание строки закрепляет (пятым; плиток наверху видно 4): булавка на строке, шторка вещи НЕ открылась
+  await hold('.bg-it[data-uid="z8"]');
+  assert.ok(await page.$('.bg-it[data-uid="z8"] .bg-it-pin'), 'булавка на строке');
+  assert.equal(await page.$('.drawer-title'), null, 'шторка не открылась');
+  // лимит 6: ещё одно закрепление даёт записку «что сделать»
+  const free = await page.$$eval('.bg-it:not(:has(.bg-it-pin))', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.uid));
+  await hold(`.bg-it[data-uid="${free[0]}"]`);
+  await hold(`.bg-it[data-uid="${free[1]}"]`);
+  await page.waitForSelector('.drawer-title');
+  assert.equal(await page.textContent('.drawer-title'), 'Под рукой полно');
+  assert.ok(await page.$('.drawer button.go'), 'кнопка «Открепить другую вещь»');
+  await page.click('.drawer-close');
+  await page.waitForTimeout(600);
+  // удержание закреплённой открепляет
+  await hold('.bg-it[data-uid="z8"]');
+  assert.equal(await page.$('.bg-it[data-uid="z8"] .bg-it-pin'), null);
+  // короткое нажатие открывает шторку как раньше
+  await page.click('.bg-it[data-uid="z8"]');
+  await page.waitForSelector('.drawer-title');
+  await page.click('.drawer-close');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

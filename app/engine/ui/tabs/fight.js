@@ -1214,7 +1214,7 @@ const fold = (t) => String(t || '').toLowerCase().replace(/ё/g, 'е');
  * Долгое нажатие (как перестановка вкладок, 480 мс): палец сдвинулся — это прокрутка, не удержание.
  * @param {HTMLElement} b @param {() => void} fn
  */
-function holdToPin(b, fn) {
+export function holdToPin(b, fn) {
   let t = 0, x0 = 0, y0 = 0;
   const stop = () => { clearTimeout(t); t = 0; };
   b.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; stop(); t = window.setTimeout(() => { t = 0; fn(); }, 480); });
