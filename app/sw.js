@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '489ba6fdc545';
+const VERSION = 'cfc25fcbc5d0';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -96,11 +96,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "3734a124623667fa",
+ "engine/shell/loadmap.js": "9248c40ac80645e5",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "95f03f90bff3ad89",
+ "engine/shell/version.js": "2a0c7ecab7c9a672",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -155,7 +155,7 @@ const FILES = {
  "engine/ui/tabs/charges.js": "8761e5f5484d10a7",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
  "engine/ui/tabs/fight.js": "4464ac37f0274694",
- "engine/ui/tabs/gear.js": "3e46c1707d908ec4",
+ "engine/ui/tabs/gear.js": "e87a90c4c687b11b",
  "engine/ui/tabs/help.js": "b8102eff01d1e507",
  "engine/ui/tabs/parts.js": "408c5032c808b113",
  "engine/ui/tabs/summon.js": "22cb06085fa03db3",
@@ -165,7 +165,7 @@ const FILES = {
  "engine/ui/tray-boost.js": "7faf1b6283ef5095",
  "engine/ui/tray.js": "2fd24f0f642a6810",
  "engine/ui/who-edit.js": "c4c0109fb5e0913b",
- "engine/ui/windows.css": "e7521502327863e6",
+ "engine/ui/windows.css": "d91e1ff38cf4edfe",
  "engine/ui/words.js": "021f69a23893f9af",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -322,7 +322,7 @@ const FILES = {
  "rules/2014/spells/level8.js": "d3dda4a873700d38",
  "rules/2014/spells/level9.js": "d984d48d3b0ed0fb",
  "rules/2014/spells/on-me.js": "0d21326f36a7879c",
- "samples/art20.js": "85fa8dc3b06ac657",
+ "samples/art20.js": "bb5682cd531d53c9",
  "samples/sorc5.js": "e5bf0a747d9ed98a",
  "samples/tembel.js": "b4e8093b2960f902",
  "samples/wiz20.js": "6d720156c423d7be",

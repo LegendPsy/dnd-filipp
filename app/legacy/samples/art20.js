@@ -322,7 +322,9 @@ export const ART20 = {
             },
             {
                 "uid": "a17",
-                "id": "helm-of-telepathy"
+                "id": "helm-of-telepathy",
+                "eq": "head",
+                "att": true
             },
             {
                 "uid": "a18",
