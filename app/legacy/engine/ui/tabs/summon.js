@@ -5,7 +5,7 @@ import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
-import { descLink, srcRef } from '../desc.js';
+import { descLink, srcRef, originBox, actOrigin } from '../desc.js';
 import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, vals } from './parts.js';
 import { dice } from './bag.js';
@@ -854,6 +854,9 @@ function callActSheet(ctx, a) {
     ctx.drawer.show({
         title: a.n, sub: COST_WORDS[a.cost] || '',
         body: (box) => {
+            const og = originBox(ctx, actOrigin(ctx, a), a.n, true);
+            if (og)
+                box.append(og);
             if (t === null || t === void 0 ? void 0 : t.f)
                 sayMarked(box, t.f);
             else if (t === null || t === void 0 ? void 0 : t.s)
