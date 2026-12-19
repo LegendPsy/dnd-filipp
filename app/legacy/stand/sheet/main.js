@@ -27,8 +27,30 @@ const root = (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
 const HEROES = ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO, wiz20: WIZ20, art20: ART20 });
-const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker, hoard });
+const MORE = ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker, hoard, centaur: () => bodyHero('centaur', 'ranger', 'Иррин'), tortle: () => bodyHero('tortle', 'fighter', 'Панцирь'), fairy: () => bodyHero('fairy', 'wizard', 'Пыльца'), gnome: () => bodyHero('gnome', 'rogue', 'Тинк') });
 const hero = (globalThis).APP_STAND_HERO || HEROES[q.get('hero') || ''] || ((_a = MORE[q.get('hero') || '']) === null || _a === void 0 ? void 0 : _a.call(MORE)) || FIXTURE.hero;
+function bodyHero(race, cls, name) {
+    return {
+        fmt: 1, id: 'stand-body-' + race, edition: '2014', books: 'all', who: { name },
+        build: {
+            gen: 'array', base: { str: 14, dex: 15, con: 13, int: 10, wis: 12, cha: 8 }, race, ...(race === 'gnome' ? { sub: 'rock' } : {}), bg: 'acolyte', picks: {},
+            lv: Array.from({ length: 5 }, (_, i) => ({ cls, hp: i ? 'avg' : 'max', picks: {} })),
+        },
+        state: { hp: { cur: 30, temp: 0 } },
+        bag: {
+            items: [
+                { uid: 'b1', id: cls === 'wizard' ? 'quarterstaff' : 'longsword', eq: 'main', rdy: true },
+                { uid: 'b2', id: cls === 'fighter' ? 'shield' : 'dagger', eq: cls === 'fighter' ? 'shield' : 'off', rdy: cls !== 'fighter' },
+                { uid: 'b3', id: 'cloak-of-protection', eq: 'cloak', att: true },
+                { uid: 'b4', id: 'boots-of-elvenkind', eq: 'feet' },
+                { uid: 'b5', id: 'travelers-clothes', eq: 'worn' },
+                { uid: 'b6', id: 'backpack', eq: 'worn' },
+                { uid: 'b7', id: 'ring-of-protection', eq: 'ring1', att: true },
+                ...(race === 'tortle' ? [] : [{ uid: 'b8', id: 'leather-armor', eq: 'armor' }]),
+            ],
+        },
+    };
+}
 function swashRogue() {
     return {
         fmt: 1, id: 'stand-swash', edition: '2014', books: 'all', who: { name: 'Вэл' },

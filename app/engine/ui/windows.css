@@ -431,6 +431,39 @@
 .sheet .gq-chip.is-empty { border-style: dashed; color: var(--c-ink-soft); }
 .sheet .gq-chip-add { border-style: dashed; color: var(--c-accent); padding: 6px 12px; }
 .gq-hl { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* ── образ героя в центре, виды вещей плитками вокруг (вариант А, Алексей 2026-12-19) ── */
+.gq-dollbox { display: flex; flex-direction: column; gap: 6px; }
+.gq-doll { display: grid; grid-template-columns: minmax(0, 1fr) minmax(76px, .78fr) minmax(0, 1fr); gap: 6px; }
+.gq-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.gq-col > * { flex: 1 1 auto; }
+.sheet .gear .gq-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 1px; padding: 6px 8px; min-height: 54px; min-width: 0; text-align: left; border-radius: 10px; overflow: hidden; }
+.sheet .gear .gq-hand.gq-tile .gr-card-n { font: 600 14px/1.15 var(--f-text); }
+.gq-tl { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; width: 100%; font: 400 12px/1.15 var(--f-text); color: var(--c-ink-soft); }
+.gq-tc { font: 600 12px/1 var(--f-num); color: var(--c-ink-soft); }
+.gq-tn { font: 600 14px/1.15 var(--f-text); color: var(--c-ink); overflow-wrap: anywhere; hyphens: auto; }
+.gq-tn.is-none { font-weight: 400; color: var(--c-ink-soft); }
+.gq-tm { font: 400 12px/1.15 var(--f-text); color: var(--c-ink-soft); }
+.sheet .gear .gq-tile.is-att { border-color: var(--c-accent); }
+.sheet .gear .gq-tile.is-warn { border-color: var(--c-warn); }
+.sheet .gear .gq-tile.is-warn .gq-tn { color: var(--c-warn); }
+.gq-fig { position: relative; min-width: 0; min-height: 150px; display: flex; align-items: flex-start; justify-content: center; padding-bottom: 30px; }
+.gq-pic { display: block; width: 100%; height: 100%; }
+.gq-pic svg { display: block; width: 100%; height: 100%; max-height: 220px; overflow: visible; }
+/* силуэт: светлая тонкая линия и едва заметная заливка; никаких тёмных пятен */
+.gq-body > * { fill: rgba(255, 240, 215, .07); stroke: rgba(255, 240, 215, .42); stroke-width: 1.1; stroke-linejoin: round; }
+.gq-body .gq-wing, .gq-body .gq-shell { fill: rgba(255, 240, 215, .04); stroke-dasharray: 3 2; }
+.gq-body .gq-hoof { fill: rgba(255, 240, 215, .22); }
+.gq-dot { fill: var(--c-accent); stroke: rgba(255, 244, 222, .9); stroke-width: .8; }
+.sheet .gear .gq-fig .gr-ac { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 58px; height: 58px; min-height: 0; min-width: 0; aspect-ratio: auto; padding: 0 !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 50%; }
+.sheet .gear .gq-fig .gr-ac-l { font: 400 11px/1 var(--f-text); width: auto; text-align: center; text-transform: none; letter-spacing: 0; }
+.sheet .gear .gq-fig .gr-ac-l::after { content: none; }
+.sheet .gear .gq-fig .gr-ac-v { font: 700 24px/1 var(--f-num); color: var(--c-accent); }
+.gq-under { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sheet .gq-under .gr-att { width: auto; min-height: 44px; gap: 6px; padding: 3px 4px; border: 0; background: none; box-shadow: none; }
+.sheet .gq-place .gr-pick-n.is-none { color: var(--c-ink-soft); font-weight: 400; }
+.sheet .gq-place.is-warn .gr-pick-n { color: var(--c-warn); }
+.gq-put { flex: none; margin-left: auto; padding: 3px 10px; border: 1px dashed var(--c-accent); border-radius: 999px; font: 400 12px/1.2 var(--f-text); color: var(--c-accent); }
+.gq-race { margin: 10px 0 0; padding: 8px 12px; border-left: 2px solid var(--c-accent); font: italic 400 14px/1.4 var(--f-text); color: var(--c-ink); }
 /* настройка в шапке «Надето»: слово и три печати */
 .sheet .gq-head .gr-att { width: auto; min-height: 44px; gap: 6px; padding: 3px 8px; border: 0; background: none; box-shadow: none; }
 .gr-att-n { font: 400 13px/1.1 var(--f-text); color: var(--c-ink-soft); }
