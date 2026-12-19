@@ -1865,7 +1865,22 @@ function deathPart(ctx, box) {
     hpSheet(ctx, 'death', { note: 'Вы стабильны: спасброски больше не нужны. Через 1к4 часа очнётесь с 1 хитом, если раньше не вылечат.' });
   });
   stab.textContent = 'Меня стабилизировали';
-  box.append(roll, stab, out);
+  box.append(roll, stab);
+  // Мёртвого героя возвращает только мастер: говорит число хитов, по умолчанию 1
+  if (d.dead) {
+    const { lab, inp } = numField('Хитов после возвращения');
+    inp.min = '1'; inp.value = '1';
+    const up = btn('go go-2', () => {
+      const n = Math.max(1, Math.floor(Number(inp.value) || 1));
+      const r = ctx.play({ t: 'death.revive', n });
+      if (r.no) { out.textContent = r.no.n; return; }
+      ctx.redraw();
+      hpSheet(ctx, 'hurt', { note: `Мастер вернул вас: ${ctx.sheet.hp.cur} хит. Спасброски от смерти сброшены.` });
+    });
+    up.textContent = 'Меня воскресил мастер';
+    box.append(lab, up);
+  }
+  box.append(out);
 }
 
 // ——— «что можно сейчас»: реакции и умения после события ———

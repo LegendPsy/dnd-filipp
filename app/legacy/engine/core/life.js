@@ -341,6 +341,19 @@ export function stabilize(c) {
     st.death = { ok: (_d = (_c = st.death) === null || _c === void 0 ? void 0 : _c.ok) !== null && _d !== void 0 ? _d : 0, fail: (_f = (_e = st.death) === null || _e === void 0 ? void 0 : _e.fail) !== null && _f !== void 0 ? _f : 0, stable: true };
     c.emit('death.stable');
 }
+export function raise(c, cmd) {
+    var _a, _b;
+    const st = c.st;
+    if (!((_a = st.death) === null || _a === void 0 ? void 0 : _a.dead))
+        c.no('alive', 'Герой жив: воскрешать не нужно');
+    const n = (_b = cmd.n) !== null && _b !== void 0 ? _b : 1;
+    if (!Number.isInteger(n) || n < 1)
+        c.no('bad', 'Хитов после воскрешения — целое число не меньше 1');
+    const max = c.sheet().hp.max;
+    st.hp.cur = 0;
+    revive(c, Math.min(max, n));
+    c.out.healed = st.hp.cur;
+}
 function revive(c, hpNow) {
     const st = c.st;
     const was = st.hp.cur;
