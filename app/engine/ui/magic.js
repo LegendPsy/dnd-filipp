@@ -24,8 +24,9 @@ import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { tabIcon } from './magic-tabs.js';
+import { PACT_RES } from '../core/derive.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
-import { srcRef, hasDesc, onName, originBox } from './desc.js';
+import { srcRef, hasDesc, onName, originBox, descSheet } from './desc.js';
 import { originOfFeat } from './origin.js';
 
 /** Умения «выбора при росте» — сами ничего не делают, их суть уже разложена по другим умениям. */
@@ -112,6 +113,12 @@ export function magicOf(ctx) {
   const pools = new Map();
   for (const [id, r] of Object.entries(s.res || {})) {
     if (own.has(id) || spellRes.has(id)) continue;
+    // Карточка запаса без единой кнопки (Алексей 2026-12-19: «Внушение», «Послание» — «это не поле, не кнопка, что это?»).
+    // Три счётчика живут не здесь, а на своей кнопке или плитке:
+    //  — «раз в день» вещи — на кнопке вещи в «Предметах»; вещь не надета/не настроена — кнопки нет, и счётчику негде быть;
+    //  — ячейки договора колдуна — в шапке заклинаний;
+    //  — «раз бесплатно» заклинания — на плитке заклинания; нет плитки (Лунное чародейство: фаза другая) — нечего и считать.
+    if (r.src?.kind === 'item' || id === PACT_RES || rules.spells.has(id.split('@')[0])) continue;
     pools.set(id, { id, n: r.n || r.src?.n || id, left: r.left, max: r.max, acts: [], src: r.src?.id, cls: r.src?.cls });
   }
   /** @type {any[]} */
@@ -132,9 +139,11 @@ export function magicOf(ctx) {
       continue;
     }
     // умение тратит запас или идёт из того же умения, что и запас (Источник магии: ячейка ↔ единицы)
-    const pay = (a.pay || []).find((/** @type {any} */ p) => p.res && pools.has(p.res));
+    // res списком — любой из запасов (кости превосходства мастера боевых искусств, Воинского адепта, Превосходящей техники)
+    const payRes = (/** @type {any} */ p) => /** @type {string[]} */ ([]).concat(p.res || []).find((id) => pools.has(id)) || '';
+    const pay = (a.pay || []).find((/** @type {any} */ p) => payRes(p));
     const kin = [...pools.values()].find((p) => p.src && p.src === a.src?.id);
-    if (pay) pools.get(pay.res)?.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
+    if (pay) pools.get(payRes(pay))?.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
     else if (kin) kin.acts.push({ a, price: null });
     // остальные умения — отдельно, под именем своего класса (Алексей 2026-12-19): в карточке запаса только то,
     // что этот запас тратит, иначе «Заряды сияющего оружия» собирали все умения изобретателя
@@ -269,7 +278,10 @@ function circleGroups(ctx, m, list) {
 /** Карточка запаса: имя, камешки, умения, которые его тратят. @param {any} ctx @param {{id: string, n: string, left: number, max: number, acts: any[]}} p */
 function poolCard(ctx, p) {
   const card = el('section', 'mg-pool');
-  const h = el('div', 'mg-pool-h');
+  // запас без единой кнопки (заклинание в «Хранящий заклинания предмет» ещё не выбрано) — шапка сама открывает описание,
+  // иначе карточка ничего не делает и непонятно, что это (Алексей 2026-12-19)
+  const ref = p.acts.length ? undefined : srcRef(ctx, ctx.sheet.res?.[p.id]?.src);
+  const h = ref && hasDesc(ctx, ref) ? btn('mg-pool-h is-read', () => descSheet(ctx, ref)) : el('div', 'mg-pool-h');
   h.append(el('b', '', p.n), pips(p.left, p.max, 'pip-stone ' + resLook(p.id, ctx.sheet.res?.[p.id]?.src)));
   card.append(h);
   if (p.acts.length) {
