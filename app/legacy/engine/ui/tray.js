@@ -321,7 +321,7 @@ export function mountTray(app, opts = {}) {
         return true;
     }
     function again(events) {
-        var _a, _b;
+        var _a, _b, _c;
         if (!open || !landed || !tray)
             return false;
         const ids = new Set(curRolls.map((e) => e.id));
@@ -339,11 +339,14 @@ export function mountTray(app, opts = {}) {
                     var _a;
                     const o = (_a = old === null || old === void 0 ? void 0 : old.dice) === null || _a === void 0 ? void 0 : _a[i];
                     if (!o || o.v !== d.v || o.d !== d.d)
-                        fresh.push({ sides: d.d, value: d.v });
+                        fresh.push({ sides: d.d, value: Math.abs(d.v) });
                 });
+                for (const p of (e.plus || []).slice(((_a = old === null || old === void 0 ? void 0 : old.plus) === null || _a === void 0 ? void 0 : _a.length) || 0))
+                    if (p.d)
+                        fresh.push({ sides: p.d, value: p.v });
             }
             for (const e of events)
-                if (e.t === 'roll' && !e.re && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length))
+                if (e.t === 'roll' && !e.re && ((_b = e.dice) === null || _b === void 0 ? void 0 : _b.length))
                     fresh.push(...e.dice.map((d) => ({ sides: d.d, value: d.v })));
         }
         evs = events;
@@ -359,7 +362,7 @@ export function mountTray(app, opts = {}) {
         footSet('wait');
         sum.replaceChildren();
         sum.classList.remove('is-shown');
-        (_b = box.querySelector('.tray-hist')) === null || _b === void 0 ? void 0 : _b.remove();
+        (_c = box.querySelector('.tray-hist')) === null || _c === void 0 ? void 0 : _c.remove();
         zone.replaceChildren();
         zone.classList.remove('is-desc', 'has-why');
         zone.append(Object.assign(document.createElement('p'), { className: 'tb-calm', textContent: fresh.length > 1 ? 'Бросьте новые кубики' : `Бросьте новый к${fresh[0].sides}` }));

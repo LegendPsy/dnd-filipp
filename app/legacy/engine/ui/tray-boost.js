@@ -638,6 +638,10 @@ export function afterItems(ctx, roll, t) {
     const out = [];
     const sh = ctx.sheet;
     for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
+        if (o.kind === 'spend' && o.can) {
+            out.push(spendItem(ctx, o));
+            continue;
+        }
         if (o.kind !== 'act' || !o.can)
             continue;
         const def = (_a = ctx.rules.acts.get(o.id)) === null || _a === void 0 ? void 0 : _a.a;
@@ -674,6 +678,38 @@ export function afterItems(ctx, roll, t) {
         }
     }
     return out;
+}
+function spendItem(ctx, o) {
+    var _a, _b;
+    const neg = String((_a = o.roll) !== null && _a !== void 0 ? _a : '').startsWith('-');
+    const f = neg ? String(o.roll).slice(1) : o.roll;
+    const view = (ctx.sheet.acts || []).find((x) => x.id === o.id);
+    const tx = view ? actText(view) : undefined;
+    return {
+        key: 'spend:' + o.id, n: o.n, what: neg ? `вычесть ${rollW(f).replace(/^\+/, '')}` : `прибавить ${rollW(f)}`, cost: /уйдёт/.test(String(o.note || '')) ? ['уйдёт с этим броском'] : [],
+        text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view === null || view === void 0 ? void 0 : view.src,
+        cmd: o.cmd, throw: /d/.test(String((_b = o.roll) !== null && _b !== void 0 ? _b : '')),
+    };
+}
+export function attackItems(ctx, ev) {
+    const sh = ctx.sheet;
+    return offers(ctx.hero, ev, ctx.rules).list.filter((x) => { var _a; return x.can && !x.auto && ((_a = x.cmd) === null || _a === void 0 ? void 0 : _a.t); }).map((x) => {
+        var _a, _b, _c, _d;
+        if (x.kind === 'spend')
+            return spendItem(ctx, x);
+        const def = (_a = ctx.rules.acts.get(x.id)) === null || _a === void 0 ? void 0 : _a.a;
+        const view = (sh.acts || []).find((a) => a.id === x.id);
+        const rid = (view === null || view === void 0 ? void 0 : view.res) || x.id;
+        const rr = (_b = sh.res) === null || _b === void 0 ? void 0 : _b[rid];
+        const tx = view ? actText(view) : undefined;
+        const what = x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
+        return {
+            key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (((_c = x.slots) === null || _c === void 0 ? void 0 : _c.length) ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
+            res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
+            text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || x.note || '', src: view === null || view === void 0 ? void 0 : view.src,
+            cmd: x.cmd, throw: /d/.test(String((_d = x.roll) !== null && _d !== void 0 ? _d : '')),
+        };
+    });
 }
 export function drawAfter(zone, list, apply) {
     var _a;

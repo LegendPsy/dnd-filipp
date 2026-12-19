@@ -701,6 +701,11 @@ export function afterItems(ctx, roll, t) {
   const out = [];
   const sh = ctx.sheet;
   for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
+    // кость, которую тратите сами (Вдохновение барда, Указание, Острые слова): к этому броску, пока мастер не объявил итог
+    if (o.kind === 'spend' && o.can) {
+      out.push(spendItem(ctx, o));
+      continue;
+    }
     if (o.kind !== 'act' || !o.can) continue;
     const def = ctx.rules.acts.get(o.id)?.a;
     const hook = def?.hook;
@@ -739,6 +744,22 @@ export function afterItems(ctx, roll, t) {
 }
 
 /**
+ * Кость «потрачу сам» пунктом «Можно ещё»: прибавить или вычесть (Острые слова), кость бросает палец.
+ * @param {any} ctx @param {any} o предложение offers kind 'spend' @returns {AfterItem}
+ */
+function spendItem(ctx, o) {
+  const neg = String(o.roll ?? '').startsWith('-');
+  const f = neg ? String(o.roll).slice(1) : o.roll;
+  const view = (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === o.id);
+  const tx = view ? actText(view) : undefined;
+  return {
+    key: 'spend:' + o.id, n: o.n, what: neg ? `вычесть ${rollW(f).replace(/^\+/, '')}` : `прибавить ${rollW(f)}`, cost: /уйдёт/.test(String(o.note || '')) ? ['уйдёт с этим броском'] : [],
+    text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view?.src,
+    cmd: o.cmd, throw: /d/.test(String(o.roll ?? '')),
+  };
+}
+
+/**
  * То же для броска атаки, пока мастер не ответил «попал / мимо» (Направляемый удар, Точная атака, Убийца врагов):
  * те же предложения, что были блоком «До ответа мастера можно» в шторке атаки (fight.js hitResult).
  * @param {any} ctx @param {any} ev событие offers {t: 'attack', with, roll, foe?} @returns {AfterItem[]}
@@ -746,6 +767,7 @@ export function afterItems(ctx, roll, t) {
 export function attackItems(ctx, ev) {
   const sh = ctx.sheet;
   return offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => x.can && !x.auto && x.cmd?.t).map((/** @type {any} */ x) => {
+    if (x.kind === 'spend') return spendItem(ctx, x);
     const def = ctx.rules.acts.get(x.id)?.a;
     const view = (sh.acts || []).find((/** @type {any} */ a) => a.id === x.id);
     const rid = view?.res || x.id;

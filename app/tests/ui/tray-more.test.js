@@ -8,6 +8,10 @@ import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
+import { rules2014 } from '../../rules/2014/index.js';
+import { makeRules } from '../../engine/format/check.js';
+import { apply } from '../../engine/core/apply.js';
+import { ART20 } from '../../samples/art20.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -44,9 +48,13 @@ const total = async (/** @type {import('playwright').Page} */ page) => Number((a
 
 test('лоток: «Можно ещё» — Проблеск +5 пересчитывает итог в лотке, Везунчик бросает новый к20; после закрытия ничего', async () => {
   const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  // изобретатель 20 с Вдохновением барда от союзника (кость «потрачу сам»)
+  const r = apply(structuredClone(ART20), { t: 'eff.add', gift: 'bardic-inspiration', die: 8, by: 'Бард' }, makeRules(rules2014()));
+  assert.equal(r.no, undefined, JSON.stringify(r.no));
+  await ctx.addInitScript((h) => { /** @type {any} */ (window).APP_STAND_HERO = h; }, r.hero);
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?hero=art20&tab=talk');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk');
   await waitReady(page);
   await openSide(page);
   await page.locator('.side-r[data-k*="nature"]').first().click();
@@ -59,6 +67,7 @@ test('лоток: «Можно ещё» — Проблеск +5 пересчит
   const names = await more.locator('.tb-item-n').allInnerTexts();
   assert.ok(names.some((n) => /Проблеск|Вспышка/.test(n)), names.join(', '));
   assert.ok(names.some((n) => /Везунчик/.test(n)), names.join(', '));
+  assert.ok(names.some((n) => /Вдохновение барда/.test(n)), names.join(', '));
   await page.screenshot({ path: join(OUT_DIR, 'tray-more-1.png') });
   const t0 = await total(page);
   // Проблеск: нажатие — описание и «Применить»; итог в лотке +5, кубики лежат, лоток открыт
@@ -69,6 +78,15 @@ test('лоток: «Можно ещё» — Проблеск +5 пересчит
   // к тому же броску второй раз не предлагается
   assert.equal(await page.locator('.tray-zone .tb-more-i', { hasText: /Проблеск|Вспышка/ }).count(), 0, 'Проблеск уже применён');
   await page.screenshot({ path: join(OUT_DIR, 'tray-more-2.png') });
+  // Вдохновение барда (кость «потрачу сам», наложено на героя): кость к8 в руке, палец бросает, итог растёт
+  const t1 = await total(page);
+  await page.locator('.tray-zone .tb-more-i', { hasText: 'Вдохновение барда' }).click();
+  await page.locator('.tray-zone .tb-apply').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.dice.some((/** @type {any} */ d) => d.state === 'hand' && d.sides === 8), null, { timeout: 8000 });
+  await throwDice(page);
+  const t1b = await total(page);
+  assert.ok(t1b > t1, `кость барда прибавилась: ${t1b} > ${t1}`);
+  assert.equal(await page.locator('.tray-zone .tb-more-i', { hasText: 'Вдохновение барда' }).count(), 0, 'вдохновение потрачено');
   // Везунчик: новый к20 в руке, палец бросает, итог — лучший
   const lucky = page.locator('.tray-zone .tb-more-i', { hasText: 'Везунчик' });
   await lucky.click();
@@ -80,7 +98,7 @@ test('лоток: «Можно ещё» — Проблеск +5 пересчит
   const d = await page.locator('.tray-sum-d').first().innerText();
   assert.match(d.replace(/\u00a0/g, ' '), /^к20: \d+ \(\d+ не в счёт\)/, d);
   const t2 = await total(page);
-  assert.ok(t2 >= t0 + 5, `лучший к20: ${t2} ≥ ${t0 + 5}`);
+  assert.ok(t2 >= t1b, `лучший к20: ${t2} ≥ ${t1b}`);
   await page.screenshot({ path: join(OUT_DIR, 'tray-more-3.png') });
   // закрыли: число в шторке — итог лотка, под броском ничего не предлагается
   await page.locator('.tray-foot-b[data-st="close"]').click();

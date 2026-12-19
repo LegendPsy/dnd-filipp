@@ -406,8 +406,10 @@ export function mountTray(app, opts = {}) {
         const old = was.get(e.id);
         e.dice.forEach((/** @type {any} */ d, /** @type {number} */ i) => {
           const o = old?.dice?.[i];
-          if (!o || o.v !== d.v || o.d !== d.d) fresh.push({ sides: d.d, value: d.v });
+          if (!o || o.v !== d.v || o.d !== d.d) fresh.push({ sides: d.d, value: Math.abs(d.v) });
         });
+        // кость прибавки к к20 (Вдохновение барда, Острые слова) — в plus
+        for (const p of (e.plus || []).slice(old?.plus?.length || 0)) if (p.d) fresh.push({ sides: p.d, value: p.v });
       }
       // кость умения к итогу (Любимчик богов) — свой бросок рядом
       for (const e of events) if (e.t === 'roll' && !e.re && e.dice?.length) fresh.push(...e.dice.map((/** @type {any} */ d) => ({ sides: d.d, value: d.v })));

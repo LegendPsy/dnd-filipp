@@ -142,7 +142,7 @@ export function mountSheet(root, opts) {
             return r;
         },
         trayAsk: (list) => tray.ask(list),
-        trayMore: (roll, t) => tray.more(roll, () => afterItems(ctx, roll, t)),
+        trayMore: (roll, t) => tray.more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t)),
         redraw: () => draw(),
         go(id) { if (TABS.some((t) => t.id === id)) {
             tab = id;
