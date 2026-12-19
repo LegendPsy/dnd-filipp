@@ -40,6 +40,9 @@ export const PARTS = {
   // стенд, замер скорости, обновление, старые телефоны (~2 минуты): «rest» снова упирался в 15 минут (2026-12-15)
 // обход героев всех классов по экранам и нажатиям, отказы без молчания (~10 минут, 2026-12-19)
   'ui-holes': ['tests/ui/sweep.test.js', 'tests/ui/refuse.test.js'],
+  // обход окон, открытых с вкладок (~5 минут), и экранов вне листа: главная, создание, «Уровень» у 13 классов (~4 минуты, 2026-12-19)
+  'ui-windows': ['tests/ui/sweep-drawers.test.js'],
+  'ui-outside': ['tests/ui/sweep-screens.test.js'],
   'shell-perf': ['tests/body/perf.test.js', 'tests/body/stand.test.js', 'tests/body/dice-stand.test.js', 'tests/shell/update.test.js', 'tests/shell/old-phones.test.js'],
   // палец и ряды на всех телефонах, атака в 5 касаний, «Экипировка» и метание, справка, шторки (~4 минуты):
   // «rest» дошёл до 14,5 минуты на main и упёрся в 15 с новой «Экипировкой» (2026-12-19)

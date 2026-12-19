@@ -245,8 +245,11 @@ function linkOf(k, v, txt, n, o) {
   if (k === 'dmg' || k === 'res') {
     const t = n.dataset.dmg || typeIn(txt);
     if (k === 'dmg' && t && t !== 'roll' && o.self !== 'dmg:' + t && lookupDmg(t)) { linkDesc(n, 'dmg:' + t); return n; }
+    if (k === 'dmg' && t && o.self === 'dmg:' + t) { n.classList.add('mk-self'); return n; }
   }
   if (rule && ruleTips[rule] && o.self !== 'rule:' + rule) linkDesc(n, 'rule:' + rule);
+  // слово о правиле, чья страница уже открыта: цвет остаётся (это тот же термин), нажимать нечего — помечаем «ты здесь»
+  else if (rule && o.self === 'rule:' + rule) n.classList.add('mk-self');
   return n;
 }
 
@@ -489,7 +492,7 @@ export function markInto(box, text, o = {}) {
  * @param {T} root
  * @returns {T}
  */
-export function markHead(root) {
+export function markHead(root, inDrawer = false) {
   if (!root || /** @type {HTMLElement} */ (root).dataset.mk) return root;
   /** @type {HTMLElement} */ (root).dataset.mk = '1';
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -499,11 +502,11 @@ export function markHead(root) {
   const ns = [];
   while (w.nextNode()) ns.push(/** @type {Text} */ (w.currentNode));
   // в шторке (шапка, факты) слова открывают правила; на карточках «Боя» нажатие — сама карточка
-  const link = !!/** @type {HTMLElement} */ (root).closest?.('.drawer') && !/** @type {HTMLElement} */ (root).closest('.ft-card, button, [role=button]');
+  const link = (inDrawer || !!/** @type {HTMLElement} */ (root).closest?.('.drawer')) && !/** @type {HTMLElement} */ (root).closest('.ft-card, button, [role=button]');
   for (const n of ns) {
     // в шапке «действие» само по себе и есть цена хода
     const s = n.nodeValue || '';
-    const f = new RegExp(`^\\s*(?:${DICE})\\s*$`).test(s) ? (() => { const x = document.createDocumentFragment(); x.append(dmgSpan('roll', s.trim())); return x; })()
+    const f = new RegExp(`^\\s*(?:${DICE})\\s*$`).test(s) ? (() => { const x = document.createDocumentFragment(); const d = dmgSpan('roll', s.trim()); if (link && ruleTips.damage) linkDesc(d, 'rule:damage'); x.append(d); return x; })()
       : /^\s*действие\s*$/i.test(s) ? (() => { const x = document.createDocumentFragment(); x.append(headLink(span('mk-time mk-ta', s.trim(), costGlyph('action')), link && 'action')); return x; })()
       : markHeadLine(s, link);
     n.replaceWith(f);
@@ -564,7 +567,7 @@ export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .ft-rol
  * @param {HTMLElement} box
  */
 export function markLive(box) {
-  const run = () => box.querySelectorAll(LIVE).forEach(markHead);
+  const run = () => box.querySelectorAll(LIVE).forEach((e) => markHead(e));
   new MutationObserver(run).observe(box, { childList: true, subtree: true });
   return run;
 }

@@ -249,6 +249,16 @@ function pickSheet(ctx, dr, q) {
                     chosen = [...chosen, id];
                 return chosen;
             }, q.id);
+            const can = q.options.filter((o) => o.ok).length;
+            if (can < q.n) {
+                const lv = (q.ofBook || []).join(' и ');
+                const say = q.ofBook
+                    ? `Здесь выбирают из заклинаний${lv ? ` ${lv} круга` : ''}, записанных в вашу книгу заклинаний. Сейчас таких в книге ${can}, а нужно ${q.n}. Вернитесь к уровню и впишите их в ответе «Книга заклинаний», потом откройте этот выбор снова.`
+                    : `Подходящих вариантов ${can}, а нужно ${q.n}. Вернитесь к уровню и поменяйте другие ответы или спросите мастера.`;
+                const note = el('p', 'fix', say);
+                note.dataset.why = 'no-options';
+                box.append(note);
+            }
             box.append(list, back);
         },
     });
