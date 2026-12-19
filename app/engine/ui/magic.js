@@ -18,7 +18,7 @@
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
-import { openPinned, actLabel, costSign, spellLack, isAuto, autoMark } from './tabs/fight.js';
+import { openPinned, actLabel, costSign, spellLack, isAuto, autoMark, COST_WORDS } from './tabs/fight.js';
 import { resKind, resClass, resLook, costPips } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
@@ -62,6 +62,25 @@ export function gearIcon() {
   return svg;
 }
 
+
+/** Знак раскладки на монете: «По видам» — четыре отдельные плитки, «Плотно» — строки вплотную. @param {string} id */
+function layoutIcon(id) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'mg-lay-ic');
+  const rects = id === 'dense'
+    ? [[4, 4.5, 16, 3.2], [4, 9.2, 16, 3.2], [4, 13.9, 16, 3.2], [4, 18.6, 10, 2.4]]
+    : [[4, 4, 7, 7], [13, 4, 7, 7], [4, 13, 7, 7], [13, 13, 7, 7]];
+  for (const [x, y, w, h] of rects) {
+    const r = document.createElementNS(ns, 'rect');
+    r.setAttribute('x', String(x)); r.setAttribute('y', String(y)); r.setAttribute('width', String(w)); r.setAttribute('height', String(h));
+    r.setAttribute('rx', '1.4'); r.setAttribute('fill', 'currentColor');
+    svg.append(r);
+  }
+  return svg;
+}
 
 /** Камешки запаса: до 10 — камешками, больше — числом. @param {number} left @param {number} max @param {string} [kind] */
 function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
@@ -485,31 +504,70 @@ export function mountMagic(app, ctx, opt = {}) {
   const track = el('div', 'mg-track');
   view.append(track);
   const layoutOf = () => { const v = kv.getItem(LAYOUT_KEY); return LAYOUTS.some((x) => x.id === v) ? /** @type {string} */ (v) : 'kind'; };
-  // шестерёнка слева вверху: как разложить листы
-  const gear = btn('mg-gear', () => ctx.drawer.show({
-    title: 'Как разложить листы', sub: 'можно поменять в любой момент',
-    body: (box) => {
-      const list = el('div', 'mg-lays');
-      for (const l of LAYOUTS) {
-        const b = btn('mg-lay' + (l.id === layoutOf() ? ' is-on' : ''), () => {
-          kv.setItem(LAYOUT_KEY, l.id);
-          ctx.drawer.hide();
-          build();
-          start();
-        });
-        b.dataset.layout = l.id;
-        b.append(el('b', '', l.n), el('span', '', l.s));
-        list.append(b);
-      }
-      box.append(list);
-    },
-  }));
-  gear.setAttribute('aria-label', 'Как разложить листы');
-  gear.append(gearIcon());
+  /*
+   * Монета раскладки вместо шестерёнки (Алексей 2026-12-19: «два режима — монетка, которая переворачивается при нажатии»).
+   * Физика (physical-truth-effects): палец поддевает край — монета подлетает, переворачивается вокруг вертикальной оси
+   * и ложится на место другой стороной с маленькой осадкой; на сторонах знак раскладки. Один толчок на нажатие,
+   * ничего не светится и не вылетает. Листы раскладываются заново в тот же миг.
+   */
+  const layCoin = btn('mg-coin mg-laycoin', () => {
+    const next = layoutOf() === 'kind' ? 'dense' : 'kind';
+    kv.setItem(LAYOUT_KEY, next);
+    setLay(true);
+    build();
+    start();
+  });
+  const layIn = el('span', 'mg-coin-in');
+  const layF = el('span', 'mg-face is-front');
+  const layB = el('span', 'mg-face is-back');
+  layF.append(layoutIcon('kind'));
+  layB.append(layoutIcon('dense'));
+  layIn.append(layF, layB);
+  layCoin.append(layIn);
+  /** @param {boolean} [flip] */
+  const setLay = (flip) => {
+    const l = LAYOUTS.find((x) => x.id === layoutOf()) || LAYOUTS[0];
+    const back = l.id === 'dense';
+    layCoin.dataset.layout = l.id;
+    layCoin.setAttribute('aria-label', `Раскладка: ${l.n}. Нажмите — ${back ? 'По видам' : 'Плотно'}`);
+    layCoin.title = l.n;
+    layCoin.classList.toggle('is-back', back);
+    layIn.classList.remove('flip-to-back', 'flip-to-front');
+    if (flip) { void layIn.offsetWidth; layIn.classList.add(back ? 'flip-to-back' : 'flip-to-front'); }
+  };
+  setLay();
+  if (opt.variant) layCoin.hidden = true;
+  /*
+   * Монеты-фильтры по цене хода (Алексей 2026-12-19): на любом листе сверху три монеты — действие, бонусное, реакция.
+   * Нажал — монета вдавливается и обводится своим цветом, на листе остаётся ярким то, что тратит эту часть хода,
+   * остальное отходит в тень; ещё раз — как было. Без таймеров и мигания.
+   */
+  const filt = el('div', 'mg-filters');
+  filt.setAttribute('role', 'group');
+  filt.setAttribute('aria-label', 'Подсветить по цене хода');
+  /** @type {string} */
+  let hl = '';
+  const setHl = (/** @type {string} */ k) => {
+    hl = hl === k ? '' : k;
+    if (hl) panel.dataset.hl = hl; else delete panel.dataset.hl;
+    for (const c of filt.children) c.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (c).dataset.c === hl));
+  };
+  for (const k of /** @type {const} */ (['action', 'bonus', 'reaction'])) {
+    const c = btn('mg-coin mg-fcoin', () => setHl(k));
+    c.dataset.c = k;
+    c.setAttribute('aria-pressed', 'false');
+    c.setAttribute('aria-label', `Подсветить: ${COST_WORDS[k]}`);
+    c.title = COST_WORDS[k];
+    const f = el('span', 'mg-face is-front');
+    const sign = costSign(k);
+    if (sign) f.append(sign);
+    c.append(f);
+    filt.append(c);
+  }
   const tabs = el('nav', 'mg-tabs');
   tabs.dataset.rowFree = 'открытая закладка-лента длиннее остальных (выбор Алексея 2026-12-14)';
   tabs.setAttribute('aria-label', 'Разделы');
-  panel.append(el('i', 'mg-spine'), view, tabs, gear);
+  panel.append(el('i', 'mg-spine'), view, tabs, layCoin, filt);
   layer.append(dim, panel);
   app.append(layer);
   const hid = () => ctx.hero.id || 'hero';
@@ -531,6 +589,7 @@ export function mountMagic(app, ctx, opt = {}) {
     if (!open) return;
     open = false;
     layer.classList.remove('is-open');
+    if (hl) setHl(hl);
     setTimeout(() => { if (!open && !peeked) layer.hidden = true; }, 260);
   };
   /** Палец ведёт закрытую шторку (swipe.js): листы собраны, слой виден, шторка ещё за краем. */

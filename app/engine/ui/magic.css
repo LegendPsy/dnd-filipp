@@ -217,19 +217,66 @@
 .mg-sec.has-r .mg-page { padding-right: 4px; }
 /* «Плотно»: имя вида едет вместе с первой группой; лист без заголовка оставляет место шестерёнке */
 .mg-kindh { display: flex; flex-direction: column; gap: 6px; }
-.mg-page.is-bare > .mg-group:first-child .mg-ph.is-next { margin-top: 0; padding-top: 0; border-top: 0; padding-left: 40px; }
+.mg-page.is-bare > .mg-group:first-child .mg-ph.is-next { margin-top: 0; padding-top: 0; border-top: 0; padding-left: 46px; padding-right: 134px; }
 .mg-page.is-bare > .mg-group:first-child:not(:has(.mg-kindh)) { margin-top: 34px; }
 
 @media (prefers-reduced-motion: reduce) { .mg, .mg-dim, .mg-tab, .mg-track, .mg-rt { transition: none; } }
 
-/* шестерёнка слева вверху: выбор раскладки листов */
-.mg-gear {
-  position: absolute; z-index: 2; top: calc(var(--safe-t) + 6px); left: 8px; width: 34px; height: 34px; display: grid; place-items: center;
-  appearance: none; padding: 0; border: var(--frame); border-radius: 50%; background: var(--card-bg); color: var(--c-ink-soft);
+/* МОНЕТЫ СВЕРХУ (Алексей 2026-12-19): слева монета раскладки (вместо шестерёнки, переворачивается при нажатии),
+   справа три монеты-фильтра цены хода — на любом листе. Вид монет тот же, что на «Бое». */
+.mg-coin {
+  position: absolute; z-index: 2; top: calc(var(--safe-t) + 5px); width: 36px; height: 36px; padding: 0; border: 0;
+  border-radius: 50%; background: none; appearance: none; color: var(--c-accent);
 }
-.mg-gear-ic { width: 22px; height: 22px; }
-.mg-ph { padding-left: 40px; min-height: 30px; align-items: center; }
-.mg-ph.is-next { padding-left: 0; }
+/* зона нажатия 44 точки: монета 36 + по 5 с каждой стороны; промежуток между монетами 10 — зоны соседей не наезжают */
+.mg-coin::after { content: ''; position: absolute; inset: -5px; }
+.mg-face {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
+  background: var(--coin-bg, #3a3248); box-shadow: var(--coin-ring, inset 0 0 0 1px rgba(239, 231, 216, .25));
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.mg-laycoin { left: 8px; perspective: 260px; }
+.mg-coin-in { position: absolute; inset: 0; transform-style: preserve-3d; }
+.mg-laycoin.is-back .mg-coin-in { transform: rotateY(180deg); }
+.mg-face.is-back { transform: rotateY(180deg); }
+.mg-lay-ic { width: 19px; height: 19px; }
+/* переворот: палец поддевает край, монета подлетает, переворачивается и ложится на место с маленькой осадкой */
+.mg-coin-in.flip-to-back { animation: mg-flip-back .46s cubic-bezier(.3, .1, .3, 1) both; }
+.mg-coin-in.flip-to-front { animation: mg-flip-front .46s cubic-bezier(.3, .1, .3, 1) both; }
+@keyframes mg-flip-back {
+  0% { transform: translateZ(0) rotateY(0) scale(1); }
+  45% { transform: translateZ(18px) rotateY(110deg) scale(1.1); }
+  78% { transform: translateZ(3px) rotateY(186deg) scale(1.01); }
+  88% { transform: translateZ(0) rotateY(178deg) scale(.95); }
+  100% { transform: translateZ(0) rotateY(180deg) scale(1); }
+}
+@keyframes mg-flip-front {
+  0% { transform: translateZ(0) rotateY(180deg) scale(1); }
+  45% { transform: translateZ(18px) rotateY(290deg) scale(1.1); }
+  78% { transform: translateZ(3px) rotateY(366deg) scale(1.01); }
+  88% { transform: translateZ(0) rotateY(358deg) scale(.95); }
+  100% { transform: translateZ(0) rotateY(360deg) scale(1); }
+}
+.mg-filters { position: absolute; z-index: 2; top: 0; right: calc(var(--safe-r) + 10px); display: flex; gap: 10px; }
+.mg-filters .mg-coin { position: relative; top: calc(var(--safe-t) + 5px); }
+/* у листа справа закладки листов — монеты стоят левее них */
+.mg:has(.mg-sec.has-r:not([inert])) .mg-filters { right: calc(var(--safe-r) + 36px); }
+.mg-fcoin[data-c="action"] { --cost-e: var(--cost-act); } .mg-fcoin[data-c="bonus"] { --cost-e: var(--cost-bon); } .mg-fcoin[data-c="reaction"] { --cost-e: var(--cost-rea); }
+.mg-fcoin .mg-face { box-shadow: inset 0 0 0 2px var(--cost-e); transition: transform .12s ease-out; }
+.mg .mg-filters button.mg-fcoin .cost.cost { width: 14px; height: 14px; display: block !important; }
+/* общая рамка «цвет = цена хода» у кнопок здесь не нужна: обод нарисован на самой монете */
+.mg .mg-filters .mg-fcoin { border: 0 !important; }
+/* нажата: монета вдавлена (чуть меньше) и обведена своим цветом */
+.mg-fcoin[aria-pressed="true"] .mg-face { transform: scale(.92); outline: 2.5px solid var(--cost-e); outline-offset: 2px; }
+/* подсветка: тратит выбранное — ярко с рамкой своего цвета, остальное уходит в тень */
+.mg :is(.mg-chip, .mg-act, .mg-sp, .mg-bk, .mg-ft, .mg-item-one) { transition: opacity .18s ease, filter .18s ease; }
+.mg[data-hl] :is(.mg-chip, .mg-act, .mg-sp, .mg-bk, .mg-ft, .mg-item-one) { opacity: .3; filter: saturate(.35); }
+.mg[data-hl="action"] :is(.mg-chip, .mg-act, .mg-sp, .mg-item-one):has(.cost-action),
+.mg[data-hl="bonus"] :is(.mg-chip, .mg-act, .mg-sp, .mg-item-one):has(.cost-bonus),
+.mg[data-hl="reaction"] :is(.mg-chip, .mg-act, .mg-sp, .mg-item-one):has(.cost-reaction) { opacity: 1; filter: none; box-shadow: 0 0 0 1px var(--cost-e); }
+@media (prefers-reduced-motion: reduce) { .mg-coin-in.flip-to-back, .mg-coin-in.flip-to-front { animation: none; } .mg-fcoin .mg-face { transition: none; } }
+.mg-ph { padding-left: 46px; padding-right: 134px; min-height: 30px; align-items: center; }
+.mg-ph.is-next { padding-left: 0; padding-right: 0; }
 .mg-lays { display: flex; flex-direction: column; gap: 8px; }
 .mg-lay {
   appearance: none; display: grid; gap: 3px; padding: 10px 12px; border: var(--frame); border-radius: var(--r-card);
