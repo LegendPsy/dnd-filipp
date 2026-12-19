@@ -1496,8 +1496,17 @@ button.mk-name {
 /* «Что сделать» (завет 9): слова отказа и под ними кнопка туда, где это решается — engine/ui/tabs/fight.js fixLine.
    Облик «Записка на полях» (выбор Алексея 2026-12-14 из трёх): золотая черта слева, внутри небольшая
    квадратная кнопка со стрелкой. Не овал и не посреди фразы. */
-.fix { display: grid; gap: 10px; padding: 10px 12px 12px 14px; border-left: 3px solid var(--c-accent); border-radius: 4px; background: rgba(243, 217, 164, .06); }
-.fix-say { display: block; font-size: 14.5px; color: var(--c-ink); }
+/* Предупреждение и записка отказа (Алексей 2026-12-19: «чтобы сразу в глаза бросалось… красное — стоп, обрати внимание»):
+   рамка, красная черта слева, красный кружок «!» в углу, слова — что сделать. Одна деталь на всё приложение:
+   .warn (parts.js warnNote) и .fix (fixLine/noLine — каждый отказ ядра). Неподвижно, без мигания. */
+.warn, .fix { position: relative; display: grid; gap: 10px; margin: 8px 0 10px; padding: 10px 12px 12px 46px; border: 1px solid var(--c-stop-line, rgba(229, 83, 75, .5)); border-left: 3px solid var(--c-stop, #e5534b); border-radius: 4px; background: var(--c-stop-bg, rgba(229, 83, 75, .1)); color: var(--c-ink); }
+.warn::before, .fix::before { content: '!'; position: absolute; left: 11px; top: 9px; width: 24px; height: 24px; border-radius: 50%; background: var(--c-stop, #e5534b); color: #fff; font: 800 16px/24px var(--f-text); text-align: center; }
+.warn { font: 500 15px/1.4 var(--f-text); }
+/* записка уже внутри предупреждения — рамка одна */
+.warn:has(.fix) { display: block; padding: 0; border: 0; background: none; }
+.warn:has(.fix)::before { content: none; }
+.fix .fix { margin: 0; }
+.fix-say { display: block; font-size: 15px; font-weight: 500; line-height: 1.4; color: var(--c-ink); }
 .fix-go.ft-chip { justify-self: start; margin: 0; border-radius: 6px; min-height: 44px; padding: 8px 12px; gap: 8px; background: rgba(243, 217, 164, .1); border: 1px solid var(--c-line-strong); box-shadow: none; text-align: left !important; }
 .fix-to { display: block; flex: none; width: 14px; height: 10px; background: currentColor; clip-path: polygon(0 40%, 62% 40%, 62% 0, 100% 50%, 62% 100%, 62% 60%, 0 60%); }
 /* «На меня наложили» плитками по смыслу (2026-12-14), как «Общие действия»: рамка — на пользу (золото) или против вас (красноватая) */

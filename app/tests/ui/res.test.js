@@ -110,18 +110,22 @@ test('монета поля открывает выбор плиток: убра
   const before = await react.count();
   assert.ok(before > 0, 'в реакции есть плитки');
   await page.locator('.ft-field[data-field="reaction"] .ft-fcoin').tap();
-  await page.locator('.drawer-layer.is-open .ft-pick-slot').first().waitFor();
-  assert.equal(await page.locator('.drawer .ft-pick-slot.is-on').count(), before, 'сверху — то, что сейчас на «Бое»');
+  await page.locator('.drawer-layer.is-open .ft-pick-it').first().waitFor();
+  // одна сетка без повторов: каждая плитка один раз, стоящие на «Бое» — с номером места
+  const keys = await page.locator('.drawer .ft-pick-it').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-key')));
+  assert.equal(new Set(keys).size, keys.length, 'варианты не повторяются');
+  assert.equal(await page.locator('.drawer .ft-pick-it.is-on').count(), before, 'с номером — то, что сейчас на «Бое»');
+  assert.equal(await page.locator('.drawer .ft-pick-it.is-on .ft-pick-no').first().innerText(), '1');
   // убрать первую плитку
-  const key = await page.locator('.drawer .ft-pick-slot.is-on').first().getAttribute('data-key');
-  await page.locator('.drawer .ft-pick-slot.is-on').first().tap();
+  const key = await page.locator('.drawer .ft-pick-it.is-on').first().getAttribute('data-key');
+  await page.locator('.drawer .ft-pick-it.is-on').first().tap();
   await page.waitForTimeout(250);
-  assert.equal(await page.locator(`.drawer .ft-pick-slot[data-key="${key}"]`).count(), 0, 'место освободилось');
+  assert.equal(await page.locator(`.drawer .ft-pick-it.is-on[data-key="${key}"]`).count(), 0, 'место освободилось');
   assert.equal(await react.count(), before - 1, 'на «Бое» плитки нет');
-  // поставить обратно из списка
+  // поставить обратно
   await page.locator(`.drawer .ft-pick-it[data-key="${key}"]`).tap();
   await page.waitForTimeout(250);
-  assert.equal(await page.locator(`.drawer .ft-pick-slot[data-key="${key}"]`).count(), 1, 'встала на свободное место');
+  assert.equal(await page.locator(`.drawer .ft-pick-it.is-on[data-key="${key}"]`).count(), 1, 'встала на свободное место');
   // «Само» — поле снова заполняется само
   await page.locator('.drawer .go', { hasText: 'Само' }).tap();
   await page.waitForTimeout(250);
@@ -211,5 +215,40 @@ test('цена в запасе знаками: «тратит 2» — две з�
   }, server.appUrl + 'engine/ui/marks.js');
   assert.deepEqual(n, { one: 1, two: 2, word: 1, charges: 3, hd: 1, none: 0, slot: 1 });
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('окно поля: мест нет — красная записка «что сделать», нажатие на плитку с номером меняет их местами', async () => {
+  const ph = PHONES[1];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  await ctx.route(/supabase\.co/, (r) => r.abort()); // тестовый герой без сервера
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + '?sample=art20');
+  await page.waitForURL(/\?h=[0-9a-f]{32}$/);
+  await waitReady(page);
+  await page.locator('.tab[data-tab="fight"]').click();
+  await page.waitForTimeout(300);
+  await page.locator('.ft-field[data-field="action"] .ft-fcoin').tap();
+  await page.locator('.drawer-layer.is-open .ft-pick-it').first().waitFor();
+  const free = page.locator('.drawer .ft-pick-it:not(.is-on)').first();
+  assert.ok(await free.count(), 'есть что поставить');
+  const want = await free.getAttribute('data-key');
+  await free.tap();
+  await page.waitForTimeout(250);
+  const warn = page.locator('.drawer .warn');
+  assert.equal(await warn.count(), 1, 'красная записка');
+  assert.match(await warn.innerText(), /Нажмите на плитку с номером/);
+  const look = await warn.evaluate((w) => ({ line: getComputedStyle(w).borderLeftColor, mark: getComputedStyle(w, '::before').content, top: w.getBoundingClientRect().top, vh: innerHeight }));
+  assert.equal(look.mark, '"!"', 'красный кружок «!»');
+  assert.ok(look.top >= 0 && look.top < look.vh, 'записка видна');
+  assert.equal(await page.locator(`.drawer .ft-pick-it.is-want[data-key="${want}"]`).count(), 1, 'выбранная плитка ждёт места');
+  const gone = await page.locator('.drawer .ft-pick-it.is-on').nth(1).getAttribute('data-key');
+  await page.locator('.drawer .ft-pick-it.is-on').nth(1).tap();
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('.drawer .warn').count(), 0, 'записка ушла');
+  assert.equal(await page.locator(`.drawer .ft-pick-it.is-on[data-key="${want}"] .ft-pick-no`).innerText(), '2', 'встала на то же место');
+  assert.equal(await page.locator(`.drawer .ft-pick-it.is-on[data-key="${gone}"]`).count(), 0, 'прежняя ушла');
+  assert.deepEqual(errors.filter((e) => !/Failed to load resource/.test(e)), [], 'сервер в проверке отключён');
   await ctx.close();
 });
