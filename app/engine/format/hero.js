@@ -102,7 +102,7 @@ export function alwaysPrepared(w, cls) {
 
 /**
  * Умение, которым герой владеет.
- * @typedef {{f:any, kind:string, id:string, cls?:string, k0:number, ch?:string}} Owned
+ * @typedef {{f:any, kind:string, id:string, cls?:string, k0:number, ch?:string, by?:string}} Owned
  *   kind/id — чьё (class, subclass, common, race, bg, option, feat); cls — класс-владелец; k0 — с какого уровня владельца;
  *   ch — каким выбором взято (для вариантов и черт)
  */
@@ -506,7 +506,7 @@ export function walkHero(hero, rules, r) {
       for (const rec of recs) {
         if (!rec?.id || rec.school !== undefined || rec.cr !== undefined) continue; // заклинание или существо — не умение
         const isFeat = rules.feats.get(rec.id) === rec;
-        owned.push({ f: rec, kind: isFeat ? 'feat' : 'option', id: rec.id, cls: isFeat ? undefined : at.cls, k0: at.k, ch: d.id });
+        owned.push({ f: rec, kind: isFeat ? 'feat' : 'option', id: rec.id, cls: isFeat ? undefined : at.cls, k0: at.k, ch: d.id, ...(at.cls ? { by: at.cls } : {}) });
         for (const c of rec.choose || []) {
           const n = dueCount(c, at.k, at.k, true, at.cls);
           if (n > 0) queue.push({ id: c.id, n, from: c.from, cls: at.cls, k: at.k });
