@@ -676,6 +676,14 @@ export function createTray3d(canvas, opts = {}) {
       held = null;
     }
     for (const d of dice) {
+      // кубик, который рука ещё несёт к строке итога (быстрое «Попал» сразу после броска), уходит вместе со всеми:
+      // иначе он доезжал бы и оставался лежать в лотке рядом с новой горстью
+      if (d.state === 'move' && d.mv) {
+        const m = d.mv;
+        d.mv = null;
+        d.state = 'rest';
+        m.done();
+      }
       if (d.state !== 'rest') continue;
       d.state = 'out';
       const ax = norm([rand() - 0.5, 1, rand() * 0.4]);

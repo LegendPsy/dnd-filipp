@@ -1,10 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'cf2b5fe22d5f';
+const VERSION = 'f4d5690b8fab';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
- "engine/body/dice/box3d.js": "09b52b56a580b35b",
+ "engine/body/dice/box3d.js": "491e7662ff74867b",
  "engine/body/dice/carry.js": "d14a12ecc1db4911",
  "engine/body/dice/draw.js": "0a48459d0d486a6a",
  "engine/body/dice/index.js": "ea8251c55a9f8d33",
@@ -92,13 +92,14 @@ const FILES = {
  "engine/format/messages.js": "887f6ea72b376721",
  "engine/format/types.js": "221b1ac63db59bc6",
  "engine/fx/status.js": "d1bc484510647f0e",
- "engine/shell/boot.js": "2c93c2760839ac9b",
+ "engine/shell/boot.js": "56668fdf28b38192",
+ "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "5dd7b8375f52a5bf",
+ "engine/shell/loadmap.js": "287608780243c867",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "7aafd54a0f3b2bbd",
+ "engine/shell/version.js": "7784a789a073a316",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -116,7 +117,7 @@ const FILES = {
  "engine/ui/form.js": "5edbff353174cf87",
  "engine/ui/grow.js": "6413911291d6be33",
  "engine/ui/history.js": "142a8ed3f7e358e2",
- "engine/ui/home.js": "280e5b1aa368fece",
+ "engine/ui/home.js": "2dd16b03ea500144",
  "engine/ui/icons.js": "172d956031113888",
  "engine/ui/insp.js": "878a122c28ec1439",
  "engine/ui/magic-tabs.js": "393fa0b4423b67a9",
@@ -140,8 +141,8 @@ const FILES = {
  "engine/ui/roll-explain.js": "bd2337777afbaf55",
  "engine/ui/roll-meaning.js": "c61ea262e04a3b93",
  "engine/ui/samples.js": "3a5d96087fff2736",
- "engine/ui/sheet.css": "2158989c6ac544ad",
- "engine/ui/sheet.js": "3c2977badb206041",
+ "engine/ui/sheet.css": "22b07d3046766ef6",
+ "engine/ui/sheet.js": "c2bdced5a0e343af",
  "engine/ui/side.js": "27709e5cb424f3d1",
  "engine/ui/skin.js": "a50c4e3f539fb1c4",
  "engine/ui/surge.js": "a62a1307beb99c3e",
@@ -152,18 +153,18 @@ const FILES = {
  "engine/ui/tabs/character.js": "8495d45b531539ac",
  "engine/ui/tabs/charges.js": "8761e5f5484d10a7",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
- "engine/ui/tabs/fight.js": "4621565b04411231",
+ "engine/ui/tabs/fight.js": "4464ac37f0274694",
  "engine/ui/tabs/gear.js": "1f48d9b8d654ab7d",
  "engine/ui/tabs/help.js": "b8102eff01d1e507",
  "engine/ui/tabs/parts.js": "408c5032c808b113",
  "engine/ui/tabs/summon.js": "22cb06085fa03db3",
  "engine/ui/tabs/talk.js": "b5aa700f808cac6c",
- "engine/ui/tabs/top.js": "a4172fc75c0d914e",
+ "engine/ui/tabs/top.js": "e4896660d8d58216",
  "engine/ui/tips.js": "38f4ab87bb32f6b9",
- "engine/ui/tray-boost.js": "602a36f12f5de84f",
- "engine/ui/tray.js": "d6d916f64a3a0060",
+ "engine/ui/tray-boost.js": "7faf1b6283ef5095",
+ "engine/ui/tray.js": "2fd24f0f642a6810",
  "engine/ui/who-edit.js": "c4c0109fb5e0913b",
- "engine/ui/windows.css": "a2c09e04e3020065",
+ "engine/ui/windows.css": "49561b275b94cb23",
  "engine/ui/words.js": "021f69a23893f9af",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -843,7 +844,25 @@ sw.addEventListener('activate', (event) => {
 sw.addEventListener('message', (event) => {
   if (event.data === 'activate') sw.skipWaiting();
   if (event.data === 'version' && event.source) event.source.postMessage({ version: VERSION });
+  // какая версия на сервере (строка «Обновить» на главной, engine/shell/fresh.js); спрашивает воркер,
+  // чтобы без интернета страница не сыпала ошибками в журнал
+  if (event.data === 'server-version' && event.source) {
+    const to = event.source;
+    event.waitUntil(serverVersion().then((v) => to.postMessage({ serverVersion: v })));
+  }
 });
+
+/** Версия sw.js на сервере и когда его выложили. */
+async function serverVersion() {
+  try {
+    const res = await fetch(SCOPE + 'sw.js?fresh=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return null;
+    const m = /const VERSION = '([0-9a-f]+)'/.exec(await res.text());
+    return m ? { version: m[1], at: res.headers.get('last-modified') } : null;
+  } catch {
+    return null;
+  }
+}
 
 sw.addEventListener('fetch', (event) => {
   const req = event.request;

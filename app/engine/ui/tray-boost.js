@@ -13,12 +13,12 @@ import { resPipsEl } from './res.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
-import { AFTER_ROLL } from '../core/offers.js';
+import { AFTER_ROLL, offers } from '../core/offers.js';
 import { actText } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el, btn } from './tabs/parts.js';
 import { plural } from './words.js';
-import { RECHARGE_NAMES } from '../format/dict.js';
+import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollActs } from './side.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
@@ -38,9 +38,12 @@ export function rollQuery(cmd, sheet) {
   if (k === 'check') return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab };
   if (k === 'save') return { kind: 'save', ab: cmd.ab };
   if (k === 'attack') {
-    // только бросок попадания (урон, промах и лучи идут своим путём)
-    if ((cmd.mode && cmd.mode !== 'hit') || cmd.ray || cmd.rays) return null;
+    // лучи идут своим путём
+    if (cmd.ray || cmd.rays) return null;
     const a = sheet?.attacks?.find((/** @type {any} */ x) => x.uid === cmd.with) || sheet?.attacks?.find((/** @type {any} */ x) => x.with === cmd.with);
+    // урон после «Попал» (Алексей 2026-12-19): готовится в том же лотке — что кидается и почему, что можно добавить
+    if (cmd.mode === 'dmg' || cmd.mode === 'crit') return { kind: 'dmg', attack: a };
+    if (cmd.mode && cmd.mode !== 'hit') return null;
     return { kind: 'attack', attack: a };
   }
   return { kind: k };
@@ -84,6 +87,7 @@ export function boostModel(rules, spec) {
   const sh0 = derive(spec.base.hero, rules);
   const q0 = rollQuery(spec.cmd, sh0);
   if (!q0) return null;
+  if (q0.kind === 'dmg') return dmgModel(rules, spec, q0, sh0);
   // условия, на которые игрок уже ответил «Да» (бросок идёт с ними)
   const yes = yesOf(spec.on, spec.cmd);
   const q = yes.length ? { ...q0, yes } : q0;
@@ -225,6 +229,80 @@ export function boostModel(rules, spec) {
   return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(after)], afterInfo: info2, rules, sheet: sh };
 }
 
+/** Кости строкой: «2к6 + 3». @param {any} e событие броска */
+const diceLine = (e) => {
+  /** @type {Map<number, number>} */
+  const by = new Map();
+  for (const d of e.dice || []) by.set(d.d ?? d.f ?? d, (by.get(d.d ?? d.f ?? d) || 0) + 1);
+  const parts = [...by].map(([f, n]) => `${n}к${f}`);
+  if (e.mod) parts.push(String(Math.abs(e.mod)));
+  return parts.join(e.mod < 0 && parts.length > 1 ? ' − ' : ' + ') || '0';
+};
+
+/**
+ * Урон после попадания в лотке (Алексей 2026-12-19: «после того, как я нажимаю, что попал, тут же в этом же лотке всё
+ * подготавливается под бросок урона: что кидается, почему, могу ли я что-то использовать»). Что кидается — из пробы ядра
+ * (та же команда урона), что можно добавить — ответ offers на my-hit (кары, Скрытая атака, приёмы), каждое примеряется:
+ * цена — то, что реально спишет «Применить». Применить = бросок урона заново с добавкой (patch.add, sheet.js redoRoll).
+ * @param {any} rules @param {any} spec @param {any} q @param {any} sh0
+ */
+function dmgModel(rules, spec, q, sh0) {
+  const hero = spec.base.hero;
+  const cmd0 = spec.cmd;
+  const onKeys = new Set(spec.on.map((/** @type {any} */ x) => x.key));
+  const adds0 = [...(cmd0.add || []), ...spec.on.flatMap((/** @type {any} */ x) => x.patch?.add || [])];
+  const cur = { ...cmd0, ...Object.assign({}, ...spec.on.map((/** @type {any} */ x) => x.patch || {})), ...(adds0.length ? { add: adds0 } : {}) };
+  const r0 = play(spec.base, cur, rules, {});
+  const crit = cmd0.mode === 'crit';
+  const o = offers(hero, { t: 'my-hit', with: cmd0.with, crit, ...(cmd0.foe ? { foe: cmd0.foe } : {}) }, rules);
+  const wName = q.attack?.n || q.attack?.name || '';
+  /** @type {string[]} что кидается: строка на бросок */
+  const lines = [];
+  if (!r0.no) {
+    for (const e of (r0.events || []).filter((/** @type {any} */ x) => x.t === 'roll')) {
+      const kind = (e.tags || []).map((/** @type {string} */ t) => dmgW(t)).filter(Boolean).join(', ');
+      lines.push(`${diceLine(e)}${kind ? ' ' + kind : ''}`);
+    }
+  }
+  /** @type {string[]} почему так: что уже в броске само */
+  const why = [];
+  if (crit) why.push('крит: кости урона удвоены');
+  for (const x of o.list) if (x.auto && x.can) why.push(x.n);
+  for (const p of o.plus || []) why.push(`${p.n} +${p.v}`);
+  if (cur.power) why.push('−5 к атаке, +10 к урону');
+  /** @type {BoostItem[]} */
+  const items = [];
+  /** @type {{n: string, no: string}[]} нельзя сейчас — с причиной */
+  const nope = [];
+  const sh1 = r0.no ? sh0 : derive(r0.journal.hero, rules);
+  const done = new Set(adds0.map((/** @type {any} */ c) => JSON.stringify(c)));
+  for (const x of o.list) {
+    if (x.auto || onKeys.has('add:' + x.id) || done.has(JSON.stringify(x.cmd))) continue;
+    if (!x.can) { if (x.no?.n) nope.push({ n: x.n, no: x.no.n }); continue; }
+    const r1 = play(spec.base, { ...cur, add: [...adds0, x.cmd] }, rules, {});
+    if (r1.no) { nope.push({ n: x.n, no: r1.no.n }); continue; }
+    const def = rules.acts?.get?.(x.cmd?.act)?.a || rules.spells?.get?.(x.cmd?.act) || {};
+    const t = actText({ id: x.cmd?.act || x.id });
+    const what = [x.dmg?.length ? x.dmg.map((/** @type {any} */ d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
+    items.push({
+      key: 'add:' + x.id,
+      n: x.n,
+      what: what || 'добавка к урону',
+      cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, x.cmd?.act || x.id),
+      text: [x.note ? `Когда можно: ${x.note}.` : '', x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
+      patch: { add: [x.cmd] },
+    });
+  }
+  // Дикий атакующий: раз в ход кости урона оружия дважды, берётся лучшее
+  if (q.attack?.savage && !cur.savage && !onKeys.has('savage')) {
+    items.push({ key: 'savage', n: 'Дикий атакующий', what: 'кости оружия дважды, лучшее', text: 'Перебросить кости урона оружия и взять лучший результат. Раз в ход.', patch: { savage: true } });
+  }
+  return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: [], afterInfo: [], rules, sheet: sh0, lines, why, nope, wName, crit };
+}
+
+/** Вид урона словом (словарь), «колющий». @param {string} t */
+const dmgW = (t) => (/** @type {any} */ (DAMAGE)[t] || '').toLowerCase();
+
 const ECON = /** @type {Record<string, string>} */ ({ action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' });
 
 /**
@@ -323,6 +401,9 @@ export function drawBoost(zone, m, act) {
     zone.append(el('p', 'tb-calm', 'На этот бросок ничего не влияет'));
     return;
   }
+  const out = el('p', 'tb-no');
+  out.setAttribute('aria-live', 'polite');
+  if ((/** @type {any} */ (m)).kind === 'dmg') { drawDmg(); return; }
   // режим от мастера: хуже — обычно — лучше
   const mode = el('div', 'tb-mode');
   mode.setAttribute('role', 'radiogroup');
@@ -389,12 +470,40 @@ export function drawBoost(zone, m, act) {
     }
     zone.append(box);
   }
-  const out = el('p', 'tb-no');
-  out.setAttribute('aria-live', 'polite');
   zone.append(out);
 
   /** @param {string} t */
   function say(t) { out.textContent = t; }
+
+  /** Урон после попадания: что кидается и почему, что можно добавить (применённое сверху), чего нельзя и почему. */
+  function drawDmg() {
+    const dm = /** @type {any} */ (m);
+    const head = el('div', 'tb-dmg');
+    head.append(el('p', 'tb-mode-l', dm.crit ? 'Бросок урона крита' : 'Бросок урона'));
+    const what = el('p', 'tb-dmg-what');
+    what.append(el('b', '', dm.lines.join(' + ') || '—'));
+    if (dm.wName) what.append(el('span', '', ` · ${dm.wName}`));
+    head.append(what);
+    if (dm.why.length) head.append(el('p', 'tb-note', 'Уже в броске: ' + dm.why.join(', ')));
+    zone.append(head);
+    const list = el('div', 'tb-list');
+    for (const it of dm.on) if (!it.hide) list.append(card(it, true));
+    for (const it of dm.items) list.append(card(it, false));
+    if (list.children.length) {
+      zone.append(el('p', 'tb-mode-l', 'Можно добавить к урону'), list);
+    } else zone.append(el('p', 'tb-calm', 'Добавить к этому урону сейчас нечего'));
+    if (dm.nope.length) {
+      const box = el('div', 'tb-after');
+      box.append(el('p', 'tb-after-h', 'Сейчас нельзя'));
+      for (const x of dm.nope) {
+        const row = el('div', 'tb-after-r');
+        row.append(el('span', 'tb-after-n', x.n), el('span', 'tb-item-c', x.no));
+        box.append(row);
+      }
+      zone.append(box);
+    }
+    zone.append(out);
+  }
 
   /** Вопрос лотка: «Против: заклинания?» — Да / Нет. @param {BoostItem} it @param {boolean} on ответили «Да» */
   function askRow(it, on) {
