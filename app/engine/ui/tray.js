@@ -212,6 +212,8 @@ export function mountTray(app, opts = {}) {
         font: cs.font, color: cs.color, lineHeight: cs.lineHeight, textAlign: cs.textAlign,
       });
       app.append(fly);
+      // для проверок: сколько раз число переехало в шторку (летит 0,4 с — проверка не обязана поймать его в полёте)
+      /** @type {any} */ (globalThis).APP_TRAY_FLOWN = (/** @type {any} */ (globalThis).APP_TRAY_FLOWN || 0) + 1;
       // старт: там, где число лежало на дне лотка, и того же размера
       const k = a.height / b.height || 1;
       const dx = a.left + a.width / 2 - (b.left + b.width / 2);
