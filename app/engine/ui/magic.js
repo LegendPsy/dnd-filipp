@@ -117,12 +117,9 @@ export function magicOf(ctx) {
     const kin = [...pools.values()].find((p) => p.src && p.src === a.src?.id);
     if (pay) pools.get(pay.res)?.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
     else if (kin) kin.acts.push({ a, price: null });
-    else {
-      // умение того же класса со своим счётчиком — в тот же блок, со своими камешками (Алексей 2026-12-13: Поток хаоса рядом с умениями чародея)
-      const mate = a.src?.cls && [...pools.values()].find((p) => p.cls === a.src.cls);
-      if (mate) mate.acts.push({ a, price: null, own: true });
-      else solo.push(a);
-    }
+    // остальные умения — отдельно, под именем своего класса (Алексей 2026-12-19): в карточке запаса только то,
+    // что этот запас тратит, иначе «Заряды сияющего оружия» собирали все умения изобретателя
+    else solo.push(a);
   }
   // заклинания: одно заклинание — одна плитка (у расы и класса может совпасть)
   /** @type {Map<string, {rec: any, sp: any, srcs: any[]}>} */
@@ -146,8 +143,6 @@ export function magicOf(ctx) {
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
   const feats = (s.feats || []).filter((/** @type {any} */ f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
-  // свои счётчики — в конце блока, после умений, которые тратят запас
-  for (const p of pools.values()) p.acts.sort((x, y) => Number(!!x.own) - Number(!!y.own));
   const out = {
     pools: [...pools.values()], solo, items: [...items.values()], book, feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
@@ -188,7 +183,20 @@ function byKind(ctx, m) {
   }
   const actGroups = [];
   for (const p of m.pools) actGroups.push({ grid: 'mg-one', tiles: [poolCard(ctx, p)] });
-  if (m.solo.length) actGroups.push({ grid: 'mg-two mg-acts2', tiles: m.solo.map((a) => actRow(ctx, a)) });
+  // умения без общего запаса: по классам, у каждого класса шапка с его именем; умения расы и черт — без шапки, в конце
+  const byCls = new Map();
+  for (const a of m.solo) {
+    const k = a.src?.cls || '';
+    if (!byCls.has(k)) byCls.set(k, []);
+    byCls.get(k).push(a);
+  }
+  const clsKeys = [...byCls.keys()].sort((x, y) => Number(!x) - Number(!y));
+  const named = clsKeys.filter(Boolean).length;
+  for (const k of clsKeys) {
+    const n = k ? ctx.rules.classes.get(k)?.n || '' : '';
+    const head = n && (named > 1 || m.pools.length) ? () => { const h = el('div', 'mg-ch'); h.append(el('span', '', n)); return h; } : undefined;
+    actGroups.push({ head, grid: 'mg-two mg-acts2', tiles: byCls.get(k).map((/** @type {any} */ a) => actRow(ctx, a)) });
+  }
   if (actGroups.length) out.push({ key: 'acts', title: 'Умения', tab: 'Умения', kind: 'acts', groups: actGroups });
   if (m.spells.length) out.push({ key: 'spells', title: 'Заклинания', tab: 'Заклинания', kind: 'spells', groups: circleGroups(ctx, m, m.spells) });
   if (m.book.length) out.push(bookSection(ctx, m));
@@ -247,7 +255,7 @@ function poolCard(ctx, p) {
   card.append(h);
   if (p.acts.length) {
     const list = el('div', 'mg-pool-acts');
-    for (const { a, price, own, per } of /** @type {any[]} */ (p.acts)) {
+    for (const { a, price, per } of /** @type {any[]} */ (p.acts)) {
       const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }));
       b.dataset.act = a.id;
       const auto = isAuto(ctx, a);
@@ -259,8 +267,6 @@ function poolCard(ctx, p) {
       // цена знаками самого запаса, а не цифрой (Алексей 2026-12-14)
       const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined, p.id, ctx.sheet.res?.[p.id]?.src) : null;
       if (cp) b.append(cp);
-      const r = own ? ctx.sheet.res?.[a.res || a.id] : null;
-      if (r) { b.classList.add('is-own'); b.append(pips(r.left, r.max, 'pip-stone ' + resLook(a.res || a.id, r.src))); }
       list.append(b);
     }
     card.append(list);
