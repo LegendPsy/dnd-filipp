@@ -4,7 +4,7 @@ import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
-import { PACT_RES, attunedCount } from './derive.js';
+import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { breakConc, concAfterRoll, condOff, damage, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
@@ -346,8 +346,9 @@ export const HOOK_RUN = {
         check(c, a, opts) {
             if (!c.sheet().cond.includes('grappled'))
                 c.no('none', 'Герой не схвачен: вырываться не из чего');
-            if (opts.skill !== 'athletics' && opts.skill !== 'acrobatics')
-                c.no('need', 'Чем вырываться?', { need: { field: 'skill', n: 'Навык', from: ['athletics', 'acrobatics'] } });
+            const skills = c.rules.play.grapple.skills;
+            if (!skills.includes(opts.skill))
+                c.no('need', 'Чем вырываться?', { need: { field: 'skill', n: 'Навык', from: [...skills] } });
             if (opts.vs !== undefined && !Number.isInteger(opts.vs))
                 c.no('bad', 'Итог схватившего — целое число');
         },
@@ -2111,8 +2112,8 @@ function multiCount(c, form) {
 export function inspAdv(c) {
     var _b, _c;
     const st = c.st;
-    if ((_c = (_b = c.h.house) === null || _b === void 0 ? void 0 : _b.rules) === null || _c === void 0 ? void 0 : _c.insp_any)
-        c.no('insp-reroll', 'У мастера вдохновение — переброс: бросьте, потом перебросьте любой кубик', { go: 'reroll' });
+    if (inspReroll(c.h, c.rules))
+        c.no('insp-reroll', ((_c = (_b = c.h.house) === null || _b === void 0 ? void 0 : _b.rules) === null || _c === void 0 ? void 0 : _c.insp_any) ? 'У мастера вдохновение — переброс: бросьте, потом перебросьте любой кубик' : 'Вдохновение — переброс: бросьте, потом перебросьте любой кубик', { go: 'reroll' });
     if (!(st.insp > 0))
         c.no('no-insp', 'Вдохновения нет. Его даёт мастер');
     st.insp--;

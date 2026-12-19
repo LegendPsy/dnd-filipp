@@ -29,7 +29,7 @@ import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { evaluate } from '../../format/formula.js';
-import { tierOf } from '../../core/derive.js';
+import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -2509,9 +2509,9 @@ function hitStep(ctx, flow, a, base) {
         }));
     const out = el('div', 'ft-note');
     const go = btn('go', () => {
-        var _a, _b, _c;
+        var _a;
         const foe = pickedFoe(ctx);
-        const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) ? { insp: true } : {};
+        const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? { insp: true } : {};
         const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}), ...insp };
         const r = ctx.play(cmd, (r2) => {
             var _a, _b;
@@ -2529,7 +2529,7 @@ function hitStep(ctx, flow, a, base) {
         if (insp.insp)
             ctx.ui.insp = false;
         ctx.redraw();
-        const roll = logOf(ctx, (_c = r.out.attack) === null || _c === void 0 ? void 0 : _c.roll);
+        const roll = logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll);
         hitResult(ctx, flow, a, base, roll);
         if (r.out.sentinel)
             flow.insertBefore(el('p', 'ft-note', 'Страж: если попали, скорость цели 0 до конца этого хода.'), flow.children[1] || null);

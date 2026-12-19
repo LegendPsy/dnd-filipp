@@ -34,6 +34,15 @@ export const PACT_RES = 'pact-slots';
 
 export const tierOf = (lvl) => D.CANTRIP_TIERS.filter((t) => lvl >= t).length;
 
+/**
+ * Вдохновение — переброс одного любого кубика после броска: по правилу мастера (insp_any) или по набору правил
+ * (rules.play.insp 'reroll'). Иначе (2014, 'adv') — преимущество, включается до броска.
+ * @param {any} h герой @param {any} rules собранные правила @returns {boolean}
+ */
+export function inspReroll(h, rules) {
+  return !!h.house?.rules?.insp_any || rules.play.insp === 'reroll';
+}
+
 /** Средний бросок кости хитов при новом уровне (PHB): к6 → 4, к8 → 5, к10 → 6, к12 → 7. @param {number} hd */
 export const hdAvg = (hd) => hd / 2 + 1;
 
@@ -936,15 +945,17 @@ export function derive(hero, rulesIn, opt = {}) {
   const attacks = [];
   /** Лишние кости строки атаки: поле extra есть, только когда они есть. @param {any[]} list */
   const withExtra = (list) => (list.length ? { extra: list } : {});
-  // ——— бой двумя оружиями (PHB 2014, гл. 9 «Сражение двумя оружиями») ———
+  // ——— бой двумя оружиями (rules.play.offhand; 2014 — PHB гл. 9 «Сражение двумя оружиями») ———
   // Действием «Атака» бьют лёгким рукопашным оружием в одной руке, тогда бонусным действием — другим лёгким рукопашным
   // во второй руке, к урону без модификатора характеристики (кроме отрицательного). Черта «Использование двух оружий»
   // снимает требование «лёгкое» (одноручное рукопашное). Ничего в основной руке — оружие второй руки бьёт как обычное.
+  const off = rules.play.offhand;
   const twfHeavy = flag('twf.heavy');
-  /** Годится для боя двумя оружиями. @param {any} x */
-  const twfFits = (x) => {
+  /** Годится для боя двумя оружиями (main — в основной руке). @param {any} x @param {boolean} [main] */
+  const twfFits = (x, main = false) => {
     const pr = x.weapon.props || [];
-    return x.weapon.range === 'melee' && !pr.includes('two-handed') && (pr.includes('light') || twfHeavy);
+    const needLight = main ? off.mainLight : off.light;
+    return (!off.melee || x.weapon.range === 'melee') && !pr.includes('two-handed') && (!needLight || pr.includes('light') || twfHeavy);
   };
   // рука вещи: где держат, а брошенное (away) — откуда бросили: урон второй руки без модификатора и после броска
   const eqOf = (/** @type {any} */ x) => x.it.eq ?? (x.it.away && x.it.away !== 'bag' ? x.it.away : undefined);
@@ -953,12 +964,12 @@ export function derive(hero, rulesIn, opt = {}) {
   /** Почему оружие второй руки не бьёт бонусным действием (что сделать); '' — бьёт. @param {any} x */
   const twfWhy = (x) => {
     const nm = (/** @type {any} */ y) => y.rec?.n ?? y.base?.n ?? y.it.name ?? 'оружие';
-    if (x.weapon.range !== 'melee') return 'Второй удар бонусным действием бывает только оружием ближнего боя. Сейчас этим оружием бьют действием «Атака».';
+    if (off.melee && x.weapon.range !== 'melee') return 'Второй удар бонусным действием бывает только оружием ближнего боя. Сейчас этим оружием бьют действием «Атака».';
     if (!twfFits(x)) return `Для второго удара бонусным действием во второй руке нужно лёгкое оружие: кинжал, короткий меч, ручной топор. «${nm(x)}» бьёт действием «Атака». Не лёгкое можно с чертой «Использование двух оружий».`;
-    if (!mainHeld.some(twfFits)) {
+    if (!mainHeld.some((/** @type {any} */ m) => twfFits(m, true))) {
       const m = mainHeld[0];
       if (m.it.eq === 'both') return `«${nm(m)}» держат двумя руками: второго удара нет. Возьмите его одной рукой на «Экипировке».`;
-      return m.weapon.range !== 'melee' ? `Второй удар бонусным действием бывает после атаки рукопашным оружием, а «${nm(m)}» дальнобойное. Сейчас оружием второй руки бьют действием «Атака».`
+      return off.melee && m.weapon.range !== 'melee' ? `Второй удар бонусным действием бывает после атаки рукопашным оружием, а «${nm(m)}» дальнобойное. Сейчас оружием второй руки бьют действием «Атака».`
         : `Для второго удара бонусным действием и в основной руке нужно лёгкое оружие: кинжал, короткий меч, ручной топор. Не лёгкое можно с чертой «Использование двух оружий». Сейчас оружием второй руки бьют действием «Атака».`;
     }
     return '';
@@ -1015,7 +1026,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (minDie && die.dice.length === 1 && die.dice[0].d < minDie) die = { dice: [{ n: die.dice[0].n, d: minDie }], k: die.k };
     // кость Боевых искусств вместо обычной, если она больше
     if (monkArts && martialDie && die.dice.length === 1 && die.dice[0].n === 1 && die.dice[0].d < martialDie) die = { dice: [{ n: 1, d: martialDie }], k: die.k };
-    const offNoMod = hand === 'off' && !flag('dmg.offhand.mod');
+    const offNoMod = hand === 'off' && !off.dmgMod && !flag('dmg.offhand.mod');
     const abDmg = offNoMod ? Math.min(0, abv) : abv;
     // ——— бросок этим оружием (PHB 2014, гл. 5 «Оружие»: «Метательное», «Импровизированное оружие») ———
     // метательное рукопашное: дальнобойная атака той же характеристикой, что вблизи (ручной топор — Сила, кинжал —
@@ -1065,7 +1076,7 @@ export function derive(hero, rulesIn, opt = {}) {
       ...(xeq !== 'main' && xeq !== 'both' && twfFits(x) ? { twfOff: true } : {}),
       ...(thr ? { throw: thr } : {}),
       // основная рука: атакой им действием «Атака» открывается второй удар; вторая рука: почему не бонусным действием
-      ...(xeq === 'main' && twfFits(x) ? { twfMain: true } : {}),
+      ...(xeq === 'main' && twfFits(x, true) ? { twfMain: true } : {}),
       ...(offWhy ? { twfNo: offWhy } : {}),
       ...(offNoMod ? { offNoMod: true } : {}),
       reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
@@ -1295,6 +1306,8 @@ export function derive(hero, rulesIn, opt = {}) {
     no,
     conc: st.conc ?? null,
     insp: st.insp ?? 0,
+    // вдохновение — переброс после броска (правило мастера или набор правил), иначе преимущество до броска
+    inspReroll: inspReroll(hero, rules),
     death: st.death ?? { ok: 0, fail: 0 },
     spellcasting,
     // книга заклинаний по классам (волшебник): что записано; готовится из неё, ритуалы — прямо из неё

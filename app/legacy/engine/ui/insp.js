@@ -2,6 +2,7 @@
 // Исходник: engine/ui/insp.js
 import { SKILLS, ABILITY_NAMES } from '../format/dict.js';
 import { el, btn, say } from './tabs/parts.js';
+import { inspReroll } from '../core/derive.js';
 const KIND = {
     check: 'Проверка', save: 'Спасбросок', skill: 'Проверка', attack: 'Атака', dmg: 'Урон', heal: 'Лечение', init: 'Инициатива',
     conc: 'Концентрация', death: 'Спасбросок от смерти', thp: 'Временные хиты', charges: 'Заряды',
@@ -21,16 +22,17 @@ function diceLine(e) {
     return `${on.join(' + ')}${off.length ? `, не в счёт ${off.join(', ')}` : ''} → ${e.total}`;
 }
 export function inspSheet(ctx, note) {
-    var _a, _b, _c;
+    var _a;
     const n = ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.insp) || 0;
-    const any = !!((_c = (_b = ctx.hero.house) === null || _b === void 0 ? void 0 : _b.rules) === null || _c === void 0 ? void 0 : _c.insp_any);
+    const any = inspReroll(ctx.hero, ctx.rules);
     ctx.drawer.show({
         title: 'Вдохновение', sub: n ? 'есть' : 'нет',
         body: (box) => {
+            var _a, _b;
             if (note)
                 box.append(el('p', 'gr-note', note));
             say(box, any
-                ? 'Даёт мастер за хорошую игру. По правилу вашего мастера: после любого броска можно перебросить один его кубик. Новое выпавшее берётся, даже если хуже.'
+                ? `Даёт мастер за хорошую игру. ${((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) ? 'По правилу вашего мастера: после' : 'После'} любого броска можно перебросить один его кубик. Новое выпавшее берётся, даже если хуже.`
                 : 'Даёт мастер за хорошую игру. Можно бросить с преимуществом одну атаку, проверку или спасбросок: включите «С вдохновением» здесь, потом бросайте.');
             const out = el('p', 'gr-todo');
             if (!n) {

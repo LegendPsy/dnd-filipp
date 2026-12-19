@@ -34,7 +34,7 @@ import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { evaluate } from '../../format/formula.js';
-import { tierOf } from '../../core/derive.js';
+import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 
@@ -2536,7 +2536,7 @@ function hitStep(ctx, flow, a, base) {
   const go = btn('go', () => {
     const foe = pickedFoe(ctx);
     // вдохновение по книге (включено на «Персонаже»): преимущество на этот бросок, вдохновение уходит
-    const insp = ctx.ui.insp && !ctx.hero.house?.rules?.insp_any ? { insp: true } : {};
+    const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? { insp: true } : {};
     const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}), ...insp };
     // в лотке к атаке применили умение до броска — бросок прошёл заново: итог попадания новый
     const r = ctx.play(cmd, (r2) => {

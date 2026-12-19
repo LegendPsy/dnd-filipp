@@ -583,12 +583,13 @@ export function stand(c) {
 }
 function exhTo(c, to) {
     const st = c.st;
-    const n = Math.max(0, Math.min(6, to));
+    const ex = c.rules.play.exhaustion;
+    const n = Math.max(0, Math.min(ex.max, to));
     const before = new Set(c.sheet().cond);
     st.exh = n;
     c.emit('exh', { n });
     c.dirty();
-    if (n >= 6)
+    if (n >= ex.death)
         die(c, 'exhaustion');
     else
         condAfter(c, before);

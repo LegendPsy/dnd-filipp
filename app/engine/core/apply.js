@@ -16,6 +16,7 @@ import { makeRules } from '../format/check.js';
 import { rollDie } from './dice.js';
 import { Ctx, Refuse, d20Total } from './ctx.js';
 import { goFor } from './go.js';
+import { inspReroll } from './derive.js';
 import * as life from './life.js';
 import * as spend from './spend.js';
 import * as time from './time.js';
@@ -104,7 +105,7 @@ function rollFree(c, cmd) {
 
 /**
  * reroll {roll, die?, via}: перебросить кубик из журнала бросков.
- * via 'insp' — вдохновение по правилу мастера (insp_any): один любой кубик любого броска;
+ * via 'insp' — вдохновение-переброс (правило мастера insp_any или набор правил, act.inspReroll): один любой кубик любого броска;
  * via <id умения> — умение с переброском (Упорный, Волшебное указание): цена умения, кубик к20.
  * Новое значение берётся всегда, даже если хуже. Бросок с последствием (концентрация, спасбросок от смерти)
  * перебрасывается только сразу после него — последствие пересчитывается.
@@ -127,7 +128,7 @@ function reroll(c, cmd) {
   if (e.kind === 'hd') c.no('hd', 'Кости хитов отдыха не перебрасываются');
   if (cmd.via === 'insp') {
     const st = c.st;
-    if (!c.h.house?.rules?.insp_any) c.no('book', 'По книге вдохновение даёт преимущество: включите его перед броском');
+    if (!inspReroll(c.h, c.rules)) c.no('book', 'По книге вдохновение даёт преимущество: включите его перед броском');
     if (!(st.insp > 0)) c.no('no-insp', 'Вдохновения нет. Его даёт мастер');
     st.insp--;
     c.emit('insp', { n: st.insp });
