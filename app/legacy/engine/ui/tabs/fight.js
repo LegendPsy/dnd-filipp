@@ -2546,7 +2546,7 @@ function toggleCard(title, note, on, set) {
     card.append(el('i', 'ft-tick'), t);
     return card;
 }
-function hitResult(ctx, flow, a, base, roll) {
+function hitResult(ctx, flow, a, base, roll, afterMiss) {
     var _a, _b, _c;
     flow.replaceChildren();
     const res = el('div', 'ft-roll');
@@ -2584,7 +2584,7 @@ function hitResult(ctx, flow, a, base, roll) {
     const miss = btn('go go-2', () => {
         var _a;
         const foe = pickedFoe(ctx);
-        const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(foe ? { foe } : {}) }, ctx.rules);
+        const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(roll ? { roll: roll.id } : {}), ...(foe ? { foe } : {}) }, ctx.rules);
         const auto = missOffers.list.filter((x) => x.auto);
         let note = 'Мимо.';
         if (auto.length) {
@@ -2594,6 +2594,29 @@ function hitResult(ctx, flow, a, base, roll) {
                 note = `Мимо, но ${auto.map((x) => x.n).join(', ')}: урон ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
         }
         flow.replaceChildren(el('p', 'ft-note', note));
+        const again = roll && !afterMiss ? missOffers.list.filter((x) => { var _a, _b; return !x.auto && x.can && ((_b = (_a = ctx.rules.acts.get(x.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook) === 'reroll-fail'; }) : [];
+        if (again.length) {
+            flow.append(el('p', 'ft-note', 'После промаха можно'));
+            for (const o of again) {
+                const b = btn('ft-offer ft-add-o', () => {
+                    const r = ctx.play({ t: 'reroll', roll: roll.id, via: o.id });
+                    if (r.no) {
+                        const no = el('div', 'ft-note');
+                        b.after(no);
+                        noLine(ctx, no, r.no, () => no.remove());
+                        return;
+                    }
+                    ctx.redraw();
+                    hitResult(ctx, flow, a, base, logOf(ctx, roll.id), true);
+                    flow.prepend(el('p', 'ft-note', `${o.n}: к20 брошен заново, берётся новый бросок.`));
+                });
+                b.dataset.again = o.id;
+                const t = el('span', 'ft-offer-t');
+                t.append(el('b', '', `${o.n}: перебросить к20`), el('span', '', o.note || ''));
+                b.append(t);
+                flow.append(b);
+            }
+        }
         if (!base.opp && !base.ready)
             twfNext(ctx, flow, a);
     });

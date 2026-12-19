@@ -1018,6 +1018,8 @@ export function cast(c, cmd) {
     const view = sh.acts.find((/** @type {any} */ a) => a.id === id || a.id === `mm-${id}`);
     const raw = view && rules.acts.get(view.id)?.a;
     if (!raw) c.no('none', 'Такого варианта метамагии у героя нет');
+    // вариант «после броска» (Ищущее заклинание — после промаха) при накладывании не выбирают
+    if (raw.when && !/** @type {string[]} */ ([]).concat(raw.when).includes('cast')) c.no('meta-if', `«${view.src?.n ?? id}» выбирают не при накладывании: кнопка появится под броском`);
     if (raw.if && !fits(raw.if)) c.no('meta-if', `«${view.src?.n ?? id}» к этому заклинанию не подходит`);
     if (rec.atk && (raw.alter || []).some((/** @type {any} */ a) => a.k === 'dmg.reroll')) {
       c.no('meta-atk', `«${view.src?.n ?? id}» к заклинанию с броском атаки выбирают, когда бросаете урон: сначала атака, потом урон с этим вариантом`);

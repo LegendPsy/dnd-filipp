@@ -2564,8 +2564,8 @@ function toggleCard(title, note, on, set) {
   return card;
 }
 
-/** Итог броска попадания и вопрос мастеру. @param {any} roll */
-function hitResult(ctx, flow, a, base, roll) {
+/** Итог броска попадания и вопрос мастеру. @param {any} roll @param {boolean} [afterMiss] бросок уже переброшен после промаха */
+function hitResult(ctx, flow, a, base, roll, afterMiss) {
   flow.replaceChildren();
   const res = el('div', 'ft-roll');
   res.append(rollAt(el('b', 'ft-roll-v', `${roll?.total ?? '?'}`), roll?.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
@@ -2602,7 +2602,7 @@ function hitResult(ctx, flow, a, base, roll) {
   const miss = btn('go go-2', () => {
     const foe = pickedFoe(ctx);
     // промах: срабатывают заряды «при промахе» (Стрела-молния — половина), остальные ждут следующей атаки
-    const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(foe ? { foe } : {}) }, ctx.rules);
+    const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(roll ? { roll: roll.id } : {}), ...(foe ? { foe } : {}) }, ctx.rules);
     const auto = missOffers.list.filter((x) => x.auto);
     let note = 'Мимо.';
     if (auto.length) {
@@ -2611,6 +2611,25 @@ function hitResult(ctx, flow, a, base, roll) {
       if (!r.no && r.out.sum?.total) note = `Мимо, но ${auto.map((x) => x.n).join(', ')}: урон ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
     }
     flow.replaceChildren(el('p', 'ft-note', note));
+    // после промаха, пока ход не пошёл дальше: переброс атаки («Ищущее заклинание» — только атака заклинанием)
+    const again = roll && !afterMiss ? missOffers.list.filter((x) => !x.auto && x.can && ctx.rules.acts.get(x.id)?.a?.hook === 'reroll-fail') : [];
+    if (again.length) {
+      flow.append(el('p', 'ft-note', 'После промаха можно'));
+      for (const o of again) {
+        const b = btn('ft-offer ft-add-o', () => {
+          const r = ctx.play({ t: 'reroll', roll: roll.id, via: o.id });
+          if (r.no) { const no = el('div', 'ft-note'); b.after(no); noLine(ctx, no, r.no, () => no.remove()); return; }
+          ctx.redraw();
+          hitResult(ctx, flow, a, base, logOf(ctx, roll.id), true);
+          flow.prepend(el('p', 'ft-note', `${o.n}: к20 брошен заново, берётся новый бросок.`));
+        });
+        b.dataset.again = o.id;
+        const t = el('span', 'ft-offer-t');
+        t.append(el('b', '', `${o.n}: перебросить к20`), el('span', '', o.note || ''));
+        b.append(t);
+        flow.append(b);
+      }
+    }
     if (!base.opp && !base.ready) twfNext(ctx, flow, a);
   });
   miss.textContent = 'Мимо';

@@ -97,7 +97,7 @@ export const schoolOfEvocation = {
         savant('evocation', 'Знаток воплощения', 'Evocation Savant'),
         {
             id: 'sculpt-spells', n: 'Построение заклинаний', en: 'Sculpt Spells',
-            acts: [{ id: 'sculpt-spells', n: 'Построение заклинаний', cost: 'free', when: 'cast', alter: [{ k: 'protect', v: '1 + slot' }], note: 'только заклинание воплощения; выбранные не получают урона, даже где был бы половинный' }],
+            acts: [{ id: 'sculpt-spells', n: 'Построение заклинаний', cost: 'free', when: 'cast', if: 'school:evocation & has:save', alter: [{ k: 'protect', v: '1 + slot' }], note: 'только заклинание воплощения; выбранные не получают урона, даже где был бы половинный' }],
         },
         { id: 'potent-cantrip', n: 'Мощный заговор', en: 'Potent Cantrip', mods: [{ k: 'save.half.cantrip' }], note: 'успешный спасбросок от твоего заговора — половина урона, без других эффектов' },
         {
