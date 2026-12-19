@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'f0a99ed1a330';
+const VERSION = 'f387dc622296';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -94,11 +94,11 @@ const FILES = {
  "engine/fx/status.js": "d1bc484510647f0e",
  "engine/shell/boot.js": "2c93c2760839ac9b",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "409f89b2bb3c5709",
+ "engine/shell/loadmap.js": "e59b6a5d49b0f72b",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "43fe5fca8e3599c7",
+ "engine/shell/version.js": "08288d4be37ce876",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -137,7 +137,7 @@ const FILES = {
  "engine/ui/res.js": "e14e269a805f7a51",
  "engine/ui/roll-meaning.js": "c61ea262e04a3b93",
  "engine/ui/samples.js": "d308931b43f54a9a",
- "engine/ui/sheet.css": "1cee3286490b78d1",
+ "engine/ui/sheet.css": "a9bdf4abf1473cf8",
  "engine/ui/sheet.js": "3c2977badb206041",
  "engine/ui/side.js": "b6ef4d2869be4bde",
  "engine/ui/skin.js": "a50c4e3f539fb1c4",
@@ -149,7 +149,7 @@ const FILES = {
  "engine/ui/tabs/character.js": "3c15f4ba848c9458",
  "engine/ui/tabs/charges.js": "8761e5f5484d10a7",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
- "engine/ui/tabs/fight.js": "19143ba3bf12c266",
+ "engine/ui/tabs/fight.js": "97367cad7bd9670e",
  "engine/ui/tabs/gear.js": "faf00e98e28e2c06",
  "engine/ui/tabs/help.js": "851a7012dbe85604",
  "engine/ui/tabs/parts.js": "85249e73dbad38bb",
@@ -748,6 +748,7 @@ const FILES = {
  "texts/ru/rolls.js": "6af973402e492476",
  "texts/ru/rules.js": "244121a6774e5e1b",
  "texts/ru/spells/cantrips.js": "127e8fe737832e1c",
+ "texts/ru/spells/gist.js": "110b20a313506b12",
  "texts/ru/spells/index.js": "8ae29d469e4ef867",
  "texts/ru/spells/level1.js": "251227207871e6a9",
  "texts/ru/spells/level2.js": "eb4c4a84ed24d605",
