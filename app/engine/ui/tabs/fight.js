@@ -27,7 +27,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
-import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
+import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow, pinsSheet } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
@@ -158,7 +158,7 @@ function downRow(ctx) {
 const FIELD_WORDS = { action: 'Действием', bonus: 'Бонусным действием', reaction: 'Реакцией', cls: 'Класс и раса' };
 
 /**
- * @typedef {{key: string, cost: string, rank: number, n: string, g?: string, make: () => HTMLElement}} FieldItem
+ * @typedef {{key: string, cost: string, rank: number, n: string, g?: string, ref?: string, make: () => HTMLElement}} FieldItem
  * @typedef {{field: HTMLElement, grid: HTMLElement, cols: number, kind: string, items: FieldItem[], all: FieldItem[], picked: boolean, empty: string, rows?: number, shown?: number, head?: (g: string) => HTMLElement | null}} Field
  */
 
@@ -183,15 +183,15 @@ function fieldsOf(ctx) {
   const fist = (/** @type {any} */ a) => (!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4;
   for (const a of atks) {
     const n = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with;
-    put({ key: `atk:${a.uid || a.with}`, cost: atkCost(ctx, a), rank: a.kind === 'weapon' ? (held(ctx, a) ? 0 : 5) : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a), n, make: () => atkCard(ctx, a) });
+    put({ key: `atk:${a.uid || a.with}`, cost: atkCost(ctx, a), rank: a.kind === 'weapon' ? (held(ctx, a) ? 0 : 5) : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a), n, ref: a.kind === 'spell' ? `spell:${a.with}` : a.kind === 'weapon' ? `item:${a.with}` : a.kind === 'act' && ctx.rules.acts.get(a.with) ? actRef(ctx, ctx.rules.acts.get(a.with).a) : undefined, make: () => atkCard(ctx, a) });
   }
   /** @type {any[]} */
   const acts = [];
   for (const x of moreList(ctx)) {
     if (x.kind === 'act' && !x.act.item) { acts.push(x.act); continue; }
     put(x.kind === 'spell'
-      ? { key: `spell:${x.rec.id}`, cost: x.cost, rank: 2, n: x.rec.n, make: () => moreCard(ctx, x) }
-      : { key: `act:${x.act.id}`, cost: x.cost, rank: 3, n: actN(x.act), make: () => moreCard(ctx, x) });
+      ? { key: `spell:${x.rec.id}`, cost: x.cost, rank: 2, n: x.rec.n, ref: `spell:${x.rec.id}`, make: () => moreCard(ctx, x) }
+      : { key: `act:${x.act.id}`, cost: x.cost, rank: 3, n: actN(x.act), ref: actRef(ctx, x.act), make: () => moreCard(ctx, x) });
   }
   for (const k of Object.keys(by)) by[k].sort((x, y) => x.rank - y.rank);
   const ts = turnState(ctx);
@@ -211,7 +211,7 @@ function fieldsOf(ctx) {
     if (x.items.length) continue;
     const there = acts.filter((a) => a.cost === x.kind).map(actN);
     if (x.kind === 'reaction' && !x.picked) {
-      x.items = [{ key: 'basic:opportunity', cost: 'reaction', rank: 9, n: 'Провоцированная атака', make: () => oppCard(ctx) }];
+      x.items = [{ key: 'basic:opportunity', cost: 'reaction', rank: 9, n: 'Провоцированная атака', ref: 'basic:opportunity', make: () => oppCard(ctx) }];
       x.field.classList.remove('is-empty');
       continue;
     }
@@ -254,15 +254,26 @@ function costField(ctx, k, all, ts, prev) {
 }
 
 /**
- * Окно монеты поля (Алексей 2026-12-14, переделка 2026-12-19: «работают, но неудобные»): одна сетка плиток без
- * повторов. Плитка с номером стоит на «Бое» (номер — её место по порядку), без номера — можно поставить. Нажал на
- * плитку — встала или ушла. Мест на «Бое» столько, сколько поле ПОКАЗЫВАЕТ на этом телефоне (ctx.ui.shown):
- * выбрать больше, чем видно, нельзя (Алексей 2026-12-19: «выбрано 4, а показано 3»). Не поместилось — шаг
- * отменяется, красная записка «что сделать», выбранная плитка ждёт: нажатие на плитку с номером меняет их местами.
+ * Окно монеты поля (Алексей 2026-12-14; переделка 2026-12-19 по его описанию). Сверху — такое же поле, как на «Бое»:
+ * та же рамка с монетой и те же места, плитки нарисованы той же деталью, что на «Бое» (make). Ниже — всё, что можно
+ * поставить, такими же плитками. Нажатие на плитку — описание («Использовать», «Сделать избранным» / «Убрать с «Боя»»).
+ * Удержал и повёл — плитка поднимается и едет за пальцем: на место в поле (занятое — меняются местами), из поля
+ * в список — уходит с «Боя». «Сделать избранным» — плитки поля подрагивают, как значки iPhone при перестановке
+ * (только в этом режиме), нажатие на плитку поля отдаёт её место новой.
+ * Мест в окне столько, сколько поле ПОКАЗЫВАЕТ на этом телефоне (ctx.ui.shown; Алексей: «выбрано 4, а показано 3»):
+ * не поместилось — шаг отменяется, красная записка «что сделать».
  * Выбор помнит герой (команда ядра fight.pick); «Само» — поле снова заполняется само.
- * @param {any} ctx @param {string} k @param {string} [note] @param {string} [want] плитка, которая ждёт места
+ *
+ * Физический сценарий перетаскивания (скилл physical-truth-effects; отклик интерфейса, без эффектов урона):
+ *   причина — палец держит плитку неподвижно ~0,3 с; носитель — палец, плитка держится за точку касания 1:1;
+ *   материал — те же лёгкие плитки, что на «Бое»: не гнутся, едут целиком; поднятая чуть крупнее и светлее
+ *   (без тёмной тени), на её месте остаётся бледный след; место под пальцем отвечает светлой рамкой;
+ *   возврат — отпущенная плитка доезжает до места (или назад, если отпустили мимо) и ложится; подрагивание
+ *   режима замены затихает сразу, как место выбрано.
+ * @param {any} ctx @param {string} k @param {string} [note] красная записка @param {string} [want] плитка ждёт места
+ * @param {boolean} [fav] режим «Сделать избранным» (записка не красная — это просьба выбрать место)
  */
-function pickSheet(ctx, k, note, want) {
+function pickSheet(ctx, k, note, want, fav = false) {
   const f = fieldsOf(ctx);
   /** @type {Field | null} */
   const fld = k === 'cls' ? f.cls : /** @type {any} */ (f)[k];
@@ -271,11 +282,17 @@ function pickSheet(ctx, k, note, want) {
   const on = fld.items.slice(0, shown).map((x) => x.key);
   // выбрано раньше, но на «Бое» не видно (экран стал теснее): говорим и предлагаем место
   const lost = fld.picked ? fld.items.slice(shown) : [];
-  if (!note && lost.length) {
-    note = `${lost.map((x) => `«${x.n}»`).join(', ')} не ${lost.length > 1 ? 'помещаются' : 'помещается'} на «Бое». Нажмите на плитку с номером, и «${lost[0].n}» встанет на её место.`;
+  if (!note && !want && lost.length) {
+    note = `${lost.map((x) => `«${x.n}»`).join(', ')} не ${lost.length > 1 ? 'помещаются' : 'помещается'} на «Бое». Нажмите на плитку в поле, и «${lost[0].n}» встанет на её место.`;
     want = lost[0].key;
   }
-  const wantIt = want ? fld.all.find((y) => y.key === want) : undefined;
+  const byKey = new Map(fld.all.map((x) => [x.key, x]));
+  const wantIt = want ? byKey.get(want) : undefined;
+  const pool = fld.all.filter((x) => !on.includes(x.key));
+  // мест в поле окна: сколько поле держит на «Бое» (блок класса с группами — сколько видно, и одно свободное)
+  const slots = k === 'cls'
+    ? Math.max(1, on.length + (pool.length ? 1 : 0))
+    : Math.max(1, Math.min(fld.all.length, Math.max(on.length, ctx.ui.room?.[k] ?? ctx.ui.cap?.[k] ?? 0, PICK_BASE[k] || 0)));
   const save = (/** @type {string[] | undefined} */ list, /** @type {FieldItem | undefined} */ add = undefined) => {
     const r = ctx.play(list ? { t: 'fight.pick', field: k, list } : { t: 'fight.pick', field: k });
     if (r.no) { pickSheet(ctx, k, r.no.n); return; }
@@ -285,42 +302,265 @@ function pickSheet(ctx, k, note, want) {
       // на этом телефоне столько не видно: шаг назад, плитка ждёт места
       ctx.play({ t: 'undo' });
       ctx.redraw();
-      pickSheet(ctx, k, `На «Бое» здесь видно только ${now}. Нажмите на плитку с номером, и «${add.n}» встанет на её место.`, add.key);
+      pickSheet(ctx, k, `На «Бое» здесь видно только ${now}. Нажмите на плитку в поле, и «${add.n}» встанет на её место.`, add.key);
       return;
     }
     pickSheet(ctx, k);
   };
+  /** Поставить плитку на место i (занятое — меняются местами; пришла из поля — меняются, из списка — та уходит). */
+  const placeAt = (/** @type {string} */ key, /** @type {number} */ i) => {
+    const list = [...on];
+    const from = list.indexOf(key);
+    if (i >= list.length) { if (from >= 0) list.splice(from, 1); list.push(key); }
+    else if (from >= 0) { [list[from], list[i]] = [list[i], list[from]]; }
+    else list[i] = key;
+    save(list, from >= 0 ? undefined : byKey.get(key));
+  };
+  const remove = (/** @type {string} */ key) => save(on.filter((y) => y !== key));
+
+  /** Описание плитки поверх окна: что это, и что с ней сделать. @param {FieldItem} x */
+  const about = (x) => {
+    const isOn = on.includes(x.key);
+    const d = x.ref ? descOf(ctx, x.ref) : undefined;
+    ctx.drawer.push({
+      title: x.n, sub: d?.sub || (isOn ? 'стоит на «Бое»' : 'можно поставить на «Бой»'),
+      body: (/** @type {HTMLElement} */ box) => {
+        const look = x.make();
+        look.classList.add('ft-pick-look');
+        look.inert = true;
+        box.append(look);
+        if (d?.text) sayMarked(box, d.text, { self: x.ref });
+        else box.append(el('p', 'drawer-foot', 'Подробности — в окне плитки на «Бое»: «Использовать» откроет его.'));
+        const row = el('div', 'ft-pick-acts');
+        const use = btn('go', () => { ctx.drawer.hide(); x.make().click(); });
+        use.textContent = 'Использовать';
+        const keep = isOn
+          ? btn('go go-2', () => { ctx.drawer.back(); remove(x.key); })
+          : btn('go go-2', () => { ctx.drawer.back(); pickSheet(ctx, k, undefined, x.key, true); });
+        keep.textContent = isOn ? 'Убрать с «Боя»' : 'Сделать избранным';
+        row.append(use, keep);
+        box.append(row);
+      },
+    });
+  };
+
   ctx.drawer.show({
     title: `${FIELD_WORDS[k]} на «Бое»`, sub: `на «Бое» ${on.length} из ${fld.all.length}`,
     body: (box) => {
-      if (note) box.append(warnNote(note));
-      else box.append(el('p', 'drawer-foot', 'Плитки с номером стоят на «Бое». Нажмите на плитку, чтобы поставить её или убрать.'));
-      const grid = el('div', 'ft-pick-grid');
-      for (const x of fld.all) {
-        const at = on.indexOf(x.key);
-        const isOn = at >= 0;
-        const b = btn(`ft-pick-it${isOn ? ' is-on' : ''}${wantIt && x.key === want ? ' is-want' : ''}`, () => {
-          // ждёт место: плитка с номером уступает его, та встаёт на то же место
-          if (wantIt && isOn) { save(on.map((y) => (y === x.key ? wantIt.key : y)), wantIt); return; }
-          if (isOn) { save(on.filter((y) => y !== x.key)); return; }
-          if (wantIt && x.key === want) { pickSheet(ctx, k); return; }
-          save([...on, x.key], x);
-        });
-        b.dataset.key = x.key;
-        // цена хода у всех плиток окна одна и стоит в заголовке — знак цены не повторяем (и рамка цены не спорит с номером)
-        b.append(el('span', 'ft-pick-no', isOn ? String(at + 1) : '+'), el('span', 'ft-pick-n', x.n));
-        b.setAttribute('aria-pressed', String(isOn));
-        grid.append(b);
+      box.classList.add('ft-pick');
+      if (wantIt && fav) {
+        const ask = el('div', 'ft-pick-ask');
+        ask.append(el('span', '', `Нажмите на плитку в поле: её место займёт «${wantIt.n}».`));
+        const no = btn('go go-2', () => pickSheet(ctx, k));
+        no.textContent = 'Отмена';
+        ask.append(no);
+        box.append(ask);
+      } else if (note) box.append(warnNote(note));
+      else box.append(el('p', 'drawer-foot', 'Нажмите на плитку — описание. Удержите и перетащите — поставить на нужное место.'));
+
+      // поле — копия поля «Боя»: та же рамка, тот же знак в углу (без нажатия)
+      const field = el('section', k === 'cls' ? 'ft-field is-cls ft-pick-field' : `ft-field is-${k} ft-pick-field`);
+      const src = document.querySelector(k === 'cls' ? '.fight .ft-cls .ft-cls-mark' : `.fight .ft-field[data-field="${k}"] .ft-fcoin`);
+      if (src) {
+        const mark = /** @type {HTMLElement} */ (src.cloneNode(true));
+        mark.removeAttribute('id');
+        mark.setAttribute('aria-hidden', 'true');
+        mark.tabIndex = -1;
+        mark.classList.add('ft-pick-mark');
+        field.append(mark);
       }
-      if (!fld.all.length) grid.append(el('p', 'ft-empty', 'Сюда пока нечего поставить.'));
-      box.append(grid);
+      const grid = el('div', 'ft-grid ft-pick-slots');
+      /** @type {HTMLElement[]} */
+      const cells = [];
+      const cell = (/** @type {FieldItem | undefined} */ x, /** @type {number} */ i) => {
+        const c = el('div', 'ft-pick-cell');
+        c.dataset.slot = String(i);
+        if (x) {
+          c.dataset.key = x.key;
+          const card = x.make();
+          card.tabIndex = -1;
+          c.append(card);
+          c.setAttribute('role', 'button');
+          c.tabIndex = 0;
+          c.setAttribute('aria-label', `${x.n}: место ${i + 1}. Нажмите — описание, удержите — переставить`);
+        } else {
+          c.classList.add('is-free');
+          c.append(el('span', 'ft-pick-free', wantIt ? 'сюда' : 'свободно'));
+          c.setAttribute('aria-label', `Место ${i + 1}: свободно`);
+        }
+        if (wantIt) {
+          // режим замены: плитки поля подрагивают, каждая в свою фазу и чуть своим темпом
+          c.classList.add('is-jiggle');
+          c.style.setProperty('--wg-d', `${(-Math.random() * 0.3).toFixed(3)}s`);
+          c.style.setProperty('--wg-t', `${(0.24 + (i % 3) * 0.025 + Math.random() * 0.02).toFixed(3)}s`);
+        }
+        cells.push(c);
+        return c;
+      };
+      for (let i = 0; i < slots; i++) grid.append(cell(byKey.get(on[i]), i));
+      field.append(grid);
+      // та же обёртка, что на «Бое» (.fight.ft-new .ft-fields): рамка, отступы, монета и плитки — по тем же правилам
+      const wrap = (/** @type {HTMLElement} */ inner) => { const w = el('div', 'fight ft-new ft-pick-wrap'); const fs = el('div', 'ft-fields'); fs.append(inner); w.append(fs); return w; };
+      box.append(wrap(field));
+
+      box.append(el('h3', 'ft-h3', pool.length ? 'Можно поставить' : 'Всё уже на «Бое»'));
+      const list = el('div', 'ft-grid ft-pick-pool');
+      for (const x of pool) {
+        const c = el('div', `ft-pick-cell${wantIt && x.key === want ? ' is-want' : ''}`);
+        c.dataset.key = x.key;
+        const card = x.make();
+        card.tabIndex = -1;
+        c.append(card);
+        c.setAttribute('role', 'button');
+        c.tabIndex = 0;
+        c.setAttribute('aria-label', `${x.n}. Нажмите — описание, удержите — перетащить в поле`);
+        list.append(c);
+      }
+      box.append(wrap(list));
       if (fld.picked) {
         const reset = btn('go go-2', () => save(undefined));
         reset.textContent = 'Само: заполнять по порядку';
         box.append(reset);
       }
+
+      /** Нажатие (не перетаскивание): в режиме замены — место плитки поля, иначе — описание. @param {HTMLElement} c */
+      const tap = (c) => {
+        const key = c.dataset.key;
+        if (wantIt && c.dataset.slot !== undefined) { placeAt(wantIt.key, Number(c.dataset.slot)); return; }
+        const x = key ? byKey.get(key) : undefined;
+        if (x) about(x);
+      };
+      dragCells(box, field, list, tap, (key, slot) => {
+        if (slot === undefined) { if (on.includes(key)) remove(key); else pickSheet(ctx, k); return; }
+        placeAt(key, slot);
+      });
+      requestAnimationFrame(() => { wholeWords(grid); wholeWords(list); });
     },
   });
+}
+
+/** Бонусному и реакции окно всегда предлагает 2 места: в общей строке поле держит одну плитку, но со второй строка
+ * делится и вторая встаёт (не встала — записка). Действию — сколько поле может показать (ui.room). @type {Record<string, number>} */
+const PICK_BASE = { bonus: 2, reaction: 2 };
+
+const DRAG_HOLD = 300; // мс неподвижного касания до подъёма плитки (короче — это нажатие или прокрутка)
+const DRAG_SLOP = 8; // точек: сдвинулся раньше — это прокрутка окна, не перетаскивание
+
+/**
+ * Перетаскивание плиток в окне выбора: удержание поднимает плитку (призрак держится за точку касания), место под
+ * пальцем отвечает рамкой, отпускание кладёт на место (slot) или в список (slot undefined). Прокрутка окна и жест
+ * «потянуть шторку» во время перетаскивания стоят. Короткое касание — tap.
+ * @param {HTMLElement} box @param {HTMLElement} field @param {HTMLElement} list
+ * @param {(c: HTMLElement) => void} tap @param {(key: string, slot: number | undefined) => void} drop
+ */
+function dragCells(box, field, list, tap, drop) {
+  /** @type {null | {c: HTMLElement, id: number, x0: number, y0: number, timer: any}} */
+  let press = null;
+  /** @type {null | {c: HTMLElement, ghost: HTMLElement, dx: number, dy: number, over: HTMLElement | null}} */
+  let drag = null;
+  let eat = false;
+  const cellAt = (/** @type {EventTarget | null} */ t) => /** @type {HTMLElement | null} */ (t instanceof Element ? t.closest('.ft-pick-cell') : null);
+  const target = (/** @type {number} */ x, /** @type {number} */ y) => {
+    const h = document.elementFromPoint(x, y);
+    if (!h) return null;
+    const c = /** @type {HTMLElement | null} */ (h.closest('.ft-pick-slots .ft-pick-cell'));
+    if (c && field.contains(c)) return c;
+    // мимо мест поля, но в окне ниже поля — в список (уходит с «Боя»): список длинный и может быть за краем экрана
+    if (list.contains(h) || (box.contains(h) && !field.contains(h) && y > field.getBoundingClientRect().bottom)) return list;
+    return null;
+  };
+  const lift = () => {
+    if (!press) return;
+    const { c, x0, y0 } = press;
+    const key = c.dataset.key;
+    press = null;
+    if (!key) return;
+    const r = c.getBoundingClientRect();
+    // призрак в такой же обёртке, как на «Бое», чтобы плитка в пальце выглядела так же
+    const ghost = el('div', 'fight ft-new ft-pick-ghost');
+    const copy = /** @type {HTMLElement} */ (c.cloneNode(true));
+    copy.classList.remove('is-jiggle', 'is-press', 'is-want');
+    ghost.append(copy);
+    ghost.style.width = `${r.width}px`;
+    ghost.style.height = `${r.height}px`;
+    ghost.style.left = `${r.left}px`;
+    ghost.style.top = `${r.top}px`;
+    // в лист, а не в body: краски облика заданы на листе; вне карточки шторки (у неё сдвиг transform)
+    (box.closest('.sheet') || document.body).append(ghost);
+    c.classList.add('is-src');
+    box.classList.add('is-dragging');
+    drag = { c, ghost, dx: 0, dy: 0, over: null };
+    eat = true;
+    move(x0, y0, x0, y0);
+  };
+  /** @param {number} x @param {number} y @param {number} [x0] @param {number} [y0] */
+  const move = (x, y, x0, y0) => {
+    if (!drag) return;
+    if (x0 !== undefined && y0 !== undefined) { drag.dx = x0; drag.dy = y0; }
+    drag.ghost.style.translate = `${(x - drag.dx).toFixed(1)}px ${(y - drag.dy).toFixed(1)}px`;
+    const t = target(x, y);
+    if (t !== drag.over) { drag.over?.classList.remove('is-over'); drag.over = t; t?.classList.add('is-over'); }
+  };
+  const end = (/** @type {boolean} */ ok) => {
+    if (!drag) return;
+    const { c, ghost, over } = drag;
+    drag = null;
+    over?.classList.remove('is-over');
+    box.classList.remove('is-dragging');
+    const key = /** @type {string} */ (c.dataset.key);
+    const home = !ok || !over || over === c || (over === list && !field.contains(c));
+    // плитка доезжает туда, куда её положили (или назад, если отпустили мимо), и ложится
+    const to = (home ? c : over === list ? list : over).getBoundingClientRect();
+    const from = ghost.getBoundingClientRect();
+    ghost.classList.add('is-drop');
+    ghost.style.translate = `${(to.left - parseFloat(ghost.style.left)).toFixed(1)}px ${(over === list && !home ? Math.min(to.top, innerHeight - from.height) - parseFloat(ghost.style.top) : to.top - parseFloat(ghost.style.top)).toFixed(1)}px`;
+    setTimeout(() => {
+      ghost.remove();
+      c.classList.remove('is-src');
+      if (home) return;
+      drop(key, over === list ? undefined : Number(over.dataset.slot));
+    }, 190);
+  };
+  const clear = () => { if (press) clearTimeout(press.timer); press = null; };
+
+  box.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || drag) return;
+    const c = cellAt(e.target);
+    if (!c || !c.dataset.key) return;
+    clear();
+    const p = { c, id: e.pointerId, x0: e.clientX, y0: e.clientY, timer: /** @type {any} */ (0) };
+    p.timer = setTimeout(() => { if (press === p) lift(); }, DRAG_HOLD);
+    press = p;
+    c.classList.add('is-press');
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (drag) { e.preventDefault(); e.stopPropagation(); move(e.clientX, e.clientY); return; }
+    if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > DRAG_SLOP) { press.c.classList.remove('is-press'); clear(); }
+  });
+  // пока плитка в пальце, окно не листается и шторка не тянется вниз
+  box.addEventListener('touchmove', (e) => { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
+  const up = (/** @type {PointerEvent} */ e) => {
+    box.querySelectorAll('.is-press').forEach((n) => n.classList.remove('is-press'));
+    if (drag) { end(e.type === 'pointerup'); return; }
+    clear();
+  };
+  box.addEventListener('pointerup', up);
+  box.addEventListener('pointercancel', up);
+  // сама плитка-кнопка внутри клетки не нажимается: нажатие ведёт окно (описание или выбор места)
+  box.addEventListener('click', (e) => {
+    const c = cellAt(e.target);
+    if (!c) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (eat) { eat = false; return; }
+    if (c.classList.contains('is-free') && !c.classList.contains('is-jiggle')) return;
+    tap(c);
+  }, true);
+  box.addEventListener('keydown', (e) => {
+    const c = cellAt(e.target);
+    if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tap(c); }
+  });
+  box.addEventListener('contextmenu', (e) => { if (cellAt(e.target)) e.preventDefault(); });
 }
 
 /** «Чародей и тифлинг»: классы и раса героя. @param {any} ctx */
@@ -404,7 +644,7 @@ function clsBlock(ctx, acts) {
   mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])));
   field.append(mark, head, grid);
   /** @type {FieldItem[]} */
-  const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), g: groupOf(a), make: () => clsChip(ctx, a, groupOf(a) === 'own') }));
+  const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), g: groupOf(a), ref: actRef(ctx, a), make: () => clsChip(ctx, a, groupOf(a) === 'own') }));
   const p = pickedOf(ctx, 'cls', all);
   // порядок групп: свой запас, общие запасы (как встретились), без запаса; внутри группы — порядок списка или выбора игрока
   const order = ['own', ...[...users.keys()].filter((id) => (users.get(id)?.length || 0) > 1), 'none'];
@@ -4695,6 +4935,15 @@ export function fitFields(side, f, ui) {
       // сколько плиток поле показало на самом деле (у блока класса группы начинают новый ряд — мест меньше рядов × 2):
       // по этому числу окно выбора не даёт выбрать больше, чем видно
       ui.shown = Object.fromEntries(blocks.map((b) => [b.kind, b.shown || 0]));
+      // сколько плиток поле могло бы показать: свои ряды и ещё ряд, если внизу колонки на него хватает места
+      // (окно выбора предлагает ровно столько мест — свободное место в окне правда встанет на «Бой»)
+      const bottom = Math.max(0, ...[...side.children].map((c) => c.getBoundingClientRect().bottom));
+      const spare = side.getBoundingClientRect().bottom - bottom;
+      ui.room = Object.fromEntries(blocks.map((b) => {
+        const c = b.grid.querySelector('.ft-card');
+        const rh = c ? c.getBoundingClientRect().height + 6 : 52;
+        return [b.kind, (b.rows || 1) * b.cols + (spare >= rh ? b.cols : 0)];
+      }));
     }
     side.dataset.fit = '1';
   };
