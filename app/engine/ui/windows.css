@@ -603,7 +603,9 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 @media (max-height: 700px) { .gear .gr-plaque { display: none; } }
 @media (max-height: 760px) { .hero-top .ch-pic { min-height: 76px; } }
 @media (max-height: 700px) { .hero-top .ch-pic { min-height: 68px; } }
-@media (max-height: 700px) { .sheet .gear .gr-cell, .sheet .gear .gr-card { padding-top: 1px; padding-bottom: 1px; } .sheet .gear .gr-cell-l, .sheet .gear .gr-card-l { line-height: 1.12; } .sheet .gear .gr-cell-n, .sheet .gear .gr-card-n { line-height: 1.15; } .sheet .gear .gr-card.is-warn .gr-card-h { font-size: 11px; line-height: 1; } .sheet .gear .gr-card.is-warn { gap: 0; } }
+.sheet .gear .gr-cell, .sheet .gear .gr-card { padding-top: 1px; padding-bottom: 1px; }
+.sheet .gear .gr-cell-l, .sheet .gear .gr-card-l { line-height: 1.12; }
+@media (max-height: 700px) { .sheet .gear .gr-cell-n, .sheet .gear .gr-card-n { line-height: 1.15; } .sheet .gear .gr-card.is-warn .gr-card-h { font-size: 11px; line-height: 1; } .sheet .gear .gr-card.is-warn { gap: 0; } }
 
 /* правка Алексея 2026-12-13: щит КД меньше — не закрывает портрет */
 .hero-top .ch-pic .vit-ac { width: clamp(40px, 12vw, 48px); right: -5px; bottom: -4px; }
@@ -844,3 +846,5 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* ячейки и запас класса в одной строке (на двух строках по 44 точки блок съедал ряд плиток) */
 .sheet .ft-cls-res { flex-wrap: nowrap; gap: 4px 6px; }
 .sheet .ft-cls-res .tk-slots { flex-wrap: nowrap; gap: 4px 8px; min-width: 0; flex-shrink: 1; }
+/* короткий экран (айфон SE) и широкий шрифт на сборке GitHub: имя в две строки — плитке нужен запас по высоте, иначе действие не влезает во второй ряд */
+@media (max-height: 700px) { .fight .ft-card { padding-block: 1px; gap: 0; } }
