@@ -898,9 +898,38 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 }
 /* «small» без своего размера (браузер даёт ему 0,83 от соседнего текста, выходит ~10 точек) */
 .sheet small, .drawer small { font-size: max(11px, .83em); }
-/* блок характеристики не сжимается ниже своих строк по 44 точки: не влезло на страницу — уходит на следующую (side.js, layout) */
-.side-ab { flex-shrink: 0; }
-.side-grid { grid-auto-rows: minmax(44px, 1fr); }
+/* ── Левая шторка: все броски на первом листе на любом телефоне и кнопки под палец (Алексей 2026-12-19).
+   Три кнопки в ряд вместо двух: 12 рядов вместо 17, шаг ряда ровно 44 точки (кнопка 42 + щель 2, щель закрыта невидимой зоной ::after).
+   Название сверху (длинное переносится по слогам), число прижато вправо-вниз. ── */
+.side-ab { flex-shrink: 0; padding: 0 1px; }
+/* верхняя строка ровно 44 точки: «Инициатива» и переключатель режима */
+.side-top { height: 44px; flex: none; }
+.side-top .side-r.is-init { min-height: 44px; height: 44px; }
+.sheet .side-top .mode { height: 44px; padding: 0 2px; box-sizing: border-box; align-items: stretch; }
+.sheet .side-top .mode .mode-b { position: relative; min-height: 0; height: auto; padding-block: 0; }
+.side-p1 { gap: 3px; padding-top: calc(var(--safe-t) + 6px); padding-bottom: calc(var(--safe-b) + 4px); }
+/* две страницы: шапка «Усилений» выглядывает снизу ровно на свою кнопку (46 точек вместо 52) */
+.side.is-two .side-p1 { height: calc(100% - 46px); padding-bottom: 2px; }
+.side.is-two .side-p1 + .side-p2 > .side-boost, .side.is-two .side-p1 > .side-boost { padding-top: 1px; }
+.side-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(42px, 1fr); gap: 2px 3px; }
+.side-grid > :last-child:nth-child(odd) { grid-column: auto; }
+.side-grid > .side-r.is-wide { grid-column: span 2; }
+.sheet .side-ab .side-grid > .side-r { display: block; position: relative; min-height: 42px; padding: 6px 5px 0; font-size: 12px; line-height: 1.12; } /* без overflow: hidden, иначе обрезается невидимая зона пальца ::after */
+/* зона пальца закрывает щели: 2 точки между рядами и 5 между блоками (у соседних зон перекрытие, нажатие достаётся нижней) */
+.side-grid > .side-r::after { content: ''; position: absolute; inset: -3px -1.5px; }
+.side-grid > .side-r > .side-r-v { float: right; clear: right; margin: 0 0 0 3px; line-height: 15px; }
+/* распорка справа сверху высотой в строку: число встаёт на вторую строку, название сверху идёт во всю ширину */
+.side-grid > .side-r::before { content: ''; float: right; width: 0; height: 13.5px; }
+.side-grid > .side-r > .side-r-n { display: inline; font-size: 12px; line-height: 1.12; hyphens: manual; }
+.side-grid > .side-r > .side-r-n > .prof { display: inline-block; vertical-align: 1px; margin-right: 3px; }
+.side-grid > .side-r.is-check .side-r-t { font-size: 14px; line-height: 1.12; }
+.side-top .side-r.is-init > .side-r-v { order: 2; }
+/* облик зверя: имя зверя в верхней строке вместо «Инициативы» (она в блоке Ловкости), рядом переключатель режима */
+.side-top > .side-form { flex: 0 1 auto; min-width: 0; height: 44px; gap: 6px; }
+.side-top > .side-form .side-pic { width: 32px; height: 32px; }
+.side-top > .side-form .side-title { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-top > .side-form .side-sub { font-size: 11.5px; }
+.side-grid > .side-r.is-init { min-height: 42px; }
 /* блок умений класса: строки по 44 точки стоят вплотную, чтобы «Бой» вмещал столько же рядов плиток, сколько раньше */
 .ft-cls { gap: 2px; }
 /* кости хитов в два ряда (20 уровень) занимают столько ширины, сколько им нужно: остальные плитки ряда уже */
