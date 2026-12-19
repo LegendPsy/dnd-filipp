@@ -20,8 +20,8 @@ export const schoolOfAbjuration = {
       id: 'arcane-ward', n: 'Магическая защита', en: 'Arcane Ward',
       res: [{ id: 'ward-hp', n: 'Хиты магической защиты', max: 'clvl * 2 + mod.int', on: 'long' }],
       acts: [
-        { id: 'arcane-ward', n: 'Создать магическую защиту', cost: 'free', when: 'cast', use: { n: 1, on: 'long' }, hook: 'arcane-ward', note: 'вместе с заклинанием ограждения 1 круга и выше; держится до продолжительного отдыха' },
-        { id: 'arcane-ward-charge', n: 'Подзарядить защиту', cost: 'free', when: 'cast', hook: 'arcane-ward', note: 'заклинание ограждения 1 круга и выше: +2 хита за круг ячейки' },
+        { id: 'arcane-ward', n: 'Создать магическую защиту', cost: 'free', when: 'cast', if: 'school:abjuration & lvl:1', use: { n: 1, on: 'long' }, hook: 'arcane-ward', note: 'вместе с заклинанием ограждения 1 круга и выше; держится до продолжительного отдыха' },
+        { id: 'arcane-ward-charge', n: 'Подзарядить защиту', cost: 'free', when: 'cast', if: 'school:abjuration & lvl:1', hook: 'arcane-ward', note: 'заклинание ограждения 1 круга и выше: +2 хита за круг ячейки' },
         { id: 'arcane-ward-absorb', n: 'Защита принимает урон', cost: 'free', when: 'damage', hook: 'arcane-ward', note: 'остаток урона получает герой' },
       ],
     },
@@ -139,7 +139,7 @@ export const schoolOfEvocation = {
     {
       // Воплощение, которое действует на видимых существ: 1 + круг заклинания из них сами преуспевают и не получают урона вместо половины
       id: 'sculpt-spells', n: 'Построение заклинаний', en: 'Sculpt Spells',
-      acts: [{ id: 'sculpt-spells', n: 'Построение заклинаний', cost: 'free', when: 'cast', alter: [{ k: 'protect', v: '1 + slot' }], note: 'только заклинание воплощения; выбранные не получают урона, даже где был бы половинный' }],
+      acts: [{ id: 'sculpt-spells', n: 'Построение заклинаний', cost: 'free', when: 'cast', if: 'school:evocation & has:save', alter: [{ k: 'protect', v: '1 + slot' }], note: 'только заклинание воплощения; выбранные не получают урона, даже где был бы половинный' }],
     },
     // Заговор с уроном: преуспевший в спасброске получает половину урона, но без прочих эффектов
     { id: 'potent-cantrip', n: 'Мощный заговор', en: 'Potent Cantrip', mods: [{ k: 'save.half.cantrip' }], note: 'успешный спасбросок от твоего заговора — половина урона, без других эффектов' },

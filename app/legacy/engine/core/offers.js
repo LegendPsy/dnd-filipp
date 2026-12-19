@@ -137,7 +137,7 @@ export function offers(hero, ev, rulesIn) {
             o.no = { code: 'no-slot', n: 'Ячейки кончились. Они вернутся после продолжительного отдыха', go: 'rest.long' };
         }
         else {
-            judge(o, dry((c) => use(c, { t: 'use', act: view.id, opts })));
+            judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; return use(c, { t: 'use', act: view.id, opts }); }));
         }
         const optsOut = Object.keys(opts).length ? { opts } : {};
         o.cmd = ev.t === 'my-hit' || ev.t === 'miss' ? { act: view.id, ...optsOut } : { t: 'use', act: view.id, ...optsOut };

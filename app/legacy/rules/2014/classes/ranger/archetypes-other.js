@@ -21,7 +21,7 @@ export const gloomStalker = {
         { id: 'iron-mind', n: 'Железный разум', en: 'Iron Mind', mods: [{ k: 'save.prof.wis' }], note: 'если владение спасбросками Мудрости уже было (первый класс), вместо него — Интеллекта или Харизмы' },
         {
             id: 'stalkers-flurry', n: 'Охотничья ярость', en: "Stalker's Flurry",
-            acts: [{ id: 'stalkers-flurry', n: 'Охотничья ярость', cost: 'free', when: 'miss', use: { n: 1, on: 'turn' }, note: 'ещё одна атака оружием в том же действии' }],
+            acts: [{ id: 'stalkers-flurry', n: 'Охотничья ярость', cost: 'free', when: 'miss', if: 'atk:weapon', use: { n: 1, on: 'turn' }, note: 'ещё одна атака оружием в том же действии' }],
         },
         {
             id: 'shadowy-dodge', n: 'Теневое уклонение', en: 'Shadowy Dodge',
