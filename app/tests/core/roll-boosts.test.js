@@ -115,17 +115,30 @@ test('Порча на герое: −к4 к атакам и спасброска
   assert.equal(atk.total, 14 + fb.hit - 2, 'атака заклинанием тоже');
 });
 
-test('Указание: +к4 к одной проверке, потом гаснет; спасбросок его не тратит', () => {
+test('Указание: +к4 к одной проверке — сам не встаёт, тратится по нажатию до или после броска; спасбросок его не берёт', () => {
   const h = ok(hero(), { t: 'eff.add', spell: 'guidance', by: 'Друид' }).hero;
+  // по книге игрок сам выбирает проверку: обычный бросок кость не трогает
+  const c0 = ok(h, { t: 'roll.check', ab: 'wis', skill: 'perception' }, [9]);
+  assert.equal(last(c0).plus, undefined, 'само не прибавилось');
+  assert.ok(has(c0.hero, 'o-guidance'), 'ждёт, пока потратят');
+  // после броска, пока итог не объявлен: к4 к тому же броску
+  const was = last(c0).total;
+  const sp = ok(c0.hero, { t: 'eff.spend', id: 'o-guidance', roll: last(c0).id }, [2]);
+  const e = sp.hero.log.find((/** @type {any} */ x) => x.id === last(c0).id);
+  assert.equal(e.total, was + 2);
+  assert.equal(e.plus[0].v, 2);
+  assert.ok(!has(sp.hero, 'o-guidance'), 'одна проверка — и всё');
+  // к спасброску не прибавляется
   const s = ok(h, { t: 'roll.save', ab: 'dex' }, [9]);
-  assert.equal(last(s).plus, undefined);
-  assert.ok(has(s.hero, 'o-guidance'), 'спасбросок Указание не трогает');
-  const c = ok(s.hero, { t: 'roll.check', ab: 'wis', skill: 'perception' }, [9, 2]);
-  assert.equal(last(c).plus[0].v, 2);
-  assert.ok(!has(c.hero, 'o-guidance'), 'одна проверка — и всё');
+  assert.equal(no(s.hero, { t: 'eff.spend', id: 'o-guidance', roll: last(s).id }).code, 'not-this');
+  // до броска (лоток): эффект встаёт в бросок, кость бросается вместе с к20
+  const g = ok(h, { t: 'eff.spend', id: 'o-guidance' });
+  const c = ok(g.hero, { t: 'roll.check', ab: 'wis', skill: 'perception' }, [9, 3]);
+  assert.equal(last(c).plus[0].v, 3);
+  assert.ok(!has(c.hero, 'o-guidance'), 'потрачено');
 });
 
-test('Вдохновение барда от другого героя: кость к одной атаке, проверке или спасброску, потом гаснет', () => {
+test('Вдохновение барда от другого героя: кость тратит сам игрок — к атаке, проверке или спасброску, можно после броска', () => {
   assert.ok(no(hero(), { t: 'eff.add', gift: 'bardic-inspiration' }).need, 'сначала спросит кость');
   const h = ok(hero(), { t: 'eff.add', gift: 'bardic-inspiration', die: 8, by: 'Бард' }).hero;
   const a = h.state.act.find((/** @type {any} */ x) => x.id === 'o-bardic-inspiration');
@@ -134,17 +147,30 @@ test('Вдохновение барда от другого героя: кост
   // вторая кость заменяет первую: у существа только одна
   const h2 = ok(h, { t: 'eff.add', gift: 'bardic-inspiration', die: 10 }).hero;
   assert.equal(h2.state.act.filter((/** @type {any} */ x) => x.src === 'other').length, 1);
-  const s = ok(h2, { t: 'roll.save', ab: 'dex' }, [9, 7]);
-  assert.equal(last(s).plus[0].v, 7);
-  assert.equal(last(s).plus[0].d, 10);
-  assert.ok(!has(s.hero, 'o-bardic-inspiration'), 'одна кость — один бросок');
+  assert.equal(rollInfo(derive(h2, rules), { kind: 'save', ab: 'dex' }).dice.length, 0, 'в бросок само не встаёт');
+  const s = ok(h2, { t: 'roll.save', ab: 'dex' }, [9]);
+  assert.equal(last(s).plus, undefined);
+  assert.ok(has(s.hero, 'o-bardic-inspiration'), 'бросок прошёл без кости — она ждёт');
+  // под броском: предложение «Добавить» с костью к10
+  const o = offers(s.hero, { t: 'fail-save', roll: last(s).id }, rules).list.find((/** @type {any} */ x) => x.kind === 'spend');
+  assert.ok(o && o.can, 'предложено под броском');
+  assert.equal(o.roll, '1d10');
+  const r = ok(s.hero, o.cmd, [7]);
+  const e = r.hero.log.find((/** @type {any} */ x) => x.id === last(s).id);
+  assert.equal(e.plus[0].v, 7);
+  assert.equal(e.plus[0].d, 10);
+  assert.equal(e.total, last(s).total + 7);
+  assert.ok(!has(r.hero, 'o-bardic-inspiration'), 'одна кость — один бросок');
+  assert.equal(no(r.hero, { t: 'eff.spend', id: 'o-bardic-inspiration', roll: last(s).id }).code, 'none');
 });
 
-test('Указание на себя: кончается вместе с концентрацией наложившего героя', () => {
+test('Сопротивление: к4 к спасброску по выбору, только по нажатию', () => {
   const r = ok(hero(), { t: 'eff.add', spell: 'resistance' });
-  const s = ok(r.hero, { t: 'roll.save', ab: 'con' }, [8, 4]);
-  assert.equal(last(s).plus[0].v, 4);
-  assert.ok(!has(s.hero, 'o-resistance'), 'Сопротивление — один спасбросок');
+  const s = ok(r.hero, { t: 'roll.save', ab: 'con' }, [8]);
+  assert.equal(last(s).plus, undefined);
+  const sp = ok(s.hero, { t: 'eff.spend', id: 'o-resistance', roll: last(s).id }, [4]);
+  assert.equal(sp.hero.log.find((/** @type {any} */ x) => x.id === last(s).id).plus[0].v, 4);
+  assert.ok(!has(sp.hero, 'o-resistance'), 'Сопротивление — один спасбросок');
 });
 
 test('Злая насмешка на герое: помеха на следующую атаку, потом гаснет; проверку не трогает', () => {

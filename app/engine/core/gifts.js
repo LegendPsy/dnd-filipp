@@ -17,7 +17,7 @@ export function giftRec(a) {
   const v = g.dice ? `${g.sign === -1 ? '-' : ''}1d${a.die}` : g.nums ? (g.sign === -1 ? -1 : 1) * Number(a.num) : undefined;
   const mods = [...(g.mods || []), ...(v !== undefined ? (g.keys || []).map((/** @type {string} */ k) => ({ k, v })) : [])];
   const once = g.once ?? !!g.dice;
-  return { id: a.gift, n: g.n, lvl: 0, gift: true, note: g.note, eff: { dur: g.dur, ...(once ? { once: true } : {}), mods } };
+  return { id: a.gift, n: g.n, lvl: 0, gift: true, note: g.note, eff: { dur: g.dur, ...(once ? { once: true } : {}), ...(g.spend ? { spend: true } : {}), mods } };
 }
 
 /** Подпись дара в «Действует»: название и кость или число. @param {any} g @param {any} cmd */

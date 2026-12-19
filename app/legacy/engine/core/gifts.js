@@ -10,7 +10,7 @@ export function giftRec(a) {
     const v = g.dice ? `${g.sign === -1 ? '-' : ''}1d${a.die}` : g.nums ? (g.sign === -1 ? -1 : 1) * Number(a.num) : undefined;
     const mods = [...(g.mods || []), ...(v !== undefined ? (g.keys || []).map((k) => ({ k, v })) : [])];
     const once = (_a = g.once) !== null && _a !== void 0 ? _a : !!g.dice;
-    return { id: a.gift, n: g.n, lvl: 0, gift: true, note: g.note, eff: { dur: g.dur, ...(once ? { once: true } : {}), mods } };
+    return { id: a.gift, n: g.n, lvl: 0, gift: true, note: g.note, eff: { dur: g.dur, ...(once ? { once: true } : {}), ...(g.spend ? { spend: true } : {}), mods } };
 }
 export function giftName(g, cmd) {
     if (g.dice)
