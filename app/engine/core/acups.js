@@ -17,6 +17,7 @@
 
 import * as D from '../format/dict.js';
 import { derive } from './derive.js';
+import { naturalSlot } from './wear.js';
 
 /** Ключи, которые меняют класс доспеха. */
 const AC_KEYS = new Set(['ac', 'ac.calc', 'ac.min']);
@@ -170,7 +171,7 @@ export function acUps(hero, rules, sheet = derive(hero, rules)) {
     const attune = !!rec.magic?.attune;
     const worn = it.eq !== undefined;
     if (worn && (!attune || it.att)) continue;
-    const slot = worn ? it.eq : cat === 'armor' ? 'armor' : cat === 'shield' ? 'shield' : rec.cat === 'ring' ? ringFree() : rec.slot || 'worn';
+    const slot = worn ? it.eq : cat === 'armor' ? 'armor' : cat === 'shield' ? 'shield' : rec.cat === 'ring' || naturalSlot(rec) === 'ring' ? ringFree() : rec.slot || naturalSlot(rec) || 'worn';
     const h = structuredClone(hero);
     const mine = h.bag.items.find((/** @type {any} */ x) => x.uid === it.uid);
     if (!worn) {

@@ -27,7 +27,7 @@ import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
-import { pinsRow } from '../pins.js';
+import { pinsRow, pinsSheet } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
@@ -83,7 +83,8 @@ export function mountFight(pane, ctx) {
   main.append(topRow(ctx));
   const down = downRow(ctx);
   if (down) { main.append(down); box.classList.add('is-down'); }
-  // любимое (идея 1): только когда что-то закреплено — пустую строку «Закрепить» показывает «Персонаж»
+  // любимое (идея 1): строка «Любимое» живёт только здесь (Алексей 2026-12-19: на «Персонаже» закреплять нечего);
+  // пока ничего не закреплено, строки нет — закрепить можно звёздочкой справа от «Начать бой» (topRow), ряд плиток не теряется
   if ((ctx.hero.prefs?.pins || []).length) main.append(pinsRow(ctx, 'ft-pins'));
   const fr = formRow(ctx);
   if (fr) main.append(fr);
@@ -113,8 +114,17 @@ function topRow(ctx) {
     start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
     // справа то, что действует, или тихая строка «Бой закончен · ↶ вернёт» / «Отменено: …»; нечего сказать — кнопка шире
     const said = now || roundLine(ctx, ts);
-    if (!now && !said.textContent) { start.classList.add('is-wide'); row.append(actsBtn(ctx), start); return row; }
+    // ничего не закреплено: звёздочка «Закрепить любимое» в конце ряда (строки «Любимое» на «Персонаже» больше нет, 2026-12-19)
+    const star = (ctx.hero.prefs?.pins || []).length ? null : btn('ft-pin-add', () => pinsSheet(ctx));
+    if (star) {
+      star.append(el('span', 'ft-pin-add-ic', '☆'));
+      star.setAttribute('aria-label', 'Закрепить любимое');
+      star.title = 'Закрепить любимое';
+      row.classList.add('has-star');
+    }
+    if (!now && !said.textContent) { start.classList.add('is-wide'); row.append(actsBtn(ctx), start); if (star) row.append(star); return row; }
     row.append(actsBtn(ctx), start, said);
+    if (star) row.append(star);
     return row;
   }
   row.append(actsBtn(ctx), turnCoin(ctx, ts, prev), now || roundLine(ctx, ts));
@@ -1259,7 +1269,7 @@ const fold = (t) => String(t || '').toLowerCase().replace(/ё/g, 'е');
  * Долгое нажатие (как перестановка вкладок, 480 мс): палец сдвинулся — это прокрутка, не удержание.
  * @param {HTMLElement} b @param {() => void} fn
  */
-function holdToPin(b, fn) {
+export function holdToPin(b, fn) {
   let t = 0, x0 = 0, y0 = 0;
   const stop = () => { clearTimeout(t); t = 0; };
   b.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; stop(); t = window.setTimeout(() => { t = 0; fn(); }, 480); });

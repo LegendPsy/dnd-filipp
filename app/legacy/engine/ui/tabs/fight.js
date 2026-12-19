@@ -22,7 +22,7 @@ import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
-import { pinsRow } from '../pins.js';
+import { pinsRow, pinsSheet } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
@@ -80,6 +80,7 @@ export function mountFight(pane, ctx) {
         box.dataset.hl = ctx.ui.hl;
 }
 function topRow(ctx) {
+    var _a;
     const ts = turnState(ctx);
     const prev = ctx.ui.coins || (ctx.ui.coins = {});
     const row = el('div', 'ft-top3');
@@ -89,12 +90,23 @@ function topRow(ctx) {
         start.append(icon('tab-fight', 'ft-swords'), el('span', 'ft-start-t', 'Начать бой'));
         start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
         const said = now || roundLine(ctx, ts);
+        const star = (((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || []).length ? null : btn('ft-pin-add', () => pinsSheet(ctx));
+        if (star) {
+            star.append(el('span', 'ft-pin-add-ic', '☆'));
+            star.setAttribute('aria-label', 'Закрепить любимое');
+            star.title = 'Закрепить любимое';
+            row.classList.add('has-star');
+        }
         if (!now && !said.textContent) {
             start.classList.add('is-wide');
             row.append(actsBtn(ctx), start);
+            if (star)
+                row.append(star);
             return row;
         }
         row.append(actsBtn(ctx), start, said);
+        if (star)
+            row.append(star);
         return row;
     }
     row.append(actsBtn(ctx), turnCoin(ctx, ts, prev), now || roundLine(ctx, ts));
@@ -1202,7 +1214,7 @@ function onMeTags(sp) {
     return [sp.conc || eff.conc ? 'концентрация у наложившего' : '', eff.dur && eff.dur !== 'inst' && eff.dur !== 'special' ? span(eff.dur) : ''].filter(Boolean).join(' · ');
 }
 const fold = (t) => String(t || '').toLowerCase().replace(/ё/g, 'е');
-function holdToPin(b, fn) {
+export function holdToPin(b, fn) {
     let t = 0, x0 = 0, y0 = 0;
     const stop = () => { clearTimeout(t); t = 0; };
     b.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; stop(); t = window.setTimeout(() => { t = 0; fn(); }, 480); });
@@ -4448,10 +4460,16 @@ function wholeWords(grid) {
     var _a, _b, _c;
     for (const nm of (grid.querySelectorAll('.ft-card-nm'))) {
         nm.style.removeProperty('font-size');
-        (_a = nm.closest('.ft-card')) === null || _a === void 0 ? void 0 : _a.classList.remove('is-snug', 'is-break');
+        (_a = nm.closest('.ft-card')) === null || _a === void 0 ? void 0 : _a.classList.remove('is-snug', 'is-break', 'is-wrap');
         const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 0.5;
         if (!cut())
             continue;
+        const cl = nm.closest('.ft-cl');
+        if (cl && cl.querySelector('.ft-card-n > :not(.ft-card-nm)')) {
+            cl.classList.add('is-wrap');
+            if (!cut())
+                continue;
+        }
         let size = parseFloat(getComputedStyle(nm).fontSize) || 14;
         while (cut() && size - 0.5 >= 12) {
             size -= 0.5;

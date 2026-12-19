@@ -74,6 +74,9 @@ test('тестовый изобретатель: 20 уровень, провер
   assert.equal(s.hp.cur, s.hp.max);
   assert.equal(s.scores.int, 20);
   assert.equal(s.ac, 21);
+  // изобретатель 18+ настраивается на шесть вещей — заняты все шесть
+  assert.equal(s.x?.attune, 6);
+  assert.equal(ART20.bag.items.filter((/** @type {any} */ x) => x.att).length, 6);
 });
 
 test('окно «Готовые герои»: строка тестового героя совпадает с его копией (уровень, класс, значок)', async () => {
@@ -152,5 +155,22 @@ test('тестовый волшебник на стенде: все вкладк
   const titles = await page.$$eval('.mg-page .mg-title', (hs) => hs.map((h) => h.textContent));
   assert.ok(titles.includes('Книга заклинаний'));
   assert.ok(titles.includes('Предметы'));
+  assert.deepEqual(errors, []);
+});
+
+test('настройка по пределу героя: изобретатель 6 из 6 с умением-источником, волшебник 3 из 3', async () => {
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })).newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?hero=art20&tab=gear');
+  await waitReady(page);
+  assert.equal(await page.locator('.gr-att').getAttribute('aria-label'), 'Настройка: 6 из 6');
+  assert.equal(await page.locator('.gr-att-p i').count(), 6);
+  await page.locator('.gr-att').click();
+  await page.locator('.att-from .desc-link', { hasText: 'Мастер в обращении с магическими предметами' }).waitFor();
+  assert.match(await page.locator('.att-limit').textContent() || '', /шесть вещей/);
+  await page.goto(server.appUrl + 'stand/sheet/?hero=wiz20&tab=gear');
+  await waitReady(page);
+  assert.equal(await page.locator('.gr-att').getAttribute('aria-label'), 'Настройка: 3 из 3');
+  assert.equal(await page.locator('.gr-att-p i').count(), 3);
   assert.deepEqual(errors, []);
 });

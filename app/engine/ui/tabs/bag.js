@@ -13,7 +13,7 @@ import { sellPrice, priceHint } from '../../core/things.js';
 import { icon, lineIcon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
-import { askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './fight.js';
+import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
@@ -184,6 +184,42 @@ export function softBreaks(text) {
   });
 }
 
+
+/**
+ * Закрепить/открепить вещь удержанием (Алексей 2026-12-19): удержание строки сумки или плитки «Под рукой»
+ * переключает prefs.pins, короткое нажатие открывает шторку как раньше. Отклик: значок булавки на строке и плитка
+ * наверху, на вещи один раз светлое кольцо; лимит полон — записка «что сделать» со кнопкой «Открыть «Под рукой»».
+ * @param {HTMLElement} b @param {any} ctx @param {string} uid
+ */
+function holdPinItem(b, ctx, uid) {
+  let held = false;
+  b.addEventListener('pointerdown', () => { held = false; });
+  b.addEventListener('click', (e) => { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  holdToPin(b, () => {
+    held = true;
+    const on = (ctx.hero.prefs?.pins || []).some((/** @type {any} */ p) => p.k === 'item' && p.id === uid);
+    const r = ctx.play({ t: 'pin', k: 'item', id: uid, on: !on });
+    if (r.no) {
+      ctx.drawer.show({
+        title: 'Под рукой полно', sub: 'нельзя закрепить ещё',
+        body: (/** @type {HTMLElement} */ box) => {
+          say(box, r.no.n);
+          const go = btn('go', () => handSheet(ctx));
+          go.textContent = 'Открепить другую вещь';
+          box.append(go);
+        },
+      });
+      return;
+    }
+    const sc = document.querySelector('.bg-scroll');
+    const at = sc ? /** @type {HTMLElement} */ (sc).scrollTop : 0;
+    ctx.redraw();
+    const sc2 = document.querySelector('.bg-scroll');
+    if (sc2) /** @type {HTMLElement} */ (sc2).scrollTop = at;
+    if (!on) for (const x of document.querySelectorAll('.bg-it, .bg-hand-t')) if (/** @type {HTMLElement} */ (x).dataset.uid === uid) x.classList.add('just-pin');
+  });
+}
+
 /** Сколько вещей стоит «Под рукой» одной строкой. */
 const HAND = 4;
 
@@ -210,6 +246,7 @@ function handRow(ctx, many) {
     const rec = recOf(ctx, it);
     const b = btn('bg-hand-t', () => itemSheet(ctx, it.uid));
     b.dataset.uid = it.uid;
+    holdPinItem(b, ctx, it.uid);
     b.append(el('i', 'bg-ic it-' + iconOf(it, rec)), el('span', 'bg-hand-n', softBreaks(rowName(ctx, it))));
     const ch = ctx.sheet.charges?.[it.uid];
     if ((it.n ?? 1) > 1) b.append(el('b', 'bg-hand-q', num(it.n)));
@@ -571,6 +608,7 @@ function itemRow(ctx, it) {
   const rec = recOf(ctx, it);
   const b = btn('bg-it', () => itemSheet(ctx, it.uid));
   b.dataset.uid = it.uid;
+  if (!it.hid) holdPinItem(b, ctx, it.uid);
   // общий значок по виду вещи (один на все мечи, один на все зелья): отдельных рисунков вещей нет
   b.append(el('i', 'bg-ic it-' + iconOf(it, rec)));
   const t = el('span', 'bg-it-t');
@@ -586,6 +624,7 @@ function itemRow(ctx, it) {
   const n = it.n ?? 1;
   if (n > 1 || it.hid) side.append(el('b', 'bg-it-q', num(n)));
   if (it.hid) b.classList.add('is-hid');
+  if ((ctx.hero.prefs?.pins || []).some((/** @type {any} */ p) => p.k === 'item' && p.id === it.uid)) { const pn = lineIcon('on-pin', 'bg-it-pin'); pn.setAttribute('aria-label', 'Под рукой'); side.prepend(pn); }
   if (side.children.length) b.append(side);
   return b;
 }
