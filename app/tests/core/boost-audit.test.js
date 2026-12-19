@@ -32,7 +32,8 @@ const s0 = score(derive(base, rules));
 /** Стал ли хоть один бросок лучше, если эффект действует на героя. @param {any} a запись state.act */
 const better = (a) => {
   const h = structuredClone(base);
-  h.state.act = [a];
+  // go: кость «потрачу сам» (Указание) тоже считается включённой — как после «Добавить» в лотке
+  h.state.act = [{ ...a, go: true }];
   let sh;
   try { sh = derive(h, rules); } catch { return false; }
   return score(sh).some((row, i) => row.some((v, k) => v > s0[i][k]));
