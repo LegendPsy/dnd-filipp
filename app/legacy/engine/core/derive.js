@@ -27,7 +27,7 @@ export function diceText(r) {
     return parts.join(' ');
 }
 export function derive(hero, rulesIn, opt = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67, _68, _69, _70, _71, _72, _73, _74, _75, _76, _77, _78, _79, _80, _81, _82, _83, _84, _85, _86, _87, _88, _89, _90;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67, _68, _69, _70, _71, _72, _73, _74, _75, _76, _77, _78, _79, _80, _81, _82, _83, _84, _85, _86, _87, _88, _89, _90, _91, _92, _93, _94, _95, _96, _97, _98;
     const rules = (rulesIn === null || rulesIn === void 0 ? void 0 : rulesIn.classes) instanceof Map ? rulesIn : makeRules(rulesIn);
     const report = new Report();
     const w = walkHero(hero, rules, report);
@@ -1141,6 +1141,87 @@ export function derive(hero, rulesIn, opt = {}) {
     for (const o of owned)
         if (o.f.hook && !(o.f.hook in hooks))
             hooks[o.f.hook] = o.f.id;
+    for (const v of acts) {
+        const a = (_83 = rules.acts.get(v.id)) === null || _83 === void 0 ? void 0 : _83.a;
+        if (!(a === null || a === void 0 ? void 0 : a.atk) || !((_84 = a.dmg) === null || _84 === void 0 ? void 0 : _84.length) || a.cost === 'auto')
+            continue;
+        if (a.hit !== undefined && (!v.src || ['item', 'spell', 'creature'].includes(v.src.kind)))
+            continue;
+        const ow = (v.src);
+        const own = a.hit !== undefined;
+        const ownAb = own ? (_85 = /mod\.(str|dex|con|int|wis|cha)\b/.exec(String(a.hit))) === null || _85 === void 0 ? void 0 : _85[1] : undefined;
+        const range = a.atk.startsWith('melee') ? 'melee' : 'ranged';
+        const spellAtk = a.atk.endsWith('-spell');
+        const props = new Set((a.props || []));
+        const tOf = (d) => (Array.isArray(d.t) ? d.t[0] : subst(d.t));
+        const t = tOf(a.dmg[0]);
+        const keys = spellAtk ? ['all', range, `${range}-spell`] : ['all', 'weapon', range, `${range}-weapon`];
+        const row = { with: v.id, act: v.id, kind: 'act', n: v.n, src: v.src, cost: a.cost, range, t, props: [...props], magic: !!a.magic };
+        if (spellAtk)
+            row.spell = true;
+        if (v.ok === false)
+            row.ok = false;
+        if (a.follows)
+            row.follows = a.follows;
+        if (a.moreAtk)
+            row.moreAtk = a.moreAtk;
+        if (a.rep !== undefined)
+            row.rep = (_86 = calc(a.rep, ow)) !== null && _86 !== void 0 ? _86 : 1;
+        if (range === 'melee')
+            row.reach = (_87 = a.reach) !== null && _87 !== void 0 ? _87 : 5;
+        const rng = (_88 = a.rng) !== null && _88 !== void 0 ? _88 : (range === 'ranged' && typeof a.range === 'number' ? [a.range, a.range] : undefined);
+        if (rng && range === 'ranged')
+            row.rng = rng;
+        const rest = (c) => a.dmg.slice(1).map((d) => ({ d: dice(d.d, ow), t: tOf(d), from: v.id, n: v.n })).filter((x) => x.d).concat(extraDice(keys, c));
+        if (spellAtk) {
+            const cst = (ow.cls && casting[ow.cls]) || Object.values(casting)[0];
+            const ctx = { atk: new Set(['spell', range]), weapon: new Set(), type: [t], with: v.id };
+            row.hit = own ? ((_89 = calc(a.hit, ow)) !== null && _89 !== void 0 ? _89 : 0) + sum('spell.atk', { spell: true, cls: ow.cls }) : cst ? cst.atk : pb;
+            if (own ? ownAb : cst)
+                row.ab = own ? ownAb : cst.ab;
+            row.dmg = dice(a.dmg[0].d, ow, undefined, keys.reduce((s2, k) => s2 + sum(`dmg.${k}`, ctx), 0));
+            row.prof = true;
+            row.crit = critOf(ctx);
+            row.critDice = 0;
+            Object.assign(row, withExtra(rest(ctx)));
+        }
+        else {
+            const opts = [range === 'ranged' ? 'dex' : 'str'];
+            if (props.has('finesse'))
+                opts.push(range === 'ranged' ? 'str' : 'dex');
+            const ab = ownAb !== null && ownAb !== void 0 ? ownAb : opts.reduce((best, x) => (mod[x] > mod[best] ? x : best), opts[0]);
+            const prof = true;
+            const ctxOf = (rg, ks) => ({ atk: new Set(['weapon', rg, ...(ks.includes('throw') ? ['throw'] : [])]), weapon: props, ab, prof, type: [t], with: v.id });
+            const ctx = ctxOf(range, []);
+            const plus = (k, ks, c) => ks.reduce((s2, x) => s2 + sum(`${k}.${x}`, c), 0);
+            row.ab = ab;
+            row.prof = prof;
+            const abHit = own ? (_90 = calc(a.hit, ow)) !== null && _90 !== void 0 ? _90 : 0 : mod[ab] + pb;
+            const abDmg = own ? 0 : mod[ab];
+            row.hit = abHit + plus('atk', keys, ctx);
+            row.dmg = dice(a.dmg[0].d, ow, undefined, abDmg + plus('dmg', keys, ctx));
+            row.crit = critOf(ctx);
+            row.critDice = sum('crit.dice', ctx);
+            row.magic = row.magic || flag('atk.magic', ctx);
+            Object.assign(row, withExtra(rest(ctx)));
+            if (flag('power.attack', ctx))
+                row.power = true;
+            if (range === 'melee' && flag('dmg.savage', ctx))
+                row.savage = true;
+            if (range === 'melee' && props.has('thrown') && a.rng) {
+                const tk = ['all', 'weapon', 'ranged', 'ranged-weapon'];
+                const tctx = ctxOf('ranged', ['throw']);
+                row.throw = {
+                    ab, prof, rng: a.rng, hit: abHit + plus('atk', tk, tctx),
+                    dmg: dice(a.dmg[0].d, ow, undefined, abDmg + plus('dmg', tk, tctx)),
+                    crit: critOf(tctx), critDice: sum('crit.dice', tctx), ...withExtra(rest(tctx)),
+                    ...(flag('power.attack', tctx) ? { power: true } : {}),
+                };
+            }
+        }
+        v.row = true;
+        attacks.push(row);
+    }
     const DMG = Object.keys(D.DAMAGE);
     const dmgFlags = (pre) => (flag(`${pre}.all`) ? [...DMG] : DMG.filter((t) => flag(`${pre}.${t}`)));
     const defense = {
@@ -1171,7 +1252,7 @@ export function derive(hero, rulesIn, opt = {}) {
             no[a] = true;
     const sheet = {
         id: hero.id,
-        name: (_83 = hero.who) === null || _83 === void 0 ? void 0 : _83.name,
+        name: (_91 = hero.who) === null || _91 === void 0 ? void 0 : _91.name,
         lvl,
         pb,
         levels: { ...w.levels },
@@ -1197,9 +1278,9 @@ export function derive(hero, rulesIn, opt = {}) {
         paused,
         exh,
         no,
-        conc: (_84 = st.conc) !== null && _84 !== void 0 ? _84 : null,
-        insp: (_85 = st.insp) !== null && _85 !== void 0 ? _85 : 0,
-        death: (_86 = st.death) !== null && _86 !== void 0 ? _86 : { ok: 0, fail: 0 },
+        conc: (_92 = st.conc) !== null && _92 !== void 0 ? _92 : null,
+        insp: (_93 = st.insp) !== null && _93 !== void 0 ? _93 : 0,
+        death: (_94 = st.death) !== null && _94 !== void 0 ? _94 : { ok: 0, fail: 0 },
         spellcasting,
         book,
         slots,
@@ -1231,7 +1312,7 @@ export function derive(hero, rulesIn, opt = {}) {
         hdHealMul: mul('hd.heal.mul'),
         warn,
         hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, roll: e.roll, src: e.src })),
-        house: (_88 = (_87 = hero.house) === null || _87 === void 0 ? void 0 : _87.rules) !== null && _88 !== void 0 ? _88 : {},
+        house: (_96 = (_95 = hero.house) === null || _95 === void 0 ? void 0 : _95.rules) !== null && _96 !== void 0 ? _96 : {},
         form: (null),
         problems,
         changes: bag,
@@ -1243,7 +1324,7 @@ export function derive(hero, rulesIn, opt = {}) {
         sheet.passive[s] = passiveOf(sheet, s, sum(`passive.${s}`));
     if (st.form)
         sheet.form = formSheet(sheet, st.form, rules, { calc, dice, sum, flag, most, mul, varsFor, sctx, subst, bag });
-    if (st.form && ((_90 = (_89 = rules.spells.get(st.form.via)) === null || _89 === void 0 ? void 0 : _89.form) === null || _90 === void 0 ? void 0 : _90.kind) === 'shape')
+    if (st.form && ((_98 = (_97 = rules.spells.get(st.form.via)) === null || _97 === void 0 ? void 0 : _97.form) === null || _98 === void 0 ? void 0 : _98.kind) === 'shape')
         sheet.flags.castForm = true;
     sheet.sum = (st.sum || []).map((s) => summonSheet(s, rules, varsFor, problems));
     return sheet;

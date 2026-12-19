@@ -8,6 +8,7 @@ import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout }
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
 import { attackItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
+import { grantFits } from '../../core/actions.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
 import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
 import { GO_SAME } from '../../core/go.js';
@@ -140,7 +141,7 @@ function fieldsOf(ctx) {
     const fist = (a) => (!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4;
     for (const a of atks) {
         const n = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with;
-        put({ key: `atk:${a.uid || a.with}`, cost: atkCost(ctx, a), rank: a.kind === 'weapon' ? (held(ctx, a) ? 0 : 5) : a.kind === 'spell' ? 1 : fist(a), n, make: () => atkCard(ctx, a) });
+        put({ key: `atk:${a.uid || a.with}`, cost: atkCost(ctx, a), rank: a.kind === 'weapon' ? (held(ctx, a) ? 0 : 5) : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a), n, make: () => atkCard(ctx, a) });
     }
     const acts = [];
     for (const x of moreList(ctx)) {
@@ -2213,28 +2214,24 @@ export function spellGist(ctx, rec) {
     return '';
 }
 function atkCost(ctx, a) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f, _g;
     const g = (_c = (_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.used) === null || _c === void 0 ? void 0 : _c.grant;
-    if ((g === null || g === void 0 ? void 0 : g.n) > 0 && a.kind !== 'spell' && (g.only === 'unarmed' ? a.kind === 'unarmed' : g.only === 'weapon' || (g.only.startsWith('melee') ? a.range === 'melee' : a.range === 'ranged') && (g.only.endsWith('weapon') ? a.kind === 'weapon' : true)))
+    if ((g === null || g === void 0 ? void 0 : g.n) > 0 && a.kind !== 'spell' && grantOk(g.only, a))
         return 'free';
+    if (a.kind === 'act') {
+        const again = (_f = (_e = (_d = ctx.hero.state) === null || _d === void 0 ? void 0 : _d.turn) === null || _e === void 0 ? void 0 : _e.used) === null || _f === void 0 ? void 0 : _f.again;
+        return (again === null || again === void 0 ? void 0 : again.with) === a.with && again.n > 0 ? 'free' : a.cost || 'action';
+    }
     if (a.kind === 'weapon' && a.hand === 'off')
         return 'bonus';
     if (a.kind !== 'spell')
         return 'action';
-    return ((_d = ctx.rules.spells.get(a.with)) === null || _d === void 0 ? void 0 : _d.time) || 'action';
+    return ((_g = ctx.rules.spells.get(a.with)) === null || _g === void 0 ? void 0 : _g.time) || 'action';
 }
 function grantOk(only, a) {
-    if (only === 'unarmed')
-        return a.kind === 'unarmed';
-    if (only === 'weapon')
-        return a.kind === 'weapon' || a.kind === 'unarmed';
-    if (only === 'melee')
-        return a.range === 'melee' && (a.kind === 'weapon' || a.kind === 'unarmed');
-    if (only === 'melee-weapon')
-        return a.range === 'melee' && a.kind === 'weapon';
-    if (only === 'ranged-weapon')
-        return a.range === 'ranged' && a.kind === 'weapon';
-    return false;
+    if (only === 'thrown')
+        return a.kind === 'weapon' && ((a.range === 'ranged' && (a.props || []).includes('thrown')) || (!!a.throw && !a.throw.impro));
+    return grantFits(only, a);
 }
 function held(ctx, a) {
     var _a;
@@ -2247,8 +2244,8 @@ function attackList(ctx) {
     const form = formNow(ctx);
     if (form)
         return form.attacks;
-    const all = (ctx.sheet.attacks || []).filter((a) => a.kind !== 'weapon' || a.ready || a.away);
-    const rank = (a) => (a.kind === 'weapon' ? (a.away ? 3 : held(ctx, a) ? 0 : 2) : a.kind === 'spell' ? 1 : 4);
+    const all = (ctx.sheet.attacks || []).filter((a) => (a.kind !== 'weapon' || a.ready || a.away) && !(a.kind === 'act' && a.ok === false));
+    const rank = (a) => (a.kind === 'weapon' ? (a.away ? 3 : held(ctx, a) ? 0 : 2) : a.kind === 'spell' || a.kind === 'act' ? 1 : 4);
     const sorted = all.map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || (x.a.lvl || 0) - (y.a.lvl || 0) || x.i - y.i).map((x) => x.a);
     const seen = new Set();
     return sorted.filter((a) => {
@@ -2347,10 +2344,10 @@ function atkSheet(ctx, a, mode = {}) {
     const sp = rec ? ctx.sheet.spells.find((x) => x.id === rec.id) : null;
     const cost = mode.opp || mode.ready || mode.held ? 'reaction' : mode.off ? 'bonus' : atkCost(ctx, a);
     const name = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || (rec === null || rec === void 0 ? void 0 : rec.n) || a.with;
-    const canThrow = a.kind === 'weapon' && !!a.throw && !mode.opp && !a.away;
+    const canThrow = (a.kind === 'weapon' || a.kind === 'act') && !!a.throw && !mode.opp && !a.away;
     const sub = [
         a.away ? 'брошено' : mode.opp ? 'провоцированная атака' : mode.ready ? 'подготовленная атака' : mode.held ? 'подготовленное заклинание' : mode.off ? 'вторая рука' : '',
-        a.away ? '' : a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : canThrow ? (a.throw.impro ? 'рукопашная атака, можно бросить' : 'рукопашная атака, можно метнуть') : a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака',
+        a.away ? '' : a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : canThrow ? (a.throw.impro ? 'рукопашная атака, можно бросить' : 'рукопашная атака, можно метнуть') : `${a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака'}${a.kind === 'act' && a.spell ? ' заклинанием' : ''}`,
         a.away ? '' : COST_WORDS[cost] || '', (rec === null || rec === void 0 ? void 0 : rec.conc) ? 'концентрация' : '',
     ].filter(Boolean).join(' · ');
     let how = canThrow && ((_a = ctx.ui.how) === null || _a === void 0 ? void 0 : _a[a.uid]) === 'throw' ? 'throw' : 'hit';
@@ -2358,7 +2355,7 @@ function atkSheet(ctx, a, mode = {}) {
         title: name, sub,
         body: (box) => {
             const draw = () => {
-                var _a, _b;
+                var _a, _b, _c, _d, _e, _f;
                 box.replaceChildren();
                 if (a.kind === 'weapon' && a.away)
                     return awayPart(ctx, box, a, mode);
@@ -2375,6 +2372,13 @@ function atkSheet(ctx, a, mode = {}) {
                     fact('Спасбросок', `${AB_SAVE[x.save] || x.save}, Сл ${x.dc}${x.half ? ', при успехе половина' : ''}`);
                 if (x.dmg)
                     fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((e) => ` + ${dd(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
+                if (a.kind === 'act') {
+                    if (thr || a.range === 'ranged')
+                        fact('Дальность', x.rng ? (x.rng[0] === x.rng[1] ? `${x.rng[0]} футов` : `${x.rng[0]} футов, до ${x.rng[1]} футов с помехой`) : '');
+                    else
+                        fact('Дальность', `${a.reach || 5} футов`);
+                    fact('Свойства', (a.props || []).map((p) => PROPS[p] || p).join(', '));
+                }
                 if (a.kind === 'weapon') {
                     if (thr)
                         fact('Дальность', `${x.rng[0]} футов, до ${x.rng[1]} футов с помехой`);
@@ -2392,10 +2396,20 @@ function atkSheet(ctx, a, mode = {}) {
                     fact('Компоненты', f.comp);
                 }
                 box.append(facts);
-                if (thr)
+                if (thr && a.kind === 'weapon')
                     box.append(el('p', 'drawer-foot', throwWords(ctx, a)));
                 else if (a.kind === 'weapon' && !held(ctx, a))
                     box.append(el('p', 'drawer-foot', `«${name}» возьмётся в руку само при атаке: менять оружие ход не тратит.`));
+                if (a.kind === 'act') {
+                    const view = (ctx.sheet.acts || []).find((v) => v.id === a.act);
+                    const t = view ? actText(view) : null;
+                    if (t === null || t === void 0 ? void 0 : t.f)
+                        sayMarked(box, t.f);
+                    else if (t === null || t === void 0 ? void 0 : t.s)
+                        sayMarked(box, t.s);
+                    else if ((view === null || view === void 0 ? void 0 : view.note) || ((_f = (_e = (_d = (_c = ctx.rules.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, a.act)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.note))
+                        say(box, (view === null || view === void 0 ? void 0 : view.note) || ctx.rules.acts.get(a.act).a.note);
+                }
                 if (rec) {
                     const t = spellTexts[rec.id];
                     if (t === null || t === void 0 ? void 0 : t.f)
@@ -3446,6 +3460,8 @@ function moreList(ctx) {
     for (const a of ctx.sheet.acts || []) {
         if (((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'option' || a.when || a.cost === 'auto' || !a.cost || seen.has(a.id))
             continue;
+        if (a.row)
+            continue;
         if (a.item && a.ok === false)
             continue;
         if (ammoAct(ctx, a))
@@ -3651,6 +3667,11 @@ export function actSheet(ctx, a, note, done) {
         itemSpellSheet(ctx, a, note);
         return;
     }
+    const asRow = a.row && !done ? (ctx.sheet.attacks || []).find((x) => x.kind === 'act' && x.act === a.id) : null;
+    if (asRow) {
+        atkSheet(ctx, asRow);
+        return;
+    }
     const t = actText(a);
     const def = ((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || {};
     ctx.drawer.push({
@@ -3798,9 +3819,17 @@ export function saveWords(ctx, a, done) {
     return `${head} Провалила — ${dmg} урона${s.fail ? ` и ${s.fail}` : ''}, спаслась — ${s.half ? Math.floor(dmg / 2) : 0}.`;
 }
 function actAfter(ctx, box, a, r) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
     const def = (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
-    const g = ((_d = r.out) === null || _d === void 0 ? void 0 : _d.grant) || (!((_e = ctx.hero.state) === null || _e === void 0 ? void 0 : _e.turn) && (def === null || def === void 0 ? void 0 : def.grant));
+    const then = ((_d = r.out) === null || _d === void 0 ? void 0 : _d.then) ? (ctx.sheet.attacks || []).find((x) => x.kind === 'act' && x.act === r.out.then) : null;
+    if (then) {
+        box.append(el('p', 'drawer-foot', 'Атака этим же действием уже оплачена:'));
+        const list = el('div', 'tk-list act-atks');
+        list.append(atkCard(ctx, then));
+        box.append(list);
+        return true;
+    }
+    const g = ((_e = r.out) === null || _e === void 0 ? void 0 : _e.grant) || (!((_f = ctx.hero.state) === null || _f === void 0 ? void 0 : _f.turn) && (def === null || def === void 0 ? void 0 : def.grant));
     if (!g)
         return false;
     return grantAtks(ctx, box, g);
