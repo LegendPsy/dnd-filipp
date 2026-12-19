@@ -152,14 +152,14 @@ export const soulknife = {
             acts: [
                 { id: 'psi-bolstered-knack', n: 'Пси-усиленная сноровка', hook: 'add-to-roll', cost: 'free', when: 'fail-check', if: 'prof', pay: PSI, roll: '1d(die)', note: 'кость тратится, только если проверка после этого удалась' },
                 { id: 'psychic-whispers', n: 'Психический шёпот', cost: 'action', use: { n: 1, on: 'long' }, payAlt: PSI, tgt: { n: 'pb' }, roll: '1d(die)', note: 'часов связи — сколько выпало; в пределах мили; существо без языка не может; первый раз после продолжительного отдыха кость не тратится, но бросается' },
-                { id: 'psionic-recover', n: 'Вернуть кость', cost: 'bonus', use: { n: 1, on: 'short' }, note: 'одна потраченная кость псионической энергии возвращается' },
+                { id: 'psionic-recover', n: 'Вернуть кость', cost: 'bonus', use: { n: 1, on: 'short' }, hook: 'regain-one', note: 'одна потраченная кость псионической энергии возвращается' },
             ],
         },
         {
             id: 'psychic-blades', n: 'Психические клинки', en: 'Psychic Blades',
             acts: [
-                { id: 'psychic-blade', n: 'Психический клинок', cost: 'action', atk: 'melee-weapon', range: 60, dmg: [{ d: '1d6 + max(mod.str, mod.dex)', t: 'psy' }], note: 'в действии Атака, свободной рукой; фехтовальный и метательный (60 футов); можно Скрытую атаку' },
-                { id: 'psychic-blade-bonus', n: 'Второй психический клинок', cost: 'bonus', atk: 'melee-weapon', range: 60, dmg: [{ d: '1d4 + max(mod.str, mod.dex)', t: 'psy' }], note: 'после атаки первым клинком, другая рука свободна' },
+                { id: 'psychic-blade', n: 'Психический клинок', cost: 'action', atk: 'melee-weapon', props: ['finesse', 'thrown'], reach: 5, rng: [60, 60], dmg: [{ d: '1d6', t: 'psy' }], note: 'в действии Атака, свободной рукой; фехтовальный и метательный (60 футов); можно Скрытую атаку' },
+                { id: 'psychic-blade-bonus', n: 'Второй психический клинок', cost: 'bonus', if: 'turn:own', follows: 'psychic-blade', atk: 'melee-weapon', props: ['finesse', 'thrown'], reach: 5, rng: [60, 60], dmg: [{ d: '1d4', t: 'psy' }], note: 'после атаки первым клинком, другая рука свободна' },
             ],
         },
         {

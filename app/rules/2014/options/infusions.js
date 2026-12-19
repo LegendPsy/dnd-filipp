@@ -43,7 +43,7 @@ const base = [
     // возвращается в руку; доспех не снять против воли, заменяет недостающие конечности
     acts: [
       infuse('arcane-propulsion-armor', 'Доспех магического движения', [{ k: 'speed.walk.add', v: 5 }], 'доспех, с настройкой'),
-      { id: 'propulsion-gauntlet', n: 'Удар рукавицей доспеха', cost: 'action', if: ON('arcane-propulsion-armor'), atk: 'melee-weapon', reach: 5, dmg: [{ d: '1d8', t: 'force' }], note: 'простое рукопашное оружие, вы им владеете, пока ничего в руке не держите; метательное 20/60 и возвращается в руку после броска' },
+      { id: 'propulsion-gauntlet', n: 'Удар рукавицей доспеха', cost: 'action', if: ON('arcane-propulsion-armor'), atk: 'melee-weapon', props: ['thrown'], reach: 5, rng: [20, 60], magic: true, dmg: [{ d: '1d8', t: 'force' }], note: 'простое рукопашное оружие, вы им владеете, пока ничего в руке не держите; метательное 20/60 и возвращается в руку после броска' },
     ],
     note: 'доспех не снять против вашей воли; он заменяет недостающие руки и ноги',
   }),

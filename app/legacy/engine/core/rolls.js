@@ -26,10 +26,12 @@ function ctxOf(q) {
     var _a;
     if (q.kind === 'attack' && q.attack) {
         const a = q.attack;
-        const atk = new Set([a.range, a.kind === 'spell' ? 'spell' : 'weapon']);
+        const atk = new Set([a.range, a.kind === 'spell' || (a.kind === 'act' && a.spell) ? 'spell' : 'weapon']);
         if (a.kind === 'unarmed')
             atk.add('unarmed');
-        return { atk, ab: a.ab, weapon: new Set(a.props || []), prof: a.prof, spell: a.kind === 'spell', spellId: a.kind === 'spell' ? a.with : undefined, cls: a.cls, lvl: a.lvl, ...(q.ctx || {}) };
+        if (a.thrown)
+            atk.add('throw');
+        return { atk, ab: a.ab, weapon: new Set(a.props || []), prof: a.prof, spell: a.kind === 'spell', spellId: a.kind === 'spell' ? a.with : undefined, cls: a.cls, lvl: a.lvl, ...(a.with !== undefined && a.kind !== 'spell' ? { with: a.with } : {}), ...(q.ctx || {}) };
     }
     if (q.kind === 'skill')
         return { ab: (_a = D.SKILLS[q.skill || '']) === null || _a === void 0 ? void 0 : _a.ab, ...(q.ctx || {}) };
@@ -156,45 +158,46 @@ export function rollInfo(sheet, q) {
 }
 const AB_OF = ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
 export function modParts(sheet, q, info) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v;
     const bag = sheet.changes;
     const ctx = ctxOf(q);
     const out = [];
     const put = (n, v, k) => { if (v)
         out.push(k ? { n, v, k } : { n, v }); };
-    const spellAtk = q.kind === 'attack' && ((_a = q.attack) === null || _a === void 0 ? void 0 : _a.kind) === 'spell';
+    const actSpell = q.kind === 'attack' && ((_a = q.attack) === null || _a === void 0 ? void 0 : _a.kind) === 'act' && !!((_b = q.attack) === null || _b === void 0 ? void 0 : _b.spell);
+    const spellAtk = (q.kind === 'attack' && ((_c = q.attack) === null || _c === void 0 ? void 0 : _c.kind) === 'spell') || actSpell;
     const spell = spellAtk ? (sheet.spells || []).find((x) => x.id === q.attack.with && (!q.attack.cls || x.cls === q.attack.cls)) : undefined;
-    const ab = q.kind === 'attack' ? (_c = (_b = q.attack) === null || _b === void 0 ? void 0 : _b.ab) !== null && _c !== void 0 ? _c : spell === null || spell === void 0 ? void 0 : spell.ab : ctx.ab;
-    const abv = ab && ((_d = sheet.mod) === null || _d === void 0 ? void 0 : _d[ab]) !== undefined ? sheet.mod[ab] : undefined;
+    const ab = q.kind === 'attack' ? (_e = (_d = q.attack) === null || _d === void 0 ? void 0 : _d.ab) !== null && _e !== void 0 ? _e : spell === null || spell === void 0 ? void 0 : spell.ab : ctx.ab;
+    const abv = ab && ((_f = sheet.mod) === null || _f === void 0 ? void 0 : _f[ab]) !== undefined ? sheet.mod[ab] : undefined;
     if (q.kind !== 'death' && abv !== undefined)
         out.push({ n: `модификатор ${AB_OF[ab] || ab}${spellAtk ? ' (заклинательная характеристика)' : ''}`, v: abv, k: 'ab' });
     const pb = sheet.pb || 0;
     if (q.kind === 'save' || q.kind === 'conc') {
-        if ((_e = sheet.saves[q.kind === 'conc' ? 'con' : q.ab || '']) === null || _e === void 0 ? void 0 : _e.prof)
+        if ((_g = sheet.saves[q.kind === 'conc' ? 'con' : q.ab || '']) === null || _g === void 0 ? void 0 : _g.prof)
             put('бонус мастерства (владение спасброском)', pb, 'pb');
     }
     else if (q.kind === 'skill') {
-        const p = (_g = (_f = sheet.skills[q.skill || '']) === null || _f === void 0 ? void 0 : _f.prof) !== null && _g !== void 0 ? _g : 0;
+        const p = (_j = (_h = sheet.skills[q.skill || '']) === null || _h === void 0 ? void 0 : _h.prof) !== null && _j !== void 0 ? _j : 0;
         if (p === 2)
             put(`бонус мастерства ×2 (компетентность: ${pb} + ${pb})`, pb * 2, 'pb');
         else if (p === 1)
             put('бонус мастерства (владение навыком)', pb, 'pb');
     }
     else if (spellAtk) {
-        if (spell === null || spell === void 0 ? void 0 : spell.ab)
+        if ((spell === null || spell === void 0 ? void 0 : spell.ab) || actSpell)
             put('бонус мастерства', pb, 'pb');
     }
     else if (q.kind === 'attack') {
-        if ((_h = q.attack) === null || _h === void 0 ? void 0 : _h.prof)
-            put(((_j = q.attack) === null || _j === void 0 ? void 0 : _j.kind) === 'spell' ? 'бонус мастерства' : 'бонус мастерства (владение оружием)', pb, 'pb');
+        if ((_k = q.attack) === null || _k === void 0 ? void 0 : _k.prof)
+            put(((_l = q.attack) === null || _l === void 0 ? void 0 : _l.kind) === 'spell' ? 'бонус мастерства' : 'бонус мастерства (владение оружием)', pb, 'pb');
     }
-    const halfOk = q.kind === 'check' || q.kind === 'init' || (q.kind === 'skill' && ((_l = (_k = sheet.skills[q.skill || '']) === null || _k === void 0 ? void 0 : _k.prof) !== null && _l !== void 0 ? _l : 0) < 1);
+    const halfOk = q.kind === 'check' || q.kind === 'init' || (q.kind === 'skill' && ((_o = (_m = sheet.skills[q.skill || '']) === null || _m === void 0 ? void 0 : _m.prof) !== null && _o !== void 0 ? _o : 0) < 1);
     if (halfOk && ctx.ab) {
         const up = bag.get(`check.half.up.${ctx.ab}`, ctx, sheet.hpOk);
         const down = bag.get('check.half', ctx, sheet.hpOk);
         const by = up[0] || down[0];
         if (by)
-            put(`половина бонуса мастерства (${((_m = by.src) === null || _m === void 0 ? void 0 : _m.n) || 'умение'})`, up.length ? Math.ceil(pb / 2) : Math.floor(pb / 2), 'pb');
+            put(`половина бонуса мастерства (${((_p = by.src) === null || _p === void 0 ? void 0 : _p.n) || 'умение'})`, up.length ? Math.ceil(pb / 2) : Math.floor(pb / 2), 'pb');
     }
     const keysNum = spellAtk ? ['spell.atk'] : plusKeys(q);
     const ctxNum = spellAtk ? { spell: true, spellId: q.attack.with, cls: q.attack.cls, lvl: q.attack.lvl } : ctx;
@@ -204,22 +207,22 @@ export function modParts(sheet, q, info) {
                 continue;
             const v = sheet.valueOf(e);
             if (v)
-                put(((_o = e.src) === null || _o === void 0 ? void 0 : _o.n) || 'прибавка', v);
+                put(((_q = e.src) === null || _q === void 0 ? void 0 : _q.n) || 'прибавка', v);
         }
     }
     for (const h of info.yes || []) {
         if (/^(adv|dis|noadv|roll\.min)\./.test(h.k) || h.k === 'check.fail' || isDiceF(h.v))
             continue;
         if (h.k.startsWith('check.exp.')) {
-            if (q.kind === 'skill' && ((_p = sheet.skills[q.skill || '']) === null || _p === void 0 ? void 0 : _p.prof) === 1)
-                put(`ещё бонус мастерства (компетентность: ${((_q = h.src) === null || _q === void 0 ? void 0 : _q.n) || 'умение'})`, pb, 'pb');
+            if (q.kind === 'skill' && ((_r = sheet.skills[q.skill || '']) === null || _r === void 0 ? void 0 : _r.prof) === 1)
+                put(`ещё бонус мастерства (компетентность: ${((_s = h.src) === null || _s === void 0 ? void 0 : _s.n) || 'умение'})`, pb, 'pb');
             continue;
         }
-        put(((_r = h.src) === null || _r === void 0 ? void 0 : _r.n) || 'прибавка', sheet.valueOf(h));
+        put(((_t = h.src) === null || _t === void 0 ? void 0 : _t.n) || 'прибавка', sheet.valueOf(h));
     }
     const rest = info.mod - out.reduce((s, x) => s + x.v, 0);
     if (rest) {
-        const n = q.kind === 'attack' && ((_s = q.attack) === null || _s === void 0 ? void 0 : _s.kind) === 'weapon' && ((_t = q.attack) === null || _t === void 0 ? void 0 : _t.n) ? `бонус самого оружия «${q.attack.n}»` : 'другие прибавки листа';
+        const n = q.kind === 'attack' && ((_u = q.attack) === null || _u === void 0 ? void 0 : _u.kind) === 'weapon' && ((_v = q.attack) === null || _v === void 0 ? void 0 : _v.n) ? `бонус самого оружия «${q.attack.n}»` : 'другие прибавки листа';
         out.push({ n, v: rest });
     }
     return out;

@@ -135,7 +135,7 @@ export const sunSoul = {
       id: 'radiant-sun-bolt', n: 'Луч сияющего солнца', en: 'Radiant Sun Bolt',
       acts: [
         { id: 'radiant-sun-bolt', n: 'Луч сияющего солнца', cost: 'action', ...SUN_BOLT, note: 'одна из атак действия Атака' },
-        { id: 'radiant-sun-bolt-bonus', n: 'Два луча сияющего солнца', cost: 'bonus', if: 'turn:own', pay: ki(1), rep: 2, ...SUN_BOLT, note: 'если в этот ход действием Атака уже был луч' },
+        { id: 'radiant-sun-bolt-bonus', n: 'Два луча сияющего солнца', cost: 'bonus', if: 'turn:own', follows: 'radiant-sun-bolt', pay: ki(1), rep: 2, ...SUN_BOLT, note: 'если в этот ход действием Атака уже был луч' },
       ],
     },
     {
