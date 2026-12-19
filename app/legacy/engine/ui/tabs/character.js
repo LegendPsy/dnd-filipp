@@ -61,6 +61,16 @@ export function mountCharacter(pane, ctx) {
     for (const r of resList(s, ctx.hero).filter((x) => !x.id.startsWith('hd'))) {
         const b = btn('res-b', () => (r.id === 'insp' ? inspSheet(ctx) : r.id === 'tides-of-chaos' && hasSurge(ctx) ? surgeSheet(ctx) : resSheet(ctx, r.id)));
         b.dataset.res = r.id;
+        if (r.id === 'insp') {
+            b.classList.add('res-insp');
+            b.setAttribute('aria-label', `${r.n}: ${r.sub}`);
+            const star = el('i', 'pip pip-' + r.pip + ' ' + resLook(r.id) + ' res-star');
+            if (!r.left)
+                star.classList.add('is-spent');
+            b.append(star);
+            res.append(b);
+            continue;
+        }
         b.append(icon(r.icon, 'res-ic'));
         const t = el('div', 'res-t');
         t.append(el('div', 'res-n', r.n), pipsOf(r));

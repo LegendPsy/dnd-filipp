@@ -109,7 +109,7 @@ export const orderDomain = {
         { id: 'order-bonus-proficiencies', n: 'Дополнительные владения', en: 'Bonus Proficiencies', mods: HEAVY, choose: [skillPick('order-skill', ['intimidation', 'persuasion'])] },
         {
             id: 'voice-of-authority', n: 'Голос власти', en: 'Voice of Authority',
-            acts: [{ id: 'voice-of-authority', n: 'Голос власти', cost: 'free', when: 'cast', note: 'заклинание 1 круга и выше на союзника: он реакцией совершает атаку оружием по существу, которое вы видите; несколько союзников — выбираете одного' }],
+            acts: [{ id: 'voice-of-authority', n: 'Голос власти', cost: 'free', when: 'cast', if: 'lvl:1', note: 'заклинание 1 круга и выше на союзника: он реакцией совершает атаку оружием по существу, которое вы видите; несколько союзников — выбираете одного' }],
         },
         {
             id: 'orders-demand', n: 'Божественный канал: Требование порядка', en: "Channel Divinity: Order's Demand",
@@ -117,12 +117,12 @@ export const orderDomain = {
         },
         {
             id: 'embodiment-of-the-law', n: 'Воплощение закона', en: 'Embodiment of the Law',
-            acts: [{ id: 'embodiment-of-the-law', n: 'Воплощение закона', cost: 'free', when: 'cast', use: WIS_USES, note: 'заклинание очарования 1 круга и выше, накладываемое действием, — бонусным действием' }],
+            acts: [{ id: 'embodiment-of-the-law', n: 'Воплощение закона', cost: 'free', when: 'cast', if: 'school:enchantment & lvl:1 & time:action', use: WIS_USES, note: 'заклинание очарования 1 круга и выше, накладываемое действием, — бонусным действием' }],
         },
         divineStrike('order', 'psy'),
         {
             id: 'orders-wrath', n: 'Гнев порядка', en: "Order's Wrath",
-            acts: [{ id: 'orders-wrath', n: 'Гнев порядка', cost: 'free', when: 'my-hit', if: 'turn:own', use: { n: 1, on: 'turn' }, dmg: [{ d: '2d8', t: 'psy' }], note: 'после урона Божественным ударом в свой ход цель проклята до начала вашего следующего хода: следующий союзник, попавший по ней атакой, наносит +2к8; проклятие снимается' }],
+            acts: [{ id: 'orders-wrath', n: 'Гнев порядка', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', use: { n: 1, on: 'turn' }, dmg: [{ d: '2d8', t: 'psy' }], note: 'после урона Божественным ударом в свой ход цель проклята до начала вашего следующего хода: следующий союзник, попавший по ней атакой, наносит +2к8; проклятие снимается' }],
         },
     ],
 };

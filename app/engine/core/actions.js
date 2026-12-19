@@ -604,7 +604,12 @@ export const HOOK_RUN = {
   },
   // перебросить проваленный к20 (Упорный, Алмазная душа, Волшебное указание): сам переброс — команда reroll {via};
   // эта метка только говорит экрану, что умение — переброс
-  'reroll-fail': {},
+  'reroll-fail': {
+    check(c, a) {
+      // отдельной кнопкой переброс цену не тратит: он появляется под самим броском (иначе единицы ушли бы впустую)
+      if (!c.viaReroll) c.no('after-roll', `«${a.n || c.sheet().acts.find((/** @type {any} */ x) => x.id === a.id)?.src?.n || a.id}» — переброс: сначала бросьте, кнопка появится под броском`);
+    },
+  },
   // Везунчик (PHB): очко удачи — ещё один к20 к своей проверке, спасброску или атаке; берётся лучший из всех
   lucky: {
     check(c, _a, opts) {
@@ -1006,15 +1011,17 @@ export function cast(c, cmd) {
   const alters = [];
   const meta = cmd.meta || [];
   if (surge && meta.length) c.no('meta-surge', 'Заклинание волны дикой магии метамагией не меняется');
-  const has = new Set([rec.save && 'save', rec.atk && 'atk', rec.dmg && 'dmg', rec.heal && 'heal', rec.conc && 'conc', rec.range === 'touch' && 'touch',
-    rec.range !== undefined && rec.range !== 'self' && 'range', rec.dur !== 'inst' && 'dur', (oneTarget(c, rec, slot) || (!rec.area && rec.tgt === undefined && rec.range !== 'self')) && 'one-target'].filter(Boolean));
-  const fits = (/** @type {string|undefined} */ cond) => !cond || castFits(c, cond, rec, has, time, slot);
+  const has = spellHas(rec);
+  if (twinOk(c, rec, slot, owner)) has.add('one-target');
+  const fits = (/** @type {string|undefined} */ cond) => !cond || castFits(c, cond, rec, has, time, slot, entry);
   /** @type {any[]} */
   const metaActs = [];
   for (const id of meta) {
     const view = sh.acts.find((/** @type {any} */ a) => a.id === id || a.id === `mm-${id}`);
     const raw = view && rules.acts.get(view.id)?.a;
     if (!raw) c.no('none', 'Такого варианта метамагии у героя нет');
+    // вариант «после броска» (Ищущее заклинание — после промаха) при накладывании не выбирают
+    if (raw.when && !/** @type {string[]} */ ([]).concat(raw.when).includes('cast')) c.no('meta-if', `«${view.src?.n ?? id}» выбирают не при накладывании: кнопка появится под броском`);
     if (raw.if && !fits(raw.if)) c.no('meta-if', `«${view.src?.n ?? id}» к этому заклинанию не подходит`);
     if (rec.atk && (raw.alter || []).some((/** @type {any} */ a) => a.k === 'dmg.reroll')) {
       c.no('meta-atk', `«${view.src?.n ?? id}» к заклинанию с броском атаки выбирают, когда бросаете урон: сначала атака, потом урон с этим вариантом`);
@@ -1032,10 +1039,17 @@ export function cast(c, cmd) {
   // заклинание с другой оплатой: как оно меняется (без компонентов, видит сквозь свою тьму)
   if (via === 'alt') for (const al of entry.alter || []) if (!al.if || al.if === 'pay:alt') alters.push({ k: al.k, v: al.v });
   // действующие эффекты меняют заклинания (волна: бонусным действием, по максимуму, с помехой на спасбросок)
+  // эффект с изменением, которое к этому заклинанию не подошло (кристалл «Ускоренное» и заклинание бонусным действием),
+  // на нём не кончается: ждёт подходящего
+  /** @type {Set<string>} */
+  const idle = new Set();
   for (const a of st.act || []) {
-    for (const al of actRec(rules, a)?.eff?.alter || []) {
+    const list = actRec(rules, a)?.eff?.alter || [];
+    if (list.length && !list.some((/** @type {any} */ al) => fits(al.if))) idle.add(a.id);
+    for (const al of list) {
       if (!fits(al.if)) continue;
       if (al.k === 'time') time = al.v;
+      else if (al.k === 'dur') durMul = Number(al.v) || 1;
       else if (al.k === 'dmg.max') maxDmg = true;
       else alters.push({ k: al.k, v: al.v, from: a.id });
     }
@@ -1201,9 +1215,9 @@ export function cast(c, cmd) {
   // прошлые лучи, которые не успели бросить, уходят вместе с новым заклинанием
   delete st.rays;
   if (rec.atk) {
-    const fixedRow = entry?.fixed && entry.atk !== undefined ? { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: entry.atk, crit: sh.crit, lvl: rec.lvl } : null;
+    const fixedRow = entry?.fixed && entry.atk !== undefined ? { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: entry.atk, crit: sh.critSpell ?? 20, lvl: rec.lvl } : null;
     const row = fixedRow || sh.attacks.find((/** @type {any} */ a) => a.kind === 'spell' && a.with === rec.id) ||
-      { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: c.num('spell.atk', owner), crit: sh.crit, cls: entry?.cls, lvl: rec.lvl };
+      { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: c.num('spell.atk', owner), crit: sh.critSpell ?? 20, cls: entry?.cls, lvl: rec.lvl };
     // несколько лучей «по одному» (Палящий луч, Мистический заряд): атаки бросаются потом командой attack {ray: true}
     if (cmd.one && rep > 1) {
       st.rays = { spell: rec.id, left: rep, n: rep, ...(slot ? { slot } : {}) };
@@ -1267,9 +1281,9 @@ export function cast(c, cmd) {
   }
 
   // эффекты, которые кончаются на заклинании (невидимость), и одноразовые изменения (следующее со спасброском, с уроном)
-  endOn(c, 'cast', rec.id);
-  if (rec.save) endOn(c, 'cast-save');
-  if (rec.dmg && !rec.atk) endOn(c, 'cast-dmg');
+  endOn(c, 'cast', rec.id, idle);
+  if (rec.save) endOn(c, 'cast-save', undefined, idle);
+  if (rec.dmg && !rec.atk) endOn(c, 'cast-dmg', undefined, idle);
 
   /** @type {any} */
   const out = { spell: rec.id, slot, via, rolls, alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry?.dc, save: rec.save?.ab };
@@ -1350,15 +1364,29 @@ function empower(c, ids, n) {
 }
 
 /**
- * Заклинание этим кругом ячейки бьёт ровно одну цель (для «Удвоенного заклинания»): число целей может зависеть
- * от круга («Удержание личности»: на 3 круге уже две цели — удвоить нельзя).
- * @param {Ctx} c @param {any} rec @param {number} slot
+ * Годится ли заклинание для «Удвоенного заклинания» этим кругом ячейки: дальность не «на себя» и на этом круге
+ * заклинание не может нацелиться больше чем на одно существо (Sage Advice). Лучи и дротики (rep) — больше одного
+ * нельзя: Палящий луч, Волшебная стрела, Мистический заряд с 5 уровня. Целей больше с кругом («Удержание личности»:
+ * на 3 круге уже две) — только базовый круг. Чего по полям не видно (цель — предмет, призыв; цели словами), решает
+ * поле twin из rules/…/spells/twin.js.
+ * @param {Ctx} c @param {any} rec @param {number} slot @param {any} owner
  */
-function oneTarget(c, rec, slot) {
-  const n = rec.tgt?.n;
-  if (n === undefined) return false;
-  if (typeof n === 'number') return n === 1;
-  return safeNum(c, n.replace(/\bslot\b/g, String(slot))) === 1;
+export function twinOk(c, rec, slot, owner) {
+  if (rec.twin !== undefined) return rec.twin && twinCount(c, rec.rep ?? 1, slot, owner) === 1 && twinCount(c, rec.tgt?.n ?? 1, slot, owner) === 1;
+  if (rec.range === 'self' || rec.area) return false;
+  if (rec.rep !== undefined && twinCount(c, rec.rep, slot, owner) !== 1) return false;
+  return rec.tgt?.n === undefined || twinCount(c, rec.tgt.n, slot, owner) === 1;
+}
+
+/** Число целей или лучей на этом круге (tgt.n, rep); не посчиталось — NaN. @param {Ctx} c @param {number|string} f @param {number} slot @param {any} owner */
+function twinCount(c, f, slot, owner) {
+  if (typeof f === 'number') return f;
+  try {
+    const n = c.num(f, owner, { slot });
+    return typeof n === 'number' ? n : NaN;
+  } catch {
+    return NaN;
+  }
 }
 
 /** Число из формулы метамагии; не вышло — строка как есть. @param {Ctx} c @param {string} f */
@@ -1379,6 +1407,34 @@ function safeNum(c, f) {
   } catch {
     return f;
   }
+}
+
+/**
+ * Что «есть» у заклинания для слов has:… (метамагия, умения «при накладывании», изменения от эффектов). По книге:
+ *   save  — заклинание заставляет существо делать спасбросок: сразу (save) или позже, пока оно действует (saveLater);
+ *   atk, dmg, heal, conc — бросок атаки заклинанием, бросок урона, лечение, концентрация;
+ *   touch — дальность «касание»;
+ *   range — дальность числом от 5 футов (футы или мили). «На себя», «в пределах видимости», «неограниченная» и «особая»
+ *           дальностью в футах не считаются: удваивать нечего (Далёкое заклинание);
+ *   dur   — длительность от 1 минуты и меньше суток: именно её удваивает «Продлённое заклинание» (не больше 24 часов).
+ *           Раунды, «мгновенно», «пока не рассеется», «особая» и от 24 часов — нет: продлевать нечего;
+ *   vs    — есть словесный или жестовый компонент (его убирает «Неуловимое заклинание»).
+ * Слово one-target («Удвоенное заклинание») зависит от круга ячейки и добавляется в cast.
+ * @param {any} rec заклинание @returns {Set<string>}
+ */
+export function spellHas(rec) {
+  const has = new Set();
+  if (rec.save || rec.saveLater) has.add('save');
+  if (rec.atk) has.add('atk');
+  if (rec.dmg) has.add('dmg');
+  if (rec.heal) has.add('heal');
+  if (rec.conc) has.add('conc');
+  if (rec.range === 'touch') has.add('touch');
+  if ((typeof rec.range === 'number' && rec.range >= 5) || /^\d+ mi$/.test(String(rec.range))) has.add('range');
+  const secs = durSecs(rec.dur);
+  if (secs !== null && secs >= 60 && secs < 86400) has.add('dur');
+  if (/[VS]/.test(rec.comp || '')) has.add('vs');
+  return has;
 }
 
 /**
@@ -1408,8 +1464,8 @@ function useWith(c, sh, raw, view, slot) {
   c.emit('res.spend', { res: raw.id, n: 1 });
 }
 
-/** @param {Ctx} c @param {string} cond @param {any} rec @param {Set<string>} has @param {string} time @param {number} slot */
-function castFits(c, cond, rec, has, time, slot) {
+/** @param {Ctx} c @param {string} cond @param {any} rec @param {Set<string>} has @param {string} time @param {number} slot @param {any} [entry] запись заклинания у героя (каким классом накладывает) */
+function castFits(c, cond, rec, has, time, slot, entry) {
   return cond.split(' & ').every((raw) => {
     const t = raw.trim();
     const neg = t.startsWith('!');
@@ -1421,14 +1477,16 @@ function castFits(c, cond, rec, has, time, slot) {
     else if (key === 'type') {
       const ts = (rec.dmg || []).flatMap((/** @type {any} */ d) => (Array.isArray(d.t) ? d.t : [d.t]));
       ok = ts.length > 0 && ts.some((/** @type {string} */ x) => vals.includes(x));
-    } else if (key === 'lvl') ok = rec.lvl >= Number(vals[0]);
+    // круг — тот, которым накладывают: заклинание 5 круга ячейкой 6 круга — уже заклинание 6 круга («Перегрузка»: 1–5 круг)
+    } else if (key === 'lvl') ok = (rec.lvl ? Math.max(rec.lvl, Number(slot) || 0) : 0) >= Number(vals[0]);
     else if (key === 'school') ok = vals.includes(rec.school);
-    else if (key === 'cls') ok = rec.lists.some((/** @type {string} */ x) => vals.includes(x));
+    // «заклинание волшебника» — то, что герой накладывает как заклинание этого класса (а не «есть в списке класса»):
+    // у чародея-волшебника Огненный шар чародея «Перегрузку» не получает. Класс неизвестен (вещь, раса) — по списку
+    else if (key === 'cls') ok = entry?.cls ? vals.includes(entry.cls) : !entry && rec.lists.some((/** @type {string} */ x) => vals.includes(x));
     else if (key === 'mode') {
       const [m, o] = val.split('=');
       ok = c.st.modes?.[m] === o;
     } else if (key === 'turn') ok = c.fight ? (c.st.turn.me ? 'own' : 'other') === vals[0] : true;
-    void slot;
     return neg ? !ok : ok;
   });
 }
@@ -2039,6 +2097,29 @@ export function inspAdv(c) {
 }
 
 // ——— умение ———
+
+/** К каким броскам журнала подходит слово «когда» умения-переброса (hook reroll-fail). */
+const REROLL_KINDS = /** @type {Record<string, string[]>} */ ({
+  'fail-save': ['save', 'conc', 'death'], save: ['save', 'conc', 'death'], 'fail-check': ['check', 'skill', 'init'], check: ['check', 'skill', 'init'],
+  'check-or-save': ['check', 'skill', 'init', 'save', 'conc', 'death'], miss: ['attack'], attack: ['attack'], 'spell-miss': ['attack'],
+});
+
+/**
+ * Подходит ли умение-переброс к этому броску из журнала: null — да, иначе что сделать словами.
+ * «Ищущее заклинание» (when spell-miss) — только бросок атаки заклинанием; «Упорный» (fail-save) — только спасбросок.
+ * @param {Ctx} c @param {string} id умение @param {any} e запись журнала
+ * @returns {string|null}
+ */
+export function rerollFits(c, id, e) {
+  const raw = c.rules.acts.get(id)?.a;
+  if (!raw) return null;
+  const whens = /** @type {string[]} */ ([]).concat(raw.when ?? []).flatMap((w) => w.split(','));
+  const name = raw.n || c.sheet().acts.find((/** @type {any} */ x) => x.id === id)?.src?.n || id;
+  if (!whens.length) return null;
+  if (!whens.some((w) => (REROLL_KINDS[w] || [e.kind]).includes(e.kind))) return `«${name}» к такому броску не подходит`;
+  if (whens.includes('spell-miss') && !whens.includes('miss') && !c.rules.spells.has(e.of)) return `«${name}» — только к броску атаки заклинанием`;
+  return null;
+}
 
 /**
  * use {act, opts?}: умение класса, расы, вещи, вариант (метамагия отдельно — в cast) или общее действие боя (Уклонение…).

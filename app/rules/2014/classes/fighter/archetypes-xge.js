@@ -41,11 +41,11 @@ export const arcaneArcher = {
       note: 'раз в ход, стрелой из короткого или длинного лука в действии Атака',
     },
     // немагическая стрела из лука считается магической против сопротивления и иммунитета к немагическим атакам
-    { id: 'magic-arrow', n: 'Зачарованная стрела', en: 'Magic Arrow', mods: [{ k: 'atk.magic', if: 'atk:ranged & weapon:ammunition' }], note: 'только стрелы из короткого или длинного лука' },
+    { id: 'magic-arrow', n: 'Зачарованная стрела', en: 'Magic Arrow', mods: [{ k: 'atk.magic', if: 'with:shortbow|longbow' }], note: 'только стрелы из короткого или длинного лука' },
     {
       // промах волшебной стрелой — бонусным действием перебросить атаку по другой цели в 60 футах от первой
       id: 'curving-shot', n: 'Странствующая стрела', en: 'Curving Shot',
-      acts: [{ id: 'curving-shot', n: 'Странствующая стрела', cost: 'bonus', when: 'miss', note: 'новый бросок атаки по другой цели в 60 футах от первой' }],
+      acts: [{ id: 'curving-shot', n: 'Странствующая стрела', cost: 'bonus', when: 'miss', if: 'with:shortbow|longbow', note: 'новый бросок атаки по другой цели в 60 футах от первой' }],
     },
     // инициатива без выстрелов — один возвращается
     { id: 'ever-ready-shot', n: 'Выстрел всегда наготове', en: 'Ever-Ready Shot', mods: [{ k: 'back.arcane-shot.init-empty', v: 1 }] },

@@ -679,9 +679,12 @@ export function concDrop(c) {
 /**
  * Эффекты, которые кончаются по событию (Щит — в начале вашего хода; Рывок — в конце хода).
  * @param {Ctx} c @param {string} trigger @param {string} [keep] id заклинания, которое сейчас наложено: его эффект не обрывать
+ * @param {Set<string>} [idle] эффекты, чьё изменение к этому заклинанию не подошло: их не обрывать
  */
-export function endOn(c, trigger, keep) {
+export function endOn(c, trigger, keep, idle) {
   for (const a of [...(c.st.act || [])]) {
+    // изменение следующего заклинания, которое к этому заклинанию не подошло, остаётся ждать подходящего
+    if (idle?.has(a.id)) continue;
     // только что наложенное заклинание само себя не обрывает (Невидимость на себя кончается на следующем заклинании, не на этом)
     if (keep && a.id === keep && a.src === 'spell') continue;
     const rec = actRec(c.rules, a);

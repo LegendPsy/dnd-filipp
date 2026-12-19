@@ -21,7 +21,7 @@ export const inquisitive = {
         },
         {
             id: 'eye-for-weakness', n: 'Взгляд на слабость', en: 'Eye for Weakness',
-            acts: [{ id: 'eye-for-weakness', n: 'Взгляд на слабость', cost: 'free', when: 'my-hit', if: 'act:insightful-fighting', dmg: [{ d: '3d6', t: 'weapon' }], note: 'только вместе со Скрытой атакой по цели Проницательного боя' }],
+            acts: [{ id: 'eye-for-weakness', n: 'Взгляд на слабость', cost: 'free', when: 'my-hit', if: 'act:insightful-fighting & weapon:finesse|ammunition', dmg: [{ d: '3d6', t: 'weapon' }], note: 'только вместе со Скрытой атакой по цели Проницательного боя' }],
         },
     ],
 };
@@ -87,7 +87,7 @@ export const swashbuckler = {
     feats: [
         {
             id: 'fancy-footwork', n: 'Ловкое маневрирование', en: 'Fancy Footwork',
-            acts: [{ id: 'fancy-footwork', n: 'Ловкое маневрирование', cost: 'auto', when: 'attack', if: 'turn:own', note: 'существо, которое вы атаковали рукопашной, до конца хода не совершает по вам провоцированных атак' }],
+            acts: [{ id: 'fancy-footwork', n: 'Ловкое маневрирование', cost: 'auto', when: 'attack', if: 'turn:own & atk:melee', note: 'существо, которое вы атаковали рукопашной, до конца хода не совершает по вам провоцированных атак' }],
         },
         {
             id: 'rakish-audacity', n: 'Лихая удаль', en: 'Rakish Audacity',
@@ -126,7 +126,7 @@ export const phantom = {
             mods: [{ k: 'adv.death', if: 'act:soul-trinket' }, { k: 'adv.save-con', if: 'act:soul-trinket' }],
             acts: [
                 { id: 'soul-trinket', n: 'Безделушка души', cost: 'reaction', when: 'near-death', range: 30, eff: { id: 'soul-trinket', dur: 'special' }, note: 'не больше бонуса мастерства безделушек; пока хоть одна при вас — эффект держится' },
-                { id: 'soul-trinket-wail', n: 'Разбить ради Воплей', cost: 'free', when: 'my-hit', pay: [{ res: 'soul-trinkets' }], note: 'Могильные вопли без траты использования' },
+                { id: 'soul-trinket-wail', n: 'Разбить ради Воплей', cost: 'free', when: 'my-hit', if: 'weapon:finesse|ammunition', pay: [{ res: 'soul-trinkets' }], note: 'Могильные вопли без траты использования' },
                 { id: 'soul-trinket-question', n: 'Вопрос духу', cost: 'action', pay: [{ res: 'soul-trinkets' }], note: 'дух отвечает на одном известном ему языке, кратко и не обязательно правдиво' },
             ],
             note: 'безделушки — вещи: запас soul-trinkets считает разбитые, новые появляются реакцией (ядро пока не прибавляет их само)',

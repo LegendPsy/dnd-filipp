@@ -1251,7 +1251,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', ...DO_FIELDS];
 
 /** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
 const ON_GO = ['heal', 'cure', 'revive'];
@@ -1283,6 +1283,8 @@ function spellRec(r, s, ctx) {
   if (!(isInt(s.lvl) && s.lvl >= 0 && s.lvl <= 9)) r.add(path + '.lvl', 'круг 0–9');
   oneOf(r, path + '.school', s.school, D.SCHOOLS, 'школа');
   if (s.ritual !== undefined && s.ritual !== true) r.add(path + '.ritual', 'только true');
+  // спасбросок не при накладывании, а позже, пока заклинание действует (для «заклинание вынуждает спасбросок»)
+  if (s.saveLater !== undefined && (s.saveLater !== true || s.save)) r.add(path + '.saveLater', 'только true и без save');
   // область с уроном каждый ход: true — урон при входе и в начале хода (при накладывании не бросается); 'cast' — ещё и при накладывании
   if (s.zone !== undefined && s.zone !== true && s.zone !== 'cast') r.add(path + '.zone', "true или 'cast'");
   if (s.zone !== undefined && (!s.dmg || s.dur === 'inst')) r.add(path + '.zone', 'область с уроном — у заклинания с уроном и длительностью');
@@ -1308,6 +1310,7 @@ function spellRec(r, s, ctx) {
   for (const w of s.where || []) oneOf(r, path + '.where', w, ['fight', 'talk', 'road'], 'где показывать');
   doPart(r, path, s, ctx);
   if (s.on !== undefined) onMeRec(r, path + '.on', s.on, ctx);
+  if (s.twin !== undefined && typeof s.twin !== 'boolean') r.add(path + '.twin', 'только true или false');
   // заклинание-удар (Громовой клинок): накладывание само оплачивает атаку оружием, она идёт без своей цены хода
   if (s.grant !== undefined && shape(r, path + '.grant', s.grant, ['n', 'only'], [])) {
     if (!(isInt(s.grant.n) && s.grant.n > 0)) r.add(path + '.grant.n', 'сколько атак: целое больше 0');

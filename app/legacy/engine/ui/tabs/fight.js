@@ -5,7 +5,8 @@ import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
-import { offers, selfCare } from '../../core/offers.js';
+import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
+import { attackItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
 import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
@@ -2507,13 +2508,13 @@ function hitStep(ctx, flow, a, base) {
         const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? { insp: true } : {};
         const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}), ...insp };
         const r = ctx.play(cmd, (r2) => {
-            var _a;
+            var _a, _b;
             ctx.redraw();
             if (r2.cancelled) {
                 ctx.drawer.hide();
                 return;
             }
-            hitResult(ctx, flow, a, base, logOf(ctx, (_a = r2.out.attack) === null || _a === void 0 ? void 0 : _a.roll));
+            hitResult(ctx, flow, a, base, logOf(ctx, (_b = (_a = r2.out.attack) === null || _a === void 0 ? void 0 : _a.roll) !== null && _b !== void 0 ? _b : r2.out.roll));
         });
         if (r.no) {
             noLine(ctx, out, r.no, redo);
@@ -2546,8 +2547,8 @@ function toggleCard(title, note, on, set) {
     card.append(el('i', 'ft-tick'), t);
     return card;
 }
-function hitResult(ctx, flow, a, base, roll) {
-    var _a, _b, _c;
+function hitResult(ctx, flow, a, base, roll, afterMiss) {
+    var _a, _b, _c, _d;
     flow.replaceChildren();
     const res = el('div', 'ft-roll');
     res.append(rollAt(el('b', 'ft-roll-v', `${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
@@ -2567,9 +2568,11 @@ function hitResult(ctx, flow, a, base, roll) {
         flow.append(el('p', 'ft-note', 'Назовите число мастеру. Что он скажет?'));
     let preHere = false;
     if (roll && !roll.fumble) {
-        const pre = offers(ctx.hero, { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) }, ctx.rules).list.filter((o) => !o.auto);
-        preHere = pre.length > 0;
-        if (pre.length)
+        const ev = { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) };
+        const pre = offers(ctx.hero, ev, ctx.rules).list.filter((o) => !o.auto);
+        const inTray = pre.length > 0 && !!((_c = ctx.trayMore) === null || _c === void 0 ? void 0 : _c.call(ctx, roll.id, () => attackItems(ctx, ev)));
+        preHere = pre.length > 0 && !inTray;
+        if (preHere)
             offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {
                 hitResult(ctx, flow, a, base, logOf(ctx, roll.id));
                 flow.prepend(el('p', 'ft-note', n));
@@ -2584,7 +2587,7 @@ function hitResult(ctx, flow, a, base, roll) {
     const miss = btn('go go-2', () => {
         var _a;
         const foe = pickedFoe(ctx);
-        const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(foe ? { foe } : {}) }, ctx.rules);
+        const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(roll ? { roll: roll.id } : {}), ...(foe ? { foe } : {}) }, ctx.rules);
         const auto = missOffers.list.filter((x) => x.auto);
         let note = 'Мимо.';
         if (auto.length) {
@@ -2594,6 +2597,36 @@ function hitResult(ctx, flow, a, base, roll) {
                 note = `Мимо, но ${auto.map((x) => x.n).join(', ')}: урон ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
         }
         flow.replaceChildren(el('p', 'ft-note', note));
+        const hookOf = (x) => { var _a, _b; return (_b = (_a = ctx.rules.acts.get(x.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook; };
+        const again = roll && !afterMiss ? missOffers.list.filter((x) => { var _a, _b; return !x.auto && x.can && (hookOf(x) === 'reroll-fail' || (AFTER_ROLL.has(hookOf(x)) && ((_b = (_a = x.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll) === roll.id)); }) : [];
+        if (again.length) {
+            flow.append(el('p', 'ft-note', 'После промаха можно'));
+            for (const o of again) {
+                const re = hookOf(o) === 'reroll-fail';
+                const no = el('div', 'ft-note');
+                const b = btn('ft-offer ft-add-o', () => {
+                    const send = (cmd) => {
+                        const r = ctx.play(cmd);
+                        if (r.no) {
+                            if (r.no.need)
+                                askNeed(ctx, no, r.no, cmd, send);
+                            else
+                                noLine(ctx, no, r.no, () => no.replaceChildren());
+                            return;
+                        }
+                        ctx.redraw();
+                        hitResult(ctx, flow, a, base, logOf(ctx, roll.id), true);
+                        flow.prepend(el('p', 'ft-note', re ? `${o.n}: к20 брошен заново, берётся новый бросок.` : `${o.n}: бросок изменён.`));
+                    };
+                    send(re ? { t: 'reroll', roll: roll.id, via: o.id } : { t: 'use', act: o.id, opts: o.cmd.opts });
+                });
+                b.dataset.again = o.id;
+                const t = el('span', 'ft-offer-t');
+                t.append(el('b', '', re ? `${o.n}: перебросить к20` : o.n), el('span', '', o.note || ''));
+                b.append(t);
+                flow.append(b, no);
+            }
+        }
         if (!base.opp && !base.ready)
             twfNext(ctx, flow, a);
     });
@@ -2603,7 +2636,7 @@ function hitResult(ctx, flow, a, base, roll) {
     reveal(flow);
     const hitB = (row.querySelector('.go:not(.go-2)'));
     if (hitB && !preHere)
-        (_c = ctx.trayAsk) === null || _c === void 0 ? void 0 : _c.call(ctx, [{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
+        (_d = ctx.trayAsk) === null || _d === void 0 ? void 0 : _d.call(ctx, [{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
 export function rollAt(node, ids) {
     const list = ([]).concat(ids || []).filter(Boolean);

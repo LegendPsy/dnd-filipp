@@ -673,3 +673,171 @@ function readLinks(zone, rules) {
     if (d) read(zone, { title: d.title, sub: d.sub, text: d.text, ref, origin: 'origin' in d ? d.origin : undefined }, rules);
   });
 }
+
+/** к4, +5 — что прибавит умение. @param {any} f */
+function rollW(f) {
+  const s = String(f ?? '').replace(/(\d*)d(?=\d|\()/g, (_m, n) => `${n === '1' ? '' : n}к`).replace(/\s+/g, ' ').trim();
+  return /^\d+$/.test(s) ? `+${s}` : s || 'кость';
+}
+
+/**
+ * @typedef {object} AfterItem
+ * @property {string} key @property {string} n @property {string} what что сделает с броском
+ * @property {{id: string, r: any}} [res] запас умения (значками) @property {string[]} cost что потратит
+ * @property {string} text описание @property {any} [src] откуда умение (описание «что это и откуда»)
+ * @property {any} cmd команда ядру @property {boolean} throw бросает новый кубик (переброс, ещё к20, кость умения)
+ */
+
+/**
+ * Что можно сделать с уже брошенной проверкой или спасброском, пока лоток открыт (Алексей 2026-12-19): переброс
+ * (Упорный, Алмазная душа, Волшебное указание), кость или число к итогу (Проблеск гениальности, Удача Тёмного),
+ * ещё к20 (Везунчик), провал стал успехом (Кольцо уклонения), 20 на к20 (Удача плута), Знамение прорицателя.
+ * Тот же отбор, что был строкой под броском в шторке (parts.js rerollOffer).
+ * @param {any} ctx лист (sheet.js) @param {string} roll номер броска в журнале @param {'fail-save'|'fail-check'} t
+ * @returns {AfterItem[]}
+ */
+export function afterItems(ctx, roll, t) {
+  /** @type {AfterItem[]} */
+  const out = [];
+  const sh = ctx.sheet;
+  for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
+    // кость, которую тратите сами (Вдохновение барда, Указание, Острые слова): к этому броску, пока мастер не объявил итог
+    if (o.kind === 'spend' && o.can) {
+      out.push(spendItem(ctx, o));
+      continue;
+    }
+    if (o.kind !== 'act' || !o.can) continue;
+    const def = ctx.rules.acts.get(o.id)?.a;
+    const hook = def?.hook;
+    const re = hook === 'reroll-fail';
+    if (!re && !(AFTER_ROLL.has(hook) && o.cmd?.opts?.roll === roll)) continue;
+    const rid = (sh.acts || []).find((/** @type {any} */ a) => a.id === o.id)?.res || o.id;
+    const rr = sh.res?.[rid];
+    const view = (sh.acts || []).find((/** @type {any} */ x) => x.id === o.id);
+    const tx = view ? actText(view) : undefined;
+    const what = re ? 'если провал: перебросить к20, берётся новый'
+      : hook === 'lucky' ? 'ещё к20, возьмётся лучший'
+        : hook === 'roll-pass' ? 'если провал: считать успехом'
+          : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
+            : `прибавить ${rollW(o.roll)}`;
+    out.push({
+      key: o.id, n: o.n, what, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
+      text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
+      cmd: re ? { t: 'reroll', roll, via: o.id } : o.cmd,
+      throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String(o.roll ?? ''))),
+    });
+  }
+  // Знамение: каждое число, что осталось после долгого отдыха, — свой пункт; число встаёт вместо к20
+  const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+  const view = (sh.acts || []).find((/** @type {any} */ a) => a.id === 'portent');
+  if (e && e.nat !== undefined && view) {
+    const tx = actText(view);
+    for (const v of [...new Set(/** @type {number[]} */ (ctx.hero.state?.dice?.portent || []))]) {
+      out.push({
+        key: 'portent:' + v, n: `Знамение ${v}`, what: `к20 станет ${v}`, cost: ['число знамения'],
+        text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : '', src: view.src,
+        cmd: { t: 'use', act: 'portent', opts: { v, roll } }, throw: false,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Кость «потрачу сам» пунктом «Можно ещё»: прибавить или вычесть (Острые слова), кость бросает палец.
+ * @param {any} ctx @param {any} o предложение offers kind 'spend' @returns {AfterItem}
+ */
+function spendItem(ctx, o) {
+  const neg = String(o.roll ?? '').startsWith('-');
+  const f = neg ? String(o.roll).slice(1) : o.roll;
+  const view = (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === o.id);
+  const tx = view ? actText(view) : undefined;
+  return {
+    key: 'spend:' + o.id, n: o.n, what: neg ? `вычесть ${rollW(f).replace(/^\+/, '')}` : `прибавить ${rollW(f)}`, cost: /уйдёт/.test(String(o.note || '')) ? ['уйдёт с этим броском'] : [],
+    text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view?.src,
+    cmd: o.cmd, throw: /d/.test(String(o.roll ?? '')),
+  };
+}
+
+/**
+ * То же для броска атаки, пока мастер не ответил «попал / мимо» (Направляемый удар, Точная атака, Убийца врагов):
+ * те же предложения, что были блоком «До ответа мастера можно» в шторке атаки (fight.js hitResult).
+ * @param {any} ctx @param {any} ev событие offers {t: 'attack', with, roll, foe?} @returns {AfterItem[]}
+ */
+export function attackItems(ctx, ev) {
+  const sh = ctx.sheet;
+  return offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => x.can && !x.auto && x.cmd?.t).map((/** @type {any} */ x) => {
+    if (x.kind === 'spend') return spendItem(ctx, x);
+    const def = ctx.rules.acts.get(x.id)?.a;
+    const view = (sh.acts || []).find((/** @type {any} */ a) => a.id === x.id);
+    const rid = view?.res || x.id;
+    const rr = sh.res?.[rid];
+    const tx = view ? actText(view) : undefined;
+    const what = x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
+    return {
+      key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
+      res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
+      text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
+      cmd: x.cmd, throw: /d/.test(String(x.roll ?? '')),
+    };
+  });
+}
+
+/**
+ * «Можно ещё к этому броску» в зоне под лотком, когда кубики легли: карточки как до броска, нажатие — описание
+ * и «Применить» здесь же (тап по умению сначала описание). Итог пересчитывает лоток.
+ * Ставится наверх зоны, над «Откуда число».
+ * @param {HTMLElement} zone @param {AfterItem[]} list @param {(it: AfterItem) => string|undefined} apply текст отказа или ничего
+ */
+export function drawAfter(zone, list, apply) {
+  zone.querySelector('.tb-more')?.remove();
+  if (!list.length) return;
+  const box = el('div', 'tb-more');
+  box.append(el('p', 'tb-mode-l', 'Можно ещё к этому броску'));
+  const grid = el('div', 'tb-list');
+  for (const it of list) {
+    const b = btn('tb-item tb-more-i', () => desc(it));
+    b.dataset.key = it.key;
+    const top = el('span', 'tb-item-t');
+    top.append(el('b', 'tb-item-n', it.n));
+    if (it.res) top.append(resPipsEl(it.res.id, it.res.r));
+    b.append(top, el('span', 'tb-item-w', it.what));
+    if (it.cost.length) b.append(el('span', 'tb-item-c', 'тратит: ' + it.cost.join(', ')));
+    grid.append(b);
+  }
+  box.append(grid);
+  zone.prepend(box);
+  zone.scrollTop = 0;
+
+  /** Описание и «Применить» прямо в зоне; «Назад» возвращает зону как была. @param {AfterItem} it */
+  function desc(it) {
+    const prev = [...zone.childNodes];
+    const cls = zone.className;
+    zone.replaceChildren();
+    zone.classList.remove('has-why');
+    zone.classList.add('is-desc');
+    const head = el('div', 'tb-desc-h');
+    head.append(el('b', 'tb-desc-n', it.n), el('span', 'tb-desc-w', it.what));
+    const body = el('div', 'tb-desc-t');
+    if (it.cost.length) body.append(el('p', 'tb-desc-c', 'Тратит: ' + it.cost.join(', ') + '.'));
+    const c0 = ZONE_CTX.get(zone);
+    const og = it.src && c0 ? originBox(c0, actOrigin(c0, { src: it.src }, it.n), it.n, true) : null;
+    if (og) body.append(og);
+    markInto(body, it.text || it.what);
+    const no = el('p', 'tb-no');
+    const row = el('div', 'tb-desc-go');
+    const back = btn('tb-back', () => {
+      zone.replaceChildren(...prev);
+      zone.className = cls;
+    });
+    back.textContent = 'Назад';
+    const go = btn('tb-apply', () => {
+      const r = apply(it);
+      if (r) no.textContent = r;
+    });
+    go.textContent = 'Применить';
+    row.append(back, go);
+    zone.append(head, body, no, row);
+    zone.scrollTop = 0;
+  }
+}

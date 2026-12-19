@@ -15,7 +15,7 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
-import { boostModel, rollQuery, yesOf } from './tray-boost.js';
+import { boostModel, rollQuery, yesOf, afterItems } from './tray-boost.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -41,6 +41,8 @@ import { mountTabOrder } from './tab-order.js';
  * @property {(cmd: any, onRedo?: (r: any) => void) => {events: any[], out: any, no?: any}} play   шаг игры через ядро;
  *   onRedo — к броску в лотке применили умение до броска, бросок прошёл заново: показать новый итог
  * @property {(list: {n: string, main?: boolean, go: () => void}[] | null) => void} trayAsk  что спросить в лотке после броска
+ * @property {(roll: string, t: 'fail-save'|'fail-check'|(() => any[])) => boolean} [trayMore]  что ещё можно с броском — в лотке, пока
+ *   он открыт (Везунчик, переброс…; список или вид броска); false — лоток закрыт или в нём не этот бросок
  *   (кнопки вместо «Закрыть», Алексей 2026-12-18: «Попал / Мимо» прямо в лотке); зовут сразу после play
  * @property {ReturnType<typeof createDrawer>} drawer
  * @property {() => void} redraw
@@ -115,7 +117,15 @@ export function mountSheet(root, opts) {
   // от героя до броска, с умением (redoRoll)
   const tray = mountTray(app, {
     history: () => historySheet(ctx),
-    boost: { model: (spec) => boostModel(rules, spec), apply: (spec, change) => redoRoll(spec, change) },
+    boost: {
+      model: (spec) => boostModel(rules, spec), apply: (spec, change) => redoRoll(spec, change),
+      // «Можно ещё к этому броску» (кубики легли, лоток открыт): шаг ядра; итог лоток пересчитает сам (again)
+      play: (cmd) => {
+        const r = ctx.play(cmd);
+        if (!r.no) draw();
+        return r;
+      },
+    },
   });
 
   /** @type {Record<string, HTMLButtonElement>} */
@@ -174,7 +184,12 @@ export function mountSheet(root, opts) {
         opts.onStep?.(j);
         party?.touch();
         magic?.refresh();
-        if (cmd.t !== 'undo') {
+        if (cmd.t !== 'undo' && tray.again(r.events || [])) {
+          // поменялся бросок, что лежит в лотке (Везунчик, переброс, кость к итогу): лоток пересчитал итог у себя,
+          // шторка под ним — тем же путём, что после применённого до броска (onRedo), чтобы под лотком ждало верное число
+          if (pending) pending.after = j;
+          pending?.onRedo?.({ ...r, events: (r.events || []).filter((/** @type {any} */ e) => e.t !== 'roll' || e.re) });
+        } else if (cmd.t !== 'undo') {
           const spec = rollQuery(cmd, sheet) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
           pending = { base: before, steps: stepsBefore, after: j, onRedo };
           tray.show(r.events || [], spec, cancelRoll);
@@ -187,6 +202,7 @@ export function mountSheet(root, opts) {
       return r;
     },
     trayAsk: (list) => tray.ask(list),
+    trayMore: (roll, t) => tray.more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t)),
     redraw: () => draw(),
     go(id) { if (TABS.some((t) => t.id === id)) { tab = id; drawer.hide(); draw(); } },
     ui,

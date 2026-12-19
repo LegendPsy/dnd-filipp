@@ -108,7 +108,12 @@ function reroll(c, cmd) {
     else {
         if (!isD20)
             c.no('bad', 'Умения перебрасывают только к20');
+        const why = act.rerollFits(c, cmd.via, e);
+        if (why)
+            c.no('not-this', why);
+        c.viaReroll = true;
         act.use(c, { t: 'use', act: cmd.via });
+        c.viaReroll = false;
     }
     const old = e.dice[i];
     e.dice[i] = { d: old.d, v: rollDie(old.d, c.src), was: old.v };

@@ -122,6 +122,9 @@ export function rollSheet(ctx, spec) {
  */
 export function rerollOffer(ctx, box, roll, t = 'fail-save') {
   box.replaceChildren();
+  // лоток открыт с этим броском — всё это предлагается в нём, до закрытия; закрыли — бросок окончательный
+  // (Алексей 2026-12-19: «когда уже закрылся лоток с кубом, уже не надо больше ничего»)
+  if (ctx.trayMore?.(roll, t)) return;
   for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
     // кость, которую тратите сами (Вдохновение барда, Указание): прибавить к этому броску, пока мастер не объявил итог
     if (o.kind === 'spend' && o.can) {

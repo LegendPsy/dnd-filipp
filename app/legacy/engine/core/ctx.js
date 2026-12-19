@@ -57,6 +57,7 @@ export class Ctx {
         this._sheet = null;
         this._subst = null;
         this.viaAct = null;
+        this.viaReroll = false;
         this.lastOf = undefined;
         this.hit = null;
     }
