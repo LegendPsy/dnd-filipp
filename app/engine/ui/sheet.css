@@ -117,10 +117,10 @@
 
 .vit { grid-template-columns: 1.15fr 1fr 1fr 1.12fr; }
 .tile { padding: 7px 7px 8px; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; min-width: 0; position: relative; }
-.tile-l { font: 500 clamp(9.5px, 2.75vw, 11px)/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
+.tile-l { font: 500 max(11px, clamp(9.5px, 2.75vw, 11px))/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
 .tile-v { display: flex; align-items: baseline; gap: 4px; }
 .tile-v b { font: var(--w-num) clamp(21px, 6.6vw, 27px)/1 var(--f-num); color: var(--c-ink); }
-.tile-v small { font: 400 clamp(10px, 3vw, 12px)/1 var(--f-text); color: var(--c-ink-soft); }
+.tile-v small { font: 400 max(11px, clamp(10px, 3vw, 12px))/1 var(--f-text); color: var(--c-ink-soft); }
 .hp-bar { height: 4px; border-radius: 3px; background: var(--hp-track); overflow: hidden; margin-top: 3px; }
 .hp-fill { height: 100%; background: var(--c-hp); border-radius: 3px; }
 
@@ -155,7 +155,7 @@
 }
 .ab-top { align-self: stretch; display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
 .ab-mod { font: var(--w-num) 24px/1 var(--f-num); color: var(--c-ink); }
-.ab-save { font: 500 10px/1.1 var(--f-text); color: var(--c-accent); text-align: right; min-width: 0; }
+.ab-save { font: 500 11px/1.1 var(--f-text); color: var(--c-accent); text-align: right; min-width: 0; }
 .ab-top > *, .ab-skl > * { min-width: 0; }
 .ab-ic { flex: 1 1 0; min-height: 0; width: 100%; max-height: 64px; color: var(--c-icon); filter: var(--icon-filter); margin: 2px 0; }
 .ab-n { font: var(--w-title) calc(var(--fs-ab) * var(--ab-fit, 1))/1.1 var(--f-title); white-space: nowrap; color: var(--c-ink); letter-spacing: var(--ls-title); }
@@ -367,7 +367,7 @@ button.mk-cnd {
   appearance: none; border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink);
 }
 .bg-sum { display: grid; gap: 3px; padding: 8px 12px 9px; min-width: 0; align-content: start; }
-.bg-sum-l { font: 500 clamp(9.5px, 2.75vw, 11px)/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
+.bg-sum-l { font: 500 max(11px, clamp(9.5px, 2.75vw, 11px))/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
 .bg-sum-v { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
 .bg-sum-v b { font: var(--w-num) clamp(22px, 6.6vw, 27px)/1 var(--f-num); color: var(--c-accent); }
 .bg-sum-v small { font: 400 clamp(11px, 3.2vw, 13px)/1.15 var(--f-text); color: var(--c-ink-soft); }
@@ -503,12 +503,12 @@ button.mk-cnd {
   appearance: none; border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink);
 }
 .gr-ac { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 8px 12px; }
-.gr-ac-l { grid-column: 2; font: 500 clamp(9.5px, 2.75vw, 11px)/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
+.gr-ac-l { grid-column: 2; font: 500 max(11px, clamp(9.5px, 2.75vw, 11px))/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
 .gr-ac-v { grid-column: 1; grid-row: 1 / span 2; font: var(--w-num) clamp(30px, 9vw, 38px)/1 var(--f-num); color: var(--c-accent); min-width: 1.3em; text-align: center; }
 .gr-ac-h { grid-column: 2; font: 400 13px/1.25 var(--f-text); color: var(--c-ink); }
 .gr-card { display: grid; align-content: start; gap: 3px; padding: 8px 11px 9px; min-width: 0; min-height: 70px; }
 .gr-wide { grid-column: 1 / -1; }
-.gr-card-l { font: 500 clamp(9.5px, 2.75vw, 11px)/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
+.gr-card-l { font: 500 max(11px, clamp(9.5px, 2.75vw, 11px))/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
 .gr-card-n { font: 500 15px/1.2 var(--f-text); color: var(--c-ink); overflow-wrap: break-word; }
 .gr-card-h { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .gr-card.is-empty .gr-card-n { color: var(--c-ink-soft); font-weight: 400; }
@@ -882,7 +882,7 @@ button.mk-cnd {
 .sm-ab { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border: var(--frame); border-radius: var(--r-card); background: var(--mode-bg); }
 .sm-ab-n { font: 400 11px/1 var(--f-text); color: var(--c-ink-soft); }
 .sm-ab b { font: 600 17px/1 var(--f-num); color: var(--c-ink); }
-.sm-ab small { font: 400 10.5px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
+.sm-ab small { font: 400 11px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
 .sm-end { margin-top: 4px; }
 
 /* Инвентарь: находки, цена и продажа (этап И2–И3) */
@@ -987,7 +987,7 @@ button.mk-cnd {
 .fd-medal.is-on .fd-face { border-color: var(--c-accent); box-shadow: 0 0 0 2px var(--c-accent); }
 .fd-medal.is-down { opacity: .55; }
 .fd-medal.is-down .fd-face { background: none; }
-.fd-badge { position: absolute; right: -10px; bottom: -4px; max-width: 74px; padding: 2px 6px; border-radius: 999px; border: var(--frame); background: var(--card-bg); font: 500 10px/1.15 var(--f-text); color: var(--c-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-badge { position: absolute; right: -10px; bottom: -4px; max-width: 74px; padding: 2px 6px; border-radius: 999px; border: var(--frame); background: var(--card-bg); font: 500 11px/1.15 var(--f-text); color: var(--c-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fd-n { font: 600 12.5px/1.15 var(--f-text); max-width: 84px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fd-add .fd-n { white-space: normal; text-align: center; color: var(--c-ink-soft); font-weight: 500; }
 .fd-line { display: flex; align-items: center; gap: 3px; width: 100%; }
@@ -1043,7 +1043,7 @@ button.mk-cnd {
 .side.is-two .side-body { scroll-snap-type: y mandatory; }
 .side-spine { flex: none; width: 6px; }
 .side-page { flex: none; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; }
-.side-p1 { height: 100%; padding: calc(var(--safe-t) + 6px) 0 calc(var(--safe-b) + 6px); }
+.side-p1 { height: 100%; padding: calc(var(--safe-t) + 14px) 0 calc(var(--safe-b) + 6px); }
 .side-p2 { display: none; }
 .side.is-two .side-page { scroll-snap-align: start; scroll-snap-stop: always; }
 /* две страницы: шапка «Усилений» выглядывает снизу первой (52 px) */
@@ -1056,12 +1056,12 @@ button.mk-cnd {
 .side-init { position: relative; flex: none; display: flex; }
 .side-ab { position: relative; }
 .side-i {
-  appearance: none; position: absolute; z-index: 2; top: -6px; right: -4px; width: 17px; height: 17px; padding: 0;
+  appearance: none; position: absolute; z-index: 2; top: -8px; right: -4px; width: 24px; height: 24px; padding: 0;
   border-radius: 50%; border: 1px solid var(--side-i-line, rgba(239, 231, 216, .35)); background: var(--side-i-bg, #2b2535);
-  display: grid; place-items: center; font: italic 600 10px/1 Georgia, serif !important; text-align: center; color: var(--side-i-ink, rgba(239, 231, 216, .72)) !important;
+  display: grid; place-items: center; font: italic 600 11px/1 Georgia, serif !important; text-align: center; color: var(--side-i-ink, rgba(239, 231, 216, .72)) !important;
 }
-.side-i::before { content: ''; position: absolute; inset: -9px -3px -9px -9px; } /* вправо не шире отступа шторки, иначе она листается вбок */
-.side-init .side-i { top: -7px; right: -7px; }
+.side-i::before { content: ''; position: absolute; inset: -12px -3px -12px -21px; } /* вправо не шире отступа шторки, иначе она листается вбок */
+.side-init .side-i { top: -9px; right: -7px; }
 /* пока левая шторка открыта, шторка листа выезжает над ней */
 .is-side-open > .drawer-layer { z-index: 22; }
 /* шторка описаний: выше обычной, чтобы самый большой блок (5 навыков) влез без прокрутки на iPhone SE */
@@ -1241,7 +1241,7 @@ button.tb-after-r { appearance: none; padding: 2px 0; border: 0; background: non
 /* режим дало умение (Поток хаоса): горит сам, имя умения мелко под словом, не вылезает за рамку */
 .tray-zone .tb-mode-b.is-auto { flex-direction: column; gap: 1px; container-type: inline-size; padding-left: 2px; padding-right: 2px; }
 .tb-mode-n { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; font-size: min(12.5px, 12.6cqw); }
-.tb-mode-by { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; font: 500 9.5px/1.05 var(--f-text); opacity: .8; white-space: normal; overflow: hidden; overflow-wrap: anywhere; }
+.tb-mode-by { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; font: 500 11px/1.05 var(--f-text); opacity: .8; white-space: normal; overflow: hidden; overflow-wrap: anywhere; }
 /* вопросы лотка (Алексей 2026-12-15): «Против: заклинания?» — Да / Нет; «Да» — бросок заново с прибавкой */
 .tb-asks { flex: none; display: flex; flex-direction: column; gap: 5px; }
 .tb-ask { display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 9px; border: 1px solid rgba(241, 228, 200, .35); border-radius: 9px; background: rgba(255, 255, 255, .05); }
@@ -1390,7 +1390,7 @@ button.mk-name {
 .side-act.is-armed { border-style: solid; border-width: 2px; background: var(--mode-on-bg); }
 /* Имя умения, которое включило режим (Поток хаоса), — мелко под словом в самой кнопке */
 .mode-b.is-auto { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-.mode-by { display: block; font: 500 9.5px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
+.mode-by { display: block; font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
 
 /* Преимущество зелёное, помеха красная (Алексей: так понятнее). Выбрано рукой — мягко, включено умением — ярко и ровно, без мигания. */
 :root { --adv-ink: #8fe0a0; --adv-bg: rgba(90, 200, 120, .16); --adv-line: rgba(120, 220, 150, .6);
@@ -1412,7 +1412,7 @@ button.mk-name {
 .mode-wrap .mode-b.is-auto .mode-by {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center;
-  font: 600 clamp(8.5px, 2.5vw, 9.5px)/1.1 var(--f-text); color: inherit;
+  font: 600 max(11px, clamp(8.5px, 2.5vw, 9.5px))/1.1 var(--f-text); color: inherit;
   /* бирка «кто включил»: тёмная плашка внутри кнопки, отдельно от слова режима */
   margin-top: 1px; padding: 0 5px; border-radius: 5px; background: rgba(0, 0, 0, .2); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
 }
@@ -1437,7 +1437,7 @@ button.mk-name {
 .ft-onme-t .ft-bgroup[data-group="foe"] .ft-bgroup-h { color: var(--cf); }
 .ft-onme-t .ft-bact-t span { color: var(--c-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .ft-onme-t .ft-bact.is-on .ft-bact-h { background: color-mix(in srgb, var(--ca) 16%, var(--card-bg)); border-color: var(--ca); }
-.ft-onme-on { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--ca); color: var(--c-bg, #121016); font: 700 10px/1 var(--f-text); }
+.ft-onme-on { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--ca); color: var(--c-bg, #121016); font: 700 11px/1 var(--f-text); }
 .ft-onme-t .is-found { flex-basis: 100%; }
 .ft-onme-t .is-found .ft-btiles { --cols: 3; }
 .ft-onme-hint { margin: 4px 0 0; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); }

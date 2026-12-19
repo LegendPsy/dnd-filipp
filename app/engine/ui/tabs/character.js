@@ -136,6 +136,14 @@ export function pipsOf(r) {
   return pips;
 }
 
+/** Короткие названия видов урона для плиток (полные — в окне по нажатию). @type {Record<string,string>} */
+const DMG_SHORT = { elec: 'Электр.', necro: 'Некрот.', psy: 'Психич.', force: 'Силовое' };
+/** Виды урона в родительном падеже: «всё, кроме …». @type {Record<string,string>} */
+const DMG_OF = {
+  blunt: 'дробящего', pierce: 'колющего', slash: 'рубящего', fire: 'огня', cold: 'холода', elec: 'электричества', snd: 'звука',
+  acid: 'кислоты', poi: 'яда', necro: 'некротического', rad: 'излучения', psy: 'психического', force: 'силового',
+};
+
 /** «Без броска»: пассивные числа, чувства и сопротивления — их мастер спрашивает, не прося бросать. @param {any} ctx */
 function quietCard(ctx) {
   const s = ctx.sheet;
@@ -144,11 +152,12 @@ function quietCard(ctx) {
   const list = el('div', 'ch-qgrid');
   /** @param {string} n @param {string} v @param {string} title @param {string} text @param {string} [dmg] вид урона: цвет и знак @param {any[]} [srcs] откуда: каждый источник нажимается */
   const add = (n, v, title, text, dmg, srcs) => {
-    const b = btn('ch-q' + (WIDE.has(n) ? ' is-wide' : ''), () => ctx.drawer.show({ title, sub: v, body: (x) => { say(x, text); const f = fromLine(ctx, srcs || []); if (f) x.append(f); } }));
+    const b = btn('ch-q', () => ctx.drawer.show({ title, sub: v, body: (x) => { say(x, text); const f = fromLine(ctx, srcs || []); if (f) x.append(f); } }));
     const val = el('b', 'ch-q-v', v);
     b.append(el('span', 'ch-q-n', n), el('i', 'ab-dot'), val);
     if (dmg) dmgMark(val, dmg);
     list.append(b);
+    return b;
   };
   add('Восприятие', `${s.passive.perception}`, 'Пассивное восприятие',
     `Замечаете без броска: спрятавшегося врага, ловушку, тихие шаги. Мастер сравнивает с этим числом Скрытность противника.\nОткуда: 10 + Восприятие ${signed(s.skills.perception.v)}${tail(s.passive.perception, s.skills.perception.v)}.`);
@@ -161,27 +170,41 @@ function quietCard(ctx) {
     if (!n || !v) continue;
     add(n, `${v} фт`, n, `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.`);
   }
-  for (const d of s.defense?.res || []) {
-    const n = DAMAGE[d] || d;
-    add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, 'Урон этого вида по вам уменьшается вдвое.', d, s.defense.src?.['res.' + d]);
+  // сопротивления и иммунитеты (Алексей 2026-12-18: «Сопротивление» и длинные названия урона не умещались): подпись «Сопр.»,
+  // короткие названия видов урона; почти ко всему сразу (ярость медведя) — одна плашка «всё, кроме …» на всю ширину
+  const res = /** @type {string[]} */ (s.defense?.res || []);
+  const kinds = Object.keys(DAMAGE);
+  const rest = kinds.filter((d) => !res.includes(d) && !(s.defense?.imm || []).includes(d));
+  if (res.length >= 10 && rest.length && rest.length <= 3) {
+    const seen = new Map();
+    for (const d of res) for (const x of s.defense.src?.['res.' + d] || []) seen.set(JSON.stringify(x), x);
+    const srcs = [...seen.values()];
+    const what = rest.map((d) => DMG_OF[d]).join(', ');
+    add('Сопр.', `всё, кроме ${what}`, `Сопротивление: всё, кроме ${what}`,
+      `Урон всех видов, кроме ${what}, по вам уменьшается вдвое.`, undefined, srcs).classList.add('is-all');
+  } else {
+    for (const d of res) {
+      const n = DAMAGE[d] || d;
+      add('Сопр.', DMG_SHORT[d] || n, `Сопротивление: ${n.toLowerCase()}`, 'Урон этого вида по вам уменьшается вдвое.', d, s.defense.src?.['res.' + d]);
+    }
   }
   for (const d of s.defense?.imm || []) {
     const n = DAMAGE[d] || d;
-    add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d, s.defense.src?.['imm.' + d]);
+    add('Иммун.', DMG_SHORT[d] || n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d, s.defense.src?.['imm.' + d]);
   }
   // всё остальное, что мастер может спросить числом или словом (Алексей 2026-12-18: «Персонаж» — где найти любую цифру)
   for (const d of s.defense?.vuln || []) {
     const n = DAMAGE[d] || d;
-    add('Уязвимость', n, `Уязвимость: ${n.toLowerCase()}`, 'Урон этого вида по вам удваивается.', d, s.defense.src?.['vuln.' + d]);
+    add('Уязв.', DMG_SHORT[d] || n, `Уязвимость: ${n.toLowerCase()}`, 'Урон этого вида по вам удваивается.', d, s.defense.src?.['vuln.' + d]);
   }
   for (const c of s.defense?.cimm || []) {
-    add('Иммунитет', CONDITIONS[c] || c, `Иммунитет к состоянию: ${(CONDITIONS[c] || c).toLowerCase()}`, 'Это состояние на вас не действует: что бы ни случилось, оно не включается.');
+    add('Иммун.', CONDITIONS[c] || c, `Иммунитет к состоянию: ${(CONDITIONS[c] || c).toLowerCase()}`, 'Это состояние на вас не действует: что бы ни случилось, оно не включается.');
   }
   for (const [k, v] of Object.entries(s.speed || {})) {
     if (k === 'walk' || !SPEED_N[k] || !v) continue;
     add(SPEED_N[k], `${v} фт`, `Скорость: ${SPEED_N[k].toLowerCase()}`, `${SPEED_TEXT[k]} За ход до ${v} ${plural(v, 'фута', 'футов', 'футов')}.`);
   }
-  if (s.carry) add('Грузоподъёмность', `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, 'Грузоподъёмность',
+  if (s.carry) add('Несёте до', `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, 'Грузоподъёмность',
     `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${s.scores?.str ?? ''} × 15${s.carry !== (s.scores?.str ?? 0) * 15 ? ', с поправкой на размер и умения' : ''}.`);
   box.append(list);
   return box;
@@ -190,8 +213,6 @@ function quietCard(ctx) {
 /** Прибавка к пассивному числу сверх 10 + навык (например, наблюдательность). @param {number} pas @param {number} v */
 const tail = (pas, v) => (pas - 10 - v ? `, прочее ${signed(pas - 10 - v)}` : '');
 
-/** Длинные строки «Без броска» — во всю ширину карточки, иначе соседние ячейки наезжают (iPhone SE). */
-const WIDE = new Set(['Сопротивление', 'Иммунитет', 'Уязвимость', 'Грузоподъёмность']);
 
 /** Скорости, кроме ходьбы (она плиткой под шапкой). */
 const SPEED_N = /** @type {Record<string, string>} */ ({ fly: 'Полёт', swim: 'Плавание', climb: 'Лазание', burrow: 'Копание' });

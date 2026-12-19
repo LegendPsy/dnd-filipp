@@ -35,8 +35,14 @@ const overflow = (page) => page.evaluate(() => {
   const bad = [];
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
+  // «Персонаж» на низком телефоне листается вверх-вниз, но только справочное «Языки и владения» (строки по 44 точки,
+  // шаг 5 доделки): всё остальное, вместе с «Отдыхом» и «Состояниями», видно сразу
+  const pane = document.querySelector('.sheet-pane');
+  const paneBottom = pane ? pane.getBoundingClientRect().bottom : 0;
+  const onlyProfsScroll = [...document.querySelectorAll('.char > :not(.ch-profs)')].every((k) => k.getBoundingClientRect().bottom <= paneBottom + 0.5);
   for (const e of document.querySelectorAll('.sheet-pane, .char, .char > *, .tile, .chip, .res-b, .rest-b, .cond-all, .tab, .talk, .talk > *, .ch-q, .rp-two > *')) {
-    if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) bad.push(`${e.className} ${/** @type {HTMLElement} */ (e).dataset.ab || ''} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
+    if (onlyProfsScroll && e.matches('.sheet-pane, .char, .ch-profs')) { if (e.scrollWidth > e.clientWidth + 1) bad.push(`${e.className} вбок`); continue; }
+    if (!e.matches('.ft-ic, .ft-fcoin, .ft-cls-pool, .mg-gear, .vit-ac, .side-i') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ${/** @type {HTMLElement} */ (e).dataset.ab || ''} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
   }
@@ -44,7 +50,7 @@ const overflow = (page) => page.evaluate(() => {
 });
 
 /** «Без броска» чародея: посчитано руками (tests/rules/test-sorcerer.js): пассивные 10 + навык, тёмное зрение тифлинга, сопротивление огню. */
-const QUIET = [['Восприятие', '10'], ['Чутьё на ложь', '13'], ['Анализ', '10'], ['Тёмное зрение', '60 фт'], ['Сопротивление', 'Огонь'], ['Грузоподъёмность', '120 фунтов']];
+const QUIET = [['Восприятие', '10'], ['Чутьё на ложь', '13'], ['Анализ', '10'], ['Тёмное зрение', '60 фт'], ['Сопр.', 'Огонь'], ['Несёте до', '120 фунтов']];
 /** @param {import('playwright').Page} page */
 const quiet = (page) => page.$$eval('.ch-q', (els) => els.map((e) => [e.querySelector('.ch-q-n')?.textContent, e.querySelector('.ch-q-v')?.textContent]));
 

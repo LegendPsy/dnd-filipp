@@ -64,9 +64,13 @@ for (const ph of PHONES) {
     // усиления бросков: на одной странице под бросками или на второй, тогда шапка выглядывает снизу и открывает её
     if (page1.pages === '2') {
       assert.equal(await page.locator('.side-p2 .side-boost').count(), 1);
-      const peek = await page.locator('.side-bh').boundingBox();
-      assert.ok(peek && peek.y + 20 < (ph.options.viewport?.height ?? 0), 'шапка усилений видна снизу');
-      await page.locator('.side-go').click();
+      // строки по 44 точки (шаг 5 доделки): на низком телефоне часть блоков характеристик уходит на вторую страницу вместе с усилениями.
+      // Снизу первой страницы тогда выглядывает начало второй; к усилениям листают вверх пальцем, обратно — кнопкой в шапке усилений
+      const movedBlocks = await page.locator('.side-p2 .side-ab').count();
+      const peek = await (movedBlocks ? page.locator('.side-p2 .side-ab').first() : page.locator('.side-bh')).boundingBox();
+      assert.ok(peek && peek.y + 20 < (ph.options.viewport?.height ?? 0), 'начало второй страницы видно снизу');
+      if (movedBlocks) await page.locator('.side-body').evaluate((e) => e.scrollTo({ top: e.scrollHeight }));
+      else await page.locator('.side-go').click();
       await page.waitForFunction(() => /** @type {Element} */ (document.querySelector('.side-body')).classList.contains('is-p2'));
       await page.locator('.side-go').click();
       await page.waitForFunction(() => !(/** @type {Element} */ (document.querySelector('.side-body')).classList.contains('is-p2')));

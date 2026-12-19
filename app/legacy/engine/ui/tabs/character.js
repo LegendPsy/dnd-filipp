@@ -109,20 +109,26 @@ export function pipsOf(r) {
     }
     return pips;
 }
+const DMG_SHORT = { elec: 'Электр.', necro: 'Некрот.', psy: 'Психич.', force: 'Силовое' };
+const DMG_OF = {
+    blunt: 'дробящего', pierce: 'колющего', slash: 'рубящего', fire: 'огня', cold: 'холода', elec: 'электричества', snd: 'звука',
+    acid: 'кислоты', poi: 'яда', necro: 'некротического', rad: 'излучения', psy: 'психического', force: 'силового',
+};
 function quietCard(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     const s = ctx.sheet;
     const box = el('section', 'ch-card ch-quiet');
     box.append(el('h2', 'ch-h', 'Без броска'));
     const list = el('div', 'ch-qgrid');
     const add = (n, v, title, text, dmg, srcs) => {
-        const b = btn('ch-q' + (WIDE.has(n) ? ' is-wide' : ''), () => ctx.drawer.show({ title, sub: v, body: (x) => { say(x, text); const f = fromLine(ctx, srcs || []); if (f)
+        const b = btn('ch-q', () => ctx.drawer.show({ title, sub: v, body: (x) => { say(x, text); const f = fromLine(ctx, srcs || []); if (f)
                 x.append(f); } }));
         const val = el('b', 'ch-q-v', v);
         b.append(el('span', 'ch-q-n', n), el('i', 'ab-dot'), val);
         if (dmg)
             dmgMark(val, dmg);
         list.append(b);
+        return b;
     };
     add('Восприятие', `${s.passive.perception}`, 'Пассивное восприятие', `Замечаете без броска: спрятавшегося врага, ловушку, тихие шаги. Мастер сравнивает с этим числом Скрытность противника.\nОткуда: 10 + Восприятие ${signed(s.skills.perception.v)}${tail(s.passive.perception, s.skills.perception.v)}.`);
     add('Чутьё на ложь', `${s.passive.insight}`, 'Пассивная проницательность', `Когда вы не ищете ложь нарочно, мастер сравнивает с этим числом Обман собеседника: если его Обман ниже, вы замечаете неладное.\nОткуда: 10 + Проницательность ${signed(s.skills.insight.v)}${tail(s.passive.insight, s.skills.insight.v)}.`);
@@ -133,20 +139,34 @@ function quietCard(ctx) {
             continue;
         add(n, `${v} фт`, n, `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.`);
     }
-    for (const d of ((_a = s.defense) === null || _a === void 0 ? void 0 : _a.res) || []) {
-        const n = DAMAGE[d] || d;
-        add('Сопротивление', n, `Сопротивление: ${n.toLowerCase()}`, 'Урон этого вида по вам уменьшается вдвое.', d, (_b = s.defense.src) === null || _b === void 0 ? void 0 : _b['res.' + d]);
+    const res = (((_a = s.defense) === null || _a === void 0 ? void 0 : _a.res) || []);
+    const kinds = Object.keys(DAMAGE);
+    const rest = kinds.filter((d) => { var _a; return !res.includes(d) && !(((_a = s.defense) === null || _a === void 0 ? void 0 : _a.imm) || []).includes(d); });
+    if (res.length >= 10 && rest.length && rest.length <= 3) {
+        const seen = new Map();
+        for (const d of res)
+            for (const x of ((_b = s.defense.src) === null || _b === void 0 ? void 0 : _b['res.' + d]) || [])
+                seen.set(JSON.stringify(x), x);
+        const srcs = [...seen.values()];
+        const what = rest.map((d) => DMG_OF[d]).join(', ');
+        add('Сопр.', `всё, кроме ${what}`, `Сопротивление: всё, кроме ${what}`, `Урон всех видов, кроме ${what}, по вам уменьшается вдвое.`, undefined, srcs).classList.add('is-all');
     }
-    for (const d of ((_c = s.defense) === null || _c === void 0 ? void 0 : _c.imm) || []) {
-        const n = DAMAGE[d] || d;
-        add('Иммунитет', n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d, (_d = s.defense.src) === null || _d === void 0 ? void 0 : _d['imm.' + d]);
+    else {
+        for (const d of res) {
+            const n = DAMAGE[d] || d;
+            add('Сопр.', DMG_SHORT[d] || n, `Сопротивление: ${n.toLowerCase()}`, 'Урон этого вида по вам уменьшается вдвое.', d, (_c = s.defense.src) === null || _c === void 0 ? void 0 : _c['res.' + d]);
+        }
     }
-    for (const d of ((_e = s.defense) === null || _e === void 0 ? void 0 : _e.vuln) || []) {
+    for (const d of ((_d = s.defense) === null || _d === void 0 ? void 0 : _d.imm) || []) {
         const n = DAMAGE[d] || d;
-        add('Уязвимость', n, `Уязвимость: ${n.toLowerCase()}`, 'Урон этого вида по вам удваивается.', d, (_f = s.defense.src) === null || _f === void 0 ? void 0 : _f['vuln.' + d]);
+        add('Иммун.', DMG_SHORT[d] || n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d, (_e = s.defense.src) === null || _e === void 0 ? void 0 : _e['imm.' + d]);
     }
-    for (const c of ((_g = s.defense) === null || _g === void 0 ? void 0 : _g.cimm) || []) {
-        add('Иммунитет', CONDITIONS[c] || c, `Иммунитет к состоянию: ${(CONDITIONS[c] || c).toLowerCase()}`, 'Это состояние на вас не действует: что бы ни случилось, оно не включается.');
+    for (const d of ((_f = s.defense) === null || _f === void 0 ? void 0 : _f.vuln) || []) {
+        const n = DAMAGE[d] || d;
+        add('Уязв.', DMG_SHORT[d] || n, `Уязвимость: ${n.toLowerCase()}`, 'Урон этого вида по вам удваивается.', d, (_g = s.defense.src) === null || _g === void 0 ? void 0 : _g['vuln.' + d]);
+    }
+    for (const c of ((_h = s.defense) === null || _h === void 0 ? void 0 : _h.cimm) || []) {
+        add('Иммун.', CONDITIONS[c] || c, `Иммунитет к состоянию: ${(CONDITIONS[c] || c).toLowerCase()}`, 'Это состояние на вас не действует: что бы ни случилось, оно не включается.');
     }
     for (const [k, v] of Object.entries(s.speed || {})) {
         if (k === 'walk' || !SPEED_N[k] || !v)
@@ -154,12 +174,11 @@ function quietCard(ctx) {
         add(SPEED_N[k], `${v} фт`, `Скорость: ${SPEED_N[k].toLowerCase()}`, `${SPEED_TEXT[k]} За ход до ${v} ${plural(v, 'фута', 'футов', 'футов')}.`);
     }
     if (s.carry)
-        add('Грузоподъёмность', `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, 'Грузоподъёмность', `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${(_j = (_h = s.scores) === null || _h === void 0 ? void 0 : _h.str) !== null && _j !== void 0 ? _j : ''} × 15${s.carry !== ((_l = (_k = s.scores) === null || _k === void 0 ? void 0 : _k.str) !== null && _l !== void 0 ? _l : 0) * 15 ? ', с поправкой на размер и умения' : ''}.`);
+        add('Несёте до', `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, 'Грузоподъёмность', `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${(_k = (_j = s.scores) === null || _j === void 0 ? void 0 : _j.str) !== null && _k !== void 0 ? _k : ''} × 15${s.carry !== ((_m = (_l = s.scores) === null || _l === void 0 ? void 0 : _l.str) !== null && _m !== void 0 ? _m : 0) * 15 ? ', с поправкой на размер и умения' : ''}.`);
     box.append(list);
     return box;
 }
 const tail = (pas, v) => (pas - 10 - v ? `, прочее ${signed(pas - 10 - v)}` : '');
-const WIDE = new Set(['Сопротивление', 'Иммунитет', 'Уязвимость', 'Грузоподъёмность']);
 const SPEED_N = ({ fly: 'Полёт', swim: 'Плавание', climb: 'Лазание', burrow: 'Копание' });
 const SPEED_TEXT = ({
     fly: 'Летаете с этой скоростью.',

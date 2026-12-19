@@ -8,7 +8,6 @@ import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceTexts } from '../../../texts/ru/races/index.js';
 import { el, btn, say, sayMarked, vals } from './parts.js';
-import { onName } from '../desc.js';
 
 /** Мировоззрение простыми словами: как герой обычно поступает (свои слова по правилам 2014). */
 const ALIGN_WHY = /** @type {Record<string, string>} */ ({
@@ -75,14 +74,13 @@ export function mountTalk(pane, ctx) {
 
   // 5. Языки — на чём герой говорит (числа вроде «Чутья на ложь» живут на «Персонаже», 2026-12-18)
   const langs = (s.langs || []).map((/** @type {string} */ id) => LANGS[id] || id);
-  const lg = btn('ch-card rp-btn tk-langs', (e) => {
-    if (onName(e)) return;
+  const lg = btn('ch-card rp-btn tk-langs', () => {
     ctx.drawer.show({
       title: 'Языки', sub: langs.join(', '),
       body: (x) => say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».'),
     });
   });
-  lg.append(el('span', 'rp-btn-n', 'Языки'), vals('rp-btn-v', langs, 'нет'));
+  lg.append(el('span', 'rp-btn-n', 'Языки'), vals('rp-btn-v', langs, 'нет', false));
   box.append(lg);
 
   // 6. Свои записи: категории, в них плитки с названием, по нажатию — вписанный текст (Алексей 2026-12-18)
