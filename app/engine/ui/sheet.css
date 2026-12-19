@@ -1372,6 +1372,17 @@ button.mk-name {
   font: inherit; color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .22em; cursor: pointer;
 }
 .ft-act-t .desc-link { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
+/* Откуда это (origin.js, Алексей 2026-12-19: «что это? откуда? класс, подкласс? где я это выбирал?»): под заголовком
+   описания вид, цепочка «Варвар → Путь тотемного воина → Тотемный дух → Медведь» (родители нажимаются) и когда получено.
+   Тихо, без рамок и свечения; невидимая подкладка у ссылок — под палец. */
+.desc-origin { margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid var(--c-line, rgba(255, 255, 255, .12)); }
+.desc-origin p { margin: 0; }
+.desc-origin-kind { font: 600 13px/1.4 var(--f-text); color: var(--c-accent); }
+.desc-origin-chain { font: 400 15px/1.55 var(--f-text); color: var(--c-ink-soft); }
+.desc-origin-chain .desc-link { position: relative; color: var(--c-ink); }
+.desc-origin-chain .desc-link::after { content: ''; position: absolute; inset: -11px -3px; }
+.desc-origin-self { color: var(--c-ink); font-weight: 600; }
+.desc-origin-when { font: 400 13px/1.45 var(--f-text); color: var(--c-ink-soft); }
 /* Подсказки правил: слово с тонким пунктиром, строка «Правила:» внизу шторки */
 .tip-link {
   appearance: none; display: inline; padding: 0; border: 0; background: none; color: var(--c-accent); font: inherit;
