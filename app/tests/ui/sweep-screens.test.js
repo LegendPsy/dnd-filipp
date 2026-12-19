@@ -55,8 +55,10 @@ test('главная: пустая, поле кода, ошибка кода —
   await page.goto(server.appUrl);
   assert.equal(await waitReady(page), '1');
   await scan(page, 'главная пустая', bad);
-  await page.locator('.home-tests-t').tap();
-  await scan(page, 'главная, тестовые герои', bad);
+  await page.locator('.home-ready').tap();
+  await page.locator('.home-shelf.is-open').waitFor();
+  await page.waitForTimeout(400);
+  await scan(page, 'главная, шторка «Готовые герои»', bad);
   await page.locator('.home-open-go').tap();
   await page.locator('input').first().waitFor();
   await scan(page, 'главная, поле кода', bad);
