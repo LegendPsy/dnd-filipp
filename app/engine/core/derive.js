@@ -1070,9 +1070,13 @@ export function derive(hero, rulesIn, opt = {}) {
   };
   /** @param {any} s @param {any} rec @returns {RollCtx} */
   const ctxOf = (s, rec) => ({ spell: true, spellId: s.id, cls: s.cls, lvl: rec.lvl, school: rec.school });
+  // одно заклинание от одного класса — одна атака (Направляющий снаряд круга Звёзд записан дважды: готовится и «даром»)
+  const atkSeen = new Set();
   for (const s of spellList) {
     const rec = rules.spells.get(s.id);
     if (!rec || !(rec.atk || rec.dmg)) continue;
+    if (atkSeen.has(`${s.id}|${s.cls}`)) continue;
+    atkSeen.add(`${s.id}|${s.cls}`);
     const ow = /** @type {Owner} */ ({ kind: 'spell', id: s.id, cls: s.cls, slot: rec.lvl || undefined });
     const more = { slot: rec.lvl, tier: tierOf(lvl) };
     const range = rec.atk ? (rec.atk.startsWith('melee') ? 'melee' : 'ranged') : undefined;

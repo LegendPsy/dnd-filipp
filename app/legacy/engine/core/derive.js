@@ -1009,10 +1009,14 @@ export function derive(hero, rulesIn, opt = {}) {
         return m > (typeof base === 'number' ? base : 0) ? m : undefined;
     };
     const ctxOf = (s, rec) => ({ spell: true, spellId: s.id, cls: s.cls, lvl: rec.lvl, school: rec.school });
+    const atkSeen = new Set();
     for (const s of spellList) {
         const rec = rules.spells.get(s.id);
         if (!rec || !(rec.atk || rec.dmg))
             continue;
+        if (atkSeen.has(`${s.id}|${s.cls}`))
+            continue;
+        atkSeen.add(`${s.id}|${s.cls}`);
         const ow = ({ kind: 'spell', id: s.id, cls: s.cls, slot: rec.lvl || undefined });
         const more = { slot: rec.lvl, tier: tierOf(lvl) };
         const range = rec.atk ? (rec.atk.startsWith('melee') ? 'melee' : 'ranged') : undefined;

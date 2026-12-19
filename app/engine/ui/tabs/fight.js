@@ -1587,17 +1587,30 @@ function hurtPart(ctx, box, done) {
     dodgeChip?.classList.toggle('is-on', dodge);
   };
   if (halfSave) {
-    box.append(el('h3', 'ft-h3', 'Спасбросок Ловкости «на половину урона»'));
+    // Увёртливость, Мастер щитов: вопрос про спасбросок только тому, у кого урон был от эффекта «на половину при успехе» (шаг 6 доделки):
+    // одна строка-переключатель, а «Удался / Провален» открываются по нажатию
+    const ask = btn('ft-chip ft-half', () => {
+      const open = row.hidden;
+      row.hidden = !open;
+      ask.classList.toggle('is-on', open);
+      ask.setAttribute('aria-expanded', String(open));
+      if (!open) { dex = undefined; mark(); }
+    });
+    ask.textContent = 'Урон от эффекта со спасброском Ловкости «на половину»';
+    ask.setAttribute('aria-expanded', 'false');
     const row = el('div', 'ft-types');
-    for (const [k, n] of [['ok', 'Удался'], ['fail', 'Провален']]) {
+    row.hidden = true;
+    for (const [k, n] of [['ok', 'Спасбросок удался'], ['fail', 'Спасбросок провален']]) {
       const b = btn('ft-chip', () => { dex = dex === k ? undefined : /** @type {any} */ (k); if (dex) dodge = false; mark(); });
       b.dataset.dex = k;
       b.textContent = n;
       dexChips.push(b);
       row.append(b);
     }
-    box.append(row);
-    say(box, 'Впишите полный урон, который назвал мастер: Увёртливость сама оставит половину или ноль.');
+    box.append(ask, row);
+    const hint = el('p', 'drawer-text');
+    hint.textContent = 'Впишите полный урон, который назвал мастер: Увёртливость сама оставит половину или ноль.';
+    row.append(hint);
   }
   if (dodgeAct) {
     dodgeChip = btn('ft-chip ft-dodge', () => { dodge = !dodge; if (dodge) dex = undefined; mark(); });
