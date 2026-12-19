@@ -449,7 +449,8 @@ function heldBlock(ctx, it, run, named, again = () => {}) {
   const bad = troubleOf(ctx, it);
   if (bad) blk.append(el('p', 'drawer-text gr-bad', bad.text));
   const atk = attackLine(ctx, it);
-  if (atk) blk.append(markHead(el('p', 'drawer-text gr-atk', atk[0].toUpperCase() + atk.slice(1))));
+  // строка размечается до того, как попадёт в шторку: говорим прямо, что она в шторке, иначе слова не открывают правила
+  if (atk) blk.append(markHead(el('p', 'drawer-text gr-atk', atk[0].toUpperCase() + atk.slice(1)), true));
   // бой двумя оружиями: бьёт ли вторая рука бонусным действием, а если нет — что сделать
   const row = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.uid === it.uid);
   if (row?.hand === 'off') blk.append(el('p', 'drawer-text gr-twf', `Бой двумя оружиями: после атаки основной рукой этим оружием можно ударить бонусным действием${row.offNoMod ? ', к урону без прибавки характеристики' : ''}.`));

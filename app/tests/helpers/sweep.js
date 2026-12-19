@@ -107,15 +107,23 @@ export function scanLook() {
     if (cs.display !== 'inline' && e.scrollWidth > e.clientWidth + 1 && /hidden|clip/.test(cs.overflowX)) push('clip', name(e), e.textContent, `${e.scrollWidth}>${e.clientWidth}`);
     else if (cs.display !== 'inline' && e.scrollHeight > e.clientHeight + 3 && /hidden|clip/.test(cs.overflowY) && !cs.webkitLineClamp?.match(/\d/)) push('clipY', name(e), e.textContent, `${e.scrollHeight}>${e.clientHeight}`);
     // вылезает за край экрана
+    // (видимая часть: то, что срезала рамка предка, глаз за краем не видит — это находка «обрезано», а не «за краем»)
     const r = e.getBoundingClientRect();
-    if (r.right > innerWidth + 1 || r.left < -1) push('offscreen', name(e), e.textContent, `${Math.round(r.left)}..${Math.round(r.right)} из ${innerWidth}`);
+    let left = r.left, right = r.right;
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (!/hidden|clip|auto|scroll/.test(getComputedStyle(p).overflowX)) continue;
+      const pr = p.getBoundingClientRect();
+      left = Math.max(left, pr.left); right = Math.min(right, pr.right);
+    }
+    if (right > innerWidth + 1 || left < -1) push('offscreen', name(e), e.textContent, `${Math.round(left)}..${Math.round(right)} из ${innerWidth}`);
     // служебные слова и латиница (римские цифры кругов и значок «i» можно)
     if (/undefined|NaN|\[object/.test(own)) push('word', name(e), own, 'служебное');
     const lat = own.replace(/«[A-Z]»/g, '').match(/[A-Za-z][A-Za-z0-9_.\-]{2,}/g);
     if (lat && lat.some((w) => !/^[IVXLC]+$/.test(w))) push('latin', name(e), own, lat.join(','));
     // слово разорвано переносом посреди себя без дефиса
     // (слово, которое и одно не влезает в строку, рвать приходится: это не находка)
-    if (cs.overflowWrap === 'anywhere' || cs.overflowWrap === 'break-word' || cs.wordBreak === 'break-all' || cs.wordBreak === 'break-word') {
+    // (с hyphens: auto браузер переносит по слогам и ставит чёрточку: это перенос, а не разрыв)
+    if (cs.hyphens !== 'auto' && (cs.overflowWrap === 'anywhere' || cs.overflowWrap === 'break-word' || cs.wordBreak === 'break-all' || cs.wordBreak === 'break-word')) {
       const rg = document.createRange();
       for (const n of e.childNodes) {
         if (n.nodeType !== 3) continue;
@@ -139,8 +147,16 @@ export function scanLook() {
   }
   // подсвеченное слово вне кнопки обязано открывать объяснение (в шторках и на вкладках)
   for (const e of document.body.querySelectorAll('.mk')) {
-    if (!vis(e) || e.matches('.mk-cnd0') || e.closest('button, [role=button]:not(.mk), [data-desc], [data-tip], svg') || hiddenByParent(e)) continue;
+    if (!vis(e) || e.matches('.mk-cnd0, .mk-self') || e.closest('button, [role=button]:not(.mk), [data-desc], [data-tip], svg') || hiddenByParent(e)) continue;
     push('deadmark', name(e), e.textContent, 'подсвечено, но не нажимается');
   }
   return out;
 }
+
+/** Не находка в окнах и на экранах вне листа: [вид, деталь (выражение), причина]. Список можно только сокращать. */
+export const ALLOW = [
+  ['font', /^b\.ft-bact-n$/, 'название плитки «Общих действий» ужимается под самое длинное слово («Провоцированная атака»), на широком шрифте до 10,3 точки: плитки одного размера и без прокрутки — просьба Алексея 2026-12-14; перенос слова делает плитку выше. Ждёт его выбора'],
+  ['tap', /^(span|b|button)\.(mk|mk-time|desc-link|tip-link|src-link)\b/, 'слово-ссылка внутри текста: строка текста не бывает 44 точки высотой; то же правило открывается из «Справки»'],
+  ['latin', /party-|^b$/, 'код партии: латинские буквы и цифры, его диктуют друзьям'],
+  ['latin', /^div\.set-(link|code)$/, 'ссылка и код героя в «Настройках»'],
+];

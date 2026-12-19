@@ -114,7 +114,15 @@ function vitRow(ctx) {
     })),
     tile('vit-speed', 'Скорость', `${s.speed.walk}`, plural(s.speed.walk, 'фут', 'фута', 'футов'), () => ctx.drawer.show({
       title: 'Скорость', sub: `${s.speed.walk} ${plural(s.speed.walk, 'фут', 'фута', 'футов')}`,
-      body: (b) => say(b, 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.'),
+      body: (b) => {
+        say(b, 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.');
+        // скорость меньше обычной из-за доспеха: сказать почему и что сделать (обход 2026-12-19: «15 футов» без объяснения)
+        if ((s.warn || []).some((/** @type {string} */ w) => w.startsWith('heavy-armor-str:'))) {
+          const p = el('p', 'fix', 'Сейчас скорость меньше на 10 футов: для вашего тяжёлого доспеха не хватает Силы. Наденьте доспех полегче на вкладке «Экипировка», и скорость вернётся.');
+          p.dataset.why = 'speed-armor';
+          b.append(p);
+        }
+      },
     })),
     tile('vit-pb', 'Бонус мастерства', signed(s.pb), '', () => ctx.drawer.show({
       title: 'Бонус мастерства', sub: signed(s.pb),
@@ -433,6 +441,7 @@ function exhRow(ctx, draw) {
   const nm = condMark(el('b', 'mk-desc', n ? `${CONDITIONS.exhaustion}: ${n} из 6` : CONDITIONS.exhaustion));
   nm.dataset.tip = 'exhaustion';
   nm.setAttribute('role', 'button');
+  nm.dataset.small = 'название в плитке';
   row.append(nm, el('span', '', n ? `Сейчас: ${now}.` : `Ступеней ${now}.`));
   const set = (/** @type {number} */ v) => { const r = ctx.play({ t: 'exh.set', n: v }); if (!r.no) { ctx.redraw(); draw(); } };
   const pm = el('div', 'cond-exh-pm');
@@ -468,6 +477,9 @@ function condSheet(ctx) {
           const nm = condMark(el('b', 'mk-desc', CONDITIONS[id]));
           nm.dataset.tip = id;
           nm.setAttribute('role', 'button');
+          // название внутри плитки-переключателя: вся плитка включает состояние (главное действие, ей нужны её 44 точки),
+          // название открывает правило; то же правило открывается из «Справки»
+          nm.dataset.small = 'название в плитке';
           b.append(nm, el('span', '', conditionTexts[id]?.s || ''));
           list.append(b);
         }

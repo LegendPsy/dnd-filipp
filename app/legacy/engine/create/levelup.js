@@ -168,6 +168,7 @@ export function leveler(rules) {
         return had;
     };
     const dueQuestion = (hero, dr, d) => {
+        var _a;
         const cands = candidates(hero, dr, d);
         const f = d.from;
         const exact = f.skills || f.langs || f.dmg;
@@ -187,6 +188,7 @@ export function leveler(rules) {
         return {
             id: d.id, kind: 'pick', title: titleOf(d), n: d.n, options: opts, value, rec: null, need: true, done: have === d.n,
             todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
+            ...(((_a = f.spells) === null || _a === void 0 ? void 0 : _a.book) ? { ofBook: Array.isArray(f.spells.lvl) ? f.spells.lvl : [] } : {}),
         };
     };
     const scoresNow = (hero) => {

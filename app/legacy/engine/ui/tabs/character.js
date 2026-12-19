@@ -89,7 +89,14 @@ function vitRow(ctx) {
         rows: [{ n: 'Бросить инициативу', v: s.init, cmd: { t: 'roll.init' } }],
     })), tile('vit-speed', 'Скорость', `${s.speed.walk}`, plural(s.speed.walk, 'фут', 'фута', 'футов'), () => ctx.drawer.show({
         title: 'Скорость', sub: `${s.speed.walk} ${plural(s.speed.walk, 'фут', 'фута', 'футов')}`,
-        body: (b) => say(b, 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.'),
+        body: (b) => {
+            say(b, 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.');
+            if ((s.warn || []).some((w) => w.startsWith('heavy-armor-str:'))) {
+                const p = el('p', 'fix', 'Сейчас скорость меньше на 10 футов: для вашего тяжёлого доспеха не хватает Силы. Наденьте доспех полегче на вкладке «Экипировка», и скорость вернётся.');
+                p.dataset.why = 'speed-armor';
+                b.append(p);
+            }
+        },
     })), tile('vit-pb', 'Бонус мастерства', signed(s.pb), '', () => ctx.drawer.show({
         title: 'Бонус мастерства', sub: signed(s.pb),
         body: (b) => say(b, 'Прибавляется ко всему, чем вы владеете: навыкам, спасброскам, оружию и заклинаниям. Растёт с уровнем.'),
@@ -385,6 +392,7 @@ function exhRow(ctx, draw) {
     const nm = condMark(el('b', 'mk-desc', n ? `${CONDITIONS.exhaustion}: ${n} из 6` : CONDITIONS.exhaustion));
     nm.dataset.tip = 'exhaustion';
     nm.setAttribute('role', 'button');
+    nm.dataset.small = 'название в плитке';
     row.append(nm, el('span', '', n ? `Сейчас: ${now}.` : `Ступеней ${now}.`));
     const set = (v) => { const r = ctx.play({ t: 'exh.set', n: v }); if (!r.no) {
         ctx.redraw();
@@ -427,6 +435,7 @@ function condSheet(ctx) {
                     const nm = condMark(el('b', 'mk-desc', CONDITIONS[id]));
                     nm.dataset.tip = id;
                     nm.setAttribute('role', 'button');
+                    nm.dataset.small = 'название в плитке';
                     b.append(nm, el('span', '', ((_b = conditionTexts[id]) === null || _b === void 0 ? void 0 : _b.s) || ''));
                     list.append(b);
                 }

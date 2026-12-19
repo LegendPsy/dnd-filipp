@@ -147,6 +147,9 @@ export function mountCreate(root, opts) {
       const first = qs.find((x) => x.step === s.id);
       const b = btn('mk-step', () => { if (first) go(first.id); });
       b.dataset.step = s.id;
+      // до тринадцати шагов в ряд на телефоне 360 точек: по ширине 44 точки не помещаются (зона по высоте 44, make.css);
+      // шаги — запасной путь, основной — «Назад» и «Дальше»
+      b.dataset.small = 'шаги в ряд';
       b.setAttribute('aria-label', `${i + 1}. ${s.n}`);
       if (s.done) b.classList.add('is-done');
       if (i === at) { b.classList.add('is-on'); b.setAttribute('aria-current', 'step'); }

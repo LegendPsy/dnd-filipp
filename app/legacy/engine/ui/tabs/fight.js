@@ -15,7 +15,7 @@ import { SPELL_GIST } from '../../../texts/ru/spells/gist.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels } from './parts.js';
+import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
@@ -983,10 +983,10 @@ function nowTile(ctx) {
     const b = btn('tile ft-now', () => nowSheet(ctx));
     if (st.conc) {
         b.classList.add('is-conc');
-        b.append(concRings(), el('span', 'ft-now-v', `Держу: ${names[0]}`));
+        b.append(concRings(), el('span', 'ft-now-v', soft(`Держу: ${names[0]}`)));
     }
     else {
-        b.append(el('span', 'tile-l', 'Действует'), el('span', 'ft-now-v', names[0]));
+        b.append(el('span', 'tile-l', 'Действует'), el('span', 'ft-now-v', soft(names[0])));
     }
     if (names.length > 1)
         b.append(el('span', 'ft-now-h', `+${names.length - 1}`));
@@ -1199,7 +1199,7 @@ export function othersSheet(ctx, back) {
                 head.addEventListener('pointerdown', () => { held = false; });
                 holdToPin(head, () => { held = true; pinToggle(r.id); });
                 const t = el('span', 'ft-bact-t');
-                t.append(el('b', '', r.n));
+                t.append(el('b', 'ft-bact-n', r.n));
                 if (short)
                     t.append(el('span', '', ONME_SHORT[r.id] || (r.g ? giftShort(r.g) : onMeTagShort(r.sp))));
                 const g = ONME_GROUPS.find((x) => x.k === k);
@@ -3941,7 +3941,7 @@ function basicTile(ctx, a) {
     const head = btn('ft-bact-h', () => basicSheet(ctx, undefined, a.id));
     head.setAttribute('aria-expanded', 'false');
     const t = el('span', 'ft-bact-t');
-    t.append(el('b', '', a.n));
+    t.append(el('b', 'ft-bact-n', a.n));
     const c = cost === 'attack' ? 'action' : cost;
     const sign = costSign(c);
     if (sign)
