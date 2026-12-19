@@ -4,7 +4,7 @@ import * as D from '../format/dict.js';
 import { toDice, evaluate } from '../format/formula.js';
 import { walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { derive, tierOf } from './derive.js';
+import { derive, tierOf, attunedCount } from './derive.js';
 import { rollInfo, modParts } from './rolls.js';
 import { rollD20, rollDie, cryptoSource } from './dice.js';
 import { makeSubst } from './mods.js';
@@ -93,7 +93,7 @@ export class Ctx {
         const clvl = owner.cls ? (_a = sh.levels[owner.cls]) !== null && _a !== void 0 ? _a : 0 : sh.lvl;
         const cast = (owner.cls && sh.spellcasting.find((c) => c.cls === owner.cls)) || sh.spellcasting[0];
         return (name) => {
-            var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+            var _a, _b, _c, _d, _e, _f, _g, _h, _j;
             if (name in more)
                 return more[name];
             switch (name) {
@@ -103,7 +103,7 @@ export class Ctx {
                 case 'tier': return tierOf(sh.lvl);
                 case 'pact': return (_b = (_a = sh.pact) === null || _a === void 0 ? void 0 : _a.lvl) !== null && _b !== void 0 ? _b : 0;
                 case 'hp.max': return sh.hp.max;
-                case 'attuned': return (((_c = this.h.bag) === null || _c === void 0 ? void 0 : _c.items) || []).filter((x) => x.att).length;
+                case 'attuned': return attunedCount(this.h, this.rules);
                 case 'spell.mod': return owner.ab ? sh.mod[owner.ab] : cast === null || cast === void 0 ? void 0 : cast.mod;
                 case 'spell.dc': return owner.ab ? 8 + sh.pb + sh.mod[owner.ab] : cast === null || cast === void 0 ? void 0 : cast.dc;
                 case 'spell.atk': return owner.ab ? sh.pb + sh.mod[owner.ab] : cast === null || cast === void 0 ? void 0 : cast.atk;
@@ -114,11 +114,11 @@ export class Ctx {
             switch (m[1]) {
                 case 'mod': return sh.mod[m[2]];
                 case 'score': return sh.scores[m[2]];
-                case 'save': return (_d = sh.saves[m[2]]) === null || _d === void 0 ? void 0 : _d.v;
-                case 'lvl': return (_e = sh.levels[m[2]]) !== null && _e !== void 0 ? _e : 0;
-                case 'col': return owner.cls ? (_h = (_g = (_f = this.rules.classes.get(owner.cls)) === null || _f === void 0 ? void 0 : _f.cols) === null || _g === void 0 ? void 0 : _g[m[2]]) === null || _h === void 0 ? void 0 : _h[clvl - 1] : undefined;
-                case 'speed': return (_j = sh.speed[m[2]]) !== null && _j !== void 0 ? _j : 0;
-                case 'x': return (_k = sh.x[m[2]]) !== null && _k !== void 0 ? _k : 0;
+                case 'save': return (_c = sh.saves[m[2]]) === null || _c === void 0 ? void 0 : _c.v;
+                case 'lvl': return (_d = sh.levels[m[2]]) !== null && _d !== void 0 ? _d : 0;
+                case 'col': return owner.cls ? (_g = (_f = (_e = this.rules.classes.get(owner.cls)) === null || _e === void 0 ? void 0 : _e.cols) === null || _f === void 0 ? void 0 : _f[m[2]]) === null || _g === void 0 ? void 0 : _g[clvl - 1] : undefined;
+                case 'speed': return (_h = sh.speed[m[2]]) !== null && _h !== void 0 ? _h : 0;
+                case 'x': return (_j = sh.x[m[2]]) !== null && _j !== void 0 ? _j : 0;
             }
             return undefined;
         };
@@ -303,8 +303,14 @@ export class Ctx {
         return !!this.st.turn;
     }
     spend(time, o = {}) {
-        if (!this.fight)
+        if (!this.fight) {
+            if (time === 'action' || time === 'bonus' || time === 'reaction') {
+                const sh = this.sheet();
+                if ((time === 'reaction' ? sh.no.reaction : sh.no.action))
+                    this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
+            }
             return;
+        }
         const t = this.st.turn;
         const u = (t.used = t.used || {});
         const sh = this.sheet();

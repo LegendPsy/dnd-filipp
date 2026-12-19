@@ -126,22 +126,7 @@ function reroll(c, cmd) {
     c.emitRoll(e, true);
     c.out.roll = e.id;
     if (((_c = e.then) === null || _c === void 0 ? void 0 : _c.k) === 'conc') {
-        const st = c.st;
-        if (!e.then.lost && !e.ok)
-            e.then.lost = life.breakConc(c, 'damage');
-        else if (e.then.lost && e.ok) {
-            const { conc, acts } = e.then.lost;
-            if (st.conc)
-                life.breakConc(c, 'new');
-            st.conc = conc;
-            st.act = [...(st.act || []), ...acts];
-            c.emit('conc.start', { id: conc.id });
-            for (const a of acts)
-                c.emit('act.on', { id: a.id });
-            e.then.lost = null;
-            c.dirty();
-        }
-        c.emit('conc.check', { dc: e.dc, ok: !!e.ok });
+        life.concAfterRoll(c, e);
     }
     else if (((_d = e.then) === null || _d === void 0 ? void 0 : _d.k) === 'death') {
         const st = c.st;
@@ -178,6 +163,7 @@ const RUN = {
     'death.stable': (c) => life.stabilize(c),
     'death.revive': life.raise,
     'conc.drop': (c) => life.concDrop(c),
+    'conc.check': life.concAsk,
     'act.end': life.actEnd,
     'cond.on': life.condOn,
     'cond.off': life.condOff,
@@ -283,6 +269,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     const c = new Ctx(hero, rules, env);
     try {
         run(c, cmd);
+        life.concTidy(c);
         foes.foesTidy(c, hero.state);
         things.itemResTidy(c, hero);
     }

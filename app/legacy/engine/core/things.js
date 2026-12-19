@@ -4,6 +4,7 @@ import * as D from '../format/dict.js';
 import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
+import { attunedCount } from './derive.js';
 import { restShort } from './time.js';
 import { boxOf, boxContents, isInside, ownWeight, RIFT } from './load.js';
 function newUid(have, pre) {
@@ -361,7 +362,7 @@ export function itemAttune(c, cmd) {
             if (!okCls && !okCaster)
                 c.no('who', `Требуется настройка ${rec.magic.attune}. Отдайте вещь тому, кто может`);
         }
-        const n = c.h.bag.items.filter((x) => x.att).length;
+        const n = attunedCount(c.h, c.rules);
         const max = Math.max(3, (_c = (_b = c.sheet().x) === null || _b === void 0 ? void 0 : _b.attune) !== null && _c !== void 0 ? _c : 0);
         if (!it.att && n >= max)
             c.no('three', `Настроено уже ${max}. Сначала снимите настройку с одной`);

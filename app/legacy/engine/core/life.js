@@ -41,16 +41,61 @@ export function concCheck(c, dmg) {
     const st = c.st;
     if (!st.conc || dmg <= 0)
         return;
-    const dc = Math.max(10, Math.floor(dmg / 2));
+    concRoll(c, Math.max(10, Math.floor(dmg / 2)));
+}
+export function concAsk(c, cmd) {
+    var _a;
+    if (!c.st.conc)
+        c.no('none', 'Концентрации сейчас нет: бросать нечего');
+    const dc = (_a = cmd.dc) !== null && _a !== void 0 ? _a : 10;
+    if (!(Number.isInteger(dc) && dc >= 1))
+        c.no('bad', 'Сложность — целое число от 1');
+    concRoll(c, dc);
+}
+function concRoll(c, dc) {
+    const st = c.st;
     const sh = c.sheet();
     const form = sh.form && !sh.form.missing ? sh.form : null;
-    const e = c.d20({ kind: 'conc' }, { dc, of: st.conc.id, mod: form ? form.saves.con.v : undefined });
+    const e = c.d20({ kind: 'conc' }, { dc, of: st.conc.id, mod: form ? form.saves.con.v : undefined, yes: ['vs:concentration'] });
     c.emit('conc.check', { dc, ok: !!e.ok });
     if (!e.ok)
         e.then = { k: 'conc', lost: breakConc(c, 'damage') };
     else
         e.then = { k: 'conc', lost: null };
     c.out.conc = { dc, ok: !!e.ok, roll: e.id };
+}
+export function concAfterRoll(c, e) {
+    var _a;
+    if (((_a = e === null || e === void 0 ? void 0 : e.then) === null || _a === void 0 ? void 0 : _a.k) !== 'conc')
+        return;
+    const st = c.st;
+    if (!e.then.lost && !e.ok)
+        e.then.lost = breakConc(c, 'damage');
+    else if (e.then.lost && e.ok) {
+        const { conc, acts } = e.then.lost;
+        if (st.conc)
+            breakConc(c, 'new');
+        st.conc = conc;
+        st.act = [...(st.act || []), ...acts];
+        c.emit('conc.start', { id: conc.id });
+        for (const a of acts)
+            c.emit('act.on', { id: a.id });
+        e.then.lost = null;
+        c.dirty();
+    }
+    c.emit('conc.check', { dc: e.dc, ok: !!e.ok });
+}
+export function concTidy(c) {
+    var _a, _b, _c;
+    const st = c.st;
+    if (!st.conc)
+        return;
+    const sh = c.sheet();
+    if (!((_a = sh.no) === null || _a === void 0 ? void 0 : _a.conc))
+        return;
+    const spellId = st.conc.id === 'ready' ? (_c = (_b = (st.act || []).find((a) => a.id === 'ready')) === null || _b === void 0 ? void 0 : _b.opts) === null || _c === void 0 ? void 0 : _c.spell : st.conc.id;
+    if (spellId && c.rules.spells.get(spellId))
+        breakConc(c, 'no-conc');
 }
 export function damage(c, cmd) {
     var _a, _b;

@@ -6,7 +6,7 @@ const THIS = 'item:infused';
 const inf = (id, n, en, body) => ({ id, n, en, book: 'tce', page: 20, grp: 'artificer-infusion', ...body });
 const infuse = (id, n, mods, what) => ({
     id: `infuse-${id}`, n: `Вливание: ${n}`, cost: 'free', when: 'rest-long', range: 'touch', tgt: { n: 1, self: true },
-    eff: { id: `infusion-${id}`, dur: 'disp', tags: ['infusion'], cap: { tag: 'infusion', n: INFUSED_MAX }, ...(mods ? { mods } : {}) },
+    eff: { id: `infusion-${id}`, dur: 'disp', tags: ['infusion'], cap: { tag: 'infusion', n: INFUSED_MAX }, ...(mods ? { mods } : {}), ...(/с настройкой/.test(what || '') ? { att: true } : {}) },
     note: `${what ? `вещь: ${what}; ` : ''}на себя — если вещь носите вы; снять — кнопкой эффекта (или вливание кончится само, когда вещей станет больше предела)`,
 });
 const noSelf = (a) => { const { tgt, ...rest } = a; void tgt; return rest; };
@@ -16,7 +16,7 @@ const base = [
     inf('arcane-propulsion-armor', 'Доспех магического движения', 'Arcane Propulsion Armor', {
         lvl: 14,
         acts: [
-            infuse('arcane-propulsion-armor', 'Доспех магического движения', [{ k: 'speed.walk.add', v: 5 }], 'доспех, с настройкой'),
+            infuse('arcane-propulsion-armor', 'Доспех магического движения', [{ k: 'speed.walk.add', v: 5, if: 'armor:any' }], 'доспех, с настройкой'),
             { id: 'propulsion-gauntlet', n: 'Удар рукавицей доспеха', cost: 'action', if: ON('arcane-propulsion-armor'), atk: 'melee-weapon', reach: 5, dmg: [{ d: '1d8', t: 'force' }], note: 'простое рукопашное оружие, вы им владеете, пока ничего в руке не держите; метательное 20/60 и возвращается в руку после броска' },
         ],
         note: 'доспех не снять против вашей воли; он заменяет недостающие руки и ноги',
@@ -59,7 +59,7 @@ const base = [
         res: [{ id: 'mind-sharpener-charges', n: 'Заряды обострителя разума', max: 4, on: 'dawn', roll: '1d4' }],
         acts: [
             infuse('mind-sharpener', 'Обостритель разума', undefined, 'доспех или мантия'),
-            { id: 'mind-sharpener', n: 'Обострить разум', hook: 'roll-pass', cost: 'reaction', when: 'fail-save', if: `${ON('mind-sharpener')} & conc`, pay: [{ res: 'mind-sharpener-charges' }], note: 'проваленный спасбросок Телосложения на концентрацию становится успехом' },
+            { id: 'mind-sharpener', n: 'Обострить разум', hook: 'roll-pass', cost: 'reaction', when: 'fail-conc', if: ON('mind-sharpener'), pay: [{ res: 'mind-sharpener-charges' }], note: 'проваленный спасбросок Телосложения на концентрацию становится успехом' },
         ],
     }),
     inf('radiant-weapon', 'Сияющее оружие', 'Radiant Weapon', {
@@ -79,14 +79,14 @@ const base = [
         lvl: 6,
         res: [{ id: 'repulsion-shield-charges', n: 'Заряды отталкивающего щита', max: 4, on: 'dawn', roll: '1d4' }],
         acts: [
-            infuse('repulsion-shield', 'Отталкивающий щит', [{ k: 'ac', v: 1 }], 'щит, с настройкой'),
+            infuse('repulsion-shield', 'Отталкивающий щит', [{ k: 'ac', v: 1, if: 'shield' }], 'щит, с настройкой'),
             { id: 'repulsion-shield-push', n: 'Отталкивание', cost: 'reaction', when: 'hit-melee', if: ON('repulsion-shield'), pay: [{ res: 'repulsion-shield-charges' }], note: 'нападавший отлетает от вас до 15 футов' },
         ],
     }),
     inf('resistant-armor', 'Устойчивый доспех', 'Resistant Armor', {
         lvl: 6,
         choose: [{ id: 'resistant-armor-type', n: 'Вид урона доспеха', from: { dmg: RESIST }, count: 1, swap: 'long' }],
-        acts: [infuse('resistant-armor', 'Устойчивый доспех', [{ k: 'res.$resistant-armor-type' }], 'доспех, с настройкой')],
+        acts: [infuse('resistant-armor', 'Устойчивый доспех', [{ k: 'res.$resistant-armor-type', if: 'armor:any' }], 'доспех, с настройкой')],
     }),
     inf('returning-weapon', 'Возвращающееся оружие', 'Returning Weapon', {
         acts: [infuse('returning-weapon', 'Возвращающееся оружие', [{ k: 'atk.weapon', v: 1, if: THIS }, { k: 'dmg.weapon', v: 1, if: THIS }], 'простое или воинское оружие со свойством «метательное»')],
@@ -96,7 +96,7 @@ const base = [
         lvl: 6,
         acts: [
             infuse('spell-refueling-ring', 'Кольцо восполнения заклинаний', undefined, 'кольцо, с настройкой'),
-            { id: 'spell-refueling', n: 'Восполнить ячейку', cost: 'action', if: ON('spell-refueling-ring'), use: { n: 1, on: 'dawn' }, note: 'вернуть одну потраченную ячейку не выше 3 круга (верни ячейку на экране ячеек)' },
+            { id: 'spell-refueling', n: 'Восполнить ячейку', cost: 'action', if: ON('spell-refueling-ring'), use: { n: 1, on: 'dawn' }, hook: 'refuel-slot', note: 'вернуть одну потраченную ячейку не выше 3 круга' },
         ],
     }),
 ];
