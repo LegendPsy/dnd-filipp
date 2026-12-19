@@ -42,6 +42,9 @@ export function rowCtx(row) {
             cls: row.cls, lvl: row.lvl, type: [row.t].flat(),
         };
     }
+    if (row.kind === 'act' && row.spell) {
+        return { full: true, atk: new Set(['spell', row.range].filter(Boolean)), weapon: new Set(), spell: false, ab: row.ab, type: [row.t].flat(), with: row.with };
+    }
     const atk = new Set(['weapon', row.range].filter(Boolean));
     if (row.kind === 'unarmed')
         atk.add('unarmed');
