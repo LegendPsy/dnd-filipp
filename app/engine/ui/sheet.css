@@ -605,6 +605,12 @@ button.mk-cnd {
 /* ── «Настройки»: где сохранён герой, перенос на другой телефон ссылкой или кодом (tabs/top.js saveBlock) ── */
 .sheet .set-save { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
 .sheet .set-h { margin: 8px 0 0; font: 700 16px/1.2 var(--f-text); color: var(--c-ink); }
+.sheet .set-fold { margin-top: 4px; }
+.sheet .set-fold-t { display: flex; align-items: center; justify-content: space-between; min-height: 48px; list-style: none; cursor: pointer; font: 700 16px/1.2 var(--f-text); color: var(--c-ink); }
+.sheet .set-fold-t::-webkit-details-marker { display: none; }
+.sheet .set-fold-t::after { content: '▾'; color: var(--c-ink-soft); }
+.sheet .set-fold[open] .set-fold-t::after { content: '▴'; }
+.sheet .set-fold-body { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
 .sheet .set-status { display: flex; gap: 10px; align-items: flex-start; margin: 0; font: 400 15px/1.4 var(--f-text); color: var(--c-ink); }
 .sheet .set-dot { flex: none; width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; background: #9fd69a; }
 .sheet .set-status[data-st='waiting'] .set-dot { background: #e8c47e; }

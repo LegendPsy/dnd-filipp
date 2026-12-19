@@ -2,6 +2,7 @@
 // Исходник: engine/shell/boot.js
 import { VERSION } from './version.js';
 import { applyWaitingUpdate, registerWorker } from './update.js';
+import { watchFresh } from './fresh.js';
 import { readRoute } from './route.js';
 import { keepFullHeight } from './viewport.js';
 async function start() {
@@ -38,6 +39,7 @@ async function start() {
     }
     document.documentElement.dataset.ready = '1';
     registerWorker();
+    watchFresh({ make: !!route.make });
 }
 start().catch((err) => {
     document.documentElement.dataset.ready = 'error';
