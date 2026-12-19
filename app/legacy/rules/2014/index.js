@@ -31,6 +31,7 @@ import { races } from './races/index.js';
 import { feats } from './feats/index.js';
 import { creatures } from './creatures/index.js';
 import { campaigns } from './campaigns.js';
+import { play } from './play.js';
 export function rules2014() {
     return structuredClone({
         edition: '2014',
@@ -46,5 +47,6 @@ export function rules2014() {
         creatures: [...creatures],
         conditions: [...conditions],
         campaigns: [...campaigns],
+        play,
     });
 }

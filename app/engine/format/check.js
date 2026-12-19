@@ -166,6 +166,7 @@ export function makeRules(b) {
     creatures: byId(b.creatures),
     conditions: byId(b.conditions),
     campaigns: byId(b.campaigns),
+    play: b.play,
     choices: choices.map,
     choiceDup: choices.dup,
     features,
@@ -1250,7 +1251,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', ...DO_FIELDS];
 
 /** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
 const ON_GO = ['heal', 'cure', 'revive'];
@@ -1284,6 +1285,13 @@ function spellRec(r, s, ctx) {
   if (s.ritual !== undefined && s.ritual !== true) r.add(path + '.ritual', 'только true');
   // спасбросок не при накладывании, а позже, пока заклинание действует (для «заклинание вынуждает спасбросок»)
   if (s.saveLater !== undefined && (s.saveLater !== true || s.save)) r.add(path + '.saveLater', 'только true и без save');
+  // что заклинание делает позже или вторым шагом и что ядро само не бросает: для сверки с книгой и для «вынуждает спасбросок»
+  if (s.later !== undefined && shape(r, path + '.later', s.later, [], ['save', 'dmg', 'atk'])) {
+    const L = s.later;
+    if (L.save !== undefined && !(L.save && [].concat(L.save.ab).every((/** @type {any} */ a) => D.ABILITIES.includes(a)))) r.add(path + '.later.save', 'save: { ab } — характеристика или список');
+    if (L.dmg !== undefined && !(Array.isArray(L.dmg) && L.dmg.every((/** @type {any} */ d) => d && typeof d.d === 'string' && [].concat(d.t).every((/** @type {any} */ t) => t in D.DAMAGE)))) r.add(path + '.later.dmg', 'dmg: [{ d, t }]');
+    if (L.atk !== undefined && !['melee-spell', 'ranged-spell'].includes(L.atk)) r.add(path + '.later.atk', "'melee-spell' или 'ranged-spell'");
+  }
   // область с уроном каждый ход: true — урон при входе и в начале хода (при накладывании не бросается); 'cast' — ещё и при накладывании
   if (s.zone !== undefined && s.zone !== true && s.zone !== 'cast') r.add(path + '.zone', "true или 'cast'");
   if (s.zone !== undefined && (!s.dmg || s.dur === 'inst')) r.add(path + '.zone', 'область с уроном — у заклинания с уроном и длительностью');
@@ -1563,6 +1571,40 @@ function creatureRec(r, x, ctx) {
 }
 
 /**
+ * Общие правила игры (rules/<год>/play.js): поле — допустимые значения. Число — любое целое от 0, список — набор
+ * навыков. Значение, которого ядро не понимает, сюда не вносится, пока ядро ему не научится.
+ * @type {Record<string, any>}
+ */
+export const PLAY_SHAPE = {
+  exhaustion: { max: 'int', death: 'int', longRest: 'int' },
+  longRest: { hd: ['half', 'all'], hdMin: 'int' },
+  surprise: ['skip-turn'],
+  grapple: { escape: ['contest'], skills: 'skills' },
+  offhand: { melee: 'bool', light: 'bool', mainLight: 'bool', dmgMod: 'bool' },
+  insp: ['adv', 'reroll'],
+  spellsPerTurn: ['bonus-cantrip'],
+};
+
+/** Проверка play по PLAY_SHAPE. @param {Report} r @param {any} p */
+function playRec(r, p) {
+  /** @param {string} path @param {any} v @param {any} want */
+  const val = (path, v, want) => {
+    if (Array.isArray(want)) {
+      if (!want.includes(v)) r.add(path, `ждал одно из: ${want.join(', ')}`);
+    } else if (want === 'int') {
+      if (!isInt(v) || v < 0) r.add(path, 'ждал целое число от 0');
+    } else if (want === 'bool') {
+      if (typeof v !== 'boolean') r.add(path, 'ждал true или false');
+    } else if (want === 'skills') {
+      if (!Array.isArray(v) || !v.length || v.some((s) => !(s in D.SKILLS))) r.add(path, 'ждал список навыков');
+    } else if (shape(r, path, v, Object.keys(want), [])) {
+      for (const k of Object.keys(want)) val(`${path}.${k}`, v[k], want[k]);
+    }
+  };
+  val('play', p, PLAY_SHAPE);
+}
+
+/**
  * Проверяет все правила. Пустой список — всё хорошо.
  * @param {import('./types.js').RulesBundle & {common?: any[]}} bundle
  * @returns {string[]}
@@ -1572,6 +1614,7 @@ export function checkRules(bundle) {
   const rules = makeRules(bundle);
   const ctx = new Ctx(rules);
   if (bundle.edition !== '2014') r.add('rules', 'редакция только 2014');
+  playRec(r, bundle.play);
   for (const id of rules.choiceDup) r.add('rules', `выбор «${id}» объявлен дважды (id выбора уникален во всех правилах)`);
   // id внутри каждого вида уникальны
   for (const kind of ['classes', 'subclasses', 'races', 'backgrounds', 'feats', 'options', 'common', 'spells', 'items', 'creatures', 'conditions']) {

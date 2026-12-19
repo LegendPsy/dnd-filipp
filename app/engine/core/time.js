@@ -97,7 +97,8 @@ export function recharge(c, when) {
 export function fightStart(c, cmd = {}) {
   if (c.st.turn) c.no('already', 'Бой уже идёт');
   c.st.turn = { round: 0, me: false, used: {} };
-  if (cmd.surp) {
+  // play.surprise 'skip-turn' (2014): первый ход пропадает — ctx.spend отказывает, пока стоит turn.surp
+  if (cmd.surp && c.rules.play.surprise === 'skip-turn') {
     if (c.sheet().defense.immune.includes('surprised')) c.out.alert = true;
     else c.st.turn.surp = true;
   }
@@ -259,7 +260,8 @@ function openModes(c, kinds) {
 
 /**
  * rest.long {prep?, modes?}: продолжительный отдых (8 часов). Хиты до максимума, временные уходят,
- * половина костей хитов (не меньше одной), все ячейки, ресурсы, истощение −1, рассвет (заряды вещей).
+ * кости хитов и истощение по правилам набора (rules.play: 2014 — половина костей, не меньше одной, истощение −1),
+ * все ячейки, ресурсы, рассвет (заряды вещей).
  * Ячейки, созданные «Источником магии», исчезают. Можно заново подготовить заклинания и выбрать режимы.
  * @param {Ctx} c @param {any} cmd
  */
@@ -267,8 +269,9 @@ export function restLong(c, cmd) {
   canRest(c);
   const st = c.st;
   tick(c, 8 * 3600);
+  const play = c.rules.play;
   if (st.exh) {
-    st.exh--;
+    st.exh = Math.max(0, st.exh - play.exhaustion.longRest);
     c.emit('exh', { n: st.exh });
     c.dirty();
   }
@@ -276,9 +279,9 @@ export function restLong(c, cmd) {
   const hpBefore = st.hp.cur;
   st.hp = { cur: sh.hp.max, temp: 0 };
   if (sh.hp.max > hpBefore) c.emit('hp.heal', { n: sh.hp.max - hpBefore });
-  // кости хитов: вернуть половину от всех (не меньше 1), сначала большие
+  // кости хитов: вернуть долю от всех (play.longRest: половину, не меньше одной), сначала большие
   const total = Object.values(sh.hd).reduce((/** @type {number} */ s, /** @type {any} */ v) => s + v.max, 0);
-  let back = Math.max(1, Math.floor(total / 2));
+  let back = Math.max(play.longRest.hdMin, play.longRest.hd === 'all' ? total : Math.floor(total / 2));
   for (const d of Object.keys(st.hd || {}).sort((a, b) => Number(b) - Number(a))) {
     const n = Math.min(back, st.hd[d]);
     st.hd[d] -= n;
