@@ -43,7 +43,7 @@ test('заклинание из кольца при чужой концентр�
   assert.deepEqual(errors, []);
 });
 
-test('истощение: ступень добавляется и снимается в шторке «Состояния»', async () => {
+test('истощение: ступень отмечается в шторке «Состояния» и идёт на героя по «Применить»', async () => {
   const page = await phonePage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/');
@@ -55,11 +55,16 @@ test('истощение: ступень добавляется и снимае�
   assert.match(await page.locator('.cond-exh').innerText(), /1 из 6[\s\S]*помеха на проверки/);
   await page.click('.cond-exh .ft-chip-go');
   assert.match(await page.locator('.cond-exh').innerText(), /2 из 6[\s\S]*скорость вдвое меньше/);
-  await page.click('.drawer-close');
+  assert.match(await page.locator('.cond-sum').innerText(), /Истощение: 0 → 2/);
+  await page.click('.cond-apply');
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
   assert.match(await page.locator('.cond-on').innerText(), /Истощение 2/);
   await page.click('.cond-all');
   await page.click('.cond-exh .ft-chip:not(.ft-chip-go)');
   assert.match(await page.locator('.cond-exh').innerText(), /1 из 6/);
+  await page.click('.cond-apply');
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  assert.match(await page.locator('.cond-on').innerText(), /Истощение 1/);
   assert.deepEqual(errors, []);
 });
 
@@ -89,5 +94,22 @@ test('Знамение Круга звёзд: выбор в «Отдыхе», п
   await page.locator('.drawer-title', { hasText: 'После отдыха' }).waitFor();
   await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip', { hasText: 'Горе' }).click();
   await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip.is-on', { hasText: 'Горе' }).waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test('«Состояния»: красный «!» у состояния, к которому иммунитет, открывает объяснение с источником', async () => {
+  const page = await phonePage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/');
+  await waitReady(page);
+  await page.click('.cond-all');
+  await page.click('.cond-tile[data-cond="petrified"]');
+  await page.click('.cond-tile[data-cond="poisoned"]');
+  await page.locator('.cond-tile[data-cond="poisoned"] .cond-tile-w.is-no').waitFor();
+  assert.match(await page.locator('.cond-sum').innerText(), /Не включится: Отравленный/);
+  await page.click('.cond-tile[data-cond="poisoned"] .cond-tile-w');
+  await page.waitForFunction(() => [...document.querySelectorAll('.drawer-title')].some((e) => e.textContent === 'Отравленный'));
+  const txt = await page.locator('.drawer-body:has(.cond-why)').innerText();
+  assert.match(txt, /иммунитет[\s\S]*Откуда: Окаменевший/);
   assert.deepEqual(errors, []);
 });

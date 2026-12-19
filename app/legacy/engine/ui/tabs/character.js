@@ -17,6 +17,7 @@ import { Report } from '../../format/check.js';
 import { nameNode, onName, fromLine } from '../desc.js';
 import { apply } from '../../core/apply.js';
 import { noLine } from './fight.js';
+import { condCheck } from '../cond-check.js';
 export function mountCharacter(pane, ctx) {
     var _a;
     const s = ctx.sheet;
@@ -415,20 +416,16 @@ function condBtn(ctx) {
     return all;
 }
 const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
-function exhRow(ctx, draw) {
-    var _a;
-    const n = ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.exh) || 0;
+function exhRow(d, now, draw) {
+    const n = d.exh;
     const row = el('div', `cond-b cond-exh${n ? ' is-on' : ''}`);
-    const now = n ? EXH_STEPS.slice(0, n).join(', ') : 'нет. Мастер скажет, когда получить ступень';
+    const list = n ? EXH_STEPS.slice(0, n).join(', ') : 'нет. Мастер скажет, когда получить ступень';
     const nm = condMark(el('b', 'mk-desc', n ? `${CONDITIONS.exhaustion}: ${n} из 6` : CONDITIONS.exhaustion));
     nm.dataset.tip = 'exhaustion';
     nm.setAttribute('role', 'button');
     nm.dataset.small = 'название в плитке';
-    row.append(nm, el('span', '', n ? `Сейчас: ${now}.` : `Ступеней ${now}.`));
-    const set = (v) => { const r = ctx.play({ t: 'exh.set', n: v }); if (!r.no) {
-        ctx.redraw();
-        draw();
-    } };
+    row.append(nm, el('span', '', n ? `${n === now ? 'Сейчас' : 'Будет'}: ${list}.` : `Ступеней ${list}.`));
+    const set = (v) => { d.exh = Math.max(0, Math.min(6, v)); draw(); };
     const pm = el('div', 'cond-exh-pm');
     const minus = btn('ft-chip', () => set(n - 1));
     minus.textContent = 'Снять ступень';
@@ -441,39 +438,133 @@ function exhRow(ctx, draw) {
     return row;
 }
 function condSheet(ctx) {
-    ctx.drawer.show({
-        title: 'Состояния', sub: 'нажмите, чтобы включить или снять',
+    var _a;
+    const ids = Object.keys(CONDITIONS).filter((id) => id !== 'exhaustion');
+    const had = () => { var _a; return new Set((((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).map((c) => c.id)); };
+    const d = { on: had(), exh: ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.exh) || 0, last: '' };
+    const why = (id, n) => ctx.drawer.push({
+        title: CONDITIONS[id], sub: n.no ? 'не включится' : 'что учесть',
         body: (box) => {
-            const list = el('div', 'cond-list');
+            var _a;
+            for (const l of n.lines) {
+                box.append(el('p', 'drawer-text cond-why', l.t));
+                const f = fromLine(ctx, l.src || []);
+                if (f)
+                    box.append(f);
+            }
+            const rule = el('p', 'drawer-text cond-why-rule');
+            const nm = condMark(el('b', 'mk-desc', CONDITIONS[id]));
+            nm.dataset.tip = id;
+            nm.setAttribute('role', 'button');
+            rule.append(nm, `: ${((_a = conditionTexts[id]) === null || _a === void 0 ? void 0 : _a.s) || ''}`);
+            box.append(rule);
+        },
+    });
+    ctx.drawer.show({
+        title: 'Состояния', sub: 'отметьте нужные и нажмите «Применить»',
+        body: (box) => {
+            const grid = el('div', 'cond-tiles');
+            const hint = el('p', 'cond-hint');
+            const exh = el('div', 'cond-exh-box');
+            const stick = el('div', 'ft-sticky cond-foot');
+            const sum = el('p', 'cond-sum');
+            const out = el('p', 'ft-note');
+            const go = btn('go cond-apply', () => applyDraft());
+            go.textContent = 'Применить';
+            stick.append(sum, go, out);
             const draw = () => {
                 var _a, _b;
-                list.replaceChildren();
-                const on = new Set((((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).map((c) => c.id));
-                for (const id of Object.keys(CONDITIONS)) {
-                    if (id === 'exhaustion')
-                        continue;
-                    const b = btn('cond-b', (e) => {
+                const now = had();
+                const nowExh = ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.exh) || 0;
+                const chk = condCheck(ctx.hero, ctx.rules, ids, d);
+                grid.replaceChildren();
+                for (const id of ids) {
+                    const n = chk.notes[id];
+                    const held = !!(n === null || n === void 0 ? void 0 : n.held) && !d.on.has(id);
+                    const t = btn('cond-tile', (e) => {
                         if (onName(e))
                             return;
-                        const r = ctx.play({ t: on.has(id) ? 'cond.off' : 'cond.on', id });
-                        if (!r.no) {
-                            ctx.redraw();
-                            draw();
+                        if (n && (held || (e.target instanceof Element && e.target.closest('.cond-tile-w')))) {
+                            why(id, n);
+                            return;
                         }
+                        if (d.on.has(id))
+                            d.on.delete(id);
+                        else
+                            d.on.add(id);
+                        d.last = id;
+                        out.replaceChildren();
+                        draw();
                     });
-                    if (on.has(id))
-                        b.classList.add('is-on');
-                    const nm = condMark(el('b', 'mk-desc', CONDITIONS[id]));
-                    nm.dataset.tip = id;
-                    nm.setAttribute('role', 'button');
-                    nm.dataset.small = 'название в плитке';
-                    b.append(nm, el('span', '', ((_b = conditionTexts[id]) === null || _b === void 0 ? void 0 : _b.s) || ''));
-                    list.append(b);
+                    t.dataset.cond = id;
+                    const on = d.on.has(id) || held;
+                    t.setAttribute('aria-pressed', String(on));
+                    if (on)
+                        t.classList.add('is-on');
+                    if (held)
+                        t.classList.add('is-held');
+                    if (d.on.has(id) !== now.has(id))
+                        t.classList.add('is-changed');
+                    if (n === null || n === void 0 ? void 0 : n.no)
+                        t.classList.add('is-no');
+                    t.append(el('b', 'cond-tile-n', CONDITIONS[id]));
+                    if (n && (d.on.has(id) || held)) {
+                        const w = el('span', `cond-tile-w${n.no ? ' is-no' : ''}`, '!');
+                        w.setAttribute('role', 'button');
+                        w.setAttribute('aria-label', n.no ? `Не включится: ${CONDITIONS[id]}` : `Что учесть: ${CONDITIONS[id]}`);
+                        w.dataset.small = 'знак в углу плитки, своя зона нажатия 44 точки';
+                        t.append(w);
+                    }
+                    const i = condMark(el('span', 'mk-desc cond-tile-i', 'i'));
+                    i.dataset.tip = id;
+                    i.setAttribute('role', 'button');
+                    i.setAttribute('aria-label', `Правило: ${CONDITIONS[id]}`);
+                    i.dataset.small = 'значок правила в углу плитки, вся плитка нажимается';
+                    t.append(i);
+                    grid.append(t);
                 }
-                list.append(exhRow(ctx, draw));
+                const ln = d.last && chk.notes[d.last];
+                hint.classList.toggle('is-no', !!(ln && ln.no && d.on.has(d.last)));
+                hint.textContent = !d.last ? 'Нажмите плитку, чтобы отметить. «i» — правило целиком, «!» — что важно знать.'
+                    : ln && d.on.has(d.last) ? `${CONDITIONS[d.last]}: ${ln.lines[0].t}${ln.lines.length > 1 ? ' Ещё — под «!».' : ''}`
+                        : `${CONDITIONS[d.last]}: ${((_b = conditionTexts[d.last]) === null || _b === void 0 ? void 0 : _b.s) || ''}`;
+                exh.replaceChildren(exhRow(d, nowExh, draw));
+                const add = ids.filter((id) => d.on.has(id) && !now.has(id) && !chk.skip.has(id)).map((id) => CONDITIONS[id]);
+                const off = ids.filter((id) => !d.on.has(id) && now.has(id)).map((id) => CONDITIONS[id]);
+                const no = [...chk.skip].map((id) => CONDITIONS[id]);
+                const parts = [];
+                if (add.length)
+                    parts.push(`Включится: ${add.join(', ')}.`);
+                if (off.length)
+                    parts.push(`Снимется: ${off.join(', ')}.`);
+                if (d.exh !== nowExh)
+                    parts.push(`Истощение: ${nowExh} → ${d.exh}.`);
+                if (no.length)
+                    parts.push(`Не включится: ${no.join(', ')}.`);
+                sum.textContent = parts.length ? parts.join(' ') : 'Отметьте состояния, затем «Применить».';
+                stick.classList.toggle('has-change', add.length + off.length > 0 || d.exh !== nowExh);
+            };
+            const applyDraft = () => {
+                var _a;
+                const { cmds } = condCheck(ctx.hero, ctx.rules, ids, d);
+                for (const [k, cmd] of cmds.entries()) {
+                    const r = ctx.play(cmd);
+                    if (!r.no)
+                        continue;
+                    ctx.redraw();
+                    const rest = cmds.slice(k + 1).filter((c) => c.t === 'cond.on').map((c) => c.id);
+                    d.on = new Set([...had(), ...rest]);
+                    if (cmd.t === 'exh.set')
+                        d.exh = ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.exh) || 0;
+                    draw();
+                    noLine(ctx, out, r.no, () => { out.replaceChildren(); draw(); });
+                    return;
+                }
+                ctx.redraw();
+                ctx.drawer.hide();
             };
             draw();
-            box.append(list);
+            box.append(grid, hint, exh, stick);
         },
     });
 }
