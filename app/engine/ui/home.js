@@ -1,12 +1,14 @@
-// Главная: эмблема, «Создать героя» (или «Продолжить создание», если черновик уже есть), «Открыть героя по ссылке
-// или коду» (перенос с другого телефона) и герои этого телефона с портретом, уровнем и классом.
-// Тестовые герои свёрнуты в одну строку внизу (решение 2026-12-18: друзьям не мешают, для проверки в одно нажатие).
+// Главная: эмблема и две кнопки — «Создать героя» (или «Продолжить создание», если черновик уже есть) и «Готовые герои».
+// «Готовые герои» (вариант А, Алексей 2026-12-19) выезжают шторкой снизу: «Мои герои» и «Тестовые» строками
+// с медальоном (портрет или знак класса), уровнем и подклассом, крестик удаляет со второго нажатия; внизу шторки
+// «Открыть героя по ссылке или коду» (перенос с другого телефона).
 // Создание открывается адресом ?make=1, герой — ?h=<код> (engine/shell/route.js).
 
 import { currentSkin } from './skin.js';
 import { listLocal, readLocal } from '../store/local.js';
 import { enablePress } from './press.js';
 import { SAMPLES, sampleId } from './samples.js';
+import { classGlyph } from './class-signs.js';
 
 /** Ключ черновика создания на телефоне (общий с экраном создания). */
 export const DRAFT_KEY = 'app-create-draft';
@@ -45,10 +47,20 @@ export function heroLine(hero) {
   return `${lv.length} уровень · ${cls}`;
 }
 
+/** Главный класс героя (больше всего уровней) — для значка в медальоне. @param {any} hero @returns {string} */
+export function mainClass(hero) {
+  const lv = Array.isArray(hero?.build?.lv) ? hero.build.lv : [];
+  /** @type {Map<string, number>} */
+  const by = new Map();
+  for (const l of lv) by.set(l?.cls, (by.get(l?.cls) || 0) + 1);
+  return [...by].sort((x, y) => y[1] - x[1])[0]?.[0] || '';
+}
+
 /**
  * @param {HTMLElement} root <main id="app">
- * @param {{ version: string, route: import('../shell/route.js').Route, kv?: Storage, note?: string, code?: string }} ctx
- *   note — что сказать над кнопками; code — код героя, которого не нашли: поле «Открыть по коду» сразу открыто с ним
+ * @param {{ version: string, route: import('../shell/route.js').Route, kv?: Storage, note?: string, code?: string, shelf?: boolean }} ctx
+ *   note — что сказать над кнопками; code — код героя, которого не нашли: шторка «Готовые герои» сразу открыта, поле кода
+ *   с ним; shelf — шторка открыта сразу (после удаления героя)
  */
 export function mountHome(root, ctx) {
   root.replaceChildren();
@@ -69,16 +81,6 @@ export function mountHome(root, ctx) {
   emblem.className = 'emblem';
   emblem.setAttribute('aria-label', 'Лист героя');
 
-  /** @param {string} cls @param {string} text @param {string} href */
-  const link = (cls, text, href) => {
-    const a = document.createElement('a');
-    a.className = cls;
-    a.textContent = text;
-    a.href = href;
-    a.dataset.press = '';
-    return a;
-  };
-
   let draft = false;
   try {
     draft = !!kv?.getItem(DRAFT_KEY);
@@ -93,93 +95,241 @@ export function mountHome(root, ctx) {
     n.textContent = ctx.note;
     col.append(n);
   }
-  col.append(link('home-go', draft ? 'Продолжить создание героя' : 'Создать героя', '?make=1'));
-  col.append(openBox(ctx.code));
+  // «+» рисуется в CSS (.is-new::before), в тексте кнопки только слова
+  const make = link('home-go' + (draft ? '' : ' is-new'), draft ? 'Продолжить создание героя' : 'Создать героя', '?make=1');
+  col.append(make);
 
-  const heroes = kv ? listLocal(/** @type {any} */ (kv)) : [];
-  if (heroes.length) {
-    const list = document.createElement('nav');
-    list.className = 'home-heroes';
-    list.setAttribute('aria-label', 'Герои на этом телефоне');
-    for (const h of heroes.slice(0, 6)) {
-      const row = document.createElement('div');
-      row.className = 'home-row';
-      const a = link('home-hero', '', '?h=' + encodeURIComponent(h.id));
-      const hero = readLocal(/** @type {any} */ (kv), h.id)?.hero;
-      const nm = h.name || hero?.who?.name || 'Герой без имени';
-      a.setAttribute('aria-label', [nm, heroLine(hero)].filter(Boolean).join(', '));
-      // портрет медальоном (нет портрета — первая буква имени), имя, строка «уровень · класс»
-      const pic = document.createElement('span');
-      pic.className = 'home-pic';
-      const face = hero?.who?.portrait;
-      if (typeof face === 'string' && face) {
-        const img = document.createElement('img');
-        img.src = face;
-        img.alt = '';
-        pic.append(img);
-      } else pic.textContent = nm.trim().charAt(0).toUpperCase();
-      const txt = document.createElement('span');
-      txt.className = 'home-txt';
-      const n = document.createElement('span');
-      n.className = 'home-name';
-      n.textContent = nm;
-      txt.append(n);
-      const line = heroLine(hero);
-      if (line) {
-        const sub = document.createElement('span');
-        sub.className = 'home-sub';
-        sub.textContent = line;
-        txt.append(sub);
-      }
-      a.append(pic, txt);
-      // удалить прямо с главной: первое нажатие спрашивает, второе удаляет с телефона и с сервера
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'home-del';
-      del.setAttribute('aria-label', `Удалить героя ${h.name || ''}`.trim());
-      del.dataset.press = '';
-      let armed = false;
-      del.addEventListener('click', async () => {
-        if (!armed) {
-          armed = true;
-          row.classList.add('is-armed');
-          del.textContent = 'Удалить?';
-          return;
-        }
-        del.disabled = true;
-        const [{ deleteHero }, { makeCloud }] = await Promise.all([import('../store/session.js'), import('../store/cloud.js')]);
-        await deleteHero(h.id, { kv, tab: sessionStorage, cloud: makeCloud() });
-        mountHome(root, ctx);
-      });
-      row.append(a, del);
-      list.append(row);
-    }
-    col.append(list);
-  }
-
-  // тестовые герои для проверки окон (engine/ui/samples.js): кнопка, пока копии нет среди героев телефона.
-  // Свёрнуты в одну тихую строку внизу (решение 2026-12-18): друзьям не мешают, раскрываются одним нажатием.
-  const tests = kv ? Object.entries(SAMPLES).filter(([k]) => !sampleId(k, kv)) : [];
-  if (tests.length) {
-    const fold = document.createElement('details');
-    fold.className = 'home-tests';
-    const t = document.createElement('summary');
-    t.className = 'home-tests-t';
-    t.textContent = 'Тестовые герои';
-    const box = document.createElement('nav');
-    box.className = 'home-samples';
-    box.setAttribute('aria-label', 'Тестовые герои');
-    for (const [k, s] of tests) box.append(link('home-sample', s.n, '?sample=' + k));
-    fold.append(t, box);
-    col.append(fold);
-  }
+  const shelf = readyShelf(root, ctx, kv);
+  const ready = document.createElement('button');
+  ready.type = 'button';
+  ready.className = 'home-ready';
+  ready.dataset.press = '';
+  ready.setAttribute('aria-haspopup', 'dialog');
+  const rt = document.createElement('span');
+  rt.textContent = 'Готовые герои';
+  const cnt = document.createElement('span');
+  cnt.className = 'home-ready-n';
+  cnt.textContent = String(shelf.count);
+  ready.append(rt, cnt);
+  ready.setAttribute('aria-label', `Готовые герои: ${shelf.count}`);
+  ready.addEventListener('click', () => shelf.open(true));
+  col.append(ready);
 
   const version = document.createElement('div');
   version.className = 'version';
   version.textContent = 'сборка ' + ctx.version;
 
-  panel.append(col, version);
+  panel.append(col, version, shelf.el);
   root.append(panel);
+  if (ctx.code || ctx.shelf) shelf.open(false);
+}
+
+/** Ссылка-кнопка с отдачей под пальцем. @param {string} cls @param {string} text @param {string} href */
+function link(cls, text, href) {
+  const a = document.createElement('a');
+  a.className = cls;
+  a.textContent = text;
+  a.href = href;
+  a.dataset.press = '';
+  return a;
+}
+
+/**
+ * Медальон: портрет героя или знак его класса (нет класса — первая буква имени).
+ * @param {string | undefined} face @param {string} cls @param {string} name
+ */
+function medal(face, cls, name) {
+  const pic = document.createElement('span');
+  pic.className = 'home-pic';
+  if (typeof face === 'string' && face) {
+    const img = document.createElement('img');
+    img.src = face;
+    img.alt = '';
+    pic.append(img);
+  } else if (classGlyph(cls)) {
+    pic.classList.add('is-sign');
+    pic.innerHTML = classGlyph(cls); // знаки классов — свои данные (class-signs.js), не текст игрока
+  } else pic.textContent = name.trim().charAt(0).toUpperCase();
+  return pic;
+}
+
+/**
+ * Строка героя: медальон, имя, «уровень · класс»; del — удалить с телефона и сервера (крестик, второе нажатие удаляет).
+ * @param {{href: string, name: string, line: string, face?: string, cls: string, test?: boolean, del?: () => Promise<void>}} o
+ */
+function heroRow(o) {
+  const row = document.createElement('div');
+  row.className = 'home-row' + (o.test ? ' is-test' : '');
+  const a = link('home-hero', '', o.href);
+  a.setAttribute('aria-label', [o.name, o.line].filter(Boolean).join(', '));
+  const txt = document.createElement('span');
+  txt.className = 'home-txt';
+  const n = document.createElement('span');
+  n.className = 'home-name';
+  n.textContent = o.name;
+  txt.append(n);
+  if (o.line) {
+    const sub = document.createElement('span');
+    sub.className = 'home-sub';
+    sub.textContent = o.line;
+    txt.append(sub);
+  }
+  a.append(medal(o.face, o.cls, o.name), txt);
+  row.append(a);
+  if (o.del) {
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'home-del';
+    del.setAttribute('aria-label', `Удалить героя ${o.name}`.trim());
+    del.dataset.press = '';
+    let armed = false;
+    const go = o.del;
+    del.addEventListener('click', async () => {
+      if (!armed) {
+        armed = true;
+        row.classList.add('is-armed');
+        del.textContent = 'Удалить?';
+        return;
+      }
+      del.disabled = true;
+      await go();
+    });
+    row.append(del);
+  }
+  return row;
+}
+
+/** Заголовок части шторки с тонкой золотой чертой. @param {string} text */
+function part(text) {
+  const h = document.createElement('h3');
+  h.className = 'home-part';
+  h.textContent = text;
+  return h;
+}
+
+/**
+ * Шторка «Готовые герои»: герои телефона, тестовые герои (сохранённая копия или кнопка «создать копию»), поле кода.
+ * @param {HTMLElement} root @param {Parameters<typeof mountHome>[1]} ctx @param {Storage | undefined} kv
+ * @returns {{el: HTMLElement, count: number, open: (slide: boolean) => void}}
+ */
+function readyShelf(root, ctx, kv) {
+  const wrap = document.createElement('div');
+  wrap.className = 'home-shelf';
+  wrap.hidden = true;
+  const dim = document.createElement('div');
+  dim.className = 'home-shelf-dim';
+  const box = document.createElement('div');
+  box.className = 'home-shelf-box';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', 'Готовые герои');
+
+  const head = document.createElement('div');
+  head.className = 'home-shelf-head';
+  const grab = document.createElement('span');
+  grab.className = 'home-shelf-grab';
+  grab.setAttribute('aria-hidden', 'true');
+  const t = document.createElement('h2');
+  t.className = 'home-shelf-t';
+  t.textContent = 'Готовые герои';
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'home-shelf-x';
+  x.dataset.press = '';
+  x.setAttribute('aria-label', 'Закрыть');
+  x.textContent = '✕';
+  head.append(grab, t, x);
+
+  const body = document.createElement('div');
+  body.className = 'home-shelf-body';
+
+  const del = (/** @type {string} */ id) => async () => {
+    const [{ deleteHero }, { makeCloud }] = await Promise.all([import('../store/session.js'), import('../store/cloud.js')]);
+    await deleteHero(id, { kv: /** @type {Storage} */ (kv), tab: sessionStorage, cloud: makeCloud() });
+    mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: true });
+  };
+  /** Строка героя телефона по его коду. @param {{id: string, name?: string}} h @param {boolean} [test] */
+  const saved = (h, test) => {
+    const hero = readLocal(/** @type {any} */ (kv), h.id)?.hero;
+    return heroRow({
+      href: '?h=' + encodeURIComponent(h.id), name: h.name || hero?.who?.name || 'Герой без имени', line: heroLine(hero),
+      face: hero?.who?.portrait, cls: mainClass(hero), test, del: del(h.id),
+    });
+  };
+
+  const heroes = kv ? listLocal(/** @type {any} */ (kv)) : [];
+  // копии тестовых героев живут среди героев телефона, но показываются в «Тестовых»
+  const copies = new Set(kv ? Object.keys(SAMPLES).map((k) => sampleId(k, kv)).filter(Boolean) : []);
+  const mine = heroes.filter((h) => !copies.has(h.id));
+  const tests = Object.entries(SAMPLES);
+  if (mine.length) {
+    body.append(part('Мои герои'));
+    for (const h of mine) body.append(saved(h));
+  } else {
+    const p = document.createElement('p');
+    p.className = 'home-shelf-empty';
+    p.textContent = 'Своих героев на этом телефоне пока нет: создайте героя или откройте его по коду.';
+    body.append(part('Мои герои'), p);
+  }
+  if (tests.length && kv) {
+    body.append(part('Тестовые'));
+    for (const [k, s] of tests) {
+      const id = sampleId(k, kv);
+      const h = id && heroes.find((x) => x.id === id);
+      body.append(h ? saved(h, true) : heroRow({ href: '?sample=' + k, name: s.name, line: s.line, cls: s.cls, test: true }));
+    }
+  }
+  body.append(openBox(ctx.code));
+  box.append(head, body);
+  wrap.append(dim, box);
+
+  const close = () => {
+    wrap.classList.remove('is-open');
+    const done = () => {
+      if (!wrap.classList.contains('is-open')) wrap.hidden = true;
+    };
+    box.addEventListener('transitionend', done, { once: true });
+    setTimeout(done, 400); // если перехода нет (уменьшенное движение)
+  };
+  x.addEventListener('click', close);
+  dim.addEventListener('click', close);
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+  });
+  // шторка уходит вниз жестом за шапку
+  let y0 = -1;
+  head.addEventListener('touchstart', (e) => {
+    y0 = e.touches[0].clientY;
+  }, { passive: true });
+  head.addEventListener('touchmove', (e) => {
+    if (y0 < 0) return;
+    const dy = Math.max(0, e.touches[0].clientY - y0);
+    box.style.transition = 'none';
+    box.style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  head.addEventListener('touchend', (e) => {
+    if (y0 < 0) return;
+    const dy = e.changedTouches[0].clientY - y0;
+    y0 = -1;
+    box.style.transition = '';
+    box.style.transform = '';
+    if (dy > 70) close();
+  });
+
+  return {
+    el: wrap,
+    count: mine.length + (kv ? tests.length : 0),
+    open: (slide) => {
+      wrap.hidden = false;
+      if (!slide) {
+        wrap.classList.add('is-open', 'no-slide');
+        requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.remove('no-slide')));
+        return;
+      }
+      void box.offsetHeight; // начальное положение внизу, потом выезд
+      wrap.classList.add('is-open');
+    },
+  };
 }
 
 /**
