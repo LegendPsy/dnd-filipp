@@ -613,19 +613,20 @@ export function stand(c) {
   condAfter(c, before);
 }
 
-/** Ступень истощения стала n (0–6): на 6 — смерть. @param {Ctx} c @param {number} to */
+/** Ступень истощения стала n (0 – play.exhaustion.max): на ступени death — смерть. @param {Ctx} c @param {number} to */
 function exhTo(c, to) {
   const st = c.st;
-  const n = Math.max(0, Math.min(6, to));
+  const ex = c.rules.play.exhaustion;
+  const n = Math.max(0, Math.min(ex.max, to));
   const before = new Set(c.sheet().cond);
   st.exh = n;
   c.emit('exh', { n });
   c.dirty();
-  if (n >= 6) die(c, 'exhaustion');
+  if (n >= ex.death) die(c, 'exhaustion');
   else condAfter(c, before);
 }
 
-/** exh.set {n}: ступень истощения 0–6 прямо (правка); на 6 — смерть. @param {Ctx} c @param {any} cmd */
+/** exh.set {n}: ступень истощения прямо (правка); на ступени смерти (play.exhaustion.death) — смерть. @param {Ctx} c @param {any} cmd */
 export function exhSet(c, cmd) {
   exhTo(c, cmd.n);
 }

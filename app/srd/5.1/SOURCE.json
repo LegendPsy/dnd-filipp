@@ -1,0 +1,52 @@
+{
+  "version": "5.1",
+  "title": "System Reference Document 5.1 (D&D 2014), версия CC-BY-4.0",
+  "license": "CC-BY-4.0",
+  "official_pdf": {
+    "url": "https://media.dndbeyond.com/compendium-images/srd/5.1/SRD_CC_v5.1.pdf",
+    "sha256": "2504d2a0abb0a4d491a939be4f17910a2dde0312570ab8d208080225ccf0a1f0",
+    "pages": 403,
+    "copy": "/mnt/project-files/движок/srd/SRD_CC_v5.1.pdf (общая папка проекта, в репозиторий не кладётся)"
+  },
+  "text_from": {
+    "tool": "tools/srd-pdf-to-md.py",
+    "command": "python3 -I tools/srd-pdf-to-md.py SRD_CC_v5.1.pdf srd/5.1",
+    "note": "Свой перевод официального PDF в markdown: текст из PDF без правок слов, заголовки по шрифтам, таблицы html как в 5.2.1. Готовые markdown-версии (BTMorton/dnd-5e-srd, gabrielrega/cc-srd5) не взяты: они расходятся с этим PDF."
+  },
+  "files": {
+    "beyond-1st-level.md": "e7c671449c26ebb09ff1cb9fbbc9de38086217a5fc844e27a1ef36942ba34179",
+    "classes.md": "8ab69385f7ccfe74f56bd32d9e5a7174a3fd3a1a3c8096f0787954dbaeaf4a75",
+    "conditions.md": "c0a515988da471f00d314f1b3b000df6447447c91a05fd5b48db670549c3a147",
+    "creatures.md": "28a9a33f13bdb762ab3666a16edf63386aa245e7c6e8917e3fb94afd90a924c0",
+    "equipment.md": "c1fa25988f91148bf42cce0ab2e173eed830df307d72e8a3ce9ba100b5c8c179",
+    "feats.md": "49bea735d1a08ef5155ff257a77cda6d28eeec3c33b556faecc97e919f3b21bd",
+    "gameplay-toolbox.md": "2df67356f4d23e0f6a53fdff3415b084bc6b3fc14feca40af539391a0921ed16",
+    "legal.md": "9c2cd4e04a5c44496920c86668399160ef5d6c68a2ef8d3de552297e7b0d23b6",
+    "magic-items.md": "3543ef947cc11a5b3ef842d8a2f72f451b586b653c17a48078dcad7c570eaa2f",
+    "monsters-A-Z.md": "3cf234e10dda9de6abeafe05002219dcaa497e44b5c94fdc7ecc73cc68f4bd8e",
+    "monsters.md": "edd29d195d5714c84e5494e7e380e485ae2cbcab1154137e35895d415b97229b",
+    "npcs.md": "dbbbe8e2ae0ecc28d8229943e5a586d832309d15ab43161d645d3b79591f7246",
+    "pantheons.md": "cd2fa1465c450294ca65f0e083af5aae06a2a8d82ad56ec7dd7b6f45ecdf94d6",
+    "planes.md": "ff2fab2df9564b90103fbb78777194e74741af13da89cd4d28f8dbd03b78da7d",
+    "races.md": "18c5f10a2da947e3fb895ad9abb35844a943c3daaec62f62e7f85847e511c935",
+    "spellcasting.md": "a75d05b475e395a8778cbb46c8bb1165c83049890ffedc92bf438cf3b47a4bf7",
+    "spells.md": "bf8c57ab431673f200c6c2644df26499bee762b7b6476af01df3bfa3f591828a",
+    "using-ability-scores.md": "e9830f315ba45b6cd7384270310f3c4e60c5623d1659ce3aa25dd89d3c260c89"
+  },
+  "pdf_check": {
+    "date": "2026-12-19",
+    "tool": "tools/srd-pdf-check.py",
+    "method": "Каждый кусок markdown (абзац, строка, ячейка таблицы) ищется в тексте PDF (pdftotext) по словам и числам; куски на разрыве колонки или страницы проверяются тройками слов; отдельно с учётом заглавных букв; отдельно обратно (--reverse): каждое слово PDF без колонтитула против слов markdown, сколько раз встречается.",
+    "result": "Прямо: 22 645 кусков, 3 кандидата (с заглавными 4), все из-за порядка строк pdftotext в таблицах «Travel Pace» и «Creating Spell Slots», в PDF глазами совпадает. Обратно: из 240 576 слов PDF в markdown не хватает 39 и лишних 17, и всё это чтение pdftotext, а не текст: страница 2 «(This page intentionally left blank)» не перенесена; строка «Brute.» у Bugbear в PDF набрана с разрядкой, pdftotext режет слова на буквы («m elee w eapon»); апостроф «ʼ» шрифта HiraKaku pdftotext выдаёт пробелом («cow s head»).",
+    "differences": [
+      {
+        "anchor": "*",
+        "what": "Оформление, не слова: колонтитул «System Reference Document 5.1» и номера страниц убраны; страница 2 «(This page intentionally left blank)» не перенесена; строки абзаца склеены, перенос после дефиса или тире склеен без пробела; ручные переносы внутри формул («Spell save DC = 8 + … +» и «your … modifier») склеены в одну строку; составной дефис PDF «-­‐‑» записан «-», черта «̶» в таблицах записана «—», апостроф «ʼ» записан «’», кавычки и апострофы как в PDF (в основном фигурные); списки заклинаний классов («Spell Lists») по одному названию в абзаце, как строки в PDF; шапка таблицы, повторённая над её продолжением, дана один раз; надпись шапки над несколькими колонками («—Spell Slots per Spell Level—», «Distance Traveled per . . .») дана ячейкой с colspan по ширине самой надписи."
+      },
+      {
+        "anchor": "conditions#grappled",
+        "what": "«thunder-wave» с дефисом посреди строки так и стоит в PDF (в других местах thunderwave слитно). Не исправлено."
+      }
+    ]
+  }
+}

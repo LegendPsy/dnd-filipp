@@ -84,7 +84,7 @@ export function fightStart(c, cmd = {}) {
     if (c.st.turn)
         c.no('already', 'Бой уже идёт');
     c.st.turn = { round: 0, me: false, used: {} };
-    if (cmd.surp) {
+    if (cmd.surp && c.rules.play.surprise === 'skip-turn') {
         if (c.sheet().defense.immune.includes('surprised'))
             c.out.alert = true;
         else
@@ -238,8 +238,9 @@ export function restLong(c, cmd) {
     canRest(c);
     const st = c.st;
     tick(c, 8 * 3600);
+    const play = c.rules.play;
     if (st.exh) {
-        st.exh--;
+        st.exh = Math.max(0, st.exh - play.exhaustion.longRest);
         c.emit('exh', { n: st.exh });
         c.dirty();
     }
@@ -249,7 +250,7 @@ export function restLong(c, cmd) {
     if (sh.hp.max > hpBefore)
         c.emit('hp.heal', { n: sh.hp.max - hpBefore });
     const total = Object.values(sh.hd).reduce((s, v) => s + v.max, 0);
-    let back = Math.max(1, Math.floor(total / 2));
+    let back = Math.max(play.longRest.hdMin, play.longRest.hd === 'all' ? total : Math.floor(total / 2));
     for (const d of Object.keys(st.hd || {}).sort((a, b) => Number(b) - Number(a))) {
         const n = Math.min(back, st.hd[d]);
         st.hd[d] -= n;
