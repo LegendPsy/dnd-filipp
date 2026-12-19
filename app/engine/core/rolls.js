@@ -161,6 +161,80 @@ export function rollInfo(sheet, q) {
   };
 }
 
+/** Родительный падеж характеристик: «модификатор Ловкости». */
+const AB_OF = /** @type {Record<string, string>} */ ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
+
+/**
+ * Из чего сложен бонус броска к20 (Алексей 2026-12-19: «+17 — а откуда эти 17?»): модификатор характеристики,
+ * бонус мастерства (вдвое при компетентности, половина у «Мастера на все руки»), прибавки умений, вещей и заклинаний
+ * с их именами. Сумма частей всегда равна info.mod: то, что не удалось назвать, идёт одной строкой «другие прибавки».
+ * Прибавки костями (Благословение к4) сюда не входят: их бросают, они в событии отдельно (plus).
+ * @param {any} sheet лист из derive @param {RollQuery} q @param {{mod: number, yes?: any[]}} info rollInfo этого броска
+ * @returns {Array<{n: string, v: number, k?: string}>} k: 'ab' характеристика, 'pb' мастерство, иначе нет
+ */
+export function modParts(sheet, q, info) {
+  const bag = sheet.changes;
+  const ctx = ctxOf(q);
+  /** @type {Array<{n: string, v: number, k?: string}>} */
+  const out = [];
+  /** @param {string} n @param {number} v @param {string} [k] */
+  const put = (n, v, k) => { if (v) out.push(k ? { n, v, k } : { n, v }); };
+  // атака заклинанием: характеристика заклинателя этого класса (у строки атаки её нет)
+  const spellAtk = q.kind === 'attack' && q.attack?.kind === 'spell';
+  const spell = spellAtk ? (sheet.spells || []).find((/** @type {any} */ x) => x.id === q.attack.with && (!q.attack.cls || x.cls === q.attack.cls)) : undefined;
+  const ab = q.kind === 'attack' ? q.attack?.ab ?? spell?.ab : ctx.ab;
+  const abv = ab && sheet.mod?.[ab] !== undefined ? sheet.mod[ab] : undefined;
+  if (q.kind !== 'death' && abv !== undefined) out.push({ n: `модификатор ${AB_OF[ab] || ab}${spellAtk ? ' (заклинательная характеристика)' : ''}`, v: abv, k: 'ab' });
+  // бонус мастерства
+  const pb = sheet.pb || 0;
+  if (q.kind === 'save' || q.kind === 'conc') {
+    if (sheet.saves[q.kind === 'conc' ? 'con' : q.ab || '']?.prof) put('бонус мастерства (владение спасброском)', pb, 'pb');
+  } else if (q.kind === 'skill') {
+    const p = sheet.skills[q.skill || '']?.prof ?? 0;
+    if (p === 2) put(`бонус мастерства ×2 (компетентность: ${pb} + ${pb})`, pb * 2, 'pb');
+    else if (p === 1) put('бонус мастерства (владение навыком)', pb, 'pb');
+  } else if (spellAtk) {
+    if (spell?.ab) put('бонус мастерства', pb, 'pb');
+  } else if (q.kind === 'attack') {
+    if (q.attack?.prof) put(q.attack?.kind === 'spell' ? 'бонус мастерства' : 'бонус мастерства (владение оружием)', pb, 'pb');
+  }
+  // половина мастерства к проверкам без владения: «Мастер на все руки» (вниз), «Замечательный атлет» и подобные (вверх)
+  const halfOk = q.kind === 'check' || q.kind === 'init' || (q.kind === 'skill' && (sheet.skills[q.skill || '']?.prof ?? 0) < 1);
+  if (halfOk && ctx.ab) {
+    const up = bag.get(`check.half.up.${ctx.ab}`, ctx, sheet.hpOk);
+    const down = bag.get('check.half', ctx, sheet.hpOk);
+    const by = up[0] || down[0];
+    if (by) put(`половина бонуса мастерства (${by.src?.n || 'умение'})`, up.length ? Math.ceil(pb / 2) : Math.floor(pb / 2), 'pb');
+  }
+  // прибавки числом по ключам броска (atk.weapon, save.all, skill.stealth …): имя источника каждой
+  // атака заклинанием: в бонус входят только прибавки к атакам заклинаниями (spell.atk: жезл боевого мага)
+  const keysNum = spellAtk ? ['spell.atk'] : plusKeys(q);
+  const ctxNum = spellAtk ? { spell: true, spellId: q.attack.with, cls: q.attack.cls, lvl: q.attack.lvl } : ctx;
+  for (const k of keysNum) {
+    for (const e of bag.get(k, ctxNum, sheet.hpOk)) {
+      if (isDiceF(e.v)) continue;
+      const v = sheet.valueOf(e);
+      if (v) put(e.src?.n || 'прибавка', v);
+    }
+  }
+  // подтверждённые в лотке («Против яда? — Да»): +2 и экспертиза к проверке
+  for (const h of info.yes || []) {
+    if (/^(adv|dis|noadv|roll\.min)\./.test(h.k) || h.k === 'check.fail' || isDiceF(h.v)) continue;
+    if (h.k.startsWith('check.exp.')) {
+      if (q.kind === 'skill' && sheet.skills[q.skill || '']?.prof === 1) put(`ещё бонус мастерства (компетентность: ${h.src?.n || 'умение'})`, pb, 'pb');
+      continue;
+    }
+    put(h.src?.n || 'прибавка', sheet.valueOf(h));
+  }
+  // остаток: своё у оружия (+1 волшебного оружия) или то, что лист сложил, а здесь не назвалось
+  const rest = info.mod - out.reduce((s, x) => s + x.v, 0);
+  if (rest) {
+    const n = q.kind === 'attack' && q.attack?.kind === 'weapon' && q.attack?.n ? `бонус самого оружия «${q.attack.n}»` : 'другие прибавки листа';
+    out.push({ n, v: rest });
+  }
+  return out;
+}
+
 /** Формула с костями («1d4», «-1d6»): такую прибавку бросают, а не складывают в лист. @param {any} v */
 export function isDiceF(v) {
   return typeof v === 'string' && /(\d|\))\s*d\s*(\d|\()/.test(v);
