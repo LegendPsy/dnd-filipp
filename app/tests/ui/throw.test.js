@@ -55,7 +55,7 @@ for (const file of ['iphone-se', 'iphone-15']) {
     // «Экипировка»: оружие наготове — секира, два топора, четыре копья
     await page.click('.tab[data-tab="gear"]');
     await page.waitForSelector('.gr-rdy');
-    assert.match(await page.textContent('.gr-rdy') || '', /3 из 3/);
+    assert.match(await page.textContent('.gr-rdy') || '', /Наготове\s*3/);
     await page.click('.gr-rdy');
     await page.waitForSelector('.gr-rdy-r');
     await shot('1-nagotove');

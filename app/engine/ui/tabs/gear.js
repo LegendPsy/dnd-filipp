@@ -161,7 +161,9 @@ export function mountGear(pane, ctx) {
   box.append(stage);
 
   const rest = el('div', 'gr-rest');
-  rest.append(readyBtn(ctx), attuneBtn(ctx));
+  const row = el('div', 'gr-rest-row');
+  row.append(readyBtn(ctx), attuneBtn(ctx));
+  rest.append(row);
   box.append(rest);
 }
 
@@ -367,7 +369,7 @@ function readyBtn(ctx) {
   const ws = () => (ctx.sheet.attacks || []).filter((/** @type {any} */ a) => a.kind === 'weapon');
   const b = btn('gr-att gr-rdy', () => readySheet(ctx));
   const n = ws().filter((/** @type {any} */ a) => a.ready || a.away).length;
-  b.append(el('span', 'gr-att-n', 'Оружие наготове'), el('span', 'gr-att-v', `${n} из ${ws().length}`));
+  b.append(el('span', 'gr-att-n', 'Наготове'), el('span', 'gr-att-v', String(n)));
   b.setAttribute('aria-label', `Оружие наготове: ${n} из ${ws().length}`);
   return b;
 }
@@ -426,10 +428,11 @@ function attuneBtn(ctx) {
       } else say(box, `Сейчас ни на что не настроено. ${items.some((/** @type {any} */ x) => recOf(ctx, x)?.magic?.attune) ? 'Нажмите на волшебную вещь, чтобы настроиться.' : 'Вещей, которым нужна настройка, в сумке нет.'}`);
     },
   }));
-  b.append(el('span', 'gr-att-n', 'Настройка на вещи'));
+  // в одном ряду с «Оружие наготове»: три ромба и так говорят «N из 3», число словами — в подписи для чтения вслух
+  b.append(el('span', 'gr-att-n', 'Настройка'));
   const pips = el('span', 'gr-att-p');
   for (let i = 0; i < 3; i++) pips.append(el('i', i < on.length ? 'is-on' : ''));
-  b.append(pips, el('span', 'gr-att-v', `${on.length} из 3`));
+  b.append(pips);
   b.setAttribute('aria-label', `Настройка: ${on.length} из 3`);
   return b;
 }

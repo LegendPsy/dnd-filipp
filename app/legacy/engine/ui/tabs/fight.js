@@ -2194,7 +2194,7 @@ function atkSheet(ctx, a, mode = {}) {
     const canThrow = a.kind === 'weapon' && !!a.throw && !mode.opp && !a.away;
     const sub = [
         a.away ? 'брошено' : mode.opp ? 'провоцированная атака' : mode.ready ? 'подготовленная атака' : mode.held ? 'подготовленное заклинание' : mode.off ? 'вторая рука' : '',
-        a.away ? '' : a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : canThrow ? (a.throw.impro ? 'ударить или бросить' : 'ударить или метнуть') : a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака',
+        a.away ? '' : a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : canThrow ? (a.throw.impro ? 'рукопашная атака, можно бросить' : 'рукопашная атака, можно метнуть') : a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака',
         a.away ? '' : COST_WORDS[cost] || '', (rec === null || rec === void 0 ? void 0 : rec.conc) ? 'концентрация' : '',
     ].filter(Boolean).join(' · ');
     let how = canThrow && ((_a = ctx.ui.how) === null || _a === void 0 ? void 0 : _a[a.uid]) === 'throw' ? 'throw' : 'hit';

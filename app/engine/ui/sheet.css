@@ -516,6 +516,7 @@ button.mk-cnd {
 .gr-card.is-warn .gr-card-h { color: var(--c-warn); }
 .gr-shead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .gr-att { display: flex; align-items: center; gap: 7px; padding: 5px 10px; min-height: 32px; border-radius: 999px; font: 400 12px/1 var(--f-text) !important; color: var(--c-ink-soft) !important; box-shadow: none; flex: none; }
+.gr-rest-row { display: flex; gap: var(--gap); }
 .gr-att-p { display: flex; gap: 3px; }
 .gr-rdy-list { display: grid; gap: 6px; margin: 8px 0; }
 .gr-att-p i { width: 8px; height: 8px; transform: rotate(45deg); border: 1px solid var(--c-accent); }
