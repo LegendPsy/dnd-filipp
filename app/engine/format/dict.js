@@ -855,7 +855,9 @@ export const COMMANDS = {
 export const EVENTS = {
   // dice: [{d: грани, v: выпало, off?: не в счёт (меньший при преимуществе)}]; id — номер в журнале бросков (для переброса);
   // of — чей бросок (заклинание, оружие, навык); re — это переброс броска id; fail — провал сам по правилам; ok — успех против Сл.
-  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?' } },
+  // parts — из чего сложен mod [{n: имя, v: число}] (прибавки костями — в plus); why — чьё преимущество и помеха {adv, dis, no: [имена]};
+  // min — наименьшее на к20 («Надёжный талант»); luck — Везунчик (ещё к20); fate — к20 заменён Знамением; max — урон по максимуму
+  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?' } },
   'hp.hit': { n: 'получен урон', f: { n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?' } },
   'hp.heal': { n: 'хиты восстановлены', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
