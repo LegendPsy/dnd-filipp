@@ -189,7 +189,9 @@
    и рамка; открытая — светлее, с тёплой кромкой и тихим свечением (не кислотная). Закреплённая — красная печать. */
 .mg-rtabs {
   flex: none; width: 30px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
-  padding: calc(var(--safe-t) + 8px) var(--safe-r) 8px 0; box-sizing: border-box;
+  /* начинаются под монетами-фильтрами (Алексей 2026-12-19: «по сетке», в правом верхнем углу пустой квадрат):
+     низ монеты 5 + 36, отступ 10 — как промежуток между монетами */
+  padding: calc(var(--safe-t) + 51px) var(--safe-r) 8px 0; box-sizing: border-box;
   /* закладок много (книга волшебника 20 уровня — 14): не сжимаются и не наезжают, лента листается пальцем (шаг 6 доделки) */
   overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain;
 }
