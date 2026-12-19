@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '082a8a8c02e0';
+const VERSION = '57616ece0e2a';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -93,13 +93,14 @@ const FILES = {
  "engine/format/messages.js": "887f6ea72b376721",
  "engine/format/types.js": "221b1ac63db59bc6",
  "engine/fx/status.js": "d1bc484510647f0e",
- "engine/shell/boot.js": "2c93c2760839ac9b",
+ "engine/shell/boot.js": "56668fdf28b38192",
+ "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "b75d23ea12bb7eca",
+ "engine/shell/loadmap.js": "4a78ab584ab233a3",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "faee3ae3cf921398",
+ "engine/shell/version.js": "a213ea32af884cbd",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -117,7 +118,7 @@ const FILES = {
  "engine/ui/form.js": "5edbff353174cf87",
  "engine/ui/grow.js": "6413911291d6be33",
  "engine/ui/history.js": "142a8ed3f7e358e2",
- "engine/ui/home.js": "280e5b1aa368fece",
+ "engine/ui/home.js": "2dd16b03ea500144",
  "engine/ui/icons.js": "172d956031113888",
  "engine/ui/insp.js": "878a122c28ec1439",
  "engine/ui/magic-tabs.js": "393fa0b4423b67a9",
@@ -164,7 +165,7 @@ const FILES = {
  "engine/ui/tray-boost.js": "602a36f12f5de84f",
  "engine/ui/tray.js": "d6d916f64a3a0060",
  "engine/ui/who-edit.js": "c4c0109fb5e0913b",
- "engine/ui/windows.css": "e151e6965a558993",
+ "engine/ui/windows.css": "c89c1b262ef38c93",
  "engine/ui/words.js": "021f69a23893f9af",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
@@ -844,7 +845,25 @@ sw.addEventListener('activate', (event) => {
 sw.addEventListener('message', (event) => {
   if (event.data === 'activate') sw.skipWaiting();
   if (event.data === 'version' && event.source) event.source.postMessage({ version: VERSION });
+  // какая версия на сервере (строка «Обновить» на главной, engine/shell/fresh.js); спрашивает воркер,
+  // чтобы без интернета страница не сыпала ошибками в журнал
+  if (event.data === 'server-version' && event.source) {
+    const to = event.source;
+    event.waitUntil(serverVersion().then((v) => to.postMessage({ serverVersion: v })));
+  }
 });
+
+/** Версия sw.js на сервере и когда его выложили. */
+async function serverVersion() {
+  try {
+    const res = await fetch(SCOPE + 'sw.js?fresh=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return null;
+    const m = /const VERSION = '([0-9a-f]+)'/.exec(await res.text());
+    return m ? { version: m[1], at: res.headers.get('last-modified') } : null;
+  } catch {
+    return null;
+  }
+}
 
 sw.addEventListener('fetch', (event) => {
   const req = event.request;
