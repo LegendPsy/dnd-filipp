@@ -33,9 +33,36 @@ const tab = q.get('tab') || undefined;
 // ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
 // drake, echo — Наездник на дрейке и Рыцарь эха; wiz20 — тестовый волшебник 20 уровня (samples/); art20 — тестовый изобретатель 20 уровня; иначе тестовый чародей
 const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO, wiz20: WIZ20, art20: ART20 });
-const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker, hoard });
+const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker, hoard, centaur: () => bodyHero('centaur', 'ranger', 'Иррин'), tortle: () => bodyHero('tortle', 'fighter', 'Панцирь'), fairy: () => bodyHero('fairy', 'wizard', 'Пыльца'), gnome: () => bodyHero('gnome', 'rogue', 'Тинк') });
 // проверки подставляют любого героя (обход 708 тестовых героев): globalThis.APP_STAND_HERO до загрузки страницы
 const hero = /** @type {any} */ (globalThis).APP_STAND_HERO || HEROES[q.get('hero') || ''] || MORE[q.get('hero') || '']?.() || FIXTURE.hero;
+
+/**
+ * Герой с особым телом для «Экипировки» с образом (2026-12-19): кентавр, тортл, фея (малая и крылатая), гном (малый рост).
+ * @param {string} race @param {string} cls @param {string} name
+ */
+function bodyHero(race, cls, name) {
+  return {
+    fmt: 1, id: 'stand-body-' + race, edition: '2014', books: 'all', who: { name },
+    build: {
+      gen: 'array', base: { str: 14, dex: 15, con: 13, int: 10, wis: 12, cha: 8 }, race, ...(race === 'gnome' ? { sub: 'rock' } : {}), bg: 'acolyte', picks: {},
+      lv: Array.from({ length: 5 }, (_, i) => ({ cls, hp: i ? 'avg' : 'max', picks: {} })),
+    },
+    state: { hp: { cur: 30, temp: 0 } },
+    bag: {
+      items: [
+        { uid: 'b1', id: cls === 'wizard' ? 'quarterstaff' : 'longsword', eq: 'main', rdy: true },
+        { uid: 'b2', id: cls === 'fighter' ? 'shield' : 'dagger', eq: cls === 'fighter' ? 'shield' : 'off', rdy: cls !== 'fighter' },
+        { uid: 'b3', id: 'cloak-of-protection', eq: 'cloak', att: true },
+        { uid: 'b4', id: 'boots-of-elvenkind', eq: 'feet' },
+        { uid: 'b5', id: 'travelers-clothes', eq: 'worn' },
+        { uid: 'b6', id: 'backpack', eq: 'worn' },
+        { uid: 'b7', id: 'ring-of-protection', eq: 'ring1', att: true },
+        ...(race === 'tortle' ? [] : [{ uid: 'b8', id: 'leather-armor', eq: 'armor' }]),
+      ],
+    },
+  };
+}
 
 /** Плут-дуэлянт 13 уровня (броски в умениях, 2026-12-14): «Щегольство» — Убеждение против Проницательности, «Элегантный манёвр». */
 function swashRogue() {
