@@ -7,7 +7,6 @@ const KIND = ({
     attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
     init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
 });
-const READ_MS = 900;
 const FLY_MS = 420;
 const SINK_MS = 460;
 const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
@@ -61,8 +60,6 @@ export function mountTray(app, opts = {}) {
     let model = null;
     let undo = (null);
     let evs = ([]);
-    let pressed = false;
-    let leaveT = 0;
     let answers = (null);
     const footSet = (st) => {
         footB.dataset.st = st;
@@ -95,7 +92,7 @@ export function mountTray(app, opts = {}) {
     footB.addEventListener('click', (ev) => {
         ev.stopPropagation();
         if (footB.dataset.st === 'close') {
-            close();
+            leave();
             return;
         }
         if (footB.dataset.st !== 'cancel' || !(tray === null || tray === void 0 ? void 0 : tray.holding) || landed)
@@ -110,7 +107,6 @@ export function mountTray(app, opts = {}) {
             return;
         open = false;
         turn++;
-        clearTimeout(leaveT);
         hideSt.textContent = '';
         answers = null;
         if (sink)
@@ -124,29 +120,19 @@ export function mountTray(app, opts = {}) {
             tray === null || tray === void 0 ? void 0 : tray.clear();
         }, sink ? SINK_MS + 20 : 240);
     };
-    dim.addEventListener('click', () => close());
+    dim.addEventListener('click', () => { if (landed)
+        leave();
+    else
+        close(); });
     cv.addEventListener('pointerdown', () => { if (open && !landed && (tray === null || tray === void 0 ? void 0 : tray.holding))
         footSet('wait'); });
     cv.addEventListener('click', () => { if (landed)
-        close(); });
+        leave(); });
     sum.addEventListener('click', () => { if (landed)
-        close(); });
-    box.addEventListener('pointerdown', () => { pressed = true; });
-    for (const t of ['pointerup', 'pointercancel']) {
-        box.addEventListener(t, () => {
-            pressed = false;
-            if (leaveT === -1)
-                leaveT = window.setTimeout(leave, 350);
-        });
-    }
+        leave(); });
     function leave() {
         if (!open || !landed)
             return;
-        if (pressed) {
-            leaveT = -1;
-            return;
-        }
-        leaveT = 0;
         flyRows();
         close(true);
     }
@@ -250,8 +236,6 @@ export function mountTray(app, opts = {}) {
         }
         const my = ++turn;
         landed = false;
-        clearTimeout(leaveT);
-        leaveT = 0;
         layer.classList.remove('is-sinking');
         answers = null;
         undo = cancel || null;
@@ -281,11 +265,7 @@ export function mountTray(app, opts = {}) {
             drawBoostDone(zone, model);
         const spots = drawSum(rolls, got, t3);
         hint.textContent = '';
-        t3.place(spots).then(() => {
-            if (my !== turn || answers || (globalThis).APP_TRAY_STAY)
-                return;
-            leaveT = window.setTimeout(leave, READ_MS);
-        });
+        t3.place(spots);
     }
     function drawSum(rolls, got, t3) {
         var _a;

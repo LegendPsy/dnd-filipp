@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '99f20042c1db';
+const VERSION = '8cd4cfcfd2ff';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -93,11 +93,11 @@ const FILES = {
  "engine/fx/status.js": "d1bc484510647f0e",
  "engine/shell/boot.js": "2c93c2760839ac9b",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "d4782fd5a68445f4",
+ "engine/shell/loadmap.js": "1b8bcdf694ae05b8",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "a19b69de4e90e272",
+ "engine/shell/version.js": "22f9e14bd84c2c7d",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -156,7 +156,7 @@ const FILES = {
  "engine/ui/tabs/top.js": "a4172fc75c0d914e",
  "engine/ui/tips.js": "38f4ab87bb32f6b9",
  "engine/ui/tray-boost.js": "c5ff32f386c86aae",
- "engine/ui/tray.js": "f2907a284d5ad8a4",
+ "engine/ui/tray.js": "13b697802f462f03",
  "engine/ui/who-edit.js": "c4c0109fb5e0913b",
  "engine/ui/windows.css": "8352a5dc3e792203",
  "engine/ui/words.js": "021f69a23893f9af",

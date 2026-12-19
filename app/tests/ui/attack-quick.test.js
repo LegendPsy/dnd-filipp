@@ -41,11 +41,11 @@ async function throwDice(page) {
   await page.locator('.tray-sum.is-shown').waitFor({ timeout: 15000 });
 }
 
-/** Лоток ушёл сам (без нажатия) и спрятан. @param {import('playwright').Page} page */
+/** Лоток ушёл и спрятан. @param {import('playwright').Page} page */
 const gone = (page) => page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.tray-layer')).hidden, null, { timeout: 15000 });
 
 for (const ph of [PHONES[0], PHONES[2]]) {
-  test(`атака оружием в 5 касаний (2 из них — бросок пальцем), ${ph.name}`, async () => {
+  test(`атака оружием в 6 касаний (2 из них — бросок пальцем), ${ph.name}`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     await midDice(ctx);
     const page = await ctx.newPage();
@@ -81,15 +81,20 @@ for (const ph of [PHONES[0], PHONES[2]]) {
     // 5: бросок урона
     await throwDice(page); taps++;
     assert.match(await page.locator('.tray-sum-m').last().innerText(), /урон мастеру/);
-    // урон — последний бросок: лоток уходит сам, число переезжает в шторку. Полёт длится 0,4 с: на загруженной машине
+    // урон — последний бросок: лоток ждёт нажатия (Алексей 2026-12-19: «ждут нажатия»), сам не уходит
+    await page.waitForTimeout(2500);
+    assert.ok(await page.locator('.tray-layer.is-open').count(), 'без нажатия лоток стоит');
+    assert.equal(await flown(), flown0, 'число ещё в лотке');
+    // 6: «Закрыть» — число переезжает в шторку. Полёт длится 0,4 с: на загруженной машине
     // проверка не успевала поймать его в DOM (падала 3 раза из 8) — считаем перелёты, а не ловим летящее число
+    await page.locator('.tray-foot > .tray-foot-b', { hasText: 'Закрыть' }).click(); taps++;
     await gone(page);
     await page.waitForSelector('.tray-fly', { state: 'detached' });
     assert.equal(await flown(), flown0 + 1, 'число урона переехало в шторку');
     assert.equal(await page.locator('.drawer .ft-roll-v').evaluate((n) => getComputedStyle(n).visibility), 'visible', 'число на месте видно');
     assert.match(await page.locator('.drawer').innerText(), /Назовите урон мастеру/);
     assert.ok(Number(await page.locator('.drawer .ft-roll-v').innerText()) > 0, 'урон в шторке');
-    assert.equal(taps, 5, 'было 8: карточка, атака, лоток, «Закрыть», «Попал», «Бросить урон», лоток, «Закрыть»');
+    assert.equal(taps, 6, 'было 8: карточка, атака, лоток, «Закрыть», «Попал», «Бросить урон», лоток, «Закрыть»');
     await page.screenshot({ path: join(OUT_DIR, `attack-quick-done-${ph.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -134,6 +139,9 @@ test('спасбросок от смерти: смысл под числом, б
   // к20 с подменой: 10–16, всё успех
   assert.match(await page.locator('.tray-sum-m').innerText(), /^Успех, 1 из 3$/);
   await page.screenshot({ path: join(OUT_DIR, 'attack-quick-death.png') });
+  await page.waitForTimeout(2000);
+  assert.ok(await page.locator('.tray-layer.is-open').count(), 'ждёт нажатия');
+  await page.locator('.tray-foot > .tray-foot-b', { hasText: 'Закрыть' }).click();
   await gone(page);
   assert.match(await page.locator('.drawer .ft-note').first().innerText(), /успех, 1 из 3/);
   assert.deepEqual(errors, []);
