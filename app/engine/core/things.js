@@ -253,7 +253,7 @@ export function itemWear(c, cmd) {
   for (const x of off) {
     delete x.eq;
     // оружие, ушедшее из рук, остаётся подготовленным к бою: «Бой» по-прежнему его показывает
-    if (c.rules.items.get(x.id ?? x.base)?.cat === 'weapon') x.rdy = true;
+    if (isWeapon(c, x)) x.rdy = true;
     c.emit('item.off', { uid: x.uid });
   }
   it.eq = cmd.slot;
@@ -285,7 +285,7 @@ export function itemOff(c, cmd) {
  */
 export function itemReady(c, cmd) {
   const it = itemOf(c, cmd.uid);
-  if (c.rules.items.get(it.id ?? it.base)?.cat !== 'weapon') c.no('bad', 'К бою готовят оружие. Другие вещи берут в руки на «Экипировке»');
+  if (!isWeapon(c, it)) c.no('bad', 'К бою готовят оружие. Другие вещи берут в руки на «Экипировке»');
   readyInit(c);
   if (cmd.on) it.rdy = true;
   else {
@@ -301,12 +301,23 @@ export function itemReady(c, cmd) {
 }
 
 /**
+ * Вещь бьёт как оружие — так же, как считает derive (itemRec): цифры оружия у самой вещи или у её основы.
+ * Посох силы, посох магов — волшебные вещи, но бьют как боевой посох: их тоже готовят к бою.
+ * @param {Ctx} c @param {any} it
+ */
+export function isWeapon(c, it) {
+  const rec = it.id !== undefined ? c.rules.items.get(it.id) : undefined;
+  const base = it.base !== undefined ? c.rules.items.get(it.base) : undefined;
+  return !!(rec?.weapon ?? base?.weapon);
+}
+
+/**
  * Герой из времени до списка подготовленного (ни у одного оружия нет rdy): «Бой» показывал всё оружие — так и записать,
  * прежде чем что-то менять. Дальше новое оружие (находки) наготове только по отметке.
  * @param {Ctx} c
  */
 export function readyInit(c) {
-  const ws = (c.h.bag?.items || []).filter((/** @type {any} */ x) => c.rules.items.get(x.id ?? x.base)?.cat === 'weapon');
+  const ws = (c.h.bag?.items || []).filter((/** @type {any} */ x) => isWeapon(c, x));
   if (ws.some((/** @type {any} */ x) => x.rdy !== undefined)) return;
   for (const x of ws) if (!x.eq) x.rdy = true;
 }
