@@ -200,7 +200,7 @@ body::before {
 }
 .home-samples { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .home-sample {
-  display: block; padding: 10px 16px; border-radius: var(--r-card); border: 1px dashed rgba(255, 236, 200, .28);
+  display: block; padding: 12px 16px; min-height: 44px; box-sizing: border-box; border-radius: var(--r-card); border: 1px dashed rgba(255, 236, 200, .28);
   color: var(--c-ink-soft); text-decoration: none; text-align: center; font: 600 15px/1.2 'Alegreya Sans', var(--f-text);
   transition: transform .32s cubic-bezier(.34, 1.56, .64, 1);
 }

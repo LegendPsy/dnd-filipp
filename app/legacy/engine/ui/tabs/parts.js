@@ -302,3 +302,21 @@ export function heroPic(ctx) {
         pic.append(el('span', 'ch-mono', (((_b = ctx.hero.who) === null || _b === void 0 ? void 0 : _b.name) || '?').trim().charAt(0).toUpperCase()));
     return pic;
 }
+export function soft(text) {
+    const V = 'аеёиоуыэюя';
+    const isV = (c) => V.includes(c.toLowerCase());
+    const isL = (c) => /[а-яё]/i.test(c);
+    return String(text).replace(/[А-Яа-яЁё]{11,}/g, (w) => {
+        let out = '';
+        for (let i = 0; i < w.length; i++) {
+            if (i >= 3 && i <= w.length - 3) {
+                const a = w[i - 1], b = w[i], c = w[i + 1];
+                const cons = isL(b) && !isV(b) && !/[ьъй]/i.test(b);
+                if ((isV(a) && cons && isV(c)) || (cons && a.toLowerCase() === b.toLowerCase()))
+                    out += '\u00ad';
+            }
+            out += w[i];
+        }
+        return out;
+    });
+}

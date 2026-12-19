@@ -336,3 +336,28 @@ export function heroPic(ctx) {
   } else pic.append(el('span', 'ch-mono', (ctx.hero.who?.name || '?').trim().charAt(0).toUpperCase()));
   return pic;
 }
+
+/**
+ * Мягкие переносы в длинных словах (от 11 букв): в узкой плитке слово переносится по слогу с чёрточкой
+ * («Бессозна-тельный»), а не рвётся где попало. Там, где слово влезает, ничего не видно.
+ * Правило простое и осторожное: после гласной перед «согласная + гласная» и между удвоенными согласными,
+ * не ближе трёх букв к краям слова.
+ * @param {string} text
+ */
+export function soft(text) {
+  const V = 'аеёиоуыэюя';
+  const isV = (/** @type {string} */ c) => V.includes(c.toLowerCase());
+  const isL = (/** @type {string} */ c) => /[а-яё]/i.test(c);
+  return String(text).replace(/[А-Яа-яЁё]{11,}/g, (w) => {
+    let out = '';
+    for (let i = 0; i < w.length; i++) {
+      if (i >= 3 && i <= w.length - 3) {
+        const a = w[i - 1], b = w[i], c = w[i + 1];
+        const cons = isL(b) && !isV(b) && !/[ьъй]/i.test(b);
+        if ((isV(a) && cons && isV(c)) || (cons && a.toLowerCase() === b.toLowerCase())) out += '\u00ad';
+      }
+      out += w[i];
+    }
+    return out;
+  });
+}

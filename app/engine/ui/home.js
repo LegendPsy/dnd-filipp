@@ -207,7 +207,7 @@ function openBox(code) {
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.setAttribute('autocapitalize', 'off');
-  input.placeholder = 'Вставьте ссылку или наберите код';
+  input.placeholder = 'Вставьте сюда'; // длинная подсказка обрезалась на телефоне 360 точек; что вставлять, сказано строкой выше
   label.append(input);
   const hint = document.createElement('p');
   hint.className = 'home-open-hint';

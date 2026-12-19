@@ -1483,3 +1483,13 @@ button.mk-name {
 }
 .auto-note { display: flex; align-items: baseline; gap: 6px; }
 .auto-note .auto-mark { transform: translateY(-1px); }
+/* ── Под палец в шторках (обход нажатиями 2026-12-19): всё нажимаемое в шторке не ниже 44 точек.
+   Шторка прокручивается, место есть; на вкладках свои правила (tests/ui/touch.test.js). ── */
+.go { min-height: 44px; }
+.drawer .ft-chip, .drawer .hp-care-b .ft-chip, .drawer .ft-types .ft-chip { min-height: 44px; }
+.bg-step, .bg-fbtn { min-height: 44px; }
+.bg-find, .gr-find { min-height: 44px; }
+.bg-mini { min-height: 44px; }
+/* подписи-пояснения «действие / реакция / бесплатно» над «Общими действиями»: вид прежний, зона нажатия 44 точки по высоте */
+.ft-legend-i.mk-desc { position: relative; padding-top: 3px; padding-bottom: 3px; }
+.ft-legend-i.mk-desc::after { content: ''; position: absolute; inset: -3px -2px -24px; } /* вверх некуда: край прокрутки окна */

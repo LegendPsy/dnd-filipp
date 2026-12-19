@@ -350,7 +350,7 @@
 .bg-hand-q { position: absolute; top: 3px; right: 5px; font: 600 12.5px/1 var(--f-num); color: var(--c-accent); }
 .sheet .bg-hand-add { justify-content: center; border-style: dashed; background: none; box-shadow: none; color: var(--c-ink-soft); }
 .bg-hand-star { font: 600 18px/1 var(--f-num); color: var(--c-accent); }
-.sheet .bg-hand-add.is-empty { flex-direction: row; gap: 8px; min-height: 36px; font: 500 13px/1.1 var(--f-text); }
+.sheet .bg-hand-add.is-empty { flex-direction: row; gap: 8px; min-height: 44px; font: 500 13px/1.1 var(--f-text); }
 .bg-pin.is-on { border-color: var(--c-accent); color: var(--c-accent) !important; }
 /* поиск и вкладки полок: переносятся во вторую строку, вбок ничего не уезжает */
 .bg-shelves { flex: none; display: flex; flex-wrap: wrap; gap: 5px; }
@@ -564,7 +564,7 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .rp-about .ch-pr { grid-template-columns: 8.6em minmax(0, 1fr); }
 .rp-hrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
 .rp-hn { font: 400 11px/1.1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
-.rp-btn { justify-content: center; min-height: 40px; }
+.rp-btn { justify-content: center; min-height: 44px; }
 .rp-btn-n { font: 700 13px/1.15 var(--f-title); }
 .rp-btn-v { font: 400 11.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
 .rp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: none; }
@@ -733,7 +733,8 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-pick-slot, .ft-pick-it { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px; border-radius: 10px; text-align: left; font: 500 13px/1.2 var(--f-text); color: var(--c-ink); background: color-mix(in srgb, var(--c-ink) 5%, transparent); border: 1px dashed color-mix(in srgb, var(--c-ink) 28%, transparent); }
 .ft-pick-slot.is-on { border-style: solid; background: color-mix(in srgb, var(--c-accent) 12%, transparent); }
 .ft-pick-slot:not(.is-on) { color: var(--c-ink-soft); }
-.ft-pick-n { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* название целиком: длинное переносится на вторую строку, а не режется многоточием (обход 2026-12-19) */
+.ft-pick-n { flex: 1 1 auto; min-width: 0; }
 .ft-pick-x { flex: none; color: var(--c-ink-soft); font-size: 16px; }
 .ft-pick-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 .ft-pick-it { border-style: solid; }
@@ -896,3 +897,6 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .sheet .mg-pool-acts .mg-chip > span:not(.mg-pips):not(.rs-cost) { min-width: min-content; }
 /* длинное владение («Инструменты резчика по дереву») переносится, а не режется */
 .sheet .ch-profs .val { white-space: normal; overflow-wrap: break-word; }
+/* плашка «Действует» в верхнем ряду «Боя»: без концентрации пустое место под кольца не держим — слову нужна ширина
+   («Бессознательный» рвался посреди слова; обход 2026-12-19). Длинное слово переносится по слогу (parts.js soft). */
+.ft-new .ft-top3 .ft-now:not(.is-conc)::before { display: none; }
