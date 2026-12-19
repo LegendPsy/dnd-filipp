@@ -1,0 +1,2497 @@
+[
+ {
+  "id": "actor",
+  "en": "Actor",
+  "ru": "Артистичный",
+  "book": "phb",
+  "page": 165,
+  "url": "https://dnd.su/feats/101-actor/",
+  "ruTitle": "Артистичный",
+  "quote": {
+   "en": "Skilled at mimicry and dramatics, you gain the following benefits …"
+  }
+ },
+ {
+  "id": "alert",
+  "en": "Alert",
+  "ru": "Бдительный",
+  "book": "phb",
+  "page": 165,
+  "url": "https://dnd.su/feats/103-alert/",
+  "ruTitle": "Бдительный",
+  "limits": [
+   "You can't be surprised while you are conscious."
+  ],
+  "quote": {
+   "en": "Always on the lookout for danger, you gain the following …"
+  }
+ },
+ {
+  "id": "athlete",
+  "en": "Athlete",
+  "ru": "Атлетичный",
+  "book": "phb",
+  "page": 165,
+  "url": "https://dnd.su/feats/102-athlete/",
+  "ruTitle": "Атлетичный",
+  "limits": [
+   "Climbing doesn't cost you extra movement."
+  ],
+  "quote": {
+   "en": "You have undergone extensive physical training to gain the following …"
+  }
+ },
+ {
+  "id": "charger",
+  "en": "Charger",
+  "ru": "Налётчик",
+  "book": "phb",
+  "page": 165,
+  "url": "https://dnd.su/feats/128-charger/",
+  "ruTitle": "Налётчик",
+  "cost": [
+   "action",
+   "bonus"
+  ],
+  "attack": [
+   "melee-weapon",
+   "weapon",
+   "melee"
+  ],
+  "limits": [
+   "… you can use a bonus action to make one melee weapon …",
+   "… immediately before taking this bonus action, you either gain …"
+  ],
+  "quote": {
+   "en": "When you use your action to Dash, you can use …"
+  }
+ },
+ {
+  "id": "crossbow-expert",
+  "en": "Crossbow Expert",
+  "ru": "Эксперт в арбалетах",
+  "book": "phb",
+  "page": 165,
+  "url": "https://dnd.su/feats/141-crossbow-expert/",
+  "ruTitle": "Эксперт в арбалетах",
+  "cost": [
+   "bonus"
+  ],
+  "attack": [
+   "ranged"
+  ],
+  "limits": [
+   "… practice with the crossbow, you gain the following benefits: You ignore …",
+   "Being within 5 feet of a hostile creature …"
+  ],
+  "quote": {
+   "en": "Thanks to extensive practice with the crossbow, you gain the …"
+  }
+ },
+ {
+  "id": "defensive-duelist",
+  "en": "Defensive Duelist",
+  "ru": "Оборонительный дуэлянт",
+  "book": "phb",
+  "page": 165,
+  "url": "https://dnd.su/feats/129-defensive-duelist/",
+  "ruTitle": "Оборонительный дуэлянт",
+  "prereq": [
+   {
+    "ability": [
+     {
+      "dex": 13
+     }
+    ]
+   }
+  ],
+  "cost": [
+   "reaction"
+  ],
+  "attack": [
+   "melee"
+  ],
+  "limits": [
+   "When you are wielding a finesse weapon with which you …"
+  ],
+  "quote": {
+   "en": "When you are wielding a finesse weapon with which you …"
+  }
+ },
+ {
+  "id": "dual-wielder",
+  "en": "Dual Wielder",
+  "ru": "Использование двух оружий",
+  "book": "phb",
+  "page": 165,
+  "url": "https://dnd.su/feats/116-dual-wielder/",
+  "ruTitle": "Использование двух оружий",
+  "limits": [
+   "… even when the one-handed melee weapons you are wielding aren't light."
+  ],
+  "quote": {
+   "en": "You master fighting with two weapons, gaining the following benefits …"
+  }
+ },
+ {
+  "id": "dungeon-delver",
+  "en": "Dungeon Delver",
+  "ru": "Исследователь подземелий",
+  "book": "phb",
+  "page": 166,
+  "url": "https://dnd.su/feats/117-dungeon-delver/",
+  "ruTitle": "Исследователь подземелий",
+  "limits": [
+   "… at a fast pace doesn't impose the normal -5 penalty on …"
+  ],
+  "quote": {
+   "en": "Alert to the hidden traps and secret doors found in …"
+  }
+ },
+ {
+  "id": "durable",
+  "en": "Durable",
+  "ru": "Стойкий",
+  "book": "phb",
+  "page": 166,
+  "url": "https://dnd.su/feats/137-durable/",
+  "ruTitle": "Стойкий",
+  "limits": [
+   "… a Hit Die to regain hit points, the minimum …"
+  ],
+  "quote": {
+   "en": "Hardy and resilient, you gain the following benefits: When you …"
+  }
+ },
+ {
+  "id": "elemental-adept",
+  "en": "Elemental Adept",
+  "ru": "Стихийный адепт",
+  "book": "phb",
+  "page": 166,
+  "url": "https://dnd.su/feats/136-elemental-adept/",
+  "ruTitle": "Стихийный адепт",
+  "prereq": [
+   {
+    "spellcasting": true
+   }
+  ],
+  "quote": {
+   "en": "When you gain this feat, choose one of the following …"
+  }
+ },
+ {
+  "id": "great-weapon-master",
+  "en": "Great Weapon Master",
+  "ru": "Мастер большого оружия",
+  "book": "phb",
+  "page": 167,
+  "url": "https://dnd.su/feats/120-great-weapon-master/",
+  "ruTitle": "Мастер большого оружия",
+  "cost": [
+   "bonus"
+  ],
+  "attack": [
+   "melee-weapon",
+   "weapon",
+   "melee"
+  ],
+  "limits": [
+   "… critical hit with a melee weapon or reduce …",
+   "Before you make a melee attack with a heavy weapon that …"
+  ],
+  "quote": {
+   "en": "You've learned to put the weight of a weapon to …"
+  }
+ },
+ {
+  "id": "healer",
+  "en": "Healer",
+  "ru": "Лекарь",
+  "book": "phb",
+  "page": 167,
+  "url": "https://dnd.su/feats/119-healer/",
+  "ruTitle": "Лекарь",
+  "cost": [
+   "action"
+  ],
+  "rest": "short",
+  "dice": [
+   "1d6"
+  ],
+  "limits": [
+   "… creature, that creature also regains …",
+   "The creature can't regain hit points from this feat …"
+  ],
+  "quote": {
+   "en": "You are an able physician, allowing you to mend wounds …"
+  }
+ },
+ {
+  "id": "heavily-armored",
+  "en": "Heavily Armored",
+  "ru": "Знаток тяжёлых доспехов",
+  "book": "phb",
+  "page": 167,
+  "url": "https://dnd.su/feats/115-heavily-armored/",
+  "ruTitle": "Знаток тяжёлых доспехов",
+  "prereq": [
+   {
+    "proficiency": [
+     {
+      "armor": "medium"
+     }
+    ]
+   }
+  ],
+  "limits": [
+   "… master the use of heavy armor, gaining the following benefits: You …"
+  ],
+  "quote": {
+   "en": "You have trained to master the use of heavy armor …"
+  }
+ },
+ {
+  "id": "heavy-armor-master",
+  "en": "Heavy Armor Master",
+  "ru": "Мастер тяжёлых доспехов",
+  "book": "phb",
+  "page": 167,
+  "url": "https://dnd.su/feats/124-heavy-armor-master/",
+  "ruTitle": "Мастер тяжёлых доспехов",
+  "prereq": [
+   {
+    "proficiency": [
+     {
+      "armor": "heavy"
+     }
+    ]
+   }
+  ],
+  "dmg": [
+   "slash"
+  ],
+  "limits": [
+   "… benefits: While you are wearing heavy armor, bludgeoning, piercing, and slashing …"
+  ],
+  "quote": {
+   "en": "You can use your armor to deflect strikes that would …"
+  }
+ },
+ {
+  "id": "inspiring-leader",
+  "en": "Inspiring Leader",
+  "ru": "Воодушевляющий лидер",
+  "book": "phb",
+  "page": 167,
+  "url": "https://dnd.su/feats/110-inspiring-leader/",
+  "ruTitle": "Воодушевляющий лидер",
+  "prereq": [
+   {
+    "ability": [
+     {
+      "cha": 13
+     }
+    ]
+   }
+  ],
+  "rest": "short",
+  "limits": [
+   "… (which can include yourself) within 30 feet of you who …"
+  ],
+  "quote": {
+   "en": "You can spend 10 minutes inspiring your companions, shoring up …"
+  }
+ },
+ {
+  "id": "keen-mind",
+  "en": "Keen Mind",
+  "ru": "Отличная память",
+  "book": "phb",
+  "page": 167,
+  "url": "https://dnd.su/feats/131-keen-mind/",
+  "ruTitle": "Отличная память",
+  "quote": {
+   "en": "You have a mind that can track time, direction, and …"
+  }
+ },
+ {
+  "id": "lightly-armored",
+  "en": "Lightly Armored",
+  "ru": "Знаток лёгких доспехов",
+  "book": "phb",
+  "page": 167,
+  "url": "https://dnd.su/feats/113-lightly-armored/",
+  "ruTitle": "Знаток лёгких доспехов",
+  "quote": {
+   "en": "You have trained to master the use of light armor …"
+  }
+ },
+ {
+  "id": "linguist",
+  "en": "Linguist",
+  "ru": "Языковед",
+  "book": "phb",
+  "page": 167,
+  "url": "https://dnd.su/feats/142-linguist/",
+  "ruTitle": "Языковед",
+  "limits": [
+   "Others can't decipher a code you create unless …"
+  ],
+  "quote": {
+   "en": "You have studied languages and codes, gaining the following benefits …"
+  }
+ },
+ {
+  "id": "lucky",
+  "en": "Lucky",
+  "ru": "Везунчик",
+  "book": "phb",
+  "page": 167,
+  "url": "https://dnd.su/feats/106-lucky/",
+  "ruTitle": "Везунчик",
+  "rest": "long",
+  "dice": [
+   "d20"
+  ],
+  "limits": [
+   "You regain your expended luck points when you …"
+  ],
+  "quote": {
+   "en": "You have inexplicable luck that seems to kick in at …"
+  }
+ },
+ {
+  "id": "mage-slayer",
+  "en": "Mage Slayer",
+  "ru": "Убийца магов",
+  "book": "phb",
+  "page": 168,
+  "url": "https://dnd.su/feats/139-mage-slayer/",
+  "ruTitle": "Убийца магов",
+  "cost": [
+   "reaction"
+  ],
+  "attack": [
+   "melee-weapon",
+   "weapon"
+  ],
+  "limits": [
+   "… practiced techniques useful in melee combat against spellcasters, gaining the following …",
+   "… spells cast by creatures within 5 feet of you."
+  ],
+  "quote": {
+   "en": "You have practiced techniques useful in melee combat against spellcasters …"
+  }
+ },
+ {
+  "id": "magic-initiate",
+  "en": "Magic Initiate",
+  "ru": "Посвящённый в магию",
+  "book": "phb",
+  "page": 168,
+  "url": "https://dnd.su/feats/133-magic-initiate/",
+  "ruTitle": "Посвящённый в магию",
+  "rest": "long",
+  "uses": "once at its lowest level, and you must finish a long rest",
+  "quote": {
+   "en": "Choose a class: bard, cleric, druid, sorcerer, warlock, or wizard."
+  }
+ },
+ {
+  "id": "martial-adept",
+  "en": "Martial Adept",
+  "ru": "Воинский адепт",
+  "book": "phb",
+  "page": 168,
+  "url": "https://dnd.su/feats/109-martial-adept/",
+  "ruTitle": "Воинский адепт",
+  "rest": "short",
+  "dice": [
+   "d6"
+  ],
+  "limits": [
+   "A superiority die is expended when you use it.",
+   "You regain your expended superiority dice when you …"
+  ],
+  "quote": {
+   "en": "You have martial training that allows you to perform special …"
+  }
+ },
+ {
+  "id": "medium-armor-master",
+  "en": "Medium Armor Master",
+  "ru": "Мастер средних доспехов",
+  "book": "phb",
+  "page": 168,
+  "url": "https://dnd.su/feats/123-medium-armor-master/",
+  "ruTitle": "Мастер средних доспехов",
+  "prereq": [
+   {
+    "proficiency": [
+     {
+      "armor": "medium"
+     }
+    ]
+   }
+  ],
+  "limits": [
+   "… gain the following benefits: Wearing medium armor doesn't impose disadvantage on …"
+  ],
+  "quote": {
+   "en": "You have practiced moving in medium armor to gain the …"
+  }
+ },
+ {
+  "id": "mobile",
+  "en": "Mobile",
+  "ru": "Подвижный",
+  "book": "phb",
+  "page": 168,
+  "url": "https://dnd.su/feats/132-mobile/",
+  "ruTitle": "Подвижный",
+  "attack": [
+   "melee"
+  ],
+  "limits": [
+   "… Dash action, difficult terrain doesn't cost you extra movement on that …",
+   "When you make a melee attack against a creature, you don't …"
+  ],
+  "quote": {
+   "en": "You are exceptionally speedy and agile."
+  }
+ },
+ {
+  "id": "moderately-armored",
+  "en": "Moderately Armored",
+  "ru": "Знаток средних доспехов",
+  "book": "phb",
+  "page": 168,
+  "url": "https://dnd.su/feats/114-moderately-armored/",
+  "ruTitle": "Знаток средних доспехов",
+  "prereq": [
+   {
+    "proficiency": [
+     {
+      "armor": "light"
+     }
+    ]
+   }
+  ],
+  "quote": {
+   "en": "You have trained to master the use of medium armor …"
+  }
+ },
+ {
+  "id": "mounted-combatant",
+  "en": "Mounted Combatant",
+  "ru": "Верховой боец",
+  "book": "phb",
+  "page": 168,
+  "url": "https://dnd.su/feats/107-mounted-combatant/",
+  "ruTitle": "Верховой боец",
+  "attack": [
+   "melee"
+  ],
+  "save": [
+   "dex"
+  ],
+  "limits": [
+   "… you are mounted and aren't incapacitated, you gain the following benefits: …"
+  ],
+  "quote": {
+   "en": "You are a dangerous foe to face while mounted."
+  }
+ },
+ {
+  "id": "observant",
+  "en": "Observant",
+  "ru": "Внимательный",
+  "book": "phb",
+  "page": 168,
+  "url": "https://dnd.su/feats/108-observant/",
+  "ruTitle": "Внимательный",
+  "limits": [
+   "… the following benefits: If you can see a creature's mouth while …"
+  ],
+  "quote": {
+   "en": "Quick to notice details of your environment, you gain the …"
+  }
+ },
+ {
+  "id": "polearm-master",
+  "en": "Polearm Master",
+  "ru": "Мастер древкового оружия",
+  "book": "phb",
+  "page": 168,
+  "url": "https://dnd.su/feats/121-polearm-master/",
+  "ruTitle": "Мастер древкового оружия",
+  "cost": [
+   "bonus"
+  ],
+  "attack": [
+   "weapon",
+   "melee"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "dice": [
+   "d4"
+  ],
+  "limits": [
+   "… action and attack with only a glaive, halberd, quarterstaff, or …",
+   "While you are wielding a glaive, halberd, pike, quarterstaff, or …"
+  ],
+  "quote": {
+   "en": "You can keep your enemies at bay with reach weapons."
+  }
+ },
+ {
+  "id": "resilient",
+  "en": "Resilient",
+  "ru": "Устойчивый",
+  "book": "phb",
+  "page": 168,
+  "url": "https://dnd.su/feats/140-resilient/",
+  "ruTitle": "Устойчивый",
+  "quote": {
+   "en": "Choose one ability score."
+  }
+ },
+ {
+  "id": "ritual-caster",
+  "en": "Ritual Caster",
+  "ru": "Ритуальный заклинатель",
+  "book": "phb",
+  "page": 169,
+  "url": "https://dnd.su/feats/135-ritual-caster/",
+  "ruTitle": "Ритуальный заклинатель",
+  "prereq": [
+   {
+    "ability": [
+     {
+      "int": 13
+     },
+     {
+      "wis": 13
+     }
+    ]
+   }
+  ],
+  "limits": [
+   "… acquire a ritual book holding two 1st-level spells of your choice.",
+   "The spell must be on the spell list for …"
+  ],
+  "quote": {
+   "en": "You have learned a number of spells that you can …"
+  }
+ },
+ {
+  "id": "savage-attacker",
+  "en": "Savage Attacker",
+  "ru": "Дикий атакующий",
+  "book": "phb",
+  "page": 169,
+  "url": "https://dnd.su/feats/111-savage-attacker/",
+  "ruTitle": "Дикий атакующий",
+  "attack": [
+   "melee-weapon",
+   "weapon"
+  ],
+  "oncePerTurn": true,
+  "uses": "once per turn",
+  "limits": [
+   "Once per turn when you roll damage …"
+  ],
+  "quote": {
+   "en": "Once per turn when you roll damage for a melee …"
+  }
+ },
+ {
+  "id": "sentinel",
+  "en": "Sentinel",
+  "ru": "Страж",
+  "book": "phb",
+  "page": 169,
+  "url": "https://dnd.su/feats/138-sentinel/",
+  "ruTitle": "Страж",
+  "cost": [
+   "reaction"
+  ],
+  "attack": [
+   "melee-weapon",
+   "weapon"
+  ],
+  "limits": [
+   "When a creature within 5 feet of you makes an …"
+  ],
+  "quote": {
+   "en": "You have mastered techniques to take advantage of every drop …"
+  }
+ },
+ {
+  "id": "sharpshooter",
+  "en": "Sharpshooter",
+  "ru": "Меткий стрелок",
+  "book": "phb",
+  "page": 170,
+  "url": "https://dnd.su/feats/127-sharpshooter/",
+  "ruTitle": "Меткий стрелок",
+  "attack": [
+   "ranged-weapon",
+   "weapon"
+  ],
+  "limits": [
+   "… Attacking at long range doesn't impose disadvantage on your ranged weapon …",
+   "Your ranged weapon attacks ignore Cover and Cover."
+  ],
+  "quote": {
+   "en": "You have mastered ranged weapons and can make shots that …"
+  }
+ },
+ {
+  "id": "shield-master",
+  "en": "Shield Master",
+  "ru": "Мастер щитов",
+  "book": "phb",
+  "page": 170,
+  "url": "https://dnd.su/feats/125-shield-master/",
+  "ruTitle": "Мастер щитов",
+  "cost": [
+   "bonus",
+   "reaction"
+  ],
+  "save": [
+   "dex"
+  ],
+  "limits": [
+   "… benefits while you are wielding a shield: If you take the …",
+   "If you aren't incapacitated, you can add your shield's …"
+  ],
+  "quote": {
+   "en": "You use shields not just for protection but also for …"
+  }
+ },
+ {
+  "id": "skilled",
+  "en": "Skilled",
+  "ru": "Одарённый",
+  "book": "phb",
+  "page": 170,
+  "url": "https://dnd.su/feats/130-skilled/",
+  "ruTitle": "Одарённый",
+  "quote": {
+   "en": "You gain proficiency in any combination of three skills or …"
+  }
+ },
+ {
+  "id": "skulker",
+  "en": "Skulker",
+  "ru": "Проныра",
+  "book": "phb",
+  "page": 170,
+  "url": "https://dnd.su/feats/134-skulker/",
+  "ruTitle": "Проныра",
+  "prereq": [
+   {
+    "ability": [
+     {
+      "dex": 13
+     }
+    ]
+   }
+  ],
+  "attack": [
+   "ranged-weapon",
+   "weapon"
+  ],
+  "limits": [
+   "… miss it with a ranged weapon attack, making the attack doesn't …",
+   "Dim light doesn't impose disadvantage on your Wisdom (Perception) …"
+  ],
+  "quote": {
+   "en": "You are expert at slinking through shadows."
+  }
+ },
+ {
+  "id": "spell-sniper",
+  "en": "Spell Sniper",
+  "ru": "Меткие заклинания",
+  "book": "phb",
+  "page": 170,
+  "url": "https://dnd.su/feats/126-spell-sniper/",
+  "ruTitle": "Меткие заклинания",
+  "prereq": [
+   {
+    "spellcasting": true
+   }
+  ],
+  "attack": [
+   "ranged-spell",
+   "spell-attack"
+  ],
+  "limits": [
+   "Your ranged spell attacks ignore Cover and Cover."
+  ],
+  "quote": {
+   "en": "You have learned techniques to enhance your attacks with certain …"
+  }
+ },
+ {
+  "id": "tavern-brawler",
+  "en": "Tavern Brawler",
+  "ru": "Драчун",
+  "book": "phb",
+  "page": 170,
+  "url": "https://dnd.su/feats/112-tavern-brawler/",
+  "ruTitle": "Драчун",
+  "cost": [
+   "bonus"
+  ],
+  "attack": [
+   "unarmed"
+  ],
+  "dice": [
+   "d4"
+  ],
+  "limits": [
+   "Your unarmed strike uses a d4 for damage.",
+   "… a creature with an unarmed strike or an improvised weapon on …"
+  ],
+  "quote": {
+   "en": "Accustomed to rough-and-tumble fighting using whatever weapons happen to be …"
+  }
+ },
+ {
+  "id": "tough",
+  "en": "Tough",
+  "ru": "Крепкий",
+  "book": "phb",
+  "page": 170,
+  "url": "https://dnd.su/feats/118-tough/",
+  "ruTitle": "Крепкий",
+  "quote": {
+   "en": "Your hit point maximum increases by an amount equal to …"
+  }
+ },
+ {
+  "id": "war-caster",
+  "en": "War Caster",
+  "ru": "Боевой заклинатель",
+  "book": "phb",
+  "page": 170,
+  "url": "https://dnd.su/feats/104-war-caster/",
+  "ruTitle": "Боевой заклинатель",
+  "prereq": [
+   {
+    "spellcasting": true
+   }
+  ],
+  "cost": [
+   "reaction"
+  ],
+  "save": [
+   "con"
+  ],
+  "quote": {
+   "en": "You have practiced casting spells in the midst of combat …"
+  }
+ },
+ {
+  "id": "weapon-master",
+  "en": "Weapon Master",
+  "ru": "Мастер оружия",
+  "book": "phb",
+  "page": 170,
+  "url": "https://dnd.su/feats/122-weapon-master/",
+  "ruTitle": "Мастер оружия",
+  "limits": [
+   "Each one must be a simple or a martial …"
+  ],
+  "quote": {
+   "en": "You have practiced extensively with a variety of weapons, gaining …"
+  }
+ },
+ {
+  "id": "bountiful-luck",
+  "en": "Bountiful Luck",
+  "ru": "Бездонная удача",
+  "book": "xge",
+  "page": 73,
+  "url": "https://dnd.su/feats/143-bountiful-luck/",
+  "ruTitle": "Бездонная удача",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "halfling"
+     }
+    ]
+   }
+  ],
+  "cost": [
+   "reaction"
+  ],
+  "dice": [
+   "d20"
+  ],
+  "limits": [
+   "When an ally you can see within 30 feet of …",
+   "… use this ability, you can't use your Lucky racial trait before …"
+  ],
+  "quote": {
+   "en": "Your people have extraordinary luck, which you have learned to …"
+  }
+ },
+ {
+  "id": "dragon-fear",
+  "en": "Dragon Fear",
+  "ru": "Драконий страх",
+  "book": "xge",
+  "page": 74,
+  "url": "https://dnd.su/feats/148-dragon-fear/",
+  "ruTitle": "Драконий страх",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "dragonborn"
+     }
+    ]
+   }
+  ],
+  "save": [
+   "wis"
+  ],
+  "limits": [
+   "… destructive energy, you can expend a use of your Breath Weapon …",
+   "… the save if it can't hear or see you."
+  ],
+  "quote": {
+   "en": "When angered, you radiate menace."
+  }
+ },
+ {
+  "id": "dragon-hide",
+  "en": "Dragon Hide",
+  "ru": "Драконья шкура",
+  "book": "xge",
+  "page": 74,
+  "url": "https://dnd.su/feats/149-dragon-hide/",
+  "ruTitle": "Драконья шкура",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "dragonborn"
+     }
+    ]
+   }
+  ],
+  "attack": [
+   "unarmed"
+  ],
+  "dmg": [
+   "blunt",
+   "slash"
+  ],
+  "dice": [
+   "1d4"
+  ],
+  "limits": [
+   "While you aren't wearing armor, you can calculate your …",
+   "… can use to make unarmed strikes."
+  ],
+  "quote": {
+   "en": "You manifest scales and claws reminiscent of your draconic ancestors."
+  }
+ },
+ {
+  "id": "drow-high-magic",
+  "en": "Drow High Magic",
+  "ru": "Высшая магия дроу",
+  "book": "xge",
+  "page": 74,
+  "url": "https://dnd.su/feats/146-drow-high-magic/",
+  "ruTitle": "Высшая магия дроу",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "elf",
+      "subrace": "drow"
+     }
+    ]
+   }
+  ],
+  "rest": "long",
+  "limits": [
+   "… it at will, without expending a spell slot.",
+   "… can cast once without expending a spell slot."
+  ],
+  "quote": {
+   "en": "You learn more of the magic typical of dark elves."
+  }
+ },
+ {
+  "id": "dwarven-fortitude",
+  "en": "Dwarven Fortitude",
+  "ru": "Дварфийская стойкость",
+  "book": "xge",
+  "page": 74,
+  "url": "https://dnd.su/feats/147-dwarven-fortitude/",
+  "ruTitle": "Дварфийская стойкость",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "dwarf"
+     }
+    ]
+   }
+  ],
+  "limits": [
+   "… your Constitution modifier, and regain a number of hit points equal …"
+  ],
+  "quote": {
+   "en": "You have the blood of dwarf heroes flowing through your …"
+  }
+ },
+ {
+  "id": "elven-accuracy",
+  "en": "Elven Accuracy",
+  "ru": "Эльфийская точность",
+  "book": "xge",
+  "page": 74,
+  "url": "https://dnd.su/feats/157-elven-accuracy/",
+  "ruTitle": "Эльфийская точность",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "elf"
+     },
+     {
+      "name": "half-elf"
+     }
+    ]
+   }
+  ],
+  "quote": {
+   "en": "The accuracy of elves is legendary, especially that of elf …"
+  }
+ },
+ {
+  "id": "fade-away",
+  "en": "Fade Away",
+  "ru": "Исчезновение",
+  "book": "xge",
+  "page": 74,
+  "url": "https://dnd.su/feats/151-fade-away/",
+  "ruTitle": "Исчезновение",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "gnome"
+     }
+    ]
+   }
+  ],
+  "cost": [
+   "reaction"
+  ],
+  "rest": "short",
+  "uses": "once you use this ability, you can't do so again until you …",
+  "limits": [
+   "… use this ability, you can't do so again until you finish …"
+  ],
+  "quote": {
+   "en": "Your people are clever, with a knack for illusion magic."
+  }
+ },
+ {
+  "id": "fey-teleportation",
+  "en": "Fey Teleportation",
+  "ru": "Телепортация фей",
+  "book": "xge",
+  "page": 74,
+  "url": "https://dnd.su/feats/156-fey-teleportation/",
+  "ruTitle": "Телепортация фей",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "elf",
+      "subrace": "high"
+     }
+    ]
+   }
+  ],
+  "rest": "short",
+  "limits": [
+   "… cast it once without expending a spell slot.",
+   "You regain the ability to cast it in …"
+  ],
+  "quote": {
+   "en": "Your study of high elven lore has unlocked fey power …"
+  }
+ },
+ {
+  "id": "flames-of-phlegethos",
+  "en": "Flames of Phlegethos",
+  "ru": "Пламя Флегетоса",
+  "book": "xge",
+  "page": 74,
+  "url": "https://dnd.su/feats/155-flames-of-phlegethos/",
+  "ruTitle": "Пламя Флегетоса",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "tiefling"
+     }
+    ]
+   }
+  ],
+  "attack": [
+   "melee"
+  ],
+  "dmg": [
+   "fire"
+  ],
+  "dice": [
+   "1d4"
+  ],
+  "limits": [
+   "… are present, any creature within 5 feet of you that hits …"
+  ],
+  "quote": {
+   "en": "You learn to call on hellfire to serve your commands."
+  }
+ },
+ {
+  "id": "infernal-constitution",
+  "en": "Infernal Constitution",
+  "ru": "Инфернальное телосложение",
+  "book": "xge",
+  "page": 75,
+  "url": "https://dnd.su/feats/150-infernal-constitution/",
+  "ruTitle": "Инфернальное телосложение",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "tiefling"
+     }
+    ]
+   }
+  ],
+  "dmg": [
+   "poi"
+  ],
+  "quote": {
+   "en": "Fiendish blood runs strong in you, unlocking a resilience akin …"
+  }
+ },
+ {
+  "id": "orcish-fury",
+  "en": "Orcish Fury",
+  "ru": "Орочье буйство",
+  "book": "xge",
+  "page": 75,
+  "url": "https://dnd.su/feats/154-orcish-fury/",
+  "ruTitle": "Орочье буйство",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "half-orc"
+     }
+    ]
+   }
+  ],
+  "cost": [
+   "reaction"
+  ],
+  "attack": [
+   "weapon"
+  ],
+  "rest": "short",
+  "uses": "once you use this ability, you can't use it again until you …",
+  "limits": [
+   "… use this ability, you can't use it again until you finish …",
+   "… you can use your reaction to make one weapon attack."
+  ],
+  "quote": {
+   "en": "Your fury burns tirelessly."
+  }
+ },
+ {
+  "id": "prodigy",
+  "en": "Prodigy",
+  "ru": "Вундеркинд",
+  "book": "xge",
+  "page": 75,
+  "url": "https://dnd.su/feats/145-prodigy/",
+  "ruTitle": "Вундеркинд",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "half-elf"
+     },
+     {
+      "name": "half-orc"
+     },
+     {
+      "name": "human"
+     }
+    ]
+   }
+  ],
+  "limits": [
+   "The skill you choose must be one that isn't already benefiting …"
+  ],
+  "quote": {
+   "en": "You have a knack for learning new things."
+  }
+ },
+ {
+  "id": "second-chance",
+  "en": "Second Chance",
+  "ru": "Второй шанс",
+  "book": "xge",
+  "page": 75,
+  "url": "https://dnd.su/feats/144-second-chance/",
+  "ruTitle": "Второй шанс",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "halfling"
+     }
+    ]
+   }
+  ],
+  "cost": [
+   "reaction"
+  ],
+  "rest": "short",
+  "uses": "once you use this ability, you can't use it again until you …",
+  "limits": [
+   "… benefits: When a creature you can see hits you with an …",
+   "… use this ability, you can't use it again until you roll …"
+  ],
+  "quote": {
+   "en": "Fortune favors you when someone tries to strike you."
+  }
+ },
+ {
+  "id": "squat-nimbleness",
+  "en": "Squat Nimbleness",
+  "ru": "Низкорослое проворство",
+  "book": "xge",
+  "page": 75,
+  "url": "https://dnd.su/feats/153-squat-nimbleness/",
+  "ruTitle": "Низкорослое проворство",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "dwarf"
+     },
+     {
+      "name": "small race",
+      "displayEntry": "a Small race"
+     }
+    ]
+   }
+  ],
+  "quote": {
+   "en": "You are uncommonly nimble for your race."
+  }
+ },
+ {
+  "id": "wood-elf-magic",
+  "en": "Wood Elf Magic",
+  "ru": "Магия лесных эльфов",
+  "book": "xge",
+  "page": 75,
+  "url": "https://dnd.su/feats/152-wood-elf-magic/",
+  "ruTitle": "Магия лесных эльфов",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "elf",
+      "subrace": "wood"
+     }
+    ]
+   }
+  ],
+  "rest": "long",
+  "limits": [
+   "… can cast once without expending a …",
+   "You regain the ability to cast these two …"
+  ],
+  "quote": {
+   "en": "You learn the magic of the primeval woods, which are …"
+  }
+ },
+ {
+  "id": "artificer-initiate",
+  "en": "Artificer Initiate",
+  "ru": "Посвящённый в изобретательство",
+  "book": "tce",
+  "page": 79,
+  "url": "https://dnd.su/feats/166-artificer-initiate/",
+  "ruTitle": "Посвящённый в изобретательство",
+  "rest": "long",
+  "quote": {
+   "en": "You've learned some of an artificer's inventiveness: You learn one …"
+  }
+ },
+ {
+  "id": "chef",
+  "en": "Chef",
+  "ru": "Шеф-повар",
+  "book": "tce",
+  "page": 79,
+  "url": "https://dnd.su/feats/171-chef/",
+  "ruTitle": "Шеф-повар",
+  "cost": [
+   "bonus"
+  ],
+  "rest": "long",
+  "dice": [
+   "1d8"
+  ],
+  "quote": {
+   "en": "Time spent mastering the culinary arts has paid off, granting …"
+  }
+ },
+ {
+  "id": "crusher",
+  "en": "Crusher",
+  "ru": "Крушитель",
+  "book": "tce",
+  "page": 79,
+  "url": "https://dnd.su/feats/163-crusher/",
+  "ruTitle": "Крушитель",
+  "oncePerTurn": true,
+  "dmg": [
+   "blunt"
+  ],
+  "uses": "once per turn",
+  "limits": [
+   "… you the following benefits: Once per turn, when you …"
+  ],
+  "quote": {
+   "en": "You are practiced in the art of crushing your enemies …"
+  }
+ },
+ {
+  "id": "eldritch-adept",
+  "en": "Eldritch Adept",
+  "ru": "Адепт таинств",
+  "book": "tce",
+  "page": 79,
+  "url": "https://dnd.su/feats/159-eldritch-adept/",
+  "ruTitle": "Адепт таинств",
+  "prereq": [
+   {
+    "spellcasting2020": true
+   }
+  ],
+  "limits": [
+   "… can choose that invocation only if you're a warlock who …"
+  ],
+  "quote": {
+   "en": "Studying occult lore, you learn one Eldritch Invocation option of …"
+  }
+ },
+ {
+  "id": "fey-touched",
+  "en": "Fey Touched",
+  "ru": "Затронутый феями",
+  "book": "tce",
+  "page": 79,
+  "url": "https://dnd.su/feats/161-fey-touched/",
+  "ruTitle": "Затронутый феями",
+  "rest": "long",
+  "uses": "once you cast either of these spells in this way, you can't …",
+  "limits": [
+   "The 1st-level spell must be from the divination or enchantment …",
+   "… of these spells without expending a spell slot."
+  ],
+  "quote": {
+   "en": "Your exposure to the Feywild's magic has changed you, granting …"
+  }
+ },
+ {
+  "id": "fighting-initiate",
+  "en": "Fighting Initiate",
+  "ru": "Посвящённый в боевое искусство",
+  "book": "tce",
+  "page": 80,
+  "url": "https://dnd.su/feats/165-fighting-initiate/",
+  "ruTitle": "Посвящённый в боевое искусство",
+  "prereq": [
+   {
+    "proficiency": [
+     {
+      "weapon": "martial"
+     }
+    ]
+   }
+  ],
+  "limits": [
+   "… the one you choose must be different."
+  ],
+  "quote": {
+   "en": "Your martial training has helped you develop a particular style …"
+  }
+ },
+ {
+  "id": "gunner",
+  "en": "Gunner",
+  "ru": "Знаток огнестрельного оружия",
+  "book": "tce",
+  "page": 80,
+  "url": "https://dnd.su/feats/162-gunner/",
+  "ruTitle": "Знаток огнестрельного оружия",
+  "attack": [
+   "ranged"
+  ],
+  "limits": [
+   "Being within 5 feet of a hostile creature …"
+  ],
+  "quote": {
+   "en": "You have a quick hand and keen eye when employing …"
+  }
+ },
+ {
+  "id": "metamagic-adept",
+  "en": "Metamagic Adept",
+  "ru": "Адепт метамагии",
+  "book": "tce",
+  "page": 80,
+  "url": "https://dnd.su/feats/158-metamagic-adept/",
+  "ruTitle": "Адепт метамагии",
+  "prereq": [
+   {
+    "spellcasting2020": true
+   }
+  ],
+  "rest": "long",
+  "limits": [
+   "You can use only one Metamagic option on a spell …",
+   "You regain all spent sorcery points when you …"
+  ],
+  "quote": {
+   "en": "You've learned how to exert your will on your spells …"
+  }
+ },
+ {
+  "id": "piercer",
+  "en": "Piercer",
+  "ru": "Пронзатель",
+  "book": "tce",
+  "page": 80,
+  "url": "https://dnd.su/feats/167-piercer/",
+  "ruTitle": "Пронзатель",
+  "oncePerTurn": true,
+  "dmg": [
+   "pierce"
+  ],
+  "uses": "once per turn",
+  "limits": [
+   "… you the following benefits: Once per turn, when you hit a …"
+  ],
+  "quote": {
+   "en": "You have achieved a penetrating precision in combat, granting you …"
+  }
+ },
+ {
+  "id": "poisoner",
+  "en": "Poisoner",
+  "ru": "Отравитель",
+  "book": "tce",
+  "page": 80,
+  "url": "https://dnd.su/feats/164-poisoner/",
+  "ruTitle": "Отравитель",
+  "cost": [
+   "bonus"
+  ],
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "poi"
+  ],
+  "dice": [
+   "2d8"
+  ],
+  "limits": [
+   "… a poisoner's kit and expending 50 gp worth of materials, you …"
+  ],
+  "quote": {
+   "en": "You can prepare and deliver deadly poisons, granting you the …"
+  }
+ },
+ {
+  "id": "shadow-touched",
+  "en": "Shadow Touched",
+  "ru": "Затронутый тенью",
+  "book": "tce",
+  "page": 80,
+  "url": "https://dnd.su/feats/160-shadow-touched/",
+  "ruTitle": "Затронутый тенью",
+  "rest": "long",
+  "uses": "once you cast either of these spells in this way, you can't …",
+  "limits": [
+   "The 1st-level spell must be from the illusion or necromancy …",
+   "… of these spells without expending a spell slot."
+  ],
+  "quote": {
+   "en": "Your exposure to the Shadowfell's magic has changed you, granting …"
+  }
+ },
+ {
+  "id": "skill-expert",
+  "en": "Skill Expert",
+  "ru": "Эксперт в навыке",
+  "book": "tce",
+  "page": 80,
+  "url": "https://dnd.su/feats/172-skill-expert/",
+  "ruTitle": "Эксперт в навыке",
+  "limits": [
+   "The skill you choose must be one that isn't already benefiting …"
+  ],
+  "quote": {
+   "en": "You have honed your proficiency with particular skills, granting you …"
+  }
+ },
+ {
+  "id": "slasher",
+  "en": "Slasher",
+  "ru": "Рубака",
+  "book": "tce",
+  "page": 81,
+  "url": "https://dnd.su/feats/168-slasher/",
+  "ruTitle": "Рубака",
+  "oncePerTurn": true,
+  "dmg": [
+   "slash"
+  ],
+  "uses": "once per turn",
+  "limits": [
+   "… you the following benefits: Once per turn when you …"
+  ],
+  "quote": {
+   "en": "You've learned where to cut to have the greatest results …"
+  }
+ },
+ {
+  "id": "telekinetic",
+  "en": "Telekinetic",
+  "ru": "Телекинетик",
+  "book": "tce",
+  "page": 81,
+  "url": "https://dnd.su/feats/169-telekinetic/",
+  "ruTitle": "Телекинетик",
+  "cost": [
+   "bonus"
+  ],
+  "save": [
+   "str"
+  ],
+  "limits": [
+   "As a bonus action, you can try to telekinetically …"
+  ],
+  "quote": {
+   "en": "You learn to move things with your mind, granting you …"
+  }
+ },
+ {
+  "id": "telepathic",
+  "en": "Telepathic",
+  "ru": "Телепат",
+  "book": "tce",
+  "page": 81,
+  "url": "https://dnd.su/feats/170-telepathic/",
+  "ruTitle": "Телепат",
+  "rest": "long",
+  "limits": [
+   "… the creature understands you only if it knows that language.",
+   "Your communication doesn't give the creature the ability to …"
+  ],
+  "quote": {
+   "en": "You awaken the ability to mentally connect with others, granting …"
+  }
+ },
+ {
+  "id": "gift-of-the-chromatic-dragon",
+  "en": "Gift of the Chromatic Dragon",
+  "ru": "Дар цветного дракона",
+  "book": "ftd",
+  "page": 17,
+  "url": "https://dnd.su/feats/177-gift-of-chromatic-dragon/",
+  "ruTitle": "Дар цветного дракона",
+  "cost": [
+   "bonus",
+   "reaction"
+  ],
+  "rest": "long",
+  "dmg": [
+   "poi"
+  ],
+  "dice": [
+   "1d4"
+  ],
+  "uses": "a number of times equal to your proficiency bonus",
+  "limits": [
+   "After you use this bonus action, you can't do so again …",
+   "You can use this reaction a number of times equal to …"
+  ],
+  "quote": {
+   "en": "You've manifested some of the power of chromatic dragons, granting …"
+  }
+ },
+ {
+  "id": "gift-of-the-gem-dragon",
+  "en": "Gift of the Gem Dragon",
+  "ru": "Дар самоцветного дракона",
+  "book": "ftd",
+  "page": 17,
+  "url": "https://dnd.su/feats/176-gift-of-gem-dragon/",
+  "ruTitle": "Дар самоцветного дракона",
+  "cost": [
+   "reaction"
+  ],
+  "rest": "long",
+  "save": [
+   "str"
+  ],
+  "dmg": [
+   "force"
+  ],
+  "dice": [
+   "2d8"
+  ],
+  "uses": "a number of times equal to your proficiency bonus",
+  "limits": [
+   "… a creature that is within 10 feet of you, you can …",
+   "… as much damage and isn't pushed."
+  ],
+  "quote": {
+   "en": "You've manifested some of the power of gem dragons, granting …"
+  }
+ },
+ {
+  "id": "gift-of-the-metallic-dragon",
+  "en": "Gift of the Metallic Dragon",
+  "ru": "Дар металлического дракона",
+  "book": "ftd",
+  "page": 17,
+  "url": "https://dnd.su/feats/175-gift-of-metallic-dragon/",
+  "ruTitle": "Дар металлического дракона",
+  "cost": [
+   "reaction"
+  ],
+  "rest": "long",
+  "uses": "once you cast this spell in this way, you can't do so …",
+  "limits": [
+   "… cast this spell without expending a spell slot.",
+   "… in this way, you can't do so again until you finish …"
+  ],
+  "quote": {
+   "en": "You've manifested some of the power of metallic dragons, granting …"
+  }
+ },
+ {
+  "id": "aberrant-dragonmark",
+  "en": "Aberrant Dragonmark",
+  "ru": "Искажённая метка дракона",
+  "book": "erlw",
+  "page": 52,
+  "url": "https://dnd.su/feats/173-aberrant-dragonmark/",
+  "ruTitle": "Искажённая метка дракона",
+  "prereq": [
+   {
+    "other": "No other dragonmark"
+   }
+  ],
+  "rest": "short",
+  "dmg": [
+   "force"
+  ],
+  "uses": "once you cast it, you must finish a short or long rest",
+  "limits": [
+   "… your mark, you can expend one of your Hit Dice and …",
+   "… number, one random creature within 30 feet of you (not including …"
+  ],
+  "quote": {
+   "en": "You have manifested an aberrant dragonmark."
+  }
+ },
+ {
+  "id": "revenant-blade",
+  "en": "Revenant Blade",
+  "ru": "Призрачный клинок",
+  "book": "erlw",
+  "page": 22,
+  "url": "https://dnd.su/feats/174-revenant-blade/",
+  "ruTitle": "Призрачный клинок",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "elf"
+     }
+    ]
+   }
+  ],
+  "limits": [
+   "… benefits: While you are holding a double-bladed scimitar with two hands, …"
+  ],
+  "quote": {
+   "en": "You are descended from a master of the double-bladed scimitar …"
+  }
+ },
+ {
+  "id": "svirfneblin-magic",
+  "en": "Svirfneblin Magic",
+  "ru": "Магия свирфнеблинов",
+  "book": "mtf",
+  "page": 114,
+  "url": "https://dnd.su/feats/178-svirfneblin-magic/",
+  "ruTitle": "Магия свирфнеблинов",
+  "prereq": [
+   {
+    "race": [
+     {
+      "name": "gnome",
+      "subrace": "deep"
+     }
+    ]
+   }
+  ],
+  "rest": "long",
+  "limits": [
+   "You regain the ability to cast these spells …"
+  ],
+  "quote": {
+   "en": "You have inherited the innate spellcasting ability of your ancestors."
+  }
+ },
+ {
+  "id": "cartomancer",
+  "en": "Cartomancer",
+  "ru": "Картомант",
+  "book": "bmt",
+  "page": 49,
+  "url": "https://dnd.su/feats/224-cartomancer/",
+  "ruTitle": "Картомант",
+  "prereq": [
+   {
+    "level": 4,
+    "spellcastingFeature": true
+   }
+  ],
+  "cost": [
+   "bonus"
+  ],
+  "rest": "long",
+  "limits": [
+   "The chosen spell must have a casting time of 1 …"
+  ],
+  "quote": {
+   "en": "You have learned to channel your magic through a deck …"
+  }
+ },
+ {
+  "id": "strixhaven-initiate",
+  "en": "Strixhaven Initiate",
+  "ru": "Поступивший в Стриксхейвен",
+  "book": "scc",
+  "page": 36,
+  "url": "https://dnd.su/feats/179-strixhaven-initiate/",
+  "ruTitle": "Поступивший в Стриксхейвен",
+  "rest": "long",
+  "quote": {
+   "en": "You have studied some magical theory and have learned a …"
+  }
+ },
+ {
+  "id": "strixhaven-mascot",
+  "en": "Strixhaven Mascot",
+  "ru": "Талисман Стриксхейвена",
+  "book": "scc",
+  "page": 37,
+  "url": "https://dnd.su/feats/180-strixhaven-mascot/",
+  "ruTitle": "Талисман Стриксхейвена",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "strixhaven initiate|scc"
+    ]
+   }
+  ],
+  "cost": [
+   "action",
+   "reaction"
+  ],
+  "rest": "long",
+  "uses": "once you teleport in this way, you can't do so again until …",
+  "limits": [
+   "… your mascot familiar is within 60 feet of you, you can …",
+   "… in this way, you can't do so again until you finish …"
+  ],
+  "quote": {
+   "en": "You have learned how to summon a Strixhaven mascot to …"
+  }
+ },
+ {
+  "id": "strike-of-the-giants",
+  "en": "Strike of the Giants",
+  "ru": "Удар великанов",
+  "book": "bgg",
+  "page": 19,
+  "url": "https://dnd.su/feats/234-strike-of-the-giants/",
+  "ruTitle": "Удар великанов",
+  "prereq": [
+   {
+    "proficiency": [
+     {
+      "weaponGroup": "martial"
+     }
+    ]
+   },
+   {
+    "background": [
+     {
+      "name": "Giant Foundling",
+      "displayEntry": "{@background Giant Foundling|BGG}"
+     }
+    ]
+   }
+  ],
+  "attack": [
+   "melee-weapon",
+   "ranged-weapon",
+   "weapon"
+  ],
+  "oncePerTurn": true,
+  "rest": "long",
+  "save": [
+   "con",
+   "str",
+   "wis"
+  ],
+  "dmg": [
+   "cold",
+   "elec",
+   "fire",
+   "force",
+   "snd"
+  ],
+  "dice": [
+   "1d10",
+   "1d4",
+   "1d6"
+  ],
+  "uses": "once per turn",
+  "limits": [
+   "Once per turn, when you hit a …",
+   "… proficiency bonus, and you regain all expended uses …"
+  ],
+  "quote": {
+   "en": "You have absorbed primeval magic that gives you an echo …"
+  }
+ },
+ {
+  "id": "ember-of-the-fire-giant",
+  "en": "Ember of the Fire Giant",
+  "ru": "Пылкость огненного великана",
+  "book": "bgg",
+  "page": 17,
+  "url": "https://dnd.su/feats/217-embar-of-the-fire-giant/",
+  "ruTitle": "Пылкость огненного великана",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "strike of the giants|BGG|strike of the giants (fire strike)"
+    ]
+   }
+  ],
+  "oncePerTurn": true,
+  "rest": "long",
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "fire"
+  ],
+  "dice": [
+   "1d8"
+  ],
+  "uses": "a number of times equal to your proficiency bonus (but no more …",
+  "quote": {
+   "en": "You've manifested the fiery combat emblematic of fire giants, granting …"
+  }
+ },
+ {
+  "id": "fury-of-the-frost-giant",
+  "en": "Fury of the Frost Giant",
+  "ru": "Неистовство ледяного великана",
+  "book": "bgg",
+  "page": 17,
+  "url": "https://dnd.su/feats/216-fury-of-the-frost-giant/",
+  "ruTitle": "Неистовство ледяного великана",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "strike of the giants|BGG|strike of the giants (frost strike)"
+    ]
+   }
+  ],
+  "cost": [
+   "reaction"
+  ],
+  "rest": "long",
+  "save": [
+   "con"
+  ],
+  "dmg": [
+   "cold"
+  ],
+  "dice": [
+   "1d8"
+  ],
+  "uses": "a number of times equal to your proficiency bonus",
+  "limits": [
+   "Immediately after a creature you can see within 30 feet of …",
+   "You can use this reaction a number of times equal to …"
+  ],
+  "quote": {
+   "en": "You've manifested the icy might emblematic of frost giants, granting …"
+  }
+ },
+ {
+  "id": "guile-of-the-cloud-giant",
+  "en": "Guile of the Cloud Giant",
+  "ru": "Коварство облачного великана",
+  "book": "bgg",
+  "page": 18,
+  "url": "https://dnd.su/feats/215-guile-of-the-cloud-giant/",
+  "ruTitle": "Коварство облачного великана",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "strike of the giants|BGG|strike of the giants (cloud strike)"
+    ]
+   }
+  ],
+  "cost": [
+   "reaction"
+  ],
+  "rest": "long",
+  "uses": "a number of times equal to your proficiency bonus",
+  "limits": [
+   "When a creature you can see hits you with an …",
+   "… an unoccupied space that you can see within 30 feet of …"
+  ],
+  "quote": {
+   "en": "You've manifested the confounding magic emblematic of cloud giants, granting …"
+  }
+ },
+ {
+  "id": "keenness-of-the-stone-giant",
+  "en": "Keenness of the Stone Giant",
+  "ru": "Чуткость каменного великана",
+  "book": "bgg",
+  "page": 18,
+  "url": "https://dnd.su/feats/221-keenness-of-the-stone-giant/",
+  "ruTitle": "Чуткость каменного великана",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "strike of the giants|BGG|strike of the giants (stone strike)"
+    ]
+   }
+  ],
+  "cost": [
+   "bonus"
+  ],
+  "attack": [
+   "ranged-spell",
+   "spell-attack"
+  ],
+  "rest": "long",
+  "save": [
+   "str"
+  ],
+  "dmg": [
+   "force"
+  ],
+  "dice": [
+   "1d10"
+  ],
+  "uses": "a number of times equal to your proficiency bonus",
+  "limits": [
+   "The attack is a ranged spell attack with a range of …",
+   "You can use this bonus action a number of times equal …"
+  ],
+  "quote": {
+   "en": "You've manifested the physical talents emblematic of stone giants, granting …"
+  }
+ },
+ {
+  "id": "soul-of-the-storm-giant",
+  "en": "Soul of the Storm Giant",
+  "ru": "Душа штормового великана",
+  "book": "bgg",
+  "page": 19,
+  "url": "https://dnd.su/feats/213-soul-of-the-storm-giant/",
+  "ruTitle": "Душа штормового великана",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "strike of the giants|BGG|strike of the giants (storm strike)"
+    ]
+   }
+  ],
+  "cost": [
+   "bonus"
+  ],
+  "rest": "long",
+  "save": [
+   "str"
+  ],
+  "dmg": [
+   "snd"
+  ],
+  "uses": "a number of times equal to your proficiency bonus",
+  "limits": [
+   "You can use this bonus action a number of times equal …"
+  ],
+  "quote": {
+   "en": "You've manifested the tempest magic emblematic of storm giants, granting …"
+  }
+ },
+ {
+  "id": "vigor-of-the-hill-giant",
+  "en": "Vigor of the Hill Giant",
+  "ru": "Стойкость холмового великана",
+  "book": "bgg",
+  "page": 19,
+  "url": "https://dnd.su/feats/220-vigor-of-the-hill-giant/",
+  "ruTitle": "Стойкость холмового великана",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "strike of the giants|BGG|strike of the giants (hill strike)"
+    ]
+   }
+  ],
+  "cost": [
+   "reaction"
+  ],
+  "limits": [
+   "You aren't moved and don't have the prone …",
+   "… more Hit Dice to regain hit …"
+  ],
+  "quote": {
+   "en": "You've manifested the resilience emblematic of hill giants, granting you …"
+  }
+ },
+ {
+  "id": "rune-shaper",
+  "en": "Rune Shaper",
+  "ru": "Ваятель рун",
+  "book": "bgg",
+  "page": 18,
+  "url": "https://dnd.su/feats/218-rune-shaper/",
+  "ruTitle": "Ваятель рун",
+  "prereq": [
+   {
+    "spellcastingFeature": true
+   },
+   {
+    "background": [
+     {
+      "name": "Rune Carver",
+      "displayEntry": "{@background Rune Carver|BGG}"
+     }
+    ]
+   }
+  ],
+  "rest": "long",
+  "uses": "once you cast the spell in this way, you can't do so …",
+  "limits": [
+   "… cast this spell without expending a spell slot, and you must …",
+   "… an object you are wearing or carrying and cast its associated …"
+  ],
+  "quote": {
+   "en": "You've studied the magic of Giant runes, granting you the …"
+  }
+ },
+ {
+  "id": "initiate-of-high-sorcery",
+  "en": "Initiate of High Sorcery",
+  "ru": "Посвящённый в Высшее волшебство",
+  "book": "dsotdq",
+  "page": 32,
+  "url": "https://dnd.su/feats/248-initiate-of-high-sorcery/",
+  "ruTitle": "Посвящённый в Высшее волшебство",
+  "prereq": "[{\"campaign\": [\"Dragonlance\"], \"level\": {\"level\": 1, \"class\": {\"name\": \"Sorcerer\", \"visible\": true}}}, {\"campaign\": [\"Dragonlance\"], \"level\": {\"level\": 1, \"class\": {\"name\": \"Wizard\", \"visible\": true}}",
+  "rest": "long",
+  "quote": {
+   "en": "You've received training from magic-users affiliated with the Mages of …"
+  }
+ },
+ {
+  "id": "adept-of-the-black-robes",
+  "en": "Adept of the Black Robes",
+  "ru": "Адепт Чёрных одежд",
+  "book": "dsotdq",
+  "page": 31,
+  "url": "https://dnd.su/feats/249-adept-of-the-black-robes/",
+  "ruTitle": "Адепт Чёрных одежд",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "initiate of high sorcery|dsotdq|initiate of high sorcery (nuitari)"
+    ]
+   }
+  ],
+  "rest": "long",
+  "limits": [
+   "The 2nd-level spell must be from the enchantment or necromancy …",
+   "When a creature you can see within 60 feet of …"
+  ],
+  "quote": {
+   "en": "You chose the moon Nuitari to influence your magic, and …"
+  }
+ },
+ {
+  "id": "adept-of-the-red-robes",
+  "en": "Adept of the Red Robes",
+  "ru": "Адепт Красных одежд",
+  "book": "dsotdq",
+  "page": 32,
+  "url": "https://dnd.su/feats/250-adept-of-the-red-robes/",
+  "ruTitle": "Адепт Красных одежд",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "initiate of high sorcery|dsotdq|initiate of high sorcery (lunitari)"
+    ]
+   }
+  ],
+  "rest": "long",
+  "dice": [
+   "d20"
+  ],
+  "uses": "a number of times equal to your proficiency bonus",
+  "limits": [
+   "The 2nd-level spell must be from the illusion or transmutation …",
+   "… proficiency bonus, and you regain all …"
+  ],
+  "quote": {
+   "en": "You chose the moon Lunitari to influence your magic, and …"
+  }
+ },
+ {
+  "id": "adept-of-the-white-robes",
+  "en": "Adept of the White Robes",
+  "ru": "Адепт Белых одежд",
+  "book": "dsotdq",
+  "page": 32,
+  "url": "https://dnd.su/feats/251-adept-of-the-white-robes/",
+  "ruTitle": "Адепт Белых одежд",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "initiate of high sorcery|dsotdq|initiate of high sorcery (solinari)"
+    ]
+   }
+  ],
+  "cost": [
+   "reaction"
+  ],
+  "rest": "long",
+  "limits": [
+   "The 2nd-level spell must be from the abjuration or divination …",
+   "… you or a creature you can see within 30 feet of …"
+  ],
+  "quote": {
+   "en": "You chose the moon Solinari to influence your magic, and …"
+  }
+ },
+ {
+  "id": "divinely-favored",
+  "en": "Divinely Favored",
+  "ru": "Любимец богов",
+  "book": "dsotdq",
+  "page": 32,
+  "url": "https://dnd.su/feats/247-divinely-favored/",
+  "ruTitle": "Любимец богов",
+  "prereq": [
+   {
+    "level": 4,
+    "campaign": [
+     "Dragonlance"
+    ]
+   }
+  ],
+  "rest": "long",
+  "quote": {
+   "en": "A god chose you to carry a spark of their …"
+  }
+ },
+ {
+  "id": "squire-of-solamnia",
+  "en": "Squire of Solamnia",
+  "ru": "Оруженосец рыцаря Соламнии",
+  "book": "dsotdq",
+  "page": 34,
+  "url": "https://dnd.su/feats/252-squire-of-solamnia/",
+  "ruTitle": "Оруженосец рыцаря Соламнии",
+  "prereq": "[{\"campaign\": [\"Dragonlance\"], \"level\": {\"level\": 1, \"class\": {\"name\": \"Fighter\", \"visible\": true}}}, {\"campaign\": [\"Dragonlance\"], \"level\": {\"level\": 1, \"class\": {\"name\": \"Paladin\", \"visible\": true}}",
+  "attack": [
+   "weapon"
+  ],
+  "oncePerTurn": true,
+  "rest": "long",
+  "dice": [
+   "d8"
+  ],
+  "uses": "once per turn",
+  "limits": [
+   "Once per turn, when you make a …",
+   "… but a use is expended only …"
+  ],
+  "quote": {
+   "en": "Your training in the ways of the Knights of Solamnia …"
+  }
+ },
+ {
+  "id": "knight-of-the-crown",
+  "en": "Knight of the Crown",
+  "ru": "Рыцарь Короны",
+  "book": "dsotdq",
+  "page": 32,
+  "url": "https://dnd.su/feats/253-knight-of-the-crown/",
+  "ruTitle": "Рыцарь Короны",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "squire of solamnia|dsotdq"
+    ]
+   }
+  ],
+  "cost": [
+   "bonus",
+   "reaction"
+  ],
+  "attack": [
+   "weapon"
+  ],
+  "rest": "long",
+  "dice": [
+   "d8"
+  ],
+  "uses": "a number of times equal to your proficiency bonus",
+  "limits": [
+   "As a bonus action, you can command one ally …",
+   "… can immediately make one weapon attack as a reaction."
+  ],
+  "quote": {
+   "en": "You are a Knight of Solamnia aligned with the Order …"
+  }
+ },
+ {
+  "id": "knight-of-the-rose",
+  "en": "Knight of the Rose",
+  "ru": "Рыцарь Розы",
+  "book": "dsotdq",
+  "page": 33,
+  "url": "https://dnd.su/feats/254-knight-of-the-rose/",
+  "ruTitle": "Рыцарь Розы",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "squire of solamnia|dsotdq"
+    ]
+   }
+  ],
+  "cost": [
+   "bonus"
+  ],
+  "rest": "long",
+  "dice": [
+   "1d8"
+  ],
+  "uses": "a number of times equal to your proficiency bonus",
+  "limits": [
+   "As a bonus action, you can encourage one creature …",
+   "You can use this bonus action a number of times equal …"
+  ],
+  "quote": {
+   "en": "You are a Knight of Solamnia aligned with the Order …"
+  }
+ },
+ {
+  "id": "knight-of-the-sword",
+  "en": "Knight of the Sword",
+  "ru": "Рыцарь Меча",
+  "book": "dsotdq",
+  "page": 33,
+  "url": "https://dnd.su/feats/255-knight-of-the-sword/",
+  "ruTitle": "Рыцарь Меча",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "squire of solamnia|dsotdq"
+    ]
+   }
+  ],
+  "attack": [
+   "weapon"
+  ],
+  "oncePerTurn": true,
+  "rest": "long",
+  "save": [
+   "wis"
+  ],
+  "uses": "once per turn",
+  "limits": [
+   "Once per turn, when you hit a …",
+   "… proficiency bonus, and you regain all expended uses …"
+  ],
+  "quote": {
+   "en": "You are a Knight of Solamnia aligned with the Order …"
+  }
+ },
+ {
+  "id": "scion-of-the-outer-planes",
+  "en": "Scion of the Outer Planes",
+  "ru": "Наследник внешних планов",
+  "book": "sato",
+  "page": 12,
+  "url": "https://dnd.su/feats/233-scion-of-the-outer-planes/",
+  "ruTitle": "Наследник внешних планов",
+  "prereq": [
+   {
+    "campaign": [
+     "Planescape"
+    ]
+   }
+  ],
+  "quote": {
+   "en": "Your connection to an Outer Plane infuses you with the …"
+  }
+ },
+ {
+  "id": "agent-of-order",
+  "en": "Agent of Order",
+  "ru": "Агент Порядка",
+  "book": "sato",
+  "page": 10,
+  "url": "https://dnd.su/feats/222-agent-of-order/",
+  "ruTitle": "Агент Порядка",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "scion of the outer planes|sato|scion of the outer planes (lawful outer plane)"
+    ]
+   }
+  ],
+  "oncePerTurn": true,
+  "rest": "long",
+  "save": [
+   "wis"
+  ],
+  "dmg": [
+   "force"
+  ],
+  "dice": [
+   "1d8"
+  ],
+  "uses": "once per turn",
+  "limits": [
+   "Once per turn, when you damage a …",
+   "… proficiency bonus, and you regain all expended uses …"
+  ],
+  "quote": {
+   "en": "You can channel cosmic forces of order to gain these …"
+  }
+ },
+ {
+  "id": "baleful-scion",
+  "en": "Baleful Scion",
+  "ru": "Зловещий наследник",
+  "book": "sato",
+  "page": 10,
+  "url": "https://dnd.su/feats/223-baleful-scion/",
+  "ruTitle": "Зловещий наследник",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "scion of the outer planes|sato|scion of the outer planes (evil outer plane)"
+    ]
+   }
+  ],
+  "oncePerTurn": true,
+  "rest": "long",
+  "dmg": [
+   "necro"
+  ],
+  "dice": [
+   "1d6"
+  ],
+  "uses": "once per turn",
+  "limits": [
+   "Once per turn, when you damage a …",
+   "… proficiency bonus, and you regain a number of hit points equal …"
+  ],
+  "quote": {
+   "en": "You can channel cosmic forces of evil to gain these …"
+  }
+ },
+ {
+  "id": "cohort-of-chaos",
+  "en": "Cohort of Chaos",
+  "ru": "Когорта Хаоса",
+  "book": "sato",
+  "page": 10,
+  "url": "https://dnd.su/feats/225-cohort-of-chaos/",
+  "ruTitle": "Когорта Хаоса",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "scion of the outer planes|sato|scion of the outer planes (chaotic outer plane)"
+    ]
+   }
+  ],
+  "dice": [
+   "d4"
+  ],
+  "limits": [
+   "… and a new flare can't occur until after the first …"
+  ],
+  "quote": {
+   "en": "You can channel cosmic forces of chaos to gain these …"
+  }
+ },
+ {
+  "id": "outlands-envoy",
+  "en": "Outlands Envoy",
+  "ru": "Посол Внешних земель",
+  "book": "sato",
+  "page": 10,
+  "url": "https://dnd.su/feats/226-outlands-envoy/",
+  "ruTitle": "Посол Внешних земель",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "scion of the outer planes|sato|scion of the outer planes (the outlands)"
+    ]
+   }
+  ],
+  "rest": "long",
+  "uses": "once using this feat without a spell slot, and you must finish …",
+  "quote": {
+   "en": "You have spent significant time in Sigil or the Outlands …"
+  }
+ },
+ {
+  "id": "righteous-heritor",
+  "en": "Righteous Heritor",
+  "ru": "Праведный наследник",
+  "book": "sato",
+  "page": 11,
+  "url": "https://dnd.su/feats/228-righteous-heritor/",
+  "ruTitle": "Праведный наследник",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "scion of the outer planes|sato|scion of the outer planes (good outer plane)"
+    ]
+   }
+  ],
+  "cost": [
+   "reaction"
+  ],
+  "rest": "long",
+  "dice": [
+   "1d10"
+  ],
+  "uses": "a number of times equal to your proficiency bonus",
+  "limits": [
+   "… you or a creature within 30 feet of you takes damage, …",
+   "… proficiency bonus, and you regain all expended uses …"
+  ],
+  "quote": {
+   "en": "You can channel cosmic forces of good to gain these …"
+  }
+ },
+ {
+  "id": "planar-wanderer",
+  "en": "Planar Wanderer",
+  "ru": "Планарный странник",
+  "book": "sato",
+  "page": 11,
+  "url": "https://dnd.su/feats/227-planar-wanderer/",
+  "ruTitle": "Планарный странник",
+  "prereq": [
+   {
+    "level": 4,
+    "feat": [
+     "scion of the outer planes|sato"
+    ]
+   }
+  ],
+  "cost": [
+   "action"
+  ],
+  "rest": "long",
+  "dmg": [
+   "fire",
+   "psy"
+  ],
+  "dice": [
+   "3d8"
+  ],
+  "uses": "once you detect a portal with this action, you can't use the …",
+  "limits": [
+   "As an action, you can concentrate on …",
+   "… 3d8 psychic damage and can't use this benefit on that portal …"
+  ],
+  "quote": {
+   "en": "You can draw on the forces of the multiverse to …"
+  }
+ }
+]
