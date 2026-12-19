@@ -6,10 +6,11 @@
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need).
 
 import { resPipsEl } from '../res.js';
+import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
-import { descLink, srcRef } from '../desc.js';
+import { descLink, srcRef, originBox, actOrigin } from '../desc.js';
 import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, vals } from './parts.js';
 import { dice } from './bag.js';
@@ -357,7 +358,7 @@ function atkRow(ctx, x, a) {
 function hitResult(ctx, flow, x, a, roll, at) {
   flow.replaceChildren();
   const res = el('div', 'ft-roll');
-  res.append(rollAt(el('b', 'ft-roll-v', `${at?.total ?? roll?.total ?? '?'}`), roll?.id), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+  res.append(rollAt(el('b', 'ft-roll-v', `${at?.total ?? roll?.total ?? '?'}`), roll?.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
   flow.append(res);
   const dmgGo = (/** @type {boolean} */ crit) => {
     const out = el('div', 'ft-note');
@@ -878,6 +879,8 @@ function callActSheet(ctx, a) {
   ctx.drawer.show({
     title: a.n, sub: COST_WORDS[a.cost] || '',
     body: (box) => {
+      const og = originBox(ctx, actOrigin(ctx, a), a.n, true);
+      if (og) box.append(og);
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (a.note) say(box, a.note);
       if (t?.up) sayMarked(box, t.up);
       const out = el('div', 'ft-note');

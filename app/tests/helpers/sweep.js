@@ -145,6 +145,76 @@ export function scanLook() {
       if (cr.right > r.right + 2 || cr.left < r.left - 2 || cr.bottom > r.bottom + 3 || cr.top < r.top - 3) push('spill', name(e) + ' > ' + name(c), c.textContent, `${Math.round(cr.width)}x${Math.round(cr.height)} в ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
   }
+  // блоки наехали друг на друга (Алексей 2026-12-19, снимок свитка: список заклинаний лёг поверх «Цены и продажи»).
+  // 1) содержимое вылезло из блока с потолком высоты, который не прокручивается и не обрезает;
+  // 2) два соседних блока потока легли один на другой.
+  const inFlow = (e) => { const s = getComputedStyle(e); return s.position !== 'absolute' && s.position !== 'fixed' && s.float === 'none' && s.display !== 'contents'; };
+  const hasText = (e) => /\S/.test(e.textContent || '');
+  // подпись только для чтения вслух (clip-path: inset(50%), clip: rect(0 0 0 0), коробка в 1 точку) глазу не видна
+  const clipped = (e) => {
+    for (let p = e; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.clipPath !== 'none' || (s.clip && s.clip !== 'auto') || (s.overflow !== 'visible' && (p.clientWidth <= 2 || p.clientHeight <= 2))) return true;
+    }
+    return false;
+  };
+  // видимая часть строки: то, что срезала рамка предка (overflow не visible), глаз не видит
+  const cut = (r, e) => {
+    let { left, right, top, bottom } = r;
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      const q = p.getBoundingClientRect();
+      if (s.overflowX !== 'visible') { left = Math.max(left, q.left); right = Math.min(right, q.right); }
+      if (s.overflowY !== 'visible') { top = Math.max(top, q.top); bottom = Math.min(bottom, q.bottom); }
+    }
+    return right - left > 1 && bottom - top > 1 ? { left, right, top, bottom } : null;
+  };
+  // строки букв внутри блока (видимые, не срезанные рамкой предка); высота строки ужата до букв, без межстрочного воздуха
+  const inkOf = (e) => {
+    const out = [], rg = document.createRange(), w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode()) && out.length < 400) {
+      if (!/\S/.test(n.textContent || '') || !n.parentElement || !vis(n.parentElement) || hiddenByParent(n.parentElement) || n.parentElement.closest('svg') || clipped(n.parentElement)) continue;
+      const fs = parseFloat(getComputedStyle(n.parentElement).fontSize) || 12;
+      rg.selectNodeContents(n);
+      for (const r of rg.getClientRects()) { if (r.width < 1) continue; const mid = (r.top + r.bottom) / 2; const c = cut({ left: r.left, right: r.right, top: mid - fs * 0.4, bottom: mid + fs * 0.4 }, n.parentElement); if (c) out.push(c); }
+    }
+    return out;
+  };
+  for (const e of document.body.querySelectorAll('*')) {
+    if (/^(SCRIPT|STYLE|SVG|CANVAS|PATH|BUTTON)$/i.test(e.tagName) || e.closest('svg, [data-small]') || !vis(e) || hiddenByParent(e)) continue;
+    const cs = getComputedStyle(e);
+    if (cs.display === 'inline') continue;
+    if (cs.overflowY === 'visible' && e.scrollHeight > e.clientHeight + 3 && hasText(e)) {
+      const r = e.getBoundingClientRect();
+      const kids = [...e.children].filter((c) => vis(c) && inFlow(c));
+      const low = Math.max(0, ...kids.map((c) => c.getBoundingClientRect().bottom));
+      // вылезшее легло на то, что идёт ниже: соседей блока и соседей его предков (до прокручиваемой рамки)
+      let hit = null;
+      for (let p = e; p && p.parentElement && !hit && low > r.bottom + 3; p = p.parentElement) {
+        for (let n = p.nextElementSibling; n && !hit; n = n.nextElementSibling) {
+          if (!vis(n) || !inFlow(n) || !hasText(n)) continue;
+          const q = n.getBoundingClientRect();
+          if (q.top < low - 3 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 3) hit = n;
+        }
+        if (/auto|scroll|hidden|clip/.test(getComputedStyle(p.parentElement).overflowY)) break;
+      }
+      if (hit) push('overlap', name(e), e.textContent, `содержимое ${Math.round(low - r.top)} в ${Math.round(r.height)}, легло на ${name(hit)}`);
+    }
+    if (!inFlow(e)) continue;
+    const sibs = [...e.children].filter((c) => vis(c) && inFlow(c) && !/^(SVG|CANVAS)$/i.test(c.tagName) && hasText(c));
+    // сравниваются строки самого текста, а не рамки: рамка кнопки бывает шире буквы ради пальца (шапка героя)
+    for (let i = 1; i < sibs.length; i += 1) {
+      const ra = inkOf(sibs[i - 1]), rb = inkOf(sibs[i]);
+      let hit = '';
+      for (const a of ra) for (const b of rb) {
+        const dx = Math.min(a.right, b.right) - Math.max(a.left, b.left), dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (dx > 3 && dy > 4) { hit = `наезд ${Math.round(dx)}x${Math.round(dy)}`; break; }
+      }
+      if (hit) push('overlap', name(sibs[i - 1]) + ' + ' + name(sibs[i]), sibs[i].textContent, hit);
+    }
+  }
   // подсвеченное слово вне кнопки обязано открывать объяснение (в шторках и на вкладках)
   for (const e of document.body.querySelectorAll('.mk')) {
     if (!vis(e) || e.matches('.mk-cnd0, .mk-self') || e.closest('button, [role=button]:not(.mk), [data-desc], [data-tip], svg') || hiddenByParent(e)) continue;

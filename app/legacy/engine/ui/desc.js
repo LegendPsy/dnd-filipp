@@ -15,6 +15,7 @@ import { spellFacts, roman } from './words.js';
 import { setDescIndex } from './marks.js';
 import { sayMarked } from './tabs/parts.js';
 import { BASIC_TEXT } from './tabs/fight.js';
+import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
 const full = (t) => (t ? [t.f || t.s || '', t.up || ''].filter(Boolean) : []);
 function all(src) {
     if (!src)
@@ -36,6 +37,17 @@ function get(src, id) {
 }
 const BASIC_N = (Object.fromEntries((BASIC_ACTS || []).map((b) => [b.id, b.n])));
 export function descOf(ctx, ref) {
+    const d = descRaw(ctx, ref);
+    if (!d)
+        return d;
+    const o = originOfRef(ctx, ref);
+    if (o) {
+        d.origin = o;
+        d.sub = o.kind;
+    }
+    return d;
+}
+function descRaw(ctx, ref) {
     var _a, _b, _c, _d, _e;
     const [k, a = '', b = ''] = String(ref).split(':');
     const R = (ctx === null || ctx === void 0 ? void 0 : ctx.rules) || {};
@@ -75,13 +87,13 @@ export function descOf(ctx, ref) {
             return t ? { title: (rec === null || rec === void 0 ? void 0 : rec.n) || a, sub: 'черта', text: full(t).join('\n') } : undefined;
         }
         case 'opt': {
-            const rec = get(R.options, a);
+            const rec = optRec(R, a);
             const t = featureText({ id: a, kind: 'option' });
             return t ? { title: (rec === null || rec === void 0 ? void 0 : rec.n) || a, sub: 'умение', text: full(t).join('\n') } : undefined;
         }
         case 'cf': {
             const owner = get(R.classes, a) || get(R.subclasses, a);
-            const f = ((owner === null || owner === void 0 ? void 0 : owner.feats) || []).find((x) => x.id === b);
+            const f = ((owner === null || owner === void 0 ? void 0 : owner.feats) || []).find((x) => x.id === b) || get(R.common, b);
             const t = (get(R.subclasses, a) ? featureText({ id: b, from: a }) : undefined) || featureText({ id: b, cls: (owner === null || owner === void 0 ? void 0 : owner.cls) || a, from: a });
             return t ? { title: (f === null || f === void 0 ? void 0 : f.n) || b, sub: (owner === null || owner === void 0 ? void 0 : owner.n) || 'умение', text: full(t).join('\n') } : undefined;
         }
@@ -94,7 +106,7 @@ export function descOf(ctx, ref) {
         case 'race': {
             const rec = get(R.races, a);
             const t = raceTexts[a];
-            return t ? { title: (rec === null || rec === void 0 ? void 0 : rec.n) || a, sub: 'раса', text: full(t).join('\n') } : undefined;
+            return t ? { title: (rec === null || rec === void 0 ? void 0 : rec.n) || subRaceName(R, a) || a, sub: 'раса', text: full(t).join('\n') } : undefined;
         }
         case 'bg': {
             const rec = get(R.backgrounds, a);
@@ -108,7 +120,7 @@ export function descOf(ctx, ref) {
         }
         case 'sub': {
             const rec = get(R.subclasses, a);
-            const t = anyText(a);
+            const t = (rec && featureText({ id: a, cls: rec.cls })) || anyText(a);
             return t ? { title: (rec === null || rec === void 0 ? void 0 : rec.n) || a, sub: ((_a = get(R.classes, rec === null || rec === void 0 ? void 0 : rec.cls)) === null || _a === void 0 ? void 0 : _a.n) || 'подкласс', text: full(t).join('\n') } : undefined;
         }
         case 'item': {
@@ -161,6 +173,9 @@ export function descSheet(ctx, ref) {
         body: (box) => {
             var _a;
             box.dataset.desc0 = ref;
+            const o = originBox(ctx, d.origin, d.title);
+            if (o)
+                box.append(o);
             if ((_a = d.facts) === null || _a === void 0 ? void 0 : _a.length) {
                 const dl = document.createElement('dl');
                 dl.className = 'tk-facts';
@@ -237,7 +252,7 @@ export function buildIndex(rules) {
                 put(f.n, `cf:${c.id}:${f.id}`);
     }
     for (const s of all(rules === null || rules === void 0 ? void 0 : rules.subclasses)) {
-        if (anyText(s.id))
+        if (featureText({ id: s.id, cls: s.cls }) || anyText(s.id))
             put(s.n, 'sub:' + s.id);
         for (const f of s.feats || [])
             if (featureText({ id: f.id, cls: s.cls, from: s.id }))
@@ -361,3 +376,9 @@ export function fromLine(ctx, srcs, lead = 'Откуда: ') {
     return p;
 }
 export const onName = (e) => !!(e && e.target instanceof Element && e.target.closest('[data-desc], [data-tip]'));
+export function originBox(ctx, o, self, kind = false) {
+    return originNode(o, self, (n, r) => descLink(ctx, n, r, 'origin-link'), { kind });
+}
+export function actOrigin(ctx, a, self) {
+    return originOfSrc(ctx, a === null || a === void 0 ? void 0 : a.src, self !== null && self !== void 0 ? self : a === null || a === void 0 ? void 0 : a.n);
+}

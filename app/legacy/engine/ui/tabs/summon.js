@@ -1,10 +1,11 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/summon.js
 import { resPipsEl } from '../res.js';
+import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
-import { descLink, srcRef } from '../desc.js';
+import { descLink, srcRef, originBox, actOrigin } from '../desc.js';
 import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, say, sayMarked, vals } from './parts.js';
 import { dice } from './bag.js';
@@ -338,7 +339,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
     var _a, _b, _c, _d;
     flow.replaceChildren();
     const res = el('div', 'ft-roll');
-    res.append(rollAt(el('b', 'ft-roll-v', `${(_b = (_a = at === null || at === void 0 ? void 0 : at.total) !== null && _a !== void 0 ? _a : roll === null || roll === void 0 ? void 0 : roll.total) !== null && _b !== void 0 ? _b : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+    res.append(rollAt(el('b', 'ft-roll-v', `${(_b = (_a = at === null || at === void 0 ? void 0 : at.total) !== null && _a !== void 0 ? _a : roll === null || roll === void 0 ? void 0 : roll.total) !== null && _b !== void 0 ? _b : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
     flow.append(res);
     const dmgGo = (crit) => {
         const out = el('div', 'ft-note');
@@ -853,6 +854,9 @@ function callActSheet(ctx, a) {
     ctx.drawer.show({
         title: a.n, sub: COST_WORDS[a.cost] || '',
         body: (box) => {
+            const og = originBox(ctx, actOrigin(ctx, a), a.n, true);
+            if (og)
+                box.append(og);
             if (t === null || t === void 0 ? void 0 : t.f)
                 sayMarked(box, t.f);
             else if (t === null || t === void 0 ? void 0 : t.s)

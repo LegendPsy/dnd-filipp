@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/fight.js
 import { rollMeaning } from '../roll-meaning.js';
+import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
@@ -19,7 +20,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
-import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc } from '../desc.js';
+import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
@@ -2475,7 +2476,7 @@ function hitResult(ctx, flow, a, base, roll) {
     var _a, _b, _c;
     flow.replaceChildren();
     const res = el('div', 'ft-roll');
-    res.append(rollAt(el('b', 'ft-roll-v', `${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+    res.append(rollAt(el('b', 'ft-roll-v', `${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
     flow.append(res);
     if (roll === null || roll === void 0 ? void 0 : roll.crit) {
         flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
@@ -2740,7 +2741,7 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
             if (roll === null || roll === void 0 ? void 0 : roll.fumble)
                 card.classList.add('is-no');
             const t = el('span', 'ft-offer-t');
-            t.append(el('b', '', `Луч ${i + 1}: ${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+            t.append(el('b', '', `Луч ${i + 1}: ${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
             if (roll === null || roll === void 0 ? void 0 : roll.crit)
                 t.append(el('span', 'ft-ask', '20 на кубике: критическое попадание, кости урона вдвое.'));
             if (roll === null || roll === void 0 ? void 0 : roll.fumble)
@@ -3540,6 +3541,9 @@ export function actSheet(ctx, a, note, done) {
         body: (box) => {
             if (note)
                 box.append(el('p', 'ft-note', note));
+            const og = originBox(ctx, actOrigin(ctx, a, actN(a)), actN(a), true);
+            if (og)
+                box.append(og);
             if (t === null || t === void 0 ? void 0 : t.f)
                 sayMarked(box, t.f);
             else if (t === null || t === void 0 ? void 0 : t.s)

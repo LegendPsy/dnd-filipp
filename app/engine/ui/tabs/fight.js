@@ -6,6 +6,7 @@
 // говорит, что можно сейчас (offers): Щит после «по вам попали», Адское возмездие после урона, кары после попадания.
 
 import { rollMeaning } from '../roll-meaning.js';
+import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
@@ -24,7 +25,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
-import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc } from '../desc.js';
+import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
@@ -2497,7 +2498,7 @@ function toggleCard(title, note, on, set) {
 function hitResult(ctx, flow, a, base, roll) {
   flow.replaceChildren();
   const res = el('div', 'ft-roll');
-  res.append(rollAt(el('b', 'ft-roll-v', `${roll?.total ?? '?'}`), roll?.id), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+  res.append(rollAt(el('b', 'ft-roll-v', `${roll?.total ?? '?'}`), roll?.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
   flow.append(res);
   if (roll?.crit) {
     flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
@@ -2762,7 +2763,7 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
       if (roll?.crit) card.classList.add('is-auto');
       if (roll?.fumble) card.classList.add('is-no');
       const t = el('span', 'ft-offer-t');
-      t.append(el('b', '', `Луч ${i + 1}: ${roll?.total ?? '?'}`), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+      t.append(el('b', '', `Луч ${i + 1}: ${roll?.total ?? '?'}`), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
       if (roll?.crit) t.append(el('span', 'ft-ask', '20 на кубике: критическое попадание, кости урона вдвое.'));
       if (roll?.fumble) t.append(el('span', 'ft-no', '1 на кубике: мимо, что бы ни было.'));
       card.append(el('i', 'ft-tick'), t);
@@ -3567,6 +3568,9 @@ export function actSheet(ctx, a, note, done) {
     pips: a.res && ctx.sheet.res?.[a.res] && !(a.item && a.spell) ? { id: a.res, r: ctx.sheet.res[a.res] } : null,
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
+      // откуда умение (Алексей 2026-12-19): вид, «Варвар → …», на каком уровне — до текста, родители нажимаются
+      const og = originBox(ctx, actOrigin(ctx, a, actN(a)), actN(a), true);
+      if (og) box.append(og);
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (a.note) say(box, a.note);
       if (t?.up) sayMarked(box, t.up);
       const sv = saveWords(ctx, a, done);

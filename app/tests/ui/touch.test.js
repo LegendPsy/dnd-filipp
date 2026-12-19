@@ -47,6 +47,12 @@ const SCENES = [
   ...['char', 'talk', 'fight', 'bag', 'gear', 'party'].map((t) => /** @type {[string, string]} */ ([`вкладка ${t}`, `tab=${t}`])),
   ...['char', 'fight', 'bag', 'gear'].map((t) => /** @type {[string, string]} */ ([`друидка, вкладка ${t}`, `hero=druid&tab=${t}`])),
   ['большая сумка', 'hero=hoard&tab=bag'],
+  ['окно «Состояния»', 'tab=char', async (page) => {
+    await page.tap('.cond-all');
+    await page.locator('.cond-tiles').waitFor();
+    await page.tap('.cond-tile[data-cond="poisoned"]');
+    await page.waitForTimeout(350);
+  }],
   ['правая шторка', 'tab=fight', async (page, w) => {
     await swipe(page, w - 40, w - 260);
     await page.locator('.mg-layer.is-open').waitFor();

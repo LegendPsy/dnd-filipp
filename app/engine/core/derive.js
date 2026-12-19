@@ -1208,9 +1208,10 @@ export function derive(hero, rulesIn, opt = {}) {
     /** Те же источники целиком (вид и id): экран делает каждый нажимаемым, с описанием (Алексей 2026-12-18). @type {Record<string, Owner[]>} */
     src: {},
   };
-  for (const pre of ['res', 'imm', 'vuln']) {
+  // cimm — иммунитет к состоянию: окно «Состояния» называет, откуда он (Алексей 2026-12-19)
+  for (const pre of ['res', 'imm', 'vuln', 'cimm']) {
     for (const t of /** @type {string[]} */ (/** @type {any} */ (defense)[pre])) {
-      const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))];
+      const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' || pre === 'cimm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))];
       const names = es.map((e) => e.src?.n || e.src?.id).filter(Boolean);
       defense.from[`${pre}.${t}`] = [...new Set(names)];
       /** @type {Map<string, Owner>} */
@@ -1269,7 +1270,7 @@ export function derive(hero, rulesIn, opt = {}) {
     crit: critRange,
     acts,
     /** Умения героя (класс, раса, предыстория, варианты вроде метамагии): id, имя, чьё, где показывать. */
-    feats: owned.filter((o) => o.f?.id && o.f?.n).map((o) => ({ id: o.f.id, n: o.f.n, kind: o.kind, from: o.id, ...(o.cls ? { cls: o.cls } : {}), ...(o.ch ? { ch: o.ch } : {}), ...(o.f.where ? { where: [...o.f.where] } : {}) })),
+    feats: owned.filter((o) => o.f?.id && o.f?.n).map((o) => ({ id: o.f.id, n: o.f.n, kind: o.kind, from: o.id, ...(o.cls ? { cls: o.cls } : {}), ...(o.ch ? { ch: o.ch } : {}), ...(o.by ? { by: o.by } : {}), ...(o.k0 ? { k: o.k0 } : {}), ...(o.f.where ? { where: [...o.f.where] } : {}) })),
     hooks,
     flags: {
       castSomaticFull: flag('cast.somatic.full'),

@@ -1149,9 +1149,9 @@ export function derive(hero, rulesIn, opt = {}) {
         from: {},
         src: {},
     };
-    for (const pre of ['res', 'imm', 'vuln']) {
+    for (const pre of ['res', 'imm', 'vuln', 'cimm']) {
         for (const t of ((defense)[pre])) {
-            const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))];
+            const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' || pre === 'cimm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))];
             const names = es.map((e) => { var _a, _b; return ((_a = e.src) === null || _a === void 0 ? void 0 : _a.n) || ((_b = e.src) === null || _b === void 0 ? void 0 : _b.id); }).filter(Boolean);
             defense.from[`${pre}.${t}`] = [...new Set(names)];
             const srcs = new Map();
@@ -1208,7 +1208,7 @@ export function derive(hero, rulesIn, opt = {}) {
         attacksPerAction,
         crit: critRange,
         acts,
-        feats: owned.filter((o) => { var _a, _b; return ((_a = o.f) === null || _a === void 0 ? void 0 : _a.id) && ((_b = o.f) === null || _b === void 0 ? void 0 : _b.n); }).map((o) => ({ id: o.f.id, n: o.f.n, kind: o.kind, from: o.id, ...(o.cls ? { cls: o.cls } : {}), ...(o.ch ? { ch: o.ch } : {}), ...(o.f.where ? { where: [...o.f.where] } : {}) })),
+        feats: owned.filter((o) => { var _a, _b; return ((_a = o.f) === null || _a === void 0 ? void 0 : _a.id) && ((_b = o.f) === null || _b === void 0 ? void 0 : _b.n); }).map((o) => ({ id: o.f.id, n: o.f.n, kind: o.kind, from: o.id, ...(o.cls ? { cls: o.cls } : {}), ...(o.ch ? { ch: o.ch } : {}), ...(o.by ? { by: o.by } : {}), ...(o.k0 ? { k: o.k0 } : {}), ...(o.f.where ? { where: [...o.f.where] } : {}) })),
         hooks,
         flags: {
             castSomaticFull: flag('cast.somatic.full'),
