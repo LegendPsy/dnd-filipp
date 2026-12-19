@@ -1064,3 +1064,8 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .char .res-insp .pip.rs.res-star { width: 32px; height: 32px; margin: 0; }
 /* вдохновения нет: звезда видна, но гаснет (с .26 крупный знак пропадал на тёмном стекле) */
 .char .res-insp .pip.rs.res-star.is-spent { opacity: .32; }
+
+/* Значения шести характеристик на «Персонаже» (2026-12-19): две строки по три плитки под инициативой и скоростью,
+   подпись над числом, как у плиток выше; число крупнее — это главное в плитке. */
+.char > .vit.ch-abs { margin-top: 0; }
+.char > .vit.ch-abs .tile-v b { font-size: 17px; }
