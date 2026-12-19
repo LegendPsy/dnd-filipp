@@ -10,8 +10,10 @@ export function spendKeys(e, sh) {
         return ['atk.all'];
     if (e.kind === 'check' || e.kind === 'skill' || e.kind === 'init')
         return ['check.all'];
-    if (e.kind === 'save' || e.kind === 'death')
+    if (e.kind === 'save')
         return ['save.all'];
+    if (e.kind === 'death')
+        return ['save.all', 'save.death'];
     if (e.kind === 'dmg') {
         const weapon = ((sh === null || sh === void 0 ? void 0 : sh.attacks) || []).some((x) => (x.with === e.of || x.uid === e.of) && (x.kind === 'weapon' || x.kind === 'unarmed'));
         return weapon ? ['dmg.dice.weapon', 'dmg.weapon'] : [];

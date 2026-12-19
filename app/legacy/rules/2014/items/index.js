@@ -160,6 +160,22 @@ const withFix = (list) => list.map((it) => {
                 throw new Error(`fix.js: у вещи ${it.id} нет кнопки ${id}`);
         out.acts = it.acts.map((x) => { var _a; return (((_a = f.cost) === null || _a === void 0 ? void 0 : _a[x.id]) ? { ...x, cost: f.cost[x.id] } : x); });
     }
+    if (f.act) {
+        for (const id of Object.keys(f.act))
+            if (!(out.acts || []).some((x) => x.id === id))
+                throw new Error(`fix.js: у вещи ${it.id} нет кнопки ${id}`);
+        out.acts = out.acts.map((x) => { var _a; return (((_a = f.act) === null || _a === void 0 ? void 0 : _a[x.id]) ? { ...x, ...f.act[x.id] } : x); });
+    }
+    if (f.acts)
+        out.acts = [...(out.acts || []), ...f.acts];
+    if (f.when)
+        out.when = f.when;
+    if (f.weapon) {
+        out.weapon = f.weapon;
+        delete out.base;
+    }
+    if (f.by !== undefined)
+        out.magic = { ...out.magic, by: f.by };
     if (!out.when && (out.mods || out.acts))
         out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
     return out;

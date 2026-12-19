@@ -344,6 +344,33 @@ export function itemAway(c, uid) {
     }
     c.dirty();
 }
+export function attuneFits(c, by) {
+    var _a, _b, _c, _d, _e;
+    const sh = c.sheet();
+    const h = c.h;
+    const b = h.build || {};
+    const race = c.rules.races.get(b.race);
+    const races = new Set([b.race, b.sub ? `${b.race}-${b.sub}` : '']);
+    const who = [
+        by.cls && by.cls.some((k) => { var _a, _b; return ((_b = (_a = sh.levels) === null || _a === void 0 ? void 0 : _a[k]) !== null && _b !== void 0 ? _b : 0) > 0; }),
+        by.caster && (sh.spellcasting || []).length > 0,
+        by.race && by.race.some((r) => races.has(r)),
+        by.type && by.type.includes((_a = race === null || race === void 0 ? void 0 : race.type) !== null && _a !== void 0 ? _a : 'humanoid'),
+        by.bg && by.bg.includes(b.bg),
+        by.skill && by.skill.some((s) => { var _a, _b; return (_b = (_a = sh.prof) === null || _a === void 0 ? void 0 : _a.skills) === null || _b === void 0 ? void 0 : _b.includes(s); }),
+        by.lang && by.lang.some((l) => { var _a; return (_a = sh.langs) === null || _a === void 0 ? void 0 : _a.includes(l); }),
+        by.int !== undefined && ((_c = (_b = sh.scores) === null || _b === void 0 ? void 0 : _b.int) !== null && _c !== void 0 ? _c : 0) >= by.int,
+    ];
+    const asked = ['cls', 'caster', 'race', 'type', 'bg', 'skill', 'lang', 'int'].some((k) => by[k] !== undefined);
+    if (asked && !who.some(Boolean))
+        return false;
+    const al = (_d = h.who) === null || _d === void 0 ? void 0 : _d.align;
+    if (by.align && al && al !== 'any' && !by.align.includes(al))
+        return false;
+    if (by.size && !by.size.includes((_e = race === null || race === void 0 ? void 0 : race.size) !== null && _e !== void 0 ? _e : 'medium'))
+        return false;
+    return true;
+}
 export function itemAttune(c, cmd) {
     var _a, _b, _c, _d;
     const it = itemOf(c, cmd.uid);
@@ -354,13 +381,8 @@ export function itemAttune(c, cmd) {
         c.no('fight', 'Настройка занимает короткий отдых: в бою не успеть', { go: 'fight.end' });
     if (cmd.on) {
         const by = rec.magic.by;
-        if (by && !it.att) {
-            const sh = c.sheet();
-            const okCls = (by.cls || []).some((k) => { var _a, _b; return ((_b = (_a = sh.levels) === null || _a === void 0 ? void 0 : _a[k]) !== null && _b !== void 0 ? _b : 0) > 0; });
-            const okCaster = !!by.caster && (sh.spellcasting || []).length > 0;
-            if (!okCls && !okCaster)
-                c.no('who', `Требуется настройка ${rec.magic.attune}. Отдайте вещь тому, кто может`);
-        }
+        if (by && !it.att && !attuneFits(c, by))
+            c.no('who', `Требуется настройка ${rec.magic.attune}. Отдайте вещь тому, кто может`);
         const n = c.h.bag.items.filter((x) => x.att).length;
         const max = Math.max(3, (_c = (_b = c.sheet().x) === null || _b === void 0 ? void 0 : _b.attune) !== null && _c !== void 0 ? _c : 0);
         if (!it.att && n >= max)

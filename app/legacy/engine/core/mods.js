@@ -83,6 +83,9 @@ export function stateToken(t, s) {
         case 'see':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.see) === null || _a === void 0 ? void 0 : _a.has(v)); });
             break;
+        case 'race':
+            ok = s.race ? t.vals.some((v) => { var _a; return !!((_a = s.race) === null || _a === void 0 ? void 0 : _a.has(v)); }) : undefined;
+            break;
         default: return undefined;
     }
     return ok === undefined ? undefined : t.neg ? !ok : ok;
