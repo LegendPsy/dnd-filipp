@@ -175,6 +175,7 @@ export function mountTray(app, opts = {}) {
                 font: cs.font, color: cs.color, lineHeight: cs.lineHeight, textAlign: cs.textAlign,
             });
             app.append(fly);
+            (globalThis).APP_TRAY_FLOWN = ((globalThis).APP_TRAY_FLOWN || 0) + 1;
             const k = a.height / b.height || 1;
             const dx = a.left + a.width / 2 - (b.left + b.width / 2);
             const dy = a.top + a.height / 2 - (b.top + b.height / 2);
