@@ -17,7 +17,7 @@ export const battlerager = {
       // успешный захват действием Атака — цель получает 3 колющего.
       id: 'battlerager-armor', n: 'Броня бушующего в бою', en: 'Battlerager Armor',
       acts: [
-        { id: 'armor-spikes', n: 'Удар шипами доспеха', cost: 'bonus', if: RAGING, atk: 'melee-weapon', range: 5, dmg: [{ d: '1d4 + mod.str', t: 'pierce' }], note: 'только в шипастом доспехе' },
+        { id: 'armor-spikes', n: 'Удар шипами доспеха', cost: 'bonus', if: RAGING, atk: 'melee-weapon', reach: 5, dmg: [{ d: '1d4', t: 'pierce' }], note: 'только в шипастом доспехе' },
         { id: 'spiked-grapple', n: 'Захват шипами', cost: 'free', dmg: [{ d: '3', t: 'pierce' }], note: 'успешный захват действием Атака в шипастом доспехе' },
       ],
     },
@@ -160,18 +160,18 @@ export const beast = {
         {
           id: 'beast-bite', n: 'Форма зверя: укус', cost: 'free', if: RAGING,
           eff: { id: 'beast-bite', dur: '1 min', end: 'zero', acts: [
-            { id: 'bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', range: 5, dmg: [{ d: '1d8 + mod.str', t: 'pierce' }], note: 'раз в ход, если хитов меньше половины и укус нанёс урон, — лечитесь на бонус мастерства' },
-            { id: 'bite-heal', n: 'Укус лечит', cost: 'free', when: 'my-hit', if: 'hp:half', use: { n: 1, on: 'turn' }, tgt: { self: 'only' }, heal: 'pb' },
+            { id: 'bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', reach: 5, dmg: [{ d: '1d8', t: 'pierce' }], note: 'раз в ход, если хитов меньше половины и укус нанёс урон, — лечитесь на бонус мастерства' },
+            { id: 'bite-heal', n: 'Укус лечит', cost: 'free', when: 'my-hit', if: 'hp:half & with:bite', use: { n: 1, on: 'turn' }, tgt: { self: 'only' }, heal: 'pb' },
           ] },
         },
         {
           id: 'beast-claws', n: 'Форма зверя: когти', cost: 'free', if: RAGING,
-          eff: { id: 'beast-claws', dur: '1 min', end: 'zero', acts: [{ id: 'claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', range: 5, dmg: [{ d: '1d6 + mod.str', t: 'slash' }], note: 'рука должна быть пуста; раз в ход в действии Атака — ещё одна атака когтями' }] },
+          eff: { id: 'beast-claws', dur: '1 min', end: 'zero', acts: [{ id: 'claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', reach: 5, moreAtk: 1, dmg: [{ d: '1d6', t: 'slash' }], note: 'рука должна быть пуста; раз в ход в действии Атака — ещё одна атака когтями' }] },
         },
         {
           id: 'beast-tail', n: 'Форма зверя: хвост', cost: 'free', if: RAGING,
           eff: { id: 'beast-tail', dur: '1 min', end: 'zero', acts: [
-            { id: 'tail', n: 'Хвост', cost: 'action', atk: 'melee-weapon', range: 10, dmg: [{ d: '1d8 + mod.str', t: 'pierce' }], note: 'досягаемость' },
+            { id: 'tail', n: 'Хвост', cost: 'action', atk: 'melee-weapon', reach: 10, dmg: [{ d: '1d8', t: 'pierce' }], note: 'досягаемость' },
             { id: 'tail-swipe', n: 'Взмах хвостом', cost: 'reaction', when: 'hit', roll: '1d8', note: 'видимый атакующий в 10 футах: выпавшее прибавляется к КД против этой атаки' },
           ] },
         },
@@ -194,7 +194,7 @@ export const beast = {
       // В Ярости попали природным оружием: спасбросок Мудрости (8 + Телосложение + бонус мастерства) или — реакцией атакует
       // другого по вашему выбору, или 2к12 психической энергией. Раз — бонус мастерства до продолжительного отдыха.
       id: 'infectious-fury', n: 'Заразная ярость', en: 'Infectious Fury',
-      acts: [{ id: 'infectious-fury', n: 'Заразная ярость', cost: 'free', when: 'my-hit', if: RAGING, use: { n: 'pb', on: 'long' }, save: { ab: 'wis', dc: CON_DC }, dmg: [{ d: '2d12', t: 'psy' }], note: 'только природным оружием; вместо урона можно заставить цель реакцией атаковать другое существо по вашему выбору' }],
+      acts: [{ id: 'infectious-fury', n: 'Заразная ярость', cost: 'free', when: 'my-hit', if: `${RAGING} & with:bite|claws|tail`, use: { n: 'pb', on: 'long' }, save: { ab: 'wis', dc: CON_DC }, dmg: [{ d: '2d12', t: 'psy' }], note: 'только природным оружием; вместо урона можно заставить цель реакцией атаковать другое существо по вашему выбору' }],
     },
     {
       // Впадая в Ярость: союзники в 30 футах, не больше Телосложения (не меньше 1); по 5 временных хитов за каждого согласного;

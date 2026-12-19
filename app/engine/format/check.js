@@ -348,7 +348,7 @@ function cond(r, path, v, ctx) {
           else if (!m.m.opts?.some((/** @type {any} */ o) => o.id === opt)) r.add(path, `у режима «${mid}» нет варианта «${opt}»`);
         }
         if (key === 'cls' && !val.split('|').every((x) => x in D.CLASS_IDS)) r.add(path, `класса «${val}» нет`);
-        if (key === 'with') for (const id of val.split('|')) ctx.needItem(r, path, id);
+        if (key === 'with') for (const id of val.split('|')) ctx.needWith(r, path, id);
         continue;
       }
       for (const x of val.split('|')) if (!rule.values.includes(x)) r.add(path, `«${key}:${x}» — нет такого значения`);
@@ -563,6 +563,13 @@ function tags(r, path, t) {
  * long — после продолжительного отдыха (не в записи уровней); never — нельзя. */
 export const SWAPS = ['level', 'learn', 'asi', 'asi-tce', 'long', 'never'];
 
+/**
+ * Умение-атака без своего hit (Психический клинок, когти Пути зверя, Звёздная стрела) — строка атаки листа: props — свойства
+ * оружия, rng — дистанция [норм, макс] (метательное, дальнобойное), follows — только после атаки этим умением в тот же ход
+ * (второй психический клинок), moreAtk — ещё атак этим же в том же действии «Атака» раз в ход (когти), magic — магическое.
+ */
+const ATK_ROW_FIELDS = ['props', 'rng', 'follows', 'moreAtk', 'magic'];
+
 const DO_FIELDS = ['range', 'area', 'tgt', 'atk', 'hit', 'reach', 'save', 'dmg', 'heal', 'thp', 'roll', 'cond', 'eff', 'summon', 'form', 'rep', 'spell', 'slot', 'alter', 'hook', 'cure'];
 
 /** Общая часть «что происходит». @param {Report} r @param {string} path @param {any} o @param {Ctx} ctx */
@@ -685,9 +692,9 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'check', 'crit', 'healMin', 'table', ...DO_FIELDS];
-/** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением). */
-export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon'];
+const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+/** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
+export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 
 /** @param {Report} r @param {string} path @param {any} a @param {Ctx} ctx */
 function act(r, path, a, ctx) {
@@ -706,9 +713,27 @@ function act(r, path, a, ctx) {
     if (a.check.dc !== undefined && !(isInt(a.check.dc) && a.check.dc > 0)) r.add(path + '.check.dc', 'Сл: целое больше 0');
     if (a.check.dc !== undefined && a.check.vs !== undefined) r.add(path + '.check', 'либо Сл, либо проверка цели');
   }
-  if (a.grant !== undefined && shape(r, path + '.grant', a.grant, ['n', 'only'], [])) {
-    if (!(isInt(a.grant.n) && a.grant.n > 0)) r.add(path + '.grant.n', 'сколько атак: целое больше 0');
+  // grant.n 'n' — сколько атак, решает игрок (Залп: по атаке на каждую цель); adv — оплаченная атака с преимуществом
+  // (Удар по метке); dmg — к урону оплаченной атаки, если попала (Ответный удар: кость превосходства), на крите вдвое
+  if (a.grant !== undefined && shape(r, path + '.grant', a.grant, ['n', 'only'], ['adv', 'dmg'])) {
+    if (!((isInt(a.grant.n) && a.grant.n > 0) || a.grant.n === 'n')) r.add(path + '.grant.n', 'сколько атак: целое больше 0 или n (решает игрок)');
     oneOf(r, path + '.grant.only', a.grant.only, GRANT_ONLY, 'какими атаками');
+    if (a.grant.adv !== undefined && a.grant.adv !== true) r.add(path + '.grant.adv', 'только true');
+    if (a.grant.dmg !== undefined) doPart(r, path + '.grant', { dmg: a.grant.dmg }, ctx);
+  }
+  // then — в ту же цену одна атака умением-атакой (вход в Звёздный облик Лучника и первый выстрел — одно бонусное действие)
+  if (a.then !== undefined) {
+    if (!(typeof a.then === 'string' && ID.test(a.then))) r.add(path + '.then', 'id умения-атаки');
+    else ctx.later(() => { const t = ctx.rules.acts.get(a.then)?.a; if (!t?.atk) r.add(path + '.then', `умения-атаки «${a.then}» нет`); });
+  }
+  if (ATK_ROW_FIELDS.some((k) => a[k] !== undefined)) {
+    if (!a.atk) r.add(path, 'props, rng, follows, moreAtk, magic — только у умения-атаки (atk)');
+    for (const p of a.props || []) oneOf(r, path + '.props', p, D.WEAPON_PROPS, 'свойство оружия');
+    if (a.props !== undefined && !Array.isArray(a.props)) r.add(path + '.props', 'список свойств');
+    if (a.rng !== undefined && !(Array.isArray(a.rng) && a.rng.length === 2 && isInt(a.rng[0]) && isInt(a.rng[1]) && a.rng[0] > 0 && a.rng[0] <= a.rng[1])) r.add(path + '.rng', '[нормальная, максимальная]');
+    if (a.follows !== undefined && !(typeof a.follows === 'string' && ID.test(a.follows))) r.add(path + '.follows', 'id умения-атаки');
+    if (a.moreAtk !== undefined && !(isInt(a.moreAtk) && a.moreAtk > 0)) r.add(path + '.moreAtk', 'целое больше 0');
+    if (a.magic !== undefined && a.magic !== true) r.add(path + '.magic', 'только true');
   }
   // характеристика заклинания, наложенного умением без своего заклинательства (монах: ци, Мудрость)
   if (a.ab !== undefined && !a.spell) r.add(path + '.ab', 'ab у действия — только вместе со spell');
@@ -1082,6 +1107,15 @@ class Ctx {
       const it = this.rules.items.get(id);
       if (!it) r.add(path, `вещи «${id}» нет`);
       else if (cat && it.cat !== cat) r.add(path, `«${id}» — не ${cat}, а ${it.cat}`);
+    });
+  }
+  /** Чем бьют (with:): вещь или умение-атака (укус Пути зверя). @param {Report} r @param {string} path @param {string} id */
+  needWith(r, path, id) {
+    this.later(() => {
+      if (this.rules.items.get(id)) return;
+      const a = this.rules.acts.get(id)?.a;
+      if (!a) r.add(path, `вещи «${id}» нет`);
+      else if (!a.atk) r.add(path, `«${id}» — умение без атаки, им не бьют`);
     });
   }
   /** @param {Report} r @param {string} path @param {string} id */

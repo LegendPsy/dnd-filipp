@@ -219,7 +219,11 @@ export const dhampir = {
         { id: 'spider-climb', n: 'Паучье лазание', en: 'Spider Climb', note: 'с 3 уровня можно двигаться по вертикальным поверхностям и потолкам, оставляя руки свободными' },
         {
             id: 'vampiric-bite', n: 'Укус вампира', en: 'Vampiric Bite',
-            acts: [{ id: 'vampiric-bite', cost: 'free', use: { n: 'pb', on: 'long' }, atk: 'melee-weapon', hit: 'pb + mod.con', dmg: [{ d: '1d4 + mod.con', t: 'pierce' }], note: 'укус клыками — простое рукопашное оружие 1к4 колющего, вместо Силы Телосложение, преимущество при хитах не больше половины; при попадании по существу не конструкту и не нежити: восстановить хиты, равные урону, или получить бонус к следующей проверке или атаке, равный урону' }],
+            mods: [{ k: 'adv.attack', if: 'hp:half & with:vampiric-bite' }],
+            acts: [
+                { id: 'vampiric-bite', cost: 'action', atk: 'melee-weapon', hit: 'pb + mod.con', dmg: [{ d: '1d4 + mod.con', t: 'pierce' }], note: 'укус клыками — простое рукопашное оружие, одна из атак действия Атака; преимущество при хитах не больше половины' },
+                { id: 'vampiric-bite-drain', n: 'Укус вампира: подпитка', cost: 'free', when: 'my-hit', if: 'with:vampiric-bite', use: { n: 'pb', on: 'long' }, note: 'цель не конструкт и не нежить: восстановите хиты, равные урону укуса, или получите бонус к следующей проверке или атаке, равный урону' },
+            ],
         },
     ],
     choose: [sizeChoice('dhampir-size'), anyLang('dhampir-language')],
