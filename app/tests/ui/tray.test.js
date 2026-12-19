@@ -358,3 +358,35 @@ test('лоток: кубик, унесённый к строке итога, л�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('лоток: под ним «Откуда число» — кубики, каждая прибавка с именем, сложение = итогу; история бросков то же', async () => {
+  // Алексей 2026-12-19: «выпало 9, а 3 не в счёт — почему? Плюс 17 — а откуда эти 17?»
+  const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk');
+  await waitReady(page);
+  await rollAthletics(page);
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.dice.every((/** @type {any} */ d) => d.state === 'hand'), null, { timeout: 8000 });
+  await page.locator('.tray-cv').click();
+  await page.locator('.tray-sum.is-shown').waitFor({ timeout: 15000 });
+  await page.waitForFunction(() => !(/** @type {any} */ (window).APP_TRAY.busy), null, { timeout: 8000 });
+  const why = await page.locator('.tray-zone .tray-why').innerText();
+  const total = (await page.locator('.tray-sum-v').first().innerText()).trim();
+  assert.match(why, /^Откуда \d+/);
+  assert.match(why, /к20: выпало \d+/);
+  assert.match(why, /модификатор Силы/, why);
+  assert.match(why.replace(/\u00a0/g, ' '), new RegExp(`Итого: .+ = ${total}$`, 'm'), why);
+  // строки видны целиком: зона их не обрезает по ширине
+  const wide = await page.evaluate(() => [...document.querySelectorAll('.tray-why-l')].every((e) => e.scrollWidth <= e.clientWidth + 1));
+  assert.ok(wide, 'строки переносятся, а не уходят за край');
+  await page.screenshot({ path: join(OUT_DIR, 'tray-why.png') });
+  // история бросков: то же объяснение у броска
+  await page.locator('.tray-hist').click();
+  await page.locator('.hist-r').first().waitFor();
+  const hist = await page.locator('.hist-r').first().innerText();
+  assert.match(hist, /модификатор Силы/, hist);
+  assert.match(hist.replace(/\u00a0/g, ' '), /Итого: .+ = \d+/, hist);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

@@ -102,7 +102,9 @@ test('история бросков: бросок навыка попадает 
   await page.locator('.hist-r').first().waitFor();
   const first = await page.locator('.hist-r').first().innerText();
   assert.match(first, /Проверка: Скрытность/);
-  assert.match(first, /к20: \d+/);
+  // откуда итог, как под лотком (2026-12-19): что выпало и сложение
+  assert.match(first, /к20: выпало \d+/);
+  assert.match(first.replace(/\u00a0/g, ' '), /Итого: .+ = \d+/);
   assert.match(first, /\d{1,2}:\d\d/, 'время броска');
   await page.screenshot({ path: join(OUT_DIR, 'foundry-history.png') });
   assert.deepEqual(errors, []);
