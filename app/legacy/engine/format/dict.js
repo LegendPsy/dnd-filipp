@@ -555,6 +555,7 @@ export const COMMANDS = {
     'hp.heal': { n: 'меня вылечили', f: { n: 'int' } },
     'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
     'death.stable': { n: 'стабилизировали (Медицина, «Уход за умирающим»)', f: {} },
+    'death.revive': { n: 'меня воскресил мастер', f: { n: 'int?' } },
     'conc.drop': { n: 'прекратить концентрацию', f: {} },
     'act.end': { n: 'закончить действующий эффект', f: { id: 'id' } },
     'cond.on': { n: 'состояние наложено', f: { id: 'cond', src: 'str?', dur: 'str?', by: 'str?', far: 'bool?', n: 'int?' } },

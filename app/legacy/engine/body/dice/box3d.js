@@ -8,8 +8,8 @@ const FPS = 1 / (DT * REC);
 const HAND_Z = 44;
 const PRE = 0.09;
 const GRAV = 5200;
-const TOSS_R = 1.9;
-const TOSS_MIN = 70;
+const TOSS_R = 0.75;
+const TOSS_MIN = 28;
 const AIR_ROOM = 0.6;
 const DUST_J = 380;
 const DUST_MAX = 96;
@@ -738,7 +738,7 @@ export function createTray3d(canvas, opts = {}) {
             const k = clamp(sp / 900, 0.75, 1.35);
             a = Math.atan2(vy, vx);
             path = travel * k * 0.85;
-            lift = clamp(r * (0.6 + 0.9 * (k - 0.75) / 0.6), 22, r * 1.6);
+            lift = clamp(r * (0.24 + 0.36 * (k - 0.75) / 0.6), 9, r * 0.64);
         }
         {
             const ix = (A.x1 - A.x0) * 0.24;
@@ -783,6 +783,7 @@ export function createTray3d(canvas, opts = {}) {
             vary: (i) => (group[i].init = mk(group[i], ks[i])),
             budget: 10, maxTrials: group.length <= 2 ? 8 : 2,
         });
+        planner.work(12);
         const fl = start(group, planner, true, true);
         fl.done.then(h.resolve);
         const f = flights[flights.length - 1];
@@ -918,7 +919,7 @@ export function createTray3d(canvas, opts = {}) {
         }
         else {
             const a = Math.atan2(vy, vx);
-            const lift = clamp(d.r * (0.5 + sp / 1400), 22, d.r * 1.6);
+            const lift = clamp(d.r * (0.2 + sp / 3500), 9, d.r * 0.64);
             const L = launchFor([d], a, sp / 2.9 + sp * 0.2, lift);
             vz = L.vz;
             if (L.vz <= 60)

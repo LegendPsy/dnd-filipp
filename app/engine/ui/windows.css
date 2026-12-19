@@ -757,7 +757,7 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-pips .pip.is-spent { opacity: .25; }
 .ft-pips-n { font: 600 13px/1 var(--f-num); color: var(--c-ink); margin-left: 3px; }
 .ft-pips small { font: 400 11px/1 var(--f-text); color: var(--c-ink-soft); }
-.ft-new .ft-cls .ft-card.ft-cl { min-height: 40px; padding: 4px 12px; border-radius: 20px; justify-content: center; }
+.ft-new .ft-cls .ft-card.ft-cl { min-height: 40px; padding: 4px 10px; justify-content: center; }
 .ft-cl .ft-card-n { width: 100%; font-size: clamp(13px, 3.7vw, 14.5px); }
 .ft-new .ft-cls .ft-card.ft-cl .ft-card-nm { flex: 1 1 auto; }
 .ft-cl .ft-pips, .ft-cl .rs-cost { margin-left: auto; }
@@ -898,9 +898,38 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 }
 /* «small» без своего размера (браузер даёт ему 0,83 от соседнего текста, выходит ~10 точек) */
 .sheet small, .drawer small { font-size: max(11px, .83em); }
-/* блок характеристики не сжимается ниже своих строк по 44 точки: не влезло на страницу — уходит на следующую (side.js, layout) */
-.side-ab { flex-shrink: 0; }
-.side-grid { grid-auto-rows: minmax(44px, 1fr); }
+/* ── Левая шторка: все броски на первом листе на любом телефоне и кнопки под палец (Алексей 2026-12-19).
+   Три кнопки в ряд вместо двух: 12 рядов вместо 17, шаг ряда ровно 44 точки (кнопка 42 + щель 2, щель закрыта невидимой зоной ::after).
+   Название сверху (длинное переносится по слогам), число прижато вправо-вниз. ── */
+.side-ab { flex-shrink: 0; padding: 0 1px; }
+/* верхняя строка ровно 44 точки: «Инициатива» и переключатель режима */
+.side-top { height: 44px; flex: none; }
+.side-top .side-r.is-init { min-height: 44px; height: 44px; }
+.sheet .side-top .mode { height: 44px; padding: 0 2px; box-sizing: border-box; align-items: stretch; }
+.sheet .side-top .mode .mode-b { position: relative; min-height: 0; height: auto; padding-block: 0; }
+.side-p1 { gap: 3px; padding-top: calc(var(--safe-t) + 6px); padding-bottom: calc(var(--safe-b) + 4px); }
+/* две страницы: шапка «Усилений» выглядывает снизу ровно на свою кнопку (46 точек вместо 52) */
+.side.is-two .side-p1 { height: calc(100% - 46px); padding-bottom: 2px; }
+.side.is-two .side-p1 + .side-p2 > .side-boost, .side.is-two .side-p1 > .side-boost { padding-top: 1px; }
+.side-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(42px, 1fr); gap: 2px 3px; }
+.side-grid > :last-child:nth-child(odd) { grid-column: auto; }
+.side-grid > .side-r.is-wide { grid-column: span 2; }
+.sheet .side-ab .side-grid > .side-r { display: block; position: relative; min-height: 42px; padding: 6px 5px 0; font-size: 12px; line-height: 1.12; } /* без overflow: hidden, иначе обрезается невидимая зона пальца ::after */
+/* зона пальца закрывает щели: 2 точки между рядами и 5 между блоками (у соседних зон перекрытие, нажатие достаётся нижней) */
+.side-grid > .side-r::after { content: ''; position: absolute; inset: -3px -1.5px; }
+.side-grid > .side-r > .side-r-v { float: right; clear: right; margin: 0 0 0 3px; line-height: 15px; }
+/* распорка справа сверху высотой в строку: число встаёт на вторую строку, название сверху идёт во всю ширину */
+.side-grid > .side-r::before { content: ''; float: right; width: 0; height: 13.5px; }
+.side-grid > .side-r > .side-r-n { display: inline; font-size: 12px; line-height: 1.12; hyphens: manual; }
+.side-grid > .side-r > .side-r-n > .prof { display: inline-block; vertical-align: 1px; margin-right: 3px; }
+.side-grid > .side-r.is-check .side-r-t { font-size: 14px; line-height: 1.12; }
+.side-top .side-r.is-init > .side-r-v { order: 2; }
+/* облик зверя: имя зверя в верхней строке вместо «Инициативы» (она в блоке Ловкости), рядом переключатель режима */
+.side-top > .side-form { flex: 0 1 auto; min-width: 0; height: 44px; gap: 6px; }
+.side-top > .side-form .side-pic { width: 32px; height: 32px; }
+.side-top > .side-form .side-title { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-top > .side-form .side-sub { font-size: 11.5px; }
+.side-grid > .side-r.is-init { min-height: 42px; }
 /* блок умений класса: строки по 44 точки стоят вплотную, чтобы «Бой» вмещал столько же рядов плиток, сколько раньше */
 .ft-cls { gap: 2px; }
 /* кости хитов в два ряда (20 уровень) занимают столько ширины, сколько им нужно: остальные плитки ряда уже */
@@ -985,3 +1014,48 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* плашка «Действует» в верхнем ряду «Боя»: без концентрации пустое место под кольца не держим — слову нужна ширина
    («Бессознательный» рвался посреди слова; обход 2026-12-19). Длинное слово переносится по слогу (parts.js soft). */
 .ft-new .ft-top3 .ft-now:not(.is-conc)::before { display: none; }
+
+/* Закрепление удержанием («Предметы»): значок булавки на строке и один раз светлое кольцо на закреплённой вещи */
+.sheet .bg-it-pin { width: 16px; height: 16px; color: var(--c-accent); flex: none; }
+.sheet .bg-it.just-pin, .sheet .bg-hand-t.just-pin { animation: bg-just-pin .7s ease-out 1; }
+@keyframes bg-just-pin { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-accent) 70%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
+@media (prefers-reduced-motion: reduce) { .sheet .bg-it.just-pin, .sheet .bg-hand-t.just-pin { animation: none; } }
+.sheet .bg-it, .sheet .bg-hand-t { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* ── Схема В (Алексей 2026-12-19, одно правило для всех классов): ячейки заклинаний одной полосой над всеми блоками «Боя»,
+   девять мест одной ширины (цифра, под ней камешки 2×2, кругов, которых нет, — серые); в блоке умений каждый запас —
+   заголовком над своими плитками, плитки прямоугольные по 2, нечётная последняя в группе — на всю ширину. ── */
+.sheet button.tk-slots.ft-slotbar { flex: none; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); align-items: start; gap: 0 2px; width: 100%; height: 44px; min-height: 44px; padding: 3px 4px 2px; margin-bottom: -5px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--rs-slot, #5fd8f0) 32%, transparent) !important; background: color-mix(in srgb, var(--rs-slot, #5fd8f0) 5%, transparent) !important; }
+.ft-slotbar .tk-slot { flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.ft-slotbar .tk-slot b { min-width: 0; width: 100%; max-width: 30px; text-align: center; padding: 1px 0; font-size: 11.5px; }
+.ft-slotbar .tk-slot .pips { display: grid; grid-template-columns: repeat(2, 8px); gap: 2px; justify-content: center; min-height: 18px; align-content: start; }
+.ft-slotbar .tk-slot .pip { width: 8px; height: 8px; }
+.ft-slotbar .tk-slot.is-none b { color: color-mix(in srgb, var(--c-ink) 30%, transparent); border-color: color-mix(in srgb, var(--c-ink) 16%, transparent); }
+.ft-cls-h { justify-content: flex-start; }
+.ft-cls-g { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 16px; margin: 0 0 -3px; padding: 0 2px 1px; border-bottom: 1px solid var(--c-line); }
+.ft-cls-gn { flex: 1 1 auto; min-width: 0; font: 500 12px/1.1 var(--f-text); color: var(--c-ink-soft); }
+.ft-cls-g .ft-pips { margin-left: auto; }
+.ft-cls-g .ft-pips .pip { width: 9px; height: 9px; }
+.ft-cls-g + .ft-cls-g { display: none; }
+.ft-cls-grid > .ft-card.is-wide { grid-column: 1 / -1; }
+/* тесный экран (fitFields, is-tight): названия блока нет — шапка только под знак класса; подписи «Свой запас / Без запаса» уходят,
+   заголовок общего запаса остаётся (на нём остаток) */
+.ft-cls.is-tight .ft-cls-h { min-height: 4px; }
+.ft-cls.is-tight .ft-cls-g:not(.is-pool) { display: none; }
+.ft-cls.is-tight .ft-cls-grid > .ft-card:first-child .ft-card-n, .ft-cls.is-tight .ft-cls-grid > .ft-cls-g:first-child { padding-left: 22px; }
+/* схема В: запас внутри плитки стоит справа от названия, а не строкой ниже (иначе плитка в три строки съедала ряд действия);
+   название переносится по словам, не рвётся: не влезло слово — wholeWords уменьшает шрифт */
+.sheet .ft-cls .ft-card.ft-cl .ft-card-n { flex-wrap: nowrap; }
+.sheet .ft-cls .ft-card.ft-cl .ft-card-nm { flex: 1 1 auto; overflow-wrap: normal; }
+.ft-cls.is-tight { padding-top: 2px; padding-bottom: 4px; }
+/* название не влезло рядом с запасом (wholeWords, is-wrap): камешки строкой под названием, название на всю ширину */
+.sheet .ft-cls .ft-card.ft-cl.is-wrap .ft-card-n { flex-wrap: wrap; }
+.sheet .ft-cls .ft-card.ft-cl.is-wrap .ft-card-nm { flex: 0 0 100%; }
+/* тесный экран (fitFields, .ft-fields.is-tight): промежутки между блоками «Боя» меньше — полю действия хватает двух рядов
+   даже с полосой ячеек и на сборке с широким шрифтом */
+.ft-new .ft-fields.is-tight, .ft-new .ft-fields.is-tight .ft-pair { gap: 8px; }
+.sheet .ft-fields.is-tight button.tk-slots.ft-slotbar { margin-bottom: 0; }
+.sheet .ft-fields.is-tight button.tk-slots.ft-slotbar { height: 32px; min-height: 32px; padding-top: 2px; padding-bottom: 2px; position: relative; overflow: visible; }
+.ft-fields.is-tight .ft-slotbar .tk-slot .pips { grid-template-columns: repeat(4, 6px); gap: 2px; min-height: 6px; }
+.ft-fields.is-tight .ft-slotbar .tk-slot .pip { width: 6px; height: 6px; }
+.sheet .ft-fields.is-tight button.ft-slotbar::after { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }

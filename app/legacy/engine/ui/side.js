@@ -12,6 +12,12 @@ import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
 import { resPipsEl } from './res.js';
 import { askNeed, concAsk, rollAt } from './tabs/fight.js';
+const SOFT = {
+    Проницательность: 'Проница\u00ADтельность', Внимательность: 'Внима\u00ADтельность', Телосложение: 'Тело\u00ADсложение',
+    Запугивание: 'Запуги\u00ADвание', Выступление: 'Высту\u00ADпление', Акробатика: 'Акроба\u00ADтика', Спасбросок: 'Спас\u00ADбросок',
+    Скрытность: 'Скрыт\u00ADность', Интеллект: 'Интел\u00ADлект', Харизма: 'Хариз\u00ADма', животными: 'живот\u00ADными',
+};
+const soft = (s) => s.split(' ').map((w) => (SOFT)[w] || w).join(' ');
 const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
 const WHEN_TEXT = ({
     'fail-check': 'после проваленной проверки', 'fail-save': 'после проваленного спасброска', 'check-or-save': 'к проверке или спасброску',
@@ -228,12 +234,14 @@ export function mountSide(app, ctx) {
         layout(); });
     body.addEventListener('scroll', () => body.classList.toggle('is-p2', body.scrollTop > 40), { passive: true });
     const fit = () => {
-        for (const b of (body.querySelectorAll('.side-r'))) {
+        for (const b of (body.querySelectorAll('.side-r:not(.is-init)'))) {
             const t = (b.querySelector('.side-r-t'));
-            const v = (b.querySelector('.side-r-v'));
             t.style.fontSize = '';
             b.classList.remove('is-wide');
-            const over = () => t.getBoundingClientRect().right > v.getBoundingClientRect().left - 3;
+            const over = () => {
+                const r = b.getBoundingClientRect(), n = t.getBoundingClientRect();
+                return n.right > r.right - 2 || n.bottom > r.bottom - 1;
+            };
             let px = parseFloat(getComputedStyle(t).fontSize);
             while (over() && px > 11) {
                 px -= 0.5;
@@ -250,6 +258,9 @@ export function mountSide(app, ctx) {
         panel.classList.remove('is-two');
         body.classList.remove('is-p2');
         body.scrollTop = 0;
+        if (p1 && p2)
+            for (const ab of [...p2.querySelectorAll(':scope > .side-ab')])
+                p1.append(ab);
         if (boost && p1)
             p1.append(boost);
         fit();
@@ -277,13 +288,13 @@ export function mountSide(app, ctx) {
         const p1 = el('div', 'side-page side-p1');
         const p2 = el('div', 'side-page side-p2');
         body.append(p1, p2);
+        let formHead = null;
         if (f) {
-            const fh = el('div', 'side-form');
+            const fh = formHead = el('div', 'side-form');
             fh.append(el('i', `side-pic bst-${(_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id}`));
             const t = el('div', 'side-t');
-            t.append(el('b', 'side-title', f.n), el('span', 'side-sub', 'броски зверя; за себя — выйти из облика в окне «Бой»'));
+            t.append(el('b', 'side-title', f.n), el('span', 'side-sub', 'броски зверя'));
             fh.append(t);
-            p1.append(fh);
         }
         const roll = (name, cmd, b) => {
             var _a, _b;
@@ -332,7 +343,7 @@ export function mountSide(app, ctx) {
             const nm = el('span', 'side-r-n');
             if (prof !== undefined)
                 nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
-            nm.append(el('span', 'side-r-t', label));
+            nm.append(el('span', 'side-r-t', soft(label)));
             const val = el('b', 'side-r-v', signed(v));
             const m = autoMark(cmd);
             if (m) {
@@ -340,7 +351,7 @@ export function mountSide(app, ctx) {
                 if (m.why)
                     b.title = m.why;
             }
-            b.append(nm, val);
+            b.append(val, nm);
             return b;
         };
         const autoMark = (cmd) => {
@@ -386,7 +397,7 @@ export function mountSide(app, ctx) {
                 box.append(infoRow('Бросить инициативу', '', initB, undefined, true));
             },
         })));
-        top.append(initW, modeRow(ctx, () => { draw(); layout(); }, { compact: true }));
+        top.append(formHead || initW, modeRow(ctx, () => { draw(); layout(); }, { compact: true }));
         p1.append(top);
         for (const ab of ABILITIES) {
             const box = el('section', 'side-ab');
@@ -410,9 +421,11 @@ export function mountSide(app, ctx) {
                 b.setAttribute('aria-label', `${x.n} (${ABILITY_OF[ab]}) ${signed(k.v)}`);
                 grid.append(b);
             }
-            const rows = Math.ceil(grid.children.length / 2);
+            if (f && ab === 'dex')
+                grid.append(initB);
+            const rows = Math.ceil(grid.children.length / 3);
             box.style.flexGrow = String(rows);
-            box.style.maxHeight = rows * 50 + 'px';
+            box.style.maxHeight = rows * 56 + 'px';
             box.append(grid);
             const tx = abilityTexts[ab];
             box.append(infoBtn(`Что значит ${name}`, () => info.show({
@@ -424,6 +437,8 @@ export function mountSide(app, ctx) {
                         const id = (b.dataset.skill);
                         sb.append(infoRow(SKILLS[id].n, skillTexts[id], b, n.skills[id].prof));
                     }
+                    if (f && ab === 'dex')
+                        sb.append(infoRow('Инициатива', ruleTips.init.s, initB));
                     sb.append(el('p', 'si-foot', ROLLS_FOOT));
                 },
             })));
@@ -520,10 +535,8 @@ export function mountSide(app, ctx) {
                         b.textContent = o.go;
                         row.append(b);
                     }
-                    const no = btn('si-no', () => info.hide());
-                    no.textContent = 'Закрыть';
-                    row.append(no);
-                    sb.append(row);
+                    if (row.childElementCount)
+                        sb.append(row);
                 },
             });
             const armedIds = new Map(armedRolls(ctx).map((x) => [x.id, x]));

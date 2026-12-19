@@ -146,6 +146,20 @@ test('мгновенная смерть: лишний урон не меньше
   assert.equal(r.out.dead, 'massive');
 });
 
+test('«Меня воскресил мастер»: смерть снята, спасброски сброшены, хитов 1 или сколько сказал мастер', () => {
+  const dead = run(H().A, [{ t: 'hp.damage', n: 25 }]).hero;
+  const one = run(dead, [{ t: 'death.revive' }]);
+  assert.equal(one.hero.state.hp.cur, 1);
+  assert.deepEqual(one.hero.state.death, { ok: 0, fail: 0 });
+  assert.ok(!one.sheet.cond.includes('unconscious'));
+  const nine = run(dead, [{ t: 'death.revive', n: 9 }]);
+  assert.equal(nine.hero.state.hp.cur, 9);
+  assert.equal(run(dead, [{ t: 'death.revive', n: 99 }]).hero.state.hp.cur, 14, 'не выше максимума');
+  refused(dead, { t: 'death.revive', n: 0 });
+  refused(H().A, { t: 'death.revive' }); // живого воскрешать не нужно
+  run(one.hero, [{ t: 'hp.damage', n: 1 }]); // и снова можно ранить
+});
+
 test('лечение с 0: очнулся, спасброски сброшены; выше максимума нельзя', () => {
   const down = run(H().A, [{ t: 'hp.damage', n: 11 }, { t: 'roll.death' }], [5]).hero;
   const r = run(down, [{ t: 'hp.heal', n: 5 }]);

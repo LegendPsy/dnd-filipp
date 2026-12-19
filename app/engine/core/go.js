@@ -61,7 +61,7 @@ export function goFor(code, cmd, st = {}) {
   if (t.startsWith('foe.')) return 'foe';
   if (t.startsWith('ally.')) return 'party';
   if (t.startsWith('summon.')) return 'summon';
-  if (t.startsWith('hp.') || t === 'death.stable') return t === 'hp.damage' ? 'hp.damage' : 'hp.heal';
+  if (t.startsWith('hp.') || t === 'death.stable' || t === 'death.revive') return t === 'hp.damage' ? 'hp.damage' : 'hp.heal';
   if (t.startsWith('cond.') || t === 'stand' || t === 'exh.set') return 'cond';
   if (t === 'conc.drop' || t === 'act.end' || t === 'eff.add' || t === 'eff.spend') return 'onme';
   if (t.startsWith('form.')) return t === 'form.leave' ? 'again' : 'form.take';
