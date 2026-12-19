@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { startServer } from '../helpers/server.js';
+import { STAND_PAGES } from '../../tools/stand-pages.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
@@ -50,7 +51,7 @@ test('loader.js написан по-старому (его должен поня
 
 test('страницы ставят экран загрузки первой строкой <body>', () => {
   for (const page of ['index.html', 'stand/index.html']) {
-    const html = readFileSync(join(APP, page), 'utf8');
+    const html = STAND_PAGES[page] ?? readFileSync(join(APP, page), 'utf8');
     assert.match(html, /<script src="[./]*engine\/shell\/loadmap\.js"><\/script>\s*<script src="[./]*engine\/shell\/loader\.js"><\/script>\s*(<!--[^>]*-->\s*)?<script src="[./]*engine\/shell\/start\.js"/, `${page}: карта и экран загрузки до start.js`);
     assert.match(html, /<body>\s*<script>window\.appLoading && appLoading\.mount\(\)<\/script>/, `${page}: экран не первой строкой <body>`);
   }

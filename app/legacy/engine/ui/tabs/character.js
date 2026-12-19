@@ -172,7 +172,7 @@ function quietCard(ctx) {
                 seen.set(JSON.stringify(x), x);
         const srcs = [...seen.values()];
         const what = rest.map((d) => DMG_OF[d]).join(', ');
-        add('Сопр.', `всё, кроме ${what}`, `Сопротивление: всё, кроме ${what}`, `Урон всех видов, кроме ${what}, по вам уменьшается вдвое.`, undefined, srcs).classList.add('is-all');
+        add('Сопротивление', `всё, кроме ${what}`, `Сопротивление: всё, кроме ${what}`, `Урон всех видов, кроме ${what}, по вам уменьшается вдвое.`, undefined, srcs).classList.add('is-all');
     }
     else {
         for (const d of res) {
@@ -198,8 +198,23 @@ function quietCard(ctx) {
     }
     if (s.carry)
         add('Несёте до', `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, 'Грузоподъёмность', `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${(_k = (_j = s.scores) === null || _j === void 0 ? void 0 : _j.str) !== null && _k !== void 0 ? _k : ''} × 15${s.carry !== ((_m = (_l = s.scores) === null || _l === void 0 ? void 0 : _l.str) !== null && _m !== void 0 ? _m : 0) * 15 ? ', с поправкой на размер и умения' : ''}.`);
+    evenRows(list);
     box.append(list);
     return box;
+}
+function evenRows(list) {
+    for (const w of ([...list.children].filter((c) => c.classList.contains('is-all')))) {
+        w.style.gridColumn = '1 / -1';
+        list.append(w);
+    }
+    const short = ([...list.children].filter((c) => !c.classList.contains('is-all')));
+    const rows = Math.ceil(short.length / 3);
+    let i = 0;
+    for (let r = 0; r < rows; r++) {
+        const k = Math.floor(short.length / rows) + (r < short.length % rows ? 1 : 0);
+        for (let j = 0; j < k; j++)
+            short[i++].style.gridColumn = `span ${6 / k}`;
+    }
 }
 const tail = (pas, v) => (pas - 10 - v ? `, прочее ${signed(pas - 10 - v)}` : '');
 const SPEED_N = ({ fly: 'Полёт', swim: 'Плавание', climb: 'Лазание', burrow: 'Копание' });

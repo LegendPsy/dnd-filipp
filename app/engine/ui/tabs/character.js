@@ -205,7 +205,7 @@ function quietCard(ctx) {
     for (const d of res) for (const x of s.defense.src?.['res.' + d] || []) seen.set(JSON.stringify(x), x);
     const srcs = [...seen.values()];
     const what = rest.map((d) => DMG_OF[d]).join(', ');
-    add('Сопр.', `всё, кроме ${what}`, `Сопротивление: всё, кроме ${what}`,
+    add('Сопротивление', `всё, кроме ${what}`, `Сопротивление: всё, кроме ${what}`,
       `Урон всех видов, кроме ${what}, по вам уменьшается вдвое.`, undefined, srcs).classList.add('is-all');
   } else {
     for (const d of res) {
@@ -231,8 +231,29 @@ function quietCard(ctx) {
   }
   if (s.carry) add('Несёте до', `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, 'Грузоподъёмность',
     `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${s.scores?.str ?? ''} × 15${s.carry !== (s.scores?.str ?? 0) * 15 ? ', с поправкой на размер и умения' : ''}.`);
+  evenRows(list);
   box.append(list);
   return box;
+}
+
+/**
+ * Ровные ряды «Без броска» (Алексей 2026-12-19: блок «несимметричный, глазу сложно»): ячейки по 3 в ряд, ряды поровну
+ * (4 → 2+2, 5 → 3+2, 7 → 3+2+2), каждая ячейка тянется на всю долю ряда — пустых дыр и одиноких ячеек сбоку нет.
+ * Длинная плашка («всё, кроме …») всегда последней, на всю ширину. Сетка из 6 колонок: 3 в ряд = по 2, 2 = по 3, 1 = 6.
+ * @param {HTMLElement} list
+ */
+function evenRows(list) {
+  for (const w of /** @type {HTMLElement[]} */ ([...list.children].filter((c) => c.classList.contains('is-all')))) {
+    w.style.gridColumn = '1 / -1';
+    list.append(w);
+  }
+  const short = /** @type {HTMLElement[]} */ ([...list.children].filter((c) => !c.classList.contains('is-all')));
+  const rows = Math.ceil(short.length / 3);
+  let i = 0;
+  for (let r = 0; r < rows; r++) {
+    const k = Math.floor(short.length / rows) + (r < short.length % rows ? 1 : 0);
+    for (let j = 0; j < k; j++) short[i++].style.gridColumn = `span ${6 / k}`;
+  }
 }
 
 /** Прибавка к пассивному числу сверх 10 + навык (например, наблюдательность). @param {number} pas @param {number} v */

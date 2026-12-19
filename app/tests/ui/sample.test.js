@@ -13,6 +13,7 @@ import { checkHero } from '../../engine/format/hero.js';
 import { derive } from '../../engine/core/derive.js';
 import { WIZ20 } from '../../samples/wiz20.js';
 import { TEMBEL } from '../../samples/tembel.js';
+import { SORC5 } from '../../samples/sorc5.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -48,6 +49,15 @@ test('Тембель: варвар 3 уровня, проверка правил
   assert.equal(s.ac, 14);
   assert.equal(s.scores.str, 17);
   assert.ok(s.attacks.some((a) => a.with === 'greataxe' && a.eq === 'both'));
+});
+
+test('тестовый чародей: 5 уровень, проверка правил чистая, хиты полные, дикая магия', () => {
+  const rules = makeRules(rules2014());
+  assert.deepEqual(checkHero(SORC5, rules), []);
+  assert.equal(SORC5.build.lv.length, 5);
+  assert.equal(SORC5.build.lv[0].sub, 'wild-magic');
+  const s = derive(SORC5, rules);
+  assert.equal(s.hp.cur, s.hp.max);
 });
 
 /** Жест пальцем по листу. @param {import('playwright').Page} page */
