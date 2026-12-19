@@ -252,6 +252,9 @@ function spendHd(c, n) {
 
 // ——— особые механики (hook) ———
 
+/** Умение (hook regain-one) → запас, одну потраченную единицу которого оно возвращает. @type {Record<string, string>} */
+const REGAIN_ONE = { 'psi-replenish': 'psionic-energy', 'psionic-recover': 'soulknife-energy' };
+
 /**
  * Особые механики, которые ядро уже умеет. Остальные (волна дикой магии, приёмы, архидруид…) добавят треды их классов:
  * до тех пор умение с таким hook честно отказывает, а не тратит ресурс впустую.
@@ -434,6 +437,20 @@ export const HOOK_RUN = {
     },
   },
   // Всплеск действий: ещё одно действие в этот ход, не больше раза за ход
+  // вернуть одну потраченную единицу своего запаса (Псионическая сила пси-воина и клинка души, TCE): какой запас — REGAIN_ONE
+  'regain-one': {
+    check(c, a) {
+      const res = REGAIN_ONE[a.id];
+      if (!(c.st.res?.[res] > 0)) c.no('full', 'Все кости на месте: возвращать нечего');
+    },
+    run(c, a) {
+      const res = REGAIN_ONE[a.id];
+      c.st.res[res] -= 1;
+      if (!c.st.res[res]) delete c.st.res[res];
+      c.emit('res.gain', { res, n: 1 });
+      c.dirty();
+    },
+  },
   'action-surge': {
     check(c) {
       const t = c.st.turn;
