@@ -1,3 +1,3 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 /** Версия приложения: отпечаток всех его файлов. */
-export const VERSION = 'c0e6386e4f95';
+export const VERSION = '27e64ab938a1';

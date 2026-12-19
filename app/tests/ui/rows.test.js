@@ -35,11 +35,11 @@ const SCENES = [
     await page.click('.bg-it >> text=Мешочек с компонентами');
     await page.locator('.bg-price').waitFor();
   }],
-  ['одна закреплённая плитка и «+»', 'tab=char', async (page) => {
-    await page.locator('.pin-add').click();
+  ['одна закреплённая плитка и «+»', 'tab=fight', async (page) => {
+    await page.locator('.pin-add, .ft-pin-add').first().click();
     await page.locator('.pins-pick .ft-chip').first().click();
     await page.click('.drawer-close');
-    await page.locator('.ch-pins .pin:not(.pin-add)').first().waitFor();
+    await page.locator('.ft-pins .pin:not(.pin-add)').first().waitFor();
   }],
   ['правая шторка', 'tab=fight', async (page, w) => {
     await swipe(page, w - 40, w - 260);

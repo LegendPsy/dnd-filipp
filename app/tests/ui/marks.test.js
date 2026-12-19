@@ -128,7 +128,7 @@ test('разметка: кнопки видов урона в «Ранили» �
   await page.screenshot({ path: join(OUT_DIR, 'marks-hurt-chips.png') });
   await page.goto(server.appUrl + 'stand/sheet/?tab=char');
   assert.equal(await waitReady(page), '1');
-  assert.equal(await page.locator('.ch-q-v.mk-tag[data-dmg="fire"] svg.mk-g').count(), 1, 'сопротивление огню: знак огня');
+  assert.equal(await page.locator('.ch-qdef .ch-qt.mk-tag[data-dmg="fire"] svg.mk-g').count(), 1, 'сопротивление огню: знак огня');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
