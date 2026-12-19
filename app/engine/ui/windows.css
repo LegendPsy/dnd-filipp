@@ -358,7 +358,7 @@
 .bg-look-ic { flex: none; width: 17px; height: 17px; }
 .bg-q { flex: 1; min-width: 0; width: 100%; border: 0; background: none; color: var(--c-ink); font: 400 16px/1.2 var(--f-text); padding: 6px 2px; outline: none; }
 .bg-look:focus-within { border-color: var(--c-accent); }
-.sheet .bg-shelf { appearance: none; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 34px; padding: 4px 8px; border: var(--frame); border-radius: 999px; background: var(--mode-bg, transparent); color: var(--c-ink-soft); font: 500 13.5px/1.1 var(--f-text); white-space: nowrap; }
+.sheet .bg-shelf { appearance: none; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 4px 8px; border: var(--frame); border-radius: 999px; background: var(--mode-bg, transparent); color: var(--c-ink-soft); font: 500 13.5px/1.1 var(--f-text); white-space: nowrap; }
 .bg-shelf-q { font: 600 12.5px/1 var(--f-num); color: var(--c-ink-soft); }
 .bg-shelves:not(.has-q) .bg-shelf.is-on { background: var(--mode-on-bg); color: var(--mode-on-ink, var(--c-accent)); box-shadow: var(--mode-on-shadow); border-color: transparent; }
 .bg-shelves:not(.has-q) .bg-shelf.is-on .bg-shelf-q { color: inherit; }
@@ -820,3 +820,12 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .sheet .ft-cls-res .tk-slots { flex-wrap: nowrap; gap: 4px 8px; min-width: 0; flex-shrink: 1; }
 /* короткий экран (айфон SE) и широкий шрифт на сборке GitHub: имя в две строки — плитке нужен запас по высоте, иначе действие не влезает во второй ряд */
 @media (max-height: 700px) { .fight .ft-card { padding-block: 1px; gap: 0; } }
+/* «Предметы» на коротком экране: монеты и груз рядом, одной строкой в 44 точки (две полосы по 44 съедали место у вещей); поиск и полки тоже от 44 (шаг 5 доделки) */
+.sheet .bg-purse-card { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.sheet .bg-purse-card .bg-money { border-radius: 10px 0 0 10px; }
+.sheet .bg-purse-card .bg-load { border-radius: 0 10px 10px 0; }
+.sheet .bg-look { min-height: 44px; }
+.sheet .bg-purse-card .bg-load { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 3px 8px 4px; justify-content: stretch; }
+.sheet .bg-purse-card .bg-load .bg-sum-v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; min-width: 0; }
+.sheet .bg-purse-card .bg-load .bg-sum-v small { display: none; }
+.sheet .bg-look .bg-q { align-self: stretch; min-height: 44px; }

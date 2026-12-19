@@ -26,6 +26,7 @@ const swipe = (page, x0, x1, y0 = 400) => page.evaluate(([x0, x1, y0]) => {
 const SCENES = [
   ...['char', 'talk', 'fight', 'bag', 'gear', 'party'].map((t) => /** @type {[string, string]} */ ([`вкладка ${t}`, `tab=${t}`])),
   ...['char', 'fight', 'bag', 'gear'].map((t) => /** @type {[string, string]} */ ([`друидка, вкладка ${t}`, `hero=druid&tab=${t}`])),
+  ['большая сумка', 'hero=hoard&tab=bag'],
   ['правая шторка', 'tab=fight', async (page, w) => {
     await swipe(page, w - 40, w - 260);
     await page.locator('.mg-layer.is-open').waitFor();
