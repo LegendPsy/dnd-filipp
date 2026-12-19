@@ -12,6 +12,7 @@ import { dice } from './bag.js';
 import { dmgMark, condMark } from '../marks.js';
 import { beingTop } from './top.js';
 import { fightCoins, fitBlocks, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt, } from './fight.js';
+import { actsOf } from '../drawer.js';
 const TURN_WORDS = {
     'after-me': 'ходит сразу после вас',
     'own-init': 'ходит в свою очередь инициативы',
@@ -835,7 +836,7 @@ function callSpellSheet(ctx, x) {
             if (rec.conc)
                 box.append(el('p', 'drawer-foot', ((_b = (_a = rec.summon) === null || _a === void 0 ? void 0 : _a.loose) === null || _b === void 0 ? void 0 : _b.stay) ? 'Пока держится концентрация, призванные рядом. Прервётся раньше срока — вышедший из-под контроля останется ещё на время.' : 'Пока держится концентрация, призванные рядом. Прервётся концентрация — они уйдут.'));
             const flow = el('div', 'ft-flow');
-            box.append(flow);
+            actsOf(box).append(flow);
             const got = (_d = (_c = ctx.hero.state) === null || _c === void 0 ? void 0 : _c.sumRoll) === null || _d === void 0 ? void 0 : _d[rec.id];
             if (got) {
                 const out = el('div', 'ft-note');
@@ -881,7 +882,7 @@ function callActSheet(ctx, a) {
             };
             const go = btn('go', () => send({ t: 'use', act: a.id }));
             go.textContent = 'Призвать';
-            box.append(go, out);
+            actsOf(box).append(go, out);
         },
     });
 }

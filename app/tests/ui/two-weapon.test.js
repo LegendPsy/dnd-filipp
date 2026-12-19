@@ -73,7 +73,7 @@ test('два кинжала: стопка делится на две руки, �
   assert.equal(await off.evaluate((e) => getComputedStyle(e).borderTopColor), 'rgb(233, 161, 92)', 'рамка бонусного — оранжевая');
   assert.match(String(await off.getAttribute('class')), /is-spent/);
   await off.tap();
-  assert.match(await page.textContent('.drawer-body') || '', /после атаки основной рукой/);
+  assert.match(await page.textContent('.drawer') || '', /после атаки основной рукой/);
   // «Атаковать основной рукой» открывает основной кинжал
   await page.tap('.drawer .ft-chip-go:has-text("Атаковать основной рукой")');
   await page.tap('.drawer .go:has-text("Бросить атаку")');

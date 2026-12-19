@@ -326,7 +326,7 @@ export class Ctx {
         else {
             this.no('long', `Это занимает ${timeText(time)}: в бою не успеть. Закончите бой, потом используйте`, { go: 'fight.end' });
         }
-        if (o.spell && t.me) {
+        if (o.spell && t.me && this.rules.play.spellsPerTurn === 'bonus-cantrip') {
             const was = u.spells || [];
             const cantripAction = o.spell.time === 'action' && o.spell.lvl === 0;
             if (o.spell.time === 'bonus' && was.some((p) => !(p.time === 'action' && p.lvl === 0))) {

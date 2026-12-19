@@ -11,6 +11,10 @@ import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } fr
 export const abMod = (score) => Math.floor((score - 10) / 2);
 export const PACT_RES = 'pact-slots';
 export const tierOf = (lvl) => D.CANTRIP_TIERS.filter((t) => lvl >= t).length;
+export function inspReroll(h, rules) {
+    var _a, _b;
+    return !!((_b = (_a = h.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) || rules.play.insp === 'reroll';
+}
 export const hdAvg = (hd) => hd / 2 + 1;
 const WEAPON_LOCAL = /^(atk|dmg|crit|weapon)\./;
 const PLUS_DICE_K = /^(atk|save|check|skill|init)(\.|$)/;
@@ -873,24 +877,26 @@ export function derive(hero, rulesIn, opt = {}) {
     const martialDie = heldWeapons.every(monkWeapon) ? most('martial.die') : undefined;
     const attacks = [];
     const withExtra = (list) => (list.length ? { extra: list } : {});
+    const off = rules.play.offhand;
     const twfHeavy = flag('twf.heavy');
-    const twfFits = (x) => {
+    const twfFits = (x, main = false) => {
         const pr = x.weapon.props || [];
-        return x.weapon.range === 'melee' && !pr.includes('two-handed') && (pr.includes('light') || twfHeavy);
+        const needLight = main ? off.mainLight : off.light;
+        return (!off.melee || x.weapon.range === 'melee') && !pr.includes('two-handed') && (!needLight || pr.includes('light') || twfHeavy);
     };
     const eqOf = (x) => { var _a; return (_a = x.it.eq) !== null && _a !== void 0 ? _a : (x.it.away && x.it.away !== 'bag' ? x.it.away : undefined); };
     const mainHeld = items.filter((x) => x.weapon && (eqOf(x) === 'main' || eqOf(x) === 'both'));
     const twfWhy = (x) => {
         const nm = (y) => { var _a, _b, _c, _d, _e; return (_e = (_d = (_b = (_a = y.rec) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : (_c = y.base) === null || _c === void 0 ? void 0 : _c.n) !== null && _d !== void 0 ? _d : y.it.name) !== null && _e !== void 0 ? _e : 'оружие'; };
-        if (x.weapon.range !== 'melee')
+        if (off.melee && x.weapon.range !== 'melee')
             return 'Второй удар бонусным действием бывает только оружием ближнего боя. Сейчас этим оружием бьют действием «Атака».';
         if (!twfFits(x))
             return `Для второго удара бонусным действием во второй руке нужно лёгкое оружие: кинжал, короткий меч, ручной топор. «${nm(x)}» бьёт действием «Атака». Не лёгкое можно с чертой «Использование двух оружий».`;
-        if (!mainHeld.some(twfFits)) {
+        if (!mainHeld.some((m) => twfFits(m, true))) {
             const m = mainHeld[0];
             if (m.it.eq === 'both')
                 return `«${nm(m)}» держат двумя руками: второго удара нет. Возьмите его одной рукой на «Экипировке».`;
-            return m.weapon.range !== 'melee' ? `Второй удар бонусным действием бывает после атаки рукопашным оружием, а «${nm(m)}» дальнобойное. Сейчас оружием второй руки бьют действием «Атака».`
+            return off.melee && m.weapon.range !== 'melee' ? `Второй удар бонусным действием бывает после атаки рукопашным оружием, а «${nm(m)}» дальнобойное. Сейчас оружием второй руки бьют действием «Атака».`
                 : `Для второго удара бонусным действием и в основной руке нужно лёгкое оружие: кинжал, короткий меч, ручной топор. Не лёгкое можно с чертой «Использование двух оружий». Сейчас оружием второй руки бьют действием «Атака».`;
         }
         return '';
@@ -945,7 +951,7 @@ export function derive(hero, rulesIn, opt = {}) {
             die = { dice: [{ n: die.dice[0].n, d: minDie }], k: die.k };
         if (monkArts && martialDie && die.dice.length === 1 && die.dice[0].n === 1 && die.dice[0].d < martialDie)
             die = { dice: [{ n: 1, d: martialDie }], k: die.k };
-        const offNoMod = hand === 'off' && !flag('dmg.offhand.mod');
+        const offNoMod = hand === 'off' && !off.dmgMod && !flag('dmg.offhand.mod');
         const abDmg = offNoMod ? Math.min(0, abv) : abv;
         let thr;
         if (range === 'melee') {
@@ -985,7 +991,7 @@ export function derive(hero, rulesIn, opt = {}) {
             ...(x.it.away ? { away: x.it.away } : {}),
             ...(xeq !== 'main' && xeq !== 'both' && twfFits(x) ? { twfOff: true } : {}),
             ...(thr ? { throw: thr } : {}),
-            ...(xeq === 'main' && twfFits(x) ? { twfMain: true } : {}),
+            ...(xeq === 'main' && twfFits(x, true) ? { twfMain: true } : {}),
             ...(offWhy ? { twfNo: offWhy } : {}),
             ...(offNoMod ? { offNoMod: true } : {}),
             reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
@@ -1206,6 +1212,7 @@ export function derive(hero, rulesIn, opt = {}) {
         no,
         conc: (_85 = st.conc) !== null && _85 !== void 0 ? _85 : null,
         insp: (_86 = st.insp) !== null && _86 !== void 0 ? _86 : 0,
+        inspReroll: inspReroll(hero, rules),
         death: (_87 = st.death) !== null && _87 !== void 0 ? _87 : { ok: 0, fail: 0 },
         spellcasting,
         book,

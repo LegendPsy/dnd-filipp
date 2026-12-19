@@ -175,6 +175,7 @@ export function makeRules(b) {
         creatures: byId(b.creatures),
         conditions: byId(b.conditions),
         campaigns: byId(b.campaigns),
+        play: b.play,
         choices: choices.map,
         choiceDup: choices.dup,
         features,
@@ -2072,12 +2073,47 @@ function creatureRec(r, x, ctx) {
         actList(r, path + '.legendary.acts', x.legendary.acts, ctx);
     (x.choose || []).forEach((c, i) => choice(r, `${path}.choose[${i}]`, c, ctx));
 }
+export const PLAY_SHAPE = {
+    exhaustion: { max: 'int', death: 'int', longRest: 'int' },
+    longRest: { hd: ['half', 'all'], hdMin: 'int' },
+    surprise: ['skip-turn'],
+    grapple: { escape: ['contest'], skills: 'skills' },
+    offhand: { melee: 'bool', light: 'bool', mainLight: 'bool', dmgMod: 'bool' },
+    insp: ['adv', 'reroll'],
+    spellsPerTurn: ['bonus-cantrip'],
+};
+function playRec(r, p) {
+    const val = (path, v, want) => {
+        if (Array.isArray(want)) {
+            if (!want.includes(v))
+                r.add(path, `ждал одно из: ${want.join(', ')}`);
+        }
+        else if (want === 'int') {
+            if (!isInt(v) || v < 0)
+                r.add(path, 'ждал целое число от 0');
+        }
+        else if (want === 'bool') {
+            if (typeof v !== 'boolean')
+                r.add(path, 'ждал true или false');
+        }
+        else if (want === 'skills') {
+            if (!Array.isArray(v) || !v.length || v.some((s) => !(s in D.SKILLS)))
+                r.add(path, 'ждал список навыков');
+        }
+        else if (shape(r, path, v, Object.keys(want), [])) {
+            for (const k of Object.keys(want))
+                val(`${path}.${k}`, v[k], want[k]);
+        }
+    };
+    val('play', p, PLAY_SHAPE);
+}
 export function checkRules(bundle) {
     const r = new Report();
     const rules = makeRules(bundle);
     const ctx = new Ctx(rules);
     if (bundle.edition !== '2014')
         r.add('rules', 'редакция только 2014');
+    playRec(r, bundle.play);
     for (const id of rules.choiceDup)
         r.add('rules', `выбор «${id}» объявлен дважды (id выбора уникален во всех правилах)`);
     for (const kind of ['classes', 'subclasses', 'races', 'backgrounds', 'feats', 'options', 'common', 'spells', 'items', 'creatures', 'conditions']) {
