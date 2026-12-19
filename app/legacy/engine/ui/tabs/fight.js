@@ -22,7 +22,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
-import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
+import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow, pinsSheet } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
@@ -142,7 +142,7 @@ function fieldsOf(ctx) {
     const fist = (a) => (!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4;
     for (const a of atks) {
         const n = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with;
-        put({ key: `atk:${a.uid || a.with}`, cost: atkCost(ctx, a), rank: a.kind === 'weapon' ? (held(ctx, a) ? 0 : 5) : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a), n, make: () => atkCard(ctx, a) });
+        put({ key: `atk:${a.uid || a.with}`, cost: atkCost(ctx, a), rank: a.kind === 'weapon' ? (held(ctx, a) ? 0 : 5) : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a), n, ref: a.kind === 'spell' ? `spell:${a.with}` : a.kind === 'weapon' ? `item:${a.with}` : a.kind === 'act' && ctx.rules.acts.get(a.with) ? actRef(ctx, ctx.rules.acts.get(a.with).a) : undefined, make: () => atkCard(ctx, a) });
     }
     const acts = [];
     for (const x of moreList(ctx)) {
@@ -151,8 +151,8 @@ function fieldsOf(ctx) {
             continue;
         }
         put(x.kind === 'spell'
-            ? { key: `spell:${x.rec.id}`, cost: x.cost, rank: 2, n: x.rec.n, make: () => moreCard(ctx, x) }
-            : { key: `act:${x.act.id}`, cost: x.cost, rank: 3, n: actN(x.act), make: () => moreCard(ctx, x) });
+            ? { key: `spell:${x.rec.id}`, cost: x.cost, rank: 2, n: x.rec.n, ref: `spell:${x.rec.id}`, make: () => moreCard(ctx, x) }
+            : { key: `act:${x.act.id}`, cost: x.cost, rank: 3, n: actN(x.act), ref: actRef(ctx, x.act), make: () => moreCard(ctx, x) });
     }
     for (const k of Object.keys(by))
         by[k].sort((x, y) => x.rank - y.rank);
@@ -173,7 +173,7 @@ function fieldsOf(ctx) {
             continue;
         const there = acts.filter((a) => a.cost === x.kind).map(actN);
         if (x.kind === 'reaction' && !x.picked) {
-            x.items = [{ key: 'basic:opportunity', cost: 'reaction', rank: 9, n: 'Провоцированная атака', make: () => oppCard(ctx) }];
+            x.items = [{ key: 'basic:opportunity', cost: 'reaction', rank: 9, n: 'Провоцированная атака', ref: 'basic:opportunity', make: () => oppCard(ctx) }];
             x.field.classList.remove('is-empty');
             continue;
         }
@@ -206,8 +206,8 @@ function costField(ctx, k, all, ts, prev) {
         field.classList.add('is-empty');
     return { field, grid, cols: 2, kind: k, items: p.items, all, picked: p.picked, empty: k === 'action' ? 'Атак нет: возьмите оружие на «Экипировке».' : 'нет' };
 }
-function pickSheet(ctx, k, note, want) {
-    var _a, _b;
+function pickSheet(ctx, k, note, want, fav = false) {
+    var _a, _b, _c, _d, _e, _f;
     const f = fieldsOf(ctx);
     const fld = k === 'cls' ? f.cls : (f)[k];
     if (!fld)
@@ -215,11 +215,16 @@ function pickSheet(ctx, k, note, want) {
     const shown = Math.min(fld.items.length, (_b = (_a = ctx.ui.shown) === null || _a === void 0 ? void 0 : _a[k]) !== null && _b !== void 0 ? _b : fld.items.length);
     const on = fld.items.slice(0, shown).map((x) => x.key);
     const lost = fld.picked ? fld.items.slice(shown) : [];
-    if (!note && lost.length) {
-        note = `${lost.map((x) => `«${x.n}»`).join(', ')} не ${lost.length > 1 ? 'помещаются' : 'помещается'} на «Бое». Нажмите на плитку с номером, и «${lost[0].n}» встанет на её место.`;
+    if (!note && !want && lost.length) {
+        note = `${lost.map((x) => `«${x.n}»`).join(', ')} не ${lost.length > 1 ? 'помещаются' : 'помещается'} на «Бое». Нажмите на плитку в поле, и «${lost[0].n}» встанет на её место.`;
         want = lost[0].key;
     }
-    const wantIt = want ? fld.all.find((y) => y.key === want) : undefined;
+    const byKey = new Map(fld.all.map((x) => [x.key, x]));
+    const wantIt = want ? byKey.get(want) : undefined;
+    const pool = fld.all.filter((x) => !on.includes(x.key));
+    const slots = k === 'cls'
+        ? Math.max(1, on.length + (pool.length ? 1 : 0))
+        : Math.max(1, Math.min(fld.all.length, Math.max(on.length, (_f = (_d = (_c = ctx.ui.room) === null || _c === void 0 ? void 0 : _c[k]) !== null && _d !== void 0 ? _d : (_e = ctx.ui.cap) === null || _e === void 0 ? void 0 : _e[k]) !== null && _f !== void 0 ? _f : 0, PICK_BASE[k] || 0)));
     const save = (list, add = undefined) => {
         var _a;
         const r = ctx.play(list ? { t: 'fight.pick', field: k, list } : { t: 'fight.pick', field: k });
@@ -232,52 +237,296 @@ function pickSheet(ctx, k, note, want) {
         if (list && add && now !== undefined && list.length > now) {
             ctx.play({ t: 'undo' });
             ctx.redraw();
-            pickSheet(ctx, k, `На «Бое» здесь видно только ${now}. Нажмите на плитку с номером, и «${add.n}» встанет на её место.`, add.key);
+            pickSheet(ctx, k, `На «Бое» здесь видно только ${now}. Нажмите на плитку в поле, и «${add.n}» встанет на её место.`, add.key);
             return;
         }
         pickSheet(ctx, k);
     };
+    const placeAt = (key, i) => {
+        const list = [...on];
+        const from = list.indexOf(key);
+        if (i >= list.length) {
+            if (from >= 0)
+                list.splice(from, 1);
+            list.push(key);
+        }
+        else if (from >= 0) {
+            [list[from], list[i]] = [list[i], list[from]];
+        }
+        else
+            list[i] = key;
+        save(list, from >= 0 ? undefined : byKey.get(key));
+    };
+    const remove = (key) => save(on.filter((y) => y !== key));
+    const about = (x) => {
+        const isOn = on.includes(x.key);
+        const d = x.ref ? descOf(ctx, x.ref) : undefined;
+        ctx.drawer.push({
+            title: x.n, sub: (d === null || d === void 0 ? void 0 : d.sub) || (isOn ? 'стоит на «Бое»' : 'можно поставить на «Бой»'),
+            body: (box) => {
+                const look = x.make();
+                look.classList.add('ft-pick-look');
+                look.inert = true;
+                box.append(look);
+                if (d === null || d === void 0 ? void 0 : d.text)
+                    sayMarked(box, d.text, { self: x.ref });
+                else
+                    box.append(el('p', 'drawer-foot', 'Подробности — в окне плитки на «Бое»: «Использовать» откроет его.'));
+                const row = el('div', 'ft-pick-acts');
+                const use = btn('go', () => { ctx.drawer.hide(); x.make().click(); });
+                use.textContent = 'Использовать';
+                const keep = isOn
+                    ? btn('go go-2', () => { ctx.drawer.back(); remove(x.key); })
+                    : btn('go go-2', () => { ctx.drawer.back(); pickSheet(ctx, k, undefined, x.key, true); });
+                keep.textContent = isOn ? 'Убрать с «Боя»' : 'Сделать избранным';
+                row.append(use, keep);
+                box.append(row);
+            },
+        });
+    };
     ctx.drawer.show({
         title: `${FIELD_WORDS[k]} на «Бое»`, sub: `на «Бое» ${on.length} из ${fld.all.length}`,
         body: (box) => {
-            if (note)
+            box.classList.add('ft-pick');
+            if (wantIt && fav) {
+                const ask = el('div', 'ft-pick-ask');
+                ask.append(el('span', '', `Нажмите на плитку в поле: её место займёт «${wantIt.n}».`));
+                const no = btn('go go-2', () => pickSheet(ctx, k));
+                no.textContent = 'Отмена';
+                ask.append(no);
+                box.append(ask);
+            }
+            else if (note)
                 box.append(warnNote(note));
             else
-                box.append(el('p', 'drawer-foot', 'Плитки с номером стоят на «Бое». Нажмите на плитку, чтобы поставить её или убрать.'));
-            const grid = el('div', 'ft-pick-grid');
-            for (const x of fld.all) {
-                const at = on.indexOf(x.key);
-                const isOn = at >= 0;
-                const b = btn(`ft-pick-it${isOn ? ' is-on' : ''}${wantIt && x.key === want ? ' is-want' : ''}`, () => {
-                    if (wantIt && isOn) {
-                        save(on.map((y) => (y === x.key ? wantIt.key : y)), wantIt);
-                        return;
-                    }
-                    if (isOn) {
-                        save(on.filter((y) => y !== x.key));
-                        return;
-                    }
-                    if (wantIt && x.key === want) {
-                        pickSheet(ctx, k);
-                        return;
-                    }
-                    save([...on, x.key], x);
-                });
-                b.dataset.key = x.key;
-                b.append(el('span', 'ft-pick-no', isOn ? String(at + 1) : '+'), el('span', 'ft-pick-n', x.n));
-                b.setAttribute('aria-pressed', String(isOn));
-                grid.append(b);
+                box.append(el('p', 'drawer-foot', 'Нажмите на плитку — описание. Удержите и перетащите — поставить на нужное место.'));
+            const field = el('section', k === 'cls' ? 'ft-field is-cls ft-pick-field' : `ft-field is-${k} ft-pick-field`);
+            const src = document.querySelector(k === 'cls' ? '.fight .ft-cls .ft-cls-mark' : `.fight .ft-field[data-field="${k}"] .ft-fcoin`);
+            if (src) {
+                const mark = (src.cloneNode(true));
+                mark.removeAttribute('id');
+                mark.setAttribute('aria-hidden', 'true');
+                mark.tabIndex = -1;
+                mark.classList.add('ft-pick-mark');
+                field.append(mark);
             }
-            if (!fld.all.length)
-                grid.append(el('p', 'ft-empty', 'Сюда пока нечего поставить.'));
-            box.append(grid);
+            const grid = el('div', 'ft-grid ft-pick-slots');
+            const cells = [];
+            const cell = (x, i) => {
+                const c = el('div', 'ft-pick-cell');
+                c.dataset.slot = String(i);
+                if (x) {
+                    c.dataset.key = x.key;
+                    const card = x.make();
+                    card.tabIndex = -1;
+                    c.append(card);
+                    c.setAttribute('role', 'button');
+                    c.tabIndex = 0;
+                    c.setAttribute('aria-label', `${x.n}: место ${i + 1}. Нажмите — описание, удержите — переставить`);
+                }
+                else {
+                    c.classList.add('is-free');
+                    c.append(el('span', 'ft-pick-free', wantIt ? 'сюда' : 'свободно'));
+                    c.setAttribute('aria-label', `Место ${i + 1}: свободно`);
+                }
+                if (wantIt) {
+                    c.classList.add('is-jiggle');
+                    c.style.setProperty('--wg-d', `${(-Math.random() * 0.3).toFixed(3)}s`);
+                    c.style.setProperty('--wg-t', `${(0.24 + (i % 3) * 0.025 + Math.random() * 0.02).toFixed(3)}s`);
+                }
+                cells.push(c);
+                return c;
+            };
+            for (let i = 0; i < slots; i++)
+                grid.append(cell(byKey.get(on[i]), i));
+            field.append(grid);
+            const wrap = (inner) => { const w = el('div', 'fight ft-new ft-pick-wrap'); const fs = el('div', 'ft-fields'); fs.append(inner); w.append(fs); return w; };
+            box.append(wrap(field));
+            box.append(el('h3', 'ft-h3', pool.length ? 'Можно поставить' : 'Всё уже на «Бое»'));
+            const list = el('div', 'ft-grid ft-pick-pool');
+            for (const x of pool) {
+                const c = el('div', `ft-pick-cell${wantIt && x.key === want ? ' is-want' : ''}`);
+                c.dataset.key = x.key;
+                const card = x.make();
+                card.tabIndex = -1;
+                c.append(card);
+                c.setAttribute('role', 'button');
+                c.tabIndex = 0;
+                c.setAttribute('aria-label', `${x.n}. Нажмите — описание, удержите — перетащить в поле`);
+                list.append(c);
+            }
+            box.append(wrap(list));
             if (fld.picked) {
                 const reset = btn('go go-2', () => save(undefined));
                 reset.textContent = 'Само: заполнять по порядку';
                 box.append(reset);
             }
+            const tap = (c) => {
+                const key = c.dataset.key;
+                if (wantIt && c.dataset.slot !== undefined) {
+                    placeAt(wantIt.key, Number(c.dataset.slot));
+                    return;
+                }
+                const x = key ? byKey.get(key) : undefined;
+                if (x)
+                    about(x);
+            };
+            dragCells(box, field, list, tap, (key, slot) => {
+                if (slot === undefined) {
+                    if (on.includes(key))
+                        remove(key);
+                    else
+                        pickSheet(ctx, k);
+                    return;
+                }
+                placeAt(key, slot);
+            });
+            requestAnimationFrame(() => { wholeWords(grid); wholeWords(list); });
         },
     });
+}
+const PICK_BASE = { bonus: 2, reaction: 2 };
+const DRAG_HOLD = 300;
+const DRAG_SLOP = 8;
+function dragCells(box, field, list, tap, drop) {
+    let press = null;
+    let drag = null;
+    let eat = false;
+    const cellAt = (t) => (t instanceof Element ? t.closest('.ft-pick-cell') : null);
+    const target = (x, y) => {
+        const h = document.elementFromPoint(x, y);
+        if (!h)
+            return null;
+        const c = (h.closest('.ft-pick-slots .ft-pick-cell'));
+        if (c && field.contains(c))
+            return c;
+        if (list.contains(h) || (box.contains(h) && !field.contains(h) && y > field.getBoundingClientRect().bottom))
+            return list;
+        return null;
+    };
+    const lift = () => {
+        if (!press)
+            return;
+        const { c, x0, y0 } = press;
+        const key = c.dataset.key;
+        press = null;
+        if (!key)
+            return;
+        const r = c.getBoundingClientRect();
+        const ghost = el('div', 'fight ft-new ft-pick-ghost');
+        const copy = (c.cloneNode(true));
+        copy.classList.remove('is-jiggle', 'is-press', 'is-want');
+        ghost.append(copy);
+        ghost.style.width = `${r.width}px`;
+        ghost.style.height = `${r.height}px`;
+        ghost.style.left = `${r.left}px`;
+        ghost.style.top = `${r.top}px`;
+        (box.closest('.sheet') || document.body).append(ghost);
+        c.classList.add('is-src');
+        box.classList.add('is-dragging');
+        drag = { c, ghost, dx: 0, dy: 0, over: null };
+        eat = true;
+        move(x0, y0, x0, y0);
+    };
+    const move = (x, y, x0, y0) => {
+        var _a;
+        if (!drag)
+            return;
+        if (x0 !== undefined && y0 !== undefined) {
+            drag.dx = x0;
+            drag.dy = y0;
+        }
+        drag.ghost.style.translate = `${(x - drag.dx).toFixed(1)}px ${(y - drag.dy).toFixed(1)}px`;
+        const t = target(x, y);
+        if (t !== drag.over) {
+            (_a = drag.over) === null || _a === void 0 ? void 0 : _a.classList.remove('is-over');
+            drag.over = t;
+            t === null || t === void 0 ? void 0 : t.classList.add('is-over');
+        }
+    };
+    const end = (ok) => {
+        if (!drag)
+            return;
+        const { c, ghost, over } = drag;
+        drag = null;
+        over === null || over === void 0 ? void 0 : over.classList.remove('is-over');
+        box.classList.remove('is-dragging');
+        const key = (c.dataset.key);
+        const home = !ok || !over || over === c || (over === list && !field.contains(c));
+        const to = (home ? c : over === list ? list : over).getBoundingClientRect();
+        const from = ghost.getBoundingClientRect();
+        ghost.classList.add('is-drop');
+        ghost.style.translate = `${(to.left - parseFloat(ghost.style.left)).toFixed(1)}px ${(over === list && !home ? Math.min(to.top, innerHeight - from.height) - parseFloat(ghost.style.top) : to.top - parseFloat(ghost.style.top)).toFixed(1)}px`;
+        setTimeout(() => {
+            ghost.remove();
+            c.classList.remove('is-src');
+            if (home)
+                return;
+            drop(key, over === list ? undefined : Number(over.dataset.slot));
+        }, 190);
+    };
+    const clear = () => { if (press)
+        clearTimeout(press.timer); press = null; };
+    box.addEventListener('pointerdown', (e) => {
+        if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || drag)
+            return;
+        const c = cellAt(e.target);
+        if (!c || !c.dataset.key)
+            return;
+        clear();
+        const p = { c, id: e.pointerId, x0: e.clientX, y0: e.clientY, timer: (0) };
+        p.timer = setTimeout(() => { if (press === p)
+            lift(); }, DRAG_HOLD);
+        press = p;
+        c.classList.add('is-press');
+    });
+    box.addEventListener('pointermove', (e) => {
+        if (drag) {
+            e.preventDefault();
+            e.stopPropagation();
+            move(e.clientX, e.clientY);
+            return;
+        }
+        if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > DRAG_SLOP) {
+            press.c.classList.remove('is-press');
+            clear();
+        }
+    });
+    box.addEventListener('touchmove', (e) => { if (drag && e.cancelable)
+        e.preventDefault(); }, { passive: false });
+    const up = (e) => {
+        box.querySelectorAll('.is-press').forEach((n) => n.classList.remove('is-press'));
+        if (drag) {
+            end(e.type === 'pointerup');
+            return;
+        }
+        clear();
+    };
+    box.addEventListener('pointerup', up);
+    box.addEventListener('pointercancel', up);
+    box.addEventListener('click', (e) => {
+        const c = cellAt(e.target);
+        if (!c)
+            return;
+        e.stopPropagation();
+        e.preventDefault();
+        if (eat) {
+            eat = false;
+            return;
+        }
+        if (c.classList.contains('is-free') && !c.classList.contains('is-jiggle'))
+            return;
+        tap(c);
+    }, true);
+    box.addEventListener('keydown', (e) => {
+        const c = cellAt(e.target);
+        if (c && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            tap(c);
+        }
+    });
+    box.addEventListener('contextmenu', (e) => { if (cellAt(e.target))
+        e.preventDefault(); });
 }
 function clsTitle(ctx) {
     var _a, _b, _c, _d;
@@ -357,7 +606,7 @@ function clsBlock(ctx, acts) {
     const card = (k, svg) => { const c = el('span', `ft-fan is-${k}`); c.innerHTML = svg || raceGlyph(undefined); return c; };
     mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])));
     field.append(mark, head, grid);
-    const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), g: groupOf(a), make: () => clsChip(ctx, a, groupOf(a) === 'own') }));
+    const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), g: groupOf(a), ref: actRef(ctx, a), make: () => clsChip(ctx, a, groupOf(a) === 'own') }));
     const p = pickedOf(ctx, 'cls', all);
     const order = ['own', ...[...users.keys()].filter((id) => { var _a; return (((_a = users.get(id)) === null || _a === void 0 ? void 0 : _a.length) || 0) > 1; }), 'none'];
     const rank = (x) => order.indexOf(x.g || 'none');
@@ -4683,6 +4932,13 @@ export function fitFields(side, f, ui) {
         if (ui) {
             ui.cap = Object.fromEntries(blocks.map((b) => [b.kind, (b.rows || 1) * b.cols]));
             ui.shown = Object.fromEntries(blocks.map((b) => [b.kind, b.shown || 0]));
+            const bottom = Math.max(0, ...[...side.children].map((c) => c.getBoundingClientRect().bottom));
+            const spare = side.getBoundingClientRect().bottom - bottom;
+            ui.room = Object.fromEntries(blocks.map((b) => {
+                const c = b.grid.querySelector('.ft-card');
+                const rh = c ? c.getBoundingClientRect().height + 6 : 52;
+                return [b.kind, (b.rows || 1) * b.cols + (spare >= rh ? b.cols : 0)];
+            }));
         }
         side.dataset.fit = '1';
     };
