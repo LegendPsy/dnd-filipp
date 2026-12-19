@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '9517d285d4e5';
+const VERSION = 'bab6a85d2cf5';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -53,7 +53,7 @@ const FILES = {
  "engine/body/scene.js": "7b3fc6deeb18df59",
  "engine/body/strike.js": "98b965d38176b977",
  "engine/body/world.js": "9ead2e78ee85959d",
- "engine/core/actions.js": "3cd0f70544ea99db",
+ "engine/core/actions.js": "55b6358431b51c31",
  "engine/core/acups.js": "e9646cc963fb1e3c",
  "engine/core/after.js": "7d6eb13d4de3c30a",
  "engine/core/allies.js": "ece817e264a463f9",
@@ -87,7 +87,7 @@ const FILES = {
  "engine/create/scores.js": "a0ecae7446438426",
  "engine/create/steps.js": "2fe323412d6ccf63",
  "engine/format/check.js": "3c261ecc0118af0e",
- "engine/format/dict.js": "022a61bb96cba027",
+ "engine/format/dict.js": "875116bbeeab34b1",
  "engine/format/formula.js": "49c9b798bdd8850a",
  "engine/format/gifts.js": "24e8fd0884fe332b",
  "engine/format/hero.js": "171be3e84cc2b8ea",
@@ -97,11 +97,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "5c87f9373de62c44",
+ "engine/shell/loadmap.js": "4719c235fa2ad410",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "af5e40948bd101ae",
+ "engine/shell/version.js": "96004969c6928aaf",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -213,7 +213,7 @@ const FILES = {
  "rules/2014/classes/druid/index.js": "5511bfc02d2c4bac",
  "rules/2014/classes/fighter/archetypes-phb.js": "26ba4ca376722884",
  "rules/2014/classes/fighter/archetypes-scag-egw.js": "43a39f3016583cdd",
- "rules/2014/classes/fighter/archetypes-tce.js": "1cf8447d01459d58",
+ "rules/2014/classes/fighter/archetypes-tce.js": "f13ab6f082cd370c",
  "rules/2014/classes/fighter/archetypes-xge.js": "c83066c72a740976",
  "rules/2014/classes/fighter/class.js": "bef8995480040948",
  "rules/2014/classes/fighter/index.js": "d96540dc50758e6c",
@@ -232,7 +232,7 @@ const FILES = {
  "rules/2014/classes/ranger/class.js": "ce204ad5a4ec3ca7",
  "rules/2014/classes/ranger/index.js": "45e5ad96bf7aab37",
  "rules/2014/classes/ranger/parts.js": "328cbd0901441513",
- "rules/2014/classes/rogue/archetypes-other.js": "f678796760c2e337",
+ "rules/2014/classes/rogue/archetypes-other.js": "9aa6777ec691e90a",
  "rules/2014/classes/rogue/archetypes-phb.js": "8e9254108befe2e4",
  "rules/2014/classes/rogue/class.js": "c45f52f52b74ea5b",
  "rules/2014/classes/rogue/index.js": "bc97411de4c42989",
