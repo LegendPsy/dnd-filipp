@@ -203,6 +203,10 @@ export function derive(hero, rulesIn, opt = {}) {
     }
   }
 
+  // кость, которую игрок тратит сам (Вдохновение барда, Указание; eff.spend): пока он её не потратил на этот бросок (a.go),
+  // в счёт листа она не идёт — лоток и строка под броском предлагают её (core/spend.js)
+  for (let i = selfEff.length - 1; i >= 0; i--) if (selfEff[i].eff.spend && !selfEff[i].a.go) selfEff.splice(i, 1);
+
   // ——— состояния: свои, подразумеваемые, от эффектов ———
   /** @type {Set<string>} */
   const conds = new Set();

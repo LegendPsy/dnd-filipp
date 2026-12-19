@@ -1101,8 +1101,10 @@ function state(r, hero, rules, w) {
     let concActs = 0;
     for (const [j, a] of (s.act || []).entries()) {
         const p = `state.act[${j}]`;
-        if (!shape(r, p, a, ['id', 'src'], ['slot', 'left', 'conc', 'opts', 'spell', 'n', 'by', 'held', 'gift', 'die', 'num']))
+        if (!shape(r, p, a, ['id', 'src'], ['slot', 'left', 'conc', 'opts', 'spell', 'n', 'by', 'held', 'gift', 'die', 'num', 'go']))
             continue;
+        if (a.go !== undefined && a.go !== true)
+            r.add(`${p}.go`, 'только true');
         if (a.src === 'other') {
             if (a.spell !== undefined && !rules.spells.has(a.spell))
                 r.add(p, `заклинания «${a.spell}» нет`);

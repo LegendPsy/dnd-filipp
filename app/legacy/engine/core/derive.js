@@ -163,6 +163,9 @@ export function derive(hero, rulesIn, opt = {}) {
                 selfEff.push({ a, rec: found.a, eff: found.a.eff, owner: { ...found.owner, kind: found.owner.kind === 'item' ? 'item' : 'act', slot: a.slot, ...(((_q = a.opts) === null || _q === void 0 ? void 0 : _q.type) ? { type: a.opts.type } : {}) } });
         }
     }
+    for (let i = selfEff.length - 1; i >= 0; i--)
+        if (selfEff[i].eff.spend && !selfEff[i].a.go)
+            selfEff.splice(i, 1);
     const conds = new Set();
     const addCond = (id) => {
         var _a;

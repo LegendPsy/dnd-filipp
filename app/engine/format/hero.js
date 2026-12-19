@@ -1025,7 +1025,9 @@ function state(r, hero, rules, w) {
   let concActs = 0;
   for (const [j, a] of (s.act || []).entries()) {
     const p = `state.act[${j}]`;
-    if (!shape(r, p, a, ['id', 'src'], ['slot', 'left', 'conc', 'opts', 'spell', 'n', 'by', 'held', 'gift', 'die', 'num'])) continue;
+    if (!shape(r, p, a, ['id', 'src'], ['slot', 'left', 'conc', 'opts', 'spell', 'n', 'by', 'held', 'gift', 'die', 'num', 'go'])) continue;
+    // кость «потрачу сам» (Вдохновение барда, Указание) встала в ближайший бросок (eff.spend без roll)
+    if (a.go !== undefined && a.go !== true) r.add(`${p}.go`, 'только true');
     // эффект от другого (eff.add): заклинание из правил или название своими словами; концентрацию держит не герой
     if (a.src === 'other') {
       if (a.spell !== undefined && !rules.spells.has(a.spell)) r.add(p, `заклинания «${a.spell}» нет`);

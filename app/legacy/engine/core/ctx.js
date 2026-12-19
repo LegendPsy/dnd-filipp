@@ -219,19 +219,31 @@ export class Ctx {
                 keys.add(k);
         }
         const gone = (st.act || []).filter((a) => {
-            var _a, _b, _c;
+            var _a, _b, _c, _d;
             const rec = actRec(this.rules, a);
-            if (a.left !== 'roll' && !((_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.once))
+            if (((_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.spend) && !a.go)
+                return false;
+            if (a.left !== 'roll' && !((_b = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _b === void 0 ? void 0 : _b.once))
                 return false;
             if (!info)
                 return a.left === 'roll';
-            if (failed && ((_b = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _b === void 0 ? void 0 : _b.once))
+            if (failed && ((_c = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _c === void 0 ? void 0 : _c.once))
                 return false;
-            const mods = ((_c = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _c === void 0 ? void 0 : _c.mods) || [];
+            const mods = ((_d = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _d === void 0 ? void 0 : _d.mods) || [];
             if (!mods.length)
                 return a.left === 'roll';
             return mods.some((m) => typeof m.k === 'string' && keys.has(m.k));
         });
+        if (info && (st.act || []).some((a) => a.go)) {
+            st.act = st.act.map((a) => {
+                var _a, _b;
+                if (!a.go || ((_b = (_a = actRec(this.rules, a)) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.once))
+                    return a;
+                const { go, ...rest } = a;
+                return rest;
+            });
+            this.dirty();
+        }
         if (!gone.length)
             return;
         for (const a of gone) {

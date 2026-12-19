@@ -101,7 +101,9 @@ test('Пояс без настройки не работает', () => {
 test('Зелье преимущества (XGE 136): выпил — одна атака, проверка или спасбросок с преимуществом', () => {
   const a = put(hero(), 'potion-of-advantage');
   const r = run(a.h, { t: 'use', act: actOf(a.h, a.uid, 'Выпить').id });
-  const s = sheet(r.hero);
+  // бросок выбирает игрок (тред 2026-12-19): само не встаёт, «Добавить» в лотке ставит его в бросок
+  assert.equal(rollInfo(sheet(r.hero), { kind: 'save', ab: 'wis' }).adv, 0);
+  const s = sheet(run(r.hero, { t: 'eff.spend', id: 'potion-of-advantage-use' }).hero);
   assert.equal(rollInfo(s, { kind: 'save', ab: 'wis' }).adv, 1);
   assert.equal(rollInfo(s, { kind: 'skill', skill: 'arcana' }).adv, 1);
 });

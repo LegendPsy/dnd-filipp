@@ -121,6 +121,19 @@ export function rollSheet(ctx, spec) {
 export function rerollOffer(ctx, box, roll, t = 'fail-save') {
   box.replaceChildren();
   for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
+    // кость, которую тратите сами (Вдохновение барда, Указание): прибавить к этому броску, пока мастер не объявил итог
+    if (o.kind === 'spend' && o.can) {
+      const b = btn('cond-b rr-go rr-spend', () => {
+        const r = ctx.play(o.cmd);
+        if (r.no) { b.replaceWith(el('p', 'roll-no', r.no.n)); return; }
+        const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+        ctx.redraw();
+        b.replaceWith(el('p', 'gr-note', `${o.n}: теперь ${e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : ''}.`));
+      });
+      b.textContent = String(o.roll).startsWith('-') ? `Вычесть: ${o.n} ${rollWord(String(o.roll).slice(1))}` : `Добавить: ${o.n} ${rollWord(o.roll)}`;
+      box.append(b);
+      continue;
+    }
     if (o.kind !== 'act' || !o.can) continue;
     const hook = ctx.rules.acts.get(o.id)?.a?.hook;
     const re = hook === 'reroll-fail';
@@ -236,6 +249,8 @@ export function armedRolls(ctx) {
   for (const a of ctx.hero.state?.act || []) {
     const rec = actRec(ctx.rules, a);
     if (!rec?.eff || (a.left !== 'roll' && !rec.eff.once)) continue;
+    // «потрачу сам» (Вдохновение барда) само на бросок не встаёт: его предлагают лоток и строка под броском
+    if (rec.eff.spend && !a.go) continue;
     const mods = rec.eff.mods || [];
     const adv = mods.some((/** @type {any} */ m) => /^adv\./.test(m.k)) ? 1 : mods.some((/** @type {any} */ m) => /^dis\./.test(m.k)) ? -1 : 0;
     const dice = mods.find((/** @type {any} */ m) => typeof m.v === 'string' && /d\d/.test(m.v));
