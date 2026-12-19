@@ -22,7 +22,7 @@ import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
-import { pinsRow } from '../pins.js';
+import { pinsRow, pinsSheet } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
@@ -79,6 +79,7 @@ export function mountFight(pane, ctx) {
         box.dataset.hl = ctx.ui.hl;
 }
 function topRow(ctx) {
+    var _a;
     const ts = turnState(ctx);
     const prev = ctx.ui.coins || (ctx.ui.coins = {});
     const row = el('div', 'ft-top3');
@@ -88,12 +89,23 @@ function topRow(ctx) {
         start.append(icon('tab-fight', 'ft-swords'), el('span', 'ft-start-t', 'Начать бой'));
         start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
         const said = now || roundLine(ctx, ts);
+        const star = (((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || []).length ? null : btn('ft-pin-add', () => pinsSheet(ctx));
+        if (star) {
+            star.append(el('span', 'ft-pin-add-ic', '☆'));
+            star.setAttribute('aria-label', 'Закрепить любимое');
+            star.title = 'Закрепить любимое';
+            row.classList.add('has-star');
+        }
         if (!now && !said.textContent) {
             start.classList.add('is-wide');
             row.append(actsBtn(ctx), start);
+            if (star)
+                row.append(star);
             return row;
         }
         row.append(actsBtn(ctx), start, said);
+        if (star)
+            row.append(star);
         return row;
     }
     row.append(actsBtn(ctx), turnCoin(ctx, ts, prev), now || roundLine(ctx, ts));
@@ -2555,8 +2567,21 @@ function dmgStep(ctx, flow, a, base, crit, quick) {
     const go = btn('go', () => {
         const add = o.list.filter((x) => chosen.has(x.id)).map((x) => x.cmd);
         const cmd = { t: 'attack', ...base, mode: crit ? 'crit' : 'dmg', ...(foe ? { foe } : {}), ...(add.length ? { add } : {}), ...(savage ? { savage: true } : {}) };
+        const shown = (r) => {
+            dmgResult(ctx, flow, r);
+            afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
+            if (!base.opp && !base.ready)
+                twfNext(ctx, flow, a);
+        };
         const send = (c) => {
-            const r = ctx.play(c);
+            const r = ctx.play(c, (r2) => {
+                ctx.redraw();
+                if (r2.cancelled) {
+                    dmgStep(ctx, flow, a, base, crit);
+                    return;
+                }
+                shown(r2);
+            });
             if (r.no) {
                 if (r.no.need) {
                     askNeed(ctx, out, r.no, c, send);
@@ -2566,17 +2591,15 @@ function dmgStep(ctx, flow, a, base, crit, quick) {
                 return;
             }
             ctx.redraw();
-            dmgResult(ctx, flow, r);
-            afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
-            if (!base.opp && !base.ready)
-                twfNext(ctx, flow, a);
+            shown(r);
         };
         send(cmd);
     });
     go.textContent = crit ? 'Бросить урон крита' : 'Бросить урон';
     flow.append(go, out);
     reveal(flow);
-    if (quick && !a.savage && !o.list.some((x) => x.can && !x.auto))
+    const tray = !((globalThis).APP_TRAY_OFF);
+    if (quick && (tray || (!a.savage && !o.list.some((x) => x.can && !x.auto))))
         go.click();
 }
 function addPicker(flow, o) {

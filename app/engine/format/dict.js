@@ -211,7 +211,7 @@ export const RANGES = ['self', 'touch', 'sight', 'unlimited', 'special'];
 export const ATTACKS = ['melee-weapon', 'ranged-weapon', 'melee-spell', 'ranged-spell'];
 
 /** Куда надевается вещь. */
-export const EQ_SLOTS = ['armor', 'shield', 'main', 'off', 'both', 'head', 'neck', 'cloak', 'belt', 'hands', 'feet', 'ring1', 'ring2', 'worn'];
+export const EQ_SLOTS = ['armor', 'shield', 'main', 'off', 'both', 'head', 'neck', 'cloak', 'belt', 'hands', 'wrists', 'feet', 'ring1', 'ring2', 'worn'];
 
 /** Категории вещей. */
 /** Проклятие вещи (И9): когда срабатывает, что запрещает, чем снимается. */
