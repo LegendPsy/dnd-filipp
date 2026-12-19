@@ -8,7 +8,7 @@
 .mk-head { padding: 8px calc(var(--safe-r) + 14px) 4px calc(var(--safe-l) + 14px); min-width: 0; }
 .mk-steps { display: flex; gap: 4px; }
 .make .mk-step {
-  appearance: none; flex: 1; min-width: 0; min-height: 30px;
+  appearance: none; flex: 1; min-width: 0; min-height: 30px; position: relative;
   border: 0; background: none; padding: 4px 0 0; color: var(--c-ink-soft);
   display: grid; justify-items: center; gap: 3px; font: inherit;
 }
@@ -16,6 +16,8 @@
   content: ''; width: 100%; height: 4px; border-radius: 3px;
   background: var(--c-line);
 }
+/* палец: по высоте зона 44 точки (вверх до края, вниз до строки «Шаг N из M»), вид прежний */
+.make .mk-step::after { content: ''; position: absolute; inset: -8px 0 -6px; }
 .make .mk-step.is-done::before { background: rgba(232, 196, 126, .55); }
 .make .mk-step.is-on::before { background: var(--c-accent); box-shadow: 0 0 8px rgba(240, 190, 110, .45); }
 .mk-step-i { font: 600 12px/1 var(--f-num); }
@@ -28,7 +30,10 @@
 .make .mk-reset {
   appearance: none; border: var(--frame); background: none; border-radius: 999px;
   padding: 6px 12px; font: 500 13px/1.15 var(--f-text); color: var(--c-ink-soft); text-align: right;
+  position: relative;
 }
+/* палец: зона нажатия 44 точки при прежнем виде */
+.make .mk-reset::after { content: ''; position: absolute; inset: -2px 0 -13px; }
 .make .mk-reset.is-armed { color: var(--c-warn); border-color: var(--c-warn); }
 .mk-q { margin: 4px 0 0; font: var(--w-title) 30px/1.05 var(--f-title); color: var(--c-ink); letter-spacing: var(--ls-title); }
 .mk-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
@@ -47,7 +52,7 @@
   flex: none; width: 100%;
   appearance: none; border: var(--frame); border-radius: var(--r-card);
   background: rgba(0, 0, 0, .25); color: var(--c-ink);
-  padding: 10px 12px; font: 400 16px/1.2 var(--f-text);
+  padding: 12px 12px; min-height: 44px; font: 400 16px/1.2 var(--f-text);
 }
 .mk-search:focus { outline: none; border-color: var(--c-accent); }
 .mk-list {

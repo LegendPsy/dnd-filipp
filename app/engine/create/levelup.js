@@ -37,6 +37,7 @@ class Sink {
  *   id: string, kind: 'hp'|'sub'|'pick'|'asi'|'plus'|'swap', title: string, n: number,
  *   options: Option[], value: any, rec: any, need: boolean, done: boolean, todo?: string,
  *   from?: Option[], feats?: Option[], cap?: Record<string, number>, die?: number, roll?: number|null
+ *   , ofBook?: number[]
  * }} Question
  * @typedef {{
  *   v: 1, cls: string, hp: 'avg'|number|null, roll: number|null, sub: string|null,
@@ -246,6 +247,8 @@ export function leveler(rules) {
     return {
       id: d.id, kind: 'pick', title: titleOf(d), n: d.n, options: opts, value, rec: null, need: true, done: have === d.n,
       todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
+      // выбор из своей книги заклинаний (Фирменное заклинание): экран скажет, что вписать в книгу, если выбирать не из чего
+      ...(f.spells?.book ? { ofBook: Array.isArray(f.spells.lvl) ? f.spells.lvl : [] } : {}),
     };
   };
 

@@ -112,6 +112,7 @@ export function mountCreate(root, opts) {
             const b = btn('mk-step', () => { if (first)
                 go(first.id); });
             b.dataset.step = s.id;
+            b.dataset.small = 'шаги в ряд';
             b.setAttribute('aria-label', `${i + 1}. ${s.n}`);
             if (s.done)
                 b.classList.add('is-done');

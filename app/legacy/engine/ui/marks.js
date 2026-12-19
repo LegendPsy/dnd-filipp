@@ -195,9 +195,15 @@ function linkOf(k, v, txt, n, o) {
             linkDesc(n, 'dmg:' + t);
             return n;
         }
+        if (k === 'dmg' && t && o.self === 'dmg:' + t) {
+            n.classList.add('mk-self');
+            return n;
+        }
     }
     if (rule && ruleTips[rule] && o.self !== 'rule:' + rule)
         linkDesc(n, 'rule:' + rule);
+    else if (rule && o.self === 'rule:' + rule)
+        n.classList.add('mk-self');
     return n;
 }
 function atkRule(txt) {
@@ -425,7 +431,7 @@ export function markInto(box, text, o = {}) {
         box.append(...ends);
     }
 }
-export function markHead(root) {
+export function markHead(root, inDrawer = false) {
     var _a, _b, _c, _d, _e;
     if (!root || (root).dataset.mk)
         return root;
@@ -436,10 +442,11 @@ export function markHead(root) {
     const ns = [];
     while (w.nextNode())
         ns.push((w.currentNode));
-    const link = !!((_b = (_a = (root)).closest) === null || _b === void 0 ? void 0 : _b.call(_a, '.drawer')) && !(root).closest('.ft-card, button, [role=button]');
+    const link = (inDrawer || !!((_b = (_a = (root)).closest) === null || _b === void 0 ? void 0 : _b.call(_a, '.drawer'))) && !(root).closest('.ft-card, button, [role=button]');
     for (const n of ns) {
         const s = n.nodeValue || '';
-        const f = new RegExp(`^\\s*(?:${DICE})\\s*$`).test(s) ? (() => { const x = document.createDocumentFragment(); x.append(dmgSpan('roll', s.trim())); return x; })()
+        const f = new RegExp(`^\\s*(?:${DICE})\\s*$`).test(s) ? (() => { const x = document.createDocumentFragment(); const d = dmgSpan('roll', s.trim()); if (link && ruleTips.damage)
+            linkDesc(d, 'rule:damage'); x.append(d); return x; })()
             : /^\s*действие\s*$/i.test(s) ? (() => { const x = document.createDocumentFragment(); x.append(headLink(span('mk-time mk-ta', s.trim(), costGlyph('action')), link && 'action')); return x; })()
                 : markHeadLine(s, link);
         n.replaceWith(f);
@@ -493,7 +500,7 @@ export function condMark(el) {
 }
 export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .ft-roll > span, .ft-offer span, .ft-card-h, .fd-offer-w, .gr-atk';
 export function markLive(box) {
-    const run = () => box.querySelectorAll(LIVE).forEach(markHead);
+    const run = () => box.querySelectorAll(LIVE).forEach((e) => markHead(e));
     new MutationObserver(run).observe(box, { childList: true, subtree: true });
     return run;
 }

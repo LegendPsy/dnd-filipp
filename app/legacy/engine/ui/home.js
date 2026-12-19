@@ -170,7 +170,7 @@ function openBox(code) {
     input.autocomplete = 'off';
     input.spellcheck = false;
     input.setAttribute('autocapitalize', 'off');
-    input.placeholder = 'Вставьте ссылку или наберите код';
+    input.placeholder = 'Вставьте сюда';
     label.append(input);
     const hint = document.createElement('p');
     hint.className = 'home-open-hint';
