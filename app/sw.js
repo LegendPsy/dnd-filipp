@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '618770225d3a';
+const VERSION = '1862bb01060f';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -93,11 +93,11 @@ const FILES = {
  "engine/fx/status.js": "0e16d00e2b153a3d",
  "engine/shell/boot.js": "2c93c2760839ac9b",
  "engine/shell/loader.js": "4ff64d1cbacf8d2f",
- "engine/shell/loadmap.js": "2779583f821eb175",
+ "engine/shell/loadmap.js": "50d91e462948cc72",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "86ce688eaa810a83",
+ "engine/shell/version.js": "1c7fb9751bdc87db",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -274,9 +274,10 @@ const FILES = {
  "rules/2014/items/boxes.js": "356f71919e88eb0e",
  "rules/2014/items/buttons.js": "4170f8f977b56323",
  "rules/2014/items/campaign.js": "cef220890cf771b9",
+ "rules/2014/items/fix.js": "6ee660d990113140",
  "rules/2014/items/gear-more.js": "a7495307e0677f7c",
  "rules/2014/items/gear.js": "13a5932e630a7239",
- "rules/2014/items/index.js": "85db3e48d6476d70",
+ "rules/2014/items/index.js": "563f8137b5fc468c",
  "rules/2014/items/last.js": "121c772877b3087a",
  "rules/2014/items/magic.js": "a491930b5f269de5",
  "rules/2014/items/more.js": "a33b7651be131b8d",
@@ -697,7 +698,7 @@ const FILES = {
  "texts/ru/items/gearD-1.js": "54096940a24319b0",
  "texts/ru/items/gearD-2.js": "9057659b6e390cfb",
  "texts/ru/items/gearD-3.js": "dfde9d73ee73a9a1",
- "texts/ru/items/gearD-4.js": "031f7354376e23f9",
+ "texts/ru/items/gearD-4.js": "bc44db369e13acf0",
  "texts/ru/items/gearD-5.js": "5102ecb25768b36d",
  "texts/ru/items/gearD-6.js": "62312df5c5c2c33d",
  "texts/ru/items/gearD-7.js": "dfe55803a51c53cb",

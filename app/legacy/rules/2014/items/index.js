@@ -15,6 +15,7 @@ import { campaignItems } from './campaign.js';
 import { MORE } from './more.js';
 import { LAST } from './last.js';
 import { BOXES } from './boxes.js';
+import { FIX } from './fix.js';
 import { withRolls } from './rolls.js';
 import { ADV } from './adv.js';
 const withUse = (list) => list.map((it) => {
@@ -141,5 +142,27 @@ const withAdv = (list) => list.map((it) => {
         out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
     return out;
 });
+const withFix = (list) => list.map((it) => {
+    const f = FIX[it.id];
+    if (!f)
+        return it;
+    const out = { ...it };
+    let mods = (it.mods || []).filter((m) => { var _a; return !((_a = f.drop) === null || _a === void 0 ? void 0 : _a.includes(m.k)); });
+    if (f.mods)
+        mods = [...mods, ...f.mods];
+    if (mods.length)
+        out.mods = mods;
+    else
+        delete out.mods;
+    if (f.cost) {
+        for (const id of Object.keys(f.cost))
+            if (!(it.acts || []).some((x) => x.id === id))
+                throw new Error(`fix.js: у вещи ${it.id} нет кнопки ${id}`);
+        out.acts = it.acts.map((x) => { var _a; return (((_a = f.cost) === null || _a === void 0 ? void 0 : _a[x.id]) ? { ...x, cost: f.cost[x.id] } : x); });
+    }
+    if (!out.when && (out.mods || out.acts))
+        out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
+    return out;
+});
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
-export const items = withRolls(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))));
+export const items = withRolls(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))));
