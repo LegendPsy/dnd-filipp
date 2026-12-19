@@ -1,10 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '811ff3af171e';
+const VERSION = 'e4a94d580f6b';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
- "engine/body/dice/box3d.js": "491e7662ff74867b",
+ "engine/body/dice/box3d.js": "9e5240a58a3544c3",
  "engine/body/dice/carry.js": "d14a12ecc1db4911",
  "engine/body/dice/draw.js": "0a48459d0d486a6a",
  "engine/body/dice/index.js": "ea8251c55a9f8d33",
@@ -96,11 +96,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "654339d43d7ff321",
+ "engine/shell/loadmap.js": "2528df3a601a56ee",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "5fafcc5197d83ee0",
+ "engine/shell/version.js": "642edd0eefec3f59",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
