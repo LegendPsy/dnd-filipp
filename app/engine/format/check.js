@@ -457,7 +457,7 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'them', 'foeAdv', 'hit'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'them', 'foeAdv', 'hit', 'att'])) return;
   // атаки героя по целям эффекта (opts.foe, opts.foes) — с преимуществом (Огонь фей); hit — эффект ложится на цель только при попадании (Направляющий снаряд)
   if (e.foeAdv !== undefined && e.foeAdv !== true) r.add(path + '.foeAdv', 'только true');
   if (e.hit !== undefined && e.hit !== true) r.add(path + '.hit', 'только true');
@@ -692,7 +692,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 

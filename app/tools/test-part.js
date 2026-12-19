@@ -32,8 +32,8 @@ export const PARTS = {
   'dice-carry': ['tests/body/dice-carry.test.js'],
   'motes-stand': ['tests/body/motes-stand.test.js'],
   // 3D-лоток бросков: настоящий WebGL на четырёх телефонах, ~3 минуты; в «rest» он вытеснял её за 15 минут
-  // «Можно ещё к этому броску» в лотке (~15 секунд, 2026-12-19)
-  tray: ['tests/ui/tray.test.js', 'tests/ui/tray-boost.test.js', 'tests/ui/tray-more.test.js'],
+  // «Можно ещё к этому броску» в лотке (~15 секунд, 2026-12-19); умения «после промаха» в лотке (~10 секунд)
+  tray: ['tests/ui/tray.test.js', 'tests/ui/tray-boost.test.js', 'tests/ui/tray-more.test.js', 'tests/ui/miss-tray.test.js'],
   // шторки, вкладки, создание: ~3 минуты; без них «rest» упирался в 15 минут (2026-12-13) ; значки запасов на всех экранах (~1 минута, 2026-12-15)
   // умения «само» пометкой у героев всех классов (~1,5 минуты, 2026-12-19)
   'ui-drawers': ['tests/ui/auto-mark.test.js', 'tests/ui/res-everywhere.test.js', 'tests/ui/side.test.js', 'tests/ui/swipe-drag.test.js', 'tests/ui/tab-order.test.js', 'tests/ui/magic.test.js', 'tests/ui/create.test.js'],
@@ -50,7 +50,7 @@ export const PARTS = {
   'ui-sheet': ['tests/ui/touch.test.js', 'tests/ui/attack-quick.test.js', 'tests/ui/rows.test.js', 'tests/ui/gear.test.js', 'tests/ui/throw.test.js', 'tests/ui/two-weapon.test.js', 'tests/ui/tab-help.test.js', 'tests/ui/drawer-pull.test.js'],
   // окна выбора «на Бое»: выбрано = показано у 4 героев на 2 телефонах, окно с запасами (~2 минуты):
   // «rest» на main шёл 12,5–14 минут и упёрся в 15 с этой проверкой (2026-12-19)
-  'ui-pick': ['tests/ui/pick-shown.test.js', 'tests/ui/res.test.js'],
+  'ui-pick': ['tests/ui/pick-shown.test.js', 'tests/ui/res.test.js', 'tests/ui/pick-drag.test.js'],
   'ui-screens': ['tests/ui/no-latin.test.js', 'tests/ui/fight.test.js', 'tests/ui/fight-foot.test.js', 'tests/ui/bag.test.js', 'tests/ui/on-me.test.js', 'tests/ui/hp-sheet.test.js', 'tests/ui/actions.test.js'],
 };
 export const REST = 'rest';

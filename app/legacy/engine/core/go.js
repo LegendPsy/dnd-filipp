@@ -57,7 +57,7 @@ export function goFor(code, cmd, st = {}) {
         return t === 'hp.damage' ? 'hp.damage' : 'hp.heal';
     if (t.startsWith('cond.') || t === 'stand' || t === 'exh.set')
         return 'cond';
-    if (t === 'conc.drop' || t === 'act.end' || t === 'eff.add' || t === 'eff.spend')
+    if (t === 'conc.drop' || t === 'conc.check' || t === 'act.end' || t === 'eff.add' || t === 'eff.spend')
         return 'onme';
     if (t.startsWith('form.'))
         return t === 'form.leave' ? 'again' : 'form.take';

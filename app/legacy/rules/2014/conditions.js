@@ -22,7 +22,7 @@ export const conditions = [
     },
     {
         id: 'incapacitated', n: 'Недееспособный', en: 'Incapacitated', book: 'phb', srd: true,
-        mods: [{ k: 'no.action' }, { k: 'no.bonus' }, { k: 'no.reaction' }, { k: 'check.fail', if: 'vs:grapple' }],
+        mods: [{ k: 'no.action' }, { k: 'no.bonus' }, { k: 'no.reaction' }],
     },
     {
         id: 'invisible', n: 'Невидимый', en: 'Invisible', book: 'phb', srd: true,

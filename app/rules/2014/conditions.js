@@ -39,9 +39,10 @@ export const conditions = [
     mods: [{ k: 'speed.mul', v: 0 }],
   },
   {
-    // ни действий, ни бонусных действий, ни реакций; передвигаться можно
+    // ни действий, ни бонусных действий, ни реакций; передвигаться можно. Автопровала против захвата в книге нет
+    // (SRD 5.1 и PHB 2014: «не может совершать действия и реакции» — и всё; было по пересказу dnd.su, убрано 2026-12-19)
     id: 'incapacitated', n: 'Недееспособный', en: 'Incapacitated', book: 'phb', srd: true,
-    mods: [{ k: 'no.action' }, { k: 'no.bonus' }, { k: 'no.reaction' }, { k: 'check.fail', if: 'vs:grapple' }],
+    mods: [{ k: 'no.action' }, { k: 'no.bonus' }, { k: 'no.reaction' }],
   },
   {
     id: 'invisible', n: 'Невидимый', en: 'Invisible', book: 'phb', srd: true,

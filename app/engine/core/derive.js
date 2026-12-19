@@ -67,6 +67,17 @@ export function diceText(r) {
 }
 
 /**
+ * Сколько вещей настроено на героя: вещи из сумки с настройкой и вещи с вливанием, которым нужна настройка и которые носит он сам
+ * (TCE, «Вливание»: «если вещь требует настройки, вы можете настроиться на неё в момент вливания»; место настройки она занимает).
+ * @param {any} hero @param {any} rules собранные правила (makeRules)
+ */
+export function attunedCount(hero, rules) {
+  const items = (hero.bag?.items || []).filter((/** @type {any} */ x) => x.att).length;
+  const infused = (hero.state?.act || []).filter((/** @type {any} */ a) => a.src === 'act' && a.opts?.self === true && rules.acts?.get?.(a.id)?.a?.eff?.att).length;
+  return items + infused;
+}
+
+/**
  * Посчитать лист героя.
  * @param {any} hero запись героя (формат A3)
  * @param {any} rulesIn собранные правила (makeRules) или набор правил (RulesBundle)
@@ -278,7 +289,6 @@ export function derive(hero, rulesIn, opt = {}) {
     const ow = ownerOf(o);
     addMods(o.f.mods, ow, ownerLvl(ow));
   }
-  for (const id of conds) addMods(rules.conditions.get(id)?.mods, { kind: 'cond', id, n: D.CONDITIONS[id] });
   const exhRec = rules.conditions.get('exhaustion');
   for (let i = 0; i < exh; i++) addMods(exhRec?.steps?.[i], { kind: 'cond', id: 'exhaustion', n: `${D.CONDITIONS.exhaustion} ${exh}` });
   for (const x of items) {
@@ -326,6 +336,30 @@ export function derive(hero, rulesIn, opt = {}) {
     addMods(types.map((/** @type {string} */ t) => ({ k: `res.${t}` })), { kind: 'act', id: s.via, n: x.n });
   }
   if (Array.isArray(hero.over)) addMods(hero.over.map((/** @type {any} */ { note, ...m }) => m), { kind: 'over', id: 'over', n: 'Правка листа' });
+  // иммунитет к состоянию от умения, вещи или эффекта (Бездумная ярость, Аура отваги, Облик ужаса): наложенное раньше
+  // приостановлено, но не снято (PHB, Берсерк: «если вы были очарованы или испуганы, эффект приостанавливается на время ярости»).
+  // Изменения состояний собираются после этого, чтобы приостановленное ничего не меняло
+  const blocked = [...conds].filter((id) => bag.get(`cimm.${id}`).length > 0);
+  if (blocked.length) {
+    // заново, без приостановленных и того, что шло только вместе с ними (Паралич → Недееспособный)
+    const was = [...conds];
+    conds.clear();
+    /** @param {string} id */
+    const again = (id) => {
+      if (conds.has(id) || blocked.includes(id)) return;
+      conds.add(id);
+      for (const x of rules.conditions.get(id)?.implies || []) again(x);
+    };
+    for (const c of st.cond || []) again(c.id);
+    for (const e of selfEff) {
+      for (const c of e.eff.cond || []) again(c);
+      const way = e.eff.pick && e.a.opts?.way ? e.eff.pick.find((/** @type {any} */ w) => w.id === e.a.opts.way) : undefined;
+      for (const c of way?.cond || []) again(c);
+    }
+    for (const id of was) if (!conds.has(id) && !paused.includes(id) && blocked.includes(id)) paused.push(id);
+    for (const id of [...conds]) if (!was.includes(id)) conds.delete(id);
+  }
+  for (const id of conds) addMods(rules.conditions.get(id)?.mods, { kind: 'cond', id, n: D.CONDITIONS[id] });
 
   // ——— переменные формул ———
   /** @type {Record<string, number>} */
@@ -356,7 +390,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (name === 'slot') return ow.slot;
     if (name === 'die') return ow.die;
     if (name === 'hp.max') return hpMaxNow;
-    if (name === 'attuned') return (hero.bag?.items || []).filter((/** @type {any} */ x) => x.att).length;
+    if (name === 'attuned') return attunedCount(hero, rules);
     const m = /^(mod|score|save|col|lvl|speed|x|spell)\.(.+)$/.exec(name);
     if (!m) return undefined;
     switch (m[1]) {

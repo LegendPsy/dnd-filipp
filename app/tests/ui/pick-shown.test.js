@@ -25,7 +25,7 @@ const SEL = /** @type {Record<string, {open: string, cards: string}>} */ ({
 /** Ключи плиток поля на «Бое» и в окне (с номером, по номеру). @param {import('playwright').Page} page @param {string} k */
 async function both(page, k) {
   const onScreen = await page.$$eval(SEL[k].cards, (cs) => cs.length);
-  const inWin = await page.$$eval('.drawer-layer.is-open .ft-pick-it.is-on', (bs) => bs.length);
+  const inWin = await page.$$eval('.drawer-layer.is-open .ft-pick-slots .ft-pick-cell[data-key]', (bs) => bs.length);
   return { onScreen, inWin };
 }
 
@@ -56,18 +56,28 @@ for (const ph of [PHONES[1], PHONES[3]]) {
         await open.first().tap();
         await page.locator('.drawer-layer.is-open').waitFor();
         await page.waitForTimeout(300);
-        if (!(await page.locator('.drawer-layer.is-open .ft-pick-it').count())) { await page.locator('.drawer-layer.is-open button:has-text("Закрыть")').first().tap(); await page.waitForTimeout(300); continue; }
+        if (!(await page.locator('.drawer-layer.is-open .ft-pick-cell[data-key]').count())) { await page.locator('.drawer-layer.is-open button:has-text("Закрыть")').first().tap(); await page.waitForTimeout(300); continue; }
         let n = await both(page, k);
         assert.equal(n.inWin, n.onScreen, `${k}: в окне с номером столько же, сколько на «Бое»`);
         // добавляем, пока можно: каждая добавленная видна, лишняя — красная записка, а не тихо пропавшая плитка
         for (let i = 0; i < 4; i++) {
-          const free = page.locator('.drawer-layer.is-open .ft-pick-it:not(.is-on):not(.is-want)');
-          if (!(await free.count())) break;
-          await free.first().tap();
-          await page.waitForTimeout(250);
+          // «Сделать избранным» на свободное место; свободного нет — на последнюю плитку поля (замена)
+          const pool = page.locator('.drawer-layer.is-open .ft-pick-pool .ft-pick-cell');
+          if (!(await pool.count())) break;
+          await pool.first().click();
+          await page.locator('.drawer-layer.is-open .ft-pick-acts .go', { hasText: 'Сделать избранным' }).click();
+          await page.locator('.drawer-layer.is-open .ft-pick-ask').waitFor();
+          const place = page.locator('.drawer-layer.is-open .ft-pick-slots .ft-pick-cell').last();
+          const free = await place.evaluate((c) => c.classList.contains('is-free'));
+          await place.evaluate((c) => /** @type {HTMLElement} */ (c).click());
+          await page.waitForTimeout(300);
+          if (free && k !== 'cls') assert.equal(await page.locator('.drawer-layer.is-open .warn').count(), 0, `${k}: свободное место в окне правда встаёт на «Бой»`);
           n = await both(page, k);
           assert.equal(n.inWin, n.onScreen, `${k}: после добавления в окне с номером столько же, сколько на «Бое»`);
-          if (await page.locator('.drawer-layer.is-open .warn').count()) break;
+          if (await page.locator('.drawer-layer.is-open .warn').count()) {
+            assert.equal(await page.locator('.drawer-layer.is-open .warn').evaluate((w) => getComputedStyle(w, '::before').content), '"!"', 'красный «!»');
+            break;
+          }
         }
         assert.deepEqual(await wide(page), [], `${k}: плитки по своим колонкам`);
         const reset = page.locator('.drawer-layer.is-open .go', { hasText: 'Само' });

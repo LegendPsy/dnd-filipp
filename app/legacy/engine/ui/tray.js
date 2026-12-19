@@ -68,6 +68,7 @@ export function mountTray(app, opts = {}) {
     let moreThrow = false;
     let moreUsed = (new Set());
     let answers = (null);
+    let keep = false;
     const footSet = (st) => {
         footB.dataset.st = st;
         footB.textContent = st === 'close' ? 'Закрыть' : 'Отменить бросок';
@@ -87,8 +88,13 @@ export function mountTray(app, opts = {}) {
                 ev.stopPropagation();
                 const t0 = turn;
                 answers = null;
+                keep = false;
                 a.go();
-                if (turn === t0 && open) {
+                if (turn === t0 && open && keep) {
+                    keep = false;
+                    footSet('close');
+                }
+                else if (turn === t0 && open) {
                     flyRows();
                     close(true);
                 }
@@ -307,15 +313,22 @@ export function mountTray(app, opts = {}) {
                 return 'Сейчас нельзя';
             if (r.no)
                 return r.no.n;
+            if (it.then) {
+                close();
+                it.then();
+                return undefined;
+            }
             if (landed)
                 drawDone();
             return undefined;
         });
     }
-    function more(roll, list) {
+    function more(roll, list, stay = false) {
         if (!open || !opts.boost || !curRolls.some((e) => e.id === roll))
             return false;
         moreFn = list;
+        if (stay)
+            keep = true;
         if (landed)
             drawDone();
         return true;

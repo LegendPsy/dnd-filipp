@@ -153,7 +153,7 @@ function effFits(eff, q, keys) {
 const AFTER_HOOKS = new Set(['reroll-fail', 'add-to-roll', 'lucky', 'roll-pass', 'roll-twenty', 'portent']);
 /** Броски, к которым это слово «когда» подходит (свои броски; other-roll — свой или чужой). */
 const WHEN_KINDS = /** @type {Record<string, string[]>} */ ({
-  'fail-check': ['check', 'skill', 'init'], 'fail-save': ['save', 'conc', 'death'], 'check-or-save': ['check', 'skill', 'init', 'save', 'conc', 'death'],
+  'fail-check': ['check', 'skill', 'init'], 'fail-save': ['save', 'conc', 'death'], 'fail-conc': ['conc'], 'check-or-save': ['check', 'skill', 'init', 'save', 'conc', 'death'],
   check: ['check', 'skill', 'init'], save: ['save', 'conc', 'death'], 'other-roll': ['check', 'skill', 'init', 'save', 'conc', 'death', 'attack'],
   'adv-roll': ['check', 'skill', 'init', 'save', 'conc', 'death', 'attack'],
 });

@@ -4,8 +4,8 @@ import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
-import { PACT_RES, inspReroll } from './derive.js';
-import { breakConc, condOff, damage, endAct, endOn, healBy, tempBy } from './life.js';
+import { PACT_RES, attunedCount, inspReroll } from './derive.js';
+import { breakConc, concAfterRoll, condOff, damage, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } from './when.js';
@@ -356,8 +356,7 @@ export const HOOK_RUN = {
         run(c, a, opts) {
             const sh = c.sheet();
             const f = c.st.form && sh.form && !sh.form.missing ? sh.form : null;
-            const fail = sh.hints.some((h) => h.k === 'check.fail' && h.ask.includes('vs:grapple'));
-            const e = c.d20({ kind: 'skill', skill: opts.skill }, { of: opts.skill, tags: ['grapple'], kind: 'skill', fail, mod: f ? f.skills[opts.skill].v : undefined });
+            const e = c.d20({ kind: 'skill', skill: opts.skill }, { of: opts.skill, tags: ['grapple'], kind: 'skill', mod: f ? f.skills[opts.skill].v : undefined });
             const out = { roll: e.id, total: e.total };
             if (opts.vs !== undefined) {
                 out.vs = opts.vs;
@@ -556,6 +555,29 @@ export const HOOK_RUN = {
             c.out.slots = [...opts.slots];
         },
     },
+    'refuel-slot': {
+        check(c, _a, opts) {
+            var _b;
+            const used = ((_b = c.st.slots) === null || _b === void 0 ? void 0 : _b.used) || {};
+            const from = Object.keys(used).map(Number).filter((l) => l <= 3 && used[l] > 0).sort((x, y) => x - y);
+            if (!from.length)
+                c.no('none', 'Потраченных ячеек 1–3 круга нет. Кольцо вернёт ячейку, когда вы её потратите', { go: 'cast' });
+            if (!Number.isInteger(opts.slot))
+                c.no('need', 'Ячейку какого круга вернуть?', { need: { field: 'slot', n: 'Круг ячейки', from } });
+            if (opts.slot > 3)
+                c.no('bad', 'Кольцо возвращает ячейку 3 круга или ниже. Выберите ячейку пониже');
+            if (!from.includes(opts.slot))
+                c.no('bad', `Потраченных ячеек ${opts.slot} круга нет. Выберите другую`);
+        },
+        run(c, _a, opts) {
+            const used = c.st.slots.used;
+            used[opts.slot] -= 1;
+            if (!used[opts.slot])
+                delete used[opts.slot];
+            c.emit('slot.gain', { lvl: opts.slot });
+            c.out.slots = [opts.slot];
+        },
+    },
     'flexible-casting': {
         check(c, a, opts) {
             const sp = c.sheet().res['sorcery-points'];
@@ -603,8 +625,9 @@ export const HOOK_RUN = {
                 c.no('none', 'Такого броска к20 в журнале нет');
             const when = ([]).concat((_c = a.when) !== null && _c !== void 0 ? _c : []);
             const isCheck = e.kind === 'check' || e.kind === 'skill';
-            const fits = (when.includes('fail-save') && e.kind === 'save' && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
-                || ((when.includes('check') || when.includes('check-or-save')) && isCheck) || ((when.includes('save') || when.includes('check-or-save')) && e.kind === 'save')
+            const isSave = e.kind === 'save' || e.kind === 'conc';
+            const fits = (when.includes('fail-save') && isSave && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
+                || ((when.includes('check') || when.includes('check-or-save')) && isCheck) || ((when.includes('save') || when.includes('check-or-save')) && isSave)
                 || ((when.includes('miss') || when.includes('attack')) && e.kind === 'attack') || when.includes('other-roll');
             if (!fits)
                 c.no('not-this', when.includes('fail-save') ? 'Это умение — к проваленному спасброску или промаху атакой' : 'Это умение к такому броску не подходит');
@@ -619,10 +642,12 @@ export const HOOK_RUN = {
             e.re = (e.re || 0) + 1;
             d20Total(e);
             c.emitRoll(e, true);
+            concAfterRoll(c, e);
             c.h.log = [...log];
             c.out.roll = e.id;
         },
     },
+    'new-attack': {},
     'reroll-fail': {
         check(c, a) {
             var _b, _c;
@@ -647,18 +672,23 @@ export const HOOK_RUN = {
             e.re = (e.re || 0) + 1;
             d20Total(e);
             c.emitRoll(e, true);
+            concAfterRoll(c, e);
             c.h.log = [...log];
             c.out.roll = e.id;
         },
     },
     'roll-pass': {
         check(c, a, opts) {
+            var _b;
             if (opts.roll === undefined)
                 return;
             const e = (c.h.log || []).find((x) => x.id === opts.roll);
             if (!e || e.nat === undefined)
                 c.no('none', 'Такого броска к20 в журнале нет');
-            if (e.kind !== 'save')
+            const onlyConc = ([]).concat((_b = a.when) !== null && _b !== void 0 ? _b : []).every((w) => w === 'fail-conc');
+            if (onlyConc && e.kind !== 'conc')
+                c.no('not-this', `«${a.n || a.id}» — только к спасброску концентрации`);
+            if (e.kind !== 'save' && e.kind !== 'conc')
                 c.no('not-this', `«${a.n || a.id}» — только к спасброску`);
             if (e.ok === true)
                 c.no('not-this', 'Спасбросок и так успешен');
@@ -672,6 +702,7 @@ export const HOOK_RUN = {
             e.pass = true;
             e.re = (e.re || 0) + 1;
             c.emitRoll(e, true);
+            concAfterRoll(c, e);
             c.h.log = [...log];
             c.out.roll = e.id;
         },
@@ -911,8 +942,13 @@ export function cast(c, cmd) {
     const opts = cmd.opts || {};
     if (st.form && !sh.flags.castForm)
         c.no('form', 'В облике зверя заклинания не накладываются. Сначала верните свой облик', { go: 'form.leave' });
-    if (sh.no.cast)
+    if (sh.no.cast) {
+        const from = sh.changes.get('no.cast', {}, sh.hpOk).map((e) => e.src).filter(Boolean);
+        const eff = from.find((s) => s.kind !== 'armor');
+        if (eff && !from.some((s) => s.kind === 'armor'))
+            c.no('no-cast', `Пока действует «${eff.n || eff.id}», заклинания не накладываются. Закончите этот эффект или дождитесь его конца`, { go: 'act.end' });
         c.no('armor', 'В доспехе без владения заклинания не накладываются. Снимите доспех', { go: 'item.off' });
+    }
     if (sh.cond.includes('incapacitated'))
         c.no('incapacitated', 'Герой недееспособен: заклинания сейчас нельзя. Снимите состояние, когда оно закончится', { go: 'cond' });
     if (opts.vs && (rec.dmg || rec.save || rec.atk))
@@ -2197,7 +2233,7 @@ export function rerollFits(c, id, e) {
     return null;
 }
 export function use(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19;
     const sh = c.sheet();
     const st = c.st;
     const opts = cmd.opts || {};
@@ -2377,6 +2413,11 @@ export function use(c, cmd) {
         }
         if (r.eff.cap)
             capEff(c, r, owner, more);
+        if (r.eff.att && opts.self === true && !(c.st.act || []).some((a) => { var _b; return a.id === r.id && ((_b = a.opts) === null || _b === void 0 ? void 0 : _b.self) === true; })) {
+            const max = Math.max(3, (_17 = (_16 = c.sheet().x) === null || _16 === void 0 ? void 0 : _16.attune) !== null && _17 !== void 0 ? _17 : 0);
+            if (attunedCount(c.h, c.rules) >= max)
+                c.no('three', `Настроено уже ${max} вещей: этой вещи нужна настройка. Снимите настройку с одной вещи или отдайте эту вещь союзнику`, { go: 'bag' });
+        }
         if (r.eff.conc)
             startConc(c, r.id);
         const o2 = {};
@@ -2398,7 +2439,7 @@ export function use(c, cmd) {
         addAct(c, { id: r.id, src: basic ? 'basic' : (view === null || view === void 0 ? void 0 : view.item) ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
     }
     if (sumPlan)
-        summonCast(c, raw.summon, sumPlan, raw.id, owner, more, { cls: (_16 = view === null || view === void 0 ? void 0 : view.src) === null || _16 === void 0 ? void 0 : _16.cls });
+        summonCast(c, raw.summon, sumPlan, raw.id, owner, more, { cls: (_18 = view === null || view === void 0 ? void 0 : view.src) === null || _18 === void 0 ? void 0 : _18.cls });
     if ((raw.alter || []).some((a) => a.k === 'heal.reroll'))
         rerollHeal(c, opts);
     if (raw.form)
@@ -2412,7 +2453,7 @@ export function use(c, cmd) {
         scrollRun(c, raw, scroll, view, opts);
     if (stored)
         storeRun(c, raw, stored, view, opts);
-    (_17 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _17 === void 0 ? void 0 : _17.call(hook, c, raw, opts, paid);
+    (_19 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _19 === void 0 ? void 0 : _19.call(hook, c, raw, opts, paid);
     if (raw.next && pool)
         spendCharge(c, pool);
     if (c.lastOf) {
