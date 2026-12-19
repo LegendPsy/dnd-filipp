@@ -68,7 +68,7 @@ export function baseFits(rules, rec, id) {
 /** item.add {id?, n?, name?, base?, hid?, price?}: hid — находка не изучена (что это и волшебная ли — неизвестно). @param {Ctx} c @param {any} cmd */
 export function itemAdd(c, cmd) {
   if (cmd.id === undefined && !cmd.name) c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
-  if (cmd.id !== undefined && !c.rules.items.has(cmd.id)) c.no('unknown', 'Такой вещи нет в правилах. Добавь её своей: с названием');
+  if (cmd.id !== undefined && !c.rules.items.has(cmd.id)) c.no('unknown', 'Такой вещи нет в правилах. Добавьте её своей: с названием');
   const bag = (c.h.bag = c.h.bag || { items: [], money: {} });
   const uid = newUid(bag.items.map((/** @type {any} */ x) => x.uid), 'i');
   /** @type {any} */
@@ -82,7 +82,7 @@ export function itemAdd(c, cmd) {
   }
   if (cmd.base !== undefined) {
     const rec = c.rules.items.get(cmd.id);
-    if (!baseFits(c.rules, rec, cmd.base)) c.no('bad', 'Эта вещь не бывает из такой основы. Выбери основу из списка');
+    if (!baseFits(c.rules, rec, cmd.base)) c.no('bad', 'Эта вещь не бывает из такой основы. Выберите основу из списка');
     it.base = cmd.base;
   }
   else if (cmd.id !== undefined) {
@@ -168,7 +168,7 @@ export function itemWrite(c, cmd) {
 /** item.n {uid, n}: сколько штук теперь. Меньше — часть выброшена (item.drop), больше — прибавилось (item.add). @param {Ctx} c @param {any} cmd */
 export function itemCount(c, cmd) {
   const it = itemOf(c, cmd.uid);
-  if (!(cmd.n >= 1)) c.no('bad', 'Сколько штук: 1 и больше. Чтобы убрать вещь совсем, выбрось её');
+  if (!(cmd.n >= 1)) c.no('bad', 'Сколько штук: 1 и больше. Чтобы убрать вещь совсем, выбросьте её');
   const have = it.n ?? 1;
   if (cmd.n < have) curseLock(c, it, 'part');
   if (cmd.n === have) c.no('same', `Их и так ${have}`);
@@ -232,7 +232,7 @@ export function itemWear(c, cmd) {
   if (cat === 'weapon' && !['main', 'off', 'both'].includes(cmd.slot)) c.no('bad', 'Оружие держат в руках');
   if (cmd.slot === 'armor' && cat !== 'armor' && cat !== undefined) c.no('bad', 'На тело надевают только доспех');
   if (cmd.slot === 'shield' && cat !== 'shield' && cat !== undefined) c.no('bad', 'Сюда берут только щит');
-  if (c.fight && cmd.slot === 'armor') c.no('fight', 'Доспех надевается минуты: в бою не успеть. Закончи бой', { go: 'fight.end' });
+  if (c.fight && cmd.slot === 'armor') c.no('fight', 'Доспех надевается минуты: в бою не успеть. Закончите бой', { go: 'fight.end' });
   if (c.fight && cmd.slot === 'shield') c.spend('action');
   // из стопки (два кинжала) берётся одна штука: остальные остаются в сумке новой строкой и идут во вторую руку
   if ((it.n ?? 1) > 1) {
@@ -270,7 +270,7 @@ export function itemOff(c, cmd) {
   const it = itemOf(c, cmd.uid);
   if (it.eq === undefined) c.no('none', 'Эта вещь и так не надета');
   curseLock(c, it, 'wear');
-  if (c.fight && it.eq === 'armor') c.no('fight', 'Доспех снимается минуты: в бою не успеть. Закончи бой', { go: 'fight.end' });
+  if (c.fight && it.eq === 'armor') c.no('fight', 'Доспех снимается минуты: в бою не успеть. Закончите бой', { go: 'fight.end' });
   if (c.fight && it.eq === 'shield') c.spend('action');
   delete it.eq;
   c.emit('item.off', { uid: it.uid });
@@ -375,12 +375,12 @@ export function itemAttune(c, cmd) {
       const sh = c.sheet();
       const okCls = (by.cls || []).some((/** @type {string} */ k) => (sh.levels?.[k] ?? 0) > 0);
       const okCaster = !!by.caster && (sh.spellcasting || []).length > 0;
-      if (!okCls && !okCaster) c.no('who', `Требуется настройка ${rec.magic.attune}. Отдай вещь тому, кто может`);
+      if (!okCls && !okCaster) c.no('who', `Требуется настройка ${rec.magic.attune}. Отдайте вещь тому, кто может`);
     }
     const n = c.h.bag.items.filter((/** @type {any} */ x) => x.att).length;
     // больше трёх — только умением (x.attune: Знаток волшебных вещей изобретателя — 4, 5, 6)
     const max = Math.max(3, c.sheet().x?.attune ?? 0);
-    if (!it.att && n >= max) c.no('three', `Настроено уже ${max}. Сначала сними настройку с одной`);
+    if (!it.att && n >= max) c.no('three', `Настроено уже ${max}. Сначала снимите настройку с одной`);
     it.att = true;
   } else {
     curseLock(c, it, 'attune');
@@ -456,7 +456,7 @@ export function inspSet(c, cmd) {
  */
 export function houseSet(c, cmd) {
   const [kind, k] = cmd.opt !== undefined ? ['opt', cmd.opt] : cmd.rule !== undefined ? ['rules', cmd.rule] : [null, null];
-  if (!kind) c.no('bad', 'Назови правило: opt или rule');
+  if (!kind) c.no('bad', 'Выберите правило из списка');
   const dict = kind === 'opt' ? D.OPTIONAL : D.HOUSE_RULES;
   if (!Object.hasOwn(dict, k)) c.no('bad', 'Такого правила нет');
   const house = { ...(c.h.house || {}) };
@@ -484,7 +484,7 @@ export function whoAbout(c, cmd) {
   if (!notes && !Object.hasOwn(D.ABOUT, cmd.k)) c.no('bad', `Такого поля характера нет. Есть: ${Object.values(D.ABOUT).join(', ')}, Заметки`);
   const v = String(cmd.v).trim();
   const max = notes ? NOTES_MAX : ABOUT_MAX;
-  if (v.length > max) c.no('long', `Сократи до ${max} знаков: сейчас ${v.length}`);
+  if (v.length > max) c.no('long', `Сократите до ${max} знаков: сейчас ${v.length}`);
   const about = { ...(c.h.who.about || {}) };
   if (v) about[cmd.k] = v;
   else delete about[cmd.k];
@@ -502,19 +502,19 @@ const PORTRAIT_MAX = 400_000;
  */
 export function whoSet(c, cmd) {
   const who = { ...c.h.who };
-  if (cmd.name === undefined && cmd.portrait === undefined) c.no('bad', 'Напиши новое имя или выбери картинку');
+  if (cmd.name === undefined && cmd.portrait === undefined) c.no('bad', 'Напишите новое имя или выберите картинку');
   if (cmd.name !== undefined) {
     const n = String(cmd.name).trim();
-    if (!n) c.no('empty', 'Напиши имя героя');
-    if (n.length > 60) c.no('long', `Сократи имя до 60 знаков: сейчас ${n.length}`);
+    if (!n) c.no('empty', 'Напишите имя героя');
+    if (n.length > 60) c.no('long', `Сократите имя до 60 знаков: сейчас ${n.length}`);
     who.name = n;
   }
   if (cmd.portrait !== undefined) {
     const p = String(cmd.portrait);
     if (!p) delete who.portrait;
     else {
-      if (!/^data:image\/(webp|png|jpeg);base64,/.test(p)) c.no('bad', 'Выбери картинку с телефона');
-      if (p.length > PORTRAIT_MAX) c.no('long', 'Картинка слишком большая: выбери другую');
+      if (!/^data:image\/(webp|png|jpeg);base64,/.test(p)) c.no('bad', 'Выберите картинку с телефона');
+      if (p.length > PORTRAIT_MAX) c.no('long', 'Картинка слишком большая: выберите другую');
       who.portrait = p;
     }
   }
@@ -535,11 +535,11 @@ export function noteSet(c, cmd) {
   const cat = String(cmd.cat ?? '').trim().replace(/\s+/g, ' ');
   const n = String(cmd.n ?? '').trim().replace(/\s+/g, ' ');
   const t = String(cmd.text ?? '').trim();
-  if (!cat) c.no('empty', 'Выбери категорию или напиши новую');
-  if (!n) c.no('empty', 'Напиши название записи');
-  if (cat.length > NOTE_LIM.cat) c.no('long', `Сократи категорию до ${NOTE_LIM.cat} знаков: сейчас ${cat.length}`);
-  if (n.length > NOTE_LIM.n) c.no('long', `Сократи название до ${NOTE_LIM.n} знаков: сейчас ${n.length}`);
-  if (t.length > NOTE_LIM.t) c.no('long', `Сократи текст до ${NOTE_LIM.t} знаков: сейчас ${t.length}`);
+  if (!cat) c.no('empty', 'Выберите категорию или напишите новую');
+  if (!n) c.no('empty', 'Напишите название записи');
+  if (cat.length > NOTE_LIM.cat) c.no('long', `Сократите категорию до ${NOTE_LIM.cat} знаков: сейчас ${cat.length}`);
+  if (n.length > NOTE_LIM.n) c.no('long', `Сократите название до ${NOTE_LIM.n} знаков: сейчас ${n.length}`);
+  if (t.length > NOTE_LIM.t) c.no('long', `Сократите текст до ${NOTE_LIM.t} знаков: сейчас ${t.length}`);
   const list = [...(c.h.who.notes || [])];
   let id = cmd.id;
   if (id) {
@@ -670,7 +670,7 @@ function payGold(c, gp) {
   const money = { ...(c.h.bag?.money || {}) };
   const total = Object.entries(money).reduce((s, [k, v]) => s + (D.COINS[k] || 0) * /** @type {number} */ (v), 0);
   let rest = gp * D.COINS.gp;
-  if (total < rest) c.no('no-money', `Нужно ${gp} зм, а в кошельке на ${Math.floor(total / D.COINS.gp)} зм. Добавь денег, когда найдёшь`, { go: 'money.add' });
+  if (total < rest) c.no('no-money', `Нужно ${gp} зм, а в кошельке на ${Math.floor(total / D.COINS.gp)} зм. Добавьте денег, когда найдёте`, { go: 'money.add' });
   /** @type {Record<string, number>} */
   const delta = {};
   for (const k of ['gp', 'pp', 'ep', 'sp', 'cp']) {
@@ -718,7 +718,7 @@ export function bookCopy(c, cmd) {
   if (!rec.lists.includes(cast.list) && !(tce && rec.listsOpt?.includes(cast.list))) c.no('not-list', `«${rec.n}» не из списка заклинаний класса: в книгу его не записать`);
   if (rec.lvl < 1) c.no('cantrip', 'Заговоры в книгу не пишут: их знают наизусть. Новый заговор приходит с уровнем');
   const max = maxSpellLvl(cast, c.rules.classes.get(sc.cls), sh.levels[sc.cls]);
-  if (rec.lvl > max) c.no('too-high', `«${rec.n}» ${rec.lvl} круга, а сейчас можно переписать до ${max}. Сохрани свиток до нового уровня`);
+  if (rec.lvl > max) c.no('too-high', `«${rec.n}» ${rec.lvl} круга, а сейчас можно переписать до ${max}. Сохраните свиток до нового уровня`);
   if (sh.book[sc.cls].includes(rec.id)) c.no('have', `«${rec.n}» уже есть в книге`);
   const half = sh.flags.copyHalf.includes(rec.school);
   const gp = cmd.free ? 0 : (50 * rec.lvl) / (half ? 2 : 1);
@@ -811,12 +811,12 @@ export function itemStudy(c, cmd) {
   }
   if (cmd.as !== undefined) {
     const rec = c.rules.items.get(cmd.as);
-    if (!rec) c.no('unknown', 'Такой вещи нет в правилах. Оставь её своей: впиши, что сказал мастер');
-    if (cmd.how === 'taste' && rec.cat !== 'potion') c.no('bad', 'Пригубить можно только зелье. Изучи вещь коротким отдыхом или «Опознанием»');
+    if (!rec) c.no('unknown', 'Такой вещи нет в правилах. Оставьте её своей: впишите, что сказал мастер');
+    if (cmd.how === 'taste' && rec.cat !== 'potion') c.no('bad', 'Пригубить можно только зелье. Изучите вещь коротким отдыхом или «Опознанием»');
     if (it.id !== undefined && it.id !== cmd.as) c.no('bad', 'Эта вещь уже записана как другая из правил');
     if (it.id === undefined) { it.id = cmd.as; it.found = it.name; delete it.name; }
   } else if (it.id === undefined && cmd.magic !== false) {
-    c.no('need', 'Чем она оказалась? Выбери вещь из правил или отметь, что она обычная', { need: { field: 'as', n: 'Что это' } });
+    c.no('need', 'Чем она оказалась? Выберите вещь из правил или отметьте, что она обычная', { need: { field: 'as', n: 'Что это' } });
   }
   pay();
   const rec = it.id !== undefined ? c.rules.items.get(it.id) : undefined;
@@ -886,7 +886,7 @@ export function itemSell(c, cmd) {
   curseLock(c, it, 'part');
   let each = cmd.gp !== undefined ? Math.round(cmd.gp * 100) : sellPrice(c.rules, it).cp;
   if (cmd.gp !== undefined && !(cmd.gp >= 0)) c.no('bad', 'Цена: 0 и больше');
-  if (each === undefined) c.no('price', 'Сколько дают за эту вещь, скажет мастер или торговец. Впиши цену', { need: { field: 'gp', n: 'Цена за штуку, зм' } });
+  if (each === undefined) c.no('price', 'Сколько дают за эту вещь, скажет мастер или торговец. Впишите цену', { need: { field: 'gp', n: 'Цена за штуку, зм' } });
   if (c.fight) c.no('fight', 'Торговать можно после боя', { go: 'fight.end' });
   const total = each * n;
   if (n < have) {
@@ -993,7 +993,7 @@ export const ONME_PINS_MAX = 18;
  */
 export function onMePin(c, cmd) {
   const id = String(cmd.id ?? '');
-  if (!id) c.no('bad', 'Что закрепить: id');
+  if (!id) c.no('bad', 'Выберите, что закрепить');
   const prefs = { ...(c.h.prefs || {}) };
   /** @type {string[]} */
   const ids = [...(prefs.onMe || [])];
@@ -1059,7 +1059,7 @@ export const PIN_KINDS = ['act', 'spell', 'atk', 'item', 'skill', 'save'];
 export function pinSet(c, cmd) {
   if (!PIN_KINDS.includes(cmd.k)) c.no('bad', `Закрепить можно: ${PIN_KINDS.join(', ')}`);
   const id = String(cmd.id ?? '');
-  if (!id) c.no('bad', 'Что закрепить: id');
+  if (!id) c.no('bad', 'Выберите, что закрепить');
   const prefs = { ...(c.h.prefs || {}) };
   /** @type {Array<{k: string, id: string}>} */
   const pins = [...(prefs.pins || [])];
@@ -1102,26 +1102,26 @@ export function itemPut(c, cmd) {
   }
   const box = itemOf(c, cmd.into);
   const cap = boxOf(c.rules, box);
-  if (!cap) c.no('bad', `В «${name(box)}» вещи не кладут. Выбери рюкзак, мешок или сумку`);
+  if (!cap) c.no('bad', `В «${name(box)}» вещи не кладут. Выберите рюкзак, мешок или сумку`);
   if (box === it) c.no('bad', 'Вещь в саму себя не положить');
   if (it.in === box.uid) c.no('same', `Уже лежит в «${name(box)}»`);
-  if (isInside(items, box, it.uid)) c.no('bad', `«${name(box)}» сейчас лежит внутри «${name(it)}». Сначала достань её`);
-  if (it.eq !== undefined) c.no('worn', `«${name(it)}» надета или в руках. Сначала сними`, { go: 'item.off' });
+  if (isInside(items, box, it.uid)) c.no('bad', `«${name(box)}» сейчас лежит внутри «${name(it)}». Сначала достаньте её`);
+  if (it.eq !== undefined) c.no('worn', `«${name(it)}» надета или в руках. Сначала снимите`, { go: 'item.off' });
   // межпространственное в межпространственном (на любой глубине): оба рвутся (DMG, «Сумка хранения»)
   const riftIn = items.find((/** @type {any} */ x) => RIFT.includes(x.id) && (x === it || isInside(items, x, it.uid)));
   const riftOut = items.find((/** @type {any} */ x) => RIFT.includes(x.id) && (x === box || isInside(items, box, x.uid)));
   if (riftIn && riftOut) {
     const what = riftIn === it ? `«${name(it)}»` : `«${name(it)}» (в ней «${name(riftIn)}»)`;
-    c.no('rift', `Так нельзя: ${what} внутри «${name(riftOut)}» разрывает обе и открывает проход в Астральный план. Положи в обычный рюкзак или мешок`);
+    c.no('rift', `Так нельзя: ${what} внутри «${name(riftOut)}» разрывает обе и открывает проход в Астральный план. Положите в обычный рюкзак или мешок`);
   }
   const rec = c.rules.items.get(it.id);
   if (cap.cat && !cap.cat.includes(rec?.cat)) c.no('bad', `В «${name(box)}» кладут только ${cap.cat.map((/** @type {string} */ k) => ({ ammo: 'боеприпасы', scroll: 'свитки и карты' })[k] || k).join(', ')}`);
   const inside = boxContents(c.rules, items, box.uid);
   const n = it.n ?? 1;
-  if (cap.n !== undefined && inside.n + n > cap.n) c.no('full', `Не влезет: в «${name(box)}» ${inside.n} из ${cap.n} штук. Положи часть или в другое место`);
+  if (cap.n !== undefined && inside.n + n > cap.n) c.no('full', `Не влезет: в «${name(box)}» ${inside.n} из ${cap.n} штук. Положите часть или в другое место`);
   const lb = ownWeight(c.rules, it) + (boxOf(c.rules, it) && !boxOf(c.rules, it).fixed ? boxContents(c.rules, items, it.uid).lb : 0);
   if (cap.lb !== undefined && inside.lb + lb > cap.lb + 1e-9) {
-    c.no('full', `Не влезет: в «${name(box)}» уже ${fmtLb(inside.lb)} из ${cap.lb} фунтов, а «${name(it)}» весит ${fmtLb(lb)}. Выложи что-то или положи в другое место`);
+    c.no('full', `Не влезет: в «${name(box)}» уже ${fmtLb(inside.lb)} из ${cap.lb} фунтов, а «${name(it)}» весит ${fmtLb(lb)}. Выложите что-то или положите в другое место`);
   }
   const from = it.in;
   it.in = box.uid;

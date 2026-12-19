@@ -119,7 +119,7 @@
     failed = true;
     clearTimeout(slowTimer);
     box.setAttribute('data-state', 'error');
-    line.textContent = why + ' Проверь интернет и нажми «Загрузить снова».';
+    line.textContent = why + ' Проверьте интернет и нажмите «Загрузить снова».';
     again.hidden = false;
   }
   function slow() {
@@ -216,7 +216,7 @@
     if (!('noModule' in document.createElement('script'))) {
       // совсем старый браузер: модули не умеет, приложение не запустится
       failed = true;
-      line.textContent = 'Этот браузер слишком старый для приложения. Обнови Chrome (или «Android System WebView») в Play Маркете и открой ссылку снова.';
+      line.textContent = 'Этот браузер слишком старый для приложения. Обновите Chrome (или «Android System WebView») в Play Маркете и откройте ссылку снова.';
       return;
     }
     // полоса двигается, когда приходит очередной файл

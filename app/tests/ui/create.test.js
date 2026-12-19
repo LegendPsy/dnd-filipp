@@ -158,7 +158,7 @@ test('создание: покупка очками, бросок один ра�
   // третья прибавка к +2/+1 не встаёт: подсказка говорит, что сделать
   await page.locator('.mk-ab[data-ab="str"] .mk-ab-b').click();
   assert.equal(await page.locator('.mk-ab[data-ab="str"] .mk-ab-v').textContent(), '—');
-  assert.match(await page.locator('.mk-todo').textContent() || '', /сними/);
+  assert.match(await page.locator('.mk-todo').textContent() || '', /снимите/);
   await page.screenshot({ path: join(OUT_DIR, 'create-plus-flex.png') });
 
   // покупка очками

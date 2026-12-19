@@ -81,7 +81,7 @@ export function concCheck(c, dmg) {
  */
 export function damage(c, cmd) {
   const st = c.st;
-  if (st.death?.dead) c.no('dead', 'Герой мёртв. Вернуть может только мастер (воскрешение)');
+  if (st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if (cmd.n < 0) c.no('bad', 'Урон — число не меньше 0');
   const sh = c.sheet();
   const type = cmd.type;
@@ -161,7 +161,7 @@ function halved(c, sh, cmd) {
   let n = cmd.n;
   const acts = (/** @type {(raw:any) => boolean} */ f) => sh.acts.filter((/** @type {any} */ a) => a.ok !== false && f(c.rules.acts.get(a.id)?.a || a));
   if (cmd.dex !== undefined) {
-    if (cmd.dex !== 'ok' && cmd.dex !== 'fail') c.no('bad', "Спасбросок Ловкости: 'ok' или 'fail'");
+    if (cmd.dex !== 'ok' && cmd.dex !== 'fail') c.no('bad', 'Отметьте, спасся ли герой: спасбросок Ловкости успешен или провален');
     if (cmd.dodge) c.no('bad', 'Невероятное уклонение — от атаки, а не от спасброска');
     const half = (/** @type {any} */ raw) => /** @type {string[]} */ ([]).concat(raw.when).includes('half-save');
     const evade = acts((raw) => half(raw) && raw.cost === 'auto')[0];
@@ -350,9 +350,9 @@ function die(c, why) {
 /** roll.death: к20 без характеристики; 10+ успех, 1 — два провала, 20 — 1 хит. @param {Ctx} c */
 export function deathSave(c) {
   const st = c.st;
-  if (st.death?.dead) c.no('dead', 'Герой мёртв. Вернуть может только мастер (воскрешение)');
+  if (st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if ((st.hp.cur ?? 1) > 0) c.no('awake', 'Герой в сознании: спасброски от смерти не нужны');
-  if (st.death?.stable) c.no('stable', 'Герой стабилизирован: бросать не нужно. Вылечи его, чтобы очнулся', { go: 'hp.heal' });
+  if (st.death?.stable) c.no('stable', 'Герой стабилизирован: бросать не нужно. Вылечите его, чтобы очнулся', { go: 'hp.heal' });
   const before = { death: { ...(st.death || { ok: 0, fail: 0 }) } };
   const e = c.d20({ kind: 'death' });
   e.then = { k: 'death', before };
@@ -387,7 +387,7 @@ export function deathOutcome(c, nat, total, fail) {
 /** death.stable: стабилизировали (Медицина Сл 10, «Уход за умирающим», лечащий набор). @param {Ctx} c */
 export function stabilize(c) {
   const st = c.st;
-  if (st.death?.dead) c.no('dead', 'Герой мёртв. Вернуть может только мастер (воскрешение)');
+  if (st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if ((st.hp.cur ?? 1) > 0) c.no('awake', 'Герой в сознании: стабилизировать не нужно');
   st.death = { ok: st.death?.ok ?? 0, fail: st.death?.fail ?? 0, stable: true };
   c.emit('death.stable');
@@ -418,7 +418,7 @@ export function heal(c, cmd) {
 /** @param {Ctx} c @param {number} n */
 export function healBy(c, n) {
   const st = c.st;
-  if (st.death?.dead) c.no('dead', 'Героя нельзя вылечить: он мёртв. Вернуть может только мастер (воскрешение)');
+  if (st.death?.dead) c.no('dead', 'Герой мёртв: лечение уже не поможет, вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if (n < 0) c.no('bad', 'Лечение — число не меньше 0');
   const sh = c.sheet();
   if (st.form && sh.form && !sh.form.missing) {
@@ -514,13 +514,13 @@ function fallProne(c) {
  */
 export function condOn(c, cmd) {
   const st = c.st;
-  if (st.death?.dead) c.no('dead', 'Герой мёртв. Вернуть может только мастер (воскрешение)');
+  if (st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if (cmd.id === 'exhaustion') {
     exhTo(c, (st.exh || 0) + (cmd.n ?? 1));
     return;
   }
   const sh = c.sheet();
-  if (sh.defense.cimm.includes(cmd.id)) c.no('immune', `У героя иммунитет к состоянию ${cname(cmd.id)}: оно не действует. Скажи мастеру`);
+  if (sh.defense.cimm.includes(cmd.id)) c.no('immune', `У героя иммунитет к состоянию ${cname(cmd.id)}: оно не действует. Скажите мастеру`);
   if (cmd.far !== undefined && cmd.id !== 'frightened') c.no('bad', 'Видит ли герой источник, важно только для «Испуганного»');
   const before = new Set(sh.cond);
   st.cond = (st.cond || []).filter((/** @type {any} */ x) => x.id !== cmd.id);
@@ -552,7 +552,7 @@ export function condOff(c, cmd) {
   if (!(st.cond || []).some((/** @type {any} */ x) => x.id === cmd.id)) {
     if (sh.cond.includes(cmd.id)) {
       const by = holders(c, cmd.id);
-      c.no('implied', `${cname(cmd.id)} держится, пока на герое ${by.map(cname).join(', ')}. Сними сначала его`, { go: 'cond' });
+      c.no('implied', `${cname(cmd.id)} держится, пока на герое ${by.map(cname).join(', ')}. Снимите сначала его`, { go: 'cond' });
     }
     if (sh.paused.includes(cmd.id)) {
       c.no('implied', `${cname(cmd.id)} сейчас приостановлено, его можно снять как обычно`);
@@ -582,11 +582,11 @@ export function stand(c) {
   if (!(st.cond || []).some((/** @type {any} */ x) => x.id === 'prone')) {
     c.no('implied', `Встать не получится, пока на герое ${holders(c, 'prone').map(cname).join(', ')}`, { go: 'cond' });
   }
-  if (sh.cond.includes('unconscious')) c.no('implied', 'Герой без сознания: встать нельзя. Сначала приведи его в чувство', { go: 'hp.heal' });
+  if (sh.cond.includes('unconscious')) c.no('implied', 'Герой без сознания: встать нельзя. Сначала приведите его в чувство', { go: 'hp.heal' });
   const walk = sh.speed.walk ?? 0;
   if (walk <= 0) {
     const why = sh.cond.filter((/** @type {string} */ x) => ['grappled', 'restrained', 'paralyzed', 'petrified', 'stunned'].includes(x));
-    c.no('speed', why.length ? `Скорость 0: встать нельзя. Сначала сними ${why.map(cname).join(', ')}` : 'Скорость 0: встать нельзя. Подожди, пока скорость вернётся', { go: 'cond' });
+    c.no('speed', why.length ? `Скорость 0: встать нельзя. Сначала снимите ${why.map(cname).join(', ')}` : 'Скорость 0: встать нельзя. Подождите, пока скорость вернётся', { go: 'cond' });
   }
   const before = new Set(sh.cond);
   st.cond = st.cond.filter((/** @type {any} */ x) => x.id !== 'prone');
@@ -691,9 +691,9 @@ export function effAdd(c, cmd) {
   // дар, не заклинание (Вдохновение барда от другого героя): кость, раз к броску, срок дара
   if (cmd.gift !== undefined) {
     const g = /** @type {any} */ (GIFTS)[cmd.gift];
-    if (!g) c.no('none', 'Такого дара нет. Найди его по названию');
+    if (!g) c.no('none', 'Такого дара нет. Найдите его по названию');
     const gby = cmd.by === undefined ? '' : String(cmd.by).trim();
-    if (gby.length > EFF_N_MAX) c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
+    if (gby.length > EFF_N_MAX) c.no('long', `Сократите до ${EFF_N_MAX} знаков`);
     // мгновенное (лечение, временные хиты) — в окне хитов
     if (g.go) c.no('go', g.note, { go: g.go === 'temp' ? 'hp.temp' : 'hp.heal' });
     // только состояния (Оглушающий удар): в «Состояниях», кто наложил — по названию
@@ -714,12 +714,12 @@ export function effAdd(c, cmd) {
     return;
   }
   const raw = cmd.spell !== undefined ? c.rules.spells.get(cmd.spell) : undefined;
-  if (cmd.spell !== undefined && !raw) c.no('none', 'Такого заклинания нет в правилах. Найди его по названию');
+  if (cmd.spell !== undefined && !raw) c.no('none', 'Такого заклинания нет в правилах. Найдите его по названию');
   if (raw && !onMeOk(raw)) c.no('self', `«${raw.n}» действует только на того, кто его наложил`);
   // мгновенное: лечение, снятие, возвращение к жизни — делается в своём окне
   if (raw?.on?.go) c.no('go', raw.on.note, { go: raw.on.go === 'cure' ? 'cond' : 'hp.heal' });
   const n0 = cmd.by === undefined ? '' : String(cmd.by).trim();
-  if (n0.length > EFF_N_MAX) c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
+  if (n0.length > EFF_N_MAX) c.no('long', `Сократите до ${EFF_N_MAX} знаков`);
   // заклинание только накладывает состояния (Удержание личности): они включаются в «Состояниях», кто наложил — по названию
   if (raw?.on?.cond) {
     for (const x of raw.on.cond) condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: n0 || raw.n });
@@ -736,8 +736,8 @@ export function effAdd(c, cmd) {
   const sp = otherRec(raw);
   const n = cmd.n === undefined ? '' : String(cmd.n).trim();
   const by = n0;
-  if (!sp && !n) c.no('bad', 'Найди заклинание по названию');
-  if (n.length > EFF_N_MAX) c.no('long', `Сократи до ${EFF_N_MAX} знаков`);
+  if (!sp && !n) c.no('bad', 'Найдите заклинание по названию');
+  if (n.length > EFF_N_MAX) c.no('long', `Сократите до ${EFF_N_MAX} знаков`);
   const st = c.st;
   const others = (st.act || []).filter((/** @type {any} */ a) => a.src === 'other');
   let id;

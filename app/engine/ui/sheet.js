@@ -45,6 +45,7 @@ import { mountTabOrder } from './tab-order.js';
  * @property {ReturnType<typeof createDrawer>} drawer
  * @property {() => void} redraw
  * @property {(tab: string) => void} go       открыть другую вкладку (подсказка «что сделать» ведёт туда)
+ * @property {() => void} [openMagic]     открыть правую шторку «Умения и магия» (кнопка «Открыть заклинания» у отказа)
  * @property {Record<string, any>} ui         выбор экрана между перерисовками (цель боя), не герой
  * @property {any} lastCmd    последний шаг, который можно отменить (null — неизвестен или отменять нечего)
  * @property {boolean} canUndo
@@ -192,6 +193,8 @@ export function mountSheet(root, opts) {
     get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
     get canUndo() { return j.past.length > 0; },
     grow: () => growSheet(ctx),
+    // кнопка «Открыть заклинания» у отказа: правая шторка с магией (на стенде с «Партией» справа — вкладка «Бой»)
+    openMagic: () => { if (opts.right === 'party') ctx.go('fight'); else magic.open(); },
     // «Выйти в начальное меню» из шторки «Настройки» (шестерёнка на портрете): в приложении копия уходит на сервер,
     // на стенде просто главная приложения
     save: opts.save,

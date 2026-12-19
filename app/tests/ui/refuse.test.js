@@ -63,7 +63,7 @@ test('отказ, который экран не показал, показыв�
   const h = play(await standHero(''), [{ t: 'turn.start' }]);
   const page = await sheet('tab=bag', h);
   // экран «забыл» про отказ: событие приходит, слов на экране нет
-  await page.evaluate(() => document.querySelector('.sheet')?.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd: { t: 'rest.long' }, no: { code: 'fight', n: 'В бою не отдохнуть. Сначала закончи бой', go: 'fight.end' } } })));
+  await page.evaluate(() => document.querySelector('.sheet')?.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd: { t: 'rest.long' }, no: { code: 'fight', n: 'В бою не отдохнуть. Сначала закончите бой', go: 'fight.end' } } })));
   const note = page.locator('.drawer .refuse-note');
   await note.waitFor();
   assert.match(await page.locator('.drawer-title').last().innerText(), /Сначала вот что/);

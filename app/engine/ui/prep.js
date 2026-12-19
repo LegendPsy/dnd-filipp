@@ -28,7 +28,7 @@ export function restLongFlow(ctx, done) {
         part.append(head);
         if (p.always.length) part.append(el('p', 'pr-always', `Всегда готовы, в счёт не идут: ${p.always.map((s) => s.n).join(', ')}.`));
         if (!p.options.length) {
-          part.append(el('p', 'pr-always', p.book ? 'В книге пока нет заклинаний, которые можно подготовить: перепиши новые в «Книге заклинаний».' : 'Готовить пока нечего.'));
+          part.append(el('p', 'pr-always', p.book ? 'В книге пока нет заклинаний, которые можно подготовить: перепишите новые в «Книге заклинаний».' : 'Готовить пока нечего.'));
         } else {
           part.append(optionList(p.options.map((o) => ({ ...o, ok: true })), pick[p.cls], (id) => {
             const list = pick[p.cls];

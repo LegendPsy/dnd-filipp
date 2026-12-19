@@ -1148,7 +1148,7 @@ function state(r, hero, rules, w) {
       const sp = rules.spells.get(id);
       if (book) {
         if (!sp) r.add(p, `заклинания «${id}» нет`);
-        else if (!book.has(id)) r.add(p, `«${id}» нет в книге заклинаний: сначала перепиши его (book.copy)`);
+        else if (!book.has(id)) r.add(p, `«${id}» нет в книге заклинаний: сначала перепишите его (book.copy)`);
         else if (sp.lvl < 1 || sp.lvl > max) r.add(p, `«${id}» ${sp.lvl} круга, а готовить можно 1–${max}`);
       } else if (!sp) r.add(p, `заклинания «${id}» нет`);
       else if (!sp.lists.includes(cast.list) && !(tce && sp.listsOpt?.includes(cast.list))) r.add(p, `«${id}» нет в списке «${cast.list}»`);

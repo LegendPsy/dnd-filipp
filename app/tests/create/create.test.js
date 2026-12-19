@@ -266,7 +266,7 @@ test('незаконченный черновик не превращается 
   const r = C.finish(d);
   assert.equal(r.hero, null);
   assert.ok(r.problems.length > 3);
-  assert.ok(r.problems.every((p) => /Выбери|выбери|Брось/.test(p)), r.problems.join('\n'));
+  assert.ok(r.problems.every((p) => /Выберите|выберите|Бросьте/.test(p)), r.problems.join('\n'));
 });
 
 test('готовый герой сохраняется в телефон как новый, режим «Играю»', () => {

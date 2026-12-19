@@ -611,7 +611,7 @@ export function mountMagic(app, ctx, opt = {}) {
     let list = byKind(ctx, m);
     // в облике: первой строкой — чей это лист и что вернётся вместе со своим обликом
     if (m.form && list[0]) {
-      const back = m.form.poly ? 'Свои умения и заклинания вернутся вместе с твоим обликом.' : m.form.cast ? '' : 'Заклинания вернутся вместе с твоим обликом.';
+      const back = m.form.poly ? 'Свои умения и заклинания вернутся вместе с вашим обликом.' : m.form.cast ? '' : 'Заклинания вернутся вместе с вашим обликом.';
       list[0].note = [`В облике: ${m.form.n}.`, back, list[0].note || ''].filter(Boolean).join(' ');
     }
     if (lay === 'dense' && list.length) {

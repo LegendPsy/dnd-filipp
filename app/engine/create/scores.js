@@ -71,10 +71,10 @@ export function buySuggest(order) {
  * @param {string} gen @param {any} base @param {Array<{total:number}>} [rolls]
  */
 export function scoresProblem(gen, base, rolls) {
-  if (!base || !D.ABILITIES.every((a) => Number.isInteger(base[a]))) return 'Поставь число каждой из шести характеристик.';
+  if (!base || !D.ABILITIES.every((a) => Number.isInteger(base[a]))) return 'Поставьте число каждой из шести характеристик.';
   const vals = D.ABILITIES.map((a) => base[a]);
   const pool = poolOf(gen, rolls);
-  if (gen === 'roll' && !rolls) return 'Сначала брось кубики.';
+  if (gen === 'roll' && !rolls) return 'Сначала бросьте кубики.';
   if (pool) {
     const want = [...pool].sort((a, b) => b - a).join();
     if ([...vals].sort((a, b) => b - a).join() !== want) return `Раздай ровно эти числа: ${pool.join(', ')}.`;
@@ -87,5 +87,5 @@ export function scoresProblem(gen, base, rolls) {
     return '';
   }
   if (gen === 'manual') return vals.every((v) => v >= 1 && v <= 30) ? '' : 'Числа от 1 до 30.';
-  return 'Выбери способ.';
+  return 'Выберите способ.';
 }

@@ -30,16 +30,20 @@ function onText(on) {
   return list.map((/** @type {string} */ w) => D.RECHARGE_NAMES[w] || D.TRIGGERS[w] || w).join(' или ');
 }
 
-/** Куда вести за ресурсом. @param {any} on */
+/** Куда вести за ресурсом: отдых, конец хода (вернётся в начале хода или раунда), конец боя (вернётся с инициативой). @param {any} on */
 function onGo(on) {
   const list = Array.isArray(on) ? on : [on];
-  return list.includes('short') ? 'rest.short' : list.includes('long') || list.includes('dawn') ? 'rest.long' : undefined;
+  if (list.includes('short')) return 'rest.short';
+  if (list.includes('long') || list.includes('dawn') || list.includes('dusk')) return 'rest.long';
+  if (list.includes('turn') || list.includes('round') || list.includes('each-turn')) return 'turn.end';
+  if (list.includes('init')) return 'fight.end';
+  return undefined;
 }
 
 /** Нельзя действовать: мёртв, без сознания. @param {Ctx} c */
 function alive(c) {
   const st = c.st;
-  if (st.death?.dead) c.no('dead', 'Герой мёртв');
+  if (st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if ((st.hp.cur ?? 1) <= 0 && !st.form) c.no('zero', 'Герой без сознания: сейчас только спасброски от смерти', { go: 'roll.death' });
 }
 
@@ -176,7 +180,7 @@ function pay(c, list, o) {
 function spendItem(c, uid, n, name) {
   const items = c.h.bag?.items || [];
   const it = items.find((/** @type {any} */ x) => x.uid === uid);
-  if (!it) c.no('no-item', `«${name}» нет в сумке. Положи вещь в сумку`, { go: 'bag' });
+  if (!it) c.no('no-item', `«${name}» нет в сумке. Положите вещь в сумку`, { go: 'bag' });
   const have = it.n ?? 1;
   if (have < n) c.no('no-item', `Нужно штук: ${n}, а в сумке ${have}`, { go: 'bag' });
   if (have > n) {
@@ -198,7 +202,7 @@ function spendSlot(c, lvl) {
   const s = c.sheet().slots[lvl - 1];
   if (!s || s.left <= 0) {
     const up = c.sheet().slots.filter((/** @type {any} */ x) => x.lvl > lvl && x.left > 0).map((/** @type {any} */ x) => x.lvl);
-    c.no('no-slot', up.length ? `Ячейки ${lvl} круга кончились. Возьми ячейку ${up[0]} круга` : `Ячейки ${lvl} круга кончились. Они вернутся после продолжительного отдыха`, { go: up.length ? 'slot' : 'rest.long' });
+    c.no('no-slot', up.length ? `Ячейки ${lvl} круга кончились. Возьмите ячейку ${up[0]} круга` : `Ячейки ${lvl} круга кончились. Они вернутся после продолжительного отдыха`, { go: up.length ? 'slot' : 'rest.long' });
   }
   const st = c.st;
   st.slots = st.slots || {};
@@ -215,10 +219,10 @@ function pactSlot(c, rec) {
   const sh = c.sheet();
   const p = sh.pact;
   const other = sh.slots.some((/** @type {any} */ s) => s.lvl >= rec.lvl && s.left > 0);
-  if (!p || !p.n) c.no('no-pact', 'Ячеек договора у героя нет. Возьми обычную ячейку', { go: 'slot' });
-  if (rec.lvl > p.lvl) c.no('pact-low', `Ячейки договора ${p.lvl} круга, а «${rec.n}» нужна ячейка ${rec.lvl} круга${other ? '. Возьми обычную ячейку' : ''}`, { go: other ? 'slot' : undefined });
+  if (!p || !p.n) c.no('no-pact', 'Ячеек договора у героя нет. Возьмите обычную ячейку', { go: 'slot' });
+  if (rec.lvl > p.lvl) c.no('pact-low', `Ячейки договора ${p.lvl} круга, а «${rec.n}» нужна ячейка ${rec.lvl} круга${other ? '. Возьмите обычную ячейку' : ''}`, { go: other ? 'slot' : undefined });
   if (p.left <= 0) {
-    c.no('no-slot', other ? 'Ячейки договора кончились. Возьми обычную ячейку' : 'Ячейки договора кончились. Они вернутся после короткого отдыха', { go: other ? 'slot' : 'rest.short' });
+    c.no('no-slot', other ? 'Ячейки договора кончились. Возьмите обычную ячейку' : 'Ячейки договора кончились. Они вернутся после короткого отдыха', { go: other ? 'slot' : 'rest.short' });
   }
   return p.lvl;
 }
@@ -378,7 +382,7 @@ export const HOOK_RUN = {
         out.vs = opts.vs;
         out.won = !e.fail && e.total > opts.vs;
         if (out.won) condOff(c, { t: 'cond.off', id: 'grappled' });
-      } else out.n = 'Сравни с Атлетикой схватившего: больше — вырвался, ничья или меньше — захват держится';
+      } else out.n = 'Сравните с Атлетикой схватившего: больше — вырвался, ничья или меньше — захват держится';
       c.out.escape = out;
     },
   },
@@ -391,7 +395,7 @@ export const HOOK_RUN = {
       if (opts.vs !== undefined && !Number.isInteger(opts.vs)) c.no('bad', 'Итог цели — целое число');
       if ((a.id === 'grapple' || a.id === 'shove') && c.fight) {
         const t = c.st.turn;
-        if (!t.me) c.no('not-my-turn', `${a.n} — вместо атаки в свой ход. Нажми «Мой ход»`, { go: 'turn.start' });
+        if (!t.me) c.no('not-my-turn', `${a.n} — вместо атаки в свой ход. Нажмите «Мой ход»`, { go: 'turn.start' });
       }
     },
     run(c, a, opts) {
@@ -431,7 +435,7 @@ export const HOOK_RUN = {
   'action-surge': {
     check(c) {
       const t = c.st.turn;
-      if (!t?.me) c.no('not-my-turn', 'Всплеск действий — в бою, в твой ход. Нажми «Мой ход»', { go: 'turn.start' });
+      if (!t?.me) c.no('not-my-turn', 'Всплеск действий — в бою, в ваш ход. Нажмите «Мой ход»', { go: 'turn.start' });
       if (t.used?.surged) c.no('once', 'Всплеск действий уже был в этот ход');
     },
     run(c) {
@@ -449,9 +453,9 @@ export const HOOK_RUN = {
     check(c, a, opts) {
       const used = c.st.slots?.used || {};
       const from = Object.keys(used).map(Number).filter((l) => used[l] > 0).sort((x, y) => x - y);
-      if (!from.length) c.no('none', 'Все ячейки целы: возвращать нечего');
+      if (!from.length) c.no('none', 'Все ячейки целы. Умение вернёт ячейку, когда вы потратите её на заклинание', { go: 'cast' });
       if (!Number.isInteger(opts.slot)) c.no('need', 'Какую потраченную ячейку вернуть? За 4 круг и выше придёт ячейка 3 круга', { need: { field: 'slot', n: 'Круг ячейки', from } });
-      if (!((used[opts.slot] || 0) > 0)) c.no('bad', `Ячейки ${opts.slot} круга целы. Выбери потраченную`);
+      if (!((used[opts.slot] || 0) > 0)) c.no('bad', `Ячейки ${opts.slot} круга целы. Выберите потраченную`);
     },
     run(c, a, opts) {
       const st = c.st;
@@ -474,10 +478,10 @@ export const HOOK_RUN = {
       const cap = Math.ceil(c.sheet().pb / 2);
       const used = c.st.slots?.used || {};
       const from = Object.keys(used).map(Number).filter((l) => l <= cap && used[l] > 0).sort((x, y) => x - y);
-      if (!from.length) c.no('none', `Потраченных ячеек до ${cap} круга нет: возвращать нечего`);
+      if (!from.length) c.no('none', `Ячейки до ${cap} круга целы. Умение вернёт такую ячейку, когда вы потратите её на заклинание`, { go: 'cast' });
       if (!Number.isInteger(opts.slot)) c.no('need', `Ячейку какого круга вернуть? До ${cap}`, { need: { field: 'slot', n: `Круг ячейки, до ${cap}`, from } });
-      if (opts.slot > cap) c.no('bad', `Вернуть можно ячейку до ${cap} круга (половина бонуса мастерства). Выбери круг ниже`);
-      if (!((used[opts.slot] || 0) > 0)) c.no('bad', `Ячейки ${opts.slot} круга целы. Выбери потраченную`);
+      if (opts.slot > cap) c.no('bad', `Вернуть можно ячейку до ${cap} круга (половина бонуса мастерства). Выберите круг ниже`);
+      if (!((used[opts.slot] || 0) > 0)) c.no('bad', `Ячейки ${opts.slot} круга целы. Выберите потраченную`);
     },
     run(c, a, opts) {
       const used = c.st.slots.used;
@@ -495,7 +499,7 @@ export const HOOK_RUN = {
     check(c) {
       const p = c.sheet().pact;
       if (!p || !p.n) c.no('none', 'Ячеек договора у героя нет');
-      if (!p.used) c.no('none', 'Все ячейки договора целы: возвращать нечего');
+      if (!p.used) c.no('none', 'Все ячейки договора целы. Умение вернёт их, когда вы потратите их на заклинания', { go: 'cast' });
     },
     run(c) {
       const n = c.sheet().pact.used;
@@ -512,19 +516,19 @@ export const HOOK_RUN = {
       const cap = Math.ceil((sh.levels[cls] ?? 0) / 2);
       const used = c.st.slots?.used || {};
       const from = Object.keys(used).map(Number).filter((l) => l <= 5 && used[l] > 0).sort((x, y) => x - y);
-      if (!from.length) c.no('none', 'Все ячейки целы: возвращать нечего');
+      if (!from.length) c.no('none', 'Все ячейки целы. Умение вернёт ячейку, когда вы потратите её на заклинание', { go: 'cast' });
       const list = opts.slots;
       if (!Array.isArray(list) || !list.length) c.no('need', `Какие ячейки вернуть? Сумма кругов до ${cap}`, { need: { field: 'slots', n: `Круги ячеек, сумма до ${cap}`, from } });
       /** @type {Record<number, number>} */
       const want = {};
       for (const l of list) {
         if (!Number.isInteger(l) || l < 1) c.no('bad', 'Круг ячейки — целое число от 1');
-        if (l > 5) c.no('bad', 'Ячейки 6 круга и выше так не возвращаются. Возьми ячейку 5 круга или ниже');
+        if (l > 5) c.no('bad', 'Ячейки 6 круга и выше так не возвращаются. Возьмите ячейку 5 круга или ниже');
         want[l] = (want[l] || 0) + 1;
       }
       const sum = list.reduce((x, y) => x + y, 0);
-      if (sum > cap) c.no('bad', `Сумма кругов ${sum}, а можно до ${cap}. Убери одну ячейку`);
-      for (const [l, n] of Object.entries(want)) if ((used[Number(l)] || 0) < n) c.no('bad', `Потраченных ячеек ${l} круга: ${used[Number(l)] || 0}. Выбери другие`);
+      if (sum > cap) c.no('bad', `Сумма кругов ${sum}, а можно до ${cap}. Уберите одну ячейку`);
+      for (const [l, n] of Object.entries(want)) if ((used[Number(l)] || 0) < n) c.no('bad', `Потраченных ячеек ${l} круга: ${used[Number(l)] || 0}. Выберите другие`);
     },
     run(c, a, opts) {
       const used = c.st.slots.used;
@@ -546,7 +550,7 @@ export const HOOK_RUN = {
         c.no('need', a.id === 'points-to-slot' ? 'Ячейку какого круга создать?' : 'Какую ячейку превратить в единицы?', { need: { field: 'slot', n: 'Круг ячейки', from } });
       }
       if (a.id === 'points-to-slot' && (opts.slot < 1 || opts.slot > 5)) c.no('bad', 'Создать можно ячейку 1–5 круга');
-      if (a.id === 'slot-to-points' && sp.used < opts.slot) c.no('full', `Единиц чародейства почти полный запас: ячейка ${opts.slot} круга даст больше, чем помещается. Сначала потрать единицы`);
+      if (a.id === 'slot-to-points' && sp.used < opts.slot) c.no('full', `Единиц чародейства почти полный запас: ячейка ${opts.slot} круга даст больше, чем помещается. Сначала потратьте единицы`);
     },
     run(c, a, opts, paid) {
       const st = c.st;
@@ -871,16 +875,16 @@ export function cast(c, cmd) {
   const when = ready ? String(cmd.ready).trim() : '';
   if (ready) {
     if (c.viaAct) c.no('bad', 'Подготовить можно только своё заклинание');
-    if (!c.fight) c.no('fight', 'Подготовка бывает только в бою. Начни бой кнопкой хода', { go: 'turn.start' });
-    if (!when) c.no('when', 'Напиши, что должно случиться: например, «гоблин выйдет из-за угла»');
-    if (rec.time !== 'action') c.no('ready-time', `Подготовить можно заклинание, которое накладывается одним действием. «${rec.n}» наложи в свой ход как обычно`);
-    if ((cmd.meta || []).length || (cmd.opts?.with || []).length) c.no('ready-meta', 'Подготовь заклинание без метамагии и добавок: их выберешь, когда будешь накладывать обычно');
+    if (!c.fight) c.no('fight', 'Подготовка бывает только в бою. Начните бой кнопкой хода', { go: 'turn.start' });
+    if (!when) c.no('when', 'Напишите, что должно случиться: например, «гоблин выйдет из-за угла»');
+    if (rec.time !== 'action') c.no('ready-time', `Подготовить можно заклинание, которое накладывается одним действием. «${rec.n}» наложите в свой ход как обычно`);
+    if ((cmd.meta || []).length || (cmd.opts?.with || []).length) c.no('ready-meta', 'Подготовьте заклинание без метамагии и добавок: их выберете, когда будете накладывать обычно');
   }
   const sh = c.sheet();
   const opts = cmd.opts || {};
-  if (st.form && !sh.flags.castForm) c.no('form', 'В облике зверя заклинания не накладываются. Сначала верни свой облик', { go: 'form.leave' });
-  if (sh.no.cast) c.no('armor', 'В доспехе без владения заклинания не накладываются. Сними доспех', { go: 'item.off' });
-  if (sh.cond.includes('incapacitated')) c.no('incapacitated', 'Герой недееспособен: заклинания сейчас нельзя. Сними состояние, когда оно закончится', { go: 'cond' });
+  if (st.form && !sh.flags.castForm) c.no('form', 'В облике зверя заклинания не накладываются. Сначала верните свой облик', { go: 'form.leave' });
+  if (sh.no.cast) c.no('armor', 'В доспехе без владения заклинания не накладываются. Снимите доспех', { go: 'item.off' });
+  if (sh.cond.includes('incapacitated')) c.no('incapacitated', 'Герой недееспособен: заклинания сейчас нельзя. Снимите состояние, когда оно закончится', { go: 'cond' });
   // вредное заклинание (урон, спасбросок, атака) в очаровавшего — нельзя
   if (opts.vs && (rec.dmg || rec.save || rec.atk)) charmedBy(c, opts.vs);
   if (rec.hook && !SPELL_HOOKS.has(rec.hook)) c.no('later', `«${rec.n}» лист пока не считает сам: сыграйте по описанию, а ячейку поправьте вручную`);
@@ -923,10 +927,10 @@ export function cast(c, cmd) {
       mine.push({ id: rec.id, cls: bookCls.cls, how: 'book', ab: bookCls.ab, dc: bookCls.dc, atk: bookCls.atk });
     }
     if (!mine.length) {
-      if (bookCls) c.no('not-prepared', rec.ritual ? `«${rec.n}» в книге, но не подготовлено. Подготовь его после продолжительного отдыха или наложи ритуалом` : `«${rec.n}» в книге, но не подготовлено. Подготовь его после продолжительного отдыха`, { go: 'rest.long' });
+      if (bookCls) c.no('not-prepared', rec.ritual ? `«${rec.n}» в книге, но не подготовлено. Подготовьте его после продолжительного отдыха или наложите ритуалом` : `«${rec.n}» в книге, но не подготовлено. Подготовьте его после продолжительного отдыха`, { go: 'rest.long' });
       const prepCls = sh.spellcasting.find((/** @type {any} */ x) => x.prep && rec.lists.includes(castOf(rules, x.cls, sh.subs[x.cls])?.list));
-      if (prepCls && sh.book?.[prepCls.cls] && rec.lvl > 0) c.no('not-in-book', `«${rec.n}» нет в книге заклинаний. Перепиши его в книгу, потом подготовь`, { go: 'book.copy' });
-      if (prepCls && rec.lvl > 0) c.no('not-prepared', `«${rec.n}» не подготовлено. Подготовь его после продолжительного отдыха`, { go: 'rest.long' });
+      if (prepCls && sh.book?.[prepCls.cls] && rec.lvl > 0) c.no('not-in-book', `«${rec.n}» нет в книге заклинаний. Перепишите его в книгу, потом подготовьте`, { go: 'book.copy' });
+      if (prepCls && rec.lvl > 0) c.no('not-prepared', `«${rec.n}» не подготовлено. Подготовьте его после продолжительного отдыха`, { go: 'rest.long' });
       c.no('not-known', `«${rec.n}» нет среди заклинаний героя`);
     }
     // заклинание класса с магией договора (колдун) по умолчанию — ячейкой договора
@@ -981,7 +985,7 @@ export function cast(c, cmd) {
         // Книга древних секретов (ritual.book): известное заклинание класса с пометкой ритуала — тоже ритуалом
         entry = mine.find((/** @type {any} */ s) => classOwn(s) && (castOf(rules, s.cls, sh.subs[s.cls])?.ritual || s.ritual || (sh.flags.ritualBook && s.cls)));
         if (!entry) c.no('no-ritual', 'Класс героя не накладывает заклинания ритуалом');
-        if (c.fight) c.no('fight', 'Ритуал идёт на 10 минут дольше: в бою не успеть. Закончи бой', { go: 'fight.end' });
+        if (c.fight) c.no('fight', 'Ритуал идёт на 10 минут дольше: в бою не успеть. Закончите бой', { go: 'fight.end' });
         break;
       }
       default:
@@ -1011,7 +1015,7 @@ export function cast(c, cmd) {
     if (!raw) c.no('none', 'Такого варианта метамагии у героя нет');
     if (raw.if && !fits(raw.if)) c.no('meta-if', `«${view.src?.n ?? id}» к этому заклинанию не подходит`);
     if (rec.atk && (raw.alter || []).some((/** @type {any} */ a) => a.k === 'dmg.reroll')) {
-      c.no('meta-atk', `«${view.src?.n ?? id}» к заклинанию с броском атаки выбирают, когда бросаешь урон: сначала атака, потом урон с этим вариантом`);
+      c.no('meta-atk', `«${view.src?.n ?? id}» к заклинанию с броском атаки выбирают, когда бросаете урон: сначала атака, потом урон с этим вариантом`);
     }
     metaActs.push({ view, raw });
   }
@@ -1054,7 +1058,7 @@ export function cast(c, cmd) {
     }
     withActs.push({ view, raw });
   }
-  if (costDown && !metaActs.length) c.no('with-meta', 'Скидка — на метамагию: сначала выбери вариант метамагии');
+  if (costDown && !metaActs.length) c.no('with-meta', 'Скидка — на метамагию: сначала выберите вариант метамагии');
 
   // голос: без вербального компонента (Неуловимое заклинание, псионика) говорить не нужно
   // Архидруид (друид 20): у заклинаний друида V, S и M без цены не нужны
@@ -1099,10 +1103,10 @@ export function cast(c, cmd) {
     const uid = opts.comp ?? items.find((/** @type {any} */ x) => x.comp === rec.id)?.uid;
     if (uid === undefined) {
       const from = items.filter((/** @type {any} */ x) => x.eq === undefined).map((/** @type {any} */ x) => x.uid);
-      c.no('need', `Нужен компонент стоимостью ${rec.mat.gp} зм: выбери его в сумке`, { need: { field: 'comp', n: `Компонент не дешевле ${rec.mat.gp} зм`, from }, go: 'bag' });
+      c.no('need', `Нужен компонент стоимостью ${rec.mat.gp} зм: выберите его в сумке`, { need: { field: 'comp', n: `Компонент не дешевле ${rec.mat.gp} зм`, from }, go: 'bag' });
     }
     const it = items.find((/** @type {any} */ x) => x.uid === uid);
-    if (!it) c.no('no-comp', `Компонента стоимостью ${rec.mat.gp} зм в сумке нет. Добавь его в сумку`, { go: 'item.add' });
+    if (!it) c.no('no-comp', `Компонента стоимостью ${rec.mat.gp} зм в сумке нет. Добавьте его в сумку`, { go: 'item.add' });
     if (rec.mat.eat) {
       if ((it.n ?? 1) > 1) it.n -= 1;
       else c.h.bag.items = items.filter((/** @type {any} */ x) => x !== it);
@@ -1286,9 +1290,9 @@ export function zoneHit(c, cmd) {
   const st = c.st;
   const rec = c.rules.spells.get(cmd.id);
   const a = (st.act || []).find((/** @type {any} */ x) => x.id === cmd.id && x.src === 'spell');
-  if (!rec || !a) c.no('none', 'Этой области сейчас нет. Сначала наложи заклинание', { go: 'cast' });
+  if (!rec || !a) c.no('none', 'Этой области сейчас нет. Сначала наложите заклинание', { go: 'cast' });
   if (!rec.zone) c.no('no-zone', `У «${rec.n}» нет урона области каждый ход`);
-  if (cmd.save !== undefined && cmd.save !== 'ok' && cmd.save !== 'fail') c.no('bad', "save: 'ok' — спаслась, 'fail' — провалила");
+  if (cmd.save !== undefined && cmd.save !== 'ok' && cmd.save !== 'fail') c.no('bad', 'Отметьте, спаслась цель или провалила спасбросок');
   if (rec.save && cmd.save === undefined) c.no('need', 'Цель спаслась?', { need: { field: 'save', n: `Спасбросок ${rec.save.ab}`, from: ['fail', 'ok'] } });
   const sh = c.sheet();
   const entry = sh.spells.find((/** @type {any} */ s) => s.id === rec.id && (!a.opts?.cls || s.cls === a.opts.cls)) || sh.spells.find((/** @type {any} */ s) => s.id === rec.id) || { id: rec.id };
@@ -1484,10 +1488,10 @@ export function readyAct(c) {
  */
 export function ready(c, cmd) {
   alive(c);
-  if (!c.fight) c.no('fight', 'Подготовка бывает только в бою. Начни бой кнопкой хода', { go: 'turn.start' });
+  if (!c.fight) c.no('fight', 'Подготовка бывает только в бою. Начните бой кнопкой хода', { go: 'turn.start' });
   const when = String(cmd.when ?? '').trim();
-  if (!when) c.no('when', 'Напиши, что должно случиться: например, «гоблин выйдет из-за угла»');
-  if (cmd.what === 'spell') c.no('bad', 'Заклинание готовится наложением: выбери его и ячейку (cast {ready})');
+  if (!when) c.no('when', 'Напишите, что должно случиться: например, «гоблин выйдет из-за угла»');
+  if (cmd.what === 'spell') c.no('bad', 'Заклинание готовят наложением: выберите его в «Подготовке» и ячейку');
   if (!['attack', 'move', 'other'].includes(cmd.what)) c.no('need', 'Что сделаете, когда это случится?', { need: { field: 'what', n: 'Что сделать', from: ['attack', 'move', 'other'] } });
   c.spend('action');
   const old = readyAct(c);
@@ -1501,9 +1505,9 @@ export function ready(c, cmd) {
 /** ready.go: подготовленное перемещение или другое действие случилось — реакция. @param {Ctx} c */
 export function readyGo(c) {
   const a = readyAct(c);
-  if (!a) c.no('none', 'Подготовленного действия нет. Подготовь его в свой ход: «Общие действия» → «Подготовка»');
-  if (a.opts?.k === 'spell') c.no('bad', 'Подготовлено заклинание: выпусти его кнопкой «Выпустить»');
-  if (a.opts?.k === 'attack') c.no('bad', 'Подготовлена атака: выбери, чем бьёшь, и брось');
+  if (!a) c.no('none', 'Подготовленного действия нет. Подготовьте его в свой ход: «Общие действия» → «Подготовка»');
+  if (a.opts?.k === 'spell') c.no('bad', 'Подготовлено заклинание: выпустите его кнопкой «Выпустить»');
+  if (a.opts?.k === 'attack') c.no('bad', 'Подготовлена атака: выберите, чем бьёте, и бросьте');
   alive(c);
   if (c.fight) c.spend('reaction');
   endAct(c, a);
@@ -1521,7 +1525,7 @@ function castHeld(c, cmd) {
   const a = readyAct(c);
   const rec = c.rules.spells.get(cmd.spell);
   if (!rec) c.no('unknown', 'Такого заклинания нет в правилах');
-  if (!a || a.opts?.k !== 'spell' || a.opts.spell !== rec.id) c.no('no-ready', `«${rec.n}» не подготовлено. Подготовь его в свой ход: «Общие действия» → «Подготовка»`);
+  if (!a || a.opts?.k !== 'spell' || a.opts.spell !== rec.id) c.no('no-ready', `«${rec.n}» не подготовлено. Подготовьте его в свой ход: «Общие действия» → «Подготовка»`);
   if (cmd.ready !== undefined || cmd.slot !== undefined || (cmd.meta || []).length) c.no('bad', 'Подготовленное заклинание выпускают как есть: ячейка уже потрачена');
   alive(c);
   if (c.fight) c.spend('reaction');
@@ -1588,16 +1592,16 @@ export function attack(c, cmd) {
   let sh = c.sheet();
   const st = c.st;
   const mode = cmd.mode || 'hit';
-  if (!['hit', 'dmg', 'crit', 'miss'].includes(mode)) c.no('bad', "Вид атаки: 'hit', 'dmg', 'crit' или 'miss'");
+  if (!['hit', 'dmg', 'crit', 'miss'].includes(mode)) c.no('bad', 'Отметьте, чем кончилась атака: попал, крит или мимо');
   const form = st.form && sh.form && !sh.form.missing ? sh.form : null;
   /** @type {any} */
   let row = form ? form.attacks.find((/** @type {any} */ a) => a.with === cmd.with) : null;
   if (!row) row = sh.attacks.find((/** @type {any} */ a) => a.uid === cmd.with) || sh.attacks.find((/** @type {any} */ a) => a.with === cmd.with);
-  if (!row) c.no('none', 'Такой атаки у героя нет. Возьми оружие в руки', { go: 'item.wear' });
-  if (form && row.kind === 'weapon') c.no('form', 'В облике зверя оружие не держат: атакуй как зверь');
+  if (!row) c.no('none', 'Такой атаки у героя нет. Возьмите оружие в руки', { go: 'item.wear' });
+  if (form && row.kind === 'weapon') c.no('form', 'В облике зверя оружие не держат: атакуйте как зверь');
   // цель боя: по ней решаются отметки (Сглаз, Клятва вражды); её имя — для «очарованный не бьёт очаровавшего»
   const foeRec = cmd.foe !== undefined ? foesOf(st).find((x) => x.id === cmd.foe) : undefined;
-  if (cmd.foe !== undefined && !foeRec) c.no('no-foe', 'Такой цели нет. Добавь её кнопкой «+ враг»', { go: 'foe.add' });
+  if (cmd.foe !== undefined && !foeRec) c.no('no-foe', 'Такой цели нет. Добавьте её кнопкой «+ враг»', { go: 'foe.add' });
   if (cmd.throw && row.kind === 'weapon' && !row.throw) c.no('no-throw', `«${row.n}» стреляет, а не метается: атакуйте им как обычно`);
   if (cmd.throw && row.kind !== 'weapon') c.no('bad', 'Метают только оружие');
   if (mode === 'hit') {
@@ -1618,7 +1622,7 @@ export function attack(c, cmd) {
     // следующий луч уже наложенного заклинания (cast {one: true}): цена заплачена при накладывании
     const ray = !!cmd.ray;
     if (ray) {
-      if (row.kind !== 'spell' || st.rays?.spell !== row.with || !(st.rays.left > 0)) c.no('no-ray', 'Лучей этого заклинания не осталось. Наложи его снова', { go: 'cast' });
+      if (row.kind !== 'spell' || st.rays?.spell !== row.with || !(st.rays.left > 0)) c.no('no-ray', 'Лучей этого заклинания не осталось. Наложите его снова', { go: 'cast' });
       st.rays.left -= 1;
       c.out.ray = st.rays.n - st.rays.left;
       if (!st.rays.left) delete st.rays;
@@ -1628,10 +1632,10 @@ export function attack(c, cmd) {
     // провоцированная атака (одна рукопашная) и подготовленная атака: реакция, в любой ход
     if (cmd.opp || cmd.ready) {
       if (cmd.opp && cmd.ready) c.no('bad', 'Атака либо провоцированная, либо подготовленная');
-      if (row.kind === 'spell') c.no('opp-spell', 'Заклинание так не бросают: подготовь его в «Действиях» или наложи как обычно');
-      if (cmd.opp && row.range !== 'melee') c.no('opp-melee', 'Провоцированная атака только рукопашная: выбери оружие ближнего боя или удар без оружия');
+      if (row.kind === 'spell') c.no('opp-spell', 'Заклинание так не бросают: подготовьте его в «Действиях» или наложите как обычно');
+      if (cmd.opp && row.range !== 'melee') c.no('opp-melee', 'Провоцированная атака только рукопашная: выберите оружие ближнего боя или удар без оружия');
       const held = cmd.ready ? readyAct(c) : null;
-      if (cmd.ready && held?.opts?.k !== 'attack') c.no('no-ready', 'Подготовленной атаки нет. Подготовь её действием в свой ход: «Общие действия» → «Подготовка»');
+      if (cmd.ready && held?.opts?.k !== 'attack') c.no('no-ready', 'Подготовленной атаки нет. Подготовьте её действием в свой ход: «Общие действия» → «Подготовка»');
       if (c.fight) c.spend('reaction');
       if (held) endAct(c, held);
       if (cmd.opp) {
@@ -1709,11 +1713,11 @@ export function attack(c, cmd) {
   }
   // урон нескольких попавших лучей одним шагом: rays — по лучу на попадание, true — крит этого луча
   if (cmd.rays !== undefined) {
-    if (row.kind !== 'spell' || mode !== 'dmg') c.no('bad', 'Урон по лучам — только у заклинания, mode: dmg');
-    if (!Array.isArray(cmd.rays) || !cmd.rays.length || cmd.rays.some((/** @type {any} */ x) => typeof x !== 'boolean')) c.no('bad', 'rays: список, true — крит луча');
+    if (row.kind !== 'spell' || mode !== 'dmg') c.no('bad', 'Урон по лучам бросают только у заклинания с лучами: откройте заклинание и бросьте урон там');
+    if (!Array.isArray(cmd.rays) || !cmd.rays.length || cmd.rays.some((/** @type {any} */ x) => typeof x !== 'boolean')) c.no('bad', 'Отметьте, какие лучи попали и какие из них критические');
     // from — номер первого луча этого шага (урон по очереди: второй луч — from 1)
     const from = cmd.from ?? 0;
-    if (!Number.isInteger(from) || from < 0) c.no('bad', 'from: номер первого луча, от 0');
+    if (!Number.isInteger(from) || from < 0) c.no('bad', 'Выберите луч, с которого бросать урон');
     const all = { dmg: /** @type {string[]} */ ([]), adds: /** @type {any[]} */ ([]), by: /** @type {Record<string, number>} */ ({}), total: 0 };
     /** @type {any[]} */
     const each = [];
@@ -1788,7 +1792,7 @@ export function attack(c, cmd) {
     if (c.fight) {
       /** @type {any} */
       const u = (st.turn.used = st.turn.used || {});
-      if (u.savage) c.no('once', '«Дикий атакующий» уже был в этот ход. Брось урон без переброса');
+      if (u.savage) c.no('once', '«Дикий атакующий» уже был в этот ход. Бросьте урон без переброса');
       u.savage = true;
     }
   }
@@ -1832,7 +1836,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
   const picked = [];
   for (const x of add) {
     const a = typeof x === 'string' ? { act: x } : x;
-    if (!a || typeof a.act !== 'string' || (a.opts !== undefined && (typeof a.opts !== 'object' || a.opts === null))) c.no('bad', 'Добавка после попадания: {act, opts?}');
+    if (!a || typeof a.act !== 'string' || (a.opts !== undefined && (typeof a.opts !== 'object' || a.opts === null))) c.no('bad', 'Выберите добавку к попаданию из списка');
     if (picked.some((p) => p.act === a.act)) c.no('combo', 'Одну и ту же добавку дважды к одному попаданию не берут');
     picked.push({ act: a.act, opts: a.opts });
   }
@@ -1980,8 +1984,8 @@ function grantFits(only, row) {
 /** Почему нельзя взять −5/+10: что сделать. @param {Ctx} c @param {any} row */
 function powerWhy(c, row) {
   const srcs = (c.sheet().changes.byKey.get('power.attack') || []).map((/** @type {any} */ e) => e.src?.id);
-  if (srcs.includes('great-weapon-master') && row.range === 'melee') return '−5/+10 — только рукопашной атакой тяжёлым оружием, которым владеешь. Возьми в руки тяжёлое оружие';
-  if (srcs.includes('sharpshooter') && row.range === 'ranged') return '−5/+10 — только дальнобойным оружием, которым владеешь';
+  if (srcs.includes('great-weapon-master') && row.range === 'melee') return '−5/+10 — только рукопашной атакой тяжёлым оружием, которым владеете. Возьмите в руки тяжёлое оружие';
+  if (srcs.includes('sharpshooter') && row.range === 'ranged') return '−5/+10 — только дальнобойным оружием, которым владеете';
   return '−5/+10 дают черты «Мастер большого оружия» (тяжёлое рукопашное) и «Меткий стрелок» (дальнобойное оружие)';
 }
 
@@ -2005,7 +2009,7 @@ function multiCount(c, form) {
  */
 export function inspAdv(c) {
   const st = c.st;
-  if (c.h.house?.rules?.insp_any) c.no('insp-reroll', 'У мастера вдохновение — переброс: брось, потом перебрось любой кубик', { go: 'reroll' });
+  if (c.h.house?.rules?.insp_any) c.no('insp-reroll', 'У мастера вдохновение — переброс: бросьте, потом перебросьте любой кубик', { go: 'reroll' });
   if (!(st.insp > 0)) c.no('no-insp', 'Вдохновения нет. Его даёт мастер');
   st.insp--;
   c.emit('insp', { n: st.insp });
@@ -2026,8 +2030,8 @@ export function use(c, cmd) {
   const view = sh.acts.find((/** @type {any} */ a) => a.id === cmd.act);
   const basic = view ? null : D.BASIC_ACTS.find((x) => x.id === cmd.act);
   if (!view && !basic) c.no('none', 'Такого умения у героя нет');
-  if (basic?.id === 'ready') c.no('bad', 'Подготовка: назови условие и что сделаешь (команда ready, заклинание — cast {ready})');
-  if (basic?.id === 'opportunity') c.no('bad', 'Провоцированная атака — бросок атаки: выбери рукопашную атаку (attack {opp: true})');
+  if (basic?.id === 'ready') c.no('bad', 'Подготовка: назовите условие и что сделаете, в «Общих действиях» → «Подготовка»');
+  if (basic?.id === 'opportunity') c.no('bad', 'Провоцированная атака — бросок атаки: выберите рукопашную атаку в «Общих действиях» → «Провоцированная атака»');
   /** @type {any} */
   const raw = basic || c.rules.acts.get(view.id)?.a || view;
   const name = raw.n || view?.src?.n || raw.id;
@@ -2037,7 +2041,7 @@ export function use(c, cmd) {
     // куда нажать, чтобы стало можно: выбор режима — в «Отдыхе»; умение, которое надо сначала включить, — оно само
     const on = new Set((c.st.act || []).map((/** @type {any} */ x) => x.id));
     const first = String(raw.if).split(' & ').map((t) => t.trim()).filter((t) => t.startsWith('act:')).flatMap((t) => t.slice(4).split('|')).find((id) => !on.has(id) && c.rules.acts.get(id));
-    c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : first ? 'act:' + first : undefined });
+    c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : first ? 'act:' + first : ifGo(c, raw.if) });
   }
   // умения «хиты упали до 0» (Пылающее возрождение, Сила перед смертью, Душа артефакта) работают именно без сознания
   if (/** @type {string[]} */ ([]).concat(raw.when ?? []).flatMap((w) => w.split(',')).includes('zero') && !c.st.death?.dead) {
@@ -2073,7 +2077,7 @@ export function use(c, cmd) {
     also.push({ view: v2, raw: r2 });
   }
   hook?.check?.(c, raw, opts);
-  if (raw.form && st.form) c.no('form', 'Герой уже в облике. Сначала верни свой облик', { go: 'form.leave' });
+  if (raw.form && st.form) c.no('form', 'Герой уже в облике. Сначала верните свой облик', { go: 'form.leave' });
   if (raw.form) formPick(c, raw, view, opts.creature);
   // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ничего не потрачено)
   const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: opts.slot ?? 0 }, raw.id) : null;
@@ -2096,7 +2100,7 @@ export function use(c, cmd) {
   if (raw.use && !alt) {
     const r = sh.res[raw.id];
     if (!r || r.left <= 0) {
-      const or = raw.payAlt ? `. Или заплати: ${payText(raw.payAlt)}` : '';
+      const or = raw.payAlt ? `. Или заплатите другим: ${payText(c, raw.payAlt)}` : '';
       c.no('used', `«${name}» уже использовано. Вернётся: ${onText(r?.on ?? raw.use.on)}${or}`, { go: onGo(r?.on ?? raw.use.on) });
     }
     st.res = { ...(st.res || {}), [raw.id]: (st.res?.[raw.id] || 0) + 1 };
@@ -2239,7 +2243,7 @@ function scrollPlan(c, raw, view, opts) {
   const rec = rules.spells.get(id);
   if (!rec || rec.lvl !== raw.scroll) c.no('bad', raw.scroll ? `На этом свитке заклинание ${raw.scroll} круга` : 'На этом свитке заговор');
   const mine = sh.spellcasting.filter((/** @type {any} */ x) => rec.lists.includes(castOf(rules, x.cls, sh.subs[x.cls])?.list));
-  if (!mine.length) c.no('unreadable', `«${rec.n}» нет в списках заклинаний твоих классов: для тебя это нечитаемая шифровка. Отдай свиток тому, чей это список`);
+  if (!mine.length) c.no('unreadable', `«${rec.n}» нет в списках заклинаний ваших классов: для вас это нечитаемая шифровка. Отдайте свиток тому, чей это список`);
   return { rec, mine };
 }
 
@@ -2382,8 +2386,9 @@ function spendCharge(c, a) {
 }
 
 /** Цена словами: «5 единиц чародейства». @param {any[]} list */
-function payText(list) {
-  return list.map((/** @type {any} */ p) => (p.res === 'sorcery-points' ? `${p.n} ед. чародейства` : p.res ? `${p.n ?? 1} — ${p.res}` : p.slot !== undefined ? 'ячейка' : 'цена')).join(', ');
+function payText(c, list) {
+  const sh = c.sheet();
+  return list.map((/** @type {any} */ p) => (p.res === 'sorcery-points' ? `${p.n} ед. чародейства` : p.res ? `${p.n ?? 1} — «${sh.res?.[p.res]?.n || c.rules.acts.get(p.res)?.a?.n || 'запас'}»` : p.slot !== undefined ? 'ячейка' : 'цена')).join(', ');
 }
 
 /**
@@ -2429,9 +2434,9 @@ function ifText(c, cond) {
       return `выберите «${on}» (${(md?.n ?? 'режим').toLowerCase()}) в «Отдыхе»`;
     }
     if (k === 'hp' && v === 'half') return 'только когда хитов не больше половины';
-    if (k === 'armor' && v === 'none') return neg ? 'нужен доспех' : 'сними доспех';
-    if (k === 'shield') return neg ? 'убери щит' : 'возьми щит';
-    if (k === 'form') return neg ? 'верни свой облик' : 'только в облике зверя';
+    if (k === 'armor' && v === 'none') return neg ? 'нужен доспех' : 'снимите доспех';
+    if (k === 'shield') return neg ? 'уберите щит' : 'возьмите щит';
+    if (k === 'form') return neg ? 'верните свой облик' : 'только в облике зверя';
     if (k === 'conc') return neg ? 'нужна свободная концентрация' : 'только при концентрации';
     // имя эффекта по id: «Ярость», «Сглаз», «Проклятие Ведьмовского клинка» (раньше в отказ попадало служебное «действует эффект (id)»)
     const nm = (/** @type {string} */ id) => `«${c.rules.spells.get(id)?.n || c.rules.acts.get(id)?.a?.n || c.rules.items?.get?.(id)?.n || c.rules.creatures?.get?.(id)?.n || id}»`;
@@ -2449,6 +2454,38 @@ function ifText(c, cond) {
     }
     return D.IF[k]?.n || t;
   }).join(', ');
+}
+
+/**
+ * Куда вести, когда условие умения не выполнено (кроме режима и «сначала включите», их ведёт сам отказ):
+ * первое невыполненное условие, которое решается нажатием.
+ * @param {Ctx} c @param {string} cond @returns {string}
+ */
+function ifGo(c, cond) {
+  const sh = c.sheet();
+  const on = new Set((c.st.act || []).map((/** @type {any} */ x) => x.id));
+  for (const raw of String(cond).split(' & ')) {
+    const t = raw.trim();
+    const neg = t.startsWith('!');
+    const [k, v] = (neg ? t.slice(1) : t).split(':');
+    const vals = (v || '').split('|');
+    if (k === 'turn') {
+      const mine = !!c.st.turn?.me;
+      const want = (v === 'own') !== neg;
+      if (want && !mine) return c.st.turn ? 'turn.start' : 'fight.start';
+      if (!want && mine) return 'turn.end';
+    }
+    if (k === 'cond' && vals.some((x) => sh.cond.includes(x)) === neg) return 'cond';
+    if (k === 'form' && !!c.st.form === neg) return neg ? 'form.leave' : 'form.take';
+    if (k === 'conc' && !!c.st.conc === neg) return neg ? 'conc' : 'cast';
+    if (k === 'hp') return 'hp.damage';
+    if (k === 'act' && neg && vals.some((x) => on.has(x))) return 'act:' + vals.find((x) => on.has(x));
+    // «сначала включите» заклинание (Дух дикого огня): его накладывают из заклинаний
+    if (k === 'act' && !neg && !vals.some((x) => on.has(x)) && vals.some((x) => c.rules.spells.has(x))) return 'cast';
+    if (k === 'armor' || k === 'shield' || k === 'wield' || k === 'with') return 'item.wear';
+    if (k === 'foe') return 'foe';
+  }
+  return 'again';
 }
 
 // ——— облик зверя ———
@@ -2492,7 +2529,7 @@ function enterForm(c, raw, view, id) {
  * @param {Ctx} c @param {any} rec @param {string} [id]
  */
 export function spellFormPick(c, rec, id) {
-  if (c.st.form) c.no('form', 'Герой уже в облике. Сначала верни свой облик', { go: 'form.leave' });
+  if (c.st.form) c.no('form', 'Герой уже в облике. Сначала верните свой облик', { go: 'form.leave' });
   const f = rec.form;
   const max = Number(c.num(f.cr, { kind: 'spell', id: rec.id })) || 0;
   const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !(f.from?.not || []).includes(x.type) && (!f.from?.only || f.from.only.includes(x.id));
@@ -2548,5 +2585,5 @@ export function formLeave(c) {
 export function charmedBy(c, vs) {
   if (!vs) return;
   const ch = (c.st.cond || []).find((/** @type {any} */ x) => x.id === 'charmed' && x.by === vs);
-  if (ch) c.no('charmed', `Герой очарован «${vs}»: вредить ему нельзя. Выбери другую цель`);
+  if (ch) c.no('charmed', `Герой очарован «${vs}»: вредить ему нельзя. Выберите другую цель`);
 }

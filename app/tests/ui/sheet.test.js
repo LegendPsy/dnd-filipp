@@ -229,7 +229,7 @@ test('отыгрыш: откуда я, характер и свои записи
   await page.tap('.rp-add');
   await page.fill('.rp-in[name="cat"]', 'Люди');
   await page.tap('.drawer-body .go');
-  assert.equal(await page.textContent('.drawer-body .drawer-foot'), 'Напиши название записи');
+  assert.equal(await page.textContent('.drawer-body .drawer-foot'), 'Напишите название записи');
   await page.tap('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   await add('Люди', 'Трактирщик Орм', 'Должен нам 10 зм.\n' + 'Старая мельница, ночь. '.repeat(40));
