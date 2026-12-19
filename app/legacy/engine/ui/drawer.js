@@ -10,6 +10,11 @@ const SHADE = 0.42;
 const SHADE_STEP = 0.12;
 const SHOW_BEHIND = 3;
 const KEEP_SECTION = 64;
+export function actsOf(box) {
+    const sec = box.closest('.drawer, .dghost');
+    const bar = sec && (sec.querySelector(':scope > .drawer-acts, :scope > .dghost-acts'));
+    return bar || box;
+}
 const scrollersOf = (t, sec) => {
     const out = [];
     for (let n = (t); n && n !== sec; n = n.parentNode) {
@@ -120,12 +125,14 @@ export function createDrawer(host) {
         const titles = document.createElement('div');
         titles.append(title, sub);
         head.append(titles, close);
+        const acts = document.createElement('div');
+        acts.className = 'drawer-acts';
         const body = document.createElement('div');
         body.className = 'drawer-body';
         const shade = document.createElement('div');
         shade.className = 'drawer-shade';
-        sec.append(grip, head, body, shade);
-        const page = { sec, title, sub, body, close, parts: [sec, grip, head, title, sub, close, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
+        sec.append(grip, head, acts, body, shade);
+        const page = { sec, title, sub, body, acts, close, parts: [sec, grip, head, title, sub, close, acts, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
         close.addEventListener('click', hide);
         body.addEventListener('input', (e) => {
             const t = e.target;
@@ -276,6 +283,7 @@ export function createDrawer(host) {
         p.sec.style.height = '';
         p.lock = '';
         p.body.replaceChildren();
+        p.acts.replaceChildren();
         p.body.scrollTop = 0;
         spec.body(p.body);
         backBtn(p);

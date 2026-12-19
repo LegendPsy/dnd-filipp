@@ -39,7 +39,7 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     await page.click('.bg-add');
     await page.fill('.bg-find', 'палочка огненных шаров');
     await page.click('.bg-pick-r[data-id="wand-of-fireballs"]');
-    await page.click('.drawer-body .go.go-soft');
+    await page.click('.drawer .go.go-soft');
     await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
     await closeDrawer(page);
     // взять в основную руку и настроиться
@@ -82,7 +82,7 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     const sheet = await page.textContent('.drawer-layer') || '';
     assert.match(sheet, /Волшебная палочка огненных шаров/);
     assert.match(sheet, /Сл 15 \(вещи\)/);
-    assert.equal(await page.locator('.drawer-body .ft-chip').count(), 7);
+    assert.equal(await page.locator('.drawer .ft-chip').count(), 7);
     await page.screenshot({ path: join(OUT_DIR, `charges-fight-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();

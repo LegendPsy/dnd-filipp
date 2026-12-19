@@ -36,7 +36,7 @@ async function put(page, q, id) {
   await page.click(`.bg-pick-r[data-id="${id}"]`);
   await page.waitForSelector(`.bg-text[data-text="${id}"]`);
   const body = await page.textContent('.drawer-body') || '';
-  await page.click('.drawer-body .go.go-soft >> text=Положить в сумку');
+  await page.click('.drawer .go.go-soft >> text=Положить в сумку');
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   return body;
