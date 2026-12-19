@@ -32,7 +32,8 @@ export const PARTS = {
   'dice-carry': ['tests/body/dice-carry.test.js'],
   'motes-stand': ['tests/body/motes-stand.test.js'],
   // 3D-лоток бросков: настоящий WebGL на четырёх телефонах, ~3 минуты; в «rest» он вытеснял её за 15 минут
-  tray: ['tests/ui/tray.test.js', 'tests/ui/tray-boost.test.js'],
+  // «Можно ещё к этому броску» в лотке (~15 секунд, 2026-12-19)
+  tray: ['tests/ui/tray.test.js', 'tests/ui/tray-boost.test.js', 'tests/ui/tray-more.test.js'],
   // шторки, вкладки, создание: ~3 минуты; без них «rest» упирался в 15 минут (2026-12-13) ; значки запасов на всех экранах (~1 минута, 2026-12-15)
   // умения «само» пометкой у героев всех классов (~1,5 минуты, 2026-12-19)
   'ui-drawers': ['tests/ui/auto-mark.test.js', 'tests/ui/res-everywhere.test.js', 'tests/ui/side.test.js', 'tests/ui/swipe-drag.test.js', 'tests/ui/tab-order.test.js', 'tests/ui/magic.test.js', 'tests/ui/create.test.js'],
