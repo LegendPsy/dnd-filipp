@@ -12,6 +12,7 @@
 import { createTray3d } from '../body/dice/box3d.js';
 import { drawBoost, drawBoostDone } from './tray-boost.js';
 import { rollMeaning } from './roll-meaning.js';
+import { explainRoll, explainShort } from './roll-explain.js';
 
 const KIND = /** @type {Record<string, string>} */ ({
   attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
@@ -311,7 +312,10 @@ export function mountTray(app, opts = {}) {
     landed = true;
     undo = null;
     footSet('close');
-    if (opts.boost) drawBoostDone(zone, model);
+    if (opts.boost) {
+      drawBoostDone(zone, model);
+      drawWhy(zone, rolls);
+    }
     const spots = drawSum(rolls, got, t3);
     hint.textContent = '';
     // кубики разложены — лоток стоит и ждёт нажатия («Закрыть» или ответ на вопрос)
@@ -423,6 +427,48 @@ export function mountTray(app, opts = {}) {
   // для проверок и записи видео: показать бросок без листа
   /** @type {any} */ (globalThis).APP_TRAY_WIN = api;
   return api;
+}
+
+/**
+ * Откуда число — в зоне под лотком, когда кубики легли (Алексей 2026-12-19: «выпало 9, а 3 не в счёт — почему?
+ * +17 — а откуда эти 17? …у нас очень много свободного места здесь, можно всё расписать»): кубики и почему какой-то
+ * не в счёт, каждая прибавка с источником, сложение целиком. Бросков много и всё не влезает — у каждого сложение
+ * с подписями слагаемых («10 + 4 (Сила) + 3 (мастерство) = 17»).
+ * @param {HTMLElement} zone @param {any[]} rolls
+ */
+function drawWhy(zone, rolls) {
+  const box = document.createElement('div');
+  box.className = 'tray-why';
+  /** @param {boolean} short */
+  const fill = (short) => {
+    box.replaceChildren();
+    for (const e of rolls) {
+      const lines = short ? explainShort(e) : explainRoll(e);
+      if (!lines.length) continue;
+      const r = document.createElement('div');
+      r.className = 'tray-why-r';
+      if (e.id) r.dataset.ids = e.id;
+      const h = document.createElement('b');
+      h.className = 'tray-why-h';
+      h.textContent = `${rolls.length > 1 && KIND[e.kind] ? `${KIND[e.kind]} ${e.total}` : `Откуда ${e.total}`}`;
+      r.append(h);
+      lines.forEach((t, n) => {
+        const l = document.createElement('span');
+        l.className = t.startsWith('Итого') ? 'tray-why-l is-total' : n === 0 ? 'tray-why-l is-dice' : 'tray-why-l';
+        l.textContent = t;
+        r.append(l);
+      });
+      box.append(r);
+    }
+  };
+  fill(false);
+  if (!box.childElementCount) return;
+  zone.classList.add('has-why');
+  zone.prepend(box);
+  if (zone.scrollHeight > zone.clientHeight + 1 && rolls.length > 1) {
+    fill(true);
+    box.classList.add('is-short');
+  }
 }
 
 /** «12 и 7 (7 не в счёт) + 3» @param {any} e */

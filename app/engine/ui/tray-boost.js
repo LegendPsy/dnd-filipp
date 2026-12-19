@@ -316,7 +316,7 @@ function whatOf(a, b) {
 export function drawBoost(zone, m, act) {
   if (m) { readLinks(zone, m.rules); ZONE_CTX.set(zone, { rules: m.rules, sheet: m.sheet }); }
   zone.replaceChildren();
-  zone.classList.remove('is-desc');
+  zone.classList.remove('is-desc', 'has-why');
   if (!m) {
     zone.append(el('p', 'tb-calm', 'На этот бросок ничего не влияет'));
     return;
@@ -468,7 +468,7 @@ export function drawBoost(zone, m, act) {
  */
 export function drawBoostDone(zone, m) {
   zone.replaceChildren();
-  zone.classList.remove('is-desc');
+  zone.classList.remove('is-desc', 'has-why');
   const used = [...(m?.on || []).filter((x) => !x.hide).map((x) => (x.ask ? `${x.from} (${x.ask.replace(/\?$/, '').toLowerCase()})` : x.n)), ...(m && m.adv ? [m.adv > 0 ? 'преимущество от мастера' : 'помеха от мастера'] : [])];
   zone.append(el('p', 'tb-calm', used.length ? `В этом броске: ${used.join(', ')}` : 'Бросок сделан'));
 }

@@ -1670,6 +1670,9 @@ export function attack(c, cmd) {
     }
     const adv = [cmd.adv ?? 0];
     if (cmd.insp) adv.push(inspAdv(c));
+    // имена этих преимуществ и помех: итог в лотке объясняет, откуда второй к20
+    /** @type {Array<{d: number, n: string}>} */
+    const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(cmd.insp ? [{ d: adv[adv.length - 1], n: 'вдохновение' }] : [])];
     /** @type {any[]} */
     let used = [];
     // по отмеченной цели: преимущество (Клятва вражды), крит с меньшего числа (Проклятие Ведьмовского клинка)
@@ -1679,14 +1682,19 @@ export function attack(c, cmd) {
       const range = row.range;
       const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
       const disKeys = advKeys.map((k) => k.replace('adv.', 'dis.'));
-      if (foeMods(sh, advKeys, fctx).length) adv.push(1);
-      if (foeMods(sh, disKeys, fctx).length) adv.push(-1);
+      const fAdv = foeMods(sh, advKeys, fctx);
+      const fDis = foeMods(sh, disKeys, fctx);
+      if (fAdv.length) adv.push(1);
+      if (fDis.length) adv.push(-1);
+      for (const x of fAdv) advBy.push({ d: 1, n: `${x.src?.n || 'отметка'} на цели` });
+      for (const x of fDis) advBy.push({ d: -1, n: `${x.src?.n || 'отметка'} на цели` });
       const crit = foeMods(sh, ['crit.range'], fctx).map((/** @type {any} */ x) => sh.valueOf(x));
       if (crit.length) q = { ...row, crit: Math.min(row.crit ?? 20, ...crit) };
       // состояния цели (Поле боя): сбита с ног, опутана, невидима — преимущество или помеха сами
       const fa = foeAdv(st, foeRec.id, row, c.rules);
       adv.push(...fa.adv);
       if (fa.why.length) c.out.foeAdv = fa.why;
+      fa.adv.forEach((d, i) => advBy.push({ d, n: (fa.why[i] || 'состояние цели').replace(/: (преимущество|помеха)$/, '') }));
       if (fa.critNear) c.out.critNear = true;
       // одноразовое «следующая атака по цели с преимуществом» (Направляющий снаряд) уходит с этой атакой
       used = fa.used || [];
@@ -1696,7 +1704,7 @@ export function attack(c, cmd) {
       if (!row.power) c.no('no-power', powerWhy(c, row));
       q = { ...q, hit: q.hit - 5 };
     }
-    const e = c.d20({ kind: 'attack', attack: q }, { adv, of: row.with, tags: cmd.tags, yes: cmd.yes });
+    const e = c.d20({ kind: 'attack', attack: q }, { adv, advBy, of: row.with, tags: cmd.tags, yes: cmd.yes, add: cmd.power ? [{ n: 'мощный удар: −5 к попаданию ради +10 к урону', v: -5 }] : undefined });
     for (const a of used) if ((st.act || []).includes(a)) endAct(c, a);
     c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
     endOn(c, 'attack'); // невидимость и подобное кончаются на атаке
@@ -1796,7 +1804,19 @@ export function attack(c, cmd) {
       u.savage = true;
     }
   }
-  const wo = { kind: 'dmg', of: row.with, tags: t ? [t] : undefined, crit, critDice: crit ? row.critDice || 0 : 0, reroll: rer.length ? Math.max(...rer) : undefined, plus: cmd.power ? 10 : 0 };
+  // из чего прибавка к урону: модификатор характеристики оружия (у второй руки — только отрицательный), +10 мощного удара
+  const abDmg = row.ab && sh.mod[row.ab] !== undefined ? (row.offNoMod ? Math.min(0, sh.mod[row.ab]) : sh.mod[row.ab]) : 0;
+  const AB_OF = /** @type {Record<string, string>} */ ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
+  // прибавки к урону оружием по именам (Ярость, Дуэлянт…); что останется — у самого оружия (+1 волшебного)
+  const dNamed = row.kind === 'creature' ? [] : ['all', 'weapon', row.range, `${row.range}-weapon`].filter(Boolean)
+    .flatMap((k) => sh.changes.get(`dmg.${k}`, ctx, sh.hpOk)).filter((/** @type {any} */ x) => typeof x.v !== 'string' || !/d/.test(x.v))
+    .map((/** @type {any} */ x) => ({ n: x.src?.n || 'прибавка к урону', v: sh.valueOf(x) })).filter((/** @type {any} */ x) => x.v);
+  const dParts = [
+    ...(abDmg ? [{ n: `модификатор ${AB_OF[row.ab] || row.ab}`, v: abDmg }] : []),
+    ...dNamed,
+    ...(cmd.power ? [{ n: 'мощный удар', v: 10 }] : []),
+  ];
+  const wo = { kind: 'dmg', of: row.with, tags: t ? [t] : undefined, crit, critDice: crit ? row.critDice || 0 : 0, reroll: rer.length ? Math.max(...rer) : undefined, plus: cmd.power ? 10 : 0, parts: dParts, partsRest: row.kind === 'weapon' && row.n ? `бонус самого оружия «${row.n}»` : undefined };
   let e = c.dice(row.dmg, wo);
   // Дикий атакующий: кости оружия бросаются ещё раз, берётся больший итог (игрок выбирает любой — разумно взять больший)
   if (cmd.savage) {

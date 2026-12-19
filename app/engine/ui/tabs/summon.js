@@ -6,6 +6,7 @@
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need).
 
 import { resPipsEl } from '../res.js';
+import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
@@ -357,7 +358,7 @@ function atkRow(ctx, x, a) {
 function hitResult(ctx, flow, x, a, roll, at) {
   flow.replaceChildren();
   const res = el('div', 'ft-roll');
-  res.append(rollAt(el('b', 'ft-roll-v', `${at?.total ?? roll?.total ?? '?'}`), roll?.id), el('span', '', roll ? `к20: ${d20Text(roll)} ${signed(roll.mod)}` : ''));
+  res.append(rollAt(el('b', 'ft-roll-v', `${at?.total ?? roll?.total ?? '?'}`), roll?.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
   flow.append(res);
   const dmgGo = (/** @type {boolean} */ crit) => {
     const out = el('div', 'ft-note');

@@ -9,7 +9,7 @@ import { toDice, evaluate } from '../format/formula.js';
 import { walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { derive, tierOf } from './derive.js';
-import { rollInfo } from './rolls.js';
+import { rollInfo, modParts } from './rolls.js';
 import { rollD20, rollDie, cryptoSource } from './dice.js';
 import { makeSubst } from './mods.js';
 import { breakConc, endAct } from './life.js';
@@ -201,6 +201,8 @@ export class Ctx {
       kind: e.kind, dice: e.dice.map((/** @type {any} */ x) => ({ ...x })), mod: e.mod, total: e.total, adv: e.adv || undefined,
       crit: e.crit || undefined, fumble: e.fumble || undefined, tags: e.tags, id: e.id, of: e.of, re: re || undefined,
       fail: e.fail || undefined, ok: e.ok, dc: e.dc, plus: e.plus?.map((/** @type {any} */ x) => ({ ...x })),
+      parts: e.parts?.map((/** @type {any} */ x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
+      min: e.min || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
     });
   }
 
@@ -208,9 +210,11 @@ export class Ctx {
    * Бросок к20 по правилам: бонус, преимущество и помеха (rollInfo), «не ниже», переброс единицы.
    * Эффекты «до следующего броска» (Поток хаоса) гаснут сразу после броска.
    * @param {import('./rolls.js').RollQuery} q
-   * @param {{adv?: number|number[], of?: string, dc?: number, tags?: string[], mod?: number, kind?: string, fail?: boolean, yes?: string[]}} [o]
+   * @param {{adv?: number|number[], of?: string, dc?: number, tags?: string[], mod?: number, kind?: string, fail?: boolean, yes?: string[],
+   *   advBy?: Array<{d: number, n: string}>, add?: Array<{n: string, v: number}>}} [o]
    *   adv — ещё источники от экрана (цель сбита с ног…, вдохновение): 1 или −1, можно списком; mod — свой бонус вместо листа (облик зверя);
-   *   yes — условия, которые игрок подтвердил в лотке («против: яд» — да)
+   *   yes — условия, которые игрок подтвердил в лотке («против: яд» — да); advBy — имена тех источников adv для объяснения итога;
+   *   add — уже вошедшие в бонус части со своим именем (−5 за мощный удар), чтобы итог объяснился без остатка
    */
   d20(q, o = {}) {
     const sh = this.sheet();
@@ -238,6 +242,10 @@ export class Ctx {
       const plus = this.plusDice(info.dice);
       const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
       e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate ? 0 : adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+      // из чего сложен бонус и откуда преимущество или помеха (Алексей 2026-12-19: «откуда эти 17?», «почему 3 не в счёт?»)
+      e.parts = partsOf(sh, q, info, o, mod);
+      const why = whyOf(info, o);
+      if (why) e.why = why;
       if (fate) e.fate = true;
       if (plus.length) e.plus = plus;
       // Везунчик, включённый до броска: ещё один к20, из всех берётся наибольший (и при помехе — правило Везунчика)
@@ -311,7 +319,7 @@ export class Ctx {
    * Бросок костей урона, лечения и прочего по формуле.
    * @param {string} f формула с костями: '2d6 + 4', '(slot+5)d6'
    * @param {{kind: string, of?: string, tags?: string[], owner?: any, more?: Record<string, number>, crit?: boolean,
-   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean}} o
+   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string}} o
    *   crit — кости удваиваются; critDice — ещё столько костей оружия; min — кость ниже числа считается им (Стихийный адепт);
    *   reroll — кости не выше числа перебрасываются один раз (Сражение большим оружием); plus — прибавка к итогу;
    *   max — урон по максимуму: кубик не бросается, каждая кость — наибольшая (волна дикой магии)
@@ -341,7 +349,21 @@ export class Ctx {
         total += sign * (o.min && v < o.min ? o.min : v);
       }
     }
+    /** @type {any} */
     const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max(0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
+    if (o.max) e.max = true;
+    // из чего прибавка: названное вызывающим (модификатор Силы, +10 мощного удара) или видное в формуле
+    // («2d8 + mod.cha», «(slot)d8 + spell.mod»); остаток — числом из формулы
+    const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha))\b/g)].map((m) => {
+      const v = Number(this.vars(o.owner, o.more)(m[1])) || 0;
+      return { n: m[1] === 'spell.mod' ? 'модификатор заклинательной характеристики' : `модификатор ${AB_GEN[m[2]]}`, v };
+    });
+    const given = o.parts || fromF;
+    if (e.mod && given.length) {
+      const named = given.filter((x) => x.v);
+      const rest = e.mod - named.reduce((s, x) => s + x.v, 0);
+      e.parts = rest ? [...named, { n: o.partsRest || (o.kind === 'dmg' ? 'другие прибавки к урону' : o.kind === 'heal' ? 'другие прибавки к лечению' : 'другие прибавки'), v: rest }] : named;
+    }
     return this.logRoll(e);
   }
 
@@ -399,6 +421,44 @@ export class Ctx {
     if (o.spell && t.me) u.spells = [...(u.spells || []), { time: o.spell.time, lvl: o.spell.lvl }];
     this.emit('cost', { what: time });
   }
+}
+
+/** Родительный падеж характеристик. @type {Record<string, string>} */
+const AB_GEN = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
+
+/**
+ * Части бонуса броска к20 с именами. Свой бонус облика (зверь) — одной строкой.
+ * @param {any} sh @param {any} q @param {any} info @param {any} o @param {number} mod
+ * @returns {Array<{n: string, v: number, k?: string}>}
+ */
+function partsOf(sh, q, info, o, mod) {
+  if (o.mod !== undefined && o.mod !== info.mod) return mod ? [{ n: 'бонус в облике зверя', v: mod }] : [];
+  const add = (o.add || []).filter((/** @type {any} */ x) => x.v);
+  const own = modParts(sh, q, { ...info, mod: mod - add.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.v, 0) });
+  return [...own, ...add];
+}
+
+/**
+ * Кто дал преимущество и помеху этому броску: имена из правил и от экрана; noadv — что преимущество гасит.
+ * @param {any} info @param {any} o
+ * @returns {{adv?: string[], dis?: string[], no?: string[]} | undefined}
+ */
+function whyOf(info, o) {
+  const names = (/** @type {any[]} */ l) => [...new Set(l.map((x) => x.src?.n).filter(Boolean))];
+  const adv = names(info.why.adv);
+  const dis = names(info.why.dis);
+  const no = names(info.why.noadv);
+  for (const w of o.advBy || []) {
+    if (!w?.n) continue;
+    const l = w.d > 0 ? adv : dis;
+    if (!l.includes(w.n)) l.push(w.n);
+  }
+  /** @type {any} */
+  const out = {};
+  if (adv.length) out.adv = adv;
+  if (dis.length) out.dis = dis;
+  if (no.length) out.no = no;
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** Пересчитать итог броска к20 после броска или переброса. @param {any} e */
