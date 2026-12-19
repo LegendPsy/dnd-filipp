@@ -280,20 +280,20 @@ export class Ctx {
         if (time === 'free' || time === 'auto')
             return;
         if (t.surp && (time === 'action' || time === 'bonus' || time === 'reaction')) {
-            this.no('surprised', t.me ? 'Героя застигли врасплох: в этот ход ни действий, ни передвижения. Закончи ход' : 'Героя застигли врасплох: реакции нет до конца его первого хода', { go: 'turn.end' });
+            this.no('surprised', t.me ? 'Героя застигли врасплох: в этот ход ни действий, ни передвижения. Закончите ход' : 'Героя застигли врасплох: реакции нет до конца его первого хода', { go: 'turn.end' });
         }
         if (time === 'action' || time === 'bonus') {
             if (sh.no.action)
-                this.no('incapacitated', `Сейчас нельзя действовать: ${condWhy(sh)}. Сними состояние, когда оно закончится`, { go: 'cond' });
+                this.no('incapacitated', `Сейчас нельзя действовать: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
             if (!t.me)
-                this.no('not-my-turn', 'Сейчас ход другого. Нажми «Мой ход», когда очередь дойдёт до тебя', { go: 'turn.start' });
+                this.no('not-my-turn', 'Сейчас ход другого. Нажмите «Мой ход», когда очередь дойдёт до вас', { go: 'turn.start' });
         }
         else if (time === 'reaction') {
             if (sh.no.reaction)
                 this.no('incapacitated', `Сейчас нельзя реагировать: ${condWhy(sh)}`, { go: 'cond' });
         }
         else {
-            this.no('long', `Это занимает ${timeText(time)}: в бою не успеть. Закончи бой, потом используй`, { go: 'fight.end' });
+            this.no('long', `Это занимает ${timeText(time)}: в бою не успеть. Закончите бой, потом используйте`, { go: 'fight.end' });
         }
         if (o.spell && t.me) {
             const was = u.spells || [];
@@ -307,17 +307,17 @@ export class Ctx {
         }
         if (time === 'action') {
             if ((u.action || 0) >= 1 + (u.extra || 0))
-                this.no('no-action', 'Действие в этом ходу уже потрачено. Закончи ход', { go: 'turn.end' });
+                this.no('no-action', 'Действие в этом ходу уже потрачено. Закончите ход', { go: 'turn.end' });
             u.action = (u.action || 0) + 1;
         }
         else if (time === 'bonus') {
             if (u.bonus)
-                this.no('no-bonus', 'Бонусное действие в этом ходу уже потрачено. Закончи ход', { go: 'turn.end' });
+                this.no('no-bonus', 'Бонусное действие в этом ходу уже потрачено. Закончите ход', { go: 'turn.end' });
             u.bonus = 1;
         }
         else if (time === 'reaction') {
             if (u.reaction)
-                this.no('no-reaction', 'Реакция уже потрачена. Она вернётся в начале твоего хода', { go: 'turn.start' });
+                this.no('no-reaction', 'Реакция уже потрачена. Она вернётся в начале вашего хода', { go: 'turn.start' });
             u.reaction = 1;
         }
         if (o.spell && t.me)

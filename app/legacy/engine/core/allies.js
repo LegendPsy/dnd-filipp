@@ -8,7 +8,7 @@ export function alliesOf(st) {
 export function allyGet(c, id) {
     const a = alliesOf(c.st).find((x) => x.id === id);
     if (!a)
-        c.no('no-ally', 'Такого союзника нет. Добавь его на «Поле боя»', { go: 'ally.add' });
+        c.no('no-ally', 'Такого союзника нет. Добавьте его на «Поле боя»', { go: 'ally.add' });
     return (a);
 }
 function notLive(c, a) {
@@ -35,9 +35,9 @@ export function allyAdd(c, cmd) {
     const list = alliesOf(c.st);
     const n = String((_a = cmd.n) !== null && _a !== void 0 ? _a : '').trim().slice(0, 40);
     if (!n)
-        c.no('bad', 'Напиши имя союзника');
+        c.no('bad', 'Напишите имя союзника');
     if (list.some((x) => x.n === n))
-        c.no('taken', `«${n}» уже есть. Добавь примету к имени`);
+        c.no('taken', `«${n}» уже есть. Добавьте примету к имени`);
     const nums = list.map((x) => Number(x.id.slice(1)) || 0);
     const a = { id: `a${Math.max(0, ...nums) + 1}`, n };
     if (cmd.max !== undefined || cmd.hp !== undefined) {
@@ -57,7 +57,7 @@ export function allySet(c, cmd) {
     notLive(c, a);
     const n = cmd.n !== undefined ? String(cmd.n).trim().slice(0, 40) : a.n;
     if (!n)
-        c.no('bad', 'Напиши имя союзника');
+        c.no('bad', 'Напишите имя союзника');
     if (alliesOf(c.st).some((x) => x.id !== a.id && x.n === n))
         c.no('taken', `«${n}» уже есть`);
     let hp = a.hp;
@@ -93,7 +93,7 @@ export function hurtAlly(c, id, n) {
     const a = allyGet(c, id);
     notLive(c, a);
     if (!a.hp)
-        c.no('no-hp', `Хиты «${a.n}» не записаны. Запиши их в его шторке`, { go: 'ally.set' });
+        c.no('no-hp', `Хиты «${a.n}» не записаны. Запишите их в его шторке`, { go: 'ally.set' });
     const hp = (a.hp);
     const t = Math.min(hp.temp || 0, n);
     const cur = Math.max(0, hp.cur - (n - t));
@@ -148,7 +148,7 @@ export function allyHurt(c, cmd) {
 export function allyHeal(c, cmd) {
     const a = allyGet(c, cmd.ally);
     if (!a.hp)
-        c.no('no-hp', `Хиты «${a.n}» не записаны. Запиши их в его шторке`, { go: 'ally.set' });
+        c.no('no-hp', `Хиты «${a.n}» не записаны. Запишите их в его шторке`, { go: 'ally.set' });
     c.out.healed = healAlly(c, a.id, int(c, cmd.n, 'Лечение'));
 }
 export function allyCond(c, cmd) {
@@ -168,7 +168,7 @@ export function allyEff(c, cmd) {
     notLive(c, a);
     const n = String((_a = cmd.n) !== null && _a !== void 0 ? _a : '').trim().slice(0, 40);
     if (!n)
-        c.no('bad', 'Напиши, что на союзнике');
+        c.no('bad', 'Напишите, что на союзнике');
     const has = (a.eff || []).some((x) => x.n === n);
     if (cmd.off ? !has : has)
         c.no('already', cmd.off ? 'Этого эффекта на союзнике нет' : 'Этот эффект уже записан');
@@ -184,7 +184,7 @@ export function allyTargets(c, opts, rec, cap) {
     var _a;
     const raw = opts.allies !== undefined ? opts.allies : opts.ally !== undefined ? [opts.ally] : [];
     if (!Array.isArray(raw))
-        c.no('bad', 'allies — список союзников');
+        c.no('bad', 'Выберите союзников из списка партии');
     if (!raw.length)
         return [];
     const ids = [...new Set(raw)];
@@ -194,7 +194,7 @@ export function allyTargets(c, opts, rec, cap) {
         c.no('self-only', `«${rec.n}» действует только на вас`);
     const n = ids.length + (opts.self ? 1 : 0);
     if (cap !== undefined && n > cap)
-        c.no('too-many', `«${rec.n}»: целей не больше ${cap}. Убери лишних`);
+        c.no('too-many', `«${rec.n}»: целей не больше ${cap}. Уберите лишних`);
     return ids;
 }
 export function myEffOn(st, rules, id) {

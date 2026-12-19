@@ -139,6 +139,10 @@ export function mountSheet(root, opts) {
         get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
         get canUndo() { return j.past.length > 0; },
         grow: () => growSheet(ctx),
+        openMagic: () => { if (opts.right === 'party')
+            ctx.go('fight');
+        else
+            magic.open(); },
         save: opts.save,
         home: () => (opts.onHome ? opts.onHome() : location.assign(new URL('../../', import.meta.url).href)),
     };

@@ -137,11 +137,11 @@ export function mountCreate(root, opts) {
             save();
             draw();
         });
-        reset.textContent = resetArmed ? 'Нажми ещё раз: всё выбранное сотрётся' : 'Начать заново';
+        reset.textContent = resetArmed ? 'Нажмите ещё раз: всё выбранное сотрётся' : 'Начать заново';
         reset.classList.toggle('is-armed', resetArmed);
         const top = el('div', 'mk-top');
         top.append(el('span', 'mk-where', q ? `Шаг ${at + 1} из ${steps.length} · ${(_a = STEPS.find((s) => s.id === q.step)) === null || _a === void 0 ? void 0 : _a.n}` : 'Всё готово'), reset);
-        const title = el('h1', 'mk-q', q ? ((_b = STEPS.find((s) => s.id === q.step)) === null || _b === void 0 ? void 0 : _b.q) : 'Твой герой');
+        const title = el('h1', 'mk-q', q ? ((_b = STEPS.find((s) => s.id === q.step)) === null || _b === void 0 ? void 0 : _b.q) : 'Ваш герой');
         head.append(row, top, title);
         if (q) {
             const sub = el('div', 'mk-sub');
@@ -161,9 +161,9 @@ export function mountCreate(root, opts) {
         if (q.kind === 'scores')
             return ((_a = GEN[(d.gen)]) === null || _a === void 0 ? void 0 : _a.n) || q.title;
         if (q.kind === 'gear-or')
-            return 'Выбери одно из двух';
+            return 'Выберите одно из двух';
         if (q.kind === 'gear-any')
-            return 'Выбери вещь';
+            return 'Выберите вещь';
         if (q.kind === 'text')
             return 'Имя героя';
         if (q.kind === 'yesno')
@@ -181,7 +181,7 @@ export function mountCreate(root, opts) {
         const i = q ? qs.findIndex((x) => x.id === q.id) : qs.length;
         const todo = el('div', 'mk-todo');
         if (q && q.need && !q.done)
-            todo.textContent = q.todo || 'Выбери ответ.';
+            todo.textContent = q.todo || 'Выберите ответ.';
         const back = btn('mk-back', () => { if (i > 0)
             go(qs[i - 1].id); });
         back.textContent = 'Назад';
@@ -430,8 +430,8 @@ export function mountCreate(root, opts) {
         if (!t)
             return;
         t.textContent = q.kind === 'plus'
-            ? 'Прибавки уже расставлены. Чтобы поставить сюда, сначала сними прибавку с другой характеристики.'
-            : `Уже выбрано ${q.n}. Чтобы взять другой, сначала нажми на выбранный и сними его.`;
+            ? 'Прибавки уже расставлены. Чтобы поставить сюда, сначала снимите прибавку с другой характеристики.'
+            : `Уже выбрано ${q.n}. Чтобы взять другой, сначала нажмите на выбранный и снимите его.`;
     }
     function drawScores(q) {
         var _a;
@@ -462,7 +462,7 @@ export function mountCreate(root, opts) {
             box.append(el('p', 'mk-hint', cost === null ? 'Каждая характеристика от 8 до 15.' : `Осталось очков: ${D.POINT_BUY_TOTAL - cost} из ${D.POINT_BUY_TOTAL}`));
         }
         else if (!manual) {
-            box.append(el('p', 'mk-hint', swapA ? `Теперь нажми, с какой поменять ${D.ABILITY_NAMES[(swapA)]}.` : 'Нажми две характеристики, чтобы поменять их числа местами.'));
+            box.append(el('p', 'mk-hint', swapA ? `Теперь нажмите, с какой поменять ${D.ABILITY_NAMES[(swapA)]}.` : 'Нажмите две характеристики, чтобы поменять их числа местами.'));
         }
         else
             box.append(el('p', 'mk-hint', 'Числа, которые назвал мастер: от 3 до 20.'));
@@ -534,8 +534,8 @@ export function mountCreate(root, opts) {
         const v = q.value && typeof q.value === 'object' ? q.value : {};
         const box = el('div', 'mk-scores');
         box.append(el('p', 'mk-hint', q.flex
-            ? `Прибавь +1 к ${q.n} ${plural(q.n, 'характеристике', 'характеристикам', 'характеристикам')} или +2 к одной и +1 к другой. Нажимай: +1, ещё раз +2, ещё раз сброс.`
-            : `Прибавь +1 к ${q.n} ${plural(q.n, 'характеристике', 'характеристикам', 'характеристикам')}.`));
+            ? `Прибавьте +1 к ${q.n} ${plural(q.n, 'характеристике', 'характеристикам', 'характеристикам')} или +2 к одной и +1 к другой. Нажимайте: +1, ещё раз +2, ещё раз сброс.`
+            : `Прибавьте +1 к ${q.n} ${plural(q.n, 'характеристике', 'характеристикам', 'характеристикам')}.`));
         const grid = el('div', 'mk-abs');
         for (const o of q.options) {
             const have = Number(v[o.id] || 0);
@@ -673,7 +673,7 @@ export function mountCreate(root, opts) {
             box.append(todo);
         }
         else
-            box.append(el('p', 'mk-hint', 'Проверь и нажми «Создать героя». Любой шаг можно открыть сверху и поменять.'));
+            box.append(el('p', 'mk-hint', 'Проверьте и нажмите «Создать героя». Любой шаг можно открыть сверху и поменять.'));
         body.append(box);
     }
     draw();

@@ -44,11 +44,11 @@ export function buySuggest(order) {
 }
 export function scoresProblem(gen, base, rolls) {
     if (!base || !D.ABILITIES.every((a) => Number.isInteger(base[a])))
-        return 'Поставь число каждой из шести характеристик.';
+        return 'Поставьте число каждой из шести характеристик.';
     const vals = D.ABILITIES.map((a) => base[a]);
     const pool = poolOf(gen, rolls);
     if (gen === 'roll' && !rolls)
-        return 'Сначала брось кубики.';
+        return 'Сначала бросьте кубики.';
     if (pool) {
         const want = [...pool].sort((a, b) => b - a).join();
         if ([...vals].sort((a, b) => b - a).join() !== want)
@@ -65,5 +65,5 @@ export function scoresProblem(gen, base, rolls) {
     }
     if (gen === 'manual')
         return vals.every((v) => v >= 1 && v <= 30) ? '' : 'Числа от 1 до 30.';
-    return 'Выбери способ.';
+    return 'Выберите способ.';
 }

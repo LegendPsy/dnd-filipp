@@ -8,10 +8,10 @@ const COIN_ORDER = ['pp', 'gp', 'ep', 'sp', 'cp'];
 const COIN_NAME = ({ pp: 'Платина', gp: 'Золото', ep: 'Электрум', sp: 'Серебро', cp: 'Медь' });
 const QUICK = ['potion-of-healing', 'potion-of-greater-healing', 'antitoxin', 'holy-water', 'rations', 'torch'];
 const NO = ({
-    code: 'Партии с таким кодом нет. Проверь шесть знаков у того, кто собрал партию.',
+    code: 'Партии с таким кодом нет. Проверьте шесть знаков у того, кто собрал партию.',
     full: `В этой партии уже ${PARTY_MAX} героев, больше не помещается.`,
-    hero: 'Герой ещё не сохранён на сервере. Подключись к интернету и открой «Партию» ещё раз.',
-    party: 'Ты уже не в этой партии. Войди снова по коду.',
+    hero: 'Герой ещё не сохранён на сервере. Подключитесь к интернету и откройте «Партию» ещё раз.',
+    party: 'Вы уже не в этой партии. Войдите снова по коду.',
     money: 'В казне столько нет: кто-то уже взял. Числа обновлены.',
     stock: 'В запасах столько нет: кто-то уже взял. Числа обновлены.',
 });
@@ -74,7 +74,7 @@ export function mountParty(app, ctx, link) {
     const take = (r, keepOld = false) => {
         if (!r.ok) {
             net = 'off';
-            note = /404/.test(r.why) ? 'Сервер партии ещё не включён. Попробуй позже.' : '';
+            note = /404/.test(r.why) ? 'Сервер партии ещё не включён. Попробуйте позже.' : '';
             return false;
         }
         net = 'ok';
@@ -191,20 +191,20 @@ export function mountParty(app, ctx, link) {
         }
         body.append(head);
         if (!link) {
-            say(body, 'Партия есть у героя, который сохранён в приложении. Открой своего героя с главной, и здесь появятся соратники, общая казна и запасы.');
+            say(body, 'Партия есть у героя, который сохранён в приложении. Откройте своего героя с главной, и здесь появятся соратники, общая казна и запасы.');
             return;
         }
         const line = el('p', 'party-net');
         if (net === 'wait' && party === undefined)
             line.textContent = 'Спрашиваем сервер…';
         else if (net === 'off')
-            line.textContent = note || (party ? `Нет связи с сервером. Показано, что было в ${hhmm(at)}.` : 'Нет связи с сервером. Подключись к интернету и открой «Партию» ещё раз.');
+            line.textContent = note || (party ? `Нет связи с сервером. Показано, что было в ${hhmm(at)}.` : 'Нет связи с сервером. Подключитесь к интернету и откройте «Партию» ещё раз.');
         else if (note)
             line.textContent = note;
         if (line.textContent)
             body.append(line);
         if (link.readonly && party)
-            body.append(el('p', 'party-net', 'Ты просто смотришь лист. Менять казну и запасы можно, когда открыт режим «Играю на сессии».'));
+            body.append(el('p', 'party-net', 'Вы просто смотрите лист. Менять казну и запасы можно, когда открыт режим «Играю на сессии».'));
         if (party === undefined)
             return;
         if (!party) {
@@ -239,7 +239,7 @@ export function mountParty(app, ctx, link) {
         code.setAttribute('aria-label', 'Код партии');
         const enter = btn('party-go', () => {
             if (!normCode(code.value)) {
-                note = 'В коде шесть знаков: латинские буквы и цифры. Спроси код у того, кто собрал партию.';
+                note = 'В коде шесть знаков: латинские буквы и цифры. Спросите код у того, кто собрал партию.';
                 draw();
                 return;
             }
@@ -269,7 +269,7 @@ export function mountParty(app, ctx, link) {
             const txt = el('div', 'party-m-t');
             const nm = el('div', 'party-m-n', c.n || 'Герой');
             if (m.me)
-                nm.append(el('small', 'party-me', 'ты'));
+                nm.append(el('small', 'party-me', 'это вы'));
             txt.append(nm, el('div', 'party-m-s', [c.cls, c.race].filter(Boolean).join(' · ')));
             const bar = el('div', 'party-hp');
             const fill = el('i', 'party-hp-f');
@@ -378,7 +378,7 @@ export function mountParty(app, ctx, link) {
                 if (!party)
                     return;
                 if (link === null || link === void 0 ? void 0 : link.readonly) {
-                    say(box, 'Ты просто смотришь лист: казну меняют в режиме «Играю на сессии».');
+                    say(box, 'Вы просто смотрите лист: казну меняют в режиме «Играю на сессии».');
                 }
                 const mode = el('div', 'party-mode');
                 for (const [v, n] of ([[true, 'Перекладываю из своего кошелька'], [false, 'Нашли или потратили']])) {
@@ -389,8 +389,8 @@ export function mountParty(app, ctx, link) {
                 }
                 box.append(mode);
                 say(box, fromBag
-                    ? '«+» берёт монеты из твоего кошелька и кладёт в казну, «−» забирает из казны в твой кошелёк.'
-                    : '«+» — партия нашла деньги, «−» — партия потратила. Твой кошелёк не меняется.');
+                    ? '«+» берёт монеты из вашего кошелька и кладёт в казну, «−» забирает из казны в ваш кошелёк.'
+                    : '«+» — партия нашла деньги, «−» — партия потратила. Ваш кошелёк не меняется.');
                 if (note)
                     box.append(el('p', 'party-net', note));
                 const rows = el('div', 'party-coin-rows');
@@ -400,7 +400,7 @@ export function mountParty(app, ctx, link) {
                     const row = el('div', 'party-coin-row');
                     row.dataset.coin = k;
                     const n = el('span', 'party-coin-n');
-                    n.append(el('b', '', num(have)), el('small', '', COIN_NAME[k] + (fromBag ? ` · у тебя ${num(mine)}` : '')));
+                    n.append(el('b', '', num(have)), el('small', '', COIN_NAME[k] + (fromBag ? ` · у вас ${num(mine)}` : '')));
                     row.append(n);
                     for (const d of [-10, -1, 1, 10]) {
                         const b = btn('party-step', () => moveCoins(k, d, fromBag));
@@ -441,10 +441,10 @@ export function mountParty(app, ctx, link) {
                     if (note)
                         box.append(el('p', 'party-net', note));
                     if (link === null || link === void 0 ? void 0 : link.readonly) {
-                        say(box, 'Ты просто смотришь лист: запасы меняют в режиме «Играю на сессии».');
+                        say(box, 'Вы просто смотрите лист: запасы меняют в режиме «Играю на сессии».');
                         return;
                     }
-                    say(box, '«+» и «−» — партия нашла или потратила. «Взять себе» кладёт одну в твою сумку.');
+                    say(box, '«+» и «−» — партия нашла или потратила. «Взять себе» кладёт одну в вашу сумку.');
                     const row = el('div', 'party-coin-row');
                     row.append(el('span', 'party-coin-n', `× ${x.n}`));
                     for (const d of [-1, 1]) {
@@ -482,7 +482,7 @@ export function mountParty(app, ctx, link) {
                                 ctx.redraw();
                             });
                         });
-                        b.append(el('span', '', name), el('small', '', `у тебя ${(_e = it.n) !== null && _e !== void 0 ? _e : 1}`));
+                        b.append(el('span', '', name), el('small', '', `у вас ${(_e = it.n) !== null && _e !== void 0 ? _e : 1}`));
                         list.append(b);
                     }
                     box.append(list);
@@ -533,7 +533,7 @@ export function mountParty(app, ctx, link) {
             body: (box) => {
                 const big = el('div', 'party-big', showCode(p.code));
                 box.append(big);
-                say(box, 'Скажи этот код друзьям. Они открывают своего героя, внизу вкладку «Партия» и нажимают «Войти по коду».');
+                say(box, 'Скажите этот код друзьям. Они открывают своего героя, внизу вкладку «Партия» и нажимают «Войти по коду».');
                 const share = btn('party-go', async () => {
                     const text = `Код нашей партии: ${showCode(p.code)}`;
                     try {
@@ -564,12 +564,12 @@ export function mountParty(app, ctx, link) {
                     if (!armed) {
                         armed = true;
                         out.classList.add('is-armed');
-                        out.textContent = 'Нажми ещё раз: герой выйдет из партии (вернуться можно тем же кодом)';
+                        out.textContent = 'Нажмите ещё раз: герой выйдет из партии (вернуться можно тем же кодом)';
                         return;
                     }
                     const r = await (link).api.leave((link).hero);
                     if (!r.ok) {
-                        out.textContent = 'Нет связи с сервером. Попробуй, когда появится интернет.';
+                        out.textContent = 'Нет связи с сервером. Попробуйте, когда появится интернет.';
                         return;
                     }
                     keep(null);

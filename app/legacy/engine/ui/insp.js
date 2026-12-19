@@ -31,7 +31,7 @@ export function inspSheet(ctx, note) {
                 box.append(el('p', 'gr-note', note));
             say(box, any
                 ? 'Даёт мастер за хорошую игру. По правилу вашего мастера: после любого броска можно перебросить один его кубик. Новое выпавшее берётся, даже если хуже.'
-                : 'Даёт мастер за хорошую игру. Можно бросить с преимуществом одну атаку, проверку или спасбросок: включи «С вдохновением» здесь, потом бросай.');
+                : 'Даёт мастер за хорошую игру. Можно бросить с преимуществом одну атаку, проверку или спасбросок: включите «С вдохновением» здесь, потом бросайте.');
             const out = el('p', 'gr-todo');
             if (!n) {
                 const give = btn('go', () => {
@@ -51,7 +51,7 @@ export function inspSheet(ctx, note) {
                 box.append(el('h3', 'gr-h', 'Перебросить кубик'));
                 const log = [...(ctx.hero.log || [])].reverse().filter((e) => { var _a; return ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length) && e.kind !== 'hd'; }).slice(0, 6);
                 if (!log.length)
-                    box.append(el('p', 'pr-always', 'Бросков пока не было: брось, потом возвращайся сюда.'));
+                    box.append(el('p', 'pr-always', 'Бросков пока не было: бросьте, потом возвращайся сюда.'));
                 const list = el('div', 'gr-list');
                 for (const e of log) {
                     const b = btn('cond-b gr-opt', () => pickDie(ctx, e));
