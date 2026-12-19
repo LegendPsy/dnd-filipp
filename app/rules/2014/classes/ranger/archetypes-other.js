@@ -34,7 +34,7 @@ export const gloomStalker = {
     {
       // Раз в свой ход, промахнувшись атакой оружием, — ещё одна атака оружием в том же действии.
       id: 'stalkers-flurry', n: 'Охотничья ярость', en: "Stalker's Flurry",
-      acts: [{ id: 'stalkers-flurry', n: 'Охотничья ярость', cost: 'free', when: 'miss', if: 'atk:weapon', use: { n: 1, on: 'turn' }, note: 'ещё одна атака оружием в том же действии' }],
+      acts: [{ id: 'stalkers-flurry', n: 'Охотничья ярость', cost: 'free', when: 'miss', hook: 'new-attack', if: 'atk:weapon', use: { n: 1, on: 'turn' }, note: 'ещё одна атака оружием в том же действии' }],
     },
     {
       // Атака по вам без преимущества — реакцией помеха ей, до того как известен итог.

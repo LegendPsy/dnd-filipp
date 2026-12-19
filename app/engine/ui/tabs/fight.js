@@ -11,7 +11,7 @@ import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
-import { attackItems } from '../tray-boost.js';
+import { attackItems, afterItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { grantFits } from '../../core/actions.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
@@ -2880,11 +2880,18 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     // после промаха, пока ход не пошёл дальше: переброс («Ищущее заклинание» — только атака заклинанием, «Безошибочная
     // точность») и прибавка к этому броску (Удача, Сосредоточенное прицеливание, Любимчик богов)
     const hookOf = (/** @type {any} */ x) => ctx.rules.acts.get(x.id)?.a?.hook;
-    const again = roll && !afterMiss ? missOffers.list.filter((x) => !x.auto && x.can && (hookOf(x) === 'reroll-fail' || (AFTER_ROLL.has(hookOf(x)) && x.cmd?.opts?.roll === roll.id))) : [];
-    if (again.length) {
+    const again = roll && !afterMiss ? missOffers.list.filter((x) => !x.auto && x.can && (hookOf(x) === 'reroll-fail' || hookOf(x) === 'new-attack' || (AFTER_ROLL.has(hookOf(x)) && x.cmd?.opts?.roll === roll.id))) : [];
+    // лоток ещё открыт с этим броском (нажали «Мимо» в нём): умения «после промаха» там же, лоток не уходит
+    const inTray = again.length > 0 && !!ctx.trayMore?.(roll.id, () => afterItems(ctx, roll.id, 'miss', { with: base.with, ...(foe ? { foe } : {}) }, () => {
+      hitStep(ctx, flow, a, base);
+      flow.prepend(el('p', 'ft-note', 'Ещё одна атака: бросьте её.'));
+    }), true);
+    if (again.length && !inTray) {
       flow.append(el('p', 'ft-note', 'После промаха можно'));
       for (const o of again) {
         const re = hookOf(o) === 'reroll-fail';
+        // ещё одна атака (Странствующая стрела, Охотничья ярость): цена тратится сразу, дальше новый бросок атаки
+        const again2 = hookOf(o) === 'new-attack';
         const no = el('div', 'ft-note');
         const b = btn('ft-offer ft-add-o', () => {
           const send = (/** @type {any} */ cmd) => {
@@ -2894,6 +2901,11 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
               return;
             }
             ctx.redraw();
+            if (again2) {
+              hitStep(ctx, flow, a, base);
+              flow.prepend(el('p', 'ft-note', `${o.n}: бросьте новую атаку${o.id === 'curving-shot' ? ' по другой цели в 60 футах от первой' : ''}.`));
+              return;
+            }
             hitResult(ctx, flow, a, base, logOf(ctx, roll.id), true);
             flow.prepend(el('p', 'ft-note', re ? `${o.n}: к20 брошен заново, берётся новый бросок.` : `${o.n}: бросок изменён.`));
           };
@@ -2901,7 +2913,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         });
         b.dataset.again = o.id;
         const t = el('span', 'ft-offer-t');
-        t.append(el('b', '', re ? `${o.n}: перебросить к20` : o.n), el('span', '', o.note || ''));
+        t.append(el('b', '', re ? `${o.n}: перебросить к20` : again2 ? `${o.n}: ещё одна атака` : o.n), el('span', '', o.note || ''));
         b.append(t);
         flow.append(b, no);
       }
