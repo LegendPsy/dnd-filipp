@@ -31,6 +31,10 @@ export function triggersOf(ev, atk) {
 export function whenFits(raw, trig) {
     return whenOf(raw).some((w) => trig.has(w));
 }
+export function throwRow(row) {
+    const t = row.throw;
+    return { ...row, ...t, range: 'ranged', reach: undefined, thrown: true, props: t.impro ? [] : row.props, power: t.power, extra: t.extra, savage: undefined };
+}
 export function rowCtx(row) {
     if (row.kind === 'spell') {
         return {
@@ -41,6 +45,8 @@ export function rowCtx(row) {
     const atk = new Set(['weapon', row.range].filter(Boolean));
     if (row.kind === 'unarmed')
         atk.add('unarmed');
+    if (row.thrown)
+        atk.add('throw');
     return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, with: row.with };
 }
 const FIELD = ({
@@ -110,7 +116,7 @@ export function foeMods(sh, keys, ctx) {
     });
 }
 const ATK_WORDS = ({
-    melee: 'рукопашная', ranged: 'дальнобойная', weapon: 'оружием', spell: 'заклинанием', unarmed: 'безоружный удар',
+    melee: 'рукопашная', ranged: 'дальнобойная', weapon: 'оружием', spell: 'заклинанием', unarmed: 'безоружный удар', throw: 'брошенным рукопашным оружием',
 });
 const PROP_WORDS = ({
     finesse: 'фехтовальное оружие', ammunition: 'стрелковое оружие (лук, арбалет, праща)', thrown: 'метательное оружие',

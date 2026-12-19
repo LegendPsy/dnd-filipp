@@ -1311,7 +1311,7 @@ function bag(r, hero, rules, attMax = 3) {
     g.items.forEach((it, j) => {
         var _a, _b, _c, _d, _e, _f, _g;
         const p = `bag.items[${j}]`;
-        if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp', 'hid', 'mg', 'price', 'found', 'sp', 'cu']))
+        if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp', 'hid', 'mg', 'price', 'found', 'sp', 'cu', 'rdy', 'away']))
             return;
         if (it.hid !== undefined && it.hid !== true)
             r.add(p + '.hid', 'true: находка не изучена');

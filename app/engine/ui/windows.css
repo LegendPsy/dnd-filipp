@@ -383,6 +383,10 @@
 .sheet .gr-att-p { gap: 6px; }
 .sheet .gr-att-p i { width: 24px; height: 24px; transform: none; border-radius: 50%; }
 .sheet .gr-att-p i.is-on { border: 0; }
+/* «Наготове» и «Настройка» в одном ряду: место под клетками экипировки дороже (Galaxy S8, iPhone SE) */
+.sheet .gr-rest-row > .gr-att { width: auto; flex: 1 1 0; min-width: 0; gap: 6px; padding: 3px 6px; }
+.sheet .gr-rest-row .gr-att-p { gap: 4px; }
+.sheet .gr-rest-row .gr-att-p i { width: 16px; height: 16px; }
 @media (min-width: 820px) {
   .gr-stage { max-height: 640px; }
 }
