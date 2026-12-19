@@ -534,10 +534,8 @@ export function mountSide(app, ctx) {
                         b.textContent = o.go;
                         row.append(b);
                     }
-                    const no = btn('si-no', () => info.hide());
-                    no.textContent = 'Закрыть';
-                    row.append(no);
-                    sb.append(row);
+                    if (row.childElementCount)
+                        sb.append(row);
                 },
             });
             const armedIds = new Map(armedRolls(ctx).map((x) => [x.id, x]));

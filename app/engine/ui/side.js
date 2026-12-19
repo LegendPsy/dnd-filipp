@@ -544,7 +544,7 @@ export function mountSide(app, ctx) {
         fire(cmd);
       };
       /**
-       * Усиление по нажатию сначала читается (Алексей 2026-12-18): окно с описанием и кнопками «Включить» / «Закрыть»,
+       * Усиление по нажатию сначала читается (Алексей 2026-12-18): окно с описанием и кнопкой «Включить»; закрывает «Закрыть» в шапке,
        * бросок и включение — только по кнопке. Сами броски характеристик, спасбросков и навыков по-прежнему одним нажатием.
        * @param {typeof acts[number]} a
        * @param {{ title?: string, go?: string, run?: () => void, why?: string, nums?: number[] }} [o]
@@ -573,10 +573,8 @@ export function mountSide(app, ctx) {
             b.textContent = o.go;
             row.append(b);
           }
-          const no = btn('si-no', () => info.hide());
-          no.textContent = 'Закрыть';
-          row.append(no);
-          sb.append(row);
+          // «Закрыть» одно, в шапке окна (Алексей 2026-12-19: второе внизу лишнее)
+          if (row.childElementCount) sb.append(row);
         },
       });
       const armedIds = new Map(armedRolls(ctx).map((x) => [x.id, x]));

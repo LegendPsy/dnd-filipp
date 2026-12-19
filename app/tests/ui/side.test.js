@@ -197,10 +197,12 @@ for (const ph of [PHONES[0], PHONES[1], PHONES[2]]) {
     await open2();
     // усиление сначала читается: нажатие открывает окно, ничего не включает; «Закрыть» — без последствий
     await pill.click();
-    await page.locator('.si-no').waitFor();
+    await page.locator('.side-info-sheet .si-do').waitFor();
+    // «Закрыть» в окне одно (Алексей 2026-12-19): только в шапке
+    assert.equal(await page.locator('.side-info-sheet').getByRole('button', { name: 'Закрыть', exact: true }).count(), 1, 'одна кнопка «Закрыть»');
     assert.equal(await page.locator('.side-act.is-armed').count(), 0, 'пока не нажато «Включить», усиление не включено');
     assert.match(await page.locator('.side-info-sheet').innerText(), /Включить/);
-    await page.locator('.si-no').click();
+    await page.locator('.side-info-sheet .drawer-close').click();
     await page.waitForFunction(() => !document.querySelector('.side-info-sheet'));
     assert.equal(await page.locator('.side-act.is-armed').count(), 0, 'после «Закрыть» ничего не включилось');
     assert.equal(await page.locator('.side-r.is-rolled').count(), 0, 'броска не было');
