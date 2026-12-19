@@ -8,10 +8,10 @@ import { PACT_RES } from './derive.js';
 import { breakConc, condOff, damage, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
-import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods } from './when.js';
+import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } from './when.js';
 import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo } from './foes.js';
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
-import { lastCharge } from './things.js';
+import { lastCharge, itemWear, itemAway } from './things.js';
 import { retotal, healTo, rollMoved, rollsOf } from './after.js';
 import { otherRec } from './onme.js';
 const CHAOS = ['acid', 'cold', 'fire', 'force', 'elec', 'poi', 'psy', 'snd'];
@@ -1523,9 +1523,47 @@ function castHeld(c, cmd) {
     if (c.out.cast)
         c.out.cast.held = true;
 }
+function handFor(c, row, cmd) {
+    var _b, _c, _e, _f, _g, _h;
+    const items = ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || [];
+    const it = items.find((x) => x.uid === row.uid);
+    if (!it)
+        return undefined;
+    const props = row.props || [];
+    const t = c.fight ? c.st.turn : null;
+    const shield = items.some((x) => x.eq === 'shield');
+    const twfOpen = !!(t === null || t === void 0 ? void 0 : t.me) && !!((_c = t.used) === null || _c === void 0 ? void 0 : _c.twf) && !(((_e = t.used) === null || _e === void 0 ? void 0 : _e.atk) > 0) && !((_f = t.used) === null || _f === void 0 ? void 0 : _f.bonus);
+    if (cmd.off || (!row.eq && twfOpen && row.twfOff && !cmd.opp && !cmd.ready)) {
+        if (row.hand === 'off' && row.eq)
+            return undefined;
+        if ((t === null || t === void 0 ? void 0 : t.me) && !((_g = t.used) === null || _g === void 0 ? void 0 : _g.twf)) {
+            const m = c.sheet().attacks.find((a) => a.twfMain);
+            c.no('twf-first', `Второй рукой бьют бонусным действием после атаки лёгким оружием основной рукой (действием «Атака»). ${m ? `Сначала атакуйте «${m.n}»` : 'Сначала атакуйте лёгким оружием: кинжалом, коротким мечом, ручным топором'}`, { go: 'attack' });
+        }
+        if (!row.twfOff)
+            c.no('twf-light', `Второй рукой бьют лёгким рукопашным оружием: кинжал, короткий меч, ручной топор. «${row.n}» бьёт действием «Атака»`, { go: 'attack' });
+        if (shield)
+            c.no('twf-shield', 'Во второй руке щит: второго оружия не взять. Уберите щит на «Экипировке» (в бою это действие)', { go: 'item.off' });
+        return 'off';
+    }
+    if (row.eq) {
+        const mainNow = items.some((x) => { var _b, _c; return x !== it && (x.eq === 'main' || x.eq === 'both') && ((_c = c.rules.items.get((_b = x.id) !== null && _b !== void 0 ? _b : x.base)) === null || _c === void 0 ? void 0 : _c.cat) === 'weapon'; });
+        if (row.hand === 'off' && !mainNow && !((t === null || t === void 0 ? void 0 : t.me) && ((_h = t.used) === null || _h === void 0 ? void 0 : _h.twf)))
+            return 'main';
+        return undefined;
+    }
+    if (props.includes('two-handed')) {
+        if (shield)
+            c.no('two-shield', `«${row.n}» держат двумя руками, а во второй руке щит. Уберите щит на «Экипировке» (в бою это действие)`, { go: 'item.off' });
+        return 'both';
+    }
+    if (props.includes('versatile') && !shield && !items.some((x) => x !== it && x.eq === 'off') && !cmd.throw)
+        return 'both';
+    return 'main';
+}
 export function attack(c, cmd) {
     var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q;
-    const sh = c.sheet();
+    let sh = c.sheet();
     const st = c.st;
     const mode = cmd.mode || 'hit';
     if (!['hit', 'dmg', 'crit', 'miss'].includes(mode))
@@ -1541,11 +1579,26 @@ export function attack(c, cmd) {
     const foeRec = cmd.foe !== undefined ? foesOf(st).find((x) => x.id === cmd.foe) : undefined;
     if (cmd.foe !== undefined && !foeRec)
         c.no('no-foe', 'Такой цели нет. Добавь её кнопкой «+ враг»', { go: 'foe.add' });
+    if (cmd.throw && row.kind === 'weapon' && !row.throw)
+        c.no('no-throw', `«${row.n}» стреляет, а не метается: атакуйте им как обычно`);
+    if (cmd.throw && row.kind !== 'weapon')
+        c.no('bad', 'Метают только оружие');
     if (mode === 'hit') {
         alive(c);
         charmedBy(c, (_b = cmd.vs) !== null && _b !== void 0 ? _b : foeRec === null || foeRec === void 0 ? void 0 : foeRec.n);
-        if (row.kind === 'weapon' && !row.eq)
-            c.no('not-held', `«${row.n}» не в руках. Возьми его в руки`, { go: 'item.wear' });
+        if (row.kind === 'weapon') {
+            if (row.away)
+                c.no('away', `«${row.n}» брошен и лежит. Поднимите его`, { go: 'item.pick' });
+            const slot = handFor(c, row, cmd);
+            if (slot) {
+                itemWear(c, { uid: row.uid, slot });
+                sh = c.sheet();
+                row = sh.attacks.find((a) => a.uid === row.uid);
+                c.out.took = { uid: row.uid, slot };
+            }
+        }
+        if (cmd.throw)
+            row = throwRow(row);
         const ray = !!cmd.ray;
         if (ray) {
             if (row.kind !== 'spell' || ((_c = st.rays) === null || _c === void 0 ? void 0 : _c.spell) !== row.with || !(st.rays.left > 0))
@@ -1645,8 +1698,12 @@ export function attack(c, cmd) {
                 endAct(c, a);
         c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
         endOn(c, 'attack');
+        if (cmd.throw)
+            itemAway(c, row.uid);
         return;
     }
+    if ((cmd.throw || row.away) && row.throw)
+        row = throwRow(row);
     if (mode === 'miss') {
         afterHit(c, row, false, [], cmd.add, foeRec === null || foeRec === void 0 ? void 0 : foeRec.id, 'miss');
         return;

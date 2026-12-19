@@ -14,7 +14,7 @@ import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
 import { cast, use } from './actions.js';
 import { rulesOf } from './apply.js';
-import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods } from './when.js';
+import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
 import { foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
@@ -77,7 +77,9 @@ export function offers(hero, ev, rulesIn) {
   const sub = base.subst();
   // после броска урона или лечения (my-dmg, my-heal): бросок уже в журнале, умения меняют его (Разрушительный гнев, Чаша звёзд)
   const after = AFTER_ROLLED(ev.t);
-  const row = OWN_ATTACK(ev.t) || (after && !ev.spell) ? attackRow(sh, base.st, ev.with) : null;
+  const row0 = OWN_ATTACK(ev.t) || (after && !ev.spell) ? attackRow(sh, base.st, ev.with) : null;
+  // метнули: добавки к дальнобойной атаке (кары рукопашной оружием к броску не идут)
+  const row = row0 && (ev.throw || row0.away) && row0.throw ? throwRow(row0) : row0;
   // после своего заклинания (ev.t 'cast', ev.spell): умения «когда вы накладываете» узнают о нём всё
   const castRec = (ev.t === 'cast' || after) && ev.spell ? rules.spells.get(ev.spell) : null;
   /** @type {import('./mods.js').RollCtx & {full?: boolean}} */

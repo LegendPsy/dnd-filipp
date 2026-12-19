@@ -140,7 +140,9 @@ export function mountGear(pane, ctx) {
     stage.append(left, fig, right);
     box.append(stage);
     const rest = el('div', 'gr-rest');
-    rest.append(attuneBtn(ctx));
+    const row = el('div', 'gr-rest-row');
+    row.append(readyBtn(ctx), attuneBtn(ctx));
+    rest.append(row);
     box.append(rest);
 }
 export function acParts(ctx) {
@@ -328,6 +330,55 @@ function heldBlock(ctx, it, run, named, again = () => { }) {
     blk.append(acts);
     return blk;
 }
+function readyBtn(ctx) {
+    const ws = () => (ctx.sheet.attacks || []).filter((a) => a.kind === 'weapon');
+    const b = btn('gr-att gr-rdy', () => readySheet(ctx));
+    const n = ws().filter((a) => a.ready || a.away).length;
+    b.append(el('span', 'gr-att-n', 'Наготове'), el('span', 'gr-att-v', String(n)));
+    b.setAttribute('aria-label', `Оружие наготове: ${n} из ${ws().length}`);
+    return b;
+}
+function readySheet(ctx) {
+    const show = () => ctx.drawer.show({
+        title: 'Оружие наготове', sub: 'что показывать на «Бое»',
+        body: (box) => {
+            var _a, _b, _c;
+            say(box, 'Отметьте оружие, которым будете биться. На «Бое» оно всё видно: ударить, метнуть, ударить второй рукой. В руку оно берётся само при атаке, менять оружие ход не тратит.');
+            const list = el('div', 'gr-rdy-list');
+            const out = el('p', 'drawer-foot gr-out');
+            const ws = (ctx.sheet.attacks || []).filter((a) => a.kind === 'weapon');
+            if (!ws.length)
+                say(box, 'Оружия в сумке нет. Добавьте его на вкладке «Предметы».');
+            for (const a of ws) {
+                const on = !!(a.ready || a.away);
+                const r = btn('ft-offer ft-add-o gr-rdy-r', () => {
+                    const res = ctx.play({ t: 'item.ready', uid: a.uid, on: !on });
+                    if (res.no) {
+                        out.textContent = res.no.n;
+                        return;
+                    }
+                    ctx.redraw();
+                    show();
+                });
+                r.dataset.uid = a.uid;
+                r.setAttribute('aria-pressed', String(on));
+                if (on)
+                    r.classList.add('is-on');
+                const it = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).find((x) => x.uid === a.uid);
+                const t = el('span', 'ft-offer-t');
+                t.append(el('b', '', `${a.n}${((_b = it === null || it === void 0 ? void 0 : it.n) !== null && _b !== void 0 ? _b : 1) > 1 ? ` × ${it.n}` : ''}`), el('span', '', [
+                    `${dice(a.dmg).replace(/ - /g, ' − ')} ${(DAMAGE[a.t] || '').toLowerCase()}`,
+                    a.throw && !a.throw.impro ? `метнуть ${a.throw.rng[0]}/${a.throw.rng[1]} футов` : '',
+                    a.away ? 'брошено, лежит' : a.eq ? `сейчас: ${(((_c = PLACES[a.eq]) === null || _c === void 0 ? void 0 : _c.n) || '').toLowerCase()}` : '',
+                ].filter(Boolean).join(' · ')));
+                r.append(el('i', 'ft-tick'), t);
+                list.append(r);
+            }
+            box.append(list, out);
+        },
+    });
+    show();
+}
 function attuneBtn(ctx) {
     var _a;
     const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
@@ -346,11 +397,11 @@ function attuneBtn(ctx) {
                 say(box, `Сейчас ни на что не настроено. ${items.some((x) => { var _a, _b; return (_b = (_a = recOf(ctx, x)) === null || _a === void 0 ? void 0 : _a.magic) === null || _b === void 0 ? void 0 : _b.attune; }) ? 'Нажмите на волшебную вещь, чтобы настроиться.' : 'Вещей, которым нужна настройка, в сумке нет.'}`);
         },
     }));
-    b.append(el('span', 'gr-att-n', 'Настройка на вещи'));
+    b.append(el('span', 'gr-att-n', 'Настройка'));
     const pips = el('span', 'gr-att-p');
     for (let i = 0; i < 3; i++)
         pips.append(el('i', i < on.length ? 'is-on' : ''));
-    b.append(pips, el('span', 'gr-att-v', `${on.length} из 3`));
+    b.append(pips);
     b.setAttribute('aria-label', `Настройка: ${on.length} из 3`);
     return b;
 }
