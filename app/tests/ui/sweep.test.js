@@ -20,9 +20,7 @@ import { makeRules } from '../../engine/format/check.js';
 import { apply } from '../../engine/core/apply.js';
 
 /** Что осталось и почему: «вид | деталь» → причина. */
-export const KNOWN = /** @type {Record<string, string>} */ ({
-  'clip | span.ft-card-h': 'подсказка плитки «Боя» в одну строку с многоточием: отдельная работа «Подсказки на плитках Боя» (нужен выбор вида)',
-});
+export const KNOWN = /** @type {Record<string, string>} */ ({});
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;

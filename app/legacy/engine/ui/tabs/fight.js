@@ -11,6 +11,7 @@ import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { SPELL_GIST } from '../../../texts/ru/spells/gist.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
@@ -26,6 +27,7 @@ import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { evaluate } from '../../format/formula.js';
+import { tierOf } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -2088,7 +2090,7 @@ function gistDice(f, slot, lvl) {
     for (const m of String(f).matchAll(/(\(([^()]*)\)|\d+)d(\d+)/g)) {
         let n = 0;
         try {
-            n = evaluate((_a = m[2]) !== null && _a !== void 0 ? _a : m[1], { slot, lvl, clvl: lvl });
+            n = evaluate((_a = m[2]) !== null && _a !== void 0 ? _a : m[1], { slot, lvl, clvl: lvl, tier: tierOf(lvl) });
         }
         catch (_b) {
             continue;
@@ -2098,13 +2100,14 @@ function gistDice(f, slot, lvl) {
     }
     return out.join(' + ');
 }
-function spellGist(ctx, rec) {
+export function spellGist(ctx, rec) {
     var _a;
     const slot = rec.lvl || 0, lvl = ctx.sheet.lvl || 1;
     if (rec.dmg) {
-        const d = gistDice(rec.dmg, slot, lvl);
-        if (d)
-            return `${d}${rec.t && rec.t !== 'roll' ? ' ' + dmgWord(rec.t) : ' урона'}`;
+        const list = Array.isArray(rec.dmg) ? rec.dmg : [{ d: rec.dmg, t: rec.t }];
+        const p = list.map((x) => { const d = gistDice(x.d, slot, lvl); return d ? `${d}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ' урона'}` : ''; }).filter(Boolean);
+        if (p.length)
+            return p.join(' + ');
     }
     if (rec.heal) {
         const d = gistDice(rec.heal, slot, lvl);
@@ -2127,6 +2130,8 @@ function spellGist(ctx, rec) {
         return `защита: КД +${ac.v}`;
     if (mods.some((m) => /^(atk|save)/.test(m.k)))
         return 'усиление бросков';
+    if (SPELL_GIST[rec.id])
+        return SPELL_GIST[rec.id];
     if (rec.note)
         return String(rec.note).split(/[;.]/)[0];
     return '';
@@ -4310,6 +4315,52 @@ export function fitBlocks(side, blocks) {
     (_b = (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready) === null || _b === void 0 ? void 0 : _b.then(() => requestAnimationFrame(fit));
     addEventListener('resize', fit);
 }
+const HINT_TYPES = /(?<![а-яё])(?:огонь|огн[её]м|холод(?:ом)?|молни[а-яё]*|электричеств[а-яё]*|звук(?:ом)?|кислот[а-яё]*|яд(?:ом)?|некротическ[а-яё]*|психическ[а-яё]*|силов[а-яё]*|излучени[а-яё]*|дробящ[а-яё]*|колющ[а-яё]*|рубящ[а-яё]*)(?:\s+(?:энерги|пол)[а-яё]*)?(?![а-яё])/gi;
+export function hintAlts(t) {
+    const out = [];
+    const add = (x) => { x = x.replace(/\s+/g, ' ').trim(); if (x && x !== t && !out.includes(x))
+        out.push(x); };
+    let s = t.replace(/(некротическ|психическ)([а-яё]*)\s+энерги[а-яё]*/gi, '$1$2').replace(/(силов[а-яё]*)\s+пол(?:е|ем|я)(?![а-яё])/gi, '$1')
+        .replace(/электричеств(?:ом|о)(?![а-яё])/gi, (m) => (/ом$/i.test(m) ? 'молнией' : 'молния'));
+    add(s);
+    s = s.replace(/(Сл \d+) [А-ЯЁ][а-яё]+/g, '$1');
+    add(s);
+    const bare = s.replace(HINT_TYPES, '').replace(/\s+/g, ' ').replace(/\s+(·|\+)\s*$/, '').trim();
+    if (bare !== s && /\d/.test(bare)) {
+        if (!/·/.test(bare))
+            add(`${bare} урона`);
+        add(bare);
+        s = bare;
+    }
+    const parts = s.split(' · ');
+    for (let i = parts.length - 1; i > 0; i--)
+        add(parts.slice(0, i).join(' · '));
+    return out;
+}
+export function fitHints(grid) {
+    var _a;
+    for (const h of (grid.querySelectorAll('.ft-card-h'))) {
+        const cut = () => h.scrollWidth > h.clientWidth + 0.5;
+        if (!((_a = h.textContent) === null || _a === void 0 ? void 0 : _a.trim()) || !cut())
+            continue;
+        const alts = hintAlts(h.textContent.replace(/\s+/g, ' ').trim());
+        let ok = false;
+        for (const a of alts) {
+            h.textContent = a;
+            delete h.dataset.mk;
+            markHead(h);
+            if (!cut()) {
+                ok = true;
+                break;
+            }
+        }
+        if (!ok) {
+            h.textContent = '';
+            h.dataset.mk = '1';
+            h.classList.add('is-gone');
+        }
+    }
+}
 function wholeWords(grid) {
     var _a, _b, _c;
     for (const nm of (grid.querySelectorAll('.ft-card-nm'))) {
@@ -4335,6 +4386,7 @@ function wholeWords(grid) {
         if (cut())
             (_c = nm.closest('.ft-card')) === null || _c === void 0 ? void 0 : _c.classList.add('is-break');
     }
+    fitHints(grid);
 }
 export function fitFields(side, f, ui) {
     var _a, _b;

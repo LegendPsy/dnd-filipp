@@ -16,6 +16,7 @@ import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { SPELL_GIST } from '../../../texts/ru/spells/gist.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
@@ -31,6 +32,7 @@ import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { evaluate } from '../../format/formula.js';
+import { tierOf } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 
@@ -2124,7 +2126,7 @@ function gistDice(f, slot, lvl) {
   const out = [];
   for (const m of String(f).matchAll(/(\(([^()]*)\)|\d+)d(\d+)/g)) {
     let n = 0;
-    try { n = evaluate(m[2] ?? m[1], { slot, lvl, clvl: lvl }); } catch { continue; }
+    try { n = evaluate(m[2] ?? m[1], { slot, lvl, clvl: lvl, tier: tierOf(lvl) }); } catch { continue; }
     if (n > 0) out.push(`${n}к${m[3]}`);
   }
   return out.join(' + ');
@@ -2135,9 +2137,14 @@ function gistDice(f, slot, lvl) {
  * призыв; перемещение; защита; иначе первая часть заметки. Длинное обрезает плитка многоточием.
  * @param {any} ctx @param {any} rec
  */
-function spellGist(ctx, rec) {
+export function spellGist(ctx, rec) {
   const slot = rec.lvl || 0, lvl = ctx.sheet.lvl || 1;
-  if (rec.dmg) { const d = gistDice(rec.dmg, slot, lvl); if (d) return `${d}${rec.t && rec.t !== 'roll' ? ' ' + dmgWord(rec.t) : ' урона'}`; }
+  if (rec.dmg) {
+    // урон записан строкой ('8d8' + rec.t) или списком частей [{d, t}] (заговоры: '(tier)d10')
+    const list = Array.isArray(rec.dmg) ? rec.dmg : [{ d: rec.dmg, t: rec.t }];
+    const p = list.map((/** @type {any} */ x) => { const d = gistDice(x.d, slot, lvl); return d ? `${d}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ' урона'}` : ''; }).filter(Boolean);
+    if (p.length) return p.join(' + ');
+  }
   if (rec.heal) { const d = gistDice(rec.heal, slot, lvl); return d ? `лечение ${d}` : 'лечение'; }
   const cond = [].concat(rec.cond || [])[0];
   if (cond) { const c = CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (cond.id || cond)]; if (c) return c.toLowerCase(); }
@@ -2148,6 +2155,8 @@ function spellGist(ctx, rec) {
   const ac = mods.find((/** @type {any} */ m) => m.k === 'ac');
   if (ac) return `защита: КД +${ac.v}`;
   if (mods.some((/** @type {any} */ m) => /^(atk|save)/.test(m.k))) return 'усиление бросков';
+  // смысл из заметки — короткой подписью (Алексей 2026-12-19: «Короткая подпись»), полная заметка в шторке
+  if (SPELL_GIST[rec.id]) return SPELL_GIST[rec.id];
   if (rec.note) return String(rec.note).split(/[;.]/)[0];
   return '';
 }
@@ -4330,6 +4339,51 @@ export function fitBlocks(side, blocks) {
  * уменьшается по полточки до 12; дальше поля плитки уже, третья строка и до 11; слово рвётся только в самом крайнем случае.
  * @param {HTMLElement} grid
  */
+/** Слова вида урона в подписи плитки (с «энергия/поле» после прилагательного). */
+const HINT_TYPES = /(?<![а-яё])(?:огонь|огн[её]м|холод(?:ом)?|молни[а-яё]*|электричеств[а-яё]*|звук(?:ом)?|кислот[а-яё]*|яд(?:ом)?|некротическ[а-яё]*|психическ[а-яё]*|силов[а-яё]*|излучени[а-яё]*|дробящ[а-яё]*|колющ[а-яё]*|рубящ[а-яё]*)(?:\s+(?:энерги|пол)[а-яё]*)?(?![а-яё])/gi;
+
+/**
+ * Подпись плитки короче, тем же смыслом: виды урона одним словом («некротическая энергия» → «некротическая»),
+ * без характеристики спасброска, без хвоста после « · ». Последний вариант — пусто (строку скрыть).
+ * @param {string} t @returns {string[]}
+ */
+export function hintAlts(t) {
+  const out = [];
+  const add = (/** @type {string} */ x) => { x = x.replace(/\s+/g, ' ').trim(); if (x && x !== t && !out.includes(x)) out.push(x); };
+  let s = t.replace(/(некротическ|психическ)([а-яё]*)\s+энерги[а-яё]*/gi, '$1$2').replace(/(силов[а-яё]*)\s+пол(?:е|ем|я)(?![а-яё])/gi, '$1')
+    .replace(/электричеств(?:ом|о)(?![а-яё])/gi, (m) => (/ом$/i.test(m) ? 'молнией' : 'молния'));
+  add(s);
+  s = s.replace(/(Сл \d+) [А-ЯЁ][а-яё]+/g, '$1');
+  add(s);
+  // кости без вида урона: вид остаётся в шторке («1к8 + 3 дробящий» → «1к8 + 3 урона» → «1к8 + 3»)
+  const bare = s.replace(HINT_TYPES, '').replace(/\s+/g, ' ').replace(/\s+(·|\+)\s*$/, '').trim();
+  if (bare !== s && /\d/.test(bare)) { if (!/·/.test(bare)) add(`${bare} урона`); add(bare); s = bare; }
+  const parts = s.split(' · ');
+  for (let i = parts.length - 1; i > 0; i--) add(parts.slice(0, i).join(' · '));
+  return out;
+}
+
+/**
+ * Подписи плиток без обрезков (Алексей 2026-12-19, вид «Короткая подпись»): не влезла целиком — короче тем же смыслом
+ * (hintAlts), не влез и короткий вариант — строки нет, смысл в шторке по нажатию. Многоточий в подписях не бывает.
+ * @param {HTMLElement} grid
+ */
+export function fitHints(grid) {
+  for (const h of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-h'))) {
+    const cut = () => h.scrollWidth > h.clientWidth + 0.5;
+    if (!h.textContent?.trim() || !cut()) continue;
+    const alts = hintAlts(h.textContent.replace(/\s+/g, ' ').trim());
+    let ok = false;
+    for (const a of alts) {
+      h.textContent = a;
+      delete h.dataset.mk;
+      markHead(h);
+      if (!cut()) { ok = true; break; }
+    }
+    if (!ok) { h.textContent = ''; h.dataset.mk = '1'; h.classList.add('is-gone'); }
+  }
+}
+
 function wholeWords(grid) {
   for (const nm of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-nm'))) {
     nm.style.removeProperty('font-size');
@@ -4347,6 +4401,7 @@ function wholeWords(grid) {
     // совсем крайний случай (шрифт телефона шире нашего): слово переносится, но не обрезается
     if (cut()) nm.closest('.ft-card')?.classList.add('is-break');
   }
+  fitHints(grid);
 }
 
 /**

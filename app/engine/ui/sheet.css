@@ -676,6 +676,8 @@ button.mk-cnd {
 .ft-card-n { display: flex; align-items: center; gap: 6px; min-width: 0; font: 500 14.5px/1.15 var(--f-text); color: var(--c-ink); }
 .ft-card-nm { min-width: 0; overflow-wrap: anywhere; }
 .ft-card-h { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+/* подпись не влезла даже короткой (fitHints) — строки нет, смысл в шторке */
+.ft-card-h.is-gone { display: none; }
 .ft-card.is-spent, .ft-basic.is-spent { opacity: .5; }
 .ft-card.is-off .ft-card-h { color: var(--c-warn); }
 .ft-more-b { align-items: center; text-align: center !important; border-style: dashed; background: none; box-shadow: none; }
