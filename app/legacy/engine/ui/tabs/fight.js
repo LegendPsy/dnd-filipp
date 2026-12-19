@@ -6,7 +6,7 @@ import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
-import { attackItems } from '../tray-boost.js';
+import { attackItems, afterItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { grantFits } from '../../core/actions.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
@@ -2608,7 +2608,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         row.append(hit);
     }
     const miss = btn('go go-2', () => {
-        var _a;
+        var _a, _b;
         const foe = pickedFoe(ctx);
         const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(roll ? { roll: roll.id } : {}), ...(foe ? { foe } : {}) }, ctx.rules);
         const auto = missOffers.list.filter((x) => x.auto);
@@ -2621,11 +2621,16 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         }
         flow.replaceChildren(el('p', 'ft-note', note));
         const hookOf = (x) => { var _a, _b; return (_b = (_a = ctx.rules.acts.get(x.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook; };
-        const again = roll && !afterMiss ? missOffers.list.filter((x) => { var _a, _b; return !x.auto && x.can && (hookOf(x) === 'reroll-fail' || (AFTER_ROLL.has(hookOf(x)) && ((_b = (_a = x.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll) === roll.id)); }) : [];
-        if (again.length) {
+        const again = roll && !afterMiss ? missOffers.list.filter((x) => { var _a, _b; return !x.auto && x.can && (hookOf(x) === 'reroll-fail' || hookOf(x) === 'new-attack' || (AFTER_ROLL.has(hookOf(x)) && ((_b = (_a = x.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll) === roll.id)); }) : [];
+        const inTray = again.length > 0 && !!((_b = ctx.trayMore) === null || _b === void 0 ? void 0 : _b.call(ctx, roll.id, () => afterItems(ctx, roll.id, 'miss', { with: base.with, ...(foe ? { foe } : {}) }, () => {
+            hitStep(ctx, flow, a, base);
+            flow.prepend(el('p', 'ft-note', 'Ещё одна атака: бросьте её.'));
+        }), true));
+        if (again.length && !inTray) {
             flow.append(el('p', 'ft-note', 'После промаха можно'));
             for (const o of again) {
                 const re = hookOf(o) === 'reroll-fail';
+                const again2 = hookOf(o) === 'new-attack';
                 const no = el('div', 'ft-note');
                 const b = btn('ft-offer ft-add-o', () => {
                     const send = (cmd) => {
@@ -2638,6 +2643,11 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
                             return;
                         }
                         ctx.redraw();
+                        if (again2) {
+                            hitStep(ctx, flow, a, base);
+                            flow.prepend(el('p', 'ft-note', `${o.n}: бросьте новую атаку${o.id === 'curving-shot' ? ' по другой цели в 60 футах от первой' : ''}.`));
+                            return;
+                        }
                         hitResult(ctx, flow, a, base, logOf(ctx, roll.id), true);
                         flow.prepend(el('p', 'ft-note', re ? `${o.n}: к20 брошен заново, берётся новый бросок.` : `${o.n}: бросок изменён.`));
                     };
@@ -2645,7 +2655,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
                 });
                 b.dataset.again = o.id;
                 const t = el('span', 'ft-offer-t');
-                t.append(el('b', '', re ? `${o.n}: перебросить к20` : o.n), el('span', '', o.note || ''));
+                t.append(el('b', '', re ? `${o.n}: перебросить к20` : again2 ? `${o.n}: ещё одна атака` : o.n), el('span', '', o.note || ''));
                 b.append(t);
                 flow.append(b, no);
             }

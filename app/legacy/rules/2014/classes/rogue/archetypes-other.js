@@ -104,7 +104,7 @@ export const swashbuckler = {
         },
         {
             id: 'master-duelist', n: 'Мастер дуэлянт', en: 'Master Duelist',
-            acts: [{ id: 'master-duelist', n: 'Мастер дуэлянт', cost: 'free', when: 'miss', use: { n: 1, on: 'short' }, note: 'бросок атаки заново, с преимуществом' }],
+            acts: [{ id: 'master-duelist', n: 'Мастер дуэлянт', cost: 'free', when: 'miss', hook: 'reroll-fail', advReroll: true, use: { n: 1, on: 'short' }, note: 'бросок атаки заново, с преимуществом' }],
         },
     ],
 };
@@ -165,7 +165,7 @@ export const soulknife = {
         {
             id: 'soul-blades', n: 'Клинки души', en: 'Soul Blades',
             acts: [
-                { id: 'homing-strikes', n: 'Самонаводящиеся удары', cost: 'free', when: 'miss', pay: PSI, roll: '1d(die)', note: 'только атака Психическим клинком; кость тратится, только если стало попаданием' },
+                { id: 'homing-strikes', n: 'Самонаводящиеся удары', cost: 'free', when: 'miss', hook: 'add-to-roll', if: 'with:psychic-blade', pay: PSI, roll: '1d(die)', note: 'только атака Психическим клинком; кость тратится, только если стало попаданием' },
                 { id: 'psychic-teleportation', n: 'Психическая телепортация', cost: 'bonus', pay: PSI, roll: '1d(die)', note: 'футов — в 10 раз больше выпавшего; в видимое свободное место' },
             ],
         },
