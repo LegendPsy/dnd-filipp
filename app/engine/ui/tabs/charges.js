@@ -220,7 +220,7 @@ export function chargeBlock(ctx, it, again) {
     }
   }
   // свойства на зарядах без заклинания (И9): кнопка тратит заряд и время хода; что делает — пометкой
-  const props = (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === it.uid && !a.spell && !(ctx.rules.acts.get(a.id)?.a || a).when && (a.pay || []).some((/** @type {any} */ p) => p.charges !== undefined));
+  const props = (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === it.uid && !a.spell && !(ctx.rules.acts.get(a.id)?.a || a).when && (ctx.rules.acts.get(a.id)?.a || a).cost !== 'auto' && (a.pay || []).some((/** @type {any} */ p) => p.charges !== undefined));
   if (props.length) {
     box.append(el('h3', 'gr-ptitle', 'Свойства вещи'));
     for (const a of props) {

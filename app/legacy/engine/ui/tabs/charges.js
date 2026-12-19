@@ -214,7 +214,7 @@ export function chargeBlock(ctx, it, again) {
             box.append(card);
         }
     }
-    const props = (ctx.sheet.acts || []).filter((a) => { var _a; return a.item === it.uid && !a.spell && !(((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).when && (a.pay || []).some((p) => p.charges !== undefined); });
+    const props = (ctx.sheet.acts || []).filter((a) => { var _a, _b; return a.item === it.uid && !a.spell && !(((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).when && (((_b = ctx.rules.acts.get(a.id)) === null || _b === void 0 ? void 0 : _b.a) || a).cost !== 'auto' && (a.pay || []).some((p) => p.charges !== undefined); });
     if (props.length) {
         box.append(el('h3', 'gr-ptitle', 'Свойства вещи'));
         for (const a of props) {
