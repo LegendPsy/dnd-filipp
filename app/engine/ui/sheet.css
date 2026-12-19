@@ -1266,6 +1266,11 @@ button.mk-cnd {
 .tray-zone.has-why .tb-calm { margin: 4px 0 0; text-align: left; font-size: 12.5px; opacity: .7; }
 .tb-calm { margin: auto 0; text-align: center; font-size: 14px; opacity: .85; }
 .tb-note { margin: 0; font-size: 12px; opacity: .7; }
+/* «Можно ещё к этому броску»: кубики легли, лоток открыт — Везунчик, переброс, кость к итогу (карточки как до броска) */
+.tb-more { flex: none; display: flex; flex-direction: column; gap: 6px; }
+/* имя целиком: запас значками уходит строкой ниже, а не режет слово («Проблеск гениальности») */
+.tb-more .tb-item-t { flex-wrap: wrap; justify-content: flex-start; column-gap: 8px; }
+.tb-more .tb-item-n { overflow-wrap: break-word; }
 /* «После броска можно»: тихая ячейка, как пассивные заклинания — затемнённая, пунктир */
 .tb-after { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 6px 9px; border: 1px dashed rgba(239, 231, 216, .24); border-radius: 9px; background: rgba(0, 0, 0, .22); }
 .tb-after-h { margin: 0; font-size: 11.5px; opacity: .65; }

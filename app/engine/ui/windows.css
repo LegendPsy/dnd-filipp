@@ -1056,3 +1056,8 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-fields.is-tight .ft-slotbar .tk-slot .pips { grid-template-columns: repeat(4, 6px); gap: 2px; min-height: 6px; }
 .ft-fields.is-tight .ft-slotbar .tk-slot .pip { width: 6px; height: 6px; }
 .sheet .ft-fields.is-tight button.ft-slotbar::after { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+
+/* Значения шести характеристик на «Персонаже» (2026-12-19): две строки по три плитки под инициативой и скоростью,
+   подпись над числом, как у плиток выше; число крупнее — это главное в плитке. */
+.char > .vit.ch-abs { margin-top: 0; }
+.char > .vit.ch-abs .tile-v b { font-size: 17px; }

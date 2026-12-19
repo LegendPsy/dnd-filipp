@@ -18,12 +18,15 @@ import { nameNode, onName, fromLine } from '../desc.js';
 import { apply } from '../../core/apply.js';
 import { noLine } from './fight.js';
 import { condCheck } from '../cond-check.js';
+import { formNow } from '../form.js';
+import { abilityTexts } from '../../../texts/ru/rolls.js';
 export function mountCharacter(pane, ctx) {
     var _a, _b;
     const s = ctx.sheet;
     const grid = el('div', 'char');
     pane.append(grid);
     grid.append(vitRow(ctx));
+    grid.append(abilityRow(ctx));
     grid.append(quietCard(ctx));
     const res = el('div', 'row res');
     const sc = (_a = s.spellcasting) === null || _a === void 0 ? void 0 : _a[0];
@@ -116,6 +119,31 @@ function vitRow(ctx) {
     })));
     fitLabels(vit, '.tile-l', '--tl-fit', (n) => (n.parentElement).clientWidth - 4);
     return vit;
+}
+function abilityRow(ctx) {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    const s = ctx.sheet;
+    const f = formNow(ctx);
+    const n = f || s;
+    const row = el('div', 'vit ch-abs');
+    for (const a of ['str', 'dex', 'con', 'int', 'wis', 'cha']) {
+        const v = (_b = (_a = n.scores) === null || _a === void 0 ? void 0 : _a[a]) !== null && _b !== void 0 ? _b : 10;
+        const m = (_d = (_c = n.mod) === null || _c === void 0 ? void 0 : _c[a]) !== null && _d !== void 0 ? _d : Math.floor((v - 10) / 2);
+        const check = f ? f.mod[a] + (((_f = (_e = s.checks) === null || _e === void 0 ? void 0 : _e[a]) !== null && _f !== void 0 ? _f : s.mod[a]) - s.mod[a]) : (_h = (_g = s.checks) === null || _g === void 0 ? void 0 : _g[a]) !== null && _h !== void 0 ? _h : m;
+        const name = ABILITY_NAMES[a];
+        const t = tile('ch-ab', name, `${v}`, '', () => {
+            var _a;
+            return rollSheet(ctx, {
+                title: name, sub: `${v} · прибавка ${signed(m)}`,
+                text: `${((_a = abilityTexts[a]) === null || _a === void 0 ? void 0 : _a.lead) || ''}\nЗначение ${v} даёт прибавку ${signed(m)} к броскам этой характеристики: (${v} − 10) ÷ 2, с округлением вниз. Все броски с прибавками есть в левой шторке.`,
+                rows: [{ n: `Проверка: ${name}`, v: check, cmd: { t: 'roll.check', ab: a } }],
+            });
+        });
+        t.dataset.ab = a;
+        row.append(t);
+    }
+    fitLabels(row, '.tile-l', '--tl-fit', (n) => (n.parentElement).clientWidth - 4);
+    return row;
 }
 export function pipsOf(r) {
     const pips = el('div', 'pips');
