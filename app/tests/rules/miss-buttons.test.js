@@ -13,8 +13,9 @@ const bundle = standInBundle();
 const rules = makeRules(bundle);
 
 /** Умения, которые после промаха сами что-то делают без кнопки или не к промаху атаки. */
-/** Пока без кнопки, и почему (книга: «только атака Психическим клинком»; строки такой атаки в листе нет, она сразу бросает урон). */
-const BLOCKED = { 'homing-strikes': 'у Психического клинка нет строки атаки: нет броска к20, к которому прибавлять' };
+/** Пока без кнопки, и почему. Самонаводящиеся удары получили кнопку, когда у Психического клинка появилась строка атаки. */
+/** @type {Record<string, string>} */
+const BLOCKED = {};
 const HOOKS_OK = new Set(['reroll-fail', 'new-attack', ...AFTER_ROLL]);
 
 test('все умения «после промаха» имеют кнопку под броском (hook)', () => {
@@ -93,9 +94,12 @@ test('Охотничья ярость: после промаха оружием,
   assert.ok(!second?.can, 'второй раз за ход нельзя');
 });
 
-test('Самонаводящиеся удары: пока без кнопки, потому что у Психического клинка нет строки атаки', () => {
-  // когда строка появится (derive.attacks с with psychic-blade), убрать из BLOCKED, дать hook add-to-roll и условие with
+test('Самонаводящиеся удары: кнопка после промаха Психическим клинком, не другим оружием', () => {
   const h = hero('soulknife', 'rogue', 9, SWORD);
   const sh = derive(h, rules);
-  assert.ok(!sh.attacks.some((x) => x.with === 'psychic-blade'), 'строка атаки появилась: пора включить кнопку Самонаводящимся ударам');
+  assert.ok(sh.attacks.some((x) => x.with === 'psychic-blade'), 'у Психического клинка есть строка атаки');
+  const blade = missed(h, 'psychic-blade').list.find((x) => x.id === 'homing-strikes');
+  assert.ok(blade?.can, `после промаха клинком кнопка есть: ${JSON.stringify(blade)}`);
+  const sword = missed(h, 'ls').list.find((x) => x.id === 'homing-strikes');
+  assert.ok(!sword?.can, 'после промаха мечом кнопки нет');
 });

@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '6798d86f97e0';
+const VERSION = 'a08f77d452cf';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -86,7 +86,7 @@ const FILES = {
  "engine/create/prep.js": "049e576d1d752044",
  "engine/create/scores.js": "a0ecae7446438426",
  "engine/create/steps.js": "2fe323412d6ccf63",
- "engine/format/check.js": "9a5856d77b2838fd",
+ "engine/format/check.js": "c97fc03435f3416c",
  "engine/format/dict.js": "2ba261261125bd91",
  "engine/format/formula.js": "49c9b798bdd8850a",
  "engine/format/gifts.js": "24e8fd0884fe332b",
@@ -97,11 +97,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "fd213fef958aa349",
+ "engine/shell/loadmap.js": "1a74de6e2a08d2a6",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "c946db65550e5ac9",
+ "engine/shell/version.js": "502a50967bac6e02",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -232,7 +232,7 @@ const FILES = {
  "rules/2014/classes/ranger/class.js": "ce204ad5a4ec3ca7",
  "rules/2014/classes/ranger/index.js": "45e5ad96bf7aab37",
  "rules/2014/classes/ranger/parts.js": "328cbd0901441513",
- "rules/2014/classes/rogue/archetypes-other.js": "8f7e1c4e335df8de",
+ "rules/2014/classes/rogue/archetypes-other.js": "57c668b99cf29169",
  "rules/2014/classes/rogue/archetypes-phb.js": "8e9254108befe2e4",
  "rules/2014/classes/rogue/class.js": "c45f52f52b74ea5b",
  "rules/2014/classes/rogue/index.js": "bc97411de4c42989",
