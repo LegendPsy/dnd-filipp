@@ -209,7 +209,7 @@ export function itemUnpack(c, cmd) {
 const HANDS = { main: ['main', 'both'], off: ['off', 'both', 'shield'], shield: ['off', 'both', 'shield'], both: ['main', 'off', 'both', 'shield'] };
 const clash = (slot) => { var _a; return (_a = HANDS[slot]) !== null && _a !== void 0 ? _a : (slot === 'worn' ? [] : [slot]); };
 export function itemWear(c, cmd) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c;
     const it = itemOf(c, cmd.uid);
     readyInit(c);
     if (!D.EQ_SLOTS.includes(cmd.slot))
@@ -249,7 +249,7 @@ export function itemWear(c, cmd) {
         curseLock(c, x, 'wear');
     for (const x of off) {
         delete x.eq;
-        if (((_d = c.rules.items.get((_c = x.id) !== null && _c !== void 0 ? _c : x.base)) === null || _d === void 0 ? void 0 : _d.cat) === 'weapon')
+        if (isWeapon(c, x))
             x.rdy = true;
         c.emit('item.off', { uid: x.uid });
     }
@@ -257,7 +257,7 @@ export function itemWear(c, cmd) {
     delete it.away;
     delete it.in;
     c.emit('item.on', { uid: it.uid, slot: cmd.slot });
-    if (((_e = curseOf(rec)) === null || _e === void 0 ? void 0 : _e.on) === 'wear' && !it.hid)
+    if (((_c = curseOf(rec)) === null || _c === void 0 ? void 0 : _c.on) === 'wear' && !it.hid)
         curseOn(c, it);
     c.dirty();
 }
@@ -275,9 +275,8 @@ export function itemOff(c, cmd) {
     c.dirty();
 }
 export function itemReady(c, cmd) {
-    var _a, _b;
     const it = itemOf(c, cmd.uid);
-    if (((_b = c.rules.items.get((_a = it.id) !== null && _a !== void 0 ? _a : it.base)) === null || _b === void 0 ? void 0 : _b.cat) !== 'weapon')
+    if (!isWeapon(c, it))
         c.no('bad', 'К бою готовят оружие. Другие вещи берут в руки на «Экипировке»');
     readyInit(c);
     if (cmd.on)
@@ -293,9 +292,15 @@ export function itemReady(c, cmd) {
     c.emit('item.ready', { uid: it.uid, on: !!cmd.on });
     c.dirty();
 }
+export function isWeapon(c, it) {
+    var _a;
+    const rec = it.id !== undefined ? c.rules.items.get(it.id) : undefined;
+    const base = it.base !== undefined ? c.rules.items.get(it.base) : undefined;
+    return !!((_a = rec === null || rec === void 0 ? void 0 : rec.weapon) !== null && _a !== void 0 ? _a : base === null || base === void 0 ? void 0 : base.weapon);
+}
 export function readyInit(c) {
     var _a;
-    const ws = (((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => { var _a, _b; return ((_b = c.rules.items.get((_a = x.id) !== null && _a !== void 0 ? _a : x.base)) === null || _b === void 0 ? void 0 : _b.cat) === 'weapon'; });
+    const ws = (((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => isWeapon(c, x));
     if (ws.some((x) => x.rdy !== undefined))
         return;
     for (const x of ws)
