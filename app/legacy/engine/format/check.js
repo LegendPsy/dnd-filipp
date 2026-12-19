@@ -1556,7 +1556,7 @@ function backgroundRec(r, x, ctx) {
     (x.feats || []).forEach((f, i) => feature(r, `${path}.feats[${i}] ${f.id}`, f, ctx));
     (x.alt || []).forEach((f, i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', ...DO_FIELDS];
 const ON_GO = ['heal', 'cure', 'revive'];
 function onMeRec(r, path, o, ctx) {
     if ((o === null || o === void 0 ? void 0 : o.skip) === true) {
@@ -1600,6 +1600,15 @@ function spellRec(r, s, ctx) {
         r.add(path + '.ritual', 'только true');
     if (s.saveLater !== undefined && (s.saveLater !== true || s.save))
         r.add(path + '.saveLater', 'только true и без save');
+    if (s.later !== undefined && shape(r, path + '.later', s.later, [], ['save', 'dmg', 'atk'])) {
+        const L = s.later;
+        if (L.save !== undefined && !(L.save && [].concat(L.save.ab).every((a) => D.ABILITIES.includes(a))))
+            r.add(path + '.later.save', 'save: { ab } — характеристика или список');
+        if (L.dmg !== undefined && !(Array.isArray(L.dmg) && L.dmg.every((d) => d && typeof d.d === 'string' && [].concat(d.t).every((t) => t in D.DAMAGE))))
+            r.add(path + '.later.dmg', 'dmg: [{ d, t }]');
+        if (L.atk !== undefined && !['melee-spell', 'ranged-spell'].includes(L.atk))
+            r.add(path + '.later.atk', "'melee-spell' или 'ranged-spell'");
+    }
     if (s.zone !== undefined && s.zone !== true && s.zone !== 'cast')
         r.add(path + '.zone', "true или 'cast'");
     if (s.zone !== undefined && (!s.dmg || s.dur === 'inst'))

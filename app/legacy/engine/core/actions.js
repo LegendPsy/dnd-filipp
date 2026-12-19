@@ -1440,8 +1440,9 @@ function safeNum(c, f) {
     }
 }
 export function spellHas(rec) {
+    var _b;
     const has = new Set();
-    if (rec.save || rec.saveLater)
+    if (rec.save || rec.saveLater || ((_b = rec.later) === null || _b === void 0 ? void 0 : _b.save))
         has.add('save');
     if (rec.atk)
         has.add('atk');

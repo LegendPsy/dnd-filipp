@@ -31,8 +31,8 @@ const dmgTypes = (/** @type {any} */ s) => [].concat(s.dmg || []).flatMap((/** @
 
 /** Правило книги своими словами, по сырым полям заклинания. @type {Record<string, (s: any) => boolean>} */
 const BOOK = {
-  careful: (s) => !!(s.save || s.saveLater),
-  heightened: (s) => !!(s.save || s.saveLater),
+  careful: (s) => !!(s.save || s.saveLater || s.later?.save),
+  heightened: (s) => !!(s.save || s.saveLater || s.later?.save),
   distant: (s) => s.range === 'touch' || (typeof s.range === 'number' && s.range >= 5) || /^\d+ mi$/.test(String(s.range)),
   empowered: (s) => !!s.dmg,
   extended: (s) => { const secs = durSecs(s.dur); return typeof secs === 'number' && secs >= 60 && secs < 86400; },
