@@ -4,7 +4,7 @@
 //  — «Персонаж»: без бросков (они в левой шторке) — «Без броска», ресурсы и кости хитов, языки и владения, полоса «Партии»;
 //  — нажатие на число сначала показывает, что это и откуда; партия открывается полосой;
 //  — состояние включается одним нажатием и меняет лист (Парализованный → скорость 0);
-//  — «Отыгрыш»: откуда я, мировоззрение, характер, чутьё на ложь, языки, заметки (пишутся через ядро).
+//  — «Отыгрыш»: откуда я, мировоззрение, характер, языки, свои записи по категориям плитками (пишутся через ядро).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -50,7 +50,7 @@ const overflow = (page) => page.evaluate(() => {
 });
 
 /** «Без броска» чародея: посчитано руками (tests/rules/test-sorcerer.js): пассивные 10 + навык, тёмное зрение тифлинга, сопротивление огню. */
-const QUIET = [['Восприятие', '10'], ['Чутьё на ложь', '13'], ['Анализ', '10'], ['Тёмное зрение', '60 фт'], ['Сопр.', 'Огонь']];
+const QUIET = [['Восприятие', '10'], ['Чутьё на ложь', '13'], ['Анализ', '10'], ['Тёмное зрение', '60 фт'], ['Сопр.', 'Огонь'], ['Несёте до', '120 фунтов']];
 /** @param {import('playwright').Page} page */
 const quiet = (page) => page.$$eval('.ch-q', (els) => els.map((e) => [e.querySelector('.ch-q-n')?.textContent, e.querySelector('.ch-q-v')?.textContent]));
 
@@ -78,9 +78,10 @@ for (const phone of PHONES) {
     assert.equal(await page.$$eval('.ab, .ab-skl', (e) => e.length), 0);
     assert.deepEqual(await quiet(page), QUIET);
     // перечни — каждое значение отдельной меткой, а не сплошной строкой через запятую (Алексей 2026-12-13)
-    assert.deepEqual(await page.$$eval('.ch-profs [data-prof="Языки"] .val', (e) => e.map((x) => x.textContent)), ['Общий', 'Инфернальный']);
     assert.deepEqual(await page.$$eval('.ch-profs [data-prof="Оружие"] .val', (e) => e.map((x) => x.textContent)), ['Боевой посох', 'Дротик', 'Кинжал', 'Арбалет, лёгкий', 'Праща']);
-    assert.equal(await page.textContent('.ch-profs [data-prof="Языки"] .vals'), 'Общий, Инфернальный', 'вслух читается через запятую');
+    assert.equal(await page.textContent('.ch-profs [data-prof="Оружие"] .vals'), 'Боевой посох, Дротик, Кинжал, Арбалет, лёгкий, Праща', 'вслух читается через запятую');
+    // языки — на «Отыгрыше» (Алексей 2026-12-18: на «Персонаже» числа и механика, на «Отыгрыше» то, что для игры роли)
+    assert.equal(await page.locator('.ch-profs [data-prof="Языки"]').count(), 0);
     assert.equal(await page.locator('.ch-party').count(), 0, '«Партия» — своя вкладка, полосы на «Персонаже» нет');
     assert.equal(await page.textContent('.res-b[data-res="hd6"] .res-n'), 'Кости хитов к6');
     await page.screenshot({ path: join(OUT_DIR, `sheet-${phone.file}.png`) });
@@ -121,7 +122,7 @@ test('лист: число сначала объясняет, «Партия» �
   await page.tap('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 
-  // языки и владения: что значит владеть
+  // владения: что значит владеть
   await page.tap('.ch-profs');
   await page.waitForSelector('.drawer-layer.is-open');
   assert.match(String(await page.textContent('.drawer-body')), /Набор для грима/);
@@ -176,15 +177,17 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     assert.deepEqual(await page.$$eval('.rp-or .ch-pr-n', (els) => els.map((e) => e.textContent)), ['Тифлинг', 'Шарлатан']);
     assert.equal(await page.textContent('.rp-align .rp-btn-n'), 'Хаотично-нейтральный');
     assert.equal(await page.$$eval('.rp-about .ch-pr', (e) => e.length), 4);
-    assert.equal(await page.textContent('.rp-lie .rp-btn-n'), 'Чутьё на ложь 13');
+    // числа (чутьё на ложь) — на «Персонаже»; языки и свои записи — здесь
+    assert.equal(await page.locator('.rp-lie').count(), 0);
     assert.equal(await page.textContent('.tk-langs .rp-btn-v'), 'Общий, Инфернальный');
+    assert.equal(await page.locator('.rp-notes .rp-empty').count(), 1, 'записей нет — приглашение записать');
     await page.screenshot({ path: join(OUT_DIR, `talk-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
   });
 }
 
-test('отыгрыш: откуда я, характер и заметки через ядро', async () => {
+test('отыгрыш: откуда я, характер и свои записи через ядро', async () => {
   const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
   const ctx = await browser.newContext(phone.options);
   const page = await ctx.newPage();
@@ -208,14 +211,52 @@ test('отыгрыш: откуда я, характер и заметки чер
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   assert.equal(await page.textContent('.rp-about [data-about="ideals"] .ch-pr-v'), 'Свобода важнее золота.');
 
-  // заметки: записали — видны на экране; длинные не выталкивают экран
-  await page.tap('.rp-notes');
-  await page.fill('.rp-notes-ta', 'Трактирщик Орм должен нам 10 зм.\n' + 'Старая мельница, ночь. '.repeat(40));
+  // свои записи: категория, название, текст → плитка в своей категории; по нажатию текст; правка, удаление
+  /** @param {string} cat @param {string} n @param {string} t @param {boolean} [chip] категория нажатием готовой */
+  const add = async (cat, n, t, chip = false) => {
+    await page.tap('.rp-add');
+    await page.waitForSelector('.rp-form');
+    if (chip) await page.tap(`.rp-cat-chips .ft-chip[data-cat="${cat}"]`);
+    else await page.fill('.rp-in[name="cat"]', cat);
+    await page.fill('.rp-in[name="n"]', n);
+    await page.fill('.rp-notes-ta', t);
+    await page.tap('.drawer-body .go');
+    await page.waitForSelector('.rp-acts');
+    await page.tap('.drawer-close');
+    await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  };
+  // без названия — подсказка, что сделать, запись не появляется
+  await page.tap('.rp-add');
+  await page.fill('.rp-in[name="cat"]', 'Люди');
   await page.tap('.drawer-body .go');
-  assert.equal(await page.textContent('.drawer-body .drawer-foot'), 'Записано.');
+  assert.equal(await page.textContent('.drawer-body .drawer-foot'), 'Напиши название записи');
   await page.tap('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-  assert.match(String(await page.textContent('.rp-notes-t')), /^Трактирщик Орм/);
+  await add('Люди', 'Трактирщик Орм', 'Должен нам 10 зм.\n' + 'Старая мельница, ночь. '.repeat(40));
+  await add('Люди', 'Мира', 'Дочь мельника.', true);
+  await add('Места', 'Старая мельница', '');
+  for (let i = 0; i < 8; i++) await add('Слухи', `Слух ${i + 1}`, 'x');
+  assert.deepEqual(await page.$$eval('.rp-cat', (els) => els.map((e) => [e.querySelector('.rp-cat-n')?.textContent, e.querySelectorAll('.rp-tile').length])),
+    [['Люди', 2], ['Места', 1], ['Слухи', 8]]);
+  // много записей — листается только сама карточка записей, вверх-вниз
+  assert.equal(await page.$eval('.rp-cats', (e) => e.scrollHeight > e.clientHeight && e.scrollWidth <= e.clientWidth + 1), true);
+  // открыть: текст целиком; изменить название и перенести в другую категорию
+  await page.tap('.rp-tile[data-note="n1"]');
+  await page.waitForSelector('.rp-acts');
+  assert.match(String(await page.textContent('.drawer-body')), /^Должен нам 10 зм\./);
+  await page.tap('.rp-acts .go >> nth=0');
+  await page.waitForSelector('.rp-form');
+  assert.equal(await page.inputValue('.rp-in[name="n"]'), 'Трактирщик Орм');
+  await page.fill('.rp-in[name="cat"]', 'Должники');
+  await page.tap('.drawer-body .go:has-text("Сохранить")');
+  await page.waitForSelector('.rp-acts');
+  assert.match(String(await page.textContent('.drawer-head, .drawer')), /Должники/);
+  // удалить вторым нажатием
+  await page.tap('.rp-del');
+  assert.equal(await page.textContent('.rp-del'), 'Точно удалить');
+  await page.tap('.rp-del');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  assert.deepEqual(await page.$$eval('.rp-cat-n', (els) => els.map((e) => e.textContent)), ['Люди', 'Места', 'Слухи']);
   assert.deepEqual(await overflow(page), []);
   assert.deepEqual(errors, []);
   await ctx.close();

@@ -224,6 +224,8 @@ const RUN = {
     'mode.set': things.modeSet,
     'who.about': things.whoAbout,
     'who.set': things.whoSet,
+    'note.set': things.noteSet,
+    'note.del': things.noteDel,
     surge: surge.surge,
     'surge.pick': surge.pick,
     'foe.add': foes.foeAdd,

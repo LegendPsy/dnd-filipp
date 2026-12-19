@@ -448,7 +448,7 @@ export {};
  * @property {'2014'} edition
  * @property {string[]|'all'} books
  * @property {string} [camp]   мир или приключение, выбранное при создании (rules.campaigns): прячет лишнее в выборах
- * @property {{name:string, portrait?:string, align?:string, look?:Record<string,string>, about?:Record<string,string>}} who
+ * @property {{name:string, portrait?:string, align?:string, look?:Record<string,string>, about?:Record<string,string>, notes?:{id:string, cat:string, n:string, t:string}[]}} who
  * @property {{
  *   gen: 'buy'|'array'|'roll'|'manual',
  *   base: Record<string, number>,

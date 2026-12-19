@@ -21,6 +21,26 @@ const swipe = (page, x0, x1, y0 = 400) => page.evaluate(([x0, x1, y0]) => {
   t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(x1)] }));
 }, [x0, x1, y0]);
 
+/** Своя запись на «Отыгрыше» через окно (как игрок). @param {import('playwright').Page} page @param {string} cat @param {string} n @param {boolean} [chip] */
+const addNote = async (page, cat, n, chip = false) => {
+  await page.tap('.rp-add');
+  await page.waitForSelector('.rp-form');
+  if (chip) await page.tap(`.rp-cat-chips .ft-chip[data-cat="${cat}"]`);
+  else await page.fill('.rp-in[name="cat"]', cat);
+  await page.fill('.rp-in[name="n"]', n);
+  await page.fill('.rp-notes-ta', 'Текст записи.');
+  await page.tap('.drawer-body .go');
+  await page.waitForSelector('.rp-acts');
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+};
+/** @param {import('playwright').Page} page */
+const someNotes = async (page) => {
+  await addNote(page, 'Люди', 'Трактирщик Орм');
+  await addNote(page, 'Люди', 'Капитан стражи', true);
+  await addNote(page, 'Слухи', 'Башня у реки');
+};
+
 /** @typedef {(page: import('playwright').Page, w: number) => Promise<void>} Step */
 /** @type {[string, string, Step?][]} */
 const SCENES = [
@@ -30,6 +50,19 @@ const SCENES = [
   ['правая шторка', 'tab=fight', async (page, w) => {
     await swipe(page, w - 40, w - 260);
     await page.locator('.mg-layer.is-open').waitFor();
+    await page.waitForTimeout(350);
+  }],
+  ['мои записи', 'tab=talk', someNotes],
+  ['окно записи', 'tab=talk', async (page) => {
+    await someNotes(page);
+    await page.tap('.rp-tile >> nth=0');
+    await page.waitForSelector('.rp-acts');
+    await page.waitForTimeout(350);
+  }],
+  ['новая запись', 'tab=talk', async (page) => {
+    await someNotes(page);
+    await page.tap('.rp-add');
+    await page.waitForSelector('.rp-form');
     await page.waitForTimeout(350);
   }],
   ['левая шторка', 'tab=talk', async (page) => {

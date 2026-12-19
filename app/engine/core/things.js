@@ -511,6 +511,56 @@ export function whoSet(c, cmd) {
   c.emit('who.set', { name: cmd.name !== undefined, portrait: cmd.portrait !== undefined });
 }
 
+/** Свои записи игрока (hero.who.notes): границы, чтобы запись оставалась заметкой, а герой — лёгким для сервера. */
+export const NOTE_LIM = { cat: 40, n: 80, t: 3000, count: 300 };
+
+/**
+ * note.set {id?, cat, n, text, old?}: своя запись на «Отыгрыше» — категория (тег), название и текст.
+ * Без id — новая запись в конец, с id — правка той же записи (может уйти в другую категорию).
+ * old — запись сделана из прежних общих заметок (who.about.notes): они стираются, чтобы не было двух копий.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function noteSet(c, cmd) {
+  const cat = String(cmd.cat ?? '').trim().replace(/\s+/g, ' ');
+  const n = String(cmd.n ?? '').trim().replace(/\s+/g, ' ');
+  const t = String(cmd.text ?? '').trim();
+  if (!cat) c.no('empty', 'Выбери категорию или напиши новую');
+  if (!n) c.no('empty', 'Напиши название записи');
+  if (cat.length > NOTE_LIM.cat) c.no('long', `Сократи категорию до ${NOTE_LIM.cat} знаков: сейчас ${cat.length}`);
+  if (n.length > NOTE_LIM.n) c.no('long', `Сократи название до ${NOTE_LIM.n} знаков: сейчас ${n.length}`);
+  if (t.length > NOTE_LIM.t) c.no('long', `Сократи текст до ${NOTE_LIM.t} знаков: сейчас ${t.length}`);
+  const list = [...(c.h.who.notes || [])];
+  let id = cmd.id;
+  if (id) {
+    const i = list.findIndex((x) => x.id === id);
+    if (i < 0) c.no('none', 'Такой записи нет: возможно, её уже удалили');
+    list[i] = { id, cat, n, t };
+  } else {
+    if (list.length >= NOTE_LIM.count) c.no('many', `Записей уже ${NOTE_LIM.count}: удалите ненужные, чтобы добавить новую`);
+    id = newUid(list.map((x) => x.id), 'n');
+    list.push({ id, cat, n, t });
+  }
+  const who = { ...c.h.who, notes: list };
+  if (cmd.old && who.about?.notes !== undefined) {
+    const { notes: _, ...about } = who.about;
+    if (Object.keys(about).length) who.about = about;
+    else delete who.about;
+  }
+  c.h.who = who;
+  c.emit('note.set', { id, new: !cmd.id });
+}
+
+/** note.del {id}: удалить свою запись (отмена вернёт её журналом). @param {Ctx} c @param {any} cmd */
+export function noteDel(c, cmd) {
+  const list = c.h.who.notes || [];
+  if (!list.some((/** @type {any} */ x) => x.id === cmd.id)) c.no('none', 'Такой записи нет: возможно, её уже удалили');
+  const rest = list.filter((/** @type {any} */ x) => x.id !== cmd.id);
+  const who = { ...c.h.who, notes: rest };
+  if (!rest.length) delete who.notes;
+  c.h.who = who;
+  c.emit('note.del', { id: cmd.id });
+}
+
 /** mode.set {mode, opt}: выбрать режим (фаза луны). Смена в бою стоит, как сказано в режиме. @param {Ctx} c @param {any} cmd */
 export function modeSet(c, cmd) {
   const w = walkHero(c.h, c.rules, new Report());
