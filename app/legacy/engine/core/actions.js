@@ -623,6 +623,7 @@ export const HOOK_RUN = {
             c.out.roll = e.id;
         },
     },
+    'new-attack': {},
     'reroll-fail': {
         check(c, a) {
             var _b, _c;

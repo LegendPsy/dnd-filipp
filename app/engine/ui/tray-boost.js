@@ -686,6 +686,7 @@ function rollW(f) {
  * @property {{id: string, r: any}} [res] запас умения (значками) @property {string[]} cost что потратит
  * @property {string} text описание @property {any} [src] откуда умение (описание «что это и откуда»)
  * @property {any} cmd команда ядру @property {boolean} throw бросает новый кубик (переброс, ещё к20, кость умения)
+ * @property {() => void} [then] что сделать после применения (ещё одна атака: лоток закрывается, шторка открывает новый бросок)
  */
 
 /**
@@ -693,14 +694,17 @@ function rollW(f) {
  * (Упорный, Алмазная душа, Волшебное указание), кость или число к итогу (Проблеск гениальности, Удача Тёмного),
  * ещё к20 (Везунчик), провал стал успехом (Кольцо уклонения), 20 на к20 (Удача плута), Знамение прорицателя.
  * Тот же отбор, что был строкой под броском в шторке (parts.js rerollOffer).
- * @param {any} ctx лист (sheet.js) @param {string} roll номер броска в журнале @param {'fail-save'|'fail-check'} t
+ * После промаха атакой (t 'miss', extra {with, foe}): Мастер дуэлянт, Безошибочная точность, Фокусировка на цели, Самонаводящиеся
+ * удары, Странствующая стрела и Охотничья ярость (then — открыть новый бросок атаки).
+ * @param {any} ctx лист (sheet.js) @param {string} roll номер броска в журнале @param {'fail-save'|'fail-check'|'miss'} t
+ * @param {Record<string, any>} [extra] @param {() => void} [then]
  * @returns {AfterItem[]}
  */
-export function afterItems(ctx, roll, t) {
+export function afterItems(ctx, roll, t, extra = {}, then) {
   /** @type {AfterItem[]} */
   const out = [];
   const sh = ctx.sheet;
-  for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
+  for (const o of offers(ctx.hero, { t, roll, ...extra }, ctx.rules).list) {
     // кость, которую тратите сами (Вдохновение барда, Указание, Острые слова): к этому броску, пока мастер не объявил итог
     if (o.kind === 'spend' && o.can) {
       out.push(spendItem(ctx, o));
@@ -710,12 +714,14 @@ export function afterItems(ctx, roll, t) {
     const def = ctx.rules.acts.get(o.id)?.a;
     const hook = def?.hook;
     const re = hook === 'reroll-fail';
-    if (!re && !(AFTER_ROLL.has(hook) && o.cmd?.opts?.roll === roll)) continue;
+    const next = hook === 'new-attack' && !!then;
+    if (!re && !next && !(AFTER_ROLL.has(hook) && o.cmd?.opts?.roll === roll)) continue;
     const rid = (sh.acts || []).find((/** @type {any} */ a) => a.id === o.id)?.res || o.id;
     const rr = sh.res?.[rid];
     const view = (sh.acts || []).find((/** @type {any} */ x) => x.id === o.id);
     const tx = view ? actText(view) : undefined;
-    const what = re ? 'если провал: перебросить к20, берётся новый'
+    const what = next ? 'ещё одна атака, бросок откроется следом'
+      : re ? (def?.advReroll ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
       : hook === 'lucky' ? 'ещё к20, возьмётся лучший'
         : hook === 'roll-pass' ? 'если провал: считать успехом'
           : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
@@ -723,7 +729,8 @@ export function afterItems(ctx, roll, t) {
     out.push({
       key: o.id, n: o.n, what, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
       text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
-      cmd: re ? { t: 'reroll', roll, via: o.id } : o.cmd,
+      cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(o.cmd?.opts ? { opts: o.cmd.opts } : {}) } : o.cmd,
+      ...(next ? { then } : {}),
       throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String(o.roll ?? ''))),
     });
   }
