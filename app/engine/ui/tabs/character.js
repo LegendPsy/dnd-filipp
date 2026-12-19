@@ -22,6 +22,8 @@ import { nameNode, onName, fromLine } from '../desc.js';
 import { apply } from '../../core/apply.js';
 import { noLine } from './fight.js';
 import { condCheck } from '../cond-check.js';
+import { formNow } from '../form.js';
+import { abilityTexts } from '../../../texts/ru/rolls.js';
 
 /**
  * @param {HTMLElement} pane
@@ -34,6 +36,8 @@ export function mountCharacter(pane, ctx) {
 
   // 1. Шапку героя рисует лист над вкладкой (tabs/top.js); под ней три плитки: инициатива, скорость, бонус мастерства.
   grid.append(vitRow(ctx));
+  // 1б. Значения шести характеристик (Алексей 2026-12-19: прибавки в левой шторке, а самих чисел «сколько Силы» нигде нет).
+  grid.append(abilityRow(ctx));
   // 2б. Любимого здесь нет (Алексей 2026-12-19: на «Персонаже» нет ничего, что стоило бы закреплять) — оно на «Бое».
 
   // 3. Без броска: то, что мастер спрашивает, не прося бросать.
@@ -145,6 +149,34 @@ function vitRow(ctx) {
   );
   fitLabels(vit, '.tile-l', '--tl-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth - 4);
   return vit;
+}
+
+/**
+ * Шесть характеристик значениями (Сила 18), две строки по три плитки, как плитки под шапкой. Прибавки и броски — в левой шторке;
+ * нажатие — что это за характеристика, какая из значения прибавка, и проверка тут же.
+ * @param {any} ctx
+ */
+function abilityRow(ctx) {
+  const s = ctx.sheet;
+  // в облике зверя — числа зверя, как в левой шторке
+  const f = formNow(ctx);
+  const n = f || s;
+  const row = el('div', 'vit ch-abs');
+  for (const a of ['str', 'dex', 'con', 'int', 'wis', 'cha']) {
+    const v = n.scores?.[a] ?? 10;
+    const m = n.mod?.[a] ?? Math.floor((v - 10) / 2);
+    const check = f ? f.mod[a] + ((s.checks?.[a] ?? s.mod[a]) - s.mod[a]) : s.checks?.[a] ?? m;
+    const name = ABILITY_NAMES[a];
+    const t = tile('ch-ab', name, `${v}`, '', () => rollSheet(ctx, {
+      title: name, sub: `${v} · прибавка ${signed(m)}`,
+      text: `${abilityTexts[a]?.lead || ''}\nЗначение ${v} даёт прибавку ${signed(m)} к броскам этой характеристики: (${v} − 10) ÷ 2, с округлением вниз. Все броски с прибавками есть в левой шторке.`,
+      rows: [{ n: `Проверка: ${name}`, v: check, cmd: { t: 'roll.check', ab: a } }],
+    }));
+    t.dataset.ab = a;
+    row.append(t);
+  }
+  fitLabels(row, '.tile-l', '--tl-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth - 4);
+  return row;
 }
 
 /** Камешки ресурса: сколько осталось. @param {{pip: string, max: number, left: number, id?: string}} r */
