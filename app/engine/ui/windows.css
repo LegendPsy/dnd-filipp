@@ -861,7 +861,7 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .side-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(42px, 1fr); gap: 2px 3px; }
 .side-grid > :last-child:nth-child(odd) { grid-column: auto; }
 .side-grid > .side-r.is-wide { grid-column: span 2; }
-.sheet .side-ab .side-grid > .side-r { display: block; position: relative; min-height: 42px; padding: 6px 5px 0; overflow: hidden; font-size: 12px; line-height: 1.12; }
+.sheet .side-ab .side-grid > .side-r { display: block; position: relative; min-height: 42px; padding: 6px 5px 0; font-size: 12px; line-height: 1.12; } /* без overflow: hidden, иначе обрезается невидимая зона пальца ::after */
 /* зона пальца закрывает щели: 2 точки между рядами и 5 между блоками (у соседних зон перекрытие, нажатие достаётся нижней) */
 .side-grid > .side-r::after { content: ''; position: absolute; inset: -3px -1.5px; }
 .side-grid > .side-r > .side-r-v { float: right; clear: right; margin: 0 0 0 3px; line-height: 15px; }
