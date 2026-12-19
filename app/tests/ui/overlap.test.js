@@ -24,7 +24,7 @@ test(`окно свитка без записи: длинный список з�
   await page.click('.bg-add');
   await page.fill('.bg-find', 'свиток заклинания (6');
   await page.click('.bg-pick-r[data-id="spell-scroll-6th-level"]');
-  await page.click('.drawer-body .go.go-soft');
+  await page.click('.drawer .go.go-soft');
   await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
