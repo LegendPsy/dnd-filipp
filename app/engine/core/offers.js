@@ -100,6 +100,8 @@ export function offers(hero, ev, rulesIn) {
   if (foe) Object.assign(ctx, foeCtx(base.st, foe));
   const nameOf = (/** @type {string} */ id) => rules.spells.get(id)?.n || rules.acts.get(id)?.a?.n || id;
   const trig = triggersOf(ev, ctx.atk);
+  // проваленный спасбросок — это бросок концентрации: умения «только к концентрации» (Обостритель разума) к месту
+  if (ev.t === 'fail-save' && ev.roll !== undefined && (hero.log || []).find((/** @type {any} */ x) => x.id === ev.roll)?.kind === 'conc') trig.add('fail-conc');
   if (castRec && ev.t === 'cast') {
     if (castRec.dmg) trig.add('cast-dmg');
     if (castRec.save) trig.add('cast-save');

@@ -8,7 +8,7 @@ import * as D from '../format/dict.js';
 import { toDice, evaluate } from '../format/formula.js';
 import { walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { derive, tierOf } from './derive.js';
+import { derive, tierOf, attunedCount } from './derive.js';
 import { rollInfo, modParts } from './rolls.js';
 import { rollD20, rollDie, cryptoSource } from './dice.js';
 import { makeSubst } from './mods.js';
@@ -153,7 +153,7 @@ export class Ctx {
         case 'tier': return tierOf(sh.lvl);
         case 'pact': return sh.pact?.lvl ?? 0;
         case 'hp.max': return sh.hp.max;
-        case 'attuned': return (this.h.bag?.items || []).filter((/** @type {any} */ x) => x.att).length;
+        case 'attuned': return attunedCount(this.h, this.rules);
         case 'spell.mod': return owner.ab ? sh.mod[owner.ab] : cast?.mod;
         case 'spell.dc': return owner.ab ? 8 + sh.pb + sh.mod[owner.ab] : cast?.dc;
         case 'spell.atk': return owner.ab ? sh.pb + sh.mod[owner.ab] : cast?.atk;
@@ -393,7 +393,14 @@ export class Ctx {
    * @param {{spell?: {lvl:number, time:string}, what?: string}} [o]
    */
   spend(time, o = {}) {
-    if (!this.fight) return;
+    if (!this.fight) {
+      // недееспособный не совершает действий и реакций и вне боя (SRD 5.1, «Недееспособный»)
+      if (time === 'action' || time === 'bonus' || time === 'reaction') {
+        const sh = this.sheet();
+        if ((time === 'reaction' ? sh.no.reaction : sh.no.action)) this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
+      }
+      return;
+    }
     const t = this.st.turn;
     /** @type {any} */
     const u = (t.used = t.used || {});

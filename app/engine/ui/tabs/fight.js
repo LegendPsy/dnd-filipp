@@ -1181,6 +1181,16 @@ function nowSheet(ctx, note) {
         });
         end.textContent = a.conc ? 'Прекратить' : 'Закончить';
         card.append(t, end);
+        // мастер просит спасбросок концентрации без урона (волна, землетрясение): Сл 10
+        if (a.conc && st.conc?.id === a.id) {
+          const ask = btn('ft-chip', () => {
+            const r = ctx.play({ t: 'conc.check' });
+            const e = r.no ? null : logOf(ctx, r.out.conc?.roll);
+            again(r.no ? r.no.n : r.out.conc?.ok ? `Концентрация удержана (спасбросок ${e?.total ?? ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${e?.total ?? ''}, нужно ${r.out.conc?.dc}).`);
+          });
+          ask.textContent = 'Мастер просит спасбросок';
+          card.append(ask);
+        }
         box.append(card);
         // своя область с уроном (Лунный луч, Духовные стражи): существо вошло в неё или начало там ход
         const zrec = a.src === 'spell' ? ctx.rules.spells.get(a.id) : undefined;
