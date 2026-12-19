@@ -12,7 +12,7 @@ import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollActs } from './side.js';
 import { markInto } from './marks.js';
-import { descOf, srcLinks } from './desc.js';
+import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
 import { condsText } from '../core/when.js';
 const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack' });
@@ -101,6 +101,7 @@ export function boostModel(rules, spec) {
             text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
             pre: [cmd],
             dir: Math.sign(i1.adv - info.adv),
+            osrc: a.src,
         });
     }
     const asks = [];
@@ -156,7 +157,7 @@ export function boostModel(rules, spec) {
         const c = payWords((_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a, sh, a.id);
         const view = (sh.acts || []).find((x) => x.id === a.id);
         const t = view ? actText(view) : undefined;
-        afterInfo.push({ n: a.n, cost: c.join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (((_g = (_f = (_e = (_d = rules.acts) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, a.id)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.note) || '') });
+        afterInfo.push({ n: a.n, cost: c.join(', '), src: view === null || view === void 0 ? void 0 : view.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (((_g = (_f = (_e = (_d = rules.acts) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, a.id)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.note) || '') });
         return c.length ? `${a.n} (${c.join(', ')})` : a.n;
     });
     if (inspAny && ((_s = sh.insp) !== null && _s !== void 0 ? _s : 0) > 0) {
@@ -418,8 +419,8 @@ export function drawBoost(zone, m, act) {
     if (m.after.length) {
         const box = el('div', 'tb-after');
         box.append(el('p', 'tb-after-h', 'После броска можно'));
-        for (const a of m.afterInfo || m.after.map((x) => ({ n: x, cost: '', text: '' }))) {
-            const row = btn('tb-after-r', () => read(zone, { title: a.n, sub: a.cost ? `после броска · тратит: ${a.cost}` : 'после броска', text: a.text || 'Предложит себя после броска.' }, m.rules));
+        for (const a of m.afterInfo || m.after.map((x) => ({ n: x, cost: '', text: '', src: undefined }))) {
+            const row = btn('tb-after-r', () => { const c0 = ZONE_CTX.get(zone) || { rules: m.rules, sheet: m.sheet }; read(zone, { title: a.n, sub: a.cost ? `после броска · тратит: ${a.cost}` : 'после броска', text: a.text || 'Предложит себя после броска.', origin: a.src ? actOrigin(c0, { src: a.src }, a.n) : undefined, kind: true }, m.rules); });
             row.append(el('span', 'tb-after-n', a.n));
             if (a.cost)
                 row.append(el('span', 'tb-item-c', 'тратит: ' + a.cost));
@@ -522,6 +523,10 @@ export function drawBoost(zone, m, act) {
         const body = el('div', 'tb-desc-t');
         if ((_a = it.cost) === null || _a === void 0 ? void 0 : _a.length)
             body.append(el('p', 'tb-desc-c', (on ? 'Потрачено: ' : 'Тратит: ') + it.cost.join(', ') + (on ? '. «Отменить» вернёт.' : '.') + (it.back && !on ? ` Вернётся: ${it.back.toLowerCase()}.` : '')));
+        const ctx0 = ZONE_CTX.get(zone) || { rules: m === null || m === void 0 ? void 0 : m.rules, sheet: m === null || m === void 0 ? void 0 : m.sheet };
+        const og = it.osrc ? originBox(ctx0, actOrigin(ctx0, { src: it.osrc }, it.n), it.n, true) : null;
+        if (og)
+            body.append(og);
         markInto(body, String(it.text || ''));
         const row = el('div', 'tb-desc-go');
         const no = el('p', 'tb-no');
@@ -554,6 +559,9 @@ export function read(zone, d, rules) {
     if (d.sub)
         head.append(el('span', 'tb-desc-w', d.sub));
     const body = el('div', 'tb-desc-t');
+    const og = originBox(ZONE_CTX.get(zone) || { rules }, d.origin, d.title, !!d.kind);
+    if (og)
+        body.append(og);
     markInto(body, d.text, d.ref ? { self: d.ref } : {});
     const row = el('div', 'tb-desc-go');
     const back = btn('tb-back tb-read-back', () => {
@@ -578,6 +586,6 @@ function readLinks(zone, rules) {
         const ref = t.dataset.tip ? 'cond:' + t.dataset.tip : String(t.dataset.desc);
         const d = descOf(ZONE_CTX.get(zone) || { rules }, ref) || (t.dataset.tip && tipOf(t.dataset.tip) ? { title: (tipOf(t.dataset.tip)).n, sub: '', text: (tipOf(t.dataset.tip)).f } : undefined);
         if (d)
-            read(zone, { title: d.title, sub: d.sub, text: d.text, ref }, rules);
+            read(zone, { title: d.title, sub: d.sub, text: d.text, ref, origin: 'origin' in d ? d.origin : undefined }, rules);
     });
 }

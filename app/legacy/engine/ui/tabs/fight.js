@@ -19,7 +19,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
-import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc } from '../desc.js';
+import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
@@ -3551,6 +3551,9 @@ export function actSheet(ctx, a, note, done) {
         body: (box) => {
             if (note)
                 box.append(el('p', 'ft-note', note));
+            const og = originBox(ctx, actOrigin(ctx, a, actN(a)), actN(a), true);
+            if (og)
+                box.append(og);
             if (t === null || t === void 0 ? void 0 : t.f)
                 sayMarked(box, t.f);
             else if (t === null || t === void 0 ? void 0 : t.s)

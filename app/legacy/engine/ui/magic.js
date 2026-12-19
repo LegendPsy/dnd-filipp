@@ -10,7 +10,8 @@ import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { tabIcon } from './magic-tabs.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
-import { srcRef, hasDesc, onName } from './desc.js';
+import { srcRef, hasDesc, onName, originBox } from './desc.js';
+import { originOfFeat } from './origin.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 const ACT_HINT = ({
     'lucky-pre': 'заранее', 'lucky-roll': 'перебросить', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
@@ -396,7 +397,9 @@ function itemCard(ctx, x) {
 function featChip(ctx, f) {
     const b = btn('mg-ft', () => {
         const t = f.beast && f.note ? ({ s: f.note }) : featureText(f);
-        ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : 'работает само', body: (box) => { if (t === null || t === void 0 ? void 0 : t.f)
+        const og = f.beast ? null : originOfFeat(ctx, f);
+        ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${(og === null || og === void 0 ? void 0 : og.kind) || 'умение'} · работает само`, body: (box) => { const o = originBox(ctx, og || undefined, f.n); if (o)
+                box.append(o); if (t === null || t === void 0 ? void 0 : t.f)
                 sayMarked(box, t.f);
             else if (t === null || t === void 0 ? void 0 : t.s)
                 sayMarked(box, t.s);
