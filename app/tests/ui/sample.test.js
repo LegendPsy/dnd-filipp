@@ -14,6 +14,7 @@ import { derive } from '../../engine/core/derive.js';
 import { WIZ20 } from '../../samples/wiz20.js';
 import { TEMBEL } from '../../samples/tembel.js';
 import { SORC5 } from '../../samples/sorc5.js';
+import { ART20 } from '../../samples/art20.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -58,6 +59,19 @@ test('тестовый чародей: 5 уровень, проверка пра
   assert.equal(SORC5.build.lv[0].sub, 'wild-magic');
   const s = derive(SORC5, rules);
   assert.equal(s.hp.cur, s.hp.max);
+});
+
+test('тестовый изобретатель: 20 уровень, проверка правил чистая, хиты полные, Боевой кузнец, 12 вливаний', () => {
+  const rules = makeRules(rules2014());
+  assert.deepEqual(checkHero(ART20, rules), []);
+  assert.equal(ART20.build.lv.length, 20);
+  assert.equal(ART20.build.lv[2].sub, 'battle-smith');
+  const inf = ART20.build.lv.flatMap((/** @type {any} */ l) => l.picks['artificer-infusions'] || []);
+  assert.equal(inf.length, 12);
+  const s = derive(ART20, rules);
+  assert.equal(s.hp.cur, s.hp.max);
+  assert.equal(s.scores.int, 20);
+  assert.equal(s.ac, 21);
 });
 
 /** Жест пальцем по листу. @param {import('playwright').Page} page */

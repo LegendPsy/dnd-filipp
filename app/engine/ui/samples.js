@@ -8,6 +8,7 @@ import { listLocal } from '../store/local.js';
 /** Имя для кнопки → загрузка записи героя. */
 export const SAMPLES = /** @type {Record<string, {n: string, load: () => Promise<any>}>} */ ({
   wiz20: { n: 'Тестовый волшебник 20 уровня', load: async () => (await import('../../samples/wiz20.js')).WIZ20 },
+  art20: { n: 'Тестовый изобретатель 20 уровня', load: async () => (await import('../../samples/art20.js')).ART20 },
   sorc5: { n: 'Тестовый чародей 5 уровня', load: async () => (await import('../../samples/sorc5.js')).SORC5 },
   tembel: { n: 'Тембель, варвар 3 уровня', load: async () => (await import('../../samples/tembel.js')).TEMBEL },
 });
