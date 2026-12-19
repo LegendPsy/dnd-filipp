@@ -19,7 +19,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels } fro
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
-import { descLink, actRef, nameNode, onName, srcLinks } from '../desc.js';
+import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
@@ -3090,7 +3090,7 @@ function withPicked(cmd, p) {
     return c;
 }
 export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     const wrap = el('div', 'tk-cast');
     const out = el('div', 'ft-note');
     const fam = mode.prep ? null : touchFamiliar(ctx, rec);
@@ -3184,23 +3184,44 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     else {
         const pick = el('div', 'slot-pick');
         pick.append(el('p', 'slot-pick-t', mode.prep ? 'У вашего героя: чем подготовить' : 'У вашего героя: чем наложить'));
-        const way = (mark, t, sub, cmd, off) => pick.append(useTile(mark, t, sub, () => send(cmd), off));
+        const way = (mark, t, sub, cmd, off) => pick.append(useTile(mark, t, sub, (e) => { if (!onName(e))
+            send(cmd); }, off));
+        const titleOf = (lead, n, src) => {
+            if (!n)
+                return lead;
+            const ref = src ? srcRef(ctx, src) : undefined;
+            let name;
+            if (ref && hasDesc(ctx, ref)) {
+                const s = el('span', 'desc-link', n);
+                s.setAttribute('role', 'button');
+                s.tabIndex = 0;
+                s.dataset.desc = ref;
+                name = s;
+            }
+            else
+                name = nameNode(n, '', true);
+            return [lead + ' · ', name];
+        };
         const waysOf = (v) => ways.filter((w) => w.via === v);
         const from = (w) => (w.from ? ' · ' + w.from : '');
-        for (const w of waysOf('free'))
-            way(el('i', 'way-inf', '∞'), `Без ячейки${from(w)}`, 'сколько угодно раз, своим кругом', w.cmd, false);
+        for (const w of waysOf('free')) {
+            const lvl = (_e = w.lvl) !== null && _e !== void 0 ? _e : rec.lvl;
+            way(el('i', 'way-inf', '∞'), titleOf('Без ячейки', w.from), `Сколько угодно раз, только ${roman(lvl)} кругом: усилить нельзя.`, w.cmd, false);
+        }
         for (const w of waysOf('res')) {
-            const r = (_e = sh.res) === null || _e === void 0 ? void 0 : _e[(w.res)];
+            const r = (_f = sh.res) === null || _f === void 0 ? void 0 : _f[(w.res)];
             if (!r)
                 continue;
-            const n = ((_f = r.src) === null || _f === void 0 ? void 0 : _f.n) || w.from || '';
-            way(resPipsEl((w.res), r), `Бесплатно${n ? ' · ' + n : ''}`, r.left ? `Свой запас, не ячейка: осталось ${r.left} из ${r.max}. ${backWords(r)}` : `Потрачено. ${backWords(r)}`, w.cmd);
+            const n = ((_g = r.src) === null || _g === void 0 ? void 0 : _g.n) || w.from || '';
+            const times = `раз${([]).concat(r.on || []).includes('short') ? '' : ' в день'}${FROM_KIND[(_h = r.src) === null || _h === void 0 ? void 0 : _h.kind] ? ' ' + FROM_KIND[(_j = r.src) === null || _j === void 0 ? void 0 : _j.kind] : ''}`;
+            way(resPipsEl((w.res), r), titleOf('Своим запасом', n, r.src), r.left ? `Ячейка заклинаний не тратится, тратится ${times}: осталось ${r.left} из ${r.max}. ${backWords(r)}`.trim()
+                : `Ячейка заклинаний не тратится, но ${times} уже потрачен. ${backWords(r)}`.trim(), w.cmd);
         }
         for (const w of waysOf('pact')) {
-            way(resPipsEl((w.res), { left: (_g = w.left) !== null && _g !== void 0 ? _g : 0, max: (_h = w.max) !== null && _h !== void 0 ? _h : 0 }), `Ячейкой договора · ${roman((_j = w.lvl) !== null && _j !== void 0 ? _j : rec.lvl)} круг`, w.left ? `Осталось ${w.left} из ${w.max}. Вернётся после короткого или долгого отдыха.` : 'Потрачено. Вернётся после короткого или долгого отдыха.', w.cmd);
+            way(resPipsEl((w.res), { left: (_k = w.left) !== null && _k !== void 0 ? _k : 0, max: (_l = w.max) !== null && _l !== void 0 ? _l : 0 }), `Ячейкой договора · ${roman((_m = w.lvl) !== null && _m !== void 0 ? _m : rec.lvl)} круг`, w.left ? `Осталось ${w.left} из ${w.max}. Вернётся после короткого или долгого отдыха.` : 'Потрачено. Вернётся после короткого или долгого отдыха.', w.cmd);
         }
         for (const w of waysOf('alt')) {
-            const r = w.res ? (_k = sh.res) === null || _k === void 0 ? void 0 : _k[w.res] : null;
+            const r = w.res ? (_o = sh.res) === null || _o === void 0 ? void 0 : _o[w.res] : null;
             const mark = (w.price && costPips(resKind(w.res || ''), w.price, undefined, w.res, r === null || r === void 0 ? void 0 : r.src)) || el('i', 'way-inf', '✦');
             const nw = String(w.n).replace(/^за /, '');
             way(mark, `Вместо ячейки · ${nw}`, `${w.price ? `Потратится ${w.price}. ` : ''}${r ? `Осталось ${r.left} из ${r.max}. ${backWords(r)}` : ''}${w.from ? ` Это даёт «${w.from}».` : ''}`.trim(), w.cmd);
@@ -3432,14 +3453,17 @@ function moreAllSheet(ctx, list) {
         },
     });
 }
+const FROM_KIND = { feat: 'от черты', race: 'от расы', item: 'от вещи', background: 'от предыстории', class: 'от умения класса', subclass: 'от умения класса' };
 export function useTile(mark, t, sub, onTap, off) {
     const b = btn('way-tile', onTap);
     if (off)
         b.disabled = true;
     const m = el('span', 'way-mark');
     m.append(mark);
+    const head = el('b', '');
+    head.append(...[].concat((t)));
     const tx = el('span', 'way-tx');
-    tx.append(el('b', '', t), el('small', '', sub));
+    tx.append(head, el('small', '', sub));
     b.append(m, tx);
     return b;
 }
