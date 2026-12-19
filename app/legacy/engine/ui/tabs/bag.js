@@ -8,7 +8,7 @@ import { sellPrice, priceHint } from '../../core/things.js';
 import { icon, lineIcon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, say, sayMarked } from './parts.js';
-import { askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './fight.js';
+import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
@@ -149,6 +149,43 @@ export function softBreaks(text) {
         return out;
     });
 }
+function holdPinItem(b, ctx, uid) {
+    let held = false;
+    b.addEventListener('pointerdown', () => { held = false; });
+    b.addEventListener('click', (e) => { if (held) {
+        held = false;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+    } }, true);
+    holdToPin(b, () => {
+        var _a;
+        held = true;
+        const on = (((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || []).some((p) => p.k === 'item' && p.id === uid);
+        const r = ctx.play({ t: 'pin', k: 'item', id: uid, on: !on });
+        if (r.no) {
+            ctx.drawer.show({
+                title: 'Под рукой полно', sub: 'нельзя закрепить ещё',
+                body: (box) => {
+                    say(box, r.no.n);
+                    const go = btn('go', () => handSheet(ctx));
+                    go.textContent = 'Открепить другую вещь';
+                    box.append(go);
+                },
+            });
+            return;
+        }
+        const sc = document.querySelector('.bg-scroll');
+        const at = sc ? (sc).scrollTop : 0;
+        ctx.redraw();
+        const sc2 = document.querySelector('.bg-scroll');
+        if (sc2)
+            (sc2).scrollTop = at;
+        if (!on)
+            for (const x of document.querySelectorAll('.bg-it, .bg-hand-t'))
+                if ((x).dataset.uid === uid)
+                    x.classList.add('just-pin');
+    });
+}
 const HAND = 4;
 function handRow(ctx, many) {
     var _a, _b, _c, _d;
@@ -168,6 +205,7 @@ function handRow(ctx, many) {
         const rec = recOf(ctx, it);
         const b = btn('bg-hand-t', () => itemSheet(ctx, it.uid));
         b.dataset.uid = it.uid;
+        holdPinItem(b, ctx, it.uid);
         b.append(el('i', 'bg-ic it-' + iconOf(it, rec)), el('span', 'bg-hand-n', softBreaks(rowName(ctx, it))));
         const ch = (_c = ctx.sheet.charges) === null || _c === void 0 ? void 0 : _c[it.uid];
         if (((_d = it.n) !== null && _d !== void 0 ? _d : 1) > 1)
@@ -515,10 +553,12 @@ function rowName(ctx, it) {
     return nameOf(ctx, it);
 }
 function itemRow(ctx, it) {
-    var _a, _b;
+    var _a, _b, _c;
     const rec = recOf(ctx, it);
     const b = btn('bg-it', () => itemSheet(ctx, it.uid));
     b.dataset.uid = it.uid;
+    if (!it.hid)
+        holdPinItem(b, ctx, it.uid);
     b.append(el('i', 'bg-ic it-' + iconOf(it, rec)));
     const t = el('span', 'bg-it-t');
     t.append(el('span', 'bg-it-n', rowName(ctx, it)));
@@ -537,6 +577,11 @@ function itemRow(ctx, it) {
         side.append(el('b', 'bg-it-q', num(n)));
     if (it.hid)
         b.classList.add('is-hid');
+    if ((((_c = ctx.hero.prefs) === null || _c === void 0 ? void 0 : _c.pins) || []).some((p) => p.k === 'item' && p.id === it.uid)) {
+        const pn = lineIcon('on-pin', 'bg-it-pin');
+        pn.setAttribute('aria-label', 'Под рукой');
+        side.prepend(pn);
+    }
     if (side.children.length)
         b.append(side);
     return b;

@@ -75,6 +75,14 @@ const SCENES = [
     await swipe(page, 40, 260);
     await page.waitForTimeout(400);
   }],
+  ['окно усиления', 'tab=talk', async (page) => {
+    await swipe(page, 40, 260);
+    await page.locator('.side[data-fit="1"]').waitFor();
+    if (await page.locator('.side.is-two').count()) await page.locator('.side-go').click();
+    await page.locator('.side-boost .side-act').first().click();
+    await page.locator('.side-info-sheet').waitFor();
+    await page.waitForTimeout(400);
+  }],
 ];
 
 for (const ph of PHONES) {
@@ -90,6 +98,12 @@ for (const ph of PHONES) {
       assert.equal(await waitReady(page), '1');
       await page.waitForTimeout(200);
       if (step) await step(page, w);
+      // одна кнопка «Закрыть» на виду (Алексей 2026-12-19: два «Закрыть» в одном окне лишние)
+      const closes = await page.getByRole('button', { name: 'Закрыть', exact: true }).evaluateAll((bs) => bs.filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b;
+      }).length);
+      if (closes > 1) fails.push(`${name}: «Закрыть» ${closes} раза`);
       for (const b of await badTouch(page)) fails.push(`${name}: ${b.kind === 'font' ? 'мелкий текст' : 'мелкая кнопка'} ${b.sel} «${b.text}» ${b.v}`);
     }
     assert.deepEqual(fails, []);
