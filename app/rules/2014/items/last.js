@@ -118,14 +118,16 @@ put('grimoire-infinitus-awakened', [{ k: 'prep.wizard', v: 2 }, { k: 'adv.save',
 put('grimoire-infinitus-exalted', [{ k: 'prep.wizard', v: 3 }, { k: 'adv.save', if: 'vs:magic' }, { k: 'uses.arcane-recovery', v: 1 }], { when: 'carried' });
 
 // ——— кристаллы разума: изменить одно заклинание (время накладывания — действие), кристалл становится камнем за 50 зм ———
+// Условие у каждого изменения то же, что у одноимённой метамагии, плюс «время накладывания 1 действие» (книга):
+// к неподходящему заклинанию кристалл не применяется и ждёт следующего (ядро: cast, idle).
 /** @param {string} id @param {string} end @param {any[]} alter @param {string} note */
 const crystal = (id, end, alter, note) => btn(id, 'held', 'Изменить заклинание', 'free', `${note}. Только заклинание со временем накладывания «действие»; вместе с метамагией нельзя. Кристалл становится обычным камнем ценой 50 зм`, { pay: ITEM, eff: { dur: '1 round', end, alter } });
-crystal('mind-crystal-careful', 'cast-save', [{ k: 'protect', v: 3 }], 'до трёх существ сами преуспевают в спасброске от заклинания');
-crystal('mind-crystal-empowered', 'cast-dmg', [{ k: 'dmg.reroll', v: 3 }], 'бросив урон заклинания, перебросьте до трёх костей и возьмите новое');
-crystal('mind-crystal-extended', 'cast', [{ k: 'dur', v: 2 }], 'длительность от минуты и больше удваивается, не больше 24 часов');
-crystal('mind-crystal-heightened', 'cast-save', [{ k: 'save.dis', v: 1 }], 'одна цель с помехой на первый спасбросок от заклинания');
-crystal('mind-crystal-quickened', 'cast', [{ k: 'time', v: 'bonus' }], 'заклинание накладывается бонусным действием');
-crystal('mind-crystal-subtle', 'cast', [{ k: 'comp', v: 'VS' }], 'без словесного и жестового компонента');
+crystal('mind-crystal-careful', 'cast-save', [{ k: 'protect', v: 3, if: 'has:save & time:action' }], 'до трёх существ сами преуспевают в спасброске от заклинания');
+crystal('mind-crystal-empowered', 'cast-dmg', [{ k: 'dmg.reroll', v: 3, if: 'has:dmg & time:action' }], 'бросив урон заклинания, перебросьте до трёх костей и возьмите новое');
+crystal('mind-crystal-extended', 'cast', [{ k: 'dur', v: 2, if: 'has:dur & time:action' }], 'длительность от минуты и больше удваивается, не больше 24 часов');
+crystal('mind-crystal-heightened', 'cast-save', [{ k: 'save.dis', v: 1, if: 'has:save & time:action' }], 'одна цель с помехой на первый спасбросок от заклинания');
+crystal('mind-crystal-quickened', 'cast', [{ k: 'time', v: 'bonus', if: 'time:action' }], 'заклинание накладывается бонусным действием');
+crystal('mind-crystal-subtle', 'cast', [{ k: 'comp', v: 'VS', if: 'has:vs & time:action' }], 'без словесного и жестового компонента');
 btn('mind-crystal-distant', 'held', 'Изменить заклинание', 'free', 'дальность заклинания (5 футов и больше, не «на себя») +100 футов, касание становится 30 футами. Только заклинание со временем накладывания «действие»; вместе с метамагией нельзя. Кристалл становится обычным камнем ценой 50 зм', { pay: ITEM });
 
 // ——— заклинания, сохранённые в вещи ———

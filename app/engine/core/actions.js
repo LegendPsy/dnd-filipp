@@ -602,7 +602,12 @@ export const HOOK_RUN = {
   },
   // перебросить проваленный к20 (Упорный, Алмазная душа, Волшебное указание): сам переброс — команда reroll {via};
   // эта метка только говорит экрану, что умение — переброс
-  'reroll-fail': {},
+  'reroll-fail': {
+    check(c, a) {
+      // отдельной кнопкой переброс цену не тратит: он появляется под самим броском (иначе единицы ушли бы впустую)
+      if (!c.viaReroll) c.no('after-roll', `«${a.n || c.sheet().acts.find((/** @type {any} */ x) => x.id === a.id)?.src?.n || a.id}» — переброс: сначала бросьте, кнопка появится под броском`);
+    },
+  },
   // Везунчик (PHB): очко удачи — ещё один к20 к своей проверке, спасброску или атаке; берётся лучший из всех
   lucky: {
     check(c, _a, opts) {
@@ -1004,9 +1009,9 @@ export function cast(c, cmd) {
   const alters = [];
   const meta = cmd.meta || [];
   if (surge && meta.length) c.no('meta-surge', 'Заклинание волны дикой магии метамагией не меняется');
-  const has = new Set([rec.save && 'save', rec.atk && 'atk', rec.dmg && 'dmg', rec.heal && 'heal', rec.conc && 'conc', rec.range === 'touch' && 'touch',
-    rec.range !== undefined && rec.range !== 'self' && 'range', rec.dur !== 'inst' && 'dur', (oneTarget(c, rec, slot) || (!rec.area && rec.tgt === undefined && rec.range !== 'self')) && 'one-target'].filter(Boolean));
-  const fits = (/** @type {string|undefined} */ cond) => !cond || castFits(c, cond, rec, has, time, slot);
+  const has = spellHas(rec);
+  if (oneTarget(c, rec, slot) || (!rec.area && rec.tgt === undefined && rec.range !== 'self')) has.add('one-target');
+  const fits = (/** @type {string|undefined} */ cond) => !cond || castFits(c, cond, rec, has, time, slot, entry);
   /** @type {any[]} */
   const metaActs = [];
   for (const id of meta) {
@@ -1030,10 +1035,17 @@ export function cast(c, cmd) {
   // заклинание с другой оплатой: как оно меняется (без компонентов, видит сквозь свою тьму)
   if (via === 'alt') for (const al of entry.alter || []) if (!al.if || al.if === 'pay:alt') alters.push({ k: al.k, v: al.v });
   // действующие эффекты меняют заклинания (волна: бонусным действием, по максимуму, с помехой на спасбросок)
+  // эффект с изменением, которое к этому заклинанию не подошло (кристалл «Ускоренное» и заклинание бонусным действием),
+  // на нём не кончается: ждёт подходящего
+  /** @type {Set<string>} */
+  const idle = new Set();
   for (const a of st.act || []) {
-    for (const al of actRec(rules, a)?.eff?.alter || []) {
+    const list = actRec(rules, a)?.eff?.alter || [];
+    if (list.length && !list.some((/** @type {any} */ al) => fits(al.if))) idle.add(a.id);
+    for (const al of list) {
       if (!fits(al.if)) continue;
       if (al.k === 'time') time = al.v;
+      else if (al.k === 'dur') durMul = Number(al.v) || 1;
       else if (al.k === 'dmg.max') maxDmg = true;
       else alters.push({ k: al.k, v: al.v, from: a.id });
     }
@@ -1265,9 +1277,9 @@ export function cast(c, cmd) {
   }
 
   // эффекты, которые кончаются на заклинании (невидимость), и одноразовые изменения (следующее со спасброском, с уроном)
-  endOn(c, 'cast', rec.id);
-  if (rec.save) endOn(c, 'cast-save');
-  if (rec.dmg && !rec.atk) endOn(c, 'cast-dmg');
+  endOn(c, 'cast', rec.id, idle);
+  if (rec.save) endOn(c, 'cast-save', undefined, idle);
+  if (rec.dmg && !rec.atk) endOn(c, 'cast-dmg', undefined, idle);
 
   /** @type {any} */
   const out = { spell: rec.id, slot, via, rolls, alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry?.dc, save: rec.save?.ab };
@@ -1380,6 +1392,34 @@ function safeNum(c, f) {
 }
 
 /**
+ * Что «есть» у заклинания для слов has:… (метамагия, умения «при накладывании», изменения от эффектов). По книге:
+ *   save  — заклинание заставляет существо делать спасбросок: сразу (save) или позже, пока оно действует (saveLater);
+ *   atk, dmg, heal, conc — бросок атаки заклинанием, бросок урона, лечение, концентрация;
+ *   touch — дальность «касание»;
+ *   range — дальность числом от 5 футов (футы или мили). «На себя», «в пределах видимости», «неограниченная» и «особая»
+ *           дальностью в футах не считаются: удваивать нечего (Далёкое заклинание);
+ *   dur   — длительность от 1 минуты и меньше суток: именно её удваивает «Продлённое заклинание» (не больше 24 часов).
+ *           Раунды, «мгновенно», «пока не рассеется», «особая» и от 24 часов — нет: продлевать нечего;
+ *   vs    — есть словесный или жестовый компонент (его убирает «Неуловимое заклинание»).
+ * Слово one-target («Удвоенное заклинание») зависит от круга ячейки и добавляется в cast.
+ * @param {any} rec заклинание @returns {Set<string>}
+ */
+export function spellHas(rec) {
+  const has = new Set();
+  if (rec.save || rec.saveLater) has.add('save');
+  if (rec.atk) has.add('atk');
+  if (rec.dmg) has.add('dmg');
+  if (rec.heal) has.add('heal');
+  if (rec.conc) has.add('conc');
+  if (rec.range === 'touch') has.add('touch');
+  if ((typeof rec.range === 'number' && rec.range >= 5) || /^\d+ mi$/.test(String(rec.range))) has.add('range');
+  const secs = durSecs(rec.dur);
+  if (secs !== null && secs >= 60 && secs < 86400) has.add('dur');
+  if (/[VS]/.test(rec.comp || '')) has.add('vs');
+  return has;
+}
+
+/**
  * Подходит ли условие к накладываемому заклинанию (метамагия, умения «при накладывании», изменения от эффектов):
  * has:save, time:action, type:fire|cold, lvl:1 (круг не ниже), school:…, cls:…, mode:фаза=…, turn:own.
  * Условия, которые ядро не знает (освещение, цель), не мешают — их показывает экран.
@@ -1406,8 +1446,8 @@ function useWith(c, sh, raw, view, slot) {
   c.emit('res.spend', { res: raw.id, n: 1 });
 }
 
-/** @param {Ctx} c @param {string} cond @param {any} rec @param {Set<string>} has @param {string} time @param {number} slot */
-function castFits(c, cond, rec, has, time, slot) {
+/** @param {Ctx} c @param {string} cond @param {any} rec @param {Set<string>} has @param {string} time @param {number} slot @param {any} [entry] запись заклинания у героя (каким классом накладывает) */
+function castFits(c, cond, rec, has, time, slot, entry) {
   return cond.split(' & ').every((raw) => {
     const t = raw.trim();
     const neg = t.startsWith('!');
@@ -1419,14 +1459,16 @@ function castFits(c, cond, rec, has, time, slot) {
     else if (key === 'type') {
       const ts = (rec.dmg || []).flatMap((/** @type {any} */ d) => (Array.isArray(d.t) ? d.t : [d.t]));
       ok = ts.length > 0 && ts.some((/** @type {string} */ x) => vals.includes(x));
-    } else if (key === 'lvl') ok = rec.lvl >= Number(vals[0]);
+    // круг — тот, которым накладывают: заклинание 5 круга ячейкой 6 круга — уже заклинание 6 круга («Перегрузка»: 1–5 круг)
+    } else if (key === 'lvl') ok = (rec.lvl ? Math.max(rec.lvl, Number(slot) || 0) : 0) >= Number(vals[0]);
     else if (key === 'school') ok = vals.includes(rec.school);
-    else if (key === 'cls') ok = rec.lists.some((/** @type {string} */ x) => vals.includes(x));
+    // «заклинание волшебника» — то, что герой накладывает как заклинание этого класса (а не «есть в списке класса»):
+    // у чародея-волшебника Огненный шар чародея «Перегрузку» не получает. Класс неизвестен (вещь, раса) — по списку
+    else if (key === 'cls') ok = entry?.cls ? vals.includes(entry.cls) : !entry && rec.lists.some((/** @type {string} */ x) => vals.includes(x));
     else if (key === 'mode') {
       const [m, o] = val.split('=');
       ok = c.st.modes?.[m] === o;
     } else if (key === 'turn') ok = c.fight ? (c.st.turn.me ? 'own' : 'other') === vals[0] : true;
-    void slot;
     return neg ? !ok : ok;
   });
 }
@@ -2037,6 +2079,29 @@ export function inspAdv(c) {
 }
 
 // ——— умение ———
+
+/** К каким броскам журнала подходит слово «когда» умения-переброса (hook reroll-fail). */
+const REROLL_KINDS = /** @type {Record<string, string[]>} */ ({
+  'fail-save': ['save', 'conc', 'death'], save: ['save', 'conc', 'death'], 'fail-check': ['check', 'skill', 'init'], check: ['check', 'skill', 'init'],
+  'check-or-save': ['check', 'skill', 'init', 'save', 'conc', 'death'], miss: ['attack'], attack: ['attack'], 'spell-miss': ['attack'],
+});
+
+/**
+ * Подходит ли умение-переброс к этому броску из журнала: null — да, иначе что сделать словами.
+ * «Ищущее заклинание» (when spell-miss) — только бросок атаки заклинанием; «Упорный» (fail-save) — только спасбросок.
+ * @param {Ctx} c @param {string} id умение @param {any} e запись журнала
+ * @returns {string|null}
+ */
+export function rerollFits(c, id, e) {
+  const raw = c.rules.acts.get(id)?.a;
+  if (!raw) return null;
+  const whens = /** @type {string[]} */ ([]).concat(raw.when ?? []).flatMap((w) => w.split(','));
+  const name = raw.n || c.sheet().acts.find((/** @type {any} */ x) => x.id === id)?.src?.n || id;
+  if (!whens.length) return null;
+  if (!whens.some((w) => (REROLL_KINDS[w] || [e.kind]).includes(e.kind))) return `«${name}» к такому броску не подходит`;
+  if (whens.includes('spell-miss') && !whens.includes('miss') && !c.rules.spells.has(e.of)) return `«${name}» — только к броску атаки заклинанием`;
+  return null;
+}
 
 /**
  * use {act, opts?}: умение класса, расы, вещи, вариант (метамагия отдельно — в cast) или общее действие боя (Уклонение…).
