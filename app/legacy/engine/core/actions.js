@@ -1012,7 +1012,7 @@ export function cast(c, cmd) {
     if (surge && meta.length)
         c.no('meta-surge', 'Заклинание волны дикой магии метамагией не меняется');
     const has = new Set([rec.save && 'save', rec.atk && 'atk', rec.dmg && 'dmg', rec.heal && 'heal', rec.conc && 'conc', rec.range === 'touch' && 'touch',
-        rec.range !== undefined && rec.range !== 'self' && 'range', rec.dur !== 'inst' && 'dur', (oneTarget(c, rec, slot) || (!rec.area && rec.tgt === undefined && rec.range !== 'self')) && 'one-target'].filter(Boolean));
+        rec.range !== undefined && rec.range !== 'self' && 'range', rec.dur !== 'inst' && 'dur', twinOk(c, rec, slot, owner) && 'one-target'].filter(Boolean));
     const fits = (cond) => !cond || castFits(c, cond, rec, has, time, slot);
     const metaActs = [];
     for (const id of meta) {
@@ -1348,14 +1348,26 @@ function empower(c, ids, n) {
     c.h.log = [...log];
     return { n: Math.min(n, pool.length), ids: [...changed].map((e) => e.id) };
 }
-function oneTarget(c, rec, slot) {
-    var _b;
-    const n = (_b = rec.tgt) === null || _b === void 0 ? void 0 : _b.n;
-    if (n === undefined)
+export function twinOk(c, rec, slot, owner) {
+    var _b, _c, _e, _f;
+    if (rec.twin !== undefined)
+        return rec.twin && twinCount(c, (_b = rec.rep) !== null && _b !== void 0 ? _b : 1, slot, owner) === 1 && twinCount(c, (_e = (_c = rec.tgt) === null || _c === void 0 ? void 0 : _c.n) !== null && _e !== void 0 ? _e : 1, slot, owner) === 1;
+    if (rec.range === 'self' || rec.area)
         return false;
-    if (typeof n === 'number')
-        return n === 1;
-    return safeNum(c, n.replace(/\bslot\b/g, String(slot))) === 1;
+    if (rec.rep !== undefined && twinCount(c, rec.rep, slot, owner) !== 1)
+        return false;
+    return ((_f = rec.tgt) === null || _f === void 0 ? void 0 : _f.n) === undefined || twinCount(c, rec.tgt.n, slot, owner) === 1;
+}
+function twinCount(c, f, slot, owner) {
+    if (typeof f === 'number')
+        return f;
+    try {
+        const n = c.num(f, owner, { slot });
+        return typeof n === 'number' ? n : NaN;
+    }
+    catch (_b) {
+        return NaN;
+    }
 }
 function tgtCap(c, rec, owner, more) {
     var _b;

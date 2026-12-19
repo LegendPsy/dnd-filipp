@@ -1556,7 +1556,7 @@ function backgroundRec(r, x, ctx) {
     (x.feats || []).forEach((f, i) => feature(r, `${path}.feats[${i}] ${f.id}`, f, ctx));
     (x.alt || []).forEach((f, i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', ...DO_FIELDS];
 const ON_GO = ['heal', 'cure', 'revive'];
 function onMeRec(r, path, o, ctx) {
     if ((o === null || o === void 0 ? void 0 : o.skip) === true) {
@@ -1640,6 +1640,8 @@ function spellRec(r, s, ctx) {
     doPart(r, path, s, ctx);
     if (s.on !== undefined)
         onMeRec(r, path + '.on', s.on, ctx);
+    if (s.twin !== undefined && typeof s.twin !== 'boolean')
+        r.add(path + '.twin', 'только true или false');
     if (s.grant !== undefined && shape(r, path + '.grant', s.grant, ['n', 'only'], [])) {
         if (!(isInt(s.grant.n) && s.grant.n > 0))
             r.add(path + '.grant.n', 'сколько атак: целое больше 0');

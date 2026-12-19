@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'c9a740ee8502';
+const VERSION = 'd1427a3d0e14';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -53,7 +53,7 @@ const FILES = {
  "engine/body/scene.js": "7b3fc6deeb18df59",
  "engine/body/strike.js": "98b965d38176b977",
  "engine/body/world.js": "9ead2e78ee85959d",
- "engine/core/actions.js": "da866eddee4a69b1",
+ "engine/core/actions.js": "1551b229771faa0c",
  "engine/core/acups.js": "e9646cc963fb1e3c",
  "engine/core/after.js": "7d6eb13d4de3c30a",
  "engine/core/allies.js": "ece817e264a463f9",
@@ -86,7 +86,7 @@ const FILES = {
  "engine/create/prep.js": "049e576d1d752044",
  "engine/create/scores.js": "a0ecae7446438426",
  "engine/create/steps.js": "2fe323412d6ccf63",
- "engine/format/check.js": "0d74681c6b879f5e",
+ "engine/format/check.js": "39912e1e08d67217",
  "engine/format/dict.js": "f45e35cfa5d540c6",
  "engine/format/formula.js": "49c9b798bdd8850a",
  "engine/format/gifts.js": "24e8fd0884fe332b",
@@ -97,11 +97,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "bae13f6608069688",
+ "engine/shell/loadmap.js": "6e137d06ec54011a",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "29e2f8b0a2afbfd5",
+ "engine/shell/version.js": "6334f9290666935d",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -312,7 +312,7 @@ const FILES = {
  "rules/2014/races/phb.js": "35462afdc630d100",
  "rules/2014/races/vgm.js": "f426d37c7199797d",
  "rules/2014/spells/cantrips.js": "2d72cdb2c974502c",
- "rules/2014/spells/index.js": "54dc0733649fd759",
+ "rules/2014/spells/index.js": "a303f8a5a883e9f3",
  "rules/2014/spells/level1.js": "520f87f15f931278",
  "rules/2014/spells/level2.js": "ba1c2607ffd865b5",
  "rules/2014/spells/level3.js": "05f82d5ee378aa52",
@@ -323,6 +323,7 @@ const FILES = {
  "rules/2014/spells/level8.js": "d3dda4a873700d38",
  "rules/2014/spells/level9.js": "d984d48d3b0ed0fb",
  "rules/2014/spells/on-me.js": "0d21326f36a7879c",
+ "rules/2014/spells/twin.js": "472e874de54046fe",
  "samples/art20.js": "bb5682cd531d53c9",
  "samples/sorc5.js": "e5bf0a747d9ed98a",
  "samples/tembel.js": "b4e8093b2960f902",

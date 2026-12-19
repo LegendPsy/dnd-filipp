@@ -1010,7 +1010,7 @@ export function cast(c, cmd) {
   const meta = cmd.meta || [];
   if (surge && meta.length) c.no('meta-surge', 'Заклинание волны дикой магии метамагией не меняется');
   const has = spellHas(rec);
-  if (oneTarget(c, rec, slot) || (!rec.area && rec.tgt === undefined && rec.range !== 'self')) has.add('one-target');
+  if (twinOk(c, rec, slot, owner)) has.add('one-target');
   const fits = (/** @type {string|undefined} */ cond) => !cond || castFits(c, cond, rec, has, time, slot, entry);
   /** @type {any[]} */
   const metaActs = [];
@@ -1360,15 +1360,29 @@ function empower(c, ids, n) {
 }
 
 /**
- * Заклинание этим кругом ячейки бьёт ровно одну цель (для «Удвоенного заклинания»): число целей может зависеть
- * от круга («Удержание личности»: на 3 круге уже две цели — удвоить нельзя).
- * @param {Ctx} c @param {any} rec @param {number} slot
+ * Годится ли заклинание для «Удвоенного заклинания» этим кругом ячейки: дальность не «на себя» и на этом круге
+ * заклинание не может нацелиться больше чем на одно существо (Sage Advice). Лучи и дротики (rep) — больше одного
+ * нельзя: Палящий луч, Волшебная стрела, Мистический заряд с 5 уровня. Целей больше с кругом («Удержание личности»:
+ * на 3 круге уже две) — только базовый круг. Чего по полям не видно (цель — предмет, призыв; цели словами), решает
+ * поле twin из rules/…/spells/twin.js.
+ * @param {Ctx} c @param {any} rec @param {number} slot @param {any} owner
  */
-function oneTarget(c, rec, slot) {
-  const n = rec.tgt?.n;
-  if (n === undefined) return false;
-  if (typeof n === 'number') return n === 1;
-  return safeNum(c, n.replace(/\bslot\b/g, String(slot))) === 1;
+export function twinOk(c, rec, slot, owner) {
+  if (rec.twin !== undefined) return rec.twin && twinCount(c, rec.rep ?? 1, slot, owner) === 1 && twinCount(c, rec.tgt?.n ?? 1, slot, owner) === 1;
+  if (rec.range === 'self' || rec.area) return false;
+  if (rec.rep !== undefined && twinCount(c, rec.rep, slot, owner) !== 1) return false;
+  return rec.tgt?.n === undefined || twinCount(c, rec.tgt.n, slot, owner) === 1;
+}
+
+/** Число целей или лучей на этом круге (tgt.n, rep); не посчиталось — NaN. @param {Ctx} c @param {number|string} f @param {number} slot @param {any} owner */
+function twinCount(c, f, slot, owner) {
+  if (typeof f === 'number') return f;
+  try {
+    const n = c.num(f, owner, { slot });
+    return typeof n === 'number' ? n : NaN;
+  } catch {
+    return NaN;
+  }
 }
 
 /** Число из формулы метамагии; не вышло — строка как есть. @param {Ctx} c @param {string} f */
