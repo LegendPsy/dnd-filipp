@@ -24,7 +24,7 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
-import { descLink, actRef, nameNode, onName, srcLinks } from '../desc.js';
+import { descLink, actRef, nameNode, onName, srcLinks, srcRef, hasDesc } from '../desc.js';
 import { acSheet } from './ac.js';
 import { pinsRow } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
@@ -3205,17 +3205,38 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   } else {
     const pick = el('div', 'slot-pick');
     pick.append(el('p', 'slot-pick-t', mode.prep ? 'У вашего героя: чем подготовить' : 'У вашего героя: чем наложить'));
-    /** @param {Element} mark @param {string} t @param {string} sub @param {any} cmd @param {boolean} [off] */
-    const way = (mark, t, sub, cmd, off) => pick.append(useTile(mark, t, sub, () => send(cmd), off));
+    /** @param {Element} mark @param {string|(string|Node)[]} t @param {string} sub @param {any} cmd @param {boolean} [off] */
+    const way = (mark, t, sub, cmd, off) => pick.append(useTile(mark, t, sub, (e) => { if (!onName(e)) send(cmd); }, off));
+    /** Заголовок плитки «Способ · Источник»: источник — нажимаемое слово со справкой. @param {string} lead @param {string} [n] @param {any} [src] */
+    const titleOf = (lead, n, src) => {
+      if (!n) return lead;
+      const ref = src ? srcRef(ctx, src) : undefined;
+      /** @type {Node} */
+      let name;
+      if (ref && hasDesc(ctx, ref)) {
+        const s = el('span', 'desc-link', n);
+        s.setAttribute('role', 'button'); s.tabIndex = 0; s.dataset.desc = ref;
+        name = s;
+      } else name = nameNode(n, '', true);
+      return [lead + ' · ', name];
+    };
     const waysOf = (/** @type {string} */ v) => ways.filter((w) => w.via === v);
     const from = (/** @type {any} */ w) => (w.from ? ' · ' + w.from : '');
     // сначала то, что ничего не стоит: без ячейки, бесплатный раз
-    for (const w of waysOf('free')) way(el('i', 'way-inf', '∞'), `Без ячейки${from(w)}`, 'сколько угодно раз, своим кругом', w.cmd, false);
+    // Алексей 2026-12-19: «Бесплатно» путает — тратится другой запас; пишем точно, что не тратится ячейка заклинаний.
+    // Название источника внутри плитки нажимается и открывает его описание («что это за Мастерство заклинателя»).
+    for (const w of waysOf('free')) {
+      const lvl = w.lvl ?? rec.lvl;
+      way(el('i', 'way-inf', '∞'), titleOf('Без ячейки', w.from), `Сколько угодно раз, только ${roman(lvl)} кругом: усилить нельзя.`, w.cmd, false);
+    }
     for (const w of waysOf('res')) {
       const r = sh.res?.[/** @type {string} */ (w.res)];
       if (!r) continue;
       const n = r.src?.n || w.from || '';
-      way(resPipsEl(/** @type {string} */ (w.res), r), `Бесплатно${n ? ' · ' + n : ''}`, r.left ? `Свой запас, не ячейка: осталось ${r.left} из ${r.max}. ${backWords(r)}` : `Потрачено. ${backWords(r)}`, w.cmd);
+      const times = `раз${/** @type {string[]} */ ([]).concat(r.on || []).includes('short') ? '' : ' в день'}${FROM_KIND[r.src?.kind] ? ' ' + FROM_KIND[r.src?.kind] : ''}`;
+      way(resPipsEl(/** @type {string} */ (w.res), r), titleOf('Своим запасом', n, r.src),
+        r.left ? `Ячейка заклинаний не тратится, тратится ${times}: осталось ${r.left} из ${r.max}. ${backWords(r)}`.trim()
+          : `Ячейка заклинаний не тратится, но ${times} уже потрачен. ${backWords(r)}`.trim(), w.cmd);
     }
     // ячейка договора (колдун): круг всегда круг договора, возвращается коротким отдыхом
     for (const w of waysOf('pact')) {
@@ -3463,16 +3484,20 @@ function moreAllSheet(ctx, list) {
   });
 }
 
+/** Откуда бесплатный раз, словами для подписи плитки. @type {Record<string, string>} */
+const FROM_KIND = { feat: 'от черты', race: 'от расы', item: 'от вещи', background: 'от предыстории', class: 'от умения класса', subclass: 'от умения класса' };
+
 /**
  * Плитка-кнопка «чем платим»: слева значок того, что тратится, справа что это и когда вернётся (Алексей 2026-12-15).
  * Одна для заклинаний (бесплатный раз, без ячейки) и умений с запасом.
- * @param {Element} mark @param {string} t @param {string} sub @param {() => void} onTap @param {boolean} [off]
+ * @param {Element} mark @param {string|(string|Node)[]} t заголовок; часть может быть нажимаемым названием @param {string} sub @param {(e?: Event) => void} onTap @param {boolean} [off]
  */
 export function useTile(mark, t, sub, onTap, off) {
   const b = btn('way-tile', onTap);
   if (off) b.disabled = true;
   const m = el('span', 'way-mark'); m.append(mark);
-  const tx = el('span', 'way-tx'); tx.append(el('b', '', t), el('small', '', sub));
+  const head = el('b', ''); head.append(...[].concat(/** @type {any} */ (t)));
+  const tx = el('span', 'way-tx'); tx.append(head, el('small', '', sub));
   b.append(m, tx);
   return b;
 }
