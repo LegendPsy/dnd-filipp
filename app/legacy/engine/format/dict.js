@@ -638,7 +638,7 @@ export const COMMANDS = {
     undo: { n: 'отменить последнее действие', f: {} },
 };
 export const EVENTS = {
-    roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?' } },
+    roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?' } },
     'hp.hit': { n: 'получен урон', f: { n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?' } },
     'hp.heal': { n: 'хиты восстановлены', f: { n: 'int' } },
     'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
