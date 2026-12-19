@@ -60,9 +60,11 @@ test('правая шторка: у расходника число штук р�
   const card = page.locator('.mg-item', { hasText: 'Арбалетные болты' }).first();
   await showMagic(card);
   assert.equal((await card.locator('.mg-item-h b').innerText()).replace(/\s+/g, ' ').trim(), 'Арбалетные болты · 20');
-  for (const t of await card.locator('.mg-chip').allInnerTexts()) assert.doesNotMatch(t, /\d/, 'на кнопке нет числа');
+  // плитка вещи (Алексей 2026-12-19: «в 2 столбика плиткой»): имя и число на одной плитке, без кнопки-дубля названия
+  assert.equal(await card.locator('.mg-chip').count(), 0, 'нет кнопки, повторяющей название');
+  assert.equal(await card.locator('.mg-item-a').count(), 0, 'подпись кнопки не повторяет имя');
   // потратили один — число меньше
-  await card.locator('.mg-chip').first().click();
+  await card.click();
   const use = page.locator('.drawer-body .go', { hasText: 'Использовать' }).first();
   if (await use.count()) await use.click();
   await page.click('.drawer-close').catch(() => {});

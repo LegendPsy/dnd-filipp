@@ -18,7 +18,7 @@
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
-import { openPinned, actLabel, costSign, spellLack, isAuto, autoMark } from './tabs/fight.js';
+import { openPinned, actLabel, costSign, spellLack, isAuto, autoMark, COST_WORDS } from './tabs/fight.js';
 import { resKind, resClass, resLook, costPips } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
@@ -62,6 +62,25 @@ export function gearIcon() {
   return svg;
 }
 
+
+/** Знак раскладки на монете: «По видам» — четыре отдельные плитки, «Плотно» — строки вплотную. @param {string} id */
+function layoutIcon(id) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'mg-lay-ic');
+  const rects = id === 'dense'
+    ? [[4, 4.5, 16, 3.2], [4, 9.2, 16, 3.2], [4, 13.9, 16, 3.2], [4, 18.6, 10, 2.4]]
+    : [[4, 4, 7, 7], [13, 4, 7, 7], [4, 13, 7, 7], [13, 13, 7, 7]];
+  for (const [x, y, w, h] of rects) {
+    const r = document.createElementNS(ns, 'rect');
+    r.setAttribute('x', String(x)); r.setAttribute('y', String(y)); r.setAttribute('width', String(w)); r.setAttribute('height', String(h));
+    r.setAttribute('rx', '1.4'); r.setAttribute('fill', 'currentColor');
+    svg.append(r);
+  }
+  return svg;
+}
 
 /** Камешки запаса: до 10 — камешками, больше — числом. @param {number} left @param {number} max @param {string} [kind] */
 function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
@@ -117,12 +136,9 @@ export function magicOf(ctx) {
     const kin = [...pools.values()].find((p) => p.src && p.src === a.src?.id);
     if (pay) pools.get(pay.res)?.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
     else if (kin) kin.acts.push({ a, price: null });
-    else {
-      // умение того же класса со своим счётчиком — в тот же блок, со своими камешками (Алексей 2026-12-13: Поток хаоса рядом с умениями чародея)
-      const mate = a.src?.cls && [...pools.values()].find((p) => p.cls === a.src.cls);
-      if (mate) mate.acts.push({ a, price: null, own: true });
-      else solo.push(a);
-    }
+    // остальные умения — отдельно, под именем своего класса (Алексей 2026-12-19): в карточке запаса только то,
+    // что этот запас тратит, иначе «Заряды сияющего оружия» собирали все умения изобретателя
+    else solo.push(a);
   }
   // заклинания: одно заклинание — одна плитка (у расы и класса может совпасть)
   /** @type {Map<string, {rec: any, sp: any, srcs: any[]}>} */
@@ -146,8 +162,6 @@ export function magicOf(ctx) {
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
   const feats = (s.feats || []).filter((/** @type {any} */ f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
-  // свои счётчики — в конце блока, после умений, которые тратят запас
-  for (const p of pools.values()) p.acts.sort((x, y) => Number(!!x.own) - Number(!!y.own));
   const out = {
     pools: [...pools.values()], solo, items: [...items.values()], book, feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
@@ -188,11 +202,24 @@ function byKind(ctx, m) {
   }
   const actGroups = [];
   for (const p of m.pools) actGroups.push({ grid: 'mg-one', tiles: [poolCard(ctx, p)] });
-  if (m.solo.length) actGroups.push({ grid: 'mg-two mg-acts2', tiles: m.solo.map((a) => actRow(ctx, a)) });
+  // умения без общего запаса: по классам, у каждого класса шапка с его именем; умения расы и черт — без шапки, в конце
+  const byCls = new Map();
+  for (const a of m.solo) {
+    const k = a.src?.cls || '';
+    if (!byCls.has(k)) byCls.set(k, []);
+    byCls.get(k).push(a);
+  }
+  const clsKeys = [...byCls.keys()].sort((x, y) => Number(!x) - Number(!y));
+  const named = clsKeys.filter(Boolean).length;
+  for (const k of clsKeys) {
+    const n = k ? ctx.rules.classes.get(k)?.n || '' : '';
+    const head = n && (named > 1 || m.pools.length) ? () => { const h = el('div', 'mg-ch'); h.append(el('span', '', n)); return h; } : undefined;
+    actGroups.push({ head, grid: 'mg-two mg-acts2', tiles: byCls.get(k).map((/** @type {any} */ a) => actRow(ctx, a)) });
+  }
   if (actGroups.length) out.push({ key: 'acts', title: 'Умения', tab: 'Умения', kind: 'acts', groups: actGroups });
   if (m.spells.length) out.push({ key: 'spells', title: 'Заклинания', tab: 'Заклинания', kind: 'spells', groups: circleGroups(ctx, m, m.spells) });
   if (m.book.length) out.push(bookSection(ctx, m));
-  if (m.items.length) out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-one', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
+  if (m.items.length) out.push({ key: 'items', title: 'Предметы', tab: 'Предметы', kind: 'items', groups: [{ grid: 'mg-two mg-items', tiles: m.items.map((x) => itemCard(ctx, x)) }] });
   if (m.feats.length) out.push(featSection(ctx, m));
   return out;
 }
@@ -247,7 +274,7 @@ function poolCard(ctx, p) {
   card.append(h);
   if (p.acts.length) {
     const list = el('div', 'mg-pool-acts');
-    for (const { a, price, own, per } of /** @type {any[]} */ (p.acts)) {
+    for (const { a, price, per } of /** @type {any[]} */ (p.acts)) {
       const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }));
       b.dataset.act = a.id;
       const auto = isAuto(ctx, a);
@@ -259,8 +286,6 @@ function poolCard(ctx, p) {
       // цена знаками самого запаса, а не цифрой (Алексей 2026-12-14)
       const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined, p.id, ctx.sheet.res?.[p.id]?.src) : null;
       if (cp) b.append(cp);
-      const r = own ? ctx.sheet.res?.[a.res || a.id] : null;
-      if (r) { b.classList.add('is-own'); b.append(pips(r.left, r.max, 'pip-stone ' + resLook(a.res || a.id, r.src))); }
       list.append(b);
     }
     card.append(list);
@@ -393,9 +418,36 @@ export function nameCount(n, q) {
   return b;
 }
 
-/** Карточка вещи: имя (у расходника — сколько штук), заряды, способности. @param {any} ctx @param {{uid: string, n: string, acts: any[], ch?: any, q?: number}} x */
+/** Подпись кнопки вещи: заклинание из вещи — его имя. @param {any} ctx @param {any} a */
+const itemActName = (ctx, a) => (a.spell ? (ctx.rules.spells.get(a.spell)?.n || actLabel(a)) : actLabel(a));
+
+/**
+ * Вещь плиткой (Алексей 2026-12-19: «всё в 2 столбика аккуратной плиткой»): у вещи с одной кнопкой одна плитка —
+ * имя и число штук, нажатие сразу открывает действие; подпись кнопки второй строкой, только если она не повторяет имя
+ * («Сапоги скорости» → «Щёлкнуть каблуками»). Вещь с несколькими кнопками — карточкой во всю ширину, кнопки по две.
+ * @param {any} ctx @param {{uid: string, n: string, acts: any[], ch?: any, q?: number}} x
+ */
 function itemCard(ctx, x) {
-  const card = el('section', 'mg-item');
+  if (x.acts.length === 1) {
+    const a = x.acts[0];
+    const t = btn('mg-item mg-item-one', () => openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid));
+    t.dataset.act = a.id;
+    const c = costSign(a.cost);
+    if (c) t.append(c);
+    const body = el('span', 'mg-item-t');
+    const h = el('span', 'mg-item-h');
+    // «(1 круг)» не рвётся по строкам
+    h.append(nameCount(x.n.replace(/(\d) (круг)/g, '$1\u00a0$2'), x.q));
+    body.append(h);
+    const an = itemActName(ctx, a);
+    const same = an.toLowerCase().replace(/ё/g, 'е') === x.n.toLowerCase().replace(/ё/g, 'е');
+    if (!same) body.append(el('small', 'mg-item-a', an));
+    // заряды строкой под именем: справа они теснили имя в узкой плитке
+    if (x.ch) body.append(pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')));
+    t.append(body);
+    return t;
+  }
+  const card = el('section', 'mg-item mg-item-many');
   const h = btn('mg-item-h', () => itemSheet(ctx, x.uid));
   h.append(nameCount(x.n, x.q));
   if (x.ch) h.append(pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')));
@@ -406,7 +458,7 @@ function itemCard(ctx, x) {
     b.dataset.act = a.id;
     const c = costSign(a.cost);
     if (c) b.append(c);
-    b.append(el('span', '', a.spell ? (ctx.rules.spells.get(a.spell)?.n || actLabel(a)) : actLabel(a)));
+    b.append(el('span', '', itemActName(ctx, a)));
     list.append(b);
   }
   card.append(list);
@@ -452,31 +504,70 @@ export function mountMagic(app, ctx, opt = {}) {
   const track = el('div', 'mg-track');
   view.append(track);
   const layoutOf = () => { const v = kv.getItem(LAYOUT_KEY); return LAYOUTS.some((x) => x.id === v) ? /** @type {string} */ (v) : 'kind'; };
-  // шестерёнка слева вверху: как разложить листы
-  const gear = btn('mg-gear', () => ctx.drawer.show({
-    title: 'Как разложить листы', sub: 'можно поменять в любой момент',
-    body: (box) => {
-      const list = el('div', 'mg-lays');
-      for (const l of LAYOUTS) {
-        const b = btn('mg-lay' + (l.id === layoutOf() ? ' is-on' : ''), () => {
-          kv.setItem(LAYOUT_KEY, l.id);
-          ctx.drawer.hide();
-          build();
-          start();
-        });
-        b.dataset.layout = l.id;
-        b.append(el('b', '', l.n), el('span', '', l.s));
-        list.append(b);
-      }
-      box.append(list);
-    },
-  }));
-  gear.setAttribute('aria-label', 'Как разложить листы');
-  gear.append(gearIcon());
+  /*
+   * Монета раскладки вместо шестерёнки (Алексей 2026-12-19: «два режима — монетка, которая переворачивается при нажатии»).
+   * Физика (physical-truth-effects): палец поддевает край — монета подлетает, переворачивается вокруг вертикальной оси
+   * и ложится на место другой стороной с маленькой осадкой; на сторонах знак раскладки. Один толчок на нажатие,
+   * ничего не светится и не вылетает. Листы раскладываются заново в тот же миг.
+   */
+  const layCoin = btn('mg-coin mg-laycoin', () => {
+    const next = layoutOf() === 'kind' ? 'dense' : 'kind';
+    kv.setItem(LAYOUT_KEY, next);
+    setLay(true);
+    build();
+    start();
+  });
+  const layIn = el('span', 'mg-coin-in');
+  const layF = el('span', 'mg-face is-front');
+  const layB = el('span', 'mg-face is-back');
+  layF.append(layoutIcon('kind'));
+  layB.append(layoutIcon('dense'));
+  layIn.append(layF, layB);
+  layCoin.append(layIn);
+  /** @param {boolean} [flip] */
+  const setLay = (flip) => {
+    const l = LAYOUTS.find((x) => x.id === layoutOf()) || LAYOUTS[0];
+    const back = l.id === 'dense';
+    layCoin.dataset.layout = l.id;
+    layCoin.setAttribute('aria-label', `Раскладка: ${l.n}. Нажмите — ${back ? 'По видам' : 'Плотно'}`);
+    layCoin.title = l.n;
+    layCoin.classList.toggle('is-back', back);
+    layIn.classList.remove('flip-to-back', 'flip-to-front');
+    if (flip) { void layIn.offsetWidth; layIn.classList.add(back ? 'flip-to-back' : 'flip-to-front'); }
+  };
+  setLay();
+  if (opt.variant) layCoin.hidden = true;
+  /*
+   * Монеты-фильтры по цене хода (Алексей 2026-12-19): на любом листе сверху три монеты — действие, бонусное, реакция.
+   * Нажал — монета вдавливается и обводится своим цветом, на листе остаётся ярким то, что тратит эту часть хода,
+   * остальное отходит в тень; ещё раз — как было. Без таймеров и мигания.
+   */
+  const filt = el('div', 'mg-filters');
+  filt.setAttribute('role', 'group');
+  filt.setAttribute('aria-label', 'Подсветить по цене хода');
+  /** @type {string} */
+  let hl = '';
+  const setHl = (/** @type {string} */ k) => {
+    hl = hl === k ? '' : k;
+    if (hl) panel.dataset.hl = hl; else delete panel.dataset.hl;
+    for (const c of filt.children) c.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (c).dataset.c === hl));
+  };
+  for (const k of /** @type {const} */ (['action', 'bonus', 'reaction'])) {
+    const c = btn('mg-coin mg-fcoin', () => setHl(k));
+    c.dataset.c = k;
+    c.setAttribute('aria-pressed', 'false');
+    c.setAttribute('aria-label', `Подсветить: ${COST_WORDS[k]}`);
+    c.title = COST_WORDS[k];
+    const f = el('span', 'mg-face is-front');
+    const sign = costSign(k);
+    if (sign) f.append(sign);
+    c.append(f);
+    filt.append(c);
+  }
   const tabs = el('nav', 'mg-tabs');
   tabs.dataset.rowFree = 'открытая закладка-лента длиннее остальных (выбор Алексея 2026-12-14)';
   tabs.setAttribute('aria-label', 'Разделы');
-  panel.append(el('i', 'mg-spine'), view, tabs, gear);
+  panel.append(el('i', 'mg-spine'), view, tabs, layCoin, filt);
   layer.append(dim, panel);
   app.append(layer);
   const hid = () => ctx.hero.id || 'hero';
@@ -498,6 +589,7 @@ export function mountMagic(app, ctx, opt = {}) {
     if (!open) return;
     open = false;
     layer.classList.remove('is-open');
+    if (hl) setHl(hl);
     setTimeout(() => { if (!open && !peeked) layer.hidden = true; }, 260);
   };
   /** Палец ведёт закрытую шторку (swipe.js): листы собраны, слой виден, шторка ещё за краем. */

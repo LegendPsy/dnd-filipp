@@ -81,14 +81,24 @@ for (const phone of PHONES) {
     const errors = watchErrors(page);
     await ready(page);
     assert.deepEqual(await overflow(page), []);
-    // вариант А: две руки и Класс доспеха сверху, оружие наготове списком, надетое плашками
+    // вариант А «Образ в центре»: две руки и защита слева, образ и Класс доспеха в центре, одежда, украшения, сумки справа
     assert.equal(await page.locator('.gq-hand').count(), 2);
+    assert.deepEqual(await page.$$eval('.gq-kind', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.kind)), ['protect', 'clothes', 'jewel', 'bags']);
+    assert.ok(await page.locator('.gq-fig svg').isVisible(), 'образ героя виден');
     assert.equal(await page.locator('.gq-ready .gq-row').count(), 2);
     assert.ok(await page.locator('.gq-chip-add').isVisible(), '«+ надеть» видно');
-    // надетое на стенде видно: одежда «на себе», мешочек на поясе
-    assert.match(await page.textContent('[data-place="worn"]') || '', /Одежда, отличная/);
-    assert.match(await page.textContent('[data-place="belt"]') || '', /Мешочек с компонентами/);
+    // надетое на стенде видно: отличная одежда — «Одежда», мешочек с компонентами на поясе — «Сумки»
+    assert.match(await page.textContent('[data-kind="clothes"]') || '', /Одежда1Одежда, отличная/);
+    assert.match(await page.textContent('[data-kind="bags"]') || '', /Мешочек с компонентами/);
+    assert.match(await page.textContent('[data-kind="protect"]') || '', /Без доспеха/);
     await page.screenshot({ path: join(OUT_DIR, `gear-${phone.file}.png`) });
+    // пустых мест на экране нет: в шторке вида разновидности, у пустой — «надеть»
+    await page.click('[data-kind="clothes"]');
+    await page.waitForSelector('.drawer-layer.is-open');
+    assert.equal(await page.locator('.gq-place').count(), 7);
+    assert.match(await page.textContent('.gq-place[data-place="worn:clothes"]') || '', /Одежда, отличная/);
+    assert.match(await page.textContent('.gq-place[data-place="wrists"]') || '', /Наручи.*ничего/);
+    await page.screenshot({ path: join(OUT_DIR, `gear-kind-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
   });
@@ -126,11 +136,11 @@ test('экипировка: руки, щит, доспех через ядро',
   // лёгкий арбалет двуручный: одна широкая карточка «Обе руки» со строкой атаки
   await take(page, 'main', 't1');
   assert.equal(await page.locator('.gr-card[data-place="off"]').count(), 0);
-  assert.match(await page.textContent('[data-place="main"]') || '', /Обе руки.*Арбалет, лёгкий.*атака \+\d/);
+  assert.match(await page.textContent('[data-place="main"]') || '', /Обе руки.*Арбалет, лёгкий.*1к8/);
 
   // кинжал в основную руку: арбалет уходит в сумку, вторая рука снова есть
   await take(page, 'main', 't3');
-  assert.match(await page.textContent('[data-place="main"]') || '', /Кинжал.*атака/);
+  assert.match(await page.textContent('[data-place="main"]') || '', /Кинжал.*1к4/);
   assert.match(await page.textContent('[data-place="off"]') || '', /Свободна/);
 
   // щит во вторую руку: Класс доспеха +2
@@ -148,20 +158,24 @@ test('экипировка: руки, щит, доспех через ядро',
 
   // кожаный доспех: чародей им не владеет — карточка предупреждает, шторка говорит, что сделать
   await put(page, 'кожаный', 'leather-armor');
-  await page.click('[data-place="armor"]');
+  await page.click('[data-kind="protect"]');
+  await page.click('.gq-place[data-place="armor"]');
   await page.waitForSelector('.drawer-layer.is-open');
   await page.click('.gr-pick-r');
   await page.waitForSelector('.gr-held');
   assert.match(await page.textContent('.gr-bad') || '', /не владеете этим доспехом.*Снимите/);
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
-  assert.ok(await page.$('[data-place="armor"].is-warn'));
+  assert.ok(await page.$('[data-kind="protect"].is-warn'));
+  assert.match(await page.textContent('[data-kind="protect"]') || '', /Кожаный/);
   assert.deepEqual(await overflow(page), []);
 
   // снять доспех: снова без предупреждения
-  await page.click('[data-place="armor"]');
+  await page.click('[data-kind="protect"]');
+  await page.click('.gq-place[data-place="armor"]');
   await page.click('.gr-held .gr-off');
-  await page.waitForFunction(() => !document.querySelector('[data-place="armor"].is-warn'));
+  // щит у чародея тоже без владения — плитка «Защита» остаётся рыжей из-за него, а доспех уходит
+  await page.waitForFunction(() => !/Кожаный/.test(document.querySelector('[data-kind="protect"]')?.textContent || ''));
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -180,7 +194,7 @@ for (const phone of PHONES.filter((p) => /SE|Galaxy/.test(p.name))) {
     assert.deepEqual(await overflow(page), []);
     const n = await page.locator('.gq-ready .gq-row').count();
     assert.ok(n >= 4, 'наготове несколько видов оружия');
-    for (const sel of ['.gq-add', '.gq-chip-add', '.gq-worn .gr-att', '[data-place="main"]', '.gr-ac']) assert.ok(await page.locator(sel).first().isVisible(), sel);
+    for (const sel of ['.gq-add', '.gq-chip-add', '.gq-under .gr-att', '[data-place="main"]', '.gr-ac']) assert.ok(await page.locator(sel).first().isVisible(), sel);
     // список листается вверх-вниз, вбок не уезжает
     const sc = await page.$eval('.gq-list', (e) => ({ x: getComputedStyle(e).overflowX, y: getComputedStyle(e).overflowY }));
     assert.deepEqual(sc, { x: 'hidden', y: 'auto' });
@@ -197,10 +211,39 @@ for (const phone of PHONES.filter((p) => /SE|Galaxy/.test(p.name))) {
     // «+ надеть»: все места, нажатие ведёт в шторку места
     await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
     await page.click('.gq-chip-add');
-    assert.equal(await page.locator('.gq-place').count(), 10);
+    assert.equal(await page.locator('.gq-place').count(), 14);
     await page.click('.gq-place[data-place="ring2"]');
     await page.waitForSelector('.gr-pick');
     await page.screenshot({ path: join(OUT_DIR, `gear-hoard-${phone.file}.png`) });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+// Образ по телу расы (2026-12-19): кентавр, тортл, фея (малая, с крыльями), гном (малый рост); подсказки в шторке вида.
+for (const [h, body, kind, note] of /** @type {Array<[string, string, string, RegExp]>} */ ([
+  ['centaur', 'horse', 'clothes', /копыта.*Волшебная обувь сама подстраивается/],
+  ['tortle', 'human shell', 'protect', /Панцирь: Класс доспеха 17/],
+  ['fairy', 'human small wings', 'protect', /Крылья: в среднем или тяжёлом доспехе летать нельзя/],
+  ['gnome', 'human small', 'clothes', /Одна вещь каждого вида/],
+])) {
+  test(`экипировка: образ — ${h}`, async () => {
+    const ctx = await browser.newContext(PHONES[0].options);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(server.appUrl + `stand/sheet/?hero=${h}&tab=gear`);
+    assert.equal(await waitReady(page), '1');
+    await page.waitForSelector('.gq-fig');
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.$eval('.gq-fig', (e) => /** @type {HTMLElement} */ (e).dataset.body), body);
+    assert.deepEqual(await overflow(page), []);
+    // надетое светится точками: плащ, обувь, кольцо, руки
+    assert.ok(await page.locator('.gq-dot').count() >= 5);
+    await page.screenshot({ path: join(OUT_DIR, `gear-body-${h}.png`) });
+    await page.click(`[data-kind="${kind}"]`);
+    await page.waitForSelector('.drawer-layer.is-open');
+    assert.match(await page.textContent('.drawer-body') || '', note);
+    if (h === 'tortle') assert.match(await page.textContent('.gq-place[data-place="armor"]') || '', /Панцирь/);
     assert.deepEqual(errors, []);
     await ctx.close();
   });
