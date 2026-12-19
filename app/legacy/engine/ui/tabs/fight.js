@@ -4553,6 +4553,7 @@ export function fitFields(side, f, ui) {
         return true;
     };
     const fit = () => {
+        var _a;
         if (!side.isConnected) {
             removeEventListener('resize', fit);
             return;
@@ -4566,12 +4567,15 @@ export function fitFields(side, f, ui) {
             fill(f.cls, need(f.cls));
             f.cls.field.classList.remove('is-tight');
         }
+        side.classList.remove('is-tight');
         while (over() && f.cls && (f.cls.rows || 1) > 1)
             fill(f.cls, (f.cls.rows || 1) - 1);
         while (over() && (f.action.rows || 1) > 2)
             fill(f.action, (f.action.rows || 1) - 1);
-        if (over() && f.cls && !f.cls.field.classList.contains('is-tight'))
-            f.cls.field.classList.add('is-tight');
+        if (over() && !side.classList.contains('is-tight')) {
+            side.classList.add('is-tight');
+            (_a = f.cls) === null || _a === void 0 ? void 0 : _a.field.classList.add('is-tight');
+        }
         while (over() && (f.action.rows || 1) > 1)
             fill(f.action, (f.action.rows || 1) - 1);
         const order = f.shared ? [f.action] : [f.action, f.bonus, f.reaction];

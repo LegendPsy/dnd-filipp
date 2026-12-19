@@ -1051,3 +1051,11 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* название не влезло рядом с запасом (wholeWords, is-wrap): камешки строкой под названием, название на всю ширину */
 .sheet .ft-cls .ft-card.ft-cl.is-wrap .ft-card-n { flex-wrap: wrap; }
 .sheet .ft-cls .ft-card.ft-cl.is-wrap .ft-card-nm { flex: 0 0 100%; }
+/* тесный экран (fitFields, .ft-fields.is-tight): промежутки между блоками «Боя» меньше — полю действия хватает двух рядов
+   даже с полосой ячеек и на сборке с широким шрифтом */
+.ft-new .ft-fields.is-tight, .ft-new .ft-fields.is-tight .ft-pair { gap: 8px; }
+.sheet .ft-fields.is-tight button.tk-slots.ft-slotbar { margin-bottom: 0; }
+.sheet .ft-fields.is-tight button.tk-slots.ft-slotbar { height: 32px; min-height: 32px; padding-top: 2px; padding-bottom: 2px; position: relative; overflow: visible; }
+.ft-fields.is-tight .ft-slotbar .tk-slot .pips { grid-template-columns: repeat(4, 6px); gap: 2px; min-height: 6px; }
+.ft-fields.is-tight .ft-slotbar .tk-slot .pip { width: 6px; height: 6px; }
+.sheet .ft-fields.is-tight button.ft-slotbar::after { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }

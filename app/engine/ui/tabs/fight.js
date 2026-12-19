@@ -4583,10 +4583,12 @@ export function fitFields(side, f, ui) {
       // название «Класс и раса» видно всегда (Алексей 2026-12-14); запасы не влезли в строку — уходят строкой ниже
       f.cls.field.classList.remove('is-tight');
     }
+    side.classList.remove('is-tight');
     // не влезло: блок класса по ряду до одного, потом действие до двух рядов, потом до одного
     while (over() && f.cls && (f.cls.rows || 1) > 1) fill(f.cls, (f.cls.rows || 1) - 1);
     while (over() && (f.action.rows || 1) > 2) fill(f.action, (f.action.rows || 1) - 1);
-    if (over() && f.cls && !f.cls.field.classList.contains('is-tight')) f.cls.field.classList.add('is-tight');
+    // тесно: шапка блока класса уходит, полоса ячеек становится ниже (камешки одной строкой) — поле действия держит два ряда
+    if (over() && !side.classList.contains('is-tight')) { side.classList.add('is-tight'); f.cls?.field.classList.add('is-tight'); }
     while (over() && (f.action.rows || 1) > 1) fill(f.action, (f.action.rows || 1) - 1);
     // место осталось: ряд действию, потом бонусному и реакции (если не делят строку), по кругу
     const order = f.shared ? [f.action] : [f.action, f.bonus, f.reaction];
