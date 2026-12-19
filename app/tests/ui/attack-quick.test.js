@@ -1,6 +1,7 @@
 // Бросок короче (проверка 2026-12-18, шаг 3): атака оружием без «Закрыть» и без лишнего «Бросить урон».
 // Карточка → «Бросить атаку» → бросок в лотке → лоток стоит и спрашивает «Попал / Мимо» (вариант В, выбор Алексея) →
-// «Попал» → рука вносит кубики урона в тот же лоток → бросок → лоток уходит сам, урон переезжает в шторку.
+// «Попал» → рука вносит кубики урона в тот же лоток (добавки к урону — кара, Скрытая атака — выбираются там же) →
+// бросок → «Закрыть», урон переезжает в шторку.
 // Под числом в лотке — что оно значит.
 // Спасбросок от смерти: под числом «Успех, 1 из 3», без вопроса «Против: очарование?».
 import { test, before, after } from 'node:test';
@@ -100,6 +101,40 @@ for (const ph of [PHONES[0], PHONES[2]]) {
     await ctx.close();
   });
 }
+
+test('Скрытая атака добавляется к урону в том же лотке: лоток не закрывается после «Попал»', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  await midDice(ctx);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?hero=swash&tab=fight');
+  await waitReady(page);
+  await page.locator('.ft-fields .ft-card[data-atk]').first().click();
+  await page.locator('.drawer .go', { hasText: 'Бросить атаку' }).click();
+  await throwDice(page);
+  await page.locator('.tray-foot-ask .tray-foot-b', { hasText: 'Попал' }).click();
+  // урон готовится в лотке: что кидается и что можно добавить, с ценой
+  await page.locator('.tray-zone .tb-dmg-what').waitFor();
+  assert.ok(await page.locator('.tray-layer.is-open').count(), 'лоток не закрывался');
+  assert.match(await page.locator('.tray-zone .tb-dmg-what').innerText(), /1к8 \+ \d колющий/);
+  const sneak = page.locator('.tray-zone .tb-item', { hasText: 'Скрытая атака' });
+  assert.match(await sneak.innerText(), /тратит/);
+  await sneak.click();
+  await page.locator('.tray-zone .tb-apply').click();
+  await page.locator('.tray-zone .tb-item.is-on', { hasText: 'Скрытая атака' }).waitFor();
+  assert.match(await page.locator('.tray-zone .tb-dmg-what').innerText(), /к6/);
+  await throwDice(page);
+  // два броска урона: общий итог — его называть мастеру
+  assert.match(await page.locator('.tray-sum-all').innerText(), /Всего\s+\d+[\s\S]*мастеру/);
+  const all = Number(await page.locator('.tray-sum-all .tray-sum-v').innerText());
+  await page.locator('.tray-foot > .tray-foot-b', { hasText: 'Закрыть' }).click();
+  await gone(page);
+  // числа ещё могут лететь в шторку (место спрятано до посадки): читаем после посадки
+  await page.waitForSelector('.tray-fly', { state: 'detached' });
+  assert.equal(Number(await page.locator('.drawer .ft-roll-v').textContent()), all, 'в шторке тот же итог');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
 
 test('«Мимо» в лотке: лоток уходит, в шторке «Мимо.»; пока не ответил — лоток ждёт', async () => {
   const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });

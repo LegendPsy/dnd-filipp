@@ -2555,8 +2555,21 @@ function dmgStep(ctx, flow, a, base, crit, quick) {
     const go = btn('go', () => {
         const add = o.list.filter((x) => chosen.has(x.id)).map((x) => x.cmd);
         const cmd = { t: 'attack', ...base, mode: crit ? 'crit' : 'dmg', ...(foe ? { foe } : {}), ...(add.length ? { add } : {}), ...(savage ? { savage: true } : {}) };
+        const shown = (r) => {
+            dmgResult(ctx, flow, r);
+            afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
+            if (!base.opp && !base.ready)
+                twfNext(ctx, flow, a);
+        };
         const send = (c) => {
-            const r = ctx.play(c);
+            const r = ctx.play(c, (r2) => {
+                ctx.redraw();
+                if (r2.cancelled) {
+                    dmgStep(ctx, flow, a, base, crit);
+                    return;
+                }
+                shown(r2);
+            });
             if (r.no) {
                 if (r.no.need) {
                     askNeed(ctx, out, r.no, c, send);
@@ -2566,17 +2579,15 @@ function dmgStep(ctx, flow, a, base, crit, quick) {
                 return;
             }
             ctx.redraw();
-            dmgResult(ctx, flow, r);
-            afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
-            if (!base.opp && !base.ready)
-                twfNext(ctx, flow, a);
+            shown(r);
         };
         send(cmd);
     });
     go.textContent = crit ? 'Бросить урон крита' : 'Бросить урон';
     flow.append(go, out);
     reveal(flow);
-    if (quick && !a.savage && !o.list.some((x) => x.can && !x.auto))
+    const tray = !((globalThis).APP_TRAY_OFF);
+    if (quick && (tray || (!a.savage && !o.list.some((x) => x.can && !x.auto))))
         go.click();
 }
 function addPicker(flow, o) {

@@ -498,6 +498,12 @@ export function createTray3d(canvas, opts = {}) {
             held = null;
         }
         for (const d of dice) {
+            if (d.state === 'move' && d.mv) {
+                const m = d.mv;
+                d.mv = null;
+                d.state = 'rest';
+                m.done();
+            }
             if (d.state !== 'rest')
                 continue;
             d.state = 'out';
