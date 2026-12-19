@@ -11,7 +11,8 @@ import { recOf, nameOf, facts, dice, textBlock, itemSheet, CAT_WORDS, FOCUS_WORD
 import { chargeBlock, takeNote } from './charges.js';
 import { markHead } from '../marks.js';
 import { acSheet } from './ac.js';
-import { srcRef } from '../desc.js';
+import { srcRef, descLink } from '../desc.js';
+import { featuresAt } from '../../format/hero.js';
 
 /** Места на герое: подпись и как зовётся в шторке. @type {Record<string, {n: string, long?: string}>} */
 export const PLACES = {
@@ -521,14 +522,48 @@ function readySheet(ctx) {
 
 // ——— настройка ———
 
-/** Кнопка «Настройка: 0 из 3». */
+/** «на три вещи», «на пять вещей». */
+const ATT_WORDS = /** @type {Record<number, string>} */ ({ 3: 'три вещи', 4: 'четыре вещи', 5: 'пять вещей', 6: 'шесть вещей' });
+
+/**
+ * Предел настройки героя и откуда он: 3 по правилам, больше — умением с x.attune (изобретатель: 4 на 10, 5 на 14, 6 на 18).
+ * @param {any} ctx @returns {{max: number, src: {n: string, ref: string} | null}}
+ */
+export function attuneLimit(ctx) {
+  const max = Math.max(3, ctx.sheet?.x?.attune ?? 0);
+  if (max === 3) return { max, src: null };
+  const R = ctx.rules || {};
+  const get = (/** @type {any} */ m, /** @type {string} */ id) => (m?.get ? m.get(id) : undefined);
+  for (const [cid, k] of Object.entries(ctx.sheet?.levels || {})) {
+    const srcs = [get(R.classes, cid), get(R.subclasses, ctx.sheet?.subs?.[cid])].filter(Boolean);
+    for (const src of srcs) {
+      for (const [f] of featuresAt(R, src, /** @type {number} */ (k))) {
+        if ((f.mods || []).some((/** @type {any} */ m) => m.k === 'x.attune' && m.v === max)) return { max, src: { n: f.n, ref: `cf:${src.id}:${f.id}` } };
+      }
+    }
+  }
+  return { max, src: null };
+}
+
+/** Кнопка «Настройка: 0 из 3» (из 4–6, если умение даёт больше). */
 function attuneBtn(ctx) {
   const items = ctx.hero.bag?.items || [];
   const on = items.filter((/** @type {any} */ x) => x.att);
+  const { max, src } = attuneLimit(ctx);
   const b = btn('gr-att', () => ctx.drawer.show({
-    title: 'Настройка', sub: `${on.length} из 3`,
+    title: 'Настройка', sub: `${on.length} из ${max}`,
     body: (box) => {
-      say(box, 'Некоторые волшебные вещи работают, только если на них настроиться: короткий отдых рядом с вещью. Настроиться можно не больше чем на три вещи сразу. Снять настройку можно на вкладке вещи.');
+      say(box, 'Некоторые волшебные вещи работают, только если на них настроиться: короткий отдых рядом с вещью. Снять настройку можно на вкладке вещи.');
+      const lim = el('p', 'drawer-text att-limit');
+      if (src) lim.append(`Обычно настроиться можно не больше чем на три вещи сразу. Вам можно на ${ATT_WORDS[max] || max + ' вещей'}.`);
+      else lim.append(`Настроиться можно не больше чем на ${ATT_WORDS[max] || max + ' вещей'} сразу.`);
+      box.append(lim);
+      // откуда предел: умение нажимается и открывает своё описание (кнопка не рвётся по строкам, поэтому отдельной строкой)
+      if (src) {
+        const from = el('p', 'drawer-text src-of att-from');
+        from.append('Откуда: ', descLink(ctx, src.n, src.ref, 'src-link'));
+        box.append(from);
+      }
       if (on.length) {
         const dl = el('dl', 'tk-facts');
         for (const x of on) dl.append(el('dt', '', nameOf(ctx, x)), el('dd', '', 'настроено'));
@@ -536,11 +571,11 @@ function attuneBtn(ctx) {
       } else say(box, `Сейчас ни на что не настроено. ${items.some((/** @type {any} */ x) => recOf(ctx, x)?.magic?.attune) ? 'Нажмите на волшебную вещь, чтобы настроиться.' : 'Вещей, которым нужна настройка, в сумке нет.'}`);
     },
   }));
-  // в одном ряду с «Оружие наготове»: три ромба и так говорят «N из 3», число словами — в подписи для чтения вслух
+  // в одном ряду с «Оружие наготове»: ромбы по пределу героя и так говорят «N из M», число словами — в подписи для чтения вслух
   b.append(el('span', 'gr-att-n', 'Настройка'));
   const pips = el('span', 'gr-att-p');
-  for (let i = 0; i < 3; i++) pips.append(el('i', i < on.length ? 'is-on' : ''));
+  for (let i = 0; i < max; i++) pips.append(el('i', i < on.length ? 'is-on' : ''));
   b.append(pips);
-  b.setAttribute('aria-label', `Настройка: ${on.length} из 3`);
+  b.setAttribute('aria-label', `Настройка: ${on.length} из ${max}`);
   return b;
 }

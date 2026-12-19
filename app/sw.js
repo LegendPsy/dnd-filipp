@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'a6bac3c95f0c';
+const VERSION = '94679a39a0bc';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -94,11 +94,11 @@ const FILES = {
  "engine/fx/status.js": "d1bc484510647f0e",
  "engine/shell/boot.js": "2c93c2760839ac9b",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "ec0c08b0aa44642b",
+ "engine/shell/loadmap.js": "2e794b82edea8f1a",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "255d17bb76085097",
+ "engine/shell/version.js": "857b0830d1aab3af",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -150,7 +150,7 @@ const FILES = {
  "engine/ui/tabs/charges.js": "8761e5f5484d10a7",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
  "engine/ui/tabs/fight.js": "411a952bba70944a",
- "engine/ui/tabs/gear.js": "1f48d9b8d654ab7d",
+ "engine/ui/tabs/gear.js": "864b8fdf11afef69",
  "engine/ui/tabs/help.js": "851a7012dbe85604",
  "engine/ui/tabs/parts.js": "077ae2d285b0037e",
  "engine/ui/tabs/summon.js": "1cf90d33363c3e4b",
@@ -317,7 +317,7 @@ const FILES = {
  "rules/2014/spells/level8.js": "d3dda4a873700d38",
  "rules/2014/spells/level9.js": "d984d48d3b0ed0fb",
  "rules/2014/spells/on-me.js": "0d21326f36a7879c",
- "samples/art20.js": "85fa8dc3b06ac657",
+ "samples/art20.js": "bb5682cd531d53c9",
  "samples/sorc5.js": "e5bf0a747d9ed98a",
  "samples/tembel.js": "b4e8093b2960f902",
  "samples/wiz20.js": "6d720156c423d7be",
