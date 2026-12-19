@@ -47,7 +47,7 @@ export function rowCtx(row) {
         atk.add('unarmed');
     if (row.thrown)
         atk.add('throw');
-    return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, with: row.with };
+    return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, with: row.with, ...(row.base !== undefined ? { base: row.base } : {}) };
 }
 const FIELD = ({
     atk: 'atk', weapon: 'weapon', ab: 'ab', spell: 'spell', cls: 'cls', lvl: 'lvl', cantrip: 'lvl', school: 'school',

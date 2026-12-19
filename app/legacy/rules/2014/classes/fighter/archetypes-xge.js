@@ -29,10 +29,10 @@ export const arcaneArcher = {
             choose: [{ id: 'arcane-shots', n: 'Варианты магического выстрела', from: { grp: 'arcane-shot' }, count: { 3: 2, 7: 1, 10: 1, 15: 1, 18: 1 } }],
             note: 'раз в ход, стрелой из короткого или длинного лука в действии Атака',
         },
-        { id: 'magic-arrow', n: 'Зачарованная стрела', en: 'Magic Arrow', mods: [{ k: 'atk.magic', if: 'atk:ranged & weapon:ammunition' }], note: 'только стрелы из короткого или длинного лука' },
+        { id: 'magic-arrow', n: 'Зачарованная стрела', en: 'Magic Arrow', mods: [{ k: 'atk.magic', if: 'with:shortbow|longbow' }], note: 'только стрелы из короткого или длинного лука' },
         {
             id: 'curving-shot', n: 'Странствующая стрела', en: 'Curving Shot',
-            acts: [{ id: 'curving-shot', n: 'Странствующая стрела', cost: 'bonus', when: 'miss', note: 'новый бросок атаки по другой цели в 60 футах от первой' }],
+            acts: [{ id: 'curving-shot', n: 'Странствующая стрела', cost: 'bonus', when: 'miss', if: 'with:shortbow|longbow', note: 'новый бросок атаки по другой цели в 60 футах от первой' }],
         },
         { id: 'ever-ready-shot', n: 'Выстрел всегда наготове', en: 'Ever-Ready Shot', mods: [{ k: 'back.arcane-shot.init-empty', v: 1 }] },
     ],

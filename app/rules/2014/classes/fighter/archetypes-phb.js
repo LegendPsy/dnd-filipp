@@ -12,7 +12,7 @@ export const champion = {
   levels: { 3: ['improved-critical'], 7: ['remarkable-athlete'], 10: ['additional-fighting-style'], 15: ['superior-critical'], 18: ['survivor'] },
   feats: [
     // атаки оружием критически попадают на 19–20
-    { id: 'improved-critical', n: 'Улучшенные критические попадания', en: 'Improved Critical', mods: [{ k: 'crit.range', v: 19 }], note: 'только атаки оружием' },
+    { id: 'improved-critical', n: 'Улучшенные критические попадания', en: 'Improved Critical', mods: [{ k: 'crit.range', v: 19, if: 'atk:weapon' }], note: 'только атаки оружием' },
     {
       // половина бонуса мастерства (вверх) к проверкам Силы, Ловкости и Телосложения без владения; прыжок с разбега длиннее на модификатор Силы в футах
       id: 'remarkable-athlete', n: 'Выдающийся атлет', en: 'Remarkable Athlete',
@@ -25,7 +25,7 @@ export const champion = {
       choose: [{ id: 'champion-style', n: 'Дополнительный боевой стиль', from: { grp: 'fighting-style', only: FIGHTER_STYLES }, swap: 'asi-tce' }],
     },
     // атаки оружием критически попадают на 18–20
-    { id: 'superior-critical', n: 'Превосходные критические попадания', en: 'Superior Critical', mods: [{ k: 'crit.range', v: 18 }], note: 'только атаки оружием' },
+    { id: 'superior-critical', n: 'Превосходные критические попадания', en: 'Superior Critical', mods: [{ k: 'crit.range', v: 18, if: 'atk:weapon' }], note: 'только атаки оружием' },
     {
       // в начале своего хода, если хитов не больше половины (и не 0): 5 + модификатор Телосложения хитов
       id: 'survivor', n: 'Уцелевший', en: 'Survivor',
@@ -100,7 +100,7 @@ export const eldritchKnight = {
       acts: [{ id: 'war-magic', n: 'Атака после заговора', cost: 'bonus', grant: { n: 1, only: 'weapon' }, note: 'одна атака оружием; в этот ход ты действием наложил заговор; с 18 уровня — любое заклинание' }],
     },
     // попал оружием — до конца твоего следующего хода цель с помехой спасается от твоего заклинания (одного, следующего)
-    { id: 'eldritch-strike', n: 'Мистический удар', en: 'Eldritch Strike', acts: [{ id: 'eldritch-strike', n: 'Мистический удар', cost: 'auto', when: 'my-hit', note: 'следующий спасбросок цели от твоего заклинания до конца твоего следующего хода — с помехой' }] },
+    { id: 'eldritch-strike', n: 'Мистический удар', en: 'Eldritch Strike', acts: [{ id: 'eldritch-strike', n: 'Мистический удар', cost: 'auto', when: 'my-hit', if: 'atk:weapon', note: 'следующий спасбросок цели от твоего заклинания до конца твоего следующего хода — с помехой' }] },
     // Всплеск действий — телепорт до 30 футов в видимое свободное место, до или после действия
     { id: 'arcane-charge', n: 'Волшебный рывок', en: 'Arcane Charge', acts: [{ id: 'arcane-charge', n: 'Волшебный рывок', cost: 'free', range: 30, note: 'только вместе со Всплеском действий, до или после дополнительного действия' }] },
     { id: 'improved-war-magic', n: 'Улучшенная боевая магия', en: 'Improved War Magic', note: 'атака бонусным действием после любого заклинания, наложенного действием (Боевая магия)' },

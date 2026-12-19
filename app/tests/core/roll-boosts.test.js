@@ -265,7 +265,7 @@ test('Везунчик: очко удачи — ещё к20 к провален�
 
 test('после броска: каждое умение «к своему броску» — нужного вида (переброс, кость, успех, 20)', () => {
   const want = {
-    'reroll-fail': ['magical-guidance', 'indomitable', 'diamond-soul', 'fanatical-focus', 'draconic-presence'],
+    'reroll-fail': ['magical-guidance', 'indomitable', 'diamond-soul', 'fanatical-focus', 'draconic-presence', 'mm-seeking', 'unerring-accuracy'],
     'add-to-roll': ['dark-ones-own-luck', 'favored-by-the-gods', 'lucky-footwork', 'talisman-d4', 'talisman-save', 'psi-bolstered-knack', 'peerless-skill', 'flash-of-genius', 'knowledge-from-a-past-life', 'supernatural-defense'],
     'roll-pass': ['mind-sharpener', 'ring-of-evasion-p1', 'scarab-of-protection-p1', 'amulet-of-protection-from-turning-m1', 'mask-of-the-dragon-queen-l1'],
     'roll-twenty': ['stroke-of-luck'],
