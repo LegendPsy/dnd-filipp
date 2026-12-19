@@ -62,7 +62,7 @@
 /* умения запаса по два в строку, длинное имя переносится на вторую строку (Алексей 2026-12-13: место не тратить зря) */
 .mg-pool-acts .mg-chip { min-width: 0; min-height: 34px; padding: 3px 7px; gap: 5px; border-radius: var(--r-card); font-size: 12px; line-height: 1.12; }
 /* не выше двух строк, как плитка заклинания с концентрацией; не влезло — многоточие, полное имя в описании (Алексей 2026-12-13) */
-.mg-pool-acts .mg-chip > span:not(.mg-pips) { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mg-pool-acts .mg-chip > span:not(.mg-pips):not(.rs-cost) { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mg-chip {
   appearance: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 10px;
   border: var(--frame); border-radius: 999px; background: var(--card-bg); color: var(--c-ink); font: 500 13px/1.15 var(--f-text); text-align: left;
@@ -237,3 +237,6 @@
    счётчик слева, чтобы сразу было видно: единицы запаса оно не тратит (Алексей 2026-12-13) */
 .mg-pool-acts .mg-chip.is-own { background: none; border: 1px solid color-mix(in srgb, var(--c-accent) 55%, transparent); color: var(--c-accent); }
 .mg-pool-acts .mg-chip.is-own .mg-pips { order: -1; }
+
+/* цена знаками занимает свою ширину, а не половину плитки: название не режется (обход 2026-12-19) */
+.mg-pool-acts .mg-chip > .rs-cost { flex: none; }

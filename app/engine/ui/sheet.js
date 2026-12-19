@@ -5,6 +5,7 @@
 import { skinClass } from './skin.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
+import { mountRefuse } from './refuse.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
 import { bindDesc, descSheet } from './desc.js';
@@ -177,6 +178,10 @@ export function mountSheet(root, opts) {
           pending = { base: before, steps: stepsBefore, after: j, onRedo };
           tray.show(r.events || [], spec, cancelRoll);
         }
+        app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
+      } else {
+        // отказ ядра слышит весь лист: кто его не показал сам, за того покажет общая записка (refuse.js)
+        app.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd, no: r.no } }));
       }
       return r;
     },
@@ -195,6 +200,8 @@ export function mountSheet(root, opts) {
   // справка по нажатию (desc.js): названия в тексте узнаются, шторка знает лист
   drawer.bind(ctx);
   bindDesc(ctx);
+  // отказ ядра всегда виден: записка и рамка на том, что мешает (refuse.js)
+  mountRefuse(app, ctx);
   // название или состояние вне шторки (на вкладке, в боковых шторках): описание открывается шторкой листа
   app.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip], [data-desc]')) : null;

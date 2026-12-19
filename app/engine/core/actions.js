@@ -883,7 +883,7 @@ export function cast(c, cmd) {
   if (sh.cond.includes('incapacitated')) c.no('incapacitated', 'Герой недееспособен: заклинания сейчас нельзя. Сними состояние, когда оно закончится', { go: 'cond' });
   // вредное заклинание (урон, спасбросок, атака) в очаровавшего — нельзя
   if (opts.vs && (rec.dmg || rec.save || rec.atk)) charmedBy(c, opts.vs);
-  if (rec.hook && !SPELL_HOOKS.has(rec.hook)) c.no('later', `Особую механику «${rec.n}» добавит тред её класса`);
+  if (rec.hook && !SPELL_HOOKS.has(rec.hook)) c.no('later', `«${rec.n}» лист пока не считает сам: сыграйте по описанию, а ячейку поправьте вручную`);
   // лишняя кость урона с видом на выбор (Стихийное оружие): вид выбирают при накладывании и помнят в эффекте
   const pickT = (rec.eff?.mods || []).find((/** @type {any} */ m) => typeof m.k === 'string' && m.k.startsWith('dmg.dice.') && Array.isArray(m.t));
   if (pickT && !(typeof opts.type === 'string' && pickT.t.includes(opts.type))) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: pickT.t } });
@@ -2033,7 +2033,12 @@ export function use(c, cmd) {
   const name = raw.n || view?.src?.n || raw.id;
   const owner = { cls: view?.src?.cls };
   if (raw.cost === 'auto' && !c.hit) c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
-  if (view && view.ok === false) c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : undefined });
+  if (view && view.ok === false) {
+    // куда нажать, чтобы стало можно: выбор режима — в «Отдыхе»; умение, которое надо сначала включить, — оно само
+    const on = new Set((c.st.act || []).map((/** @type {any} */ x) => x.id));
+    const first = String(raw.if).split(' & ').map((t) => t.trim()).filter((t) => t.startsWith('act:')).flatMap((t) => t.slice(4).split('|')).find((id) => !on.has(id) && c.rules.acts.get(id));
+    c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : first ? 'act:' + first : undefined });
+  }
   // умения «хиты упали до 0» (Пылающее возрождение, Сила перед смертью, Душа артефакта) работают именно без сознания
   if (/** @type {string[]} */ ([]).concat(raw.when ?? []).flatMap((w) => w.split(',')).includes('zero') && !c.st.death?.dead) {
     // можно
@@ -2046,7 +2051,9 @@ export function use(c, cmd) {
   const pickT = (raw.eff?.mods || []).find((/** @type {any} */ m) => typeof m.k === 'string' && m.k.startsWith('dmg.dice.') && Array.isArray(m.t));
   if (pickT && !(typeof opts.type === 'string' && pickT.t.includes(opts.type))) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: pickT.t } });
   const hook = raw.hook ? HOOK_RUN[raw.hook] : null;
-  if (raw.hook && !hook) c.no('later', `Особую механику «${name}» добавит тред её класса`);
+  // умение, которое отмечают при наложении заклинания («Перегрузка»), отдельной кнопкой не включается
+  if (raw.hook && !hook && /** @type {string[]} */ ([]).concat(raw.when || []).includes('cast')) c.no('with-cast', `«${name}» включается на самом заклинании: откройте заклинание и отметьте «${name}» перед тем, как наложить`);
+  if (raw.hook && !hook) c.no('later', `«${name}» лист пока не считает сам: сыграйте по описанию, а запас поправьте вручную`);
   // другая оплата (payAlt): вместо использования или ячейки — единицы чародейства; у цены бывает уровень «с какого»
   const alt = !!opts.alt;
   if (alt) {

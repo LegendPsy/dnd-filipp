@@ -214,7 +214,8 @@ export function createDrawer(host) {
     sec.addEventListener('pointercancel', end);
 
     // состояние или другое название в тексте: нажатие открывает его описание поверх, «Назад» — ровно эта страница
-    body.addEventListener('click', (e) => {
+    // слушает вся карточка, а не только текст: подзаголовок шторки («заговор · действие») тоже размечен (обход 2026-12-19)
+    sec.addEventListener('click', (e) => {
       const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip], [data-desc]')) : null;
       if (!t) return;
       if (t.dataset.tip) tipSheet({ drawer: api }, t.dataset.tip);

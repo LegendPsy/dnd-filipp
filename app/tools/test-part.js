@@ -37,6 +37,8 @@ export const PARTS = {
   'ui-drawers': ['tests/ui/res-everywhere.test.js', 'tests/ui/side.test.js', 'tests/ui/swipe-drag.test.js', 'tests/ui/tab-order.test.js', 'tests/ui/magic.test.js', 'tests/ui/create.test.js'],
   // экраны «Боя», сумки, хитов и обход всех экранов на латиницу (~2 минуты одна она): «rest» снова упирался в 15 минут (2026-12-14)
   // стенд, замер скорости, обновление, старые телефоны (~2 минуты): «rest» снова упирался в 15 минут (2026-12-15)
+// обход героев всех классов по экранам и нажатиям, отказы без молчания (~10 минут, 2026-12-19)
+  'ui-holes': ['tests/ui/sweep.test.js', 'tests/ui/refuse.test.js'],
   'shell-perf': ['tests/body/perf.test.js', 'tests/body/stand.test.js', 'tests/body/dice-stand.test.js', 'tests/shell/update.test.js', 'tests/shell/old-phones.test.js'],
   // палец и ряды на всех телефонах, атака в 5 касаний, «Экипировка» и метание, справка, шторки (~4 минуты):
   // «rest» дошёл до 14,5 минуты на main и упёрся в 15 с новой «Экипировкой» (2026-12-19)

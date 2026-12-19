@@ -33,7 +33,8 @@ const tab = q.get('tab') || undefined;
 // drake, echo — Наездник на дрейке и Рыцарь эха; wiz20 — тестовый волшебник 20 уровня (samples/); иначе тестовый чародей
 const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO, wiz20: WIZ20 });
 const MORE = /** @type {Record<string, () => any>} */ ({ bigwiz: bigWizard, monk20, stars: starsDruid, conc: concWizard, storm: stormCleric, life: lifeCleric, swash: swashRogue, berserk: berserker, evoker, hoard });
-const hero = HEROES[q.get('hero') || ''] || MORE[q.get('hero') || '']?.() || FIXTURE.hero;
+// проверки подставляют любого героя (обход 708 тестовых героев): globalThis.APP_STAND_HERO до загрузки страницы
+const hero = /** @type {any} */ (globalThis).APP_STAND_HERO || HEROES[q.get('hero') || ''] || MORE[q.get('hero') || '']?.() || FIXTURE.hero;
 
 /** Плут-дуэлянт 13 уровня (броски в умениях, 2026-12-14): «Щегольство» — Убеждение против Проницательности, «Элегантный манёвр». */
 function swashRogue() {
@@ -167,7 +168,8 @@ const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : S
 /** @type {any} */ (window).partyServer = fake;
 const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage };
 // правая шторка: ?right=party — старая «Партия» (стенд); раскладка «Умений и магии» — шестерёнкой в шторке
-mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive'), right: q.get('right') || 'magic' });
+// лист стенда виден проверкам: герой как он сейчас — APP_SHEET.journal.hero
+/** @type {any} */ (window).APP_SHEET = mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive'), right: q.get('right') || 'magic' });
 document.documentElement.dataset.ready = '1';
 
 /** Большая сумка (тред «Предметы», 2026-12-18): волшебник 20 уровня с 37 вещами, под рукой два зелья, свиток и болты. */

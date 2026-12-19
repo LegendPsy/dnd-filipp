@@ -1971,10 +1971,14 @@ export function spellLack(ctx, rec, sp) {
 }
 export function noLine(ctx, out, no, again) {
     out.replaceChildren(el('span', '', no.n));
+    const step = (cmd) => { const r = ctx.play(cmd); ctx.redraw(); if (r.no)
+        noLine(ctx, out, r.no, again);
+    else
+        again(); };
     const GO = {
-        'turn.end': ['Закончить ход', () => { ctx.play({ t: 'turn.end' }); ctx.redraw(); again(); }],
-        'turn.start': ['Мой ход', () => { ctx.play({ t: 'turn.start' }); ctx.redraw(); again(); }],
-        'fight.end': ['Бой закончился', () => { ctx.play({ t: 'fight.end' }); ctx.redraw(); again(); }],
+        'turn.end': ['Закончить ход', () => step({ t: 'turn.end' })],
+        'turn.start': ['Мой ход', () => step({ t: 'turn.start' })],
+        'fight.end': ['Бой закончился', () => step({ t: 'fight.end' })],
         'item.wear': ['Открыть «Экипировку»', () => ctx.go('gear')],
         bag: ['Открыть «Предметы»', () => ctx.go('bag')],
         'rest.long': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
@@ -1983,11 +1987,22 @@ export function noLine(ctx, out, no, again) {
         cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
         attack: ['Атаковать основной рукой', () => { const m = (ctx.sheet.attacks || []).find((a) => a.twfMain); if (m)
                 atkSheet(ctx, m); }],
+        'hp.heal': ['Открыть «Хиты»: лечение', () => hpSheet(ctx, 'heal')],
+        'hp.damage': ['Открыть «Меня ранили»', () => hpSheet(ctx, 'hurt')],
+        'roll.death': ['Открыть спасброски от смерти', () => hpSheet(ctx, 'death')],
+        'item.off': ['Открыть «Экипировку»', () => ctx.go('gear')],
+        'item.add': ['Открыть «Предметы»', () => ctx.go('bag')],
+        'money.add': ['Открыть «Предметы»: деньги', () => ctx.go('bag')],
+        'fight.start': ['Начать бой', () => toggleFight(ctx)],
         'form.leave': ['Вернуть свой облик', () => { const r = ctx.play({ t: 'form.leave' }); if (r.no) {
                 out.replaceChildren(el('span', '', r.no.n));
                 return;
             } ctx.redraw(); again(); }],
     };
+    GO['mode.set'] = ['Открыть «Персонаж»: отдых и выбор', () => ctx.go('char')];
+    const need = typeof no.go === 'string' && no.go.startsWith('act:') ? (ctx.sheet.acts || []).find((x) => x.id === no.go.slice(4)) : null;
+    if (need)
+        GO[no.go] = [`Открыть «${actN(need)}»`, () => actSheet(ctx, need)];
     const g = GO[no.go];
     if (g)
         fixLine(out, no.n, g[0], g[1]);

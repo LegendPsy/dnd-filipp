@@ -16,6 +16,8 @@ import { walkHero } from '../../format/hero.js';
 import { resLook } from '../res.js';
 import { Report } from '../../format/check.js';
 import { nameNode, onName, fromLine } from '../desc.js';
+import { apply } from '../../core/apply.js';
+import { noLine } from './fight.js';
 export function mountCharacter(pane, ctx) {
     var _a;
     const s = ctx.sheet;
@@ -317,7 +319,8 @@ export function modesBlock(ctx, box) {
     box.append(wrap);
 }
 function restBtn(ctx) {
-    const b = btn('rest-b', () => ctx.drawer.show({
+    const again = (kind, no) => open(kind ? { kind, no } : undefined);
+    const open = (note) => ctx.drawer.show({
         title: 'Отдых', body: (box) => {
             for (const r of RESTS) {
                 const part = el('div', 'rest-kind');
@@ -326,8 +329,14 @@ function restBtn(ctx) {
                 rh.append(nameNode(r.n));
                 part.append(rh);
                 sayMarked(part, r.text);
+                const out = el('div', 'ft-note rest-no');
                 const after = (res) => {
                     var _a, _b;
+                    if (res.no) {
+                        ctx.redraw();
+                        again(r.kind, res.no);
+                        return;
+                    }
                     ctx.drawer.hide();
                     if (!res.no)
                         ctx.redraw();
@@ -336,14 +345,21 @@ function restBtn(ctx) {
                 };
                 const go = btn('go', () => (r.kind === 'short' ? after(ctx.play({ t: 'rest.short' })) : restLongFlow(ctx, after)));
                 go.textContent = r.go;
-                part.append(go);
+                const no = ((note === null || note === void 0 ? void 0 : note.kind) === r.kind && note.no) || apply(ctx.hero, { t: r.kind === 'short' ? 'rest.short' : 'rest.long' }, ctx.rules).no;
+                if (no && ['fight', 'zero', 'dead'].includes(no.code)) {
+                    noLine(ctx, out, no, () => again());
+                    part.append(out);
+                }
+                else
+                    part.append(go, out);
                 box.append(part);
             }
             modesBlock(ctx, box);
             timeBlock(ctx, box);
             tipRow(ctx, box, ['short', 'long']);
         },
-    }));
+    });
+    const b = btn('rest-b', () => open());
     b.append(icon('rest-long', 'rest-ic'), el('span', '', 'Отдых'));
     return b;
 }

@@ -886,7 +886,7 @@ export function cast(c, cmd) {
     if (opts.vs && (rec.dmg || rec.save || rec.atk))
         charmedBy(c, opts.vs);
     if (rec.hook && !SPELL_HOOKS.has(rec.hook))
-        c.no('later', `Особую механику «${rec.n}» добавит тред её класса`);
+        c.no('later', `«${rec.n}» лист пока не считает сам: сыграйте по описанию, а ячейку поправьте вручную`);
     const pickT = (((_c = rec.eff) === null || _c === void 0 ? void 0 : _c.mods) || []).find((m) => typeof m.k === 'string' && m.k.startsWith('dmg.dice.') && Array.isArray(m.t));
     if (pickT && !(typeof opts.type === 'string' && pickT.t.includes(opts.type)))
         c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: pickT.t } });
@@ -2026,8 +2026,11 @@ export function use(c, cmd) {
     const owner = { cls: (_e = view === null || view === void 0 ? void 0 : view.src) === null || _e === void 0 ? void 0 : _e.cls };
     if (raw.cost === 'auto' && !c.hit)
         c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
-    if (view && view.ok === false)
-        c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : undefined });
+    if (view && view.ok === false) {
+        const on = new Set((c.st.act || []).map((x) => x.id));
+        const first = String(raw.if).split(' & ').map((t) => t.trim()).filter((t) => t.startsWith('act:')).flatMap((t) => t.slice(4).split('|')).find((id) => !on.has(id) && c.rules.acts.get(id));
+        c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : first ? 'act:' + first : undefined });
+    }
     if (([]).concat((_f = raw.when) !== null && _f !== void 0 ? _f : []).flatMap((w) => w.split(',')).includes('zero') && !((_g = c.st.death) === null || _g === void 0 ? void 0 : _g.dead)) {
     }
     else
@@ -2038,8 +2041,10 @@ export function use(c, cmd) {
     if (pickT && !(typeof opts.type === 'string' && pickT.t.includes(opts.type)))
         c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: pickT.t } });
     const hook = raw.hook ? HOOK_RUN[raw.hook] : null;
+    if (raw.hook && !hook && ([]).concat(raw.when || []).includes('cast'))
+        c.no('with-cast', `«${name}» включается на самом заклинании: откройте заклинание и отметьте «${name}» перед тем, как наложить`);
     if (raw.hook && !hook)
-        c.no('later', `Особую механику «${name}» добавит тред её класса`);
+        c.no('later', `«${name}» лист пока не считает сам: сыграйте по описанию, а запас поправьте вручную`);
     const alt = !!opts.alt;
     if (alt) {
         if (!raw.payAlt)

@@ -159,7 +159,7 @@ export const DRUID =
    {
     "uid": "t2",
     "id": "leather-armor",
-    "eq": "worn"
+    "eq": "armor"
    },
    {
     "uid": "t3",

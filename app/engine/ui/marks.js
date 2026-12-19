@@ -504,9 +504,19 @@ export function markHead(root) {
     // в шапке «действие» само по себе и есть цена хода
     const s = n.nodeValue || '';
     const f = new RegExp(`^\\s*(?:${DICE})\\s*$`).test(s) ? (() => { const x = document.createDocumentFragment(); x.append(dmgSpan('roll', s.trim())); return x; })()
-      : /^\s*действие\s*$/i.test(s) ? (() => { const x = document.createDocumentFragment(); x.append(span('mk-time mk-ta', s.trim(), costGlyph('action'))); return x; })()
+      : /^\s*действие\s*$/i.test(s) ? (() => { const x = document.createDocumentFragment(); x.append(headLink(span('mk-time mk-ta', s.trim(), costGlyph('action')), link && 'action')); return x; })()
       : markHeadLine(s, link);
     n.replaceWith(f);
+  }
+  // на карточке-кнопке нажатие — сама карточка: слово-состояние там метка, а не кнопка в кнопке (обход 2026-12-19:
+  // вложенную кнопку 77×14 пальцем не поймать, описание состояния откроется из шторки карточки)
+  if (/** @type {HTMLElement} */ (root).closest?.('button, [role=button]') || /** @type {HTMLElement} */ (root).classList?.contains('ft-card-h')) {
+    for (const b of /** @type {HTMLElement} */ (root).querySelectorAll('button.mk')) {
+      const sp = document.createElement('span');
+      sp.className = b.classList.contains('mk-cnd') ? 'mk mk-cnd0' : b.className;
+      sp.textContent = b.textContent;
+      b.replaceWith(sp);
+    }
   }
   return root;
 }
