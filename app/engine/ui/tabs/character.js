@@ -84,15 +84,30 @@ export function mountCharacter(pane, ctx) {
     res.append(b);
   }
   // мало плашек (у друида только вдохновение) — одна строка
+  /** @type {(() => void) | undefined} */
+  let refit;
   if (res.childElementCount + res2.childElementCount <= 4) {
     const mag = res2.querySelector('.mag');
+    const back = [...res2.childNodes];
     if (mag) res.prepend(mag);
     res.append(...res2.childNodes);
     grid.append(res);
+    // одна строка, но самое длинное слово подписи не встаёт даже 11-м шрифтом («Вдохновение» рядом с магией и костями
+    // хитов 20 уровня наезжало на соседнюю плашку, 2026-12-19): магия и кости хитов возвращаются во вторую строку
+    const split = () => {
+      if (!res.isConnected || res2.isConnected) return;
+      const tight = [.../** @type {NodeListOf<HTMLElement>} */ (res.querySelectorAll('.res-n'))].some((n) => n.scrollWidth > n.clientWidth + 1);
+      if (!tight) return;
+      res2.append(...back);
+      res.after(res2);
+      refit?.();
+    };
+    requestAnimationFrame(split);
+    document.fonts?.ready.then(() => requestAnimationFrame(split));
   }
   else grid.append(res, res2);
   // подписи ресурсов переносятся по словам; самое длинное слово («чародейства») целиком — иначе все чуть меньше
-  fitLabels(res, '.res-n', '--res-fit', (n) => n.clientWidth);
+  refit = fitLabels(res, '.res-n', '--res-fit', (n) => n.clientWidth);
 
   // 4б. Владения (языки с 2026-12-18 — на «Отыгрыше»; «Партия» с 2026-12-13 — своя вкладка внизу).
   grid.append(profsCard(ctx));
