@@ -30,13 +30,14 @@ const overflow = (page) => page.evaluate(() => {
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
   const bar = /** @type {Element} */ (document.querySelector('.tabbar')).getBoundingClientRect();
-  for (const e of document.querySelectorAll('.sheet-pane, .gear, .gr-side, .gr-rest, .gr-sec, .gr-row, .gr-grid, .gr-ac, .gr-card, .gr-cell, .gr-att, .gr-card-n, .gr-cell-n')) {
+  for (const e of document.querySelectorAll('.sheet-pane, .gear, .gr-side, .gr-rest, .gr-sec, .gr-row, .gr-grid, .gr-ac, .gr-card, .gr-cell, .gr-att, .gr-card-n, .gr-cell-n, .gq-top, .gq-head, .gq-row, .gq-add, .gq-chip')) {
     const he = /** @type {HTMLElement} */ (e);
     if (!he.matches('.ft-ic, .ft-fcoin, .ft-cls-pool, .mg-gear, .vit-ac, .side-i') && (he.scrollHeight > he.clientHeight + 1 || he.scrollWidth > he.clientWidth + 1)) bad.push(`${e.className || e.tagName} ширина ${he.scrollWidth}/${he.clientWidth} высота ${he.scrollHeight}/${he.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5) bad.push('за краем: ' + e.className);
     // на телефоне вкладки внизу: места не должны уходить под них
-    if (innerWidth < 820 && r.bottom > bar.top + 0.5) bad.push('под вкладками: ' + e.className);
+    // (строки внутри листаемых «Наготове» и «Надето» уходят за край своего списка — это прокрутка, сам список проверяется)
+    if (innerWidth < 820 && r.bottom > bar.top + 0.5 && !e.parentElement?.closest('.gq-list, .gq-chips')) bad.push('под вкладками: ' + e.className);
   }
   return bad;
 });
@@ -80,8 +81,10 @@ for (const phone of PHONES) {
     const errors = watchErrors(page);
     await ready(page);
     assert.deepEqual(await overflow(page), []);
-    assert.equal(await page.locator('.gr-card').count(), 4);
-    assert.equal(await page.locator('.gr-cell').count(), 8);
+    // вариант А: две руки и Класс доспеха сверху, оружие наготове списком, надетое плашками
+    assert.equal(await page.locator('.gq-hand').count(), 2);
+    assert.equal(await page.locator('.gq-ready .gq-row').count(), 2);
+    assert.ok(await page.locator('.gq-chip-add').isVisible(), '«+ надеть» видно');
     // надетое на стенде видно: одежда «на себе», мешочек на поясе
     assert.match(await page.textContent('[data-place="worn"]') || '', /Одежда, отличная/);
     assert.match(await page.textContent('[data-place="belt"]') || '', /Мешочек с компонентами/);
@@ -162,3 +165,43 @@ test('экипировка: руки, щит, доспех через ядро',
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// Большая сумка (Алексей 2026-12-18: «когда вещей много — сложно»): волшебник 20 уровня с посохами и кольцами.
+// Экран не растёт: «Наготове» листается внутри себя (вбок — нет), «+ надеть» и шапки видны на самом маленьком телефоне.
+for (const phone of PHONES.filter((p) => /SE|Galaxy/.test(p.name))) {
+  test(`экипировка: большая сумка — ${phone.name}`, async () => {
+    const ctx = await browser.newContext(phone.options);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(server.appUrl + 'stand/sheet/?hero=hoard&tab=gear');
+    assert.equal(await waitReady(page), '1');
+    await page.waitForSelector('.gq-ready');
+    await page.evaluate(() => document.fonts.ready);
+    assert.deepEqual(await overflow(page), []);
+    const n = await page.locator('.gq-ready .gq-row').count();
+    assert.ok(n >= 4, 'наготове несколько видов оружия');
+    for (const sel of ['.gq-add', '.gq-chip-add', '.gq-worn .gr-att', '[data-place="main"]', '.gr-ac']) assert.ok(await page.locator(sel).first().isVisible(), sel);
+    // список листается вверх-вниз, вбок не уезжает
+    const sc = await page.$eval('.gq-list', (e) => ({ x: getComputedStyle(e).overflowX, y: getComputedStyle(e).overflowY }));
+    assert.deepEqual(sc, { x: 'hidden', y: 'auto' });
+    // снять отметку — строка уходит из «Наготове», вещь остаётся в шторке «Подготовить»
+    const name = await page.locator('.gq-ready .gq-row').last().getAttribute('data-with');
+    await page.locator('.gq-ready .gq-row').last().locator('.gq-tick').click();
+    await page.waitForFunction((k) => document.querySelectorAll('.gq-ready .gq-row').length === k, n - 1);
+    assert.equal(await page.locator(`.gq-row[data-with="${name}"]`).count(), 0);
+    await page.click('.gq-add');
+    await page.waitForSelector('.gr-rdy-r');
+    await page.locator('.gr-rdy-r:not(.is-on)').first().click();
+    await page.waitForFunction((k) => document.querySelectorAll('.gq-ready .gq-row').length === k, n);
+    await page.click('.drawer-close');
+    // «+ надеть»: все места, нажатие ведёт в шторку места
+    await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
+    await page.click('.gq-chip-add');
+    assert.equal(await page.locator('.gq-place').count(), 10);
+    await page.click('.gq-place[data-place="ring2"]');
+    await page.waitForSelector('.gr-pick');
+    await page.screenshot({ path: join(OUT_DIR, `gear-hoard-${phone.file}.png`) });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}

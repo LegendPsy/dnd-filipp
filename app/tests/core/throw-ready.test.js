@@ -195,3 +195,16 @@ test('стиль «Стрельба» к брошенному ручному т�
   assert.equal(dart.throw, undefined, 'дротик и так дальнобойный');
   assert.equal(dart.hit, ax.hit + 2, 'дротик со «Стрельбой» +2');
 });
+
+test('посох огня (волшебная вещь, бьёт как боевой посох) готовится к бою и не пропадает, когда убирают кинжал', () => {
+  // нашлось на волшебнике с большой сумкой: старый герой без отметок «наготове», убрали кинжал — пропали и посохи
+  const h = fighter('defense', [{ uid: 's1', id: 'staff-of-fire', n: 1 }, { uid: 'd1', id: 'dagger', n: 2 }]);
+  const s0 = derive(h, rules);
+  assert.equal(row(s0, 's1').ready, true, 'у старого героя всё оружие наготове');
+  const r = ok(h, { t: 'item.ready', uid: 'd1', on: false });
+  const s = derive(r.hero, rules);
+  assert.equal(row(s, 'd1').ready, undefined);
+  assert.equal(row(s, 's1').ready, true, 'посох остался наготове');
+  const off = ok(r.hero, { t: 'item.ready', uid: 's1', on: false });
+  assert.equal(row(derive(off.hero, rules), 's1').ready, undefined, 'посох можно убрать с «Наготове»');
+});
