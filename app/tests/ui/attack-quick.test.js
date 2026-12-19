@@ -42,7 +42,7 @@ async function throwDice(page) {
 }
 
 /** Лоток ушёл сам (без нажатия) и спрятан. @param {import('playwright').Page} page */
-const gone = (page) => page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.tray-layer')).hidden, null, { timeout: 8000 });
+const gone = (page) => page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.tray-layer')).hidden, null, { timeout: 15000 });
 
 for (const ph of [PHONES[0], PHONES[2]]) {
   test(`атака оружием в 5 касаний (2 из них — бросок пальцем), ${ph.name}`, async () => {
@@ -75,13 +75,17 @@ for (const ph of [PHONES[0], PHONES[2]]) {
     // 4: «Попал» в лотке — рука вносит кубики урона в тот же лоток
     await ask.first().click(); taps++;
     assert.ok(await page.locator('.tray-layer.is-open').count(), 'лоток не закрывался');
+    // перелёты числа в шторку считаем до броска урона: число может улететь раньше, чем проверка дойдёт до ожидания
+    const flown = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY_FLOWN || 0);
+    const flown0 = await flown();
     // 5: бросок урона
     await throwDice(page); taps++;
     assert.match(await page.locator('.tray-sum-m').last().innerText(), /урон мастеру/);
-    // урон — последний бросок: лоток уходит сам, число переезжает в шторку
-    await page.waitForSelector('.tray-fly', { state: 'attached', timeout: 8000 });
+    // урон — последний бросок: лоток уходит сам, число переезжает в шторку. Полёт длится 0,4 с: на загруженной машине
+    // проверка не успевала поймать его в DOM (падала 3 раза из 8) — считаем перелёты, а не ловим летящее число
     await gone(page);
     await page.waitForSelector('.tray-fly', { state: 'detached' });
+    assert.equal(await flown(), flown0 + 1, 'число урона переехало в шторку');
     assert.equal(await page.locator('.drawer .ft-roll-v').evaluate((n) => getComputedStyle(n).visibility), 'visible', 'число на месте видно');
     assert.match(await page.locator('.drawer').innerText(), /Назовите урон мастеру/);
     assert.ok(Number(await page.locator('.drawer .ft-roll-v').innerText()) > 0, 'урон в шторке');
