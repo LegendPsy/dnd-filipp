@@ -61,14 +61,68 @@ function formGone(c, ids) {
 export function concCheck(c, dmg) {
   const st = c.st;
   if (!st.conc || dmg <= 0) return;
-  const dc = Math.max(10, Math.floor(dmg / 2));
+  concRoll(c, Math.max(10, Math.floor(dmg / 2)));
+}
+
+/**
+ * conc.check {dc?}: мастер просит спасбросок концентрации без урона (PHB: «волна захлёстывает корабль» — Сл 10).
+ * @param {Ctx} c @param {any} cmd
+ */
+export function concAsk(c, cmd) {
+  if (!c.st.conc) c.no('none', 'Концентрации сейчас нет: бросать нечего');
+  const dc = cmd.dc ?? 10;
+  if (!(Number.isInteger(dc) && dc >= 1)) c.no('bad', 'Сложность — целое число от 1');
+  concRoll(c, dc);
+}
+
+/** Спасбросок Телосложения на концентрацию со сложностью dc; провал — концентрация уходит. @param {Ctx} c @param {number} dc */
+function concRoll(c, dc) {
+  const st = c.st;
   const sh = c.sheet();
   const form = sh.form && !sh.form.missing ? sh.form : null;
-  const e = c.d20({ kind: 'conc' }, { dc, of: st.conc.id, mod: form ? form.saves.con.v : undefined });
+  // «против концентрации» (Песнь клинка: + Интеллект к спасброскам концентрации) — это и есть такой спасбросок: условие выполнено
+  const e = c.d20({ kind: 'conc' }, { dc, of: st.conc.id, mod: form ? form.saves.con.v : undefined, yes: ['vs:concentration'] });
   c.emit('conc.check', { dc, ok: !!e.ok });
   if (!e.ok) e.then = { k: 'conc', lost: breakConc(c, 'damage') };
   else e.then = { k: 'conc', lost: null };
   c.out.conc = { dc, ok: !!e.ok, roll: e.id };
+}
+
+/**
+ * Бросок концентрации изменили после броска (переброс, кость к броску, ещё к20, «провал стал успехом» — Обостритель разума):
+ * итог снова решает, держится ли концентрация. Стал успехом — ушедшее возвращается; стал провалом — уходит.
+ * @param {Ctx} c @param {any} e запись броска из журнала
+ */
+export function concAfterRoll(c, e) {
+  if (e?.then?.k !== 'conc') return;
+  const st = c.st;
+  if (!e.then.lost && !e.ok) e.then.lost = breakConc(c, 'damage');
+  else if (e.then.lost && e.ok) {
+    const { conc, acts } = e.then.lost;
+    if (st.conc) breakConc(c, 'new');
+    st.conc = conc;
+    st.act = [...(st.act || []), ...acts];
+    c.emit('conc.start', { id: conc.id });
+    for (const a of acts) c.emit('act.on', { id: a.id });
+    e.then.lost = null;
+    c.dirty();
+  }
+  c.emit('conc.check', { dc: e.dc, ok: !!e.ok });
+}
+
+/**
+ * Концентрация на заклинании невозможна (Ярость варвара, PHB: «не можете накладывать заклинания и концентрироваться на них»):
+ * держимое заклинание прерывается. Умения «как будто концентрируетесь на заклинании» Ярость не трогает: это не заклинания.
+ * Зовётся после каждой команды.
+ * @param {Ctx} c
+ */
+export function concTidy(c) {
+  const st = c.st;
+  if (!st.conc) return;
+  const sh = c.sheet();
+  if (!sh.no?.conc) return;
+  const spellId = st.conc.id === 'ready' ? (st.act || []).find((/** @type {any} */ a) => a.id === 'ready')?.opts?.spell : st.conc.id;
+  if (spellId && c.rules.spells.get(spellId)) breakConc(c, 'no-conc');
 }
 
 // ——— урон ———

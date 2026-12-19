@@ -248,7 +248,11 @@ test('Устойчивый доспех: вид урона выбирается 
   assert.deepEqual(checkHero(hero, rules), []);
   assert.ok(!derive(hero, rules).defense.res.includes('cold'), 'без вливания сопротивления нет');
   const r = run(hero, [{ t: 'use', act: 'infuse-resistant-armor', opts: { self: true } }]);
-  assert.ok(derive(r.hero, rules).defense.res.includes('cold'));
+  // вливание в доспех: сопротивление, только пока доспех на вас (TCE: «пока носите этот доспех»)
+  assert.ok(!derive(r.hero, rules).defense.res.includes('cold'), 'доспех снят — сопротивления нет');
+  const got = run(r.hero, [{ t: 'item.add', id: 'chain-mail' }]);
+  const worn = run(got.hero, [{ t: 'item.wear', uid: got.out.uid, slot: 'armor' }]);
+  assert.ok(derive(worn.hero, rules).defense.res.includes('cold'));
 });
 
 test('заряды вливания: действие вещи доступно, только пока вливание держится (Доспех магической силы, 6 зарядов)', () => {

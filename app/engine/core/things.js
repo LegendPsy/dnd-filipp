@@ -6,6 +6,7 @@ import * as D from '../format/dict.js';
 import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
+import { attunedCount } from './derive.js';
 import { restShort } from './time.js';
 import { boxOf, boxContents, isInside, ownWeight, RIFT } from './load.js';
 
@@ -377,7 +378,8 @@ export function itemAttune(c, cmd) {
       const okCaster = !!by.caster && (sh.spellcasting || []).length > 0;
       if (!okCls && !okCaster) c.no('who', `Требуется настройка ${rec.magic.attune}. Отдайте вещь тому, кто может`);
     }
-    const n = c.h.bag.items.filter((/** @type {any} */ x) => x.att).length;
+    // вещи с вливанием изобретателя, которым нужна настройка, тоже занимают место
+    const n = attunedCount(c.h, c.rules);
     // больше трёх — только умением (x.attune: Знаток волшебных вещей изобретателя — 4, 5, 6)
     const max = Math.max(3, c.sheet().x?.attune ?? 0);
     if (!it.att && n >= max) c.no('three', `Настроено уже ${max}. Сначала снимите настройку с одной`);

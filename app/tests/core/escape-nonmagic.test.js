@@ -165,9 +165,10 @@ test('Захват: в облике медведя Атлетика зверя (
   assert.ok(refused(r.hero, { t: 'use', act: 'dodge' }));
 });
 
-test('Захват: Ошеломлённый (значит, Недееспособный) проваливает проверку против захвата сам, кубик не бросается', () => {
+test('Захват: Ошеломлённый (значит, Недееспособный) вырываться не может — это действие; автопровала проверки в книге нет', () => {
+  // SRD 5.1, «Недееспособный»: «не может совершать действия и реакции» — и только; проверка против захвата сама не проваливается
   const h = run(grabbed(), [{ t: 'cond.on', id: 'stunned' }]).hero;
-  const r = run(h, [{ t: 'use', act: 'escape', opts: { skill: 'athletics', vs: 1 } }]);
-  assert.equal(last(r.hero).fail, true);
-  assert.equal(r.out.escape.won, false);
+  const r = apply(h, { t: 'use', act: 'escape', opts: { skill: 'athletics', vs: 1 } }, rules, {});
+  assert.equal(r.no?.code, 'incapacitated');
+  assert.ok(!derive(h, rules).hints.some((/** @type {any} */ x) => x.k === 'check.fail' && x.ask.includes('vs:grapple')));
 });

@@ -22,7 +22,7 @@ export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-tw
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss';
 export const AFTER_ROLLED = (t) => t === 'my-dmg' || t === 'my-heal';
 export function offers(hero, ev, rulesIn) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     const rules = rulesOf(rulesIn);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
@@ -47,6 +47,8 @@ export function offers(hero, ev, rulesIn) {
         Object.assign(ctx, foeCtx(base.st, foe));
     const nameOf = (id) => { var _a, _b, _c; return ((_a = rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n) || ((_c = (_b = rules.acts.get(id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n) || id; };
     const trig = triggersOf(ev, ctx.atk);
+    if (ev.t === 'fail-save' && ev.roll !== undefined && ((_a = (hero.log || []).find((x) => x.id === ev.roll)) === null || _a === void 0 ? void 0 : _a.kind) === 'conc')
+        trig.add('fail-conc');
     if (castRec && ev.t === 'cast') {
         if (castRec.dmg)
             trig.add('cast-dmg');
@@ -82,7 +84,7 @@ export function offers(hero, ev, rulesIn) {
     for (const view of sh.acts) {
         if (seen.has(view.id))
             continue;
-        const raw = ((_a = rules.acts.get(view.id)) === null || _a === void 0 ? void 0 : _a.a) || view;
+        const raw = ((_b = rules.acts.get(view.id)) === null || _b === void 0 ? void 0 : _b.a) || view;
         if (!whenFits(raw, trig))
             continue;
         if ((castRec || after) && raw.cost === 'auto')
@@ -98,7 +100,7 @@ export function offers(hero, ev, rulesIn) {
         if (!fit.ok)
             continue;
         seen.add(view.id);
-        const o = { id: view.id, kind: 'act', n: raw.n || ((_b = view.src) === null || _b === void 0 ? void 0 : _b.n) || view.id, cost: raw.cost, can: true };
+        const o = { id: view.id, kind: 'act', n: raw.n || ((_c = view.src) === null || _c === void 0 ? void 0 : _c.n) || view.id, cost: raw.cost, can: true };
         if (fit.ask.length)
             o.ask = condsText(fit.ask, nameOf);
         if (view.dmg)
@@ -112,7 +114,7 @@ export function offers(hero, ev, rulesIn) {
         if (raw.note)
             o.note = raw.note;
         const opts = {};
-        if (((_c = raw.eff) === null || _c === void 0 ? void 0 : _c.foe) && foe)
+        if (((_d = raw.eff) === null || _d === void 0 ? void 0 : _d.foe) && foe)
             opts.foe = foe;
         if (AFTER_ROLL.has(raw.hook) && ev.roll)
             opts.roll = ev.roll;
@@ -132,7 +134,7 @@ export function offers(hero, ev, rulesIn) {
             o.can = false;
             o.no = { code: 'nothing', n: 'Все кости лечения выпали не ниже среднего: перебрасывать нечего' };
         }
-        else if (paySlot && !((_d = o.slots) === null || _d === void 0 ? void 0 : _d.length)) {
+        else if (paySlot && !((_e = o.slots) === null || _e === void 0 ? void 0 : _e.length)) {
             o.can = false;
             o.no = { code: 'no-slot', n: 'Ячейки кончились. Они вернутся после продолжительного отдыха', go: 'rest.long' };
         }

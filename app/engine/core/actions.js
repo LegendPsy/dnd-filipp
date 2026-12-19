@@ -9,8 +9,8 @@ import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { castOf } from '../format/hero.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
-import { PACT_RES, inspReroll } from './derive.js';
-import { breakConc, condOff, damage, endAct, endOn, healBy, tempBy } from './life.js';
+import { PACT_RES, attunedCount, inspReroll } from './derive.js';
+import { breakConc, concAfterRoll, condOff, damage, endAct, endOn, healBy, tempBy } from './life.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } from './when.js';
@@ -378,9 +378,7 @@ export const HOOK_RUN = {
     run(c, a, opts) {
       const sh = c.sheet();
       const f = c.st.form && sh.form && !sh.form.missing ? sh.form : null;
-      // проверка «против захвата» проваливается сама (Недееспособный) — из подсказок листа
-      const fail = sh.hints.some((/** @type {any} */ h) => h.k === 'check.fail' && h.ask.includes('vs:grapple'));
-      const e = c.d20({ kind: 'skill', skill: opts.skill }, { of: opts.skill, tags: ['grapple'], kind: 'skill', fail, mod: f ? f.skills[opts.skill].v : undefined });
+      const e = c.d20({ kind: 'skill', skill: opts.skill }, { of: opts.skill, tags: ['grapple'], kind: 'skill', mod: f ? f.skills[opts.skill].v : undefined });
       /** @type {any} */
       const out = { roll: e.id, total: e.total };
       if (opts.vs !== undefined) {
@@ -559,6 +557,24 @@ export const HOOK_RUN = {
       c.out.slots = [...opts.slots];
     },
   },
+  // Кольцо восполнения заклинаний (вливание изобретателя, TCE): действием вернуть одну потраченную ячейку 3 круга или ниже
+  'refuel-slot': {
+    check(c, _a, opts) {
+      const used = c.st.slots?.used || {};
+      const from = Object.keys(used).map(Number).filter((l) => l <= 3 && used[l] > 0).sort((x, y) => x - y);
+      if (!from.length) c.no('none', 'Потраченных ячеек 1–3 круга нет. Кольцо вернёт ячейку, когда вы её потратите', { go: 'cast' });
+      if (!Number.isInteger(opts.slot)) c.no('need', 'Ячейку какого круга вернуть?', { need: { field: 'slot', n: 'Круг ячейки', from } });
+      if (opts.slot > 3) c.no('bad', 'Кольцо возвращает ячейку 3 круга или ниже. Выберите ячейку пониже');
+      if (!from.includes(opts.slot)) c.no('bad', `Потраченных ячеек ${opts.slot} круга нет. Выберите другую`);
+    },
+    run(c, _a, opts) {
+      const used = c.st.slots.used;
+      used[opts.slot] -= 1;
+      if (!used[opts.slot]) delete used[opts.slot];
+      c.emit('slot.gain', { lvl: opts.slot });
+      c.out.slots = [opts.slot];
+    },
+  },
   // Свободное заклинательство (Источник магии): ячейка ↔ единицы чародейства
   'flexible-casting': {
     check(c, a, opts) {
@@ -601,8 +617,10 @@ export const HOOK_RUN = {
       const when = /** @type {string[]} */ ([]).concat(a.when ?? []);
       // Сл не названа (ok не записан) — провал решает игрок: ядро не мешает прибавить
       const isCheck = e.kind === 'check' || e.kind === 'skill';
-      const fits = (when.includes('fail-save') && e.kind === 'save' && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
-        || ((when.includes('check') || when.includes('check-or-save')) && isCheck) || ((when.includes('save') || when.includes('check-or-save')) && e.kind === 'save')
+      // спасбросок концентрации — тоже спасбросок
+      const isSave = e.kind === 'save' || e.kind === 'conc';
+      const fits = (when.includes('fail-save') && isSave && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
+        || ((when.includes('check') || when.includes('check-or-save')) && isCheck) || ((when.includes('save') || when.includes('check-or-save')) && isSave)
         || ((when.includes('miss') || when.includes('attack')) && e.kind === 'attack') || when.includes('other-roll');
       if (!fits) c.no('not-this', when.includes('fail-save') ? 'Это умение — к проваленному спасброску или промаху атакой' : 'Это умение к такому броску не подходит');
     },
@@ -615,6 +633,7 @@ export const HOOK_RUN = {
       e.re = (e.re || 0) + 1;
       d20Total(e);
       c.emitRoll(e, true);
+      concAfterRoll(c, e);
       c.h.log = [...log];
       c.out.roll = e.id;
     },
@@ -646,6 +665,7 @@ export const HOOK_RUN = {
       e.re = (e.re || 0) + 1;
       d20Total(e);
       c.emitRoll(e, true);
+      concAfterRoll(c, e);
       c.h.log = [...log];
       c.out.roll = e.id;
     },
@@ -656,7 +676,10 @@ export const HOOK_RUN = {
       if (opts.roll === undefined) return;
       const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll);
       if (!e || e.nat === undefined) c.no('none', 'Такого броска к20 в журнале нет');
-      if (e.kind !== 'save') c.no('not-this', `«${a.n || a.id}» — только к спасброску`);
+      // бросок концентрации — тоже спасбросок (Телосложения); умение «только к концентрации» — только к нему
+      const onlyConc = /** @type {string[]} */ ([]).concat(a.when ?? []).every((w) => w === 'fail-conc');
+      if (onlyConc && e.kind !== 'conc') c.no('not-this', `«${a.n || a.id}» — только к спасброску концентрации`);
+      if (e.kind !== 'save' && e.kind !== 'conc') c.no('not-this', `«${a.n || a.id}» — только к спасброску`);
       if (e.ok === true) c.no('not-this', 'Спасбросок и так успешен');
     },
     run(c, _a, opts) {
@@ -667,6 +690,7 @@ export const HOOK_RUN = {
       e.pass = true;
       e.re = (e.re || 0) + 1;
       c.emitRoll(e, true);
+      concAfterRoll(c, e);
       c.h.log = [...log];
       c.out.roll = e.id;
     },
@@ -909,7 +933,13 @@ export function cast(c, cmd) {
   const sh = c.sheet();
   const opts = cmd.opts || {};
   if (st.form && !sh.flags.castForm) c.no('form', 'В облике зверя заклинания не накладываются. Сначала верните свой облик', { go: 'form.leave' });
-  if (sh.no.cast) c.no('armor', 'В доспехе без владения заклинания не накладываются. Снимите доспех', { go: 'item.off' });
+  if (sh.no.cast) {
+    // откуда запрет: доспех без владения — снять его; Ярость и подобное — дождаться конца эффекта
+    const from = sh.changes.get('no.cast', {}, sh.hpOk).map((/** @type {any} */ e) => e.src).filter(Boolean);
+    const eff = from.find((/** @type {any} */ s) => s.kind !== 'armor');
+    if (eff && !from.some((/** @type {any} */ s) => s.kind === 'armor')) c.no('no-cast', `Пока действует «${eff.n || eff.id}», заклинания не накладываются. Закончите этот эффект или дождитесь его конца`, { go: 'act.end' });
+    c.no('armor', 'В доспехе без владения заклинания не накладываются. Снимите доспех', { go: 'item.off' });
+  }
   if (sh.cond.includes('incapacitated')) c.no('incapacitated', 'Герой недееспособен: заклинания сейчас нельзя. Снимите состояние, когда оно закончится', { go: 'cond' });
   // вредное заклинание (урон, спасбросок, атака) в очаровавшего — нельзя
   if (opts.vs && (rec.dmg || rec.save || rec.atk)) charmedBy(c, opts.vs);
@@ -2408,6 +2438,11 @@ export function use(c, cmd) {
       c.out.durRoll = { roll: e.id, total: e.total, unit };
     }
     if (r.eff.cap) capEff(c, r, owner, more);
+    // вещь с вливанием, которой нужна настройка, на себе: место настройки должно быть свободно (TCE, «Вливание»)
+    if (r.eff.att && opts.self === true && !(c.st.act || []).some((/** @type {any} */ a) => a.id === r.id && a.opts?.self === true)) {
+      const max = Math.max(3, c.sheet().x?.attune ?? 0);
+      if (attunedCount(c.h, c.rules) >= max) c.no('three', `Настроено уже ${max} вещей: этой вещи нужна настройка. Снимите настройку с одной вещи или отдайте эту вещь союзнику`, { go: 'bag' });
+    }
     if (r.eff.conc) startConc(c, r.id);
     /** @type {any} */
     const o2 = {};

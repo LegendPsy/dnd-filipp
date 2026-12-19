@@ -1354,7 +1354,7 @@ function nowSheet(ctx, note) {
     ctx.drawer.show({
         title: 'Действует сейчас',
         body: (box) => {
-            var _a, _b, _c, _d, _e, _f;
+            var _a, _b, _c, _d, _e, _f, _g;
             if (note)
                 box.append(el('p', 'ft-note', note));
             const acts = st.act || [];
@@ -1380,6 +1380,16 @@ function nowSheet(ctx, note) {
                 });
                 end.textContent = a.conc ? 'Прекратить' : 'Закончить';
                 card.append(t, end);
+                if (a.conc && ((_g = st.conc) === null || _g === void 0 ? void 0 : _g.id) === a.id) {
+                    const ask = btn('ft-chip', () => {
+                        var _a, _b, _c, _d, _e;
+                        const r = ctx.play({ t: 'conc.check' });
+                        const e = r.no ? null : logOf(ctx, (_a = r.out.conc) === null || _a === void 0 ? void 0 : _a.roll);
+                        again(r.no ? r.no.n : ((_b = r.out.conc) === null || _b === void 0 ? void 0 : _b.ok) ? `Концентрация удержана (спасбросок ${(_c = e === null || e === void 0 ? void 0 : e.total) !== null && _c !== void 0 ? _c : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_d = e === null || e === void 0 ? void 0 : e.total) !== null && _d !== void 0 ? _d : ''}, нужно ${(_e = r.out.conc) === null || _e === void 0 ? void 0 : _e.dc}).`);
+                    });
+                    ask.textContent = 'Мастер просит спасбросок';
+                    card.append(ask);
+                }
                 box.append(card);
                 const zrec = a.src === 'spell' ? ctx.rules.spells.get(a.id) : undefined;
                 if (zrec === null || zrec === void 0 ? void 0 : zrec.zone)
