@@ -9,8 +9,9 @@ import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { tabIcon } from './magic-tabs.js';
+import { PACT_RES } from '../core/derive.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
-import { srcRef, hasDesc, onName, originBox } from './desc.js';
+import { srcRef, hasDesc, onName, originBox, descSheet } from './desc.js';
 import { originOfFeat } from './origin.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 const ACT_HINT = ({
@@ -72,7 +73,7 @@ function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
     return box;
 }
 export function magicOf(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const s = ctx.sheet;
     const rules = ctx.rules;
     const acts = (s.acts || []);
@@ -82,28 +83,31 @@ export function magicOf(ctx) {
     for (const [id, r] of Object.entries(s.res || {})) {
         if (own.has(id) || spellRes.has(id))
             continue;
-        pools.set(id, { id, n: r.n || ((_a = r.src) === null || _a === void 0 ? void 0 : _a.n) || id, left: r.left, max: r.max, acts: [], src: (_b = r.src) === null || _b === void 0 ? void 0 : _b.id, cls: (_c = r.src) === null || _c === void 0 ? void 0 : _c.cls });
+        if (((_a = r.src) === null || _a === void 0 ? void 0 : _a.kind) === 'item' || id === PACT_RES || rules.spells.has(id.split('@')[0]))
+            continue;
+        pools.set(id, { id, n: r.n || ((_b = r.src) === null || _b === void 0 ? void 0 : _b.n) || id, left: r.left, max: r.max, acts: [], src: (_c = r.src) === null || _c === void 0 ? void 0 : _c.id, cls: (_d = r.src) === null || _d === void 0 ? void 0 : _d.cls });
     }
     const solo = [];
     const items = new Map();
     for (const a of acts) {
-        if (((_d = a.src) === null || _d === void 0 ? void 0 : _d.kind) === 'item') {
+        if (((_e = a.src) === null || _e === void 0 ? void 0 : _e.kind) === 'item') {
             if (a.ok === false)
                 continue;
             const uid = a.item || a.src.uid;
-            const it = (((_e = ctx.hero.bag) === null || _e === void 0 ? void 0 : _e.items) || []).find((x) => x.uid === uid);
+            const it = (((_f = ctx.hero.bag) === null || _f === void 0 ? void 0 : _f.items) || []).find((x) => x.uid === uid);
             if (!items.has(uid))
-                items.set(uid, { uid, n: it ? nameOf(ctx, it) : a.src.n, acts: [], ch: (_f = s.charges) === null || _f === void 0 ? void 0 : _f[uid] });
+                items.set(uid, { uid, n: it ? nameOf(ctx, it) : a.src.n, acts: [], ch: (_g = s.charges) === null || _g === void 0 ? void 0 : _g[uid] });
             const x = items.get(uid);
             x === null || x === void 0 ? void 0 : x.acts.push(a);
             if (x && it && spendsSelf(a))
-                x.q = (_g = it.n) !== null && _g !== void 0 ? _g : 1;
+                x.q = (_h = it.n) !== null && _h !== void 0 ? _h : 1;
             continue;
         }
-        const pay = (a.pay || []).find((p) => p.res && pools.has(p.res));
+        const payRes = (p) => ([]).concat(p.res || []).find((id) => pools.has(id)) || '';
+        const pay = (a.pay || []).find((p) => payRes(p));
         const kin = [...pools.values()].find((p) => { var _a; return p.src && p.src === ((_a = a.src) === null || _a === void 0 ? void 0 : _a.id); });
         if (pay)
-            (_h = pools.get(pay.res)) === null || _h === void 0 ? void 0 : _h.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
+            (_j = pools.get(payRes(pay))) === null || _j === void 0 ? void 0 : _j.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
         else if (kin)
             kin.acts.push({ a, price: null });
         else
@@ -116,7 +120,7 @@ export function magicOf(ctx) {
             continue;
         if (!spells.has(sp.id))
             spells.set(sp.id, { rec, sp, srcs: [] });
-        (_j = spells.get(sp.id)) === null || _j === void 0 ? void 0 : _j.srcs.push(sp);
+        (_k = spells.get(sp.id)) === null || _k === void 0 ? void 0 : _k.srcs.push(sp);
     }
     const book = [];
     for (const [cls, list] of Object.entries(s.book || {})) {
@@ -138,8 +142,8 @@ export function magicOf(ctx) {
     const f = formNow(ctx);
     if (!f)
         return out;
-    const poly = ((_l = (_k = rules.spells.get(f.via)) === null || _k === void 0 ? void 0 : _k.form) === null || _l === void 0 ? void 0 : _l.kind) === 'poly';
-    out.form = { n: f.n, poly, cast: !!((_m = s.flags) === null || _m === void 0 ? void 0 : _m.castForm) && !poly };
+    const poly = ((_m = (_l = rules.spells.get(f.via)) === null || _l === void 0 ? void 0 : _l.form) === null || _m === void 0 ? void 0 : _m.kind) === 'poly';
+    out.form = { n: f.n, poly, cast: !!((_o = s.flags) === null || _o === void 0 ? void 0 : _o.castForm) && !poly };
     if (!out.form.cast) {
         out.spells = [];
         out.book = [];
@@ -150,7 +154,7 @@ export function magicOf(ctx) {
         out.feats = [];
         out.items = [];
     }
-    const beast = (((_o = rules.creatures.get(f.id)) === null || _o === void 0 ? void 0 : _o.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
+    const beast = (((_p = rules.creatures.get(f.id)) === null || _p === void 0 ? void 0 : _p.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
     out.feats = [...beast, ...out.feats];
     return out;
 }
@@ -234,10 +238,11 @@ function circleGroups(ctx, m, list) {
     return groups;
 }
 function poolCard(ctx, p) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f;
     const card = el('section', 'mg-pool');
-    const h = el('div', 'mg-pool-h');
-    h.append(el('b', '', p.n), pips(p.left, p.max, 'pip-stone ' + resLook(p.id, (_b = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[p.id]) === null || _b === void 0 ? void 0 : _b.src)));
+    const ref = p.acts.length ? undefined : srcRef(ctx, (_b = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[p.id]) === null || _b === void 0 ? void 0 : _b.src);
+    const h = ref && hasDesc(ctx, ref) ? btn('mg-pool-h is-read', () => descSheet(ctx, ref)) : el('div', 'mg-pool-h');
+    h.append(el('b', '', p.n), pips(p.left, p.max, 'pip-stone ' + resLook(p.id, (_d = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[p.id]) === null || _d === void 0 ? void 0 : _d.src)));
     card.append(h);
     if (p.acts.length) {
         const list = el('div', 'mg-pool-acts');
@@ -253,7 +258,7 @@ function poolCard(ctx, p) {
                 b.classList.add('is-auto');
                 b.append(autoMark());
             }
-            const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined, p.id, (_d = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[p.id]) === null || _d === void 0 ? void 0 : _d.src) : null;
+            const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined, p.id, (_f = (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[p.id]) === null || _f === void 0 ? void 0 : _f.src) : null;
             if (cp)
                 b.append(cp);
             list.append(b);
