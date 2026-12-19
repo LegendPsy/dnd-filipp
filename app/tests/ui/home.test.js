@@ -52,12 +52,15 @@ test('главная: создать героя, он сохранён и отк
   assert.equal(await page.locator('.who-name').textContent(), 'Мирра');
   const heroUrl = page.url();
 
-  // главная: черновика больше нет, герой в списке
+  // главная: черновика больше нет, герой в шторке «Готовые герои» среди своих
   await page.goto(server.appUrl);
   await waitReady(page);
   assert.equal(await page.locator('.home-go').textContent(), 'Создать героя');
-  assert.equal(await page.locator('.home-hero .home-name').first().textContent(), 'Мирра');
-  assert.match(await page.locator('.home-hero .home-sub').first().textContent() || '', /^1 уровень · \S/);
+  assert.equal(await page.locator('.home-hero').first().isVisible(), false, 'герои в шторке, пока её не открыли');
+  await page.locator('.home-ready').click();
+  await page.locator('.home-shelf.is-open').waitFor();
+  assert.equal(await page.locator('.home-row:not(.is-test) .home-hero .home-name').first().textContent(), 'Мирра');
+  assert.match(await page.locator('.home-row:not(.is-test) .home-hero .home-sub').first().textContent() || '', /^1 уровень · \S/);
   await page.screenshot({ path: join(OUT_DIR, 'home-heroes.png') });
 
   // режим «Играю» забыт: лист сначала спрашивает
@@ -65,7 +68,7 @@ test('главная: создать героя, он сохранён и отк
     for (const k of Object.keys(localStorage)) if (k.startsWith('app-play:')) localStorage.removeItem(k);
     sessionStorage.clear();
   });
-  await page.locator('.home-hero').first().click();
+  await page.locator('.home-row:not(.is-test) .home-hero').first().click();
   await page.waitForURL(heroUrl);
   await waitReady(page);
   await page.locator('.ask-go').waitFor();
@@ -86,16 +89,18 @@ test('главная: создать героя, он сохранён и отк
   await page.locator('.set-home').click();
   await page.waitForURL((u) => !u.search);
   await waitReady(page);
-  assert.equal(await page.locator('.home-hero').count(), 1);
+  await page.locator('.home-ready').click();
+  assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 1);
 
-  // удаление на главной только со второго нажатия
-  await page.locator('.home-del').first().click();
-  assert.match(await page.locator('.home-del').first().textContent() || '', /Удалить\?/);
+  // удаление в шторке только со второго нажатия; шторка остаётся открытой
+  await page.locator('.home-row:not(.is-test) .home-del').first().click();
+  assert.match(await page.locator('.home-row:not(.is-test) .home-del').first().textContent() || '', /Удалить\?/);
   await page.screenshot({ path: join(OUT_DIR, 'home-delete.png') });
-  assert.equal(await page.locator('.home-hero').count(), 1, 'первое нажатие ничего не удаляет');
-  await page.locator('.home-del').first().click();
-  await page.locator('.home-hero').waitFor({ state: 'detached' });
-  assert.equal(await page.locator('.home-hero').count(), 0);
+  assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 1, 'первое нажатие ничего не удаляет');
+  await page.locator('.home-row:not(.is-test) .home-del').first().click();
+  await page.locator('.home-row:not(.is-test) .home-hero').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 0);
+  assert.equal(await page.locator('.home-shelf.is-open').count(), 1);
   assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('app-hero:')).length), 0);
 
   // начатое создание: на главной «Продолжить»
@@ -116,6 +121,7 @@ test('главная: создать героя, он сохранён и отк
   await page.goto(server.appUrl);
   await waitReady(page);
   assert.equal(await page.locator('.home-open-in').isVisible(), false);
+  await page.locator('.home-ready').click();
   await page.locator('.home-open-go').click();
   await page.locator('.home-open-in').fill('12345');
   await page.locator('.home-open-ok').click();

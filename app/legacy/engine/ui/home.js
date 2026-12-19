@@ -4,6 +4,7 @@ import { currentSkin } from './skin.js';
 import { listLocal, readLocal } from '../store/local.js';
 import { enablePress } from './press.js';
 import { SAMPLES, sampleId } from './samples.js';
+import { classGlyph } from './class-signs.js';
 export const DRAFT_KEY = 'app-create-draft';
 export const CLASS_N = {
     artificer: 'Изобретатель', barbarian: 'Варвар', bard: 'Бард', cleric: 'Жрец', druid: 'Друид', fighter: 'Воин',
@@ -30,8 +31,15 @@ export function heroLine(hero) {
     const cls = by.size === 1 ? name([...by.keys()][0]) : [...by].map(([c, n]) => `${name(c)} ${n}`).join(', ');
     return `${lv.length} уровень · ${cls}`;
 }
+export function mainClass(hero) {
+    var _a, _b;
+    const lv = Array.isArray((_a = hero === null || hero === void 0 ? void 0 : hero.build) === null || _a === void 0 ? void 0 : _a.lv) ? hero.build.lv : [];
+    const by = new Map();
+    for (const l of lv)
+        by.set(l === null || l === void 0 ? void 0 : l.cls, (by.get(l === null || l === void 0 ? void 0 : l.cls) || 0) + 1);
+    return ((_b = [...by].sort((x, y) => y[1] - x[1])[0]) === null || _b === void 0 ? void 0 : _b[0]) || '';
+}
 export function mountHome(root, ctx) {
-    var _a, _b, _c;
     root.replaceChildren();
     root.classList.remove('is-sheet');
     enablePress(document);
@@ -45,19 +53,11 @@ export function mountHome(root, ctx) {
     emblem.type = 'button';
     emblem.className = 'emblem';
     emblem.setAttribute('aria-label', 'Лист героя');
-    const link = (cls, text, href) => {
-        const a = document.createElement('a');
-        a.className = cls;
-        a.textContent = text;
-        a.href = href;
-        a.dataset.press = '';
-        return a;
-    };
     let draft = false;
     try {
         draft = !!(kv === null || kv === void 0 ? void 0 : kv.getItem(DRAFT_KEY));
     }
-    catch (_d) { }
+    catch (_a) { }
     const title = document.createElement('h1');
     title.className = 'home-title';
     title.textContent = 'Дневник героев';
@@ -68,88 +68,220 @@ export function mountHome(root, ctx) {
         n.textContent = ctx.note;
         col.append(n);
     }
-    col.append(link('home-go', draft ? 'Продолжить создание героя' : 'Создать героя', '?make=1'));
-    col.append(openBox(ctx.code));
-    const heroes = kv ? listLocal((kv)) : [];
-    if (heroes.length) {
-        const list = document.createElement('nav');
-        list.className = 'home-heroes';
-        list.setAttribute('aria-label', 'Герои на этом телефоне');
-        for (const h of heroes.slice(0, 6)) {
-            const row = document.createElement('div');
-            row.className = 'home-row';
-            const a = link('home-hero', '', '?h=' + encodeURIComponent(h.id));
-            const hero = (_a = readLocal((kv), h.id)) === null || _a === void 0 ? void 0 : _a.hero;
-            const nm = h.name || ((_b = hero === null || hero === void 0 ? void 0 : hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой без имени';
-            a.setAttribute('aria-label', [nm, heroLine(hero)].filter(Boolean).join(', '));
-            const pic = document.createElement('span');
-            pic.className = 'home-pic';
-            const face = (_c = hero === null || hero === void 0 ? void 0 : hero.who) === null || _c === void 0 ? void 0 : _c.portrait;
-            if (typeof face === 'string' && face) {
-                const img = document.createElement('img');
-                img.src = face;
-                img.alt = '';
-                pic.append(img);
-            }
-            else
-                pic.textContent = nm.trim().charAt(0).toUpperCase();
-            const txt = document.createElement('span');
-            txt.className = 'home-txt';
-            const n = document.createElement('span');
-            n.className = 'home-name';
-            n.textContent = nm;
-            txt.append(n);
-            const line = heroLine(hero);
-            if (line) {
-                const sub = document.createElement('span');
-                sub.className = 'home-sub';
-                sub.textContent = line;
-                txt.append(sub);
-            }
-            a.append(pic, txt);
-            const del = document.createElement('button');
-            del.type = 'button';
-            del.className = 'home-del';
-            del.setAttribute('aria-label', `Удалить героя ${h.name || ''}`.trim());
-            del.dataset.press = '';
-            let armed = false;
-            del.addEventListener('click', async () => {
-                if (!armed) {
-                    armed = true;
-                    row.classList.add('is-armed');
-                    del.textContent = 'Удалить?';
-                    return;
-                }
-                del.disabled = true;
-                const [{ deleteHero }, { makeCloud }] = await Promise.all([import('../store/session.js'), import('../store/cloud.js')]);
-                await deleteHero(h.id, { kv, tab: sessionStorage, cloud: makeCloud() });
-                mountHome(root, ctx);
-            });
-            row.append(a, del);
-            list.append(row);
-        }
-        col.append(list);
-    }
-    const tests = kv ? Object.entries(SAMPLES).filter(([k]) => !sampleId(k, kv)) : [];
-    if (tests.length) {
-        const fold = document.createElement('details');
-        fold.className = 'home-tests';
-        const t = document.createElement('summary');
-        t.className = 'home-tests-t';
-        t.textContent = 'Тестовые герои';
-        const box = document.createElement('nav');
-        box.className = 'home-samples';
-        box.setAttribute('aria-label', 'Тестовые герои');
-        for (const [k, s] of tests)
-            box.append(link('home-sample', s.n, '?sample=' + k));
-        fold.append(t, box);
-        col.append(fold);
-    }
+    const make = link('home-go' + (draft ? '' : ' is-new'), draft ? 'Продолжить создание героя' : 'Создать героя', '?make=1');
+    col.append(make);
+    const shelf = readyShelf(root, ctx, kv);
+    const ready = document.createElement('button');
+    ready.type = 'button';
+    ready.className = 'home-ready';
+    ready.dataset.press = '';
+    ready.setAttribute('aria-haspopup', 'dialog');
+    const rt = document.createElement('span');
+    rt.textContent = 'Готовые герои';
+    const cnt = document.createElement('span');
+    cnt.className = 'home-ready-n';
+    cnt.textContent = String(shelf.count);
+    ready.append(rt, cnt);
+    ready.setAttribute('aria-label', `Готовые герои: ${shelf.count}`);
+    ready.addEventListener('click', () => shelf.open(true));
+    col.append(ready);
     const version = document.createElement('div');
     version.className = 'version';
     version.textContent = 'сборка ' + ctx.version;
-    panel.append(col, version);
+    panel.append(col, version, shelf.el);
     root.append(panel);
+    if (ctx.code || ctx.shelf)
+        shelf.open(false);
+}
+function link(cls, text, href) {
+    const a = document.createElement('a');
+    a.className = cls;
+    a.textContent = text;
+    a.href = href;
+    a.dataset.press = '';
+    return a;
+}
+function medal(face, cls, name) {
+    const pic = document.createElement('span');
+    pic.className = 'home-pic';
+    if (typeof face === 'string' && face) {
+        const img = document.createElement('img');
+        img.src = face;
+        img.alt = '';
+        pic.append(img);
+    }
+    else if (classGlyph(cls)) {
+        pic.classList.add('is-sign');
+        pic.innerHTML = classGlyph(cls);
+    }
+    else
+        pic.textContent = name.trim().charAt(0).toUpperCase();
+    return pic;
+}
+function heroRow(o) {
+    const row = document.createElement('div');
+    row.className = 'home-row' + (o.test ? ' is-test' : '');
+    const a = link('home-hero', '', o.href);
+    a.setAttribute('aria-label', [o.name, o.line].filter(Boolean).join(', '));
+    const txt = document.createElement('span');
+    txt.className = 'home-txt';
+    const n = document.createElement('span');
+    n.className = 'home-name';
+    n.textContent = o.name;
+    txt.append(n);
+    if (o.line) {
+        const sub = document.createElement('span');
+        sub.className = 'home-sub';
+        sub.textContent = o.line;
+        txt.append(sub);
+    }
+    a.append(medal(o.face, o.cls, o.name), txt);
+    row.append(a);
+    if (o.del) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'home-del';
+        del.setAttribute('aria-label', `Удалить героя ${o.name}`.trim());
+        del.dataset.press = '';
+        let armed = false;
+        const go = o.del;
+        del.addEventListener('click', async () => {
+            if (!armed) {
+                armed = true;
+                row.classList.add('is-armed');
+                del.textContent = 'Удалить?';
+                return;
+            }
+            del.disabled = true;
+            await go();
+        });
+        row.append(del);
+    }
+    return row;
+}
+function part(text) {
+    const h = document.createElement('h3');
+    h.className = 'home-part';
+    h.textContent = text;
+    return h;
+}
+function readyShelf(root, ctx, kv) {
+    const wrap = document.createElement('div');
+    wrap.className = 'home-shelf';
+    wrap.hidden = true;
+    const dim = document.createElement('div');
+    dim.className = 'home-shelf-dim';
+    const box = document.createElement('div');
+    box.className = 'home-shelf-box';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Готовые герои');
+    const head = document.createElement('div');
+    head.className = 'home-shelf-head';
+    const grab = document.createElement('span');
+    grab.className = 'home-shelf-grab';
+    grab.setAttribute('aria-hidden', 'true');
+    const t = document.createElement('h2');
+    t.className = 'home-shelf-t';
+    t.textContent = 'Готовые герои';
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'home-shelf-x';
+    x.dataset.press = '';
+    x.setAttribute('aria-label', 'Закрыть');
+    x.textContent = '✕';
+    head.append(grab, t, x);
+    const body = document.createElement('div');
+    body.className = 'home-shelf-body';
+    const del = (id) => async () => {
+        const [{ deleteHero }, { makeCloud }] = await Promise.all([import('../store/session.js'), import('../store/cloud.js')]);
+        await deleteHero(id, { kv: (kv), tab: sessionStorage, cloud: makeCloud() });
+        mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: true });
+    };
+    const saved = (h, test) => {
+        var _a, _b, _c;
+        const hero = (_a = readLocal((kv), h.id)) === null || _a === void 0 ? void 0 : _a.hero;
+        return heroRow({
+            href: '?h=' + encodeURIComponent(h.id), name: h.name || ((_b = hero === null || hero === void 0 ? void 0 : hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой без имени', line: heroLine(hero),
+            face: (_c = hero === null || hero === void 0 ? void 0 : hero.who) === null || _c === void 0 ? void 0 : _c.portrait, cls: mainClass(hero), test, del: del(h.id),
+        });
+    };
+    const heroes = kv ? listLocal((kv)) : [];
+    const copies = new Set(kv ? Object.keys(SAMPLES).map((k) => sampleId(k, kv)).filter(Boolean) : []);
+    const mine = heroes.filter((h) => !copies.has(h.id));
+    const tests = Object.entries(SAMPLES);
+    if (mine.length) {
+        body.append(part('Мои герои'));
+        for (const h of mine)
+            body.append(saved(h));
+    }
+    else {
+        const p = document.createElement('p');
+        p.className = 'home-shelf-empty';
+        p.textContent = 'Своих героев на этом телефоне пока нет: создайте героя или откройте его по коду.';
+        body.append(part('Мои герои'), p);
+    }
+    if (tests.length && kv) {
+        body.append(part('Тестовые'));
+        for (const [k, s] of tests) {
+            const id = sampleId(k, kv);
+            const h = id && heroes.find((x) => x.id === id);
+            body.append(h ? saved(h, true) : heroRow({ href: '?sample=' + k, name: s.name, line: s.line, cls: s.cls, test: true }));
+        }
+    }
+    body.append(openBox(ctx.code));
+    box.append(head, body);
+    wrap.append(dim, box);
+    const close = () => {
+        wrap.classList.remove('is-open');
+        const done = () => {
+            if (!wrap.classList.contains('is-open'))
+                wrap.hidden = true;
+        };
+        box.addEventListener('transitionend', done, { once: true });
+        setTimeout(done, 400);
+    };
+    x.addEventListener('click', close);
+    dim.addEventListener('click', close);
+    wrap.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape')
+            close();
+    });
+    let y0 = -1;
+    head.addEventListener('touchstart', (e) => {
+        y0 = e.touches[0].clientY;
+    }, { passive: true });
+    head.addEventListener('touchmove', (e) => {
+        if (y0 < 0)
+            return;
+        const dy = Math.max(0, e.touches[0].clientY - y0);
+        box.style.transition = 'none';
+        box.style.transform = `translateY(${dy}px)`;
+    }, { passive: true });
+    head.addEventListener('touchend', (e) => {
+        if (y0 < 0)
+            return;
+        const dy = e.changedTouches[0].clientY - y0;
+        y0 = -1;
+        box.style.transition = '';
+        box.style.transform = '';
+        if (dy > 70)
+            close();
+    });
+    return {
+        el: wrap,
+        count: mine.length + (kv ? tests.length : 0),
+        open: (slide) => {
+            wrap.hidden = false;
+            if (!slide) {
+                wrap.classList.add('is-open', 'no-slide');
+                requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.remove('no-slide')));
+                return;
+            }
+            void box.offsetHeight;
+            wrap.classList.add('is-open');
+        },
+    };
 }
 function openBox(code) {
     const box = document.createElement('div');
