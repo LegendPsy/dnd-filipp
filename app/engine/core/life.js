@@ -393,6 +393,22 @@ export function stabilize(c) {
   c.emit('death.stable');
 }
 
+/**
+ * death.revive {n}: «Меня воскресил мастер» — вернуть мёртвого героя. Механику воскрешения (штрафы и т.п.) не ведём:
+ * снимается смерть, спасброски сбрасываются, хиты = n (по умолчанию 1), не выше максимума.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function raise(c, cmd) {
+  const st = c.st;
+  if (!st.death?.dead) c.no('alive', 'Герой жив: воскрешать не нужно');
+  const n = cmd.n ?? 1;
+  if (!Number.isInteger(n) || n < 1) c.no('bad', 'Хитов после воскрешения — целое число не меньше 1');
+  const max = c.sheet().hp.max;
+  st.hp.cur = 0;
+  revive(c, Math.min(max, n));
+  c.out.healed = st.hp.cur;
+}
+
 /** С 0 хитов снова в строю: спасброски сбрасываются, «без сознания» от 0 хитов снимается. @param {Ctx} c @param {number} hpNow */
 function revive(c, hpNow) {
   const st = c.st;
