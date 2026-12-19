@@ -44,6 +44,15 @@ const formOf = (c) => {
   return c.st.form && sh.form && !sh.form.missing ? sh.form : null;
 };
 
+/**
+ * Имена преимущества и помехи от экрана: слово мастера в лотке, вдохновение (его adv уже посчитан и потрачен — второй раз не звать).
+ * @param {any} cmd @param {number[]} adv [слово мастера, вдохновение?]
+ */
+const advByOf = (cmd, adv) => [
+  ...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []),
+  ...(cmd.insp && adv[1] ? [{ d: adv[1], n: 'вдохновение' }] : []),
+];
+
 /** roll.check {ab, skill?, adv?, tags?, insp?}. @param {C} c @param {any} cmd */
 function rollCheck(c, cmd) {
   const f = formOf(c);
@@ -55,11 +64,11 @@ function rollCheck(c, cmd) {
   if (cmd.skill) {
     const ab = sh.skills[cmd.skill].ab;
     if (ab !== cmd.ab) c.no('bad', 'Навык и характеристика не совпадают');
-    const e = c.d20({ kind: 'skill', skill: cmd.skill }, { adv, of: cmd.skill, tags: cmd.tags, yes: cmd.yes, mod: f ? f.skills[cmd.skill].v : undefined, kind: 'skill', fail });
+    const e = c.d20({ kind: 'skill', skill: cmd.skill }, { adv, advBy: advByOf(cmd, adv), of: cmd.skill, tags: cmd.tags, yes: cmd.yes, mod: f ? f.skills[cmd.skill].v : undefined, kind: 'skill', fail });
     c.out.roll = e.id;
     return;
   }
-  const e = c.d20({ kind: 'check', ab: cmd.ab }, { adv, of: cmd.ab, tags: cmd.tags, yes: cmd.yes, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined, fail });
+  const e = c.d20({ kind: 'check', ab: cmd.ab }, { adv, advBy: advByOf(cmd, adv), of: cmd.ab, tags: cmd.tags, yes: cmd.yes, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined, fail });
   c.out.roll = e.id;
 }
 
@@ -68,7 +77,7 @@ function rollSave(c, cmd) {
   const f = formOf(c);
   const adv = [cmd.adv ?? 0];
   if (cmd.insp) adv.push(act.inspAdv(c));
-  const e = c.d20({ kind: 'save', ab: cmd.ab }, { adv, of: cmd.ab, tags: cmd.tags, yes: cmd.yes, dc: cmd.dc, mod: f ? f.saves[cmd.ab].v : undefined });
+  const e = c.d20({ kind: 'save', ab: cmd.ab }, { adv, advBy: advByOf(cmd, adv), of: cmd.ab, tags: cmd.tags, yes: cmd.yes, dc: cmd.dc, mod: f ? f.saves[cmd.ab].v : undefined });
   c.out.roll = e.id;
 }
 
@@ -76,7 +85,7 @@ function rollSave(c, cmd) {
 function rollInit(c, cmd) {
   const f = formOf(c);
   const sh = c.sheet();
-  const e = c.d20({ kind: 'init' }, { adv: cmd.adv ?? 0, of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
+  const e = c.d20({ kind: 'init' }, { adv: cmd.adv ?? 0, advBy: advByOf({ adv: cmd.adv }, []), of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
   if (c.st.turn) c.st.turn = { ...c.st.turn, init: e.total };
   time.recharge(c, ['init']);
   c.out.roll = e.id;

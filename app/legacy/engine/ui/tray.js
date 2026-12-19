@@ -3,6 +3,7 @@
 import { createTray3d } from '../body/dice/box3d.js';
 import { drawBoost, drawBoostDone } from './tray-boost.js';
 import { rollMeaning } from './roll-meaning.js';
+import { explainRoll, explainShort } from './roll-explain.js';
 const KIND = ({
     attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
     init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
@@ -261,8 +262,10 @@ export function mountTray(app, opts = {}) {
         landed = true;
         undo = null;
         footSet('close');
-        if (opts.boost)
+        if (opts.boost) {
             drawBoostDone(zone, model);
+            drawWhy(zone, rolls);
+        }
         const spots = drawSum(rolls, got, t3);
         hint.textContent = '';
         t3.place(spots);
@@ -351,6 +354,42 @@ export function mountTray(app, opts = {}) {
     const api = { show, close, ask, get isOpen() { return open; } };
     (globalThis).APP_TRAY_WIN = api;
     return api;
+}
+function drawWhy(zone, rolls) {
+    const box = document.createElement('div');
+    box.className = 'tray-why';
+    const fill = (short) => {
+        box.replaceChildren();
+        for (const e of rolls) {
+            const lines = short ? explainShort(e) : explainRoll(e);
+            if (!lines.length)
+                continue;
+            const r = document.createElement('div');
+            r.className = 'tray-why-r';
+            if (e.id)
+                r.dataset.ids = e.id;
+            const h = document.createElement('b');
+            h.className = 'tray-why-h';
+            h.textContent = `${rolls.length > 1 && KIND[e.kind] ? `${KIND[e.kind]} ${e.total}` : `Откуда ${e.total}`}`;
+            r.append(h);
+            lines.forEach((t, n) => {
+                const l = document.createElement('span');
+                l.className = t.startsWith('Итого') ? 'tray-why-l is-total' : n === 0 ? 'tray-why-l is-dice' : 'tray-why-l';
+                l.textContent = t;
+                r.append(l);
+            });
+            box.append(r);
+        }
+    };
+    fill(false);
+    if (!box.childElementCount)
+        return;
+    zone.classList.add('has-why');
+    zone.prepend(box);
+    if (zone.scrollHeight > zone.clientHeight + 1 && rolls.length > 1) {
+        fill(true);
+        box.classList.add('is-short');
+    }
 }
 function diceLine(e) {
     const on = e.dice.filter((d) => !d.off).map((d) => d.v);

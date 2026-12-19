@@ -3,6 +3,7 @@
 import { SKILLS, ABILITY_NAMES } from '../format/dict.js';
 import { el, btn, say } from './tabs/parts.js';
 import { rollName } from './insp.js';
+import { explainRoll } from './roll-explain.js';
 const GAP = 3 * 60 * 60 * 1000;
 const AB_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
 export function historyName(ctx, e) {
@@ -52,7 +53,13 @@ export function historySheet(ctx) {
                 if (e.fumble || e.nat === 1)
                     row.classList.add('is-fumble');
                 const t = el('div', 'hist-t');
-                t.append(el('b', 'hist-n', historyName(ctx, e)), el('span', 'hist-d', historyDice(e)));
+                t.append(el('b', 'hist-n', historyName(ctx, e)));
+                const why = explainRoll(e);
+                if (why.length)
+                    for (const line of why)
+                        t.append(el('span', line.startsWith('Итого') ? 'hist-d is-total' : 'hist-d', line));
+                else
+                    t.append(el('span', 'hist-d', historyDice(e)));
                 const v = el('div', 'hist-v');
                 v.append(el('b', 'hist-total', String(e.total)));
                 const bits = [];

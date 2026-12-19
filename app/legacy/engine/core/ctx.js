@@ -5,7 +5,7 @@ import { toDice, evaluate } from '../format/formula.js';
 import { walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { derive, tierOf } from './derive.js';
-import { rollInfo } from './rolls.js';
+import { rollInfo, modParts } from './rolls.js';
 import { rollD20, rollDie, cryptoSource } from './dice.js';
 import { makeSubst } from './mods.js';
 import { breakConc, endAct } from './life.js';
@@ -141,11 +141,13 @@ export class Ctx {
         return e;
     }
     emitRoll(e, re) {
-        var _a;
+        var _a, _b;
         this.emit('roll', {
             kind: e.kind, dice: e.dice.map((x) => ({ ...x })), mod: e.mod, total: e.total, adv: e.adv || undefined,
             crit: e.crit || undefined, fumble: e.fumble || undefined, tags: e.tags, id: e.id, of: e.of, re: re || undefined,
             fail: e.fail || undefined, ok: e.ok, dc: e.dc, plus: (_a = e.plus) === null || _a === void 0 ? void 0 : _a.map((x) => ({ ...x })),
+            parts: (_b = e.parts) === null || _b === void 0 ? void 0 : _b.map((x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
+            min: e.min || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
         });
     }
     d20(q, o = {}) {
@@ -174,6 +176,10 @@ export class Ctx {
             const plus = this.plusDice(info.dice);
             const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
             e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate ? 0 : adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+            e.parts = partsOf(sh, q, info, o, mod);
+            const why = whyOf(info, o);
+            if (why)
+                e.why = why;
             if (fate)
                 e.fate = true;
             if (plus.length)
@@ -278,6 +284,18 @@ export class Ctx {
             }
         }
         const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max(0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
+        if (o.max)
+            e.max = true;
+        const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha))\b/g)].map((m) => {
+            const v = Number(this.vars(o.owner, o.more)(m[1])) || 0;
+            return { n: m[1] === 'spell.mod' ? 'модификатор заклинательной характеристики' : `модификатор ${AB_GEN[m[2]]}`, v };
+        });
+        const given = o.parts || fromF;
+        if (e.mod && given.length) {
+            const named = given.filter((x) => x.v);
+            const rest = e.mod - named.reduce((s, x) => s + x.v, 0);
+            e.parts = rest ? [...named, { n: o.partsRest || (o.kind === 'dmg' ? 'другие прибавки к урону' : o.kind === 'heal' ? 'другие прибавки к лечению' : 'другие прибавки'), v: rest }] : named;
+        }
         return this.logRoll(e);
     }
     get fight() {
@@ -336,6 +354,35 @@ export class Ctx {
             u.spells = [...(u.spells || []), { time: o.spell.time, lvl: o.spell.lvl }];
         this.emit('cost', { what: time });
     }
+}
+const AB_GEN = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
+function partsOf(sh, q, info, o, mod) {
+    if (o.mod !== undefined && o.mod !== info.mod)
+        return mod ? [{ n: 'бонус в облике зверя', v: mod }] : [];
+    const add = (o.add || []).filter((x) => x.v);
+    const own = modParts(sh, q, { ...info, mod: mod - add.reduce((s, x) => s + x.v, 0) });
+    return [...own, ...add];
+}
+function whyOf(info, o) {
+    const names = (l) => [...new Set(l.map((x) => { var _a; return (_a = x.src) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean))];
+    const adv = names(info.why.adv);
+    const dis = names(info.why.dis);
+    const no = names(info.why.noadv);
+    for (const w of o.advBy || []) {
+        if (!(w === null || w === void 0 ? void 0 : w.n))
+            continue;
+        const l = w.d > 0 ? adv : dis;
+        if (!l.includes(w.n))
+            l.push(w.n);
+    }
+    const out = {};
+    if (adv.length)
+        out.adv = adv;
+    if (dis.length)
+        out.dis = dis;
+    if (no.length)
+        out.no = no;
+    return Object.keys(out).length ? out : undefined;
 }
 export function d20Total(e) {
     const vals = e.dice.map((x) => x.v);

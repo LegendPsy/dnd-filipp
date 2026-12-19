@@ -7,6 +7,7 @@ import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
 import { nameNode, descLink, actRef } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
+import { explainTap } from '../roll-explain.js';
 export function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls)
@@ -79,7 +80,7 @@ export function rollSheet(ctx, spec) {
                     }
                     if (!ev)
                         return;
-                    out.append(el('b', 'roll-total', String(ev.total)), el('small', 'roll-dice', diceText(ev)));
+                    out.append(el('b', 'roll-total', String(ev.total)), explainTap(ctx, el('small', 'roll-dice', diceText(ev)), ev));
                     b.classList.add('is-rolled');
                     if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check')
                         rerollOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
