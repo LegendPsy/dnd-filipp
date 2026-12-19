@@ -1,6 +1,6 @@
 // Вкладка «Персонаж» (этап C1–C2, новое наполнение 2026-12-12, вариант Д): тело героя на одном экране без прокрутки.
 // Броски (характеристики, спасброски, навыки) живут в левой шторке, умения и заклинания — в правой, поэтому здесь их нет:
-// шапка, Любимое, «Без броска» (пассивные числа, чувства, сопротивления, уязвимости, другие скорости, грузоподъёмность),
+// шапка, «Без броска» (пассивные числа, чувства, сопротивления, уязвимости, другие скорости, грузоподъёмность),
 // ресурсы и кости хитов, владения (языки — на «Отыгрыше»),
 // полоса «Партии», отдых и состояния. Нажатие сначала показывает, что это и откуда цифра; действие кнопкой из шторки.
 
@@ -13,7 +13,6 @@ import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
 import { resFix, timeBlock } from '../fix.js';
-import { pinsRow } from '../pins.js';
 import { tipRow } from '../tips.js';
 import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
@@ -34,8 +33,7 @@ export function mountCharacter(pane, ctx) {
 
   // 1. Шапку героя рисует лист над вкладкой (tabs/top.js); под ней три плитки: инициатива, скорость, бонус мастерства.
   grid.append(vitRow(ctx));
-  // 2б. Любимое (идея 1 из сравнения с Foundry): до шести закреплённых плиток одной строкой; высоту отдают строки характеристик
-  grid.append(pinsRow(ctx, 'ch-pins'));
+  // 2б. Любимого здесь нет (Алексей 2026-12-19: на «Персонаже» нет ничего, что стоило бы закреплять) — оно на «Бое».
 
   // 3. Без броска: то, что мастер спрашивает, не прося бросать.
   grid.append(quietCard(ctx));
@@ -146,14 +144,6 @@ export function pipsOf(r) {
   return pips;
 }
 
-/** Короткие названия видов урона для плиток (полные — в окне по нажатию). @type {Record<string,string>} */
-const DMG_SHORT = { elec: 'Электр.', necro: 'Некрот.', psy: 'Психич.', force: 'Силовое' };
-/** Виды урона в родительном падеже: «всё, кроме …». @type {Record<string,string>} */
-const DMG_OF = {
-  blunt: 'дробящего', pierce: 'колющего', slash: 'рубящего', fire: 'огня', cold: 'холода', elec: 'электричества', snd: 'звука',
-  acid: 'кислоты', poi: 'яда', necro: 'некротического', rad: 'излучения', psy: 'психического', force: 'силового',
-};
-
 /** «Без броска»: пассивные числа, чувства и сопротивления — их мастер спрашивает, не прося бросать. @param {any} ctx */
 function quietCard(ctx) {
   const s = ctx.sheet;
@@ -180,45 +170,78 @@ function quietCard(ctx) {
     if (!n || !v) continue;
     add(n, `${v} фт`, n, `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.`);
   }
-  // сопротивления и иммунитеты (Алексей 2026-12-18: «Сопротивление» и длинные названия урона не умещались): подпись «Сопр.»,
-  // короткие названия видов урона; почти ко всему сразу (ярость медведя) — одна плашка «всё, кроме …» на всю ширину
-  const res = /** @type {string[]} */ (s.defense?.res || []);
-  const kinds = Object.keys(DAMAGE);
-  const rest = kinds.filter((d) => !res.includes(d) && !(s.defense?.imm || []).includes(d));
-  if (res.length >= 10 && rest.length && rest.length <= 3) {
-    const seen = new Map();
-    for (const d of res) for (const x of s.defense.src?.['res.' + d] || []) seen.set(JSON.stringify(x), x);
-    const srcs = [...seen.values()];
-    const what = rest.map((d) => DMG_OF[d]).join(', ');
-    add('Сопротивление', `всё, кроме ${what}`, `Сопротивление: всё, кроме ${what}`,
-      `Урон всех видов, кроме ${what}, по вам уменьшается вдвое.`, undefined, srcs).classList.add('is-all');
-  } else {
-    for (const d of res) {
-      const n = DAMAGE[d] || d;
-      add('Сопр.', DMG_SHORT[d] || n, `Сопротивление: ${n.toLowerCase()}`, 'Урон этого вида по вам уменьшается вдвое.', d, s.defense.src?.['res.' + d]);
-    }
-  }
-  for (const d of s.defense?.imm || []) {
-    const n = DAMAGE[d] || d;
-    add('Иммун.', DMG_SHORT[d] || n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d, s.defense.src?.['imm.' + d]);
-  }
-  // всё остальное, что мастер может спросить числом или словом (Алексей 2026-12-18: «Персонаж» — где найти любую цифру)
-  for (const d of s.defense?.vuln || []) {
-    const n = DAMAGE[d] || d;
-    add('Уязв.', DMG_SHORT[d] || n, `Уязвимость: ${n.toLowerCase()}`, 'Урон этого вида по вам удваивается.', d, s.defense.src?.['vuln.' + d]);
-  }
-  for (const c of s.defense?.cimm || []) {
-    add('Иммун.', CONDITIONS[c] || c, `Иммунитет к состоянию: ${(CONDITIONS[c] || c).toLowerCase()}`, 'Это состояние на вас не действует: что бы ни случилось, оно не включается.');
-  }
+  // сопротивления, иммунитеты, уязвимости (Алексей 2026-12-19): каждое имеющееся видно, полным названием, цветом и значком вида
+  // урона, как везде в приложении, — глаз привыкает и потом сразу находит. Одна плитка на всю ширину на каждый род защиты,
+  // внутри метки видов; нажатие — что это значит и откуда каждое. Сворачивания «всё, кроме …» больше нет.
+  const def = s.defense || {};
+  /** @type {any[]} */
+  const groups = [];
+  /** @param {string} n @param {string} what @param {string} text @param {Array<{d?: string, c?: string, key: string}>} xs */
+  const group = (n, what, text, xs) => { if (xs.length) groups.push({ n, what, text, xs }); };
+  group('Сопротивление', 'Сопротивление', 'Урон этих видов по вам уменьшается вдвое.', (def.res || []).map((/** @type {string} */ d) => ({ d, key: 'res.' + d })));
+  group('Иммунитет', 'Иммунитет', 'Урон этих видов вас не ранит, а эти состояния на вас не действуют: что бы ни случилось, они не включаются.', [
+    ...(def.imm || []).map((/** @type {string} */ d) => ({ d, key: 'imm.' + d })),
+    ...(def.cimm || []).map((/** @type {string} */ c) => ({ c, key: 'cimm.' + c })),
+  ]);
+  group('Уязвимость', 'Уязвимость', 'Урон этих видов по вам удваивается.', (def.vuln || []).map((/** @type {string} */ d) => ({ d, key: 'vuln.' + d })));
   for (const [k, v] of Object.entries(s.speed || {})) {
     if (k === 'walk' || !SPEED_N[k] || !v) continue;
     add(SPEED_N[k], `${v} фт`, `Скорость: ${SPEED_N[k].toLowerCase()}`, `${SPEED_TEXT[k]} За ход до ${v} ${plural(v, 'фута', 'футов', 'футов')}.`);
   }
   if (s.carry) add('Несёте до', `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, 'Грузоподъёмность',
     `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${s.scores?.str ?? ''} × 15${s.carry !== (s.scores?.str ?? 0) * 15 ? ', с поправкой на размер и умения' : ''}.`);
+  for (const g of groups) list.append(defTile(ctx, g));
   evenRows(list);
   box.append(list);
   return box;
+}
+
+/** Имя метки защиты: вид урона или состояние. @param {{d?: string, c?: string}} x */
+const defName = (x) => (x.d ? DAMAGE[x.d] || x.d : CONDITIONS[/** @type {string} */ (x.c)] || x.c || '');
+
+/**
+ * Метка вида урона или состояния: тот же цвет и значок, что в описаниях и на «Бое».
+ * В шторке (link) метка нажимается и открывает описание вида урона или состояния.
+ * @param {{d?: string, c?: string}} x @param {boolean} [link]
+ */
+function defTag(x, link = false) {
+  const n = link ? nameNode(defName(x), 'val ch-qt') : null;
+  const t = n instanceof HTMLElement ? n : el('span', 'val ch-qt', defName(x));
+  if (x.d) dmgMark(t, x.d); else condMark(t);
+  return t;
+}
+
+/**
+ * Плитка рода защиты во всю ширину «Без броска»: подпись и метки видов; нажатие — смысл и откуда каждое.
+ * @param {any} ctx @param {{n: string, what: string, text: string, xs: Array<{d?: string, c?: string, key: string}>}} g
+ */
+function defTile(ctx, g) {
+  const src = ctx.sheet.defense?.src || {};
+  const b = btn('ch-q is-all ch-qdef', () => ctx.drawer.show({
+    title: g.what,
+    body: (x) => {
+      say(x, g.text);
+      // виды с одним и тем же «откуда» — одной строкой меток и одним «Откуда» (ярость медведя: всё, кроме психического)
+      /** @type {Map<string, Array<{d?: string, c?: string, key: string}>>} */
+      const bySrc = new Map();
+      for (const v of g.xs) {
+        const k = JSON.stringify(src[v.key] || []);
+        bySrc.set(k, [...(bySrc.get(k) || []), v]);
+      }
+      for (const vs of bySrc.values()) {
+        const tags = el('p', 'drawer-text ch-qtags');
+        vs.forEach((v, i) => { tags.append(defTag(v, true)); if (i < vs.length - 1) tags.append(el('span', 'val-sep', ', ')); });
+        x.append(tags);
+        const f = fromLine(ctx, src[vs[0].key] || []);
+        if (f) x.append(f);
+      }
+    },
+  }));
+  b.dataset.def = g.n;
+  const tags = el('span', 'ch-q-v vals ch-qtags');
+  g.xs.forEach((v, i) => { tags.append(defTag(v)); if (i < g.xs.length - 1) tags.append(el('span', 'val-sep', ', ')); });
+  b.append(el('span', 'ch-q-n', g.n), tags);
+  return b;
 }
 
 /**

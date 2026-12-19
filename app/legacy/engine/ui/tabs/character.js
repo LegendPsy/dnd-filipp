@@ -9,7 +9,6 @@ import { restLongFlow } from '../prep.js';
 import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
 import { resFix, timeBlock } from '../fix.js';
-import { pinsRow } from '../pins.js';
 import { tipRow } from '../tips.js';
 import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
@@ -24,7 +23,6 @@ export function mountCharacter(pane, ctx) {
     const grid = el('div', 'char');
     pane.append(grid);
     grid.append(vitRow(ctx));
-    grid.append(pinsRow(ctx, 'ch-pins'));
     grid.append(quietCard(ctx));
     const res = el('div', 'row res');
     const sc = (_a = s.spellcasting) === null || _a === void 0 ? void 0 : _a[0];
@@ -118,13 +116,8 @@ export function pipsOf(r) {
     }
     return pips;
 }
-const DMG_SHORT = { elec: 'Электр.', necro: 'Некрот.', psy: 'Психич.', force: 'Силовое' };
-const DMG_OF = {
-    blunt: 'дробящего', pierce: 'колющего', slash: 'рубящего', fire: 'огня', cold: 'холода', elec: 'электричества', snd: 'звука',
-    acid: 'кислоты', poi: 'яда', necro: 'некротического', rad: 'излучения', psy: 'психического', force: 'силового',
-};
 function quietCard(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d;
     const s = ctx.sheet;
     const box = el('section', 'ch-card ch-quiet');
     box.append(el('h2', 'ch-h', 'Без броска'));
@@ -148,45 +141,68 @@ function quietCard(ctx) {
             continue;
         add(n, `${v} фт`, n, `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.`);
     }
-    const res = (((_a = s.defense) === null || _a === void 0 ? void 0 : _a.res) || []);
-    const kinds = Object.keys(DAMAGE);
-    const rest = kinds.filter((d) => { var _a; return !res.includes(d) && !(((_a = s.defense) === null || _a === void 0 ? void 0 : _a.imm) || []).includes(d); });
-    if (res.length >= 10 && rest.length && rest.length <= 3) {
-        const seen = new Map();
-        for (const d of res)
-            for (const x of ((_b = s.defense.src) === null || _b === void 0 ? void 0 : _b['res.' + d]) || [])
-                seen.set(JSON.stringify(x), x);
-        const srcs = [...seen.values()];
-        const what = rest.map((d) => DMG_OF[d]).join(', ');
-        add('Сопротивление', `всё, кроме ${what}`, `Сопротивление: всё, кроме ${what}`, `Урон всех видов, кроме ${what}, по вам уменьшается вдвое.`, undefined, srcs).classList.add('is-all');
-    }
-    else {
-        for (const d of res) {
-            const n = DAMAGE[d] || d;
-            add('Сопр.', DMG_SHORT[d] || n, `Сопротивление: ${n.toLowerCase()}`, 'Урон этого вида по вам уменьшается вдвое.', d, (_c = s.defense.src) === null || _c === void 0 ? void 0 : _c['res.' + d]);
-        }
-    }
-    for (const d of ((_d = s.defense) === null || _d === void 0 ? void 0 : _d.imm) || []) {
-        const n = DAMAGE[d] || d;
-        add('Иммун.', DMG_SHORT[d] || n, `Иммунитет: ${n.toLowerCase()}`, 'Урон этого вида вас не ранит.', d, (_e = s.defense.src) === null || _e === void 0 ? void 0 : _e['imm.' + d]);
-    }
-    for (const d of ((_f = s.defense) === null || _f === void 0 ? void 0 : _f.vuln) || []) {
-        const n = DAMAGE[d] || d;
-        add('Уязв.', DMG_SHORT[d] || n, `Уязвимость: ${n.toLowerCase()}`, 'Урон этого вида по вам удваивается.', d, (_g = s.defense.src) === null || _g === void 0 ? void 0 : _g['vuln.' + d]);
-    }
-    for (const c of ((_h = s.defense) === null || _h === void 0 ? void 0 : _h.cimm) || []) {
-        add('Иммун.', CONDITIONS[c] || c, `Иммунитет к состоянию: ${(CONDITIONS[c] || c).toLowerCase()}`, 'Это состояние на вас не действует: что бы ни случилось, оно не включается.');
-    }
+    const def = s.defense || {};
+    const groups = [];
+    const group = (n, what, text, xs) => { if (xs.length)
+        groups.push({ n, what, text, xs }); };
+    group('Сопротивление', 'Сопротивление', 'Урон этих видов по вам уменьшается вдвое.', (def.res || []).map((d) => ({ d, key: 'res.' + d })));
+    group('Иммунитет', 'Иммунитет', 'Урон этих видов вас не ранит, а эти состояния на вас не действуют: что бы ни случилось, они не включаются.', [
+        ...(def.imm || []).map((d) => ({ d, key: 'imm.' + d })),
+        ...(def.cimm || []).map((c) => ({ c, key: 'cimm.' + c })),
+    ]);
+    group('Уязвимость', 'Уязвимость', 'Урон этих видов по вам удваивается.', (def.vuln || []).map((d) => ({ d, key: 'vuln.' + d })));
     for (const [k, v] of Object.entries(s.speed || {})) {
         if (k === 'walk' || !SPEED_N[k] || !v)
             continue;
         add(SPEED_N[k], `${v} фт`, `Скорость: ${SPEED_N[k].toLowerCase()}`, `${SPEED_TEXT[k]} За ход до ${v} ${plural(v, 'фута', 'футов', 'футов')}.`);
     }
     if (s.carry)
-        add('Несёте до', `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, 'Грузоподъёмность', `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${(_k = (_j = s.scores) === null || _j === void 0 ? void 0 : _j.str) !== null && _k !== void 0 ? _k : ''} × 15${s.carry !== ((_m = (_l = s.scores) === null || _l === void 0 ? void 0 : _l.str) !== null && _m !== void 0 ? _m : 0) * 15 ? ', с поправкой на размер и умения' : ''}.`);
+        add('Несёте до', `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, 'Грузоподъёмность', `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${(_b = (_a = s.scores) === null || _a === void 0 ? void 0 : _a.str) !== null && _b !== void 0 ? _b : ''} × 15${s.carry !== ((_d = (_c = s.scores) === null || _c === void 0 ? void 0 : _c.str) !== null && _d !== void 0 ? _d : 0) * 15 ? ', с поправкой на размер и умения' : ''}.`);
+    for (const g of groups)
+        list.append(defTile(ctx, g));
     evenRows(list);
     box.append(list);
     return box;
+}
+const defName = (x) => (x.d ? DAMAGE[x.d] || x.d : CONDITIONS[(x.c)] || x.c || '');
+function defTag(x, link = false) {
+    const n = link ? nameNode(defName(x), 'val ch-qt') : null;
+    const t = n instanceof HTMLElement ? n : el('span', 'val ch-qt', defName(x));
+    if (x.d)
+        dmgMark(t, x.d);
+    else
+        condMark(t);
+    return t;
+}
+function defTile(ctx, g) {
+    var _a;
+    const src = ((_a = ctx.sheet.defense) === null || _a === void 0 ? void 0 : _a.src) || {};
+    const b = btn('ch-q is-all ch-qdef', () => ctx.drawer.show({
+        title: g.what,
+        body: (x) => {
+            say(x, g.text);
+            const bySrc = new Map();
+            for (const v of g.xs) {
+                const k = JSON.stringify(src[v.key] || []);
+                bySrc.set(k, [...(bySrc.get(k) || []), v]);
+            }
+            for (const vs of bySrc.values()) {
+                const tags = el('p', 'drawer-text ch-qtags');
+                vs.forEach((v, i) => { tags.append(defTag(v, true)); if (i < vs.length - 1)
+                    tags.append(el('span', 'val-sep', ', ')); });
+                x.append(tags);
+                const f = fromLine(ctx, src[vs[0].key] || []);
+                if (f)
+                    x.append(f);
+            }
+        },
+    }));
+    b.dataset.def = g.n;
+    const tags = el('span', 'ch-q-v vals ch-qtags');
+    g.xs.forEach((v, i) => { tags.append(defTag(v)); if (i < g.xs.length - 1)
+        tags.append(el('span', 'val-sep', ', ')); });
+    b.append(el('span', 'ch-q-n', g.n), tags);
+    return b;
 }
 function evenRows(list) {
     for (const w of ([...list.children].filter((c) => c.classList.contains('is-all')))) {

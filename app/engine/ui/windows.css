@@ -769,6 +769,11 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* «Начать бой» вне боя (Алексей 2026-12-18, шаг 2 доделки): явная золотая кнопка на месте тусклой монеты хода */
 .sheet .ft-start { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 4px 12px; border-radius: 12px; border: 1.5px solid var(--cost-act); background: color-mix(in srgb, var(--cost-act) 22%, transparent); color: var(--c-ink); font: 600 clamp(14px, 4.2vw, 17px)/1.1 var(--f-text); }
 .ft-new .ft-top3 .ft-start.is-wide { grid-column: 2 / -1; }
+/* звёздочка «Закрепить любимое» (пока ничего не закреплено): квадрат 44 в конце ряда, «Начать бой» чуть уже */
+.ft-new .ft-top3.has-star { grid-template-columns: minmax(92px, 31%) auto minmax(0, 1fr) 44px; }
+.ft-new .ft-top3.has-star .ft-start.is-wide { grid-column: 2 / 4; }
+.ft-new .ft-top3 .ft-pin-add { align-self: stretch; width: 44px; min-height: 44px; padding: 0; display: flex; align-items: center; justify-content: center;
+  border: 1px dashed var(--c-line-strong); border-radius: 12px; background: none; color: var(--c-accent); font: 400 22px/1 var(--f-text); }
 .ft-start .ft-swords { width: 22px; height: 22px; flex: none; color: var(--cost-act); }
 .ft-start-t { white-space: nowrap; }
 /* 0 хитов: строка «только спасбросок от смерти», плитки ниже гаснут (решает всё равно ядро) */
@@ -812,7 +817,11 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .sheet .ch-q-v { font: 600 17px/1.05 var(--f-num); color: var(--c-accent); white-space: normal; }
 .ch-q:nth-child(odd):last-child { grid-column: auto; }
 .ch-q.is-all { grid-column: 1 / -1; }
-.sheet .ch-q.is-all .ch-q-v { font-size: 15px; }
+/* сопротивления, иммунитеты, уязвимости: метки видов урона (цвет и значок как везде), полные названия, в ряд с переносом */
+.sheet .ch-qdef { padding: 5px 6px 6px; gap: 4px; }
+.sheet .ch-qdef .ch-q-v { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; font: 500 13px/1.25 var(--f-text); }
+.sheet .ch-qt { display: inline-flex; align-items: center; padding: 2px 7px; white-space: nowrap; overflow: visible; }
+.drawer .ch-qtags { display: flex; flex-wrap: wrap; gap: 4px; }
 @media (max-width: 370px) { .ch-q-n { font-size: 11px; } .sheet .ch-q-v { font-size: 15.5px; } }
 /* «Языки и владения» — справочное, уходит вниз: на низком телефоне листается оно, а «Отдых» и «Состояния» видны сразу */
 .char > .ch-profs { order: 9; }

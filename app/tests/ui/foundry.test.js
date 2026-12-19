@@ -19,7 +19,7 @@ after(async () => {
   await server?.close();
 });
 
-/** «Персонаж» с шестью плитками не прокручивается и ничего не уходит за край. @param {import('playwright').Page} page */
+/** «Бой» с шестью плитками любимого: лист не уходит за край (любимое с 2026-12-19 только на «Бое»). @param {import('playwright').Page} page */
 const fits = (page) => page.evaluate(() => {
   /** @type {string[]} */
   const bad = [];
@@ -36,7 +36,7 @@ const fits = (page) => page.evaluate(() => {
 
 /** Закрепить из шторки «Любимое» по подписи. @param {import('playwright').Page} page @param {string[]} names */
 async function pin(page, names) {
-  await page.locator('.pin-add').click();
+  await page.locator('.pin-add, .ft-pin-add').first().click();
   for (const n of names) {
     await page.locator('.pins-pick .ft-chip', { hasText: new RegExp(`^${n}$`) }).first().click();
     await page.locator('.pins-pick .ft-chip.is-on', { hasText: new RegExp(`^${n}$`) }).first().waitFor();
@@ -50,17 +50,18 @@ for (const ph of PHONES) {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
-    await page.goto(server.appUrl + 'stand/sheet/?tab=char');
+    await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
     await waitReady(page);
-    assert.equal(await page.locator('.ch-pins .pin-add.is-empty').count(), 1, 'пустая строка: «Закрепить любимое»');
+    assert.equal(await page.locator('.ft-top3 .ft-pin-add').count(), 1, 'ничего не закреплено: звёздочка «Закрепить любимое» в верхнем ряду');
     await pin(page, ['Скрытность', 'Кинжал', 'Спасбросок Ловкости', 'Восприятие', 'Атлетика', 'Убеждение']);
     await page.waitForTimeout(250);
-    assert.equal(await page.locator('.ch-pins .pin:not(.pin-add)').count(), 6);
+    assert.equal(await page.locator('.ft-pins .pin:not(.pin-add)').count(), 6);
     await page.waitForTimeout(300);
     assert.deepEqual(await fits(page), []);
+    assert.equal(await page.locator('.ch-pins, .char .pins').count(), 0, 'на «Персонаже» любимого нет (Алексей 2026-12-19)');
     await page.screenshot({ path: join(OUT_DIR, `foundry-pins-${ph.name.replace(/\W+/g, '-')}.png`) });
     // плитка навыка — шторка броска с этим навыком
-    await page.locator('.ch-pins .pin[data-pin="skill:stealth"]').click();
+    await page.locator('.ft-pins .pin[data-pin="skill:stealth"]').click();
     await page.locator('.drawer .roll').first().waitFor();
     assert.match(await page.locator('.drawer').innerText(), /Скрытность/);
     assert.deepEqual(errors, []);
@@ -73,11 +74,11 @@ test('история бросков: бросок навыка попадает 
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=char');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
   // бросок из закреплённой плитки (на «Персонаже» бросков больше нет): шторка навыка с подсказкой правила
   await pin(page, ['Скрытность']);
-  await page.locator('.ch-pins .pin[data-pin="skill:stealth"]').click();
+  await page.locator('.ft-pins .pin[data-pin="skill:stealth"]').click();
   await page.locator('.drawer .roll', { hasText: 'Скрытность' }).click();
   // подсказка правила под бросками
   await page.locator('.drawer .tip-link', { hasText: 'Преимущество и помеха' }).click();
