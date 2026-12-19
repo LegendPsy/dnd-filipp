@@ -481,7 +481,7 @@ export const IF = {
   mode: { kind: 'core', values: 'any', n: 'режим=вариант (mode:lunar-phase=full)' },
   turn: { kind: 'core', values: ['own', 'other'], n: 'в свой ход / в чужой' },
   see: { kind: 'core', values: Object.keys(CONDITIONS), n: 'источник состояния в поле зрения (state.cond[].far не стоит)' },
-  has: { kind: 'core', values: ['save', 'atk', 'dmg', 'heal', 'conc', 'touch', 'range', 'dur', 'one-target'], n: 'у заклинания есть …' },
+  has: { kind: 'core', values: ['save', 'atk', 'dmg', 'heal', 'conc', 'touch', 'range', 'dur', 'vs', 'one-target'], n: 'у заклинания есть …' },
   time: { kind: 'core', values: TIMES, n: 'время накладывания заклинания' },
   pay: { kind: 'core', values: ['alt'], n: 'оплачено другим способом (payAlt), а не ячейкой или использованием' },
   with: { kind: 'core', values: 'any', n: 'атака этой вещью (with:<id вещи>): удар посохом с зарядом' },

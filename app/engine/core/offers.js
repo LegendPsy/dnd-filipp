@@ -181,7 +181,8 @@ export function offers(hero, ev, rulesIn) {
       o.can = false;
       o.no = { code: 'no-slot', n: 'Ячейки кончились. Они вернутся после продолжительного отдыха', go: 'rest.long' };
     } else {
-      judge(o, dry((c) => use(c, { t: 'use', act: view.id, opts })));
+      // переброс (reroll-fail) сам кнопкой не жмётся: его зовёт команда reroll к броску события
+      judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; return use(c, { t: 'use', act: view.id, opts }); }));
     }
     const optsOut = Object.keys(opts).length ? { opts } : {};
     // после своего попадания или промаха — запись для attack {add}, иначе — команда use

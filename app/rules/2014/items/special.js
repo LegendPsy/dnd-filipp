@@ -90,11 +90,11 @@ const P = (id, n, cost, ch, note, more = {}, when) => put(id, { id: aid(id), n, 
  * Удар с зарядами после попадания этой вещью: по кнопке на каждое число зарядов (1…max), каждый заряд — кость урона.
  * Предлагается после попадания (как кара), только атакой этой вещью.
  * @param {string} id @param {string} n @param {string} die '1d6' — за один заряд @param {string} t вид урона @param {number} max
- * @param {{melee?: boolean, any?: boolean, when?: string, note?: string}} [o]
+ * @param {{melee?: boolean, any?: boolean, weapon?: boolean, when?: string, note?: string}} [o] weapon — любая атака оружием
  */
 const strike = (id, n, die, t, max, o = {}) => {
   const [k, d] = die.split('d');
-  const cond = [o.melee === false ? '' : 'atk:melee', o.any ? '' : `with:${id}`].filter(Boolean).join(' & ');
+  const cond = [o.melee === false ? '' : 'atk:melee', o.weapon ? 'atk:weapon' : '', o.any ? '' : `with:${id}`].filter(Boolean).join(' & ');
   for (let c = 1; c <= max; c++) {
     const word = max === 1 ? n : `${n}: ${c} ${c === 1 ? 'заряд' : c < 5 ? 'заряда' : 'зарядов'}`;
     put(id, { id: aid(id), n: word, cost: 'free', when: 'my-hit', ...(cond ? { if: cond } : {}), pay: [{ charges: c }], dmg: [{ d: `${Number(k) * c}d${d}`, t }], ...(o.note ? { note: o.note } : {}) }, o.when);
@@ -111,7 +111,7 @@ strike('eldritch-staff', 'Мистическая атака', '1d8', 'elec', 3);
 strike('baba-yagas-pestle', 'Удар пестом', '1d8', 'force', 3);
 strike('baba-yagas-mortar-and-pestle', 'Удар пестом', '1d8', 'force', 3);
 strike('hunters-coat', 'Укус охотника', '1d10', 'necro', 1, { melee: false, any: true, when: 'worn', note: 'по раненой цели: у неё уже не все хиты' });
-strike('blood-fury-tattoo', 'Кровавая ярость', '4d6', 'necro', 1, { melee: false, any: true, when: 'worn', note: 'атакой оружием; вы восстанавливаете столько хитов, сколько нанесли этим некротическим уроном' });
+strike('blood-fury-tattoo', 'Кровавая ярость', '4d6', 'necro', 1, { melee: false, any: true, weapon: true, when: 'worn', note: 'атакой оружием; вы восстанавливаете столько хитов, сколько нанесли этим некротическим уроном' });
 
 // посохи и жезлы: остальные свойства на зарядах
 P('blood-fury-tattoo', 'Ответный удар', 'reaction', 1, 'видимое существо ранило вас: рукопашная атака по нему с преимуществом', { when: 'damage' }, 'worn');

@@ -885,6 +885,8 @@ export function derive(hero, rulesIn, opt = {}) {
 
   // ——— атаки ———
   const critRange = least('crit.range') ?? 20;
+  /** Порог крита этой атаки: условие «только атаки оружием» (чемпион) к заклинанию не подходит. @param {RollCtx} c */
+  const critOf = (c) => least('crit.range', c) ?? 20;
   // Боевые искусства монаха (martial.die): оружие монаха — короткий меч и простое рукопашное без «двуручного» и «тяжёлого»,
   // плюс названные умениями (monk.weapon.<оружие>: Посвящённое оружие, оружие кэнсэя). Работает без доспеха и щита
   // (условие у самого изменения) и только когда в руках нет ничего, кроме оружия монаха.
@@ -959,7 +961,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const atkSet = new Set(['weapon', range]);
     /** @type {RollCtx} */
     // with — чем бьют (id вещи и основа): «+2 к урону длинным и коротким луком», эффект «Языка пламени» только этим мечом
-    const ctx = { atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, type: [wp.t], with: x.it.id ?? x.it.base, ...(x.it.base !== undefined ? { base: x.it.base } : {}) };
+    const ctx = { atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, type: [wp.t], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
     const loc = local.get(x.it.uid) || [];
     /** @param {string} k */
     const plus = (k) => [k, ...['all', 'weapon', range, `${range}-weapon`].map((t) => `${k}.${t}`)];
@@ -994,7 +996,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const tProf = impro ? flag('improvised.prof') : prof;
       const tKeys = ['all', 'weapon', 'ranged', 'ranged-weapon'];
       /** @type {RollCtx} */
-      const tctx = { atk: new Set(['weapon', 'ranged', 'throw']), weapon: impro ? new Set() : props, ab: tAb, prof: tProf, type: [wp.t], with: x.it.id ?? x.it.base, ...(x.it.base !== undefined ? { base: x.it.base } : {}) };
+      const tctx = { atk: new Set(['weapon', 'ranged', 'throw']), weapon: impro ? new Set() : props, ab: tAb, prof: tProf, type: [wp.t], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
       const tPlus = (/** @type {string} */ k) => [k, ...tKeys.map((t) => `${k}.${t}`)];
       // своё у вещи (+1 волшебного оружия) — когда метают оружием как оружием
       const tLoc = (/** @type {string} */ k) => (impro ? 0 : loc.filter((e) => tPlus(k).includes(e.k)).reduce((s, e) => s + val(e), 0));
@@ -1011,13 +1013,13 @@ export function derive(hero, rulesIn, opt = {}) {
         impro, ab: tAb, prof: tProf, rng: impro ? [20, 60] : wp.rng,
         hit: tAbv + (tProf ? pb : 0) + tKeys.reduce((s, t) => s + sum(`atk.${t}`, tctx), 0) + tLoc('atk'),
         dmg: diceText({ dice: tDie.dice, k: tDie.k + tAbDmg + tKeys.reduce((s, t) => s + sum(`dmg.${t}`, tctx), 0) + tLoc('dmg') }),
-        crit: Math.min(critRange, ...(impro ? [] : loc.filter((e) => e.k === 'crit.range').map(val))), critDice: sum('crit.dice', tctx) + (impro ? 0 : locSum('crit.dice')),
+        crit: Math.min(critOf(tctx), ...(impro ? [] : loc.filter((e) => e.k === 'crit.range').map(val))), critDice: sum('crit.dice', tctx) + (impro ? 0 : locSum('crit.dice')),
         ...withExtra([...extraDice(tKeys, tctx), ...tLocExtra]),
         ...(flag('power.attack', tctx) ? { power: true } : {}),
       };
     }
     attacks.push({
-      with: x.it.id ?? x.it.base ?? x.it.uid, uid: x.it.uid, n: x.rec?.n ?? x.it.name, kind: 'weapon', range,
+      with: x.it.id ?? x.it.base ?? x.it.uid, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}), uid: x.it.uid, n: x.rec?.n ?? x.it.name, kind: 'weapon', range,
       hit: abv + (prof ? pb : 0) + atkBonus,
       dmg: diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
       t: wp.t, ab, prof, eq: x.it.eq, hand, props: [...props],
@@ -1034,7 +1036,7 @@ export function derive(hero, rulesIn, opt = {}) {
       ...(offNoMod ? { offNoMod: true } : {}),
       reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
       // крит с меньшего числа может дать само оружие (Меч Каса: 19–20) — только этой атакой
-      crit: Math.min(critRange, ...loc.filter((e) => e.k === 'crit.range').map(val)), critDice: sum('crit.dice', ctx) + locSum('crit.dice'),
+      crit: Math.min(critOf(ctx), ...loc.filter((e) => e.k === 'crit.range').map(val)), critDice: sum('crit.dice', ctx) + locSum('crit.dice'),
       magic: !!x.rec?.magic || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
       ...withExtra([...extraDice(['all', 'weapon', range, `${range}-weapon`], ctx), ...locExtra]),
       // −5 к атаке ради +10 к урону (Мастер большого оружия, Меткий стрелок): attack {power: true}
@@ -1060,7 +1062,7 @@ export function derive(hero, rulesIn, opt = {}) {
       // кость безоружного удара («Рукопашный бой»: к6, без оружия и щита к8; Боевые искусства монаха); без неё урон 1 + Сила
       dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
         : diceText({ dice: [], k: Math.max(0, 1 + mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
-      t: ut, crit: critRange, critDice: 0, magic: flag('atk.magic', ctx),
+      t: ut, crit: critOf(ctx), critDice: 0, magic: flag('atk.magic', ctx),
       ...withExtra(extraDice(keys, ctx)),
       ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
     });
@@ -1102,7 +1104,7 @@ export function derive(hero, rulesIn, opt = {}) {
       dmg: dmg.map((/** @type {any} */ d) => d.d).join(' + ') || undefined,
       t: dmg.length === 1 ? dmg[0].t : dmg.map((/** @type {any} */ d) => d.t),
       rep: rep ?? undefined,
-      crit: rec.atk ? critRange : undefined,
+      crit: rec.atk ? critOf({ spell: true, spellId: s.id, cls: s.cls, lvl: rec.lvl, school: rec.school, atk: new Set(range ? ['spell', range] : ['spell']), weapon: new Set() }) : undefined,
     });
   }
   const attacksPerAction = Math.max(1, most('attacks') ?? 1);
@@ -1271,7 +1273,9 @@ export function derive(hero, rulesIn, opt = {}) {
     x: { ...xv },
     attacks,
     attacksPerAction,
-    crit: critRange,
+    // порог крита атак оружием (у атак заклинанием — свой, в строке атаки)
+    crit: critOf({ atk: new Set(['weapon', 'melee']), weapon: new Set() }),
+    critSpell: critOf({ spell: true, atk: new Set(['spell']), weapon: new Set() }),
     acts,
     /** Умения героя (класс, раса, предыстория, варианты вроде метамагии): id, имя, чьё, где показывать. */
     feats: owned.filter((o) => o.f?.id && o.f?.n).map((o) => ({ id: o.f.id, n: o.f.n, kind: o.kind, from: o.id, ...(o.cls ? { cls: o.cls } : {}), ...(o.ch ? { ch: o.ch } : {}), ...(o.by ? { by: o.by } : {}), ...(o.k0 ? { k: o.k0 } : {}), ...(o.f.where ? { where: [...o.f.where] } : {}) })),
@@ -1544,4 +1548,14 @@ function formSheet(sheet, f, rules, k) {
     multi: multi ? multi.multi : null,
     res: c.res ?? [], imm: c.imm ?? [], vuln: c.vuln ?? [], cimm: c.cimm ?? [],
   };
+}
+
+/**
+ * Основа оружия для условий «только этим оружием» (with:longbow): названа в сумке или единственная у волшебной вещи
+ * («Длинный лук +1» — тоже длинный лук). @param {any} x @returns {string|undefined}
+ */
+function baseOf(x) {
+  if (x.it.base !== undefined) return x.it.base;
+  const of = x.rec?.base?.of;
+  return Array.isArray(of) && of.length === 1 && of[0] !== x.it.id ? of[0] : undefined;
 }

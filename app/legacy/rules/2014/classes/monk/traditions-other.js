@@ -84,7 +84,7 @@ export const kensei = {
         },
         {
             id: 'unerring-accuracy', n: 'Безошибочная точность', en: 'Unerring Accuracy',
-            acts: [{ id: 'unerring-accuracy', n: 'Безошибочная точность', cost: 'free', when: 'miss', if: 'turn:own', use: { n: 1, on: 'turn' }, note: 'перебросить промах атакой оружием монаха' }],
+            acts: [{ id: 'unerring-accuracy', n: 'Безошибочная точность', cost: 'free', when: 'miss', if: 'turn:own & atk:weapon & !atk:unarmed', use: { n: 1, on: 'turn' }, hook: 'reroll-fail', note: 'перебросить промах атакой оружием монаха' }],
         },
     ],
 };
@@ -163,7 +163,7 @@ export const astralSelf = {
         {
             id: 'body-of-the-astral-self', n: 'Торс астрального тела', en: 'Body of the Astral Self',
             acts: [
-                { id: 'deflect-energy', n: 'Отражение энергии', cost: 'reaction', when: 'damage', if: BODY_ON, roll: 'max(1, 1d10 + mod.wis)', note: 'урон кислотой, холодом, огнём, силовым полем, электричеством или звуком меньше на выпавшее' },
+                { id: 'deflect-energy', n: 'Отражение энергии', cost: 'reaction', when: 'damage', if: `${BODY_ON} & type:acid|cold|fire|force|elec|snd`, roll: 'max(1, 1d10 + mod.wis)', note: 'урон кислотой, холодом, огнём, силовым полем, электричеством или звуком меньше на выпавшее' },
                 { id: 'empowered-arms', n: 'Усиленные руки', cost: 'free', when: 'my-hit', if: `turn:own & ${BODY_ON}`, use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA})`, t: 'force' }], note: 'попадание руками астрального «я»' },
             ],
         },
