@@ -1208,9 +1208,10 @@ export function derive(hero, rulesIn, opt = {}) {
     /** Те же источники целиком (вид и id): экран делает каждый нажимаемым, с описанием (Алексей 2026-12-18). @type {Record<string, Owner[]>} */
     src: {},
   };
-  for (const pre of ['res', 'imm', 'vuln']) {
+  // cimm — иммунитет к состоянию: окно «Состояния» называет, откуда он (Алексей 2026-12-19)
+  for (const pre of ['res', 'imm', 'vuln', 'cimm']) {
     for (const t of /** @type {string[]} */ (/** @type {any} */ (defense)[pre])) {
-      const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))];
+      const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' || pre === 'cimm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))];
       const names = es.map((e) => e.src?.n || e.src?.id).filter(Boolean);
       defense.from[`${pre}.${t}`] = [...new Set(names)];
       /** @type {Map<string, Owner>} */
