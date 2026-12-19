@@ -68,9 +68,7 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 /* монеты хода: обод того же цвета (у лицевой стороны) */
 .ft-gem[data-gem="action"] { --cost-e: var(--cost-act); } .ft-gem[data-gem="bonus"] { --cost-e: var(--cost-bon); } .ft-gem[data-gem="reaction"] { --cost-e: var(--cost-rea); }
 .ft-gem .ft-face.is-front { box-shadow: inset 0 0 0 2.5px var(--cost-e) !important; }
-/* свой счётчик умения класса (Поток хаоса) — розовая кромка, а не золотая: золото теперь только у действия */
-.mg-pool-acts .mg-chip.is-own { border-color: color-mix(in srgb, var(--rs-chaos) 70%, transparent) !important; color: var(--rs-chaos) !important; }
-.mg-pool-acts .mg-chip.is-own::before { background: var(--rs-chaos) !important; }
+/* розовой кромки «свой счётчик» больше нет (Алексей 2026-12-19): цвет рамки — только действие, бонусное, реакция */
 /* в строке ячеек «Боя» квадратики чуть меньше, чтобы все круги стояли в одну строку рядом с заголовком */
 .tk-slots .pip.rs-slot { width: 8px; height: 8px; }
 .tk-slots { column-gap: 9px; } .tk-slots .tk-slot { gap: 4px; }
