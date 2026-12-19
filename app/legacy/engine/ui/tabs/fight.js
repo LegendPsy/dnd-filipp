@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/fight.js
 import { rollMeaning } from '../roll-meaning.js';
-import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES } from '../../format/dict.js';
+import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare } from '../../core/offers.js';
@@ -400,6 +400,20 @@ export function costSign(cost) {
     s.setAttribute('aria-label', COST_WORDS[cost]);
     s.title = COST_WORDS[cost];
     return s;
+}
+export const isAuto = (ctx, a) => { var _a, _b, _c; return (((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || a).cost === 'auto'; };
+export function autoMark() {
+    const m = el('em', 'auto-mark', 'само');
+    m.title = 'Срабатывает само, нажимать не нужно';
+    return m;
+}
+export function autoWords(ctx, a) {
+    var _a, _b, _c, _d;
+    const raw = ((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || a;
+    const when = ([]).concat((_d = raw.when) !== null && _d !== void 0 ? _d : []).flatMap((w) => String(w).split(','))
+        .map((w) => (TRIGGERS)[w.trim()]).filter(Boolean)
+        .map((w) => w.replace(/ \([^)]*\)$/, ''));
+    return when.length ? `Срабатывает само: ${[...new Set(when)].join('; или ')}. Нажимать ничего не нужно.` : 'Срабатывает само. Нажимать ничего не нужно.';
 }
 export const fightTop = (ctx) => ({ help: () => helpSheet(ctx) });
 export function fightCoins(ctx, acts = true) {
@@ -3536,6 +3550,12 @@ export function actSheet(ctx, a, note, done) {
                 const b = btn('go', () => actSheet(ctx, next));
                 b.textContent = `${actN(next)}: наложить (заряд уже потрачен)`;
                 box.append(b);
+                return;
+            }
+            if (def.cost === 'auto' || a.cost === 'auto') {
+                const p = el('p', 'drawer-foot auto-note');
+                p.append(autoMark(), ' ', autoWords(ctx, a));
+                box.append(p);
                 return;
             }
             if (def.check) {

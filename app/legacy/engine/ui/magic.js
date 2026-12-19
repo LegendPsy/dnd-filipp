@@ -3,7 +3,7 @@
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
-import { openPinned, actLabel, costSign, spellLack } from './tabs/fight.js';
+import { openPinned, actLabel, costSign, spellLack, isAuto, autoMark } from './tabs/fight.js';
 import { resKind, resClass, resLook, costPips } from './res.js';
 import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
@@ -216,10 +216,15 @@ function poolCard(ctx, p) {
         for (const { a, price, own, per } of (p.acts)) {
             const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }));
             b.dataset.act = a.id;
-            const c = costSign(a.cost);
+            const auto = isAuto(ctx, a);
+            const c = auto ? null : costSign(a.cost);
             if (c)
                 b.append(c);
             b.append(el('span', '', drawerLabel(a)));
+            if (auto) {
+                b.classList.add('is-auto');
+                b.append(autoMark());
+            }
             const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined, p.id, (_d = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[p.id]) === null || _d === void 0 ? void 0 : _d.src) : null;
             if (cp)
                 b.append(cp);
@@ -249,8 +254,11 @@ function actRow(ctx, a, from) {
     const b = btn('mg-act', (e) => { if (onName(e))
         return; openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (box) => say(box, a.note || '') }); });
     b.dataset.act = a.id;
-    const c = costSign(a.cost);
+    const auto = isAuto(ctx, a);
+    const c = auto ? null : costSign(a.cost);
     b.append(c || el('i', 'cost cost-free'));
+    if (auto)
+        b.classList.add('is-auto');
     const t = el('span', 'mg-act-t');
     const item = ((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'item';
     t.append(el('b', '', item && a.spell ? (((_b = ctx.rules.spells.get(a.spell)) === null || _b === void 0 ? void 0 : _b.n) || actLabel(a)) : drawerLabel(a)));
@@ -264,6 +272,8 @@ function actRow(ctx, a, from) {
     const r = (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[a.res || a.id];
     if (r)
         b.append(pips(r.left, r.max, 'pip-stone ' + resLook(a.res || a.id, r.src)));
+    if (auto)
+        b.append(autoMark());
     return b;
 }
 function spellTile(ctx, x) {

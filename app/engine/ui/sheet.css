@@ -1471,3 +1471,13 @@ button.mk-name {
 .sheet[data-blocker="cond"] .cond-all,
 .sheet[data-blocker="form"] .ft-form-back { outline: 2px solid var(--c-warn, #e78a5f); outline-offset: 2px; box-shadow: 0 0 14px 2px color-mix(in srgb, var(--c-warn, #e78a5f) 55%, transparent); }
 .refuse-note { margin: 0; }
+
+/* СРАБАТЫВАЕТ САМО (Алексей 2026-12-19): умение без нажатия не похоже на кнопку — пунктирная рамка без заливки
+   и тихая пометка «само» вместо знака цены; в шторке умения вместо «Использовать» — строка, когда оно сработает */
+.sheet .is-auto { background: none !important; border-style: dashed !important; box-shadow: none !important; }
+.auto-mark, .sheet .mg-chip em.auto-mark {
+  flex: none; display: inline-block; padding: 2px 6px; border: 1px dashed currentColor; border-radius: 999px; background: none;
+  font: 600 11px/1.1 var(--f-text); font-style: normal; color: var(--c-ink-soft); white-space: nowrap;
+}
+.auto-note { display: flex; align-items: baseline; gap: 6px; }
+.auto-note .auto-mark { transform: translateY(-1px); }
