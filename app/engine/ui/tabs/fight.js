@@ -90,7 +90,9 @@ export function mountFight(pane, ctx) {
   if (fr) main.append(fr);
   const side = el('div', 'ft-side ft-fields');
   const f = fieldsOf(ctx);
-  side.append(f.action.field, f.pair, ...(f.cls ? [f.cls.field] : []));
+  // ячейки заклинаний одной полосой над всеми блоками (схема В, Алексей 2026-12-19)
+  const bar = slotBar(ctx);
+  side.append(...(bar ? [bar] : []), f.action.field, f.pair, ...(f.cls ? [f.cls.field] : []));
   box.append(main, side, footRow(ctx));
   // Сколько плиток влезает, решает высота экрана (fitFields): лишние уходят в «ещё N · все ›». Страница не прокручивается.
   fitFields(side, f, ctx.ui);
@@ -153,8 +155,8 @@ function downRow(ctx) {
 const FIELD_WORDS = { action: 'Действием', bonus: 'Бонусным действием', reaction: 'Реакцией', cls: 'Класс и раса' };
 
 /**
- * @typedef {{key: string, cost: string, rank: number, n: string, make: () => HTMLElement}} FieldItem
- * @typedef {{field: HTMLElement, grid: HTMLElement, cols: number, kind: string, items: FieldItem[], all: FieldItem[], picked: boolean, empty: string, rows?: number}} Field
+ * @typedef {{key: string, cost: string, rank: number, n: string, g?: string, make: () => HTMLElement}} FieldItem
+ * @typedef {{field: HTMLElement, grid: HTMLElement, cols: number, kind: string, items: FieldItem[], all: FieldItem[], picked: boolean, empty: string, rows?: number, head?: (g: string) => HTMLElement | null}} Field
  */
 
 /**
@@ -329,46 +331,64 @@ function clsTitle(ctx) {
 }
 
 /**
+ * Полоса ячеек заклинаний над всеми блоками «Боя» (Алексей 2026-12-19, схема В: ячейки тратят заклинания, а не умения
+ * класса, — значит, место ячеек над заклинаниями). Девять мест одной ширины: римская цифра, под ней камешки 2×2;
+ * круги, которых у героя нет, серые. Ячейки договора колдуна — на месте своего круга. Нет ячеек — полосы нет.
+ * Нажатие — окно ячеек (вернуть, сделать из единиц чародейства и т.п.).
+ * @param {any} ctx @returns {HTMLElement | null}
+ */
+function slotBar(ctx) {
+  const s = ctx.sheet;
+  /** @type {Map<number, {max: number, left: number, pact?: boolean}>} */
+  const by = new Map();
+  for (const x of s.slots || []) if (x.max > 0) by.set(x.lvl, { max: x.max, left: x.left });
+  const pact = s.pact;
+  if (pact?.n > 0 && pact.lvl > 0 && !by.has(pact.lvl)) by.set(pact.lvl, { max: pact.n, left: pact.left, pact: true });
+  if (!by.size) return null;
+  const bar = btn('tk-slots ft-slotbar', () => slotsSheet(ctx));
+  bar.setAttribute('aria-label', `Ячейки заклинаний: ${[...by].map(([l, x]) => `${roman(l)} круг ${x.left} из ${x.max}`).join(', ')}`);
+  for (let l = 1; l <= 9; l++) {
+    const x = by.get(l);
+    const g = el('span', x ? 'tk-slot' : 'tk-slot is-none');
+    g.dataset.lvl = String(l);
+    if (x?.pact) g.classList.add('is-pact');
+    g.append(el('b', '', roman(l)));
+    const pips = el('span', 'pips');
+    for (let i = 0; i < (x?.max || 0); i++) { const p = el('i', 'pip pip-gem rs rs-slot'); if (i >= (x?.left || 0)) p.classList.add('is-spent'); pips.append(p); }
+    g.append(pips);
+    bar.append(g);
+  }
+  return bar;
+}
+
+/**
  * Блок класса и расы внизу «Боя»: умения, которыми герой управляет собой (Поток хаоса, ячейки ↔ единицы, Ярость,
- * Второе дыхание, расовое). Своя монета в углу — выбор, что держать здесь, когда умений больше, чем мест.
- * Шапка — классы и раса, справа ячейки заклинаний и общие запасы (единицы чародейства, ци). Нет ничего — блока нет.
+ * Второе дыхание, расовое). Знак класса в углу — выбор, что держать здесь, когда умений больше, чем мест.
+ * Раскладка по схеме В (Алексей 2026-12-19, одно правило для всех классов): ячейки ушли полосой над заклинаниями (slotBar),
+ * здесь только запасы класса и расы, и каждый запас стоит заголовком над своими плитками («Ци · 20/20», под ним все умения
+ * за ци). Запас, который тратит одно умение, живёт внутри его плитки (группа «Свой запас» первой); умения без запаса —
+ * последней группой «Без запаса». Плитки по 2 в ряд, нечётная последняя в группе — на всю ширину. Нет умений — блока нет.
  * @param {any} ctx @param {any[]} acts @returns {Field | null}
  */
 function clsBlock(ctx, acts) {
   const s = ctx.sheet;
-  const slots = (s.slots || []).filter((/** @type {any} */ x) => x.max > 0);
-  // общий запас — тот, что тратят умения (pay); свой счётчик умения (Поток хаоса) — на его плитке
-  const pools = [...new Set(acts.flatMap((a) => (a.pay || []).map((/** @type {any} */ p) => p.res)).filter((id) => id && s.res?.[id]))];
-  if (!acts.length && !slots.length && !pools.length) return null;
+  if (!acts.length) return null;
+  // кто тратит общий запас (pay): запас одного умения — внутри его плитки, запас нескольких — заголовком группы
+  /** @type {Map<string, any[]>} */
+  const users = new Map();
+  for (const a of acts) for (const p of a.pay || []) if (p.res && s.res?.[p.res]) { const u = users.get(p.res) || []; if (!u.includes(a)) u.push(a); users.set(p.res, u); }
+  /** Группа умения: id запаса, 'own' (свой запас в плитке) или 'none'. @param {any} a */
+  const groupOf = (a) => {
+    const shared = (a.pay || []).map((/** @type {any} */ p) => p.res).find((/** @type {string} */ id) => (users.get(id)?.length || 0) > 1);
+    if (shared) return shared;
+    if ((a.pay || []).some((/** @type {any} */ p) => users.has(p.res))) return 'own';
+    return a.res && s.res?.[a.res] ? 'own' : 'none';
+  };
   const field = el('section', 'ft-cls');
   field.dataset.field = 'cls';
   const head = el('div', 'ft-cls-h');
   // «Жрец и полуэльф» новичку непонятно (шаг 2 доделки): что это за блок — словами; чьи умения — знак в углу и шторка
   head.append(el('h2', 'ft-cls-t', 'Умения класса и расы'));
-  const res = el('span', 'ft-cls-res');
-  if (slots.length) {
-    const row = btn('tk-slots', () => slotsSheet(ctx));
-    row.setAttribute('aria-label', 'Ячейки заклинаний');
-    for (const x of slots) {
-      const g = el('span', 'tk-slot');
-      g.append(el('b', '', roman(x.lvl)));
-      const pips = el('span', 'pips');
-      for (let i = 0; i < x.max; i++) { const p = el('i', 'pip pip-gem rs rs-slot'); if (i >= x.left) p.classList.add('is-spent'); pips.append(p); }
-      g.append(pips);
-      row.append(g);
-    }
-    res.append(row);
-  }
-  for (const id of pools) {
-    const r = s.res[id];
-    const user = acts.find((a) => (a.pay || []).some((/** @type {any} */ p) => p.res === id));
-    const b = btn('ft-cls-pool', () => user && actSheet(ctx, user));
-    b.dataset.res = id;
-    b.setAttribute('aria-label', `${r.n || id}: ${r.left} из ${r.max}`);
-    b.append(resPips(r.left, r.max, resLook(id, r.src)));
-    res.append(b);
-  }
-  head.append(res);
   const grid = el('div', 'ft-grid ft-cls-grid');
   // у блока класса не монета (монета переворачивается от хода), а знак класса в углу — один, скруглённый квадрат
   // той же матовой выделки, что монеты хода (Алексей 2026-12-15; раньше было два знака веером — класс и раса).
@@ -379,9 +399,31 @@ function clsBlock(ctx, acts) {
   mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])));
   field.append(mark, head, grid);
   /** @type {FieldItem[]} */
-  const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), make: () => clsChip(ctx, a) }));
+  const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), g: groupOf(a), make: () => clsChip(ctx, a, groupOf(a) === 'own') }));
   const p = pickedOf(ctx, 'cls', all);
-  return { field, grid, cols: 2, kind: 'cls', items: p.items, all, picked: p.picked, empty: '' };
+  // порядок групп: свой запас, общие запасы (как встретились), без запаса; внутри группы — порядок списка или выбора игрока
+  const order = ['own', ...[...users.keys()].filter((id) => (users.get(id)?.length || 0) > 1), 'none'];
+  const rank = (/** @type {FieldItem} */ x) => order.indexOf(x.g || 'none');
+  const items = p.items.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((y) => y.x);
+  // подписи «Свой запас» и «Без запаса» нужны, только когда групп больше одной; заголовок общего запаса — всегда (на нём остаток)
+  const many = new Set(items.map((x) => x.g)).size > 1;
+  /** @param {string} g */
+  const groupHead = (g) => {
+    if ((g === 'own' || g === 'none') && !many) return null;
+    const r = s.res[g];
+    const h = el('div', r ? 'ft-cls-g is-pool' : 'ft-cls-g');
+    const nm = el('span', 'ft-cls-gn', g === 'own' ? 'Свой запас' : g === 'none' ? 'Без запаса' : r.n || g);
+    // название запаса открывает его описание (как названия в шторках); строка заголовка — подпись, не кнопка
+    const ref = r ? srcRef(ctx, r.src) : undefined;
+    if (ref && hasDesc(ctx, ref)) nm.dataset.desc = ref;
+    h.append(nm);
+    if (g === 'own' || g === 'none') return h;
+    h.dataset.res = g;
+    h.setAttribute('aria-label', `${r.n || g}: осталось ${r.left} из ${r.max}`);
+    h.append(resPips(r.left, r.max, resLook(g, r.src), 6));
+    return h;
+  };
+  return { field, grid, cols: 2, kind: 'cls', items, all, picked: p.picked, empty: '', head: groupHead };
 }
 
 /** Камешки запаса: больше many (8) — числом. @param {number} left @param {number} max @param {string} look классы знака (resLook) @param {number} [many] */
@@ -393,16 +435,19 @@ function resPips(left, max, look, many = 8) {
 }
 
 /** Плитка умения класса или расы: рамка цвета цены хода, имя, свой счётчик (Поток хаоса) или цена запасом. @param {any} ctx @param {any} a */
-function clsChip(ctx, a) {
+function clsChip(ctx, a, inTile = false) {
   const b = btn('ft-card ft-cl', () => actSheet(ctx, a));
   b.dataset.act = a.id;
   const n = el('span', 'ft-card-n');
   const sign = costSign(a.cost);
   if (sign) n.append(sign);
   n.append(el('span', 'ft-card-nm', actN(a)));
-  const own = a.res && !(a.pay || []).some((/** @type {any} */ p) => p.res === a.res) ? ctx.sheet.res?.[a.res] : null;
+  // запас, который тратит только это умение, — внутри плитки (схема В), как свой счётчик
+  const solo = inTile ? (a.pay || []).find((/** @type {any} */ p) => p.res && ctx.sheet.res?.[p.res])?.res : '';
+  const ownId = solo || (a.res && !(a.pay || []).some((/** @type {any} */ p) => p.res === a.res) ? a.res : '');
+  const own = ownId ? ctx.sheet.res?.[ownId] : null;
   // на плитке в полэкрана рядом с именем больше четырёх камешков не помещается (Ярость 5 у варвара 14 уровня) — числом
-  if (own) n.append(resPips(own.left, own.max, resLook(a.res, own.src), 4));
+  if (own) n.append(resPips(own.left, own.max, resLook(ownId, own.src), 4));
   else {
     const pay = (a.pay || []).find((/** @type {any} */ p) => p.res && typeof p.n === 'number');
     const cp = pay ? costPips(resKind(pay.res), pay.n, undefined, pay.res, ctx.sheet.res?.[pay.res]?.src) : null;
@@ -4454,7 +4499,7 @@ export function fitHints(grid) {
 function wholeWords(grid) {
   for (const nm of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-nm'))) {
     nm.style.removeProperty('font-size');
-    nm.closest('.ft-card')?.classList.remove('is-snug', 'is-break');
+    nm.closest('.ft-card')?.classList.remove('is-snug', 'is-break', 'is-wrap');
     const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 0.5;
     if (!cut()) continue;
     let size = parseFloat(getComputedStyle(nm).fontSize) || 14;
@@ -4465,10 +4510,35 @@ function wholeWords(grid) {
     nm.style.removeProperty('font-size');
     size = parseFloat(getComputedStyle(nm).fontSize) || 14;
     while (cut() && size - 0.5 >= 11) { size -= 0.5; nm.style.fontSize = `${size}px`; }
+    // плитка умения со своим запасом: и мелким шрифтом не влезло рядом с камешками — камешки строкой под названием
+    const cl = nm.closest('.ft-cl');
+    if (cut() && cl && cl.querySelector('.ft-card-n > :not(.ft-card-nm)')) {
+      cl.classList.add('is-wrap');
+      nm.style.removeProperty('font-size');
+      size = parseFloat(getComputedStyle(nm).fontSize) || 14;
+      while (cut() && size - 0.5 >= 11) { size -= 0.5; nm.style.fontSize = `${size}px`; }
+    }
     // совсем крайний случай (шрифт телефона шире нашего): слово переносится, но не обрезается
     if (cut()) nm.closest('.ft-card')?.classList.add('is-break');
   }
   fitHints(grid);
+}
+
+/** Рядов плиток у первых n плиток по группам (по 2 в ряд, каждая группа с нового ряда). @param {FieldItem[]} items @param {number} n */
+function groupRows(items, n) {
+  let rows = 0, run = 0;
+  for (let i = 0; i < n; i++) {
+    run = i && items[i - 1].g === items[i].g ? run + 1 : 1;
+    if (run % 2 === 1) rows++;
+  }
+  return rows;
+}
+
+/** Сколько первых плиток по группам влезает в rows рядов. @param {FieldItem[]} items @param {number} rows */
+function groupFit(items, rows) {
+  let n = 0;
+  while (n < items.length && groupRows(items, n + 1) <= rows) n++;
+  return n;
 }
 
 /**
@@ -4489,13 +4559,25 @@ export function fitFields(side, f, ui) {
   const blocks = [f.action, f.bonus, f.reaction, ...(f.cls ? [f.cls] : [])];
   const fill = (/** @type {Field} */ b, /** @type {number} */ rows) => {
     b.grid.replaceChildren();
-    const shown = Math.min(b.items.length, rows * b.cols);
-    for (let i = 0; i < shown; i++) b.grid.append(b.items[i].make());
+    const shown = b.head ? groupFit(b.items, rows) : Math.min(b.items.length, rows * b.cols);
+    if (b.head) {
+      // по группам (блок класса, схема В): заголовок группы на всю ширину, нечётная последняя плитка группы — тоже
+      for (let i = 0; i < shown; i++) {
+        const g = b.items[i].g || 'none';
+        if (!i || b.items[i - 1].g !== g) { const h = b.head(g); if (h) b.grid.append(h); }
+        let k = i;
+        while (k > 0 && b.items[k - 1].g === g) k--;
+        const last = i + 1 >= shown || b.items[i + 1].g !== g;
+        const t = b.items[i].make();
+        if (last && (i - k) % 2 === 0) t.classList.add('is-wide');
+        b.grid.append(t);
+      }
+    } else for (let i = 0; i < shown; i++) b.grid.append(b.items[i].make());
     if (!b.items.length && b.empty) b.grid.append(el('p', 'ft-empty', b.empty));
     b.rows = rows;
     wholeWords(b.grid);
   };
-  const need = (/** @type {Field} */ b) => Math.max(1, Math.ceil(b.items.length / b.cols));
+  const need = (/** @type {Field} */ b) => Math.max(1, b.head ? groupRows(b.items, b.items.length) : Math.ceil(b.items.length / b.cols));
   const over = () => side.scrollHeight > side.clientHeight + 0.5;
   /** Ещё ряд блоку, если есть что показать и влезает. @param {Field} b */
   const more = (b) => {
@@ -4516,10 +4598,12 @@ export function fitFields(side, f, ui) {
       // название «Класс и раса» видно всегда (Алексей 2026-12-14); запасы не влезли в строку — уходят строкой ниже
       f.cls.field.classList.remove('is-tight');
     }
+    side.classList.remove('is-tight');
     // не влезло: блок класса по ряду до одного, потом действие до двух рядов, потом до одного
     while (over() && f.cls && (f.cls.rows || 1) > 1) fill(f.cls, (f.cls.rows || 1) - 1);
     while (over() && (f.action.rows || 1) > 2) fill(f.action, (f.action.rows || 1) - 1);
-    if (over() && f.cls && !f.cls.field.classList.contains('is-tight')) f.cls.field.classList.add('is-tight');
+    // тесно: шапка блока класса уходит, полоса ячеек становится ниже (камешки одной строкой) — поле действия держит два ряда
+    if (over() && !side.classList.contains('is-tight')) { side.classList.add('is-tight'); f.cls?.field.classList.add('is-tight'); }
     while (over() && (f.action.rows || 1) > 1) fill(f.action, (f.action.rows || 1) - 1);
     // место осталось: ряд действию, потом бонусному и реакции (если не делят строку), по кругу
     const order = f.shared ? [f.action] : [f.action, f.bonus, f.reaction];

@@ -72,7 +72,8 @@ export function mountFight(pane, ctx) {
         main.append(fr);
     const side = el('div', 'ft-side ft-fields');
     const f = fieldsOf(ctx);
-    side.append(f.action.field, f.pair, ...(f.cls ? [f.cls.field] : []));
+    const bar = slotBar(ctx);
+    side.append(...(bar ? [bar] : []), f.action.field, f.pair, ...(f.cls ? [f.cls.field] : []));
     box.append(main, side, footRow(ctx));
     fitFields(side, f, ctx.ui);
     if (ctx.ui.hl)
@@ -292,54 +293,95 @@ function clsTitle(ctx) {
         parts.push(parts.length ? race.toLowerCase() : race);
     return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}` : parts[0] || 'Умения';
 }
-function clsBlock(ctx, acts) {
+function slotBar(ctx) {
     const s = ctx.sheet;
-    const slots = (s.slots || []).filter((x) => x.max > 0);
-    const pools = [...new Set(acts.flatMap((a) => (a.pay || []).map((p) => p.res)).filter((id) => { var _a; return id && ((_a = s.res) === null || _a === void 0 ? void 0 : _a[id]); }))];
-    if (!acts.length && !slots.length && !pools.length)
+    const by = new Map();
+    for (const x of s.slots || [])
+        if (x.max > 0)
+            by.set(x.lvl, { max: x.max, left: x.left });
+    const pact = s.pact;
+    if ((pact === null || pact === void 0 ? void 0 : pact.n) > 0 && pact.lvl > 0 && !by.has(pact.lvl))
+        by.set(pact.lvl, { max: pact.n, left: pact.left, pact: true });
+    if (!by.size)
         return null;
+    const bar = btn('tk-slots ft-slotbar', () => slotsSheet(ctx));
+    bar.setAttribute('aria-label', `Ячейки заклинаний: ${[...by].map(([l, x]) => `${roman(l)} круг ${x.left} из ${x.max}`).join(', ')}`);
+    for (let l = 1; l <= 9; l++) {
+        const x = by.get(l);
+        const g = el('span', x ? 'tk-slot' : 'tk-slot is-none');
+        g.dataset.lvl = String(l);
+        if (x === null || x === void 0 ? void 0 : x.pact)
+            g.classList.add('is-pact');
+        g.append(el('b', '', roman(l)));
+        const pips = el('span', 'pips');
+        for (let i = 0; i < ((x === null || x === void 0 ? void 0 : x.max) || 0); i++) {
+            const p = el('i', 'pip pip-gem rs rs-slot');
+            if (i >= ((x === null || x === void 0 ? void 0 : x.left) || 0))
+                p.classList.add('is-spent');
+            pips.append(p);
+        }
+        g.append(pips);
+        bar.append(g);
+    }
+    return bar;
+}
+function clsBlock(ctx, acts) {
+    var _a;
+    const s = ctx.sheet;
+    if (!acts.length)
+        return null;
+    const users = new Map();
+    for (const a of acts)
+        for (const p of a.pay || [])
+            if (p.res && ((_a = s.res) === null || _a === void 0 ? void 0 : _a[p.res])) {
+                const u = users.get(p.res) || [];
+                if (!u.includes(a))
+                    u.push(a);
+                users.set(p.res, u);
+            }
+    const groupOf = (a) => {
+        var _a;
+        const shared = (a.pay || []).map((p) => p.res).find((id) => { var _a; return (((_a = users.get(id)) === null || _a === void 0 ? void 0 : _a.length) || 0) > 1; });
+        if (shared)
+            return shared;
+        if ((a.pay || []).some((p) => users.has(p.res)))
+            return 'own';
+        return a.res && ((_a = s.res) === null || _a === void 0 ? void 0 : _a[a.res]) ? 'own' : 'none';
+    };
     const field = el('section', 'ft-cls');
     field.dataset.field = 'cls';
     const head = el('div', 'ft-cls-h');
     head.append(el('h2', 'ft-cls-t', 'Умения класса и расы'));
-    const res = el('span', 'ft-cls-res');
-    if (slots.length) {
-        const row = btn('tk-slots', () => slotsSheet(ctx));
-        row.setAttribute('aria-label', 'Ячейки заклинаний');
-        for (const x of slots) {
-            const g = el('span', 'tk-slot');
-            g.append(el('b', '', roman(x.lvl)));
-            const pips = el('span', 'pips');
-            for (let i = 0; i < x.max; i++) {
-                const p = el('i', 'pip pip-gem rs rs-slot');
-                if (i >= x.left)
-                    p.classList.add('is-spent');
-                pips.append(p);
-            }
-            g.append(pips);
-            row.append(g);
-        }
-        res.append(row);
-    }
-    for (const id of pools) {
-        const r = s.res[id];
-        const user = acts.find((a) => (a.pay || []).some((p) => p.res === id));
-        const b = btn('ft-cls-pool', () => user && actSheet(ctx, user));
-        b.dataset.res = id;
-        b.setAttribute('aria-label', `${r.n || id}: ${r.left} из ${r.max}`);
-        b.append(resPips(r.left, r.max, resLook(id, r.src)));
-        res.append(b);
-    }
-    head.append(res);
     const grid = el('div', 'ft-grid ft-cls-grid');
     const mark = btn('ft-cls-mark', () => pickSheet(ctx, 'cls'));
     mark.setAttribute('aria-label', `${clsTitle(ctx)}. Нажмите — выбрать, что держать на «Бое»`);
     const card = (k, svg) => { const c = el('span', `ft-fan is-${k}`); c.innerHTML = svg || raceGlyph(undefined); return c; };
     mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])));
     field.append(mark, head, grid);
-    const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), make: () => clsChip(ctx, a) }));
+    const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), g: groupOf(a), make: () => clsChip(ctx, a, groupOf(a) === 'own') }));
     const p = pickedOf(ctx, 'cls', all);
-    return { field, grid, cols: 2, kind: 'cls', items: p.items, all, picked: p.picked, empty: '' };
+    const order = ['own', ...[...users.keys()].filter((id) => { var _a; return (((_a = users.get(id)) === null || _a === void 0 ? void 0 : _a.length) || 0) > 1; }), 'none'];
+    const rank = (x) => order.indexOf(x.g || 'none');
+    const items = p.items.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((y) => y.x);
+    const many = new Set(items.map((x) => x.g)).size > 1;
+    const groupHead = (g) => {
+        if ((g === 'own' || g === 'none') && !many)
+            return null;
+        const r = s.res[g];
+        const h = el('div', r ? 'ft-cls-g is-pool' : 'ft-cls-g');
+        const nm = el('span', 'ft-cls-gn', g === 'own' ? 'Свой запас' : g === 'none' ? 'Без запаса' : r.n || g);
+        const ref = r ? srcRef(ctx, r.src) : undefined;
+        if (ref && hasDesc(ctx, ref))
+            nm.dataset.desc = ref;
+        h.append(nm);
+        if (g === 'own' || g === 'none')
+            return h;
+        h.dataset.res = g;
+        h.setAttribute('aria-label', `${r.n || g}: осталось ${r.left} из ${r.max}`);
+        h.append(resPips(r.left, r.max, resLook(g, r.src), 6));
+        return h;
+    };
+    return { field, grid, cols: 2, kind: 'cls', items, all, picked: p.picked, empty: '', head: groupHead };
 }
 function resPips(left, max, look, many = 8) {
     const box = el('span', 'ft-pips');
@@ -355,8 +397,8 @@ function resPips(left, max, look, many = 8) {
     }
     return box;
 }
-function clsChip(ctx, a) {
-    var _a, _b, _c;
+function clsChip(ctx, a, inTile = false) {
+    var _a, _b, _c, _d;
     const b = btn('ft-card ft-cl', () => actSheet(ctx, a));
     b.dataset.act = a.id;
     const n = el('span', 'ft-card-n');
@@ -364,12 +406,14 @@ function clsChip(ctx, a) {
     if (sign)
         n.append(sign);
     n.append(el('span', 'ft-card-nm', actN(a)));
-    const own = a.res && !(a.pay || []).some((p) => p.res === a.res) ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
+    const solo = inTile ? (_a = (a.pay || []).find((p) => { var _a; return p.res && ((_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[p.res]); })) === null || _a === void 0 ? void 0 : _a.res : '';
+    const ownId = solo || (a.res && !(a.pay || []).some((p) => p.res === a.res) ? a.res : '');
+    const own = ownId ? (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[ownId] : null;
     if (own)
-        n.append(resPips(own.left, own.max, resLook(a.res, own.src), 4));
+        n.append(resPips(own.left, own.max, resLook(ownId, own.src), 4));
     else {
         const pay = (a.pay || []).find((p) => p.res && typeof p.n === 'number');
-        const cp = pay ? costPips(resKind(pay.res), pay.n, undefined, pay.res, (_c = (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[pay.res]) === null || _c === void 0 ? void 0 : _c.src) : null;
+        const cp = pay ? costPips(resKind(pay.res), pay.n, undefined, pay.res, (_d = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[pay.res]) === null || _d === void 0 ? void 0 : _d.src) : null;
         if (cp)
             n.append(cp);
     }
@@ -4434,7 +4478,7 @@ function wholeWords(grid) {
     var _a, _b, _c;
     for (const nm of (grid.querySelectorAll('.ft-card-nm'))) {
         nm.style.removeProperty('font-size');
-        (_a = nm.closest('.ft-card')) === null || _a === void 0 ? void 0 : _a.classList.remove('is-snug', 'is-break');
+        (_a = nm.closest('.ft-card')) === null || _a === void 0 ? void 0 : _a.classList.remove('is-snug', 'is-break', 'is-wrap');
         const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 0.5;
         if (!cut())
             continue;
@@ -4452,25 +4496,69 @@ function wholeWords(grid) {
             size -= 0.5;
             nm.style.fontSize = `${size}px`;
         }
+        const cl = nm.closest('.ft-cl');
+        if (cut() && cl && cl.querySelector('.ft-card-n > :not(.ft-card-nm)')) {
+            cl.classList.add('is-wrap');
+            nm.style.removeProperty('font-size');
+            size = parseFloat(getComputedStyle(nm).fontSize) || 14;
+            while (cut() && size - 0.5 >= 11) {
+                size -= 0.5;
+                nm.style.fontSize = `${size}px`;
+            }
+        }
         if (cut())
             (_c = nm.closest('.ft-card')) === null || _c === void 0 ? void 0 : _c.classList.add('is-break');
     }
     fitHints(grid);
+}
+function groupRows(items, n) {
+    let rows = 0, run = 0;
+    for (let i = 0; i < n; i++) {
+        run = i && items[i - 1].g === items[i].g ? run + 1 : 1;
+        if (run % 2 === 1)
+            rows++;
+    }
+    return rows;
+}
+function groupFit(items, rows) {
+    let n = 0;
+    while (n < items.length && groupRows(items, n + 1) <= rows)
+        n++;
+    return n;
 }
 export function fitFields(side, f, ui) {
     var _a, _b;
     const blocks = [f.action, f.bonus, f.reaction, ...(f.cls ? [f.cls] : [])];
     const fill = (b, rows) => {
         b.grid.replaceChildren();
-        const shown = Math.min(b.items.length, rows * b.cols);
-        for (let i = 0; i < shown; i++)
-            b.grid.append(b.items[i].make());
+        const shown = b.head ? groupFit(b.items, rows) : Math.min(b.items.length, rows * b.cols);
+        if (b.head) {
+            for (let i = 0; i < shown; i++) {
+                const g = b.items[i].g || 'none';
+                if (!i || b.items[i - 1].g !== g) {
+                    const h = b.head(g);
+                    if (h)
+                        b.grid.append(h);
+                }
+                let k = i;
+                while (k > 0 && b.items[k - 1].g === g)
+                    k--;
+                const last = i + 1 >= shown || b.items[i + 1].g !== g;
+                const t = b.items[i].make();
+                if (last && (i - k) % 2 === 0)
+                    t.classList.add('is-wide');
+                b.grid.append(t);
+            }
+        }
+        else
+            for (let i = 0; i < shown; i++)
+                b.grid.append(b.items[i].make());
         if (!b.items.length && b.empty)
             b.grid.append(el('p', 'ft-empty', b.empty));
         b.rows = rows;
         wholeWords(b.grid);
     };
-    const need = (b) => Math.max(1, Math.ceil(b.items.length / b.cols));
+    const need = (b) => Math.max(1, b.head ? groupRows(b.items, b.items.length) : Math.ceil(b.items.length / b.cols));
     const over = () => side.scrollHeight > side.clientHeight + 0.5;
     const more = (b) => {
         if ((b.rows || 0) >= need(b))
@@ -4483,6 +4571,7 @@ export function fitFields(side, f, ui) {
         return true;
     };
     const fit = () => {
+        var _a;
         if (!side.isConnected) {
             removeEventListener('resize', fit);
             return;
@@ -4496,12 +4585,15 @@ export function fitFields(side, f, ui) {
             fill(f.cls, need(f.cls));
             f.cls.field.classList.remove('is-tight');
         }
+        side.classList.remove('is-tight');
         while (over() && f.cls && (f.cls.rows || 1) > 1)
             fill(f.cls, (f.cls.rows || 1) - 1);
         while (over() && (f.action.rows || 1) > 2)
             fill(f.action, (f.action.rows || 1) - 1);
-        if (over() && f.cls && !f.cls.field.classList.contains('is-tight'))
-            f.cls.field.classList.add('is-tight');
+        if (over() && !side.classList.contains('is-tight')) {
+            side.classList.add('is-tight');
+            (_a = f.cls) === null || _a === void 0 ? void 0 : _a.field.classList.add('is-tight');
+        }
         while (over() && (f.action.rows || 1) > 1)
             fill(f.action, (f.action.rows || 1) - 1);
         const order = f.shared ? [f.action] : [f.action, f.bonus, f.reaction];
