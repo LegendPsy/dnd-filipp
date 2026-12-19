@@ -41,8 +41,8 @@ import { mountTabOrder } from './tab-order.js';
  * @property {(cmd: any, onRedo?: (r: any) => void) => {events: any[], out: any, no?: any}} play   шаг игры через ядро;
  *   onRedo — к броску в лотке применили умение до броска, бросок прошёл заново: показать новый итог
  * @property {(list: {n: string, main?: boolean, go: () => void}[] | null) => void} trayAsk  что спросить в лотке после броска
- * @property {(roll: string, t: 'fail-save'|'fail-check') => boolean} [trayMore]  что ещё можно с броском — в лотке, пока он открыт
- *   (Везунчик, переброс…); false — лоток закрыт или в нём не этот бросок
+ * @property {(roll: string, t: 'fail-save'|'fail-check'|(() => any[])) => boolean} [trayMore]  что ещё можно с броском — в лотке, пока
+ *   он открыт (Везунчик, переброс…; список или вид броска); false — лоток закрыт или в нём не этот бросок
  *   (кнопки вместо «Закрыть», Алексей 2026-12-18: «Попал / Мимо» прямо в лотке); зовут сразу после play
  * @property {ReturnType<typeof createDrawer>} drawer
  * @property {() => void} redraw
@@ -202,7 +202,7 @@ export function mountSheet(root, opts) {
       return r;
     },
     trayAsk: (list) => tray.ask(list),
-    trayMore: (roll, t) => tray.more(roll, () => afterItems(ctx, roll, t)),
+    trayMore: (roll, t) => tray.more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t)),
     redraw: () => draw(),
     go(id) { if (TABS.some((t) => t.id === id)) { tab = id; drawer.hide(); draw(); } },
     ui,

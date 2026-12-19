@@ -739,6 +739,29 @@ export function afterItems(ctx, roll, t) {
 }
 
 /**
+ * То же для броска атаки, пока мастер не ответил «попал / мимо» (Направляемый удар, Точная атака, Убийца врагов):
+ * те же предложения, что были блоком «До ответа мастера можно» в шторке атаки (fight.js hitResult).
+ * @param {any} ctx @param {any} ev событие offers {t: 'attack', with, roll, foe?} @returns {AfterItem[]}
+ */
+export function attackItems(ctx, ev) {
+  const sh = ctx.sheet;
+  return offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => x.can && !x.auto && x.cmd?.t).map((/** @type {any} */ x) => {
+    const def = ctx.rules.acts.get(x.id)?.a;
+    const view = (sh.acts || []).find((/** @type {any} */ a) => a.id === x.id);
+    const rid = view?.res || x.id;
+    const rr = sh.res?.[rid];
+    const tx = view ? actText(view) : undefined;
+    const what = x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
+    return {
+      key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
+      res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
+      text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
+      cmd: x.cmd, throw: /d/.test(String(x.roll ?? '')),
+    };
+  });
+}
+
+/**
  * «Можно ещё к этому броску» в зоне под лотком, когда кубики легли: карточки как до броска, нажатие — описание
  * и «Применить» здесь же (тап по умению сначала описание). Итог пересчитывает лоток.
  * Ставится наверх зоны, над «Откуда число».
