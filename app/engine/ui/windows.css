@@ -436,6 +436,10 @@
 .gr-att-n { font: 400 13px/1.1 var(--f-text); color: var(--c-ink-soft); }
 .sheet .gr-att-p { gap: 4px; }
 .sheet .gr-att-p i { width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px; }
+/* больше трёх мест настройки (изобретатель: до шести) — ромбы мельче, чтобы ряд с «+ надеть» не сжимался */
+.sheet .gr-att-p.is-many { gap: 4px; }
+.sheet .gr-att-p.is-many i { width: 9px; height: 9px; }
+.sheet .gq-chip-add { white-space: nowrap; flex: none; }
 .sheet .gq-place { gap: 10px; }
 /* ── облик зверя на «Бою»: рисунок зверя вместо портрета, свой портрет медальоном со своими хитами, следы когтей ── */
 .ft-head.is-form { grid-template-columns: minmax(0, 48%) minmax(0, 1fr); }
