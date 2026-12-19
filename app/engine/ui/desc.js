@@ -27,8 +27,9 @@ import { spellFacts, roman } from './words.js';
 import { setDescIndex } from './marks.js';
 import { sayMarked } from './tabs/parts.js';
 import { BASIC_TEXT } from './tabs/fight.js';
+import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
 
-/** @typedef {{title: string, sub?: string, facts?: Array<[string, string]>, text: string, more?: string[]}} Desc */
+/** @typedef {{title: string, sub?: string, facts?: Array<[string, string]>, text: string, more?: string[], origin?: import('./origin.js').Origin}} Desc */
 
 /** @param {any} t @returns {string[]} */
 const full = (t) => (t ? [t.f || t.s || '', t.up || ''].filter(Boolean) : []);
@@ -56,6 +57,17 @@ const BASIC_N = /** @type {Record<string, string>} */ (Object.fromEntries((BASIC
  * @returns {Desc|undefined}
  */
 export function descOf(ctx, ref) {
+  const d = descRaw(ctx, ref);
+  if (!d) return d;
+  // откуда это (Алексей 2026-12-19: «что это? откуда? класс или подкласс? где я это выбирал?»): вид в подписи под
+  // заголовком, цепочка родителей и когда получено — в начале описания (originNode)
+  const o = originOfRef(ctx, ref);
+  if (o) { d.origin = o; d.sub = o.kind; }
+  return d;
+}
+
+/** @param {any} ctx @param {string} ref @returns {Desc|undefined} */
+function descRaw(ctx, ref) {
   const [k, a = '', b = ''] = String(ref).split(':');
   const R = ctx?.rules || {};
   switch (k) {
@@ -92,14 +104,14 @@ export function descOf(ctx, ref) {
       return t ? { title: rec?.n || a, sub: 'черта', text: full(t).join('\n') } : undefined;
     }
     case 'opt': {
-      const rec = get(R.options, a);
+      const rec = optRec(R, a);
       const t = featureText({ id: a, kind: 'option' });
       return t ? { title: rec?.n || a, sub: 'умение', text: full(t).join('\n') } : undefined;
     }
     case 'cf': {
       // умение класса или подкласса: a — класс или подкласс, b — id умения
       const owner = get(R.classes, a) || get(R.subclasses, a);
-      const f = (owner?.feats || []).find((/** @type {any} */ x) => x.id === b);
+      const f = (owner?.feats || []).find((/** @type {any} */ x) => x.id === b) || get(R.common, b);
       // у подкласса сначала его собственный текст: одинаковый id у разных подклассов значит разное (Психические клинки)
       const t = (get(R.subclasses, a) ? featureText({ id: b, from: a }) : undefined) || featureText({ id: b, cls: owner?.cls || a, from: a });
       return t ? { title: f?.n || b, sub: owner?.n || 'умение', text: full(t).join('\n') } : undefined;
@@ -113,7 +125,7 @@ export function descOf(ctx, ref) {
     case 'race': {
       const rec = get(R.races, a);
       const t = raceTexts[a];
-      return t ? { title: rec?.n || a, sub: 'раса', text: full(t).join('\n') } : undefined;
+      return t ? { title: rec?.n || subRaceName(R, a) || a, sub: 'раса', text: full(t).join('\n') } : undefined;
     }
     case 'bg': {
       const rec = get(R.backgrounds, a);
@@ -127,7 +139,8 @@ export function descOf(ctx, ref) {
     }
     case 'sub': {
       const rec = get(R.subclasses, a);
-      const t = anyText(a);
+      // свой текст подкласса по классу: «Военная магия» волшебника и умение «Военная магия» воина — разное (CLASH_IDS)
+      const t = (rec && featureText({ id: a, cls: rec.cls })) || anyText(a);
       return t ? { title: rec?.n || a, sub: get(R.classes, rec?.cls)?.n || 'подкласс', text: full(t).join('\n') } : undefined;
     }
     case 'item': {
@@ -185,6 +198,8 @@ export function descSheet(ctx, ref) {
     title: d.title, sub: d.sub,
     body: (/** @type {HTMLElement} */ box) => {
       box.dataset.desc0 = ref;
+      const o = originBox(ctx, d.origin, d.title);
+      if (o) box.append(o);
       if (d.facts?.length) {
         const dl = document.createElement('dl');
         dl.className = 'tk-facts';
@@ -262,7 +277,7 @@ export function buildIndex(rules) {
     for (const f of c.feats || []) if (featureText({ id: f.id, cls: c.id })) put(f.n, `cf:${c.id}:${f.id}`);
   }
   for (const s of all(rules?.subclasses)) {
-    if (anyText(s.id)) put(s.n, 'sub:' + s.id);
+    if (featureText({ id: s.id, cls: s.cls }) || anyText(s.id)) put(s.n, 'sub:' + s.id);
     for (const f of s.feats || []) if (featureText({ id: f.id, cls: s.cls, from: s.id })) put(f.n, `cf:${s.id}:${f.id}`);
   }
   for (const o of all(rules?.options)) if (featureText({ id: o.id, kind: 'option' })) put(o.n, 'opt:' + o.id);
@@ -385,3 +400,21 @@ export function fromLine(ctx, srcs, lead = 'Откуда: ') {
 
 /** Нажали на название внутри кнопки-хозяина: хозяин своё не делает, откроется справка. @param {Event} [e] */
 export const onName = (e) => !!(e && e.target instanceof Element && e.target.closest('[data-desc], [data-tip]'));
+
+/**
+ * Блок «откуда» для любого окна описания: родители нажимаются (descLink). kind — писать и вид, когда подпись под
+ * заголовком занята другим (ценой хода у умения на «Бое», «что даст броску» в лотке).
+ * @param {any} ctx @param {import('./origin.js').Origin|undefined} o @param {string} self @param {boolean} [kind]
+ * @returns {HTMLElement|null}
+ */
+export function originBox(ctx, o, self, kind = false) {
+  return originNode(o, self, (n, r) => descLink(ctx, n, r, 'origin-link'), { kind });
+}
+
+/**
+ * Откуда действие героя (запись sheet.acts с хозяином src): «Ярость» — умение класса, «Варвар», получено на 1 уровне.
+ * @param {any} ctx @param {any} a @param {string} [self]
+ */
+export function actOrigin(ctx, a, self) {
+  return originOfSrc(ctx, a?.src, self ?? a?.n);
+}
