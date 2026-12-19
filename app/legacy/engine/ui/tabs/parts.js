@@ -23,6 +23,11 @@ export function btn(cls, onTap) {
     b.addEventListener('click', onTap);
     return b;
 }
+export function warnNote(text) {
+    const p = el('p', 'ft-note warn', text);
+    p.setAttribute('role', 'alert');
+    return p;
+}
 export function vals(cls, values, none = 'нет', links = true) {
     const box = el('span', ('vals ' + cls).trim());
     if (!values.length) {
