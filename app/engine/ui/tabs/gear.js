@@ -573,7 +573,7 @@ function attuneBtn(ctx) {
   }));
   // в одном ряду с «Оружие наготове»: ромбы по пределу героя и так говорят «N из M», число словами — в подписи для чтения вслух
   b.append(el('span', 'gr-att-n', 'Настройка'));
-  const pips = el('span', 'gr-att-p');
+  const pips = el('span', 'gr-att-p' + (max > 3 ? ' is-many' : ''));
   for (let i = 0; i < max; i++) pips.append(el('i', i < on.length ? 'is-on' : ''));
   b.append(pips);
   b.setAttribute('aria-label', `Настройка: ${on.length} из ${max}`);

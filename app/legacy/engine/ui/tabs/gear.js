@@ -527,7 +527,7 @@ function attuneBtn(ctx) {
         },
     }));
     b.append(el('span', 'gr-att-n', 'Настройка'));
-    const pips = el('span', 'gr-att-p');
+    const pips = el('span', 'gr-att-p' + (max > 3 ? ' is-many' : ''));
     for (let i = 0; i < max; i++)
         pips.append(el('i', i < on.length ? 'is-on' : ''));
     b.append(pips);
