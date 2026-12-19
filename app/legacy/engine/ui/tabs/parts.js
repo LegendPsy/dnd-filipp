@@ -7,6 +7,7 @@ import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
 import { nameNode, descLink, actRef } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
+import { inspReroll } from '../../core/derive.js';
 import { explainTap } from '../roll-explain.js';
 export function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -54,8 +55,7 @@ export function sayMarked(box, text, o) {
     markInto(box, text, o);
 }
 export function rollSheet(ctx, spec) {
-    var _a, _b;
-    const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) ? 'с вдохновением' : ''].filter(Boolean).join(', ');
+    const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? 'с вдохновением' : ''].filter(Boolean).join(', ');
     ctx.drawer.show({
         title: spec.title, sub: [spec.sub, mode].filter(Boolean).join(' · '),
         body: (box) => {
@@ -67,8 +67,7 @@ export function rollSheet(ctx, spec) {
             const list = el('div', 'rolls');
             for (const r of spec.rows) {
                 const b = btn('roll', () => {
-                    var _a, _b;
-                    const insp = ctx.ui.insp && !((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) && (r.cmd.t === 'roll.check' || r.cmd.t === 'roll.save') ? { insp: true } : {};
+                    const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) && (r.cmd.t === 'roll.check' || r.cmd.t === 'roll.save') ? { insp: true } : {};
                     const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp }, (r2) => shown(r2));
                     if (!res.no && insp.insp) {
                         ctx.ui.insp = false;

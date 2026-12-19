@@ -111,7 +111,7 @@ export function boostModel(rules, spec) {
   const items = [];
 
   // вдохновение по книге: преимущество к атаке, спасброску или проверке (по правилу мастера — переброс после броска)
-  const inspAny = !!hero.house?.rules?.insp_any;
+  const inspAny = !!sh.inspReroll;
   if (!inspAny && (sh.insp ?? 0) > 0 && ['check', 'skill', 'save', 'attack'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
     items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
   }

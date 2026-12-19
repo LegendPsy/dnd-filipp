@@ -8,6 +8,7 @@ import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF } from './words.js';
 import { el, btn, modeRow, rerollOffer, diceText, armedRolls } from './tabs/parts.js';
 import { rollInfo } from '../core/rolls.js';
+import { inspReroll } from '../core/derive.js';
 import { explainTap } from './roll-explain.js';
 import { AFTER_ROLL } from '../core/offers.js';
 import { formNow } from './form.js';
@@ -332,7 +333,7 @@ export function mountSide(app, ctx) {
 
     /** @param {string} name @param {any} cmd @param {HTMLElement} b */
     const roll = (name, cmd, b) => {
-      const insp = ctx.ui.insp && !ctx.hero.house?.rules?.insp_any && (cmd.t === 'roll.check' || cmd.t === 'roll.save') ? { insp: true } : {};
+      const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) && (cmd.t === 'roll.check' || cmd.t === 'roll.save') ? { insp: true } : {};
       const armedBefore = armedRolls(ctx).map((x) => x.id).join();
       // в лотке к броску применили умение до броска — бросок прошёл заново, итог показывается той же функцией
       const shown = shownOf(name, cmd, b, armedBefore, insp);

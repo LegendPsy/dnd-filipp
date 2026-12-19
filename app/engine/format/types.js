@@ -427,6 +427,21 @@ export {};
  * @property {Creature[]} creatures
  * @property {Feature[]} conditions
  * @property {any[]} [campaigns]   миры и приключения для выбора при создании (rules/2014/campaigns.js)
+ * @property {Play} play            общие правила игры редакции (rules/<год>/play.js): ядро спрашивает их здесь
+ */
+
+/**
+ * Общие правила игры одной редакции: то, что не данные записей, а устройство самой игры.
+ * Значения и их смысл — rules/2014/play.js, допустимое — PLAY_SHAPE в check.js. Новое значение (правило 2024)
+ * сначала учится понимать ядро, потом вносится сюда и в PLAY_SHAPE.
+ * @typedef {Object} Play
+ * @property {{max:number, death:number, longRest:number}} exhaustion
+ * @property {{hd:'half'|'all', hdMin:number}} longRest
+ * @property {'skip-turn'} surprise
+ * @property {{escape:'contest', skills:string[]}} grapple
+ * @property {{melee:boolean, light:boolean, mainLight:boolean, dmgMod:boolean}} offhand
+ * @property {'adv'|'reroll'} insp
+ * @property {'bonus-cantrip'} spellsPerTurn
  */
 
 /**
