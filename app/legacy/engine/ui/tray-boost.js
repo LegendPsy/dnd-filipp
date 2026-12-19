@@ -633,11 +633,11 @@ function rollW(f) {
     const s = String(f !== null && f !== void 0 ? f : '').replace(/(\d*)d(?=\d|\()/g, (_m, n) => `${n === '1' ? '' : n}к`).replace(/\s+/g, ' ').trim();
     return /^\d+$/.test(s) ? `+${s}` : s || 'кость';
 }
-export function afterItems(ctx, roll, t) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+export function afterItems(ctx, roll, t, extra = {}, then) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     const out = [];
     const sh = ctx.sheet;
-    for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
+    for (const o of offers(ctx.hero, { t, roll, ...extra }, ctx.rules).list) {
         if (o.kind === 'spend' && o.can) {
             out.push(spendItem(ctx, o));
             continue;
@@ -647,29 +647,32 @@ export function afterItems(ctx, roll, t) {
         const def = (_a = ctx.rules.acts.get(o.id)) === null || _a === void 0 ? void 0 : _a.a;
         const hook = def === null || def === void 0 ? void 0 : def.hook;
         const re = hook === 'reroll-fail';
-        if (!re && !(AFTER_ROLL.has(hook) && ((_c = (_b = o.cmd) === null || _b === void 0 ? void 0 : _b.opts) === null || _c === void 0 ? void 0 : _c.roll) === roll))
+        const next = hook === 'new-attack' && !!then;
+        if (!re && !next && !(AFTER_ROLL.has(hook) && ((_c = (_b = o.cmd) === null || _b === void 0 ? void 0 : _b.opts) === null || _c === void 0 ? void 0 : _c.roll) === roll))
             continue;
         const rid = ((_d = (sh.acts || []).find((a) => a.id === o.id)) === null || _d === void 0 ? void 0 : _d.res) || o.id;
         const rr = (_e = sh.res) === null || _e === void 0 ? void 0 : _e[rid];
         const view = (sh.acts || []).find((x) => x.id === o.id);
         const tx = view ? actText(view) : undefined;
-        const what = re ? 'если провал: перебросить к20, берётся новый'
-            : hook === 'lucky' ? 'ещё к20, возьмётся лучший'
-                : hook === 'roll-pass' ? 'если провал: считать успехом'
-                    : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
-                        : `прибавить ${rollW(o.roll)}`;
+        const what = next ? 'ещё одна атака, бросок откроется следом'
+            : re ? ((def === null || def === void 0 ? void 0 : def.advReroll) ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
+                : hook === 'lucky' ? 'ещё к20, возьмётся лучший'
+                    : hook === 'roll-pass' ? 'если провал: считать успехом'
+                        : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
+                            : `прибавить ${rollW(o.roll)}`;
         out.push({
             key: o.id, n: o.n, what, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
             text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src,
-            cmd: re ? { t: 'reroll', roll, via: o.id } : o.cmd,
-            throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String((_f = o.roll) !== null && _f !== void 0 ? _f : ''))),
+            cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(((_f = o.cmd) === null || _f === void 0 ? void 0 : _f.opts) ? { opts: o.cmd.opts } : {}) } : o.cmd,
+            ...(next ? { then } : {}),
+            throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String((_g = o.roll) !== null && _g !== void 0 ? _g : ''))),
         });
     }
     const e = (ctx.hero.log || []).find((x) => x.id === roll);
     const view = (sh.acts || []).find((a) => a.id === 'portent');
     if (e && e.nat !== undefined && view) {
         const tx = actText(view);
-        for (const v of [...new Set((((_h = (_g = ctx.hero.state) === null || _g === void 0 ? void 0 : _g.dice) === null || _h === void 0 ? void 0 : _h.portent) || []))]) {
+        for (const v of [...new Set((((_j = (_h = ctx.hero.state) === null || _h === void 0 ? void 0 : _h.dice) === null || _j === void 0 ? void 0 : _j.portent) || []))]) {
             out.push({
                 key: 'portent:' + v, n: `Знамение ${v}`, what: `к20 станет ${v}`, cost: ['число знамения'],
                 text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : '', src: view.src,
