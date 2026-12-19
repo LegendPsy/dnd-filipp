@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '7a9c386c0f93';
+const VERSION = 'a6b1695313e3';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -94,11 +94,11 @@ const FILES = {
  "engine/fx/status.js": "d1bc484510647f0e",
  "engine/shell/boot.js": "2c93c2760839ac9b",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "ed286b6fd31d8db3",
+ "engine/shell/loadmap.js": "505a7bab65a6f18b",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "4abdbdff92487c18",
+ "engine/shell/version.js": "76d86908702e521d",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -147,7 +147,7 @@ const FILES = {
  "engine/ui/tab-order.js": "bdd5f49f5aeadb7b",
  "engine/ui/tabs/ac.js": "ad49c1bedd798d95",
  "engine/ui/tabs/bag.js": "af90e56122b44551",
- "engine/ui/tabs/character.js": "ac21dbc6a5cee86a",
+ "engine/ui/tabs/character.js": "09889ea89e2ab23c",
  "engine/ui/tabs/charges.js": "8761e5f5484d10a7",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
  "engine/ui/tabs/fight.js": "6d3620953b508370",
@@ -161,7 +161,7 @@ const FILES = {
  "engine/ui/tray-boost.js": "e32801a02ed58619",
  "engine/ui/tray.js": "34060d62441410d4",
  "engine/ui/who-edit.js": "c4c0109fb5e0913b",
- "engine/ui/windows.css": "6ed33dac0c379fa1",
+ "engine/ui/windows.css": "9dcf79a7db069524",
  "engine/ui/words.js": "021f69a23893f9af",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
