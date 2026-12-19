@@ -12,6 +12,11 @@ import { tabIcon } from './magic-tabs.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { srcRef, hasDesc, onName } from './desc.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
+const ACT_HINT = ({
+    'lucky-pre': 'заранее', 'lucky-roll': 'перебросить', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
+});
+let dupNames = new Set();
+const drawerLabel = (a) => (dupNames.has(actLabel(a)) && ACT_HINT[a.id] ? `${actLabel(a)}: ${ACT_HINT[a.id]}` : actLabel(a));
 export const LAYOUTS = [
     { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид своим разделом. Ленты внизу у всех героев одинаковые.' },
     { id: 'dense', n: 'Плотно', s: 'Все виды одним разделом подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
@@ -136,6 +141,14 @@ export function magicOf(ctx) {
 }
 function byKind(ctx, m) {
     const out = [];
+    const seenN = new Set();
+    dupNames = new Set();
+    for (const a of [...m.pools.flatMap((p) => p.acts.map((x) => x.a)), ...m.solo]) {
+        const n = actLabel(a);
+        if (seenN.has(n))
+            dupNames.add(n);
+        seenN.add(n);
+    }
     const actGroups = [];
     for (const p of m.pools)
         actGroups.push({ grid: 'mg-one', tiles: [poolCard(ctx, p)] });
@@ -206,7 +219,7 @@ function poolCard(ctx, p) {
             const c = costSign(a.cost);
             if (c)
                 b.append(c);
-            b.append(el('span', '', actLabel(a)));
+            b.append(el('span', '', drawerLabel(a)));
             const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined, p.id, (_d = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[p.id]) === null || _d === void 0 ? void 0 : _d.src) : null;
             if (cp)
                 b.append(cp);
@@ -240,7 +253,7 @@ function actRow(ctx, a, from) {
     b.append(c || el('i', 'cost cost-free'));
     const t = el('span', 'mg-act-t');
     const item = ((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'item';
-    t.append(el('b', '', item && a.spell ? (((_b = ctx.rules.spells.get(a.spell)) === null || _b === void 0 ? void 0 : _b.n) || actLabel(a)) : actLabel(a)));
+    t.append(el('b', '', item && a.spell ? (((_b = ctx.rules.spells.get(a.spell)) === null || _b === void 0 ? void 0 : _b.n) || actLabel(a)) : drawerLabel(a)));
     if (from && item) {
         const it = spendsSelf(a) ? (((_c = ctx.hero.bag) === null || _c === void 0 ? void 0 : _c.items) || []).find((x) => x.uid === (a.item || a.src.uid)) : undefined;
         const sm = el('small', '');
@@ -537,6 +550,13 @@ export function mountMagic(app, ctx, opt = {}) {
                 var _a;
                 t.classList.toggle('is-on', i === s.cur);
                 t.classList.toggle('is-pin', !!pp && ((_a = s.pages[i]) === null || _a === void 0 ? void 0 : _a.anchor) === pp);
+                if (i === s.cur && s.rtabs && s.rtabs.scrollHeight > s.rtabs.clientHeight) {
+                    const r = (t), box = s.rtabs;
+                    if (r.offsetTop < box.scrollTop)
+                        box.scrollTop = r.offsetTop - 8;
+                    else if (r.offsetTop + r.offsetHeight > box.scrollTop + box.clientHeight)
+                        box.scrollTop = r.offsetTop + r.offsetHeight - box.clientHeight + 8;
+                }
             });
         }
         secs.forEach((s, i) => s.el.toggleAttribute('inert', i !== cur));

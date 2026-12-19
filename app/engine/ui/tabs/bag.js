@@ -1327,9 +1327,11 @@ function addSheet(ctx, keep = false) {
   const f = keep && LAST_FIND ? { ...LAST_FIND } : { q: '', cat: '', rarity: '', attune: '', book: '', price: '' };
   LAST_FIND = f;
   const idx = findIndex(ctx.rules.items);
+  // число то же, что в списке под поиском («Найдено: …»), а не все записи правил
+  const shownN = findItems(idx, { q: '', cat: '', rarity: '', attune: '', book: '', price: '' }).length;
   ctx.drawer.show({
     title: 'Добавить вещь',
-    sub: `${num(idx.length)} ${plural(idx.length, 'вещь', 'вещи', 'вещей')} из правил`,
+    sub: `${num(shownN)} ${plural(shownN, 'вещь', 'вещи', 'вещей')} из правил${idx.length > shownN ? '; вещи из книги приключения находятся по названию' : ''}`,
     body: (box) => {
       // сверху остаётся на месте только поиск и сколько нашлось: список под ним прокручивается
       const top = el('div', 'bg-filters');

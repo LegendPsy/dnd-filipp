@@ -30,6 +30,15 @@ import { srcRef, hasDesc, onName } from './desc.js';
 /** Умения «выбора при росте» — сами ничего не делают, их суть уже разложена по другим умениям. */
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 
+/** Два умения с одним именем в шторке различаются подписью (шаг 6 доделки): Везунчик до и после броска, Знамение на любой и на свой бросок. */
+const ACT_HINT = /** @type {Record<string, string>} */ ({
+  'lucky-pre': 'заранее', 'lucky-roll': 'перебросить', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
+});
+/** Имена, что в шторке встречаются дважды (собирается в byKind). @type {Set<string>} */
+let dupNames = new Set();
+/** Имя умения для шторки: у одноимённых — с подписью. @param {any} a */
+const drawerLabel = (a) => (dupNames.has(actLabel(a)) && ACT_HINT[a.id] ? `${actLabel(a)}: ${ACT_HINT[a.id]}` : actLabel(a));
+
 /** Раскладки на выбор: как называются и что дают. */
 export const LAYOUTS = [
   { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид своим разделом. Ленты внизу у всех героев одинаковые.' },
@@ -169,6 +178,13 @@ export function magicOf(ctx) {
 function byKind(ctx, m) {
   /** @type {Section[]} */
   const out = [];
+  const seenN = new Set();
+  dupNames = new Set();
+  for (const a of [...m.pools.flatMap((p) => p.acts.map((/** @type {any} */ x) => x.a)), ...m.solo]) {
+    const n = actLabel(a);
+    if (seenN.has(n)) dupNames.add(n);
+    seenN.add(n);
+  }
   const actGroups = [];
   for (const p of m.pools) actGroups.push({ grid: 'mg-one', tiles: [poolCard(ctx, p)] });
   if (m.solo.length) actGroups.push({ grid: 'mg-two mg-acts2', tiles: m.solo.map((a) => actRow(ctx, a)) });
@@ -235,7 +251,7 @@ function poolCard(ctx, p) {
       b.dataset.act = a.id;
       const c = costSign(a.cost);
       if (c) b.append(c);
-      b.append(el('span', '', actLabel(a)));
+      b.append(el('span', '', drawerLabel(a)));
       // цена знаками самого запаса, а не цифрой (Алексей 2026-12-14)
       const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined, p.id, ctx.sheet.res?.[p.id]?.src) : null;
       if (cp) b.append(cp);
@@ -267,7 +283,7 @@ function actRow(ctx, a, from) {
   b.append(c || el('i', 'cost cost-free'));
   const t = el('span', 'mg-act-t');
   const item = a.src?.kind === 'item';
-  t.append(el('b', '', item && a.spell ? (ctx.rules.spells.get(a.spell)?.n || actLabel(a)) : actLabel(a)));
+  t.append(el('b', '', item && a.spell ? (ctx.rules.spells.get(a.spell)?.n || actLabel(a)) : drawerLabel(a)));
   if (from && item) {
     const it = spendsSelf(a) ? (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === (a.item || a.src.uid)) : undefined;
     // вещь-источник нажимается сама: её описание (Алексей 2026-12-18)
@@ -575,6 +591,12 @@ export function mountMagic(app, ctx, opt = {}) {
       s.rtabs.querySelectorAll('.mg-rt').forEach((t, i) => {
         t.classList.toggle('is-on', i === s.cur);
         t.classList.toggle('is-pin', !!pp && s.pages[i]?.anchor === pp);
+        // открытая закладка видна и в длинной ленте
+        if (i === s.cur && s.rtabs && s.rtabs.scrollHeight > s.rtabs.clientHeight) {
+          const r = /** @type {HTMLElement} */ (t), box = s.rtabs;
+          if (r.offsetTop < box.scrollTop) box.scrollTop = r.offsetTop - 8;
+          else if (r.offsetTop + r.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = r.offsetTop + r.offsetHeight - box.clientHeight + 8;
+        }
       });
     }
     // открытый раздел для проверок и чтения вслух
