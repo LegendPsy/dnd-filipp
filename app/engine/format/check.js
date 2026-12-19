@@ -1284,7 +1284,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', ...DO_FIELDS];
 
 /** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
 const ON_GO = ['heal', 'cure', 'revive'];
@@ -1318,6 +1318,13 @@ function spellRec(r, s, ctx) {
   if (s.ritual !== undefined && s.ritual !== true) r.add(path + '.ritual', 'только true');
   // спасбросок не при накладывании, а позже, пока заклинание действует (для «заклинание вынуждает спасбросок»)
   if (s.saveLater !== undefined && (s.saveLater !== true || s.save)) r.add(path + '.saveLater', 'только true и без save');
+  // что заклинание делает позже или вторым шагом и что ядро само не бросает: для сверки с книгой и для «вынуждает спасбросок»
+  if (s.later !== undefined && shape(r, path + '.later', s.later, [], ['save', 'dmg', 'atk'])) {
+    const L = s.later;
+    if (L.save !== undefined && !(L.save && [].concat(L.save.ab).every((/** @type {any} */ a) => D.ABILITIES.includes(a)))) r.add(path + '.later.save', 'save: { ab } — характеристика или список');
+    if (L.dmg !== undefined && !(Array.isArray(L.dmg) && L.dmg.every((/** @type {any} */ d) => d && typeof d.d === 'string' && [].concat(d.t).every((/** @type {any} */ t) => t in D.DAMAGE)))) r.add(path + '.later.dmg', 'dmg: [{ d, t }]');
+    if (L.atk !== undefined && !['melee-spell', 'ranged-spell'].includes(L.atk)) r.add(path + '.later.atk', "'melee-spell' или 'ranged-spell'");
+  }
   // область с уроном каждый ход: true — урон при входе и в начале хода (при накладывании не бросается); 'cast' — ещё и при накладывании
   if (s.zone !== undefined && s.zone !== true && s.zone !== 'cast') r.add(path + '.zone', "true или 'cast'");
   if (s.zone !== undefined && (!s.dmg || s.dur === 'inst')) r.add(path + '.zone', 'область с уроном — у заклинания с уроном и длительностью');
