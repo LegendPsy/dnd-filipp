@@ -19,7 +19,7 @@ import { nameNode, onName, fromLine } from '../desc.js';
 import { apply } from '../../core/apply.js';
 import { noLine } from './fight.js';
 export function mountCharacter(pane, ctx) {
-    var _a;
+    var _a, _b;
     const s = ctx.sheet;
     const grid = el('div', 'char');
     pane.append(grid);
@@ -65,16 +65,30 @@ export function mountCharacter(pane, ctx) {
         b.append(t);
         res.append(b);
     }
+    let refit;
     if (res.childElementCount + res2.childElementCount <= 4) {
         const mag = res2.querySelector('.mag');
+        const back = [...res2.childNodes];
         if (mag)
             res.prepend(mag);
         res.append(...res2.childNodes);
         grid.append(res);
+        const split = () => {
+            if (!res.isConnected || res2.isConnected)
+                return;
+            const tight = [...(res.querySelectorAll('.res-n'))].some((n) => n.scrollWidth > n.clientWidth + 1);
+            if (!tight)
+                return;
+            res2.append(...back);
+            res.after(res2);
+            refit === null || refit === void 0 ? void 0 : refit();
+        };
+        requestAnimationFrame(split);
+        (_b = document.fonts) === null || _b === void 0 ? void 0 : _b.ready.then(() => requestAnimationFrame(split));
     }
     else
         grid.append(res, res2);
-    fitLabels(res, '.res-n', '--res-fit', (n) => n.clientWidth);
+    refit = fitLabels(res, '.res-n', '--res-fit', (n) => n.clientWidth);
     grid.append(profsCard(ctx));
     const rest = el('div', 'row rest');
     rest.append(restBtn(ctx), condBtn(ctx));
