@@ -114,6 +114,21 @@ test('окно выбора: поле как на «Бое», описание, 
   await finger(cdp, s3, { hold: 450, to: { x: s3.x, y: Math.min((fb?.y || 0) + (fb?.height || 0) + 60, (ph.options.viewport?.height || 700) - 20) } });
   await page.waitForTimeout(300);
   assert.ok(!(await slots(page)).includes(gone), 'убрали в список');
+  // 7. поле закреплено, листается только список (Алексей 2026-12-20): долистал до конца — поле на месте, и
+  // последнюю плитку списка можно донести до места поля; шторка выше обычной
+  const fy0 = (await page.locator(`${L} .ft-pick-field`).boundingBox())?.y;
+  await page.locator(`${L} .ft-pick-scroll`).evaluate((e) => { e.scrollTop = e.scrollHeight; });
+  await page.waitForTimeout(250);
+  assert.equal((await page.locator(`${L} .ft-pick-field`).boundingBox())?.y, fy0, 'поле не уехало при прокрутке списка');
+  const dTop = (await page.locator(`${L} .drawer`).boundingBox())?.y ?? 999;
+  assert.ok(dTop < (ph.options.viewport?.height || 700) * 0.2, `шторка поднята до шапки героя (верх ${dTop})`);
+  const last = page.locator(`${L} .ft-pick-pool .ft-pick-cell`).last();
+  const lkey = /** @type {string} */ (await last.getAttribute('data-key'));
+  const lb = await last.boundingBox();
+  assert.ok(lb, 'последняя плитка списка видна после прокрутки');
+  await finger(cdp, { x: lb.x + lb.width / 2, y: lb.y + lb.height / 2 }, { hold: 450, to: await mid(page.locator(`${L} .ft-pick-slots .ft-pick-cell[data-slot="0"]`)) });
+  await page.waitForTimeout(300);
+  assert.equal((await slots(page))[0], lkey, 'последнюю плитку списка донесли до места 0');
   // на «Бое» то же, что в поле окна
   const now = await page.$$eval('.ft-field[data-field="action"] .ft-grid > .ft-card', (cs) => cs.length);
   assert.equal(now, (await slots(page)).filter(Boolean).length, 'на «Бое» столько же, сколько в поле окна');

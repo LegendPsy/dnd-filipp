@@ -342,7 +342,8 @@ function pickSheet(ctx, k, note, want, fav = false) {
             field.append(grid);
             const wrap = (inner) => { const w = el('div', 'fight ft-new ft-pick-wrap'); const fs = el('div', 'ft-fields'); fs.append(inner); w.append(fs); return w; };
             box.append(wrap(field));
-            box.append(el('h3', 'ft-h3', pool.length ? 'Можно поставить' : 'Всё уже на «Бое»'));
+            const scroll = el('div', 'ft-pick-scroll');
+            scroll.append(el('h3', 'ft-h3', pool.length ? 'Можно поставить' : 'Всё уже на «Бое»'));
             const list = el('div', 'ft-grid ft-pick-pool');
             for (const x of pool) {
                 const c = el('div', `ft-pick-cell${wantIt && x.key === want ? ' is-want' : ''}`);
@@ -355,12 +356,13 @@ function pickSheet(ctx, k, note, want, fav = false) {
                 c.setAttribute('aria-label', `${x.n}. Нажмите — описание, удержите — перетащить в поле`);
                 list.append(c);
             }
-            box.append(wrap(list));
+            scroll.append(wrap(list));
             if (fld.picked) {
                 const reset = btn('go go-2', () => save(undefined));
                 reset.textContent = 'Само: заполнять по порядку';
-                box.append(reset);
+                scroll.append(reset);
             }
+            box.append(scroll);
             const tap = (c) => {
                 const key = c.dataset.key;
                 if (wantIt && c.dataset.slot !== undefined) {
