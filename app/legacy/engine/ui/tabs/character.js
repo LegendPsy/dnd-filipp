@@ -489,7 +489,7 @@ function exhRow(d, now, draw) {
     row.append(pm);
     return row;
 }
-function condSheet(ctx) {
+export function condSheet(ctx) {
     var _a;
     const ids = Object.keys(CONDITIONS).filter((id) => id !== 'exhaustion');
     const had = () => { var _a; return new Set((((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).map((c) => c.id)); };
