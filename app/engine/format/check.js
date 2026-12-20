@@ -802,7 +802,7 @@ function actList(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} g @param {Ctx} ctx */
 function grant(r, path, g, ctx) {
-  if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots'])) return;
+  if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots', 'self'])) return;
   ctx.needSpell(r, path + '.id', g.id);
   // book — записано в книгу заклинаний класса (волшебник): накладывается, только когда подготовлено (или ритуалом)
   oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list', 'book'], 'как получено');

@@ -966,7 +966,7 @@ function actList(r, path, list, ctx) {
     list.forEach((a, i) => act(r, `${path}[${i}]`, a, ctx));
 }
 function grant(r, path, g, ctx) {
-    if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots']))
+    if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots', 'self']))
         return;
     ctx.needSpell(r, path + '.id', g.id);
     oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list', 'book'], 'как получено');

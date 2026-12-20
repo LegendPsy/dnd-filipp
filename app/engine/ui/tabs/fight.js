@@ -2288,7 +2288,7 @@ function withField(cmd, f, v) {
 
 /** Вариант ответа словами. @param {any} ctx @param {string} f @param {any} v */
 function needWord(ctx, f, v) {
-  if (f === 'self') return v ? 'На себя' : 'На другое существо';
+  if (f === 'self' || f.endsWith('.self')) return v ? 'На себя' : 'На другое существо';
   if (f === 'renew') return v ? 'Продлить власть' : 'Поднять новых';
   if (f.startsWith('saves.') || f === 'save') return v === 'ok' ? 'Спаслась' : v === 'fail' ? 'Провалила' : String(v);
   if (f === 'how') return v === 'prone' ? 'Сбить с ног' : v === 'push' ? 'Оттолкнуть на 5 футов' : String(v);

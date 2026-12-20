@@ -328,7 +328,7 @@ example('П28', 'Гл. 10, «Концентрация»', 'второе закл
   const h = sorc(WILD, 5, { learn: [[3, 'hold-person'], [5, 'haste']] });
   const a = run(inFight(h), [{ t: 'cast', spell: 'hold-person' }]).hero;
   assert.equal(a.state.conc.id, 'hold-person');
-  const b = run(run(a, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero, [{ t: 'cast', spell: 'haste' }]);
+  const b = run(run(a, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero, [{ t: 'cast', spell: 'haste', opts: { self: false } }]);
   assert.equal(b.hero.state.conc.id, 'haste');
   assert.equal(ev(b.events, 'conc.break')[0].id, 'hold-person');
 });

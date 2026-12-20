@@ -309,6 +309,8 @@ test('бой: концентрация — строка с кольцами, с�
   // «Сменить» — новое держится, старое закончилось
   await page.locator('.drawer .go', { hasText: 'Наложить' }).click();
   await page.locator('.drawer .ft-conc-ask .go', { hasText: 'Сменить на' }).click();
+  // «Указание» касанием на одно существо: на кого — себе
+  await page.locator('.drawer .ft-chip', { hasText: 'На себя' }).click();
   await page.waitForFunction(() => /Держу: Указание/.test(document.querySelector('.ft-now')?.textContent || ''));
   assert.deepEqual(errors, []);
   await ctx.close();

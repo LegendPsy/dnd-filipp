@@ -855,6 +855,8 @@ export function derive(hero, rulesIn, opt = {}) {
       // по книге можно и ячейками героя («Затронутый феями»): кроме бесплатного раза
       if (g.slots) info.slots = true;
       if (g.ritual) info.ritual = true;
+      // только на себя (Доспех теней: Доспехи мага на себя по желанию) — «на кого» не спрашивается
+      if (g.self) info.self = true;
       // другая оплата (за единицы чародейства) и как она меняет заклинание: «Глаза тьмы», «Псионическое чародейство»
       if (g.payAlt) Object.assign(info, { payAlt: g.payAlt, alter: g.alter });
       addSpell(id, info);

@@ -809,6 +809,8 @@ export function derive(hero, rulesIn, opt = {}) {
                 info.slots = true;
             if (g.ritual)
                 info.ritual = true;
+            if (g.self)
+                info.self = true;
             if (g.payAlt)
                 Object.assign(info, { payAlt: g.payAlt, alter: g.alter });
             addSpell(id, info);
