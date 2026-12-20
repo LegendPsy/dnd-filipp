@@ -11,6 +11,8 @@
 import { castOf } from '../format/hero.js';
 import { rollKeys } from './rolls.js';
 import { PACT_RES } from './derive.js';
+import { AFTER_ROLL } from './offers.js';
+import { onMeEff } from './onme.js';
 
 /**
  * Способ наложить заклинание.
@@ -234,4 +236,154 @@ export function spendsOf(sh, rules, a) {
     else if (p.item !== undefined) out.push({ k: 'item', n: num(p.item, 1) ?? 1 });
   }
   return out;
+}
+
+/** Свои броски, к которым умение можно применить после броска (чужие броски — «Подчинение удачи» — в шторке не к месту). */
+export const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
+const WHEN_TEXT = /** @type {Record<string, string>} */ ({
+  'fail-check': 'после проваленной проверки', 'fail-save': 'после проваленного спасброска', 'check-or-save': 'к проверке или спасброску',
+  check: 'к проверке', save: 'к спасброску',
+});
+/** Изменения, которые меняют к20 своих проверок и спасбросков: преимущество, «не ниже», прибавка, ещё к20, знамение (атаки — на «Бою»). */
+export const NOW_MOD = /^(adv\.(d20|check|save|skill|init|death)|roll\.min\.|luck\.|fate\.|(save|check|skill)\.(all|str|dex|con|int|wis|cha|[a-z-]+)$|(save|check|skill)\.(prof|exp|or)\.[a-z-]+$|ab\.(str|dex|con|int|wis|cha)(\.min)?$|init$)/;
+export const NOT_NOW = /^(save|check|skill)\.(half|fail)/;
+
+/** Все изменения эффекта, вместе с вариантами на выбор (Усиление характеристики: у каждого варианта свои). @param {any} eff */
+export const effMods = (eff) => /** @type {any[]} */ ([...(eff?.mods || []), ...(eff?.pick || []).flatMap((/** @type {any} */ p) => p.mods || [])]);
+
+/**
+ * Помогает ли эффект своему броску к20 проверки или спасброска (минусы — Порча, Проклятие — не помогают;
+ * эффект на чужих — eff.them, на цель атаки — eff.hit/eff.foe — не свой).
+ * Один признак на шторку, лоток и проверку полноты (tests/core/boost-audit.test.js).
+ * @param {any} eff
+ */
+export function helpsOwnRoll(eff) {
+  if (!eff || eff.them || eff.hit || eff.foe) return false;
+  return effMods(eff).some((m) => typeof m.k === 'string' && NOW_MOD.test(m.k) && !NOT_NOW.test(m.k) && !String(m.v ?? '').trim().startsWith('-'));
+}
+
+/**
+ * Что заклинание делает с самим заклинателем: его eff, а если он записан «для того, на кого наложили»
+ * (Бесследное передвижение: +10 к Скрытности в поле on) — тот эффект; ядро (derive) берёт его так же.
+ * @param {any} rec
+ */
+export function ownEff(rec) {
+  return rec?.eff || (rec?.on?.eff ? onMeEff(rec) : undefined);
+}
+
+/** Способ, которым заклинание накладывается на себя по нажатию: сначала бесплатное, потом ячейка (самая дешёвая), договор, за единицы. @param {import('../core/gather.js').CastWay[]} ways */
+const selfWay = (ways) => {
+  const rank = /** @type {Record<string, number>} */ ({ free: 0, res: 1, slot: 2, pact: 3, alt: 4 });
+  return ways.filter((w) => w.ok && w.via in rank).sort((a, b) => rank[a.via] - rank[b.via])[0];
+};
+
+/**
+ * @typedef {{id: string, n: string, when: string, left?: number, max?: number, now: boolean, item: boolean, res?: string,
+ *   kind: 'act'|'spell'|'portent', spell?: string, lvl?: number, cmd?: any, nums?: number[], conc?: boolean, on?: boolean, lack?: string,
+ *   cost?: string, free?: string}} RollAct  cost — цена хода (рамка плитки), free — запас бесплатного раза заклинания
+ */
+
+/**
+ * Всё, что герой может применить к своим броскам (тред «Включать усиления бросков одним нажатием», 2026-12-15).
+ * Раньше сюда попадали только умения и вещи с готовым эффектом; заклинания и умения со своей механикой (Знамение)
+ * не собирались вовсе — их не было в шторке. Теперь три источника:
+ * • умения и вещи: эффект помогает броску (helpsOwnRoll) — now, нажатие включает; Знамение — числом;
+ * • заклинания, которые герой может наложить сейчас (sheet.spells), с таким эффектом — now, нажатие накладывает на себя;
+ * • «после броска» (переброс, кость, ещё к20, провал стал успехом) — само предложит себя под броском.
+ * Умение вещи подписано именем вещи («Зелье героизма»), а не действием («Выпить»).
+ * @param {any} rules @param {any} sheet @param {any} [hero] герой (числа знамений, что уже действует)
+ * @returns {RollAct[]}
+ */
+export function rollActs(rules, sheet, hero) {
+  /** @type {RollAct[]} */
+  const out = [];
+  const st = hero?.state || {};
+  const on = new Set((st.act || []).map((/** @type {any} */ a) => a.id));
+  for (const a of sheet.acts || []) {
+    const def = rules.acts?.get?.(a.id)?.a;
+    // auto — само, без нажатия; special — многодневное (изучить книгу): это не усиление броска
+    if (!def || def.cost === 'auto' || def.cost === 'special') continue;
+    // запас — свой (a.res) или тот, которым платит умение (Везунчик: pay очко удачи); раньше брался только свой, и у Везунчика запаса не было видно
+    const resId = a.res || /** @type {any[]} */ (def.pay || a.pay || []).find((p) => p?.res)?.res || a.id;
+    const res = sheet.res?.[resId];
+    const item = a.src?.kind === 'item';
+    const n = (item ? a.src.n : def.n) || def.n || a.src?.n || a.id;
+    const base = { id: a.id, n, left: res?.left, max: res?.max, item, res: res ? resId : undefined, cost: def.cost };
+    // Знамение школы Прорицания: своё число вместо к20 следующего броска
+    if (def.hook === 'portent' && a.id === 'portent-self') {
+      out.push({ ...base, kind: 'portent', when: 'к броску', now: true, nums: [...(st.dice?.portent || [])] });
+      continue;
+    }
+    // умение, которое накладывает заклинание (Теневые искусства монаха: Бесследное передвижение), помогает броску его эффектом
+    const nowMod = helpsOwnRoll(def.eff) || (!!def.spell && helpsOwnRoll(ownEff(rules.spells?.get?.(def.spell))));
+    const when = /** @type {string[]} */ ([]).concat(def.when ?? []).find((w) => ROLL_WHEN.includes(w));
+    const after = !!when && (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook));
+    if (!(nowMod && !when) && !after) continue;
+    out.push({ ...base, kind: 'act', when: when ? WHEN_TEXT[when] : 'к броску', now: nowMod && !when, cmd: { t: 'use', act: a.id } });
+  }
+  // заклинания, которые можно наложить сейчас и которые помогают своему броску (Указание, Благословение, Ускорение…)
+  const seen = new Set();
+  for (const sp of sheet.spells || []) {
+    if (seen.has(sp.id)) continue;
+    const rec = rules.spells?.get?.(sp.id);
+    if (!rec || !helpsOwnRoll(ownEff(rec))) continue;
+    // «только на других» (Охраняющая связь: +1 к спасброскам получает тот, кого связали, а не заклинатель) — своему броску не помогает
+    if (rec.tgt?.self === false) continue;
+    seen.add(sp.id);
+    // чем накладывается — из общего списка способов ядра (castWays), как на «Бое» и в правой шторке
+    const way = selfWay(castWays(sheet, rules, rec.id));
+    /** @type {any} */
+    const cmd = way ? { ...way.cmd, opts: { self: true } } : { t: 'cast', spell: rec.id, opts: { self: true } };
+    const free = way?.via === 'res' ? way : undefined;
+    const lack = rec.lvl && !way ? 'нет ячеек' : undefined;
+    out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(rec.eff?.conc || rec.conc), on: on.has(rec.id), lack, cost: rec.time, free: free?.res });
+  }
+  // уже действует и помогает броскам, а кнопки нет: зелье выпито (вещи в сумке больше нет), заклинание наложил союзник
+  for (const a of st.act || []) {
+    if (a.left === 'roll' || out.some((x) => x.id === a.id || x.spell === a.id)) continue;
+    const spell = a.src === 'spell' || (a.src === 'other' && a.spell) ? rules.spells?.get?.(a.spell || a.id) : undefined;
+    const r = spell ? undefined : rules.acts?.get?.(a.id);
+    const eff = spell ? spell.eff : r?.a?.eff;
+    if (!helpsOwnRoll(eff)) continue;
+    const n = spell?.n || (r?.owner?.kind === 'item' ? rules.items?.get?.(r.owner.id)?.n : r?.a?.n) || a.id;
+    out.push({ id: a.id, n, kind: spell ? 'spell' : 'act', spell: spell?.id, when: 'к броску', now: true, item: r?.owner?.kind === 'item', on: true });
+  }
+  return out;
+}
+
+
+// ——— что применить к броску: один список для лотка и левой шторки (тред 2026-12-20) ———
+// Раньше шторка (side.js rollActs) и лоток (tray-boost boostModel) собирали «что можно к броску» каждый своим обходом
+// листа; ядро, научившись новому, доходило до одного и не доходило до другого. Теперь обход один, здесь:
+// rollActs — всё, что герой может применить к своим броскам (для шторки, без вопроса «к какому»);
+// rollOffers — то же для конкретного броска q (лоток): те же заклинания, а умения — все, что что-то меняют (лоток сам
+// примеряет каждое на копии героя и оставляет только то, что меняет именно этот бросок).
+
+/** Слова «когда» умений, которые применяют только на отдыхе: к броску не предлагаются. */
+export const REST_WHEN = /^rest-(long|short)$/;
+
+/**
+ * Умения и вещи, которые лоток примеряет к броску: любое с эффектом (или заклинанием), не «само», не «после броска»
+ * (те предлагаются, когда кубики легли) и не дело отдыха.
+ * @param {any} sh @param {any} rules
+ */
+export function tryActs(sh, rules) {
+  const out = [];
+  for (const a of sh.acts || []) {
+    const def = rules.acts?.get?.(a.id)?.a;
+    if (!def || def.cost === 'auto' || def.cost === 'special') continue;
+    if (/** @type {string[]} */ ([]).concat(def.when ?? []).some((w) => REST_WHEN.test(w))) continue;
+    if (!def.eff && !def.spell) continue;
+    if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook)) continue;
+    out.push({ a, def });
+  }
+  return out;
+}
+
+/**
+ * Список «что применить к броску» для лотка: умения на примерку + заклинания на себя (те же, что в левой шторке).
+ * @param {any} sh @param {any} rules @param {any} hero
+ */
+export function rollOffers(sh, rules, hero) {
+  return { acts: tryActs(sh, rules), spells: rollActs(rules, sh, hero).filter((a) => a.kind === 'spell') };
 }

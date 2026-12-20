@@ -11,7 +11,7 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { makeRules } from '../../engine/format/check.js';
 import { derive } from '../../engine/core/derive.js';
 import { apply } from '../../engine/core/apply.js';
-import { castWays, rollSources, keyFits } from '../../engine/core/gather.js';
+import { castWays, rollSources, keyFits, rollOffers, rollActs } from '../../engine/core/gather.js';
 import { rollKeys } from '../../engine/core/rolls.js';
 import { ABILITIES, SKILLS } from '../../engine/format/dict.js';
 import { walk } from '../rules/helpers.js';
@@ -165,4 +165,12 @@ test('заклинание на себя без эффекта заклинат�
   assert.ok(sh.acParts.some((/** @type {any} */ p) => p.what === 'calc' && p.src?.id === 'robe-of-the-archmagi'));
   const ifs = rollSources(sh, rules, { kind: 'save', ab: 'wis' }).ifs.map((/** @type {any} */ x) => `${x.src?.n} ${x.if}`);
   assert.deepEqual(ifs, ['Мантия архимага vs:spell', 'Мантия архимага vs:magic']);
+});
+
+test('rollOffers: лоток и левая шторка берут один и тот же список заклинаний и умений из ядра', () => {
+  const sh = derive(WIZ20, rules);
+  const o = rollOffers(sh, rules, WIZ20);
+  assert.deepEqual(o.spells.map((a) => a.id), rollActs(rules, sh, WIZ20).filter((a) => a.kind === 'spell').map((a) => a.id));
+  assert.ok(o.spells.length > 0 && o.acts.length > 0);
+  assert.ok(o.acts.every(({ def }) => def.eff || def.spell));
 });
