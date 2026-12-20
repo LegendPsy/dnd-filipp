@@ -2252,7 +2252,7 @@ function needWord(ctx, f, v) {
         return ((_e = (_d = (_c = ctx.rules.creatures) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, v)) === null || _e === void 0 ? void 0 : _e.n) || String(v);
     if (f.startsWith('pick.'))
         return pickWord(ctx, f.slice(5), v);
-    if (f === 'type')
+    if (f === 'type' || f === 'to')
         return DAMAGE[(v)] || String(v);
     if (f === 'as')
         return CREATURE_TYPES[(v)] || String(v);

@@ -1079,7 +1079,7 @@ export function cast(c, cmd) {
     // вариант «после броска» (Ищущее заклинание — после промаха) при накладывании не выбирают
     if (raw.when && !/** @type {string[]} */ ([]).concat(raw.when).includes('cast')) c.no('meta-if', `«${view.src?.n ?? id}» выбирают не при накладывании: кнопка появится под броском`);
     if (raw.if && !fits(raw.if)) c.no('meta-if', `«${view.src?.n ?? id}» к этому заклинанию не подходит`);
-    if (rec.atk && (raw.alter || []).some((/** @type {any} */ a) => a.k === 'dmg.reroll')) {
+    if (rec.atk && (raw.alter || []).some((/** @type {any} */ a) => a.k === 'dmg.reroll' || a.k === 'dmg.type')) {
       c.no('meta-atk', `«${view.src?.n ?? id}» к заклинанию с броском атаки выбирают, когда бросаете урон: сначала атака, потом урон с этим вариантом`);
     }
     metaActs.push({ view, raw });
@@ -1295,7 +1295,12 @@ export function cast(c, cmd) {
     }
     if (maxDmg) c.out.maxNext = true; // урон после попадания (attack mode 'dmg') будет по максимуму
   } else if (rec.dmg && rec.hook !== 'absorb-elements' && rec.zone !== true) {
-    for (let i = 0; i < rep; i++) for (let k = 0; k < rec.dmg.length; k++) rolls.push(spellDamage(c, rec, entry, slot, opts, i, k, false, maxDmg, rolls).id);
+    // Преобразованное заклинание: один вид урона из шести меняется на другой из них (по книге — при накладывании)
+    const tm = alters.find((a) => a.k === 'dmg.type');
+    const swap = tm ? transmuteOf(c, rec, tm.v, opts.to, opts) : null;
+    if (swap) c.out.swap = swap;
+    const dopts = swap ? { ...opts, swap } : opts;
+    for (let i = 0; i < rep; i++) for (let k = 0; k < rec.dmg.length; k++) rolls.push(spellDamage(c, rec, entry, slot, dopts, i, k, false, maxDmg, rolls).id);
     const emp = alters.find((a) => a.k === 'dmg.reroll');
     if (emp && !maxDmg) c.out.empowered = empower(c, rolls, Number(emp.v) || 1);
   }
@@ -1590,6 +1595,24 @@ function castFits(c, cond, rec, has, time, slot, entry) {
 }
 
 /**
+ * Преобразованное заклинание (Котёл Таши): урон одного из видов списка (звук, кислота, огонь, холод, электричество, яд)
+ * становится другим видом из того же списка. Меняется вид, который заклинание наносит (у заклинания с выбором вида —
+ * выбранный); нового вида нет — вопрос. @param {Ctx} c @param {any} rec @param {string[]} list @param {any} to
+ * @param {any} opts опции заклинания (type — выбранный вид) @returns {{from: string, to: string}}
+ */
+function transmuteOf(c, rec, list, to, opts) {
+  const kinds = (rec.dmg || []).map((/** @type {any} */ d) => (Array.isArray(d.t) ? opts?.type : d.t === 'roll' ? undefined : c.subst()(d.t))).filter(Boolean);
+  const from = kinds.find((/** @type {string} */ t) => list.includes(t));
+  // вид урона на выбор (Дыхание дракона, Огненный щит) ещё не выбран: сначала он
+  const pick = (rec.dmg || []).find((/** @type {any} */ d) => Array.isArray(d.t) && d.t.some((/** @type {string} */ t) => list.includes(t)));
+  if (!from && pick && !opts?.type) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: pick.t } });
+  if (!from) c.no('meta-if', '«Преобразованное заклинание» к этому заклинанию не подходит: у него нет урона звуком, кислотой, огнём, холодом, электричеством или ядом');
+  const can = list.filter((t) => t !== from);
+  if (!to || !can.includes(to)) c.no('need', `Преобразованное заклинание: каким станет урон (${String(D.DAMAGE[from] || from).toLowerCase()})?`, { need: { field: 'to', n: 'Новый вид урона', from: can, words: Object.fromEntries(can.map((t) => [t, D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)] || t])) } });
+  return { from, to };
+}
+
+/**
  * Урон заклинания одной частью (дротик, луч): кости по кругу ячейки, прибавки героя («Родство со стихией» — один раз),
  * «Стихийный адепт» (кость ниже 2 считается 2).
  * @param {Ctx} c @param {any} rec @param {any} entry @param {number} slot @param {any} opts @param {number} i какой по счёту дротик/луч
@@ -1605,6 +1628,8 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
     t = opts.type;
   } else if (t === 'roll') t = opts.type && D.DAMAGE[opts.type] ? opts.type : undefined;
   else t = c.subst()(t);
+  // Преобразованное заклинание: этот вид урона заменён выбранным
+  if (opts.swap && t === opts.swap.from) t = opts.swap.to;
   const range = rec.atk ? (rec.atk.startsWith('melee') ? 'melee' : 'ranged') : undefined;
   const has = new Set([rec.save && 'save', rec.atk && 'atk', 'dmg', rec.conc && 'conc']);
   const ctx = { spell: true, spellId: rec.id, cls: entry?.cls, lvl: rec.lvl, school: rec.school, type: t ? [t] : [], has, atk: range ? new Set(['spell', range]) : undefined };
@@ -1965,7 +1990,9 @@ export function attack(c, cmd) {
       /** @type {any} */ (c).keepMax = i < cmd.rays.length - 1;
       /** @type {any} */ (c).rayIdx = ri;
       try {
-        attack(c, { ...cmd, rays: undefined, from: undefined, mode: cr ? 'crit' : 'dmg', add: ri ? undefined : cmd.add, meta: ri ? undefined : cmd.meta });
+        // Преобразованное заклинание меняет вид урона всех лучей, а платится один раз — с первым лучом
+        const meta = ri ? (cmd.meta || []).filter((/** @type {string} */ m) => m === 'transmuted') : cmd.meta;
+        attack(c, { ...cmd, rays: undefined, from: undefined, mode: cr ? 'crit' : 'dmg', add: ri ? undefined : cmd.add, meta: meta?.length ? meta : undefined });
       } finally {
         /** @type {any} */ (c).keepMax = false;
         /** @type {any} */ (c).rayIdx = 0;
@@ -2002,14 +2029,36 @@ export function attack(c, cmd) {
     const more = [];
     // номер луча: прибавка «раз за заклинание» (Родство со стихией) — только к первому
     const ri = /** @type {any} */ (c).rayIdx || 0;
-    const ids = (rec.dmg || []).map((/** @type {any} */ _d, /** @type {number} */ k) => spellDamage(c, rec, entry, slot, { type: cmd.type }, ri, k, crit, max, more).id);
-    ids.push(...more);
-    if (max && !(/** @type {any} */ (c).keepMax)) endOn(c, 'cast-dmg');
-    if (cmd.meta?.length) {
-      if (cmd.meta.length > 1 || cmd.meta[0] !== 'empowered') c.no('meta-dmg', 'При броске урона можно добавить только Усиленное заклинание');
-      const view = sh.acts.find((/** @type {any} */ a) => a.id === 'mm-empowered');
+    // метамагия при броске урона: Усиленное заклинание (перебросить кости) и Преобразованное (другой вид урона)
+    const meta = cmd.meta || [];
+    if (meta.some((/** @type {string} */ m) => m !== 'empowered' && m !== 'transmuted') || new Set(meta).size !== meta.length) c.no('meta-dmg', 'При броске урона можно добавить только Усиленное и Преобразованное заклинание');
+    const metaRaw = (/** @type {string} */ id) => {
+      const view = sh.acts.find((/** @type {any} */ a) => a.id === `mm-${id}`);
       const raw = view && c.rules.acts.get(view.id)?.a;
       if (!raw) c.no('none', 'Такого варианта метамагии у героя нет');
+      return { view, raw };
+    };
+    let swap = null;
+    if (meta.includes('transmuted')) {
+      const { view, raw } = metaRaw('transmuted');
+      if (raw.if && !castFits(c, raw.if, rec, spellHas(rec), rec.time, slot, entry)) c.no('meta-if', `«${raw.n || view.src?.n}» к этому заклинанию не подходит`);
+      swap = transmuteOf(c, rec, (raw.alter || []).find((/** @type {any} */ a) => a.k === 'dmg.type').v, cmd.to, { type: cmd.type });
+      // лучи: платится с первым, остальные лучи того же заклинания меняются без новой платы —
+      // если урон прошлого луча этого заклинания уже был преобразован в тот же вид
+      if (!ri) {
+        pay(c, raw.pay, { owner: { cls: view.src?.cls }, opts: { slot }, name: raw.id });
+        c.emit('use', { act: raw.id });
+      } else {
+        const prev = [...(c.h.log || [])].reverse().find((/** @type {any} */ x) => x.kind === 'dmg' && x.of === rec.id);
+        if (prev?.tags?.[0] !== swap.to) c.no('meta-paid', 'Преобразованное заклинание платится с первым лучом: бросьте урон первого луча с ним');
+      }
+      c.out.swap = swap;
+    }
+    const ids = (rec.dmg || []).map((/** @type {any} */ _d, /** @type {number} */ k) => spellDamage(c, rec, entry, slot, { type: cmd.type, ...(swap ? { swap } : {}) }, ri, k, crit, max, more).id);
+    ids.push(...more);
+    if (max && !(/** @type {any} */ (c).keepMax)) endOn(c, 'cast-dmg');
+    if (meta.includes('empowered')) {
+      const { view, raw } = metaRaw('empowered');
       if (max) c.no('meta-max', 'Урон и так по максимуму: перебрасывать нечего');
       pay(c, raw.pay, { owner: { cls: view.src?.cls }, opts: { slot }, name: raw.id });
       c.emit('use', { act: raw.id });

@@ -219,7 +219,9 @@ function spellHeroes() {
   if (!wiz.state.prep.wizard.includes('scorching-ray')) wiz.state.prep.wizard.push('scorching-ray');
   const evo = structuredClone(wiz);
   for (const lv of evo.build.lv) if (lv.sub === 'school-of-divination') lv.sub = 'school-of-evocation';
-  return [['sorc5-empowered', sorc], ['sorc5', structuredClone(SORC5)], ['wiz20', wiz], ['wiz20-evoker', evo], ...heroes().filter(([t]) => /@(11|20)$/.test(t))];
+  const tm = structuredClone(SORC5);
+  for (const lv of tm.build.lv) if (lv.picks?.metamagic) lv.picks.metamagic = ['transmuted', 'empowered'];
+  return [['sorc5-empowered', sorc], ['sorc5-transmuted', tm], ['sorc5', structuredClone(SORC5)], ['wiz20', wiz], ['wiz20-evoker', evo], ...heroes().filter(([t]) => /@(11|20)$/.test(t))];
 }
 
 test('заклинания: атака заклинанием и лучи — усиления как у атаки; урон заклинания — метамагия и Перегрузка до броска', () => {
@@ -246,7 +248,14 @@ test('заклинания: атака заклинанием и лучи — у
     hero.state = { ...(hero.state || {}), insp: 1 };
     const j0 = journal(hero);
     const sh = derive(hero, rules);
-    const dmgAlters = (sh.acts || []).filter((/** @type {any} */ a) => (rules.acts.get(a.id)?.a?.alter || []).some((/** @type {any} */ x) => x.k === 'dmg.reroll' || x.k === 'dmg.max'));
+    const dmgAlters = (sh.acts || []).filter((/** @type {any} */ a) => (rules.acts.get(a.id)?.a?.alter || []).some((/** @type {any} */ x) => x.k === 'dmg.reroll' || x.k === 'dmg.max' || x.k === 'dmg.type'));
+    /** Что ядро примет: ключ пункта лотка и проба; на вопрос «каким станет урон» — каждый ответ. @param {any} jj @param {any} c0 @param {string} key @param {any} patch @returns {string[]} */
+    const accepts = (jj, c0, key, patch) => {
+      const rr = play(jj, withOn(c0, [{ patch }]), rules, { src: () => 0 });
+      if (!rr.no) return [key];
+      if (rr.no.code !== 'need' || rr.no.need?.field !== 'to') return [];
+      return (rr.no.need.from || []).flatMap((/** @type {string} */ to) => accepts(jj, c0, `${key}:${to}`, c0.t === 'cast' ? { ...patch, opts: { to } } : { ...patch, to }));
+    };
     const seen = new Set();
     let atkDone = false;
     for (const sp of sh.spells || []) {
@@ -291,10 +300,11 @@ test('заклинания: атака заклинанием и лучи — у
         // урон атаки заклинанием: Усиленное заклинание выбирают, когда бросают урон
         const dc = { t: 'attack', with: sp.id, mode: 'dmg', ...(slot ? { slot } : {}) };
         const md = boostModel(rules, { cmd: dc, base: r.journal, on: [] });
-        const core = play(r.journal, { ...dc, meta: ['empowered'] }, rules, { src: () => 0 });
-        if (!core.no) {
-          metaSeen++;
-          if (!md?.items.some((/** @type {any} */ x) => x.key === 'meta:empowered')) miss.push(`${tag} ${sp.id} урон: ядро принимает Усиленное заклинание, лоток не предлагает`);
+        for (const mm of ['empowered', 'transmuted']) {
+          for (const key of accepts(r.journal, dc, 'meta:' + mm, { meta: [mm] })) {
+            metaSeen++;
+            if (!md?.items.some((/** @type {any} */ x) => x.key === key)) miss.push(`${tag} ${sp.id} урон: ядро принимает ${key}, лоток не предлагает`);
+          }
         }
         if (md) applies(tag, r.journal, dc, md);
       } else if (rec.dmg && !rec.atk && rolled.includes('dmg')) {
@@ -304,10 +314,10 @@ test('заклинания: атака заклинанием и лучи — у
         for (const a of dmgAlters) {
           const meta = a.id.startsWith('mm-');
           const patch = meta ? { meta: [a.id.slice(3)] } : { opts: { with: [a.id] } };
-          const rr = play(j0, withOn(cmd, [{ patch }]), rules, { src: () => 0 });
-          if (rr.no) continue;
-          metaSeen++;
-          if (!keys.has((meta ? 'meta:' + a.id.slice(3) : 'with:' + a.id))) miss.push(`${tag} ${sp.id}: ядро принимает «${a.id}», лоток до броска урона не предлагает`);
+          for (const key of accepts(j0, cmd, meta ? 'meta:' + a.id.slice(3) : 'with:' + a.id, patch)) {
+            metaSeen++;
+            if (!keys.has(key)) miss.push(`${tag} ${sp.id}: ядро принимает ${key}, лоток до броска урона не предлагает`);
+          }
         }
         applies(tag, j0, cmd, m);
       }

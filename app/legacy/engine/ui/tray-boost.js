@@ -414,44 +414,51 @@ function dmgModel(rules, spec, q, sh0) {
             patch: { add: [x.cmd] },
         });
     }
-    if (((_r = q.attack) === null || _r === void 0 ? void 0 : _r.kind) === 'spell' && !(cur.meta || []).includes('empowered') && !onKeys.has('meta:empowered')) {
-        const it = metaItem(rules, spec.base, cur, sh0, r0, 'mm-empowered', { meta: ['empowered'] }, nope);
-        if (it)
-            items.push(it);
+    if (((_r = q.attack) === null || _r === void 0 ? void 0 : _r.kind) === 'spell') {
+        for (const mm of ['empowered', 'transmuted']) {
+            if ((cur.meta || []).includes(mm) || [...onKeys].some((k) => k === 'meta:' + mm || k.startsWith(`meta:${mm}:`)))
+                continue;
+            items.push(...metaItem(rules, spec.base, cur, sh0, r0, 'mm-' + mm, { meta: [mm] }, nope));
+        }
     }
     if (((_s = q.attack) === null || _s === void 0 ? void 0 : _s.savage) && !cur.savage && !onKeys.has('savage')) {
         items.push({ key: 'savage', n: 'Дикий атакующий', what: 'кости оружия дважды, лучшее', text: 'Перебросить кости урона оружия и взять лучший результат. Раз в ход.', patch: { savage: true } });
     }
     return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: [], afterInfo: [], rules, sheet: sh0, lines, why, nope, wName, crit };
 }
-const DMG_ALTER = new Set(['dmg.reroll', 'dmg.max']);
+const DMG_ALTER = new Set(['dmg.reroll', 'dmg.max', 'dmg.type']);
 function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const view = (sh0.acts || []).find((a) => a.id === id);
     const def = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)) === null || _c === void 0 ? void 0 : _c.a;
     if (!view || !def)
-        return null;
+        return [];
     const n = def.n || ((_d = view.src) === null || _d === void 0 ? void 0 : _d.n) || id;
     const r1 = play(base, withOn(cur, [{ patch }]), rules, {});
     if (r1.no) {
+        if (r1.no.code === 'need' && ((_e = r1.no.need) === null || _e === void 0 ? void 0 : _e.field) === 'to' && !patch.to && !((_f = patch.opts) === null || _f === void 0 ? void 0 : _f.to)) {
+            return (r1.no.need.from || []).flatMap((to) => metaItem(rules, base, cur, sh0, r0, id, cur.t === 'cast' ? { ...patch, opts: { ...(patch.opts || {}), to } } : { ...patch, to }, nope));
+        }
         if (!['meta-if', 'meta-atk', 'with-if', 'none', 'meta-one', 'meta-dmg'].includes(r1.no.code))
             nope.push({ n, no: r1.no.n });
-        return null;
+        return [];
     }
     const alter = (def.alter || []).find((a) => DMG_ALTER.has(a.k));
     const t = actText(view);
     const h0 = r0.no ? base.hero : r0.journal.hero;
-    return {
-        key: (patch.meta ? 'meta:' : 'with:') + (((_e = patch.meta) === null || _e === void 0 ? void 0 : _e[0]) || id), n,
-        what: (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.max' ? 'урон по максимуму' : 'перебросить меньшие кости урона',
-        cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
-        text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
-        osrc: view.src,
-        patch,
-    };
+    const to = patch.to || ((_g = patch.opts) === null || _g === void 0 ? void 0 : _g.to);
+    const toW = to ? dmgW(to) : '';
+    return [{
+            key: (patch.meta ? 'meta:' : 'with:') + (((_h = patch.meta) === null || _h === void 0 ? void 0 : _h[0]) || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
+            what: (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.max' ? 'урон по максимуму' : (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.type' ? `вид урона станет: ${toW}` : 'перебросить меньшие кости урона',
+            cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
+            text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
+            osrc: view.src,
+            patch,
+        }];
 }
 function spellDmgModel(rules, spec, q, sh0) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q;
     const rec = rules.spells.get(q.spell);
     const onKeys = new Set(spec.on.map((x) => x.key));
     const cur = withOn(spec.cmd, spec.on);
@@ -466,13 +473,15 @@ function spellDmgModel(rules, spec, q, sh0) {
     const why = [];
     if (c0.max)
         why.push('урон по максимуму');
+    if (!r0.no && ((_b = r0.out) === null || _b === void 0 ? void 0 : _b.swap))
+        why.push(`вид урона: ${dmgW(r0.out.swap.to)} вместо «${dmgW(r0.out.swap.from)}»`);
     for (const id of c0.auto || [])
-        why.push(((_e = (_d = (_c = (_b = rules.acts) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.n) || id);
+        why.push(((_f = (_e = (_d = (_c = rules.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, id)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.n) || id);
     const items = [];
     const nope = [];
     const seen = new Set();
     for (const v of sh0.acts || []) {
-        const def = (_h = (_g = (_f = rules.acts) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, v.id)) === null || _h === void 0 ? void 0 : _h.a;
+        const def = (_j = (_h = (_g = rules.acts) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, v.id)) === null || _j === void 0 ? void 0 : _j.a;
         if (seen.has(v.id) || !((def === null || def === void 0 ? void 0 : def.alter) || []).some((a) => DMG_ALTER.has(a.k)))
             continue;
         seen.add(v.id);
@@ -480,19 +489,18 @@ function spellDmgModel(rules, spec, q, sh0) {
         if (!meta && !([]).concat(def.when || []).includes('cast'))
             continue;
         const key = meta ? v.id.slice(3) : v.id;
-        if (onKeys.has((meta ? 'meta:' : 'with:') + key) || (meta ? cur.meta || [] : ((_j = cur.opts) === null || _j === void 0 ? void 0 : _j.with) || []).includes(key))
+        const k0 = (meta ? 'meta:' : 'with:') + key;
+        if ([...onKeys].some((k) => k === k0 || k.startsWith(k0 + ':')) || (meta ? cur.meta || [] : ((_k = cur.opts) === null || _k === void 0 ? void 0 : _k.with) || []).includes(key))
             continue;
-        const it = metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope);
-        if (it)
-            items.push(it);
+        items.push(...metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope));
     }
     const afterInfo = [];
     if (!r0.no && rolls.length) {
         const sh1 = derive(r0.journal.hero, rules);
         for (const o of offers(r0.journal.hero, { t: 'my-dmg', rolls: rolls.map((e) => e.id), spell: q.spell, ...(c0.slot ? { slot: c0.slot } : {}) }, rules).list) {
-            if (o.auto || (!o.can && !o.need && ((_k = o.no) === null || _k === void 0 ? void 0 : _k.code) !== 'need') || afterInfo.some((x) => x.n === o.n))
+            if (o.auto || (!o.can && !o.need && ((_l = o.no) === null || _l === void 0 ? void 0 : _l.code) !== 'need') || afterInfo.some((x) => x.n === o.n))
                 continue;
-            const def = (_p = (_o = (_l = rules.acts) === null || _l === void 0 ? void 0 : _l.get) === null || _o === void 0 ? void 0 : _o.call(_l, o.id)) === null || _p === void 0 ? void 0 : _p.a;
+            const def = (_q = (_p = (_o = rules.acts) === null || _o === void 0 ? void 0 : _o.get) === null || _p === void 0 ? void 0 : _p.call(_o, o.id)) === null || _q === void 0 ? void 0 : _q.a;
             const view = (sh1.acts || []).find((a) => a.id === o.id);
             const t = view ? actText(view) : undefined;
             afterInfo.push({ n: o.n, cost: payWords(def, sh1, (view === null || view === void 0 ? void 0 : view.res) || o.id).join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src });

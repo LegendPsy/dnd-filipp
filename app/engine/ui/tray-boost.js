@@ -484,10 +484,12 @@ function dmgModel(rules, spec, q, sh0) {
       patch: { add: [x.cmd] },
     });
   }
-  // Усиленное заклинание к урону атаки заклинанием (луч попал): по книге выбирают, когда бросают урон — значит, до броска
-  if (q.attack?.kind === 'spell' && !(cur.meta || []).includes('empowered') && !onKeys.has('meta:empowered')) {
-    const it = metaItem(rules, spec.base, cur, sh0, r0, 'mm-empowered', { meta: ['empowered'] }, nope);
-    if (it) items.push(it);
+  // Усиленное и Преобразованное заклинание к урону атаки заклинанием (луч попал): выбирают, когда бросают урон — до броска
+  if (q.attack?.kind === 'spell') {
+    for (const mm of ['empowered', 'transmuted']) {
+      if ((cur.meta || []).includes(mm) || [...onKeys].some((k) => k === 'meta:' + mm || k.startsWith(`meta:${mm}:`))) continue;
+      items.push(...metaItem(rules, spec.base, cur, sh0, r0, 'mm-' + mm, { meta: [mm] }, nope));
+    }
   }
   // Дикий атакующий: раз в ход кости урона оружия дважды, берётся лучшее
   if (q.attack?.savage && !cur.savage && !onKeys.has('savage')) {
@@ -496,37 +498,45 @@ function dmgModel(rules, spec, q, sh0) {
   return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: [], afterInfo: [], rules, sheet: sh0, lines, why, nope, wName, crit };
 }
 
-/** Изменения заклинания, которые меняют его бросок урона: перебросить кости (Усиленное), урон по максимуму (Перегрузка). */
-const DMG_ALTER = new Set(['dmg.reroll', 'dmg.max']);
+/** Изменения заклинания, которые меняют его бросок урона: перебросить кости (Усиленное), урон по максимуму (Перегрузка),
+ * другой вид урона (Преобразованное). */
+const DMG_ALTER = new Set(['dmg.reroll', 'dmg.max', 'dmg.type']);
 
 /**
  * Пункт «изменить урон заклинания» (метамагия или умение «к заклинанию»), примеренный на копии: цена — что реально
  * спишет «Применить». Не подходит к этому заклинанию — молча нет; подходит, но нельзя сейчас — в «Сейчас нельзя».
  * @param {any} rules @param {any} base журнал до броска @param {any} cur команда с уже применённым @param {any} sh0
  * @param {any} r0 проба без пункта @param {string} id умение (mm-empowered, overchannel) @param {any} patch @param {{n: string, no: string}[]} nope
- * @returns {BoostItem|null}
+ * Вопрос ядра «каким станет урон» (Преобразованное заклинание) — каждый ответ своим пунктом: «в холод», «в звук».
+ * @returns {BoostItem[]}
  */
 function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
   const view = (sh0.acts || []).find((/** @type {any} */ a) => a.id === id);
   const def = rules.acts?.get?.(id)?.a;
-  if (!view || !def) return null;
+  if (!view || !def) return [];
   const n = def.n || view.src?.n || id;
   const r1 = play(base, withOn(cur, [{ patch }]), rules, {});
   if (r1.no) {
+    // новый вид урона: у заклинания — в opts.to, у урона атаки — в команде
+    if (r1.no.code === 'need' && r1.no.need?.field === 'to' && !patch.to && !patch.opts?.to) {
+      return (r1.no.need.from || []).flatMap((/** @type {string} */ to) => metaItem(rules, base, cur, sh0, r0, id, cur.t === 'cast' ? { ...patch, opts: { ...(patch.opts || {}), to } } : { ...patch, to }, nope));
+    }
     if (!['meta-if', 'meta-atk', 'with-if', 'none', 'meta-one', 'meta-dmg'].includes(r1.no.code)) nope.push({ n, no: r1.no.n });
-    return null;
+    return [];
   }
   const alter = (def.alter || []).find((/** @type {any} */ a) => DMG_ALTER.has(a.k));
   const t = actText(view);
   const h0 = r0.no ? base.hero : r0.journal.hero;
-  return {
-    key: (patch.meta ? 'meta:' : 'with:') + (patch.meta?.[0] || id), n,
-    what: alter?.k === 'dmg.max' ? 'урон по максимуму' : 'перебросить меньшие кости урона',
+  const to = patch.to || patch.opts?.to;
+  const toW = to ? dmgW(to) : '';
+  return [{
+    key: (patch.meta ? 'meta:' : 'with:') + (patch.meta?.[0] || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
+    what: alter?.k === 'dmg.max' ? 'урон по максимуму' : alter?.k === 'dmg.type' ? `вид урона станет: ${toW}` : 'перебросить меньшие кости урона',
     cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
     text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
     osrc: view.src,
     patch,
-  };
+  }];
 }
 
 /**
@@ -551,6 +561,7 @@ function spellDmgModel(rules, spec, q, sh0) {
   /** @type {string[]} */
   const why = [];
   if (c0.max) why.push('урон по максимуму');
+  if (!r0.no && r0.out?.swap) why.push(`вид урона: ${dmgW(r0.out.swap.to)} вместо «${dmgW(r0.out.swap.from)}»`);
   for (const id of c0.auto || []) why.push(rules.acts?.get?.(id)?.a?.n || id);
   /** @type {BoostItem[]} */
   const items = [];
@@ -564,9 +575,9 @@ function spellDmgModel(rules, spec, q, sh0) {
     const meta = v.id.startsWith('mm-');
     if (!meta && !/** @type {string[]} */ ([]).concat(def.when || []).includes('cast')) continue;
     const key = meta ? v.id.slice(3) : v.id;
-    if (onKeys.has((meta ? 'meta:' : 'with:') + key) || (meta ? cur.meta || [] : cur.opts?.with || []).includes(key)) continue;
-    const it = metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope);
-    if (it) items.push(it);
+    const k0 = (meta ? 'meta:' : 'with:') + key;
+    if ([...onKeys].some((k) => k === k0 || k.startsWith(k0 + ':')) || (meta ? cur.meta || [] : cur.opts?.with || []).includes(key)) continue;
+    items.push(...metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope));
   }
   // после броска: умения, которые меняют уже брошенный урон заклинания — только назвать, кнопка будет под итогом
   /** @type {Array<{n: string, cost: string, text: string, src?: any}>} */

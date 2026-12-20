@@ -2292,7 +2292,7 @@ function needWord(ctx, f, v) {
   if (f === 'foe') return v === 'new' ? 'Новая цель' : (ctx.hero.state?.foes || []).find((/** @type {any} */ x) => x.id === v)?.n || String(v);
   if (f === 'creature') return ctx.rules.creatures?.get?.(v)?.n || String(v);
   if (f.startsWith('pick.')) return pickWord(ctx, f.slice(5), v);
-  if (f === 'type') return DAMAGE[/** @type {keyof typeof DAMAGE} */ (v)] || String(v);
+  if (f === 'type' || f === 'to') return DAMAGE[/** @type {keyof typeof DAMAGE} */ (v)] || String(v);
   if (f === 'as') return CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (v)] || String(v);
   if (f === 'slot') return `${roman(v)} круг`;
   if (f === 'skill') return SKILLS[/** @type {keyof typeof SKILLS} */ (v)]?.n || String(v);
