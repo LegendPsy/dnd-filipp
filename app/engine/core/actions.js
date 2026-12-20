@@ -623,6 +623,9 @@ export const HOOK_RUN = {
       const fits = (when.includes('fail-save') && isSave && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
         || ((when.includes('check') || when.includes('check-or-save')) && isCheck) || ((when.includes('save') || when.includes('check-or-save')) && isSave)
         || ((when.includes('miss') || when.includes('attack')) && e.kind === 'attack') || when.includes('other-roll');
+      // умение «только к такой-то атаке» (if with:…: Самонаводящиеся удары — к Психическому клинку): бросок другой атаки не подходит
+      const only = String(a.if || '').split(' & ').map((t) => t.trim()).filter((t) => t.startsWith('with:')).flatMap((t) => t.slice(5).split('|'));
+      if (only.length && e.kind === 'attack' && !only.includes(e.of)) c.no('not-this', `«${a.n || a.id}» — только к атаке «${only.map((id) => c.sheet().acts.find((/** @type {any} */ x) => x.id === id)?.n || c.rules.acts.get(id)?.a?.n || id).join('» или «')}»`);
       if (!fits) c.no('not-this', when.includes('fail-save') ? 'Это умение — к проваленному спасброску или промаху атакой' : 'Это умение к такому броску не подходит');
     },
     run(c, a, opts) {
