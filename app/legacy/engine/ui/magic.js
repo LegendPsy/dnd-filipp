@@ -10,6 +10,7 @@ import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { tabIcon } from './magic-tabs.js';
 import { PACT_RES } from '../core/derive.js';
+import { castWays } from '../core/gather.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { srcRef, hasDesc, onName, originBox, descSheet } from './desc.js';
 import { originOfFeat } from './origin.js';
@@ -305,7 +306,7 @@ function actRow(ctx, a, from) {
     return b;
 }
 function spellTile(ctx, x) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c;
     const { rec, sp } = x;
     const b = btn('mg-sp', () => openPinned(ctx, { k: 'spell', id: rec.id }));
     b.dataset.spell = rec.id;
@@ -320,21 +321,21 @@ function spellTile(ctx, x) {
     const srcs = ((_a = x.srcs) === null || _a === void 0 ? void 0 : _a.length) ? x.srcs : [sp];
     const marks = el('span', 'mg-sp-m');
     if (rec.lvl) {
-        if (srcs.some((s) => s.how !== 'innate')) {
-            const s = ctx.sheet;
-            const on = (s.slots || []).some((y) => y.lvl >= rec.lvl && y.left > 0) || (((_b = s.pact) === null || _b === void 0 ? void 0 : _b.left) > 0 && s.pact.lvl >= rec.lvl);
+        const byCell = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via === 'slot' || w.via === 'pact');
+        if (byCell.length) {
+            const on = byCell.some((w) => w.ok);
             const m = el('i', 'mg-mk mg-mk-slot' + (on ? ' is-on' : ''));
             m.append(el('i', 'pip rs rs-slot' + (on ? '' : ' is-spent')));
             m.title = on ? 'Можно ячейкой' : 'Ячеек этого круга не осталось';
             marks.append(m);
         }
         for (const s of srcs.filter((y) => y.how === 'innate' && y.res)) {
-            const r = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[s.res];
+            const r = (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[s.res];
             if (!r)
                 continue;
             if (s.from === 'race') {
                 const m = el('i', 'mg-mk mg-mk-race' + (r.left > 0 ? ' is-on' : ''));
-                m.innerHTML = raceGlyph((_d = ctx.hero.build) === null || _d === void 0 ? void 0 : _d.race);
+                m.innerHTML = raceGlyph((_c = ctx.hero.build) === null || _c === void 0 ? void 0 : _c.race);
                 m.title = r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
                 marks.append(m);
             }

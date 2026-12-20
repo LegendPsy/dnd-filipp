@@ -51,7 +51,7 @@ export function costSign(cost) {
 }
 export const POINTS_FOR_SLOT = ({ 1: 2, 2: 3, 3: 5, 4: 6, 5: 7 });
 export function spellLack(ctx, rec, sp) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e;
     if (!(rec === null || rec === void 0 ? void 0 : rec.lvl))
         return null;
     const s = ctx.sheet;
@@ -62,18 +62,14 @@ export function spellLack(ctx, rec, sp) {
     const inFight = !!((_b = (_a = ctx.hero) === null || _a === void 0 ? void 0 : _a.state) === null || _b === void 0 ? void 0 : _b.turn);
     if (castWays(s, ctx.rules, rec.id).some((w) => w.ok && !(w.via === 'ritual' && inFight)))
         return null;
-    if (mine.some((x) => { var _a, _b; return x.how === 'innate' && (!x.res || ((_b = (_a = s.res) === null || _a === void 0 ? void 0 : _a[x.res]) === null || _b === void 0 ? void 0 : _b.left) > 0); }))
-        return null;
     const bySlot = mine.some((x) => x.how !== 'innate' || x.slots);
-    if (bySlot && ((s.slots || []).some((y) => y.lvl >= rec.lvl && y.left > 0) || (((_c = s.pact) === null || _c === void 0 ? void 0 : _c.left) > 0 && s.pact.lvl >= rec.lvl)))
-        return null;
     if (!bySlot)
         return { n: 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».', go: 'rest.long' };
-    const top = Math.max(0, ...(s.slots || []).filter((y) => y.max > 0).map((y) => y.lvl), ((_d = s.pact) === null || _d === void 0 ? void 0 : _d.lvl) || 0);
-    const pts = (_e = s.res) === null || _e === void 0 ? void 0 : _e['sorcery-points'];
+    const top = Math.max(0, ...(s.slots || []).filter((y) => y.max > 0).map((y) => y.lvl), ((_c = s.pact) === null || _c === void 0 ? void 0 : _c.lvl) || 0);
+    const pts = (_d = s.res) === null || _d === void 0 ? void 0 : _d['sorcery-points'];
     const need = POINTS_FOR_SLOT[rec.lvl];
     const make = need && pts && pts.left >= need && (s.acts || []).some((a) => a.id === 'points-to-slot');
-    const back = ((_f = s.pact) === null || _f === void 0 ? void 0 : _f.max) && !(s.slots || []).some((y) => y.max > 0) ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
+    const back = ((_e = s.pact) === null || _e === void 0 ? void 0 : _e.max) && !(s.slots || []).some((y) => y.max > 0) ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
     return {
         n: `Ячеек ${roman(rec.lvl)} круга${rec.lvl < top ? ' и выше' : ''} не осталось. `
             + (make ? `Сделайте ячейку из ${need} единиц чародейства бонусным действием или дождитесь отдыха: ячейки вернутся ${back}.` : `Ячейки вернутся ${back} на «Персонаже».`),

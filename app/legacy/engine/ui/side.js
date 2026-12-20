@@ -7,6 +7,7 @@ import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
 import { explainTap } from './roll-explain.js';
 import { AFTER_ROLL } from '../core/offers.js';
+import { castWays } from '../core/gather.js';
 import { formNow } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
@@ -32,10 +33,10 @@ export function helpsOwnRoll(eff) {
         return false;
     return effMods(eff).some((m) => { var _a; return typeof m.k === 'string' && NOW_MOD.test(m.k) && !NOT_NOW.test(m.k) && !String((_a = m.v) !== null && _a !== void 0 ? _a : '').trim().startsWith('-'); });
 }
-function cheapSlot(sheet, lvl) {
-    const s = (sheet.slots || []).filter((y) => y.lvl >= lvl && y.left > 0).map((y) => y.lvl);
-    return s.length ? Math.min(...s) : undefined;
-}
+const selfWay = (ways) => {
+    const rank = ({ free: 0, res: 1, slot: 2, pact: 3, alt: 4 });
+    return ways.filter((w) => w.ok && w.via in rank).sort((a, b) => rank[a.via] - rank[b.via])[0];
+};
 export function rollActs(rules, sheet, hero) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
     const out = [];
@@ -71,16 +72,10 @@ export function rollActs(rules, sheet, hero) {
         if (((_m = rec.tgt) === null || _m === void 0 ? void 0 : _m.self) === false)
             continue;
         seen.add(sp.id);
-        const mine = (sheet.spells || []).filter((x) => x.id === sp.id);
-        const free = mine.find((x) => { var _a, _b; return x.how === 'innate' && (!x.res || ((_b = (_a = sheet.res) === null || _a === void 0 ? void 0 : _a[x.res]) === null || _b === void 0 ? void 0 : _b.left) > 0); });
-        const bySlot = mine.some((x) => x.how !== 'innate');
-        const slot = rec.lvl && !free && bySlot ? cheapSlot(sheet, rec.lvl) : undefined;
-        const cmd = { t: 'cast', spell: rec.id, opts: { self: true } };
-        if ((free === null || free === void 0 ? void 0 : free.res) && rec.lvl)
-            Object.assign(cmd, { via: 'res', res: free.res });
-        else if (slot)
-            cmd.slot = slot;
-        const lack = rec.lvl && !free && !slot ? 'нет ячеек' : undefined;
+        const way = selfWay(castWays(sheet, rules, rec.id));
+        const cmd = way ? { ...way.cmd, opts: { self: true } } : { t: 'cast', spell: rec.id, opts: { self: true } };
+        const free = (way === null || way === void 0 ? void 0 : way.via) === 'res' ? way : undefined;
+        const lack = rec.lvl && !way ? 'нет ячеек' : undefined;
         out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(((_o = rec.eff) === null || _o === void 0 ? void 0 : _o.conc) || rec.conc), on: on.has(rec.id), lack, cost: rec.time, free: free === null || free === void 0 ? void 0 : free.res });
     }
     for (const a of st.act || []) {
