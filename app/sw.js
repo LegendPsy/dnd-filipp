@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '6ad637ff229b';
+const VERSION = '7d1f66b24e04';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -101,7 +101,7 @@ const FILES = {
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "10f7ce31d4b4d268",
+ "engine/shell/version.js": "db109e00cad4c294",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -143,7 +143,7 @@ const FILES = {
  "engine/ui/roll-explain.js": "7501cef101a411ac",
  "engine/ui/roll-meaning.js": "c61ea262e04a3b93",
  "engine/ui/samples.js": "3a5d96087fff2736",
- "engine/ui/sheet.css": "dd13e2ebfc42123c",
+ "engine/ui/sheet.css": "31f46bb38676af35",
  "engine/ui/sheet.js": "e093aa34affe1dac",
  "engine/ui/side.js": "1d7dd7e57197d285",
  "engine/ui/skin.js": "a50c4e3f539fb1c4",
