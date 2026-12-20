@@ -775,7 +775,8 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-new .ft-cls .ft-card.ft-cl { min-height: 40px; padding: 4px 10px; justify-content: center; }
 .ft-cl .ft-card-n { width: 100%; font-size: clamp(13px, 3.7vw, 14.5px); }
 .ft-new .ft-cls .ft-card.ft-cl .ft-card-nm { flex: 1 1 auto; }
-.ft-cl .ft-pips, .ft-cl .rs-cost { margin-left: auto; }
+.ft-cl .ft-pips, .ft-cl .rs-cost, .ft-cl .rs-left { margin-left: auto; }
+.ft-cl .rs-left { flex-wrap: nowrap; white-space: nowrap; vertical-align: 0; }
 .ft-new .ft-cls .ft-more-b { border-radius: 999px; flex-direction: row; gap: 6px; }
 @media (max-height: 700px) {
   .ft-new .ft-fields { gap: 9px; }

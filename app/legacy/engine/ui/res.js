@@ -91,13 +91,13 @@ export function kindOfWords(t) {
         return 'ki';
     return '';
 }
-export function resPipsEl(id, r) {
+export function resPipsEl(id, r, many = 8) {
     const box = document.createElement('span');
     box.className = 'rs-left';
     box.setAttribute('aria-label', `осталось ${r.left} из ${r.max}`);
     const look = resLook(id, r.src);
     const pip = (spent) => { const p = document.createElement('i'); p.className = `pip ${look}${spent ? ' is-spent' : ''}`; return p; };
-    if (r.max > 8) {
+    if (r.max > many) {
         const n = document.createElement('b');
         n.textContent = `${r.left}/${r.max}`;
         box.append(pip(r.left <= 0), n);
