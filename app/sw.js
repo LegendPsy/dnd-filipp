@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '69d301bf5ffa';
+const VERSION = 'a1c8f2926c94';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -101,7 +101,7 @@ const FILES = {
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "cb6df4b1a98ba3dc",
+ "engine/shell/version.js": "5fa5b5d1ea21cc42",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -257,7 +257,7 @@ const FILES = {
  "rules/2014/conditions.js": "bc4b546ca134c742",
  "rules/2014/create/quick.js": "9e006b36fe8cf57e",
  "rules/2014/creatures/beasts-big.js": "84335a47c7a11b29",
- "rules/2014/creatures/beasts.js": "25f09494ac6ffa3b",
+ "rules/2014/creatures/beasts.js": "3e9ac2c7b2a40add",
  "rules/2014/creatures/class-kin.js": "52aabb28120e3743",
  "rules/2014/creatures/companions.js": "911ac6bc503fa235",
  "rules/2014/creatures/devils.js": "9c853b3a81484215",
