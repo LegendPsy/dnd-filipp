@@ -2,7 +2,11 @@
 // во время, после»). Волшебник 20 (Везунчик, Знамение):
 //  • инициатива: до броска — Знамение каждым числом; после — «Можно ещё»: Везунчик (раньше у инициативы не было ничего);
 //  • спасбросок от смерти: «Мастер сказал: Преимущество» даёт второй к20 (раньше ядро отвечало отказом), после броска —
-//    Везунчик, и он пересчитывает счёт успехов и провалов.
+//    Везунчик, и он пересчитывает счёт успехов и провалов;
+//  • спасбросок концентрации после «Меня ранили»: до броска та же зона, что у любого спасброска (вдохновение, Знамение,
+//    Везунчик до броска); Знамение встаёт вместо к20;
+//  • бросок призванного (изобретатель 20 с волком): после броска — Проблеск гениальности (по книге к броску существа
+//    в 30 футах), а Везунчика нет (только к своему броску).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -10,6 +14,7 @@ import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { WIZ20 } from '../../samples/wiz20.js';
+import { ART20 } from '../../samples/art20.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -110,6 +115,59 @@ test('лоток: спасбросок от смерти — «Преимуще�
   await more.waitFor();
   assert.ok((await more.locator('.ft-card-nm').allInnerTexts()).some((n) => /Везунчик/.test(n)), 'Везунчик после спасброска от смерти');
   await page.screenshot({ path: join(OUT_DIR, 'tray-any-death-2.png') });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('лоток: спасбросок концентрации после урона — зона до броска, Знамение встаёт вместо к20', async () => {
+  const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  const h = structuredClone(WIZ20);
+  h.state = { ...h.state, insp: 1, conc: { id: 'detect-magic', slot: 1 } };
+  await ctx.addInitScript((x) => { /** @type {any} */ (window).APP_STAND_HERO = x; }, h);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  await page.locator('.vit-hp').click();
+  await page.fill('.drawer .ft-input-n', '4');
+  await page.locator('.drawer .go', { hasText: 'Записать урон' }).click();
+  await page.locator('.tray-layer.is-open').waitFor();
+  const zone = page.locator('.tray-zone');
+  await zone.locator('.tb-list').first().waitFor();
+  const names = await zone.locator('.tb-list .tb-item-n').allInnerTexts();
+  assert.ok(names.includes('Вдохновение'), `вдохновение до броска концентрации: ${names.join(', ')}`);
+  for (const v of WIZ20.state.dice.portent) assert.ok(names.includes(`Знамение ${v}`), `Знамение ${v}: ${names.join(', ')}`);
+  await page.screenshot({ path: join(OUT_DIR, 'tray-any-conc-1.png') });
+  const v = WIZ20.state.dice.portent[0];
+  await zone.locator('.tb-item', { hasText: `Знамение ${v}` }).first().click();
+  await zone.locator('.tb-apply').click();
+  await throwDice(page);
+  assert.match((await page.locator('.tray-sum-d').first().innerText()).replace(/\u00a0/g, ' '), new RegExp(`\\b${v}\\b`), 'к20 — число знамения');
+  await page.screenshot({ path: join(OUT_DIR, 'tray-any-conc-2.png') });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('лоток: бросок призванного — Проблеск гениальности есть, Везунчика нет', async () => {
+  const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  const h = structuredClone(ART20);
+  h.state = { ...h.state, sum: [{ uid: 's1', id: 'wolf', via: 'conjure-animals', slot: 3, hp: { cur: 11, temp: 0 } }] };
+  await ctx.addInitScript((x) => { /** @type {any} */ (window).APP_STAND_HERO = x; }, h);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=summon');
+  await waitReady(page);
+  await page.locator('.sm-card', { hasText: 'Волк' }).first().click();
+  await page.locator('.drawer .mode-b[data-mode="roll"]').click();
+  await page.locator('.drawer .sm-roll[data-save="wis"]').click();
+  await page.locator('.tray-layer.is-open').waitFor();
+  await throwDice(page);
+  const more = page.locator('.tray-zone .tb-more');
+  await more.waitFor();
+  const got = await more.locator('.tb-item-n').allInnerTexts();
+  assert.ok(got.some((n) => /Проблеск гениальности/.test(n)), `Проблеск гениальности: ${got.join(', ')}`);
+  assert.ok(!got.some((n) => /Везунчик/.test(n)), `Везунчик к броску призванного не идёт: ${got.join(', ')}`);
+  await page.screenshot({ path: join(OUT_DIR, 'tray-any-summon.png') });
   assert.deepEqual(errors, []);
   await ctx.close();
 });
