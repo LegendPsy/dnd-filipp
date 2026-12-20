@@ -161,7 +161,7 @@ export function actHint(ctx, a) {
 /** Кто придёт, коротко: «дух зверя», «звери». @param {any} ctx @param {any} sum */
 export function whoComes(ctx, sum) {
   const list = sum?.creature ? [].concat(sum.creature) : sum?.by ? sum.by.flatMap((/** @type {any} */ r) => [].concat(r.creature)) : [];
-  if (list.length === 1) return (ctx.rules.creatures?.get?.(list[0])?.n || '').toLowerCase();
+  if (list.length === 1) return (ctx.rules?.creatures?.get?.(list[0])?.n || '').toLowerCase();
   if (list.length > 1) return `на выбор из ${list.length}`;
   const types = sum?.from?.type ? [].concat(sum.from.type) : [];
   if (types.length) return types.map((t) => (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (t)] || '').toLowerCase()).join(', ') + ' на выбор';

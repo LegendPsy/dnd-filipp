@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '0abf0566736e';
+const VERSION = '002353d1c6dc';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -97,11 +97,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "3c33073e2b09bfc4",
+ "engine/shell/loadmap.js": "f9dde130596e1abf",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "872f7e731cbfc505",
+ "engine/shell/version.js": "f3e8d661e74ec71a",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -162,7 +162,7 @@ const FILES = {
  "engine/ui/tabs/summon.js": "893f96903d6e3c9e",
  "engine/ui/tabs/talk.js": "b5aa700f808cac6c",
  "engine/ui/tabs/top.js": "6d623bb01ecb630b",
- "engine/ui/tile.js": "22764b204d4100ba",
+ "engine/ui/tile.js": "953cc8f187baa409",
  "engine/ui/tips.js": "38f4ab87bb32f6b9",
  "engine/ui/tray-boost.js": "3c0b426c8c4783c7",
  "engine/ui/tray.js": "c33055c751e05c38",
