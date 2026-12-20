@@ -692,8 +692,8 @@ export const COMMANDS = {
   // sense — проверка полагается на зрение или слух ('sight' | 'hear'): ослеплённый или оглохший проваливает её сам
   'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tags: 'list?', adv: 'int?', insp: 'bool?', sense: 'str?', yes: 'list?' } },
   'roll.save': { n: 'спасбросок', f: { ab: 'ab', tags: 'list?', adv: 'int?', dc: 'int?', insp: 'bool?', yes: 'list?' } },
-  'roll.init': { n: 'инициатива', f: { adv: 'int?', yes: 'list?' } },
-  'roll.death': { n: 'спасбросок от смерти', f: {} },
+  'roll.init': { n: 'инициатива', f: { adv: 'int?', insp: 'bool?', yes: 'list?' } },
+  'roll.death': { n: 'спасбросок от смерти', f: { adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'roll.free': { n: 'просто бросок костей', f: { dice: 'str' } },
   // mode: 'hit' (по умолчанию) — бросок атаки; 'dmg' — урон после попадания; 'crit' — урон критического попадания.
   // slot и type — для урона заклинания с атакой: каким кругом наложено, какой вид урона выбран.

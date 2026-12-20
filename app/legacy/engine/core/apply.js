@@ -56,7 +56,10 @@ function rollInit(c, cmd) {
     var _a;
     const f = formOf(c);
     const sh = c.sheet();
-    const e = c.d20({ kind: 'init' }, { adv: (_a = cmd.adv) !== null && _a !== void 0 ? _a : 0, advBy: advByOf({ adv: cmd.adv }, []), of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
+    const adv = [(_a = cmd.adv) !== null && _a !== void 0 ? _a : 0];
+    if (cmd.insp)
+        adv.push(act.inspAdv(c));
+    const e = c.d20({ kind: 'init' }, { adv, advBy: advByOf(cmd, adv), of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
     if (c.st.turn)
         c.st.turn = { ...c.st.turn, init: e.total };
     time.recharge(c, ['init']);
@@ -73,7 +76,7 @@ function rollFree(c, cmd) {
     c.out.roll = e.id;
 }
 function reroll(c, cmd) {
-    var _a, _b, _c, _d;
+    var _a, _b;
     const log = c.h.log || [];
     const e = log.find((x) => x.id === cmd.roll);
     if (!e)
@@ -128,29 +131,20 @@ function reroll(c, cmd) {
     }
     c.emitRoll(e, true);
     c.out.roll = e.id;
-    if (((_c = e.then) === null || _c === void 0 ? void 0 : _c.k) === 'conc') {
-        life.concAfterRoll(c, e);
-    }
-    else if (((_d = e.then) === null || _d === void 0 ? void 0 : _d.k) === 'death') {
-        const st = c.st;
-        const b = e.then.before;
-        const unc = (st.cond || []).some((x) => x.id === 'unconscious');
-        if (st.hp.cur > 0) {
-            st.hp.cur = 0;
-            if (!unc)
-                st.cond = [...(st.cond || []), { id: 'unconscious', src: 'zero' }];
-        }
-        st.death = { ...b.death };
-        c.dirty();
-        life.deathOutcome(c, e.nat, e.total, !!e.fail);
-    }
+    life.concAfterRoll(c, e);
     c.h.log = [...log];
 }
 const RUN = {
     'roll.check': rollCheck,
     'roll.save': rollSave,
     'roll.init': rollInit,
-    'roll.death': (c) => life.deathSave(c),
+    'roll.death': (c, cmd) => {
+        var _a;
+        const adv = [(_a = cmd.adv) !== null && _a !== void 0 ? _a : 0];
+        if (cmd.insp)
+            adv.push(act.inspAdv(c));
+        life.deathSave(c, { adv, advBy: advByOf(cmd, adv), yes: cmd.yes });
+    },
     'roll.free': rollFree,
     attack: act.attack,
     cast: act.cast,

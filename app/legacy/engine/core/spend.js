@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/spend.js
 import { actRec, d20Total } from './ctx.js';
-import { endAct, breakConc } from './life.js';
+import { endAct, breakConc, concAfterRoll } from './life.js';
 import { retotal, rollMoved } from './after.js';
 export function spendKeys(e, sh) {
     if (!e)
@@ -89,6 +89,7 @@ export function effSpend(c, cmd) {
     }
     e.re = (e.re || 0) + 1;
     c.emitRoll(e, true);
+    concAfterRoll(c, e);
     c.h.log = [...log];
     c.out.roll = e.id;
     c.out.spent = { id: a.id, n: name, add: e.total - old };

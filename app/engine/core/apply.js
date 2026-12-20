@@ -82,11 +82,14 @@ function rollSave(c, cmd) {
   c.out.roll = e.id;
 }
 
-/** roll.init {adv?}: инициатива; в бою записывается, ресурсы «при инициативе» возвращаются. @param {C} c @param {any} cmd */
+/** roll.init {adv?, insp?}: инициатива; в бою записывается, ресурсы «при инициативе» возвращаются. @param {C} c @param {any} cmd */
 function rollInit(c, cmd) {
   const f = formOf(c);
   const sh = c.sheet();
-  const e = c.d20({ kind: 'init' }, { adv: cmd.adv ?? 0, advBy: advByOf({ adv: cmd.adv }, []), of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
+  // инициатива — проверка Ловкости: вдохновение по книге даёт ей преимущество, как любой проверке
+  const adv = [cmd.adv ?? 0];
+  if (cmd.insp) adv.push(act.inspAdv(c));
+  const e = c.d20({ kind: 'init' }, { adv, advBy: advByOf(cmd, adv), of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
   if (c.st.turn) c.st.turn = { ...c.st.turn, init: e.total };
   time.recharge(c, ['init']);
   c.out.roll = e.id;
@@ -154,22 +157,8 @@ function reroll(c, cmd) {
   }
   c.emitRoll(e, true);
   c.out.roll = e.id;
-  // последствия
-  if (e.then?.k === 'conc') {
-    life.concAfterRoll(c, e);
-  } else if (e.then?.k === 'death') {
-    const st = c.st;
-    const b = e.then.before;
-    const unc = (st.cond || []).some((/** @type {any} */ x) => x.id === 'unconscious');
-    if (st.hp.cur > 0) {
-      // прошлый бросок был 20 и поднял героя: вернуть как было до него
-      st.hp.cur = 0;
-      if (!unc) st.cond = [...(st.cond || []), { id: 'unconscious', src: 'zero' }];
-    }
-    st.death = { ...b.death };
-    c.dirty();
-    life.deathOutcome(c, e.nat, e.total, !!e.fail);
-  }
+  // последствия (концентрация, спасбросок от смерти) решаются заново
+  life.concAfterRoll(c, e);
   c.h.log = [...log];
 }
 
@@ -180,7 +169,12 @@ const RUN = {
   'roll.check': rollCheck,
   'roll.save': rollSave,
   'roll.init': rollInit,
-  'roll.death': (c) => life.deathSave(c),
+  'roll.death': (c, cmd) => {
+    // спасбросок от смерти — спасбросок: слово мастера и вдохновение по книге действуют и на него
+    const adv = [cmd.adv ?? 0];
+    if (cmd.insp) adv.push(act.inspAdv(c));
+    life.deathSave(c, { adv, advBy: advByOf(cmd, adv), yes: cmd.yes });
+  },
   'roll.free': rollFree,
   attack: act.attack,
   cast: act.cast,
