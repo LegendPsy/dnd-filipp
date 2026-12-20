@@ -236,7 +236,9 @@ test('Призыв животных: выбор зверя до оплаты, ч
   const me = run(H().D, [{ t: 'fight.end' }, { t: 'form.leave' }], [], rs).hero;
   const no = refused(me, { t: 'cast', spell: 'conjure-animals', slot: 3 }, rs);
   assert.equal(no.need.field, 'creature');
-  assert.deepEqual(no.need.from.sort(), ['brown-bear', 'dire-wolf', 'wolf']);
+  // список даёт настоящая книга зверей: все звери ПО до 2, среди них эти три
+  for (const id of ['brown-bear', 'dire-wolf', 'wolf']) assert.ok(no.need.from.includes(id), id);
+  assert.ok(no.need.from.every((/** @type {string} */ id) => { const c = p.creatures.find((/** @type {any} */ x) => x.id === id); return c.type === 'beast' && eval(String(c.cr)) <= 2; }), 'только звери ПО до 2');
   assert.deepEqual(me.state.slots, H().D.state.slots, 'ячейка не потрачена');
   const wolves = run(me, [{ t: 'cast', spell: 'conjure-animals', slot: 3, opts: { creature: 'wolf' } }], [], rs);
   assert.equal(wolves.hero.state.sum.length, 8, 'восемь волков ПО 1/4');

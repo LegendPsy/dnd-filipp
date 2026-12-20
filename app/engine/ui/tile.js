@@ -16,7 +16,7 @@ import { roman, spellFacts } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf } from './tabs/bag.js';
 import { spellCost, spellReady } from './tabs/charges.js';
-import { resKind, costPips, resPipsEl } from './res.js';
+import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS } from './res.js';
 import { markHead } from './marks.js';
 import { raceGlyph } from './race-signs.js';
 import { effWords } from './side.js';
@@ -153,10 +153,10 @@ export function actHint(ctx, a) {
   // заклинание из вещи: чем платит и сколько осталось; имя вещи — первым
   if (a.item && a.spell) {
     const ch = ctx.sheet.charges?.[a.item];
-    return [a.src?.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? `осталось ${ch.left}` : ''].filter(Boolean).join(' · ');
+    return [a.src?.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? leftOf(ch.left) : ''].filter(Boolean).join(' · ');
   }
   const r = a.res ? ctx.sheet.res?.[a.res] : null;
-  if (r) return r.left ? '' : 'потрачено, вернётся после отдыха'; // сколько осталось — значками (resPipsEl)
+  if (r) return r.left ? '' : SPENT_WORDS; // сколько осталось — значками (resPipsEl)
   const pay = (a.pay || [])[0];
   if (pay?.res === 'sorcery-points') return 'за единицы чародейства';
   if (pay?.slot !== undefined) return 'за ячейку';
@@ -189,8 +189,6 @@ export function autoMark() {
   return m;
 }
 
-/** Слова про потраченный запас: одни на все окна. */
-export const SPENT_WORDS = 'потрачено, вернётся после отдыха';
 
 /**
  * Запас на плитке умения — из общего списка трат ядра (spendsOf). Свой счётчик (тратит только это умение: «Ярость»,

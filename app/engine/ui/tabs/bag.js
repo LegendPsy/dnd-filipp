@@ -5,7 +5,7 @@
 // Надеть и взять в руки — на вкладке «Экипировка» (tabs/gear.js).
 // Вещи берутся из правил (rules/2014/items); своя вещь — по названию.
 
-import { resPipsEl } from '../res.js';
+import { resPipsEl, leftOf } from '../res.js';
 import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
@@ -764,7 +764,7 @@ function useBlock(ctx, box, it, rec, show, out) {
     if (a.res !== undefined && ctx.sheet.res?.[a.res]?.left === 0) go.classList.add('is-spent');
     top.append(go);
     const left = a.res !== undefined ? ctx.sheet.res?.[a.res] : null;
-    if (left) { const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: осталось ${left.left} из ${left.max}.`); p.append(resPipsEl(a.res, left)); top.append(p); }
+    if (left) { const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: ${leftOf(left.left, left.max)}.`); p.append(resPipsEl(a.res, left)); top.append(p); }
   }
   if (wrap.childNodes.length) box.append(wrap);
 }
@@ -894,8 +894,13 @@ export function textBlock(box, it, rec) {
   box.append(wrap);
 }
 
-/** Шторка вещи: что это, число, кнопки. */
-export function itemSheet(ctx, uid) {
+/**
+ * Шторка вещи: что это, число, кнопки. Одно окно для сумки, экипировки и класса доспеха.
+ * o.ac — открыто из окна класса доспеха: строка «класс доспеха станет N» и кнопки «Надеть» / «Взять щит» / «Настроиться»
+ * ({ac, slot, attune}); o.done(text) — куда вернуться после надевания.
+ * @param {any} ctx @param {string} uid @param {{ac?: {ac: number | null, slot?: string, attune?: boolean}, done?: (text: string) => void}} [o]
+ */
+export function itemSheet(ctx, uid, o = {}) {
   // первый показ ложится поверх открытой шторки («Любимое» → вещь → «Назад»), обновления заменяют страницу
   let first = true;
   const show = () => {
@@ -913,7 +918,8 @@ export function itemSheet(ctx, uid) {
     const rec = recOf(ctx, it);
     page({
       title: nameOf(ctx, it),
-      sub: [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
+      sub: o.ac ? `класс доспеха станет ${o.ac.ac}`
+        : [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
       body: (box) => {
         if (it.found) say(box, `Нашли как «${it.found}».`);
         box.append(facts(ctx, it, rec));
@@ -924,6 +930,27 @@ export function itemSheet(ctx, uid) {
         }
         textBlock(box, it, rec);
         const out = el('p', 'drawer-foot bg-out');
+
+        // из окна класса доспеха: надеть или взять щит, настроиться
+        if (o.ac) {
+          const w = o.ac, worn = it.eq !== undefined, name = nameOf(ctx, it);
+          say(box, w.slot === 'shield' ? 'Щит берут в руку для щита действием; что было в этой руке, уйдёт в сумку.'
+            : w.slot === 'armor' ? 'Доспех надевают несколько минут, поэтому в бою не успеть. Наденьте его до боя или после.'
+              : worn ? 'Вещь уже надета. Чтобы она защищала, на неё нужно настроиться: это короткий отдых.'
+                : w.attune ? 'Наденьте вещь и настройтесь на неё: настройка занимает короткий отдых, в бою не успеть.' : 'Наденьте вещь, и класс доспеха вырастет сам.');
+          const ready = () => o.done?.(`«${name}»: готово. Класс доспеха ${ctx.sheet.ac}.`);
+          const run = (/** @type {any} */ cmd, /** @type {() => void} */ next) => {
+            const r = ctx.play(cmd);
+            if (r.no) { noLine(ctx, out, r.no, show); return; }
+            ctx.redraw();
+            next();
+          };
+          const go = btn('go', worn
+            ? () => run({ t: 'item.attune', uid, on: true }, ready)
+            : () => run({ t: 'item.wear', uid, slot: w.slot }, () => (w.attune ? show() : ready())));
+          go.textContent = worn ? 'Настроиться' : w.slot === 'shield' ? 'Взять щит' : 'Надеть';
+          box.append(go);
+        }
 
         // сколько штук
         if (it.eq === undefined && rec?.cat !== 'pack') {
