@@ -20,6 +20,7 @@ import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollActs } from './side.js';
 import { tileOf, tileEl, COST_WORDS } from './tile.js';
+import { markPlace } from './place.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
@@ -782,7 +783,7 @@ export function drawBoost(zone, m, act) {
     zone.append(box);
   }
 
-  const list = el('div', 'tb-list');
+  const list = markPlace(el('div', 'tb-list'), 'tray.before');
   for (const it of m.on) if (!it.hide && !it.ask) list.append(card(it, true));
   for (const it of m.items) list.append(card(it, false));
   if (list.children.length) zone.append(list);
@@ -814,7 +815,7 @@ export function drawBoost(zone, m, act) {
     head.append(what);
     if (dm.why.length) head.append(el('p', 'tb-note', 'Уже в броске: ' + dm.why.join(', ')));
     zone.append(head);
-    const list = el('div', 'tb-list');
+    const list = markPlace(el('div', 'tb-list'), 'tray.before');
     for (const it of dm.on) if (!it.hide) list.append(card(it, true));
     for (const it of dm.items) list.append(card(it, false));
     if (list.children.length) {
@@ -1125,7 +1126,7 @@ export function drawAfter(zone, list, apply) {
   if (!list.length) return;
   const box = el('div', 'tb-more');
   box.append(el('p', 'tb-mode-l', 'Можно ещё к этому броску'));
-  const grid = el('div', 'tb-list');
+  const grid = markPlace(el('div', 'tb-list'), 'tray.more');
   for (const it of list) {
     const b = trayTile(it, () => desc(it), { cls: 'tb-more-i' });
     grid.append(b);

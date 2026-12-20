@@ -19,6 +19,16 @@ import { markHead } from './marks.js';
  *   picked: boolean, empty: string, rows?: number, shown?: number, head?: (g: string) => HTMLElement | null}} Place
  */
 
+/**
+ * Назвать зону окна местом (data-place) там, где высоту и «что влезло» решает само окно (лист шторки, зона лотка с
+ * прокруткой): плитки лежат в месте, порядок мест один у всех героев. Состав не меняется.
+ * @template {HTMLElement} T @param {T} grid @param {string} id @returns {T}
+ */
+export function markPlace(grid, id) {
+  grid.dataset.place = id;
+  return grid;
+}
+
 /** Кнопка «ещё N · все ›»: лишнее из места открывается списком того же места. @param {number} n @param {() => void} onTap */
 export function moreTile(n, onTap) {
   const m = btn('ft-card ft-more-b', onTap);
