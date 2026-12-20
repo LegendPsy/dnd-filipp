@@ -4,7 +4,7 @@ import { resPipsEl } from '../res.js';
 import { BASIC_ACTS } from '../../format/dict.js';
 import { acUps } from '../../core/acups.js';
 import { signed, roman } from '../words.js';
-import { el, btn, useBtn, say } from './parts.js';
+import { el, btn, say } from './parts.js';
 import { costSign, costOpen, spellLack, spellSheet, actSheet, basicSheet, othersSheet, noLine, BASIC_TEXT } from './fight.js';
 import { acParts } from './gear.js';
 import { formNow } from '../form.js';
@@ -197,7 +197,7 @@ function coverSheet(ctx, u) {
             say(box, (BASIC_TEXT)[u.id] || (a === null || a === void 0 ? void 0 : a.note) || '');
             say(box, 'Укрытие держится, пока вы стоите за преградой. Вышли — нажмите «Закончить» в окне класса доспеха.');
             const out = el('div', 'ft-note');
-            const go = useBtn(() => {
+            const go = btn('go', () => {
                 const r = ctx.play({ t: 'use', act: u.id });
                 if (r.no) {
                     noLine(ctx, out, r.no, () => coverSheet(ctx, u));
@@ -205,7 +205,8 @@ function coverSheet(ctx, u) {
                 }
                 ctx.redraw();
                 acSheet(ctx, `${u.n}: класс доспеха ${ctx.sheet.ac}.`);
-            }, { say: 'встать за укрытие' });
+            });
+            go.textContent = 'Встать за укрытие';
             box.append(go, out);
         },
     });

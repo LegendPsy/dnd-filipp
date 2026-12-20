@@ -23,23 +23,6 @@ export function btn(cls, onTap) {
     b.addEventListener('click', onTap);
     return b;
 }
-export function useBtn(onTap, o = {}) {
-    const b = btn('go use-btn', onTap);
-    b.append(el('span', 'use-btn-t', o.label || 'Использовать'));
-    if (o.mark) {
-        const m = el('span', 'use-btn-mark');
-        m.setAttribute('aria-hidden', 'true');
-        m.append(o.mark);
-        b.append(m);
-    }
-    if (o.say)
-        b.setAttribute('aria-label', `${o.label || 'Использовать'}: ${o.say}`);
-    if (o.spent)
-        b.classList.add('is-spent');
-    if (o.off)
-        b.disabled = true;
-    return b;
-}
 export function warnNote(text) {
     const p = el('p', 'ft-note warn', text);
     p.setAttribute('role', 'alert');
@@ -266,18 +249,6 @@ export function armedRolls(ctx) {
     }
     return out;
 }
-export function setMode(ctx, v) {
-    const armed = armedRolls(ctx);
-    const auto = armed.reduce((s, a) => (a.adv && !s ? a.adv : s), 0);
-    if (auto > 0 && v < 1) {
-        let did = false;
-        for (const a of armed.filter((x) => x.own && x.adv > 0))
-            did = !ctx.play({ t: 'act.end', id: a.id }).no || did;
-        if (did)
-            ctx.redraw();
-    }
-    ctx.setAdv(v);
-}
 export function modeRow(ctx, redo, o = {}) {
     const wrap = el('div', 'mode-wrap');
     const mode = el('div', 'row mode ft-mode');
@@ -293,7 +264,9 @@ export function modeRow(ctx, redo, o = {}) {
     };
     for (const [v, n] of ([[-1, 'Помеха'], [0, 'Обычный'], [1, 'Преимущество']])) {
         const b = btn('mode-b' + (v > 0 ? ' mode-adv' : v < 0 ? ' mode-dis' : ''), () => {
-            setMode(ctx, v);
+            if (auto > 0 && v < 1)
+                drop((a) => a.own && a.adv > 0);
+            ctx.setAdv(v);
             redo();
         });
         b.textContent = n;

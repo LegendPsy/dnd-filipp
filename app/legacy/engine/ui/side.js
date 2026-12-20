@@ -497,8 +497,7 @@ export function mountSide(app, ctx) {
                         askNeed(ctx, result, r.no, cmd, (c2) => { clearOut(); fire(c2); });
                     else
                         result.append(el('span', 'roll-no', r.no.n));
-                    if (result.childElementCount)
-                        float.classList.add('is-on');
+                    float.classList.add('is-on');
                     return;
                 }
                 played = true;
@@ -508,8 +507,10 @@ export function mountSide(app, ctx) {
             };
             const cast = (cmd) => {
                 clearOut();
-                if (concAsk(ctx, result, cmd, () => { clearOut(); fire(cmd); }))
+                if (concAsk(ctx, result, cmd, () => { clearOut(); fire(cmd); }, clearOut)) {
+                    float.classList.add('is-on');
                     return;
+                }
                 fire(cmd);
             };
             const readBoost = (a, o = {}) => info.show({
