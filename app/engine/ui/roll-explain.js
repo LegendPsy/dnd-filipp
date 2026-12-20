@@ -61,7 +61,7 @@ function d20Lines(e) {
   const re = (/** @type {any} */ d) => (d.was !== undefined ? ` (сначала было ${d.was}, перебросили)` : '');
   if (e.fate) out.push(`к20: ${nat}. Знамение: это число выбрано заранее и встаёт вместо броска`);
   else if (e.dice.length === 1) out.push(`к20: выпало ${nat}${re(kept)}`);
-  else if (e.luck) out.push(`к20: выпало ${vals.join(' и ')}. Везунчик дал ещё один к20, берётся больший: ${nat}. ${list(off.map(String))} не в счёт`);
+  else if (e.luck) out.push(`к20: выпало ${vals.join(' и ')}. Везунчик дал ещё один к20, ${nat < Math.max(...vals) ? 'вы сами выбрали' : 'берётся больший'}: ${nat}. ${list(off.map(String))} не в счёт`);
   else if (e.adv > 0) out.push(`к20: выпало ${vals.join(' и ')}. Преимущество${why.adv?.length ? ` (${list(why.adv)})` : ''}: бросают два к20 и берут больший, это ${nat}. ${list(off.map(String))} не в счёт`);
   else if (e.adv < 0) out.push(`к20: выпало ${vals.join(' и ')}. Помеха${why.dis?.length ? ` (${list(why.dis)})` : ''}: бросают два к20 и берут меньший, это ${nat}. ${list(off.map(String))} не в счёт`);
   else out.push(`к20: выпало ${vals.join(' и ')}, взято ${nat}`);

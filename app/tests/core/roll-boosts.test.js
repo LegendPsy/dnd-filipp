@@ -263,6 +263,21 @@ test('Везунчик: очко удачи — ещё к20 к провален�
   assert.equal(no(rr.hero, { t: 'use', act: 'lucky-roll', opts: { roll: last(rr).id } }).code !== undefined, true, 'очков нет');
 });
 
+test('Везунчик по книге: к20 выбирает игрок — roll.take берёт другой кубик, без Везунчика нельзя', () => {
+  const r = ok(lucky(), { t: 'roll.check', ab: 'int' }, [4]);
+  const id = last(r).id;
+  assert.equal(no(r.hero, { t: 'roll.take', roll: id, die: 0 }).code, 'not-this', 'без очка удачи выбирать не из чего');
+  const u = ok(r.hero, { t: 'use', act: 'lucky-roll', opts: { roll: id } }, [17]);
+  const e = () => t.hero.log.find((/** @type {any} */ x) => x.id === id);
+  let t = ok(u.hero, { t: 'roll.take', roll: id, die: 0 });
+  assert.equal(e().nat, 4, 'взят первый к20');
+  assert.equal(e().dice[1].off, true);
+  assert.equal(derive(t.hero, rules).res['luck-points'].left, 2, 'выбор очков не тратит');
+  t = ok(t.hero, { t: 'roll.take', roll: id, die: 1 });
+  assert.equal(e().nat, 17);
+  assert.equal(no(t.hero, { t: 'roll.take', roll: id, die: 2 }).code, 'bad');
+});
+
 test('после броска: каждое умение «к своему броску» — нужного вида (переброс, кость, успех, 20)', () => {
   const want = {
     'reroll-fail': ['magical-guidance', 'indomitable', 'diamond-soul', 'fanatical-focus', 'draconic-presence', 'mm-seeking', 'unerring-accuracy'],

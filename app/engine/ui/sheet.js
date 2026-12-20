@@ -16,7 +16,7 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
-import { boostModel, rollQuery, yesOf, afterItems } from './tray-boost.js';
+import { boostModel, rollQuery, yesOf, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -306,6 +306,7 @@ export function mountSheet(root, opts) {
           if (hasDice(r.events) && !tray.isOpen) sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map() };
           if (hasDice(r.events)) sessAdd(r.events);
           tray.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
+          moreByDefault(r.events || []);
         }
         app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
       } else {
@@ -508,6 +509,18 @@ export function mountSheet(root, opts) {
     else { drawer.hide(); draw(); }
   }
 
+  /**
+   * Любой свой к20 в лотке (проверка, спасбросок, инициатива, спасбросок от смерти, концентрация), когда кубики легли,
+   * получает «Можно ещё к этому броску» сам — что бы его ни бросило. Раньше об этом просил каждый экран отдельно
+   * (ctx.trayMore), и те, кто не просил (инициатива, спасбросок от смерти, концентрация после урона), оставались без
+   * Везунчика и перебросов. Экран со своим списком (атака) зовёт trayMore после и заменяет этот.
+   * @param {any[]} events
+   */
+  function moreByDefault(events) {
+    const e = events.find((x) => x.t === 'roll' && !x.re && x.dice?.length && AFTER_EVENT[x.kind]);
+    if (e) tray.more(e.id, () => afterItems(ctx, e.id, AFTER_EVENT[e.kind]));
+  }
+
   function redoRoll(spec, change) {
     if (j !== spec.after) return { no: { n: 'Бросок уже ушёл' } };
     let on = spec.on;
@@ -548,6 +561,7 @@ export function mountSheet(root, opts) {
     magic?.refresh();
     if (pending) pending.after = j;
     tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
+    moreByDefault(r.events || []);
     if (spec.onRedo) spec.onRedo(r);
     else draw();
     return r;

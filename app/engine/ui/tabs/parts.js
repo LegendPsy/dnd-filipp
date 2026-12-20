@@ -166,7 +166,7 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
       b.replaceWith(el('p', 'gr-note', re ? `${o.n}: новый бросок ${now}. Берётся он, даже если хуже.` : `${o.n}: теперь ${now}.`));
     });
     b.textContent = re ? `Провалили? ${o.n}: перебросить${more}`
-      : hook === 'lucky' ? `${o.n}: ещё к20, возьмётся лучший${more}`
+      : hook === 'lucky' ? `${o.n}: ещё к20, возьмётся больший${more}`
         : hook === 'roll-pass' ? `Провалили? ${o.n}: считать успехом${more}`
           : hook === 'roll-twenty' ? `Провалили? ${o.n}: на к20 считать 20${more}`
             : `${o.n}: прибавить ${rollWord(o.roll)}${more}`;
