@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '43089325705e';
+const VERSION = '001fe88318a6';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -62,7 +62,7 @@ const FILES = {
  "engine/core/derive.js": "e5d72e0df14e692a",
  "engine/core/dice.js": "4082cb13b1c1a325",
  "engine/core/foes.js": "3348a94a2a07c076",
- "engine/core/gather.js": "3c8d321fdcd1cdc8",
+ "engine/core/gather.js": "b2e96128feebf456",
  "engine/core/gifts.js": "a319009fd942df85",
  "engine/core/go.js": "ee299fc35e76dd73",
  "engine/core/journal.js": "1dd58ca1f87a3e6b",
@@ -98,11 +98,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "0f5b4820e047d0ef",
+ "engine/shell/loadmap.js": "19bec79596c30e48",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "77452f2517b0533f",
+ "engine/shell/version.js": "5401be767f2b2f4f",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -147,7 +147,7 @@ const FILES = {
  "engine/ui/samples.js": "3a5d96087fff2736",
  "engine/ui/sheet.css": "2196fc30982c4ce3",
  "engine/ui/sheet.js": "a8d353943ec87595",
- "engine/ui/side.js": "21a488fc8afbad91",
+ "engine/ui/side.js": "7e68e0f6ba881d9c",
  "engine/ui/skin.js": "a50c4e3f539fb1c4",
  "engine/ui/surge.js": "a62a1307beb99c3e",
  "engine/ui/swipe.js": "51ad05a0482ee9f5",
@@ -166,7 +166,7 @@ const FILES = {
  "engine/ui/tabs/top.js": "6d623bb01ecb630b",
  "engine/ui/tile.js": "77fb3cdbe30d70d8",
  "engine/ui/tips.js": "38f4ab87bb32f6b9",
- "engine/ui/tray-boost.js": "10c7750c93d31716",
+ "engine/ui/tray-boost.js": "b748e7c9fa1e4ec4",
  "engine/ui/tray.js": "c33055c751e05c38",
  "engine/ui/who-edit.js": "c4c0109fb5e0913b",
  "engine/ui/windows.css": "c32817f45d022246",

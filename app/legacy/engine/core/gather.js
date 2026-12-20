@@ -3,6 +3,8 @@
 import { castOf } from '../format/hero.js';
 import { rollKeys } from './rolls.js';
 import { PACT_RES } from './derive.js';
+import { AFTER_ROLL } from './offers.js';
+import { onMeEff } from './onme.js';
 function fromName(sh, entry) {
     var _a, _b, _c;
     const by = String(entry.by || '');
@@ -180,4 +182,100 @@ export function spendsOf(sh, rules, a) {
             out.push({ k: 'item', n: (_j = num(p.item, 1)) !== null && _j !== void 0 ? _j : 1 });
     }
     return out;
+}
+export const ROLL_WHEN = ['fail-check', 'fail-save', 'check-or-save', 'check', 'save'];
+const WHEN_TEXT = ({
+    'fail-check': 'после проваленной проверки', 'fail-save': 'после проваленного спасброска', 'check-or-save': 'к проверке или спасброску',
+    check: 'к проверке', save: 'к спасброску',
+});
+export const NOW_MOD = /^(adv\.(d20|check|save|skill|init|death)|roll\.min\.|luck\.|fate\.|(save|check|skill)\.(all|str|dex|con|int|wis|cha|[a-z-]+)$|(save|check|skill)\.(prof|exp|or)\.[a-z-]+$|ab\.(str|dex|con|int|wis|cha)(\.min)?$|init$)/;
+export const NOT_NOW = /^(save|check|skill)\.(half|fail)/;
+export const effMods = (eff) => ([...((eff === null || eff === void 0 ? void 0 : eff.mods) || []), ...((eff === null || eff === void 0 ? void 0 : eff.pick) || []).flatMap((p) => p.mods || [])]);
+export function helpsOwnRoll(eff) {
+    if (!eff || eff.them || eff.hit || eff.foe)
+        return false;
+    return effMods(eff).some((m) => { var _a; return typeof m.k === 'string' && NOW_MOD.test(m.k) && !NOT_NOW.test(m.k) && !String((_a = m.v) !== null && _a !== void 0 ? _a : '').trim().startsWith('-'); });
+}
+export function ownEff(rec) {
+    var _a;
+    return (rec === null || rec === void 0 ? void 0 : rec.eff) || (((_a = rec === null || rec === void 0 ? void 0 : rec.on) === null || _a === void 0 ? void 0 : _a.eff) ? onMeEff(rec) : undefined);
+}
+const selfWay = (ways) => {
+    const rank = ({ free: 0, res: 1, slot: 2, pact: 3, alt: 4 });
+    return ways.filter((w) => w.ok && w.via in rank).sort((a, b) => rank[a.via] - rank[b.via])[0];
+};
+export function rollActs(rules, sheet, hero) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1;
+    const out = [];
+    const st = (hero === null || hero === void 0 ? void 0 : hero.state) || {};
+    const on = new Set((st.act || []).map((a) => a.id));
+    for (const a of sheet.acts || []) {
+        const def = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
+        if (!def || def.cost === 'auto' || def.cost === 'special')
+            continue;
+        const resId = a.res || ((_d = (def.pay || a.pay || []).find((p) => p === null || p === void 0 ? void 0 : p.res)) === null || _d === void 0 ? void 0 : _d.res) || a.id;
+        const res = (_e = sheet.res) === null || _e === void 0 ? void 0 : _e[resId];
+        const item = ((_f = a.src) === null || _f === void 0 ? void 0 : _f.kind) === 'item';
+        const n = (item ? a.src.n : def.n) || def.n || ((_g = a.src) === null || _g === void 0 ? void 0 : _g.n) || a.id;
+        const base = { id: a.id, n, left: res === null || res === void 0 ? void 0 : res.left, max: res === null || res === void 0 ? void 0 : res.max, item, res: res ? resId : undefined, cost: def.cost };
+        if (def.hook === 'portent' && a.id === 'portent-self') {
+            out.push({ ...base, kind: 'portent', when: 'к броску', now: true, nums: [...(((_h = st.dice) === null || _h === void 0 ? void 0 : _h.portent) || [])] });
+            continue;
+        }
+        const nowMod = helpsOwnRoll(def.eff) || (!!def.spell && helpsOwnRoll(ownEff((_k = (_j = rules.spells) === null || _j === void 0 ? void 0 : _j.get) === null || _k === void 0 ? void 0 : _k.call(_j, def.spell))));
+        const when = ([]).concat((_l = def.when) !== null && _l !== void 0 ? _l : []).find((w) => ROLL_WHEN.includes(w));
+        const after = !!when && (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook));
+        if (!(nowMod && !when) && !after)
+            continue;
+        out.push({ ...base, kind: 'act', when: when ? WHEN_TEXT[when] : 'к броску', now: nowMod && !when, cmd: { t: 'use', act: a.id } });
+    }
+    const seen = new Set();
+    for (const sp of sheet.spells || []) {
+        if (seen.has(sp.id))
+            continue;
+        const rec = (_o = (_m = rules.spells) === null || _m === void 0 ? void 0 : _m.get) === null || _o === void 0 ? void 0 : _o.call(_m, sp.id);
+        if (!rec || !helpsOwnRoll(ownEff(rec)))
+            continue;
+        if (((_p = rec.tgt) === null || _p === void 0 ? void 0 : _p.self) === false)
+            continue;
+        seen.add(sp.id);
+        const way = selfWay(castWays(sheet, rules, rec.id));
+        const cmd = way ? { ...way.cmd, opts: { self: true } } : { t: 'cast', spell: rec.id, opts: { self: true } };
+        const free = (way === null || way === void 0 ? void 0 : way.via) === 'res' ? way : undefined;
+        const lack = rec.lvl && !way ? 'нет ячеек' : undefined;
+        out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(((_q = rec.eff) === null || _q === void 0 ? void 0 : _q.conc) || rec.conc), on: on.has(rec.id), lack, cost: rec.time, free: free === null || free === void 0 ? void 0 : free.res });
+    }
+    for (const a of st.act || []) {
+        if (a.left === 'roll' || out.some((x) => x.id === a.id || x.spell === a.id))
+            continue;
+        const spell = a.src === 'spell' || (a.src === 'other' && a.spell) ? (_s = (_r = rules.spells) === null || _r === void 0 ? void 0 : _r.get) === null || _s === void 0 ? void 0 : _s.call(_r, a.spell || a.id) : undefined;
+        const r = spell ? undefined : (_u = (_t = rules.acts) === null || _t === void 0 ? void 0 : _t.get) === null || _u === void 0 ? void 0 : _u.call(_t, a.id);
+        const eff = spell ? spell.eff : (_v = r === null || r === void 0 ? void 0 : r.a) === null || _v === void 0 ? void 0 : _v.eff;
+        if (!helpsOwnRoll(eff))
+            continue;
+        const n = (spell === null || spell === void 0 ? void 0 : spell.n) || (((_w = r === null || r === void 0 ? void 0 : r.owner) === null || _w === void 0 ? void 0 : _w.kind) === 'item' ? (_z = (_y = (_x = rules.items) === null || _x === void 0 ? void 0 : _x.get) === null || _y === void 0 ? void 0 : _y.call(_x, r.owner.id)) === null || _z === void 0 ? void 0 : _z.n : (_0 = r === null || r === void 0 ? void 0 : r.a) === null || _0 === void 0 ? void 0 : _0.n) || a.id;
+        out.push({ id: a.id, n, kind: spell ? 'spell' : 'act', spell: spell === null || spell === void 0 ? void 0 : spell.id, when: 'к броску', now: true, item: ((_1 = r === null || r === void 0 ? void 0 : r.owner) === null || _1 === void 0 ? void 0 : _1.kind) === 'item', on: true });
+    }
+    return out;
+}
+export const REST_WHEN = /^rest-(long|short)$/;
+export function tryActs(sh, rules) {
+    var _a, _b, _c, _d;
+    const out = [];
+    for (const a of sh.acts || []) {
+        const def = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
+        if (!def || def.cost === 'auto' || def.cost === 'special')
+            continue;
+        if (([]).concat((_d = def.when) !== null && _d !== void 0 ? _d : []).some((w) => REST_WHEN.test(w)))
+            continue;
+        if (!def.eff && !def.spell)
+            continue;
+        if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook))
+            continue;
+        out.push({ a, def });
+    }
+    return out;
+}
+export function rollOffers(sh, rules, hero) {
+    return { acts: tryActs(sh, rules), spells: rollActs(rules, sh, hero).filter((a) => a.kind === 'spell') };
 }
