@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '633cda3eb10d';
+const VERSION = '8c90bcbf4c4e';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -97,11 +97,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "a08a425c676aae17",
+ "engine/shell/loadmap.js": "783a6d9f559cad99",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "545648bda85cef01",
+ "engine/shell/version.js": "de20568d37f4308d",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -111,8 +111,8 @@ const FILES = {
  "engine/ui/book.js": "4ea3387e5def653b",
  "engine/ui/class-signs.js": "a19c3cd0d9d29966",
  "engine/ui/cond-check.js": "4cf4fa1e11d2c08a",
- "engine/ui/create/make.css": "83d8cfbf8112e987",
- "engine/ui/create/make.js": "0523b12be3cf147b",
+ "engine/ui/create/make.css": "09294cc1410621f3",
+ "engine/ui/create/make.js": "66eb6331f71973a5",
  "engine/ui/desc.js": "dad4381ce72faa49",
  "engine/ui/drawer.js": "3a2a9acb1feba4ce",
  "engine/ui/fix.js": "e8a12aa7e424ac62",
@@ -127,7 +127,7 @@ const FILES = {
  "engine/ui/magic.js": "74b089b01bee4b74",
  "engine/ui/marks.js": "81b02ffb2045fe36",
  "engine/ui/onme-groups.js": "42de565806a7b6c6",
- "engine/ui/open.js": "5aace483d08b098d",
+ "engine/ui/open.js": "9fe587e23cbf2f9a",
  "engine/ui/origin.js": "d2d63244b467e073",
  "engine/ui/party.css": "6df0413ec86024a3",
  "engine/ui/party.js": "6e4eabbf784eadf4",
@@ -616,7 +616,7 @@ const FILES = {
  "skins/fonts/lora-cyrillic.woff2": "c57d9ca3bd42e6bc",
  "skins/fonts/lora-latin.woff2": "ddb8c66035104e23",
  "skins/glass/skin.css": "361866a601da7a55",
- "stand/create/main.js": "9ed93d280cc03508",
+ "stand/create/main.js": "41e8bf918a5077f2",
  "stand/perf.js": "0e709777c5fac0e9",
  "stand/proba/acid-splash.js": "33b3b93361cc0a61",
  "stand/proba/chalk.js": "31a85e3b45126b66",
