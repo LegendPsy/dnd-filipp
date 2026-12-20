@@ -40,7 +40,13 @@ export function mountTray(app, opts = {}) {
     const askRow = document.createElement('div');
     askRow.className = 'tray-foot-ask';
     askRow.hidden = true;
-    foot.append(footB, askRow);
+    const backB = document.createElement('button');
+    backB.type = 'button';
+    backB.className = 'tray-foot-back';
+    backB.textContent = 'Назад';
+    backB.setAttribute('aria-label', 'Назад: вернуться до броска, выпавшие кубики останутся теми же');
+    backB.hidden = true;
+    foot.append(backB, footB, askRow);
     box.append(stage, zone, foot);
     if (opts.boost)
         box.classList.add('has-zone');
@@ -76,6 +82,8 @@ export function mountTray(app, opts = {}) {
         const asking = st === 'close' && !!(answers === null || answers === void 0 ? void 0 : answers.length);
         footB.hidden = asking;
         askRow.hidden = !asking;
+        backB.hidden = st !== 'close' || !opts.back;
+        foot.classList.toggle('has-back', !backB.hidden);
         askRow.replaceChildren();
         if (!asking)
             return;
@@ -85,6 +93,7 @@ export function mountTray(app, opts = {}) {
             b.className = 'tray-foot-b' + (a.main ? ' is-main' : '');
             b.textContent = a.n;
             b.addEventListener('click', (ev) => {
+                var _a;
                 ev.stopPropagation();
                 const t0 = turn;
                 answers = null;
@@ -97,11 +106,20 @@ export function mountTray(app, opts = {}) {
                 else if (turn === t0 && open) {
                     flyRows();
                     close(true);
+                    (_a = opts.done) === null || _a === void 0 ? void 0 : _a.call(opts);
                 }
             });
             askRow.append(b);
         }
     };
+    backB.addEventListener('click', (ev) => {
+        var _a;
+        ev.stopPropagation();
+        if (!open || !landed)
+            return;
+        close();
+        (_a = opts.back) === null || _a === void 0 ? void 0 : _a.call(opts);
+    });
     footB.addEventListener('click', (ev) => {
         ev.stopPropagation();
         if (footB.dataset.st === 'close') {
@@ -144,10 +162,12 @@ export function mountTray(app, opts = {}) {
     sum.addEventListener('click', () => { if (landed)
         leave(); });
     function leave() {
+        var _a;
         if (!open || !landed)
             return;
         flyRows();
         close(true);
+        (_a = opts.done) === null || _a === void 0 ? void 0 : _a.call(opts);
     }
     function flyRows() {
         if (matchMedia === null || matchMedia === void 0 ? void 0 : matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -214,7 +234,7 @@ export function mountTray(app, opts = {}) {
             mode: (v, o) => applyNow({ adv: v, drop: o === null || o === void 0 ? void 0 : o.drop, end: o === null || o === void 0 ? void 0 : o.end }),
         });
     };
-    function show(events, spec, cancel) {
+    function show(events, spec, cancel, same = false) {
         var _a;
         const rolls = events.filter((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
         if (!rolls.length || broken || (globalThis).APP_TRAY_OFF)
@@ -263,7 +283,7 @@ export function mountTray(app, opts = {}) {
         sum.replaceChildren();
         sum.classList.remove('is-shown');
         (_a = box.querySelector('.tray-hist')) === null || _a === void 0 ? void 0 : _a.remove();
-        hint.textContent = 'Смахните кубики пальцем или просто нажмите';
+        hint.textContent = same ? 'Кубики те же, что до «Назад»: лягут так же. Смахните или нажмите' : 'Смахните кубики пальцем или просто нажмите';
         layer.hidden = false;
         if (!open) {
             open = true;

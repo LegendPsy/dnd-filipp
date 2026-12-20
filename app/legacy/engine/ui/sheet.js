@@ -3,6 +3,7 @@
 import { skinClass } from './skin.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
+import { cryptoSource } from '../core/dice.js';
 import { mountRefuse } from './refuse.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
@@ -64,10 +65,19 @@ export function mountSheet(root, opts) {
     const drawer = createDrawer(app);
     const tray = mountTray(app, {
         history: () => historySheet(ctx),
+        back: () => backRoll(),
+        done: () => { memo = null; },
         boost: {
             model: (spec) => boostModel(rules, spec), apply: (spec, change) => redoRoll(spec, change),
             play: (cmd) => {
-                const r = ctx.play(cmd);
+                noMemo = true;
+                let r;
+                try {
+                    r = ctx.play(cmd);
+                }
+                finally {
+                    noMemo = false;
+                }
                 if (!r.no)
                     draw();
                 return r;
@@ -200,7 +210,8 @@ export function mountSheet(root, opts) {
             var _a, _b;
             const before = j;
             const stepsBefore = steps;
-            const r = play(j, cmd, rules, { now: Date.now() });
+            const same = !!memo && !noMemo;
+            const r = play(j, cmd, rules, { now: Date.now(), src: srcOf() });
             if (!r.no) {
                 j = r.journal;
                 if (cmd.t === 'undo')
@@ -214,12 +225,17 @@ export function mountSheet(root, opts) {
                 if (cmd.t !== 'undo' && tray.again(r.events || [])) {
                     if (pending)
                         pending.after = j;
+                    sessAdd(r.events);
                     (_b = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _b === void 0 ? void 0 : _b.call(pending, { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
                 }
                 else if (cmd.t !== 'undo') {
                     const spec = rollQuery(cmd, sheet) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
                     pending = { base: before, steps: stepsBefore, after: j, onRedo };
-                    tray.show(r.events || [], spec, cancelRoll);
+                    if (hasDice(r.events) && !tray.isOpen)
+                        sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map() };
+                    if (hasDice(r.events))
+                        sessAdd(r.events);
+                    tray.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
                 }
                 app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
             }
@@ -354,6 +370,57 @@ export function mountSheet(root, opts) {
             drawSoon(pane, t.n);
     }
     let pending = null;
+    let memo = null;
+    let noMemo = false;
+    let sess = null;
+    const hasDice = (events) => (events || []).some((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
+    const sessAdd = (events) => {
+        var _a;
+        for (const e of events || [])
+            if (sess && e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length))
+                sess.rolls.set(String(e.id), e);
+    };
+    const srcOf = () => {
+        if (!memo || noMemo)
+            return undefined;
+        const q = new Map(Object.entries(memo).map(([d, v]) => [Number(d), [...v]]));
+        return (n) => {
+            const a = n ? q.get(n) : undefined;
+            return (a === null || a === void 0 ? void 0 : a.length) ? (a.shift()) - 1 : cryptoSource();
+        };
+    };
+    function backRoll() {
+        var _a;
+        var _b, _c;
+        const s = sess;
+        sess = null;
+        pending = null;
+        if (!s)
+            return;
+        const m = {};
+        for (const e of s.rolls.values()) {
+            for (const d of [...(e.dice || []), ...(e.plus || [])]) {
+                if (!(d === null || d === void 0 ? void 0 : d.d) || !Number.isFinite(d.v))
+                    continue;
+                if (Number.isFinite(d.was))
+                    (m[_b = d.d] || (m[_b] = [])).push(Math.abs(d.was));
+                (m[_c = d.d] || (m[_c] = [])).push(Math.abs(d.v));
+            }
+        }
+        memo = Object.keys(m).length ? m : null;
+        j = s.base;
+        steps = s.steps;
+        sheet = derive(j.hero, rules);
+        (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
+        party === null || party === void 0 ? void 0 : party.touch();
+        magic === null || magic === void 0 ? void 0 : magic.refresh();
+        if (s.onRedo)
+            s.onRedo({ no: { n: 'Бросок отменён' }, events: [], out: {}, cancelled: true, back: true });
+        else {
+            drawer.hide();
+            draw();
+        }
+    }
     function cancelRoll() {
         var _a;
         const p = pending;
@@ -411,9 +478,10 @@ export function mountSheet(root, opts) {
             else
                 delete cmd2.adv;
         }
-        const r = play(jj, cmd2, rules, { now });
+        const r = play(jj, cmd2, rules, { now, src: srcOf() });
         if (r.no)
             return r;
+        sessAdd(r.events);
         j = r.journal;
         steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
         sheet = derive(j.hero, rules);
@@ -422,7 +490,7 @@ export function mountSheet(root, opts) {
         magic === null || magic === void 0 ? void 0 : magic.refresh();
         if (pending)
             pending.after = j;
-        tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true });
+        tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
         if (spec.onRedo)
             spec.onRedo(r);
         else
