@@ -11,12 +11,12 @@ import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
 import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
-import { castWays } from '../core/gather.js';
+import { castWays, spendsOf } from '../core/gather.js';
 import { roman, spellFacts } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice } from './tabs/bag.js';
 import { spellCost, spellReady } from './tabs/charges.js';
-import { resKind, costPips, resPipsEl } from './res.js';
+import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS } from './res.js';
 import { markHead } from './marks.js';
 import { effWords } from './side.js';
 
@@ -118,7 +118,11 @@ export function spellGist(ctx, rec) {
   if (rec.heal) { const d = gistDice(rec.heal, slot, lvl); return d ? `лечение ${d}` : 'лечение'; }
   const cond = [].concat(rec.cond || [])[0];
   if (cond) { const c = CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (cond.id || cond)]; if (c) return c.toLowerCase(); }
-  if (rec.summon) return [whoComes(ctx, rec.summon) || 'призыв', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
+  if (rec.summon) {
+    // «кто придёт»; если это само имя заклинания («Волшебная рука»), подпись его не повторяет
+    const who = whoComes(ctx, rec.summon);
+    return [who && who !== String(rec.n || '').toLowerCase() ? who : 'призыв', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
+  }
   const tags = rec.tags || [];
   if (tags.includes('teleport')) return 'перемещение';
   const mods = rec.eff?.mods || [];
@@ -148,10 +152,10 @@ export function actHint(ctx, a) {
   // заклинание из вещи: чем платит и сколько осталось; имя вещи — первым
   if (a.item && a.spell) {
     const ch = ctx.sheet.charges?.[a.item];
-    return [a.src?.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? `осталось ${ch.left}` : ''].filter(Boolean).join(' · ');
+    return [a.src?.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? leftOf(ch.left) : ''].filter(Boolean).join(' · ');
   }
   const r = a.res ? ctx.sheet.res?.[a.res] : null;
-  if (r) return r.left ? '' : 'потрачено, вернётся после отдыха'; // сколько осталось — значками (resPipsEl)
+  if (r) return r.left ? '' : SPENT_WORDS; // сколько осталось — значками (resPipsEl)
   const pay = (a.pay || [])[0];
   if (pay?.res === 'sorcery-points') return 'за единицы чародейства';
   if (pay?.slot !== undefined) return 'за ячейку';
@@ -168,24 +172,67 @@ export function whoComes(ctx, sum) {
   return '';
 }
 
-/** Слова про потраченный запас: одни на все окна. */
-export const SPENT_WORDS = 'потрачено, вернётся после отдыха';
 
 /**
- * Запас на плитке умения. Свой счётчик (тратит только это умение: «Ярость», очки удачи «Везунчика») — сколько осталось;
- * плата числом из общего запаса (единицы чародейства) — цена.
+ * Запас на плитке умения — из общего списка трат ядра (spendsOf). Свой счётчик (тратит только это умение: «Ярость»,
+ * очки удачи «Везунчика») — сколько осталось; плата числом из общего запаса (единицы чародейства) — цена.
  * @param {any} ctx @param {any} a
  * @returns {{id: string, r: any, price?: number} | null}
  */
 export function tileRes(ctx, a) {
-  const res = ctx.sheet.res || {};
-  if (a.res && res[a.res]) return { id: a.res, r: res[a.res] };
   const def = ctx.rules.acts?.get?.(a.id)?.a;
-  for (const p of /** @type {any[]} */ (a.pay || def?.pay || [])) {
-    if (!p?.res || !res[p.res]) continue;
-    return typeof p.n === 'number' ? { id: p.res, r: res[p.res], price: p.n } : { id: p.res, r: res[p.res] };
+  /** @type {any[]} */
+  const raw = a.pay || def?.pay || [];
+  for (const s of spendsOf(ctx.sheet, ctx.rules, a)) {
+    if (s.k === 'use') return { id: s.id, r: s.r };
+    if (s.k !== 'res' || !s.r) continue;
+    // число в цене написано явно — это цена из общего запаса; не написано — свой счётчик умения
+    const explicit = raw.some((p) => /** @type {string[]} */ ([]).concat(p?.res ?? []).includes(s.id) && typeof p.n === 'number');
+    return explicit && s.n !== null ? { id: s.id, r: s.r, price: s.n } : { id: s.id, r: s.r };
   }
   return null;
+}
+
+/**
+ * Запас бесплатного раза заклинания (из общего списка способов наложить castWays): тот, что ещё остался, иначе первый.
+ * @param {any} ctx @param {string} id
+ * @returns {{id: string, r: any} | null}
+ */
+export function spellFreeRes(ctx, id) {
+  const ways = castWays(ctx.sheet, ctx.rules, id).filter((w) => w.via === 'res' && w.res && ctx.sheet.res?.[w.res]);
+  const w = ways.find((x) => x.ok) || ways[0];
+  return w?.res ? { id: w.res, r: ctx.sheet.res[w.res] } : null;
+}
+
+/**
+ * Траты умения, которые не запас: ячейка заклинаний, заряды вещи, кости хитов. Знаками, как они выглядят у героя.
+ * Раньше плитка смотрела только на запас, и «Ячейка в единицы чародейства» (платит ячейкой) была без знака.
+ * @param {any} ctx @param {any} a
+ * @returns {Array<{kind: 'slot'|'charge'|'hd', n: number, off: boolean}>}
+ */
+export function tilePay(ctx, a) {
+  /** @type {Array<{kind: 'slot'|'charge'|'hd', n: number, off: boolean}>} */
+  const out = [];
+  for (const s of spendsOf(ctx.sheet, ctx.rules, a)) {
+    if (s.k === 'slot') out.push({ kind: 'slot', n: 1, off: !s.ok });
+    else if (s.k === 'charges') out.push({ kind: 'charge', n: s.n ?? 1, off: s.left !== null && s.left < (s.n ?? 1) });
+    else if (s.k === 'hd') out.push({ kind: 'hd', n: s.n, off: false });
+  }
+  return out;
+}
+
+/** Знаки трат «не запас» для плитки. @param {ReturnType<typeof tilePay>} pay @returns {HTMLElement[]} */
+export function payMarks(pay) {
+  /** @type {HTMLElement[]} */
+  const out = [];
+  for (const p of pay) {
+    const m = costPips(p.kind, Math.min(p.n, 6));
+    if (!m) continue;
+    m.dataset.pay = p.kind;
+    if (p.off) for (const i of m.children) i.classList.add('is-spent');
+    out.push(m);
+  }
+  return out;
 }
 
 /**
@@ -213,7 +260,7 @@ export function actGist(ctx, a) {
 
 /**
  * @typedef {{kind: 'spell'|'act'|'atk'|'basic', id: string, n: string, lvl: number, cost: string, gist: string,
- *   res: {id: string, r: any, price?: number} | null, spent: boolean}} Tile
+ *   res: {id: string, r: any, price?: number} | null, pay?: ReturnType<typeof tilePay>, spent: boolean}} Tile
  */
 
 /**
@@ -232,7 +279,8 @@ export function tileOf(ctx, x) {
       kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost,
       // смысл одной строкой (урон, лечение, перемещение…); остальное — в описании
       gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
-      res: null,
+      // бесплатный раз до отдыха (раса, черта) — запасом у имени; ячейку показывает круг (римская цифра)
+      res: spellFreeRes(ctx, rec.id),
       spent: !costOpen(ctx, cost) || !!spellLack(ctx, rec, x.sp),
     };
   }
@@ -241,7 +289,8 @@ export function tileOf(ctx, x) {
   const res = tileRes(ctx, a);
   const out = (!!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
     || (!!a.item && !!a.spell && !spellReady(ctx, a));
-  return { kind: 'act', id: a.id, n: actN(a), lvl: 0, cost, gist: actGist(ctx, a), res, spent: out || !costOpen(ctx, cost) };
+  const pay = tilePay(ctx, a);
+  return { kind: 'act', id: a.id, n: actN(a), lvl: 0, cost, gist: actGist(ctx, a), res, pay, spent: out || pay.some((p) => p.off) || !costOpen(ctx, cost) };
 }
 
 /**
@@ -266,6 +315,7 @@ export function tileEl(t, onTap, o = {}) {
     const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r) : costPips(resKind(t.res.id), t.res.price, undefined, t.res.id, t.res.r?.src);
     if (cp) n.append(cp);
   }
+  n.append(...payMarks(t.pay || []));
   const words = o.state ?? [t.gist, o.note].filter(Boolean).join(' · ');
   const h = el('span', 'ft-card-h', words);
   markHead(h);

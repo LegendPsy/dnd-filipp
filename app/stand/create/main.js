@@ -30,6 +30,7 @@ mountCreate(root, {
       localStorage.setItem(KEY, JSON.stringify(s));
     } catch { /* место кончилось: черновик живёт только в памяти */ }
   },
+  onMenu: () => { document.documentElement.dataset.menu = '1'; },
   onDone: (hero) => {
     localStorage.removeItem(KEY);
     mountSheet(root, { hero, rules, tab: 'char' });

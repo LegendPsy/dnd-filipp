@@ -192,3 +192,46 @@ export function rollSources(sh, rules, q) {
   }
   return { keys, always, ifs, acts, spells };
 }
+
+/**
+ * @typedef {{k: 'use', id: string, r: any}
+ *   | {k: 'res', id: string, r: any, n: number | null}
+ *   | {k: 'slot', min: number, ok: boolean}
+ *   | {k: 'charges', n: number | null, left: number | null}
+ *   | {k: 'hd', n: number}
+ *   | {k: 'hp'} | {k: 'item', n: number}} Spend
+ */
+
+/**
+ * Что тратит умение — одно место для плитки, кнопки «Использовать» и описания (Алексей 2026-12-20: «тратит ячейку
+ * заклинания, а на кнопке этого нет»). Читает ту же цену (pay), по которой платит ядро (actions.js pay): запас, ячейка,
+ * заряды, кости хитов, хиты, сама вещь. Свой счётчик использований (res без платы) — 'use'.
+ * n = null: сколько — формула или выбор игрока. Новый вид цены, которого здесь нет, ловит tests/core/spends.test.js.
+ * @param {any} sh лист @param {any} rules @param {any} a умение листа (sheet.acts) или запись правил
+ * @returns {Spend[]}
+ */
+export function spendsOf(sh, rules, a) {
+  const def = rules?.acts?.get?.(a.id)?.a;
+  /** @type {any[]} */
+  const list = a.pay || def?.pay || [];
+  const res = sh?.res || {};
+  /** @type {Spend[]} */
+  const out = [];
+  const num = (/** @type {any} */ v, /** @type {number | null} */ d) => (v === undefined ? d : typeof v === 'number' ? v : null);
+  if (a.res && res[a.res] && !list.some((p) => /** @type {string[]} */ ([]).concat(p?.res ?? []).includes(a.res))) out.push({ k: 'use', id: a.res, r: res[a.res] });
+  for (const p of list) {
+    if (!p) continue;
+    if (p.res) {
+      // запас на выбор из нескольких (кости превосходства разных источников): первый, что есть у героя
+      const id = /** @type {string[]} */ ([].concat(p.res)).find((x) => res[x]) ?? [].concat(p.res)[0];
+      out.push({ k: 'res', id, r: res[id] ?? null, n: num(p.n, 1) });
+    } else if (p.slot !== undefined) {
+      const min = p.slot === 'any' ? 1 : Number(p.slot) || 1;
+      out.push({ k: 'slot', min, ok: (sh?.slots || []).some((/** @type {any} */ s) => s.lvl >= min && s.left > 0) });
+    } else if (p.hd !== undefined) out.push({ k: 'hd', n: Number(p.hd) || 1 });
+    else if (p.charges !== undefined) out.push({ k: 'charges', n: num(p.charges, 1), left: a.item ? sh?.charges?.[a.item]?.left ?? null : null });
+    else if (p.hp !== undefined) out.push({ k: 'hp' });
+    else if (p.item !== undefined) out.push({ k: 'item', n: num(p.item, 1) ?? 1 });
+  }
+  return out;
+}

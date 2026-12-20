@@ -31,7 +31,7 @@ import { condSheet } from './character.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
-import { resKind, resLook, costPips, resPipsEl } from '../res.js';
+import { resKind, resLook, costPips, resPipsEl, leftOf, SPENT_WORDS } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { evaluate } from '../../format/formula.js';
@@ -39,7 +39,7 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl } from '../tile.js';
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks } from '../tile.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
@@ -655,7 +655,7 @@ function clsBlock(ctx, acts) {
     if (ref && hasDesc(ctx, ref)) nm.dataset.desc = ref;
     h.append(nm);
     h.dataset.res = g;
-    h.setAttribute('aria-label', `${r.n || g}: осталось ${r.left} из ${r.max}`);
+    h.setAttribute('aria-label', `${r.n || g}: ${leftOf(r.left, r.max)}`);
     h.append(resPips(r.left, r.max, resLook(g, r.src), 6));
     return h;
   };
@@ -689,8 +689,11 @@ function clsChip(ctx, a, inTile = false) {
     const cp = pay ? costPips(resKind(pay.res), pay.n, undefined, pay.res, ctx.sheet.res?.[pay.res]?.src) : null;
     if (cp) n.append(cp);
   }
+  // траты «не запас» (ячейка заклинаний, заряды, кости хитов) — из общего списка трат ядра, как у общей плитки
+  const pay = tilePay(ctx, a);
+  n.append(...payMarks(pay));
   b.append(n);
-  if ((own && !own.left) || !costOpen(ctx, a.cost)) b.classList.add('is-spent');
+  if ((own && !own.left) || pay.some((p) => p.off) || !costOpen(ctx, a.cost)) b.classList.add('is-spent');
   return b;
 }
 
@@ -2110,7 +2113,7 @@ function careBlock(ctx, box, care, mode, out) {
     n.append(nameNode(x.n));
     t.append(n);
     const what = mode === 'heal' ? `лечение ${dd(x.heal)}` : `временные хиты ${dd(x.thp)}`;
-    const left = x.qty ? `в сумке ${x.qty}` : x.left ? `осталось ${x.left.n} из ${x.left.max}` : '';
+    const left = x.qty ? `в сумке ${x.qty}` : x.left ? leftOf(x.left.n, x.left.max) : '';
     t.append(el('span', '', [what, left].filter(Boolean).join(' · ')));
     card.append(t);
     const btns = el('div', 'hp-care-b');
@@ -2376,7 +2379,7 @@ function needWord(ctx, f, v) {
   if (f === 'foe') return v === 'new' ? 'Новая цель' : (ctx.hero.state?.foes || []).find((/** @type {any} */ x) => x.id === v)?.n || String(v);
   if (f === 'creature') return ctx.rules.creatures?.get?.(v)?.n || String(v);
   if (f.startsWith('pick.')) return pickWord(ctx, f.slice(5), v);
-  if (f === 'type') return DAMAGE[/** @type {keyof typeof DAMAGE} */ (v)] || String(v);
+  if (f === 'type' || f === 'to') return DAMAGE[/** @type {keyof typeof DAMAGE} */ (v)] || String(v);
   if (f === 'as') return CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (v)] || String(v);
   if (f === 'slot') return `${roman(v)} круг`;
   if (f === 'skill') return SKILLS[/** @type {keyof typeof SKILLS} */ (v)]?.n || String(v);
@@ -3144,6 +3147,17 @@ function wayRow(ctx, key, label, redo) {
  */
 function raysStep(ctx, flow, base, n, rolls, surge) {
   const list = rolls.slice();
+  /** К лучу, пока мастер не ответил (Везунчик после броска, Направляемый удар): в лотке «Можно ещё». @param {any} roll @param {string} [foe] */
+  const more = (roll, foe) => {
+    if (roll && !roll.fumble) ctx.trayMore?.(roll.id, () => attackItems(ctx, { t: 'attack', with: base.with, roll: roll.id, ...(foe ? { foe } : {}) }));
+  };
+  // все сразу: лоток держит все лучи — к каждому свои пункты, с номером луча
+  if (list.length > 1) {
+    const foe = pickedFoe(ctx);
+    const first = list.find((x) => x && !x.fumble);
+    if (first) ctx.trayMore?.(first.id, () => list.flatMap((x, i) => (!x || x.fumble ? [] : attackItems(ctx, { t: 'attack', with: base.with, roll: x.id, ...(foe ? { foe } : {}) })
+      .map((it) => ({ ...it, key: `${it.key}@${i + 1}`, n: `${it.n} · луч ${i + 1}` })))));
+  }
   /** @type {Set<number>} */
   const hit = new Set();
   list.forEach((x, i) => { if (x?.crit) hit.add(i); });
@@ -3177,12 +3191,27 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
       if (fl) flow.append(el('p', 'drawer-foot', fl));
       const go = btn('go', () => {
         const foe = pickedFoe(ctx);
-        const r = ctx.play({ t: 'attack', ...base, ray: true, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}) });
+        const k = list.length;
+        // луч — атака заклинанием: в лотке до броска вдохновение, Везунчик, Знамение (бросок заново), после — «Можно ещё»
+        const r = ctx.play({ t: 'attack', ...base, ray: true, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}) }, (r2) => {
+          ctx.redraw();
+          if (r2.cancelled) {
+            list.splice(k, 1);
+            hit.delete(k);
+          } else {
+            const now = logOf(ctx, r2.out?.attack?.roll ?? r2.out?.roll ?? list[k]?.id);
+            list[k] = now;
+            if (now?.crit) hit.add(k); else if (now?.fumble) hit.delete(k);
+            more(now, foe);
+          }
+          draw();
+        });
         if (r.no) { noLine(ctx, out, r.no, draw); return; }
         ctx.redraw();
         const roll = logOf(ctx, r.out.attack?.roll);
         if (roll?.crit) hit.add(list.length);
         list.push(roll);
+        more(roll, foe);
         draw();
       });
       go.textContent = `Бросить луч ${list.length + 1} из ${n}`;
@@ -3583,19 +3612,32 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const c2 = eff && foe && !c.opts?.foe ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
     // бросок атаки заклинания: помеха или преимущество из окошка
     const cmd = mode.roll && ctx.adv && c2.adv === undefined ? { ...c2, adv: ctx.adv } : c2;
-    // заклинание вещью (посох, палочка): ядру — кнопка вещи, опции заклинания внутри
-    const r = ctx.play(cmd.act ? { t: 'use', act: cmd.act, opts: { spell: cmd.opts } } : cmd);
+    /** @type {any} последнее накладывание: «Можно ещё» в лотке поменяло его бросок — шторка перерисовывается по нему */
+    let last = null;
+    const finish = (/** @type {any} */ r1) => {
+      last = r1;
+      // заклинание наложено, кубик решил, сколько придёт (Призыв низших демонов): теперь — кого
+      if (r1.out?.ask) { wrap.replaceChildren(); askThen(ctx, out, r1.out.ask, done); return; }
+      done(r1, cmd);
+      // под итогом урона или лечения — умения, которые меняют этот бросок (Разрушительный гнев, Усиленное лечение)
+      if (!mode.prep) for (const ev of castEvents(ctx, r1)) afterRolls(ctx, box, ev);
+    };
+    // заклинание вещью (посох, палочка): ядру — кнопка вещи, опции заклинания внутри.
+    // В лотке к броску заклинания применили что-то до броска (вдохновение, Везунчик, Усиленное заклинание) — заклинание
+    // наложено заново: итог новый; после броска (Везунчик к лучу) — тот же бросок изменён: итог по журналу
+    const r = ctx.play(cmd.act ? { t: 'use', act: cmd.act, opts: { spell: cmd.opts } } : cmd, (r2) => {
+      ctx.redraw();
+      if (r2.cancelled) { ctx.drawer.hide(); return; }
+      if (r2.out?.cast) finish(r2);
+      else if (last) finish(last);
+    });
     if (r.no) {
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, send); return; }
       noLine(ctx, out, r.no, () => {});
       return;
     }
     ctx.redraw();
-    // заклинание наложено, кубик решил, сколько придёт (Призыв низших демонов): теперь — кого
-    if (r.out?.ask) { wrap.replaceChildren(); askThen(ctx, out, r.out.ask, done); return; }
-    done(r, cmd);
-    // под итогом урона или лечения — умения, которые меняют этот бросок (Разрушительный гнев, Усиленное лечение)
-    if (!mode.prep) for (const ev of castEvents(ctx, r)) afterRolls(ctx, box, ev);
+    finish(r);
   };
   /** выбор в окошке «Чем наложить»: следующий вопрос — тем же окошком, иначе оно уезжает @param {any} cmd */
   const choose = (cmd) => { if (card) card.run(() => send(cmd)); else send(cmd); };
@@ -3648,7 +3690,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
       const n = r.src?.n || w.from || '';
       const times = `раз${/** @type {string[]} */ ([]).concat(r.on || []).includes('short') ? '' : ' в день'}${FROM_KIND[r.src?.kind] ? ' ' + FROM_KIND[r.src?.kind] : ''}`;
       way(resPipsEl(/** @type {string} */ (w.res), r), titleOf('Своим запасом', n, r.src),
-        r.left ? `Ячейка заклинаний не тратится, тратится ${times}: осталось ${r.left} из ${r.max}. ${backWords(r)}`.trim()
+        r.left ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}. ${backWords(r)}`.trim()
           : `Ячейка заклинаний не тратится, но ${times} уже потрачен. ${backWords(r)}`.trim(), w.cmd);
     }
     // ячейка договора (колдун): круг всегда круг договора, возвращается коротким отдыхом
@@ -3672,7 +3714,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
       for (const sl of ok) {
         const t = btn('slot-tile', () => choose({ ...slotWay.cmd, slot: sl.lvl }));
         t.dataset.lvl = String(sl.lvl);
-        t.setAttribute('aria-label', `${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга, осталось ${sl.left} из ${sl.max}`);
+        t.setAttribute('aria-label', `${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга, ${leftOf(sl.left, sl.max)}`);
         if (!sl.left) t.disabled = true;
         const pips = el('span', 'pips');
         for (let i = 0; i < sl.max; i++) { const p = el('i', 'pip rs rs-slot'); if (i >= sl.left) p.classList.add('is-spent'); pips.append(p); }
@@ -4210,7 +4252,7 @@ function itemSpellSheet(ctx, a, note) {
       const facts = el('dl', 'tk-facts');
       const sv = rec.save ? (a.dc !== undefined ? `Сл ${a.dc} (вещи)` : 'Сл ваша') : '';
       const ch = ctx.sheet.charges?.[a.item];
-      for (const [k, v] of [['Из вещи', a.src?.n], ['Цена', spellCost(ctx, a)], ['Заряды', ch ? `осталось ${ch.left} из ${ch.max}` : ''], ['Спасбросок', sv], ['Атака', a.hit !== undefined ? `+${a.hit} (вещи)` : ''],
+      for (const [k, v] of [['Из вещи', a.src?.n], ['Цена', spellCost(ctx, a)], ['Заряды', ch ? leftOf(ch.left, ch.max) : ''], ['Спасбросок', sv], ['Атака', a.hit !== undefined ? `+${a.hit} (вещи)` : ''],
         ['Дальность', f.range], ['Длительность', f.dur]]) if (v) facts.append(el('dt', '', k), el('dd', '', v));
       box.append(facts);
       const t = spellTexts[rec.id];

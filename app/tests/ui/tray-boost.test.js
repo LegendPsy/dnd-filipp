@@ -4,7 +4,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, tapInMagic } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -218,6 +218,37 @@ test('лоток: волшебник 20 — Мантия архимага спр
   // «Нет» на вопрос без ответа — строка уходит, бросок не меняется
   await page.locator('.tb-ask').filter({ hasText: 'Мантия архимага' }).locator('.tb-ask-no').click();
   assert.equal(await page.locator('.tb-ask').filter({ hasText: 'Мантия архимага' }).count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+// Лучи и урон заклинаний в лотке (Алексей 2026-12-20: лоток «не всё собирает из ядра»): Палящий луч «все сразу» — это
+// атаки заклинанием, к ним до броска то же, что к атаке оружием (Поток хаоса — первому лучу), а не «ничего не влияет».
+test('лоток: Палящий луч все сразу — Поток хаоса до броска даёт первому лучу второй к20, лучи в шторке по журналу', async () => {
+  const ph = /** @type {any} */ (PHONES.find((p) => /SE/.test(p.name)));
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  await page.waitForTimeout(500);
+  if (await page.isVisible('.ft-fields .ft-card[data-atk="scorching-ray"]')) await page.tap('.ft-fields .ft-card[data-atk="scorching-ray"]');
+  else await tapInMagic(page, 'Палящий луч');
+  if (await page.isVisible('.drawer .mode-b[data-way="all"]')) await page.tap('.drawer .mode-b[data-way="all"]');
+  await page.tap('.drawer .slot-tile[data-lvl="2"]');
+  await page.locator('.tray-layer.is-open').waitFor();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
+  const live = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);
+  assert.equal(await live(), 3, 'три луча — три к20');
+  assert.doesNotMatch(await page.locator('.tray-zone').innerText(), /ничего не влияет/);
+  const item = page.locator('.tb-item[data-key="act:tides-of-chaos"]');
+  assert.match(await item.innerText(), /Поток хаоса[\s\S]*преимущество/);
+  await item.click();
+  await page.locator('.tb-apply').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 4, null, { timeout: 5000 });
+  assert.match(await page.locator('.tb-item.is-on').innerText(), /применено/);
+  // заклинание наложено заново с Потоком хаоса: в шторке снова три луча, ячейка потрачена одна
+  assert.equal(await page.locator('.drawer .ft-ray').count(), 3);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
