@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, openTab } from '../helpers/browser.js';
 import { HELP } from '../../engine/ui/tabs/help.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -28,9 +28,10 @@ test('справка «?» по открытой вкладке', async () => {
     await page.goto(server.appUrl + 'stand/sheet/?tab=char');
     await waitReady(page);
     const ids = await page.locator('.tabbar .tab:not([hidden])').evaluateAll((bs) => bs.map((b) => /** @type {HTMLElement} */ (b).dataset.tab));
-    assert.ok(ids.length >= 5, `вкладок видно: ${ids.join(', ')}`);
+    ids.push('talk', 'gear'); // обороты монеток «Персонажа» и «Предметов»
+    assert.ok(ids.length >= 6, `вкладок видно: ${ids.join(', ')}`);
     for (const id of ids) {
-      await page.click(`.tabbar .tab[data-tab="${id}"]`);
+      await openTab(page, String(id));
       await page.waitForTimeout(150);
       await page.click('.hero-top .ft-help');
       const want = id === 'fight' ? 'Как устроен бой' : HELP[/** @type {string} */ (id)]?.title;

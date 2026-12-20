@@ -78,7 +78,7 @@ for (const ph of PHONES) {
     assert.equal(await editing(page), false);
 
     // удержание: режим правки, вкладка не сменилась, плитки качаются
-    await finger(cdp, await at(page, 'gear'), { hold: 650 });
+    await finger(cdp, await at(page, 'party'), { hold: 650 });
     assert.equal(await editing(page), true, 'удержание включает правку');
     assert.equal(await current(page), 'bag', 'удержание не переключает вкладку');
     const wig = await page.evaluate(() => getComputedStyle(/** @type {Element} */ (document.querySelector('.tab'))).animationName);
@@ -89,12 +89,12 @@ for (const ph of PHONES) {
     assert.equal(await current(page), 'bag');
     assert.equal(await editing(page), true);
 
-    // тащим «Экипировку» на первое место: соседи раздвинулись, шторки не открылись
-    await finger(cdp, await at(page, 'gear'), { to: await at(page, 'char') });
+    // тащим «Партию» на первое место: соседи раздвинулись, шторки не открылись
+    await finger(cdp, await at(page, 'party'), { to: await at(page, 'char') });
     await wait(100);
     const after1 = await order(page);
-    assert.equal(after1[0], 'gear', `«Экипировка» первая: ${after1}`);
-    assert.deepEqual(after1.filter((x) => x !== 'gear'), start.filter((x) => x !== 'gear'), 'остальные сдвинулись по порядку');
+    assert.equal(after1[0], 'party', `«Партия» первая: ${after1}`);
+    assert.deepEqual(after1.filter((x) => x !== 'party'), start.filter((x) => x !== 'party'), 'остальные сдвинулись по порядку');
     assert.equal(await page.locator('.side.is-open, .is-open.side-layer').count(), 0, 'левая шторка не открылась');
     const inline = await page.evaluate(() => [...document.querySelectorAll('.tab')].map((b) => /** @type {HTMLElement} */ (b).style.translate).join(''));
     assert.equal(inline, '', 'после укладки сдвигов не осталось');
@@ -112,7 +112,7 @@ for (const ph of PHONES) {
     // после перезагрузки порядок на месте
     await page.reload();
     await waitReady(page);
-    assert.equal((await order(page))[0], 'gear', 'порядок помнит устройство');
+    assert.equal((await order(page))[0], 'party', 'порядок помнит устройство');
 
     // касание мимо вкладок закрепляет
     await finger(cdp, await at(page, 'party'), { hold: 650 });

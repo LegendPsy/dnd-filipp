@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, tapInMagic, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, tapInMagic, OUT_DIR, openTab } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -43,7 +43,7 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
     await closeDrawer(page);
     // взять в основную руку и настроиться
-    await page.click('.tab[data-tab="gear"]');
+    await openTab(page, 'gear');
     await page.waitForSelector('.gear');
     await page.click('[data-place="main"]');
     await page.waitForSelector('.drawer-layer.is-open');

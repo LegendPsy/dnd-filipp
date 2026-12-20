@@ -41,13 +41,18 @@ test('«Мимо» в лотке: лоток остаётся, Мастер ду
   await ctx.addInitScript((h) => { /** @type {any} */ (window).APP_STAND_HERO = h; }, duelist());
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
-  await waitReady(page);
-  await page.locator('.ft-fields .ft-card[data-atk]').first().click();
-  await page.locator('.drawer .go', { hasText: 'Бросить атаку' }).click();
-  await page.locator('.tray-layer.is-open').waitFor();
-  await throwDice(page);
-  await page.locator('.tray-foot-ask .tray-foot-b', { hasText: 'Мимо' }).click();
+  // кубик честный: выпали 20 или 1 — «Попал / Мимо» не спрашивается (крит решает сам); тогда атака заново с чистого листа
+  const miss = page.locator('.tray-foot-ask .tray-foot-b', { hasText: 'Мимо' });
+  for (let k = 0; k < 6; k++) {
+    await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+    await waitReady(page);
+    await page.locator('.ft-fields .ft-card[data-atk]').first().click();
+    await page.locator('.drawer .go', { hasText: 'Бросить атаку' }).click();
+    await page.locator('.tray-layer.is-open').waitFor();
+    await throwDice(page);
+    if (await miss.count()) break;
+  }
+  await miss.click();
   // лоток остался, внизу светлое «Закрыть», умение стоит в зоне
   const item = page.locator('.tray-zone .tb-more-i', { hasText: 'Мастер дуэлянт' });
   await item.waitFor({ timeout: 4000 });

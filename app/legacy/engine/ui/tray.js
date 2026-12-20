@@ -368,12 +368,18 @@ export function mountTray(app, opts = {}) {
         if (moreThrow) {
             for (const e of re) {
                 const old = was.get(e.id);
+                const n0 = fresh.length;
                 e.dice.forEach((d, i) => {
                     var _a;
                     const o = (_a = old === null || old === void 0 ? void 0 : old.dice) === null || _a === void 0 ? void 0 : _a[i];
-                    if (!o || o.v !== d.v || o.d !== d.d)
+                    if (!o || o.v !== d.v || o.d !== d.d || o.was !== d.was)
                         fresh.push({ sides: d.d, value: Math.abs(d.v) });
                 });
+                if (fresh.length === n0 && (e.re || 0) > ((old === null || old === void 0 ? void 0 : old.re) || 0)) {
+                    const d = e.dice.find((x) => x.was !== undefined) || e.dice[0];
+                    if (d)
+                        fresh.push({ sides: d.d, value: Math.abs(d.v) });
+                }
                 for (const p of (e.plus || []).slice(((_a = old === null || old === void 0 ? void 0 : old.plus) === null || _a === void 0 ? void 0 : _a.length) || 0))
                     if (p.d)
                         fresh.push({ sides: p.d, value: p.v });
