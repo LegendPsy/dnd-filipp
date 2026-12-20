@@ -12,6 +12,7 @@ import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
+import { poolUsers } from '../core/places.js';
 import { roman, spellFacts } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf } from './tabs/bag.js';
@@ -120,7 +121,7 @@ export function spellGist(ctx, rec) {
   const cond = [].concat(rec.cond || [])[0];
   if (cond) { const c = CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (cond.id || cond)]; if (c) return c.toLowerCase(); }
   if (rec.summon) {
-    // «кто придёт»; если это само имя заклинания («Волшебная рука»), подпись его не повторяет
+    // кто придёт; если это само имя заклинания («Волшебная рука» → «волшебная рука») — просто «призыв»
     const who = whoComes(ctx, rec.summon);
     return [who && who !== String(rec.n || '').toLowerCase() ? who : 'призыв', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
   }
@@ -191,8 +192,12 @@ export function autoMark() {
 
 
 /**
- * Запас на плитке умения — из общего списка трат ядра (spendsOf). Свой счётчик (тратит только это умение: «Ярость»,
- * очки удачи «Везунчика») — сколько осталось; плата числом из общего запаса (единицы чародейства) — цена.
+ * Запас на плитке умения — одно правило на все окна, из общего списка трат ядра (spendsOf):
+ *  — свой счётчик (a.res: «Ярость», «Знамение») — сколько осталось;
+ *  — запас, за который платит только это умение (Вдохновение барда), — тоже сколько осталось: он живёт в плитке;
+ *  — общий запас нескольких умений (ци, единицы чародейства, очки удачи) — на плитке ЦЕНА знаками запаса, а сколько
+ *    осталось, показывает заголовок запаса над плитками; цена «сколько решите» (Наложение рук) — сколько осталось.
+ * Кто чей запас тратит, считает ядро (core/places.js poolUsers).
  * @param {any} ctx @param {any} a
  * @returns {{id: string, r: any, price?: number, per?: string} | null}
  */
@@ -200,10 +205,14 @@ export function tileRes(ctx, a) {
   const def = ctx.rules.acts?.get?.(a.id)?.a;
   /** @type {any[]} */
   const raw = a.pay || def?.pay || [];
+  const users = poolUsers(ctx.sheet, ctx.rules);
   for (const s of spendsOf(ctx.sheet, ctx.rules, a)) {
     if (s.k === 'use') return { id: s.id, r: s.r };
     if (s.k !== 'res' || !s.r) continue;
-    // число в цене написано явно — это цена из общего запаса; не написано — свой счётчик умения
+    // платит только это умение — запас целиком на его плитке
+    const u = users.get(s.id) || [];
+    if (u.length <= 1 && (!u.length || u[0].id === a.id)) return { id: s.id, r: s.r };
+    // общий запас: число в цене написано явно — цена знаками; «сколько решите» — сколько осталось (трата видна всегда)
     const explicit = raw.some((p) => /** @type {string[]} */ ([]).concat(p?.res ?? []).includes(s.id) && typeof p.n === 'number');
     if (explicit && s.n !== null) return { id: s.id, r: s.r, price: s.n };
     // «столько, какой круг» (Удвоенное заклинание): одна единица «за круг»
@@ -212,6 +221,9 @@ export function tileRes(ctx, a) {
   }
   return null;
 }
+
+/** Слова цены (хода или запаса): подписью на плитке их не пишут — цену хода показывает цвет рамки, цену запаса — его знаки. */
+const COST_ONLY = new Set([...Object.values(COST_WORDS), 'за единицы чародейства', 'за ячейку']);
 
 /**
  * Запас бесплатного раза заклинания (из общего списка способов наложить castWays): тот, что ещё остался, иначе первый.
@@ -268,6 +280,8 @@ export function payMarks(pay) {
 
 /**
  * Короткая подпись умения — одна на все окна: что делает; если запас кончился — об этом.
+ * Подпись стоит, только когда говорит новое (выбор Алексея 2026-12-20, вариант Б): урон, лечение, эффект, «потрачено».
+ * Слова, которые лишь повторяют цену хода («действие», «без траты действия»), не пишутся — цену показывает рамка.
  * @param {any} ctx @param {any} a
  */
 export function actGist(ctx, a) {
@@ -292,9 +306,9 @@ export function actGist(ctx, a) {
   const w = effWords(def?.eff ?? a.eff)[0];
   if (w) return w;
   if (own && own.price === undefined) return '';
-  // «за единицы чародейства», «за ячейку» — это цена, её показывают знаки запаса на плитке (вариант Б)
+  // подпись, повторяющая цену («за единицы чародейства», «за ячейку», цена хода), не ставится: цену показывают рамка и знаки запаса (вариант Б)
   const h = actHint(ctx, a);
-  return /^за /.test(h) ? '' : h;
+  return COST_ONLY.has(h) || /^за /.test(h) ? '' : h;
 }
 
 /** Кнопка тратит штуку самой вещи (зелье, свиток, болт). @param {any} a */
@@ -408,7 +422,8 @@ export function tileEl(t, onTap, o = {}) {
     m.title = t.res.r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
     n.append(m);
   } else if (t.res) {
-    const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r) : costPips(resKind(t.res.id), t.res.price, t.res.per, t.res.id, t.res.r?.src);
+    // рядом с именем больше четырёх знаков не помещается (Ярость 5 у варвара 14 уровня) — числом
+    const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r, 4) : costPips(resKind(t.res.id), t.res.price, t.res.per, t.res.id, t.res.r?.src);
     if (cp) n.append(cp);
   }
   n.append(...payMarks(t.pay || []));
