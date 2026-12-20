@@ -11,6 +11,7 @@ import { el, btn } from './tabs/parts.js';
 import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollActs } from './side.js';
+import { costSign } from './tabs/fight.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
@@ -44,7 +45,7 @@ export function yesOf(on, cmd) {
     return [...new Set([...((cmd === null || cmd === void 0 ? void 0 : cmd.yes) || []), ...on.flatMap((x) => { var _a; return ((_a = x.patch) === null || _a === void 0 ? void 0 : _a.yes) || []; })])];
 }
 export function boostModel(rules, spec) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
     const sh0 = derive(spec.base.hero, rules);
     const q0 = rollQuery(spec.cmd, sh0);
     if (!q0)
@@ -63,7 +64,7 @@ export function boostModel(rules, spec) {
     const hero = jj.hero;
     const sh = derive(hero, rules);
     const info = rollInfo(sh, q);
-    const sig = (i) => `${i.adv}|${i.dice.map((d) => d.f).sort().join(',')}|${i.min}|${i.mod}`;
+    const sig = (i) => `${i.adv}|${i.dice.map((d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
     const s0 = sig(info);
     const onKeys = new Set(spec.on.map((x) => x.key));
     const patch = Object.assign({}, ...spec.on.map((x) => x.patch || {}));
@@ -104,7 +105,51 @@ export function boostModel(rules, spec) {
             pre: [cmd],
             dir: Math.sign(i1.adv - info.adv),
             osrc: a.src,
+            econ: def.cost,
         });
+    }
+    for (const a of rollActs(rules, sh, hero)) {
+        if (a.kind !== 'spell' || !a.now || a.on || a.lack || !a.cmd || onKeys.has('act:' + a.id))
+            continue;
+        const rec = (_k = (_j = rules.spells) === null || _j === void 0 ? void 0 : _j.get) === null || _k === void 0 ? void 0 : _k.call(_j, a.spell);
+        const ways = ((_o = (_l = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _l === void 0 ? void 0 : _l.pick) === null || _o === void 0 ? void 0 : _o.length) ? rec.eff.pick.map((p) => p.id) : [undefined];
+        for (const way of ways) {
+            const cmd = way ? { ...a.cmd, opts: { ...a.cmd.opts, way } } : a.cmd;
+            const r = play(jj, cmd, rules, {});
+            if (r.no)
+                continue;
+            const pre = [cmd];
+            let j2 = r.journal;
+            for (const { a: e } of spendable(rules, j2.hero.state)) {
+                if (e.id !== rec.id)
+                    continue;
+                const r2 = play(j2, { t: 'eff.spend', id: e.id }, rules, {});
+                if (!r2.no) {
+                    j2 = r2.journal;
+                    pre.push({ t: 'eff.spend', id: e.id });
+                }
+            }
+            const sh2 = derive(j2.hero, rules);
+            const i1 = rollInfo(sh2, q);
+            if (sig(i1) === s0)
+                continue;
+            const pick = way ? rec.eff.pick.find((p) => p.id === way) : undefined;
+            const cost = costOf({ cost: rec.time }, sh, sh2, hero, j2.hero, '');
+            if (rec.conc || ((_p = rec.eff) === null || _p === void 0 ? void 0 : _p.conc))
+                cost.push('концентрация');
+            items.push({
+                key: 'act:' + a.id,
+                n: (pick === null || pick === void 0 ? void 0 : pick.n) ? `${rec.n}: ${pick.n}` : rec.n,
+                what: whatOf(info, i1),
+                cost,
+                text: [rec.note || '', 'Заклинание накладывается на вас: как если бы вы сотворили его перед броском.'].filter(Boolean).join('\n'),
+                pre,
+                dir: Math.sign(i1.adv - info.adv),
+                osrc: { kind: 'spell', id: rec.id, n: rec.n },
+                econ: rec.time,
+            });
+            break;
+        }
     }
     for (const { a, rec } of spendable(rules, hero.state)) {
         if (onKeys.has('spend:' + a.id))
@@ -132,11 +177,11 @@ export function boostModel(rules, spec) {
     const onKeysAll = new Set(spec.on.map((x) => x.key));
     const groups = new Map();
     for (const h of info.hints) {
-        if (!((_j = h.ask) === null || _j === void 0 ? void 0 : _j.length) || h.k === 'check.fail')
+        if (!((_q = h.ask) === null || _q === void 0 ? void 0 : _q.length) || h.k === 'check.fail')
             continue;
         if (q.kind === 'death')
             continue;
-        const g = `yes:${((_k = h.src) === null || _k === void 0 ? void 0 : _k.kind) || ''}:${((_l = h.src) === null || _l === void 0 ? void 0 : _l.id) || ((_o = h.src) === null || _o === void 0 ? void 0 : _o.n) || ''}:${h.k}`;
+        const g = `yes:${((_r = h.src) === null || _r === void 0 ? void 0 : _r.kind) || ''}:${((_s = h.src) === null || _s === void 0 ? void 0 : _s.id) || ((_t = h.src) === null || _t === void 0 ? void 0 : _t.n) || ''}:${h.k}`;
         const list = groups.get(g) || [];
         list.push(h);
         groups.set(g, list);
@@ -152,7 +197,7 @@ export function boostModel(rules, spec) {
         const phrase = vs
             ? condsText([`vs:${[...new Set(words.flatMap((w) => w.slice(3).split('|')))].join('|')}`])[0]
             : [...new Set(hs.map((h) => condsText(h.ask).join(' и ')))].join(' или ');
-        const from = ((_p = hs[0].src) === null || _p === void 0 ? void 0 : _p.n) || ((_q = hs[0].src) === null || _q === void 0 ? void 0 : _q.id) || '';
+        const from = ((_u = hs[0].src) === null || _u === void 0 ? void 0 : _u.n) || ((_v = hs[0].src) === null || _v === void 0 ? void 0 : _v.id) || '';
         const what = whatOf(info, i1);
         asks.push({
             key,
@@ -190,22 +235,23 @@ export function boostModel(rules, spec) {
         after.push(it.n);
         afterInfo.push({ n: it.n, cost: (it.cost || []).join(', '), text: `${it.text}\nМожно добавить и после броска, пока мастер не объявил итог: кнопка будет под броском.` });
     }
-    if (inspAny && ((_r = sh.insp) !== null && _r !== void 0 ? _r : 0) > 0) {
+    if (inspAny && ((_w = sh.insp) !== null && _w !== void 0 ? _w : 0) > 0) {
         after.push('Вдохновение, переброс (вдохновение)');
         afterInfo.push({ n: 'Вдохновение, переброс', cost: 'вдохновение', text: ruleTips.insp.f });
     }
-    const seen = new Set();
+    const seen = new Set(items.map((x) => x.n));
     const info2 = afterInfo.filter((x) => !seen.has(x.n) && seen.add(x.n));
-    const adv = (_t = (_s = spec.adv) !== null && _s !== void 0 ? _s : spec.cmd.adv) !== null && _t !== void 0 ? _t : 0;
+    const afterL = after.filter((x) => !items.some((it) => x === it.n || x.startsWith(it.n + ' (')));
+    const adv = (_y = (_x = spec.adv) !== null && _x !== void 0 ? _x : spec.cmd.adv) !== null && _y !== void 0 ? _y : 0;
     const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || adv > 0 || !!patch.insp;
     const disAny = info.why.dis.length > 0 || adv < 0;
     const eff = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
     const src = eff > 0 ? info.why.adv : eff < 0 ? info.why.dis : [];
     const by = [...new Set([...src.map((x) => { var _a; return (_a = x.src) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean), ...(eff > 0 && patch.insp ? ['Вдохновение'] : [])])];
-    const armedOwn = (((_u = spec.base.hero.state) === null || _u === void 0 ? void 0 : _u.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
+    const armedOwn = (((_z = spec.base.hero.state) === null || _z === void 0 ? void 0 : _z.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
     const armedDir = (id) => (info.why.adv.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? 1 : info.why.dis.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? -1 : 0);
     const armedL = armedOwn.map((a) => { var _a, _b, _c, _d; return ({ id: a.id, n: ((_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || a.id, dir: armedDir(a.id) }); }).filter((a) => a.dir);
-    return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(after)], afterInfo: info2, rules, sheet: sh };
+    return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
 }
 function giftOrSpellText(rules, a) {
     var _a, _b, _c, _d, _e, _f;
@@ -379,6 +425,10 @@ function whatOf(a, b) {
     }
     if (b.min > a.min)
         out.push(`на к20 не меньше ${b.min}`);
+    if (b.luck && !a.luck)
+        out.push('ещё один к20, берётся наибольший');
+    if (b.fate && !a.fate)
+        out.push('к20 заменяется числом знамения');
     if (b.mod !== a.mod)
         out.push(`${b.mod > a.mod ? '+' : '−'}${Math.abs(b.mod - a.mod)}`);
     return out.join(', ') || 'меняет бросок';
@@ -544,6 +594,9 @@ export function drawBoost(zone, m, act) {
         const b = btn('tb-item' + (on ? ' is-on' : ''), () => desc(it, on));
         b.dataset.key = it.key;
         const top = el('span', 'tb-item-t');
+        const sign = on ? null : costSign(it.econ || '');
+        if (sign)
+            b.append(sign);
         top.append(el('b', 'tb-item-n', it.n));
         if (it.res && !on)
             top.append(resPipsEl(it.res.id, it.res.r));

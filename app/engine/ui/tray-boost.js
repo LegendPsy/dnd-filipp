@@ -20,6 +20,7 @@ import { el, btn } from './tabs/parts.js';
 import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollActs } from './side.js';
+import { costSign } from './tabs/fight.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
@@ -69,6 +70,7 @@ export function rollQuery(cmd, sheet) {
  * @property {string} [from]   у вопроса: чьё это (Мантия архимага)
  * @property {any} [src]      у вопроса: источник целиком (вид и id) — имя нажимается, описание в зоне лотка
  * @property {any} [osrc]     у умения: его хозяин (Owner) — в описании «откуда это» (вид, цепочка, уровень)
+ * @property {string} [econ]  цена хода (action/bonus/reaction): рамка карточки её цветом, как у плиток «Боя»
  * @property {boolean} [spend] кость, которую игрок тратит сам (Вдохновение барда): «Добавить» вместо «Применить»
  */
 
@@ -103,7 +105,8 @@ export function boostModel(rules, spec) {
   const hero = jj.hero;
   const sh = derive(hero, rules);
   const info = rollInfo(sh, q);
-  const sig = (/** @type {any} */ i) => `${i.adv}|${i.dice.map((/** @type {any} */ d) => d.f).sort().join(',')}|${i.min}|${i.mod}`;
+  // Везунчик до броска (ещё к20) и Знамение тоже меняют бросок: без них в подписи Везунчик в лотке не предлагался до броска
+  const sig = (/** @type {any} */ i) => `${i.adv}|${i.dice.map((/** @type {any} */ d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
   const s0 = sig(info);
   const onKeys = new Set(spec.on.map((x) => x.key));
   const patch = Object.assign({}, ...spec.on.map((x) => x.patch || {}));
@@ -144,7 +147,49 @@ export function boostModel(rules, spec) {
       pre: [cmd],
       dir: Math.sign(i1.adv - info.adv),
       osrc: a.src,
+      econ: def.cost,
     });
+  }
+
+  // заклинания на себя, которые помогают этому броску (Указание, Улучшение характеристики, Ускорение, Аура очищения…).
+  // Раньше лоток их не предлагал вовсе (Алексей 2026-12-20: в «Усилениях бросков» шесть, в лотке два и те «после»).
+  // Тот же список, что в левой шторке (rollActs), каждое накладывается на копии героя той же ячейкой, что и по нажатию в шторке;
+  // заклинание с вариантами (Улучшение характеристики) — вариант, который меняет именно этот бросок.
+  for (const a of rollActs(rules, sh, hero)) {
+    if (a.kind !== 'spell' || !a.now || a.on || a.lack || !a.cmd || onKeys.has('act:' + a.id)) continue;
+    const rec = rules.spells?.get?.(a.spell);
+    const ways = rec?.eff?.pick?.length ? rec.eff.pick.map((/** @type {any} */ p) => p.id) : [undefined];
+    for (const way of ways) {
+      const cmd = way ? { ...a.cmd, opts: { ...a.cmd.opts, way } } : a.cmd;
+      const r = play(jj, cmd, rules, {});
+      if (r.no) continue;
+      const pre = [cmd];
+      let j2 = r.journal;
+      // кость «потрачу сам» (Указание, Сопротивление): после наложения её надо ещё добавить к броску — это та же кнопка
+      for (const { a: e } of spendable(rules, j2.hero.state)) {
+        if (e.id !== rec.id) continue;
+        const r2 = play(j2, { t: 'eff.spend', id: e.id }, rules, {});
+        if (!r2.no) { j2 = r2.journal; pre.push({ t: 'eff.spend', id: e.id }); }
+      }
+      const sh2 = derive(j2.hero, rules);
+      const i1 = rollInfo(sh2, q);
+      if (sig(i1) === s0) continue;
+      const pick = way ? rec.eff.pick.find((/** @type {any} */ p) => p.id === way) : undefined;
+      const cost = costOf({ cost: rec.time }, sh, sh2, hero, j2.hero, '');
+      if (rec.conc || rec.eff?.conc) cost.push('концентрация');
+      items.push({
+        key: 'act:' + a.id,
+        n: pick?.n ? `${rec.n}: ${pick.n}` : rec.n,
+        what: whatOf(info, i1),
+        cost,
+        text: [rec.note || '', 'Заклинание накладывается на вас: как если бы вы сотворили его перед броском.'].filter(Boolean).join('\n'),
+        pre,
+        dir: Math.sign(i1.adv - info.adv),
+        osrc: { kind: 'spell', id: rec.id, n: rec.n },
+        econ: rec.time,
+      });
+      break;
+    }
   }
 
   // кости, которые герой тратит сам (Вдохновение барда, Указание, зелье преимущества; eff.spend): по книге игрок решает,
@@ -242,8 +287,11 @@ export function boostModel(rules, spec) {
     after.push('Вдохновение, переброс (вдохновение)');
     afterInfo.push({ n: 'Вдохновение, переброс', cost: 'вдохновение', text: ruleTips.insp.f });
   }
-  const seen = new Set();
+  // то, что уже предложено до броска кнопкой (Везунчик: очко удачи и до, и после), второй раз в «После броска» не пишется —
+  // как в левой шторке
+  const seen = new Set(items.map((x) => x.n));
   const info2 = afterInfo.filter((x) => !seen.has(x.n) && seen.add(x.n));
+  const afterL = after.filter((x) => !items.some((it) => x === it.n || x.startsWith(it.n + ' (')));
   // каким на самом деле пойдёт бросок: слово мастера вместе с умениями (как ядро, ctx.d20): есть и то и другое — обычный.
   // Переключатель «Мастер сказал» горит по нему (Алексей 2026-12-14: «включил Поток хаоса, а на преимущество не переключилось»).
   const adv = spec.adv ?? spec.cmd.adv ?? 0;
@@ -257,7 +305,7 @@ export function boostModel(rules, spec) {
   const armedOwn = (spec.base.hero.state?.act || []).filter((/** @type {any} */ a) => a.src !== 'other' && (a.left === 'roll' || rules.acts?.get?.(a.id)?.a?.eff?.once));
   const armedDir = (/** @type {string} */ id) => (info.why.adv.some((/** @type {any} */ x) => x.src?.id === id) ? 1 : info.why.dis.some((/** @type {any} */ x) => x.src?.id === id) ? -1 : 0);
   const armedL = armedOwn.map((/** @type {any} */ a) => ({ id: a.id, n: rules.acts?.get?.(a.id)?.a?.n || a.id, dir: armedDir(a.id) })).filter((/** @type {any} */ a) => a.dir);
-  return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(after)], afterInfo: info2, rules, sheet: sh };
+  return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
 }
 
 /** Описание кости «потрачу сам»: дар (что он делает с вами) или заклинание. @param {any} rules @param {any} a */
@@ -422,6 +470,8 @@ function whatOf(a, b) {
     out.push((neg ? '−' : '+') + String(d.f).replace(/^-/, '').replace(/^1d/, 'к').replace(/(\d+)d/, '$1к'));
   }
   if (b.min > a.min) out.push(`на к20 не меньше ${b.min}`);
+  if (b.luck && !a.luck) out.push('ещё один к20, берётся наибольший');
+  if (b.fate && !a.fate) out.push('к20 заменяется числом знамения');
   if (b.mod !== a.mod) out.push(`${b.mod > a.mod ? '+' : '−'}${Math.abs(b.mod - a.mod)}`);
   return out.join(', ') || 'меняет бросок';
 }
@@ -581,6 +631,10 @@ export function drawBoost(zone, m, act) {
     const b = btn('tb-item' + (on ? ' is-on' : ''), () => desc(it, on));
     b.dataset.key = it.key;
     const top = el('span', 'tb-item-t');
+    // знак цены хода внутри кнопки красит рамку её цветом (res.css), как у плиток «Боя» и правой шторки;
+    // у применённого рамка зелёная — знака нет
+    const sign = on ? null : costSign(it.econ || '');
+    if (sign) b.append(sign);
     top.append(el('b', 'tb-item-n', it.n));
     if (it.res && !on) top.append(resPipsEl(it.res.id, it.res.r));
     else if (it.left && !on) top.append(el('span', 'tb-item-left', it.left));
