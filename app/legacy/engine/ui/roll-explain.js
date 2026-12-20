@@ -40,7 +40,7 @@ function d20Lines(e) {
     else if (e.dice.length === 1)
         out.push(`к20: выпало ${nat}${re(kept)}`);
     else if (e.luck)
-        out.push(`к20: выпало ${vals.join(' и ')}. Везунчик дал ещё один к20, берётся больший: ${nat}. ${list(off.map(String))} не в счёт`);
+        out.push(`к20: выпало ${vals.join(' и ')}. Везунчик дал ещё один к20, ${nat < Math.max(...vals) ? 'вы сами выбрали' : 'берётся больший'}: ${nat}. ${list(off.map(String))} не в счёт`);
     else if (e.adv > 0)
         out.push(`к20: выпало ${vals.join(' и ')}. Преимущество${((_c = why.adv) === null || _c === void 0 ? void 0 : _c.length) ? ` (${list(why.adv)})` : ''}: бросают два к20 и берут больший, это ${nat}. ${list(off.map(String))} не в счёт`);
     else if (e.adv < 0)

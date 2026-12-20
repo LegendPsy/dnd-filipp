@@ -668,6 +668,7 @@ export const HOOK_RUN = {
             const log = c.h.log || [];
             const e = log.find((x) => x.id === opts.roll);
             e.dice.push({ d: 20, v: rollDie(20, c.src) });
+            delete e.take;
             e.adv = 1;
             e.luck = true;
             e.re = (e.re || 0) + 1;
@@ -724,6 +725,7 @@ export const HOOK_RUN = {
             const log = c.h.log || [];
             const e = log.find((x) => x.id === opts.roll);
             e.dice = [{ d: 20, v: 20, was: e.nat }];
+            delete e.take;
             e.adv = 0;
             e.re = (e.re || 0) + 1;
             const crit = e.crit20;

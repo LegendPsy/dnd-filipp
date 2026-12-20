@@ -90,3 +90,39 @@ for (const ph of [PHONES[1], PHONES[3]]) {
     });
   }
 }
+
+// Алексей 2026-12-20 (снимок изобретателя 20): «4-я ячейка рядом с Везунчиком не занимается». Плитка со своим запасом
+// и плитки без запаса идут одним потоком: место рядом с «Везунчиком» занимает следующая, четыре плитки — два ряда.
+test('блок класса: рядом с «Везунчиком» нет пустого места, четыре плитки в два ряда (art20, Pixel 7)', async () => {
+  const ph = PHONES[3];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  await ctx.route(/supabase\.co/, (r) => r.abort());
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + '?sample=art20');
+  await page.waitForURL(/\?h=[0-9a-f]{32}$/);
+  await waitReady(page);
+  await page.locator('.tab[data-tab="fight"]').click();
+  await page.waitForTimeout(400);
+  await page.locator(SEL.cls.open).tap();
+  await page.locator('.drawer-layer.is-open').waitFor();
+  // у тестового изобретателя выбрано несколько умений; добавляем, пока в окне не станет четыре
+  for (let i = await page.locator('.drawer-layer.is-open .ft-pick-slots .ft-pick-cell[data-key]').count(); i < 4; i++) {
+    await page.locator('.drawer-layer.is-open .ft-pick-pool .ft-pick-cell').first().click();
+    await page.locator('.drawer-layer.is-open .ft-pick-acts .go', { hasText: 'Сделать избранным' }).click();
+    await page.locator('.drawer-layer.is-open .ft-pick-ask').waitFor();
+    const place = page.locator('.drawer-layer.is-open .ft-pick-slots .ft-pick-cell.is-free').first();
+    assert.equal(await place.count(), 1, `плитка ${i + 1}: в окне есть свободное место`);
+    await place.evaluate((c) => /** @type {HTMLElement} */ (c).click());
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('.drawer-layer.is-open .warn').count(), 0, `плитка ${i + 1} встала без записки`);
+  }
+  await page.locator('.drawer-layer.is-open button:has-text("Закрыть")').first().tap();
+  await page.waitForTimeout(350);
+  const rows = await page.$$eval(SEL.cls.cards, (cs) => cs.map((c) => Math.round(c.getBoundingClientRect().top)));
+  assert.equal(rows.length, 4, 'на «Бое» четыре плитки');
+  assert.equal(new Set(rows).size, 2, 'два ряда, без пустого места рядом с первой плиткой');
+  assert.equal(await page.locator('.ft-cls .ft-cls-g').count(), 0, 'подписей «Свой запас / Без запаса» нет');
+  assert.deepEqual(errors.filter((e) => !/Failed to load resource/.test(e)), []);
+  await ctx.close();
+});
