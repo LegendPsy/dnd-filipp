@@ -379,6 +379,8 @@ export function mountSide(app, ctx) {
       if (res.cancelled && insp.insp) ctx.ui.insp = true;
       clearOut();
       for (const x of body.querySelectorAll('.is-rolled')) x.classList.remove('is-rolled');
+      // «Назад» в лотке: броска не было, шторка как до нажатия — без записки, можно сразу выбрать режим и бросить снова
+      if (res.back) return;
       if (res.no) { result.append(el('span', 'roll-no', res.no.n)); float.classList.add('is-on'); return; }
       const ev = res.events.find((/** @type {any} */ e) => e.t === 'roll');
       if (!ev) return;
