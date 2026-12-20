@@ -34,8 +34,8 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
-export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl } from '../tile.js';
+export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist } from '../tile.js';
 const dd = (d) => dice(d);
 export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
 export const BASIC_TEXT = {
@@ -655,41 +655,6 @@ function clsChip(ctx, a, inTile = false) {
 }
 function secondWhy(ctx) {
     return secondWhyCore(({ st: ctx.hero.state || {}, sheet: () => ctx.sheet }));
-}
-function turnState(ctx) {
-    var _a;
-    const t = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn;
-    if (!t)
-        return null;
-    const u = t.used || {};
-    return {
-        round: t.round || 0, me: !!t.me, init: t.init,
-        action: t.me && (u.action || 0) < 1 + (u.extra || 0),
-        bonus: t.me && !u.bonus,
-        reaction: !u.reaction,
-        extra: u.extra || 0,
-    };
-}
-export function costOpen(ctx, cost) {
-    const ts = turnState(ctx);
-    if (!ts)
-        return true;
-    if (cost === 'action')
-        return ts.action;
-    if (cost === 'bonus')
-        return ts.bonus;
-    if (cost === 'reaction')
-        return ts.reaction;
-    return true;
-}
-export function costSign(cost) {
-    const k = { action: 'action', bonus: 'bonus', reaction: 'reaction' }[cost];
-    if (!k)
-        return null;
-    const s = el('i', 'cost cost-' + k);
-    s.setAttribute('aria-label', COST_WORDS[cost]);
-    s.title = COST_WORDS[cost];
-    return s;
 }
 export const isAuto = (ctx, a) => { var _a, _b, _c; return (((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || a).cost === 'auto'; };
 export function autoMark() {
@@ -2273,37 +2238,6 @@ function pickWord(ctx, id, v) {
     }
     return DAMAGE[(v)] || String(v);
 }
-const POINTS_FOR_SLOT = ({ 1: 2, 2: 3, 3: 5, 4: 6, 5: 7 });
-export function spellLack(ctx, rec, sp) {
-    var _a, _b, _c, _d, _e, _f;
-    if (!(rec === null || rec === void 0 ? void 0 : rec.lvl))
-        return null;
-    const s = ctx.sheet;
-    const all = (s.spells || []).filter((x) => x.id === rec.id);
-    const mine = all.length ? all : sp ? [sp] : [];
-    if (!mine.length)
-        return null;
-    const inFight = !!((_b = (_a = ctx.hero) === null || _a === void 0 ? void 0 : _a.state) === null || _b === void 0 ? void 0 : _b.turn);
-    if (castWays(s, ctx.rules, rec.id).some((w) => w.ok && !(w.via === 'ritual' && inFight)))
-        return null;
-    if (mine.some((x) => { var _a, _b; return x.how === 'innate' && (!x.res || ((_b = (_a = s.res) === null || _a === void 0 ? void 0 : _a[x.res]) === null || _b === void 0 ? void 0 : _b.left) > 0); }))
-        return null;
-    const bySlot = mine.some((x) => x.how !== 'innate' || x.slots);
-    if (bySlot && ((s.slots || []).some((y) => y.lvl >= rec.lvl && y.left > 0) || (((_c = s.pact) === null || _c === void 0 ? void 0 : _c.left) > 0 && s.pact.lvl >= rec.lvl)))
-        return null;
-    if (!bySlot)
-        return { n: 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».', go: 'rest.long' };
-    const top = Math.max(0, ...(s.slots || []).filter((y) => y.max > 0).map((y) => y.lvl), ((_d = s.pact) === null || _d === void 0 ? void 0 : _d.lvl) || 0);
-    const pts = (_e = s.res) === null || _e === void 0 ? void 0 : _e['sorcery-points'];
-    const need = POINTS_FOR_SLOT[rec.lvl];
-    const make = need && pts && pts.left >= need && (s.acts || []).some((a) => a.id === 'points-to-slot');
-    const back = ((_f = s.pact) === null || _f === void 0 ? void 0 : _f.max) && !(s.slots || []).some((y) => y.max > 0) ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
-    return {
-        n: `Ячеек ${roman(rec.lvl)} круга${rec.lvl < top ? ' и выше' : ''} не осталось. `
-            + (make ? `Сделайте ячейку из ${need} единиц чародейства бонусным действием или дождитесь отдыха: ячейки вернутся ${back}.` : `Ячейки вернутся ${back} на «Персонаже».`),
-        go: make ? 'slot.make' : 'rest.long',
-    };
-}
 export function noLine(ctx, out, no, again) {
     var _a;
     out.replaceChildren(el('span', '', no.n));
@@ -2402,58 +2336,6 @@ function atkDmg(a) {
         p.push(`+ ${dd(x.d)} ${dmgWord(x.t)}`.trim());
     return p.join(' ');
 }
-function gistDice(f, slot, lvl) {
-    var _a;
-    const out = [];
-    for (const m of String(f).matchAll(/(\(([^()]*)\)|\d+)d(\d+)/g)) {
-        let n = 0;
-        try {
-            n = evaluate((_a = m[2]) !== null && _a !== void 0 ? _a : m[1], { slot, lvl, clvl: lvl, tier: tierOf(lvl) });
-        }
-        catch (_b) {
-            continue;
-        }
-        if (n > 0)
-            out.push(`${n}к${m[3]}`);
-    }
-    return out.join(' + ');
-}
-export function spellGist(ctx, rec) {
-    var _a;
-    const slot = rec.lvl || 0, lvl = ctx.sheet.lvl || 1;
-    if (rec.dmg) {
-        const list = Array.isArray(rec.dmg) ? rec.dmg : [{ d: rec.dmg, t: rec.t }];
-        const p = list.map((x) => { const d = gistDice(x.d, slot, lvl); return d ? `${d}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ' урона'}` : ''; }).filter(Boolean);
-        if (p.length)
-            return p.join(' + ');
-    }
-    if (rec.heal) {
-        const d = gistDice(rec.heal, slot, lvl);
-        return d ? `лечение ${d}` : 'лечение';
-    }
-    const cond = [].concat(rec.cond || [])[0];
-    if (cond) {
-        const c = CONDITIONS[(cond.id || cond)];
-        if (c)
-            return c.toLowerCase();
-    }
-    if (rec.summon)
-        return 'призыв';
-    const tags = rec.tags || [];
-    if (tags.includes('teleport'))
-        return 'перемещение';
-    const mods = ((_a = rec.eff) === null || _a === void 0 ? void 0 : _a.mods) || [];
-    const ac = mods.find((m) => m.k === 'ac');
-    if (ac)
-        return `защита: КД +${ac.v}`;
-    if (mods.some((m) => /^(atk|save)/.test(m.k)))
-        return 'усиление бросков';
-    if (SPELL_GIST[rec.id])
-        return SPELL_GIST[rec.id];
-    if (rec.note)
-        return String(rec.note).split(/[;.]/)[0];
-    return '';
-}
 function atkCost(ctx, a) {
     var _a, _b, _c, _d, _e, _f, _g;
     const g = (_c = (_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.used) === null || _c === void 0 ? void 0 : _c.grant;
@@ -2517,25 +2399,13 @@ function attacksBlock(ctx) {
 function atkCard(ctx, a) {
     var _a;
     const cost = atkCost(ctx, a);
-    const b = btn('ft-card', () => atkSheet(ctx, a));
-    b.dataset.atk = a.uid || a.with;
-    const n = el('span', 'ft-card-n');
-    const sign = costSign(cost);
-    if (sign)
-        n.append(sign);
-    if (a.kind === 'spell' && a.lvl)
-        n.append(el('i', 'tk-lvl', roman(a.lvl)));
-    n.append(el('span', 'ft-card-nm', a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with));
     const lie = a.away ? awayLike(ctx, a).length : 0;
-    const h = el('span', 'ft-card-h', a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a));
-    markHead(h);
-    b.append(n, h);
-    if (a.away)
-        b.classList.add('is-off');
-    if (!costOpen(ctx, cost) || twfWait(ctx, a))
-        b.classList.add('is-spent');
-    if (a.kind === 'spell' && spellLack(ctx, ctx.rules.spells.get(a.with)))
-        b.classList.add('is-spent');
+    const b = tileEl({
+        kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: null,
+        n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with,
+        gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a),
+        spent: !costOpen(ctx, cost) || twfWait(ctx, a) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
+    }, () => atkSheet(ctx, a), a.away ? { cls: 'is-off' } : {});
     return b;
 }
 function twfWait(ctx, a) {
@@ -3757,77 +3627,12 @@ function moreBlock(ctx) {
     const list = moreList(ctx);
     return { block, grid, items: list.map((x) => () => moreCard(ctx, x)), more: () => moreAllSheet(ctx, list) };
 }
-const actN = (a) => { var _a; return (itemVerb(a) ? a.src.n : a.n || ((_a = a.src) === null || _a === void 0 ? void 0 : _a.n) || a.id); };
-function itemVerb(a) {
-    var _a;
-    return (a === null || a === void 0 ? void 0 : a.item) && !a.spell && ((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'item' && a.src.n && /^(Выпить|Прочесть|Использовать|Применить|Съесть|Нанести)$/.test(a.n || '') ? a.n : '';
-}
 const ammoAct = (ctx, a) => { var _a, _b, _c, _d; return !!a.item && ((_d = (_b = (_a = ctx.rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = a.src) === null || _c === void 0 ? void 0 : _c.id)) === null || _d === void 0 ? void 0 : _d.cat) === 'ammo'; };
-function actHint(ctx, a) {
-    var _a, _b, _c;
-    if (a.item && a.spell) {
-        const ch = (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[a.item];
-        return [(_b = a.src) === null || _b === void 0 ? void 0 : _b.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? `осталось ${ch.left}` : ''].filter(Boolean).join(' · ');
-    }
-    const r = a.res ? (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res] : null;
-    if (r)
-        return r.left ? '' : 'потрачено, вернётся после отдыха';
-    const pay = (a.pay || [])[0];
-    if ((pay === null || pay === void 0 ? void 0 : pay.res) === 'sorcery-points')
-        return 'за единицы чародейства';
-    if ((pay === null || pay === void 0 ? void 0 : pay.slot) !== undefined)
-        return 'за ячейку';
-    return COST_WORDS[a.cost] || '';
-}
 function moreCard(ctx, x) {
-    var _a, _b, _c;
-    const b = btn('ft-card', () => (x.kind === 'spell' ? spellSheet(ctx, x) : actSheet(ctx, x.act)));
-    const n = el('span', 'ft-card-n');
-    const sign = costSign(x.cost);
-    if (sign)
-        n.append(sign);
-    if (x.kind === 'spell') {
-        b.dataset.spell = x.rec.id;
-        if (x.rec.lvl)
-            n.append(el('i', 'tk-lvl', roman(x.rec.lvl)));
-        n.append(el('span', 'ft-card-nm', x.rec.n));
-        const f = spellFacts(x.rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === x.rec.id)) === null || _b === void 0 ? void 0 : _b.far);
-        const h = el('span', 'ft-card-h', spellGist(ctx, x.rec) || (x.rec.dur === 'inst' ? f.range : f.dur));
-        markHead(h);
-        b.append(n, h);
-    }
-    else {
-        b.dataset.act = x.act.id;
-        n.append(el('span', 'ft-card-nm', actN(x.act)));
-        const sp = x.act.spell ? ctx.rules.spells.get(x.act.spell) : null;
-        const r = x.act.res ? (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[x.act.res] : null;
-        if (r)
-            n.append(resPipsEl(x.act.res, r));
-        const verb = itemVerb(x.act);
-        const heal = x.act.heal ? `лечение ${dd(x.act.heal)}` : '';
-        b.append(n, el('span', 'ft-card-h', verb ? [verb.toLowerCase(), heal].filter(Boolean).join(' · ')
-            : (sp && spellGist(ctx, sp)) || (r ? (r.left ? COST_WORDS[x.act.cost] || '' : 'потрачено, вернётся после отдыха') : actHint(ctx, x.act))));
-        if ((r && !r.left) || (x.act.item && x.act.spell && !spellReady(ctx, x.act)))
-            b.classList.add('is-spent');
-    }
-    if (!costOpen(ctx, x.cost))
-        b.classList.add('is-spent');
-    if (x.kind === 'spell' && spellLack(ctx, x.rec, x.sp))
-        b.classList.add('is-spent');
-    return b;
+    return tile(ctx, x, () => (x.kind === 'spell' ? spellSheet(ctx, x) : actSheet(ctx, x.act)));
 }
 function oppCard(ctx) {
-    const b = btn('ft-card', () => basicSheet(ctx, undefined, 'opportunity'));
-    b.dataset.basic = 'opportunity';
-    const n = el('span', 'ft-card-n');
-    const sign = costSign('reaction');
-    if (sign)
-        n.append(sign);
-    n.append(el('span', 'ft-card-nm', 'Провоцированная атака'));
-    b.append(n, el('span', 'ft-card-h', 'враг уходит от вас'));
-    if (!costOpen(ctx, 'reaction'))
-        b.classList.add('is-spent');
-    return b;
+    return tileEl({ kind: 'basic', id: 'opportunity', n: 'Провоцированная атака', lvl: 0, cost: 'reaction', gist: 'враг уходит от вас', res: null, spent: !costOpen(ctx, 'reaction') }, () => basicSheet(ctx, undefined, 'opportunity'));
 }
 const TRIG_SHORT = { hit: 'по вам попали', 'hit-melee': 'по вам попали', damage: 'вас ранили', 'damage-elemental': 'урон стихией', 'see-cast': 'враг колдует', 'magic-missile': 'в вас Волшебная стрела', attacked: 'вас атакуют', zero: 'хиты на нуле', 'fail-save': 'провал спасброска', save: 'враг заставил делать спасбросок', 'ally-hit': 'по союзнику попали', leave: 'враг уходит' };
 function moreAllSheet(ctx, list) {
