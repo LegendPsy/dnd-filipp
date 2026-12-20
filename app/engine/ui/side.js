@@ -15,8 +15,8 @@ import { formNow } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
-import { resPipsEl } from './res.js';
-import { askNeed, concAsk, rollAt, costSign } from './tabs/fight.js';
+import { askNeed, concAsk, rollAt } from './tabs/fight.js';
+import { tileOf, tileEl } from './tile.js';
 
 /** Мягкие переносы в длинных словах: в узкой кнопке «Проница-тельность» встаёт в две строки, а не вылезает. */
 const SOFT = {
@@ -185,17 +185,8 @@ function boostText(ctx, a) {
   return [main, price ? `Цена: ${price}.` : ''].filter(Boolean).join(' ');
 }
 
-/**
- * Что даёт усиление — коротко, для второй строки плитки: первое изменение броска словами («преимущество на спасброски»),
- * у Знамения и «после броска» — своё. Полный текст — в окне по нажатию (boostText).
- * @param {any} ctx @param {RollAct} a
- */
-function boostGist(ctx, a) {
-  if (a.kind === 'portent' || !a.now) return '';
-  const rec = a.spell ? ctx.rules.spells.get(a.spell) : ctx.rules.acts?.get?.(a.id)?.a;
-  const w = [...new Set(effMods(rec?.eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))];
-  return w[0] || '';
-}
+/** Изменения броска словами, без повторов: общие слова для плитки (tile.js) и описания. @param {any} eff */
+export const effWords = (eff) => [...new Set(effMods(eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))];
 
 /**
  * Подключить шторку к листу (слой; жест — swipe.js). Возвращает {open, close, get isOpen}.
@@ -609,25 +600,24 @@ export function mountSide(app, ctx) {
       });
       const armedIds = new Map(armedRolls(ctx).map((x) => [x.id, x]));
       /**
-       * Плитка усиления в общем виде плиток «Боя» и правой шторки (Алексей 2026-12-20: «во всех окнах так»):
-       * имя, запас знаками у имени, ниже короткая строка «что даёт», рамка цветом цены хода (знак costSign внутри кнопки
-       * красит рамку через res.css). Раньше здесь были свои овальные кнопки: только у «после броска» была вторая строка и запас.
-       * @param {typeof acts[number]} a @param {string} cls доп. класс состояния @param {() => void} tap @param {string} hint
+       * Плитка усиления — общая плитка приложения (tile.js): содержание (имя, круг, запас, подпись, рамка цены хода)
+       * то же, что на «Бое» и в правой шторке. Своё у шторки только состояние («включено · отменить») и добавка после подписи.
+       * @param {typeof acts[number]} a @param {string} cls класс состояния @param {() => void} tap
+       * @param {{state?: string, note?: string}} [w]
        */
-      const card = (a, cls, tap, hint) => {
-        const b = btn('ft-card side-act' + (cls ? ' ' + cls : ''), tap);
+      const card = (a, cls, tap, w = {}) => {
+        const rec = a.kind === 'spell' && a.spell ? ctx.rules.spells.get(a.spell) : null;
+        const act = rec ? null : (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === a.id);
+        const o = { cls: 'side-act' + (cls ? ' ' + cls : ''), lit: true, ...w };
+        /** @type {import('./tile.js').Tile} */
+        const t = rec ? tileOf(ctx, { kind: 'spell', rec, cost: a.cost || '' })
+          : act ? tileOf(ctx, { kind: 'act', act, cost: a.cost || '' })
+            // уже действует, а кнопки у героя нет (зелье выпито, наложил союзник): имя и состояние
+            : { kind: 'act', id: a.id, n: a.n, lvl: 0, cost: a.cost || '', gist: '', res: null, spent: false };
+        // бесплатный раз заклинания — запасом у имени
+        if (rec && a.free && ctx.sheet.res?.[a.free]) t.res = { id: a.free, r: ctx.sheet.res[a.free] };
+        const b = tileEl(t, tap, o);
         b.dataset.act = a.id;
-        const n = el('span', 'ft-card-n');
-        const sign = costSign(a.cost || '');
-        if (sign) n.append(sign);
-        if (a.kind === 'spell' && a.lvl) n.append(el('i', 'tk-lvl', roman(a.lvl)));
-        n.append(el('span', 'ft-card-nm', a.n));
-        // запас: свой у умения или бесплатный раз заклинания — знаками, как на «Бое»
-        const rid = a.res || a.free;
-        const rr = rid ? ctx.sheet.res?.[rid] : null;
-        if (rr && rid) n.append(resPipsEl(rid, rr));
-        b.append(n);
-        if (hint) b.append(el('span', 'ft-card-h', hint));
         return b;
       };
       /** @param {string} title @param {typeof acts} list */
@@ -636,31 +626,29 @@ export function mountSide(app, ctx) {
         const g = el('div', 'side-pills side-cards');
         for (const a of list) {
           const rr = a.res ? ctx.sheet.res?.[a.res] : null;
-          const left = !rr && a.left !== undefined ? `осталось ${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
-          const spent = rr && !rr.left ? 'потрачено, вернётся после отдыха' : '';
-          const gist = boostGist(ctx, a);
+          const spent = !!rr && !rr.left;
           const armedAct = a.now && a.kind !== 'spell' ? (ctx.hero.state?.act || []).find((/** @type {any} */ x) => x.id === a.id && x.left === 'roll') : null;
           if (armedAct || (a.now && armedIds.has(a.id))) {
             // включено на следующий бросок: нажатие отменяет, использование (очко, число знамения) возвращается
             const v = armedAct?.opts?.v;
             const b = card(a, 'is-armed', () => readBoost(a, { go: 'Отключить', run: () => fire({ t: 'act.end', id: a.id }) }),
-              v !== undefined ? `к20 = ${v} · отменить` : 'включено · отменить');
+              { state: v !== undefined ? `к20 = ${v} · отменить` : 'включено · отменить' });
             b.setAttribute('aria-pressed', 'true');
             g.append(b);
           } else if (a.kind === 'portent') {
             // Знамение: числа видны на плитке; нажатие — окно, там каждое число своей кнопкой
-            g.append(card(a, 'is-nums', () => readBoost(a, { nums: a.nums || [] }), a.nums?.length ? `числа: ${a.nums.join(' · ')}` : 'числа будут после долгого отдыха'));
+            g.append(card(a, 'is-nums', () => readBoost(a, { nums: a.nums || [] }), { state: a.nums?.length ? `числа: ${a.nums.join(' · ')}` : 'числа будут после долгого отдыха' }));
           } else if (a.now && (a.on || (a.kind === 'act' && (ctx.hero.state?.act || []).some((/** @type {any} */ x) => x.id === a.id)))) {
             // уже действует (выпито зелье, наложено заклинание): видно, что работает; нажатие — описание
-            g.append(card(a, 'is-on', () => readBoost(a), ['действует', gist].filter(Boolean).join(' · ')));
+            g.append(card(a, 'is-on', () => readBoost(a), { state: 'действует' }));
           } else if (a.now) {
-            const hint = a.kind === 'spell' ? [gist, a.lack || spellCost(a)].filter(Boolean).join(' · ') : spent || [gist, left].filter(Boolean).join(' · ');
-            const b = card(a, '', () => readBoost(a, { go: 'Включить', run: () => (a.kind === 'spell' ? cast(a.cmd) : fire(a.cmd)), why: a.lack || (a.left === 0 ? 'Запас кончился.' : '') }), hint);
+            const note = a.kind === 'spell' ? a.lack || spellCost(a) : '';
+            const b = card(a, '', () => readBoost(a, { go: 'Включить', run: () => (a.kind === 'spell' ? cast(a.cmd) : fire(a.cmd)), why: a.lack || (a.left === 0 ? 'Запас кончился.' : '') }), { note });
             if (a.left === 0 || a.lack) b.classList.add('is-empty', 'is-spent');
             g.append(b);
           } else {
             // применяется только к уже выпавшему: нажатие говорит, что сделать (бросить), оно само появится под броском
-            const b = card(a, 'is-info', () => readBoost(a), spent || [a.when, left].filter(Boolean).join(' · '));
+            const b = card(a, 'is-info', () => readBoost(a), spent ? {} : { state: a.when });
             if (spent) b.classList.add('is-spent');
             g.append(b);
           }

@@ -11,8 +11,8 @@ import { formNow } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
-import { resPipsEl } from './res.js';
-import { askNeed, concAsk, rollAt, costSign } from './tabs/fight.js';
+import { askNeed, concAsk, rollAt } from './tabs/fight.js';
+import { tileOf, tileEl } from './tile.js';
 const SOFT = {
     Проницательность: 'Проница\u00ADтельность', Внимательность: 'Внима\u00ADтельность', Телосложение: 'Тело\u00ADсложение',
     Запугивание: 'Запуги\u00ADвание', Выступление: 'Высту\u00ADпление', Акробатика: 'Акроба\u00ADтика', Спасбросок: 'Спас\u00ADбросок',
@@ -148,14 +148,7 @@ function boostText(ctx, a) {
     const main = (note || words).replace(/^./, (c) => c.toUpperCase()).replace(/([^.])$/, '$1.');
     return [main, price ? `Цена: ${price}.` : ''].filter(Boolean).join(' ');
 }
-function boostGist(ctx, a) {
-    var _a, _b, _c;
-    if (a.kind === 'portent' || !a.now)
-        return '';
-    const rec = a.spell ? ctx.rules.spells.get(a.spell) : (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
-    const w = [...new Set(effMods(rec === null || rec === void 0 ? void 0 : rec.eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))];
-    return w[0] || '';
-}
+export const effWords = (eff) => [...new Set(effMods(eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))];
 export function mountSide(app, ctx) {
     const layer = el('div', 'side-layer');
     layer.hidden = true;
@@ -556,24 +549,18 @@ export function mountSide(app, ctx) {
                 },
             });
             const armedIds = new Map(armedRolls(ctx).map((x) => [x.id, x]));
-            const card = (a, cls, tap, hint) => {
+            const card = (a, cls, tap, w = {}) => {
                 var _a;
-                const b = btn('ft-card side-act' + (cls ? ' ' + cls : ''), tap);
+                const rec = a.kind === 'spell' && a.spell ? ctx.rules.spells.get(a.spell) : null;
+                const act = rec ? null : (ctx.sheet.acts || []).find((x) => x.id === a.id);
+                const o = { cls: 'side-act' + (cls ? ' ' + cls : ''), lit: true, ...w };
+                const t = rec ? tileOf(ctx, { kind: 'spell', rec, cost: a.cost || '' })
+                    : act ? tileOf(ctx, { kind: 'act', act, cost: a.cost || '' })
+                        : { kind: 'act', id: a.id, n: a.n, lvl: 0, cost: a.cost || '', gist: '', res: null, spent: false };
+                if (rec && a.free && ((_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.free]))
+                    t.res = { id: a.free, r: ctx.sheet.res[a.free] };
+                const b = tileEl(t, tap, o);
                 b.dataset.act = a.id;
-                const n = el('span', 'ft-card-n');
-                const sign = costSign(a.cost || '');
-                if (sign)
-                    n.append(sign);
-                if (a.kind === 'spell' && a.lvl)
-                    n.append(el('i', 'tk-lvl', roman(a.lvl)));
-                n.append(el('span', 'ft-card-nm', a.n));
-                const rid = a.res || a.free;
-                const rr = rid ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[rid] : null;
-                if (rr && rid)
-                    n.append(resPipsEl(rid, rr));
-                b.append(n);
-                if (hint)
-                    b.append(el('span', 'ft-card-h', hint));
                 return b;
             };
             const group = (title, list) => {
@@ -583,31 +570,29 @@ export function mountSide(app, ctx) {
                 const g = el('div', 'side-pills side-cards');
                 for (const a of list) {
                     const rr = a.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
-                    const left = !rr && a.left !== undefined ? `осталось ${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
-                    const spent = rr && !rr.left ? 'потрачено, вернётся после отдыха' : '';
-                    const gist = boostGist(ctx, a);
+                    const spent = !!rr && !rr.left;
                     const armedAct = a.now && a.kind !== 'spell' ? (((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).find((x) => x.id === a.id && x.left === 'roll') : null;
                     if (armedAct || (a.now && armedIds.has(a.id))) {
                         const v = (_c = armedAct === null || armedAct === void 0 ? void 0 : armedAct.opts) === null || _c === void 0 ? void 0 : _c.v;
-                        const b = card(a, 'is-armed', () => readBoost(a, { go: 'Отключить', run: () => fire({ t: 'act.end', id: a.id }) }), v !== undefined ? `к20 = ${v} · отменить` : 'включено · отменить');
+                        const b = card(a, 'is-armed', () => readBoost(a, { go: 'Отключить', run: () => fire({ t: 'act.end', id: a.id }) }), { state: v !== undefined ? `к20 = ${v} · отменить` : 'включено · отменить' });
                         b.setAttribute('aria-pressed', 'true');
                         g.append(b);
                     }
                     else if (a.kind === 'portent') {
-                        g.append(card(a, 'is-nums', () => readBoost(a, { nums: a.nums || [] }), ((_d = a.nums) === null || _d === void 0 ? void 0 : _d.length) ? `числа: ${a.nums.join(' · ')}` : 'числа будут после долгого отдыха'));
+                        g.append(card(a, 'is-nums', () => readBoost(a, { nums: a.nums || [] }), { state: ((_d = a.nums) === null || _d === void 0 ? void 0 : _d.length) ? `числа: ${a.nums.join(' · ')}` : 'числа будут после долгого отдыха' }));
                     }
                     else if (a.now && (a.on || (a.kind === 'act' && (((_e = ctx.hero.state) === null || _e === void 0 ? void 0 : _e.act) || []).some((x) => x.id === a.id)))) {
-                        g.append(card(a, 'is-on', () => readBoost(a), ['действует', gist].filter(Boolean).join(' · ')));
+                        g.append(card(a, 'is-on', () => readBoost(a), { state: 'действует' }));
                     }
                     else if (a.now) {
-                        const hint = a.kind === 'spell' ? [gist, a.lack || spellCost(a)].filter(Boolean).join(' · ') : spent || [gist, left].filter(Boolean).join(' · ');
-                        const b = card(a, '', () => readBoost(a, { go: 'Включить', run: () => (a.kind === 'spell' ? cast(a.cmd) : fire(a.cmd)), why: a.lack || (a.left === 0 ? 'Запас кончился.' : '') }), hint);
+                        const note = a.kind === 'spell' ? a.lack || spellCost(a) : '';
+                        const b = card(a, '', () => readBoost(a, { go: 'Включить', run: () => (a.kind === 'spell' ? cast(a.cmd) : fire(a.cmd)), why: a.lack || (a.left === 0 ? 'Запас кончился.' : '') }), { note });
                         if (a.left === 0 || a.lack)
                             b.classList.add('is-empty', 'is-spent');
                         g.append(b);
                     }
                     else {
-                        const b = card(a, 'is-info', () => readBoost(a), spent || [a.when, left].filter(Boolean).join(' · '));
+                        const b = card(a, 'is-info', () => readBoost(a), spent ? {} : { state: a.when });
                         if (spent)
                             b.classList.add('is-spent');
                         g.append(b);
