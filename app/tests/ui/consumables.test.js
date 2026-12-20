@@ -57,19 +57,19 @@ test('правая шторка: у расходника число штук р�
     t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(x1)] }));
   }, [w - 40, w - 260]);
   await page.locator('.mg-layer.is-open').waitFor();
-  const card = page.locator('.mg-item', { hasText: 'Арбалетные болты' }).first();
+  const card = page.locator('.mg-item-one', { hasText: 'Арбалетные болты' }).first();
   await showMagic(card);
-  assert.equal((await card.locator('.mg-item-h b').innerText()).replace(/\s+/g, ' ').trim(), 'Арбалетные болты · 20');
+  assert.equal((await card.locator('.ft-card-nm').innerText()).replace(/\s+/g, ' ').trim(), 'Арбалетные болты · 20');
   // плитка вещи (Алексей 2026-12-19: «в 2 столбика плиткой»): имя и число на одной плитке, без кнопки-дубля названия
   assert.equal(await card.locator('.mg-chip').count(), 0, 'нет кнопки, повторяющей название');
-  assert.equal(await card.locator('.mg-item-a').count(), 0, 'подпись кнопки не повторяет имя');
+  assert.equal((await card.locator('.ft-card-h').innerText()).trim(), '', 'подпись кнопки не повторяет имя');
   // потратили один — число меньше
   await card.click();
   const use = page.locator('.drawer .go', { hasText: 'Использовать' }).first();
   if (await use.count()) await use.click();
   await page.click('.drawer-close').catch(() => {});
   await page.waitForTimeout(300);
-  assert.match(await page.locator('.mg-item', { hasText: 'Арбалетные болты' }).first().locator('.mg-item-h b').innerText(), /· 19$/);
+  assert.match(await page.locator('.mg-item-one', { hasText: 'Арбалетные болты' }).first().locator('.ft-card-nm').innerText(), /· 19$/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
