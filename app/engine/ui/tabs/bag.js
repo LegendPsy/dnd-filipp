@@ -1282,7 +1282,7 @@ const COLLATOR = new Intl.Collator('ru');
 let LAST_FIND = null;
 
 /**
- * Книги, чьи вещи не видны в списках и фильтрах (спойлеры мастера): находятся только по набранному названию.
+ * Книги, чьи вещи не видны в списках и фильтрах (спойлеры мастера): появляются, только когда название набрано целиком.
  * Чтобы показывать их везде, как остальные, сделайте список пустым.
  * @type {string[]}
  */
@@ -1334,8 +1334,9 @@ export function findItems(idx, f) {
   const q = words.join(' ');
   /** Точное название выше, потом начало названия, потом слово с начала, потом остальное; внутри — по алфавиту. */
   const rank = (/** @type {string} */ nm) => (nm === q ? 0 : nm.startsWith(q) ? 1 : words.every((w) => nm.split(/[\s(),:-]+/).some((x) => x.startsWith(w))) ? 2 : 3);
-  const hits = idx.filter(({ r, hay, cp }) => {
-    if (!words.length && HIDDEN_BOOKS.includes(r.book)) return false;
+  const hits = idx.filter(({ r, nm, hay, cp }) => {
+    // вещь из скрытой книги видна, только когда набрано её название целиком (ни одной лишней или недостающей буквы)
+    if (HIDDEN_BOOKS.includes(r.book) && (!q || (q !== nm && q !== normFind(r.en ?? '')))) return false;
     if (!want.has(r)) return false;
     if (f.rarity && r.magic?.rarity !== f.rarity) return false;
     if (f.attune === 'yes' && !r.magic?.attune) return false;
@@ -1375,7 +1376,7 @@ function addSheet(ctx, keep = false) {
   const shownN = findItems(idx, { q: '', cat: '', rarity: '', attune: '', book: '', price: '' }).length;
   ctx.drawer.show({
     title: 'Добавить вещь',
-    sub: `${num(shownN)} ${plural(shownN, 'вещь', 'вещи', 'вещей')} из правил${idx.length > shownN ? '; вещи из книги приключения находятся по названию' : ''}`,
+    sub: `${num(shownN)} ${plural(shownN, 'вещь', 'вещи', 'вещей')} из правил${idx.length > shownN ? '; вещи из книги приключения появятся, когда вы наберёте название целиком' : ''}`,
     body: (box) => {
       // сверху остаётся на месте только поиск и сколько нашлось: список под ним прокручивается
       const top = el('div', 'bg-filters');
