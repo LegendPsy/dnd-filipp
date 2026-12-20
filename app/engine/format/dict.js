@@ -692,8 +692,8 @@ export const COMMANDS = {
   // sense — проверка полагается на зрение или слух ('sight' | 'hear'): ослеплённый или оглохший проваливает её сам
   'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tags: 'list?', adv: 'int?', insp: 'bool?', sense: 'str?', yes: 'list?' } },
   'roll.save': { n: 'спасбросок', f: { ab: 'ab', tags: 'list?', adv: 'int?', dc: 'int?', insp: 'bool?', yes: 'list?' } },
-  'roll.init': { n: 'инициатива', f: { adv: 'int?', yes: 'list?' } },
-  'roll.death': { n: 'спасбросок от смерти', f: {} },
+  'roll.init': { n: 'инициатива', f: { adv: 'int?', insp: 'bool?', yes: 'list?' } },
+  'roll.death': { n: 'спасбросок от смерти', f: { adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'roll.free': { n: 'просто бросок костей', f: { dice: 'str' } },
   // mode: 'hit' (по умолчанию) — бросок атаки; 'dmg' — урон после попадания; 'crit' — урон критического попадания.
   // slot и type — для урона заклинания с атакой: каким кругом наложено, какой вид урона выбран.
@@ -707,6 +707,7 @@ export const COMMANDS = {
   // savage — раз в ход кости урона оружия бросаются дважды, берётся больший итог (строка с savage: Дикий атакующий).
   attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', add: 'list?', foe: 'str?', ray: 'bool?', rays: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?', yes: 'list?', throw: 'bool?', off: 'bool?' } },
   reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
+  'roll.take': { n: 'Везунчик: взять другой к20 этого броска (по книге к20 выбирает игрок)', f: { roll: 'str', die: 'int' } },
   // one — заклинание с несколькими лучами (Палящий луч): атаки не бросаются сразу, каждый луч — attack {ray: true}
   // ready — подготовить заклинание (Подготовка): условие словами; ячейка тратится сейчас, заклинание держится концентрацией.
   // held — выпустить подготовленное заклинание реакцией, когда условие случилось (ячейку не тратит, цели и броски — сейчас)
@@ -720,14 +721,15 @@ export const COMMANDS = {
   'slot.set': { n: 'поправить ячейки вручную', f: { lvl: 'int', used: 'int' } },
   // magic — удар магический (волшебное оружие, заклинание); weapon — урон от атаки оружием.
   // Нужны только когда у героя есть сопротивление «немагическому» или «атакам оружием»: без них ядро спросит (need).
-  'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', dex: 'str?', dodge: 'bool?' } },
+  // adv, insp, yes — для спасброска концентрации, если урон его вызовет (слово мастера, вдохновение, «Да» в лотке)
+  'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', dex: 'str?', dodge: 'bool?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'hp.heal': { n: 'меня вылечили', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
   'death.stable': { n: 'стабилизировали (Медицина, «Уход за умирающим»)', f: {} },
   'death.revive': { n: 'меня воскресил мастер', f: { n: 'int?' } },
   'conc.drop': { n: 'прекратить концентрацию', f: {} },
   // мастер просит спасбросок концентрации без урона (волна, землетрясение): Сл по умолчанию 10
-  'conc.check': { n: 'спасбросок концентрации по просьбе мастера', f: { dc: 'int?' } },
+  'conc.check': { n: 'спасбросок концентрации по просьбе мастера', f: { dc: 'int?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'act.end': { n: 'закончить действующий эффект', f: { id: 'id' } },
   // by — кто наложил (очаровал, испугал, схватил); far — источник страха вне поля зрения; n — сколько ступеней истощения
   'cond.on': { n: 'состояние наложено', f: { id: 'cond', src: 'str?', dur: 'str?', by: 'str?', far: 'bool?', n: 'int?' } },
@@ -869,7 +871,7 @@ export const EVENTS = {
   // of — чей бросок (заклинание, оружие, навык); re — это переброс броска id; fail — провал сам по правилам; ok — успех против Сл.
   // parts — из чего сложен mod [{n: имя, v: число}] (прибавки костями — в plus); why — чьё преимущество и помеха {adv, dis, no: [имена]};
   // min — наименьшее на к20 («Надёжный талант»); luck — Везунчик (ещё к20); fate — к20 заменён Знамением; max — урон по максимуму
-  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?' } },
+  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?', sum: 'str?' } },
   'hp.hit': { n: 'получен урон', f: { n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?' } },
   'hp.heal': { n: 'хиты восстановлены', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },

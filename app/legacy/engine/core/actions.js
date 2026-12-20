@@ -289,6 +289,7 @@ export const HOOK_RUN = {
                     e.re = (e.re || 0) + 1;
                     d20Total(e);
                     c.emitRoll(e, true);
+                    concAfterRoll(c, e);
                     c.h.log = [...log];
                     c.out.roll = e.id;
                 }
@@ -624,6 +625,8 @@ export const HOOK_RUN = {
             if (!e || e.nat === undefined)
                 c.no('none', 'Такого броска к20 в журнале нет');
             const when = ([]).concat((_c = a.when) !== null && _c !== void 0 ? _c : []);
+            if (a.kinds && !a.kinds.includes(e.kind))
+                c.no('not-this', `«${a.n || a.id}» — только к броску атаки`);
             const isCheck = e.kind === 'check' || e.kind === 'skill';
             const isSave = e.kind === 'save' || e.kind === 'conc';
             const fits = (when.includes('fail-save') && isSave && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
@@ -667,6 +670,7 @@ export const HOOK_RUN = {
             const log = c.h.log || [];
             const e = log.find((x) => x.id === opts.roll);
             e.dice.push({ d: 20, v: rollDie(20, c.src) });
+            delete e.take;
             e.adv = 1;
             e.luck = true;
             e.re = (e.re || 0) + 1;
@@ -714,6 +718,8 @@ export const HOOK_RUN = {
             const e = (c.h.log || []).find((x) => x.id === opts.roll);
             if (!e || e.nat === undefined || !e.dice.length)
                 c.no('none', 'Такого броска к20 в журнале нет');
+            if (!['check', 'skill', 'init', 'attack'].includes(e.kind))
+                c.no('not-this', `«${_a.n || _a.id}» — к проверке или промаху атакой, не к спасброску`);
         },
         run(c, _a, opts) {
             if (opts.roll === undefined)
@@ -721,6 +727,7 @@ export const HOOK_RUN = {
             const log = c.h.log || [];
             const e = log.find((x) => x.id === opts.roll);
             e.dice = [{ d: 20, v: 20, was: e.nat }];
+            delete e.take;
             e.adv = 0;
             e.re = (e.re || 0) + 1;
             const crit = e.crit20;
@@ -734,6 +741,7 @@ export const HOOK_RUN = {
             if (crit !== undefined)
                 e.crit20 = crit;
             c.emitRoll(e, true);
+            concAfterRoll(c, e);
             c.h.log = [...log];
             c.out.roll = e.id;
         },
@@ -2222,6 +2230,14 @@ function multiCount(c, form) {
     }
     return Math.max(1, n);
 }
+export function advFrom(c, cmd) {
+    var _b;
+    const adv = [(_b = cmd === null || cmd === void 0 ? void 0 : cmd.adv) !== null && _b !== void 0 ? _b : 0];
+    if (cmd === null || cmd === void 0 ? void 0 : cmd.insp)
+        adv.push(inspAdv(c));
+    const advBy = [...((cmd === null || cmd === void 0 ? void 0 : cmd.adv) ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...((cmd === null || cmd === void 0 ? void 0 : cmd.insp) && adv[1] ? [{ d: adv[1], n: 'вдохновение' }] : [])];
+    return { adv, advBy };
+}
 export function inspAdv(c) {
     var _b, _c;
     const st = c.st;
@@ -2232,6 +2248,25 @@ export function inspAdv(c) {
     st.insp--;
     c.emit('insp', { n: st.insp });
     return 1;
+}
+const ROLL_FIX_HOOKS = new Set(['reroll-fail', 'lucky', 'add-to-roll', 'roll-pass', 'roll-twenty', 'portent']);
+export function anyRollOk(raw) {
+    var _b;
+    return !!(raw === null || raw === void 0 ? void 0 : raw.anyRoll) || ([]).concat((_b = raw === null || raw === void 0 ? void 0 : raw.when) !== null && _b !== void 0 ? _b : []).flatMap((w) => w.split(',')).includes('other-roll');
+}
+function ownRollOnly(raw, e, name) {
+    if (!(e === null || e === void 0 ? void 0 : e.sum) || anyRollOk(raw))
+        return null;
+    return `«${name}» — только к своему броску. К броску призванного подходит то, что меняет бросок другого существа`;
+}
+function onDeathRoll(c, raw, opts) {
+    if (!ROLL_FIX_HOOKS.has(raw.hook))
+        return false;
+    const log = c.h.log || [];
+    const last = log[log.length - 1];
+    if (!last || last.kind !== 'death')
+        return false;
+    return c.viaReroll ? true : opts.roll === last.id;
 }
 const REROLL_KINDS = ({
     'fail-save': ['save', 'conc', 'death'], save: ['save', 'conc', 'death'], 'fail-check': ['check', 'skill', 'init'], check: ['check', 'skill', 'init'],
@@ -2246,6 +2281,9 @@ export function rerollFits(c, id, e) {
     const name = raw.n || ((_f = (_e = c.sheet().acts.find((x) => x.id === id)) === null || _e === void 0 ? void 0 : _e.src) === null || _f === void 0 ? void 0 : _f.n) || id;
     if (!whens.length)
         return null;
+    const own = ownRollOnly(raw, e, name);
+    if (own)
+        return own;
     if (!whens.some((w) => (REROLL_KINDS[w] || [e.kind]).includes(e.kind)))
         return `«${name}» к такому броску не подходит`;
     if (whens.includes('spell-miss') && !whens.includes('miss') && !c.rules.spells.has(e.of))
@@ -2270,6 +2308,11 @@ export function use(c, cmd) {
     const owner = { cls: (_e = view === null || view === void 0 ? void 0 : view.src) === null || _e === void 0 ? void 0 : _e.cls };
     if (raw.cost === 'auto' && !c.hit)
         c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
+    if (ROLL_FIX_HOOKS.has(raw.hook) && opts.roll !== undefined) {
+        const own = ownRollOnly(raw, (c.h.log || []).find((x) => x.id === opts.roll), name);
+        if (own)
+            c.no('not-this', own);
+    }
     const asAtk = !!((c).asAtk);
     if ((view === null || view === void 0 ? void 0 : view.row) && !asAtk)
         c.no('as-attack', `«${name}» — это атака: бросьте к20 в её шторке атаки, урон — после «Попал»`, { go: 'attack' });
@@ -2279,6 +2322,8 @@ export function use(c, cmd) {
         c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : first ? 'act:' + first : ifGo(c, raw.if) });
     }
     if (([]).concat((_f = raw.when) !== null && _f !== void 0 ? _f : []).flatMap((w) => w.split(',')).includes('zero') && !((_g = c.st.death) === null || _g === void 0 ? void 0 : _g.dead)) {
+    }
+    else if (onDeathRoll(c, raw, opts)) {
     }
     else
         alive(c);

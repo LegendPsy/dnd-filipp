@@ -149,6 +149,7 @@ export class Ctx {
             fail: e.fail || undefined, ok: e.ok, dc: e.dc, plus: (_a = e.plus) === null || _a === void 0 ? void 0 : _a.map((x) => ({ ...x })),
             parts: (_b = e.parts) === null || _b === void 0 ? void 0 : _b.map((x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
             min: e.min || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
+            sum: e.sum || undefined,
         });
     }
     d20(q, o = {}) {
@@ -393,8 +394,11 @@ function whyOf(info, o) {
 }
 export function d20Total(e) {
     const vals = e.dice.map((x) => x.v);
-    const pick = e.adv > 0 ? Math.max(...vals) : e.adv < 0 ? Math.min(...vals) : vals[0];
-    const at = vals.indexOf(pick);
+    const taken = e.luck && Number.isInteger(e.take) && e.take >= 0 && e.take < vals.length;
+    if (!taken)
+        delete e.take;
+    const pick = taken ? vals[e.take] : e.adv > 0 ? Math.max(...vals) : e.adv < 0 ? Math.min(...vals) : vals[0];
+    const at = taken ? e.take : vals.indexOf(pick);
     e.dice.forEach((x, i) => {
         if (i === at)
             delete x.off;

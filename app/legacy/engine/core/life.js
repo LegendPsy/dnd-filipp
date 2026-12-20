@@ -2,7 +2,7 @@
 // Исходник: engine/core/life.js
 import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
-import { addAct, wayOf, spellFormPick, spellFormEnter } from './actions.js';
+import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
@@ -37,11 +37,11 @@ function formGone(c, ids) {
     c.emit('form.out', { over: 0 });
     c.dirty();
 }
-export function concCheck(c, dmg) {
+export function concCheck(c, dmg, cmd) {
     const st = c.st;
     if (!st.conc || dmg <= 0)
         return;
-    concRoll(c, Math.max(10, Math.floor(dmg / 2)));
+    concRoll(c, Math.max(10, Math.floor(dmg / 2)), cmd);
 }
 export function concAsk(c, cmd) {
     var _a;
@@ -50,13 +50,14 @@ export function concAsk(c, cmd) {
     const dc = (_a = cmd.dc) !== null && _a !== void 0 ? _a : 10;
     if (!(Number.isInteger(dc) && dc >= 1))
         c.no('bad', 'Сложность — целое число от 1');
-    concRoll(c, dc);
+    concRoll(c, dc, cmd);
 }
-function concRoll(c, dc) {
+function concRoll(c, dc, cmd = {}) {
     const st = c.st;
     const sh = c.sheet();
     const form = sh.form && !sh.form.missing ? sh.form : null;
-    const e = c.d20({ kind: 'conc' }, { dc, of: st.conc.id, mod: form ? form.saves.con.v : undefined, yes: ['vs:concentration'] });
+    const { adv, advBy } = advFrom(c, cmd);
+    const e = c.d20({ kind: 'conc' }, { dc, adv, advBy, of: st.conc.id, mod: form ? form.saves.con.v : undefined, yes: ['vs:concentration', ...(cmd.yes || [])] });
     c.emit('conc.check', { dc, ok: !!e.ok });
     if (!e.ok)
         e.then = { k: 'conc', lost: breakConc(c, 'damage') };
@@ -65,8 +66,21 @@ function concRoll(c, dc) {
     c.out.conc = { dc, ok: !!e.ok, roll: e.id };
 }
 export function concAfterRoll(c, e) {
-    var _a;
-    if (((_a = e === null || e === void 0 ? void 0 : e.then) === null || _a === void 0 ? void 0 : _a.k) !== 'conc')
+    var _a, _b;
+    if (((_a = e === null || e === void 0 ? void 0 : e.then) === null || _a === void 0 ? void 0 : _a.k) === 'death') {
+        const st0 = c.st;
+        const unc = (st0.cond || []).some((x) => x.id === 'unconscious');
+        if (st0.hp.cur > 0) {
+            st0.hp.cur = 0;
+            if (!unc)
+                st0.cond = [...(st0.cond || []), { id: 'unconscious', src: 'zero' }];
+        }
+        st0.death = { ...e.then.before.death };
+        c.dirty();
+        deathOutcome(c, e.nat, e.total, !!e.fail);
+        return;
+    }
+    if (((_b = e === null || e === void 0 ? void 0 : e.then) === null || _b === void 0 ? void 0 : _b.k) !== 'conc')
         return;
     const st = c.st;
     if (!e.then.lost && !e.ok)
@@ -151,7 +165,7 @@ export function damage(c, cmd) {
         rest -= b;
         if (f.hp.cur > 0) {
             c.dirty();
-            concCheck(c, n);
+            concCheck(c, n, cmd);
             return;
         }
         const via = st.form.via;
@@ -161,13 +175,13 @@ export function damage(c, cmd) {
         if (((_b = st.conc) === null || _b === void 0 ? void 0 : _b.id) === via)
             breakConc(c, 'form');
         if (rest <= 0) {
-            concCheck(c, n);
+            concCheck(c, n, cmd);
             return;
         }
     }
     hurt(c, rest, !!cmd.crit, { type, taken: n });
     if (st.hp.cur > 0)
-        concCheck(c, n);
+        concCheck(c, n, cmd);
 }
 function halved(c, sh, cmd) {
     var _a, _b, _c;
@@ -339,7 +353,7 @@ function die(c, why) {
     c.out.dead = why;
     c.dirty();
 }
-export function deathSave(c) {
+export function deathSave(c, o = {}) {
     var _a, _b, _c, _d;
     const st = c.st;
     if ((_a = st.death) === null || _a === void 0 ? void 0 : _a.dead)
@@ -349,7 +363,7 @@ export function deathSave(c) {
     if ((_c = st.death) === null || _c === void 0 ? void 0 : _c.stable)
         c.no('stable', 'Герой стабилизирован: бросать не нужно. Вылечите его, чтобы очнулся', { go: 'hp.heal' });
     const before = { death: { ...(st.death || { ok: 0, fail: 0 }) } };
-    const e = c.d20({ kind: 'death' });
+    const e = c.d20({ kind: 'death' }, o);
     e.then = { k: 'death', before };
     deathOutcome(c, (_d = e.nat) !== null && _d !== void 0 ? _d : 0, e.total, !!e.fail);
 }

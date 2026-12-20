@@ -316,6 +316,7 @@ export const HOOK_RUN = {
           e.re = (e.re || 0) + 1;
           d20Total(e);
           c.emitRoll(e, true);
+          concAfterRoll(c, e);
           c.h.log = [...log];
           c.out.roll = e.id;
         }
@@ -615,6 +616,8 @@ export const HOOK_RUN = {
       const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll);
       if (!e || e.nat === undefined) c.no('none', 'Такого броска к20 в журнале нет');
       const when = /** @type {string[]} */ ([]).concat(a.when ?? []);
+      // только к такому броску (Благословение бога войны — к броску атаки)
+      if (a.kinds && !a.kinds.includes(e.kind)) c.no('not-this', `«${a.n || a.id}» — только к броску атаки`);
       // Сл не названа (ok не записан) — провал решает игрок: ядро не мешает прибавить
       const isCheck = e.kind === 'check' || e.kind === 'skill';
       // спасбросок концентрации — тоже спасбросок
@@ -659,7 +662,9 @@ export const HOOK_RUN = {
       const log = c.h.log || [];
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
       e.dice.push({ d: 20, v: rollDie(20, c.src) });
-      // свой бросок: из всех к20 берётся наибольший (и при помехе — правило Везунчика)
+      // свой бросок: сразу берётся наибольший из всех к20 (и при помехе — правило Везунчика);
+      // по книге к20 выбирает игрок — другой берётся командой roll.take
+      delete e.take;
       e.adv = 1;
       e.luck = true;
       e.re = (e.re || 0) + 1;
@@ -701,12 +706,15 @@ export const HOOK_RUN = {
       if (opts.roll === undefined) return;
       const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll);
       if (!e || e.nat === undefined || !e.dice.length) c.no('none', 'Такого броска к20 в журнале нет');
+      // «Удача» плута — к промаху атакой или к проваленной проверке; спасброскам (и спасброску от смерти) она не помогает
+      if (!['check', 'skill', 'init', 'attack'].includes(e.kind)) c.no('not-this', `«${_a.n || _a.id}» — к проверке или промаху атакой, не к спасброску`);
     },
     run(c, _a, opts) {
       if (opts.roll === undefined) return;
       const log = c.h.log || [];
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
       e.dice = [{ d: 20, v: 20, was: e.nat }];
+      delete e.take;
       e.adv = 0;
       e.re = (e.re || 0) + 1;
       // 20 на к20 проверки — не критическое попадание; у атаки «промах становится попаданием» говорит итог
@@ -716,6 +724,7 @@ export const HOOK_RUN = {
       if (e.kind === 'attack') { e.crit = undefined; c.out.hit = true; }
       if (crit !== undefined) e.crit20 = crit;
       c.emitRoll(e, true);
+      concAfterRoll(c, e);
       c.h.log = [...log];
       c.out.roll = e.id;
     },
@@ -2253,6 +2262,18 @@ function multiCount(c, form) {
 }
 
 /**
+ * Преимущество от экрана для броска, который рождается внутри другой команды (концентрация после урона):
+ * слово мастера (cmd.adv) и вдохновение по книге (cmd.insp — тратится только здесь, когда бросок правда есть).
+ * @param {Ctx} c @param {any} cmd @returns {{adv: number[], advBy: Array<{d: number, n: string}>}}
+ */
+export function advFrom(c, cmd) {
+  const adv = [cmd?.adv ?? 0];
+  if (cmd?.insp) adv.push(inspAdv(c));
+  const advBy = [...(cmd?.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(cmd?.insp && adv[1] ? [{ d: adv[1], n: 'вдохновение' }] : [])];
+  return { adv, advBy };
+}
+
+/**
  * Вдохновение по книге: преимущество на этот бросок (до броска). Переброс (inspReroll) — после броска.
  * @param {Ctx} c @returns {number}
  */
@@ -2266,6 +2287,38 @@ export function inspAdv(c) {
 }
 
 // ——— умение ———
+
+/** Умения, которые меняют уже сделанный бросок (переброс, ещё к20, кость к итогу, успех, 20, знамение). */
+const ROLL_FIX_HOOKS = new Set(['reroll-fail', 'lucky', 'add-to-roll', 'roll-pass', 'roll-twenty', 'portent']);
+
+/**
+ * Можно ли умением героя менять бросок другого существа (призванного). По книге — только то, что так и написано:
+ * «бросок существа, которое вы видите» (Знамение, Подчинение удачи, Космическое знамение, Благословение бога войны —
+ * when 'other-roll') или «вы или существо в 30 футах» (Проблеск гениальности — anyRoll). Везунчик, Алмазная душа,
+ * Упорный, Удача Тёмного и подобные — только к своему броску.
+ * @param {any} raw умение @returns {boolean}
+ */
+export function anyRollOk(raw) {
+  return !!raw?.anyRoll || /** @type {string[]} */ ([]).concat(raw?.when ?? []).flatMap((w) => w.split(',')).includes('other-roll');
+}
+
+/** Бросок призванного из журнала и умение «только к своему броску»: что сделать словами, или null. @param {any} raw @param {any} e @param {string} name */
+function ownRollOnly(raw, e, name) {
+  if (!e?.sum || anyRollOk(raw)) return null;
+  return `«${name}» — только к своему броску. К броску призванного подходит то, что меняет бросок другого существа`;
+}
+
+/**
+ * Умение применяют к только что сделанному спасброску от смерти (последний бросок журнала).
+ * @param {Ctx} c @param {any} raw @param {any} opts
+ */
+function onDeathRoll(c, raw, opts) {
+  if (!ROLL_FIX_HOOKS.has(raw.hook)) return false;
+  const log = c.h.log || [];
+  const last = log[log.length - 1];
+  if (!last || last.kind !== 'death') return false;
+  return c.viaReroll ? true : opts.roll === last.id;
+}
 
 /** К каким броскам журнала подходит слово «когда» умения-переброса (hook reroll-fail). */
 const REROLL_KINDS = /** @type {Record<string, string[]>} */ ({
@@ -2285,6 +2338,8 @@ export function rerollFits(c, id, e) {
   const whens = /** @type {string[]} */ ([]).concat(raw.when ?? []).flatMap((w) => w.split(','));
   const name = raw.n || c.sheet().acts.find((/** @type {any} */ x) => x.id === id)?.src?.n || id;
   if (!whens.length) return null;
+  const own = ownRollOnly(raw, e, name);
+  if (own) return own;
   if (!whens.some((w) => (REROLL_KINDS[w] || [e.kind]).includes(e.kind))) return `«${name}» к такому броску не подходит`;
   if (whens.includes('spell-miss') && !whens.includes('miss') && !c.rules.spells.has(e.of)) return `«${name}» — только к броску атаки заклинанием`;
   return null;
@@ -2309,6 +2364,11 @@ export function use(c, cmd) {
   const name = raw.n || view?.src?.n || raw.id;
   const owner = { cls: view?.src?.cls };
   if (raw.cost === 'auto' && !c.hit) c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
+  // к броску призванного — только умения, которые по книге меняют бросок другого существа
+  if (ROLL_FIX_HOOKS.has(raw.hook) && opts.roll !== undefined) {
+    const own = ownRollOnly(raw, (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll), name);
+    if (own) c.no('not-this', own);
+  }
   // умение-атака — строка атаки листа: оплату и проверку ведёт attack, урон — после «попал» (PHB гл. 9)
   const asAtk = !!(/** @type {any} */ (c).asAtk);
   if (view?.row && !asAtk) c.no('as-attack', `«${name}» — это атака: бросьте к20 в её шторке атаки, урон — после «Попал»`, { go: 'attack' });
@@ -2321,6 +2381,9 @@ export function use(c, cmd) {
   // умения «хиты упали до 0» (Пылающее возрождение, Сила перед смертью, Душа артефакта) работают именно без сознания
   if (/** @type {string[]} */ ([]).concat(raw.when ?? []).flatMap((w) => w.split(',')).includes('zero') && !c.st.death?.dead) {
     // можно
+  } else if (onDeathRoll(c, raw, opts)) {
+    // можно: спасбросок от смерти — тоже спасбросок, а Везунчик и перебросы действием не являются. Меняют только что
+    // сделанный бросок, даже если он стал третьим провалом (последствие пересчитается)
   } else alive(c);
   // свиток заклинания: какое заклинание записано и понятно ли оно герою — до оплаты (отказ ничего не стоит)
   const scroll = raw.scroll !== undefined ? scrollPlan(c, raw, view, opts) : null;

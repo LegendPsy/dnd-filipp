@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/spend.js
 import { actRec, d20Total } from './ctx.js';
-import { endAct, breakConc } from './life.js';
+import { endAct, breakConc, concAfterRoll } from './life.js';
 import { retotal, rollMoved } from './after.js';
 export function spendKeys(e, sh) {
     if (!e)
@@ -68,6 +68,8 @@ export function effSpend(c, cmd) {
     const e = log.find((x) => x.id === cmd.roll);
     if (!e || e.fail)
         c.no('none', 'Такого броска в журнале нет. Сделайте бросок, потом прибавьте');
+    if (e.sum)
+        c.no('not-this', `«${name}» дали вам: она прибавляется к вашему броску, а не к броску призванного`);
     const mods = spendMods(rec.eff, e, c.sheet());
     if (!mods.length)
         c.no('not-this', `«${name}» к такому броску не прибавляется`);
@@ -89,6 +91,7 @@ export function effSpend(c, cmd) {
     }
     e.re = (e.re || 0) + 1;
     c.emitRoll(e, true);
+    concAfterRoll(c, e);
     c.h.log = [...log];
     c.out.roll = e.id;
     c.out.spent = { id: a.id, n: name, add: e.total - old };

@@ -28,8 +28,12 @@ import { condsText } from '../core/when.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
 
-/** Броски к20, к которым можно что-то применить до броска. */
-const KIND_OF = /** @type {Record<string, string>} */ ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack' });
+/**
+ * Броски к20, к которым можно что-то применить до броска. Спасбросок концентрации рождается из урона («Меня ранили»)
+ * или из просьбы мастера: это тоже спасбросок, и к нему всё то же, что к любому (вдохновение, Везунчик до броска,
+ * слово мастера); будет ли он вообще, решает sheet.js по событиям броска.
+ */
+const KIND_OF = /** @type {Record<string, string>} */ ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack', 'hp.damage': 'conc', 'conc.check': 'conc' });
 
 /**
  * Какой это бросок для ядра (rollInfo), или null — к нему до броска ничего не применяется (урон, кости хитов…).
@@ -40,6 +44,8 @@ export function rollQuery(cmd, sheet) {
   if (!k) return null;
   if (k === 'check') return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab };
   if (k === 'save') return { kind: 'save', ab: cmd.ab };
+  // «против концентрации» (Песнь клинка) ядро считает подтверждённым само: лоток об этом не спрашивает
+  if (k === 'conc') return { kind: 'conc', yes: ['vs:concentration'] };
   if (k === 'attack') {
     // лучи идут своим путём
     if (cmd.ray || cmd.rays) return null;
@@ -95,7 +101,7 @@ export function boostModel(rules, spec) {
   if (q0.kind === 'dmg') return dmgModel(rules, spec, q0, sh0);
   // условия, на которые игрок уже ответил «Да» (бросок идёт с ними)
   const yes = yesOf(spec.on, spec.cmd);
-  const q = yes.length ? { ...q0, yes } : q0;
+  const q = yes.length ? { ...q0, yes: [...(q0.yes || []), ...yes] } : q0;
   // герой с уже применённым в лотке
   let jj = spec.base;
   for (const it of spec.on) for (const p of it.pre || []) {
@@ -110,45 +116,55 @@ export function boostModel(rules, spec) {
   const s0 = sig(info);
   const onKeys = new Set(spec.on.map((x) => x.key));
   const patch = Object.assign({}, ...spec.on.map((x) => x.patch || {}));
+  // «Применить» — это умение, а потом сам бросок заново: если после умения бросок уже не сделать (в свой ход действие ушло
+  // на заклинание, а бросок — атака действием), предлагать нечего. Ответ «нужно уточнить» (цель, вид) отказом не считается.
+  const stillRolls = (/** @type {any} */ j1) => {
+    const r1 = play(j1, { ...spec.cmd, ...patch }, rules, {});
+    return !r1.no || r1.no.code === 'need';
+  };
   /** @type {BoostItem[]} */
   const items = [];
 
   // вдохновение по книге: преимущество к атаке, спасброску или проверке (по правилу мастера — переброс после броска)
   const inspAny = !!sh.inspReroll;
-  if (!inspAny && (sh.insp ?? 0) > 0 && ['check', 'skill', 'save', 'attack'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
+  // инициатива — проверка Ловкости, спасбросок от смерти — спасбросок: вдохновение к ним тоже (раньше лоток их пропускал)
+  if (!inspAny && (sh.insp ?? 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death', 'conc'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
     items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
   }
 
   // умения и вещи: каждое примеряется на копии героя
   const armed = new Set((hero.state?.act || []).map((/** @type {any} */ a) => a.id));
   for (const a of sh.acts || []) {
-    if (onKeys.has('act:' + a.id) || armed.has(a.id)) continue;
+    if (armed.has(a.id) || spec.on.some((x) => x.key === 'act:' + a.id || x.key.startsWith('act:' + a.id + ':'))) continue;
     const def = rules.acts?.get?.(a.id)?.a;
-    if (!def || def.cost === 'auto' || !def.eff) continue;
+    if (!def || def.cost === 'auto' || def.cost === 'special') continue;
+    // эффект — свой или заклинания, которое умение накладывает (монах Тени: «Бесследное передвижение» за ци)
+    if (!def.eff && !def.spell) continue;
     if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook)) continue;
-    const cmd = { t: 'use', act: a.id };
-    const r = play(jj, cmd, rules, {});
-    if (r.no) continue;
-    const i1 = rollInfo(derive(r.journal.hero, rules), q);
-    if (sig(i1) === s0) continue;
     const res = sh.res?.[a.res || a.id];
     const item = a.src?.kind === 'item';
-    const cost = costOf(def, sh, derive(r.journal.hero, rules), hero, r.journal.hero, a.res || a.id);
     const t = actText(a);
-    items.push({
-      key: 'act:' + a.id,
-      n: (item ? a.src.n : def.n) || def.n || a.n || a.src?.n || a.id,
-      what: whatOf(info, i1),
-      left: res?.left !== undefined ? `${res.left}${res.max ? ` из ${res.max}` : ''}` : undefined,
-      res: res ? { id: a.res || a.id, r: res } : undefined,
-      cost,
-      back: res?.on ? [res.on].flat().map((/** @type {string} */ w) => /** @type {any} */ (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
-      text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
-      pre: [cmd],
-      dir: Math.sign(i1.adv - info.adv),
-      osrc: a.src,
-      econ: def.cost,
-    });
+    for (const v of actWays(jj, { t: 'use', act: a.id }, rules)) {
+      const sh2 = derive(v.r.journal.hero, rules);
+      const i1 = rollInfo(sh2, q);
+      if (sig(i1) === s0 || !stillRolls(v.r.journal)) continue;
+      const cost = costOf(def, sh, sh2, hero, v.r.journal.hero, a.res || a.id);
+      const n = (item ? a.src.n : def.n) || def.n || a.n || a.src?.n || a.id;
+      items.push({
+        key: 'act:' + a.id + (v.tag ? ':' + v.tag : ''),
+        n: v.word ? `${n} ${v.word}` : n,
+        what: def.hook === 'portent' && v.word ? `к20 станет ${v.word}` : whatOf(info, i1),
+        left: res?.left !== undefined ? `${res.left}${res.max ? ` из ${res.max}` : ''}` : undefined,
+        res: res ? { id: a.res || a.id, r: res } : undefined,
+        cost,
+        back: res?.on ? [res.on].flat().map((/** @type {string} */ w) => /** @type {any} */ (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
+        text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
+        pre: [v.cmd],
+        dir: Math.sign(i1.adv - info.adv),
+        osrc: a.src,
+        econ: def.cost,
+      });
+    }
   }
 
   // заклинания на себя, которые помогают этому броску (Указание, Улучшение характеристики, Ускорение, Аура очищения…).
@@ -173,7 +189,7 @@ export function boostModel(rules, spec) {
       }
       const sh2 = derive(j2.hero, rules);
       const i1 = rollInfo(sh2, q);
-      if (sig(i1) === s0) continue;
+      if (sig(i1) === s0 || !stillRolls(j2)) continue;
       const pick = way ? rec.eff.pick.find((/** @type {any} */ p) => p.id === way) : undefined;
       const cost = costOf({ cost: rec.time }, sh, sh2, hero, j2.hero, '');
       if (rec.conc || rec.eff?.conc) cost.push('концентрация');
@@ -264,19 +280,23 @@ export function boostModel(rules, spec) {
   /** @type {Map<string, any>} */
   const activeSrc = new Map();
   for (const x of [...info.why.adv, ...info.why.dis, ...info.dice]) if (x.src && (x.src.n || x.src.id) && !activeSrc.has(x.src.n || x.src.id)) activeSrc.set(x.src.n || x.src.id, x.src);
-  // предложат себя после броска (переброс провала, Везунчик) — здесь только названием
-  const WHEN = /** @type {Record<string, string[]>} */ ({ check: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], skill: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], save: ['после проваленного спасброска', 'к проверке или спасброску', 'к спасброску'] });
-  // и у них видно, что потратят (Волшебное указание — единица чародейства)
+  // предложат себя после броска (переброс провала, Везунчик, Знамение) — здесь только названием. Список — тот же ответ ядра
+  // (offers), по которому лоток предложит их, когда кубики лягут: раньше здесь была своя таблица слов «когда», и
+  // инициатива, спасбросок от смерти и атака в неё не входили
+  /** @type {string[]} */
+  const after = [];
   /** @type {Array<{n: string, cost: string, text: string, src?: any}>} */
   const afterInfo = [];
-  const after = rollActs(rules, sh).filter((a) => !a.now && (WHEN[q.kind] || []).includes(a.when) && a.left !== 0).map((a) => {
-    const c = payWords(rules.acts?.get?.(a.id)?.a, sh, a.id);
+  for (const o of afterWill(rules, hero, sh, q)) {
+    const def = rules.acts?.get?.(o.id)?.a;
+    const c = payWords(def, sh, o.id);
     // название нажимается: описание умения (Алексей 2026-12-14: «Волшебное указание» в лотке не нажималось)
-    const view = (sh.acts || []).find((/** @type {any} */ x) => x.id === a.id);
+    const view = (sh.acts || []).find((/** @type {any} */ x) => x.id === o.id);
     const t = view ? actText(view) : undefined;
-    afterInfo.push({ n: a.n, cost: c.join(', '), src: view?.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (rules.acts?.get?.(a.id)?.a?.note || '') });
-    return c.length ? `${a.n} (${c.join(', ')})` : a.n;
-  });
+    const n = (view?.src?.kind === 'item' ? view.src.n : def?.n) || o.n;
+    afterInfo.push({ n, cost: c.join(', '), src: view?.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (def?.note || '') });
+    after.push(c.length ? `${n} (${c.join(', ')})` : n);
+  }
   // кость «потрачу сам» можно прибавить и после броска, пока мастер не объявил итог (Вдохновение барда, Указание)
   for (const it of items) {
     if (!it.spend || it.dir) continue;
@@ -306,6 +326,64 @@ export function boostModel(rules, spec) {
   const armedDir = (/** @type {string} */ id) => (info.why.adv.some((/** @type {any} */ x) => x.src?.id === id) ? 1 : info.why.dis.some((/** @type {any} */ x) => x.src?.id === id) ? -1 : 0);
   const armedL = armedOwn.map((/** @type {any} */ a) => ({ id: a.id, n: rules.acts?.get?.(a.id)?.a?.n || a.id, dir: armedDir(a.id) })).filter((/** @type {any} */ a) => a.dir);
   return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
+}
+
+/** Какое событие ядра (offers) отвечает за бросок после того, как кубики легли. */
+export const AFTER_EVENT = /** @type {Record<string, 'fail-check'|'fail-save'>} */ ({ check: 'fail-check', skill: 'fail-check', init: 'fail-check', save: 'fail-save', death: 'fail-save', conc: 'fail-save' });
+
+/**
+ * Что ядро предложит к этому броску, когда кубики лягут (до броска — только назвать): перебросы, ещё к20, кость или
+ * число к итогу, «считать успехом», «считать 20», Знамение; у атаки — и то, что можно до ответа мастера и после промаха.
+ * @param {any} rules @param {any} hero @param {any} sh @param {any} q @returns {Array<{id: string, n: string}>}
+ */
+export function afterWill(rules, hero, sh, q) {
+  const evs = q.kind === 'attack'
+    ? [{ t: 'attack', with: q.attack?.uid ?? q.attack?.with }, { t: 'miss', with: q.attack?.uid ?? q.attack?.with }]
+    : AFTER_EVENT[q.kind] ? [{ t: AFTER_EVENT[q.kind] }] : [];
+  /** @type {Array<{id: string, n: string}>} */
+  const out = [];
+  for (const ev of evs) {
+    for (const o of offers(hero, /** @type {any} */ (ev), rules).list) {
+      if (o.kind !== 'act' || o.auto || out.some((x) => x.id === o.id)) continue;
+      const hook = rules.acts?.get?.(o.id)?.a?.hook;
+      const fits = q.kind === 'attack' ? true : hook === 'reroll-fail' || AFTER_ROLL.has(hook);
+      if (!fits) continue;
+      // броска ещё нет: «к какому броску?» и «без сознания» (спасбросок от смерти) отказом не считаются
+      const ok = o.can || !!o.need || o.no?.code === 'need' || (q.kind === 'death' && o.no?.code === 'zero');
+      if (ok) out.push({ id: o.id, n: o.n });
+    }
+  }
+  // Знамение: число вместо уже брошенного к20, пока числа остались
+  if ((hero.state?.dice?.portent || []).length && (sh.acts || []).some((/** @type {any} */ a) => a.id === 'portent') && !out.some((x) => x.id === 'portent')) out.push({ id: 'portent', n: 'Знамение' });
+  return out;
+}
+
+/**
+ * Способы применить умение: само по себе, а если ядро спрашивает, чем именно (число знамения, вариант), — каждый ответ
+ * отдельно. Раньше такой вопрос считался отказом, и Знамение до броска в лотке не предлагалось вовсе.
+ * «На кого?» — на себя: бросок свой.
+ * @param {any} jj журнал @param {any} cmd @param {any} rules
+ * @returns {Array<{cmd: any, r: any, tag?: string, word?: string}>}
+ */
+export function actWays(jj, cmd, rules) {
+  const r = play(jj, cmd, rules, {});
+  if (!r.no) return [{ cmd, r }];
+  const need = r.no.code === 'need' ? r.no.need : undefined;
+  if (!need?.field || !Array.isArray(need.from)) return [];
+  if (need.field === 'self') {
+    const c2 = { ...cmd, opts: { ...(cmd.opts || {}), self: true } };
+    const r2 = play(jj, c2, rules, {});
+    return r2.no ? [] : [{ cmd: c2, r: r2 }];
+  }
+  /** @type {Array<{cmd: any, r: any, tag?: string, word?: string}>} */
+  const out = [];
+  for (const v of need.from.slice(0, 8)) {
+    const id = v && typeof v === 'object' ? v.id : v;
+    const c2 = { ...cmd, opts: { ...(cmd.opts || {}), [need.field]: id } };
+    const r2 = play(jj, c2, rules, {});
+    if (!r2.no) out.push({ cmd: c2, r: r2, tag: String(id), word: String((v && typeof v === 'object' ? v.n : need.words?.[String(v)]) ?? v) });
+  }
+  return out;
 }
 
 /** Описание кости «потрачу сам»: дар (что он делает с вами) или заклинание. @param {any} rules @param {any} a */
@@ -750,7 +828,7 @@ function rollW(f) {
  * Тот же отбор, что был строкой под броском в шторке (parts.js rerollOffer).
  * После промаха атакой (t 'miss', extra {with, foe}): Мастер дуэлянт, Безошибочная точность, Фокусировка на цели, Самонаводящиеся
  * удары, Странствующая стрела и Охотничья ярость (then — открыть новый бросок атаки).
- * @param {any} ctx лист (sheet.js) @param {string} roll номер броска в журнале @param {'fail-save'|'fail-check'|'miss'} t
+ * @param {any} ctx лист (sheet.js) @param {string} roll номер броска в журнале @param {'fail-save'|'fail-check'|'miss'|'other-roll'} t
  * @param {Record<string, any>} [extra] @param {() => void} [then]
  * @returns {AfterItem[]}
  */
@@ -776,7 +854,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
     const tx = view ? actText(view) : undefined;
     const what = next ? 'ещё одна атака, бросок откроется следом'
       : re ? (def?.advReroll ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
-      : hook === 'lucky' ? 'ещё к20, возьмётся лучший'
+      : hook === 'lucky' ? 'ещё к20: возьмётся больший, другой можно выбрать'
         : hook === 'roll-pass' ? 'если провал: считать успехом'
           : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
             : `прибавить ${rollW(o.roll)}`;
@@ -801,6 +879,29 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       });
     }
   }
+  return out.concat(takeItems(ctx, roll));
+}
+
+/**
+ * Везунчик по книге: «вы сами выбираете, какой из к20 использовать». Лист сразу берёт наибольший; здесь каждый
+ * другой к20 этого броска — свой пункт «Взять к20: 7» (бывает нужно, например, при своём броске против атаки).
+ * @param {any} ctx @param {string} roll @returns {AfterItem[]}
+ */
+export function takeItems(ctx, roll) {
+  const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+  if (!e?.luck || !(e.dice?.length > 1)) return [];
+  /** @type {AfterItem[]} */
+  const out = [];
+  const seen = new Set([e.nat]);
+  e.dice.forEach((/** @type {any} */ d, /** @type {number} */ i) => {
+    if (!d.off || seen.has(d.v)) return;
+    seen.add(d.v);
+    out.push({
+      key: `take:${i}:${e.re || 0}`, n: `Взять к20: ${d.v}`, what: `вместо ${e.nat}`, cost: [],
+      text: `Везунчик: вы сами выбираете, какой из к20 использовать. Сейчас взят ${e.nat}. Очко удачи уже потрачено, выбор ничего не стоит.`,
+      cmd: { t: 'roll.take', roll, die: i }, throw: false,
+    });
+  });
   return out;
 }
 
@@ -834,14 +935,15 @@ export function attackItems(ctx, ev) {
     const rid = view?.res || x.id;
     const rr = sh.res?.[rid];
     const tx = view ? actText(view) : undefined;
-    const what = x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
+    const lucky = def?.hook === 'lucky';
+    const what = lucky ? 'ещё к20: возьмётся больший, другой можно выбрать' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
     return {
       key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
       res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
       text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
-      cmd: x.cmd, throw: /d/.test(String(x.roll ?? '')),
+      cmd: x.cmd, throw: lucky || /d/.test(String(x.roll ?? '')),
     };
-  });
+  }).concat(ev.roll ? takeItems(ctx, ev.roll) : []);
 }
 
 /**

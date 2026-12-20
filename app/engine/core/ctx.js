@@ -205,6 +205,8 @@ export class Ctx {
       fail: e.fail || undefined, ok: e.ok, dc: e.dc, plus: e.plus?.map((/** @type {any} */ x) => ({ ...x })),
       parts: e.parts?.map((/** @type {any} */ x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
       min: e.min || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
+      // бросок призванного (uid): к нему из умений героя подходит только то, что по книге меняет бросок другого существа
+      sum: e.sum || undefined,
     });
   }
 
@@ -485,8 +487,11 @@ function whyOf(info, o) {
 /** Пересчитать итог броска к20 после броска или переброса. @param {any} e */
 export function d20Total(e) {
   const vals = e.dice.map((/** @type {any} */ x) => x.v);
-  const pick = e.adv > 0 ? Math.max(...vals) : e.adv < 0 ? Math.min(...vals) : vals[0];
-  const at = vals.indexOf(pick);
+  // Везунчик: игрок сам выбрал, какой из к20 взять (команда roll.take) — берётся он, а не наибольший
+  const taken = e.luck && Number.isInteger(e.take) && e.take >= 0 && e.take < vals.length;
+  if (!taken) delete e.take;
+  const pick = taken ? vals[e.take] : e.adv > 0 ? Math.max(...vals) : e.adv < 0 ? Math.min(...vals) : vals[0];
+  const at = taken ? e.take : vals.indexOf(pick);
   e.dice.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
     if (i === at) delete x.off;
     else x.off = true;

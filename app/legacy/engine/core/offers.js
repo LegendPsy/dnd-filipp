@@ -2,7 +2,7 @@
 // Исходник: engine/core/offers.js
 import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
-import { cast, use } from './actions.js';
+import { cast, use, anyRollOk } from './actions.js';
 import { rulesOf } from './apply.js';
 import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
 import { foesOf, foeCtx, foeAdv } from './foes.js';
@@ -49,6 +49,10 @@ export function offers(hero, ev, rulesIn) {
     const trig = triggersOf(ev, ctx.atk);
     if (ev.t === 'fail-save' && ev.roll !== undefined && ((_a = (hero.log || []).find((x) => x.id === ev.roll)) === null || _a === void 0 ? void 0 : _a.kind) === 'conc')
         trig.add('fail-conc');
+    const evRoll = ev.roll !== undefined ? (hero.log || []).find((x) => x.id === ev.roll) : undefined;
+    const sumRoll = !!(evRoll === null || evRoll === void 0 ? void 0 : evRoll.sum);
+    if (sumRoll)
+        trig.add('other-roll');
     if (castRec && ev.t === 'cast') {
         if (castRec.dmg)
             trig.add('cast-dmg');
@@ -86,6 +90,10 @@ export function offers(hero, ev, rulesIn) {
             continue;
         const raw = ((_b = rules.acts.get(view.id)) === null || _b === void 0 ? void 0 : _b.a) || view;
         if (!whenFits(raw, trig))
+            continue;
+        if (sumRoll && !anyRollOk(raw))
+            continue;
+        if (raw.kinds && evRoll && !raw.kinds.includes(evRoll.kind))
             continue;
         if ((castRec || after) && raw.cost === 'auto')
             continue;
@@ -145,7 +153,7 @@ export function offers(hero, ev, rulesIn) {
         o.cmd = ev.t === 'my-hit' || ev.t === 'miss' ? { act: view.id, ...optsOut } : { t: 'use', act: view.id, ...optsOut };
         list.push(o);
     }
-    const spendRolls = ev.roll !== undefined ? [(hero.log || []).find((x) => x.id === ev.roll)].filter(Boolean) : ev.t === 'my-dmg' ? rolled : [];
+    const spendRolls = sumRoll ? [] : ev.roll !== undefined ? [(hero.log || []).find((x) => x.id === ev.roll)].filter(Boolean) : ev.t === 'my-dmg' ? rolled : [];
     for (const { a, rec } of spendRolls.length ? spendable(rules, base.st) : []) {
         const e = spendRolls.find((x) => spendMods(rec.eff, x, sh).length);
         if (!e)
@@ -158,7 +166,7 @@ export function offers(hero, ev, rulesIn) {
         list.push(o);
     }
     const spellSeen = new Set();
-    for (const s of castRec || after ? [] : sh.spells) {
+    for (const s of castRec || after || sumRoll ? [] : sh.spells) {
         if (spellSeen.has(s.id))
             continue;
         const rec = rules.spells.get(s.id);

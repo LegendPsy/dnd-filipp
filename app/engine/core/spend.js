@@ -12,7 +12,7 @@
 // остаётся и снова ждёт нажатия.
 
 import { actRec, d20Total } from './ctx.js';
-import { endAct, breakConc } from './life.js';
+import { endAct, breakConc, concAfterRoll } from './life.js';
 import { retotal, rollMoved } from './after.js';
 
 /** Какие ключи изменений подходят к броску из журнала. @param {any} e запись журнала @param {any} sh лист */
@@ -89,6 +89,8 @@ export function effSpend(c, cmd) {
   const log = c.h.log || [];
   const e = log.find((/** @type {any} */ x) => x.id === cmd.roll);
   if (!e || e.fail) c.no('none', 'Такого броска в журнале нет. Сделайте бросок, потом прибавьте');
+  // кость дали герою (Вдохновение барда, Указание на него): к броску призванного она не идёт
+  if (e.sum) c.no('not-this', `«${name}» дали вам: она прибавляется к вашему броску, а не к броску призванного`);
   const mods = spendMods(rec.eff, e, c.sheet());
   if (!mods.length) c.no('not-this', `«${name}» к такому броску не прибавляется`);
   const old = e.total;
@@ -109,6 +111,8 @@ export function effSpend(c, cmd) {
   }
   e.re = (e.re || 0) + 1;
   c.emitRoll(e, true);
+  // бросок с последствием (концентрация, спасбросок от смерти): итог решается заново
+  concAfterRoll(c, e);
   c.h.log = [...log];
   c.out.roll = e.id;
   c.out.spent = { id: a.id, n: name, add: e.total - old };

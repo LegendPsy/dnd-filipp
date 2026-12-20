@@ -5,7 +5,7 @@
 
 import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
-import { addAct, wayOf, spellFormPick, spellFormEnter } from './actions.js';
+import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
@@ -56,12 +56,13 @@ function formGone(c, ids) {
 
 /**
  * Проверка концентрации после урона: спасбросок Телосложения, Сл 10 или половина урона, если она больше.
- * @param {Ctx} c @param {number} dmg
+ * cmd — команда урона: слово мастера (adv), вдохновение (insp) и подтверждённые в лотке условия (yes) идут в этот бросок.
+ * @param {Ctx} c @param {number} dmg @param {any} [cmd]
  */
-export function concCheck(c, dmg) {
+export function concCheck(c, dmg, cmd) {
   const st = c.st;
   if (!st.conc || dmg <= 0) return;
-  concRoll(c, Math.max(10, Math.floor(dmg / 2)));
+  concRoll(c, Math.max(10, Math.floor(dmg / 2)), cmd);
 }
 
 /**
@@ -72,16 +73,22 @@ export function concAsk(c, cmd) {
   if (!c.st.conc) c.no('none', 'Концентрации сейчас нет: бросать нечего');
   const dc = cmd.dc ?? 10;
   if (!(Number.isInteger(dc) && dc >= 1)) c.no('bad', 'Сложность — целое число от 1');
-  concRoll(c, dc);
+  concRoll(c, dc, cmd);
 }
 
-/** Спасбросок Телосложения на концентрацию со сложностью dc; провал — концентрация уходит. @param {Ctx} c @param {number} dc */
-function concRoll(c, dc) {
+/**
+ * Спасбросок Телосложения на концентрацию со сложностью dc; провал — концентрация уходит.
+ * Это спасбросок, как любой другой (Алексей 2026-12-20: лоток «не всё собирает… перед броском»): слово мастера,
+ * вдохновение по книге и ответы «Да» из лотка приходят с командой, что его вызвала (hp.damage, conc.check).
+ * @param {Ctx} c @param {number} dc @param {any} [cmd]
+ */
+function concRoll(c, dc, cmd = {}) {
   const st = c.st;
   const sh = c.sheet();
   const form = sh.form && !sh.form.missing ? sh.form : null;
+  const { adv, advBy } = advFrom(c, cmd);
   // «против концентрации» (Песнь клинка: + Интеллект к спасброскам концентрации) — это и есть такой спасбросок: условие выполнено
-  const e = c.d20({ kind: 'conc' }, { dc, of: st.conc.id, mod: form ? form.saves.con.v : undefined, yes: ['vs:concentration'] });
+  const e = c.d20({ kind: 'conc' }, { dc, adv, advBy, of: st.conc.id, mod: form ? form.saves.con.v : undefined, yes: ['vs:concentration', ...(cmd.yes || [])] });
   c.emit('conc.check', { dc, ok: !!e.ok });
   if (!e.ok) e.then = { k: 'conc', lost: breakConc(c, 'damage') };
   else e.then = { k: 'conc', lost: null };
@@ -94,6 +101,20 @@ function concRoll(c, dc) {
  * @param {Ctx} c @param {any} e запись броска из журнала
  */
 export function concAfterRoll(c, e) {
+  // то же для спасброска от смерти (Везунчик, переброс, кость союзника, Знамение): итог решается заново от счёта до броска
+  if (e?.then?.k === 'death') {
+    const st0 = c.st;
+    const unc = (st0.cond || []).some((/** @type {any} */ x) => x.id === 'unconscious');
+    if (st0.hp.cur > 0) {
+      // прошлый бросок был 20 и поднял героя: вернуть как было до него
+      st0.hp.cur = 0;
+      if (!unc) st0.cond = [...(st0.cond || []), { id: 'unconscious', src: 'zero' }];
+    }
+    st0.death = { ...e.then.before.death };
+    c.dirty();
+    deathOutcome(c, e.nat, e.total, !!e.fail);
+    return;
+  }
   if (e?.then?.k !== 'conc') return;
   const st = c.st;
   if (!e.then.lost && !e.ok) e.then.lost = breakConc(c, 'damage');
@@ -185,7 +206,7 @@ export function damage(c, cmd) {
     rest -= b;
     if (f.hp.cur > 0) {
       c.dirty();
-      concCheck(c, n);
+      concCheck(c, n, cmd);
       return;
     }
     const via = st.form.via;
@@ -195,12 +216,12 @@ export function damage(c, cmd) {
     // облик заклинания кончился на 0 хитов — заклинание кончается тоже (Превращение)
     if (st.conc?.id === via) breakConc(c, 'form');
     if (rest <= 0) {
-      concCheck(c, n);
+      concCheck(c, n, cmd);
       return;
     }
   }
   hurt(c, rest, !!cmd.crit, { type, taken: n });
-  if (st.hp.cur > 0) concCheck(c, n);
+  if (st.hp.cur > 0) concCheck(c, n, cmd);
 }
 
 /**
@@ -401,14 +422,17 @@ function die(c, why) {
 
 // ——— спасброски от смерти ———
 
-/** roll.death: к20 без характеристики; 10+ успех, 1 — два провала, 20 — 1 хит. @param {Ctx} c */
-export function deathSave(c) {
+/**
+ * roll.death: к20 без характеристики; 10+ успех, 1 — два провала, 20 — 1 хит.
+ * @param {Ctx} c @param {{adv?: number|number[], advBy?: Array<{d: number, n: string}>, yes?: string[]}} [o] слово мастера, вдохновение
+ */
+export function deathSave(c, o = {}) {
   const st = c.st;
   if (st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if ((st.hp.cur ?? 1) > 0) c.no('awake', 'Герой в сознании: спасброски от смерти не нужны');
   if (st.death?.stable) c.no('stable', 'Герой стабилизирован: бросать не нужно. Вылечите его, чтобы очнулся', { go: 'hp.heal' });
   const before = { death: { ...(st.death || { ok: 0, fail: 0 }) } };
-  const e = c.d20({ kind: 'death' });
+  const e = c.d20({ kind: 'death' }, o);
   e.then = { k: 'death', before };
   deathOutcome(c, e.nat ?? 0, e.total, !!e.fail);
 }

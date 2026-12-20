@@ -25,6 +25,7 @@ import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { tabIcon } from './magic-tabs.js';
 import { PACT_RES } from '../core/derive.js';
+import { castWays } from '../core/gather.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { srcRef, hasDesc, onName, originBox, descSheet } from './desc.js';
 import { originOfFeat } from './origin.js';
@@ -34,7 +35,7 @@ const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|a
 
 /** Два умения с одним именем в шторке различаются подписью (шаг 6 доделки): Везунчик до и после броска, Знамение на любой и на свой бросок. */
 const ACT_HINT = /** @type {Record<string, string>} */ ({
-  'lucky-pre': 'заранее', 'lucky-roll': 'перебросить', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
+  'lucky-pre': 'заранее', 'lucky-roll': 'после броска', 'lucky-foe': 'по вам атакуют', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
 });
 /** Имена, что в шторке встречаются дважды (собирается в byKind). @type {Set<string>} */
 let dupNames = new Set();
@@ -357,9 +358,10 @@ function spellTile(ctx, x) {
   const srcs = x.srcs?.length ? x.srcs : [sp];
   const marks = el('span', 'mg-sp-m');
   if (rec.lvl) {
-    if (srcs.some((/** @type {any} */ s) => s.how !== 'innate')) {
-      const s = ctx.sheet;
-      const on = (s.slots || []).some((/** @type {any} */ y) => y.lvl >= rec.lvl && y.left > 0) || (s.pact?.left > 0 && s.pact.lvl >= rec.lvl);
+    // ячейкой: наложить можно или нет — по общему списку способов ядра (castWays), как на «Бое»
+    const byCell = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via === 'slot' || w.via === 'pact');
+    if (byCell.length) {
+      const on = byCell.some((w) => w.ok);
       const m = el('i', 'mg-mk mg-mk-slot' + (on ? ' is-on' : ''));
       // знак — та же ячейка, что в шапке круга (Алексей 2026-12-14: кружок вокруг путал)
       m.append(el('i', 'pip rs rs-slot' + (on ? '' : ' is-spent')));

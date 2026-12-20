@@ -21,6 +21,7 @@ import {
   logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt,
 } from './fight.js';
 import { actsOf } from '../drawer.js';
+import { tile, whoComes } from '../tile.js';
 
 /** Когда ходит призванный. @type {Record<string,string>} */
 const TURN_WORDS = {
@@ -216,8 +217,28 @@ function sumSheet(ctx, uid, st = {}) {
  * @param {any} ctx @param {HTMLElement} out @param {any} cmd @param {(r: any) => void} done @param {() => void} again
  */
 function sumPlay(ctx, out, cmd, done, again) {
+  /** Итог броска — по самому броску в журнале: в лотке к нему могли применить Знамение, Проблеск гениальности… @param {any} r0 */
+  const fresh = (r0) => {
+    const o = structuredClone(r0.out || {});
+    const logE = (/** @type {string} */ id) => (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === id);
+    for (const k of ['save', 'check']) {
+      const e = o[k]?.roll ? logE(o[k].roll) : null;
+      if (e) { o[k].total = e.total; if (e.ok !== undefined) o[k].ok = !!e.ok; }
+    }
+    const e = o.roll && o.total !== undefined ? logE(o.roll) : null;
+    if (e) { o.total = e.total; o.crit = !!e.crit; o.fumble = !!e.fumble; }
+    return { ...r0, out: o };
+  };
   const send = (/** @type {any} */ c) => {
-    const r = ctx.play(c);
+    /** @type {any} */
+    let first;
+    const r = ctx.play(c, (r2) => {
+      if (r2.cancelled) { ctx.redraw(); again(); return; }
+      if (r2.no || !first) return;
+      ctx.redraw();
+      done(fresh(first));
+    });
+    if (!r.no) first = r;
     if (r.no) {
       if (r.no.need) { askNeed(ctx, out, r.no, c, send); return; }
       /** @type {Record<string, [string, () => void]>} */
@@ -780,41 +801,9 @@ function callBlock(ctx) {
   };
 }
 
-/** Кто придёт, коротко: «дух зверя», «звери». @param {any} ctx @param {any} sum */
-function whoComes(ctx, sum) {
-  const list = sum?.creature ? [].concat(sum.creature) : sum?.by ? sum.by.flatMap((/** @type {any} */ r) => [].concat(r.creature)) : [];
-  if (list.length === 1) return (ctx.rules.creatures.get(list[0])?.n || '').toLowerCase();
-  if (list.length > 1) return `на выбор из ${list.length}`;
-  const types = sum?.from?.type ? [].concat(sum.from.type) : [];
-  if (types.length) return types.map((t) => (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (t)] || '').toLowerCase()).join(', ') + ' на выбор';
-  return '';
-}
-
-/** Карточка призыва. @param {any} ctx @param {any} x */
+/** Карточка призыва: общая плитка (tile.js); подпись «кто придёт» даёт она же. @param {any} ctx @param {any} x */
 function callCard(ctx, x) {
-  const b = btn('ft-card', () => (x.kind === 'spell' ? callSpellSheet(ctx, x) : callActSheet(ctx, x.act)));
-  const n = el('span', 'ft-card-n');
-  const sign = costSign(x.cost);
-  if (sign) n.append(sign);
-  if (x.kind === 'spell') {
-    b.dataset.spell = x.rec.id;
-    if (x.rec.lvl) n.append(el('i', 'tk-lvl', roman(x.rec.lvl)));
-    n.append(el('span', 'ft-card-nm', x.rec.n));
-    b.append(n, el('span', 'ft-card-h', [whoComes(ctx, x.rec.summon), x.rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · ')));
-  } else {
-    b.dataset.act = x.act.id;
-    n.append(el('span', 'ft-card-nm', x.act.n));
-    const r = x.act.res ? ctx.sheet.res?.[x.act.res] : null;
-    const pay = (x.act.pay || [])[0];
-    const pr = pay?.res ? ctx.sheet.res?.[pay.res] : null;
-    const left = r || pr;
-    const who = whoComes(ctx, ctx.rules.acts.get(x.act.id)?.a?.summon);
-    if (left) n.append(resPipsEl(r ? x.act.res : pay.res, left));
-    b.append(n, el('span', 'ft-card-h', who !== x.act.n.toLowerCase() ? who : ''));
-    if (left && !left.left) b.classList.add('is-spent');
-  }
-  if (!costOpen(ctx, x.cost)) b.classList.add('is-spent');
-  return b;
+  return tile(ctx, x, () => (x.kind === 'spell' ? callSpellSheet(ctx, x) : callActSheet(ctx, x.act)));
 }
 
 /** Все призывы (когда не влезли). */

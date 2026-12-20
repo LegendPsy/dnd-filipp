@@ -941,7 +941,7 @@ export function itemSheet(ctx, uid) {
                     box.append(unpack);
                 }
                 if (it.eq !== undefined) {
-                    const off = btn('go go-soft bg-off', () => {
+                    const off = btn('go go-soft', () => {
                         const r = ctx.play({ t: 'item.off', uid });
                         if (r.no) {
                             out.textContent = r.no.n;
@@ -1464,7 +1464,7 @@ function addSheet(ctx, keep = false) {
             };
             find.addEventListener('input', () => { f.q = find.value; fill(true); });
             fill();
-            const own = el('div', 'bg-own bg-own-add');
+            const own = el('div', 'bg-own');
             own.append(el('span', 'tk-field-n', 'Нашли что-то или своя вещь: впишите, как она выглядит'));
             const name = (el('input', 'bg-find'));
             name.placeholder = 'Например, «шкатулка с кольцами»';

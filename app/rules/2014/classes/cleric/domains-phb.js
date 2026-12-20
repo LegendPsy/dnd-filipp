@@ -210,7 +210,7 @@ export const warDomain = {
     {
       // реакцией за канал: существо в 30 футах бросает атаку — +10 к броску
       id: 'war-gods-blessing', n: 'Божественный канал: Благословение бога войны', en: "Channel Divinity: War God's Blessing",
-      acts: [{ id: 'war-gods-blessing', n: 'Благословение бога войны', cost: 'reaction', when: 'other-roll', range: 30, pay: CHANNEL, roll: '10', hook: 'add-to-roll', note: 'только к броску атаки; после броска, пока не ясен итог' }],
+      acts: [{ id: 'war-gods-blessing', n: 'Благословение бога войны', cost: 'reaction', when: 'other-roll', range: 30, kinds: ['attack'], pay: CHANNEL, roll: '10', hook: 'add-to-roll', note: 'только к броску атаки; после броска, пока не ясен итог' }],
     },
     divineStrike('war', ['blunt', 'pierce', 'slash'], 'раз в свой ход, при попадании атакой оружием; вид урона — как у оружия'),
     // сопротивление дробящему, колющему и рубящему урону немагических атак

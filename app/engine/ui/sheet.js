@@ -16,7 +16,7 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
-import { boostModel, rollQuery, yesOf, afterItems } from './tray-boost.js';
+import { boostModel, rollQuery, yesOf, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -300,12 +300,13 @@ export function mountSheet(root, opts) {
           sessAdd(r.events);
           pending?.onRedo?.({ ...r, events: (r.events || []).filter((/** @type {any} */ e) => e.t !== 'roll' || e.re) });
         } else if (cmd.t !== 'undo') {
-          const spec = rollQuery(cmd, sheet) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
+          const spec = rollQuery(cmd, sheet) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
           pending = { base: before, steps: stepsBefore, after: j, onRedo };
           // окно бросков открывается этим броском — «Назад» вернёт лист сюда (атака, «Попал» и урон — одно окно)
           if (hasDice(r.events) && !tray.isOpen) sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map() };
           if (hasDice(r.events)) sessAdd(r.events);
           tray.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
+          moreByDefault(r.events || []);
         }
         app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
       } else {
@@ -508,6 +509,30 @@ export function mountSheet(root, opts) {
     else { drawer.hide(); draw(); }
   }
 
+  /**
+   * Был ли бросок, к которому лоток собирает усиления: урон («Меня ранили») даёт спасбросок концентрации, только если
+   * герой её держал и остался в сознании — иначе лотку нечего предлагать.
+   * @param {any} cmd @param {any[]} events
+   */
+  function rolled(cmd, events) {
+    if (rollQuery(cmd, sheet)?.kind !== 'conc') return true;
+    return events.some((x) => x.t === 'roll' && x.kind === 'conc' && x.dice?.length);
+  }
+
+  /**
+   * Любой свой к20 в лотке (проверка, спасбросок, инициатива, спасбросок от смерти, концентрация), когда кубики легли,
+   * получает «Можно ещё к этому броску» сам — что бы его ни бросило. Раньше об этом просил каждый экран отдельно
+   * (ctx.trayMore), и те, кто не просил (инициатива, спасбросок от смерти, концентрация после урона), оставались без
+   * Везунчика и перебросов. Экран со своим списком (атака) зовёт trayMore после и заменяет этот.
+   * @param {any[]} events
+   */
+  function moreByDefault(events) {
+    // бросок призванного (спасбросок, проверка, атака): ядро само отберёт то, что меняет бросок другого существа
+    const t = (/** @type {any} */ x) => AFTER_EVENT[x.kind] || (x.sum && x.kind === 'attack' ? 'other-roll' : undefined);
+    const e = events.find((x) => x.t === 'roll' && !x.re && x.dice?.length && t(x));
+    if (e) tray.more(e.id, () => afterItems(ctx, e.id, t(e)));
+  }
+
   function redoRoll(spec, change) {
     if (j !== spec.after) return { no: { n: 'Бросок уже ушёл' } };
     let on = spec.on;
@@ -548,6 +573,7 @@ export function mountSheet(root, opts) {
     magic?.refresh();
     if (pending) pending.after = j;
     tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
+    moreByDefault(r.events || []);
     if (spec.onRedo) spec.onRedo(r);
     else draw();
     return r;

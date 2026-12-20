@@ -18,7 +18,7 @@ import { tipOf } from './tips.js';
 import { condsText } from '../core/when.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
-const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack' });
+const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack', 'hp.damage': 'conc', 'conc.check': 'conc' });
 export function rollQuery(cmd, sheet) {
     var _a, _b;
     const k = KIND_OF[cmd === null || cmd === void 0 ? void 0 : cmd.t];
@@ -28,6 +28,8 @@ export function rollQuery(cmd, sheet) {
         return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab };
     if (k === 'save')
         return { kind: 'save', ab: cmd.ab };
+    if (k === 'conc')
+        return { kind: 'conc', yes: ['vs:concentration'] };
     if (k === 'attack') {
         if (cmd.ray || cmd.rays)
             return null;
@@ -45,7 +47,7 @@ export function yesOf(on, cmd) {
     return [...new Set([...((cmd === null || cmd === void 0 ? void 0 : cmd.yes) || []), ...on.flatMap((x) => { var _a; return ((_a = x.patch) === null || _a === void 0 ? void 0 : _a.yes) || []; })])];
 }
 export function boostModel(rules, spec) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3;
     const sh0 = derive(spec.base.hero, rules);
     const q0 = rollQuery(spec.cmd, sh0);
     if (!q0)
@@ -53,7 +55,7 @@ export function boostModel(rules, spec) {
     if (q0.kind === 'dmg')
         return dmgModel(rules, spec, q0, sh0);
     const yes = yesOf(spec.on, spec.cmd);
-    const q = yes.length ? { ...q0, yes } : q0;
+    const q = yes.length ? { ...q0, yes: [...(q0.yes || []), ...yes] } : q0;
     let jj = spec.base;
     for (const it of spec.on)
         for (const p of it.pre || []) {
@@ -68,45 +70,51 @@ export function boostModel(rules, spec) {
     const s0 = sig(info);
     const onKeys = new Set(spec.on.map((x) => x.key));
     const patch = Object.assign({}, ...spec.on.map((x) => x.patch || {}));
+    const stillRolls = (j1) => {
+        const r1 = play(j1, { ...spec.cmd, ...patch }, rules, {});
+        return !r1.no || r1.no.code === 'need';
+    };
     const items = [];
     const inspAny = !!sh.inspReroll;
-    if (!inspAny && ((_a = sh.insp) !== null && _a !== void 0 ? _a : 0) > 0 && ['check', 'skill', 'save', 'attack'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
+    if (!inspAny && ((_a = sh.insp) !== null && _a !== void 0 ? _a : 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death', 'conc'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
         items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
     }
     const armed = new Set((((_b = hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).map((a) => a.id));
     for (const a of sh.acts || []) {
-        if (onKeys.has('act:' + a.id) || armed.has(a.id))
+        if (armed.has(a.id) || spec.on.some((x) => x.key === 'act:' + a.id || x.key.startsWith('act:' + a.id + ':')))
             continue;
         const def = (_e = (_d = (_c = rules.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, a.id)) === null || _e === void 0 ? void 0 : _e.a;
-        if (!def || def.cost === 'auto' || !def.eff)
+        if (!def || def.cost === 'auto' || def.cost === 'special')
+            continue;
+        if (!def.eff && !def.spell)
             continue;
         if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook))
             continue;
-        const cmd = { t: 'use', act: a.id };
-        const r = play(jj, cmd, rules, {});
-        if (r.no)
-            continue;
-        const i1 = rollInfo(derive(r.journal.hero, rules), q);
-        if (sig(i1) === s0)
-            continue;
         const res = (_f = sh.res) === null || _f === void 0 ? void 0 : _f[a.res || a.id];
         const item = ((_g = a.src) === null || _g === void 0 ? void 0 : _g.kind) === 'item';
-        const cost = costOf(def, sh, derive(r.journal.hero, rules), hero, r.journal.hero, a.res || a.id);
         const t = actText(a);
-        items.push({
-            key: 'act:' + a.id,
-            n: (item ? a.src.n : def.n) || def.n || a.n || ((_h = a.src) === null || _h === void 0 ? void 0 : _h.n) || a.id,
-            what: whatOf(info, i1),
-            left: (res === null || res === void 0 ? void 0 : res.left) !== undefined ? `${res.left}${res.max ? ` из ${res.max}` : ''}` : undefined,
-            res: res ? { id: a.res || a.id, r: res } : undefined,
-            cost,
-            back: (res === null || res === void 0 ? void 0 : res.on) ? [res.on].flat().map((w) => (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
-            text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
-            pre: [cmd],
-            dir: Math.sign(i1.adv - info.adv),
-            osrc: a.src,
-            econ: def.cost,
-        });
+        for (const v of actWays(jj, { t: 'use', act: a.id }, rules)) {
+            const sh2 = derive(v.r.journal.hero, rules);
+            const i1 = rollInfo(sh2, q);
+            if (sig(i1) === s0 || !stillRolls(v.r.journal))
+                continue;
+            const cost = costOf(def, sh, sh2, hero, v.r.journal.hero, a.res || a.id);
+            const n = (item ? a.src.n : def.n) || def.n || a.n || ((_h = a.src) === null || _h === void 0 ? void 0 : _h.n) || a.id;
+            items.push({
+                key: 'act:' + a.id + (v.tag ? ':' + v.tag : ''),
+                n: v.word ? `${n} ${v.word}` : n,
+                what: def.hook === 'portent' && v.word ? `к20 станет ${v.word}` : whatOf(info, i1),
+                left: (res === null || res === void 0 ? void 0 : res.left) !== undefined ? `${res.left}${res.max ? ` из ${res.max}` : ''}` : undefined,
+                res: res ? { id: a.res || a.id, r: res } : undefined,
+                cost,
+                back: (res === null || res === void 0 ? void 0 : res.on) ? [res.on].flat().map((w) => (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
+                text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
+                pre: [v.cmd],
+                dir: Math.sign(i1.adv - info.adv),
+                osrc: a.src,
+                econ: def.cost,
+            });
+        }
     }
     for (const a of rollActs(rules, sh, hero)) {
         if (a.kind !== 'spell' || !a.now || a.on || a.lack || !a.cmd || onKeys.has('act:' + a.id))
@@ -131,7 +139,7 @@ export function boostModel(rules, spec) {
             }
             const sh2 = derive(j2.hero, rules);
             const i1 = rollInfo(sh2, q);
-            if (sig(i1) === s0)
+            if (sig(i1) === s0 || !stillRolls(j2))
                 continue;
             const pick = way ? rec.eff.pick.find((p) => p.id === way) : undefined;
             const cost = costOf({ cost: rec.time }, sh, sh2, hero, j2.hero, '');
@@ -219,39 +227,87 @@ export function boostModel(rules, spec) {
     for (const x of [...info.why.adv, ...info.why.dis, ...info.dice])
         if (x.src && (x.src.n || x.src.id) && !activeSrc.has(x.src.n || x.src.id))
             activeSrc.set(x.src.n || x.src.id, x.src);
-    const WHEN = ({ check: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], skill: ['после проваленной проверки', 'к проверке или спасброску', 'к проверке'], save: ['после проваленного спасброска', 'к проверке или спасброску', 'к спасброску'] });
+    const after = [];
     const afterInfo = [];
-    const after = rollActs(rules, sh).filter((a) => !a.now && (WHEN[q.kind] || []).includes(a.when) && a.left !== 0).map((a) => {
-        var _a, _b, _c, _d, _e, _f, _g;
-        const c = payWords((_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a, sh, a.id);
-        const view = (sh.acts || []).find((x) => x.id === a.id);
+    for (const o of afterWill(rules, hero, sh, q)) {
+        const def = (_y = (_x = (_w = rules.acts) === null || _w === void 0 ? void 0 : _w.get) === null || _x === void 0 ? void 0 : _x.call(_w, o.id)) === null || _y === void 0 ? void 0 : _y.a;
+        const c = payWords(def, sh, o.id);
+        const view = (sh.acts || []).find((x) => x.id === o.id);
         const t = view ? actText(view) : undefined;
-        afterInfo.push({ n: a.n, cost: c.join(', '), src: view === null || view === void 0 ? void 0 : view.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (((_g = (_f = (_e = (_d = rules.acts) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, a.id)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.note) || '') });
-        return c.length ? `${a.n} (${c.join(', ')})` : a.n;
-    });
+        const n = (((_z = view === null || view === void 0 ? void 0 : view.src) === null || _z === void 0 ? void 0 : _z.kind) === 'item' ? view.src.n : def === null || def === void 0 ? void 0 : def.n) || o.n;
+        afterInfo.push({ n, cost: c.join(', '), src: view === null || view === void 0 ? void 0 : view.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : ((def === null || def === void 0 ? void 0 : def.note) || '') });
+        after.push(c.length ? `${n} (${c.join(', ')})` : n);
+    }
     for (const it of items) {
         if (!it.spend || it.dir)
             continue;
         after.push(it.n);
         afterInfo.push({ n: it.n, cost: (it.cost || []).join(', '), text: `${it.text}\nМожно добавить и после броска, пока мастер не объявил итог: кнопка будет под броском.` });
     }
-    if (inspAny && ((_w = sh.insp) !== null && _w !== void 0 ? _w : 0) > 0) {
+    if (inspAny && ((_0 = sh.insp) !== null && _0 !== void 0 ? _0 : 0) > 0) {
         after.push('Вдохновение, переброс (вдохновение)');
         afterInfo.push({ n: 'Вдохновение, переброс', cost: 'вдохновение', text: ruleTips.insp.f });
     }
     const seen = new Set(items.map((x) => x.n));
     const info2 = afterInfo.filter((x) => !seen.has(x.n) && seen.add(x.n));
     const afterL = after.filter((x) => !items.some((it) => x === it.n || x.startsWith(it.n + ' (')));
-    const adv = (_y = (_x = spec.adv) !== null && _x !== void 0 ? _x : spec.cmd.adv) !== null && _y !== void 0 ? _y : 0;
+    const adv = (_2 = (_1 = spec.adv) !== null && _1 !== void 0 ? _1 : spec.cmd.adv) !== null && _2 !== void 0 ? _2 : 0;
     const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || adv > 0 || !!patch.insp;
     const disAny = info.why.dis.length > 0 || adv < 0;
     const eff = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
     const src = eff > 0 ? info.why.adv : eff < 0 ? info.why.dis : [];
     const by = [...new Set([...src.map((x) => { var _a; return (_a = x.src) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean), ...(eff > 0 && patch.insp ? ['Вдохновение'] : [])])];
-    const armedOwn = (((_z = spec.base.hero.state) === null || _z === void 0 ? void 0 : _z.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
+    const armedOwn = (((_3 = spec.base.hero.state) === null || _3 === void 0 ? void 0 : _3.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
     const armedDir = (id) => (info.why.adv.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? 1 : info.why.dis.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? -1 : 0);
     const armedL = armedOwn.map((a) => { var _a, _b, _c, _d; return ({ id: a.id, n: ((_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || a.id, dir: armedDir(a.id) }); }).filter((a) => a.dir);
     return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
+}
+export const AFTER_EVENT = ({ check: 'fail-check', skill: 'fail-check', init: 'fail-check', save: 'fail-save', death: 'fail-save', conc: 'fail-save' });
+export function afterWill(rules, hero, sh, q) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q;
+    const evs = q.kind === 'attack'
+        ? [{ t: 'attack', with: (_b = (_a = q.attack) === null || _a === void 0 ? void 0 : _a.uid) !== null && _b !== void 0 ? _b : (_c = q.attack) === null || _c === void 0 ? void 0 : _c.with }, { t: 'miss', with: (_e = (_d = q.attack) === null || _d === void 0 ? void 0 : _d.uid) !== null && _e !== void 0 ? _e : (_f = q.attack) === null || _f === void 0 ? void 0 : _f.with }]
+        : AFTER_EVENT[q.kind] ? [{ t: AFTER_EVENT[q.kind] }] : [];
+    const out = [];
+    for (const ev of evs) {
+        for (const o of offers(hero, (ev), rules).list) {
+            if (o.kind !== 'act' || o.auto || out.some((x) => x.id === o.id))
+                continue;
+            const hook = (_k = (_j = (_h = (_g = rules.acts) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, o.id)) === null || _j === void 0 ? void 0 : _j.a) === null || _k === void 0 ? void 0 : _k.hook;
+            const fits = q.kind === 'attack' ? true : hook === 'reroll-fail' || AFTER_ROLL.has(hook);
+            if (!fits)
+                continue;
+            const ok = o.can || !!o.need || ((_l = o.no) === null || _l === void 0 ? void 0 : _l.code) === 'need' || (q.kind === 'death' && ((_o = o.no) === null || _o === void 0 ? void 0 : _o.code) === 'zero');
+            if (ok)
+                out.push({ id: o.id, n: o.n });
+        }
+    }
+    if ((((_q = (_p = hero.state) === null || _p === void 0 ? void 0 : _p.dice) === null || _q === void 0 ? void 0 : _q.portent) || []).length && (sh.acts || []).some((a) => a.id === 'portent') && !out.some((x) => x.id === 'portent'))
+        out.push({ id: 'portent', n: 'Знамение' });
+    return out;
+}
+export function actWays(jj, cmd, rules) {
+    var _a, _b;
+    const r = play(jj, cmd, rules, {});
+    if (!r.no)
+        return [{ cmd, r }];
+    const need = r.no.code === 'need' ? r.no.need : undefined;
+    if (!(need === null || need === void 0 ? void 0 : need.field) || !Array.isArray(need.from))
+        return [];
+    if (need.field === 'self') {
+        const c2 = { ...cmd, opts: { ...(cmd.opts || {}), self: true } };
+        const r2 = play(jj, c2, rules, {});
+        return r2.no ? [] : [{ cmd: c2, r: r2 }];
+    }
+    const out = [];
+    for (const v of need.from.slice(0, 8)) {
+        const id = v && typeof v === 'object' ? v.id : v;
+        const c2 = { ...cmd, opts: { ...(cmd.opts || {}), [need.field]: id } };
+        const r2 = play(jj, c2, rules, {});
+        if (!r2.no)
+            out.push({ cmd: c2, r: r2, tag: String(id), word: String((_b = (v && typeof v === 'object' ? v.n : (_a = need.words) === null || _a === void 0 ? void 0 : _a[String(v)])) !== null && _b !== void 0 ? _b : v) });
+    }
+    return out;
 }
 function giftOrSpellText(rules, a) {
     var _a, _b, _c, _d, _e, _f;
@@ -709,7 +765,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
         const tx = view ? actText(view) : undefined;
         const what = next ? 'ещё одна атака, бросок откроется следом'
             : re ? ((def === null || def === void 0 ? void 0 : def.advReroll) ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
-                : hook === 'lucky' ? 'ещё к20, возьмётся лучший'
+                : hook === 'lucky' ? 'ещё к20: возьмётся больший, другой можно выбрать'
                     : hook === 'roll-pass' ? 'если провал: считать успехом'
                         : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
                             : `прибавить ${rollW(o.roll)}`;
@@ -733,6 +789,25 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
             });
         }
     }
+    return out.concat(takeItems(ctx, roll));
+}
+export function takeItems(ctx, roll) {
+    var _a;
+    const e = (ctx.hero.log || []).find((x) => x.id === roll);
+    if (!(e === null || e === void 0 ? void 0 : e.luck) || !(((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length) > 1))
+        return [];
+    const out = [];
+    const seen = new Set([e.nat]);
+    e.dice.forEach((d, i) => {
+        if (!d.off || seen.has(d.v))
+            return;
+        seen.add(d.v);
+        out.push({
+            key: `take:${i}:${e.re || 0}`, n: `Взять к20: ${d.v}`, what: `вместо ${e.nat}`, cost: [],
+            text: `Везунчик: вы сами выбираете, какой из к20 использовать. Сейчас взят ${e.nat}. Очко удачи уже потрачено, выбор ничего не стоит.`,
+            cmd: { t: 'roll.take', roll, die: i }, throw: false,
+        });
+    });
     return out;
 }
 function spendItem(ctx, o) {
@@ -758,14 +833,15 @@ export function attackItems(ctx, ev) {
         const rid = (view === null || view === void 0 ? void 0 : view.res) || x.id;
         const rr = (_b = sh.res) === null || _b === void 0 ? void 0 : _b[rid];
         const tx = view ? actText(view) : undefined;
-        const what = x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
+        const lucky = (def === null || def === void 0 ? void 0 : def.hook) === 'lucky';
+        const what = lucky ? 'ещё к20: возьмётся больший, другой можно выбрать' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
         return {
             key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (((_c = x.slots) === null || _c === void 0 ? void 0 : _c.length) ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
             res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
             text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || x.note || '', src: view === null || view === void 0 ? void 0 : view.src,
-            cmd: x.cmd, throw: /d/.test(String((_d = x.roll) !== null && _d !== void 0 ? _d : '')),
+            cmd: x.cmd, throw: lucky || /d/.test(String((_d = x.roll) !== null && _d !== void 0 ? _d : '')),
         };
-    });
+    }).concat(ev.roll ? takeItems(ctx, ev.roll) : []);
 }
 export function drawAfter(zone, list, apply) {
     var _a;

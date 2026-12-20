@@ -82,11 +82,14 @@ function rollSave(c, cmd) {
   c.out.roll = e.id;
 }
 
-/** roll.init {adv?}: инициатива; в бою записывается, ресурсы «при инициативе» возвращаются. @param {C} c @param {any} cmd */
+/** roll.init {adv?, insp?}: инициатива; в бою записывается, ресурсы «при инициативе» возвращаются. @param {C} c @param {any} cmd */
 function rollInit(c, cmd) {
   const f = formOf(c);
   const sh = c.sheet();
-  const e = c.d20({ kind: 'init' }, { adv: cmd.adv ?? 0, advBy: advByOf({ adv: cmd.adv }, []), of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
+  // инициатива — проверка Ловкости: вдохновение по книге даёт ей преимущество, как любой проверке
+  const adv = [cmd.adv ?? 0];
+  if (cmd.insp) adv.push(act.inspAdv(c));
+  const e = c.d20({ kind: 'init' }, { adv, advBy: advByOf(cmd, adv), of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
   if (c.st.turn) c.st.turn = { ...c.st.turn, init: e.total };
   time.recharge(c, ['init']);
   c.out.roll = e.id;
@@ -128,6 +131,8 @@ function reroll(c, cmd) {
   if (e.kind === 'hd') c.no('hd', 'Кости хитов отдыха не перебрасываются');
   if (cmd.via === 'insp') {
     const st = c.st;
+    // вдохновение — герою: бросок призванного им не перебросить
+    if (e.sum) c.no('not-this', 'Вдохновение перебрасывает ваш бросок, а не бросок призванного');
     if (!inspReroll(c.h, c.rules)) c.no('book', 'По книге вдохновение даёт преимущество: включите его перед броском');
     if (!(st.insp > 0)) c.no('no-insp', 'Вдохновения нет. Его даёт мастер');
     st.insp--;
@@ -146,6 +151,7 @@ function reroll(c, cmd) {
   const adv = isD20 && cmd.via !== 'insp' && c.rules.acts.get(cmd.via)?.a?.advReroll;
   const nv = adv ? Math.max(rollDie(old.d, c.src), rollDie(old.d, c.src)) : rollDie(old.d, c.src);
   e.dice[i] = { d: old.d, v: nv, was: old.v };
+  delete e.take;
   e.re = (e.re || 0) + 1;
   if (isD20) d20Total(e);
   else {
@@ -154,22 +160,29 @@ function reroll(c, cmd) {
   }
   c.emitRoll(e, true);
   c.out.roll = e.id;
-  // последствия
-  if (e.then?.k === 'conc') {
-    life.concAfterRoll(c, e);
-  } else if (e.then?.k === 'death') {
-    const st = c.st;
-    const b = e.then.before;
-    const unc = (st.cond || []).some((/** @type {any} */ x) => x.id === 'unconscious');
-    if (st.hp.cur > 0) {
-      // прошлый бросок был 20 и поднял героя: вернуть как было до него
-      st.hp.cur = 0;
-      if (!unc) st.cond = [...(st.cond || []), { id: 'unconscious', src: 'zero' }];
-    }
-    st.death = { ...b.death };
-    c.dirty();
-    life.deathOutcome(c, e.nat, e.total, !!e.fail);
-  }
+  // последствия (концентрация, спасбросок от смерти) решаются заново
+  life.concAfterRoll(c, e);
+  c.h.log = [...log];
+}
+
+/**
+ * roll.take {roll, die}: Везунчик по книге — «вы сами выбираете, какой из к20 использовать». Ядро сразу берёт
+ * наибольший; этой командой игрок берёт другой к20 того же броска (очко удачи уже потрачено, цены нет).
+ * @param {C} c @param {any} cmd
+ */
+function rollTake(c, cmd) {
+  const log = c.h.log || [];
+  const e = log.find((/** @type {any} */ x) => x.id === cmd.roll);
+  if (!e || e.nat === undefined) c.no('none', 'Такого броска к20 в журнале нет');
+  if (!e.luck || e.dice.length < 2) c.no('not-this', 'Выбрать к20 можно у броска с Везунчиком: сначала потратьте очко удачи');
+  if (e.then && log[log.length - 1] !== e) c.no('late', 'Выбрать к20 можно было только сразу после броска');
+  if (!(Number.isInteger(cmd.die) && cmd.die >= 0 && cmd.die < e.dice.length)) c.no('bad', 'Такого кубика в броске нет');
+  e.take = cmd.die;
+  e.re = (e.re || 0) + 1;
+  d20Total(e);
+  c.emitRoll(e, true);
+  c.out.roll = e.id;
+  life.concAfterRoll(c, e);
   c.h.log = [...log];
 }
 
@@ -180,7 +193,12 @@ const RUN = {
   'roll.check': rollCheck,
   'roll.save': rollSave,
   'roll.init': rollInit,
-  'roll.death': (c) => life.deathSave(c),
+  'roll.death': (c, cmd) => {
+    // спасбросок от смерти — спасбросок: слово мастера и вдохновение по книге действуют и на него
+    const adv = [cmd.adv ?? 0];
+    if (cmd.insp) adv.push(act.inspAdv(c));
+    life.deathSave(c, { adv, advBy: advByOf(cmd, adv), yes: cmd.yes });
+  },
   'roll.free': rollFree,
   attack: act.attack,
   cast: act.cast,
@@ -188,6 +206,7 @@ const RUN = {
   'ready.go': (c) => act.readyGo(c),
   use: act.use,
   reroll,
+  'roll.take': rollTake,
   'res.set': things.resSet,
   'slot.set': things.slotSet,
   'hp.damage': life.damage,
