@@ -65,8 +65,21 @@ function concRoll(c, dc) {
     c.out.conc = { dc, ok: !!e.ok, roll: e.id };
 }
 export function concAfterRoll(c, e) {
-    var _a;
-    if (((_a = e === null || e === void 0 ? void 0 : e.then) === null || _a === void 0 ? void 0 : _a.k) !== 'conc')
+    var _a, _b;
+    if (((_a = e === null || e === void 0 ? void 0 : e.then) === null || _a === void 0 ? void 0 : _a.k) === 'death') {
+        const st0 = c.st;
+        const unc = (st0.cond || []).some((x) => x.id === 'unconscious');
+        if (st0.hp.cur > 0) {
+            st0.hp.cur = 0;
+            if (!unc)
+                st0.cond = [...(st0.cond || []), { id: 'unconscious', src: 'zero' }];
+        }
+        st0.death = { ...e.then.before.death };
+        c.dirty();
+        deathOutcome(c, e.nat, e.total, !!e.fail);
+        return;
+    }
+    if (((_b = e === null || e === void 0 ? void 0 : e.then) === null || _b === void 0 ? void 0 : _b.k) !== 'conc')
         return;
     const st = c.st;
     if (!e.then.lost && !e.ok)
@@ -339,7 +352,7 @@ function die(c, why) {
     c.out.dead = why;
     c.dirty();
 }
-export function deathSave(c) {
+export function deathSave(c, o = {}) {
     var _a, _b, _c, _d;
     const st = c.st;
     if ((_a = st.death) === null || _a === void 0 ? void 0 : _a.dead)
@@ -349,7 +362,7 @@ export function deathSave(c) {
     if ((_c = st.death) === null || _c === void 0 ? void 0 : _c.stable)
         c.no('stable', 'Герой стабилизирован: бросать не нужно. Вылечите его, чтобы очнулся', { go: 'hp.heal' });
     const before = { death: { ...(st.death || { ok: 0, fail: 0 }) } };
-    const e = c.d20({ kind: 'death' });
+    const e = c.d20({ kind: 'death' }, o);
     e.then = { k: 'death', before };
     deathOutcome(c, (_d = e.nat) !== null && _d !== void 0 ? _d : 0, e.total, !!e.fail);
 }

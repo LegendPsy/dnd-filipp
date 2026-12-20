@@ -289,6 +289,7 @@ export const HOOK_RUN = {
                     e.re = (e.re || 0) + 1;
                     d20Total(e);
                     c.emitRoll(e, true);
+                    concAfterRoll(c, e);
                     c.h.log = [...log];
                     c.out.roll = e.id;
                 }
@@ -667,6 +668,7 @@ export const HOOK_RUN = {
             const log = c.h.log || [];
             const e = log.find((x) => x.id === opts.roll);
             e.dice.push({ d: 20, v: rollDie(20, c.src) });
+            delete e.take;
             e.adv = 1;
             e.luck = true;
             e.re = (e.re || 0) + 1;
@@ -714,6 +716,8 @@ export const HOOK_RUN = {
             const e = (c.h.log || []).find((x) => x.id === opts.roll);
             if (!e || e.nat === undefined || !e.dice.length)
                 c.no('none', 'Такого броска к20 в журнале нет');
+            if (!['check', 'skill', 'init', 'attack'].includes(e.kind))
+                c.no('not-this', `«${_a.n || _a.id}» — к проверке или промаху атакой, не к спасброску`);
         },
         run(c, _a, opts) {
             if (opts.roll === undefined)
@@ -721,6 +725,7 @@ export const HOOK_RUN = {
             const log = c.h.log || [];
             const e = log.find((x) => x.id === opts.roll);
             e.dice = [{ d: 20, v: 20, was: e.nat }];
+            delete e.take;
             e.adv = 0;
             e.re = (e.re || 0) + 1;
             const crit = e.crit20;
@@ -734,6 +739,7 @@ export const HOOK_RUN = {
             if (crit !== undefined)
                 e.crit20 = crit;
             c.emitRoll(e, true);
+            concAfterRoll(c, e);
             c.h.log = [...log];
             c.out.roll = e.id;
         },
@@ -2233,6 +2239,16 @@ export function inspAdv(c) {
     c.emit('insp', { n: st.insp });
     return 1;
 }
+const ROLL_FIX_HOOKS = new Set(['reroll-fail', 'lucky', 'add-to-roll', 'roll-pass', 'roll-twenty', 'portent']);
+function onDeathRoll(c, raw, opts) {
+    if (!ROLL_FIX_HOOKS.has(raw.hook))
+        return false;
+    const log = c.h.log || [];
+    const last = log[log.length - 1];
+    if (!last || last.kind !== 'death')
+        return false;
+    return c.viaReroll ? true : opts.roll === last.id;
+}
 const REROLL_KINDS = ({
     'fail-save': ['save', 'conc', 'death'], save: ['save', 'conc', 'death'], 'fail-check': ['check', 'skill', 'init'], check: ['check', 'skill', 'init'],
     'check-or-save': ['check', 'skill', 'init', 'save', 'conc', 'death'], miss: ['attack'], attack: ['attack'], 'spell-miss': ['attack'],
@@ -2279,6 +2295,8 @@ export function use(c, cmd) {
         c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : first ? 'act:' + first : ifGo(c, raw.if) });
     }
     if (([]).concat((_f = raw.when) !== null && _f !== void 0 ? _f : []).flatMap((w) => w.split(',')).includes('zero') && !((_g = c.st.death) === null || _g === void 0 ? void 0 : _g.dead)) {
+    }
+    else if (onDeathRoll(c, raw, opts)) {
     }
     else
         alive(c);

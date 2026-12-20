@@ -16,7 +16,7 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
-import { boostModel, rollQuery, yesOf, afterItems } from './tray-boost.js';
+import { boostModel, rollQuery, yesOf, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -56,6 +56,8 @@ import { mountTabOrder } from './tab-order.js';
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
+ * @property {boolean} [coins]  нижние вкладки монетками (Персонаж ↔ Отыгрыш, Предметы ↔ Экипировка); false — все сразу
+ * @property {(on: boolean) => void} [setCoins]  выбор в «Настройках», помнит устройство
  */
 
 /** Вкладки в порядке Алексея (2026-12-05): Персонаж, Общение, Бой, Инвентарь (с 2026-12-11 «Предметы»), Призванные, Экипировка. */
@@ -67,18 +69,28 @@ import { mountTabOrder } from './tab-order.js';
 // top — что вкладка кладёт в общую шапку героя (tabs/top.js: портрет с кнопками по углам, имя, сердце хитов; Алексей 2026-12-13:
 // «наверху всегда одинаково, всё остальное пускай меняется»): шапка одна и та же, вкладка даёт только свою справку «?»
 // (Алексей 2026-12-14: «?» объясняет открытый раздел, а не шапку; тексты в tabs/help.js, у «Боя» — helpSheet в fight.js). Нет top — шапки нет (архивное «Поле боя»).
-/** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, calm?: boolean, fight?: boolean, archived?: boolean, sum?: boolean}[]} */
+// back — обратная сторона монетки (Алексей 2026-12-20): своей кнопки внизу у вкладки нет, она на обороте вкладки back.
+// Открыт «Персонаж» — нажал его ещё раз: вкладка переворачивается, как монетка, и открывается «Отыгрыш»; так же
+// «Предметы» ↔ «Экипировка». Монетка лежит той стороной, на которую упала, пока её снова не перевернут (flipTab).
+/** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, calm?: boolean, fight?: boolean, archived?: boolean, sum?: boolean, back?: string}[]} */
 export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter, top: helpTop('char') },
-  { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: helpTop('talk') },
+  { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: helpTop('talk'), back: 'char' },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
   { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag, top: helpTop('bag') },
   { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true, top: helpTop('summon') },
-  { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear, top: helpTop('gear') },
+  { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear, top: helpTop('gear'), back: 'bag' },
   // «Партия» отдельной вкладкой внизу (Алексей 2026-12-13): своя команда с хитами, казна, общие запасы; видна и в бою
   { id: 'party', n: 'Партия', icon: 'tab-party', mount: (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => ctx.partyTab(pane), top: helpTop('party') },
 ];
+
+/** Ключ памяти устройства: '0' — все вкладки сразу, иначе монетки. */
+export const COINS_KEY = 'tab-coins';
+/** Вкладка-монетка → её обратная сторона: { char: 'talk', bag: 'gear' }. */
+export const FLIPS = /** @type {Record<string, string>} */ (Object.fromEntries(TABS.filter((t) => t.back).map((t) => [t.back, t.id])));
+/** На какой кнопке внизу живёт вкладка: обратная сторона — на кнопке своей монетки. @param {string} id */
+export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
 
 /**
  * @param {HTMLElement} root <main id="app">
@@ -141,23 +153,108 @@ export function mountSheet(root, opts) {
 
   /** @type {Record<string, HTMLButtonElement>} */
   const tabBtns = {};
+  /** Какой стороной лежит монетка: кнопка → вкладка на её лицевой стороне (char → 'char' или 'talk'). */
+  /** @type {Record<string, string>} */
+  const face = {};
+  // вид нижних вкладок выбирает игрок в «Настройках» (Алексей 2026-12-20): монетки (по умолчанию) или все сразу;
+  // помнит устройство, как порядок вкладок
+  /** @type {any} */
+  let modeKv = opts.party?.kv || null;
+  if (!modeKv) { try { modeKv = globalThis.localStorage; } catch { modeKv = null; } }
+  let coins = (() => { try { return modeKv?.getItem(COINS_KEY) !== '0'; } catch { return true; } })();
+  /** На какой кнопке сейчас живёт вкладка. @param {string} id */
+  const slot = (id) => (coins ? slotOf(id) : id);
   for (const t of TABS) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'tab';
     b.dataset.tab = t.id;
-    b.setAttribute('aria-label', t.n);
     const lbl = document.createElement('span');
     lbl.className = 'tab-n';
-    lbl.textContent = t.n;
     b.append(icon(t.icon, 'tab-ic'), lbl);
+    if (FLIPS[t.id]) face[t.id] = slotOf(tab) === t.id ? tab : t.id;
+    showFace(b, t.id);
     // уже на «Бое»: повторное нажатие включает бой, ещё одно выключает (вне боя «Начать бой» есть и в шторке монеты хода)
+    // уже на монетке («Персонаж», «Предметы»): повторное нажатие переворачивает её на другую сторону
     b.addEventListener('click', () => {
-      if (tab !== t.id) { tab = t.id; draw(); return; }
+      if (slot(tab) !== t.id) { tab = coins && FLIPS[t.id] ? face[t.id] : t.id; draw(); return; }
       if (t.id === 'fight') toggleFight(ctx);
+      else if (coins && FLIPS[t.id]) flipTab(b, t.id);
     });
     tabBtns[t.id] = b;
     bar.append(b);
+  }
+
+  /** Нарисовать на кнопке сторону вкладки id: значок, подпись, имя для читалки. @param {HTMLButtonElement} b @param {string} id */
+  function showFace(b, id) {
+    const t = /** @type {typeof TABS[number]} */ (TABS.find((x) => x.id === id));
+    if (b.dataset.face === id) return;
+    const had = !!b.dataset.face;
+    b.dataset.face = id;
+    /** @type {Element} */ (b.querySelector('.tab-ic')).replaceWith(icon(t.icon, 'tab-ic'));
+    /** @type {HTMLElement} */ (b.querySelector('.tab-n')).textContent = t.n;
+    const other = !b.classList.contains('is-coin') ? '' : FLIPS[b.dataset.tab || ''] === id ? b.dataset.tab : FLIPS[b.dataset.tab || ''];
+    const on = TABS.find((x) => x.id === other);
+    if (on) /** @type {HTMLElement} */ (b.querySelector('.tab-n')).dataset.alt = on.n;
+    b.setAttribute('aria-label', on ? `${t.n}. Нажмите ещё раз, чтобы перевернуть на «${on.n}»` : t.n);
+    // подпись сменила длину («Предметы» → «Экипировка»): размер подписей подбирается заново
+    if (had) requestAnimationFrame(() => refit());
+  }
+
+  /**
+   * Перевернуть монетку (вкладку внизу) на другую сторону и открыть ту вкладку.
+   * Сценарий (скилл physical-truth-effects): палец толкнул открытую вкладку — тонкая плитка на вертикальной оси.
+   * Толчок подбрасывает её чуть вверх и закручивает: она поворачивается ровно, без разгона (сила дана в миг касания),
+   * свет ложится на неё всё более косо — лицо темнеет, пока она не встанет ребром. Ребром она тоньше нитки: в этот
+   * миг под пальцем уже другая сторона. Плитка падает обратно (вниз быстрее, чем шла вверх: тяжесть), докручивается
+   * на несколько градусов по инерции, ложится и возвращается ровно — та же плитка, та же точка, другой лицевой стороной.
+   * Ничего не вспыхивает и не остаётся: монетка просто лежит другой стороной. Раздел открывается в миг касания.
+   * @param {HTMLButtonElement} b @param {string} slot
+   */
+  function flipTab(b, slot) {
+    const to = face[slot] === slot ? FLIPS[slot] : slot;
+    const target = TABS.find((x) => x.id === to);
+    if (!target || !shownTab(target, !!j.hero.state?.turn)) {
+      // «Отыгрыш» в бою спрятан (Алексей 2026-12-11): монетка приподнимается и ложится назад, слова — что сделать
+      wobble(b);
+      app.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd: { t: 'tab' },
+        no: { n: `«${target?.n}» уходит, пока идёт бой, и вернётся, когда бой закончится.`, go: 'fight.end' } } }));
+      return;
+    }
+    face[slot] = to;
+    tab = to;
+    const dir = to === slot ? -1 : 1; // туда и обратно монетка крутится в разные стороны
+    b.dataset.flip = '1';
+    draw();
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || typeof b.animate !== 'function';
+    if (still) { delete b.dataset.flip; showFace(b, to); return; }
+    const P = 'perspective(260px)';
+    const up = b.animate([
+      { transform: `${P} translateY(0) rotateY(0deg)`, filter: 'brightness(1)' },
+      { transform: `${P} translateY(-7px) rotateY(${90 * dir}deg)`, filter: 'brightness(.74)' },
+    ], { duration: 120, easing: 'cubic-bezier(.25, .55, .55, 1)' });
+    up.onfinish = () => {
+      showFace(b, to);
+      const down = b.animate([
+        { transform: `${P} translateY(-7px) rotateY(${-90 * dir}deg)`, filter: 'brightness(.74)', offset: 0 },
+        { transform: `${P} translateY(0) rotateY(${9 * dir}deg)`, filter: 'brightness(1.04)', offset: .62, easing: 'cubic-bezier(.3, 1.4, .6, 1)' },
+        { transform: `${P} translateY(0) rotateY(0deg)`, filter: 'brightness(1)', offset: 1 },
+      ], { duration: 230, easing: 'cubic-bezier(.5, 0, .9, .6)' });
+      down.onfinish = down.oncancel = () => { delete b.dataset.flip; };
+    };
+    up.oncancel = () => { delete b.dataset.flip; showFace(b, to); };
+  }
+
+  /** Монетку толкнули, но переворачиваться ей некуда: приподнялась на ребро чуть-чуть и легла назад. @param {HTMLButtonElement} b */
+  function wobble(b) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof b.animate !== 'function') return;
+    const P = 'perspective(260px)';
+    b.animate([
+      { transform: `${P} translateY(0) rotateY(0deg)` },
+      { transform: `${P} translateY(-4px) rotateY(34deg)`, offset: .4 },
+      { transform: `${P} translateY(0) rotateY(-6deg)`, offset: .8 },
+      { transform: `${P} translateY(0) rotateY(0deg)` },
+    ], { duration: 260, easing: 'ease-out' });
   }
 
   // порядок вкладок игрок меняет сам: удержал — правка, перетащил, удержал ещё раз — закрепил (tab-order.js)
@@ -209,6 +306,7 @@ export function mountSheet(root, opts) {
           if (hasDice(r.events) && !tray.isOpen) sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map() };
           if (hasDice(r.events)) sessAdd(r.events);
           tray.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
+          moreByDefault(r.events || []);
         }
         app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
       } else {
@@ -230,6 +328,16 @@ export function mountSheet(root, opts) {
     // «Выйти в начальное меню» из шторки «Настройки» (шестерёнка на портрете): в приложении копия уходит на сервер,
     // на стенде просто главная приложения
     save: opts.save,
+    // вид нижних вкладок («Настройки»): монетки или все сразу
+    get coins() { return coins; },
+    setCoins(/** @type {boolean} */ on) {
+      if (coins === on) return;
+      coins = on;
+      try { modeKv?.setItem(COINS_KEY, on ? '1' : '0'); } catch { /* без памяти устройства — до перезагрузки */ }
+      for (const id of Object.keys(FLIPS)) face[id] = slotOf(tab) === id ? tab : id;
+      draw();
+      requestAnimationFrame(() => refit());
+    },
     home: () => (opts.onHome ? opts.onHome() : location.assign(new URL('../../', import.meta.url).href)),
   };
   // справка по нажатию (desc.js): названия в тексте узнаются, шторка знает лист
@@ -286,9 +394,26 @@ export function mountSheet(root, opts) {
     /** @type {HTMLElement} */ (tabBtns.fight.querySelector('.tab-n')).textContent = inFight ? 'В бою' : 'Бой';
     tabBtns.fight.setAttribute('aria-label', inFight ? 'Бой идёт: нажмите, чтобы закончить' : (tab === 'fight' ? 'Бой: нажмите, чтобы начать' : 'Бой'));
     for (const t of TABS) {
-      tabBtns[t.id].hidden = !shown(t);
-      tabBtns[t.id].classList.toggle('is-on', t.id === tab);
-      tabBtns[t.id].setAttribute('aria-current', t.id === tab ? 'page' : 'false');
+      const b = tabBtns[t.id];
+      if (!b) continue;
+      b.hidden = !shown(t) || (coins && !!t.back);
+      b.classList.toggle('is-coin', coins && !!FLIPS[t.id]);
+      const on = slot(tab) === t.id;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-current', on ? 'page' : 'false');
+      if (!coins) { if (!b.dataset.flip) showFace(b, t.id); }
+      else if (FLIPS[t.id]) {
+        // монетка лежит той стороной, что открыта; обратная спрятана (бой) — лицевой
+        if (on) face[t.id] = tab;
+        const back = TABS.find((x) => x.id === FLIPS[t.id]);
+        if (face[t.id] !== t.id && back && !shown(back)) face[t.id] = t.id;
+        if (!b.dataset.flip) showFace(b, face[t.id]);
+        // невидимая вторая подпись держит ширину по длинной стороне (windows.css .is-coin)
+        const lbl = /** @type {HTMLElement} */ (b.querySelector('.tab-n'));
+        const alt = (TABS.find((x) => x.id === (b.dataset.face === t.id ? FLIPS[t.id] : t.id)) || t).n;
+        lbl.dataset.alt = alt;
+        b.setAttribute('aria-label', `${lbl.textContent}. Нажмите ещё раз, чтобы перевернуть на «${alt}»`);
+      }
     }
     // вкладка появилась или ушла — плитки сменили ширину, подписи подбираются заново
     if (seen !== shownSet) { if (shownSet) requestAnimationFrame(refit); shownSet = seen; }
@@ -384,6 +509,18 @@ export function mountSheet(root, opts) {
     else { drawer.hide(); draw(); }
   }
 
+  /**
+   * Любой свой к20 в лотке (проверка, спасбросок, инициатива, спасбросок от смерти, концентрация), когда кубики легли,
+   * получает «Можно ещё к этому броску» сам — что бы его ни бросило. Раньше об этом просил каждый экран отдельно
+   * (ctx.trayMore), и те, кто не просил (инициатива, спасбросок от смерти, концентрация после урона), оставались без
+   * Везунчика и перебросов. Экран со своим списком (атака) зовёт trayMore после и заменяет этот.
+   * @param {any[]} events
+   */
+  function moreByDefault(events) {
+    const e = events.find((x) => x.t === 'roll' && !x.re && x.dice?.length && AFTER_EVENT[x.kind]);
+    if (e) tray.more(e.id, () => afterItems(ctx, e.id, AFTER_EVENT[e.kind]));
+  }
+
   function redoRoll(spec, change) {
     if (j !== spec.after) return { no: { n: 'Бросок уже ушёл' } };
     let on = spec.on;
@@ -424,6 +561,7 @@ export function mountSheet(root, opts) {
     magic?.refresh();
     if (pending) pending.after = j;
     tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
+    moreByDefault(r.events || []);
     if (spec.onRedo) spec.onRedo(r);
     else draw();
     return r;
