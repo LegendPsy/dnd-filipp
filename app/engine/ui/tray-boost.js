@@ -848,7 +848,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
     const tx = view ? actText(view) : undefined;
     const what = next ? 'ещё одна атака, бросок откроется следом'
       : re ? (def?.advReroll ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
-      : hook === 'lucky' ? 'ещё к20, возьмётся лучший'
+      : hook === 'lucky' ? 'ещё к20: возьмётся больший, другой можно выбрать'
         : hook === 'roll-pass' ? 'если провал: считать успехом'
           : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
             : `прибавить ${rollW(o.roll)}`;
@@ -873,6 +873,29 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       });
     }
   }
+  return out.concat(takeItems(ctx, roll));
+}
+
+/**
+ * Везунчик по книге: «вы сами выбираете, какой из к20 использовать». Лист сразу берёт наибольший; здесь каждый
+ * другой к20 этого броска — свой пункт «Взять к20: 7» (бывает нужно, например, при своём броске против атаки).
+ * @param {any} ctx @param {string} roll @returns {AfterItem[]}
+ */
+export function takeItems(ctx, roll) {
+  const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+  if (!e?.luck || !(e.dice?.length > 1)) return [];
+  /** @type {AfterItem[]} */
+  const out = [];
+  const seen = new Set([e.nat]);
+  e.dice.forEach((/** @type {any} */ d, /** @type {number} */ i) => {
+    if (!d.off || seen.has(d.v)) return;
+    seen.add(d.v);
+    out.push({
+      key: `take:${i}:${e.re || 0}`, n: `Взять к20: ${d.v}`, what: `вместо ${e.nat}`, cost: [],
+      text: `Везунчик: вы сами выбираете, какой из к20 использовать. Сейчас взят ${e.nat}. Очко удачи уже потрачено, выбор ничего не стоит.`,
+      cmd: { t: 'roll.take', roll, die: i }, throw: false,
+    });
+  });
   return out;
 }
 
@@ -907,14 +930,14 @@ export function attackItems(ctx, ev) {
     const rr = sh.res?.[rid];
     const tx = view ? actText(view) : undefined;
     const lucky = def?.hook === 'lucky';
-    const what = lucky ? 'ещё к20, возьмётся лучший' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
+    const what = lucky ? 'ещё к20: возьмётся больший, другой можно выбрать' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
     return {
       key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
       res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
       text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
       cmd: x.cmd, throw: lucky || /d/.test(String(x.roll ?? '')),
     };
-  });
+  }).concat(ev.roll ? takeItems(ctx, ev.roll) : []);
 }
 
 /**

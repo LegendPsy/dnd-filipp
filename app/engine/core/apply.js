@@ -149,6 +149,7 @@ function reroll(c, cmd) {
   const adv = isD20 && cmd.via !== 'insp' && c.rules.acts.get(cmd.via)?.a?.advReroll;
   const nv = adv ? Math.max(rollDie(old.d, c.src), rollDie(old.d, c.src)) : rollDie(old.d, c.src);
   e.dice[i] = { d: old.d, v: nv, was: old.v };
+  delete e.take;
   e.re = (e.re || 0) + 1;
   if (isD20) d20Total(e);
   else {
@@ -158,6 +159,27 @@ function reroll(c, cmd) {
   c.emitRoll(e, true);
   c.out.roll = e.id;
   // последствия (концентрация, спасбросок от смерти) решаются заново
+  life.concAfterRoll(c, e);
+  c.h.log = [...log];
+}
+
+/**
+ * roll.take {roll, die}: Везунчик по книге — «вы сами выбираете, какой из к20 использовать». Ядро сразу берёт
+ * наибольший; этой командой игрок берёт другой к20 того же броска (очко удачи уже потрачено, цены нет).
+ * @param {C} c @param {any} cmd
+ */
+function rollTake(c, cmd) {
+  const log = c.h.log || [];
+  const e = log.find((/** @type {any} */ x) => x.id === cmd.roll);
+  if (!e || e.nat === undefined) c.no('none', 'Такого броска к20 в журнале нет');
+  if (!e.luck || e.dice.length < 2) c.no('not-this', 'Выбрать к20 можно у броска с Везунчиком: сначала потратьте очко удачи');
+  if (e.then && log[log.length - 1] !== e) c.no('late', 'Выбрать к20 можно было только сразу после броска');
+  if (!(Number.isInteger(cmd.die) && cmd.die >= 0 && cmd.die < e.dice.length)) c.no('bad', 'Такого кубика в броске нет');
+  e.take = cmd.die;
+  e.re = (e.re || 0) + 1;
+  d20Total(e);
+  c.emitRoll(e, true);
+  c.out.roll = e.id;
   life.concAfterRoll(c, e);
   c.h.log = [...log];
 }
@@ -182,6 +204,7 @@ const RUN = {
   'ready.go': (c) => act.readyGo(c),
   use: act.use,
   reroll,
+  'roll.take': rollTake,
   'res.set': things.resSet,
   'slot.set': things.slotSet,
   'hp.damage': life.damage,
