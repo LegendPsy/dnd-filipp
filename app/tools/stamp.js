@@ -1,7 +1,7 @@
 // Штамп версии: собирает app/engine/shell/version.js, app/sw.js, карту загрузки
 // app/engine/shell/loadmap.js и запасную копию кода app/legacy/.
 //
-//   npm run stamp          собрать (запускать перед каждым push)
+//   npm run stamp          собрать у себя (в PR не коммитить: собирает CI, а в main stamp.yml)
 //   npm run check:stamp    только проверить, что собранное не устарело (так делает CI)
 //
 // Версия это отпечаток всех файлов приложения. Сервис-воркер (sw.js) получает
@@ -82,8 +82,7 @@ if (isMain) {
       const names = [...stale.map(([p]) => p), ...extra];
       console.error(
         `Штамп устарел: ${names.slice(0, 8).map((p) => 'app/' + p).join(', ')}${names.length > 8 ? ` и ещё ${names.length - 8}` : ''}.\n` +
-          'Выполни `cd app && npm run stamp` и закоммить результат.\n' +
-          'Если это после вливания main с конфликтом в app/sw.js: возьми любую сторону конфликта и снова запусти `npm run stamp`.'
+          'Выполни `cd app && npm run stamp` (в PR результат не коммитится: его собирает CI и workflow stamp.yml после вливания).'
       );
       process.exit(1);
     }

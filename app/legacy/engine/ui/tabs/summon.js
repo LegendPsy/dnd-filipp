@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/summon.js
-import { resPipsEl, leftOf } from '../res.js';
+import { resPipsEl } from '../res.js';
 import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -13,6 +13,7 @@ import { dmgMark, condMark } from '../marks.js';
 import { beingTop } from './top.js';
 import { fightCoins, fitBlocks, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt, } from './fight.js';
 import { actsOf } from '../drawer.js';
+import { tile, whoComes } from '../tile.js';
 const TURN_WORDS = {
     'after-me': 'ходит сразу после вас',
     'own-init': 'ходит в свою очередь инициативы',
@@ -194,8 +195,41 @@ function sumSheet(ctx, uid, st = {}) {
     });
 }
 function sumPlay(ctx, out, cmd, done, again) {
+    const fresh = (r0) => {
+        var _a;
+        const o = structuredClone(r0.out || {});
+        const logE = (id) => (ctx.hero.log || []).find((x) => x.id === id);
+        for (const k of ['save', 'check']) {
+            const e = ((_a = o[k]) === null || _a === void 0 ? void 0 : _a.roll) ? logE(o[k].roll) : null;
+            if (e) {
+                o[k].total = e.total;
+                if (e.ok !== undefined)
+                    o[k].ok = !!e.ok;
+            }
+        }
+        const e = o.roll && o.total !== undefined ? logE(o.roll) : null;
+        if (e) {
+            o.total = e.total;
+            o.crit = !!e.crit;
+            o.fumble = !!e.fumble;
+        }
+        return { ...r0, out: o };
+    };
     const send = (c) => {
-        const r = ctx.play(c);
+        let first;
+        const r = ctx.play(c, (r2) => {
+            if (r2.cancelled) {
+                ctx.redraw();
+                again();
+                return;
+            }
+            if (r2.no || !first)
+                return;
+            ctx.redraw();
+            done(fresh(first));
+        });
+        if (!r.no)
+            first = r;
         if (r.no) {
             if (r.no.need) {
                 askNeed(ctx, out, r.no, c, send);
@@ -399,7 +433,7 @@ function useRow(ctx, x, a) {
     const facts = [
         a.save ? `спасбросок ${abWord(a.save.ab)}, Сл ${a.save.dc}${a.save.half ? ', при успехе половина' : ''}` : '',
         a.dmg ? dmgLine(a.dmg) : '', a.heal ? `лечит ${dice(a.heal)}` : '', a.thp ? `временные хиты ${dice(a.thp)}` : '',
-        a.left !== undefined ? leftOf(a.left) : '', a.recharge ? (a.recharge.ready ? `перезарядка ${a.recharge.at}–6` : `ждёт перезарядки ${a.recharge.at}–6`) : '',
+        a.left !== undefined ? `осталось ${a.left}` : '', a.recharge ? (a.recharge.ready ? `перезарядка ${a.recharge.at}–6` : `ждёт перезарядки ${a.recharge.at}–6`) : '',
     ].filter(Boolean);
     if (facts.length)
         row.append(el('p', 'drawer-text', facts.join(' · ')));
@@ -740,49 +774,8 @@ function callBlock(ctx) {
         empty: 'Заклинаний и умений призыва у героя нет.',
     };
 }
-function whoComes(ctx, sum) {
-    var _a, _b;
-    const list = (sum === null || sum === void 0 ? void 0 : sum.creature) ? [].concat(sum.creature) : (sum === null || sum === void 0 ? void 0 : sum.by) ? sum.by.flatMap((r) => [].concat(r.creature)) : [];
-    if (list.length === 1)
-        return (((_a = ctx.rules.creatures.get(list[0])) === null || _a === void 0 ? void 0 : _a.n) || '').toLowerCase();
-    if (list.length > 1)
-        return `на выбор из ${list.length}`;
-    const types = ((_b = sum === null || sum === void 0 ? void 0 : sum.from) === null || _b === void 0 ? void 0 : _b.type) ? [].concat(sum.from.type) : [];
-    if (types.length)
-        return types.map((t) => (CREATURE_TYPES[(t)] || '').toLowerCase()).join(', ') + ' на выбор';
-    return '';
-}
 function callCard(ctx, x) {
-    var _a, _b, _c, _d;
-    const b = btn('ft-card', () => (x.kind === 'spell' ? callSpellSheet(ctx, x) : callActSheet(ctx, x.act)));
-    const n = el('span', 'ft-card-n');
-    const sign = costSign(x.cost);
-    if (sign)
-        n.append(sign);
-    if (x.kind === 'spell') {
-        b.dataset.spell = x.rec.id;
-        if (x.rec.lvl)
-            n.append(el('i', 'tk-lvl', roman(x.rec.lvl)));
-        n.append(el('span', 'ft-card-nm', x.rec.n));
-        b.append(n, el('span', 'ft-card-h', [whoComes(ctx, x.rec.summon), x.rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · ')));
-    }
-    else {
-        b.dataset.act = x.act.id;
-        n.append(el('span', 'ft-card-nm', x.act.n));
-        const r = x.act.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[x.act.res] : null;
-        const pay = (x.act.pay || [])[0];
-        const pr = (pay === null || pay === void 0 ? void 0 : pay.res) ? (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[pay.res] : null;
-        const left = r || pr;
-        const who = whoComes(ctx, (_d = (_c = ctx.rules.acts.get(x.act.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.summon);
-        if (left)
-            n.append(resPipsEl(r ? x.act.res : pay.res, left));
-        b.append(n, el('span', 'ft-card-h', who !== x.act.n.toLowerCase() ? who : ''));
-        if (left && !left.left)
-            b.classList.add('is-spent');
-    }
-    if (!costOpen(ctx, x.cost))
-        b.classList.add('is-spent');
-    return b;
+    return tile(ctx, x, () => (x.kind === 'spell' ? callSpellSheet(ctx, x) : callActSheet(ctx, x.act)));
 }
 function callAllSheet(ctx, list) {
     ctx.drawer.show({

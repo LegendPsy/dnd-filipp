@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/bag.js
-import { resPipsEl, leftOf } from '../res.js';
+import { resPipsEl } from '../res.js';
 import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
@@ -744,7 +744,7 @@ function useBlock(ctx, box, it, rec, show, out) {
         top.append(go);
         const left = a.res !== undefined ? (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[a.res] : null;
         if (left) {
-            const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: ${leftOf(left.left, left.max)}.`);
+            const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: осталось ${left.left} из ${left.max}.`);
             p.append(resPipsEl(a.res, left));
             top.append(p);
         }
@@ -868,7 +868,7 @@ export function textBlock(box, it, rec) {
     }
     box.append(wrap);
 }
-export function itemSheet(ctx, uid, o = {}) {
+export function itemSheet(ctx, uid) {
     let first = true;
     const show = () => {
         var _a;
@@ -888,8 +888,7 @@ export function itemSheet(ctx, uid, o = {}) {
         const rec = recOf(ctx, it);
         page({
             title: nameOf(ctx, it),
-            sub: o.ac ? `класс доспеха станет ${o.ac.ac}`
-                : [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
+            sub: [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
             body: (box) => {
                 var _a, _b, _c;
                 if (it.found)
@@ -904,28 +903,6 @@ export function itemSheet(ctx, uid, o = {}) {
                 }
                 textBlock(box, it, rec);
                 const out = el('p', 'drawer-foot bg-out');
-                if (o.ac) {
-                    const w = o.ac, worn = it.eq !== undefined, name = nameOf(ctx, it);
-                    say(box, w.slot === 'shield' ? 'Щит берут в руку для щита действием; что было в этой руке, уйдёт в сумку.'
-                        : w.slot === 'armor' ? 'Доспех надевают несколько минут, поэтому в бою не успеть. Наденьте его до боя или после.'
-                            : worn ? 'Вещь уже надета. Чтобы она защищала, на неё нужно настроиться: это короткий отдых.'
-                                : w.attune ? 'Наденьте вещь и настройтесь на неё: настройка занимает короткий отдых, в бою не успеть.' : 'Наденьте вещь, и класс доспеха вырастет сам.');
-                    const ready = () => { var _a; return (_a = o.done) === null || _a === void 0 ? void 0 : _a.call(o, `«${name}»: готово. Класс доспеха ${ctx.sheet.ac}.`); };
-                    const run = (cmd, next) => {
-                        const r = ctx.play(cmd);
-                        if (r.no) {
-                            noLine(ctx, out, r.no, show);
-                            return;
-                        }
-                        ctx.redraw();
-                        next();
-                    };
-                    const go = btn('go', worn
-                        ? () => run({ t: 'item.attune', uid, on: true }, ready)
-                        : () => run({ t: 'item.wear', uid, slot: w.slot }, () => (w.attune ? show() : ready())));
-                    go.textContent = worn ? 'Настроиться' : w.slot === 'shield' ? 'Взять щит' : 'Надеть';
-                    box.append(go);
-                }
                 if (it.eq === undefined && (rec === null || rec === void 0 ? void 0 : rec.cat) !== 'pack') {
                     const cnt = el('div', 'bg-count');
                     cnt.append(el('span', 'bg-count-l', 'Сколько'));
