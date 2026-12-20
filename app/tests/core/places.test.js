@@ -1,0 +1,92 @@
+// Места окон (Алексей 2026-12-20: «у каждого окна закреплённые места… а заполняется по условиям»): что стоит
+// в каком месте «Боя», решает ядро (engine/core/places.js). У героев всех подклассов на 3, 11 и 20 уровнях:
+//  — мест всегда четыре и они названы одинаково (место не переезжает от героя к герою);
+//  — каждая плитка стоит ровно в одном месте, имя плитки (key) не повторяется;
+//  — в поле цены хода стоит только то, что стоит эту цену; у пустой реакции — «Провоцированная атака»;
+//  — умение блока класса знает свою группу, группа общего запаса — это запас, за который платят несколько умений;
+//  — свой выбор игрока (fight.pick) стоит поверх и не теряет порядок.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { rules2014 } from '../../rules/2014/index.js';
+import { makeRules } from '../../engine/format/check.js';
+import { derive } from '../../engine/core/derive.js';
+import { fightPlaces, FIGHT_PLACES, poolUsers, poolOf } from '../../engine/core/places.js';
+import { walk } from '../rules/helpers.js';
+import { WIZ20 } from '../../samples/wiz20.js';
+import { ART20 } from '../../samples/art20.js';
+
+const bundle = rules2014();
+const rules = makeRules(bundle);
+
+/** @param {(tag: string, hero: any, sheet: any) => void} each */
+function everyHero(each) {
+  for (const cls of bundle.classes) {
+    for (const sub of bundle.subclasses.filter((/** @type {any} */ s) => s.cls === cls.id)) {
+      walk(sub.id, bundle, (l, hero) => { if ([3, 11, 20].includes(l)) each(`${cls.n} (${sub.n}) ${l} ур.`, hero, derive(hero, rules)); }, cls.id);
+    }
+  }
+  for (const [tag, hero] of /** @type {[string, any][]} */ ([['волшебник 20', WIZ20], ['изобретатель 20', ART20]])) each(tag, hero, derive(hero, rules));
+}
+
+test('места «Боя»: одни и те же у всех героев, плитка стоит ровно в одном месте', () => {
+  let n = 0;
+  everyHero((tag, hero, sheet) => {
+    const P = fightPlaces(hero, sheet, rules);
+    const lists = [P.action, P.bonus, P.reaction, P.cls];
+    assert.deepEqual(lists.map((l) => l.id), FIGHT_PLACES, tag);
+    const seen = new Set();
+    for (const l of lists) {
+      for (const r of l.all) {
+        assert.equal(r.place, l.id, `${tag}: ${r.key} записан в чужое место`);
+        assert.ok(!seen.has(r.key), `${tag}: ${r.key} стоит дважды`);
+        seen.add(r.key);
+        n++;
+      }
+      // без своего выбора место показывает всё по порядку
+      if (l.id !== 'fight.reaction' || l.all.length) assert.equal(l.items.length, l.all.length, tag);
+    }
+    for (const r of P.bonus.all) assert.equal(r.cost, 'bonus', `${tag}: ${r.key}`);
+    for (const r of P.reaction.all) assert.equal(r.cost, 'reaction', `${tag}: ${r.key}`);
+    for (const r of P.action.all) assert.ok(r.cost !== 'bonus' && r.cost !== 'reaction', `${tag}: ${r.key}`);
+    // порядок внутри поля цены хода — по важности (rank не убывает)
+    for (const l of [P.action, P.bonus, P.reaction]) for (let i = 1; i < l.all.length; i++) assert.ok(l.all[i - 1].rank <= l.all[i].rank, `${tag}: порядок ${l.id}`);
+    if (!P.reaction.all.length) assert.deepEqual(P.reaction.items.map((r) => r.key), ['basic:opportunity'], `${tag}: у пустой реакции стоит провоцированная атака`);
+  });
+  assert.ok(n > 2000, `плиток проверено: ${n}`);
+});
+
+test('блок класса: группа общего запаса — запас нескольких умений; запас одного умения живёт в его плитке', () => {
+  let pools = 0, own = 0;
+  everyHero((tag, hero, sheet) => {
+    const P = fightPlaces(hero, sheet, rules);
+    const users = poolUsers(sheet, rules);
+    for (const id of P.pools) { assert.ok((users.get(id) || []).length > 1, `${tag}: общий запас ${id}`); assert.ok(sheet.res[id], `${tag}: запас ${id} есть у героя`); pools++; }
+    let last = -1;
+    const order = ['own', 'none', ...P.pools];
+    for (const r of P.cls.items) {
+      assert.equal(r.g, poolOf(sheet, rules, r.act), `${tag}: ${r.key}`);
+      assert.ok(r.g === 'own' || r.g === 'none' || P.pools.includes(/** @type {string} */ (r.g)), `${tag}: ${r.key} в группе ${r.g}`);
+      if (r.g === 'own') own++;
+      // свой запас и без запаса — одним потоком первыми, общие запасы — следом, каждая группа подряд
+      const at = r.g === 'own' || r.g === 'none' ? 0 : order.indexOf(/** @type {string} */ (r.g));
+      assert.ok(at >= last, `${tag}: группы блока класса идут подряд (${r.key})`);
+      last = at;
+    }
+  });
+  assert.ok(pools > 50 && own > 100, `общих запасов ${pools}, своих ${own}`);
+});
+
+test('свой выбор игрока стоит поверх: порядок его, пропавшее пропускается', () => {
+  const hero = structuredClone(WIZ20);
+  const base = fightPlaces(hero, derive(hero, rules), rules);
+  const keys = base.action.all.map((r) => r.key);
+  assert.ok(keys.length >= 3);
+  hero.prefs = { ...(hero.prefs || {}), fight: { action: [keys[2], 'spell:нет-такого', keys[0]], reaction: [] } };
+  const P = fightPlaces(hero, derive(hero, rules), rules);
+  assert.deepEqual(P.action.items.map((r) => r.key), [keys[2], keys[0]]);
+  assert.equal(P.action.picked, true);
+  assert.equal(P.action.all.length, keys.length, 'всё, что можно поставить, остаётся в списке окна выбора');
+  // игрок сам убрал всё из реакции — «Провоцированная атака» не подставляется
+  assert.deepEqual(P.reaction.items, []);
+  assert.equal(P.bonus.picked, false);
+});

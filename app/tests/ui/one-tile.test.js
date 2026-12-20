@@ -18,12 +18,10 @@ const HAND = /'ft-card-nm'|btn\('(ft-card|mg-sp|mg-act|mg-item|mg-ft|tb-item)[ '
 
 /**
  * ДОЛГ: окно → сколько мест ещё собирает плитку само. Только уменьшать.
- * fight.js: умение класса (схема В) и кнопка «ещё N» (правая шторка magic.js переведена 2026-12-20);
  * summon.js: карточка призванного существа (не заклинание и не умение).
  * @type {Record<string, number>}
  */
 const DEBT = {
-  'tabs/fight.js': 4,
   'tabs/summon.js': 2,
 };
 
@@ -35,7 +33,8 @@ test('плитку собирает только tile.js; долг окон не
   /** @type {Record<string, number>} */
   const found = {};
   for (const f of files(UI)) {
-    if (f === 'tile.js') continue;
+    // place.js — деталь «место»: её кнопка «ещё N · все ›» выглядит как плитка, но плиткой заклинания или умения не является
+    if (f === 'tile.js' || f === 'place.js') continue;
     const n = (readFileSync(join(UI, f), 'utf8').match(HAND) || []).length;
     if (n) found[f] = n;
   }
@@ -55,7 +54,8 @@ test('«можно ли наложить» окна берут из castWays, я
   /** @type {Record<string, number>} */
   const found = {};
   for (const f of files(UI)) {
-    if (f === 'tile.js') continue;
+    // place.js — деталь «место»: её кнопка «ещё N · все ›» выглядит как плитка, но плиткой заклинания или умения не является
+    if (f === 'tile.js' || f === 'place.js') continue;
     const n = (readFileSync(join(UI, f), 'utf8').match(OWN_SLOTS) || []).length;
     if (n) found[f] = n;
   }

@@ -4,6 +4,7 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { makeRules } from '../../engine/format/check.js';
 import { mountSheet } from '../../engine/ui/sheet.js';
 import { FIXTURE } from './fixture.js';
+import { standRules } from './rules.js';
 import { DRUID } from './druid.js';
 import { RANGER, PALADIN, FAMILIAR } from './companions.js';
 import { WIZARD } from './wizard.js';
@@ -12,20 +13,6 @@ import { WIZ20 } from '../../samples/wiz20.js';
 import { ART20 } from '../../samples/art20.js';
 import { makeParty } from '../../engine/store/party.js';
 import { fakePartyServer } from './party-fake.js';
-
-/** Настоящие правила; недостающее берём из стенда, своё у правил главнее. */
-function standRules() {
-  const real = rules2014();
-  /** @param {any[]} have @param {any[]} add */
-  const join = (have, add) => [...have, ...add.filter((x) => !have.some((h) => h.id === x.id))];
-  return makeRules({
-    ...real,
-    // расы героя-образца считаются по бумаге (его лист проверен руками), настоящие расы 2014 идут следом
-    races: join(FIXTURE.races, real.races || []),
-    backgrounds: join(real.backgrounds || [], FIXTURE.backgrounds),
-    items: join(real.items || [], FIXTURE.items),
-  });
-}
 
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
