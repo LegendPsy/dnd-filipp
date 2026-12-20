@@ -15,6 +15,10 @@ import { grantFits } from './actions.js';
  */
 
 /** Имена мест «Боя» сверху вниз. Порядок закреплён: у любого героя места стоят так. */
+/** Места левой шторки (лист усилений), сверху вниз; лист один у всех героев, пустое место не рисуется. */
+export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.later'];
+/** Места лотка под кубиками: что применить до броска (и к урону), «можно ещё к этому броску». */
+export const TRAY_PLACES = ['tray.before', 'tray.more'];
 export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.class'];
 
 /** Облик зверя сейчас (лист зверя), если герой в облике. @param {any} hero @param {any} sheet */

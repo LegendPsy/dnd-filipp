@@ -19,6 +19,7 @@ import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
 import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 import { tileOf, tileEl } from './tile.js';
+import { markPlace } from './place.js';
 
 /** Мягкие переносы в длинных словах: в узкой кнопке «Проница-тельность» встаёт в две строки, а не вылезает. */
 const SOFT = {
@@ -634,9 +635,9 @@ export function mountSide(app, ctx) {
         return b;
       };
       /** @param {string} title @param {typeof acts} list */
-      const group = (title, list) => {
+      const group = (title, list, place) => {
         if (!list.length) return;
-        const g = el('div', 'side-pills side-cards');
+        const g = markPlace(el('div', 'side-pills side-cards'), place);
         for (const a of list) {
           const rr = a.res ? ctx.sheet.res?.[a.res] : null;
           const spent = !!rr && !rr.left;
@@ -668,10 +669,10 @@ export function mountSide(app, ctx) {
         }
         boost.append(el('div', 'side-lab', title), g);
       };
-      group('Умения', acts.filter((a) => a.now && !a.item && a.kind !== 'spell'));
-      group('Заклинания на себя', acts.filter((a) => a.kind === 'spell'));
-      group('Предметы', acts.filter((a) => a.now && a.item));
-      group('Сами предложат себя после броска', acts.filter((a) => !a.now));
+      group('Умения', acts.filter((a) => a.now && !a.item && a.kind !== 'spell'), 'side.acts');
+      group('Заклинания на себя', acts.filter((a) => a.kind === 'spell'), 'side.spells');
+      group('Предметы', acts.filter((a) => a.now && a.item), 'side.items');
+      group('Сами предложат себя после броска', acts.filter((a) => !a.now), 'side.later');
       boost.dataset.now = String(nNow);
       p1.append(boost);
     }
