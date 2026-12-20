@@ -19,6 +19,8 @@ import { grantFits } from './actions.js';
 export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.later'];
 /** Места лотка под кубиками: что применить до броска (и к урону), «можно ещё к этому броску». */
 export const TRAY_PLACES = ['tray.before', 'tray.more'];
+/** Места правой шторки «Умения и магия»: по одному на раздел (умения, заклинания, книга, предметы, особенности); группы раздела лежат в его месте. */
+export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.book', 'right.items', 'right.feats'];
 export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.class'];
 
 /** Облик зверя сейчас (лист зверя), если герой в облике. @param {any} hero @param {any} sheet */

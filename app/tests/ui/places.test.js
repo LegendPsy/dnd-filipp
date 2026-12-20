@@ -24,9 +24,8 @@ const UI = fileURLToPath(new URL('../../engine/ui/', import.meta.url));
 /**
  * ДОЛГ: окна, которые ставят общую плитку, но ещё не в место. Только сокращать.
  * tabs/summon.js — «Призванные» (часть 5г);
- * magic.js — правая шторка (перешла на общую плитку в PR 545, места — часть 5в).
  */
-const DEBT = ['magic.js', 'tabs/summon.js'];
+const DEBT = ['tabs/summon.js'];
 
 /** @param {string} dir @param {string} [pre] @returns {string[]} */
 const files = (dir, pre = '') => readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
