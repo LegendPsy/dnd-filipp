@@ -3,7 +3,7 @@
 // эта проверка нажимает всё нажимаемое на вкладках героев и ещё раз всё внутри открывшейся шторки (описания, открытые
 // из окон: «Действием на «Бое»», «Любимое», «На меня наложили», вещь из списка…) и в каждой шторке ищет кнопку
 // использования, до которой надо долистать: она стоит ниже видимой части текста. «Назад» и «Выбросить» внизу — так задумано.
-import { test, before, after } from 'node:test';
+import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, waitReady } from '../helpers/browser.js';
@@ -47,6 +47,8 @@ const HEROES = [
   ['druid', ['fight', 'summon']],
 ];
 
+// герои идут по двое сразу: так часть на GitHub укладывается в свои минуты
+describe('кнопки использования сверху', { concurrency: 2 }, () => {
 for (const [hero, tabs] of HEROES) {
   test(`кнопки использования видны без прокрутки во всех шторках — ${hero || 'чародей'}`, { timeout: 900000 }, async () => {
     /** @type {Map<string, string>} */
@@ -102,3 +104,4 @@ for (const [hero, tabs] of HEROES) {
     assert.deepEqual([...bad.values()], [], 'кнопки использования, до которых надо долистать');
   });
 }
+});
