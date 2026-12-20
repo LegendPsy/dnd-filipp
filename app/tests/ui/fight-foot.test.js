@@ -1,4 +1,4 @@
-// Низ «Боя» без «Случилось рядом» (Алексей 2026-12-13): «Действия» узкой кнопкой под портретом, внизу «На меня наложили…»; значки действий,
+// Низ «Боя» без «Случилось рядом» (Алексей 2026-12-13): «Действия» узкой кнопкой под портретом, внизу «На меня наложили…» и «Состояния» (2026-12-20); значки действий,
 // Вдохновение барда от другого героя кнопкой кости, полосы прокрутки не видны. Четыре телефона.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +27,11 @@ for (const ph of PHONES) {
     await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
     await waitReady(page);
     assert.equal(await page.locator('.ft-around').count(), 0, '«Случилось рядом» убрана');
-    assert.equal(await page.locator('.ft-foot .ft-basic').count(), 1);
+    // внизу две кнопки рядом (Алексей 2026-12-20): «На меня наложили…» и «Состояния»
+    assert.equal(await page.locator('.ft-foot .ft-basic').count(), 2);
+    assert.equal(await page.locator('.ft-foot .ft-cond', { hasText: 'Состояния' }).count(), 1);
+    const tops = await page.$$eval('.ft-foot .ft-basic', (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)));
+    assert.equal(new Set(tops).size, 1, 'обе кнопки в одной строке');
     assert.equal(await page.locator('.ft-top3 .ft-basic', { hasText: 'Действия' }).count(), 1);
     // текст кнопок не вылезает за рамку
     const over = await page.evaluate(() => [...document.querySelectorAll('.ft-foot .ft-basic, .ft-top3 .ft-basic')].filter((b) => {
@@ -50,6 +54,24 @@ for (const ph of PHONES) {
     await ctx.close();
   });
 }
+
+test('«Состояния» с «Боя»: мастер сказал «испуг» — отметили, применили, состояние видно на кнопке', async () => {
+  const ph = PHONES[0];
+  const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  await page.tap('.ft-foot .ft-cond');
+  await page.tap('.cond-tile[data-cond="frightened"]');
+  await page.tap('.cond-apply');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  assert.match(await page.locator('.ft-foot .ft-cond').innerText(), /Испуганный/);
+  assert.equal(await page.locator('.ft-foot .ft-cond.has-on').count(), 1);
+  await page.screenshot({ path: join(OUT_DIR, 'fight-foot-cond.png') });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
 
 test('«На меня наложили»: Вдохновение барда к8 — кость ждёт, игрок потратит её сам', async () => {
   const ph = PHONES[1];
