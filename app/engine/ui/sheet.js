@@ -16,7 +16,7 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
-import { boostModel, rollQuery, yesOf, afterItems, AFTER_EVENT } from './tray-boost.js';
+import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -300,7 +300,8 @@ export function mountSheet(root, opts) {
           sessAdd(r.events);
           pending?.onRedo?.({ ...r, events: (r.events || []).filter((/** @type {any} */ e) => e.t !== 'roll' || e.re) });
         } else if (cmd.t !== 'undo') {
-          const spec = rollQuery(cmd, sheet) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
+          const kinds = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.kind);
+          const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds } : null;
           pending = { base: before, steps: stepsBefore, after: j, onRedo };
           // окно бросков открывается этим броском — «Назад» вернёт лист сюда (атака, «Попал» и урон — одно окно)
           if (hasDice(r.events) && !tray.isOpen) sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map() };
@@ -550,14 +551,8 @@ export function mountSheet(root, opts) {
       if (rr.no) return rr;
       jj = rr.journal;
     }
-    const cmd2 = { ...spec.cmd, ...Object.assign({}, ...on.map((/** @type {any} */ x) => x.patch || {})) };
-    // добавки к урону (кары, Скрытая атака) складываются, а не перекрывают друг друга
-    const adds = [...(spec.cmd.add || []), ...on.flatMap((/** @type {any} */ x) => x.patch?.add || [])];
-    if (adds.length) cmd2.add = adds;
-    // ответы «Да» на вопросы лотка складываются, а не перекрывают друг друга
-    const yes = yesOf(on, spec.cmd);
-    if (yes.length) cmd2.yes = yes;
-    else delete cmd2.yes;
+    // добавки к урону, ответы «Да», метамагия складываются, а не перекрывают друг друга
+    const cmd2 = withOn(spec.cmd, on);
     if (adv !== undefined) {
       if (adv) cmd2.adv = adv;
       else delete cmd2.adv;

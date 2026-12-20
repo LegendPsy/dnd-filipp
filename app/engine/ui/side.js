@@ -9,6 +9,7 @@ import { signed, ABILITY_OF, roman } from './words.js';
 import { el, btn, modeRow, rerollOffer, diceText, armedRolls } from './tabs/parts.js';
 import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
+import { onMeEff } from '../core/onme.js';
 import { explainTap } from './roll-explain.js';
 import { AFTER_ROLL } from '../core/offers.js';
 import { castWays } from '../core/gather.js';
@@ -50,6 +51,15 @@ export const effMods = (eff) => /** @type {any[]} */ ([...(eff?.mods || []), ...
 export function helpsOwnRoll(eff) {
   if (!eff || eff.them || eff.hit || eff.foe) return false;
   return effMods(eff).some((m) => typeof m.k === 'string' && NOW_MOD.test(m.k) && !NOT_NOW.test(m.k) && !String(m.v ?? '').trim().startsWith('-'));
+}
+
+/**
+ * Что заклинание делает с самим заклинателем: его eff, а если он записан «для того, на кого наложили»
+ * (Бесследное передвижение: +10 к Скрытности в поле on) — тот эффект; ядро (derive) берёт его так же.
+ * @param {any} rec
+ */
+export function ownEff(rec) {
+  return rec?.eff || (rec?.on?.eff ? onMeEff(rec) : undefined);
 }
 
 /** Способ, которым заклинание накладывается на себя по нажатию: сначала бесплатное, потом ячейка (самая дешёвая), договор, за единицы. @param {import('../core/gather.js').CastWay[]} ways */
@@ -95,7 +105,8 @@ export function rollActs(rules, sheet, hero) {
       out.push({ ...base, kind: 'portent', when: 'к броску', now: true, nums: [...(st.dice?.portent || [])] });
       continue;
     }
-    const nowMod = helpsOwnRoll(def.eff);
+    // умение, которое накладывает заклинание (Теневые искусства монаха: Бесследное передвижение), помогает броску его эффектом
+    const nowMod = helpsOwnRoll(def.eff) || (!!def.spell && helpsOwnRoll(ownEff(rules.spells?.get?.(def.spell))));
     const when = /** @type {string[]} */ ([]).concat(def.when ?? []).find((w) => ROLL_WHEN.includes(w));
     const after = !!when && (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook));
     if (!(nowMod && !when) && !after) continue;
@@ -106,7 +117,7 @@ export function rollActs(rules, sheet, hero) {
   for (const sp of sheet.spells || []) {
     if (seen.has(sp.id)) continue;
     const rec = rules.spells?.get?.(sp.id);
-    if (!rec || !helpsOwnRoll(rec.eff)) continue;
+    if (!rec || !helpsOwnRoll(ownEff(rec))) continue;
     // «только на других» (Охраняющая связь: +1 к спасброскам получает тот, кого связали, а не заклинатель) — своему броску не помогает
     if (rec.tgt?.self === false) continue;
     seen.add(sp.id);

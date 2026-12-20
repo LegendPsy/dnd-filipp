@@ -6,7 +6,7 @@
 import { evaluate } from '../../format/formula.js';
 import { plural, roman } from '../words.js';
 import { el, btn } from './parts.js';
-import { costPips } from '../res.js';
+import { costPips, leftOf } from '../res.js';
 import { askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet } from './fight.js';
 
 /** Когда возвращается, словами. @type {Record<string, string>} */
@@ -38,7 +38,7 @@ export function spellCost(ctx, a) {
   if (r) {
     const on = [].concat(r.on || []);
     const when = on.includes('never') ? 'всего' : on.includes('dawn') ? 'до рассвета' : on.includes('short') ? 'до отдыха' : '';
-    return `${r.max === 1 ? 'раз' : `${r.max} ${plural(r.max, 'раз', 'раза', 'раз')}`} ${when}${p?.res ? ' на всё вместе' : ''} · осталось ${r.left}`;
+    return `${r.max === 1 ? 'раз' : `${r.max} ${plural(r.max, 'раз', 'раза', 'раз')}`} ${when}${p?.res ? ' на всё вместе' : ''} · ${leftOf(r.left)}`;
   }
   return 'сколько угодно';
 }

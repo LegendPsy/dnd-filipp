@@ -9,7 +9,6 @@
 // Что подходит именно к этому броску, ядро решает само: каждое умение примеряется на копии героя, и если от него
 // у этого броска меняется преимущество, помеха, прибавка костью или наименьшее на к20, оно в списке.
 
-import { resPipsEl } from './res.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
@@ -20,7 +19,7 @@ import { el, btn } from './tabs/parts.js';
 import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollActs } from './side.js';
-import { costSign } from './tabs/fight.js';
+import { tileOf, tileEl, COST_WORDS } from './tile.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
@@ -36,10 +35,22 @@ import { GIFTS } from '../format/dict.js';
 const KIND_OF = /** @type {Record<string, string>} */ ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack', 'hp.damage': 'conc', 'conc.check': 'conc' });
 
 /**
- * Какой это бросок для ядра (rollInfo), или null — к нему до броска ничего не применяется (урон, кости хитов…).
- * @param {any} cmd @param {any} [sheet] @returns {any}
+ * Какой это бросок для ядра (rollInfo), или null — к нему до броска ничего не применяется (кости хитов…).
+ * Заклинание (cast) само ничего не говорит о броске: что выпало, решают его броски (rolled — виды бросков из событий):
+ * атака заклинанием (Огненный снаряд, Палящий луч «все сразу») — как атака, урон без атаки (Огненный шар) — урон заклинания.
+ * @param {any} cmd @param {any} [sheet] @param {string[]} [rolled] @returns {any}
  */
-export function rollQuery(cmd, sheet) {
+export function rollQuery(cmd, sheet, rolled) {
+  if (cmd?.t === 'cast') {
+    // выпустить подготовленное — ячейка и выбор уже сделаны при подготовке
+    if (cmd.held || !Array.isArray(rolled)) return null;
+    if (rolled.includes('attack')) {
+      const a = sheet?.attacks?.find((/** @type {any} */ x) => x.kind === 'spell' && x.with === cmd.spell) || { kind: 'spell', with: cmd.spell, range: 'ranged', hit: 0 };
+      return { kind: 'attack', attack: a, cast: true };
+    }
+    if (rolled.includes('dmg')) return { kind: 'sdmg', spell: cmd.spell };
+    return null;
+  }
   const k = KIND_OF[cmd?.t];
   if (!k) return null;
   if (k === 'check') return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab };
@@ -47,8 +58,7 @@ export function rollQuery(cmd, sheet) {
   // «против концентрации» (Песнь клинка) ядро считает подтверждённым само: лоток об этом не спрашивает
   if (k === 'conc') return { kind: 'conc', yes: ['vs:concentration'] };
   if (k === 'attack') {
-    // лучи идут своим путём
-    if (cmd.ray || cmd.rays) return null;
+    // луч заклинания (Палящий луч «по одному») — та же атака заклинанием; урон попавших лучей (rays) — урон
     const a = sheet?.attacks?.find((/** @type {any} */ x) => x.uid === cmd.with) || sheet?.attacks?.find((/** @type {any} */ x) => x.with === cmd.with);
     // урон после «Попал» (Алексей 2026-12-19): готовится в том же лотке — что кидается и почему, что можно добавить
     if (cmd.mode === 'dmg' || cmd.mode === 'crit') return { kind: 'dmg', attack: a };
@@ -75,6 +85,8 @@ export function rollQuery(cmd, sheet) {
  * @property {string} [ask]    вопрос игроку «Против: яд?» — прибавка с условием, которое знает только он (patch.yes); рисуется строкой «Да / Нет»
  * @property {string} [from]   у вопроса: чьё это (Мантия архимага)
  * @property {any} [src]      у вопроса: источник целиком (вид и id) — имя нажимается, описание в зоне лотка
+ * @property {import('./tile.js').Tile} [tile]  общая плитка умения или заклинания (tile.js): имя, круг, цена хода, запас
+ * @property {string} [way]    вариант этого пункта: число знамения, характеристика («Знамение» · 17)
  * @property {any} [osrc]     у умения: его хозяин (Owner) — в описании «откуда это» (вид, цепочка, уровень)
  * @property {string} [econ]  цена хода (action/bonus/reaction): рамка карточки её цветом, как у плиток «Боя»
  * @property {boolean} [spend] кость, которую игрок тратит сам (Вдохновение барда): «Добавить» вместо «Применить»
@@ -89,16 +101,36 @@ export function yesOf(on, cmd) {
 }
 
 /**
+ * Команда броска с применённым в лотке: поля пунктов поверх, а списки складываются, а не перекрывают друг друга —
+ * добавки к урону (кары, Скрытая атака), ответы «Да», метамагия и умения «к заклинанию» (Усиленное + Перегрузка).
+ * @param {any} cmd @param {Array<{patch?: Record<string, any>}>} on @returns {any}
+ */
+export function withOn(cmd, on) {
+  const out = { ...cmd, ...Object.assign({}, ...on.map((x) => x.patch || {})) };
+  const adds = [...(cmd.add || []), ...on.flatMap((x) => x.patch?.add || [])];
+  if (adds.length) out.add = adds;
+  const meta = [...new Set([...(cmd.meta || []), ...on.flatMap((x) => x.patch?.meta || [])])];
+  if (meta.length) out.meta = meta;
+  const wth = [...new Set([...(cmd.opts?.with || []), ...on.flatMap((x) => x.patch?.opts?.with || [])])];
+  if (cmd.opts || on.some((x) => x.patch?.opts)) out.opts = { ...(cmd.opts || {}), ...Object.assign({}, ...on.map((x) => x.patch?.opts || {})), ...(wth.length ? { with: wth } : {}) };
+  const yes = yesOf(on, cmd);
+  if (yes.length) out.yes = yes; else delete out.yes;
+  return out;
+}
+
+/**
  * Список для лотка.
  * @param {any} rules
- * @param {{cmd: any, base: any, on: BoostItem[], adv?: number}} spec  base — журнал до броска; on — уже применённое в лотке
+ * @param {{cmd: any, base: any, on: BoostItem[], adv?: number, rolled?: string[]}} spec  base — журнал до броска; on — уже применённое в лотке;
+ *   rolled — виды бросков, что выпали (у заклинания по ним видно, атака это или урон)
  * @returns {{q: any, items: BoostItem[], asks: BoostItem[], no: Set<string>, on: BoostItem[], adv: number, eff: number, by: string[], armed: {id: string, n: string, dir: number}[], active: string[], activeSrc: any[], after: string[], afterInfo: Array<{n: string, cost: string, text: string, src?: any}>, rules: any, sheet: any}|null}
  */
 export function boostModel(rules, spec) {
   const sh0 = derive(spec.base.hero, rules);
-  const q0 = rollQuery(spec.cmd, sh0);
+  const q0 = rollQuery(spec.cmd, sh0, spec.rolled);
   if (!q0) return null;
   if (q0.kind === 'dmg') return dmgModel(rules, spec, q0, sh0);
+  if (q0.kind === 'sdmg') return spellDmgModel(rules, spec, q0, sh0);
   // условия, на которые игрок уже ответил «Да» (бросок идёт с ними)
   const yes = yesOf(spec.on, spec.cmd);
   const q = yes.length ? { ...q0, yes: [...(q0.yes || []), ...yes] } : q0;
@@ -124,6 +156,8 @@ export function boostModel(rules, spec) {
   };
   /** @type {BoostItem[]} */
   const items = [];
+  // лист «как сейчас» для общей плитки (tile.js): имя, круг, цена хода и запас решает она
+  const tctx = { rules, sheet: sh, hero };
 
   // вдохновение по книге: преимущество к атаке, спасброску или проверке (по правилу мастера — переброс после броска)
   const inspAny = !!sh.inspReroll;
@@ -138,6 +172,9 @@ export function boostModel(rules, spec) {
     if (armed.has(a.id) || spec.on.some((x) => x.key === 'act:' + a.id || x.key.startsWith('act:' + a.id + ':'))) continue;
     const def = rules.acts?.get?.(a.id)?.a;
     if (!def || def.cost === 'auto' || def.cost === 'special') continue;
+    // то, что делают на отдыхе (вливания изобретателя: «после продолжительного отдыха»), перед броском не применить.
+    // Алексей 2026-12-20, снимок: у спасброска пять плиток «Вливание: … +1» (Душа изобретения: +1 за настроенную вещь)
+    if (/** @type {string[]} */ ([]).concat(def.when ?? []).some((w) => REST_WHEN.test(w))) continue;
     // эффект — свой или заклинания, которое умение накладывает (монах Тени: «Бесследное передвижение» за ци)
     if (!def.eff && !def.spell) continue;
     if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook)) continue;
@@ -163,6 +200,8 @@ export function boostModel(rules, spec) {
         dir: Math.sign(i1.adv - info.adv),
         osrc: a.src,
         econ: def.cost,
+        tile: tileOf(tctx, { kind: 'act', act: a }),
+        way: v.word || undefined,
       });
     }
   }
@@ -203,6 +242,8 @@ export function boostModel(rules, spec) {
         dir: Math.sign(i1.adv - info.adv),
         osrc: { kind: 'spell', id: rec.id, n: rec.n },
         econ: rec.time,
+        tile: tileOf(tctx, { kind: 'spell', rec, sp: (sh.spells || []).find((/** @type {any} */ x) => x.id === rec.id) }),
+        way: pick?.n || undefined,
       });
       break;
     }
@@ -329,6 +370,31 @@ export function boostModel(rules, spec) {
 }
 
 /** Какое событие ядра (offers) отвечает за бросок после того, как кубики легли. */
+/**
+ * Плитка лотка — общая плитка приложения (tile.js), а не своя: имя, круг, цена хода и запас те же, что в «Бое»
+ * и в левой шторке (Алексей 2026-12-20: «единая система плиток в разных контекстах»). Лоток добавляет только
+ * слова своего окна: что умение даст ЭТОМУ броску, вариант («17»), что потратится. Пункт без умения
+ * (вдохновение, «Взять к20») — простая плитка того же вида.
+ * @param {{key: string, n: string, what: string, tile?: import('./tile.js').Tile, way?: string, cost?: string[]}} it
+ * @param {(e: Event) => void} onTap @param {{on?: boolean, cls?: string}} [o]
+ */
+function trayTile(it, onTap, o = {}) {
+  /** @type {import('./tile.js').Tile} */
+  const t = it.tile ? { ...it.tile } : { kind: 'basic', id: it.key, n: it.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
+  // у применённого рамка зелёная: знака цены и запаса нет
+  if (o.on) Object.assign(t, { cost: '', res: null });
+  // что уже показано на плитке знаками (цена хода — знак и рамка, запас — его значки), словами не повторяется
+  const shown = [t.cost ? COST_WORDS[/** @type {keyof typeof COST_WORDS} */ (t.cost)] : '', t.res?.r?.n || ''].filter(Boolean).map((x) => x.toLowerCase());
+  const cost = (it.cost || []).filter((c) => !shown.some((x) => c.toLowerCase().includes(x)));
+  const words = [it.way, o.on ? `применено · ${it.what}` : it.what, cost.length ? (o.on ? 'потрачено: ' : 'тратит: ') + cost.join(', ') : ''];
+  const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state: words.filter(Boolean).join(' · '), lit: true });
+  b.dataset.key = it.key;
+  return b;
+}
+
+/** Слова «когда» умений, которые применяют только на отдыхе: к броску в лотке не предлагаются. */
+export const REST_WHEN = /^rest-(long|short)$/;
+
 export const AFTER_EVENT = /** @type {Record<string, 'fail-check'|'fail-save'>} */ ({ check: 'fail-check', skill: 'fail-check', init: 'fail-check', save: 'fail-save', death: 'fail-save', conc: 'fail-save' });
 
 /**
@@ -417,7 +483,7 @@ function dmgModel(rules, spec, q, sh0) {
   const cmd0 = spec.cmd;
   const onKeys = new Set(spec.on.map((/** @type {any} */ x) => x.key));
   const adds0 = [...(cmd0.add || []), ...spec.on.flatMap((/** @type {any} */ x) => x.patch?.add || [])];
-  const cur = { ...cmd0, ...Object.assign({}, ...spec.on.map((/** @type {any} */ x) => x.patch || {})), ...(adds0.length ? { add: adds0 } : {}) };
+  const cur = withOn(cmd0, spec.on);
   const r0 = play(spec.base, cur, rules, {});
   const crit = cmd0.mode === 'crit';
   const o = offers(hero, { t: 'my-hit', with: cmd0.with, crit, ...(cmd0.foe ? { foe: cmd0.foe } : {}) }, rules);
@@ -425,7 +491,7 @@ function dmgModel(rules, spec, q, sh0) {
   /** @type {string[]} что кидается: строка на бросок */
   const lines = [];
   if (!r0.no) {
-    for (const e of (r0.events || []).filter((/** @type {any} */ x) => x.t === 'roll')) {
+    for (const e of (r0.events || []).filter((/** @type {any} */ x) => x.t === 'roll' && !x.re)) {
       const kind = (e.tags || []).map((/** @type {string} */ t) => dmgW(t)).filter(Boolean).join(', ');
       lines.push(`${diceLine(e)}${kind ? ' ' + kind : ''}`);
     }
@@ -459,11 +525,115 @@ function dmgModel(rules, spec, q, sh0) {
       patch: { add: [x.cmd] },
     });
   }
+  // Усиленное и Преобразованное заклинание к урону атаки заклинанием (луч попал): выбирают, когда бросают урон — до броска
+  if (q.attack?.kind === 'spell') {
+    for (const mm of ['empowered', 'transmuted']) {
+      if ((cur.meta || []).includes(mm) || [...onKeys].some((k) => k === 'meta:' + mm || k.startsWith(`meta:${mm}:`))) continue;
+      items.push(...metaItem(rules, spec.base, cur, sh0, r0, 'mm-' + mm, { meta: [mm] }, nope));
+    }
+  }
   // Дикий атакующий: раз в ход кости урона оружия дважды, берётся лучшее
   if (q.attack?.savage && !cur.savage && !onKeys.has('savage')) {
     items.push({ key: 'savage', n: 'Дикий атакующий', what: 'кости оружия дважды, лучшее', text: 'Перебросить кости урона оружия и взять лучший результат. Раз в ход.', patch: { savage: true } });
   }
   return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: [], afterInfo: [], rules, sheet: sh0, lines, why, nope, wName, crit };
+}
+
+/** Изменения заклинания, которые меняют его бросок урона: перебросить кости (Усиленное), урон по максимуму (Перегрузка),
+ * другой вид урона (Преобразованное). */
+const DMG_ALTER = new Set(['dmg.reroll', 'dmg.max', 'dmg.type']);
+
+/**
+ * Пункт «изменить урон заклинания» (метамагия или умение «к заклинанию»), примеренный на копии: цена — что реально
+ * спишет «Применить». Не подходит к этому заклинанию — молча нет; подходит, но нельзя сейчас — в «Сейчас нельзя».
+ * @param {any} rules @param {any} base журнал до броска @param {any} cur команда с уже применённым @param {any} sh0
+ * @param {any} r0 проба без пункта @param {string} id умение (mm-empowered, overchannel) @param {any} patch @param {{n: string, no: string}[]} nope
+ * Вопрос ядра «каким станет урон» (Преобразованное заклинание) — каждый ответ своим пунктом: «в холод», «в звук».
+ * @returns {BoostItem[]}
+ */
+function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
+  const view = (sh0.acts || []).find((/** @type {any} */ a) => a.id === id);
+  const def = rules.acts?.get?.(id)?.a;
+  if (!view || !def) return [];
+  const n = def.n || view.src?.n || id;
+  const r1 = play(base, withOn(cur, [{ patch }]), rules, {});
+  if (r1.no) {
+    // новый вид урона: у заклинания — в opts.to, у урона атаки — в команде
+    if (r1.no.code === 'need' && r1.no.need?.field === 'to' && !patch.to && !patch.opts?.to) {
+      return (r1.no.need.from || []).flatMap((/** @type {string} */ to) => metaItem(rules, base, cur, sh0, r0, id, cur.t === 'cast' ? { ...patch, opts: { ...(patch.opts || {}), to } } : { ...patch, to }, nope));
+    }
+    if (!['meta-if', 'meta-atk', 'with-if', 'none', 'meta-one', 'meta-dmg'].includes(r1.no.code)) nope.push({ n, no: r1.no.n });
+    return [];
+  }
+  const alter = (def.alter || []).find((/** @type {any} */ a) => DMG_ALTER.has(a.k));
+  const t = actText(view);
+  const h0 = r0.no ? base.hero : r0.journal.hero;
+  const to = patch.to || patch.opts?.to;
+  const toW = to ? dmgW(to) : '';
+  return [{
+    key: (patch.meta ? 'meta:' : 'with:') + (patch.meta?.[0] || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
+    what: alter?.k === 'dmg.max' ? 'урон по максимуму' : alter?.k === 'dmg.type' ? `вид урона станет: ${toW}` : 'перебросить меньшие кости урона',
+    cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
+    text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
+    osrc: view.src,
+    patch,
+  }];
+}
+
+/**
+ * Урон заклинания без броска атаки (Огненный шар, Волшебная стрела, Громовая волна): что кидается и почему, что можно
+ * изменить до броска — метамагия и умения «к заклинанию», меняющие урон (Усиленное, Перегрузка), — и что предложит
+ * себя после броска (Всплеск мощи, Разрушительный гнев). Применить = заклинание заново с этим (sheet.js redoRoll).
+ * @param {any} rules @param {any} spec @param {any} q @param {any} sh0
+ */
+function spellDmgModel(rules, spec, q, sh0) {
+  const rec = rules.spells.get(q.spell);
+  const onKeys = new Set(spec.on.map((/** @type {any} */ x) => x.key));
+  const cur = withOn(spec.cmd, spec.on);
+  const r0 = play(spec.base, cur, rules, {});
+  const rolls = r0.no ? [] : (r0.events || []).filter((/** @type {any} */ x) => x.t === 'roll' && x.kind === 'dmg' && !x.re);
+  /** @type {string[]} */
+  const lines = [];
+  for (const e of rolls) {
+    const kind = (e.tags || []).map((/** @type {string} */ t) => dmgW(t)).filter(Boolean).join(', ');
+    lines.push(`${diceLine(e)}${kind ? ' ' + kind : ''}`);
+  }
+  const c0 = r0.no ? {} : r0.out?.cast || {};
+  /** @type {string[]} */
+  const why = [];
+  if (c0.max) why.push('урон по максимуму');
+  if (!r0.no && r0.out?.swap) why.push(`вид урона: ${dmgW(r0.out.swap.to)} вместо «${dmgW(r0.out.swap.from)}»`);
+  for (const id of c0.auto || []) why.push(rules.acts?.get?.(id)?.a?.n || id);
+  /** @type {BoostItem[]} */
+  const items = [];
+  /** @type {{n: string, no: string}[]} */
+  const nope = [];
+  const seen = new Set();
+  for (const v of sh0.acts || []) {
+    const def = rules.acts?.get?.(v.id)?.a;
+    if (seen.has(v.id) || !(def?.alter || []).some((/** @type {any} */ a) => DMG_ALTER.has(a.k))) continue;
+    seen.add(v.id);
+    const meta = v.id.startsWith('mm-');
+    if (!meta && !/** @type {string[]} */ ([]).concat(def.when || []).includes('cast')) continue;
+    const key = meta ? v.id.slice(3) : v.id;
+    const k0 = (meta ? 'meta:' : 'with:') + key;
+    if ([...onKeys].some((k) => k === k0 || k.startsWith(k0 + ':')) || (meta ? cur.meta || [] : cur.opts?.with || []).includes(key)) continue;
+    items.push(...metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope));
+  }
+  // после броска: умения, которые меняют уже брошенный урон заклинания — только назвать, кнопка будет под итогом
+  /** @type {Array<{n: string, cost: string, text: string, src?: any}>} */
+  const afterInfo = [];
+  if (!r0.no && rolls.length) {
+    const sh1 = derive(r0.journal.hero, rules);
+    for (const o of offers(r0.journal.hero, { t: 'my-dmg', rolls: rolls.map((/** @type {any} */ e) => e.id), spell: q.spell, ...(c0.slot ? { slot: c0.slot } : {}) }, rules).list) {
+      if (o.auto || (!o.can && !o.need && o.no?.code !== 'need') || afterInfo.some((x) => x.n === o.n)) continue;
+      const def = rules.acts?.get?.(o.id)?.a;
+      const view = (sh1.acts || []).find((/** @type {any} */ a) => a.id === o.id);
+      const t = view ? actText(view) : undefined;
+      afterInfo.push({ n: o.n, cost: payWords(def, sh1, view?.res || o.id).join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src });
+    }
+  }
+  return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: afterInfo.map((x) => x.n), afterInfo, rules, sheet: sh0, lines, why, nope, wName: rec?.n || '', crit: false, spell: true };
 }
 
 /** Вид урона словом (словарь), «колющий». @param {string} t */
@@ -626,18 +796,8 @@ export function drawBoost(zone, m, act) {
     zone.append(p);
   }
   // что предложит себя после броска — отдельной тихой ячейкой (затемнённая, пунктир — как пассивные заклинания)
-  if (m.after.length) {
-    const box = el('div', 'tb-after');
-    box.append(el('p', 'tb-after-h', 'После броска можно'));
-    for (const a of m.afterInfo || m.after.map((x) => ({ n: x, cost: '', text: '', src: undefined }))) {
-      // строка нажимается: описание прямо в зоне лотка, «Назад» сюда же
-      const row = btn('tb-after-r', () => { const c0 = ZONE_CTX.get(zone) || { rules: m.rules, sheet: m.sheet }; read(zone, { title: a.n, sub: a.cost ? `после броска · тратит: ${a.cost}` : 'после броска', text: a.text || 'Предложит себя после броска.', origin: a.src ? actOrigin(c0, { src: a.src }, a.n) : undefined, kind: true }, m.rules); });
-      row.append(el('span', 'tb-after-n', a.n));
-      if (a.cost) row.append(el('span', 'tb-item-c', 'тратит: ' + a.cost));
-      box.append(row);
-    }
-    zone.append(box);
-  }
+  // строка нажимается: описание прямо в зоне лотка, «Назад» сюда же
+  if (m.after.length) zone.append(afterBox(m.afterInfo || m.after.map((x) => ({ n: x, cost: '', text: '', src: undefined }))));
   zone.append(out);
 
   /** @param {string} t */
@@ -658,8 +818,8 @@ export function drawBoost(zone, m, act) {
     for (const it of dm.on) if (!it.hide) list.append(card(it, true));
     for (const it of dm.items) list.append(card(it, false));
     if (list.children.length) {
-      zone.append(el('p', 'tb-mode-l', 'Можно добавить к урону'), list);
-    } else zone.append(el('p', 'tb-calm', 'Добавить к этому урону сейчас нечего'));
+      zone.append(el('p', 'tb-mode-l', dm.spell ? 'Можно изменить урон' : 'Можно добавить к урону'), list);
+    } else zone.append(el('p', 'tb-calm', dm.spell ? 'Изменить этот урон сейчас нечем' : 'Добавить к этому урону сейчас нечего'));
     if (dm.nope.length) {
       const box = el('div', 'tb-after');
       box.append(el('p', 'tb-after-h', 'Сейчас нельзя'));
@@ -670,7 +830,21 @@ export function drawBoost(zone, m, act) {
       }
       zone.append(box);
     }
+    if (dm.afterInfo?.length) zone.append(afterBox(dm.afterInfo));
     zone.append(out);
+  }
+
+  /** Тихая ячейка «После броска можно»: строки нажимаются, описание в зоне лотка. @param {Array<{n: string, cost: string, text: string, src?: any}>} list */
+  function afterBox(list) {
+    const box = el('div', 'tb-after');
+    box.append(el('p', 'tb-after-h', 'После броска можно'));
+    for (const a of list) {
+      const row = btn('tb-after-r', () => { const c0 = ZONE_CTX.get(zone) || { rules: m?.rules, sheet: m?.sheet }; read(zone, { title: a.n, sub: a.cost ? `после броска · тратит: ${a.cost}` : 'после броска', text: a.text || 'Предложит себя после броска.', origin: a.src ? actOrigin(c0, { src: a.src }, a.n) : undefined, kind: true }, m?.rules); });
+      row.append(el('span', 'tb-after-n', a.n));
+      if (a.cost) row.append(el('span', 'tb-item-c', 'тратит: ' + a.cost));
+      box.append(row);
+    }
+    return box;
   }
 
   /** Вопрос лотка: «Против: заклинания?» — Да / Нет. @param {BoostItem} it @param {boolean} on ответили «Да» */
@@ -706,18 +880,7 @@ export function drawBoost(zone, m, act) {
 
   /** @param {BoostItem} it @param {boolean} on */
   function card(it, on) {
-    const b = btn('tb-item' + (on ? ' is-on' : ''), () => desc(it, on));
-    b.dataset.key = it.key;
-    const top = el('span', 'tb-item-t');
-    // знак цены хода внутри кнопки красит рамку её цветом (res.css), как у плиток «Боя» и правой шторки;
-    // у применённого рамка зелёная — знака нет
-    const sign = on ? null : costSign(it.econ || '');
-    if (sign) b.append(sign);
-    top.append(el('b', 'tb-item-n', it.n));
-    if (it.res && !on) top.append(resPipsEl(it.res.id, it.res.r));
-    else if (it.left && !on) top.append(el('span', 'tb-item-left', it.left));
-    b.append(top, el('span', 'tb-item-w', on ? `применено · ${it.what}` : it.what));
-    if (it.cost?.length) b.append(el('span', 'tb-item-c', (on ? 'потрачено: ' : 'тратит: ') + it.cost.join(', ')));
+    const b = trayTile(it, () => desc(it, on), { on });
     return b;
   }
 
@@ -818,6 +981,7 @@ function rollW(f) {
  * @property {{id: string, r: any}} [res] запас умения (значками) @property {string[]} cost что потратит
  * @property {string} text описание @property {any} [src] откуда умение (описание «что это и откуда»)
  * @property {any} cmd команда ядру @property {boolean} throw бросает новый кубик (переброс, ещё к20, кость умения)
+ * @property {import('./tile.js').Tile} [tile] общая плитка умения (tile.js) @property {string} [way] вариант (число знамения)
  * @property {() => void} [then] что сделать после применения (ещё одна атака: лоток закрывается, шторка открывает новый бросок)
  */
 
@@ -854,7 +1018,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
     const tx = view ? actText(view) : undefined;
     const what = next ? 'ещё одна атака, бросок откроется следом'
       : re ? (def?.advReroll ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
-      : hook === 'lucky' ? 'ещё к20: возьмётся больший, другой можно выбрать'
+      : hook === 'lucky' ? 'ещё к20, берётся больший'
         : hook === 'roll-pass' ? 'если провал: считать успехом'
           : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
             : `прибавить ${rollW(o.roll)}`;
@@ -863,6 +1027,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
       cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(o.cmd?.opts ? { opts: o.cmd.opts } : {}) } : o.cmd,
       ...(next ? { then } : {}),
+      tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
       throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String(o.roll ?? ''))),
     });
   }
@@ -876,6 +1041,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
         key: 'portent:' + v, n: `Знамение ${v}`, what: `к20 станет ${v}`, cost: ['число знамения'],
         text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : '', src: view.src,
         cmd: { t: 'use', act: 'portent', opts: { v, roll } }, throw: false,
+        tile: tileOf(ctx, { kind: 'act', act: view }), way: String(v),
       });
     }
   }
@@ -918,6 +1084,7 @@ function spendItem(ctx, o) {
     key: 'spend:' + o.id, n: o.n, what: neg ? `вычесть ${rollW(f).replace(/^\+/, '')}` : `прибавить ${rollW(f)}`, cost: /уйдёт/.test(String(o.note || '')) ? ['уйдёт с этим броском'] : [],
     text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view?.src,
     cmd: o.cmd, throw: /d/.test(String(o.roll ?? '')),
+    tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
   };
 }
 
@@ -936,12 +1103,13 @@ export function attackItems(ctx, ev) {
     const rr = sh.res?.[rid];
     const tx = view ? actText(view) : undefined;
     const lucky = def?.hook === 'lucky';
-    const what = lucky ? 'ещё к20: возьмётся больший, другой можно выбрать' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
+    const what = lucky ? 'ещё к20, берётся больший' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
     return {
       key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
       res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
       text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
       cmd: x.cmd, throw: lucky || /d/.test(String(x.roll ?? '')),
+      tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
     };
   }).concat(ev.roll ? takeItems(ctx, ev.roll) : []);
 }
@@ -959,13 +1127,7 @@ export function drawAfter(zone, list, apply) {
   box.append(el('p', 'tb-mode-l', 'Можно ещё к этому броску'));
   const grid = el('div', 'tb-list');
   for (const it of list) {
-    const b = btn('tb-item tb-more-i', () => desc(it));
-    b.dataset.key = it.key;
-    const top = el('span', 'tb-item-t');
-    top.append(el('b', 'tb-item-n', it.n));
-    if (it.res) top.append(resPipsEl(it.res.id, it.res.r));
-    b.append(top, el('span', 'tb-item-w', it.what));
-    if (it.cost.length) b.append(el('span', 'tb-item-c', 'тратит: ' + it.cost.join(', ')));
+    const b = trayTile(it, () => desc(it), { cls: 'tb-more-i' });
     grid.append(b);
   }
   box.append(grid);

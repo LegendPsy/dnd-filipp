@@ -123,7 +123,7 @@ export const expected = {
       id: 'brown-bear', ac: 11, hpMax: 34, hpCur: 30, speed: { walk: 40, climb: 30 },
       scores: { str: 19, dex: 10, con: 16, int: 12, wis: 18, cha: 9 },
       perception: 7, // своё Восприятие +7 лучше медвежьего +3
-      attacks: [{ with: 'bear-bite', hit: 6, dmg: '1d8 + 4', t: 'pierce' }, { with: 'bear-claws', hit: 6, dmg: '2d6 + 4', t: 'slash' }],
+      attacks: [{ with: 'brown-bear-bite', hit: 6, dmg: '1d8 + 4', t: 'pierce' }, { with: 'brown-bear-claws', hit: 6, dmg: '2d6 + 4', t: 'slash' }],
     },
     plan: [['hermit-lang:1'], ['druid-skills:2', 'druid-cantrips:2'], [], [], ['druid-cantrips:1', 'asi:1'], []],
   },

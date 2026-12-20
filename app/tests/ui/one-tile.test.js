@@ -19,12 +19,11 @@ const HAND = /'ft-card-nm'|btn\('(ft-card|mg-sp|mg-act|mg-item|mg-ft|tb-item)[ '
 /**
  * ДОЛГ: окно → сколько мест ещё собирает плитку само. Только уменьшать.
  * magic.js: правая шторка;
- * tray-boost.js: лоток; summon.js: карточка призванного существа (не заклинание и не умение).
+ * summon.js: карточка призванного существа (не заклинание и не умение).
  * @type {Record<string, number>}
  */
 const DEBT = {
   'magic.js': 4,
-  'tray-boost.js': 2,
   'tabs/summon.js': 2,
 };
 
