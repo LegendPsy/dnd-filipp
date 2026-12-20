@@ -3887,7 +3887,7 @@ export function actSheet(ctx, a, note, done) {
       // Тратиться нечему — знаков нет. Потраченный запас не гасим: нажатие покажет, что сделать (вернуть отдыхом).
       const costs = spendOf(ctx, a);
       const c = costs[0];
-      const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», осталось ${c.r.left} из ${c.r.max}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» потрачен`) : undefined;
+      const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», ${leftOf(c.r.left, c.r.max)}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» потрачен`) : undefined;
       top.append(useBtn(() => send({ t: 'use', act: a.id }), { mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay }), out);
     },
   });

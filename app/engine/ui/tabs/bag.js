@@ -759,7 +759,7 @@ function useBlock(ctx, box, it, rec, show, out) {
         show();
       };
       send({ t: 'use', act: a.id });
-    }, { mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: осталось ${left.left} из ${left.max}` : undefined });
+    }, { mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined });
     go.dataset.act = a.id;
     // что делает кнопка — словами над ней (у вещи может быть несколько свойств), сама кнопка всегда одна и та же
     if (a.n && acts.length > 1) top.append(el('p', 'drawer-foot bg-use-n', a.n));
