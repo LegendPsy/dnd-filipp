@@ -34,7 +34,7 @@ import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
-import { fillPlace, needRows, fitBlocks, hintAlts, fitHints, wholeWords } from '../place.js';
+import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
 import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks, spellPay, isAuto, autoMark } from '../tile.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 const dd = (d) => dice(d);
@@ -4655,4 +4655,4 @@ export function openPinned(ctx, p) {
     return false;
 }
 export const actLabel = (a) => actN(a);
-export { fitBlocks, hintAlts, fitHints };
+export { fitPlaces, hintAlts, fitHints };

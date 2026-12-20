@@ -11,20 +11,8 @@ export function moreTile(n, onTap) {
     m.append(el('span', 'ft-card-nm', `ещё ${n}`), el('span', 'ft-card-h', 'все ›'));
     return m;
 }
-export function fitBlocks(side, blocks) {
+export function fitPlaces(side, places) {
     var _a, _b;
-    const fill = (b, cap) => {
-        b.grid.replaceChildren();
-        const n = b.items.length;
-        const shown = n > cap ? Math.max(0, cap - 1) : n;
-        for (let i = 0; i < shown; i++)
-            b.grid.append(b.items[i]());
-        if (shown < n) {
-            b.grid.append(moreTile(n - shown, b.more));
-        }
-        if (!n)
-            b.grid.append(el('p', 'ft-empty', b.empty || (b.block.classList.contains('ft-atk') ? 'Атак нет: возьмите оружие на «Экипировке».' : 'Заклинаний и умений для боя нет.')));
-    };
     const fit = () => {
         if (!side.isConnected) {
             removeEventListener('resize', fit);
@@ -33,18 +21,18 @@ export function fitBlocks(side, blocks) {
         const cols = 2;
         delete side.dataset.fit;
         side.style.removeProperty('--ft-grow');
-        for (const b of blocks)
-            fill(b, cols);
+        for (const b of places)
+            fillPlace(b, 1);
         const card = (side.querySelector('.ft-card'));
         const rowH = ((card === null || card === void 0 ? void 0 : card.offsetHeight) || 52) + 6;
-        const free = side.clientHeight - blocks.reduce((s, b) => s + b.block.offsetHeight, 0) - 8 * (blocks.length - 1);
+        const free = side.clientHeight - places.reduce((s, b) => s + b.field.offsetHeight, 0) - 8 * (places.length - 1);
         let extra = Math.max(0, Math.floor(free / rowH));
-        const rows = blocks.map(() => 1);
-        const need = blocks.map((b) => Math.ceil(b.items.length / cols));
+        const rows = places.map(() => 1);
+        const need = places.map((b) => needRows(b));
         let moved = true;
         while (extra > 0 && moved) {
             moved = false;
-            for (let i = 0; i < blocks.length && extra > 0; i++) {
+            for (let i = 0; i < places.length && extra > 0; i++) {
                 if (rows[i] < need[i]) {
                     rows[i]++;
                     extra--;
@@ -52,19 +40,19 @@ export function fitBlocks(side, blocks) {
                 }
             }
         }
-        blocks.forEach((b, i) => fill(b, rows[i] * cols));
-        const over = () => blocks.reduce((s, b) => s + b.block.offsetHeight, 0) + 8 * (blocks.length - 1) > side.clientHeight + 0.5;
+        places.forEach((b, i) => fillPlace(b, rows[i]));
+        const over = () => places.reduce((s, b) => s + b.field.offsetHeight, 0) + 8 * (places.length - 1) > side.clientHeight + 0.5;
         while (over()) {
             let k = -1;
-            for (let i = blocks.length - 1; i >= 0; i--)
+            for (let i = places.length - 1; i >= 0; i--)
                 if (rows[i] > 1 && (k < 0 || rows[i] > rows[k]))
                     k = i;
             if (k < 0)
                 break;
             rows[k]--;
-            fill(blocks[k], rows[k] * cols);
+            fillPlace(places[k], rows[k]);
         }
-        const left = side.clientHeight - blocks.reduce((s, b) => s + b.block.offsetHeight, 0) - 8 * (blocks.length - 1);
+        const left = side.clientHeight - places.reduce((s, b) => s + b.field.offsetHeight, 0) - 8 * (places.length - 1);
         const n = rows.reduce((a, b) => a + b, 0);
         const grow = Math.max(0, Math.min(24, Math.floor((left - 1) / n)));
         if (grow)
@@ -177,7 +165,8 @@ export function groupFit(items, rows) {
 export function fillPlace(b, rows) {
     b.field.dataset.place = b.id;
     b.grid.replaceChildren();
-    const shown = b.head ? groupFit(b.items, rows) : Math.min(b.items.length, rows * b.cols);
+    const cap = rows * b.cols;
+    const shown = b.head ? groupFit(b.items, rows) : b.more && b.items.length > cap ? Math.max(0, cap - 1) : Math.min(b.items.length, cap);
     if (b.head) {
         for (let i = 0; i < shown; i++) {
             const g = b.items[i].g || 'none';
@@ -192,6 +181,8 @@ export function fillPlace(b, rows) {
     else
         for (let i = 0; i < shown; i++)
             b.grid.append(b.items[i].make());
+    if (b.more && shown < b.items.length)
+        b.grid.append(moreTile(b.items.length - shown, b.more));
     if (!b.items.length && b.empty)
         b.grid.append(el('p', 'ft-empty', b.empty));
     b.rows = rows;
