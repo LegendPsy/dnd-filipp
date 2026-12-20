@@ -17,15 +17,14 @@ import { walk } from '../rules/helpers.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { standRules } from '../../stand/sheet/rules.js';
 import { derive } from '../../engine/core/derive.js';
-import { fightPlaces, FIGHT_PLACES } from '../../engine/core/places.js';
+import { fightPlaces, summonPlaces, FIGHT_PLACES, SUM_PLACES } from '../../engine/core/places.js';
 
 const UI = fileURLToPath(new URL('../../engine/ui/', import.meta.url));
 
 /**
  * ДОЛГ: окна, которые ставят общую плитку, но ещё не в место. Только сокращать.
- * tabs/summon.js — «Призванные» (часть 5г);
  */
-const DEBT = ['tabs/summon.js'];
+const DEBT = /** @type {string[]} */ ([]);
 
 /** @param {string} dir @param {string} [pre] @returns {string[]} */
 const files = (dir, pre = '') => readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
@@ -37,7 +36,7 @@ test('окно с общей плиткой кладёт её в место; д�
     if (f === 'tile.js' || f === 'place.js') continue;
     const src = readFileSync(join(UI, f), 'utf8');
     const takes = /import \{[^}]*\btile(El)?\b[^}]*\} from '(\.\.?\/)+tile\.js'/.test(src);
-    if (takes && !/dataset\.place\b|\bfillPlace\b|\bmarkPlace\b/.test(src)) found.push(f);
+    if (takes && !/dataset\.place\b|\bfillPlace\b|\bfitPlaces\b|\bmarkPlace\b/.test(src)) found.push(f);
   }
   assert.deepEqual(found.sort(), [...DEBT].sort(), 'плитки без места: дайте окну места (engine/ui/place.js); перевели окно — уберите его из ДОЛГА');
 });
@@ -113,4 +112,34 @@ test('«Бой»: плитки лежат в местах, места стоят
       await ctx.close();
     }
   }
+});
+
+test('«Призванные»: два места стоят по порядку, плитки призыва лежат в месте', async () => {
+  for (const ph of [PHONES[0], PHONES[PHONES.length - 1]]) {
+    const ctx = await browser.newContext(ph.options);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(server.appUrl + 'stand/sheet/?hero=druid&tab=summon');
+    await waitReady(page);
+    await page.locator('.summon .ft-side[data-fit="1"]').waitFor();
+    const s = await page.evaluate(() => {
+      const box = /** @type {HTMLElement} */ (document.querySelector('.summon'));
+      const places = [...box.querySelectorAll('[data-place]')].map((p) => {
+        const e = /** @type {HTMLElement} */ (p);
+        const r = e.getBoundingClientRect();
+        return { id: e.dataset.place || '', top: r.top, bottom: r.bottom, tiles: [...e.querySelectorAll('[data-tile]')].map((t) => `${t.getAttribute('data-tile')}:${t.getAttribute('data-' + t.getAttribute('data-tile'))}`) };
+      });
+      return { places, stray: [...box.querySelectorAll('[data-tile]')].filter((t) => !t.closest('[data-place]')).length };
+    });
+    assert.equal(s.stray, 0, `${ph.name}: плитка вне места`);
+    assert.deepEqual(s.places.map((p) => p.id), SUM_PLACES, `${ph.name}: порядок мест`);
+    assert.ok(s.places[0].bottom <= s.places[1].top + 0.5, `${ph.name}: места наехали`);
+    assert.ok(s.places[1].tiles.length >= 1, `${ph.name}: призывы не показаны`);
+    assert.deepEqual(errors, [], ph.name);
+    await ctx.close();
+  }
+  const hero = heroes().find((h) => h.tag.startsWith('Друид'))?.hero;
+  assert.ok(hero);
+  const P = summonPlaces(derive(hero, rules), rules);
+  assert.ok(P.near.items.length === 0 && Array.isArray(P.call.items));
 });

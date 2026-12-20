@@ -18,11 +18,13 @@ import { dice } from './bag.js';
 import { dmgMark, condMark } from '../marks.js';
 import { beingTop } from './top.js';
 import {
-  fightCoins, fitBlocks, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField,
+  fightCoins, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField,
   logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt,
 } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tile, whoComes } from '../tile.js';
+import { fitPlaces } from '../place.js';
+import { summonPlaces } from '../../core/places.js';
 
 /** Когда ходит призванный. @type {Record<string,string>} */
 const TURN_WORDS = {
@@ -52,11 +54,13 @@ export function mountSummon(pane, ctx) {
   // шапку героя рисует лист над вкладкой; под ней те же монеты хода и строка раунда, что у «Боя»
   main.append(fightCoins(ctx));
   const side = el('div', 'ft-side');
-  const near = nearBlock(ctx);
-  const call = callBlock(ctx);
-  side.append(near.block, call.block);
+  // что стоит в местах, решает ядро (core/places.js); экран рисует и считает, сколько влезло
+  const P = summonPlaces(ctx.sheet, ctx.rules);
+  const near = nearPlace(ctx, P.near);
+  const call = callPlace(ctx, P.call);
+  side.append(near.field, call.field);
   box.append(main, side);
-  fitBlocks(side, [near, call]);
+  fitPlaces(side, [near, call]);
   if (ctx.ui.hl) box.dataset.hl = ctx.ui.hl;
 }
 
@@ -75,8 +79,8 @@ function sumList(ctx) {
   });
 }
 
-/** Блок «Рядом с вами». */
-function nearBlock(ctx) {
+/** Место «Рядом с вами» (sum.near). @param {any} ctx @param {import('../../core/places.js').PlaceList} pl @returns {import('../place.js').Place} */
+function nearPlace(ctx, pl) {
   const block = el('section', 'ft-block sm-near');
   const head = el('div', 'ft-bhead');
   head.append(el('h2', 'tk-title', 'Рядом с вами'));
@@ -84,8 +88,12 @@ function nearBlock(ctx) {
   block.append(head);
   const grid = el('div', 'ft-grid');
   block.append(grid);
+  const items = pl.items.map((r) => {
+    const x = list.find((y) => y.s.uid === r.id);
+    return { key: r.key, cost: r.cost, rank: r.rank, n: x?.name || '', make: () => sumCard(ctx, /** @type {any} */ (x)) };
+  }).filter((it) => it.n);
   return {
-    block, grid, items: list.map((x) => () => sumCard(ctx, x)), more: () => nearAllSheet(ctx, list),
+    id: pl.id, field: block, grid, cols: 2, kind: 'near', items, all: items, picked: false, more: () => nearAllSheet(ctx, list),
     empty: 'Никого нет. Призвать можно заклинанием или умением ниже.',
   };
 }
@@ -773,31 +781,18 @@ function endPart(ctx, box, x) {
 
 // ——— чем призвать ———
 
-/** Заклинания и умения героя, которые призывают. @param {any} ctx */
-function callList(ctx) {
-  /** @type {any[]} */
-  const out = [];
-  for (const sp of ctx.sheet.spells || []) {
-    const rec = ctx.rules.spells.get(sp.id);
-    if (rec?.summon && !out.some((y) => y.kind === 'spell' && y.rec.id === rec.id)) out.push({ kind: 'spell', rec, sp, cost: rec.time });
-  }
-  for (const a of ctx.sheet.acts || []) {
-    if (ctx.rules.acts.get(a.id)?.a?.summon) out.push({ kind: 'act', act: a, cost: a.cost });
-  }
-  return out.sort((p, q) => (p.rec?.lvl ?? 0) - (q.rec?.lvl ?? 0));
-}
-
-/** Блок «Призвать». */
-function callBlock(ctx) {
+/** Место «Призвать» (sum.call): чем призвать, плитки общего вида. @param {any} ctx @param {import('../../core/places.js').PlaceList} pl @returns {import('../place.js').Place} */
+function callPlace(ctx, pl) {
   const block = el('section', 'ft-block sm-call');
   const head = el('div', 'ft-bhead');
   head.append(el('h2', 'tk-title', 'Призвать'));
   block.append(head);
   const grid = el('div', 'ft-grid');
   block.append(grid);
-  const list = callList(ctx);
+  const list = pl.items.map((r) => (r.kind === 'spell' ? { kind: 'spell', rec: r.rec, sp: r.sp, cost: r.cost } : { kind: 'act', act: r.act, cost: r.cost }));
+  const items = pl.items.map((r, i) => ({ key: r.key, cost: r.cost, rank: r.rank, n: r.rec?.n || r.act?.n || '', make: () => callCard(ctx, list[i]) }));
   return {
-    block, grid, items: list.map((x) => () => callCard(ctx, x)), more: () => callAllSheet(ctx, list),
+    id: pl.id, field: block, grid, cols: 2, kind: 'call', items, all: items, picked: false, more: () => callAllSheet(ctx, list),
     empty: 'Заклинаний и умений призыва у героя нет.',
   };
 }
