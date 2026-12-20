@@ -205,6 +205,8 @@ export class Ctx {
       fail: e.fail || undefined, ok: e.ok, dc: e.dc, plus: e.plus?.map((/** @type {any} */ x) => ({ ...x })),
       parts: e.parts?.map((/** @type {any} */ x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
       min: e.min || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
+      // бросок призванного (uid): к нему из умений героя подходит только то, что по книге меняет бросок другого существа
+      sum: e.sum || undefined,
     });
   }
 
