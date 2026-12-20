@@ -83,6 +83,7 @@ export function acSheet(ctx, note) {
             }
             const others = btn('go go-2', () => othersSheet(ctx, () => acSheet(ctx)));
             others.textContent = 'На меня наложили…';
+            others.dataset.stay = '';
             box.append(others);
             about(ctx, box);
         },

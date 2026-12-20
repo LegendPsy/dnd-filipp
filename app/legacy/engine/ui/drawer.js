@@ -15,6 +15,56 @@ export function actsOf(box) {
     const bar = sec && (sec.querySelector(':scope > .drawer-acts, :scope > .dghost-acts'));
     return bar || box;
 }
+export const STAY = '.drawer-back, .dghost-back, .bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .cond-exh-pm, .ft-pick-wrap, .ft-grid, .ft-bact, .fx-row, [data-stay]';
+const ACT_BTN = 'button, [role="button"]:not([data-desc]):not([data-tip])';
+const ACT_TEXT = 48;
+const DESC_TEXT = 80;
+const plainText = (n) => {
+    let t = 0;
+    const walk = (x) => {
+        for (const c of x.childNodes) {
+            if (c.nodeType === 3)
+                t += (c.textContent || '').trim().length;
+            else if (c instanceof Element && !c.matches(ACT_BTN))
+                walk(c);
+        }
+    };
+    walk(n);
+    return t;
+};
+export function hoistActs(body, bar) {
+    if (body.querySelector('textarea, input:not([type="search"]):not([type="hidden"]), select'))
+        return;
+    const take = [];
+    let buttons = 0;
+    for (let n = body.lastElementChild; n; n = n.previousElementSibling) {
+        if (n.matches(STAY))
+            continue;
+        if (n.matches(ACT_BTN)) {
+            take.unshift(n);
+            buttons += 1;
+            continue;
+        }
+        const inside = n.querySelectorAll(ACT_BTN).length;
+        const words = plainText(n);
+        if (!inside && !words && !n.querySelector('img, svg, canvas')) {
+            take.unshift(n);
+            continue;
+        }
+        if (inside && inside <= 6 && words <= ACT_TEXT && !n.querySelector(STAY)) {
+            take.unshift(n);
+            buttons += inside;
+            continue;
+        }
+        break;
+    }
+    if (!buttons)
+        return;
+    const rest = [...body.children].filter((x) => !take.includes(x));
+    if (rest.reduce((t, x) => t + plainText(x), 0) < DESC_TEXT)
+        return;
+    bar.append(...take);
+}
 const scrollersOf = (t, sec) => {
     const out = [];
     for (let n = (t); n && n !== sec; n = n.parentNode) {
@@ -287,6 +337,7 @@ export function createDrawer(host) {
         p.acts.replaceChildren();
         p.body.scrollTop = 0;
         spec.body(p.body);
+        hoistActs(p.body, p.acts);
         backBtn(p);
         markHead(p.sub);
         if (spec.pips)

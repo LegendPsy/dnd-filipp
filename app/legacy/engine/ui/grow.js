@@ -60,6 +60,7 @@ export function growSheet(ctx, note) {
                     growSheet(ctx, `${s.lvl} уровень отменён.`);
                 });
                 let armed = false;
+                down.dataset.stay = '';
                 down.textContent = `Отменить ${s.lvl} уровень (${((_b = ctx.rules.classes.get(last.cls)) === null || _b === void 0 ? void 0 : _b.n) || last.cls})`;
                 box.append(down);
             }
