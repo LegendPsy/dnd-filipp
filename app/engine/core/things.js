@@ -363,6 +363,37 @@ export function itemAway(c, uid) {
   c.dirty();
 }
 
+/**
+ * Кто может настроиться на вещь (DMG, «Настройка»; magic.by). Кто — любой из списков: класс (cls), заклинатель (caster),
+ * раса или её разновидность (race: dwarf, gnome-mark-of-scribing), вид существа (type), предыстория (bg), владение навыком
+ * (skill), язык (lang), Интеллект не ниже (int). И вместе с этим — все «и»: мировоззрение (align: коды dict.ALIGNMENTS),
+ * размер (size). Мировоззрение, которое герой не записал, не мешает: его знает только игрок.
+ * @param {Ctx} c @param {any} by @returns {boolean}
+ */
+export function attuneFits(c, by) {
+  const sh = c.sheet();
+  const h = c.h;
+  const b = h.build || {};
+  const race = c.rules.races.get(b.race);
+  const races = new Set([b.race, b.sub ? `${b.race}-${b.sub}` : '']);
+  const who = [
+    by.cls && by.cls.some((/** @type {string} */ k) => (sh.levels?.[k] ?? 0) > 0),
+    by.caster && (sh.spellcasting || []).length > 0,
+    by.race && by.race.some((/** @type {string} */ r) => races.has(r)),
+    by.type && by.type.includes(race?.type ?? 'humanoid'),
+    by.bg && by.bg.includes(b.bg),
+    by.skill && by.skill.some((/** @type {string} */ s) => sh.prof?.skills?.includes(s)),
+    by.lang && by.lang.some((/** @type {string} */ l) => sh.langs?.includes(l)),
+    by.int !== undefined && (sh.scores?.int ?? 0) >= by.int,
+  ];
+  const asked = ['cls', 'caster', 'race', 'type', 'bg', 'skill', 'lang', 'int'].some((k) => by[k] !== undefined);
+  if (asked && !who.some(Boolean)) return false;
+  const al = h.who?.align;
+  if (by.align && al && al !== 'any' && !by.align.includes(al)) return false;
+  if (by.size && !by.size.includes(race?.size ?? 'medium')) return false;
+  return true;
+}
+
 /** item.attune {uid, on}: настройка на вещь (не больше трёх; это короткий отдых — не в бою). @param {Ctx} c @param {any} cmd */
 export function itemAttune(c, cmd) {
   const it = itemOf(c, cmd.uid);
@@ -372,12 +403,7 @@ export function itemAttune(c, cmd) {
   if (cmd.on) {
     // кто может настроиться (DMG, «Настройка»: «требуется настройка волшебником» и т. п.)
     const by = rec.magic.by;
-    if (by && !it.att) {
-      const sh = c.sheet();
-      const okCls = (by.cls || []).some((/** @type {string} */ k) => (sh.levels?.[k] ?? 0) > 0);
-      const okCaster = !!by.caster && (sh.spellcasting || []).length > 0;
-      if (!okCls && !okCaster) c.no('who', `Требуется настройка ${rec.magic.attune}. Отдайте вещь тому, кто может`);
-    }
+    if (by && !it.att && !attuneFits(c, by)) c.no('who', `Требуется настройка ${rec.magic.attune}. Отдайте вещь тому, кто может`);
     // вещи с вливанием изобретателя, которым нужна настройка, тоже занимают место
     const n = attunedCount(c.h, c.rules);
     // больше трёх — только умением (x.attune: Знаток волшебных вещей изобретателя — 4, 5, 6)

@@ -152,6 +152,18 @@ const withFix = (list) => list.map((it) => {
     for (const id of Object.keys(f.cost)) if (!(it.acts || []).some((/** @type {any} */ x) => x.id === id)) throw new Error(`fix.js: у вещи ${it.id} нет кнопки ${id}`);
     out.acts = it.acts.map((/** @type {any} */ x) => (f.cost?.[x.id] ? { ...x, cost: f.cost[x.id] } : x));
   }
+  // сверка «что к чему применимо» (2026-12-19): поля кнопок, новые кнопки, когда работает, оружие, кто настраивается
+  if (f.act) {
+    for (const id of Object.keys(f.act)) if (!(out.acts || []).some((/** @type {any} */ x) => x.id === id)) throw new Error(`fix.js: у вещи ${it.id} нет кнопки ${id}`);
+    out.acts = out.acts.map((/** @type {any} */ x) => (f.act?.[x.id] ? { ...x, ...f.act[x.id] } : x));
+  }
+  if (f.acts) out.acts = [...(out.acts || []), ...f.acts];
+  if (f.when) out.when = f.when;
+  if (f.weapon) {
+    out.weapon = f.weapon;
+    delete out.base;
+  }
+  if (f.by !== undefined) out.magic = { ...out.magic, by: f.by };
   if (!out.when && (out.mods || out.acts)) out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
   return out;
 });

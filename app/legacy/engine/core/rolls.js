@@ -94,7 +94,7 @@ export function rollInfo(sheet, q) {
             fail = !!sheet.saves.con.fail;
             break;
         case 'death':
-            mod = sumKey(sheet, 'save.all', ctx);
+            mod = sumKey(sheet, 'save.all', ctx) + sumKey(sheet, 'save.death', ctx);
             break;
         case 'check':
             mod = (_d = sheet.checks[q.ab || '']) !== null && _d !== void 0 ? _d : 0;

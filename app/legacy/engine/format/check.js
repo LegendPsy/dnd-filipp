@@ -817,7 +817,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 function act(r, path, a, ctx) {
     var _a;
@@ -878,6 +878,10 @@ function act(r, path, a, ctx) {
         r.add(path + '.ab', 'ab у действия — только вместе со spell');
     if (a.ab !== undefined)
         oneOf(r, path + '.ab', a.ab, D.ABILITIES, 'характеристика');
+    if (a.noConc !== undefined && (a.noConc !== true || !a.spell))
+        r.add(path + '.noConc', 'true, только вместе со spell');
+    if (a.spellDur !== undefined && (!a.spell || typeof a.spellDur !== 'string' || !a.spellDur))
+        r.add(path + '.spellDur', 'длительность строкой, только вместе со spell');
     if (a.dc !== undefined && (!(a.spell || a.store) || !(isInt(a.dc) && a.dc >= 1)))
         r.add(path + '.dc', 'Сл числом — только вместе со spell или store');
     if (!ID.test(a.id))
@@ -1790,15 +1794,39 @@ function itemRec(r, x, ctx) {
     }
     if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges', 'by'])) {
         oneOf(r, path + '.magic.rarity', x.magic.rarity, D.RARITY, 'редкость');
-        if (x.magic.by !== undefined && shape(r, path + '.magic.by', x.magic.by, [], ['cls', 'caster'])) {
+        const BY = ['cls', 'caster', 'race', 'type', 'bg', 'skill', 'lang', 'int', 'align', 'size'];
+        if (x.magic.by !== undefined && shape(r, path + '.magic.by', x.magic.by, [], BY)) {
+            const by = x.magic.by;
             if (!x.magic.attune)
                 r.add(path + '.magic.by', 'by только у вещи с настройкой');
-            for (const c of x.magic.by.cls || [])
+            for (const c of by.cls || [])
                 ctx.needClass(r, path + '.magic.by.cls', c);
-            if (x.magic.by.caster !== undefined && x.magic.by.caster !== true)
+            if (by.caster !== undefined && by.caster !== true)
                 r.add(path + '.magic.by.caster', 'true: любой заклинатель');
-            if (!x.magic.by.cls && !x.magic.by.caster)
-                r.add(path + '.magic.by', 'нужен cls или caster');
+            const ids = (k, ok, n) => {
+                if (by[k] === undefined)
+                    return;
+                if (!Array.isArray(by[k]) || !by[k].length) {
+                    r.add(`${path}.magic.by.${k}`, 'список');
+                    return;
+                }
+                for (const v of by[k])
+                    oneOf(r, `${path}.magic.by.${k}`, v, ok, n);
+            };
+            ctx.later(() => {
+                const races = [...ctx.rules.races.values()].flatMap((x) => [x.id, ...(x.subs || []).map((s) => `${x.id}-${s.id}`)]);
+                ids('race', races, 'раса или раса-разновидность');
+                ids('bg', [...ctx.rules.backgrounds.keys()], 'предыстория');
+            });
+            ids('type', Object.keys(D.CREATURE_TYPES), 'вид существа');
+            ids('skill', Object.keys(D.SKILLS), 'навык');
+            ids('lang', Object.keys(D.LANGS), 'язык');
+            ids('align', Object.keys(D.ALIGNMENTS).filter((a) => a !== 'none' && a !== 'any'), 'мировоззрение');
+            ids('size', ['tiny', 'small', 'medium', 'large'], 'размер');
+            if (by.int !== undefined && !(isInt(by.int) && by.int >= 1))
+                r.add(path + '.magic.by.int', 'Интеллект не ниже: целое');
+            if (!['cls', 'caster', 'race', 'type', 'bg', 'skill', 'lang', 'int', 'align', 'size'].some((k) => by[k] !== undefined))
+                r.add(path + '.magic.by', 'нужно хотя бы одно условие');
         }
         if (x.magic.charges !== undefined && shape(r, path + '.magic.charges', x.magic.charges, ['max'], ['back', 'on', 'last'])) {
             num(r, path + '.magic.charges.max', x.magic.charges.max, ctx);
