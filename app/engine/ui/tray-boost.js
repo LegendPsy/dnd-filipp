@@ -18,7 +18,7 @@ import { ruleTips } from '../../texts/ru/rules.js';
 import { el, btn } from './tabs/parts.js';
 import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
-import { rollActs } from './side.js';
+import { rollOffers, REST_WHEN } from '../core/gather.js';
 import { tileOf, tileEl, COST_WORDS } from './tile.js';
 import { markPlace } from './place.js';
 import { markInto } from './marks.js';
@@ -167,18 +167,12 @@ export function boostModel(rules, spec) {
     items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
   }
 
-  // умения и вещи: каждое примеряется на копии героя
+  // один список «что применить к броску» из ядра (gather.rollOffers), общий с левой шторкой; здесь каждое примеряется на копии героя
+  const offered = rollOffers(sh, rules, hero);
+  // умения и вещи
   const armed = new Set((hero.state?.act || []).map((/** @type {any} */ a) => a.id));
-  for (const a of sh.acts || []) {
+  for (const { a, def } of offered.acts) {
     if (armed.has(a.id) || spec.on.some((x) => x.key === 'act:' + a.id || x.key.startsWith('act:' + a.id + ':'))) continue;
-    const def = rules.acts?.get?.(a.id)?.a;
-    if (!def || def.cost === 'auto' || def.cost === 'special') continue;
-    // то, что делают на отдыхе (вливания изобретателя: «после продолжительного отдыха»), перед броском не применить.
-    // Алексей 2026-12-20, снимок: у спасброска пять плиток «Вливание: … +1» (Душа изобретения: +1 за настроенную вещь)
-    if (/** @type {string[]} */ ([]).concat(def.when ?? []).some((w) => REST_WHEN.test(w))) continue;
-    // эффект — свой или заклинания, которое умение накладывает (монах Тени: «Бесследное передвижение» за ци)
-    if (!def.eff && !def.spell) continue;
-    if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook)) continue;
     const res = sh.res?.[a.res || a.id];
     const item = a.src?.kind === 'item';
     const t = actText(a);
@@ -211,8 +205,8 @@ export function boostModel(rules, spec) {
   // Раньше лоток их не предлагал вовсе (Алексей 2026-12-20: в «Усилениях бросков» шесть, в лотке два и те «после»).
   // Тот же список, что в левой шторке (rollActs), каждое накладывается на копии героя той же ячейкой, что и по нажатию в шторке;
   // заклинание с вариантами (Улучшение характеристики) — вариант, который меняет именно этот бросок.
-  for (const a of rollActs(rules, sh, hero)) {
-    if (a.kind !== 'spell' || !a.now || a.on || a.lack || !a.cmd || onKeys.has('act:' + a.id)) continue;
+  for (const a of offered.spells) {
+    if (!a.now || a.on || a.lack || !a.cmd || onKeys.has('act:' + a.id)) continue;
     const rec = rules.spells?.get?.(a.spell);
     const ways = rec?.eff?.pick?.length ? rec.eff.pick.map((/** @type {any} */ p) => p.id) : [undefined];
     for (const way of ways) {
@@ -394,7 +388,7 @@ function trayTile(it, onTap, o = {}) {
 }
 
 /** Слова «когда» умений, которые применяют только на отдыхе: к броску в лотке не предлагаются. */
-export const REST_WHEN = /^rest-(long|short)$/;
+export { REST_WHEN };
 
 export const AFTER_EVENT = /** @type {Record<string, 'fail-check'|'fail-save'>} */ ({ check: 'fail-check', skill: 'fail-check', init: 'fail-check', save: 'fail-save', death: 'fail-save', conc: 'fail-save' });
 
