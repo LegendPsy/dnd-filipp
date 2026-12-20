@@ -393,7 +393,9 @@ export function mountSheet(root, opts) {
         if (!b.dataset.flip) showFace(b, face[t.id]);
         // невидимая вторая подпись держит ширину по длинной стороне (windows.css .is-coin)
         const lbl = /** @type {HTMLElement} */ (b.querySelector('.tab-n'));
-        lbl.dataset.alt = (TABS.find((x) => x.id === (b.dataset.face === t.id ? FLIPS[t.id] : t.id)) || t).n;
+        const alt = (TABS.find((x) => x.id === (b.dataset.face === t.id ? FLIPS[t.id] : t.id)) || t).n;
+        lbl.dataset.alt = alt;
+        b.setAttribute('aria-label', `${lbl.textContent}. Нажмите ещё раз, чтобы перевернуть на «${alt}»`);
       }
     }
     // вкладка появилась или ушла — плитки сменили ширину, подписи подбираются заново

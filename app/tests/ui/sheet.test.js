@@ -70,8 +70,11 @@ for (const phone of PHONES) {
     await page.goto(url);
     assert.equal(await waitReady(page), '1');
     assert.deepEqual(await overflow(page), []);
-    const tabs = await page.$$eval('.tab:not([hidden])', (els) => els.map((e) => e.getAttribute('aria-label'))); // «Поле боя» — только в бою
-    assert.deepEqual(tabs, ['Персонаж', 'Отыгрыш', 'Бой', 'Предметы', 'Экипировка', 'Партия']); // «Призванные» — только когда кто-то призван
+    const tabs = await page.$$eval('.tab:not([hidden]) .tab-n', (els) => els.map((e) => e.textContent)); // «Поле боя» — только в бою
+    // «Отыгрыш» и «Экипировка» — обороты монеток «Персонажа» и «Предметов» (Алексей 2026-12-20)
+    assert.deepEqual(tabs, ['Персонаж', 'Бой', 'Предметы', 'Партия']); // «Призванные» — только когда кто-то призван
+    assert.match(String(await page.getAttribute('.tab[data-tab="char"]', 'aria-label')), /перевернуть на «Отыгрыш»/);
+    assert.match(String(await page.getAttribute('.tab[data-tab="bag"]', 'aria-label')), /перевернуть на «Экипировка»/);
     const bar = await page.$eval('.tabbar', (e) => e.getBoundingClientRect().bottom);
     assert.ok(bar >= (await page.evaluate(() => innerHeight)) - 1, 'вкладки внизу экрана');
     // бросков на «Персонаже» нет: они в левой шторке
