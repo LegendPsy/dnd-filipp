@@ -35,7 +35,7 @@ const tce = (id, n, en, body) => ({ id, n, en, book: 'tce', page: 70, opt: 'tce'
 export const invocations = [
   // ——— «Книга игрока» ———
   phb('agonizing-blast', 'Мучительный взрыв', 'Agonizing Blast', { pre: BLAST, mods: [{ k: 'dmg.spell', v: 'mod.cha', if: 'spell:eldritch-blast' }], note: 'модификатор Харизмы к урону каждого попавшего луча' }),
-  phb('armor-of-shadows', 'Доспех теней', 'Armor of Shadows', { spells: [atWill('mage-armor')], note: 'Доспех мага на себя по желанию, без ячейки и материальных компонентов' }),
+  phb('armor-of-shadows', 'Доспех теней', 'Armor of Shadows', { spells: [{ ...atWill('mage-armor'), self: true }], note: 'Доспех мага на себя по желанию, без ячейки и материальных компонентов' }),
   phb('ascendant-step', 'Восходящий шаг', 'Ascendant Step', { lvl: 9, spells: [atWill('levitate')], note: 'Левитация на себя по желанию, без ячейки и материальных компонентов' }),
   phb('beast-speech', 'Звериная речь', 'Beast Speech', { spells: [atWill('speak-with-animals')] }),
   phb('beguiling-influence', 'Чарующее влияние', 'Beguiling Influence', { mods: [{ k: 'skill.prof.deception' }, { k: 'skill.prof.persuasion' }] }),

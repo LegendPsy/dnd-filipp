@@ -66,9 +66,9 @@ export const dwarf = {
           id: 'duergar-magic', n: 'Дуэргарская магия', en: 'Duergar Magic',
           spells: [
             once('enlarge-reduce', 'int', 3),
-            once('invisibility', 'int', 5),
+            { ...once('invisibility', 'int', 5), self: true },
           ],
-          note: 'увеличение/уменьшение накладывается только на себя и только как увеличение',
+          note: 'увеличение/уменьшение и невидимость накладываются только на себя, увеличение/уменьшение только как увеличение',
         },
         sunlight('duergar'),
       ],
@@ -181,7 +181,7 @@ export const elf = {
       id: 'pallid', n: 'Бледный эльф', en: 'Pallid Elf', book: 'egw', asi: { wis: 1 },
       feats: [
         { id: 'incisive-sense', n: 'Острый ум', en: 'Incisive Sense', mods: [{ k: 'adv.skill-investigation' }, { k: 'adv.skill-insight' }] },
-        { id: 'blessing-of-the-moonweaver', n: 'Благословение Лунного ткача', en: 'Blessing of the Moonweaver', spells: [sp('light', 'wis'), once('sleep', 'wis', 3), once('invisibility', 'wis', 5)], note: 'заклинания без материальных компонентов; невидимость только на себя' },
+        { id: 'blessing-of-the-moonweaver', n: 'Благословение Лунного ткача', en: 'Blessing of the Moonweaver', spells: [sp('light', 'wis'), once('sleep', 'wis', 3), { ...once('invisibility', 'wis', 5), self: true }], note: 'заклинания без материальных компонентов; невидимость только на себя' },
       ],
     },
     {

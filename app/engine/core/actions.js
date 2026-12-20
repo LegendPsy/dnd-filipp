@@ -1146,6 +1146,10 @@ export function cast(c, cmd) {
   // вариант на выбор у эффекта на цели (Улучшение характеристики, Защита от энергии): на себя — спросим вариант,
   // и цифры героя поменяются; без ответа «на кого» вариант не узнать, и эффект на себе молча пропал бы
   if (!rec.form && !surge && !c.viaAct && !ready && rec.range !== 'self' && opts.self === undefined && (rec.eff?.pick || (!rec.eff && rec.on?.eff?.pick)) && !rec.eff?.them) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
+  // эффект на выбранную цель, которой может быть и сам заклинатель (Доспехи мага, Ускорение, Благословение): на себя или
+  // нет — спросить до оплаты; без ответа эффект считался бы наложенным на другого, и цифры героя не менялись бы
+  // из вещи или умения (Посох защиты) ответ ложится в opts.spell той команды; подготовленное — в саму команду
+  if (!surge && !ready && opts.self === undefined && !entry?.self && !allies.length && mayBeSelf(rec, true)) c.no('need', 'На кого накладываете?', selfNeed(c, rec, owner, slot, c.viaAct && !c.viaAct.held ? 'spell.self' : 'self'));
   const formSelf = !!rec.form && !surge && !ready && (rec.range === 'self' || opts.self === true);
   if (formSelf) spellFormPick(c, rec, opts.creature);
 
@@ -1234,6 +1238,8 @@ export function cast(c, cmd) {
     // заклинание только на себя (Смена обличья, Заимствованные знания) спрашивает вариант всегда
     if (selfRec.eff?.pick && (opts.self || rec.range === 'self')) /** @type {any} */ (o2).way = wayOf(c, selfRec, opts.way);
     if (opts.self !== undefined) /** @type {any} */ (o2).self = !!opts.self;
+    // только на себя по умению (Доспех теней)
+    if (entry?.self) /** @type {any} */ (o2).self = true;
     if (entry?.cls) /** @type {any} */ (o2).cls = entry.cls;
     if (pickT) /** @type {any} */ (o2).type = opts.type;
     // область с видом урона на выбор (Духовные стражи): вид выбирают при накладывании, потом урон области — им
@@ -1425,6 +1431,33 @@ export function twinOk(c, rec, slot, owner) {
   if (rec.range === 'self' || rec.area) return false;
   if (rec.rep !== undefined && twinCount(c, rec.rep, slot, owner) !== 1) return false;
   return rec.tgt?.n === undefined || twinCount(c, rec.tgt.n, slot, owner) === 1;
+}
+
+/**
+ * Эффект ложится на выбранную цель, и ею может быть сам герой: тогда при накладывании спрашивается «на себя или нет»
+ * (opts.self). Заклинание — если в tgt не сказано «только другие» (self: false); умение — только если в tgt прямо
+ * сказано, что можно и на себя (self: true): у умений «одно существо» обычно значит другое существо или врага.
+ * Не спрашивается: «только на себя», облик (свой вопрос), вариант на выбор (свой вопрос), эффект на враге или цели
+ * (foe, them, hit), область, спасбросок, атака.
+ * @param {any} rec @param {boolean} spell
+ */
+export function mayBeSelf(rec, spell) {
+  const e = rec?.eff;
+  if (!e || e.foe || e.them || e.hit || e.pick || rec.form) return false;
+  if (rec.range === 'self' || !rec.tgt || rec.area || rec.save || rec.atk) return false;
+  return spell ? rec.tgt.self !== false && rec.tgt.self !== 'only' : rec.tgt.self === true;
+}
+
+/**
+ * Вопрос «на кого»: одна цель — «На себя / На другое существо», несколько — «Вы среди целей / Только другие».
+ * @param {Ctx} c @param {any} rec @param {any} owner @param {number} slot @param {string} field куда ответ
+ */
+function selfNeed(c, rec, owner, slot, field) {
+  const n = rec.tgt?.n === undefined ? 1 : twinCount(c, rec.tgt.n, slot, owner);
+  /** @type {any} */
+  const need = { field, n: 'На кого', from: [true, false] };
+  if (n !== 1) need.words = { true: 'Вы среди целей', false: 'Только другие' };
+  return { need };
 }
 
 /** Число целей или лучей на этом круге (tgt.n, rep); не посчиталось — NaN. @param {Ctx} c @param {number|string} f @param {number} slot @param {any} owner */
@@ -2334,6 +2367,8 @@ export function use(c, cmd) {
   // эффект на цели боя (Клятва вражды, Предпочтительный противник): на кого — до оплаты
   const foe = raw.eff?.foe ? pickFoe(c, opts.foe) : undefined;
   const uAllies = allyTargets(c, opts, raw, tgtCap(c, raw, owner, {}));
+  // эффект на выбранную цель, которой по описанию может быть и сам герой (Воля смотрителя, вливания): на себя или нет
+  if (opts.self === undefined && !uAllies.length && mayBeSelf(raw, false)) c.no('need', 'На кого?', selfNeed(c, raw, owner, opts.slot ?? 0, 'self'));
 
   // время хода; действие режима в том же бонусном действии, что и смена режима («Лунный феномен» при «Убывании и росте»)
   // атак оплачено столько, сколько назовёт игрок (Залп, Вихревая атака: по атаке на каждую цель) — до оплаты

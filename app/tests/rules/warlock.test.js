@@ -243,6 +243,12 @@ test('воззвания «раз ячейкой колдуна» и «по же
   // Доспех теней: Доспех мага по желанию, ячейки не тратятся
   const m = run(h, [{ t: 'cast', spell: 'mage-armor' }, { t: 'cast', spell: 'mage-armor' }]);
   assert.equal(m.hero.state.res?.['pact-slots'], undefined);
+  // и только на себя: «на кого» не спрашивается, КД без доспеха сразу 13 + Ловкость
+  const bare = structuredClone(h);
+  for (const it of bare.bag.items) if (it.eq === 'armor' || it.eq === 'shield') delete it.eq;
+  const worn = run(bare, [{ t: 'cast', spell: 'mage-armor' }]).hero;
+  const sh = derive(worn, rules);
+  assert.equal(sh.ac, 13 + sh.mod.dex, 'Доспех теней: Доспехи мага на себе');
 });
 
 test('Таинственная кара: ячейка договора, (1 + круг ячейки)к8 силовым полем', () => {
