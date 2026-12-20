@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR, tapInMagic } from '../helpers/browser.js';
+import { openUse, NOTICE } from '../helpers/notice.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -166,7 +167,8 @@ test('бой: ход, цели, атака заклинанием, меня ра
 
   // Снаряд хаоса ячейкой I круга: бросок атаки +7, «Попал», урон одной суммой (2к8 + 1к6: 3–22)
   await page.tap('.ft-fields .ft-card[data-atk="chaos-bolt"]');
-  await page.tap('.drawer .slot-tile[data-lvl="1"]');
+  await openUse(page, 'tap');
+  await page.tap(`${NOTICE} .slot-tile[data-lvl="1"]`);
   const hit = Number(await page.textContent('.drawer .ft-roll-v'));
   assert.ok(hit >= 8 && hit <= 27, `атака к20 + 7, выпало ${hit}`);
   // «Попал» сразу бросает урон, если добавить к нему нечего (2026-12-18); крит — кнопкой урона крита
@@ -252,7 +254,8 @@ test('бой: Палящий луч — лучи по одному, отмети
   // по одному: ячейка тратится, лучи бросаются по кнопке, после каждого — отметка «попал»
   await open();
   await page.tap('.drawer .mode-b[data-way="one"]');
-  await page.tap('.drawer .slot-tile[data-lvl="2"]');
+  await openUse(page, 'tap');
+  await page.tap(`${NOTICE} .slot-tile[data-lvl="2"]`);
   assert.match(String(await page.textContent('.drawer .ft-h3')), /брошено 0 из 3/);
   for (let k = 1; k <= 3; k++) await page.tap(`.drawer .go:has-text("Бросить луч ${k} из 3")`);
   assert.equal(await page.locator('.drawer .ft-ray').count(), 3);
@@ -274,7 +277,8 @@ test('бой: Палящий луч — лучи по одному, отмети
   // все сразу (выбор запомнился «по одному» — переключаем): три броска сразу, все попали, урон разом
   await open();
   await page.tap('.drawer .mode-b[data-way="all"]');
-  await page.tap('.drawer .slot-tile[data-lvl="2"]');
+  await openUse(page, 'tap');
+  await page.tap(`${NOTICE} .slot-tile[data-lvl="2"]`);
   assert.equal(await page.locator('.drawer .ft-ray').count(), 3);
   for (let k = 1; k <= 3; k++) await page.tap(`.drawer .ft-ray[data-ray="${k}"]`);
   await page.tap('.drawer .go:has-text("Урон 3 лучей разом")');
@@ -304,18 +308,20 @@ test('бой: концентрация — строка с кольцами, с�
   const guide = page.locator('.ft-fields .ft-card', { hasText: 'Указание' });
   if (await guide.count()) await guide.click(); else await tapInMagic(page, 'Указание');
   await page.locator('.drawer .go', { hasText: 'Наложить' }).click();
-  const ask = page.locator('.drawer .ft-conc-ask');
+  // вопрос — во всплывающем окошке поверх шторки (Алексей 2026-12-20)
+  const ask = page.locator(`${NOTICE} .ft-conc-ask`);
   await ask.waitFor();
   assert.match(await ask.innerText(), /Призыв духа зверя[\s\S]*Указание/);
   await page.screenshot({ path: join(OUT_DIR, 'fight-conc-ask.png') });
-  await ask.locator('.go', { hasText: 'Оставить' }).click();
-  assert.equal(await page.locator('.drawer .ft-conc-ask').count(), 0);
+  await page.locator(NOTICE).locator('.go', { hasText: 'Оставить' }).click();
+  await page.locator('.app-notice').waitFor({ state: 'detached' });
   assert.match(await page.locator('.ft-now').innerText(), /Призыв духа зверя/);
   // «Сменить» — новое держится, старое закончилось
   await page.locator('.drawer .go', { hasText: 'Наложить' }).click();
-  await page.locator('.drawer .ft-conc-ask .go', { hasText: 'Сменить на' }).click();
-  // «Указание» касанием на одно существо: на кого — себе
-  await page.locator('.drawer .ft-chip', { hasText: 'На себя' }).click();
+  await page.locator(NOTICE).locator('.go', { hasText: 'Сменить на' }).click();
+  // «Указание» касанием на одно существо: на кого — себе (следующий шаг того же окошка)
+  await page.locator(NOTICE).locator('.ft-chip', { hasText: 'На себя' }).click();
+  await page.locator('.app-notice').waitFor({ state: 'detached' });
   await page.waitForFunction(() => /Держу: Указание/.test(document.querySelector('.ft-now')?.textContent || ''));
   assert.deepEqual(errors, []);
   await ctx.close();
