@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'a9f6c9973bfb';
+const VERSION = '6c3f4b9ab168';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -97,11 +97,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "855a3280427417ac",
+ "engine/shell/loadmap.js": "c74aabd1d379015f",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "9f6c882f90b04c71",
+ "engine/shell/version.js": "5c716bba2d740d62",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -124,7 +124,7 @@ const FILES = {
  "engine/ui/insp.js": "476a583a21b37906",
  "engine/ui/magic-tabs.js": "393fa0b4423b67a9",
  "engine/ui/magic.css": "a12e8b85fd6ebe72",
- "engine/ui/magic.js": "f32148fd1140fc11",
+ "engine/ui/magic.js": "3a085f4cee72f031",
  "engine/ui/marks.js": "81b02ffb2045fe36",
  "engine/ui/onme-groups.js": "42de565806a7b6c6",
  "engine/ui/open.js": "5aace483d08b098d",
@@ -145,7 +145,7 @@ const FILES = {
  "engine/ui/samples.js": "3a5d96087fff2736",
  "engine/ui/sheet.css": "c9634083f5e940ea",
  "engine/ui/sheet.js": "9b615bebd3368fa5",
- "engine/ui/side.js": "11d632c00a9bb9dd",
+ "engine/ui/side.js": "f3b670de61a1959d",
  "engine/ui/skin.js": "a50c4e3f539fb1c4",
  "engine/ui/surge.js": "a62a1307beb99c3e",
  "engine/ui/swipe.js": "51ad05a0482ee9f5",
@@ -162,7 +162,7 @@ const FILES = {
  "engine/ui/tabs/summon.js": "893f96903d6e3c9e",
  "engine/ui/tabs/talk.js": "b5aa700f808cac6c",
  "engine/ui/tabs/top.js": "e4896660d8d58216",
- "engine/ui/tile.js": "44f3995989b4b375",
+ "engine/ui/tile.js": "3ee1e6ea4f1dd9ae",
  "engine/ui/tips.js": "38f4ab87bb32f6b9",
  "engine/ui/tray-boost.js": "3c0b426c8c4783c7",
  "engine/ui/tray.js": "c82eb9c9e8b7bcbc",
