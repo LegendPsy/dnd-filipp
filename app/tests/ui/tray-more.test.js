@@ -64,7 +64,7 @@ test('лоток: «Можно ещё» — Проблеск +5 пересчит
   await throwDice(page);
   const more = page.locator('.tray-zone .tb-more');
   await more.waitFor();
-  const names = await more.locator('.tb-item-n').allInnerTexts();
+  const names = await more.locator('.ft-card-nm').allInnerTexts();
   assert.ok(names.some((n) => /Проблеск|Вспышка/.test(n)), names.join(', '));
   assert.ok(names.some((n) => /Везунчик/.test(n)), names.join(', '));
   assert.ok(names.some((n) => /Вдохновение барда/.test(n)), names.join(', '));

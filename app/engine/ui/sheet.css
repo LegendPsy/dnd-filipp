@@ -1304,9 +1304,6 @@ button.mk-cnd {
 .tb-note { margin: 0; font-size: 12px; opacity: .7; }
 /* «Можно ещё к этому броску»: кубики легли, лоток открыт — Везунчик, переброс, кость к итогу (карточки как до броска) */
 .tb-more { flex: none; display: flex; flex-direction: column; gap: 6px; }
-/* имя целиком: запас значками уходит строкой ниже, а не режет слово («Проблеск гениальности») */
-.tb-more .tb-item-t { flex-wrap: wrap; justify-content: flex-start; column-gap: 8px; }
-.tb-more .tb-item-n { overflow-wrap: break-word; }
 /* «После броска можно»: тихая ячейка, как пассивные заклинания — затемнённая, пунктир */
 .tb-after { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 6px 9px; border: 1px dashed rgba(239, 231, 216, .24); border-radius: 9px; background: rgba(0, 0, 0, .22); }
 .tb-after-h { margin: 0; font-size: 11.5px; opacity: .65; }
@@ -1347,15 +1344,15 @@ button.tb-after-r { appearance: none; padding: 2px 0; border: 0; background: non
 .tray-zone .tb-ask-yes.is-on { border-color: #7fc48a; background: rgba(90, 170, 105, .32); }
 .tray-zone .tb-ask-yes.is-dis.is-on { border-color: #e08a7c; background: rgba(200, 80, 66, .3); }
 .tb-list { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+/* плитка лотка — общая плитка приложения (tile.js, .ft-card): здесь только место и цвета тёмной зоны лотка */
 .tray-zone .tb-item {
-  appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; min-width: 0;
-  padding: 5px 8px; border: 1px solid rgba(241, 228, 200, .35); border-radius: 9px; background: rgba(255, 255, 255, .05);
-  color: inherit; text-align: left; font: inherit;
+  appearance: none; min-height: 44px; min-width: 0; padding: 5px 8px; border: 1px solid rgba(241, 228, 200, .35); border-radius: 9px;
+  background: rgba(255, 255, 255, .05); color: inherit; font: inherit;
 }
-.tb-item-t { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; width: 100%; }
-.tb-item-n { min-width: 0; font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
-.tb-item-left { flex: none; font-size: 11.5px; opacity: .7; }
-.tb-item-w { font-size: 12px; opacity: .8; }
+.tray-zone .tb-item .ft-card-n { flex-wrap: wrap; row-gap: 3px; color: inherit; font: 600 13.5px/1.15 var(--f-win-text, var(--f-text)); }
+.tray-zone .tb-item .ft-card-nm { flex: 1 1 55%; overflow-wrap: break-word; }
+.tray-zone .tb-item .ft-card-n > :not(.ft-card-nm) { flex: none; }
+.tray-zone .tb-item .ft-card-h { color: inherit; opacity: .8; font-size: 12px; }
 /* цена: что потратится (ход, использования, очки, ячейки, заряды, сама вещь) — видно сразу, не мелким серым */
 .tb-item-c { font-size: 11.5px; color: #f0c27a; overflow-wrap: anywhere; }
 .tb-desc-t .tb-desc-c { color: #f0c27a; font-weight: 600; }

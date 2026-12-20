@@ -9,7 +9,6 @@
 // Что подходит именно к этому броску, ядро решает само: каждое умение примеряется на копии героя, и если от него
 // у этого броска меняется преимущество, помеха, прибавка костью или наименьшее на к20, оно в списке.
 
-import { resPipsEl } from './res.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
@@ -20,7 +19,7 @@ import { el, btn } from './tabs/parts.js';
 import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollActs } from './side.js';
-import { costSign } from './tabs/fight.js';
+import { tileOf, tileEl, COST_WORDS } from './tile.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
@@ -69,6 +68,8 @@ export function rollQuery(cmd, sheet) {
  * @property {string} [ask]    вопрос игроку «Против: яд?» — прибавка с условием, которое знает только он (patch.yes); рисуется строкой «Да / Нет»
  * @property {string} [from]   у вопроса: чьё это (Мантия архимага)
  * @property {any} [src]      у вопроса: источник целиком (вид и id) — имя нажимается, описание в зоне лотка
+ * @property {import('./tile.js').Tile} [tile]  общая плитка умения или заклинания (tile.js): имя, круг, цена хода, запас
+ * @property {string} [way]    вариант этого пункта: число знамения, характеристика («Знамение» · 17)
  * @property {any} [osrc]     у умения: его хозяин (Owner) — в описании «откуда это» (вид, цепочка, уровень)
  * @property {string} [econ]  цена хода (action/bonus/reaction): рамка карточки её цветом, как у плиток «Боя»
  * @property {boolean} [spend] кость, которую игрок тратит сам (Вдохновение барда): «Добавить» вместо «Применить»
@@ -118,6 +119,8 @@ export function boostModel(rules, spec) {
   };
   /** @type {BoostItem[]} */
   const items = [];
+  // лист «как сейчас» для общей плитки (tile.js): имя, круг, цена хода и запас решает она
+  const tctx = { rules, sheet: sh, hero };
 
   // вдохновение по книге: преимущество к атаке, спасброску или проверке (по правилу мастера — переброс после броска)
   const inspAny = !!sh.inspReroll;
@@ -160,6 +163,8 @@ export function boostModel(rules, spec) {
         dir: Math.sign(i1.adv - info.adv),
         osrc: a.src,
         econ: def.cost,
+        tile: tileOf(tctx, { kind: 'act', act: a }),
+        way: v.word || undefined,
       });
     }
   }
@@ -200,6 +205,8 @@ export function boostModel(rules, spec) {
         dir: Math.sign(i1.adv - info.adv),
         osrc: { kind: 'spell', id: rec.id, n: rec.n },
         econ: rec.time,
+        tile: tileOf(tctx, { kind: 'spell', rec, sp: (sh.spells || []).find((/** @type {any} */ x) => x.id === rec.id) }),
+        way: pick?.n || undefined,
       });
       break;
     }
@@ -326,6 +333,28 @@ export function boostModel(rules, spec) {
 }
 
 /** Какое событие ядра (offers) отвечает за бросок после того, как кубики легли. */
+/**
+ * Плитка лотка — общая плитка приложения (tile.js), а не своя: имя, круг, цена хода и запас те же, что в «Бое»
+ * и в левой шторке (Алексей 2026-12-20: «единая система плиток в разных контекстах»). Лоток добавляет только
+ * слова своего окна: что умение даст ЭТОМУ броску, вариант («17»), что потратится. Пункт без умения
+ * (вдохновение, «Взять к20») — простая плитка того же вида.
+ * @param {{key: string, n: string, what: string, tile?: import('./tile.js').Tile, way?: string, cost?: string[]}} it
+ * @param {(e: Event) => void} onTap @param {{on?: boolean, cls?: string}} [o]
+ */
+function trayTile(it, onTap, o = {}) {
+  /** @type {import('./tile.js').Tile} */
+  const t = it.tile ? { ...it.tile } : { kind: 'basic', id: it.key, n: it.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
+  // у применённого рамка зелёная: знака цены и запаса нет
+  if (o.on) Object.assign(t, { cost: '', res: null });
+  // что уже показано на плитке знаками (цена хода — знак и рамка, запас — его значки), словами не повторяется
+  const shown = [t.cost ? COST_WORDS[/** @type {keyof typeof COST_WORDS} */ (t.cost)] : '', t.res?.r?.n || ''].filter(Boolean).map((x) => x.toLowerCase());
+  const cost = (it.cost || []).filter((c) => !shown.some((x) => c.toLowerCase().includes(x)));
+  const words = [it.way, o.on ? `применено · ${it.what}` : it.what, cost.length ? (o.on ? 'потрачено: ' : 'тратит: ') + cost.join(', ') : ''];
+  const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state: words.filter(Boolean).join(' · '), lit: true });
+  b.dataset.key = it.key;
+  return b;
+}
+
 /** Слова «когда» умений, которые применяют только на отдыхе: к броску в лотке не предлагаются. */
 export const REST_WHEN = /^rest-(long|short)$/;
 
@@ -706,18 +735,7 @@ export function drawBoost(zone, m, act) {
 
   /** @param {BoostItem} it @param {boolean} on */
   function card(it, on) {
-    const b = btn('tb-item' + (on ? ' is-on' : ''), () => desc(it, on));
-    b.dataset.key = it.key;
-    const top = el('span', 'tb-item-t');
-    // знак цены хода внутри кнопки красит рамку её цветом (res.css), как у плиток «Боя» и правой шторки;
-    // у применённого рамка зелёная — знака нет
-    const sign = on ? null : costSign(it.econ || '');
-    if (sign) b.append(sign);
-    top.append(el('b', 'tb-item-n', it.n));
-    if (it.res && !on) top.append(resPipsEl(it.res.id, it.res.r));
-    else if (it.left && !on) top.append(el('span', 'tb-item-left', it.left));
-    b.append(top, el('span', 'tb-item-w', on ? `применено · ${it.what}` : it.what));
-    if (it.cost?.length) b.append(el('span', 'tb-item-c', (on ? 'потрачено: ' : 'тратит: ') + it.cost.join(', ')));
+    const b = trayTile(it, () => desc(it, on), { on });
     return b;
   }
 
@@ -818,6 +836,7 @@ function rollW(f) {
  * @property {{id: string, r: any}} [res] запас умения (значками) @property {string[]} cost что потратит
  * @property {string} text описание @property {any} [src] откуда умение (описание «что это и откуда»)
  * @property {any} cmd команда ядру @property {boolean} throw бросает новый кубик (переброс, ещё к20, кость умения)
+ * @property {import('./tile.js').Tile} [tile] общая плитка умения (tile.js) @property {string} [way] вариант (число знамения)
  * @property {() => void} [then] что сделать после применения (ещё одна атака: лоток закрывается, шторка открывает новый бросок)
  */
 
@@ -854,7 +873,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
     const tx = view ? actText(view) : undefined;
     const what = next ? 'ещё одна атака, бросок откроется следом'
       : re ? (def?.advReroll ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
-      : hook === 'lucky' ? 'ещё к20: возьмётся больший, другой можно выбрать'
+      : hook === 'lucky' ? 'ещё к20, берётся больший'
         : hook === 'roll-pass' ? 'если провал: считать успехом'
           : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
             : `прибавить ${rollW(o.roll)}`;
@@ -863,6 +882,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
       cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(o.cmd?.opts ? { opts: o.cmd.opts } : {}) } : o.cmd,
       ...(next ? { then } : {}),
+      tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
       throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String(o.roll ?? ''))),
     });
   }
@@ -876,6 +896,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
         key: 'portent:' + v, n: `Знамение ${v}`, what: `к20 станет ${v}`, cost: ['число знамения'],
         text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : '', src: view.src,
         cmd: { t: 'use', act: 'portent', opts: { v, roll } }, throw: false,
+        tile: tileOf(ctx, { kind: 'act', act: view }), way: String(v),
       });
     }
   }
@@ -918,6 +939,7 @@ function spendItem(ctx, o) {
     key: 'spend:' + o.id, n: o.n, what: neg ? `вычесть ${rollW(f).replace(/^\+/, '')}` : `прибавить ${rollW(f)}`, cost: /уйдёт/.test(String(o.note || '')) ? ['уйдёт с этим броском'] : [],
     text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view?.src,
     cmd: o.cmd, throw: /d/.test(String(o.roll ?? '')),
+    tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
   };
 }
 
@@ -936,12 +958,13 @@ export function attackItems(ctx, ev) {
     const rr = sh.res?.[rid];
     const tx = view ? actText(view) : undefined;
     const lucky = def?.hook === 'lucky';
-    const what = lucky ? 'ещё к20: возьмётся больший, другой можно выбрать' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
+    const what = lucky ? 'ещё к20, берётся больший' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
     return {
       key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
       res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
       text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
       cmd: x.cmd, throw: lucky || /d/.test(String(x.roll ?? '')),
+      tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
     };
   }).concat(ev.roll ? takeItems(ctx, ev.roll) : []);
 }
@@ -959,13 +982,7 @@ export function drawAfter(zone, list, apply) {
   box.append(el('p', 'tb-mode-l', 'Можно ещё к этому броску'));
   const grid = el('div', 'tb-list');
   for (const it of list) {
-    const b = btn('tb-item tb-more-i', () => desc(it));
-    b.dataset.key = it.key;
-    const top = el('span', 'tb-item-t');
-    top.append(el('b', 'tb-item-n', it.n));
-    if (it.res) top.append(resPipsEl(it.res.id, it.res.r));
-    b.append(top, el('span', 'tb-item-w', it.what));
-    if (it.cost.length) b.append(el('span', 'tb-item-c', 'тратит: ' + it.cost.join(', ')));
+    const b = trayTile(it, () => desc(it), { cls: 'tb-more-i' });
     grid.append(b);
   }
   box.append(grid);

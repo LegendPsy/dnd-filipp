@@ -1,6 +1,5 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tray-boost.js
-import { resPipsEl } from './res.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
@@ -11,7 +10,7 @@ import { el, btn } from './tabs/parts.js';
 import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollActs } from './side.js';
-import { costSign } from './tabs/fight.js';
+import { tileOf, tileEl, COST_WORDS } from './tile.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
@@ -73,6 +72,7 @@ export function boostModel(rules, spec) {
         return !r1.no || r1.no.code === 'need';
     };
     const items = [];
+    const tctx = { rules, sheet: sh, hero };
     const inspAny = !!sh.inspReroll;
     if (!inspAny && ((_a = sh.insp) !== null && _a !== void 0 ? _a : 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
         items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
@@ -113,6 +113,8 @@ export function boostModel(rules, spec) {
                 dir: Math.sign(i1.adv - info.adv),
                 osrc: a.src,
                 econ: def.cost,
+                tile: tileOf(tctx, { kind: 'act', act: a }),
+                way: v.word || undefined,
             });
         }
     }
@@ -155,6 +157,8 @@ export function boostModel(rules, spec) {
                 dir: Math.sign(i1.adv - info.adv),
                 osrc: { kind: 'spell', id: rec.id, n: rec.n },
                 econ: rec.time,
+                tile: tileOf(tctx, { kind: 'spell', rec, sp: (sh.spells || []).find((x) => x.id === rec.id) }),
+                way: (pick === null || pick === void 0 ? void 0 : pick.n) || undefined,
             });
             break;
         }
@@ -261,6 +265,18 @@ export function boostModel(rules, spec) {
     const armedDir = (id) => (info.why.adv.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? 1 : info.why.dis.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? -1 : 0);
     const armedL = armedOwn.map((a) => { var _a, _b, _c, _d; return ({ id: a.id, n: ((_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || a.id, dir: armedDir(a.id) }); }).filter((a) => a.dir);
     return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
+}
+function trayTile(it, onTap, o = {}) {
+    var _a, _b;
+    const t = it.tile ? { ...it.tile } : { kind: 'basic', id: it.key, n: it.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
+    if (o.on)
+        Object.assign(t, { cost: '', res: null });
+    const shown = [t.cost ? COST_WORDS[(t.cost)] : '', ((_b = (_a = t.res) === null || _a === void 0 ? void 0 : _a.r) === null || _b === void 0 ? void 0 : _b.n) || ''].filter(Boolean).map((x) => x.toLowerCase());
+    const cost = (it.cost || []).filter((c) => !shown.some((x) => c.toLowerCase().includes(x)));
+    const words = [it.way, o.on ? `применено · ${it.what}` : it.what, cost.length ? (o.on ? 'потрачено: ' : 'тратит: ') + cost.join(', ') : ''];
+    const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state: words.filter(Boolean).join(' · '), lit: true });
+    b.dataset.key = it.key;
+    return b;
 }
 export const REST_WHEN = /^rest-(long|short)$/;
 export const AFTER_EVENT = ({ check: 'fail-check', skill: 'fail-check', init: 'fail-check', save: 'fail-save', death: 'fail-save', conc: 'fail-save' });
@@ -647,21 +663,7 @@ export function drawBoost(zone, m, act) {
         return row;
     }
     function card(it, on) {
-        var _a;
-        const b = btn('tb-item' + (on ? ' is-on' : ''), () => desc(it, on));
-        b.dataset.key = it.key;
-        const top = el('span', 'tb-item-t');
-        const sign = on ? null : costSign(it.econ || '');
-        if (sign)
-            b.append(sign);
-        top.append(el('b', 'tb-item-n', it.n));
-        if (it.res && !on)
-            top.append(resPipsEl(it.res.id, it.res.r));
-        else if (it.left && !on)
-            top.append(el('span', 'tb-item-left', it.left));
-        b.append(top, el('span', 'tb-item-w', on ? `применено · ${it.what}` : it.what));
-        if ((_a = it.cost) === null || _a === void 0 ? void 0 : _a.length)
-            b.append(el('span', 'tb-item-c', (on ? 'потрачено: ' : 'тратит: ') + it.cost.join(', ')));
+        const b = trayTile(it, () => desc(it, on), { on });
         return b;
     }
     function desc(it, on) {
@@ -766,7 +768,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
         const tx = view ? actText(view) : undefined;
         const what = next ? 'ещё одна атака, бросок откроется следом'
             : re ? ((def === null || def === void 0 ? void 0 : def.advReroll) ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
-                : hook === 'lucky' ? 'ещё к20: возьмётся больший, другой можно выбрать'
+                : hook === 'lucky' ? 'ещё к20, берётся больший'
                     : hook === 'roll-pass' ? 'если провал: считать успехом'
                         : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
                             : `прибавить ${rollW(o.roll)}`;
@@ -775,6 +777,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
             text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src,
             cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(((_f = o.cmd) === null || _f === void 0 ? void 0 : _f.opts) ? { opts: o.cmd.opts } : {}) } : o.cmd,
             ...(next ? { then } : {}),
+            tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
             throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String((_g = o.roll) !== null && _g !== void 0 ? _g : ''))),
         });
     }
@@ -787,6 +790,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
                 key: 'portent:' + v, n: `Знамение ${v}`, what: `к20 станет ${v}`, cost: ['число знамения'],
                 text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : '', src: view.src,
                 cmd: { t: 'use', act: 'portent', opts: { v, roll } }, throw: false,
+                tile: tileOf(ctx, { kind: 'act', act: view }), way: String(v),
             });
         }
     }
@@ -821,6 +825,7 @@ function spendItem(ctx, o) {
         key: 'spend:' + o.id, n: o.n, what: neg ? `вычесть ${rollW(f).replace(/^\+/, '')}` : `прибавить ${rollW(f)}`, cost: /уйдёт/.test(String(o.note || '')) ? ['уйдёт с этим броском'] : [],
         text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view === null || view === void 0 ? void 0 : view.src,
         cmd: o.cmd, throw: /d/.test(String((_b = o.roll) !== null && _b !== void 0 ? _b : '')),
+        tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
     };
 }
 export function attackItems(ctx, ev) {
@@ -835,12 +840,13 @@ export function attackItems(ctx, ev) {
         const rr = (_b = sh.res) === null || _b === void 0 ? void 0 : _b[rid];
         const tx = view ? actText(view) : undefined;
         const lucky = (def === null || def === void 0 ? void 0 : def.hook) === 'lucky';
-        const what = lucky ? 'ещё к20: возьмётся больший, другой можно выбрать' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
+        const what = lucky ? 'ещё к20, берётся больший' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
         return {
             key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (((_c = x.slots) === null || _c === void 0 ? void 0 : _c.length) ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
             res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
             text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || x.note || '', src: view === null || view === void 0 ? void 0 : view.src,
             cmd: x.cmd, throw: lucky || /d/.test(String((_d = x.roll) !== null && _d !== void 0 ? _d : '')),
+            tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
         };
     }).concat(ev.roll ? takeItems(ctx, ev.roll) : []);
 }
@@ -853,15 +859,7 @@ export function drawAfter(zone, list, apply) {
     box.append(el('p', 'tb-mode-l', 'Можно ещё к этому броску'));
     const grid = el('div', 'tb-list');
     for (const it of list) {
-        const b = btn('tb-item tb-more-i', () => desc(it));
-        b.dataset.key = it.key;
-        const top = el('span', 'tb-item-t');
-        top.append(el('b', 'tb-item-n', it.n));
-        if (it.res)
-            top.append(resPipsEl(it.res.id, it.res.r));
-        b.append(top, el('span', 'tb-item-w', it.what));
-        if (it.cost.length)
-            b.append(el('span', 'tb-item-c', 'тратит: ' + it.cost.join(', ')));
+        const b = trayTile(it, () => desc(it), { cls: 'tb-more-i' });
         grid.append(b);
     }
     box.append(grid);
