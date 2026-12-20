@@ -4419,8 +4419,23 @@ export function fitFields(side, f, ui) {
             f.cls.field.classList.remove('is-tight');
         }
         side.classList.remove('is-tight');
-        while (over() && f.cls && (f.cls.rows || 1) > 1)
-            fill(f.cls, (f.cls.rows || 1) - 1);
+        const cls = f.cls;
+        if (cls) {
+            cls.field.classList.remove('is-bare');
+            while (over() && (cls.rows || 1) > 1)
+                fill(cls, (cls.rows || 1) - 1);
+            const withHints = { rows: cls.rows || 1, shown: cls.shown || 0 };
+            if (withHints.shown < cls.items.length && cls.grid.querySelector('.ft-card-h:not(.is-gone)')) {
+                cls.field.classList.add('is-bare');
+                fill(cls, need(cls));
+                while (over() && (cls.rows || 1) > 1)
+                    fill(cls, (cls.rows || 1) - 1);
+                if ((cls.shown || 0) <= withHints.shown) {
+                    cls.field.classList.remove('is-bare');
+                    fill(cls, withHints.rows);
+                }
+            }
+        }
         while (over() && (f.action.rows || 1) > 2)
             fill(f.action, (f.action.rows || 1) - 1);
         if (over() && !side.classList.contains('is-tight')) {

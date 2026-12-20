@@ -4472,7 +4472,20 @@ export function fitFields(side, f, ui) {
     }
     side.classList.remove('is-tight');
     // не влезло: блок класса по ряду до одного, потом действие до двух рядов, потом до одного
-    while (over() && f.cls && (f.cls.rows || 1) > 1) fill(f.cls, (f.cls.rows || 1) - 1);
+    const cls = f.cls;
+    if (cls) {
+      cls.field.classList.remove('is-bare');
+      while (over() && (cls.rows || 1) > 1) fill(cls, (cls.rows || 1) - 1);
+      // подпись не должна стоить плиток: если с подписями блок класса показал не всё, а без них показывает больше —
+      // подписи этого места скрываются (смысл остаётся в описании по нажатию), плитки остаются на виду
+      const withHints = { rows: cls.rows || 1, shown: cls.shown || 0 };
+      if (withHints.shown < cls.items.length && cls.grid.querySelector('.ft-card-h:not(.is-gone)')) {
+        cls.field.classList.add('is-bare');
+        fill(cls, need(cls));
+        while (over() && (cls.rows || 1) > 1) fill(cls, (cls.rows || 1) - 1);
+        if ((cls.shown || 0) <= withHints.shown) { cls.field.classList.remove('is-bare'); fill(cls, withHints.rows); }
+      }
+    }
     while (over() && (f.action.rows || 1) > 2) fill(f.action, (f.action.rows || 1) - 1);
     // тесно: шапка блока класса уходит, полоса ячеек становится ниже (камешки одной строкой) — поле действия держит два ряда
     if (over() && !side.classList.contains('is-tight')) { side.classList.add('is-tight'); f.cls?.field.classList.add('is-tight'); }
