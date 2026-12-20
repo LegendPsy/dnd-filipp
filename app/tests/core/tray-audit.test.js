@@ -24,7 +24,7 @@ import { rollInfo } from '../../engine/core/rolls.js';
 import { journal, play } from '../../engine/core/journal.js';
 import { AFTER_ROLL } from '../../engine/core/offers.js';
 import { anyRollOk } from '../../engine/core/actions.js';
-import { boostModel, afterItems, attackItems, afterWill, AFTER_EVENT } from '../../engine/ui/tray-boost.js';
+import { boostModel, afterItems, attackItems, afterWill, AFTER_EVENT, withOn } from '../../engine/ui/tray-boost.js';
 import { ABILITIES, SKILLS } from '../../engine/format/dict.js';
 import { walk } from '../rules/helpers.js';
 import { WIZ20 } from '../../samples/wiz20.js';
@@ -86,6 +86,54 @@ function rollsOf(sh) {
   ];
 }
 
+/**
+ * Что ОБЯЗАНО быть в лотке до броска: каждое умение, вещь и заклинание героя применяется на копии (со всеми ответами
+ * на вопрос ядра); стал бросок лучше, а сам бросок после этого ещё можно сделать — ключ этого пункта.
+ * @param {any} j0 журнал до броска @param {Array<[any, any]>} rolls [команда, вопрос ядру] @returns {Map<number, Set<string>>}
+ */
+function mustOffer(j0, rolls) {
+  const hero = j0.hero;
+  const sh = derive(hero, rules);
+  const base = rolls.map(([, q]) => score(rollInfo(sh, q)));
+  /** @type {Map<number, Set<string>>} бросок → что обязано быть в лотке */
+  const want = new Map();
+  const note = (/** @type {any} */ jj, /** @type {string} */ key) => {
+    const sh2 = derive(jj.hero, rules);
+    rolls.forEach(([cmd, q], k) => {
+      if (!better(base[k], score(rollInfo(sh2, q)))) return;
+      // сам бросок после этого ещё можно сделать (в бою действие могло уйти)
+      const r = play(jj, cmd, rules, { src: () => 0 });
+      if (r.no && r.no.code !== 'need') return;
+      want.set(k, (want.get(k) || new Set()).add(key));
+    });
+  };
+  const armed = new Set((hero.state?.act || []).map((/** @type {any} */ a) => a.id));
+  for (const a of sh.acts || []) {
+    const def = rules.acts.get(a.id)?.a;
+    if (!def || def.cost === 'auto' || def.cost === 'special' || armed.has(a.id)) continue;
+    if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook)) continue;
+    for (const jj of tryAll(j0, { t: 'use', act: a.id })) note(jj, 'act:' + a.id);
+  }
+  const seen = new Set();
+  for (const sp of sh.spells || []) {
+    const rec = rules.spells.get(sp.id);
+    if (seen.has(sp.id) || !rec?.eff || rec.eff.them || rec.tgt?.self === false || NOT_A_BOOST.has(sp.id) || armed.has(sp.id)) continue;
+    seen.add(sp.id);
+    const slot = rec.lvl ? Math.min(...sh.slots.filter((/** @type {any} */ s) => s.left > 0 && s.lvl >= rec.lvl).map((/** @type {any} */ s) => s.lvl)) : undefined;
+    for (const way of rec.eff.pick?.length ? rec.eff.pick.map((/** @type {any} */ p) => p.id) : [undefined]) {
+      for (const cmd of [{ t: 'cast', spell: sp.id, opts: { self: true, ...(way ? { way } : {}) } }, ...(slot && Number.isFinite(slot) ? [{ t: 'cast', spell: sp.id, slot, opts: { self: true, ...(way ? { way } : {}) } }] : [])]) {
+        const r = play(j0, cmd, rules, { src: () => 0 });
+        if (r.no) continue;
+        // кость «потрачу сам» (Указание): считается добавленной, как после «Добавить» в лотке
+        const h2 = structuredClone(r.journal.hero);
+        for (const x of h2.state.act || []) if (x.id === sp.id) x.go = true;
+        note({ ...r.journal, hero: h2 }, 'act:spell:' + sp.id);
+      }
+    }
+  }
+  return want;
+}
+
 test('до броска: всё, что улучшает бросок, лоток предлагает, а предложенное применяется', () => {
   /** @type {string[]} */
   const miss = [];
@@ -97,43 +145,7 @@ test('до броска: всё, что улучшает бросок, лото�
     const j0 = journal(hero);
     const sh = derive(hero, rules);
     const rolls = rollsOf(sh);
-    const base = rolls.map(([, q]) => score(rollInfo(sh, q)));
-    /** @type {Map<number, Set<string>>} бросок → что обязано быть в лотке */
-    const want = new Map();
-    const note = (/** @type {any} */ jj, /** @type {string} */ key) => {
-      const sh2 = derive(jj.hero, rules);
-      rolls.forEach(([cmd, q], k) => {
-        if (!better(base[k], score(rollInfo(sh2, q)))) return;
-        // сам бросок после этого ещё можно сделать (в бою действие могло уйти)
-        const r = play(jj, cmd, rules, { src: () => 0 });
-        if (r.no && r.no.code !== 'need') return;
-        want.set(k, (want.get(k) || new Set()).add(key));
-      });
-    };
-    const armed = new Set((hero.state.act || []).map((/** @type {any} */ a) => a.id));
-    for (const a of sh.acts || []) {
-      const def = rules.acts.get(a.id)?.a;
-      if (!def || def.cost === 'auto' || def.cost === 'special' || armed.has(a.id)) continue;
-      if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook)) continue;
-      for (const jj of tryAll(j0, { t: 'use', act: a.id })) note(jj, 'act:' + a.id);
-    }
-    const seen = new Set();
-    for (const sp of sh.spells || []) {
-      const rec = rules.spells.get(sp.id);
-      if (seen.has(sp.id) || !rec?.eff || rec.eff.them || rec.tgt?.self === false || NOT_A_BOOST.has(sp.id) || armed.has(sp.id)) continue;
-      seen.add(sp.id);
-      const slot = rec.lvl ? Math.min(...sh.slots.filter((/** @type {any} */ s) => s.left > 0 && s.lvl >= rec.lvl).map((/** @type {any} */ s) => s.lvl)) : undefined;
-      for (const way of rec.eff.pick?.length ? rec.eff.pick.map((/** @type {any} */ p) => p.id) : [undefined]) {
-        for (const cmd of [{ t: 'cast', spell: sp.id, opts: { self: true, ...(way ? { way } : {}) } }, ...(slot && Number.isFinite(slot) ? [{ t: 'cast', spell: sp.id, slot, opts: { self: true, ...(way ? { way } : {}) } }] : [])]) {
-          const r = play(j0, cmd, rules, { src: () => 0 });
-          if (r.no) continue;
-          // кость «потрачу сам» (Указание): считается добавленной, как после «Добавить» в лотке
-          const h2 = structuredClone(r.journal.hero);
-          for (const x of h2.state.act || []) if (x.id === sp.id) x.go = true;
-          note({ ...r.journal, hero: h2 }, 'act:spell:' + sp.id);
-        }
-      }
-    }
+    const want = mustOffer(j0, rolls);
     // всегда: по спасброску, инициатива, атака; остальные — где есть что искать
     rolls.forEach(([cmd, q], k) => {
       const must = want.get(k);
@@ -209,6 +221,123 @@ test('после броска: всё, что ядро принимает к э�
   }
   assert.ok(shownAll > 100, `проверка не пустая: предложений после броска ${shownAll}`);
   assert.deepEqual([...new Set(miss)].slice(0, 40), []);
+});
+
+/** Герои для заклинаний: чародей с Усиленным заклинанием, волшебник-прорицатель (Знамение, Везунчик) с Палящим лучом и он же воплотителем (Перегрузка). @returns {Array<[string, any]>} */
+function spellHeroes() {
+  const sorc = structuredClone(SORC5);
+  for (const lv of sorc.build.lv) if (lv.picks?.metamagic) lv.picks.metamagic = ['quickened', 'empowered'];
+  const wiz = structuredClone(WIZ20);
+  if (!wiz.state.prep.wizard.includes('scorching-ray')) wiz.state.prep.wizard.push('scorching-ray');
+  const evo = structuredClone(wiz);
+  for (const lv of evo.build.lv) if (lv.sub === 'school-of-divination') lv.sub = 'school-of-evocation';
+  const tm = structuredClone(SORC5);
+  for (const lv of tm.build.lv) if (lv.picks?.metamagic) lv.picks.metamagic = ['transmuted', 'empowered'];
+  return [['sorc5-empowered', sorc], ['sorc5-transmuted', tm], ['sorc5', structuredClone(SORC5)], ['wiz20', wiz], ['wiz20-evoker', evo], ...heroes().filter(([t]) => /@(11|20)$/.test(t))];
+}
+
+test('заклинания: атака заклинанием и лучи — усиления как у атаки; урон заклинания — метамагия и Перегрузка до броска', () => {
+  /** @type {string[]} */
+  const miss = [];
+  /** @type {string[]} */
+  const broken = [];
+  let atkSeen = 0;
+  let raySeen = 0;
+  let dmgSeen = 0;
+  let metaSeen = 0;
+  const kinds = (/** @type {any} */ r) => (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.kind);
+  /** Предложенное применяется: умение, потом бросок. @param {string} tag @param {any} j0 @param {any} cmd @param {any} m */
+  const applies = (tag, j0, cmd, m) => {
+    for (const it of m.items) {
+      let jj = j0;
+      let no;
+      for (const p of it.pre || []) { const r = play(jj, p, rules, { src: () => 0 }); if (r.no) { no = r.no; break; } jj = r.journal; }
+      const r = no ? null : play(jj, withOn(cmd, [it]), rules, { src: () => 0 });
+      if (no || (r?.no && r.no.code !== 'need')) broken.push(`${tag} ${cmd.t} ${cmd.spell || cmd.with}: «${it.n}» не применяется (${(no || r?.no).n})`);
+    }
+  };
+  for (const [tag, hero] of spellHeroes()) {
+    hero.state = { ...(hero.state || {}), insp: 1 };
+    const j0 = journal(hero);
+    const sh = derive(hero, rules);
+    const dmgAlters = (sh.acts || []).filter((/** @type {any} */ a) => (rules.acts.get(a.id)?.a?.alter || []).some((/** @type {any} */ x) => x.k === 'dmg.reroll' || x.k === 'dmg.max' || x.k === 'dmg.type'));
+    /** Что ядро примет: ключ пункта лотка и проба; на вопрос «каким станет урон» — каждый ответ. @param {any} jj @param {any} c0 @param {string} key @param {any} patch @returns {string[]} */
+    const accepts = (jj, c0, key, patch) => {
+      const rr = play(jj, withOn(c0, [{ patch }]), rules, { src: () => 0 });
+      if (!rr.no) return [key];
+      if (rr.no.code !== 'need' || rr.no.need?.field !== 'to') return [];
+      return (rr.no.need.from || []).flatMap((/** @type {string} */ to) => accepts(jj, c0, `${key}:${to}`, c0.t === 'cast' ? { ...patch, opts: { to } } : { ...patch, to }));
+    };
+    const seen = new Set();
+    let atkDone = false;
+    for (const sp of sh.spells || []) {
+      const rec = rules.spells.get(sp.id);
+      if (seen.has(sp.id) || !rec || !(rec.atk || rec.dmg)) continue;
+      seen.add(sp.id);
+      const slot = rec.lvl ? Math.min(...sh.slots.filter((/** @type {any} */ s) => s.left > 0 && s.lvl >= rec.lvl).map((/** @type {any} */ s) => s.lvl)) : undefined;
+      if (rec.lvl && !Number.isFinite(slot)) continue;
+      const cmd = { t: 'cast', spell: sp.id, ...(slot ? { slot } : {}) };
+      const r = play(j0, cmd, rules, { src: () => 0 });
+      if (r.no) continue;
+      const rolled = kinds(r);
+      const m = boostModel(rules, { cmd, base: j0, on: [], rolled });
+      if (rec.atk && rolled.includes('attack')) {
+        atkSeen++;
+        if (!m || /** @type {any} */ (m).kind === 'dmg') { miss.push(`${tag} ${sp.id}: у атаки заклинанием нет зоны усилений`); continue; }
+        if (!sh.inspReroll && !m.items.some((/** @type {any} */ x) => x.key === 'insp')) miss.push(`${tag} ${sp.id}: нет вдохновения`);
+        applies(tag, j0, cmd, m);
+        // всё, что улучшает эту атаку, — в списке (один раз на героя: проверка дорогая)
+        if (!atkDone) {
+          atkDone = true;
+          const row = sh.attacks.find((/** @type {any} */ a) => a.kind === 'spell' && a.with === sp.id) || { kind: 'spell', with: sp.id, range: 'ranged', hit: 0 };
+          const keys = m.items.map((/** @type {any} */ x) => x.key);
+          for (const key of mustOffer(j0, [[cmd, { kind: 'attack', attack: row }]]).get(0) || []) {
+            if (!keys.some((/** @type {string} */ x) => x === key || x.startsWith(key + ':'))) miss.push(`${tag} ${sp.id}: нет ${key}`);
+          }
+        }
+        // лучи по одному: каждый луч — та же атака
+        if (rec.rep !== undefined) {
+          const r1 = play(j0, { ...cmd, one: true }, rules, { src: () => 0 });
+          if (!r1.no && r1.journal.hero.state.rays) {
+            raySeen++;
+            const rc = { t: 'attack', with: sp.id, ray: true };
+            const mr = boostModel(rules, { cmd: rc, base: r1.journal, on: [] });
+            if (!mr || /** @type {any} */ (mr).kind === 'dmg') miss.push(`${tag} ${sp.id}: у луча нет зоны усилений`);
+            else {
+              if (!sh.inspReroll && !mr.items.some((/** @type {any} */ x) => x.key === 'insp')) miss.push(`${tag} ${sp.id} луч: нет вдохновения`);
+              applies(tag, r1.journal, rc, mr);
+            }
+          }
+        }
+        // урон атаки заклинанием: Усиленное заклинание выбирают, когда бросают урон
+        const dc = { t: 'attack', with: sp.id, mode: 'dmg', ...(slot ? { slot } : {}) };
+        const md = boostModel(rules, { cmd: dc, base: r.journal, on: [] });
+        for (const mm of ['empowered', 'transmuted']) {
+          for (const key of accepts(r.journal, dc, 'meta:' + mm, { meta: [mm] })) {
+            metaSeen++;
+            if (!md?.items.some((/** @type {any} */ x) => x.key === key)) miss.push(`${tag} ${sp.id} урон: ядро принимает ${key}, лоток не предлагает`);
+          }
+        }
+        if (md) applies(tag, r.journal, dc, md);
+      } else if (rec.dmg && !rec.atk && rolled.includes('dmg')) {
+        dmgSeen++;
+        if (!m || /** @type {any} */ (m).kind !== 'dmg') { miss.push(`${tag} ${sp.id}: у урона заклинания нет зоны`); continue; }
+        const keys = new Set(m.items.map((/** @type {any} */ x) => x.key));
+        for (const a of dmgAlters) {
+          const meta = a.id.startsWith('mm-');
+          const patch = meta ? { meta: [a.id.slice(3)] } : { opts: { with: [a.id] } };
+          for (const key of accepts(j0, cmd, meta ? 'meta:' + a.id.slice(3) : 'with:' + a.id, patch)) {
+            metaSeen++;
+            if (!keys.has(key)) miss.push(`${tag} ${sp.id}: ядро принимает ${key}, лоток до броска урона не предлагает`);
+          }
+        }
+        applies(tag, j0, cmd, m);
+      }
+    }
+  }
+  assert.ok(atkSeen > 5 && raySeen > 0 && dmgSeen > 5 && metaSeen > 3, `проверка не пустая: атак ${atkSeen}, лучей ${raySeen}, урона ${dmgSeen}, метамагии ${metaSeen}`);
+  assert.deepEqual([...new Set(miss)].slice(0, 40), [], 'заклинание бросает, а лоток не предлагает то, что ядро примет');
+  assert.deepEqual([...new Set(broken)].slice(0, 40), [], 'лоток предлагает, а «Применить» получит отказ');
 });
 
 test('броски призванных: лоток предлагает только то, что меняет бросок другого существа, и всё такое, что ядро примет', () => {
